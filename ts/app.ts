@@ -101,13 +101,26 @@ interface DomRefs {
   soundIcon: HTMLElement;
   soundLabel: HTMLElement;
   cinemaIcon: HTMLElement;
+  shortcutsIcon: HTMLElement;
   guideIcon: HTMLElement;
+  shortcutsPopover: HTMLElement;
+  discoverHint: HTMLElement;
+  stepActionLabel: HTMLElement;
+  phaseSteps: NodeListOf<HTMLElement>;
+  stepLines: NodeListOf<HTMLElement>;
+  mobDepth: HTMLElement;
+  mobOxygen: HTMLElement;
+  mobBpm: HTMLElement;
+  mobZone: HTMLElement;
   btnPlayPause: HTMLButtonElement;
   btnSpeed: HTMLButtonElement;
   btnXray: HTMLButtonElement;
   btnSound: HTMLButtonElement;
   btnCinema: HTMLButtonElement;
   btnExitCinema: HTMLButtonElement;
+  btnShortcuts: HTMLButtonElement;
+  btnCloseShortcuts: HTMLButtonElement;
+  btnDismissHint: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
   btnNewDive: HTMLButtonElement;
@@ -148,6 +161,8 @@ export class SpermWhaleApp {
   private started = false;
   private paused = false;
   private cinemaMode = false;
+  private hasInspectedCreature = false;
+  private hintDismissed = false;
   private pausedByFactPopup = false;
   private traceSampleTimer = 0;
   private speedMultiplier = 1;
@@ -223,6 +238,7 @@ export class SpermWhaleApp {
     this._initControlIcons();
     this._bindEvents();
     this._applyDiverUI('whale');
+    this._syncLaunchCta();
     this._renderFieldGuide('prey');
 
     this.lastFrame = performance.now();
@@ -294,13 +310,26 @@ export class SpermWhaleApp {
       soundIcon: requireElement('sound-icon'),
       soundLabel: requireElement('sound-label'),
       cinemaIcon: requireElement('cinema-icon'),
+      shortcutsIcon: requireElement('shortcuts-icon'),
       guideIcon: requireElement('guide-icon'),
+      shortcutsPopover: requireElement('shortcuts-popover'),
+      discoverHint: requireElement('discover-hint'),
+      stepActionLabel: requireElement('step-action-label'),
+      phaseSteps: document.querySelectorAll<HTMLElement>('#phase-stepper .phase-step'),
+      stepLines: document.querySelectorAll<HTMLElement>('#phase-stepper .step-line'),
+      mobDepth: requireElement('mob-depth'),
+      mobOxygen: requireElement('mob-oxygen'),
+      mobBpm: requireElement('mob-bpm'),
+      mobZone: requireElement('mob-zone'),
       btnPlayPause: requireElement<HTMLButtonElement>('btn-play-pause'),
       btnSpeed: requireElement<HTMLButtonElement>('btn-speed'),
       btnXray: requireElement<HTMLButtonElement>('btn-xray'),
       btnSound: requireElement<HTMLButtonElement>('btn-sound'),
       btnCinema: requireElement<HTMLButtonElement>('btn-cinema'),
       btnExitCinema: requireElement<HTMLButtonElement>('btn-exit-cinema'),
+      btnShortcuts: requireElement<HTMLButtonElement>('btn-shortcuts'),
+      btnCloseShortcuts: requireElement<HTMLButtonElement>('btn-close-shortcuts'),
+      btnDismissHint: requireElement<HTMLButtonElement>('btn-dismiss-hint'),
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
       btnNewDive: requireElement<HTMLButtonElement>('btn-new-dive'),
@@ -316,6 +345,7 @@ export class SpermWhaleApp {
     this.dom.xrayIcon.innerHTML = iconHtml('scan');
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
+    this.dom.shortcutsIcon.innerHTML = iconHtml('keyboard');
     this.dom.guideIcon.innerHTML = iconHtml('bookOpen');
   }
 
@@ -347,6 +377,7 @@ export class SpermWhaleApp {
         modeButtons.forEach((b) => {
           b.classList.toggle('active', b.dataset.mode === mode);
         });
+        this._syncLaunchCta();
       });
     });
 
@@ -362,6 +393,7 @@ export class SpermWhaleApp {
     this.dom.btnStartAdventure.addEventListener('click', () => {
       this.audio.init();
       this.dom.welcomeOverlay.classList.add('hidden');
+      this.dom.appRoot.classList.remove('is-onboarding');
       this.started = true;
       this.startNewTrip(this.selectedMode);
     });
@@ -376,6 +408,7 @@ export class SpermWhaleApp {
       this.audio.init();
       this.dom.welcomeOverlay.classList.add('hidden');
       this.dom.completeOverlay.classList.add('hidden');
+      this.dom.appRoot.classList.remove('is-onboarding');
       this.started = true;
       this.startNewTrip('random');
     });
@@ -407,11 +440,39 @@ export class SpermWhaleApp {
     });
 
     this.dom.btnCinema.addEventListener('click', () => {
+      this._setShortcutsOpen(false);
       this._setCinemaMode(!this.cinemaMode);
     });
 
     this.dom.btnExitCinema.addEventListener('click', () => {
       this._setCinemaMode(false);
+    });
+
+    this.dom.btnShortcuts.addEventListener('click', (e: MouseEvent) => {
+      e.stopPropagation();
+      const isHidden = this.dom.shortcutsPopover.classList.contains('hidden');
+      this._setShortcutsOpen(isHidden);
+    });
+
+    this.dom.btnCloseShortcuts.addEventListener('click', () => {
+      this._setShortcutsOpen(false);
+    });
+
+    this.dom.btnDismissHint.addEventListener('click', () => {
+      this.hintDismissed = true;
+      this.dom.discoverHint.classList.add('hidden');
+    });
+
+    document.addEventListener('click', (e: MouseEvent) => {
+      if (this.dom.shortcutsPopover.classList.contains('hidden')) return;
+      const target = e.target as Node | null;
+      if (
+        target &&
+        !this.dom.shortcutsPopover.contains(target) &&
+        !this.dom.btnShortcuts.contains(target)
+      ) {
+        this._setShortcutsOpen(false);
+      }
     });
 
     this.dom.btnGuide.addEventListener('click', () => {
@@ -484,9 +545,15 @@ export class SpermWhaleApp {
         this._switchDiver(nextDiver);
       } else if (key === 'h') {
         if (!this.started) return;
+        this._setShortcutsOpen(false);
         this._setCinemaMode(!this.cinemaMode);
+      } else if (e.key === '?') {
+        const isHidden = this.dom.shortcutsPopover.classList.contains('hidden');
+        this._setShortcutsOpen(isHidden);
       } else if (e.key === 'Escape') {
-        if (!this.dom.guideOverlay.classList.contains('hidden')) {
+        if (!this.dom.shortcutsPopover.classList.contains('hidden')) {
+          this._setShortcutsOpen(false);
+        } else if (!this.dom.guideOverlay.classList.contains('hidden')) {
           this.dom.btnCloseGuide.click();
         } else if (!this.dom.factPopup.classList.contains('hidden')) {
           this._closeFactPopup();
@@ -503,8 +570,15 @@ export class SpermWhaleApp {
     this._applyDiverUI(nextDiver);
     this.dom.welcomeOverlay.classList.add('hidden');
     this.dom.completeOverlay.classList.add('hidden');
+    this.dom.appRoot.classList.remove('is-onboarding');
     this.started = true;
     this.startNewTrip('random');
+  }
+
+  private _setShortcutsOpen(open: boolean): void {
+    this.dom.shortcutsPopover.classList.toggle('hidden', !open);
+    this.dom.btnShortcuts.classList.toggle('active-toggle', open);
+    this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
   }
 
   private _setCinemaMode(enabled: boolean): void {
@@ -512,6 +586,25 @@ export class SpermWhaleApp {
     this.dom.appRoot.classList.toggle('cinema-mode', enabled);
     this.dom.btnCinema.classList.toggle('active-toggle', enabled);
     this.dom.btnCinema.setAttribute('aria-pressed', String(enabled));
+  }
+
+  private _syncLaunchCta(): void {
+    const isSleep = this.selectedMode === 'sleep';
+    const isRandom = this.selectedMode === 'random';
+
+    const startLabel = isSleep
+      ? 'Begin Sleep Dive'
+      : isRandom
+        ? 'Begin Dive Adventure'
+        : 'Begin Foraging Dive';
+    const againLabel = isSleep ? 'Begin Sleep Dive' : 'Dive Again';
+    const ctaIcon = iconHtml(isSleep ? 'moon' : 'play');
+
+    this.dom.btnStartAdventure.innerHTML = `<span>${startLabel}</span>${ctaIcon}`;
+    this.dom.btnStartAdventure.classList.toggle('sleep-cta', isSleep);
+
+    this.dom.btnDiveAgain.innerHTML = `<span>${againLabel}</span>${ctaIcon}`;
+    this.dom.btnDiveAgain.classList.toggle('sleep-cta', isSleep);
   }
 
   private _refreshXrayButtonLabel(): void {
@@ -571,6 +664,9 @@ export class SpermWhaleApp {
     this.pausedByFactPopup = false;
     this._setPaused(false);
     this.dom.factPopup.classList.add('hidden');
+    if (!this.hasInspectedCreature && !this.hintDismissed) {
+      this.dom.discoverHint.classList.remove('hidden');
+    }
 
     const diver = this.selectedDiver;
     const isSeal = diver === 'seal';
@@ -1016,6 +1112,8 @@ export class SpermWhaleApp {
   }
 
   private _showFactPopup(data: FactPopupData): void {
+    this.hasInspectedCreature = true;
+    this.dom.discoverHint.classList.add('hidden');
     this.dom.factEmoji.textContent = data.emoji;
     this.dom.factName.textContent = data.name;
     this.dom.factDepth.textContent = data.depthLabel;
@@ -2189,6 +2287,59 @@ export class SpermWhaleApp {
 
     this.dom.valSonar.textContent = s.sonarLabel || 'Quiet';
     this.dom.valDiveTime.textContent = `${Math.round(s.diveElapsedMinutes)} min`;
+
+    // Sync compact mobile/tablet telemetry strip
+    this.dom.mobDepth.textContent = `${depth.toLocaleString()} m`;
+    this.dom.mobOxygen.textContent = `${oxy}%`;
+    this.dom.mobBpm.textContent = `${bpm} bpm`;
+    const shortZone =
+      zone.id === 'surface'
+        ? 'Surface'
+        : zone.id === 'sunlight'
+          ? 'Sunlight'
+          : zone.id === 'twilight'
+            ? 'Twilight'
+            : 'Midnight';
+    this.dom.mobZone.textContent = shortZone;
+
+    this._syncPhaseStepper();
+  }
+
+  private _syncPhaseStepper(): void {
+    const s = this.state;
+    this.dom.stepActionLabel.textContent = s.isSleepDive ? 'Sleep' : 'Hunt';
+
+    let activeIdx = 0;
+    const allDone = s.phase === 'COMPLETE';
+    switch (s.phase) {
+      case 'IDLE':
+      case 'BREACHING':
+      case 'BREATHING':
+      case 'FLUKING':
+        activeIdx = 0;
+        break;
+      case 'DESCENDING':
+        activeIdx = 1;
+        break;
+      case 'HUNTING':
+      case 'REPOSITIONING':
+      case 'SLEEPING':
+        activeIdx = 2;
+        break;
+      case 'ASCENDING':
+      case 'SURFACING':
+      case 'COMPLETE':
+        activeIdx = 3;
+        break;
+    }
+
+    this.dom.phaseSteps.forEach((stepEl, i) => {
+      stepEl.classList.toggle('done', allDone || i < activeIdx);
+      stepEl.classList.toggle('active', !allDone && i === activeIdx);
+    });
+    this.dom.stepLines.forEach((lineEl, i) => {
+      lineEl.classList.toggle('done', allDone || i < activeIdx);
+    });
   }
 }
 

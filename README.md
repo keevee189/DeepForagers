@@ -90,7 +90,8 @@ Choose your diver (**Bull Sperm Whale** or **Bull Elephant Seal**) and dive styl
 | **`G`** | Open / Close the **Antarctic Field Guide** |
 | **`R`** | Start a **New Random Dive** immediately |
 | **`D`** | **Switch Diver** between **Sperm Whale** and **Elephant Seal** |
-| **`Esc`** | Close any open modal/fact card, or exit Cinema Mode |
+| **`?`** | Open / Close the **Keyboard Shortcuts** popover |
+| **`Esc`** | Close any open modal/popover/fact card, or exit Cinema Mode |
 
 ### Mouse / Touch Interactions
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!
