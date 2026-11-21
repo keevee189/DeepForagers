@@ -1,0 +1,266 @@
+// Shared TypeScript interfaces and types for Deep Dive Antarctica
+
+export type DiverSpecies = 'whale' | 'seal';
+
+export type HoveredTarget =
+  | { kind: 'hero' }
+  | { kind: 'prey' }
+  | { kind: 'creature'; creatureId: string };
+
+export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep';
+
+export type DivePhase =
+  | 'IDLE'
+  | 'BREACHING'
+  | 'BREATHING'
+  | 'FLUKING'
+  | 'DESCENDING'
+  | 'SLEEPING'
+  | 'HUNTING'
+  | 'REPOSITIONING'
+  | 'ASCENDING'
+  | 'SURFACING'
+  | 'COMPLETE';
+
+export type GuideTab = 'prey' | 'neighbors' | 'adaptations';
+
+export type OceanZoneId = 'surface' | 'sunlight' | 'twilight' | 'midnight';
+
+export interface OceanZone {
+  id: OceanZoneId;
+  name: string;
+  range: string;
+  minDepth: number;
+  maxDepth: number;
+  dotColor: string;
+  lightLabel: string;
+}
+
+export type PreyType = 'typical' | 'colossal';
+export type PreyHabitat = 'pelagic' | 'benthic';
+export type StruggleLevel = 'none' | 'medium' | 'epic';
+
+export interface PreyItem {
+  id: string;
+  name: string;
+  emoji: string;
+  type: PreyType;
+  habitat: PreyHabitat;
+  struggleLevel: StruggleLevel;
+  minDepth: number;
+  maxDepth: number;
+  color: string;
+  accent: string;
+  size: number;
+  description: string;
+  huntFact: string;
+  whaleInteraction: string;
+  sealInteraction: string;
+}
+
+export type WildlifeKind =
+  | 'penguin'
+  | 'krill'
+  | 'seal'
+  | 'crabeater_seal'
+  | 'leopard_seal'
+  | 'orca'
+  | 'comb_jelly'
+  | 'lanternfish'
+  | 'icefish'
+  | 'shark'
+  | 'bottlenose_whale'
+  | 'dragonfish'
+  | 'sea_spider'
+  | 'dumbo'
+  | 'jellyfish'
+  | 'elephant_seal'
+  | 'sperm_whale';
+
+export interface WildlifeItem {
+  id: string;
+  name: string;
+  emoji: string;
+  kind: WildlifeKind;
+  minDepth: number;
+  maxDepth: number;
+  color: string;
+  accent: string;
+  speed: number;
+  size: number;
+  zoneLabel: string;
+  description: string;
+  whaleInteraction: string;
+  sealInteraction: string;
+}
+
+export interface WhaleAdaptation {
+  diver: DiverSpecies;
+  emoji: string;
+  title: string;
+  depth: string;
+  text: string;
+}
+
+export interface DescentMilestone {
+  depth: number;
+  phase: string;
+  icon: string;
+  title: string;
+  text: string;
+}
+
+export interface WhaleState {
+  x: number;
+  depth: number;
+  angle: number;
+  facing: 1 | -1;
+  scale: number;
+  swimFreq: number;
+  jawOpen: number;
+  upsideDown: boolean;
+  spermacetiCool: number;
+  vasoconstriction: number;
+  whiskerGlow: number;
+  lungVolume: number;
+  heartPhase: number;
+  sonarFlash: number;
+  oxygen: number;
+  bpm: number;
+}
+
+export interface PreyInstance {
+  data: PreyItem;
+  x: number;
+  depth: number;
+  facing: 1 | -1;
+  visible: boolean;
+  caught: boolean;
+  tugTimer: number;
+  inked: boolean;
+  mantleExpand: number;
+  lastJetBurst: boolean;
+}
+
+export interface CreatureInstance {
+  data: WildlifeItem;
+  x: number;
+  depth: number;
+  vx: number;
+  vy: number;
+  phase: number;
+  interacted: boolean;
+  flashTimer: number;
+}
+
+export interface SonarWave {
+  x: number;
+  depth: number;
+  angle: number;
+  radius: number;
+  maxRadius: number;
+  speed: number;
+  isBuzz: boolean;
+}
+
+export interface Particle {
+  x: number;
+  depth: number;
+  vx: number;
+  vDepth: number;
+  r: number;
+  color: string;
+  life: number;
+  maxLife: number;
+  gravity: number;
+  opacity: number;
+  glow: boolean;
+}
+
+export interface PopupCallout {
+  x: number;
+  depth: number;
+  text: string;
+  color: string;
+  life: number;
+}
+
+export interface HuntStop {
+  preyData: PreyItem;
+  depth: number;
+  huntDuration: number;
+  climbCloserDepth: number | null;
+}
+
+export interface SimulationState {
+  diver: DiverSpecies;
+  time: number;
+  phase: DivePhase;
+  phaseTimer: number;
+  diveElapsedMinutes: number;
+  cameraX: number;
+  cameraDepth: number;
+  pxPerMeter: number;
+  xrayMode: boolean;
+  targetDepth: number;
+  maxDepthReached: number;
+  seafloorDepth: number | null;
+  huntDuration: number;
+  huntDir: 1 | -1;
+  repositionWaypoint: number | null;
+  foragingStops: readonly HuntStop[];
+  currentStopIndex: number;
+  caughtPreyThisTrip: PreyItem[];
+  diveTraceDepths: number[];
+  hoveredTarget: HoveredTarget | null;
+  isSleepDive: boolean;
+  sleepDepth: number;
+  targetPreyData: PreyItem;
+  triggeredMilestones: Set<number | string>;
+  spottedThisTrip: Set<string>;
+  breathCount: number;
+  breachSplashed: boolean;
+  secondRecoverySpout: boolean;
+  sonarTimer: number;
+  sonarLabel: string;
+  whale: WhaleState;
+  prey: PreyInstance | null;
+  creatures: CreatureInstance[];
+  sonarWaves: SonarWave[];
+  particles: Particle[];
+  popups: PopupCallout[];
+}
+
+export interface TripPlan {
+  preyData: PreyItem;
+  depth: number;
+  stops: readonly HuntStop[];
+  isSleepDive: boolean;
+  sleepDepth: number;
+}
+
+export interface EcholocationMetrics {
+  active: boolean;
+  proximity: number;
+  clickInterval: number;
+  clicksPerSec: string;
+  freqKhz: number;
+  isBuzz: boolean;
+  label: string;
+}
+
+export interface HuntingBuzzMetrics {
+  distancePx: number;
+  proximity: number;
+  buzzKhz: number;
+  buzzInterval: number;
+  label: string;
+}
+
+export interface SquidJetState {
+  isJetting: boolean;
+  speedMultiplier: number;
+  mantleExpand: number;
+}
+
+export type RgbColor = readonly [number, number, number];

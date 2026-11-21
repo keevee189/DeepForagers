@@ -1,0 +1,166 @@
+# Deep Dive Antarctica — Requirements Specification
+
+## 1. Project Overview & Educational Goals
+
+**Deep Dive Antarctica** is an interactive, kid-friendly web animation that lets users choose between two Antarctic deep-diving champions—a solitary **bull sperm whale** (*Physeter macrocephalus*) or a **bull Southern elephant seal** (*Mirounga leonina*)—and follow a complete foraging dive in the cold **Antarctic waters (Southern Ocean)**.
+
+### Core Objectives
+- **Educate kids** through live storytelling, visual telemetry, transparent X-Ray physiology, and interactive creature facts about every stage of an Antarctic deep-sea foraging trip.
+- **Compare two evolutionary champions**: contrast the **bull sperm whale** (230 dB echolocation sonar, spermaceti buoyancy, inhalation dive) with the **bull Southern elephant seal** (exhaling before diving, extreme 6–8 bpm bradycardia, core-only vasoconstriction, whisker wake-sensing, and mid-dive REM "Sleep Spiral" naps!).
+- **Encourage replayability**: every foraging trip randomizes its target depth and prey—mixing typical 400–1,000 m hunts with epic Midnight Zone dives down to **2,150 m** (whale) or **2,388 m** (seal record!)—so kids want to dive again and complete their Antarctic Field Guide.
+
+---
+
+## 2. Main Characteristics of the Foraging Dive
+
+### 2.1 Subject Profiles
+- **Bull Sperm Whale** (*Physeter macrocephalus*): ~16–18 m long, massive boxy spermaceti head (~1/3 of length), wrinkly slate-blue/charcoal skin, narrow underslung lower jaw with peg-like teeth, front-left blowhole, mighty triangular tail flukes, and circular sucker battle scars.
+- **Bull Southern Elephant Seal** (*Mirounga leonina*): ~4.5–5 m long, ~3 tons, plump torpedo body, bulbous proboscis snout, large light-gathering eyes, bumpy radar-sensitive whiskers (vibrissae), and side-to-side twin rear flippers.
+
+### 2.2 Dive Lifecycle Phases
+Every foraging trip must progress smoothly through the following sequential phases:
+
+1. **Surface Launch (`0 m`)**
+   - *Sperm Whale*: Launches in a towering angled **surface breach** out of the Antarctic Ocean, splashing back down with droplets and sound effects.
+   - *Elephant Seal*: Performs a realistic low **surface porpoising** arc (`0–2 m`) skimming above the icy chop (never an 18 m whale-style leap).
+2. **Surface Breathing & Oxygen Recharge (`0 m`)**
+   - *Sperm Whale*: Rests ("logging") at the surface, blowing tall **45° forward-angled spouts** from its front-left blowhole and loading oxygen into myoglobin-rich muscles.
+   - *Elephant Seal*: Loads super-rich blood oxygen (`~20%` body weight, `~100 bpm`), then **exhales** small misty puffs from its snout tip right before diving to eliminate nitrogen from its lungs.
+3. **Fluking Up (`0 m → 30 m`)**
+   - The whale arches its back, pitches steeply nose-down, lifts its giant triangular tail flukes high out of the water, and plunges vertically into the ocean.
+4. **Descent & Deep-Sea Adaptations (`30 m → Target Depth`)**
+   - The whale glides downward through the ocean zones while live narration and telemetry highlight key adaptations:
+     - **~100–200 m — Collapsible Lungs**: Flexible hinged ribcage lets the lungs safely collapse under rising pressure, preventing nitrogen bubbles ("the bends").
+     - **~200–500 m — Spermaceti Buoyancy Control**: The whale draws icy Antarctic water into its nasal passages to cool the waxy **spermaceti oil** in its giant head, increasing density so it sinks with minimal swimming effort.
+     - **~300–600 m — Bradycardia (Slow-Motion Heartbeat)**: Heart rate drops from ~58–60 bpm at the surface down to ~12–15 bpm to conserve oxygen for the brain, heart, and swimming muscles.
+     - **~260 m+ — Progressive Echolocation**: Starts with slow search clicks (about once every 1–2 seconds) and progressively accelerates in click rate and frequency as the whale approaches its prey, culminating in a rapid **10–30 kHz terminal buzz** at close proximity!
+5. **The Hunt & Prey Capture (`500–1,000 m` or `1,050–2,150 m`)**
+   - Upon reaching the target hunting depth, the target prey appears and a **horizontal bottom-phase chase** begins with a randomized duration between **5 and 10 seconds** across scrolling open ocean (`cameraX` tracks the forward chase so neither whale nor prey reverses awkwardly).
+   - **Forward Pursuit**: Consistent with DTAG biologging studies, the bull whale levels out horizontally (no 180° inverted-swimming myth), swimming steadily forward with gentle depth undulations while the prey always flees away ahead of it.
+   - **Squid Jet Propulsion**: Squids (**Colossal Squid**, **Giant Warty Squid**, **Glacial Glass Squid**) flee via realistic jet propulsion—brief water-intake pauses (where the mantle visibly expands to draw water in) followed by sharp, jerky jet bursts and subtle vertical dodges.
+   - **Prey-Scaled Fight-Back Struggle**: Once caught in jaws, Stage 2 behavior scales by `struggleLevel`:
+     - `'none'` (**Glacial Glass Squid**, **Whiptail Grenadier**): Quick suction slurp (`~0.08` wobble, no multi-second fight).
+     - `'medium'` (**Antarctic Toothfish**, **Giant Warty Squid**, **Starry Skate**, **Deep-Sea Octopus**): Brief twisting/evasive wrestle.
+     - `'epic'` (**Colossal Squid**): Dramatic unpredictable thrashing and bioluminescent ink sparks.
+   - **Benthic Seafloor Environment**: Hunting benthic prey (`toothfish`, `starry_skate`, `deep_octopus`) renders the undulating Antarctic continental-shelf seafloor with glass sponges, brittle stars, Giant Antarctic Sea Spiders, and kicked-up silt clouds.
+   - **Multi-Prey Foraging Bouts (`2–4` Catches per Dive)**:
+     - Every foraging dive selects **`2` to `4` distinct prey species** (`stops`), each hunted at its own realistic depth (`400–2,388 m`) so no two catches repeat the same species in a single dive.
+     - Between catches, the diver enters `'REPOSITIONING'`—both diving deeper to benthic/midnight layers and **climbing upward closer toward the surface** (including shallower `~165–310 m` surface-approach excursions into sunlit waters before descending to the next target, creating W-shaped / stepped dive profiles).
+     - Both the Right HUD Mission Card (`Hunt X of Y` + caught species pills), Depth Ruler target marker (`#target-marker`), and adaptive benthic seafloor (`seafloorDepth`) dynamically update stop-by-stop.
+   - **Proportion Accuracy & Suction Swallow**: Even at ~10–14 m total length with tentacles stretched, the Colossal Squid's slim mantle is vastly less bulky (~1/50th the mass) than the 17 m, 35–50 ton bull sperm whale, making it clear how the whale overpowers it, reverse-suctions the whole prey into its stomach, and moves on to the next target or ascends.
+   - Slow search clicks accelerate into a rapid **10–30 kHz terminal hunting buzz** ("BZZZZZ!") during close-range pursuit.
+6. **Dedicated Sleep Dives (`sleep` mode — Zero Foraging)**
+   - Foraging dives contain **0 sleep**; sleeping happens only on dedicated Sleep Dives (`100%` in Sleep Dive mode, `~18%` in Random Adventure):
+     - *Bull Elephant Seal (`260–375 m`)*: Glides to predator-safe mesopelagic waters, flips **upside-down in full-brain REM sleep** at `~6 bpm`, spirals downward like a falling leaf (**Sleep Spiral**) for ~30 simulated minutes, then wakes and swims directly to the surface without hunting.
+     - *Bull Sperm Whale (`14–20 m`)*: Calmly breathes at the surface (no 18 m airborne breach or fluke-up dive), sinks gently tails-first, and hangs **motionless vertically head-up** (`~85°`) with closed eye and warm buoyant spermaceti oil keeping the entire pod cleanly submerged beneath the waves for ~10–15 simulated minutes before leveling out to resurface.
+7. **Buoyant / Flipper Ascent (`Target Depth → 0 m`)**
+   - The whale pumps warm blood to its head to warm the waxy spermaceti oil, becoming lighter and gliding steadily upward.
+   - Pressure eases, lungs safely re-expand, heart rate climbs back toward surface levels, and sunlight returns.
+7. **Surfacing & Recovery (`0 m`)**
+   - The whale bursts back to the Antarctic surface with a celebratory splash and deep recovery spouts to recharge oxygen, followed by a Trip Summary showing max depth, prey caught, and creatures met, with an option to launch a new randomized dive.
+
+### 2.3 Dive Depth & Prey Randomization
+- **Default Behavior**: Every trip is randomized.
+  - **Typical Foraging Dive (~68% probability)**: Target depth between **500 m and 1,000 m**, randomly selecting one prey from a rich Antarctic menu:
+    1. **Antarctic Toothfish** (*Dissostichus mawsoni*, 620–880 m)
+    2. **Antarctic Giant Warty Squid** (*Moroteuthopsis ingens*, 720–960 m)
+    3. **Glacial Glass Squid** (*Galiteuthis glacialis*, 520–740 m)
+    4. **Antarctic Starry Skate** (*Amblyraja georgiana*, 820–990 m)
+    5. **Whiptail Grenadier Shoal** (*Macrourus*, 540–780 m)
+    6. **Antarctic Deep-Sea Octopus** (*Benthoctopus*, 860–995 m)
+  - **Epic Abyssal Dive (~32–36% probability)**:
+    - *Sperm Whale*: Unpredictable target depth anywhere between **1,050 m and 2,150 m** across the Midnight Zone to hunt a **Colossal Squid** (*Mesonychoteuthis hamiltoni*).
+    - *Elephant Seal*: Record-breaking shelf/abyssal dive (**1,200 m to 2,388 m**) hunting deep **toothfish**, **giant warty squid**, **starry skate**, or **deep-sea octopus** (adult Colossal Squid is **excluded** from Elephant Seal prey!).
+  - **Dedicated Sleep Dive (`~18%` in Random mode, `100%` in `sleep` mode)**: Zero-foraging **Sleep Spiral (~300 m)** for the Elephant Seal or vertical **Logging Sleep (~15 m)** for the Sperm Whale.
+- **Optional Diver & Mode Selectors**: Users/teachers can pick **Bull Sperm Whale** or **Bull Elephant Seal** at start, between trips, or mid-dive (`D` shortcut / `Switch Diver` button), plus select *Random Adventure*, *Typical Dive*, *Deep / Record*, or *Sleep Dive* mode.
+
+---
+
+## 3. Ocean Characteristics by Depth
+
+The environment, lighting, telemetry, and narration must accurately reflect the changing physical properties of the Southern Ocean from `0 m` to `2,000 m`:
+
+| Ocean Zone | Depth Range | Light & Visual Palette | Pressure | Temperature | Key Ecological Traits |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Antarctic Surface** | `0 m` | Polar pastel sky, soft Aurora Australis ribbons, low polar sun, snow flurries, snow petrels, floating icebergs with underwater icy keels, animated wave crests. | `1 atm` | `-1.3°C` | Air-water boundary for breaching and blowhole respiration. |
+| **Sunlight Zone** *(Epipelagic)* | `0 – 200 m` | Vibrant turquoise-to-azure water with animated volumetric sunlight god-rays and clear visibility. | `1 – 21 atm` | `-1.3°C to -0.9°C` | Productive polar waters teeming with krill swarms, penguins, seals, and patrolling orcas. |
+| **Twilight Zone** *(Mesopelagic)* | `200 – 1,000 m` | Distinctly twilight dark past 200 m (dim indigo-navy fading toward black); drifting marine snow and soft bioluminescent bokeh appear. | `21 – 101 atm` | `-0.9°C to +0.7°C` | Dim twilight world where animals use transparency, huge eyes, and belly photophores (bioluminescence) to hide and hunt. |
+| **Midnight Zone** *(Bathypelagic)* | `1,000 – 2,000 m+` | Completely pitch black (`#000000`) at ~1,000 m+; only twinkling bioluminescent plankton, sonar waves, transparent whale organs, and glowing deep-sea creatures illuminate the abyss. | `101 – 201 atm` | `+0.7°C to +1.1°C` | Zero sunlight, crushing hydrostatic pressure (up to ~200× surface pressure), slow-moving giants, glowing lures, and Colossal Squid habitat. |
+
+### Physical Formulas Expected in Telemetry
+- **Hydrostatic Pressure**: `P ≈ 1 + (depth_in_meters / 10)` atmospheres (`1 atm` at `0 m`, `~101 atm` at `1,000 m`, `~201 atm` at `2,000 m`).
+- **Southern Ocean Temperature Inversion**: Cold, salty glacial meltwater (`~ -1.3°C`) floats above slightly warmer Circumpolar Deep Water (`~ +1.1°C` below ~500 m)—explained in live descent narration and via the `🌡️ Temp ⓘ` HUD tooltip.
+- **Simulated Dive Clock & Heart-Rate-Coupled O2 Burn**: Real-time dive clock tracking realistic simulated durations (`~40–60 min` whale foraging, `~20–30 min` seal foraging, `~30 min` seal drift-sleep, `~12 min` whale logging nap), with oxygen depletion dynamically tied to heart rate and activity.
+- **Depth Markers**: Subtle scrolling depth lines at `200 m`, `500 m`, `1,000 m`, `1,500 m`, and `2,000 m` to convey vertical scale.
+
+---
+
+## 4. Antarctic Wildlife & Expected Interactions
+
+All **17 non-prey Antarctic neighbors** populate their natural polar depth ranges and show **diver-specific interactions** (`whaleInteraction` vs `sealInteraction`):
+
+### Surface & Sunlight Zone (`0 – 200 m`)
+- **Snow Petrels**: Wheel across the polar sky above the icebergs.
+- **Emperor Penguins**: Fly underwater like torpedoes; zip playfully away in sparkling bubble trails.
+- **Antarctic Krill Swarm**: Dense polar keystone crustacean cloud.
+- **Weddell Seal**: Cruises beneath the sea ice and pauses curiously.
+- **Crabeater Seal**: Sleek pack-ice seal filtering Antarctic krill with specialized sieve teeth.
+- **Leopard Seal**: Spotted apex pack-ice predator; steers clear of the giant 45-ton whale, but poses a real shallow-water threat that the elephant seal stays alert for!
+- **Antarctic Orca (Type A/B)**: Pack-hunting predator; respects a booming 230 dB bull sperm whale click, whereas the elephant seal dives quickly below ~200 m to evade orcas!
+
+### Twilight Zone (`200 – 1,000 m`)
+- **Rainbow Comb Jelly**: Shimmers with animated rainbow comb rows.
+- **Antarctic Lanternfish**: Flashes bright cyan bioluminescence in schools.
+- **Antarctic Crocodile Icefish**: Ghostly translucent fish with clear hemoglobin-free blood.
+- **Southern Sleeper Shark**: Slow-moving deep-sea giant giving a wide berth.
+- **Southern Bottlenose Whale**: Deep-diving Antarctic beaked whale sharing mesopelagic sonar territory.
+
+### Midnight Zone & Benthic Shelf (`1,000 – 2,388 m`)
+- **Antarctic Black Dragonfish**: Jet-black mesopelagic/bathypelagic ambush predator carrying an invisible deep-red "sniper flashlight" cheek photophore and glowing chin lure.
+- **Giant Antarctic Sea Spider**: Benthic cold-water gigantism arachnid walking across the silty continental shelf alongside glass sponges (`benthic` dives).
+- **Dumbo Octopus**: Flaps cute pink ear-like fins cleanly in the dark.
+- **Crown Bioluminescent Jelly**: Pulses neon purple and cyan "burglar alarm" rings.
+- **Sibling Deep Divers**: Other Bull Sperm Whales and Sleeping Bull Elephant Seals cruising their overlapping Antarctic ranges.
+
+---
+
+## 5. Expected Properties of the Animation, UI & Audio
+
+### 5.1 Animation & Visual Craft
+- **Delightful, Rich & Colorful**: Storybook-meets-nature-documentary illustration style rendered on a full-bleed, HiDPI-scaled HTML5 `<canvas>` targeting smooth **60 FPS** animation.
+- **Transparent X-Ray Organ Anatomy & Articulated Diver Motion**:
+  - Semi-transparent cutaway body (toggleable via `🩻 X-Ray On`, enabled by default) showing live internal organ responses for **both** divers:
+    - **Sperm Whale Organs**: Collapsing lungs (`100%` → `~15%`) & hinged ribs, spermaceti oil chamber (warm amber → cooled icy-cyan), live beating heart (`~60` → `~13 bpm`), flashing phonic lips & acoustic junk, and dorsal myoglobin muscle band.
+    - **Elephant Seal Organs**: Exhaled & collapsing lungs (`~38%` → `~10%` flat), extreme-bradycardia heart (`~100` → `~6–8 bpm`), **peripheral vasoconstriction** (flipper vessels turn cool icy blue while brain, heart & core aorta stay vivid crimson), and glowing wake-sensing whiskers.
+    - **Upright Mini-Labels**: Always-upright labels anchored near the organs with dashed leader lines.
+  - Continuous sinusoidal tail-fluke / rear-flipper propulsion, smooth pitch interpolation, REM Sleep Spiral upside-down drift (`💤`), and animated jaw opening during prey capture.
+- **Dynamic Visual Effects**:
+  - Expanding sonar arc waves radiating from the whale's forehead—progressively accelerating from once every 1–2 seconds during early search to rapid **10–30 kHz** golden terminal buzz pulses at close proximity to prey.
+  - Particle systems for 45° blowhole mist, breach splashes, bubble trails, bioluminescent ink clouds, and discovery sparkles.
+  - Floating callout badges that remain clamped inside the safe viewport area (never obscured by the top bar or bottom story dock).
+
+### 5.2 Educational HUD & Interactivity
+- **Top-Right Ocean Zone Tag**: Always-visible zone badge on the top-right displaying the current ocean zone (`Antarctic Surface`, `Sunlight Zone`, `Twilight Zone`, `Midnight Zone`), depth range, zone color indicator, and light level (`☀️ Polar Sunlight` → `🌊 Bright Blue` → `🌆 Twilight Dark` → `🌑 Pitch Black`).
+- **Live Telemetry HUD**:
+  - Vertical depth ruler (`0–2,400 m`) with an aligned **live dive-profile sparkline** (`#depth-sparkline-line`), colored zone bands, live diver position indicator (`🐋` / `🦭`), and dynamic target depth/waypoint marker (`⬆️` during shallow excursions, switching to `🎯`/`🪨`/`🦑` for active prey).
+  - Real-time gauges for **Oxygen (Myoglobin %)**, **Heart Rate (bpm)**, **Lung Volume (%)**, **Water Pressure (atm)**, **Water Temperature (°C)** (with Temperature Inversion tooltip `ⓘ`), **Sense Mode** (`📡 Sonar` for Sperm Whale; `〰️ Whiskers` / `💤 REM Sleep` for Elephant Seal), and **Simulated Dive Time (`min`)**.
+- **Dynamic Story Narration Banner**: Clear, kid-friendly title, icon, phase tag, and concise educational narration synchronized to every dive phase and depth milestone.
+- **Smart Entity Hover & Clickable Fact Cards**: Hovering over the hero diver, active prey, or any swimming neighbor switches the canvas cursor to a pointer and displays a soft cyan hover halo (`can-click`); clicking opens the **Fun Fact Popup** (including a **Hero Diver Bio Card** for the active Sperm Whale or Elephant Seal), automatically pausing the dive while reading and resuming smoothly on close (`✕`, `Esc`, or clicking open water).
+- **Collectible Field Guide**: Modal with tabs for **🐟 Antarctic Prey**, **🐧 Antarctic Neighbors**, and **🧠 Diver Superpowers** (featuring a side-by-side Sperm Whale vs. Elephant Seal comparison card), tracking all species discovered/caught across dives and auto-pausing the simulation while open.
+- **Playback Controls**: Play/Pause, Animation Speed (`1×`, `1.5×`, `2×`), Sound On/Off, and a one-click **New Random Dive** button.
+- **Responsive & Overlap-Free Layout**: Single-line header controls and cleanly positioned HUD panels across desktop and tablet viewports without overlapping text or clipped modals.
+
+### 5.3 Synthesized Audio
+- **Zero-dependency Web Audio API soundscape** (user-toggleable, initialized on first user interaction):
+  - Subtle deep-ocean ambient rumble.
+  - Blowhole *WHOOSH* spout and breach splash effects.
+  - Rhythmic low-frequency echolocation clicks and rapid terminal hunting buzzes.
+  - Cheerful discovery chimes and hunt-victory fanfare.
+
+---
+
+## 6. Technical Architecture & Verification
+
+- **Frontend Source (`ts/`)**: Written in strict **TypeScript** (`strict: true`, `noImplicitAny: true`, `strictNullChecks: true`) across `ts/types.ts`, `ts/data.ts`, `ts/audio.ts`, `ts/renderer.ts`, and `ts/app.ts`.
+- **Compilation (`tsconfig.json`)**: Compiles `ts/` into browser-ready ES modules in `dist/` (loaded by `index.html` via `<script type="module" src="dist/app.js"></script>`).
+- **Automated TypeScript Tests (`tests/simulation.test.ts`)**: Compiled via `tsconfig.test.json` and executed with `npm test` (`node --test`) to verify depth zones, hydrostatic pressure, Southern Ocean temperature, lung compression, bradycardia, ocean color transitions, progressive 10–30 kHz echolocation, trip randomization, and catalog integrity.

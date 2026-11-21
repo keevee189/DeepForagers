@@ -1,0 +1,26 @@
+{
+  "name": "spermwhaleforage",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Deep Dive Antarctica — Interactive TypeScript educational web animation tracking a bull sperm whale's Antarctic foraging dive.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "build:tests": "tsc -p tsconfig.test.json",
+    "test": "npm run build:tests && node --test dist-test/tests/*.test.js",
+    "start": "npm run build && python3 -m http.server 8123",
+    "stop": "pkill -f 'http.server 8123' || true"
+  },
+  "keywords": [
+    "sperm-whale",
+    "antarctica",
+    "education",
+    "typescript",
+    "canvas-animation"
+  ],
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,968 @@
+// Scientifically accurate, kid-friendly Antarctic deep-diver data & depth physics
+export const OCEAN_ZONES = [
+    {
+        id: 'surface',
+        name: 'Antarctic Surface',
+        range: '0 m',
+        minDepth: -20,
+        maxDepth: 5,
+        dotColor: '#74f2ff',
+        lightLabel: '☀️ Polar Sunlight',
+    },
+    {
+        id: 'sunlight',
+        name: 'Sunlight Zone',
+        range: '0 – 200 m',
+        minDepth: 5,
+        maxDepth: 200,
+        dotColor: '#38e8ff',
+        lightLabel: '🌊 Bright Blue',
+    },
+    {
+        id: 'twilight',
+        name: 'Twilight Zone',
+        range: '200 – 1,000 m',
+        minDepth: 200,
+        maxDepth: 1000,
+        dotColor: '#4c6ef5',
+        lightLabel: '🌆 Twilight Dark',
+    },
+    {
+        id: 'midnight',
+        name: 'Midnight Zone',
+        range: '1,000 – 2,000 m+',
+        minDepth: 1000,
+        maxDepth: 2500,
+        dotColor: '#c066ff',
+        lightLabel: '🌑 Pitch Black',
+    },
+];
+export function getZoneForDepth(depth) {
+    if (depth <= 5)
+        return OCEAN_ZONES[0];
+    if (depth <= 200)
+        return OCEAN_ZONES[1];
+    if (depth <= 1000)
+        return OCEAN_ZONES[2];
+    return OCEAN_ZONES[3];
+}
+/** Hydrostatic pressure in atmospheres (~1 atm at surface + 1 atm per 10 m). */
+export function computeHydrostaticPressure(depthMeters) {
+    return Math.max(1, Math.round(1 + Math.max(0, depthMeters) / 10));
+}
+/**
+ * Southern Ocean temperature inversion:
+ * Salty surface water near sea ice freezes at -1.3°C, sitting above slightly warmer (+1.1°C) Circumpolar Deep Water.
+ */
+export function computeOceanTemperature(depthMeters) {
+    const ratio = Math.min(1, Math.max(0, depthMeters) / 1200);
+    return Number((-1.3 + ratio * 2.4).toFixed(1));
+}
+/** Hero diver profile cards displayed when clicking the active Sperm Whale or Elephant Seal on canvas. */
+export const HERO_BIO_CARDS = {
+    whale: {
+        emoji: '🐋',
+        name: 'Bull Sperm Whale (Physeter macrocephalus)',
+        subtitle: '17 m • ~45 tons • 2,150 m Max Dive',
+        description: 'Largest toothed predator on Earth! His giant boxy head holds tons of waxy spermaceti oil for buoyancy and focusing booming 230 dB echolocation clicks, while dark-red myoglobin muscles store huge oxygen reserves.',
+        interaction: 'Forages across 2–4 distinct prey layers (toothfish, squids, skates, grenadiers) down past 2,000 m, or pauses vertically head-up at 14–20 m for silent pod drift-sleep!',
+    },
+    seal: {
+        emoji: '🦭',
+        name: 'Bull Southern Elephant Seal (Mirounga leonina)',
+        subtitle: '4.5–5 m • ~3 tons • 2,388 m Record Dive',
+        description: 'The deepest-diving seal on Earth! He exhales before diving so nitrogen stays out of his lungs, packs oxygen into ~20% body-weight blood, restricts peripheral blood flow, and drops his heart rate down to 6–8 bpm!',
+        interaction: 'Hunts 2–4 benthic shelf fish & midwater squids using bumpy hydrodynamic whiskers, and performs dedicated ~30-minute upside-down REM Sleep Spirals around ~300 m!',
+    },
+};
+/**
+ * Formats recorded dive depths (meters) into SVG polyline points for the Depth Ruler sparkline
+ * aligned 0–maxDepthMeters top-to-bottom.
+ */
+export function buildDiveProfilePoints(depths, maxDepthMeters = 2400) {
+    if (depths.length === 0)
+        return '';
+    const clampY = (d) => Number(Math.max(2, Math.min(98, (d / maxDepthMeters) * 100)).toFixed(1));
+    if (depths.length === 1) {
+        const y = clampY(depths[0]);
+        return `4,${y} 12,${y}`;
+    }
+    const n = depths.length;
+    return depths
+        .map((d, i) => {
+        const x = Number((4 + (i / (n - 1)) * 92).toFixed(1));
+        const y = clampY(d);
+        return `${x},${y}`;
+    })
+        .join(' ');
+}
+/** Boyle's-law inspired lung volume fraction (1.0 at 0 m -> 0.15 compressed flat past 200 m). */
+export function computeTargetLungVolume(depthMeters) {
+    return Math.max(0.15, 1 / (1 + Math.max(0, depthMeters) / 42));
+}
+/** Sperm whale bradycardia heart rate (60 bpm at surface -> ~13 bpm at 1,000 m+). */
+export function computeTargetBpm(depthMeters) {
+    const depthRatio = Math.min(1, Math.max(0, depthMeters) / 1000);
+    return 60 - depthRatio * 47;
+}
+/** Elephant seal lung volume: exhales to ~38% right before diving, collapsing to ~10% past 200 m. */
+export function computeSealLungVolume(depthMeters, exhaled = true) {
+    const base = exhaled ? 0.38 : 1.0;
+    return Math.max(0.1, base / (1 + Math.max(0, depthMeters) / 48));
+}
+/** Elephant seal extreme bradycardia: ~100 bpm at surface -> ~8 bpm at depth (~6 bpm during Sleep Spiral). */
+export function computeSealTargetBpm(depthMeters, sleeping = false) {
+    if (sleeping)
+        return 6;
+    const depthRatio = Math.min(1, Math.max(0, depthMeters) / 600);
+    return 100 - depthRatio * 92;
+}
+/** Peripheral vasoconstriction (0 = normal blood flow, 1 = core-only blood flow to brain & heart). */
+export function computeSealVasoconstriction(depthMeters) {
+    return Math.min(1, Math.max(0, (depthMeters - 30) / 170));
+}
+/**
+ * Heart-rate-coupled oxygen depletion rate (% per simulated second).
+ * Deep bradycardia (low BPM) and sleep significantly conserve oxygen compared to active surface/chase swimming.
+ */
+export function computeOxygenDrainPerSec(bpm, diver, isSleeping, isChasing) {
+    const baselineBpm = diver === 'seal' ? 100 : 60;
+    const metabRatio = Math.max(0.12, Math.min(1, bpm / baselineBpm));
+    const activityBoost = isSleeping ? 0.32 : isChasing ? 1.45 : 1.0;
+    const baseRate = diver === 'seal' ? 1.05 : 0.85;
+    return baseRate * (0.38 + 0.62 * metabRatio) * activityBoost;
+}
+/** Elephant seal whisker & night-vision sensing (no sonar!). */
+export function computeWhiskerTracking(currentDepth, targetDepth, distancePx, caught) {
+    if (caught)
+        return { active: false, proximity: 0, label: 'Quiet' };
+    if (distancePx !== null) {
+        const prox = Math.max(0, Math.min(1, 1 - distancePx / 250));
+        return {
+            active: true,
+            proximity: prox,
+            label: prox > 0.6 ? 'Whisker Lock! 〰️' : 'Wake Sense 〰️',
+        };
+    }
+    if (currentDepth <= 150) {
+        return { active: false, proximity: 0, label: 'Eyes & Whiskers' };
+    }
+    const remaining = Math.max(0, targetDepth - currentDepth);
+    const prox = Math.max(0, Math.min(1, 1 - remaining / 280));
+    return {
+        active: true,
+        proximity: prox,
+        label: prox > 0.55 ? 'Wake Sense 〰️' : 'Night Vision 👁️',
+    };
+}
+/** Progressive echolocation scaling during descent (slow clicks every ~1.65s -> faster as prey nears). */
+export function computeDescentEcholocation(currentDepth, targetDepth) {
+    if (currentDepth <= 220) {
+        return {
+            active: false,
+            proximity: 0,
+            clickInterval: 1.65,
+            clicksPerSec: '0.0',
+            freqKhz: 0,
+            isBuzz: false,
+            label: 'Quiet',
+        };
+    }
+    const remaining = Math.max(0, targetDepth - currentDepth);
+    const proximity = Math.max(0, Math.min(1, 1 - remaining / 340));
+    const clickInterval = 1.65 - proximity * 1.38;
+    const clicksPerSec = (1 / clickInterval).toFixed(1);
+    const freqKhz = Math.round(2 + proximity * 10);
+    const label = proximity > 0.65 ? `${clicksPerSec}/s • ${freqKhz} kHz` : `${clicksPerSec}/s • Click`;
+    return {
+        active: true,
+        proximity,
+        clickInterval,
+        clicksPerSec,
+        freqKhz,
+        isBuzz: proximity > 0.78,
+        label,
+    };
+}
+/** Close-range hunting echolocation buzz (10 kHz -> 30 kHz as distance closes to prey). */
+export function computeHuntingBuzz(preyX, preyDepth, whaleNoseX, whaleDepth, pxPerMeter, caught) {
+    const distancePx = Math.hypot(preyX - whaleNoseX, (preyDepth - whaleDepth) * pxPerMeter);
+    const proximity = Math.max(0, Math.min(1, 1 - distancePx / 220));
+    const buzzKhz = Math.round(10 + proximity * 20);
+    const buzzInterval = 0.22 - proximity * 0.13;
+    return {
+        distancePx,
+        proximity,
+        buzzKhz,
+        buzzInterval,
+        label: caught ? 'Quiet' : `${buzzKhz} kHz Buzz!`,
+    };
+}
+/** Randomized bottom-phase horizontal chase duration (5 to 10 seconds). */
+export function computeHuntDuration(rng = Math.random) {
+    return 5 + rng() * 5;
+}
+/**
+ * Models squid jet-propulsion locomotion:
+ * - Water intake pause (~56% of cycle): slows down while mantle expands to draw water in.
+ * - Jet push (~44% of cycle): mantle contracts sharply to burst forward/away.
+ */
+export function computeSquidJetCycle(timeSeconds, periodSeconds = 1.05) {
+    const phase = (((timeSeconds % periodSeconds) + periodSeconds) % periodSeconds) / periodSeconds;
+    if (phase < 0.56) {
+        const intakeT = phase / 0.56;
+        return {
+            isJetting: false,
+            speedMultiplier: 0.14 + 0.08 * (1 - intakeT),
+            mantleExpand: 0.25 + 0.75 * Math.sin(intakeT * Math.PI * 0.5),
+        };
+    }
+    const jetT = (phase - 0.56) / 0.44;
+    const thrust = Math.sin(jetT * Math.PI);
+    return {
+        isJetting: true,
+        speedMultiplier: 0.35 + thrust * 2.15,
+        mantleExpand: 1 - jetT * 0.9,
+    };
+}
+/** Helper returning diver-appropriate interaction text for prey or wildlife. */
+export function getDiverInteraction(item, diver) {
+    return diver === 'seal' ? item.sealInteraction : item.whaleInteraction;
+}
+// Typical prey (400–1000m) + Colossal Squid (1050–2150m, Sperm Whale only)
+export const PREY_CATALOG = [
+    {
+        id: 'toothfish',
+        name: 'Antarctic Toothfish',
+        emoji: '🐟',
+        type: 'typical',
+        habitat: 'benthic',
+        struggleLevel: 'medium',
+        minDepth: 620,
+        maxDepth: 960,
+        color: '#6ec4db',
+        accent: '#c2f0ff',
+        size: 1.0,
+        description: 'A giant 2-meter-long Antarctic seafloor fish with special "antifreeze" proteins in its blood so it never freezes in icy polar water!',
+        huntFact: 'Both bull sperm whales and male Southern elephant seals patrol the Antarctic continental shelf for these huge, energy-packed fish!',
+        whaleInteraction: 'Darts across the silty shelf, but the bull sperm whale locks on with rapid 10–30 kHz buzzes, wrestles it briefly, and slurps it up!',
+        sealInteraction: 'Male elephant seals love toothfish on the seafloor! The seal tracks its water wake with sensitive whiskers and subdues the big fish in its jaws.',
+    },
+    {
+        id: 'warty_squid',
+        name: 'Antarctic Giant Warty Squid',
+        emoji: '🦑',
+        type: 'typical',
+        habitat: 'pelagic',
+        struggleLevel: 'medium',
+        minDepth: 640,
+        maxDepth: 980,
+        color: '#e85d75',
+        accent: '#ffb3c1',
+        size: 0.72,
+        description: 'A muscular, bumpy-skinned deep-sea squid that grows over 2 meters long and is one of the most important meals in the Southern Ocean!',
+        huntFact: 'Sperm whales and elephant seals both feast heavily on warty squids in the Twilight Zone!',
+        whaleInteraction: 'Puffs out glowing decoy ink and jets backward in jerky bursts before the bull whale banks horizontally and reverse-suctions it whole!',
+        sealInteraction: 'Jets away in pulsing bursts, but the agile elephant seal follows its wake ripples with bumpy whiskers and snaps it up!',
+    },
+    {
+        id: 'glass_squid',
+        name: 'Glacial Glass Squid',
+        emoji: '🫧',
+        type: 'typical',
+        habitat: 'pelagic',
+        struggleLevel: 'none',
+        minDepth: 500,
+        maxDepth: 760,
+        color: '#7ef9ff',
+        accent: '#ffffff',
+        size: 0.64,
+        description: 'A nearly see-through squid that hides in the dim Twilight Zone by letting faint light pass right through its crystal-clear body!',
+        huntFact: 'Being see-through hides it from casual eyes, but cannot fool echolocation sonar or wake-sensing whiskers!',
+        whaleInteraction: 'Flashes its glowing eye-lights and jets in short spurts, then gets effortlessly vacuumed up in a quick suction slurp!',
+        sealInteraction: 'Even crystal-clear squids leave tiny water swirls behind—the elephant seal’s whiskers feel the trail and snatch it right up!',
+    },
+    {
+        id: 'starry_skate',
+        name: 'Antarctic Starry Skate',
+        emoji: '🪁',
+        type: 'typical',
+        habitat: 'benthic',
+        struggleLevel: 'medium',
+        minDepth: 780,
+        maxDepth: 990,
+        color: '#a98467',
+        accent: '#ffe5a5',
+        size: 1.05,
+        description: 'A wide, wing-shaped cousin of sharks and rays that glides silently just above the cold Antarctic seafloor.',
+        huntFact: 'Deep divers sweep right along the silty seabed to find skates and other bottom-dwellers!',
+        whaleInteraction: 'Flaps its wide wings to kick up a cloud of seafloor silt, but the sperm whale’s rapid buzz locks right onto it!',
+        sealInteraction: 'Male elephant seals hug the continental shelf seafloor, feeling the skate’s wing-swirl ripples with their whiskers!',
+    },
+    {
+        id: 'grenadier',
+        name: 'Whiptail Grenadier Shoal',
+        emoji: '🐠',
+        type: 'typical',
+        habitat: 'pelagic',
+        struggleLevel: 'none',
+        minDepth: 500,
+        maxDepth: 780,
+        color: '#88d4ab',
+        accent: '#e0fbfc',
+        size: 0.82,
+        description: 'Also called "rattails," these big-eyed deep-sea fish have long tapering tails and swim in shimmering groups along the Twilight Zone.',
+        huntFact: 'Small rattails are an easy, effortless snack—no giant wrestling match required!',
+        whaleInteraction: 'The shimmering shoal darts forward, and the whale glides smoothly through to suction-slurp dinner effortlessly!',
+        sealInteraction: 'Our agile elephant seal weaves through the Twilight Zone, tracking the shoal’s wake with its whiskers for a quick catch!',
+    },
+    {
+        id: 'deep_octopus',
+        name: 'Antarctic Deep-Sea Octopus',
+        emoji: '🐙',
+        type: 'typical',
+        habitat: 'benthic',
+        struggleLevel: 'medium',
+        minDepth: 820,
+        maxDepth: 995,
+        color: '#c77dff',
+        accent: '#ffd6ff',
+        size: 0.9,
+        description: 'A clever eight-armed seafloor octopus with blue copper-based blood that works brilliantly in freezing, oxygen-poor deep water.',
+        huntFact: 'Deep octopuses crawl and jet right along the sponge-covered Antarctic seabed!',
+        whaleInteraction: 'Changes color against the muddy seafloor until the sperm whale’s sonar buzz locates and suction-catches it!',
+        sealInteraction: 'Hugs the rocky silt bed, but the diving elephant seal spots it with sensitive night-vision eyes and whisker touch!',
+    },
+    {
+        id: 'colossal_squid',
+        name: 'Colossal Squid',
+        emoji: '🦑',
+        type: 'colossal',
+        habitat: 'pelagic',
+        struggleLevel: 'epic',
+        minDepth: 1050,
+        maxDepth: 2150,
+        color: '#ff3864',
+        accent: '#ffdd57',
+        size: 1.08,
+        description: 'The heaviest invertebrate on Earth (~500 kg)! Up to 10–14 meters long with tentacles stretched—still only 1/50th the weight of a 45-ton bull sperm whale!',
+        huntFact: 'Almost every old bull sperm whale wears circular battle scars on its forehead from chasing colossal squids in the pitch-black Midnight Zone (1,050–2,150 m)!',
+        whaleInteraction: 'Sucks water into its mantle and jets away in jerky bursts! Once caught in the whale’s jaws, it thrashes wildly before the 45-ton bull overpowers and reverse-suctions it whole!',
+        sealInteraction: 'Far too massive for a 3-ton elephant seal to eat—only giant bull sperm whales hunt full-grown Colossal Squids!',
+    },
+];
+/** Returns only prey items realistic for the given diver species. */
+export function getPreyCatalogForDiver(diver) {
+    if (diver === 'seal') {
+        return PREY_CATALOG.filter((p) => p.id !== 'colossal_squid');
+    }
+    return PREY_CATALOG;
+}
+/** Select a randomized trip plan (foraging dives have 2–4 distinct prey catches at varied depths; sleep dives have 0 hunts). */
+export function pickRandomTrip(mode = 'random', diver = 'whale', rng = Math.random) {
+    const typicalPrey = PREY_CATALOG.filter((p) => p.type === 'typical');
+    const colossalPrey = PREY_CATALOG.find((p) => p.type === 'colossal');
+    if (!colossalPrey || typicalPrey.length < 4) {
+        throw new Error('Prey catalog is missing required entries.');
+    }
+    // Dedicated Sleep Dive (~18% chance in random mode, or 100% when mode === 'sleep')
+    const isSleepDive = mode === 'sleep' || (mode === 'random' && rng() < 0.18);
+    if (isSleepDive) {
+        const sleepDepth = diver === 'seal' ? Math.round(260 + rng() * 115) : Math.round(14 + rng() * 6);
+        return {
+            preyData: typicalPrey[0],
+            depth: sleepDepth,
+            stops: [],
+            isSleepDive: true,
+            sleepDepth,
+        };
+    }
+    const huntCount = Math.min(4, 2 + Math.floor(rng() * 3));
+    const shuffledTypical = [...typicalPrey];
+    for (let i = shuffledTypical.length - 1; i > 0; i--) {
+        const j = Math.min(i, Math.floor(rng() * (i + 1)));
+        [shuffledTypical[i], shuffledTypical[j]] = [shuffledTypical[j], shuffledTypical[i]];
+    }
+    const stops = [];
+    if (diver === 'seal') {
+        const sealDeepIds = new Set(['toothfish', 'warty_squid', 'starry_skate', 'deep_octopus']);
+        const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.36);
+        if (isDeep) {
+            const deepCandidates = shuffledTypical.filter((p) => sealDeepIds.has(p.id));
+            const deepPrey = deepCandidates[0] ?? shuffledTypical[0];
+            const deepDepth = Math.round(1200 + rng() * (2388 - 1200));
+            stops.push({
+                preyData: deepPrey,
+                depth: deepDepth,
+                huntDuration: Number((5.0 + rng() * 2.2).toFixed(2)),
+                climbCloserDepth: null,
+            });
+            const rest = shuffledTypical.filter((p) => p.id !== deepPrey.id).slice(0, huntCount - 1);
+            for (const p of rest) {
+                const minD = Math.max(400, p.minDepth - 80);
+                const maxD = Math.min(1000, p.maxDepth);
+                stops.push({
+                    preyData: p,
+                    depth: Math.round(minD + rng() * (maxD - minD)),
+                    huntDuration: Number((4.5 + rng() * 2.2).toFixed(2)),
+                    climbCloserDepth: null,
+                });
+            }
+        }
+        else {
+            for (const p of shuffledTypical.slice(0, huntCount)) {
+                const minD = Math.max(400, p.minDepth - 80);
+                const maxD = Math.min(1000, p.maxDepth);
+                stops.push({
+                    preyData: p,
+                    depth: Math.round(minD + rng() * (maxD - minD)),
+                    huntDuration: Number((4.5 + rng() * 2.3).toFixed(2)),
+                    climbCloserDepth: null,
+                });
+            }
+        }
+    }
+    else {
+        const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.35);
+        if (isDeep) {
+            const deepDepth = Math.round(colossalPrey.minDepth + rng() * (colossalPrey.maxDepth - colossalPrey.minDepth));
+            stops.push({
+                preyData: colossalPrey,
+                depth: deepDepth,
+                huntDuration: Number((6.2 + rng() * 2.4).toFixed(2)),
+                climbCloserDepth: null,
+            });
+            for (const p of shuffledTypical.slice(0, huntCount - 1)) {
+                stops.push({
+                    preyData: p,
+                    depth: Math.round(p.minDepth + rng() * (p.maxDepth - p.minDepth)),
+                    huntDuration: Number((4.5 + rng() * 2.3).toFixed(2)),
+                    climbCloserDepth: null,
+                });
+            }
+        }
+        else {
+            for (const p of shuffledTypical.slice(0, huntCount)) {
+                stops.push({
+                    preyData: p,
+                    depth: Math.round(p.minDepth + rng() * (p.maxDepth - p.minDepth)),
+                    huntDuration: Number((4.5 + rng() * 2.3).toFixed(2)),
+                    climbCloserDepth: null,
+                });
+            }
+        }
+    }
+    // Ensure varied vertical order with at least one shallower climb (or shallow W-turn) between catches
+    const hasUpwardLeg = stops.some((st, idx) => idx > 0 && st.depth < stops[idx - 1].depth);
+    if (stops.length >= 2 && !hasUpwardLeg) {
+        let deepestIdx = 0;
+        for (let i = 1; i < stops.length; i++) {
+            if (stops[i].depth > stops[deepestIdx].depth)
+                deepestIdx = i;
+        }
+        if (deepestIdx !== 0) {
+            [stops[0], stops[deepestIdx]] = [stops[deepestIdx], stops[0]];
+        }
+        else if (stops.length >= 3) {
+            [stops[1], stops[2]] = [stops[2], stops[1]];
+        }
+    }
+    // On ~55% of transitions (or whenever diving deeper next), add a shallow climb closer toward the surface
+    for (let i = 1; i < stops.length; i++) {
+        const prevDepth = stops[i - 1].depth;
+        const curDepth = stops[i].depth;
+        if (curDepth >= prevDepth - 100 && rng() < 0.65) {
+            stops[i] = {
+                ...stops[i],
+                climbCloserDepth: Math.round(165 + rng() * 145),
+            };
+        }
+    }
+    let primaryStop = stops[0];
+    for (const st of stops) {
+        if (st.preyData.type === 'colossal' || st.depth > primaryStop.depth) {
+            primaryStop = st;
+        }
+    }
+    return {
+        preyData: primaryStop.preyData,
+        depth: primaryStop.depth,
+        stops,
+        isSleepDive: false,
+        sleepDepth: 0,
+    };
+}
+// 100% Authentic Antarctic Southern Ocean wildlife catalog
+export const WILDLIFE_CATALOG = [
+    {
+        id: 'penguin',
+        name: 'Emperor Penguin',
+        emoji: '🐧',
+        kind: 'penguin',
+        minDepth: 15,
+        maxDepth: 175,
+        color: '#1f2937',
+        accent: '#fbbf24',
+        speed: 135,
+        size: 28,
+        zoneLabel: 'Sunlight Zone • 0–200m',
+        description: 'The tallest penguin in the world! Emperor penguins fly underwater like torpedoes, leaving trails of sparkling silver bubbles as they chase krill and silverfish.',
+        whaleInteraction: 'Too fast and small for a sperm whale—when the giant whale glides past, the penguins zip playfully out of the way in a shimmering bubble arc!',
+        sealInteraction: 'Unlike Leopard seals, giant bull elephant seals mostly eat deep-water fish and squid—so Emperor penguins zip safely past in bubble trails!',
+    },
+    {
+        id: 'krill',
+        name: 'Antarctic Krill Swarm',
+        emoji: '🦐',
+        kind: 'krill',
+        minDepth: 10,
+        maxDepth: 140,
+        color: '#ff7b89',
+        accent: '#ffd166',
+        speed: 45,
+        size: 36,
+        zoneLabel: 'Sunlight Zone • 0–150m',
+        description: 'Tiny pink shrimp-like creatures that gather in clouds of millions! They are the super-fuel of the entire Antarctic food web.',
+        whaleInteraction: 'Unlike blue whales, sperm whales have teeth instead of baleen—so our bull swims right past the krill cloud without taking a bite!',
+        sealInteraction: 'Bull elephant seals ignore tiny krill swarms too, diving straight past them toward much bigger toothfish and squid below!',
+    },
+    {
+        id: 'seal',
+        name: 'Weddell Seal',
+        emoji: '🦭',
+        kind: 'seal',
+        minDepth: 20,
+        maxDepth: 180,
+        color: '#7c8ea6',
+        accent: '#dbeafe',
+        speed: 90,
+        size: 40,
+        zoneLabel: 'Sunlight Zone • 0–200m',
+        description: 'A plump, whiskered Antarctic seal that sings space-age laser-beam chirps underwater and chews breathing holes in the sea ice.',
+        whaleInteraction: 'Pauses curiously to watch the giant bull whale dive past, then swims safely back toward its favorite ice floe.',
+        sealInteraction: 'Two true Antarctic seals pass under the pack ice—the smaller Weddell seal gives the huge 3-ton bull elephant seal plenty of room!',
+    },
+    {
+        id: 'crabeater_seal',
+        name: 'Crabeater Seal',
+        emoji: '🫧',
+        kind: 'crabeater_seal',
+        minDepth: 18,
+        maxDepth: 135,
+        color: '#cbd5e1',
+        accent: '#f8fafc',
+        speed: 112,
+        size: 36,
+        zoneLabel: 'Sunlight Zone • 0–150m',
+        description: 'Despite its name, it doesn’t eat crabs! Its fancy lobed teeth act like a strainer to filter thousands of pink Antarctic krill from icy water!',
+        whaleInteraction: 'Darts gracefully near the pack-ice ceiling while the giant sperm whale descends below.',
+        sealInteraction: 'Slim and silvery, the Crabeater seal feasts near the surface krill clouds while our bull elephant seal heads deep!',
+    },
+    {
+        id: 'leopard_seal',
+        name: 'Leopard Seal',
+        emoji: '🐆',
+        kind: 'leopard_seal',
+        minDepth: 12,
+        maxDepth: 125,
+        color: '#475569',
+        accent: '#e2e8f0',
+        speed: 128,
+        size: 44,
+        zoneLabel: 'Sunlight Zone • 0–130m',
+        description: 'A sleek, spotted pack-ice hunter with a wide reptilian head—famous for patrolling sea-ice edges to catch penguins and krill!',
+        whaleInteraction: 'Fierce near the ice, yet tiny compared to a 45-ton bull sperm whale! It steers respectfully clear as the giant whale dives.',
+        sealInteraction: 'Two big Antarctic predators cross paths near the surface—the massive 3-ton bull elephant seal is far too heavy for a Leopard seal to bother!',
+    },
+    {
+        id: 'orca',
+        name: 'Antarctic Orca',
+        emoji: '🐋',
+        kind: 'orca',
+        minDepth: 25,
+        maxDepth: 165,
+        color: '#0f172a',
+        accent: '#f8fafc',
+        speed: 125,
+        size: 56,
+        zoneLabel: 'Sunlight Zone • 0–180m',
+        description: 'Sleek black-and-white apex predators that patrol the Antarctic pack ice in coordinated family pods.',
+        whaleInteraction: 'A full-grown bull sperm whale is HUGE and fearless! Our whale lets out a booming defensive sonar bang—the orcas respect his space and steer clear!',
+        sealInteraction: 'DANGER near the surface! Orcas DO hunt elephant seals—that’s why our seal dives quickly past the Sunlight Zone into safe, dark deep water!',
+    },
+    {
+        id: 'comb_jelly',
+        name: 'Rainbow Comb Jelly',
+        emoji: '✨',
+        kind: 'comb_jelly',
+        minDepth: 210,
+        maxDepth: 950,
+        color: '#38e8ff',
+        accent: '#ff66d9',
+        speed: 24,
+        size: 26,
+        zoneLabel: 'Twilight Zone • 200–1000m',
+        description: 'A delicate, transparent jelly covered in rows of tiny pulsing hairs that shimmer like neon rainbows in the cold Antarctic dark!',
+        whaleInteraction: 'Drifts peacefully in the whale’s wake, lighting up like floating Christmas lights when swirled by the current.',
+        sealInteraction: 'Flashes rainbow waves in the elephant seal’s flipper wake as the seal glides silently deeper.',
+    },
+    {
+        id: 'lanternfish',
+        name: 'Antarctic Lanternfish',
+        emoji: '🔦',
+        kind: 'lanternfish',
+        minDepth: 260,
+        maxDepth: 880,
+        color: '#60a5fa',
+        accent: '#7ef9ff',
+        speed: 82,
+        size: 32,
+        zoneLabel: 'Twilight Zone • 250–900m',
+        description: 'Tiny silvery Southern Ocean fish with rows of glowing blue-green belly lights called photophores that help them hide from shadows below!',
+        whaleInteraction: 'When the sperm whale’s sonar click washes over them, the whole school flashes bright cyan and darts in a synchronized wave!',
+        sealInteraction: 'Their glowing belly lights catch the elephant seal’s giant night-vision eyes as the school scatters away!',
+    },
+    {
+        id: 'icefish',
+        name: 'Antarctic Crocodile Icefish',
+        emoji: '🧊',
+        kind: 'icefish',
+        minDepth: 280,
+        maxDepth: 750,
+        color: '#bae6fd',
+        accent: '#f0f9ff',
+        speed: 62,
+        size: 34,
+        zoneLabel: 'Twilight Zone • 250–750m',
+        description: 'The ONLY vertebrate on Earth with completely clear, colorless blood! Cold Antarctic water holds so much oxygen that it doesn’t need red blood cells.',
+        whaleInteraction: 'Hovers ghostly and still in the cold dim water, watching the giant bull sperm whale cruise silently overhead.',
+        sealInteraction: 'Freezes ghostly still as the bull elephant seal sweeps past along the twilight slope.',
+    },
+    {
+        id: 'bottlenose_whale',
+        name: 'Southern Bottlenose Whale',
+        emoji: '🐬',
+        kind: 'bottlenose_whale',
+        minDepth: 450,
+        maxDepth: 1200,
+        color: '#64748b',
+        accent: '#cbd5e1',
+        speed: 98,
+        size: 50,
+        zoneLabel: 'Twilight & Midnight • 450–1200m',
+        description: 'A sleek Antarctic beaked whale that dives over 1,400 meters deep for up to an hour to hunt deep-sea squids!',
+        whaleInteraction: 'Two deep-diving toothed whales share the twilight squid layers, banking politely past each other in the gloom.',
+        sealInteraction: 'Another Antarctic deep-diving champion! The bottlenose whale cruises past with ultrasonic clicks while the seal hunts silently with whiskers.',
+    },
+    {
+        id: 'sleeper_shark',
+        name: 'Southern Sleeper Shark',
+        emoji: '🦈',
+        kind: 'shark',
+        minDepth: 500,
+        maxDepth: 1150,
+        color: '#475569',
+        accent: '#94a3b8',
+        speed: 44,
+        size: 62,
+        zoneLabel: 'Twilight & Midnight • 500–1150m',
+        description: 'A slow-motion deep-sea shark that lives for hundreds of years in freezing polar darkness.',
+        whaleInteraction: 'Two deep-sea giants meet in the gloom! Neither wants a fight—the sleeper shark slowly banks away while the bull whale tracks prey.',
+        sealInteraction: 'At depth, the slow-moving sleeper shark occasionally crosses paths with foraging elephant seals—both keep a cautious distance.',
+    },
+    {
+        id: 'dragonfish',
+        name: 'Antarctic Black Dragonfish',
+        emoji: '🐲',
+        kind: 'dragonfish',
+        minDepth: 1020,
+        maxDepth: 1950,
+        color: '#1e1b4b',
+        accent: '#f43f5e',
+        speed: 46,
+        size: 34,
+        zoneLabel: 'Midnight Zone • 1000–2000m',
+        description: 'A real jet-black Antarctic deep-sea fish with a glowing chin barbel and a secret red spotlight under its eye that other deep-sea fish cannot even see!',
+        whaleInteraction: 'Blinks its eerie bioluminescent lights and darts aside as the 45-ton bull sperm whale sweeps through with booming sonar!',
+        sealInteraction: 'Dims its glowing chin lure instantly when it feels the water wake of the huge diving elephant seal!',
+    },
+    {
+        id: 'dumbo',
+        name: 'Antarctic Dumbo Octopus',
+        emoji: '🐙',
+        kind: 'dumbo',
+        minDepth: 1150,
+        maxDepth: 2100,
+        color: '#f472b6',
+        accent: '#fbcfe8',
+        speed: 40,
+        size: 28,
+        zoneLabel: 'Midnight Zone • 1150–2100m',
+        description: 'One of the cutest deep-sea animals! It flaps two ear-like fins on its head to fly gracefully through the freezing pitch-black abyss.',
+        whaleInteraction: 'Flaps its little pink fins cheerfully in the dark—way too small to interest a hungry bull sperm whale!',
+        sealInteraction: 'Floats gently above the dark abyssal floor—much too tiny for a 3-ton bull elephant seal to chase!',
+    },
+    {
+        id: 'biolum_jelly',
+        name: 'Crown Bioluminescent Jelly',
+        emoji: '🪼',
+        kind: 'jellyfish',
+        minDepth: 1020,
+        maxDepth: 2150,
+        color: '#a855f7',
+        accent: '#22d3ee',
+        speed: 26,
+        size: 32,
+        zoneLabel: 'Midnight Zone • 1000–2150m',
+        description: 'When bumped in the dark, this deep-sea jelly sets off a dazzling "burglar alarm" ring of flashing neon purple and cyan light!',
+        whaleInteraction: 'Pulses with brilliant neon rings as the whale’s giant tail fluke creates a gentle swirl nearby.',
+        sealInteraction: 'Lights up like a neon firework ring in the elephant seal’s flipper wake!',
+    },
+    {
+        id: 'sea_spider',
+        name: 'Giant Antarctic Sea Spider',
+        emoji: '🕷️',
+        kind: 'sea_spider',
+        minDepth: 1050,
+        maxDepth: 2350,
+        color: '#fb923c',
+        accent: '#fed7aa',
+        speed: 22,
+        size: 34,
+        zoneLabel: 'Midnight Seafloor • 1050–2350m',
+        description: 'An example of "polar gigantism"! Cold oxygen-rich Antarctic water lets deep seafloor sea spiders grow as wide as a dinner plate!',
+        whaleInteraction: 'Tiptoes slowly across the icy seabed far below, ignoring the giant whale sweeping overhead.',
+        sealInteraction: 'Crawls across the glass-sponge shelf right as the male elephant seal glides past hunting toothfish!',
+    },
+    {
+        id: 'southern_elephant_seal',
+        name: 'Southern Elephant Seal',
+        emoji: '🦭',
+        kind: 'elephant_seal',
+        minDepth: 250,
+        maxDepth: 900,
+        color: '#8b7355',
+        accent: '#d6c3a5',
+        speed: 65,
+        size: 46,
+        zoneLabel: 'Twilight Zone • 250–900m',
+        description: 'The largest seal on Earth and the deepest-diving pinniped (up to 2,388 m)! It takes upside-down "sleep spiral" naps around 300 m to stay safe from surface predators!',
+        whaleInteraction: 'Two deep-sea champions cross paths in the Twilight Zone! The elephant seal drifts gently by—sometimes snoozing in a slow spiral—while hunting without sonar.',
+        sealInteraction: 'Another bull elephant seal foraging across the Southern Ocean shelf!',
+    },
+    {
+        id: 'bull_sperm_whale_neighbor',
+        name: 'Bull Sperm Whale',
+        emoji: '🐋',
+        kind: 'sperm_whale',
+        minDepth: 450,
+        maxDepth: 1500,
+        color: '#3b506e',
+        accent: '#9be9ff',
+        speed: 78,
+        size: 68,
+        zoneLabel: 'Twilight & Midnight • 450–1500m',
+        description: 'A 45-ton toothed giant using 230-decibel echolocation sonar to hunt deep-sea squids and toothfish in total darkness!',
+        whaleInteraction: 'Another solitary bull sperm whale cruising the deep Antarctic hunting grounds!',
+        sealInteraction: 'The bull sperm whale glides past with booming sonar clicks—way too big to bother an agile elephant seal, as both share the deep Antarctic hunting grounds!',
+    },
+];
+// Educational superpowers for the Field Guide & live narration
+export const WHALE_ADAPTATIONS = [
+    {
+        diver: 'whale',
+        emoji: '💨',
+        title: '45° Angled Blowhole',
+        depth: '0 m • Surface',
+        text: 'A sperm whale’s blowhole sits on the front-left of its giant head, making a unique bushy spout that shoots forward at a 45° angle!',
+    },
+    {
+        diver: 'whale',
+        emoji: '🩸',
+        title: 'Super-Oxygen Muscles',
+        depth: '0 – 100 m',
+        text: 'Instead of keeping oxygen in its lungs, a sperm whale packs it into its dark-red muscles using a protein called myoglobin—holding its breath for up to 90 minutes!',
+    },
+    {
+        diver: 'whale',
+        emoji: '🫁',
+        title: 'Collapsible Lungs',
+        depth: '100 – 200 m',
+        text: 'Its flexible, hinged ribcage lets its lungs safely fold flat under deep-sea pressure. This stops nitrogen bubbles from forming so it never gets "the bends"!',
+    },
+    {
+        diver: 'whale',
+        emoji: '🧊',
+        title: 'Built-in Submarine Buoyancy',
+        depth: '200 – 500 m',
+        text: 'Its giant boxy head holds tons of waxy spermaceti oil. By pulling freezing Antarctic water into its nose, it cools the wax so it becomes heavy and helps the whale sink effortlessly!',
+    },
+    {
+        diver: 'whale',
+        emoji: '❤️',
+        title: 'Slow-Motion Heartbeat',
+        depth: '400 – 1,000 m',
+        text: 'Called "bradycardia," its heart slows from ~60 beats per minute down to just 10–15 beats per minute, saving precious oxygen for its brain and swimming muscles.',
+    },
+    {
+        diver: 'whale',
+        emoji: '📡',
+        title: 'Loudest Sound on Earth!',
+        depth: '300 – 2,150 m',
+        text: 'Sperm whale echolocation clicks reach 230 decibels—louder than a rocket launch! As it closes in on prey, clicks speed into a 10–30 kHz hunting buzz!',
+    },
+    {
+        diver: 'whale',
+        emoji: '😴',
+        title: 'Vertical Drift-Sleep Pod',
+        depth: '10 – 20 m',
+        text: 'Buoyed up by warm, lighter spermaceti oil in their giant boxy heads, sperm whales sink tails-first and hang motionless vertically just beneath the waves in silent groups for ~10–15 minutes!',
+    },
+    {
+        diver: 'whale',
+        emoji: '🗜️',
+        title: '200-Atmosphere Armor',
+        depth: '1,000 – 2,150 m',
+        text: 'At 2,000+ meters deep, water pressure is over 200 times stronger than at the surface! Thick blubber and fluid-filled tissues keep deep divers safe and uncrushed.',
+    },
+    {
+        diver: 'seal',
+        emoji: '💨',
+        title: 'Exhale Before Diving!',
+        depth: '0 m • Surface',
+        text: 'Unlike sperm whales, elephant seals breathe out right before diving! Starting with nearly empty lungs keeps nitrogen out of their blood and helps them sink cleanly.',
+    },
+    {
+        diver: 'seal',
+        emoji: '🩸',
+        title: 'Super-Blood Oxygen Tank',
+        depth: '0 – 2,388 m',
+        text: 'Over 20% of an elephant seal’s body weight is oxygen-rich blood (almost 3× a human’s ratio!), packed with hemoglobin and dark myoglobin muscles for 20–120 minute dives!',
+    },
+    {
+        diver: 'seal',
+        emoji: '❤️',
+        title: 'Extreme 6-BPM Bradycardia',
+        depth: '200 – 2,388 m',
+        text: 'Its heart plummets from ~100 beats per minute on the ice down to just 6–10 beats per minute underwater—saving huge amounts of oxygen!',
+    },
+    {
+        diver: 'seal',
+        emoji: '🧠',
+        title: 'Core-Only Blood Flow',
+        depth: '100 – 2,388 m',
+        text: 'Via "peripheral vasoconstriction," the seal squeezes blood vessels to its skin and flippers, routing warm oxygen strictly to its brain, heart, and swimming core!',
+    },
+    {
+        diver: 'seal',
+        emoji: '💤',
+        title: 'Dedicated Sleep-Spiral Dives',
+        depth: '260 – 380 m',
+        text: 'On dedicated ~30-minute drift dives (separate from hunting!), elephant seals sink to predator-safe Twilight waters, flip upside-down in REM sleep, and spiral like a falling leaf!',
+    },
+    {
+        diver: 'seal',
+        emoji: '〰️',
+        title: 'Radar-Sensitive Whiskers',
+        depth: 'Hunting Zone',
+        text: 'With no sonar, elephant seals use giant night-vision eyes and bumpy, ultra-sensitive whiskers (vibrissae) to feel the invisible water wakes left behind by fleeing fish and squid!',
+    },
+];
+// Live narration milestones keyed by depth during Sperm Whale descent
+export const DESCENT_MILESTONES = [
+    {
+        depth: 35,
+        phase: 'SUNLIGHT ZONE • 0–200M',
+        icon: '☀️',
+        title: 'Diving Beneath the Antarctic Ice!',
+        text: 'Sunlight beams dance through the icy blue water (-1.2°C). Penguins and krill dart around the icebergs, while our bull’s thick blubber coat keeps him warm as toast!',
+    },
+    {
+        depth: 120,
+        phase: 'PRESSURE ADAPTATION • 120M',
+        icon: '🫁',
+        title: 'Collapsible Lungs Activate!',
+        text: 'Water pressure is already 13× stronger than at the surface! His flexible ribcage lets his lungs fold flat safely, pushing air out so he won’t get "the bends."',
+    },
+    {
+        depth: 240,
+        phase: 'TWILIGHT ZONE • 200–1000M',
+        icon: '🧊',
+        title: 'Cooling the Spermaceti Submarine!',
+        text: 'Sunlight is fading into deep indigo! Our whale draws icy water into his nose to cool the waxy spermaceti oil in his huge head—making him denser so he glides down with almost zero effort!',
+    },
+    {
+        depth: 420,
+        phase: 'ECHOLOCATION ON • 420M',
+        icon: '📡',
+        title: 'Click... Click... Loudest Animal on Earth!',
+        text: 'His heartbeat slows to ~14 bpm, conserving oxygen! Now he sends out booming 230-decibel sonar clicks from his forehead to "see" through the dark with sound!',
+    },
+    {
+        depth: 650,
+        phase: 'TEMPERATURE INVERSION • 650M',
+        icon: '🌡️',
+        title: 'Wait—Why Is Deep Water Slightly Warmer?!',
+        text: 'Notice the Temp gauge rising from -1.3°C toward +0.5°C! Extra-cold, salty ice-melt water floats at the surface above slightly warmer "Circumpolar Deep Water" below!',
+    },
+    {
+        depth: 1015,
+        phase: 'MIDNIGHT ZONE • 1000–2150M',
+        icon: '🌌',
+        title: 'Entering the Pitch-Black Midnight Zone!',
+        text: 'Zero sunlight! Pressure is over 100 times surface pressure, and water is +1.0°C. Look closely—a giant Colossal Squid could be lurking anywhere from 1,050 m down past 2,000 m!',
+    },
+    {
+        depth: 1500,
+        phase: 'ABYSSAL HUNT • 1500M+',
+        icon: '🗜️',
+        title: 'Crushing Pressure & Giant Echoes!',
+        text: 'At 1,500+ meters, pressure feels like 150 elephants standing on one spot! Our bull whale’s sonar sweeps horizontally to lock onto deep-sea prey!',
+    },
+];
+// Live narration milestones for the Southern Elephant Seal descent
+export const SEAL_DESCENT_MILESTONES = [
+    {
+        depth: 35,
+        phase: 'SUNLIGHT ZONE • 0–200M',
+        icon: '☀️',
+        title: 'Exhaled & Gliding Beneath the Ice!',
+        text: 'Unlike whales, our bull elephant seal EXHALED before diving and left dangerous surface Orcas behind! With empty lungs, he glides effortlessly on blood-stored oxygen!',
+    },
+    {
+        depth: 120,
+        phase: 'CORE-ONLY BLOOD FLOW • 120M',
+        icon: '🩸',
+        title: 'Vasoconstriction & Lung Collapse!',
+        text: 'Blood vessels to his skin and flippers tighten up (turning cool blue in X-Ray view!), sending warm crimson blood strictly to his brain, heart, and core—while his exhaled lungs fold flat!',
+    },
+    {
+        depth: 225,
+        phase: 'TWILIGHT ZONE • 200–1000M',
+        icon: '❤️',
+        title: '8 Beats Per Minute & Giant Night-Eyes!',
+        text: 'His heart plummets from 100 bpm down to just 8–10 beats per minute—stretching his oxygen tank! Without sonar, his huge eyes scan for faint bioluminescence.',
+    },
+    {
+        depth: 520,
+        phase: 'TEMPERATURE INVERSION • 520M',
+        icon: '〰️',
+        title: 'Whiskers On & Warmer Deep Currents!',
+        text: 'His bumpy whiskers feel tiny water ripples left by swimming prey—and notice the water warms slightly from -1.3°C toward +1.1°C in the Circumpolar Deep Water!',
+    },
+    {
+        depth: 1015,
+        phase: 'MIDNIGHT ZONE • 1000–2388M',
+        icon: '🌌',
+        title: 'Record-Breaking Pinniped Territory!',
+        text: 'No other seal on Earth dives this deep! Male Southern elephant seals plunge down to 2,388 meters along the Antarctic shelf hunting toothfish and squids!',
+    },
+    {
+        depth: 1550,
+        phase: 'ABYSSAL RECORD DIVE • 1550M+',
+        icon: '🗜️',
+        title: 'Over 155 Atmospheres of Pressure!',
+        text: 'Even under crushing abyssal pressure, thick blubber, collapsed lungs, and 8-bpm core blood flow keep our bull elephant seal calm as he sweeps the deep seabed!',
+    },
+];
+//# sourceMappingURL=data.js.map
