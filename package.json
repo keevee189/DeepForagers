@@ -1,24 +1,29 @@
 {
-  "name": "spermwhaleforage",
+  "name": "deep-foragers",
   "version": "1.0.0",
   "type": "module",
-  "description": "Deep Dive Antarctica — Interactive TypeScript educational web animation tracking a bull sperm whale's Antarctic foraging dive.",
+  "description": "Deep Dive Antarctica — Interactive TypeScript educational web animation tracking a bull sperm whale and a bull Southern elephant seal on Antarctic foraging dives.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/keevee189/DeepForagers.git"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "build": "tsc -p tsconfig.json",
     "build:tests": "tsc -p tsconfig.test.json",
     "test": "npm run build:tests && node --test dist-test/tests/*.test.js",
     "start": "npm run build && python3 -m http.server 8123",
-    "stop": "pkill -f 'http.server 8123' || true"
+    "stop": "pkill -f '[h]ttp.server 8123' || true"
   },
   "keywords": [
     "sperm-whale",
+    "elephant-seal",
     "antarctica",
     "education",
     "typescript",
     "canvas-animation"
   ],
-  "license": "ISC",
+  "license": "Apache-2.0",
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.9.3"

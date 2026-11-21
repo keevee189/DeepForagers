@@ -9,7 +9,8 @@
 Requires **Node.js** (v20+ / v22+), **npm**, and **Python 3** (for the static local server).
 
 ```bash
-cd /home/vijay/work/Antigravity/SpermWhaleForage
+git clone https://github.com/keevee189/DeepForagers.git
+cd DeepForagers
 ```
 
 ### Install Dependencies
@@ -100,7 +101,7 @@ Choose your diver (**Bull Sperm Whale** or **Bull Elephant Seal**) and dive styl
 ## 6. Project Structure
 
 ```text
-SpermWhaleForage/
+DeepForagers/
 ├── index.html            # App layout, HUD telemetry, story dock, and modals
 ├── styles.css            # Ocean theme, glassmorphic UI, responsive layout
 ├── package.json          # Build, typecheck, test, start, and stop scripts
