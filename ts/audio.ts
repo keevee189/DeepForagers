@@ -227,4 +227,56 @@ export class OceanAudio {
     gain.connect(this.ctx.destination);
     src.start(now);
   }
+
+  /** Synthesizes the Narwhal's crisp, razor-directional 5° laser-beam sonar tick. */
+  public playNarwhalClick(isBuzz = false): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(isBuzz ? 4600 : 3400, now);
+    osc.frequency.exponentialRampToValueAtTime(isBuzz ? 2800 : 1850, now + 0.032);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(isBuzz ? 0.08 : 0.06, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.042);
+  }
+
+  /** Synthesizes the percussive underwater Tusk-Tap stun cue when a Narwhal taps Arctic prey. */
+  public playTuskTap(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const thump = this.ctx.createOscillator();
+    const thumpGain = this.ctx.createGain();
+    thump.type = 'triangle';
+    thump.frequency.setValueAtTime(360, now);
+    thump.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+    thumpGain.gain.setValueAtTime(0.001, now);
+    thumpGain.gain.linearRampToValueAtTime(0.16, now + 0.008);
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    thump.connect(thumpGain);
+    thumpGain.connect(this.ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.12);
+
+    const ping = this.ctx.createOscillator();
+    const pingGain = this.ctx.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(1650, now + 0.015);
+    ping.frequency.exponentialRampToValueAtTime(920, now + 0.18);
+    pingGain.gain.setValueAtTime(0.001, now + 0.015);
+    pingGain.gain.linearRampToValueAtTime(0.075, now + 0.03);
+    pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    ping.connect(pingGain);
+    pingGain.connect(this.ctx.destination);
+    ping.start(now + 0.015);
+    ping.stop(now + 0.21);
+  }
 }

@@ -8,6 +8,7 @@ import {
   PREY_CATALOG,
   SEAL_DESCENT_MILESTONES,
   WEDDELL_DESCENT_MILESTONES,
+  NARWHAL_DESCENT_MILESTONES,
   WHALE_ADAPTATIONS,
   WILDLIFE_CATALOG,
   buildDiveProfilePoints,
@@ -15,6 +16,9 @@ import {
   computeHuntDuration,
   computeHuntingBuzz,
   computeHydrostaticPressure,
+  computeNarwhalLaserSonar,
+  computeNarwhalTargetBpm,
+  computeNarwhalTuskSensitivity,
   computeOceanTemperature,
   computeOxygenDrainPerSec,
   computeSealLungVolume,
@@ -31,6 +35,7 @@ import {
   getDiverInteraction,
   getPreyCatalogForDiver,
   getZoneForDepth,
+  isWildlifeInDiverRegion,
   pickRandomTrip,
 } from '../ts/data.js';
 import { OceanAudio } from '../ts/audio.js';
@@ -365,13 +370,54 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
     assert.equal(WEDDELL_DESCENT_MILESTONES.length, 4);
   });
 
-  it('has 100% authentic Antarctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
-    assert.equal(PREY_CATALOG.length, 8);
-    assert.equal(WILDLIFE_CATALOG.length, 17);
-    assert.equal(WHALE_ADAPTATIONS.length, 20);
+  it('models Arctic Narwhal physiology, 5° laser sonar, tusk sensors, Arctic prey, and polar region isolation', () => {
+    assert.equal(computeNarwhalTargetBpm(0, false, false), 60);
+    assert.equal(computeNarwhalTargetBpm(1400, false, false), 6);
+    assert.equal(computeNarwhalTargetBpm(10, true, false), 14);
+    assert.ok(computeNarwhalTargetBpm(1000, false, true) > computeNarwhalTargetBpm(1000, false, false));
+
+    assert.equal(computeNarwhalLaserSonar(50, 1400, null, false).active, false);
+    assert.equal(computeNarwhalLaserSonar(400, 1400, null, false).label, '5° Laser Sonar');
+    assert.equal(computeNarwhalLaserSonar(1200, 1200, 40, false).label, '5° Laser Buzz!');
+    assert.equal(computeNarwhalLaserSonar(1200, 1200, 40, true).label, 'Quiet');
+
+    assert.equal(computeNarwhalTuskSensitivity(0), 0.25);
+    assert.equal(computeNarwhalTuskSensitivity(1200), 1);
+
+    const narwhalPrey = getPreyCatalogForDiver('narwhal');
+    assert.ok(narwhalPrey.some((p) => p.id === 'halibut'));
+    assert.ok(narwhalPrey.some((p) => p.id === 'arctic_cod'));
+    assert.ok(!narwhalPrey.some((p) => p.id === 'colossal_squid'));
+
+    const deepTrip = pickRandomTrip('deep', 'narwhal', () => 0.5);
+    assert.equal(deepTrip.isSleepDive, false);
+    assert.ok(deepTrip.depth >= 1100 && deepTrip.depth <= 1800);
+
+    const sleepTrip = pickRandomTrip('sleep', 'narwhal', () => 0.5);
+    assert.equal(sleepTrip.isSleepDive, true);
+    assert.ok(sleepTrip.sleepDepth >= 6 && sleepTrip.sleepDepth <= 14);
+
+    // Polar region isolation: no penguins in the Arctic, no belugas in Antarctica!
+    const penguin = WILDLIFE_CATALOG.find((w) => w.kind === 'penguin');
+    const beluga = WILDLIFE_CATALOG.find((w) => w.kind === 'beluga');
+    assert.ok(penguin && beluga);
+    assert.equal(isWildlifeInDiverRegion(penguin, 'narwhal'), false);
+    assert.equal(isWildlifeInDiverRegion(penguin, 'whale'), true);
+    assert.equal(isWildlifeInDiverRegion(beluga, 'narwhal'), true);
+    assert.equal(isWildlifeInDiverRegion(beluga, 'whale'), false);
+
+    assert.ok(HERO_BIO_CARDS.narwhal.name.includes('Narwhal'));
+    assert.equal(NARWHAL_DESCENT_MILESTONES.length, 4);
+  });
+
+  it('has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
+    assert.equal(PREY_CATALOG.length, 10);
+    assert.equal(WILDLIFE_CATALOG.length, 20);
+    assert.equal(WHALE_ADAPTATIONS.length, 26);
     assert.equal(DESCENT_MILESTONES.length, 7);
     assert.equal(SEAL_DESCENT_MILESTONES.length, 6);
     assert.equal(WEDDELL_DESCENT_MILESTONES.length, 4);
+    assert.equal(NARWHAL_DESCENT_MILESTONES.length, 4);
 
     assert.ok(PREY_CATALOG.some((p) => p.habitat === 'benthic'));
     assert.ok(PREY_CATALOG.some((p) => p.habitat === 'pelagic'));
@@ -392,6 +438,7 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
     assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'whale'));
     assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'seal'));
     assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'weddell'));
+    assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'narwhal'));
 
     // Ensure wildlife spans Sunlight, Twilight, and Midnight zones
     assert.ok(WILDLIFE_CATALOG.some((w) => w.maxDepth <= 200));
@@ -411,6 +458,9 @@ describe('Audio Resilience Outside Browser DOM', () => {
       audio.playSplash();
       audio.playWeddellTrill();
       audio.playBubbleFlush();
+      audio.playNarwhalClick(false);
+      audio.playNarwhalClick(true);
+      audio.playTuskTap();
       audio.playSonarClick(true, 0.9);
       audio.playChime();
       audio.playVictory();

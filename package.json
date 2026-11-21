@@ -2,7 +2,7 @@
   "name": "deep-foragers",
   "version": "1.0.0",
   "type": "module",
-  "description": "Deep Dive Antarctica — Interactive TypeScript educational web animation tracking a bull sperm whale and a bull Southern elephant seal on Antarctic foraging dives.",
+  "description": "DeepForagers — Interactive TypeScript educational web animation tracking polar deep-diving champions (Sperm Whale, Elephant Seal, Weddell Seal, and Arctic Narwhal) across Antarctic and Arctic oceans.",
   "repository": {
     "type": "git",
     "url": "https://github.com/keevee189/DeepForagers.git"
@@ -18,7 +18,11 @@
   "keywords": [
     "sperm-whale",
     "elephant-seal",
+    "weddell-seal",
+    "narwhal",
+    "polar",
     "antarctica",
+    "arctic",
     "education",
     "typescript",
     "canvas-animation"

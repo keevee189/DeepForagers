@@ -6,11 +6,15 @@ import {
   DESCENT_MILESTONES,
   SEAL_DESCENT_MILESTONES,
   WEDDELL_DESCENT_MILESTONES,
+  NARWHAL_DESCENT_MILESTONES,
   buildDiveProfilePoints,
   computeDescentEcholocation,
   computeHuntDuration,
   computeHuntingBuzz,
   computeHydrostaticPressure,
+  computeNarwhalLaserSonar,
+  computeNarwhalTargetBpm,
+  computeNarwhalTuskSensitivity,
   computeOceanTemperature,
   computeOxygenDrainPerSec,
   computeSealLungVolume,
@@ -27,6 +31,7 @@ import {
   getDiverInteraction,
   getPreyCatalogForDiver,
   getZoneForDepth,
+  isWildlifeInDiverRegion,
   pickRandomTrip,
 } from './data.js';
 import { OceanAudio } from './audio.js';
@@ -45,6 +50,7 @@ import type {
 interface DomRefs {
   appRoot: HTMLElement;
   brandIcon: HTMLElement;
+  brandTitle: HTMLElement;
   brandSubtitle: HTMLElement;
   labelSense: HTMLElement;
   factInteractionLabel: HTMLElement;
@@ -236,6 +242,8 @@ export class SpermWhaleApp {
         whiskerGlow: 0,
         spleenContraction: 0,
         trillGlow: 0,
+        tuskPulse: 0.3,
+        sleepHemisphere: 'left',
         lungVolume: 1.0,
         heartPhase: 0,
         sonarFlash: 0,
@@ -264,6 +272,7 @@ export class SpermWhaleApp {
     return {
       appRoot: requireElement('app'),
       brandIcon: requireElement('brand-icon'),
+      brandTitle: requireElement('brand-title'),
       brandSubtitle: requireElement('brand-subtitle'),
       labelSense: requireElement('label-sense'),
       factInteractionLabel: requireElement('fact-interaction-label'),
@@ -564,7 +573,7 @@ export class SpermWhaleApp {
       } else if (key === 'r') {
         this.dom.btnNewDive.click();
       } else if (key === 'd') {
-        const order: readonly DiverSpecies[] = ['whale', 'seal', 'weddell'];
+        const order: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal'];
         const nextDiver = order[(order.indexOf(this.state.diver) + 1) % order.length];
         this._switchDiver(nextDiver);
       } else if (key === 'h') {
@@ -644,6 +653,7 @@ export class SpermWhaleApp {
   private _applyDiverUI(diver: DiverSpecies): void {
     const isSeal = diver === 'seal';
     const isWeddell = diver === 'weddell';
+    const isNarwhal = diver === 'narwhal';
     document.querySelectorAll<HTMLButtonElement>('.diver-btn').forEach((b) => {
       const isSelected = b.dataset.diver === diver;
       b.classList.toggle('active', isSelected);
@@ -655,44 +665,57 @@ export class SpermWhaleApp {
       b.setAttribute('aria-pressed', String(isSelected));
     });
     document.querySelectorAll<HTMLButtonElement>('.mode-typical').forEach((b) => {
-      b.textContent = isWeddell
-        ? 'Under-Ice Hunt (120–460m)'
-        : isSeal
-          ? 'Typical Hunt (400–1000m)'
-          : 'Typical Dive (500–1000m)';
+      b.textContent = isNarwhal
+        ? 'Arctic Under-Ice (120–920m)'
+        : isWeddell
+          ? 'Under-Ice Hunt (120–460m)'
+          : isSeal
+            ? 'Typical Hunt (400–1000m)'
+            : 'Typical Dive (500–1000m)';
     });
     document.querySelectorAll<HTMLButtonElement>('.mode-deep').forEach((b) => {
-      b.textContent = isWeddell
-        ? 'Ice-Shelf Record (500–723m)'
-        : isSeal
-          ? 'Deep Record (1200–2388m)'
-          : 'Colossal Squid (1050–2150m)';
+      b.textContent = isNarwhal
+        ? 'Baffin Bay Deep (1100–1800m)'
+        : isWeddell
+          ? 'Ice-Shelf Record (500–723m)'
+          : isSeal
+            ? 'Deep Record (1200–2388m)'
+            : 'Colossal Squid (1050–2150m)';
     });
     document.querySelectorAll<HTMLButtonElement>('.mode-sleep').forEach((b) => {
-      b.textContent = isWeddell
-        ? 'Breathing-Hole Nap (~6m)'
-        : isSeal
-          ? 'Sleep Spiral (~300m)'
-          : 'Logging Sleep (~15m)';
+      b.textContent = isNarwhal
+        ? 'Half-Brain Nap (~10m)'
+        : isWeddell
+          ? 'Breathing-Hole Nap (~6m)'
+          : isSeal
+            ? 'Sleep Spiral (~300m)'
+            : 'Logging Sleep (~15m)';
     });
 
     this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
-    this.dom.brandSubtitle.textContent = isWeddell
-      ? 'Weddell Seal • Antarctic Fast Ice'
-      : isSeal
-        ? 'Southern Elephant Seal • Southern Ocean'
-        : 'Bull Sperm Whale • Southern Ocean';
+    this.dom.brandTitle.textContent = 'DeepForagers';
+    this.dom.brandSubtitle.textContent = isNarwhal
+      ? 'Arctic Narwhal • Baffin Bay Pack Ice'
+      : isWeddell
+        ? 'Weddell Seal • Antarctic Fast Ice'
+        : isSeal
+          ? 'Southern Elephant Seal • Southern Ocean'
+          : 'Bull Sperm Whale • Southern Ocean';
     this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
-    this.dom.labelSense.innerHTML = isWeddell
-      ? `${iconHtml('sonar', 'icon-2xs')} Acoustics`
-      : isSeal
-        ? `${iconHtml('whiskers', 'icon-2xs')} Whiskers`
-        : `${iconHtml('sonar', 'icon-2xs')} Sonar`;
-    this.dom.factInteractionLabel.textContent = isWeddell
-      ? 'Weddell Seal Interaction:'
-      : isSeal
-        ? 'Elephant Seal Interaction:'
-        : 'Sperm Whale Interaction:';
+    this.dom.labelSense.innerHTML = isNarwhal
+      ? `${iconHtml('sonar', 'icon-2xs')} Laser Sonar`
+      : isWeddell
+        ? `${iconHtml('sonar', 'icon-2xs')} Acoustics`
+        : isSeal
+          ? `${iconHtml('whiskers', 'icon-2xs')} Whiskers`
+          : `${iconHtml('sonar', 'icon-2xs')} Sonar`;
+    this.dom.factInteractionLabel.textContent = isNarwhal
+      ? 'Narwhal Interaction:'
+      : isWeddell
+        ? 'Weddell Seal Interaction:'
+        : isSeal
+          ? 'Elephant Seal Interaction:'
+          : 'Sperm Whale Interaction:';
     this._refreshXrayButtonLabel();
   }
 
@@ -714,6 +737,7 @@ export class SpermWhaleApp {
     const diver = this.selectedDiver;
     const isSeal = diver === 'seal';
     const isWeddell = diver === 'weddell';
+    const isNarwhal = diver === 'narwhal';
     const { preyData, depth, stops, isSleepDive, sleepDepth } = pickRandomTrip(mode, diver);
     const s = this.state;
 
@@ -740,10 +764,10 @@ export class SpermWhaleApp {
     s.huntDuration = activeHuntDuration;
     s.huntDir = 1;
     s.diveElapsedMinutes = 0;
-    const whaleCalmSleepStart = isSleepDive && !isSeal;
+    const whaleCalmSleepStart = isSleepDive && s.diver === 'whale';
     s.isSleepDive = isSleepDive;
     s.sleepDepth = sleepDepth;
-    s.phase = whaleCalmSleepStart || isWeddell ? 'BREATHING' : 'BREACHING';
+    s.phase = whaleCalmSleepStart || isWeddell || isNarwhal ? 'BREATHING' : 'BREACHING';
     s.phaseTimer = 0;
     s.cameraX = 0;
     s.cameraDepth = 0;
@@ -758,12 +782,12 @@ export class SpermWhaleApp {
     s.popups = [];
 
     s.whale = {
-      x: whaleCalmSleepStart || isWeddell ? this.renderer.width * 0.5 : this.renderer.width * 0.45,
-      depth: isWeddell ? 2.4 : whaleCalmSleepStart ? 1.6 : (isSeal ? 3.5 : 8),
-      angle: isWeddell ? -0.25 : whaleCalmSleepStart ? 0 : (isSeal ? -0.35 : -0.6),
+      x: whaleCalmSleepStart || isWeddell || isNarwhal ? this.renderer.width * 0.5 : this.renderer.width * 0.45,
+      depth: isNarwhal ? 2.8 : isWeddell ? 2.4 : whaleCalmSleepStart ? 1.6 : (isSeal ? 3.5 : 8),
+      angle: isNarwhal ? -0.15 : isWeddell ? -0.25 : whaleCalmSleepStart ? 0 : (isSeal ? -0.35 : -0.6),
       facing: 1,
-      scale: isWeddell ? 0.94 : isSeal ? 0.96 : 1.08,
-      swimFreq: isWeddell || whaleCalmSleepStart ? 2.2 : (isSeal ? 5.2 : 4.5),
+      scale: isNarwhal ? 1.0 : isWeddell ? 0.94 : isSeal ? 0.96 : 1.08,
+      swimFreq: isNarwhal || isWeddell || whaleCalmSleepStart ? 2.2 : (isSeal ? 5.2 : 4.5),
       jawOpen: 0,
       upsideDown: false,
       spermacetiCool: 0,
@@ -771,13 +795,15 @@ export class SpermWhaleApp {
       whiskerGlow: 0,
       spleenContraction: 0,
       trillGlow: 0,
+      tuskPulse: 0.35,
+      sleepHemisphere: 'left',
       lungVolume: isWeddell ? 0.85 : isSeal ? 0.9 : 1.0,
       heartPhase: 0,
       sonarFlash: 0,
-      oxygen: isWeddell ? 80 : whaleCalmSleepStart ? 82 : (isSeal ? 70 : 64),
-      bpm: isWeddell ? 74 : isSeal ? 98 : 58,
+      oxygen: isNarwhal ? 82 : isWeddell ? 80 : whaleCalmSleepStart ? 82 : (isSeal ? 70 : 64),
+      bpm: isNarwhal ? 60 : isWeddell ? 74 : isSeal ? 98 : 58,
     };
-    s.sonarLabel = isWeddell ? 'Ice Vision' : isSeal ? 'Eyes & Whiskers' : 'Quiet';
+    s.sonarLabel = isNarwhal ? 'Ice Lead Scan' : isWeddell ? 'Ice Vision' : isSeal ? 'Eyes & Whiskers' : 'Quiet';
 
     s.prey = {
       data: activePrey,
@@ -802,7 +828,14 @@ export class SpermWhaleApp {
 
     this._syncMissionHUD();
 
-    if (isWeddell) {
+    if (isNarwhal) {
+      this._setStory(
+        '🦄',
+        'ARCTIC PACK-ICE LEAD • 0M',
+        'Meet the Arctic Narwhal beneath the Northern Lights!',
+        'Beneath the emerald Aurora Borealis of Baffin Bay, our dorsal-finless Narwhal breathes through a narrow winter ice lead—his 3-meter sensory tusk sampling the frigid water before a steep deep dive!'
+      );
+    } else if (isWeddell) {
       this._setStory(
         '❄️',
         'FAST-ICE BREATHING HOLE • 0M',
@@ -840,20 +873,25 @@ export class SpermWhaleApp {
     const s = this.state;
     const isSeal = s.diver === 'seal';
     const isWeddell = s.diver === 'weddell';
+    const isNarwhal = s.diver === 'narwhal';
     if (s.isSleepDive) {
-      this.dom.missionBadge.textContent = `Trip #${this.tripNumber} • ${isWeddell ? 'UNDER-ICE FLOAT NAP' : isSeal ? 'DRIFT SLEEP DIVE' : 'POD LOGGING NAP'}`;
-      this.dom.missionTitle.textContent = isWeddell
-        ? `Breathing-Hole Nap (${s.sleepDepth}m)`
-        : isSeal
-          ? `Sleep Spiral (${s.sleepDepth}m)`
-          : `Vertical Logging (${s.sleepDepth}m)`;
+      this.dom.missionBadge.textContent = `Trip #${this.tripNumber} • ${isNarwhal ? 'HALF-BRAIN ICE NAP' : isWeddell ? 'UNDER-ICE FLOAT NAP' : isSeal ? 'DRIFT SLEEP DIVE' : 'POD LOGGING NAP'}`;
+      this.dom.missionTitle.textContent = isNarwhal
+        ? `Half-Brain Rest (${s.sleepDepth}m)`
+        : isWeddell
+          ? `Breathing-Hole Nap (${s.sleepDepth}m)`
+          : isSeal
+            ? `Sleep Spiral (${s.sleepDepth}m)`
+            : `Vertical Logging (${s.sleepDepth}m)`;
       this.dom.missionPreyEmoji.textContent = '💤';
       this.dom.missionPreyLabel.textContent = 'Sleep Bout';
-      this.dom.missionPreyName.textContent = isWeddell
-        ? 'Under-Ice Rest (~15 min)'
-        : isSeal
-          ? 'Restorative Drift Nap (~30 min)'
-          : 'Pod Power Nap (~12 min)';
+      this.dom.missionPreyName.textContent = isNarwhal
+        ? 'Unihemispheric Ice-Lead Rest'
+        : isWeddell
+          ? 'Under-Ice Rest (~15 min)'
+          : isSeal
+            ? 'Restorative Drift Nap (~30 min)'
+            : 'Pod Power Nap (~12 min)';
       this.dom.missionCaughtRow.classList.add('hidden');
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (s.sleepDepth / 2400) * 100))}%`;
       this.dom.targetMarkerLabel.innerHTML = iconHtml('moon', 'icon-2xs');
@@ -902,6 +940,7 @@ export class SpermWhaleApp {
     const activeDiver = this.state.diver;
 
     for (const data of WILDLIFE_CATALOG) {
+      if (!isWildlifeInDiverRegion(data, activeDiver)) continue;
       if (data.kind === 'elephant_seal' && activeDiver === 'seal') continue;
       if (data.kind === 'seal' && activeDiver === 'weddell') continue;
       if (data.kind === 'sperm_whale' && activeDiver === 'whale') continue;
@@ -1227,6 +1266,7 @@ export class SpermWhaleApp {
         { id: 'whale', label: 'Sperm Whale' },
         { id: 'seal', label: 'Elephant Seal' },
         { id: 'weddell', label: 'Weddell Seal' },
+        { id: 'narwhal', label: 'Narwhal' },
       ],
     };
 
@@ -1314,7 +1354,7 @@ export class SpermWhaleApp {
 
       if (items.length === 0) {
         container.innerHTML =
-          '<div class="guide-empty">No Antarctic neighbors spotted for this filter yet — explore more depths!</div>';
+          '<div class="guide-empty">No polar neighbors spotted for this filter yet — explore more depths!</div>';
         return;
       }
 
@@ -1346,26 +1386,32 @@ export class SpermWhaleApp {
       const comparison = document.createElement('div');
       comparison.className = 'comparison-banner';
       comparison.innerHTML = `
-        <h4>Evolutionary Comparison — Sperm Whale vs. Elephant Seal vs. Weddell Seal</h4>
+        <h4>Polar Champions — Antarctic &amp; Arctic Deep-Diving Comparison</h4>
         <div class="comparison-grid">
           <div class="comparison-col">
-            <strong class="comparison-head">${diverSilhouetteSvg('whale', 'diver-svg-sm')} Bull Sperm Whale (17m • 45 tons)</strong>
-            230 dB echolocation sonar • Full lung breath at surface • Flexible ribcage collapse • Spermaceti buoyancy control • Vertical unihemispheric "logging" sleep (~15m) • Hunts giant &amp; colossal squid to 2,150m.
+            <strong class="comparison-head">${diverSilhouetteSvg('whale', 'diver-svg-sm')} Bull Sperm Whale (Antarctic • 2,150 m)</strong>
+            230 dB echolocation sonar • Full breath &amp; collapsible lungs • Spermaceti buoyancy control • Vertical logging sleep (~15m) • Hunts colossal squid.
           </div>
           <div class="comparison-col">
-            <strong class="comparison-head">${diverSilhouetteSvg('seal', 'diver-svg-sm')} Bull Elephant Seal (4.5m • 3 tons)</strong>
-            Hypersensitive hydro-whiskers &amp; giant low-light eyes • EXHALES before diving (blood = 20% body weight!) • Peripheral vasoconstriction • Dedicated ~30m drift-dive REM Sleep Spiral (~300m) • Hunts fish &amp; medium squid down to 2,388m.
+            <strong class="comparison-head">${diverSilhouetteSvg('seal', 'diver-svg-sm')} Bull Elephant Seal (Antarctic • 2,388 m)</strong>
+            Exhales before diving • 6–8 bpm bradycardia &amp; core-only blood flow • Hydro-whiskers • Upside-down REM Sleep Spiral (~300m).
           </div>
           <div class="comparison-col">
-            <strong class="comparison-head">${diverSilhouetteSvg('weddell', 'diver-svg-sm')} Weddell Seal (3m • 450 kg)</strong>
-            Southernmost mammal on Earth • Saws fast-ice breathing holes with upper canines • Contracting "Spleen Turbo" injects O₂-rich red blood cells mid-dive • Blows bubbles to flush silverfish &amp; sings sci-fi underwater trills down to 723m.
+            <strong class="comparison-head">${diverSilhouetteSvg('weddell', 'diver-svg-sm')} Weddell Seal (Antarctic Fast Ice • 723 m)</strong>
+            Saws breathing holes with upper canines • Contracting Spleen Turbo injects O₂-rich blood cells • Bubble-flush hunts &amp; sci-fi underwater trills.
+          </div>
+          <div class="comparison-col">
+            <strong class="comparison-head">${diverSilhouetteSvg('narwhal', 'diver-svg-sm')} Arctic Narwhal (Baffin Bay • 1,800 m)</strong>
+            3 m sensory tusk (10M nerves) &amp; Tusk-Tap Stun • Narrowest 5° laser-beam sonar • No dorsal fin • Half-brain unihemispheric ice-lead sleep.
           </div>
         </div>
       `;
       container.appendChild(comparison);
 
       const filtered = WHALE_ADAPTATIONS.filter((a) =>
-        filter === 'whale' || filter === 'seal' || filter === 'weddell' ? a.diver === filter : true
+        filter === 'whale' || filter === 'seal' || filter === 'weddell' || filter === 'narwhal'
+          ? a.diver === filter
+          : true
       );
       const sorted = [...filtered].sort((a, b) => {
         if (a.diver === this.state.diver && b.diver !== this.state.diver) return -1;
@@ -1376,7 +1422,14 @@ export class SpermWhaleApp {
         const el = document.createElement('div');
         el.className = 'guide-item discovered';
         const diverIcon = diverSilhouetteSvg(a.diver, 'diver-svg-xs');
-        const diverLabel = a.diver === 'weddell' ? 'Weddell' : a.diver === 'seal' ? 'Elephant' : 'Whale';
+        const diverLabel =
+          a.diver === 'narwhal'
+            ? 'Narwhal'
+            : a.diver === 'weddell'
+              ? 'Weddell'
+              : a.diver === 'seal'
+                ? 'Elephant'
+                : 'Whale';
         el.innerHTML = `
           <div class="guide-item-top">
             <span class="specimen-medallion" style="--medallion-accent:#38e8ff">${a.emoji}</span>
@@ -1414,7 +1467,16 @@ export class SpermWhaleApp {
     w.sonarFlash = Math.max(0, (w.sonarFlash || 0) - dt * 5.5);
     w.trillGlow = Math.max(0, (w.trillGlow || 0) - dt * 2.2);
 
-    if (s.diver === 'weddell') {
+    if (s.diver === 'narwhal') {
+      const targetLungVol = computeTargetLungVolume(w.depth);
+      w.lungVolume += (targetLungVol - w.lungVolume) * Math.min(1, dt * 4);
+      const baseSense = computeNarwhalTuskSensitivity(w.depth);
+      const curPulse = w.tuskPulse ?? baseSense;
+      w.tuskPulse =
+        curPulse > baseSense
+          ? Math.max(baseSense, curPulse - dt * 1.8)
+          : curPulse + (baseSense - curPulse) * Math.min(1, dt * 2.4);
+    } else if (s.diver === 'weddell') {
       const exhaled = !['IDLE', 'BREACHING'].includes(s.phase) &&
         !(s.phase === 'BREATHING' && s.phaseTimer < 3.4) &&
         s.phase !== 'SURFACING';
@@ -1543,35 +1605,42 @@ export class SpermWhaleApp {
     const s = this.state;
     const w = s.whale;
     const isSeal = s.diver === 'seal';
-    const isWhaleSleep = s.isSleepDive && !isSeal;
-    const dur = isSeal ? 5.0 : (isWhaleSleep ? 3.8 : 5.6);
+    const isWeddell = s.diver === 'weddell';
+    const isNarwhal = s.diver === 'narwhal';
+    const isWhaleSleep = s.isSleepDive && s.diver === 'whale';
+    const isCalmSleep = s.isSleepDive && (s.diver === 'whale' || isWeddell || isNarwhal);
+    const dur = isSeal || isWeddell ? 4.4 : (isCalmSleep ? 3.4 : 5.2);
     w.depth += (1.4 - w.depth) * Math.min(1, dt * 4);
     w.angle += (0 - w.angle) * Math.min(1, dt * 4);
     w.x += (centerX - w.x) * Math.min(1, dt * 1.2);
-    w.swimFreq = isSeal ? 2.6 : (isWhaleSleep ? 1.4 : 2.2);
+    w.swimFreq = isSeal || isWeddell ? 2.6 : (isCalmSleep ? 1.4 : 2.2);
     w.oxygen = Math.min(100, w.oxygen + dt * 8.5);
-    const targetSurfBpm = isSeal ? 100 : 60;
+    const targetSurfBpm = isSeal ? 100 : isWeddell ? 75 : 60;
     w.bpm += (targetSurfBpm - w.bpm) * Math.min(1, dt * 2.5);
 
-    if (isSeal) {
-      if (s.breathCount === 0 && s.phaseTimer >= 1.2) {
+    if (isSeal || isWeddell) {
+      if (s.breathCount === 0 && s.phaseTimer >= 1.1) {
         s.breathCount = 1;
-        this._addPopup(w.x + 60, -12, 'Loading Blood O₂! 🩸', '#fb7185');
-      } else if (s.breathCount === 1 && s.phaseTimer >= 3.6) {
+        this._addPopup(w.x + 60, -12, isWeddell ? 'Charging Spleen O₂! 🩸' : 'Loading Blood O₂! 🩸', '#fb7185');
+      } else if (s.breathCount === 1 && s.phaseTimer >= 3.2) {
         s.breathCount = 2;
         this._emitSealBreath(w);
         this._addPopup(w.x + 65, -14, 'EXHALE Before Diving! 💨', '#5bf5c8');
       }
     } else {
-      const maxSpouts = isWhaleSleep ? 2 : 3;
-      const nextSpoutAt = 0.7 + s.breathCount * 1.5;
+      const maxSpouts = isCalmSleep ? 2 : 3;
+      const nextSpoutAt = 0.7 + s.breathCount * 1.4;
       if (s.breathCount < maxSpouts && s.phaseTimer >= nextSpoutAt) {
         s.breathCount += 1;
         this._emitSpout(w);
         this._addPopup(
           w.x + 85,
           -14,
-          s.breathCount === maxSpouts ? '100% Oxygen! Ready! 💨' : 'WHOOSH! 45° Spout! 💨',
+          s.breathCount === maxSpouts
+            ? '100% Oxygen! Ready! 💨'
+            : isNarwhal
+              ? 'Crisp Arctic Breath! 💨'
+              : 'WHOOSH! 45° Spout! 💨',
           '#5bf5c8'
         );
       }
@@ -1580,7 +1649,6 @@ export class SpermWhaleApp {
     if (s.phaseTimer >= dur) {
       w.oxygen = 100;
       if (isWhaleSleep) {
-        // Real sperm whales sink quietly tails-down into vertical sleep (never fluke-up & pitch nose-down!)
         s.phase = 'DESCENDING';
         s.phaseTimer = 0;
         this._setStory(
@@ -1589,10 +1657,42 @@ export class SpermWhaleApp {
           'Tilting Tails-Down Beneath the Waves...',
           'Instead of diving nose-first, his heavy hind body sinks quietly beneath the waves while warm, buoyant spermaceti oil in his huge head floats him nose-up into silent vertical rest!'
         );
+      } else if (isNarwhal && s.isSleepDive) {
+        s.phase = 'DESCENDING';
+        s.phaseTimer = 0;
+        this._setStory(
+          '🦄',
+          'SETTLING BENEATH THE ICE LEAD',
+          'Drifting Quietly Under the Arctic Pack Ice...',
+          'Our Narwhal slips gently beneath the open Baffin Bay ice lead, preparing to rest one hemisphere of his brain while keeping the other alert for shifting sea ice!'
+        );
+      } else if (isWeddell && s.isSleepDive) {
+        s.phase = 'DESCENDING';
+        s.phaseTimer = 0;
+        this._setStory(
+          '❄️',
+          'SETTLING BENEATH THE BREATHING HOLE',
+          'Floating Calmly Below the Fast Ice...',
+          'Our Weddell seal settles gently beneath his glowing turquoise breathing hole for a peaceful under-ice float nap!'
+        );
       } else {
         s.phase = 'FLUKING';
         s.phaseTimer = 0;
-        if (isSeal) {
+        if (isNarwhal) {
+          this._setStory(
+            '🦄',
+            'ARCTIC PACK-ICE DIVE • DIVING!',
+            'Into the Freezing Baffin Bay Deep!',
+            'Lungs full and 3-meter sensory tusk leading the way! Our dorsal-finless Narwhal pitches steeply downward beneath the Northern Lights toward deep Arctic trenches!'
+          );
+        } else if (isWeddell) {
+          this._setStory(
+            '❄️',
+            'BREATHING-HOLE PLUNGE • DIVING!',
+            'Slipping Beneath the Antarctic Fast Ice!',
+            'Exhaled and spleen charged with red blood cells! Our Weddell seal glides straight down through his glowing ice hole to hunt Antarctic silverfish and toothfish!'
+          );
+        } else if (isSeal) {
           this._setStory(
             '🦭',
             'FLIPPER PLUNGE • DIVING!',
@@ -1636,12 +1736,14 @@ export class SpermWhaleApp {
     const w = s.whale;
     const isSeal = s.diver === 'seal';
     const isWeddell = s.diver === 'weddell';
+    const isNarwhal = s.diver === 'narwhal';
     const isWhaleSleep = s.isSleepDive && s.diver === 'whale';
     const isWeddellSleep = s.isSleepDive && isWeddell;
+    const isNarwhalSleep = s.isSleepDive && isNarwhal;
     const isDeep = !s.isSleepDive && s.targetDepth > 1000;
-    const descentRate = isWhaleSleep || isWeddellSleep
+    const descentRate = isWhaleSleep || isWeddellSleep || isNarwhalSleep
       ? 4.6
-      : (s.isSleepDive ? 36 : (isWeddell ? 30 : isSeal ? (isDeep ? 54 : 38) : (isDeep ? 58 : 42)));
+      : (s.isSleepDive ? 36 : (isNarwhal ? (isDeep ? 54 : 38) : isWeddell ? 30 : isSeal ? (isDeep ? 54 : 38) : (isDeep ? 58 : 42)));
     w.depth += descentRate * dt;
 
     if (isWhaleSleep) {
@@ -1652,28 +1754,38 @@ export class SpermWhaleApp {
       const targetSleepAngle = -1.48 * smoothSink;
       w.angle += (targetSleepAngle - w.angle) * Math.min(1, dt * 3.5);
       w.swimFreq = Math.max(0, 1.4 * (1 - sinkT));
-    } else if (isWeddellSleep) {
+    } else if (isWeddellSleep || isNarwhalSleep) {
       w.x += (centerX - w.x) * Math.min(1, dt * 2.0);
-      w.angle += (-0.22 - w.angle) * Math.min(1, dt * 2.8);
+      w.angle += ((isNarwhalSleep ? -0.06 : -0.22) - w.angle) * Math.min(1, dt * 2.8);
       w.swimFreq = 1.2;
     } else {
       w.x = centerX + Math.sin(s.time * 0.7) * (s.isSleepDive ? 28 : 48);
       w.angle += (1.02 - w.angle) * Math.min(1, dt * 3);
-      w.swimFreq = isWeddell ? 2.8 : isSeal ? 2.4 : 3.0;
+      w.swimFreq = isNarwhal ? 3.2 : isWeddell ? 2.8 : isSeal ? 2.4 : 3.0;
     }
 
-    const targetBpm = isWeddell
-      ? computeWeddellTargetBpm(w.depth, isWeddellSleep, false)
-      : isSeal
-        ? computeSealTargetBpm(w.depth)
-        : (isWhaleSleep ? 22 : computeTargetBpm(w.depth));
+    const targetBpm = isNarwhal
+      ? computeNarwhalTargetBpm(w.depth, isNarwhalSleep, false)
+      : isWeddell
+        ? computeWeddellTargetBpm(w.depth, isWeddellSleep, false)
+        : isSeal
+          ? computeSealTargetBpm(w.depth)
+          : (isWhaleSleep ? 22 : computeTargetBpm(w.depth));
     w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
     w.oxygen = Math.max(15, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
 
     if (s.isSleepDive && w.depth >= s.sleepDepth) {
       s.phase = 'SLEEPING';
       s.phaseTimer = 0;
-      if (isWeddell) {
+      if (isNarwhal) {
+        this._addPopup(w.x, w.depth - 24, 'Half-Brain Ice-Lead Sleep 🧠💤', '#a5b4fc');
+        this._setStory(
+          '🧠',
+          `HALF-BRAIN ICE-LEAD SLEEP • ${Math.round(w.depth)}M`,
+          'One Hemisphere Sleeps While the Other Watches the Ice!',
+          'Because Arctic pack ice shifts constantly, our Narwhal drifts gently beneath the ice lead while shutting down one brain hemisphere at a time—swapping sides so he never loses his breathing crack!'
+        );
+      } else if (isWeddell) {
         this._addPopup(w.x, w.depth - 10, 'Zzz... Under-Ice Float Nap! 💤', '#a5f3fc');
         this._setStory(
           '💤',
@@ -1701,7 +1813,27 @@ export class SpermWhaleApp {
       return;
     }
 
-    if (isWeddell) {
+    if (isNarwhal) {
+      const laser = computeNarwhalLaserSonar(w.depth, s.targetDepth, null, false);
+      s.sonarLabel = isNarwhalSleep ? 'Half-Brain Rest' : laser.label;
+      if (!isNarwhalSleep && laser.active) {
+        s.sonarTimer -= dt;
+        if (s.sonarTimer <= 0) {
+          s.sonarTimer = laser.clickInterval;
+          w.sonarFlash = 1;
+          this.audio.playNarwhalClick(laser.isBuzz);
+          if (Math.random() < 0.32) {
+            this._addPopup(w.x + 115, w.depth - 8, '5° Laser Sonar 🎯', '#38e8ff');
+          }
+        }
+      }
+      for (const m of NARWHAL_DESCENT_MILESTONES) {
+        if (w.depth >= m.depth && !s.triggeredMilestones.has(m.depth)) {
+          s.triggeredMilestones.add(m.depth);
+          this._setStory(m.icon, m.phase, m.title, m.text);
+        }
+      }
+    } else if (isWeddell) {
       const trill = computeWeddellTrillStatus(w.depth, false, false);
       s.sonarLabel = isWeddellSleep ? 'Silent Rest' : trill.label;
       if (!isWeddellSleep && trill.active) {
@@ -1796,7 +1928,14 @@ export class SpermWhaleApp {
     s.prey.facing = 1;
 
     const isDeepHunt = s.targetDepth > 1000;
-    if (s.diver === 'weddell') {
+    if (s.diver === 'narwhal') {
+      this._setStory(
+        pData.emoji,
+        `ARCTIC HUNT ${stepNum}/${total} • ${s.targetDepth}M`,
+        `Tusk-Tap Ambush #${stepNum}: ${pData.name}!`,
+        `Locking on with his 5° laser-beam sonar, our Narwhal closes in to deliver a quick lateral Tusk-Tap Stun before vacuum-suctioning the ${pData.name} whole!`
+      );
+    } else if (s.diver === 'weddell') {
       this._setStory(
         pData.emoji,
         `UNDER-ICE HUNT ${stepNum}/${total} • ${s.targetDepth}M`,
@@ -1842,15 +1981,20 @@ export class SpermWhaleApp {
     w.swimFreq = isSeal ? 4.4 : 3.4;
 
     const targetBpm =
-      s.diver === 'weddell'
-        ? computeWeddellTargetBpm(w.depth, false, false)
-        : isSeal
-          ? computeSealTargetBpm(w.depth)
-          : computeTargetBpm(w.depth);
+      s.diver === 'narwhal'
+        ? computeNarwhalTargetBpm(w.depth, false, false)
+        : s.diver === 'weddell'
+          ? computeWeddellTargetBpm(w.depth, false, false)
+          : isSeal
+            ? computeSealTargetBpm(w.depth)
+            : computeTargetBpm(w.depth);
     w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
     w.oxygen = Math.max(14, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
 
-    if (s.diver === 'weddell') {
+    if (s.diver === 'narwhal') {
+      const laser = computeNarwhalLaserSonar(w.depth, goalDepth, null, false);
+      s.sonarLabel = goingUp ? 'Ice Lead Scan' : laser.label;
+    } else if (s.diver === 'weddell') {
       const trill = computeWeddellTrillStatus(w.depth, false, false);
       s.sonarLabel = goingUp ? 'Ice Recon' : trill.label;
     } else if (isSeal) {
@@ -1896,10 +2040,40 @@ export class SpermWhaleApp {
     const w = s.whale;
     const isSeal = s.diver === 'seal';
     const isWeddell = s.diver === 'weddell';
-    const dur = isWeddell ? 5.2 : isSeal ? 5.5 : 6.5;
+    const isNarwhal = s.diver === 'narwhal';
+    const dur = isNarwhal ? 5.6 : isWeddell ? 5.2 : isSeal ? 5.5 : 6.5;
     const p = Math.min(1, s.phaseTimer / dur);
 
-    if (isWeddell) {
+    if (isNarwhal) {
+      // Unihemispheric "Half-Brain" Ice-Lead Drift Sleep (6–14m, alternating hemispheres!)
+      w.upsideDown = false;
+      w.facing = 1;
+      w.x += (centerX - w.x) * Math.min(1, dt * 1.6);
+      const bob = s.sleepDepth + Math.sin(s.time * 0.55) * 0.5;
+      w.depth += (bob - w.depth) * Math.min(1, dt * 2.0);
+      w.angle += (Math.sin(s.time * 0.4) * 0.04 - w.angle) * Math.min(1, dt * 2.5);
+      w.swimFreq = 0.8;
+      w.sleepHemisphere = Math.floor(s.phaseTimer / 2.2) % 2 === 0 ? 'left' : 'right';
+      w.bpm += (computeNarwhalTargetBpm(w.depth, true, false) - w.bpm) * Math.min(1, dt * 2.5);
+      w.oxygen = Math.max(20, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, 'narwhal', true, false));
+      s.sonarLabel = `Half-Brain (${w.sleepHemisphere === 'left' ? 'L' : 'R'} Sleep)`;
+
+      if (Math.random() < 0.06) {
+        this._addPopup(w.x + 40, w.depth - 8, '🧠💤', '#a5b4fc');
+      }
+
+      if (p >= 1) {
+        s.phase = 'ASCENDING';
+        s.phaseTimer = 0;
+        this._addPopup(w.x, w.depth - 8, 'Both Hemispheres Awake — Surfacing! 🦄', '#5bf5c8');
+        this._setStory(
+          '🦄',
+          'WAKING UNDER THE ARCTIC ICE LEAD',
+          'Returning to the Open Ice Crack!',
+          'After resting both halves of his brain in turn while tracking the shifting Arctic pack ice, our Narwhal glides up to the ice lead for fresh polar air!'
+        );
+      }
+    } else if (isWeddell) {
       // Peaceful Under-Ice Breathing-Hole Float Nap (~4–10m)
       w.upsideDown = false;
       w.facing = 1;
@@ -1994,6 +2168,7 @@ export class SpermWhaleApp {
 
     const isSeal = s.diver === 'seal';
     const isWeddell = s.diver === 'weddell';
+    const isNarwhal = s.diver === 'narwhal';
     const struggleLevel = s.targetPreyData.struggleLevel;
     const isEpic = struggleLevel === 'epic';
     const isSquid = s.targetPreyData.id.includes('squid');
@@ -2001,13 +2176,37 @@ export class SpermWhaleApp {
     const p = Math.min(1, s.phaseTimer / huntDur);
 
     w.oxygen = Math.max(14, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, true));
-    const huntBpm = isWeddell ? computeWeddellTargetBpm(w.depth, false, true) : (isSeal ? 14 : 18);
+    const huntBpm = isNarwhal
+      ? computeNarwhalTargetBpm(w.depth, false, true)
+      : isWeddell
+        ? computeWeddellTargetBpm(w.depth, false, true)
+        : (isSeal ? 14 : 18);
     w.bpm += (huntBpm - w.bpm) * Math.min(1, dt * 2);
-    w.swimFreq = isWeddell ? 7.0 : isSeal ? 7.2 : 6.2;
+    w.swimFreq = isNarwhal ? 6.6 : isWeddell ? 7.0 : isSeal ? 7.2 : 6.2;
     w.facing = 1;
 
-    const noseX = w.x + (isWeddell ? 68 : isSeal ? 74 : 95);
-    if (isWeddell) {
+    const noseX = w.x + (isNarwhal ? 145 : isWeddell ? 68 : isSeal ? 74 : 95);
+    if (isNarwhal) {
+      const distPx = Math.hypot(prey.x - noseX, (prey.depth - w.depth) * this.pxPerMeter);
+      const laser = computeNarwhalLaserSonar(w.depth, s.targetDepth, distPx, prey.caught);
+      s.sonarLabel = laser.label;
+      if (!prey.caught) {
+        s.sonarTimer -= dt;
+        if (s.sonarTimer <= 0) {
+          s.sonarTimer = laser.clickInterval;
+          w.sonarFlash = 1;
+          this.audio.playNarwhalClick(laser.isBuzz);
+        }
+        // Tusk-Tap Stun! right as the tusk reaches the fleeing Arctic prey
+        if (p > 0.56 && p < 0.70 && !prey.inked) {
+          prey.inked = true;
+          w.tuskPulse = 1.0;
+          this.audio.playTuskTap();
+          this._emitSparkles(prey.x, prey.depth, '#f5b942', 14);
+          this._addPopup(prey.x, prey.depth - 12, 'Tusk-Tap Stun! ⚡', '#f5b942');
+        }
+      }
+    } else if (isWeddell) {
       const trill = computeWeddellTrillStatus(w.depth, true, prey.caught);
       s.sonarLabel = trill.label;
       if (!prey.caught) {
@@ -2240,19 +2439,28 @@ export class SpermWhaleApp {
       s.phaseTimer = 0;
       s.seafloorDepth = null;
       const isWeddell = s.diver === 'weddell';
+      const isNarwhal = s.diver === 'narwhal';
       this._setStory(
         '⬆️',
-        isWeddell ? 'RETURNING TO BREATHING HOLE' : 'ASCENDING TO THE SURFACE',
-        isWeddell
-          ? 'Gliding Up Toward the Glowing Ice Hole!'
-          : isSeal
-            ? 'Kicking Upward & Re-Warming!'
-            : 'Warming Up & Floating Home!',
-        isWeddell
-          ? 'Guided by the glowing turquoise shaft of sunlight pouring through his fast-ice breathing hole, our Weddell seal kicks upward as his spleen relaxes!'
-          : isSeal
-            ? 'Because elephant seals are slightly heavier than water, he actively kicks his rear flippers upward while warm blood slowly returns to his skin and flippers!'
-            : 'Our whale pumps warm blood to his head to melt his waxy spermaceti oil—making him lighter and buoyant so he glides smoothly upward through the dark ocean!'
+        isNarwhal
+          ? 'RETURNING TO ARCTIC ICE LEAD'
+          : isWeddell
+            ? 'RETURNING TO BREATHING HOLE'
+            : 'ASCENDING TO THE SURFACE',
+        isNarwhal
+          ? 'Gliding Up Toward the Northern Lights!'
+          : isWeddell
+            ? 'Gliding Up Toward the Glowing Ice Hole!'
+            : isSeal
+              ? 'Kicking Upward & Re-Warming!'
+              : 'Warming Up & Floating Home!',
+        isNarwhal
+          ? 'Scanning ahead with his 5° laser sonar to thread the narrow gap in the Arctic pack ice, our Narwhal glides smoothly upward toward the open ice lead!'
+          : isWeddell
+            ? 'Guided by the glowing turquoise shaft of sunlight pouring through his fast-ice breathing hole, our Weddell seal kicks upward as his spleen relaxes!'
+            : isSeal
+              ? 'Because elephant seals are slightly heavier than water, he actively kicks his rear flippers upward while warm blood slowly returns to his skin and flippers!'
+              : 'Our whale pumps warm blood to his head to melt his waxy spermaceti oil—making him lighter and buoyant so he glides smoothly upward through the dark ocean!'
       );
     }
   }
@@ -2262,12 +2470,14 @@ export class SpermWhaleApp {
     const w = s.whale;
     const isSeal = s.diver === 'seal';
     const isWeddell = s.diver === 'weddell';
+    const isNarwhal = s.diver === 'narwhal';
     const isWhaleSleep = s.isSleepDive && s.diver === 'whale';
     const isWeddellSleep = s.isSleepDive && isWeddell;
+    const isNarwhalSleep = s.isSleepDive && isNarwhal;
     const isDeep = !s.isSleepDive && s.targetDepth > 1000;
-    const ascentRate = isWhaleSleep || isWeddellSleep
+    const ascentRate = isWhaleSleep || isWeddellSleep || isNarwhalSleep
       ? 5.5
-      : (s.isSleepDive ? 38 : (isWeddell ? 46 : isSeal ? (isDeep ? 84 : 62) : (isDeep ? 92 : 66)));
+      : (s.isSleepDive ? 38 : (isNarwhal ? (isDeep ? 86 : 62) : isWeddell ? 46 : isSeal ? (isDeep ? 84 : 62) : (isDeep ? 92 : 66)));
     w.depth = Math.max(0, w.depth - ascentRate * dt);
     const targetAscentX = s.cameraX + centerX + Math.sin(s.time * 0.8) * (s.isSleepDive ? 18 : 50);
     w.x += (targetAscentX - w.x) * Math.min(1, dt * 1.8);
@@ -2280,17 +2490,19 @@ export class SpermWhaleApp {
       w.swimFreq = 2.4;
     } else {
       w.angle += (-0.95 - w.angle) * Math.min(1, dt * 3);
-      w.swimFreq = isWeddell ? 5.2 : isSeal ? 5.8 : 3.5;
+      w.swimFreq = isNarwhal ? 4.6 : isWeddell ? 5.2 : isSeal ? 5.8 : 3.5;
     }
 
     w.spermacetiCool += (0 - w.spermacetiCool) * Math.min(1, dt * 1.4);
-    s.sonarLabel = isWeddell ? 'Ice Vision' : isSeal ? 'Eyes & Whiskers' : 'Quiet';
+    s.sonarLabel = isNarwhal ? 'Ice Lead Scan' : isWeddell ? 'Ice Vision' : isSeal ? 'Eyes & Whiskers' : 'Quiet';
 
-    const targetBpm = isWeddell
-      ? computeWeddellTargetBpm(w.depth, false, false)
-      : isSeal
-        ? computeSealTargetBpm(w.depth)
-        : computeTargetBpm(w.depth);
+    const targetBpm = isNarwhal
+      ? computeNarwhalTargetBpm(w.depth, false, false)
+      : isWeddell
+        ? computeWeddellTargetBpm(w.depth, false, false)
+        : isSeal
+          ? computeSealTargetBpm(w.depth)
+          : computeTargetBpm(w.depth);
     w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.5);
     w.oxygen = Math.max(12, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
 
@@ -2299,10 +2511,16 @@ export class SpermWhaleApp {
       this._setStory(
         '🌤️',
         'RETURNING TO SUNLIGHT • 150M',
-        isWeddell ? 'Turquoise Breathing Hole Ahead!' : 'Sunlight & Icebergs Ahead!',
-        isWeddell
-          ? 'Pressure drops rapidly, his collapsed lungs re-expand, and the glowing turquoise light of his fast-ice breathing hole guides him home!'
-          : 'Pressure drops rapidly, his collapsed lungs safely re-expand, and bright Antarctic turquoise light shines down from the icy surface above!'
+        isNarwhal
+          ? 'Arctic Ice Lead Ahead!'
+          : isWeddell
+            ? 'Turquoise Breathing Hole Ahead!'
+            : 'Sunlight & Icebergs Ahead!',
+        isNarwhal
+          ? 'Pressure drops rapidly, his collapsed lungs re-expand, and the emerald glow of the Aurora Borealis shines through the open Arctic ice lead above!'
+          : isWeddell
+            ? 'Pressure drops rapidly, his collapsed lungs re-expand, and the glowing turquoise light of his fast-ice breathing hole guides him home!'
+            : 'Pressure drops rapidly, his collapsed lungs safely re-expand, and bright Antarctic turquoise light shines down from the icy surface above!'
       );
     }
 
@@ -2310,8 +2528,8 @@ export class SpermWhaleApp {
       s.phase = 'SURFACING';
       s.phaseTimer = 0;
       w.spermacetiCool = 0;
-      if (!isWhaleSleep && !isWeddellSleep) {
-        this._emitSplash(w.x, 0, isSeal || isWeddell ? 18 : 34);
+      if (!isWhaleSleep && !isWeddellSleep && !isNarwhalSleep) {
+        this._emitSplash(w.x, 0, isSeal || isWeddell ? 18 : 28);
         this.audio.playSplash();
       }
       if (isSeal || isWeddell) {
@@ -2329,22 +2547,32 @@ export class SpermWhaleApp {
         s.caughtPreyThisTrip.length > 0
           ? s.caughtPreyThisTrip.map((item) => item.name).join(', ')
           : s.targetPreyData.name;
-      const diverTitle = isWeddell
-        ? 'Weddell seal'
-        : isSeal
-          ? 'bull elephant seal'
-          : 'bull sperm whale';
+      const diverTitle = isNarwhal
+        ? 'Arctic Narwhal'
+        : isWeddell
+          ? 'Weddell seal'
+          : isSeal
+            ? 'bull elephant seal'
+            : 'bull sperm whale';
       this._setStory(
-        isWhaleSleep || isWeddellSleep ? '💨' : isWeddell ? '❄️' : '🌈',
-        isWeddell ? 'BACK AT THE BREATHING HOLE • 0M' : 'BACK AT THE SURFACE • 0M',
-        isWeddellSleep
-          ? 'Refreshed After an Under-Ice Nap!'
-          : isWhaleSleep
-            ? 'Refreshed After a Pod Drift Nap!'
-            : 'Ahhhhhhhh! Fresh Antarctic Air!',
+        isWhaleSleep || isWeddellSleep || isNarwhalSleep ? '💨' : isNarwhal ? '🌌' : isWeddell ? '❄️' : '🌈',
+        isNarwhal
+          ? 'BACK AT THE ARCTIC ICE LEAD • 0M'
+          : isWeddell
+            ? 'BACK AT THE BREATHING HOLE • 0M'
+            : 'BACK AT THE SURFACE • 0M',
+        isNarwhalSleep
+          ? 'Refreshed After Half-Brain Ice-Lead Rest!'
+          : isWeddellSleep
+            ? 'Refreshed After an Under-Ice Nap!'
+            : isWhaleSleep
+              ? 'Refreshed After a Pod Drift Nap!'
+              : isNarwhal
+                ? 'Ahhhhhhhh! Crisp Arctic Air!'
+                : 'Ahhhhhhhh! Fresh Antarctic Air!',
         s.isSleepDive
-          ? `Our rested ${diverTitle} glides quietly back to the ${isWeddell ? 'breathing hole' : 'surface'} after a ${s.sleepDepth}m sleep dive!`
-          : `Our agile ${diverTitle} returns to the ${isWeddell ? 'glowing fast-ice breathing hole' : 'surface'} for fresh air after catching ${Math.max(1, s.caughtPreyThisTrip.length)} prey (${caughtNames}) down to ${s.maxDepthReached.toLocaleString()} meters!`
+          ? `Our rested ${diverTitle} glides quietly back to the ${isNarwhal ? 'Arctic ice lead' : isWeddell ? 'breathing hole' : 'surface'} after a ${s.sleepDepth}m sleep dive!`
+          : `Our agile ${diverTitle} returns to the ${isNarwhal ? 'open Arctic ice lead' : isWeddell ? 'glowing fast-ice breathing hole' : 'surface'} for fresh air after catching ${Math.max(1, s.caughtPreyThisTrip.length)} prey (${caughtNames}) down to ${s.maxDepthReached.toLocaleString()} meters!`
       );
     }
   }
@@ -2506,6 +2734,7 @@ export class SpermWhaleApp {
     const s = this.state;
     const isSeal = s.diver === 'seal';
     const isWeddell = s.diver === 'weddell';
+    const isNarwhal = s.diver === 'narwhal';
     const maxDepth = s.isSleepDive ? s.sleepDepth : s.maxDepthReached;
     const isDeep = !s.isSleepDive && (isWeddell ? maxDepth >= 500 : maxDepth > 1000);
     const caught = s.caughtPreyThisTrip.length > 0 ? s.caughtPreyThisTrip : [s.targetPreyData];
@@ -2515,29 +2744,37 @@ export class SpermWhaleApp {
     const pressureAtTarget = computeHydrostaticPressure(maxDepth);
     if (s.isSleepDive) {
       this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml('moon', 'complete-badge-icon')}`;
-      this.dom.completeTitle.textContent = isWeddell
-        ? `Under-Ice Float Nap Complete (${Math.round(s.diveElapsedMinutes)} min)`
-        : isSeal
-          ? `Restorative Drift Sleep Complete (${Math.round(s.diveElapsedMinutes)} min)`
-          : `Pod Vertical Logging Nap Complete (${Math.round(s.diveElapsedMinutes)} min)`;
-      this.dom.completeSummary.textContent = isWeddell
-        ? `Peaceful under-ice rest! Hanging safely beneath his glowing turquoise breathing hole at ${s.sleepDepth} m, your Weddell seal slowed to ~12 bpm and woke refreshed without hunting!`
-        : isSeal
-          ? `Peaceful ~${Math.round(s.diveElapsedMinutes)}-minute drift dive! Safe from surface predators at ${s.sleepDepth} m (${pressureAtTarget} atm), your bull elephant seal slowed to ~6 bpm, flipped upside down in REM Sleep Spiral, and returned refreshed without hunting!`
-          : `Quiet rest! Alongside his pod ~${s.sleepDepth} m beneath the waves, your bull sperm whale drifted nose-up completely motionless in passive vertical sleep (~7% of his day) for ~${Math.round(s.diveElapsedMinutes)} minutes before waking calmly to breathe!`;
+      this.dom.completeTitle.textContent = isNarwhal
+        ? `Half-Brain Ice-Lead Rest Complete (${Math.round(s.diveElapsedMinutes)} min)`
+        : isWeddell
+          ? `Under-Ice Float Nap Complete (${Math.round(s.diveElapsedMinutes)} min)`
+          : isSeal
+            ? `Restorative Drift Sleep Complete (${Math.round(s.diveElapsedMinutes)} min)`
+            : `Pod Vertical Logging Nap Complete (${Math.round(s.diveElapsedMinutes)} min)`;
+      this.dom.completeSummary.textContent = isNarwhal
+        ? `Peaceful Arctic rest! Drifting gently at ${s.sleepDepth} m beneath the Baffin Bay ice lead, your Narwhal slept one brain hemisphere at a time while monitoring the shifting winter pack ice!`
+        : isWeddell
+          ? `Peaceful under-ice rest! Hanging safely beneath his glowing turquoise breathing hole at ${s.sleepDepth} m, your Weddell seal slowed to ~12 bpm and woke refreshed without hunting!`
+          : isSeal
+            ? `Peaceful ~${Math.round(s.diveElapsedMinutes)}-minute drift dive! Safe from surface predators at ${s.sleepDepth} m (${pressureAtTarget} atm), your bull elephant seal slowed to ~6 bpm, flipped upside down in REM Sleep Spiral, and returned refreshed without hunting!`
+            : `Quiet rest! Alongside his pod ~${s.sleepDepth} m beneath the waves, your bull sperm whale drifted nose-up completely motionless in passive vertical sleep (~7% of his day) for ~${Math.round(s.diveElapsedMinutes)} minutes before waking calmly to breathe!`;
       this.dom.sumDepth.textContent = `${s.sleepDepth} m`;
-      this.dom.sumPrey.textContent = isWeddell
-        ? 'Breathing-Hole Nap'
-        : isSeal
-          ? 'REM Sleep Spiral'
-          : 'Logging Sleep';
+      this.dom.sumPrey.textContent = isNarwhal
+        ? 'Half-Brain Sleep'
+        : isWeddell
+          ? 'Breathing-Hole Nap'
+          : isSeal
+            ? 'REM Sleep Spiral'
+            : 'Logging Sleep';
     } else {
       this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml(isDeep ? 'trophy' : 'sparkles', 'complete-badge-icon')}`;
       this.dom.completeTitle.textContent = isDeep
-        ? `LEGENDARY ${maxDepth.toLocaleString()}m ${isWeddell ? 'Under-Ice ' : isSeal ? 'Seal ' : ''}Bout Complete!`
-        : `${caught.length}-Prey ${isWeddell ? 'Under-Ice ' : ''}Foraging Dive Complete!`;
+        ? `LEGENDARY ${maxDepth.toLocaleString()}m ${isNarwhal ? 'Arctic ' : isWeddell ? 'Under-Ice ' : isSeal ? 'Seal ' : ''}Bout Complete!`
+        : `${caught.length}-Prey ${isNarwhal ? 'Arctic ' : isWeddell ? 'Under-Ice ' : ''}Foraging Dive Complete!`;
 
-      if (isWeddell) {
+      if (isNarwhal) {
+        this.dom.completeSummary.textContent = `Extraordinary Arctic winter expedition! Beneath the Northern Lights, your Narwhal dove to ${maxDepth.toLocaleString()} meters (${pressureAtTarget} atm), scanned pitch-black trenches with 5° laser-beam sonar, stunned ${caught.length} distinct prey (${caughtListText}) with Tusk-Taps, and surfaced safely through the pack-ice lead!`;
+      } else if (isWeddell) {
         this.dom.completeSummary.textContent = `Incredible under-ice expedition! Your Weddell seal slipped through the fast-ice breathing hole, fired his Spleen Oxygen Turbo down to ${maxDepth.toLocaleString()} meters (${pressureAtTarget} atm), flushed out ${caught.length} distinct prey (${caughtListText}) with bubbles, and returned safely beneath the ice!`;
       } else if (isSeal) {
         this.dom.completeSummary.textContent = `Awesome ~${Math.round(s.diveElapsedMinutes)}-minute multi-prey foraging dive! Your bull Southern Elephant Seal exhaled, reached ${maxDepth.toLocaleString()} meters (${pressureAtTarget} atm), dropped to ~8 bpm with core-only blood flow, and caught ${caught.length} different prey (${caughtListText}) before surfacing safely!`;
@@ -2563,7 +2800,14 @@ export class SpermWhaleApp {
 
     this.dom.depthValue.textContent = depth.toLocaleString();
     const zone = getZoneForDepth(depth);
-    this.dom.zoneName.textContent = zone.name;
+    this.dom.zoneName.textContent =
+      zone.id === 'surface'
+        ? s.diver === 'narwhal'
+          ? 'Arctic Ice Lead'
+          : s.diver === 'weddell'
+            ? 'Fast-Ice Breathing Hole'
+            : 'Polar Surface'
+        : zone.name;
     this.dom.zoneRange.textContent = zone.range;
     this.dom.zoneLightLabel.textContent = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
     this.dom.zoneDot.style.background = zone.dotColor;

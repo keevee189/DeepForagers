@@ -199,7 +199,7 @@ export class OceanRenderer {
     const surfaceY = this.depthToY(0, cameraDepth, pxPerMeter);
     const diverX = whale.x - cameraX;
     const rawDiverY = this.depthToY(whale.depth, cameraDepth, pxPerMeter);
-    if (state.diver === 'seal' || state.diver === 'weddell') {
+    if (state.diver === 'seal' || state.diver === 'weddell' || state.diver === 'narwhal') {
       return { x: diverX, y: rawDiverY, surfaceY };
     }
     const inSleepColumn =
@@ -250,7 +250,7 @@ export class OceanRenderer {
 
     // 2. Sky, Aurora, Mountains, Birds, Icebergs (when surface is visible)
     if (surfaceY > -220) {
-      this._drawSkyAndSurface(ctx, width, surfaceY, time);
+      this._drawSkyAndSurface(ctx, width, surfaceY, time, state.diver === 'narwhal');
     }
 
     // 3. Sunlight God-Rays (0 – 260m)
@@ -264,12 +264,16 @@ export class OceanRenderer {
     // 5. Marine Snow & Bioluminescent Plankton
     this._drawMarineSnow(ctx, width, height, cameraX, cameraDepth, pxPerMeter, surfaceY, time);
 
-    // 6. Expanding Sonar Waves & Midnight Zone Acoustic Cone
+    // 6. Expanding Sonar Waves & Midnight Zone Acoustic / 5° Laser Cone
     this._drawSonarWaves(ctx, sonarWaves, cameraX, cameraDepth, pxPerMeter);
     if (state.diver === 'whale' && whale.depth > 240 && whale.sonarFlash > 0.02) {
       const heroPos = this.getHeroScreenPosition(state);
       const isBuzz = state.phase === 'HUNTING';
       this._drawSonarCone(ctx, whale, heroPos.x, heroPos.y, isBuzz);
+    } else if (state.diver === 'narwhal' && whale.depth > 140 && whale.sonarFlash > 0.02) {
+      const heroPos = this.getHeroScreenPosition(state);
+      const isBuzz = state.phase === 'HUNTING';
+      this._drawNarwhalLaserCone(ctx, whale, heroPos.x, heroPos.y, isBuzz);
     }
 
     // 6.5 Antarctic Continental-Shelf Seafloor (when hunting benthic prey)
@@ -302,11 +306,12 @@ export class OceanRenderer {
       }
     }
 
-    // 9. Active Diver (Sperm Whale, Elephant Seal, or Weddell Seal with X-ray anatomy!)
+    // 9. Active Diver (Sperm Whale, Elephant Seal, Weddell Seal, or Arctic Narwhal)
     const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
     if (state.hoveredTarget?.kind === 'hero') {
       const scale = whale.scale || 1;
-      const rx = (state.diver === 'whale' ? 124 : state.diver === 'weddell' ? 76 : 84) * scale;
+      const rx =
+        (state.diver === 'whale' ? 124 : state.diver === 'narwhal' ? 118 : state.diver === 'weddell' ? 76 : 84) * scale;
       const ry = (state.diver === 'whale' ? 44 : state.diver === 'weddell' ? 32 : 36) * scale;
       this._drawHoverHalo(ctx, diverX, diverY, rx, ry, whale.angle, time);
     }
@@ -314,6 +319,8 @@ export class OceanRenderer {
       this._drawElephantSeal(ctx, whale, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING');
     } else if (state.diver === 'weddell') {
       this._drawWeddellSeal(ctx, whale, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING');
+    } else if (state.diver === 'narwhal') {
+      this._drawNarwhal(ctx, whale, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING');
     } else {
       const isWhaleSleeping = state.phase === 'SLEEPING';
       const inSleepColumn =
@@ -329,11 +336,11 @@ export class OceanRenderer {
       this._drawSpermWhale(ctx, whale, diverX, diverY, time, state.xrayMode, isWhaleSleeping);
     }
 
-    // 10. Animated Water Surface Wave Crest (plus Frozen Fast-Ice Ceiling & Breathing Hole for Weddell Seal)
+    // 10. Animated Water Surface Wave Crest (plus Frozen Fast-Ice Ceiling / Arctic Ice Lead)
     if (surfaceY > -60 && surfaceY < height + 60) {
       this._drawSurfaceWaves(ctx, width, surfaceY, time);
     }
-    if (state.diver === 'weddell' && surfaceY > -220 && surfaceY < height + 120) {
+    if ((state.diver === 'weddell' || state.diver === 'narwhal') && surfaceY > -220 && surfaceY < height + 120) {
       this._drawFastIceCeiling(ctx, width, surfaceY, diverX, time);
     }
 
@@ -367,28 +374,40 @@ export class OceanRenderer {
     ctx: CanvasRenderingContext2D,
     width: number,
     surfaceY: number,
-    time: number
+    time: number,
+    isArctic = false
   ): void {
     const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(20, surfaceY));
-    skyGrad.addColorStop(0, '#0c234d');
-    skyGrad.addColorStop(0.45, '#2b6cb0');
-    skyGrad.addColorStop(0.82, '#8ae1fc');
-    skyGrad.addColorStop(1, '#ffd6e0');
+    if (isArctic) {
+      // Deep Arctic winter twilight sky under vibrant Northern Lights (Aurora Borealis)
+      skyGrad.addColorStop(0, '#040b1d');
+      skyGrad.addColorStop(0.45, '#0c2444');
+      skyGrad.addColorStop(0.84, '#1b4e74');
+      skyGrad.addColorStop(1, '#58b4cc');
+    } else {
+      skyGrad.addColorStop(0, '#0c234d');
+      skyGrad.addColorStop(0.45, '#2b6cb0');
+      skyGrad.addColorStop(0.82, '#8ae1fc');
+      skyGrad.addColorStop(1, '#ffd6e0');
+    }
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, Math.max(0, surfaceY + 4));
 
-    // Soft Aurora Australis ribbons in the upper Antarctic sky
+    // Aurora ribbons (vivid emerald/violet Aurora Borealis for Arctic Narwhal; soft Australis for Antarctica)
     ctx.save();
-    for (let i = 0; i < 2; i++) {
+    const ribbonCount = isArctic ? 3 : 2;
+    for (let i = 0; i < ribbonCount; i++) {
       ctx.beginPath();
-      const baseY = surfaceY * (0.24 + i * 0.14);
+      const baseY = surfaceY * (isArctic ? 0.2 + i * 0.14 : 0.24 + i * 0.14);
       ctx.moveTo(0, baseY);
       for (let x = 0; x <= width; x += 40) {
-        const y = baseY + Math.sin(x * 0.006 + time * (0.6 + i * 0.25) + i * 2) * 18;
+        const y = baseY + Math.sin(x * 0.0065 + time * (0.65 + i * 0.25) + i * 2) * (isArctic ? 22 : 18);
         ctx.lineTo(x, y);
       }
-      ctx.lineWidth = 26;
-      ctx.strokeStyle = i === 0 ? 'rgba(91, 245, 200, 0.16)' : 'rgba(192, 132, 252, 0.14)';
+      ctx.lineWidth = isArctic ? 30 : 26;
+      ctx.strokeStyle = isArctic
+        ? (i === 0 ? 'rgba(64, 248, 178, 0.34)' : i === 1 ? 'rgba(56, 232, 255, 0.24)' : 'rgba(167, 139, 250, 0.24)')
+        : (i === 0 ? 'rgba(91, 245, 200, 0.16)' : 'rgba(192, 132, 252, 0.14)');
       ctx.lineCap = 'round';
       ctx.stroke();
     }
@@ -746,6 +765,44 @@ export class OceanRenderer {
       grad.addColorStop(0.55, `rgba(56, 232, 255, ${intensity * 0.32})`);
       grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
     }
+
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(originX, originY);
+    ctx.arc(originX, originY, coneLen, -halfSpread, halfSpread);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** Razor-narrow (~5°) surgical cyan laser-beam echolocation cone for the Arctic Narwhal. */
+  private _drawNarwhalLaserCone(
+    ctx: CanvasRenderingContext2D,
+    whale: WhaleState,
+    x: number,
+    y: number,
+    isBuzz: boolean
+  ): void {
+    const intensity = Math.min(1, whale.sonarFlash) * (isBuzz ? 0.34 : 0.24);
+    if (intensity <= 0.005) return;
+
+    const scale = whale.scale || 1;
+    const coneLen = (isBuzz ? 360 : 440) * scale;
+    const halfSpread = isBuzz ? 0.085 : 0.105; // ultra-narrow ~5°–6° beam!
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(whale.angle);
+    if (whale.facing < 0) ctx.scale(-1, 1);
+    if (whale.upsideDown) ctx.scale(1, -1);
+
+    const originX = 78 * scale;
+    const originY = -6 * scale;
+    const grad = ctx.createRadialGradient(originX, originY, 6, originX, originY, coneLen);
+    grad.addColorStop(0, `rgba(120, 248, 255, ${intensity})`);
+    grad.addColorStop(0.55, `rgba(56, 232, 255, ${intensity * 0.48})`);
+    grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
 
     ctx.globalCompositeOperation = 'screen';
     ctx.fillStyle = grad;
@@ -1747,6 +1804,330 @@ export class OceanRenderer {
     ]);
   }
 
+  /** Renders the Arctic Narwhal (Monodon monoceros) with 3m spiraled sensory tusk, no dorsal fin, and X-Ray nerve canal + split-brain sleep. */
+  private _drawNarwhal(
+    ctx: CanvasRenderingContext2D,
+    whale: WhaleState,
+    x: number,
+    y: number,
+    time: number,
+    xrayMode = true,
+    isSleeping = false
+  ): void {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(whale.angle);
+    if (whale.facing < 0) ctx.scale(-1, 1);
+    if (whale.upsideDown) ctx.scale(1, -1);
+
+    const scale = whale.scale || 1;
+    ctx.scale(scale, scale);
+
+    const tailWag = isSleeping || whale.swimFreq === 0 ? 0 : Math.sin(time * whale.swimFreq) * 12;
+    const finBob = isSleeping || whale.swimFreq === 0 ? 0.04 : Math.sin(time * whale.swimFreq + 1.1) * 0.14;
+    const tuskPulse = whale.tuskPulse ?? 0.35;
+
+    if (whale.depth > 200) {
+      ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.48)' : 'rgba(130, 224, 255, 0.35)';
+      ctx.shadowBlur = xrayMode ? 18 : 18;
+    }
+
+    // Iconic 3-meter spiraled ivory tusk extending from upper-left lip
+    ctx.save();
+    const tuskLen = 96;
+    const tuskGrad = ctx.createLinearGradient(74, -4, 74 + tuskLen, -8);
+    if (xrayMode) {
+      tuskGrad.addColorStop(0, 'rgba(210, 240, 255, 0.52)');
+      tuskGrad.addColorStop(1, 'rgba(130, 232, 255, 0.32)');
+    } else {
+      tuskGrad.addColorStop(0, '#e8e4d8');
+      tuskGrad.addColorStop(1, '#f8f6ee');
+    }
+    ctx.fillStyle = tuskGrad;
+    ctx.beginPath();
+    ctx.moveTo(74, -7.5);
+    ctx.lineTo(74 + tuskLen, -6.2);
+    ctx.lineTo(74, -1.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Spiral grooves along the tusk
+    ctx.strokeStyle = xrayMode ? 'rgba(146, 234, 255, 0.55)' : 'rgba(120, 114, 98, 0.45)';
+    ctx.lineWidth = 1.05;
+    for (let sx = 82; sx < 74 + tuskLen - 8; sx += 9) {
+      const frac = (sx - 74) / tuskLen;
+      const halfH = 3.0 * (1 - frac * 0.88);
+      ctx.beginPath();
+      ctx.moveTo(sx, -4.8 - halfH);
+      ctx.lineTo(sx + 4.5, -4.8 + halfH);
+      ctx.stroke();
+    }
+
+    // Glowing 10-Million-Nerve Pulp Canal inside the tusk in X-Ray mode!
+    if (this.xrayAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
+      const nerveGlow = 0.5 + 0.5 * Math.sin(time * 5.2) * Math.max(0.4, tuskPulse);
+      ctx.strokeStyle = tuskPulse > 0.72 ? `rgba(245, 185, 66, ${0.7 + nerveGlow * 0.3})` : `rgba(56, 232, 255, ${0.65 + nerveGlow * 0.35})`;
+      ctx.shadowColor = tuskPulse > 0.72 ? '#f5b942' : '#38e8ff';
+      ctx.shadowBlur = 8 + tuskPulse * 8;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(64, -4.8);
+      ctx.lineTo(74 + tuskLen * 0.92, -6.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Sweeping horizontal tail flukes (distinctive convex trailing edge of Narwhals)
+    ctx.save();
+    ctx.translate(-68, 0);
+    ctx.rotate(tailWag * 0.016);
+    ctx.fillStyle = xrayMode ? 'rgba(116, 158, 194, 0.44)' : '#3d4f63';
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.quadraticCurveTo(-16, -24, -32, -26);
+    ctx.quadraticCurveTo(-24, -8, -14, 0);
+    ctx.quadraticCurveTo(-24, 8, -32, 26);
+    ctx.quadraticCurveTo(-16, 24, 0, 5);
+    ctx.closePath();
+    ctx.fill();
+    if (xrayMode) {
+      ctx.strokeStyle = 'rgba(138, 232, 255, 0.6)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Rounded, dorsal-finless Narwhal torso & bulbous echolocation melon forehead
+    const bodyGrad = ctx.createLinearGradient(0, -26, 0, 26);
+    if (xrayMode) {
+      bodyGrad.addColorStop(0, 'rgba(104, 152, 192, 0.36)');
+      bodyGrad.addColorStop(0.55, 'rgba(72, 114, 152, 0.26)');
+      bodyGrad.addColorStop(1, 'rgba(180, 214, 238, 0.32)');
+    } else {
+      bodyGrad.addColorStop(0, '#3a4b5e');
+      bodyGrad.addColorStop(0.48, '#6f859c');
+      bodyGrad.addColorStop(1, '#dce9f4');
+    }
+
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(-70, 0);
+    ctx.bezierCurveTo(-46, -22, -6, -26, 36, -22);
+    ctx.bezierCurveTo(58, -20, 74, -15, 79, -5);
+    ctx.quadraticCurveTo(81, 5, 70, 11);
+    ctx.bezierCurveTo(46, 21, -2, 24, -44, 14);
+    ctx.quadraticCurveTo(-60, 10, -70, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    if (xrayMode) {
+      ctx.strokeStyle = 'rgba(146, 234, 255, 0.82)';
+      ctx.lineWidth = 1.9;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+
+    // Characteristic mottled Arctic leopard-like grey-white dorsal speckling
+    const mottles: ReadonlyArray<readonly [number, number, number, number]> = [
+      [-32, -8, 6.5, 3],
+      [-14, -12, 7.5, 3.2],
+      [6, -11, 7, 3.4],
+      [26, -9, 6.5, 3],
+      [44, -7, 5.5, 2.6],
+      [-20, 4, 6, 2.6],
+      [8, 6, 7, 2.8],
+    ];
+    ctx.fillStyle = xrayMode ? 'rgba(220, 246, 255, 0.14)' : 'rgba(232, 244, 255, 0.48)';
+    for (const [mx, my, rx, ry] of mottles) {
+      ctx.beginPath();
+      ctx.ellipse(mx, my, rx, ry, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Smooth X-Ray internal organs (Melon, Split Brain in Sleep, Lungs, Heart, Myoglobin Muscle)
+    if (this.xrayAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
+      this._drawNarwhalOrgans(ctx, whale, time, isSleeping);
+      ctx.restore();
+    }
+
+    // Eye (peacefully closed during half-brain rest, alert dark eye otherwise)
+    if (isSleeping) {
+      ctx.strokeStyle = 'rgba(224, 246, 255, 0.85)';
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(58, 1.5, 3.6, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#09111f';
+      ctx.beginPath();
+      ctx.arc(58, 1.5, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(59.2, 0.3, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Pectoral flipper (short, upturned tip typical of Narwhals)
+    ctx.save();
+    ctx.translate(22, 14);
+    ctx.rotate(0.45 + finBob);
+    ctx.fillStyle = xrayMode ? 'rgba(116, 158, 194, 0.45)' : '#44586e';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-4, 17, -17, 21);
+    ctx.quadraticCurveTo(-20, 10, -8, -2);
+    ctx.closePath();
+    ctx.fill();
+    if (xrayMode) {
+      ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.restore();
+
+    if (this.xrayAlpha > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
+      this._drawNarwhalOrganLabels(ctx, whale, x, y, isSleeping);
+      ctx.restore();
+    }
+  }
+
+  private _drawNarwhalOrgans(
+    ctx: CanvasRenderingContext2D,
+    whale: WhaleState,
+    _time: number,
+    isSleeping: boolean
+  ): void {
+    const lungVol = whale.lungVolume ?? 1;
+
+    // 1. High-myoglobin crimson dorsal muscle band
+    const oxyAlpha = 0.26 + (whale.oxygen / 100) * 0.48;
+    ctx.save();
+    ctx.strokeStyle = `rgba(239, 68, 98, ${oxyAlpha})`;
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-48, -6);
+    ctx.quadraticCurveTo(-12, -16, 28, -14);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Echolocation Melon (glows bright cyan when firing 5° laser sonar)
+    ctx.save();
+    const melonGlow = 0.38 + Math.min(0.62, whale.sonarFlash * 0.75);
+    ctx.fillStyle = `rgba(56, 232, 255, ${melonGlow})`;
+    ctx.shadowColor = '#38e8ff';
+    ctx.shadowBlur = 8 + whale.sonarFlash * 12;
+    ctx.beginPath();
+    ctx.ellipse(64, -10, 10.5, 6.5, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Unihemispheric Split Brain (highlighted during Half-Brain Ice-Lead Sleep!)
+    if (isSleeping) {
+      const leftAsleep = (whale.sleepHemisphere ?? 'left') === 'left';
+      ctx.save();
+      // Left lobe
+      ctx.fillStyle = leftAsleep ? 'rgba(129, 140, 248, 0.85)' : 'rgba(56, 232, 255, 0.92)';
+      ctx.shadowColor = leftAsleep ? '#818cf8' : '#38e8ff';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.ellipse(47, -11, 5.2, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Right lobe
+      ctx.fillStyle = leftAsleep ? 'rgba(56, 232, 255, 0.92)' : 'rgba(129, 140, 248, 0.85)';
+      ctx.shadowColor = leftAsleep ? '#38e8ff' : '#818cf8';
+      ctx.beginPath();
+      ctx.ellipse(54, -9, 5.2, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Collapsible Lungs
+    ctx.save();
+    const lungH = Math.max(2.6, 11.5 * lungVol);
+    ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
+    ctx.strokeStyle = 'rgba(255, 215, 232, 0.78)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.ellipse(4, -2, 18, lungH, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 5. Beating Heart (60 bpm -> 6 bpm deep-freeze bradycardia)
+    ctx.save();
+    const beat = Math.pow(Math.max(0, Math.sin(whale.heartPhase || 0)), 4);
+    const hScale = 1 + beat * 0.28;
+    ctx.translate(24, 5);
+    ctx.scale(hScale, hScale);
+    ctx.fillStyle = '#ff3b5c';
+    ctx.shadowColor = '#ff3b5c';
+    ctx.shadowBlur = 7 + beat * 9;
+    ctx.beginPath();
+    ctx.moveTo(0, 4.4);
+    ctx.bezierCurveTo(-6, 0, -6.5, -5.2, -2.2, -5.2);
+    ctx.bezierCurveTo(-0.4, -5.2, 0, -3.2, 0, -2.2);
+    ctx.bezierCurveTo(0, -3.2, 0.4, -5.2, 2.2, -5.2);
+    ctx.bezierCurveTo(6.5, -5.2, 6, 0, 0, 4.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private _drawNarwhalOrganLabels(
+    ctx: CanvasRenderingContext2D,
+    whale: WhaleState,
+    x: number,
+    y: number,
+    isSleeping: boolean
+  ): void {
+    const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
+    const bpm = Math.round(whale.bpm);
+
+    const tuskPt = this._projectDiverPoint(whale, x, y, 120, -6);
+    const lungPt = this._projectDiverPoint(whale, x, y, 4, -2);
+    const heartPt = this._projectDiverPoint(whale, x, y, 24, 5);
+    const brainPt = this._projectDiverPoint(whale, x, y, 50, -10);
+
+    const pills = [
+      {
+        organ: tuskPt,
+        slot: { x: x + 128, y: y - 54 },
+        text: (whale.tuskPulse ?? 0) > 0.72 ? 'Tusk-Tap Stun! ⚡' : 'Tusk • 10M Nerves',
+        color: (whale.tuskPulse ?? 0) > 0.72 ? '#f5b942' : '#38e8ff',
+      },
+      {
+        organ: isSleeping ? brainPt : lungPt,
+        slot: { x: x - 86, y: y - 54 },
+        text: isSleeping
+          ? `Half-Brain Sleep (${(whale.sleepHemisphere ?? 'left') === 'left' ? 'L' : 'R'} Resting)`
+          : lungPct <= 22
+            ? `Lungs ${lungPct}% (Flat)`
+            : `Lungs ${lungPct}%`,
+        color: isSleeping ? '#a5b4fc' : '#f8a5c2',
+      },
+      {
+        organ: heartPt,
+        slot: { x: x + 8, y: y + 66 },
+        text: `♥ ${bpm} bpm`,
+        color: '#ff6b81',
+      },
+    ];
+
+    this._renderLabelPills(ctx, pills);
+  }
+
   private _drawSealOrgans(ctx: CanvasRenderingContext2D, seal: WhaleState, time: number): void {
     const lungVol = seal.lungVolume ?? 0.38;
     const vaso = seal.vasoconstriction ?? 0;
@@ -2028,7 +2409,29 @@ export class OceanRenderer {
       ctx.arc(-6, 0, 1.8, 0, Math.PI * 2);
       ctx.arc(6, 0, 1.8, 0, Math.PI * 2);
       ctx.fill();
-    } else if (id === 'silverfish') {
+    } else if (id === 'halibut') {
+      // Benthic Arctic Greenland Halibut (diamond flatfish silhouette)
+      const tail = Math.sin(time * 5.2) * 5;
+      ctx.fillStyle = prey.data.color;
+      ctx.beginPath();
+      ctx.moveTo(32, 0);
+      ctx.quadraticCurveTo(10, -20, -20, -6);
+      ctx.lineTo(-34, -12 + tail);
+      ctx.lineTo(-29, tail * 0.3);
+      ctx.lineTo(-34, 12 + tail);
+      ctx.lineTo(-20, 6);
+      ctx.quadraticCurveTo(10, 20, 32, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = prey.data.accent;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(20, -4, 2.2, 0, Math.PI * 2);
+      ctx.arc(16, -7, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (id === 'arctic_cod' || id === 'silverfish') {
       const offsets: ReadonlyArray<readonly [number, number]> = [
         [0, 0],
         [-20, -14],
@@ -2278,6 +2681,78 @@ export class OceanRenderer {
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.arc(28, 3, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (k === 'beluga') {
+      // Snowy-white Arctic Beluga Whale (rounded melon, no dorsal fin)
+      const tail = Math.sin(t * 4) * 5;
+      ctx.fillStyle = '#eef8ff';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 34, 12.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(27, -2, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-30, 0);
+      ctx.lineTo(-46, -11 + tail);
+      ctx.lineTo(-41, tail * 0.3);
+      ctx.lineTo(-46, 11 + tail);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(29, -1, 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (k === 'greenland_shark') {
+      // Slow-gliding 400-year-old Arctic Greenland Shark
+      const tail = Math.sin(t * 1.8) * 5;
+      ctx.fillStyle = '#53606e';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 44, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-4, -11);
+      ctx.lineTo(-14, -22);
+      ctx.lineTo(-18, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-40, 0);
+      ctx.lineTo(-58, -14 + tail);
+      ctx.lineTo(-50, 2 + tail * 0.4);
+      ctx.lineTo(-55, 11 + tail);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(32, -2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (k === 'ringed_seal') {
+      // Small Arctic Ringed Seal
+      const swim = Math.sin(t * 5) * 3.5;
+      ctx.fillStyle = '#7b8a99';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 8.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(20, -1, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(226, 240, 252, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(-4, -1, 3.2, 0, Math.PI * 2);
+      ctx.arc(6, 1, 2.8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#5e6d7d';
+      ctx.beginPath();
+      ctx.moveTo(-20, 0);
+      ctx.lineTo(-30, -5 + swim);
+      ctx.lineTo(-30, 5 + swim);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(22, -2, 1.7, 0, Math.PI * 2);
       ctx.fill();
     } else if (k === 'lanternfish') {
       const pts: ReadonlyArray<readonly [number, number]> = [
@@ -2571,6 +3046,78 @@ export class OceanRenderer {
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.arc(28, 3, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (k === 'beluga') {
+      // Snowy-white Arctic Beluga Whale (rounded melon, no dorsal fin)
+      const tail = Math.sin(t * 4) * 5;
+      ctx.fillStyle = '#eef8ff';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 34, 12.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(27, -2, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-30, 0);
+      ctx.lineTo(-46, -11 + tail);
+      ctx.lineTo(-41, tail * 0.3);
+      ctx.lineTo(-46, 11 + tail);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(29, -1, 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (k === 'greenland_shark') {
+      // Slow-gliding 400-year-old Arctic Greenland Shark
+      const tail = Math.sin(t * 1.8) * 5;
+      ctx.fillStyle = '#53606e';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 44, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-4, -11);
+      ctx.lineTo(-14, -22);
+      ctx.lineTo(-18, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-40, 0);
+      ctx.lineTo(-58, -14 + tail);
+      ctx.lineTo(-50, 2 + tail * 0.4);
+      ctx.lineTo(-55, 11 + tail);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(32, -2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (k === 'ringed_seal') {
+      // Small Arctic Ringed Seal
+      const swim = Math.sin(t * 5) * 3.5;
+      ctx.fillStyle = '#7b8a99';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 8.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(20, -1, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(226, 240, 252, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(-4, -1, 3.2, 0, Math.PI * 2);
+      ctx.arc(6, 1, 2.8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#5e6d7d';
+      ctx.beginPath();
+      ctx.moveTo(-20, 0);
+      ctx.lineTo(-30, -5 + swim);
+      ctx.lineTo(-30, 5 + swim);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(22, -2, 1.7, 0, Math.PI * 2);
       ctx.fill();
     }
 

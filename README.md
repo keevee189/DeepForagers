@@ -1,6 +1,6 @@
-# 🐋 Deep Dive Antarctica — A Sperm Whale's Foraging Adventure
+# 🐋 DeepForagers — Polar Deep Divers
 
-**Deep Dive Antarctica** is a colorful, interactive educational animation designed for kids where you can choose to follow a giant **Bull Sperm Whale**, a **Bull Southern Elephant Seal**, or an under-ice **Weddell Seal** on a real foraging dive or dedicated sleep dive in the freezing Antarctic Ocean. Watch your chosen diver launch (an 18m Sperm Whale breach + 45° blowhole spout, a sleek Elephant Seal surface porpoise, or a Weddell Seal slipping through a glowing turquoise fast-ice breathing hole!) and plunge through sunlit waters into the Twilight and Midnight Zones—with a live transparent X-ray view showing collapsing lungs, slow-motion heartbeats (down to 6–14 bpm!), heart-rate-coupled oxygen burn, a live **Simulated Dive Clock**, waxy spermaceti cooling, core-only blood flow, and the Weddell Seal's contracting **Spleen Oxygen Turbo**! Every foraging dive launches a **multi-prey hunting bout (`2–4` catches of different species at varied depths)** across benthic seafloor shelves, under-ice crevices (including Weddell Seal **bubble-flushing** and sci-fi underwater trills!), or deep pelagic waters (down to **1,050–2,388 m!**)—OR a dedicated **Sleep Dive** (the Elephant Seal's ~30-minute upside-down **Sleep Spiral** at ~300 m, the Sperm Whale's motionless vertical **Drift Sleep** pod at `14–20 m`, or the Weddell Seal's peaceful **Breathing-Hole Float Nap** at `4–10 m`), alongside 17 authentic Antarctic neighbors and a **Diver Superpowers** Field Guide!
+**DeepForagers** is an interactive educational exhibit where you can follow four extraordinary polar deep-diving champions — a **Bull Sperm Whale**, a **Bull Southern Elephant Seal**, an under-ice **Weddell Seal**, and an **Arctic Narwhal** — on real foraging dives or dedicated sleep dives across the Antarctic and Arctic oceans. Watch your chosen diver launch (a towering Sperm Whale breach + 45° blowhole spout, an Elephant Seal surface porpoise, a Weddell Seal slipping through a glowing turquoise fast-ice breathing hole, or a Narwhal diving beneath the emerald Aurora Borealis!) and plunge through sunlit waters into the Twilight and Midnight Zones — with a live transparent X-ray view showing collapsing lungs, slow-motion heartbeats (down to 6–14 bpm!), heart-rate-coupled oxygen burn, a live **Simulated Dive Clock**, waxy spermaceti cooling, core-only blood flow, the Weddell Seal's contracting **Spleen Oxygen Turbo**, and the Narwhal's **10-Million-Nerve Sensory Tusk** and **5° Laser-Beam Sonar**! Every foraging dive launches a **multi-prey hunting bout (`2–4` catches of different species at varied depths)** across benthic seafloor shelves, under-ice crevices, or deep pelagic trenches (down to **1,800–2,388 m!**) — OR a dedicated **Sleep Dive** (Elephant Seal upside-down **Sleep Spiral**, Sperm Whale vertical **Drift Sleep** pod, Weddell Seal **Breathing-Hole Float Nap**, or Narwhal **Half-Brain Ice-Lead Sleep**), alongside 20 authentic polar neighbors and a **Polar Field Guide**!
 
 ---
 
@@ -87,9 +87,9 @@ Choose your diver (**Bull Sperm Whale** or **Bull Elephant Seal**) and dive styl
 | **`X`** | Toggle **X-Ray Physiology View** (`X-Ray` / `Exterior`) |
 | **`M`** | Toggle ocean & sonar sound effects (`Audio` / `Muted`) |
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
-| **`G`** | Open / Close the **Antarctic Field Guide** |
+| **`G`** | Open / Close the **Polar Field Guide** |
 | **`R`** | Start a **New Random Dive** immediately |
-| **`D`** | **Cycle Diver** between **Sperm Whale**, **Elephant Seal**, and **Weddell Seal** |
+| **`D`** | **Cycle Diver** between **Sperm Whale**, **Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal** |
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
 | **`Esc`** | Close any open modal/popover/fact card, or exit Cinema Mode |
 

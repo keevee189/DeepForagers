@@ -113,6 +113,15 @@ export const HERO_BIO_CARDS: Record<
     interaction:
       'Blows streams of bubbles into icy crevices to flush out Antarctic silverfish and giant toothfish, sings sci-fi laser-beam underwater trills, and takes peaceful float naps right beneath glowing ice breathing holes!',
   },
+  narwhal: {
+    emoji: '🦄',
+    name: 'Arctic Narwhal (Monodon monoceros)',
+    subtitle: '4.5–5 m + 3 m Tusk • ~1.6 tons • 1,800 m Winter Dive',
+    description:
+      'The "Unicorn of the Sea" — an Arctic deep-diving toothed whale with no dorsal fin so it can glide smoothly beneath winter pack ice! Its iconic spiraled tusk is an inside-out tooth packed with ~10 million nerve endings that sense water salinity, temperature, and pressure.',
+    interaction:
+      'Scans pitch-black Baffin Bay trenches with the narrowest (5°) laser-beam sonar on Earth, taps & stuns Arctic cod with its tusk before vacuum-suctioning them whole, and sleeps with one brain hemisphere at a time beneath shifting ice leads!',
+  },
 };
 
 /**
@@ -209,6 +218,57 @@ export function computeWeddellTrillStatus(
   return { active: false, label: 'Ice Vision' };
 }
 
+/** Narwhal deep-freeze bradycardia: ~60 bpm at ice lead -> ~6 bpm in 1,500m+ winter trenches (~14 bpm in half-brain sleep). */
+export function computeNarwhalTargetBpm(
+  depthMeters: number,
+  sleeping = false,
+  chasing = false
+): number {
+  if (sleeping) return 14;
+  const depthRatio = Math.min(1, Math.max(0, depthMeters) / 1400);
+  const base = 60 - depthRatio * 54;
+  return chasing ? Math.min(24, base + 8) : base;
+}
+
+/** Narwhal 5° surgical laser-beam echolocation (narrowest sonar beam of any animal!). */
+export function computeNarwhalLaserSonar(
+  currentDepth: number,
+  targetDepth: number,
+  distancePx: number | null,
+  caught: boolean
+): { active: boolean; isBuzz: boolean; proximity: number; clickInterval: number; label: string } {
+  if (caught) {
+    return { active: false, isBuzz: false, proximity: 0, clickInterval: 1.5, label: 'Quiet' };
+  }
+  if (distancePx !== null) {
+    const prox = Math.max(0, Math.min(1, 1 - distancePx / 280));
+    return {
+      active: true,
+      isBuzz: prox > 0.45,
+      proximity: prox,
+      clickInterval: 0.36 - prox * 0.24,
+      label: prox > 0.55 ? '5° Laser Buzz!' : '5° Laser Lock',
+    };
+  }
+  if (currentDepth < 140) {
+    return { active: false, isBuzz: false, proximity: 0, clickInterval: 1.5, label: 'Ice Lead Scan' };
+  }
+  const remaining = Math.max(0, targetDepth - currentDepth);
+  const prox = Math.max(0, Math.min(1, 1 - remaining / 420));
+  return {
+    active: true,
+    isBuzz: prox > 0.72,
+    proximity: prox,
+    clickInterval: 1.25 - prox * 0.92,
+    label: prox > 0.72 ? '5° Laser Buzz!' : '5° Laser Sonar',
+  };
+}
+
+/** Sensory nerve activity along the Narwhal's 3m tusk (10 million tubules sensing salinity, temp & pressure). */
+export function computeNarwhalTuskSensitivity(depthMeters: number): number {
+  return Number(Math.min(1, 0.25 + (Math.max(0, depthMeters) / 1200) * 0.75).toFixed(3));
+}
+
 /**
  * Heart-rate-coupled oxygen depletion rate (% per simulated second).
  * Deep bradycardia (low BPM), sleep, and Weddell spleen contraction conserve oxygen compared to active chases.
@@ -222,7 +282,7 @@ export function computeOxygenDrainPerSec(
   const baselineBpm = diver === 'seal' ? 100 : diver === 'weddell' ? 75 : 60;
   const metabRatio = Math.max(0.12, Math.min(1, bpm / baselineBpm));
   const activityBoost = isSleeping ? 0.32 : isChasing ? 1.45 : 1.0;
-  const baseRate = diver === 'seal' ? 1.05 : diver === 'weddell' ? 0.82 : 0.85;
+  const baseRate = diver === 'seal' ? 1.05 : diver === 'weddell' ? 0.82 : diver === 'narwhal' ? 0.78 : 0.85;
   return baseRate * (0.38 + 0.62 * metabRatio) * activityBoost;
 }
 
@@ -341,15 +401,89 @@ export function computeSquidJetCycle(timeSeconds: number, periodSeconds = 1.05):
 
 /** Helper returning diver-appropriate interaction text for prey or wildlife. */
 export function getDiverInteraction(
-  item: { whaleInteraction: string; sealInteraction: string; weddellInteraction?: string },
+  item: {
+    whaleInteraction: string;
+    sealInteraction: string;
+    weddellInteraction?: string;
+    narwhalInteraction?: string;
+  },
   diver: DiverSpecies
 ): string {
+  if (diver === 'narwhal') return item.narwhalInteraction ?? item.whaleInteraction;
   if (diver === 'weddell') return item.weddellInteraction ?? item.sealInteraction;
   return diver === 'seal' ? item.sealInteraction : item.whaleInteraction;
 }
 
-// Typical prey (100–1000m) + Colossal Squid (1050–2150m, Sperm Whale only)
+/** Returns true if a wildlife neighbor belongs in the active diver's polar ocean (Arctic vs. Antarctic). */
+export function isWildlifeInDiverRegion(item: WildlifeItem, diver: DiverSpecies): boolean {
+  const isArctic = diver === 'narwhal';
+  if (item.region === 'arctic') return isArctic;
+  if (item.region === 'antarctic') return !isArctic;
+  // Backward-compatible classification for Antarctic-endemic species without explicit region tag
+  const antarcticOnlyKinds = new Set([
+    'penguin',
+    'seal',
+    'crabeater_seal',
+    'leopard_seal',
+    'elephant_seal',
+    'icefish',
+    'bottlenose_whale',
+    'sperm_whale',
+  ]);
+  if (isArctic && antarcticOnlyKinds.has(item.kind)) return false;
+  return true;
+}
+
+// Typical prey (80–1600m) + Colossal Squid (1050–2150m, Sperm Whale only)
 export const PREY_CATALOG: readonly PreyItem[] = [
+  {
+    id: 'halibut',
+    name: 'Greenland Halibut',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'benthic',
+    struggleLevel: 'medium',
+    minDepth: 600,
+    maxDepth: 1600,
+    color: '#7c94a8',
+    accent: '#cce4f6',
+    size: 1.02,
+    region: 'arctic',
+    description:
+      'Deep-sea Arctic flatfish living on dark Baffin Bay mud slopes down to 1,800 m — the #1 winter energy staple of deep-diving Narwhals!',
+    huntFact:
+      'Narwhals scan the pitch-black Arctic seafloor with their 5° laser-beam sonar, tap fleeing halibut with their tusk, and vacuum-suction them whole!',
+    whaleInteraction:
+      'Lives in the Arctic North Atlantic rather than Antarctica — its southern ecological twin is the Antarctic Toothfish!',
+    sealInteraction:
+      'An Arctic deep-water flatfish far to the north of Southern Elephant Seals.',
+    narwhalInteraction:
+      'The #1 winter meal of Baffin Bay Narwhals! Our Narwhal tracks it with a surgical 5° sonar beam, delivers a quick Tusk-Tap Stun, and suction-swallows it whole!',
+  },
+  {
+    id: 'arctic_cod',
+    name: 'Arctic Cod',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 80,
+    maxDepth: 450,
+    color: '#9ec4d6',
+    accent: '#e2f4ff',
+    size: 0.8,
+    region: 'arctic',
+    description:
+      'Antifreeze-blooded under-ice schooling fish that swarm along the jagged underside of Arctic pack ice — famous from real drone footage of Narwhal tusk-tapping!',
+    huntFact:
+      'Real Arctic drone footage captured Narwhals swinging their 3-meter tusk sideways to tap and stun fleeing Arctic cod before gulping them down!',
+    whaleInteraction:
+      'Lives strictly beneath Arctic sea ice at the opposite pole from Antarctic sperm whales.',
+    sealInteraction:
+      'An Arctic pack-ice schooling fish — the northern cousin of Antarctic silverfish.',
+    narwhalInteraction:
+      'Watch closely! Our Narwhal swings his 3-meter sensory tusk sideways to tap and stun the darting Arctic cod, then vacuums them right in!',
+  },
   {
     id: 'silverfish',
     name: 'Antarctic Silverfish',
@@ -524,14 +658,18 @@ export const PREY_CATALOG: readonly PreyItem[] = [
 
 /** Returns only prey items realistic for the given diver species. */
 export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[] {
+  if (diver === 'narwhal') {
+    const narwhalIds = new Set(['halibut', 'arctic_cod', 'glass_squid', 'deep_octopus']);
+    return PREY_CATALOG.filter((p) => narwhalIds.has(p.id));
+  }
   if (diver === 'weddell') {
     const weddellIds = new Set(['silverfish', 'toothfish', 'glass_squid', 'deep_octopus', 'starry_skate']);
     return PREY_CATALOG.filter((p) => weddellIds.has(p.id));
   }
   if (diver === 'seal') {
-    return PREY_CATALOG.filter((p) => p.id !== 'colossal_squid');
+    return PREY_CATALOG.filter((p) => p.id !== 'colossal_squid' && p.region !== 'arctic');
   }
-  return PREY_CATALOG;
+  return PREY_CATALOG.filter((p) => p.region !== 'arctic');
 }
 
 /** Select a randomized trip plan (foraging dives have 2–4 distinct prey catches at varied depths; sleep dives have 0 hunts). */
@@ -540,7 +678,7 @@ export function pickRandomTrip(
   diver: DiverSpecies = 'whale',
   rng: () => number = Math.random
 ): TripPlan {
-  const typicalPrey = PREY_CATALOG.filter((p) => p.type === 'typical');
+  const typicalPrey = PREY_CATALOG.filter((p) => p.type === 'typical' && p.region !== 'arctic');
   const colossalPrey = PREY_CATALOG.find((p) => p.type === 'colossal');
   if (!colossalPrey || typicalPrey.length < 4) {
     throw new Error('Prey catalog is missing required entries.');
@@ -554,7 +692,9 @@ export function pickRandomTrip(
         ? Math.round(260 + rng() * 115)
         : diver === 'weddell'
           ? Math.round(4 + rng() * 6)
-          : Math.round(14 + rng() * 6);
+          : diver === 'narwhal'
+            ? Math.round(6 + rng() * 8)
+            : Math.round(14 + rng() * 6);
     return {
       preyData: typicalPrey[0],
       depth: sleepDepth,
@@ -566,9 +706,11 @@ export function pickRandomTrip(
 
   const huntCount = Math.min(4, 2 + Math.floor(rng() * 3));
   const diverTypical =
-    diver === 'weddell'
-      ? [...getPreyCatalogForDiver('weddell')]
-      : [...typicalPrey.filter((p) => p.id !== 'silverfish' || diver === 'seal')];
+    diver === 'narwhal'
+      ? [...getPreyCatalogForDiver('narwhal')]
+      : diver === 'weddell'
+        ? [...getPreyCatalogForDiver('weddell')]
+        : [...typicalPrey.filter((p) => p.id !== 'silverfish' || diver === 'seal')];
   const shuffledTypical = [...diverTypical];
   for (let i = shuffledTypical.length - 1; i > 0; i--) {
     const j = Math.min(i, Math.floor(rng() * (i + 1)));
@@ -577,7 +719,44 @@ export function pickRandomTrip(
 
   const stops: HuntStop[] = [];
 
-  if (diver === 'weddell') {
+  if (diver === 'narwhal') {
+    const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.38);
+    const halibut = shuffledTypical.find((p) => p.id === 'halibut') ?? shuffledTypical[0];
+    const cod = shuffledTypical.find((p) => p.id === 'arctic_cod') ?? shuffledTypical[0];
+
+    if (isDeep) {
+      const deepDepth = Math.round(1100 + rng() * (1800 - 1100));
+      stops.push({
+        preyData: halibut,
+        depth: deepDepth,
+        huntDuration: Number((5.2 + rng() * 2.4).toFixed(2)),
+        climbCloserDepth: null,
+      });
+      const rest = shuffledTypical.filter((p) => p.id !== halibut.id).slice(0, huntCount - 1);
+      for (const p of rest) {
+        const minD = p.id === 'arctic_cod' ? 140 : 480;
+        const maxD = p.id === 'arctic_cod' ? 420 : 980;
+        stops.push({
+          preyData: p,
+          depth: Math.round(minD + rng() * (maxD - minD)),
+          huntDuration: Number((4.8 + rng() * 2.2).toFixed(2)),
+          climbCloserDepth: null,
+        });
+      }
+    } else {
+      const ordered = [cod, halibut, ...shuffledTypical.filter((p) => p.id !== cod.id && p.id !== halibut.id)];
+      for (const p of ordered.slice(0, huntCount)) {
+        const minD = p.id === 'arctic_cod' ? 120 : 450;
+        const maxD = p.id === 'arctic_cod' ? 420 : 920;
+        stops.push({
+          preyData: p,
+          depth: Math.round(minD + rng() * (maxD - minD)),
+          huntDuration: Number((4.8 + rng() * 2.2).toFixed(2)),
+          climbCloserDepth: null,
+        });
+      }
+    }
+  } else if (diver === 'weddell') {
     const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.34);
     const toothfish = shuffledTypical.find((p) => p.id === 'toothfish') ?? shuffledTypical[0];
     const silverfish = shuffledTypical.find((p) => p.id === 'silverfish') ?? shuffledTypical[0];
@@ -1051,6 +1230,66 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
     sealInteraction:
       'The bull sperm whale glides past with booming sonar clicks—way too big to bother an agile elephant seal, as both share the deep Antarctic hunting grounds!',
   },
+  {
+    id: 'beluga_whale',
+    name: 'Beluga Whale',
+    emoji: '🐋',
+    kind: 'beluga',
+    minDepth: 15,
+    maxDepth: 550,
+    color: '#eef8ff',
+    accent: '#bae6fd',
+    speed: 62,
+    size: 46,
+    region: 'arctic',
+    zoneLabel: 'Arctic Sunlight & Twilight • 15–550m',
+    description:
+      'The Narwhal’s closest living cousin! Pure snowy white with a flexible neck and no dorsal fin, nicknamed the "Canary of the Sea" for its rich chirps and whistles.',
+    whaleInteraction: 'Lives in the Arctic Ocean at the opposite pole from Antarctic sperm whales.',
+    sealInteraction: 'An Arctic cousin of the Narwhal living in northern sea ice.',
+    narwhalInteraction:
+      'Close Arctic cousins! Belugas and Narwhals share icy Baffin Bay leads and occasionally even travel in mixed pods!',
+  },
+  {
+    id: 'greenland_shark',
+    name: 'Greenland Shark',
+    emoji: '🦈',
+    kind: 'greenland_shark',
+    minDepth: 320,
+    maxDepth: 1750,
+    color: '#5b6673',
+    accent: '#94a3b8',
+    speed: 24,
+    size: 62,
+    region: 'arctic',
+    zoneLabel: 'Arctic Twilight & Midnight • 320–1750m',
+    description:
+      'The longest-lived vertebrate on Earth — capable of living 250 to 400+ years in freezing -1°C Arctic depths while cruising at less than 1 mph!',
+    whaleInteraction: 'An ancient Arctic deep-sea sleeper shark living at the opposite pole.',
+    sealInteraction: 'Slow-gliding Arctic sleeper shark inhabiting frigid northern canyons.',
+    narwhalInteraction:
+      'This 400-year-old Arctic giant cruises silently through the pitch-black Baffin Bay trenches — far too slow to catch an agile, sonar-guided Narwhal!',
+  },
+  {
+    id: 'ringed_seal',
+    name: 'Arctic Ringed Seal',
+    emoji: '🦭',
+    kind: 'ringed_seal',
+    minDepth: 10,
+    maxDepth: 240,
+    color: '#7e8c99',
+    accent: '#d6e4f0',
+    speed: 66,
+    size: 32,
+    region: 'arctic',
+    zoneLabel: 'Arctic Sunlight Zone • 10–240m',
+    description:
+      'A small, silver-ringed Arctic seal that claws breathing holes through thick winter sea ice and hunts Arctic cod right beside Narwhals!',
+    whaleInteraction: 'Small northern ice seal living strictly in the Arctic Ocean.',
+    sealInteraction: 'The Arctic counterpart to Antarctic ice seals.',
+    narwhalInteraction:
+      'Shares the same narrow Arctic pack-ice leads and hunts the same schools of Arctic cod beneath the ice!',
+  },
 ];
 
 // Educational superpowers for the Field Guide & live narration
@@ -1195,6 +1434,48 @@ export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
     depth: '4 – 10 m',
     text: 'Between under-ice hunts, Weddell seals hang peacefully suspended just meters beneath their glowing turquoise breathing hole—safe from killer whales and leopard seals patrolling the open pack ice!',
   },
+  {
+    diver: 'narwhal',
+    emoji: '🦄',
+    title: '10-Million-Nerve Sensory Tusk',
+    depth: '0 – 1,800 m',
+    text: 'A Narwhal’s iconic 3-meter spiraled tusk is actually an inside-out left canine tooth packed with ~10 million microscopic nerve tubules that sense water salinity, temperature, and pressure!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '⚡',
+    title: 'Tusk-Tap Stun & Suction',
+    depth: 'Hunting Zone',
+    text: 'With no chewing teeth in their mouth, Narwhals swing their tusk sideways to tap and stun darting Arctic cod and halibut—then reverse-suction them whole!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '🎯',
+    title: '5° Laser-Beam Sonar',
+    depth: '140 – 1,800 m',
+    text: 'Narwhals emit the narrowest, most directional echolocation beam (~5°) ever measured in any animal—acting like a surgical flashlight to scan Baffin Bay trenches and thread tight ice cracks!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '❄️',
+    title: 'Dorsal-Finless Ice Glider',
+    depth: '0 m (Pack Ice)',
+    text: 'Evolution erased the Narwhal’s dorsal fin (leaving only a low ridge) so it can glide belly-up or upright directly beneath jagged Arctic winter pack ice without scraping or getting snagged!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '❤️',
+    title: 'Deep-Freeze Bradycardia',
+    depth: '600 – 1,800 m',
+    text: 'In pitch-black winter dives to 1,800 m (180 atmospheres!), a Narwhal’s heart slows from ~60 bpm down to 6 bpm while dark-red myoglobin muscles power 15–20 deep dives every single day!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '🧠',
+    title: 'Half-Brain Ice-Lead Sleep',
+    depth: '6 – 14 m',
+    text: 'Because shifting Arctic sea ice can freeze shut at any moment, Narwhals rest in unihemispheric slow-wave sleep—shutting down one brain hemisphere at a time while the other stays alert for open water!',
+  },
 ];
 
 // Live narration milestones keyed by depth during Sperm Whale descent
@@ -1325,5 +1606,37 @@ export const WEDDELL_DESCENT_MILESTONES: readonly DescentMilestone[] = [
     icon: '🫧',
     title: 'Deep Under-Ice Record Territory!',
     text: 'Far below the sunlit ice ceiling, pressure tops 43 atmospheres! Weddell seals can dive all the way down to 723 meters to ambush giant Antarctic toothfish!',
+  },
+];
+
+// Live narration milestones for the Arctic Narwhal deep winter descent
+export const NARWHAL_DESCENT_MILESTONES: readonly DescentMilestone[] = [
+  {
+    depth: 35,
+    phase: 'ARCTIC PACK-ICE LEAD • 35M',
+    icon: '🌌',
+    title: 'Gliding Beneath the Northern Lights!',
+    text: 'With no dorsal fin to snag on jagged Arctic ice floes, our Narwhal dives steeply down from the open ice lead—his 3-meter sensory tusk already sampling water temperature and salinity!',
+  },
+  {
+    depth: 160,
+    phase: '5° LASER SONAR • 160M',
+    icon: '🎯',
+    title: 'Narrowest Sonar Beam on Earth!',
+    text: 'Watch the razor-thin cyan 5° laser-beam cone projecting from his melon! Narwhals focus the most directional echolocation beam of any animal to scan dark Arctic trenches!',
+  },
+  {
+    depth: 520,
+    phase: 'TUSK SENSORS ACTIVE • 520M',
+    icon: '🦄',
+    title: '10 Million Nerve Endings & 10 bpm Heart!',
+    text: 'His lungs fold flat under 53 atmospheres of pressure while his heart slows toward 6–10 bpm—conserving myoglobin oxygen for deep Baffin Bay Greenland halibut!',
+  },
+  {
+    depth: 1050,
+    phase: 'ARCTIC MIDNIGHT TRENCH • 1,050M+',
+    icon: '❄️',
+    title: 'Entering the 1,800m Winter Abyss!',
+    text: 'In total darkness over 1,000 meters below the Arctic ice pack, our Narwhal sweeps the freezing seabed with his 5° laser beam—ready to stun fleeing halibut with a quick Tusk-Tap!',
   },
 ];
