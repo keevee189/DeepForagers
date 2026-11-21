@@ -37,6 +37,12 @@ import {
 import { OceanAudio } from './audio.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer } from './renderer.js';
+import {
+  applyMarineCollisionAvoidance,
+  applyOrthogonalStartleImpulse,
+  findClearSpawnPosition,
+  getHeroEnvelope,
+} from './steering.js';
 import type {
   CreatureInstance,
   DiveMode,
@@ -188,6 +194,8 @@ export class SpermWhaleApp {
   private readonly speeds: readonly number[] = [1, 1.5, 2];
   private speedIdx = 0;
   private readonly pxPerMeter = 4.5;
+  private heroVx = 0;
+  private heroVDepth = 0;
   private lastFrame: number;
 
   private readonly state: SimulationState;
@@ -755,6 +763,8 @@ export class SpermWhaleApp {
     s.diveTraceDepths = [0];
     s.hoveredTarget = null;
     this.traceSampleTimer = 0;
+    this.heroVx = 0;
+    this.heroVDepth = 0;
     this.canvas.classList.remove('can-click');
     s.repositionWaypoint = null;
     s.targetPreyData = activePrey;
@@ -938,6 +948,7 @@ export class SpermWhaleApp {
     const w = this.renderer.width;
     const maxSpawnDepth = Math.max(maxDiveDepth + 60, 1000);
     const activeDiver = this.state.diver;
+    const heroStart = getHeroEnvelope(activeDiver, this.state.whale, this.pxPerMeter);
 
     for (const data of WILDLIFE_CATALOG) {
       if (!isWildlifeInDiverRegion(data, activeDiver)) continue;
@@ -950,20 +961,35 @@ export class SpermWhaleApp {
       for (let i = 0; i < count; i++) {
         const dMax = Math.min(data.maxDepth, maxSpawnDepth);
         if (dMax <= data.minDepth) continue;
-        const depth =
-          data.kind === 'sea_spider' && seafloorDepth !== null
-            ? seafloorDepth - 3
-            : data.minDepth + Math.random() * (dMax - data.minDepth);
+        const pos = findClearSpawnPosition(
+          data,
+          creatures,
+          {
+            minX: 120,
+            maxX: Math.max(180, w - 120),
+            minDepth: data.minDepth,
+            maxDepth: dMax,
+            seafloorDepth,
+            pxPerMeter: this.pxPerMeter,
+          },
+          heroStart
+        );
         const dir = Math.random() < 0.5 ? 1 : -1;
+        const speed = data.speed * (0.6 + Math.random() * 0.45);
         creatures.push({
           data,
-          x: 120 + Math.random() * (w - 240),
-          depth,
-          vx: dir * (data.speed * (0.6 + Math.random() * 0.45)),
+          x: pos.x,
+          depth: pos.depth,
+          vx: dir * speed,
           vy: 0,
           phase: Math.random() * Math.PI * 2,
           interacted: false,
           flashTimer: 0,
+          baseSpeed: speed,
+          yieldFactor: 1,
+          evadeSide: 0,
+          evadeUrgency: 0,
+          visualPitch: 0,
         });
       }
     }
@@ -1502,6 +1528,8 @@ export class SpermWhaleApp {
       w.depth = 3 + Math.sin(s.time * 1.4) * 1.8;
       w.angle = Math.cos(s.time * 1.4) * 0.05;
       s.cameraDepth = 0;
+      this.heroVx = 0;
+      this.heroVDepth = 0;
       return;
     }
 
@@ -1523,6 +1551,8 @@ export class SpermWhaleApp {
     }
 
     const centerX = this.renderer.width * 0.5;
+    const prevWhaleX = w.x;
+    const prevWhaleDepth = w.depth;
 
     if (s.phase === 'BREACHING') {
       this._updateBreaching(dt, centerX);
@@ -1542,6 +1572,14 @@ export class SpermWhaleApp {
       this._updateAscending(dt, centerX);
     } else if (s.phase === 'SURFACING') {
       this._updateSurfacing(dt);
+    }
+
+    if (dt > 0.0001) {
+      const rawVx = Math.max(-400, Math.min(400, (w.x - prevWhaleX) / dt));
+      const rawVDepth = Math.max(-160, Math.min(160, (w.depth - prevWhaleDepth) / dt));
+      const velLerp = Math.min(1, dt * 10);
+      this.heroVx += (rawVx - this.heroVx) * velLerp;
+      this.heroVDepth += (rawVDepth - this.heroVDepth) * velLerp;
     }
 
     const targetCam = Math.max(0, w.depth);
@@ -2644,14 +2682,23 @@ export class SpermWhaleApp {
     const w = s.whale;
     const width = this.renderer.width;
 
-    for (const c of s.creatures) {
-      c.x += c.vx * dt;
-      c.depth += c.vy * dt;
-      c.vy *= 0.94;
-      if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt * 1.4);
+    const avoidanceCtx = {
+      dt,
+      pxPerMeter: this.pxPerMeter,
+      diver: s.diver,
+      whale: w,
+      prey: s.prey,
+      seafloorDepth: s.seafloorDepth,
+      cameraX: s.cameraX,
+      viewportWidth: width,
+      heroVx: this.heroVx,
+      heroVDepth: this.heroVDepth,
+    };
 
-      if (c.x < s.cameraX - 80) c.x = s.cameraX + width + 70;
-      if (c.x > s.cameraX + width + 80) c.x = s.cameraX - 70;
+    applyMarineCollisionAvoidance(s.creatures, avoidanceCtx);
+
+    for (const c of s.creatures) {
+      if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt * 1.4);
 
       const dyMeters = Math.abs(c.depth - w.depth);
       const dxPx = Math.abs(c.x - w.x);
@@ -2662,16 +2709,13 @@ export class SpermWhaleApp {
         s.spottedThisTrip.add(c.data.id);
         this._updateSpottedBadge();
 
-        const awayDir = c.x >= w.x ? 1 : -1;
+        applyOrthogonalStartleImpulse(c, avoidanceCtx);
         const k = c.data.kind;
 
         if (k === 'penguin') {
-          c.vx = awayDir * 240;
-          c.vy = -12;
           this._emitSparkles(c.x, c.depth, '#d8f6ff', 10);
           this._addPopup(c.x, c.depth - 8, 'Penguins zip past! 🐧', '#74f2ff');
         } else if (k === 'orca') {
-          c.vx = awayDir * 195;
           if (s.diver === 'whale') {
             this._emitSonar(w, false);
             this._addPopup(c.x, c.depth - 10, 'Bull whale clicks — Orca steers clear! 🐋', '#ffd166');
@@ -2679,7 +2723,6 @@ export class SpermWhaleApp {
             this._addPopup(c.x, c.depth - 10, 'DANGER! Seal dives away from Orcas! 🦭', '#fb7185');
           }
         } else if (k === 'leopard_seal') {
-          c.vx = awayDir * 210;
           this._addPopup(
             c.x,
             c.depth - 10,
@@ -2687,27 +2730,21 @@ export class SpermWhaleApp {
             '#ffd166'
           );
         } else if (k === 'crabeater_seal') {
-          c.vx = awayDir * 180;
           this._addPopup(c.x, c.depth - 8, 'Crabeater Seals hunting krill! 🦭', '#93c5fd');
         } else if (k === 'bottlenose_whale') {
-          c.vx = awayDir * 130;
           this._emitSonar(w, false);
           this._addPopup(c.x, c.depth - 10, 'Fellow deep-diving Bottlenose Whale! 🐳', '#38e8ff');
         } else if (k === 'elephant_seal') {
-          c.vx = awayDir * 40;
           this._addPopup(c.x, c.depth - 10, 'Fellow deep-diver! Sleeping Seal 💤', '#a5f3fc');
         } else if (k === 'sperm_whale') {
-          c.vx = awayDir * 60;
           this._emitSonar(w, false);
           this._addPopup(c.x, c.depth - 10, 'Giant Bull Sperm Whale clicking by! 🐋', '#38e8ff');
         } else if (k === 'krill') {
           this._addPopup(c.x, c.depth - 8, 'Krill swarm (too tiny!) 🦐', '#ff9aa2');
         } else if (k === 'lanternfish') {
-          c.vx = awayDir * 185;
           this._emitSparkles(c.x, c.depth, '#7ef9ff', 14);
           this._addPopup(c.x, c.depth - 8, 'Lanternfish flash cyan! ✨', '#38e8ff');
         } else if (k === 'shark') {
-          c.vx = awayDir * 72;
           this._addPopup(
             c.x,
             c.depth - 10,
@@ -2715,7 +2752,6 @@ export class SpermWhaleApp {
             '#cbd5e1'
           );
         } else if (k === 'dragonfish') {
-          c.vx = awayDir * 125;
           this._emitSparkles(c.x, c.depth, '#fb7185', 16);
           this._addPopup(c.x, c.depth - 10, 'Red sniper-beam Dragonfish! 🔴', '#fb7185');
         } else if (k === 'sea_spider') {

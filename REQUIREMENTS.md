@@ -122,6 +122,12 @@ All **17 non-prey Antarctic neighbors** populate their natural polar depth range
 - **Crown Bioluminescent Jelly**: Pulses neon purple and cyan "burglar alarm" rings.
 - **Sibling Deep Divers**: Other Bull Sperm Whales and Sleeping Bull Elephant Seals cruising their overlapping Antarctic ranges.
 
+### Marine Collision Avoidance & Orthogonal Predator Evasion
+- **Pairwise Proximity Yielding**: Non-targeted wildlife predict head-on/close approaches via elliptical bounding envelopes, gently yield speed, and glide vertically clear without overlapping bodies or snapping horizontal facing.
+- **Velocity-Aware Orthogonal Corridor Escape**: Ambient wildlife (`state.creatures`) project the moving Hero Diver's swept forward corridor (`heroVx`, `heroVDepth`), commit to the safest open-water flank (respecting surface/fast-ice ceilings and continental-shelf seafloors without direction jitter), and peel off **orthogonally (~80°–110°)** into a calm lateral safe zone rather than racing straight ahead along the diver's path.
+- **Safe-Zone Settling & Calm Sleep**: Once clear of the corridor or alongside a stationary sleeping diver, evasion decays smoothly back to each species' natural cruise speed (`baseSpeed`) and preferred depth band.
+- **Ecological Temperament Tiers & Swim Pitch**: Agile fish, penguins, and small seals peel away briskly, apex neighbors (`orca`, `leopard_seal`, `beluga`) curve smoothly, fellow giants/sharks yield calmly, passive drifters glide gently aside, benthic sea spiders sidestep along the seafloor, and streamlined swimmers tilt up to `±31°` along their escape trajectory while chased Target Prey (`state.prey`) hunting behavior remains unaffected.
+
 ---
 
 ## 5. Expected Properties of the Animation, UI & Audio

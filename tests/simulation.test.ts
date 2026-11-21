@@ -46,6 +46,17 @@ import {
   lerp,
   lerpColor,
 } from '../ts/renderer.js';
+import {
+  applyMarineCollisionAvoidance,
+  applyOrthogonalStartleImpulse,
+  computeEllipticalSeparation,
+  findClearSpawnPosition,
+  getCreatureEnvelope,
+  getHeroEnvelope,
+  getPreyEnvelope,
+  getSpeciesTemperament,
+} from '../ts/steering.js';
+import type { CreatureInstance, PreyInstance, WhaleState, WildlifeItem } from '../ts/types.js';
 
 describe('Ocean Zones & Depth Physics', () => {
   it('classifies depths into Surface, Sunlight, Twilight, and Midnight zones', () => {
@@ -465,5 +476,494 @@ describe('Audio Resilience Outside Browser DOM', () => {
       audio.playChime();
       audio.playVictory();
     });
+  });
+});
+
+function makeTestWhale(overrides: Partial<WhaleState> = {}): WhaleState {
+  return {
+    x: 600,
+    depth: 300,
+    angle: 0,
+    facing: 1,
+    scale: 1,
+    swimFreq: 3,
+    jawOpen: 0,
+    upsideDown: false,
+    spermacetiCool: 0,
+    vasoconstriction: 0,
+    whiskerGlow: 0,
+    lungVolume: 1,
+    heartPhase: 0,
+    sonarFlash: 0,
+    oxygen: 90,
+    bpm: 40,
+    ...overrides,
+  };
+}
+
+function makeTestCreature(
+  data: WildlifeItem,
+  x: number,
+  depth: number,
+  vx: number
+): CreatureInstance {
+  return {
+    data,
+    x,
+    depth,
+    vx,
+    vy: 0,
+    phase: 0,
+    interacted: false,
+    flashTimer: 0,
+    baseSpeed: Math.abs(vx),
+    yieldFactor: 1,
+  };
+}
+
+describe('Marine Collision Avoidance & Proximity Yielding', () => {
+  it('slows down head-on creatures, glides them vertically clear without colliding, and preserves facing', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const a = makeTestCreature(fishData, 280, 320, 85);
+    const b = makeTestCreature(fishData, 520, 320, -85);
+    const whale = makeTestWhale({ x: 100, depth: 50 });
+
+    let minYieldSeen = 1;
+    let minCoreDistSeen = Infinity;
+
+    for (let step = 0; step < 220; step++) {
+      applyMarineCollisionAvoidance([a, b], {
+        dt: 1 / 60,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale,
+        prey: null,
+        seafloorDepth: null,
+        cameraX: 0,
+        viewportWidth: 1200,
+      });
+
+      minYieldSeen = Math.min(minYieldSeen, a.yieldFactor ?? 1, b.yieldFactor ?? 1);
+      const sep = computeEllipticalSeparation(
+        getCreatureEnvelope(a, 4.5),
+        getCreatureEnvelope(b, 4.5),
+        0,
+        0
+      );
+      minCoreDistSeen = Math.min(minCoreDistSeen, sep.normDist);
+
+      assert.ok(a.vx > 0, 'creature A must never flip its horizontal facing');
+      assert.ok(b.vx < 0, 'creature B must never flip its horizontal facing');
+    }
+
+    assert.ok(minYieldSeen < 0.9, `expected close-approach slowdown (< 0.9), got ${minYieldSeen}`);
+    assert.ok(minCoreDistSeen >= 0.92, `expected no core body overlap (>= 0.92), got ${minCoreDistSeen}`);
+    assert.ok(a.x > b.x, 'creatures should pass cleanly beyond each other');
+  });
+
+  it('steers ambient wildlife clear around diving Bull Sperm Whale and tusked Arctic Narwhal', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const scenarios = [
+      { diver: 'whale' as const, angle: 0.78, scale: 1.08 },
+      { diver: 'narwhal' as const, angle: 0.0, scale: 1.0 },
+    ];
+
+    for (const sc of scenarios) {
+      const whale = makeTestWhale({ x: 560, depth: 360, angle: sc.angle, scale: sc.scale });
+      const initX = whale.x;
+      const initDepth = whale.depth;
+      const swimmer = makeTestCreature(fishData, 370, 360, 95);
+
+      let minHeroDist = Infinity;
+      for (let step = 0; step < 300; step++) {
+        applyMarineCollisionAvoidance([swimmer], {
+          dt: 1 / 60,
+          pxPerMeter: 4.5,
+          diver: sc.diver,
+          whale,
+          prey: null,
+          seafloorDepth: null,
+          cameraX: 0,
+          viewportWidth: 1200,
+        });
+
+        const sep = computeEllipticalSeparation(
+          getCreatureEnvelope(swimmer, 4.5),
+          getHeroEnvelope(sc.diver, whale, 4.5),
+          0,
+          0
+        );
+        minHeroDist = Math.min(minHeroDist, sep.normDist);
+      }
+
+      assert.equal(whale.x, initX);
+      assert.equal(whale.depth, initDepth);
+      assert.ok(
+        minHeroDist >= 0.92,
+        `expected clearance around ${sc.diver} (>= 0.92), got ${minHeroDist}`
+      );
+      assert.ok(swimmer.x > whale.x, `swimmer should pass cleanly past ${sc.diver}`);
+    }
+  });
+
+  it('steers ambient wildlife around active Target Prey without moving the prey', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const preyData = PREY_CATALOG[0];
+    const prey: PreyInstance = {
+      data: preyData,
+      x: 560,
+      depth: 500,
+      facing: 1,
+      visible: true,
+      caught: false,
+      tugTimer: 0,
+      inked: false,
+      mantleExpand: 0.5,
+      lastJetBurst: false,
+    };
+    const whale = makeTestWhale({ x: 180, depth: 500 });
+    const bystander = makeTestCreature(fishData, 410, 500, 90);
+
+    let minPreyDist = Infinity;
+    for (let step = 0; step < 160; step++) {
+      applyMarineCollisionAvoidance([bystander], {
+        dt: 1 / 60,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale,
+        prey,
+        seafloorDepth: null,
+        cameraX: 0,
+        viewportWidth: 1200,
+      });
+      const sep = computeEllipticalSeparation(
+        getCreatureEnvelope(bystander, 4.5),
+        getPreyEnvelope(prey, 4.5),
+        0,
+        0
+      );
+      minPreyDist = Math.min(minPreyDist, sep.normDist);
+    }
+
+    assert.equal(prey.x, 560);
+    assert.equal(prey.depth, 500);
+    assert.ok(minPreyDist >= 0.92, `expected prey clearance (>= 0.92), got ${minPreyDist}`);
+  });
+
+  it('produces separated initial spawns and clamps surface / benthic sea-spider boundaries', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const spiderData = WILDLIFE_CATALOG.find((w) => w.kind === 'sea_spider') ?? WILDLIFE_CATALOG[0];
+
+    let seed = 13;
+    const pseudoRng = (): number => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    const spawned: CreatureInstance[] = [];
+    for (let i = 0; i < 6; i++) {
+      const pos = findClearSpawnPosition(
+        fishData,
+        spawned,
+        {
+          minX: 120,
+          maxX: 1080,
+          minDepth: 250,
+          maxDepth: 280,
+          seafloorDepth: null,
+          pxPerMeter: 4.5,
+        },
+        undefined,
+        pseudoRng
+      );
+      spawned.push(makeTestCreature(fishData, pos.x, pos.depth, 60));
+    }
+
+    for (let i = 0; i < spawned.length; i++) {
+      for (let j = i + 1; j < spawned.length; j++) {
+        const sep = computeEllipticalSeparation(
+          getCreatureEnvelope(spawned[i], 4.5),
+          getCreatureEnvelope(spawned[j], 4.5),
+          0,
+          0
+        );
+        assert.ok(sep.normDist >= 1.0, `spawned pair ${i},${j} overlapped (${sep.normDist})`);
+      }
+    }
+
+    const shallowFish = makeTestCreature(
+      { ...fishData, minDepth: 5, maxDepth: 40 },
+      500,
+      5,
+      60
+    );
+    shallowFish.vy = -18;
+    const spider = makeTestCreature(spiderData, 500, 697, 25);
+    const whale = makeTestWhale({ x: 500, depth: 8 });
+
+    applyMarineCollisionAvoidance([shallowFish, spider], {
+      dt: 1 / 60,
+      pxPerMeter: 4.5,
+      diver: 'whale',
+      whale,
+      prey: null,
+      seafloorDepth: 700,
+      cameraX: 0,
+      viewportWidth: 1200,
+    });
+
+    assert.ok(shallowFish.depth >= 4.5, `shallow fish pushed above surface (${shallowFish.depth})`);
+    assert.equal(spider.depth, 697);
+    assert.equal(spider.vy, 0);
+  });
+
+  it('peels non-targeted wildlife orthogonally out of a horizontal hunting lane without racing ahead', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const whale = makeTestWhale({ x: 340, depth: 300, angle: 0, scale: 1.0 });
+    const fish = makeTestCreature(fishData, 560, 304, 65);
+    const heroVx = 110;
+    const dt = 1 / 60;
+
+    let minHeroDist = Infinity;
+    let maxAbsPitch = 0;
+
+    for (let step = 0; step < 180; step++) {
+      whale.x += heroVx * dt;
+      applyMarineCollisionAvoidance([fish], {
+        dt,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale,
+        prey: null,
+        seafloorDepth: null,
+        cameraX: 0,
+        viewportWidth: 1200,
+        heroVx,
+        heroVDepth: 0,
+      });
+
+      const sep = computeEllipticalSeparation(
+        getCreatureEnvelope(fish, 4.5),
+        getHeroEnvelope('whale', whale, 4.5),
+        0,
+        0
+      );
+      minHeroDist = Math.min(minHeroDist, sep.normDist);
+      maxAbsPitch = Math.max(maxAbsPitch, Math.abs(fish.visualPitch ?? 0));
+      assert.ok(fish.vx > 0, `fish must never flip horizontal facing during vertical peel (vx=${fish.vx})`);
+      assert.ok(maxAbsPitch <= 0.56, `visual pitch must remain clamped (<= 0.56 rad), got ${maxAbsPitch}`);
+    }
+
+    const deltaYPx = Math.abs((fish.depth - 304) * 4.5);
+    assert.ok(minHeroDist >= 0.92, `expected clearance (>= 0.92), got ${minHeroDist}`);
+    assert.ok(deltaYPx > 75, `expected strong orthogonal vertical lane exit (> 75 px), got ${deltaYPx}`);
+    assert.ok(whale.x > fish.x, `whale should overtake rather than chasing fish forward (${whale.x} vs ${fish.x})`);
+    assert.ok(maxAbsPitch > 0.12, `expected noticeable swim pitch tilt during orthogonal escape, got ${maxAbsPitch}`);
+  });
+
+  it('clears wildlife horizontally out of a vertical dive column without sign-flip jitter', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const whale = makeTestWhale({ x: 600, depth: 200, angle: 1.16, scale: 1.0 });
+    const fish = makeTestCreature(fishData, 612, 250, -45);
+    const heroVDepth = 48;
+    const dt = 1 / 60;
+
+    let minHeroDist = Infinity;
+    let prevSign = fish.vx >= 0 ? 1 : -1;
+    let signFlips = 0;
+
+    for (let step = 0; step < 160; step++) {
+      whale.depth += heroVDepth * dt;
+      applyMarineCollisionAvoidance([fish], {
+        dt,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale,
+        prey: null,
+        seafloorDepth: null,
+        cameraX: 0,
+        viewportWidth: 1200,
+        heroVx: 0,
+        heroVDepth,
+      });
+
+      const sep = computeEllipticalSeparation(
+        getCreatureEnvelope(fish, 4.5),
+        getHeroEnvelope('whale', whale, 4.5),
+        0,
+        0
+      );
+      minHeroDist = Math.min(minHeroDist, sep.normDist);
+      const curSign = fish.vx >= 0 ? 1 : -1;
+      if (curSign !== prevSign) {
+        signFlips += 1;
+        prevSign = curSign;
+      }
+    }
+
+    const deltaX = Math.abs(fish.x - 612);
+    const deltaYPx = Math.abs((fish.depth - 250) * 4.5);
+    assert.ok(minHeroDist >= 0.92, `expected clearance (>= 0.92), got ${minHeroDist}`);
+    assert.ok(deltaX > deltaYPx, `expected lateral horizontal clearing > vertical shift (${deltaX} vs ${deltaYPx})`);
+    assert.ok(signFlips <= 1, `expected committed side without vx oscillation, saw ${signFlips} flips`);
+  });
+
+  it('chooses the open-water orthogonal side near the ocean surface and continental seafloor', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const heroVx = 110;
+    const dt = 1 / 60;
+
+    // Near surface: diver at 13m, fish slightly above at 9.5m -> must escape deeper, not pin to surface
+    const shallowWhale = makeTestWhale({ x: 350, depth: 13, angle: 0, scale: 1.0 });
+    const shallowFish = makeTestCreature({ ...fishData, minDepth: 5, maxDepth: 45 }, 540, 9.5, 55);
+    for (let step = 0; step < 120; step++) {
+      shallowWhale.x += heroVx * dt;
+      applyMarineCollisionAvoidance([shallowFish], {
+        dt,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale: shallowWhale,
+        prey: null,
+        seafloorDepth: null,
+        cameraX: 0,
+        viewportWidth: 1200,
+        heroVx,
+        heroVDepth: 0,
+      });
+    }
+    assert.ok(shallowFish.depth > 22, `expected shallow fish to escape deeper into open water, got ${shallowFish.depth}`);
+
+    // Near seafloor: seafloor at 600m, diver at 585m, fish below at 589m -> must escape upward
+    const benthicWhale = makeTestWhale({ x: 350, depth: 585, angle: 0, scale: 1.0 });
+    const benthicFish = makeTestCreature({ ...fishData, minDepth: 550, maxDepth: 610 }, 540, 589, 55);
+    for (let step = 0; step < 120; step++) {
+      benthicWhale.x += heroVx * dt;
+      applyMarineCollisionAvoidance([benthicFish], {
+        dt,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale: benthicWhale,
+        prey: null,
+        seafloorDepth: 600,
+        cameraX: 0,
+        viewportWidth: 1200,
+        heroVx,
+        heroVDepth: 0,
+      });
+    }
+    assert.ok(benthicFish.depth < 572, `expected benthic fish to escape upward off seafloor, got ${benthicFish.depth}`);
+  });
+
+  it('scales orthogonal escape by species temperament tier and startles orthogonally', () => {
+    assert.equal(getSpeciesTemperament('penguin').tier, 'agile_prey');
+    assert.equal(getSpeciesTemperament('orca').tier, 'cautious_predator');
+    assert.equal(getSpeciesTemperament('greenland_shark').tier, 'unbothered_giant');
+    assert.equal(getSpeciesTemperament('jellyfish').tier, 'passive_drifter');
+    assert.equal(getSpeciesTemperament('sea_spider').tier, 'benthic_crawler');
+
+    const penguinData = WILDLIFE_CATALOG.find((w) => w.kind === 'penguin') ?? WILDLIFE_CATALOG[0];
+    const sharkData = WILDLIFE_CATALOG.find((w) => w.kind === 'greenland_shark') ?? WILDLIFE_CATALOG[0];
+    const jellyData = WILDLIFE_CATALOG.find((w) => w.kind === 'jellyfish') ?? WILDLIFE_CATALOG[0];
+
+    const runLateralDist = (data: WildlifeItem): number => {
+      const whale = makeTestWhale({ x: 360, depth: 300, angle: 0, scale: 1.0 });
+      const creature = makeTestCreature({ ...data, minDepth: 200, maxDepth: 450 }, 540, 304, 45);
+      const heroVx = 110;
+      const dt = 1 / 60;
+      for (let step = 0; step < 60; step++) {
+        whale.x += heroVx * dt;
+        applyMarineCollisionAvoidance([creature], {
+          dt,
+          pxPerMeter: 4.5,
+          diver: 'whale',
+          whale,
+          prey: null,
+          seafloorDepth: null,
+          cameraX: 0,
+          viewportWidth: 1200,
+          heroVx,
+          heroVDepth: 0,
+        });
+      }
+      return Math.abs((creature.depth - 304) * 4.5);
+    };
+
+    const penguinLat = runLateralDist(penguinData);
+    const sharkLat = runLateralDist(sharkData);
+    const jellyLat = runLateralDist(jellyData);
+    assert.ok(
+      penguinLat > sharkLat && penguinLat > jellyLat,
+      `expected agile penguin (${penguinLat}) to clear farther than shark (${sharkLat}) and jelly (${jellyLat})`
+    );
+
+    // Startle impulse should push vertically out of a horizontal chase, never boost collinear +x speed
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const startleFish = makeTestCreature(fishData, 540, 304, 70);
+    const whale = makeTestWhale({ x: 420, depth: 300, angle: 0, scale: 1.0 });
+    applyOrthogonalStartleImpulse(startleFish, {
+      dt: 1 / 60,
+      pxPerMeter: 4.5,
+      diver: 'whale',
+      whale,
+      prey: null,
+      seafloorDepth: null,
+      cameraX: 0,
+      viewportWidth: 1200,
+      heroVx: 110,
+      heroVDepth: 0,
+    });
+    assert.ok(Math.abs(startleFish.vy) > 10, `expected strong orthogonal vertical startle, got vy=${startleFish.vy}`);
+    assert.ok(startleFish.vx <= 70, `expected no collinear forward boost, got vx=${startleFish.vx}`);
+  });
+
+  it('settles cleanly back to normal cruise in the safe zone and stays calm near sleeping divers', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const fish = makeTestCreature(fishData, 540, 320, 65);
+    fish.evadeSide = 1;
+    fish.evadeUrgency = 0.9;
+    fish.vy = 26;
+    fish.vx = 20;
+    fish.visualPitch = 0.45;
+
+    const farWhale = makeTestWhale({ x: 2000, depth: 300, angle: 0 });
+    for (let step = 0; step < 240; step++) {
+      applyMarineCollisionAvoidance([fish], {
+        dt: 1 / 60,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale: farWhale,
+        prey: null,
+        seafloorDepth: null,
+        cameraX: 0,
+        viewportWidth: 1200,
+        heroVx: 110,
+        heroVDepth: 0,
+      });
+    }
+
+    assert.ok((fish.evadeUrgency ?? 0) < 0.05, `expected evadeUrgency to decay, got ${fish.evadeUrgency}`);
+    assert.equal(fish.evadeSide ?? 0, 0);
+    assert.ok(Math.abs(fish.vy) < 1.5, `expected settled vertical velocity, got ${fish.vy}`);
+    assert.ok(Math.abs(fish.visualPitch ?? 0) < 0.08, `expected relaxed pitch, got ${fish.visualPitch}`);
+    assert.ok(Math.abs(Math.abs(fish.vx) - 65) < 22, `expected speed recovery toward 65, got ${fish.vx}`);
+
+    // Stationary sleeping diver should not trigger corridor evasion
+    const sleeperFish = makeTestCreature(fishData, 690, 20, 50);
+    const sleepingWhale = makeTestWhale({ x: 600, depth: 18, angle: -1.48 });
+    for (let step = 0; step < 40; step++) {
+      applyMarineCollisionAvoidance([sleeperFish], {
+        dt: 1 / 60,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale: sleepingWhale,
+        prey: null,
+        seafloorDepth: null,
+        cameraX: 0,
+        viewportWidth: 1200,
+        heroVx: 0,
+        heroVDepth: 0,
+      });
+    }
+    assert.equal(sleeperFish.evadeUrgency ?? 0, 0);
   });
 });

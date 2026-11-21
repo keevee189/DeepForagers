@@ -20,6 +20,7 @@
     "ts/data.ts",
     "ts/audio.ts",
     "ts/renderer.ts",
+    "ts/steering.ts",
     "tests/**/*.ts"
   ]
 }

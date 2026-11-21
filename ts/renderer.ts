@@ -290,7 +290,7 @@ export class OceanRenderer {
         const r = Math.max(28, c.data.size + 10);
         this._drawHoverHalo(ctx, sx, sy, r, r * 0.72, 0, time);
       }
-      this._drawCreature(ctx, c, sx, sy, time);
+      this._drawCreature(ctx, c, sx, sy, time, pxPerMeter);
     }
 
     // 8. Target Prey (when spawned and not yet eaten)
@@ -2527,13 +2527,32 @@ export class OceanRenderer {
     c: CreatureInstance,
     x: number,
     y: number,
-    time: number
+    time: number,
+    pxPerMeter = 4.5
   ): void {
     ctx.save();
     ctx.translate(x, y);
     if (c.vx < 0) ctx.scale(-1, 1);
 
     const k = c.data.kind;
+    const isUprightOrRadial =
+      k === 'jellyfish' ||
+      k === 'comb_jelly' ||
+      k === 'sea_spider' ||
+      k === 'krill' ||
+      k === 'dumbo';
+    if (!isUprightOrRadial) {
+      const pitch =
+        c.visualPitch ??
+        Math.max(
+          -0.55,
+          Math.min(0.55, Math.atan2(c.vy * pxPerMeter, Math.max(28, Math.abs(c.vx) * (c.yieldFactor ?? 1))))
+        );
+      if (Math.abs(pitch) > 0.005) {
+        ctx.rotate(pitch);
+      }
+    }
+
     const t = time + c.phase;
 
     if (c.flashTimer > 0) {

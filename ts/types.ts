@@ -165,6 +165,11 @@ export interface CreatureInstance {
   phase: number;
   interacted: boolean;
   flashTimer: number;
+  baseSpeed?: number;     // Natural cruise speed (px/s) for smooth recovery after yielding or darting
+  yieldFactor?: number;   // Smoothed proximity slowdown multiplier (0.42..1.0)
+  evadeSide?: -1 | 0 | 1; // Latched orthogonal escape side relative to diver velocity normal
+  evadeUrgency?: number;  // Smoothed active corridor-evasion intensity (0..1)
+  visualPitch?: number;   // Smoothed clamped swim pitch angle in radians (-0.55..0.55)
 }
 
 export interface SonarWave {
