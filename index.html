@@ -3,49 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deep Dive Antarctica — A Sperm Whale's Foraging Adventure</title>
+  <title>Deep Dive Antarctica — DeepForagers Interactive Exhibit</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div id="app">
     <!-- Fullscreen Interactive Ocean Canvas -->
     <canvas id="ocean-canvas"></canvas>
 
-    <!-- Top Bar: Title & Controls -->
+    <!-- Floating Restore Button (Visible only in Cinema Mode) -->
+    <button id="btn-exit-cinema" class="cinema-restore-btn" title="Exit Cinema Mode (H)" aria-label="Exit Cinema Mode">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Show HUD</span>
+      <kbd>H</kbd>
+    </button>
+
+    <!-- Top Bar: Brand + Diver Switcher | Ocean Zone Pill | Controls -->
     <header class="top-bar">
-      <div class="brand">
-        <div class="brand-icon" id="brand-icon" aria-hidden="true">🐋</div>
-        <div>
-          <h1>Deep Dive Antarctica</h1>
-          <div class="subtitle" id="brand-subtitle">Bull Sperm Whale Foraging Adventure</div>
+      <div class="brand-cluster">
+        <div class="brand">
+          <div class="brand-icon" id="brand-icon" aria-hidden="true"></div>
+          <div class="brand-copy">
+            <h1>Deep Dive Antarctica</h1>
+            <div class="subtitle" id="brand-subtitle">Bull Sperm Whale • Southern Ocean</div>
+          </div>
+        </div>
+
+        <div class="diver-switcher" role="group" aria-label="Switch active diver">
+          <button type="button" class="diver-seg-btn active" data-diver="whale" aria-pressed="true" title="Follow Bull Sperm Whale (D)">
+            <svg class="diver-svg-sm" viewBox="0 0 44 22" fill="currentColor" aria-hidden="true"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+            <span>Whale</span>
+          </button>
+          <button type="button" class="diver-seg-btn" data-diver="seal" aria-pressed="false" title="Follow Bull Elephant Seal (D)">
+            <svg class="diver-svg-sm" viewBox="0 0 40 22" fill="currentColor" aria-hidden="true"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+            <span>Seal</span>
+          </button>
         </div>
       </div>
 
+      <!-- Unified Top-Center Ocean Zone Indicator -->
+      <div class="zone-pill" id="zone-pill" aria-label="Current Ocean Zone">
+        <span class="zone-dot" id="zone-dot"></span>
+        <span class="zone-name" id="zone-name">Antarctic Surface</span>
+        <span class="zone-sep" aria-hidden="true">•</span>
+        <span class="zone-range" id="zone-range">0 m</span>
+        <span class="zone-light-label" id="zone-light-label">Full Sunlight</span>
+      </div>
+
       <div class="controls">
-        <button id="btn-play-pause" class="ctrl-btn primary" title="Play or Pause">
-          <span id="play-pause-icon">⏸</span>
+        <button id="btn-play-pause" class="ctrl-btn primary" title="Play or Pause (Space)">
+          <span id="play-pause-icon" class="btn-icon"></span>
           <span id="play-pause-label">Pause</span>
         </button>
-        <button id="btn-speed" class="ctrl-btn" title="Animation Speed">1× Speed</button>
-        <button id="btn-xray" class="ctrl-btn active-toggle" title="Toggle Transparent Organ View">🩻 X-Ray On</button>
-        <button id="btn-sound" class="ctrl-btn" title="Toggle Ocean Sounds">🔊 Sound On</button>
-        <button id="btn-guide" class="ctrl-btn accent" title="Ocean Field Guide">
-          📖 Field Guide <span class="badge" id="spotted-count">0</span>
+        <button id="btn-speed" class="ctrl-btn" title="Cycle Playback Speed (S)">
+          <span class="btn-icon" id="speed-icon"></span>
+          <span id="speed-label">1×</span>
+        </button>
+        <button id="btn-xray" class="ctrl-btn active-toggle" title="Toggle X-Ray Physiology View (X)">
+          <span class="btn-icon" id="xray-icon"></span>
+          <span id="xray-label">X-Ray</span>
+        </button>
+        <button id="btn-sound" class="ctrl-btn" title="Toggle Ocean & Sonar Audio (M)">
+          <span class="btn-icon" id="sound-icon"></span>
+          <span id="sound-label">Audio</span>
+        </button>
+        <button id="btn-cinema" class="ctrl-btn icon-only" title="Cinema Mode — Hide HUD (H)" aria-label="Toggle Cinema Mode">
+          <span class="btn-icon" id="cinema-icon"></span>
+        </button>
+        <button id="btn-guide" class="ctrl-btn guide-btn" title="Open Antarctic Field Guide (G)">
+          <span class="btn-icon" id="guide-icon"></span>
+          <span>Field Guide</span>
+          <span class="badge" id="spotted-count">0</span>
         </button>
       </div>
     </header>
 
-    <!-- Left HUD: Vertical Depth Ruler & Live Whale Telemetry -->
-    <aside class="hud-left" aria-label="Whale Vitals and Depth">
+    <!-- Left HUD: Slim Vertical Depth Ruler & Live Telemetry -->
+    <aside class="hud-left" aria-label="Diver Vitals and Depth">
       <div class="depth-ruler-card">
         <div class="depth-readout">
-          <span class="depth-number" id="depth-value">0</span>
-          <span class="depth-unit">m</span>
+          <span class="depth-eyebrow">DEPTH</span>
+          <div class="depth-value-row">
+            <span class="depth-number" id="depth-value">0</span>
+            <span class="depth-unit">m</span>
+          </div>
         </div>
-        <div class="depth-sparkline-wrap" title="Live W-shaped Dive Profile (0–2,400 m)">
+        <div class="depth-sparkline-wrap" title="Live Dive Profile (0–2,400 m)">
           <svg class="depth-sparkline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <line x1="0" y1="8.3" x2="100" y2="8.3" class="spark-guide" />
             <line x1="0" y1="41.7" x2="100" y2="41.7" class="spark-guide" />
@@ -56,10 +102,10 @@
           <div class="zone-band band-sunlight" title="Sunlight Zone (0–200m)"></div>
           <div class="zone-band band-twilight" title="Twilight Zone (200–1000m)"></div>
           <div class="zone-band band-midnight" title="Midnight Zone (1000–2400m)"></div>
-          <div class="target-marker" id="target-marker" title="Target Hunting Depth">
-            <span class="target-label" id="target-marker-label">🎯</span>
+          <div class="target-marker" id="target-marker" title="Target Depth">
+            <span class="target-label" id="target-marker-label"></span>
           </div>
-          <div class="whale-marker" id="whale-marker">🐋</div>
+          <div class="whale-marker" id="whale-marker"></div>
         </div>
         <div class="depth-ticks">
           <span>0m</span>
@@ -73,7 +119,10 @@
       <div class="vitals-card">
         <div class="vital-row">
           <div class="vital-header">
-            <span>💨 Oxygen (Myoglobin)</span>
+            <span class="vital-label">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg>
+              Oxygen
+            </span>
             <strong id="val-oxygen">100%</strong>
           </div>
           <div class="meter"><div class="meter-fill oxygen-fill" id="bar-oxygen"></div></div>
@@ -81,7 +130,10 @@
 
         <div class="vital-row">
           <div class="vital-header">
-            <span>❤️ Heart Rate</span>
+            <span class="vital-label">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              Heart Rate
+            </span>
             <strong id="val-bpm">58 bpm</strong>
           </div>
           <div class="meter"><div class="meter-fill bpm-fill" id="bar-bpm"></div></div>
@@ -89,7 +141,10 @@
 
         <div class="vital-row">
           <div class="vital-header">
-            <span>🫁 Lung Volume</span>
+            <span class="vital-label">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v7"/><path d="M12 11 8.5 13.5"/><path d="M12 11l3.5 2.5"/><path d="M9 9.5C5.5 10.5 3.5 14 3.5 17.5A2.5 2.5 0 0 0 6 20h2.5A1.5 1.5 0 0 0 10 18.5V11"/><path d="M15 9.5c3.5 1 5.5 4.5 5.5 8A2.5 2.5 0 0 1 18 20h-2.5a1.5 1.5 0 0 1-1.5-1.5V11"/></svg>
+              Lung Volume
+            </span>
             <strong id="val-lungs">100% Full</strong>
           </div>
           <div class="meter"><div class="meter-fill lungs-fill" id="bar-lungs"></div></div>
@@ -97,7 +152,10 @@
 
         <div class="vital-row">
           <div class="vital-header">
-            <span>🗜️ Water Pressure</span>
+            <span class="vital-label">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M4 19h16"/></svg>
+              Pressure
+            </span>
             <strong id="val-pressure">1 atm</strong>
           </div>
           <div class="meter"><div class="meter-fill pressure-fill" id="bar-pressure"></div></div>
@@ -105,70 +163,67 @@
 
         <div class="vital-row compact-grid">
           <div class="mini-stat" title="Antarctic Temperature Inversion: icy surface water (-1.3°C) sits above slightly warmer Circumpolar Deep Water (+1.1°C) below 500m!">
-            <span class="mini-label">🌡️ Temp ⓘ</span>
+            <span class="mini-label">
+              <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+              Temp
+            </span>
             <strong id="val-temp">-1.2°C</strong>
           </div>
           <div class="mini-stat">
-            <span class="mini-label" id="label-sense">📡 Sonar</span>
+            <span class="mini-label" id="label-sense">Sonar</span>
             <strong id="val-sonar">Quiet</strong>
           </div>
           <div class="mini-stat mini-stat-wide">
-            <span class="mini-label">⏱️ Simulated Dive Time</span>
+            <span class="mini-label">
+              <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Simulated Dive Time
+            </span>
             <strong id="val-dive-time">0 min</strong>
           </div>
         </div>
       </div>
     </aside>
 
-    <!-- Right HUD: Current Ocean Zone Tag & Mission Card -->
-    <aside class="hud-right" aria-label="Ocean Zone and Current Dive Mission">
-      <div class="zone-tag-card" id="zone-pill">
-        <div class="zone-tag-eyebrow">CURRENT OCEAN ZONE</div>
-        <div class="zone-tag-main">
-          <span class="zone-dot" id="zone-dot"></span>
-          <span id="zone-name">Antarctic Surface</span>
-        </div>
-        <div class="zone-tag-meta">
-          <span class="zone-range" id="zone-range">0 m</span>
-          <span class="zone-light-label" id="zone-light-label">☀️ Full Sunlight</span>
-        </div>
-      </div>
-
+    <!-- Right HUD: Compact Active Mission Card -->
+    <aside class="hud-right" aria-label="Current Dive Mission">
       <div class="mission-card">
-        <div class="mission-badge" id="mission-badge">Trip #1</div>
+        <div class="mission-header">
+          <div class="mission-badge" id="mission-badge">Trip #1</div>
+        </div>
         <div class="mission-title" id="mission-title">Preparing to Dive...</div>
         <div class="mission-prey">
           <span class="prey-emoji" id="mission-prey-emoji">🦑</span>
-          <div>
+          <div class="mission-prey-copy">
             <div class="prey-label" id="mission-prey-label">Target Prey</div>
             <div class="prey-name" id="mission-prey-name">Mystery Deep-Sea Prey</div>
           </div>
         </div>
         <div class="mission-caught-row hidden" id="mission-caught-row">
-          <span class="caught-label">Caught:</span>
+          <span class="caught-label">Caught</span>
           <span class="caught-badges" id="mission-caught-badges"></span>
         </div>
-        <div class="mission-tip">💡 Click the whale/seal, prey, or any neighbor for facts!</div>
+        <div class="mission-tip">
+          <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span>Click any diver, prey, or neighbor to inspect</span>
+        </div>
       </div>
     </aside>
 
-    <!-- Bottom Story Narration Banner -->
+    <!-- Bottom Story Narration Dock -->
     <section class="story-dock" aria-live="polite">
       <div class="story-card" id="story-card">
-        <div class="story-icon" id="story-icon">🌊</div>
+        <div class="story-icon" id="story-icon" aria-hidden="true">🌊</div>
         <div class="story-body">
           <div class="story-phase" id="story-phase">SURFACE BREACHING</div>
-          <h2 class="story-title" id="story-title">Welcome to the Icy Southern Ocean!</h2>
+          <h2 class="story-title" id="story-title">Welcome to the Icy Southern Ocean</h2>
           <p class="story-text" id="story-text">
-            Meet our giant bull sperm whale! He is 17 meters long—as big as a school bus and a half—and he is about to take a huge breath before diving into the mysterious Antarctic deep.
+            Meet our giant bull sperm whale—17 meters long and about to take a deep breath before plunging into the Antarctic abyss.
           </p>
         </div>
         <div class="story-actions">
-          <button id="btn-switch-diver" class="action-pill secondary-pill" title="Switch between Sperm Whale and Elephant Seal">
-            🦭 Watch Elephant Seal
-          </button>
-          <button id="btn-new-dive" class="action-pill" title="Start a brand new random dive">
-            🎲 New Random Dive
+          <button id="btn-new-dive" class="action-pill" title="Start a new randomized dive (R)">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>
+            <span>New Dive</span>
           </button>
         </div>
       </div>
@@ -177,25 +232,33 @@
     <!-- Welcome Overlay (Starts Audio & First Trip) -->
     <div class="overlay" id="welcome-overlay">
       <div class="welcome-card">
-        <div class="welcome-hero" id="welcome-hero">🐋❄️🦭</div>
+        <div class="welcome-eyebrow">SOUTHERN OCEAN INTERACTIVE EXHIBIT</div>
+        <div class="welcome-silhouettes" aria-hidden="true">
+          <svg class="welcome-svg" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+          <span class="welcome-divider"></span>
+          <svg class="welcome-svg" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+        </div>
         <h2>Deep Dive Antarctica</h2>
         <p class="welcome-desc" id="welcome-desc">
-          Pick an Antarctic deep-diving champion and follow its foraging trip beneath the sea ice!
-          Watch live X-Ray physiology (collapsing lungs, slow-motion heartbeats, core blood flow), deep-sea wildlife, and realistic horizontal hunting chases—even down past <strong>2,000 meters</strong>!
+          Follow an Antarctic deep-diving champion beneath the sea ice—with live X-Ray physiology, authentic deep-sea wildlife, and realistic foraging chases down past <strong>2,000 meters</strong>.
         </p>
 
         <div class="mode-picker">
-          <span class="mode-label">Choose Your Antarctic Diver:</span>
+          <span class="mode-label">Choose Your Diver</span>
           <div class="diver-buttons" role="group" aria-label="Diver species">
             <button type="button" class="diver-btn active" data-diver="whale" aria-pressed="true">
-              <span class="diver-badge" aria-hidden="true">✓ Selected</span>
-              <span class="diver-emoji" aria-hidden="true">🐋</span>
+              <span class="diver-badge" aria-hidden="true">Selected</span>
+              <span class="diver-silhouette" aria-hidden="true">
+                <svg class="diver-svg-lg" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+              </span>
               <span class="diver-name">Bull Sperm Whale</span>
               <span class="diver-sub">230 dB Sonar • Squids to 2,150 m</span>
             </button>
             <button type="button" class="diver-btn" data-diver="seal" aria-pressed="false">
-              <span class="diver-badge" aria-hidden="true">✓ Selected</span>
-              <span class="diver-emoji" aria-hidden="true">🦭</span>
+              <span class="diver-badge" aria-hidden="true">Selected</span>
+              <span class="diver-silhouette" aria-hidden="true">
+                <svg class="diver-svg-lg" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+              </span>
               <span class="diver-name">Bull Elephant Seal</span>
               <span class="diver-sub">Whiskers • Deep Dives to 2,388 m</span>
             </button>
@@ -203,17 +266,18 @@
         </div>
 
         <div class="mode-picker">
-          <span class="mode-label">Choose Dive Style:</span>
+          <span class="mode-label">Choose Dive Profile</span>
           <div class="mode-buttons" role="group" aria-label="Dive mode">
-            <button class="mode-btn active" data-mode="random">🎲 Random Adventure</button>
-            <button class="mode-btn mode-typical" data-mode="typical">🐟 Typical Dive (500–1000m)</button>
-            <button class="mode-btn mode-deep" data-mode="deep">🦑 Colossal Squid (1050–2150m)</button>
-            <button class="mode-btn mode-sleep" data-mode="sleep">💤 Sleep Dive</button>
+            <button class="mode-btn active" data-mode="random">Random Adventure</button>
+            <button class="mode-btn mode-typical" data-mode="typical">Typical Dive (500–1000m)</button>
+            <button class="mode-btn mode-deep" data-mode="deep">Colossal Squid (1050–2150m)</button>
+            <button class="mode-btn mode-sleep" data-mode="sleep">Sleep Dive</button>
           </div>
         </div>
 
         <button id="btn-start-adventure" class="start-btn">
-          🚀 Start the Foraging Dive!
+          <span>Begin Foraging Dive</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
         </button>
       </div>
     </div>
@@ -221,7 +285,8 @@
     <!-- Trip Complete Celebration Modal -->
     <div class="overlay hidden" id="complete-overlay">
       <div class="welcome-card complete-card">
-        <div class="welcome-hero" id="complete-hero">🎉🐋💨</div>
+        <div class="welcome-eyebrow">EXPEDITION COMPLETE</div>
+        <div class="welcome-hero" id="complete-hero" aria-hidden="true"></div>
         <h2 id="complete-title">Successful Hunt!</h2>
         <p class="welcome-desc" id="complete-summary"></p>
 
@@ -241,17 +306,21 @@
         </div>
 
         <div class="mode-picker">
-          <span class="mode-label">Choose Diver:</span>
+          <span class="mode-label">Next Diver</span>
           <div class="diver-buttons compact-diver-buttons" role="group" aria-label="Next diver">
             <button type="button" class="diver-btn active" data-diver="whale" aria-pressed="true">
-              <span class="diver-badge" aria-hidden="true">✓ Selected</span>
-              <span class="diver-emoji" aria-hidden="true">🐋</span>
+              <span class="diver-badge" aria-hidden="true">Selected</span>
+              <span class="diver-silhouette" aria-hidden="true">
+                <svg class="diver-svg-md" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+              </span>
               <span class="diver-name">Bull Sperm Whale</span>
               <span class="diver-sub">230 dB Sonar • To 2,150 m</span>
             </button>
             <button type="button" class="diver-btn" data-diver="seal" aria-pressed="false">
-              <span class="diver-badge" aria-hidden="true">✓ Selected</span>
-              <span class="diver-emoji" aria-hidden="true">🦭</span>
+              <span class="diver-badge" aria-hidden="true">Selected</span>
+              <span class="diver-silhouette" aria-hidden="true">
+                <svg class="diver-svg-md" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+              </span>
               <span class="diver-name">Bull Elephant Seal</span>
               <span class="diver-sub">Whiskers • To 2,388 m</span>
             </button>
@@ -259,24 +328,27 @@
         </div>
 
         <div class="mode-picker">
-          <span class="mode-label">Next Trip:</span>
+          <span class="mode-label">Next Dive Profile</span>
           <div class="mode-buttons" id="complete-mode-buttons">
-            <button class="mode-btn active" data-mode="random">🎲 Random Next Trip</button>
-            <button class="mode-btn mode-typical" data-mode="typical">🐟 Typical (500–1000m)</button>
-            <button class="mode-btn mode-deep" data-mode="deep">🦑 Colossal Squid (1050–2150m)</button>
-            <button class="mode-btn mode-sleep" data-mode="sleep">💤 Sleep Dive</button>
+            <button class="mode-btn active" data-mode="random">Random Next Trip</button>
+            <button class="mode-btn mode-typical" data-mode="typical">Typical (500–1000m)</button>
+            <button class="mode-btn mode-deep" data-mode="deep">Colossal Squid (1050–2150m)</button>
+            <button class="mode-btn mode-sleep" data-mode="sleep">Sleep Dive</button>
           </div>
         </div>
 
         <button id="btn-dive-again" class="start-btn">
-          🌊 Dive Again!
+          <span>Dive Again</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
         </button>
       </div>
     </div>
 
     <!-- Creature Fact Popup -->
     <div class="fact-popup hidden" id="fact-popup" role="dialog" aria-modal="false">
-      <button class="close-btn" id="btn-close-fact" aria-label="Close fact card">✕</button>
+      <button class="close-btn" id="btn-close-fact" aria-label="Close fact card">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
       <div class="fact-header">
         <span class="fact-emoji" id="fact-emoji">🐧</span>
         <div>
@@ -286,7 +358,7 @@
       </div>
       <p id="fact-desc"></p>
       <div class="fact-interaction">
-        <strong id="fact-interaction-label">🐋 Diver Interaction:</strong>
+        <strong id="fact-interaction-label">Diver Interaction:</strong>
         <span id="fact-interaction-text"></span>
       </div>
     </div>
@@ -296,16 +368,19 @@
       <div class="guide-card">
         <div class="guide-header">
           <div>
-            <h2>📖 Antarctic Field Guide</h2>
-            <p class="guide-sub">Discover all the prey &amp; ocean neighbors on your dives!</p>
+            <div class="guide-eyebrow">SPECIES &amp; PHYSIOLOGY ARCHIVE</div>
+            <h2>Antarctic Field Guide</h2>
+            <p class="guide-sub">Discover deep-sea prey, Southern Ocean neighbors, and extreme diving adaptations.</p>
           </div>
-          <button class="close-btn" id="btn-close-guide" aria-label="Close field guide">✕</button>
+          <button class="close-btn" id="btn-close-guide" aria-label="Close field guide">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
         </div>
 
         <div class="guide-tabs">
-          <button class="tab-btn active" data-tab="prey">🐟 Antarctic Prey</button>
-          <button class="tab-btn" data-tab="neighbors">🐧 Antarctic Neighbors</button>
-          <button class="tab-btn" data-tab="adaptations">🧠 Diver Superpowers</button>
+          <button class="tab-btn active" data-tab="prey">Antarctic Prey</button>
+          <button class="tab-btn" data-tab="neighbors">Antarctic Neighbors</button>
+          <button class="tab-btn" data-tab="adaptations">Diver Superpowers</button>
         </div>
 
         <div class="guide-content" id="guide-content"></div>

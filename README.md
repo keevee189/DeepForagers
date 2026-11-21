@@ -84,12 +84,13 @@ Choose your diver (**Bull Sperm Whale** or **Bull Elephant Seal**) and dive styl
 | :--- | :--- |
 | **`Space`** | Play / Pause the dive animation |
 | **`S`** | Cycle animation speed (`1×` → `1.5×` → `2×`) |
-| **`X`** | Toggle **X-Ray Organ View** (`🩻 X-Ray On` / `🐋 Solid Skin`) |
-| **`M`** | Toggle ocean & sonar sound effects (`🔊 Sound On` / `🔇 Muted`) |
+| **`X`** | Toggle **X-Ray Physiology View** (`X-Ray` / `Exterior`) |
+| **`M`** | Toggle ocean & sonar sound effects (`Audio` / `Muted`) |
+| **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
 | **`G`** | Open / Close the **Antarctic Field Guide** |
 | **`R`** | Start a **New Random Dive** immediately |
-| **`D`** | **Switch Diver** between **Sperm Whale** (`🐋`) and **Elephant Seal** (`🦭`) |
-| **`Esc`** | Close any open creature fact popup or Field Guide modal |
+| **`D`** | **Switch Diver** between **Sperm Whale** and **Elephant Seal** |
+| **`Esc`** | Close any open modal/fact card, or exit Cinema Mode |
 
 ### Mouse / Touch Interactions
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!
@@ -111,6 +112,7 @@ DeepForagers/
 ├── README.md             # Setup, build, test, server commands, and shortcuts
 ├── ts/                   # TypeScript source files
 │   ├── types.ts          # Shared interfaces, phase unions, and telemetry types
+│   ├── icons.ts          # Crisp inline SVG icon & diver silhouette library
 │   ├── data.ts           # Prey/wildlife catalogs, depth physics, and trip planner
 │   ├── audio.ts          # Web Audio API synthesizer (spouts, splashes, sonar, chimes)
 │   ├── renderer.ts       # HTML5 Canvas ocean, icebergs, X-ray whale & wildlife renderer

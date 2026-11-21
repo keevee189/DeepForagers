@@ -25,6 +25,7 @@ import {
   pickRandomTrip,
 } from './data.js';
 import { OceanAudio } from './audio.js';
+import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer } from './renderer.js';
 import type {
   CreatureInstance,
@@ -37,6 +38,7 @@ import type {
 } from './types.js';
 
 interface DomRefs {
+  appRoot: HTMLElement;
   brandIcon: HTMLElement;
   brandSubtitle: HTMLElement;
   labelSense: HTMLElement;
@@ -92,14 +94,23 @@ interface DomRefs {
   guideContent: HTMLElement;
   playPauseIcon: HTMLElement;
   playPauseLabel: HTMLElement;
+  speedIcon: HTMLElement;
+  speedLabel: HTMLElement;
+  xrayIcon: HTMLElement;
+  xrayLabel: HTMLElement;
+  soundIcon: HTMLElement;
+  soundLabel: HTMLElement;
+  cinemaIcon: HTMLElement;
+  guideIcon: HTMLElement;
   btnPlayPause: HTMLButtonElement;
   btnSpeed: HTMLButtonElement;
   btnXray: HTMLButtonElement;
   btnSound: HTMLButtonElement;
+  btnCinema: HTMLButtonElement;
+  btnExitCinema: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
   btnNewDive: HTMLButtonElement;
-  btnSwitchDiver: HTMLButtonElement;
   btnStartAdventure: HTMLButtonElement;
   btnDiveAgain: HTMLButtonElement;
   btnCloseFact: HTMLButtonElement;
@@ -136,6 +147,7 @@ export class SpermWhaleApp {
 
   private started = false;
   private paused = false;
+  private cinemaMode = false;
   private pausedByFactPopup = false;
   private traceSampleTimer = 0;
   private speedMultiplier = 1;
@@ -208,6 +220,7 @@ export class SpermWhaleApp {
     };
 
     this.dom = this._cacheDOM();
+    this._initControlIcons();
     this._bindEvents();
     this._applyDiverUI('whale');
     this._renderFieldGuide('prey');
@@ -218,6 +231,7 @@ export class SpermWhaleApp {
 
   private _cacheDOM(): DomRefs {
     return {
+      appRoot: requireElement('app'),
       brandIcon: requireElement('brand-icon'),
       brandSubtitle: requireElement('brand-subtitle'),
       labelSense: requireElement('label-sense'),
@@ -273,18 +287,36 @@ export class SpermWhaleApp {
       guideContent: requireElement('guide-content'),
       playPauseIcon: requireElement('play-pause-icon'),
       playPauseLabel: requireElement('play-pause-label'),
+      speedIcon: requireElement('speed-icon'),
+      speedLabel: requireElement('speed-label'),
+      xrayIcon: requireElement('xray-icon'),
+      xrayLabel: requireElement('xray-label'),
+      soundIcon: requireElement('sound-icon'),
+      soundLabel: requireElement('sound-label'),
+      cinemaIcon: requireElement('cinema-icon'),
+      guideIcon: requireElement('guide-icon'),
       btnPlayPause: requireElement<HTMLButtonElement>('btn-play-pause'),
       btnSpeed: requireElement<HTMLButtonElement>('btn-speed'),
       btnXray: requireElement<HTMLButtonElement>('btn-xray'),
       btnSound: requireElement<HTMLButtonElement>('btn-sound'),
+      btnCinema: requireElement<HTMLButtonElement>('btn-cinema'),
+      btnExitCinema: requireElement<HTMLButtonElement>('btn-exit-cinema'),
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
       btnNewDive: requireElement<HTMLButtonElement>('btn-new-dive'),
-      btnSwitchDiver: requireElement<HTMLButtonElement>('btn-switch-diver'),
       btnStartAdventure: requireElement<HTMLButtonElement>('btn-start-adventure'),
       btnDiveAgain: requireElement<HTMLButtonElement>('btn-dive-again'),
       btnCloseFact: requireElement<HTMLButtonElement>('btn-close-fact'),
     };
+  }
+
+  private _initControlIcons(): void {
+    this.dom.playPauseIcon.innerHTML = iconHtml('pause');
+    this.dom.speedIcon.innerHTML = iconHtml('gauge');
+    this.dom.xrayIcon.innerHTML = iconHtml('scan');
+    this.dom.soundIcon.innerHTML = iconHtml('volume2');
+    this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
+    this.dom.guideIcon.innerHTML = iconHtml('bookOpen');
   }
 
   private _bindEvents(): void {
@@ -318,15 +350,13 @@ export class SpermWhaleApp {
       });
     });
 
-    this.dom.btnSwitchDiver.addEventListener('click', () => {
-      this.audio.init();
-      const nextDiver: DiverSpecies = this.state.diver === 'whale' ? 'seal' : 'whale';
-      this.selectedDiver = nextDiver;
-      this._applyDiverUI(nextDiver);
-      this.dom.welcomeOverlay.classList.add('hidden');
-      this.dom.completeOverlay.classList.add('hidden');
-      this.started = true;
-      this.startNewTrip('random');
+    const segDiverButtons = document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn');
+    segDiverButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const diver = (btn.dataset.diver as DiverSpecies | undefined) ?? 'whale';
+        if (this.started && this.state.diver === diver) return;
+        this._switchDiver(diver);
+      });
     });
 
     this.dom.btnStartAdventure.addEventListener('click', () => {
@@ -358,7 +388,7 @@ export class SpermWhaleApp {
     this.dom.btnSpeed.addEventListener('click', () => {
       this.speedIdx = (this.speedIdx + 1) % this.speeds.length;
       this.speedMultiplier = this.speeds[this.speedIdx];
-      this.dom.btnSpeed.textContent = `${this.speedMultiplier}× Speed`;
+      this.dom.speedLabel.textContent = `${this.speedMultiplier}×`;
     });
 
     this.dom.btnXray.addEventListener('click', () => {
@@ -371,7 +401,17 @@ export class SpermWhaleApp {
       this.audio.init();
       const next = !this.audio.enabled;
       this.audio.setEnabled(next);
-      this.dom.btnSound.textContent = next ? '🔊 Sound On' : '🔇 Muted';
+      this.dom.soundIcon.innerHTML = iconHtml(next ? 'volume2' : 'volumeX');
+      this.dom.soundLabel.textContent = next ? 'Audio' : 'Muted';
+      this.dom.btnSound.classList.toggle('muted-toggle', !next);
+    });
+
+    this.dom.btnCinema.addEventListener('click', () => {
+      this._setCinemaMode(!this.cinemaMode);
+    });
+
+    this.dom.btnExitCinema.addEventListener('click', () => {
+      this._setCinemaMode(false);
     });
 
     this.dom.btnGuide.addEventListener('click', () => {
@@ -440,24 +480,47 @@ export class SpermWhaleApp {
       } else if (key === 'r') {
         this.dom.btnNewDive.click();
       } else if (key === 'd') {
-        this.dom.btnSwitchDiver.click();
+        const nextDiver: DiverSpecies = this.state.diver === 'whale' ? 'seal' : 'whale';
+        this._switchDiver(nextDiver);
+      } else if (key === 'h') {
+        if (!this.started) return;
+        this._setCinemaMode(!this.cinemaMode);
       } else if (e.key === 'Escape') {
         if (!this.dom.guideOverlay.classList.contains('hidden')) {
           this.dom.btnCloseGuide.click();
-        }
-        if (!this.dom.factPopup.classList.contains('hidden')) {
+        } else if (!this.dom.factPopup.classList.contains('hidden')) {
           this._closeFactPopup();
+        } else if (this.cinemaMode) {
+          this._setCinemaMode(false);
         }
       }
     });
   }
 
+  private _switchDiver(nextDiver: DiverSpecies): void {
+    this.audio.init();
+    this.selectedDiver = nextDiver;
+    this._applyDiverUI(nextDiver);
+    this.dom.welcomeOverlay.classList.add('hidden');
+    this.dom.completeOverlay.classList.add('hidden');
+    this.started = true;
+    this.startNewTrip('random');
+  }
+
+  private _setCinemaMode(enabled: boolean): void {
+    this.cinemaMode = enabled;
+    this.dom.appRoot.classList.toggle('cinema-mode', enabled);
+    this.dom.btnCinema.classList.toggle('active-toggle', enabled);
+    this.dom.btnCinema.setAttribute('aria-pressed', String(enabled));
+  }
+
   private _refreshXrayButtonLabel(): void {
     if (this.state.xrayMode) {
-      this.dom.btnXray.textContent = '🩻 X-Ray On';
+      this.dom.xrayIcon.innerHTML = iconHtml('scan');
+      this.dom.xrayLabel.textContent = 'X-Ray';
     } else {
-      this.dom.btnXray.textContent =
-        this.state.diver === 'seal' ? '🦭 Solid Fur' : '🐋 Solid Skin';
+      this.dom.xrayIcon.innerHTML = diverSilhouetteSvg(this.state.diver, 'diver-svg-xs');
+      this.dom.xrayLabel.textContent = this.state.diver === 'seal' ? 'Exterior' : 'Exterior';
     }
   }
 
@@ -468,32 +531,38 @@ export class SpermWhaleApp {
       b.classList.toggle('active', isSelected);
       b.setAttribute('aria-pressed', String(isSelected));
     });
+    document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn').forEach((b) => {
+      const isSelected = b.dataset.diver === diver;
+      b.classList.toggle('active', isSelected);
+      b.setAttribute('aria-pressed', String(isSelected));
+    });
     document.querySelectorAll<HTMLButtonElement>('.mode-typical').forEach((b) => {
-      b.textContent = isSeal ? '🐟 Typical Hunt (400–1000m)' : '🐟 Typical Dive (500–1000m)';
+      b.textContent = isSeal ? 'Typical Hunt (400–1000m)' : 'Typical Dive (500–1000m)';
     });
     document.querySelectorAll<HTMLButtonElement>('.mode-deep').forEach((b) => {
-      b.textContent = isSeal ? '🏆 Deep Record (1200–2388m)' : '🦑 Colossal Squid (1050–2150m)';
+      b.textContent = isSeal ? 'Deep Record (1200–2388m)' : 'Colossal Squid (1050–2150m)';
     });
     document.querySelectorAll<HTMLButtonElement>('.mode-sleep').forEach((b) => {
-      b.textContent = isSeal ? '💤 Sleep Spiral (~300m)' : '💤 Logging Sleep (~15m)';
+      b.textContent = isSeal ? 'Sleep Spiral (~300m)' : 'Logging Sleep (~15m)';
     });
 
-    this.dom.brandIcon.textContent = isSeal ? '🦭' : '🐋';
+    this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
     this.dom.brandSubtitle.textContent = isSeal
-      ? 'Southern Elephant Seal Foraging Adventure'
-      : 'Bull Sperm Whale Foraging Adventure';
-    this.dom.whaleMarker.textContent = isSeal ? '🦭' : '🐋';
-    this.dom.labelSense.textContent = isSeal ? '〰️ Whiskers' : '📡 Sonar';
+      ? 'Southern Elephant Seal • Southern Ocean'
+      : 'Bull Sperm Whale • Southern Ocean';
+    this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
+    this.dom.labelSense.innerHTML = isSeal
+      ? `${iconHtml('whiskers', 'icon-2xs')} Whiskers`
+      : `${iconHtml('sonar', 'icon-2xs')} Sonar`;
     this.dom.factInteractionLabel.textContent = isSeal
-      ? '🦭 Elephant Seal Interaction:'
-      : '🐋 Sperm Whale Interaction:';
-    this.dom.btnSwitchDiver.textContent = isSeal ? '🐋 Watch Sperm Whale' : '🦭 Watch Elephant Seal';
+      ? 'Elephant Seal Interaction:'
+      : 'Sperm Whale Interaction:';
     this._refreshXrayButtonLabel();
   }
 
   private _setPaused(flag: boolean): void {
     this.paused = flag;
-    this.dom.playPauseIcon.textContent = flag ? '▶' : '⏸';
+    this.dom.playPauseIcon.innerHTML = iconHtml(flag ? 'play' : 'pause');
     this.dom.playPauseLabel.textContent = flag ? 'Play' : 'Pause';
   }
 
@@ -633,7 +702,7 @@ export class SpermWhaleApp {
         : 'Pod Power Nap (~12 min)';
       this.dom.missionCaughtRow.classList.add('hidden');
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (s.sleepDepth / 2400) * 100))}%`;
-      this.dom.targetMarkerLabel.textContent = '💤';
+      this.dom.targetMarkerLabel.innerHTML = iconHtml('moon', 'icon-2xs');
       return;
     }
 
@@ -664,11 +733,10 @@ export class SpermWhaleApp {
     const markerPct = Math.min(98, Math.max(4, (markerDepth / 2400) * 100));
     this.dom.targetMarker.style.top = `${markerPct}%`;
     if (s.repositionWaypoint !== null) {
-      this.dom.targetMarkerLabel.textContent = '⬆️';
+      this.dom.targetMarkerLabel.innerHTML = iconHtml('arrowUp', 'icon-2xs');
       this.dom.targetMarker.title = `Shallow Excursion Waypoint (~${s.repositionWaypoint} m)`;
     } else {
-      this.dom.targetMarkerLabel.textContent =
-        pData.type === 'colossal' ? '🦑' : (pData.habitat === 'benthic' ? '🪨' : '🎯');
+      this.dom.targetMarkerLabel.innerHTML = iconHtml('target', 'icon-2xs');
       this.dom.targetMarker.title = `Target Hunting Depth (${s.targetDepth} m)`;
     }
   }
@@ -2045,7 +2113,7 @@ export class SpermWhaleApp {
 
     const pressureAtTarget = computeHydrostaticPressure(maxDepth);
     if (s.isSleepDive) {
-      this.dom.completeHero.textContent = isSeal ? '💤🦭✨' : '💤🐋✨';
+      this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml('moon', 'complete-badge-icon')}`;
       this.dom.completeTitle.textContent = isSeal
         ? `Restorative Drift Sleep Complete (${Math.round(s.diveElapsedMinutes)} min)`
         : `Pod Vertical Logging Nap Complete (${Math.round(s.diveElapsedMinutes)} min)`;
@@ -2053,11 +2121,9 @@ export class SpermWhaleApp {
         ? `Peaceful ~${Math.round(s.diveElapsedMinutes)}-minute drift dive! Safe from surface predators at ${s.sleepDepth} m (${pressureAtTarget} atm), your bull elephant seal slowed to ~6 bpm, flipped upside down in REM Sleep Spiral, and returned refreshed without hunting!`
         : `Quiet rest! Alongside his pod ~${s.sleepDepth} m beneath the waves, your bull sperm whale drifted nose-up completely motionless in passive vertical sleep (~7% of his day) for ~${Math.round(s.diveElapsedMinutes)} minutes before waking calmly to breathe!`;
       this.dom.sumDepth.textContent = `${s.sleepDepth} m`;
-      this.dom.sumPrey.textContent = isSeal ? '💤 REM Sleep Spiral' : '💤 Logging Sleep';
+      this.dom.sumPrey.textContent = isSeal ? 'REM Sleep Spiral' : 'Logging Sleep';
     } else {
-      this.dom.completeHero.textContent = isSeal
-        ? (isDeep ? '🏆🦭🐟✨' : '🎉🦭💨')
-        : (isDeep ? '🏆🐋🦑✨' : '🎉🐋💨');
+      this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml(isDeep ? 'trophy' : 'sparkles', 'complete-badge-icon')}`;
       this.dom.completeTitle.textContent = isDeep
         ? `LEGENDARY ${maxDepth.toLocaleString()}m ${isSeal ? 'Seal ' : ''}Bout Complete!`
         : `${caught.length}-Prey Foraging Dive Complete!`;
@@ -2088,10 +2154,10 @@ export class SpermWhaleApp {
     const zone = getZoneForDepth(depth);
     this.dom.zoneName.textContent = zone.name;
     this.dom.zoneRange.textContent = zone.range;
-    this.dom.zoneLightLabel.textContent = zone.lightLabel;
+    this.dom.zoneLightLabel.textContent = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
     this.dom.zoneDot.style.background = zone.dotColor;
-    this.dom.zoneDot.style.boxShadow = `0 0 12px ${zone.dotColor}`;
-    this.dom.zonePill.style.borderColor = `${zone.dotColor}66`;
+    this.dom.zoneDot.style.boxShadow = `0 0 10px ${zone.dotColor}`;
+    this.dom.zonePill.style.borderColor = `${zone.dotColor}55`;
 
     const pct = Math.min(100, Math.max(0, (depth / 2400) * 100));
     this.dom.whaleMarker.style.top = `${pct}%`;
