@@ -67,8 +67,15 @@ export function iconHtml(name: IconName, className = 'icon'): string {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 }
 
-/** Custom sleek museum silhouette SVG for Sperm Whale or Southern Elephant Seal. */
+/** Custom sleek museum silhouette SVG for Sperm Whale, Southern Elephant Seal, or Weddell Seal. */
 export function diverSilhouetteSvg(diver: DiverSpecies, className = 'diver-svg'): string {
+  if (diver === 'weddell') {
+    // Sleek cat-headed Weddell Seal silhouette (smaller rounded head, slender fusiform torso, swept flippers)
+    return `<svg class="${className}" viewBox="0 0 40 22" fill="currentColor" aria-hidden="true">
+      <path d="M34.8 8.4c1.3.1 2.4.9 2.5 2.1.1 1.2-.8 2.1-2.2 2.4-1.4.3-2.6.5-4.3 1.2-2.7 1.1-6.2 1.9-10.2 1.8-3.6-.1-7-.9-9.8-2.1-1.8.8-4.2 2-6.5 2.3-.7.1-1.2-.5-.8-1.1 1-1.4 2.1-2.5 3-3.2-1.1-.7-2.4-1.7-3.4-2.9-.4-.6.1-1.2.8-1.1 2.2.4 4.6 1.3 6.5 2 2.9-1.5 6.6-2.5 11.1-2.4 4.3.1 7.6 1.1 9.9 1.6 1.1-.5 2.2-.7 3.4-.6z"/>
+      <path d="M25.6 14.3c-.6 1.5-2 2.8-3.5 3.2-.5.1-.9-.4-.6-.8.6-1 1-2 1-2.8z" opacity="0.82"/>
+    </svg>`;
+  }
   if (diver === 'seal') {
     // Bull Southern Elephant Seal silhouette (bulbous proboscis, torpedo torso, twin rear flippers)
     return `<svg class="${className}" viewBox="0 0 40 22" fill="currentColor" aria-hidden="true">

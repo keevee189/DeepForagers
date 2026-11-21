@@ -1322,7 +1322,7 @@ html, body {
 }
 
 .welcome-card {
-  width: min(580px, 100%);
+  width: min(660px, 100%);
   max-height: 92vh;
   overflow-y: auto;
   background: linear-gradient(165deg, rgba(9, 24, 48, 0.95), rgba(4, 12, 26, 0.97));
@@ -1334,7 +1334,7 @@ html, body {
 }
 
 .welcome-dock {
-  width: min(680px, 100%);
+  width: min(760px, 100%);
   background: linear-gradient(165deg, rgba(6, 18, 38, 0.86), rgba(3, 10, 24, 0.92));
   backdrop-filter: blur(18px) saturate(140%);
   padding: 20px 24px 20px;
@@ -1464,7 +1464,7 @@ html, body {
 
 .diver-buttons {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
@@ -2093,10 +2093,10 @@ html, body {
 
 .comparison-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 10px 16px;
-  font-size: 0.78rem;
-  line-height: 1.48;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 14px;
+  font-size: 0.76rem;
+  line-height: 1.46;
   color: var(--text-secondary);
 }
 
@@ -2109,16 +2109,13 @@ html, body {
 }
 
 /* ==================== RESPONSIVE ==================== */
-@media (max-width: 1320px) {
+@media (max-width: 1480px) {
   .zone-light-label {
     display: none;
   }
   .brand .subtitle {
     display: none;
   }
-}
-
-@media (max-width: 1140px) {
   .zone-pill {
     position: fixed;
     top: 66px;

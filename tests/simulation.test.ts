@@ -7,6 +7,7 @@ import {
   OCEAN_ZONES,
   PREY_CATALOG,
   SEAL_DESCENT_MILESTONES,
+  WEDDELL_DESCENT_MILESTONES,
   WHALE_ADAPTATIONS,
   WILDLIFE_CATALOG,
   buildDiveProfilePoints,
@@ -22,6 +23,10 @@ import {
   computeSquidJetCycle,
   computeTargetBpm,
   computeTargetLungVolume,
+  computeWeddellLungVolume,
+  computeWeddellSpleenContraction,
+  computeWeddellTargetBpm,
+  computeWeddellTrillStatus,
   computeWhiskerTracking,
   getDiverInteraction,
   getPreyCatalogForDiver,
@@ -324,12 +329,49 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
     assert.equal(computeWhiskerTracking(700, 700, 40, true).label, 'Quiet');
   });
 
+  it('models Weddell Seal under-ice physiology, spleen turbo, bubble-flush hunts, and breathing-hole sleep', () => {
+    assert.equal(computeWeddellLungVolume(0, false), 1.0);
+    assert.ok(computeWeddellLungVolume(0, true) <= 0.45);
+    assert.equal(computeWeddellLungVolume(150, true), 0.12);
+
+    assert.equal(computeWeddellTargetBpm(0, false, false), 75);
+    assert.equal(computeWeddellTargetBpm(400, false, false), 14);
+    assert.equal(computeWeddellTargetBpm(8, true, false), 12);
+    assert.ok(computeWeddellTargetBpm(300, false, true) > computeWeddellTargetBpm(300, false, false));
+
+    assert.equal(computeWeddellSpleenContraction(20), 0);
+    assert.equal(computeWeddellSpleenContraction(260), 1);
+
+    assert.equal(computeWeddellTrillStatus(40, false, false).label, 'Ice Vision');
+    assert.equal(computeWeddellTrillStatus(160, false, false).label, 'Sci-Fi Trill');
+    assert.equal(computeWeddellTrillStatus(300, true, false).label, 'Bubble Flush!');
+    assert.equal(computeWeddellTrillStatus(300, true, true).label, 'Quiet');
+
+    const weddellPrey = getPreyCatalogForDiver('weddell');
+    assert.ok(weddellPrey.some((p) => p.id === 'silverfish'));
+    assert.ok(weddellPrey.some((p) => p.id === 'toothfish'));
+    assert.ok(!weddellPrey.some((p) => p.id === 'colossal_squid'));
+
+    const deepTrip = pickRandomTrip('deep', 'weddell', () => 0.5);
+    assert.equal(deepTrip.isSleepDive, false);
+    assert.ok(deepTrip.depth >= 500 && deepTrip.depth <= 723);
+
+    const sleepTrip = pickRandomTrip('sleep', 'weddell', () => 0.5);
+    assert.equal(sleepTrip.isSleepDive, true);
+    assert.ok(sleepTrip.sleepDepth >= 4 && sleepTrip.sleepDepth <= 10);
+    assert.equal(sleepTrip.stops.length, 0);
+
+    assert.ok(HERO_BIO_CARDS.weddell.name.includes('Weddell Seal'));
+    assert.equal(WEDDELL_DESCENT_MILESTONES.length, 4);
+  });
+
   it('has 100% authentic Antarctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
-    assert.equal(PREY_CATALOG.length, 7);
+    assert.equal(PREY_CATALOG.length, 8);
     assert.equal(WILDLIFE_CATALOG.length, 17);
-    assert.equal(WHALE_ADAPTATIONS.length, 14);
+    assert.equal(WHALE_ADAPTATIONS.length, 20);
     assert.equal(DESCENT_MILESTONES.length, 7);
     assert.equal(SEAL_DESCENT_MILESTONES.length, 6);
+    assert.equal(WEDDELL_DESCENT_MILESTONES.length, 4);
 
     assert.ok(PREY_CATALOG.some((p) => p.habitat === 'benthic'));
     assert.ok(PREY_CATALOG.some((p) => p.habitat === 'pelagic'));
@@ -349,6 +391,7 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
 
     assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'whale'));
     assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'seal'));
+    assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'weddell'));
 
     // Ensure wildlife spans Sunlight, Twilight, and Midnight zones
     assert.ok(WILDLIFE_CATALOG.some((w) => w.maxDepth <= 200));
@@ -366,6 +409,8 @@ describe('Audio Resilience Outside Browser DOM', () => {
       audio.setEnabled(true);
       audio.playSpout();
       audio.playSplash();
+      audio.playWeddellTrill();
+      audio.playBubbleFlush();
       audio.playSonarClick(true, 0.9);
       audio.playChime();
       audio.playVictory();

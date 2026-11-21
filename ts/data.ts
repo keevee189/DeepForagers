@@ -104,6 +104,15 @@ export const HERO_BIO_CARDS: Record<
     interaction:
       'Hunts 2–4 benthic shelf fish & midwater squids using bumpy hydrodynamic whiskers, and performs dedicated ~30-minute upside-down REM Sleep Spirals around ~300 m!',
   },
+  weddell: {
+    emoji: '🦭',
+    name: 'Weddell Seal (Leptonychotes weddellii)',
+    subtitle: '3 m • ~450 kg • 723 m Under-Ice Record',
+    description:
+      'The southernmost mammal on Earth! Weddell seals live year-round beneath solid Antarctic fast ice, sawing breathing holes open with their upper canine teeth and squeezing their spleen like a sponge to inject fresh oxygen-rich red blood cells mid-dive!',
+    interaction:
+      'Blows streams of bubbles into icy crevices to flush out Antarctic silverfish and giant toothfish, sings sci-fi laser-beam underwater trills, and takes peaceful float naps right beneath glowing ice breathing holes!',
+  },
 };
 
 /**
@@ -160,9 +169,49 @@ export function computeSealVasoconstriction(depthMeters: number): number {
   return Math.min(1, Math.max(0, (depthMeters - 30) / 170));
 }
 
+/** Weddell seal exhaled lung collapse: exhales ~50% at breathing hole -> ~12% flat by 100m. */
+export function computeWeddellLungVolume(depthMeters: number, exhaled: boolean): number {
+  if (!exhaled && depthMeters <= 3) return 1.0;
+  const startVol = exhaled ? 0.45 : 0.92;
+  const collapseRatio = Math.min(1, Math.max(0, depthMeters) / 110);
+  return Math.max(0.12, startVol - collapseRatio * (startVol - 0.12));
+}
+
+/** Weddell seal diving bradycardia: ~75 bpm at breathing hole -> ~14 bpm at depth (~12 bpm during float nap). */
+export function computeWeddellTargetBpm(
+  depthMeters: number,
+  sleeping = false,
+  chasing = false
+): number {
+  if (sleeping) return 12;
+  const depthRatio = Math.min(1, Math.max(0, depthMeters) / 380);
+  const base = 75 - depthRatio * 61;
+  return chasing ? Math.min(34, base + 10) : base;
+}
+
+/**
+ * Weddell seal "Spleen Turbo" contraction (0 = relaxed at surface, 1 = fully contracted below 240m),
+ * squeezing stored oxygenated red blood cells into circulation for 45–80 min under-ice dives.
+ */
+export function computeWeddellSpleenContraction(depthMeters: number): number {
+  return Math.min(1, Math.max(0, (depthMeters - 40) / 200));
+}
+
+/** Weddell seal acoustic & bubble-flush telemetry status. */
+export function computeWeddellTrillStatus(
+  depthMeters: number,
+  isHunting: boolean,
+  caught: boolean
+): { active: boolean; label: string } {
+  if (caught) return { active: false, label: 'Quiet' };
+  if (isHunting) return { active: true, label: 'Bubble Flush!' };
+  if (depthMeters >= 110) return { active: true, label: 'Sci-Fi Trill' };
+  return { active: false, label: 'Ice Vision' };
+}
+
 /**
  * Heart-rate-coupled oxygen depletion rate (% per simulated second).
- * Deep bradycardia (low BPM) and sleep significantly conserve oxygen compared to active surface/chase swimming.
+ * Deep bradycardia (low BPM), sleep, and Weddell spleen contraction conserve oxygen compared to active chases.
  */
 export function computeOxygenDrainPerSec(
   bpm: number,
@@ -170,10 +219,10 @@ export function computeOxygenDrainPerSec(
   isSleeping: boolean,
   isChasing: boolean
 ): number {
-  const baselineBpm = diver === 'seal' ? 100 : 60;
+  const baselineBpm = diver === 'seal' ? 100 : diver === 'weddell' ? 75 : 60;
   const metabRatio = Math.max(0.12, Math.min(1, bpm / baselineBpm));
   const activityBoost = isSleeping ? 0.32 : isChasing ? 1.45 : 1.0;
-  const baseRate = diver === 'seal' ? 1.05 : 0.85;
+  const baseRate = diver === 'seal' ? 1.05 : diver === 'weddell' ? 0.82 : 0.85;
   return baseRate * (0.38 + 0.62 * metabRatio) * activityBoost;
 }
 
@@ -292,14 +341,38 @@ export function computeSquidJetCycle(timeSeconds: number, periodSeconds = 1.05):
 
 /** Helper returning diver-appropriate interaction text for prey or wildlife. */
 export function getDiverInteraction(
-  item: { whaleInteraction: string; sealInteraction: string },
+  item: { whaleInteraction: string; sealInteraction: string; weddellInteraction?: string },
   diver: DiverSpecies
 ): string {
+  if (diver === 'weddell') return item.weddellInteraction ?? item.sealInteraction;
   return diver === 'seal' ? item.sealInteraction : item.whaleInteraction;
 }
 
-// Typical prey (400–1000m) + Colossal Squid (1050–2150m, Sperm Whale only)
+// Typical prey (100–1000m) + Colossal Squid (1050–2150m, Sperm Whale only)
 export const PREY_CATALOG: readonly PreyItem[] = [
+  {
+    id: 'silverfish',
+    name: 'Antarctic Silverfish',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 120,
+    maxDepth: 450,
+    color: '#c8ecff',
+    accent: '#ffffff',
+    size: 0.78,
+    description:
+      'Shimmering, antifreeze-blooded schooling fish that make up over 90% of the coastal midwater fish biomass beneath Antarctic sea ice!',
+    huntFact:
+      'Weddell seals blow bursts of bubbles into icy pockets to startle hiding silverfish out into open water, snapping them up one after another!',
+    whaleInteraction:
+      'Too small for a 45-ton sperm whale to chase individually, though schools flash past in the bright upper Twilight Zone.',
+    sealInteraction:
+      'Quick, energy-packed under-ice snacks that elephant seals occasionally scoop up while descending through coastal shelf waters.',
+    weddellInteraction:
+      'The #1 favorite meal of Weddell seals! Our seal flushes silverfish out of icy crevices with streams of bubbles and snaps them up effortlessly!',
+  },
   {
     id: 'toothfish',
     name: 'Antarctic Toothfish',
@@ -451,6 +524,10 @@ export const PREY_CATALOG: readonly PreyItem[] = [
 
 /** Returns only prey items realistic for the given diver species. */
 export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[] {
+  if (diver === 'weddell') {
+    const weddellIds = new Set(['silverfish', 'toothfish', 'glass_squid', 'deep_octopus', 'starry_skate']);
+    return PREY_CATALOG.filter((p) => weddellIds.has(p.id));
+  }
   if (diver === 'seal') {
     return PREY_CATALOG.filter((p) => p.id !== 'colossal_squid');
   }
@@ -473,7 +550,11 @@ export function pickRandomTrip(
   const isSleepDive = mode === 'sleep' || (mode === 'random' && rng() < 0.18);
   if (isSleepDive) {
     const sleepDepth =
-      diver === 'seal' ? Math.round(260 + rng() * 115) : Math.round(14 + rng() * 6);
+      diver === 'seal'
+        ? Math.round(260 + rng() * 115)
+        : diver === 'weddell'
+          ? Math.round(4 + rng() * 6)
+          : Math.round(14 + rng() * 6);
     return {
       preyData: typicalPrey[0],
       depth: sleepDepth,
@@ -484,7 +565,11 @@ export function pickRandomTrip(
   }
 
   const huntCount = Math.min(4, 2 + Math.floor(rng() * 3));
-  const shuffledTypical = [...typicalPrey];
+  const diverTypical =
+    diver === 'weddell'
+      ? [...getPreyCatalogForDiver('weddell')]
+      : [...typicalPrey.filter((p) => p.id !== 'silverfish' || diver === 'seal')];
+  const shuffledTypical = [...diverTypical];
   for (let i = shuffledTypical.length - 1; i > 0; i--) {
     const j = Math.min(i, Math.floor(rng() * (i + 1)));
     [shuffledTypical[i], shuffledTypical[j]] = [shuffledTypical[j], shuffledTypical[i]];
@@ -492,7 +577,45 @@ export function pickRandomTrip(
 
   const stops: HuntStop[] = [];
 
-  if (diver === 'seal') {
+  if (diver === 'weddell') {
+    const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.34);
+    const toothfish = shuffledTypical.find((p) => p.id === 'toothfish') ?? shuffledTypical[0];
+    const silverfish = shuffledTypical.find((p) => p.id === 'silverfish') ?? shuffledTypical[0];
+
+    if (isDeep) {
+      const deepDepth = Math.round(500 + rng() * (723 - 500));
+      stops.push({
+        preyData: toothfish,
+        depth: deepDepth,
+        huntDuration: Number((5.2 + rng() * 2.4).toFixed(2)),
+        climbCloserDepth: null,
+      });
+      const rest = shuffledTypical.filter((p) => p.id !== toothfish.id).slice(0, huntCount - 1);
+      for (const p of rest) {
+        const minD = p.id === 'silverfish' ? 120 : 220;
+        const maxD = p.id === 'silverfish' ? 380 : 480;
+        stops.push({
+          preyData: p,
+          depth: Math.round(minD + rng() * (maxD - minD)),
+          huntDuration: Number((4.6 + rng() * 2.2).toFixed(2)),
+          climbCloserDepth: null,
+        });
+      }
+    } else {
+      // Ensure Silverfish frequently anchors typical under-ice hunts
+      const ordered = [silverfish, ...shuffledTypical.filter((p) => p.id !== silverfish.id)];
+      for (const p of ordered.slice(0, huntCount)) {
+        const minD = p.id === 'silverfish' ? 120 : 200;
+        const maxD = p.id === 'silverfish' ? 360 : 460;
+        stops.push({
+          preyData: p,
+          depth: Math.round(minD + rng() * (maxD - minD)),
+          huntDuration: Number((4.6 + rng() * 2.2).toFixed(2)),
+          climbCloserDepth: null,
+        });
+      }
+    }
+  } else if (diver === 'seal') {
     const sealDeepIds = new Set(['toothfish', 'warty_squid', 'starry_skate', 'deep_octopus']);
     const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.36);
 
@@ -1030,6 +1153,48 @@ export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
     depth: 'Hunting Zone',
     text: 'With no sonar, elephant seals use giant night-vision eyes and bumpy, ultra-sensitive whiskers (vibrissae) to feel the invisible water wakes left behind by fleeing fish and squid!',
   },
+  {
+    diver: 'weddell',
+    emoji: '❄️',
+    title: 'Ice-Sawing Canine Teeth',
+    depth: '0 m (Fast Ice)',
+    text: 'Weddell seals live farther south than any other mammal! They use protruding upper canine and incisor teeth to continuously ream and saw breathing holes open through solid Antarctic sea ice.',
+  },
+  {
+    diver: 'weddell',
+    emoji: '🩸',
+    title: 'Spleen Oxygen Turbo',
+    depth: '40 – 240 m',
+    text: 'Like a biological scuba reserve, a Weddell seal’s massive spleen contracts mid-dive—squeezing a surge of oxygen-rich red blood cells directly into its bloodstream to extend dives past an hour!',
+  },
+  {
+    diver: 'weddell',
+    emoji: '🫧',
+    title: 'Bubble-Flush Hunting',
+    depth: '120 – 450 m',
+    text: 'To catch hiding Antarctic silverfish and cod tucked into icy crevices, Weddell seals blow sharp streams of air bubbles straight into the ice pockets to startle prey out into open water!',
+  },
+  {
+    diver: 'weddell',
+    emoji: '🛸',
+    title: 'Sci-Fi Underwater Trills',
+    depth: '110 – 723 m',
+    text: 'Weddell seals are among the most vocal seals on Earth! Their eerie, descending "laser-beam" trills and chirps echo for miles under the ice to defend breathing holes and navigate.',
+  },
+  {
+    diver: 'weddell',
+    emoji: '❤️',
+    title: 'Under-Ice Bradycardia',
+    depth: '150 – 723 m',
+    text: 'Their heart rate drops from ~75 bpm at the breathing hole down to 12–14 bpm under the ice, allowing 45 to 82 minute dives down to 723 meters without surfacing!',
+  },
+  {
+    diver: 'weddell',
+    emoji: '💤',
+    title: 'Breathing-Hole Float Nap',
+    depth: '4 – 10 m',
+    text: 'Between under-ice hunts, Weddell seals hang peacefully suspended just meters beneath their glowing turquoise breathing hole—safe from killer whales and leopard seals patrolling the open pack ice!',
+  },
 ];
 
 // Live narration milestones keyed by depth during Sperm Whale descent
@@ -1128,5 +1293,37 @@ export const SEAL_DESCENT_MILESTONES: readonly DescentMilestone[] = [
     icon: '🗜️',
     title: 'Over 155 Atmospheres of Pressure!',
     text: 'Even under crushing abyssal pressure, thick blubber, collapsed lungs, and 8-bpm core blood flow keep our bull elephant seal calm as he sweeps the deep seabed!',
+  },
+];
+
+// Live narration milestones for the Weddell Seal under-ice descent
+export const WEDDELL_DESCENT_MILESTONES: readonly DescentMilestone[] = [
+  {
+    depth: 30,
+    phase: 'UNDER THE FAST ICE • 30M',
+    icon: '❄️',
+    title: 'Slipping Beneath the Frozen Ceiling!',
+    text: 'After exhaling half his breath at the glowing turquoise breathing hole, our Weddell seal glides effortlessly into the crystal-clear under-ice world!',
+  },
+  {
+    depth: 105,
+    phase: 'SPLEEN OXYGEN TURBO • 105M',
+    icon: '🩸',
+    title: 'Spleen Contraction — Turbo Oxygen Boost!',
+    text: 'Watch the glowing crimson spleen in X-Ray view! It contracts like a sponge, pumping a surge of stored oxygen-rich red blood cells straight into his bloodstream!',
+  },
+  {
+    depth: 210,
+    phase: 'UNDER-ICE ACOUSTICS • 210M',
+    icon: '🛸',
+    title: 'Sci-Fi Laser Trills Echo Beneath the Ice!',
+    text: 'Listen for eerie descending laser-beam trills! His heart rate drops toward 14 bpm while his giant eyes scan the dim Twilight water for shimmering Antarctic silverfish.',
+  },
+  {
+    depth: 420,
+    phase: 'DEEP SHELF HUNT • 420M+',
+    icon: '🫧',
+    title: 'Deep Under-Ice Record Territory!',
+    text: 'Far below the sunlit ice ceiling, pressure tops 43 atmospheres! Weddell seals can dive all the way down to 723 meters to ambush giant Antarctic toothfish!',
   },
 ];

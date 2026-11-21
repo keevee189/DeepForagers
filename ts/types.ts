@@ -1,6 +1,6 @@
 // Shared TypeScript interfaces and types for Deep Dive Antarctica
 
-export type DiverSpecies = 'whale' | 'seal';
+export type DiverSpecies = 'whale' | 'seal' | 'weddell';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -56,6 +56,7 @@ export interface PreyItem {
   huntFact: string;
   whaleInteraction: string;
   sealInteraction: string;
+  weddellInteraction?: string;
 }
 
 export type WildlifeKind =
@@ -92,6 +93,7 @@ export interface WildlifeItem {
   description: string;
   whaleInteraction: string;
   sealInteraction: string;
+  weddellInteraction?: string;
 }
 
 export interface WhaleAdaptation {
@@ -122,6 +124,8 @@ export interface WhaleState {
   spermacetiCool: number;
   vasoconstriction: number;
   whiskerGlow: number;
+  spleenContraction?: number;
+  trillGlow?: number;
   lungVolume: number;
   heartPhase: number;
   sonarFlash: number;

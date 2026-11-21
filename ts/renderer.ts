@@ -199,7 +199,7 @@ export class OceanRenderer {
     const surfaceY = this.depthToY(0, cameraDepth, pxPerMeter);
     const diverX = whale.x - cameraX;
     const rawDiverY = this.depthToY(whale.depth, cameraDepth, pxPerMeter);
-    if (state.diver === 'seal') {
+    if (state.diver === 'seal' || state.diver === 'weddell') {
       return { x: diverX, y: rawDiverY, surfaceY };
     }
     const inSleepColumn =
@@ -302,16 +302,18 @@ export class OceanRenderer {
       }
     }
 
-    // 9. Active Diver (Bull Sperm Whale or Bull Southern Elephant Seal with X-ray anatomy!)
+    // 9. Active Diver (Sperm Whale, Elephant Seal, or Weddell Seal with X-ray anatomy!)
     const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
     if (state.hoveredTarget?.kind === 'hero') {
       const scale = whale.scale || 1;
-      const rx = (state.diver === 'seal' ? 84 : 124) * scale;
-      const ry = (state.diver === 'seal' ? 36 : 44) * scale;
+      const rx = (state.diver === 'whale' ? 124 : state.diver === 'weddell' ? 76 : 84) * scale;
+      const ry = (state.diver === 'whale' ? 44 : state.diver === 'weddell' ? 32 : 36) * scale;
       this._drawHoverHalo(ctx, diverX, diverY, rx, ry, whale.angle, time);
     }
     if (state.diver === 'seal') {
       this._drawElephantSeal(ctx, whale, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING');
+    } else if (state.diver === 'weddell') {
+      this._drawWeddellSeal(ctx, whale, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING');
     } else {
       const isWhaleSleeping = state.phase === 'SLEEPING';
       const inSleepColumn =
@@ -327,9 +329,12 @@ export class OceanRenderer {
       this._drawSpermWhale(ctx, whale, diverX, diverY, time, state.xrayMode, isWhaleSleeping);
     }
 
-    // 10. Animated Water Surface Wave Crest (drawn in front of whale when breaching)
+    // 10. Animated Water Surface Wave Crest (plus Frozen Fast-Ice Ceiling & Breathing Hole for Weddell Seal)
     if (surfaceY > -60 && surfaceY < height + 60) {
       this._drawSurfaceWaves(ctx, width, surfaceY, time);
+    }
+    if (state.diver === 'weddell' && surfaceY > -220 && surfaceY < height + 120) {
+      this._drawFastIceCeiling(ctx, width, surfaceY, diverX, time);
     }
 
     // 11. Particles (blowhole mist, bubbles, splashes, bioluminescent ink, sparkles)
@@ -502,6 +507,83 @@ export class OceanRenderer {
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(210, 248, 255, 0.85)';
     ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Sculpted Antarctic fast-ice ceiling with a glowing turquoise breathing hole for the Weddell Seal. */
+  private _drawFastIceCeiling(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    surfaceY: number,
+    holeCenterX: number,
+    time: number
+  ): void {
+    const holeX = Math.max(150, Math.min(width - 150, holeCenterX));
+    const holeHalfW = 72;
+    const iceThickness = 26;
+
+    ctx.save();
+
+    // Soft turquoise light shaft streaming downward through the breathing hole
+    const shaftGrad = ctx.createLinearGradient(holeX, surfaceY - 4, holeX, surfaceY + 230);
+    shaftGrad.addColorStop(0, 'rgba(96, 246, 255, 0.28)');
+    shaftGrad.addColorStop(0.55, 'rgba(56, 232, 255, 0.08)');
+    shaftGrad.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    ctx.fillStyle = shaftGrad;
+    ctx.beginPath();
+    ctx.moveTo(holeX - holeHalfW * 0.85, surfaceY + 2);
+    ctx.lineTo(holeX + holeHalfW * 0.85, surfaceY + 2);
+    ctx.lineTo(holeX + holeHalfW * 2.1, surfaceY + 230);
+    ctx.lineTo(holeX - holeHalfW * 2.1, surfaceY + 230);
+    ctx.closePath();
+    ctx.fill();
+
+    // Left & right fast-ice shelves framing the breathing hole
+    const drawIceSlab = (x0: number, x1: number, isLeft: boolean): void => {
+      if (x1 <= x0) return;
+      const slabGrad = ctx.createLinearGradient(0, surfaceY - 10, 0, surfaceY + iceThickness + 8);
+      slabGrad.addColorStop(0, 'rgba(232, 250, 255, 0.94)');
+      slabGrad.addColorStop(0.45, 'rgba(164, 226, 248, 0.88)');
+      slabGrad.addColorStop(1, 'rgba(72, 168, 212, 0.78)');
+      ctx.fillStyle = slabGrad;
+      ctx.beginPath();
+      ctx.moveTo(x0, surfaceY - 10);
+      ctx.lineTo(x1, surfaceY - 10);
+      if (isLeft) {
+        ctx.quadraticCurveTo(x1 + 10, surfaceY + 4, x1 - 4, surfaceY + iceThickness);
+      } else {
+        ctx.lineTo(x1, surfaceY + iceThickness);
+      }
+      // Subtle sculpted under-ice stalactite ripples
+      const steps = Math.max(4, Math.floor((x1 - x0) / 55));
+      for (let i = steps; i >= 0; i--) {
+        const px = x0 + ((x1 - x0) * i) / steps;
+        const undul = Math.sin(px * 0.035 + 1.2) * 5 + Math.cos(px * 0.08) * 2.5;
+        ctx.lineTo(px, surfaceY + iceThickness + undul);
+      }
+      if (!isLeft) {
+        ctx.quadraticCurveTo(x0 - 10, surfaceY + 4, x0, surfaceY - 10);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp glacial rim highlight
+      ctx.strokeStyle = 'rgba(220, 252, 255, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    };
+
+    drawIceSlab(0, holeX - holeHalfW, true);
+    drawIceSlab(holeX + holeHalfW, width, false);
+
+    // Subtle glowing turquoise ring at the breathing hole rim
+    const pulse = 0.72 + 0.28 * Math.sin(time * 2.4);
+    ctx.strokeStyle = `rgba(92, 245, 255, ${0.55 * pulse})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(holeX, surfaceY + 2, holeHalfW * 0.96, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.restore();
   }
 
@@ -1341,6 +1423,330 @@ export class OceanRenderer {
     }
   }
 
+  /** Renders the Weddell Seal (Leptonychotes weddellii) with mottled silver coat, X-Ray Spleen Turbo, and sci-fi trill rings. */
+  private _drawWeddellSeal(
+    ctx: CanvasRenderingContext2D,
+    seal: WhaleState,
+    x: number,
+    y: number,
+    time: number,
+    xrayMode = true,
+    isSleeping = false
+  ): void {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(seal.angle);
+    if (seal.facing < 0) ctx.scale(-1, 1);
+    if (seal.upsideDown) ctx.scale(1, -1);
+
+    const scale = seal.scale || 1;
+    ctx.scale(scale, scale);
+
+    const swim = isSleeping || seal.swimFreq === 0 ? 0 : Math.sin(time * seal.swimFreq) * 10;
+    const finBob = isSleeping || seal.swimFreq === 0 ? 0.04 : Math.sin(time * seal.swimFreq + 1.1) * 0.14;
+
+    if (seal.depth > 180) {
+      ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.45)' : 'rgba(130, 214, 255, 0.34)';
+      ctx.shadowBlur = xrayMode ? 16 : 18;
+    }
+
+    // Twin rear hind flippers
+    ctx.save();
+    ctx.translate(-56, 2);
+    ctx.rotate(swim * 0.017);
+    ctx.fillStyle = xrayMode ? 'rgba(116, 152, 184, 0.44)' : '#445261';
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.quadraticCurveTo(-17, -14, -30, -13);
+    ctx.quadraticCurveTo(-22, -2, -13, 0);
+    ctx.quadraticCurveTo(-22, 4, -29, 13);
+    ctx.quadraticCurveTo(-16, 13, 0, 5);
+    ctx.closePath();
+    ctx.fill();
+    if (xrayMode) {
+      ctx.strokeStyle = 'rgba(138, 232, 255, 0.6)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Sleek fusiform Weddell Seal torso & rounded cat-like head
+    const bodyGrad = ctx.createLinearGradient(0, -24, 0, 24);
+    if (xrayMode) {
+      bodyGrad.addColorStop(0, 'rgba(118, 158, 192, 0.34)');
+      bodyGrad.addColorStop(0.55, 'rgba(84, 118, 152, 0.25)');
+      bodyGrad.addColorStop(1, 'rgba(164, 198, 224, 0.32)');
+    } else {
+      bodyGrad.addColorStop(0, '#3a4654');
+      bodyGrad.addColorStop(0.52, '#5a6b7c');
+      bodyGrad.addColorStop(1, '#bccbd8');
+    }
+
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(-58, 1);
+    ctx.bezierCurveTo(-40, -18, -8, -24, 24, -19);
+    ctx.bezierCurveTo(42, -16, 56, -13, 64, -7);
+    ctx.quadraticCurveTo(72, -2, 70, 5);
+    ctx.quadraticCurveTo(64, 11, 52, 12);
+    ctx.bezierCurveTo(32, 20, -2, 23, -34, 15);
+    ctx.quadraticCurveTo(-50, 10, -58, 1);
+    ctx.closePath();
+    ctx.fill();
+
+    if (xrayMode) {
+      ctx.strokeStyle = 'rgba(146, 234, 255, 0.8)';
+      ctx.lineWidth = 1.85;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+
+    // Characteristic silvery-white mottled spots along flanks (subtle in X-Ray, vivid in Exterior)
+    const spots: ReadonlyArray<readonly [number, number, number, number]> = [
+      [-26, -6, 6, 3.2],
+      [-10, -10, 7, 3.6],
+      [8, -7, 6.5, 3.2],
+      [24, -4, 5.5, 2.8],
+      [-18, 6, 6, 3],
+      [2, 8, 7, 3.2],
+      [18, 7, 5.5, 2.6],
+    ];
+    ctx.fillStyle = xrayMode ? 'rgba(216, 242, 255, 0.14)' : 'rgba(226, 242, 255, 0.42)';
+    for (const [sx, sy, rx, ry] of spots) {
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, rx, ry, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Smooth X-Ray internal organs (Lungs, Heart, Spleen Turbo, Aorta O2 Surge)
+    if (this.xrayAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
+      this._drawWeddellOrgans(ctx, seal, time);
+      ctx.restore();
+    }
+
+    // Sci-Fi Underwater Trill wave rings radiating from throat
+    const trill = seal.trillGlow ?? 0;
+    if (trill > 0.04) {
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const r = 14 + i * 11 + (1 - trill) * 18;
+        ctx.strokeStyle = `rgba(182, 162, 255, ${trill * (0.65 - i * 0.18)})`;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.arc(54, 4, r, -0.7, 0.7);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Jaw opening + subtle protruding ice-reaming upper canine tooth
+    if (seal.jawOpen > 0.08) {
+      ctx.fillStyle = '#5a2232';
+      ctx.beginPath();
+      ctx.ellipse(63, 7, 6, 3.8 * seal.jawOpen, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fbff';
+      ctx.beginPath();
+      ctx.moveTo(65, 4.2);
+      ctx.lineTo(67.2, 7.6);
+      ctx.lineTo(63.4, 5.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Big soulful dark low-light eye (closed peacefully during breathing-hole float nap)
+    if (isSleeping) {
+      ctx.strokeStyle = 'rgba(224, 246, 255, 0.85)';
+      ctx.lineWidth = 1.9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(55, -2.5, 4, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#080e1a';
+      ctx.beginPath();
+      ctx.arc(55, -2.5, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(56.4, -4, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Fine cat-like whiskers
+    ctx.strokeStyle = 'rgba(218, 242, 255, 0.62)';
+    ctx.lineWidth = 1.05;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(64, 2 + i * 2);
+      ctx.quadraticCurveTo(74, 4 + i * 3.8, 81, 8 + i * 4.6);
+      ctx.stroke();
+    }
+
+    // Front pectoral flipper
+    ctx.save();
+    ctx.translate(18, 13);
+    ctx.rotate(0.42 + finBob);
+    ctx.fillStyle = xrayMode ? 'rgba(116, 152, 184, 0.45)' : '#445261';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-4, 16, -15, 20);
+    ctx.quadraticCurveTo(-18, 9, -7, -2);
+    ctx.closePath();
+    ctx.fill();
+    if (xrayMode) {
+      ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.restore();
+
+    if (this.xrayAlpha > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
+      this._drawWeddellOrganLabels(ctx, seal, x, y);
+      ctx.restore();
+    }
+  }
+
+  private _drawWeddellOrgans(ctx: CanvasRenderingContext2D, seal: WhaleState, time: number): void {
+    const lungVol = seal.lungVolume ?? 0.4;
+    const spleenC = seal.spleenContraction ?? 0;
+
+    // 1. Dorsal aorta carrying oxygen-rich red blood cells from spleen -> heart -> brain
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 92, 118, ${0.45 + spleenC * 0.45})`;
+    ctx.lineWidth = 3.2 + spleenC * 1.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-22, 1);
+    ctx.quadraticCurveTo(6, -9, 46, -4);
+    ctx.stroke();
+
+    // Animated O2-rich RBC pulse dots streaming forward when Spleen Turbo is active
+    if (spleenC > 0.12) {
+      for (let i = 0; i < 4; i++) {
+        const t = ((time * 0.95 + i * 0.25) % 1);
+        const px = lerp(-20, 42, t);
+        const py = -5 * Math.sin(t * Math.PI);
+        ctx.fillStyle = `rgba(255, 214, 110, ${0.45 + spleenC * 0.5})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 2. Contracting Spleen ("Spleen Turbo" — visibly shrinks as it squeezes RBCs out!)
+    ctx.save();
+    const spleenRx = lerp(12.5, 6.8, spleenC);
+    const spleenRy = lerp(6.8, 3.8, spleenC);
+    const spleenGlow = 0.55 + spleenC * 0.45;
+    ctx.fillStyle = lerpColor([192, 48, 76], [255, 148, 76], spleenC);
+    ctx.globalAlpha = spleenGlow;
+    ctx.shadowColor = spleenC > 0.3 ? 'rgba(255, 168, 76, 0.85)' : 'rgba(239, 68, 98, 0.55)';
+    ctx.shadowBlur = 8 + spleenC * 10;
+    ctx.beginPath();
+    ctx.ellipse(-22, 2, spleenRx, spleenRy, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 224, 150, 0.75)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Collapsible Lungs
+    ctx.save();
+    const lungH = Math.max(2.6, 10.5 * lungVol);
+    ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
+    ctx.strokeStyle = 'rgba(255, 215, 232, 0.78)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.ellipse(5, -2, 16, lungH, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. Beating Heart (75 bpm -> 12–14 bpm bradycardia)
+    ctx.save();
+    const beat = Math.pow(Math.max(0, Math.sin(seal.heartPhase || 0)), 4);
+    const hScale = 1 + beat * 0.28;
+    ctx.translate(22, 5);
+    ctx.scale(hScale, hScale);
+    ctx.fillStyle = '#ff3b5c';
+    ctx.shadowColor = '#ff3b5c';
+    ctx.shadowBlur = 7 + beat * 9;
+    ctx.beginPath();
+    ctx.moveTo(0, 4.2);
+    ctx.bezierCurveTo(-6, 0, -6.5, -5.2, -2.2, -5.2);
+    ctx.bezierCurveTo(-0.4, -5.2, 0, -3.2, 0, -2.2);
+    ctx.bezierCurveTo(0, -3.2, 0.4, -5.2, 2.2, -5.2);
+    ctx.bezierCurveTo(6.5, -5.2, 6, 0, 0, 4.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 5. Flexible Ribcage arcs
+    ctx.save();
+    ctx.strokeStyle = 'rgba(220, 245, 255, 0.42)';
+    ctx.lineWidth = 1.15;
+    for (let i = 0; i < 6; i++) {
+      const rx = -8 + i * 5.2;
+      const ribH = Math.max(4, 11.5 * (0.36 + 0.64 * lungVol));
+      ctx.beginPath();
+      ctx.moveTo(rx, -ribH);
+      ctx.quadraticCurveTo(rx + 2, 0, rx - 1, ribH * 0.78);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  private _drawWeddellOrganLabels(
+    ctx: CanvasRenderingContext2D,
+    seal: WhaleState,
+    x: number,
+    y: number
+  ): void {
+    const lungPct = Math.round((seal.lungVolume ?? 0.4) * 100);
+    const spleenPct = Math.round((seal.spleenContraction ?? 0) * 100);
+    const bpm = Math.round(seal.bpm);
+
+    const spleenPt = this._projectDiverPoint(seal, x, y, -22, 2);
+    const lungPt = this._projectDiverPoint(seal, x, y, 5, -2);
+    const heartPt = this._projectDiverPoint(seal, x, y, 22, 5);
+
+    const spleenText =
+      spleenPct >= 45
+        ? `Spleen Turbo (${spleenPct}% • +O₂ Surge)`
+        : 'Spleen Reserve (Ready)';
+    const lungText =
+      lungPct <= 22 ? `Lungs ${lungPct}% (Flat)` : `Lungs ${lungPct}% (Exhaled)`;
+
+    this._renderLabelPills(ctx, [
+      {
+        organ: spleenPt,
+        slot: { x: x - 92, y: y - 54 },
+        text: spleenText,
+        color: spleenPct >= 45 ? '#f5b942' : '#ff8fa3',
+      },
+      {
+        organ: lungPt,
+        slot: { x: x + 82, y: y - 54 },
+        text: lungText,
+        color: '#f8a5c2',
+      },
+      {
+        organ: heartPt,
+        slot: { x: x + 8, y: y + 66 },
+        text: `♥ ${bpm} bpm`,
+        color: '#ff6b81',
+      },
+    ]);
+  }
+
   private _drawSealOrgans(ctx: CanvasRenderingContext2D, seal: WhaleState, time: number): void {
     const lungVol = seal.lungVolume ?? 0.38;
     const vaso = seal.vasoconstriction ?? 0;
@@ -1622,6 +2028,38 @@ export class OceanRenderer {
       ctx.arc(-6, 0, 1.8, 0, Math.PI * 2);
       ctx.arc(6, 0, 1.8, 0, Math.PI * 2);
       ctx.fill();
+    } else if (id === 'silverfish') {
+      const offsets: ReadonlyArray<readonly [number, number]> = [
+        [0, 0],
+        [-20, -14],
+        [18, -11],
+        [-14, 14],
+        [14, 12],
+      ];
+      offsets.forEach(([ox, oy], idx) => {
+        ctx.save();
+        ctx.translate(ox, oy + Math.sin(time * 6.5 + idx * 1.1) * 3.5);
+        const grad = ctx.createLinearGradient(-16, -6, 16, 6);
+        grad.addColorStop(0, '#78b8d8');
+        grad.addColorStop(0.5, '#e6f8ff');
+        grad.addColorStop(1, '#9cd8f4');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(15, 0);
+        ctx.quadraticCurveTo(4, -6.5, -14, -2);
+        ctx.lineTo(-20, -5.5);
+        ctx.lineTo(-17, 0);
+        ctx.lineTo(-20, 5.5);
+        ctx.lineTo(-14, 2);
+        ctx.quadraticCurveTo(4, 6.5, 15, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(9.5, -1.2, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
     } else if (id === 'grenadier') {
       const offsets: ReadonlyArray<readonly [number, number]> = [
         [0, 0],

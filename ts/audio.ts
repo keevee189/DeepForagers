@@ -169,4 +169,62 @@ export class OceanAudio {
   public playVictory(): void {
     this._playNotes([392.0, 523.25, 659.25, 783.99, 1046.5], 'triangle', 0.09, 0.1, 0.45);
   }
+
+  /** Synthesizes the iconic descending sci-fi "laser-beam" underwater trill of a Weddell seal. */
+  public playWeddellTrill(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.62;
+
+    const carrier = this.ctx.createOscillator();
+    carrier.type = 'sine';
+    carrier.frequency.setValueAtTime(2450, now);
+    carrier.frequency.exponentialRampToValueAtTime(420, now + dur);
+
+    // Subtle FM vibrato for eerie sci-fi under-ice warble
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(24, now);
+    lfoGain.gain.setValueAtTime(115, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(carrier.frequency);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    carrier.connect(gain);
+    gain.connect(this.ctx.destination);
+    carrier.start(now);
+    lfo.start(now);
+    carrier.stop(now + dur + 0.04);
+    lfo.stop(now + dur + 0.04);
+  }
+
+  /** Synthesizes a rapid fizzy bubble-flush stream used by Weddell seals to dislodge hiding fish. */
+  public playBubbleFlush(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.34;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this._createNoiseBuffer(dur);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(2400, now + dur);
+    filter.Q.value = 3.2;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(now);
+  }
 }
