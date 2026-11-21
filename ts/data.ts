@@ -1,6 +1,8 @@
 // Scientifically accurate, kid-friendly Antarctic deep-diver data & depth physics
 
 import type {
+  BenthicDiverTarget,
+  BenthicPreyMotion,
   DescentMilestone,
   DiveMode,
   DiverSpecies,
@@ -1290,6 +1292,103 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
     narwhalInteraction:
       'Shares the same narrow Arctic pack-ice leads and hunts the same schools of Arctic cod beneath the ice!',
   },
+  {
+    id: 'antarctic_sea_star',
+    name: 'Antarctic Sea Star',
+    emoji: '⭐',
+    kind: 'sea_star',
+    minDepth: 15,
+    maxDepth: 95,
+    color: '#fb7185',
+    accent: '#fecdd3',
+    speed: 6,
+    size: 22,
+    region: 'antarctic',
+    episodeOnly: 'brinicle',
+    zoneLabel: 'Antarctic Sea-Ice Shelf • 15–95m',
+    description:
+      'A bright coral-red polar starfish (Odontaster validus) that inches across the shallow Antarctic seabed. During rare winter brinicle events, slow sea stars must inch out of the sinking brine web before it freezes!',
+    whaleInteraction: 'Lives on sunlit shallow Antarctic reefs above the deep-diving sperm whale trenches.',
+    sealInteraction: 'Slow seabed inhabitant patrolling shallower coastal shelves.',
+    weddellInteraction: 'Rests right on the sunlit rocky shelf beneath the Weddell seal’s fast-ice hunting grounds!',
+  },
+  {
+    id: 'antarctic_sea_urchin',
+    name: 'Antarctic Sea Urchin',
+    emoji: '🟣',
+    kind: 'sea_urchin',
+    minDepth: 15,
+    maxDepth: 95,
+    color: '#c084fc',
+    accent: '#e9d5ff',
+    speed: 4,
+    size: 20,
+    region: 'antarctic',
+    episodeOnly: 'brinicle',
+    zoneLabel: 'Antarctic Sea-Ice Shelf • 15–95m',
+    description:
+      'A spiny polar sea urchin grazing on seabed algae in -1.9°C Antarctic shallows—covered in delicate calcified spines that trap frost crystals if touched by a descending brinicle.',
+    whaleInteraction: 'Grazes on shallow polar shelves far above deep pelagic sperm whale zones.',
+    sealInteraction: 'Benthic grazer anchored along coastal Antarctic ledges.',
+    weddellInteraction: 'Often spotted across sandy shallow shelves directly below fast-ice breathing holes!',
+  },
+  {
+    id: 'yeti_crab',
+    name: 'Antarctic Yeti ("Hoff") Crab',
+    emoji: '🦀',
+    kind: 'yeti_crab',
+    minDepth: 2340,
+    maxDepth: 2410,
+    color: '#f8fafc',
+    accent: '#fbbf24',
+    speed: 8,
+    size: 24,
+    region: 'antarctic',
+    episodeOnly: 'hydrothermal',
+    zoneLabel: 'Midnight Vent Oasis • 2,340–2,410m',
+    description:
+      'Discovered in 2010 on Antarctica’s East Scotia Ridge! This fluffy white crab piles hundreds-deep on the warm 20°C flanks of black smokers, waving hairy chest bristles to farm chemosynthetic bacteria in total darkness!',
+    whaleInteraction: 'Thrives on deep volcanic chimneys along the same abyssal ridges visited by deep-diving bull sperm whales!',
+    sealInteraction: 'Lives along Antarctica’s 2,400 m volcanic vents near the deepest record dives of Southern elephant seals!',
+  },
+  {
+    id: 'vent_octopus',
+    name: 'Ghost Vent Octopus',
+    emoji: '🐙',
+    kind: 'vent_octopus',
+    minDepth: 2330,
+    maxDepth: 2405,
+    color: '#e2e8f0',
+    accent: '#bae6fd',
+    speed: 44,
+    size: 30,
+    region: 'antarctic',
+    episodeOnly: 'hydrothermal',
+    zoneLabel: 'Midnight Vent Oasis • 2,330–2,405m',
+    description:
+      'A ghostly pale abyssal octopus lacking ink sacs or camouflage pigments—hunting Yeti crabs and vent shrimp right beside glowing 380°C mineral chimneys at 241 atm pressure!',
+    whaleInteraction: 'A rare abyssal neighbor patrolling volcanic rift basalt around 2,400 meters.',
+    sealInteraction: 'Glides silently along deep basaltic vent fields near elephant seals’ maximum diving depth.',
+  },
+  {
+    id: 'vent_shrimp',
+    name: 'Thermal Vent Shrimp',
+    emoji: '🦐',
+    kind: 'vent_shrimp',
+    minDepth: 2340,
+    maxDepth: 2400,
+    color: '#cbd5e1',
+    accent: '#fb923c',
+    speed: 58,
+    size: 22,
+    region: 'antarctic',
+    episodeOnly: 'hydrothermal',
+    zoneLabel: 'Midnight Vent Oasis • 2,340–2,400m',
+    description:
+      'Swarming around pitch-black hydrothermal chimneys, these specialized vent shrimp have traded normal eyes for glowing orange dorsal heat-sensors that detect faint thermal glow around scalding water!',
+    whaleInteraction: 'Swarms near mineral plumes in the pitch-black Midnight Zone while farming vent microbes.',
+    sealInteraction: 'Darts through warm mineral currents along the deep East Scotia Ridge rift.',
+  },
 ];
 
 // Educational superpowers for the Field Guide & live narration
@@ -1640,3 +1739,179 @@ export const NARWHAL_DESCENT_MILESTONES: readonly DescentMilestone[] = [
     text: 'In total darkness over 1,000 meters below the Arctic ice pack, our Narwhal sweeps the freezing seabed with his 5° laser beam—ready to stun fleeing halibut with a quick Tusk-Tap!',
   },
 ];
+
+// =========================================================================
+// Benthic Continental-Shelf Contour, Prey Locomotion & Diver Clearance Physics
+// =========================================================================
+
+/** Vertical seabed ridge contour offset (px, +downward / -upward crest) shared with the renderer. */
+export function computeSeafloorRidgeOffsetPx(worldX: number): number {
+  return (
+    Math.sin(worldX * 0.0045) * 14 +
+    Math.cos(worldX * 0.013) * 6 +
+    Math.sin(worldX * 0.029) * 3
+  );
+}
+
+/** Exact continental-shelf seafloor depth (meters) beneath a horizontal world coordinate. */
+export function computeSeafloorDepthAtX(
+  baseSeafloorDepth: number,
+  worldX: number,
+  pxPerMeter: number
+): number {
+  return baseSeafloorDepth + computeSeafloorRidgeOffsetPx(worldX) / pxPerMeter;
+}
+
+/** Exact horizontal seabed slope d(ridgeY_px)/dx used for smooth terrain-following pitch. */
+export function computeSeafloorSlopeAtX(worldX: number): number {
+  return (
+    Math.cos(worldX * 0.0045) * (14 * 0.0045) -
+    Math.sin(worldX * 0.013) * (6 * 0.013) +
+    Math.cos(worldX * 0.029) * (3 * 0.029)
+  );
+}
+
+/** Lower-body & pectoral-fin clearance (meters) below each diver's horizontal centerline. */
+export function getDiverBellyClearanceMeters(
+  diver: DiverSpecies,
+  scale: number,
+  pxPerMeter: number
+): number {
+  const s = scale || 1;
+  const pxClearance =
+    diver === 'whale'
+      ? 45 * s
+      : diver === 'seal'
+        ? 34 * s
+        : diver === 'weddell'
+          ? 30 * s
+          : 33 * s;
+  return pxClearance / pxPerMeter;
+}
+
+/** Authentic terrain-following seafloor prey kinematics (crawl + low jet-hops for octopus, etc.). */
+export function computeBenthicPreyMotion(
+  preyId: string,
+  worldX: number,
+  phaseTimer: number,
+  baseSeafloorDepth: number,
+  pxPerMeter: number
+): BenthicPreyMotion {
+  const floorAtX = computeSeafloorDepthAtX(baseSeafloorDepth, worldX, pxPerMeter);
+  const terrainAngle = Math.atan(computeSeafloorSlopeAtX(worldX));
+
+  if (preyId === 'deep_octopus') {
+    const period = 2.15;
+    const u = (((phaseTimer % period) + period) % period) / period;
+    if (u >= 0.36 && u < 0.84) {
+      const hopT = (u - 0.36) / 0.48;
+      const hopArcM = Math.sin(Math.PI * hopT) * 4.4;
+      const pitchRad = Math.max(
+        -0.26,
+        Math.min(0.24, terrainAngle - Math.cos(Math.PI * hopT) * 0.22)
+      );
+      return {
+        speedPxPerSec: 72 + Math.sin(Math.PI * hopT) * 58,
+        depth: floorAtX - 4.8 - hopArcM,
+        pitchRad,
+        mantleExpand: 0.24,
+        isBursting: true,
+        kickSilt: hopT < 0.14,
+      };
+    }
+    return {
+      speedPxPerSec: 44 + Math.sin(phaseTimer * 7) * 8,
+      depth: floorAtX - 4.8,
+      pitchRad: terrainAngle,
+      mantleExpand: 0.78,
+      isBursting: false,
+      kickSilt: u >= 0.84 && u < 0.90,
+    };
+  }
+
+  if (preyId === 'starry_skate') {
+    const glide = Math.sin(phaseTimer * 2.1);
+    return {
+      speedPxPerSec: 86 + glide * 10,
+      depth: floorAtX - 6.4 - Math.sin(phaseTimer * 1.9) * 0.55,
+      pitchRad: terrainAngle * 0.95,
+      mantleExpand: 0.5,
+      isBursting: false,
+      kickSilt: glide > 0.85,
+    };
+  }
+
+  if (preyId === 'halibut') {
+    const burst = Math.max(0, Math.sin(phaseTimer * 2.8));
+    return {
+      speedPxPerSec: 72 + burst * 40,
+      depth: floorAtX - 5.2 - Math.sin(phaseTimer * 2.2) * 0.45,
+      pitchRad: terrainAngle * 0.9,
+      mantleExpand: 0.5,
+      isBursting: burst > 0.45,
+      kickSilt: burst > 0.75,
+    };
+  }
+
+  // Demersal toothfish (and any fallback benthic fish)
+  const tailKick = Math.sin(phaseTimer * 2.4);
+  return {
+    speedPxPerSec: 94 + tailKick * 12,
+    depth: floorAtX - 8.2 - Math.sin(phaseTimer * 1.6) * 1.1,
+    pitchRad: terrainAngle * 0.65 - Math.cos(phaseTimer * 1.6) * 0.04,
+    mantleExpand: 0.5,
+    isBursting: tailKick > 0.5,
+    kickSilt: false,
+  };
+}
+
+/** Computes terrain-following seabed skimming target & strict belly clearance for a diving predator. */
+export function computeBenthicDiverTarget(
+  diver: DiverSpecies,
+  scale: number,
+  worldX: number,
+  preyDepth: number,
+  chaseT: number,
+  phaseTimer: number,
+  baseSeafloorDepth: number,
+  pxPerMeter: number
+): BenthicDiverTarget {
+  const halfLen = diver === 'whale' || diver === 'narwhal' ? 95 : 65;
+  const effectiveFloorDepth = Math.min(
+    computeSeafloorDepthAtX(baseSeafloorDepth, worldX - halfLen, pxPerMeter),
+    computeSeafloorDepthAtX(baseSeafloorDepth, worldX, pxPerMeter),
+    computeSeafloorDepthAtX(baseSeafloorDepth, worldX + halfLen, pxPerMeter)
+  );
+  const bellyClearance = getDiverBellyClearanceMeters(diver, scale, pxPerMeter);
+
+  const clampedChaseT = Math.max(0, Math.min(1, chaseT));
+  const rawLunge = Math.max(0, Math.min(1, (clampedChaseT - 0.78) / 0.22));
+  const lungeT = rawLunge * rawLunge * (3 - 2 * rawLunge);
+
+  const cruiseMargin =
+    diver === 'whale' ? 3.2 : diver === 'narwhal' ? 2.4 : diver === 'seal' ? 2.1 : 2.0;
+  const lungeMargin =
+    diver === 'whale' ? 1.0 : diver === 'narwhal' ? 0.9 : diver === 'seal' ? 0.8 : 0.7;
+  const activeMargin = cruiseMargin * (1 - lungeT) + lungeMargin * lungeT;
+
+  const maxSafeDepth = effectiveFloorDepth - (bellyClearance + activeMargin);
+
+  const heave = Math.sin(phaseTimer * 1.5) * 0.25 * (1 - lungeT);
+  const idealAbovePrey = (diver === 'whale' ? 2.6 : 1.4) * (1 - lungeT);
+  const desiredFromPrey = preyDepth - idealAbovePrey + heave;
+  const upperBandCeiling = effectiveFloorDepth - (bellyClearance + cruiseMargin + 3.0);
+  const targetDepth = Math.min(maxSafeDepth, Math.max(upperBandCeiling, desiredFromPrey));
+
+  const lookAheadSlope = computeSeafloorSlopeAtX(worldX + halfLen * 0.35);
+  const terrainAngle = Math.atan(lookAheadSlope);
+  const lungePitchDown = lungeT * (diver === 'whale' ? 0.11 : 0.14);
+  const targetPitchRad = Math.max(-0.18, Math.min(0.22, terrainAngle + lungePitchDown));
+
+  return {
+    targetDepth,
+    maxSafeDepth,
+    targetPitchRad,
+    effectiveFloorDepth,
+    isLunging: lungeT > 0.08,
+  };
+}

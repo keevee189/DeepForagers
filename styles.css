@@ -1613,6 +1613,155 @@ html, body {
   box-shadow: 0 14px 34px rgba(108, 99, 255, 0.48);
 }
 
+.start-btn.episode-cta {
+  background: linear-gradient(135deg, #06b6d4, #5bf5c8);
+  color: #031520;
+  box-shadow: 0 10px 28px rgba(91, 245, 200, 0.28);
+}
+
+.start-btn.episode-cta:hover {
+  box-shadow: 0 14px 34px rgba(91, 245, 200, 0.44);
+}
+
+/* Polar Experience Tabs & Rare Ocean Episode Cards */
+.exp-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(176, 224, 255, 0.14);
+  margin-bottom: 14px;
+}
+
+.compact-exp-tabs {
+  margin-bottom: 12px;
+}
+
+.exp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  border-radius: 10px;
+  padding: 7px 14px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.exp-tab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.exp-tab.active {
+  background: rgba(56, 232, 255, 0.16);
+  color: #ecfeff;
+  box-shadow: 0 0 16px rgba(56, 232, 255, 0.16);
+}
+
+.exp-badge {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  color: #031520;
+  background: linear-gradient(135deg, #f5b942, #fde68a);
+}
+
+.exp-panel.hidden {
+  display: none;
+}
+
+.episode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.episode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(176, 224, 255, 0.16);
+  border-radius: 16px;
+  padding: 13px 14px;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.episode-card:hover {
+  transform: translateY(-1px);
+  background: rgba(56, 232, 255, 0.08);
+  border-color: rgba(176, 224, 255, 0.36);
+}
+
+.episode-card.active {
+  background: rgba(56, 232, 255, 0.13);
+  border-color: rgba(56, 232, 255, 0.65);
+  box-shadow: 0 0 22px rgba(56, 232, 255, 0.18);
+}
+
+.ep-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ep-emoji {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.ep-pill {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+  background: rgba(56, 232, 255, 0.14);
+  border: 1px solid rgba(56, 232, 255, 0.3);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.ep-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ep-sub {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.ep-teaser {
+  margin-top: 10px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(176, 224, 255, 0.14);
+}
+
 .summary-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2216,7 +2365,8 @@ html, body {
   .action-pill {
     padding: 9px 10px;
   }
-  .diver-buttons {
+  .diver-buttons,
+  .episode-grid {
     grid-template-columns: 1fr;
   }
   .welcome-dock {

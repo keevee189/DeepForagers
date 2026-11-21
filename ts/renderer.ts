@@ -1,7 +1,11 @@
 // Rich, colorful HTML5 Canvas renderer for Deep Dive Antarctica
 
+import { computeSeafloorRidgeOffsetPx } from './data.js';
 import type {
+  BrinicleState,
   CreatureInstance,
+  HoveredTarget,
+  HydrothermalState,
   Particle,
   PopupCallout,
   PreyInstance,
@@ -276,9 +280,42 @@ export class OceanRenderer {
       this._drawNarwhalLaserCone(ctx, whale, heroPos.x, heroPos.y, isBuzz);
     }
 
-    // 6.5 Antarctic Continental-Shelf Seafloor (when hunting benthic prey)
+    // 6.5 Antarctic Continental-Shelf Seafloor (when hunting benthic prey or exploring bottom episodes)
     if (state.seafloorDepth !== null) {
-      this._drawSeafloor(ctx, width, height, state.seafloorDepth, cameraX, cameraDepth, pxPerMeter, time);
+      this._drawSeafloor(
+        ctx,
+        width,
+        height,
+        state.seafloorDepth,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        state.episode?.kind === 'hydrothermal'
+      );
+    }
+
+    // 6.75 Rare Ocean Phenomenon Staging (Brinicle Ice Chimney or Hydrothermal Black Smokers)
+    if (state.episode?.kind === 'brinicle') {
+      this._drawBrinicleEpisode(
+        ctx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time
+      );
+    } else if (state.episode?.kind === 'hydrothermal') {
+      this._drawHydrothermalEpisode(
+        ctx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time
+      );
     }
 
     // 7. Wildlife Creatures
@@ -340,7 +377,7 @@ export class OceanRenderer {
     if (surfaceY > -60 && surfaceY < height + 60) {
       this._drawSurfaceWaves(ctx, width, surfaceY, time);
     }
-    if ((state.diver === 'weddell' || state.diver === 'narwhal') && surfaceY > -220 && surfaceY < height + 120) {
+    if ((state.diver === 'weddell' || state.diver === 'narwhal' || state.episode?.kind === 'brinicle') && surfaceY > -220 && surfaceY < height + 120) {
       this._drawFastIceCeiling(ctx, width, surfaceY, diverX, time);
     }
 
@@ -2257,8 +2294,9 @@ export class OceanRenderer {
     ctx.save();
     ctx.translate(x, y);
     if (prey.facing < 0) ctx.scale(-1, 1);
+    if (prey.angle) ctx.rotate(prey.angle);
 
-    const bob = Math.sin(time * 3.5) * 4;
+    const bob = prey.data.habitat === 'benthic' ? 0 : Math.sin(time * 3.5) * 4;
     ctx.translate(0, bob);
 
     const deepBoost = prey.depth > 600 ? Math.min(1, (prey.depth - 600) / 500) : 0;
@@ -2356,59 +2394,90 @@ export class OceanRenderer {
       ctx.arc(-9, -2.5, eyeR * 0.45, 0, Math.PI * 2);
       ctx.fill();
     } else if (id === 'starry_skate') {
-      const flap = Math.sin(time * 4.5) * 8;
+      const flap = Math.sin(time * 4.5) * 6;
       ctx.fillStyle = prey.data.color;
       ctx.beginPath();
-      ctx.moveTo(32, 0);
-      ctx.quadraticCurveTo(6, -34 + flap, -16, -6);
+      ctx.moveTo(34, 0);
+      ctx.quadraticCurveTo(6, -24 + flap, -16, -5);
       ctx.lineTo(-42, 0);
-      ctx.lineTo(-16, 6);
-      ctx.quadraticCurveTo(6, 34 - flap, 32, 0);
+      ctx.lineTo(-16, 5);
+      ctx.quadraticCurveTo(6, 24 - flap, 34, 0);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = prey.data.accent;
       const spots: ReadonlyArray<readonly [number, number]> = [
-        [-4, -10],
-        [8, -7],
-        [4, 9],
-        [-6, 11],
+        [-4, -7],
+        [8, -5],
+        [4, 6],
+        [-6, 8],
         [14, 0],
       ];
       for (const [sx, sy] of spots) {
         ctx.beginPath();
-        ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+        ctx.arc(sx, sy, 2.0, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (id === 'deep_octopus') {
-      ctx.strokeStyle = prey.data.color;
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 5 - 0.5) * 1.4;
+      if (prey.hopJetting) {
+        // Sleek, streamlined jet-hop posture with trailing ripple arms behind
+        ctx.strokeStyle = prey.data.color;
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+          const yOff = (i - 2.5) * 3.2;
+          const wave = Math.sin(time * 9 + i * 0.9) * 5;
+          ctx.beginPath();
+          ctx.moveTo(-10, yOff * 0.6);
+          ctx.quadraticCurveTo(-24, yOff + wave, -40, yOff * 1.1 - wave * 0.8);
+          ctx.stroke();
+        }
+        ctx.fillStyle = prey.data.color;
         ctx.beginPath();
-        ctx.moveTo(-4, 6);
-        ctx.quadraticCurveTo(
-          -18 + Math.cos(ang) * 8,
-          18 + Math.sin(time * 5 + i) * 7,
-          -28 + i * 10,
-          26 + Math.cos(time * 4 + i) * 6
-        );
-        ctx.stroke();
+        ctx.ellipse(4, 0, 21, 11.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(11, -4, 3.1, 0, Math.PI * 2);
+        ctx.arc(11, 4, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(11.8, -4, 1.6, 0, Math.PI * 2);
+        ctx.arc(11.8, 4, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Seabed crawl posture: subtly breathing rounded mantle & arms gripping silt
+        const swell = 0.92 + (prey.mantleExpand ?? 0.7) * 0.16;
+        ctx.strokeStyle = prey.data.color;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 5 - 0.5) * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-4, 6);
+          ctx.quadraticCurveTo(
+            -18 + Math.cos(ang) * 8,
+            16 + Math.sin(time * 4.5 + i) * 4,
+            -26 + i * 9.5,
+            22 + Math.cos(time * 3.8 + i) * 3
+          );
+          ctx.stroke();
+        }
+        ctx.fillStyle = prey.data.color;
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 17 * swell, 18 / Math.sqrt(swell), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(-6, 0, 3.5, 0, Math.PI * 2);
+        ctx.arc(6, 0, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(-6, 0, 1.8, 0, Math.PI * 2);
+        ctx.arc(6, 0, 1.8, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fillStyle = prey.data.color;
-      ctx.beginPath();
-      ctx.ellipse(0, -4, 18, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(-6, 0, 3.5, 0, Math.PI * 2);
-      ctx.arc(6, 0, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#111';
-      ctx.beginPath();
-      ctx.arc(-6, 0, 1.8, 0, Math.PI * 2);
-      ctx.arc(6, 0, 1.8, 0, Math.PI * 2);
-      ctx.fill();
     } else if (id === 'halibut') {
       // Benthic Arctic Greenland Halibut (diamond flatfish silhouette)
       const tail = Math.sin(time * 5.2) * 5;
@@ -2540,7 +2609,10 @@ export class OceanRenderer {
       k === 'comb_jelly' ||
       k === 'sea_spider' ||
       k === 'krill' ||
-      k === 'dumbo';
+      k === 'dumbo' ||
+      k === 'sea_star' ||
+      k === 'sea_urchin' ||
+      k === 'yeti_crab';
     if (!isUprightOrRadial) {
       const pitch =
         c.visualPitch ??
@@ -3028,116 +3100,153 @@ export class OceanRenderer {
         ctx.stroke();
       }
       ctx.shadowBlur = 0;
-    } else if (k === 'elephant_seal') {
-      const wag = Math.sin(t * 4) * 5;
-      ctx.fillStyle = '#8a7967';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 28, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#6e6052';
-      ctx.beginPath();
-      ctx.arc(24, -1, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-24, 0);
-      ctx.lineTo(-38, -9 + wag);
-      ctx.lineTo(-38, 9 + wag);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(27, -3, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (k === 'sperm_whale') {
-      const tail = Math.sin(t * 3) * 5;
-      ctx.fillStyle = '#3b506e';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 52, 17, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(14, -17, 38, 28);
-      ctx.beginPath();
-      ctx.moveTo(-48, 0);
-      ctx.lineTo(-66, -15 + tail);
-      ctx.lineTo(-60, tail * 0.4);
-      ctx.lineTo(-66, 15 + tail);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.arc(28, 3, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (k === 'beluga') {
-      // Snowy-white Arctic Beluga Whale (rounded melon, no dorsal fin)
-      const tail = Math.sin(t * 4) * 5;
-      ctx.fillStyle = '#eef8ff';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 34, 12.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(27, -2, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-30, 0);
-      ctx.lineTo(-46, -11 + tail);
-      ctx.lineTo(-41, tail * 0.3);
-      ctx.lineTo(-46, 11 + tail);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(29, -1, 2, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (k === 'greenland_shark') {
-      // Slow-gliding 400-year-old Arctic Greenland Shark
-      const tail = Math.sin(t * 1.8) * 5;
-      ctx.fillStyle = '#53606e';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 44, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-4, -11);
-      ctx.lineTo(-14, -22);
-      ctx.lineTo(-18, -10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-40, 0);
-      ctx.lineTo(-58, -14 + tail);
-      ctx.lineTo(-50, 2 + tail * 0.4);
-      ctx.lineTo(-55, 11 + tail);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#cbd5e1';
-      ctx.beginPath();
-      ctx.arc(32, -2, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (k === 'ringed_seal') {
-      // Small Arctic Ringed Seal
-      const swim = Math.sin(t * 5) * 3.5;
-      ctx.fillStyle = '#7b8a99';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 22, 8.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(20, -1, 6.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(226, 240, 252, 0.55)';
+    } else if (k === 'sea_star') {
+      // 5-armed Antarctic Coral-Red Sea Star + crystalline frost halo when reached by Brinicle
+      const sway = Math.sin(t * 1.4) * 0.04;
+      ctx.fillStyle = '#fb7185';
+      ctx.strokeStyle = '#fda4af';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(-4, -1, 3.2, 0, Math.PI * 2);
-      ctx.arc(6, 1, 2.8, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#5e6d7d';
-      ctx.beginPath();
-      ctx.moveTo(-20, 0);
-      ctx.lineTo(-30, -5 + swim);
-      ctx.lineTo(-30, 5 + swim);
+      for (let i = 0; i < 10; i++) {
+        const ang = (i * Math.PI) / 5 - Math.PI / 2 + sway;
+        const r = i % 2 === 0 ? 15 : 6.2;
+        const px = Math.cos(ang) * r;
+        const py = Math.sin(ang) * r * 0.56;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fecdd3';
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      const frozen = c.frozenProgress ?? 0;
+      if (frozen > 0.05) {
+        ctx.strokeStyle = `rgba(186, 246, 255, ${0.85 * frozen})`;
+        ctx.fillStyle = `rgba(190, 246, 255, ${0.28 * frozen})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 17, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (k === 'sea_urchin') {
+      // Spiny Antarctic Sea Urchin
+      ctx.strokeStyle = '#e9d5ff';
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i < 11; i++) {
+        const ang = -Math.PI + (i / 10) * Math.PI;
+        const len = 13 + (i % 2) * 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * 5, Math.sin(ang) * 3);
+        ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len * 0.72);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#9333ea';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 7.5, 5.2, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      const frozen = c.frozenProgress ?? 0;
+      if (frozen > 0.05) {
+        ctx.strokeStyle = `rgba(186, 246, 255, ${0.85 * frozen})`;
+        ctx.fillStyle = `rgba(190, 246, 255, ${0.26 * frozen})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, -1, 16, 10.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (k === 'yeti_crab') {
+      // Fluffy Antarctic Yeti ("Hoff") Crab waving bacteria-farming hairy claws
+      const wave = Math.sin(t * 4.2) * 3.5;
+      // Legs
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.8;
+      for (let side = -1; side <= 1; side += 2) {
+        for (let leg = 0; leg < 3; leg++) {
+          ctx.beginPath();
+          ctx.moveTo(side * 5, leg * 2 - 2);
+          ctx.lineTo(side * 12, leg * 3 + 2);
+          ctx.stroke();
+        }
+      }
+      // Creamy fluffy carapace
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8.5, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Long feathery cheliped claws farming golden bacteria
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.6;
+      for (let side = -1; side <= 1; side += 2) {
+        ctx.beginPath();
+        ctx.moveTo(side * 5, -3);
+        ctx.quadraticCurveTo(side * 14, -9 + wave, side * 12, -16 - wave * 0.4);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.72)';
+        ctx.beginPath();
+        ctx.arc(side * 12, -14 - wave * 0.3, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(22, -2, 1.7, 0, Math.PI * 2);
+      ctx.arc(-2.5, -2.5, 1.2, 0, Math.PI * 2);
+      ctx.arc(2.5, -2.5, 1.2, 0, Math.PI * 2);
       ctx.fill();
+    } else if (k === 'vent_octopus') {
+      // Pale Ghost Vent Octopus
+      const pulse = Math.sin(t * 3.5) * 2.5;
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.84)';
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(6, -3, 12, 9, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (let arm = -1.5; arm <= 1.5; arm += 1) {
+        ctx.beginPath();
+        ctx.moveTo(-2, arm * 2.4);
+        ctx.quadraticCurveTo(-14, arm * 4 + pulse * 0.4, -24, arm * 5 - pulse * 0.6);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(10, -4, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (k === 'vent_shrimp') {
+      // Thermal Vent Shrimp with glowing dorsal heat-sensing organ
+      const kick = Math.sin(t * 7) * 2.2;
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Heat-sensing bright orange dorsal photoreceptor strip
+      ctx.fillStyle = '#fb923c';
+      ctx.shadowColor = '#fb923c';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.ellipse(4, -2.1, 4.5, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(11, -1);
+      ctx.lineTo(20, -5 + kick * 0.4);
+      ctx.moveTo(-11, 0);
+      ctx.lineTo(-17, -4 + kick);
+      ctx.lineTo(-17, 4 + kick);
+      ctx.stroke();
     }
 
     ctx.restore();
@@ -3215,47 +3324,64 @@ export class OceanRenderer {
     cameraX: number,
     cameraDepth: number,
     pxPerMeter: number,
-    time: number
+    time: number,
+    isHydrothermal = false
   ): void {
     const floorY = this.depthToY(seafloorDepth, cameraDepth, pxPerMeter);
     if (floorY > height + 40) return;
 
     ctx.save();
-    // Undulating continental-shelf silt bed
+    // Undulating continental-shelf silt bed (or volcanic basaltic rift floor during Hydrothermal episode)
     ctx.beginPath();
     ctx.moveTo(0, height);
     for (let sx = 0; sx <= width + 24; sx += 24) {
       const worldX = cameraX + sx;
-      const ridge =
-        Math.sin(worldX * 0.0045) * 14 +
-        Math.cos(worldX * 0.013) * 6 +
-        Math.sin(worldX * 0.029) * 3;
+      const ridge = computeSeafloorRidgeOffsetPx(worldX);
       ctx.lineTo(sx, floorY + ridge);
     }
     ctx.lineTo(width, height);
     ctx.closePath();
 
     const bedGrad = ctx.createLinearGradient(0, floorY - 18, 0, Math.max(floorY + 120, height));
-    bedGrad.addColorStop(0, '#1e2c44');
-    bedGrad.addColorStop(0.28, '#141e30');
-    bedGrad.addColorStop(1, '#080e1a');
+    if (isHydrothermal) {
+      bedGrad.addColorStop(0, '#201924');
+      bedGrad.addColorStop(0.3, '#130f18');
+      bedGrad.addColorStop(1, '#060509');
+    } else {
+      bedGrad.addColorStop(0, '#1e2c44');
+      bedGrad.addColorStop(0.28, '#141e30');
+      bedGrad.addColorStop(1, '#080e1a');
+    }
     ctx.fillStyle = bedGrad;
     ctx.fill();
 
     // Soft pale rim light along shelf sediment
-    ctx.strokeStyle = 'rgba(148, 197, 235, 0.26)';
+    ctx.strokeStyle = isHydrothermal ? 'rgba(251, 146, 60, 0.28)' : 'rgba(148, 197, 235, 0.26)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let sx = 0; sx <= width + 24; sx += 24) {
       const worldX = cameraX + sx;
-      const ridge =
-        Math.sin(worldX * 0.0045) * 14 +
-        Math.cos(worldX * 0.013) * 6 +
-        Math.sin(worldX * 0.029) * 3;
+      const ridge = computeSeafloorRidgeOffsetPx(worldX);
       if (sx === 0) ctx.moveTo(sx, floorY + ridge);
       else ctx.lineTo(sx, floorY + ridge);
     }
     ctx.stroke();
+
+    if (isHydrothermal) {
+      // Subtle geothermal orange fissures on basalt rift floor
+      ctx.strokeStyle = `rgba(249, 115, 22, ${0.28 + 0.14 * Math.sin(time * 2.2)})`;
+      ctx.lineWidth = 1.6;
+      for (let f = -2; f <= 2; f++) {
+        const fx = width * 0.5 + f * 115;
+        ctx.beginPath();
+        ctx.moveTo(fx - 26, floorY + 26 + (f % 2) * 8);
+        ctx.lineTo(fx, floorY + 14);
+        ctx.lineTo(fx + 22, floorY + 24);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
 
     // Glass sponges & brittle stars anchored along the Antarctic shelf
     const spacing = 190;
@@ -3264,10 +3390,7 @@ export class OceanRenderer {
     for (let tile = firstTile; tile <= lastTile; tile++) {
       const worldX = tile * spacing + ((Math.abs(tile * 97) % 70) - 35);
       const sx = worldX - cameraX;
-      const ridge =
-        Math.sin(worldX * 0.0045) * 14 +
-        Math.cos(worldX * 0.013) * 6 +
-        Math.sin(worldX * 0.029) * 3;
+      const ridge = computeSeafloorRidgeOffsetPx(worldX);
       const sy = floorY + ridge + 6;
       if (sy < -40 || sy > height + 20) continue;
 
@@ -3382,6 +3505,232 @@ export class OceanRenderer {
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  /** Renders Episode 1: Super-cold sinking brine plume, hollow ice chimney & spreading seabed frost web. */
+  private _drawBrinicleEpisode(
+    ctx: CanvasRenderingContext2D,
+    ep: BrinicleState,
+    hoveredTarget: HoveredTarget | null,
+    cameraX: number,
+    cameraDepth: number,
+    pxPerMeter: number,
+    time: number
+  ): void {
+    const cx = ep.anchorX - cameraX;
+    const ceilY = this.depthToY(ep.ceilingDepth, cameraDepth, pxPerMeter);
+    const tipY = this.depthToY(ep.tipDepth, cameraDepth, pxPerMeter);
+    const floorY = this.depthToY(ep.shelfDepth, cameraDepth, pxPerMeter);
+    const colH = Math.max(12, tipY - ceilY);
+    const baseW = ep.chimneyRadiusPx;
+
+    ctx.save();
+
+    // 1. Seabed spreading frost web once chimney touches the 85m shelf
+    if (ep.touchedDown && ep.webRadiusPx > 2) {
+      const webR = ep.webRadiusPx;
+      const webGrad = ctx.createRadialGradient(cx, floorY + 2, 6, cx, floorY + 2, webR);
+      webGrad.addColorStop(0, 'rgba(226, 252, 255, 0.85)');
+      webGrad.addColorStop(0.55, 'rgba(125, 226, 255, 0.42)');
+      webGrad.addColorStop(1, 'rgba(56, 232, 255, 0)');
+      ctx.fillStyle = webGrad;
+      ctx.beginPath();
+      ctx.ellipse(cx, floorY + 4, webR, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crystalline icy branching tendrils radiating out along seabed
+      ctx.strokeStyle = 'rgba(220, 252, 255, 0.72)';
+      ctx.lineWidth = 1.7;
+      for (let side = -1; side <= 1; side += 2) {
+        ctx.beginPath();
+        ctx.moveTo(cx, floorY + 2);
+        for (let s = 1; s <= 6; s++) {
+          const dist = (webR * s) / 6;
+          const jagY = floorY + 2 + Math.sin(s * 2.1 + side + time * 0.4) * 5;
+          ctx.lineTo(cx + side * dist, jagY);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // 2. Refractive sinking super-cold brine stream descending inside the chimney core
+    ctx.strokeStyle = 'rgba(116, 242, 255, 0.62)';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    const brineEndY = ep.touchedDown ? floorY + 4 : Math.min(floorY, tipY + 24);
+    for (let py = ceilY; py <= brineEndY; py += 8) {
+      const wave = Math.sin(py * 0.08 - time * 5.2) * 3.2;
+      if (py === ceilY) ctx.moveTo(cx + wave, py);
+      else ctx.lineTo(cx + wave, py);
+    }
+    ctx.stroke();
+
+    // 3. Hollow jagged crystalline Brinicle ice sheath growing downward
+    if (ep.chapter >= 1 || ep.tipDepth > 6) {
+      const iceGrad = ctx.createLinearGradient(cx - baseW, ceilY, cx + baseW, tipY);
+      iceGrad.addColorStop(0, 'rgba(224, 250, 255, 0.78)');
+      iceGrad.addColorStop(0.5, 'rgba(146, 224, 248, 0.56)');
+      iceGrad.addColorStop(1, 'rgba(204, 248, 255, 0.74)');
+      ctx.fillStyle = iceGrad;
+      ctx.strokeStyle = 'rgba(235, 253, 255, 0.88)';
+      ctx.lineWidth = 1.6;
+
+      const segs = 12;
+      ctx.beginPath();
+      ctx.moveTo(cx - baseW * 1.15, ceilY);
+      for (let i = 1; i <= segs; i++) {
+        const frac = i / segs;
+        const wAt = baseW * (1 - frac * 0.55) + Math.sin(i * 2.7) * 3;
+        ctx.lineTo(cx - wAt, ceilY + colH * frac);
+      }
+      ctx.lineTo(cx, tipY + (ep.touchedDown ? 2 : 7));
+      for (let i = segs; i >= 1; i--) {
+        const frac = i / segs;
+        const wAt = baseW * (1 - frac * 0.55) + Math.cos(i * 2.3) * 3;
+        ctx.lineTo(cx + wAt, ceilY + colH * frac);
+      }
+      ctx.lineTo(cx + baseW * 1.15, ceilY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Hover highlight when interactive cursor rests on the Brinicle column
+    if (hoveredTarget?.kind === 'episode_feature' && hoveredTarget.featureId === 'brinicle_chimney') {
+      ctx.strokeStyle = 'rgba(91, 245, 200, 0.88)';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.ellipse(cx, ceilY + colH * 0.5, baseW + 18, Math.max(40, colH * 0.52), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Live crisp temperature & salinity physics badge
+    const badgeY = Math.min(floorY - 24, ceilY + colH * 0.45);
+    const labelText = `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`;
+    ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
+    const boxW = ctx.measureText(labelText).width + 18;
+    const boxX = cx + baseW + 18;
+    ctx.fillStyle = 'rgba(6, 20, 42, 0.86)';
+    ctx.strokeStyle = 'rgba(116, 242, 255, 0.65)';
+    ctx.lineWidth = 1.2;
+    this._roundRect(ctx, boxX, badgeY - 12, boxW, 24, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e0faff';
+    ctx.textAlign = 'left';
+    ctx.fillText(labelText, boxX + 9, badgeY + 4);
+
+    ctx.restore();
+  }
+
+  /** Renders Episode 2: 2,400m volcanic Black Smoker chimneys, buoyant sulfide plumes & golden chemosynthesis motes. */
+  private _drawHydrothermalEpisode(
+    ctx: CanvasRenderingContext2D,
+    ep: HydrothermalState,
+    hoveredTarget: HoveredTarget | null,
+    cameraX: number,
+    cameraDepth: number,
+    pxPerMeter: number,
+    time: number
+  ): void {
+    const baseScreenX = ep.anchorX - cameraX;
+    const floorY = this.depthToY(ep.seafloorDepth, cameraDepth, pxPerMeter);
+
+    ctx.save();
+
+    for (let cIdx = 0; cIdx < ep.chimneys.length; cIdx++) {
+      const ch = ep.chimneys[cIdx];
+      const cx = baseScreenX + ch.dx;
+      const topY = floorY - ch.heightPx;
+      const halfBase = ch.baseWidthPx * 0.5;
+      const halfTop = halfBase * 0.42;
+
+      // 1. Turbulent buoyant black sulfide mineral plume + neutral-buoyancy umbrella
+      const puffCount = 12;
+      for (let p = 0; p < puffCount; p++) {
+        const phase = ((time * 0.38 + p / puffCount + cIdx * 0.27) % 1);
+        const rise = phase * ep.plumeHeightPx;
+        const py = topY - rise;
+        const sway = Math.sin(time * 2.1 + p * 1.4 + cIdx) * (6 + phase * 18);
+        const spread = phase > 0.72 ? (phase - 0.72) * 85 * (p % 2 === 0 ? 1 : -1) : 0;
+        const r = 10 + phase * 34;
+        const alpha = (1 - phase) * (ch.isPrimary ? 0.62 : 0.45);
+        ctx.fillStyle = `rgba(38, 44, 58, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(cx + sway + spread, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Jagged sulfide mineral chimney silhouette
+      const chGrad = ctx.createLinearGradient(cx, topY, cx, floorY + 12);
+      chGrad.addColorStop(0, '#57534e');
+      chGrad.addColorStop(0.5, '#332f3a');
+      chGrad.addColorStop(1, '#1c1923');
+      ctx.fillStyle = chGrad;
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - halfBase, floorY + 10);
+      ctx.lineTo(cx - halfBase * 0.78, topY + ch.heightPx * 0.48);
+      ctx.lineTo(cx - halfTop, topY);
+      ctx.lineTo(cx + halfTop, topY);
+      ctx.lineTo(cx + halfBase * 0.76, topY + ch.heightPx * 0.44);
+      ctx.lineTo(cx + halfBase, floorY + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing 380°C volcanic orifice rim
+      const glow = 0.65 + 0.35 * Math.sin(time * 4.5 + cIdx);
+      ctx.fillStyle = `rgba(255, 138, 42, ${0.42 * glow})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, topY + 1, halfTop * 1.15, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3. Warm golden chemosynthetic bacteria motes around the 20°C Yeti Crab terraces
+    if (ep.bacteriaIntensity > 0.1) {
+      const moteAlpha = 0.55 * ep.bacteriaIntensity;
+      for (let m = 0; m < 18; m++) {
+        const mx = baseScreenX + Math.sin(m * 1.9 + time * 0.7) * 145;
+        const my = floorY - 12 - ((m * 17 + time * 14) % 92);
+        ctx.fillStyle = `rgba(251, 191, 36, ${moteAlpha})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.8 + (m % 3) * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Hover highlight when interactive cursor rests on the central Black Smoker chimney
+    if (hoveredTarget?.kind === 'episode_feature' && hoveredTarget.featureId === 'black_smoker') {
+      ctx.strokeStyle = 'rgba(91, 245, 200, 0.88)';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.ellipse(baseScreenX, floorY - 72, 54, 86, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Crisp pressure / non-boiling physics badge
+    const badgeText = `${ep.orificeTempC}°C • ${ep.pressureAtm} atm (No Boil!)`;
+    ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
+    const boxW = ctx.measureText(badgeText).width + 18;
+    const boxX = baseScreenX + 52;
+    const boxY = floorY - 135;
+    ctx.fillStyle = 'rgba(20, 14, 24, 0.88)';
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+    ctx.lineWidth = 1.2;
+    this._roundRect(ctx, boxX, boxY - 12, boxW, 24, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'left';
+    ctx.fillText(badgeText, boxX + 9, boxY + 4);
+
     ctx.restore();
   }
 

@@ -3,6 +3,7 @@
 import type {
   CreatureInstance,
   DiverSpecies,
+  EpisodeHazard,
   PreyInstance,
   WhaleState,
   WildlifeItem,
@@ -27,6 +28,7 @@ export interface AvoidanceContext {
   viewportWidth: number;
   heroVx?: number;     // Hero Diver horizontal velocity (px/s), defaults to 0
   heroVDepth?: number; // Hero Diver vertical velocity (m/s, +downward), defaults to 0
+  episodeHazard?: EpisodeHazard | null; // Physical phenomenon column (Brinicle / Black Smoker)
 }
 
 export type TemperamentTier =
@@ -143,6 +145,11 @@ const KIND_TEMPERAMENT_TIER: Record<WildlifeKind, TemperamentTier> = {
   jellyfish: 'passive_drifter',
   comb_jelly: 'passive_drifter',
   sea_spider: 'benthic_crawler',
+  sea_star: 'benthic_crawler',
+  sea_urchin: 'benthic_crawler',
+  yeti_crab: 'benthic_crawler',
+  vent_octopus: 'agile_prey',
+  vent_shrimp: 'agile_prey',
 };
 
 /** Returns the ecological predator-evasion temperament profile for a non-targeted wildlife species. */
@@ -327,15 +334,39 @@ export function adjustWrappedDepth(
   return bestDepth;
 }
 
+function isBenthicAnchor(kind: WildlifeKind): boolean {
+  return (
+    kind === 'sea_spider' ||
+    kind === 'sea_star' ||
+    kind === 'sea_urchin' ||
+    kind === 'yeti_crab'
+  );
+}
+
 function clampCreatureDepth(
   creature: CreatureInstance,
   minSafeDepth: number,
   seafloorDepth: number | null
 ): void {
-  if (creature.data.kind === 'sea_spider' && seafloorDepth !== null) {
-    creature.depth = seafloorDepth - 3;
-    creature.vy = 0;
-    return;
+  const k = creature.data.kind;
+  if (seafloorDepth !== null) {
+    if (k === 'sea_spider') {
+      creature.depth = seafloorDepth - 3;
+      creature.vy = 0;
+      return;
+    }
+    if (k === 'sea_star' || k === 'sea_urchin') {
+      creature.depth = seafloorDepth - 2;
+      creature.vy = 0;
+      return;
+    }
+    if (k === 'yeti_crab') {
+      const topVent = seafloorDepth - 36;
+      const botVent = seafloorDepth - 2;
+      creature.depth = Math.max(topVent, Math.min(botVent, creature.depth));
+      creature.vy = 0;
+      return;
+    }
   }
   if (creature.depth < minSafeDepth) {
     creature.depth = minSafeDepth;
@@ -946,6 +977,27 @@ export function applyMarineCollisionAvoidance(
         nudgeDepth
       );
     }
+
+    // B2. Physical Episode Hazard Corridor (Brinicle Ice Stalactite / Black Smoker Plume)
+    const hazard = ctx.episodeHazard;
+    if (hazard && !isBenthicAnchor(c.data.kind)) {
+      const withinHazardDepth =
+        c.depth >= hazard.minDepth - 6 && c.depth <= hazard.maxDepth + 6;
+      const dxHazard = c.x - hazard.x;
+      const clearDist = hazard.halfWidthPx + env.rx;
+      if (withinHazardDepth && Math.abs(dxHazard) < clearDist + 75) {
+        inComfortZone[i] = true;
+        evadingHero[i] = true;
+        const side: -1 | 1 = dxHazard >= 0 ? 1 : -1;
+        const targetVx = side * Math.max(profile.minBurstPx, (c.baseSpeed ?? 65) * 1.45);
+        const blend = 1 - Math.exp(-profile.accelRate * dt);
+        c.vx += (targetVx - c.vx) * blend;
+        c.evadeUrgency = Math.max(c.evadeUrgency ?? 0, 0.72);
+        if (Math.abs(dxHazard) < clearDist) {
+          nudgeX[i] += side * (clearDist - Math.abs(dxHazard)) * 0.85;
+        }
+      }
+    }
   }
 
   // C. Integrate Smoothly, Settle in Safe Zones & Clamp Bounds
@@ -957,10 +1009,16 @@ export function applyMarineCollisionAvoidance(
   for (let i = 0; i < n; i++) {
     const c = creatures[i];
     const profile = getSpeciesTemperament(c.data.kind);
+    const isBenthic = isBenthicAnchor(c.data.kind) && ctx.seafloorDepth !== null;
     const isActivelyEvading = evadingHero[i] || (c.evadeUrgency ?? 0) > 0.08;
 
+    const frozenSlow =
+      c.frozenProgress !== undefined && c.frozenProgress > 0
+        ? Math.max(0.06, 1 - c.frozenProgress * 0.94)
+        : 1;
     const curYield = c.yieldFactor ?? 1;
-    c.yieldFactor = Math.max(0.42, Math.min(1, curYield + (targetYield[i] - curYield) * yieldLerp));
+    const rawTargetYield = Math.min(targetYield[i], frozenSlow);
+    c.yieldFactor = Math.max(0.06, Math.min(1, curYield + (rawTargetYield - curYield) * yieldLerp));
 
     if (!isActivelyEvading && c.baseSpeed !== undefined && c.baseSpeed > 0) {
       const sign = c.vx < 0 ? -1 : 1;
@@ -968,23 +1026,27 @@ export function applyMarineCollisionAvoidance(
       c.vx = sign * (curSpeed + (c.baseSpeed - curSpeed) * speedRecRate);
     }
 
-    c.vy += steerVy[i] * dt;
-    if (!inComfortZone[i] && !isActivelyEvading) {
-      const minBand = c.data.minDepth - 18;
-      const maxBand = c.data.maxDepth + 18;
-      if (c.depth < minBand) {
-        c.vy += Math.min(8, (minBand - c.depth) * 0.6) * dt;
-      } else if (c.depth > maxBand) {
-        c.vy -= Math.min(8, (c.depth - maxBand) * 0.6) * dt;
+    if (!isBenthic) {
+      c.vy += steerVy[i] * dt;
+      if (!inComfortZone[i] && !isActivelyEvading) {
+        const minBand = c.data.minDepth - 18;
+        const maxBand = c.data.maxDepth + 18;
+        if (c.depth < minBand) {
+          c.vy += Math.min(8, (minBand - c.depth) * 0.6) * dt;
+        } else if (c.depth > maxBand) {
+          c.vy -= Math.min(8, (c.depth - maxBand) * 0.6) * dt;
+        }
       }
-    }
 
-    if (!evadingHero[i]) {
-      c.vy *= vyDamping;
-    }
+      if (!evadingHero[i]) {
+        c.vy *= vyDamping;
+      }
 
-    const maxVyMeters = (isActivelyEvading ? Math.max(120, profile.maxEvadeVyPx) : 120) / ctx.pxPerMeter;
-    c.vy = Math.max(-maxVyMeters, Math.min(maxVyMeters, c.vy));
+      const maxVyMeters = (isActivelyEvading ? Math.max(120, profile.maxEvadeVyPx) : 120) / ctx.pxPerMeter;
+      c.vy = Math.max(-maxVyMeters, Math.min(maxVyMeters, c.vy));
+    } else {
+      c.vy = 0;
+    }
 
     c.x += c.vx * c.yieldFactor * dt + nudgeX[i];
     c.depth += c.vy * dt + nudgeDepth[i];

@@ -21,6 +21,7 @@
     "ts/audio.ts",
     "ts/renderer.ts",
     "ts/steering.ts",
+    "ts/episodes.ts",
     "tests/**/*.ts"
   ]
 }

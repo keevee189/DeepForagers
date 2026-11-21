@@ -279,4 +279,73 @@ export class OceanAudio {
     ping.start(now + 0.015);
     ping.stop(now + 0.21);
   }
+
+  /** Synthesizes a crisp underwater ice crystal crack during Antarctic Brinicle formation. */
+  public playIceCrack(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = this._createNoiseBuffer(0.24);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(1900, now);
+
+    const nGain = this.ctx.createGain();
+    nGain.gain.setValueAtTime(0.001, now);
+    nGain.gain.linearRampToValueAtTime(0.11, now + 0.012);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+    src.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(this.ctx.destination);
+    src.start(now);
+
+    const ping = this.ctx.createOscillator();
+    const pGain = this.ctx.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(2200, now);
+    ping.frequency.exponentialRampToValueAtTime(1320, now + 0.24);
+    pGain.gain.setValueAtTime(0.001, now);
+    pGain.gain.linearRampToValueAtTime(0.06, now + 0.015);
+    pGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    ping.connect(pGain);
+    pGain.connect(this.ctx.destination);
+    ping.start(now);
+    ping.stop(now + 0.27);
+  }
+
+  /** Synthesizes a delicate crystalline frost shimmer as the brinicle seabed web grows. */
+  public playFrostShimmer(): void {
+    this._playNotes([1568, 2093, 2637], 'sine', 0.085, 0.035, 0.24);
+  }
+
+  /** Synthesizes the deep, turbulent abyssal hydrothermal vent mineral plume rumble. */
+  public playVentRumble(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.9;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this._createNoiseBuffer(dur);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(160, now);
+    filter.frequency.linearRampToValueAtTime(95, now + dur);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.08, now + 0.18);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(now);
+  }
+
+  /** Synthesizes warm mineral bubbles for hydrothermal Yeti Crab chemosynthesis plumes. */
+  public playMineralShimmer(): void {
+    this._playNotes([660, 880, 1175], 'triangle', 0.095, 0.032, 0.28);
+  }
 }

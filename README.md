@@ -1,6 +1,6 @@
-# 🐋 DeepForagers — Polar Deep Divers
+# 🐋 DeepForagers — Polar Ocean Explorer
 
-**DeepForagers** is an interactive educational exhibit where you can follow four extraordinary polar deep-diving champions — a **Bull Sperm Whale**, a **Bull Southern Elephant Seal**, an under-ice **Weddell Seal**, and an **Arctic Narwhal** — on real foraging dives or dedicated sleep dives across the Antarctic and Arctic oceans. Watch your chosen diver launch (a towering Sperm Whale breach + 45° blowhole spout, an Elephant Seal surface porpoise, a Weddell Seal slipping through a glowing turquoise fast-ice breathing hole, or a Narwhal diving beneath the emerald Aurora Borealis!) and plunge through sunlit waters into the Twilight and Midnight Zones — with a live transparent X-ray view showing collapsing lungs, slow-motion heartbeats (down to 6–14 bpm!), heart-rate-coupled oxygen burn, a live **Simulated Dive Clock**, waxy spermaceti cooling, core-only blood flow, the Weddell Seal's contracting **Spleen Oxygen Turbo**, and the Narwhal's **10-Million-Nerve Sensory Tusk** and **5° Laser-Beam Sonar**! Every foraging dive launches a **multi-prey hunting bout (`2–4` catches of different species at varied depths)** across benthic seafloor shelves, under-ice crevices, or deep pelagic trenches (down to **1,800–2,388 m!**) — OR a dedicated **Sleep Dive** (Elephant Seal upside-down **Sleep Spiral**, Sperm Whale vertical **Drift Sleep** pod, Weddell Seal **Breathing-Hole Float Nap**, or Narwhal **Half-Brain Ice-Lead Sleep**), alongside 20 authentic polar neighbors and a **Polar Field Guide**!
+**DeepForagers** is an interactive polar ocean exhibit spanning Earth's frozen extremes—from sea-ice shelves down to abyssal volcanic vents across Antarctic and Arctic oceans—through two experiences: follow four polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Rare Ocean Episodes**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`) and **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`!), alongside **35 discoverable species** in your **Polar Field Guide**! *(Planned future episodes are archived in [FUTURE_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/FUTURE_EPISODES.md).)*
 
 ---
 
@@ -73,7 +73,7 @@ Once the server is running, open your web browser and go to:
 - **Default URL:** `http://localhost:8123/`
 - *(If you chose another port, e.g., `8124`, open `http://localhost:8124/`.)*
 
-Choose your diver (**Bull Sperm Whale** or **Bull Elephant Seal**) and dive style (**Random Adventure**, **Typical**, **Deep/Record**, or **Sleep Dive**), then click **🚀 Start the Foraging Dive!**.
+Choose your experience on the landing dock (**Polar Deep Divers** with diver + dive profile, or **Rare Ocean Episodes** like **Antarctic Brinicle** and **Black Smokers & Yeti Crabs**), then click **Begin Ocean Adventure**!
 
 ---
 
@@ -89,6 +89,7 @@ Choose your diver (**Bull Sperm Whale** or **Bull Elephant Seal**) and dive styl
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
 | **`G`** | Open / Close the **Polar Field Guide** |
 | **`R`** | Start a **New Random Dive** immediately |
+| **`E`** | Launch / Cycle **Rare Ocean Episodes** (**Antarctic Brinicle** / **Black Smokers & Yeti Crabs**) |
 | **`D`** | **Cycle Diver** between **Sperm Whale**, **Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal** |
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
 | **`Esc`** | Close any open modal/popover/fact card, or exit Cinema Mode |
@@ -115,9 +116,11 @@ DeepForagers/
 │   ├── types.ts          # Shared interfaces, phase unions, and telemetry types
 │   ├── icons.ts          # Crisp inline SVG icon & diver silhouette library
 │   ├── data.ts           # Prey/wildlife catalogs, depth physics, and trip planner
-│   ├── audio.ts          # Web Audio API synthesizer (spouts, splashes, sonar, chimes)
-│   ├── renderer.ts       # HTML5 Canvas ocean, icebergs, X-ray whale & wildlife renderer
-│   └── app.ts            # Dive state machine, physics, interactions, and shortcuts
+│   ├── audio.ts          # Web Audio API synthesizer (spouts, splashes, sonar, ice/vent chimes)
+│   ├── steering.ts       # Marine collision avoidance, orthogonal escape & hazard evasion
+│   ├── episodes.ts       # Physics & 4-chapter state machines for Rare Ocean Episodes
+│   ├── renderer.ts       # HTML5 Canvas ocean, ice, black smokers, X-ray divers & wildlife art
+│   └── app.ts            # App controller, dive/episode orchestration, HUD & shortcuts
 ├── dist/                 # Compiled ES module output served to the browser
 └── tests/                # TypeScript test suite (node:test)
     └── simulation.test.ts

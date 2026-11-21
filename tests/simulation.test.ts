@@ -12,6 +12,8 @@ import {
   WHALE_ADAPTATIONS,
   WILDLIFE_CATALOG,
   buildDiveProfilePoints,
+  computeBenthicDiverTarget,
+  computeBenthicPreyMotion,
   computeDescentEcholocation,
   computeHuntDuration,
   computeHuntingBuzz,
@@ -21,6 +23,9 @@ import {
   computeNarwhalTuskSensitivity,
   computeOceanTemperature,
   computeOxygenDrainPerSec,
+  computeSeafloorDepthAtX,
+  computeSeafloorRidgeOffsetPx,
+  computeSeafloorSlopeAtX,
   computeSealLungVolume,
   computeSealTargetBpm,
   computeSealVasoconstriction,
@@ -32,6 +37,7 @@ import {
   computeWeddellTargetBpm,
   computeWeddellTrillStatus,
   computeWhiskerTracking,
+  getDiverBellyClearanceMeters,
   getDiverInteraction,
   getPreyCatalogForDiver,
   getZoneForDepth,
@@ -56,6 +62,19 @@ import {
   getPreyEnvelope,
   getSpeciesTemperament,
 } from '../ts/steering.js';
+import {
+  EPISODE_CATALOG,
+  computeBrineDensityExcess,
+  computeFreezingPointDepressionC,
+  computeVentThermalProfile,
+  computeWaterBoilingPoint,
+  createBrinicleEpisodeState,
+  createHydrothermalEpisodeState,
+  getEpisodeHazard,
+  maybePickRareEpisode,
+  stepBrinicleEpisode,
+  stepHydrothermalEpisode,
+} from '../ts/episodes.js';
 import type { CreatureInstance, PreyInstance, WhaleState, WildlifeItem } from '../ts/types.js';
 
 describe('Ocean Zones & Depth Physics', () => {
@@ -423,7 +442,7 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
 
   it('has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
     assert.equal(PREY_CATALOG.length, 10);
-    assert.equal(WILDLIFE_CATALOG.length, 20);
+    assert.equal(WILDLIFE_CATALOG.length, 25);
     assert.equal(WHALE_ADAPTATIONS.length, 26);
     assert.equal(DESCENT_MILESTONES.length, 7);
     assert.equal(SEAL_DESCENT_MILESTONES.length, 6);
@@ -436,11 +455,24 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
     assert.ok(PREY_CATALOG.some((p) => p.struggleLevel === 'medium'));
     assert.ok(PREY_CATALOG.some((p) => p.struggleLevel === 'epic'));
 
-    // Non-polar species replaced with authentic Southern Ocean animals
+    // Non-polar species replaced with authentic Southern Ocean & Episode Vent/Shelf animals
     assert.ok(!WILDLIFE_CATALOG.some((w) => w.id === 'vampire_squid' || w.id === 'anglerfish'));
-    for (const id of ['crabeater_seal', 'leopard_seal', 'bottlenose_whale', 'dragonfish', 'sea_spider']) {
+    for (const id of [
+      'crabeater_seal',
+      'leopard_seal',
+      'bottlenose_whale',
+      'dragonfish',
+      'sea_spider',
+      'antarctic_sea_star',
+      'antarctic_sea_urchin',
+      'yeti_crab',
+      'vent_octopus',
+      'vent_shrimp',
+    ]) {
       assert.ok(WILDLIFE_CATALOG.some((w) => w.id === id), `expected ${id} in WILDLIFE_CATALOG`);
     }
+    assert.equal(WILDLIFE_CATALOG.find((w) => w.id === 'antarctic_sea_star')?.episodeOnly, 'brinicle');
+    assert.equal(WILDLIFE_CATALOG.find((w) => w.id === 'yeti_crab')?.episodeOnly, 'hydrothermal');
 
     const orca = WILDLIFE_CATALOG.find((w) => w.id === 'orca');
     assert.ok(orca);
@@ -475,6 +507,10 @@ describe('Audio Resilience Outside Browser DOM', () => {
       audio.playSonarClick(true, 0.9);
       audio.playChime();
       audio.playVictory();
+      audio.playIceCrack();
+      audio.playFrostShimmer();
+      audio.playVentRumble();
+      audio.playMineralShimmer();
     });
   });
 });
@@ -965,5 +1001,225 @@ describe('Marine Collision Avoidance & Proximity Yielding', () => {
       });
     }
     assert.equal(sleeperFish.evadeUrgency ?? 0, 0);
+  });
+});
+
+describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
+  it('models seawater freezing-point depression and positive brine density excess', () => {
+    const normalTf = computeFreezingPointDepressionC(34);
+    const brineTf = computeFreezingPointDepressionC(115);
+    assert.ok(normalTf > -2.0 && normalTf < -1.7, `expected ~-1.87°C at 34 PSU, got ${normalTf}`);
+    assert.ok(brineTf < -6.5, `expected freezing point < -6.5°C at 115 PSU, got ${brineTf}`);
+
+    const ambientExcess = computeBrineDensityExcess(34, -1.9);
+    const plumeExcess = computeBrineDensityExcess(115, -6.2);
+    assert.equal(ambientExcess, 0);
+    assert.ok(plumeExcess > 55, `expected strong positive density surplus (> 55 kg/m³), got ${plumeExcess}`);
+  });
+
+  it('progresses Brinicle 4-chapter lifecycle from brine rejection through seabed frost web', () => {
+    const ep = createBrinicleEpisodeState(640, 85);
+    assert.equal(ep.chapter, 0);
+    assert.equal(ep.touchedDown, false);
+
+    let touchedNowCount = 0;
+    let maxWeb = 0;
+    for (let step = 0; step < 90; step++) {
+      const res = stepBrinicleEpisode(ep, 1.0);
+      if (res.touchedDownNow) touchedNowCount += 1;
+      maxWeb = Math.max(maxWeb, ep.webRadiusPx);
+    }
+
+    assert.equal(touchedNowCount, 1, 'touchdown event should fire exactly once');
+    assert.equal(ep.completed, true);
+    assert.equal(ep.chapter, 3);
+    assert.equal(ep.tipDepth, 85);
+    assert.ok(maxWeb > 250, `expected spreading seabed frost web (> 250 px), got ${maxWeb}`);
+  });
+
+  it('models high-pressure water boiling suppression (no steam at 241 atm) and vent Goldilocks zones', () => {
+    const surface = computeWaterBoilingPoint(1);
+    const mid = computeWaterBoilingPoint(100);
+    const abyss = computeWaterBoilingPoint(241);
+
+    assert.equal(surface.boilingPointC, 100);
+    assert.equal(surface.isSupercritical, false);
+    assert.ok(mid.boilingPointC > 280 && mid.isSupercritical === false);
+    assert.equal(abyss.isSupercritical, true);
+
+    const orifice = computeVentThermalProfile(4, 5);
+    const yetiFlank = computeVentThermalProfile(60, 20);
+    const farAbyss = computeVentThermalProfile(320, 40);
+    assert.equal(orifice.tempC, 380);
+    assert.ok(yetiFlank.tempC >= 12 && yetiFlank.tempC <= 45, `expected warm Yeti Crab mixing zone, got ${yetiFlank.tempC}`);
+    assert.ok(farAbyss.tempC < 2.5, `expected abyssal cooling far from vent, got ${farAbyss.tempC}`);
+  });
+
+  it('progresses Hydrothermal 4-chapter lifecycle and configures Yeti Crab / Black Smoker state', () => {
+    const ep = createHydrothermalEpisodeState(640, 2400);
+    assert.equal(ep.chimneys.length, 3);
+    assert.equal(ep.pressureAtm, 241);
+    assert.ok(EPISODE_CATALOG.hydrothermal.chapters.length === 4);
+    assert.ok(EPISODE_CATALOG.brinicle.chapters.length === 4);
+
+    for (let step = 0; step < 90; step++) {
+      stepHydrothermalEpisode(ep, 1.0);
+    }
+
+    assert.equal(ep.completed, true);
+    assert.equal(ep.chapter, 3);
+    assert.equal(ep.bacteriaIntensity, 1);
+  });
+
+  it('steers ambient swimming fish horizontally clear of Brinicle and Black Smoker hazards', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'icefish') ?? WILDLIFE_CATALOG[0];
+    const brinicle = createBrinicleEpisodeState(600, 85);
+    brinicle.tipDepth = 85;
+    brinicle.chimneyRadiusPx = 22;
+    const hazard = getEpisodeHazard(brinicle);
+    assert.ok(hazard !== null);
+
+    const swimmer = makeTestCreature({ ...fishData, minDepth: 20, maxDepth: 70 }, 560, 45, 75);
+    const farSeal = makeTestWhale({ x: 200, depth: 20 });
+
+    for (let step = 0; step < 90; step++) {
+      applyMarineCollisionAvoidance([swimmer], {
+        dt: 1 / 60,
+        pxPerMeter: 4.5,
+        diver: 'weddell',
+        whale: farSeal,
+        prey: null,
+        seafloorDepth: 85,
+        cameraX: 0,
+        viewportWidth: 1200,
+        heroVx: 0,
+        heroVDepth: 0,
+        episodeHazard: hazard,
+      });
+    }
+
+    const env = getCreatureEnvelope(swimmer, 4.5);
+    assert.ok(
+      Math.abs(swimmer.x - hazard.x) >= hazard.halfWidthPx + env.rx - 2,
+      `expected swimmer (${swimmer.x}) clear of brinicle hazard at ${hazard.x}`
+    );
+  });
+
+  it('triggers rare surprise episodes only for region-matched Antarctic divers below 12% threshold', () => {
+    assert.equal(maybePickRareEpisode('weddell', () => 0.05), 'brinicle');
+    assert.equal(maybePickRareEpisode('seal', () => 0.05), 'hydrothermal');
+    assert.equal(maybePickRareEpisode('whale', () => 0.05), 'hydrothermal');
+    assert.equal(maybePickRareEpisode('narwhal', () => 0.01), null);
+    assert.equal(maybePickRareEpisode('weddell', () => 0.2), null);
+  });
+});
+
+describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', () => {
+  it('computes bounded seafloor ridges and exact analytic terrain slope matching finite differences', () => {
+    const pxPerMeter = 4.5;
+    const baseDepth = 900;
+    const eps = 0.01;
+
+    for (let x = -400; x <= 2000; x += 37) {
+      const offsetPx = computeSeafloorRidgeOffsetPx(x);
+      assert.ok(Math.abs(offsetPx) <= 23.0001, `ridge offset ${offsetPx} out of [-23, 23]`);
+
+      const dAtX = computeSeafloorDepthAtX(baseDepth, x, pxPerMeter);
+      assert.ok(Math.abs(dAtX - (baseDepth + offsetPx / pxPerMeter)) < 1e-9);
+
+      const analyticSlope = computeSeafloorSlopeAtX(x);
+      const numericSlope =
+        (computeSeafloorRidgeOffsetPx(x + eps) - computeSeafloorRidgeOffsetPx(x - eps)) /
+        (2 * eps);
+      assert.ok(
+        Math.abs(analyticSlope - numericSlope) < 1e-4,
+        `slope mismatch at x=${x}: analytic=${analyticSlope} numeric=${numericSlope}`
+      );
+    }
+  });
+
+  it('models deep_octopus crawl + low jet-hop cycle and smooth benthic fish/skate terrain hugging', () => {
+    const pxPerMeter = 4.5;
+    const baseFloor = 914;
+    const floorAt500 = computeSeafloorDepthAtX(baseFloor, 500, pxPerMeter);
+
+    // Phase u < 0.36 -> seabed crawl
+    const crawl = computeBenthicPreyMotion('deep_octopus', 500, 0.2, baseFloor, pxPerMeter);
+    assert.equal(crawl.isBursting, false);
+    assert.ok(crawl.speedPxPerSec < 55);
+    assert.ok(Math.abs(crawl.depth - (floorAt500 - 4.8)) < 1e-6);
+
+    // Phase u ~ 0.60 -> mid jet-hop apex
+    const hopApex = computeBenthicPreyMotion('deep_octopus', 500, 2.15 * 0.6, baseFloor, pxPerMeter);
+    assert.equal(hopApex.isBursting, true);
+    assert.ok(hopApex.speedPxPerSec > 110);
+    assert.ok(hopApex.depth < floorAt500 - 8.5 && hopApex.depth > floorAt500 - 10.0);
+
+    // Phase u >= 0.84 -> returned to crawl on seabed
+    const landed = computeBenthicPreyMotion('deep_octopus', 500, 2.15 * 0.9, baseFloor, pxPerMeter);
+    assert.equal(landed.isBursting, false);
+    assert.ok(Math.abs(landed.depth - (floorAt500 - 4.8)) < 1e-6);
+
+    // Smooth contour clearance across all benthic prey over ridges
+    for (const id of ['deep_octopus', 'starry_skate', 'halibut', 'toothfish']) {
+      for (let x = 0; x <= 1200; x += 60) {
+        const floor = computeSeafloorDepthAtX(baseFloor, x, pxPerMeter);
+        const m = computeBenthicPreyMotion(id, x, x * 0.005, baseFloor, pxPerMeter);
+        assert.ok(m.depth < floor - 4.0, `${id} clipped seafloor at x=${x}`);
+      }
+    }
+  });
+
+  it('guarantees strict belly clearance over 3-point terrain crests and smooth final suction lunge for all divers', () => {
+    const pxPerMeter = 4.5;
+    const baseFloor = 914;
+    const divers: ReadonlyArray<readonly ['whale' | 'seal' | 'weddell' | 'narwhal', number]> = [
+      ['whale', 1.08],
+      ['seal', 0.96],
+      ['weddell', 0.94],
+      ['narwhal', 1.0],
+    ];
+
+    for (const [diver, scale] of divers) {
+      const bellyClearance = getDiverBellyClearanceMeters(diver, scale, pxPerMeter);
+
+      for (let x = 0; x <= 2000; x += 25) {
+        const preyD = computeSeafloorDepthAtX(baseFloor, x + 90, pxPerMeter) - 4.8;
+        const cruise = computeBenthicDiverTarget(
+          diver,
+          scale,
+          x,
+          preyD,
+          0.2,
+          x * 0.01,
+          baseFloor,
+          pxPerMeter
+        );
+        const lunge = computeBenthicDiverTarget(
+          diver,
+          scale,
+          x,
+          preyD,
+          1.0,
+          x * 0.01,
+          baseFloor,
+          pxPerMeter
+        );
+
+        assert.equal(cruise.isLunging, false);
+        assert.equal(lunge.isLunging, true);
+        assert.ok(
+          cruise.targetDepth + bellyClearance <= cruise.effectiveFloorDepth - 1.9,
+          `${diver} belly too close during cruise at x=${x}`
+        );
+        assert.ok(
+          lunge.targetDepth + bellyClearance <= lunge.effectiveFloorDepth - 0.65,
+          `${diver} belly clipped crest during lunge at x=${x}`
+        );
+        assert.ok(lunge.maxSafeDepth > cruise.maxSafeDepth);
+        assert.ok(cruise.targetPitchRad >= -0.18 && cruise.targetPitchRad <= 0.22);
+        assert.ok(lunge.targetPitchRad >= -0.18 && lunge.targetPitchRad <= 0.22);
+      }
+    }
   });
 });

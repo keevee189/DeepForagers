@@ -1,8 +1,8 @@
-# Deep Dive Antarctica — Requirements Specification
+# DeepForagers — Polar Ocean Explorer — Requirements Specification
 
 ## 1. Project Overview & Educational Goals
 
-**Deep Dive Antarctica** is an interactive, kid-friendly web animation that lets users choose between two Antarctic deep-diving champions—a solitary **bull sperm whale** (*Physeter macrocephalus*) or a **bull Southern elephant seal** (*Mirounga leonina*)—and follow a complete foraging dive in the cold **Antarctic waters (Southern Ocean)**.
+**DeepForagers — Polar Ocean Explorer** is an interactive, kid-friendly web exhibit spanning the polar ocean extremes—from frozen sea-ice shelves to 2,400 m abyssal volcanic vents across **Antarctic (Southern Ocean)** and **Arctic (Baffin Bay)** waters—where users follow polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) with live X-Ray physiology or watch **Rare Ocean Episodes** (**The Antarctic Brinicle** and **Black Smokers & Yeti Crabs**).
 
 ### Core Objectives
 - **Educate kids** through live storytelling, visual telemetry, transparent X-Ray physiology, and interactive creature facts about every stage of an Antarctic deep-sea foraging trip.
@@ -42,7 +42,7 @@ Every foraging trip must progress smoothly through the following sequential phas
      - `'none'` (**Glacial Glass Squid**, **Whiptail Grenadier**): Quick suction slurp (`~0.08` wobble, no multi-second fight).
      - `'medium'` (**Antarctic Toothfish**, **Giant Warty Squid**, **Starry Skate**, **Deep-Sea Octopus**): Brief twisting/evasive wrestle.
      - `'epic'` (**Colossal Squid**): Dramatic unpredictable thrashing and bioluminescent ink sparks.
-   - **Benthic Seafloor Environment**: Hunting benthic prey (`toothfish`, `starry_skate`, `deep_octopus`) renders the undulating Antarctic continental-shelf seafloor with glass sponges, brittle stars, Giant Antarctic Sea Spiders, and kicked-up silt clouds.
+   - **Benthic Seafloor Environment**: Hunting benthic prey (`toothfish`, `starry_skate`, `deep_octopus`, `halibut`) renders the undulating continental-shelf seafloor with glass sponges, brittle stars, and Giant Antarctic Sea Spiders. Divers flare smoothly before reaching the bottom and perform terrain-following seafloor skimming with a 3-point ridge-crest belly clearance clamp (`computeBenthicDiverTarget`), dipping down only in a smooth final suction-lunge (`chaseT >= 0.78`) with targeted silt clouds—while benthic octopuses alternate between crawling along the seabed contour and low jet-hops (`computeBenthicPreyMotion`), starry skates glide cleanly along the mud, and Greenland halibut use terrain-hugging burst-glides.
    - **Multi-Prey Foraging Bouts (`2–4` Catches per Dive)**:
      - Every foraging dive selects **`2` to `4` distinct prey species** (`stops`), each hunted at its own realistic depth (`400–2,388 m`) so no two catches repeat the same species in a single dive.
      - Between catches, the diver enters `'REPOSITIONING'`—both diving deeper to benthic/midnight layers and **climbing upward closer toward the surface** (including shallower `~165–310 m` surface-approach excursions into sunlit waters before descending to the next target, creating W-shaped / stepped dive profiles).
@@ -122,11 +122,11 @@ All **17 non-prey Antarctic neighbors** populate their natural polar depth range
 - **Crown Bioluminescent Jelly**: Pulses neon purple and cyan "burglar alarm" rings.
 - **Sibling Deep Divers**: Other Bull Sperm Whales and Sleeping Bull Elephant Seals cruising their overlapping Antarctic ranges.
 
-### Marine Collision Avoidance & Orthogonal Predator Evasion
-- **Pairwise Proximity Yielding**: Non-targeted wildlife predict head-on/close approaches via elliptical bounding envelopes, gently yield speed, and glide vertically clear without overlapping bodies or snapping horizontal facing.
-- **Velocity-Aware Orthogonal Corridor Escape**: Ambient wildlife (`state.creatures`) project the moving Hero Diver's swept forward corridor (`heroVx`, `heroVDepth`), commit to the safest open-water flank (respecting surface/fast-ice ceilings and continental-shelf seafloors without direction jitter), and peel off **orthogonally (~80°–110°)** into a calm lateral safe zone rather than racing straight ahead along the diver's path.
-- **Safe-Zone Settling & Calm Sleep**: Once clear of the corridor or alongside a stationary sleeping diver, evasion decays smoothly back to each species' natural cruise speed (`baseSpeed`) and preferred depth band.
-- **Ecological Temperament Tiers & Swim Pitch**: Agile fish, penguins, and small seals peel away briskly, apex neighbors (`orca`, `leopard_seal`, `beluga`) curve smoothly, fellow giants/sharks yield calmly, passive drifters glide gently aside, benthic sea spiders sidestep along the seafloor, and streamlined swimmers tilt up to `±31°` along their escape trajectory while chased Target Prey (`state.prey`) hunting behavior remains unaffected.
+- **Marine Collision Avoidance & Orthogonal Predator Evasion**: Non-targeted wildlife predict head-on/close approaches via elliptical bounding envelopes, gently yield speed, and glide vertically clear without overlapping bodies or snapping horizontal facing. Ambient wildlife (`state.creatures`) project the moving Hero Diver's swept forward corridor (`heroVx`, `heroVDepth`), commit to the safest open-water flank, peel off orthogonally (~80°–110°) into a calm safe zone, relax smoothly to `baseSpeed` once clear or beside sleeping divers, scale reactivity across 5 ecological temperament tiers, and tilt up to `±0.55 rad` while swimming.
+- **Rare Ocean Episodes & Explorer Landing Experience**:
+  - Dedicated 2-tab **Polar Ocean Explorer** onboarding & completion experience (`Polar Deep Divers` vs `Rare Ocean Episodes`), plus `E` shortcut and a ~12% region-matched surprise encounter inside `Random Adventure`.
+  - **Episode 1 — The Antarctic Brinicle (`0–85 m`, ~90 s)**: Real freezing-point depression (`-1.9°C` → `-6.2°C` at `115 PSU`) and salinity density excess sink super-cold brine beneath fast ice, growing a hollow crystal ice chimney to the seabed and spreading a frost web across slow **Antarctic Sea Stars** & **Antarctic Sea Urchins** while agile fish and our **Weddell Seal** steer clear.
+  - **Episode 2 — Antarctic Hydrothermal "Black Smokers" & Yeti Crabs (`2,400 m`, `241 atm`, ~90 s)**: Real Clausius–Clapeyron high-pressure boiling suppression demonstrates why **`380°C` volcanic water never boils into steam at `241 atm`**, illuminating **Antarctic Yeti ("Hoff") Crabs** farming bacteria along `~20°C` flanks alongside **Ghost Vent Octopuses** and **Thermal Vent Shrimp** (plus saved roadmap for future episodes in [FUTURE_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/FUTURE_EPISODES.md)).
 
 ---
 

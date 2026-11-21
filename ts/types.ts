@@ -6,9 +6,11 @@ export type PolarRegion = 'antarctic' | 'arctic' | 'both';
 export type HoveredTarget =
   | { kind: 'hero' }
   | { kind: 'prey' }
-  | { kind: 'creature'; creatureId: string };
+  | { kind: 'creature'; creatureId: string }
+  | { kind: 'episode_feature'; featureId: 'brinicle_chimney' | 'black_smoker' };
 
-export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep';
+export type RareEpisodeId = 'brinicle' | 'hydrothermal';
+export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
   | 'IDLE'
@@ -82,7 +84,12 @@ export type WildlifeKind =
   | 'sperm_whale'
   | 'beluga'
   | 'greenland_shark'
-  | 'ringed_seal';
+  | 'ringed_seal'
+  | 'sea_star'
+  | 'sea_urchin'
+  | 'yeti_crab'
+  | 'vent_octopus'
+  | 'vent_shrimp';
 
 export interface WildlifeItem {
   id: string;
@@ -102,6 +109,7 @@ export interface WildlifeItem {
   weddellInteraction?: string;
   narwhalInteraction?: string;
   region?: PolarRegion;
+  episodeOnly?: RareEpisodeId;
 }
 
 export interface WhaleAdaptation {
@@ -154,6 +162,25 @@ export interface PreyInstance {
   inked: boolean;
   mantleExpand: number;
   lastJetBurst: boolean;
+  angle?: number;
+  hopJetting?: boolean;
+}
+
+export interface BenthicPreyMotion {
+  speedPxPerSec: number;
+  depth: number;
+  pitchRad: number;
+  mantleExpand: number;
+  isBursting: boolean;
+  kickSilt: boolean;
+}
+
+export interface BenthicDiverTarget {
+  targetDepth: number;
+  maxSafeDepth: number;
+  targetPitchRad: number;
+  effectiveFloorDepth: number;
+  isLunging: boolean;
 }
 
 export interface CreatureInstance {
@@ -170,7 +197,61 @@ export interface CreatureInstance {
   evadeSide?: -1 | 0 | 1; // Latched orthogonal escape side relative to diver velocity normal
   evadeUrgency?: number;  // Smoothed active corridor-evasion intensity (0..1)
   visualPitch?: number;   // Smoothed clamped swim pitch angle in radians (-0.55..0.55)
+  frozenProgress?: number; // 0..1 encasement halo during Antarctic Brinicle episode
 }
+
+export interface EpisodeHazard {
+  x: number;
+  minDepth: number;
+  maxDepth: number;
+  halfWidthPx: number;
+}
+
+export interface BrinicleState {
+  kind: 'brinicle';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  ceilingDepth: number;
+  shelfDepth: number;
+  brineSalinityPsu: number;
+  brineTempC: number;
+  tipDepth: number;
+  chimneyRadiusPx: number;
+  touchedDown: boolean;
+  webRadiusPx: number;
+  localTempC: number;
+  lastChapterAnnounced: number;
+}
+
+export interface VentChimneySpec {
+  dx: number;
+  heightPx: number;
+  baseWidthPx: number;
+  tempC: number;
+  isPrimary: boolean;
+}
+
+export interface HydrothermalState {
+  kind: 'hydrothermal';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  seafloorDepth: number;
+  chimneys: readonly VentChimneySpec[];
+  orificeTempC: number;
+  pressureAtm: number;
+  plumeHeightPx: number;
+  bacteriaIntensity: number;
+  localTempC: number;
+  lastChapterAnnounced: number;
+}
+
+export type EpisodeState = BrinicleState | HydrothermalState;
 
 export interface SonarWave {
   x: number;
@@ -234,6 +315,7 @@ export interface SimulationState {
   hoveredTarget: HoveredTarget | null;
   isSleepDive: boolean;
   sleepDepth: number;
+  episode: EpisodeState | null;
   targetPreyData: PreyItem;
   triggeredMilestones: Set<number | string>;
   spottedThisTrip: Set<string>;

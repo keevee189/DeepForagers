@@ -8,6 +8,8 @@ import {
   WEDDELL_DESCENT_MILESTONES,
   NARWHAL_DESCENT_MILESTONES,
   buildDiveProfilePoints,
+  computeBenthicDiverTarget,
+  computeBenthicPreyMotion,
   computeDescentEcholocation,
   computeHuntDuration,
   computeHuntingBuzz,
@@ -17,6 +19,7 @@ import {
   computeNarwhalTuskSensitivity,
   computeOceanTemperature,
   computeOxygenDrainPerSec,
+  computeSeafloorDepthAtX,
   computeSealLungVolume,
   computeSealTargetBpm,
   computeSealVasoconstriction,
@@ -35,6 +38,17 @@ import {
   pickRandomTrip,
 } from './data.js';
 import { OceanAudio } from './audio.js';
+import {
+  EPISODE_CATALOG,
+  computeBrineDensityExcess,
+  computeWaterBoilingPoint,
+  createBrinicleEpisodeState,
+  createHydrothermalEpisodeState,
+  getEpisodeHazard,
+  maybePickRareEpisode,
+  stepBrinicleEpisode,
+  stepHydrothermalEpisode,
+} from './episodes.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer } from './renderer.js';
 import {
@@ -49,6 +63,7 @@ import type {
   DiverSpecies,
   GuideTab,
   HoveredTarget,
+  RareEpisodeId,
   SimulationState,
   WhaleState,
 } from './types.js';
@@ -130,6 +145,7 @@ interface DomRefs {
   shortcutsPopover: HTMLElement;
   discoverHint: HTMLElement;
   stepActionLabel: HTMLElement;
+  stepNames: NodeListOf<HTMLElement>;
   phaseSteps: NodeListOf<HTMLElement>;
   stepLines: NodeListOf<HTMLElement>;
   mobDepth: HTMLElement;
@@ -178,8 +194,10 @@ export class SpermWhaleApp {
   private readonly discoveredPrey = new Set<string>();
   private readonly discoveredWildlife = new Set<string>();
   private tripNumber = 0;
+  private activeExperience: 'divers' | 'episodes' = 'divers';
   private selectedDiver: DiverSpecies = 'whale';
   private selectedMode: DiveMode = 'random';
+  private selectedEpisode: RareEpisodeId = 'brinicle';
   private activeGuideTab: GuideTab = 'prey';
   private activeGuideFilter = 'all';
 
@@ -190,6 +208,7 @@ export class SpermWhaleApp {
   private hintDismissed = false;
   private pausedByFactPopup = false;
   private traceSampleTimer = 0;
+  private episodeAudioTimer = 0;
   private speedMultiplier = 1;
   private readonly speeds: readonly number[] = [1, 1.5, 2];
   private speedIdx = 0;
@@ -228,6 +247,7 @@ export class SpermWhaleApp {
       diveElapsedMinutes: 0,
       isSleepDive: false,
       sleepDepth: 0,
+      episode: null,
       targetPreyData: PREY_CATALOG[0],
       triggeredMilestones: new Set(),
       spottedThisTrip: new Set(),
@@ -354,6 +374,7 @@ export class SpermWhaleApp {
       shortcutsPopover: requireElement('shortcuts-popover'),
       discoverHint: requireElement('discover-hint'),
       stepActionLabel: requireElement('step-action-label'),
+      stepNames: document.querySelectorAll<HTMLElement>('#phase-stepper .step-name'),
       phaseSteps: document.querySelectorAll<HTMLElement>('#phase-stepper .phase-step'),
       stepLines: document.querySelectorAll<HTMLElement>('#phase-stepper .step-line'),
       mobDepth: requireElement('mob-depth'),
@@ -420,11 +441,33 @@ export class SpermWhaleApp {
       });
     });
 
+    const expTabs = document.querySelectorAll<HTMLButtonElement>('.exp-tab');
+    expTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const exp = (tab.dataset.exp as 'divers' | 'episodes' | undefined) ?? 'divers';
+        this._setExperienceTab(exp);
+      });
+    });
+
+    const episodeCards = document.querySelectorAll<HTMLButtonElement>('.episode-card');
+    episodeCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const ep = (card.dataset.episode as RareEpisodeId | undefined) ?? 'brinicle';
+        this.selectedEpisode = ep;
+        episodeCards.forEach((c) => {
+          const active = c.dataset.episode === ep;
+          c.classList.toggle('active', active);
+          c.setAttribute('aria-pressed', String(active));
+        });
+        this._syncLaunchCta();
+      });
+    });
+
     const segDiverButtons = document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn');
     segDiverButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const diver = (btn.dataset.diver as DiverSpecies | undefined) ?? 'whale';
-        if (this.started && this.state.diver === diver) return;
+        if (this.started && this.state.diver === diver && !this.state.episode) return;
         this._switchDiver(diver);
       });
     });
@@ -434,13 +477,13 @@ export class SpermWhaleApp {
       this.dom.welcomeOverlay.classList.add('hidden');
       this.dom.appRoot.classList.remove('is-onboarding');
       this.started = true;
-      this.startNewTrip(this.selectedMode);
+      this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
     });
 
     this.dom.btnDiveAgain.addEventListener('click', () => {
       this.audio.init();
       this.dom.completeOverlay.classList.add('hidden');
-      this.startNewTrip(this.selectedMode);
+      this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
     });
 
     this.dom.btnNewDive.addEventListener('click', () => {
@@ -580,6 +623,17 @@ export class SpermWhaleApp {
         }
       } else if (key === 'r') {
         this.dom.btnNewDive.click();
+      } else if (key === 'e') {
+        this.audio.init();
+        const nextEp: RareEpisodeId =
+          this.state.episode?.kind === 'brinicle' ? 'hydrothermal' : 'brinicle';
+        this.selectedEpisode = nextEp;
+        this._setExperienceTab('episodes');
+        this.dom.welcomeOverlay.classList.add('hidden');
+        this.dom.completeOverlay.classList.add('hidden');
+        this.dom.appRoot.classList.remove('is-onboarding');
+        this.started = true;
+        this.startNewTrip(nextEp);
       } else if (key === 'd') {
         const order: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal'];
         const nextDiver = order[(order.indexOf(this.state.diver) + 1) % order.length];
@@ -629,23 +683,53 @@ export class SpermWhaleApp {
     this.dom.btnCinema.setAttribute('aria-pressed', String(enabled));
   }
 
+  private _setExperienceTab(exp: 'divers' | 'episodes'): void {
+    this.activeExperience = exp;
+    document.querySelectorAll<HTMLButtonElement>('.exp-tab').forEach((tab) => {
+      const isActive = tab.dataset.exp === exp;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-selected', String(isActive));
+    });
+    document.querySelectorAll<HTMLElement>('.exp-panel').forEach((panel) => {
+      panel.classList.toggle('hidden', panel.dataset.expPanel !== exp);
+    });
+    this._syncLaunchCta();
+  }
+
   private _syncLaunchCta(): void {
+    if (this.activeExperience === 'episodes') {
+      const meta = EPISODE_CATALOG[this.selectedEpisode];
+      const epLabel = `Watch ${meta.shortTitle} Episode`;
+      const epIcon = iconHtml('play');
+
+      this.dom.btnStartAdventure.innerHTML = `<span>${epLabel}</span>${epIcon}`;
+      this.dom.btnStartAdventure.classList.remove('sleep-cta');
+      this.dom.btnStartAdventure.classList.add('episode-cta');
+
+      this.dom.btnDiveAgain.innerHTML = `<span>${epLabel}</span>${epIcon}`;
+      this.dom.btnDiveAgain.classList.remove('sleep-cta');
+      this.dom.btnDiveAgain.classList.add('episode-cta');
+      return;
+    }
+
     const isSleep = this.selectedMode === 'sleep';
     const isRandom = this.selectedMode === 'random';
 
     const startLabel = isSleep
       ? 'Begin Sleep Dive'
       : isRandom
-        ? 'Begin Dive Adventure'
+        ? 'Begin Ocean Adventure'
         : 'Begin Foraging Dive';
     const againLabel = isSleep ? 'Begin Sleep Dive' : 'Dive Again';
     const ctaIcon = iconHtml(isSleep ? 'moon' : 'play');
 
     this.dom.btnStartAdventure.innerHTML = `<span>${startLabel}</span>${ctaIcon}`;
     this.dom.btnStartAdventure.classList.toggle('sleep-cta', isSleep);
+    this.dom.btnStartAdventure.classList.remove('episode-cta');
 
     this.dom.btnDiveAgain.innerHTML = `<span>${againLabel}</span>${ctaIcon}`;
     this.dom.btnDiveAgain.classList.toggle('sleep-cta', isSleep);
+    this.dom.btnDiveAgain.classList.remove('episode-cta');
   }
 
   private _refreshXrayButtonLabel(): void {
@@ -742,13 +826,28 @@ export class SpermWhaleApp {
       this.dom.discoverHint.classList.remove('hidden');
     }
 
+    let effectiveMode: DiveMode = mode;
+    let triggeredSurprise = false;
+    if (effectiveMode === 'random') {
+      const rare = maybePickRareEpisode(this.selectedDiver);
+      if (rare) {
+        effectiveMode = rare;
+        triggeredSurprise = true;
+      }
+    }
+    if (effectiveMode === 'brinicle' || effectiveMode === 'hydrothermal') {
+      this._startEpisodeTrip(effectiveMode, triggeredSurprise);
+      return;
+    }
+
     const diver = this.selectedDiver;
     const isSeal = diver === 'seal';
     const isWeddell = diver === 'weddell';
     const isNarwhal = diver === 'narwhal';
-    const { preyData, depth, stops, isSleepDive, sleepDepth } = pickRandomTrip(mode, diver);
+    const { preyData, depth, stops, isSleepDive, sleepDepth } = pickRandomTrip(effectiveMode, diver);
     const s = this.state;
 
+    s.episode = null;
     s.diver = diver;
     this._applyDiverUI(diver);
 
@@ -770,7 +869,7 @@ export class SpermWhaleApp {
     s.targetPreyData = activePrey;
     s.targetDepth = activeDepth;
     s.maxDepthReached = isSleepDive ? sleepDepth : Math.max(depth, ...stops.map((st) => st.depth));
-    s.seafloorDepth = !isSleepDive && activePrey.habitat === 'benthic' ? activeDepth + 9 : null;
+    s.seafloorDepth = !isSleepDive && activePrey.habitat === 'benthic' ? activeDepth + 14 : null;
     s.huntDuration = activeHuntDuration;
     s.huntDir = 1;
     s.diveElapsedMinutes = 0;
@@ -833,7 +932,7 @@ export class SpermWhaleApp {
       : Math.max(depth, ...stops.map((st) => st.depth));
     const anyBenthicStop = stops.find((st) => st.preyData.habitat === 'benthic');
     const wildlifeSeafloor =
-      s.seafloorDepth ?? (anyBenthicStop ? anyBenthicStop.depth + 9 : null);
+      s.seafloorDepth ?? (anyBenthicStop ? anyBenthicStop.depth + 14 : null);
     s.creatures = this._spawnWildlife(maxWildlifeDepth, wildlifeSeafloor);
 
     this._syncMissionHUD();
@@ -879,11 +978,282 @@ export class SpermWhaleApp {
     }
   }
 
+  private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
+    const s = this.state;
+    const diver: DiverSpecies =
+      episodeId === 'brinicle'
+        ? 'weddell'
+        : this.selectedDiver === 'whale' || this.selectedDiver === 'seal'
+          ? this.selectedDiver
+          : 'seal';
+
+    this.selectedDiver = diver;
+    s.diver = diver;
+    this._applyDiverUI(diver);
+
+    this.traceSampleTimer = 0;
+    this.episodeAudioTimer = 0;
+    this.heroVx = 0;
+    this.heroVDepth = 0;
+    s.hoveredTarget = null;
+    this.canvas.classList.remove('can-click');
+
+    s.foragingStops = [];
+    s.currentStopIndex = 0;
+    s.caughtPreyThisTrip = [];
+    s.repositionWaypoint = null;
+    s.isSleepDive = false;
+    s.sleepDepth = 0;
+    s.prey = null;
+    s.triggeredMilestones = new Set();
+    s.spottedThisTrip = new Set();
+    s.diveElapsedMinutes = 0;
+    s.sonarWaves = [];
+    s.particles = [];
+    s.popups = [];
+    s.cameraX = 0;
+    s.phase = 'DESCENDING';
+    s.phaseTimer = 0;
+
+    const anchorX = Math.max(260, this.renderer.width * 0.56);
+
+    if (episodeId === 'brinicle') {
+      s.seafloorDepth = 85;
+      s.targetDepth = 85;
+      s.maxDepthReached = 85;
+      s.episode = createBrinicleEpisodeState(anchorX, 85);
+      s.diveTraceDepths = [6];
+      s.cameraDepth = 36;
+      s.whale = {
+        x: anchorX - 185,
+        depth: 10,
+        angle: 0.22,
+        facing: 1,
+        scale: 0.94,
+        swimFreq: 3.4,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        spleenContraction: 0,
+        trillGlow: 0,
+        tuskPulse: 0,
+        lungVolume: 0.48,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 96,
+        bpm: 48,
+      };
+      s.creatures = this._spawnEpisodeWildlife('brinicle', anchorX);
+      s.sonarLabel = 'Ice Vision';
+      this.audio.playSplash();
+    } else {
+      s.seafloorDepth = 2400;
+      s.targetDepth = 2400;
+      s.maxDepthReached = 2400;
+      s.episode = createHydrothermalEpisodeState(anchorX, 2400);
+      s.diveTraceDepths = [1800, 2240];
+      s.cameraDepth = 2320;
+      s.whale = {
+        x: anchorX - 245,
+        depth: 2240,
+        angle: 0.55,
+        facing: 1,
+        scale: diver === 'seal' ? 0.96 : 1.08,
+        swimFreq: diver === 'seal' ? 3.8 : 3.2,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: diver === 'whale' ? 0.9 : 0,
+        vasoconstriction: diver === 'seal' ? 0.95 : 0,
+        whiskerGlow: diver === 'seal' ? 0.7 : 0,
+        lungVolume: 0.14,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 78,
+        bpm: diver === 'seal' ? 9 : 14,
+      };
+      s.creatures = this._spawnEpisodeWildlife('hydrothermal', anchorX);
+      s.sonarLabel = 'No Boil (241 atm)';
+      this.audio.playVentRumble();
+    }
+
+    if (isSurprise) {
+      this._addPopup(anchorX, episodeId === 'brinicle' ? 28 : 2310, '✨ RARE OCEAN DISCOVERY!', '#ffd166');
+    }
+
+    this._syncMissionHUD();
+    this._announceEpisodeChapter(0);
+  }
+
+  private _spawnEpisodeWildlife(episodeId: RareEpisodeId, anchorX: number): CreatureInstance[] {
+    const creatures: CreatureInstance[] = [];
+    const byId = new Map(WILDLIFE_CATALOG.map((w) => [w.id, w]));
+
+    const pushItem = (
+      id: string,
+      x: number,
+      depth: number,
+      vx: number
+    ): void => {
+      const data = byId.get(id);
+      if (!data) return;
+      creatures.push({
+        data,
+        x,
+        depth,
+        vx,
+        vy: 0,
+        phase: Math.random() * Math.PI * 2,
+        interacted: false,
+        flashTimer: 0,
+        baseSpeed: Math.abs(vx),
+        yieldFactor: 1,
+        evadeSide: 0,
+        evadeUrgency: 0,
+        visualPitch: 0,
+        frozenProgress: 0,
+      });
+    };
+
+    if (episodeId === 'brinicle') {
+      // Benthic sea stars & urchins scattered across the shallow 85m continental shelf
+      pushItem('antarctic_sea_star', anchorX - 155, 83, 5);
+      pushItem('antarctic_sea_star', anchorX + 135, 83, -5);
+      pushItem('antarctic_sea_star', anchorX - 68, 83, 4);
+      pushItem('antarctic_sea_urchin', anchorX + 82, 83, -4);
+      pushItem('antarctic_sea_urchin', anchorX - 210, 83, 3.5);
+      pushItem('antarctic_sea_urchin', anchorX + 205, 83, -3.5);
+      // Fast swimmers gliding clear around the freezing brine column
+      pushItem('icefish', anchorX - 120, 42, 74);
+      pushItem('icefish', anchorX + 140, 56, -68);
+      pushItem('penguin', anchorX + 190, 26, -110);
+      pushItem('krill', anchorX - 170, 30, 32);
+    } else {
+      // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
+      for (const [dx, depth, vx] of [
+        [-152, 2394, 5],
+        [-78, 2388, -6],
+        [-58, 2376, 4],
+        [72, 2384, -5],
+        [152, 2394, 6],
+      ] as const) {
+        pushItem('yeti_crab', anchorX + dx, depth, vx);
+      }
+      pushItem('vent_octopus', anchorX - 195, 2368, 38);
+      pushItem('vent_octopus', anchorX + 185, 2380, -34);
+      pushItem('vent_shrimp', anchorX - 110, 2350, 52);
+      pushItem('vent_shrimp', anchorX + 108, 2358, -48);
+      pushItem('dumbo', anchorX + 225, 2328, -32);
+    }
+    return creatures;
+  }
+
+  private _announceEpisodeChapter(chapter: 0 | 1 | 2 | 3): void {
+    const ep = this.state.episode;
+    if (!ep || ep.lastChapterAnnounced === chapter) return;
+    ep.lastChapterAnnounced = chapter;
+
+    if (ep.kind === 'brinicle') {
+      if (chapter === 0) {
+        this._setStory(
+          '🧊',
+          'BRINICLE CH 1/4 • SALTY BRINE REJECTION',
+          'Super-Cold -6.2°C Brine Squeezes Out of Freezing Ice!',
+          'When polar air at -22°C freezes the sea surface, pure ice crystals push out all salt! The concentrated salty water stays liquid past -6°C—just like salt melting winter roads—and sinks heavily downward.'
+        );
+      } else if (chapter === 1) {
+        this.audio.playIceCrack();
+        this._setStory(
+          '❄️',
+          'BRINICLE CH 2/4 • HOLLOW ICE CHIMNEY GROWS',
+          'Flash-Freezing a Crystal Icicle Under the Sea!',
+          'As dense -6.2°C liquid brine plunges down the water column, it freezes surrounding -1.9°C seawater around its edges into a fragile hollow ice chimney—while agile icefish peel sideways out of its path!'
+        );
+      } else if (chapter === 2) {
+        this.audio.playIceCrack();
+        this.audio.playFrostShimmer();
+        this._emitSparkles(ep.anchorX, ep.shelfDepth - 2, '#74f2ff', 24);
+        this._addPopup(ep.anchorX, ep.shelfDepth - 14, 'SEABED TOUCHDOWN! 🧊', '#74f2ff');
+        this._setStory(
+          '⚡',
+          'BRINICLE CH 3/4 • SEABED FROST RIVER!',
+          'The Icicle Hits the Seafloor at 85 Meters!',
+          'Because sinking brine is denser than seawater, it hugs the rocky bottom and spreads outward like an icy fog—creating an underwater "icicle of death" frost web across the shelf!'
+        );
+      } else {
+        this.audio.playFrostShimmer();
+        this._setStory(
+          '⭐',
+          'BRINICLE CH 4/4 • FROST WEB & SCIENCE HOOK',
+          'Freezing-Point Depression in Real Polar Oceans!',
+          'Slow benthic sea stars and urchins caught inside the frost web become coated in crystalline ice halos, while our swift Weddell Seal and swimming fish glide cleanly above it!'
+        );
+      }
+    } else {
+      if (chapter === 0) {
+        this._setStory(
+          '🌋',
+          'HYDROTHERMAL CH 1/4 • 2,400M RIFT DESCENT',
+          'Plunging to Antarctica’s Volcanic East Scotia Ridge!',
+          'In total pitch blackness at 2,400 m (241 atm weight!), deep-diving Elephant Seals and Sperm Whales pass superheated cracks in the Earth’s crust oozing mineral-rich warmth into 1.1°C water.'
+        );
+      } else if (chapter === 1) {
+        this.audio.playVentRumble();
+        this._addPopup(ep.anchorX, ep.seafloorDepth - 48, '380°C • Too High-Pressure to Boil! 🌋', '#f5b942');
+        this._setStory(
+          '🔥',
+          'HYDROTHERMAL CH 2/4 • 380°C NO-BOIL SMOKER!',
+          'Water at 380°C That Never Boils Under 241 atm Pressure!',
+          'Crushing 241-atmosphere ocean pressure raises water’s critical point so high that 380°C black mineral plumes blast out as dense supercritical water—cooling quickly as dark iron-sulfide smoke rises and flattens!'
+        );
+      } else if (chapter === 2) {
+        this.audio.playMineralShimmer();
+        this._addPopup(ep.anchorX - 95, ep.seafloorDepth - 14, 'Yeti Crabs Farming Bacteria! 🦀', '#fde68a');
+        this._setStory(
+          '🦀',
+          'HYDROTHERMAL CH 3/4 • FLUFFY YETI CRAB FARM',
+          'Dancing Yeti ("Hoff") Crabs Grow Food Right on Their Chests!',
+          'Hundreds of fluffy white Yeti Crabs crowd into the ~20°C Goldilocks zone around the chimneys—waving hairy claws in mineral streams to cultivate bacteria using chemical energy instead of sunlight!'
+        );
+      } else {
+        this.audio.playMineralShimmer();
+        this._setStory(
+          '🪐',
+          'HYDROTHERMAL CH 4/4 • EARTH TO EUROPA & ENCELADUS',
+          'Life Without Sunlight—A Blueprint for Alien Oceans!',
+          'Because hydrothermal vents power thriving oases of Yeti Crabs, Ghost Octopuses, and Heat-Sensing Shrimp with ZERO sunlight, NASA scientists look for similar vents beneath the icy oceans of Europa and Enceladus!'
+        );
+      }
+    }
+  }
+
   private _syncMissionHUD(): void {
     const s = this.state;
     const isSeal = s.diver === 'seal';
     const isWeddell = s.diver === 'weddell';
     const isNarwhal = s.diver === 'narwhal';
+
+    if (s.episode) {
+      const ep = s.episode;
+      const meta = EPISODE_CATALOG[ep.kind];
+      const chNum = ep.chapter + 1;
+      this.dom.missionBadge.textContent = `RARE EPISODE • CH ${chNum}/4`;
+      this.dom.missionTitle.textContent = meta.title;
+      this.dom.missionPreyEmoji.textContent = meta.emoji;
+      this.dom.missionPreyLabel.textContent = ep.kind === 'brinicle' ? 'Plume Physics' : 'Vent Physics';
+      this.dom.missionPreyName.textContent =
+        ep.kind === 'brinicle'
+          ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
+          : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+      this.dom.missionCaughtRow.classList.add('hidden');
+      const targetD = ep.kind === 'brinicle' ? ep.shelfDepth : ep.seafloorDepth;
+      this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
+      this.dom.targetMarkerLabel.innerHTML = iconHtml('sparkles', 'icon-2xs');
+      this.dom.targetMarker.title = `${meta.shortTitle} (${targetD} m)`;
+      return;
+    }
+
     if (s.isSleepDive) {
       this.dom.missionBadge.textContent = `Trip #${this.tripNumber} • ${isNarwhal ? 'HALF-BRAIN ICE NAP' : isWeddell ? 'UNDER-ICE FLOAT NAP' : isSeal ? 'DRIFT SLEEP DIVE' : 'POD LOGGING NAP'}`;
       this.dom.missionTitle.textContent = isNarwhal
@@ -951,6 +1321,7 @@ export class SpermWhaleApp {
     const heroStart = getHeroEnvelope(activeDiver, this.state.whale, this.pxPerMeter);
 
     for (const data of WILDLIFE_CATALOG) {
+      if (data.episodeOnly) continue;
       if (!isWildlifeInDiverRegion(data, activeDiver)) continue;
       if (data.kind === 'elephant_seal' && activeDiver === 'seal') continue;
       if (data.kind === 'seal' && activeDiver === 'weddell') continue;
@@ -1056,12 +1427,13 @@ export class SpermWhaleApp {
   }
 
   private _emitSiltCloud(x: number, floorDepth: number, count = 7): void {
+    const exactFloor = computeSeafloorDepthAtX(floorDepth, x, this.pxPerMeter);
     for (let i = 0; i < count; i++) {
       const angle = -Math.PI * (0.15 + Math.random() * 0.7);
       const speed = 18 + Math.random() * 45;
       this.state.particles.push({
         x: x + (Math.random() - 0.5) * 55,
-        depth: floorDepth - 1.5,
+        depth: exactFloor - 1.0,
         vx: Math.cos(angle) * speed,
         vDepth: (Math.sin(angle) * speed) / this.pxPerMeter,
         r: 4 + Math.random() * 7,
@@ -1150,6 +1522,25 @@ export class SpermWhaleApp {
       }
     }
 
+    if (s.episode?.kind === 'brinicle') {
+      const ep = s.episode;
+      const ceilY = this.renderer.depthToY(ep.ceilingDepth, s.cameraDepth, this.pxPerMeter);
+      const tipY = this.renderer.depthToY(ep.tipDepth, s.cameraDepth, this.pxPerMeter);
+      if (
+        Math.abs(worldX - ep.anchorX) < ep.chimneyRadiusPx + 30 &&
+        cy >= Math.min(ceilY, tipY) - 18 &&
+        cy <= Math.max(ceilY, tipY) + 26
+      ) {
+        return { kind: 'episode_feature', featureId: 'brinicle_chimney' };
+      }
+    } else if (s.episode?.kind === 'hydrothermal') {
+      const ep = s.episode;
+      const floorY = this.renderer.depthToY(ep.seafloorDepth, s.cameraDepth, this.pxPerMeter);
+      if (Math.abs(worldX - ep.anchorX) < 64 && cy >= floorY - 165 && cy <= floorY + 24) {
+        return { kind: 'episode_feature', featureId: 'black_smoker' };
+      }
+    }
+
     // Check active hero diver (Bull Sperm Whale or Bull Elephant Seal) in rotated local body coordinates
     const { x: hx, y: hy } = this.renderer.getHeroScreenPosition(s);
     const dx = cx - hx;
@@ -1221,6 +1612,19 @@ export class SpermWhaleApp {
         this.audio.playChime();
         return;
       }
+    }
+
+    if (hit.kind === 'episode_feature' && s.episode) {
+      const feat = EPISODE_CATALOG[s.episode.kind].featureFact;
+      this._showFactPopup({
+        emoji: feat.emoji,
+        name: feat.name,
+        depthLabel: feat.depthLabel,
+        desc: feat.desc,
+        interaction: feat.interaction,
+      });
+      this.audio.playChime();
+      return;
     }
 
     const bio = HERO_BIO_CARDS[s.diver];
@@ -1533,7 +1937,9 @@ export class SpermWhaleApp {
       return;
     }
 
-    if (['DESCENDING', 'HUNTING', 'REPOSITIONING', 'ASCENDING'].includes(s.phase)) {
+    if (s.episode) {
+      s.diveElapsedMinutes += dt * 0.85;
+    } else if (['DESCENDING', 'HUNTING', 'REPOSITIONING', 'ASCENDING'].includes(s.phase)) {
       s.diveElapsedMinutes += dt * (s.diver === 'whale' ? 1.05 : 0.62);
     } else if (s.phase === 'SLEEPING') {
       s.diveElapsedMinutes += dt * (s.diver === 'seal' ? 5.2 : 2.1);
@@ -1554,7 +1960,9 @@ export class SpermWhaleApp {
     const prevWhaleX = w.x;
     const prevWhaleDepth = w.depth;
 
-    if (s.phase === 'BREACHING') {
+    if (s.episode && s.phase !== 'COMPLETE') {
+      this._updateEpisode(dt);
+    } else if (s.phase === 'BREACHING') {
       this._updateBreaching(dt, centerX);
     } else if (s.phase === 'BREATHING') {
       this._updateBreathing(dt, centerX);
@@ -1582,11 +1990,99 @@ export class SpermWhaleApp {
       this.heroVDepth += (rawVDepth - this.heroVDepth) * velLerp;
     }
 
-    const targetCam = Math.max(0, w.depth);
+    const targetCam = s.episode
+      ? s.episode.kind === 'brinicle'
+        ? 38
+        : Math.min(2360, Math.max(2280, w.depth + 14))
+      : Math.max(0, w.depth);
     s.cameraDepth += (targetCam - s.cameraDepth) * Math.min(1, dt * 4.5);
 
     this._updateWildlife(dt);
     this._updateEffects(dt);
+  }
+
+  private _updateEpisode(dt: number): void {
+    const s = this.state;
+    const ep = s.episode;
+    const w = s.whale;
+    if (!ep) return;
+
+    w.facing = 1;
+    w.upsideDown = false;
+
+    if (ep.kind === 'brinicle') {
+      const res = stepBrinicleEpisode(ep, dt);
+      const goalX = ep.anchorX - 185 + Math.sin(s.time * 0.45) * 42;
+      const goalDepth = 30 + Math.sin(s.time * 0.65) * 16;
+      const goalAngle = Math.cos(s.time * 0.65) * 0.16;
+      w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
+      w.depth += (goalDepth - w.depth) * Math.min(1, dt * 1.6);
+      w.angle += (goalAngle - w.angle) * Math.min(1, dt * 2.5);
+      w.swimFreq = 3.2;
+
+      const targetBpm = computeWeddellTargetBpm(w.depth, false, false);
+      w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2);
+      w.oxygen = Math.max(35, w.oxygen - dt * 0.25);
+      s.sonarLabel =
+        computeBrineDensityExcess(ep.brineSalinityPsu, ep.brineTempC) > 20
+          ? 'Dense Plume'
+          : 'Ice Vision';
+
+      if (ep.touchedDown) {
+        for (const c of s.creatures) {
+          if (c.data.kind === 'sea_star' || c.data.kind === 'sea_urchin') {
+            if (Math.abs(c.x - ep.anchorX) <= ep.webRadiusPx) {
+              c.frozenProgress = Math.min(1, (c.frozenProgress ?? 0) + dt * 0.48);
+            }
+          }
+        }
+      }
+
+      if (res.chapterChanged || res.touchedDownNow) {
+        this._announceEpisodeChapter(ep.chapter);
+      }
+      this._syncMissionHUD();
+      if (res.justCompleted) {
+        s.phase = 'COMPLETE';
+        this._showCompleteModal();
+      }
+      return;
+    }
+
+    const res = stepHydrothermalEpisode(ep, dt);
+    const goalX = ep.anchorX - 215 + Math.sin(s.time * 0.4) * 52;
+    const goalDepth =
+      ep.chapter === 0
+        ? 2245 + Math.min(1, ep.elapsed / 16) * 95
+        : 2350 + Math.sin(s.time * 0.5) * 10;
+    const goalAngle = ep.chapter === 0 ? 0.36 : Math.cos(s.time * 0.5) * 0.12;
+    w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
+    w.depth += (goalDepth - w.depth) * Math.min(1, dt * 1.6);
+    w.angle += (goalAngle - w.angle) * Math.min(1, dt * 2.4);
+    w.swimFreq = s.diver === 'seal' ? 3.4 : 2.8;
+
+    const targetBpm =
+      s.diver === 'seal' ? computeSealTargetBpm(w.depth) : computeTargetBpm(w.depth);
+    w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2);
+    w.oxygen = Math.max(25, w.oxygen - dt * 0.25);
+
+    const boil = computeWaterBoilingPoint(ep.pressureAtm);
+    s.sonarLabel = boil.isSupercritical ? 'No Boil (241 atm)' : 'Vent Scan';
+
+    this.episodeAudioTimer += dt;
+    if (this.episodeAudioTimer >= 9.5) {
+      this.episodeAudioTimer = 0;
+      this.audio.playVentRumble();
+    }
+
+    if (res.chapterChanged) {
+      this._announceEpisodeChapter(ep.chapter);
+    }
+    this._syncMissionHUD();
+    if (res.justCompleted) {
+      s.phase = 'COMPLETE';
+      this._showCompleteModal();
+    }
   }
 
   private _updateBreaching(_dt: number, centerX: number): void {
@@ -1798,7 +2294,26 @@ export class SpermWhaleApp {
       w.swimFreq = 1.2;
     } else {
       w.x = centerX + Math.sin(s.time * 0.7) * (s.isSleepDive ? 28 : 48);
-      w.angle += (1.02 - w.angle) * Math.min(1, dt * 3);
+      let targetDescPitch = 1.02;
+      if (!s.isSleepDive && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55) {
+        const distAboveFloor = Math.max(0, s.seafloorDepth - w.depth);
+        const flareT = Math.max(0, Math.min(1, 1 - (distAboveFloor - 16) / 39));
+        targetDescPitch = 1.02 * (1 - flareT) + 0.16 * flareT;
+      }
+      w.angle += (targetDescPitch - w.angle) * Math.min(1, dt * 3);
+      if (!s.isSleepDive && s.seafloorDepth !== null) {
+        const floorGuard = computeBenthicDiverTarget(
+          s.diver,
+          w.scale,
+          w.x,
+          s.targetDepth,
+          0,
+          s.phaseTimer,
+          s.seafloorDepth,
+          this.pxPerMeter
+        );
+        w.depth = Math.min(w.depth, floorGuard.maxSafeDepth);
+      }
       w.swimFreq = isNarwhal ? 3.2 : isWeddell ? 2.8 : isSeal ? 2.4 : 3.0;
     }
 
@@ -1961,9 +2476,25 @@ export class SpermWhaleApp {
     s.prey.caught = false;
     s.prey.inked = false;
     s.prey.lastJetBurst = false;
-    s.prey.depth = s.targetDepth;
     s.prey.x = w.x + 265;
     s.prey.facing = 1;
+    s.prey.angle = 0;
+    s.prey.hopJetting = false;
+    if (s.seafloorDepth !== null && !pData.id.includes('squid')) {
+      const startMotion = computeBenthicPreyMotion(
+        pData.id,
+        s.prey.x,
+        0,
+        s.seafloorDepth,
+        this.pxPerMeter
+      );
+      s.prey.depth = startMotion.depth;
+      s.prey.angle = startMotion.pitchRad;
+      s.prey.mantleExpand = startMotion.mantleExpand;
+      s.prey.hopJetting = startMotion.isBursting;
+    } else {
+      s.prey.depth = s.targetDepth;
+    }
 
     const isDeepHunt = s.targetDepth > 1000;
     if (s.diver === 'narwhal') {
@@ -2014,7 +2545,25 @@ export class SpermWhaleApp {
     const targetCamX = Math.max(0, w.x - centerX);
     s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
     w.facing = 1;
-    const targetPitch = goingUp ? -0.58 : 0.72;
+    let targetPitch = goingUp ? -0.58 : 0.72;
+    if (!goingUp && s.seafloorDepth !== null) {
+      if (w.depth >= s.seafloorDepth - 55) {
+        const distAboveFloor = Math.max(0, s.seafloorDepth - w.depth);
+        const flareT = Math.max(0, Math.min(1, 1 - (distAboveFloor - 16) / 39));
+        targetPitch = 0.72 * (1 - flareT) + 0.16 * flareT;
+      }
+      const floorGuard = computeBenthicDiverTarget(
+        s.diver,
+        w.scale,
+        w.x,
+        goalDepth,
+        0,
+        s.phaseTimer,
+        s.seafloorDepth,
+        this.pxPerMeter
+      );
+      w.depth = Math.min(w.depth, floorGuard.maxSafeDepth);
+    }
     w.angle += (targetPitch - w.angle) * Math.min(1, dt * 3.5);
     w.swimFreq = isSeal ? 4.4 : 3.4;
 
@@ -2302,29 +2851,70 @@ export class SpermWhaleApp {
         } else if (!jet.isJetting) {
           prey.lastJetBurst = false;
         }
+      } else if (s.seafloorDepth !== null) {
+        const motion = computeBenthicPreyMotion(
+          s.targetPreyData.id,
+          prey.x,
+          s.phaseTimer,
+          s.seafloorDepth,
+          this.pxPerMeter
+        );
+        prey.x += motion.speedPxPerSec * dt;
+        prey.depth = motion.depth;
+        prey.angle = motion.pitchRad;
+        prey.mantleExpand = motion.mantleExpand;
+        prey.hopJetting = motion.isBursting;
+        if (motion.kickSilt && Math.random() < 0.25) {
+          this._emitSiltCloud(prey.x - 10, s.seafloorDepth, 2);
+        }
       } else {
         prey.x += 90 * dt;
-        prey.depth = s.targetDepth + Math.sin(s.phaseTimer * 2.6) * (s.seafloorDepth !== null ? 4 : 7);
+        prey.depth = s.targetDepth + Math.sin(s.phaseTimer * 2.6) * 7;
+        prey.angle = 0;
+        prey.hopJetting = false;
       }
 
       const targetGap = 265 * (1 - chaseT) + mouthOffset * chaseT;
       const desiredX = prey.x - targetGap;
       w.x = Math.max(w.x + 48 * dt, w.x + (desiredX - w.x) * Math.min(1, dt * 4.5));
 
-      const undulation = Math.sin(s.phaseTimer * 2.0) * 5 * (1 - chaseT);
-      const targetDepth = prey.depth + undulation;
-      const prevDepth = w.depth;
-      w.depth += (targetDepth - w.depth) * Math.min(1, dt * 3.2);
+      if (s.seafloorDepth !== null) {
+        const benthic = computeBenthicDiverTarget(
+          s.diver,
+          w.scale,
+          w.x,
+          prey.depth,
+          chaseT,
+          s.phaseTimer,
+          s.seafloorDepth,
+          this.pxPerMeter
+        );
+        const prevDepth = w.depth;
+        w.depth += (benthic.targetDepth - w.depth) * Math.min(1, dt * 3.8);
+        w.depth = Math.min(w.depth, benthic.maxSafeDepth);
 
-      const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
-      const targetAngle = Math.max(-0.2, Math.min(0.2, verticalRate * 0.014));
-      w.angle += (targetAngle - w.angle) * Math.min(1, dt * 5);
+        const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
+        const targetAngle = Math.max(
+          -0.18,
+          Math.min(0.22, benthic.targetPitchRad + verticalRate * 0.006)
+        );
+        w.angle += (targetAngle - w.angle) * Math.min(1, dt * 4.5);
+
+        if (benthic.isLunging && Math.random() < 0.26) {
+          this._emitSiltCloud(w.x + mouthOffset * 0.5, s.seafloorDepth, 3);
+        }
+      } else {
+        const undulation = Math.sin(s.phaseTimer * 2.0) * 5 * (1 - chaseT);
+        const targetDepth = prey.depth + undulation;
+        const prevDepth = w.depth;
+        w.depth += (targetDepth - w.depth) * Math.min(1, dt * 3.2);
+
+        const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
+        const targetAngle = Math.max(-0.2, Math.min(0.2, verticalRate * 0.014));
+        w.angle += (targetAngle - w.angle) * Math.min(1, dt * 5);
+      }
 
       w.jawOpen = p > 0.52 ? Math.min(1, (p - 0.52) / 0.18) : 0;
-
-      if (s.seafloorDepth !== null && Math.random() < 0.22) {
-        this._emitSiltCloud(w.x - 40, s.seafloorDepth, 3);
-      }
 
       const targetCamX = Math.max(0, (w.x + prey.x) * 0.5 - centerX);
       s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4.5);
@@ -2360,7 +2950,8 @@ export class SpermWhaleApp {
 
       const struggleIntensity = struggleLevel === 'epic' ? 1.0 : (struggleLevel === 'medium' ? 0.45 : 0.08);
       w.x += (68 + Math.sin(s.time * 11.3) * 42 * struggleIntensity + Math.cos(s.time * 17.7) * 20 * struggleIntensity) * dt;
-      w.depth += (Math.sin(s.time * 9.4) * 18 + Math.cos(s.time * 15.1) * 11) * struggleIntensity * dt;
+      const vertScale = s.seafloorDepth !== null ? 0.45 : 1;
+      w.depth += (Math.sin(s.time * 9.4) * 18 + Math.cos(s.time * 15.1) * 11) * struggleIntensity * vertScale * dt;
       const targetAngle =
         (Math.sin(s.time * 13.2) * 0.24 + Math.cos(s.time * 18.7) * 0.12) * struggleIntensity;
       w.angle += (targetAngle - w.angle) * Math.min(1, dt * 8);
@@ -2371,11 +2962,32 @@ export class SpermWhaleApp {
       prey.x = w.x + mouthOffset + Math.sin(s.time * 21) * 7 * struggleIntensity;
       prey.depth = w.depth + 2 + Math.cos(s.time * 19) * 4.5 * struggleIntensity;
 
+      if (s.seafloorDepth !== null) {
+        const benthicGuard = computeBenthicDiverTarget(
+          s.diver,
+          w.scale,
+          w.x,
+          prey.depth,
+          1.0,
+          s.phaseTimer,
+          s.seafloorDepth,
+          this.pxPerMeter
+        );
+        w.depth = Math.min(w.depth, benthicGuard.maxSafeDepth);
+        w.angle = Math.max(-0.18, Math.min(0.22, w.angle));
+        prey.depth = Math.min(
+          prey.depth,
+          computeSeafloorDepthAtX(s.seafloorDepth, prey.x, this.pxPerMeter) - 3.2
+        );
+        prey.angle = 0;
+        prey.hopJetting = false;
+      }
+
       if (struggleLevel !== 'none' && Math.random() < 0.28) {
         this._emitSparkles(prey.x, prey.depth, isEpic ? '#ff3864' : '#7ef9ff', 3);
       }
-      if (s.seafloorDepth !== null && Math.random() < 0.35) {
-        this._emitSiltCloud(prey.x, s.seafloorDepth, 4);
+      if (s.seafloorDepth !== null && Math.random() < 0.26) {
+        this._emitSiltCloud(prey.x, s.seafloorDepth, 3);
       }
 
       const targetCamX = Math.max(0, w.x + 40 - centerX);
@@ -2416,7 +3028,23 @@ export class SpermWhaleApp {
             : 'Final catch swallowed whole! Time to warm up and glide all the way back to the Antarctic surface!')
       );
     } else {
-      w.angle += (0 - w.angle) * Math.min(1, dt * 4);
+      if (s.seafloorDepth !== null) {
+        const cruiseGuard = computeBenthicDiverTarget(
+          s.diver,
+          w.scale,
+          w.x,
+          s.targetDepth,
+          0,
+          s.phaseTimer,
+          s.seafloorDepth,
+          this.pxPerMeter
+        );
+        w.depth += (cruiseGuard.maxSafeDepth - w.depth) * Math.min(1, dt * 3.0);
+        w.depth = Math.min(w.depth, cruiseGuard.maxSafeDepth);
+        w.angle += (cruiseGuard.targetPitchRad - w.angle) * Math.min(1, dt * 4);
+      } else {
+        w.angle += (0 - w.angle) * Math.min(1, dt * 4);
+      }
       w.x += 75 * dt;
       const targetCamX = Math.max(0, w.x - centerX);
       s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
@@ -2436,7 +3064,7 @@ export class SpermWhaleApp {
         s.targetDepth = nextStop.depth;
         s.huntDuration = nextStop.huntDuration;
         s.seafloorDepth =
-          nextStop.preyData.habitat === 'benthic' ? nextStop.depth + 9 : null;
+          nextStop.preyData.habitat === 'benthic' ? nextStop.depth + 14 : null;
         s.repositionWaypoint = nextStop.climbCloserDepth;
         s.phase = 'REPOSITIONING';
         s.phaseTimer = 0;
@@ -2693,6 +3321,7 @@ export class SpermWhaleApp {
       viewportWidth: width,
       heroVx: this.heroVx,
       heroVDepth: this.heroVDepth,
+      episodeHazard: s.episode ? getEpisodeHazard(s.episode) : null,
     };
 
     applyMarineCollisionAvoidance(s.creatures, avoidanceCtx);
@@ -2778,6 +3407,20 @@ export class SpermWhaleApp {
     const caughtEmojis = caught.map((item) => item.emoji).join(' ');
 
     const pressureAtTarget = computeHydrostaticPressure(maxDepth);
+    if (s.episode) {
+      const ep = s.episode;
+      const meta = EPISODE_CATALOG[ep.kind];
+      this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml('sparkles', 'complete-badge-icon')}`;
+      this.dom.completeTitle.textContent = `${meta.title} — Episode Complete!`;
+      this.dom.completeSummary.textContent = meta.scienceHook;
+      this.dom.sumDepth.textContent = ep.kind === 'brinicle' ? `${ep.shelfDepth} m` : `${ep.seafloorDepth.toLocaleString()} m`;
+      this.dom.sumPrey.textContent =
+        ep.kind === 'brinicle' ? '-6.2°C Brine Icicle' : '380°C • 241 atm';
+      this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
+      this.dom.completeOverlay.classList.remove('hidden');
+      return;
+    }
+
     if (s.isSleepDive) {
       this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml('moon', 'complete-badge-icon')}`;
       this.dom.completeTitle.textContent = isNarwhal
@@ -2877,7 +3520,9 @@ export class SpermWhaleApp {
     this.dom.valPressure.textContent = `${pressure} atm`;
     this.dom.barPressure.style.width = `${Math.min(100, (pressure / 240) * 100)}%`;
 
-    const temp = computeOceanTemperature(depth).toFixed(1);
+    const temp = s.episode
+      ? s.episode.localTempC.toFixed(1)
+      : computeOceanTemperature(depth).toFixed(1);
     this.dom.valTemp.textContent = `${temp}°C`;
 
     this.dom.valSonar.textContent = s.sonarLabel || 'Quiet';
@@ -2902,6 +3547,29 @@ export class SpermWhaleApp {
 
   private _syncPhaseStepper(): void {
     const s = this.state;
+    const ep = s.episode;
+
+    if (ep) {
+      const labels = EPISODE_CATALOG[ep.kind].chapters;
+      this.dom.stepNames.forEach((el, idx) => {
+        if (labels[idx]) el.textContent = labels[idx];
+      });
+      const activeIdx = ep.chapter;
+      const allDone = s.phase === 'COMPLETE';
+      this.dom.phaseSteps.forEach((stepEl, i) => {
+        stepEl.classList.toggle('done', allDone || i < activeIdx);
+        stepEl.classList.toggle('active', !allDone && i === activeIdx);
+      });
+      this.dom.stepLines.forEach((lineEl, i) => {
+        lineEl.classList.toggle('done', allDone || i < activeIdx);
+      });
+      return;
+    }
+
+    const defaultLabels = ['Surface', 'Descent', s.isSleepDive ? 'Sleep' : 'Hunt', 'Ascent'];
+    this.dom.stepNames.forEach((el, idx) => {
+      if (defaultLabels[idx]) el.textContent = defaultLabels[idx];
+    });
     this.dom.stepActionLabel.textContent = s.isSleepDive ? 'Sleep' : 'Hunt';
 
     let activeIdx = 0;
