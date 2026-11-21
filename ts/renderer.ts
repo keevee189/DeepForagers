@@ -27,6 +27,7 @@ interface MarineSnowParticle {
   hue: number;
   glow: boolean;
   phase: number;
+  plane: 0 | 1 | 2;
 }
 
 interface Iceberg {
@@ -77,6 +78,12 @@ export function computeOceanColors(cameraDepth: number): { topColor: string; bot
   return { topColor: 'rgb(0,0,0)', botColor: 'rgb(0,0,0)' };
 }
 
+/** Pure helper: depth-aware documentary lens vignette intensity (0.14 surface -> 0.52 Midnight Zone). */
+export function computeVignetteAlpha(cameraDepth: number): number {
+  const t = Math.max(0, Math.min(1, cameraDepth / 1000));
+  return Number((0.14 + t * 0.38).toFixed(3));
+}
+
 /**
  * Ensures a head-up (angle < 0) Sperm Whale stays cleanly submerged beneath the surface wave line
  * during vertical drift sleep and its entry/exit transitions, preventing snout overhang above water.
@@ -113,6 +120,8 @@ export class OceanRenderer {
   private readonly marineSnow: MarineSnowParticle[];
   private readonly icebergs: Iceberg[];
   private readonly birds: SkyBird[];
+  private xrayAlpha = 1;
+  private lastRenderTime = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -133,15 +142,20 @@ export class OceanRenderer {
       drift: (Math.random() - 0.5) * 18,
     }));
 
-    this.marineSnow = Array.from({ length: 120 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 0.8 + Math.random() * 2.2,
-      alpha: 0.15 + Math.random() * 0.5,
-      hue: Math.random() < 0.35 ? (Math.random() < 0.5 ? 188 : 290) : 200,
-      glow: Math.random() < 0.28,
-      phase: Math.random() * Math.PI * 2,
-    }));
+    this.marineSnow = Array.from({ length: 135 }, (_, idx) => {
+      const plane: 0 | 1 | 2 = idx % 3 === 0 ? 0 : idx % 3 === 1 ? 1 : 2;
+      const baseR = plane === 0 ? 0.65 : plane === 1 ? 1.15 : 1.75;
+      return {
+        x: Math.random(),
+        y: Math.random(),
+        r: baseR + Math.random() * (plane === 2 ? 1.35 : 0.9),
+        alpha: (plane === 0 ? 0.14 : plane === 1 ? 0.24 : 0.36) + Math.random() * 0.28,
+        hue: Math.random() < 0.38 ? (Math.random() < 0.55 ? 188 : 280) : 200,
+        glow: Math.random() < (plane === 2 ? 0.36 : 0.24),
+        phase: Math.random() * Math.PI * 2,
+        plane,
+      };
+    });
 
     this.icebergs = [
       { x: 0.12, width: 175, above: 72, below: 110, tint: '#d8f6ff' },
@@ -219,6 +233,16 @@ export class OceanRenderer {
 
     ctx.clearRect(0, 0, width, height);
 
+    // Smooth X-Ray crossfade (~0.32 s transition)
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : time * 1000;
+    const renderDt = this.lastRenderTime > 0 ? Math.min(0.08, Math.max(0.008, (nowMs - this.lastRenderTime) / 1000)) : 0.016;
+    this.lastRenderTime = nowMs;
+    const xrayTarget = state.xrayMode ? 1 : 0;
+    this.xrayAlpha += (xrayTarget - this.xrayAlpha) * Math.min(1, renderDt * 10);
+    if (Math.abs(this.xrayAlpha - xrayTarget) < 0.005) {
+      this.xrayAlpha = xrayTarget;
+    }
+
     const surfaceY = this.depthToY(0, cameraDepth, pxPerMeter);
 
     // 1. Ocean background gradient (depth-aware!)
@@ -240,8 +264,13 @@ export class OceanRenderer {
     // 5. Marine Snow & Bioluminescent Plankton
     this._drawMarineSnow(ctx, width, height, cameraX, cameraDepth, pxPerMeter, surfaceY, time);
 
-    // 6. Expanding Sonar Waves
+    // 6. Expanding Sonar Waves & Midnight Zone Acoustic Cone
     this._drawSonarWaves(ctx, sonarWaves, cameraX, cameraDepth, pxPerMeter);
+    if (state.diver === 'whale' && whale.depth > 240 && whale.sonarFlash > 0.02) {
+      const heroPos = this.getHeroScreenPosition(state);
+      const isBuzz = state.phase === 'HUNTING';
+      this._drawSonarCone(ctx, whale, heroPos.x, heroPos.y, isBuzz);
+    }
 
     // 6.5 Antarctic Continental-Shelf Seafloor (when hunting benthic prey)
     if (state.seafloorDepth !== null) {
@@ -305,6 +334,9 @@ export class OceanRenderer {
 
     // 11. Particles (blowhole mist, bubbles, splashes, bioluminescent ink, sparkles)
     this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
+
+    // 11.5 Depth-Aware Documentary Lens Vignette
+    this._drawAtmosphericVignette(ctx, width, height, cameraDepth);
 
     // 12. Floating Interaction Callouts
     this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
@@ -481,23 +513,27 @@ export class OceanRenderer {
     cameraDepth: number,
     time: number
   ): void {
-    const intensity = Math.max(0, 1 - cameraDepth / 200) * 0.16;
+    const intensity = Math.max(0, 1 - cameraDepth / 220) * 0.17;
     if (intensity <= 0.005) return;
 
     ctx.save();
+    ctx.globalCompositeOperation = 'screen';
     const topY = Math.max(-40, surfaceY);
-    for (let i = 0; i < 6; i++) {
-      const rx = width * (0.12 + i * 0.16) + Math.sin(time * 0.5 + i) * 28;
-      const spread = 60 + (i % 3) * 32;
-      const grad = ctx.createLinearGradient(rx, topY, rx + 70, height);
-      grad.addColorStop(0, `rgba(170, 246, 255, ${intensity})`);
-      grad.addColorStop(1, 'rgba(170, 246, 255, 0)');
+    for (let i = 0; i < 7; i++) {
+      const shimmer = 0.72 + 0.28 * Math.sin(time * 0.9 + i * 1.4);
+      const rx = width * (0.08 + i * 0.145) + Math.sin(time * 0.45 + i * 0.9) * 32;
+      const spread = 54 + (i % 3) * 34;
+      const alpha = intensity * shimmer;
+      const grad = ctx.createLinearGradient(rx, topY, rx + 75, height * 0.92);
+      grad.addColorStop(0, `rgba(180, 248, 255, ${alpha})`);
+      grad.addColorStop(0.55, `rgba(110, 224, 255, ${alpha * 0.42})`);
+      grad.addColorStop(1, 'rgba(110, 224, 255, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(rx - spread * 0.35, topY);
-      ctx.lineTo(rx + spread * 0.35, topY);
-      ctx.lineTo(rx + spread * 1.45, height);
-      ctx.lineTo(rx - spread * 0.55, height);
+      ctx.moveTo(rx - spread * 0.32, topY);
+      ctx.lineTo(rx + spread * 0.32, topY);
+      ctx.lineTo(rx + spread * 1.55, height);
+      ctx.lineTo(rx - spread * 0.58, height);
       ctx.closePath();
       ctx.fill();
     }
@@ -514,27 +550,34 @@ export class OceanRenderer {
     const markers = [
       { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
       { depth: 500, label: '500 m — Typical Sperm Whale Hunting Grounds' },
-      { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness!)' },
+      { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
       { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
-      { depth: 2000, label: '2,000 m+ — Abyssal Zone (Seal Record: 2,388 m!)' },
+      { depth: 2000, label: '2,000 m+ — Abyssal Zone (Seal Record: 2,388 m)' },
     ];
 
     ctx.save();
-    ctx.font = '700 12px Nunito, sans-serif';
+    ctx.font = '600 11px Outfit, sans-serif';
     ctx.textAlign = 'center';
+    const margin = Math.min(240, width * 0.16);
+    const lineGrad = ctx.createLinearGradient(margin, 0, width - margin, 0);
+    lineGrad.addColorStop(0, 'rgba(176, 224, 255, 0)');
+    lineGrad.addColorStop(0.2, 'rgba(176, 224, 255, 0.18)');
+    lineGrad.addColorStop(0.8, 'rgba(176, 224, 255, 0.18)');
+    lineGrad.addColorStop(1, 'rgba(176, 224, 255, 0)');
+
     for (const m of markers) {
       const y = this.depthToY(m.depth, cameraDepth, pxPerMeter);
       if (y < -20 || y > height + 20) continue;
-      ctx.strokeStyle = 'rgba(155, 226, 255, 0.16)';
-      ctx.setLineDash([6, 8]);
+      ctx.strokeStyle = lineGrad;
+      ctx.setLineDash([5, 8]);
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(240, y);
-      ctx.lineTo(width - 240, y);
+      ctx.moveTo(margin, y);
+      ctx.lineTo(width - margin, y);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = 'rgba(180, 232, 255, 0.42)';
+      ctx.fillStyle = 'rgba(186, 232, 255, 0.44)';
       ctx.fillText(m.label, width * 0.5, y - 6);
     }
     ctx.restore();
@@ -551,28 +594,106 @@ export class OceanRenderer {
     time: number
   ): void {
     const deepFactor = Math.min(1, Math.max(0, (cameraDepth - 220) / 700));
+    const parallaxX = [0.22, 0.52, 0.92] as const;
+    const parallaxY = [0.24, 0.48, 0.82] as const;
+
     ctx.save();
     for (const p of this.marineSnow) {
+      const speedX = parallaxX[p.plane];
+      const speedY = parallaxY[p.plane];
+      const sway = (p.plane + 1) * 6;
       const px =
-        (((p.x * width - cameraX * 0.55 + Math.sin(time * 0.5 + p.phase) * 14) % width) + width) %
+        (((p.x * width - cameraX * speedX + Math.sin(time * (0.35 + p.plane * 0.15) + p.phase) * sway) % width) + width) %
         width;
-      const scrollY = (p.y * height * 2 - cameraDepth * pxPerMeter * 0.45) % height;
+      const scrollY = (p.y * height * 2 - cameraDepth * pxPerMeter * speedY) % height;
       const py = (scrollY + height) % height;
       if (py < surfaceY + 6) continue;
 
-      if (p.glow && deepFactor > 0.15) {
-        const pulse = 0.45 + 0.55 * Math.sin(time * 2.4 + p.phase);
-        ctx.fillStyle = `hsla(${p.hue}, 100%, 72%, ${p.alpha * deepFactor * pulse})`;
-        ctx.shadowColor = `hsl(${p.hue}, 100%, 65%)`;
-        ctx.shadowBlur = 10;
+      if (p.glow && deepFactor > 0.12) {
+        const pulse = 0.42 + 0.58 * Math.sin(time * 2.2 + p.phase);
+        const a = p.alpha * deepFactor * pulse;
+        // Soft bokeh halo (fast radial approximation without shadowBlur overhead)
+        ctx.fillStyle = `hsla(${p.hue}, 100%, 68%, ${a * 0.24})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `hsla(${p.hue}, 100%, 78%, ${a})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
       } else {
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = `rgba(200, 238, 255, ${p.alpha * 0.45})`;
+        ctx.fillStyle = `rgba(204, 238, 255, ${p.alpha * (p.plane === 0 ? 0.32 : 0.46)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.beginPath();
-      ctx.arc(px, py, p.r, 0, Math.PI * 2);
-      ctx.fill();
     }
+    ctx.restore();
+  }
+
+  private _drawSonarCone(
+    ctx: CanvasRenderingContext2D,
+    whale: WhaleState,
+    x: number,
+    y: number,
+    isBuzz: boolean
+  ): void {
+    const intensity = Math.min(1, whale.sonarFlash) * (isBuzz ? 0.22 : 0.15);
+    if (intensity <= 0.005) return;
+
+    const scale = whale.scale || 1;
+    const coneLen = (isBuzz ? 310 : 390) * scale;
+    const halfSpread = isBuzz ? 0.34 : 0.46;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(whale.angle);
+    if (whale.facing < 0) ctx.scale(-1, 1);
+    if (whale.upsideDown) ctx.scale(1, -1);
+
+    const originX = 104 * scale;
+    const originY = -6 * scale;
+    const grad = ctx.createRadialGradient(originX, originY, 8, originX, originY, coneLen);
+    if (isBuzz) {
+      grad.addColorStop(0, `rgba(245, 185, 66, ${intensity})`);
+      grad.addColorStop(0.55, `rgba(56, 232, 255, ${intensity * 0.35})`);
+      grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    } else {
+      grad.addColorStop(0, `rgba(56, 232, 255, ${intensity})`);
+      grad.addColorStop(0.55, `rgba(56, 232, 255, ${intensity * 0.32})`);
+      grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    }
+
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(originX, originY);
+    ctx.arc(originX, originY, coneLen, -halfSpread, halfSpread);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private _drawAtmosphericVignette(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    cameraDepth: number
+  ): void {
+    const edgeAlpha = computeVignetteAlpha(cameraDepth);
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const innerR = Math.min(width, height) * 0.34;
+    const outerR = Math.hypot(cx, cy) * 1.04;
+
+    ctx.save();
+    const grad = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
+    grad.addColorStop(0, 'rgba(1, 6, 16, 0)');
+    grad.addColorStop(0.68, `rgba(1, 6, 16, ${edgeAlpha * 0.38})`);
+    grad.addColorStop(1, `rgba(1, 6, 16, ${edgeAlpha})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
     ctx.restore();
   }
 
@@ -712,13 +833,20 @@ export class OceanRenderer {
 
     ctx.shadowBlur = 0;
 
-    if (xrayMode) {
+    if (this.xrayAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
       this._drawWhaleOrgans(ctx, whale, time);
-    } else {
+      ctx.restore();
+    }
+    if (this.xrayAlpha < 0.98) {
+      ctx.save();
+      ctx.globalAlpha = 1 - this.xrayAlpha;
       ctx.fillStyle = 'rgba(176, 212, 240, 0.16)';
       ctx.beginPath();
       ctx.ellipse(2, 16, 56, 9, 0.05, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
     // Wrinkly skin texture lines
@@ -824,8 +952,11 @@ export class OceanRenderer {
 
     ctx.restore();
 
-    if (xrayMode) {
+    if (this.xrayAlpha > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
       this._drawOrganLabels(ctx, whale, x, y);
+      ctx.restore();
     }
   }
 
@@ -1117,13 +1248,20 @@ export class OceanRenderer {
     }
     ctx.shadowBlur = 0;
 
-    if (xrayMode) {
+    if (this.xrayAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
       this._drawSealOrgans(ctx, seal, time);
-    } else {
+      ctx.restore();
+    }
+    if (this.xrayAlpha < 0.98) {
+      ctx.save();
+      ctx.globalAlpha = 1 - this.xrayAlpha;
       ctx.fillStyle = 'rgba(232, 218, 198, 0.2)';
       ctx.beginPath();
       ctx.ellipse(-6, 14, 38, 9, 0.04, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
     // Lower jaw opening during capture
@@ -1195,8 +1333,11 @@ export class OceanRenderer {
 
     ctx.restore();
 
-    if (xrayMode) {
+    if (this.xrayAlpha > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = this.xrayAlpha;
       this._drawSealOrganLabels(ctx, seal, x, y);
+      ctx.restore();
     }
   }
 
@@ -1333,15 +1474,25 @@ export class OceanRenderer {
     const bob = Math.sin(time * 3.5) * 4;
     ctx.translate(0, bob);
 
-    const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, 68 * prey.data.size);
+    const deepBoost = prey.depth > 600 ? Math.min(1, (prey.depth - 600) / 500) : 0;
+    const haloRadius = (68 + deepBoost * 24) * prey.data.size;
+    const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, haloRadius);
     halo.addColorStop(
       0,
-      prey.data.type === 'colossal' ? 'rgba(255, 56, 100, 0.35)' : 'rgba(91, 245, 200, 0.28)'
+      prey.data.type === 'colossal'
+        ? `rgba(255, 68, 112, ${0.34 + deepBoost * 0.14})`
+        : `rgba(76, 230, 194, ${0.26 + deepBoost * 0.14})`
+    );
+    halo.addColorStop(
+      0.55,
+      prey.data.type === 'colossal'
+        ? `rgba(245, 185, 66, ${0.08 + deepBoost * 0.08})`
+        : `rgba(56, 232, 255, ${0.08 + deepBoost * 0.08})`
     );
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(0, 0, 68 * prey.data.size, 0, Math.PI * 2);
+    ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
     ctx.fill();
 
     const id = prey.data.id;

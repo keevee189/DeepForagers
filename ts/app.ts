@@ -85,6 +85,8 @@ interface DomRefs {
   sumPrey: HTMLElement;
   sumSpotted: HTMLElement;
   factPopup: HTMLElement;
+  factZoneBar: HTMLElement;
+  factDiverIcon: HTMLElement;
   factEmoji: HTMLElement;
   factName: HTMLElement;
   factDepth: HTMLElement;
@@ -92,6 +94,11 @@ interface DomRefs {
   factInteractionText: HTMLElement;
   guideOverlay: HTMLElement;
   guideContent: HTMLElement;
+  guideFilters: HTMLElement;
+  guideProgressText: HTMLElement;
+  guideProgressFill: HTMLElement;
+  tabCountPrey: HTMLElement;
+  tabCountNeighbors: HTMLElement;
   playPauseIcon: HTMLElement;
   playPauseLabel: HTMLElement;
   speedIcon: HTMLElement;
@@ -157,6 +164,7 @@ export class SpermWhaleApp {
   private selectedDiver: DiverSpecies = 'whale';
   private selectedMode: DiveMode = 'random';
   private activeGuideTab: GuideTab = 'prey';
+  private activeGuideFilter = 'all';
 
   private started = false;
   private paused = false;
@@ -294,6 +302,8 @@ export class SpermWhaleApp {
       sumPrey: requireElement('sum-prey'),
       sumSpotted: requireElement('sum-spotted'),
       factPopup: requireElement('fact-popup'),
+      factZoneBar: requireElement('fact-zone-bar'),
+      factDiverIcon: requireElement('fact-diver-icon'),
       factEmoji: requireElement('fact-emoji'),
       factName: requireElement('fact-name'),
       factDepth: requireElement('fact-depth'),
@@ -301,6 +311,11 @@ export class SpermWhaleApp {
       factInteractionText: requireElement('fact-interaction-text'),
       guideOverlay: requireElement('guide-overlay'),
       guideContent: requireElement('guide-content'),
+      guideFilters: requireElement('guide-filters'),
+      guideProgressText: requireElement('guide-progress-text'),
+      guideProgressFill: requireElement('guide-progress-fill'),
+      tabCountPrey: requireElement('tab-count-prey'),
+      tabCountNeighbors: requireElement('tab-count-neighbors'),
       playPauseIcon: requireElement('play-pause-icon'),
       playPauseLabel: requireElement('play-pause-label'),
       speedIcon: requireElement('speed-icon'),
@@ -492,6 +507,7 @@ export class SpermWhaleApp {
         tabButtons.forEach((t) => t.classList.remove('active'));
         tab.classList.add('active');
         this.activeGuideTab = (tab.dataset.tab as GuideTab | undefined) ?? 'prey';
+        this.activeGuideFilter = 'all';
         this._renderFieldGuide(this.activeGuideTab);
       });
     });
@@ -1114,6 +1130,14 @@ export class SpermWhaleApp {
   private _showFactPopup(data: FactPopupData): void {
     this.hasInspectedCreature = true;
     this.dom.discoverHint.classList.add('hidden');
+    const lowerDepth = data.depthLabel.toLowerCase();
+    const zoneColor = lowerDepth.includes('midnight')
+      ? '#a78bfa'
+      : lowerDepth.includes('twilight')
+        ? '#4d8cff'
+        : '#38e8ff';
+    this.dom.factZoneBar.style.background = `linear-gradient(90deg, ${zoneColor}, transparent)`;
+    this.dom.factDiverIcon.innerHTML = diverSilhouetteSvg(this.state.diver, 'diver-svg-xs');
     this.dom.factEmoji.textContent = data.emoji;
     this.dom.factName.textContent = data.name;
     this.dom.factDepth.textContent = data.depthLabel;
@@ -1140,42 +1164,136 @@ export class SpermWhaleApp {
     );
   }
 
+  private _renderGuideFilters(tab: GuideTab): void {
+    const filterSets: Record<GuideTab, ReadonlyArray<{ id: string; label: string }>> = {
+      prey: [
+        { id: 'all', label: 'All' },
+        { id: 'discovered', label: 'Caught' },
+        { id: 'pelagic', label: 'Midwater' },
+        { id: 'benthic', label: 'Seafloor' },
+      ],
+      neighbors: [
+        { id: 'all', label: 'All' },
+        { id: 'discovered', label: 'Spotted' },
+        { id: 'sunlight', label: 'Sunlight' },
+        { id: 'twilight', label: 'Twilight' },
+        { id: 'midnight', label: 'Midnight' },
+      ],
+      adaptations: [
+        { id: 'all', label: 'All Divers' },
+        { id: 'whale', label: 'Sperm Whale' },
+        { id: 'seal', label: 'Elephant Seal' },
+      ],
+    };
+
+    const filters = filterSets[tab];
+    this.dom.guideFilters.innerHTML = '';
+    for (const f of filters) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `filter-chip ${this.activeGuideFilter === f.id ? 'active' : ''}`;
+      btn.textContent = f.label;
+      btn.addEventListener('click', () => {
+        this.activeGuideFilter = f.id;
+        this._renderFieldGuide(this.activeGuideTab);
+      });
+      this.dom.guideFilters.appendChild(btn);
+    }
+  }
+
   private _renderFieldGuide(tab: GuideTab): void {
+    const totalPrey = PREY_CATALOG.length;
+    const totalWildlife = WILDLIFE_CATALOG.length;
+    const totalSpecies = totalPrey + totalWildlife;
+    const foundSpecies = this.discoveredPrey.size + this.discoveredWildlife.size;
+    const pct = totalSpecies > 0 ? Math.round((foundSpecies / totalSpecies) * 100) : 0;
+
+    this.dom.guideProgressText.textContent = `${foundSpecies} / ${totalSpecies} Discovered`;
+    this.dom.guideProgressFill.style.width = `${pct}%`;
+    this.dom.tabCountPrey.textContent = `${this.discoveredPrey.size}/${totalPrey}`;
+    this.dom.tabCountNeighbors.textContent = `${this.discoveredWildlife.size}/${totalWildlife}`;
+
+    this._renderGuideFilters(tab);
+
     const container = this.dom.guideContent;
     container.innerHTML = '';
+    const filter = this.activeGuideFilter;
 
     if (tab === 'prey') {
       const activePrey = getPreyCatalogForDiver(this.state.diver);
-      for (const p of PREY_CATALOG) {
+      const items = PREY_CATALOG.filter((p) => {
+        if (filter === 'discovered') return this.discoveredPrey.has(p.id);
+        if (filter === 'pelagic' || filter === 'benthic') return p.habitat === filter;
+        return true;
+      });
+
+      if (items.length === 0) {
+        container.innerHTML =
+          '<div class="guide-empty">No prey match this filter yet — keep diving to build your specimen archive!</div>';
+        return;
+      }
+
+      for (const p of items) {
         const found = this.discoveredPrey.has(p.id);
         const isAvailableForActive = activePrey.some((item) => item.id === p.id);
-        const habitatBadge = p.habitat === 'benthic' ? '🪨 Seafloor' : '🌊 Midwater';
-        const exclusiveNote = isAvailableForActive ? '' : ' • 🐋 Sperm Whale only';
+        const habitatLabel = p.habitat === 'benthic' ? 'Seafloor' : 'Midwater';
+        const zoneColor = p.maxDepth > 1000 ? '#a78bfa' : '#4d8cff';
+        const exclusiveTag = isAvailableForActive
+          ? ''
+          : '<span class="specimen-tag">Whale Only</span>';
         const el = document.createElement('div');
-        el.className = `guide-item ${found ? 'discovered' : ''}`;
+        el.className = `guide-item ${found ? 'discovered' : 'undiscovered'}`;
         el.innerHTML = `
           <div class="guide-item-top">
-            <span class="guide-item-emoji">${p.emoji}</span>
-            <span class="guide-status">${found ? '✓ Caught!' : 'Not caught yet'}</span>
+            <span class="specimen-medallion" style="--medallion-accent:${zoneColor}">${p.emoji}</span>
+            <span class="guide-status">${found ? 'Caught' : 'Undiscovered'}</span>
           </div>
           <h4>${p.name}</h4>
-          <div class="guide-depth">${p.minDepth}–${p.maxDepth} m • ${habitatBadge}${exclusiveNote}</div>
+          <div class="guide-depth">
+            <span class="specimen-zone-dot" style="background:${zoneColor}"></span>
+            <span>${p.minDepth.toLocaleString()}–${p.maxDepth.toLocaleString()} m</span>
+            <span class="specimen-tag">${habitatLabel}</span>
+            ${exclusiveTag}
+          </div>
           <p>${p.description}</p>
         `;
         container.appendChild(el);
       }
     } else if (tab === 'neighbors') {
-      for (const w of WILDLIFE_CATALOG) {
+      const items = WILDLIFE_CATALOG.filter((w) => {
+        if (filter === 'discovered') return this.discoveredWildlife.has(w.id);
+        if (filter === 'sunlight') return w.zoneLabel.toLowerCase().includes('sunlight') || w.zoneLabel.toLowerCase().includes('surface');
+        if (filter === 'twilight') return w.zoneLabel.toLowerCase().includes('twilight');
+        if (filter === 'midnight') return w.zoneLabel.toLowerCase().includes('midnight');
+        return true;
+      });
+
+      if (items.length === 0) {
+        container.innerHTML =
+          '<div class="guide-empty">No Antarctic neighbors spotted for this filter yet — explore more depths!</div>';
+        return;
+      }
+
+      for (const w of items) {
         const found = this.discoveredWildlife.has(w.id);
+        const lowerZone = w.zoneLabel.toLowerCase();
+        const zoneColor = lowerZone.includes('midnight')
+          ? '#a78bfa'
+          : lowerZone.includes('twilight')
+            ? '#4d8cff'
+            : '#38e8ff';
         const el = document.createElement('div');
-        el.className = `guide-item ${found ? 'discovered' : ''}`;
+        el.className = `guide-item ${found ? 'discovered' : 'undiscovered'}`;
         el.innerHTML = `
           <div class="guide-item-top">
-            <span class="guide-item-emoji">${w.emoji}</span>
-            <span class="guide-status">${found ? '✓ Spotted!' : 'Keep diving!'}</span>
+            <span class="specimen-medallion" style="--medallion-accent:${zoneColor}">${w.emoji}</span>
+            <span class="guide-status">${found ? 'Spotted' : 'Undiscovered'}</span>
           </div>
           <h4>${w.name}</h4>
-          <div class="guide-depth">${w.zoneLabel}</div>
+          <div class="guide-depth">
+            <span class="specimen-zone-dot" style="background:${zoneColor}"></span>
+            <span>${w.zoneLabel}</span>
+          </div>
           <p>${w.description}</p>
         `;
         container.appendChild(el);
@@ -1184,21 +1302,24 @@ export class SpermWhaleApp {
       const comparison = document.createElement('div');
       comparison.className = 'comparison-banner';
       comparison.innerHTML = `
-        <h4>⚖️ Bull Sperm Whale vs. Bull Elephant Seal</h4>
+        <h4>Evolutionary Comparison — Bull Sperm Whale vs. Bull Elephant Seal</h4>
         <div class="comparison-grid">
           <div class="comparison-col">
-            <strong>🐋 Bull Sperm Whale (17m • 45 tons)</strong>
+            <strong class="comparison-head">${diverSilhouetteSvg('whale', 'diver-svg-sm')} Bull Sperm Whale (17m • 45 tons)</strong>
             230 dB echolocation sonar • Full lung breath at surface • Flexible ribcage collapse • Spermaceti buoyancy control • Vertical unihemispheric "logging" sleep (~15m) • Hunts giant &amp; colossal squid to 2,150m.
           </div>
           <div class="comparison-col">
-            <strong>🦭 Bull Elephant Seal (4.5m • 3 tons)</strong>
+            <strong class="comparison-head">${diverSilhouetteSvg('seal', 'diver-svg-sm')} Bull Elephant Seal (4.5m • 3 tons)</strong>
             Hypersensitive hydro-whiskers &amp; giant low-light eyes • EXHALES before diving (blood = 20% body weight!) • Peripheral vasoconstriction • Dedicated ~30m drift-dive REM Sleep Spiral (~300m) • Hunts fish &amp; medium squid down to 2,388m.
           </div>
         </div>
       `;
       container.appendChild(comparison);
 
-      const sorted = [...WHALE_ADAPTATIONS].sort((a, b) => {
+      const filtered = WHALE_ADAPTATIONS.filter((a) =>
+        filter === 'whale' || filter === 'seal' ? a.diver === filter : true
+      );
+      const sorted = [...filtered].sort((a, b) => {
         if (a.diver === this.state.diver && b.diver !== this.state.diver) return -1;
         if (a.diver !== this.state.diver && b.diver === this.state.diver) return 1;
         return 0;
@@ -1206,11 +1327,12 @@ export class SpermWhaleApp {
       for (const a of sorted) {
         const el = document.createElement('div');
         el.className = 'guide-item discovered';
-        const diverTag = a.diver === 'seal' ? '🦭 Seal' : '🐋 Whale';
+        const diverIcon = diverSilhouetteSvg(a.diver, 'diver-svg-xs');
+        const diverLabel = a.diver === 'seal' ? 'Seal' : 'Whale';
         el.innerHTML = `
           <div class="guide-item-top">
-            <span class="guide-item-emoji">${a.emoji}</span>
-            <span class="guide-status">${diverTag} • ${a.depth}</span>
+            <span class="specimen-medallion" style="--medallion-accent:#38e8ff">${a.emoji}</span>
+            <span class="guide-status guide-status-diver">${diverIcon} ${diverLabel} • ${a.depth}</span>
           </div>
           <h4>${a.title}</h4>
           <p>${a.text}</p>

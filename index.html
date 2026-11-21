@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -428,6 +428,7 @@
 
     <!-- Creature Fact Popup -->
     <div class="fact-popup hidden" id="fact-popup" role="dialog" aria-modal="false">
+      <div class="fact-zone-bar" id="fact-zone-bar" aria-hidden="true"></div>
       <button class="close-btn" id="btn-close-fact" aria-label="Close fact card">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
@@ -440,7 +441,10 @@
       </div>
       <p id="fact-desc"></p>
       <div class="fact-interaction">
-        <strong id="fact-interaction-label">Diver Interaction:</strong>
+        <div class="fact-interaction-head">
+          <span class="fact-diver-icon" id="fact-diver-icon" aria-hidden="true"></span>
+          <strong id="fact-interaction-label">Diver Interaction:</strong>
+        </div>
         <span id="fact-interaction-text"></span>
       </div>
     </div>
@@ -449,20 +453,32 @@
     <div class="overlay hidden" id="guide-overlay">
       <div class="guide-card">
         <div class="guide-header">
-          <div>
+          <div class="guide-title-block">
             <div class="guide-eyebrow">SPECIES &amp; PHYSIOLOGY ARCHIVE</div>
             <h2>Antarctic Field Guide</h2>
             <p class="guide-sub">Discover deep-sea prey, Southern Ocean neighbors, and extreme diving adaptations.</p>
+          </div>
+          <div class="guide-progress-wrap" aria-label="Species discovery progress">
+            <div class="guide-progress-meta">
+              <span class="guide-progress-label">Archive Progress</span>
+              <strong id="guide-progress-text">0 / 25 Discovered</strong>
+            </div>
+            <div class="guide-progress-bar">
+              <div class="guide-progress-fill" id="guide-progress-fill"></div>
+            </div>
           </div>
           <button class="close-btn" id="btn-close-guide" aria-label="Close field guide">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         </div>
 
-        <div class="guide-tabs">
-          <button class="tab-btn active" data-tab="prey">Antarctic Prey</button>
-          <button class="tab-btn" data-tab="neighbors">Antarctic Neighbors</button>
-          <button class="tab-btn" data-tab="adaptations">Diver Superpowers</button>
+        <div class="guide-toolbar">
+          <div class="guide-tabs">
+            <button class="tab-btn active" data-tab="prey">Antarctic Prey <span class="tab-count" id="tab-count-prey">0/8</span></button>
+            <button class="tab-btn" data-tab="neighbors">Antarctic Neighbors <span class="tab-count" id="tab-count-neighbors">0/17</span></button>
+            <button class="tab-btn" data-tab="adaptations">Diver Superpowers</button>
+          </div>
+          <div class="guide-filters" id="guide-filters" role="group" aria-label="Filter archive entries"></div>
         </div>
 
         <div class="guide-content" id="guide-content"></div>

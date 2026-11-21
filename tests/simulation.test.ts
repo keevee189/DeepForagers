@@ -29,7 +29,13 @@ import {
   pickRandomTrip,
 } from '../ts/data.js';
 import { OceanAudio } from '../ts/audio.js';
-import { computeOceanColors, computeSubmergedWhaleY, lerp, lerpColor } from '../ts/renderer.js';
+import {
+  computeOceanColors,
+  computeSubmergedWhaleY,
+  computeVignetteAlpha,
+  lerp,
+  lerpColor,
+} from '../ts/renderer.js';
 
 describe('Ocean Zones & Depth Physics', () => {
   it('classifies depths into Surface, Sunlight, Twilight, and Midnight zones', () => {
@@ -103,6 +109,14 @@ describe('Ocean Color Progression (Blue -> Twilight Dark -> Pitch Black)', () =>
 
     assert.equal(lerp(0, 10, 0.5), 5);
     assert.equal(lerpColor([0, 0, 0], [100, 200, 50], 0.5), 'rgb(50,100,25)');
+  });
+  it('scales atmospheric documentary lens vignette from 0.14 at surface to 0.52 in Midnight Zone', () => {
+    assert.equal(computeVignetteAlpha(0), 0.14);
+    assert.equal(computeVignetteAlpha(-20), 0.14);
+    const mid = computeVignetteAlpha(500);
+    assert.ok(mid > 0.3 && mid < 0.36);
+    assert.equal(computeVignetteAlpha(1000), 0.52);
+    assert.equal(computeVignetteAlpha(2400), 0.52);
   });
 });
 
