@@ -140,9 +140,9 @@ interface DomRefs {
   soundIcon: HTMLElement;
   soundLabel: HTMLElement;
   cinemaIcon: HTMLElement;
-  shortcutsIcon: HTMLElement;
+  settingsIcon: HTMLElement;
   guideIcon: HTMLElement;
-  shortcutsPopover: HTMLElement;
+  settingsPopover: HTMLElement;
   discoverHint: HTMLElement;
   stepActionLabel: HTMLElement;
   stepNames: NodeListOf<HTMLElement>;
@@ -158,8 +158,8 @@ interface DomRefs {
   btnSound: HTMLButtonElement;
   btnCinema: HTMLButtonElement;
   btnExitCinema: HTMLButtonElement;
-  btnShortcuts: HTMLButtonElement;
-  btnCloseShortcuts: HTMLButtonElement;
+  btnSettings: HTMLButtonElement;
+  btnCloseSettings: HTMLButtonElement;
   btnDismissHint: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
@@ -369,9 +369,9 @@ export class SpermWhaleApp {
       soundIcon: requireElement('sound-icon'),
       soundLabel: requireElement('sound-label'),
       cinemaIcon: requireElement('cinema-icon'),
-      shortcutsIcon: requireElement('shortcuts-icon'),
+      settingsIcon: requireElement('settings-icon'),
       guideIcon: requireElement('guide-icon'),
-      shortcutsPopover: requireElement('shortcuts-popover'),
+      settingsPopover: requireElement('settings-popover'),
       discoverHint: requireElement('discover-hint'),
       stepActionLabel: requireElement('step-action-label'),
       stepNames: document.querySelectorAll<HTMLElement>('#phase-stepper .step-name'),
@@ -387,8 +387,8 @@ export class SpermWhaleApp {
       btnSound: requireElement<HTMLButtonElement>('btn-sound'),
       btnCinema: requireElement<HTMLButtonElement>('btn-cinema'),
       btnExitCinema: requireElement<HTMLButtonElement>('btn-exit-cinema'),
-      btnShortcuts: requireElement<HTMLButtonElement>('btn-shortcuts'),
-      btnCloseShortcuts: requireElement<HTMLButtonElement>('btn-close-shortcuts'),
+      btnSettings: requireElement<HTMLButtonElement>('btn-settings'),
+      btnCloseSettings: requireElement<HTMLButtonElement>('btn-close-settings'),
       btnDismissHint: requireElement<HTMLButtonElement>('btn-dismiss-hint'),
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
@@ -405,7 +405,7 @@ export class SpermWhaleApp {
     this.dom.xrayIcon.innerHTML = iconHtml('scan');
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
-    this.dom.shortcutsIcon.innerHTML = iconHtml('keyboard');
+    this.dom.settingsIcon.innerHTML = iconHtml('settings');
     this.dom.guideIcon.innerHTML = iconHtml('bookOpen');
   }
 
@@ -435,7 +435,9 @@ export class SpermWhaleApp {
         const mode = (btn.dataset.mode as DiveMode | undefined) ?? 'random';
         this.selectedMode = mode;
         modeButtons.forEach((b) => {
-          b.classList.toggle('active', b.dataset.mode === mode);
+          const isActive = b.dataset.mode === mode;
+          b.classList.toggle('active', isActive);
+          b.setAttribute('aria-pressed', String(isActive));
         });
         this._syncLaunchCta();
       });
@@ -474,6 +476,7 @@ export class SpermWhaleApp {
 
     this.dom.btnStartAdventure.addEventListener('click', () => {
       this.audio.init();
+      this._setSettingsOpen(false);
       this.dom.welcomeOverlay.classList.add('hidden');
       this.dom.appRoot.classList.remove('is-onboarding');
       this.started = true;
@@ -482,12 +485,14 @@ export class SpermWhaleApp {
 
     this.dom.btnDiveAgain.addEventListener('click', () => {
       this.audio.init();
+      this._setSettingsOpen(false);
       this.dom.completeOverlay.classList.add('hidden');
       this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
     });
 
     this.dom.btnNewDive.addEventListener('click', () => {
       this.audio.init();
+      this._setSettingsOpen(false);
       this.dom.welcomeOverlay.classList.add('hidden');
       this.dom.completeOverlay.classList.add('hidden');
       this.dom.appRoot.classList.remove('is-onboarding');
@@ -517,12 +522,14 @@ export class SpermWhaleApp {
       const next = !this.audio.enabled;
       this.audio.setEnabled(next);
       this.dom.soundIcon.innerHTML = iconHtml(next ? 'volume2' : 'volumeX');
-      this.dom.soundLabel.textContent = next ? 'Audio' : 'Muted';
+      this.dom.soundLabel.textContent = next ? 'On' : 'Muted';
       this.dom.btnSound.classList.toggle('muted-toggle', !next);
+      this.dom.btnSound.setAttribute('aria-pressed', String(next));
+      this.dom.btnSettings.classList.toggle('is-muted', !next);
     });
 
     this.dom.btnCinema.addEventListener('click', () => {
-      this._setShortcutsOpen(false);
+      this._setSettingsOpen(false);
       this._setCinemaMode(!this.cinemaMode);
     });
 
@@ -530,14 +537,14 @@ export class SpermWhaleApp {
       this._setCinemaMode(false);
     });
 
-    this.dom.btnShortcuts.addEventListener('click', (e: MouseEvent) => {
+    this.dom.btnSettings.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
-      const isHidden = this.dom.shortcutsPopover.classList.contains('hidden');
-      this._setShortcutsOpen(isHidden);
+      const isHidden = this.dom.settingsPopover.classList.contains('hidden');
+      this._setSettingsOpen(isHidden);
     });
 
-    this.dom.btnCloseShortcuts.addEventListener('click', () => {
-      this._setShortcutsOpen(false);
+    this.dom.btnCloseSettings.addEventListener('click', () => {
+      this._setSettingsOpen(false);
     });
 
     this.dom.btnDismissHint.addEventListener('click', () => {
@@ -546,18 +553,19 @@ export class SpermWhaleApp {
     });
 
     document.addEventListener('click', (e: MouseEvent) => {
-      if (this.dom.shortcutsPopover.classList.contains('hidden')) return;
+      if (this.dom.settingsPopover.classList.contains('hidden')) return;
       const target = e.target as Node | null;
       if (
         target &&
-        !this.dom.shortcutsPopover.contains(target) &&
-        !this.dom.btnShortcuts.contains(target)
+        !this.dom.settingsPopover.contains(target) &&
+        !this.dom.btnSettings.contains(target)
       ) {
-        this._setShortcutsOpen(false);
+        this._setSettingsOpen(false);
       }
     });
 
     this.dom.btnGuide.addEventListener('click', () => {
+      this._setSettingsOpen(false);
       this._setPaused(true);
       this._renderFieldGuide(this.activeGuideTab);
       this.dom.guideOverlay.classList.remove('hidden');
@@ -625,6 +633,7 @@ export class SpermWhaleApp {
         this.dom.btnNewDive.click();
       } else if (key === 'e') {
         this.audio.init();
+        this._setSettingsOpen(false);
         const nextEp: RareEpisodeId =
           this.state.episode?.kind === 'brinicle' ? 'hydrothermal' : 'brinicle';
         this.selectedEpisode = nextEp;
@@ -640,14 +649,14 @@ export class SpermWhaleApp {
         this._switchDiver(nextDiver);
       } else if (key === 'h') {
         if (!this.started) return;
-        this._setShortcutsOpen(false);
+        this._setSettingsOpen(false);
         this._setCinemaMode(!this.cinemaMode);
       } else if (e.key === '?') {
-        const isHidden = this.dom.shortcutsPopover.classList.contains('hidden');
-        this._setShortcutsOpen(isHidden);
+        const isHidden = this.dom.settingsPopover.classList.contains('hidden');
+        this._setSettingsOpen(isHidden);
       } else if (e.key === 'Escape') {
-        if (!this.dom.shortcutsPopover.classList.contains('hidden')) {
-          this._setShortcutsOpen(false);
+        if (!this.dom.settingsPopover.classList.contains('hidden')) {
+          this._setSettingsOpen(false);
         } else if (!this.dom.guideOverlay.classList.contains('hidden')) {
           this.dom.btnCloseGuide.click();
         } else if (!this.dom.factPopup.classList.contains('hidden')) {
@@ -670,10 +679,10 @@ export class SpermWhaleApp {
     this.startNewTrip('random');
   }
 
-  private _setShortcutsOpen(open: boolean): void {
-    this.dom.shortcutsPopover.classList.toggle('hidden', !open);
-    this.dom.btnShortcuts.classList.toggle('active-toggle', open);
-    this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
+  private _setSettingsOpen(open: boolean): void {
+    this.dom.settingsPopover.classList.toggle('hidden', !open);
+    this.dom.btnSettings.classList.toggle('active-toggle', open);
+    this.dom.btnSettings.setAttribute('aria-expanded', String(open));
   }
 
   private _setCinemaMode(enabled: boolean): void {
@@ -738,7 +747,7 @@ export class SpermWhaleApp {
       this.dom.xrayLabel.textContent = 'X-Ray';
     } else {
       this.dom.xrayIcon.innerHTML = diverSilhouetteSvg(this.state.diver, 'diver-svg-xs');
-      this.dom.xrayLabel.textContent = this.state.diver === 'seal' ? 'Exterior' : 'Exterior';
+      this.dom.xrayLabel.textContent = 'Exterior';
     }
   }
 
@@ -750,6 +759,9 @@ export class SpermWhaleApp {
       const isSelected = b.dataset.diver === diver;
       b.classList.toggle('active', isSelected);
       b.setAttribute('aria-pressed', String(isSelected));
+    });
+    document.querySelectorAll<SVGElement>('.welcome-silhouettes .welcome-svg').forEach((svg) => {
+      svg.classList.toggle('active', svg.dataset.diver === diver);
     });
     document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn').forEach((b) => {
       const isSelected = b.dataset.diver === diver;
@@ -2608,11 +2620,19 @@ export class SpermWhaleApp {
       const stepNum = Math.min(s.foragingStops.length, s.currentStopIndex + 1);
       this._addPopup(w.x + 65, w.depth - 8, 'Diving Back Down! ⬇️', '#38e8ff');
       const art = /^[aeiou]/i.test(s.targetPreyData.name) ? 'an' : 'a';
+      const diverName =
+        s.diver === 'narwhal'
+          ? 'Arctic narwhal'
+          : s.diver === 'weddell'
+            ? 'Weddell seal'
+            : isSeal
+              ? 'elephant seal'
+              : 'sperm whale';
       this._setStory(
         '⬇️',
         `DIVING TO NEXT PREY • HUNT ${stepNum}/${s.foragingStops.length}`,
         `Heading Back Down for ${s.targetPreyData.name}!`,
-        `After coming up closer toward bright sunlit waters, our ${isSeal ? 'elephant seal' : 'sperm whale'} dives smoothly down toward ${s.targetDepth} m to track ${art} ${s.targetPreyData.name}!`
+        `After coming up closer toward bright sunlit waters, our ${diverName} dives smoothly down toward ${s.targetDepth} m to track ${art} ${s.targetPreyData.name}!`
       );
       return;
     }
@@ -3015,17 +3035,25 @@ export class SpermWhaleApp {
         '#5bf5c8'
       );
       const hasMoreStops = s.currentStopIndex + 1 < s.foragingStops.length;
+      const catchMoreText = isNarwhal
+        ? 'Suction-gulped cleanly after a surgical Tusk-Tap! Still holding plenty of muscle-stored oxygen, our Arctic narwhal scans the pack-ice abyss for another prey species!'
+        : isWeddell
+          ? 'Snapped up with spleen-boosted oxygen to spare! Our Weddell seal glides beneath the fast ice in search of one more catch before returning to the breathing hole!'
+          : isSeal
+            ? 'Gulped down cleanly! Still packed with blood-stored oxygen, our bull elephant seal sets off to track a different prey species before returning for air!'
+            : 'Swallowed whole with reverse-suction! With plenty of muscle-stored oxygen left, our bull whale scans for another meal before surfacing!';
+      const catchDoneText = isNarwhal
+        ? 'Final catch complete! Our Arctic narwhal aims his 3-meter sensory tusk upward to follow cracks back to his winter breathing lead!'
+        : isWeddell
+          ? 'Final catch complete! Our Weddell seal kicks smoothly upward toward the glowing turquoise fast-ice breathing hole above!'
+          : isSeal
+            ? 'Feast complete! Now our negatively buoyant bull elephant seal kicks his twin rear flippers steadily to swim back up toward the Antarctic sea ice!'
+            : 'Final catch swallowed whole! Time to warm up and glide all the way back to the Antarctic surface!';
       this._setStory(
         '🎉',
         hasMoreStops ? `CATCH ${caughtSoFar} OF ${totalStops} COMPLETE!` : 'FINAL CATCH COMPLETE!',
         `Got the ${s.targetPreyData.name}!`,
-        hasMoreStops
-          ? (isSeal
-            ? 'Gulped down cleanly! Still packed with blood-stored oxygen, our bull elephant seal sets off to track a different prey species before returning for air!'
-            : 'Swallowed whole with reverse-suction! With plenty of muscle-stored oxygen left, our bull whale scans for another meal before surfacing!')
-          : (isSeal
-            ? 'Feast complete! Now our negatively buoyant bull elephant seal kicks his twin rear flippers steadily to swim back up toward the Antarctic sea ice!'
-            : 'Final catch swallowed whole! Time to warm up and glide all the way back to the Antarctic surface!')
+        hasMoreStops ? catchMoreText : catchDoneText
       );
     } else {
       if (s.seafloorDepth !== null) {
@@ -3073,13 +3101,20 @@ export class SpermWhaleApp {
         const stepNum = s.currentStopIndex + 1;
         const total = s.foragingStops.length;
         const nextArt = /^[aeiou]/i.test(nextStop.preyData.name) ? 'an' : 'a';
+        const diverName = isNarwhal
+          ? 'Arctic narwhal'
+          : isWeddell
+            ? 'Weddell seal'
+            : isSeal
+              ? 'bull elephant seal'
+              : 'bull sperm whale';
         if (s.repositionWaypoint !== null) {
           this._addPopup(w.x + 65, w.depth - 10, 'Climbing Closer to Surface! ⬆️', '#38e8ff');
           this._setStory(
             '⬆️',
             `SHALLOW EXCURSION • NEXT CATCH ${stepNum}/${total}`,
             'Swimming Up Closer to the Sunlit Surface!',
-            `Between catches, our ${isSeal ? 'elephant seal' : 'sperm whale'} climbs back up toward ~${s.repositionWaypoint} m closer to bright ocean waters before diving after ${nextArt} ${nextStop.preyData.name} at ${nextStop.depth} m!`
+            `Between catches, our ${diverName} climbs back up toward ~${s.repositionWaypoint} m closer to bright ocean waters before diving after ${nextArt} ${nextStop.preyData.name} at ${nextStop.depth} m!`
           );
         } else if (nextStop.depth < prevDepth) {
           this._addPopup(w.x + 65, w.depth - 10, `Rising to ${nextStop.depth}m! ⬆️`, '#38e8ff');
@@ -3087,7 +3122,7 @@ export class SpermWhaleApp {
             '⬆️',
             `CLIMBING SHALLOWER • CATCH ${stepNum}/${total}`,
             `Rising to ${nextStop.depth} m for ${nextStop.preyData.name}!`,
-            `Climbing upward from ${prevDepth} m closer toward the surface, our ${isSeal ? 'bull elephant seal' : 'bull sperm whale'} scans shallower waters for ${nextArt} ${nextStop.preyData.name}!`
+            `Climbing upward from ${prevDepth} m closer toward the surface, our ${diverName} scans shallower waters for ${nextArt} ${nextStop.preyData.name}!`
           );
         } else {
           this._addPopup(w.x + 65, w.depth + 10, `Diving to ${nextStop.depth}m! ⬇️`, '#ffd166');
@@ -3104,8 +3139,6 @@ export class SpermWhaleApp {
       s.phase = 'ASCENDING';
       s.phaseTimer = 0;
       s.seafloorDepth = null;
-      const isWeddell = s.diver === 'weddell';
-      const isNarwhal = s.diver === 'narwhal';
       this._setStory(
         '⬆️',
         isNarwhal

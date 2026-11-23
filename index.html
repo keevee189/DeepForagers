@@ -4,10 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DeepForagers — Polar Ocean Explorer</title>
+  <meta name="description" content="Interactive polar ocean exhibit tracking Bull Sperm Whales, Southern Elephant Seals, Weddell Seals, and Arctic Narwhals with live X-ray physiology down to 2,388 m, plus Rare Polar Ocean Episodes." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22'%3E%3Cpath fill='%2338e8ff' d='M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -74,20 +76,17 @@
           <span class="btn-icon" id="xray-icon"></span>
           <span id="xray-label" class="btn-label">X-Ray</span>
         </button>
-        <button id="btn-sound" class="ctrl-btn" title="Toggle Ocean & Sonar Audio (M)">
-          <span class="btn-icon" id="sound-icon"></span>
-          <span id="sound-label" class="btn-label">Audio</span>
-        </button>
         <button id="btn-cinema" class="ctrl-btn icon-only" title="Cinema Mode — Hide HUD (H)" aria-label="Toggle Cinema Mode">
           <span class="btn-icon" id="cinema-icon"></span>
-        </button>
-        <button id="btn-shortcuts" class="ctrl-btn icon-only" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts" aria-expanded="false">
-          <span class="btn-icon" id="shortcuts-icon"></span>
         </button>
         <button id="btn-guide" class="ctrl-btn guide-btn" title="Open Polar Field Guide (G)">
           <span class="btn-icon" id="guide-icon"></span>
           <span class="btn-label">Field Guide</span>
           <span class="badge" id="spotted-count">0</span>
+        </button>
+        <span class="controls-sep" aria-hidden="true"></span>
+        <button id="btn-settings" class="ctrl-btn icon-only settings-btn" title="Audio &amp; Keyboard Shortcuts (?)" aria-label="Settings, Audio, and Keyboard Shortcuts" aria-expanded="false" aria-haspopup="dialog" aria-controls="settings-popover">
+          <span class="btn-icon" id="settings-icon"></span>
         </button>
       </div>
     </header>
@@ -115,14 +114,27 @@
       </div>
     </div>
 
-    <!-- Keyboard Shortcuts Popover (?) -->
-    <div class="shortcuts-popover hidden" id="shortcuts-popover" role="dialog" aria-label="Keyboard Shortcuts">
+    <!-- Settings & Shortcuts Popover (Gear / ?) -->
+    <div class="shortcuts-popover hidden" id="settings-popover" role="dialog" aria-label="Settings and Keyboard Shortcuts">
       <div class="shortcuts-header">
-        <span>Keyboard Shortcuts</span>
-        <button class="close-btn-xs" id="btn-close-shortcuts" aria-label="Close shortcuts">
+        <span>Settings &amp; Shortcuts</span>
+        <button class="close-btn-xs" id="btn-close-settings" aria-label="Close settings menu">
           <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
+      <div class="settings-section">
+        <button id="btn-sound" type="button" class="settings-toggle-btn" title="Toggle Ocean &amp; Sonar Audio (M)" aria-pressed="true">
+          <span class="settings-toggle-left">
+            <span class="btn-icon" id="sound-icon"></span>
+            <span>Ocean &amp; Sonar Audio</span>
+          </span>
+          <span class="settings-toggle-right">
+            <span class="settings-status-pill" id="sound-label">On</span>
+            <kbd>M</kbd>
+          </span>
+        </button>
+      </div>
+      <div class="settings-subhead">Keyboard Shortcuts</div>
       <div class="shortcuts-grid">
         <div class="shortcut-row"><kbd>Space</kbd><span>Play / Pause</span></div>
         <div class="shortcut-row"><kbd>S</kbd><span>Cycle Speed (1× / 1.5× / 2×)</span></div>
@@ -130,10 +142,10 @@
         <div class="shortcut-row"><kbd>M</kbd><span>Mute / Unmute Audio</span></div>
         <div class="shortcut-row"><kbd>H</kbd><span>Cinema Mode (Hide HUD)</span></div>
         <div class="shortcut-row"><kbd>G</kbd><span>Open Field Guide</span></div>
-        <div class="shortcut-row"><kbd>D</kbd><span>Switch Whale / Seal</span></div>
-        <div class="shortcut-row"><kbd>E</kbd><span>Launch Rare Ocean Episode</span></div>
+        <div class="shortcut-row"><kbd>D</kbd><span>Cycle Polar Divers</span></div>
+        <div class="shortcut-row"><kbd>E</kbd><span>Rare Ocean Episodes</span></div>
         <div class="shortcut-row"><kbd>R</kbd><span>Start New Random Dive</span></div>
-        <div class="shortcut-row"><kbd>?</kbd><span>Toggle This Reference</span></div>
+        <div class="shortcut-row"><kbd>?</kbd><span>Toggle Settings &amp; Shortcuts</span></div>
         <div class="shortcut-row"><kbd>Esc</kbd><span>Close Panel / Exit Cinema</span></div>
       </div>
     </div>
@@ -317,17 +329,18 @@
     </section>
 
     <!-- Cinematic Onboarding Overlay (Live Polar Ocean visible above) -->
-    <div class="overlay overlay-welcome" id="welcome-overlay">
+    <div class="overlay overlay-welcome" id="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div class="welcome-card welcome-dock">
         <div class="welcome-header-row">
           <div>
             <div class="welcome-eyebrow">POLAR OCEANS • ICE SHELVES TO ABYSSAL VENTS</div>
-            <h2>DeepForagers — Polar Ocean Explorer</h2>
+            <h2 id="welcome-title">DeepForagers — Polar Ocean Explorer</h2>
           </div>
           <div class="welcome-silhouettes" aria-hidden="true">
-            <svg class="welcome-svg" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
-            <span class="welcome-divider"></span>
-            <svg class="welcome-svg" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+            <svg class="welcome-svg active" data-diver="whale" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+            <svg class="welcome-svg" data-diver="seal" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+            <svg class="welcome-svg" data-diver="weddell" viewBox="0 0 40 22" fill="currentColor"><path d="M34.8 8.4c1.3.1 2.4.9 2.5 2.1.1 1.2-.8 2.1-2.2 2.4-1.4.3-2.6.5-4.3 1.2-2.7 1.1-6.2 1.9-10.2 1.8-3.6-.1-7-.9-9.8-2.1-1.8.8-4.2 2-6.5 2.3-.7.1-1.2-.5-.8-1.1 1-1.4 2.1-2.5 3-3.2-1.1-.7-2.4-1.7-3.4-2.9-.4-.6.1-1.2.8-1.1 2.2.4 4.6 1.3 6.5 2 2.9-1.5 6.6-2.5 11.1-2.4 4.3.1 7.6 1.1 9.9 1.6 1.1-.5 2.2-.7 3.4-.6z"/></svg>
+            <svg class="welcome-svg" data-diver="narwhal" viewBox="0 0 50 22" fill="currentColor"><path d="M34.5 9.8L49 8.7l-14.2 2.4c-.9 2-2.9 3.3-5.8 3.9-3.6.7-7.8.7-11.5-.6-2.4-.8-4.5-1.9-6.6-1.4-2.1 1.4-4.7 3.2-7 3.8-.7.2-1.2-.5-.8-1.1 1.1-1.7 2.4-3.3 3.4-4.4-1.1-1-2.5-2.4-3.5-4.1-.4-.6.2-1.3.9-1.1 2.2.7 4.7 2.2 6.8 3.5 2.5-1.6 6-3 10.4-3.2 4.4-.2 7.8.8 10.1 1.9 1.6.8 2.8 1 3.3 1.5z"/></svg>
           </div>
         </div>
         <p class="welcome-desc" id="welcome-desc">
@@ -353,32 +366,40 @@
                 <span class="diver-silhouette" aria-hidden="true">
                   <svg class="diver-svg-lg" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
                 </span>
-                <span class="diver-name">Bull Sperm Whale</span>
-                <span class="diver-sub">230 dB Sonar • Squids to 2,150 m</span>
+                <span class="diver-info">
+                  <span class="diver-name">Bull Sperm Whale</span>
+                  <span class="diver-sub">Southern Ocean • 230 dB Sonar • 2,150 m</span>
+                </span>
               </button>
               <button type="button" class="diver-btn" data-diver="seal" aria-pressed="false">
                 <span class="diver-badge" aria-hidden="true">Selected</span>
                 <span class="diver-silhouette" aria-hidden="true">
                   <svg class="diver-svg-lg" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
                 </span>
-                <span class="diver-name">Bull Elephant Seal</span>
-                <span class="diver-sub">Whiskers • Deep Dives to 2,388 m</span>
+                <span class="diver-info">
+                  <span class="diver-name">Bull Elephant Seal</span>
+                  <span class="diver-sub">Southern Ocean • Whisker Tracking • 2,388 m</span>
+                </span>
               </button>
               <button type="button" class="diver-btn" data-diver="weddell" aria-pressed="false">
                 <span class="diver-badge" aria-hidden="true">Selected</span>
                 <span class="diver-silhouette" aria-hidden="true">
                   <svg class="diver-svg-lg" viewBox="0 0 40 22" fill="currentColor"><path d="M34.8 8.4c1.3.1 2.4.9 2.5 2.1.1 1.2-.8 2.1-2.2 2.4-1.4.3-2.6.5-4.3 1.2-2.7 1.1-6.2 1.9-10.2 1.8-3.6-.1-7-.9-9.8-2.1-1.8.8-4.2 2-6.5 2.3-.7.1-1.2-.5-.8-1.1 1-1.4 2.1-2.5 3-3.2-1.1-.7-2.4-1.7-3.4-2.9-.4-.6.1-1.2.8-1.1 2.2.4 4.6 1.3 6.5 2 2.9-1.5 6.6-2.5 11.1-2.4 4.3.1 7.6 1.1 9.9 1.6 1.1-.5 2.2-.7 3.4-.6z"/></svg>
                 </span>
-                <span class="diver-name">Weddell Seal</span>
-                <span class="diver-sub">Antarctic Fast Ice • Spleen Turbo • 723 m</span>
+                <span class="diver-info">
+                  <span class="diver-name">Weddell Seal</span>
+                  <span class="diver-sub">Antarctic Ice • Spleen O₂ Turbo • 723 m</span>
+                </span>
               </button>
               <button type="button" class="diver-btn" data-diver="narwhal" aria-pressed="false">
                 <span class="diver-badge" aria-hidden="true">Selected</span>
                 <span class="diver-silhouette" aria-hidden="true">
                   <svg class="diver-svg-lg" viewBox="0 0 50 22" fill="currentColor"><path d="M34.5 9.8L49 8.7l-14.2 2.4c-.9 2-2.9 3.3-5.8 3.9-3.6.7-7.8.7-11.5-.6-2.4-.8-4.5-1.9-6.6-1.4-2.1 1.4-4.7 3.2-7 3.8-.7.2-1.2-.5-.8-1.1 1.1-1.7 2.4-3.3 3.4-4.4-1.1-1-2.5-2.4-3.5-4.1-.4-.6.2-1.3.9-1.1 2.2.7 4.7 2.2 6.8 3.5 2.5-1.6 6-3 10.4-3.2 4.4-.2 7.8.8 10.1 1.9 1.6.8 2.8 1 3.3 1.5z"/></svg>
                 </span>
-                <span class="diver-name">Arctic Narwhal</span>
-                <span class="diver-sub">Arctic Ice • 5° Laser Sonar • 1,800 m</span>
+                <span class="diver-info">
+                  <span class="diver-name">Arctic Narwhal</span>
+                  <span class="diver-sub">Arctic Pack Ice • 5° Laser Sonar • 1,800 m</span>
+                </span>
               </button>
             </div>
           </div>
@@ -386,10 +407,10 @@
           <div class="mode-picker">
             <span class="mode-label">Choose Dive Profile</span>
             <div class="mode-buttons" role="group" aria-label="Dive mode">
-              <button class="mode-btn active" data-mode="random">Random Adventure</button>
-              <button class="mode-btn mode-typical" data-mode="typical">Typical Dive (500–1000m)</button>
-              <button class="mode-btn mode-deep" data-mode="deep">Colossal Squid (1050–2150m)</button>
-              <button class="mode-btn mode-sleep" data-mode="sleep">Sleep Dive</button>
+              <button type="button" class="mode-btn active" data-mode="random" aria-pressed="true">Random Adventure</button>
+              <button type="button" class="mode-btn mode-typical" data-mode="typical" aria-pressed="false">Typical Dive (500–1000m)</button>
+              <button type="button" class="mode-btn mode-deep" data-mode="deep" aria-pressed="false">Colossal Squid (1050–2150m)</button>
+              <button type="button" class="mode-btn mode-sleep" data-mode="sleep" aria-pressed="false">Sleep Dive</button>
             </div>
           </div>
         </div>
@@ -502,11 +523,11 @@
 
           <div class="mode-picker">
             <span class="mode-label">Next Dive Profile</span>
-            <div class="mode-buttons" id="complete-mode-buttons">
-              <button class="mode-btn active" data-mode="random">Random Next Trip</button>
-              <button class="mode-btn mode-typical" data-mode="typical">Typical (500–1000m)</button>
-              <button class="mode-btn mode-deep" data-mode="deep">Colossal Squid (1050–2150m)</button>
-              <button class="mode-btn mode-sleep" data-mode="sleep">Sleep Dive</button>
+            <div class="mode-buttons" id="complete-mode-buttons" role="group" aria-label="Next dive mode">
+              <button type="button" class="mode-btn active" data-mode="random" aria-pressed="true">Random Next Trip</button>
+              <button type="button" class="mode-btn mode-typical" data-mode="typical" aria-pressed="false">Typical (500–1000m)</button>
+              <button type="button" class="mode-btn mode-deep" data-mode="deep" aria-pressed="false">Colossal Squid (1050–2150m)</button>
+              <button type="button" class="mode-btn mode-sleep" data-mode="sleep" aria-pressed="false">Sleep Dive</button>
             </div>
           </div>
         </div>
@@ -602,6 +623,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=20"></script>
+  <script type="module" src="dist/app.js?v=21"></script>
 </body>
 </html>
