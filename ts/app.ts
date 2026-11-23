@@ -39,6 +39,11 @@ import {
 } from './data.js';
 import { OceanAudio } from './audio.js';
 import {
+  DocumentaryNarrator,
+  getDescentMilestoneCueId,
+  type NarrationCueId,
+} from './narrator.js';
+import {
   EPISODE_CATALOG,
   computeBrineDensityExcess,
   computeWaterBoilingPoint,
@@ -139,6 +144,9 @@ interface DomRefs {
   xrayLabel: HTMLElement;
   soundIcon: HTMLElement;
   soundLabel: HTMLElement;
+  narratorIcon: HTMLElement;
+  narratorLabel: HTMLElement;
+  narratorWave: HTMLElement;
   cinemaIcon: HTMLElement;
   shortcutsIcon: HTMLElement;
   guideIcon: HTMLElement;
@@ -156,6 +164,7 @@ interface DomRefs {
   btnSpeed: HTMLButtonElement;
   btnXray: HTMLButtonElement;
   btnSound: HTMLButtonElement;
+  btnNarrator: HTMLButtonElement;
   btnCinema: HTMLButtonElement;
   btnExitCinema: HTMLButtonElement;
   btnShortcuts: HTMLButtonElement;
@@ -189,6 +198,7 @@ export class SpermWhaleApp {
   private readonly canvas: HTMLCanvasElement;
   private readonly renderer: OceanRenderer;
   private readonly audio: OceanAudio;
+  private readonly narrator: DocumentaryNarrator;
   private readonly dom: DomRefs;
 
   private readonly discoveredPrey = new Set<string>();
@@ -223,6 +233,15 @@ export class SpermWhaleApp {
     this.canvas = requireElement<HTMLCanvasElement>('ocean-canvas');
     this.renderer = new OceanRenderer(this.canvas);
     this.audio = new OceanAudio();
+    this.narrator = new DocumentaryNarrator({
+      getAudioContext: () => this.audio.getContext(),
+      onSpeakingChange: (speaking) => {
+        this.audio.setDucking(speaking);
+        if (this.dom?.narratorWave) {
+          this.dom.narratorWave.classList.toggle('hidden', !speaking);
+        }
+      },
+    });
 
     this.state = {
       diver: 'whale',
@@ -368,6 +387,9 @@ export class SpermWhaleApp {
       xrayLabel: requireElement('xray-label'),
       soundIcon: requireElement('sound-icon'),
       soundLabel: requireElement('sound-label'),
+      narratorIcon: requireElement('narrator-icon'),
+      narratorLabel: requireElement('narrator-label'),
+      narratorWave: requireElement('narrator-wave'),
       cinemaIcon: requireElement('cinema-icon'),
       shortcutsIcon: requireElement('shortcuts-icon'),
       guideIcon: requireElement('guide-icon'),
@@ -385,6 +407,7 @@ export class SpermWhaleApp {
       btnSpeed: requireElement<HTMLButtonElement>('btn-speed'),
       btnXray: requireElement<HTMLButtonElement>('btn-xray'),
       btnSound: requireElement<HTMLButtonElement>('btn-sound'),
+      btnNarrator: requireElement<HTMLButtonElement>('btn-narrator'),
       btnCinema: requireElement<HTMLButtonElement>('btn-cinema'),
       btnExitCinema: requireElement<HTMLButtonElement>('btn-exit-cinema'),
       btnShortcuts: requireElement<HTMLButtonElement>('btn-shortcuts'),
@@ -404,6 +427,7 @@ export class SpermWhaleApp {
     this.dom.speedIcon.innerHTML = iconHtml('gauge');
     this.dom.xrayIcon.innerHTML = iconHtml('scan');
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
+    this.dom.narratorIcon.innerHTML = iconHtml('mic');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
     this.dom.shortcutsIcon.innerHTML = iconHtml('keyboard');
     this.dom.guideIcon.innerHTML = iconHtml('bookOpen');
@@ -504,6 +528,9 @@ export class SpermWhaleApp {
       this.speedIdx = (this.speedIdx + 1) % this.speeds.length;
       this.speedMultiplier = this.speeds[this.speedIdx];
       this.dom.speedLabel.textContent = `${this.speedMultiplier}×`;
+      if (this.speedMultiplier >= 2) {
+        this.narrator.stop();
+      }
     });
 
     this.dom.btnXray.addEventListener('click', () => {
@@ -519,6 +546,17 @@ export class SpermWhaleApp {
       this.dom.soundIcon.innerHTML = iconHtml(next ? 'volume2' : 'volumeX');
       this.dom.soundLabel.textContent = next ? 'Audio' : 'Muted';
       this.dom.btnSound.classList.toggle('muted-toggle', !next);
+    });
+
+    this.dom.btnNarrator.addEventListener('click', () => {
+      this.audio.init();
+      const next = !this.narrator.enabled;
+      this.narrator.setEnabled(next);
+      this.dom.narratorIcon.innerHTML = iconHtml(next ? 'mic' : 'micOff');
+      this.dom.narratorLabel.textContent = next ? 'Voice' : 'Off';
+      this.dom.btnNarrator.classList.toggle('active-toggle', next);
+      this.dom.btnNarrator.classList.toggle('muted-toggle', !next);
+      this.dom.btnNarrator.setAttribute('aria-pressed', String(next));
     });
 
     this.dom.btnCinema.addEventListener('click', () => {
@@ -615,6 +653,8 @@ export class SpermWhaleApp {
         this.dom.btnXray.click();
       } else if (key === 'm') {
         this.dom.btnSound.click();
+      } else if (key === 'n') {
+        this.dom.btnNarrator.click();
       } else if (key === 'g') {
         if (this.dom.guideOverlay.classList.contains('hidden')) {
           this.dom.btnGuide.click();
@@ -813,14 +853,22 @@ export class SpermWhaleApp {
 
   private _setPaused(flag: boolean): void {
     this.paused = flag;
+    if (flag) {
+      this.narrator.stop();
+    }
     this.dom.playPauseIcon.innerHTML = iconHtml(flag ? 'play' : 'pause');
     this.dom.playPauseLabel.textContent = flag ? 'Play' : 'Pause';
+  }
+
+  private _narrate(cueId: NarrationCueId): void {
+    this.narrator.speak(cueId, this.paused, this.speedMultiplier);
   }
 
   public startNewTrip(mode: DiveMode = 'random'): void {
     this.tripNumber += 1;
     this.pausedByFactPopup = false;
     this._setPaused(false);
+    this.narrator.resetTrip();
     this.dom.factPopup.classList.add('hidden');
     if (!this.hasInspectedCreature && !this.hintDismissed) {
       this.dom.discoverHint.classList.remove('hidden');
@@ -976,6 +1024,14 @@ export class SpermWhaleApp {
     if (!whaleCalmSleepStart) {
       this.audio.playSplash();
     }
+    const launchCue: NarrationCueId = isNarwhal
+      ? 'launch_narwhal'
+      : isWeddell
+        ? 'launch_weddell'
+        : isSeal
+          ? 'launch_seal'
+          : 'launch_whale';
+    this._narrate(launchCue);
   }
 
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
@@ -1153,6 +1209,9 @@ export class SpermWhaleApp {
     const ep = this.state.episode;
     if (!ep || ep.lastChapterAnnounced === chapter) return;
     ep.lastChapterAnnounced = chapter;
+
+    const epCue: NarrationCueId = `${ep.kind}_ch${chapter}` as NarrationCueId;
+    this._narrate(epCue);
 
     if (ep.kind === 'brinicle') {
       if (chapter === 0) {
@@ -2330,6 +2389,15 @@ export class SpermWhaleApp {
     if (s.isSleepDive && w.depth >= s.sleepDepth) {
       s.phase = 'SLEEPING';
       s.phaseTimer = 0;
+      this._narrate(
+        isNarwhal
+          ? 'sleep_narwhal'
+          : isWeddell
+            ? 'sleep_weddell'
+            : isSeal
+              ? 'sleep_seal'
+              : 'sleep_whale'
+      );
       if (isNarwhal) {
         this._addPopup(w.x, w.depth - 24, 'Half-Brain Ice-Lead Sleep 🧠💤', '#a5b4fc');
         this._setStory(
@@ -2384,6 +2452,8 @@ export class SpermWhaleApp {
         if (w.depth >= m.depth && !s.triggeredMilestones.has(m.depth)) {
           s.triggeredMilestones.add(m.depth);
           this._setStory(m.icon, m.phase, m.title, m.text);
+          const cue = getDescentMilestoneCueId('narwhal', m.depth);
+          if (cue) this._narrate(cue);
         }
       }
     } else if (isWeddell) {
@@ -2404,6 +2474,8 @@ export class SpermWhaleApp {
         if (w.depth >= m.depth && !s.triggeredMilestones.has(m.depth)) {
           s.triggeredMilestones.add(m.depth);
           this._setStory(m.icon, m.phase, m.title, m.text);
+          const cue = getDescentMilestoneCueId('weddell', m.depth);
+          if (cue) this._narrate(cue);
         }
       }
     } else if (isSeal) {
@@ -2415,6 +2487,8 @@ export class SpermWhaleApp {
         if (w.depth >= m.depth && !s.triggeredMilestones.has(m.depth)) {
           s.triggeredMilestones.add(m.depth);
           this._setStory(m.icon, m.phase, m.title, m.text);
+          const cue = getDescentMilestoneCueId('seal', m.depth);
+          if (cue) this._narrate(cue);
         }
       }
     } else {
@@ -2447,6 +2521,8 @@ export class SpermWhaleApp {
         if (w.depth >= m.depth && !s.triggeredMilestones.has(m.depth)) {
           s.triggeredMilestones.add(m.depth);
           this._setStory(m.icon, m.phase, m.title, m.text);
+          const cue = getDescentMilestoneCueId('whale', m.depth);
+          if (cue) this._narrate(cue);
         }
       }
     }
@@ -2469,6 +2545,13 @@ export class SpermWhaleApp {
     s.phase = 'HUNTING';
     s.phaseTimer = 0;
     s.huntDir = 1;
+    const huntCue: NarrationCueId =
+      pData.id === 'colossal_squid'
+        ? 'hunt_colossal'
+        : pData.habitat === 'benthic'
+          ? 'hunt_benthic'
+          : 'hunt_pelagic';
+    this._narrate(huntCue);
     w.facing = 1;
     w.upsideDown = false;
     s.prey.data = pData;
@@ -3240,6 +3323,7 @@ export class SpermWhaleApp {
           ? `Our rested ${diverTitle} glides quietly back to the ${isNarwhal ? 'Arctic ice lead' : isWeddell ? 'breathing hole' : 'surface'} after a ${s.sleepDepth}m sleep dive!`
           : `Our agile ${diverTitle} returns to the ${isNarwhal ? 'open Arctic ice lead' : isWeddell ? 'glowing fast-ice breathing hole' : 'surface'} for fresh air after catching ${Math.max(1, s.caughtPreyThisTrip.length)} prey (${caughtNames}) down to ${s.maxDepthReached.toLocaleString()} meters!`
       );
+      this._narrate('surface_return');
     }
   }
 

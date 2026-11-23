@@ -86,6 +86,7 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 | **`S`** | Cycle animation speed (`1×` → `1.5×` → `2×`) |
 | **`X`** | Toggle **X-Ray Physiology View** (`X-Ray` / `Exterior`) |
 | **`M`** | Toggle ocean & sonar sound effects (`Audio` / `Muted`) |
+| **`N`** | Toggle **Documentary Voiceover Narrator** (`Voice` / `Off`) |
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
 | **`G`** | Open / Close the **Polar Field Guide** |
 | **`R`** | Start a **New Random Dive** immediately |
@@ -96,7 +97,8 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 
 ### Mouse / Touch Interactions
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!
-- **Top Bar Buttons**: Play/Pause, Speed, X-Ray On/Off, Sound On/Off, and Field Guide.
+- **Top Bar Buttons**: Play/Pause, Speed, X-Ray On/Off, Sound On/Off, Documentary Voice On/Off (`N`), and Field Guide.
+- **Documentary Voiceover (Works Offline + Optional Gemini TTS Studio Upgrade)**: Narration plays immediately using your browser's warmest English voice with automatic ~8 dB SFX ducking and anti-queue pacing (auto-skips at `2×` speed). To upgrade to pre-generated studio Gemini TTS clips (`audio/narration/*.wav`), run `GEMINI_API_KEY="your-key" npm run generate:narration` (preview offline with `npm run generate:narration -- --dry-run`).
 - **Bottom Story Dock**: Click **🎲 New Random Dive** anytime to jump into a fresh randomized trip.
 
 ---

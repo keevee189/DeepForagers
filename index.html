@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -78,6 +78,10 @@
           <span class="btn-icon" id="sound-icon"></span>
           <span id="sound-label" class="btn-label">Audio</span>
         </button>
+        <button id="btn-narrator" class="ctrl-btn active-toggle" title="Toggle Documentary Voiceover Narrator (N)" aria-pressed="true">
+          <span class="btn-icon" id="narrator-icon"></span>
+          <span id="narrator-label" class="btn-label">Voice</span>
+        </button>
         <button id="btn-cinema" class="ctrl-btn icon-only" title="Cinema Mode — Hide HUD (H)" aria-label="Toggle Cinema Mode">
           <span class="btn-icon" id="cinema-icon"></span>
         </button>
@@ -128,6 +132,7 @@
         <div class="shortcut-row"><kbd>S</kbd><span>Cycle Speed (1× / 1.5× / 2×)</span></div>
         <div class="shortcut-row"><kbd>X</kbd><span>Toggle X-Ray Physiology</span></div>
         <div class="shortcut-row"><kbd>M</kbd><span>Mute / Unmute Audio</span></div>
+        <div class="shortcut-row"><kbd>N</kbd><span>Toggle Narrator Voice</span></div>
         <div class="shortcut-row"><kbd>H</kbd><span>Cinema Mode (Hide HUD)</span></div>
         <div class="shortcut-row"><kbd>G</kbd><span>Open Field Guide</span></div>
         <div class="shortcut-row"><kbd>D</kbd><span>Switch Whale / Seal</span></div>
@@ -279,7 +284,12 @@
         <div class="story-icon" id="story-icon" aria-hidden="true">🌊</div>
         <div class="story-body">
           <div class="story-meta-row">
-            <div class="story-phase" id="story-phase">SURFACE BREACHING</div>
+            <div class="story-phase-wrap">
+              <div class="story-phase" id="story-phase">SURFACE BREACHING</div>
+              <span class="narrator-wave hidden" id="narrator-wave" aria-label="Documentary narrator speaking" title="Naturalist narrator speaking">
+                <span></span><span></span><span></span>
+              </span>
+            </div>
             <div class="phase-stepper" id="phase-stepper" aria-label="Dive progress">
               <div class="phase-step active" data-step="0">
                 <span class="step-dot"></span>
@@ -602,6 +612,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=20"></script>
+  <script type="module" src="dist/app.js?v=21"></script>
 </body>
 </html>

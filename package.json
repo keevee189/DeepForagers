@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.json",
     "build:tests": "tsc -p tsconfig.test.json",
     "test": "npm run build:tests && node --test dist-test/tests/*.test.js",
+    "generate:narration": "npm run build && node scripts/generate-narration.mjs",
     "start": "npm run build && python3 -m http.server 8123",
     "stop": "pkill -f '[h]ttp.server 8123' || true"
   },

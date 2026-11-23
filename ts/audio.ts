@@ -7,6 +7,8 @@ interface WebkitWindow extends Window {
 export class OceanAudio {
   private ctx: AudioContext | null = null;
   public enabled = true;
+  public isDucked = false;
+  private sfxBus: GainNode | null = null;
   private ambientGain: GainNode | null = null;
 
   public init(): void {
@@ -21,7 +23,28 @@ export class OceanAudio {
     const AudioCtx = window.AudioContext || win.webkitAudioContext;
     if (!AudioCtx) return;
     this.ctx = new AudioCtx();
+    this.sfxBus = this.ctx.createGain();
+    this.sfxBus.gain.value = this.isDucked ? 0.38 : 1.0;
+    this.sfxBus.connect(this.ctx.destination);
     this._setupAmbient();
+  }
+
+  public getContext(): AudioContext | null {
+    return this.ctx;
+  }
+
+  /** Smoothly ducks ambient ocean rumble & SFX by ~8 dB while documentary narration speaks. */
+  public setDucking(active: boolean): void {
+    this.isDucked = active;
+    if (this.sfxBus && this.ctx) {
+      const target = active ? 0.38 : 1.0;
+      const tau = active ? 0.14 : 0.25;
+      this.sfxBus.gain.setTargetAtTime(target, this.ctx.currentTime, tau);
+    }
+  }
+
+  private _outputNode(): AudioNode {
+    return this.sfxBus ?? this.ctx!.destination;
   }
 
   public setEnabled(flag: boolean): void {
@@ -57,7 +80,7 @@ export class OceanAudio {
 
     noise.connect(filter);
     filter.connect(this.ambientGain);
-    this.ambientGain.connect(this.ctx.destination);
+    this.ambientGain.connect(this._outputNode());
     noise.start();
   }
 
@@ -82,7 +105,7 @@ export class OceanAudio {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this._outputNode());
     src.start(now);
   }
 
@@ -105,7 +128,7 @@ export class OceanAudio {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this._outputNode());
     src.start(now);
   }
 
@@ -131,7 +154,7 @@ export class OceanAudio {
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.015);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this._outputNode());
     osc.start(now);
     osc.stop(now + dur + 0.02);
   }
@@ -156,7 +179,7 @@ export class OceanAudio {
       gain.gain.linearRampToValueAtTime(peakGain, start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, start + noteDuration);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this._outputNode());
       osc.start(start);
       osc.stop(start + noteDuration + 0.03);
     }
@@ -196,7 +219,7 @@ export class OceanAudio {
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
     carrier.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this._outputNode());
     carrier.start(now);
     lfo.start(now);
     carrier.stop(now + dur + 0.04);
@@ -224,7 +247,7 @@ export class OceanAudio {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this._outputNode());
     src.start(now);
   }
 
@@ -243,7 +266,7 @@ export class OceanAudio {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this._outputNode());
     osc.start(now);
     osc.stop(now + 0.042);
   }
@@ -262,7 +285,7 @@ export class OceanAudio {
     thumpGain.gain.linearRampToValueAtTime(0.16, now + 0.008);
     thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
     thump.connect(thumpGain);
-    thumpGain.connect(this.ctx.destination);
+    thumpGain.connect(this._outputNode());
     thump.start(now);
     thump.stop(now + 0.12);
 
@@ -275,7 +298,7 @@ export class OceanAudio {
     pingGain.gain.linearRampToValueAtTime(0.075, now + 0.03);
     pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
     ping.connect(pingGain);
-    pingGain.connect(this.ctx.destination);
+    pingGain.connect(this._outputNode());
     ping.start(now + 0.015);
     ping.stop(now + 0.21);
   }
@@ -298,7 +321,7 @@ export class OceanAudio {
 
     src.connect(filter);
     filter.connect(nGain);
-    nGain.connect(this.ctx.destination);
+    nGain.connect(this._outputNode());
     src.start(now);
 
     const ping = this.ctx.createOscillator();
@@ -310,7 +333,7 @@ export class OceanAudio {
     pGain.gain.linearRampToValueAtTime(0.06, now + 0.015);
     pGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
     ping.connect(pGain);
-    pGain.connect(this.ctx.destination);
+    pGain.connect(this._outputNode());
     ping.start(now);
     ping.stop(now + 0.27);
   }
@@ -340,7 +363,7 @@ export class OceanAudio {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this._outputNode());
     src.start(now);
   }
 

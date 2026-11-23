@@ -46,6 +46,13 @@ import {
 } from '../ts/data.js';
 import { OceanAudio } from '../ts/audio.js';
 import {
+  DocumentaryNarrator,
+  NARRATION_CUES,
+  getDescentMilestoneCueId,
+  pickNaturalistVoice,
+  shouldTriggerNarrationCue,
+} from '../ts/narrator.js';
+import {
   computeOceanColors,
   computeSubmergedWhaleY,
   computeVignetteAlpha,
@@ -1221,5 +1228,145 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
         assert.ok(lunge.targetPitchRad >= -0.18 && lunge.targetPitchRad <= 0.22);
       }
     }
+  });
+});
+
+describe('Documentary Voiceover Narration & Audio Ducking', () => {
+  it('provides concise spoken-cadence naturalist cues for all 8 episode chapters and core diver beats', () => {
+    const keys = Object.keys(NARRATION_CUES);
+    assert.ok(keys.length >= 28, `expected full cue catalog, got ${keys.length}`);
+
+    for (const id of [
+      'brinicle_ch0',
+      'brinicle_ch1',
+      'brinicle_ch2',
+      'brinicle_ch3',
+      'hydrothermal_ch0',
+      'hydrothermal_ch1',
+      'hydrothermal_ch2',
+      'hydrothermal_ch3',
+      'launch_whale',
+      'launch_seal',
+      'launch_weddell',
+      'launch_narwhal',
+    ] as const) {
+      const cue = NARRATION_CUES[id];
+      assert.equal(cue.priority, 'major');
+      const wordCount = cue.text.trim().split(/\s+/).length;
+      assert.ok(wordCount >= 9 && wordCount <= 22, `${id} wordCount=${wordCount} out of spoken range`);
+      assert.ok(cue.clipPath.startsWith('audio/narration/'));
+    }
+
+    assert.equal(getDescentMilestoneCueId('whale', 100), 'adapt_whale_lungs');
+    assert.equal(getDescentMilestoneCueId('seal', 225), 'adapt_seal_bradycardia');
+    assert.equal(getDescentMilestoneCueId('weddell', 105), 'adapt_weddell_spleen');
+    assert.equal(getDescentMilestoneCueId('narwhal', 160), 'adapt_narwhal_sonar');
+    assert.equal(getDescentMilestoneCueId('whale', 9999), null);
+  });
+
+  it('enforces anti-queue pacing, 2x auto-skip, deduplication, and major-cue priority', () => {
+    const spoken = new Set<string>(['launch_whale']);
+
+    // Skips when disabled, paused, already spoken, or at >= 2x speed
+    assert.equal(
+      shouldTriggerNarrationCue({
+        enabled: false,
+        paused: false,
+        speedMultiplier: 1,
+        cueId: 'brinicle_ch0',
+        priority: 'major',
+        isCurrentlySpeaking: false,
+        alreadySpokenInTrip: spoken,
+      }),
+      false
+    );
+    assert.equal(
+      shouldTriggerNarrationCue({
+        enabled: true,
+        paused: true,
+        speedMultiplier: 1,
+        cueId: 'brinicle_ch0',
+        priority: 'major',
+        isCurrentlySpeaking: false,
+        alreadySpokenInTrip: spoken,
+      }),
+      false
+    );
+    assert.equal(
+      shouldTriggerNarrationCue({
+        enabled: true,
+        paused: false,
+        speedMultiplier: 2,
+        cueId: 'brinicle_ch0',
+        priority: 'major',
+        isCurrentlySpeaking: false,
+        alreadySpokenInTrip: spoken,
+      }),
+      false
+    );
+    assert.equal(
+      shouldTriggerNarrationCue({
+        enabled: true,
+        paused: false,
+        speedMultiplier: 1,
+        cueId: 'launch_whale',
+        priority: 'major',
+        isCurrentlySpeaking: false,
+        alreadySpokenInTrip: spoken,
+      }),
+      false
+    );
+
+    // Drops overlapping standard cue, but lets major chapter beat replace older speech
+    assert.equal(
+      shouldTriggerNarrationCue({
+        enabled: true,
+        paused: false,
+        speedMultiplier: 1.5,
+        cueId: 'adapt_whale_lungs',
+        priority: 'standard',
+        isCurrentlySpeaking: true,
+        alreadySpokenInTrip: spoken,
+      }),
+      false
+    );
+    assert.equal(
+      shouldTriggerNarrationCue({
+        enabled: true,
+        paused: false,
+        speedMultiplier: 1.5,
+        cueId: 'brinicle_ch1',
+        priority: 'major',
+        isCurrentlySpeaking: true,
+        alreadySpokenInTrip: spoken,
+      }),
+      true
+    );
+  });
+
+  it('prefers warm British/naturalist English voices and handles ducking/non-DOM execution safely', () => {
+    const picked = pickNaturalistVoice([
+      { name: 'French Female', lang: 'fr-FR' },
+      { name: 'Generic US', lang: 'en-US' },
+      { name: 'Google UK English Male', lang: 'en-GB', localService: false },
+    ]);
+    assert.equal(picked?.name, 'Google UK English Male');
+    assert.equal(pickNaturalistVoice([]), null);
+
+    const audio = new OceanAudio();
+    assert.equal(audio.isDucked, false);
+    audio.setDucking(true);
+    assert.equal(audio.isDucked, true);
+    audio.setDucking(false);
+    assert.equal(audio.isDucked, false);
+
+    const narrator = new DocumentaryNarrator();
+    assert.equal(narrator.speak('brinicle_ch0', false, 1), true);
+    assert.equal(narrator.speak('brinicle_ch0', false, 1), false); // deduplicated in trip
+    narrator.resetTrip();
+    assert.equal(narrator.speak('brinicle_ch0', false, 1), true); // allowed after reset
+    assert.equal(narrator.speak('brinicle_ch1', false, 2), false); // skipped at 2x
+    narrator.setEnabled(false);
+    assert.equal(narrator.speak('brinicle_ch2', false, 1), false);
   });
 });

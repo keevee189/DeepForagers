@@ -156,12 +156,16 @@ All **17 non-prey Antarctic neighbors** populate their natural polar depth range
 - **Playback Controls**: Play/Pause, Animation Speed (`1×`, `1.5×`, `2×`), Sound On/Off, and a one-click **New Random Dive** button.
 - **Responsive & Overlap-Free Layout**: Single-line header controls and cleanly positioned HUD panels across desktop and tablet viewports without overlapping text or clipped modals.
 
-### 5.3 Synthesized Audio
-- **Zero-dependency Web Audio API soundscape** (user-toggleable, initialized on first user interaction):
-  - Subtle deep-ocean ambient rumble.
+### 5.3 Synthesized Audio & Documentary Voiceover Narration
+- **Zero-dependency Web Audio API soundscape** (user-toggleable via `M`, initialized on first user interaction):
+  - Subtle deep-ocean ambient rumble routed through a master ducking bus (`sfxBus`).
   - Blowhole *WHOOSH* spout and breach splash effects.
   - Rhythmic low-frequency echolocation clicks and rapid terminal hunting buzzes.
-  - Cheerful discovery chimes and hunt-victory fanfare.
+  - Cheerful discovery chimes, Weddell trills, Narwhal tusk-taps, ice cracks, vent rumbles, and hunt-victory fanfare.
+- **Documentary-Style Voiceover Narration** (`ts/narrator.ts`, independently toggleable via `Voice` / `N`):
+  - Spoken-cadence naturalist cues (10–18 words, ~3–5 s) covering all 8 Rare Ocean Episode chapters plus core diver launches, signature X-Ray adaptation milestones, sleep reveals, hunts, and surfacing.
+  - Hybrid playback: automatically plays pre-generated studio Gemini TTS clips from `audio/narration/<cueId>.wav` (batch-generated via `npm run generate:narration`) when present, and falls back seamlessly to calm offline Web Speech API synthesis (`pickNaturalistVoice`).
+  - Strict anti-queue pacing: deduplicates cues per trip, drops overlapping standard cues, auto-skips at `2×` speed, stops cleanly on pause/new trip, stays active in Cinema Mode (`H`), and ducks ambient/SFX audio by ~8 dB while speaking alongside an animated `.narrator-wave` indicator.
 
 ---
 

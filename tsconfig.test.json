@@ -19,6 +19,7 @@
     "ts/types.ts",
     "ts/data.ts",
     "ts/audio.ts",
+    "ts/narrator.ts",
     "ts/renderer.ts",
     "ts/steering.ts",
     "ts/episodes.ts",
