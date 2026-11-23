@@ -15,5 +15,6 @@
     "skipLibCheck": true,
     "sourceMap": true
   },
-  "include": ["ts/**/*.ts"]
+  "include": ["ts/**/*.ts"],
+  "exclude": ["ts/server.ts"]
 }

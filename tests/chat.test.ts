@@ -1,0 +1,362 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import {
+  DEFAULT_FALLBACK_GEMINI_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  MAX_QUESTION_LENGTH,
+  SlidingWindowRateLimiter,
+  buildSystemInstruction,
+  getGenerationConfigForModel,
+  getStarterChips,
+  isRetryableCapacityError,
+  validateChatRequest,
+  type ChatEntitySnapshot,
+} from '../ts/chatContext.js';
+import {
+  createAppServer,
+  resolveAllowedStaticRelPath,
+  type InteractionStreamArgs,
+} from '../ts/server.js';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+function makeSnapshot(overrides: Partial<ChatEntitySnapshot> = {}): ChatEntitySnapshot {
+  return {
+    entityKind: 'prey',
+    entityId: 'colossal_squid',
+    name: 'Colossal Squid',
+    depthLabel: 'Target Prey • 1000–2000m',
+    description: 'Massive abyssal squid with rotating hooks and dinner-plate eyes.',
+    interaction: 'Sperm whales track it with 230 dB echolocation clicks.',
+    huntFact: 'Leaves circular sucker scars on whale skin!',
+    activeDiver: 'whale',
+    phase: 'HUNTING',
+    episodeKind: null,
+    episodeChapter: null,
+    currentDepthMeters: 1140,
+    pressureAtm: 115,
+    tempC: 1.0,
+    xrayMode: true,
+    ...overrides,
+  };
+}
+
+describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
+  it('grounds system instruction with live telemetry, entity lore, and kid-friendly constraints', () => {
+    const prompt = buildSystemInstruction(
+      makeSnapshot({
+        entityKind: 'episode_feature',
+        entityId: 'black_smoker',
+        name: 'Antarctic Black Smokers & East Scotia Ridge Vents',
+        episodeKind: 'hydrothermal',
+        episodeChapter: '380°C Plume',
+        currentDepthMeters: 2380,
+        pressureAtm: 239,
+        tempC: 3.4,
+      })
+    );
+
+    assert.ok(prompt.includes('2–3 short, vivid'));
+    assert.ok(prompt.includes('2380 m'));
+    assert.ok(prompt.includes('239 atm'));
+    assert.ok(prompt.includes('3.4°C'));
+    assert.ok(prompt.includes('Black Smokers'));
+    assert.ok(prompt.includes('380°C Plume'));
+    assert.ok(prompt.includes('X-Ray Physiology View: ON'));
+  });
+
+  it('returns 3 tailored starter chips across diver, prey, creature, brinicle, and hydrothermal snapshots', () => {
+    const scenarios: ChatEntitySnapshot[] = [
+      makeSnapshot({ entityKind: 'diver', entityId: 'whale', activeDiver: 'whale' }),
+      makeSnapshot({ entityKind: 'diver', entityId: 'narwhal', activeDiver: 'narwhal' }),
+      makeSnapshot({ entityKind: 'diver', entityId: 'weddell', activeDiver: 'weddell' }),
+      makeSnapshot({ entityKind: 'diver', entityId: 'seal', activeDiver: 'seal' }),
+      makeSnapshot({ entityKind: 'prey', entityId: 'colossal_squid' }),
+      makeSnapshot({ entityKind: 'creature', entityId: 'yeti_crab' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'brinicle_chimney' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'black_smoker' }),
+    ];
+
+    for (const snap of scenarios) {
+      const chips = getStarterChips(snap);
+      assert.equal(chips.length, 3);
+      for (const chip of chips) {
+        assert.ok(typeof chip === 'string' && chip.trim().length > 8);
+      }
+    }
+
+    assert.ok(getStarterChips(scenarios[7]!)[0].includes('380°C'));
+    assert.ok(getStarterChips(scenarios[6]!)[0].toLowerCase().includes('colder than ice'));
+  });
+
+  it('validates POST /api/chat payloads and rejects empty, oversized, or incomplete inputs', () => {
+    const valid = validateChatRequest({
+      question: '  Why do colossal squid have huge eyes?  ',
+      previousInteractionId: 'inter_001',
+      snapshot: makeSnapshot(),
+    });
+    assert.equal(valid.ok, true);
+    if (valid.ok) {
+      assert.equal(valid.data.question, 'Why do colossal squid have huge eyes?');
+      assert.equal(valid.data.previousInteractionId, 'inter_001');
+    }
+
+    const emptyQ = validateChatRequest({ question: '   ', snapshot: makeSnapshot() });
+    assert.equal(emptyQ.ok, false);
+
+    const tooLong = validateChatRequest({
+      question: 'x'.repeat(MAX_QUESTION_LENGTH + 1),
+      snapshot: makeSnapshot(),
+    });
+    assert.equal(tooLong.ok, false);
+
+    const badKind = validateChatRequest({
+      question: 'Hello?',
+      snapshot: { ...makeSnapshot(), entityKind: 'submarine' },
+    });
+    assert.equal(badKind.ok, false);
+  });
+
+  it('enforces sliding-window per-IP rate limits and resets after window expires', () => {
+    const limiter = new SlidingWindowRateLimiter(2, 10_000);
+    const t0 = 1_000_000;
+
+    const r1 = limiter.check('127.0.0.1', t0);
+    const r2 = limiter.check('127.0.0.1', t0 + 100);
+    const r3 = limiter.check('127.0.0.1', t0 + 200);
+    const rOther = limiter.check('127.0.0.2', t0 + 200);
+
+    assert.equal(r1.allowed, true);
+    assert.equal(r2.allowed, true);
+    assert.equal(r3.allowed, false);
+    assert.ok(r3.retryAfterSec >= 1);
+    assert.equal(rOther.allowed, true);
+
+    const afterWindow = limiter.check('127.0.0.1', t0 + 10_500);
+    assert.equal(afterWindow.allowed, true);
+  });
+
+  it('chooses model-specific generation config and detects retryable 429/503 capacity errors', () => {
+    const hydrogenCfg = getGenerationConfigForModel(DEFAULT_GEMINI_MODEL);
+    assert.equal(hydrogenCfg.thinking_level, 'low');
+    assert.ok(hydrogenCfg.max_output_tokens >= 2048);
+
+    const flashLiteCfg = getGenerationConfigForModel(DEFAULT_FALLBACK_GEMINI_MODEL);
+    assert.equal(flashLiteCfg.thinking_level, 'minimal');
+    assert.ok(flashLiteCfg.max_output_tokens >= 400);
+
+    assert.equal(isRetryableCapacityError({ status: 429, message: 'Too many requests' }), true);
+    assert.equal(isRetryableCapacityError({ status: 503, message: 'Unavailable' }), true);
+    assert.equal(
+      isRetryableCapacityError('503 gemini-4-hydrogen is currently experiencing high demand'),
+      true
+    );
+    assert.equal(isRetryableCapacityError('400 Invalid argument'), false);
+  });
+});
+
+describe('Unified Node.js Server & Gemini Proxy (ts/server.ts)', () => {
+  it('allows only safe frontend static routes and blocks dotfiles like .env and path traversal', () => {
+    assert.equal(resolveAllowedStaticRelPath('/'), 'index.html');
+    assert.equal(resolveAllowedStaticRelPath('/styles.css'), 'styles.css');
+    assert.equal(resolveAllowedStaticRelPath('/dist/app.js'), 'dist/app.js');
+    assert.equal(resolveAllowedStaticRelPath('/audio/narration/launch_whale.wav'), 'audio/narration/launch_whale.wav');
+
+    assert.equal(resolveAllowedStaticRelPath('/.env'), null);
+    assert.equal(resolveAllowedStaticRelPath('/.env.example'), null);
+    assert.equal(resolveAllowedStaticRelPath('/.git/HEAD'), null);
+    assert.equal(resolveAllowedStaticRelPath('/../package.json'), null);
+    assert.equal(resolveAllowedStaticRelPath('/package.json'), null);
+    assert.equal(resolveAllowedStaticRelPath('/ts/server.ts'), null);
+  });
+
+  it('serves static assets, reports /api/health, and returns 503 when Gemini key is absent', async () => {
+    const server = createAppServer({ rootDir: REPO_ROOT, apiKey: '' });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as AddressInfo).port;
+    const base = `http://127.0.0.1:${port}`;
+
+    try {
+      const htmlRes = await fetch(`${base}/`);
+      assert.equal(htmlRes.status, 200);
+      assert.ok((htmlRes.headers.get('content-type') || '').includes('text/html'));
+      const htmlText = await htmlRes.text();
+      assert.ok(htmlText.includes('DeepForagers'));
+
+      const envRes = await fetch(`${base}/.env`);
+      assert.equal(envRes.status, 404);
+
+      const pkgRes = await fetch(`${base}/package.json`);
+      assert.equal(pkgRes.status, 404);
+
+      const healthRes = await fetch(`${base}/api/health`);
+      assert.equal(healthRes.status, 200);
+      const healthJson = (await healthRes.json()) as {
+        ok: boolean;
+        geminiEnabled: boolean;
+        model: string;
+        fallbackModel: string | null;
+      };
+      assert.equal(healthJson.ok, true);
+      assert.equal(healthJson.geminiEnabled, false);
+      assert.equal(healthJson.model, DEFAULT_GEMINI_MODEL);
+      assert.equal(healthJson.fallbackModel, DEFAULT_FALLBACK_GEMINI_MODEL);
+
+      const offlineChat = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: 'Why?', snapshot: makeSnapshot() }),
+      });
+      assert.equal(offlineChat.status, 503);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+  });
+
+  it('streams SSE deltas and done interactionId, preserves previousInteractionId, and enforces 400 / 429', async () => {
+    const calls: InteractionStreamArgs[] = [];
+    const limiter = new SlidingWindowRateLimiter(3, 60_000);
+    const server = createAppServer({
+      rootDir: REPO_ROOT,
+      rateLimiter: limiter,
+      createInteractionStream: async function* (args) {
+        calls.push(args);
+        yield { type: 'delta', text: 'Picture dinner-plate eyes ' };
+        yield { type: 'delta', text: 'spotting glowing whales in the dark!' };
+        yield { type: 'done', interactionId: `turn_${calls.length}` };
+      },
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as AddressInfo).port;
+    const base = `http://127.0.0.1:${port}`;
+
+    try {
+      const healthRes = await fetch(`${base}/api/health`);
+      const health = (await healthRes.json()) as { geminiEnabled: boolean };
+      assert.equal(health.geminiEnabled, true);
+
+      // Turn 1
+      const sse1 = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: 'How big are its eyes?',
+          snapshot: makeSnapshot(),
+        }),
+      });
+      assert.equal(sse1.status, 200);
+      assert.ok((sse1.headers.get('content-type') || '').includes('text/event-stream'));
+      const raw1 = await sse1.text();
+      assert.ok(raw1.includes('event: delta'));
+      assert.ok(raw1.includes('Picture dinner-plate eyes '));
+      assert.ok(raw1.includes('event: done'));
+      assert.ok(raw1.includes('"interactionId":"turn_1"'));
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]!.model, DEFAULT_GEMINI_MODEL);
+      assert.equal(calls[0]!.previousInteractionId, undefined);
+      assert.ok(calls[0]!.systemInstruction.includes('Colossal Squid'));
+
+      // Turn 2 with previousInteractionId
+      const sse2 = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: 'And what eats it?',
+          previousInteractionId: 'turn_1',
+          snapshot: makeSnapshot(),
+        }),
+      });
+      assert.equal(sse2.status, 200);
+      const raw2 = await sse2.text();
+      assert.ok(raw2.includes('"interactionId":"turn_2"'));
+      assert.equal(calls[1]!.previousInteractionId, 'turn_1');
+
+      // Invalid payload (consumed from limiter = 3 total valid IP hits if checked before validation, so check 400 on 3rd hit)
+      const badRes = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: '', snapshot: makeSnapshot() }),
+      });
+      assert.equal(badRes.status, 400);
+
+      // 4th hit exceeds limit of 3 -> 429
+      const limitRes = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: 'One more?', snapshot: makeSnapshot() }),
+      });
+      assert.equal(limitRes.status, 429);
+      assert.ok(Number(limitRes.headers.get('retry-after')) >= 1);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+  });
+
+  it('falls back seamlessly from primary to fallback on 429/503 and activates cooldown on subsequent turns', async () => {
+    const modelsCalled: string[] = [];
+    const server = createAppServer({
+      rootDir: REPO_ROOT,
+      model: DEFAULT_GEMINI_MODEL,
+      fallbackModel: DEFAULT_FALLBACK_GEMINI_MODEL,
+      createInteractionStream: async function* (args) {
+        modelsCalled.push(args.model);
+        if (args.model === DEFAULT_GEMINI_MODEL) {
+          throw Object.assign(
+            new Error('429 Rate limit exceeded for model gemini-4-hydrogen'),
+            { status: 429 }
+          );
+        }
+        yield { type: 'delta', text: 'Fast fallback reply!' };
+        yield { type: 'done', interactionId: `fb_${modelsCalled.length}` };
+      },
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as AddressInfo).port;
+    const base = `http://127.0.0.1:${port}`;
+
+    try {
+      const turn1 = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: 'Why is deep ocean cold?', snapshot: makeSnapshot() }),
+      });
+      assert.equal(turn1.status, 200);
+      const sse1 = await turn1.text();
+      assert.ok(sse1.includes('Fast fallback reply!'));
+      assert.ok(sse1.includes(`"modelUsed":"${DEFAULT_FALLBACK_GEMINI_MODEL}"`));
+      assert.deepEqual(modelsCalled, [DEFAULT_GEMINI_MODEL, DEFAULT_FALLBACK_GEMINI_MODEL]);
+
+      // Immediate second turn should use cooldown and route straight to fallback
+      const turn2 = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: 'Tell me more!',
+          previousInteractionId: 'fb_2',
+          snapshot: makeSnapshot(),
+        }),
+      });
+      assert.equal(turn2.status, 200);
+      const sse2 = await turn2.text();
+      assert.ok(sse2.includes(`"modelUsed":"${DEFAULT_FALLBACK_GEMINI_MODEL}"`));
+      assert.deepEqual(modelsCalled, [
+        DEFAULT_GEMINI_MODEL,
+        DEFAULT_FALLBACK_GEMINI_MODEL,
+        DEFAULT_FALLBACK_GEMINI_MODEL,
+      ]);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+  });
+});

@@ -1,9 +1,10 @@
 // Rich, colorful HTML5 Canvas renderer for Deep Dive Antarctica
 
-import { computeSeafloorRidgeOffsetPx } from './data.js';
+import { PREY_CATALOG, WILDLIFE_CATALOG, computeSeafloorRidgeOffsetPx } from './data.js';
 import type {
   BrinicleState,
   CreatureInstance,
+  DiverSpecies,
   HoveredTarget,
   HydrothermalState,
   Particle,
@@ -14,6 +15,12 @@ import type {
   SonarWave,
   WhaleState,
 } from './types.js';
+
+export type PortraitTarget =
+  | { kind: 'diver'; diver: DiverSpecies }
+  | { kind: 'prey'; preyId: string }
+  | { kind: 'creature'; creatureId: string }
+  | { kind: 'episode_feature'; featureId: 'brinicle_chimney' | 'black_smoker' };
 
 interface Snowflake {
   x: number;
@@ -3753,5 +3760,221 @@ export class OceanRenderer {
     ctx.lineTo(x, y + r);
     ctx.quadraticCurveTo(x, y, x + r, y);
     ctx.closePath();
+  }
+
+  /** Renders a crisp procedural thumbnail of the clicked diver, prey, creature, or phenomenon into a mini-canvas. */
+  public renderEntityPortrait(canvas: HTMLCanvasElement, target: PortraitTarget): void {
+    const cssW = 96;
+    const cssH = 64;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    // Rich marine backdrop (warm volcanic glow for black smokers, icy deep ocean otherwise)
+    const isVent = target.kind === 'episode_feature' && target.featureId === 'black_smoker';
+    const bg = ctx.createRadialGradient(cssW * 0.5, cssH * 0.45, 4, cssW * 0.5, cssH * 0.5, cssW * 0.72);
+    if (isVent) {
+      bg.addColorStop(0, '#361922');
+      bg.addColorStop(0.6, '#131629');
+      bg.addColorStop(1, '#060a14');
+    } else {
+      bg.addColorStop(0, '#0f446e');
+      bg.addColorStop(0.62, '#082544');
+      bg.addColorStop(1, '#041225');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // Subtle specular water specks
+    ctx.fillStyle = 'rgba(176, 232, 255, 0.25)';
+    ctx.beginPath();
+    ctx.arc(15, 13, 1.1, 0, Math.PI * 2);
+    ctx.arc(79, 17, 1.3, 0, Math.PI * 2);
+    ctx.arc(24, 51, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    const syntheticWhale = (): WhaleState => ({
+      x: 0,
+      depth: 120,
+      angle: 0,
+      facing: 1,
+      scale: 1,
+      swimFreq: 0,
+      jawOpen: 0,
+      upsideDown: false,
+      spermacetiCool: 0.4,
+      vasoconstriction: 0,
+      whiskerGlow: 0.65,
+      spleenContraction: 0,
+      trillGlow: 0.4,
+      tuskPulse: 0.5,
+      lungVolume: 1,
+      heartPhase: 0,
+      sonarFlash: 0,
+      oxygen: 96,
+      bpm: 36,
+    });
+
+    if (target.kind === 'diver') {
+      const savedXrayAlpha = this.xrayAlpha;
+      this.xrayAlpha = 0;
+      try {
+        const hero = syntheticWhale();
+        const time = 1.1;
+        if (target.diver === 'narwhal') {
+          hero.scale = 0.29;
+          this._drawNarwhal(ctx, hero, cssW * 0.39, cssH * 0.54, time, false, false);
+        } else if (target.diver === 'whale') {
+          hero.scale = 0.36;
+          this._drawSpermWhale(ctx, hero, cssW * 0.51, cssH * 0.53, time, false, false);
+        } else if (target.diver === 'weddell') {
+          hero.scale = 0.44;
+          this._drawWeddellSeal(ctx, hero, cssW * 0.54, cssH * 0.54, time, false, false);
+        } else {
+          hero.scale = 0.43;
+          this._drawElephantSeal(ctx, hero, cssW * 0.54, cssH * 0.54, time, false, false);
+        }
+      } finally {
+        this.xrayAlpha = savedXrayAlpha;
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (target.kind === 'prey') {
+      const item = PREY_CATALOG.find((p) => p.id === target.preyId) ?? PREY_CATALOG[0]!;
+      const prey: PreyInstance = {
+        data: item,
+        x: 0,
+        depth: (item.minDepth + item.maxDepth) * 0.5,
+        facing: 1,
+        visible: true,
+        caught: false,
+        tugTimer: 0,
+        inked: false,
+        mantleExpand: 0.65,
+        lastJetBurst: false,
+        angle: 0,
+      };
+      const normScale = item.id.includes('squid')
+        ? Math.min(0.68, 0.56 / Math.max(0.75, item.size))
+        : Math.min(0.95, 0.78 / Math.max(0.6, item.size));
+      ctx.save();
+      ctx.translate(cssW * (item.id.includes('squid') ? 0.58 : 0.52), cssH * 0.52);
+      ctx.scale(normScale, normScale);
+      this._drawPrey(ctx, prey, 0, 0, 1.2);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+
+    if (target.kind === 'creature') {
+      const item = WILDLIFE_CATALOG.find((c) => c.id === target.creatureId) ?? WILDLIFE_CATALOG[0]!;
+      const creature: CreatureInstance = {
+        data: item,
+        x: 0,
+        depth: (item.minDepth + item.maxDepth) * 0.5,
+        vx: Math.max(20, item.speed || 25),
+        vy: 0,
+        phase: 0.3,
+        interacted: false,
+        flashTimer: 0,
+        visualPitch: 0,
+      };
+      const normScale = Math.max(0.55, Math.min(1.25, 22 / Math.max(12, item.size)));
+      ctx.save();
+      ctx.translate(cssW * 0.5, cssH * 0.52);
+      ctx.scale(normScale, normScale);
+      this._drawCreature(ctx, creature, 0, 0, 1.4, 4.5);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+
+    // Episode feature thumbnails (Antarctic Brinicle or Hydrothermal Black Smoker)
+    if (target.featureId === 'brinicle_chimney') {
+      // Frozen sea-ice lid + descending translucent ice stalactite + seafloor star
+      ctx.fillStyle = '#0c233a';
+      ctx.fillRect(0, cssH - 12, cssW, 12);
+
+      const iceRoof = ctx.createLinearGradient(0, 0, 0, 12);
+      iceRoof.addColorStop(0, '#e8fbff');
+      iceRoof.addColorStop(1, '#6ee7ff');
+      ctx.fillStyle = iceRoof;
+      ctx.fillRect(0, 0, cssW, 10);
+
+      const chimneyGrad = ctx.createLinearGradient(cssW * 0.5 - 11, 10, cssW * 0.5 + 11, 10);
+      chimneyGrad.addColorStop(0, 'rgba(116, 242, 255, 0.35)');
+      chimneyGrad.addColorStop(0.5, 'rgba(224, 252, 255, 0.92)');
+      chimneyGrad.addColorStop(1, 'rgba(56, 200, 245, 0.35)');
+      ctx.fillStyle = chimneyGrad;
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.5 - 11, 10);
+      ctx.lineTo(cssW * 0.5 - 5, cssH - 11);
+      ctx.lineTo(cssW * 0.5 + 5, cssH - 11);
+      ctx.lineTo(cssW * 0.5 + 11, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Frost web spread on seafloor
+      const frost = ctx.createRadialGradient(cssW * 0.5, cssH - 11, 2, cssW * 0.5, cssH - 11, 26);
+      frost.addColorStop(0, 'rgba(210, 250, 255, 0.85)');
+      frost.addColorStop(1, 'rgba(110, 231, 255, 0)');
+      ctx.fillStyle = frost;
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.5, cssH - 11, 26, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
+      ctx.fillStyle = '#18141c';
+      ctx.fillRect(0, cssH - 12, cssW, 12);
+
+      // Rising mineral smoke plume
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = `rgba(38, 42, 56, ${0.65 - i * 0.12})`;
+        ctx.beginPath();
+        ctx.arc(cssW * 0.5 + Math.sin(i * 1.3) * 4, 24 - i * 6, 8 + i * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Chimney rock spire
+      ctx.fillStyle = '#2b2530';
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.5 - 15, cssH - 11);
+      ctx.lineTo(cssW * 0.5 - 8, 28);
+      ctx.lineTo(cssW * 0.5 + 8, 28);
+      ctx.lineTo(cssW * 0.5 + 16, cssH - 11);
+      ctx.closePath();
+      ctx.fill();
+
+      // Superheated 380°C vent throat glow
+      const glow = ctx.createRadialGradient(cssW * 0.5, 29, 1, cssW * 0.5, 29, 12);
+      glow.addColorStop(0, '#fef08a');
+      glow.addColorStop(0.5, '#f97316');
+      glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cssW * 0.5, 29, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny pale Yeti Crab beside chimney base
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.5 + 22, cssH - 13, 5, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 }

@@ -1,0 +1,448 @@
+// Pure shared types, prompt grounding, starter chips, request validation, and rate limiting
+// Zero DOM or Node built-in dependencies so browser, server, and unit tests share one source of truth.
+
+import type { DiverSpecies, RareEpisodeId } from './types.js';
+
+export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature';
+
+export interface ChatEntitySnapshot {
+  entityKind: ChatEntityKind;
+  entityId: string;
+  name: string;
+  depthLabel: string;
+  description: string;
+  interaction: string;
+  huntFact?: string;
+  activeDiver: DiverSpecies;
+  phase: string;
+  episodeKind?: RareEpisodeId | null;
+  episodeChapter?: string | null;
+  currentDepthMeters: number;
+  pressureAtm: number;
+  tempC: number;
+  xrayMode: boolean;
+}
+
+export interface ChatRequestPayload {
+  question: string;
+  snapshot: ChatEntitySnapshot;
+  previousInteractionId?: string;
+}
+
+export type ValidationResult =
+  | { ok: true; data: ChatRequestPayload }
+  | { ok: false; error: string };
+
+export interface RateLimitCheck {
+  allowed: boolean;
+  retryAfterSec: number;
+  remaining: number;
+}
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+export const DEFAULT_FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const MAX_QUESTION_LENGTH = 400;
+export const MAX_BODY_BYTES = 8192;
+
+export interface ModelGenerationConfig {
+  thinking_level: 'minimal' | 'low';
+  max_output_tokens: number;
+}
+
+/**
+ * Selects safe thinking_level and token budget per Gemini model family.
+ * Flash-Lite supports 'minimal' thinking; Gemini 4 models require 'low'+ with headroom for thinking tokens.
+ */
+export function getGenerationConfigForModel(model: string): ModelGenerationConfig {
+  if (model.toLowerCase().includes('flash-lite')) {
+    return {
+      thinking_level: 'minimal',
+      max_output_tokens: 450,
+    };
+  }
+  return {
+    thinking_level: 'low',
+    max_output_tokens: 2048,
+  };
+}
+
+/**
+ * Detects transient capacity or quota exhaustion errors (HTTP 429 / 503) safe for zero-delta fallback.
+ */
+export function isRetryableCapacityError(errOrMessage: unknown): boolean {
+  let msg = '';
+  if (errOrMessage && typeof errOrMessage === 'object') {
+    const record = errOrMessage as { status?: unknown; message?: unknown };
+    if (record.status === 429 || record.status === 503) {
+      return true;
+    }
+    if (typeof record.message === 'string') {
+      msg = record.message;
+    } else {
+      msg = String(errOrMessage);
+    }
+  } else if (errOrMessage !== undefined && errOrMessage !== null) {
+    msg = String(errOrMessage);
+  }
+
+  return /(?:^|\D)(?:429|503)(?:\D|$)|high demand|overloaded|rate limit|quota|resource_exhausted|timed out/i.test(
+    msg
+  );
+}
+
+const VALID_ENTITY_KINDS: ReadonlySet<string> = new Set([
+  'diver',
+  'prey',
+  'creature',
+  'episode_feature',
+]);
+
+const VALID_DIVER_SPECIES: ReadonlySet<string> = new Set([
+  'whale',
+  'seal',
+  'weddell',
+  'narwhal',
+]);
+
+const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
+  'brinicle',
+  'hydrothermal',
+]);
+
+const DIVER_LABELS: Record<DiverSpecies, string> = {
+  whale: 'Bull Sperm Whale',
+  seal: 'Bull Southern Elephant Seal',
+  weddell: 'Weddell Seal',
+  narwhal: 'Arctic Narwhal',
+};
+
+/**
+ * Formats the live DeepForagers scene & clicked entity into a tight, kid-friendly system instruction.
+ */
+export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
+  const diverName = DIVER_LABELS[snapshot.activeDiver] ?? snapshot.activeDiver;
+  const lines: string[] = [
+    'You are the Gemini Marine Guide inside DeepForagers, an interactive polar ocean exhibit for curious kids (ages 8–13) and families.',
+    '',
+    'STYLE RULES (FOLLOW STRICTLY):',
+    '1. Answer in 2–3 short, vivid, scientifically accurate sentences (plain text, optionally with brief **bold** highlights—never bulleted essays or walls of text).',
+    '2. Translate extreme numbers (size, pressure, temperature, depth) into fun, concrete everyday analogies like school buses, bowling balls, elephants, or kitchen freezers.',
+    '3. Anchor your explanation to what the explorer is seeing on screen right now whenever helpful.',
+    '4. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.',
+    '',
+    'CURRENT CLICKED SUBJECT:',
+    `- Name: ${snapshot.name} (${snapshot.entityKind}, id=${snapshot.entityId})`,
+    `- Habitat / Zone: ${snapshot.depthLabel}`,
+    `- Exhibit Notes: ${snapshot.description}`,
+    `- Diver Interaction: ${snapshot.interaction}`,
+  ];
+
+  if (snapshot.huntFact && snapshot.huntFact.trim().length > 0) {
+    lines.push(`- Hunting / Science Fact: ${snapshot.huntFact}`);
+  }
+
+  lines.push(
+    '',
+    'LIVE DIVE TELEMETRY RIGHT NOW:',
+    `- Active Diver: ${diverName}`,
+    `- Current Dive Phase: ${snapshot.phase}`,
+    `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${snapshot.tempC.toFixed(1)}°C`,
+    `- X-Ray Physiology View: ${snapshot.xrayMode ? 'ON (internal organs visible)' : 'OFF'}`
+  );
+
+  if (snapshot.episodeKind) {
+    const epTitle =
+      snapshot.episodeKind === 'brinicle'
+        ? 'The Antarctic Brinicle'
+        : 'Black Smokers & Yeti Crabs';
+    lines.push(
+      `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
+    );
+  }
+
+  return lines.join('\n');
+}
+
+/**
+ * Returns 3 tailored one-tap starter questions for the clicked creature, diver, prey, or episode phenomenon.
+ */
+export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string, string, string] {
+  if (snapshot.entityId === 'black_smoker') {
+    return [
+      "Why doesn't 380°C water boil down here?",
+      'How do Yeti Crabs farm food without sun?',
+      'What does 241 atm of pressure feel like?',
+    ];
+  }
+
+  if (snapshot.entityId === 'brinicle_chimney') {
+    return [
+      'How can liquid water be colder than ice?',
+      'Why does the super-salty brine sink?',
+      'Can sea stars escape the freezing icicle?',
+    ];
+  }
+
+  if (snapshot.entityKind === 'diver') {
+    switch (snapshot.entityId) {
+      case 'whale':
+        return [
+          'Why do his lungs flatten down deep?',
+          'How loud are 230 dB echolocation clicks?',
+          'Compare his size to a school bus!',
+        ];
+      case 'narwhal':
+        return [
+          'What does that 3 m spiral tusk actually feel?',
+          'How narrow is a 5-degree laser sonar beam?',
+          'Why does a narwhal have no dorsal fin?',
+        ];
+      case 'weddell':
+        return [
+          'How does its spleen act like a scuba tank?',
+          'Why do they saw breathing holes in ice?',
+          'What do its sci-fi laser trills mean?',
+        ];
+      case 'seal':
+        return [
+          'Why does he exhale before diving deep?',
+          'How does he sleep upside down underwater?',
+          'How low can his heart rate really slow?',
+        ];
+    }
+  }
+
+  const id = snapshot.entityId.toLowerCase();
+
+  if (snapshot.entityKind === 'prey') {
+    if (id.includes('squid')) {
+      return [
+        'Compare this squid to a school bus!',
+        'How does jet propulsion help it escape?',
+        'Why do deep-sea squids glow down here?',
+      ];
+    }
+    if (id.includes('octopus')) {
+      return [
+        'How do 3 hearts and blue blood help down deep?',
+        'Compare its size to something everyday!',
+        'How can it camouflage in pitch darkness?',
+      ];
+    }
+    return [
+      `How does a ${DIVER_LABELS[snapshot.activeDiver]} hunt this?`,
+      'Why does antifreeze blood matter in icy water?',
+      'What trick helps it escape hungry divers?',
+    ];
+  }
+
+  if (id === 'yeti_crab' || id === 'vent_octopus' || id === 'vent_shrimp') {
+    return [
+      'How can animals live with zero sunlight?',
+      'Why do Yeti Crabs wave hairy white claws?',
+      'How close can they get to 380°C water?',
+    ];
+  }
+
+  if (id.includes('jelly') || id === 'comb_jelly' || id === 'dragonfish' || id === 'lanternfish') {
+    return [
+      'How and why does it glow in the dark?',
+      'Compare its size to something in your pocket!',
+      'Who eats it, and what does it snack on?',
+    ];
+  }
+
+  if (id.includes('shark')) {
+    return [
+      'Why does this cold-water shark swim so slowly?',
+      'How long can an Arctic sleeper shark live?',
+      'Compare its length to a school bus or car!',
+    ];
+  }
+
+  return [
+    'Compare its size to something everyday!',
+    'What is its coolest icy-ocean superpower?',
+    'Who eats it, and what does it eat?',
+  ];
+}
+
+function readBoundedString(
+  obj: Record<string, unknown>,
+  key: string,
+  maxLen: number,
+  allowEmpty = false
+): string | null {
+  const val = obj[key];
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!allowEmpty && trimmed.length === 0) return null;
+  return trimmed.slice(0, maxLen);
+}
+
+/**
+ * Validates and sanitizes an incoming POST /api/chat JSON body before calling Gemini.
+ */
+export function validateChatRequest(raw: unknown): ValidationResult {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: 'Request body must be a JSON object.' };
+  }
+
+  const record = raw as Record<string, unknown>;
+  if (typeof record.question !== 'string') {
+    return { ok: false, error: 'Missing question string.' };
+  }
+
+  const question = record.question.trim();
+  if (question.length === 0) {
+    return { ok: false, error: 'Please type a question before asking Gemini.' };
+  }
+  if (question.length > MAX_QUESTION_LENGTH) {
+    return {
+      ok: false,
+      error: `Question is too long (max ${MAX_QUESTION_LENGTH} characters).`,
+    };
+  }
+
+  let previousInteractionId: string | undefined;
+  if (record.previousInteractionId !== undefined && record.previousInteractionId !== null) {
+    if (typeof record.previousInteractionId !== 'string') {
+      return { ok: false, error: 'previousInteractionId must be a string.' };
+    }
+    const trimmedId = record.previousInteractionId.trim();
+    if (trimmedId.length > 0) {
+      if (trimmedId.length > 200) {
+        return { ok: false, error: 'previousInteractionId is invalid.' };
+      }
+      previousInteractionId = trimmedId;
+    }
+  }
+
+  const rawSnap = record.snapshot;
+  if (!rawSnap || typeof rawSnap !== 'object' || Array.isArray(rawSnap)) {
+    return { ok: false, error: 'Missing entity telemetry snapshot.' };
+  }
+
+  const snap = rawSnap as Record<string, unknown>;
+  if (typeof snap.entityKind !== 'string' || !VALID_ENTITY_KINDS.has(snap.entityKind)) {
+    return { ok: false, error: 'Invalid snapshot.entityKind.' };
+  }
+  if (typeof snap.activeDiver !== 'string' || !VALID_DIVER_SPECIES.has(snap.activeDiver)) {
+    return { ok: false, error: 'Invalid snapshot.activeDiver.' };
+  }
+
+  const entityId = readBoundedString(snap, 'entityId', 80);
+  const name = readBoundedString(snap, 'name', 140);
+  const depthLabel = readBoundedString(snap, 'depthLabel', 140);
+  const description = readBoundedString(snap, 'description', 900);
+  const interaction = readBoundedString(snap, 'interaction', 900, true);
+  const phase = readBoundedString(snap, 'phase', 80);
+
+  if (!entityId || !name || !depthLabel || !description || interaction === null || !phase) {
+    return { ok: false, error: 'Snapshot is missing required entity text fields.' };
+  }
+
+  if (
+    typeof snap.currentDepthMeters !== 'number' ||
+    !Number.isFinite(snap.currentDepthMeters) ||
+    typeof snap.pressureAtm !== 'number' ||
+    !Number.isFinite(snap.pressureAtm) ||
+    typeof snap.tempC !== 'number' ||
+    !Number.isFinite(snap.tempC)
+  ) {
+    return { ok: false, error: 'Snapshot telemetry numbers must be finite numbers.' };
+  }
+
+  let episodeKind: RareEpisodeId | null | undefined = null;
+  if (snap.episodeKind !== undefined && snap.episodeKind !== null) {
+    if (typeof snap.episodeKind !== 'string' || !VALID_EPISODE_KINDS.has(snap.episodeKind)) {
+      return { ok: false, error: 'Invalid snapshot.episodeKind.' };
+    }
+    episodeKind = snap.episodeKind as RareEpisodeId;
+  }
+
+  const huntFact =
+    typeof snap.huntFact === 'string' && snap.huntFact.trim().length > 0
+      ? snap.huntFact.trim().slice(0, 600)
+      : undefined;
+
+  const episodeChapter =
+    typeof snap.episodeChapter === 'string' && snap.episodeChapter.trim().length > 0
+      ? snap.episodeChapter.trim().slice(0, 120)
+      : null;
+
+  return {
+    ok: true,
+    data: {
+      question,
+      previousInteractionId,
+      snapshot: {
+        entityKind: snap.entityKind as ChatEntityKind,
+        entityId,
+        name,
+        depthLabel,
+        description,
+        interaction,
+        huntFact,
+        activeDiver: snap.activeDiver as DiverSpecies,
+        phase,
+        episodeKind,
+        episodeChapter,
+        currentDepthMeters: Math.max(0, Math.round(snap.currentDepthMeters)),
+        pressureAtm: Math.max(1, Math.round(snap.pressureAtm)),
+        tempC: Number(snap.tempC.toFixed(1)),
+        xrayMode: Boolean(snap.xrayMode),
+      },
+    },
+  };
+}
+
+/**
+ * Simple in-memory per-IP sliding-window rate limiter to protect Gemini quota.
+ */
+export class SlidingWindowRateLimiter {
+  private readonly hits = new Map<string, number[]>();
+
+  constructor(
+    private readonly maxRequests = 20,
+    private readonly windowMs = 60_000
+  ) {}
+
+  public check(key: string, nowMs = Date.now()): RateLimitCheck {
+    const cutoff = nowMs - this.windowMs;
+
+    // Periodic lazy pruning when map grows
+    if (this.hits.size > 256) {
+      for (const [k, stamps] of this.hits.entries()) {
+        const recent = stamps.filter((ts) => ts > cutoff);
+        if (recent.length === 0) {
+          this.hits.delete(k);
+        } else {
+          this.hits.set(k, recent);
+        }
+      }
+    }
+
+    const existing = this.hits.get(key) ?? [];
+    const active = existing.filter((ts) => ts > cutoff);
+
+    if (active.length >= this.maxRequests) {
+      const oldest = active[0] ?? nowMs;
+      const retryAfterMs = Math.max(1000, this.windowMs - (nowMs - oldest));
+      this.hits.set(key, active);
+      return {
+        allowed: false,
+        retryAfterSec: Math.ceil(retryAfterMs / 1000),
+        remaining: 0,
+      };
+    }
+
+    active.push(nowMs);
+    this.hits.set(key, active);
+    return {
+      allowed: true,
+      retryAfterSec: 0,
+      remaining: Math.max(0, this.maxRequests - active.length),
+    };
+  }
+}

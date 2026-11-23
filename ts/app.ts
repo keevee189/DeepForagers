@@ -55,7 +55,13 @@ import {
   stepHydrothermalEpisode,
 } from './episodes.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
-import { OceanRenderer } from './renderer.js';
+import { OceanRenderer, type PortraitTarget } from './renderer.js';
+import { fetchChatHealth, streamChatQuestion } from './chatClient.js';
+import {
+  getStarterChips,
+  type ChatEntityKind,
+  type ChatEntitySnapshot,
+} from './chatContext.js';
 import {
   applyMarineCollisionAvoidance,
   applyOrthogonalStartleImpulse,
@@ -129,6 +135,23 @@ interface DomRefs {
   factDepth: HTMLElement;
   factDesc: HTMLElement;
   factInteractionText: HTMLElement;
+  factAskBar: HTMLElement;
+  factAskForm: HTMLFormElement;
+  factAskInput: HTMLInputElement;
+  btnFactOpenDrawer: HTMLButtonElement;
+  btnFactAskSend: HTMLButtonElement;
+  geminiDrawer: HTMLElement;
+  geminiZoneBar: HTMLElement;
+  geminiPortrait: HTMLCanvasElement;
+  geminiEntityName: HTMLElement;
+  geminiEntityMeta: HTMLElement;
+  geminiFactSummary: HTMLElement;
+  geminiStarterChips: HTMLElement;
+  geminiMessages: HTMLElement;
+  geminiChatForm: HTMLFormElement;
+  geminiChatInput: HTMLInputElement;
+  btnCloseGemini: HTMLButtonElement;
+  btnGeminiSend: HTMLButtonElement;
   guideOverlay: HTMLElement;
   guideContent: HTMLElement;
   guideFilters: HTMLElement;
@@ -179,11 +202,29 @@ interface DomRefs {
 }
 
 interface FactPopupData {
+  entityKind: ChatEntityKind;
+  entityId: string;
   emoji: string;
   name: string;
   depthLabel: string;
   desc: string;
   interaction: string;
+  huntFact?: string;
+  portraitTarget: PortraitTarget;
+}
+
+function appendFormattedChatText(container: HTMLElement, text: string): void {
+  container.textContent = '';
+  const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      container.appendChild(strong);
+    } else if (part.length > 0) {
+      container.appendChild(document.createTextNode(part));
+    }
+  }
 }
 
 function requireElement<T extends Element>(id: string): T {
@@ -217,6 +258,13 @@ export class SpermWhaleApp {
   private hasInspectedCreature = false;
   private hintDismissed = false;
   private pausedByFactPopup = false;
+  private pausedByGeminiDrawer = false;
+  private geminiEnabled = false;
+  private activeFactData: FactPopupData | null = null;
+  private activeChatSnapshot: ChatEntitySnapshot | null = null;
+  private activeInteractionId: string | null = null;
+  private chatAbortController: AbortController | null = null;
+  private chatStreaming = false;
   private traceSampleTimer = 0;
   private episodeAudioTimer = 0;
   private speedMultiplier = 1;
@@ -311,6 +359,13 @@ export class SpermWhaleApp {
     this._syncLaunchCta();
     this._renderFieldGuide('prey');
 
+    void fetchChatHealth().then((health) => {
+      this.geminiEnabled = health.geminiEnabled;
+      if (this.activeFactData && !this.dom.factPopup.classList.contains('hidden')) {
+        this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
+      }
+    });
+
     this.lastFrame = performance.now();
     requestAnimationFrame((t) => this._loop(t));
   }
@@ -372,6 +427,23 @@ export class SpermWhaleApp {
       factDepth: requireElement('fact-depth'),
       factDesc: requireElement('fact-desc'),
       factInteractionText: requireElement('fact-interaction-text'),
+      factAskBar: requireElement('fact-ask-bar'),
+      factAskForm: requireElement<HTMLFormElement>('fact-ask-form'),
+      factAskInput: requireElement<HTMLInputElement>('fact-ask-input'),
+      btnFactOpenDrawer: requireElement<HTMLButtonElement>('btn-fact-open-drawer'),
+      btnFactAskSend: requireElement<HTMLButtonElement>('btn-fact-ask-send'),
+      geminiDrawer: requireElement('gemini-drawer'),
+      geminiZoneBar: requireElement('gemini-zone-bar'),
+      geminiPortrait: requireElement<HTMLCanvasElement>('gemini-portrait'),
+      geminiEntityName: requireElement('gemini-entity-name'),
+      geminiEntityMeta: requireElement('gemini-entity-meta'),
+      geminiFactSummary: requireElement('gemini-fact-summary'),
+      geminiStarterChips: requireElement('gemini-starter-chips'),
+      geminiMessages: requireElement('gemini-messages'),
+      geminiChatForm: requireElement<HTMLFormElement>('gemini-chat-form'),
+      geminiChatInput: requireElement<HTMLInputElement>('gemini-chat-input'),
+      btnCloseGemini: requireElement<HTMLButtonElement>('btn-close-gemini'),
+      btnGeminiSend: requireElement<HTMLButtonElement>('btn-gemini-send'),
       guideOverlay: requireElement('guide-overlay'),
       guideContent: requireElement('guide-content'),
       guideFilters: requireElement('guide-filters'),
@@ -521,6 +593,7 @@ export class SpermWhaleApp {
 
     this.dom.btnPlayPause.addEventListener('click', () => {
       this.pausedByFactPopup = false;
+      this.pausedByGeminiDrawer = false;
       this._setPaused(!this.paused);
     });
 
@@ -621,6 +694,30 @@ export class SpermWhaleApp {
       this._closeFactPopup();
     });
 
+    this.dom.factAskForm.addEventListener('submit', (e: SubmitEvent) => {
+      e.preventDefault();
+      const q = this.dom.factAskInput.value.trim();
+      this._openGeminiDrawer(q.length > 0 ? q : undefined);
+    });
+
+    this.dom.btnFactOpenDrawer.addEventListener('click', () => {
+      const q = this.dom.factAskInput.value.trim();
+      this._openGeminiDrawer(q.length > 0 ? q : undefined);
+    });
+
+    this.dom.btnCloseGemini.addEventListener('click', () => {
+      this._closeGeminiDrawer(true);
+    });
+
+    this.dom.geminiChatForm.addEventListener('submit', (e: SubmitEvent) => {
+      e.preventDefault();
+      const q = this.dom.geminiChatInput.value.trim();
+      if (q.length > 0) {
+        this.dom.geminiChatInput.value = '';
+        void this._sendGeminiQuestion(q);
+      }
+    });
+
     this.canvas.addEventListener('mousemove', (e: MouseEvent) => {
       const rect = this.canvas.getBoundingClientRect();
       const hit = this._hitTestCanvas(e.clientX - rect.left, e.clientY - rect.top);
@@ -639,6 +736,21 @@ export class SpermWhaleApp {
     });
 
     window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (!this.dom.shortcutsPopover.classList.contains('hidden')) {
+          this._setShortcutsOpen(false);
+        } else if (!this.dom.guideOverlay.classList.contains('hidden')) {
+          this.dom.btnCloseGuide.click();
+        } else if (!this.dom.geminiDrawer.classList.contains('hidden')) {
+          this._closeGeminiDrawer(true);
+        } else if (!this.dom.factPopup.classList.contains('hidden')) {
+          this._closeFactPopup();
+        } else if (this.cinemaMode) {
+          this._setCinemaMode(false);
+        }
+        return;
+      }
+
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       const key = e.key.toLowerCase();
@@ -685,16 +797,6 @@ export class SpermWhaleApp {
       } else if (e.key === '?') {
         const isHidden = this.dom.shortcutsPopover.classList.contains('hidden');
         this._setShortcutsOpen(isHidden);
-      } else if (e.key === 'Escape') {
-        if (!this.dom.shortcutsPopover.classList.contains('hidden')) {
-          this._setShortcutsOpen(false);
-        } else if (!this.dom.guideOverlay.classList.contains('hidden')) {
-          this.dom.btnCloseGuide.click();
-        } else if (!this.dom.factPopup.classList.contains('hidden')) {
-          this._closeFactPopup();
-        } else if (this.cinemaMode) {
-          this._setCinemaMode(false);
-        }
       }
     });
   }
@@ -867,6 +969,8 @@ export class SpermWhaleApp {
   public startNewTrip(mode: DiveMode = 'random'): void {
     this.tripNumber += 1;
     this.pausedByFactPopup = false;
+    this.pausedByGeminiDrawer = false;
+    this._closeGeminiDrawer(false);
     this._setPaused(false);
     this.narrator.resetTrip();
     this.dom.factPopup.classList.add('hidden');
@@ -1622,6 +1726,9 @@ export class SpermWhaleApp {
     const s = this.state;
     const hit = this._hitTestCanvas(cx, cy);
     if (!hit) {
+      if (!this.dom.geminiDrawer.classList.contains('hidden')) {
+        this._closeGeminiDrawer(true);
+      }
       if (!this.dom.factPopup.classList.contains('hidden')) {
         this._closeFactPopup();
       }
@@ -1630,11 +1737,15 @@ export class SpermWhaleApp {
 
     if (hit.kind === 'prey' && s.prey && s.prey.visible) {
       this._showFactPopup({
+        entityKind: 'prey',
+        entityId: s.prey.data.id,
         emoji: s.prey.data.emoji,
         name: s.prey.data.name,
         depthLabel: `Target Prey • ${s.prey.data.minDepth}–${s.prey.data.maxDepth}m`,
         desc: s.prey.data.description,
         interaction: getDiverInteraction(s.prey.data, s.diver),
+        huntFact: s.prey.data.huntFact,
+        portraitTarget: { kind: 'prey', preyId: s.prey.data.id },
       });
       this.discoveredPrey.add(s.prey.data.id);
       this._updateSpottedBadge();
@@ -1662,11 +1773,14 @@ export class SpermWhaleApp {
         this._updateSpottedBadge();
         this._emitSparkles(bestCreature.x, bestCreature.depth, '#5bf5c8', 12);
         this._showFactPopup({
+          entityKind: 'creature',
+          entityId: bestCreature.data.id,
           emoji: bestCreature.data.emoji,
           name: bestCreature.data.name,
           depthLabel: bestCreature.data.zoneLabel,
           desc: bestCreature.data.description,
           interaction: getDiverInteraction(bestCreature.data, s.diver),
+          portraitTarget: { kind: 'creature', creatureId: bestCreature.data.id },
         });
         this.audio.playChime();
         return;
@@ -1676,11 +1790,14 @@ export class SpermWhaleApp {
     if (hit.kind === 'episode_feature' && s.episode) {
       const feat = EPISODE_CATALOG[s.episode.kind].featureFact;
       this._showFactPopup({
+        entityKind: 'episode_feature',
+        entityId: hit.featureId,
         emoji: feat.emoji,
         name: feat.name,
         depthLabel: feat.depthLabel,
         desc: feat.desc,
         interaction: feat.interaction,
+        portraitTarget: { kind: 'episode_feature', featureId: hit.featureId },
       });
       this.audio.playChime();
       return;
@@ -1689,17 +1806,28 @@ export class SpermWhaleApp {
     const bio = HERO_BIO_CARDS[s.diver];
     const currentDepth = Math.max(0, Math.round(s.whale.depth));
     this._showFactPopup({
+      entityKind: 'diver',
+      entityId: s.diver,
       emoji: bio.emoji,
       name: bio.name,
       depthLabel: `${bio.subtitle} • Currently ${currentDepth} m`,
       desc: bio.description,
       interaction: bio.interaction,
+      portraitTarget: { kind: 'diver', diver: s.diver },
     });
     this.audio.playChime();
   }
 
   private _showFactPopup(data: FactPopupData): void {
     this.hasInspectedCreature = true;
+    this.activeFactData = data;
+    if (!this.dom.geminiDrawer.classList.contains('hidden')) {
+      const wasPausedByDrawer = this.pausedByGeminiDrawer;
+      this._closeGeminiDrawer(false);
+      if (wasPausedByDrawer) {
+        this.pausedByFactPopup = true;
+      }
+    }
     this.dom.discoverHint.classList.add('hidden');
     const lowerDepth = data.depthLabel.toLowerCase();
     const zoneColor = lowerDepth.includes('midnight')
@@ -1714,6 +1842,8 @@ export class SpermWhaleApp {
     this.dom.factDepth.textContent = data.depthLabel;
     this.dom.factDesc.textContent = data.desc;
     this.dom.factInteractionText.textContent = data.interaction;
+    this.dom.factAskInput.value = '';
+    this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
     this.dom.factPopup.classList.remove('hidden');
     if (this.started && !this.paused) {
       this._setPaused(true);
@@ -1726,6 +1856,198 @@ export class SpermWhaleApp {
     if (this.pausedByFactPopup) {
       this.pausedByFactPopup = false;
       this._setPaused(false);
+    }
+  }
+
+  private _buildChatSnapshot(data: FactPopupData): ChatEntitySnapshot {
+    const s = this.state;
+    const depth = Math.max(0, Math.round(s.whale.depth));
+    const temp = s.episode ? s.episode.localTempC : computeOceanTemperature(depth);
+    const episodeChapter = s.episode
+      ? EPISODE_CATALOG[s.episode.kind].chapters[s.episode.chapter] ?? null
+      : null;
+
+    return {
+      entityKind: data.entityKind,
+      entityId: data.entityId,
+      name: data.name,
+      depthLabel: data.depthLabel,
+      description: data.desc,
+      interaction: data.interaction,
+      huntFact: data.huntFact,
+      activeDiver: s.diver,
+      phase: s.phase,
+      episodeKind: s.episode?.kind ?? null,
+      episodeChapter,
+      currentDepthMeters: depth,
+      pressureAtm: computeHydrostaticPressure(depth),
+      tempC: temp,
+      xrayMode: s.xrayMode,
+    };
+  }
+
+  private _openGeminiDrawer(initialQuestion?: string): void {
+    if (!this.geminiEnabled || !this.activeFactData) return;
+
+    const data = this.activeFactData;
+    const snapshot = this._buildChatSnapshot(data);
+    this.activeChatSnapshot = snapshot;
+    this.activeInteractionId = null;
+    this.chatAbortController?.abort();
+    this.chatAbortController = null;
+    this._setChatStreaming(false);
+
+    // Transfer pause ownership smoothly from fact popup to drawer
+    this.pausedByGeminiDrawer = this.pausedByFactPopup || (this.started && !this.paused);
+    this.pausedByFactPopup = false;
+    if (this.started && !this.paused) {
+      this._setPaused(true);
+    }
+
+    this.dom.factPopup.classList.add('hidden');
+    this.dom.appRoot.classList.add('gemini-open');
+    this.dom.geminiDrawer.classList.remove('hidden');
+
+    const lowerDepth = data.depthLabel.toLowerCase();
+    const zoneColor = lowerDepth.includes('midnight')
+      ? '#a78bfa'
+      : lowerDepth.includes('twilight')
+        ? '#4d8cff'
+        : '#38e8ff';
+    this.dom.geminiZoneBar.style.background = `linear-gradient(90deg, ${zoneColor}, transparent)`;
+
+    this.renderer.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
+    this.dom.geminiEntityName.textContent = data.name;
+    this.dom.geminiEntityMeta.textContent = `${snapshot.currentDepthMeters.toLocaleString()} m • ${snapshot.pressureAtm} atm • ${snapshot.tempC.toFixed(1)}°C`;
+    this.dom.geminiFactSummary.textContent = data.desc;
+
+    // Render 3 tailored kid starter chips
+    const chips = getStarterChips(snapshot);
+    this.dom.geminiStarterChips.innerHTML = '';
+    for (const chipText of chips) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gemini-chip';
+      btn.textContent = chipText;
+      btn.addEventListener('click', () => {
+        if (!this.chatStreaming) {
+          void this._sendGeminiQuestion(chipText);
+        }
+      });
+      this.dom.geminiStarterChips.appendChild(btn);
+    }
+
+    this.dom.geminiMessages.innerHTML = '';
+    this.dom.geminiChatInput.value = '';
+    this.dom.factAskInput.value = '';
+
+    if (initialQuestion && initialQuestion.trim().length > 0) {
+      void this._sendGeminiQuestion(initialQuestion.trim());
+    } else {
+      const hint = document.createElement('div');
+      hint.className = 'gemini-empty-hint';
+      hint.textContent =
+        'Tap one of the quick questions above, or ask anything about what is happening in the ocean right now!';
+      this.dom.geminiMessages.appendChild(hint);
+      this.dom.geminiChatInput.focus();
+    }
+  }
+
+  private _closeGeminiDrawer(resumeIfPaused: boolean): void {
+    this.chatAbortController?.abort();
+    this.chatAbortController = null;
+    this._setChatStreaming(false);
+    this.dom.geminiDrawer.classList.add('hidden');
+    this.dom.appRoot.classList.remove('gemini-open');
+    if (resumeIfPaused && this.pausedByGeminiDrawer) {
+      this.pausedByGeminiDrawer = false;
+      this._setPaused(false);
+    } else if (!resumeIfPaused) {
+      this.pausedByGeminiDrawer = false;
+    }
+  }
+
+  private _setChatStreaming(streaming: boolean): void {
+    this.chatStreaming = streaming;
+    this.dom.geminiChatInput.disabled = streaming;
+    this.dom.btnGeminiSend.disabled = streaming;
+    this.dom.btnGeminiSend.textContent = streaming ? '…' : 'Send';
+    this.dom.geminiStarterChips
+      .querySelectorAll<HTMLButtonElement>('.gemini-chip')
+      .forEach((chip) => {
+        chip.disabled = streaming;
+      });
+  }
+
+  private async _sendGeminiQuestion(question: string): Promise<void> {
+    if (!this.activeChatSnapshot || this.chatStreaming) return;
+
+    const cleanQ = question.trim();
+    if (!cleanQ) return;
+
+    const emptyHint = this.dom.geminiMessages.querySelector('.gemini-empty-hint');
+    if (emptyHint) {
+      emptyHint.remove();
+    }
+
+    const userBubble = document.createElement('div');
+    userBubble.className = 'gemini-msg gemini-msg-user';
+    userBubble.textContent = cleanQ;
+    this.dom.geminiMessages.appendChild(userBubble);
+
+    const modelBubble = document.createElement('div');
+    modelBubble.className = 'gemini-msg gemini-msg-model is-streaming';
+    this.dom.geminiMessages.appendChild(modelBubble);
+    this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+
+    const controller = new AbortController();
+    this.chatAbortController = controller;
+    this._setChatStreaming(true);
+
+    let fullText = '';
+    let hadError = false;
+
+    await streamChatQuestion({
+      question: cleanQ,
+      snapshot: this.activeChatSnapshot,
+      previousInteractionId: this.activeInteractionId ?? undefined,
+      signal: controller.signal,
+      onDelta: (delta) => {
+        fullText += delta;
+        appendFormattedChatText(modelBubble, fullText);
+        this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+      },
+      onDone: (interactionId) => {
+        modelBubble.classList.remove('is-streaming');
+        if (interactionId) {
+          this.activeInteractionId = interactionId;
+        }
+        if (!fullText && !hadError) {
+          modelBubble.textContent = 'Hmm, the deep sea stayed quiet on that one—try asking another way!';
+        }
+      },
+      onError: (errMsg) => {
+        hadError = true;
+        modelBubble.classList.remove('is-streaming');
+        if (!fullText) {
+          modelBubble.className = 'gemini-msg gemini-msg-error';
+          modelBubble.textContent = errMsg;
+        } else {
+          const errNote = document.createElement('div');
+          errNote.className = 'gemini-msg gemini-msg-error';
+          errNote.textContent = errMsg;
+          this.dom.geminiMessages.appendChild(errNote);
+        }
+        this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+      },
+    });
+
+    if (this.chatAbortController === controller) {
+      this.chatAbortController = null;
+    }
+    this._setChatStreaming(false);
+    if (!controller.signal.aborted && !this.dom.geminiDrawer.classList.contains('hidden')) {
+      this.dom.geminiChatInput.focus();
     }
   }
 

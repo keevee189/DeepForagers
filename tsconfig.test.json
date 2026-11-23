@@ -23,6 +23,8 @@
     "ts/renderer.ts",
     "ts/steering.ts",
     "ts/episodes.ts",
+    "ts/chatContext.ts",
+    "ts/server.ts",
     "tests/**/*.ts"
   ]
 }

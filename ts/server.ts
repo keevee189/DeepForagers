@@ -1,0 +1,578 @@
+// Unified Node.js HTTP server for DeepForagers:
+// 1. Strictly allowlisted static asset serving (HTML, CSS, dist/*, audio/*)
+// 2. GET /api/health — runtime Gemini availability check
+// 3. POST /api/chat — SSE streaming proxy to Google Gemini Interactions API (@google/genai)
+
+import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { GoogleGenAI } from '@google/genai';
+import {
+  DEFAULT_FALLBACK_GEMINI_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  MAX_BODY_BYTES,
+  SlidingWindowRateLimiter,
+  buildSystemInstruction,
+  getGenerationConfigForModel,
+  isRetryableCapacityError,
+  validateChatRequest,
+} from './chatContext.js';
+
+export interface ChatStreamEvent {
+  type: 'delta' | 'done' | 'error';
+  text?: string;
+  interactionId?: string | null;
+  error?: string;
+}
+
+export interface InteractionStreamArgs {
+  model: string;
+  input: string;
+  systemInstruction: string;
+  previousInteractionId?: string;
+  signal: AbortSignal;
+}
+
+export type InteractionStreamFn = (
+  args: InteractionStreamArgs
+) => AsyncIterable<ChatStreamEvent>;
+
+export interface AppServerOptions {
+  rootDir?: string;
+  port?: number;
+  apiKey?: string;
+  model?: string;
+  fallbackModel?: string;
+  rateLimiter?: SlidingWindowRateLimiter;
+  createInteractionStream?: InteractionStreamFn;
+}
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.ico': 'image/x-icon',
+};
+
+const EXACT_STATIC_FILES: ReadonlySet<string> = new Set([
+  'index.html',
+  'styles.css',
+  'favicon.ico',
+]);
+
+const ALLOWED_STATIC_PREFIXES: readonly string[] = ['dist/', 'audio/'];
+
+export function mimeTypeForPath(filePath: string): string {
+  const ext = path.extname(filePath).toLowerCase();
+  return MIME_TYPES[ext] ?? 'application/octet-stream';
+}
+
+/**
+ * Resolves a URL pathname to a strictly allowlisted relative file path inside the repo root.
+ * Returns null for secrets/dotfiles (.env, .git), traversal attempts, or unexposed paths.
+ */
+export function resolveAllowedStaticRelPath(rawPathname: string): string | null {
+  if (rawPathname.includes('\0') || rawPathname.includes('\\')) {
+    return null;
+  }
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawPathname);
+  } catch {
+    return null;
+  }
+
+  if (decoded === '/' || decoded === '') {
+    return 'index.html';
+  }
+
+  const normalized = path.posix.normalize(decoded);
+  if (!normalized.startsWith('/') || normalized.includes('..')) {
+    return null;
+  }
+
+  const rel = normalized.slice(1);
+  if (!rel || rel.endsWith('/')) {
+    return null;
+  }
+
+  const segments = rel.split('/');
+  if (segments.some((seg) => !seg || seg === '.' || seg === '..' || seg.startsWith('.'))) {
+    return null;
+  }
+
+  if (EXACT_STATIC_FILES.has(rel)) {
+    return rel;
+  }
+
+  if (ALLOWED_STATIC_PREFIXES.some((prefix) => rel.startsWith(prefix))) {
+    return rel;
+  }
+
+  return null;
+}
+
+function sendJson(
+  res: ServerResponse,
+  statusCode: number,
+  payload: Record<string, unknown>,
+  extraHeaders?: Record<string, string>
+): void {
+  const body = JSON.stringify(payload);
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...extraHeaders,
+  });
+  res.end(body);
+}
+
+function writeSseEvent(
+  res: ServerResponse,
+  eventName: 'delta' | 'done' | 'error',
+  data: Record<string, unknown>
+): void {
+  if (res.writableEnded || res.destroyed) return;
+  res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+function getClientIp(req: IncomingMessage): string {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim().length > 0) {
+    return fwd.split(',')[0]!.trim();
+  }
+  return req.socket.remoteAddress || 'local';
+}
+
+function sanitizeUpstreamError(err: unknown): string {
+  if (err && typeof err === 'object') {
+    const maybeErr = err as { status?: number; message?: string };
+    if (maybeErr.status === 429) {
+      return 'Gemini is temporarily busy right now. Please wait a few seconds and try again!';
+    }
+    if (maybeErr.status === 401 || maybeErr.status === 403) {
+      return 'The server Gemini API key could not be authorized.';
+    }
+    if (typeof maybeErr.message === 'string' && maybeErr.message.trim().length > 0) {
+      const clean = maybeErr.message.replace(/AIza[0-9A-Za-z_-]+/g, '[redacted]');
+      return clean.length > 220 ? `${clean.slice(0, 217)}...` : clean;
+    }
+  }
+  return 'Could not reach Gemini right now. Please try again in a moment.';
+}
+
+class PayloadTooLargeError extends Error {}
+
+async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.length;
+    if (totalBytes > maxBytes) {
+      throw new PayloadTooLargeError(`Request body exceeded ${maxBytes} bytes.`);
+    }
+    chunks.push(buf);
+  }
+
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) {
+    return null;
+  }
+  return JSON.parse(raw) as unknown;
+}
+
+function createDefaultInteractionStream(apiKey: string): InteractionStreamFn {
+  const ai = new GoogleGenAI({ apiKey });
+
+  return async function* runInteractionStream(
+    args: InteractionStreamArgs
+  ): AsyncIterable<ChatStreamEvent> {
+    const stream = await ai.interactions.create(
+      {
+        model: args.model,
+        input: args.input,
+        system_instruction: args.systemInstruction,
+        ...(args.previousInteractionId
+          ? { previous_interaction_id: args.previousInteractionId }
+          : {}),
+        generation_config: getGenerationConfigForModel(args.model),
+        stream: true,
+      },
+      {
+        signal: args.signal,
+        retries: { strategy: 'none' },
+        timeout_ms: 45_000,
+      }
+    );
+
+    for await (const event of stream) {
+      if (args.signal.aborted) break;
+
+      if (event.event_type === 'step.delta') {
+        if (event.delta.type === 'text' && event.delta.text) {
+          yield { type: 'delta', text: event.delta.text };
+        }
+      } else if (event.event_type === 'interaction.completed') {
+        yield { type: 'done', interactionId: event.interaction.id ?? null };
+      } else if (event.event_type === 'error') {
+        yield {
+          type: 'error',
+          error: event.error?.message || 'Gemini returned a streaming error.',
+        };
+      }
+    }
+  };
+}
+
+async function handleStaticRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  resolvedRoot: string,
+  pathname: string
+): Promise<void> {
+  const relPath = resolveAllowedStaticRelPath(pathname);
+  if (!relPath) {
+    sendJson(res, 404, { error: 'Not found.' });
+    return;
+  }
+
+  const fullPath = path.resolve(resolvedRoot, relPath);
+  if (!fullPath.startsWith(resolvedRoot + path.sep)) {
+    sendJson(res, 404, { error: 'Not found.' });
+    return;
+  }
+
+  let stat;
+  try {
+    stat = await fs.stat(fullPath);
+  } catch {
+    sendJson(res, 404, { error: 'Not found.' });
+    return;
+  }
+
+  if (!stat.isFile()) {
+    sendJson(res, 404, { error: 'Not found.' });
+    return;
+  }
+
+  const totalSize = stat.size;
+  const contentType = mimeTypeForPath(fullPath);
+  const method = (req.method || 'GET').toUpperCase();
+  const rangeHeader = req.headers.range;
+
+  if (typeof rangeHeader === 'string' && rangeHeader.startsWith('bytes=') && totalSize > 0) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+    if (match) {
+      const start = match[1] ? Number(match[1]) : 0;
+      const end = match[2] ? Math.min(totalSize - 1, Number(match[2])) : totalSize - 1;
+      if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start <= end && end < totalSize) {
+        const chunkLen = end - start + 1;
+        res.writeHead(206, {
+          'Content-Type': contentType,
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+          'Content-Length': String(chunkLen),
+        });
+        if (method === 'HEAD') {
+          res.end();
+          return;
+        }
+        const fh = await fs.open(fullPath, 'r');
+        try {
+          const buf = Buffer.allocUnsafe(chunkLen);
+          await fh.read(buf, 0, chunkLen, start);
+          res.end(buf);
+        } finally {
+          await fh.close();
+        }
+        return;
+      }
+      res.writeHead(416, { 'Content-Range': `bytes */${totalSize}` });
+      res.end();
+      return;
+    }
+  }
+
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Content-Length': String(totalSize),
+    'Accept-Ranges': 'bytes',
+  });
+
+  if (method === 'HEAD') {
+    res.end();
+    return;
+  }
+
+  const data = await fs.readFile(fullPath);
+  res.end(data);
+}
+
+export function createAppServer(options: AppServerOptions = {}): http.Server {
+  const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const resolvedRoot = path.resolve(options.rootDir ?? defaultRoot);
+  const apiKey = (options.apiKey ?? process.env.GEMINI_API_KEY ?? '').trim();
+  const model = (options.model ?? process.env.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+  const rawFallback =
+    options.fallbackModel !== undefined
+      ? options.fallbackModel
+      : (process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_GEMINI_MODEL);
+  const fallbackModel = rawFallback.trim();
+  const rateLimiter = options.rateLimiter ?? new SlidingWindowRateLimiter(20, 60_000);
+  const interactionRunner: InteractionStreamFn | null =
+    options.createInteractionStream ?? (apiKey ? createDefaultInteractionStream(apiKey) : null);
+  const geminiEnabled = Boolean(interactionRunner);
+  let primaryCooldownUntilMs = 0;
+
+  return http.createServer(async (req, res) => {
+    const method = (req.method || 'GET').toUpperCase();
+    let url: URL;
+    try {
+      url = new URL(req.url || '/', 'http://localhost');
+    } catch {
+      sendJson(res, 400, { error: 'Malformed request URL.' });
+      return;
+    }
+
+    const { pathname } = url;
+
+    // 1. Health endpoint
+    if (pathname === '/api/health') {
+      if (method !== 'GET' && method !== 'HEAD') {
+        sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
+        return;
+      }
+      if (method === 'HEAD') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end();
+        return;
+      }
+      sendJson(res, 200, {
+        ok: true,
+        geminiEnabled,
+        model,
+        fallbackModel: fallbackModel && fallbackModel !== model ? fallbackModel : null,
+      });
+      return;
+    }
+
+    // 2. Streaming chat endpoint
+    if (pathname === '/api/chat') {
+      if (method !== 'POST') {
+        sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+        return;
+      }
+
+      if (!interactionRunner) {
+        sendJson(res, 503, {
+          error: 'Gemini Sidekick is offline because GEMINI_API_KEY is not configured on the server.',
+        });
+        return;
+      }
+
+      const limitCheck = rateLimiter.check(getClientIp(req));
+      if (!limitCheck.allowed) {
+        sendJson(
+          res,
+          429,
+          {
+            error: 'Whoa, lots of great questions! Take a quick breath and try again in a few seconds.',
+            retryAfterSec: limitCheck.retryAfterSec,
+          },
+          { 'Retry-After': String(limitCheck.retryAfterSec) }
+        );
+        return;
+      }
+
+      let parsedBody: unknown;
+      try {
+        parsedBody = await readJsonBody(req, MAX_BODY_BYTES);
+      } catch (err) {
+        if (err instanceof PayloadTooLargeError) {
+          sendJson(res, 413, { error: err.message });
+          return;
+        }
+        sendJson(res, 400, { error: 'Invalid JSON request body.' });
+        return;
+      }
+
+      const validated = validateChatRequest(parsedBody);
+      if (!validated.ok) {
+        sendJson(res, 400, { error: validated.error });
+        return;
+      }
+
+      const abortController = new AbortController();
+      // Attach to response close (NOT req close, which fires right after reading POST body in Node 22)
+      res.on('close', () => {
+        if (!res.writableEnded) {
+          abortController.abort();
+        }
+      });
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      res.flushHeaders?.();
+
+      const systemInstruction = buildSystemInstruction(validated.data.snapshot);
+      const hasFallback = Boolean(fallbackModel && fallbackModel !== model);
+      const candidates =
+        hasFallback && Date.now() < primaryCooldownUntilMs
+          ? [fallbackModel]
+          : hasFallback
+            ? [model, fallbackModel]
+            : [model];
+
+      let terminated = false;
+
+      try {
+        for (let i = 0; i < candidates.length; i++) {
+          const candidate = candidates[i]!;
+          const hasNextCandidate = i + 1 < candidates.length;
+          let emittedAnyDelta = false;
+          let shouldRetryFallback = false;
+          let prevId = validated.data.previousInteractionId;
+
+          try {
+            const stream = interactionRunner({
+              model: candidate,
+              input: validated.data.question,
+              systemInstruction,
+              previousInteractionId: prevId,
+              signal: abortController.signal,
+            });
+
+            for await (const event of stream) {
+              if (abortController.signal.aborted) break;
+
+              if (event.type === 'delta' && event.text) {
+                emittedAnyDelta = true;
+                writeSseEvent(res, 'delta', { text: event.text });
+              } else if (event.type === 'done') {
+                terminated = true;
+                writeSseEvent(res, 'done', {
+                  interactionId: event.interactionId ?? null,
+                  modelUsed: candidate,
+                });
+                break;
+              } else if (event.type === 'error') {
+                const errText = event.error || 'Gemini returned an error while answering.';
+                if (
+                  hasNextCandidate &&
+                  !emittedAnyDelta &&
+                  !abortController.signal.aborted &&
+                  isRetryableCapacityError(errText)
+                ) {
+                  shouldRetryFallback = true;
+                  if (candidate === model) {
+                    const isQuota = /429|rate limit|quota|resource_exhausted/i.test(errText);
+                    primaryCooldownUntilMs = Date.now() + (isQuota ? 5 * 60_000 : 45_000);
+                  }
+                  break;
+                }
+                terminated = true;
+                writeSseEvent(res, 'error', { error: errText });
+                break;
+              }
+            }
+          } catch (err) {
+            if (abortController.signal.aborted) break;
+            if (hasNextCandidate && !emittedAnyDelta && isRetryableCapacityError(err)) {
+              shouldRetryFallback = true;
+              if (candidate === model) {
+                const errStr = err instanceof Error ? err.message : String(err);
+                const isQuota =
+                  (err as { status?: unknown })?.status === 429 ||
+                  /429|rate limit|quota|resource_exhausted/i.test(errStr);
+                primaryCooldownUntilMs = Date.now() + (isQuota ? 5 * 60_000 : 45_000);
+              }
+            } else {
+              terminated = true;
+              writeSseEvent(res, 'error', { error: sanitizeUpstreamError(err) });
+              break;
+            }
+          }
+
+          if (shouldRetryFallback) {
+            continue;
+          }
+
+          if (!abortController.signal.aborted && !terminated) {
+            terminated = true;
+            writeSseEvent(res, 'done', { interactionId: null, modelUsed: candidate });
+          }
+          break;
+        }
+      } finally {
+        if (!res.writableEnded) {
+          res.end();
+        }
+      }
+      return;
+    }
+
+    // 3. Static files (GET/HEAD only)
+    if (method !== 'GET' && method !== 'HEAD') {
+      sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
+      return;
+    }
+
+    try {
+      await handleStaticRequest(req, res, resolvedRoot, pathname);
+    } catch {
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: 'Internal server error.' });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    }
+  });
+}
+
+export function startCliServer(): http.Server {
+  const portRaw = Number(process.env.PORT ?? '8123');
+  const port = Number.isFinite(portRaw) && portRaw > 0 ? portRaw : 8123;
+  const apiKey = (process.env.GEMINI_API_KEY ?? '').trim();
+  const model = (process.env.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+  const fallbackModel = (
+    process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_GEMINI_MODEL
+  ).trim();
+
+  const server = createAppServer({ port, apiKey, model, fallbackModel });
+  server.listen(port, () => {
+    const fallbackNote =
+      fallbackModel && fallbackModel !== model ? `, fallback: ${fallbackModel}` : '';
+    const geminiBadge = apiKey
+      ? `enabled (model: ${model}${fallbackNote})`
+      : 'offline (set GEMINI_API_KEY in .env to enable Ask Gemini)';
+    console.log(`DeepForagers listening at http://localhost:${port}/`);
+    console.log(`Gemini Sidekick: ${geminiBadge}`);
+  });
+  return server;
+}
+
+const isDirectExecution =
+  Boolean(process.argv[1]) &&
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1]!);
+
+if (isDirectExecution) {
+  startCliServer();
+}

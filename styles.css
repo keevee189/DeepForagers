@@ -186,13 +186,24 @@ html, body {
   pointer-events: none;
 }
 
-#app.cinema-mode .hud-right {
+#app.cinema-mode .hud-right,
+#app.gemini-open .hud-right {
   opacity: 0;
   transform: translateX(18px);
   pointer-events: none;
 }
 
-#app.cinema-mode .hud-right > * {
+#app.cinema-mode .hud-right > *,
+#app.gemini-open .hud-right > * {
+  pointer-events: none;
+}
+
+#app.gemini-open .story-dock {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#app.gemini-open .story-card {
   pointer-events: none;
 }
 
@@ -1853,13 +1864,15 @@ html, body {
   right: 18px;
   bottom: 118px;
   width: min(336px, calc(100vw - 32px));
+  max-height: calc(100vh - 138px);
   background: var(--glass-bg-modal);
   border: 1px solid rgba(56, 232, 255, 0.35);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68), var(--glass-highlight);
   backdrop-filter: blur(16px);
   border-radius: 18px;
   padding: 18px 18px 16px;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   z-index: 40;
   animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1963,6 +1976,331 @@ html, body {
 
 .fact-interaction strong {
   color: var(--amber);
+}
+
+/* Docked "Ask Gemini" Bar inside #fact-popup */
+.fact-ask-bar {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(138, 198, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fact-ask-bar.hidden {
+  display: none;
+}
+
+.fact-ask-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gemini-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8be9ff;
+}
+
+.fact-open-drawer-btn {
+  background: rgba(56, 232, 255, 0.1);
+  border: 1px solid rgba(56, 232, 255, 0.28);
+  color: #a5f3fc;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.fact-open-drawer-btn:hover {
+  background: rgba(56, 232, 255, 0.2);
+  border-color: rgba(56, 232, 255, 0.55);
+  color: #fff;
+}
+
+.fact-ask-form,
+.gemini-chat-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fact-ask-form input,
+.gemini-chat-form input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(6, 17, 36, 0.85);
+  border: 1px solid rgba(138, 198, 255, 0.24);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fact-ask-form input::placeholder,
+.gemini-chat-form input::placeholder {
+  color: rgba(186, 212, 240, 0.55);
+}
+
+.fact-ask-form input:focus,
+.gemini-chat-form input:focus {
+  border-color: rgba(56, 232, 255, 0.65);
+  box-shadow: 0 0 0 2px rgba(56, 232, 255, 0.16);
+}
+
+.fact-ask-form button,
+.gemini-chat-form button {
+  border: 1px solid rgba(56, 232, 255, 0.45);
+  background: linear-gradient(135deg, rgba(56, 232, 255, 0.28), rgba(77, 140, 255, 0.34));
+  color: #f0fbff;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+}
+
+.fact-ask-form button:hover,
+.gemini-chat-form button:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(56, 232, 255, 0.42), rgba(77, 140, 255, 0.48));
+}
+
+.gemini-chat-form button:disabled,
+.gemini-chat-form input:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+/* ==================== GEMINI SIDEKICK DRAWER ==================== */
+.gemini-drawer {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: min(404px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 92px));
+  background: var(--glass-bg-modal);
+  border: 1px solid rgba(92, 225, 255, 0.38);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.76), var(--glass-highlight);
+  backdrop-filter: blur(18px) saturate(145%);
+  border-radius: 18px;
+  padding: 16px 16px 14px;
+  overflow: hidden;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gemini-drawer.hidden {
+  display: none;
+}
+
+.gemini-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 30px;
+}
+
+.gemini-portrait {
+  width: 96px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(116, 242, 255, 0.3);
+  background: #041225;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.45);
+}
+
+.gemini-title-block {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gemini-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #8be9ff;
+}
+
+.gemini-title-block h3 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.gemini-entity-meta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cyan);
+  line-height: 1.3;
+}
+
+.gemini-fact-summary {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(176, 224, 255, 0.12);
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.gemini-fact-summary-text {
+  font-size: 0.78rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gemini-starter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gemini-chip {
+  background: rgba(56, 232, 255, 0.09);
+  border: 1px solid rgba(56, 232, 255, 0.28);
+  color: #dff8ff;
+  font-family: inherit;
+  font-size: 0.73rem;
+  font-weight: 600;
+  line-height: 1.28;
+  padding: 5px 10px;
+  border-radius: 999px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.gemini-chip:hover:not(:disabled) {
+  background: rgba(56, 232, 255, 0.22);
+  border-color: rgba(56, 232, 255, 0.6);
+  transform: translateY(-1px);
+}
+
+.gemini-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gemini-messages {
+  flex: 1 1 auto;
+  min-height: 92px;
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 224, 255, 0.34) rgba(6, 17, 36, 0.35);
+}
+
+.gemini-messages::-webkit-scrollbar,
+.fact-popup::-webkit-scrollbar {
+  width: 6px;
+}
+
+.gemini-messages::-webkit-scrollbar-track,
+.fact-popup::-webkit-scrollbar-track {
+  background: rgba(6, 17, 36, 0.3);
+  border-radius: 999px;
+}
+
+.gemini-messages::-webkit-scrollbar-thumb,
+.fact-popup::-webkit-scrollbar-thumb {
+  background: rgba(110, 224, 255, 0.34);
+  border-radius: 999px;
+}
+
+.gemini-messages::-webkit-scrollbar-thumb:hover,
+.fact-popup::-webkit-scrollbar-thumb:hover {
+  background: rgba(110, 224, 255, 0.56);
+}
+
+.gemini-empty-hint {
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: rgba(186, 212, 240, 0.72);
+  font-style: italic;
+  margin: auto 4px;
+}
+
+.gemini-msg {
+  max-width: 92%;
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.gemini-msg-user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, rgba(56, 232, 255, 0.24), rgba(77, 140, 255, 0.24));
+  border: 1px solid rgba(56, 232, 255, 0.36);
+  color: #f4fcff;
+}
+
+.gemini-msg-model {
+  align-self: flex-start;
+  background: rgba(10, 26, 52, 0.78);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  color: #e9f4ff;
+}
+
+.gemini-msg-model.is-streaming::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 12px;
+  margin-left: 4px;
+  vertical-align: -1px;
+  background: #67e8f9;
+  border-radius: 2px;
+  animation: geminiBlink 0.8s ease-in-out infinite;
+}
+
+@keyframes geminiBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+.gemini-msg-error {
+  align-self: stretch;
+  background: rgba(244, 108, 122, 0.14);
+  border: 1px solid rgba(244, 108, 122, 0.42);
+  color: #ffd7dc;
+  font-size: 0.78rem;
 }
 
 /* ==================== FIELD GUIDE MODAL ==================== */
@@ -2428,5 +2766,12 @@ html, body {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+  }
+  .gemini-drawer {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-height: calc(100vh - 78px);
   }
 }
