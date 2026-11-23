@@ -97,3 +97,58 @@ This document stores curated future episode ideas designed to plug directly into
 - Add `'whale_fall'` to `RareEpisodeId` and `DiveMode`.
 - Pure physics/progression helpers: `computeWhaleFallStage(elapsedYears)` and `computeScentPlumeConcentration(dx, dy, currentSpeed)`.
 - New Field Guide species: **Pacific/Southern Hagfish**, **Giant Deep-Sea Isopod**, and **Bone-Eating Zombie Worm (*Osedax*)**.
+
+---
+
+## Future Platform & AI Experience Ideas
+
+> Planned interactively alongside the **Gemini API** plugin (`antigravity-plugins-official/plugin/gemini-api`). These two concepts complement each other: **Documentary Voiceover** builds passive *Planet Earth*-style wonder while watching, and the **Context-Aware Gemini Sidekick** catches the exact curiosity moment when a learner clicks a creature or phenomenon and asks *"Wait — why?!"*.
+
+---
+
+### Idea 1: Context-Aware Gemini Sidekick ("Ask Gemini" on Clicked Entities — Grok-on-X Style)
+
+#### Concept & UX Flow
+- **Trigger inside `#fact-popup`**: Keep `#fact-popup` crisp and readable while pausing the simulation automatically, and add a compact **"Ask Gemini…"** prompt bar / button docked cleanly at the bottom of the fact popup.
+- **Bottom-Right Conversation Drawer**: Submitting a question or clicking a quick-start prompt expands a docked **bottom-right Gemini conversation modal** containing:
+  - **Visual Creature / Phenomenon Portrait**: Rendered directly from our procedural `<canvas>` art into an offscreen mini-canvas thumbnail in the drawer header (no external image scraping needed across 35+ species).
+  - **Condensed Fact Summary**: Core description + diver interaction snippet for quick reference.
+  - **One-Tap Kid Starter Chips (3 per entity)**: Reduces blank-box typing friction for younger learners (e.g., *"Why doesn't 380°C water boil?"*, *"Compare its size to a school bus"*, *"What eats it?"*).
+  - **Free-Text Follow-Up Input + Streaming Replies**: Uses a fast Flash-class model with SSE token streaming so replies start appearing immediately.
+
+#### Live Simulation Context Grounding
+Every chat request includes a structured snapshot of what is happening on screen right now (`ts/app.ts`), so answers feel anchored to the live dive rather than generic encyclopedia copy:
+- Active diver species, dive phase / Rare Episode chapter
+- Current depth (`m`), hydrostatic pressure (`atm`), and water temperature (`°C`)
+- Species lore (`description`, `huntFact`, and diver interaction notes)
+
+#### Critique, Safeguards & Architecture Notes
+1. **Backend Proxy Required**: DeepForagers currently runs on a static HTTP server. Because a Gemini API key cannot be embedded safely in client-side browser TypeScript, introduce a lightweight Node.js backend service exposing a streaming `POST /api/chat` endpoint (plus a corresponding `API.md`), server-side rate limiting, and **graceful offline fallback** (hiding/disabling chat cleanly when offline or unconfigured).
+2. **Kid-Friendly Persona Constraints**: Enforce a strict system prompt limiting answers to **2–3 punchy, curious, scientifically accurate sentences** calibrated for kids (everyday size analogies, zero jargon walls, strictly factual biology/physics).
+3. **HUD Layout Coordination**: While the bottom-right Gemini drawer is open, temporarily collapse/dim `.hud-right` (`mission-card`) and replace `#fact-popup` so overlays never collide or clip on smaller viewports.
+
+---
+
+### Idea 2: Documentary-Style Voiceover Narration (*Planet Earth* Naturalist Archetype)
+
+#### Concept & Narration Beats
+- **Fixes the "Reading vs. Watching" Split**: Lets kids keep their eyes fixed on X-Ray organs, depth gauges, sonar waves, and wildlife instead of reading bottom banner paragraphs—turning **Cinema Mode (`H`)** into a true mini-documentary.
+- **Naturalist Voice Archetype**: Direct a **warm, hushed, unhurried wildlife narrator** (measured cadence, gentle awe, crisp pause before the science punchline)—explicitly crafting an original archetype rather than cloning or imitating a real celebrity's voice.
+- **Factual Evidence Cue Scripts**: Leverage existing milestones (`DESCENT_MILESTONES`, hunt reveals) and fixed Rare Episode chapters (`The Antarctic Brinicle` & `Black Smokers & Yeti Crabs`), rewritten specifically for **spoken cadence** (**10–16 words**, `~3–5 s` per beat) so speech complements rather than duplicates the banner text.
+
+#### Critique, Pacing Physics & Audio Mixing
+1. **Real-Time Pacing & Anti-Queue Rules (Critical)**:
+   - Milestones can trigger only seconds apart—and faster at `1.5×` or `2×` speed. Long 8–10 s narration clips would queue out of sync or cut off mid-sentence.
+   - **Fix**: Anchor narration only to major transitions (launch, 1–2 signature descent adaptations, hunt/sleep reveal, and the 4 episode chapters), **drop stale pending cues** instead of stacking a backlog, **auto-skip cues at `2×` speed**, and smoothly fade out on pause or diver switch.
+2. **Audio Mixing (`ts/audio.ts`)**:
+   - Duck ambient ocean rumble and sharp SFX by **~6–10 dB** whenever voiceover plays, smoothly swelling sound effects back up between lines.
+   - Expose an independent **Narrator On/Off** toggle inside the Gear settings popover (`#settings-popover`) alongside Ocean & Sonar SFX (`M`).
+3. **Pre-Generated Static Clips vs. Live TTS Trade-Off**:
+   - **Pre-Generated Static Clips** (batch-generated offline via Gemini TTS for the 2 Rare Episodes + core dive beats): **$0 runtime cost**, **0 ms playback latency**, offline-friendly, and verified pronunciation for scientific terms (*spermaceti*, *brinicle*, *chemosynthesis*, *Kiwa tyleri*).
+   - **Live TTS**: Reserve for dynamic numbers (exact custom dive depths/prey combos) or an optional **"Read Aloud"** accessibility button on Idea 1's Gemini chat responses for early readers.
+
+---
+
+### Recommended Synergy & Build Order
+1. **Phase 1 — Documentary Voiceover on Rare Ocean Episodes (`Brinicle` & `Black Smokers`)**: Fixed 4-chapter ~90-second episodes are ideal for pre-generated naturalist clips + audio ducking in `ts/audio.ts`, delivering huge *Planet Earth* polish with zero runtime backend required.
+2. **Phase 2 — Node.js Gemini Proxy & Interactive Creature Chat**: Add the lightweight Node.js backend (`POST /api/chat` streaming SSE + `API.md`), wire the bottom-right "Ask Gemini" drawer onto `#fact-popup` with offscreen canvas thumbnails and starter chips, and optionally add a **"Read Aloud"** toggle linking Idea 1 and Idea 2.
