@@ -89,7 +89,11 @@ export type WildlifeKind =
   | 'sea_urchin'
   | 'yeti_crab'
   | 'vent_octopus'
-  | 'vent_shrimp';
+  | 'vent_shrimp'
+  | 'hagfish'
+  | 'giant_isopod'
+  | 'rattail_fish'
+  | 'osedax_worm';
 
 export interface WildlifeItem {
   id: string;
