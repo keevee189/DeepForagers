@@ -150,6 +150,10 @@ const KIND_TEMPERAMENT_TIER: Record<WildlifeKind, TemperamentTier> = {
   yeti_crab: 'benthic_crawler',
   vent_octopus: 'agile_prey',
   vent_shrimp: 'agile_prey',
+  hagfish: 'agile_prey',
+  giant_isopod: 'benthic_crawler',
+  rattail_fish: 'agile_prey',
+  osedax_worm: 'benthic_crawler',
 };
 
 /** Returns the ecological predator-evasion temperament profile for a non-targeted wildlife species. */
