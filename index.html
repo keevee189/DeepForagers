@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -606,9 +606,21 @@
     <!-- Bottom-Right Context-Aware Gemini Sidekick Drawer -->
     <div class="gemini-drawer hidden" id="gemini-drawer" role="dialog" aria-modal="false" aria-label="Ask Gemini Marine Guide">
       <div class="fact-zone-bar" id="gemini-zone-bar" aria-hidden="true"></div>
-      <button class="close-btn" id="btn-close-gemini" aria-label="Close Gemini guide">
-        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-      </button>
+      <div class="gemini-window-controls">
+        <button
+          type="button"
+          class="gemini-window-btn"
+          id="btn-expand-gemini"
+          aria-label="Expand Gemini guide"
+          aria-pressed="false"
+          title="Expand window"
+        >
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+        </button>
+        <button type="button" class="close-btn" id="btn-close-gemini" aria-label="Close Gemini guide" title="Close">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
       <div class="gemini-header">
         <canvas id="gemini-portrait" class="gemini-portrait" width="96" height="64" aria-hidden="true"></canvas>
         <div class="gemini-title-block">
@@ -674,6 +686,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=26"></script>
+  <script type="module" src="dist/app.js?v=27"></script>
 </body>
 </html>

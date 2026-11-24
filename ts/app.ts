@@ -158,6 +158,7 @@ interface DomRefs {
   geminiMessages: HTMLElement;
   geminiChatForm: HTMLFormElement;
   geminiChatInput: HTMLInputElement;
+  btnExpandGemini: HTMLButtonElement;
   btnCloseGemini: HTMLButtonElement;
   btnGeminiSend: HTMLButtonElement;
   guideOverlay: HTMLElement;
@@ -281,6 +282,7 @@ export class SpermWhaleApp {
   private activeInteractionId: string | null = null;
   private chatAbortController: AbortController | null = null;
   private chatStreaming = false;
+  private geminiExpanded = false;
   private traceSampleTimer = 0;
   private episodeAudioTimer = 0;
   private speedMultiplier = 1;
@@ -454,6 +456,7 @@ export class SpermWhaleApp {
       geminiMessages: requireElement('gemini-messages'),
       geminiChatForm: requireElement<HTMLFormElement>('gemini-chat-form'),
       geminiChatInput: requireElement<HTMLInputElement>('gemini-chat-input'),
+      btnExpandGemini: requireElement<HTMLButtonElement>('btn-expand-gemini'),
       btnCloseGemini: requireElement<HTMLButtonElement>('btn-close-gemini'),
       btnGeminiSend: requireElement<HTMLButtonElement>('btn-gemini-send'),
       guideOverlay: requireElement('guide-overlay'),
@@ -843,6 +846,10 @@ export class SpermWhaleApp {
     this.dom.btnFactOpenDrawer.addEventListener('click', () => {
       const q = this.dom.factAskInput.value.trim();
       this._openGeminiDrawer(q.length > 0 ? q : undefined);
+    });
+
+    this.dom.btnExpandGemini.addEventListener('click', () => {
+      this._setGeminiExpanded(!this.geminiExpanded);
     });
 
     this.dom.btnCloseGemini.addEventListener('click', () => {
@@ -2096,10 +2103,23 @@ export class SpermWhaleApp {
     }
   }
 
+  private _setGeminiExpanded(expanded: boolean): void {
+    this.geminiExpanded = expanded;
+    this.dom.geminiDrawer.classList.toggle('is-expanded', expanded);
+    this.dom.btnExpandGemini.innerHTML = iconHtml(expanded ? 'minimize2' : 'maximize2', 'icon-sm');
+    this.dom.btnExpandGemini.setAttribute('aria-pressed', String(expanded));
+    this.dom.btnExpandGemini.setAttribute(
+      'aria-label',
+      expanded ? 'Restore Gemini guide size' : 'Expand Gemini guide'
+    );
+    this.dom.btnExpandGemini.title = expanded ? 'Restore window size' : 'Expand window';
+  }
+
   private _closeGeminiDrawer(resumeIfPaused: boolean): void {
     this.chatAbortController?.abort();
     this.chatAbortController = null;
     this._setChatStreaming(false);
+    this._setGeminiExpanded(false);
     this.dom.geminiDrawer.classList.add('hidden');
     this.dom.appRoot.classList.remove('gemini-open');
     if (resumeIfPaused && this.pausedByGeminiDrawer) {
