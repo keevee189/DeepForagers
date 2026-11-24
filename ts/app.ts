@@ -41,6 +41,8 @@ import { OceanAudio } from './audio.js';
 import {
   DocumentaryNarrator,
   getDescentMilestoneCueId,
+  getHuntCueId,
+  getReturnCueId,
   type NarrationCueId,
 } from './narrator.js';
 import {
@@ -57,6 +59,7 @@ import {
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer, type PortraitTarget } from './renderer.js';
 import { fetchChatHealth, streamChatQuestion } from './chatClient.js';
+import { shouldReloadForBuildVersion } from './pwa.js';
 import {
   getStarterChips,
   type ChatEntityKind,
@@ -78,6 +81,11 @@ import type {
   SimulationState,
   WhaleState,
 } from './types.js';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 interface DomRefs {
   appRoot: HTMLElement;
@@ -172,6 +180,7 @@ interface DomRefs {
   narratorWave: HTMLElement;
   cinemaIcon: HTMLElement;
   shortcutsIcon: HTMLElement;
+  installIcon: HTMLElement;
   guideIcon: HTMLElement;
   shortcutsPopover: HTMLElement;
   discoverHint: HTMLElement;
@@ -193,6 +202,7 @@ interface DomRefs {
   btnShortcuts: HTMLButtonElement;
   btnCloseShortcuts: HTMLButtonElement;
   btnDismissHint: HTMLButtonElement;
+  btnInstall: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
   btnNewDive: HTMLButtonElement;
@@ -259,7 +269,13 @@ export class SpermWhaleApp {
   private hintDismissed = false;
   private pausedByFactPopup = false;
   private pausedByGeminiDrawer = false;
+  private deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
   private geminiEnabled = false;
+  private knownBuildVersion: string | null = null;
+  private swRegistration: ServiceWorkerRegistration | null = null;
+  private pendingAppReload = false;
+  private reloadingApp = false;
+  private lastUpdateCheckMs = 0;
   private activeFactData: FactPopupData | null = null;
   private activeChatSnapshot: ChatEntitySnapshot | null = null;
   private activeInteractionId: string | null = null;
@@ -359,12 +375,8 @@ export class SpermWhaleApp {
     this._syncLaunchCta();
     this._renderFieldGuide('prey');
 
-    void fetchChatHealth().then((health) => {
-      this.geminiEnabled = health.geminiEnabled;
-      if (this.activeFactData && !this.dom.factPopup.classList.contains('hidden')) {
-        this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
-      }
-    });
+    this._initPwa();
+    this._refreshGeminiAvailability();
 
     this.lastFrame = performance.now();
     requestAnimationFrame((t) => this._loop(t));
@@ -464,6 +476,7 @@ export class SpermWhaleApp {
       narratorWave: requireElement('narrator-wave'),
       cinemaIcon: requireElement('cinema-icon'),
       shortcutsIcon: requireElement('shortcuts-icon'),
+      installIcon: requireElement('install-icon'),
       guideIcon: requireElement('guide-icon'),
       shortcutsPopover: requireElement('shortcuts-popover'),
       discoverHint: requireElement('discover-hint'),
@@ -485,6 +498,7 @@ export class SpermWhaleApp {
       btnShortcuts: requireElement<HTMLButtonElement>('btn-shortcuts'),
       btnCloseShortcuts: requireElement<HTMLButtonElement>('btn-close-shortcuts'),
       btnDismissHint: requireElement<HTMLButtonElement>('btn-dismiss-hint'),
+      btnInstall: requireElement<HTMLButtonElement>('btn-install'),
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
       btnNewDive: requireElement<HTMLButtonElement>('btn-new-dive'),
@@ -502,7 +516,133 @@ export class SpermWhaleApp {
     this.dom.narratorIcon.innerHTML = iconHtml('mic');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
     this.dom.shortcutsIcon.innerHTML = iconHtml('keyboard');
+    this.dom.installIcon.innerHTML = iconHtml('download');
     this.dom.guideIcon.innerHTML = iconHtml('bookOpen');
+  }
+
+  private _scheduleAppReload(): void {
+    if (this.reloadingApp) return;
+    if (!this.dom.geminiDrawer.classList.contains('hidden')) {
+      this.pendingAppReload = true;
+      return;
+    }
+    this.pendingAppReload = false;
+    this.reloadingApp = true;
+    window.location.reload();
+  }
+
+  private _checkForAppUpdates(force = false): void {
+    const now = Date.now();
+    if (!force && now - this.lastUpdateCheckMs < 20_000) {
+      return;
+    }
+    this.lastUpdateCheckMs = now;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this._refreshGeminiAvailability();
+      return;
+    }
+    void this.swRegistration?.update().catch(() => {
+      // Ignore transient background SW update failures while offline or restarting
+    });
+    this._refreshGeminiAvailability();
+  }
+
+  private _refreshGeminiAvailability(): void {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this.geminiEnabled = false;
+      if (this.activeFactData && !this.dom.factPopup.classList.contains('hidden')) {
+        this.dom.factAskBar.classList.add('hidden');
+      }
+      return;
+    }
+
+    void fetchChatHealth().then((health) => {
+      this.geminiEnabled = health.ok && health.geminiEnabled;
+      if (this.activeFactData && !this.dom.factPopup.classList.contains('hidden')) {
+        this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
+      }
+      if (health.ok && health.buildVersion) {
+        if (this.knownBuildVersion === null) {
+          this.knownBuildVersion = health.buildVersion;
+        } else if (shouldReloadForBuildVersion(this.knownBuildVersion, health.buildVersion)) {
+          this.knownBuildVersion = health.buildVersion;
+          void this.swRegistration?.update().catch(() => {
+            // Best-effort SW refresh before reloading
+          });
+          this._scheduleAppReload();
+        }
+      }
+    });
+  }
+
+  private _initPwa(): void {
+    if ('serviceWorker' in navigator) {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController) return;
+        this._scheduleAppReload();
+      });
+
+      void navigator.serviceWorker
+        .register('/sw.js', { type: 'module', scope: '/' })
+        .then((reg) => {
+          this.swRegistration = reg;
+          void reg.update().catch(() => {
+            // Ignore transient update check failures
+          });
+        })
+        .catch(() => {
+          // Graceful no-op in contexts where Service Workers are restricted
+        });
+    }
+
+    window.addEventListener('beforeinstallprompt', (event: Event) => {
+      event.preventDefault();
+      this.deferredInstallPrompt = event as BeforeInstallPromptEvent;
+      this.dom.btnInstall.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      this.deferredInstallPrompt = null;
+      this.dom.btnInstall.classList.add('hidden');
+    });
+
+    this.dom.btnInstall.addEventListener('click', () => {
+      const promptEvent = this.deferredInstallPrompt;
+      if (!promptEvent) return;
+      this.deferredInstallPrompt = null;
+      void promptEvent.prompt().then(() =>
+        promptEvent.userChoice.then((choice) => {
+          if (choice.outcome === 'accepted') {
+            this.dom.btnInstall.classList.add('hidden');
+          }
+        })
+      );
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        this._checkForAppUpdates();
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      this._checkForAppUpdates();
+    });
+
+    window.addEventListener('online', () => {
+      this._checkForAppUpdates(true);
+    });
+
+    window.addEventListener('offline', () => {
+      this._refreshGeminiAvailability();
+    });
+
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        this._checkForAppUpdates();
+      }
+    }, 60_000);
   }
 
   private _bindEvents(): void {
@@ -1844,6 +1984,9 @@ export class SpermWhaleApp {
     this.dom.factInteractionText.textContent = data.interaction;
     this.dom.factAskInput.value = '';
     this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
+    if (!this.geminiEnabled) {
+      this._refreshGeminiAvailability();
+    }
     this.dom.factPopup.classList.remove('hidden');
     if (this.started && !this.paused) {
       this._setPaused(true);
@@ -1965,6 +2108,9 @@ export class SpermWhaleApp {
     } else if (!resumeIfPaused) {
       this.pausedByGeminiDrawer = false;
     }
+    if (this.pendingAppReload) {
+      this._scheduleAppReload();
+    }
   }
 
   private _setChatStreaming(streaming: boolean): void {
@@ -1977,9 +2123,98 @@ export class SpermWhaleApp {
       .forEach((chip) => {
         chip.disabled = streaming;
       });
+    this.dom.geminiMessages
+      .querySelectorAll<HTMLButtonElement>('.gemini-msg-action-btn[data-action="replay"]')
+      .forEach((btn) => {
+        btn.disabled = streaming;
+      });
   }
 
-  private async _sendGeminiQuestion(question: string): Promise<void> {
+  private async _copyTextToClipboard(text: string): Promise<boolean> {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fallback to hidden textarea copy below
+      }
+    }
+
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', 'true');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      ta.remove();
+    }
+  }
+
+  private _createUserQuestionTurn(questionText: string): HTMLElement {
+    const turn = document.createElement('div');
+    turn.className = 'gemini-user-turn';
+
+    const userBubble = document.createElement('div');
+    userBubble.className = 'gemini-msg gemini-msg-user';
+    userBubble.textContent = questionText;
+    turn.appendChild(userBubble);
+
+    const actions = document.createElement('div');
+    actions.className = 'gemini-msg-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'gemini-msg-action-btn';
+    copyBtn.dataset.action = 'copy';
+    copyBtn.title = 'Copy question';
+    copyBtn.setAttribute('aria-label', 'Copy question');
+    copyBtn.innerHTML = iconHtml('copy', 'icon-2xs');
+    let copyTimer: number | null = null;
+    copyBtn.addEventListener('click', () => {
+      void this._copyTextToClipboard(questionText).then((copied) => {
+        if (!copied) return;
+        if (copyTimer !== null) window.clearTimeout(copyTimer);
+        copyBtn.classList.add('is-copied');
+        copyBtn.title = 'Copied!';
+        copyBtn.innerHTML = iconHtml('check', 'icon-2xs');
+        copyTimer = window.setTimeout(() => {
+          copyBtn.classList.remove('is-copied');
+          copyBtn.title = 'Copy question';
+          copyBtn.innerHTML = iconHtml('copy', 'icon-2xs');
+          copyTimer = null;
+        }, 1400);
+      });
+    });
+
+    const replayBtn = document.createElement('button');
+    replayBtn.type = 'button';
+    replayBtn.className = 'gemini-msg-action-btn';
+    replayBtn.dataset.action = 'replay';
+    replayBtn.title = 'Replay question';
+    replayBtn.setAttribute('aria-label', 'Replay question');
+    replayBtn.innerHTML = iconHtml('rotateCcw', 'icon-2xs');
+    replayBtn.disabled = this.chatStreaming;
+    replayBtn.addEventListener('click', () => {
+      if (this.chatStreaming) return;
+      this.dom.geminiChatInput.value = questionText;
+      this.dom.geminiChatInput.focus();
+      void this._sendGeminiQuestion(questionText, turn);
+    });
+
+    actions.appendChild(copyBtn);
+    actions.appendChild(replayBtn);
+    turn.appendChild(actions);
+    return turn;
+  }
+
+  private async _sendGeminiQuestion(question: string, replayTurn?: HTMLElement): Promise<void> {
     if (!this.activeChatSnapshot || this.chatStreaming) return;
 
     const cleanQ = question.trim();
@@ -1990,14 +2225,35 @@ export class SpermWhaleApp {
       emptyHint.remove();
     }
 
-    const userBubble = document.createElement('div');
-    userBubble.className = 'gemini-msg gemini-msg-user';
-    userBubble.textContent = cleanQ;
-    this.dom.geminiMessages.appendChild(userBubble);
+    let replaceInPlace = false;
+    if (replayTurn && replayTurn.isConnected) {
+      const next = replayTurn.nextElementSibling;
+      if (next?.classList.contains('gemini-msg-error')) {
+        next.remove();
+        replaceInPlace = true;
+      } else if (
+        next?.classList.contains('gemini-msg-model') &&
+        next.nextElementSibling?.classList.contains('gemini-msg-error')
+      ) {
+        next.nextElementSibling.remove();
+        next.remove();
+        replaceInPlace = true;
+      }
+    }
+
+    const activeUserTurn =
+      replaceInPlace && replayTurn ? replayTurn : this._createUserQuestionTurn(cleanQ);
+    if (!replaceInPlace) {
+      this.dom.geminiMessages.appendChild(activeUserTurn);
+    }
 
     const modelBubble = document.createElement('div');
     modelBubble.className = 'gemini-msg gemini-msg-model is-streaming';
-    this.dom.geminiMessages.appendChild(modelBubble);
+    if (replaceInPlace) {
+      activeUserTurn.insertAdjacentElement('afterend', modelBubble);
+    } else {
+      this.dom.geminiMessages.appendChild(modelBubble);
+    }
     this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
 
     const controller = new AbortController();
@@ -2007,47 +2263,53 @@ export class SpermWhaleApp {
     let fullText = '';
     let hadError = false;
 
-    await streamChatQuestion({
-      question: cleanQ,
-      snapshot: this.activeChatSnapshot,
-      previousInteractionId: this.activeInteractionId ?? undefined,
-      signal: controller.signal,
-      onDelta: (delta) => {
-        fullText += delta;
-        appendFormattedChatText(modelBubble, fullText);
-        this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
-      },
-      onDone: (interactionId) => {
-        modelBubble.classList.remove('is-streaming');
-        if (interactionId) {
-          this.activeInteractionId = interactionId;
-        }
-        if (!fullText && !hadError) {
-          modelBubble.textContent = 'Hmm, the deep sea stayed quiet on that one—try asking another way!';
-        }
-      },
-      onError: (errMsg) => {
-        hadError = true;
-        modelBubble.classList.remove('is-streaming');
-        if (!fullText) {
-          modelBubble.className = 'gemini-msg gemini-msg-error';
-          modelBubble.textContent = errMsg;
-        } else {
-          const errNote = document.createElement('div');
-          errNote.className = 'gemini-msg gemini-msg-error';
-          errNote.textContent = errMsg;
-          this.dom.geminiMessages.appendChild(errNote);
-        }
-        this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
-      },
-    });
-
-    if (this.chatAbortController === controller) {
-      this.chatAbortController = null;
-    }
-    this._setChatStreaming(false);
-    if (!controller.signal.aborted && !this.dom.geminiDrawer.classList.contains('hidden')) {
-      this.dom.geminiChatInput.focus();
+    try {
+      await streamChatQuestion({
+        question: cleanQ,
+        snapshot: this.activeChatSnapshot,
+        previousInteractionId: this.activeInteractionId ?? undefined,
+        signal: controller.signal,
+        onDelta: (delta) => {
+          fullText += delta;
+          appendFormattedChatText(modelBubble, fullText);
+          this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+        },
+        onDone: (interactionId) => {
+          modelBubble.classList.remove('is-streaming');
+          if (interactionId) {
+            this.activeInteractionId = interactionId;
+          }
+          if (!fullText && !hadError) {
+            modelBubble.textContent =
+              'Hmm, the deep sea stayed quiet on that one—try asking another way!';
+          }
+        },
+        onError: (errMsg) => {
+          hadError = true;
+          modelBubble.classList.remove('is-streaming');
+          if (!fullText) {
+            modelBubble.className = 'gemini-msg gemini-msg-error';
+            modelBubble.textContent = errMsg;
+          } else {
+            const errNote = document.createElement('div');
+            errNote.className = 'gemini-msg gemini-msg-error';
+            errNote.textContent = errMsg;
+            modelBubble.insertAdjacentElement('afterend', errNote);
+          }
+          this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+        },
+      });
+    } finally {
+      if (this.chatAbortController === controller) {
+        this.chatAbortController = null;
+      }
+      if (replayTurn) {
+        this.dom.geminiChatInput.value = '';
+      }
+      this._setChatStreaming(false);
+      if (!controller.signal.aborted && !this.dom.geminiDrawer.classList.contains('hidden')) {
+        this.dom.geminiChatInput.focus();
+      }
     }
   }
 
@@ -2867,12 +3129,7 @@ export class SpermWhaleApp {
     s.phase = 'HUNTING';
     s.phaseTimer = 0;
     s.huntDir = 1;
-    const huntCue: NarrationCueId =
-      pData.id === 'colossal_squid'
-        ? 'hunt_colossal'
-        : pData.habitat === 'benthic'
-          ? 'hunt_benthic'
-          : 'hunt_pelagic';
+    const huntCue = getHuntCueId(s.diver, pData.id, pData.habitat);
     this._narrate(huntCue);
     w.facing = 1;
     w.upsideDown = false;
@@ -3645,7 +3902,7 @@ export class SpermWhaleApp {
           ? `Our rested ${diverTitle} glides quietly back to the ${isNarwhal ? 'Arctic ice lead' : isWeddell ? 'breathing hole' : 'surface'} after a ${s.sleepDepth}m sleep dive!`
           : `Our agile ${diverTitle} returns to the ${isNarwhal ? 'open Arctic ice lead' : isWeddell ? 'glowing fast-ice breathing hole' : 'surface'} for fresh air after catching ${Math.max(1, s.caughtPreyThisTrip.length)} prey (${caughtNames}) down to ${s.maxDepthReached.toLocaleString()} meters!`
       );
-      this._narrate('surface_return');
+      this._narrate(getReturnCueId(s.diver, s.isSleepDive));
     }
   }
 

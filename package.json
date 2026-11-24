@@ -8,13 +8,14 @@
     "url": "https://github.com/keevee189/DeepForagers.git"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.server.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.sw.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.server.json && tsc -p tsconfig.sw.json",
     "build:browser": "tsc -p tsconfig.json",
     "build:server": "tsc -p tsconfig.server.json",
+    "build:sw": "tsc -p tsconfig.sw.json",
     "build:tests": "tsc -p tsconfig.test.json",
     "test": "npm run build:tests && node --test dist-test/tests/*.test.js",
-    "generate:narration": "npm run build && node scripts/generate-narration.mjs",
+    "generate:narration": "npm run build && node --env-file-if-exists=.env scripts/generate-narration.mjs",
     "start": "npm run build && node --env-file-if-exists=.env dist-server/server.js",
     "stop": "pkill -f '[d]ist-server/server.js' || pkill -f '[h]ttp.server 8123' || true"
   },

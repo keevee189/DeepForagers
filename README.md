@@ -39,6 +39,36 @@ npm run build
 npm test
 ```
 
+### Generate Documentary Narration Audio (Optional Gemini TTS)
+DeepForagers uses the project-scoped custom Australian naturalist voice **`voice_n2e77lfd8ruo`** (`en-AU`) by default in [scripts/generate-narration.mjs](file:///home/vijay/work/Antigravity/DeepForagers/scripts/generate-narration.mjs), loads `.env` automatically (via `--env-file-if-exists=.env`), and spaces TTS requests (`--delay=5500`) to stay under free-tier RPM limits. Custom `voice_<id>` handles are **scoped to the `GEMINI_API_KEY` project that created them** and persist for **1 year of inactivity** (optionally override via `GEMINI_TTS_VOICE` / `GEMINI_TTS_LANGUAGE` in `.env`).
+
+- **Generate / regenerate narration clips (`audio/narration/*.wav`) using the default voice (`voice_n2e77lfd8ruo`, `en-AU`):**
+  ```bash
+  # Uses voice_n2e77lfd8ruo + en-AU automatically
+  npm run generate:narration
+
+  # Equivalent explicit command
+  npm run generate:narration -- --voice=voice_n2e77lfd8ruo --language=en-AU
+
+  # Or skip clips that already exist (resume / add newly added cues only)
+  npm run generate:narration -- --skip-existing
+
+  # Preview cue text and output paths offline without calling Gemini TTS
+  npm run generate:narration -- --dry-run
+  ```
+- **List your project's saved custom voices anytime:**
+  ```bash
+  set -a && source .env && set +a && gemini-api voices list --type='["prompted"]'
+  ```
+- **Create a replacement custom naturalist voice under your `.env` key (only needed if switching voices later):**
+  ```bash
+  set -a && source .env && set +a && \
+  gemini-api voices create --store=true --output-format json --jq .id \
+    --voice '{"type":"prompted","display_name":"DeepForagers Australian Naturalist","gender":"female","language_code":"en-AU","accent":"Australian","model":"gemini-3.8-flash-tts","prompted":{"input":"A warm, soothing female Australian marine biologist and wildlife documentary narrator with a relaxed, gentle, hushed timbre, quiet awe, and unhurried cadence."}}'
+  ```
+
+*(Note: make sure no global `GEMINI_API_KEY` / `GOOGLE_API_KEY` is exported in your shell that would shadow `.env`.)*
+
 ---
 
 ## 2. How to Start the Server
@@ -109,8 +139,9 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 ### Mouse / Touch Interactions
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!
 - **Ask Gemini Marine Guide (Bottom-Right Sidekick)**: When enabled, type a question right inside the **Fun Fact Card** or click **`3 quick ideas ->`** to open the docked **Gemini Marine Guide** drawer with a live procedural portrait, 3 curiosity-sparking starter chips, streaming answers grounded in current depth/pressure/temp telemetry, and stateful multi-turn follow-ups (`Esc` or `×` closes and resumes the dive).
-- **Top Bar Buttons**: Play/Pause, Speed, X-Ray On/Off, Sound On/Off, Documentary Voice On/Off (`N`), and Field Guide.
-- **Documentary Voiceover (Works Offline + Optional Gemini TTS Studio Upgrade)**: Narration plays immediately using your browser's warmest English voice with automatic ~8 dB SFX ducking and anti-queue pacing (auto-skips at `2×` speed). To upgrade to pre-generated studio Gemini TTS clips (`audio/narration/*.wav`), run `GEMINI_API_KEY="your-key" npm run generate:narration` (preview offline with `npm run generate:narration -- --dry-run`).
+- **Top Bar Buttons**: Play/Pause, Speed, X-Ray On/Off, Sound On/Off, Documentary Voice On/Off (`N`), conditional **Install** desktop app button (`beforeinstallprompt`), and Field Guide.
+- **Install as a Desktop App (PWA & Offline Mode)**: Click **Install** in the top bar (or your browser's address-bar install icon in Chrome/Edge) to open DeepForagers in its own standalone desktop window (`display: "standalone"`). Local fonts (`fonts/`) and the ocean exhibit shell work offline cleanly, narration clips cache lazily on first playback, and **Ask Gemini** re-enables automatically whenever you're online.
+- **Documentary Voiceover (Works Offline + Optional Gemini TTS Studio Upgrade)**: Narration plays immediately using your browser's warmest English voice with automatic ~8 dB SFX ducking and anti-queue pacing (auto-skips at `2×` speed). See **Generate Documentary Narration Audio** in Section 1 above to create a custom voice or regenerate `audio/narration/*.wav` clips.
 - **Bottom Story Dock**: Click **🎲 New Random Dive** anytime to jump into a fresh randomized trip.
 
 ---
@@ -119,16 +150,20 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 
 ```text
 DeepForagers/
-├── index.html            # App layout, HUD telemetry, fact popup & Gemini drawer
-├── styles.css            # Ocean theme, glassmorphic UI, responsive layout
+├── index.html            # App layout, PWA manifest/icons, HUD telemetry, fact popup & Gemini drawer
+├── styles.css            # Local fonts, ocean theme, glassmorphic UI, responsive layout
+├── manifest.webmanifest  # Standalone Desktop PWA manifest
 ├── package.json          # Build, typecheck, test, start, and stop scripts
 ├── .env.example          # Optional GEMINI_API_KEY / GEMINI_MODEL / PORT template
 ├── tsconfig.json         # Strict browser TypeScript config (ts/ -> dist/)
 ├── tsconfig.server.json  # Strict Node.js server TypeScript config (ts/ -> dist-server/)
+├── tsconfig.sw.json      # Strict Service Worker TypeScript config (ts/sw.ts -> dist/sw.js)
 ├── tsconfig.test.json    # TypeScript config for unit & server tests (tests/ -> dist-test/)
-├── REQUIREMENTS.md       # Full scientific, ocean-depth, and animation specification
+├── REQUIREMENTS.md       # Full scientific, ocean-depth, PWA, and animation specification
 ├── API.md                # Backend /api/health and SSE /api/chat API documentation
 ├── README.md             # Setup, build, test, server commands, and shortcuts
+├── icons/                # SVG, PNG, maskable, and Apple touch app icons
+├── fonts/                # Locally bundled Outfit & Plus Jakarta Sans .woff2 fonts
 ├── audio/                # Pre-generated Gemini TTS documentary narration (.wav)
 ├── ts/                   # TypeScript source files
 │   ├── types.ts          # Shared interfaces, phase unions, and telemetry types
@@ -140,12 +175,15 @@ DeepForagers/
 │   ├── episodes.ts       # Physics & 4-chapter state machines for Rare Ocean Episodes
 │   ├── chatContext.ts    # Pure Gemini system prompt, starter chips, validation & rate limiter
 │   ├── chatClient.ts     # Frontend SSE streaming client (/api/health & /api/chat)
+│   ├── pwa.ts            # Pure PWA cache naming & Service Worker route classifier
+│   ├── sw.ts             # Service Worker entry (/sw.js -> dist/sw.js)
 │   ├── renderer.ts       # HTML5 Canvas ocean, creatures, episodes & entity portraits
-│   ├── app.ts            # App controller, dive/episode orchestration, HUD & Gemini drawer
-│   └── server.ts         # Unified Node.js static file & Gemini Interactions API proxy server
-├── dist/                 # Compiled browser ES modules
+│   ├── app.ts            # App controller, PWA lifecycle, dive/episode orchestration & Gemini drawer
+│   └── server.ts         # Unified Node.js static asset & Gemini Interactions API proxy server
+├── dist/                 # Compiled browser & Service Worker ES modules
 ├── dist-server/          # Compiled Node.js server output (gitignored)
 └── tests/                # TypeScript test suite (node:test)
     ├── simulation.test.ts
-    └── chat.test.ts
+    ├── chat.test.ts
+    └── pwa.test.ts
 ```

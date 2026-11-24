@@ -1,0 +1,72 @@
+# DeepForagers — Already-Implemented Ideas & Features
+
+This archive holds platform and AI experience ideas graduated from [FUTURE_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/FUTURE_EPISODES.md) once implemented and verified in DeepForagers.
+
+---
+
+### Idea 1: Context-Aware Gemini Sidekick ("Ask Gemini" on Clicked Entities — Grok-on-X Style)
+
+#### Concept & UX Flow
+- **Trigger inside `#fact-popup`**: Keep `#fact-popup` crisp and readable while pausing the simulation automatically, and add a compact **"Ask Gemini…"** prompt bar / button docked cleanly at the bottom of the fact popup.
+- **Bottom-Right Conversation Drawer**: Submitting a question or clicking a quick-start prompt expands a docked **bottom-right Gemini conversation modal** containing:
+  - **Visual Creature / Phenomenon Portrait**: Rendered directly from our procedural `<canvas>` art into an offscreen mini-canvas thumbnail in the drawer header (no external image scraping needed across 35+ species).
+  - **Condensed Fact Summary**: Core description + diver interaction snippet for quick reference.
+  - **One-Tap Kid Starter Chips (3 per entity)**: Reduces blank-box typing friction for younger learners (e.g., *"Why doesn't 380°C water boil?"*, *"Compare its size to a school bus"*, *"What eats it?"*).
+  - **Free-Text Follow-Up Input + Streaming Replies**: Uses a fast Gemini Interactions API model with SSE token streaming so replies start appearing immediately.
+
+#### Live Simulation Context Grounding
+Every chat request includes a structured snapshot of what is happening on screen right now (`ts/app.ts`), so answers feel anchored to the live dive rather than generic encyclopedia copy:
+- Active diver species, dive phase / Rare Episode chapter
+- Current depth (`m`), hydrostatic pressure (`atm`), and water temperature (`°C`)
+- Species lore (`description`, `huntFact`, and diver interaction notes)
+
+#### Critique, Safeguards & Architecture Notes
+1. **Backend Proxy Required**: Introduce a lightweight unified Node.js backend service exposing a streaming `POST /api/chat` endpoint (plus `GET /api/health` and `API.md`), server-side rate limiting, and **graceful offline fallback** (hiding/disabling chat cleanly when offline or unconfigured).
+2. **Kid-Friendly Persona Constraints**: Enforce a strict system prompt limiting answers to **2–3 punchy, curious, scientifically accurate sentences** calibrated for kids (everyday size analogies, zero jargon walls, strictly factual biology/physics).
+3. **HUD Layout Coordination**: While the bottom-right Gemini drawer is open, temporarily hide/dim `.hud-right` (`mission-card`), `.story-dock`, and `#fact-popup` so overlays never collide or clip on smaller viewports.
+
+#### Implemented In
+- Unified Node.js proxy & strict static allowlist: [`ts/server.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/server.ts), [`API.md`](file:///home/vijay/work/Antigravity/DeepForagers/API.md)
+- Shared grounding, starter chips, validation & rate limiter: [`ts/chatContext.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/chatContext.ts)
+- Frontend SSE streaming client & UI: [`ts/chatClient.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/chatClient.ts), [`ts/renderer.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/renderer.ts) (`renderEntityPortrait`), [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts), [`index.html`](file:///home/vijay/work/Antigravity/DeepForagers/index.html), [`styles.css`](file:///home/vijay/work/Antigravity/DeepForagers/styles.css)
+- Automated unit & HTTP/SSE tests: [`tests/chat.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/chat.test.ts)
+
+---
+
+### Idea 2: Documentary-Style Voiceover Narration (*Planet Earth* Naturalist Archetype)
+
+#### Concept & Narration Beats
+- **Fixes the "Reading vs. Watching" Split**: Lets kids keep their eyes fixed on X-Ray organs, depth gauges, sonar waves, and wildlife instead of reading bottom banner paragraphs—turning **Cinema Mode (`H`)** into a true mini-documentary.
+- **Naturalist Voice Archetype**: Direct a **warm, hushed, unhurried wildlife narrator** (measured cadence, gentle awe, crisp pause before the science punchline)—explicitly crafting an original archetype rather than cloning or imitating a real celebrity's voice.
+- **Factual Evidence Cue Scripts**: Leverage existing milestones (`DESCENT_MILESTONES`, hunt reveals) and fixed Rare Episode chapters (`The Antarctic Brinicle` & `Black Smokers & Yeti Crabs`), rewritten specifically for **spoken cadence** so speech complements rather than duplicates the banner text.
+
+#### Critique, Pacing Physics & Audio Mixing
+1. **Real-Time Pacing & Anti-Queue Rules (Critical)**:
+   - Anchor narration only to major transitions (launch, signature descent adaptations, hunt/sleep reveal, species returns, and the 4 episode chapters), **drop stale pending cues** instead of stacking a backlog, **auto-skip cues at `2×` speed**, and smoothly stop on pause or diver switch.
+2. **Audio Mixing (`ts/audio.ts`)**:
+   - Duck ambient ocean rumble and sharp SFX by **~6–10 dB** whenever voiceover plays, smoothly swelling sound effects back up between lines.
+   - Expose an independent **Narrator On/Off** (`Voice` / `N`) toggle alongside Ocean & Sonar SFX (`M`).
+3. **Pre-Generated Static Clips vs. Live TTS Trade-Off**:
+   - **Pre-Generated Static Clips** (batch-generated offline via Gemini TTS for Rare Episodes + core dive beats): **$0 runtime cost**, **0 ms playback latency**, offline-friendly, and verified pronunciation for scientific terms (*spermaceti*, *brinicle*, *chemosynthesis*, *Kiwa tyleri*).
+
+#### Implemented In
+- Narration engine & species/episode cues: [`ts/narrator.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/narrator.ts)
+- Master SFX ducking bus (`sfxBus` / `setDucking`): [`ts/audio.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/audio.ts)
+- Top-bar `Voice` (`N`) toggle & speaking indicator: [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts), [`index.html`](file:///home/vijay/work/Antigravity/DeepForagers/index.html), [`styles.css`](file:///home/vijay/work/Antigravity/DeepForagers/styles.css)
+- Offline Gemini TTS generator & static clips: [`scripts/generate-narration.mjs`](file:///home/vijay/work/Antigravity/DeepForagers/scripts/generate-narration.mjs), `audio/narration/*.wav`
+- *Note*: Optional live-TTS **"Read Aloud"** playback on Idea 1's Ask Gemini chat replies was intentionally deferred from v1.
+
+---
+
+### Idea 3: Installable Desktop Progressive Web App (PWA)
+
+#### Goal & Desktop UX
+- Package **DeepForagers** as an installable standalone desktop **Progressive Web App (PWA)** opening in its own standalone window (`display: "standalone"`, `#041225` ocean theme, zero browser chrome) with offline launch support, bundled local offline typography, lazy audio caching, zero new npm dependencies, and full compatibility with SSE Gemini streaming and server `.env` protection.
+
+#### Implemented In
+- Web app manifest & icons: [`manifest.webmanifest`](file:///home/vijay/work/Antigravity/DeepForagers/manifest.webmanifest), `icons/icon.svg`, `icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-maskable-512.png`, `icons/apple-touch-icon.png`
+- Bundled local offline `.woff2` fonts: `fonts/outfit-latin.woff2`, `fonts/plus-jakarta-sans-latin.woff2` (`@font-face` rules in [`styles.css`](file:///home/vijay/work/Antigravity/DeepForagers/styles.css))
+- Strict TypeScript Service Worker & pure cache/route helpers: [`ts/pwa.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/pwa.ts), [`ts/sw.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/sw.ts), [`tsconfig.sw.json`](file:///home/vijay/work/Antigravity/DeepForagers/tsconfig.sw.json)
+- Unified Node.js server allowlist & PWA headers (`/manifest.webmanifest`, `/sw.js`, `/pwa.js`, `/fonts/*`, `/icons/*`, keeping `/.env` `404`): [`ts/server.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/server.ts)
+- Frontend manifest tags, SW registration, conditional top-bar `#btn-install` button (`beforeinstallprompt`/`appinstalled`), and `online`/`offline` **Ask Gemini** sync: [`index.html`](file:///home/vijay/work/Antigravity/DeepForagers/index.html), [`ts/icons.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/icons.ts), [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts)
+- Unit & HTTP integration tests: [`tests/pwa.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/pwa.test.ts)

@@ -20,6 +20,7 @@ Reports whether the server is healthy and whether live Gemini Sidekick chat is e
 - `geminiEnabled` (`boolean`): `true` when a server-side `GEMINI_API_KEY` is configured; `false` triggers graceful offline fallback in the UI.
 - `model` (`string`): Configured primary Gemini Interactions API model identifier (default `"gemini-4-hydrogen"`).
 - `fallbackModel` (`string | null`): Configured fallback Gemini model used automatically if the primary model hits `429`/`503` capacity limits before streaming begins (default `"gemini-3.5-flash-lite"`, or `null` when equal to `model`/disabled).
+- `buildVersion` (`string`): Server frontend/PWA build fingerprint derived from the latest built asset modification timestamp (`index.html`, `styles.css`, `dist/app.js`, `dist/sw.js`), used by installed PWAs to detect new server deployments in the background.
 
 ### Invocation Examples
 
@@ -32,7 +33,8 @@ curl -s http://localhost:8123/api/health
   "ok": true,
   "geminiEnabled": true,
   "model": "gemini-4-hydrogen",
-  "fallbackModel": "gemini-3.5-flash-lite"
+  "fallbackModel": "gemini-3.5-flash-lite",
+  "buildVersion": "1795541000000"
 }
 ```
 

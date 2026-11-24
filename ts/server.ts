@@ -4,6 +4,7 @@
 // 3. POST /api/chat — SSE streaming proxy to Google Gemini Interactions API (@google/genai)
 
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +45,7 @@ export interface AppServerOptions {
   apiKey?: string;
   model?: string;
   fallbackModel?: string;
+  buildVersion?: string;
   rateLimiter?: SlidingWindowRateLimiter;
   createInteractionStream?: InteractionStreamFn;
 }
@@ -63,15 +65,18 @@ const MIME_TYPES: Record<string, string> = {
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
   '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
 
 const EXACT_STATIC_FILES: ReadonlySet<string> = new Set([
   'index.html',
   'styles.css',
   'favicon.ico',
+  'manifest.webmanifest',
 ]);
 
-const ALLOWED_STATIC_PREFIXES: readonly string[] = ['dist/', 'audio/'];
+const ALLOWED_STATIC_PREFIXES: readonly string[] = ['dist/', 'audio/', 'icons/', 'fonts/'];
 
 export function mimeTypeForPath(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase();
@@ -111,6 +116,14 @@ export function resolveAllowedStaticRelPath(rawPathname: string): string | null 
   const segments = rel.split('/');
   if (segments.some((seg) => !seg || seg === '.' || seg === '..' || seg.startsWith('.'))) {
     return null;
+  }
+
+  if (rel === 'sw.js') {
+    return 'dist/sw.js';
+  }
+
+  if (rel === 'pwa.js') {
+    return 'dist/pwa.js';
   }
 
   if (EXACT_STATIC_FILES.has(rel)) {
@@ -274,6 +287,16 @@ async function handleStaticRequest(
   const method = (req.method || 'GET').toUpperCase();
   const rangeHeader = req.headers.range;
 
+  const extraHeaders: Record<string, string> = {};
+  if (relPath === 'dist/sw.js' || relPath === 'dist/pwa.js') {
+    extraHeaders['Cache-Control'] = 'no-cache';
+    extraHeaders['Service-Worker-Allowed'] = '/';
+  } else if (relPath === 'index.html' || relPath === 'manifest.webmanifest') {
+    extraHeaders['Cache-Control'] = 'no-cache';
+  } else if (relPath.startsWith('fonts/') || relPath.startsWith('icons/')) {
+    extraHeaders['Cache-Control'] = 'public, max-age=86400';
+  }
+
   if (typeof rangeHeader === 'string' && rangeHeader.startsWith('bytes=') && totalSize > 0) {
     const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
     if (match) {
@@ -286,6 +309,7 @@ async function handleStaticRequest(
           'Accept-Ranges': 'bytes',
           'Content-Range': `bytes ${start}-${end}/${totalSize}`,
           'Content-Length': String(chunkLen),
+          ...extraHeaders,
         });
         if (method === 'HEAD') {
           res.end();
@@ -311,6 +335,7 @@ async function handleStaticRequest(
     'Content-Type': contentType,
     'Content-Length': String(totalSize),
     'Accept-Ranges': 'bytes',
+    ...extraHeaders,
   });
 
   if (method === 'HEAD') {
@@ -320,6 +345,22 @@ async function handleStaticRequest(
 
   const data = await fs.readFile(fullPath);
   res.end(data);
+}
+
+function computeBuildVersion(resolvedRoot: string): string {
+  const trackedFiles = ['index.html', 'styles.css', 'dist/app.js', 'dist/sw.js'];
+  let latestMtime = 0;
+  for (const rel of trackedFiles) {
+    try {
+      const stat = fsSync.statSync(path.join(resolvedRoot, rel));
+      if (stat.mtimeMs > latestMtime) {
+        latestMtime = stat.mtimeMs;
+      }
+    } catch {
+      // Ignore missing artifact files (e.g., minimal test fixtures)
+    }
+  }
+  return latestMtime > 0 ? String(Math.floor(latestMtime)) : String(Date.now());
 }
 
 export function createAppServer(options: AppServerOptions = {}): http.Server {
@@ -332,6 +373,7 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
       ? options.fallbackModel
       : (process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_GEMINI_MODEL);
   const fallbackModel = rawFallback.trim();
+  const buildVersion = (options.buildVersion ?? computeBuildVersion(resolvedRoot)).trim();
   const rateLimiter = options.rateLimiter ?? new SlidingWindowRateLimiter(20, 60_000);
   const interactionRunner: InteractionStreamFn | null =
     options.createInteractionStream ?? (apiKey ? createDefaultInteractionStream(apiKey) : null);
@@ -366,6 +408,7 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
         geminiEnabled,
         model,
         fallbackModel: fallbackModel && fallbackModel !== model ? fallbackModel : null,
+        buildVersion,
       });
       return;
     }

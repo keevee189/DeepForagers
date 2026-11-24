@@ -1,0 +1,39 @@
+{
+  "id": "/",
+  "name": "DeepForagers — Polar Ocean Explorer",
+  "short_name": "DeepForagers",
+  "description": "Interactive polar deep-diving ocean explorer with live X-Ray physiology, Rare Ocean Episodes, documentary narration, and Gemini Marine Guide.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#041225",
+  "theme_color": "#041225",
+  "categories": ["education", "science"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

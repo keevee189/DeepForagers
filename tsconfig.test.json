@@ -17,6 +17,7 @@
   },
   "include": [
     "ts/types.ts",
+    "ts/icons.ts",
     "ts/data.ts",
     "ts/audio.ts",
     "ts/narrator.ts",
@@ -24,6 +25,7 @@
     "ts/steering.ts",
     "ts/episodes.ts",
     "ts/chatContext.ts",
+    "ts/pwa.ts",
     "ts/server.ts",
     "tests/**/*.ts"
   ]

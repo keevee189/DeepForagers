@@ -1232,9 +1232,9 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
 });
 
 describe('Documentary Voiceover Narration & Audio Ducking', () => {
-  it('provides concise spoken-cadence naturalist cues for all 8 episode chapters and core diver beats', () => {
+  it('provides information-dense naturalist cues for all episode chapters, hunts, and species-unique returns', () => {
     const keys = Object.keys(NARRATION_CUES);
-    assert.ok(keys.length >= 28, `expected full cue catalog, got ${keys.length}`);
+    assert.ok(keys.length >= 36, `expected expanded cue catalog, got ${keys.length}`);
 
     for (const id of [
       'brinicle_ch0',
@@ -1249,11 +1249,16 @@ describe('Documentary Voiceover Narration & Audio Ducking', () => {
       'launch_seal',
       'launch_weddell',
       'launch_narwhal',
+      'hunt_colossal',
+      'hunt_whale_pelagic',
+      'hunt_seal_pelagic',
+      'hunt_weddell_ice',
+      'hunt_narwhal_trench',
     ] as const) {
       const cue = NARRATION_CUES[id];
       assert.equal(cue.priority, 'major');
       const wordCount = cue.text.trim().split(/\s+/).length;
-      assert.ok(wordCount >= 9 && wordCount <= 22, `${id} wordCount=${wordCount} out of spoken range`);
+      assert.ok(wordCount >= 16 && wordCount <= 36, `${id} wordCount=${wordCount} out of spoken range`);
       assert.ok(cue.clipPath.startsWith('audio/narration/'));
     }
 

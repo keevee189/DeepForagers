@@ -7,7 +7,7 @@
  *   npm run build
  *   GEMINI_API_KEY="your-key" npm run generate:narration
  *   npm run generate:narration -- --dry-run
- *   npm run generate:narration -- --only=brinicle_ch0 --voice=Charon
+ *   npm run generate:narration -- --only=brinicle_ch0 --voice=voice_n2e77lfd8ruo --language=en-AU
  *   npm run generate:narration -- --delay=6000 --skip-existing
  */
 
@@ -25,7 +25,14 @@ const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const skipExisting = args.includes('--skip-existing');
 const onlyArg = args.find((a) => a.startsWith('--only='))?.slice('--only='.length) ?? null;
-const voice = args.find((a) => a.startsWith('--voice='))?.slice('--voice='.length) ?? 'Charon';
+const voice =
+  args.find((a) => a.startsWith('--voice='))?.slice('--voice='.length) ??
+  process.env.GEMINI_TTS_VOICE ??
+  'voice_n2e77lfd8ruo';
+const language =
+  args.find((a) => a.startsWith('--language='))?.slice('--language='.length) ??
+  process.env.GEMINI_TTS_LANGUAGE ??
+  'en-AU';
 const model = args.find((a) => a.startsWith('--model='))?.slice('--model='.length) ?? 'gemini-3.8-flash-tts';
 const delayMsRaw = args.find((a) => a.startsWith('--delay='))?.slice('--delay='.length);
 const delayMs = delayMsRaw !== undefined ? Math.max(0, Number(delayMsRaw) || 0) : 5500;
@@ -52,7 +59,7 @@ if (!dryRun) {
 }
 
 console.log(
-  `[generate-narration] ${dryRun ? 'DRY RUN — ' : ''}${cues.length} cue(s), model=${model}, voice=${voice}, delay=${delayMs}ms${skipExisting ? ', skip-existing' : ''}, style="${style}"`
+  `[generate-narration] ${dryRun ? 'DRY RUN — ' : ''}${cues.length} cue(s), model=${model}, voice=${voice}${language ? `, language=${language}` : ''}, delay=${delayMs}ms${skipExisting ? ', skip-existing' : ''}, style="${style}"`
 );
 
 let generatedCount = 0;
@@ -72,6 +79,7 @@ for (let i = 0; i < cues.length; i++) {
     cue.text,
     '--style',
     style,
+    ...(language ? ['--language', language] : []),
     '-m',
     model,
     '-v',

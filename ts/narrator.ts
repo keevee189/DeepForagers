@@ -34,9 +34,17 @@ export type NarrationCueId =
   | 'sleep_weddell'
   | 'sleep_narwhal'
   | 'hunt_colossal'
-  | 'hunt_benthic'
-  | 'hunt_pelagic'
-  | 'surface_return';
+  | 'hunt_whale_pelagic'
+  | 'hunt_whale_benthic'
+  | 'hunt_seal_pelagic'
+  | 'hunt_seal_benthic'
+  | 'hunt_weddell_ice'
+  | 'hunt_narwhal_trench'
+  | 'return_whale'
+  | 'return_seal'
+  | 'return_weddell'
+  | 'return_narwhal'
+  | 'return_sleep';
 
 export interface NarrationCue {
   id: NarrationCueId;
@@ -62,33 +70,34 @@ export interface VoiceCandidate {
 }
 
 /**
- * Spoken-cadence naturalist documentary scripts (10–18 words, ~3–5 s each) crafted
- * specifically for warm, unhurried vocal delivery complementing the visual HUD.
+ * Information-dense naturalist documentary scripts (~20–32 words, ~6–9 s each) crafted
+ * for warm, unhurried vocal delivery—highlighting deep-sea physics, physiological
+ * adaptations, prey biology, and species-unique foraging and surfacing behaviors.
  */
 export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   // Episode 1 — The Antarctic Brinicle
   brinicle_ch0: {
     id: 'brinicle_ch0',
     priority: 'major',
-    text: 'Above us, bitter polar air freezes the sea—squeezing out heavy, super-salty liquid brine.',
+    text: 'Above us, minus twenty degree polar air freezes pure water into sea ice—expelling concentrated, hyper-salty liquid brine through microscopic channels.',
     clipPath: 'audio/narration/brinicle_ch0.wav',
   },
   brinicle_ch1: {
     id: 'brinicle_ch1',
     priority: 'major',
-    text: 'Colder than minus six degrees, this dense brine plunges downward—flash-freezing a hollow chimney of ice.',
+    text: 'Too salty to freeze at minus six degrees, this dense brine plume sinks through warmer seawater—instantly crystallizing a hollow, porous stalactite of ice.',
     clipPath: 'audio/narration/brinicle_ch1.wav',
   },
   brinicle_ch2: {
     id: 'brinicle_ch2',
     priority: 'major',
-    text: 'Touchdown on the Antarctic seabed. The icy finger spreads outward into a shimmering web of frost.',
+    text: 'Contact with the Antarctic seabed. Guided by the slope, the supercooled brine fans outward into a creeping, crystalline sheet of anchor ice.',
     clipPath: 'audio/narration/brinicle_ch2.wav',
   },
   brinicle_ch3: {
     id: 'brinicle_ch3',
     priority: 'major',
-    text: 'Swift fish and our Weddell seal glide safely clear, while slow sea stars brace for the frost.',
+    text: 'Warm-blooded Weddell seals and antifreeze-blooded icefish dart clear, while slow-moving sea stars and urchins risk being entombed in solid frost.',
     clipPath: 'audio/narration/brinicle_ch3.wav',
   },
 
@@ -96,25 +105,25 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   hydrothermal_ch0: {
     id: 'hydrothermal_ch0',
     priority: 'major',
-    text: 'Two thousand four hundred meters down, volcanic cracks tear open Antarctica’s pitch-black ocean floor.',
+    text: 'Two thousand four hundred meters down, tectonic fissures split Antarctica’s East Scotia Ridge—drawing frigid seawater deep into superheated volcanic rock.',
     clipPath: 'audio/narration/hydrothermal_ch0.wav',
   },
   hydrothermal_ch1: {
     id: 'hydrothermal_ch1',
     priority: 'major',
-    text: 'Three hundred eighty degree water blasts skyward—yet under crushing deep-sea pressure, it never boils.',
+    text: 'Superheated to three hundred eighty degrees, mineral-rich fluid erupts skyward—yet under two hundred forty atmospheres of pressure, it cannot boil.',
     clipPath: 'audio/narration/hydrothermal_ch1.wav',
   },
   hydrothermal_ch2: {
     id: 'hydrothermal_ch2',
     priority: 'major',
-    text: 'In the warm twenty-degree halo, fluffy white Yeti crabs wave hairy claws to farm glowing bacteria.',
+    text: 'Crowded into the narrow twenty-degree thermal halo, blind pale Yeti crabs wave hairy claws to cultivate dense gardens of sulfur-eating bacteria.',
     clipPath: 'audio/narration/hydrothermal_ch2.wav',
   },
   hydrothermal_ch3: {
     id: 'hydrothermal_ch3',
     priority: 'major',
-    text: 'No sunlight ever reaches here. Chemistry alone powers a thriving oasis in the polar abyss.',
+    text: 'No photon of sunlight ever penetrates here. Chemosynthesis—converting toxic hydrogen sulfide into living energy—powers an entire polar oasis.',
     clipPath: 'audio/narration/hydrothermal_ch3.wav',
   },
 
@@ -122,25 +131,25 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   launch_whale: {
     id: 'launch_whale',
     priority: 'major',
-    text: 'At the edge of Antarctic ice, a forty-five-ton bull sperm whale prepares to plunge into the dark.',
+    text: 'At the Antarctic ice edge, a forty-five-ton bull sperm whale packs his muscles with oxygen-rich myoglobin, lifts his flukes, and plunges toward the abyss.',
     clipPath: 'audio/narration/launch_whale.wav',
   },
   launch_seal: {
     id: 'launch_seal',
     priority: 'major',
-    text: 'Exhaling before he dives, a giant Southern elephant seal slips effortlessly beneath the freezing swell.',
+    text: 'Unlike whales, this three-ton Southern elephant seal exhales before diving—emptying his lungs to cut buoyancy and prevent nitrogen bubbles at extreme depth.',
     clipPath: 'audio/narration/launch_seal.wav',
   },
   launch_weddell: {
     id: 'launch_weddell',
     priority: 'major',
-    text: 'Beneath a glowing fast-ice breathing hole, our Weddell seal charges his blood with stored oxygen.',
+    text: 'Slipping through a glowing fast-ice breathing hole, our Weddell seal leaves the freezing air behind—relying on massive blood volume for an hour-long under-ice hunt.',
     clipPath: 'audio/narration/launch_weddell.wav',
   },
   launch_narwhal: {
     id: 'launch_narwhal',
     priority: 'major',
-    text: 'Under Arctic pack ice and northern lights, a lone narwhal tests the freezing water with his spiral tusk.',
+    text: 'Beneath Baffin Bay’s winter pack ice and emerald aurora, a lone Arctic narwhal angles downward—his three-meter spiral tusk sensing salinity and temperature.',
     clipPath: 'audio/narration/launch_narwhal.wav',
   },
 
@@ -148,61 +157,61 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   adapt_whale_lungs: {
     id: 'adapt_whale_lungs',
     priority: 'standard',
-    text: 'One hundred meters down, hinged ribs let his lungs fold safely flat under rising pressure.',
+    text: 'At one hundred meters—eleven atmospheres of pressure—flexible hinged ribs let his lungs collapse completely, sealing nitrogen away so he never suffers the bends.',
     clipPath: 'audio/narration/adapt_whale_lungs.wav',
   },
   adapt_whale_spermaceti: {
     id: 'adapt_whale_spermaceti',
     priority: 'standard',
-    text: 'Icy water cools the waxy spermaceti oil in his head, helping him sink with almost no effort.',
+    text: 'Cold water drawn through his nasal passage chills tons of waxy spermaceti oil, increasing its density so he glides effortlessly downward without burning oxygen.',
     clipPath: 'audio/narration/adapt_whale_spermaceti.wav',
   },
   adapt_whale_midnight: {
     id: 'adapt_whale_midnight',
     priority: 'standard',
-    text: 'One thousand meters deep—total darkness. His booming sonar clicks paint the abyss in sound.',
+    text: 'One thousand meters down—the midnight zone, over one hundred atmospheres of pressure. Two-hundred-thirty-decibel sonar clicks paint the pitch-black trench in acoustic detail.',
     clipPath: 'audio/narration/adapt_whale_midnight.wav',
   },
   adapt_seal_vaso: {
     id: 'adapt_seal_vaso',
     priority: 'standard',
-    text: 'Blood vessels to his flippers tighten, saving warm oxygen strictly for his heart and brain.',
+    text: 'Extreme vasoconstriction clamps blood flow to his skin and flippers, rerouting warm, oxygen-packed blood exclusively to his heart, brain, and swimming muscles.',
     clipPath: 'audio/narration/adapt_seal_vaso.wav',
   },
   adapt_seal_bradycardia: {
     id: 'adapt_seal_bradycardia',
     priority: 'standard',
-    text: 'His heartbeat slows to just eight beats per minute, stretching one breath across the twilight zone.',
+    text: 'His heart rate plunges from ninety down to just six beats per minute—conserving enough oxygen in his dark red muscles to stay submerged for two hours.',
     clipPath: 'audio/narration/adapt_seal_bradycardia.wav',
   },
   adapt_seal_record: {
     id: 'adapt_seal_record',
     priority: 'standard',
-    text: 'Past one thousand meters—no other seal on Earth dives into crushing abyssal darkness like this.',
+    text: 'Past one thousand meters into Antarctica’s inverted warmer deep current—over one hundred atmospheres of crushing pressure, deeper than any other seal on Earth.',
     clipPath: 'audio/narration/adapt_seal_record.wav',
   },
   adapt_weddell_spleen: {
     id: 'adapt_weddell_spleen',
     priority: 'standard',
-    text: 'His spleen squeezes like a sponge, pumping extra oxygen-rich red blood cells into circulation.',
+    text: 'His oversized spleen contracts like a living scuba tank, injecting millions of freshly oxygenated red blood cells straight into his bloodstream mid-dive.',
     clipPath: 'audio/narration/adapt_weddell_spleen.wav',
   },
   adapt_weddell_trill: {
     id: 'adapt_weddell_trill',
     priority: 'standard',
-    text: 'Eerie descending trills echo beneath the frozen ceiling as giant dark-adapted eyes scan for fish.',
+    text: 'Descending laser-like trills reverberate off the solid ice ceiling while his giant, rod-rich eyes pick out faint silhouettes against the backlit frost above.',
     clipPath: 'audio/narration/adapt_weddell_trill.wav',
   },
   adapt_narwhal_sonar: {
     id: 'adapt_narwhal_sonar',
     priority: 'standard',
-    text: 'He projects a razor-thin five-degree sonar beam—the narrowest acoustic spotlight of any animal on Earth.',
+    text: 'He focuses a razor-thin five-degree sonar beam—the narrowest acoustic spotlight of any animal—cutting cleanly through ice echoes to map dark Arctic trenches.',
     clipPath: 'audio/narration/adapt_narwhal_sonar.wav',
   },
   adapt_narwhal_tusk: {
     id: 'adapt_narwhal_tusk',
     priority: 'standard',
-    text: 'Ten million nerve endings inside his spiral tusk sense subtle shifts in the freezing Arctic trench.',
+    text: 'Ten million microscopic nerve tubules inside his inside-out spiral tooth detect tiny shifts in pressure, salinity, and cold Arctic currents five hundred meters down.',
     clipPath: 'audio/narration/adapt_narwhal_tusk.wav',
   },
 
@@ -210,54 +219,128 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   sleep_whale: {
     id: 'sleep_whale',
     priority: 'major',
-    text: 'Suspended vertically beneath the waves, the pod drifts in silent, motionless rest for twelve peaceful minutes.',
+    text: 'Suspended vertically nose-up in the quiet upper column, the pod enters the briefest sleep of any mammal—drifting completely motionless for twelve restorative minutes.',
     clipPath: 'audio/narration/sleep_whale.wav',
   },
   sleep_seal: {
     id: 'sleep_seal',
     priority: 'major',
-    text: 'Safely below surface predators, he flips upside down—spiraling gently downward like a falling leaf in sleep.',
+    text: 'Three hundred meters below patrolling orcas and sharks, his brain enters REM sleep—flipping belly-up into a slow, corkscrewing drift like a falling leaf.',
     clipPath: 'audio/narration/sleep_seal.wav',
   },
   sleep_weddell: {
     id: 'sleep_weddell',
     priority: 'major',
-    text: 'Weightless beneath his glowing ice hole, our Weddell seal naps safely away from open-ocean predators.',
+    text: 'Buoyant just beneath his glowing fast-ice breathing hole, the Weddell seal naps in total safety—shielded from open-ocean killer whales by meters of solid ice.',
     clipPath: 'audio/narration/sleep_weddell.wav',
   },
   sleep_narwhal: {
     id: 'sleep_narwhal',
     priority: 'major',
-    text: 'One half of his brain rests while the other stays alert—never losing sight of the shifting ice lead.',
+    text: 'With unihemispheric sleep, one half of his brain shuts down to rest while the other keeps one eye open—tracking shifting pack ice so his air lead never closes.',
     clipPath: 'audio/narration/sleep_narwhal.wav',
   },
 
-  // Hunt Reveals & Surfacing
+  // Species- & Prey-Specific Hunt Reveals
   hunt_colossal: {
     id: 'hunt_colossal',
     priority: 'major',
-    text: 'Deep in the midnight zone, rapid sonar buzzes lock onto a giant—the elusive colossal squid.',
+    text: 'In the pitch-black midnight zone, six-hundred-click-per-second sonar buzzes lock onto a colossal squid—armed with swiveling hooks and dinner-plate eyes—for a sudden suction ambush.',
     clipPath: 'audio/narration/hunt_colossal.wav',
   },
-  hunt_benthic: {
-    id: 'hunt_benthic',
+  hunt_whale_pelagic: {
+    id: 'hunt_whale_pelagic',
     priority: 'major',
-    text: 'Skimming smoothly just above the continental shelf, the hunter tracks hidden prey along the muddy seabed.',
-    clipPath: 'audio/narration/hunt_benthic.wav',
+    text: 'Clicks accelerate into a rapid terminal creak. Pinpointing a bioluminescent deep-sea squid in total darkness, the bull opens his narrow jaw to engulf it by suction.',
+    clipPath: 'audio/narration/hunt_whale_pelagic.wav',
   },
-  hunt_pelagic: {
-    id: 'hunt_pelagic',
+  hunt_whale_benthic: {
+    id: 'hunt_whale_benthic',
     priority: 'major',
-    text: 'Target locked in the dark water column—our polar diver accelerates smoothly into the final chase.',
-    clipPath: 'audio/narration/hunt_pelagic.wav',
+    text: 'Skimming the muddy abyssal shelf, his booming sonar flushes out giant Antarctic toothfish—deep-sea predators whose blood carries natural antifreeze proteins.',
+    clipPath: 'audio/narration/hunt_whale_benthic.wav',
   },
-  surface_return: {
-    id: 'surface_return',
+  hunt_seal_pelagic: {
+    id: 'hunt_seal_pelagic',
+    priority: 'major',
+    text: 'Without echolocation, his beaded whiskers read faint hydrodynamic wakes left thirty seconds earlier by glowing lanternfish—and strike through the dark water column.',
+    clipPath: 'audio/narration/hunt_seal_pelagic.wav',
+  },
+  hunt_seal_benthic: {
+    id: 'hunt_seal_benthic',
+    priority: 'major',
+    text: 'Hugging the freezing continental slope, his hypersensitive whiskers pick up subtle fin-beats of camouflaged skates and deep-sea cod buried in the glacial silt.',
+    clipPath: 'audio/narration/hunt_seal_benthic.wav',
+  },
+  hunt_weddell_ice: {
+    id: 'hunt_weddell_ice',
+    priority: 'major',
+    text: 'Blowing sudden bursts of air into icy crevices, the Weddell seal flushes out hiding Antarctic silverfish and antifreeze-blooded toothfish for a swift under-ice pursuit.',
+    clipPath: 'audio/narration/hunt_weddell_ice.wav',
+  },
+  hunt_narwhal_trench: {
+    id: 'hunt_narwhal_trench',
+    priority: 'major',
+    text: 'Sweeping his five-degree laser sonar across Baffin Bay’s muddy floor, the narwhal zeroes in on camouflaged Greenland halibut and Arctic cod—using his tusk to tap and stun prey.',
+    clipPath: 'audio/narration/hunt_narwhal_trench.wav',
+  },
+
+  // Species-Unique Surfacing & Recovery Cues
+  return_whale: {
+    id: 'return_whale',
     priority: 'standard',
-    text: 'Mission complete. Rising back toward polar light for a deep, triumphant breath of crisp air.',
-    clipPath: 'audio/narration/surface_return.wav',
+    text: 'Ascending from the abyss, his collapsed lungs reinflate and his heart rebounds to sixty beats per minute—erupting in a forty-five-degree spout of warm vapor.',
+    clipPath: 'audio/narration/return_whale.wav',
+  },
+  return_seal: {
+    id: 'return_seal',
+    priority: 'standard',
+    text: 'Breaking the swell, his heart surges past ninety beats per minute—flushing lactic acid and recharging his myoglobin in just two minutes before his next deep plunge.',
+    clipPath: 'audio/narration/return_seal.wav',
+  },
+  return_weddell: {
+    id: 'return_weddell',
+    priority: 'standard',
+    text: 'Gliding home to his glowing fast-ice breathing hole, his spleen relaxes to store fresh red blood cells while his teeth keep the icy rim from freezing shut.',
+    clipPath: 'audio/narration/return_weddell.wav',
+  },
+  return_narwhal: {
+    id: 'return_narwhal',
+    priority: 'standard',
+    text: 'Surfacing into a narrow Arctic ice lead beneath the northern lights, his heart accelerates from a four-beat-per-minute freeze to repay his deep winter oxygen debt.',
+    clipPath: 'audio/narration/return_narwhal.wav',
+  },
+  return_sleep: {
+    id: 'return_sleep',
+    priority: 'standard',
+    text: 'Rested and alert, our polar diver rises gently to the surface—oxygen reserves barely touched after a quiet, predator-free recovery nap.',
+    clipPath: 'audio/narration/return_sleep.wav',
   },
 };
+
+/** Maps a diver + prey target to its species- and prey-specific hunt narration cue. */
+export function getHuntCueId(
+  diver: DiverSpecies,
+  preyId: string,
+  habitat: 'pelagic' | 'benthic'
+): NarrationCueId {
+  if (preyId === 'colossal_squid') return 'hunt_colossal';
+  if (diver === 'narwhal') return 'hunt_narwhal_trench';
+  if (diver === 'weddell') return 'hunt_weddell_ice';
+  if (diver === 'seal') {
+    return habitat === 'benthic' ? 'hunt_seal_benthic' : 'hunt_seal_pelagic';
+  }
+  return habitat === 'benthic' ? 'hunt_whale_benthic' : 'hunt_whale_pelagic';
+}
+
+/** Maps a diver + dive type to its species-unique surfacing & recovery narration cue. */
+export function getReturnCueId(diver: DiverSpecies, isSleepDive: boolean): NarrationCueId {
+  if (isSleepDive) return 'return_sleep';
+  if (diver === 'seal') return 'return_seal';
+  if (diver === 'weddell') return 'return_weddell';
+  if (diver === 'narwhal') return 'return_narwhal';
+  return 'return_whale';
+}
 
 /** Maps a diver + descent milestone depth to its optional documentary narration cue. */
 export function getDescentMilestoneCueId(

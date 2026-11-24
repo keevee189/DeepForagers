@@ -3,11 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#041225" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DeepForagers" />
   <title>DeepForagers — Polar Ocean Explorer</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -87,6 +92,10 @@
         </button>
         <button id="btn-shortcuts" class="ctrl-btn icon-only" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts" aria-expanded="false">
           <span class="btn-icon" id="shortcuts-icon"></span>
+        </button>
+        <button id="btn-install" class="ctrl-btn install-btn hidden" title="Install DeepForagers Desktop App" aria-label="Install DeepForagers Desktop App">
+          <span class="btn-icon" id="install-icon"></span>
+          <span class="btn-label">Install</span>
         </button>
         <button id="btn-guide" class="ctrl-btn guide-btn" title="Open Polar Field Guide (G)">
           <span class="btn-icon" id="guide-icon"></span>
@@ -585,7 +594,7 @@
           <input
             id="fact-ask-input"
             type="text"
-            maxlength="400"
+            maxlength="600"
             placeholder="Ask about this creature..."
             autocomplete="off"
           />
@@ -620,7 +629,7 @@
         <input
           id="gemini-chat-input"
           type="text"
-          maxlength="400"
+          maxlength="600"
           placeholder="Ask a follow-up question..."
           autocomplete="off"
         />
@@ -665,6 +674,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=23"></script>
+  <script type="module" src="dist/app.js?v=26"></script>
 </body>
 </html>

@@ -20,6 +20,7 @@ import {
   resolveAllowedStaticRelPath,
   type InteractionStreamArgs,
 } from '../ts/server.js';
+import { iconHtml } from '../ts/icons.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -59,7 +60,8 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       })
     );
 
-    assert.ok(prompt.includes('2–3 short, vivid'));
+    assert.ok(prompt.includes('2 well-crafted, information-dense paragraphs'));
+    assert.ok(prompt.includes('Answer EVERY question'));
     assert.ok(prompt.includes('2380 m'));
     assert.ok(prompt.includes('239 atm'));
     assert.ok(prompt.includes('3.4°C'));
@@ -146,7 +148,7 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
 
     const flashLiteCfg = getGenerationConfigForModel(DEFAULT_FALLBACK_GEMINI_MODEL);
     assert.equal(flashLiteCfg.thinking_level, 'minimal');
-    assert.ok(flashLiteCfg.max_output_tokens >= 400);
+    assert.ok(flashLiteCfg.max_output_tokens >= 1024);
 
     assert.equal(isRetryableCapacityError({ status: 429, message: 'Too many requests' }), true);
     assert.equal(isRetryableCapacityError({ status: 503, message: 'Unavailable' }), true);
@@ -155,6 +157,15 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       true
     );
     assert.equal(isRetryableCapacityError('400 Invalid argument'), false);
+  });
+
+  it('renders crisp SVG markup for Gemini question Copy, Check, and Replay action icons', () => {
+    for (const icon of ['copy', 'check', 'rotateCcw'] as const) {
+      const html = iconHtml(icon, 'icon-2xs');
+      assert.ok(html.includes('<svg'));
+      assert.ok(html.includes('icon-2xs'));
+      assert.ok(html.includes('</svg>'));
+    }
   });
 });
 

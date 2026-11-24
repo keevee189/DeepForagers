@@ -6,6 +6,7 @@ export interface ChatHealthResponse {
   ok: boolean;
   geminiEnabled: boolean;
   model: string;
+  buildVersion?: string;
 }
 
 export interface StreamChatOptions {
@@ -22,16 +23,22 @@ export async function fetchChatHealth(): Promise<ChatHealthResponse> {
   try {
     const res = await fetch('/api/health', {
       method: 'GET',
+      cache: 'no-store',
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) {
       return { ok: false, geminiEnabled: false, model: '' };
     }
     const data = (await res.json()) as Partial<ChatHealthResponse>;
+    const buildVersion =
+      typeof data.buildVersion === 'string' && data.buildVersion.trim()
+        ? data.buildVersion.trim()
+        : undefined;
     return {
       ok: Boolean(data.ok),
       geminiEnabled: Boolean(data.geminiEnabled),
       model: typeof data.model === 'string' ? data.model : '',
+      buildVersion,
     };
   } catch {
     return { ok: false, geminiEnabled: false, model: '' };
