@@ -24,6 +24,7 @@
     "ts/renderer.ts",
     "ts/steering.ts",
     "ts/episodes.ts",
+    "ts/hitHistory.ts",
     "ts/chatContext.ts",
     "ts/pwa.ts",
     "ts/server.ts",

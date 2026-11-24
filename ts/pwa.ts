@@ -1,7 +1,7 @@
 // Pure PWA cache configuration and Service Worker request classification helpers.
 // Zero DOM, Worker, or Node built-in dependencies so SW, browser, and tests share one source of truth.
 
-export const SHELL_CACHE = 'deepforagers-shell-v14';
+export const SHELL_CACHE = 'deepforagers-shell-v15';
 export const AUDIO_CACHE = 'deepforagers-audio-v1';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
@@ -16,12 +16,13 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/dist/app.js',
-  '/dist/app.js?v=36',
+  '/dist/app.js?v=37',
   '/dist/audio.js',
   '/dist/chatClient.js',
   '/dist/chatContext.js',
   '/dist/data.js',
   '/dist/episodes.js',
+  '/dist/hitHistory.js',
   '/dist/icons.js',
   '/dist/narrator.js',
   '/dist/pwa.js',
