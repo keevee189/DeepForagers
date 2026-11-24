@@ -12,6 +12,7 @@ import {
   getGenerationConfigForModel,
   getStarterChips,
   isRetryableCapacityError,
+  normalizeGeminiFontSize,
   sanitizeChatTextForSpeech,
   splitSpeechChunks,
   validateChatRequest,
@@ -186,6 +187,17 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
     assert.ok(smallChunks.length >= 4);
     assert.ok(smallChunks.every((chunk) => chunk.length > 0 && chunk.length <= 90));
     assert.deepEqual(splitSpeechChunks('   '), []);
+  });
+
+  it('normalizes Gemini chat font-size preferences cleanly between 11pt and 12pt', () => {
+    assert.equal(normalizeGeminiFontSize(12), 12);
+    assert.equal(normalizeGeminiFontSize('12'), 12);
+    assert.equal(normalizeGeminiFontSize(11), 11);
+    assert.equal(normalizeGeminiFontSize('11'), 11);
+    assert.equal(normalizeGeminiFontSize('10'), 11);
+    assert.equal(normalizeGeminiFontSize(null), 11);
+    assert.equal(normalizeGeminiFontSize(undefined), 11);
+    assert.equal(normalizeGeminiFontSize('18'), 11);
   });
 });
 

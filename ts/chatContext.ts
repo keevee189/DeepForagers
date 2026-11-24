@@ -517,3 +517,9 @@ export function splitSpeechChunks(text: string, maxChars = 2000): string[] {
 
   return chunks;
 }
+
+export type GeminiChatFontSize = 11 | 12;
+
+export function normalizeGeminiFontSize(value: unknown): GeminiChatFontSize {
+  return value === 12 || value === '12' ? 12 : 11;
+}

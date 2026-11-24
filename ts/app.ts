@@ -63,9 +63,11 @@ import { fetchChatHealth, streamChatQuestion } from './chatClient.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import {
   getStarterChips,
+  normalizeGeminiFontSize,
   splitSpeechChunks,
   type ChatEntityKind,
   type ChatEntitySnapshot,
+  type GeminiChatFontSize,
 } from './chatContext.js';
 import {
   applyMarineCollisionAvoidance,
@@ -160,6 +162,8 @@ interface DomRefs {
   geminiMessages: HTMLElement;
   geminiChatForm: HTMLFormElement;
   geminiChatInput: HTMLInputElement;
+  btnGeminiFont11: HTMLButtonElement;
+  btnGeminiFont12: HTMLButtonElement;
   btnExpandGemini: HTMLButtonElement;
   btnCloseGemini: HTMLButtonElement;
   btnGeminiSend: HTMLButtonElement;
@@ -285,6 +289,7 @@ export class SpermWhaleApp {
   private chatAbortController: AbortController | null = null;
   private chatStreaming = false;
   private geminiExpanded = false;
+  private geminiFontSize: GeminiChatFontSize = 11;
   private activeSpeakBtn: HTMLButtonElement | null = null;
   private chatSpeechToken = 0;
   private traceSampleTimer = 0;
@@ -376,6 +381,7 @@ export class SpermWhaleApp {
 
     this.dom = this._cacheDOM();
     this._initControlIcons();
+    this._initGeminiFontSize();
     this._bindEvents();
     this._applyDiverUI('whale');
     this._syncLaunchCta();
@@ -460,6 +466,8 @@ export class SpermWhaleApp {
       geminiMessages: requireElement('gemini-messages'),
       geminiChatForm: requireElement<HTMLFormElement>('gemini-chat-form'),
       geminiChatInput: requireElement<HTMLInputElement>('gemini-chat-input'),
+      btnGeminiFont11: requireElement<HTMLButtonElement>('btn-gemini-font-11'),
+      btnGeminiFont12: requireElement<HTMLButtonElement>('btn-gemini-font-12'),
       btnExpandGemini: requireElement<HTMLButtonElement>('btn-expand-gemini'),
       btnCloseGemini: requireElement<HTMLButtonElement>('btn-close-gemini'),
       btnGeminiSend: requireElement<HTMLButtonElement>('btn-gemini-send'),
@@ -850,6 +858,14 @@ export class SpermWhaleApp {
     this.dom.btnFactOpenDrawer.addEventListener('click', () => {
       const q = this.dom.factAskInput.value.trim();
       this._openGeminiDrawer(q.length > 0 ? q : undefined);
+    });
+
+    this.dom.btnGeminiFont11.addEventListener('click', () => {
+      this._setGeminiFontSize(11);
+    });
+
+    this.dom.btnGeminiFont12.addEventListener('click', () => {
+      this._setGeminiFontSize(12);
     });
 
     this.dom.btnExpandGemini.addEventListener('click', () => {
@@ -2105,6 +2121,36 @@ export class SpermWhaleApp {
         'Tap one of the quick questions above, or ask anything about what is happening in the ocean right now!';
       this.dom.geminiMessages.appendChild(hint);
       this.dom.geminiChatInput.focus();
+    }
+  }
+
+  private _initGeminiFontSize(): void {
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem('deepforagers.geminiFontSize');
+    } catch {
+      saved = null;
+    }
+    this._setGeminiFontSize(normalizeGeminiFontSize(saved), false);
+  }
+
+  private _setGeminiFontSize(size: GeminiChatFontSize, persist = true): void {
+    if (
+      this.geminiFontSize === size &&
+      this.dom.geminiDrawer.dataset.fontSize === String(size)
+    ) {
+      return;
+    }
+    this.geminiFontSize = size;
+    this.dom.geminiDrawer.dataset.fontSize = String(size);
+    this.dom.btnGeminiFont11.setAttribute('aria-pressed', String(size === 11));
+    this.dom.btnGeminiFont12.setAttribute('aria-pressed', String(size === 12));
+    if (persist) {
+      try {
+        window.localStorage.setItem('deepforagers.geminiFontSize', String(size));
+      } catch {
+        // Ignore storage restrictions in private browsing modes
+      }
     }
   }
 
