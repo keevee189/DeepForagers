@@ -75,16 +75,24 @@ import {
   findClearSpawnPosition,
   getHeroEnvelope,
 } from './steering.js';
+import { ClickTrailBuffer, type ClickTrailEntry } from './hitHistory.js';
 import type {
   CreatureInstance,
   DiveMode,
   DiverSpecies,
   GuideTab,
   HoveredTarget,
+  PreyInstance,
+  PreyItem,
   RareEpisodeId,
   SimulationState,
   WhaleState,
+  WildlifeItem,
 } from './types.js';
+
+type ClickTrailPayload =
+  | { kind: 'prey'; data: PreyItem; instance: PreyInstance }
+  | { kind: 'creature'; data: WildlifeItem; instance: CreatureInstance };
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -292,6 +300,9 @@ export class SpermWhaleApp {
   private geminiFontSize: GeminiChatFontSize = 11;
   private activeSpeakBtn: HTMLButtonElement | null = null;
   private chatSpeechToken = 0;
+  private readonly clickTrail = new ClickTrailBuffer<ClickTrailPayload>(1000, 50);
+  private readonly entityTrailKeys = new WeakMap<object, string>();
+  private nextEntityTrailId = 1;
   private traceSampleTimer = 0;
   private episodeAudioTimer = 0;
   private speedMultiplier = 1;
@@ -663,6 +674,7 @@ export class SpermWhaleApp {
   private _bindEvents(): void {
     window.addEventListener('resize', () => {
       this.renderer.resize();
+      this.clickTrail.clear();
       if (this.state.phase === 'IDLE') {
         this.state.whale.x = this.renderer.width * 0.5;
       }
@@ -1135,6 +1147,7 @@ export class SpermWhaleApp {
 
   public startNewTrip(mode: DiveMode = 'random'): void {
     this.tripNumber += 1;
+    this.clickTrail.clear();
     this.pausedByFactPopup = false;
     this.pausedByGeminiDrawer = false;
     this._closeGeminiDrawer(false);
@@ -1307,6 +1320,7 @@ export class SpermWhaleApp {
 
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
     const s = this.state;
+    this.clickTrail.clear();
     const diver: DiverSpecies =
       episodeId === 'brinicle'
         ? 'weddell'
@@ -1889,34 +1903,125 @@ export class SpermWhaleApp {
     return null;
   }
 
+  private _getEntityTrailKey(prefix: 'prey' | 'creature', obj: object): string {
+    let key = this.entityTrailKeys.get(obj);
+    if (!key) {
+      key = `${prefix}_${this.nextEntityTrailId++}`;
+      this.entityTrailKeys.set(obj, key);
+    }
+    return key;
+  }
+
+  private _recordClickTrail(nowMs: number): void {
+    if (this.paused || this.renderer.width <= 0 || this.renderer.height <= 0) return;
+    const s = this.state;
+    const entries: ClickTrailEntry<ClickTrailPayload>[] = [];
+    const pad = 120;
+    const maxX = this.renderer.width + pad;
+    const maxY = this.renderer.height + pad;
+
+    if (s.prey && s.prey.visible) {
+      const sx = s.prey.x - s.cameraX;
+      const sy = this.renderer.depthToY(s.prey.depth, s.cameraDepth, this.pxPerMeter);
+      if (sx >= -pad && sx <= maxX && sy >= -pad && sy <= maxY) {
+        entries.push({
+          key: this._getEntityTrailKey('prey', s.prey),
+          sx,
+          sy,
+          radius: 72 * s.prey.data.size,
+          payload: { kind: 'prey', data: s.prey.data, instance: s.prey },
+        });
+      }
+    }
+
+    for (const c of s.creatures) {
+      const sx = c.x - s.cameraX;
+      const sy = this.renderer.depthToY(c.depth, s.cameraDepth, this.pxPerMeter);
+      if (sx >= -pad && sx <= maxX && sy >= -pad && sy <= maxY) {
+        entries.push({
+          key: this._getEntityTrailKey('creature', c),
+          sx,
+          sy,
+          radius: Math.max(40, c.data.size + 14),
+          payload: { kind: 'creature', data: c.data, instance: c },
+        });
+      }
+    }
+
+    this.clickTrail.recordFrame(nowMs, entries);
+  }
+
+  private _openPreyFact(preyData: PreyItem): void {
+    const s = this.state;
+    this._showFactPopup({
+      entityKind: 'prey',
+      entityId: preyData.id,
+      emoji: preyData.emoji,
+      name: preyData.name,
+      depthLabel: `Target Prey • ${preyData.minDepth}–${preyData.maxDepth}m`,
+      desc: preyData.description,
+      interaction: getDiverInteraction(preyData, s.diver),
+      huntFact: preyData.huntFact,
+      portraitTarget: { kind: 'prey', preyId: preyData.id },
+    });
+    this.discoveredPrey.add(preyData.id);
+    this._updateSpottedBadge();
+    this.audio.playChime();
+  }
+
+  private _openCreatureFact(creature: CreatureInstance, clickWorldX?: number): void {
+    const s = this.state;
+    creature.flashTimer = 1.0;
+    this.discoveredWildlife.add(creature.data.id);
+    s.spottedThisTrip.add(creature.data.id);
+    this._updateSpottedBadge();
+
+    const sx = creature.x - s.cameraX;
+    const onScreen = sx >= -120 && sx <= this.renderer.width + 120;
+    const sparkleX = onScreen || clickWorldX === undefined ? creature.x : clickWorldX;
+    this._emitSparkles(sparkleX, creature.depth, '#5bf5c8', 12);
+
+    this._showFactPopup({
+      entityKind: 'creature',
+      entityId: creature.data.id,
+      emoji: creature.data.emoji,
+      name: creature.data.name,
+      depthLabel: creature.data.zoneLabel,
+      desc: creature.data.description,
+      interaction: getDiverInteraction(creature.data, s.diver),
+      portraitTarget: { kind: 'creature', creatureId: creature.data.id },
+    });
+    this.audio.playChime();
+  }
+
   private _handleCanvasClick(cx: number, cy: number): void {
     const s = this.state;
     const hit = this._hitTestCanvas(cx, cy);
     if (!hit) {
-      if (!this.dom.geminiDrawer.classList.contains('hidden')) {
-        this._closeGeminiDrawer(true);
+      const drawerOpen = !this.dom.geminiDrawer.classList.contains('hidden');
+      const popupOpen = !this.dom.factPopup.classList.contains('hidden');
+      if (drawerOpen || popupOpen) {
+        if (drawerOpen) {
+          this._closeGeminiDrawer(true);
+        }
+        if (popupOpen) {
+          this._closeFactPopup();
+        }
+        return;
       }
-      if (!this.dom.factPopup.classList.contains('hidden')) {
-        this._closeFactPopup();
+
+      const trailHit = this.clickTrail.findRecentHit(cx, cy, performance.now());
+      if (!trailHit) return;
+      if (trailHit.payload.kind === 'prey') {
+        this._openPreyFact(trailHit.payload.data);
+        return;
       }
+      this._openCreatureFact(trailHit.payload.instance, cx + s.cameraX);
       return;
     }
 
     if (hit.kind === 'prey' && s.prey && s.prey.visible) {
-      this._showFactPopup({
-        entityKind: 'prey',
-        entityId: s.prey.data.id,
-        emoji: s.prey.data.emoji,
-        name: s.prey.data.name,
-        depthLabel: `Target Prey • ${s.prey.data.minDepth}–${s.prey.data.maxDepth}m`,
-        desc: s.prey.data.description,
-        interaction: getDiverInteraction(s.prey.data, s.diver),
-        huntFact: s.prey.data.huntFact,
-        portraitTarget: { kind: 'prey', preyId: s.prey.data.id },
-      });
-      this.discoveredPrey.add(s.prey.data.id);
-      this._updateSpottedBadge();
-      this.audio.playChime();
+      this._openPreyFact(s.prey.data);
       return;
     }
 
@@ -1934,22 +2039,7 @@ export class SpermWhaleApp {
         }
       }
       if (bestCreature) {
-        bestCreature.flashTimer = 1.0;
-        this.discoveredWildlife.add(bestCreature.data.id);
-        s.spottedThisTrip.add(bestCreature.data.id);
-        this._updateSpottedBadge();
-        this._emitSparkles(bestCreature.x, bestCreature.depth, '#5bf5c8', 12);
-        this._showFactPopup({
-          entityKind: 'creature',
-          entityId: bestCreature.data.id,
-          emoji: bestCreature.data.emoji,
-          name: bestCreature.data.name,
-          depthLabel: bestCreature.data.zoneLabel,
-          desc: bestCreature.data.description,
-          interaction: getDiverInteraction(bestCreature.data, s.diver),
-          portraitTarget: { kind: 'creature', creatureId: bestCreature.data.id },
-        });
-        this.audio.playChime();
+        this._openCreatureFact(bestCreature);
         return;
       }
     }
@@ -2723,6 +2813,7 @@ export class SpermWhaleApp {
     if (!this.paused) {
       const dt = rawDt * (this.started ? this.speedMultiplier : 1);
       this._update(dt);
+      this._recordClickTrail(now);
     }
 
     this.renderer.render(this.state);

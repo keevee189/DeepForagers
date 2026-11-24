@@ -109,7 +109,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ## Future Platform & AI Experience Ideas
 
-> Graduated platform & AI features (**Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, and **Idea 3: Installable Desktop PWA**) have moved to [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md).
+> Graduated platform & AI features (**Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Sidekick Responses + Smooth Read Aloud**, and **Idea 6: Smart Click Forgiveness**) have moved to [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md).
 
 ---
 
@@ -134,41 +134,8 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-### Idea 5: Structured Gemini Sidekick Responses (Brief Scene Intro + Direct Answer)
-
-#### Concept & UX Flow
-- **Clean 2-Paragraph Separation**: Currently `buildSystemInstruction()` asks Gemini both to anchor to the live scene and to write 2 information-dense paragraphs, which often blends scene-setting and the answer together in Paragraph 1.
-- **Paragraph 1 (Brief Scene Intro — 1–2 sentences max)**: Briefly grounds the live moment on screen (the clicked creature/phenomenon alongside live depth, pressure, temperature, or dive phase) without burying the answer inside the intro.
-- **Paragraph 2 (Direct, Information-Dense Answer)**: Starts immediately after a blank line with a clear, direct, science-rich answer covering every sub-question raised in the user's message, using **bold** highlights for key terms, numbers, and mechanisms (with an optional concise Paragraph 3 when the user asks 3 or more distinct questions so no sub-question is ever skipped).
-
-#### Planned Architecture Hook (`ts/chatContext.ts`, `tests/chat.test.ts`)
-- **`ts/chatContext.ts`**: Update `RESPONSE RULES (FOLLOW STRICTLY)` inside `buildSystemInstruction()` to mandate the explicit Paragraph 1 (Brief Scene Intro) + blank line + Paragraph 2 (Direct Answer) structure and complete multi-question coverage, while preserving authentic marine biology/physics rigor and warm off-topic redirection. Fully compatible with browser Read Aloud (`splitSpeechChunks` already splits on blank lines and paragraphs).
-- **`tests/chat.test.ts`**: Update the existing `buildSystemInstruction()` assertion (`'2 well-crafted, information-dense paragraphs'`) to verify the explicit Paragraph 1 (Brief Scene Intro) and Paragraph 2 (Direct Answer) instructions.
-
----
-
-### Idea 6: Smart Click Forgiveness for Fast-Moving Fish (~1s Screen-Space Trail Buffer)
-
-#### Concept & UX Flow
-- **Eliminates Frustrating Misses on Fast Prey & Wildlife**: Human click reaction lag is typically `250–650 ms`, during which both fast-moving fish/fleeing prey and the scrolling ocean camera (`cameraDepth`, `cameraX`) move.
-- **Lightweight `~1.0 s` Screen-Space Trail Buffer**: Samples visible creatures and prey at `~20 Hz` (every `50 ms`, ~250 tiny records in memory), recording each entity's screen-space `(sx, sy, radius, key, payload)` so we know the exact screen area it occupied over the last second.
-- **Swept Segment Hit-Testing & Zero Empty-Water False Positives**: When a live click misses, walks samples newest-to-oldest and checks swept point-to-segment distance between consecutive positions (`distToSegment <= radius`) so fast fish cannot tunnel between frames. Clicking empty water where no fish passed in the last second returns `null` (and closes open popups normally) instead of snapping to a random nearest fish.
-- **Recency Priority & Off-Screen Continuity**: If two fish crossed the same spot within the lookback window, selects the **most recent** entity (smallest `ageMs`). Preserves each entity's `PreyItem` / `WildlifeItem` metadata in the trail sample so the Fact Card & Gemini Sidekick still open seamlessly even if the fish just darted off-screen.
-
-#### Planned Architecture Hook (`ts/hitHistory.ts`, `ts/app.ts`, `ts/pwa.ts`, `tests/simulation.test.ts`)
-- **`ts/hitHistory.ts` (New, pure DOM-free module)**: Implement `ClickTrailBuffer(maxAgeMs = 1000, sampleIntervalMs = 50)` with `recordFrame(nowMs, entries)`, `findRecentHit(cx, cy, nowMs)` using swept point-to-segment distance (`distToSegment <= radius`), and `clear()`.
-- **`ts/app.ts`**: Instantiate `clickTrail = new ClickTrailBuffer(1000, 50)`; record screen-space hitboxes for visible `s.prey` (`PreyInstance | null`, radius `72 * s.prey.data.size`) and `s.creatures` (`CreatureInstance[]`, radius `Math.max(40, c.data.size + 14)`) in the animation loop when `!this.paused`; fall back to `clickTrail.findRecentHit(cx, cy, performance.now())` inside `_handleCanvasClick(cx, cy)` when `_hitTestCanvas(cx, cy)` misses (emitting sparkles at the creature's current position if on screen or at the clicked spot if it just left the viewport); and call `clickTrail.clear()` in `startNewTrip()` and `_startEpisodeTrip()`.
-- **`ts/pwa.ts`**: Add `/dist/hitHistory.js` to `APP_SHELL_ASSETS` so the compiled module is precached for offline PWA playback.
-- **`tests/simulation.test.ts`**: Add unit tests covering recent trail hits (`~400 ms` ago), swept-segment hits between consecutive samples, `null` on empty-water clicks, `1000 ms` expiration, and recency tie-breaking.
-- **Open Design Parameter**: Confirm whether `1.0 s` is the ideal lookback window versus slightly tighter (`0.75 s`) or wider (`1.2 s`).
-
----
-
 ### Recommended Build Order
-1. **Phases 1–3** *(Completed — see [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified Node.js proxy, and Installable Desktop PWA + local offline fonts.
-2. **Phase 4 — Quick Usability & AI Polish (Next Up — Immediate)**:
-   - **Idea 5**: Structured Gemini Sidekick Responses (Brief Scene Intro + Direct Answer).
-   - **Idea 6**: Smart Click Forgiveness for Fast-Moving Fish (`~1 s` Screen-Space Trail Buffer).
-3. **Phase 5 — New Rare Ocean Episodes & Live Voice**:
+1. **Phases 1–4** *(Completed — see [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick (with structured Paragraph 1/Paragraph 2 answers & single-utterance Read Aloud), Installable Desktop PWA + local offline fonts, and Smart Click Forgiveness (`~1 s` screen-space trail buffer).
+2. **Phase 5 — New Rare Ocean Episodes & Live Voice (Next Up)**:
    - **Episodes 3–5**: **Humpback Whale Bubble-Net Feeding**, **The Great Diel Vertical Migration**, and **Abyssal Whale Fall** (surface *epimeletic* pod vigil & 5-year abyssal time-lapse).
    - **Idea 4 (AI Voice Upgrade)**: **Two-Way Voice Chat with Gemini Marine Guide (`gemini-3.8-live`)**.

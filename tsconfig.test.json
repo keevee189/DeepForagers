@@ -23,6 +23,7 @@
     "ts/narrator.ts",
     "ts/renderer.ts",
     "ts/steering.ts",
+    "ts/hitHistory.ts",
     "ts/episodes.ts",
     "ts/chatContext.ts",
     "ts/pwa.ts",

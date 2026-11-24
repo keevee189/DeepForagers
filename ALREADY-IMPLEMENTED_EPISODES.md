@@ -70,3 +70,30 @@ Every chat request includes a structured snapshot of what is happening on screen
 - Unified Node.js server allowlist & PWA headers (`/manifest.webmanifest`, `/sw.js`, `/pwa.js`, `/fonts/*`, `/icons/*`, keeping `/.env` `404`): [`ts/server.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/server.ts)
 - Frontend manifest tags, SW registration, conditional top-bar `#btn-install` button (`beforeinstallprompt`/`appinstalled`), and `online`/`offline` **Ask Gemini** sync: [`index.html`](file:///home/vijay/work/Antigravity/DeepForagers/index.html), [`ts/icons.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/icons.ts), [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts)
 - Unit & HTTP integration tests: [`tests/pwa.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/pwa.test.ts)
+
+---
+
+### Idea 5: Structured Gemini Sidekick Responses (Brief Scene Intro + Direct Answer) & Smooth Read Aloud
+
+#### Concept & UX Flow
+- **Clean 2-Paragraph Separation**: Eliminates scene-setting clutter before the explanation by structuring initial Gemini answers into:
+  - **Paragraph 1 (Brief Scene Intro — 1–2 sentences max)**: Anchors the clicked creature/phenomenon to live depth, pressure, temperature, diver, or dive phase.
+  - **Paragraph 2 (Direct, Information-Dense Answer)**: Starts immediately after a blank line with bold-highlighted scientific facts answering every sub-question (allowing a concise Paragraph 3 for 3+ sub-questions, while follow-up turns jump directly into the answer).
+- **Smooth Single-Utterance Paragraph Read Aloud**: `splitSpeechChunks()` normalizes terminal punctuation per paragraph and packs full multi-paragraph Gemini answers into a single `SpeechSynthesisUtterance` (up to `2,000` chars) so Web Speech API delivers a natural paragraph breath instead of stalling several seconds between utterances.
+
+#### Implemented In
+- Structured prompt rules & single-utterance speech chunking: [`ts/chatContext.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/chatContext.ts) (`buildSystemInstruction`, `splitSpeechChunks`)
+- Automated unit assertions: [`tests/chat.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/chat.test.ts)
+
+---
+
+### Idea 6: Smart Click Forgiveness for Fast-Moving Fish (`~1 s` Screen-Space Trail Buffer)
+
+#### Concept & UX Flow
+- **1-Second Lookback Screen-Space Trail**: Records visible prey & creature screen hitboxes at `~20 Hz` (`ClickTrailBuffer(1000, 50)`) so clicks slightly behind darting fish or scrolling camera frames still open the right Fact Card.
+- **Swept Segment Matching & Modal Safety**: Walks trail frames newest-to-oldest using exact point-to-segment distance (`pointToSegmentDistance`), prioritizes the most recent entity on overlap, emits sparkles cleanly, preserves strict hover outlines via `_hitTestCanvas`, returns `null` on empty water, and skips trail fallback whenever `#fact-popup` or `#gemini-drawer` is open so empty-water clicks always dismiss overlays cleanly.
+
+#### Implemented In
+- Pure DOM-free swept trail buffer: [`ts/hitHistory.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/hitHistory.ts) (`ClickTrailBuffer`, `pointToSegmentDistance`)
+- Loop sampling, trip/resize clears & click fallback: [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts)
+- Offline PWA precaching & unit tests: [`ts/pwa.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/pwa.ts), [`tests/simulation.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/simulation.test.ts)

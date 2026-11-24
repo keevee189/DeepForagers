@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { ClickTrailBuffer, pointToSegmentDistance } from '../ts/hitHistory.js';
 
 import {
   HERO_BIO_CARDS,
@@ -1373,5 +1374,51 @@ describe('Documentary Voiceover Narration & Audio Ducking', () => {
     assert.equal(narrator.speak('brinicle_ch1', false, 2), false); // skipped at 2x
     narrator.setEnabled(false);
     assert.equal(narrator.speak('brinicle_ch2', false, 1), false);
+  });
+});
+
+describe('Smart Click Forgiveness (ts/hitHistory.ts)', () => {
+  it('catches recently clicked fast-moving fish within 1s, sweeps between frames, respects empty water, and expires stale trails', () => {
+    assert.equal(pointToSegmentDistance(50, 3, 0, 0, 100, 0), 3);
+
+    const trail = new ClickTrailBuffer<{ id: string }>(1000, 50);
+
+    // Frame at t=1000: lanternfish passes through (300, 220) with radius 45
+    trail.recordFrame(1000, [
+      { key: 'c_1', sx: 300, sy: 220, radius: 45, payload: { id: 'lanternfish' } },
+    ]);
+    // Frame at t=1050: fast dart jumps right to (420, 220) across x=360 (mid-segment miss without sweeping)
+    trail.recordFrame(1050, [
+      { key: 'c_1', sx: 420, sy: 220, radius: 45, payload: { id: 'lanternfish' } },
+    ]);
+    // Frame at t=1400: fish has scrolled far off to (700, 220)
+    trail.recordFrame(1400, [
+      { key: 'c_1', sx: 700, sy: 220, radius: 45, payload: { id: 'lanternfish' } },
+    ]);
+
+    // 1. Direct recent click (~400ms later at x=300, y=230) hits buffered frame
+    const recentHit = trail.findRecentHit(300, 230, 1420);
+    assert.equal(recentHit?.payload.id, 'lanternfish');
+    assert.ok((recentHit?.ageMs ?? 9999) <= 450);
+
+    // 2. Swept-segment hit between t=1000 (300,220) and t=1050 (420,220) at midpoint x=360
+    const sweptHit = trail.findRecentHit(360, 225, 1420);
+    assert.equal(sweptHit?.payload.id, 'lanternfish');
+
+    // 3. Empty water click nowhere near any trail returns null
+    assert.equal(trail.findRecentHit(40, 40, 1420), null);
+
+    // 4. Recency tie-breaking: a newer creature passing near (300, 220) at t=1500 wins over t=1000
+    trail.recordFrame(1500, [
+      { key: 'c_2', sx: 295, sy: 215, radius: 45, payload: { id: 'icefish' } },
+    ]);
+    const tieHit = trail.findRecentHit(300, 220, 1550);
+    assert.equal(tieHit?.payload.id, 'icefish');
+
+    // 5. Trails older than 1000 ms expire cleanly
+    assert.equal(trail.findRecentHit(360, 225, 2200), null);
+
+    trail.clear();
+    assert.equal(trail.findRecentHit(295, 215, 1560), null);
   });
 });

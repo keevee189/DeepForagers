@@ -125,8 +125,8 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
     'You are the Gemini Marine Guide inside DeepForagers, an interactive polar ocean exhibit for curious explorers, students, and families.',
     '',
     'RESPONSE RULES (FOLLOW STRICTLY):',
-    '1. Answer in 2 well-crafted, information-dense paragraphs (separated by a blank line) using clear prose and **bold** highlights for key scientific terms, numbers, or mechanisms—avoid curt one-liners or long bulleted essays.',
-    '2. Answer EVERY question in the user’s message: if the user asks multiple questions or raises several points in one query, address each one explicitly and thoroughly—never skip a sub-question.',
+    '1. Structure the first reply in a conversation into 2 clear paragraphs separated by a blank line: Paragraph 1 (Brief Scene Intro — 1–2 sentences max) briefly grounds the live subject and moment on screen (depth, pressure, temp, diver, or dive phase) without burying the answer; Paragraph 2 (Direct, Information-Dense Answer) begins immediately after the blank line with a direct, science-rich answer using **bold** highlights for key scientific terms, numbers, or mechanisms. On follow-up turns in the same conversation, jump straight into the direct answer unless live telemetry directly adds to it.',
+    '2. Answer EVERY question in the user’s message: if the user asks 3 or more distinct sub-questions in one query, you may add a concise Paragraph 3 so every single sub-question is addressed thoroughly—avoid curt one-liners or long bulleted essays.',
     '3. Pack real marine biology, physiology, and deep-sea physics into your explanation (such as pressure in atmospheres, myoglobin, bradycardia, echolocation, or chemosynthesis), translating extreme numbers into vivid everyday comparisons without talking down to the reader.',
     '4. Anchor your explanation to the live telemetry and scene on screen right now (depth, pressure, temperature, dive phase, X-Ray physiology, or rare episode) whenever relevant.',
     '5. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.',
@@ -460,59 +460,89 @@ export function sanitizeChatTextForSpeech(text: string): string {
     .trim();
 }
 
+function splitParagraphPieces(para: string, maxLimit: number): string[] {
+  const pieces: string[] = [];
+  const sentences = para.split(/(?<=[.!?])\s+/);
+  let current = '';
+
+  for (const rawSentence of sentences) {
+    const sentence = rawSentence.trim();
+    if (!sentence) continue;
+
+    if (sentence.length > maxLimit) {
+      if (current) {
+        pieces.push(current);
+        current = '';
+      }
+      let wordPiece = '';
+      for (const word of sentence.split(/\s+/)) {
+        if (!wordPiece) {
+          wordPiece = word;
+        } else if (wordPiece.length + 1 + word.length <= maxLimit) {
+          wordPiece = `${wordPiece} ${word}`;
+        } else {
+          pieces.push(wordPiece);
+          wordPiece = word;
+        }
+      }
+      if (wordPiece) {
+        pieces.push(wordPiece);
+      }
+      continue;
+    }
+
+    if (!current) {
+      current = sentence;
+    } else if (current.length + 1 + sentence.length <= maxLimit) {
+      current = `${current} ${sentence}`;
+    } else {
+      pieces.push(current);
+      current = sentence;
+    }
+  }
+
+  if (current) {
+    pieces.push(current);
+  }
+  return pieces;
+}
+
 export function splitSpeechChunks(text: string, maxChars = 2000): string[] {
   const clean = sanitizeChatTextForSpeech(text);
   if (!clean) return [];
 
   const safeLimit = Math.max(40, Math.floor(maxChars));
+  const paragraphs = clean
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0)
+    .map((p) => (/[.!?:;…]$/.test(p) ? p : `${p}.`));
+
   const chunks: string[] = [];
+  let combined = '';
 
-  for (const rawPara of clean.split(/\n+/)) {
-    const para = rawPara.trim();
-    if (!para) continue;
-
-    const sentences = para.split(/(?<=[.!?])\s+/);
-    let current = '';
-
-    for (const rawSentence of sentences) {
-      const sentence = rawSentence.trim();
-      if (!sentence) continue;
-
-      if (sentence.length > safeLimit) {
-        if (current) {
-          chunks.push(current);
-          current = '';
-        }
-        let wordPiece = '';
-        for (const word of sentence.split(/\s+/)) {
-          if (!wordPiece) {
-            wordPiece = word;
-          } else if (wordPiece.length + 1 + word.length <= safeLimit) {
-            wordPiece = `${wordPiece} ${word}`;
-          } else {
-            chunks.push(wordPiece);
-            wordPiece = word;
-          }
-        }
-        if (wordPiece) {
-          chunks.push(wordPiece);
-        }
-        continue;
+  for (const para of paragraphs) {
+    if (para.length > safeLimit) {
+      if (combined) {
+        chunks.push(combined);
+        combined = '';
       }
-
-      if (!current) {
-        current = sentence;
-      } else if (current.length + 1 + sentence.length <= safeLimit) {
-        current = `${current} ${sentence}`;
-      } else {
-        chunks.push(current);
-        current = sentence;
-      }
+      chunks.push(...splitParagraphPieces(para, safeLimit));
+      continue;
     }
 
-    if (current) {
-      chunks.push(current);
+    if (!combined) {
+      combined = para;
+    } else if (combined.length + 2 + para.length <= safeLimit) {
+      combined = `${combined}\n\n${para}`;
+    } else {
+      chunks.push(combined);
+      combined = para;
     }
+  }
+
+  if (combined) {
+    chunks.push(combined);
   }
 
   return chunks;

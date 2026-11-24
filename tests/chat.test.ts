@@ -63,7 +63,9 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       })
     );
 
-    assert.ok(prompt.includes('2 well-crafted, information-dense paragraphs'));
+    assert.ok(prompt.includes('Paragraph 1 (Brief Scene Intro'));
+    assert.ok(prompt.includes('Paragraph 2 (Direct, Information-Dense Answer)'));
+    assert.ok(prompt.includes('On follow-up turns in the same conversation'));
     assert.ok(prompt.includes('Answer EVERY question'));
     assert.ok(prompt.includes('2380 m'));
     assert.ok(prompt.includes('239 atm'));
@@ -171,17 +173,17 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
     }
   });
 
-  it('sanitizes markdown and keeps full paragraphs intact for continuous browser Read Aloud speech', () => {
+  it('sanitizes markdown and packs normal two-paragraph Gemini replies into one continuous Web Speech utterance', () => {
     const raw =
-      '**Colossal Squid** live around 1,100 m down in the icy midnight zone where sunlight never reaches and hydrostatic pressure exceeds one hundred atmospheres! They rely on *jet propulsion* and giant brass-hooks along each clubbed arm to escape diving toothed whales.\n\n- Eyes as wide as dinner plates detect the faint blue bioluminescence disturbed by approaching predators in pitch darkness.';
+      '**Colossal Squid** live around 1,100 m down in the icy midnight zone where sunlight never reaches and hydrostatic pressure exceeds one hundred atmospheres! They rely on *jet propulsion* and giant brass-hooks along each clubbed arm to escape diving toothed whales\n\n- Eyes as wide as dinner plates detect the faint blue bioluminescence disturbed by approaching predators in pitch darkness.';
     const clean = sanitizeChatTextForSpeech(raw);
     assert.equal(clean.includes('**'), false);
     assert.equal(clean.includes('*'), false);
     assert.ok(clean.includes('Colossal Squid live around 1,100 m down'));
 
-    const paragraphs = splitSpeechChunks(raw);
-    assert.equal(paragraphs.length, 2);
-    assert.ok(paragraphs[0].length > 220);
+    const combined = splitSpeechChunks(raw);
+    assert.equal(combined.length, 1);
+    assert.ok(combined[0].includes('escap') && combined[0].includes('whales.\n\nEyes'));
 
     const smallChunks = splitSpeechChunks(raw, 90);
     assert.ok(smallChunks.length >= 4);
