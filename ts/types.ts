@@ -7,9 +7,9 @@ export type HoveredTarget =
   | { kind: 'hero' }
   | { kind: 'prey' }
   | { kind: 'creature'; creatureId: string }
-  | { kind: 'episode_feature'; featureId: 'brinicle_chimney' | 'black_smoker' };
+  | { kind: 'episode_feature'; featureId: 'brinicle_chimney' | 'black_smoker' | 'whalefall_reef' };
 
-export type RareEpisodeId = 'brinicle' | 'hydrothermal';
+export type RareEpisodeId = 'brinicle' | 'hydrothermal' | 'whalefall';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -251,7 +251,29 @@ export interface HydrothermalState {
   lastChapterAnnounced: number;
 }
 
-export type EpisodeState = BrinicleState | HydrothermalState;
+export interface WhaleFallState {
+  kind: 'whalefall';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  seafloorDepth: number;
+  carcassDepth: number;
+  podSeparation: number;       // 0 = flanking/propping elder at surface, 1 = parted away
+  breathSpoutProgress: number; // 0..1 gentle final surface breath mist in Ch 0
+  fleshAlpha: number;          // 1 = intact elder whale silhouette -> 0 = clean skeleton
+  skeletonAlpha: number;       // 0 -> 1 articulated ivory skull, ribs & vertebrae
+  osedaxBloom: number;         // 0 -> 1 swaying crimson Osedax bone-worm plumes
+  sulfideMatGlow: number;      // 0 -> 1 golden-white chemosynthetic microbial mats & reef life
+  scentPlumeStrength: number;  // 0..1 abyssal scent plume intensity
+  biomassRemainingPct: number; // 100 -> 18% soft tissue + marrow progression
+  timeLapseLabel: string;      // e.g. "Day 1 • Surface", "Week 4", "Month 8", "Year 5"
+  localTempC: number;
+  lastChapterAnnounced: number;
+}
+
+export type EpisodeState = BrinicleState | HydrothermalState | WhaleFallState;
 
 export interface SonarWave {
   x: number;

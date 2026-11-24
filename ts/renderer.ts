@@ -13,6 +13,7 @@ import type {
   RgbColor,
   SimulationState,
   SonarWave,
+  WhaleFallState,
   WhaleState,
 } from './types.js';
 
@@ -20,7 +21,7 @@ export type PortraitTarget =
   | { kind: 'diver'; diver: DiverSpecies }
   | { kind: 'prey'; preyId: string }
   | { kind: 'creature'; creatureId: string }
-  | { kind: 'episode_feature'; featureId: 'brinicle_chimney' | 'black_smoker' };
+  | { kind: 'episode_feature'; featureId: 'brinicle_chimney' | 'black_smoker' | 'whalefall_reef' };
 
 interface Snowflake {
   x: number;
@@ -315,6 +316,16 @@ export class OceanRenderer {
       );
     } else if (state.episode?.kind === 'hydrothermal') {
       this._drawHydrothermalEpisode(
+        ctx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time
+      );
+    } else if (state.episode?.kind === 'whalefall') {
+      this._drawWhaleFallEpisode(
         ctx,
         state.episode,
         state.hoveredTarget,
@@ -2619,7 +2630,9 @@ export class OceanRenderer {
       k === 'dumbo' ||
       k === 'sea_star' ||
       k === 'sea_urchin' ||
-      k === 'yeti_crab';
+      k === 'yeti_crab' ||
+      k === 'giant_isopod' ||
+      k === 'osedax_worm';
     if (!isUprightOrRadial) {
       const pitch =
         c.visualPitch ??
@@ -3254,6 +3267,137 @@ export class OceanRenderer {
       ctx.lineTo(-17, -4 + kick);
       ctx.lineTo(-17, 4 + kick);
       ctx.stroke();
+    } else if (k === 'hagfish') {
+      // Sinuous rosy-mauve Deep-Sea Hagfish with whisker barbels & faint slime shimmer
+      ctx.strokeStyle = '#c08497';
+      ctx.lineWidth = 6.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i <= 10; i++) {
+        const px = -24 + i * 4.8;
+        const py = Math.sin(t * 4.2 + i * 0.65) * 4.2;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(244, 162, 184, 0.55)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 10; i++) {
+        const px = -24 + i * 4.8;
+        const py = Math.sin(t * 4.2 + i * 0.65) * 4.2 - 1.4;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // Sensory mouth barbels
+      const headY = Math.sin(t * 4.2 + 6.5) * 4.2;
+      ctx.strokeStyle = '#fda4af';
+      ctx.lineWidth = 1.1;
+      for (let b = -1; b <= 1; b++) {
+        ctx.beginPath();
+        ctx.moveTo(24, headY);
+        ctx.lineTo(30, headY + b * 3.2);
+        ctx.stroke();
+      }
+    } else if (k === 'giant_isopod') {
+      // Armored segmented Giant Deep-Sea Isopod scuttling along the abyssal mud
+      const scuttle = Math.sin(t * 6.5) * 1.4;
+      // 7 pairs of articulated legs
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      for (let leg = -3; leg <= 3; leg++) {
+        const lx = leg * 4.6;
+        ctx.beginPath();
+        ctx.moveTo(lx, 4);
+        ctx.lineTo(lx - 1.5, 10 + (leg % 2 === 0 ? scuttle : -scuttle));
+        ctx.stroke();
+      }
+      // Segmented slate-ivory carapace plates
+      for (let seg = -3; seg <= 3; seg++) {
+        const sx = seg * 4.4;
+        const h = 8.5 - Math.abs(seg) * 0.75;
+        ctx.fillStyle = seg % 2 === 0 ? '#cbd5e1' : '#94a3b8';
+        ctx.beginPath();
+        ctx.ellipse(sx, 0, 4.4, h, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+      // Compound dark eyes & sweeping antennae
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(14, -1.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.quadraticCurveTo(23, -5 + scuttle, 28, -2);
+      ctx.moveTo(16, 1.5);
+      ctx.quadraticCurveTo(22, 5 - scuttle, 26, 4);
+      ctx.stroke();
+    } else if (k === 'rattail_fish') {
+      // Bulbous-headed Abyssal Rattail (Grenadier) with long undulating whip tail & chin barbel
+      const wave = Math.sin(t * 4.6) * 4.5;
+      const bodyGrad = ctx.createLinearGradient(-28, 0, 18, 0);
+      bodyGrad.addColorStop(0, '#475569');
+      bodyGrad.addColorStop(0.55, '#64748b');
+      bodyGrad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(18, -1);
+      ctx.quadraticCurveTo(14, -11, 2, -9);
+      ctx.quadraticCurveTo(-12, -5, -34, wave);
+      ctx.quadraticCurveTo(-12, 5, 4, 8);
+      ctx.quadraticCurveTo(15, 7, 18, -1);
+      ctx.closePath();
+      ctx.fill();
+      // Large dark-adapted abyssal eye & chin barbel
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(10, -2.5, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(10.6, -2.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(13, 6);
+      ctx.lineTo(15, 11);
+      ctx.stroke();
+    } else if (k === 'osedax_worm') {
+      // Crimson feathery Osedax ("Bone-Eating Zombie Worm") with emerald symbiotic roots
+      const sway = Math.sin(t * 2.4) * 3.5;
+      // Green root base anchoring into bone
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.6;
+      for (let r = -1; r <= 1; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 6);
+        ctx.quadraticCurveTo(r * 5, 10, r * 8, 13);
+        ctx.stroke();
+      }
+      // Translucent stalk
+      ctx.strokeStyle = 'rgba(253, 164, 175, 0.78)';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.quadraticCurveTo(sway * 0.5, -2, sway, -10);
+      ctx.stroke();
+      // 4 bright crimson feathery gill plumes
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.1;
+      for (let p = -1.5; p <= 1.5; p += 1) {
+        ctx.beginPath();
+        ctx.moveTo(sway, -10);
+        ctx.quadraticCurveTo(sway + p * 6, -16, sway + p * 8.5, -21 + Math.abs(p) * 1.5);
+        ctx.stroke();
+      }
     }
 
     ctx.restore();
@@ -3741,6 +3885,425 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /**
+   * Renders Episode 5: Abyssal Whale Fall —
+   * Ch 0: Surface epimeletic pod vigil (caring Orcas/False Killer Whales propping up a weakened elder) & serene descent
+   * Ch 1–3: 5-year abyssal time-lapse (scent plume -> intact silhouette fading to ivory skeleton -> crimson Osedax plumes -> sulfophilic reef)
+   */
+  private _drawWhaleFallEpisode(
+    ctx: CanvasRenderingContext2D,
+    ep: WhaleFallState,
+    hoveredTarget: HoveredTarget | null,
+    cameraX: number,
+    cameraDepth: number,
+    pxPerMeter: number,
+    time: number
+  ): void {
+    const baseScreenX = ep.anchorX - cameraX;
+    const carcassY = this.depthToY(ep.carcassDepth, cameraDepth, pxPerMeter);
+    const floorY = this.depthToY(ep.seafloorDepth, cameraDepth, pxPerMeter);
+
+    ctx.save();
+
+    // 1. Chapter 0 — Surface Epimeletic Pod Vigil & Serene Descent
+    if (ep.chapter === 0 && ep.carcassDepth < ep.seafloorDepth - 10) {
+      // Subtle descent trail micro-bubbles once elder starts sinking
+      if (ep.carcassDepth > 12) {
+        for (let b = 0; b < 14; b++) {
+          const bx = baseScreenX + Math.sin(b * 2.1 + time * 1.4) * 58;
+          const by = carcassY - 14 - ((b * 19 + time * 26) % 130);
+          const alpha = Math.max(0.08, 0.42 - ((carcassY - by) / 140) * 0.35);
+          ctx.fillStyle = `rgba(186, 230, 253, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(bx, by, 1.5 + (b % 3) * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Draw caring pod companions (2 flanking/supporting below + 1 sentinel above-left)
+      const podAlpha = Math.max(0, 1 - ep.podSeparation * 1.05);
+      if (podAlpha > 0.03) {
+        const sep = ep.podSeparation;
+        const companions = [
+          { dx: -52 - sep * 185, dy: 28 - sep * 42, scale: 0.72, phase: 0.0, facing: 1 },
+          { dx: 38 + sep * 195, dy: 30 - sep * 36, scale: 0.74, phase: 1.8, facing: 1 },
+          { dx: -115 - sep * 150, dy: -20 - sep * 32, scale: 0.64, phase: 3.1, facing: 1 },
+        ];
+        for (const mate of companions) {
+          this._drawPodCompanion(
+            ctx,
+            baseScreenX + mate.dx,
+            carcassY + mate.dy + Math.sin(time * 1.8 + mate.phase) * 3.5,
+            mate.scale,
+            time + mate.phase,
+            podAlpha
+          );
+        }
+      }
+
+      // Draw the elder whale gently buoyed at the surface, then gliding nose-down into the abyss
+      const sinkTilt = ep.carcassDepth > 12 ? Math.min(0.24, (ep.carcassDepth - 12) / 220) : -0.04;
+      ctx.save();
+      ctx.translate(baseScreenX, carcassY);
+      ctx.rotate(sinkTilt);
+      this._drawElderWhaleBody(ctx, 1, time, true);
+
+      // Gentle final surface breath spout mist while pod lifts the elder
+      if (ep.breathSpoutProgress > 0.05) {
+        const sp = ep.breathSpoutProgress;
+        const mistGrad = ctx.createRadialGradient(84, -22 - sp * 32, 3, 84, -22 - sp * 32, 26 + sp * 22);
+        mistGrad.addColorStop(0, `rgba(224, 248, 255, ${0.58 * sp})`);
+        mistGrad.addColorStop(0.55, `rgba(186, 230, 253, ${0.28 * sp})`);
+        mistGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = mistGrad;
+        ctx.beginPath();
+        ctx.ellipse(84, -22 - sp * 32, 14 + sp * 18, 22 + sp * 24, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else {
+      // 2. Chapters 1–3 — Abyssal Seafloor Whale Fall (5-Year Living Time-Lapse at 2,200 m)
+      const restY = floorY - 12;
+
+      // 2a. Horizontal deep-current chemical scent plume ribbons drawing scavengers upstream
+      if (ep.scentPlumeStrength > 0.04) {
+        const sAlpha = ep.scentPlumeStrength * 0.24;
+        for (let r = 0; r < 4; r++) {
+          ctx.strokeStyle =
+            r % 2 === 0
+              ? `rgba(251, 191, 36, ${sAlpha * (1 - r * 0.16)})`
+              : `rgba(94, 234, 212, ${sAlpha * (1 - r * 0.14)})`;
+          ctx.lineWidth = 10 - r * 1.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          const startY = restY - 12 - r * 14;
+          ctx.moveTo(baseScreenX - 60, startY);
+          ctx.bezierCurveTo(
+            baseScreenX + 90,
+            startY - 18 + Math.sin(time * 0.9 + r) * 10,
+            baseScreenX + 240,
+            startY + 14 + Math.cos(time * 0.8 + r) * 12,
+            baseScreenX + 410,
+            startY - 6 + Math.sin(time * 0.7 + r * 1.4) * 14
+          );
+          ctx.stroke();
+        }
+      }
+
+      // 2b. Nutrient-enriched sediment mound & sulfophilic glow halo on the abyssal mud
+      const haloGrad = ctx.createRadialGradient(baseScreenX, floorY + 2, 14, baseScreenX, floorY + 2, 215);
+      if (ep.sulfideMatGlow > 0.15) {
+        haloGrad.addColorStop(0, `rgba(253, 224, 71, ${0.22 * ep.sulfideMatGlow})`);
+        haloGrad.addColorStop(0.5, `rgba(45, 212, 191, ${0.14 * ep.sulfideMatGlow})`);
+        haloGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      } else {
+        haloGrad.addColorStop(0, 'rgba(180, 120, 72, 0.22)');
+        haloGrad.addColorStop(0.6, 'rgba(71, 85, 105, 0.12)');
+        haloGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      }
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.ellipse(baseScreenX, floorY + 2, 215, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2c. Layer A — Stylized intact whale silhouette (smoothly fades as scavengers strip tissue)
+      if (ep.fleshAlpha > 0.02) {
+        ctx.save();
+        ctx.translate(baseScreenX, restY - 6);
+        this._drawElderWhaleBody(ctx, ep.fleshAlpha, time, false);
+        ctx.restore();
+      }
+
+      // 2d. Layer B — Articulated Ivory Whale Skeleton (cranium, mandible, 13 vertebrae, 11 arched ribs)
+      if (ep.skeletonAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = ep.skeletonAlpha;
+        ctx.translate(baseScreenX, restY);
+
+        // Soft glowing sulfophilic bacterial mat aura along the bones in Chapter 3
+        if (ep.sulfideMatGlow > 0.08) {
+          ctx.shadowColor = `rgba(253, 224, 71, ${0.72 * ep.sulfideMatGlow})`;
+          ctx.shadowBlur = 18 * ep.sulfideMatGlow;
+        }
+
+        // Articulated vertebral column (from tail left x=-126 to neck right x=52)
+        for (let v = 0; v < 13; v++) {
+          const frac = v / 12;
+          const vx = -124 + frac * 176;
+          const vy = -6 - Math.sin(frac * Math.PI) * 14;
+          const vw = 4.2 + frac * 4.5;
+          const vh = 3.5 + frac * 4.8;
+          ctx.fillStyle = ep.sulfideMatGlow > 0.35 ? '#fef9c3' : '#e2e8f0';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(vx, vy, vw, vh, 0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 11 gracefully arched ivory ribs curving down into the abyssal mud
+        ctx.lineCap = 'round';
+        for (let r = 0; r < 11; r++) {
+          const frac = r / 10;
+          const rx = -58 + frac * 106;
+          const archH = 26 + Math.sin(frac * Math.PI) * 20;
+          ctx.strokeStyle = ep.sulfideMatGlow > 0.4 ? '#fef3c7' : '#f1f5f9';
+          ctx.lineWidth = 4.4 - Math.abs(frac - 0.5) * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(rx, -14 - Math.sin(frac * Math.PI) * 8);
+          ctx.quadraticCurveTo(rx + 10, -16 - archH * 0.55, rx + 4, 8);
+          ctx.stroke();
+        }
+
+        // Sculpted cranium, rostrum & curved lower jawbone (right side x=48..134)
+        ctx.fillStyle = ep.sulfideMatGlow > 0.4 ? '#fef3c7' : '#f1f5f9';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(48, -22);
+        ctx.quadraticCurveTo(86, -34, 134, -10);
+        ctx.quadraticCurveTo(100, -4, 52, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Lower mandible resting gently in the silt
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(54, 4);
+        ctx.quadraticCurveTo(92, 11, 128, 3);
+        ctx.stroke();
+
+        // Eye socket recess
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.ellipse(72, -16, 6.5, 4.5, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      }
+
+      // 2e. Layer C — Swaying Crimson Osedax ("Bone-Eating Zombie Worm") Plume Garden
+      if (ep.osedaxBloom > 0.03) {
+        const bloom = ep.osedaxBloom;
+        const plumeAnchors = [
+          { dx: -82, dy: -12, h: 16 },
+          { dx: -54, dy: -24, h: 21 },
+          { dx: -32, dy: -31, h: 24 },
+          { dx: -10, dy: -34, h: 26 },
+          { dx: 14, dy: -33, h: 24 },
+          { dx: 36, dy: -28, h: 22 },
+          { dx: 64, dy: -22, h: 18 },
+          { dx: 96, dy: -14, h: 15 },
+        ];
+        for (let i = 0; i < plumeAnchors.length; i++) {
+          const a = plumeAnchors[i]!;
+          const px = baseScreenX + a.dx;
+          const py = restY + a.dy;
+          const h = a.h * bloom;
+          const sway = Math.sin(time * 2.2 + i * 0.9) * (3.5 * bloom);
+
+          // Tiny emerald acid-root glow at bone contact
+          ctx.fillStyle = `rgba(52, 211, 153, ${0.55 * bloom})`;
+          ctx.beginPath();
+          ctx.arc(px, py + 1, 2.4 * bloom, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Feathery crimson plumes
+          ctx.strokeStyle = `rgba(244, 63, 94, ${0.92 * bloom})`;
+          ctx.lineWidth = 1.9;
+          ctx.lineCap = 'round';
+          for (let f = -1.5; f <= 1.5; f += 1) {
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.quadraticCurveTo(px + sway * 0.5 + f * 3.5, py - h * 0.6, px + sway + f * 6.5, py - h);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 2f. Layer D — Sulfophilic Reef Stage (Year 2–5+ Clams, Golden Mats & Hydrogen Sulfide Shimmer)
+      if (ep.sulfideMatGlow > 0.08) {
+        const sg = ep.sulfideMatGlow;
+
+        // Rising golden-teal chemosynthetic hydrogen sulfide shimmer wisps
+        for (let w = 0; w < 14; w++) {
+          const wx = baseScreenX - 95 + w * 15 + Math.sin(time * 1.3 + w) * 6;
+          const wy = restY - 10 - ((w * 17 + time * 15) % 68);
+          ctx.fillStyle =
+            w % 2 === 0
+              ? `rgba(253, 224, 71, ${0.42 * sg})`
+              : `rgba(94, 234, 212, ${0.34 * sg})`;
+          ctx.beginPath();
+          ctx.arc(wx, wy, 1.7 + (w % 3) * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Pale deep-sea vesicomyid clams nestled along the ribs & jawbone
+        const clamSpots = [-78, -46, -18, 12, 42, 74, 108];
+        for (let c = 0; c < clamSpots.length; c++) {
+          const cx = baseScreenX + clamSpots[c]!;
+          const cy = restY + 6 + (c % 2) * 3;
+          ctx.fillStyle = `rgba(248, 250, 252, ${0.88 * sg})`;
+          ctx.strokeStyle = `rgba(148, 163, 184, ${0.75 * sg})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 7.5, 4.2, (c % 2 === 0 ? -0.18 : 0.18), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Hover highlight when interactive cursor rests on the Whale Fall reef
+      if (hoveredTarget?.kind === 'episode_feature' && hoveredTarget.featureId === 'whalefall_reef') {
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.9)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.ellipse(baseScreenX, restY - 12, 148, 52, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // 3. On-Canvas Cinematic Time-Lapse & Biomass Pill Badge (follows the whale / reef)
+    const badgeY = ep.chapter === 0 ? Math.max(92, carcassY - 82) : floorY - 122;
+    const badgeText =
+      ep.chapter === 0
+        ? `🐋 ${ep.timeLapseLabel}`
+        : `🦴 TIME-LAPSE • ${ep.timeLapseLabel} • ${ep.biomassRemainingPct}% Biomass`;
+    ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
+    const boxW = ctx.measureText(badgeText).width + 20;
+    const boxX = baseScreenX - boxW * 0.5;
+    ctx.fillStyle = 'rgba(14, 12, 26, 0.88)';
+    ctx.strokeStyle = ep.chapter === 3 ? 'rgba(253, 224, 71, 0.78)' : 'rgba(244, 114, 182, 0.74)';
+    ctx.lineWidth = 1.25;
+    this._roundRect(ctx, boxX, badgeY - 13, boxW, 26, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = ep.chapter === 3 ? '#fef08a' : '#fbcfe8';
+    ctx.textAlign = 'center';
+    ctx.fillText(badgeText, baseScreenX, badgeY + 4);
+
+    ctx.restore();
+  }
+
+  /** Renders a sleek caring Orca / False Killer Whale pod companion flanking the elder whale. */
+  private _drawPodCompanion(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    scale: number,
+    t: number,
+    alpha: number
+  ): void {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const flukeWave = Math.sin(t * 2.8) * 6;
+    // Sleek dark obsidian dorsal body
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(46, 0);
+    ctx.quadraticCurveTo(28, -16, -8, -13);
+    ctx.quadraticCurveTo(-34, -8, -56, flukeWave * 0.4);
+    ctx.lineTo(-68, flukeWave - 10);
+    ctx.lineTo(-61, flukeWave);
+    ctx.lineTo(-68, flukeWave + 10);
+    ctx.lineTo(-56, flukeWave * 0.4 + 4);
+    ctx.quadraticCurveTo(-24, 12, 16, 12);
+    ctx.quadraticCurveTo(38, 10, 46, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tall curved dorsal fin
+    ctx.beginPath();
+    ctx.moveTo(4, -12);
+    ctx.quadraticCurveTo(-4, -34, -14, -32);
+    ctx.quadraticCurveTo(-10, -18, -12, -11);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp white Orca eye patch & ventral belly sweep
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.ellipse(27, -4, 6.5, 2.8, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(36, 4);
+    ctx.quadraticCurveTo(8, 13, -18, 7);
+    ctx.quadraticCurveTo(4, 5, 36, 4);
+    ctx.fill();
+
+    // Soft pale-grey saddle patch behind dorsal fin
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(-18, -8, 11, 3.8, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  /** Renders the serene elder whale body (used at the surface vigil and fading cleanly on the abyssal seafloor). */
+  private _drawElderWhaleBody(
+    ctx: CanvasRenderingContext2D,
+    alpha: number,
+    time: number,
+    gentleSwim: boolean
+  ): void {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const fluke = gentleSwim ? Math.sin(time * 1.4) * 5 : 0;
+
+    const grad = ctx.createLinearGradient(-130, -34, 130, 26);
+    grad.addColorStop(0, '#334155');
+    grad.addColorStop(0.5, '#475569');
+    grad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+    ctx.moveTo(128, -4);
+    ctx.quadraticCurveTo(126, -32, 82, -32);
+    ctx.quadraticCurveTo(18, -30, -48, -20);
+    ctx.quadraticCurveTo(-96, -12, -124, fluke * 0.4 - 2);
+    ctx.lineTo(-144, fluke - 18);
+    ctx.lineTo(-132, fluke);
+    ctx.lineTo(-144, fluke + 18);
+    ctx.lineTo(-124, fluke * 0.4 + 6);
+    ctx.quadraticCurveTo(-70, 18, 18, 22);
+    ctx.quadraticCurveTo(96, 22, 128, -4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft silver-blue dorsal highlight & pectoral flipper
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(32, -16, 62, 9, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(34, 12);
+    ctx.quadraticCurveTo(12, 34, -8, 28);
+    ctx.quadraticCurveTo(6, 16, 22, 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Calm closed eye
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(82, -4, 3.5, 0.1, Math.PI - 0.1);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   private _roundRect(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -3935,6 +4498,50 @@ export class OceanRenderer {
       ctx.beginPath();
       ctx.ellipse(cssW * 0.5, cssH - 11, 26, 7, 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (target.featureId === 'whalefall_reef') {
+      // Abyssal Whale Fall Reef: pale ivory ribs, skull, crimson Osedax plumes & golden sulfide shimmer
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, cssH - 12, cssW, 12);
+
+      // Golden chemosynthetic aura
+      const reefGlow = ctx.createRadialGradient(cssW * 0.5, cssH - 16, 4, cssW * 0.5, cssH - 16, 36);
+      reefGlow.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+      reefGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = reefGlow;
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.5, cssH - 16, 36, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ivory arched ribs & skull silhouette
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const rx = 24 + i * 7;
+        ctx.beginPath();
+        ctx.moveTo(rx, cssH - 22);
+        ctx.quadraticCurveTo(rx + 4, cssH - 32, rx + 2, cssH - 11);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(64, cssH - 24);
+      ctx.quadraticCurveTo(78, cssH - 28, 86, cssH - 16);
+      ctx.quadraticCurveTo(76, cssH - 13, 64, cssH - 15);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crimson Osedax plumes blooming on top of ribs
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 1.6;
+      for (const px of [30, 44, 56]) {
+        ctx.beginPath();
+        ctx.moveTo(px, cssH - 26);
+        ctx.lineTo(px - 3, cssH - 36);
+        ctx.moveTo(px, cssH - 26);
+        ctx.lineTo(px + 3, cssH - 36);
+        ctx.stroke();
+      }
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

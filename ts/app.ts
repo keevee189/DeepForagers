@@ -52,10 +52,12 @@ import {
   computeWaterBoilingPoint,
   createBrinicleEpisodeState,
   createHydrothermalEpisodeState,
+  createWhaleFallEpisodeState,
   getEpisodeHazard,
   maybePickRareEpisode,
   stepBrinicleEpisode,
   stepHydrothermalEpisode,
+  stepWhaleFallEpisode,
 } from './episodes.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer, type PortraitTarget } from './renderer.js';
@@ -1154,7 +1156,7 @@ export class SpermWhaleApp {
         triggeredSurprise = true;
       }
     }
-    if (effectiveMode === 'brinicle' || effectiveMode === 'hydrothermal') {
+    if (effectiveMode === 'brinicle' || effectiveMode === 'hydrothermal' || effectiveMode === 'whalefall') {
       this._startEpisodeTrip(effectiveMode, triggeredSurprise);
       return;
     }
@@ -1375,6 +1377,34 @@ export class SpermWhaleApp {
       s.creatures = this._spawnEpisodeWildlife('brinicle', anchorX);
       s.sonarLabel = 'Ice Vision';
       this.audio.playSplash();
+    } else if (episodeId === 'whalefall') {
+      s.seafloorDepth = 2200;
+      s.targetDepth = 2200;
+      s.maxDepthReached = 2200;
+      s.episode = createWhaleFallEpisodeState(anchorX, 2200);
+      s.diveTraceDepths = [6];
+      s.cameraDepth = 12;
+      s.whale = {
+        x: anchorX - 240,
+        depth: 18,
+        angle: 0.05,
+        facing: 1,
+        scale: 1.02,
+        swimFreq: 2.2,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0.1,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.9,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 96,
+        bpm: 48,
+      };
+      s.creatures = this._spawnEpisodeWildlife('whalefall', anchorX);
+      s.sonarLabel = 'Pod Vigil';
+      this.audio.playSplash();
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1406,7 +1436,12 @@ export class SpermWhaleApp {
     }
 
     if (isSurprise) {
-      this._addPopup(anchorX, episodeId === 'brinicle' ? 28 : 2310, '✨ RARE OCEAN DISCOVERY!', '#ffd166');
+      this._addPopup(
+        anchorX,
+        episodeId === 'brinicle' ? 28 : episodeId === 'whalefall' ? 16 : 2310,
+        '✨ RARE OCEAN DISCOVERY!',
+        '#ffd166'
+      );
     }
 
     this._syncMissionHUD();
@@ -1456,6 +1491,18 @@ export class SpermWhaleApp {
       pushItem('icefish', anchorX + 140, 56, -68);
       pushItem('penguin', anchorX + 190, 26, -110);
       pushItem('krill', anchorX - 170, 30, 32);
+    } else if (episodeId === 'whalefall') {
+      // Abyssal whale-fall ecosystem waiting along the 2,200 m seafloor
+      pushItem('sleeper_shark', anchorX + 240, 2145, -34);
+      pushItem('hagfish', anchorX - 145, 2192, 26);
+      pushItem('hagfish', anchorX + 138, 2194, -24);
+      pushItem('rattail_fish', anchorX - 180, 2158, 42);
+      pushItem('rattail_fish', anchorX + 195, 2166, -38);
+      pushItem('giant_isopod', anchorX - 108, 2198, 12);
+      pushItem('giant_isopod', anchorX + 115, 2198, -12);
+      pushItem('osedax_worm', anchorX - 24, 2193, 2);
+      pushItem('osedax_worm', anchorX + 34, 2193, -2);
+      pushItem('vent_octopus', anchorX + 175, 2188, -22);
     } else {
       // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
       for (const [dx, depth, vx] of [
@@ -1520,6 +1567,44 @@ export class SpermWhaleApp {
           'Slow benthic sea stars and urchins caught inside the frost web become coated in crystalline ice halos, while our swift Weddell Seal and swimming fish glide cleanly above it!'
         );
       }
+    } else if (ep.kind === 'whalefall') {
+      if (chapter === 0) {
+        this._setStory(
+          '🐋',
+          'WHALE FALL CH 1/4 • SURFACE POD VIGIL (DAY 1)',
+          'Caring Pod Mates Prop Up a Weakened Elder for a Final Breath',
+          'In real polar oceans, Orcas, False Killer Whales, and Sperm Whales exhibit epimeletic ("caregiving") behavior—gently supporting a failing pod member at the surface before letting it slip peacefully toward the abyss.'
+        );
+      } else if (chapter === 1) {
+        this.audio.playVentRumble();
+        this._addPopup(ep.anchorX, ep.seafloorDepth - 28, 'WEEKS 1–6 • 2,000 YEARS OF FOOD! 🦈', '#fbcfe8');
+        this._setStory(
+          '🦈',
+          'WHALE FALL CH 2/4 • MOBILE SCAVENGERS (WEEKS 1–6)',
+          'One Giant Delivers 2,000 Years of Food to the Barren Abyss!',
+          'Resting at 2,200 m (221 atm), scent ribbons drift down-current—drawing Sleeper Sharks, knot-tying Hagfish, Rattail Fish, and Giant Deep-Sea Isopods across miles of pitch-black seabed!'
+        );
+      } else if (chapter === 2) {
+        this.audio.playMineralShimmer();
+        this._emitSparkles(ep.anchorX, ep.seafloorDepth - 10, '#f43f5e', 20);
+        this._addPopup(ep.anchorX, ep.seafloorDepth - 30, 'MONTHS 2–12 • OSEDAX BONE-EATERS! 🌺', '#fda4af');
+        this._setStory(
+          '🌺',
+          'WHALE FALL CH 3/4 • BONE-EATER BLOOM (MONTHS 2–12)',
+          'Crimson "Zombie Worms" Eat Solid Bone Without a Mouth!',
+          'Once the articulated ivory skeleton is bare, feathery red Osedax worms sprout across the ribs and spine—sending acid-secreting green roots and symbiotic bacteria deep into bone lipids!'
+        );
+      } else {
+        this.audio.playMineralShimmer();
+        this._emitSparkles(ep.anchorX, ep.seafloorDepth - 12, '#fde047', 22);
+        this._addPopup(ep.anchorX, ep.seafloorDepth - 32, 'YEAR 5+ • SULFOPHILIC REEF! ✨', '#fef08a');
+        this._setStory(
+          '✨',
+          'WHALE FALL CH 4/4 • SULFOPHILIC REEF (YEARS 2–5+)',
+          'A Glowing Chemosynthetic Deep-Sea City for 50+ Years!',
+          'Five years later, anaerobic bacteria convert deep bone marrow into hydrogen sulfide—powering glowing golden-white mats, deep-sea clams, crabs, and octopuses with zero sunlight!'
+        );
+      }
     } else {
       if (chapter === 0) {
         this._setStory(
@@ -1571,11 +1656,18 @@ export class SpermWhaleApp {
       this.dom.missionBadge.textContent = `RARE EPISODE • CH ${chNum}/4`;
       this.dom.missionTitle.textContent = meta.title;
       this.dom.missionPreyEmoji.textContent = meta.emoji;
-      this.dom.missionPreyLabel.textContent = ep.kind === 'brinicle' ? 'Plume Physics' : 'Vent Physics';
+      this.dom.missionPreyLabel.textContent =
+        ep.kind === 'brinicle'
+          ? 'Plume Physics'
+          : ep.kind === 'whalefall'
+            ? 'Time-Lapse Stage'
+            : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
-          : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+          : ep.kind === 'whalefall'
+            ? `${ep.timeLapseLabel}`
+            : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       this.dom.missionCaughtRow.classList.add('hidden');
       const targetD = ep.kind === 'brinicle' ? ep.shelfDepth : ep.seafloorDepth;
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
@@ -2836,7 +2928,11 @@ export class SpermWhaleApp {
     const targetCam = s.episode
       ? s.episode.kind === 'brinicle'
         ? 38
-        : Math.min(2360, Math.max(2280, w.depth + 14))
+        : s.episode.kind === 'whalefall'
+          ? s.episode.chapter === 0
+            ? Math.max(12, s.episode.carcassDepth)
+            : s.episode.seafloorDepth - 38
+          : Math.min(2360, Math.max(2280, w.depth + 14))
       : Math.max(0, w.depth);
     s.cameraDepth += (targetCam - s.cameraDepth) * Math.min(1, dt * 4.5);
 
@@ -2852,6 +2948,51 @@ export class SpermWhaleApp {
 
     w.facing = 1;
     w.upsideDown = false;
+
+    if (ep.kind === 'whalefall') {
+      const res = stepWhaleFallEpisode(ep, dt);
+      const goalX =
+        ep.chapter === 0
+          ? ep.anchorX - 260 + Math.sin(s.time * 0.35) * 32
+          : ep.anchorX - 220 + Math.sin(s.time * 0.35) * 48;
+      const goalDepth =
+        ep.chapter === 0
+          ? Math.max(16, ep.carcassDepth - 14)
+          : ep.seafloorDepth - 58 + Math.sin(s.time * 0.45) * 10;
+      const goalAngle =
+        ep.chapter === 0 && ep.carcassDepth > 12
+          ? 0.28
+          : Math.cos(s.time * 0.45) * 0.08;
+      w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
+      w.depth += (goalDepth - w.depth) * Math.min(1, dt * 2.2);
+      w.angle += (goalAngle - w.angle) * Math.min(1, dt * 2.4);
+      w.swimFreq = 2.4;
+
+      const targetBpm = computeTargetBpm(w.depth);
+      w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2);
+      w.lungVolume += (Math.max(0.14, 1 - w.depth / 120) - w.lungVolume) * Math.min(1, dt * 2);
+      w.oxygen = Math.max(32, w.oxygen - dt * 0.18);
+      s.sonarLabel = ep.chapter === 0 ? 'Pod Vigil' : ep.timeLapseLabel;
+
+      this.episodeAudioTimer += dt;
+      if (ep.chapter >= 1 && this.episodeAudioTimer >= 11) {
+        this.episodeAudioTimer = 0;
+        this.audio.playMineralShimmer();
+      }
+
+      if (res.settledNow) {
+        this._emitSparkles(ep.anchorX, ep.seafloorDepth - 4, '#cbd5e1', 20);
+      }
+      if (res.chapterChanged) {
+        this._announceEpisodeChapter(ep.chapter);
+      }
+      this._syncMissionHUD();
+      if (res.justCompleted) {
+        s.phase = 'COMPLETE';
+        this._showCompleteModal();
+      }
+      return;
+    }
 
     if (ep.kind === 'brinicle') {
       const res = stepBrinicleEpisode(ep, dt);
@@ -4278,7 +4419,11 @@ export class SpermWhaleApp {
       this.dom.completeSummary.textContent = meta.scienceHook;
       this.dom.sumDepth.textContent = ep.kind === 'brinicle' ? `${ep.shelfDepth} m` : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
-        ep.kind === 'brinicle' ? '-6.2°C Brine Icicle' : '380°C • 241 atm';
+        ep.kind === 'brinicle'
+          ? '-6.2°C Brine Icicle'
+          : ep.kind === 'whalefall'
+            ? '5-Year Abyssal Reef'
+            : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
       this.dom.completeOverlay.classList.remove('hidden');
       return;

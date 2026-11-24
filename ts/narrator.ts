@@ -15,6 +15,10 @@ export type NarrationCueId =
   | 'hydrothermal_ch1'
   | 'hydrothermal_ch2'
   | 'hydrothermal_ch3'
+  | 'whalefall_ch0'
+  | 'whalefall_ch1'
+  | 'whalefall_ch2'
+  | 'whalefall_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -125,6 +129,32 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'major',
     text: 'No photon of sunlight ever penetrates here. Chemosynthesis—converting toxic hydrogen sulfide into living energy—powers an entire polar oasis.',
     clipPath: 'audio/narration/hydrothermal_ch3.wav',
+  },
+
+  // Episode 3 — Abyssal Whale Fall
+  whalefall_ch0: {
+    id: 'whalefall_ch0',
+    priority: 'major',
+    text: 'At the sunlit surface, pod mates gently prop up a weakened elder for one final breath—a documented act of cetacean compassion before it slips silently into the abyss.',
+    clipPath: 'audio/narration/whalefall_ch0.wav',
+  },
+  whalefall_ch1: {
+    id: 'whalefall_ch1',
+    priority: 'major',
+    text: 'Two thousand two hundred meters down, one whale delivers two thousand years of marine snow—drawing sleeper sharks, knot-tying hagfish, rattails, and giant isopods across the dark seabed.',
+    clipPath: 'audio/narration/whalefall_ch1.wav',
+  },
+  whalefall_ch2: {
+    id: 'whalefall_ch2',
+    priority: 'major',
+    text: 'Months later, crimson feathery Osedax—mouthless bone-eating zombie worms—bloom across the ivory skeleton, using acid-secreting roots and symbiotic bacteria to unlock deep bone lipids.',
+    clipPath: 'audio/narration/whalefall_ch2.wav',
+  },
+  whalefall_ch3: {
+    id: 'whalefall_ch3',
+    priority: 'major',
+    text: 'Five years on, anaerobic bacteria convert marrow lipids into hydrogen sulfide—powering a glowing chemosynthetic reef of clams, crabs, and octopuses that can thrive for fifty years.',
+    clipPath: 'audio/narration/whalefall_ch3.wav',
   },
 
   // Core Polar Deep Diver Launches

@@ -77,10 +77,12 @@ import {
   computeWaterBoilingPoint,
   createBrinicleEpisodeState,
   createHydrothermalEpisodeState,
+  createWhaleFallEpisodeState,
   getEpisodeHazard,
   maybePickRareEpisode,
   stepBrinicleEpisode,
   stepHydrothermalEpisode,
+  stepWhaleFallEpisode,
 } from '../ts/episodes.js';
 import type { CreatureInstance, PreyInstance, WhaleState, WildlifeItem } from '../ts/types.js';
 

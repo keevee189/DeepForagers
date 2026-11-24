@@ -107,6 +107,7 @@ const VALID_DIVER_SPECIES: ReadonlySet<string> = new Set([
 const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'brinicle',
   'hydrothermal',
+  'whalefall',
 ]);
 
 const DIVER_LABELS: Record<DiverSpecies, string> = {
@@ -155,7 +156,9 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
     const epTitle =
       snapshot.episodeKind === 'brinicle'
         ? 'The Antarctic Brinicle'
-        : 'Black Smokers & Yeti Crabs';
+        : snapshot.episodeKind === 'whalefall'
+          ? 'Abyssal Whale Fall'
+          : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -181,6 +184,14 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
       'How can liquid water be colder than ice?',
       'Why does the super-salty brine sink?',
       'Can sea stars escape the freezing icicle?',
+    ];
+  }
+
+  if (snapshot.entityId === 'whalefall_reef') {
+    return [
+      'Why do whales prop up weak pod members?',
+      'How do Osedax worms eat solid bone?',
+      'How can one whale feed the abyss for 50 years?',
     ];
   }
 

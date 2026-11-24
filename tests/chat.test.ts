@@ -83,6 +83,7 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       makeSnapshot({ entityKind: 'creature', entityId: 'yeti_crab' }),
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'brinicle_chimney' }),
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'black_smoker' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'whalefall_reef', episodeKind: 'whalefall' }),
     ];
 
     for (const snap of scenarios) {
@@ -95,6 +96,7 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
 
     assert.ok(getStarterChips(scenarios[7]!)[0].includes('380°C'));
     assert.ok(getStarterChips(scenarios[6]!)[0].toLowerCase().includes('colder than ice'));
+    assert.ok(getStarterChips(scenarios[8]!)[1].includes('Osedax'));
   });
 
   it('validates POST /api/chat payloads and rejects empty, oversized, or incomplete inputs', () => {
