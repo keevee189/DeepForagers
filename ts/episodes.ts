@@ -2,6 +2,7 @@
 
 import type {
   BrinicleState,
+  DivePhase,
   DiverSpecies,
   EpisodeHazard,
   EpisodeState,
@@ -28,6 +29,7 @@ export interface EpisodeMeta {
   accentColor: string;
   recommendedDiver: DiverSpecies;
   chapters: readonly [string, string, string, string];
+  chapterBoundariesSec: readonly [number, number, number];
   scienceHook: string;
   featureFact: EpisodeFeatureFact;
 }
@@ -43,6 +45,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     accentColor: '#74f2ff',
     recommendedDiver: 'weddell',
     chapters: ['Brine Reject', 'Ice Chimney', 'Seabed Touch', 'Frost Web'],
+    chapterBoundariesSec: [18, 44, 62],
     scienceHook:
       'Salt lowers water’s freezing point! Super-cold -6.2°C brine sinks and flash-freezes an underwater icicle to the seabed.',
     featureFact: {
@@ -64,6 +67,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     accentColor: '#f59e0b',
     recommendedDiver: 'seal',
     chapters: ['Rift Descent', '380°C Plume', 'Yeti Farm', 'No-Sun Life'],
+    chapterBoundariesSec: [16, 38, 64],
     scienceHook:
       'Under 241 atm crushing weight, 380°C volcanic water cannot boil! Fluffy Yeti Crabs farm bacteria with zero sunlight.',
     featureFact: {
@@ -85,6 +89,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     accentColor: '#f472b6',
     recommendedDiver: 'whale',
     chapters: ['Pod Vigil', 'Weeks: Feast', 'Months: Osedax', 'Year 5: Reef'],
+    chapterBoundariesSec: [24, 48, 72],
     scienceHook:
       'After a pod’s final farewell at the surface, one sinking whale delivers 2,000 years of food to the abyss—feeding a hidden reef for 50+ years!',
     featureFact: {
@@ -503,4 +508,120 @@ export function maybePickRareEpisode(
   if (diver === 'seal') return 'hydrothermal';
   if (diver === 'whale') return rng() < 0.5 ? 'whalefall' : 'hydrothermal';
   return null;
+}
+
+export interface EpisodeProgressSnapshot {
+  fraction: number;
+  percent: number;
+  chapterTicksPct: readonly [number, number, number];
+}
+
+/**
+ * Computes clamped episode completion progress (0..1 / 0..100%) and normalized
+ * chapter boundary percentages for the full-width bottom timeline bar.
+ */
+export function computeEpisodeProgress(ep: EpisodeState): EpisodeProgressSnapshot {
+  const duration = ep.duration > 0 ? ep.duration : 1;
+  const fraction = Math.max(0, Math.min(1, ep.elapsed / duration));
+  const [c1, c2, c3] = EPISODE_CATALOG[ep.kind].chapterBoundariesSec;
+  return {
+    fraction,
+    percent: Number((fraction * 100).toFixed(2)),
+    chapterTicksPct: [
+      Number(((c1 / duration) * 100).toFixed(2)),
+      Number(((c2 / duration) * 100).toFixed(2)),
+      Number(((c3 / duration) * 100).toFixed(2)),
+    ],
+  };
+}
+
+export interface DiveProgressInput {
+  diver: DiverSpecies;
+  phase: DivePhase;
+  phaseTimer: number;
+  depth: number;
+  targetDepth: number;
+  maxDepthReached: number;
+  sleepDepth: number;
+  isSleepDive: boolean;
+  huntDuration: number;
+  currentStopIndex: number;
+  totalStops: number;
+}
+
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+
+/**
+ * Computes clamped completion progress (0..1 / 0..100%) across any regular
+ * Polar Deep Diver expedition (foraging dives and REM sleep dives) aligned
+ * with the phase bands: Surface Prep [0..16%], Descent [16..42%],
+ * Foraging/Sleep [42..80%], and Ascent & Recovery [80..100%].
+ */
+export function computeDiveProgress(input: DiveProgressInput): EpisodeProgressSnapshot {
+  const {
+    diver,
+    phase,
+    phaseTimer,
+    depth,
+    targetDepth,
+    maxDepthReached,
+    sleepDepth,
+    isSleepDive,
+    huntDuration,
+    currentStopIndex,
+    totalStops,
+  } = input;
+
+  let fraction = 0;
+  if (phase === 'IDLE') {
+    fraction = 0;
+  } else if (phase === 'COMPLETE') {
+    fraction = 1;
+  } else if (phase === 'BREACHING') {
+    const dur = diver === 'seal' ? 2.2 : 3.8;
+    fraction = 0.05 * clamp01(phaseTimer / dur);
+  } else if (phase === 'BREATHING') {
+    const skipsBreaching =
+      (isSleepDive && diver === 'whale') || diver === 'weddell' || diver === 'narwhal';
+    const start = skipsBreaching ? 0 : 0.05;
+    const isCalmSleep = isSleepDive && diver !== 'seal';
+    const dur = diver === 'seal' || diver === 'weddell' ? 4.4 : isCalmSleep ? 3.4 : 5.2;
+    fraction = start + (0.12 - start) * clamp01(phaseTimer / dur);
+  } else if (phase === 'FLUKING') {
+    const dur = diver === 'seal' ? 2.1 : 2.5;
+    fraction = 0.12 + 0.04 * clamp01(phaseTimer / dur);
+  } else if (phase === 'DESCENDING') {
+    const goalDepth = Math.max(
+      10,
+      isSleepDive ? sleepDepth : targetDepth > 0 ? targetDepth : maxDepthReached
+    );
+    fraction = 0.16 + 0.26 * clamp01(depth / goalDepth);
+  } else if (phase === 'SLEEPING') {
+    const sleepDur =
+      diver === 'narwhal' ? 5.6 : diver === 'weddell' ? 5.2 : diver === 'seal' ? 5.5 : 6.5;
+    fraction = 0.42 + 0.38 * clamp01(phaseTimer / sleepDur);
+  } else if (phase === 'REPOSITIONING' || phase === 'HUNTING') {
+    const stopCount = Math.max(1, totalStops);
+    const stopIdx = Math.min(stopCount - 1, Math.max(0, currentStopIndex));
+    const sliceStart = 0.42 + (0.38 * stopIdx) / stopCount;
+    const sliceSpan = 0.38 / stopCount;
+    const withinStop =
+      phase === 'REPOSITIONING'
+        ? 0.35 * clamp01(phaseTimer / 3.5)
+        : 0.35 + 0.65 * clamp01(phaseTimer / Math.max(1, huntDuration));
+    fraction = sliceStart + sliceSpan * withinStop;
+  } else if (phase === 'ASCENDING') {
+    const peakDepth = Math.max(10, maxDepthReached, sleepDepth);
+    fraction = 0.8 + 0.14 * clamp01(1 - Math.max(0, depth) / peakDepth);
+  } else if (phase === 'SURFACING') {
+    const dur = isSleepDive ? 2.6 : 3.8;
+    fraction = 0.94 + 0.06 * clamp01(phaseTimer / dur);
+  }
+
+  fraction = clamp01(fraction);
+  return {
+    fraction,
+    percent: Number((fraction * 100).toFixed(2)),
+    chapterTicksPct: [16, 42, 80],
+  };
 }

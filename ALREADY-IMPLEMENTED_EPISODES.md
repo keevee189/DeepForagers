@@ -70,3 +70,18 @@ Every chat request includes a structured snapshot of what is happening on screen
 - Unified Node.js server allowlist & PWA headers (`/manifest.webmanifest`, `/sw.js`, `/pwa.js`, `/fonts/*`, `/icons/*`, keeping `/.env` `404`): [`ts/server.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/server.ts)
 - Frontend manifest tags, SW registration, conditional top-bar `#btn-install` button (`beforeinstallprompt`/`appinstalled`), and `online`/`offline` **Ask Gemini** sync: [`index.html`](file:///home/vijay/work/Antigravity/DeepForagers/index.html), [`ts/icons.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/icons.ts), [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts)
 - Unit & HTTP integration tests: [`tests/pwa.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/pwa.test.ts)
+
+---
+
+### Episode 5: Abyssal Whale Fall — *A 50-Year Deep-Sea City Born From One Giant*
+
+#### Concept & Living Time-Lapse Beats
+- **4-Chapter Arc (`0 → 2,200 m`, `221 atm`, `~96 s`)**: Opens at the polar surface with *epimeletic* (caregiving) pod mates buoying a weakened elder whale for a final breath before parting into twilight, then advances a 5-year ecological time-lapse across mobile scavengers (**Sleeper Sharks**, knot-tying **Hagfish**, **Rattail Fish**, **Giant Deep-Sea Isopods**), crimson feathered **Osedax ("Zombie") Bone-Eating Worms**, and glowing chemosynthetic sulfophilic reefs.
+- **Interactive Clicking & AI Exploration**: Clicking the Whale Fall pod/reef opens the custom **Whale Fall** Fact Card and mini-portrait (`whalefall_reef`) with 3 tailored Gemini starter questions; all 4 new seafloor species also populate the Polar Field Guide and spawn with species-calibrated steering tiers (`KIND_TEMPERAMENT_TIER`).
+
+#### Implemented In
+- Episode state machine, 4-chapter lifecycle & seabed hazard bounds: [`ts/types.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/types.ts), [`ts/episodes.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/episodes.ts) (`createWhaleFallEpisodeState`, `stepWhaleFallEpisode`)
+- Surface pod vigil, skeleton cross-fade, *Osedax* bloom & sulfophilic mats renderer: [`ts/renderer.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/renderer.ts) (`_drawWhaleFallEpisode`, `renderEntityPortrait`)
+- Scavenger species catalog, temperament tiers & Gemini context: [`ts/data.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/data.ts), [`ts/steering.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/steering.ts), [`ts/chatContext.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/chatContext.ts)
+- Clickable hitbox, `E` cycling, story cues, 3-column Episode Grid & unit tests: [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts), [`index.html`](file:///home/vijay/work/Antigravity/DeepForagers/index.html), [`styles.css`](file:///home/vijay/work/Antigravity/DeepForagers/styles.css), [`tests/simulation.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/simulation.test.ts), [`tests/chat.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/chat.test.ts)
+- Documentary cues (`whalefall_ch0`–`whalefall_ch3`) in [`ts/narrator.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/narrator.ts) play via Web Speech fallback until studio `.wav` clips are generated via `npm run generate:narration`.

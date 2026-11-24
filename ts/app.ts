@@ -49,6 +49,8 @@ import {
 import {
   EPISODE_CATALOG,
   computeBrineDensityExcess,
+  computeDiveProgress,
+  computeEpisodeProgress,
   computeWaterBoilingPoint,
   createBrinicleEpisodeState,
   createHydrothermalEpisodeState,
@@ -110,6 +112,11 @@ interface DomRefs {
   whaleMarker: HTMLElement;
   targetMarker: HTMLElement;
   targetMarkerLabel: HTMLElement;
+  episodeProgressRail: HTMLElement;
+  episodeProgressFill: HTMLElement;
+  epTick1: HTMLElement;
+  epTick2: HTMLElement;
+  epTick3: HTMLElement;
   valOxygen: HTMLElement;
   barOxygen: HTMLElement;
   valBpm: HTMLElement;
@@ -296,6 +303,7 @@ export class SpermWhaleApp {
   private chatSpeechToken = 0;
   private traceSampleTimer = 0;
   private episodeAudioTimer = 0;
+  private tripMaxProgressPct = 0;
   private speedMultiplier = 1;
   private readonly speeds: readonly number[] = [1, 1.5, 2];
   private speedIdx = 0;
@@ -414,6 +422,11 @@ export class SpermWhaleApp {
       whaleMarker: requireElement('whale-marker'),
       targetMarker: requireElement('target-marker'),
       targetMarkerLabel: requireElement('target-marker-label'),
+      episodeProgressRail: requireElement('episode-progress-rail'),
+      episodeProgressFill: requireElement('episode-progress-fill'),
+      epTick1: requireElement('ep-tick-1'),
+      epTick2: requireElement('ep-tick-2'),
+      epTick3: requireElement('ep-tick-3'),
       valOxygen: requireElement('val-oxygen'),
       barOxygen: requireElement('bar-oxygen'),
       valBpm: requireElement('val-bpm'),
@@ -946,8 +959,9 @@ export class SpermWhaleApp {
         this.dom.btnNewDive.click();
       } else if (key === 'e') {
         this.audio.init();
-        const nextEp: RareEpisodeId =
-          this.state.episode?.kind === 'brinicle' ? 'hydrothermal' : 'brinicle';
+        const epOrder: readonly RareEpisodeId[] = ['brinicle', 'hydrothermal', 'whalefall'];
+        const curIdx = this.state.episode ? epOrder.indexOf(this.state.episode.kind) : -1;
+        const nextEp: RareEpisodeId = epOrder[(curIdx + 1) % epOrder.length];
         this.selectedEpisode = nextEp;
         this._setExperienceTab('episodes');
         this.dom.welcomeOverlay.classList.add('hidden');
@@ -1168,7 +1182,9 @@ export class SpermWhaleApp {
     const { preyData, depth, stops, isSleepDive, sleepDepth } = pickRandomTrip(effectiveMode, diver);
     const s = this.state;
 
+    this.tripMaxProgressPct = 0;
     s.episode = null;
+    this._syncEpisodeProgressBar();
     s.diver = diver;
     this._applyDiverUI(diver);
 
@@ -1322,6 +1338,7 @@ export class SpermWhaleApp {
 
     this.traceSampleTimer = 0;
     this.episodeAudioTimer = 0;
+    this.tripMaxProgressPct = 0;
     this.heroVx = 0;
     this.heroVDepth = 0;
     s.hoveredTarget = null;
@@ -1445,6 +1462,7 @@ export class SpermWhaleApp {
     }
 
     this._syncMissionHUD();
+    this._syncEpisodeProgressBar();
     this._announceEpisodeChapter(0);
   }
 
@@ -1573,7 +1591,7 @@ export class SpermWhaleApp {
           '🐋',
           'WHALE FALL CH 1/4 • SURFACE POD VIGIL (DAY 1)',
           'Caring Pod Mates Prop Up a Weakened Elder for a Final Breath',
-          'In real polar oceans, Orcas, False Killer Whales, and Sperm Whales exhibit epimeletic ("caregiving") behavior—gently supporting a failing pod member at the surface before letting it slip peacefully toward the abyss.'
+          'In real polar oceans, Sperm Whales—alongside Orcas and Pilot Whales—exhibit epimeletic ("caregiving") behavior—gently supporting a failing pod member at the surface before letting it slip peacefully toward the abyss.'
         );
       } else if (chapter === 1) {
         this.audio.playVentRumble();
@@ -1961,6 +1979,17 @@ export class SpermWhaleApp {
       if (Math.abs(worldX - ep.anchorX) < 64 && cy >= floorY - 165 && cy <= floorY + 24) {
         return { kind: 'episode_feature', featureId: 'black_smoker' };
       }
+    } else if (s.episode?.kind === 'whalefall') {
+      const ep = s.episode;
+      const centerY =
+        ep.chapter === 0
+          ? this.renderer.depthToY(ep.carcassDepth, s.cameraDepth, this.pxPerMeter)
+          : this.renderer.depthToY(ep.seafloorDepth, s.cameraDepth, this.pxPerMeter) - 24;
+      const dxEp = (worldX - ep.anchorX) / 148;
+      const dyEp = (cy - centerY) / 56;
+      if (dxEp * dxEp + dyEp * dyEp <= 1) {
+        return { kind: 'episode_feature', featureId: 'whalefall_reef' };
+      }
     }
 
     // Check active hero diver (Bull Sperm Whale or Bull Elephant Seal) in rotated local body coordinates
@@ -2123,7 +2152,8 @@ export class SpermWhaleApp {
 
   private _buildChatSnapshot(data: FactPopupData): ChatEntitySnapshot {
     const s = this.state;
-    const depth = Math.max(0, Math.round(s.whale.depth));
+    const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : s.whale.depth;
+    const depth = Math.max(0, Math.round(rawDepth));
     const temp = s.episode ? s.episode.localTempC : computeOceanTemperature(depth);
     const episodeChapter = s.episode
       ? EPISODE_CATALOG[s.episode.kind].chapters[s.episode.chapter] ?? null
@@ -2951,27 +2981,48 @@ export class SpermWhaleApp {
 
     if (ep.kind === 'whalefall') {
       const res = stepWhaleFallEpisode(ep, dt);
-      const goalX =
-        ep.chapter === 0
-          ? ep.anchorX - 260 + Math.sin(s.time * 0.35) * 32
-          : ep.anchorX - 220 + Math.sin(s.time * 0.35) * 48;
-      const goalDepth =
-        ep.chapter === 0
-          ? Math.max(16, ep.carcassDepth - 14)
-          : ep.seafloorDepth - 58 + Math.sin(s.time * 0.45) * 10;
-      const goalAngle =
-        ep.chapter === 0 && ep.carcassDepth > 12
-          ? 0.28
-          : Math.cos(s.time * 0.45) * 0.08;
-      w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
-      w.depth += (goalDepth - w.depth) * Math.min(1, dt * 2.2);
-      w.angle += (goalAngle - w.angle) * Math.min(1, dt * 2.4);
-      w.swimFreq = 2.4;
 
+      if (ep.chapter === 0 && ep.elapsed < 11) {
+        // Chapter 0 Surface Vigil: stay calmly beside the pod near the surface
+        const goalX = ep.anchorX - 255 + Math.sin(s.time * 0.35) * 22;
+        const goalDepth = 18 + Math.sin(s.time * 0.5) * 2;
+        const goalAngle = Math.cos(s.time * 0.5) * 0.04;
+        w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
+        w.depth += (goalDepth - w.depth) * Math.min(1, dt * 2.0);
+        w.angle += (goalAngle - w.angle) * Math.min(1, dt * 2.2);
+      } else if (ep.chapter === 0) {
+        // Pod parts gently after final breath: Mr. Bull Sperm Whale banks away near surface
+        const goalX = ep.anchorX - 270 - ep.podSeparation * 380;
+        const goalDepth = 16;
+        w.x += (goalX - w.x) * Math.min(1, dt * 1.6);
+        w.depth += (goalDepth - w.depth) * Math.min(1, dt * 2.0);
+        w.angle += (-0.08 - w.angle) * Math.min(1, dt * 2.2);
+      } else if (ep.chapter < 3 || ep.elapsed < 76) {
+        // Chapters 1–2 & early Ch 3: keep Hero diver off-frame near surface so abyssal life shines
+        w.x = ep.anchorX - 660;
+        w.depth = 16;
+        w.angle = 0;
+      } else {
+        // Year 5+ Reef cameo: one serene passing Sperm Whale glides smoothly across upper water
+        const cameoT = Math.min(1, (ep.elapsed - 76) / 19);
+        const cameoX = ep.anchorX - 660 + cameoT * 1340;
+        const cameoDepth = ep.seafloorDepth - 86 + Math.sin(s.time * 0.4) * 5;
+        if (w.depth < ep.seafloorDepth - 200) {
+          w.x = cameoX;
+          w.depth = cameoDepth;
+          w.angle = 0.02;
+        } else {
+          w.x += (cameoX - w.x) * Math.min(1, dt * 4);
+          w.depth += (cameoDepth - w.depth) * Math.min(1, dt * 3);
+          w.angle += (Math.cos(s.time * 0.4) * 0.04 - w.angle) * Math.min(1, dt * 3);
+        }
+      }
+
+      w.swimFreq = ep.chapter === 0 ? 2.1 : 2.5;
       const targetBpm = computeTargetBpm(w.depth);
       w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2);
       w.lungVolume += (Math.max(0.14, 1 - w.depth / 120) - w.lungVolume) * Math.min(1, dt * 2);
-      w.oxygen = Math.max(32, w.oxygen - dt * 0.18);
+      w.oxygen = ep.chapter < 3 ? 96 : Math.max(42, w.oxygen - dt * 0.22);
       s.sonarLabel = ep.chapter === 0 ? 'Pod Vigil' : ep.timeLapseLabel;
 
       this.episodeAudioTimer += dt;
@@ -4483,7 +4534,8 @@ export class SpermWhaleApp {
     const s = this.state;
     const w = s.whale;
     const isSeal = s.diver === 'seal';
-    const depth = Math.max(0, Math.round(w.depth));
+    const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : w.depth;
+    const depth = Math.max(0, Math.round(rawDepth));
 
     this.dom.depthValue.textContent = depth.toLocaleString();
     const zone = getZoneForDepth(depth);
@@ -4551,6 +4603,59 @@ export class SpermWhaleApp {
     this.dom.mobZone.textContent = shortZone;
 
     this._syncPhaseStepper();
+    this._syncEpisodeProgressBar();
+  }
+
+  private _syncEpisodeProgressBar(): void {
+    const s = this.state;
+    const ep = s.episode;
+    const rail = this.dom.episodeProgressRail;
+    if (!this.started || (!ep && s.phase === 'IDLE')) {
+      rail.classList.add('hidden');
+      this.dom.episodeProgressFill.style.width = '0%';
+      rail.setAttribute('aria-valuenow', '0');
+      rail.dataset.progressZero = 'true';
+      delete rail.dataset.theme;
+      return;
+    }
+
+    let progress: { percent: number; chapterTicksPct: readonly [number, number, number] };
+    let theme: string;
+    if (ep) {
+      progress = computeEpisodeProgress(ep);
+      theme = ep.kind;
+    } else {
+      const activeStop = s.foragingStops[s.currentStopIndex];
+      const huntDur = activeStop ? activeStop.huntDuration : s.huntDuration || 5.5;
+      const raw = computeDiveProgress({
+        diver: s.diver,
+        phase: s.phase,
+        phaseTimer: s.phaseTimer,
+        depth: s.whale.depth,
+        targetDepth: s.targetDepth,
+        maxDepthReached: s.maxDepthReached,
+        sleepDepth: s.sleepDepth,
+        isSleepDive: s.isSleepDive,
+        huntDuration: huntDur,
+        currentStopIndex: s.currentStopIndex,
+        totalStops: s.foragingStops.length,
+      });
+      this.tripMaxProgressPct = Math.max(this.tripMaxProgressPct, raw.percent);
+      progress = {
+        percent: this.tripMaxProgressPct,
+        chapterTicksPct: raw.chapterTicksPct,
+      };
+      theme = s.diver;
+    }
+
+    rail.classList.remove('hidden');
+    rail.dataset.theme = theme;
+    rail.dataset.progressZero = String(progress.percent <= 0.1);
+    this.dom.episodeProgressFill.style.width = `${progress.percent}%`;
+    rail.setAttribute('aria-valuenow', String(Math.round(progress.percent)));
+    this.dom.epTick1.style.left = `${progress.chapterTicksPct[0]}%`;
+    this.dom.epTick2.style.left = `${progress.chapterTicksPct[1]}%`;
+    this.dom.epTick3.style.left = `${progress.chapterTicksPct[2]}%`;
   }
 
   private _syncPhaseStepper(): void {

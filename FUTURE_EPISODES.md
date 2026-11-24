@@ -70,46 +70,9 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-## Episode 5: Abyssal Whale Fall — *A 50-Year Deep-Sea City Born From One Giant*
-
-- **Region & Depth**: Polar Surface (`0 → 200 m`) down to Pitch-Black Abyssal Plain (`~2,200 m`, Midnight Zone Seafloor)
-- **Featured Subject**: Self-contained 4-chapter **Living Deep-Sea Time-Lapse** (`~96 s`) opening with surface **epimeletic (caregiving) pod behavior** (Sperm Whales, Orcas / False Killer Whales, or Pilot Whales) followed by a 5-year abyssal ecological succession
-- **Rarity & Wow Factor**: Captures both poignant pod compassion at the surface and nature's ultimate recycling miracle—a single 40-ton whale delivers ~2,000 years of normal marine snow to the barren abyssal plain, transforming a dark desert into a thriving underwater reef for **5–50+ years**, starring mouthless bone-eating **"Zombie Worms" (*Osedax*)**.
-
-### Real Physics & Simulation Mechanics
-1. **Pre-Settlement *Epimeletic* (Caregiving) Pod Behavior (`Day 1 • Surface`, `0 → 200 m`)**:
-   - Observed in Orcas, False Killer Whales, Pilot Whales, and Sperm Whales—2–3 pod companions swim beneath and beside a weakened elder in sunlit polar water, gently lifting it to the surface for a final breath through gentle surface ripples before parting ways as it glides peacefully downward into twilight.
-2. **Deep-Current Scent Plume Advection & Stylized Non-Graphic Transition**:
-   - Subtle abyssal currents carry faint chemical scent ribbons horizontally across the dark seafloor, steering distant scavengers upstream toward the oasis.
-   - Carcass smoothly cross-fades from intact silhouette to exposed pale ribs and an articulated whale skeleton (stylized, kid-friendly, non-graphic).
-3. **3-Stage Abyssal Ecological Succession Time-Lapse** (paired with a subtle on-canvas Time-Lapse indicator badge):
-   - **Stage 1 — Mobile Scavengers (`Weeks 1–6`, `2,200 m`)**: Slow-gliding **Sleeper Sharks**, sinuous knot-tying **Hagfish**, **Rattail Fish**, and **Giant Deep-Sea Isopods** arrive rapidly to consume soft tissue.
-   - **Stage 2 — Enrichment Opportunists (`Months 2–12`, `2,200 m`)**: Nutrient-rich sediment blooms with small crabs and glowing polychaete worms while swaying crimson feathery plumes of **Bone-Eating "Zombie Worms" (*Osedax*)**—animals with no mouths or stomachs—sprout along the vertebrae and ribs, using acid roots and symbiotic bacteria to digest bone lipids.
-   - **Stage 3 — Sulfophilic Reef (`Years 2–5+`, lasting `5–50+ years`)**: Anaerobic bacteria digest deep bone marrow lipids into **hydrogen sulfide**—the same chemosynthesis as Black Smokers!—turning weathered white bones into a glowing miniature reef shimmering with golden-white microbial mats and faint sulfide wisps, hosting deep-sea clams, squat lobsters, and a curious benthoctopus.
-
-### 4 Episode Chapters (~96 s)
-1. `Pod Vigil` *(0–24 s | `Day 1 • Surface`, `0 → 200 m`)* — Pod companions prop up a weakened elder for a final breath through gentle surface ripples, then peel away as it glides peacefully into twilight.
-2. `Mobile Scavengers` *(24–48 s | `Weeks 1–6`, `2,200 m`)* — Camera settles on the abyssal seabed as the time-lapse clock ticks (`Day 1 → Week 6`); scent plumes draw Sleeper Sharks, sinuous Hagfish, Rattails, and Giant Deep-Sea Isopods as the intact silhouette cross-fades cleanly to pale ribs.
-3. `Bone-Eater Bloom` *(48–72 s | `Months 2–12`, `2,200 m`)* — Articulated whale skeleton emerges; swaying crimson *Osedax* plumes bloom along the vertebrae and ribs amid bustling crabs and glowing sediment polychaetes.
-4. `Abyssal Reef` *(72–96 s | `Years 2–5+`, `2,200 m`)* — Weathered white bones shimmer with golden-white sulfophilic microbial mats and faint sulfide wisps, surrounded by deep-sea clams, squat lobsters, and a curious benthoctopus.
-
-### Kid-Memorable Science Hook
-> *"Nothing in the ocean ever goes to waste—even after a whale's life ends, it feeds an entire hidden underwater city for 50 years, including 'zombie worms' that eat bones without a mouth!"*
-
-### Planned Architecture Hook (`ts/types.ts`, `ts/episodes.ts`, `ts/renderer.ts`, `ts/narrator.ts`, `ts/chatContext.ts`, `ts/app.ts`)
-- **`ts/types.ts`**: Extend `RareEpisodeId` with `'whalefall'` (which automatically extends `DiveMode`), extend `EpisodeState` with `WhaleFallState` (`elapsed`, `chapter`, `carcassDepth`, `timeLapseLabel`, `fleshAlpha`, `skeletonAlpha`, `osedaxBloom`, `sulfideMatGlow`, `podSeparation`), add `'whalefall_reef'` to `HoveredTarget['featureId']`, and extend `WildlifeKind` for new scavenger/opportunist species.
-- **`ts/episodes.ts`**: Register `whalefall` in `EPISODE_CATALOG`, add `createWhaleFallEpisodeState()`, `stepWhaleFallEpisode()`, pure ecological helpers `computeWhaleFallStageMetrics(elapsed)` (biomass remaining %, sulfide flux, time-lapse label) and `computeScentPlumeConcentration(dx, dy, currentSpeed)`, and wire `getEpisodeHazard()` and `maybePickRareEpisode()`.
-- **`ts/renderer.ts`**: Add procedural Canvas 2D renderers for the surface pod vigil, smooth non-graphic carcass-to-skeleton cross-fade, swaying crimson *Osedax* plumes, glowing sulfophilic microbial mats, sinuous hagfish and rattail renderers, an on-canvas Time-Lapse indicator badge, and `PortraitTarget` / `renderEntityPortrait()` support for `'whalefall_reef'`.
-- **`ts/narrator.ts`**: Add 4 `NarrationCueId` documentary cues (`whalefall_ch0`–`whalefall_ch3`) covering *epimeletic* pod care, mobile scavengers, *Osedax* bone-eating worms, and 5-year sulfophilic chemosynthesis.
-- **`ts/chatContext.ts` & `ts/app.ts`**: Register `'whalefall'` in `VALID_EPISODE_KINDS` and `buildSystemInstruction()`, add 3 `'whalefall_reef'` starter chips in `getStarterChips()` (*"Why do whales prop up weak pod members?"*, *"How do Osedax worms eat solid bone?"*, *"How can one whale feed the abyss for 50 years?"*), and wire the clickable `whalefall_reef` feature and launch button in the Rare Episodes picker.
-- **New Field Guide Species**: **Pacific/Southern Hagfish**, **Rattail Fish**, **Giant Deep-Sea Isopod**, and **Bone-Eating Zombie Worm (*Osedax*)**.
-- **Open Design Decisions**: Choose the surface caregiving pod species (**Sperm Whales** matching our existing hero, **Orcas / False Killer Whales**, or **Pilot Whales**) and confirm the `~96 s` 4-chapter runtime arc.
-
----
-
 ## Future Platform & AI Experience Ideas
 
-> Graduated platform & AI features (**Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, and **Idea 3: Installable Desktop PWA**) have moved to [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md).
+> Graduated episodes & features (**Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, and **Idea 3: Installable Desktop PWA**) have moved to [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md).
 
 ---
 
@@ -170,5 +133,5 @@ This document stores curated future episode ideas designed to plug directly into
    - **Idea 5**: Structured Gemini Sidekick Responses (Brief Scene Intro + Direct Answer).
    - **Idea 6**: Smart Click Forgiveness for Fast-Moving Fish (`~1 s` Screen-Space Trail Buffer).
 3. **Phase 5 — New Rare Ocean Episodes & Live Voice**:
-   - **Episodes 3–5**: **Humpback Whale Bubble-Net Feeding**, **The Great Diel Vertical Migration**, and **Abyssal Whale Fall** (surface *epimeletic* pod vigil & 5-year abyssal time-lapse).
+   - **Episodes 3–4**: **Humpback Whale Bubble-Net Feeding** and **The Great Diel Vertical Migration**.
    - **Idea 4 (AI Voice Upgrade)**: **Two-Way Voice Chat with Gemini Marine Guide (`gemini-3.8-live`)**.

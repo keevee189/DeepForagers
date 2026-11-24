@@ -12,12 +12,30 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=29" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
     <!-- Fullscreen Interactive Ocean Canvas -->
     <canvas id="ocean-canvas"></canvas>
+
+    <!-- Edge-to-Edge Dive & Episode Progress Rail -->
+    <div
+      class="episode-progress-rail hidden"
+      id="episode-progress-rail"
+      role="progressbar"
+      aria-label="Expedition progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+    >
+      <div class="episode-progress-fill" id="episode-progress-fill">
+        <span class="episode-progress-tip" aria-hidden="true"></span>
+      </div>
+      <span class="episode-progress-tick" id="ep-tick-1" aria-hidden="true"></span>
+      <span class="episode-progress-tick" id="ep-tick-2" aria-hidden="true"></span>
+      <span class="episode-progress-tick" id="ep-tick-3" aria-hidden="true"></span>
+    </div>
 
     <!-- Floating Restore Button (Visible only in Cinema Mode) -->
     <button id="btn-exit-cinema" class="cinema-restore-btn" title="Exit Cinema Mode (H)" aria-label="Exit Cinema Mode">
@@ -726,6 +744,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=31"></script>
+  <script type="module" src="dist/app.js?v=36"></script>
 </body>
 </html>

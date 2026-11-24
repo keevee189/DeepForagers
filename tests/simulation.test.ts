@@ -72,6 +72,8 @@ import {
 import {
   EPISODE_CATALOG,
   computeBrineDensityExcess,
+  computeDiveProgress,
+  computeEpisodeProgress,
   computeFreezingPointDepressionC,
   computeVentThermalProfile,
   computeWaterBoilingPoint,
@@ -451,7 +453,7 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
 
   it('has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
     assert.equal(PREY_CATALOG.length, 10);
-    assert.equal(WILDLIFE_CATALOG.length, 25);
+    assert.equal(WILDLIFE_CATALOG.length, 29);
     assert.equal(WHALE_ADAPTATIONS.length, 26);
     assert.equal(DESCENT_MILESTONES.length, 7);
     assert.equal(SEAL_DESCENT_MILESTONES.length, 6);
@@ -1117,9 +1119,273 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
   it('triggers rare surprise episodes only for region-matched Antarctic divers below 12% threshold', () => {
     assert.equal(maybePickRareEpisode('weddell', () => 0.05), 'brinicle');
     assert.equal(maybePickRareEpisode('seal', () => 0.05), 'hydrothermal');
-    assert.equal(maybePickRareEpisode('whale', () => 0.05), 'hydrothermal');
+    assert.equal(maybePickRareEpisode('whale', () => 0.05), 'whalefall');
+    let whaleRoll = 0;
+    assert.equal(
+      maybePickRareEpisode('whale', () => (whaleRoll++ === 0 ? 0.05 : 0.8)),
+      'hydrothermal'
+    );
     assert.equal(maybePickRareEpisode('narwhal', () => 0.01), null);
     assert.equal(maybePickRareEpisode('weddell', () => 0.2), null);
+  });
+
+  it('progresses Abyssal Whale Fall 4-chapter time-lapse, hazards, and scavenger catalog', () => {
+    const ep = createWhaleFallEpisodeState(600, 2200);
+    assert.equal(ep.chapter, 0);
+    assert.equal(ep.carcassDepth, 6);
+    assert.equal(ep.biomassRemainingPct, 100);
+    assert.equal(ep.fleshAlpha, 1);
+    assert.equal(ep.skeletonAlpha, 0);
+    assert.equal(getEpisodeHazard(ep), null);
+    assert.equal(EPISODE_CATALOG.whalefall.chapters.length, 4);
+
+    let sawSettled = false;
+    let maxCh2Osedax = 0;
+    for (let sec = 0; sec < 96; sec++) {
+      const res = stepWhaleFallEpisode(ep, 1.0);
+      if (res.settledNow) sawSettled = true;
+      const chapterNow: number = ep.chapter;
+      if (chapterNow === 2) {
+        maxCh2Osedax = Math.max(maxCh2Osedax, ep.osedaxBloom);
+      }
+    }
+
+    assert.equal(sawSettled, true);
+    assert.ok(maxCh2Osedax > 0.8);
+    assert.equal(ep.completed, true);
+    assert.equal(ep.chapter, 3);
+    assert.equal(ep.fleshAlpha, 0);
+    assert.equal(ep.skeletonAlpha, 1);
+    assert.equal(ep.sulfideMatGlow, 1);
+    assert.equal(ep.timeLapseLabel, 'Year 5+ • Sulfophilic Reef');
+
+    const hazard = getEpisodeHazard(ep);
+    assert.ok(hazard !== null);
+    assert.equal(hazard.x, 600);
+    assert.equal(hazard.halfWidthPx, 145);
+
+    for (const id of ['hagfish', 'giant_isopod', 'rattail_fish', 'osedax_worm'] as const) {
+      const item = WILDLIFE_CATALOG.find((w) => w.id === id);
+      assert.ok(item, `Missing ${id} in WILDLIFE_CATALOG`);
+      assert.equal(item.episodeOnly, 'whalefall');
+    }
+  });
+
+  it('computes clamped 0..100% episode progress and ordered chapter ticks across all 3 episodes', () => {
+    const cases = [
+      { create: createBrinicleEpisodeState(500, 85), expectedTicks: [21.95, 53.66, 75.61] },
+      { create: createHydrothermalEpisodeState(900, 2400), expectedTicks: [19.05, 45.24, 76.19] },
+      { create: createWhaleFallEpisodeState(600, 2200), expectedTicks: [25, 50, 75] },
+    ] as const;
+
+    for (const { create, expectedTicks } of cases) {
+      const start = computeEpisodeProgress(create);
+      assert.equal(start.fraction, 0);
+      assert.equal(start.percent, 0);
+      assert.deepEqual(start.chapterTicksPct, expectedTicks);
+      assert.ok(
+        start.chapterTicksPct[0] > 0 &&
+          start.chapterTicksPct[0] < start.chapterTicksPct[1] &&
+          start.chapterTicksPct[1] < start.chapterTicksPct[2] &&
+          start.chapterTicksPct[2] < 100
+      );
+
+      create.elapsed = create.duration * 0.5;
+      const mid = computeEpisodeProgress(create);
+      assert.equal(mid.percent, 50);
+
+      create.elapsed = create.duration + 25;
+      const end = computeEpisodeProgress(create);
+      assert.equal(end.fraction, 1);
+      assert.equal(end.percent, 100);
+    }
+  });
+
+  it('computes ordered 0..100% progress across foraging dives and REM sleep dives for all divers', () => {
+    const snapshots = [
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'IDLE',
+        phaseTimer: 0,
+        depth: 0,
+        targetDepth: 900,
+        maxDepthReached: 0,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 0,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'BREACHING',
+        phaseTimer: 1.1,
+        depth: 0,
+        targetDepth: 900,
+        maxDepthReached: 0,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 0,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'BREATHING',
+        phaseTimer: 2.2,
+        depth: 0,
+        targetDepth: 900,
+        maxDepthReached: 0,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 0,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'FLUKING',
+        phaseTimer: 1.05,
+        depth: 0,
+        targetDepth: 900,
+        maxDepthReached: 0,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 0,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'DESCENDING',
+        phaseTimer: 4,
+        depth: 450,
+        targetDepth: 900,
+        maxDepthReached: 450,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 0,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'HUNTING',
+        phaseTimer: 3,
+        depth: 900,
+        targetDepth: 900,
+        maxDepthReached: 900,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 0,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'REPOSITIONING',
+        phaseTimer: 1.5,
+        depth: 950,
+        targetDepth: 1100,
+        maxDepthReached: 950,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 1,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'HUNTING',
+        phaseTimer: 6,
+        depth: 1100,
+        targetDepth: 1100,
+        maxDepthReached: 1100,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 1,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'ASCENDING',
+        phaseTimer: 5,
+        depth: 550,
+        targetDepth: 0,
+        maxDepthReached: 1100,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 1,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'SURFACING',
+        phaseTimer: 1.9,
+        depth: 0,
+        targetDepth: 0,
+        maxDepthReached: 1100,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 1,
+        totalStops: 2,
+      }),
+      computeDiveProgress({
+        diver: 'seal',
+        phase: 'COMPLETE',
+        phaseTimer: 0,
+        depth: 0,
+        targetDepth: 0,
+        maxDepthReached: 1100,
+        sleepDepth: 0,
+        isSleepDive: false,
+        huntDuration: 6,
+        currentStopIndex: 1,
+        totalStops: 2,
+      }),
+    ];
+
+    assert.equal(snapshots[0].percent, 0);
+    assert.equal(snapshots[snapshots.length - 1].percent, 100);
+    assert.deepEqual(snapshots[0].chapterTicksPct, [16, 42, 80]);
+    for (let i = 1; i < snapshots.length; i++) {
+      assert.ok(
+        snapshots[i].percent > snapshots[i - 1].percent,
+        `Expected step ${i} (${snapshots[i].percent}%) > step ${i - 1} (${snapshots[i - 1].percent}%)`
+      );
+    }
+
+    const sleepStart = computeDiveProgress({
+      diver: 'narwhal',
+      phase: 'BREATHING',
+      phaseTimer: 1.7,
+      depth: 0,
+      targetDepth: 220,
+      maxDepthReached: 0,
+      sleepDepth: 220,
+      isSleepDive: true,
+      huntDuration: 0,
+      currentStopIndex: 0,
+      totalStops: 0,
+    });
+    const sleepMid = computeDiveProgress({
+      diver: 'narwhal',
+      phase: 'SLEEPING',
+      phaseTimer: 2.8,
+      depth: 220,
+      targetDepth: 220,
+      maxDepthReached: 220,
+      sleepDepth: 220,
+      isSleepDive: true,
+      huntDuration: 0,
+      currentStopIndex: 0,
+      totalStops: 0,
+    });
+    assert.ok(sleepStart.percent > 0 && sleepStart.percent < 12);
+    assert.equal(sleepMid.percent, 61);
   });
 });
 

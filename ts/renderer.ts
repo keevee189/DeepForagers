@@ -3907,6 +3907,28 @@ export class OceanRenderer {
 
     // 1. Chapter 0 — Surface Epimeletic Pod Vigil & Serene Descent
     if (ep.chapter === 0 && ep.carcassDepth < ep.seafloorDepth - 10) {
+      // Soft angled polar sunbeams illuminating the Sperm Whale pod near surface
+      if (ep.carcassDepth < 50) {
+        const beamAlpha = Math.max(0, 1 - Math.max(0, ep.carcassDepth - 6) / 44) * 0.13;
+        if (beamAlpha > 0.005) {
+          for (let ray = 0; ray < 4; ray++) {
+            const rx = baseScreenX - 180 + ray * 115 + Math.sin(time * 0.4 + ray) * 14;
+            const beamGrad = ctx.createLinearGradient(rx, carcassY - 95, rx + 65, carcassY + 135);
+            beamGrad.addColorStop(0, `rgba(186, 244, 255, ${beamAlpha})`);
+            beamGrad.addColorStop(0.6, `rgba(125, 211, 252, ${beamAlpha * 0.45})`);
+            beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = beamGrad;
+            ctx.beginPath();
+            ctx.moveTo(rx - 22, carcassY - 95);
+            ctx.lineTo(rx + 22, carcassY - 95);
+            ctx.lineTo(rx + 96, carcassY + 135);
+            ctx.lineTo(rx + 28, carcassY + 135);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
       // Subtle descent trail micro-bubbles once elder starts sinking
       if (ep.carcassDepth > 12) {
         for (let b = 0; b < 14; b++) {
@@ -3920,14 +3942,14 @@ export class OceanRenderer {
         }
       }
 
-      // Draw caring pod companions (2 flanking/supporting below + 1 sentinel above-left)
+      // Draw caring Sperm Whale pod companions (2 flanking gently below + 1 sentinel above-left)
       const podAlpha = Math.max(0, 1 - ep.podSeparation * 1.05);
       if (podAlpha > 0.03) {
         const sep = ep.podSeparation;
         const companions = [
-          { dx: -52 - sep * 185, dy: 28 - sep * 42, scale: 0.72, phase: 0.0, facing: 1 },
-          { dx: 38 + sep * 195, dy: 30 - sep * 36, scale: 0.74, phase: 1.8, facing: 1 },
-          { dx: -115 - sep * 150, dy: -20 - sep * 32, scale: 0.64, phase: 3.1, facing: 1 },
+          { dx: -92 - sep * 210, dy: 30 - sep * 52, scale: 0.72, phase: 0.0, tilt: -0.07 - sep * 0.14 },
+          { dx: 72 + sep * 220, dy: 32 - sep * 44, scale: 0.74, phase: 1.8, tilt: -0.05 - sep * 0.12 },
+          { dx: -152 - sep * 175, dy: -22 - sep * 38, scale: 0.64, phase: 3.1, tilt: 0.02 - sep * 0.1 },
         ];
         for (const mate of companions) {
           this._drawPodCompanion(
@@ -3936,8 +3958,30 @@ export class OceanRenderer {
             carcassY + mate.dy + Math.sin(time * 1.8 + mate.phase) * 3.5,
             mate.scale,
             time + mate.phase,
-            podAlpha
+            podAlpha,
+            mate.tilt
           );
+        }
+      }
+
+      // Shimmering elliptical surface breath ripples above elder's blowhole during final breath
+      if (ep.breathSpoutProgress > 0.05) {
+        const sp = ep.breathSpoutProgress;
+        for (let ring = 0; ring < 2; ring++) {
+          const ringPhase = Math.min(1, sp * (ring === 0 ? 1.0 : 0.72));
+          ctx.strokeStyle = `rgba(224, 248, 255, ${(1 - ringPhase * 0.65) * 0.42 * sp})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(
+            baseScreenX + 94,
+            carcassY - 12,
+            24 + ringPhase * 46,
+            4.5 + ringPhase * 7.5,
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.stroke();
         }
       }
 
@@ -3948,17 +3992,40 @@ export class OceanRenderer {
       ctx.rotate(sinkTilt);
       this._drawElderWhaleBody(ctx, 1, time, true);
 
-      // Gentle final surface breath spout mist while pod lifts the elder
+      // Authentic 45-degree forward Sperm Whale blowhole mist plume + fine droplets
       if (ep.breathSpoutProgress > 0.05) {
         const sp = ep.breathSpoutProgress;
-        const mistGrad = ctx.createRadialGradient(84, -22 - sp * 32, 3, 84, -22 - sp * 32, 26 + sp * 22);
-        mistGrad.addColorStop(0, `rgba(224, 248, 255, ${0.58 * sp})`);
-        mistGrad.addColorStop(0.55, `rgba(186, 230, 253, ${0.28 * sp})`);
+        const bx = 104;
+        const by = -26;
+        const mistGrad = ctx.createRadialGradient(
+          bx + sp * 18,
+          by - sp * 34,
+          3,
+          bx + sp * 18,
+          by - sp * 34,
+          28 + sp * 24
+        );
+        mistGrad.addColorStop(0, `rgba(240, 249, 255, ${0.65 * sp})`);
+        mistGrad.addColorStop(0.55, `rgba(186, 230, 253, ${0.3 * sp})`);
         mistGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
         ctx.fillStyle = mistGrad;
         ctx.beginPath();
-        ctx.ellipse(84, -22 - sp * 32, 14 + sp * 18, 22 + sp * 24, 0.12, 0, Math.PI * 2);
+        ctx.ellipse(bx + sp * 18, by - sp * 34, 15 + sp * 20, 24 + sp * 26, 0.42, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = `rgba(240, 249, 255, ${0.62 * sp})`;
+        for (let d = 0; d < 6; d++) {
+          const frac = (d + 1) / 6;
+          ctx.beginPath();
+          ctx.arc(
+            bx + sp * (12 + frac * 22) + Math.sin(time * 5 + d) * 3,
+            by - sp * (16 + frac * 38),
+            1.4 + (1 - frac) * 1.4,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
       }
       ctx.restore();
     } else {
@@ -4198,52 +4265,88 @@ export class OceanRenderer {
     y: number,
     scale: number,
     t: number,
-    alpha: number
+    alpha: number,
+    tilt = 0
   ): void {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
+    ctx.rotate(tilt);
     ctx.scale(scale, scale);
 
     const flukeWave = Math.sin(t * 2.8) * 6;
-    // Sleek dark obsidian dorsal body
+    // Matching Sperm Whale slate-blue-grey skin gradient
+    const grad = ctx.createLinearGradient(-95, -24, 95, 20);
+    grad.addColorStop(0, '#334155');
+    grad.addColorStop(0.5, '#475569');
+    grad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = grad;
+
+    // Boxy spermaceti forehead, low rounded dorsal hump/knuckles, and sweeping flukes
+    ctx.beginPath();
+    ctx.moveTo(92, -3);
+    ctx.quadraticCurveTo(91, -24, 58, -24);
+    ctx.quadraticCurveTo(14, -22, -26, -15);
+    ctx.quadraticCurveTo(-34, -19, -42, -14);
+    ctx.quadraticCurveTo(-68, -9, -90, flukeWave * 0.4 - 2);
+    ctx.lineTo(-104, flukeWave - 13);
+    ctx.lineTo(-95, flukeWave);
+    ctx.lineTo(-104, flukeWave + 13);
+    ctx.lineTo(-90, flukeWave * 0.4 + 4);
+    ctx.quadraticCurveTo(-52, 13, 12, 16);
+    ctx.quadraticCurveTo(48, 16, 62, 8);
+    ctx.quadraticCurveTo(80, 7, 92, -3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sunlit dorsal rim & subtle corrugated skin sheen along the back
+    ctx.strokeStyle = 'rgba(224, 248, 255, 0.24)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(76, -21);
+    ctx.quadraticCurveTo(28, -24, -22, -16);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(24, -12, 44, 6.5, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle Sperm Whale mid-back corrugated wrinkles
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+    ctx.lineWidth = 1;
+    for (const cx of [-8, 8, 24, 40]) {
+      ctx.beginPath();
+      ctx.moveTo(cx, -12);
+      ctx.quadraticCurveTo(cx - 2, -2, cx + 1, 7);
+      ctx.stroke();
+    }
+
+    // Narrow lower jaw silhouette & pale jaw rim accent
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(86, 4);
+    ctx.quadraticCurveTo(68, 9, 50, 7);
+    ctx.stroke();
+
+    // Rounded stubby Sperm Whale pectoral flipper
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(25, 9);
+    ctx.quadraticCurveTo(10, 23, -2, 19);
+    ctx.quadraticCurveTo(6, 12, 17, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    // Calm open companion eye set behind the boxy forehead
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(58, -3, 2.1, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.moveTo(46, 0);
-    ctx.quadraticCurveTo(28, -16, -8, -13);
-    ctx.quadraticCurveTo(-34, -8, -56, flukeWave * 0.4);
-    ctx.lineTo(-68, flukeWave - 10);
-    ctx.lineTo(-61, flukeWave);
-    ctx.lineTo(-68, flukeWave + 10);
-    ctx.lineTo(-56, flukeWave * 0.4 + 4);
-    ctx.quadraticCurveTo(-24, 12, 16, 12);
-    ctx.quadraticCurveTo(38, 10, 46, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    // Tall curved dorsal fin
-    ctx.beginPath();
-    ctx.moveTo(4, -12);
-    ctx.quadraticCurveTo(-4, -34, -14, -32);
-    ctx.quadraticCurveTo(-10, -18, -12, -11);
-    ctx.closePath();
-    ctx.fill();
-
-    // Crisp white Orca eye patch & ventral belly sweep
-    ctx.fillStyle = '#f1f5f9';
-    ctx.beginPath();
-    ctx.ellipse(27, -4, 6.5, 2.8, -0.18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(36, 4);
-    ctx.quadraticCurveTo(8, 13, -18, 7);
-    ctx.quadraticCurveTo(4, 5, 36, 4);
-    ctx.fill();
-
-    // Soft pale-grey saddle patch behind dorsal fin
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
-    ctx.beginPath();
-    ctx.ellipse(-18, -8, 11, 3.8, -0.1, 0, Math.PI * 2);
+    ctx.arc(58.5, -3, 1.0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -4280,11 +4383,47 @@ export class OceanRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Soft silver-blue dorsal highlight & pectoral flipper
+    // Sunlit dorsal rim highlight during surface vigil
+    if (gentleSwim) {
+      ctx.strokeStyle = 'rgba(224, 248, 255, 0.28)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(110, -28);
+      ctx.quadraticCurveTo(44, -33, -38, -21);
+      ctx.stroke();
+    }
+
+    // Soft silver-blue dorsal highlight & weathered corrugated skin creases
     ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
     ctx.beginPath();
     ctx.ellipse(32, -16, 62, 9, -0.05, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.34)';
+    ctx.lineWidth = 1.2;
+    for (const cx of [-20, 4, 26, 48]) {
+      ctx.beginPath();
+      ctx.moveTo(cx, -18);
+      ctx.quadraticCurveTo(cx - 3, -4, cx + 2, 11);
+      ctx.stroke();
+    }
+
+    // Pale silver-white squid-sucker scars & deep-battle arcs distinguishing the ancient elder
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.38)';
+    ctx.lineWidth = 1.1;
+    for (const [sx, sy, ang] of [
+      [104, -18, -0.35],
+      [94, -12, 0.28],
+      [112, -10, -0.15],
+      [62, -10, 0.4],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.6, ang, ang + 2.2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sx + 4, sy + 2.5, 2.2, ang + 0.5, ang + 2.6);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
