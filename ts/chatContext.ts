@@ -447,3 +447,73 @@ export class SlidingWindowRateLimiter {
     };
   }
 }
+
+export function sanitizeChatTextForSpeech(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/^\s{0,3}(?:#{1,6}\s+|[-•*]\s+)/gm, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export function splitSpeechChunks(text: string, maxChars = 2000): string[] {
+  const clean = sanitizeChatTextForSpeech(text);
+  if (!clean) return [];
+
+  const safeLimit = Math.max(40, Math.floor(maxChars));
+  const chunks: string[] = [];
+
+  for (const rawPara of clean.split(/\n+/)) {
+    const para = rawPara.trim();
+    if (!para) continue;
+
+    const sentences = para.split(/(?<=[.!?])\s+/);
+    let current = '';
+
+    for (const rawSentence of sentences) {
+      const sentence = rawSentence.trim();
+      if (!sentence) continue;
+
+      if (sentence.length > safeLimit) {
+        if (current) {
+          chunks.push(current);
+          current = '';
+        }
+        let wordPiece = '';
+        for (const word of sentence.split(/\s+/)) {
+          if (!wordPiece) {
+            wordPiece = word;
+          } else if (wordPiece.length + 1 + word.length <= safeLimit) {
+            wordPiece = `${wordPiece} ${word}`;
+          } else {
+            chunks.push(wordPiece);
+            wordPiece = word;
+          }
+        }
+        if (wordPiece) {
+          chunks.push(wordPiece);
+        }
+        continue;
+      }
+
+      if (!current) {
+        current = sentence;
+      } else if (current.length + 1 + sentence.length <= safeLimit) {
+        current = `${current} ${sentence}`;
+      } else {
+        chunks.push(current);
+        current = sentence;
+      }
+    }
+
+    if (current) {
+      chunks.push(current);
+    }
+  }
+
+  return chunks;
+}

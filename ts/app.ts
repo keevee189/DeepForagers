@@ -43,6 +43,7 @@ import {
   getDescentMilestoneCueId,
   getHuntCueId,
   getReturnCueId,
+  pickNaturalistVoice,
   type NarrationCueId,
 } from './narrator.js';
 import {
@@ -62,6 +63,7 @@ import { fetchChatHealth, streamChatQuestion } from './chatClient.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import {
   getStarterChips,
+  splitSpeechChunks,
   type ChatEntityKind,
   type ChatEntitySnapshot,
 } from './chatContext.js';
@@ -283,6 +285,8 @@ export class SpermWhaleApp {
   private chatAbortController: AbortController | null = null;
   private chatStreaming = false;
   private geminiExpanded = false;
+  private activeSpeakBtn: HTMLButtonElement | null = null;
+  private chatSpeechToken = 0;
   private traceSampleTimer = 0;
   private episodeAudioTimer = 0;
   private speedMultiplier = 1;
@@ -2045,6 +2049,7 @@ export class SpermWhaleApp {
     this.activeInteractionId = null;
     this.chatAbortController?.abort();
     this.chatAbortController = null;
+    this._stopGeminiSpeech();
     this._setChatStreaming(false);
 
     // Transfer pause ownership smoothly from fact popup to drawer
@@ -2118,6 +2123,7 @@ export class SpermWhaleApp {
   private _closeGeminiDrawer(resumeIfPaused: boolean): void {
     this.chatAbortController?.abort();
     this.chatAbortController = null;
+    this._stopGeminiSpeech();
     this._setChatStreaming(false);
     this._setGeminiExpanded(false);
     this.dom.geminiDrawer.classList.add('hidden');
@@ -2234,6 +2240,98 @@ export class SpermWhaleApp {
     return turn;
   }
 
+  private _isBrowserSpeechSupported(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      typeof SpeechSynthesisUtterance !== 'undefined'
+    );
+  }
+
+  private _stopGeminiSpeech(): void {
+    this.chatSpeechToken++;
+    if (this.activeSpeakBtn) {
+      const btn = this.activeSpeakBtn;
+      this.activeSpeakBtn = null;
+      btn.classList.remove('is-speaking');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', 'Read response aloud');
+      btn.title = 'Read aloud';
+      btn.innerHTML = iconHtml('volume2', 'icon-2xs');
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser speech cancellation errors
+      }
+    }
+
+    if (!this.narrator.isSpeaking) {
+      this.audio.setDucking(false);
+    }
+  }
+
+  private _toggleSpeakGeminiReply(btn: HTMLButtonElement, rawText: string): void {
+    if (!this._isBrowserSpeechSupported()) return;
+
+    if (this.activeSpeakBtn === btn) {
+      this._stopGeminiSpeech();
+      return;
+    }
+
+    this.narrator.stop();
+    this._stopGeminiSpeech();
+
+    const chunks = splitSpeechChunks(rawText);
+    if (chunks.length === 0) return;
+
+    const token = ++this.chatSpeechToken;
+    this.activeSpeakBtn = btn;
+    btn.classList.add('is-speaking');
+    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-label', 'Stop reading aloud');
+    btn.title = 'Stop reading';
+    btn.innerHTML = iconHtml('square', 'icon-2xs');
+    this.audio.setDucking(true);
+
+    const synth = window.speechSynthesis;
+    const chosen = pickNaturalistVoice(synth.getVoices());
+
+    try {
+      chunks.forEach((chunk, index) => {
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        if (chosen) {
+          utterance.voice = chosen;
+          utterance.lang = chosen.lang;
+        } else {
+          utterance.lang = 'en-GB';
+        }
+        utterance.rate = 0.96;
+        utterance.pitch = 0.96;
+        utterance.volume = 1.0;
+
+        if (index === chunks.length - 1) {
+          utterance.onend = () => {
+            if (token !== this.chatSpeechToken) return;
+            this._stopGeminiSpeech();
+          };
+        }
+        utterance.onerror = () => {
+          if (token !== this.chatSpeechToken) return;
+          this._stopGeminiSpeech();
+        };
+
+        synth.speak(utterance);
+      });
+    } catch {
+      if (token === this.chatSpeechToken) {
+        this._stopGeminiSpeech();
+      }
+    }
+  }
+
   private async _sendGeminiQuestion(question: string, replayTurn?: HTMLElement): Promise<void> {
     if (!this.activeChatSnapshot || this.chatStreaming) return;
 
@@ -2252,9 +2350,13 @@ export class SpermWhaleApp {
         next.remove();
         replaceInPlace = true;
       } else if (
-        next?.classList.contains('gemini-msg-model') &&
+        (next?.classList.contains('gemini-model-turn') ||
+          next?.classList.contains('gemini-msg-model')) &&
         next.nextElementSibling?.classList.contains('gemini-msg-error')
       ) {
+        if (this.activeSpeakBtn && next.contains(this.activeSpeakBtn)) {
+          this._stopGeminiSpeech();
+        }
         next.nextElementSibling.remove();
         next.remove();
         replaceInPlace = true;
@@ -2267,12 +2369,28 @@ export class SpermWhaleApp {
       this.dom.geminiMessages.appendChild(activeUserTurn);
     }
 
+    const modelTurn = document.createElement('div');
+    modelTurn.className = 'gemini-model-turn';
+
     const modelBubble = document.createElement('div');
     modelBubble.className = 'gemini-msg gemini-msg-model is-streaming';
+
+    const speakBtn = document.createElement('button');
+    speakBtn.type = 'button';
+    speakBtn.className = 'gemini-msg-action-btn gemini-speak-btn hidden';
+    speakBtn.dataset.action = 'speak';
+    speakBtn.setAttribute('aria-pressed', 'false');
+    speakBtn.setAttribute('aria-label', 'Read response aloud');
+    speakBtn.title = 'Read aloud';
+    speakBtn.innerHTML = iconHtml('volume2', 'icon-2xs');
+
+    modelTurn.appendChild(modelBubble);
+    modelTurn.appendChild(speakBtn);
+
     if (replaceInPlace) {
-      activeUserTurn.insertAdjacentElement('afterend', modelBubble);
+      activeUserTurn.insertAdjacentElement('afterend', modelTurn);
     } else {
-      this.dom.geminiMessages.appendChild(modelBubble);
+      this.dom.geminiMessages.appendChild(modelTurn);
     }
     this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
 
@@ -2282,6 +2400,15 @@ export class SpermWhaleApp {
 
     let fullText = '';
     let hadError = false;
+    let speechWired = false;
+    const enableSpeakButton = (spokenText: string): void => {
+      if (speechWired || !spokenText.trim() || !this._isBrowserSpeechSupported()) return;
+      speechWired = true;
+      speakBtn.classList.remove('hidden');
+      speakBtn.addEventListener('click', () => {
+        this._toggleSpeakGeminiReply(speakBtn, spokenText);
+      });
+    };
 
     try {
       await streamChatQuestion({
@@ -2300,21 +2427,28 @@ export class SpermWhaleApp {
             this.activeInteractionId = interactionId;
           }
           if (!fullText && !hadError) {
-            modelBubble.textContent =
+            const quietMsg =
               'Hmm, the deep sea stayed quiet on that one—try asking another way!';
+            modelBubble.textContent = quietMsg;
+            enableSpeakButton(quietMsg);
+          } else {
+            enableSpeakButton(fullText);
           }
         },
         onError: (errMsg) => {
           hadError = true;
           modelBubble.classList.remove('is-streaming');
           if (!fullText) {
-            modelBubble.className = 'gemini-msg gemini-msg-error';
-            modelBubble.textContent = errMsg;
+            const errBubble = document.createElement('div');
+            errBubble.className = 'gemini-msg gemini-msg-error';
+            errBubble.textContent = errMsg;
+            modelTurn.replaceWith(errBubble);
           } else {
             const errNote = document.createElement('div');
             errNote.className = 'gemini-msg gemini-msg-error';
             errNote.textContent = errMsg;
-            modelBubble.insertAdjacentElement('afterend', errNote);
+            modelTurn.insertAdjacentElement('afterend', errNote);
+            enableSpeakButton(fullText);
           }
           this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
         },

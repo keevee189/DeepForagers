@@ -12,6 +12,8 @@ import {
   getGenerationConfigForModel,
   getStarterChips,
   isRetryableCapacityError,
+  sanitizeChatTextForSpeech,
+  splitSpeechChunks,
   validateChatRequest,
   type ChatEntitySnapshot,
 } from '../ts/chatContext.js';
@@ -159,13 +161,31 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
     assert.equal(isRetryableCapacityError('400 Invalid argument'), false);
   });
 
-  it('renders crisp SVG markup for Gemini question Copy, Check, Replay, and Drawer Expand/Restore icons', () => {
-    for (const icon of ['copy', 'check', 'rotateCcw', 'maximize2', 'minimize2'] as const) {
+  it('renders crisp SVG markup for Gemini question Copy, Check, Replay, Read Aloud Stop, and Drawer Expand/Restore icons', () => {
+    for (const icon of ['copy', 'check', 'rotateCcw', 'maximize2', 'minimize2', 'square'] as const) {
       const html = iconHtml(icon, 'icon-2xs');
       assert.ok(html.includes('<svg'));
       assert.ok(html.includes('icon-2xs'));
       assert.ok(html.includes('</svg>'));
     }
+  });
+
+  it('sanitizes markdown and keeps full paragraphs intact for continuous browser Read Aloud speech', () => {
+    const raw =
+      '**Colossal Squid** live around 1,100 m down in the icy midnight zone where sunlight never reaches and hydrostatic pressure exceeds one hundred atmospheres! They rely on *jet propulsion* and giant brass-hooks along each clubbed arm to escape diving toothed whales.\n\n- Eyes as wide as dinner plates detect the faint blue bioluminescence disturbed by approaching predators in pitch darkness.';
+    const clean = sanitizeChatTextForSpeech(raw);
+    assert.equal(clean.includes('**'), false);
+    assert.equal(clean.includes('*'), false);
+    assert.ok(clean.includes('Colossal Squid live around 1,100 m down'));
+
+    const paragraphs = splitSpeechChunks(raw);
+    assert.equal(paragraphs.length, 2);
+    assert.ok(paragraphs[0].length > 220);
+
+    const smallChunks = splitSpeechChunks(raw, 90);
+    assert.ok(smallChunks.length >= 4);
+    assert.ok(smallChunks.every((chunk) => chunk.length > 0 && chunk.length <= 90));
+    assert.deepEqual(splitSpeechChunks('   '), []);
   });
 });
 
