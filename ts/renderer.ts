@@ -271,6 +271,20 @@ export function hitTestScene(
   return null;
 }
 
+/** Inverse-scales stroke widths under `heroInspectZoom` so 2× X-Ray contours stay crisp. */
+export function computeInspectStrokeWidth(baseWidth: number, inspectZoom: number): number {
+  return baseWidth / Math.max(1, inspectZoom);
+}
+
+/** Computes the screen Y of the `X-RAY INSPECT • 2×` badge below the lowest organ pill. */
+export function computeInspectBadgeY(
+  diverY: number,
+  zoomT: number,
+  viewportHeight: number
+): number {
+  return Math.max(84, Math.min(viewportHeight - 108, diverY + 148 * zoomT + 28));
+}
+
 export class OceanRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -284,6 +298,7 @@ export class OceanRenderer {
   private readonly birds: SkyBird[];
   private xrayAlpha = 1;
   private lastRenderTime = 0;
+  private activeInspectZoom = 1;
   private readonly glowSpriteCache = new Map<string, HTMLCanvasElement>();
   private readonly localGradCache = new Map<string, CanvasGradient>();
   private readonly parsedRgbCache = new Map<string, readonly [number, number, number]>();
@@ -376,7 +391,12 @@ export class OceanRenderer {
     return grad;
   }
 
-  /** Lazily renders and caches a 64x64 offscreen radial glow sprite for fast 2x HiDPI compositing. */
+  /** Inverse-scales local diver/organ line widths during `heroInspectZoom` to keep 2× contours sharp. */
+  private _zoomStroke(baseWidth: number): number {
+    return computeInspectStrokeWidth(baseWidth, this.activeInspectZoom);
+  }
+
+  /** Lazily renders and caches a 128x128 offscreen radial glow sprite for fast 2x HiDPI compositing. */
   private _getGlowSprite(colorKey: string, r: number, g: number, b: number): HTMLCanvasElement | null {
     let sprite = this.glowSpriteCache.get(colorKey);
     if (sprite) return sprite;
@@ -384,18 +404,18 @@ export class OceanRenderer {
     if (!doc) return null;
 
     sprite = doc.createElement('canvas');
-    sprite.width = 64;
-    sprite.height = 64;
+    sprite.width = 128;
+    sprite.height = 128;
     const sctx = sprite.getContext('2d');
     if (!sctx) return null;
 
-    const grad = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    const grad = sctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
     grad.addColorStop(0.38, `rgba(${r}, ${g}, ${b}, 0.44)`);
     grad.addColorStop(0.72, `rgba(${r}, ${g}, ${b}, 0.12)`);
     grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
     sctx.fillStyle = grad;
-    sctx.fillRect(0, 0, 64, 64);
+    sctx.fillRect(0, 0, 128, 128);
 
     this.glowSpriteCache.set(colorKey, sprite);
     return sprite;
@@ -417,9 +437,13 @@ export class OceanRenderer {
     if (alpha <= 0.004 || radiusX <= 0 || radiusY <= 0) return;
     const sprite = this._getGlowSprite(colorKey, r, g, b);
     if (!sprite) return;
+    const tighten =
+      this.activeInspectZoom > 1.001 ? 1 / (1 + (this.activeInspectZoom - 1) * 0.45) : 1;
+    const rx = radiusX * tighten;
+    const ry = radiusY * tighten;
     const prevAlpha = ctx.globalAlpha;
     ctx.globalAlpha = prevAlpha * Math.min(1, alpha);
-    ctx.drawImage(sprite, x - radiusX, y - radiusY, radiusX * 2, radiusY * 2);
+    ctx.drawImage(sprite, x - rx, y - ry, rx * 2, ry * 2);
     ctx.globalAlpha = prevAlpha;
   }
 
@@ -642,11 +666,17 @@ export class OceanRenderer {
       this._drawHoverHalo(ctx, diverX, diverY, rx, ry, drawHero.angle, time);
     }
     if (state.diver === 'seal') {
+      this.activeInspectZoom = inspectZoom;
       this._drawElephantSeal(ctx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+      this.activeInspectZoom = 1;
     } else if (state.diver === 'weddell') {
+      this.activeInspectZoom = inspectZoom;
       this._drawWeddellSeal(ctx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+      this.activeInspectZoom = 1;
     } else if (state.diver === 'narwhal') {
+      this.activeInspectZoom = inspectZoom;
       this._drawNarwhal(ctx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+      this.activeInspectZoom = 1;
     } else {
       const isWhaleSleeping = state.phase === 'SLEEPING';
       const inSleepColumn =
@@ -659,7 +689,9 @@ export class OceanRenderer {
           : Math.min(1, Math.max(0, (-whale.angle - 0.25) / 1.0));
         this._drawLoggingPodCompanions(ctx, whale, diverY, surfaceY, cameraX, cameraDepth, pxPerMeter, time, podFade);
       }
+      this.activeInspectZoom = inspectZoom;
       this._drawSpermWhale(ctx, drawHero, diverX, diverY, time, state.xrayMode, isWhaleSleeping, inspectZoom);
+      this.activeInspectZoom = 1;
     }
 
     if (zoomT > 0.25) {
@@ -670,7 +702,7 @@ export class OceanRenderer {
       const bw = ctx.measureText(badgeText).width + 22;
       const bh = 22;
       const bx = Math.max(bw * 0.5 + 12, Math.min(width - bw * 0.5 - 12, diverX));
-      const by = Math.max(84, Math.min(height - 138, diverY + 118 * zoomT + 26));
+      const by = computeInspectBadgeY(diverY, zoomT, height);
       ctx.fillStyle = 'rgba(4, 15, 34, 0.86)';
       ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
       ctx.lineWidth = 1.2;
@@ -1324,7 +1356,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(130, 224, 255, 0.55)';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = this._zoomStroke(1.4);
       ctx.stroke();
     }
 
@@ -1342,7 +1374,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(130, 224, 255, 0.55)';
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = this._zoomStroke(1.3);
       ctx.stroke();
     }
     ctx.restore();
@@ -1382,7 +1414,7 @@ export class OceanRenderer {
 
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = this._zoomStroke(2);
       ctx.stroke();
     }
 
@@ -1404,7 +1436,7 @@ export class OceanRenderer {
 
     // Wrinkly skin texture lines
     ctx.strokeStyle = xrayMode ? 'rgba(155, 226, 255, 0.16)' : 'rgba(20, 32, 50, 0.35)';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = this._zoomStroke(1.4);
     for (let i = 0; i < 6; i++) {
       const wx = -26 + i * 14;
       ctx.beginPath();
@@ -1415,7 +1447,7 @@ export class OceanRenderer {
 
     // Colossal squid battle scars on head
     ctx.strokeStyle = 'rgba(215, 236, 255, 0.45)';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = this._zoomStroke(1.4);
     ctx.beginPath();
     ctx.arc(88, -10, 5, 0, Math.PI * 2);
     ctx.stroke();
@@ -1443,7 +1475,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.6)';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = this._zoomStroke(1.2);
       ctx.stroke();
     }
 
@@ -1463,7 +1495,7 @@ export class OceanRenderer {
     // Eye (peacefully closed curved lid during drift sleep)
     if (isSleeping) {
       ctx.strokeStyle = '#0d1524';
-      ctx.lineWidth = 2.1;
+      ctx.lineWidth = this._zoomStroke(2.1);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(48, 5, 4.2, 0.15, Math.PI - 0.15);
@@ -1498,7 +1530,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = this._zoomStroke(1.2);
       ctx.stroke();
     }
     ctx.restore();
@@ -1526,7 +1558,7 @@ export class OceanRenderer {
     const oxyAlpha = 0.22 + (whale.oxygen / 100) * 0.45;
     ctx.save();
     ctx.strokeStyle = `rgba(239, 68, 98, ${oxyAlpha})`;
-    ctx.lineWidth = 6.5;
+    ctx.lineWidth = this._zoomStroke(6.5);
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-58, -8);
@@ -1549,11 +1581,11 @@ export class OceanRenderer {
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = this._zoomStroke(1.3);
     ctx.stroke();
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = this._zoomStroke(1.2);
     ctx.beginPath();
     ctx.moveTo(54, -15);
     ctx.quadraticCurveTo(76, -21 + Math.sin(time * 3) * 3, 98, -15);
@@ -1591,11 +1623,11 @@ export class OceanRenderer {
     ctx.ellipse(10, lungY, lungW, lungH, -0.08, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 228, 236, 0.9)';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = this._zoomStroke(1.2);
     ctx.stroke();
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = this._zoomStroke(1);
     ctx.beginPath();
     ctx.moveTo(30, lungY - 1);
     ctx.lineTo(0, lungY);
@@ -1605,7 +1637,7 @@ export class OceanRenderer {
     // 4. Flexible hinged ribcage
     ctx.save();
     ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = this._zoomStroke(1.6);
     const ribFlex = (1 - lungVol) * 5.5;
     for (let r = 0; r < 6; r++) {
       const rx = -10 + r * 7.2;
@@ -1793,7 +1825,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(130, 224, 255, 0.55)';
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = this._zoomStroke(1.3);
       ctx.stroke();
     }
     ctx.restore();
@@ -1831,7 +1863,7 @@ export class OceanRenderer {
 
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
-      ctx.lineWidth = 1.9;
+      ctx.lineWidth = this._zoomStroke(1.9);
       ctx.stroke();
     }
 
@@ -1869,7 +1901,7 @@ export class OceanRenderer {
     // Huge light-gathering night-vision eye (closed gently when sleeping!)
     if (isSleeping) {
       ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = this._zoomStroke(2.2);
       ctx.beginPath();
       ctx.arc(49, -6, 4.5, 0.15, Math.PI - 0.15);
       ctx.stroke();
@@ -1890,7 +1922,7 @@ export class OceanRenderer {
       this._drawGlowSprite(ctx, 74, 8, 20, 14, 'cyan_glow', 56, 232, 255, wGlow * 0.45);
     }
     ctx.strokeStyle = wGlow > 0.1 ? `rgba(94, 242, 255, ${0.45 + wGlow * 0.55})` : 'rgba(236, 244, 255, 0.68)';
-    ctx.lineWidth = wGlow > 0.1 ? 1.8 : 1.1;
+    ctx.lineWidth = this._zoomStroke(wGlow > 0.1 ? 1.8 : 1.1);
     for (let i = -1; i <= 1; i++) {
       ctx.beginPath();
       ctx.moveTo(64, 3 + i * 2.5);
@@ -1911,7 +1943,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = this._zoomStroke(1.2);
       ctx.stroke();
     }
     ctx.restore();
@@ -1985,7 +2017,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.6)';
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = this._zoomStroke(1.25);
       ctx.stroke();
     }
     ctx.restore();
@@ -2019,7 +2051,7 @@ export class OceanRenderer {
 
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(146, 234, 255, 0.8)';
-      ctx.lineWidth = 1.85;
+      ctx.lineWidth = this._zoomStroke(1.85);
       ctx.stroke();
     }
 
@@ -2055,7 +2087,7 @@ export class OceanRenderer {
       for (let i = 0; i < 3; i++) {
         const r = 14 + i * 11 + (1 - trill) * 18;
         ctx.strokeStyle = `rgba(182, 162, 255, ${trill * (0.65 - i * 0.18)})`;
-        ctx.lineWidth = 1.7;
+        ctx.lineWidth = this._zoomStroke(1.7);
         ctx.beginPath();
         ctx.arc(54, 4, r, -0.7, 0.7);
         ctx.stroke();
@@ -2081,7 +2113,7 @@ export class OceanRenderer {
     // Big soulful dark low-light eye (closed peacefully during breathing-hole float nap)
     if (isSleeping) {
       ctx.strokeStyle = 'rgba(224, 246, 255, 0.85)';
-      ctx.lineWidth = 1.9;
+      ctx.lineWidth = this._zoomStroke(1.9);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(55, -2.5, 4, 0.2, Math.PI - 0.2);
@@ -2099,7 +2131,7 @@ export class OceanRenderer {
 
     // Fine cat-like whiskers
     ctx.strokeStyle = 'rgba(218, 242, 255, 0.62)';
-    ctx.lineWidth = 1.05;
+    ctx.lineWidth = this._zoomStroke(1.05);
     for (let i = -1; i <= 1; i++) {
       ctx.beginPath();
       ctx.moveTo(64, 2 + i * 2);
@@ -2120,7 +2152,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
-      ctx.lineWidth = 1.15;
+      ctx.lineWidth = this._zoomStroke(1.15);
       ctx.stroke();
     }
     ctx.restore();
@@ -2147,7 +2179,7 @@ export class OceanRenderer {
     // 1. Dorsal aorta carrying oxygen-rich red blood cells from spleen -> heart -> brain
     ctx.save();
     ctx.strokeStyle = `rgba(255, 92, 118, ${0.45 + spleenC * 0.45})`;
-    ctx.lineWidth = 3.2 + spleenC * 1.4;
+    ctx.lineWidth = this._zoomStroke(3.2 + spleenC * 1.4);
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-22, 1);
@@ -2184,7 +2216,7 @@ export class OceanRenderer {
     ctx.ellipse(-22, 2, spleenRx, spleenRy, -0.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 224, 150, 0.75)';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = this._zoomStroke(1.2);
     ctx.stroke();
     ctx.restore();
 
@@ -2193,7 +2225,7 @@ export class OceanRenderer {
     const lungH = Math.max(2.6, 10.5 * lungVol);
     ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
     ctx.strokeStyle = 'rgba(255, 215, 232, 0.78)';
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = this._zoomStroke(1.25);
     ctx.beginPath();
     ctx.ellipse(5, -2, 16, lungH, -0.05, 0, Math.PI * 2);
     ctx.fill();
@@ -2221,7 +2253,7 @@ export class OceanRenderer {
     // 5. Flexible Ribcage arcs
     ctx.save();
     ctx.strokeStyle = 'rgba(220, 245, 255, 0.42)';
-    ctx.lineWidth = 1.15;
+    ctx.lineWidth = this._zoomStroke(1.15);
     for (let i = 0; i < 6; i++) {
       const rx = -8 + i * 5.2;
       const ribH = Math.max(4, 11.5 * (0.36 + 0.64 * lungVol));
@@ -2349,7 +2381,7 @@ export class OceanRenderer {
 
     // Spiral grooves along the tusk
     ctx.strokeStyle = xrayMode ? 'rgba(146, 234, 255, 0.55)' : 'rgba(120, 114, 98, 0.45)';
-    ctx.lineWidth = 1.05;
+    ctx.lineWidth = this._zoomStroke(1.05);
     for (let sx = 82; sx < 74 + tuskLen - 8; sx += 9) {
       const frac = (sx - 74) / tuskLen;
       const halfH = 3.0 * (1 - frac * 0.88);
@@ -2365,7 +2397,7 @@ export class OceanRenderer {
       ctx.globalAlpha = this.xrayAlpha;
       const nerveGlow = 0.5 + 0.5 * Math.sin(time * 5.2) * Math.max(0.4, tuskPulse);
       ctx.strokeStyle = tuskPulse > 0.72 ? `rgba(245, 185, 66, ${0.26 + nerveGlow * 0.14})` : `rgba(56, 232, 255, ${0.24 + nerveGlow * 0.14})`;
-      ctx.lineWidth = 5.5;
+      ctx.lineWidth = this._zoomStroke(5.5);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(64, -4.8);
@@ -2373,7 +2405,7 @@ export class OceanRenderer {
       ctx.stroke();
 
       ctx.strokeStyle = tuskPulse > 0.72 ? `rgba(245, 185, 66, ${0.7 + nerveGlow * 0.3})` : `rgba(56, 232, 255, ${0.65 + nerveGlow * 0.35})`;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = this._zoomStroke(1.8);
       ctx.beginPath();
       ctx.moveTo(64, -4.8);
       ctx.lineTo(74 + tuskLen * 0.92, -6.1);
@@ -2397,7 +2429,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.6)';
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = this._zoomStroke(1.25);
       ctx.stroke();
     }
     ctx.restore();
@@ -2430,7 +2462,7 @@ export class OceanRenderer {
 
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(146, 234, 255, 0.82)';
-      ctx.lineWidth = 1.9;
+      ctx.lineWidth = this._zoomStroke(1.9);
       ctx.stroke();
     }
 
@@ -2462,7 +2494,7 @@ export class OceanRenderer {
     // Eye (peacefully closed during half-brain rest, alert dark eye otherwise)
     if (isSleeping) {
       ctx.strokeStyle = 'rgba(224, 246, 255, 0.85)';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = this._zoomStroke(1.8);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(58, 1.5, 3.6, 0.2, Math.PI - 0.2);
@@ -2491,7 +2523,7 @@ export class OceanRenderer {
     ctx.fill();
     if (xrayMode) {
       ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
-      ctx.lineWidth = 1.15;
+      ctx.lineWidth = this._zoomStroke(1.15);
       ctx.stroke();
     }
     ctx.restore();
@@ -2523,7 +2555,7 @@ export class OceanRenderer {
 
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = this._zoomStroke(1.25);
     const bands = [-1.18, 0.0, 1.18];
     for (let i = 0; i < bands.length; i++) {
       const yBase = bands[i]! * halfHeight;
@@ -2558,7 +2590,7 @@ export class OceanRenderer {
     const oxyAlpha = 0.26 + (whale.oxygen / 100) * 0.48;
     ctx.save();
     ctx.strokeStyle = `rgba(239, 68, 98, ${oxyAlpha})`;
-    ctx.lineWidth = 5.5;
+    ctx.lineWidth = this._zoomStroke(5.5);
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-48, -6);
@@ -2622,7 +2654,7 @@ export class OceanRenderer {
     const lungH = Math.max(2.6, 11.5 * lungVol);
     ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
     ctx.strokeStyle = 'rgba(255, 215, 232, 0.78)';
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = this._zoomStroke(1.25);
     ctx.beginPath();
     ctx.ellipse(4, -2, 18, lungH, -0.05, 0, Math.PI * 2);
     ctx.fill();
@@ -2703,7 +2735,7 @@ export class OceanRenderer {
     ctx.save();
     ctx.strokeStyle = periphColor;
     ctx.globalAlpha = 0.68;
-    ctx.lineWidth = 2.6 - vaso * 1.1;
+    ctx.lineWidth = this._zoomStroke(2.6 - vaso * 1.1);
     ctx.beginPath();
     ctx.moveTo(20, 6);
     ctx.lineTo(10, 22); // to front flipper
@@ -2717,7 +2749,7 @@ export class OceanRenderer {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.strokeStyle = `rgba(244, 63, 94, ${oxyAlpha * 0.24})`;
-    ctx.lineWidth = 11;
+    ctx.lineWidth = this._zoomStroke(11);
     ctx.beginPath();
     ctx.moveTo(45, -10);
     ctx.quadraticCurveTo(28, -4, 18, 4);
@@ -2725,7 +2757,7 @@ export class OceanRenderer {
     ctx.stroke();
 
     ctx.strokeStyle = `rgba(244, 63, 94, ${oxyAlpha})`;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = this._zoomStroke(5);
     ctx.beginPath();
     ctx.moveTo(45, -10);
     ctx.quadraticCurveTo(28, -4, 18, 4);
@@ -2751,14 +2783,14 @@ export class OceanRenderer {
     ctx.ellipse(4, lungY, lungW, lungH, -0.08, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 228, 236, 0.9)';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = this._zoomStroke(1.2);
     ctx.stroke();
     ctx.restore();
 
     // 4. Hinged Ribcage flexing inward
     ctx.save();
     ctx.strokeStyle = 'rgba(226, 244, 255, 0.58)';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = this._zoomStroke(1.4);
     const ribFlex = (1 - lungVol) * 4.5;
     for (let r = 0; r < 5; r++) {
       const rx = -10 + r * 6.5;

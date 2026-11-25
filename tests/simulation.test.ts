@@ -77,6 +77,8 @@ import {
 } from '../ts/narrator.js';
 import {
   computeHeroScreenPosition,
+  computeInspectBadgeY,
+  computeInspectStrokeWidth,
   computeOceanColors,
   computeSubmergedWhaleY,
   computeVignetteAlpha,
@@ -2648,6 +2650,21 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
     assert.deepEqual(
       hitTestScene(whaleFallState, 940, depthToScreenY(2200, 2150, 4.5, VH) - 24, VW, VH),
       { kind: 'episode_feature', featureId: 'whalefall_reef' }
+    );
+  });
+
+  it('inverse-scales 2x X-Ray strokes and places inspect badge cleanly below lowest organ pill', () => {
+    assert.equal(computeInspectStrokeWidth(2, 1), 2);
+    assert.equal(computeInspectStrokeWidth(2, 2), 1);
+    assert.equal(computeInspectStrokeWidth(1.6, 2), 0.8);
+
+    const diverY = 400;
+    const lowestBpmPillBottom = diverY + 78 * 1.85 + 9;
+    const badgeCenterY = computeInspectBadgeY(diverY, 1, VH);
+    const badgeTop = badgeCenterY - 11;
+    assert.ok(
+      badgeTop > lowestBpmPillBottom + 8,
+      `Expected badge top (${badgeTop}) cleanly below bpm pill bottom (${lowestBpmPillBottom})`
     );
   });
 });

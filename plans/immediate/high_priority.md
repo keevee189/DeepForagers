@@ -22,6 +22,18 @@
 
 ---
 
+## Tier 5 — Visual & UX Polish
+
+- [x] **13. Crisp `2×` X-Ray Inspect Stroke Scaling, Tight Glows & Badge Spacing** *(~35 LOC)*
+  - **Files**: `ts/renderer.ts` *(or `ts/render/divers.ts` after Item 12)*
+  - **Scope**: Inverse-scale diver/organ `lineWidth` values during `heroInspectZoom` (`2×`) so contours, ribs, whiskers, and vessels stay razor-sharp instead of doubling in thickness; tighten organ/halo glow sprite radii under zoom (optionally bumping cached glow sprites to `128×128`); and offset the `X-RAY INSPECT • 2×` badge downward (~20 px) so it never touches the `♥ bpm` callout pill.
+
+- [ ] **14. Wait for Narration Commentary to Finish Before Showing Completion Modal** *(~40 LOC)*
+  - **Files**: `ts/app.ts`, `ts/narrator.ts`, `tests/simulation.test.ts`
+  - **Scope**: Defer `_showCompleteModal()` at the end of episodes and dives while `DocumentaryNarrator` has active or in-flight commentary (`isBusy()` / `isSpeaking`), letting the scene continue gently until voiceover finishes (or is muted/cancelled, with a safe timeout guard) before presenting the next-experience modal; add unit tests covering active speech, muted narrator, and trip reset cancellation.
+
+---
+
 ## Per-Item Workflow
 
 1. Tackle one numbered item at a time in small, reviewable diffs.
