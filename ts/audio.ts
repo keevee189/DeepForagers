@@ -199,12 +199,12 @@ export class OceanAudio {
     }
   }
 
-  /** Plays a bright two-note discovery chime when clicking a creature or logging a new species. */
+  /** Plays a bright three-note discovery chime when clicking a creature or logging a new species. */
   public playChime(): void {
     this._playNotes([523.25, 659.25, 783.99], 'sine', 0.07, 0.08, 0.35);
   }
 
-  /** Plays an uplifting four-note celebration arpeggio upon catching prey or completing a dive. */
+  /** Plays an uplifting five-note celebration arpeggio upon catching prey or completing a dive. */
   public playVictory(): void {
     this._playNotes([392.0, 523.25, 659.25, 783.99, 1046.5], 'triangle', 0.09, 0.1, 0.45);
   }

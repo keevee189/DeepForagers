@@ -4850,7 +4850,7 @@ export class SpermWhaleApp {
 
   // ==================== WILDLIFE, EFFECTS & HUD SYNCHRONIZATION ====================
 
-  /** Advances expanding sonar/coda rings, Boyle’s Law particles, and floating callout popups. */
+  /** Advances expanding sonar/coda rings, particles (spouts, bubbles, sparkles), and floating callout popups. */
   private _updateEffects(dt: number): void {
     const s = this.state;
     for (let i = s.sonarWaves.length - 1; i >= 0; i--) {

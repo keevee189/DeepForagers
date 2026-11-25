@@ -2,10 +2,10 @@
  * @fileoverview Procedural HTML5 Canvas 2D renderer for DeepForagers.
  * Draws the entire polar ocean world in painter’s order:
  *   1. Ocean depth gradient & polar sky (Antarctic icebergs / Arctic Aurora Borealis + pack ice)
- *   2. Sunbeams, thermocline shimmer band, depth ruler lines, and drifting marine snow
+ *   2. Sunbeams, depth ruler lines, and drifting marine snow
  *   3. Contiguous continental-slope seafloor & Rare Ocean Episodes (Brinicle, Black Smokers, Whale Fall)
  *   4. Polar wildlife sprites, target prey, hero diver + live X-Ray physiology organs & callout pills
- *   5. Sonar/coda rings, Boyle’s Law bubbles/particles, floating popups, and abyssal vignette
+ *   5. Sonar/coda rings, bubbles/particles, floating popups, and abyssal vignette
  *
  * Coordinate spaces: `worldX` in horizontal px, `depth` in meters (mapped via `depthToY`),
  * and hero organs in rotated local diver space (projected via `_projectDiverPoint`).
@@ -832,7 +832,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
-  /** Draws parallax organic marine-snow flecks drifting through the water column (with thermocline shear). */
+  /** Draws parallax organic marine-snow flecks (and deep bioluminescent bokeh) drifting through the water column. */
   private _drawMarineSnow(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -2825,7 +2825,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
-  /** Draws a spinning bioluminescent cyan "burglar alarm" ring fired by startled deep-sea jellies and squids. */
+  /** Draws a spinning bioluminescent cyan/violet "burglar alarm" ring fired by startled Crown and Comb Jellies. */
   private _drawBurglarAlarmRing(
     ctx: CanvasRenderingContext2D,
     cy: number,
@@ -3809,7 +3809,7 @@ export class OceanRenderer {
 
   // ==================== EFFECTS, SEAFLOOR & RARE EPISODES ====================
 
-  /** Renders active particles (spouts, splashes, silt clouds, sparkles, and Boyle’s Law expanding bubbles). */
+  /** Renders active particles (spouts, splashes, bubbles, silt clouds, and bioluminescent sparkles). */
   private _drawParticles(
     ctx: CanvasRenderingContext2D,
     particles: readonly Particle[],

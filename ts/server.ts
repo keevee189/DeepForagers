@@ -362,7 +362,7 @@ async function handleStaticRequest(
   res.end(data);
 }
 
-/** Computes a short SHA-1 fingerprint across key frontend assets so clients can detect fresh builds. */
+/** Computes a build version string from the latest mtime across key frontend assets so clients can detect fresh builds. */
 function computeBuildVersion(resolvedRoot: string): string {
   const trackedFiles = ['index.html', 'styles.css', 'dist/app.js', 'dist/sw.js'];
   let latestMtime = 0;

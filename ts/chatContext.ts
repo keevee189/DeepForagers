@@ -442,6 +442,7 @@ export function validateChatRequest(raw: unknown): ValidationResult {
 export class SlidingWindowRateLimiter {
   private readonly hits = new Map<string, number[]>();
 
+  /** Creates a per-IP sliding-window limiter allowing up to `maxRequests` within `windowMs`. */
   constructor(
     private readonly maxRequests = 20,
     private readonly windowMs = 60_000

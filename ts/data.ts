@@ -1,7 +1,7 @@
 /**
  * @fileoverview Scientific data catalogs (prey, polar wildlife, physiological superpowers,
  * descent milestones) and pure dive/ocean physics models (pressure, polar temperature inversion,
- * bradycardia, lung collapse, Boyle’s Law bubbles, stroke-and-glide buoyancy, and bathymetry).
+ * bradycardia, Boyle’s-Law lung collapse, stroke-and-glide buoyancy, and bathymetry).
  * All depths are in meters (`m`), pressures in atmospheres (`atm`), and temperatures in `°C`.
  */
 
