@@ -834,23 +834,20 @@ export class SpermWhaleApp {
 
     this.dom.btnStartAdventure.addEventListener('click', () => {
       this.audio.init();
-      this.dom.welcomeOverlay.classList.add('hidden');
-      this.dom.appRoot.classList.remove('is-onboarding');
+      this._closeExperienceModals();
       this.started = true;
       this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
     });
 
     this.dom.btnDiveAgain.addEventListener('click', () => {
       this.audio.init();
-      this.dom.completeOverlay.classList.add('hidden');
+      this._closeExperienceModals();
       this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
     });
 
     this.dom.btnNewDive.addEventListener('click', () => {
       this.audio.init();
-      this.dom.welcomeOverlay.classList.add('hidden');
-      this.dom.completeOverlay.classList.add('hidden');
-      this.dom.appRoot.classList.remove('is-onboarding');
+      this._closeExperienceModals();
       this.started = true;
       this.startNewTrip('random');
     });
@@ -858,29 +855,30 @@ export class SpermWhaleApp {
     this.dom.btnBrand.addEventListener('click', () => {
       this.audio.init();
       this._setShortcutsOpen(false);
+      const anyModalOpen =
+        !this.dom.welcomeOverlay.classList.contains('hidden') ||
+        !this.dom.completeOverlay.classList.contains('hidden');
+      if (anyModalOpen) {
+        this._closeExperienceModals();
+        return;
+      }
       if (this.state.phase === 'COMPLETE') {
         this._showCompleteModal();
       } else {
         this.dom.completeOverlay.classList.add('hidden');
         this.dom.welcomeOverlay.classList.remove('hidden');
+        this._syncBrandToggleState();
       }
     });
 
-    const closeWelcome = (): void => {
-      this.dom.welcomeOverlay.classList.add('hidden');
-      this.dom.appRoot.classList.remove('is-onboarding');
-    };
-    this.dom.btnCloseWelcome.addEventListener('click', closeWelcome);
+    this.dom.btnCloseWelcome.addEventListener('click', () => this._closeExperienceModals());
     this.dom.welcomeOverlay.addEventListener('click', (e: MouseEvent) => {
-      if (e.target === this.dom.welcomeOverlay) closeWelcome();
+      if (e.target === this.dom.welcomeOverlay) this._closeExperienceModals();
     });
 
-    const closeComplete = (): void => {
-      this.dom.completeOverlay.classList.add('hidden');
-    };
-    this.dom.btnCloseComplete.addEventListener('click', closeComplete);
+    this.dom.btnCloseComplete.addEventListener('click', () => this._closeExperienceModals());
     this.dom.completeOverlay.addEventListener('click', (e: MouseEvent) => {
-      if (e.target === this.dom.completeOverlay) closeComplete();
+      if (e.target === this.dom.completeOverlay) this._closeExperienceModals();
     });
 
     this.dom.btnPlayPause.addEventListener('click', () => {
@@ -1093,11 +1091,11 @@ export class SpermWhaleApp {
           this._setShortcutsOpen(false);
         } else if (!this.dom.guideOverlay.classList.contains('hidden')) {
           this.dom.btnCloseGuide.click();
-        } else if (!this.dom.completeOverlay.classList.contains('hidden')) {
-          this.dom.completeOverlay.classList.add('hidden');
-        } else if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
-          this.dom.welcomeOverlay.classList.add('hidden');
-          this.dom.appRoot.classList.remove('is-onboarding');
+        } else if (
+          !this.dom.completeOverlay.classList.contains('hidden') ||
+          !this.dom.welcomeOverlay.classList.contains('hidden')
+        ) {
+          this._closeExperienceModals();
         } else if (!this.dom.geminiDrawer.classList.contains('hidden')) {
           this._closeGeminiDrawer(true);
         } else if (!this.dom.factPopup.classList.contains('hidden')) {
@@ -1139,9 +1137,7 @@ export class SpermWhaleApp {
         const nextEp: RareEpisodeId = epOrder[(curIdx + 1) % epOrder.length];
         this.selectedEpisode = nextEp;
         this._setExperienceTab('episodes');
-        this.dom.welcomeOverlay.classList.add('hidden');
-        this.dom.completeOverlay.classList.add('hidden');
-        this.dom.appRoot.classList.remove('is-onboarding');
+        this._closeExperienceModals();
         this.started = true;
         this.startNewTrip(nextEp);
       } else if (key === 'd') {
@@ -1164,9 +1160,7 @@ export class SpermWhaleApp {
     this.audio.init();
     this.selectedDiver = nextDiver;
     this._applyDiverUI(nextDiver);
-    this.dom.welcomeOverlay.classList.add('hidden');
-    this.dom.completeOverlay.classList.add('hidden');
-    this.dom.appRoot.classList.remove('is-onboarding');
+    this._closeExperienceModals();
     this.started = true;
     this.startNewTrip('random');
   }
@@ -5043,6 +5037,22 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Synchronizes `#btn-brand` `aria-expanded` with whether an experience chooser or completion modal is visible. */
+  private _syncBrandToggleState(): void {
+    const isModalOpen =
+      !this.dom.welcomeOverlay.classList.contains('hidden') ||
+      !this.dom.completeOverlay.classList.contains('hidden');
+    this.dom.btnBrand.setAttribute('aria-expanded', String(isModalOpen));
+  }
+
+  /** Hides any open experience modal (`welcome` or `complete`), dropping back cleanly to the live scene underneath. */
+  private _closeExperienceModals(): void {
+    this.dom.welcomeOverlay.classList.add('hidden');
+    this.dom.completeOverlay.classList.add('hidden');
+    this.dom.appRoot.classList.remove('is-onboarding');
+    this._syncBrandToggleState();
+  }
+
   /** Clears the top-left brand pill completion highlight when a new dive or episode starts. */
   private _clearBrandCompleteGlow(): void {
     this.dom.btnBrand.classList.remove('is-complete-ready');
@@ -5090,6 +5100,7 @@ export class SpermWhaleApp {
             : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
       this.dom.completeOverlay.classList.remove('hidden');
+      this._syncBrandToggleState();
       return;
     }
 
@@ -5141,6 +5152,7 @@ export class SpermWhaleApp {
     this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
 
     this.dom.completeOverlay.classList.remove('hidden');
+    this._syncBrandToggleState();
   }
 
   /** Flags the canvas and optionally HUD DOM for refresh on the next animation frame. */

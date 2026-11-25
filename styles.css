@@ -384,7 +384,6 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  z-index: 20;
   pointer-events: none;
 }
 
@@ -400,6 +399,8 @@ html, body {
 }
 
 .brand {
+  position: relative;
+  z-index: 55;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -421,6 +422,11 @@ html, body {
   border-color: rgba(110, 231, 255, 0.44);
   background: rgba(14, 34, 62, 0.86);
   transform: translateY(-1px);
+}
+
+.brand[aria-expanded="true"] {
+  border-color: rgba(110, 231, 255, 0.56);
+  background: rgba(14, 38, 68, 0.92);
 }
 
 .brand:active {
@@ -502,6 +508,8 @@ html, body {
 
 /* Integrated Segmented Diver Toggle */
 .diver-switcher {
+  position: relative;
+  z-index: 20;
   display: inline-flex;
   align-items: center;
   background: var(--glass-bg);
@@ -543,6 +551,8 @@ html, body {
 
 /* Unified Top-Center Ocean Zone Pill */
 .zone-pill {
+  position: relative;
+  z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -597,6 +607,8 @@ html, body {
 
 /* Top-Right Controls */
 .controls {
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2892,6 +2904,10 @@ html, body {
 }
 
 /* ==================== FIELD GUIDE MODAL ==================== */
+#guide-overlay {
+  z-index: 65;
+}
+
 .guide-card {
   position: relative;
   width: min(820px, 100%);
