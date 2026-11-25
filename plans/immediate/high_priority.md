@@ -6,26 +6,6 @@
 
 ---
 
-## Tier 1 — Tiny / Very Low Complexity *(Minutes Each)*
-
-- [x] **1. Service Worker `?v=` Cache Fix + `dist/` Precache Parity Test** *(~25 LOC)*
-  - **Files**: `ts/pwa.ts`, `ts/sw.ts`, `tests/pwa.test.ts`
-  - **Scope**: Guard `{ ignoreSearch: true }` in `handleShell` so versioned `?v=` requests never match stale cached CSS/JS, bump `SHELL_CACHE`, and add an automated test checking every compiled browser module in `dist/` is listed in `SHELL_PRECACHE_URLS`.
-
-- [x] **2. Server `TRUST_PROXY` Hardening + Rate-Limiter Idle Pruning** *(~30 LOC)*
-  - **Files**: `ts/server.ts`, `ts/chatContext.ts`, `tests/chat.test.ts`
-  - **Scope**: Read `X-Forwarded-For` in `getClientIp` only when `trustProxy` / `TRUST_PROXY=1` is enabled, add periodic idle-key pruning to `SlidingWindowRateLimiter`, and test both.
-
-- [x] **3. Zero-Alloc Scratch Buffers in Collision Avoidance** *(~25 LOC)*
-  - **Files**: `ts/steering.ts`
-  - **Scope**: Reuse module-scoped scratch arrays and update `BoundingEllipse` objects in-place inside `applyMarineCollisionAvoidance()` to eliminate per-frame GC churn.
-
-- [x] **4. Shared Cached Noise Buffer in Audio** *(net ~−30 LOC)*
-  - **Files**: `ts/audio.ts`
-  - **Scope**: Cache one 2-second white-noise `AudioBuffer` per `AudioContext` and consolidate the 6 filtered-noise SFX (`playSpout`, `playSplash`, `playBubbleFlush`, `playIceCrack`, `playVentRumble`, `playGlideEngage`) through a shared `_playFilteredNoise()` helper.
-
----
-
 ## Tier 2 — Small / Low Complexity
 
 - [ ] **5. Narrator Cache-Poisoning & Async `major`-Cue Priority Race** *(~45 LOC)*
