@@ -132,6 +132,14 @@ export interface DescentMilestone {
   text: string;
 }
 
+export interface GlideState {
+  active: boolean;
+  glideFactor: number;
+  flukeEffortPct: number;
+  oxygenSavingsPct: number;
+  thresholdDepthM: number;
+}
+
 export interface WhaleState {
   x: number;
   depth: number;
@@ -139,6 +147,9 @@ export interface WhaleState {
   facing: 1 | -1;
   scale: number;
   swimFreq: number;
+  swimPhase?: number;
+  glideFactor?: number;
+  flukeEffortPct?: number;
   jawOpen: number;
   upsideDown: boolean;
   spermacetiCool: number;

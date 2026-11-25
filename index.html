@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -237,6 +237,22 @@
             <strong id="val-lungs">100% Full</strong>
           </div>
           <div class="meter"><div class="meter-fill lungs-fill" id="bar-lungs"></div></div>
+        </div>
+
+        <div
+          class="locomotion-badge is-stroking"
+          id="glide-indicator"
+          tabindex="0"
+          role="status"
+          aria-live="polite"
+          aria-describedby="glide-tooltip"
+        >
+          <span class="locomotion-dot" aria-hidden="true"></span>
+          <span class="locomotion-label" id="glide-effort-text">Stroking</span>
+          <div class="locomotion-tooltip" id="glide-tooltip" role="tooltip">
+            <strong id="glide-tooltip-title">Active Swimming • 100% Fluke Effort</strong>
+            <p id="glide-tooltip-body">Buoyant air in the lungs resists sinking near the surface, so the diver actively kicks to descend or climb.</p>
+          </div>
         </div>
 
         <div class="vital-row">
@@ -744,6 +760,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=43"></script>
+  <script type="module" src="dist/app.js?v=44"></script>
 </body>
 </html>

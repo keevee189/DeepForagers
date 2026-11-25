@@ -72,7 +72,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ## Future Platform & AI Experience Ideas
 
-> Graduated episodes & features (**Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas C, E, F**) have moved to [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md).
+> Graduated episodes & features (**Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas A, C, E, F**) have moved to [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md).
 
 ---
 
@@ -101,10 +101,6 @@ This document stores curated future episode ideas designed to plug directly into
 
 High-impact, scientifically authentic live-dive behaviors designed to enrich every polar dive alongside the X-Ray physiology HUD and Canvas 2D ocean renderer:
 
-### A. Stroke-and-Glide Negative Buoyancy *(Biomechanics — Small Effort)*
-- **Real Science**: Once lungs collapse past `~80–120 m`, Elephant Seals, Sperm Whales, and Narwhals become negatively buoyant and **stop swimming**, gliding motionless in freefall to cut oxygen burn by `~40–60%`.
-- **Visual & Audio Payoff**: Tail strokes visibly pause during deep descent, O₂ drain rate drops, and a crisp `GLIDE MODE • 0% Fluke Effort` telemetry indicator lights up.
-
 ### B. Boyle's Law Dynamic Bubble Sizing *(Dive Physics — Small Effort)*
 - **Real Science**: Gas volume is inversely proportional to hydrostatic pressure ($V \propto 1/P$, $r \propto (1 + d/10)^{-1/3}$).
 - **Visual & Audio Payoff**: Rising bubbles visibly expand as they climb toward `0 m`, while bubbles dragged downward visibly compress—reinforcing why lungs collapse at `100 m`.
@@ -116,8 +112,8 @@ High-impact, scientifically authentic live-dive behaviors designed to enrich eve
 ---
 
 ### Recommended Build Order
-1. **Phases 1–4 + Live Bio-Physics C, E, F** *(Completed — see [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Bioluminescent Burglar Alarm & Counter-Illumination, Icefish Clear-Blood X-Ray, and Sperm Whale Codas.
+1. **Phases 1–4 + Live Bio-Physics A, C, E, F** *(Completed — see [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Bioluminescent Burglar Alarm & Counter-Illumination, Icefish Clear-Blood X-Ray, and Sperm Whale Codas.
 2. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice (Next Up)**:
    - **Episodes 3–4**: **Humpback Whale Bubble-Net Feeding** and **The Great Diel Vertical Migration**.
-   - **Remaining Bio-Physics Polish (Ideas A, B, D)**: Stroke-and-Glide Negative Buoyancy, Boyle's Law Bubble Sizing, and Thermocline Shimmer.
+   - **Remaining Bio-Physics Polish (Ideas B, D)**: Boyle's Law Bubble Sizing and Thermocline Shimmer.
    - **Idea 4 (AI Voice Upgrade)**: **Two-Way Voice Chat with Gemini Marine Guide (`gemini-3.8-live`)**.

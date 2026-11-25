@@ -7,8 +7,10 @@ import type {
   BurglarAlarmPhase,
   DescentMilestone,
   DiveMode,
+  DivePhase,
   DiverSpecies,
   EcholocationMetrics,
+  GlideState,
   HoveredTarget,
   HuntStop,
   HuntingBuzzMetrics,
@@ -275,21 +277,90 @@ export function computeNarwhalTuskSensitivity(depthMeters: number): number {
   return Number(Math.min(1, 0.25 + (Math.max(0, depthMeters) / 1200) * 0.75).toFixed(3));
 }
 
+export interface StrokeAndGlideInput {
+  diver: DiverSpecies;
+  depthMeters: number;
+  lungVolume: number;
+  phase: DivePhase;
+  isGoingDown: boolean;
+  isSleepDive: boolean;
+  nearSeafloorFlare: boolean;
+  inEpisode: boolean;
+}
+
+/**
+ * Species-specific lung-collapse depth (meters) where negative buoyancy initiates passive freefall gliding.
+ * Exhaling seals become negatively buoyant shallower than full-breath cetaceans.
+ */
+export function getNegativeBuoyancyThreshold(diver: DiverSpecies): number {
+  switch (diver) {
+    case 'seal':
+      return 75;
+    case 'weddell':
+      return 85;
+    case 'narwhal':
+      return 100;
+    case 'whale':
+    default:
+      return 110;
+  }
+}
+
+/**
+ * Computes Stroke-and-Glide Negative Buoyancy state during deep descent / downward repositioning.
+ * Smoothly transitions across a 35m band once lungs compress (<= 45% volume), cutting O₂ burn by 50%.
+ */
+export function computeStrokeAndGlideState(input: StrokeAndGlideInput): GlideState {
+  const thresholdDepthM = getNegativeBuoyancyThreshold(input.diver);
+  const inactiveEffort = input.phase === 'SLEEPING' ? 0 : 100;
+
+  if (
+    input.inEpisode ||
+    (input.phase !== 'DESCENDING' && input.phase !== 'REPOSITIONING') ||
+    !input.isGoingDown ||
+    input.nearSeafloorFlare ||
+    (input.isSleepDive && input.diver !== 'seal') ||
+    input.lungVolume > 0.45 ||
+    input.depthMeters <= thresholdDepthM
+  ) {
+    return {
+      active: false,
+      glideFactor: 0,
+      flukeEffortPct: inactiveEffort,
+      oxygenSavingsPct: 0,
+      thresholdDepthM,
+    };
+  }
+
+  const raw = Math.max(0, Math.min(1, (input.depthMeters - thresholdDepthM) / 35));
+  const glideFactor = raw * raw * (3 - 2 * raw);
+  return {
+    active: glideFactor >= 0.5,
+    glideFactor,
+    flukeEffortPct: Math.round((1 - glideFactor) * 100),
+    oxygenSavingsPct: Math.round(glideFactor * 50),
+    thresholdDepthM,
+  };
+}
+
 /**
  * Heart-rate-coupled oxygen depletion rate (% per simulated second).
- * Deep bradycardia (low BPM), sleep, and Weddell spleen contraction conserve oxygen compared to active chases.
+ * Deep bradycardia (low BPM), sleep, Weddell spleen contraction, and passive Glide Mode conserve oxygen.
  */
 export function computeOxygenDrainPerSec(
   bpm: number,
   diver: DiverSpecies,
   isSleeping: boolean,
-  isChasing: boolean
+  isChasing: boolean,
+  glideFactor = 0
 ): number {
   const baselineBpm = diver === 'seal' ? 100 : diver === 'weddell' ? 75 : 60;
   const metabRatio = Math.max(0.12, Math.min(1, bpm / baselineBpm));
   const activityBoost = isSleeping ? 0.32 : isChasing ? 1.45 : 1.0;
   const baseRate = diver === 'seal' ? 1.05 : diver === 'weddell' ? 0.82 : diver === 'narwhal' ? 0.78 : 0.85;
-  return baseRate * (0.38 + 0.62 * metabRatio) * activityBoost;
+  const clampedGlide = Math.max(0, Math.min(1, glideFactor));
+  const glideMultiplier = isSleeping || isChasing ? 1 : 1 - 0.5 * clampedGlide;
+  return baseRate * (0.38 + 0.62 * metabRatio) * activityBoost * glideMultiplier;
 }
 
 /** Elephant seal whisker & night-vision sensing (no sonar!). */

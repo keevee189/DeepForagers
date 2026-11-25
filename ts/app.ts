@@ -29,6 +29,7 @@ import {
   computeSealTargetBpm,
   computeSealVasoconstriction,
   computeSquidJetCycle,
+  computeStrokeAndGlideState,
   computeTargetBpm,
   stepHeroInspectZoom,
   computeTargetLungVolume,
@@ -38,6 +39,7 @@ import {
   computeWeddellTrillStatus,
   computeWhiskerTracking,
   getDiverInteraction,
+  getNegativeBuoyancyThreshold,
   getPreyCatalogForDiver,
   getSpermWhaleCodaPattern,
   getZoneForDepth,
@@ -137,6 +139,10 @@ interface DomRefs {
   barBpm: HTMLElement;
   valLungs: HTMLElement;
   barLungs: HTMLElement;
+  glideIndicator: HTMLElement;
+  glideEffortText: HTMLElement;
+  glideTooltipTitle: HTMLElement;
+  glideTooltipBody: HTMLElement;
   valPressure: HTMLElement;
   barPressure: HTMLElement;
   valTemp: HTMLElement;
@@ -395,6 +401,9 @@ export class SpermWhaleApp {
         facing: 1,
         scale: 1.08,
         swimFreq: 3.4,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
         jawOpen: 0,
         upsideDown: false,
         spermacetiCool: 0,
@@ -461,6 +470,10 @@ export class SpermWhaleApp {
       barBpm: requireElement('bar-bpm'),
       valLungs: requireElement('val-lungs'),
       barLungs: requireElement('bar-lungs'),
+      glideIndicator: requireElement('glide-indicator'),
+      glideEffortText: requireElement('glide-effort-text'),
+      glideTooltipTitle: requireElement('glide-tooltip-title'),
+      glideTooltipBody: requireElement('glide-tooltip-body'),
       valPressure: requireElement('val-pressure'),
       barPressure: requireElement('bar-pressure'),
       valTemp: requireElement('val-temp'),
@@ -1317,6 +1330,9 @@ export class SpermWhaleApp {
       facing: 1,
       scale: isNarwhal ? 1.0 : isWeddell ? 0.94 : isSeal ? 0.96 : 1.08,
       swimFreq: isNarwhal || isWeddell || whaleCalmSleepStart ? 2.2 : (isSeal ? 5.2 : 4.5),
+      swimPhase: 0,
+      glideFactor: 0,
+      flukeEffortPct: 100,
       jawOpen: 0,
       upsideDown: false,
       spermacetiCool: 0,
@@ -1466,6 +1482,9 @@ export class SpermWhaleApp {
         facing: 1,
         scale: 0.94,
         swimFreq: 3.4,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
         jawOpen: 0,
         upsideDown: false,
         spermacetiCool: 0,
@@ -1497,6 +1516,9 @@ export class SpermWhaleApp {
         facing: 1,
         scale: 1.02,
         swimFreq: 2.2,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
         jawOpen: 0,
         upsideDown: false,
         spermacetiCool: 0.1,
@@ -1525,6 +1547,9 @@ export class SpermWhaleApp {
         facing: 1,
         scale: diver === 'seal' ? 0.96 : 1.08,
         swimFreq: diver === 'seal' ? 3.8 : 3.2,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
         jawOpen: 0,
         upsideDown: false,
         spermacetiCool: diver === 'whale' ? 0.9 : 0,
@@ -2408,6 +2433,8 @@ export class SpermWhaleApp {
       pressureAtm: computeHydrostaticPressure(depth),
       tempC: temp,
       xrayMode: s.xrayMode,
+      glideActive: !s.episode && (s.whale.glideFactor ?? 0) >= 0.5,
+      flukeEffortPct: s.whale.flukeEffortPct ?? 100,
     };
   }
 
@@ -3109,6 +3136,9 @@ export class SpermWhaleApp {
     w.heartPhase = (w.heartPhase || 0) + dt * (w.bpm / 60) * Math.PI * 2;
     w.sonarFlash = Math.max(0, (w.sonarFlash || 0) - dt * 5.5);
     w.trillGlow = Math.max(0, (w.trillGlow || 0) - dt * 2.2);
+    if (s.phase !== 'SLEEPING' && w.swimFreq > 0) {
+      w.swimPhase = (w.swimPhase ?? 0) + dt * w.swimFreq;
+    }
 
     if (s.diver === 'narwhal') {
       const targetLungVol = computeTargetLungVolume(w.depth);
@@ -3207,6 +3237,12 @@ export class SpermWhaleApp {
       this._updateAscending(dt, centerX);
     } else if (s.phase === 'SURFACING') {
       this._updateSurfacing(dt);
+    }
+
+    if (s.episode !== null || (s.phase !== 'DESCENDING' && s.phase !== 'REPOSITIONING')) {
+      const nextGlide = Math.max(0, (w.glideFactor ?? 0) - dt * 3.2);
+      w.glideFactor = nextGlide < 0.008 ? 0 : nextGlide;
+      w.flukeEffortPct = s.phase === 'SLEEPING' ? 0 : Math.round((1 - w.glideFactor) * 100);
     }
 
     if (dt > 0.0001) {
@@ -3615,6 +3651,27 @@ export class SpermWhaleApp {
       w.swimFreq = isNarwhal ? 3.2 : isWeddell ? 2.8 : isSeal ? 2.4 : 3.0;
     }
 
+    const nearSeafloorFlare =
+      !s.isSleepDive && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55;
+    const glide = computeStrokeAndGlideState({
+      diver: s.diver,
+      depthMeters: w.depth,
+      lungVolume: w.lungVolume,
+      phase: s.phase,
+      isGoingDown: true,
+      isSleepDive: s.isSleepDive,
+      nearSeafloorFlare,
+      inEpisode: false,
+    });
+    const rawGlide = (w.glideFactor ?? 0) + (glide.glideFactor - (w.glideFactor ?? 0)) * Math.min(1, dt * 2.4);
+    w.glideFactor = rawGlide > 0.992 ? 1 : rawGlide < 0.008 ? 0 : rawGlide;
+    w.flukeEffortPct = Math.round((1 - w.glideFactor) * 100);
+    if (w.glideFactor >= 0.72 && !s.triggeredMilestones.has('glide_mode_engaged')) {
+      s.triggeredMilestones.add('glide_mode_engaged');
+      this._addPopup(w.x + 76, w.depth - 14, 'Gliding (Freefall) • -50% O₂ 🌊', '#4cffdc');
+      this.audio.playGlideEngage();
+    }
+
     const targetBpm = isNarwhal
       ? computeNarwhalTargetBpm(w.depth, isNarwhalSleep, false)
       : isWeddell
@@ -3623,7 +3680,10 @@ export class SpermWhaleApp {
           ? computeSealTargetBpm(w.depth)
           : (isWhaleSleep ? 22 : computeTargetBpm(w.depth));
     w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
-    w.oxygen = Math.max(15, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
+    w.oxygen = Math.max(
+      15,
+      w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false, w.glideFactor)
+    );
 
     if (s.isSleepDive && w.depth >= s.sleepDepth) {
       s.phase = 'SLEEPING';
@@ -3898,6 +3958,27 @@ export class SpermWhaleApp {
     w.angle += (targetPitch - w.angle) * Math.min(1, dt * 3.5);
     w.swimFreq = isSeal ? 4.4 : 3.4;
 
+    const nearSeafloorFlare =
+      !goingUp && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55;
+    const glide = computeStrokeAndGlideState({
+      diver: s.diver,
+      depthMeters: w.depth,
+      lungVolume: w.lungVolume,
+      phase: s.phase,
+      isGoingDown: !goingUp,
+      isSleepDive: s.isSleepDive,
+      nearSeafloorFlare,
+      inEpisode: false,
+    });
+    const rawGlide = (w.glideFactor ?? 0) + (glide.glideFactor - (w.glideFactor ?? 0)) * Math.min(1, dt * 2.4);
+    w.glideFactor = rawGlide > 0.992 ? 1 : rawGlide < 0.008 ? 0 : rawGlide;
+    w.flukeEffortPct = Math.round((1 - w.glideFactor) * 100);
+    if (w.glideFactor >= 0.72 && !s.triggeredMilestones.has('glide_mode_engaged')) {
+      s.triggeredMilestones.add('glide_mode_engaged');
+      this._addPopup(w.x + 76, w.depth - 14, 'Gliding (Freefall) • -50% O₂ 🌊', '#4cffdc');
+      this.audio.playGlideEngage();
+    }
+
     const targetBpm =
       s.diver === 'narwhal'
         ? computeNarwhalTargetBpm(w.depth, false, false)
@@ -3907,7 +3988,10 @@ export class SpermWhaleApp {
             ? computeSealTargetBpm(w.depth)
             : computeTargetBpm(w.depth);
     w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
-    w.oxygen = Math.max(14, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
+    w.oxygen = Math.max(
+      14,
+      w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false, w.glideFactor)
+    );
 
     if (s.diver === 'narwhal') {
       const laser = computeNarwhalLaserSonar(w.depth, goalDepth, null, false);
@@ -4964,6 +5048,36 @@ export class SpermWhaleApp {
         ? `${lungPct}% Flat`
         : ((isSeal || s.diver === 'weddell') && lungPct <= 48 ? `${lungPct}% Exhaled` : `${lungPct}% Full`);
     this.dom.barLungs.style.width = `${lungPct}%`;
+
+    const isEpisode = Boolean(s.episode);
+    const isGliding = !isEpisode && (w.glideFactor ?? 0) >= 0.5;
+    const isResting = !isEpisode && !isGliding && s.phase === 'SLEEPING';
+    const isStroking = !isEpisode && !isGliding && !isResting;
+
+    this.dom.glideIndicator.classList.toggle('hidden', isEpisode);
+    this.dom.glideIndicator.classList.toggle('is-gliding', isGliding);
+    this.dom.glideIndicator.classList.toggle('is-resting', isResting);
+    this.dom.glideIndicator.classList.toggle('is-stroking', isStroking);
+    this.dom.barOxygen.classList.toggle('is-gliding', isGliding);
+
+    if (!isEpisode) {
+      const thresholdM = getNegativeBuoyancyThreshold(s.diver);
+      if (isGliding) {
+        const effortPct = w.flukeEffortPct ?? 0;
+        this.dom.glideEffortText.textContent = 'Gliding (Freefall)';
+        this.dom.glideTooltipTitle.textContent = `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`;
+        this.dom.glideTooltipBody.textContent = `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`;
+      } else if (isResting) {
+        this.dom.glideEffortText.textContent = 'Resting';
+        this.dom.glideTooltipTitle.textContent = 'Sleep Dive • 0% Fluke Effort';
+        this.dom.glideTooltipBody.textContent =
+          'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.';
+      } else {
+        this.dom.glideEffortText.textContent = 'Stroking';
+        this.dom.glideTooltipTitle.textContent = `Active Swimming • ${w.flukeEffortPct ?? 100}% Fluke Effort`;
+        this.dom.glideTooltipBody.textContent = `Above ${thresholdM} m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.`;
+      }
+    }
 
     const pressure = computeHydrostaticPressure(depth);
     this.dom.valPressure.textContent = `${pressure} atm`;

@@ -73,6 +73,21 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
     assert.ok(prompt.includes('Black Smokers'));
     assert.ok(prompt.includes('380°C Plume'));
     assert.ok(prompt.includes('X-Ray Physiology View: ON'));
+    assert.ok(!prompt.includes('Locomotion: GLIDE MODE'));
+
+    const glidePrompt = buildSystemInstruction(
+      makeSnapshot({
+        entityKind: 'diver',
+        entityId: 'seal',
+        activeDiver: 'seal',
+        phase: 'DESCENDING',
+        currentDepthMeters: 185,
+        glideActive: true,
+        flukeEffortPct: 0,
+      })
+    );
+    assert.ok(glidePrompt.includes('Locomotion: GLIDE MODE'));
+    assert.ok(glidePrompt.includes('0% Fluke Effort'));
   });
 
   it('returns 3 tailored starter chips across diver, prey, creature, brinicle, and hydrothermal snapshots', () => {
@@ -105,12 +120,14 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
     const valid = validateChatRequest({
       question: '  Why do colossal squid have huge eyes?  ',
       previousInteractionId: 'inter_001',
-      snapshot: makeSnapshot(),
+      snapshot: makeSnapshot({ glideActive: true, flukeEffortPct: 0 }),
     });
     assert.equal(valid.ok, true);
     if (valid.ok) {
       assert.equal(valid.data.question, 'Why do colossal squid have huge eyes?');
       assert.equal(valid.data.previousInteractionId, 'inter_001');
+      assert.equal(valid.data.snapshot.glideActive, true);
+      assert.equal(valid.data.snapshot.flukeEffortPct, 0);
     }
 
     const emptyQ = validateChatRequest({ question: '   ', snapshot: makeSnapshot() });

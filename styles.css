@@ -1075,6 +1075,179 @@ html, body {
 
 .oxygen-fill {
   background: linear-gradient(90deg, #1db8e8, #38e8ff);
+  transition: width 0.2s ease, background 0.45s ease, box-shadow 0.45s ease;
+}
+
+.oxygen-fill.is-gliding {
+  background: linear-gradient(90deg, #18c98f, #4cffdc);
+  box-shadow: 0 0 8px rgba(76, 255, 220, 0.45);
+}
+
+.locomotion-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: help;
+  outline: none;
+  transition:
+    background 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.locomotion-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.locomotion-label {
+  font-family: var(--font-heading, var(--font-body));
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
+.locomotion-badge.is-stroking {
+  background: rgba(54, 34, 8, 0.56);
+  border: 1px solid rgba(255, 209, 102, 0.55);
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.14);
+}
+
+.locomotion-badge.is-stroking .locomotion-label {
+  color: #ffe08a;
+  text-shadow: 0 0 8px rgba(255, 209, 102, 0.32);
+}
+
+.locomotion-badge.is-stroking .locomotion-dot {
+  background: #ffd166;
+  box-shadow: 0 0 7px rgba(255, 209, 102, 0.75);
+}
+
+.locomotion-badge.is-gliding {
+  background: rgba(10, 44, 52, 0.74);
+  border: 1px solid rgba(76, 255, 220, 0.65);
+  box-shadow:
+    0 0 14px rgba(76, 255, 220, 0.24),
+    inset 0 0 10px rgba(76, 255, 220, 0.1);
+  animation: glideNeonPulse 2.8s ease-in-out infinite;
+}
+
+.locomotion-badge.is-gliding .locomotion-label {
+  color: #66ffe3;
+  text-shadow: 0 0 10px rgba(76, 255, 220, 0.52);
+}
+
+.locomotion-badge.is-gliding .locomotion-dot {
+  background: #4cffdc;
+  box-shadow: 0 0 9px #4cffdc;
+  animation: glideDotPulse 2.8s ease-in-out infinite;
+}
+
+.locomotion-badge.is-resting {
+  background: rgba(24, 28, 62, 0.62);
+  border: 1px solid rgba(165, 180, 252, 0.45);
+}
+
+.locomotion-badge.is-resting .locomotion-label {
+  color: #c7d2fe;
+}
+
+.locomotion-badge.is-resting .locomotion-dot {
+  background: #a5b4fc;
+  box-shadow: 0 0 6px rgba(165, 180, 252, 0.65);
+}
+
+.locomotion-tooltip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  width: 240px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(4, 15, 34, 0.94);
+  border: 1px solid rgba(130, 224, 255, 0.32);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+  z-index: 40;
+  text-align: left;
+  white-space: normal;
+}
+
+.locomotion-badge:hover .locomotion-tooltip,
+.locomotion-badge:focus-visible .locomotion-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.locomotion-badge.is-gliding .locomotion-tooltip {
+  border-color: rgba(76, 255, 220, 0.55);
+}
+
+.locomotion-tooltip strong {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #f0f9ff;
+  margin-bottom: 4px;
+}
+
+.locomotion-tooltip p {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #b8d8f0;
+}
+
+@keyframes glideNeonPulse {
+  0%,
+  100% {
+    border-color: rgba(76, 255, 220, 0.44);
+    background: rgba(8, 36, 44, 0.7);
+    box-shadow:
+      0 0 8px rgba(76, 255, 220, 0.15),
+      inset 0 0 6px rgba(76, 255, 220, 0.06);
+  }
+  50% {
+    border-color: rgba(96, 255, 228, 0.92);
+    background: rgba(14, 58, 66, 0.86);
+    box-shadow:
+      0 0 18px rgba(76, 255, 220, 0.42),
+      0 0 6px rgba(76, 255, 220, 0.25),
+      inset 0 0 12px rgba(76, 255, 220, 0.16);
+  }
+}
+
+@keyframes glideDotPulse {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locomotion-badge.is-gliding,
+  .locomotion-badge.is-gliding .locomotion-dot {
+    animation: none;
+  }
 }
 
 .bpm-fill {
@@ -3019,6 +3192,9 @@ html, body {
   }
   .hud-left {
     width: 186px;
+  }
+  .locomotion-label {
+    font-size: 0.78rem;
   }
   .controls .btn-label {
     display: none;

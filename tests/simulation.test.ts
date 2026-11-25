@@ -45,6 +45,7 @@ import {
   computeSealTargetBpm,
   computeSealVasoconstriction,
   computeSquidJetCycle,
+  computeStrokeAndGlideState,
   computeTargetBpm,
   computeTargetLungVolume,
   computeWeddellLungVolume,
@@ -53,6 +54,7 @@ import {
   computeWeddellTrillStatus,
   computeWhiskerTracking,
   getDiverBellyClearanceMeters,
+  getNegativeBuoyancyThreshold,
   getSpermWhaleCodaPattern,
   SPERM_WHALE_CODA_PATTERNS,
   getDiverInteraction,
@@ -1960,5 +1962,119 @@ describe('Living Bio-Physics — Bioluminescence, Clear-Blood X-Ray & Whale Coda
       zoom = stepHeroInspectZoom(zoom, 1.0, 0.016);
     }
     assert.equal(zoom, 1.0);
+  });
+
+  it('models species-specific Stroke-and-Glide Negative Buoyancy thresholds, ramps, exclusions, and 50% O2 savings', () => {
+    assert.equal(getNegativeBuoyancyThreshold('seal'), 75);
+    assert.equal(getNegativeBuoyancyThreshold('weddell'), 85);
+    assert.equal(getNegativeBuoyancyThreshold('narwhal'), 100);
+    assert.equal(getNegativeBuoyancyThreshold('whale'), 110);
+
+    // Above threshold: active stroking (glideFactor = 0, 100% fluke effort)
+    const shallow = computeStrokeAndGlideState({
+      diver: 'whale',
+      depthMeters: 60,
+      lungVolume: 0.41,
+      phase: 'DESCENDING',
+      isGoingDown: true,
+      isSleepDive: false,
+      nearSeafloorFlare: false,
+      inEpisode: false,
+    });
+    assert.equal(shallow.active, false);
+    assert.equal(shallow.glideFactor, 0);
+    assert.equal(shallow.flukeEffortPct, 100);
+    assert.equal(shallow.oxygenSavingsPct, 0);
+
+    // Mid-band smoothstep ramp (Narwhal 100..135m)
+    const midRamp = computeStrokeAndGlideState({
+      diver: 'narwhal',
+      depthMeters: 117.5,
+      lungVolume: 0.26,
+      phase: 'DESCENDING',
+      isGoingDown: true,
+      isSleepDive: false,
+      nearSeafloorFlare: false,
+      inEpisode: false,
+    });
+    assert.equal(midRamp.active, true);
+    assert.ok(midRamp.glideFactor > 0.45 && midRamp.glideFactor < 0.55);
+    assert.ok(midRamp.flukeEffortPct >= 45 && midRamp.flukeEffortPct <= 55);
+
+    // Full motionless freefall past threshold + 35m
+    const fullGlide = computeStrokeAndGlideState({
+      diver: 'whale',
+      depthMeters: 180,
+      lungVolume: 0.19,
+      phase: 'DESCENDING',
+      isGoingDown: true,
+      isSleepDive: false,
+      nearSeafloorFlare: false,
+      inEpisode: false,
+    });
+    assert.equal(fullGlide.active, true);
+    assert.equal(fullGlide.glideFactor, 1);
+    assert.equal(fullGlide.flukeEffortPct, 0);
+    assert.equal(fullGlide.oxygenSavingsPct, 50);
+
+    // Exclusions: ascent, hunting, upward repositioning, seafloor flare, episode, shallow sleep
+    const exclusions = [
+      { phase: 'ASCENDING' as const },
+      { phase: 'HUNTING' as const },
+      { phase: 'REPOSITIONING' as const, isGoingDown: false },
+      { nearSeafloorFlare: true },
+      { inEpisode: true },
+      { isSleepDive: true, diver: 'whale' as const },
+      { isSleepDive: true, diver: 'weddell' as const },
+      { isSleepDive: true, diver: 'narwhal' as const },
+    ];
+    for (const ex of exclusions) {
+      const state = computeStrokeAndGlideState({
+        diver: 'whale',
+        depthMeters: 220,
+        lungVolume: 0.15,
+        phase: 'DESCENDING',
+        isGoingDown: true,
+        isSleepDive: false,
+        nearSeafloorFlare: false,
+        inEpisode: false,
+        ...ex,
+      });
+      assert.equal(state.glideFactor, 0);
+      assert.equal(state.active, false);
+    }
+
+    // Elephant seal deep sleep descent (~300m) glides naturally after 75m
+    const sealSleepDescent = computeStrokeAndGlideState({
+      diver: 'seal',
+      depthMeters: 150,
+      lungVolume: 0.14,
+      phase: 'DESCENDING',
+      isGoingDown: true,
+      isSleepDive: true,
+      nearSeafloorFlare: false,
+      inEpisode: false,
+    });
+    assert.equal(sealSleepDescent.active, true);
+    assert.equal(sealSleepDescent.glideFactor, 1);
+    assert.equal(sealSleepDescent.flukeEffortPct, 0);
+
+    // Oxygen savings: exact 50% drain reduction at glideFactor = 1, ignored during sleep/chase
+    const strokeDrain = computeOxygenDrainPerSec(15, 'whale', false, false, 0);
+    const glideDrain = computeOxygenDrainPerSec(15, 'whale', false, false, 1);
+    assert.ok(Math.abs(glideDrain - strokeDrain * 0.5) < 1e-9);
+    assert.equal(
+      computeOxygenDrainPerSec(15, 'whale', false, true, 1),
+      computeOxygenDrainPerSec(15, 'whale', false, true, 0)
+    );
+    assert.equal(
+      computeOxygenDrainPerSec(15, 'whale', true, false, 1),
+      computeOxygenDrainPerSec(15, 'whale', true, false, 0)
+    );
+
+    const audio = new OceanAudio();
+    assert.doesNotThrow(() => {
+      audio.playGlideEngage();
+    });
   });
 });

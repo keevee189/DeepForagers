@@ -406,4 +406,28 @@ export class OceanAudio {
   public playBiolumPulse(): void {
     this._playNotes([1046.5, 1318.5, 1760], 'sine', 0.055, 0.032, 0.22);
   }
+
+  /** Synthesizes a soft, low-pass filtered underwater slipstream hush when Glide Mode engages. */
+  public playGlideEngage(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.65;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this._createNoiseBuffer(dur);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(280, now);
+    filter.frequency.exponentialRampToValueAtTime(95, now + dur);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.06, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this._outputNode());
+    src.start(now);
+  }
 }

@@ -21,6 +21,8 @@ export interface ChatEntitySnapshot {
   pressureAtm: number;
   tempC: number;
   xrayMode: boolean;
+  glideActive?: boolean;
+  flukeEffortPct?: number;
 }
 
 export interface ChatRequestPayload {
@@ -161,6 +163,12 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
           : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
+    );
+  }
+
+  if (snapshot.glideActive) {
+    lines.push(
+      `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort • ~50% O₂ savings)`
     );
   }
 
@@ -383,28 +391,43 @@ export function validateChatRequest(raw: unknown): ValidationResult {
       ? snap.episodeChapter.trim().slice(0, 120)
       : null;
 
+  const glideActive = typeof snap.glideActive === 'boolean' ? snap.glideActive : undefined;
+  const flukeEffortPct =
+    typeof snap.flukeEffortPct === 'number' && Number.isFinite(snap.flukeEffortPct)
+      ? Math.max(0, Math.min(100, Math.round(snap.flukeEffortPct)))
+      : undefined;
+
+  const validatedSnapshot: ChatEntitySnapshot = {
+    entityKind: snap.entityKind as ChatEntityKind,
+    entityId,
+    name,
+    depthLabel,
+    description,
+    interaction,
+    huntFact,
+    activeDiver: snap.activeDiver as DiverSpecies,
+    phase,
+    episodeKind,
+    episodeChapter,
+    currentDepthMeters: Math.max(0, Math.round(snap.currentDepthMeters)),
+    pressureAtm: Math.max(1, Math.round(snap.pressureAtm)),
+    tempC: Number(snap.tempC.toFixed(1)),
+    xrayMode: Boolean(snap.xrayMode),
+  };
+
+  if (glideActive !== undefined) {
+    validatedSnapshot.glideActive = glideActive;
+  }
+  if (flukeEffortPct !== undefined) {
+    validatedSnapshot.flukeEffortPct = flukeEffortPct;
+  }
+
   return {
     ok: true,
     data: {
       question,
       previousInteractionId,
-      snapshot: {
-        entityKind: snap.entityKind as ChatEntityKind,
-        entityId,
-        name,
-        depthLabel,
-        description,
-        interaction,
-        huntFact,
-        activeDiver: snap.activeDiver as DiverSpecies,
-        phase,
-        episodeKind,
-        episodeChapter,
-        currentDepthMeters: Math.max(0, Math.round(snap.currentDepthMeters)),
-        pressureAtm: Math.max(1, Math.round(snap.pressureAtm)),
-        tempC: Number(snap.tempC.toFixed(1)),
-        xrayMode: Boolean(snap.xrayMode),
-      },
+      snapshot: validatedSnapshot,
     },
   };
 }

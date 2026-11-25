@@ -1018,8 +1018,10 @@ export class OceanRenderer {
     const scale = whale.scale || 1;
     ctx.scale(scale, scale);
 
-    const tailWag = isSleeping || whale.swimFreq === 0 ? 0 : Math.sin(time * whale.swimFreq) * 14;
-    const finWag = isSleeping || whale.swimFreq === 0 ? 0.05 : Math.sin(time * whale.swimFreq + 1.2) * 0.16;
+    const effort = isSleeping || whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (whale.glideFactor ?? 0));
+    const phase = whale.swimPhase ?? time * whale.swimFreq;
+    const tailWag = Math.sin(phase) * 14 * effort;
+    const finWag = 0.05 + (Math.sin(phase + 1.2) * 0.16 - 0.05) * effort;
 
     if (whale.depth > 220) {
       ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.48)' : 'rgba(72, 202, 255, 0.38)';
@@ -1229,6 +1231,10 @@ export class OceanRenderer {
       ctx.stroke();
     }
     ctx.restore();
+
+    if (!isSleeping && (whale.glideFactor ?? 0) > 0.35) {
+      this._drawGlideSlipstream(ctx, 96, 36, whale.glideFactor!, time);
+    }
 
     ctx.restore();
 
@@ -1480,8 +1486,10 @@ export class OceanRenderer {
     const scale = seal.scale || 1;
     ctx.scale(scale, scale);
 
-    const kick = isSleeping ? 0 : Math.sin(time * seal.swimFreq) * 12;
-    const finBob = isSleeping ? 0.1 : Math.sin(time * seal.swimFreq + 1.0) * 0.14;
+    const effort = isSleeping || seal.swimFreq === 0 ? 0 : Math.max(0, 1 - (seal.glideFactor ?? 0));
+    const phase = seal.swimPhase ?? time * seal.swimFreq;
+    const kick = Math.sin(phase) * 12 * effort;
+    const finBob = 0.06 + (Math.sin(phase + 1.0) * 0.14 - 0.06) * effort;
 
     if (seal.depth > 220) {
       ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.48)' : 'rgba(130, 210, 255, 0.32)';
@@ -1625,6 +1633,10 @@ export class OceanRenderer {
     }
     ctx.restore();
 
+    if (!isSleeping && (seal.glideFactor ?? 0) > 0.35) {
+      this._drawGlideSlipstream(ctx, 68, 28, seal.glideFactor!, time);
+    }
+
     ctx.restore();
 
     if (this.xrayAlpha > 0.05) {
@@ -1655,8 +1667,10 @@ export class OceanRenderer {
     const scale = seal.scale || 1;
     ctx.scale(scale, scale);
 
-    const swim = isSleeping || seal.swimFreq === 0 ? 0 : Math.sin(time * seal.swimFreq) * 10;
-    const finBob = isSleeping || seal.swimFreq === 0 ? 0.04 : Math.sin(time * seal.swimFreq + 1.1) * 0.14;
+    const effort = isSleeping || seal.swimFreq === 0 ? 0 : Math.max(0, 1 - (seal.glideFactor ?? 0));
+    const phase = seal.swimPhase ?? time * seal.swimFreq;
+    const swim = Math.sin(phase) * 10 * effort;
+    const finBob = 0.04 + (Math.sin(phase + 1.1) * 0.14 - 0.04) * effort;
 
     if (seal.depth > 180) {
       ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.45)' : 'rgba(130, 214, 255, 0.34)';
@@ -1815,6 +1829,10 @@ export class OceanRenderer {
       ctx.stroke();
     }
     ctx.restore();
+
+    if (!isSleeping && (seal.glideFactor ?? 0) > 0.35) {
+      this._drawGlideSlipstream(ctx, 64, 23, seal.glideFactor!, time);
+    }
 
     ctx.restore();
 
@@ -1987,8 +2005,10 @@ export class OceanRenderer {
     const scale = whale.scale || 1;
     ctx.scale(scale, scale);
 
-    const tailWag = isSleeping || whale.swimFreq === 0 ? 0 : Math.sin(time * whale.swimFreq) * 12;
-    const finBob = isSleeping || whale.swimFreq === 0 ? 0.04 : Math.sin(time * whale.swimFreq + 1.1) * 0.14;
+    const effort = isSleeping || whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (whale.glideFactor ?? 0));
+    const phase = whale.swimPhase ?? time * whale.swimFreq;
+    const tailWag = Math.sin(phase) * 12 * effort;
+    const finBob = 0.04 + (Math.sin(phase + 1.1) * 0.14 - 0.04) * effort;
     const tuskPulse = whale.tuskPulse ?? 0.35;
 
     if (whale.depth > 200) {
@@ -2156,6 +2176,10 @@ export class OceanRenderer {
     }
     ctx.restore();
 
+    if (!isSleeping && (whale.glideFactor ?? 0) > 0.35) {
+      this._drawGlideSlipstream(ctx, 78, 26, whale.glideFactor!, time);
+    }
+
     ctx.restore();
 
     if (this.xrayAlpha > 0.05) {
@@ -2164,6 +2188,41 @@ export class OceanRenderer {
       this._drawNarwhalOrganLabels(ctx, whale, x, y, isSleeping, inspectZoom);
       ctx.restore();
     }
+  }
+
+  /** Draws subtle laminar slipstream lines past the diver during passive negative-buoyancy Glide Mode. */
+  private _drawGlideSlipstream(
+    ctx: CanvasRenderingContext2D,
+    halfLen: number,
+    halfHeight: number,
+    glideFactor: number,
+    time: number
+  ): void {
+    const intensity = Math.max(0, Math.min(1, (glideFactor - 0.35) / 0.65));
+    if (intensity <= 0.01) return;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.25;
+    const bands = [-1.18, 0.0, 1.18];
+    for (let i = 0; i < bands.length; i++) {
+      const yBase = bands[i]! * halfHeight;
+      const phaseOffset = (time * 1.45 + i * 0.37) % 1;
+      const startX = halfLen * (0.65 - phaseOffset * 0.45);
+      const len = halfLen * (0.68 + (i === 1 ? 0.14 : 0));
+      const endX = startX - len;
+      const grad = ctx.createLinearGradient(startX, yBase, endX, yBase);
+      const alpha = (i === 1 ? 0.24 : 0.34) * intensity * Math.sin(phaseOffset * Math.PI);
+      grad.addColorStop(0, 'rgba(110, 255, 232, 0)');
+      grad.addColorStop(0.45, `rgba(110, 255, 232, ${alpha.toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(110, 255, 232, 0)');
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(startX, yBase);
+      ctx.quadraticCurveTo((startX + endX) * 0.5, yBase + (i - 1) * 3.5, endX, yBase);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   private _drawNarwhalOrgans(
