@@ -1,3 +1,11 @@
+/**
+ * @fileoverview Main browser controller and simulation loop for DeepForagers.
+ * Owns the central `SimulationState`, DOM/HUD bindings, interactive click-trail hit testing,
+ * Polar Field Guide, Gemini Sidekick streaming drawer, Rare Ocean Episodes, and the dive phase
+ * state machine:
+ *   IDLE -> BREACHING -> BREATHING -> FLUKING -> DESCENDING -> (HUNTING <-> REPOSITIONING | SLEEPING) -> ASCENDING -> SURFACING -> COMPLETE.
+ */
+
 import {
   HERO_BIO_CARDS,
   PREY_CATALOG,
@@ -259,6 +267,9 @@ interface FactPopupData {
   portraitTarget: PortraitTarget;
 }
 
+// ==================== DOM HELPERS ====================
+
+/** Renders plain text with lightweight `**bold**` highlights safely via DOM nodes (no `innerHTML`). */
 function appendFormattedChatText(container: HTMLElement, text: string): void {
   container.textContent = '';
   const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
@@ -273,6 +284,7 @@ function appendFormattedChatText(container: HTMLElement, text: string): void {
   }
 }
 
+/** Looks up a required DOM element by ID and throws early at startup if missing. */
 function requireElement<T extends Element>(id: string): T {
   const el = document.getElementById(id);
   if (!el) {
@@ -346,6 +358,7 @@ export class SpermWhaleApp {
 
   private readonly state: SimulationState;
 
+  /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
     this.canvas = requireElement<HTMLCanvasElement>('ocean-canvas');
     this.renderer = new OceanRenderer(this.canvas);
@@ -441,6 +454,9 @@ export class SpermWhaleApp {
     requestAnimationFrame((t) => this._loop(t));
   }
 
+  // ==================== DOM CACHING & INITIALIZATION ====================
+
+  /** Queries and caches all HUD, overlay, Field Guide, and Gemini drawer DOM references once at startup. */
   private _cacheDOM(): DomRefs {
     return {
       appRoot: requireElement('app'),
@@ -579,6 +595,7 @@ export class SpermWhaleApp {
     };
   }
 
+  /** Injects inline SVG icons into the top-bar control buttons at startup. */
   private _initControlIcons(): void {
     this.dom.playPauseIcon.innerHTML = iconHtml('pause');
     this.dom.speedIcon.innerHTML = iconHtml('gauge');
@@ -591,6 +608,7 @@ export class SpermWhaleApp {
     this.dom.guideIcon.innerHTML = iconHtml('bookOpen');
   }
 
+  /** Triggers a single-shot page reload when a newer PWA build or service worker activates. */
   private _scheduleAppReload(): void {
     if (this.reloadingApp) return;
     if (!this.dom.geminiDrawer.classList.contains('hidden')) {
@@ -602,6 +620,7 @@ export class SpermWhaleApp {
     window.location.reload();
   }
 
+  /** Polls `/api/health` (throttled) and asks the service worker to check for new deployments. */
   private _checkForAppUpdates(force = false): void {
     const now = Date.now();
     if (!force && now - this.lastUpdateCheckMs < 20_000) {
@@ -618,6 +637,7 @@ export class SpermWhaleApp {
     this._refreshGeminiAvailability();
   }
 
+  /** Queries `/api/health` to enable or hide Gemini Sidekick controls and detect server build updates. */
   private _refreshGeminiAvailability(): void {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       this.geminiEnabled = false;
@@ -646,6 +666,7 @@ export class SpermWhaleApp {
     });
   }
 
+  /** Registers the root `/sw.js` Service Worker and wires visibility/focus auto-update checks. */
   private _initPwa(): void {
     if ('serviceWorker' in navigator) {
       const hadController = Boolean(navigator.serviceWorker.controller);
@@ -716,6 +737,9 @@ export class SpermWhaleApp {
     }, 60_000);
   }
 
+  // ==================== EVENT LISTENERS & KEYBOARD SHORTCUTS ====================
+
+  /** Wires all button clicks, canvas hover/click handlers, Gemini drawer forms, and global keyboard shortcuts. */
   private _bindEvents(): void {
     window.addEventListener('resize', () => {
       this.renderer.resize();
@@ -1064,6 +1088,7 @@ export class SpermWhaleApp {
     });
   }
 
+  /** Switches the active polar diver species, dismisses onboarding modals, and launches a fresh trip. */
   private _switchDiver(nextDiver: DiverSpecies): void {
     this.audio.init();
     this.selectedDiver = nextDiver;
@@ -1075,12 +1100,14 @@ export class SpermWhaleApp {
     this.startNewTrip('random');
   }
 
+  /** Toggles the keyboard shortcuts popover and synchronizes its `aria-expanded` attribute. */
   private _setShortcutsOpen(open: boolean): void {
     this.dom.shortcutsPopover.classList.toggle('hidden', !open);
     this.dom.btnShortcuts.classList.toggle('active-toggle', open);
     this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
   }
 
+  /** Toggles distraction-free Cinema Mode (hiding HUD panels while leaving the live canvas interactive). */
   private _setCinemaMode(enabled: boolean): void {
     this.cinemaMode = enabled;
     this.dom.appRoot.classList.toggle('cinema-mode', enabled);
@@ -1088,6 +1115,7 @@ export class SpermWhaleApp {
     this.dom.btnCinema.setAttribute('aria-pressed', String(enabled));
   }
 
+  /** Switches the onboarding/complete modal tab between Polar Divers and Rare Science Episodes. */
   private _setExperienceTab(exp: 'divers' | 'episodes'): void {
     this.activeExperience = exp;
     document.querySelectorAll<HTMLButtonElement>('.exp-tab').forEach((tab) => {
@@ -1101,6 +1129,7 @@ export class SpermWhaleApp {
     this._syncLaunchCta();
   }
 
+  /** Updates the primary launch button label, icon, and accent style to match the selected mode or episode. */
   private _syncLaunchCta(): void {
     if (this.activeExperience === 'episodes') {
       const meta = EPISODE_CATALOG[this.selectedEpisode];
@@ -1137,6 +1166,7 @@ export class SpermWhaleApp {
     this.dom.btnDiveAgain.classList.remove('episode-cta');
   }
 
+  /** Updates the X-Ray toggle button icon and label (`X-Ray` vs. `Exterior`). */
   private _refreshXrayButtonLabel(): void {
     if (this.state.xrayMode) {
       this.dom.xrayIcon.innerHTML = iconHtml('scan');
@@ -1147,6 +1177,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Synchronizes all diver cards, top-bar brand subtitle, depth ruler marker, and mode depth labels for `diver`. */
   private _applyDiverUI(diver: DiverSpecies): void {
     const isSeal = diver === 'seal';
     const isWeddell = diver === 'weddell';
@@ -1216,6 +1247,7 @@ export class SpermWhaleApp {
     this._refreshXrayButtonLabel();
   }
 
+  /** Pauses or resumes the simulation loop and halts active voiceover narration when paused. */
   private _setPaused(flag: boolean): void {
     this.paused = flag;
     if (flag) {
@@ -1235,10 +1267,14 @@ export class SpermWhaleApp {
     this.dom.playPauseLabel.textContent = flag ? 'Play' : 'Pause';
   }
 
+  /** Dispatches a documentary voiceover cue through `DocumentaryNarrator` respecting pause and speed gates. */
   private _narrate(cueId: NarrationCueId): void {
     this.narrator.speak(cueId, this.paused, this.speedMultiplier);
   }
 
+  // ==================== TRIP & RARE EPISODE LIFECYCLE ====================
+
+  /** Resets simulation state, plans a multi-stop foraging bout, sleep dive, or rare episode, and launches the trip. */
   public startNewTrip(mode: DiveMode = 'random'): void {
     this.tripNumber += 1;
     this.clickTrail.clear();
@@ -1422,6 +1458,7 @@ export class SpermWhaleApp {
     this._narrate(launchCue);
   }
 
+  /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, or `whalefall`). */
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
     const s = this.state;
     this.clickTrail.clear();
@@ -1580,6 +1617,7 @@ export class SpermWhaleApp {
     this._announceEpisodeChapter(0);
   }
 
+  /** Populates the specialized wildlife cast for a Rare Ocean Episode anchored around `anchorX`. */
   private _spawnEpisodeWildlife(episodeId: RareEpisodeId, anchorX: number): CreatureInstance[] {
     const creatures: CreatureInstance[] = [];
     const byId = new Map(WILDLIFE_CATALOG.map((w) => [w.id, w]));
@@ -1655,6 +1693,7 @@ export class SpermWhaleApp {
     return creatures;
   }
 
+  /** Triggers chapter-specific story cards, voiceover narration, SFX, and callout popups for the active episode. */
   private _announceEpisodeChapter(chapter: 0 | 1 | 2 | 3): void {
     const ep = this.state.episode;
     if (!ep || ep.lastChapterAnnounced === chapter) return;
@@ -1775,6 +1814,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Refreshes the right-hand Mission Card (trip counter, current target prey or episode stage, and depth pin). */
   private _syncMissionHUD(): void {
     const s = this.state;
     const isSeal = s.diver === 'seal';
@@ -1867,6 +1907,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Spawns region-authentic polar ocean neighbors distributed across the planned dive depth range. */
   private _spawnWildlife(maxDiveDepth: number, seafloorDepth: number | null): CreatureInstance[] {
     const creatures: CreatureInstance[] = [];
     const w = this.renderer.width;
@@ -1923,6 +1964,7 @@ export class SpermWhaleApp {
     return creatures;
   }
 
+  /** Updates the bottom Story Narration Dock icon, phase eyebrow, headline, and educational copy. */
   private _setStory(icon: string, phase: string, title: string, text: string): void {
     this.dom.storyIcon.textContent = icon;
     this.dom.storyPhase.textContent = phase;
@@ -1930,10 +1972,12 @@ export class SpermWhaleApp {
     this.dom.storyText.textContent = text;
   }
 
+  /** Spawns a short-lived floating world-space callout badge at `(x, depth)`. */
   private _addPopup(x: number, depth: number, text: string, color = '#38e8ff'): void {
     this.state.popups.push({ x, depth, text, color, life: 2.3 });
   }
 
+  /** Emits a 45°-angled mist plume from the Sperm Whale’s front-left blowhole (or vertical Narwhal spout). */
   private _emitSpout(whale: WhaleState): void {
     const noseX = whale.x + whale.facing * 102;
     const noseDepth = whale.depth - 5;
@@ -1958,6 +2002,7 @@ export class SpermWhaleApp {
     this.audio.playSpout();
   }
 
+  /** Emits warm vapor droplets and exhale bubbles around a surfacing Elephant or Weddell Seal. */
   private _emitSealBreath(seal: WhaleState): void {
     const noseX = seal.x + seal.facing * 76;
     const noseDepth = seal.depth - 2;
@@ -1982,6 +2027,7 @@ export class SpermWhaleApp {
     this.audio.playSpout();
   }
 
+  /** Kicks up drifting seabed silt puffs when benthic prey or skimming divers disturb the ocean floor. */
   private _emitSiltCloud(x: number, floorDepth: number, count = 7): void {
     const exactFloor = computeSeafloorDepthAtX(floorDepth, x, this.pxPerMeter);
     for (let i = 0; i < count; i++) {
@@ -2003,6 +2049,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Emits white foam droplets and expanding water spray when a diver breaches or dives through `0 m`. */
   private _emitSplash(x: number, depth: number, count = 24): void {
     for (let i = 0; i < count; i++) {
       const angle = -Math.PI * (0.15 + Math.random() * 0.7);
@@ -2023,6 +2070,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Emits celebratory discovery sparkles when clicking a creature or reaching an episode milestone. */
   private _emitSparkles(x: number, depth: number, color = '#5bf5c8', count = 18): void {
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
@@ -2043,6 +2091,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Fires a visible acoustic sonar wave from the diver’s head and plays the matching synthesized click/buzz. */
   private _emitSonar(whale: WhaleState, isBuzz = false, proximity = 0): void {
     const frontAngle = whale.facing > 0 ? whale.angle : Math.PI + whale.angle;
     const headX = whale.x + Math.cos(frontAngle) * 105;
@@ -2060,6 +2109,7 @@ export class SpermWhaleApp {
     this.audio.playSonarClick(isBuzz, proximity);
   }
 
+  /** Emits a golden Sperm Whale social coda ring from `(x, depth)` paired with a rhythmic coda click. */
   private _emitCodaWave(
     originX: number,
     originDepth: number,
@@ -2086,6 +2136,7 @@ export class SpermWhaleApp {
     this.audio.playCodaClick(isReply, beatIndex);
   }
 
+  /** Advances scheduled multi-click Sperm Whale coda dialect exchanges by `dt` seconds. */
   private _tickCodaEvents(dt: number): void {
     if (this.pendingCodaEvents.length === 0) return;
     const s = this.state;
@@ -2116,6 +2167,9 @@ export class SpermWhaleApp {
     this.pendingCodaEvents = remaining;
   }
 
+  // ==================== INTERACTIVE HIT-TESTING & FACT CARDS ====================
+
+  /** Tests viewport pixel `(cx, cy)` against live prey, wildlife, episode features, and the rotated hero diver. */
   private _hitTestCanvas(cx: number, cy: number): HoveredTarget | null {
     const s = this.state;
     const worldX = cx + s.cameraX;
@@ -2184,6 +2238,7 @@ export class SpermWhaleApp {
     return null;
   }
 
+  /** Returns a stable WeakMap-backed string key identifying a specific prey or creature instance in `clickTrail`. */
   private _getEntityTrailKey(prefix: 'prey' | 'creature', obj: object): string {
     let key = this.entityTrailKeys.get(obj);
     if (!key) {
@@ -2193,6 +2248,7 @@ export class SpermWhaleApp {
     return key;
   }
 
+  /** Samples current screen-space hitboxes of visible prey and wildlife into the 1-second `ClickTrailBuffer`. */
   private _recordClickTrail(nowMs: number): void {
     if (this.paused || this.renderer.width <= 0 || this.renderer.height <= 0) return;
     const s = this.state;
@@ -2232,6 +2288,7 @@ export class SpermWhaleApp {
     this.clickTrail.recordFrame(nowMs, entries);
   }
 
+  /** Opens the Fact Card for `preyData`, logs it as discovered in the Field Guide, and plays a chime. */
   private _openPreyFact(preyData: PreyItem): void {
     const s = this.state;
     this._showFactPopup({
@@ -2250,6 +2307,7 @@ export class SpermWhaleApp {
     this.audio.playChime();
   }
 
+  /** Opens the Fact Card for `creature`, flashes sparkles, logs the sighting, and plays a discovery chime. */
   private _openCreatureFact(creature: CreatureInstance, clickWorldX?: number): void {
     const s = this.state;
     creature.flashTimer = 1.0;
@@ -2275,6 +2333,7 @@ export class SpermWhaleApp {
     this.audio.playChime();
   }
 
+  /** Resolves a canvas click via live hit-testing, falling back to the 1-second `ClickTrailBuffer` before dismissing popups. */
   private _handleCanvasClick(cx: number, cy: number): void {
     const s = this.state;
     const hit = this._hitTestCanvas(cx, cy);
@@ -2356,6 +2415,7 @@ export class SpermWhaleApp {
     this.audio.playChime();
   }
 
+  /** Populates and reveals the interactive Fact Card (pausing the dive while reading) and renders its mini-portrait. */
   private _showFactPopup(data: FactPopupData): void {
     this.hasInspectedCreature = true;
     this.activeFactData = data;
@@ -2400,6 +2460,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Hides the Fact Card and resumes the simulation if it was paused solely for reading. */
   private _closeFactPopup(): void {
     this.dom.factPopup.classList.add('hidden');
     if (this.pausedByFactPopup) {
@@ -2408,6 +2469,9 @@ export class SpermWhaleApp {
     }
   }
 
+  // ==================== GEMINI SIDEKICK DRAWER & READ ALOUD ====================
+
+  /** Captures the clicked entity’s lore plus live dive depth, pressure, temp, and episode state for Gemini grounding. */
   private _buildChatSnapshot(data: FactPopupData): ChatEntitySnapshot {
     const s = this.state;
     const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : s.whale.depth;
@@ -2438,6 +2502,7 @@ export class SpermWhaleApp {
     };
   }
 
+  /** Opens the Gemini Sidekick drawer for the active subject, populates starter chips, and optionally sends `initialQuestion`. */
   private _openGeminiDrawer(initialQuestion?: string): void {
     if (!this.geminiEnabled || !this.activeFactData) return;
 
@@ -2508,6 +2573,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Restores the user’s preferred Gemini drawer text size (`11pt` or `12pt`) from `localStorage`. */
   private _initGeminiFontSize(): void {
     let saved: string | null = null;
     try {
@@ -2518,6 +2584,7 @@ export class SpermWhaleApp {
     this._setGeminiFontSize(normalizeGeminiFontSize(saved), false);
   }
 
+  /** Applies `11pt` or `12pt` typography to the Gemini drawer and optionally persists the choice. */
   private _setGeminiFontSize(size: GeminiChatFontSize, persist = true): void {
     if (
       this.geminiFontSize === size &&
@@ -2538,6 +2605,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Toggles the expanded reading-window layout for the Gemini Sidekick drawer. */
   private _setGeminiExpanded(expanded: boolean): void {
     this.geminiExpanded = expanded;
     this.dom.geminiDrawer.classList.toggle('is-expanded', expanded);
@@ -2550,6 +2618,7 @@ export class SpermWhaleApp {
     this.dom.btnExpandGemini.title = expanded ? 'Restore window size' : 'Expand window';
   }
 
+  /** Aborts any in-flight stream, stops Read Aloud speech, hides the Gemini drawer, and optionally resumes the dive. */
   private _closeGeminiDrawer(resumeIfPaused: boolean): void {
     this.chatAbortController?.abort();
     this.chatAbortController = null;
@@ -2569,6 +2638,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Updates input/send/stop button states while a Gemini SSE stream is actively arriving. */
   private _setChatStreaming(streaming: boolean): void {
     this.chatStreaming = streaming;
     this.dom.geminiChatInput.disabled = streaming;
@@ -2586,6 +2656,7 @@ export class SpermWhaleApp {
       });
   }
 
+  /** Copies a user question or Gemini reply to the clipboard using Clipboard API with a textarea fallback. */
   private async _copyTextToClipboard(text: string): Promise<boolean> {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       try {
@@ -2613,6 +2684,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Builds a user question bubble with inline Copy and Replay action buttons inside `#gemini-messages`. */
   private _createUserQuestionTurn(questionText: string): HTMLElement {
     const turn = document.createElement('div');
     turn.className = 'gemini-user-turn';
@@ -2670,6 +2742,7 @@ export class SpermWhaleApp {
     return turn;
   }
 
+  /** Returns true if the browser exposes `window.speechSynthesis` and `SpeechSynthesisUtterance`. */
   private _isBrowserSpeechSupported(): boolean {
     return (
       typeof window !== 'undefined' &&
@@ -2678,6 +2751,7 @@ export class SpermWhaleApp {
     );
   }
 
+  /** Cancels active browser Read Aloud playback and restores ocean SFX ducking. */
   private _stopGeminiSpeech(): void {
     this.chatSpeechToken++;
     if (this.activeSpeakBtn) {
@@ -2703,6 +2777,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Starts or stops chunked Web Speech Read Aloud for a specific Gemini reply bubble. */
   private _toggleSpeakGeminiReply(btn: HTMLButtonElement, rawText: string): void {
     if (!this._isBrowserSpeechSupported()) return;
 
@@ -2762,6 +2837,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Streams a question to `/api/chat`, renders incremental markdown deltas, and attaches Read Aloud when done. */
   private async _sendGeminiQuestion(question: string, replayTurn?: HTMLElement): Promise<void> {
     if (!this.activeChatSnapshot || this.chatStreaming) return;
 
@@ -2897,12 +2973,16 @@ export class SpermWhaleApp {
     }
   }
 
+  // ==================== POLAR FIELD GUIDE MODAL ====================
+
+  /** Updates the top-bar Field Guide badge with total unique prey + wildlife species discovered. */
   private _updateSpottedBadge(): void {
     this.dom.spottedCount.textContent = String(
       this.discoveredPrey.size + this.discoveredWildlife.size
     );
   }
 
+  /** Renders the filter chips (All / Discovered / Depth Zone / Diver) for the active Field Guide tab. */
   private _renderGuideFilters(tab: GuideTab): void {
     const filterSets: Record<GuideTab, ReadonlyArray<{ id: string; label: string }>> = {
       prey: [
@@ -2942,6 +3022,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Renders the filtered species or physiological superpower cards and overall discovery progress bar. */
   private _renderFieldGuide(tab: GuideTab): void {
     const totalPrey = PREY_CATALOG.length;
     const totalWildlife = WILDLIFE_CATALOG.length;
@@ -3100,6 +3181,9 @@ export class SpermWhaleApp {
     }
   }
 
+  // ==================== MAIN ANIMATION LOOP & PHASE STATE MACHINE ====================
+
+  /** `requestAnimationFrame` driver that clamps `dt`, advances physics/HUD when unpaused, and renders the canvas. */
   private _loop(now: number): void {
     const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
@@ -3127,6 +3211,7 @@ export class SpermWhaleApp {
     requestAnimationFrame((t) => this._loop(t));
   }
 
+  /** Advances simulation time, bathymetry floor sync, active dive phase, camera tracking, wildlife, and particles. */
   private _update(dt: number): void {
     const s = this.state;
     const w = s.whale;
@@ -3269,6 +3354,7 @@ export class SpermWhaleApp {
     this._updateEffects(dt);
   }
 
+  /** Steps the active Rare Ocean Episode (`whalefall`, `brinicle`, or `hydrothermal`) and moves the observer diver. */
   private _updateEpisode(dt: number): void {
     const s = this.state;
     const ep = s.episode;
@@ -3419,6 +3505,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Animates the dramatic surface breach leap and splashdown before transitioning to `BREATHING`. */
   private _updateBreaching(_dt: number, centerX: number): void {
     const s = this.state;
     const w = s.whale;
@@ -3469,6 +3556,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Animates surface recovery breaths, oxygen recharge, blowhole spouts, and pre-dive exhalation for seals. */
   private _updateBreathing(dt: number, centerX: number): void {
     const s = this.state;
     const w = s.whale;
@@ -3581,6 +3669,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Animates the Sperm Whale’s steep fluke-up dive initiation before entering `DESCENDING`. */
   private _updateFluking(): void {
     const s = this.state;
     const w = s.whale;
@@ -3599,6 +3688,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Drives deep descent physics (bradycardia, lung collapse, stroke-and-glide buoyancy, milestones, and sonar). */
   private _updateDescending(dt: number, centerX: number): void {
     const s = this.state;
     const w = s.whale;
@@ -3831,6 +3921,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Enters `HUNTING` for the current foraging stop, positioning prey ahead of the diver and triggering hunt narration. */
   private _beginHuntingCurrentStop(): void {
     const s = this.state;
     const w = s.whale;
@@ -3909,6 +4000,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Swims the diver smoothly between consecutive foraging stops (respecting shallow waypoints and seafloor clearance). */
   private _updateRepositioning(dt: number, centerX: number): void {
     const s = this.state;
     const w = s.whale;
@@ -4050,6 +4142,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Animates species-unique sleep dives (Elephant Seal spiral, Sperm Whale logging, Weddell float, Narwhal half-brain). */
   private _updateSleeping(dt: number, centerX: number): void {
     const s = this.state;
     const w = s.whale;
@@ -4175,6 +4268,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Runs the multi-stage chase, struggle/tug, suction capture, benthic skimming, and stop-to-stop bathymetry transition. */
   private _updateHunting(dt: number, centerX: number): void {
     const s = this.state;
     const w = s.whale;
@@ -4610,6 +4704,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Climbs the diver back to `0 m` while gradually warming spermaceti, relaxing vasoconstriction, and preserving seafloor continuity. */
   private _updateAscending(dt: number, centerX: number): void {
     const s = this.state;
     const w = s.whale;
@@ -4723,6 +4818,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Animates triumphant surface recovery breaths and heart-rate rebound before displaying the Trip Complete modal. */
   private _updateSurfacing(dt: number): void {
     const s = this.state;
     const w = s.whale;
@@ -4752,6 +4848,9 @@ export class SpermWhaleApp {
     }
   }
 
+  // ==================== WILDLIFE, EFFECTS & HUD SYNCHRONIZATION ====================
+
+  /** Advances expanding sonar/coda rings, Boyle’s Law particles, and floating callout popups. */
   private _updateEffects(dt: number): void {
     const s = this.state;
     for (let i = s.sonarWaves.length - 1; i >= 0; i--) {
@@ -4785,6 +4884,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Updates all nearby polar neighbors with collision avoidance, startle burglar-alarms, and Sperm Whale coda exchanges. */
   private _updateWildlife(dt: number): void {
     const s = this.state;
     const w = s.whale;
@@ -4923,6 +5023,7 @@ export class SpermWhaleApp {
     }
   }
 
+  /** Populates and reveals the Expedition Complete summary modal with max depth, catches, and species met. */
   private _showCompleteModal(): void {
     const s = this.state;
     const isSeal = s.diver === 'seal';
@@ -5003,6 +5104,7 @@ export class SpermWhaleApp {
     this.dom.completeOverlay.classList.remove('hidden');
   }
 
+  /** Synchronizes the live telemetry HUD (depth ruler, sparkline, O₂, HR, lungs, pressure, temp, glide mode, and mobile bar). */
   private _updateHUD(): void {
     const s = this.state;
     const w = s.whale;
@@ -5109,6 +5211,7 @@ export class SpermWhaleApp {
     this._syncEpisodeProgressBar();
   }
 
+  /** Updates the 4-chapter progress stepper and active chapter highlights during Rare Ocean Episodes. */
   private _syncEpisodeProgressBar(): void {
     const s = this.state;
     const ep = s.episode;
@@ -5161,6 +5264,7 @@ export class SpermWhaleApp {
     this.dom.epTick3.style.left = `${progress.chapterTicksPct[2]}%`;
   }
 
+  /** Updates the 4-step dive phase indicator (`Surface -> Descent -> Hunt/Sleep -> Ascent`) in the Story Dock. */
   private _syncPhaseStepper(): void {
     const s = this.state;
     const ep = s.episode;

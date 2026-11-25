@@ -1,6 +1,8 @@
-// Documentary-style voiceover narration engine ("Planet Earth" naturalist archetype)
-// Supports pre-generated static Gemini TTS clips in audio/narration/<id>.wav with
-// seamless offline Web Speech API fallback, strict anti-queue pacing, and SFX ducking hooks.
+/**
+ * @fileoverview Documentary-style voiceover narration engine ("Planet Earth" naturalist archetype).
+ * Plays pre-generated Gemini TTS `.wav` clips from `audio/narration/<id>.wav` via Web Audio when
+ * available, with seamless offline Web Speech API fallback, anti-queue pacing, and SFX ducking.
+ */
 
 import type { DiverSpecies } from './types.js';
 
@@ -470,11 +472,13 @@ export class DocumentaryNarrator {
   private activeGain: GainNode | null = null;
   private playToken = 0;
 
+  /** Creates a narrator controller bound to an optional shared Web Audio context and speaking-state callback. */
   constructor(options: DocumentaryNarratorOptions = {}) {
     this.getAudioContext = options.getAudioContext ?? (() => null);
     this.onSpeakingChange = options.onSpeakingChange ?? (() => {});
   }
 
+  /** Enables or disables voiceover narration, immediately halting active playback when muted. */
   public setEnabled(flag: boolean): void {
     this.enabled = flag;
     if (!flag) {
@@ -482,11 +486,13 @@ export class DocumentaryNarrator {
     }
   }
 
+  /** Clears per-trip cue deduplication state and stops any active voiceover for a fresh dive. */
   public resetTrip(): void {
     this.spokenThisTrip.clear();
     this.stop();
   }
 
+  /** Smoothly fades out any playing Web Audio clip and cancels pending Web Speech synthesis. */
   public stop(): void {
     this.playToken += 1;
 
@@ -530,6 +536,7 @@ export class DocumentaryNarrator {
     this._setSpeaking(false);
   }
 
+  /** Attempts to play `cueId` if permitted by `shouldTriggerNarrationCue`; returns true if triggered. */
   public speak(cueId: NarrationCueId, paused: boolean, speedMultiplier: number): boolean {
     const cue = NARRATION_CUES[cueId];
     if (!cue) return false;
@@ -556,6 +563,7 @@ export class DocumentaryNarrator {
     return true;
   }
 
+  /** Loads the static `.wav` clip for `cue` if available, falling back to browser SpeechSynthesis. */
   private async _playClipOrFallback(
     cue: NarrationCue,
     speedMultiplier: number,
@@ -573,6 +581,7 @@ export class DocumentaryNarrator {
     this._playSpeechSynthesis(cue.text, speedMultiplier, token);
   }
 
+  /** Fetches and decodes a narration `.wav` clip into `AudioBuffer`, caching both hits and misses. */
   private async _loadClip(clipPath: string): Promise<AudioBuffer | null> {
     if (this.clipCache.has(clipPath)) {
       return this.clipCache.get(clipPath) ?? null;
@@ -599,6 +608,7 @@ export class DocumentaryNarrator {
     }
   }
 
+  /** Schedules an `AudioBufferSourceNode` with a gentle fade-in and subtle rate bump above 1x speed. */
   private _playAudioBuffer(
     ctx: AudioContext,
     buffer: AudioBuffer,
@@ -631,6 +641,7 @@ export class DocumentaryNarrator {
     src.start(now);
   }
 
+  /** Offline fallback that speaks `text` using the highest-scored naturalist Web Speech voice. */
   private _playSpeechSynthesis(text: string, speedMultiplier: number, token: number): void {
     if (
       typeof window === 'undefined' ||
@@ -674,6 +685,7 @@ export class DocumentaryNarrator {
     }
   }
 
+  /** Updates `isSpeaking` and notifies the host callback (used to duck ocean SFX and animate the HUD wave). */
   private _setSpeaking(flag: boolean): void {
     if (this.isSpeaking === flag) return;
     this.isSpeaking = flag;

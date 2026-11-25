@@ -1,4 +1,8 @@
-// Pure, DOM-free screen-space click trail buffer for forgiving clicks on fast-moving marine life.
+/**
+ * @fileoverview Pure, DOM-free screen-space click trail buffer for forgiving clicks on
+ * fast-moving marine life. Coordinates (`sx`, `sy`, `cx`, `cy`, `radius`) are in CSS viewport
+ * pixels so both swimming motion and vertical camera scrolling are captured automatically.
+ */
 
 export interface ClickTrailEntry<TPayload> {
   key: string;
@@ -54,11 +58,16 @@ export class ClickTrailBuffer<TPayload> {
   private frames: TrailFrame<TPayload>[] = [];
   private lastSampleMs = -Infinity;
 
+  /** Creates a rolling hitbox history buffer retaining snapshots up to `maxAgeMs` at `sampleIntervalMs` cadence. */
   constructor(maxAgeMs = 1000, sampleIntervalMs = 50) {
     this.maxAgeMs = Math.max(0, maxAgeMs);
     this.sampleIntervalMs = Math.max(0, sampleIntervalMs);
   }
 
+  /**
+   * Appends a throttled snapshot of visible entity hitboxes (at most once per `sampleIntervalMs`)
+   * and prunes frames older than `maxAgeMs`. Resets automatically if clock jumps backward.
+   */
   public recordFrame(nowMs: number, entries: readonly ClickTrailEntry<TPayload>[]): void {
     if (!Number.isFinite(nowMs)) return;
 
@@ -82,6 +91,10 @@ export class ClickTrailBuffer<TPayload> {
     this.frames.push({ nowMs, entries: copied, byKey });
   }
 
+  /**
+   * Walks recorded frames newest-to-oldest and tests swept point-to-segment overlap against
+   * `(cx, cy)`. Returns the most recent matching entity or `null` for empty-water clicks.
+   */
   public findRecentHit(cx: number, cy: number, nowMs: number): ClickTrailHit<TPayload> | null {
     if (!Number.isFinite(nowMs) || this.frames.length === 0) return null;
 
@@ -120,11 +133,13 @@ export class ClickTrailBuffer<TPayload> {
     return null;
   }
 
+  /** Empties all buffered frames (called on new trips, diver switches, or episode starts). */
   public clear(): void {
     this.frames = [];
     this.lastSampleMs = -Infinity;
   }
 
+  /** Drops trail frames older than `nowMs - maxAgeMs` from the front of the queue. */
   private _prune(nowMs: number): void {
     const cutoff = nowMs - this.maxAgeMs;
     while (this.frames.length > 0 && this.frames[0].nowMs < cutoff) {

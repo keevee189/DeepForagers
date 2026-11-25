@@ -1,5 +1,9 @@
-// Service Worker for DeepForagers Desktop PWA
-// Compiled cleanly via tsconfig.sw.json -> dist/sw.js and served at root /sw.js scope.
+/**
+ * @fileoverview Service Worker for the DeepForagers installable Desktop PWA.
+ * Compiled via `tsconfig.sw.json` -> `dist/sw.js` and served at root `/sw.js` scope.
+ * Uses pure routing rules from `pwa.ts`: network-first for HTML navigations, cache-first
+ * for narration audio clips, stale-while-revalidate for app-shell assets, and bypass for `/api/*`.
+ */
 
 /// <reference lib="webworker" />
 
@@ -44,6 +48,10 @@ sw.addEventListener('activate', (event: ExtendableEvent) => {
   );
 });
 
+/**
+ * Network-first handler for top-level HTML navigations (`/` and `/index.html`).
+ * Falls back to the precached shell when the user is offline.
+ */
 async function handleNavigate(request: Request): Promise<Response> {
   const cache = await caches.open(SHELL_CACHE);
   try {
@@ -61,6 +69,10 @@ async function handleNavigate(request: Request): Promise<Response> {
   }
 }
 
+/**
+ * Cache-first handler for studio narration `.wav` clips under `/audio/`.
+ * Clips are immutable once generated, so serving from `AUDIO_CACHE` avoids repeat downloads.
+ */
 async function handleAudio(request: Request): Promise<Response> {
   const cache = await caches.open(AUDIO_CACHE);
   const cached = await cache.match(request);
@@ -73,6 +85,10 @@ async function handleAudio(request: Request): Promise<Response> {
   return networkResponse;
 }
 
+/**
+ * Stale-while-revalidate handler for static app-shell assets (`/dist/*`, `/styles.css`, `/fonts/*`).
+ * Returns any cached copy immediately for instant startup while refreshing the cache in the background.
+ */
 async function handleShell(request: Request): Promise<Response> {
   const cache = await caches.open(SHELL_CACHE);
   const cached = (await cache.match(request)) ?? (await cache.match(request, { ignoreSearch: true }));

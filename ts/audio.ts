@@ -1,4 +1,8 @@
-// Synthesized Web Audio sound effects for Deep Dive Antarctica
+/**
+ * @fileoverview Procedural Web Audio API synthesizer for DeepForagers.
+ * Generates ambient polar ocean rumble, blowhole spouts, breaches, echolocation clicks, whale
+ * codas, hydrothermal vents, and UI chimes completely offline—with automatic ducking during narration.
+ */
 
 interface WebkitWindow extends Window {
   webkitAudioContext?: typeof AudioContext;
@@ -11,6 +15,7 @@ export class OceanAudio {
   private sfxBus: GainNode | null = null;
   private ambientGain: GainNode | null = null;
 
+  /** Lazily creates and resumes the Web Audio `AudioContext`, master ducking bus, and ambient ocean bed. */
   public init(): void {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') {
@@ -29,6 +34,7 @@ export class OceanAudio {
     this._setupAmbient();
   }
 
+  /** Exposes the active `AudioContext` so `DocumentaryNarrator` can decode and play studio `.wav` clips. */
   public getContext(): AudioContext | null {
     return this.ctx;
   }
@@ -43,10 +49,12 @@ export class OceanAudio {
     }
   }
 
+  /** Returns the shared ducking master gain node (or direct destination if not yet wired). */
   private _outputNode(): AudioNode {
     return this.sfxBus ?? this.ctx!.destination;
   }
 
+  /** Toggles all procedural ocean SFX and ambient rumble on or off cleanly. */
   public setEnabled(flag: boolean): void {
     this.enabled = flag;
     if (this.ambientGain && this.ctx) {
@@ -54,6 +62,7 @@ export class OceanAudio {
     }
   }
 
+  /** Pre-generates a mono white-noise `AudioBuffer` used for surf, spouts, splashes, and vent plumes. */
   private _createNoiseBuffer(durationSeconds: number): AudioBuffer {
     const ctx = this.ctx!;
     const bufferSize = Math.floor(ctx.sampleRate * durationSeconds);
@@ -65,6 +74,7 @@ export class OceanAudio {
     return buffer;
   }
 
+  /** Starts the continuous low-pass filtered deep-ocean ambient rumble loop. */
   private _setupAmbient(): void {
     if (!this.ctx) return;
     const noise = this.ctx.createBufferSource();
@@ -84,6 +94,7 @@ export class OceanAudio {
     noise.start();
   }
 
+  /** Synthesizes a pressurized cetacean blowhole exhale spout using band-pass filtered noise. */
   public playSpout(): void {
     if (!this.enabled || !this.ctx) return;
     const now = this.ctx.currentTime;
@@ -109,6 +120,7 @@ export class OceanAudio {
     src.start(now);
   }
 
+  /** Synthesizes a heavy polar surface breach splash with low-end impact thump and foam hiss. */
   public playSplash(): void {
     if (!this.enabled || !this.ctx) return;
     const now = this.ctx.currentTime;
@@ -132,6 +144,7 @@ export class OceanAudio {
     src.start(now);
   }
 
+  /** Synthesizes a sharp echolocation click (or higher-pitched terminal hunting buzz scaled by `proximity`). */
   public playSonarClick(isBuzz = false, proximity = 0): void {
     if (!this.enabled || !this.ctx) return;
     const now = this.ctx.currentTime;
@@ -159,6 +172,7 @@ export class OceanAudio {
     osc.stop(now + dur + 0.02);
   }
 
+  /** Helper that schedules a short sequence of melodic sine/triangle tones (used for chimes and victory fanfare). */
   private _playNotes(
     notes: readonly number[],
     type: OscillatorType,
@@ -185,10 +199,12 @@ export class OceanAudio {
     }
   }
 
+  /** Plays a bright two-note discovery chime when clicking a creature or logging a new species. */
   public playChime(): void {
     this._playNotes([523.25, 659.25, 783.99], 'sine', 0.07, 0.08, 0.35);
   }
 
+  /** Plays an uplifting four-note celebration arpeggio upon catching prey or completing a dive. */
   public playVictory(): void {
     this._playNotes([392.0, 523.25, 659.25, 783.99, 1046.5], 'triangle', 0.09, 0.1, 0.45);
   }

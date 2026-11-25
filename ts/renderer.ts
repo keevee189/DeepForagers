@@ -1,4 +1,15 @@
-// Rich, colorful HTML5 Canvas renderer for Deep Dive Antarctica
+/**
+ * @fileoverview Procedural HTML5 Canvas 2D renderer for DeepForagers.
+ * Draws the entire polar ocean world in painter’s order:
+ *   1. Ocean depth gradient & polar sky (Antarctic icebergs / Arctic Aurora Borealis + pack ice)
+ *   2. Sunbeams, thermocline shimmer band, depth ruler lines, and drifting marine snow
+ *   3. Contiguous continental-slope seafloor & Rare Ocean Episodes (Brinicle, Black Smokers, Whale Fall)
+ *   4. Polar wildlife sprites, target prey, hero diver + live X-Ray physiology organs & callout pills
+ *   5. Sonar/coda rings, Boyle’s Law bubbles/particles, floating popups, and abyssal vignette
+ *
+ * Coordinate spaces: `worldX` in horizontal px, `depth` in meters (mapped via `depthToY`),
+ * and hero organs in rotated local diver space (projected via `_projectDiverPoint`).
+ */
 
 import {
   PREY_CATALOG,
@@ -68,10 +79,12 @@ interface SkyBird {
   scale: number;
 }
 
+/** Linearly interpolates between `a` and `b` by `t` in `[0, 1]`. */
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * Math.max(0, Math.min(1, t));
 }
 
+/** Linearly blends two RGB tuples into an `rgb(r, g, b)` CSS color string. */
 export function lerpColor(c1: RgbColor, c2: RgbColor, t: number): string {
   const k = Math.max(0, Math.min(1, t));
   const r = Math.round(lerp(c1[0], c2[0], k));
@@ -145,6 +158,7 @@ export class OceanRenderer {
   private xrayAlpha = 1;
   private lastRenderTime = 0;
 
+  /** Acquires the 2D canvas context, initializes ambient particle layers, and sizes the viewport. */
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const context = canvas.getContext('2d');
@@ -196,6 +210,7 @@ export class OceanRenderer {
     this.resize();
   }
 
+  /** Resizes the backing canvas to match CSS viewport dimensions scaled by `devicePixelRatio` (capped at 2). */
   public resize(): void {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
@@ -253,6 +268,9 @@ export class OceanRenderer {
     return { x: diverX, y: diverY, surfaceY };
   }
 
+  // ==================== MAIN FRAME RENDER PIPELINE ====================
+
+  /** Renders one complete animation frame of the polar ocean, creatures, hero diver, and HUD overlays. */
   public render(state: SimulationState): void {
     const { ctx, width, height } = this;
     const {
@@ -477,6 +495,9 @@ export class OceanRenderer {
     this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
   }
 
+  // ==================== BACKDROP, SKY, ICE & ATMOSPHERE ====================
+
+  /** Paints the vertical depth-responsive ocean water gradient from Sunlight to Midnight Zone. */
   private _drawOceanBackground(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -493,6 +514,7 @@ export class OceanRenderer {
     ctx.fillRect(0, 0, width, height);
   }
 
+  /** Renders the polar sky, drifting snow, distant mountains/icebergs, and Arctic Aurora Borealis above `0 m`. */
   private _drawSkyAndSurface(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -630,6 +652,7 @@ export class OceanRenderer {
     }
   }
 
+  /** Draws animated polar surface swells, sea-ice floes, fast-ice breathing holes, and Arctic ice leads. */
   private _drawSurfaceWaves(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -729,6 +752,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Renders angled sunlight shafts piercing the upper Sunlight Zone (fading out cleanly by ~180 m). */
   private _drawGodRays(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -764,6 +788,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Draws subtle horizontal depth grid lines and meter labels scrolling vertically with `cameraDepth`. */
   private _drawDepthMarkers(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -807,6 +832,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Draws parallax organic marine-snow flecks drifting through the water column (with thermocline shear). */
   private _drawMarineSnow(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -856,6 +882,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Draws the hero diver’s forward acoustic echolocation or narrow 5° Narwhal laser-sonar beam cone. */
   private _drawSonarCone(
     ctx: CanvasRenderingContext2D,
     whale: WhaleState,
@@ -937,6 +964,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Applies a radial darkness vignette that intensifies smoothly in the Twilight and Midnight Zones. */
   private _drawAtmosphericVignette(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -959,6 +987,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Renders expanding echolocation click arcs and golden Sperm Whale coda dialect rings. */
   private _drawSonarWaves(
     ctx: CanvasRenderingContext2D,
     sonarWaves: readonly SonarWave[],
@@ -999,6 +1028,9 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  // ==================== HERO DIVERS & X-RAY PHYSIOLOGY ====================
+
+  /** Renders the Bull Sperm Whale body, undulating flukes, hinged jaw, and optional X-Ray internal organs. */
   private _drawSpermWhale(
     ctx: CanvasRenderingContext2D,
     whale: WhaleState,
@@ -1246,6 +1278,7 @@ export class OceanRenderer {
     }
   }
 
+  /** Renders Sperm Whale X-Ray organs: spermaceti buoyancy organ, collapsible lungs, slow-beating heart, and myoglobin glow. */
   private _drawWhaleOrgans(ctx: CanvasRenderingContext2D, whale: WhaleState, time: number): void {
     const lungVol = whale.lungVolume ?? 1;
     const coolFactor = whale.spermacetiCool ?? 0;
@@ -1364,6 +1397,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Projects a local diver-space offset `(lx, ly)` into viewport CSS coordinates for upright X-Ray callout pills. */
   private _projectDiverPoint(
     whale: WhaleState,
     wx: number,
@@ -1384,6 +1418,7 @@ export class OceanRenderer {
     };
   }
 
+  /** Draws non-overlapping horizontal X-Ray organ callout pills with leader lines pointing to each organ. */
   private _renderLabelPills(
     ctx: CanvasRenderingContext2D,
     labels: ReadonlyArray<{ organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }>,
@@ -1432,6 +1467,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Computes and renders upright X-Ray physiology labels for the Bull Sperm Whale. */
   private _drawOrganLabels(
     ctx: CanvasRenderingContext2D,
     whale: WhaleState,
@@ -1467,6 +1503,7 @@ export class OceanRenderer {
     this._renderLabelPills(ctx, labels, inspectZoom, wx, wy);
   }
 
+  /** Renders the Bull Southern Elephant Seal, proboscis, beaded whiskers, flippers, and optional X-Ray organs. */
   private _drawElephantSeal(
     ctx: CanvasRenderingContext2D,
     seal: WhaleState,
@@ -1844,6 +1881,7 @@ export class OceanRenderer {
     }
   }
 
+  /** Renders Weddell Seal X-Ray organs: contracting Spleen O₂ Turbo, exhaled lungs, and bradycardia heart. */
   private _drawWeddellOrgans(ctx: CanvasRenderingContext2D, seal: WhaleState, time: number): void {
     const lungVol = seal.lungVolume ?? 0.4;
     const spleenC = seal.spleenContraction ?? 0;
@@ -1935,6 +1973,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Computes and renders upright X-Ray physiology labels for the Weddell Seal. */
   private _drawWeddellOrganLabels(
     ctx: CanvasRenderingContext2D,
     seal: WhaleState,
@@ -2225,6 +2264,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Renders Arctic Narwhal X-Ray organs: 10-million-nerve sensory tusk pulse, melon sonar lens, lungs, and heart. */
   private _drawNarwhalOrgans(
     ctx: CanvasRenderingContext2D,
     whale: WhaleState,
@@ -2308,6 +2348,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Computes and renders upright X-Ray physiology labels for the Arctic Narwhal. */
   private _drawNarwhalOrganLabels(
     ctx: CanvasRenderingContext2D,
     whale: WhaleState,
@@ -2352,6 +2393,7 @@ export class OceanRenderer {
     this._renderLabelPills(ctx, pills, inspectZoom, x, y);
   }
 
+  /** Renders Elephant Seal X-Ray organs: vasoconstricted core blood flow, exhaled lungs, and 6-bpm heart. */
   private _drawSealOrgans(ctx: CanvasRenderingContext2D, seal: WhaleState, time: number): void {
     const lungVol = seal.lungVolume ?? 0.38;
     const vaso = seal.vasoconstriction ?? 0;
@@ -2440,6 +2482,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Computes and renders upright X-Ray physiology labels for the Southern Elephant Seal. */
   private _drawSealOrganLabels(
     ctx: CanvasRenderingContext2D,
     seal: WhaleState,
@@ -2472,6 +2515,9 @@ export class OceanRenderer {
     this._renderLabelPills(ctx, labels, inspectZoom, sx, sy);
   }
 
+  // ==================== PREY & POLAR WILDLIFE SPRITES ====================
+
+  /** Renders the active target prey (Colossal Squid, Toothfish, Lanternfish, Octopus, Halibut, etc.) with jet/escape motion. */
   private _drawPrey(
     ctx: CanvasRenderingContext2D,
     prey: PreyInstance,
@@ -2779,6 +2825,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Draws a spinning bioluminescent cyan "burglar alarm" ring fired by startled deep-sea jellies and squids. */
   private _drawBurglarAlarmRing(
     ctx: CanvasRenderingContext2D,
     cy: number,
@@ -2843,6 +2890,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Renders any of the 29 polar wildlife neighbor sprites (including Icefish clear-blood X-Ray and Whale Fall species). */
   private _drawCreature(
     ctx: CanvasRenderingContext2D,
     c: CreatureInstance,
@@ -3759,6 +3807,9 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  // ==================== EFFECTS, SEAFLOOR & RARE EPISODES ====================
+
+  /** Renders active particles (spouts, splashes, silt clouds, sparkles, and Boyle’s Law expanding bubbles). */
   private _drawParticles(
     ctx: CanvasRenderingContext2D,
     particles: readonly Particle[],
@@ -3786,6 +3837,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Draws floating educational callout text labels anchored in world space that drift upward and fade. */
   private _drawPopups(
     ctx: CanvasRenderingContext2D,
     popups: readonly PopupCallout[],
@@ -3823,6 +3875,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Renders the contiguous continental-slope seabed (or volcanic rift floor) with anchored sponges and brittle stars. */
   private _drawSeafloor(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -3948,6 +4001,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Renders vertical nose-up Sperm Whale pod companions during a Logging Sleep Dive. */
   private _drawLoggingPodCompanions(
     ctx: CanvasRenderingContext2D,
     hero: WhaleState,
@@ -4005,6 +4059,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Draws a pulsing dashed aqua selection halo around whichever creature, prey, or diver is hovered. */
   private _drawHoverHalo(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -4815,6 +4870,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Traces a rounded-rectangle subpath `(x, y, w, h, r)` on `ctx` without filling or stroking. */
   private _roundRect(
     ctx: CanvasRenderingContext2D,
     x: number,

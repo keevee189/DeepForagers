@@ -1,4 +1,8 @@
-// Pure marine physics & state-machine progression for Rare Ocean Episodes
+/**
+ * @fileoverview Pure marine physics models and 4-chapter state-machine steppers for
+ * DeepForagers Rare Ocean Episodes (`brinicle`, `hydrothermal`, and `whalefall`).
+ * All functions are deterministic and DOM-free so they can be unit-tested directly in Node.
+ */
 
 import type {
   BrinicleState,
@@ -175,6 +179,9 @@ export function computeVentThermalProfile(
   return { tempC, buoyancyVelPx };
 }
 
+// ==================== EPISODE STATE FACTORIES & STEPPERS ====================
+
+/** Initializes a fresh 4-chapter Antarctic Brinicle episode anchored at `anchorX` above `shelfDepth` (m). */
 export function createBrinicleEpisodeState(anchorX: number, shelfDepth = 85): BrinicleState {
   return {
     kind: 'brinicle',
@@ -196,6 +203,7 @@ export function createBrinicleEpisodeState(anchorX: number, shelfDepth = 85): Br
   };
 }
 
+/** Advances the Antarctic Brinicle episode by `dt` seconds, updating brine salinity, chimney tip depth, and frost web. */
 export function stepBrinicleEpisode(
   ep: BrinicleState,
   dt: number
@@ -257,6 +265,7 @@ export function stepBrinicleEpisode(
   };
 }
 
+/** Initializes a fresh 4-chapter Black Smokers & Yeti Crabs episode on the 2,400 m volcanic rift floor. */
 export function createHydrothermalEpisodeState(
   anchorX: number,
   seafloorDepth = 2400
@@ -283,6 +292,7 @@ export function createHydrothermalEpisodeState(
   };
 }
 
+/** Advances the Hydrothermal Vent episode by `dt` seconds, growing mineral plumes and Yeti Crab bacterial shimmer. */
 export function stepHydrothermalEpisode(
   ep: HydrothermalState,
   dt: number
@@ -331,6 +341,7 @@ export function stepHydrothermalEpisode(
   };
 }
 
+/** Initializes a fresh 4-chapter Abyssal Whale Fall episode starting at the surface pod vigil (`6 m`) above `seafloorDepth` (m). */
 export function createWhaleFallEpisodeState(
   anchorX: number,
   seafloorDepth = 2200

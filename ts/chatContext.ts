@@ -1,5 +1,8 @@
-// Pure shared types, prompt grounding, starter chips, request validation, and rate limiting
-// Zero DOM or Node built-in dependencies so browser, server, and unit tests share one source of truth.
+/**
+ * @fileoverview Pure shared Gemini Sidekick prompt grounding, starter chips, payload validation,
+ * rate limiting, and Read-Aloud speech chunking. Zero DOM or Node dependencies so browser,
+ * server, and unit tests share one source of truth.
+ */
 
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
@@ -287,6 +290,7 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   ];
 }
 
+/** Extracts, trims, and length-clamps a required or optional string field from an untrusted JSON object. */
 function readBoundedString(
   obj: Record<string, unknown>,
   key: string,
@@ -443,6 +447,7 @@ export class SlidingWindowRateLimiter {
     private readonly windowMs = 60_000
   ) {}
 
+  /** Evaluates and records a request for `key` within the sliding window, returning remaining quota or retry delay. */
   public check(key: string, nowMs = Date.now()): RateLimitCheck {
     const cutoff = nowMs - this.windowMs;
 
@@ -482,6 +487,7 @@ export class SlidingWindowRateLimiter {
   }
 }
 
+/** Strips markdown formatting and decorative symbols so browser Read Aloud speaks clean natural prose. */
 export function sanitizeChatTextForSpeech(text: string): string {
   return text
     .replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -494,6 +500,7 @@ export function sanitizeChatTextForSpeech(text: string): string {
     .trim();
 }
 
+/** Splits an oversized paragraph along sentence or word boundaries so no speech utterance exceeds `maxLimit`. */
 function splitParagraphPieces(para: string, maxLimit: number): string[] {
   const pieces: string[] = [];
   const sentences = para.split(/(?<=[.!?])\s+/);
@@ -541,6 +548,7 @@ function splitParagraphPieces(para: string, maxLimit: number): string[] {
   return pieces;
 }
 
+/** Breaks a formatted Gemini reply into natural paragraph-aligned chunks safe for Chrome/Safari SpeechSynthesis. */
 export function splitSpeechChunks(text: string, maxChars = 2000): string[] {
   const clean = sanitizeChatTextForSpeech(text);
   if (!clean) return [];
@@ -584,6 +592,7 @@ export function splitSpeechChunks(text: string, maxChars = 2000): string[] {
 
 export type GeminiChatFontSize = 11 | 12;
 
+/** Coerces persisted font-size preferences to a valid `GeminiChatFontSize` (`11pt` or `12pt`). */
 export function normalizeGeminiFontSize(value: unknown): GeminiChatFontSize {
   return value === 12 || value === '12' ? 12 : 11;
 }

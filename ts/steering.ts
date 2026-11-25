@@ -1,4 +1,8 @@
-// Pure marine collision-avoidance, proximity yielding, orthogonal predator evasion, and spawn-spacing helpers
+/**
+ * @fileoverview Pure marine collision avoidance, proximity yielding, orthogonal predator-corridor
+ * evasion, and spawn-spacing physics. Uses horizontal world pixels (`x`, `vx` in px/s) and vertical
+ * ocean depth (`depth` in m, `vy` in m/s). Zero DOM dependencies for direct Node unit testing.
+ */
 
 import { OPEN_OCEAN_TRENCH_DEPTH, computeBathymetryBaseDepthAtX } from './data.js';
 import type {
@@ -12,6 +16,7 @@ import type {
   WildlifeKind,
 } from './types.js';
 
+/** Resolves the local seabed depth (m) at `worldX`, preferring a contiguous bathymetry curve over a flat scalar. */
 function resolveLocalSeafloorDepth(
   bathymetry: readonly BathymetryNode[] | null | undefined,
   fallbackFloor: number | null,
@@ -176,6 +181,7 @@ export function getSpeciesTemperament(kind: WildlifeKind): SpeciesTemperament {
   return TEMPERAMENT_PROFILES[KIND_TEMPERAMENT_TIER[kind]];
 }
 
+/** Returns unpadded elliptical body half-axes `(baseRx, baseRy)` in pixels for the active hero diver species. */
 function getHeroBaseHalfAxes(diver: DiverSpecies, scaleValue: number): { baseRx: number; baseRy: number } {
   const scale = scaleValue || 1;
   if (diver === 'narwhal') {
@@ -353,6 +359,7 @@ export function adjustWrappedDepth(
   return bestDepth;
 }
 
+/** Returns true for seafloor-crawling or skeleton-anchored species that should stay pinned near the seabed. */
 function isBenthicAnchor(kind: WildlifeKind): boolean {
   return (
     kind === 'sea_spider' ||
@@ -362,6 +369,7 @@ function isBenthicAnchor(kind: WildlifeKind): boolean {
   );
 }
 
+/** Clamps a creature’s depth (m) inside its natural habitat band, the polar sea surface, and any local seafloor. */
 function clampCreatureDepth(
   creature: CreatureInstance,
   minSafeDepth: number,
@@ -408,6 +416,9 @@ interface HeroMotionFrame {
   heroHalfWidth: number;
 }
 
+// ==================== PREDATOR-CORRIDOR EVASION HELPERS ====================
+
+/** Computes the hero diver’s normalized velocity basis `(ux, uy)` and unit normal `(nx, ny)` in screen-scaled px. */
 function computeHeroMotionFrame(ctx: AvoidanceContext): HeroMotionFrame {
   const vx = ctx.heroVx ?? 0;
   const vy = (ctx.heroVDepth ?? 0) * ctx.pxPerMeter;
@@ -451,6 +462,7 @@ function computeHeroMotionFrame(ctx: AvoidanceContext): HeroMotionFrame {
   };
 }
 
+/** Picks a latched orthogonal escape side (`-1` or `+1`) away from the diver’s projected corridor without thrashing. */
 function chooseOrthogonalSide(
   creature: CreatureInstance,
   heroEnv: BoundingEllipse,
@@ -494,6 +506,7 @@ function chooseOrthogonalSide(
   return velDotN >= 0 ? 1 : -1;
 }
 
+/** Blends the perpendicular escape normal with a slight forward/outward angle so fleeing fish arc smoothly aside. */
 function getAngledOrthogonalEscape(
   side: -1 | 1,
   ux: number,
@@ -507,6 +520,7 @@ function getAngledOrthogonalEscape(
   return { dx: ex / len, dy: ey / len };
 }
 
+/** Smoothly accelerates a creature’s `(vx, vy)` toward its target escape vector within species speed limits. */
 function applyEscapeVelocityStep(
   creature: CreatureInstance,
   dxEsc: number,
@@ -533,6 +547,7 @@ function applyEscapeVelocityStep(
   }
 }
 
+/** Applies lateral repulsion around an active Rare Episode hazard corridor (e.g. descending brinicle or black smoker). */
 function applyObstacleSteering(
   idx: number,
   creature: CreatureInstance,

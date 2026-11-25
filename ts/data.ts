@@ -1,4 +1,9 @@
-// Scientifically accurate, kid-friendly Antarctic deep-diver data & depth physics
+/**
+ * @fileoverview Scientific data catalogs (prey, polar wildlife, physiological superpowers,
+ * descent milestones) and pure dive/ocean physics models (pressure, polar temperature inversion,
+ * bradycardia, lung collapse, Boyle’s Law bubbles, stroke-and-glide buoyancy, and bathymetry).
+ * All depths are in meters (`m`), pressures in atmospheres (`atm`), and temperatures in `°C`.
+ */
 
 import type {
   BathymetryNode,
@@ -62,6 +67,7 @@ export const OCEAN_ZONES: readonly OceanZone[] = [
   },
 ];
 
+/** Returns the ocean depth zone (`surface`, `sunlight`, `twilight`, or `midnight`) containing `depth` (m). */
 export function getZoneForDepth(depth: number): OceanZone {
   if (depth <= 5) return OCEAN_ZONES[0];
   if (depth <= 200) return OCEAN_ZONES[1];

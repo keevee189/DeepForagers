@@ -1,7 +1,10 @@
-// Unified Node.js HTTP server for DeepForagers:
-// 1. Strictly allowlisted static asset serving (HTML, CSS, dist/*, audio/*)
-// 2. GET /api/health — runtime Gemini availability check
-// 3. POST /api/chat — SSE streaming proxy to Google Gemini Interactions API (@google/genai)
+/**
+ * @fileoverview Unified Node.js HTTP server for DeepForagers.
+ * Serves three responsibilities from one process:
+ *  1. Strictly allowlisted static asset serving (HTML, CSS, PWA shell, `dist/*`, `audio/*`) with HTTP Range support.
+ *  2. `GET /api/health` — runtime Gemini availability, active model, and build version hash.
+ *  3. `POST /api/chat` — rate-limited SSE streaming proxy to Google's Gemini Interactions API with capacity fallback.
+ */
 
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import fsSync from 'node:fs';
@@ -78,6 +81,9 @@ const EXACT_STATIC_FILES: ReadonlySet<string> = new Set([
 
 const ALLOWED_STATIC_PREFIXES: readonly string[] = ['dist/', 'audio/', 'icons/', 'fonts/'];
 
+// ==================== STATIC ASSET ALLOWLIST & HTTP HELPERS ====================
+
+/** Maps a static file extension to its HTTP Content-Type header value. */
 export function mimeTypeForPath(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase();
   return MIME_TYPES[ext] ?? 'application/octet-stream';
@@ -137,6 +143,7 @@ export function resolveAllowedStaticRelPath(rawPathname: string): string | null 
   return null;
 }
 
+/** Serializes a JSON payload with `Cache-Control: no-store` and ends the HTTP response. */
 function sendJson(
   res: ServerResponse,
   statusCode: number,
@@ -152,6 +159,7 @@ function sendJson(
   res.end(body);
 }
 
+/** Writes a single Server-Sent Event frame (`delta`, `done`, or `error`) if the stream is still open. */
 function writeSseEvent(
   res: ServerResponse,
   eventName: 'delta' | 'done' | 'error',
@@ -161,6 +169,7 @@ function writeSseEvent(
   res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
+/** Extracts the client IP (respecting `X-Forwarded-For`) for per-IP rate limiting. */
 function getClientIp(req: IncomingMessage): string {
   const fwd = req.headers['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd.trim().length > 0) {
@@ -169,6 +178,7 @@ function getClientIp(req: IncomingMessage): string {
   return req.socket.remoteAddress || 'local';
 }
 
+/** Converts raw Gemini/network errors into user-safe messages with any API keys redacted. */
 function sanitizeUpstreamError(err: unknown): string {
   if (err && typeof err === 'object') {
     const maybeErr = err as { status?: number; message?: string };
@@ -188,6 +198,7 @@ function sanitizeUpstreamError(err: unknown): string {
 
 class PayloadTooLargeError extends Error {}
 
+/** Reads and parses a JSON POST body while enforcing a hard `maxBytes` payload limit. */
 async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<unknown> {
   const chunks: Buffer[] = [];
   let totalBytes = 0;
@@ -208,6 +219,9 @@ async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<unk
   return JSON.parse(raw) as unknown;
 }
 
+// ==================== GEMINI INTERACTIONS PROXY & STATIC SERVER ====================
+
+/** Creates the default `@google/genai` Interactions API streaming adapter with per-model generation config. */
 function createDefaultInteractionStream(apiKey: string): InteractionStreamFn {
   const ai = new GoogleGenAI({ apiKey });
 
@@ -251,6 +265,7 @@ function createDefaultInteractionStream(apiKey: string): InteractionStreamFn {
   };
 }
 
+/** Serves allowlisted static assets from `resolvedRoot`, supporting HTTP `HEAD` and byte-Range requests for audio. */
 async function handleStaticRequest(
   req: IncomingMessage,
   res: ServerResponse,
@@ -347,6 +362,7 @@ async function handleStaticRequest(
   res.end(data);
 }
 
+/** Computes a short SHA-1 fingerprint across key frontend assets so clients can detect fresh builds. */
 function computeBuildVersion(resolvedRoot: string): string {
   const trackedFiles = ['index.html', 'styles.css', 'dist/app.js', 'dist/sw.js'];
   let latestMtime = 0;
@@ -363,6 +379,7 @@ function computeBuildVersion(resolvedRoot: string): string {
   return latestMtime > 0 ? String(Math.floor(latestMtime)) : String(Date.now());
 }
 
+/** Constructs the unified HTTP server handling `/api/health`, SSE `/api/chat` (with model fallback), and static files. */
 export function createAppServer(options: AppServerOptions = {}): http.Server {
   const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const resolvedRoot = path.resolve(options.rootDir ?? defaultRoot);
@@ -590,6 +607,7 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
   });
 }
 
+/** Reads environment configuration (`PORT`, `GEMINI_API_KEY`, model overrides) and starts listening. */
 export function startCliServer(): http.Server {
   const portRaw = Number(process.env.PORT ?? '8123');
   const port = Number.isFinite(portRaw) && portRaw > 0 ? portRaw : 8123;

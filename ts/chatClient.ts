@@ -1,4 +1,8 @@
-// Frontend client for DeepForagers Gemini Sidekick API (/api/health and SSE /api/chat)
+/**
+ * @fileoverview Browser-side HTTP/SSE client for the DeepForagers Gemini Sidekick API.
+ * Communicates with `/api/health` (feature availability & build version) and streams
+ * incremental response deltas from `POST /api/chat` over Server-Sent Events (SSE).
+ */
 
 import type { ChatEntitySnapshot } from './chatContext.js';
 
@@ -19,6 +23,10 @@ export interface StreamChatOptions {
   onError: (message: string) => void;
 }
 
+/**
+ * Probes `GET /api/health` to check whether the backend Gemini proxy is online,
+ * configured with an API key, and running a newer build version. Never throws.
+ */
 export async function fetchChatHealth(): Promise<ChatHealthResponse> {
   try {
     const res = await fetch('/api/health', {
@@ -45,6 +53,10 @@ export async function fetchChatHealth(): Promise<ChatHealthResponse> {
   }
 }
 
+/**
+ * Parses a single raw SSE frame (`event:` + `data:` lines) and invokes the matching
+ * streaming callback (`onDelta`, `onDone`, or `onError`).
+ */
 function dispatchSseFrame(
   rawFrame: string,
   callbacks: Pick<StreamChatOptions, 'onDelta' | 'onDone' | 'onError'>,
@@ -94,6 +106,10 @@ function dispatchSseFrame(
   }
 }
 
+/**
+ * Sends a user question + live entity telemetry snapshot to `POST /api/chat` and streams
+ * SSE text chunks into `onDelta` until completion (`onDone`), error (`onError`), or abort.
+ */
 export async function streamChatQuestion(options: StreamChatOptions): Promise<void> {
   const {
     question,

@@ -1,5 +1,8 @@
-// Pure PWA cache configuration and Service Worker request classification helpers.
-// Zero DOM, Worker, or Node built-in dependencies so SW, browser, and tests share one source of truth.
+/**
+ * @fileoverview Pure PWA cache manifest and Service Worker request-classification helpers.
+ * Intentionally has zero DOM, Worker, or Node built-in dependencies so `sw.ts`, `app.ts`,
+ * and unit tests share a single source of truth for offline caching and build-version checks.
+ */
 
 export const SHELL_CACHE = 'deepforagers-shell-v23';
 export const AUDIO_CACHE = 'deepforagers-audio-v1';
@@ -79,10 +82,15 @@ export function classifySwRequest(input: SwClassifyInput): SwRouteStrategy {
   return 'bypass';
 }
 
+/** Returns true if a CacheStorage key matches the active shell or audio cache version. */
 export function isCurrentCacheName(name: string): boolean {
   return name === SHELL_CACHE || name === AUDIO_CACHE;
 }
 
+/**
+ * Determines whether the running client should reload to pick up a newly deployed server build.
+ * Returns false when either version string is missing/empty to avoid accidental reload loops.
+ */
 export function shouldReloadForBuildVersion(
   knownVersion: string | null,
   latestVersion: string | undefined

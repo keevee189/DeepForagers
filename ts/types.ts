@@ -1,4 +1,8 @@
-// Shared TypeScript interfaces and types for Deep Dive Antarctica
+/**
+ * @fileoverview Shared TypeScript domain types for DeepForagers.
+ * Defines diver species, dive state-machine phases, prey & wildlife catalogs, Rare Episode
+ * states, contiguous bathymetry nodes, particle/coda effects, and the root `SimulationState`.
+ */
 
 export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal';
 export type PolarRegion = 'antarctic' | 'arctic' | 'both';
@@ -140,6 +144,8 @@ export interface GlideState {
   thresholdDepthM: number;
 }
 
+// ==================== LIVE SIMULATION ENTITIES & STATE ====================
+
 export interface WhaleState {
   x: number;
   depth: number;
@@ -229,6 +235,8 @@ export interface SpermWhaleCodaPattern {
   label: string;
   beatsSec: readonly number[];
 }
+
+// ==================== RARE OCEAN EPISODES ====================
 
 export interface EpisodeHazard {
   x: number;

@@ -1,4 +1,8 @@
-// Crisp inline SVG icon & diver silhouette library (Museum / Documentary aesthetic)
+/**
+ * @fileoverview Inline SVG icon and polar-diver silhouette library for the DeepForagers HUD.
+ * Provides crisp, dependency-free vector markup for toolbar buttons, vitals meters, and
+ * species badges (Bull Sperm Whale, Southern Elephant Seal, Weddell Seal, Arctic Narwhal).
+ */
 
 import type { DiverSpecies } from './types.js';
 
@@ -81,6 +85,7 @@ const ICON_PATHS: Record<IconName, string> = {
   square: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',
 };
 
+/** Returns an inline Lucide-style `<svg>` string for a named UI icon. */
 export function iconHtml(name: IconName, className = 'icon'): string {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 }
