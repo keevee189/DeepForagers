@@ -468,9 +468,11 @@ export class DocumentaryNarrator {
   private readonly onSpeakingChange: (speaking: boolean) => void;
   private readonly spokenThisTrip = new Set<string>();
   private readonly clipCache = new Map<string, AudioBuffer | null>();
+  private readonly pendingClipLoads = new Map<string, Promise<AudioBuffer | null>>();
   private activeSource: AudioBufferSourceNode | null = null;
   private activeGain: GainNode | null = null;
   private playToken = 0;
+  private pendingToken: number | null = null;
 
   /** Creates a narrator controller bound to an optional shared Web Audio context and speaking-state callback. */
   constructor(options: DocumentaryNarratorOptions = {}) {
@@ -495,6 +497,7 @@ export class DocumentaryNarrator {
   /** Smoothly fades out any playing Web Audio clip and cancels pending Web Speech synthesis. */
   public stop(): void {
     this.playToken += 1;
+    this.pendingToken = null;
 
     if (this.activeSource) {
       const src = this.activeSource;
@@ -547,7 +550,7 @@ export class DocumentaryNarrator {
       speedMultiplier,
       cueId,
       priority: cue.priority,
-      isCurrentlySpeaking: this.isSpeaking,
+      isCurrentlySpeaking: this.isSpeaking || this.pendingToken !== null,
       alreadySpokenInTrip: this.spokenThisTrip,
     });
     if (!allowed) return false;
@@ -559,6 +562,7 @@ export class DocumentaryNarrator {
 
     this.stop();
     const token = ++this.playToken;
+    this.pendingToken = token;
     void this._playClipOrFallback(cue, speedMultiplier, token);
     return true;
   }
@@ -570,10 +574,14 @@ export class DocumentaryNarrator {
     token: number
   ): Promise<void> {
     const clip = await this._loadClip(cue.clipPath);
-    if (token !== this.playToken || !this.enabled) return;
+    if (token !== this.playToken || !this.enabled) {
+      if (this.pendingToken === token) this.pendingToken = null;
+      return;
+    }
 
     const ctx = this.getAudioContext();
     if (clip && ctx) {
+      if (this.pendingToken === token) this.pendingToken = null;
       this._playAudioBuffer(ctx, clip, speedMultiplier, token);
       return;
     }
@@ -581,31 +589,48 @@ export class DocumentaryNarrator {
     this._playSpeechSynthesis(cue.text, speedMultiplier, token);
   }
 
-  /** Fetches and decodes a narration `.wav` clip into `AudioBuffer`, caching both hits and misses. */
+  /**
+   * Fetches and decodes a narration `.wav` clip into `AudioBuffer`.
+   * Only caches decoded hits and permanent HTTP 404 misses; transient errors and uninitialized
+   * `AudioContext` states are never cached so later retries succeed.
+   */
   private async _loadClip(clipPath: string): Promise<AudioBuffer | null> {
     if (this.clipCache.has(clipPath)) {
       return this.clipCache.get(clipPath) ?? null;
     }
     const ctx = this.getAudioContext();
     if (!ctx || typeof fetch !== 'function') {
-      this.clipCache.set(clipPath, null);
       return null;
     }
 
-    try {
-      const resp = await fetch(clipPath);
-      if (!resp.ok) {
-        this.clipCache.set(clipPath, null);
+    const inFlight = this.pendingClipLoads.get(clipPath);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const loadPromise = (async (): Promise<AudioBuffer | null> => {
+      try {
+        const resp = await fetch(clipPath);
+        if (resp.status === 404) {
+          this.clipCache.set(clipPath, null);
+          return null;
+        }
+        if (!resp.ok) {
+          return null;
+        }
+        const arr = await resp.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arr);
+        this.clipCache.set(clipPath, decoded);
+        return decoded;
+      } catch {
         return null;
       }
-      const arr = await resp.arrayBuffer();
-      const decoded = await ctx.decodeAudioData(arr);
-      this.clipCache.set(clipPath, decoded);
-      return decoded;
-    } catch {
-      this.clipCache.set(clipPath, null);
-      return null;
-    }
+    })().finally(() => {
+      this.pendingClipLoads.delete(clipPath);
+    });
+
+    this.pendingClipLoads.set(clipPath, loadPromise);
+    return loadPromise;
   }
 
   /** Schedules an `AudioBufferSourceNode` with a gentle fade-in and subtle rate bump above 1x speed. */
@@ -648,6 +673,7 @@ export class DocumentaryNarrator {
       !('speechSynthesis' in window) ||
       typeof SpeechSynthesisUtterance === 'undefined'
     ) {
+      if (this.pendingToken === token) this.pendingToken = null;
       return;
     }
 
@@ -668,19 +694,23 @@ export class DocumentaryNarrator {
 
       utterance.onstart = () => {
         if (token !== this.playToken) return;
+        if (this.pendingToken === token) this.pendingToken = null;
         this._setSpeaking(true);
       };
       utterance.onend = () => {
         if (token !== this.playToken) return;
+        if (this.pendingToken === token) this.pendingToken = null;
         this._setSpeaking(false);
       };
       utterance.onerror = () => {
         if (token !== this.playToken) return;
+        if (this.pendingToken === token) this.pendingToken = null;
         this._setSpeaking(false);
       };
 
       synth.speak(utterance);
     } catch {
+      if (this.pendingToken === token) this.pendingToken = null;
       this._setSpeaking(false);
     }
   }

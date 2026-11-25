@@ -8,7 +8,7 @@
 
 ## Tier 2 — Small / Low Complexity
 
-- [ ] **5. Narrator Cache-Poisoning & Async `major`-Cue Priority Race** *(~45 LOC)*
+- [x] **5. Narrator Cache-Poisoning & Async `major`-Cue Priority Race** *(~45 LOC)*
   - **Files**: `ts/narrator.ts`, `tests/simulation.test.ts`
   - **Scope**: Stop caching `null` when `AudioContext` isn't ready or on transient network errors (only cache permanent HTTP `404` misses), deduplicate concurrent fetches, and block `standard` cues from preempting in-flight `major` cues.
 

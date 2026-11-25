@@ -2065,6 +2065,122 @@ describe('Documentary Voiceover Narration & Audio Ducking', () => {
     narrator.setEnabled(false);
     assert.equal(narrator.speak('brinicle_ch2', false, 1), false);
   });
+
+  it('avoids caching null before AudioContext or on transient errors, deduplicates fetches, and guards async major cues', async () => {
+    const globalObj = globalThis as { window?: unknown; fetch?: unknown };
+    const hadWindow = 'window' in globalObj;
+    const prevWindow = globalObj.window;
+    const prevFetch = globalObj.fetch;
+
+    let readyCtx: AudioContext | null = null;
+    let startedBuffers = 0;
+    const noopParam = {
+      value: 0,
+      setValueAtTime: () => {},
+      linearRampToValueAtTime: () => {},
+      exponentialRampToValueAtTime: () => {},
+      cancelScheduledValues: () => {},
+    };
+    const mockCtx = {
+      currentTime: 0,
+      destination: {},
+      decodeAudioData: async () => ({ duration: 1.0 }) as AudioBuffer,
+      createGain: () => ({ gain: { ...noopParam }, connect: () => {} }),
+      createBufferSource: () => ({
+        buffer: null as AudioBuffer | null,
+        playbackRate: { value: 1 },
+        onended: null as (() => void) | null,
+        connect: () => {},
+        start: () => {
+          startedBuffers += 1;
+        },
+        stop: () => {},
+      }),
+    } as unknown as AudioContext;
+
+    const fetchCalls: string[] = [];
+    let fetchMode: 'transient503' | '404' | 'ok' | 'deferred' = 'transient503';
+    let resolveDeferred: ((resp: Response) => void) | null = null;
+
+    globalObj.window = {};
+    globalObj.fetch = async (input: string) => {
+      fetchCalls.push(input);
+      if (fetchMode === 'transient503') {
+        return { ok: false, status: 503, arrayBuffer: async () => new ArrayBuffer(0) } as Response;
+      }
+      if (fetchMode === '404') {
+        return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) } as Response;
+      }
+      if (fetchMode === 'deferred') {
+        return new Promise<Response>((resolve) => {
+          resolveDeferred = resolve;
+        });
+      }
+      return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) } as Response;
+    };
+
+    try {
+      const narrator = new DocumentaryNarrator({ getAudioContext: () => readyCtx });
+
+      // 1. Speaking before AudioContext is ready must not poison clipCache
+      assert.equal(narrator.speak('launch_whale', false, 1), true);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(fetchCalls.length, 0);
+
+      // 2. Transient HTTP 503 must not poison clipCache
+      readyCtx = mockCtx;
+      narrator.resetTrip();
+      fetchMode = 'transient503';
+      assert.equal(narrator.speak('launch_whale', false, 1), true);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(fetchCalls.length, 1);
+
+      // 3. Subsequent retry with 200 OK succeeds and plays decoded AudioBuffer
+      narrator.resetTrip();
+      fetchMode = 'ok';
+      assert.equal(narrator.speak('launch_whale', false, 1), true);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(fetchCalls.length, 2);
+      assert.equal(startedBuffers, 1);
+
+      // 4. Permanent 404 IS cached so repeated playback does not re-fetch
+      fetchMode = '404';
+      assert.equal(narrator.speak('brinicle_ch0', false, 1), true);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(fetchCalls.length, 3);
+      narrator.resetTrip();
+      assert.equal(narrator.speak('brinicle_ch0', false, 1), true);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(fetchCalls.length, 3);
+
+      // 5. Concurrent _loadClip calls for the same URL share one in-flight fetch
+      fetchMode = 'deferred';
+      const loader = (narrator as unknown as { _loadClip(p: string): Promise<AudioBuffer | null> });
+      const p1 = loader._loadClip('audio/narration/shared_test.wav');
+      const p2 = loader._loadClip('audio/narration/shared_test.wav');
+      assert.equal(fetchCalls.length, 4);
+      resolveDeferred!({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) } as Response);
+      const [buf1, buf2] = await Promise.all([p1, p2]);
+      assert.ok(buf1 && buf1 === buf2);
+
+      // 6. In-flight async major cue blocks standard cues from preempting it before decode finishes
+      narrator.resetTrip();
+      fetchMode = 'deferred';
+      assert.equal(narrator.speak('launch_seal', false, 1), true);
+      assert.equal(narrator.speak('adapt_seal_bradycardia', false, 1), false);
+      resolveDeferred!({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) } as Response);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(startedBuffers, 2);
+      assert.equal(narrator.isSpeaking, true);
+    } finally {
+      if (hadWindow) {
+        globalObj.window = prevWindow;
+      } else {
+        delete globalObj.window;
+      }
+      globalObj.fetch = prevFetch;
+    }
+  });
 });
 
 describe('Smart Click Forgiveness (ts/hitHistory.ts)', () => {
