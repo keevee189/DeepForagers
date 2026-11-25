@@ -6,22 +6,6 @@
 
 ---
 
-## Tier 2 — Small / Low Complexity
-
-- [x] **5. Narrator Cache-Poisoning & Async `major`-Cue Priority Race** *(~45 LOC)*
-  - **Files**: `ts/narrator.ts`, `tests/simulation.test.ts`
-  - **Scope**: Stop caching `null` when `AudioContext` isn't ready or on transient network errors (only cache permanent HTTP `404` misses), deduplicate concurrent fetches, and block `standard` cues from preempting in-flight `major` cues.
-
-- [x] **6. Bounded Floor-Clearance Steering + Weddell/Narwhal Hunt Fixes** *(~80 LOC)*
-  - **Files**: `ts/data.ts`, `ts/app.ts`, `tests/simulation.test.ts`
-  - **Scope**: Share `SHELF_APPROACH_SPEED_PX`, replace instant `w.depth = Math.min(w.depth, maxSafeDepth)` snaps with bounded `applySafeFloorClearance()`, fix Weddell/Narwhal `mouthOffset` and catch-complete story text, and add unit tests.
-
-- [x] **7. Dirty-Checked HUD, Cached SVG Sparkline & Paused-Idle Sleep** *(~75 LOC)*
-  - **Files**: `ts/app.ts`, `ts/renderer.ts`
-  - **Scope**: Skip unchanged DOM writes in `_updateHUD()`, cache `buildDiveProfilePoints()` output, and skip idle `render()` / `_updateHUD()` passes while paused once `heroInspectZoom` and X-Ray crossfade settle.
-
----
-
 ## Tier 3 — Medium Complexity
 
 - [ ] **8. Renderer Gradient Caching & `shadowBlur` Reduction**
