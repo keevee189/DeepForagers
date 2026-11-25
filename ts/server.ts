@@ -392,6 +392,229 @@ function computeBuildVersion(resolvedRoot: string): string {
   return latestMtime > 0 ? String(Math.floor(latestMtime)) : String(Date.now());
 }
 
+interface ServerRouteContext {
+  resolvedRoot: string;
+  model: string;
+  fallbackModel: string;
+  buildVersion: string;
+  trustProxy: boolean;
+  rateLimiter: SlidingWindowRateLimiter;
+  interactionRunner: InteractionStreamFn | null;
+  geminiEnabled: boolean;
+  primaryCooldownUntilMs: number;
+}
+
+/** Handles `GET`/`HEAD /api/health`, reporting Gemini availability, active models, and build version. */
+function handleHealth(
+  res: ServerResponse,
+  method: string,
+  ctx: ServerRouteContext
+): void {
+  if (method !== 'GET' && method !== 'HEAD') {
+    sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
+    return;
+  }
+  if (method === 'HEAD') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end();
+    return;
+  }
+  sendJson(res, 200, {
+    ok: true,
+    geminiEnabled: ctx.geminiEnabled,
+    model: ctx.model,
+    fallbackModel: ctx.fallbackModel && ctx.fallbackModel !== ctx.model ? ctx.fallbackModel : null,
+    buildVersion: ctx.buildVersion,
+  });
+}
+
+/** Handles `POST /api/chat`, enforcing rate limiting, body validation, SSE streaming, and capacity fallback. */
+async function handleChat(
+  req: IncomingMessage,
+  res: ServerResponse,
+  method: string,
+  ctx: ServerRouteContext
+): Promise<void> {
+  if (method !== 'POST') {
+    sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+    return;
+  }
+
+  if (!ctx.interactionRunner) {
+    sendJson(res, 503, {
+      error: 'Gemini Sidekick is offline because GEMINI_API_KEY is not configured on the server.',
+    });
+    return;
+  }
+
+  const limitCheck = ctx.rateLimiter.check(getClientIp(req, ctx.trustProxy));
+  if (!limitCheck.allowed) {
+    sendJson(
+      res,
+      429,
+      {
+        error: 'Whoa, lots of great questions! Take a quick breath and try again in a few seconds.',
+        retryAfterSec: limitCheck.retryAfterSec,
+      },
+      { 'Retry-After': String(limitCheck.retryAfterSec) }
+    );
+    return;
+  }
+
+  let parsedBody: unknown;
+  try {
+    parsedBody = await readJsonBody(req, MAX_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      sendJson(res, 413, { error: err.message });
+      return;
+    }
+    sendJson(res, 400, { error: 'Invalid JSON request body.' });
+    return;
+  }
+
+  const validated = validateChatRequest(parsedBody);
+  if (!validated.ok) {
+    sendJson(res, 400, { error: validated.error });
+    return;
+  }
+
+  const abortController = new AbortController();
+  // Attach to response close (NOT req close, which fires right after reading POST body in Node 22)
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
+  });
+
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+  res.flushHeaders?.();
+
+  const systemInstruction = buildSystemInstruction(validated.data.snapshot);
+  const hasFallback = Boolean(ctx.fallbackModel && ctx.fallbackModel !== ctx.model);
+  const candidates =
+    hasFallback && Date.now() < ctx.primaryCooldownUntilMs
+      ? [ctx.fallbackModel]
+      : hasFallback
+        ? [ctx.model, ctx.fallbackModel]
+        : [ctx.model];
+
+  let terminated = false;
+
+  try {
+    for (let i = 0; i < candidates.length; i++) {
+      const candidate = candidates[i]!;
+      const hasNextCandidate = i + 1 < candidates.length;
+      let emittedAnyDelta = false;
+      let shouldRetryFallback = false;
+      const prevId = validated.data.previousInteractionId;
+
+      try {
+        const stream = ctx.interactionRunner({
+          model: candidate,
+          input: validated.data.question,
+          systemInstruction,
+          previousInteractionId: prevId,
+          signal: abortController.signal,
+        });
+
+        for await (const event of stream) {
+          if (abortController.signal.aborted) break;
+
+          if (event.type === 'delta' && event.text) {
+            emittedAnyDelta = true;
+            writeSseEvent(res, 'delta', { text: event.text });
+          } else if (event.type === 'done') {
+            terminated = true;
+            writeSseEvent(res, 'done', {
+              interactionId: event.interactionId ?? null,
+              modelUsed: candidate,
+            });
+            break;
+          } else if (event.type === 'error') {
+            const errText = event.error || 'Gemini returned an error while answering.';
+            if (
+              hasNextCandidate &&
+              !emittedAnyDelta &&
+              !abortController.signal.aborted &&
+              isRetryableCapacityError(errText)
+            ) {
+              shouldRetryFallback = true;
+              if (candidate === ctx.model) {
+                const isQuota = /429|rate limit|quota|resource_exhausted/i.test(errText);
+                ctx.primaryCooldownUntilMs = Date.now() + (isQuota ? 5 * 60_000 : 45_000);
+              }
+              break;
+            }
+            terminated = true;
+            writeSseEvent(res, 'error', { error: errText });
+            break;
+          }
+        }
+      } catch (err) {
+        if (abortController.signal.aborted) break;
+        if (hasNextCandidate && !emittedAnyDelta && isRetryableCapacityError(err)) {
+          shouldRetryFallback = true;
+          if (candidate === ctx.model) {
+            const errStr = err instanceof Error ? err.message : String(err);
+            const isQuota =
+              (err as { status?: unknown })?.status === 429 ||
+              /429|rate limit|quota|resource_exhausted/i.test(errStr);
+            ctx.primaryCooldownUntilMs = Date.now() + (isQuota ? 5 * 60_000 : 45_000);
+          }
+        } else {
+          terminated = true;
+          writeSseEvent(res, 'error', { error: sanitizeUpstreamError(err) });
+          break;
+        }
+      }
+
+      if (shouldRetryFallback) {
+        continue;
+      }
+
+      if (!abortController.signal.aborted && !terminated) {
+        terminated = true;
+        writeSseEvent(res, 'done', { interactionId: null, modelUsed: candidate });
+      }
+      break;
+    }
+  } finally {
+    if (!res.writableEnded) {
+      res.end();
+    }
+  }
+}
+
+/** Handles `GET`/`HEAD` static asset serving with safe fallback 500 error handling. */
+async function serveStatic(
+  req: IncomingMessage,
+  res: ServerResponse,
+  method: string,
+  resolvedRoot: string,
+  pathname: string
+): Promise<void> {
+  if (method !== 'GET' && method !== 'HEAD') {
+    sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
+    return;
+  }
+
+  try {
+    await handleStaticRequest(req, res, resolvedRoot, pathname);
+  } catch {
+    if (!res.headersSent) {
+      sendJson(res, 500, { error: 'Internal server error.' });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  }
+}
+
 /** Constructs the unified HTTP server handling `/api/health`, SSE `/api/chat` (with model fallback), and static files. */
 export function createAppServer(options: AppServerOptions = {}): http.Server {
   const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -408,8 +631,18 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
   const rateLimiter = options.rateLimiter ?? new SlidingWindowRateLimiter(20, 60_000);
   const interactionRunner: InteractionStreamFn | null =
     options.createInteractionStream ?? (apiKey ? createDefaultInteractionStream(apiKey) : null);
-  const geminiEnabled = Boolean(interactionRunner);
-  let primaryCooldownUntilMs = 0;
+
+  const ctx: ServerRouteContext = {
+    resolvedRoot,
+    model,
+    fallbackModel,
+    buildVersion,
+    trustProxy,
+    rateLimiter,
+    interactionRunner,
+    geminiEnabled: Boolean(interactionRunner),
+    primaryCooldownUntilMs: 0,
+  };
 
   return http.createServer(async (req, res) => {
     const method = (req.method || 'GET').toUpperCase();
@@ -423,201 +656,17 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
 
     const { pathname } = url;
 
-    // 1. Health endpoint
     if (pathname === '/api/health') {
-      if (method !== 'GET' && method !== 'HEAD') {
-        sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
-        return;
-      }
-      if (method === 'HEAD') {
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end();
-        return;
-      }
-      sendJson(res, 200, {
-        ok: true,
-        geminiEnabled,
-        model,
-        fallbackModel: fallbackModel && fallbackModel !== model ? fallbackModel : null,
-        buildVersion,
-      });
+      handleHealth(res, method, ctx);
       return;
     }
 
-    // 2. Streaming chat endpoint
     if (pathname === '/api/chat') {
-      if (method !== 'POST') {
-        sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
-        return;
-      }
-
-      if (!interactionRunner) {
-        sendJson(res, 503, {
-          error: 'Gemini Sidekick is offline because GEMINI_API_KEY is not configured on the server.',
-        });
-        return;
-      }
-
-      const limitCheck = rateLimiter.check(getClientIp(req, trustProxy));
-      if (!limitCheck.allowed) {
-        sendJson(
-          res,
-          429,
-          {
-            error: 'Whoa, lots of great questions! Take a quick breath and try again in a few seconds.',
-            retryAfterSec: limitCheck.retryAfterSec,
-          },
-          { 'Retry-After': String(limitCheck.retryAfterSec) }
-        );
-        return;
-      }
-
-      let parsedBody: unknown;
-      try {
-        parsedBody = await readJsonBody(req, MAX_BODY_BYTES);
-      } catch (err) {
-        if (err instanceof PayloadTooLargeError) {
-          sendJson(res, 413, { error: err.message });
-          return;
-        }
-        sendJson(res, 400, { error: 'Invalid JSON request body.' });
-        return;
-      }
-
-      const validated = validateChatRequest(parsedBody);
-      if (!validated.ok) {
-        sendJson(res, 400, { error: validated.error });
-        return;
-      }
-
-      const abortController = new AbortController();
-      // Attach to response close (NOT req close, which fires right after reading POST body in Node 22)
-      res.on('close', () => {
-        if (!res.writableEnded) {
-          abortController.abort();
-        }
-      });
-
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no',
-      });
-      res.flushHeaders?.();
-
-      const systemInstruction = buildSystemInstruction(validated.data.snapshot);
-      const hasFallback = Boolean(fallbackModel && fallbackModel !== model);
-      const candidates =
-        hasFallback && Date.now() < primaryCooldownUntilMs
-          ? [fallbackModel]
-          : hasFallback
-            ? [model, fallbackModel]
-            : [model];
-
-      let terminated = false;
-
-      try {
-        for (let i = 0; i < candidates.length; i++) {
-          const candidate = candidates[i]!;
-          const hasNextCandidate = i + 1 < candidates.length;
-          let emittedAnyDelta = false;
-          let shouldRetryFallback = false;
-          let prevId = validated.data.previousInteractionId;
-
-          try {
-            const stream = interactionRunner({
-              model: candidate,
-              input: validated.data.question,
-              systemInstruction,
-              previousInteractionId: prevId,
-              signal: abortController.signal,
-            });
-
-            for await (const event of stream) {
-              if (abortController.signal.aborted) break;
-
-              if (event.type === 'delta' && event.text) {
-                emittedAnyDelta = true;
-                writeSseEvent(res, 'delta', { text: event.text });
-              } else if (event.type === 'done') {
-                terminated = true;
-                writeSseEvent(res, 'done', {
-                  interactionId: event.interactionId ?? null,
-                  modelUsed: candidate,
-                });
-                break;
-              } else if (event.type === 'error') {
-                const errText = event.error || 'Gemini returned an error while answering.';
-                if (
-                  hasNextCandidate &&
-                  !emittedAnyDelta &&
-                  !abortController.signal.aborted &&
-                  isRetryableCapacityError(errText)
-                ) {
-                  shouldRetryFallback = true;
-                  if (candidate === model) {
-                    const isQuota = /429|rate limit|quota|resource_exhausted/i.test(errText);
-                    primaryCooldownUntilMs = Date.now() + (isQuota ? 5 * 60_000 : 45_000);
-                  }
-                  break;
-                }
-                terminated = true;
-                writeSseEvent(res, 'error', { error: errText });
-                break;
-              }
-            }
-          } catch (err) {
-            if (abortController.signal.aborted) break;
-            if (hasNextCandidate && !emittedAnyDelta && isRetryableCapacityError(err)) {
-              shouldRetryFallback = true;
-              if (candidate === model) {
-                const errStr = err instanceof Error ? err.message : String(err);
-                const isQuota =
-                  (err as { status?: unknown })?.status === 429 ||
-                  /429|rate limit|quota|resource_exhausted/i.test(errStr);
-                primaryCooldownUntilMs = Date.now() + (isQuota ? 5 * 60_000 : 45_000);
-              }
-            } else {
-              terminated = true;
-              writeSseEvent(res, 'error', { error: sanitizeUpstreamError(err) });
-              break;
-            }
-          }
-
-          if (shouldRetryFallback) {
-            continue;
-          }
-
-          if (!abortController.signal.aborted && !terminated) {
-            terminated = true;
-            writeSseEvent(res, 'done', { interactionId: null, modelUsed: candidate });
-          }
-          break;
-        }
-      } finally {
-        if (!res.writableEnded) {
-          res.end();
-        }
-      }
+      await handleChat(req, res, method, ctx);
       return;
     }
 
-    // 3. Static files (GET/HEAD only)
-    if (method !== 'GET' && method !== 'HEAD') {
-      sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
-      return;
-    }
-
-    try {
-      await handleStaticRequest(req, res, resolvedRoot, pathname);
-    } catch {
-      if (!res.headersSent) {
-        sendJson(res, 500, { error: 'Internal server error.' });
-      } else if (!res.writableEnded) {
-        res.end();
-      }
-    }
+    await serveStatic(req, res, method, ctx.resolvedRoot, pathname);
   });
 }
 

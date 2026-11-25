@@ -816,43 +816,20 @@ export function applyOrthogonalStartleImpulse(
   creature.evadeUrgency = Math.max(creature.evadeUrgency ?? 0, Math.min(1, 0.35 + 0.6 * profile.startleScale));
 }
 
-/**
- * Applies smooth marine collision avoidance (proximity slowdown, velocity-aware orthogonal
- * predator-corridor escape, safe-zone settling, non-overlapping soft separation, and wrap
- * de-confliction) across wildlife, Hero Diver, and active Target Prey.
- * Never flips wildlife facing unnecessarily or moves the Hero Diver / Target Prey.
- */
-export function applyMarineCollisionAvoidance(
+/** Stage A: Pairwise creature-to-creature proximity yielding and soft overlap separation. */
+function applyPairwiseCreatureSteering(
   creatures: CreatureInstance[],
+  n: number,
+  minSafeDepth: number,
   ctx: AvoidanceContext
 ): void {
-  const n = creatures.length;
-  if (n === 0) return;
-
-  const dt = Math.min(0.05, Math.max(0, ctx.dt));
-  if (dt <= 0) return;
-
-  const minSafeDepth = ctx.diver === 'weddell' || ctx.diver === 'narwhal' ? 8 : 4.5;
-  prepareAvoidanceScratch(n);
   const creatureEnvs = _scratchEnvs;
-  for (let i = 0; i < n; i++) {
-    fillCreatureEnvelope(creatureEnvs[i], creatures[i], ctx.pxPerMeter);
-  }
-  const heroEnv = fillHeroEnvelope(_scratchHeroEnv, ctx.diver, ctx.whale, ctx.pxPerMeter);
-  const heroMotion = fillHeroMotionFrame(_scratchHeroMotion, ctx);
-  const preyEnv =
-    ctx.prey && ctx.prey.visible && !ctx.prey.caught
-      ? fillPreyEnvelope(_scratchPreyEnv, ctx.prey, ctx.pxPerMeter)
-      : null;
-
   const targetYield = _scratchTargetYield;
   const steerVy = _scratchSteerVy;
   const nudgeX = _scratchNudgeX;
   const nudgeDepth = _scratchNudgeDepth;
   const inComfortZone = _scratchInComfortZone;
-  const evadingHero = _scratchEvadingHero;
 
-  // A. Pairwise Creature-to-Creature Steering & Overlap Guard
   for (let i = 0; i < n; i++) {
     const a = creatures[i];
     const envA = creatureEnvs[i];
@@ -936,8 +913,27 @@ export function applyMarineCollisionAvoidance(
       }
     }
   }
+}
 
-  // B. Creature-to-Hero Diver Orthogonal Corridor Evasion & Creature-to-Target Prey Avoidance
+/** Stage B: Creature-to-Hero Diver orthogonal corridor evasion, Target Prey avoidance, and Episode hazards. */
+function applyHeroPreyHazardAvoidance(
+  creatures: CreatureInstance[],
+  n: number,
+  dt: number,
+  minSafeDepth: number,
+  heroEnv: BoundingEllipse,
+  heroMotion: HeroMotionFrame,
+  preyEnv: BoundingEllipse | null,
+  ctx: AvoidanceContext
+): void {
+  const creatureEnvs = _scratchEnvs;
+  const targetYield = _scratchTargetYield;
+  const steerVy = _scratchSteerVy;
+  const nudgeX = _scratchNudgeX;
+  const nudgeDepth = _scratchNudgeDepth;
+  const inComfortZone = _scratchInComfortZone;
+  const evadingHero = _scratchEvadingHero;
+
   for (let i = 0; i < n; i++) {
     const c = creatures[i];
     const env = creatureEnvs[i];
@@ -1167,8 +1163,23 @@ export function applyMarineCollisionAvoidance(
       }
     }
   }
+}
 
-  // C. Integrate Smoothly, Settle in Safe Zones & Clamp Bounds
+/** Stage C: Integrates velocities, settles speeds/depths into safe habitat bands, and clamps bounds. */
+function integrateAndClampCreatures(
+  creatures: CreatureInstance[],
+  n: number,
+  dt: number,
+  minSafeDepth: number,
+  ctx: AvoidanceContext
+): void {
+  const targetYield = _scratchTargetYield;
+  const steerVy = _scratchSteerVy;
+  const nudgeX = _scratchNudgeX;
+  const nudgeDepth = _scratchNudgeDepth;
+  const inComfortZone = _scratchInComfortZone;
+  const evadingHero = _scratchEvadingHero;
+
   const yieldLerp = Math.min(1, dt * 6);
   const speedRecRate = 1 - Math.exp(-dt * 0.45);
   const vyDamping = Math.exp(-dt * 2.8);
@@ -1240,8 +1251,15 @@ export function applyMarineCollisionAvoidance(
     const curPitch = c.visualPitch ?? 0;
     c.visualPitch = curPitch + (targetPitch - curPitch) * pitchLerp;
   }
+}
 
-  // D. Edge Wrapping with Traffic-Aware Depth Adjustment
+/** Stage D: Wraps off-screen wildlife cleanly across the viewport with traffic-aware depth selection. */
+function wrapViewportCreatures(
+  creatures: CreatureInstance[],
+  n: number,
+  minSafeDepth: number,
+  ctx: AvoidanceContext
+): void {
   for (let i = 0; i < n; i++) {
     const c = creatures[i];
     if (c.x < ctx.cameraX - 80) {
@@ -1260,4 +1278,38 @@ export function applyMarineCollisionAvoidance(
       c.evadeUrgency = 0;
     }
   }
+}
+
+/**
+ * Applies smooth marine collision avoidance (proximity slowdown, velocity-aware orthogonal
+ * predator-corridor escape, safe-zone settling, non-overlapping soft separation, and wrap
+ * de-confliction) across wildlife, Hero Diver, and active Target Prey.
+ * Never flips wildlife facing unnecessarily or moves the Hero Diver / Target Prey.
+ */
+export function applyMarineCollisionAvoidance(
+  creatures: CreatureInstance[],
+  ctx: AvoidanceContext
+): void {
+  const n = creatures.length;
+  if (n === 0) return;
+
+  const dt = Math.min(0.05, Math.max(0, ctx.dt));
+  if (dt <= 0) return;
+
+  const minSafeDepth = ctx.diver === 'weddell' || ctx.diver === 'narwhal' ? 8 : 4.5;
+  prepareAvoidanceScratch(n);
+  for (let i = 0; i < n; i++) {
+    fillCreatureEnvelope(_scratchEnvs[i], creatures[i], ctx.pxPerMeter);
+  }
+  const heroEnv = fillHeroEnvelope(_scratchHeroEnv, ctx.diver, ctx.whale, ctx.pxPerMeter);
+  const heroMotion = fillHeroMotionFrame(_scratchHeroMotion, ctx);
+  const preyEnv =
+    ctx.prey && ctx.prey.visible && !ctx.prey.caught
+      ? fillPreyEnvelope(_scratchPreyEnv, ctx.prey, ctx.pxPerMeter)
+      : null;
+
+  applyPairwiseCreatureSteering(creatures, n, minSafeDepth, ctx);
+  applyHeroPreyHazardAvoidance(creatures, n, dt, minSafeDepth, heroEnv, heroMotion, preyEnv, ctx);
+  integrateAndClampCreatures(creatures, n, dt, minSafeDepth, ctx);
+  wrapViewportCreatures(creatures, n, minSafeDepth, ctx);
 }

@@ -144,6 +144,133 @@ export function computeSubmergedWhaleY(
   return Math.max(rawWhaleY, minCenterY);
 }
 
+export function depthToScreenY(
+  depthMeters: number,
+  cameraDepth: number,
+  pxPerMeter: number,
+  viewportHeight: number
+): number {
+  const surfaceScreenY = viewportHeight * 0.44 - cameraDepth * pxPerMeter;
+  return surfaceScreenY + depthMeters * pxPerMeter;
+}
+
+/** Pure projection of the hero diver's rendered screen position (including vertical sleep submergence and 2× X-Ray zoom). */
+export function computeHeroScreenPosition(
+  state: SimulationState,
+  viewportWidth: number,
+  viewportHeight: number
+): { x: number; y: number; surfaceY: number } {
+  const { cameraX, cameraDepth, pxPerMeter, whale } = state;
+  const surfaceY = depthToScreenY(0, cameraDepth, pxPerMeter, viewportHeight);
+  const rawDiverX = whale.x - cameraX;
+  const rawDiverY = depthToScreenY(whale.depth, cameraDepth, pxPerMeter, viewportHeight);
+
+  let diverY = rawDiverY;
+  if (state.diver === 'whale') {
+    const inSleepColumn =
+      state.isSleepDive &&
+      (state.phase === 'DESCENDING' || state.phase === 'SLEEPING' || state.phase === 'ASCENDING');
+    if (inSleepColumn) {
+      const clearance =
+        state.phase === 'ASCENDING'
+          ? Math.min(1, Math.max(0, (whale.depth - 2.0) / 5.0)) * 28
+          : 28;
+      diverY = computeSubmergedWhaleY(rawDiverY, surfaceY, whale.angle, whale.scale || 1, clearance);
+    }
+  }
+
+  let diverX = rawDiverX;
+  const zoom = Math.max(1, state.heroInspectZoom ?? 1);
+  if (zoom > 1.001 && viewportWidth > 0 && viewportHeight > 0) {
+    const zoomT = Math.min(1, zoom - 1);
+    const minX = Math.min(viewportWidth * 0.5, 250);
+    const maxX = Math.max(viewportWidth * 0.5, viewportWidth - 250);
+    const minY = Math.min(viewportHeight * 0.5, 165);
+    const maxY = Math.max(viewportHeight * 0.5, viewportHeight - 190);
+    const safeX = Math.max(minX, Math.min(maxX, diverX));
+    const safeY = Math.max(minY, Math.min(maxY, diverY));
+    diverX = diverX + (safeX - diverX) * zoomT;
+    diverY = diverY + (safeY - diverY) * zoomT;
+  }
+
+  return { x: diverX, y: diverY, surfaceY };
+}
+
+/** Pure canvas hit-tester matching rendered screen geometry (prey, wildlife, episode features, and rotated/zoomed hero). */
+export function hitTestScene(
+  state: SimulationState,
+  cx: number,
+  cy: number,
+  viewportWidth: number,
+  viewportHeight: number
+): HoveredTarget | null {
+  const worldX = cx + state.cameraX;
+  const { cameraDepth, pxPerMeter } = state;
+
+  if (state.prey && state.prey.visible) {
+    const py = depthToScreenY(state.prey.depth, cameraDepth, pxPerMeter, viewportHeight);
+    if (Math.hypot(worldX - state.prey.x, cy - py) < 72 * state.prey.data.size) {
+      return { kind: 'prey' };
+    }
+  }
+
+  for (const c of state.creatures) {
+    const sy = depthToScreenY(c.depth, cameraDepth, pxPerMeter, viewportHeight);
+    if (Math.hypot(worldX - c.x, cy - sy) < Math.max(40, c.data.size + 14)) {
+      return { kind: 'creature', creatureId: c.data.id };
+    }
+  }
+
+  if (state.episode?.kind === 'brinicle') {
+    const ep = state.episode;
+    const ceilY = depthToScreenY(ep.ceilingDepth, cameraDepth, pxPerMeter, viewportHeight);
+    const tipY = depthToScreenY(ep.tipDepth, cameraDepth, pxPerMeter, viewportHeight);
+    if (
+      Math.abs(worldX - ep.anchorX) < ep.chimneyRadiusPx + 30 &&
+      cy >= Math.min(ceilY, tipY) - 18 &&
+      cy <= Math.max(ceilY, tipY) + 26
+    ) {
+      return { kind: 'episode_feature', featureId: 'brinicle_chimney' };
+    }
+  } else if (state.episode?.kind === 'hydrothermal') {
+    const ep = state.episode;
+    const floorY = depthToScreenY(ep.seafloorDepth, cameraDepth, pxPerMeter, viewportHeight);
+    if (Math.abs(worldX - ep.anchorX) < 64 && cy >= floorY - 165 && cy <= floorY + 24) {
+      return { kind: 'episode_feature', featureId: 'black_smoker' };
+    }
+  } else if (state.episode?.kind === 'whalefall') {
+    const ep = state.episode;
+    const centerY =
+      ep.chapter === 0
+        ? depthToScreenY(ep.carcassDepth, cameraDepth, pxPerMeter, viewportHeight)
+        : depthToScreenY(ep.seafloorDepth, cameraDepth, pxPerMeter, viewportHeight) - 24;
+    const dxEp = (worldX - ep.anchorX) / 148;
+    const dyEp = (cy - centerY) / 56;
+    if (dxEp * dxEp + dyEp * dyEp <= 1) {
+      return { kind: 'episode_feature', featureId: 'whalefall_reef' };
+    }
+  }
+
+  // Check active hero diver in rotated local body coordinates
+  const { x: hx, y: hy } = computeHeroScreenPosition(state, viewportWidth, viewportHeight);
+  const dx = cx - hx;
+  const dy = cy - hy;
+  const cos = Math.cos(-state.whale.angle);
+  const sin = Math.sin(-state.whale.angle);
+  const lx = dx * cos - dy * sin;
+  const ly = dx * sin + dy * cos;
+  const scale = (state.whale.scale || 1) * Math.max(1, state.heroInspectZoom ?? 1);
+  const rx =
+    (state.diver === 'whale' ? 126 : state.diver === 'narwhal' ? 120 : state.diver === 'weddell' ? 78 : 86) *
+    scale;
+  const ry = (state.diver === 'seal' || state.diver === 'weddell' ? 38 : 48) * scale;
+  if ((lx * lx) / (rx * rx) + (ly * ly) / (ry * ry) <= 1) {
+    return { kind: 'hero' };
+  }
+
+  return null;
+}
+
 export class OceanRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -329,8 +456,7 @@ export class OceanRenderer {
 
   /** Convert world depth (meters) to screen Y given cameraDepth (meters). */
   public depthToY(depthMeters: number, cameraDepth: number, pxPerMeter: number): number {
-    const surfaceScreenY = this.height * 0.44 - cameraDepth * pxPerMeter;
-    return surfaceScreenY + depthMeters * pxPerMeter;
+    return depthToScreenY(depthMeters, cameraDepth, pxPerMeter, this.height);
   }
 
   /** Returns true while visual crossfades (such as X-Ray opacity) are still easing toward their target. */
@@ -345,40 +471,7 @@ export class OceanRenderer {
     y: number;
     surfaceY: number;
   } {
-    const { cameraX, cameraDepth, pxPerMeter, whale } = state;
-    const surfaceY = this.depthToY(0, cameraDepth, pxPerMeter);
-    const rawDiverX = whale.x - cameraX;
-    const rawDiverY = this.depthToY(whale.depth, cameraDepth, pxPerMeter);
-
-    let diverY = rawDiverY;
-    if (state.diver === 'whale') {
-      const inSleepColumn =
-        state.isSleepDive &&
-        (state.phase === 'DESCENDING' || state.phase === 'SLEEPING' || state.phase === 'ASCENDING');
-      if (inSleepColumn) {
-        const clearance =
-          state.phase === 'ASCENDING'
-            ? Math.min(1, Math.max(0, (whale.depth - 2.0) / 5.0)) * 28
-            : 28;
-        diverY = computeSubmergedWhaleY(rawDiverY, surfaceY, whale.angle, whale.scale || 1, clearance);
-      }
-    }
-
-    let diverX = rawDiverX;
-    const zoom = Math.max(1, state.heroInspectZoom ?? 1);
-    if (zoom > 1.001 && this.width > 0 && this.height > 0) {
-      const zoomT = Math.min(1, zoom - 1);
-      const minX = Math.min(this.width * 0.5, 250);
-      const maxX = Math.max(this.width * 0.5, this.width - 250);
-      const minY = Math.min(this.height * 0.5, 165);
-      const maxY = Math.max(this.height * 0.5, this.height - 190);
-      const safeX = Math.max(minX, Math.min(maxX, diverX));
-      const safeY = Math.max(minY, Math.min(maxY, diverY));
-      diverX = diverX + (safeX - diverX) * zoomT;
-      diverY = diverY + (safeY - diverY) * zoomT;
-    }
-
-    return { x: diverX, y: diverY, surfaceY };
+    return computeHeroScreenPosition(state, this.width, this.height);
   }
 
   // ==================== MAIN FRAME RENDER PIPELINE ====================

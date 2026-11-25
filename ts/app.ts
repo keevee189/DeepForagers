@@ -83,7 +83,7 @@ import {
   stepWhaleFallEpisode,
 } from './episodes.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
-import { OceanRenderer, type PortraitTarget } from './renderer.js';
+import { OceanRenderer, hitTestScene, type PortraitTarget } from './renderer.js';
 import { fetchChatHealth, streamChatQuestion } from './chatClient.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import {
@@ -2206,71 +2206,7 @@ export class SpermWhaleApp {
 
   /** Tests viewport pixel `(cx, cy)` against live prey, wildlife, episode features, and the rotated hero diver. */
   private _hitTestCanvas(cx: number, cy: number): HoveredTarget | null {
-    const s = this.state;
-    const worldX = cx + s.cameraX;
-
-    if (s.prey && s.prey.visible) {
-      const py = this.renderer.depthToY(s.prey.depth, s.cameraDepth, this.pxPerMeter);
-      if (Math.hypot(worldX - s.prey.x, cy - py) < 72 * s.prey.data.size) {
-        return { kind: 'prey' };
-      }
-    }
-
-    for (const c of s.creatures) {
-      const sy = this.renderer.depthToY(c.depth, s.cameraDepth, this.pxPerMeter);
-      if (Math.hypot(worldX - c.x, cy - sy) < Math.max(40, c.data.size + 14)) {
-        return { kind: 'creature', creatureId: c.data.id };
-      }
-    }
-
-    if (s.episode?.kind === 'brinicle') {
-      const ep = s.episode;
-      const ceilY = this.renderer.depthToY(ep.ceilingDepth, s.cameraDepth, this.pxPerMeter);
-      const tipY = this.renderer.depthToY(ep.tipDepth, s.cameraDepth, this.pxPerMeter);
-      if (
-        Math.abs(worldX - ep.anchorX) < ep.chimneyRadiusPx + 30 &&
-        cy >= Math.min(ceilY, tipY) - 18 &&
-        cy <= Math.max(ceilY, tipY) + 26
-      ) {
-        return { kind: 'episode_feature', featureId: 'brinicle_chimney' };
-      }
-    } else if (s.episode?.kind === 'hydrothermal') {
-      const ep = s.episode;
-      const floorY = this.renderer.depthToY(ep.seafloorDepth, s.cameraDepth, this.pxPerMeter);
-      if (Math.abs(worldX - ep.anchorX) < 64 && cy >= floorY - 165 && cy <= floorY + 24) {
-        return { kind: 'episode_feature', featureId: 'black_smoker' };
-      }
-    } else if (s.episode?.kind === 'whalefall') {
-      const ep = s.episode;
-      const centerY =
-        ep.chapter === 0
-          ? this.renderer.depthToY(ep.carcassDepth, s.cameraDepth, this.pxPerMeter)
-          : this.renderer.depthToY(ep.seafloorDepth, s.cameraDepth, this.pxPerMeter) - 24;
-      const dxEp = (worldX - ep.anchorX) / 148;
-      const dyEp = (cy - centerY) / 56;
-      if (dxEp * dxEp + dyEp * dyEp <= 1) {
-        return { kind: 'episode_feature', featureId: 'whalefall_reef' };
-      }
-    }
-
-    // Check active hero diver (Bull Sperm Whale or Bull Elephant Seal) in rotated local body coordinates
-    const { x: hx, y: hy } = this.renderer.getHeroScreenPosition(s);
-    const dx = cx - hx;
-    const dy = cy - hy;
-    const cos = Math.cos(-s.whale.angle);
-    const sin = Math.sin(-s.whale.angle);
-    const lx = dx * cos - dy * sin;
-    const ly = dx * sin + dy * cos;
-    const scale = (s.whale.scale || 1) * Math.max(1, s.heroInspectZoom ?? 1);
-    const rx =
-      (s.diver === 'whale' ? 126 : s.diver === 'narwhal' ? 120 : s.diver === 'weddell' ? 78 : 86) *
-      scale;
-    const ry = (s.diver === 'seal' || s.diver === 'weddell' ? 38 : 48) * scale;
-    if ((lx * lx) / (rx * rx) + (ly * ly) / (ry * ry) <= 1) {
-      return { kind: 'hero' };
-    }
-
-    return null;
+    return hitTestScene(this.state, cx, cy, this.renderer.width, this.renderer.height);
   }
 
   /** Returns a stable WeakMap-backed string key identifying a specific prey or creature instance in `clickTrail`. */

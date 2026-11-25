@@ -12,7 +12,7 @@
   - **Files**: `ts/renderer.ts`
   - **Scope**: Cache static/viewport gradients and replace expensive 2× HiDPI `ctx.shadowBlur` passes with pre-rendered glow sprites while preserving visual parity.
 
-- [ ] **9. Route/Steering Decomposition & Hit-Test Parity Tests**
+- [x] **9. Route/Steering Decomposition & Hit-Test Parity Tests**
   - **Files**: `ts/server.ts`, `ts/steering.ts`, `tests/`
   - **Scope**: Split `createAppServer` into focused route handlers (`handleHealth`, `handleChat`, `serveStatic`), break `applyMarineCollisionAvoidance` into named stages, and add hit-test parity tests (including `2×` X-Ray zoom and vertical sleep).
 

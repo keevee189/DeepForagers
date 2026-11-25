@@ -76,9 +76,12 @@ import {
   shouldTriggerNarrationCue,
 } from '../ts/narrator.js';
 import {
+  computeHeroScreenPosition,
   computeOceanColors,
   computeSubmergedWhaleY,
   computeVignetteAlpha,
+  depthToScreenY,
+  hitTestScene,
   lerp,
   lerpColor,
 } from '../ts/renderer.js';
@@ -109,7 +112,13 @@ import {
   stepHydrothermalEpisode,
   stepWhaleFallEpisode,
 } from '../ts/episodes.js';
-import type { CreatureInstance, PreyInstance, WhaleState, WildlifeItem } from '../ts/types.js';
+import type {
+  CreatureInstance,
+  PreyInstance,
+  SimulationState,
+  WhaleState,
+  WildlifeItem,
+} from '../ts/types.js';
 
 describe('Ocean Zones & Depth Physics', () => {
   it('classifies depths into Surface, Sunlight, Twilight, and Midnight zones', () => {
@@ -2453,5 +2462,192 @@ describe('Living Bio-Physics — Bioluminescence, Clear-Blood X-Ray & Whale Coda
     assert.doesNotThrow(() => {
       audio.playGlideEngage();
     });
+  });
+});
+
+function makeHitTestState(overrides: Partial<SimulationState> = {}): SimulationState {
+  const preyData = PREY_CATALOG[0]!;
+  return {
+    diver: 'whale',
+    time: 10,
+    phase: 'DESCENDING',
+    phaseTimer: 2,
+    diveElapsedMinutes: 1,
+    cameraX: 0,
+    cameraDepth: 280,
+    pxPerMeter: 4.5,
+    xrayMode: true,
+    targetDepth: 600,
+    maxDepthReached: 600,
+    seafloorDepth: null,
+    bathymetry: null,
+    huntDuration: 6,
+    huntDir: 1,
+    repositionWaypoint: null,
+    foragingStops: [],
+    currentStopIndex: 0,
+    caughtPreyThisTrip: [],
+    diveTraceDepths: [0, 300],
+    hoveredTarget: null,
+    heroInspectZoom: 1,
+    isSleepDive: false,
+    sleepDepth: 15,
+    episode: null,
+    targetPreyData: preyData,
+    triggeredMilestones: new Set(),
+    spottedThisTrip: new Set(),
+    breathCount: 3,
+    breachSplashed: true,
+    secondRecoverySpout: false,
+    sonarTimer: 0,
+    sonarLabel: 'Echolocation',
+    whale: makeTestWhale({ x: 640, depth: 300, angle: 0, scale: 1 }),
+    prey: null,
+    creatures: [],
+    sonarWaves: [],
+    particles: [],
+    popups: [],
+    ...overrides,
+  };
+}
+
+describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
+  const VW = 1280;
+  const VH = 800;
+
+  it('matches computeHeroScreenPosition across all 4 divers and rotated orientations', () => {
+    const radii: Record<'whale' | 'seal' | 'weddell' | 'narwhal', readonly [number, number]> = {
+      whale: [126, 48],
+      seal: [86, 38],
+      weddell: [78, 38],
+      narwhal: [120, 48],
+    };
+
+    for (const diver of ['whale', 'seal', 'weddell', 'narwhal'] as const) {
+      const angle = 0.65;
+      const state = makeHitTestState({
+        diver,
+        whale: makeTestWhale({ x: 640, depth: 300, angle, scale: 1.05 }),
+      });
+      const pos = computeHeroScreenPosition(state, VW, VH);
+      assert.deepEqual(hitTestScene(state, pos.x, pos.y, VW, VH), { kind: 'hero' });
+
+      // Interior point along rotated body long axis hits hero
+      const [rx] = radii[diver];
+      const alongX = pos.x + Math.cos(angle) * (rx * 0.7);
+      const alongY = pos.y + Math.sin(angle) * (rx * 0.7);
+      assert.deepEqual(hitTestScene(state, alongX, alongY, VW, VH), { kind: 'hero' });
+
+      // Point outside rotated body misses hero
+      assert.equal(hitTestScene(state, pos.x + 220, pos.y + 220, VW, VH), null);
+    }
+  });
+
+  it('tracks clamped 2x X-Ray zoom screen framing and expanded body radii accurately', () => {
+    // Near top-left corner where 2x X-Ray inspect clamps diver into safe margin (minX=250, minY=165)
+    const state = makeHitTestState({
+      diver: 'whale',
+      cameraX: 0,
+      cameraDepth: 0,
+      heroInspectZoom: 2,
+      whale: makeTestWhale({ x: 70, depth: 10, angle: 0, scale: 1 }),
+    });
+
+    const rawX = state.whale.x - state.cameraX;
+    const rawY = depthToScreenY(state.whale.depth, state.cameraDepth, state.pxPerMeter, VH);
+    const pos = computeHeroScreenPosition(state, VW, VH);
+    assert.ok(pos.x > rawX + 100 && pos.x >= 250, `expected clamped X >= 250, got ${pos.x}`);
+
+    // Hit succeeds at clamped 2x position & at 1.75x expanded body width, and misses stale unzoomed edge if outside
+    assert.deepEqual(hitTestScene(state, pos.x, pos.y, VW, VH), { kind: 'hero' });
+    assert.deepEqual(hitTestScene(state, pos.x + 126 * 1.75, pos.y, VW, VH), { kind: 'hero' });
+    assert.equal(hitTestScene(state, pos.x + 126 * 2.15, pos.y, VW, VH), null);
+    assert.equal(hitTestScene(state, rawX, rawY - 120, VW, VH), null);
+  });
+
+  it('tracks vertically sleeping Sperm Whale submergence below the ocean surface', () => {
+    const state = makeHitTestState({
+      diver: 'whale',
+      isSleepDive: true,
+      phase: 'SLEEPING',
+      cameraDepth: 0,
+      whale: makeTestWhale({ x: 640, depth: 2, angle: -Math.PI / 2, scale: 1.08 }),
+    });
+
+    const rawY = depthToScreenY(state.whale.depth, state.cameraDepth, state.pxPerMeter, VH);
+    const pos = computeHeroScreenPosition(state, VW, VH);
+    assert.ok(pos.y > rawY + 60, `expected submerged sleep Y > rawY (${pos.y} vs ${rawY})`);
+    assert.equal(
+      pos.y,
+      computeSubmergedWhaleY(rawY, pos.surfaceY, state.whale.angle, state.whale.scale, 28)
+    );
+
+    // Vertically oriented (-pi/2): hits +/- 100 px vertically, misses +/- 70 px horizontally
+    assert.deepEqual(hitTestScene(state, pos.x, pos.y, VW, VH), { kind: 'hero' });
+    assert.deepEqual(hitTestScene(state, pos.x, pos.y + 100, VW, VH), { kind: 'hero' });
+    assert.equal(hitTestScene(state, pos.x + 70, pos.y, VW, VH), null);
+    assert.equal(hitTestScene(state, pos.x, pos.surfaceY - 40, VW, VH), null);
+  });
+
+  it('hits prey, ambient creatures, and episode features with expected layering precedence', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0]!;
+    const preyData = PREY_CATALOG[0]!;
+    const preyScreenY = depthToScreenY(300, 280, 4.5, VH);
+
+    const stateWithPrey = makeHitTestState({
+      prey: {
+        data: preyData,
+        x: 640,
+        depth: 300,
+        facing: 1,
+        visible: true,
+        caught: false,
+        tugTimer: 0,
+        inked: false,
+        mantleExpand: 0.5,
+        lastJetBurst: false,
+      },
+      creatures: [makeTestCreature(fishData, 420, 290, 40)],
+    });
+
+    // Prey overlapping hero wins precedence; creature hits cleanly
+    assert.deepEqual(hitTestScene(stateWithPrey, 640, preyScreenY, VW, VH), { kind: 'prey' });
+    assert.deepEqual(
+      hitTestScene(stateWithPrey, 420, depthToScreenY(290, 280, 4.5, VH), VW, VH),
+      { kind: 'creature', creatureId: fishData.id }
+    );
+
+    // Rare episode feature hit checks
+    const brinicleEp = createBrinicleEpisodeState(900, 85);
+    brinicleEp.tipDepth = 65;
+    const brinicleState = makeHitTestState({
+      cameraDepth: 40,
+      episode: brinicleEp,
+    });
+    assert.deepEqual(
+      hitTestScene(brinicleState, 900, depthToScreenY(35, 40, 4.5, VH), VW, VH),
+      { kind: 'episode_feature', featureId: 'brinicle_chimney' }
+    );
+
+    const ventEp = createHydrothermalEpisodeState(920, 2400);
+    const ventState = makeHitTestState({
+      cameraDepth: 2320,
+      episode: ventEp,
+    });
+    assert.deepEqual(
+      hitTestScene(ventState, 920, depthToScreenY(2400, 2320, 4.5, VH) - 60, VW, VH),
+      { kind: 'episode_feature', featureId: 'black_smoker' }
+    );
+
+    const whaleFallEp = createWhaleFallEpisodeState(940, 2200);
+    whaleFallEp.chapter = 2;
+    const whaleFallState = makeHitTestState({
+      cameraDepth: 2150,
+      episode: whaleFallEp,
+    });
+    assert.deepEqual(
+      hitTestScene(whaleFallState, 940, depthToScreenY(2200, 2150, 4.5, VH) - 24, VW, VH),
+      { kind: 'episode_feature', featureId: 'whalefall_reef' }
+    );
   });
 });
