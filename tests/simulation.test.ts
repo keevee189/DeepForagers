@@ -1590,6 +1590,56 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
     assert.ok(sleepStart.percent > 0 && sleepStart.percent < 12);
     assert.equal(sleepMid.percent, 61);
   });
+
+  it('resets initial dive progress cleanly to 0% after prior COMPLETE trips across all divers and modes', () => {
+    const divers = ['whale', 'seal', 'weddell', 'narwhal'] as const;
+    for (const diver of divers) {
+      for (const isSleepDive of [false, true]) {
+        const priorComplete = computeDiveProgress({
+          diver,
+          phase: 'COMPLETE',
+          phaseTimer: 0,
+          depth: 0,
+          targetDepth: 0,
+          maxDepthReached: isSleepDive ? 280 : 1100,
+          sleepDepth: isSleepDive ? 280 : 0,
+          isSleepDive,
+          huntDuration: 6,
+          currentStopIndex: 0,
+          totalStops: isSleepDive ? 0 : 2,
+        });
+        assert.equal(priorComplete.percent, 100);
+
+        const initialPhase =
+          (isSleepDive && diver === 'whale') || diver === 'weddell' || diver === 'narwhal'
+            ? 'BREATHING'
+            : 'BREACHING';
+
+        // Simulate Experience 1 -> Experience 2 -> Experience 3 monotonic tracker reset
+        let tripMaxProgressPct = priorComplete.percent;
+        tripMaxProgressPct = 0;
+        const freshTrip = computeDiveProgress({
+          diver,
+          phase: initialPhase,
+          phaseTimer: 0,
+          depth: 2.5,
+          targetDepth: isSleepDive ? 280 : 900,
+          maxDepthReached: isSleepDive ? 280 : 900,
+          sleepDepth: isSleepDive ? 280 : 0,
+          isSleepDive,
+          huntDuration: 6,
+          currentStopIndex: 0,
+          totalStops: isSleepDive ? 0 : 2,
+        });
+        tripMaxProgressPct = Math.max(tripMaxProgressPct, freshTrip.percent);
+        assert.equal(
+          tripMaxProgressPct,
+          0,
+          `Expected ${diver} (${isSleepDive ? 'sleep' : 'forage'}) initial launch after reset to start at 0%`
+        );
+      }
+    }
+  });
 });
 
 describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', () => {

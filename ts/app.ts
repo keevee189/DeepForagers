@@ -842,6 +842,7 @@ export class SpermWhaleApp {
     this.dom.btnDiveAgain.addEventListener('click', () => {
       this.audio.init();
       this._closeExperienceModals();
+      this.started = true;
       this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
     });
 
@@ -1382,7 +1383,6 @@ export class SpermWhaleApp {
 
     this.tripMaxProgressPct = 0;
     s.episode = null;
-    this._syncEpisodeProgressBar();
     s.diver = diver;
     this._applyDiverUI(diver);
 
@@ -1523,6 +1523,8 @@ export class SpermWhaleApp {
           ? 'launch_seal'
           : 'launch_whale';
     this._narrate(launchCue);
+    this.tripMaxProgressPct = 0;
+    this._syncEpisodeProgressBar();
     this._markDirty(true);
   }
 
