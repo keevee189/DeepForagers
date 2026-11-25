@@ -410,14 +410,80 @@ html, body {
   padding: 7px 14px 7px 12px;
   border-radius: 14px;
   white-space: nowrap;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.3s ease, background 0.25s ease;
+}
+
+.brand:hover {
+  border-color: rgba(110, 231, 255, 0.44);
+  background: rgba(14, 34, 62, 0.86);
+  transform: translateY(-1px);
+}
+
+.brand:active {
+  transform: translateY(0);
+}
+
+.brand:focus-visible {
+  outline: 2px solid rgba(110, 231, 255, 0.72);
+  outline-offset: 2px;
+}
+
+.brand.is-complete-ready {
+  border-color: rgba(110, 231, 255, 0.82);
+  background: linear-gradient(135deg, rgba(16, 48, 82, 0.92), rgba(14, 34, 58, 0.92));
+  animation: brandCompletePulse 2.1s ease-in-out infinite;
+}
+
+.brand.is-complete-ready .brand-icon {
+  filter: drop-shadow(0 0 12px rgba(110, 231, 255, 0.9));
+}
+
+.brand.is-complete-ready .brand-title {
+  color: #dff8ff;
+  text-shadow: 0 0 12px rgba(110, 231, 255, 0.55);
+}
+
+.brand.is-complete-ready .subtitle {
+  color: #a9e6ff;
+}
+
+@keyframes brandCompletePulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(110, 231, 255, 0.38),
+      0 0 18px rgba(56, 232, 255, 0.38),
+      var(--glass-shadow),
+      var(--glass-highlight);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(110, 231, 255, 0.58),
+      0 0 30px rgba(56, 232, 255, 0.65),
+      0 0 42px rgba(245, 185, 66, 0.24),
+      var(--glass-shadow),
+      var(--glass-highlight);
+  }
 }
 
 .brand-icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: filter 0.3s ease;
 }
 
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.brand .brand-title,
 .brand h1 {
   font-family: var(--font-display);
   font-size: 0.98rem;
@@ -1684,6 +1750,7 @@ html, body {
 }
 
 .welcome-card {
+  position: relative;
   width: min(660px, 100%);
   max-height: 92vh;
   overflow-y: auto;
@@ -1708,6 +1775,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding-right: 34px;
   margin-bottom: 6px;
 }
 
@@ -3236,6 +3304,7 @@ html, body {
   .diver-seg-btn {
     padding: 7px 9px;
   }
+  .brand .brand-title,
   .brand h1 {
     font-size: 0.88rem;
   }
@@ -3253,6 +3322,9 @@ html, body {
     gap: 6px;
   }
   .brand {
+    padding: 7px 10px;
+  }
+  .brand-copy {
     display: none;
   }
   #btn-shortcuts {

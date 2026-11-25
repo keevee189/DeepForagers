@@ -125,6 +125,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 interface DomRefs {
   appRoot: HTMLElement;
+  btnBrand: HTMLButtonElement;
   brandIcon: HTMLElement;
   brandTitle: HTMLElement;
   brandSubtitle: HTMLElement;
@@ -256,6 +257,8 @@ interface DomRefs {
   btnNewDive: HTMLButtonElement;
   btnStartAdventure: HTMLButtonElement;
   btnDiveAgain: HTMLButtonElement;
+  btnCloseWelcome: HTMLButtonElement;
+  btnCloseComplete: HTMLButtonElement;
   btnCloseFact: HTMLButtonElement;
 }
 
@@ -480,6 +483,7 @@ export class SpermWhaleApp {
   private _cacheDOM(): DomRefs {
     return {
       appRoot: requireElement('app'),
+      btnBrand: requireElement<HTMLButtonElement>('btn-brand'),
       brandIcon: requireElement('brand-icon'),
       brandTitle: requireElement('brand-title'),
       brandSubtitle: requireElement('brand-subtitle'),
@@ -611,6 +615,8 @@ export class SpermWhaleApp {
       btnNewDive: requireElement<HTMLButtonElement>('btn-new-dive'),
       btnStartAdventure: requireElement<HTMLButtonElement>('btn-start-adventure'),
       btnDiveAgain: requireElement<HTMLButtonElement>('btn-dive-again'),
+      btnCloseWelcome: requireElement<HTMLButtonElement>('btn-close-welcome'),
+      btnCloseComplete: requireElement<HTMLButtonElement>('btn-close-complete'),
       btnCloseFact: requireElement<HTMLButtonElement>('btn-close-fact'),
     };
   }
@@ -849,6 +855,34 @@ export class SpermWhaleApp {
       this.startNewTrip('random');
     });
 
+    this.dom.btnBrand.addEventListener('click', () => {
+      this.audio.init();
+      this._setShortcutsOpen(false);
+      if (this.state.phase === 'COMPLETE') {
+        this._showCompleteModal();
+      } else {
+        this.dom.completeOverlay.classList.add('hidden');
+        this.dom.welcomeOverlay.classList.remove('hidden');
+      }
+    });
+
+    const closeWelcome = (): void => {
+      this.dom.welcomeOverlay.classList.add('hidden');
+      this.dom.appRoot.classList.remove('is-onboarding');
+    };
+    this.dom.btnCloseWelcome.addEventListener('click', closeWelcome);
+    this.dom.welcomeOverlay.addEventListener('click', (e: MouseEvent) => {
+      if (e.target === this.dom.welcomeOverlay) closeWelcome();
+    });
+
+    const closeComplete = (): void => {
+      this.dom.completeOverlay.classList.add('hidden');
+    };
+    this.dom.btnCloseComplete.addEventListener('click', closeComplete);
+    this.dom.completeOverlay.addEventListener('click', (e: MouseEvent) => {
+      if (e.target === this.dom.completeOverlay) closeComplete();
+    });
+
     this.dom.btnPlayPause.addEventListener('click', () => {
       this.pausedByFactPopup = false;
       this.pausedByGeminiDrawer = false;
@@ -1059,6 +1093,11 @@ export class SpermWhaleApp {
           this._setShortcutsOpen(false);
         } else if (!this.dom.guideOverlay.classList.contains('hidden')) {
           this.dom.btnCloseGuide.click();
+        } else if (!this.dom.completeOverlay.classList.contains('hidden')) {
+          this.dom.completeOverlay.classList.add('hidden');
+        } else if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
+          this.dom.welcomeOverlay.classList.add('hidden');
+          this.dom.appRoot.classList.remove('is-onboarding');
         } else if (!this.dom.geminiDrawer.classList.contains('hidden')) {
           this._closeGeminiDrawer(true);
         } else if (!this.dom.factPopup.classList.contains('hidden')) {
@@ -1309,6 +1348,7 @@ export class SpermWhaleApp {
 
   /** Resets simulation state, plans a multi-stop foraging bout, sleep dive, or rare episode, and launches the trip. */
   public startNewTrip(mode: DiveMode = 'random'): void {
+    this._clearBrandCompleteGlow();
     this.tripNumber += 1;
     this.clickTrail.clear();
     this.pendingCodaEvents = [];
@@ -1494,6 +1534,7 @@ export class SpermWhaleApp {
 
   /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, or `whalefall`). */
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
+    this._clearBrandCompleteGlow();
     const s = this.state;
     this.clickTrail.clear();
     this.pendingCodaEvents = [];
@@ -3254,7 +3295,7 @@ export class SpermWhaleApp {
       return;
     }
 
-    if (s.episode) {
+    if (s.episode && s.phase !== 'COMPLETE') {
       s.diveElapsedMinutes += dt * 0.85;
     } else if (['DESCENDING', 'HUNTING', 'REPOSITIONING', 'ASCENDING'].includes(s.phase)) {
       s.diveElapsedMinutes += dt * (s.diver === 'whale' ? 1.05 : 0.62);
@@ -3413,8 +3454,7 @@ export class SpermWhaleApp {
       }
       this._syncMissionHUD();
       if (res.justCompleted) {
-        s.phase = 'COMPLETE';
-        this._showCompleteModal();
+        this._markExperienceComplete();
       }
       return;
     }
@@ -3452,8 +3492,7 @@ export class SpermWhaleApp {
       }
       this._syncMissionHUD();
       if (res.justCompleted) {
-        s.phase = 'COMPLETE';
-        this._showCompleteModal();
+        this._markExperienceComplete();
       }
       return;
     }
@@ -3489,8 +3528,7 @@ export class SpermWhaleApp {
     }
     this._syncMissionHUD();
     if (res.justCompleted) {
-      s.phase = 'COMPLETE';
-      this._showCompleteModal();
+      this._markExperienceComplete();
     }
   }
 
@@ -4826,8 +4864,7 @@ export class SpermWhaleApp {
 
     if (s.phaseTimer >= dur) {
       s.secondRecoverySpout = false;
-      s.phase = 'COMPLETE';
-      this._showCompleteModal();
+      this._markExperienceComplete();
     }
   }
 
@@ -5004,6 +5041,25 @@ export class SpermWhaleApp {
         }
       }
     }
+  }
+
+  /** Clears the top-left brand pill completion highlight when a new dive or episode starts. */
+  private _clearBrandCompleteGlow(): void {
+    this.dom.btnBrand.classList.remove('is-complete-ready');
+    this.dom.btnBrand.setAttribute('aria-label', 'Choose ocean experience');
+    this.dom.btnBrand.title = 'Choose ocean experience';
+  }
+
+  /** Transitions to `COMPLETE` without blocking the scene, lighting up `#btn-brand` to invite the next choice. */
+  private _markExperienceComplete(): void {
+    this.state.phase = 'COMPLETE';
+    this.dom.btnBrand.classList.add('is-complete-ready');
+    this.dom.btnBrand.setAttribute(
+      'aria-label',
+      'Expedition complete — click to open summary and choose your next experience'
+    );
+    this.dom.btnBrand.title = 'Expedition complete — click for summary & next experience';
+    this._markDirty(true);
   }
 
   /** Populates and reveals the Expedition Complete summary modal with max depth, catches, and species met. */

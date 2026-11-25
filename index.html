@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -47,13 +47,13 @@
     <!-- Top Bar: Brand + Diver Switcher | Ocean Zone Pill | Controls -->
     <header class="top-bar">
       <div class="brand-cluster">
-        <div class="brand">
-          <div class="brand-icon" id="brand-icon" aria-hidden="true"></div>
-          <div class="brand-copy">
-            <h1 id="brand-title">DeepForagers</h1>
-            <div class="subtitle" id="brand-subtitle">Bull Sperm Whale • Southern Ocean</div>
-          </div>
-        </div>
+        <button type="button" class="brand" id="btn-brand" aria-label="Choose ocean experience" title="Choose ocean experience">
+          <span class="brand-icon" id="brand-icon" aria-hidden="true"></span>
+          <span class="brand-copy">
+            <span class="brand-title" id="brand-title">DeepForagers</span>
+            <span class="subtitle" id="brand-subtitle">Bull Sperm Whale • Southern Ocean</span>
+          </span>
+        </button>
 
         <div class="diver-switcher" role="group" aria-label="Switch active diver">
           <button type="button" class="diver-seg-btn active" data-diver="whale" aria-pressed="true" title="Follow Bull Sperm Whale (D)">
@@ -372,6 +372,9 @@
     <!-- Cinematic Onboarding Overlay (Live Polar Ocean visible above) -->
     <div class="overlay overlay-welcome" id="welcome-overlay">
       <div class="welcome-card welcome-dock">
+        <button type="button" class="close-btn" id="btn-close-welcome" aria-label="Close experience chooser">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
         <div class="welcome-header-row">
           <div>
             <div class="welcome-eyebrow">POLAR OCEANS • ICE SHELVES TO ABYSSAL VENTS</div>
@@ -492,6 +495,9 @@
     <!-- Trip Complete Celebration Modal -->
     <div class="overlay hidden" id="complete-overlay">
       <div class="welcome-card complete-card">
+        <button type="button" class="close-btn" id="btn-close-complete" aria-label="Close expedition summary">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
         <div class="welcome-eyebrow">EXPEDITION COMPLETE</div>
         <div class="welcome-hero" id="complete-hero" aria-hidden="true"></div>
         <h2 id="complete-title">Successful Hunt!</h2>
@@ -760,6 +766,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=45"></script>
+  <script type="module" src="dist/app.js?v=46"></script>
 </body>
 </html>
