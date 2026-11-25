@@ -8,12 +8,27 @@ interface WebkitWindow extends Window {
   webkitAudioContext?: typeof AudioContext;
 }
 
+interface FilteredNoiseOptions {
+  duration: number;
+  filterType: BiquadFilterType;
+  startFreq: number;
+  midFreq?: { value: number; at: number };
+  endFreq?: number;
+  freqRamp?: 'exponential' | 'linear';
+  q?: number;
+  peakGain: number;
+  attackSec: number;
+  releaseSec?: number;
+}
+
 export class OceanAudio {
   private ctx: AudioContext | null = null;
   public enabled = true;
   public isDucked = false;
   private sfxBus: GainNode | null = null;
   private ambientGain: GainNode | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
+  private noiseBufferCtx: AudioContext | null = null;
 
   /** Lazily creates and resumes the Web Audio `AudioContext`, master ducking bus, and ambient ocean bed. */
   public init(): void {
@@ -74,11 +89,65 @@ export class OceanAudio {
     return buffer;
   }
 
+  /** Returns a cached 2-second mono white-noise `AudioBuffer` bound to the active `AudioContext`. */
+  private _getNoiseBuffer(): AudioBuffer {
+    if (!this.noiseBuffer || this.noiseBufferCtx !== this.ctx) {
+      this.noiseBuffer = this._createNoiseBuffer(2);
+      this.noiseBufferCtx = this.ctx;
+    }
+    return this.noiseBuffer;
+  }
+
+  /** Plays a short filtered noise burst from the shared cached noise buffer. */
+  private _playFilteredNoise(opts: FilteredNoiseOptions): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const buffer = this._getNoiseBuffer();
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = opts.filterType;
+    filter.frequency.setValueAtTime(opts.startFreq, now);
+    if (opts.midFreq) {
+      filter.frequency.exponentialRampToValueAtTime(opts.midFreq.value, now + opts.midFreq.at);
+    }
+    if (opts.endFreq !== undefined) {
+      if (opts.freqRamp === 'linear') {
+        filter.frequency.linearRampToValueAtTime(opts.endFreq, now + opts.duration);
+      } else {
+        filter.frequency.exponentialRampToValueAtTime(opts.endFreq, now + opts.duration);
+      }
+    }
+    if (opts.q !== undefined) {
+      filter.Q.value = opts.q;
+    }
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(opts.peakGain, now + opts.attackSec);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (opts.releaseSec ?? opts.duration));
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this._outputNode());
+
+    const maxOffset = Math.max(0, buffer.duration - opts.duration);
+    const offset = maxOffset > 0 ? Math.random() * maxOffset : 0;
+    if (opts.duration > buffer.duration) {
+      src.loop = true;
+      src.start(now, offset);
+      src.stop(now + opts.duration);
+    } else {
+      src.start(now, offset, opts.duration);
+    }
+  }
+
   /** Starts the continuous low-pass filtered deep-ocean ambient rumble loop. */
   private _setupAmbient(): void {
     if (!this.ctx) return;
     const noise = this.ctx.createBufferSource();
-    noise.buffer = this._createNoiseBuffer(2);
+    noise.buffer = this._getNoiseBuffer();
     noise.loop = true;
 
     const filter = this.ctx.createBiquadFilter();
@@ -96,52 +165,28 @@ export class OceanAudio {
 
   /** Synthesizes a pressurized cetacean blowhole exhale spout using band-pass filtered noise. */
   public playSpout(): void {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const dur = 0.75;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this._createNoiseBuffer(dur);
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(650, now);
-    filter.frequency.exponentialRampToValueAtTime(1600, now + 0.25);
-    filter.frequency.exponentialRampToValueAtTime(420, now + dur);
-    filter.Q.value = 1.6;
-
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.1);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this._outputNode());
-    src.start(now);
+    this._playFilteredNoise({
+      duration: 0.75,
+      filterType: 'bandpass',
+      startFreq: 650,
+      midFreq: { value: 1600, at: 0.25 },
+      endFreq: 420,
+      q: 1.6,
+      peakGain: 0.18,
+      attackSec: 0.1,
+    });
   }
 
   /** Synthesizes a heavy polar surface breach splash with low-end impact thump and foam hiss. */
   public playSplash(): void {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const dur = 0.9;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this._createNoiseBuffer(dur);
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1400, now);
-    filter.frequency.exponentialRampToValueAtTime(200, now + dur);
-
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.24, now + 0.06);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this._outputNode());
-    src.start(now);
+    this._playFilteredNoise({
+      duration: 0.9,
+      filterType: 'lowpass',
+      startFreq: 1400,
+      endFreq: 200,
+      peakGain: 0.24,
+      attackSec: 0.06,
+    });
   }
 
   /** Synthesizes a sharp echolocation click (or higher-pitched terminal hunting buzz scaled by `proximity`). */
@@ -244,27 +289,15 @@ export class OceanAudio {
 
   /** Synthesizes a rapid fizzy bubble-flush stream used by Weddell seals to dislodge hiding fish. */
   public playBubbleFlush(): void {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const dur = 0.34;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this._createNoiseBuffer(dur);
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(900, now);
-    filter.frequency.exponentialRampToValueAtTime(2400, now + dur);
-    filter.Q.value = 3.2;
-
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.11, now + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this._outputNode());
-    src.start(now);
+    this._playFilteredNoise({
+      duration: 0.34,
+      filterType: 'bandpass',
+      startFreq: 900,
+      endFreq: 2400,
+      q: 3.2,
+      peakGain: 0.11,
+      attackSec: 0.04,
+    });
   }
 
   /** Synthesizes the Narwhal's crisp, razor-directional 5° laser-beam sonar tick. */
@@ -322,24 +355,16 @@ export class OceanAudio {
   /** Synthesizes a crisp underwater ice crystal crack during Antarctic Brinicle formation. */
   public playIceCrack(): void {
     if (!this.enabled || !this.ctx) return;
+    this._playFilteredNoise({
+      duration: 0.24,
+      filterType: 'highpass',
+      startFreq: 1900,
+      peakGain: 0.11,
+      attackSec: 0.012,
+      releaseSec: 0.22,
+    });
+
     const now = this.ctx.currentTime;
-
-    const src = this.ctx.createBufferSource();
-    src.buffer = this._createNoiseBuffer(0.24);
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(1900, now);
-
-    const nGain = this.ctx.createGain();
-    nGain.gain.setValueAtTime(0.001, now);
-    nGain.gain.linearRampToValueAtTime(0.11, now + 0.012);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-    src.connect(filter);
-    filter.connect(nGain);
-    nGain.connect(this._outputNode());
-    src.start(now);
-
     const ping = this.ctx.createOscillator();
     const pGain = this.ctx.createGain();
     ping.type = 'sine';
@@ -361,26 +386,15 @@ export class OceanAudio {
 
   /** Synthesizes the deep, turbulent abyssal hydrothermal vent mineral plume rumble. */
   public playVentRumble(): void {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const dur = 0.9;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this._createNoiseBuffer(dur);
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(160, now);
-    filter.frequency.linearRampToValueAtTime(95, now + dur);
-
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.08, now + 0.18);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this._outputNode());
-    src.start(now);
+    this._playFilteredNoise({
+      duration: 0.9,
+      filterType: 'lowpass',
+      startFreq: 160,
+      endFreq: 95,
+      freqRamp: 'linear',
+      peakGain: 0.08,
+      attackSec: 0.18,
+    });
   }
 
   /** Synthesizes warm mineral bubbles for hydrothermal Yeti Crab chemosynthesis plumes. */
@@ -425,25 +439,13 @@ export class OceanAudio {
 
   /** Synthesizes a soft, low-pass filtered underwater slipstream hush when Glide Mode engages. */
   public playGlideEngage(): void {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const dur = 0.65;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this._createNoiseBuffer(dur);
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(280, now);
-    filter.frequency.exponentialRampToValueAtTime(95, now + dur);
-
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.06, now + 0.14);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this._outputNode());
-    src.start(now);
+    this._playFilteredNoise({
+      duration: 0.65,
+      filterType: 'lowpass',
+      startFreq: 280,
+      endFreq: 95,
+      peakGain: 0.06,
+      attackSec: 0.14,
+    });
   }
 }

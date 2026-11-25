@@ -20,7 +20,7 @@
   - **Files**: `ts/steering.ts`
   - **Scope**: Reuse module-scoped scratch arrays and update `BoundingEllipse` objects in-place inside `applyMarineCollisionAvoidance()` to eliminate per-frame GC churn.
 
-- [ ] **4. Shared Cached Noise Buffer in Audio** *(net ~−30 LOC)*
+- [x] **4. Shared Cached Noise Buffer in Audio** *(net ~−30 LOC)*
   - **Files**: `ts/audio.ts`
   - **Scope**: Cache one 2-second white-noise `AudioBuffer` per `AudioContext` and consolidate the 6 filtered-noise SFX (`playSpout`, `playSplash`, `playBubbleFlush`, `playIceCrack`, `playVentRumble`, `playGlideEngage`) through a shared `_playFilteredNoise()` helper.
 

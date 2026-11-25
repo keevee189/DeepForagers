@@ -569,6 +569,100 @@ describe('Audio Resilience Outside Browser DOM', () => {
       audio.playMineralShimmer();
     });
   });
+
+  it('reuses a single cached 2-second noise buffer across ambient audio and all 6 filtered-noise SFX', () => {
+    let createBufferCalls = 0;
+    const bufferSources: Array<{ loop: boolean; startArgs: number[] }> = [];
+    const noopParam = {
+      value: 0,
+      setValueAtTime: () => {},
+      linearRampToValueAtTime: () => {},
+      exponentialRampToValueAtTime: () => {},
+      setTargetAtTime: () => {},
+    };
+
+    class MockAudioContext {
+      public readonly sampleRate = 48_000;
+      public readonly currentTime = 1.5;
+      public readonly state = 'running';
+      public readonly destination = {};
+      public resume = async () => {};
+      public createGain = () => ({ gain: { ...noopParam }, connect: () => {} });
+      public createBiquadFilter = () => ({
+        type: 'lowpass',
+        frequency: { ...noopParam },
+        Q: { ...noopParam },
+        connect: () => {},
+      });
+      public createOscillator = () => ({
+        type: 'sine',
+        frequency: { ...noopParam },
+        connect: () => {},
+        start: () => {},
+        stop: () => {},
+      });
+      public createBuffer = (_channels: number, length: number, sampleRate: number) => {
+        createBufferCalls += 1;
+        const data = new Float32Array(length);
+        return {
+          duration: length / sampleRate,
+          getChannelData: () => data,
+        };
+      };
+      public createBufferSource = () => {
+        const record = { loop: false, startArgs: [] as number[] };
+        bufferSources.push(record);
+        return {
+          buffer: null,
+          get loop() {
+            return record.loop;
+          },
+          set loop(v: boolean) {
+            record.loop = v;
+          },
+          connect: () => {},
+          start: (...args: number[]) => {
+            record.startArgs = args;
+          },
+          stop: () => {},
+        };
+      };
+    }
+
+    const globalObj = globalThis as { window?: unknown };
+    const hadWindow = 'window' in globalObj;
+    const prevWindow = globalObj.window;
+    globalObj.window = { AudioContext: MockAudioContext };
+
+    try {
+      const audio = new OceanAudio();
+      audio.init();
+      audio.playSpout();
+      audio.playSplash();
+      audio.playBubbleFlush();
+      audio.playIceCrack();
+      audio.playVentRumble();
+      audio.playGlideEngage();
+
+      assert.equal(createBufferCalls, 1);
+      assert.equal(bufferSources.length, 7);
+      assert.equal(bufferSources[0]!.loop, true);
+
+      const expectedDurations = [0.75, 0.9, 0.34, 0.24, 0.9, 0.65];
+      for (let i = 0; i < expectedDurations.length; i++) {
+        const args = bufferSources[i + 1]!.startArgs;
+        assert.equal(args.length, 3);
+        assert.ok(args[1]! >= 0 && args[1]! <= 2 - expectedDurations[i]! + 1e-6);
+        assert.equal(args[2], expectedDurations[i]);
+      }
+    } finally {
+      if (hadWindow) {
+        globalObj.window = prevWindow;
+      } else {
+        delete globalObj.window;
+      }
+    }
+  });
 });
 
 function makeTestWhale(overrides: Partial<WhaleState> = {}): WhaleState {
