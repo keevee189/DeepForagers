@@ -12,7 +12,11 @@ import {
   NARWHAL_DESCENT_MILESTONES,
   WHALE_ADAPTATIONS,
   WILDLIFE_CATALOG,
+  OPEN_OCEAN_TRENCH_DEPTH,
+  appendBathymetryTransition,
   buildDiveProfilePoints,
+  computeBathymetryBaseDepthAtX,
+  computeBathymetryDepthAtX,
   computeBenthicDiverTarget,
   computeBenthicPreyMotion,
   computeDescentEcholocation,
@@ -1497,6 +1501,61 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
         assert.ok(lunge.targetPitchRad >= -0.18 && lunge.targetPitchRad <= 0.22);
       }
     }
+  });
+
+  it('builds a contiguous continental slope that never teleports above a climbing diver between benthic stops', () => {
+    const startX = 1000;
+    const fromDepth = 950;
+    const nextDepth = 550;
+    const rate = Math.max(48, Math.min(135, Math.abs(nextDepth - fromDepth) * 0.44 + 44));
+    const initial = [{ x: 0, depth: fromDepth + 14 }];
+
+    const nodes = appendBathymetryTransition(
+      initial,
+      startX,
+      fromDepth,
+      fromDepth + 14,
+      nextDepth,
+      true,
+      null,
+      rate,
+      68
+    );
+    assert.ok(nodes && nodes.length >= 3);
+
+    // At every step of the upward climb, the seabed must stay strictly BELOW the climbing diver!
+    const climbTime = (fromDepth - nextDepth) / rate;
+    const climbDx = climbTime * 68;
+    for (let i = 0; i <= 100; i++) {
+      const u = i / 100;
+      const x = startX + u * climbDx;
+      const diverDepth = fromDepth - u * (fromDepth - nextDepth);
+      const floorDepth = computeBathymetryBaseDepthAtX(nodes, fromDepth + 14, x);
+      assert.ok(
+        floorDepth >= diverDepth + 12,
+        `Seafloor (${floorDepth.toFixed(1)}m) overtook climbing diver (${diverDepth.toFixed(1)}m) at u=${u.toFixed(2)}`
+      );
+    }
+
+    // After arriving at the shallower benthic stop, the seabed settles cleanly at nextDepth + 14
+    const settledFloor = computeBathymetryBaseDepthAtX(nodes, fromDepth + 14, startX + climbDx * 1.15);
+    assert.equal(Math.round(settledFloor), nextDepth + 14);
+
+    // When transitioning from a benthic shelf to a pelagic stop, shelf smoothly drops into open-ocean trench
+    const dropNodes = appendBathymetryTransition(
+      nodes,
+      startX + climbDx * 1.2,
+      nextDepth,
+      nextDepth + 14,
+      850,
+      false,
+      null,
+      rate,
+      68
+    );
+    assert.ok(dropNodes);
+    const farFloor = computeBathymetryDepthAtX(dropNodes, nextDepth + 14, startX + climbDx * 4, 4.5);
+    assert.ok(farFloor >= OPEN_OCEAN_TRENCH_DEPTH - 10);
   });
 });
 

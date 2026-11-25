@@ -7,7 +7,10 @@ import {
   SEAL_DESCENT_MILESTONES,
   WEDDELL_DESCENT_MILESTONES,
   NARWHAL_DESCENT_MILESTONES,
+  OPEN_OCEAN_TRENCH_DEPTH,
+  appendBathymetryTransition,
   buildDiveProfilePoints,
+  computeBathymetryBaseDepthAtX,
   computeBenthicDiverTarget,
   computeBenthicPreyMotion,
   computeDescentEcholocation,
@@ -350,6 +353,7 @@ export class SpermWhaleApp {
       targetDepth: 800,
       maxDepthReached: 800,
       seafloorDepth: null,
+      bathymetry: null,
       huntDuration: 6.5,
       huntDir: 1,
       repositionWaypoint: null,
@@ -1219,6 +1223,7 @@ export class SpermWhaleApp {
     s.targetDepth = activeDepth;
     s.maxDepthReached = isSleepDive ? sleepDepth : Math.max(depth, ...stops.map((st) => st.depth));
     s.seafloorDepth = !isSleepDive && activePrey.habitat === 'benthic' ? activeDepth + 14 : null;
+    s.bathymetry = s.seafloorDepth !== null ? [{ x: 0, depth: s.seafloorDepth }] : null;
     s.huntDuration = activeHuntDuration;
     s.huntDir = 1;
     s.diveElapsedMinutes = 0;
@@ -1358,6 +1363,7 @@ export class SpermWhaleApp {
     this.canvas.classList.remove('can-click');
 
     s.foragingStops = [];
+    s.bathymetry = null;
     s.currentStopIndex = 0;
     s.caughtPreyThisTrip = [];
     s.repositionWaypoint = null;
@@ -3015,6 +3021,15 @@ export class SpermWhaleApp {
     const prevWhaleX = w.x;
     const prevWhaleDepth = w.depth;
 
+    if (!s.episode && s.bathymetry && s.bathymetry.length > 0) {
+      const localBaseFloor = computeBathymetryBaseDepthAtX(
+        s.bathymetry,
+        OPEN_OCEAN_TRENCH_DEPTH,
+        w.x
+      );
+      s.seafloorDepth = localBaseFloor < OPEN_OCEAN_TRENCH_DEPTH - 50 ? localBaseFloor : null;
+    }
+
     if (s.episode && s.phase !== 'COMPLETE') {
       this._updateEpisode(dt);
     } else if (s.phase === 'BREACHING') {
@@ -3690,8 +3705,8 @@ export class SpermWhaleApp {
     s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
     w.facing = 1;
     let targetPitch = goingUp ? -0.58 : 0.72;
-    if (!goingUp && s.seafloorDepth !== null) {
-      if (w.depth >= s.seafloorDepth - 55) {
+    if (s.seafloorDepth !== null) {
+      if (!goingUp && w.depth >= s.seafloorDepth - 55) {
         const distAboveFloor = Math.max(0, s.seafloorDepth - w.depth);
         const flareT = Math.max(0, Math.min(1, 1 - (distAboveFloor - 16) / 39));
         targetPitch = 0.72 * (1 - flareT) + 0.16 * flareT;
@@ -4207,8 +4222,28 @@ export class SpermWhaleApp {
         s.targetPreyData = nextStop.preyData;
         s.targetDepth = nextStop.depth;
         s.huntDuration = nextStop.huntDuration;
-        s.seafloorDepth =
-          nextStop.preyData.habitat === 'benthic' ? nextStop.depth + 14 : null;
+        const nextGoal = nextStop.climbCloserDepth ?? nextStop.depth;
+        const estTravelRate = Math.max(48, Math.min(135, Math.abs(nextGoal - w.depth) * 0.44 + 44));
+        s.bathymetry = appendBathymetryTransition(
+          s.bathymetry,
+          w.x,
+          w.depth,
+          s.seafloorDepth,
+          nextStop.depth,
+          nextStop.preyData.habitat === 'benthic',
+          nextStop.climbCloserDepth,
+          estTravelRate
+        );
+        if (s.bathymetry && s.bathymetry.length > 0) {
+          const localFloor = computeBathymetryBaseDepthAtX(
+            s.bathymetry,
+            OPEN_OCEAN_TRENCH_DEPTH,
+            w.x
+          );
+          s.seafloorDepth = localFloor < OPEN_OCEAN_TRENCH_DEPTH - 50 ? localFloor : null;
+        } else {
+          s.seafloorDepth = null;
+        }
         s.repositionWaypoint = nextStop.climbCloserDepth;
         s.phase = 'REPOSITIONING';
         s.phaseTimer = 0;
@@ -4247,7 +4282,7 @@ export class SpermWhaleApp {
 
       s.phase = 'ASCENDING';
       s.phaseTimer = 0;
-      s.seafloorDepth = null;
+      // Preserve s.bathymetry / s.seafloorDepth so the seabed scrolls smoothly off the bottom as the diver ascends!
       const isWeddell = s.diver === 'weddell';
       const isNarwhal = s.diver === 'narwhal';
       this._setStory(

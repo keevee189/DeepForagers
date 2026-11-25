@@ -1,6 +1,7 @@
 // Scientifically accurate, kid-friendly Antarctic deep-diver data & depth physics
 
 import type {
+  BathymetryNode,
   BenthicDiverTarget,
   BenthicPreyMotion,
   DescentMilestone,
@@ -1829,6 +1830,9 @@ export function computeSeafloorRidgeOffsetPx(worldX: number): number {
   );
 }
 
+/** Deep open-ocean trench floor depth (m) used when a continental shelf drops away into pelagic water. */
+export const OPEN_OCEAN_TRENCH_DEPTH = 2750;
+
 /** Exact continental-shelf seafloor depth (meters) beneath a horizontal world coordinate. */
 export function computeSeafloorDepthAtX(
   baseSeafloorDepth: number,
@@ -1836,6 +1840,133 @@ export function computeSeafloorDepthAtX(
   pxPerMeter: number
 ): number {
   return baseSeafloorDepth + computeSeafloorRidgeOffsetPx(worldX) / pxPerMeter;
+}
+
+/**
+ * Evaluates a contiguous piecewise-smooth continental slope bathymetry profile at worldX (meters, without micro-ridge).
+ * Falls back to `fallbackDepth` when no bathymetry profile is active.
+ */
+export function computeBathymetryBaseDepthAtX(
+  nodes: readonly BathymetryNode[] | null | undefined,
+  fallbackDepth: number,
+  worldX: number
+): number {
+  if (!nodes || nodes.length === 0) return fallbackDepth;
+  if (worldX <= nodes[0]!.x) return nodes[0]!.depth;
+  const last = nodes[nodes.length - 1]!;
+  if (worldX >= last.x) return last.depth;
+
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const a = nodes[i]!;
+    const b = nodes[i + 1]!;
+    if (worldX >= a.x && worldX <= b.x) {
+      const span = b.x - a.x;
+      if (span <= 0.001) return b.depth;
+      const u = (worldX - a.x) / span;
+      const s = u * u * (3 - 2 * u);
+      return a.depth + (b.depth - a.depth) * s;
+    }
+  }
+  return last.depth;
+}
+
+/** Exact contiguous seafloor depth (meters, including subtle micro-ridge) at worldX. */
+export function computeBathymetryDepthAtX(
+  nodes: readonly BathymetryNode[] | null | undefined,
+  fallbackDepth: number,
+  worldX: number,
+  pxPerMeter: number
+): number {
+  return (
+    computeBathymetryBaseDepthAtX(nodes, fallbackDepth, worldX) +
+    computeSeafloorRidgeOffsetPx(worldX) / pxPerMeter
+  );
+}
+
+/**
+ * Appends a physically contiguous continental-slope transition from the diver's current horizontal position
+ * to the next foraging stop—guaranteeing the seabed never teleports above or traps a climbing diver.
+ */
+export function appendBathymetryTransition(
+  existing: readonly BathymetryNode[] | null | undefined,
+  fromX: number,
+  fromDiverDepth: number,
+  currentFloorDepth: number | null,
+  nextTargetDepth: number,
+  nextIsBenthic: boolean,
+  climbCloserDepth: number | null,
+  travelRateMPerSec: number,
+  horizSpeedPxPerSec = 68
+): BathymetryNode[] | null {
+  if (currentFloorDepth === null && !nextIsBenthic) {
+    return existing ? [...existing] : null;
+  }
+
+  const startFloor =
+    currentFloorDepth !== null
+      ? Math.max(currentFloorDepth, fromDiverDepth + 14)
+      : Math.max(OPEN_OCEAN_TRENCH_DEPTH, fromDiverDepth + 120);
+  const endFloor = nextIsBenthic ? nextTargetDepth + 14 : OPEN_OCEAN_TRENCH_DEPTH;
+
+  const nodes: BathymetryNode[] = existing && existing.length > 0 ? [...existing] : [];
+  const pushNode = (x: number, depth: number): void => {
+    const prev = nodes[nodes.length - 1];
+    if (!prev) {
+      nodes.push({ x, depth });
+      return;
+    }
+    if (x <= prev.x + 1) {
+      prev.depth = Math.max(prev.depth, depth);
+      return;
+    }
+    nodes.push({ x, depth });
+  };
+
+  // Anchor the current seafloor cleanly at the diver's current X so nothing behind shifts
+  pushNode(fromX, startFloor);
+
+  if (Math.abs(endFloor - startFloor) < 1) {
+    return nodes;
+  }
+
+  const rate = Math.max(20, travelRateMPerSec);
+
+  if (climbCloserDepth !== null) {
+    // Two-leg transition: climb up to shallow waypoint first, then dive down to next stop
+    const tClimb = Math.abs(fromDiverDepth - climbCloserDepth) / rate;
+    const tDive = Math.abs(climbCloserDepth - nextTargetDepth) / rate;
+    const climbEndX = fromX + Math.max(140, tClimb * horizSpeedPxPerSec);
+    const totalEndX = climbEndX + Math.max(180, tDive * horizSpeedPxPerSec);
+
+    if (endFloor < startFloor) {
+      // Keep floor safely deep during the upward climb, then smoothly rise as the diver dives down
+      pushNode(climbEndX, Math.max(startFloor, fromDiverDepth + 20));
+      pushNode(totalEndX, endFloor);
+    } else {
+      // Shelf drops smoothly away during the climb into deeper open water / deeper shelf
+      pushNode(fromX + Math.max(160, (climbEndX - fromX) * 0.8), endFloor);
+    }
+    return nodes;
+  }
+
+  const tTotal = Math.abs(fromDiverDepth - nextTargetDepth) / rate;
+  const dx = Math.max(220, tTotal * horizSpeedPxPerSec);
+
+  if (endFloor < startFloor) {
+    // Rising continental slope: delay ramp start by 30% of travel so smoothstep NEVER overtakes the climbing diver
+    const rampStartX = fromX + dx * 0.30;
+    const rampEndX = fromX + dx * 1.05;
+    pushNode(rampStartX, startFloor);
+    pushNode(rampEndX, endFloor);
+  } else {
+    // Dropping off a continental shelf into a deeper shelf or open-ocean canyon: drop ahead of the diver
+    const dropStartX = fromX + dx * 0.05;
+    const dropEndX = fromX + dx * 0.72;
+    pushNode(dropStartX, startFloor);
+    pushNode(dropEndX, endFloor);
+  }
+
+  return nodes;
 }
 
 /** Exact horizontal seabed slope d(ridgeY_px)/dx used for smooth terrain-following pitch. */

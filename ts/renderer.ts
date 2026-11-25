@@ -1,7 +1,13 @@
 // Rich, colorful HTML5 Canvas renderer for Deep Dive Antarctica
 
-import { PREY_CATALOG, WILDLIFE_CATALOG, computeSeafloorRidgeOffsetPx } from './data.js';
+import {
+  PREY_CATALOG,
+  WILDLIFE_CATALOG,
+  computeBathymetryBaseDepthAtX,
+  computeSeafloorRidgeOffsetPx,
+} from './data.js';
 import type {
+  BathymetryNode,
   BrinicleState,
   CreatureInstance,
   DiverSpecies,
@@ -289,17 +295,18 @@ export class OceanRenderer {
     }
 
     // 6.5 Antarctic Continental-Shelf Seafloor (when hunting benthic prey or exploring bottom episodes)
-    if (state.seafloorDepth !== null) {
+    if (state.seafloorDepth !== null || (state.bathymetry && state.bathymetry.length > 0)) {
       this._drawSeafloor(
         ctx,
         width,
         height,
-        state.seafloorDepth,
+        state.seafloorDepth ?? state.bathymetry![0]!.depth,
         cameraX,
         cameraDepth,
         pxPerMeter,
         time,
-        state.episode?.kind === 'hydrothermal'
+        state.episode?.kind === 'hydrothermal',
+        state.bathymetry
       );
     }
 
@@ -3476,10 +3483,23 @@ export class OceanRenderer {
     cameraDepth: number,
     pxPerMeter: number,
     time: number,
-    isHydrothermal = false
+    isHydrothermal = false,
+    bathymetry?: readonly BathymetryNode[] | null
   ): void {
-    const floorY = this.depthToY(seafloorDepth, cameraDepth, pxPerMeter);
-    if (floorY > height + 40) return;
+    const floorYAt = (worldX: number): number => {
+      const localBaseDepth = computeBathymetryBaseDepthAtX(bathymetry, seafloorDepth, worldX);
+      return this.depthToY(localBaseDepth, cameraDepth, pxPerMeter);
+    };
+
+    // Sample across viewport to find highest (shallowest) visible crest before culling
+    let minFloorY = Infinity;
+    for (let sx = 0; sx <= width + 24; sx += 96) {
+      const y = floorYAt(cameraX + sx);
+      if (y < minFloorY) minFloorY = y;
+    }
+    if (minFloorY > height + 40) return;
+
+    const floorY = floorYAt(cameraX + width * 0.5);
 
     ctx.save();
     // Undulating continental-shelf silt bed (or volcanic basaltic rift floor during Hydrothermal episode)
@@ -3488,12 +3508,13 @@ export class OceanRenderer {
     for (let sx = 0; sx <= width + 24; sx += 24) {
       const worldX = cameraX + sx;
       const ridge = computeSeafloorRidgeOffsetPx(worldX);
-      ctx.lineTo(sx, floorY + ridge);
+      ctx.lineTo(sx, floorYAt(worldX) + ridge);
     }
     ctx.lineTo(width, height);
     ctx.closePath();
 
-    const bedGrad = ctx.createLinearGradient(0, floorY - 18, 0, Math.max(floorY + 120, height));
+    const gradTopY = Math.min(minFloorY, floorY) - 18;
+    const bedGrad = ctx.createLinearGradient(0, gradTopY, 0, Math.max(gradTopY + 140, height));
     if (isHydrothermal) {
       bedGrad.addColorStop(0, '#201924');
       bedGrad.addColorStop(0.3, '#130f18');
@@ -3513,8 +3534,9 @@ export class OceanRenderer {
     for (let sx = 0; sx <= width + 24; sx += 24) {
       const worldX = cameraX + sx;
       const ridge = computeSeafloorRidgeOffsetPx(worldX);
-      if (sx === 0) ctx.moveTo(sx, floorY + ridge);
-      else ctx.lineTo(sx, floorY + ridge);
+      const y = floorYAt(worldX) + ridge;
+      if (sx === 0) ctx.moveTo(sx, y);
+      else ctx.lineTo(sx, y);
     }
     ctx.stroke();
 
@@ -3542,7 +3564,8 @@ export class OceanRenderer {
       const worldX = tile * spacing + ((Math.abs(tile * 97) % 70) - 35);
       const sx = worldX - cameraX;
       const ridge = computeSeafloorRidgeOffsetPx(worldX);
-      const sy = floorY + ridge + 6;
+      const sy = floorYAt(worldX) + ridge + 6;
+      if (sy > height + 30) continue;
       if (sy < -40 || sy > height + 20) continue;
 
       if (Math.abs(tile) % 2 === 0) {

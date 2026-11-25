@@ -318,6 +318,11 @@ export interface HuntStop {
   climbCloserDepth: number | null;
 }
 
+export interface BathymetryNode {
+  x: number;
+  depth: number;
+}
+
 export interface SimulationState {
   diver: DiverSpecies;
   time: number;
@@ -331,6 +336,7 @@ export interface SimulationState {
   targetDepth: number;
   maxDepthReached: number;
   seafloorDepth: number | null;
+  bathymetry?: BathymetryNode[] | null;
   huntDuration: number;
   huntDir: 1 | -1;
   repositionWaypoint: number | null;
