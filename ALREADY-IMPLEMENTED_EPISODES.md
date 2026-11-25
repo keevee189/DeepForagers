@@ -112,3 +112,21 @@ Every chat request includes a structured snapshot of what is happening on screen
 - Pure DOM-free swept trail buffer: [`ts/hitHistory.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/hitHistory.ts) (`ClickTrailBuffer`, `pointToSegmentDistance`)
 - Loop sampling, trip/resize clears & click fallback: [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts)
 - Offline PWA precaching & unit tests: [`ts/pwa.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/pwa.ts), [`tests/simulation.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/simulation.test.ts)
+
+---
+
+### Live Bio-Physics C: Bioluminescent "Burglar Alarm" & Counter-Illumination
+- **Spinning Pinwheel Defense & Twilight Glow**: Startled **Crown Bioluminescent Jellies** and **Rainbow Comb Jellies** erupt into an 8-node rotating cyan/violet *Atolla*-style burglar alarm ring (`computeBurglarAlarmPhase`) paired with crystalline chimes (`playBiolumPulse`), while **Antarctic Lanternfish** match overhead twilight skylight (`computeCounterIlluminationIntensity`) via dynamic ventral photophore camouflage glows and startled deep squids emit cyan distraction sparkles.
+- **Implemented In**: [`ts/data.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/data.ts), [`ts/renderer.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/renderer.ts), [`ts/audio.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/audio.ts), [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts), [`tests/simulation.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/simulation.test.ts).
+
+---
+
+### Live Bio-Physics E: Antarctic Icefish "Clear Blood" X-Ray Reveal
+- **Zero-Hemoglobin Glass Physiology**: With X-Ray ON, approaching an **Antarctic Crocodile Icefish** (`computeIcefishXrayAlpha`) reveals its translucent spine, stark white hemoglobin-free gill arches, beating icy-blue clear heart, and clear plasma vessels alongside an upright `'Clear Blood • 0% Hemoglobin'` label (and inside its Gemini portrait thumbnail).
+- **Implemented In**: [`ts/data.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/data.ts), [`ts/renderer.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/renderer.ts), [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts), [`tests/simulation.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/simulation.test.ts).
+
+---
+
+### Live Bio-Physics F: Sperm Whale "Coda" Dialect Exchanges
+- **Deep-Trench Acoustic Duets**: Passing **Bull Sperm Whales** (`bull_sperm_whale_neighbor`) can now meet our Hero Bull Sperm Whale as well as other divers, scheduling deterministic rhythmic clan patterns (`Antarctic 3+2`, `Southern 5R`, `Polar 1+1+3` via `getSpermWhaleCodaPattern`), trading golden acoustic arcs (`isCoda`) and forehead flashes (`codaGlow`) synced to woody harmonic Web Audio clicks (`playCodaClick`).
+- **Implemented In**: [`ts/types.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/types.ts), [`ts/data.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/data.ts), [`ts/audio.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/audio.ts), [`ts/renderer.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/renderer.ts), [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts), [`tests/simulation.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/simulation.test.ts).

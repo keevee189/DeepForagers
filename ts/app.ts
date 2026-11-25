@@ -14,6 +14,7 @@ import {
   computeBenthicDiverTarget,
   computeBenthicPreyMotion,
   computeDescentEcholocation,
+  computeHeroInspectTargetZoom,
   computeHuntDuration,
   computeHuntingBuzz,
   computeHydrostaticPressure,
@@ -22,12 +23,14 @@ import {
   computeNarwhalTuskSensitivity,
   computeOceanTemperature,
   computeOxygenDrainPerSec,
+  computeRepositionVerticalRate,
   computeSeafloorDepthAtX,
   computeSealLungVolume,
   computeSealTargetBpm,
   computeSealVasoconstriction,
   computeSquidJetCycle,
   computeTargetBpm,
+  stepHeroInspectZoom,
   computeTargetLungVolume,
   computeWeddellLungVolume,
   computeWeddellSpleenContraction,
@@ -36,6 +39,7 @@ import {
   computeWhiskerTracking,
   getDiverInteraction,
   getPreyCatalogForDiver,
+  getSpermWhaleCodaPattern,
   getZoneForDepth,
   isWildlifeInDiverRegion,
   pickRandomTrip,
@@ -295,6 +299,7 @@ export class SpermWhaleApp {
   private hintDismissed = false;
   private pausedByFactPopup = false;
   private pausedByGeminiDrawer = false;
+  private pausedByHeroHover = false;
   private deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
   private geminiEnabled = false;
   private knownBuildVersion: string | null = null;
@@ -314,9 +319,17 @@ export class SpermWhaleApp {
   private readonly clickTrail = new ClickTrailBuffer<ClickTrailPayload>(1000, 50);
   private readonly entityTrailKeys = new WeakMap<object, string>();
   private nextEntityTrailId = 1;
+  private pendingCodaEvents: Array<{
+    delay: number;
+    source: 'hero' | 'neighbor';
+    creature?: CreatureInstance;
+    beatIndex: number;
+  }> = [];
   private traceSampleTimer = 0;
   private episodeAudioTimer = 0;
   private tripMaxProgressPct = 0;
+  private heroInspectLatched = false;
+  private lastHeroHoverMs = -Infinity;
   private speedMultiplier = 1;
   private readonly speeds: readonly number[] = [1, 1.5, 2];
   private speedIdx = 0;
@@ -362,6 +375,7 @@ export class SpermWhaleApp {
       caughtPreyThisTrip: [],
       diveTraceDepths: [],
       hoveredTarget: null,
+      heroInspectZoom: 1,
       diveElapsedMinutes: 0,
       isSleepDive: false,
       sleepDepth: 0,
@@ -779,6 +793,7 @@ export class SpermWhaleApp {
     this.dom.btnPlayPause.addEventListener('click', () => {
       this.pausedByFactPopup = false;
       this.pausedByGeminiDrawer = false;
+      this.pausedByHeroHover = false;
       this._setPaused(!this.paused);
     });
 
@@ -793,6 +808,13 @@ export class SpermWhaleApp {
 
     this.dom.btnXray.addEventListener('click', () => {
       this.state.xrayMode = !this.state.xrayMode;
+      if (!this.state.xrayMode) {
+        this.heroInspectLatched = false;
+        if (this.pausedByHeroHover && !this.pausedByFactPopup && !this.pausedByGeminiDrawer) {
+          this.pausedByHeroHover = false;
+          this._setPaused(false);
+        }
+      }
       this._refreshXrayButtonLabel();
       this.dom.btnXray.classList.toggle('active-toggle', this.state.xrayMode);
     });
@@ -854,6 +876,7 @@ export class SpermWhaleApp {
     });
 
     this.dom.btnGuide.addEventListener('click', () => {
+      this.pausedByHeroHover = false;
       this._setPaused(true);
       this._renderFieldGuide(this.activeGuideTab);
       this.dom.guideOverlay.classList.remove('hidden');
@@ -919,11 +942,40 @@ export class SpermWhaleApp {
       const rect = this.canvas.getBoundingClientRect();
       const hit = this._hitTestCanvas(e.clientX - rect.left, e.clientY - rect.top);
       this.state.hoveredTarget = hit;
+      if (hit?.kind === 'hero') {
+        this.lastHeroHoverMs = performance.now();
+        const canHoverInspect =
+          this.started &&
+          this.state.xrayMode &&
+          this.state.phase !== 'IDLE' &&
+          this.state.phase !== 'COMPLETE' &&
+          this.dom.guideOverlay.classList.contains('hidden');
+        if (canHoverInspect) {
+          if (!this.paused) {
+            this.pausedByHeroHover = true;
+            this._setPaused(true);
+          }
+          this.heroInspectLatched = true;
+        }
+      } else {
+        if (this.pausedByHeroHover && !this.pausedByFactPopup && !this.pausedByGeminiDrawer) {
+          this.pausedByHeroHover = false;
+          this.heroInspectLatched = false;
+          this._setPaused(false);
+        } else if (hit !== null) {
+          this.heroInspectLatched = false;
+        }
+      }
       this.canvas.classList.toggle('can-click', hit !== null);
     });
 
     this.canvas.addEventListener('mouseleave', () => {
       this.state.hoveredTarget = null;
+      if (this.pausedByHeroHover && !this.pausedByFactPopup && !this.pausedByGeminiDrawer) {
+        this.pausedByHeroHover = false;
+        this.heroInspectLatched = false;
+        this._setPaused(false);
+      }
       this.canvas.classList.remove('can-click');
     });
 
@@ -1155,6 +1207,16 @@ export class SpermWhaleApp {
     this.paused = flag;
     if (flag) {
       this.narrator.stop();
+      if (
+        this.state.xrayMode &&
+        (this.state.hoveredTarget?.kind === 'hero' ||
+          performance.now() - this.lastHeroHoverMs <= 2500)
+      ) {
+        this.heroInspectLatched = true;
+      }
+    } else {
+      this.heroInspectLatched = false;
+      this.pausedByHeroHover = false;
     }
     this.dom.playPauseIcon.innerHTML = iconHtml(flag ? 'play' : 'pause');
     this.dom.playPauseLabel.textContent = flag ? 'Play' : 'Pause';
@@ -1167,8 +1229,12 @@ export class SpermWhaleApp {
   public startNewTrip(mode: DiveMode = 'random'): void {
     this.tripNumber += 1;
     this.clickTrail.clear();
+    this.pendingCodaEvents = [];
+    this.heroInspectLatched = false;
+    this.state.heroInspectZoom = 1;
     this.pausedByFactPopup = false;
     this.pausedByGeminiDrawer = false;
+    this.pausedByHeroHover = false;
     this._closeGeminiDrawer(false);
     this._setPaused(false);
     this.narrator.resetTrip();
@@ -1343,6 +1409,10 @@ export class SpermWhaleApp {
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
     const s = this.state;
     this.clickTrail.clear();
+    this.pendingCodaEvents = [];
+    this.heroInspectLatched = false;
+    this.pausedByHeroHover = false;
+    s.heroInspectZoom = 1;
     const diver: DiverSpecies =
       episodeId === 'brinicle'
         ? 'weddell'
@@ -1784,10 +1854,12 @@ export class SpermWhaleApp {
       if (!isWildlifeInDiverRegion(data, activeDiver)) continue;
       if (data.kind === 'elephant_seal' && activeDiver === 'seal') continue;
       if (data.kind === 'seal' && activeDiver === 'weddell') continue;
-      if (data.kind === 'sperm_whale' && activeDiver === 'whale') continue;
       if (data.kind === 'sea_spider' && seafloorDepth === null) continue;
       if (data.minDepth > maxSpawnDepth) continue;
-      const count = data.kind === 'orca' || data.kind === 'shark' || data.kind === 'leopard_seal' ? 1 : 2;
+      const count =
+        data.kind === 'orca' || data.kind === 'shark' || data.kind === 'leopard_seal' || data.kind === 'sperm_whale'
+          ? 1
+          : 2;
       for (let i = 0; i < count; i++) {
         const dMax = Math.min(data.maxDepth, maxSpawnDepth);
         if (dMax <= data.minDepth) continue;
@@ -1963,6 +2035,62 @@ export class SpermWhaleApp {
     this.audio.playSonarClick(isBuzz, proximity);
   }
 
+  private _emitCodaWave(
+    originX: number,
+    originDepth: number,
+    aimAngle: number,
+    isReply: boolean,
+    beatIndex: number,
+    creature?: CreatureInstance
+  ): void {
+    if (isReply && creature) {
+      creature.codaGlow = 1.0;
+    } else {
+      this.state.whale.sonarFlash = 1.0;
+    }
+    this.state.sonarWaves.push({
+      x: originX + Math.cos(aimAngle) * (isReply ? 46 : 92),
+      depth: originDepth + (Math.sin(aimAngle) * (isReply ? 46 : 92)) / this.pxPerMeter,
+      angle: aimAngle,
+      radius: 22,
+      maxRadius: 430,
+      speed: 300,
+      isBuzz: false,
+      isCoda: true,
+    });
+    this.audio.playCodaClick(isReply, beatIndex);
+  }
+
+  private _tickCodaEvents(dt: number): void {
+    if (this.pendingCodaEvents.length === 0) return;
+    const s = this.state;
+    const w = s.whale;
+    const remaining: typeof this.pendingCodaEvents = [];
+
+    for (const ev of this.pendingCodaEvents) {
+      ev.delay -= dt;
+      if (ev.delay <= 0) {
+        const c = ev.creature;
+        if (ev.source === 'hero' && c) {
+          const aim = Math.atan2((c.depth - w.depth) * this.pxPerMeter, c.x - w.x);
+          this._emitCodaWave(w.x, w.depth, aim, false, ev.beatIndex);
+        } else if (c) {
+          const aim =
+            s.diver === 'whale'
+              ? Math.atan2((w.depth - c.depth) * this.pxPerMeter, w.x - c.x)
+              : c.vx >= 0
+                ? 0
+                : Math.PI;
+          this._emitCodaWave(c.x, c.depth, aim, true, ev.beatIndex, c);
+        }
+      } else {
+        remaining.push(ev);
+      }
+    }
+
+    this.pendingCodaEvents = remaining;
+  }
+
   private _hitTestCanvas(cx: number, cy: number): HoveredTarget | null {
     const s = this.state;
     const worldX = cx + s.cameraX;
@@ -2019,9 +2147,11 @@ export class SpermWhaleApp {
     const sin = Math.sin(-s.whale.angle);
     const lx = dx * cos - dy * sin;
     const ly = dx * sin + dy * cos;
-    const scale = s.whale.scale || 1;
-    const rx = (s.diver === 'seal' ? 86 : 126) * scale;
-    const ry = (s.diver === 'seal' ? 38 : 48) * scale;
+    const scale = (s.whale.scale || 1) * Math.max(1, s.heroInspectZoom ?? 1);
+    const rx =
+      (s.diver === 'whale' ? 126 : s.diver === 'narwhal' ? 120 : s.diver === 'weddell' ? 78 : 86) *
+      scale;
+    const ry = (s.diver === 'seal' || s.diver === 'weddell' ? 38 : 48) * scale;
     if ((lx * lx) / (rx * rx) + (ly * ly) / (ry * ry) <= 1) {
       return { kind: 'hero' };
     }
@@ -2231,9 +2361,17 @@ export class SpermWhaleApp {
       this._refreshGeminiAvailability();
     }
     this.dom.factPopup.classList.remove('hidden');
-    if (this.started && !this.paused) {
+    if (this.pausedByHeroHover) {
+      this.pausedByFactPopup = true;
+      this.pausedByHeroHover = false;
+    } else if (this.started && !this.paused) {
       this._setPaused(true);
       this.pausedByFactPopup = true;
+    }
+    if (data.entityKind === 'diver' && this.state.xrayMode) {
+      this.heroInspectLatched = true;
+    } else if (data.entityKind !== 'diver') {
+      this.heroInspectLatched = false;
     }
   }
 
@@ -2285,9 +2423,11 @@ export class SpermWhaleApp {
     this._stopGeminiSpeech();
     this._setChatStreaming(false);
 
-    // Transfer pause ownership smoothly from fact popup to drawer
-    this.pausedByGeminiDrawer = this.pausedByFactPopup || (this.started && !this.paused);
+    // Transfer pause ownership smoothly from fact popup / hover inspect to drawer
+    this.pausedByGeminiDrawer =
+      this.pausedByFactPopup || this.pausedByHeroHover || (this.started && !this.paused);
     this.pausedByFactPopup = false;
+    this.pausedByHeroHover = false;
     if (this.started && !this.paused) {
       this._setPaused(true);
     }
@@ -2943,6 +3083,18 @@ export class SpermWhaleApp {
       this._recordClickTrail(now);
     }
 
+    const targetInspectZoom = computeHeroInspectTargetZoom(
+      this.paused,
+      this.state.xrayMode,
+      this.state.hoveredTarget?.kind ?? null,
+      this.heroInspectLatched
+    );
+    this.state.heroInspectZoom = stepHeroInspectZoom(
+      this.state.heroInspectZoom ?? 1,
+      targetInspectZoom,
+      rawDt
+    );
+
     this.renderer.render(this.state);
     this._updateHUD();
     requestAnimationFrame((t) => this._loop(t));
@@ -3011,9 +3163,14 @@ export class SpermWhaleApp {
       this.traceSampleTimer += dt;
       if (this.traceSampleTimer >= 0.35) {
         this.traceSampleTimer = 0;
-        if (s.diveTraceDepths.length < 180) {
-          s.diveTraceDepths.push(Math.max(0, Math.round(w.depth)));
+        if (s.diveTraceDepths.length >= 240) {
+          const decimated: number[] = [];
+          for (let i = 0; i < s.diveTraceDepths.length; i += 2) {
+            decimated.push(s.diveTraceDepths[i]!);
+          }
+          s.diveTraceDepths = decimated;
         }
+        s.diveTraceDepths.push(Math.max(0, Math.round(w.depth)));
       }
     }
 
@@ -3072,6 +3229,7 @@ export class SpermWhaleApp {
     s.cameraDepth += (targetCam - s.cameraDepth) * Math.min(1, dt * 4.5);
 
     this._updateWildlife(dt);
+    this._tickCodaEvents(dt);
     this._updateEffects(dt);
   }
 
@@ -3639,12 +3797,16 @@ export class SpermWhaleApp {
     s.prey.facing = 1;
     s.prey.angle = 0;
     s.prey.hopJetting = false;
-    if (s.seafloorDepth !== null && !pData.id.includes('squid')) {
+    if (pData.habitat === 'benthic' && s.seafloorDepth !== null) {
+      const preyBaseFloor =
+        s.bathymetry && s.bathymetry.length > 0
+          ? computeBathymetryBaseDepthAtX(s.bathymetry, s.seafloorDepth, s.prey.x)
+          : s.seafloorDepth;
       const startMotion = computeBenthicPreyMotion(
         pData.id,
         s.prey.x,
         0,
-        s.seafloorDepth,
+        preyBaseFloor,
         this.pxPerMeter
       );
       s.prey.depth = startMotion.depth;
@@ -3695,12 +3857,22 @@ export class SpermWhaleApp {
     const goingUp = goalDepth < w.depth;
 
     const delta = Math.abs(goalDepth - w.depth);
-    const travelRate = Math.max(48, Math.min(135, delta * 0.44 + 44));
+    const travelRate = computeRepositionVerticalRate(s.diver, delta, goingUp, s.phaseTimer);
     w.depth = goingUp
       ? Math.max(goalDepth, w.depth - travelRate * dt)
       : Math.min(goalDepth, w.depth + travelRate * dt);
 
-    w.x += 68 * dt;
+    const approachingShelf =
+      s.repositionWaypoint === null &&
+      s.targetPreyData.habitat === 'benthic' &&
+      s.bathymetry !== null &&
+      s.bathymetry !== undefined &&
+      s.bathymetry.length > 0;
+    const shelfCrestX = approachingShelf
+      ? s.bathymetry![s.bathymetry!.length - 1]!.x
+      : -Infinity;
+    const horizSpeed = approachingShelf && w.x < shelfCrestX - 100 ? 165 : 68;
+    w.x += horizSpeed * dt;
     const targetCamX = Math.max(0, w.x - centerX);
     s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
     w.facing = 1;
@@ -3763,6 +3935,7 @@ export class SpermWhaleApp {
 
     if (s.repositionWaypoint !== null && Math.abs(w.depth - s.repositionWaypoint) <= 10) {
       s.repositionWaypoint = null;
+      s.phaseTimer = 0;
       this._syncMissionHUD();
       const stepNum = Math.min(s.foragingStops.length, s.currentStopIndex + 1);
       this._addPopup(w.x + 65, w.depth - 8, 'Diving Back Down! ⬇️', '#38e8ff');
@@ -3776,7 +3949,19 @@ export class SpermWhaleApp {
       return;
     }
 
-    if (s.repositionWaypoint === null && Math.abs(w.depth - s.targetDepth) <= 14 && s.prey) {
+    const preyFloorAhead =
+      approachingShelf && s.bathymetry
+        ? computeBathymetryBaseDepthAtX(
+            s.bathymetry,
+            s.seafloorDepth ?? OPEN_OCEAN_TRENCH_DEPTH,
+            w.x + 265
+          )
+        : s.targetDepth + 14;
+    const shelfReady =
+      !approachingShelf ||
+      (w.x >= shelfCrestX - 160 && Math.abs(preyFloorAhead - (s.targetDepth + 14)) <= 30) ||
+      s.phaseTimer >= 12;
+    if (s.repositionWaypoint === null && Math.abs(w.depth - s.targetDepth) <= 14 && s.prey && shelfReady) {
       this._beginHuntingCurrentStop();
     }
   }
@@ -4010,12 +4195,16 @@ export class SpermWhaleApp {
         } else if (!jet.isJetting) {
           prey.lastJetBurst = false;
         }
-      } else if (s.seafloorDepth !== null) {
+      } else if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
+        const preyBaseFloor =
+          s.bathymetry && s.bathymetry.length > 0
+            ? computeBathymetryBaseDepthAtX(s.bathymetry, s.seafloorDepth, prey.x)
+            : s.seafloorDepth;
         const motion = computeBenthicPreyMotion(
           s.targetPreyData.id,
           prey.x,
           s.phaseTimer,
-          s.seafloorDepth,
+          preyBaseFloor,
           this.pxPerMeter
         );
         prey.x += motion.speedPxPerSec * dt;
@@ -4024,7 +4213,7 @@ export class SpermWhaleApp {
         prey.mantleExpand = motion.mantleExpand;
         prey.hopJetting = motion.isBursting;
         if (motion.kickSilt && Math.random() < 0.25) {
-          this._emitSiltCloud(prey.x - 10, s.seafloorDepth, 2);
+          this._emitSiltCloud(prey.x - 10, preyBaseFloor, 2);
         }
       } else {
         prey.x += 90 * dt;
@@ -4037,7 +4226,7 @@ export class SpermWhaleApp {
       const desiredX = prey.x - targetGap;
       w.x = Math.max(w.x + 48 * dt, w.x + (desiredX - w.x) * Math.min(1, dt * 4.5));
 
-      if (s.seafloorDepth !== null) {
+      if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
         const benthic = computeBenthicDiverTarget(
           s.diver,
           w.scale,
@@ -4049,7 +4238,9 @@ export class SpermWhaleApp {
           this.pxPerMeter
         );
         const prevDepth = w.depth;
-        w.depth += (benthic.targetDepth - w.depth) * Math.min(1, dt * 3.8);
+        const maxHuntStep = 55 * dt;
+        const rawStep = (benthic.targetDepth - w.depth) * Math.min(1, dt * 3.8);
+        w.depth += Math.max(-maxHuntStep, Math.min(maxHuntStep, rawStep));
         w.depth = Math.min(w.depth, benthic.maxSafeDepth);
 
         const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
@@ -4066,7 +4257,22 @@ export class SpermWhaleApp {
         const undulation = Math.sin(s.phaseTimer * 2.0) * 5 * (1 - chaseT);
         const targetDepth = prey.depth + undulation;
         const prevDepth = w.depth;
-        w.depth += (targetDepth - w.depth) * Math.min(1, dt * 3.2);
+        const maxHuntStep = 55 * dt;
+        const rawStep = (targetDepth - w.depth) * Math.min(1, dt * 3.2);
+        w.depth += Math.max(-maxHuntStep, Math.min(maxHuntStep, rawStep));
+        if (s.seafloorDepth !== null) {
+          const pelagicFloorGuard = computeBenthicDiverTarget(
+            s.diver,
+            w.scale,
+            w.x,
+            prey.depth,
+            0,
+            s.phaseTimer,
+            s.seafloorDepth,
+            this.pxPerMeter
+          );
+          w.depth = Math.min(w.depth, pelagicFloorGuard.maxSafeDepth);
+        }
 
         const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
         const targetAngle = Math.max(-0.2, Math.min(0.2, verticalRate * 0.014));
@@ -4087,6 +4293,9 @@ export class SpermWhaleApp {
           isEpic ? '#ff3864' : '#38e8ff',
           isEpic ? 32 : (struggleLevel === 'none' ? 12 : 20)
         );
+        if ((prey.data.id === 'glass_squid' || prey.data.id === 'warty_squid') && prey.depth > 220) {
+          this._emitSparkles(prey.x, prey.depth, '#22d3ee', 14);
+        }
         if (struggleLevel === 'none') {
           this._addPopup(prey.x, prey.depth - 12, 'Instant Suction Slurp! 😮', '#5bf5c8');
         } else {
@@ -4187,7 +4396,7 @@ export class SpermWhaleApp {
             : 'Final catch swallowed whole! Time to warm up and glide all the way back to the Antarctic surface!')
       );
     } else {
-      if (s.seafloorDepth !== null) {
+      if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
         const cruiseGuard = computeBenthicDiverTarget(
           s.diver,
           w.scale,
@@ -4223,7 +4432,12 @@ export class SpermWhaleApp {
         s.targetDepth = nextStop.depth;
         s.huntDuration = nextStop.huntDuration;
         const nextGoal = nextStop.climbCloserDepth ?? nextStop.depth;
-        const estTravelRate = Math.max(48, Math.min(135, Math.abs(nextGoal - w.depth) * 0.44 + 44));
+        const estTravelRate = computeRepositionVerticalRate(
+          s.diver,
+          Math.abs(nextGoal - w.depth),
+          nextGoal < w.depth,
+          1
+        );
         s.bathymetry = appendBathymetryTransition(
           s.bathymetry,
           w.x,
@@ -4232,7 +4446,9 @@ export class SpermWhaleApp {
           nextStop.depth,
           nextStop.preyData.habitat === 'benthic',
           nextStop.climbCloserDepth,
-          estTravelRate
+          estTravelRate,
+          nextStop.preyData.habitat === 'benthic' ? 135 : 68,
+          this.pxPerMeter
         );
         if (s.bathymetry && s.bathymetry.length > 0) {
           const localFloor = computeBathymetryBaseDepthAtX(
@@ -4497,6 +4713,7 @@ export class SpermWhaleApp {
       whale: w,
       prey: s.prey,
       seafloorDepth: s.seafloorDepth,
+      bathymetry: s.episode ? null : s.bathymetry,
       cameraX: s.cameraX,
       viewportWidth: width,
       heroVx: this.heroVx,
@@ -4508,10 +4725,16 @@ export class SpermWhaleApp {
 
     for (const c of s.creatures) {
       if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt * 1.4);
+      if (c.alarmTimer && c.alarmTimer > 0) c.alarmTimer = Math.max(0, c.alarmTimer - dt);
+      if (c.codaGlow && c.codaGlow > 0) c.codaGlow = Math.max(0, c.codaGlow - dt * 2.4);
 
+      const k = c.data.kind;
       const dyMeters = Math.abs(c.depth - w.depth);
       const dxPx = Math.abs(c.x - w.x);
-      if (!c.interacted && dyMeters < 24 && dxPx < 195) {
+      const maxDy = k === 'sperm_whale' ? 38 : k === 'jellyfish' || k === 'comb_jelly' ? 28 : 24;
+      const maxDx = k === 'sperm_whale' ? 320 : k === 'jellyfish' || k === 'comb_jelly' ? 220 : 195;
+
+      if (!c.interacted && dyMeters < maxDy && dxPx < maxDx) {
         c.interacted = true;
         c.flashTimer = 1.0;
         this.discoveredWildlife.add(c.data.id);
@@ -4519,7 +4742,6 @@ export class SpermWhaleApp {
         this._updateSpottedBadge();
 
         applyOrthogonalStartleImpulse(c, avoidanceCtx);
-        const k = c.data.kind;
 
         if (k === 'penguin') {
           this._emitSparkles(c.x, c.depth, '#d8f6ff', 10);
@@ -4546,13 +4768,45 @@ export class SpermWhaleApp {
         } else if (k === 'elephant_seal') {
           this._addPopup(c.x, c.depth - 10, 'Fellow deep-diver! Sleeping Seal 💤', '#a5f3fc');
         } else if (k === 'sperm_whale') {
-          this._emitSonar(w, false);
-          this._addPopup(c.x, c.depth - 10, 'Giant Bull Sperm Whale clicking by! 🐋', '#38e8ff');
+          const pattern = getSpermWhaleCodaPattern(this.tripNumber + Math.round(c.depth));
+          if (s.diver === 'whale') {
+            pattern.beatsSec.forEach((beat, idx) => {
+              this.pendingCodaEvents.push({ delay: beat, source: 'hero', creature: c, beatIndex: idx });
+              this.pendingCodaEvents.push({
+                delay: 1.65 + beat,
+                source: 'neighbor',
+                creature: c,
+                beatIndex: idx,
+              });
+            });
+            s.sonarLabel = `Clan Coda (${pattern.label})`;
+            this._addPopup(
+              c.x,
+              c.depth - 12,
+              `${pattern.name} Coda! ${pattern.label} 🐋`,
+              '#fbbf24'
+            );
+          } else {
+            pattern.beatsSec.forEach((beat, idx) => {
+              this.pendingCodaEvents.push({ delay: beat, source: 'neighbor', creature: c, beatIndex: idx });
+            });
+            this._addPopup(c.x, c.depth - 12, `Sperm Whale Coda: ${pattern.label} 🐋`, '#fbbf24');
+          }
         } else if (k === 'krill') {
           this._addPopup(c.x, c.depth - 8, 'Krill swarm (too tiny!) 🦐', '#ff9aa2');
         } else if (k === 'lanternfish') {
           this._emitSparkles(c.x, c.depth, '#7ef9ff', 14);
           this._addPopup(c.x, c.depth - 8, 'Lanternfish flash cyan! ✨', '#38e8ff');
+        } else if (k === 'icefish') {
+          this._emitSparkles(c.x, c.depth, '#bae6fd', 12);
+          this._addPopup(
+            c.x,
+            c.depth - 10,
+            s.xrayMode
+              ? 'Icefish X-Ray: 0% Hemoglobin Clear Blood! 🧊'
+              : 'Antarctic Icefish — toggle X-Ray for Clear Blood! 🧊',
+            '#bae6fd'
+          );
         } else if (k === 'shark') {
           this._addPopup(
             c.x,
@@ -4566,8 +4820,18 @@ export class SpermWhaleApp {
         } else if (k === 'sea_spider') {
           this._addPopup(c.x, c.depth - 10, 'Giant Sea Spider on the shelf! 🕷️', '#fecdd3');
         } else if (k === 'jellyfish' || k === 'comb_jelly') {
-          this._emitSparkles(c.x, c.depth, '#e879f9', 14);
-          this._addPopup(c.x, c.depth - 8, 'Neon glow pulse! ✨', '#e879f9');
+          c.alarmTimer = 4.2;
+          this.audio.playBiolumPulse();
+          this._emitSparkles(c.x, c.depth, '#22d3ee', 10);
+          this._emitSparkles(c.x, c.depth, '#c084fc', 8);
+          this._addPopup(
+            c.x,
+            c.depth - 10,
+            k === 'jellyfish'
+              ? 'Burglar Alarm! Spinning bioluminescent ring! 🪼'
+              : 'Comb Jelly rainbow alarm wave! ✨',
+            k === 'jellyfish' ? '#38e8ff' : '#e879f9'
+          );
         } else {
           this._addPopup(c.x, c.depth - 8, `Spotted ${c.data.name}! ${c.data.emoji}`, '#5bf5c8');
         }

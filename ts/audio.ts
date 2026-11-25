@@ -371,4 +371,39 @@ export class OceanAudio {
   public playMineralShimmer(): void {
     this._playNotes([660, 880, 1175], 'triangle', 0.095, 0.032, 0.28);
   }
+
+  /** Synthesizes a resonant golden Sperm Whale clan "coda" click (call vs deeper reply). */
+  public playCodaClick(isReply = false, beatIndex = 0): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const baseFreq = (isReply ? 250 : 340) + beatIndex * 10;
+
+    const osc = this.ctx.createOscillator();
+    const harm = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    harm.type = 'sine';
+    osc.frequency.setValueAtTime(baseFreq * 1.65, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + 0.085);
+    harm.frequency.setValueAtTime(baseFreq * 2.4, now);
+    harm.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, now + 0.065);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+    osc.connect(gain);
+    harm.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(now);
+    harm.start(now);
+    osc.stop(now + 0.11);
+    harm.stop(now + 0.11);
+  }
+
+  /** Synthesizes a delicate crystalline bioluminescent pulse chime for alarmed deep jellies. */
+  public playBiolumPulse(): void {
+    this._playNotes([1046.5, 1318.5, 1760], 'sine', 0.055, 0.032, 0.22);
+  }
 }

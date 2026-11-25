@@ -18,19 +18,29 @@ import {
   computeBathymetryBaseDepthAtX,
   computeBathymetryDepthAtX,
   computeBenthicDiverTarget,
+  computeBathymetryMaxSlopesPx,
   computeBenthicPreyMotion,
+  MAX_DROPOFF_SLOPE_PX,
+  MAX_RISING_HEIGHT_M,
+  MAX_RISING_SLOPE_PX,
+  computeBurglarAlarmPhase,
+  computeCounterIlluminationIntensity,
   computeDescentEcholocation,
+  computeHeroInspectTargetZoom,
   computeHuntDuration,
   computeHuntingBuzz,
   computeHydrostaticPressure,
+  computeIcefishXrayAlpha,
   computeNarwhalLaserSonar,
   computeNarwhalTargetBpm,
   computeNarwhalTuskSensitivity,
   computeOceanTemperature,
   computeOxygenDrainPerSec,
+  computeRepositionVerticalRate,
   computeSeafloorDepthAtX,
   computeSeafloorRidgeOffsetPx,
   computeSeafloorSlopeAtX,
+  stepHeroInspectZoom,
   computeSealLungVolume,
   computeSealTargetBpm,
   computeSealVasoconstriction,
@@ -43,6 +53,8 @@ import {
   computeWeddellTrillStatus,
   computeWhiskerTracking,
   getDiverBellyClearanceMeters,
+  getSpermWhaleCodaPattern,
+  SPERM_WHALE_CODA_PATTERNS,
   getDiverInteraction,
   getPreyCatalogForDiver,
   getZoneForDepth,
@@ -309,6 +321,32 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
             (st, idx) => idx > 0 && (st.depth < trip.stops[idx - 1].depth || st.climbCloserDepth !== null)
           );
           assert.ok(hasUpwardOrShallowMove, 'multi-prey bout should include shallower upward movement between catches');
+        }
+      }
+    }
+
+    // Repositioning vertical speed matches documentary dive/ascent pacing (no instant depth snapping)
+    const sealStartDive = computeRepositionVerticalRate('seal', 650, false, 0);
+    const sealCruiseDive = computeRepositionVerticalRate('seal', 650, false, 1.0);
+    const whaleCruiseDive = computeRepositionVerticalRate('whale', 900, false, 1.0);
+    const weddellClimb = computeRepositionVerticalRate('weddell', 400, true, 1.0);
+    assert.ok(sealStartDive > 12 && sealStartDive < sealCruiseDive);
+    assert.ok(sealCruiseDive >= 36 && sealCruiseDive <= 54);
+    assert.ok(whaleCruiseDive <= 58);
+    assert.ok(weddellClimb >= 34 && weddellClimb <= 48);
+
+    // Deep Seal trips starting on an abyssal benthic seafloor never conjure a second seafloor in midwater
+    for (let i = 0; i < 60; i++) {
+      const trip = pickRandomTrip('deep', 'seal');
+      if (trip.stops[0]!.preyData.habitat === 'benthic' && trip.stops[0]!.depth > 1100) {
+        for (const st of trip.stops.slice(1)) {
+          if (st.depth < 1050) {
+            assert.equal(
+              st.preyData.habitat,
+              'pelagic',
+              `Expected pelagic midwater prey after deep benthic stop, got ${st.preyData.id} (${st.preyData.habitat}) at ${st.depth}m`
+            );
+          }
         }
       }
     }
@@ -1537,25 +1575,128 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
       );
     }
 
-    // After arriving at the shallower benthic stop, the seabed settles cleanly at nextDepth + 14
-    const settledFloor = computeBathymetryBaseDepthAtX(nodes, fromDepth + 14, startX + climbDx * 1.15);
+    // After arriving at the end of the bounded rising slope, the seabed settles cleanly at nextDepth + 14
+    const endX = nodes[nodes.length - 1]!.x;
+    const settledFloor = computeBathymetryBaseDepthAtX(nodes, fromDepth + 14, endX + 10);
     assert.equal(Math.round(settledFloor), nextDepth + 14);
 
-    // When transitioning from a benthic shelf to a pelagic stop, shelf smoothly drops into open-ocean trench
+    // Rising slopes remain smooth and strictly bounded (never 90° vertical walls)
+    const riseSlopes = computeBathymetryMaxSlopesPx(nodes, 4.5);
+    assert.ok(
+      riseSlopes.maxRisingSlopePx > 0 && riseSlopes.maxRisingSlopePx <= MAX_RISING_SLOPE_PX + 1e-6,
+      `Rising slope ${riseSlopes.maxRisingSlopePx} exceeded MAX_RISING_SLOPE_PX (${MAX_RISING_SLOPE_PX})`
+    );
+
+    // Pelagic -> benthic transition bounds rise height instead of pulling up from 2,750 m
+    const pelagicToShelf = appendBathymetryTransition(
+      nodes,
+      endX + 1000,
+      400,
+      null,
+      620,
+      true,
+      null,
+      70,
+      135,
+      4.5
+    );
+    assert.ok(pelagicToShelf && pelagicToShelf.length >= 2);
+    const pelagicStart = pelagicToShelf[0]!.depth;
+    const pelagicEnd = pelagicToShelf[pelagicToShelf.length - 1]!.depth;
+    assert.ok(
+      pelagicStart - pelagicEnd <= MAX_RISING_HEIGHT_M + 2,
+      `Pelagic rise ${pelagicStart - pelagicEnd}m exceeded MAX_RISING_HEIGHT_M`
+    );
+    assert.ok(
+      computeBathymetryMaxSlopesPx(pelagicToShelf, 4.5).maxRisingSlopePx <= MAX_RISING_SLOPE_PX + 1e-6
+    );
+
+    // When transitioning from a benthic shelf to a pelagic stop, canyon plunges steeply yet bounded (<= MAX_DROPOFF_SLOPE_PX)
     const dropNodes = appendBathymetryTransition(
       nodes,
-      startX + climbDx * 1.2,
+      endX + 40,
       nextDepth,
       nextDepth + 14,
       850,
       false,
       null,
       rate,
-      68
+      68,
+      4.5
     );
     assert.ok(dropNodes);
-    const farFloor = computeBathymetryDepthAtX(dropNodes, nextDepth + 14, startX + climbDx * 4, 4.5);
+    const dropSlopes = computeBathymetryMaxSlopesPx(dropNodes, 4.5);
+    assert.ok(
+      dropSlopes.maxDropoffSlopePx > MAX_RISING_SLOPE_PX &&
+        dropSlopes.maxDropoffSlopePx <= MAX_DROPOFF_SLOPE_PX + 1e-6,
+      `Canyon drop-off slope ${dropSlopes.maxDropoffSlopePx} out of expected dramatic bounds`
+    );
+    const dropEndX = dropNodes[dropNodes.length - 1]!.x;
+    const farFloor = computeBathymetryDepthAtX(dropNodes, nextDepth + 14, dropEndX + 40, 4.5);
     assert.ok(farFloor >= OPEN_OCEAN_TRENCH_DEPTH - 10);
+
+    // Swimming fish evaluate local bathymetry beneath their own X so slopes guide them smoothly upward
+    const slopeNodes = appendBathymetryTransition(
+      [{ x: 0, depth: 750 }],
+      400,
+      730,
+      750,
+      620,
+      true,
+      null,
+      60,
+      135,
+      4.5
+    );
+    assert.ok(slopeNodes);
+    const fishItem = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish')!;
+    const swimmer: CreatureInstance = {
+      data: fishItem,
+      x: 520,
+      depth: 740,
+      vx: 70,
+      vy: 0,
+      phase: 0,
+      interacted: false,
+      flashTimer: 0,
+      baseSpeed: 70,
+    };
+    const farWhale: WhaleState = {
+      x: 100,
+      depth: 200,
+      angle: 0,
+      facing: 1,
+      scale: 1,
+      swimFreq: 3,
+      jawOpen: 0,
+      upsideDown: false,
+      spermacetiCool: 0,
+      vasoconstriction: 0,
+      whiskerGlow: 0,
+      lungVolume: 0.5,
+      heartPhase: 0,
+      sonarFlash: 0,
+      oxygen: 90,
+      bpm: 40,
+    };
+    for (let step = 0; step < 30; step++) {
+      applyMarineCollisionAvoidance([swimmer], {
+        dt: 0.05,
+        pxPerMeter: 4.5,
+        diver: 'whale',
+        whale: farWhale,
+        prey: null,
+        seafloorDepth: 750,
+        bathymetry: slopeNodes,
+        cameraX: 0,
+        viewportWidth: 1600,
+      });
+    }
+    const floorUnderFish = computeBathymetryBaseDepthAtX(slopeNodes, 750, swimmer.x);
+    assert.ok(
+      swimmer.depth <= floorUnderFish - 6,
+      `Fish clipped local bathymetry slope: depth=${swimmer.depth}, localFloor=${floorUnderFish}`
+    );
   });
 });
 
@@ -1747,5 +1888,77 @@ describe('Smart Click Forgiveness (ts/hitHistory.ts)', () => {
 
     trail.clear();
     assert.equal(trail.findRecentHit(295, 215, 1560), null);
+  });
+});
+
+describe('Living Bio-Physics — Bioluminescence, Clear-Blood X-Ray & Whale Codas', () => {
+  it('models lanternfish Twilight counter-illumination peak and burglar alarm spin envelope', () => {
+    const shallow = computeCounterIlluminationIntensity(40);
+    const twilight = computeCounterIlluminationIntensity(480);
+    const midnight = computeCounterIlluminationIntensity(1400);
+    assert.equal(shallow, 0.15);
+    assert.equal(twilight, 1.0);
+    assert.equal(midnight, 0.18);
+    assert.ok(twilight > shallow && twilight > midnight);
+
+    const off = computeBurglarAlarmPhase(0);
+    assert.equal(off.active, false);
+    assert.equal(off.intensity, 0);
+
+    const peak = computeBurglarAlarmPhase(3.8, 4.2);
+    const tail = computeBurglarAlarmPhase(0.4, 4.2);
+    assert.equal(peak.active, true);
+    assert.ok(peak.intensity > 0.7 && peak.intensity <= 1);
+    assert.ok(tail.intensity > 0 && tail.intensity < peak.intensity);
+    assert.ok(tail.spinRad > peak.spinRad);
+    assert.ok(peak.ringRadiusScale >= 1);
+  });
+
+  it('reveals clear-blood X-Ray alpha only when X-Ray is ON and brightens with proximity', () => {
+    assert.equal(computeIcefishXrayAlpha(false, 20), 0);
+    const far = computeIcefishXrayAlpha(true, 400);
+    const close = computeIcefishXrayAlpha(true, 36);
+    assert.equal(far, 0.38);
+    assert.ok(close > 0.9 && close <= 1.0);
+  });
+
+  it('selects valid Sperm Whale coda patterns and handles new audio synthesizers safely without DOM', () => {
+    assert.ok(SPERM_WHALE_CODA_PATTERNS.length >= 3);
+    for (let s = 0; s < SPERM_WHALE_CODA_PATTERNS.length; s++) {
+      const pat = getSpermWhaleCodaPattern(s);
+      assert.ok(pat.name.length > 0 && pat.label.length > 0);
+      assert.equal(pat.beatsSec.length, 5);
+      for (let i = 1; i < pat.beatsSec.length; i++) {
+        assert.ok(pat.beatsSec[i]! > pat.beatsSec[i - 1]!);
+      }
+    }
+
+    const audio = new OceanAudio();
+    assert.doesNotThrow(() => {
+      audio.playCodaClick(false, 0);
+      audio.playCodaClick(true, 2);
+      audio.playBiolumPulse();
+    });
+  });
+
+  it('magnifies X-Ray hero organs to 2x only when paused and hovered/latched, then eases cleanly back to 1x on resume', () => {
+    assert.equal(computeHeroInspectTargetZoom(true, true, 'hero', false), 2.0);
+    assert.equal(computeHeroInspectTargetZoom(true, true, null, true), 2.0);
+    assert.equal(computeHeroInspectTargetZoom(false, true, 'hero', true), 1.0);
+    assert.equal(computeHeroInspectTargetZoom(true, false, 'hero', true), 1.0);
+    assert.equal(computeHeroInspectTargetZoom(true, true, 'prey', false), 1.0);
+
+    let zoom = 1.0;
+    for (let i = 0; i < 40; i++) {
+      const next = stepHeroInspectZoom(zoom, 2.0, 0.016);
+      assert.ok(next >= zoom && next <= 2.0);
+      zoom = next;
+    }
+    assert.ok(zoom > 1.98);
+
+    for (let i = 0; i < 50; i++) {
+      zoom = stepHeroInspectZoom(zoom, 1.0, 0.016);
+    }
+    assert.equal(zoom, 1.0);
   });
 });

@@ -4,11 +4,15 @@ import {
   PREY_CATALOG,
   WILDLIFE_CATALOG,
   computeBathymetryBaseDepthAtX,
+  computeBurglarAlarmPhase,
+  computeCounterIlluminationIntensity,
+  computeIcefishXrayAlpha,
   computeSeafloorRidgeOffsetPx,
 } from './data.js';
 import type {
   BathymetryNode,
   BrinicleState,
+  BurglarAlarmPhase,
   CreatureInstance,
   DiverSpecies,
   HoveredTarget,
@@ -207,7 +211,7 @@ export class OceanRenderer {
     return surfaceScreenY + depthMeters * pxPerMeter;
   }
 
-  /** Returns the rendered screen coordinates of the hero diver (accounting for sleep submergence). */
+  /** Returns the rendered screen coordinates of the hero diver (accounting for sleep submergence and 2x X-Ray inspect framing). */
   public getHeroScreenPosition(state: SimulationState): {
     x: number;
     y: number;
@@ -215,22 +219,37 @@ export class OceanRenderer {
   } {
     const { cameraX, cameraDepth, pxPerMeter, whale } = state;
     const surfaceY = this.depthToY(0, cameraDepth, pxPerMeter);
-    const diverX = whale.x - cameraX;
+    const rawDiverX = whale.x - cameraX;
     const rawDiverY = this.depthToY(whale.depth, cameraDepth, pxPerMeter);
-    if (state.diver === 'seal' || state.diver === 'weddell' || state.diver === 'narwhal') {
-      return { x: diverX, y: rawDiverY, surfaceY };
+
+    let diverY = rawDiverY;
+    if (state.diver === 'whale') {
+      const inSleepColumn =
+        state.isSleepDive &&
+        (state.phase === 'DESCENDING' || state.phase === 'SLEEPING' || state.phase === 'ASCENDING');
+      if (inSleepColumn) {
+        const clearance =
+          state.phase === 'ASCENDING'
+            ? Math.min(1, Math.max(0, (whale.depth - 2.0) / 5.0)) * 28
+            : 28;
+        diverY = computeSubmergedWhaleY(rawDiverY, surfaceY, whale.angle, whale.scale || 1, clearance);
+      }
     }
-    const inSleepColumn =
-      state.isSleepDive &&
-      (state.phase === 'DESCENDING' || state.phase === 'SLEEPING' || state.phase === 'ASCENDING');
-    if (!inSleepColumn) {
-      return { x: diverX, y: rawDiverY, surfaceY };
+
+    let diverX = rawDiverX;
+    const zoom = Math.max(1, state.heroInspectZoom ?? 1);
+    if (zoom > 1.001 && this.width > 0 && this.height > 0) {
+      const zoomT = Math.min(1, zoom - 1);
+      const minX = Math.min(this.width * 0.5, 250);
+      const maxX = Math.max(this.width * 0.5, this.width - 250);
+      const minY = Math.min(this.height * 0.5, 165);
+      const maxY = Math.max(this.height * 0.5, this.height - 190);
+      const safeX = Math.max(minX, Math.min(maxX, diverX));
+      const safeY = Math.max(minY, Math.min(maxY, diverY));
+      diverX = diverX + (safeX - diverX) * zoomT;
+      diverY = diverY + (safeY - diverY) * zoomT;
     }
-    const clearance =
-      state.phase === 'ASCENDING'
-        ? Math.min(1, Math.max(0, (whale.depth - 2.0) / 5.0)) * 28
-        : 28;
-    const diverY = computeSubmergedWhaleY(rawDiverY, surfaceY, whale.angle, whale.scale || 1, clearance);
+
     return { x: diverX, y: diverY, surfaceY };
   }
 
@@ -344,6 +363,8 @@ export class OceanRenderer {
     }
 
     // 7. Wildlife Creatures
+    const heroSx = whale.x - cameraX;
+    const heroSy = this.depthToY(whale.depth, cameraDepth, pxPerMeter);
     for (const c of creatures) {
       const sx = c.x - cameraX;
       const sy = this.depthToY(c.depth, cameraDepth, pxPerMeter);
@@ -352,7 +373,8 @@ export class OceanRenderer {
         const r = Math.max(28, c.data.size + 10);
         this._drawHoverHalo(ctx, sx, sy, r, r * 0.72, 0, time);
       }
-      this._drawCreature(ctx, c, sx, sy, time, pxPerMeter);
+      const heroDistPx = Math.hypot(sx - heroSx, sy - heroSy);
+      this._drawCreature(ctx, c, sx, sy, time, pxPerMeter, state.xrayMode, heroDistPx);
     }
 
     // 8. Target Prey (when spawned and not yet eaten)
@@ -370,19 +392,37 @@ export class OceanRenderer {
 
     // 9. Active Diver (Sperm Whale, Elephant Seal, Weddell Seal, or Arctic Narwhal)
     const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
+    const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
+    const zoomT = Math.min(1, inspectZoom - 1);
+    const drawHero: WhaleState =
+      inspectZoom > 1.001 ? { ...whale, scale: (whale.scale || 1) * inspectZoom } : whale;
+
+    if (zoomT > 0.02) {
+      ctx.save();
+      const spot = ctx.createRadialGradient(diverX, diverY, 36, diverX, diverY, 340);
+      spot.addColorStop(0, `rgba(2, 12, 28, ${0.56 * zoomT})`);
+      spot.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * zoomT})`);
+      spot.addColorStop(1, 'rgba(2, 10, 24, 0)');
+      ctx.fillStyle = spot;
+      ctx.beginPath();
+      ctx.arc(diverX, diverY, 340, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     if (state.hoveredTarget?.kind === 'hero') {
-      const scale = whale.scale || 1;
+      const scale = drawHero.scale || 1;
       const rx =
         (state.diver === 'whale' ? 124 : state.diver === 'narwhal' ? 118 : state.diver === 'weddell' ? 76 : 84) * scale;
       const ry = (state.diver === 'whale' ? 44 : state.diver === 'weddell' ? 32 : 36) * scale;
-      this._drawHoverHalo(ctx, diverX, diverY, rx, ry, whale.angle, time);
+      this._drawHoverHalo(ctx, diverX, diverY, rx, ry, drawHero.angle, time);
     }
     if (state.diver === 'seal') {
-      this._drawElephantSeal(ctx, whale, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING');
+      this._drawElephantSeal(ctx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
     } else if (state.diver === 'weddell') {
-      this._drawWeddellSeal(ctx, whale, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING');
+      this._drawWeddellSeal(ctx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
     } else if (state.diver === 'narwhal') {
-      this._drawNarwhal(ctx, whale, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING');
+      this._drawNarwhal(ctx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
     } else {
       const isWhaleSleeping = state.phase === 'SLEEPING';
       const inSleepColumn =
@@ -395,7 +435,28 @@ export class OceanRenderer {
           : Math.min(1, Math.max(0, (-whale.angle - 0.25) / 1.0));
         this._drawLoggingPodCompanions(ctx, whale, diverY, surfaceY, cameraX, cameraDepth, pxPerMeter, time, podFade);
       }
-      this._drawSpermWhale(ctx, whale, diverX, diverY, time, state.xrayMode, isWhaleSleeping);
+      this._drawSpermWhale(ctx, drawHero, diverX, diverY, time, state.xrayMode, isWhaleSleeping, inspectZoom);
+    }
+
+    if (zoomT > 0.25) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (zoomT - 0.25) / 0.55);
+      const badgeText = 'X-RAY INSPECT • 2× • Move Away or Play to Resume';
+      ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';
+      const bw = ctx.measureText(badgeText).width + 22;
+      const bh = 22;
+      const bx = Math.max(bw * 0.5 + 12, Math.min(width - bw * 0.5 - 12, diverX));
+      const by = Math.max(84, Math.min(height - 138, diverY + 118 * zoomT + 26));
+      ctx.fillStyle = 'rgba(4, 15, 34, 0.86)';
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+      ctx.lineWidth = 1.2;
+      this._roundRect(ctx, bx - bw * 0.5, by - bh * 0.5, bw, bh, bh * 0.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#a5f3fc';
+      ctx.fillText(badgeText, bx, by + 3.5);
+      ctx.restore();
     }
 
     // 10. Animated Water Surface Wave Crest (plus Frozen Fast-Ice Ceiling / Arctic Ice Lead)
@@ -910,14 +971,31 @@ export class OceanRenderer {
       const wx = w.x - cameraX;
       const wy = this.depthToY(w.depth, cameraDepth, pxPerMeter);
       const alpha = Math.max(0, 1 - w.radius / w.maxRadius);
-      ctx.strokeStyle = w.isBuzz
-        ? `rgba(255, 209, 102, ${alpha * 0.85})`
-        : `rgba(56, 232, 255, ${alpha * 0.72})`;
-      ctx.lineWidth = w.isBuzz ? 3 : 2.5;
+      ctx.strokeStyle = w.isCoda
+        ? `rgba(251, 191, 36, ${alpha * 0.88})`
+        : w.isBuzz
+          ? `rgba(255, 209, 102, ${alpha * 0.85})`
+          : `rgba(56, 232, 255, ${alpha * 0.72})`;
+      ctx.lineWidth = w.isCoda ? 4 : w.isBuzz ? 3 : 2.5;
+      ctx.shadowBlur = w.isCoda ? 12 : 0;
+      if (w.isCoda) {
+        ctx.shadowColor = '#fbbf24';
+      }
       ctx.beginPath();
-      ctx.arc(wx, wy, w.radius, w.angle - 0.52, w.angle + 0.52);
+      const span = w.isCoda ? 0.62 : 0.52;
+      ctx.arc(wx, wy, w.radius, w.angle - span, w.angle + span);
       ctx.stroke();
+
+      if (w.isCoda && w.radius > 10) {
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = `rgba(254, 243, 199, ${alpha * 0.94})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(wx, wy, w.radius - 2, w.angle - 0.5, w.angle + 0.5);
+        ctx.stroke();
+      }
     }
+    ctx.shadowBlur = 0;
     ctx.restore();
   }
 
@@ -928,7 +1006,8 @@ export class OceanRenderer {
     y: number,
     time: number,
     xrayMode = true,
-    isSleeping = false
+    isSleeping = false,
+    inspectZoom = 1
   ): void {
     ctx.save();
     ctx.translate(x, y);
@@ -1156,7 +1235,7 @@ export class OceanRenderer {
     if (this.xrayAlpha > 0.05) {
       ctx.save();
       ctx.globalAlpha = this.xrayAlpha;
-      this._drawOrganLabels(ctx, whale, x, y);
+      this._drawOrganLabels(ctx, whale, x, y, inspectZoom);
       ctx.restore();
     }
   }
@@ -1301,17 +1380,29 @@ export class OceanRenderer {
 
   private _renderLabelPills(
     ctx: CanvasRenderingContext2D,
-    labels: ReadonlyArray<{ organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }>
+    labels: ReadonlyArray<{ organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }>,
+    inspectZoom = 1,
+    anchorX?: number,
+    anchorY?: number
   ): void {
+    const spread = 1 + (Math.max(1, inspectZoom) - 1) * 0.85;
     ctx.save();
     ctx.font = '700 10.5px Nunito, sans-serif';
     ctx.textAlign = 'center';
     for (const lbl of labels) {
+      const rawX =
+        anchorX !== undefined && inspectZoom > 1.001
+          ? anchorX + (lbl.slot.x - anchorX) * spread
+          : lbl.slot.x;
+      const rawY =
+        anchorY !== undefined && inspectZoom > 1.001
+          ? anchorY + (lbl.slot.y - anchorY) * spread
+          : lbl.slot.y;
       const tw = ctx.measureText(lbl.text).width;
       const bw = tw + 12;
       const bh = 18;
-      const lx = Math.max(bw / 2 + 10, Math.min(this.width - bw / 2 - 10, lbl.slot.x));
-      const ly = Math.max(92, Math.min(this.height - 134, lbl.slot.y));
+      const lx = Math.max(bw / 2 + 10, Math.min(this.width - bw / 2 - 10, rawX));
+      const ly = Math.max(92, Math.min(this.height - 134, rawY));
 
       ctx.strokeStyle = `${lbl.color}88`;
       ctx.lineWidth = 1;
@@ -1339,7 +1430,8 @@ export class OceanRenderer {
     ctx: CanvasRenderingContext2D,
     whale: WhaleState,
     wx: number,
-    wy: number
+    wy: number,
+    inspectZoom = 1
   ): void {
     const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
     const coolState = (whale.spermacetiCool ?? 0) > 0.5 ? 'Cooled (Dense)' : 'Warm (Buoyant)';
@@ -1366,7 +1458,7 @@ export class OceanRenderer {
       },
     ];
 
-    this._renderLabelPills(ctx, labels);
+    this._renderLabelPills(ctx, labels, inspectZoom, wx, wy);
   }
 
   private _drawElephantSeal(
@@ -1376,7 +1468,8 @@ export class OceanRenderer {
     y: number,
     time: number,
     xrayMode: boolean,
-    isSleeping: boolean
+    isSleeping: boolean,
+    inspectZoom = 1
   ): void {
     ctx.save();
     ctx.translate(x, y);
@@ -1537,7 +1630,7 @@ export class OceanRenderer {
     if (this.xrayAlpha > 0.05) {
       ctx.save();
       ctx.globalAlpha = this.xrayAlpha;
-      this._drawSealOrganLabels(ctx, seal, x, y);
+      this._drawSealOrganLabels(ctx, seal, x, y, inspectZoom);
       ctx.restore();
     }
   }
@@ -1550,7 +1643,8 @@ export class OceanRenderer {
     y: number,
     time: number,
     xrayMode = true,
-    isSleeping = false
+    isSleeping = false,
+    inspectZoom = 1
   ): void {
     ctx.save();
     ctx.translate(x, y);
@@ -1727,7 +1821,7 @@ export class OceanRenderer {
     if (this.xrayAlpha > 0.05) {
       ctx.save();
       ctx.globalAlpha = this.xrayAlpha;
-      this._drawWeddellOrganLabels(ctx, seal, x, y);
+      this._drawWeddellOrganLabels(ctx, seal, x, y, inspectZoom);
       ctx.restore();
     }
   }
@@ -1827,7 +1921,8 @@ export class OceanRenderer {
     ctx: CanvasRenderingContext2D,
     seal: WhaleState,
     x: number,
-    y: number
+    y: number,
+    inspectZoom = 1
   ): void {
     const lungPct = Math.round((seal.lungVolume ?? 0.4) * 100);
     const spleenPct = Math.round((seal.spleenContraction ?? 0) * 100);
@@ -1844,26 +1939,32 @@ export class OceanRenderer {
     const lungText =
       lungPct <= 22 ? `Lungs ${lungPct}% (Flat)` : `Lungs ${lungPct}% (Exhaled)`;
 
-    this._renderLabelPills(ctx, [
-      {
-        organ: spleenPt,
-        slot: { x: x - 92, y: y - 54 },
-        text: spleenText,
-        color: spleenPct >= 45 ? '#f5b942' : '#ff8fa3',
-      },
-      {
-        organ: lungPt,
-        slot: { x: x + 82, y: y - 54 },
-        text: lungText,
-        color: '#f8a5c2',
-      },
-      {
-        organ: heartPt,
-        slot: { x: x + 8, y: y + 66 },
-        text: `♥ ${bpm} bpm`,
-        color: '#ff6b81',
-      },
-    ]);
+    this._renderLabelPills(
+      ctx,
+      [
+        {
+          organ: spleenPt,
+          slot: { x: x - 92, y: y - 54 },
+          text: spleenText,
+          color: spleenPct >= 45 ? '#f5b942' : '#ff8fa3',
+        },
+        {
+          organ: lungPt,
+          slot: { x: x + 82, y: y - 54 },
+          text: lungText,
+          color: '#f8a5c2',
+        },
+        {
+          organ: heartPt,
+          slot: { x: x + 8, y: y + 66 },
+          text: `♥ ${bpm} bpm`,
+          color: '#ff6b81',
+        },
+      ],
+      inspectZoom,
+      x,
+      y
+    );
   }
 
   /** Renders the Arctic Narwhal (Monodon monoceros) with 3m spiraled sensory tusk, no dorsal fin, and X-Ray nerve canal + split-brain sleep. */
@@ -1874,7 +1975,8 @@ export class OceanRenderer {
     y: number,
     time: number,
     xrayMode = true,
-    isSleeping = false
+    isSleeping = false,
+    inspectZoom = 1
   ): void {
     ctx.save();
     ctx.translate(x, y);
@@ -2059,7 +2161,7 @@ export class OceanRenderer {
     if (this.xrayAlpha > 0.05) {
       ctx.save();
       ctx.globalAlpha = this.xrayAlpha;
-      this._drawNarwhalOrganLabels(ctx, whale, x, y, isSleeping);
+      this._drawNarwhalOrganLabels(ctx, whale, x, y, isSleeping, inspectZoom);
       ctx.restore();
     }
   }
@@ -2152,7 +2254,8 @@ export class OceanRenderer {
     whale: WhaleState,
     x: number,
     y: number,
-    isSleeping: boolean
+    isSleeping: boolean,
+    inspectZoom = 1
   ): void {
     const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
     const bpm = Math.round(whale.bpm);
@@ -2187,7 +2290,7 @@ export class OceanRenderer {
       },
     ];
 
-    this._renderLabelPills(ctx, pills);
+    this._renderLabelPills(ctx, pills, inspectZoom, x, y);
   }
 
   private _drawSealOrgans(ctx: CanvasRenderingContext2D, seal: WhaleState, time: number): void {
@@ -2282,7 +2385,8 @@ export class OceanRenderer {
     ctx: CanvasRenderingContext2D,
     seal: WhaleState,
     sx: number,
-    sy: number
+    sy: number,
+    inspectZoom = 1
   ): void {
     const lungPct = Math.round((seal.lungVolume ?? 0.38) * 100);
     const coreOnly = (seal.vasoconstriction ?? 0) > 0.55;
@@ -2306,7 +2410,7 @@ export class OceanRenderer {
         color: '#ff5c7c',
       },
     ];
-    this._renderLabelPills(ctx, labels);
+    this._renderLabelPills(ctx, labels, inspectZoom, sx, sy);
   }
 
   private _drawPrey(
@@ -2616,13 +2720,79 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  private _drawBurglarAlarmRing(
+    ctx: CanvasRenderingContext2D,
+    cy: number,
+    alarm: BurglarAlarmPhase,
+    flipUpright: boolean
+  ): void {
+    if (!alarm.active || alarm.intensity <= 0.02) return;
+    ctx.save();
+    ctx.translate(0, cy);
+
+    // Expanding outer shock rings
+    const ring1 = 20 * alarm.ringRadiusScale;
+    const ring2Phase = (alarm.ringRadiusScale - 1 + 0.82) % 1.65;
+    const ring2 = 16 * (1 + ring2Phase);
+    ctx.strokeStyle = `rgba(34, 211, 238, ${0.72 * alarm.intensity})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, ring1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(192, 132, 252, ${0.58 * alarm.intensity})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, ring2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Rotating 8-node coronal bioluminescent pinwheel
+    const orbitR = 21;
+    for (let i = 0; i < 8; i++) {
+      const a = alarm.spinRad + (i * Math.PI * 2) / 8;
+      const trail = a - 0.34;
+      const isEven = i % 2 === 0;
+      ctx.strokeStyle = isEven
+        ? `rgba(56, 232, 255, ${0.9 * alarm.intensity})`
+        : `rgba(216, 180, 254, ${0.86 * alarm.intensity})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, orbitR, trail, a);
+      ctx.stroke();
+
+      const nx = Math.cos(a) * orbitR;
+      const ny = Math.sin(a) * orbitR;
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.95 * alarm.intensity})`;
+      ctx.shadowColor = isEven ? '#22d3ee' : '#c084fc';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    if (alarm.intensity > 0.32) {
+      ctx.save();
+      if (flipUpright) ctx.scale(-1, 1);
+      ctx.font = '700 9px "Outfit", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(165, 243, 252, ${0.92 * alarm.intensity})`;
+      ctx.fillText('BURGLAR ALARM', 0, -30);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   private _drawCreature(
     ctx: CanvasRenderingContext2D,
     c: CreatureInstance,
     x: number,
     y: number,
     time: number,
-    pxPerMeter = 4.5
+    pxPerMeter = 4.5,
+    xrayMode = false,
+    heroDistPx = Infinity
   ): void {
     ctx.save();
     ctx.translate(x, y);
@@ -2640,16 +2810,15 @@ export class OceanRenderer {
       k === 'yeti_crab' ||
       k === 'giant_isopod' ||
       k === 'osedax_worm';
-    if (!isUprightOrRadial) {
-      const pitch =
-        c.visualPitch ??
+    const pitch = isUprightOrRadial
+      ? 0
+      : c.visualPitch ??
         Math.max(
           -0.55,
           Math.min(0.55, Math.atan2(c.vy * pxPerMeter, Math.max(28, Math.abs(c.vx) * (c.yieldFactor ?? 1))))
         );
-      if (Math.abs(pitch) > 0.005) {
-        ctx.rotate(pitch);
-      }
+    if (Math.abs(pitch) > 0.005) {
+      ctx.rotate(pitch);
     }
 
     const t = time + c.phase;
@@ -2762,6 +2931,8 @@ export class OceanRenderer {
         ctx.stroke();
       }
       ctx.shadowBlur = 0;
+      const alarm = computeBurglarAlarmPhase(c.alarmTimer ?? 0);
+      this._drawBurglarAlarmRing(ctx, 0, alarm, c.vx < 0);
     } else if (k === 'elephant_seal') {
       const wag = Math.sin(t * 4) * 5;
       ctx.fillStyle = '#8a7967';
@@ -2789,6 +2960,12 @@ export class OceanRenderer {
       ctx.ellipse(0, 0, 52, 17, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillRect(14, -17, 38, 28);
+      // Low rounded dorsal hump
+      ctx.beginPath();
+      ctx.moveTo(-14, -15);
+      ctx.quadraticCurveTo(-24, -22, -34, -13);
+      ctx.closePath();
+      ctx.fill();
       ctx.beginPath();
       ctx.moveTo(-48, 0);
       ctx.lineTo(-66, -15 + tail);
@@ -2796,10 +2973,30 @@ export class OceanRenderer {
       ctx.lineTo(-66, 15 + tail);
       ctx.closePath();
       ctx.fill();
+      // Pale lower jaw highlight & eye
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(16, 11);
+      ctx.lineTo(48, 11);
+      ctx.stroke();
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.arc(28, 3, 2.2, 0, Math.PI * 2);
       ctx.fill();
+
+      // Golden forehead acoustic glow during Sperm Whale clan coda exchange
+      if (c.codaGlow && c.codaGlow > 0.02) {
+        const gAlpha = Math.min(1, c.codaGlow);
+        const rad = ctx.createRadialGradient(48, -5, 2, 48, -5, 24);
+        rad.addColorStop(0, `rgba(254, 243, 199, ${gAlpha * 0.95})`);
+        rad.addColorStop(0.45, `rgba(251, 191, 36, ${gAlpha * 0.7})`);
+        rad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = rad;
+        ctx.beginPath();
+        ctx.arc(48, -5, 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (k === 'beluga') {
       // Snowy-white Arctic Beluga Whale (rounded melon, no dorsal fin)
       const tail = Math.sin(t * 4) * 5;
@@ -2873,6 +3070,8 @@ export class OceanRenderer {
       ctx.arc(22, -2, 1.7, 0, Math.PI * 2);
       ctx.fill();
     } else if (k === 'lanternfish') {
+      const ci = computeCounterIlluminationIntensity(c.depth);
+      const boost = c.flashTimer > 0 ? Math.min(1, ci + c.flashTimer * 0.6) : ci;
       const pts: ReadonlyArray<readonly [number, number]> = [
         [0, 0],
         [-18, -10],
@@ -2882,38 +3081,127 @@ export class OceanRenderer {
       pts.forEach(([ox, oy], idx) => {
         ctx.save();
         ctx.translate(ox, oy + Math.sin(t * 6 + idx) * 3);
+
+        // Downward counter-illumination twilight cloak matching overhead glow
+        if (boost > 0.2) {
+          const veil = ctx.createLinearGradient(0, 2, 0, 15);
+          veil.addColorStop(0, `rgba(126, 249, 255, ${0.36 * boost})`);
+          veil.addColorStop(1, 'rgba(56, 232, 255, 0)');
+          ctx.fillStyle = veil;
+          ctx.beginPath();
+          ctx.ellipse(0, 8, 9.5, 6.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.fillStyle = '#60a5fa';
         ctx.beginPath();
         ctx.ellipse(0, 0, 10, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#7ef9ff';
+        ctx.fillStyle = `rgba(126, 249, 255, ${0.35 + 0.65 * boost})`;
         ctx.shadowColor = '#38e8ff';
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 4 + 10 * boost;
         for (let p = -5; p <= 4; p += 3) {
           ctx.beginPath();
-          ctx.arc(p, 3, 1.3, 0, Math.PI * 2);
+          ctx.arc(p, 3, 1.15 + boost * 0.45, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.shadowBlur = 0;
         ctx.restore();
       });
     } else if (k === 'icefish') {
-      ctx.fillStyle = 'rgba(206, 242, 255, 0.48)';
-      ctx.strokeStyle = 'rgba(230, 250, 255, 0.85)';
+      const xrayAlpha = computeIcefishXrayAlpha(xrayMode, heroDistPx);
+      const bodyAlpha = xrayAlpha > 0 ? 0.22 : 0.48;
+      ctx.fillStyle = `rgba(206, 242, 255, ${bodyAlpha})`;
+      ctx.strokeStyle = `rgba(230, 250, 255, ${xrayAlpha > 0 ? 0.92 : 0.85})`;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(26, 0);
+      ctx.moveTo(28, 0);
       ctx.quadraticCurveTo(4, -10, -24, -4);
       ctx.lineTo(-32, -10);
       ctx.lineTo(-32, 10);
       ctx.lineTo(-24, 4);
-      ctx.quadraticCurveTo(4, 10, 26, 0);
+      ctx.quadraticCurveTo(4, 10, 28, 0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      // Delicate translucent dorsal & pectoral fins
+      ctx.fillStyle = `rgba(224, 242, 254, ${xrayAlpha > 0 ? 0.28 : 0.36})`;
+      ctx.beginPath();
+      ctx.moveTo(2, -7);
+      ctx.lineTo(-9, -15);
+      ctx.lineTo(-14, -6);
+      ctx.closePath();
+      ctx.fill();
+
+      if (xrayAlpha > 0) {
+        // Translucent crystal spine & fine ribs
+        ctx.strokeStyle = `rgba(224, 242, 254, ${0.72 * xrayAlpha})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(-25, 0);
+        ctx.lineTo(14, -1);
+        for (let rx = -14; rx <= 4; rx += 4.5) {
+          ctx.moveTo(rx, -1);
+          ctx.lineTo(rx - 1.5, 4.5);
+          ctx.moveTo(rx, -1);
+          ctx.lineTo(rx - 1.5, -5.5);
+        }
+        ctx.stroke();
+
+        // Stark WHITE hemoglobin-free gill arches behind head (zero red pigment!)
+        ctx.strokeStyle = `rgba(248, 250, 252, ${0.92 * xrayAlpha})`;
+        ctx.lineWidth = 1.3;
+        for (let g = 0; g < 3; g++) {
+          ctx.beginPath();
+          ctx.arc(10 - g * 2.2, 0, 4.2, -0.75, 0.75);
+          ctx.stroke();
+        }
+
+        // Clear plasma dorsal/ventral vessels + pulsing plasma glints
+        ctx.strokeStyle = `rgba(125, 211, 252, ${0.78 * xrayAlpha})`;
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(4, 2.5);
+        ctx.lineTo(-22, 1.5);
+        ctx.stroke();
+
+        // Crystal-clear icy-blue heart (zero hemoglobin, never red)
+        const beat = 1 + 0.16 * Math.sin(t * 7.2);
+        ctx.save();
+        ctx.translate(4.5, 2.2);
+        ctx.scale(beat, beat);
+        ctx.shadowColor = '#bae6fd';
+        ctx.shadowBlur = 10 * xrayAlpha;
+        ctx.fillStyle = `rgba(186, 230, 253, ${0.88 * xrayAlpha})`;
+        ctx.strokeStyle = `rgba(240, 249, 255, ${0.95 * xrayAlpha})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.92 * xrayAlpha})`;
+        ctx.beginPath();
+        ctx.arc(-0.9, -0.9, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.shadowBlur = 0;
+
+        if (heroDistPx <= 240) {
+          ctx.save();
+          if (Math.abs(pitch) > 0.005) ctx.rotate(-pitch);
+          if (c.vx < 0) ctx.scale(-1, 1);
+          ctx.font = '700 9px "Outfit", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = `rgba(224, 242, 254, ${0.94 * xrayAlpha})`;
+          ctx.fillText('Clear Blood • 0% Hemoglobin', 0, -18);
+          ctx.restore();
+        }
+      }
+
       ctx.fillStyle = '#e0f2fe';
       ctx.beginPath();
-      ctx.arc(14, -2, 2.5, 0, Math.PI * 2);
+      ctx.arc(17, -2, 2.5, 0, Math.PI * 2);
       ctx.fill();
     } else if (k === 'shark') {
       const wag = Math.sin(t * 2.5) * 6;
@@ -3127,6 +3415,8 @@ export class OceanRenderer {
         ctx.stroke();
       }
       ctx.shadowBlur = 0;
+      const alarm = computeBurglarAlarmPhase(c.alarmTimer ?? 0);
+      this._drawBurglarAlarmRing(ctx, -4, alarm, c.vx < 0);
     } else if (k === 'sea_star') {
       // 5-armed Antarctic Coral-Red Sea Star + crystalline frost halo when reached by Brinicle
       const sway = Math.sin(t * 1.4) * 0.04;
@@ -4474,16 +4764,17 @@ export class OceanRenderer {
     h: number,
     r: number
   ): void {
+    const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
     ctx.closePath();
   }
 
@@ -4621,7 +4912,7 @@ export class OceanRenderer {
       ctx.save();
       ctx.translate(cssW * 0.5, cssH * 0.52);
       ctx.scale(normScale, normScale);
-      this._drawCreature(ctx, creature, 0, 0, 1.4, 4.5);
+      this._drawCreature(ctx, creature, 0, 0, 1.4, 4.5, item.kind === 'icefish', 0);
       ctx.restore();
       ctx.restore();
       return;

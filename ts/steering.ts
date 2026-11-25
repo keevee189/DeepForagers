@@ -1,6 +1,8 @@
 // Pure marine collision-avoidance, proximity yielding, orthogonal predator evasion, and spawn-spacing helpers
 
+import { OPEN_OCEAN_TRENCH_DEPTH, computeBathymetryBaseDepthAtX } from './data.js';
 import type {
+  BathymetryNode,
   CreatureInstance,
   DiverSpecies,
   EpisodeHazard,
@@ -9,6 +11,18 @@ import type {
   WildlifeItem,
   WildlifeKind,
 } from './types.js';
+
+function resolveLocalSeafloorDepth(
+  bathymetry: readonly BathymetryNode[] | null | undefined,
+  fallbackFloor: number | null,
+  worldX: number
+): number | null {
+  if (bathymetry && bathymetry.length > 0) {
+    const d = computeBathymetryBaseDepthAtX(bathymetry, fallbackFloor ?? OPEN_OCEAN_TRENCH_DEPTH, worldX);
+    return d < OPEN_OCEAN_TRENCH_DEPTH - 50 ? d : null;
+  }
+  return fallbackFloor;
+}
 
 export interface BoundingEllipse {
   x: number;
@@ -24,6 +38,7 @@ export interface AvoidanceContext {
   whale: WhaleState;
   prey: PreyInstance | null;
   seafloorDepth: number | null;
+  bathymetry?: readonly BathymetryNode[] | null;
   cameraX: number;
   viewportWidth: number;
   heroVx?: number;     // Hero Diver horizontal velocity (px/s), defaults to 0
@@ -627,6 +642,7 @@ export function applyOrthogonalStartleImpulse(
   const cHalfWidth = Math.hypot(env.rx * motion.nx, env.ry * motion.ny);
   const safeHalfWidth = motion.heroHalfWidth + cHalfWidth + profile.safeMarginPx;
 
+  const localFloor = resolveLocalSeafloorDepth(ctx.bathymetry, ctx.seafloorDepth, creature.x);
   const side = chooseOrthogonalSide(
     creature,
     heroEnv,
@@ -636,7 +652,7 @@ export function applyOrthogonalStartleImpulse(
     safeHalfWidth,
     ctx.pxPerMeter,
     minSafeDepth,
-    ctx.seafloorDepth
+    localFloor
   );
   creature.evadeSide = side;
 
@@ -825,11 +841,13 @@ export function applyMarineCollisionAvoidance(
         sParallel < lookAheadDist &&
         Math.abs(sPerp) < safeHalfWidth;
 
-      if (isSeaSpider && ctx.seafloorDepth !== null) {
+      const localFloor = resolveLocalSeafloorDepth(ctx.bathymetry, ctx.seafloorDepth, c.x);
+
+      if (isSeaSpider && localFloor !== null) {
         const impactX =
           heroEnv.x +
           (heroMotion.uy > 0.15
-            ? (((ctx.seafloorDepth - 3) * ctx.pxPerMeter - heroEnv.yPx) / heroMotion.uy) *
+            ? (((localFloor - 3) * ctx.pxPerMeter - heroEnv.yPx) / heroMotion.uy) *
               heroMotion.ux
             : 0);
         const nearImpact =
@@ -863,7 +881,7 @@ export function applyMarineCollisionAvoidance(
           safeHalfWidth,
           ctx.pxPerMeter,
           minSafeDepth,
-          ctx.seafloorDepth
+          localFloor
         );
         c.evadeSide = side;
 
@@ -930,12 +948,12 @@ export function applyMarineCollisionAvoidance(
                 safeHalfWidth,
                 ctx.pxPerMeter,
                 minSafeDepth,
-                ctx.seafloorDepth
+                localFloor
               );
           c.evadeSide = side;
           const radiusAlongN = Math.hypot(core.minRx * heroMotion.nx, core.minRy * heroMotion.ny);
           const pushPx = pen * radiusAlongN * 1.15;
-          const maxSafeDepth = ctx.seafloorDepth !== null ? ctx.seafloorDepth - 6 : Infinity;
+          const maxSafeDepth = localFloor !== null ? localFloor - 6 : Infinity;
           let stepX = side * heroMotion.nx * pushPx;
           let stepDepth = (side * heroMotion.ny * pushPx) / ctx.pxPerMeter;
 
@@ -1013,7 +1031,13 @@ export function applyMarineCollisionAvoidance(
   for (let i = 0; i < n; i++) {
     const c = creatures[i];
     const profile = getSpeciesTemperament(c.data.kind);
-    const isBenthic = isBenthicAnchor(c.data.kind) && ctx.seafloorDepth !== null;
+    const localFloor = resolveLocalSeafloorDepth(ctx.bathymetry, ctx.seafloorDepth, c.x);
+    const aheadFloor = resolveLocalSeafloorDepth(
+      ctx.bathymetry,
+      ctx.seafloorDepth,
+      c.x + (c.vx >= 0 ? 1 : -1) * 90
+    );
+    const isBenthic = isBenthicAnchor(c.data.kind) && localFloor !== null;
     const isActivelyEvading = evadingHero[i] || (c.evadeUrgency ?? 0) > 0.08;
 
     const frozenSlow =
@@ -1032,6 +1056,10 @@ export function applyMarineCollisionAvoidance(
 
     if (!isBenthic) {
       c.vy += steerVy[i] * dt;
+      // Smooth upward anticipation when approaching a rising continental shelf
+      if (aheadFloor !== null && c.depth > aheadFloor - 22) {
+        c.vy -= Math.min(26, (c.depth - (aheadFloor - 22) + 8) * 1.15) * dt;
+      }
       if (!inComfortZone[i] && !isActivelyEvading) {
         const minBand = c.data.minDepth - 18;
         const maxBand = c.data.maxDepth + 18;
@@ -1055,7 +1083,8 @@ export function applyMarineCollisionAvoidance(
     c.x += c.vx * c.yieldFactor * dt + nudgeX[i];
     c.depth += c.vy * dt + nudgeDepth[i];
 
-    clampCreatureDepth(c, minSafeDepth, ctx.seafloorDepth);
+    const postFloor = resolveLocalSeafloorDepth(ctx.bathymetry, ctx.seafloorDepth, c.x);
+    clampCreatureDepth(c, minSafeDepth, postFloor);
 
     const horizPx = Math.max(28, Math.abs(c.vx) * c.yieldFactor);
     const targetPitch = Math.max(
@@ -1071,14 +1100,16 @@ export function applyMarineCollisionAvoidance(
     const c = creatures[i];
     if (c.x < ctx.cameraX - 80) {
       c.x = ctx.cameraX + ctx.viewportWidth + 70;
-      c.depth = adjustWrappedDepth(c, creatures, ctx.pxPerMeter, ctx.seafloorDepth);
-      clampCreatureDepth(c, minSafeDepth, ctx.seafloorDepth);
+      const wrapFloor = resolveLocalSeafloorDepth(ctx.bathymetry, ctx.seafloorDepth, c.x);
+      c.depth = adjustWrappedDepth(c, creatures, ctx.pxPerMeter, wrapFloor);
+      clampCreatureDepth(c, minSafeDepth, wrapFloor);
       c.evadeSide = 0;
       c.evadeUrgency = 0;
     } else if (c.x > ctx.cameraX + ctx.viewportWidth + 80) {
       c.x = ctx.cameraX - 70;
-      c.depth = adjustWrappedDepth(c, creatures, ctx.pxPerMeter, ctx.seafloorDepth);
-      clampCreatureDepth(c, minSafeDepth, ctx.seafloorDepth);
+      const wrapFloor = resolveLocalSeafloorDepth(ctx.bathymetry, ctx.seafloorDepth, c.x);
+      c.depth = adjustWrappedDepth(c, creatures, ctx.pxPerMeter, wrapFloor);
+      clampCreatureDepth(c, minSafeDepth, wrapFloor);
       c.evadeSide = 0;
       c.evadeUrgency = 0;
     }

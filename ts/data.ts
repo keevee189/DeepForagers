@@ -4,14 +4,17 @@ import type {
   BathymetryNode,
   BenthicDiverTarget,
   BenthicPreyMotion,
+  BurglarAlarmPhase,
   DescentMilestone,
   DiveMode,
   DiverSpecies,
   EcholocationMetrics,
+  HoveredTarget,
   HuntStop,
   HuntingBuzzMetrics,
   OceanZone,
   PreyItem,
+  SpermWhaleCodaPattern,
   SquidJetState,
   TripPlan,
   WhaleAdaptation,
@@ -811,7 +814,13 @@ export function pickRandomTrip(
         huntDuration: Number((5.0 + rng() * 2.2).toFixed(2)),
         climbCloserDepth: null,
       });
-      const rest = shuffledTypical.filter((p) => p.id !== deepPrey.id).slice(0, huntCount - 1);
+      const restCandidates = shuffledTypical.filter(
+        (p) => p.id !== deepPrey.id && (deepPrey.habitat !== 'benthic' || p.habitat === 'pelagic')
+      );
+      const rest = (restCandidates.length > 0
+        ? restCandidates
+        : shuffledTypical.filter((p) => p.id !== deepPrey.id)
+      ).slice(0, huntCount - 1);
       for (const p of rest) {
         const minD = Math.max(400, p.minDepth - 80);
         const maxD = Math.min(1000, p.maxDepth);
@@ -866,6 +875,33 @@ export function pickRandomTrip(
     }
   }
 
+  // Keep multiple benthic stops within the same trip on a coherent continental shelf (±65m)
+  let shelfAnchorDepth: number | null = null;
+  for (let i = 0; i < stops.length; i++) {
+    const st = stops[i]!;
+    if (st.preyData.habitat !== 'benthic') continue;
+    if (shelfAnchorDepth === null) {
+      shelfAnchorDepth = st.depth;
+      continue;
+    }
+    const maxCap =
+      diver === 'weddell'
+        ? Math.min(st.preyData.maxDepth, 480)
+        : diver === 'seal'
+          ? Math.min(st.preyData.maxDepth, 1000)
+          : st.preyData.maxDepth;
+    const minFloor = diver === 'seal' ? Math.max(400, st.preyData.minDepth - 80) : st.preyData.minDepth;
+    const bandLo = Math.max(minFloor, shelfAnchorDepth - 65);
+    const bandHi = Math.min(maxCap, shelfAnchorDepth + 65);
+    const clampedDepth =
+      bandLo <= bandHi
+        ? Math.round(bandLo + rng() * (bandHi - bandLo))
+        : shelfAnchorDepth > maxCap
+          ? maxCap
+          : minFloor;
+    stops[i] = { ...st, depth: clampedDepth };
+  }
+
   // Ensure varied vertical order with at least one shallower climb (or shallow W-turn) between catches
   const hasUpwardLeg = stops.some((st, idx) => idx > 0 && st.depth < stops[idx - 1].depth);
   if (stops.length >= 2 && !hasUpwardLeg) {
@@ -880,15 +916,27 @@ export function pickRandomTrip(
     }
   }
 
-  // On ~55% of transitions (or whenever diving deeper next), add a shallow climb closer toward the surface
+  // Add scenic upward excursions toward sunlit water between stops without breaking shelf glides
+  let hasShallowerOrClimb = stops.some((st, idx) => idx > 0 && st.depth < stops[idx - 1]!.depth);
   for (let i = 1; i < stops.length; i++) {
-    const prevDepth = stops[i - 1].depth;
-    const curDepth = stops[i].depth;
-    if (curDepth >= prevDepth - 100 && rng() < 0.65) {
+    const prevStop = stops[i - 1]!;
+    const curStop = stops[i]!;
+    const bothBenthic =
+      prevStop.preyData.habitat === 'benthic' && curStop.preyData.habitat === 'benthic';
+    const needsForcedClimb = i === stops.length - 1 && !hasShallowerOrClimb;
+    if (
+      (!bothBenthic || needsForcedClimb) &&
+      curStop.depth >= prevStop.depth - 100 &&
+      (needsForcedClimb || rng() < 0.65)
+    ) {
+      const upperBound = Math.max(40, Math.min(prevStop.depth, curStop.depth) - 160);
+      const maxWaypoint = Math.min(285, upperBound);
+      const minWaypoint = Math.min(maxWaypoint, Math.max(30, Math.round(maxWaypoint * 0.55)));
       stops[i] = {
-        ...stops[i],
-        climbCloserDepth: Math.round(165 + rng() * 145),
+        ...curStop,
+        climbCloserDepth: Math.round(minWaypoint + rng() * (maxWaypoint - minWaypoint)),
       };
+      hasShallowerOrClimb = true;
     }
   }
 
@@ -1229,7 +1277,7 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
     description:
       'A 45-ton toothed giant using 230-decibel echolocation sonar to hunt deep-sea squids and toothfish in total darkness!',
     whaleInteraction:
-      'Another solitary bull sperm whale cruising the deep Antarctic hunting grounds!',
+      'Exchanges rhythmic golden click "codas" (like deep-sea Morse code!) to greet its clan mate across the dark trench!',
     sealInteraction:
       'The bull sperm whale glides past with booming sonar clicks—way too big to bother an agile elephant seal, as both share the deep Antarctic hunting grounds!',
   },
@@ -1832,6 +1880,36 @@ export function computeSeafloorRidgeOffsetPx(worldX: number): number {
 
 /** Deep open-ocean trench floor depth (m) used when a continental shelf drops away into pelagic water. */
 export const OPEN_OCEAN_TRENCH_DEPTH = 2750;
+/** Maximum visual slope (dy_px / dx_px) allowed for rising continental slopes (~27.5°). */
+export const MAX_RISING_SLOPE_PX = 0.52;
+/** Maximum visual slope (dy_px / dx_px) allowed for steep submarine canyon drop-offs (~47.7°). */
+export const MAX_DROPOFF_SLOPE_PX = 1.1;
+/** Maximum off-screen vertical rise (m) when emerging from pelagic water onto a shelf. */
+export const MAX_RISING_HEIGHT_M = 95;
+
+/** Evaluates peak rising and canyon drop-off visual slopes across a bathymetry profile. */
+export function computeBathymetryMaxSlopesPx(
+  nodes: readonly BathymetryNode[] | null | undefined,
+  pxPerMeter = 4.5
+): { maxRisingSlopePx: number; maxDropoffSlopePx: number } {
+  if (!nodes || nodes.length < 2) {
+    return { maxRisingSlopePx: 0, maxDropoffSlopePx: 0 };
+  }
+  let maxRisingSlopePx = 0;
+  let maxDropoffSlopePx = 0;
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const a = nodes[i]!;
+    const b = nodes[i + 1]!;
+    const span = Math.max(0.001, b.x - a.x);
+    const peakSlope = (1.5 * Math.abs(b.depth - a.depth) * pxPerMeter) / span;
+    if (b.depth < a.depth) {
+      if (peakSlope > maxRisingSlopePx) maxRisingSlopePx = peakSlope;
+    } else if (b.depth > a.depth) {
+      if (peakSlope > maxDropoffSlopePx) maxDropoffSlopePx = peakSlope;
+    }
+  }
+  return { maxRisingSlopePx, maxDropoffSlopePx };
+}
 
 /** Exact continental-shelf seafloor depth (meters) beneath a horizontal world coordinate. */
 export function computeSeafloorDepthAtX(
@@ -1896,19 +1974,23 @@ export function appendBathymetryTransition(
   nextIsBenthic: boolean,
   climbCloserDepth: number | null,
   travelRateMPerSec: number,
-  horizSpeedPxPerSec = 68
+  horizSpeedPxPerSec = 68,
+  pxPerMeter = 4.5
 ): BathymetryNode[] | null {
   if (currentFloorDepth === null && !nextIsBenthic) {
     return existing ? [...existing] : null;
   }
 
+  const endFloor = nextIsBenthic ? nextTargetDepth + 14 : OPEN_OCEAN_TRENCH_DEPTH;
   const startFloor =
     currentFloorDepth !== null
       ? Math.max(currentFloorDepth, fromDiverDepth + 14)
-      : Math.max(OPEN_OCEAN_TRENCH_DEPTH, fromDiverDepth + 120);
-  const endFloor = nextIsBenthic ? nextTargetDepth + 14 : OPEN_OCEAN_TRENCH_DEPTH;
+      : Math.min(OPEN_OCEAN_TRENCH_DEPTH, Math.max(fromDiverDepth + 110, endFloor + MAX_RISING_HEIGHT_M));
 
-  const nodes: BathymetryNode[] = existing && existing.length > 0 ? [...existing] : [];
+  // If the prior floor is already off-screen deep in pelagic water, start a fresh bounded slope cleanly
+  const startFreshFromPelagic = currentFloorDepth === null;
+  const nodes: BathymetryNode[] =
+    !startFreshFromPelagic && existing && existing.length > 0 ? [...existing] : [];
   const pushNode = (x: number, depth: number): void => {
     const prev = nodes[nodes.length - 1];
     if (!prev) {
@@ -1930,6 +2012,15 @@ export function appendBathymetryTransition(
   }
 
   const rate = Math.max(20, travelRateMPerSec);
+  const scalePx = Math.max(1, pxPerMeter);
+  const minRisingSpan = (startFloor: number, targetFloor: number): number =>
+    startFloor > targetFloor
+      ? ((startFloor - targetFloor) * scalePx * 1.5) / MAX_RISING_SLOPE_PX
+      : 0;
+  const minDropSpan = (startFloor: number, targetFloor: number): number =>
+    targetFloor > startFloor
+      ? ((targetFloor - startFloor) * scalePx * 1.5) / MAX_DROPOFF_SLOPE_PX
+      : 0;
 
   if (climbCloserDepth !== null) {
     // Two-leg transition: climb up to shallow waypoint first, then dive down to next stop
@@ -1939,12 +2030,16 @@ export function appendBathymetryTransition(
     const totalEndX = climbEndX + Math.max(180, tDive * horizSpeedPxPerSec);
 
     if (endFloor < startFloor) {
-      // Keep floor safely deep during the upward climb, then smoothly rise as the diver dives down
-      pushNode(climbEndX, Math.max(startFloor, fromDiverDepth + 20));
-      pushNode(totalEndX, endFloor);
+      // Keep floor safely deep during upward climb, then enforce bounded gentle rising grade
+      const holdDepth = Math.max(startFloor, fromDiverDepth + 20);
+      pushNode(climbEndX, holdDepth);
+      pushNode(Math.max(totalEndX, climbEndX + minRisingSpan(holdDepth, endFloor)), endFloor);
     } else {
-      // Shelf drops smoothly away during the climb into deeper open water / deeper shelf
-      pushNode(fromX + Math.max(160, (climbEndX - fromX) * 0.8), endFloor);
+      // Submarine canyon drop-off: steep but bounded wall into deeper shelf or 2 km abyss
+      const dropStartX = fromX + 40;
+      pushNode(dropStartX, startFloor);
+      const nominalDropEnd = fromX + Math.max(160, (climbEndX - fromX) * 0.8);
+      pushNode(Math.max(nominalDropEnd, dropStartX + minDropSpan(startFloor, endFloor)), endFloor);
     }
     return nodes;
   }
@@ -1953,15 +2048,15 @@ export function appendBathymetryTransition(
   const dx = Math.max(220, tTotal * horizSpeedPxPerSec);
 
   if (endFloor < startFloor) {
-    // Rising continental slope: delay ramp start by 30% of travel so smoothstep NEVER overtakes the climbing diver
-    const rampStartX = fromX + dx * 0.30;
-    const rampEndX = fromX + dx * 1.05;
+    // Rising continental slope: delay ramp start by 30% of travel and enforce <= MAX_RISING_SLOPE_PX
+    const rampStartX = fromX + dx * 0.3;
+    const rampEndX = Math.max(fromX + dx * 1.05, rampStartX + minRisingSpan(startFloor, endFloor));
     pushNode(rampStartX, startFloor);
     pushNode(rampEndX, endFloor);
   } else {
-    // Dropping off a continental shelf into a deeper shelf or open-ocean canyon: drop ahead of the diver
-    const dropStartX = fromX + dx * 0.05;
-    const dropEndX = fromX + dx * 0.72;
+    // Submarine canyon drop-off off a shelf edge: bounded <= MAX_DROPOFF_SLOPE_PX
+    const dropStartX = fromX + dx * 0.08;
+    const dropEndX = Math.max(fromX + dx * 0.72, dropStartX + minDropSpan(startFloor, endFloor));
     pushNode(dropStartX, startFloor);
     pushNode(dropEndX, endFloor);
   }
@@ -2121,4 +2216,147 @@ export function computeBenthicDiverTarget(
     effectiveFloorDepth,
     isLunging: lungeT > 0.08,
   };
+}
+
+/**
+ * Computes ventral photophore intensity (0..1) for twilight counter-illumination
+ * camouflage: peaks in the dim Twilight Zone (280-760 m) to match overhead light
+ * and dims again in pitch-black Midnight waters.
+ */
+export function computeCounterIlluminationIntensity(depthMeters: number): number {
+  if (depthMeters < 160) return 0.15;
+  if (depthMeters < 280) {
+    return 0.15 + ((depthMeters - 160) / 120) * 0.85;
+  }
+  if (depthMeters <= 760) return 1.0;
+  if (depthMeters < 1100) {
+    return 1.0 - ((depthMeters - 760) / 340) * 0.82;
+  }
+  return 0.18;
+}
+
+/**
+ * Computes spinning "burglar alarm" bioluminescence phase for startled deep-sea
+ * jellies (pinwheel rotation, pulsing shock rings, and smooth intensity envelope).
+ */
+export function computeBurglarAlarmPhase(
+  alarmTimer: number,
+  durationSec = 4.2
+): BurglarAlarmPhase {
+  if (alarmTimer <= 0 || durationSec <= 0) {
+    return { active: false, intensity: 0, spinRad: 0, ringRadiusScale: 1 };
+  }
+  const elapsed = Math.max(0, durationSec - alarmTimer);
+  const progress = Math.max(0, Math.min(1, elapsed / durationSec));
+  const rampIn = Math.min(1, elapsed / 0.22);
+  const fadeOut = Math.pow(1 - progress, 0.72);
+  return {
+    active: true,
+    intensity: Number((rampIn * fadeOut).toFixed(4)),
+    spinRad: elapsed * 8.5,
+    ringRadiusScale: 1 + ((elapsed % 0.85) / 0.85) * 1.65,
+  };
+}
+
+export const SPERM_WHALE_CODA_PATTERNS: readonly SpermWhaleCodaPattern[] = [
+  { name: 'Antarctic 3+2', label: '••• — ••', beatsSec: [0, 0.24, 0.48, 0.96, 1.2] },
+  { name: 'Southern 5R', label: '• • • • •', beatsSec: [0, 0.28, 0.56, 0.84, 1.12] },
+  { name: 'Polar 1+1+3', label: '• — • — •••', beatsSec: [0, 0.4, 0.8, 1.02, 1.24] },
+];
+
+/** Returns a deterministic clan coda rhythm pattern for two meeting Sperm Whales. */
+export function getSpermWhaleCodaPattern(seed: number): SpermWhaleCodaPattern {
+  const idx = Math.abs(Math.floor(Number.isFinite(seed) ? seed : 0)) % SPERM_WHALE_CODA_PATTERNS.length;
+  return SPERM_WHALE_CODA_PATTERNS[idx]!;
+}
+
+/**
+ * Computes calibrated vertical swim speed (m/s) for multi-prey repositioning legs,
+ * aligned with natural descent/ascent documentary pacing and smooth turnaround/arrival easing.
+ */
+export function computeRepositionVerticalRate(
+  diver: DiverSpecies,
+  deltaMeters: number,
+  goingUp: boolean,
+  legElapsedSec = 1
+): number {
+  const minRate = goingUp
+    ? diver === 'weddell'
+      ? 34
+      : diver === 'seal' || diver === 'narwhal'
+        ? 42
+        : 46
+    : diver === 'weddell'
+      ? 28
+      : diver === 'seal' || diver === 'narwhal'
+        ? 36
+        : 40;
+  const maxRate = goingUp
+    ? diver === 'weddell'
+      ? 48
+      : diver === 'seal' || diver === 'narwhal'
+        ? 62
+        : 66
+    : diver === 'weddell'
+      ? 42
+      : diver === 'seal' || diver === 'narwhal'
+        ? 54
+        : 58;
+
+  const distFrac = Math.max(0, Math.min(1, deltaMeters / 700));
+  const cruiseRate = minRate + (maxRate - minRate) * distFrac;
+  const accelEase = 0.35 + 0.65 * Math.max(0, Math.min(1, legElapsedSec / 0.75));
+  const arriveEase =
+    deltaMeters < 45 ? 0.42 + 0.58 * Math.max(0, deltaMeters / 45) : 1;
+
+  return Number((cruiseRate * accelEase * arriveEase).toFixed(2));
+}
+
+/**
+ * Computes X-Ray overlay opacity (0..1) revealing the Antarctic Icefish's
+ * transparent, hemoglobin-free blood and clear pale-blue heart when X-Ray is ON.
+ */
+export function computeIcefishXrayAlpha(
+  xrayMode: boolean,
+  distPx: number,
+  revealRadiusPx = 360
+): number {
+  if (!xrayMode) return 0;
+  const clamped = Math.max(0, Math.min(1, distPx / Math.max(1, revealRadiusPx)));
+  return Number((0.38 + 0.62 * (1 - clamped)).toFixed(4));
+}
+
+/**
+ * Returns the desired magnification scale (`2.0` vs `1.0`) for inspecting the hero
+ * diver's X-Ray internal organs while paused and hovered.
+ */
+export function computeHeroInspectTargetZoom(
+  paused: boolean,
+  xrayMode: boolean,
+  hoveredKind: HoveredTarget['kind'] | null,
+  inspectLatched = false
+): number {
+  if (paused && xrayMode && (hoveredKind === 'hero' || inspectLatched)) {
+    return 2.0;
+  }
+  return 1.0;
+}
+
+/**
+ * Smoothly eases hero X-Ray inspection zoom between `1.0` and `2.0` per frame.
+ */
+export function stepHeroInspectZoom(
+  currentZoom: number,
+  targetZoom: number,
+  dtSec: number
+): number {
+  const safeCur = Math.max(1, Math.min(2, currentZoom));
+  const safeTarget = Math.max(1, Math.min(2, targetZoom));
+  if (Math.abs(safeTarget - safeCur) < 0.005) {
+    return safeTarget;
+  }
+  const dt = Math.max(0, Math.min(0.1, dtSec));
+  const alpha = 1 - Math.exp(-dt * 9.5);
+  const next = safeCur + (safeTarget - safeCur) * alpha;
+  return Math.abs(safeTarget - next) < 0.005 ? safeTarget : next;
 }

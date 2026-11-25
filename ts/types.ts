@@ -202,6 +202,21 @@ export interface CreatureInstance {
   evadeUrgency?: number;  // Smoothed active corridor-evasion intensity (0..1)
   visualPitch?: number;   // Smoothed clamped swim pitch angle in radians (-0.55..0.55)
   frozenProgress?: number; // 0..1 encasement halo during Antarctic Brinicle episode
+  alarmTimer?: number;    // 0..4.2s bioluminescent "burglar alarm" flash ring countdown
+  codaGlow?: number;      // 0..1 golden forehead acoustic glow during Sperm Whale coda exchange
+}
+
+export interface BurglarAlarmPhase {
+  active: boolean;
+  intensity: number;
+  spinRad: number;
+  ringRadiusScale: number;
+}
+
+export interface SpermWhaleCodaPattern {
+  name: string;
+  label: string;
+  beatsSec: readonly number[];
 }
 
 export interface EpisodeHazard {
@@ -287,6 +302,7 @@ export interface SonarWave {
   maxRadius: number;
   speed: number;
   isBuzz: boolean;
+  isCoda?: boolean;
 }
 
 export interface Particle {
@@ -345,6 +361,7 @@ export interface SimulationState {
   caughtPreyThisTrip: PreyItem[];
   diveTraceDepths: number[];
   hoveredTarget: HoveredTarget | null;
+  heroInspectZoom?: number;
   isSleepDive: boolean;
   sleepDepth: number;
   episode: EpisodeState | null;
