@@ -1,6 +1,6 @@
 # 🐋 DeepForagers — Polar Ocean Explorer
 
-**DeepForagers** is an interactive polar ocean exhibit spanning Earth's frozen extremes—from sea-ice shelves down to abyssal volcanic vents across Antarctic and Arctic oceans—through two experiences: follow four polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Rare Ocean Episodes**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`) and **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`!), alongside **35 discoverable species** in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(Planned future episodes are archived in [FUTURE_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/FUTURE_EPISODES.md), and backend endpoints are documented in [API.md](file:///home/vijay/work/Antigravity/DeepForagers/API.md).)*
+**DeepForagers** is an interactive polar ocean exhibit spanning Earth's frozen extremes—from sea-ice shelves down to abyssal volcanic vents across Antarctic and Arctic oceans—through two experiences: follow four polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Rare Ocean Episodes**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`) and **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`!), alongside **35 discoverable species** in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(Planned future episodes are archived in [plans/FUTURE_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md), and backend endpoints are documented in [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md).)*
 
 ---
 
@@ -111,7 +111,7 @@ npm run build && node --env-file-if-exists=.env dist-server/server.js &
 Once the server is running, open your web browser and go to:
 
 - **Default URL:** `http://localhost:8123/`
-- **Health Endpoint:** `http://localhost:8123/api/health` (see [API.md](file:///home/vijay/work/Antigravity/DeepForagers/API.md) for full endpoint documentation)
+- **Health Endpoint:** `http://localhost:8123/api/health` (see [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for full endpoint documentation)
 - *(If you chose another port, e.g., `8124`, open `http://localhost:8124/`.)*
 
 Choose your experience on the landing dock (**Polar Deep Divers** with diver + dive profile, or **Rare Ocean Episodes** like **Antarctic Brinicle** and **Black Smokers & Yeti Crabs**), then click **Begin Ocean Adventure**!
@@ -160,8 +160,13 @@ DeepForagers/
 ├── tsconfig.sw.json      # Strict Service Worker TypeScript config (ts/sw.ts -> dist/sw.js)
 ├── tsconfig.test.json    # TypeScript config for unit & server tests (tests/ -> dist-test/)
 ├── REQUIREMENTS.md       # Full scientific, ocean-depth, PWA, and animation specification
-├── API.md                # Backend /api/health and SSE /api/chat API documentation
 ├── README.md             # Setup, build, test, server commands, and shortcuts
+├── plans/                # API reference, episode roadmaps, and architecture review docs
+│   ├── API.md            # Backend /api/health and SSE /api/chat API documentation
+│   ├── FUTURE_EPISODES.md
+│   ├── ALREADY-IMPLEMENTED_EPISODES.md
+│   ├── Claude_code_review_feedback_1.md
+│   └── Carbon_meta_critique_of_claude_code_feedback.md
 ├── icons/                # SVG, PNG, maskable, and Apple touch app icons
 ├── fonts/                # Locally bundled Outfit & Plus Jakarta Sans .woff2 fonts
 ├── audio/                # Pre-generated Gemini TTS documentary narration (.wav)

@@ -1,6 +1,6 @@
 # DeepForagers — Already-Implemented Ideas & Features
 
-This archive holds platform and AI experience ideas graduated from [FUTURE_EPISODES.md](file:///home/vijay/work/Antigravity/DeepForagers/FUTURE_EPISODES.md) once implemented and verified in DeepForagers.
+This archive holds platform and AI experience ideas graduated from [plans/FUTURE_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md) once implemented and verified in DeepForagers.
 
 ---
 
@@ -26,7 +26,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 3. **HUD Layout Coordination**: While the bottom-right Gemini drawer is open, temporarily hide/dim `.hud-right` (`mission-card`), `.story-dock`, and `#fact-popup` so overlays never collide or clip on smaller viewports.
 
 #### Implemented In
-- Unified Node.js proxy & strict static allowlist: [`ts/server.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/server.ts), [`API.md`](file:///home/vijay/work/Antigravity/DeepForagers/API.md)
+- Unified Node.js proxy & strict static allowlist: [`ts/server.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/server.ts), [`plans/API.md`](file:///home/antigravity_users/work/DeepForagers/plans/API.md)
 - Shared grounding, starter chips, validation & rate limiter: [`ts/chatContext.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/chatContext.ts)
 - Frontend SSE streaming client & UI: [`ts/chatClient.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/chatClient.ts), [`ts/renderer.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/renderer.ts) (`renderEntityPortrait`), [`ts/app.ts`](file:///home/vijay/work/Antigravity/DeepForagers/ts/app.ts), [`index.html`](file:///home/vijay/work/Antigravity/DeepForagers/index.html), [`styles.css`](file:///home/vijay/work/Antigravity/DeepForagers/styles.css)
 - Automated unit & HTTP/SSE tests: [`tests/chat.test.ts`](file:///home/vijay/work/Antigravity/DeepForagers/tests/chat.test.ts)
