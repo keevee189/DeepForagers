@@ -1700,6 +1700,83 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
       `Fish clipped local bathymetry slope: depth=${swimmer.depth}, localFloor=${floorUnderFish}`
     );
   });
+
+  it('truncates stale canyon drop-off nodes when transitioning pelagic -> benthic so Stop 3 lands on its own shelf', () => {
+    // Reproduces the 3-stop recording sequence:
+    // Stop 1 benthic (707m) -> Stop 2 pelagic (475m) -> Stop 3 benthic (700m, climb=260m)
+    const rate12 = Math.max(48, Math.min(135, Math.abs(475 - 707) * 0.44 + 44));
+    const afterStop1To2 = appendBathymetryTransition(
+      [{ x: 0, depth: 721 }],
+      1100,
+      707,
+      721,
+      475,
+      false,
+      null,
+      rate12,
+      68,
+      4.5
+    );
+    assert.ok(afterStop1To2);
+
+    const floorAt1900 = computeBathymetryBaseDepthAtX(afterStop1To2, OPEN_OCEAN_TRENCH_DEPTH, 1900);
+    const rate23 = Math.max(48, Math.min(135, Math.abs(260 - 481) * 0.44 + 44));
+    const afterStop2To3 = appendBathymetryTransition(
+      afterStop1To2,
+      1900,
+      481,
+      floorAt1900,
+      700,
+      true,
+      260,
+      rate23,
+      135,
+      4.5
+    );
+    assert.ok(afterStop2To3 && afterStop2To3.length >= 4);
+
+    // Strictly monotonic X across all nodes
+    for (let i = 1; i < afterStop2To3.length; i++) {
+      assert.ok(
+        afterStop2To3[i]!.x > afterStop2To3[i - 1]!.x,
+        `Non-monotonic node X at ${i}: ${afterStop2To3[i - 1]!.x} -> ${afterStop2To3[i]!.x}`
+      );
+    }
+
+    const shelfCrestX = afterStop2To3[afterStop2To3.length - 1]!.x;
+    assert.ok(shelfCrestX < 5000, `Expected Stop 3 shelf crest near 1900..3500px, got ${shelfCrestX}`);
+    assert.equal(Math.round(afterStop2To3[afterStop2To3.length - 1]!.depth), 714);
+    assert.ok(
+      Math.abs(computeBathymetryBaseDepthAtX(afterStop2To3, OPEN_OCEAN_TRENCH_DEPTH, shelfCrestX) - 714) < 1
+    );
+    assert.ok(
+      Math.abs(computeBathymetryBaseDepthAtX(afterStop2To3, OPEN_OCEAN_TRENCH_DEPTH, shelfCrestX + 265) - 714) < 1
+    );
+
+    const slopes = computeBathymetryMaxSlopesPx(afterStop2To3, 4.5);
+    assert.ok(slopes.maxRisingSlopePx <= MAX_RISING_SLOPE_PX + 1e-6);
+    assert.ok(slopes.maxDropoffSlopePx <= MAX_DROPOFF_SLOPE_PX + 1e-6);
+
+    // Mid-canyon truncation past smoothstep inflection (x = 9500) also preserves bounded slopes and lands at 714m
+    const floorAt9500 = computeBathymetryBaseDepthAtX(afterStop1To2, OPEN_OCEAN_TRENCH_DEPTH, 9500);
+    const midCanyonNodes = appendBathymetryTransition(
+      afterStop1To2,
+      9500,
+      481,
+      floorAt9500,
+      700,
+      true,
+      260,
+      rate23,
+      135,
+      4.5
+    );
+    assert.ok(midCanyonNodes);
+    const midSlopes = computeBathymetryMaxSlopesPx(midCanyonNodes, 4.5);
+    assert.ok(midSlopes.maxRisingSlopePx <= MAX_RISING_SLOPE_PX + 1e-6);
+    assert.ok(midSlopes.maxDropoffSlopePx <= MAX_DROPOFF_SLOPE_PX + 1e-6);
+    assert.equal(Math.round(midCanyonNodes[midCanyonNodes.length - 1]!.depth), 714);
+  });
 });
 
 describe('Documentary Voiceover Narration & Audio Ducking', () => {

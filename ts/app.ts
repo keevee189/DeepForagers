@@ -3931,7 +3931,7 @@ export class SpermWhaleApp {
     const shelfCrestX = approachingShelf
       ? s.bathymetry![s.bathymetry!.length - 1]!.x
       : -Infinity;
-    const horizSpeed = approachingShelf && w.x < shelfCrestX - 100 ? 165 : 68;
+    const horizSpeed = approachingShelf && w.x < shelfCrestX - 100 ? 135 : 68;
     w.x += horizSpeed * dt;
     const targetCamX = Math.max(0, w.x - centerX);
     s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
