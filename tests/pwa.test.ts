@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,7 @@ import {
   AUDIO_CACHE,
   SHELL_CACHE,
   SHELL_PRECACHE_URLS,
+  canIgnoreShellSearch,
   classifySwRequest,
   isCurrentCacheName,
   shouldReloadForBuildVersion,
@@ -72,6 +74,57 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
     assert.equal(shouldReloadForBuildVersion('100', ''), false);
     assert.equal(shouldReloadForBuildVersion('100', ' 100 '), false);
     assert.equal(shouldReloadForBuildVersion('100', '101'), true);
+  });
+
+  it('guards { ignoreSearch: true } so versioned ?v= requests never match stale cache entries online', () => {
+    assert.equal(canIgnoreShellSearch('/styles.css?v=30'), false);
+    assert.equal(canIgnoreShellSearch('https://example.com/dist/app.js?v=45'), false);
+    assert.equal(canIgnoreShellSearch('/styles.css?foo=1&v=2'), false);
+    assert.equal(canIgnoreShellSearch('/styles.css'), true);
+    assert.equal(canIgnoreShellSearch('/dist/app.js'), true);
+    assert.equal(canIgnoreShellSearch('/styles.css?utm=test'), true);
+  });
+
+  it('keeps SHELL_PRECACHE_URLS in exact parity with all compiled browser modules in dist/', () => {
+    const distDir = path.join(REPO_ROOT, 'dist');
+    const compiledModules: string[] = [];
+
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (entry.isFile() && entry.name.endsWith('.js')) {
+          const relPosix = path.relative(REPO_ROOT, full).split(path.sep).join('/');
+          const webPath = `/${relPosix}`;
+          if (webPath !== '/dist/sw.js') {
+            compiledModules.push(webPath);
+          }
+        }
+      }
+    };
+
+    walk(distDir);
+    assert.ok(compiledModules.length > 0, 'Expected compiled browser modules under dist/');
+
+    const precachedDistPaths = new Set(
+      SHELL_PRECACHE_URLS.map((u) => u.split('?')[0]!).filter((u) => u.startsWith('/dist/'))
+    );
+    const compiledSet = new Set(compiledModules);
+
+    const missingFromPrecache = compiledModules.filter((m) => !precachedDistPaths.has(m));
+    assert.deepEqual(
+      missingFromPrecache,
+      [],
+      `Compiled dist/ modules missing from SHELL_PRECACHE_URLS: ${missingFromPrecache.join(', ')}`
+    );
+
+    const staleInPrecache = [...precachedDistPaths].filter((p) => !compiledSet.has(p));
+    assert.deepEqual(
+      staleInPrecache,
+      [],
+      `Stale /dist/ entries in SHELL_PRECACHE_URLS with no compiled file: ${staleInPrecache.join(', ')}`
+    );
   });
 });
 

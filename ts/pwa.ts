@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v23';
+export const SHELL_CACHE = 'deepforagers-shell-v24';
 export const AUDIO_CACHE = 'deepforagers-audio-v1';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
@@ -85,6 +85,20 @@ export function classifySwRequest(input: SwClassifyInput): SwRouteStrategy {
 /** Returns true if a CacheStorage key matches the active shell or audio cache version. */
 export function isCurrentCacheName(name: string): boolean {
   return name === SHELL_CACHE || name === AUDIO_CACHE;
+}
+
+/**
+ * Returns true when a shell cache lookup may fall back to `{ ignoreSearch: true }`.
+ * Requests carrying an explicit `?v=` cache-busting query param must match exact URLs
+ * online so bumped CSS/JS versions never serve stale cached assets.
+ */
+export function canIgnoreShellSearch(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl, 'http://localhost');
+    return !parsed.searchParams.has('v');
+  } catch {
+    return false;
+  }
 }
 
 /**

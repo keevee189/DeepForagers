@@ -8,7 +8,7 @@
 
 ## Tier 1 — Tiny / Very Low Complexity *(Minutes Each)*
 
-- [ ] **1. Service Worker `?v=` Cache Fix + `dist/` Precache Parity Test** *(~25 LOC)*
+- [x] **1. Service Worker `?v=` Cache Fix + `dist/` Precache Parity Test** *(~25 LOC)*
   - **Files**: `ts/pwa.ts`, `ts/sw.ts`, `tests/pwa.test.ts`
   - **Scope**: Guard `{ ignoreSearch: true }` in `handleShell` so versioned `?v=` requests never match stale cached CSS/JS, bump `SHELL_CACHE`, and add an automated test checking every compiled browser module in `dist/` is listed in `SHELL_PRECACHE_URLS`.
 

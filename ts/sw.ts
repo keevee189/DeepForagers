@@ -11,6 +11,7 @@ import {
   AUDIO_CACHE,
   SHELL_CACHE,
   SHELL_PRECACHE_URLS,
+  canIgnoreShellSearch,
   classifySwRequest,
   isCurrentCacheName,
 } from './pwa.js';
@@ -91,7 +92,10 @@ async function handleAudio(request: Request): Promise<Response> {
  */
 async function handleShell(request: Request): Promise<Response> {
   const cache = await caches.open(SHELL_CACHE);
-  const cached = (await cache.match(request)) ?? (await cache.match(request, { ignoreSearch: true }));
+  const allowIgnoreSearch = canIgnoreShellSearch(request.url);
+  const cached =
+    (await cache.match(request)) ??
+    (allowIgnoreSearch ? await cache.match(request, { ignoreSearch: true }) : undefined);
 
   const refreshPromise = fetch(request)
     .then(async (networkResponse) => {
@@ -108,7 +112,9 @@ async function handleShell(request: Request): Promise<Response> {
   }
 
   const fresh = await refreshPromise;
-  return fresh ?? Response.error();
+  if (fresh) return fresh;
+  const offlineFallback = await cache.match(request, { ignoreSearch: true });
+  return offlineFallback ?? Response.error();
 }
 
 sw.addEventListener('fetch', (event: FetchEvent) => {
