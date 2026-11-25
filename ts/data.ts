@@ -2025,6 +2025,67 @@ export function computeBathymetryBaseDepthAtX(
   return last.depth;
 }
 
+/** Shared horizontal cruise speed (px/s) when approaching a rising benthic shelf during repositioning. */
+export const SHELF_APPROACH_SPEED_PX = 135;
+
+/**
+ * Smoothly enforces seafloor belly clearance with a bounded upward climb rate so rising terrain
+ * never teleports a diver upward in a single frame.
+ */
+export function applySafeFloorClearance(
+  currentDepth: number,
+  maxSafeDepth: number,
+  dt: number,
+  maxClimbRateMPerSec = 90
+): number {
+  if (currentDepth <= maxSafeDepth) {
+    return currentDepth;
+  }
+  const maxClimb = Math.max(0, maxClimbRateMPerSec * Math.max(0, dt));
+  return Math.max(maxSafeDepth, currentDepth - maxClimb);
+}
+
+/** Returns the horizontal mouth/capture offset (px forward of diver center) for hunting alignment. */
+export function getDiverMouthOffset(diver: DiverSpecies): number {
+  switch (diver) {
+    case 'weddell':
+      return 68;
+    case 'seal':
+      return 76;
+    case 'narwhal':
+      return 145;
+    case 'whale':
+      return 102;
+  }
+}
+
+/** Returns species- and pole-accurate story banner text when a hunting catch completes. */
+export function getCatchCompleteStoryText(diver: DiverSpecies, hasMoreStops: boolean): string {
+  if (hasMoreStops) {
+    switch (diver) {
+      case 'seal':
+        return 'Gulped down cleanly! Still packed with blood-stored oxygen, our bull elephant seal sets off to track a different prey species before returning for air!';
+      case 'weddell':
+        return 'Snapped up cleanly under the fast ice! With spleen-stored red blood cells fueling her dive, our Weddell seal glides onward to hunt another prey species before surfacing!';
+      case 'narwhal':
+        return 'Stunned with a tusk tap and vacuum-gulped! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!';
+      case 'whale':
+        return 'Swallowed whole with reverse-suction! With plenty of muscle-stored oxygen left, our bull whale scans for another meal before surfacing!';
+    }
+  }
+
+  switch (diver) {
+    case 'seal':
+      return 'Feast complete! Now our negatively buoyant bull elephant seal kicks his twin rear flippers steadily to swim back up toward the Antarctic sea ice!';
+    case 'weddell':
+      return 'Hunt complete beneath the Antarctic fast ice! Now our Weddell seal arcs smoothly upward toward her frozen breathing hole!';
+    case 'narwhal':
+      return 'Arctic feast complete! Now our tusked narwhal turns gracefully upward toward the sunlit pack-ice lead for fresh air!';
+    case 'whale':
+      return 'Final catch swallowed whole! Time to warm up and glide all the way back to the Antarctic surface!';
+  }
+}
+
 /** Exact contiguous seafloor depth (meters, including subtle micro-ridge) at worldX. */
 export function computeBathymetryDepthAtX(
   nodes: readonly BathymetryNode[] | null | undefined,

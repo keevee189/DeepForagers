@@ -13,7 +13,9 @@ import {
   WHALE_ADAPTATIONS,
   WILDLIFE_CATALOG,
   OPEN_OCEAN_TRENCH_DEPTH,
+  SHELF_APPROACH_SPEED_PX,
   appendBathymetryTransition,
+  applySafeFloorClearance,
   buildDiveProfilePoints,
   computeBathymetryBaseDepthAtX,
   computeBathymetryDepthAtX,
@@ -53,7 +55,9 @@ import {
   computeWeddellTargetBpm,
   computeWeddellTrillStatus,
   computeWhiskerTracking,
+  getCatchCompleteStoryText,
   getDiverBellyClearanceMeters,
+  getDiverMouthOffset,
   getNegativeBuoyancyThreshold,
   getSpermWhaleCodaPattern,
   SPERM_WHALE_CODA_PATTERNS,
@@ -1919,6 +1923,43 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
     assert.ok(midSlopes.maxRisingSlopePx <= MAX_RISING_SLOPE_PX + 1e-6);
     assert.ok(midSlopes.maxDropoffSlopePx <= MAX_DROPOFF_SLOPE_PX + 1e-6);
     assert.equal(Math.round(midCanyonNodes[midCanyonNodes.length - 1]!.depth), 714);
+  });
+
+  it('bounds single-frame floor clearance climbs and fixes Weddell/Narwhal hunt offsets and story copy', () => {
+    assert.equal(SHELF_APPROACH_SPEED_PX, 135);
+
+    // No-op when safely above seafloor clearance ceiling
+    assert.equal(applySafeFloorClearance(480, 500, 1 / 60), 480);
+
+    // Bounds upward recovery per frame rather than snapping instantly
+    const step1 = applySafeFloorClearance(520, 500, 1 / 60, 90);
+    assert.ok(step1 > 518 && step1 < 520, `expected bounded 1-frame climb (~1.5m), got ${step1}`);
+
+    // Converges smoothly onto maxSafeDepth without overshooting
+    let d = 520;
+    for (let i = 0; i < 30; i++) {
+      d = applySafeFloorClearance(d, 500, 1 / 60, 90);
+    }
+    assert.equal(d, 500);
+
+    // Species-accurate mouth offsets
+    assert.equal(getDiverMouthOffset('weddell'), 68);
+    assert.equal(getDiverMouthOffset('seal'), 76);
+    assert.equal(getDiverMouthOffset('whale'), 102);
+    assert.equal(getDiverMouthOffset('narwhal'), 145);
+
+    // Species- and pole-accurate catch-complete story text
+    for (const diver of ['whale', 'seal', 'weddell', 'narwhal'] as const) {
+      const more = getCatchCompleteStoryText(diver, true);
+      const final = getCatchCompleteStoryText(diver, false);
+      assert.ok(more.length > 30 && final.length > 30);
+      if (diver !== 'whale') {
+        assert.ok(!more.toLowerCase().includes('whale') && !final.toLowerCase().includes('whale'));
+      }
+      if (diver === 'narwhal') {
+        assert.ok(more.includes('Arctic') && final.includes('Arctic') && !final.includes('Antarctic'));
+      }
+    }
   });
 });
 

@@ -16,7 +16,9 @@ import {
   WEDDELL_DESCENT_MILESTONES,
   NARWHAL_DESCENT_MILESTONES,
   OPEN_OCEAN_TRENCH_DEPTH,
+  SHELF_APPROACH_SPEED_PX,
   appendBathymetryTransition,
+  applySafeFloorClearance,
   buildDiveProfilePoints,
   computeBathymetryBaseDepthAtX,
   computeBenthicDiverTarget,
@@ -46,7 +48,9 @@ import {
   computeWeddellTargetBpm,
   computeWeddellTrillStatus,
   computeWhiskerTracking,
+  getCatchCompleteStoryText,
   getDiverInteraction,
+  getDiverMouthOffset,
   getNegativeBuoyancyThreshold,
   getPreyCatalogForDiver,
   getSpermWhaleCodaPattern,
@@ -3736,7 +3740,7 @@ export class SpermWhaleApp {
           s.seafloorDepth,
           this.pxPerMeter
         );
-        w.depth = Math.min(w.depth, floorGuard.maxSafeDepth);
+        w.depth = applySafeFloorClearance(w.depth, floorGuard.maxSafeDepth, dt);
       }
       w.swimFreq = isNarwhal ? 3.2 : isWeddell ? 2.8 : isSeal ? 2.4 : 3.0;
     }
@@ -4023,7 +4027,7 @@ export class SpermWhaleApp {
     const shelfCrestX = approachingShelf
       ? s.bathymetry![s.bathymetry!.length - 1]!.x
       : -Infinity;
-    const horizSpeed = approachingShelf && w.x < shelfCrestX - 100 ? 135 : 68;
+    const horizSpeed = approachingShelf && w.x < shelfCrestX - 100 ? SHELF_APPROACH_SPEED_PX : 68;
     w.x += horizSpeed * dt;
     const targetCamX = Math.max(0, w.x - centerX);
     s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
@@ -4045,7 +4049,7 @@ export class SpermWhaleApp {
         s.seafloorDepth,
         this.pxPerMeter
       );
-      w.depth = Math.min(w.depth, floorGuard.maxSafeDepth);
+      w.depth = applySafeFloorClearance(w.depth, floorGuard.maxSafeDepth, dt);
     }
     w.angle += (targetPitch - w.angle) * Math.min(1, dt * 3.5);
     w.swimFreq = isSeal ? 4.4 : 3.4;
@@ -4351,7 +4355,7 @@ export class SpermWhaleApp {
       }
     }
 
-    const mouthOffset = isSeal ? 76 : 102;
+    const mouthOffset = getDiverMouthOffset(s.diver);
     const stage2Start = struggleLevel === 'none' ? 0.76 : 0.72;
     const stage3At = struggleLevel === 'none' ? 0.88 : 0.90;
 
@@ -4419,7 +4423,7 @@ export class SpermWhaleApp {
         const maxHuntStep = 55 * dt;
         const rawStep = (benthic.targetDepth - w.depth) * Math.min(1, dt * 3.8);
         w.depth += Math.max(-maxHuntStep, Math.min(maxHuntStep, rawStep));
-        w.depth = Math.min(w.depth, benthic.maxSafeDepth);
+        w.depth = applySafeFloorClearance(w.depth, benthic.maxSafeDepth, dt);
 
         const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
         const targetAngle = Math.max(
@@ -4449,7 +4453,7 @@ export class SpermWhaleApp {
             s.seafloorDepth,
             this.pxPerMeter
           );
-          w.depth = Math.min(w.depth, pelagicFloorGuard.maxSafeDepth);
+          w.depth = applySafeFloorClearance(w.depth, pelagicFloorGuard.maxSafeDepth, dt);
         }
 
         const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
@@ -4519,7 +4523,7 @@ export class SpermWhaleApp {
           s.seafloorDepth,
           this.pxPerMeter
         );
-        w.depth = Math.min(w.depth, benthicGuard.maxSafeDepth);
+        w.depth = applySafeFloorClearance(w.depth, benthicGuard.maxSafeDepth, dt);
         w.angle = Math.max(-0.18, Math.min(0.22, w.angle));
         prey.depth = Math.min(
           prey.depth,
@@ -4565,13 +4569,7 @@ export class SpermWhaleApp {
         '🎉',
         hasMoreStops ? `CATCH ${caughtSoFar} OF ${totalStops} COMPLETE!` : 'FINAL CATCH COMPLETE!',
         `Got the ${s.targetPreyData.name}!`,
-        hasMoreStops
-          ? (isSeal
-            ? 'Gulped down cleanly! Still packed with blood-stored oxygen, our bull elephant seal sets off to track a different prey species before returning for air!'
-            : 'Swallowed whole with reverse-suction! With plenty of muscle-stored oxygen left, our bull whale scans for another meal before surfacing!')
-          : (isSeal
-            ? 'Feast complete! Now our negatively buoyant bull elephant seal kicks his twin rear flippers steadily to swim back up toward the Antarctic sea ice!'
-            : 'Final catch swallowed whole! Time to warm up and glide all the way back to the Antarctic surface!')
+        getCatchCompleteStoryText(s.diver, hasMoreStops)
       );
     } else {
       if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
@@ -4586,7 +4584,7 @@ export class SpermWhaleApp {
           this.pxPerMeter
         );
         w.depth += (cruiseGuard.maxSafeDepth - w.depth) * Math.min(1, dt * 3.0);
-        w.depth = Math.min(w.depth, cruiseGuard.maxSafeDepth);
+        w.depth = applySafeFloorClearance(w.depth, cruiseGuard.maxSafeDepth, dt);
         w.angle += (cruiseGuard.targetPitchRad - w.angle) * Math.min(1, dt * 4);
       } else {
         w.angle += (0 - w.angle) * Math.min(1, dt * 4);
@@ -4625,7 +4623,7 @@ export class SpermWhaleApp {
           nextStop.preyData.habitat === 'benthic',
           nextStop.climbCloserDepth,
           estTravelRate,
-          nextStop.preyData.habitat === 'benthic' ? 135 : 68,
+          nextStop.preyData.habitat === 'benthic' ? SHELF_APPROACH_SPEED_PX : 68,
           this.pxPerMeter
         );
         if (s.bathymetry && s.bathymetry.length > 0) {

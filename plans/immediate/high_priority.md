@@ -12,7 +12,7 @@
   - **Files**: `ts/narrator.ts`, `tests/simulation.test.ts`
   - **Scope**: Stop caching `null` when `AudioContext` isn't ready or on transient network errors (only cache permanent HTTP `404` misses), deduplicate concurrent fetches, and block `standard` cues from preempting in-flight `major` cues.
 
-- [ ] **6. Bounded Floor-Clearance Steering + Weddell/Narwhal Hunt Fixes** *(~80 LOC)*
+- [x] **6. Bounded Floor-Clearance Steering + Weddell/Narwhal Hunt Fixes** *(~80 LOC)*
   - **Files**: `ts/data.ts`, `ts/app.ts`, `tests/simulation.test.ts`
   - **Scope**: Share `SHELF_APPROACH_SPEED_PX`, replace instant `w.depth = Math.min(w.depth, maxSafeDepth)` snaps with bounded `applySafeFloorClearance()`, fix Weddell/Narwhal `mouthOffset` and catch-complete story text, and add unit tests.
 
