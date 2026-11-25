@@ -297,6 +297,15 @@ function requireElement<T extends Element>(id: string): T {
   return el as unknown as T;
 }
 
+/** Returns true when two optional canvas hover targets refer to the same entity. */
+function sameHoveredTarget(a: HoveredTarget | null, b: HoveredTarget | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind === 'creature' && b.kind === 'creature') return a.creatureId === b.creatureId;
+  if (a.kind === 'episode_feature' && b.kind === 'episode_feature') return a.featureId === b.featureId;
+  return true;
+}
+
 export class SpermWhaleApp {
   private readonly canvas: HTMLCanvasElement;
   private readonly renderer: OceanRenderer;
@@ -352,6 +361,13 @@ export class SpermWhaleApp {
   private tripMaxProgressPct = 0;
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
+  private renderDirty = true;
+  private hudDirty = true;
+  private readonly hudCache = new Map<string, string>();
+  private cachedTraceRef: readonly number[] | null = null;
+  private cachedTraceLen = -1;
+  private cachedTraceLast = Number.NaN;
+  private cachedTracePoints = '0,100 100,100';
   private speedMultiplier = 1;
   private readonly speeds: readonly number[] = [1, 1.5, 2];
   private speedIdx = 0;
@@ -751,6 +767,7 @@ export class SpermWhaleApp {
       if (this.state.phase === 'IDLE') {
         this.state.whale.x = this.renderer.width * 0.5;
       }
+      this._markDirty(false);
     });
 
     const diverButtons = document.querySelectorAll<HTMLButtonElement>('.diver-btn');
@@ -761,6 +778,7 @@ export class SpermWhaleApp {
         this._applyDiverUI(diver);
         if (!this.started) {
           this.state.diver = diver;
+          this._markDirty(true);
         }
       });
     });
@@ -858,6 +876,7 @@ export class SpermWhaleApp {
       }
       this._refreshXrayButtonLabel();
       this.dom.btnXray.classList.toggle('active-toggle', this.state.xrayMode);
+      this._markDirty(false);
     });
 
     this.dom.btnSound.addEventListener('click', () => {
@@ -982,6 +1001,8 @@ export class SpermWhaleApp {
     this.canvas.addEventListener('mousemove', (e: MouseEvent) => {
       const rect = this.canvas.getBoundingClientRect();
       const hit = this._hitTestCanvas(e.clientX - rect.left, e.clientY - rect.top);
+      const prevHover = this.state.hoveredTarget;
+      const prevLatched = this.heroInspectLatched;
       this.state.hoveredTarget = hit;
       if (hit?.kind === 'hero') {
         this.lastHeroHoverMs = performance.now();
@@ -1007,15 +1028,22 @@ export class SpermWhaleApp {
           this.heroInspectLatched = false;
         }
       }
+      if (!sameHoveredTarget(prevHover, hit) || prevLatched !== this.heroInspectLatched) {
+        this._markDirty(false);
+      }
       this.canvas.classList.toggle('can-click', hit !== null);
     });
 
     this.canvas.addEventListener('mouseleave', () => {
+      const hadHover = this.state.hoveredTarget !== null || this.heroInspectLatched;
       this.state.hoveredTarget = null;
       if (this.pausedByHeroHover && !this.pausedByFactPopup && !this.pausedByGeminiDrawer) {
         this.pausedByHeroHover = false;
         this.heroInspectLatched = false;
         this._setPaused(false);
+      }
+      if (hadHover) {
+        this._markDirty(false);
       }
       this.canvas.classList.remove('can-click');
     });
@@ -1269,6 +1297,7 @@ export class SpermWhaleApp {
     }
     this.dom.playPauseIcon.innerHTML = iconHtml(flag ? 'play' : 'pause');
     this.dom.playPauseLabel.textContent = flag ? 'Play' : 'Pause';
+    this._markDirty(true);
   }
 
   /** Dispatches a documentary voiceover cue through `DocumentaryNarrator` respecting pause and speed gates. */
@@ -1460,6 +1489,7 @@ export class SpermWhaleApp {
           ? 'launch_seal'
           : 'launch_whale';
     this._narrate(launchCue);
+    this._markDirty(true);
   }
 
   /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, or `whalefall`). */
@@ -1619,6 +1649,7 @@ export class SpermWhaleApp {
     this._syncMissionHUD();
     this._syncEpisodeProgressBar();
     this._announceEpisodeChapter(0);
+    this._markDirty(true);
   }
 
   /** Populates the specialized wildlife cast for a Rare Ocean Episode anchored around `anchorX`. */
@@ -2457,10 +2488,14 @@ export class SpermWhaleApp {
       this._setPaused(true);
       this.pausedByFactPopup = true;
     }
+    const prevLatched = this.heroInspectLatched;
     if (data.entityKind === 'diver' && this.state.xrayMode) {
       this.heroInspectLatched = true;
     } else if (data.entityKind !== 'diver') {
       this.heroInspectLatched = false;
+    }
+    if (prevLatched !== this.heroInspectLatched) {
+      this._markDirty(false);
     }
   }
 
@@ -3187,7 +3222,7 @@ export class SpermWhaleApp {
 
   // ==================== MAIN ANIMATION LOOP & PHASE STATE MACHINE ====================
 
-  /** `requestAnimationFrame` driver that clamps `dt`, advances physics/HUD when unpaused, and renders the canvas. */
+  /** `requestAnimationFrame` driver that advances physics when unpaused and sleeps when paused and settled. */
   private _loop(now: number): void {
     const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
@@ -3196,6 +3231,7 @@ export class SpermWhaleApp {
       const dt = rawDt * (this.started ? this.speedMultiplier : 1);
       this._update(dt);
       this._recordClickTrail(now);
+      this._markDirty(true);
     }
 
     const targetInspectZoom = computeHeroInspectTargetZoom(
@@ -3204,14 +3240,27 @@ export class SpermWhaleApp {
       this.state.hoveredTarget?.kind ?? null,
       this.heroInspectLatched
     );
-    this.state.heroInspectZoom = stepHeroInspectZoom(
-      this.state.heroInspectZoom ?? 1,
-      targetInspectZoom,
-      rawDt
-    );
+    const prevInspectZoom = this.state.heroInspectZoom ?? 1;
+    const nextInspectZoom = stepHeroInspectZoom(prevInspectZoom, targetInspectZoom, rawDt);
+    this.state.heroInspectZoom = nextInspectZoom;
+    if (Math.abs(nextInspectZoom - prevInspectZoom) > 1e-4) {
+      this.renderDirty = true;
+    }
 
-    this.renderer.render(this.state);
-    this._updateHUD();
+    if (this.renderer.isTransitioning(this.state)) {
+      this.renderDirty = true;
+    }
+
+    if (this.renderDirty) {
+      this.renderer.render(this.state);
+      this.renderDirty = false;
+    }
+
+    if (this.hudDirty) {
+      this._updateHUD();
+      this.hudDirty = false;
+    }
+
     requestAnimationFrame((t) => this._loop(t));
   }
 
@@ -5102,6 +5151,75 @@ export class SpermWhaleApp {
     this.dom.completeOverlay.classList.remove('hidden');
   }
 
+  /** Flags the canvas and optionally HUD DOM for refresh on the next animation frame. */
+  private _markDirty(hud = true): void {
+    this.renderDirty = true;
+    if (hud) this.hudDirty = true;
+  }
+
+  /** Writes `el.textContent` only when the formatted value changed since the previous HUD pass. */
+  private _setTextIfChanged(key: string, el: Element, value: string): void {
+    if (this.hudCache.get(key) === value) return;
+    this.hudCache.set(key, value);
+    el.textContent = value;
+  }
+
+  /** Writes an inline style property only when its serialized value changed since the previous HUD pass. */
+  private _setStyleIfChanged(
+    key: string,
+    el: HTMLElement,
+    prop: 'background' | 'boxShadow' | 'borderColor' | 'top' | 'width' | 'left',
+    value: string
+  ): void {
+    if (this.hudCache.get(key) === value) return;
+    this.hudCache.set(key, value);
+    el.style[prop] = value;
+  }
+
+  /** Writes an attribute only when its string value changed since the previous HUD pass. */
+  private _setAttrIfChanged(key: string, el: Element, attr: string, value: string): void {
+    if (this.hudCache.get(key) === value) return;
+    this.hudCache.set(key, value);
+    el.setAttribute(attr, value);
+  }
+
+  /** Sets or deletes a `dataset` attribute only when its value changed since the previous HUD pass. */
+  private _setDataIfChanged(key: string, el: HTMLElement, prop: string, value: string | null): void {
+    const sentinel = value ?? '__DELETED__';
+    if (this.hudCache.get(key) === sentinel) return;
+    this.hudCache.set(key, sentinel);
+    if (value === null) {
+      delete el.dataset[prop];
+    } else {
+      el.dataset[prop] = value;
+    }
+  }
+
+  /** Toggles a CSS class only when its boolean state changed since the previous HUD pass. */
+  private _toggleClassIfChanged(key: string, el: Element, cls: string, force: boolean): void {
+    const sentinel = force ? '1' : '0';
+    if (this.hudCache.get(key) === sentinel) return;
+    this.hudCache.set(key, sentinel);
+    el.classList.toggle(cls, force);
+  }
+
+  /** Returns cached SVG polyline points for `depths`, recomputing only when the trace mutates. */
+  private _getCachedDiveProfilePoints(depths: readonly number[]): string {
+    const len = depths.length;
+    const last = len > 0 ? depths[len - 1]! : Number.NaN;
+    if (
+      depths !== this.cachedTraceRef ||
+      len !== this.cachedTraceLen ||
+      last !== this.cachedTraceLast
+    ) {
+      this.cachedTraceRef = depths;
+      this.cachedTraceLen = len;
+      this.cachedTraceLast = last;
+      this.cachedTracePoints = buildDiveProfilePoints(depths);
+    }
+    return this.cachedTracePoints;
+  }
+
   /** Synchronizes the live telemetry HUD (depth ruler, sparkline, O₂, HR, lungs, pressure, temp, glide mode, and mobile bar). */
   private _updateHUD(): void {
     const s = this.state;
@@ -5110,9 +5228,9 @@ export class SpermWhaleApp {
     const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : w.depth;
     const depth = Math.max(0, Math.round(rawDepth));
 
-    this.dom.depthValue.textContent = depth.toLocaleString();
+    this._setTextIfChanged('depthValue', this.dom.depthValue, depth.toLocaleString());
     const zone = getZoneForDepth(depth);
-    this.dom.zoneName.textContent =
+    const zoneName =
       zone.id === 'surface'
         ? s.diver === 'narwhal'
           ? 'Arctic Ice Lead'
@@ -5120,81 +5238,112 @@ export class SpermWhaleApp {
             ? 'Fast-Ice Breathing Hole'
             : 'Polar Surface'
         : zone.name;
-    this.dom.zoneRange.textContent = zone.range;
-    this.dom.zoneLightLabel.textContent = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
-    this.dom.zoneDot.style.background = zone.dotColor;
-    this.dom.zoneDot.style.boxShadow = `0 0 10px ${zone.dotColor}`;
-    this.dom.zonePill.style.borderColor = `${zone.dotColor}55`;
+    this._setTextIfChanged('zoneName', this.dom.zoneName, zoneName);
+    this._setTextIfChanged('zoneRange', this.dom.zoneRange, zone.range);
+    this._setTextIfChanged(
+      'zoneLightLabel',
+      this.dom.zoneLightLabel,
+      zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim()
+    );
+    this._setStyleIfChanged('zoneDotBg', this.dom.zoneDot, 'background', zone.dotColor);
+    this._setStyleIfChanged('zoneDotShadow', this.dom.zoneDot, 'boxShadow', `0 0 10px ${zone.dotColor}`);
+    this._setStyleIfChanged('zonePillBorder', this.dom.zonePill, 'borderColor', `${zone.dotColor}55`);
 
     const pct = Math.min(100, Math.max(0, (depth / 2400) * 100));
-    this.dom.whaleMarker.style.top = `${pct}%`;
-    this.dom.depthSparklineLine.setAttribute(
+    this._setStyleIfChanged('whaleMarkerTop', this.dom.whaleMarker, 'top', `${pct}%`);
+    this._setAttrIfChanged(
+      'sparklinePoints',
+      this.dom.depthSparklineLine,
       'points',
-      buildDiveProfilePoints(s.diveTraceDepths)
+      this._getCachedDiveProfilePoints(s.diveTraceDepths)
     );
 
     const oxy = Math.round(w.oxygen);
-    this.dom.valOxygen.textContent = `${oxy}%`;
-    this.dom.barOxygen.style.width = `${oxy}%`;
+    this._setTextIfChanged('valOxygen', this.dom.valOxygen, `${oxy}%`);
+    this._setStyleIfChanged('barOxygenWidth', this.dom.barOxygen, 'width', `${oxy}%`);
 
     const bpm = Math.round(w.bpm);
-    this.dom.valBpm.textContent = `${bpm} bpm`;
+    this._setTextIfChanged('valBpm', this.dom.valBpm, `${bpm} bpm`);
     const maxBpm = s.diver === 'weddell' ? 80 : isSeal ? 105 : 65;
-    this.dom.barBpm.style.width = `${Math.min(100, (bpm / maxBpm) * 100)}%`;
+    this._setStyleIfChanged('barBpmWidth', this.dom.barBpm, 'width', `${Math.min(100, (bpm / maxBpm) * 100)}%`);
 
     const lungPct = Math.round((w.lungVolume ?? 1) * 100);
-    this.dom.valLungs.textContent =
+    const lungText =
       lungPct <= 22
         ? `${lungPct}% Flat`
         : ((isSeal || s.diver === 'weddell') && lungPct <= 48 ? `${lungPct}% Exhaled` : `${lungPct}% Full`);
-    this.dom.barLungs.style.width = `${lungPct}%`;
+    this._setTextIfChanged('valLungs', this.dom.valLungs, lungText);
+    this._setStyleIfChanged('barLungsWidth', this.dom.barLungs, 'width', `${lungPct}%`);
 
     const isEpisode = Boolean(s.episode);
     const isGliding = !isEpisode && (w.glideFactor ?? 0) >= 0.5;
     const isResting = !isEpisode && !isGliding && s.phase === 'SLEEPING';
     const isStroking = !isEpisode && !isGliding && !isResting;
 
-    this.dom.glideIndicator.classList.toggle('hidden', isEpisode);
-    this.dom.glideIndicator.classList.toggle('is-gliding', isGliding);
-    this.dom.glideIndicator.classList.toggle('is-resting', isResting);
-    this.dom.glideIndicator.classList.toggle('is-stroking', isStroking);
-    this.dom.barOxygen.classList.toggle('is-gliding', isGliding);
+    this._toggleClassIfChanged('glideHidden', this.dom.glideIndicator, 'hidden', isEpisode);
+    this._toggleClassIfChanged('glideGliding', this.dom.glideIndicator, 'is-gliding', isGliding);
+    this._toggleClassIfChanged('glideResting', this.dom.glideIndicator, 'is-resting', isResting);
+    this._toggleClassIfChanged('glideStroking', this.dom.glideIndicator, 'is-stroking', isStroking);
+    this._toggleClassIfChanged('barOxygenGliding', this.dom.barOxygen, 'is-gliding', isGliding);
 
     if (!isEpisode) {
       const thresholdM = getNegativeBuoyancyThreshold(s.diver);
       if (isGliding) {
         const effortPct = w.flukeEffortPct ?? 0;
-        this.dom.glideEffortText.textContent = 'Gliding (Freefall)';
-        this.dom.glideTooltipTitle.textContent = `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`;
-        this.dom.glideTooltipBody.textContent = `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`;
+        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Gliding (Freefall)');
+        this._setTextIfChanged(
+          'glideTooltipTitle',
+          this.dom.glideTooltipTitle,
+          `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`
+        );
+        this._setTextIfChanged(
+          'glideTooltipBody',
+          this.dom.glideTooltipBody,
+          `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`
+        );
       } else if (isResting) {
-        this.dom.glideEffortText.textContent = 'Resting';
-        this.dom.glideTooltipTitle.textContent = 'Sleep Dive • 0% Fluke Effort';
-        this.dom.glideTooltipBody.textContent =
-          'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.';
+        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Resting');
+        this._setTextIfChanged(
+          'glideTooltipTitle',
+          this.dom.glideTooltipTitle,
+          'Sleep Dive • 0% Fluke Effort'
+        );
+        this._setTextIfChanged(
+          'glideTooltipBody',
+          this.dom.glideTooltipBody,
+          'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.'
+        );
       } else {
-        this.dom.glideEffortText.textContent = 'Stroking';
-        this.dom.glideTooltipTitle.textContent = `Active Swimming • ${w.flukeEffortPct ?? 100}% Fluke Effort`;
-        this.dom.glideTooltipBody.textContent = `Above ${thresholdM} m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.`;
+        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Stroking');
+        this._setTextIfChanged(
+          'glideTooltipTitle',
+          this.dom.glideTooltipTitle,
+          `Active Swimming • ${w.flukeEffortPct ?? 100}% Fluke Effort`
+        );
+        this._setTextIfChanged(
+          'glideTooltipBody',
+          this.dom.glideTooltipBody,
+          `Above ${thresholdM} m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.`
+        );
       }
     }
 
     const pressure = computeHydrostaticPressure(depth);
-    this.dom.valPressure.textContent = `${pressure} atm`;
-    this.dom.barPressure.style.width = `${Math.min(100, (pressure / 240) * 100)}%`;
+    this._setTextIfChanged('valPressure', this.dom.valPressure, `${pressure} atm`);
+    this._setStyleIfChanged('barPressureWidth', this.dom.barPressure, 'width', `${Math.min(100, (pressure / 240) * 100)}%`);
 
     const temp = s.episode
       ? s.episode.localTempC.toFixed(1)
       : computeOceanTemperature(depth).toFixed(1);
-    this.dom.valTemp.textContent = `${temp}°C`;
+    this._setTextIfChanged('valTemp', this.dom.valTemp, `${temp}°C`);
 
-    this.dom.valSonar.textContent = s.sonarLabel || 'Quiet';
-    this.dom.valDiveTime.textContent = `${Math.round(s.diveElapsedMinutes)} min`;
+    this._setTextIfChanged('valSonar', this.dom.valSonar, s.sonarLabel || 'Quiet');
+    this._setTextIfChanged('valDiveTime', this.dom.valDiveTime, `${Math.round(s.diveElapsedMinutes)} min`);
 
     // Sync compact mobile/tablet telemetry strip
-    this.dom.mobDepth.textContent = `${depth.toLocaleString()} m`;
-    this.dom.mobOxygen.textContent = `${oxy}%`;
-    this.dom.mobBpm.textContent = `${bpm} bpm`;
+    this._setTextIfChanged('mobDepth', this.dom.mobDepth, `${depth.toLocaleString()} m`);
+    this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, `${oxy}%`);
+    this._setTextIfChanged('mobBpm', this.dom.mobBpm, `${bpm} bpm`);
     const shortZone =
       zone.id === 'surface'
         ? 'Surface'
@@ -5203,7 +5352,7 @@ export class SpermWhaleApp {
           : zone.id === 'twilight'
             ? 'Twilight'
             : 'Midnight';
-    this.dom.mobZone.textContent = shortZone;
+    this._setTextIfChanged('mobZone', this.dom.mobZone, shortZone);
 
     this._syncPhaseStepper();
     this._syncEpisodeProgressBar();
@@ -5215,11 +5364,11 @@ export class SpermWhaleApp {
     const ep = s.episode;
     const rail = this.dom.episodeProgressRail;
     if (!this.started || (!ep && s.phase === 'IDLE')) {
-      rail.classList.add('hidden');
-      this.dom.episodeProgressFill.style.width = '0%';
-      rail.setAttribute('aria-valuenow', '0');
-      rail.dataset.progressZero = 'true';
-      delete rail.dataset.theme;
+      this._toggleClassIfChanged('epRailHidden', rail, 'hidden', true);
+      this._setStyleIfChanged('epFillWidth', this.dom.episodeProgressFill, 'width', '0%');
+      this._setAttrIfChanged('epAriaVal', rail, 'aria-valuenow', '0');
+      this._setDataIfChanged('epDataZero', rail, 'progressZero', 'true');
+      this._setDataIfChanged('epDataTheme', rail, 'theme', null);
       return;
     }
 
@@ -5252,14 +5401,14 @@ export class SpermWhaleApp {
       theme = s.diver;
     }
 
-    rail.classList.remove('hidden');
-    rail.dataset.theme = theme;
-    rail.dataset.progressZero = String(progress.percent <= 0.1);
-    this.dom.episodeProgressFill.style.width = `${progress.percent}%`;
-    rail.setAttribute('aria-valuenow', String(Math.round(progress.percent)));
-    this.dom.epTick1.style.left = `${progress.chapterTicksPct[0]}%`;
-    this.dom.epTick2.style.left = `${progress.chapterTicksPct[1]}%`;
-    this.dom.epTick3.style.left = `${progress.chapterTicksPct[2]}%`;
+    this._toggleClassIfChanged('epRailHidden', rail, 'hidden', false);
+    this._setDataIfChanged('epDataTheme', rail, 'theme', theme);
+    this._setDataIfChanged('epDataZero', rail, 'progressZero', String(progress.percent <= 0.1));
+    this._setStyleIfChanged('epFillWidth', this.dom.episodeProgressFill, 'width', `${progress.percent}%`);
+    this._setAttrIfChanged('epAriaVal', rail, 'aria-valuenow', String(Math.round(progress.percent)));
+    this._setStyleIfChanged('epTick1', this.dom.epTick1, 'left', `${progress.chapterTicksPct[0]}%`);
+    this._setStyleIfChanged('epTick2', this.dom.epTick2, 'left', `${progress.chapterTicksPct[1]}%`);
+    this._setStyleIfChanged('epTick3', this.dom.epTick3, 'left', `${progress.chapterTicksPct[2]}%`);
   }
 
   /** Updates the 4-step dive phase indicator (`Surface -> Descent -> Hunt/Sleep -> Ascent`) in the Story Dock. */
@@ -5270,25 +5419,25 @@ export class SpermWhaleApp {
     if (ep) {
       const labels = EPISODE_CATALOG[ep.kind].chapters;
       this.dom.stepNames.forEach((el, idx) => {
-        if (labels[idx]) el.textContent = labels[idx];
+        if (labels[idx]) this._setTextIfChanged(`stepName:${idx}`, el, labels[idx]);
       });
       const activeIdx = ep.chapter;
       const allDone = s.phase === 'COMPLETE';
       this.dom.phaseSteps.forEach((stepEl, i) => {
-        stepEl.classList.toggle('done', allDone || i < activeIdx);
-        stepEl.classList.toggle('active', !allDone && i === activeIdx);
+        this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
+        this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
       });
       this.dom.stepLines.forEach((lineEl, i) => {
-        lineEl.classList.toggle('done', allDone || i < activeIdx);
+        this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
       });
       return;
     }
 
     const defaultLabels = ['Surface', 'Descent', s.isSleepDive ? 'Sleep' : 'Hunt', 'Ascent'];
     this.dom.stepNames.forEach((el, idx) => {
-      if (defaultLabels[idx]) el.textContent = defaultLabels[idx];
+      if (defaultLabels[idx]) this._setTextIfChanged(`stepName:${idx}`, el, defaultLabels[idx]);
     });
-    this.dom.stepActionLabel.textContent = s.isSleepDive ? 'Sleep' : 'Hunt';
+    this._setTextIfChanged('stepActionLabel', this.dom.stepActionLabel, s.isSleepDive ? 'Sleep' : 'Hunt');
 
     let activeIdx = 0;
     const allDone = s.phase === 'COMPLETE';
@@ -5315,11 +5464,11 @@ export class SpermWhaleApp {
     }
 
     this.dom.phaseSteps.forEach((stepEl, i) => {
-      stepEl.classList.toggle('done', allDone || i < activeIdx);
-      stepEl.classList.toggle('active', !allDone && i === activeIdx);
+      this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
+      this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
     });
     this.dom.stepLines.forEach((lineEl, i) => {
-      lineEl.classList.toggle('done', allDone || i < activeIdx);
+      this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
     });
   }
 }

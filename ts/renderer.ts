@@ -226,6 +226,12 @@ export class OceanRenderer {
     return surfaceScreenY + depthMeters * pxPerMeter;
   }
 
+  /** Returns true while visual crossfades (such as X-Ray opacity) are still easing toward their target. */
+  public isTransitioning(state: SimulationState): boolean {
+    const xrayTarget = state.xrayMode ? 1 : 0;
+    return Math.abs(this.xrayAlpha - xrayTarget) > 0.005;
+  }
+
   /** Returns the rendered screen coordinates of the hero diver (accounting for sleep submergence and 2x X-Ray inspect framing). */
   public getHeroScreenPosition(state: SimulationState): {
     x: number;

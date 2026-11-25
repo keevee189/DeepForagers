@@ -16,7 +16,7 @@
   - **Files**: `ts/data.ts`, `ts/app.ts`, `tests/simulation.test.ts`
   - **Scope**: Share `SHELF_APPROACH_SPEED_PX`, replace instant `w.depth = Math.min(w.depth, maxSafeDepth)` snaps with bounded `applySafeFloorClearance()`, fix Weddell/Narwhal `mouthOffset` and catch-complete story text, and add unit tests.
 
-- [ ] **7. Dirty-Checked HUD, Cached SVG Sparkline & Paused-Idle Sleep** *(~75 LOC)*
+- [x] **7. Dirty-Checked HUD, Cached SVG Sparkline & Paused-Idle Sleep** *(~75 LOC)*
   - **Files**: `ts/app.ts`, `ts/renderer.ts`
   - **Scope**: Skip unchanged DOM writes in `_updateHUD()`, cache `buildDiveProfilePoints()` output, and skip idle `render()` / `_updateHUD()` passes while paused once `heroInspectZoom` and X-Ray crossfade settle.
 
