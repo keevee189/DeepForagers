@@ -2052,16 +2052,38 @@ export function appendBathymetryTransition(
     return existing ? [...existing] : null;
   }
 
+  const rate = Math.max(20, travelRateMPerSec);
+  const scalePx = Math.max(1, pxPerMeter);
+  const minRisingSpan = (startFloor: number, targetFloor: number): number =>
+    startFloor > targetFloor
+      ? ((startFloor - targetFloor) * scalePx * 1.5) / MAX_RISING_SLOPE_PX
+      : 0;
+  const minDropSpan = (startFloor: number, targetFloor: number): number =>
+    targetFloor > startFloor
+      ? ((targetFloor - startFloor) * scalePx * 1.5) / MAX_DROPOFF_SLOPE_PX
+      : 0;
+
   const endFloor = nextIsBenthic ? nextTargetDepth + 14 : OPEN_OCEAN_TRENCH_DEPTH;
+  const startFreshFromPelagic = currentFloorDepth === null;
+  const evaluatedFloor =
+    !startFreshFromPelagic && existing && existing.length > 0
+      ? computeBathymetryBaseDepthAtX(existing, currentFloorDepth, fromX)
+      : currentFloorDepth;
   const startFloor =
-    currentFloorDepth !== null
-      ? Math.max(currentFloorDepth, fromDiverDepth + 14)
+    evaluatedFloor !== null
+      ? Math.max(evaluatedFloor, fromDiverDepth + 14)
       : Math.min(OPEN_OCEAN_TRENCH_DEPTH, Math.max(fromDiverDepth + 110, endFloor + MAX_RISING_HEIGHT_M));
 
-  // If the prior floor is already off-screen deep in pelagic water, start a fresh bounded slope cleanly
-  const startFreshFromPelagic = currentFloorDepth === null;
-  const nodes: BathymetryNode[] =
-    !startFreshFromPelagic && existing && existing.length > 0 ? [...existing] : [];
+  // If the prior floor is already off-screen deep in pelagic water, start a fresh bounded slope cleanly;
+  // otherwise keep historical nodes behind fromX and truncate stale future nodes beyond fromX.
+  const nodes: BathymetryNode[] = [];
+  if (!startFreshFromPelagic && existing && existing.length > 0) {
+    for (const node of existing) {
+      if (node.x < fromX - 1) {
+        nodes.push({ x: node.x, depth: node.depth });
+      }
+    }
+  }
   const pushNode = (x: number, depth: number): void => {
     const prev = nodes[nodes.length - 1];
     if (!prev) {
@@ -2075,29 +2097,32 @@ export function appendBathymetryTransition(
     nodes.push({ x, depth });
   };
 
-  // Anchor the current seafloor cleanly at the diver's current X so nothing behind shifts
-  pushNode(fromX, startFloor);
+  // Anchor the current seafloor cleanly at the diver's current X so nothing behind shifts.
+  // If truncating a smoothstep segment mid-way left prev -> fromX slightly above the slope limit,
+  // nudge the transition anchor forward whenever the prior shelf stays safely beneath the diver.
+  let originX = fromX;
+  if (nodes.length > 0 && existing && nodes.length < existing.length) {
+    const prev = nodes[nodes.length - 1]!;
+    const requiredSpan =
+      startFloor < prev.depth
+        ? minRisingSpan(prev.depth, startFloor)
+        : minDropSpan(prev.depth, startFloor);
+    const minAnchorX = prev.x + requiredSpan;
+    if (minAnchorX > fromX + 1 && prev.depth >= fromDiverDepth + 14) {
+      originX = minAnchorX;
+    }
+  }
+  pushNode(originX, startFloor);
 
   if (Math.abs(endFloor - startFloor) < 1) {
     return nodes;
   }
 
-  const rate = Math.max(20, travelRateMPerSec);
-  const scalePx = Math.max(1, pxPerMeter);
-  const minRisingSpan = (startFloor: number, targetFloor: number): number =>
-    startFloor > targetFloor
-      ? ((startFloor - targetFloor) * scalePx * 1.5) / MAX_RISING_SLOPE_PX
-      : 0;
-  const minDropSpan = (startFloor: number, targetFloor: number): number =>
-    targetFloor > startFloor
-      ? ((targetFloor - startFloor) * scalePx * 1.5) / MAX_DROPOFF_SLOPE_PX
-      : 0;
-
   if (climbCloserDepth !== null) {
     // Two-leg transition: climb up to shallow waypoint first, then dive down to next stop
     const tClimb = Math.abs(fromDiverDepth - climbCloserDepth) / rate;
     const tDive = Math.abs(climbCloserDepth - nextTargetDepth) / rate;
-    const climbEndX = fromX + Math.max(140, tClimb * horizSpeedPxPerSec);
+    const climbEndX = originX + Math.max(140, tClimb * horizSpeedPxPerSec);
     const totalEndX = climbEndX + Math.max(180, tDive * horizSpeedPxPerSec);
 
     if (endFloor < startFloor) {
@@ -2107,9 +2132,9 @@ export function appendBathymetryTransition(
       pushNode(Math.max(totalEndX, climbEndX + minRisingSpan(holdDepth, endFloor)), endFloor);
     } else {
       // Submarine canyon drop-off: steep but bounded wall into deeper shelf or 2 km abyss
-      const dropStartX = fromX + 40;
+      const dropStartX = originX + 40;
       pushNode(dropStartX, startFloor);
-      const nominalDropEnd = fromX + Math.max(160, (climbEndX - fromX) * 0.8);
+      const nominalDropEnd = originX + Math.max(160, (climbEndX - originX) * 0.8);
       pushNode(Math.max(nominalDropEnd, dropStartX + minDropSpan(startFloor, endFloor)), endFloor);
     }
     return nodes;
@@ -2120,14 +2145,14 @@ export function appendBathymetryTransition(
 
   if (endFloor < startFloor) {
     // Rising continental slope: delay ramp start by 30% of travel and enforce <= MAX_RISING_SLOPE_PX
-    const rampStartX = fromX + dx * 0.3;
-    const rampEndX = Math.max(fromX + dx * 1.05, rampStartX + minRisingSpan(startFloor, endFloor));
+    const rampStartX = originX + dx * 0.3;
+    const rampEndX = Math.max(originX + dx * 1.05, rampStartX + minRisingSpan(startFloor, endFloor));
     pushNode(rampStartX, startFloor);
     pushNode(rampEndX, endFloor);
   } else {
     // Submarine canyon drop-off off a shelf edge: bounded <= MAX_DROPOFF_SLOPE_PX
-    const dropStartX = fromX + dx * 0.08;
-    const dropEndX = Math.max(fromX + dx * 0.72, dropStartX + minDropSpan(startFloor, endFloor));
+    const dropStartX = originX + dx * 0.08;
+    const dropEndX = Math.max(originX + dx * 0.72, dropStartX + minDropSpan(startFloor, endFloor));
     pushNode(dropStartX, startFloor);
     pushNode(dropEndX, endFloor);
   }
