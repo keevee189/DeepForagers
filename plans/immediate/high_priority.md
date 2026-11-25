@@ -16,7 +16,7 @@
   - **Files**: `ts/server.ts`, `ts/chatContext.ts`, `tests/chat.test.ts`
   - **Scope**: Read `X-Forwarded-For` in `getClientIp` only when `trustProxy` / `TRUST_PROXY=1` is enabled, add periodic idle-key pruning to `SlidingWindowRateLimiter`, and test both.
 
-- [ ] **3. Zero-Alloc Scratch Buffers in Collision Avoidance** *(~25 LOC)*
+- [x] **3. Zero-Alloc Scratch Buffers in Collision Avoidance** *(~25 LOC)*
   - **Files**: `ts/steering.ts`
   - **Scope**: Reuse module-scoped scratch arrays and update `BoundingEllipse` objects in-place inside `applyMarineCollisionAvoidance()` to eliminate per-frame GC churn.
 

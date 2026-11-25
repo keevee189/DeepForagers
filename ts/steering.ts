@@ -181,19 +181,35 @@ export function getSpeciesTemperament(kind: WildlifeKind): SpeciesTemperament {
   return TEMPERAMENT_PROFILES[KIND_TEMPERAMENT_TIER[kind]];
 }
 
-/** Returns unpadded elliptical body half-axes `(baseRx, baseRy)` in pixels for the active hero diver species. */
-function getHeroBaseHalfAxes(diver: DiverSpecies, scaleValue: number): { baseRx: number; baseRy: number } {
+/** Returns unpadded elliptical body half-width `baseRx` in pixels for the active hero diver species. */
+function getHeroBaseRx(diver: DiverSpecies, scaleValue: number): number {
   const scale = scaleValue || 1;
-  if (diver === 'narwhal') {
-    return { baseRx: 135 * scale, baseRy: 40 * scale };
-  }
-  if (diver === 'seal') {
-    return { baseRx: 88 * scale, baseRy: 38 * scale };
-  }
-  if (diver === 'weddell') {
-    return { baseRx: 80 * scale, baseRy: 34 * scale };
-  }
-  return { baseRx: 128 * scale, baseRy: 48 * scale };
+  if (diver === 'narwhal') return 135 * scale;
+  if (diver === 'seal') return 88 * scale;
+  if (diver === 'weddell') return 80 * scale;
+  return 128 * scale;
+}
+
+/** Returns unpadded elliptical body half-height `baseRy` in pixels for the active hero diver species. */
+function getHeroBaseRy(diver: DiverSpecies, scaleValue: number): number {
+  const scale = scaleValue || 1;
+  if (diver === 'narwhal') return 40 * scale;
+  if (diver === 'seal') return 38 * scale;
+  if (diver === 'weddell') return 34 * scale;
+  return 48 * scale;
+}
+
+/** Populates `out` with the pixel-space elliptical envelope for an ambient wildlife creature. */
+function fillCreatureEnvelope(
+  out: BoundingEllipse,
+  c: Pick<CreatureInstance, 'data' | 'x' | 'depth'>,
+  pxPerMeter: number
+): BoundingEllipse {
+  out.x = c.x;
+  out.yPx = c.depth * pxPerMeter;
+  out.rx = Math.max(24, c.data.size * 1.15);
+  out.ry = Math.max(14, c.data.size * 0.48);
+  return out;
 }
 
 /** Pixel-space elliptical envelope for an ambient wildlife creature. */
@@ -201,12 +217,26 @@ export function getCreatureEnvelope(
   c: Pick<CreatureInstance, 'data' | 'x' | 'depth'>,
   pxPerMeter: number
 ): BoundingEllipse {
-  return {
-    x: c.x,
-    yPx: c.depth * pxPerMeter,
-    rx: Math.max(24, c.data.size * 1.15),
-    ry: Math.max(14, c.data.size * 0.48),
-  };
+  return fillCreatureEnvelope({ x: 0, yPx: 0, rx: 0, ry: 0 }, c, pxPerMeter);
+}
+
+/** Populates `out` with the rotation-aware pixel-space elliptical envelope for the active Hero Diver. */
+function fillHeroEnvelope(
+  out: BoundingEllipse,
+  diver: DiverSpecies,
+  whale: Pick<WhaleState, 'x' | 'depth' | 'angle' | 'scale'>,
+  pxPerMeter: number
+): BoundingEllipse {
+  const baseRx = getHeroBaseRx(diver, whale.scale);
+  const baseRy = getHeroBaseRy(diver, whale.scale);
+  const cosA = Math.abs(Math.cos(whale.angle));
+  const sinA = Math.abs(Math.sin(whale.angle));
+
+  out.x = whale.x;
+  out.yPx = whale.depth * pxPerMeter;
+  out.rx = baseRx * cosA + baseRy * sinA;
+  out.ry = baseRx * sinA + baseRy * cosA;
+  return out;
 }
 
 /** Rotation-aware pixel-space elliptical envelope for the active Hero Diver. */
@@ -215,16 +245,20 @@ export function getHeroEnvelope(
   whale: Pick<WhaleState, 'x' | 'depth' | 'angle' | 'scale'>,
   pxPerMeter: number
 ): BoundingEllipse {
-  const { baseRx, baseRy } = getHeroBaseHalfAxes(diver, whale.scale);
-  const cosA = Math.abs(Math.cos(whale.angle));
-  const sinA = Math.abs(Math.sin(whale.angle));
+  return fillHeroEnvelope({ x: 0, yPx: 0, rx: 0, ry: 0 }, diver, whale, pxPerMeter);
+}
 
-  return {
-    x: whale.x,
-    yPx: whale.depth * pxPerMeter,
-    rx: baseRx * cosA + baseRy * sinA,
-    ry: baseRx * sinA + baseRy * cosA,
-  };
+/** Populates `out` with the pixel-space elliptical envelope for the active Target Prey. */
+function fillPreyEnvelope(
+  out: BoundingEllipse,
+  prey: Pick<PreyInstance, 'data' | 'x' | 'depth'>,
+  pxPerMeter: number
+): BoundingEllipse {
+  out.x = prey.x;
+  out.yPx = prey.depth * pxPerMeter;
+  out.rx = Math.max(26, 48 * prey.data.size);
+  out.ry = Math.max(16, 28 * prey.data.size);
+  return out;
 }
 
 /** Pixel-space elliptical envelope for the active Target Prey. */
@@ -232,12 +266,35 @@ export function getPreyEnvelope(
   prey: Pick<PreyInstance, 'data' | 'x' | 'depth'>,
   pxPerMeter: number
 ): BoundingEllipse {
-  return {
-    x: prey.x,
-    yPx: prey.depth * pxPerMeter,
-    rx: Math.max(26, 48 * prey.data.size),
-    ry: Math.max(16, 28 * prey.data.size),
-  };
+  return fillPreyEnvelope({ x: 0, yPx: 0, rx: 0, ry: 0 }, prey, pxPerMeter);
+}
+
+interface EllipticalSeparation {
+  dx: number;
+  dy: number;
+  minRx: number;
+  minRy: number;
+  normDist: number;
+}
+
+/** Populates `out` with normalized elliptical distance between two envelopes (`< 1.0` means overlap). */
+function fillEllipticalSeparation(
+  out: EllipticalSeparation,
+  a: BoundingEllipse,
+  b: BoundingEllipse,
+  padX = 0,
+  padY = 0
+): EllipticalSeparation {
+  const dx = b.x - a.x;
+  const dy = b.yPx - a.yPx;
+  const minRx = a.rx + b.rx + padX;
+  const minRy = a.ry + b.ry + padY;
+  out.dx = dx;
+  out.dy = dy;
+  out.minRx = minRx;
+  out.minRy = minRy;
+  out.normDist = Math.hypot(dx / minRx, dy / minRy);
+  return out;
 }
 
 /** Computes normalized elliptical distance between two envelopes (`< 1.0` means overlap). */
@@ -247,12 +304,7 @@ export function computeEllipticalSeparation(
   padX = 0,
   padY = 0
 ): { dx: number; dy: number; minRx: number; minRy: number; normDist: number } {
-  const dx = b.x - a.x;
-  const dy = b.yPx - a.yPx;
-  const minRx = a.rx + b.rx + padX;
-  const minRy = a.ry + b.ry + padY;
-  const normDist = Math.hypot(dx / minRx, dy / minRy);
-  return { dx, dy, minRx, minRy, normDist };
+  return fillEllipticalSeparation({ dx: 0, dy: 0, minRx: 1, minRy: 1, normDist: 0 }, a, b, padX, padY);
 }
 
 /** Samples candidate spawn coordinates to pick a well-spaced initial position for a new creature. */
@@ -416,29 +468,73 @@ interface HeroMotionFrame {
   heroHalfWidth: number;
 }
 
+interface EscapeVector {
+  dx: number;
+  dy: number;
+}
+
+// Reusable module-scoped scratch storage for `applyMarineCollisionAvoidance` (0 per-frame heap allocations).
+const _scratchEnvs: BoundingEllipse[] = [];
+const _scratchHeroEnv: BoundingEllipse = { x: 0, yPx: 0, rx: 0, ry: 0 };
+const _scratchPreyEnv: BoundingEllipse = { x: 0, yPx: 0, rx: 0, ry: 0 };
+const _scratchHeroMotion: HeroMotionFrame = {
+  isMoving: false,
+  speedPx: 0,
+  ux: 1,
+  uy: 0,
+  nx: 0,
+  ny: 1,
+  heroHalfLen: 0,
+  heroHalfWidth: 0,
+};
+const _scratchSep: EllipticalSeparation = { dx: 0, dy: 0, minRx: 1, minRy: 1, normDist: 0 };
+const _scratchCore: EllipticalSeparation = { dx: 0, dy: 0, minRx: 1, minRy: 1, normDist: 0 };
+const _scratchEsc: EscapeVector = { dx: 0, dy: 0 };
+const _scratchTargetYield: number[] = [];
+const _scratchSteerVy: number[] = [];
+const _scratchNudgeX: number[] = [];
+const _scratchNudgeDepth: number[] = [];
+const _scratchInComfortZone: boolean[] = [];
+const _scratchEvadingHero: boolean[] = [];
+
+/** Ensures scratch pools hold at least `n` entries and resets active slots `0..n-1` in place. */
+function prepareAvoidanceScratch(n: number): void {
+  while (_scratchEnvs.length < n) {
+    _scratchEnvs.push({ x: 0, yPx: 0, rx: 0, ry: 0 });
+  }
+  for (let i = 0; i < n; i++) {
+    _scratchTargetYield[i] = 1;
+    _scratchSteerVy[i] = 0;
+    _scratchNudgeX[i] = 0;
+    _scratchNudgeDepth[i] = 0;
+    _scratchInComfortZone[i] = false;
+    _scratchEvadingHero[i] = false;
+  }
+}
+
 // ==================== PREDATOR-CORRIDOR EVASION HELPERS ====================
 
-/** Computes the hero diver’s normalized velocity basis `(ux, uy)` and unit normal `(nx, ny)` in screen-scaled px. */
-function computeHeroMotionFrame(ctx: AvoidanceContext): HeroMotionFrame {
+/** Populates `out` with the hero diver's normalized velocity basis `(ux, uy)` and unit normal `(nx, ny)` in screen-scaled px. */
+function fillHeroMotionFrame(out: HeroMotionFrame, ctx: AvoidanceContext): HeroMotionFrame {
   const vx = ctx.heroVx ?? 0;
   const vy = (ctx.heroVDepth ?? 0) * ctx.pxPerMeter;
   const speedPx = Math.hypot(vx, vy);
-  const { baseRx, baseRy } = getHeroBaseHalfAxes(ctx.diver, ctx.whale.scale);
+  const baseRx = getHeroBaseRx(ctx.diver, ctx.whale.scale);
+  const baseRy = getHeroBaseRy(ctx.diver, ctx.whale.scale);
   const facing = ctx.whale.facing < 0 ? -1 : 1;
 
   if (speedPx < HERO_MOVING_THRESHOLD_PX) {
     const ux = Math.cos(ctx.whale.angle) * facing;
     const uy = Math.sin(ctx.whale.angle);
-    return {
-      isMoving: false,
-      speedPx,
-      ux,
-      uy,
-      nx: -uy,
-      ny: ux,
-      heroHalfLen: baseRx,
-      heroHalfWidth: baseRy,
-    };
+    out.isMoving = false;
+    out.speedPx = speedPx;
+    out.ux = ux;
+    out.uy = uy;
+    out.nx = -uy;
+    out.ny = ux;
+    out.heroHalfLen = baseRx;
+    out.heroHalfWidth = baseRy;
+    return out;
   }
 
   const ux = vx / speedPx;
@@ -450,16 +546,32 @@ function computeHeroMotionFrame(ctx: AvoidanceContext): HeroMotionFrame {
   const cosDiff = Math.abs(bodyCos * ux + bodySin * uy);
   const sinDiff = Math.abs(-bodySin * ux + bodyCos * uy);
 
-  return {
-    isMoving: true,
-    speedPx,
-    ux,
-    uy,
-    nx,
-    ny,
-    heroHalfLen: Math.hypot(baseRx * cosDiff, baseRy * sinDiff),
-    heroHalfWidth: Math.hypot(baseRx * sinDiff, baseRy * cosDiff),
-  };
+  out.isMoving = true;
+  out.speedPx = speedPx;
+  out.ux = ux;
+  out.uy = uy;
+  out.nx = nx;
+  out.ny = ny;
+  out.heroHalfLen = Math.hypot(baseRx * cosDiff, baseRy * sinDiff);
+  out.heroHalfWidth = Math.hypot(baseRx * sinDiff, baseRy * cosDiff);
+  return out;
+}
+
+/** Computes the hero diver’s normalized velocity basis `(ux, uy)` and unit normal `(nx, ny)` in screen-scaled px. */
+function computeHeroMotionFrame(ctx: AvoidanceContext): HeroMotionFrame {
+  return fillHeroMotionFrame(
+    {
+      isMoving: false,
+      speedPx: 0,
+      ux: 1,
+      uy: 0,
+      nx: 0,
+      ny: 1,
+      heroHalfLen: 0,
+      heroHalfWidth: 0,
+    },
+    ctx
+  );
 }
 
 /** Picks a latched orthogonal escape side (`-1` or `+1`) away from the diver’s projected corridor without thrashing. */
@@ -506,6 +618,23 @@ function chooseOrthogonalSide(
   return velDotN >= 0 ? 1 : -1;
 }
 
+/** Populates `out` with an angled orthogonal escape unit vector so fleeing fish arc smoothly aside. */
+function fillAngledOrthogonalEscape(
+  out: EscapeVector,
+  side: -1 | 1,
+  ux: number,
+  uy: number,
+  nx: number,
+  ny: number
+): EscapeVector {
+  const ex = side * nx - 0.2 * ux;
+  const ey = side * ny - 0.2 * uy;
+  const len = Math.hypot(ex, ey) || 1;
+  out.dx = ex / len;
+  out.dy = ey / len;
+  return out;
+}
+
 /** Blends the perpendicular escape normal with a slight forward/outward angle so fleeing fish arc smoothly aside. */
 function getAngledOrthogonalEscape(
   side: -1 | 1,
@@ -514,10 +643,7 @@ function getAngledOrthogonalEscape(
   nx: number,
   ny: number
 ): { dx: number; dy: number } {
-  const ex = side * nx - 0.2 * ux;
-  const ey = side * ny - 0.2 * uy;
-  const len = Math.hypot(ex, ey) || 1;
-  return { dx: ex / len, dy: ey / len };
+  return fillAngledOrthogonalEscape({ dx: 0, dy: 0 }, side, ux, uy, nx, ny);
 }
 
 /** Smoothly accelerates a creature’s `(vx, vy)` toward its target escape vector within species speed limits. */
@@ -567,8 +693,8 @@ function applyObstacleSteering(
   nudgeX: number[],
   nudgeDepth: number[]
 ): void {
-  const sep = computeEllipticalSeparation(env, obs, comfortPadX, comfortPadY);
-  const core = computeEllipticalSeparation(env, obs, corePadX, corePadY);
+  const sep = fillEllipticalSeparation(_scratchSep, env, obs, comfortPadX, comfortPadY);
+  const core = fillEllipticalSeparation(_scratchCore, env, obs, corePadX, corePadY);
   const isSeaSpider = creature.data.kind === 'sea_spider' && ctx.seafloorDepth !== null;
 
   if (sep.normDist < 1.75) {
@@ -707,20 +833,24 @@ export function applyMarineCollisionAvoidance(
   if (dt <= 0) return;
 
   const minSafeDepth = ctx.diver === 'weddell' || ctx.diver === 'narwhal' ? 8 : 4.5;
-  const creatureEnvs = creatures.map((c) => getCreatureEnvelope(c, ctx.pxPerMeter));
-  const heroEnv = getHeroEnvelope(ctx.diver, ctx.whale, ctx.pxPerMeter);
-  const heroMotion = computeHeroMotionFrame(ctx);
+  prepareAvoidanceScratch(n);
+  const creatureEnvs = _scratchEnvs;
+  for (let i = 0; i < n; i++) {
+    fillCreatureEnvelope(creatureEnvs[i], creatures[i], ctx.pxPerMeter);
+  }
+  const heroEnv = fillHeroEnvelope(_scratchHeroEnv, ctx.diver, ctx.whale, ctx.pxPerMeter);
+  const heroMotion = fillHeroMotionFrame(_scratchHeroMotion, ctx);
   const preyEnv =
     ctx.prey && ctx.prey.visible && !ctx.prey.caught
-      ? getPreyEnvelope(ctx.prey, ctx.pxPerMeter)
+      ? fillPreyEnvelope(_scratchPreyEnv, ctx.prey, ctx.pxPerMeter)
       : null;
 
-  const targetYield = new Array<number>(n).fill(1);
-  const steerVy = new Array<number>(n).fill(0);
-  const nudgeX = new Array<number>(n).fill(0);
-  const nudgeDepth = new Array<number>(n).fill(0);
-  const inComfortZone = new Array<boolean>(n).fill(false);
-  const evadingHero = new Array<boolean>(n).fill(false);
+  const targetYield = _scratchTargetYield;
+  const steerVy = _scratchSteerVy;
+  const nudgeX = _scratchNudgeX;
+  const nudgeDepth = _scratchNudgeDepth;
+  const inComfortZone = _scratchInComfortZone;
+  const evadingHero = _scratchEvadingHero;
 
   // A. Pairwise Creature-to-Creature Steering & Overlap Guard
   for (let i = 0; i < n; i++) {
@@ -737,10 +867,10 @@ export function applyMarineCollisionAvoidance(
       const dy = envB.yPx - envA.yPx;
       if (Math.abs(dx) > maxRx * 2.1 || Math.abs(dy) > maxRy * 2.1) continue;
 
-      const sep = computeEllipticalSeparation(envA, envB, CREATURE_PAD_X, CREATURE_PAD_Y);
+      const sep = fillEllipticalSeparation(_scratchSep, envA, envB, CREATURE_PAD_X, CREATURE_PAD_Y);
       if (sep.normDist >= 1.85) continue;
 
-      const core = computeEllipticalSeparation(envA, envB, 0, 0);
+      const core = fillEllipticalSeparation(_scratchCore, envA, envB, 0, 0);
       const closing = dx * (a.vx - b.vx) > 0;
       const sepSign = Math.abs(dy) > 2 ? (dy >= 0 ? -1 : 1) : i % 2 === 0 ? -1 : 1;
       const aSpider = a.data.kind === 'sea_spider' && ctx.seafloorDepth !== null;
@@ -911,7 +1041,8 @@ export function applyMarineCollisionAvoidance(
         const urgency = curUrgency + (rawUrgency - curUrgency) * Math.min(1, dt * 8);
         c.evadeUrgency = urgency;
 
-        const esc = getAngledOrthogonalEscape(
+        const esc = fillAngledOrthogonalEscape(
+          _scratchEsc,
           side,
           heroMotion.ux,
           heroMotion.uy,
@@ -945,7 +1076,7 @@ export function applyMarineCollisionAvoidance(
       }
 
       // Hard non-overlap fallback: push strictly along orthogonal normal, never along diver velocity
-      const core = computeEllipticalSeparation(env, heroEnv, HERO_CORE_PAD_X, HERO_CORE_PAD_Y);
+      const core = fillEllipticalSeparation(_scratchCore, env, heroEnv, HERO_CORE_PAD_X, HERO_CORE_PAD_Y);
       if (core.normDist < 1.06) {
         const pen = 1.06 - core.normDist;
         if (isSeaSpider) {

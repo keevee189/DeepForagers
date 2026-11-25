@@ -1058,6 +1058,55 @@ describe('Marine Collision Avoidance & Proximity Yielding', () => {
     }
     assert.equal(sleeperFish.evadeUrgency ?? 0, 0);
   });
+
+  it('reuses steering scratch buffers deterministically across growing and shrinking creature arrays', () => {
+    const fishData = WILDLIFE_CATALOG.find((w) => w.kind === 'lanternfish') ?? WILDLIFE_CATALOG[0];
+    const runPair = (prefixWithLargeFlock: boolean): [number, number] => {
+      if (prefixWithLargeFlock) {
+        const whaleWarmup = makeTestWhale({ x: 500, depth: 300, angle: 0 });
+        const largeFlock = Array.from({ length: 8 }, (_, idx) =>
+          makeTestCreature(fishData, 470 + idx * 14, 295 + (idx % 3) * 4, idx % 2 === 0 ? 60 : -60)
+        );
+        applyMarineCollisionAvoidance(largeFlock, {
+          dt: 1 / 60,
+          pxPerMeter: 4.5,
+          diver: 'whale',
+          whale: whaleWarmup,
+          prey: null,
+          seafloorDepth: null,
+          cameraX: 0,
+          viewportWidth: 1200,
+          heroVx: 110,
+          heroVDepth: 0,
+        });
+      }
+
+      const whale = makeTestWhale({ x: 600, depth: 300, angle: 0 });
+      const pair = [
+        makeTestCreature(fishData, 610, 302, 65),
+        makeTestCreature(fishData, 616, 304, -55),
+      ];
+      for (let step = 0; step < 30; step++) {
+        applyMarineCollisionAvoidance(pair, {
+          dt: 1 / 60,
+          pxPerMeter: 4.5,
+          diver: 'whale',
+          whale,
+          prey: null,
+          seafloorDepth: null,
+          cameraX: 0,
+          viewportWidth: 1200,
+          heroVx: 90,
+          heroVDepth: 0,
+        });
+      }
+      return [pair[0]!.depth, pair[1]!.depth];
+    };
+
+    const baseline = runPair(false);
+    const afterShrink = runPair(true);
+    assert.deepEqual(afterShrink, baseline);
+  });
 });
 
 describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
