@@ -49,6 +49,7 @@ export interface AppServerOptions {
   model?: string;
   fallbackModel?: string;
   buildVersion?: string;
+  trustProxy?: boolean;
   rateLimiter?: SlidingWindowRateLimiter;
   createInteractionStream?: InteractionStreamFn;
 }
@@ -169,11 +170,23 @@ function writeSseEvent(
   res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
-/** Extracts the client IP (respecting `X-Forwarded-For`) for per-IP rate limiting. */
-function getClientIp(req: IncomingMessage): string {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim().length > 0) {
-    return fwd.split(',')[0]!.trim();
+/** Parses `TRUST_PROXY` env var (`1` or `true` enables trusting `X-Forwarded-For`). */
+export function parseTrustProxyEnv(value: string | undefined): boolean {
+  const normalized = (value ?? '').trim().toLowerCase();
+  return normalized === '1' || normalized === 'true';
+}
+
+/** Extracts the client IP for per-IP rate limiting, reading `X-Forwarded-For` only when `trustProxy` is enabled. */
+export function getClientIp(req: IncomingMessage, trustProxy = false): string {
+  if (trustProxy) {
+    const rawFwd = req.headers['x-forwarded-for'];
+    const firstHeader = Array.isArray(rawFwd) ? rawFwd[0] : rawFwd;
+    if (typeof firstHeader === 'string') {
+      const forwardedIp = firstHeader.split(',')[0]?.trim();
+      if (forwardedIp) {
+        return forwardedIp;
+      }
+    }
   }
   return req.socket.remoteAddress || 'local';
 }
@@ -391,6 +404,7 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
       : (process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_GEMINI_MODEL);
   const fallbackModel = rawFallback.trim();
   const buildVersion = (options.buildVersion ?? computeBuildVersion(resolvedRoot)).trim();
+  const trustProxy = options.trustProxy ?? parseTrustProxyEnv(process.env.TRUST_PROXY);
   const rateLimiter = options.rateLimiter ?? new SlidingWindowRateLimiter(20, 60_000);
   const interactionRunner: InteractionStreamFn | null =
     options.createInteractionStream ?? (apiKey ? createDefaultInteractionStream(apiKey) : null);
@@ -444,7 +458,7 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
         return;
       }
 
-      const limitCheck = rateLimiter.check(getClientIp(req));
+      const limitCheck = rateLimiter.check(getClientIp(req, trustProxy));
       if (!limitCheck.allowed) {
         sendJson(
           res,
@@ -617,7 +631,9 @@ export function startCliServer(): http.Server {
     process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_GEMINI_MODEL
   ).trim();
 
-  const server = createAppServer({ port, apiKey, model, fallbackModel });
+  const trustProxy = parseTrustProxyEnv(process.env.TRUST_PROXY);
+
+  const server = createAppServer({ port, apiKey, model, fallbackModel, trustProxy });
   server.listen(port, () => {
     const fallbackNote =
       fallbackModel && fallbackModel !== model ? `, fallback: ${fallbackModel}` : '';

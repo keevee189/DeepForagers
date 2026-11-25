@@ -20,8 +20,10 @@ import {
 } from '../ts/chatContext.js';
 import {
   createAppServer,
+  parseTrustProxyEnv,
   resolveAllowedStaticRelPath,
   type InteractionStreamArgs,
+  type InteractionStreamFn,
 } from '../ts/server.js';
 import { iconHtml } from '../ts/icons.js';
 
@@ -163,6 +165,24 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
 
     const afterWindow = limiter.check('127.0.0.1', t0 + 10_500);
     assert.equal(afterWindow.allowed, true);
+  });
+
+  it('prunes expired idle IP keys periodically and via explicit prune()', () => {
+    const limiter = new SlidingWindowRateLimiter(3, 10_000);
+    const t0 = 2_000_000;
+
+    limiter.check('10.0.0.1', t0);
+    limiter.check('10.0.0.2', t0 + 50);
+    limiter.check('10.0.0.3', t0 + 100);
+    assert.equal(limiter.size, 3);
+
+    // Once windowMs elapses, checking a new key auto-prunes the 3 idle keys
+    limiter.check('10.0.0.99', t0 + 10_200);
+    assert.equal(limiter.size, 1);
+
+    // Explicit prune after window expires clears remaining key
+    assert.equal(limiter.prune(t0 + 20_500), 1);
+    assert.equal(limiter.size, 0);
   });
 
   it('chooses model-specific generation config and detects retryable 429/503 capacity errors', () => {
@@ -420,6 +440,91 @@ describe('Unified Node.js Server & Gemini Proxy (ts/server.ts)', () => {
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+  });
+
+  it('ignores spoofed X-Forwarded-For headers unless TRUST_PROXY / trustProxy is enabled', async () => {
+    assert.equal(parseTrustProxyEnv(undefined), false);
+    assert.equal(parseTrustProxyEnv(''), false);
+    assert.equal(parseTrustProxyEnv('0'), false);
+    assert.equal(parseTrustProxyEnv('false'), false);
+    assert.equal(parseTrustProxyEnv('yes'), false);
+    assert.equal(parseTrustProxyEnv('1'), true);
+    assert.equal(parseTrustProxyEnv('true'), true);
+    assert.equal(parseTrustProxyEnv(' TRUE '), true);
+
+    const streamOk: InteractionStreamFn = async function* () {
+      yield { type: 'delta', text: 'ok' };
+      yield { type: 'done', interactionId: 'ok_1' };
+    };
+
+    // 1. Default (trustProxy=false): rotating X-Forwarded-For headers still share socket IP bucket
+    const untrustedServer = createAppServer({
+      rootDir: REPO_ROOT,
+      rateLimiter: new SlidingWindowRateLimiter(2, 60_000),
+      createInteractionStream: streamOk,
+    });
+    await new Promise<void>((resolve) => untrustedServer.listen(0, '127.0.0.1', resolve));
+    const untrustedBase = `http://127.0.0.1:${(untrustedServer.address() as AddressInfo).port}`;
+
+    try {
+      const r1 = await fetch(`${untrustedBase}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.1' },
+        body: JSON.stringify({ question: 'One?', snapshot: makeSnapshot() }),
+      });
+      const r2 = await fetch(`${untrustedBase}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.2' },
+        body: JSON.stringify({ question: 'Two?', snapshot: makeSnapshot() }),
+      });
+      const r3 = await fetch(`${untrustedBase}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.3' },
+        body: JSON.stringify({ question: 'Three?', snapshot: makeSnapshot() }),
+      });
+      assert.equal(r1.status, 200);
+      assert.equal(r2.status, 200);
+      assert.equal(r3.status, 429);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        untrustedServer.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+
+    // 2. trustProxy=true: distinct X-Forwarded-For client IPs get independent buckets
+    const trustedServer = createAppServer({
+      rootDir: REPO_ROOT,
+      trustProxy: true,
+      rateLimiter: new SlidingWindowRateLimiter(1, 60_000),
+      createInteractionStream: streamOk,
+    });
+    await new Promise<void>((resolve) => trustedServer.listen(0, '127.0.0.1', resolve));
+    const trustedBase = `http://127.0.0.1:${(trustedServer.address() as AddressInfo).port}`;
+
+    try {
+      const a1 = await fetch(`${trustedBase}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.10, 10.0.0.1' },
+        body: JSON.stringify({ question: 'Client A1', snapshot: makeSnapshot() }),
+      });
+      const a2 = await fetch(`${trustedBase}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.10' },
+        body: JSON.stringify({ question: 'Client A2', snapshot: makeSnapshot() }),
+      });
+      const b1 = await fetch(`${trustedBase}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.11' },
+        body: JSON.stringify({ question: 'Client B1', snapshot: makeSnapshot() }),
+      });
+      assert.equal(a1.status, 200);
+      assert.equal(a2.status, 429);
+      assert.equal(b1.status, 200);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        trustedServer.close((err) => (err ? reject(err) : resolve()))
       );
     }
   });

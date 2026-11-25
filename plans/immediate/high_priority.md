@@ -12,7 +12,7 @@
   - **Files**: `ts/pwa.ts`, `ts/sw.ts`, `tests/pwa.test.ts`
   - **Scope**: Guard `{ ignoreSearch: true }` in `handleShell` so versioned `?v=` requests never match stale cached CSS/JS, bump `SHELL_CACHE`, and add an automated test checking every compiled browser module in `dist/` is listed in `SHELL_PRECACHE_URLS`.
 
-- [ ] **2. Server `TRUST_PROXY` Hardening + Rate-Limiter Idle Pruning** *(~30 LOC)*
+- [x] **2. Server `TRUST_PROXY` Hardening + Rate-Limiter Idle Pruning** *(~30 LOC)*
   - **Files**: `ts/server.ts`, `ts/chatContext.ts`, `tests/chat.test.ts`
   - **Scope**: Read `X-Forwarded-For` in `getClientIp` only when `trustProxy` / `TRUST_PROXY=1` is enabled, add periodic idle-key pruning to `SlidingWindowRateLimiter`, and test both.
 

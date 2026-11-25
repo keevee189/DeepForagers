@@ -441,6 +441,7 @@ export function validateChatRequest(raw: unknown): ValidationResult {
  */
 export class SlidingWindowRateLimiter {
   private readonly hits = new Map<string, number[]>();
+  private lastPruneMs = 0;
 
   /** Creates a per-IP sliding-window limiter allowing up to `maxRequests` within `windowMs`. */
   constructor(
@@ -448,20 +449,44 @@ export class SlidingWindowRateLimiter {
     private readonly windowMs = 60_000
   ) {}
 
+  /** Number of tracked keys currently held in memory. */
+  public get size(): number {
+    return this.hits.size;
+  }
+
+  /** Removes expired timestamps and deletes idle keys whose entire sliding window has elapsed. */
+  public prune(nowMs = Date.now()): number {
+    const cutoff = nowMs - this.windowMs;
+    let evicted = 0;
+
+    for (const [k, stamps] of this.hits.entries()) {
+      const recent = stamps.filter((ts) => ts > cutoff);
+      if (recent.length === 0) {
+        this.hits.delete(k);
+        evicted++;
+      } else if (recent.length !== stamps.length) {
+        this.hits.set(k, recent);
+      }
+    }
+
+    this.lastPruneMs = nowMs;
+    return evicted;
+  }
+
   /** Evaluates and records a request for `key` within the sliding window, returning remaining quota or retry delay. */
   public check(key: string, nowMs = Date.now()): RateLimitCheck {
     const cutoff = nowMs - this.windowMs;
 
-    // Periodic lazy pruning when map grows
-    if (this.hits.size > 256) {
-      for (const [k, stamps] of this.hits.entries()) {
-        const recent = stamps.filter((ts) => ts > cutoff);
-        if (recent.length === 0) {
-          this.hits.delete(k);
-        } else {
-          this.hits.set(k, recent);
-        }
-      }
+    if (this.lastPruneMs === 0) {
+      this.lastPruneMs = nowMs;
+    }
+
+    if (
+      this.hits.size > 0 &&
+      (nowMs - this.lastPruneMs >= this.windowMs ||
+        (this.hits.size > 256 && nowMs - this.lastPruneMs >= Math.min(5_000, this.windowMs)))
+    ) {
+      this.prune(nowMs);
     }
 
     const existing = this.hits.get(key) ?? [];
