@@ -8,7 +8,7 @@
 
 ## Tier 3 — Medium Complexity
 
-- [ ] **8. Renderer Gradient Caching & `shadowBlur` Reduction**
+- [x] **8. Renderer Gradient Caching & `shadowBlur` Reduction**
   - **Files**: `ts/renderer.ts`
   - **Scope**: Cache static/viewport gradients and replace expensive 2× HiDPI `ctx.shadowBlur` passes with pre-rendered glow sprites while preserving visual parity.
 

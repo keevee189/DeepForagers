@@ -157,6 +157,17 @@ export class OceanRenderer {
   private readonly birds: SkyBird[];
   private xrayAlpha = 1;
   private lastRenderTime = 0;
+  private readonly glowSpriteCache = new Map<string, HTMLCanvasElement>();
+  private readonly localGradCache = new Map<string, CanvasGradient>();
+  private readonly parsedRgbCache = new Map<string, readonly [number, number, number]>();
+  private cachedOceanGrad: CanvasGradient | null = null;
+  private cachedOceanGradKey = '';
+  private cachedSkyGrad: CanvasGradient | null = null;
+  private cachedSkyGradKey = '';
+  private cachedVignetteGrad: CanvasGradient | null = null;
+  private cachedVignetteGradKey = '';
+  private cachedZoneLineGrad: CanvasGradient | null = null;
+  private cachedZoneLineWidth = -1;
 
   /** Acquires the 2D canvas context, initializes ambient particle layers, and sizes the viewport. */
   constructor(canvas: HTMLCanvasElement) {
@@ -218,6 +229,102 @@ export class OceanRenderer {
     this.canvas.width = Math.floor(this.width * this.dpr);
     this.canvas.height = Math.floor(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.cachedOceanGrad = null;
+    this.cachedOceanGradKey = '';
+    this.cachedSkyGrad = null;
+    this.cachedSkyGradKey = '';
+    this.cachedVignetteGrad = null;
+    this.cachedVignetteGradKey = '';
+    this.cachedZoneLineGrad = null;
+    this.cachedZoneLineWidth = -1;
+  }
+
+  /** Returns a cached static local-space CanvasGradient created on demand. */
+  private _getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient {
+    let grad = this.localGradCache.get(key);
+    if (!grad) {
+      grad = factory();
+      this.localGradCache.set(key, grad);
+    }
+    return grad;
+  }
+
+  /** Lazily renders and caches a 64x64 offscreen radial glow sprite for fast 2x HiDPI compositing. */
+  private _getGlowSprite(colorKey: string, r: number, g: number, b: number): HTMLCanvasElement | null {
+    let sprite = this.glowSpriteCache.get(colorKey);
+    if (sprite) return sprite;
+    const doc = this.canvas.ownerDocument ?? (typeof document !== 'undefined' ? document : null);
+    if (!doc) return null;
+
+    sprite = doc.createElement('canvas');
+    sprite.width = 64;
+    sprite.height = 64;
+    const sctx = sprite.getContext('2d');
+    if (!sctx) return null;
+
+    const grad = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
+    grad.addColorStop(0.38, `rgba(${r}, ${g}, ${b}, 0.44)`);
+    grad.addColorStop(0.72, `rgba(${r}, ${g}, ${b}, 0.12)`);
+    grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 64, 64);
+
+    this.glowSpriteCache.set(colorKey, sprite);
+    return sprite;
+  }
+
+  /** Draws a pre-rendered elliptical glow sprite centered at `(x, y)` without shadowBlur overhead. */
+  private _drawGlowSprite(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    radiusX: number,
+    radiusY: number,
+    colorKey: string,
+    r: number,
+    g: number,
+    b: number,
+    alpha = 1
+  ): void {
+    if (alpha <= 0.004 || radiusX <= 0 || radiusY <= 0) return;
+    const sprite = this._getGlowSprite(colorKey, r, g, b);
+    if (!sprite) return;
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * Math.min(1, alpha);
+    ctx.drawImage(sprite, x - radiusX, y - radiusY, radiusX * 2, radiusY * 2);
+    ctx.globalAlpha = prevAlpha;
+  }
+
+  /** Parses and caches `#hex` or `rgb(...)` color strings into `[r, g, b]` tuples for glow sprites. */
+  private _parseColorRgb(color: string): readonly [number, number, number] {
+    const cached = this.parsedRgbCache.get(color);
+    if (cached) return cached;
+
+    let rgb: readonly [number, number, number] = [126, 249, 255];
+    if (color.startsWith('#')) {
+      const hex = color.slice(1);
+      if (hex.length === 3) {
+        rgb = [
+          parseInt(hex[0]! + hex[0]!, 16),
+          parseInt(hex[1]! + hex[1]!, 16),
+          parseInt(hex[2]! + hex[2]!, 16),
+        ];
+      } else if (hex.length >= 6) {
+        rgb = [
+          parseInt(hex.slice(0, 2), 16),
+          parseInt(hex.slice(2, 4), 16),
+          parseInt(hex.slice(4, 6), 16),
+        ];
+      }
+    } else {
+      const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(color);
+      if (m) {
+        rgb = [Number(m[1]), Number(m[2]), Number(m[3])];
+      }
+    }
+    this.parsedRgbCache.set(color, rgb);
+    return rgb;
   }
 
   /** Convert world depth (meters) to screen Y given cameraDepth (meters). */
@@ -512,11 +619,16 @@ export class OceanRenderer {
     surfaceY: number
   ): void {
     const { topColor, botColor } = computeOceanColors(cameraDepth);
-    const waterTop = Math.max(0, surfaceY - 12);
-    const grad = ctx.createLinearGradient(0, waterTop, 0, height);
-    grad.addColorStop(0, topColor);
-    grad.addColorStop(1, botColor);
-    ctx.fillStyle = grad;
+    const waterTop = Math.round(Math.max(0, surfaceY - 12));
+    const key = `${waterTop}|${height}|${topColor}|${botColor}`;
+    if (!this.cachedOceanGrad || this.cachedOceanGradKey !== key) {
+      const grad = ctx.createLinearGradient(0, waterTop, 0, height);
+      grad.addColorStop(0, topColor);
+      grad.addColorStop(1, botColor);
+      this.cachedOceanGrad = grad;
+      this.cachedOceanGradKey = key;
+    }
+    ctx.fillStyle = this.cachedOceanGrad;
     ctx.fillRect(0, 0, width, height);
   }
 
@@ -528,20 +640,26 @@ export class OceanRenderer {
     time: number,
     isArctic = false
   ): void {
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(20, surfaceY));
-    if (isArctic) {
-      // Deep Arctic winter twilight sky under vibrant Northern Lights (Aurora Borealis)
-      skyGrad.addColorStop(0, '#040b1d');
-      skyGrad.addColorStop(0.45, '#0c2444');
-      skyGrad.addColorStop(0.84, '#1b4e74');
-      skyGrad.addColorStop(1, '#58b4cc');
-    } else {
-      skyGrad.addColorStop(0, '#0c234d');
-      skyGrad.addColorStop(0.45, '#2b6cb0');
-      skyGrad.addColorStop(0.82, '#8ae1fc');
-      skyGrad.addColorStop(1, '#ffd6e0');
+    const skyH = Math.round(Math.max(20, surfaceY));
+    const skyKey = `${skyH}|${isArctic ? 1 : 0}`;
+    if (!this.cachedSkyGrad || this.cachedSkyGradKey !== skyKey) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, skyH);
+      if (isArctic) {
+        // Deep Arctic winter twilight sky under vibrant Northern Lights (Aurora Borealis)
+        skyGrad.addColorStop(0, '#040b1d');
+        skyGrad.addColorStop(0.45, '#0c2444');
+        skyGrad.addColorStop(0.84, '#1b4e74');
+        skyGrad.addColorStop(1, '#58b4cc');
+      } else {
+        skyGrad.addColorStop(0, '#0c234d');
+        skyGrad.addColorStop(0.45, '#2b6cb0');
+        skyGrad.addColorStop(0.82, '#8ae1fc');
+        skyGrad.addColorStop(1, '#ffd6e0');
+      }
+      this.cachedSkyGrad = skyGrad;
+      this.cachedSkyGradKey = skyKey;
     }
-    ctx.fillStyle = skyGrad;
+    ctx.fillStyle = this.cachedSkyGrad;
     ctx.fillRect(0, 0, width, Math.max(0, surfaceY + 4));
 
     // Aurora ribbons (vivid emerald/violet Aurora Borealis for Arctic Narwhal; soft Australis for Antarctica)
@@ -564,17 +682,11 @@ export class OceanRenderer {
     }
     ctx.restore();
 
-    // Crisp low Antarctic sun glow
+    // Crisp low Antarctic sun glow (pre-rendered sprite)
     const sunX = width * 0.72;
     const sunY = surfaceY - 76;
-    const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 120);
-    sunGlow.addColorStop(0, 'rgba(255, 247, 210, 0.95)');
-    sunGlow.addColorStop(0.28, 'rgba(255, 224, 150, 0.45)');
-    sunGlow.addColorStop(1, 'rgba(255, 224, 150, 0)');
-    ctx.fillStyle = sunGlow;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 120, 0, Math.PI * 2);
-    ctx.fill();
+    this._drawGlowSprite(ctx, sunX, sunY, 120, 120, 'sun_halo', 255, 224, 150, 0.75);
+    this._drawGlowSprite(ctx, sunX, sunY, 34, 34, 'sun_core', 255, 247, 210, 0.95);
 
     // Distant snowy Antarctic peaks
     ctx.fillStyle = 'rgba(218, 242, 255, 0.45)';
@@ -814,11 +926,16 @@ export class OceanRenderer {
     ctx.font = '600 11px Outfit, sans-serif';
     ctx.textAlign = 'center';
     const margin = Math.min(240, width * 0.16);
-    const lineGrad = ctx.createLinearGradient(margin, 0, width - margin, 0);
-    lineGrad.addColorStop(0, 'rgba(176, 224, 255, 0)');
-    lineGrad.addColorStop(0.2, 'rgba(176, 224, 255, 0.18)');
-    lineGrad.addColorStop(0.8, 'rgba(176, 224, 255, 0.18)');
-    lineGrad.addColorStop(1, 'rgba(176, 224, 255, 0)');
+    if (!this.cachedZoneLineGrad || this.cachedZoneLineWidth !== width) {
+      const lineGrad = ctx.createLinearGradient(margin, 0, width - margin, 0);
+      lineGrad.addColorStop(0, 'rgba(176, 224, 255, 0)');
+      lineGrad.addColorStop(0.2, 'rgba(176, 224, 255, 0.18)');
+      lineGrad.addColorStop(0.8, 'rgba(176, 224, 255, 0.18)');
+      lineGrad.addColorStop(1, 'rgba(176, 224, 255, 0)');
+      this.cachedZoneLineGrad = lineGrad;
+      this.cachedZoneLineWidth = width;
+    }
+    const lineGrad = this.cachedZoneLineGrad;
 
     for (const m of markers) {
       const y = this.depthToY(m.depth, cameraDepth, pxPerMeter);
@@ -978,19 +1095,25 @@ export class OceanRenderer {
     cameraDepth: number
   ): void {
     const edgeAlpha = computeVignetteAlpha(cameraDepth);
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-    const innerR = Math.min(width, height) * 0.34;
-    const outerR = Math.hypot(cx, cy) * 1.04;
+    const quantizedAlpha = Math.round(edgeAlpha * 100);
+    const vigKey = `${width}|${height}|${quantizedAlpha}`;
 
-    ctx.save();
-    const grad = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
-    grad.addColorStop(0, 'rgba(1, 6, 16, 0)');
-    grad.addColorStop(0.68, `rgba(1, 6, 16, ${edgeAlpha * 0.38})`);
-    grad.addColorStop(1, `rgba(1, 6, 16, ${edgeAlpha})`);
-    ctx.fillStyle = grad;
+    if (!this.cachedVignetteGrad || this.cachedVignetteGradKey !== vigKey) {
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const innerR = Math.min(width, height) * 0.34;
+      const outerR = Math.hypot(cx, cy) * 1.04;
+      const a = quantizedAlpha / 100;
+      const grad = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
+      grad.addColorStop(0, 'rgba(1, 6, 16, 0)');
+      grad.addColorStop(0.68, `rgba(1, 6, 16, ${a * 0.38})`);
+      grad.addColorStop(1, `rgba(1, 6, 16, ${a})`);
+      this.cachedVignetteGrad = grad;
+      this.cachedVignetteGradKey = vigKey;
+    }
+
+    ctx.fillStyle = this.cachedVignetteGrad;
     ctx.fillRect(0, 0, width, height);
-    ctx.restore();
   }
 
   /** Renders expanding echolocation click arcs and golden Sperm Whale coda dialect rings. */
@@ -1006,23 +1129,27 @@ export class OceanRenderer {
       const wx = w.x - cameraX;
       const wy = this.depthToY(w.depth, cameraDepth, pxPerMeter);
       const alpha = Math.max(0, 1 - w.radius / w.maxRadius);
+      const span = w.isCoda ? 0.62 : 0.52;
+
+      if (w.isCoda) {
+        ctx.strokeStyle = `rgba(251, 191, 36, ${alpha * 0.28})`;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(wx, wy, w.radius, w.angle - span, w.angle + span);
+        ctx.stroke();
+      }
+
       ctx.strokeStyle = w.isCoda
         ? `rgba(251, 191, 36, ${alpha * 0.88})`
         : w.isBuzz
           ? `rgba(255, 209, 102, ${alpha * 0.85})`
           : `rgba(56, 232, 255, ${alpha * 0.72})`;
       ctx.lineWidth = w.isCoda ? 4 : w.isBuzz ? 3 : 2.5;
-      ctx.shadowBlur = w.isCoda ? 12 : 0;
-      if (w.isCoda) {
-        ctx.shadowColor = '#fbbf24';
-      }
       ctx.beginPath();
-      const span = w.isCoda ? 0.62 : 0.52;
       ctx.arc(wx, wy, w.radius, w.angle - span, w.angle + span);
       ctx.stroke();
 
       if (w.isCoda && w.radius > 10) {
-        ctx.shadowBlur = 0;
         ctx.strokeStyle = `rgba(254, 243, 199, ${alpha * 0.94})`;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -1030,7 +1157,6 @@ export class OceanRenderer {
         ctx.stroke();
       }
     }
-    ctx.shadowBlur = 0;
     ctx.restore();
   }
 
@@ -1062,8 +1188,18 @@ export class OceanRenderer {
     const finWag = 0.05 + (Math.sin(phase + 1.2) * 0.16 - 0.05) * effort;
 
     if (whale.depth > 220) {
-      ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.48)' : 'rgba(72, 202, 255, 0.38)';
-      ctx.shadowBlur = xrayMode ? 18 : 22;
+      this._drawGlowSprite(
+        ctx,
+        14,
+        -4,
+        138,
+        56,
+        xrayMode ? 'hero_xray' : 'hero_whale',
+        xrayMode ? 92 : 72,
+        xrayMode ? 232 : 202,
+        255,
+        xrayMode ? 0.36 : 0.3
+      );
     }
 
     // Tail peduncle & mighty triangular flukes
@@ -1071,16 +1207,19 @@ export class OceanRenderer {
     ctx.translate(-74, 0);
     ctx.rotate(tailWag * 0.015);
 
-    const bodyGrad = ctx.createLinearGradient(0, -34, 0, 34);
-    if (xrayMode) {
-      bodyGrad.addColorStop(0, 'rgba(90, 140, 185, 0.36)');
-      bodyGrad.addColorStop(0.55, 'rgba(56, 94, 136, 0.28)');
-      bodyGrad.addColorStop(1, 'rgba(34, 62, 96, 0.36)');
-    } else {
-      bodyGrad.addColorStop(0, '#3a4f6c');
-      bodyGrad.addColorStop(0.55, '#2a3a52');
-      bodyGrad.addColorStop(1, '#1b2638');
-    }
+    const bodyGrad = this._getCachedGradient(xrayMode ? 'whale_peduncle_xray' : 'whale_peduncle_ext', () => {
+      const g = ctx.createLinearGradient(0, -34, 0, 34);
+      if (xrayMode) {
+        g.addColorStop(0, 'rgba(90, 140, 185, 0.36)');
+        g.addColorStop(0.55, 'rgba(56, 94, 136, 0.28)');
+        g.addColorStop(1, 'rgba(34, 62, 96, 0.36)');
+      } else {
+        g.addColorStop(0, '#3a4f6c');
+        g.addColorStop(0.55, '#2a3a52');
+        g.addColorStop(1, '#1b2638');
+      }
+      return g;
+    });
 
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
@@ -1116,18 +1255,21 @@ export class OceanRenderer {
     ctx.restore();
 
     // Main body & iconic boxy spermaceti head
-    const mainGrad = ctx.createLinearGradient(-70, -40, 110, 36);
-    if (xrayMode) {
-      mainGrad.addColorStop(0, 'rgba(68, 112, 160, 0.28)');
-      mainGrad.addColorStop(0.45, 'rgba(92, 148, 200, 0.22)');
-      mainGrad.addColorStop(0.85, 'rgba(66, 114, 162, 0.26)');
-      mainGrad.addColorStop(1, 'rgba(48, 84, 128, 0.32)');
-    } else {
-      mainGrad.addColorStop(0, '#374c69');
-      mainGrad.addColorStop(0.45, '#4b6384');
-      mainGrad.addColorStop(0.85, '#3b506e');
-      mainGrad.addColorStop(1, '#293952');
-    }
+    const mainGrad = this._getCachedGradient(xrayMode ? 'whale_main_xray' : 'whale_main_ext', () => {
+      const g = ctx.createLinearGradient(-70, -40, 110, 36);
+      if (xrayMode) {
+        g.addColorStop(0, 'rgba(68, 112, 160, 0.28)');
+        g.addColorStop(0.45, 'rgba(92, 148, 200, 0.22)');
+        g.addColorStop(0.85, 'rgba(66, 114, 162, 0.26)');
+        g.addColorStop(1, 'rgba(48, 84, 128, 0.32)');
+      } else {
+        g.addColorStop(0, '#374c69');
+        g.addColorStop(0.45, '#4b6384');
+        g.addColorStop(0.85, '#3b506e');
+        g.addColorStop(1, '#293952');
+      }
+      return g;
+    });
 
     ctx.fillStyle = mainGrad;
     ctx.beginPath();
@@ -1150,8 +1292,6 @@ export class OceanRenderer {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-
-    ctx.shadowBlur = 0;
 
     if (this.xrayAlpha > 0.02) {
       ctx.save();
@@ -1304,9 +1444,11 @@ export class OceanRenderer {
     // 2. Spermaceti organ (warm amber/gold -> cooled icy cyan)
     ctx.save();
     const spermFill = lerpColor([255, 196, 78], [76, 224, 255], coolFactor);
-    const spermGlow = coolFactor > 0.5 ? 'rgba(76, 224, 255, 0.85)' : 'rgba(255, 196, 78, 0.85)';
-    ctx.shadowColor = spermGlow;
-    ctx.shadowBlur = 12;
+    if (coolFactor > 0.5) {
+      this._drawGlowSprite(ctx, 76, -15, 42, 22, 'sperm_cool', 76, 224, 255, 0.48);
+    } else {
+      this._drawGlowSprite(ctx, 76, -15, 42, 22, 'sperm_warm', 255, 196, 78, 0.48);
+    }
     ctx.fillStyle = spermFill;
     ctx.globalAlpha = 0.78;
     ctx.beginPath();
@@ -1317,7 +1459,6 @@ export class OceanRenderer {
     ctx.lineWidth = 1.3;
     ctx.stroke();
 
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -1335,11 +1476,10 @@ export class OceanRenderer {
 
     // Phonic lips sound generator
     const flash = whale.sonarFlash || 0;
-    ctx.fillStyle = flash > 0.05 ? '#ffe066' : 'rgba(180, 240, 255, 0.65)';
     if (flash > 0.05) {
-      ctx.shadowColor = '#ffd166';
-      ctx.shadowBlur = 16;
+      this._drawGlowSprite(ctx, 103, -12, 16 + flash * 8, 16 + flash * 8, 'sonar_gold', 255, 209, 102, flash * 0.85);
     }
+    ctx.fillStyle = flash > 0.05 ? '#ffe066' : 'rgba(180, 240, 255, 0.65)';
     ctx.beginPath();
     ctx.arc(103, -12, 3.8 + flash * 3.2, 0, Math.PI * 2);
     ctx.fill();
@@ -1352,8 +1492,7 @@ export class OceanRenderer {
     const lungW = 22 + (1 - lungVol) * 2.5;
     const lungY = -5 + (1 - lungVol) * 5;
 
-    ctx.shadowColor = 'rgba(255, 118, 152, 0.75)';
-    ctx.shadowBlur = 10;
+    this._drawGlowSprite(ctx, 10, lungY, lungW + 10, lungH + 8, 'lung_pink', 255, 118, 152, 0.36);
     ctx.fillStyle = lungVol < 0.35 ? 'rgba(255, 130, 165, 0.9)' : 'rgba(255, 154, 182, 0.85)';
     ctx.beginPath();
     ctx.ellipse(10, lungY, lungW, lungH, -0.08, 0, Math.PI * 2);
@@ -1362,7 +1501,6 @@ export class OceanRenderer {
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -1391,8 +1529,7 @@ export class OceanRenderer {
     const hScale = 1 + beatPulse * 0.36;
     ctx.translate(29, 7);
     ctx.scale(hScale, hScale);
-    ctx.shadowColor = '#ff3b5c';
-    ctx.shadowBlur = 10 + beatPulse * 10;
+    this._drawGlowSprite(ctx, 0, 0, 14 + beatPulse * 6, 14 + beatPulse * 6, 'heart_red', 255, 59, 92, 0.52 + beatPulse * 0.25);
     ctx.fillStyle = '#ff3b5c';
     ctx.beginPath();
     ctx.moveTo(0, 5);
@@ -1535,8 +1672,18 @@ export class OceanRenderer {
     const finBob = 0.06 + (Math.sin(phase + 1.0) * 0.14 - 0.06) * effort;
 
     if (seal.depth > 220) {
-      ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.48)' : 'rgba(130, 210, 255, 0.32)';
-      ctx.shadowBlur = 18;
+      this._drawGlowSprite(
+        ctx,
+        8,
+        0,
+        96,
+        46,
+        xrayMode ? 'hero_xray' : 'hero_seal',
+        xrayMode ? 92 : 130,
+        xrayMode ? 232 : 210,
+        255,
+        xrayMode ? 0.36 : 0.28
+      );
     }
 
     // Rear twin flippers (side-to-side pinniped propulsion!)
@@ -1559,16 +1706,19 @@ export class OceanRenderer {
     ctx.restore();
 
     // Plump bull elephant seal body & bulbous proboscis nose
-    const bodyGrad = ctx.createLinearGradient(-60, -28, 72, 28);
-    if (xrayMode) {
-      bodyGrad.addColorStop(0, 'rgba(128, 114, 98, 0.24)');
-      bodyGrad.addColorStop(0.55, 'rgba(154, 140, 122, 0.20)');
-      bodyGrad.addColorStop(1, 'rgba(104, 92, 80, 0.28)');
-    } else {
-      bodyGrad.addColorStop(0, '#6e6052');
-      bodyGrad.addColorStop(0.5, '#8a7967');
-      bodyGrad.addColorStop(1, '#5b4e42');
-    }
+    const bodyGrad = this._getCachedGradient(xrayMode ? 'seal_body_xray' : 'seal_body_ext', () => {
+      const g = ctx.createLinearGradient(-60, -28, 72, 28);
+      if (xrayMode) {
+        g.addColorStop(0, 'rgba(128, 114, 98, 0.24)');
+        g.addColorStop(0.55, 'rgba(154, 140, 122, 0.20)');
+        g.addColorStop(1, 'rgba(104, 92, 80, 0.28)');
+      } else {
+        g.addColorStop(0, '#6e6052');
+        g.addColorStop(0.5, '#8a7967');
+        g.addColorStop(1, '#5b4e42');
+      }
+      return g;
+    });
 
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
@@ -1591,7 +1741,6 @@ export class OceanRenderer {
       ctx.lineWidth = 1.9;
       ctx.stroke();
     }
-    ctx.shadowBlur = 0;
 
     if (this.xrayAlpha > 0.02) {
       ctx.save();
@@ -1644,19 +1793,17 @@ export class OceanRenderer {
 
     // Ultra-sensitive bumpy whiskers (vibrissae) with wake-sensing glow!
     const wGlow = seal.whiskerGlow || 0;
+    if (wGlow > 0.1) {
+      this._drawGlowSprite(ctx, 74, 8, 20, 14, 'cyan_glow', 56, 232, 255, wGlow * 0.45);
+    }
     ctx.strokeStyle = wGlow > 0.1 ? `rgba(94, 242, 255, ${0.45 + wGlow * 0.55})` : 'rgba(236, 244, 255, 0.68)';
     ctx.lineWidth = wGlow > 0.1 ? 1.8 : 1.1;
-    if (wGlow > 0.1) {
-      ctx.shadowColor = '#38e8ff';
-      ctx.shadowBlur = 10;
-    }
     for (let i = -1; i <= 1; i++) {
       ctx.beginPath();
       ctx.moveTo(64, 3 + i * 2.5);
       ctx.quadraticCurveTo(78, 7 + i * 5, 86, 12 + i * 6);
       ctx.stroke();
     }
-    ctx.shadowBlur = 0;
 
     // Front pectoral flipper
     ctx.save();
@@ -1716,8 +1863,18 @@ export class OceanRenderer {
     const finBob = 0.04 + (Math.sin(phase + 1.1) * 0.14 - 0.04) * effort;
 
     if (seal.depth > 180) {
-      ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.45)' : 'rgba(130, 214, 255, 0.34)';
-      ctx.shadowBlur = xrayMode ? 16 : 18;
+      this._drawGlowSprite(
+        ctx,
+        4,
+        0,
+        86,
+        42,
+        xrayMode ? 'hero_xray' : 'hero_seal',
+        xrayMode ? 92 : 130,
+        xrayMode ? 232 : 214,
+        255,
+        xrayMode ? 0.34 : 0.28
+      );
     }
 
     // Twin rear hind flippers
@@ -1741,16 +1898,19 @@ export class OceanRenderer {
     ctx.restore();
 
     // Sleek fusiform Weddell Seal torso & rounded cat-like head
-    const bodyGrad = ctx.createLinearGradient(0, -24, 0, 24);
-    if (xrayMode) {
-      bodyGrad.addColorStop(0, 'rgba(118, 158, 192, 0.34)');
-      bodyGrad.addColorStop(0.55, 'rgba(84, 118, 152, 0.25)');
-      bodyGrad.addColorStop(1, 'rgba(164, 198, 224, 0.32)');
-    } else {
-      bodyGrad.addColorStop(0, '#3a4654');
-      bodyGrad.addColorStop(0.52, '#5a6b7c');
-      bodyGrad.addColorStop(1, '#bccbd8');
-    }
+    const bodyGrad = this._getCachedGradient(xrayMode ? 'weddell_body_xray' : 'weddell_body_ext', () => {
+      const g = ctx.createLinearGradient(0, -24, 0, 24);
+      if (xrayMode) {
+        g.addColorStop(0, 'rgba(118, 158, 192, 0.34)');
+        g.addColorStop(0.55, 'rgba(84, 118, 152, 0.25)');
+        g.addColorStop(1, 'rgba(164, 198, 224, 0.32)');
+      } else {
+        g.addColorStop(0, '#3a4654');
+        g.addColorStop(0.52, '#5a6b7c');
+        g.addColorStop(1, '#bccbd8');
+      }
+      return g;
+    });
 
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
@@ -1769,7 +1929,6 @@ export class OceanRenderer {
       ctx.lineWidth = 1.85;
       ctx.stroke();
     }
-    ctx.shadowBlur = 0;
 
     // Characteristic silvery-white mottled spots along flanks (subtle in X-Ray, vivid in Exterior)
     const spots: ReadonlyArray<readonly [number, number, number, number]> = [
@@ -1921,10 +2080,13 @@ export class OceanRenderer {
     const spleenRx = lerp(12.5, 6.8, spleenC);
     const spleenRy = lerp(6.8, 3.8, spleenC);
     const spleenGlow = 0.55 + spleenC * 0.45;
+    if (spleenC > 0.3) {
+      this._drawGlowSprite(ctx, -22, 2, spleenRx + 10, spleenRy + 8, 'spleen_amber', 255, 168, 76, 0.42 + spleenC * 0.25);
+    } else {
+      this._drawGlowSprite(ctx, -22, 2, spleenRx + 8, spleenRy + 7, 'spleen_red', 239, 68, 98, 0.35);
+    }
     ctx.fillStyle = lerpColor([192, 48, 76], [255, 148, 76], spleenC);
     ctx.globalAlpha = spleenGlow;
-    ctx.shadowColor = spleenC > 0.3 ? 'rgba(255, 168, 76, 0.85)' : 'rgba(239, 68, 98, 0.55)';
-    ctx.shadowBlur = 8 + spleenC * 10;
     ctx.beginPath();
     ctx.ellipse(-22, 2, spleenRx, spleenRy, -0.2, 0, Math.PI * 2);
     ctx.fill();
@@ -1951,9 +2113,8 @@ export class OceanRenderer {
     const hScale = 1 + beat * 0.28;
     ctx.translate(22, 5);
     ctx.scale(hScale, hScale);
+    this._drawGlowSprite(ctx, 0, -0.5, 12 + beat * 5, 12 + beat * 5, 'heart_red', 255, 59, 92, 0.48 + beat * 0.24);
     ctx.fillStyle = '#ff3b5c';
-    ctx.shadowColor = '#ff3b5c';
-    ctx.shadowBlur = 7 + beat * 9;
     ctx.beginPath();
     ctx.moveTo(0, 4.2);
     ctx.bezierCurveTo(-6, 0, -6.5, -5.2, -2.2, -5.2);
@@ -2057,21 +2218,34 @@ export class OceanRenderer {
     const tuskPulse = whale.tuskPulse ?? 0.35;
 
     if (whale.depth > 200) {
-      ctx.shadowColor = xrayMode ? 'rgba(92, 232, 255, 0.48)' : 'rgba(130, 224, 255, 0.35)';
-      ctx.shadowBlur = xrayMode ? 18 : 18;
+      this._drawGlowSprite(
+        ctx,
+        14,
+        -2,
+        108,
+        44,
+        xrayMode ? 'hero_xray' : 'hero_seal',
+        xrayMode ? 92 : 130,
+        xrayMode ? 232 : 224,
+        255,
+        xrayMode ? 0.36 : 0.3
+      );
     }
 
     // Iconic 3-meter spiraled ivory tusk extending from upper-left lip
     ctx.save();
     const tuskLen = 96;
-    const tuskGrad = ctx.createLinearGradient(74, -4, 74 + tuskLen, -8);
-    if (xrayMode) {
-      tuskGrad.addColorStop(0, 'rgba(210, 240, 255, 0.52)');
-      tuskGrad.addColorStop(1, 'rgba(130, 232, 255, 0.32)');
-    } else {
-      tuskGrad.addColorStop(0, '#e8e4d8');
-      tuskGrad.addColorStop(1, '#f8f6ee');
-    }
+    const tuskGrad = this._getCachedGradient(xrayMode ? 'narwhal_tusk_xray' : 'narwhal_tusk_ext', () => {
+      const g = ctx.createLinearGradient(74, -4, 74 + tuskLen, -8);
+      if (xrayMode) {
+        g.addColorStop(0, 'rgba(210, 240, 255, 0.52)');
+        g.addColorStop(1, 'rgba(130, 232, 255, 0.32)');
+      } else {
+        g.addColorStop(0, '#e8e4d8');
+        g.addColorStop(1, '#f8f6ee');
+      }
+      return g;
+    });
     ctx.fillStyle = tuskGrad;
     ctx.beginPath();
     ctx.moveTo(74, -7.5);
@@ -2097,9 +2271,15 @@ export class OceanRenderer {
       ctx.save();
       ctx.globalAlpha = this.xrayAlpha;
       const nerveGlow = 0.5 + 0.5 * Math.sin(time * 5.2) * Math.max(0.4, tuskPulse);
+      ctx.strokeStyle = tuskPulse > 0.72 ? `rgba(245, 185, 66, ${0.26 + nerveGlow * 0.14})` : `rgba(56, 232, 255, ${0.24 + nerveGlow * 0.14})`;
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(64, -4.8);
+      ctx.lineTo(74 + tuskLen * 0.92, -6.1);
+      ctx.stroke();
+
       ctx.strokeStyle = tuskPulse > 0.72 ? `rgba(245, 185, 66, ${0.7 + nerveGlow * 0.3})` : `rgba(56, 232, 255, ${0.65 + nerveGlow * 0.35})`;
-      ctx.shadowColor = tuskPulse > 0.72 ? '#f5b942' : '#38e8ff';
-      ctx.shadowBlur = 8 + tuskPulse * 8;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(64, -4.8);
@@ -2130,16 +2310,19 @@ export class OceanRenderer {
     ctx.restore();
 
     // Rounded, dorsal-finless Narwhal torso & bulbous echolocation melon forehead
-    const bodyGrad = ctx.createLinearGradient(0, -26, 0, 26);
-    if (xrayMode) {
-      bodyGrad.addColorStop(0, 'rgba(104, 152, 192, 0.36)');
-      bodyGrad.addColorStop(0.55, 'rgba(72, 114, 152, 0.26)');
-      bodyGrad.addColorStop(1, 'rgba(180, 214, 238, 0.32)');
-    } else {
-      bodyGrad.addColorStop(0, '#3a4b5e');
-      bodyGrad.addColorStop(0.48, '#6f859c');
-      bodyGrad.addColorStop(1, '#dce9f4');
-    }
+    const bodyGrad = this._getCachedGradient(xrayMode ? 'narwhal_body_xray' : 'narwhal_body_ext', () => {
+      const g = ctx.createLinearGradient(0, -26, 0, 26);
+      if (xrayMode) {
+        g.addColorStop(0, 'rgba(104, 152, 192, 0.36)');
+        g.addColorStop(0.55, 'rgba(72, 114, 152, 0.26)');
+        g.addColorStop(1, 'rgba(180, 214, 238, 0.32)');
+      } else {
+        g.addColorStop(0, '#3a4b5e');
+        g.addColorStop(0.48, '#6f859c');
+        g.addColorStop(1, '#dce9f4');
+      }
+      return g;
+    });
 
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
@@ -2157,7 +2340,6 @@ export class OceanRenderer {
       ctx.lineWidth = 1.9;
       ctx.stroke();
     }
-    ctx.shadowBlur = 0;
 
     // Characteristic mottled Arctic leopard-like grey-white dorsal speckling
     const mottles: ReadonlyArray<readonly [number, number, number, number]> = [
@@ -2294,9 +2476,8 @@ export class OceanRenderer {
     // 2. Echolocation Melon (glows bright cyan when firing 5° laser sonar)
     ctx.save();
     const melonGlow = 0.38 + Math.min(0.62, whale.sonarFlash * 0.75);
+    this._drawGlowSprite(ctx, 64, -10, 18 + whale.sonarFlash * 8, 12 + whale.sonarFlash * 5, 'cyan_glow', 56, 232, 255, 0.35 + whale.sonarFlash * 0.4);
     ctx.fillStyle = `rgba(56, 232, 255, ${melonGlow})`;
-    ctx.shadowColor = '#38e8ff';
-    ctx.shadowBlur = 8 + whale.sonarFlash * 12;
     ctx.beginPath();
     ctx.ellipse(64, -10, 10.5, 6.5, 0.12, 0, Math.PI * 2);
     ctx.fill();
@@ -2306,16 +2487,37 @@ export class OceanRenderer {
     if (isSleeping) {
       const leftAsleep = (whale.sleepHemisphere ?? 'left') === 'left';
       ctx.save();
+      this._drawGlowSprite(
+        ctx,
+        47,
+        -11,
+        10,
+        9,
+        leftAsleep ? 'brain_indigo' : 'cyan_glow',
+        leftAsleep ? 129 : 56,
+        leftAsleep ? 140 : 232,
+        leftAsleep ? 248 : 255,
+        0.52
+      );
+      this._drawGlowSprite(
+        ctx,
+        54,
+        -9,
+        10,
+        9,
+        leftAsleep ? 'cyan_glow' : 'brain_indigo',
+        leftAsleep ? 56 : 129,
+        leftAsleep ? 232 : 140,
+        leftAsleep ? 255 : 248,
+        0.52
+      );
       // Left lobe
       ctx.fillStyle = leftAsleep ? 'rgba(129, 140, 248, 0.85)' : 'rgba(56, 232, 255, 0.92)';
-      ctx.shadowColor = leftAsleep ? '#818cf8' : '#38e8ff';
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.ellipse(47, -11, 5.2, 4.2, 0, 0, Math.PI * 2);
       ctx.fill();
       // Right lobe
       ctx.fillStyle = leftAsleep ? 'rgba(56, 232, 255, 0.92)' : 'rgba(129, 140, 248, 0.85)';
-      ctx.shadowColor = leftAsleep ? '#38e8ff' : '#818cf8';
       ctx.beginPath();
       ctx.ellipse(54, -9, 5.2, 4.2, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -2340,9 +2542,8 @@ export class OceanRenderer {
     const hScale = 1 + beat * 0.28;
     ctx.translate(24, 5);
     ctx.scale(hScale, hScale);
+    this._drawGlowSprite(ctx, 0, -0.5, 12 + beat * 5, 12 + beat * 5, 'heart_red', 255, 59, 92, 0.48 + beat * 0.24);
     ctx.fillStyle = '#ff3b5c';
-    ctx.shadowColor = '#ff3b5c';
-    ctx.shadowBlur = 7 + beat * 9;
     ctx.beginPath();
     ctx.moveTo(0, 4.4);
     ctx.bezierCurveTo(-6, 0, -6.5, -5.2, -2.2, -5.2);
@@ -2421,11 +2622,17 @@ export class OceanRenderer {
     // 2. Core Oxygen-Rich Blood Tank (Heart -> Brain & Spine stays vivid crimson!)
     const oxyAlpha = 0.4 + (seal.oxygen / 100) * 0.5;
     ctx.save();
-    ctx.strokeStyle = `rgba(244, 63, 94, ${oxyAlpha})`;
-    ctx.shadowColor = 'rgba(244, 63, 94, 0.7)';
-    ctx.shadowBlur = 8;
-    ctx.lineWidth = 5;
     ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(244, 63, 94, ${oxyAlpha * 0.24})`;
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(45, -10);
+    ctx.quadraticCurveTo(28, -4, 18, 4);
+    ctx.quadraticCurveTo(-6, -2, -26, -3);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(244, 63, 94, ${oxyAlpha})`;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(45, -10);
     ctx.quadraticCurveTo(28, -4, 18, 4);
@@ -2445,8 +2652,7 @@ export class OceanRenderer {
     const lungH = Math.max(2.6, 11 * lungVol + breathPulse);
     const lungW = 16 + (1 - lungVol) * 2;
     const lungY = -4 + (1 - lungVol) * 4;
-    ctx.shadowColor = 'rgba(255, 118, 152, 0.75)';
-    ctx.shadowBlur = 9;
+    this._drawGlowSprite(ctx, 4, lungY, lungW + 8, lungH + 7, 'lung_pink', 255, 118, 152, 0.35);
     ctx.fillStyle = 'rgba(255, 146, 176, 0.85)';
     ctx.beginPath();
     ctx.ellipse(4, lungY, lungW, lungH, -0.08, 0, Math.PI * 2);
@@ -2476,8 +2682,7 @@ export class OceanRenderer {
     const hScale = 1 + beatPulse * 0.38;
     ctx.translate(22, 6);
     ctx.scale(hScale, hScale);
-    ctx.shadowColor = '#ff3b5c';
-    ctx.shadowBlur = 10 + beatPulse * 10;
+    this._drawGlowSprite(ctx, 0, -0.5, 13 + beatPulse * 6, 13 + beatPulse * 6, 'heart_red', 255, 59, 92, 0.5 + beatPulse * 0.25);
     ctx.fillStyle = '#ff3b5c';
     ctx.beginPath();
     ctx.moveTo(0, 4.5);
@@ -2541,24 +2746,19 @@ export class OceanRenderer {
 
     const deepBoost = prey.depth > 600 ? Math.min(1, (prey.depth - 600) / 500) : 0;
     const haloRadius = (68 + deepBoost * 24) * prey.data.size;
-    const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, haloRadius);
-    halo.addColorStop(
+    const isColossalPrey = prey.data.type === 'colossal';
+    this._drawGlowSprite(
+      ctx,
       0,
-      prey.data.type === 'colossal'
-        ? `rgba(255, 68, 112, ${0.34 + deepBoost * 0.14})`
-        : `rgba(76, 230, 194, ${0.26 + deepBoost * 0.14})`
+      0,
+      haloRadius,
+      haloRadius,
+      isColossalPrey ? 'prey_colossal' : 'prey_cyan',
+      isColossalPrey ? 255 : 76,
+      isColossalPrey ? 68 : 230,
+      isColossalPrey ? 112 : 194,
+      (isColossalPrey ? 0.38 : 0.3) + deepBoost * 0.16
     );
-    halo.addColorStop(
-      0.55,
-      prey.data.type === 'colossal'
-        ? `rgba(245, 185, 66, ${0.08 + deepBoost * 0.08})`
-        : `rgba(56, 232, 255, ${0.08 + deepBoost * 0.08})`
-    );
-    halo.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
-    ctx.fill();
 
     const id = prey.data.id;
     const s = prey.data.size;
@@ -2622,13 +2822,11 @@ export class OceanRenderer {
 
       // Dinner-plate eye on Colossal Squid
       const eyeR = isColossal ? 6.2 : 4.2;
+      this._drawGlowSprite(ctx, -8, -2.5, isColossal ? 15 : 8.5, isColossal ? 15 : 8.5, 'sonar_gold', 255, 209, 102, 0.65);
       ctx.fillStyle = '#fff59d';
-      ctx.shadowColor = '#ffd166';
-      ctx.shadowBlur = isColossal ? 12 : 5;
       ctx.beginPath();
       ctx.arc(-8, -2.5, eyeR, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
       ctx.fillStyle = '#111827';
       ctx.beginPath();
       ctx.arc(-9, -2.5, eyeR * 0.45, 0, Math.PI * 2);
@@ -2874,14 +3072,23 @@ export class OceanRenderer {
 
       const nx = Math.cos(a) * orbitR;
       const ny = Math.sin(a) * orbitR;
+      this._drawGlowSprite(
+        ctx,
+        nx,
+        ny,
+        8,
+        8,
+        isEven ? 'alarm_cyan' : 'alarm_purple',
+        isEven ? 34 : 192,
+        isEven ? 211 : 132,
+        isEven ? 238 : 252,
+        0.65 * alarm.intensity
+      );
       ctx.fillStyle = `rgba(255, 255, 255, ${0.95 * alarm.intensity})`;
-      ctx.shadowColor = isEven ? '#22d3ee' : '#c084fc';
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(nx, ny, 2.3, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.shadowBlur = 0;
 
     if (alarm.intensity > 0.32) {
       ctx.save();
@@ -3027,11 +3234,17 @@ export class OceanRenderer {
       ctx.fill();
     } else if (k === 'comb_jelly') {
       const hue = (t * 80) % 360;
+      const hueIdx = Math.round(hue / 30) % 12;
+      const COMB_GLOW_PALETTE: ReadonlyArray<readonly [number, number, number]> = [
+        [255, 77, 77], [255, 166, 77], [255, 255, 77], [166, 255, 77],
+        [77, 255, 77], [77, 255, 166], [77, 255, 255], [77, 166, 255],
+        [77, 77, 255], [166, 77, 255], [255, 77, 255], [255, 77, 166],
+      ];
+      const [cr, cg, cb] = COMB_GLOW_PALETTE[hueIdx]!;
+      this._drawGlowSprite(ctx, 0, 0, 24, 29, `comb_${hueIdx}`, cr, cg, cb, 0.46);
       ctx.fillStyle = 'rgba(190, 245, 255, 0.24)';
       ctx.strokeStyle = `hsla(${hue}, 100%, 72%, 0.85)`;
       ctx.lineWidth = 2;
-      ctx.shadowColor = `hsl(${hue}, 100%, 65%)`;
-      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.ellipse(0, 0, 14, 19, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -3043,7 +3256,6 @@ export class OceanRenderer {
         ctx.lineTo(r * 6, 14);
         ctx.stroke();
       }
-      ctx.shadowBlur = 0;
       const alarm = computeBurglarAlarmPhase(c.alarmTimer ?? 0);
       this._drawBurglarAlarmRing(ctx, 0, alarm, c.vx < 0);
     } else if (k === 'elephant_seal') {
@@ -3210,15 +3422,13 @@ export class OceanRenderer {
         ctx.beginPath();
         ctx.ellipse(0, 0, 10, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
+        this._drawGlowSprite(ctx, -0.5, 3, 10, 5.5, 'cyan_glow', 56, 232, 255, 0.36 * (0.4 + 0.6 * boost));
         ctx.fillStyle = `rgba(126, 249, 255, ${0.35 + 0.65 * boost})`;
-        ctx.shadowColor = '#38e8ff';
-        ctx.shadowBlur = 4 + 10 * boost;
         for (let p = -5; p <= 4; p += 3) {
           ctx.beginPath();
           ctx.arc(p, 3, 1.15 + boost * 0.45, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.shadowBlur = 0;
         ctx.restore();
       });
     } else if (k === 'icefish') {
@@ -3284,8 +3494,7 @@ export class OceanRenderer {
         ctx.save();
         ctx.translate(4.5, 2.2);
         ctx.scale(beat, beat);
-        ctx.shadowColor = '#bae6fd';
-        ctx.shadowBlur = 10 * xrayAlpha;
+        this._drawGlowSprite(ctx, 0, 0, 9, 9, 'ice_heart', 186, 230, 253, 0.58 * xrayAlpha);
         ctx.fillStyle = `rgba(186, 230, 253, ${0.88 * xrayAlpha})`;
         ctx.strokeStyle = `rgba(240, 249, 255, ${0.95 * xrayAlpha})`;
         ctx.lineWidth = 1;
@@ -3298,7 +3507,6 @@ export class OceanRenderer {
         ctx.arc(-0.9, -0.9, 1, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-        ctx.shadowBlur = 0;
 
         if (heroDistPx <= 240) {
           ctx.save();
@@ -3448,20 +3656,17 @@ export class OceanRenderer {
       ctx.moveTo(18, 4);
       ctx.quadraticCurveTo(26, 15, 32, 11);
       ctx.stroke();
+      this._drawGlowSprite(ctx, 32, 11, 10, 10, 'dragon_barbel', 251, 113, 133, 0.72);
       ctx.fillStyle = '#fda4af';
-      ctx.shadowColor = '#fb7185';
-      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.arc(32, 11, 2.8, 0, Math.PI * 2);
       ctx.fill();
       // Deep-red stealth cheek photophore ("sniper flashlight")
+      this._drawGlowSprite(ctx, 19, 1, 11, 11, 'dragon_cheek', 244, 63, 94, 0.78);
       ctx.fillStyle = '#f43f5e';
-      ctx.shadowColor = '#f43f5e';
-      ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.arc(19, 1, 2.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
     } else if (k === 'sea_spider') {
       const step = Math.sin(t * 2.8) * 3;
       ctx.strokeStyle = '#fda4af';
@@ -3506,8 +3711,7 @@ export class OceanRenderer {
       ctx.fill();
     } else if (k === 'jellyfish') {
       const pulse = Math.sin(t * 4) * 3;
-      ctx.shadowColor = '#c084fc';
-      ctx.shadowBlur = 14;
+      this._drawGlowSprite(ctx, 0, 2, 24, 26, 'alarm_purple', 192, 132, 252, 0.42);
       ctx.fillStyle = 'rgba(192, 132, 252, 0.65)';
       ctx.beginPath();
       ctx.arc(0, -4, 15 + pulse * 0.4, Math.PI, 0);
@@ -3527,7 +3731,6 @@ export class OceanRenderer {
         ctx.quadraticCurveTo(i * 5 + Math.sin(t * 4 + i) * 6, 12, i * 4, 24);
         ctx.stroke();
       }
-      ctx.shadowBlur = 0;
       const alarm = computeBurglarAlarmPhase(c.alarmTimer ?? 0);
       this._drawBurglarAlarmRing(ctx, -4, alarm, c.vx < 0);
     } else if (k === 'sea_star') {
@@ -3661,13 +3864,11 @@ export class OceanRenderer {
       ctx.ellipse(0, 0, 12, 4.2, 0, 0, Math.PI * 2);
       ctx.fill();
       // Heat-sensing bright orange dorsal photoreceptor strip
+      this._drawGlowSprite(ctx, 4, -2.1, 9, 6, 'vent_orange', 251, 146, 60, 0.62);
       ctx.fillStyle = '#fb923c';
-      ctx.shadowColor = '#fb923c';
-      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.ellipse(4, -2.1, 4.5, 1.5, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
       ctx.strokeStyle = 'rgba(226, 232, 240, 0.7)';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -3751,10 +3952,13 @@ export class OceanRenderer {
     } else if (k === 'rattail_fish') {
       // Bulbous-headed Abyssal Rattail (Grenadier) with long undulating whip tail & chin barbel
       const wave = Math.sin(t * 4.6) * 4.5;
-      const bodyGrad = ctx.createLinearGradient(-28, 0, 18, 0);
-      bodyGrad.addColorStop(0, '#475569');
-      bodyGrad.addColorStop(0.55, '#64748b');
-      bodyGrad.addColorStop(1, '#94a3b8');
+      const bodyGrad = this._getCachedGradient('rattail_body', () => {
+        const g = ctx.createLinearGradient(-28, 0, 18, 0);
+        g.addColorStop(0, '#475569');
+        g.addColorStop(0.55, '#64748b');
+        g.addColorStop(1, '#94a3b8');
+        return g;
+      });
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       ctx.moveTo(18, -1);
@@ -3828,13 +4032,12 @@ export class OceanRenderer {
       const px = p.x - cameraX;
       const py = this.depthToY(p.depth, cameraDepth, pxPerMeter);
       const alpha = Math.max(0, p.life / p.maxLife);
+      const effectiveAlpha = alpha * (p.opacity ?? 1);
       if (p.glow) {
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 10;
-      } else {
-        ctx.shadowBlur = 0;
+        const [r, g, b] = this._parseColorRgb(p.color);
+        this._drawGlowSprite(ctx, px, py, p.r * 3.2, p.r * 3.2, p.color, r, g, b, effectiveAlpha * 0.65);
       }
-      ctx.globalAlpha = alpha * (p.opacity ?? 1);
+      ctx.globalAlpha = effectiveAlpha;
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(px, py, p.r, 0, Math.PI * 2);
@@ -4080,11 +4283,15 @@ export class OceanRenderer {
     ctx.rotate(angle);
     const pulse = 1 + Math.sin(time * 5) * 0.03;
     ctx.scale(pulse, pulse);
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.24)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.strokeStyle = 'rgba(91, 245, 200, 0.78)';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
-    ctx.shadowColor = '#38e8ff';
-    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -4522,8 +4729,7 @@ export class OceanRenderer {
 
         // Soft glowing sulfophilic bacterial mat aura along the bones in Chapter 3
         if (ep.sulfideMatGlow > 0.08) {
-          ctx.shadowColor = `rgba(253, 224, 71, ${0.72 * ep.sulfideMatGlow})`;
-          ctx.shadowBlur = 18 * ep.sulfideMatGlow;
+          this._drawGlowSprite(ctx, -10, -4, 158, 46, 'sulfide_gold', 253, 224, 71, 0.34 * ep.sulfideMatGlow);
         }
 
         // Articulated vertebral column (from tail left x=-126 to neck right x=52)
@@ -4582,7 +4788,6 @@ export class OceanRenderer {
         ctx.ellipse(72, -16, 6.5, 4.5, -0.15, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.shadowBlur = 0;
         ctx.restore();
       }
 
