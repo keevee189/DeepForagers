@@ -3,12 +3,13 @@
  * Owns the central `SimulationState`, DOM/HUD bindings, interactive click-trail hit testing,
  * Polar Field Guide, Gemini Sidekick streaming drawer, Rare Ocean Episodes, and the dive phase
  * state machine:
- *   IDLE -> BREACHING -> BREATHING -> FLUKING -> DESCENDING -> (HUNTING <-> REPOSITIONING | SLEEPING) -> ASCENDING -> SURFACING -> COMPLETE.
+ *   IDLE -> BREACHING -> BREATHING -> FLUKING -> DESCENDING -> (FORAGING -> HUNTING <-> REPOSITIONING | SLEEPING) -> ASCENDING -> SURFACING -> COMPLETE.
  */
 
 import {
   PREY_CATALOG,
   WILDLIFE_CATALOG,
+  computeForagingDuration,
   computeHeroInspectTargetZoom,
   computeHuntDuration,
   computeHydrostaticPressure,
@@ -1131,7 +1132,8 @@ export class DeepForagersApp {
     const firstStop = stops[0];
     const activePrey = firstStop ? firstStop.preyData : preyData;
     const activeDepth = firstStop ? firstStop.depth : depth;
-    const activeHuntDuration = firstStop ? firstStop.huntDuration : computeHuntDuration();
+    const activeHuntDuration = firstStop ? firstStop.huntDuration : computeHuntDuration(undefined, activePrey);
+    const activeForagingDuration = firstStop?.foragingDuration ?? computeForagingDuration(0);
 
     s.foragingStops = stops;
     s.currentStopIndex = 0;
@@ -1146,6 +1148,7 @@ export class DeepForagersApp {
     s.seafloorDepth = !isSleepDive && activePrey.habitat === 'benthic' ? activeDepth + 14 : null;
     s.bathymetry = s.seafloorDepth !== null ? [{ x: 0, depth: s.seafloorDepth }] : null;
     s.huntDuration = activeHuntDuration;
+    s.foragingDuration = activeForagingDuration;
     s.huntDir = 1;
     s.diveElapsedMinutes = 0;
     const calmSleepOverride = isSleepDive ? spec.kinematics.calmSleepInitialState : undefined;

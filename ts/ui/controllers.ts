@@ -544,6 +544,7 @@ export class HudController {
     } else {
       const activeStop = s.foragingStops[s.currentStopIndex];
       const huntDur = activeStop ? activeStop.huntDuration : s.huntDuration || 5.5;
+      const forageDur = activeStop?.foragingDuration ?? s.foragingDuration ?? 4.5;
       const raw = computeDiveProgress({
         diver: s.diver,
         phase: s.phase,
@@ -554,6 +555,7 @@ export class HudController {
         sleepDepth: s.sleepDepth,
         isSleepDive: s.isSleepDive,
         huntDuration: huntDur,
+        foragingDuration: forageDur,
         currentStopIndex: s.currentStopIndex,
         totalStops: s.foragingStops.length,
       });
@@ -613,6 +615,7 @@ export class HudController {
       case 'DESCENDING':
         activeIdx = 1;
         break;
+      case 'FORAGING':
       case 'HUNTING':
       case 'REPOSITIONING':
       case 'SLEEPING':

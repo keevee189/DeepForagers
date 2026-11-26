@@ -680,12 +680,18 @@ export class OceanRenderer {
     if (prey && prey.visible) {
       const px = prey.x - cameraX;
       const py = this.depthToY(prey.depth, cameraDepth, pxPerMeter);
-      if (py > -180 && py < height + 180) {
+      const revealAlpha = prey.revealAlpha ?? 1;
+      if (py > -180 && py < height + 180 && revealAlpha > 0.01) {
+        ctx.save();
+        if (revealAlpha < 0.999) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, revealAlpha));
+        }
         if (state.hoveredTarget?.kind === 'prey') {
           const r = 52 * prey.data.size;
           this._drawHoverHalo(ctx, px, py, r, r * 0.72, 0, time);
         }
         drawPrey(ctx, this.creatureRenderCtx, prey, px, py, time);
+        ctx.restore();
       }
     }
 

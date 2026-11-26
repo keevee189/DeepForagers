@@ -28,6 +28,7 @@ import type {
   HuntStop,
   HuntingBuzzMetrics,
   OceanZone,
+  PreyGuild,
   PreyItem,
   SpermWhaleCodaPattern,
   SquidJetState,
@@ -373,9 +374,118 @@ export function computeHuntingBuzz(
   };
 }
 
-/** Randomized bottom-phase horizontal chase duration (5 to 10 seconds). */
-export function computeHuntDuration(rng: () => number = Math.random): number {
-  return 5 + rng() * 5;
+/** Classifies prey into ecological foraging guilds for terminal capture pacing and evasion. */
+export function getPreyGuild(
+  prey: Pick<PreyItem, 'id' | 'habitat' | 'struggleLevel'>
+): PreyGuild {
+  if (prey.id === 'colossal_squid' || prey.id === 'warty_squid' || prey.struggleLevel === 'epic') {
+    return 'cephalopod';
+  }
+  if (prey.habitat === 'benthic') {
+    return 'benthic';
+  }
+  return 'mesopelagic';
+}
+
+/**
+ * Terminal capture (`HUNTING`) duration in seconds.
+ * When `prey` is supplied, tailors capture duration by ecological guild:
+ * - small/sluggish mesopelagic prey: ~3.2–3.8 s crisp buzz + suction slurp
+ * - benthic/shelf prey: ~4.7–5.4 s terrain-hugging flush & lunge
+ * - large active cephalopods (colossal/warty squid): ~6.4–7.2 s jet-burst pursuit & struggle
+ * Without `prey`, preserves legacy 5–10 s fallback range.
+ */
+export function computeHuntDuration(
+  rng: () => number = Math.random,
+  prey?: Pick<PreyItem, 'id' | 'habitat' | 'struggleLevel'>
+): number {
+  if (!prey) return 5 + rng() * 5;
+  const guild = getPreyGuild(prey);
+  if (guild === 'cephalopod') {
+    return Number((6.4 + rng() * 0.8).toFixed(2));
+  }
+  if (guild === 'benthic') {
+    return Number((4.7 + rng() * 0.7).toFixed(2));
+  }
+  return Number((3.2 + rng() * 0.6).toFixed(2));
+}
+
+/**
+ * Horizontal `FORAGING` search duration before prey lock-on:
+ * - Stop 0 (first stop): ~4.0–5.0 s
+ * - Stops 1+ (subsequent stops after REPOSITIONING): ~2.0–2.5 s
+ */
+export function computeForagingDuration(
+  stopIndex: number,
+  rng: () => number = Math.random
+): number {
+  if (stopIndex <= 0) {
+    return Number((4.0 + rng() * 1.0).toFixed(2));
+  }
+  return Number((2.0 + rng() * 0.5).toFixed(2));
+}
+
+/**
+ * Computes smooth level-out flare starting ~75 m above `targetDepthMeters` during `DESCENDING`.
+ * Eases pitch from steep transit (`basePitchRad`, default ~58° / 1.02 rad) toward ~10° (0.17 rad)
+ * while ramping forward horizontal cruise speed from 0 to 84 px/s so the diver curves gracefully
+ * into the horizontal `FORAGING` stratum.
+ */
+export function computeDescentLevelOutFlare(
+  depthMeters: number,
+  targetDepthMeters: number,
+  basePitchRad = 1.02
+): { flareT: number; targetPitchRad: number; cruiseSpeedPx: number } {
+  const flareBandM = 75;
+  const distRemaining = Math.max(0, targetDepthMeters - depthMeters);
+  if (distRemaining >= flareBandM) {
+    return { flareT: 0, targetPitchRad: basePitchRad, cruiseSpeedPx: 0 };
+  }
+  const linear = Math.max(0, Math.min(1, 1 - (distRemaining - 12) / (flareBandM - 12)));
+  const flareT = linear * linear * (3 - 2 * linear);
+  return {
+    flareT,
+    targetPitchRad: basePitchRad * (1 - flareT) + 0.17 * flareT,
+    cruiseSpeedPx: 84 * flareT,
+  };
+}
+
+/**
+ * Computes biologging-inspired vertical foraging wiggle offset and horizontal cruise kinematics
+ * during the `FORAGING` search phase before prey lock-on:
+ * - Pelagic: smooth ±10–16 m vertical search wiggles (Elephant Seals slightly livelier for wake tracking)
+ * - Benthic: gentler ±2.5–4.5 m terrain-following undulations hugging the continental shelf
+ */
+export function computeForagingWiggleTarget(
+  phaseTimer: number,
+  isBenthic: boolean,
+  diver: DiverSpecies
+): { targetDepthOffsetM: number; targetPitchRad: number; cruiseSpeedPx: number } {
+  if (isBenthic) {
+    const amp = 3.5;
+    const freq = 1.65;
+    const offset = Math.sin(phaseTimer * freq) * amp + Math.sin(phaseTimer * freq * 0.5 + 0.9) * 1.0;
+    const slope = Math.cos(phaseTimer * freq) * amp * freq;
+    return {
+      targetDepthOffsetM: offset,
+      targetPitchRad: Math.max(-0.14, Math.min(0.14, slope * 0.022)),
+      cruiseSpeedPx: diver === 'seal' || diver === 'weddell' ? 86 : 80,
+    };
+  }
+  const primaryAmp = diver === 'seal' ? 13.5 : 11.5;
+  const secondaryAmp = diver === 'seal' ? 2.5 : 1.8;
+  const freq = diver === 'seal' ? 1.85 : 1.5;
+  const offset =
+    Math.sin(phaseTimer * freq) * primaryAmp +
+    Math.sin(phaseTimer * freq * 2.1 + 0.7) * secondaryAmp;
+  const velMps =
+    Math.cos(phaseTimer * freq) * primaryAmp * freq +
+    Math.cos(phaseTimer * freq * 2.1 + 0.7) * secondaryAmp * freq * 2.1;
+  return {
+    targetDepthOffsetM: offset,
+    targetPitchRad: Math.max(-0.24, Math.min(0.24, velMps * 0.011)),
+    cruiseSpeedPx: diver === 'seal' ? 92 : diver === 'narwhal' ? 88 : 84,
+  };
 }
 
 /**
@@ -504,7 +614,8 @@ export function pickRandomTrip(
       stops.push({
         preyData: halibut,
         depth: deepDepth,
-        huntDuration: Number((5.2 + rng() * 2.4).toFixed(2)),
+        huntDuration: computeHuntDuration(rng, halibut),
+        foragingDuration: computeForagingDuration(0, rng),
         climbCloserDepth: null,
       });
       const rest = shuffledTypical.filter((p) => p.id !== halibut.id).slice(0, huntCount - 1);
@@ -514,7 +625,8 @@ export function pickRandomTrip(
         stops.push({
           preyData: p,
           depth: Math.round(minD + rng() * (maxD - minD)),
-          huntDuration: Number((4.8 + rng() * 2.2).toFixed(2)),
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(stops.length, rng),
           climbCloserDepth: null,
         });
       }
@@ -526,7 +638,8 @@ export function pickRandomTrip(
         stops.push({
           preyData: p,
           depth: Math.round(minD + rng() * (maxD - minD)),
-          huntDuration: Number((4.8 + rng() * 2.2).toFixed(2)),
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(stops.length, rng),
           climbCloserDepth: null,
         });
       }
@@ -541,7 +654,8 @@ export function pickRandomTrip(
       stops.push({
         preyData: toothfish,
         depth: deepDepth,
-        huntDuration: Number((5.2 + rng() * 2.4).toFixed(2)),
+        huntDuration: computeHuntDuration(rng, toothfish),
+        foragingDuration: computeForagingDuration(0, rng),
         climbCloserDepth: null,
       });
       const rest = shuffledTypical.filter((p) => p.id !== toothfish.id).slice(0, huntCount - 1);
@@ -551,7 +665,8 @@ export function pickRandomTrip(
         stops.push({
           preyData: p,
           depth: Math.round(minD + rng() * (maxD - minD)),
-          huntDuration: Number((4.6 + rng() * 2.2).toFixed(2)),
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(stops.length, rng),
           climbCloserDepth: null,
         });
       }
@@ -564,7 +679,8 @@ export function pickRandomTrip(
         stops.push({
           preyData: p,
           depth: Math.round(minD + rng() * (maxD - minD)),
-          huntDuration: Number((4.6 + rng() * 2.2).toFixed(2)),
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(stops.length, rng),
           climbCloserDepth: null,
         });
       }
@@ -580,7 +696,8 @@ export function pickRandomTrip(
       stops.push({
         preyData: deepPrey,
         depth: deepDepth,
-        huntDuration: Number((5.0 + rng() * 2.2).toFixed(2)),
+        huntDuration: computeHuntDuration(rng, deepPrey),
+        foragingDuration: computeForagingDuration(0, rng),
         climbCloserDepth: null,
       });
       const restCandidates = shuffledTypical.filter(
@@ -596,7 +713,8 @@ export function pickRandomTrip(
         stops.push({
           preyData: p,
           depth: Math.round(minD + rng() * (maxD - minD)),
-          huntDuration: Number((4.5 + rng() * 2.2).toFixed(2)),
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(stops.length, rng),
           climbCloserDepth: null,
         });
       }
@@ -607,7 +725,8 @@ export function pickRandomTrip(
         stops.push({
           preyData: p,
           depth: Math.round(minD + rng() * (maxD - minD)),
-          huntDuration: Number((4.5 + rng() * 2.3).toFixed(2)),
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(stops.length, rng),
           climbCloserDepth: null,
         });
       }
@@ -621,14 +740,16 @@ export function pickRandomTrip(
       stops.push({
         preyData: colossalPrey,
         depth: deepDepth,
-        huntDuration: Number((6.2 + rng() * 2.4).toFixed(2)),
+        huntDuration: computeHuntDuration(rng, colossalPrey),
+        foragingDuration: computeForagingDuration(0, rng),
         climbCloserDepth: null,
       });
       for (const p of shuffledTypical.slice(0, huntCount - 1)) {
         stops.push({
           preyData: p,
           depth: Math.round(p.minDepth + rng() * (p.maxDepth - p.minDepth)),
-          huntDuration: Number((4.5 + rng() * 2.3).toFixed(2)),
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(stops.length, rng),
           climbCloserDepth: null,
         });
       }
@@ -637,7 +758,8 @@ export function pickRandomTrip(
         stops.push({
           preyData: p,
           depth: Math.round(p.minDepth + rng() * (p.maxDepth - p.minDepth)),
-          huntDuration: Number((4.5 + rng() * 2.3).toFixed(2)),
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(stops.length, rng),
           climbCloserDepth: null,
         });
       }

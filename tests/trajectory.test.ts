@@ -4,12 +4,18 @@ import {
   PREY_CATALOG,
   WILDLIFE_CATALOG,
   computeBathymetryDepthAtX,
+  computeDescentLevelOutFlare,
+  computeForagingDuration,
+  computeForagingWiggleTarget,
+  computeHuntDuration,
   computeSeafloorDepthAtX,
   getDiverBellyClearanceMeters,
+  getPreyGuild,
   isWildlifeInDiverRegion,
   pickRandomTrip,
 } from '../ts/data.js';
 import { DIVER_ORDER, DIVER_SPECS } from '../ts/divers.js';
+import { computeDiveProgress } from '../ts/episodes.js';
 import {
   createDiveTripState,
   createEpisodeTripState,
@@ -119,6 +125,7 @@ function runDiveTrajectory(
     if (
       state.seafloorDepth !== null &&
       (state.phase === 'DESCENDING' ||
+        state.phase === 'FORAGING' ||
         state.phase === 'HUNTING' ||
         state.phase === 'REPOSITIONING' ||
         state.phase === 'ASCENDING')
@@ -318,5 +325,114 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
       assert.equal(completedEvent, true, `Expected experience_complete event for episode ${epId}`);
       assert.ok(chaptersSeen.includes(1) && chaptersSeen.includes(2) && chaptersSeen.includes(3), `Expected chapters 1..3 for ${epId}, saw ${chaptersSeen.join(',')}`);
     }
+  });
+
+  it('models pelagic level-out flare, FORAGING wiggles on Stop 1 & Stops 2-3, and prey-guild hunt pacing', () => {
+    const glassSquid = PREY_CATALOG.find((p) => p.id === 'glass_squid')!;
+    const toothfish = PREY_CATALOG.find((p) => p.id === 'toothfish')!;
+    const colossal = PREY_CATALOG.find((p) => p.id === 'colossal_squid')!;
+
+    assert.equal(getPreyGuild(glassSquid), 'mesopelagic');
+    assert.equal(getPreyGuild(toothfish), 'benthic');
+    assert.equal(getPreyGuild(colossal), 'cephalopod');
+
+    const mesoDur = computeHuntDuration(() => 0.5, glassSquid);
+    const benthicDur = computeHuntDuration(() => 0.5, toothfish);
+    const cephaloDur = computeHuntDuration(() => 0.5, colossal);
+    assert.ok(mesoDur >= 3.2 && mesoDur <= 3.8, `Expected mesopelagic hunt ~3.2-3.8s, got ${mesoDur}`);
+    assert.ok(benthicDur >= 4.7 && benthicDur <= 5.4, `Expected benthic hunt ~4.7-5.4s, got ${benthicDur}`);
+    assert.ok(cephaloDur >= 6.4 && cephaloDur <= 7.2, `Expected cephalopod hunt ~6.4-7.2s, got ${cephaloDur}`);
+
+    const stop0Forage = computeForagingDuration(0, () => 0.5);
+    const stop1Forage = computeForagingDuration(1, () => 0.5);
+    assert.ok(stop0Forage >= 4.0 && stop0Forage <= 5.0);
+    assert.ok(stop1Forage >= 2.0 && stop1Forage <= 2.5);
+
+    // Level-out flare eases pitch from 1.02 rad down to ~0.17 rad and ramps cruise speed
+    const preFlare = computeDescentLevelOutFlare(400, 600);
+    const midFlare = computeDescentLevelOutFlare(560, 600);
+    const endFlare = computeDescentLevelOutFlare(590, 600);
+    assert.equal(preFlare.flareT, 0);
+    assert.ok(midFlare.targetPitchRad < preFlare.targetPitchRad && midFlare.cruiseSpeedPx > 0);
+    assert.ok(endFlare.targetPitchRad <= 0.19 && endFlare.cruiseSpeedPx >= 80);
+
+    // Pelagic wiggles span ±10-16m, benthic undulations stay gentler (±2-5m)
+    let pelagicMin = Infinity;
+    let pelagicMax = -Infinity;
+    let benthicMaxAbs = 0;
+    for (let t = 0; t <= 6; t += 0.1) {
+      const pel = computeForagingWiggleTarget(t, false, 'seal');
+      const ben = computeForagingWiggleTarget(t, true, 'seal');
+      pelagicMin = Math.min(pelagicMin, pel.targetDepthOffsetM);
+      pelagicMax = Math.max(pelagicMax, pel.targetDepthOffsetM);
+      benthicMaxAbs = Math.max(benthicMaxAbs, Math.abs(ben.targetDepthOffsetM));
+    }
+    assert.ok(pelagicMax - pelagicMin >= 20, `Expected pelagic wiggle span >= 20m, got ${(pelagicMax - pelagicMin).toFixed(1)}m`);
+    assert.ok(benthicMaxAbs <= 5.0, `Expected benthic wiggle <= 5m, got ${benthicMaxAbs.toFixed(1)}m`);
+
+    // End-to-end Colossal Squid + second stop verifies FORAGING on both stops, fade-in reveal, vertical evasion & jaw roll
+    const plan: TripPlan = {
+      preyData: colossal,
+      depth: 1300,
+      isSleepDive: false,
+      sleepDepth: 0,
+      stops: [
+        { preyData: colossal, depth: 1300, huntDuration: 6.8, foragingDuration: 4.4, climbCloserDepth: null },
+        { preyData: glassSquid, depth: 720, huntDuration: 3.5, foragingDuration: 2.2, climbCloserDepth: null },
+      ],
+    };
+    const rng = createSeededRng(4242);
+    const state = createDiveTripState('whale', 'deep', { tripPlan: plan });
+    const runtime = createSimRuntime(1);
+    const dt = 1 / 60;
+
+    let foragingEntries = 0;
+    let prevPhase = state.phase;
+    let sawColossalRoll = false;
+    let sawFadeInPartial = false;
+    let sawFadeInFull = false;
+    let maxColossalOffset = 0;
+    let prevProgress = -1;
+
+    for (let i = 0; i < 60 * 180 && state.phase !== 'COMPLETE'; i++) {
+      stepSimulation(state, dt, { viewportWidth: 1280, pxPerMeter: 4.5, rng }, runtime);
+      if (state.phase === 'FORAGING' && prevPhase !== 'FORAGING') {
+        foragingEntries += 1;
+      }
+      if (state.phase === 'HUNTING' && state.currentStopIndex === 0) {
+        if (state.whale.upsideDown) sawColossalRoll = true;
+        if (state.prey && state.prey.visible) {
+          const alpha = state.prey.revealAlpha ?? 1;
+          if (alpha > 0.05 && alpha < 0.95) sawFadeInPartial = true;
+          if (alpha >= 0.99) sawFadeInFull = true;
+          maxColossalOffset = Math.max(maxColossalOffset, Math.abs(state.prey.depth - state.targetDepth));
+        }
+      }
+      const prog = computeDiveProgress({
+        diver: state.diver,
+        phase: state.phase,
+        phaseTimer: state.phaseTimer,
+        depth: state.whale.depth,
+        targetDepth: state.targetDepth,
+        maxDepthReached: state.maxDepthReached,
+        sleepDepth: state.sleepDepth,
+        isSleepDive: false,
+        huntDuration: state.huntDuration,
+        foragingDuration: state.foragingDuration,
+        currentStopIndex: state.currentStopIndex,
+        totalStops: state.foragingStops.length,
+      }).percent;
+      if (state.phase === 'FORAGING' || state.phase === 'HUNTING') {
+        assert.ok(prog >= prevProgress - 0.5, `Progress regressed during ${state.phase}: ${prog} < ${prevProgress}`);
+        prevProgress = Math.max(prevProgress, prog);
+      }
+      prevPhase = state.phase;
+    }
+
+    assert.equal(state.phase, 'COMPLETE');
+    assert.equal(foragingEntries, 2, `Expected FORAGING on both Stop 1 and Stop 2, saw ${foragingEntries}`);
+    assert.equal(sawColossalRoll, true, 'Expected brief upside-down jaw-alignment roll on Colossal Squid');
+    assert.equal(sawFadeInPartial && sawFadeInFull, true, 'Expected prey revealAlpha fade-in from partial to full');
+    assert.ok(maxColossalOffset >= 15, `Expected Colossal Squid vertical evasion >= 15m, got ${maxColossalOffset.toFixed(1)}m`);
   });
 });

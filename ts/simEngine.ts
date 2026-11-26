@@ -15,6 +15,9 @@ import {
   computeBenthicDiverTarget,
   computeBenthicPreyMotion,
   computeDescentEcholocation,
+  computeDescentLevelOutFlare,
+  computeForagingDuration,
+  computeForagingWiggleTarget,
   computeHuntDuration,
   computeHuntingBuzz,
   computeNarwhalLaserSonar,
@@ -191,7 +194,8 @@ export function createDiveTripState(
   const firstStop = stops[0];
   const activePrey = firstStop ? firstStop.preyData : preyData;
   const activeDepth = firstStop ? firstStop.depth : depth;
-  const activeHuntDuration = firstStop ? firstStop.huntDuration : computeHuntDuration();
+  const activeHuntDuration = firstStop ? firstStop.huntDuration : computeHuntDuration(undefined, activePrey);
+  const activeForagingDuration = firstStop?.foragingDuration ?? computeForagingDuration(0);
   const seafloorDepth = !isSleepDive && activePrey.habitat === 'benthic' ? activeDepth + 14 : null;
   const maxDepthReached = isSleepDive
     ? sleepDepth
@@ -216,6 +220,7 @@ export function createDiveTripState(
     seafloorDepth,
     bathymetry: seafloorDepth !== null ? [{ x: 0, depth: seafloorDepth }] : null,
     huntDuration: activeHuntDuration,
+    foragingDuration: activeForagingDuration,
     huntDir: 1,
     repositionWaypoint: null,
     foragingStops: stops,
@@ -271,6 +276,7 @@ export function createDiveTripState(
       inked: false,
       mantleExpand: 0.5,
       lastJetBurst: false,
+      revealAlpha: 0,
     },
     creatures: options.creatures ?? [],
     sonarWaves: [],
@@ -917,6 +923,72 @@ function updateFluking(
   }
 }
 
+function emitWakeTrailParticles(
+  state: SimulationState,
+  pxPerMeter: number,
+  x: number,
+  depth: number,
+  rng: () => number
+): void {
+  for (let i = 0; i < 3; i++) {
+    const offsetX = 140 + rng() * 190;
+    const offsetD = (rng() - 0.5) * 9;
+    state.particles.push({
+      x: x + offsetX,
+      depth: Math.max(12, depth + offsetD),
+      vx: -18 - rng() * 24,
+      vDepth: ((rng() - 0.5) * 10) / pxPerMeter,
+      r: 1.8 + rng() * 2.4,
+      color: i % 2 === 0 ? '#7ef9ff' : '#a5f3fc',
+      life: 0.85 + rng() * 0.65,
+      maxLife: 1.5,
+      gravity: 0,
+      opacity: 0.42,
+      glow: true,
+    });
+  }
+}
+
+function beginForagingCurrentStop(
+  s: SimulationState,
+  events: SimEvent[]
+): void {
+  const w = s.whale;
+  const total = Math.max(1, s.foragingStops.length);
+  const stepNum = Math.min(total, s.currentStopIndex + 1);
+  const activeStop = s.foragingStops[s.currentStopIndex];
+
+  s.phase = 'FORAGING';
+  s.phaseTimer = 0;
+  s.foragingDuration = activeStop?.foragingDuration ?? computeForagingDuration(s.currentStopIndex);
+  s.sonarTimer = 0.25;
+  w.facing = 1;
+  w.upsideDown = false;
+  w.jawOpen = 0;
+
+  if (s.prey) {
+    s.prey.visible = false;
+    s.prey.revealAlpha = 0;
+  }
+
+  const cueText =
+    s.diver === 'seal'
+      ? `Leveling out around ${Math.round(s.targetDepth)} m, our elephant seal weaves in gentle foraging wiggles while its sensitive whiskers read faint hydrodynamic wake trails in the dark.`
+      : s.diver === 'weddell'
+        ? `Cruising horizontally near ${Math.round(s.targetDepth)} m, our Weddell seal patrols the shelf and ice shadows, listening for hidden prey.`
+        : s.diver === 'narwhal'
+          ? `Flaring horizontally at ${Math.round(s.targetDepth)} m, our narwhal sweeps its razor-narrow 5° sonar beam across the pitch-black Arctic layer.`
+          : `Leveling out near ${Math.round(s.targetDepth)} m, our sperm whale glides horizontally in slow foraging wiggles, sweeping echolocation clicks across the dark scattering layer.`;
+
+  events.push({
+    kind: 'story',
+    icon: s.diver === 'seal' ? '〰️' : '📡',
+    phase: `FORAGING SCAN • STOP ${stepNum}/${total}`,
+    title: `Horizontal Search at ${Math.round(s.targetDepth)} m`,
+    text: cueText,
+  });
+}
+
 function beginHuntingCurrentStop(
   s: SimulationState,
   pxPerMeter: number,
@@ -941,7 +1013,8 @@ function beginHuntingCurrentStop(
   s.prey.caught = false;
   s.prey.inked = false;
   s.prey.lastJetBurst = false;
-  s.prey.x = w.x + 265;
+  s.prey.revealAlpha = 0;
+  s.prey.x = w.x + 320;
   s.prey.facing = 1;
   s.prey.angle = 0;
   s.prey.hopJetting = false;
@@ -1005,12 +1078,22 @@ function updateDescending(
     w.angle += ((isNarwhalSleep ? -0.06 : -0.22) - w.angle) * Math.min(1, dt * 2.8);
     w.swimFreq = 1.2;
   } else {
-    w.x = centerX + Math.sin(s.time * 0.7) * (s.isSleepDive ? 28 : 48);
-    let targetDescPitch = 1.02;
+    const flare = s.isSleepDive
+      ? { flareT: 0, targetPitchRad: 1.02, cruiseSpeedPx: 0 }
+      : computeDescentLevelOutFlare(w.depth, s.targetDepth, 1.02);
+    if (flare.flareT > 0.01) {
+      w.x += flare.cruiseSpeedPx * dt;
+      const targetCamX = Math.max(0, w.x - centerX);
+      s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
+    } else {
+      w.x = centerX + Math.sin(s.time * 0.7) * (s.isSleepDive ? 28 : 48);
+    }
+    let targetDescPitch = flare.targetPitchRad;
     if (!s.isSleepDive && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55) {
       const distAboveFloor = Math.max(0, s.seafloorDepth - w.depth);
       const flareT = Math.max(0, Math.min(1, 1 - (distAboveFloor - 16) / 39));
-      targetDescPitch = 1.02 * (1 - flareT) + 0.16 * flareT;
+      const floorPitch = 1.02 * (1 - flareT) + 0.16 * flareT;
+      targetDescPitch = Math.min(targetDescPitch, floorPitch);
     }
     w.angle += (targetDescPitch - w.angle) * Math.min(1, dt * 3);
     if (!s.isSleepDive && s.seafloorDepth !== null) {
@@ -1029,8 +1112,11 @@ function updateDescending(
     w.swimFreq = spec.kinematics.descentSwimFreq;
   }
 
+  const levelOutFlare = !s.isSleepDive
+    ? computeDescentLevelOutFlare(w.depth, s.targetDepth, 1.02).flareT > 0.35
+    : false;
   const nearSeafloorFlare =
-    !s.isSleepDive && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55;
+    levelOutFlare || (!s.isSleepDive && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55);
   const glide = computeStrokeAndGlideState({
     diver: s.diver,
     depthMeters: w.depth,
@@ -1151,6 +1237,113 @@ function updateDescending(
   }
 
   if (!s.isSleepDive && w.depth >= s.targetDepth - 14 && s.prey) {
+    beginForagingCurrentStop(s, events);
+  }
+}
+
+function updateForaging(
+  s: SimulationState,
+  dt: number,
+  centerX: number,
+  pxPerMeter: number,
+  events: SimEvent[],
+  rng: () => number
+): void {
+  const w = s.whale;
+  const spec = getDiverSpec(s.diver);
+  const forageDur = s.foragingDuration ?? computeForagingDuration(s.currentStopIndex);
+  const p = Math.min(1, s.phaseTimer / Math.max(1, forageDur));
+  const isBenthic = s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null;
+  const wiggle = computeForagingWiggleTarget(s.phaseTimer, isBenthic, s.diver);
+
+  w.facing = 1;
+  w.upsideDown = false;
+  w.jawOpen = 0;
+  w.swimFreq = spec.kinematics.repositionSwimFreq;
+
+  w.x += wiggle.cruiseSpeedPx * dt;
+  const targetCamX = Math.max(0, w.x - centerX);
+  s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4.2);
+
+  if (isBenthic && s.seafloorDepth !== null) {
+    const benthic = computeBenthicDiverTarget(
+      s.diver,
+      w.scale,
+      w.x,
+      s.targetDepth + wiggle.targetDepthOffsetM,
+      0,
+      s.phaseTimer,
+      s.seafloorDepth,
+      pxPerMeter
+    );
+    const maxStep = 45 * dt;
+    const rawStep = (benthic.targetDepth - w.depth) * Math.min(1, dt * 3.4);
+    w.depth += Math.max(-maxStep, Math.min(maxStep, rawStep));
+    w.depth = applySafeFloorClearance(w.depth, benthic.maxSafeDepth, dt);
+    const targetPitch = Math.max(
+      -0.18,
+      Math.min(0.2, benthic.targetPitchRad + wiggle.targetPitchRad * 0.5)
+    );
+    w.angle += (targetPitch - w.angle) * Math.min(1, dt * 4);
+  } else {
+    const goalDepth = Math.max(20, s.targetDepth + wiggle.targetDepthOffsetM);
+    const maxStep = 45 * dt;
+    const rawStep = (goalDepth - w.depth) * Math.min(1, dt * 3.0);
+    w.depth += Math.max(-maxStep, Math.min(maxStep, rawStep));
+    if (s.seafloorDepth !== null) {
+      const floorGuard = computeBenthicDiverTarget(
+        s.diver,
+        w.scale,
+        w.x,
+        goalDepth,
+        0,
+        s.phaseTimer,
+        s.seafloorDepth,
+        pxPerMeter
+      );
+      w.depth = applySafeFloorClearance(w.depth, floorGuard.maxSafeDepth, dt);
+    }
+    w.angle += (wiggle.targetPitchRad - w.angle) * Math.min(1, dt * 4);
+  }
+
+  const targetBpm = spec.computeTargetBpm(w.depth);
+  w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
+  w.oxygen = Math.max(14, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false, 0));
+
+  if (s.diver === 'narwhal') {
+    s.sonarLabel = '5° Foraging Scan 🎯';
+    s.sonarTimer -= dt;
+    if (s.sonarTimer <= 0) {
+      s.sonarTimer = 0.85 - p * 0.35;
+      w.sonarFlash = 1;
+      events.push({ kind: 'sound_narwhal_click', isBuzz: false });
+    }
+  } else if (s.diver === 'weddell') {
+    s.sonarLabel = 'Shelf & Ice Patrol';
+    s.sonarTimer -= dt;
+    if (s.sonarTimer <= 0) {
+      s.sonarTimer = 2.4 + rng() * 1.2;
+      w.trillGlow = 1;
+      events.push({ kind: 'sound', sound: 'weddell_trill' });
+    }
+  } else if (s.diver === 'seal') {
+    s.sonarLabel = 'Wake Tracking 〰️';
+    w.whiskerGlow = Math.min(1, 0.65 + Math.sin(s.phaseTimer * 3.2) * 0.15 + p * 0.25);
+    s.sonarTimer -= dt;
+    if (s.sonarTimer <= 0) {
+      s.sonarTimer = 0.32;
+      emitWakeTrailParticles(s, pxPerMeter, w.x, s.targetDepth + wiggle.targetDepthOffsetM * 0.35, rng);
+    }
+  } else {
+    s.sonarLabel = 'Foraging Scan 📡';
+    s.sonarTimer -= dt;
+    if (s.sonarTimer <= 0) {
+      s.sonarTimer = 0.95 - p * 0.4;
+      emitSonar(s, pxPerMeter, w, false, 0.35 + p * 0.45, events);
+    }
+  }
+
+  if (p >= 1 && s.prey) {
     beginHuntingCurrentStop(s, pxPerMeter, events);
   }
 }
@@ -1291,7 +1484,7 @@ function updateRepositioning(
     (w.x >= shelfCrestX - 160 && Math.abs(preyFloorAhead - (s.targetDepth + 14)) <= 30) ||
     s.phaseTimer >= 12;
   if (s.repositionWaypoint === null && Math.abs(w.depth - s.targetDepth) <= 14 && s.prey && shelfReady) {
-    beginHuntingCurrentStop(s, pxPerMeter, events);
+    beginForagingCurrentStop(s, events);
   }
 }
 
@@ -1472,6 +1665,10 @@ function updateHunting(
   const stage2Start = struggleLevel === 'none' ? 0.76 : 0.72;
   const stage3At = struggleLevel === 'none' ? 0.88 : 0.90;
 
+  if (prey.visible && !prey.caught) {
+    prey.revealAlpha = Math.min(1, (prey.revealAlpha ?? 0) + dt / 0.75);
+  }
+
   if (p < stage2Start) {
     const chaseT = p / stage2Start;
     prey.facing = 1;
@@ -1481,7 +1678,13 @@ function updateHunting(
       prey.mantleExpand = jet.mantleExpand;
       const baseSpeed = isEpic ? 96 : 82;
       prey.x += baseSpeed * jet.speedMultiplier * dt;
-      prey.depth = s.targetDepth + Math.sin(s.phaseTimer * 3.8) * (jet.isJetting ? 8 : 3.5);
+      if (isEpic) {
+        const evasionOffset =
+          Math.sin(s.phaseTimer * 2.4) * 19 + Math.cos(s.phaseTimer * 4.1) * 7;
+        prey.depth = Math.max(25, s.targetDepth + evasionOffset);
+      } else {
+        prey.depth = s.targetDepth + Math.sin(s.phaseTimer * 3.8) * (jet.isJetting ? 8 : 3.5);
+      }
 
       if (jet.isJetting && !prey.lastJetBurst) {
         prey.lastJetBurst = true;
@@ -1516,9 +1719,10 @@ function updateHunting(
       prey.hopJetting = false;
     }
 
-    const targetGap = 265 * (1 - chaseT) + mouthOffset * chaseT;
+    const targetGap = 320 * (1 - chaseT) + mouthOffset * chaseT;
     const desiredX = prey.x - targetGap;
     w.x = Math.max(w.x + 48 * dt, w.x + (desiredX - w.x) * Math.min(1, dt * 4.5));
+    w.upsideDown = isEpic && p >= stage2Start - 0.14;
 
     if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
       const benthic = computeBenthicDiverTarget(
@@ -1615,6 +1819,7 @@ function updateHunting(
     }
 
     const struggleIntensity = struggleLevel === 'epic' ? 1.0 : struggleLevel === 'medium' ? 0.45 : 0.08;
+    w.upsideDown = isEpic && p < stage3At - 0.04;
     w.x += (68 + Math.sin(s.time * 11.3) * 42 * struggleIntensity + Math.cos(s.time * 17.7) * 20 * struggleIntensity) * dt;
     const vertScale = s.seafloorDepth !== null ? 0.45 : 1;
     w.depth += (Math.sin(s.time * 9.4) * 18 + Math.cos(s.time * 15.1) * 11) * struggleIntensity * vertScale * dt;
@@ -1726,6 +1931,7 @@ function updateHunting(
       s.targetPreyData = nextStop.preyData;
       s.targetDepth = nextStop.depth;
       s.huntDuration = nextStop.huntDuration;
+      s.foragingDuration = nextStop.foragingDuration ?? computeForagingDuration(s.currentStopIndex);
       const nextGoal = nextStop.climbCloserDepth ?? nextStop.depth;
       const estTravelRate = computeRepositionVerticalRate(
         s.diver,
@@ -2165,7 +2371,7 @@ export function stepSimulation(
 
   if (state.episode && state.phase !== 'COMPLETE') {
     state.diveElapsedMinutes += dt * 0.85;
-  } else if (['DESCENDING', 'HUNTING', 'REPOSITIONING', 'ASCENDING'].includes(state.phase)) {
+  } else if (['DESCENDING', 'FORAGING', 'HUNTING', 'REPOSITIONING', 'ASCENDING'].includes(state.phase)) {
     state.diveElapsedMinutes += dt * spec.kinematics.elapsedMinutesRate.active;
   } else if (state.phase === 'SLEEPING') {
     state.diveElapsedMinutes += dt * spec.kinematics.elapsedMinutesRate.sleep;
@@ -2211,6 +2417,8 @@ export function stepSimulation(
     updateFluking(state, env.pxPerMeter, rng);
   } else if (state.phase === 'DESCENDING') {
     updateDescending(state, dt, centerX, env.pxPerMeter, events, rng);
+  } else if (state.phase === 'FORAGING') {
+    updateForaging(state, dt, centerX, env.pxPerMeter, events, rng);
   } else if (state.phase === 'SLEEPING') {
     updateSleeping(state, dt, centerX, events, rng);
   } else if (state.phase === 'HUNTING') {

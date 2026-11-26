@@ -113,19 +113,32 @@ High-impact, scientifically authentic live-dive behaviors designed to enrich eve
 - **Real Biologging Science (DTAG / TDR Telemetry)**:
   - Real foraging dives of **Sperm Whales**, **Southern Elephant Seals**, **Weddell Seals**, and **Arctic Narwhals** are **U-shaped or W-shaped ("wiggle" dives)** rather than sharp V-shaped drops:
     1. **Steep Transit Descent (~20–30% of dive)**: `~60–80°` pitch downward, switching into passive negative-buoyancy glide to reach target strata economically.
-    2. **Extended Horizontal Bottom Phase (~50–65% of dive)**: Once inside the Deep Scattering Layer (DSL) or just above the continental shelf, the diver levels out (`~0–20°` pitch) and travels predominantly **horizontally**, weaving in subtle vertical foraging wiggles (`±8–22 m`) while scanning/stalking.
+    2. **Extended Horizontal Bottom Phase (~50–65% of dive)**: Once inside the Deep Scattering Layer (DSL) or just above the continental shelf, the diver levels out (`~0–20°` pitch) and travels predominantly **horizontally**, weaving in subtle vertical foraging wiggles while scanning/stalking.
     3. **Steep Transit Ascent (~20–30% of dive)**: Active stroking back to the surface.
-- **Biological Distinction — Search Phase vs. Terminal Capture**:
-  - **Horizontal Search & Stalking (bulk of the ~6.5–12 s bottom window)**: Cold deep polar water (`-1°C` to `+2°C`) is pitch black and sparse, so most bottom time goes into cruising and scanning (`~3.5–5.5 s`) before lock-on—echolocation clicks sweeping ahead for Sperm Whales & Narwhals, glowing whiskers reading hydrodynamic wake trails during vertical wiggles for Elephant Seals, or ice/shelf patrolling for Weddell Seals.
-  - **Prey-Guild-Tailored Terminal Capture (`HUNTING`)**:
-    - *Small / sluggish mesopelagic prey* (`lanternfish`, `glass_squid`, `grenadier`, `silverfish`, `arctic_cod`): Cold-water fish and glass squid conserve energy and dart only briefly at lock-on, so terminal buzz + suction slurp stays crisp (`~3 s` after search -> `~6.5–8.5 s` total horizontal time).
-    - *Benthic / shelf prey* (`deep_octopus`, `toothfish`, `halibut`, `starry_skate`): Strongest horizontal shelf-hugging contour follow (`~5 s` flush & downward suction lunge after search -> `~8.5–10 s` total horizontal time).
-    - *Large active cephalopods* (`colossal_squid`, `warty_squid`): Powerful mantle-jet bursts, bioluminescent flashes, vertical evasion (`±15–30 m`), and `90°–180°` jaw-alignment roll/struggle (`~6–7 s` capture after search -> `~10–12 s` total horizontal time).
-- **Planned Animation & Architecture Changes (`ts/simEngine.ts`, `ts/data.ts`, `ts/types.ts`, `ts/renderer.ts`, `tests/trajectory.test.ts`)**:
-  1. **Pelagic Level-Out Flare (`~70–80 m` before `targetDepth`)**: Ease pitch smoothly from `~58°` (`1.02 rad`) down to `~10°` while ramping horizontal cruise speed so the diver curves gracefully into the target stratum instead of snapping horizontal.
-  2. **Horizontal `FORAGING` / Search Approach (`~3.5–5.5 s` before prey materializes)**: Scroll across deep water or shelf terrain with subtle `±8–22 m` vertical search wiggles and visible searching sonar sweeps or faint shimmering wake trails ahead before spawning/locking onto prey.
-  3. **Prey-Tailored Terminal Hunt Duration**: Derive capture duration by prey guild so sluggish midwater prey feel snappy while benthic and giant-squid encounters deliver rich, suspenseful pursuits.
-  4. **Biologging HUD & Speed Balance**: Transforms the HUD dive-profile polyline naturally from a sharp **V-shape** into an authentic **U / W-shape** with bottom wiggles, while slightly brisker vertical transit keeps overall trip length punchy.
+- **Locked-In Design Decisions**:
+  1. **First-Class `FORAGING` Phase (Single- & Multi-Stop W-Dives)**:
+     - Add `'FORAGING'` to `DivePhase` (`ts/types.ts`, `ts/simEngine.ts`, `ts/episodes.ts`).
+     - **Stop 1**: `DESCENDING` flares into `FORAGING` (`~4–5 s`) before `HUNTING` lock-on.
+     - **Stops 2–3**: `REPOSITIONING` transitions into a shorter `FORAGING` search (`~2–2.5 s`) before `HUNTING`, creating a true **W-shaped** biologging profile on multi-stop dives.
+  2. **Vertical Pacing & Pelagic Level-Out Flare**:
+     - Keep existing vertical `descentRate` and ascent speeds (allowing dives to run `~7–9 s` longer overall so the horizontal bottom phase gets rich screen time without rushing descent milestones or Glide Mode).
+     - Apply the smooth level-out flare (`~70–80 m` above `targetDepth`, easing pitch from `~58°` (`1.02 rad`) down to `~10°` while ramping horizontal cruise speed and `cameraX` scroll) to **all** foraging dives (both pelagic and benthic).
+  3. **Foraging Wiggles**:
+     - **Pelagic**: Smooth `±10–16 m` vertical search wiggles while cruising horizontally—clearly visible on both the canvas and the HUD dive-profile sparkline.
+     - **Benthic**: Gentler `±2–5 m` terrain-following undulations hugging the shelf contour safely above `applySafeFloorClearance`.
+  4. **Species-Specific Search Cues & Lock-On Reveal**:
+     - *Sperm Whale & Narwhal*: Sweeping echolocation clicks into the pitch-black water ahead.
+     - *Elephant Seal*: Glowing whiskers (`whiskerGlow`) + faint shimmering hydrodynamic wake-trail particles drifting ahead in the gloom.
+     - *Weddell Seal*: Shelf / under-ice patrol with scanning trills.
+     - At `HUNTING` lock-on, prey glides/fades in `~320 px` ahead of the diver (instead of popping in at `265 px`).
+  5. **Prey-Guild-Tailored Terminal Capture (`HUNTING`) & Colossal Squid Kinematics**:
+     - *Small / sluggish mesopelagic prey* (`lanternfish`, `glass_squid`, `grenadier`, `silverfish`, `arctic_cod`): Crisp `~3.5 s` terminal buzz + suction slurp (`~7.5–8.5 s` total horizontal time on Stop 1).
+     - *Benthic / shelf prey* (`deep_octopus`, `toothfish`, `halibut`, `starry_skate`): `~5 s` shelf-hugging flush & downward suction lunge (`~9–10 s` total horizontal time on Stop 1).
+     - *Large active cephalopods* (`colossal_squid`, `warty_squid`): `~6.5–7 s` jet-burst pursuit with vertical evasion (`±15–28 m`) and a brief `upsideDown` jaw-alignment roll during capture/struggle (`~10.5–12 s` total horizontal time on Stop 1).
+- **Planned Architecture Touchpoints (`ts/types.ts`, `ts/data.ts`, `ts/simEngine.ts`, `ts/episodes.ts`, `ts/renderer.ts`, `tests/trajectory.test.ts`, `REQUIREMENTS.md`)**:
+  - Add `'FORAGING'` to `DivePhase`, `foragingDuration` / prey fade-in alpha state, and update `computeDiveProgress()` to cover `FORAGING` smoothly within each stop slice.
+  - Replace uniform `computeHuntDuration()` with prey-guild-aware duration helpers and add pure helpers for wiggle kinematics / level-out flare.
+  - Extend `tests/trajectory.test.ts` to verify `FORAGING` transitions, U/W-shaped depth traces, seafloor clearance during benthic wiggles, and Colossal Squid roll/evasion bounds.
 
 ---
 

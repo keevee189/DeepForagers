@@ -557,6 +557,7 @@ export interface DiveProgressInput {
   sleepDepth: number;
   isSleepDive: boolean;
   huntDuration: number;
+  foragingDuration?: number;
   currentStopIndex: number;
   totalStops: number;
 }
@@ -580,6 +581,7 @@ export function computeDiveProgress(input: DiveProgressInput): EpisodeProgressSn
     sleepDepth,
     isSleepDive,
     huntDuration,
+    foragingDuration = 4.0,
     currentStopIndex,
     totalStops,
   } = input;
@@ -610,15 +612,17 @@ export function computeDiveProgress(input: DiveProgressInput): EpisodeProgressSn
     fraction = 0.16 + 0.26 * clamp01(depth / goalDepth);
   } else if (phase === 'SLEEPING') {
     fraction = 0.42 + 0.38 * clamp01(phaseTimer / spec.kinematics.sleepDurationSec);
-  } else if (phase === 'REPOSITIONING' || phase === 'HUNTING') {
+  } else if (phase === 'REPOSITIONING' || phase === 'FORAGING' || phase === 'HUNTING') {
     const stopCount = Math.max(1, totalStops);
     const stopIdx = Math.min(stopCount - 1, Math.max(0, currentStopIndex));
     const sliceStart = 0.42 + (0.38 * stopIdx) / stopCount;
     const sliceSpan = 0.38 / stopCount;
     const withinStop =
       phase === 'REPOSITIONING'
-        ? 0.35 * clamp01(phaseTimer / 3.5)
-        : 0.35 + 0.65 * clamp01(phaseTimer / Math.max(1, huntDuration));
+        ? 0.25 * clamp01(phaseTimer / 3.5)
+        : phase === 'FORAGING'
+          ? 0.25 + 0.30 * clamp01(phaseTimer / Math.max(1, foragingDuration))
+          : 0.55 + 0.45 * clamp01(phaseTimer / Math.max(1, huntDuration));
     fraction = sliceStart + sliceSpan * withinStop;
   } else if (phase === 'ASCENDING') {
     const peakDepth = Math.max(10, maxDepthReached, sleepDepth);

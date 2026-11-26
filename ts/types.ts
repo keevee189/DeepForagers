@@ -66,6 +66,7 @@ export type DivePhase =
   | 'BREATHING'
   | 'FLUKING'
   | 'DESCENDING'
+  | 'FORAGING'
   | 'SLEEPING'
   | 'HUNTING'
   | 'REPOSITIONING'
@@ -89,6 +90,7 @@ export interface OceanZone {
 
 export type PreyType = 'typical' | 'colossal';
 export type PreyHabitat = 'pelagic' | 'benthic';
+export type PreyGuild = 'mesopelagic' | 'benthic' | 'cephalopod';
 export type StruggleLevel = 'none' | 'medium' | 'epic';
 
 export interface PreyItem {
@@ -229,6 +231,7 @@ export interface PreyInstance {
   lastJetBurst: boolean;
   angle?: number;
   hopJetting?: boolean;
+  revealAlpha?: number;
 }
 
 export interface BenthicPreyMotion {
@@ -394,6 +397,7 @@ export interface HuntStop {
   preyData: PreyItem;
   depth: number;
   huntDuration: number;
+  foragingDuration?: number;
   climbCloserDepth: number | null;
 }
 
@@ -417,6 +421,7 @@ export interface SimulationState {
   seafloorDepth: number | null;
   bathymetry?: BathymetryNode[] | null;
   huntDuration: number;
+  foragingDuration?: number;
   huntDir: 1 | -1;
   repositionWaypoint: number | null;
   foragingStops: readonly HuntStop[];
