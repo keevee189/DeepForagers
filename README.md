@@ -172,23 +172,27 @@ DeepForagers/
 ├── audio/                # Pre-generated Gemini TTS documentary narration (.wav)
 ├── ts/                   # TypeScript source files
 │   ├── types.ts          # Shared interfaces, phase unions, and telemetry types
+│   ├── divers.ts         # Exhaustive DIVER_SPECS registry for all 4 polar divers
 │   ├── icons.ts          # Crisp inline SVG icon & diver silhouette library
 │   ├── data.ts           # Prey/wildlife catalogs, depth physics, and trip planner
 │   ├── audio.ts          # Web Audio API synthesizer + master SFX ducking bus
 │   ├── narrator.ts       # Documentary voiceover narrator & cue scheduler
 │   ├── steering.ts       # Marine collision avoidance, orthogonal escape & hazard evasion
+│   ├── hitHistory.ts     # Smart click-trail forgiveness buffer for fast-moving sea life
 │   ├── episodes.ts       # Physics & 4-chapter state machines for Rare Ocean Episodes
+│   ├── simEngine.ts      # Pure headless stepSimulation dive & episode simulation engine
 │   ├── chatContext.ts    # Pure Gemini system prompt, starter chips, validation & rate limiter
 │   ├── chatClient.ts     # Frontend SSE streaming client (/api/health & /api/chat)
 │   ├── pwa.ts            # Pure PWA cache naming & Service Worker route classifier
 │   ├── sw.ts             # Service Worker entry (/sw.js -> dist/sw.js)
 │   ├── renderer.ts       # HTML5 Canvas ocean, creatures, episodes & entity portraits
-│   ├── app.ts            # App controller, PWA lifecycle, dive/episode orchestration & Gemini drawer
+│   ├── app.ts            # App controller, PWA lifecycle, UI/HUD & Gemini drawer
 │   └── server.ts         # Unified Node.js static asset & Gemini Interactions API proxy server
 ├── dist/                 # Compiled browser & Service Worker ES modules
 ├── dist-server/          # Compiled Node.js server output (gitignored)
 └── tests/                # TypeScript test suite (node:test)
     ├── simulation.test.ts
+    ├── trajectory.test.ts
     ├── chat.test.ts
     └── pwa.test.ts
 ```

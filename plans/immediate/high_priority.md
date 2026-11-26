@@ -12,7 +12,7 @@
   - **Files**: `ts/divers.ts`, `ts/types.ts`, `ts/app.ts`, `ts/data.ts`, `ts/renderer.ts`, `ts/narrator.ts`, `ts/pwa.ts`
   - **Scope**: Consolidate ~280 scattered `isSeal / isWeddell / isNarwhal` branches into `DIVER_SPECS: Record<DiverSpecies, DiverSpec>`; rename `WhaleState` → `HeroState`, `SpermWhaleApp` → `DeepForagersApp`, and `computeTargetBpm` → `computeWhaleTargetBpm`.
 
-- [ ] **11. Pure `stepSimulation` Extraction (`ts/simEngine.ts`) + Full-Dive Trajectory Tests**
+- [x] **11. Pure `stepSimulation` Extraction (`ts/simEngine.ts`) + Full-Dive Trajectory Tests**
   - **Files**: `ts/simEngine.ts`, `ts/app.ts`, `ts/pwa.ts`, `tests/trajectory.test.ts`
   - **Scope**: Extract dive phase updates into pure `stepSimulation(state, dt)` emitting typed `SimEvent[]`, and test all 4 divers × all dive modes (`0..180 s`) for zero depth teleports, zero seafloor penetrations, and guaranteed `COMPLETE` termination.
 

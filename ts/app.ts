@@ -10,37 +10,15 @@ import {
   PREY_CATALOG,
   WILDLIFE_CATALOG,
   WHALE_ADAPTATIONS,
-  OPEN_OCEAN_TRENCH_DEPTH,
-  SHELF_APPROACH_SPEED_PX,
-  appendBathymetryTransition,
-  applySafeFloorClearance,
   buildDiveProfilePoints,
-  computeBathymetryBaseDepthAtX,
-  computeBenthicDiverTarget,
-  computeBenthicPreyMotion,
-  computeDescentEcholocation,
   computeHeroInspectTargetZoom,
   computeHuntDuration,
-  computeHuntingBuzz,
   computeHydrostaticPressure,
-  computeNarwhalLaserSonar,
-  computeNarwhalTuskSensitivity,
   computeOceanTemperature,
-  computeOxygenDrainPerSec,
-  computeRepositionVerticalRate,
-  computeSeafloorDepthAtX,
-  computeSealVasoconstriction,
-  computeSquidJetCycle,
-  computeStrokeAndGlideState,
   stepHeroInspectZoom,
-  computeWeddellSpleenContraction,
-  computeWeddellTrillStatus,
-  computeWhiskerTracking,
   getDiverInteraction,
-  getDiverMouthOffset,
   getNegativeBuoyancyThreshold,
   getPreyCatalogForDiver,
-  getSpermWhaleCodaPattern,
   getZoneForDepth,
   isWildlifeInDiverRegion,
   pickRandomTrip,
@@ -49,25 +27,17 @@ import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
 import { OceanAudio } from './audio.js';
 import {
   DocumentaryNarrator,
-  getHuntCueId,
-  getReturnCueId,
   pickNaturalistVoice,
   type NarrationCueId,
 } from './narrator.js';
 import {
   EPISODE_CATALOG,
-  computeBrineDensityExcess,
   computeDiveProgress,
   computeEpisodeProgress,
-  computeWaterBoilingPoint,
   createBrinicleEpisodeState,
   createHydrothermalEpisodeState,
   createWhaleFallEpisodeState,
-  getEpisodeHazard,
   maybePickRareEpisode,
-  stepBrinicleEpisode,
-  stepHydrothermalEpisode,
-  stepWhaleFallEpisode,
 } from './episodes.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer, hitTestScene, type PortraitTarget } from './renderer.js';
@@ -82,8 +52,15 @@ import {
   type GeminiChatFontSize,
 } from './chatContext.js';
 import {
-  applyMarineCollisionAvoidance,
-  applyOrthogonalStartleImpulse,
+  addPopup,
+  createSimRuntime,
+  emitSparkles,
+  resetSimRuntime,
+  stepSimulation,
+  type SimEvent,
+  type SimRuntime,
+} from './simEngine.js';
+import {
   findClearSpawnPosition,
   getHeroEnvelope,
 } from './steering.js';
@@ -93,7 +70,6 @@ import type {
   DiveMode,
   DiverSpecies,
   GuideTab,
-  HeroState,
   HoveredTarget,
   PreyItem,
   RareEpisodeId,
@@ -340,14 +316,7 @@ export class DeepForagersApp {
   private readonly clickTrail = new ClickTrailBuffer<ClickTrailPayload>(1000, 50);
   private readonly entityTrailKeys = new WeakMap<object, string>();
   private nextEntityTrailId = 1;
-  private pendingCodaEvents: Array<{
-    delay: number;
-    source: 'hero' | 'neighbor';
-    creature?: CreatureInstance;
-    beatIndex: number;
-  }> = [];
-  private traceSampleTimer = 0;
-  private episodeAudioTimer = 0;
+  private readonly simRuntime: SimRuntime = createSimRuntime(0);
   private tripMaxProgressPct = 0;
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
@@ -362,8 +331,6 @@ export class DeepForagersApp {
   private readonly speeds: readonly number[] = [1, 1.5, 2];
   private speedIdx = 0;
   private readonly pxPerMeter = 4.5;
-  private heroVx = 0;
-  private heroVDepth = 0;
   private lastFrame: number;
 
   private readonly state: SimulationState;
@@ -1294,7 +1261,7 @@ export class DeepForagersApp {
     this._clearBrandCompleteGlow();
     this.tripNumber += 1;
     this.clickTrail.clear();
-    this.pendingCodaEvents = [];
+    resetSimRuntime(this.simRuntime, this.tripNumber);
     this.heroInspectLatched = false;
     this.state.heroInspectZoom = 1;
     this.pausedByFactPopup = false;
@@ -1342,9 +1309,6 @@ export class DeepForagersApp {
     s.caughtPreyThisTrip = [];
     s.diveTraceDepths = [0];
     s.hoveredTarget = null;
-    this.traceSampleTimer = 0;
-    this.heroVx = 0;
-    this.heroVDepth = 0;
     this.canvas.classList.remove('can-click');
     s.repositionWaypoint = null;
     s.targetPreyData = activePrey;
@@ -1441,7 +1405,7 @@ export class DeepForagersApp {
     this._clearBrandCompleteGlow();
     const s = this.state;
     this.clickTrail.clear();
-    this.pendingCodaEvents = [];
+    resetSimRuntime(this.simRuntime, this.tripNumber);
     this.heroInspectLatched = false;
     this.pausedByHeroHover = false;
     s.heroInspectZoom = 1;
@@ -1456,11 +1420,7 @@ export class DeepForagersApp {
     s.diver = diver;
     this._applyDiverUI(diver);
 
-    this.traceSampleTimer = 0;
-    this.episodeAudioTimer = 0;
     this.tripMaxProgressPct = 0;
-    this.heroVx = 0;
-    this.heroVDepth = 0;
     s.hoveredTarget = null;
     this.canvas.classList.remove('can-click');
 
@@ -1941,197 +1901,12 @@ export class DeepForagersApp {
 
   /** Spawns a short-lived floating world-space callout badge at `(x, depth)`. */
   private _addPopup(x: number, depth: number, text: string, color = '#38e8ff'): void {
-    this.state.popups.push({ x, depth, text, color, life: 2.3 });
-  }
-
-  /** Emits a 45°-angled mist plume from the Sperm Whale’s front-left blowhole (or vertical Narwhal spout). */
-  private _emitSpout(whale: HeroState): void {
-    const noseX = whale.x + whale.facing * 102;
-    const noseDepth = whale.depth - 5;
-    for (let i = 0; i < 26; i++) {
-      const spread = (Math.random() - 0.5) * 0.55;
-      const angle = (whale.facing > 0 ? -Math.PI * 0.34 : -Math.PI * 0.66) + spread;
-      const speed = 75 + Math.random() * 115;
-      this.state.particles.push({
-        x: noseX,
-        depth: noseDepth,
-        vx: Math.cos(angle) * speed,
-        vDepth: (Math.sin(angle) * speed) / this.pxPerMeter,
-        r: 4 + Math.random() * 7,
-        color: i % 3 === 0 ? '#ffffff' : '#c8f5ff',
-        life: 1.1 + Math.random() * 0.6,
-        maxLife: 1.7,
-        gravity: 28,
-        opacity: 0.78,
-        glow: false,
-      });
-    }
-    this.audio.playSpout();
-  }
-
-  /** Emits warm vapor droplets and exhale bubbles around a surfacing Elephant or Weddell Seal. */
-  private _emitSealBreath(seal: HeroState): void {
-    const noseX = seal.x + seal.facing * 76;
-    const noseDepth = seal.depth - 2;
-    for (let i = 0; i < 12; i++) {
-      const spread = (Math.random() - 0.5) * 0.48;
-      const angle = (seal.facing > 0 ? -Math.PI * 0.18 : -Math.PI * 0.82) + spread;
-      const speed = 36 + Math.random() * 48;
-      this.state.particles.push({
-        x: noseX,
-        depth: noseDepth,
-        vx: Math.cos(angle) * speed,
-        vDepth: (Math.sin(angle) * speed) / this.pxPerMeter,
-        r: 2.2 + Math.random() * 3.5,
-        color: i % 2 === 0 ? '#ffffff' : '#dbeafe',
-        life: 0.55 + Math.random() * 0.35,
-        maxLife: 0.9,
-        gravity: 16,
-        opacity: 0.72,
-        glow: false,
-      });
-    }
-    this.audio.playSpout();
-  }
-
-  /** Kicks up drifting seabed silt puffs when benthic prey or skimming divers disturb the ocean floor. */
-  private _emitSiltCloud(x: number, floorDepth: number, count = 7): void {
-    const exactFloor = computeSeafloorDepthAtX(floorDepth, x, this.pxPerMeter);
-    for (let i = 0; i < count; i++) {
-      const angle = -Math.PI * (0.15 + Math.random() * 0.7);
-      const speed = 18 + Math.random() * 45;
-      this.state.particles.push({
-        x: x + (Math.random() - 0.5) * 55,
-        depth: exactFloor - 1.0,
-        vx: Math.cos(angle) * speed,
-        vDepth: (Math.sin(angle) * speed) / this.pxPerMeter,
-        r: 4 + Math.random() * 7,
-        color: i % 2 === 0 ? '#64748b' : '#475569',
-        life: 0.8 + Math.random() * 0.6,
-        maxLife: 1.4,
-        gravity: 12,
-        opacity: 0.45,
-        glow: false,
-      });
-    }
-  }
-
-  /** Emits white foam droplets and expanding water spray when a diver breaches or dives through `0 m`. */
-  private _emitSplash(x: number, depth: number, count = 24): void {
-    for (let i = 0; i < count; i++) {
-      const angle = -Math.PI * (0.15 + Math.random() * 0.7);
-      const speed = 60 + Math.random() * 140;
-      this.state.particles.push({
-        x: x + (Math.random() - 0.5) * 80,
-        depth,
-        vx: Math.cos(angle) * speed,
-        vDepth: (Math.sin(angle) * speed) / this.pxPerMeter,
-        r: 3 + Math.random() * 5,
-        color: i % 2 === 0 ? '#ffffff' : '#8ae8ff',
-        life: 0.9 + Math.random() * 0.6,
-        maxLife: 1.5,
-        gravity: 55,
-        opacity: 0.9,
-        glow: false,
-      });
-    }
+    addPopup(this.state, x, depth, text, color);
   }
 
   /** Emits celebratory discovery sparkles when clicking a creature or reaching an episode milestone. */
   private _emitSparkles(x: number, depth: number, color = '#5bf5c8', count = 18): void {
-    for (let i = 0; i < count; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const spd = 25 + Math.random() * 85;
-      this.state.particles.push({
-        x,
-        depth,
-        vx: Math.cos(ang) * spd,
-        vDepth: (Math.sin(ang) * spd) / this.pxPerMeter,
-        r: 2.2 + Math.random() * 3.8,
-        color,
-        life: 0.9 + Math.random() * 0.7,
-        maxLife: 1.6,
-        gravity: 0,
-        opacity: 0.95,
-        glow: true,
-      });
-    }
-  }
-
-  /** Fires a visible acoustic sonar wave from the diver’s head and plays the matching synthesized click/buzz. */
-  private _emitSonar(whale: HeroState, isBuzz = false, proximity = 0): void {
-    const frontAngle = whale.facing > 0 ? whale.angle : Math.PI + whale.angle;
-    const headX = whale.x + Math.cos(frontAngle) * 105;
-    const headDepth = whale.depth + (Math.sin(frontAngle) * 105) / this.pxPerMeter;
-    whale.sonarFlash = 1.0;
-    this.state.sonarWaves.push({
-      x: headX,
-      depth: headDepth,
-      angle: frontAngle,
-      radius: 18,
-      maxRadius: isBuzz ? 190 : 380 - proximity * 120,
-      speed: isBuzz ? 410 : 280 + proximity * 90,
-      isBuzz,
-    });
-    this.audio.playSonarClick(isBuzz, proximity);
-  }
-
-  /** Emits a golden Sperm Whale social coda ring from `(x, depth)` paired with a rhythmic coda click. */
-  private _emitCodaWave(
-    originX: number,
-    originDepth: number,
-    aimAngle: number,
-    isReply: boolean,
-    beatIndex: number,
-    creature?: CreatureInstance
-  ): void {
-    if (isReply && creature) {
-      creature.codaGlow = 1.0;
-    } else {
-      this.state.whale.sonarFlash = 1.0;
-    }
-    this.state.sonarWaves.push({
-      x: originX + Math.cos(aimAngle) * (isReply ? 46 : 92),
-      depth: originDepth + (Math.sin(aimAngle) * (isReply ? 46 : 92)) / this.pxPerMeter,
-      angle: aimAngle,
-      radius: 22,
-      maxRadius: 430,
-      speed: 300,
-      isBuzz: false,
-      isCoda: true,
-    });
-    this.audio.playCodaClick(isReply, beatIndex);
-  }
-
-  /** Advances scheduled multi-click Sperm Whale coda dialect exchanges by `dt` seconds. */
-  private _tickCodaEvents(dt: number): void {
-    if (this.pendingCodaEvents.length === 0) return;
-    const s = this.state;
-    const w = s.whale;
-    const remaining: typeof this.pendingCodaEvents = [];
-
-    for (const ev of this.pendingCodaEvents) {
-      ev.delay -= dt;
-      if (ev.delay <= 0) {
-        const c = ev.creature;
-        if (ev.source === 'hero' && c) {
-          const aim = Math.atan2((c.depth - w.depth) * this.pxPerMeter, c.x - w.x);
-          this._emitCodaWave(w.x, w.depth, aim, false, ev.beatIndex);
-        } else if (c) {
-          const aim =
-            s.diver === 'whale'
-              ? Math.atan2((w.depth - c.depth) * this.pxPerMeter, w.x - c.x)
-              : c.vx >= 0
-                ? 0
-                : Math.PI;
-          this._emitCodaWave(c.x, c.depth, aim, true, ev.beatIndex, c);
-        }
-      } else {
-        remaining.push(ev);
-      }
-    }
-
-    this.pendingCodaEvents = remaining;
+    emitSparkles(this.state, this.pxPerMeter, x, depth, color, count);
   }
 
   // ==================== INTERACTIVE HIT-TESTING & FACT CARDS ====================
@@ -3127,1520 +2902,85 @@ export class DeepForagersApp {
 
   /** Advances simulation time, bathymetry floor sync, active dive phase, camera tracking, wildlife, and particles. */
   private _update(dt: number): void {
-    const s = this.state;
-    const w = s.whale;
-    s.time += dt;
-    s.phaseTimer += dt;
-
-    w.heartPhase = (w.heartPhase || 0) + dt * (w.bpm / 60) * Math.PI * 2;
-    w.sonarFlash = Math.max(0, (w.sonarFlash || 0) - dt * 5.5);
-    w.trillGlow = Math.max(0, (w.trillGlow || 0) - dt * 2.2);
-    if (s.phase !== 'SLEEPING' && w.swimFreq > 0) {
-      w.swimPhase = (w.swimPhase ?? 0) + dt * w.swimFreq;
-    }
-
-    const spec = getDiverSpec(s.diver);
-    const exhaled =
-      spec.exhalesBeforeDive &&
-      !['IDLE', 'BREACHING'].includes(s.phase) &&
-      !(s.phase === 'BREATHING' && s.phaseTimer < spec.breathExhaleCutoffSec) &&
-      s.phase !== 'SURFACING';
-    const targetLungVol = spec.computeLungVolume(w.depth, exhaled);
-    w.lungVolume += (targetLungVol - w.lungVolume) * Math.min(1, dt * 4);
-
-    if (s.diver === 'narwhal') {
-      const baseSense = computeNarwhalTuskSensitivity(w.depth);
-      const curPulse = w.tuskPulse ?? baseSense;
-      w.tuskPulse =
-        curPulse > baseSense
-          ? Math.max(baseSense, curPulse - dt * 1.8)
-          : curPulse + (baseSense - curPulse) * Math.min(1, dt * 2.4);
-    } else if (s.diver === 'weddell') {
-      const targetSpleen = computeWeddellSpleenContraction(w.depth);
-      w.spleenContraction = (w.spleenContraction ?? 0) + (targetSpleen - (w.spleenContraction ?? 0)) * Math.min(1, dt * 1.8);
-    } else if (s.diver === 'seal') {
-      const targetVaso = computeSealVasoconstriction(w.depth);
-      w.vasoconstriction += (targetVaso - w.vasoconstriction) * Math.min(1, dt * 2.4);
-    }
-
-    if (s.phase === 'IDLE') {
-      w.x = this.renderer.width * 0.5 + Math.sin(s.time * 0.5) * 30;
-      w.depth = 3 + Math.sin(s.time * 1.4) * 1.8;
-      w.angle = Math.cos(s.time * 1.4) * 0.05;
-      s.cameraDepth = 0;
-      this.heroVx = 0;
-      this.heroVDepth = 0;
-      return;
-    }
-
-    if (s.episode && s.phase !== 'COMPLETE') {
-      s.diveElapsedMinutes += dt * 0.85;
-    } else if (['DESCENDING', 'HUNTING', 'REPOSITIONING', 'ASCENDING'].includes(s.phase)) {
-      s.diveElapsedMinutes += dt * spec.kinematics.elapsedMinutesRate.active;
-    } else if (s.phase === 'SLEEPING') {
-      s.diveElapsedMinutes += dt * spec.kinematics.elapsedMinutesRate.sleep;
-    }
-    s.maxDepthReached = Math.max(s.maxDepthReached, Math.round(w.depth));
-
-    if (s.phase !== 'COMPLETE') {
-      this.traceSampleTimer += dt;
-      if (this.traceSampleTimer >= 0.35) {
-        this.traceSampleTimer = 0;
-        if (s.diveTraceDepths.length >= 240) {
-          const decimated: number[] = [];
-          for (let i = 0; i < s.diveTraceDepths.length; i += 2) {
-            decimated.push(s.diveTraceDepths[i]!);
-          }
-          s.diveTraceDepths = decimated;
-        }
-        s.diveTraceDepths.push(Math.max(0, Math.round(w.depth)));
-      }
-    }
-
-    const centerX = this.renderer.width * 0.5;
-    const prevWhaleX = w.x;
-    const prevWhaleDepth = w.depth;
-
-    if (!s.episode && s.bathymetry && s.bathymetry.length > 0) {
-      const localBaseFloor = computeBathymetryBaseDepthAtX(
-        s.bathymetry,
-        OPEN_OCEAN_TRENCH_DEPTH,
-        w.x
-      );
-      s.seafloorDepth = localBaseFloor < OPEN_OCEAN_TRENCH_DEPTH - 50 ? localBaseFloor : null;
-    }
-
-    if (s.episode && s.phase !== 'COMPLETE') {
-      this._updateEpisode(dt);
-    } else if (s.phase === 'BREACHING') {
-      this._updateBreaching(dt, centerX);
-    } else if (s.phase === 'BREATHING') {
-      this._updateBreathing(dt, centerX);
-    } else if (s.phase === 'FLUKING') {
-      this._updateFluking();
-    } else if (s.phase === 'DESCENDING') {
-      this._updateDescending(dt, centerX);
-    } else if (s.phase === 'SLEEPING') {
-      this._updateSleeping(dt, centerX);
-    } else if (s.phase === 'HUNTING') {
-      this._updateHunting(dt, centerX);
-    } else if (s.phase === 'REPOSITIONING') {
-      this._updateRepositioning(dt, centerX);
-    } else if (s.phase === 'ASCENDING') {
-      this._updateAscending(dt, centerX);
-    } else if (s.phase === 'SURFACING') {
-      this._updateSurfacing(dt);
-    }
-
-    if (s.episode !== null || (s.phase !== 'DESCENDING' && s.phase !== 'REPOSITIONING')) {
-      const nextGlide = Math.max(0, (w.glideFactor ?? 0) - dt * 3.2);
-      w.glideFactor = nextGlide < 0.008 ? 0 : nextGlide;
-      w.flukeEffortPct = s.phase === 'SLEEPING' ? 0 : Math.round((1 - w.glideFactor) * 100);
-    }
-
-    if (dt > 0.0001) {
-      const rawVx = Math.max(-400, Math.min(400, (w.x - prevWhaleX) / dt));
-      const rawVDepth = Math.max(-160, Math.min(160, (w.depth - prevWhaleDepth) / dt));
-      const velLerp = Math.min(1, dt * 10);
-      this.heroVx += (rawVx - this.heroVx) * velLerp;
-      this.heroVDepth += (rawVDepth - this.heroVDepth) * velLerp;
-    }
-
-    const targetCam = s.episode
-      ? s.episode.kind === 'brinicle'
-        ? 38
-        : s.episode.kind === 'whalefall'
-          ? s.episode.chapter === 0
-            ? Math.max(12, s.episode.carcassDepth)
-            : s.episode.seafloorDepth - 38
-          : Math.min(2360, Math.max(2280, w.depth + 14))
-      : Math.max(0, w.depth);
-    s.cameraDepth += (targetCam - s.cameraDepth) * Math.min(1, dt * 4.5);
-
-    this._updateWildlife(dt);
-    this._tickCodaEvents(dt);
-    this._updateEffects(dt);
-  }
-
-  /** Steps the active Rare Ocean Episode (`whalefall`, `brinicle`, or `hydrothermal`) and moves the observer diver. */
-  private _updateEpisode(dt: number): void {
-    const s = this.state;
-    const ep = s.episode;
-    const w = s.whale;
-    if (!ep) return;
-
-    w.facing = 1;
-    w.upsideDown = false;
-
-    if (ep.kind === 'whalefall') {
-      const res = stepWhaleFallEpisode(ep, dt);
-
-      if (ep.chapter === 0 && ep.elapsed < 11) {
-        // Chapter 0 Surface Vigil: stay calmly beside the pod near the surface
-        const goalX = ep.anchorX - 255 + Math.sin(s.time * 0.35) * 22;
-        const goalDepth = 18 + Math.sin(s.time * 0.5) * 2;
-        const goalAngle = Math.cos(s.time * 0.5) * 0.04;
-        w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
-        w.depth += (goalDepth - w.depth) * Math.min(1, dt * 2.0);
-        w.angle += (goalAngle - w.angle) * Math.min(1, dt * 2.2);
-      } else if (ep.chapter === 0) {
-        // Pod parts gently after final breath: Mr. Bull Sperm Whale banks away near surface
-        const goalX = ep.anchorX - 270 - ep.podSeparation * 380;
-        const goalDepth = 16;
-        w.x += (goalX - w.x) * Math.min(1, dt * 1.6);
-        w.depth += (goalDepth - w.depth) * Math.min(1, dt * 2.0);
-        w.angle += (-0.08 - w.angle) * Math.min(1, dt * 2.2);
-      } else if (ep.chapter < 3 || ep.elapsed < 76) {
-        // Chapters 1–2 & early Ch 3: keep Hero diver off-frame near surface so abyssal life shines
-        w.x = ep.anchorX - 660;
-        w.depth = 16;
-        w.angle = 0;
-      } else {
-        // Year 5+ Reef cameo: one serene passing Sperm Whale glides smoothly across upper water
-        const cameoT = Math.min(1, (ep.elapsed - 76) / 19);
-        const cameoX = ep.anchorX - 660 + cameoT * 1340;
-        const cameoDepth = ep.seafloorDepth - 86 + Math.sin(s.time * 0.4) * 5;
-        if (w.depth < ep.seafloorDepth - 200) {
-          w.x = cameoX;
-          w.depth = cameoDepth;
-          w.angle = 0.02;
-        } else {
-          w.x += (cameoX - w.x) * Math.min(1, dt * 4);
-          w.depth += (cameoDepth - w.depth) * Math.min(1, dt * 3);
-          w.angle += (Math.cos(s.time * 0.4) * 0.04 - w.angle) * Math.min(1, dt * 3);
-        }
-      }
-
-      w.swimFreq = ep.chapter === 0 ? 2.1 : 2.5;
-      const targetBpm = DIVER_SPECS.whale.computeTargetBpm(w.depth);
-      w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2);
-      w.lungVolume += (Math.max(0.14, 1 - w.depth / 120) - w.lungVolume) * Math.min(1, dt * 2);
-      w.oxygen = ep.chapter < 3 ? 96 : Math.max(42, w.oxygen - dt * 0.22);
-      s.sonarLabel = ep.chapter === 0 ? 'Pod Vigil' : ep.timeLapseLabel;
-
-      this.episodeAudioTimer += dt;
-      if (ep.chapter >= 1 && this.episodeAudioTimer >= 11) {
-        this.episodeAudioTimer = 0;
-        this.audio.playMineralShimmer();
-      }
-
-      if (res.settledNow) {
-        this._emitSparkles(ep.anchorX, ep.seafloorDepth - 4, '#cbd5e1', 20);
-      }
-      if (res.chapterChanged) {
-        this._announceEpisodeChapter(ep.chapter);
-      }
-      this._syncMissionHUD();
-      if (res.justCompleted) {
-        this._markExperienceComplete();
-      }
-      return;
-    }
-
-    if (ep.kind === 'brinicle') {
-      const res = stepBrinicleEpisode(ep, dt);
-      const goalX = ep.anchorX - 185 + Math.sin(s.time * 0.45) * 42;
-      const goalDepth = 30 + Math.sin(s.time * 0.65) * 16;
-      const goalAngle = Math.cos(s.time * 0.65) * 0.16;
-      w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
-      w.depth += (goalDepth - w.depth) * Math.min(1, dt * 1.6);
-      w.angle += (goalAngle - w.angle) * Math.min(1, dt * 2.5);
-      w.swimFreq = 3.2;
-
-      const targetBpm = DIVER_SPECS.weddell.computeTargetBpm(w.depth);
-      w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2);
-      w.oxygen = Math.max(35, w.oxygen - dt * 0.25);
-      s.sonarLabel =
-        computeBrineDensityExcess(ep.brineSalinityPsu, ep.brineTempC) > 20
-          ? 'Dense Plume'
-          : 'Ice Vision';
-
-      if (ep.touchedDown) {
-        for (const c of s.creatures) {
-          if (c.data.kind === 'sea_star' || c.data.kind === 'sea_urchin') {
-            if (Math.abs(c.x - ep.anchorX) <= ep.webRadiusPx) {
-              c.frozenProgress = Math.min(1, (c.frozenProgress ?? 0) + dt * 0.48);
-            }
-          }
-        }
-      }
-
-      if (res.chapterChanged || res.touchedDownNow) {
-        this._announceEpisodeChapter(ep.chapter);
-      }
-      this._syncMissionHUD();
-      if (res.justCompleted) {
-        this._markExperienceComplete();
-      }
-      return;
-    }
-
-    const res = stepHydrothermalEpisode(ep, dt);
-    const goalX = ep.anchorX - 215 + Math.sin(s.time * 0.4) * 52;
-    const goalDepth =
-      ep.chapter === 0
-        ? 2245 + Math.min(1, ep.elapsed / 16) * 95
-        : 2350 + Math.sin(s.time * 0.5) * 10;
-    const goalAngle = ep.chapter === 0 ? 0.36 : Math.cos(s.time * 0.5) * 0.12;
-    w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
-    w.depth += (goalDepth - w.depth) * Math.min(1, dt * 1.6);
-    w.angle += (goalAngle - w.angle) * Math.min(1, dt * 2.4);
-    w.swimFreq = s.diver === 'seal' ? 3.4 : 2.8;
-
-    const targetBpm = DIVER_SPECS[s.diver].computeTargetBpm(w.depth);
-    w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2);
-    w.oxygen = Math.max(25, w.oxygen - dt * 0.25);
-
-    const boil = computeWaterBoilingPoint(ep.pressureAtm);
-    s.sonarLabel = boil.isSupercritical ? 'No Boil (241 atm)' : 'Vent Scan';
-
-    this.episodeAudioTimer += dt;
-    if (this.episodeAudioTimer >= 9.5) {
-      this.episodeAudioTimer = 0;
-      this.audio.playVentRumble();
-    }
-
-    if (res.chapterChanged) {
-      this._announceEpisodeChapter(ep.chapter);
-    }
-    this._syncMissionHUD();
-    if (res.justCompleted) {
-      this._markExperienceComplete();
-    }
-  }
-
-  /** Animates the dramatic surface breach leap and splashdown before transitioning to `BREATHING`. */
-  private _updateBreaching(_dt: number, centerX: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const spec = getDiverSpec(s.diver);
-    const isSeal = s.diver === 'seal';
-    const dur = spec.kinematics.breachDurationSec;
-    const p = Math.min(1, s.phaseTimer / dur);
-    const arc = Math.sin(p * Math.PI);
-    if (isSeal) {
-      // Realistic shallow surface porpoising (0–2m clear of choppy waves, never an 18m whale leap)
-      w.depth = 3.5 - arc * 5.2 + p * 0.5;
-      w.x = centerX - 75 + p * 110;
-      w.angle = -0.35 + p * 0.7;
-      w.swimFreq = 6.2;
-    } else {
-      w.depth = 10 - arc * 26 + p * 2;
-      w.x = centerX - 90 + p * 120;
-      w.angle = -0.7 + p * 1.3;
-      w.swimFreq = 6.5;
-    }
-
-    if (p > 0.78 && !s.breachSplashed) {
-      s.breachSplashed = true;
-      this._emitSplash(w.x, 0, isSeal ? 18 : 32);
-      this.audio.playSplash();
-      this._addPopup(w.x, -4, isSeal ? 'Porpoise Splash! 🦭' : 'SPLASH! 🌊', '#74f2ff');
-    }
-
-    if (p >= 1) {
-      s.breachSplashed = false;
-      s.phase = 'BREATHING';
-      s.phaseTimer = 0;
-      s.breathCount = 0;
-      const breathingStory = spec.story.breathing;
-      if (breathingStory) {
-        this._setStory(
-          breathingStory.icon,
-          breathingStory.phase,
-          breathingStory.title,
-          breathingStory.text
-        );
-      }
-    }
-  }
-
-  /** Animates surface recovery breaths, oxygen recharge, blowhole spouts, and pre-dive exhalation for seals. */
-  private _updateBreathing(dt: number, centerX: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const spec = getDiverSpec(s.diver);
-    const isCalmSleep = s.isSleepDive && spec.calmSleepStart;
-    const dur = isCalmSleep
-      ? spec.kinematics.calmSleepBreathingDurationSec
-      : spec.kinematics.breathingDurationSec;
-    w.depth += (1.4 - w.depth) * Math.min(1, dt * 4);
-    w.angle += (0 - w.angle) * Math.min(1, dt * 4);
-    w.x += (centerX - w.x) * Math.min(1, dt * 1.2);
-    w.swimFreq = spec.exhalesBeforeDive ? 2.6 : (isCalmSleep ? 1.4 : 2.2);
-    w.oxygen = Math.min(100, w.oxygen + dt * 8.5);
-    w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 2.5);
-
-    if (spec.exhalesBeforeDive) {
-      if (s.breathCount === 0 && s.phaseTimer >= 1.1) {
-        s.breathCount = 1;
-        this._addPopup(w.x + 60, -12, spec.story.firstBreathPopup ?? 'Loading Blood O₂! 🩸', '#fb7185');
-      } else if (s.breathCount === 1 && s.phaseTimer >= 3.2) {
-        s.breathCount = 2;
-        this._emitSealBreath(w);
-        this._addPopup(w.x + 65, -14, 'EXHALE Before Diving! 💨', '#5bf5c8');
-      }
-    } else {
-      const maxSpouts = isCalmSleep ? 2 : 3;
-      const nextSpoutAt = 0.7 + s.breathCount * 1.4;
-      if (s.breathCount < maxSpouts && s.phaseTimer >= nextSpoutAt) {
-        s.breathCount += 1;
-        this._emitSpout(w);
-        this._addPopup(
-          w.x + 85,
-          -14,
-          s.breathCount === maxSpouts
-            ? '100% Oxygen! Ready! 💨'
-            : (spec.story.spoutMidLabel ?? 'WHOOSH! 45° Spout! 💨'),
-          '#5bf5c8'
-        );
-      }
-    }
-
-    if (s.phaseTimer >= dur) {
-      w.oxygen = 100;
-      const skipFluking = s.isSleepDive && spec.calmSleepStart;
-      s.phase = skipFluking ? 'DESCENDING' : 'FLUKING';
-      s.phaseTimer = 0;
-      const nextBanner = s.isSleepDive ? spec.story.sleepDiveStart : spec.story.diveStart;
-      this._setStory(nextBanner.icon, nextBanner.phase, nextBanner.title, nextBanner.text);
-    }
-  }
-
-  /** Animates the Sperm Whale’s steep fluke-up dive initiation before entering `DESCENDING`. */
-  private _updateFluking(): void {
-    const s = this.state;
-    const w = s.whale;
-    const spec = getDiverSpec(s.diver);
-    const p = Math.min(1, s.phaseTimer / spec.kinematics.flukingDurationSec);
-    w.angle = p * 1.16;
-    w.depth = 1.2 + p * p * 26;
-    w.swimFreq = spec.kinematics.flukingSwimFreq;
-    if (p > 0.35 && Math.random() < 0.32) {
-      this._emitSplash(w.x - spec.kinematics.flukingSplashOffsetPx, 0, 2);
-    }
-    if (p >= 1) {
-      s.phase = 'DESCENDING';
-      s.phaseTimer = 0;
-    }
-  }
-
-  /** Drives deep descent physics (bradycardia, lung collapse, stroke-and-glide buoyancy, milestones, and sonar). */
-  private _updateDescending(dt: number, centerX: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const spec = getDiverSpec(s.diver);
-    const isWhaleSleep = s.isSleepDive && s.diver === 'whale';
-    const isWeddellSleep = s.isSleepDive && s.diver === 'weddell';
-    const isNarwhalSleep = s.isSleepDive && s.diver === 'narwhal';
-    const isDeep = !s.isSleepDive && s.targetDepth > 1000;
-    const rateTier = s.isSleepDive ? 'sleep' : isDeep ? 'deep' : 'typical';
-    const descentRate = spec.kinematics.descentRate[rateTier];
-    w.depth += descentRate * dt;
-
-    if (isWhaleSleep) {
-      // Smoothly settle tails-down into vertical ~85° head-up drift posture while quieting flukes
-      const sinkT = Math.min(1, Math.max(0, (w.depth - 1.6) / Math.max(1, s.sleepDepth - 1.6)));
-      const smoothSink = sinkT * sinkT * (3 - 2 * sinkT);
-      w.x += (centerX - w.x) * Math.min(1, dt * 1.6);
-      const targetSleepAngle = -1.48 * smoothSink;
-      w.angle += (targetSleepAngle - w.angle) * Math.min(1, dt * 3.5);
-      w.swimFreq = Math.max(0, 1.4 * (1 - sinkT));
-    } else if (isWeddellSleep || isNarwhalSleep) {
-      w.x += (centerX - w.x) * Math.min(1, dt * 2.0);
-      w.angle += ((isNarwhalSleep ? -0.06 : -0.22) - w.angle) * Math.min(1, dt * 2.8);
-      w.swimFreq = 1.2;
-    } else {
-      w.x = centerX + Math.sin(s.time * 0.7) * (s.isSleepDive ? 28 : 48);
-      let targetDescPitch = 1.02;
-      if (!s.isSleepDive && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55) {
-        const distAboveFloor = Math.max(0, s.seafloorDepth - w.depth);
-        const flareT = Math.max(0, Math.min(1, 1 - (distAboveFloor - 16) / 39));
-        targetDescPitch = 1.02 * (1 - flareT) + 0.16 * flareT;
-      }
-      w.angle += (targetDescPitch - w.angle) * Math.min(1, dt * 3);
-      if (!s.isSleepDive && s.seafloorDepth !== null) {
-        const floorGuard = computeBenthicDiverTarget(
-          s.diver,
-          w.scale,
-          w.x,
-          s.targetDepth,
-          0,
-          s.phaseTimer,
-          s.seafloorDepth,
-          this.pxPerMeter
-        );
-        w.depth = applySafeFloorClearance(w.depth, floorGuard.maxSafeDepth, dt);
-      }
-      w.swimFreq = spec.kinematics.descentSwimFreq;
-    }
-
-    const nearSeafloorFlare =
-      !s.isSleepDive && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55;
-    const glide = computeStrokeAndGlideState({
-      diver: s.diver,
-      depthMeters: w.depth,
-      lungVolume: w.lungVolume,
-      phase: s.phase,
-      isGoingDown: true,
-      isSleepDive: s.isSleepDive,
-      nearSeafloorFlare,
-      inEpisode: false,
-    });
-    const rawGlide = (w.glideFactor ?? 0) + (glide.glideFactor - (w.glideFactor ?? 0)) * Math.min(1, dt * 2.4);
-    w.glideFactor = rawGlide > 0.992 ? 1 : rawGlide < 0.008 ? 0 : rawGlide;
-    w.flukeEffortPct = Math.round((1 - w.glideFactor) * 100);
-    if (w.glideFactor >= 0.72 && !s.triggeredMilestones.has('glide_mode_engaged')) {
-      s.triggeredMilestones.add('glide_mode_engaged');
-      this._addPopup(w.x + 76, w.depth - 14, 'Gliding (Freefall) • -50% O₂ 🌊', '#4cffdc');
-      this.audio.playGlideEngage();
-    }
-
-    const targetBpm = spec.computeTargetBpm(w.depth, {
-      sleeping: isWeddellSleep || isNarwhalSleep,
-      sleepDescending: isWhaleSleep,
-    });
-    w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
-    w.oxygen = Math.max(
-      15,
-      w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false, w.glideFactor)
-    );
-
-    if (s.isSleepDive && w.depth >= s.sleepDepth) {
-      s.phase = 'SLEEPING';
-      s.phaseTimer = 0;
-      this._narrate(spec.narration.sleepCue);
-      const { popupText, popupColor, banner } = spec.story.sleepStart;
-      const popupDx = s.diver === 'whale' ? -130 : 0;
-      const popupDy = s.diver === 'whale' ? 10 : s.diver === 'narwhal' ? -24 : -10;
-      this._addPopup(w.x + popupDx, w.depth + popupDy, popupText, popupColor);
-      const sleepBanner = banner(w.depth);
-      this._setStory(sleepBanner.icon, sleepBanner.phase, sleepBanner.title, sleepBanner.text);
-      return;
-    }
-
-    if (s.diver === 'narwhal') {
-      const laser = computeNarwhalLaserSonar(w.depth, s.targetDepth, null, false);
-      s.sonarLabel = isNarwhalSleep ? 'Half-Brain Rest' : laser.label;
-      if (!isNarwhalSleep && laser.active) {
-        s.sonarTimer -= dt;
-        if (s.sonarTimer <= 0) {
-          s.sonarTimer = laser.clickInterval;
-          w.sonarFlash = 1;
-          this.audio.playNarwhalClick(laser.isBuzz);
-          if (Math.random() < 0.32) {
-            this._addPopup(w.x + 115, w.depth - 8, '5° Laser Sonar 🎯', '#38e8ff');
-          }
-        }
-      }
-    } else if (s.diver === 'weddell') {
-      const trill = computeWeddellTrillStatus(w.depth, false, false);
-      s.sonarLabel = isWeddellSleep ? 'Silent Rest' : trill.label;
-      if (!isWeddellSleep && trill.active) {
-        s.sonarTimer -= dt;
-        if (s.sonarTimer <= 0) {
-          s.sonarTimer = 2.8 + Math.random() * 1.6;
-          w.trillGlow = 1;
-          this.audio.playWeddellTrill();
-          if (Math.random() < 0.55) {
-            this._addPopup(w.x + 68, w.depth - 6, 'Sci-Fi Laser Trill! 🛸', '#c4b5fd');
-          }
-        }
-      }
-    } else if (s.diver === 'seal') {
-      const sense = computeWhiskerTracking(w.depth, s.targetDepth, null, false);
-      s.sonarLabel = sense.label;
-      w.whiskerGlow = sense.active ? 0.55 + sense.proximity * 0.45 : 0;
-    } else {
-      const targetCool = !s.isSleepDive && w.depth > 150 ? 1 : 0;
-      w.spermacetiCool += (targetCool - w.spermacetiCool) * Math.min(1, dt * 1.4);
-
-      if (isWhaleSleep) {
-        s.sonarLabel = 'Silent Rest';
-      } else {
-        const echo = computeDescentEcholocation(w.depth, s.targetDepth);
-        s.sonarLabel = echo.label;
-        if (echo.active) {
-          s.sonarTimer -= dt;
-          if (s.sonarTimer <= 0) {
-            s.sonarTimer = echo.clickInterval;
-            this._emitSonar(w, echo.isBuzz, echo.proximity);
-            if (Math.random() < (echo.proximity > 0.6 ? 0.35 : 0.28)) {
-              this._addPopup(
-                w.x + 80,
-                w.depth + 8,
-                echo.proximity > 0.65 ? `Closing in! ${echo.freqKhz} kHz 📡` : 'CLICK... 230 dB 📡',
-                echo.proximity > 0.65 ? '#ffd166' : '#38e8ff'
-              );
-            }
-          }
-        }
-      }
-    }
-
-    for (const m of spec.descentMilestones) {
-      if (w.depth >= m.depth && !s.triggeredMilestones.has(m.depth)) {
-        s.triggeredMilestones.add(m.depth);
-        this._setStory(m.icon, m.phase, m.title, m.text);
-        const cue = spec.narration.milestoneCues[m.depth];
-        if (cue) this._narrate(cue);
-      }
-    }
-
-    if (!s.isSleepDive && w.depth >= s.targetDepth - 14 && s.prey) {
-      this._beginHuntingCurrentStop();
-    }
-  }
-
-  /** Enters `HUNTING` for the current foraging stop, positioning prey ahead of the diver and triggering hunt narration. */
-  private _beginHuntingCurrentStop(): void {
-    const s = this.state;
-    const w = s.whale;
-    if (!s.prey) return;
-
-    const spec = getDiverSpec(s.diver);
-    const total = Math.max(1, s.foragingStops.length);
-    const stepNum = Math.min(total, s.currentStopIndex + 1);
-    const pData = s.targetPreyData;
-
-    s.phase = 'HUNTING';
-    s.phaseTimer = 0;
-    s.huntDir = 1;
-    const huntCue = getHuntCueId(s.diver, pData.id, pData.habitat);
-    this._narrate(huntCue);
-    w.facing = 1;
-    w.upsideDown = false;
-    s.prey.data = pData;
-    s.prey.visible = true;
-    s.prey.caught = false;
-    s.prey.inked = false;
-    s.prey.lastJetBurst = false;
-    s.prey.x = w.x + 265;
-    s.prey.facing = 1;
-    s.prey.angle = 0;
-    s.prey.hopJetting = false;
-    if (pData.habitat === 'benthic' && s.seafloorDepth !== null) {
-      const preyBaseFloor =
-        s.bathymetry && s.bathymetry.length > 0
-          ? computeBathymetryBaseDepthAtX(s.bathymetry, s.seafloorDepth, s.prey.x)
-          : s.seafloorDepth;
-      const startMotion = computeBenthicPreyMotion(
-        pData.id,
-        s.prey.x,
-        0,
-        preyBaseFloor,
-        this.pxPerMeter
-      );
-      s.prey.depth = startMotion.depth;
-      s.prey.angle = startMotion.pitchRad;
-      s.prey.mantleExpand = startMotion.mantleExpand;
-      s.prey.hopJetting = startMotion.isBursting;
-    } else {
-      s.prey.depth = s.targetDepth;
-    }
-
-    const huntBanner = spec.story.huntStart(stepNum, total, s.targetDepth, pData);
-    this._setStory(huntBanner.icon, huntBanner.phase, huntBanner.title, huntBanner.text);
-  }
-
-  /** Swims the diver smoothly between consecutive foraging stops (respecting shallow waypoints and seafloor clearance). */
-  private _updateRepositioning(dt: number, centerX: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const spec = getDiverSpec(s.diver);
-    const goalDepth = s.repositionWaypoint !== null ? s.repositionWaypoint : s.targetDepth;
-    const goingUp = goalDepth < w.depth;
-
-    const delta = Math.abs(goalDepth - w.depth);
-    const travelRate = computeRepositionVerticalRate(s.diver, delta, goingUp, s.phaseTimer);
-    w.depth = goingUp
-      ? Math.max(goalDepth, w.depth - travelRate * dt)
-      : Math.min(goalDepth, w.depth + travelRate * dt);
-
-    const approachingShelf =
-      s.repositionWaypoint === null &&
-      s.targetPreyData.habitat === 'benthic' &&
-      s.bathymetry !== null &&
-      s.bathymetry !== undefined &&
-      s.bathymetry.length > 0;
-    const shelfCrestX = approachingShelf
-      ? s.bathymetry![s.bathymetry!.length - 1]!.x
-      : -Infinity;
-    const horizSpeed = approachingShelf && w.x < shelfCrestX - 100 ? SHELF_APPROACH_SPEED_PX : 68;
-    w.x += horizSpeed * dt;
-    const targetCamX = Math.max(0, w.x - centerX);
-    s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
-    w.facing = 1;
-    let targetPitch = goingUp ? -0.58 : 0.72;
-    if (s.seafloorDepth !== null) {
-      if (!goingUp && w.depth >= s.seafloorDepth - 55) {
-        const distAboveFloor = Math.max(0, s.seafloorDepth - w.depth);
-        const flareT = Math.max(0, Math.min(1, 1 - (distAboveFloor - 16) / 39));
-        targetPitch = 0.72 * (1 - flareT) + 0.16 * flareT;
-      }
-      const floorGuard = computeBenthicDiverTarget(
-        s.diver,
-        w.scale,
-        w.x,
-        goalDepth,
-        0,
-        s.phaseTimer,
-        s.seafloorDepth,
-        this.pxPerMeter
-      );
-      w.depth = applySafeFloorClearance(w.depth, floorGuard.maxSafeDepth, dt);
-    }
-    w.angle += (targetPitch - w.angle) * Math.min(1, dt * 3.5);
-    w.swimFreq = spec.kinematics.repositionSwimFreq;
-
-    const nearSeafloorFlare =
-      !goingUp && s.seafloorDepth !== null && w.depth >= s.seafloorDepth - 55;
-    const glide = computeStrokeAndGlideState({
-      diver: s.diver,
-      depthMeters: w.depth,
-      lungVolume: w.lungVolume,
-      phase: s.phase,
-      isGoingDown: !goingUp,
-      isSleepDive: s.isSleepDive,
-      nearSeafloorFlare,
-      inEpisode: false,
-    });
-    const rawGlide = (w.glideFactor ?? 0) + (glide.glideFactor - (w.glideFactor ?? 0)) * Math.min(1, dt * 2.4);
-    w.glideFactor = rawGlide > 0.992 ? 1 : rawGlide < 0.008 ? 0 : rawGlide;
-    w.flukeEffortPct = Math.round((1 - w.glideFactor) * 100);
-    if (w.glideFactor >= 0.72 && !s.triggeredMilestones.has('glide_mode_engaged')) {
-      s.triggeredMilestones.add('glide_mode_engaged');
-      this._addPopup(w.x + 76, w.depth - 14, 'Gliding (Freefall) • -50% O₂ 🌊', '#4cffdc');
-      this.audio.playGlideEngage();
-    }
-
-    const targetBpm = spec.computeTargetBpm(w.depth);
-    w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
-    w.oxygen = Math.max(
-      14,
-      w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false, w.glideFactor)
-    );
-
-    if (s.diver === 'narwhal') {
-      const laser = computeNarwhalLaserSonar(w.depth, goalDepth, null, false);
-      s.sonarLabel = goingUp ? 'Ice Lead Scan' : laser.label;
-    } else if (s.diver === 'weddell') {
-      const trill = computeWeddellTrillStatus(w.depth, false, false);
-      s.sonarLabel = goingUp ? 'Ice Recon' : trill.label;
-    } else if (s.diver === 'seal') {
-      const sense = computeWhiskerTracking(w.depth, goalDepth, null, false);
-      s.sonarLabel = goingUp ? 'Shallow Recon 👁️' : sense.label;
-      w.whiskerGlow = sense.active ? 0.5 : 0;
-    } else {
-      const targetCool = w.depth > 150 ? 1 : 0;
-      w.spermacetiCool += (targetCool - w.spermacetiCool) * Math.min(1, dt * 1.4);
-      const echo = computeDescentEcholocation(w.depth, Math.max(w.depth + 80, goalDepth));
-      s.sonarLabel = echo.active ? echo.label : 'Searching';
-      if (echo.active) {
-        s.sonarTimer -= dt;
-        if (s.sonarTimer <= 0) {
-          s.sonarTimer = Math.max(0.45, echo.clickInterval);
-          this._emitSonar(w, false, echo.proximity * 0.6);
-        }
-      }
-    }
-
-    if (s.repositionWaypoint !== null && Math.abs(w.depth - s.repositionWaypoint) <= 10) {
-      s.repositionWaypoint = null;
-      s.phaseTimer = 0;
-      this._syncMissionHUD();
-      const stepNum = Math.min(s.foragingStops.length, s.currentStopIndex + 1);
-      this._addPopup(w.x + 65, w.depth - 8, 'Diving Back Down! ⬇️', '#38e8ff');
-      const art = /^[aeiou]/i.test(s.targetPreyData.name) ? 'an' : 'a';
-      this._setStory(
-        '⬇️',
-        `DIVING TO NEXT PREY • HUNT ${stepNum}/${s.foragingStops.length}`,
-        `Heading Back Down for ${s.targetPreyData.name}!`,
-        `After coming up closer toward bright sunlit waters, our ${spec.repositionNoun} dives smoothly down toward ${s.targetDepth} m to track ${art} ${s.targetPreyData.name}!`
-      );
-      return;
-    }
-
-    const preyFloorAhead =
-      approachingShelf && s.bathymetry
-        ? computeBathymetryBaseDepthAtX(
-            s.bathymetry,
-            s.seafloorDepth ?? OPEN_OCEAN_TRENCH_DEPTH,
-            w.x + 265
-          )
-        : s.targetDepth + 14;
-    const shelfReady =
-      !approachingShelf ||
-      (w.x >= shelfCrestX - 160 && Math.abs(preyFloorAhead - (s.targetDepth + 14)) <= 30) ||
-      s.phaseTimer >= 12;
-    if (s.repositionWaypoint === null && Math.abs(w.depth - s.targetDepth) <= 14 && s.prey && shelfReady) {
-      this._beginHuntingCurrentStop();
-    }
-  }
-
-  /** Animates species-unique sleep dives (Elephant Seal spiral, Sperm Whale logging, Weddell float, Narwhal half-brain). */
-  private _updateSleeping(dt: number, centerX: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const spec = getDiverSpec(s.diver);
-    const p = Math.min(1, s.phaseTimer / spec.kinematics.sleepDurationSec);
-
-    if (s.diver === 'narwhal') {
-      // Unihemispheric "Half-Brain" Ice-Lead Drift Sleep (6–14m, alternating hemispheres!)
-      w.upsideDown = false;
-      w.facing = 1;
-      w.x += (centerX - w.x) * Math.min(1, dt * 1.6);
-      const bob = s.sleepDepth + Math.sin(s.time * 0.55) * 0.5;
-      w.depth += (bob - w.depth) * Math.min(1, dt * 2.0);
-      w.angle += (Math.sin(s.time * 0.4) * 0.04 - w.angle) * Math.min(1, dt * 2.5);
-      w.swimFreq = 0.8;
-      w.sleepHemisphere = Math.floor(s.phaseTimer / 2.2) % 2 === 0 ? 'left' : 'right';
-      w.bpm += (spec.computeTargetBpm(w.depth, { sleeping: true }) - w.bpm) * Math.min(1, dt * 2.5);
-      w.oxygen = Math.max(20, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, 'narwhal', true, false));
-      s.sonarLabel = `Half-Brain (${w.sleepHemisphere === 'left' ? 'L' : 'R'} Sleep)`;
-
-      if (Math.random() < 0.06) {
-        this._addPopup(w.x + 40, w.depth - 8, '🧠💤', '#a5b4fc');
-      }
-    } else if (s.diver === 'weddell') {
-      // Peaceful Under-Ice Breathing-Hole Float Nap (~4–10m)
-      w.upsideDown = false;
-      w.facing = 1;
-      w.x += (centerX - w.x) * Math.min(1, dt * 1.8);
-      const bob = s.sleepDepth + Math.sin(s.time * 0.7) * 0.45;
-      w.depth += (bob - w.depth) * Math.min(1, dt * 2.2);
-      w.angle += (-0.28 + Math.sin(s.time * 0.5) * 0.05 - w.angle) * Math.min(1, dt * 2.8);
-      w.swimFreq = 0;
-      w.bpm += (spec.computeTargetBpm(w.depth, { sleeping: true }) - w.bpm) * Math.min(1, dt * 2.5);
-      w.oxygen = Math.max(20, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, 'weddell', true, false));
-      s.sonarLabel = 'Under-Ice Nap';
-
-      if (Math.random() < 0.06) {
-        this._addPopup(w.x + (Math.random() - 0.5) * 35, w.depth - 7, '💤', '#a5f3fc');
-      }
-    } else if (s.diver === 'seal') {
-      // Dedicated Drift-Dive REM "Sleep Spiral" (~30 min simulated)
-      w.upsideDown = p > 0.14 && p < 0.90;
-      w.depth += 10 * dt;
-      w.x = centerX + Math.sin(p * Math.PI * 3.5) * 62;
-      w.angle = -0.35 + Math.cos(p * Math.PI * 3.5) * 0.22;
-      w.swimFreq = 0;
-      w.bpm += (spec.computeTargetBpm(w.depth, { sleeping: true }) - w.bpm) * Math.min(1, dt * 3);
-      w.oxygen = Math.max(18, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, 'seal', true, false));
-      s.sonarLabel = '💤 REM Drift Sleep';
-
-      if (Math.random() < 0.08) {
-        this._addPopup(w.x + (Math.random() - 0.5) * 40, w.depth - 8, '💤', '#a5f3fc');
-      }
-    } else {
-      // Sperm Whale passive motionless vertical drift-sleep pod (Miller et al. 2008: ~10–15 min, ~10–20m, snout submerged)
-      w.upsideDown = false;
-      w.facing = 1;
-      w.x += (centerX - w.x) * Math.min(1, dt * 1.5);
-      const swellBob = s.sleepDepth + Math.sin(s.time * 0.5) * 0.55;
-      w.depth += (swellBob - w.depth) * Math.min(1, dt * 2.0);
-      const naturalRestTilt = -1.48 + Math.sin(s.time * 0.42) * 0.055;
-      w.angle += (naturalRestTilt - w.angle) * Math.min(1, dt * 3.0);
-      w.swimFreq = 0;
-      w.bpm += (spec.computeTargetBpm(w.depth, { sleeping: true }) - w.bpm) * Math.min(1, dt * 2.2);
-      w.oxygen = Math.max(18, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, 'whale', true, false));
-      s.sonarLabel = '💤 Passive Drift Sleep';
-
-      if (Math.random() < 0.055) {
-        this._addPopup(w.x + (Math.random() < 0.5 ? -85 : 85), w.depth - 6, '💤', '#a5f3fc');
-      }
-    }
-
-    if (p >= 1) {
-      w.upsideDown = false;
-      s.phase = 'ASCENDING';
-      s.phaseTimer = 0;
-      const { popupText, popupColor, banner } = spec.story.sleepWake;
-      const popupDx = s.diver === 'whale' ? -140 : 0;
-      const popupDy = s.diver === 'whale' ? 14 : s.diver === 'seal' ? -10 : -8;
-      this._addPopup(w.x + popupDx, w.depth + popupDy, popupText, popupColor);
-      const wakeBanner = banner(w.depth);
-      this._setStory(wakeBanner.icon, wakeBanner.phase, wakeBanner.title, wakeBanner.text);
-    }
-  }
-
-  /** Runs the multi-stage chase, struggle/tug, suction capture, benthic skimming, and stop-to-stop bathymetry transition. */
-  private _updateHunting(dt: number, centerX: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const prey = s.prey;
-    if (!prey) return;
-
-    const spec = getDiverSpec(s.diver);
-    const struggleLevel = s.targetPreyData.struggleLevel;
-    const isEpic = struggleLevel === 'epic';
-    const isSquid = s.targetPreyData.id.includes('squid');
-    const huntDur = s.huntDuration || 7.5;
-    const p = Math.min(1, s.phaseTimer / huntDur);
-
-    w.oxygen = Math.max(14, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, true));
-    const huntBpm = spec.computeTargetBpm(w.depth, { chasing: true });
-    w.bpm += (huntBpm - w.bpm) * Math.min(1, dt * 2);
-    w.swimFreq = spec.kinematics.huntSwimFreq;
-    w.facing = 1;
-
-    const noseX = w.x + spec.noseOffsetPx;
-    if (s.diver === 'narwhal') {
-      const distPx = Math.hypot(prey.x - noseX, (prey.depth - w.depth) * this.pxPerMeter);
-      const laser = computeNarwhalLaserSonar(w.depth, s.targetDepth, distPx, prey.caught);
-      s.sonarLabel = laser.label;
-      if (!prey.caught) {
-        s.sonarTimer -= dt;
-        if (s.sonarTimer <= 0) {
-          s.sonarTimer = laser.clickInterval;
-          w.sonarFlash = 1;
-          this.audio.playNarwhalClick(laser.isBuzz);
-        }
-        // Tusk-Tap Stun! right as the tusk reaches the fleeing Arctic prey
-        if (p > 0.56 && p < 0.70 && !prey.inked) {
-          prey.inked = true;
-          w.tuskPulse = 1.0;
-          this.audio.playTuskTap();
-          this._emitSparkles(prey.x, prey.depth, '#f5b942', 14);
-          this._addPopup(prey.x, prey.depth - 12, 'Tusk-Tap Stun! ⚡', '#f5b942');
-        }
-      }
-    } else if (s.diver === 'weddell') {
-      const trill = computeWeddellTrillStatus(w.depth, true, prey.caught);
-      s.sonarLabel = trill.label;
-      if (!prey.caught) {
-        s.sonarTimer -= dt;
-        if (s.sonarTimer <= 0) {
-          s.sonarTimer = 1.65;
-          this.audio.playBubbleFlush();
-          this._emitSplash(noseX + 12, w.depth, 7);
-          if (Math.random() < 0.65) {
-            this._addPopup(noseX + 26, w.depth - 8, 'Bubble Flush! 🫧', '#7dd3fc');
-          }
-        }
-      }
-    } else if (s.diver === 'seal') {
-      const distPx = Math.hypot(prey.x - noseX, (prey.depth - w.depth) * this.pxPerMeter);
-      const sense = computeWhiskerTracking(w.depth, s.targetDepth, distPx, prey.caught);
-      s.sonarLabel = sense.label;
-      w.whiskerGlow = sense.active ? 0.6 + sense.proximity * 0.4 : 0;
-    } else {
-      const buzz = computeHuntingBuzz(
-        prey.x,
-        prey.depth,
-        noseX,
-        w.depth,
-        this.pxPerMeter,
-        prey.caught
-      );
-      s.sonarLabel = buzz.label;
-      s.sonarTimer -= dt;
-      if (s.sonarTimer <= 0 && !prey.caught) {
-        s.sonarTimer = buzz.buzzInterval;
-        this._emitSonar(w, true, 0.75 + buzz.proximity * 0.25);
-      }
-    }
-
-    const mouthOffset = getDiverMouthOffset(s.diver);
-    const stage2Start = struggleLevel === 'none' ? 0.76 : 0.72;
-    const stage3At = struggleLevel === 'none' ? 0.88 : 0.90;
-
-    if (p < stage2Start) {
-      // STAGE 1: Forward horizontal pursuit! Prey ALWAYS flees away; diver ALWAYS swims forward.
-      const chaseT = p / stage2Start;
-      prey.facing = 1;
-
-      if (isSquid) {
-        const jet = computeSquidJetCycle(s.phaseTimer, 1.05);
-        prey.mantleExpand = jet.mantleExpand;
-        const baseSpeed = isEpic ? 96 : 82;
-        prey.x += baseSpeed * jet.speedMultiplier * dt;
-        prey.depth = s.targetDepth + Math.sin(s.phaseTimer * 3.8) * (jet.isJetting ? 8 : 3.5);
-
-        if (jet.isJetting && !prey.lastJetBurst) {
-          prey.lastJetBurst = true;
-          this._emitSplash(prey.x - 16, prey.depth, 4);
-        } else if (!jet.isJetting) {
-          prey.lastJetBurst = false;
-        }
-      } else if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
-        const preyBaseFloor =
-          s.bathymetry && s.bathymetry.length > 0
-            ? computeBathymetryBaseDepthAtX(s.bathymetry, s.seafloorDepth, prey.x)
-            : s.seafloorDepth;
-        const motion = computeBenthicPreyMotion(
-          s.targetPreyData.id,
-          prey.x,
-          s.phaseTimer,
-          preyBaseFloor,
-          this.pxPerMeter
-        );
-        prey.x += motion.speedPxPerSec * dt;
-        prey.depth = motion.depth;
-        prey.angle = motion.pitchRad;
-        prey.mantleExpand = motion.mantleExpand;
-        prey.hopJetting = motion.isBursting;
-        if (motion.kickSilt && Math.random() < 0.25) {
-          this._emitSiltCloud(prey.x - 10, preyBaseFloor, 2);
-        }
-      } else {
-        prey.x += 90 * dt;
-        prey.depth = s.targetDepth + Math.sin(s.phaseTimer * 2.6) * 7;
-        prey.angle = 0;
-        prey.hopJetting = false;
-      }
-
-      const targetGap = 265 * (1 - chaseT) + mouthOffset * chaseT;
-      const desiredX = prey.x - targetGap;
-      w.x = Math.max(w.x + 48 * dt, w.x + (desiredX - w.x) * Math.min(1, dt * 4.5));
-
-      if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
-        const benthic = computeBenthicDiverTarget(
-          s.diver,
-          w.scale,
-          w.x,
-          prey.depth,
-          chaseT,
-          s.phaseTimer,
-          s.seafloorDepth,
-          this.pxPerMeter
-        );
-        const prevDepth = w.depth;
-        const maxHuntStep = 55 * dt;
-        const rawStep = (benthic.targetDepth - w.depth) * Math.min(1, dt * 3.8);
-        w.depth += Math.max(-maxHuntStep, Math.min(maxHuntStep, rawStep));
-        w.depth = applySafeFloorClearance(w.depth, benthic.maxSafeDepth, dt);
-
-        const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
-        const targetAngle = Math.max(
-          -0.18,
-          Math.min(0.22, benthic.targetPitchRad + verticalRate * 0.006)
-        );
-        w.angle += (targetAngle - w.angle) * Math.min(1, dt * 4.5);
-
-        if (benthic.isLunging && Math.random() < 0.26) {
-          this._emitSiltCloud(w.x + mouthOffset * 0.5, s.seafloorDepth, 3);
-        }
-      } else {
-        const undulation = Math.sin(s.phaseTimer * 2.0) * 5 * (1 - chaseT);
-        const targetDepth = prey.depth + undulation;
-        const prevDepth = w.depth;
-        const maxHuntStep = 55 * dt;
-        const rawStep = (targetDepth - w.depth) * Math.min(1, dt * 3.2);
-        w.depth += Math.max(-maxHuntStep, Math.min(maxHuntStep, rawStep));
-        if (s.seafloorDepth !== null) {
-          const pelagicFloorGuard = computeBenthicDiverTarget(
-            s.diver,
-            w.scale,
-            w.x,
-            prey.depth,
-            0,
-            s.phaseTimer,
-            s.seafloorDepth,
-            this.pxPerMeter
-          );
-          w.depth = applySafeFloorClearance(w.depth, pelagicFloorGuard.maxSafeDepth, dt);
-        }
-
-        const verticalRate = (w.depth - prevDepth) / Math.max(0.001, dt);
-        const targetAngle = Math.max(-0.2, Math.min(0.2, verticalRate * 0.014));
-        w.angle += (targetAngle - w.angle) * Math.min(1, dt * 5);
-      }
-
-      w.jawOpen = p > 0.52 ? Math.min(1, (p - 0.52) / 0.18) : 0;
-
-      const targetCamX = Math.max(0, (w.x + prey.x) * 0.5 - centerX);
-      s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4.5);
-    } else if (p < stage3At) {
-      // STAGE 2: Prey-scaled catch & fight-back ('none' = instant suction slurp; 'medium' = twist/dodge; 'epic' = full thrash)
-      if (!prey.inked) {
-        prey.inked = true;
-        this._emitSparkles(
-          prey.x,
-          prey.depth,
-          isEpic ? '#ff3864' : '#38e8ff',
-          isEpic ? 32 : (struggleLevel === 'none' ? 12 : 20)
-        );
-        if ((prey.data.id === 'glass_squid' || prey.data.id === 'warty_squid') && prey.depth > 220) {
-          this._emitSparkles(prey.x, prey.depth, '#22d3ee', 14);
-        }
-        if (struggleLevel === 'none') {
-          this._addPopup(prey.x, prey.depth - 12, 'Instant Suction Slurp! 😮', '#5bf5c8');
-        } else {
-          this._addPopup(
-            prey.x,
-            prey.depth - 14,
-            isEpic ? 'Caught! Colossal Squid Fights Back! ⚡' : 'Caught! Prey Twists in Jaws! ⚡',
-            '#ffd166'
-          );
-        }
-        if (isEpic) {
-          this._setStory(
-            '⚡',
-            'MOUTH CATCH & FIGHT-BACK!',
-            'Caught in Jaws — Thrashing in the Dark!',
-            getDiverInteraction(s.targetPreyData, s.diver)
-          );
-        }
-      }
-
-      const struggleIntensity = struggleLevel === 'epic' ? 1.0 : (struggleLevel === 'medium' ? 0.45 : 0.08);
-      w.x += (68 + Math.sin(s.time * 11.3) * 42 * struggleIntensity + Math.cos(s.time * 17.7) * 20 * struggleIntensity) * dt;
-      const vertScale = s.seafloorDepth !== null ? 0.45 : 1;
-      w.depth += (Math.sin(s.time * 9.4) * 18 + Math.cos(s.time * 15.1) * 11) * struggleIntensity * vertScale * dt;
-      const targetAngle =
-        (Math.sin(s.time * 13.2) * 0.24 + Math.cos(s.time * 18.7) * 0.12) * struggleIntensity;
-      w.angle += (targetAngle - w.angle) * Math.min(1, dt * 8);
-      w.jawOpen = struggleLevel === 'none' ? 0.85 : 0.72 + Math.sin(s.time * 22) * 0.22;
-
-      prey.facing = struggleLevel === 'none' ? 1 : (Math.sin(s.time * 14) > 0 ? 1 : -1);
-      prey.mantleExpand = 0.5 + Math.sin(s.time * 18) * 0.4 * struggleIntensity;
-      prey.x = w.x + mouthOffset + Math.sin(s.time * 21) * 7 * struggleIntensity;
-      prey.depth = w.depth + 2 + Math.cos(s.time * 19) * 4.5 * struggleIntensity;
-
-      if (s.seafloorDepth !== null) {
-        const benthicGuard = computeBenthicDiverTarget(
-          s.diver,
-          w.scale,
-          w.x,
-          prey.depth,
-          1.0,
-          s.phaseTimer,
-          s.seafloorDepth,
-          this.pxPerMeter
-        );
-        w.depth = applySafeFloorClearance(w.depth, benthicGuard.maxSafeDepth, dt);
-        w.angle = Math.max(-0.18, Math.min(0.22, w.angle));
-        prey.depth = Math.min(
-          prey.depth,
-          computeSeafloorDepthAtX(s.seafloorDepth, prey.x, this.pxPerMeter) - 3.2
-        );
-        prey.angle = 0;
-        prey.hopJetting = false;
-      }
-
-      if (struggleLevel !== 'none' && Math.random() < 0.28) {
-        this._emitSparkles(prey.x, prey.depth, isEpic ? '#ff3864' : '#7ef9ff', 3);
-      }
-      if (s.seafloorDepth !== null && Math.random() < 0.26) {
-        this._emitSiltCloud(prey.x, s.seafloorDepth, 3);
-      }
-
-      const targetCamX = Math.max(0, w.x + 40 - centerX);
-      s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4.5);
-    } else if (!prey.caught) {
-      // STAGE 3: Overpowered — swallow & move on!
-      prey.caught = true;
-      prey.visible = false;
-      w.jawOpen = 0;
-      w.upsideDown = false;
-      w.angle = 0;
-      w.whiskerGlow = 0;
-      this.discoveredPrey.add(s.targetPreyData.id);
-      s.caughtPreyThisTrip.push(s.targetPreyData);
-      this._syncMissionHUD();
-      this._updateSpottedBadge();
-      this._emitSparkles(w.x + mouthOffset, w.depth, '#ffd166', 32);
-      this.audio.playVictory();
-      const caughtSoFar = s.caughtPreyThisTrip.length;
-      const totalStops = Math.max(1, s.foragingStops.length);
-      this._addPopup(
-        w.x + 70,
-        w.depth - 12,
-        `Caught ${s.targetPreyData.name} (${caughtSoFar}/${totalStops})! 🎉`,
-        '#5bf5c8'
-      );
-      const hasMoreStops = s.currentStopIndex + 1 < s.foragingStops.length;
-      this._setStory(
-        '🎉',
-        hasMoreStops ? `CATCH ${caughtSoFar} OF ${totalStops} COMPLETE!` : 'FINAL CATCH COMPLETE!',
-        `Got the ${s.targetPreyData.name}!`,
-        spec.story.catchComplete(hasMoreStops)
-      );
-    } else {
-      if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
-        const cruiseGuard = computeBenthicDiverTarget(
-          s.diver,
-          w.scale,
-          w.x,
-          s.targetDepth,
-          0,
-          s.phaseTimer,
-          s.seafloorDepth,
-          this.pxPerMeter
-        );
-        w.depth += (cruiseGuard.maxSafeDepth - w.depth) * Math.min(1, dt * 3.0);
-        w.depth = applySafeFloorClearance(w.depth, cruiseGuard.maxSafeDepth, dt);
-        w.angle += (cruiseGuard.targetPitchRad - w.angle) * Math.min(1, dt * 4);
-      } else {
-        w.angle += (0 - w.angle) * Math.min(1, dt * 4);
-      }
-      w.x += 75 * dt;
-      const targetCamX = Math.max(0, w.x - centerX);
-      s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
-    }
-
-    if (p >= 1) {
-      w.facing = 1;
-      w.upsideDown = false;
-      w.jawOpen = 0;
-      w.whiskerGlow = 0;
-
-      if (s.currentStopIndex + 1 < s.foragingStops.length) {
-        const prevDepth = Math.round(w.depth);
-        s.currentStopIndex += 1;
-        const nextStop = s.foragingStops[s.currentStopIndex];
-        s.targetPreyData = nextStop.preyData;
-        s.targetDepth = nextStop.depth;
-        s.huntDuration = nextStop.huntDuration;
-        const nextGoal = nextStop.climbCloserDepth ?? nextStop.depth;
-        const estTravelRate = computeRepositionVerticalRate(
-          s.diver,
-          Math.abs(nextGoal - w.depth),
-          nextGoal < w.depth,
-          1
-        );
-        s.bathymetry = appendBathymetryTransition(
-          s.bathymetry,
-          w.x,
-          w.depth,
-          s.seafloorDepth,
-          nextStop.depth,
-          nextStop.preyData.habitat === 'benthic',
-          nextStop.climbCloserDepth,
-          estTravelRate,
-          nextStop.preyData.habitat === 'benthic' ? SHELF_APPROACH_SPEED_PX : 68,
-          this.pxPerMeter
-        );
-        if (s.bathymetry && s.bathymetry.length > 0) {
-          const localFloor = computeBathymetryBaseDepthAtX(
-            s.bathymetry,
-            OPEN_OCEAN_TRENCH_DEPTH,
-            w.x
-          );
-          s.seafloorDepth = localFloor < OPEN_OCEAN_TRENCH_DEPTH - 50 ? localFloor : null;
-        } else {
-          s.seafloorDepth = null;
-        }
-        s.repositionWaypoint = nextStop.climbCloserDepth;
-        s.phase = 'REPOSITIONING';
-        s.phaseTimer = 0;
-        this._syncMissionHUD();
-
-        const stepNum = s.currentStopIndex + 1;
-        const total = s.foragingStops.length;
-        const nextArt = /^[aeiou]/i.test(nextStop.preyData.name) ? 'an' : 'a';
-        if (s.repositionWaypoint !== null) {
-          this._addPopup(w.x + 65, w.depth - 10, 'Climbing Closer to Surface! ⬆️', '#38e8ff');
-          this._setStory(
-            '⬆️',
-            `SHALLOW EXCURSION • NEXT CATCH ${stepNum}/${total}`,
-            'Swimming Up Closer to the Sunlit Surface!',
-            `Between catches, our ${spec.repositionNoun} climbs back up toward ~${s.repositionWaypoint} m closer to bright ocean waters before diving after ${nextArt} ${nextStop.preyData.name} at ${nextStop.depth} m!`
-          );
-        } else if (nextStop.depth < prevDepth) {
-          this._addPopup(w.x + 65, w.depth - 10, `Rising to ${nextStop.depth}m! ⬆️`, '#38e8ff');
-          this._setStory(
-            '⬆️',
-            `CLIMBING SHALLOWER • CATCH ${stepNum}/${total}`,
-            `Rising to ${nextStop.depth} m for ${nextStop.preyData.name}!`,
-            `Climbing upward from ${prevDepth} m closer toward the surface, our ${spec.storyNoun} scans shallower waters for ${nextArt} ${nextStop.preyData.name}!`
-          );
-        } else {
-          this._addPopup(w.x + 65, w.depth + 10, `Diving to ${nextStop.depth}m! ⬇️`, '#ffd166');
-          this._setStory(
-            '⬇️',
-            `DIVING TO NEW LAYER • CATCH ${stepNum}/${total}`,
-            `Diving Deeper to ${nextStop.depth} m!`,
-            `Following echoes and water wakes deeper from ${prevDepth} m down to ${nextStop.depth} m to stalk ${nextArt} ${nextStop.preyData.name}!`
-          );
-        }
-        return;
-      }
-
-      s.phase = 'ASCENDING';
-      s.phaseTimer = 0;
-      // Preserve s.bathymetry / s.seafloorDepth so the seabed scrolls smoothly off the bottom as the diver ascends!
-      const ascentBanner = spec.story.ascentStart;
-      this._setStory(ascentBanner.icon, ascentBanner.phase, ascentBanner.title, ascentBanner.text);
-    }
-  }
-
-  /** Climbs the diver back to `0 m` while gradually warming spermaceti, relaxing vasoconstriction, and preserving seafloor continuity. */
-  private _updateAscending(dt: number, centerX: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const spec = getDiverSpec(s.diver);
-    const isWhaleSleep = s.isSleepDive && s.diver === 'whale';
-    const isCalmSleep = s.isSleepDive && spec.calmSleepStart;
-    const isDeep = !s.isSleepDive && s.targetDepth > 1000;
-    const ascentRate = s.isSleepDive
-      ? spec.kinematics.ascentRate.sleep
-      : isDeep
-        ? spec.kinematics.ascentRate.deep
-        : spec.kinematics.ascentRate.typical;
-    w.depth = Math.max(0, w.depth - ascentRate * dt);
-    const targetAscentX = s.cameraX + centerX + Math.sin(s.time * 0.8) * (s.isSleepDive ? 18 : 50);
-    w.x += (targetAscentX - w.x) * Math.min(1, dt * 1.8);
-
-    if (isWhaleSleep) {
-      // Level out gently from vertical sleep posture toward horizontal as blowhole reaches the surface
-      const climbFrac = Math.min(1, Math.max(0, 1 - (w.depth - 2) / Math.max(1, s.sleepDepth - 2)));
-      const targetAngle = -1.48 * (1 - climbFrac) - 0.14 * climbFrac;
-      w.angle += (targetAngle - w.angle) * Math.min(1, dt * 4);
-      w.swimFreq = 2.4;
-    } else {
-      w.angle += (-0.95 - w.angle) * Math.min(1, dt * 3);
-      w.swimFreq = spec.kinematics.ascentSwimFreq;
-    }
-
-    w.spermacetiCool += (0 - w.spermacetiCool) * Math.min(1, dt * 1.4);
-    s.sonarLabel = spec.kinematics.initialState.defaultSonarLabel;
-
-    const targetBpm = spec.computeTargetBpm(w.depth);
-    w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.5);
-    w.oxygen = Math.max(12, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
-
-    if (!s.isSleepDive && w.depth <= 160 && !s.triggeredMilestones.has('ascent_light')) {
-      s.triggeredMilestones.add('ascent_light');
-      const lightBanner = spec.story.ascentLight;
-      this._setStory(lightBanner.icon, lightBanner.phase, lightBanner.title, lightBanner.text);
-    }
-
-    if (w.depth <= 2) {
-      s.phase = 'SURFACING';
-      s.phaseTimer = 0;
-      w.spermacetiCool = 0;
-      if (!isCalmSleep) {
-        this._emitSplash(w.x, 0, spec.exhalesBeforeDive ? 18 : 28);
-        this.audio.playSplash();
-      }
-      if (spec.exhalesBeforeDive) {
-        this._emitSealBreath(w);
-      } else {
-        this._emitSpout(w);
-      }
-      this._addPopup(
-        w.x + 70,
-        -14,
-        s.isSleepDive ? 'Calm Surface Breath! 💨' : 'BIG RECOVERY BREATH! 💨',
-        '#5bf5c8'
-      );
-      const caughtNames =
-        s.caughtPreyThisTrip.length > 0
-          ? s.caughtPreyThisTrip.map((item) => item.name).join(', ')
-          : s.targetPreyData.name;
-      const surfBanner = spec.story.surfacing({
-        isSleepDive: s.isSleepDive,
-        sleepDepth: s.sleepDepth,
-        caughtCount: s.caughtPreyThisTrip.length,
-        caughtNames,
-        maxDepthReached: s.maxDepthReached,
-      });
-      this._setStory(surfBanner.icon, surfBanner.phase, surfBanner.title, surfBanner.text);
-      this._narrate(getReturnCueId(s.diver, s.isSleepDive));
-    }
-  }
-
-  /** Animates triumphant surface recovery breaths and heart-rate rebound before displaying the Trip Complete modal. */
-  private _updateSurfacing(dt: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const spec = getDiverSpec(s.diver);
-    const dur = s.isSleepDive ? 2.6 : 3.8;
-    const secondSpoutAt = s.isSleepDive ? 1.1 : 1.8;
-    w.depth += (1.2 - w.depth) * Math.min(1, dt * 4);
-    w.angle += (0 - w.angle) * Math.min(1, dt * 3.5);
-    w.oxygen = Math.min(100, w.oxygen + dt * 26);
-    w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 3);
-    w.swimFreq = s.isSleepDive ? 1.6 : 2.4;
-
-    if (s.phaseTimer > secondSpoutAt && !s.secondRecoverySpout) {
-      s.secondRecoverySpout = true;
-      if (spec.exhalesBeforeDive) {
-        this._emitSealBreath(w);
-      } else {
-        this._emitSpout(w);
-      }
-    }
-
-    if (s.phaseTimer >= dur) {
-      s.secondRecoverySpout = false;
-      this._markExperienceComplete();
-    }
-  }
-
-  // ==================== WILDLIFE, EFFECTS & HUD SYNCHRONIZATION ====================
-
-  /** Advances expanding sonar/coda rings, particles (spouts, bubbles, sparkles), and floating callout popups. */
-  private _updateEffects(dt: number): void {
-    const s = this.state;
-    for (let i = s.sonarWaves.length - 1; i >= 0; i--) {
-      const wave = s.sonarWaves[i];
-      wave.radius += wave.speed * dt;
-      if (wave.radius >= wave.maxRadius) {
-        s.sonarWaves.splice(i, 1);
-      }
-    }
-
-    for (let i = s.particles.length - 1; i >= 0; i--) {
-      const p = s.particles[i];
-      p.life -= dt;
-      p.x += p.vx * dt;
-      p.depth += p.vDepth * dt;
-      if (p.gravity) {
-        p.vDepth += (p.gravity / this.pxPerMeter) * dt;
-      }
-      if (p.life <= 0) {
-        s.particles.splice(i, 1);
-      }
-    }
-
-    for (let i = s.popups.length - 1; i >= 0; i--) {
-      const pop = s.popups[i];
-      pop.life -= dt;
-      pop.depth -= 5.5 * dt;
-      if (pop.life <= 0) {
-        s.popups.splice(i, 1);
-      }
-    }
-  }
-
-  /** Updates all nearby polar neighbors with collision avoidance, startle burglar-alarms, and Sperm Whale coda exchanges. */
-  private _updateWildlife(dt: number): void {
-    const s = this.state;
-    const w = s.whale;
-    const width = this.renderer.width;
-
-    const avoidanceCtx = {
+    const events = stepSimulation(
+      this.state,
       dt,
-      pxPerMeter: this.pxPerMeter,
-      diver: s.diver,
-      whale: w,
-      prey: s.prey,
-      seafloorDepth: s.seafloorDepth,
-      bathymetry: s.episode ? null : s.bathymetry,
-      cameraX: s.cameraX,
-      viewportWidth: width,
-      heroVx: this.heroVx,
-      heroVDepth: this.heroVDepth,
-      episodeHazard: s.episode ? getEpisodeHazard(s.episode) : null,
-    };
+      { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter },
+      this.simRuntime
+    );
+    this._handleSimEvents(events);
+  }
 
-    applyMarineCollisionAvoidance(s.creatures, avoidanceCtx);
-
-    for (const c of s.creatures) {
-      if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt * 1.4);
-      if (c.alarmTimer && c.alarmTimer > 0) c.alarmTimer = Math.max(0, c.alarmTimer - dt);
-      if (c.codaGlow && c.codaGlow > 0) c.codaGlow = Math.max(0, c.codaGlow - dt * 2.4);
-
-      const k = c.data.kind;
-      const dyMeters = Math.abs(c.depth - w.depth);
-      const dxPx = Math.abs(c.x - w.x);
-      const maxDy = k === 'sperm_whale' ? 38 : k === 'jellyfish' || k === 'comb_jelly' ? 28 : 24;
-      const maxDx = k === 'sperm_whale' ? 320 : k === 'jellyfish' || k === 'comb_jelly' ? 220 : 195;
-
-      if (!c.interacted && dyMeters < maxDy && dxPx < maxDx) {
-        c.interacted = true;
-        c.flashTimer = 1.0;
-        this.discoveredWildlife.add(c.data.id);
-        s.spottedThisTrip.add(c.data.id);
-        this._updateSpottedBadge();
-
-        applyOrthogonalStartleImpulse(c, avoidanceCtx);
-
-        if (k === 'penguin') {
-          this._emitSparkles(c.x, c.depth, '#d8f6ff', 10);
-          this._addPopup(c.x, c.depth - 8, 'Penguins zip past! 🐧', '#74f2ff');
-        } else if (k === 'orca') {
-          if (s.diver === 'whale') {
-            this._emitSonar(w, false);
-            this._addPopup(c.x, c.depth - 10, 'Bull whale clicks — Orca steers clear! 🐋', '#ffd166');
-          } else {
-            this._addPopup(c.x, c.depth - 10, 'DANGER! Seal dives away from Orcas! 🦭', '#fb7185');
+  /** Dispatches pure `stepSimulation()` side-effect events to DOM story banners, audio, narration, and Field Guide state. */
+  private _handleSimEvents(events: readonly SimEvent[]): void {
+    for (const ev of events) {
+      switch (ev.kind) {
+        case 'story':
+          this._setStory(ev.icon, ev.phase, ev.title, ev.text);
+          break;
+        case 'narrate':
+          this._narrate(ev.cueId);
+          break;
+        case 'sound':
+          switch (ev.sound) {
+            case 'splash':
+              this.audio.playSplash();
+              break;
+            case 'spout':
+              this.audio.playSpout();
+              break;
+            case 'victory':
+              this.audio.playVictory();
+              break;
+            case 'glide_engage':
+              this.audio.playGlideEngage();
+              break;
+            case 'tusk_tap':
+              this.audio.playTuskTap();
+              break;
+            case 'bubble_flush':
+              this.audio.playBubbleFlush();
+              break;
+            case 'weddell_trill':
+              this.audio.playWeddellTrill();
+              break;
+            case 'vent_rumble':
+              this.audio.playVentRumble();
+              break;
+            case 'mineral_shimmer':
+              this.audio.playMineralShimmer();
+              break;
+            case 'biolum_pulse':
+              this.audio.playBiolumPulse();
+              break;
           }
-        } else if (k === 'leopard_seal') {
-          this._addPopup(
-            c.x,
-            c.depth - 10,
-            s.diver === 'whale' ? 'Leopard seal steers clear of giant bull! 🐆' : 'Patrolling Leopard Seal nearby! 🐆',
-            '#ffd166'
-          );
-        } else if (k === 'crabeater_seal') {
-          this._addPopup(c.x, c.depth - 8, 'Crabeater Seals hunting krill! 🦭', '#93c5fd');
-        } else if (k === 'bottlenose_whale') {
-          this._emitSonar(w, false);
-          this._addPopup(c.x, c.depth - 10, 'Fellow deep-diving Bottlenose Whale! 🐳', '#38e8ff');
-        } else if (k === 'elephant_seal') {
-          this._addPopup(c.x, c.depth - 10, 'Fellow deep-diver! Sleeping Seal 💤', '#a5f3fc');
-        } else if (k === 'sperm_whale') {
-          const pattern = getSpermWhaleCodaPattern(this.tripNumber + Math.round(c.depth));
-          if (s.diver === 'whale') {
-            pattern.beatsSec.forEach((beat, idx) => {
-              this.pendingCodaEvents.push({ delay: beat, source: 'hero', creature: c, beatIndex: idx });
-              this.pendingCodaEvents.push({
-                delay: 1.65 + beat,
-                source: 'neighbor',
-                creature: c,
-                beatIndex: idx,
-              });
-            });
-            s.sonarLabel = `Clan Coda (${pattern.label})`;
-            this._addPopup(
-              c.x,
-              c.depth - 12,
-              `${pattern.name} Coda! ${pattern.label} 🐋`,
-              '#fbbf24'
-            );
-          } else {
-            pattern.beatsSec.forEach((beat, idx) => {
-              this.pendingCodaEvents.push({ delay: beat, source: 'neighbor', creature: c, beatIndex: idx });
-            });
-            this._addPopup(c.x, c.depth - 12, `Sperm Whale Coda: ${pattern.label} 🐋`, '#fbbf24');
-          }
-        } else if (k === 'krill') {
-          this._addPopup(c.x, c.depth - 8, 'Krill swarm (too tiny!) 🦐', '#ff9aa2');
-        } else if (k === 'lanternfish') {
-          this._emitSparkles(c.x, c.depth, '#7ef9ff', 14);
-          this._addPopup(c.x, c.depth - 8, 'Lanternfish flash cyan! ✨', '#38e8ff');
-        } else if (k === 'icefish') {
-          this._emitSparkles(c.x, c.depth, '#bae6fd', 12);
-          this._addPopup(
-            c.x,
-            c.depth - 10,
-            s.xrayMode
-              ? 'Icefish X-Ray: 0% Hemoglobin Clear Blood! 🧊'
-              : 'Antarctic Icefish — toggle X-Ray for Clear Blood! 🧊',
-            '#bae6fd'
-          );
-        } else if (k === 'shark') {
-          this._addPopup(
-            c.x,
-            c.depth - 10,
-            s.diver === 'whale' ? 'Sleeper shark gives space! 🦈' : 'Seal stays alert near Sleeper Shark! 🦈',
-            '#cbd5e1'
-          );
-        } else if (k === 'dragonfish') {
-          this._emitSparkles(c.x, c.depth, '#fb7185', 16);
-          this._addPopup(c.x, c.depth - 10, 'Red sniper-beam Dragonfish! 🔴', '#fb7185');
-        } else if (k === 'sea_spider') {
-          this._addPopup(c.x, c.depth - 10, 'Giant Sea Spider on the shelf! 🕷️', '#fecdd3');
-        } else if (k === 'jellyfish' || k === 'comb_jelly') {
-          c.alarmTimer = 4.2;
-          this.audio.playBiolumPulse();
-          this._emitSparkles(c.x, c.depth, '#22d3ee', 10);
-          this._emitSparkles(c.x, c.depth, '#c084fc', 8);
-          this._addPopup(
-            c.x,
-            c.depth - 10,
-            k === 'jellyfish'
-              ? 'Burglar Alarm! Spinning bioluminescent ring! 🪼'
-              : 'Comb Jelly rainbow alarm wave! ✨',
-            k === 'jellyfish' ? '#38e8ff' : '#e879f9'
-          );
-        } else {
-          this._addPopup(c.x, c.depth - 8, `Spotted ${c.data.name}! ${c.data.emoji}`, '#5bf5c8');
-        }
+          break;
+        case 'sound_narwhal_click':
+          this.audio.playNarwhalClick(ev.isBuzz);
+          break;
+        case 'sound_sonar_click':
+          this.audio.playSonarClick(ev.isBuzz, ev.proximity);
+          break;
+        case 'sound_coda_click':
+          this.audio.playCodaClick(ev.isReply, ev.beatIndex);
+          break;
+        case 'discover_prey':
+          this.discoveredPrey.add(ev.preyId);
+          this._updateSpottedBadge();
+          break;
+        case 'discover_wildlife':
+          this.discoveredWildlife.add(ev.wildlifeId);
+          this._updateSpottedBadge();
+          break;
+        case 'sync_mission_hud':
+          this._syncMissionHUD();
+          break;
+        case 'announce_episode_chapter':
+          this._announceEpisodeChapter(ev.chapter);
+          break;
+        case 'experience_complete':
+          this._markExperienceComplete();
+          break;
       }
     }
   }

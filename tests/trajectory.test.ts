@@ -1,0 +1,322 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  PREY_CATALOG,
+  WILDLIFE_CATALOG,
+  computeBathymetryDepthAtX,
+  computeSeafloorDepthAtX,
+  getDiverBellyClearanceMeters,
+  isWildlifeInDiverRegion,
+  pickRandomTrip,
+} from '../ts/data.js';
+import { DIVER_ORDER, DIVER_SPECS } from '../ts/divers.js';
+import {
+  createDiveTripState,
+  createEpisodeTripState,
+  createSimRuntime,
+  stepSimulation,
+  type SimEvent,
+} from '../ts/simEngine.js';
+import type { CreatureInstance, DiverSpecies, RareEpisodeId, TripPlan } from '../ts/types.js';
+
+function createSeededRng(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeSampleCreatures(diver: DiverSpecies, rng: () => number): CreatureInstance[] {
+  const regionMatches = WILDLIFE_CATALOG.filter(
+    (w) => !w.episodeOnly && isWildlifeInDiverRegion(w, diver)
+  ).slice(0, 6);
+  return regionMatches.map((data, idx) => ({
+    data,
+    x: 420 + idx * 140,
+    depth: Math.round((data.minDepth + data.maxDepth) * 0.5),
+    vx: (idx % 2 === 0 ? 1 : -1) * Math.max(18, data.speed * 0.6),
+    vy: 0,
+    phase: rng() * Math.PI * 2,
+    interacted: false,
+    flashTimer: 0,
+    baseSpeed: Math.max(18, data.speed * 0.6),
+  }));
+}
+
+interface TrajectoryRunResult {
+  completed: boolean;
+  elapsedSec: number;
+  maxStepDeltaDepth: number;
+  maxSeafloorViolationM: number;
+  events: SimEvent[];
+  maxGlideFactor: number;
+}
+
+function runDiveTrajectory(
+  diver: DiverSpecies,
+  mode: 'typical' | 'deep' | 'sleep',
+  dt: number,
+  seed: number,
+  maxSeconds = 180,
+  explicitPlan?: TripPlan
+): TrajectoryRunResult {
+  const rng = createSeededRng(seed);
+  const tripPlan = explicitPlan ?? pickRandomTrip(mode, diver, rng);
+  const creatures = makeSampleCreatures(diver, rng);
+  const pxPerMeter = 4.5;
+  const state = createDiveTripState(diver, mode, {
+    viewportWidth: 1280,
+    pxPerMeter,
+    tripPlan,
+    creatures,
+  });
+  const runtime = createSimRuntime(seed);
+  const events: SimEvent[] = [];
+
+  const maxSteps = Math.ceil(maxSeconds / dt);
+  let maxStepDeltaDepth = 0;
+  let maxSeafloorViolationM = 0;
+  let maxGlideFactor = 0;
+  let prevPhase = state.phase;
+
+  for (let step = 0; step < maxSteps; step++) {
+    const prevDepth = state.whale.depth;
+    const stepEvents = stepSimulation(
+      state,
+      dt,
+      { viewportWidth: 1280, pxPerMeter, rng },
+      runtime
+    );
+    events.push(...stepEvents);
+
+    const w = state.whale;
+    assert.ok(Number.isFinite(w.x), `${diver}/${mode}: whale.x became non-finite`);
+    assert.ok(Number.isFinite(w.depth), `${diver}/${mode}: whale.depth became non-finite`);
+    assert.ok(Number.isFinite(w.angle), `${diver}/${mode}: whale.angle became non-finite`);
+    assert.ok(Number.isFinite(w.oxygen) && w.oxygen >= 0 && w.oxygen <= 100.01, `${diver}/${mode}: oxygen out of bounds (${w.oxygen})`);
+    assert.ok(Number.isFinite(w.bpm) && w.bpm > 0, `${diver}/${mode}: bpm invalid (${w.bpm})`);
+    assert.ok(Number.isFinite(w.lungVolume) && w.lungVolume > 0 && w.lungVolume <= 1.05, `${diver}/${mode}: lungVolume out of bounds (${w.lungVolume})`);
+    assert.ok(Number.isFinite(state.cameraX) && Number.isFinite(state.cameraDepth), `${diver}/${mode}: camera non-finite`);
+
+    maxGlideFactor = Math.max(maxGlideFactor, w.glideFactor ?? 0);
+
+    // Exclude BREACHING airborne parabola from vertical swim-speed jump check, but verify all submerged phases
+    if (prevPhase !== 'BREACHING' && state.phase !== 'BREACHING') {
+      const deltaDepth = Math.abs(w.depth - prevDepth);
+      if (deltaDepth > maxStepDeltaDepth) {
+        maxStepDeltaDepth = deltaDepth;
+      }
+      const maxAllowedStep = 115 * dt + 0.85;
+      assert.ok(
+        deltaDepth <= maxAllowedStep,
+        `${diver}/${mode} (seed=${seed}, dt=${dt}, t=${state.time.toFixed(2)}s, phase=${prevPhase}->${state.phase}): depth jumped ${deltaDepth.toFixed(2)}m in one step (limit ${maxAllowedStep.toFixed(2)}m)`
+      );
+    }
+
+    if (
+      state.seafloorDepth !== null &&
+      (state.phase === 'DESCENDING' ||
+        state.phase === 'HUNTING' ||
+        state.phase === 'REPOSITIONING' ||
+        state.phase === 'ASCENDING')
+    ) {
+      const floorDepth =
+        state.bathymetry && state.bathymetry.length > 0
+          ? computeBathymetryDepthAtX(state.bathymetry, state.seafloorDepth, w.x, pxPerMeter)
+          : computeSeafloorDepthAtX(state.seafloorDepth, w.x, pxPerMeter);
+      const bellyClearance = getDiverBellyClearanceMeters(diver, w.scale, pxPerMeter);
+      const violation = w.depth - (floorDepth - bellyClearance * 0.4);
+      if (violation > maxSeafloorViolationM) {
+        maxSeafloorViolationM = violation;
+      }
+      assert.ok(
+        w.depth <= floorDepth,
+        `${diver}/${mode} (seed=${seed}, t=${state.time.toFixed(2)}s, phase=${state.phase}): diver penetrated seafloor (${w.depth.toFixed(2)}m > ${floorDepth.toFixed(2)}m)`
+      );
+    }
+
+    prevPhase = state.phase;
+    if (state.phase === 'COMPLETE') {
+      return {
+        completed: true,
+        elapsedSec: state.time,
+        maxStepDeltaDepth,
+        maxSeafloorViolationM,
+        events,
+        maxGlideFactor,
+      };
+    }
+  }
+
+  return {
+    completed: false,
+    elapsedSec: state.time,
+    maxStepDeltaDepth,
+    maxSeafloorViolationM,
+    events,
+    maxGlideFactor,
+  };
+}
+
+describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
+  it('completes all 4 divers x all 3 modes cleanly at 60 FPS (dt=1/60) and 2x step (dt=0.05) with zero teleports or floor penetrations', () => {
+    const modes: ReadonlyArray<'typical' | 'deep' | 'sleep'> = ['typical', 'deep', 'sleep'];
+    const dts = [1 / 60, 0.05] as const;
+
+    for (const dt of dts) {
+      for (const diver of DIVER_ORDER) {
+        for (const mode of modes) {
+          for (let trial = 0; trial < 2; trial++) {
+            const seed = (diver.charCodeAt(0) * 1009) + (mode.charCodeAt(0) * 131) + trial * 37 + (dt > 0.03 ? 7 : 1);
+            const result = runDiveTrajectory(diver, mode, dt, seed, 180);
+            assert.equal(
+              result.completed,
+              true,
+              `Expected ${diver}/${mode} (seed=${seed}, dt=${dt}) to reach COMPLETE within 180s (stopped at ${result.elapsedSec.toFixed(1)}s)`
+            );
+            assert.ok(
+              result.events.some((e) => e.kind === 'experience_complete'),
+              `Expected experience_complete event for ${diver}/${mode}`
+            );
+            assert.ok(
+              result.events.some((e) => e.kind === 'story'),
+              `Expected story events for ${diver}/${mode}`
+            );
+            if (mode !== 'sleep') {
+              assert.ok(
+                result.events.some((e) => e.kind === 'discover_prey'),
+                `Expected at least one discover_prey event for ${diver}/${mode}`
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('handles worst-case multi-stop pelagic <-> benthic shelf transitions without altitude jumps or seabed collisions', () => {
+    const pelagicDeep = PREY_CATALOG.find((p) => p.id === 'warty_squid') ?? PREY_CATALOG[0]!;
+    const benthicShallow = PREY_CATALOG.find((p) => p.id === 'toothfish') ?? PREY_CATALOG[0]!;
+    const benthicDeep = PREY_CATALOG.find((p) => p.id === 'deep_octopus') ?? benthicShallow;
+    const pelagicMid = PREY_CATALOG.find((p) => p.id === 'glass_squid') ?? PREY_CATALOG[0]!;
+
+    const sealWorstCase: TripPlan = {
+      preyData: pelagicDeep,
+      depth: 1400,
+      isSleepDive: false,
+      sleepDepth: 0,
+      stops: [
+        { preyData: pelagicDeep, depth: 1400, huntDuration: 6.0, climbCloserDepth: null },
+        { preyData: benthicShallow, depth: 420, huntDuration: 6.0, climbCloserDepth: 180 },
+        { preyData: benthicDeep, depth: 465, huntDuration: 6.0, climbCloserDepth: null },
+      ],
+    };
+
+    const sealResult = runDiveTrajectory('seal', 'deep', 1 / 60, 4242, 180, sealWorstCase);
+    assert.equal(sealResult.completed, true);
+    assert.equal(
+      sealResult.events.filter((e) => e.kind === 'discover_prey').length,
+      3,
+      'Expected all 3 multi-stop prey targets to be caught'
+    );
+
+    const whaleShelfToPelagic: TripPlan = {
+      preyData: pelagicMid,
+      depth: 900,
+      isSleepDive: false,
+      sleepDepth: 0,
+      stops: [
+        { preyData: benthicShallow, depth: 380, huntDuration: 5.5, climbCloserDepth: null },
+        { preyData: benthicDeep, depth: 430, huntDuration: 5.5, climbCloserDepth: null },
+        { preyData: pelagicMid, depth: 900, huntDuration: 5.5, climbCloserDepth: 190 },
+      ],
+    };
+
+    const whaleResult = runDiveTrajectory('whale', 'typical', 1 / 60, 5150, 180, whaleShelfToPelagic);
+    assert.equal(whaleResult.completed, true);
+    assert.equal(whaleResult.events.filter((e) => e.kind === 'discover_prey').length, 3);
+  });
+
+  it('engages passive Glide Mode during deep descent, emits glide_engage once, and clears glide for hunt and ascent', () => {
+    const deepSquid = PREY_CATALOG.find((p) => p.id === 'warty_squid') ?? PREY_CATALOG[0]!;
+    const plan: TripPlan = {
+      preyData: deepSquid,
+      depth: 900,
+      isSleepDive: false,
+      sleepDepth: 0,
+      stops: [{ preyData: deepSquid, depth: 900, huntDuration: 5.0, climbCloserDepth: null }],
+    };
+
+    for (const diver of ['seal', 'whale'] as const) {
+      const rng = createSeededRng(diver === 'seal' ? 99 : 199);
+      const state = createDiveTripState(diver, 'deep', { tripPlan: plan });
+      const runtime = createSimRuntime(1);
+      const dt = 1 / 60;
+
+      let glideEngageCount = 0;
+      let sawFullGlideInDescent = false;
+      let glideDuringHunt = 0;
+      let glideDuringAscentEnd = 0;
+
+      for (let i = 0; i < 60 * 140 && state.phase !== 'COMPLETE'; i++) {
+        const evs = stepSimulation(state, dt, { viewportWidth: 1280, pxPerMeter: 4.5, rng }, runtime);
+        for (const ev of evs) {
+          if (ev.kind === 'sound' && ev.sound === 'glide_engage') {
+            glideEngageCount += 1;
+          }
+        }
+        if (
+          state.phase === 'DESCENDING' &&
+          state.whale.depth > DIVER_SPECS[diver].negativeBuoyancyThresholdM + 60 &&
+          (state.whale.glideFactor ?? 0) >= 0.98
+        ) {
+          sawFullGlideInDescent = true;
+        }
+        if (state.phase === 'HUNTING' && state.phaseTimer > 1.5) {
+          glideDuringHunt = Math.max(glideDuringHunt, state.whale.glideFactor ?? 0);
+        }
+        if (state.phase === 'ASCENDING' && state.phaseTimer > 1.5) {
+          glideDuringAscentEnd = Math.max(glideDuringAscentEnd, state.whale.glideFactor ?? 0);
+        }
+      }
+
+      assert.equal(state.phase, 'COMPLETE');
+      assert.equal(glideEngageCount, 1, `Expected glide_engage cue exactly once for ${diver}`);
+      assert.equal(sawFullGlideInDescent, true, `Expected full glide during deep descent for ${diver}`);
+      assert.equal(glideDuringHunt, 0, `Expected glideFactor to reset to 0 during hunting for ${diver}`);
+      assert.equal(glideDuringAscentEnd, 0, `Expected glideFactor to reset to 0 during ascent for ${diver}`);
+    }
+  });
+
+  it('completes all 3 Rare Ocean Episodes end-to-end with ordered chapter announcements', () => {
+    const episodes: ReadonlyArray<RareEpisodeId> = ['brinicle', 'hydrothermal', 'whalefall'];
+
+    for (const epId of episodes) {
+      const rng = createSeededRng(700 + epId.length);
+      const state = createEpisodeTripState(epId, epId === 'brinicle' ? 'weddell' : 'seal');
+      const runtime = createSimRuntime(1);
+      const dt = 0.05;
+      const chaptersSeen: number[] = [];
+      let completedEvent = false;
+
+      for (let i = 0; i < Math.ceil(120 / dt) && state.phase !== 'COMPLETE'; i++) {
+        const evs = stepSimulation(state, dt, { viewportWidth: 1280, pxPerMeter: 4.5, rng }, runtime);
+        for (const ev of evs) {
+          if (ev.kind === 'announce_episode_chapter') {
+            chaptersSeen.push(ev.chapter);
+          } else if (ev.kind === 'experience_complete') {
+            completedEvent = true;
+          }
+        }
+        assert.ok(Number.isFinite(state.whale.x) && Number.isFinite(state.whale.depth));
+      }
+
+      assert.equal(state.phase, 'COMPLETE', `Expected episode ${epId} to reach COMPLETE within 120s`);
+      assert.equal(completedEvent, true, `Expected experience_complete event for episode ${epId}`);
+      assert.ok(chaptersSeen.includes(1) && chaptersSeen.includes(2) && chaptersSeen.includes(3), `Expected chapters 1..3 for ${epId}, saw ${chaptersSeen.join(',')}`);
+    }
+  });
+});
