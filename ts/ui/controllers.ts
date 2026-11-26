@@ -1,0 +1,1463 @@
+/**
+ * @fileoverview Extracted UI controllers for DeepForagers:
+ *   - `HudController`: dirty-checked live telemetry HUD, cached dive-profile polyline, mission card,
+ *     chapter progress bar, and 4-step dive phase stepper (avoiding redundant DOM writes at 60 FPS).
+ *   - `OverlaysController`: Fact Card, Polar Field Guide (species & adaptation cards), and the
+ *     Gemini Sidekick SSE streaming drawer + chunked Web Speech Read Aloud.
+ */
+
+import { streamChatQuestion } from '../chatClient.js';
+import {
+  getStarterChips,
+  normalizeGeminiFontSize,
+  splitSpeechChunks,
+  type ChatEntityKind,
+  type ChatEntitySnapshot,
+  type GeminiChatFontSize,
+} from '../chatContext.js';
+import {
+  PREY_CATALOG,
+  WILDLIFE_CATALOG,
+  WHALE_ADAPTATIONS,
+  buildDiveProfilePoints,
+  computeHydrostaticPressure,
+  computeOceanTemperature,
+  getNegativeBuoyancyThreshold,
+  getPreyCatalogForDiver,
+  getZoneForDepth,
+} from '../data.js';
+import { DIVER_SPECS } from '../divers.js';
+import {
+  EPISODE_CATALOG,
+  computeDiveProgress,
+  computeEpisodeProgress,
+} from '../episodes.js';
+import { diverSilhouetteSvg, iconHtml } from '../icons.js';
+import { pickNaturalistVoice } from '../narrator.js';
+import type { PortraitTarget } from '../renderer.js';
+import type { GuideTab, SimulationState } from '../types.js';
+
+export interface DomRefs {
+  appRoot: HTMLElement;
+  btnBrand: HTMLButtonElement;
+  brandIcon: HTMLElement;
+  brandTitle: HTMLElement;
+  brandSubtitle: HTMLElement;
+  labelSense: HTMLElement;
+  factInteractionLabel: HTMLElement;
+  zonePill: HTMLElement;
+  zoneDot: HTMLElement;
+  zoneName: HTMLElement;
+  zoneRange: HTMLElement;
+  zoneLightLabel: HTMLElement;
+  depthValue: HTMLElement;
+  depthSparklineLine: SVGPolylineElement;
+  whaleMarker: HTMLElement;
+  targetMarker: HTMLElement;
+  targetMarkerLabel: HTMLElement;
+  episodeProgressRail: HTMLElement;
+  episodeProgressFill: HTMLElement;
+  epTick1: HTMLElement;
+  epTick2: HTMLElement;
+  epTick3: HTMLElement;
+  valOxygen: HTMLElement;
+  barOxygen: HTMLElement;
+  valBpm: HTMLElement;
+  barBpm: HTMLElement;
+  valLungs: HTMLElement;
+  barLungs: HTMLElement;
+  glideIndicator: HTMLElement;
+  glideEffortText: HTMLElement;
+  glideTooltipTitle: HTMLElement;
+  glideTooltipBody: HTMLElement;
+  valPressure: HTMLElement;
+  barPressure: HTMLElement;
+  valTemp: HTMLElement;
+  valSonar: HTMLElement;
+  valDiveTime: HTMLElement;
+  missionBadge: HTMLElement;
+  missionTitle: HTMLElement;
+  missionPreyEmoji: HTMLElement;
+  missionPreyLabel: HTMLElement;
+  missionPreyName: HTMLElement;
+  missionCaughtRow: HTMLElement;
+  missionCaughtBadges: HTMLElement;
+  storyIcon: HTMLElement;
+  storyPhase: HTMLElement;
+  storyTitle: HTMLElement;
+  storyText: HTMLElement;
+  spottedCount: HTMLElement;
+  welcomeOverlay: HTMLElement;
+  completeOverlay: HTMLElement;
+  completeHero: HTMLElement;
+  completeTitle: HTMLElement;
+  completeSummary: HTMLElement;
+  sumDepth: HTMLElement;
+  sumPrey: HTMLElement;
+  sumSpotted: HTMLElement;
+  factPopup: HTMLElement;
+  factZoneBar: HTMLElement;
+  factDiverIcon: HTMLElement;
+  factEmoji: HTMLElement;
+  factName: HTMLElement;
+  factDepth: HTMLElement;
+  factDesc: HTMLElement;
+  factInteractionText: HTMLElement;
+  factAskBar: HTMLElement;
+  factAskForm: HTMLFormElement;
+  factAskInput: HTMLInputElement;
+  btnFactOpenDrawer: HTMLButtonElement;
+  btnFactAskSend: HTMLButtonElement;
+  geminiDrawer: HTMLElement;
+  geminiZoneBar: HTMLElement;
+  geminiPortrait: HTMLCanvasElement;
+  geminiEntityName: HTMLElement;
+  geminiEntityMeta: HTMLElement;
+  geminiFactSummary: HTMLElement;
+  geminiStarterChips: HTMLElement;
+  geminiMessages: HTMLElement;
+  geminiChatForm: HTMLFormElement;
+  geminiChatInput: HTMLInputElement;
+  btnGeminiFont11: HTMLButtonElement;
+  btnGeminiFont12: HTMLButtonElement;
+  btnExpandGemini: HTMLButtonElement;
+  btnCloseGemini: HTMLButtonElement;
+  btnGeminiSend: HTMLButtonElement;
+  guideOverlay: HTMLElement;
+  guideContent: HTMLElement;
+  guideFilters: HTMLElement;
+  guideProgressText: HTMLElement;
+  guideProgressFill: HTMLElement;
+  tabCountPrey: HTMLElement;
+  tabCountNeighbors: HTMLElement;
+  playPauseIcon: HTMLElement;
+  playPauseLabel: HTMLElement;
+  speedIcon: HTMLElement;
+  speedLabel: HTMLElement;
+  xrayIcon: HTMLElement;
+  xrayLabel: HTMLElement;
+  soundIcon: HTMLElement;
+  soundLabel: HTMLElement;
+  narratorIcon: HTMLElement;
+  narratorLabel: HTMLElement;
+  narratorWave: HTMLElement;
+  cinemaIcon: HTMLElement;
+  shortcutsIcon: HTMLElement;
+  installIcon: HTMLElement;
+  guideIcon: HTMLElement;
+  shortcutsPopover: HTMLElement;
+  discoverHint: HTMLElement;
+  stepActionLabel: HTMLElement;
+  stepNames: NodeListOf<HTMLElement>;
+  phaseSteps: NodeListOf<HTMLElement>;
+  stepLines: NodeListOf<HTMLElement>;
+  mobDepth: HTMLElement;
+  mobOxygen: HTMLElement;
+  mobBpm: HTMLElement;
+  mobZone: HTMLElement;
+  btnPlayPause: HTMLButtonElement;
+  btnSpeed: HTMLButtonElement;
+  btnXray: HTMLButtonElement;
+  btnSound: HTMLButtonElement;
+  btnNarrator: HTMLButtonElement;
+  btnCinema: HTMLButtonElement;
+  btnExitCinema: HTMLButtonElement;
+  btnShortcuts: HTMLButtonElement;
+  btnCloseShortcuts: HTMLButtonElement;
+  btnDismissHint: HTMLButtonElement;
+  btnInstall: HTMLButtonElement;
+  btnGuide: HTMLButtonElement;
+  btnCloseGuide: HTMLButtonElement;
+  btnNewDive: HTMLButtonElement;
+  btnStartAdventure: HTMLButtonElement;
+  btnDiveAgain: HTMLButtonElement;
+  btnCloseWelcome: HTMLButtonElement;
+  btnCloseComplete: HTMLButtonElement;
+  btnCloseFact: HTMLButtonElement;
+}
+
+export interface FactPopupData {
+  entityKind: ChatEntityKind;
+  entityId: string;
+  emoji: string;
+  name: string;
+  depthLabel: string;
+  desc: string;
+  interaction: string;
+  huntFact?: string;
+  portraitTarget: PortraitTarget;
+}
+
+export interface OverlaysHost {
+  getState(): SimulationState;
+  renderEntityPortrait(canvas: HTMLCanvasElement, target: PortraitTarget): void;
+  isStarted(): boolean;
+  isPaused(): boolean;
+  setPaused(flag: boolean): void;
+  isPausedByHeroHover(): boolean;
+  setPausedByHeroHover(flag: boolean): void;
+  isGeminiEnabled(): boolean;
+  refreshGeminiAvailability(): void;
+  getDiscoveredPrey(): ReadonlySet<string>;
+  getDiscoveredWildlife(): ReadonlySet<string>;
+  onInspectedCreature(): void;
+  isHeroInspectLatched(): boolean;
+  setHeroInspectLatched(latched: boolean): void;
+  markDirty(hud?: boolean): void;
+  stopNarrator(): void;
+  isNarratorSpeaking(): boolean;
+  setAudioDucking(ducking: boolean): void;
+  isPendingAppReload(): boolean;
+  scheduleAppReload(): void;
+}
+
+/** Renders plain text with lightweight `**bold**` highlights safely via DOM nodes (no `innerHTML`). */
+export function appendFormattedChatText(container: HTMLElement, text: string): void {
+  container.textContent = '';
+  const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      container.appendChild(strong);
+    } else if (part.length > 0) {
+      container.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
+// ==================== HUD TELEMETRY & STORY DOCK CONTROLLER ====================
+
+/**
+ * Manages live depth/physiology HUD gauges, cached SVG dive-profile trace points,
+ * the Mission Card, the 4-chapter progress bar, and the bottom Story Narration Dock.
+ */
+export class HudController {
+  private readonly hudCache = new Map<string, string>();
+  private cachedTraceRef: readonly number[] | null = null;
+  private cachedTraceLen = -1;
+  private cachedTraceLast = Number.NaN;
+  private cachedTracePoints = '0,100 100,100';
+  // High-water mark guarantees monotonic HUD progress so depth oscillations never pull the bar backward.
+  private tripMaxProgressPct = 0;
+
+  constructor(private readonly dom: DomRefs) {}
+
+  /** Resets the monotonic trip progress high-water mark at the start of each dive or episode. */
+  public resetTripProgress(): void {
+    this.tripMaxProgressPct = 0;
+  }
+
+  /** Updates the bottom Story Narration Dock icon, phase eyebrow, headline, and educational copy. */
+  public setStory(icon: string, phase: string, title: string, text: string): void {
+    this.dom.storyIcon.textContent = icon;
+    this.dom.storyPhase.textContent = phase;
+    this.dom.storyTitle.textContent = title;
+    this.dom.storyText.textContent = text;
+  }
+
+  /** Refreshes the right-hand Mission Card (trip counter, current target prey or episode stage, and depth pin). */
+  public syncMissionHUD(s: SimulationState, tripNumber: number): void {
+    const spec = getDiverSpec(s.diver);
+
+    if (s.episode) {
+      const ep = s.episode;
+      const meta = EPISODE_CATALOG[ep.kind];
+      const chNum = ep.chapter + 1;
+      this.dom.missionBadge.textContent = `RARE EPISODE • CH ${chNum}/4`;
+      this.dom.missionTitle.textContent = meta.title;
+      this.dom.missionPreyEmoji.textContent = meta.emoji;
+      this.dom.missionPreyLabel.textContent =
+        ep.kind === 'brinicle'
+          ? 'Plume Physics'
+          : ep.kind === 'whalefall'
+            ? 'Time-Lapse Stage'
+            : 'Vent Physics';
+      this.dom.missionPreyName.textContent =
+        ep.kind === 'brinicle'
+          ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
+          : ep.kind === 'whalefall'
+            ? `${ep.timeLapseLabel}`
+            : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+      this.dom.missionCaughtRow.classList.add('hidden');
+      const targetD = ep.kind === 'brinicle' ? ep.shelfDepth : ep.seafloorDepth;
+      this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
+      this.dom.targetMarkerLabel.innerHTML = iconHtml('sparkles', 'icon-2xs');
+      this.dom.targetMarker.title = `${meta.shortTitle} (${targetD} m)`;
+      return;
+    }
+
+    if (s.isSleepDive) {
+      const sleepMission = spec.story.sleepMission;
+      this.dom.missionBadge.textContent = `Trip #${tripNumber} • ${sleepMission.badgeTag}`;
+      this.dom.missionTitle.textContent = sleepMission.title(s.sleepDepth);
+      this.dom.missionPreyEmoji.textContent = '💤';
+      this.dom.missionPreyLabel.textContent = 'Sleep Bout';
+      this.dom.missionPreyName.textContent = sleepMission.preyName;
+      this.dom.missionCaughtRow.classList.add('hidden');
+      this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (s.sleepDepth / 2400) * 100))}%`;
+      this.dom.targetMarkerLabel.innerHTML = iconHtml('moon', 'icon-2xs');
+      return;
+    }
+
+    const total = Math.max(1, s.foragingStops.length);
+    const stepNum = Math.min(total, s.currentStopIndex + 1);
+    const pData = s.targetPreyData;
+    const isDeep = s.targetDepth > 1000;
+
+    this.dom.missionBadge.textContent = `Trip #${tripNumber} • Hunt ${stepNum} of ${total}`;
+    this.dom.missionTitle.textContent = isDeep
+      ? `Midnight Hunt (${s.targetDepth}m)`
+      : `Foraging to ${s.targetDepth}m`;
+    this.dom.missionPreyEmoji.textContent = pData.emoji;
+    this.dom.missionPreyLabel.textContent = `Target ${stepNum}/${total}`;
+    this.dom.missionPreyName.textContent = pData.name;
+
+    if (s.caughtPreyThisTrip.length > 0) {
+      this.dom.missionCaughtRow.classList.remove('hidden');
+      this.dom.missionCaughtBadges.textContent = s.caughtPreyThisTrip
+        .map((p) => p.emoji)
+        .join(' ');
+    } else {
+      this.dom.missionCaughtRow.classList.add('hidden');
+      this.dom.missionCaughtBadges.textContent = '';
+    }
+
+    const markerDepth = s.repositionWaypoint !== null ? s.repositionWaypoint : s.targetDepth;
+    const markerPct = Math.min(98, Math.max(4, (markerDepth / 2400) * 100));
+    this.dom.targetMarker.style.top = `${markerPct}%`;
+    if (s.repositionWaypoint !== null) {
+      this.dom.targetMarkerLabel.innerHTML = iconHtml('arrowUp', 'icon-2xs');
+      this.dom.targetMarker.title = `Shallow Excursion Waypoint (~${s.repositionWaypoint} m)`;
+    } else {
+      this.dom.targetMarkerLabel.innerHTML = iconHtml('target', 'icon-2xs');
+      this.dom.targetMarker.title = `Target Hunting Depth (${s.targetDepth} m)`;
+    }
+  }
+
+  /** Synchronizes the live telemetry HUD (depth ruler, sparkline, O₂, HR, lungs, pressure, temp, glide mode, and mobile bar). */
+  public updateHUD(s: SimulationState, started: boolean): void {
+    const w = s.whale;
+    const spec = getDiverSpec(s.diver);
+    const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : w.depth;
+    const depth = Math.max(0, Math.round(rawDepth));
+
+    this._setTextIfChanged('depthValue', this.dom.depthValue, depth.toLocaleString());
+    const zone = getZoneForDepth(depth);
+    const zoneName = zone.id === 'surface' ? spec.surfaceZoneName : zone.name;
+    this._setTextIfChanged('zoneName', this.dom.zoneName, zoneName);
+    this._setTextIfChanged('zoneRange', this.dom.zoneRange, zone.range);
+    this._setTextIfChanged(
+      'zoneLightLabel',
+      this.dom.zoneLightLabel,
+      zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim()
+    );
+    this._setStyleIfChanged('zoneDotBg', this.dom.zoneDot, 'background', zone.dotColor);
+    this._setStyleIfChanged('zoneDotShadow', this.dom.zoneDot, 'boxShadow', `0 0 10px ${zone.dotColor}`);
+    this._setStyleIfChanged('zonePillBorder', this.dom.zonePill, 'borderColor', `${zone.dotColor}55`);
+
+    const pct = Math.min(100, Math.max(0, (depth / 2400) * 100));
+    this._setStyleIfChanged('whaleMarkerTop', this.dom.whaleMarker, 'top', `${pct}%`);
+    this._setAttrIfChanged(
+      'sparklinePoints',
+      this.dom.depthSparklineLine,
+      'points',
+      this._getCachedDiveProfilePoints(s.diveTraceDepths)
+    );
+
+    const oxy = Math.round(w.oxygen);
+    this._setTextIfChanged('valOxygen', this.dom.valOxygen, `${oxy}%`);
+    this._setStyleIfChanged('barOxygenWidth', this.dom.barOxygen, 'width', `${oxy}%`);
+
+    const bpm = Math.round(w.bpm);
+    this._setTextIfChanged('valBpm', this.dom.valBpm, `${bpm} bpm`);
+    const maxBpm = spec.maxHudBpm;
+    this._setStyleIfChanged('barBpmWidth', this.dom.barBpm, 'width', `${Math.min(100, (bpm / maxBpm) * 100)}%`);
+
+    const lungPct = Math.round((w.lungVolume ?? 1) * 100);
+    const lungText =
+      lungPct <= 22
+        ? `${lungPct}% Flat`
+        : spec.exhalesBeforeDive && lungPct <= 48
+          ? `${lungPct}% Exhaled`
+          : `${lungPct}% Full`;
+    this._setTextIfChanged('valLungs', this.dom.valLungs, lungText);
+    this._setStyleIfChanged('barLungsWidth', this.dom.barLungs, 'width', `${lungPct}%`);
+
+    const isEpisode = Boolean(s.episode);
+    const isGliding = !isEpisode && (w.glideFactor ?? 0) >= 0.5;
+    const isResting = !isEpisode && !isGliding && s.phase === 'SLEEPING';
+    const isStroking = !isEpisode && !isGliding && !isResting;
+
+    this._toggleClassIfChanged('glideHidden', this.dom.glideIndicator, 'hidden', isEpisode);
+    this._toggleClassIfChanged('glideGliding', this.dom.glideIndicator, 'is-gliding', isGliding);
+    this._toggleClassIfChanged('glideResting', this.dom.glideIndicator, 'is-resting', isResting);
+    this._toggleClassIfChanged('glideStroking', this.dom.glideIndicator, 'is-stroking', isStroking);
+    this._toggleClassIfChanged('barOxygenGliding', this.dom.barOxygen, 'is-gliding', isGliding);
+
+    if (!isEpisode) {
+      const thresholdM = getNegativeBuoyancyThreshold(s.diver);
+      if (isGliding) {
+        const effortPct = w.flukeEffortPct ?? 0;
+        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Gliding (Freefall)');
+        this._setTextIfChanged(
+          'glideTooltipTitle',
+          this.dom.glideTooltipTitle,
+          `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`
+        );
+        this._setTextIfChanged(
+          'glideTooltipBody',
+          this.dom.glideTooltipBody,
+          `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`
+        );
+      } else if (isResting) {
+        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Resting');
+        this._setTextIfChanged(
+          'glideTooltipTitle',
+          this.dom.glideTooltipTitle,
+          'Sleep Dive • 0% Fluke Effort'
+        );
+        this._setTextIfChanged(
+          'glideTooltipBody',
+          this.dom.glideTooltipBody,
+          'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.'
+        );
+      } else {
+        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Stroking');
+        this._setTextIfChanged(
+          'glideTooltipTitle',
+          this.dom.glideTooltipTitle,
+          `Active Swimming • ${w.flukeEffortPct ?? 100}% Fluke Effort`
+        );
+        this._setTextIfChanged(
+          'glideTooltipBody',
+          this.dom.glideTooltipBody,
+          `Above ${thresholdM} m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.`
+        );
+      }
+    }
+
+    const pressure = computeHydrostaticPressure(depth);
+    this._setTextIfChanged('valPressure', this.dom.valPressure, `${pressure} atm`);
+    this._setStyleIfChanged('barPressureWidth', this.dom.barPressure, 'width', `${Math.min(100, (pressure / 240) * 100)}%`);
+
+    const temp = s.episode
+      ? s.episode.localTempC.toFixed(1)
+      : computeOceanTemperature(depth).toFixed(1);
+    this._setTextIfChanged('valTemp', this.dom.valTemp, `${temp}°C`);
+
+    this._setTextIfChanged('valSonar', this.dom.valSonar, s.sonarLabel || 'Quiet');
+    this._setTextIfChanged('valDiveTime', this.dom.valDiveTime, `${Math.round(s.diveElapsedMinutes)} min`);
+
+    this._setTextIfChanged('mobDepth', this.dom.mobDepth, `${depth.toLocaleString()} m`);
+    this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, `${oxy}%`);
+    this._setTextIfChanged('mobBpm', this.dom.mobBpm, `${bpm} bpm`);
+    const shortZone =
+      zone.id === 'surface'
+        ? 'Surface'
+        : zone.id === 'sunlight'
+          ? 'Sunlight'
+          : zone.id === 'twilight'
+            ? 'Twilight'
+            : 'Midnight';
+    this._setTextIfChanged('mobZone', this.dom.mobZone, shortZone);
+
+    this._syncPhaseStepper(s);
+    this._syncEpisodeProgressBar(s, started);
+  }
+
+  // Dirty-checking setters suppress unchanged DOM/style mutations so 60 FPS animation avoids layout thrash.
+  private _setTextIfChanged(key: string, el: Element, value: string): void {
+    if (this.hudCache.get(key) === value) return;
+    this.hudCache.set(key, value);
+    el.textContent = value;
+  }
+
+  private _setStyleIfChanged(
+    key: string,
+    el: HTMLElement,
+    prop: 'background' | 'boxShadow' | 'borderColor' | 'top' | 'width' | 'left',
+    value: string
+  ): void {
+    if (this.hudCache.get(key) === value) return;
+    this.hudCache.set(key, value);
+    el.style[prop] = value;
+  }
+
+  private _setAttrIfChanged(key: string, el: Element, attr: string, value: string): void {
+    if (this.hudCache.get(key) === value) return;
+    this.hudCache.set(key, value);
+    el.setAttribute(attr, value);
+  }
+
+  private _setDataIfChanged(key: string, el: HTMLElement, prop: string, value: string | null): void {
+    const sentinel = value ?? '__DELETED__';
+    if (this.hudCache.get(key) === sentinel) return;
+    this.hudCache.set(key, sentinel);
+    if (value === null) {
+      delete el.dataset[prop];
+    } else {
+      el.dataset[prop] = value;
+    }
+  }
+
+  private _toggleClassIfChanged(key: string, el: Element, cls: string, force: boolean): void {
+    const sentinel = force ? '1' : '0';
+    if (this.hudCache.get(key) === sentinel) return;
+    this.hudCache.set(key, sentinel);
+    el.classList.toggle(cls, force);
+  }
+
+  private _getCachedDiveProfilePoints(depths: readonly number[]): string {
+    const len = depths.length;
+    const last = len > 0 ? depths[len - 1]! : Number.NaN;
+    if (
+      depths !== this.cachedTraceRef ||
+      len !== this.cachedTraceLen ||
+      last !== this.cachedTraceLast
+    ) {
+      this.cachedTraceRef = depths;
+      this.cachedTraceLen = len;
+      this.cachedTraceLast = last;
+      this.cachedTracePoints = buildDiveProfilePoints(depths);
+    }
+    return this.cachedTracePoints;
+  }
+
+  private _syncEpisodeProgressBar(s: SimulationState, started: boolean): void {
+    const ep = s.episode;
+    const rail = this.dom.episodeProgressRail;
+    if (!started || (!ep && s.phase === 'IDLE')) {
+      this._toggleClassIfChanged('epRailHidden', rail, 'hidden', true);
+      this._setStyleIfChanged('epFillWidth', this.dom.episodeProgressFill, 'width', '0%');
+      this._setAttrIfChanged('epAriaVal', rail, 'aria-valuenow', '0');
+      this._setDataIfChanged('epDataZero', rail, 'progressZero', 'true');
+      this._setDataIfChanged('epDataTheme', rail, 'theme', null);
+      return;
+    }
+
+    let progress: { percent: number; chapterTicksPct: readonly [number, number, number] };
+    let theme: string;
+    if (ep) {
+      progress = computeEpisodeProgress(ep);
+      theme = ep.kind;
+    } else {
+      const activeStop = s.foragingStops[s.currentStopIndex];
+      const huntDur = activeStop ? activeStop.huntDuration : s.huntDuration || 5.5;
+      const raw = computeDiveProgress({
+        diver: s.diver,
+        phase: s.phase,
+        phaseTimer: s.phaseTimer,
+        depth: s.whale.depth,
+        targetDepth: s.targetDepth,
+        maxDepthReached: s.maxDepthReached,
+        sleepDepth: s.sleepDepth,
+        isSleepDive: s.isSleepDive,
+        huntDuration: huntDur,
+        currentStopIndex: s.currentStopIndex,
+        totalStops: s.foragingStops.length,
+      });
+      this.tripMaxProgressPct = Math.max(this.tripMaxProgressPct, raw.percent);
+      progress = {
+        percent: this.tripMaxProgressPct,
+        chapterTicksPct: raw.chapterTicksPct,
+      };
+      theme = s.diver;
+    }
+
+    this._toggleClassIfChanged('epRailHidden', rail, 'hidden', false);
+    this._setDataIfChanged('epDataTheme', rail, 'theme', theme);
+    this._setDataIfChanged('epDataZero', rail, 'progressZero', String(progress.percent <= 0.1));
+    this._setStyleIfChanged('epFillWidth', this.dom.episodeProgressFill, 'width', `${progress.percent}%`);
+    this._setAttrIfChanged('epAriaVal', rail, 'aria-valuenow', String(Math.round(progress.percent)));
+    this._setStyleIfChanged('epTick1', this.dom.epTick1, 'left', `${progress.chapterTicksPct[0]}%`);
+    this._setStyleIfChanged('epTick2', this.dom.epTick2, 'left', `${progress.chapterTicksPct[1]}%`);
+    this._setStyleIfChanged('epTick3', this.dom.epTick3, 'left', `${progress.chapterTicksPct[2]}%`);
+  }
+
+  private _syncPhaseStepper(s: SimulationState): void {
+    const ep = s.episode;
+
+    if (ep) {
+      const labels = EPISODE_CATALOG[ep.kind].chapters;
+      this.dom.stepNames.forEach((el, idx) => {
+        if (labels[idx]) this._setTextIfChanged(`stepName:${idx}`, el, labels[idx]);
+      });
+      const activeIdx = ep.chapter;
+      const allDone = s.phase === 'COMPLETE';
+      this.dom.phaseSteps.forEach((stepEl, i) => {
+        this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
+        this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
+      });
+      this.dom.stepLines.forEach((lineEl, i) => {
+        this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
+      });
+      return;
+    }
+
+    const defaultLabels = ['Surface', 'Descent', s.isSleepDive ? 'Sleep' : 'Hunt', 'Ascent'];
+    this.dom.stepNames.forEach((el, idx) => {
+      if (defaultLabels[idx]) this._setTextIfChanged(`stepName:${idx}`, el, defaultLabels[idx]);
+    });
+    this._setTextIfChanged('stepActionLabel', this.dom.stepActionLabel, s.isSleepDive ? 'Sleep' : 'Hunt');
+
+    let activeIdx = 0;
+    const allDone = s.phase === 'COMPLETE';
+    switch (s.phase) {
+      case 'IDLE':
+      case 'BREACHING':
+      case 'BREATHING':
+      case 'FLUKING':
+        activeIdx = 0;
+        break;
+      case 'DESCENDING':
+        activeIdx = 1;
+        break;
+      case 'HUNTING':
+      case 'REPOSITIONING':
+      case 'SLEEPING':
+        activeIdx = 2;
+        break;
+      case 'ASCENDING':
+      case 'SURFACING':
+      case 'COMPLETE':
+        activeIdx = 3;
+        break;
+    }
+
+    this.dom.phaseSteps.forEach((stepEl, i) => {
+      this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
+      this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
+    });
+    this.dom.stepLines.forEach((lineEl, i) => {
+      this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
+    });
+  }
+}
+
+// ==================== FACT CARDS, FIELD GUIDE & GEMINI SIDEKICK ====================
+
+/**
+ * Coordinates interactive overlays and their simulation pause ownership:
+ * Fact Cards, the Polar Field Guide specimen archive, and the Gemini Sidekick drawer.
+ */
+export class OverlaysController {
+  private activeGuideTab: GuideTab = 'prey';
+  private activeGuideFilter = 'all';
+  private pausedByFactPopup = false;
+  private pausedByGeminiDrawer = false;
+  private activeFactData: FactPopupData | null = null;
+  private activeChatSnapshot: ChatEntitySnapshot | null = null;
+  private activeInteractionId: string | null = null;
+  private chatAbortController: AbortController | null = null;
+  private chatStreaming = false;
+  private geminiExpanded = false;
+  private geminiFontSize: GeminiChatFontSize = 11;
+  private activeSpeakBtn: HTMLButtonElement | null = null;
+  private chatSpeechToken = 0;
+
+  constructor(
+    private readonly dom: DomRefs,
+    private readonly host: OverlaysHost
+  ) {}
+
+  public isFactOpen(): boolean {
+    return this.activeFactData !== null && !this.dom.factPopup.classList.contains('hidden');
+  }
+
+  public isGeminiOpen(): boolean {
+    return !this.dom.geminiDrawer.classList.contains('hidden');
+  }
+
+  public isGeminiExpanded(): boolean {
+    return this.geminiExpanded;
+  }
+
+  public isGuideOpen(): boolean {
+    return !this.dom.guideOverlay.classList.contains('hidden');
+  }
+
+  public hasPauseOwnership(): boolean {
+    return this.pausedByFactPopup || this.pausedByGeminiDrawer;
+  }
+
+  public clearPauseOwnership(): void {
+    this.pausedByFactPopup = false;
+    this.pausedByGeminiDrawer = false;
+  }
+
+  /** Populates and reveals the interactive Fact Card (pausing the dive while reading). */
+  public showFactPopup(data: FactPopupData): void {
+    const s = this.host.getState();
+    this.host.onInspectedCreature();
+    this.activeFactData = data;
+    if (this.isGeminiOpen()) {
+      // Preserve existing overlay pause lock when transitioning directly from Gemini drawer -> Fact Card.
+      const wasPausedByDrawer = this.pausedByGeminiDrawer;
+      this.closeGeminiDrawer(false);
+      if (wasPausedByDrawer) {
+        this.pausedByFactPopup = true;
+      }
+    }
+    this.dom.discoverHint.classList.add('hidden');
+    const lowerDepth = data.depthLabel.toLowerCase();
+    const zoneColor = lowerDepth.includes('midnight')
+      ? '#a78bfa'
+      : lowerDepth.includes('twilight')
+        ? '#4d8cff'
+        : '#38e8ff';
+    this.dom.factZoneBar.style.background = `linear-gradient(90deg, ${zoneColor}, transparent)`;
+    this.dom.factDiverIcon.innerHTML = diverSilhouetteSvg(s.diver, 'diver-svg-xs');
+    this.dom.factEmoji.textContent = data.emoji;
+    this.dom.factName.textContent = data.name;
+    this.dom.factDepth.textContent = data.depthLabel;
+    this.dom.factDesc.textContent = data.desc;
+    this.dom.factInteractionText.textContent = data.interaction;
+    this.dom.factAskInput.value = '';
+    this.dom.factAskBar.classList.toggle('hidden', !this.host.isGeminiEnabled());
+    if (!this.host.isGeminiEnabled()) {
+      this.host.refreshGeminiAvailability();
+    }
+    this.dom.factPopup.classList.remove('hidden');
+    if (this.host.isPausedByHeroHover()) {
+      this.pausedByFactPopup = true;
+      this.host.setPausedByHeroHover(false);
+    } else if (this.host.isStarted() && !this.host.isPaused()) {
+      this.host.setPaused(true);
+      this.pausedByFactPopup = true;
+    }
+    const prevLatched = this.host.isHeroInspectLatched();
+    if (data.entityKind === 'diver' && s.xrayMode) {
+      this.host.setHeroInspectLatched(true);
+    } else if (data.entityKind !== 'diver') {
+      this.host.setHeroInspectLatched(false);
+    }
+    if (prevLatched !== this.host.isHeroInspectLatched()) {
+      this.host.markDirty(false);
+    }
+  }
+
+  /** Hides the Fact Card and resumes the simulation if it was paused solely for reading. */
+  public closeFactPopup(): void {
+    this.dom.factPopup.classList.add('hidden');
+    if (this.pausedByFactPopup) {
+      this.pausedByFactPopup = false;
+      this.host.setPaused(false);
+    }
+  }
+
+  /** Restores the user’s preferred Gemini drawer text size (`11pt` or `12pt`) from `localStorage`. */
+  public initGeminiFontSize(): void {
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem('deepforagers.geminiFontSize');
+    } catch {
+      saved = null;
+    }
+    this.setGeminiFontSize(normalizeGeminiFontSize(saved), false);
+  }
+
+  /** Applies `11pt` or `12pt` typography to the Gemini drawer and optionally persists the choice. */
+  public setGeminiFontSize(size: GeminiChatFontSize, persist = true): void {
+    if (
+      this.geminiFontSize === size &&
+      this.dom.geminiDrawer.dataset.fontSize === String(size)
+    ) {
+      return;
+    }
+    this.geminiFontSize = size;
+    this.dom.geminiDrawer.dataset.fontSize = String(size);
+    this.dom.btnGeminiFont11.setAttribute('aria-pressed', String(size === 11));
+    this.dom.btnGeminiFont12.setAttribute('aria-pressed', String(size === 12));
+    if (persist) {
+      try {
+        window.localStorage.setItem('deepforagers.geminiFontSize', String(size));
+      } catch {
+        // Ignore storage restrictions in private browsing modes
+      }
+    }
+  }
+
+  /** Toggles the expanded reading-window layout for the Gemini Sidekick drawer. */
+  public setGeminiExpanded(expanded: boolean): void {
+    this.geminiExpanded = expanded;
+    this.dom.geminiDrawer.classList.toggle('is-expanded', expanded);
+    this.dom.btnExpandGemini.innerHTML = iconHtml(expanded ? 'minimize2' : 'maximize2', 'icon-sm');
+    this.dom.btnExpandGemini.setAttribute('aria-pressed', String(expanded));
+    this.dom.btnExpandGemini.setAttribute(
+      'aria-label',
+      expanded ? 'Restore Gemini guide size' : 'Expand Gemini guide'
+    );
+    this.dom.btnExpandGemini.title = expanded ? 'Restore window size' : 'Expand window';
+  }
+
+  /** Opens the Gemini Sidekick drawer for the active subject, populates starter chips, and optionally sends `initialQuestion`. */
+  public openGeminiDrawer(initialQuestion?: string): void {
+    if (!this.host.isGeminiEnabled() || !this.activeFactData) return;
+
+    const data = this.activeFactData;
+    const snapshot = this._buildChatSnapshot(data);
+    this.activeChatSnapshot = snapshot;
+    this.activeInteractionId = null;
+    this.chatAbortController?.abort();
+    this.chatAbortController = null;
+    this.stopGeminiSpeech();
+    this._setChatStreaming(false);
+
+    // Transfer pause ownership smoothly from fact popup / hover inspect to drawer.
+    this.pausedByGeminiDrawer =
+      this.pausedByFactPopup || this.host.isPausedByHeroHover() || (this.host.isStarted() && !this.host.isPaused());
+    this.pausedByFactPopup = false;
+    this.host.setPausedByHeroHover(false);
+    if (this.host.isStarted() && !this.host.isPaused()) {
+      this.host.setPaused(true);
+    }
+
+    this.dom.factPopup.classList.add('hidden');
+    this.dom.appRoot.classList.add('gemini-open');
+    this.dom.geminiDrawer.classList.remove('hidden');
+
+    const lowerDepth = data.depthLabel.toLowerCase();
+    const zoneColor = lowerDepth.includes('midnight')
+      ? '#a78bfa'
+      : lowerDepth.includes('twilight')
+        ? '#4d8cff'
+        : '#38e8ff';
+    this.dom.geminiZoneBar.style.background = `linear-gradient(90deg, ${zoneColor}, transparent)`;
+
+    this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
+    this.dom.geminiEntityName.textContent = data.name;
+    this.dom.geminiEntityMeta.textContent = `${snapshot.currentDepthMeters.toLocaleString()} m • ${snapshot.pressureAtm} atm • ${snapshot.tempC.toFixed(1)}°C`;
+    this.dom.geminiFactSummary.textContent = data.desc;
+
+    const chips = getStarterChips(snapshot);
+    this.dom.geminiStarterChips.innerHTML = '';
+    for (const chipText of chips) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gemini-chip';
+      btn.textContent = chipText;
+      btn.addEventListener('click', () => {
+        if (!this.chatStreaming) {
+          void this.submitGeminiQuestion(chipText);
+        }
+      });
+      this.dom.geminiStarterChips.appendChild(btn);
+    }
+
+    this.dom.geminiMessages.innerHTML = '';
+    this.dom.geminiChatInput.value = '';
+    this.dom.factAskInput.value = '';
+
+    if (initialQuestion && initialQuestion.trim().length > 0) {
+      void this.submitGeminiQuestion(initialQuestion.trim());
+    } else {
+      const hint = document.createElement('div');
+      hint.className = 'gemini-empty-hint';
+      hint.textContent =
+        'Tap one of the quick questions above, or ask anything about what is happening in the ocean right now!';
+      this.dom.geminiMessages.appendChild(hint);
+      this.dom.geminiChatInput.focus();
+    }
+  }
+
+  /** Aborts any in-flight stream, stops Read Aloud speech, hides the Gemini drawer, and optionally resumes the dive. */
+  public closeGeminiDrawer(resumeIfPaused: boolean): void {
+    this.chatAbortController?.abort();
+    this.chatAbortController = null;
+    this.stopGeminiSpeech();
+    this._setChatStreaming(false);
+    this.setGeminiExpanded(false);
+    this.dom.geminiDrawer.classList.add('hidden');
+    this.dom.appRoot.classList.remove('gemini-open');
+    if (resumeIfPaused && this.pausedByGeminiDrawer) {
+      this.pausedByGeminiDrawer = false;
+      this.host.setPaused(false);
+    } else if (!resumeIfPaused) {
+      this.pausedByGeminiDrawer = false;
+    }
+    if (this.host.isPendingAppReload()) {
+      this.host.scheduleAppReload();
+    }
+  }
+
+  /** Cancels active browser Read Aloud playback and restores ocean SFX ducking. */
+  public stopGeminiSpeech(): void {
+    this.chatSpeechToken++;
+    if (this.activeSpeakBtn) {
+      const btn = this.activeSpeakBtn;
+      this.activeSpeakBtn = null;
+      btn.classList.remove('is-speaking');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', 'Read response aloud');
+      btn.title = 'Read aloud';
+      btn.innerHTML = iconHtml('volume2', 'icon-2xs');
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser speech cancellation errors
+      }
+    }
+
+    if (!this.host.isNarratorSpeaking()) {
+      this.host.setAudioDucking(false);
+    }
+  }
+
+  /** Streams a question to `/api/chat`, renders incremental markdown deltas, and attaches Read Aloud when done. */
+  public async submitGeminiQuestion(question: string, replayTurn?: HTMLElement): Promise<void> {
+    if (!this.activeChatSnapshot || this.chatStreaming) return;
+
+    const cleanQ = question.trim();
+    if (!cleanQ) return;
+
+    const emptyHint = this.dom.geminiMessages.querySelector('.gemini-empty-hint');
+    if (emptyHint) {
+      emptyHint.remove();
+    }
+
+    let replaceInPlace = false;
+    if (replayTurn && replayTurn.isConnected) {
+      const next = replayTurn.nextElementSibling;
+      if (next?.classList.contains('gemini-msg-error')) {
+        next.remove();
+        replaceInPlace = true;
+      } else if (
+        (next?.classList.contains('gemini-model-turn') ||
+          next?.classList.contains('gemini-msg-model')) &&
+        next.nextElementSibling?.classList.contains('gemini-msg-error')
+      ) {
+        if (this.activeSpeakBtn && next.contains(this.activeSpeakBtn)) {
+          this.stopGeminiSpeech();
+        }
+        next.nextElementSibling.remove();
+        next.remove();
+        replaceInPlace = true;
+      }
+    }
+
+    const activeUserTurn =
+      replaceInPlace && replayTurn ? replayTurn : this._createUserQuestionTurn(cleanQ);
+    if (!replaceInPlace) {
+      this.dom.geminiMessages.appendChild(activeUserTurn);
+    }
+
+    const modelTurn = document.createElement('div');
+    modelTurn.className = 'gemini-model-turn';
+
+    const modelBubble = document.createElement('div');
+    modelBubble.className = 'gemini-msg gemini-msg-model is-streaming';
+
+    const speakBtn = document.createElement('button');
+    speakBtn.type = 'button';
+    speakBtn.className = 'gemini-msg-action-btn gemini-speak-btn hidden';
+    speakBtn.dataset.action = 'speak';
+    speakBtn.setAttribute('aria-pressed', 'false');
+    speakBtn.setAttribute('aria-label', 'Read response aloud');
+    speakBtn.title = 'Read aloud';
+    speakBtn.innerHTML = iconHtml('volume2', 'icon-2xs');
+
+    modelTurn.appendChild(modelBubble);
+    modelTurn.appendChild(speakBtn);
+
+    if (replaceInPlace) {
+      activeUserTurn.insertAdjacentElement('afterend', modelTurn);
+    } else {
+      this.dom.geminiMessages.appendChild(modelTurn);
+    }
+    this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+
+    const controller = new AbortController();
+    this.chatAbortController = controller;
+    this._setChatStreaming(true);
+
+    let fullText = '';
+    let hadError = false;
+    let speechWired = false;
+    const enableSpeakButton = (spokenText: string): void => {
+      if (speechWired || !spokenText.trim() || !this._isBrowserSpeechSupported()) return;
+      speechWired = true;
+      speakBtn.classList.remove('hidden');
+      speakBtn.addEventListener('click', () => {
+        this._toggleSpeakGeminiReply(speakBtn, spokenText);
+      });
+    };
+
+    try {
+      await streamChatQuestion({
+        question: cleanQ,
+        snapshot: this.activeChatSnapshot,
+        previousInteractionId: this.activeInteractionId ?? undefined,
+        signal: controller.signal,
+        onDelta: (delta) => {
+          fullText += delta;
+          appendFormattedChatText(modelBubble, fullText);
+          this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+        },
+        onDone: (interactionId) => {
+          modelBubble.classList.remove('is-streaming');
+          if (interactionId) {
+            this.activeInteractionId = interactionId;
+          }
+          if (!fullText && !hadError) {
+            const quietMsg =
+              'Hmm, the deep sea stayed quiet on that one—try asking another way!';
+            modelBubble.textContent = quietMsg;
+            enableSpeakButton(quietMsg);
+          } else {
+            enableSpeakButton(fullText);
+          }
+        },
+        onError: (errMsg) => {
+          hadError = true;
+          modelBubble.classList.remove('is-streaming');
+          if (!fullText) {
+            const errBubble = document.createElement('div');
+            errBubble.className = 'gemini-msg gemini-msg-error';
+            errBubble.textContent = errMsg;
+            modelTurn.replaceWith(errBubble);
+          } else {
+            const errNote = document.createElement('div');
+            errNote.className = 'gemini-msg gemini-msg-error';
+            errNote.textContent = errMsg;
+            modelTurn.insertAdjacentElement('afterend', errNote);
+            enableSpeakButton(fullText);
+          }
+          this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+        },
+      });
+    } finally {
+      if (this.chatAbortController === controller) {
+        this.chatAbortController = null;
+      }
+      if (replayTurn) {
+        this.dom.geminiChatInput.value = '';
+      }
+      this._setChatStreaming(false);
+      if (!controller.signal.aborted && !this.dom.geminiDrawer.classList.contains('hidden')) {
+        this.dom.geminiChatInput.focus();
+      }
+    }
+  }
+
+  /** Updates the top-bar Field Guide badge with total unique prey + wildlife species discovered. */
+  public updateSpottedBadge(): void {
+    this.dom.spottedCount.textContent = String(
+      this.host.getDiscoveredPrey().size + this.host.getDiscoveredWildlife().size
+    );
+  }
+
+  /** Renders and displays the Polar Field Guide modal for the currently selected tab. */
+  public openFieldGuide(): void {
+    this.renderFieldGuide(this.activeGuideTab);
+    this.dom.guideOverlay.classList.remove('hidden');
+  }
+
+  /** Closes the Polar Field Guide modal. */
+  public closeFieldGuide(): void {
+    this.dom.guideOverlay.classList.add('hidden');
+  }
+
+  /** Switches active Field Guide tab and resets the category filter chip. */
+  public selectGuideTab(tab: GuideTab): void {
+    this.activeGuideTab = tab;
+    this.activeGuideFilter = 'all';
+    this.renderFieldGuide(tab);
+  }
+
+  /** Renders the filtered species or physiological superpower cards and overall discovery progress bar. */
+  public renderFieldGuide(tab: GuideTab): void {
+    const discoveredPrey = this.host.getDiscoveredPrey();
+    const discoveredWildlife = this.host.getDiscoveredWildlife();
+    const s = this.host.getState();
+
+    const totalPrey = PREY_CATALOG.length;
+    const totalWildlife = WILDLIFE_CATALOG.length;
+    const totalSpecies = totalPrey + totalWildlife;
+    const foundSpecies = discoveredPrey.size + discoveredWildlife.size;
+    const pct = totalSpecies > 0 ? Math.round((foundSpecies / totalSpecies) * 100) : 0;
+
+    this.dom.guideProgressText.textContent = `${foundSpecies} / ${totalSpecies} Discovered`;
+    this.dom.guideProgressFill.style.width = `${pct}%`;
+    this.dom.tabCountPrey.textContent = `${discoveredPrey.size}/${totalPrey}`;
+    this.dom.tabCountNeighbors.textContent = `${discoveredWildlife.size}/${totalWildlife}`;
+
+    this._renderGuideFilters(tab);
+
+    const container = this.dom.guideContent;
+    container.innerHTML = '';
+    const filter = this.activeGuideFilter;
+
+    if (tab === 'prey') {
+      const activePrey = getPreyCatalogForDiver(s.diver);
+      const items = PREY_CATALOG.filter((p) => {
+        if (filter === 'discovered') return discoveredPrey.has(p.id);
+        if (filter === 'pelagic' || filter === 'benthic') return p.habitat === filter;
+        return true;
+      });
+
+      if (items.length === 0) {
+        container.innerHTML =
+          '<div class="guide-empty">No prey match this filter yet — keep diving to build your specimen archive!</div>';
+        return;
+      }
+
+      for (const p of items) {
+        const found = discoveredPrey.has(p.id);
+        const isAvailableForActive = activePrey.some((item) => item.id === p.id);
+        const habitatLabel = p.habitat === 'benthic' ? 'Seafloor' : 'Midwater';
+        const zoneColor = p.maxDepth > 1000 ? '#a78bfa' : '#4d8cff';
+        const exclusiveTag = isAvailableForActive
+          ? ''
+          : '<span class="specimen-tag">Whale Only</span>';
+        const el = document.createElement('div');
+        el.className = `guide-item ${found ? 'discovered' : 'undiscovered'}`;
+        el.innerHTML = `
+          <div class="guide-item-top">
+            <span class="specimen-medallion" style="--medallion-accent:${zoneColor}">${p.emoji}</span>
+            <span class="guide-status">${found ? 'Caught' : 'Undiscovered'}</span>
+          </div>
+          <h4>${p.name}</h4>
+          <div class="guide-depth">
+            <span class="specimen-zone-dot" style="background:${zoneColor}"></span>
+            <span>${p.minDepth.toLocaleString()}–${p.maxDepth.toLocaleString()} m</span>
+            <span class="specimen-tag">${habitatLabel}</span>
+            ${exclusiveTag}
+          </div>
+          <p>${p.description}</p>
+        `;
+        container.appendChild(el);
+      }
+    } else if (tab === 'neighbors') {
+      const items = WILDLIFE_CATALOG.filter((w) => {
+        if (filter === 'discovered') return discoveredWildlife.has(w.id);
+        if (filter === 'sunlight') return w.zoneLabel.toLowerCase().includes('sunlight') || w.zoneLabel.toLowerCase().includes('surface');
+        if (filter === 'twilight') return w.zoneLabel.toLowerCase().includes('twilight');
+        if (filter === 'midnight') return w.zoneLabel.toLowerCase().includes('midnight');
+        return true;
+      });
+
+      if (items.length === 0) {
+        container.innerHTML =
+          '<div class="guide-empty">No polar neighbors spotted for this filter yet — explore more depths!</div>';
+        return;
+      }
+
+      for (const w of items) {
+        const found = discoveredWildlife.has(w.id);
+        const lowerZone = w.zoneLabel.toLowerCase();
+        const zoneColor = lowerZone.includes('midnight')
+          ? '#a78bfa'
+          : lowerZone.includes('twilight')
+            ? '#4d8cff'
+            : '#38e8ff';
+        const el = document.createElement('div');
+        el.className = `guide-item ${found ? 'discovered' : 'undiscovered'}`;
+        el.innerHTML = `
+          <div class="guide-item-top">
+            <span class="specimen-medallion" style="--medallion-accent:${zoneColor}">${w.emoji}</span>
+            <span class="guide-status">${found ? 'Spotted' : 'Undiscovered'}</span>
+          </div>
+          <h4>${w.name}</h4>
+          <div class="guide-depth">
+            <span class="specimen-zone-dot" style="background:${zoneColor}"></span>
+            <span>${w.zoneLabel}</span>
+          </div>
+          <p>${w.description}</p>
+        `;
+        container.appendChild(el);
+      }
+    } else {
+      const comparison = document.createElement('div');
+      comparison.className = 'comparison-banner';
+      comparison.innerHTML = `
+        <h4>Polar Champions — Antarctic &amp; Arctic Deep-Diving Comparison</h4>
+        <div class="comparison-grid">
+          <div class="comparison-col">
+            <strong class="comparison-head">${diverSilhouetteSvg('whale', 'diver-svg-sm')} Bull Sperm Whale (Antarctic • 2,150 m)</strong>
+            230 dB echolocation sonar • Full breath &amp; collapsible lungs • Spermaceti buoyancy control • Vertical logging sleep (~15m) • Hunts colossal squid.
+          </div>
+          <div class="comparison-col">
+            <strong class="comparison-head">${diverSilhouetteSvg('seal', 'diver-svg-sm')} Bull Elephant Seal (Antarctic • 2,388 m)</strong>
+            Exhales before diving • 6–8 bpm bradycardia &amp; core-only blood flow • Hydro-whiskers • Upside-down REM Sleep Spiral (~300m).
+          </div>
+          <div class="comparison-col">
+            <strong class="comparison-head">${diverSilhouetteSvg('weddell', 'diver-svg-sm')} Weddell Seal (Antarctic Fast Ice • 723 m)</strong>
+            Saws breathing holes with upper canines • Contracting Spleen Turbo injects O₂-rich blood cells • Bubble-flush hunts &amp; sci-fi underwater trills.
+          </div>
+          <div class="comparison-col">
+            <strong class="comparison-head">${diverSilhouetteSvg('narwhal', 'diver-svg-sm')} Arctic Narwhal (Baffin Bay • 1,800 m)</strong>
+            3 m sensory tusk (10M nerves) &amp; Tusk-Tap Stun • Narrowest 5° laser-beam sonar • No dorsal fin • Half-brain unihemispheric ice-lead sleep.
+          </div>
+        </div>
+      `;
+      container.appendChild(comparison);
+
+      const filtered = WHALE_ADAPTATIONS.filter((a) =>
+        filter === 'whale' || filter === 'seal' || filter === 'weddell' || filter === 'narwhal'
+          ? a.diver === filter
+          : true
+      );
+      const sorted = [...filtered].sort((a, b) => {
+        if (a.diver === s.diver && b.diver !== s.diver) return -1;
+        if (a.diver !== s.diver && b.diver === s.diver) return 1;
+        return 0;
+      });
+      for (const a of sorted) {
+        const el = document.createElement('div');
+        el.className = 'guide-item discovered';
+        const diverIcon = diverSilhouetteSvg(a.diver, 'diver-svg-xs');
+        const diverLabel = DIVER_SPECS[a.diver].shortLabel;
+        el.innerHTML = `
+          <div class="guide-item-top">
+            <span class="specimen-medallion" style="--medallion-accent:#38e8ff">${a.emoji}</span>
+            <span class="guide-status guide-status-diver">${diverIcon} ${diverLabel} • ${a.depth}</span>
+          </div>
+          <h4>${a.title}</h4>
+          <p>${a.text}</p>
+        `;
+        container.appendChild(el);
+      }
+    }
+  }
+
+  private _buildChatSnapshot(data: FactPopupData): ChatEntitySnapshot {
+    const s = this.host.getState();
+    const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : s.whale.depth;
+    const depth = Math.max(0, Math.round(rawDepth));
+    const temp = s.episode ? s.episode.localTempC : computeOceanTemperature(depth);
+    const episodeChapter = s.episode
+      ? EPISODE_CATALOG[s.episode.kind].chapters[s.episode.chapter] ?? null
+      : null;
+
+    return {
+      entityKind: data.entityKind,
+      entityId: data.entityId,
+      name: data.name,
+      depthLabel: data.depthLabel,
+      description: data.desc,
+      interaction: data.interaction,
+      huntFact: data.huntFact,
+      activeDiver: s.diver,
+      phase: s.phase,
+      episodeKind: s.episode?.kind ?? null,
+      episodeChapter,
+      currentDepthMeters: depth,
+      pressureAtm: computeHydrostaticPressure(depth),
+      tempC: temp,
+      xrayMode: s.xrayMode,
+      glideActive: !s.episode && (s.whale.glideFactor ?? 0) >= 0.5,
+      flukeEffortPct: s.whale.flukeEffortPct ?? 100,
+    };
+  }
+
+  private _setChatStreaming(streaming: boolean): void {
+    this.chatStreaming = streaming;
+    this.dom.geminiChatInput.disabled = streaming;
+    this.dom.btnGeminiSend.disabled = streaming;
+    this.dom.btnGeminiSend.textContent = streaming ? '…' : 'Send';
+    this.dom.geminiStarterChips
+      .querySelectorAll<HTMLButtonElement>('.gemini-chip')
+      .forEach((chip) => {
+        chip.disabled = streaming;
+      });
+    this.dom.geminiMessages
+      .querySelectorAll<HTMLButtonElement>('.gemini-msg-action-btn[data-action="replay"]')
+      .forEach((btn) => {
+        btn.disabled = streaming;
+      });
+  }
+
+  private async _copyTextToClipboard(text: string): Promise<boolean> {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fallback to hidden textarea copy below
+      }
+    }
+
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', 'true');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      ta.remove();
+    }
+  }
+
+  private _createUserQuestionTurn(questionText: string): HTMLElement {
+    const turn = document.createElement('div');
+    turn.className = 'gemini-user-turn';
+
+    const userBubble = document.createElement('div');
+    userBubble.className = 'gemini-msg gemini-msg-user';
+    userBubble.textContent = questionText;
+    turn.appendChild(userBubble);
+
+    const actions = document.createElement('div');
+    actions.className = 'gemini-msg-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'gemini-msg-action-btn';
+    copyBtn.dataset.action = 'copy';
+    copyBtn.title = 'Copy question';
+    copyBtn.setAttribute('aria-label', 'Copy question');
+    copyBtn.innerHTML = iconHtml('copy', 'icon-2xs');
+    let copyTimer: number | null = null;
+    copyBtn.addEventListener('click', () => {
+      void this._copyTextToClipboard(questionText).then((copied) => {
+        if (!copied) return;
+        if (copyTimer !== null) window.clearTimeout(copyTimer);
+        copyBtn.classList.add('is-copied');
+        copyBtn.title = 'Copied!';
+        copyBtn.innerHTML = iconHtml('check', 'icon-2xs');
+        copyTimer = window.setTimeout(() => {
+          copyBtn.classList.remove('is-copied');
+          copyBtn.title = 'Copy question';
+          copyBtn.innerHTML = iconHtml('copy', 'icon-2xs');
+          copyTimer = null;
+        }, 1400);
+      });
+    });
+
+    const replayBtn = document.createElement('button');
+    replayBtn.type = 'button';
+    replayBtn.className = 'gemini-msg-action-btn';
+    replayBtn.dataset.action = 'replay';
+    replayBtn.title = 'Replay question';
+    replayBtn.setAttribute('aria-label', 'Replay question');
+    replayBtn.innerHTML = iconHtml('rotateCcw', 'icon-2xs');
+    replayBtn.disabled = this.chatStreaming;
+    replayBtn.addEventListener('click', () => {
+      if (this.chatStreaming) return;
+      this.dom.geminiChatInput.value = questionText;
+      this.dom.geminiChatInput.focus();
+      void this.submitGeminiQuestion(questionText, turn);
+    });
+
+    actions.appendChild(copyBtn);
+    actions.appendChild(replayBtn);
+    turn.appendChild(actions);
+    return turn;
+  }
+
+  private _isBrowserSpeechSupported(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      typeof SpeechSynthesisUtterance !== 'undefined'
+    );
+  }
+
+  private _toggleSpeakGeminiReply(btn: HTMLButtonElement, rawText: string): void {
+    if (!this._isBrowserSpeechSupported()) return;
+
+    if (this.activeSpeakBtn === btn) {
+      this.stopGeminiSpeech();
+      return;
+    }
+
+    this.host.stopNarrator();
+    this.stopGeminiSpeech();
+
+    const chunks = splitSpeechChunks(rawText);
+    if (chunks.length === 0) return;
+
+    const token = ++this.chatSpeechToken;
+    this.activeSpeakBtn = btn;
+    btn.classList.add('is-speaking');
+    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-label', 'Stop reading aloud');
+    btn.title = 'Stop reading';
+    btn.innerHTML = iconHtml('square', 'icon-2xs');
+    this.host.setAudioDucking(true);
+
+    const synth = window.speechSynthesis;
+    const chosen = pickNaturalistVoice(synth.getVoices());
+
+    try {
+      chunks.forEach((chunk, index) => {
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        if (chosen) {
+          utterance.voice = chosen;
+          utterance.lang = chosen.lang;
+        } else {
+          utterance.lang = 'en-GB';
+        }
+        utterance.rate = 0.96;
+        utterance.pitch = 0.96;
+        utterance.volume = 1.0;
+
+        if (index === chunks.length - 1) {
+          utterance.onend = () => {
+            if (token !== this.chatSpeechToken) return;
+            this.stopGeminiSpeech();
+          };
+        }
+        utterance.onerror = () => {
+          if (token !== this.chatSpeechToken) return;
+          this.stopGeminiSpeech();
+        };
+
+        synth.speak(utterance);
+      });
+    } catch {
+      if (token === this.chatSpeechToken) {
+        this.stopGeminiSpeech();
+      }
+    }
+  }
+
+  private _renderGuideFilters(tab: GuideTab): void {
+    const filterSets: Record<GuideTab, ReadonlyArray<{ id: string; label: string }>> = {
+      prey: [
+        { id: 'all', label: 'All' },
+        { id: 'discovered', label: 'Caught' },
+        { id: 'pelagic', label: 'Midwater' },
+        { id: 'benthic', label: 'Seafloor' },
+      ],
+      neighbors: [
+        { id: 'all', label: 'All' },
+        { id: 'discovered', label: 'Spotted' },
+        { id: 'sunlight', label: 'Sunlight' },
+        { id: 'twilight', label: 'Twilight' },
+        { id: 'midnight', label: 'Midnight' },
+      ],
+      adaptations: [
+        { id: 'all', label: 'All Divers' },
+        { id: 'whale', label: 'Sperm Whale' },
+        { id: 'seal', label: 'Elephant Seal' },
+        { id: 'weddell', label: 'Weddell Seal' },
+        { id: 'narwhal', label: 'Narwhal' },
+      ],
+    };
+
+    const filters = filterSets[tab];
+    this.dom.guideFilters.innerHTML = '';
+    for (const f of filters) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `filter-chip ${this.activeGuideFilter === f.id ? 'active' : ''}`;
+      btn.textContent = f.label;
+      btn.addEventListener('click', () => {
+        this.activeGuideFilter = f.id;
+        this.renderFieldGuide(this.activeGuideTab);
+      });
+      this.dom.guideFilters.appendChild(btn);
+    }
+  }
+}

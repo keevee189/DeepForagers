@@ -22,6 +22,21 @@
 
 ---
 
+## Next Immediate Release — Critical Realism Fix
+
+- [ ] **Horizontal Bottom-Phase Foraging ("Wiggle Dive") & Prey-Specific Hunt Pacing** *(Target: immediately after Item 12)*
+  - **Problem**: Divers currently drop steeply (~58° pitch, minimal horizontal travel) straight down to `targetDepth - 14m` and immediately begin hunting a prey spawned `265px` in front of their nose, making deep dives feel V-shaped with an abrupt ~2 s finale instead of realistic deep-sea U/W-shaped foraging runs.
+  - **Planned Fix (`ts/simEngine.ts`, `ts/data.ts`, `ts/types.ts`, `tests/trajectory.test.ts`)**:
+    1. **Pelagic Level-Out Flare (~70–80 m before target depth)**: Ease pitch smoothly from `~58°` down to `~10°` while ramping horizontal cruise speed so the diver curves gracefully into the target stratum.
+    2. **Horizontal `FORAGING / SEARCH` Sub-Phase (~3.5–5.5 s before lock-on)**: Cruise horizontally across scrolling water/seabed with subtle vertical foraging wiggles (`±8–22 m`) and species-authentic search cues (Sperm Whale/Narwhal sonar sweeps in darkness, Elephant Seal glowing whiskers following shimmering hydrodynamic wake trails, Weddell Seal ice/shelf patrol) before spawning/locking onto prey.
+    3. **Prey-Guild-Tailored Terminal Capture (~6.5–12 s total horizontal time)**:
+       - Sluggish mesopelagic fish & small glass squid: ~3 s buzz/suction capture after search.
+       - Benthic shelf prey (octopus, toothfish, halibut, skates): ~5 s terrain-hugging flush & lunge.
+       - Large cephalopods (Colossal/Giant Squid): ~6–7 s jet-burst pursuit with vertical evasion and 90°–180° jaw-alignment roll.
+    4. Keep HUD dive profile sparkline displaying authentic U/W-shaped foraging wiggles while keeping total trip duration brisk.
+
+---
+
 ## Per-Item Workflow
 
 1. Tackle one numbered item at a time in small, reviewable diffs.

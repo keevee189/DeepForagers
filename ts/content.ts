@@ -1,0 +1,1312 @@
+/**
+ * @fileoverview Pure static catalogs, ocean depth zones, physiological adaptation lore,
+ * coda rhythm patterns, and Planet-Earth-style documentary narration scripts.
+ * Zero DOM or runtime engine dependencies so UI overlays, renderers, physics, and tests
+ * can import content cleanly without circular edges.
+ */
+
+import type {
+  NarrationCueId,
+  OceanZone,
+  PreyItem,
+  SpermWhaleCodaPattern,
+  WhaleAdaptation,
+  WildlifeItem,
+} from './types.js';
+
+export type NarrationPriority = 'major' | 'standard';
+
+export interface NarrationCue {
+  id: NarrationCueId;
+  priority: NarrationPriority;
+  text: string;
+  clipPath: string;
+}
+
+export const OCEAN_ZONES: readonly OceanZone[] = [
+  {
+    id: 'surface',
+    name: 'Antarctic Surface',
+    range: '0 m',
+    minDepth: -20,
+    maxDepth: 5,
+    dotColor: '#74f2ff',
+    lightLabel: '☀️ Polar Sunlight',
+  },
+  {
+    id: 'sunlight',
+    name: 'Sunlight Zone',
+    range: '0 – 200 m',
+    minDepth: 5,
+    maxDepth: 200,
+    dotColor: '#38e8ff',
+    lightLabel: '🌊 Bright Blue',
+  },
+  {
+    id: 'twilight',
+    name: 'Twilight Zone',
+    range: '200 – 1,000 m',
+    minDepth: 200,
+    maxDepth: 1000,
+    dotColor: '#4c6ef5',
+    lightLabel: '🌆 Twilight Dark',
+  },
+  {
+    id: 'midnight',
+    name: 'Midnight Zone',
+    range: '1,000 – 2,000 m+',
+    minDepth: 1000,
+    maxDepth: 2500,
+    dotColor: '#c066ff',
+    lightLabel: '🌑 Pitch Black',
+  },
+];
+
+// Typical prey (80–1600m) + Colossal Squid (1050–2150m, Sperm Whale only)
+export const PREY_CATALOG: readonly PreyItem[] = [
+  {
+    id: 'halibut',
+    name: 'Greenland Halibut',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'benthic',
+    struggleLevel: 'medium',
+    minDepth: 600,
+    maxDepth: 1600,
+    color: '#7c94a8',
+    accent: '#cce4f6',
+    size: 1.02,
+    region: 'arctic',
+    description:
+      'Deep-sea Arctic flatfish living on dark Baffin Bay mud slopes down to 1,800 m — the #1 winter energy staple of deep-diving Narwhals!',
+    huntFact:
+      'Narwhals scan the pitch-black Arctic seafloor with their 5° laser-beam sonar, tap fleeing halibut with their tusk, and vacuum-suction them whole!',
+    whaleInteraction:
+      'Lives in the Arctic North Atlantic rather than Antarctica — its southern ecological twin is the Antarctic Toothfish!',
+    sealInteraction:
+      'An Arctic deep-water flatfish far to the north of Southern Elephant Seals.',
+    narwhalInteraction:
+      'The #1 winter meal of Baffin Bay Narwhals! Our Narwhal tracks it with a surgical 5° sonar beam, delivers a quick Tusk-Tap Stun, and suction-swallows it whole!',
+  },
+  {
+    id: 'arctic_cod',
+    name: 'Arctic Cod',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 80,
+    maxDepth: 450,
+    color: '#9ec4d6',
+    accent: '#e2f4ff',
+    size: 0.8,
+    region: 'arctic',
+    description:
+      'Antifreeze-blooded under-ice schooling fish that swarm along the jagged underside of Arctic pack ice — famous from real drone footage of Narwhal tusk-tapping!',
+    huntFact:
+      'Real Arctic drone footage captured Narwhals swinging their 3-meter tusk sideways to tap and stun fleeing Arctic cod before gulping them down!',
+    whaleInteraction:
+      'Lives strictly beneath Arctic sea ice at the opposite pole from Antarctic sperm whales.',
+    sealInteraction:
+      'An Arctic pack-ice schooling fish — the northern cousin of Antarctic silverfish.',
+    narwhalInteraction:
+      'Watch closely! Our Narwhal swings his 3-meter sensory tusk sideways to tap and stun the darting Arctic cod, then vacuums them right in!',
+  },
+  {
+    id: 'silverfish',
+    name: 'Antarctic Silverfish',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 120,
+    maxDepth: 450,
+    color: '#c8ecff',
+    accent: '#ffffff',
+    size: 0.78,
+    description:
+      'Shimmering, antifreeze-blooded schooling fish that make up over 90% of the coastal midwater fish biomass beneath Antarctic sea ice!',
+    huntFact:
+      'Weddell seals blow bursts of bubbles into icy pockets to startle hiding silverfish out into open water, snapping them up one after another!',
+    whaleInteraction:
+      'Too small for a 45-ton sperm whale to chase individually, though schools flash past in the bright upper Twilight Zone.',
+    sealInteraction:
+      'Quick, energy-packed under-ice snacks that elephant seals occasionally scoop up while descending through coastal shelf waters.',
+    weddellInteraction:
+      'The #1 favorite meal of Weddell seals! Our seal flushes silverfish out of icy crevices with streams of bubbles and snaps them up effortlessly!',
+  },
+  {
+    id: 'toothfish',
+    name: 'Antarctic Toothfish',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'benthic',
+    struggleLevel: 'medium',
+    minDepth: 620,
+    maxDepth: 960,
+    color: '#6ec4db',
+    accent: '#c2f0ff',
+    size: 1.0,
+    description:
+      'A giant 2-meter-long Antarctic seafloor fish with special "antifreeze" proteins in its blood so it never freezes in icy polar water!',
+    huntFact:
+      'Both bull sperm whales and male Southern elephant seals patrol the Antarctic continental shelf for these huge, energy-packed fish!',
+    whaleInteraction:
+      'Darts across the silty shelf, but the bull sperm whale locks on with rapid 10–30 kHz buzzes, wrestles it briefly, and slurps it up!',
+    sealInteraction:
+      'Male elephant seals love toothfish on the seafloor! The seal tracks its water wake with sensitive whiskers and subdues the big fish in its jaws.',
+  },
+  {
+    id: 'warty_squid',
+    name: 'Antarctic Giant Warty Squid',
+    emoji: '🦑',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'medium',
+    minDepth: 640,
+    maxDepth: 980,
+    color: '#e85d75',
+    accent: '#ffb3c1',
+    size: 0.72,
+    description:
+      'A muscular, bumpy-skinned deep-sea squid that grows over 2 meters long and is one of the most important meals in the Southern Ocean!',
+    huntFact:
+      'Sperm whales and elephant seals both feast heavily on warty squids in the Twilight Zone!',
+    whaleInteraction:
+      'Puffs out glowing decoy ink and jets backward in jerky bursts before the bull whale banks horizontally and reverse-suctions it whole!',
+    sealInteraction:
+      'Jets away in pulsing bursts, but the agile elephant seal follows its wake ripples with bumpy whiskers and snaps it up!',
+  },
+  {
+    id: 'glass_squid',
+    name: 'Glacial Glass Squid',
+    emoji: '🫧',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 500,
+    maxDepth: 760,
+    color: '#7ef9ff',
+    accent: '#ffffff',
+    size: 0.64,
+    description:
+      'A nearly see-through squid that hides in the dim Twilight Zone by letting faint light pass right through its crystal-clear body!',
+    huntFact:
+      'Being see-through hides it from casual eyes, but cannot fool echolocation sonar or wake-sensing whiskers!',
+    whaleInteraction:
+      'Flashes its glowing eye-lights and jets in short spurts, then gets effortlessly vacuumed up in a quick suction slurp!',
+    sealInteraction:
+      'Even crystal-clear squids leave tiny water swirls behind—the elephant seal’s whiskers feel the trail and snatch it right up!',
+  },
+  {
+    id: 'starry_skate',
+    name: 'Antarctic Starry Skate',
+    emoji: '🪁',
+    type: 'typical',
+    habitat: 'benthic',
+    struggleLevel: 'medium',
+    minDepth: 780,
+    maxDepth: 990,
+    color: '#a98467',
+    accent: '#ffe5a5',
+    size: 1.05,
+    description:
+      'A wide, wing-shaped cousin of sharks and rays that glides silently just above the cold Antarctic seafloor.',
+    huntFact:
+      'Deep divers sweep right along the silty seabed to find skates and other bottom-dwellers!',
+    whaleInteraction:
+      'Flaps its wide wings to kick up a cloud of seafloor silt, but the sperm whale’s rapid buzz locks right onto it!',
+    sealInteraction:
+      'Male elephant seals hug the continental shelf seafloor, feeling the skate’s wing-swirl ripples with their whiskers!',
+  },
+  {
+    id: 'grenadier',
+    name: 'Whiptail Grenadier Shoal',
+    emoji: '🐠',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 500,
+    maxDepth: 780,
+    color: '#88d4ab',
+    accent: '#e0fbfc',
+    size: 0.82,
+    description:
+      'Also called "rattails," these big-eyed deep-sea fish have long tapering tails and swim in shimmering groups along the Twilight Zone.',
+    huntFact:
+      'Small rattails are an easy, effortless snack—no giant wrestling match required!',
+    whaleInteraction:
+      'The shimmering shoal darts forward, and the whale glides smoothly through to suction-slurp dinner effortlessly!',
+    sealInteraction:
+      'Our agile elephant seal weaves through the Twilight Zone, tracking the shoal’s wake with its whiskers for a quick catch!',
+  },
+  {
+    id: 'deep_octopus',
+    name: 'Antarctic Deep-Sea Octopus',
+    emoji: '🐙',
+    type: 'typical',
+    habitat: 'benthic',
+    struggleLevel: 'medium',
+    minDepth: 820,
+    maxDepth: 995,
+    color: '#c77dff',
+    accent: '#ffd6ff',
+    size: 0.9,
+    description:
+      'A clever eight-armed seafloor octopus with blue copper-based blood that works brilliantly in freezing, oxygen-poor deep water.',
+    huntFact:
+      'Deep octopuses crawl and jet right along the sponge-covered Antarctic seabed!',
+    whaleInteraction:
+      'Changes color against the muddy seafloor until the sperm whale’s sonar buzz locates and suction-catches it!',
+    sealInteraction:
+      'Hugs the rocky silt bed, but the diving elephant seal spots it with sensitive night-vision eyes and whisker touch!',
+  },
+  {
+    id: 'colossal_squid',
+    name: 'Colossal Squid',
+    emoji: '🦑',
+    type: 'colossal',
+    habitat: 'pelagic',
+    struggleLevel: 'epic',
+    minDepth: 1050,
+    maxDepth: 2150,
+    color: '#ff3864',
+    accent: '#ffdd57',
+    size: 1.08,
+    description:
+      'The heaviest invertebrate on Earth (~500 kg)! Up to 10–14 meters long with tentacles stretched—still only 1/50th the weight of a 45-ton bull sperm whale!',
+    huntFact:
+      'Almost every old bull sperm whale wears circular battle scars on its forehead from chasing colossal squids in the pitch-black Midnight Zone (1,050–2,150 m)!',
+    whaleInteraction:
+      'Sucks water into its mantle and jets away in jerky bursts! Once caught in the whale’s jaws, it thrashes wildly before the 45-ton bull overpowers and reverse-suctions it whole!',
+    sealInteraction:
+      'Far too massive for a 3-ton elephant seal to eat—only giant bull sperm whales hunt full-grown Colossal Squids!',
+  },
+];
+
+// 100% Authentic Antarctic & Arctic polar wildlife catalog
+export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
+  {
+    id: 'penguin',
+    name: 'Emperor Penguin',
+    emoji: '🐧',
+    kind: 'penguin',
+    minDepth: 15,
+    maxDepth: 175,
+    color: '#1f2937',
+    accent: '#fbbf24',
+    speed: 135,
+    size: 28,
+    zoneLabel: 'Sunlight Zone • 0–200m',
+    description:
+      'The tallest penguin in the world! Emperor penguins fly underwater like torpedoes, leaving trails of sparkling silver bubbles as they chase krill and silverfish.',
+    whaleInteraction:
+      'Too fast and small for a sperm whale—when the giant whale glides past, the penguins zip playfully out of the way in a shimmering bubble arc!',
+    sealInteraction:
+      'Unlike Leopard seals, giant bull elephant seals mostly eat deep-water fish and squid—so Emperor penguins zip safely past in bubble trails!',
+  },
+  {
+    id: 'krill',
+    name: 'Antarctic Krill Swarm',
+    emoji: '🦐',
+    kind: 'krill',
+    minDepth: 10,
+    maxDepth: 140,
+    color: '#ff7b89',
+    accent: '#ffd166',
+    speed: 45,
+    size: 36,
+    zoneLabel: 'Sunlight Zone • 0–150m',
+    description:
+      'Tiny pink shrimp-like creatures that gather in clouds of millions! They are the super-fuel of the entire Antarctic food web.',
+    whaleInteraction:
+      'Unlike blue whales, sperm whales have teeth instead of baleen—so our bull swims right past the krill cloud without taking a bite!',
+    sealInteraction:
+      'Bull elephant seals ignore tiny krill swarms too, diving straight past them toward much bigger toothfish and squid below!',
+  },
+  {
+    id: 'seal',
+    name: 'Weddell Seal',
+    emoji: '🦭',
+    kind: 'seal',
+    minDepth: 20,
+    maxDepth: 180,
+    color: '#7c8ea6',
+    accent: '#dbeafe',
+    speed: 90,
+    size: 40,
+    zoneLabel: 'Sunlight Zone • 0–200m',
+    description:
+      'A plump, whiskered Antarctic seal that sings space-age laser-beam chirps underwater and chews breathing holes in the sea ice.',
+    whaleInteraction:
+      'Pauses curiously to watch the giant bull whale dive past, then swims safely back toward its favorite ice floe.',
+    sealInteraction:
+      'Two true Antarctic seals pass under the pack ice—the smaller Weddell seal gives the huge 3-ton bull elephant seal plenty of room!',
+  },
+  {
+    id: 'crabeater_seal',
+    name: 'Crabeater Seal',
+    emoji: '🫧',
+    kind: 'crabeater_seal',
+    minDepth: 18,
+    maxDepth: 135,
+    color: '#cbd5e1',
+    accent: '#f8fafc',
+    speed: 112,
+    size: 36,
+    zoneLabel: 'Sunlight Zone • 0–150m',
+    description:
+      'Despite its name, it doesn’t eat crabs! Its fancy lobed teeth act like a strainer to filter thousands of pink Antarctic krill from icy water!',
+    whaleInteraction:
+      'Darts gracefully near the pack-ice ceiling while the giant sperm whale descends below.',
+    sealInteraction:
+      'Slim and silvery, the Crabeater seal feasts near the surface krill clouds while our bull elephant seal heads deep!',
+  },
+  {
+    id: 'leopard_seal',
+    name: 'Leopard Seal',
+    emoji: '🐆',
+    kind: 'leopard_seal',
+    minDepth: 12,
+    maxDepth: 125,
+    color: '#475569',
+    accent: '#e2e8f0',
+    speed: 128,
+    size: 44,
+    zoneLabel: 'Sunlight Zone • 0–130m',
+    description:
+      'A sleek, spotted pack-ice hunter with a wide reptilian head—famous for patrolling sea-ice edges to catch penguins and krill!',
+    whaleInteraction:
+      'Fierce near the ice, yet tiny compared to a 45-ton bull sperm whale! It steers respectfully clear as the giant whale dives.',
+    sealInteraction:
+      'Two big Antarctic predators cross paths near the surface—the massive 3-ton bull elephant seal is far too heavy for a Leopard seal to bother!',
+  },
+  {
+    id: 'orca',
+    name: 'Antarctic Orca',
+    emoji: '🐋',
+    kind: 'orca',
+    minDepth: 25,
+    maxDepth: 165,
+    color: '#0f172a',
+    accent: '#f8fafc',
+    speed: 125,
+    size: 56,
+    zoneLabel: 'Sunlight Zone • 0–180m',
+    description:
+      'Sleek black-and-white apex predators that patrol the Antarctic pack ice in coordinated family pods.',
+    whaleInteraction:
+      'A full-grown bull sperm whale is HUGE and fearless! Our whale lets out a booming defensive sonar bang—the orcas respect his space and steer clear!',
+    sealInteraction:
+      'DANGER near the surface! Orcas DO hunt elephant seals—that’s why our seal dives quickly past the Sunlight Zone into safe, dark deep water!',
+  },
+  {
+    id: 'comb_jelly',
+    name: 'Rainbow Comb Jelly',
+    emoji: '✨',
+    kind: 'comb_jelly',
+    minDepth: 210,
+    maxDepth: 950,
+    color: '#38e8ff',
+    accent: '#ff66d9',
+    speed: 24,
+    size: 26,
+    zoneLabel: 'Twilight Zone • 200–1000m',
+    description:
+      'A delicate, transparent jelly covered in rows of tiny pulsing hairs that shimmer like neon rainbows in the cold Antarctic dark!',
+    whaleInteraction:
+      'Drifts peacefully in the whale’s wake, lighting up like floating Christmas lights when swirled by the current.',
+    sealInteraction:
+      'Flashes rainbow waves in the elephant seal’s flipper wake as the seal glides silently deeper.',
+  },
+  {
+    id: 'lanternfish',
+    name: 'Antarctic Lanternfish',
+    emoji: '🔦',
+    kind: 'lanternfish',
+    minDepth: 260,
+    maxDepth: 880,
+    color: '#60a5fa',
+    accent: '#7ef9ff',
+    speed: 82,
+    size: 32,
+    zoneLabel: 'Twilight Zone • 250–900m',
+    description:
+      'Tiny silvery Southern Ocean fish with rows of glowing blue-green belly lights called photophores that help them hide from shadows below!',
+    whaleInteraction:
+      'When the sperm whale’s sonar click washes over them, the whole school flashes bright cyan and darts in a synchronized wave!',
+    sealInteraction:
+      'Their glowing belly lights catch the elephant seal’s giant night-vision eyes as the school scatters away!',
+  },
+  {
+    id: 'icefish',
+    name: 'Antarctic Crocodile Icefish',
+    emoji: '🧊',
+    kind: 'icefish',
+    minDepth: 280,
+    maxDepth: 750,
+    color: '#bae6fd',
+    accent: '#f0f9ff',
+    speed: 62,
+    size: 34,
+    zoneLabel: 'Twilight Zone • 250–750m',
+    description:
+      'The ONLY vertebrate on Earth with completely clear, colorless blood! Cold Antarctic water holds so much oxygen that it doesn’t need red blood cells.',
+    whaleInteraction:
+      'Hovers ghostly and still in the cold dim water, watching the giant bull sperm whale cruise silently overhead.',
+    sealInteraction:
+      'Freezes ghostly still as the bull elephant seal sweeps past along the twilight slope.',
+  },
+  {
+    id: 'bottlenose_whale',
+    name: 'Southern Bottlenose Whale',
+    emoji: '🐬',
+    kind: 'bottlenose_whale',
+    minDepth: 450,
+    maxDepth: 1200,
+    color: '#64748b',
+    accent: '#cbd5e1',
+    speed: 98,
+    size: 50,
+    zoneLabel: 'Twilight & Midnight • 450–1200m',
+    description:
+      'A sleek Antarctic beaked whale that dives over 1,400 meters deep for up to an hour to hunt deep-sea squids!',
+    whaleInteraction:
+      'Two deep-diving toothed whales share the twilight squid layers, banking politely past each other in the gloom.',
+    sealInteraction:
+      'Another Antarctic deep-diving champion! The bottlenose whale cruises past with ultrasonic clicks while the seal hunts silently with whiskers.',
+  },
+  {
+    id: 'sleeper_shark',
+    name: 'Southern Sleeper Shark',
+    emoji: '🦈',
+    kind: 'shark',
+    minDepth: 500,
+    maxDepth: 1150,
+    color: '#475569',
+    accent: '#94a3b8',
+    speed: 44,
+    size: 62,
+    zoneLabel: 'Twilight & Midnight • 500–1150m',
+    description:
+      'A slow-motion deep-sea shark that lives for hundreds of years in freezing polar darkness.',
+    whaleInteraction:
+      'Two deep-sea giants meet in the gloom! Neither wants a fight—the sleeper shark slowly banks away while the bull whale tracks prey.',
+    sealInteraction:
+      'At depth, the slow-moving sleeper shark occasionally crosses paths with foraging elephant seals—both keep a cautious distance.',
+  },
+  {
+    id: 'dragonfish',
+    name: 'Antarctic Black Dragonfish',
+    emoji: '🐲',
+    kind: 'dragonfish',
+    minDepth: 1020,
+    maxDepth: 1950,
+    color: '#1e1b4b',
+    accent: '#f43f5e',
+    speed: 46,
+    size: 34,
+    zoneLabel: 'Midnight Zone • 1000–2000m',
+    description:
+      'A real jet-black Antarctic deep-sea fish with a glowing chin barbel and a secret red spotlight under its eye that other deep-sea fish cannot even see!',
+    whaleInteraction:
+      'Blinks its eerie bioluminescent lights and darts aside as the 45-ton bull sperm whale sweeps through with booming sonar!',
+    sealInteraction:
+      'Dims its glowing chin lure instantly when it feels the water wake of the huge diving elephant seal!',
+  },
+  {
+    id: 'dumbo',
+    name: 'Antarctic Dumbo Octopus',
+    emoji: '🐙',
+    kind: 'dumbo',
+    minDepth: 1150,
+    maxDepth: 2100,
+    color: '#f472b6',
+    accent: '#fbcfe8',
+    speed: 40,
+    size: 28,
+    zoneLabel: 'Midnight Zone • 1150–2100m',
+    description:
+      'One of the cutest deep-sea animals! It flaps two ear-like fins on its head to fly gracefully through the freezing pitch-black abyss.',
+    whaleInteraction:
+      'Flaps its little pink fins cheerfully in the dark—way too small to interest a hungry bull sperm whale!',
+    sealInteraction:
+      'Floats gently above the dark abyssal floor—much too tiny for a 3-ton bull elephant seal to chase!',
+  },
+  {
+    id: 'biolum_jelly',
+    name: 'Crown Bioluminescent Jelly',
+    emoji: '🪼',
+    kind: 'jellyfish',
+    minDepth: 1020,
+    maxDepth: 2150,
+    color: '#a855f7',
+    accent: '#22d3ee',
+    speed: 26,
+    size: 32,
+    zoneLabel: 'Midnight Zone • 1000–2150m',
+    description:
+      'When bumped in the dark, this deep-sea jelly sets off a dazzling "burglar alarm" ring of flashing neon purple and cyan light!',
+    whaleInteraction:
+      'Pulses with brilliant neon rings as the whale’s giant tail fluke creates a gentle swirl nearby.',
+    sealInteraction:
+      'Lights up like a neon firework ring in the elephant seal’s flipper wake!',
+  },
+  {
+    id: 'sea_spider',
+    name: 'Giant Antarctic Sea Spider',
+    emoji: '🕷️',
+    kind: 'sea_spider',
+    minDepth: 1050,
+    maxDepth: 2350,
+    color: '#fb923c',
+    accent: '#fed7aa',
+    speed: 22,
+    size: 34,
+    zoneLabel: 'Midnight Seafloor • 1050–2350m',
+    description:
+      'An example of "polar gigantism"! Cold oxygen-rich Antarctic water lets deep seafloor sea spiders grow as wide as a dinner plate!',
+    whaleInteraction:
+      'Tiptoes slowly across the icy seabed far below, ignoring the giant whale sweeping overhead.',
+    sealInteraction:
+      'Crawls across the glass-sponge shelf right as the male elephant seal glides past hunting toothfish!',
+  },
+  {
+    id: 'southern_elephant_seal',
+    name: 'Southern Elephant Seal',
+    emoji: '🦭',
+    kind: 'elephant_seal',
+    minDepth: 250,
+    maxDepth: 900,
+    color: '#8b7355',
+    accent: '#d6c3a5',
+    speed: 65,
+    size: 46,
+    zoneLabel: 'Twilight Zone • 250–900m',
+    description:
+      'The largest seal on Earth and the deepest-diving pinniped (up to 2,388 m)! It takes upside-down "sleep spiral" naps around 300 m to stay safe from surface predators!',
+    whaleInteraction:
+      'Two deep-sea champions cross paths in the Twilight Zone! The elephant seal drifts gently by—sometimes snoozing in a slow spiral—while hunting without sonar.',
+    sealInteraction:
+      'Another bull elephant seal foraging across the Southern Ocean shelf!',
+  },
+  {
+    id: 'bull_sperm_whale_neighbor',
+    name: 'Bull Sperm Whale',
+    emoji: '🐋',
+    kind: 'sperm_whale',
+    minDepth: 450,
+    maxDepth: 1500,
+    color: '#3b506e',
+    accent: '#9be9ff',
+    speed: 78,
+    size: 68,
+    zoneLabel: 'Twilight & Midnight • 450–1500m',
+    description:
+      'A 45-ton toothed giant using 230-decibel echolocation sonar to hunt deep-sea squids and toothfish in total darkness!',
+    whaleInteraction:
+      'Exchanges rhythmic golden click "codas" (like deep-sea Morse code!) to greet its clan mate across the dark trench!',
+    sealInteraction:
+      'The bull sperm whale glides past with booming sonar clicks—way too big to bother an agile elephant seal, as both share the deep Antarctic hunting grounds!',
+  },
+  {
+    id: 'beluga_whale',
+    name: 'Beluga Whale',
+    emoji: '🐋',
+    kind: 'beluga',
+    minDepth: 15,
+    maxDepth: 550,
+    color: '#eef8ff',
+    accent: '#bae6fd',
+    speed: 62,
+    size: 46,
+    region: 'arctic',
+    zoneLabel: 'Arctic Sunlight & Twilight • 15–550m',
+    description:
+      'The Narwhal’s closest living cousin! Pure snowy white with a flexible neck and no dorsal fin, nicknamed the "Canary of the Sea" for its rich chirps and whistles.',
+    whaleInteraction: 'Lives in the Arctic Ocean at the opposite pole from Antarctic sperm whales.',
+    sealInteraction: 'An Arctic cousin of the Narwhal living in northern sea ice.',
+    narwhalInteraction:
+      'Close Arctic cousins! Belugas and Narwhals share icy Baffin Bay leads and occasionally even travel in mixed pods!',
+  },
+  {
+    id: 'greenland_shark',
+    name: 'Greenland Shark',
+    emoji: '🦈',
+    kind: 'greenland_shark',
+    minDepth: 320,
+    maxDepth: 1750,
+    color: '#5b6673',
+    accent: '#94a3b8',
+    speed: 24,
+    size: 62,
+    region: 'arctic',
+    zoneLabel: 'Arctic Twilight & Midnight • 320–1750m',
+    description:
+      'The longest-lived vertebrate on Earth — capable of living 250 to 400+ years in freezing -1°C Arctic depths while cruising at less than 1 mph!',
+    whaleInteraction: 'An ancient Arctic deep-sea sleeper shark living at the opposite pole.',
+    sealInteraction: 'Slow-gliding Arctic sleeper shark inhabiting frigid northern canyons.',
+    narwhalInteraction:
+      'This 400-year-old Arctic giant cruises silently through the pitch-black Baffin Bay trenches — far too slow to catch an agile, sonar-guided Narwhal!',
+  },
+  {
+    id: 'ringed_seal',
+    name: 'Arctic Ringed Seal',
+    emoji: '🦭',
+    kind: 'ringed_seal',
+    minDepth: 10,
+    maxDepth: 240,
+    color: '#7e8c99',
+    accent: '#d6e4f0',
+    speed: 66,
+    size: 32,
+    region: 'arctic',
+    zoneLabel: 'Arctic Sunlight Zone • 10–240m',
+    description:
+      'A small, silver-ringed Arctic seal that claws breathing holes through thick winter sea ice and hunts Arctic cod right beside Narwhals!',
+    whaleInteraction: 'Small northern ice seal living strictly in the Arctic Ocean.',
+    sealInteraction: 'The Arctic counterpart to Antarctic ice seals.',
+    narwhalInteraction:
+      'Shares the same narrow Arctic pack-ice leads and hunts the same schools of Arctic cod beneath the ice!',
+  },
+  {
+    id: 'antarctic_sea_star',
+    name: 'Antarctic Sea Star',
+    emoji: '⭐',
+    kind: 'sea_star',
+    minDepth: 15,
+    maxDepth: 95,
+    color: '#fb7185',
+    accent: '#fecdd3',
+    speed: 6,
+    size: 22,
+    region: 'antarctic',
+    episodeOnly: 'brinicle',
+    zoneLabel: 'Antarctic Sea-Ice Shelf • 15–95m',
+    description:
+      'A bright coral-red polar starfish (Odontaster validus) that inches across the shallow Antarctic seabed. During rare winter brinicle events, slow sea stars must inch out of the sinking brine web before it freezes!',
+    whaleInteraction: 'Lives on sunlit shallow Antarctic reefs above the deep-diving sperm whale trenches.',
+    sealInteraction: 'Slow seabed inhabitant patrolling shallower coastal shelves.',
+    weddellInteraction: 'Rests right on the sunlit rocky shelf beneath the Weddell seal’s fast-ice hunting grounds!',
+  },
+  {
+    id: 'antarctic_sea_urchin',
+    name: 'Antarctic Sea Urchin',
+    emoji: '🟣',
+    kind: 'sea_urchin',
+    minDepth: 15,
+    maxDepth: 95,
+    color: '#c084fc',
+    accent: '#e9d5ff',
+    speed: 4,
+    size: 20,
+    region: 'antarctic',
+    episodeOnly: 'brinicle',
+    zoneLabel: 'Antarctic Sea-Ice Shelf • 15–95m',
+    description:
+      'A spiny polar sea urchin grazing on seabed algae in -1.9°C Antarctic shallows—covered in delicate calcified spines that trap frost crystals if touched by a descending brinicle.',
+    whaleInteraction: 'Grazes on shallow polar shelves far above deep pelagic sperm whale zones.',
+    sealInteraction: 'Benthic grazer anchored along coastal Antarctic ledges.',
+    weddellInteraction: 'Often spotted across sandy shallow shelves directly below fast-ice breathing holes!',
+  },
+  {
+    id: 'yeti_crab',
+    name: 'Antarctic Yeti ("Hoff") Crab',
+    emoji: '🦀',
+    kind: 'yeti_crab',
+    minDepth: 2340,
+    maxDepth: 2410,
+    color: '#f8fafc',
+    accent: '#fbbf24',
+    speed: 8,
+    size: 24,
+    region: 'antarctic',
+    episodeOnly: 'hydrothermal',
+    zoneLabel: 'Midnight Vent Oasis • 2,340–2,410m',
+    description:
+      'Discovered in 2010 on Antarctica’s East Scotia Ridge! This fluffy white crab piles hundreds-deep on the warm 20°C flanks of black smokers, waving hairy chest bristles to farm chemosynthetic bacteria in total darkness!',
+    whaleInteraction: 'Thrives on deep volcanic chimneys along the same abyssal ridges visited by deep-diving bull sperm whales!',
+    sealInteraction: 'Lives along Antarctica’s 2,400 m volcanic vents near the deepest record dives of Southern elephant seals!',
+  },
+  {
+    id: 'vent_octopus',
+    name: 'Ghost Vent Octopus',
+    emoji: '🐙',
+    kind: 'vent_octopus',
+    minDepth: 2330,
+    maxDepth: 2405,
+    color: '#e2e8f0',
+    accent: '#bae6fd',
+    speed: 44,
+    size: 30,
+    region: 'antarctic',
+    episodeOnly: 'hydrothermal',
+    zoneLabel: 'Midnight Vent Oasis • 2,330–2,405m',
+    description:
+      'A ghostly pale abyssal octopus lacking ink sacs or camouflage pigments—hunting Yeti crabs and vent shrimp right beside glowing 380°C mineral chimneys at 241 atm pressure!',
+    whaleInteraction: 'A rare abyssal neighbor patrolling volcanic rift basalt around 2,400 meters.',
+    sealInteraction: 'Glides silently along deep basaltic vent fields near elephant seals’ maximum diving depth.',
+  },
+  {
+    id: 'vent_shrimp',
+    name: 'Thermal Vent Shrimp',
+    emoji: '🦐',
+    kind: 'vent_shrimp',
+    minDepth: 2340,
+    maxDepth: 2400,
+    color: '#cbd5e1',
+    accent: '#fb923c',
+    speed: 58,
+    size: 22,
+    region: 'antarctic',
+    episodeOnly: 'hydrothermal',
+    zoneLabel: 'Midnight Vent Oasis • 2,340–2,400m',
+    description:
+      'Swarming around pitch-black hydrothermal chimneys, these specialized vent shrimp have traded normal eyes for glowing orange dorsal heat-sensors that detect faint thermal glow around scalding water!',
+    whaleInteraction: 'Swarms near mineral plumes in the pitch-black Midnight Zone while farming vent microbes.',
+    sealInteraction: 'Darts through warm mineral currents along the deep East Scotia Ridge rift.',
+  },
+  {
+    id: 'hagfish',
+    name: 'Deep-Sea Hagfish',
+    emoji: '🐍',
+    kind: 'hagfish',
+    minDepth: 2100,
+    maxDepth: 2210,
+    color: '#c08497',
+    accent: '#f4a2b8',
+    speed: 36,
+    size: 34,
+    region: 'both',
+    episodeOnly: 'whalefall',
+    zoneLabel: 'Abyssal Whale Fall • 2,100–2,200m',
+    description:
+      'Ancient jawless scavengers with no backbone and four hearts! Hagfish can tie their flexible bodies into knots for leverage and instantly release gallons of micro-fiber slime to deter predators.',
+    whaleInteraction: 'One of the very first abyssal scavengers to follow scent plumes to a sunken whale fall.',
+    sealInteraction: 'Burrows in muddy abyssal plains far below most polar seal dives, thriving on sunken nutrients.',
+  },
+  {
+    id: 'giant_isopod',
+    name: 'Giant Deep-Sea Isopod',
+    emoji: '🪲',
+    kind: 'giant_isopod',
+    minDepth: 2140,
+    maxDepth: 2210,
+    color: '#94a3b8',
+    accent: '#e2e8f0',
+    speed: 22,
+    size: 28,
+    region: 'both',
+    episodeOnly: 'whalefall',
+    zoneLabel: 'Abyssal Whale Fall • 2,140–2,200m',
+    description:
+      'A football-sized armored cousin of the backyard roly-poly! Built for extreme feast-or-famine deep-sea living, a giant isopod can survive over four years without eating between whale falls.',
+    whaleInteraction: 'Scuttles across the abyssal mud to feast when a sunken whale delivers a rare windfall of food.',
+    sealInteraction: 'Lives peacefully along the freezing 2,200-meter abyssal plain, curling into an armored ball if startled.',
+  },
+  {
+    id: 'rattail_fish',
+    name: 'Abyssal Rattail (Grenadier)',
+    emoji: '🐟',
+    kind: 'rattail_fish',
+    minDepth: 2050,
+    maxDepth: 2205,
+    color: '#64748b',
+    accent: '#93c5fd',
+    speed: 44,
+    size: 36,
+    region: 'both',
+    episodeOnly: 'whalefall',
+    zoneLabel: 'Abyssal Whale Fall • 2,050–2,200m',
+    description:
+      'One of the most abundant deep-sea fishes on Earth! With a bulbous head, sensitive chin barbel, and long tapering tail, rattails cruise miles of pitch-black seabed sniffing out sunken feasts.',
+    whaleInteraction: 'Arrives within hours of a whale fall, hovering gently above the seafloor alongside sleeper sharks.',
+    sealInteraction: 'A slow-metabolism abyssal cruiser that conserves energy in near-freezing 1.1°C deep currents.',
+  },
+  {
+    id: 'osedax_worm',
+    name: 'Osedax ("Bone-Eating Worm")',
+    emoji: '🌺',
+    kind: 'osedax_worm',
+    minDepth: 2170,
+    maxDepth: 2205,
+    color: '#e11d48',
+    accent: '#fda4af',
+    speed: 8,
+    size: 24,
+    region: 'both',
+    episodeOnly: 'whalefall',
+    zoneLabel: 'Whale Fall Skeleton • 2,200m',
+    description:
+      'Nicknamed "zombie worms," Osedax have NO mouth and NO stomach! Their bright crimson feathery plumes breathe oxygen while green acid-secreting roots tunnel into solid whale bone with help from symbiotic bacteria.',
+    whaleInteraction: 'Transforms a whale’s skeleton into a swaying crimson garden for years, unlocking nutrients locked inside dense bone.',
+    sealInteraction: 'Turns bare abyssal skeletons into bustling micro-habitats for deep-sea crabs, clams, and octopuses.',
+  },
+];
+
+// Educational superpowers for the Field Guide & live narration
+export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
+  {
+    diver: 'whale',
+    emoji: '💨',
+    title: '45° Angled Blowhole',
+    depth: '0 m • Surface',
+    text: 'A sperm whale’s blowhole sits on the front-left of its giant head, making a unique bushy spout that shoots forward at a 45° angle!',
+  },
+  {
+    diver: 'whale',
+    emoji: '🩸',
+    title: 'Super-Oxygen Muscles',
+    depth: '0 – 100 m',
+    text: 'Instead of keeping oxygen in its lungs, a sperm whale packs it into its dark-red muscles using a protein called myoglobin—holding its breath for up to 90 minutes!',
+  },
+  {
+    diver: 'whale',
+    emoji: '🫁',
+    title: 'Collapsible Lungs',
+    depth: '100 – 200 m',
+    text: 'Its flexible, hinged ribcage lets its lungs safely fold flat under deep-sea pressure. This stops nitrogen bubbles from forming so it never gets "the bends"!',
+  },
+  {
+    diver: 'whale',
+    emoji: '🧊',
+    title: 'Built-in Submarine Buoyancy',
+    depth: '200 – 500 m',
+    text: 'Its giant boxy head holds tons of waxy spermaceti oil. By pulling freezing Antarctic water into its nose, it cools the wax so it becomes heavy and helps the whale sink effortlessly!',
+  },
+  {
+    diver: 'whale',
+    emoji: '❤️',
+    title: 'Slow-Motion Heartbeat',
+    depth: '400 – 1,000 m',
+    text: 'Called "bradycardia," its heart slows from ~60 beats per minute down to just 10–15 beats per minute, saving precious oxygen for its brain and swimming muscles.',
+  },
+  {
+    diver: 'whale',
+    emoji: '📡',
+    title: 'Loudest Sound on Earth!',
+    depth: '300 – 2,150 m',
+    text: 'Sperm whale echolocation clicks reach 230 decibels—louder than a rocket launch! As it closes in on prey, clicks speed into a 10–30 kHz hunting buzz!',
+  },
+  {
+    diver: 'whale',
+    emoji: '😴',
+    title: 'Vertical Drift-Sleep Pod',
+    depth: '10 – 20 m',
+    text: 'Buoyed up by warm, lighter spermaceti oil in their giant boxy heads, sperm whales sink tails-first and hang motionless vertically just beneath the waves in silent groups for ~10–15 minutes!',
+  },
+  {
+    diver: 'whale',
+    emoji: '🗜️',
+    title: '200-Atmosphere Armor',
+    depth: '1,000 – 2,150 m',
+    text: 'At 2,000+ meters deep, water pressure is over 200 times stronger than at the surface! Thick blubber and fluid-filled tissues keep deep divers safe and uncrushed.',
+  },
+  {
+    diver: 'seal',
+    emoji: '💨',
+    title: 'Exhale Before Diving!',
+    depth: '0 m • Surface',
+    text: 'Unlike sperm whales, elephant seals breathe out right before diving! Starting with nearly empty lungs keeps nitrogen out of their blood and helps them sink cleanly.',
+  },
+  {
+    diver: 'seal',
+    emoji: '🩸',
+    title: 'Super-Blood Oxygen Tank',
+    depth: '0 – 2,388 m',
+    text: 'Over 20% of an elephant seal’s body weight is oxygen-rich blood (almost 3× a human’s ratio!), packed with hemoglobin and dark myoglobin muscles for 20–120 minute dives!',
+  },
+  {
+    diver: 'seal',
+    emoji: '❤️',
+    title: 'Extreme 6-BPM Bradycardia',
+    depth: '200 – 2,388 m',
+    text: 'Its heart plummets from ~100 beats per minute on the ice down to just 6–10 beats per minute underwater—saving huge amounts of oxygen!',
+  },
+  {
+    diver: 'seal',
+    emoji: '🧠',
+    title: 'Core-Only Blood Flow',
+    depth: '100 – 2,388 m',
+    text: 'Via "peripheral vasoconstriction," the seal squeezes blood vessels to its skin and flippers, routing warm oxygen strictly to its brain, heart, and swimming core!',
+  },
+  {
+    diver: 'seal',
+    emoji: '💤',
+    title: 'Dedicated Sleep-Spiral Dives',
+    depth: '260 – 380 m',
+    text: 'On dedicated ~30-minute drift dives (separate from hunting!), elephant seals sink to predator-safe Twilight waters, flip upside-down in REM sleep, and spiral like a falling leaf!',
+  },
+  {
+    diver: 'seal',
+    emoji: '〰️',
+    title: 'Radar-Sensitive Whiskers',
+    depth: 'Hunting Zone',
+    text: 'With no sonar, elephant seals use giant night-vision eyes and bumpy, ultra-sensitive whiskers (vibrissae) to feel the invisible water wakes left behind by fleeing fish and squid!',
+  },
+  {
+    diver: 'weddell',
+    emoji: '❄️',
+    title: 'Ice-Sawing Canine Teeth',
+    depth: '0 m (Fast Ice)',
+    text: 'Weddell seals live farther south than any other mammal! They use protruding upper canine and incisor teeth to continuously ream and saw breathing holes open through solid Antarctic sea ice.',
+  },
+  {
+    diver: 'weddell',
+    emoji: '🩸',
+    title: 'Spleen Oxygen Turbo',
+    depth: '40 – 240 m',
+    text: 'Like a biological scuba reserve, a Weddell seal’s massive spleen contracts mid-dive—squeezing a surge of oxygen-rich red blood cells directly into its bloodstream to extend dives past an hour!',
+  },
+  {
+    diver: 'weddell',
+    emoji: '🫧',
+    title: 'Bubble-Flush Hunting',
+    depth: '120 – 450 m',
+    text: 'To catch hiding Antarctic silverfish and cod tucked into icy crevices, Weddell seals blow sharp streams of air bubbles straight into the ice pockets to startle prey out into open water!',
+  },
+  {
+    diver: 'weddell',
+    emoji: '🛸',
+    title: 'Sci-Fi Underwater Trills',
+    depth: '110 – 723 m',
+    text: 'Weddell seals are among the most vocal seals on Earth! Their eerie, descending "laser-beam" trills and chirps echo for miles under the ice to defend breathing holes and navigate.',
+  },
+  {
+    diver: 'weddell',
+    emoji: '❤️',
+    title: 'Under-Ice Bradycardia',
+    depth: '150 – 723 m',
+    text: 'Their heart rate drops from ~75 bpm at the breathing hole down to 12–14 bpm under the ice, allowing 45 to 82 minute dives down to 723 meters without surfacing!',
+  },
+  {
+    diver: 'weddell',
+    emoji: '💤',
+    title: 'Breathing-Hole Float Nap',
+    depth: '4 – 10 m',
+    text: 'Between under-ice hunts, Weddell seals hang peacefully suspended just meters beneath their glowing turquoise breathing hole—safe from killer whales and leopard seals patrolling the open pack ice!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '🦄',
+    title: '10-Million-Nerve Sensory Tusk',
+    depth: '0 – 1,800 m',
+    text: 'A Narwhal’s iconic 3-meter spiraled tusk is actually an inside-out left canine tooth packed with ~10 million microscopic nerve tubules that sense water salinity, temperature, and pressure!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '⚡',
+    title: 'Tusk-Tap Stun & Suction',
+    depth: 'Hunting Zone',
+    text: 'With no chewing teeth in their mouth, Narwhals swing their tusk sideways to tap and stun darting Arctic cod and halibut—then reverse-suction them whole!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '🎯',
+    title: '5° Laser-Beam Sonar',
+    depth: '140 – 1,800 m',
+    text: 'Narwhals emit the narrowest, most directional echolocation beam (~5°) ever measured in any animal—acting like a surgical flashlight to scan Baffin Bay trenches and thread tight ice cracks!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '❄️',
+    title: 'Dorsal-Finless Ice Glider',
+    depth: '0 m (Pack Ice)',
+    text: 'Evolution erased the Narwhal’s dorsal fin (leaving only a low ridge) so it can glide belly-up or upright directly beneath jagged Arctic winter pack ice without scraping or getting snagged!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '❤️',
+    title: 'Deep-Freeze Bradycardia',
+    depth: '600 – 1,800 m',
+    text: 'In pitch-black winter dives to 1,800 m (180 atmospheres!), a Narwhal’s heart slows from ~60 bpm down to 6 bpm while dark-red myoglobin muscles power 15–20 deep dives every single day!',
+  },
+  {
+    diver: 'narwhal',
+    emoji: '🧠',
+    title: 'Half-Brain Ice-Lead Sleep',
+    depth: '6 – 14 m',
+    text: 'Because shifting Arctic sea ice can freeze shut at any moment, Narwhals rest in unihemispheric slow-wave sleep—shutting down one brain hemisphere at a time while the other stays alert for open water!',
+  },
+];
+
+export const SPERM_WHALE_CODA_PATTERNS: readonly SpermWhaleCodaPattern[] = [
+  { name: 'Antarctic 3+2', label: '••• — ••', beatsSec: [0, 0.24, 0.48, 0.96, 1.2] },
+  { name: 'Southern 5R', label: '• • • • •', beatsSec: [0, 0.28, 0.56, 0.84, 1.12] },
+  { name: 'Polar 1+1+3', label: '• — • — •••', beatsSec: [0, 0.4, 0.8, 1.02, 1.24] },
+];
+
+/**
+ * Information-dense naturalist documentary scripts (~20–32 words, ~6–9 s each) crafted
+ * for warm, unhurried vocal delivery—highlighting deep-sea physics, physiological
+ * adaptations, prey biology, and species-unique foraging and surfacing behaviors.
+ */
+export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
+  // Episode 1 — The Antarctic Brinicle
+  brinicle_ch0: {
+    id: 'brinicle_ch0',
+    priority: 'major',
+    text: 'Above us, minus twenty degree polar air freezes pure water into sea ice—expelling concentrated, hyper-salty liquid brine through microscopic channels.',
+    clipPath: 'audio/narration/brinicle_ch0.wav',
+  },
+  brinicle_ch1: {
+    id: 'brinicle_ch1',
+    priority: 'major',
+    text: 'Too salty to freeze at minus six degrees, this dense brine plume sinks through warmer seawater—instantly crystallizing a hollow, porous stalactite of ice.',
+    clipPath: 'audio/narration/brinicle_ch1.wav',
+  },
+  brinicle_ch2: {
+    id: 'brinicle_ch2',
+    priority: 'major',
+    text: 'Contact with the Antarctic seabed. Guided by the slope, the supercooled brine fans outward into a creeping, crystalline sheet of anchor ice.',
+    clipPath: 'audio/narration/brinicle_ch2.wav',
+  },
+  brinicle_ch3: {
+    id: 'brinicle_ch3',
+    priority: 'major',
+    text: 'Warm-blooded Weddell seals and antifreeze-blooded icefish dart clear, while slow-moving sea stars and urchins risk being entombed in solid frost.',
+    clipPath: 'audio/narration/brinicle_ch3.wav',
+  },
+
+  // Episode 2 — Black Smokers & Yeti Crabs
+  hydrothermal_ch0: {
+    id: 'hydrothermal_ch0',
+    priority: 'major',
+    text: 'Two thousand four hundred meters down, tectonic fissures split Antarctica’s East Scotia Ridge—drawing frigid seawater deep into superheated volcanic rock.',
+    clipPath: 'audio/narration/hydrothermal_ch0.wav',
+  },
+  hydrothermal_ch1: {
+    id: 'hydrothermal_ch1',
+    priority: 'major',
+    text: 'Superheated to three hundred eighty degrees, mineral-rich fluid erupts skyward—yet under two hundred forty atmospheres of pressure, it cannot boil.',
+    clipPath: 'audio/narration/hydrothermal_ch1.wav',
+  },
+  hydrothermal_ch2: {
+    id: 'hydrothermal_ch2',
+    priority: 'major',
+    text: 'Crowded into the narrow twenty-degree thermal halo, blind pale Yeti crabs wave hairy claws to cultivate dense gardens of sulfur-eating bacteria.',
+    clipPath: 'audio/narration/hydrothermal_ch2.wav',
+  },
+  hydrothermal_ch3: {
+    id: 'hydrothermal_ch3',
+    priority: 'major',
+    text: 'No photon of sunlight ever penetrates here. Chemosynthesis—converting toxic hydrogen sulfide into living energy—powers an entire polar oasis.',
+    clipPath: 'audio/narration/hydrothermal_ch3.wav',
+  },
+
+  // Episode 3 — Abyssal Whale Fall
+  whalefall_ch0: {
+    id: 'whalefall_ch0',
+    priority: 'major',
+    text: 'At the sunlit surface, pod mates gently prop up a weakened elder for one final breath—a documented act of cetacean compassion before it slips silently into the abyss.',
+    clipPath: 'audio/narration/whalefall_ch0.wav',
+  },
+  whalefall_ch1: {
+    id: 'whalefall_ch1',
+    priority: 'major',
+    text: 'Two thousand two hundred meters down, one whale delivers two thousand years of marine snow—drawing sleeper sharks, knot-tying hagfish, rattails, and giant isopods across the dark seabed.',
+    clipPath: 'audio/narration/whalefall_ch1.wav',
+  },
+  whalefall_ch2: {
+    id: 'whalefall_ch2',
+    priority: 'major',
+    text: 'Months later, crimson feathery Osedax—mouthless bone-eating zombie worms—bloom across the ivory skeleton, using acid-secreting roots and symbiotic bacteria to unlock deep bone lipids.',
+    clipPath: 'audio/narration/whalefall_ch2.wav',
+  },
+  whalefall_ch3: {
+    id: 'whalefall_ch3',
+    priority: 'major',
+    text: 'Five years on, anaerobic bacteria convert marrow lipids into hydrogen sulfide—powering a glowing chemosynthetic reef of clams, crabs, and octopuses that can thrive for fifty years.',
+    clipPath: 'audio/narration/whalefall_ch3.wav',
+  },
+
+  // Core Polar Deep Diver Launches
+  launch_whale: {
+    id: 'launch_whale',
+    priority: 'major',
+    text: 'At the Antarctic ice edge, a forty-five-ton bull sperm whale packs his muscles with oxygen-rich myoglobin, lifts his flukes, and plunges toward the abyss.',
+    clipPath: 'audio/narration/launch_whale.wav',
+  },
+  launch_seal: {
+    id: 'launch_seal',
+    priority: 'major',
+    text: 'Unlike whales, this three-ton Southern elephant seal exhales before diving—emptying his lungs to cut buoyancy and prevent nitrogen bubbles at extreme depth.',
+    clipPath: 'audio/narration/launch_seal.wav',
+  },
+  launch_weddell: {
+    id: 'launch_weddell',
+    priority: 'major',
+    text: 'Slipping through a glowing fast-ice breathing hole, our Weddell seal leaves the freezing air behind—relying on massive blood volume for an hour-long under-ice hunt.',
+    clipPath: 'audio/narration/launch_weddell.wav',
+  },
+  launch_narwhal: {
+    id: 'launch_narwhal',
+    priority: 'major',
+    text: 'Beneath Baffin Bay’s winter pack ice and emerald aurora, a lone Arctic narwhal angles downward—his three-meter spiral tusk sensing salinity and temperature.',
+    clipPath: 'audio/narration/launch_narwhal.wav',
+  },
+
+  // Signature X-Ray & Depth Adaptation Milestones
+  adapt_whale_lungs: {
+    id: 'adapt_whale_lungs',
+    priority: 'standard',
+    text: 'At one hundred meters—eleven atmospheres of pressure—flexible hinged ribs let his lungs collapse completely, sealing nitrogen away so he never suffers the bends.',
+    clipPath: 'audio/narration/adapt_whale_lungs.wav',
+  },
+  adapt_whale_spermaceti: {
+    id: 'adapt_whale_spermaceti',
+    priority: 'standard',
+    text: 'Cold water drawn through his nasal passage chills tons of waxy spermaceti oil, increasing its density so he glides effortlessly downward without burning oxygen.',
+    clipPath: 'audio/narration/adapt_whale_spermaceti.wav',
+  },
+  adapt_whale_midnight: {
+    id: 'adapt_whale_midnight',
+    priority: 'standard',
+    text: 'One thousand meters down—the midnight zone, over one hundred atmospheres of pressure. Two-hundred-thirty-decibel sonar clicks paint the pitch-black trench in acoustic detail.',
+    clipPath: 'audio/narration/adapt_whale_midnight.wav',
+  },
+  adapt_seal_vaso: {
+    id: 'adapt_seal_vaso',
+    priority: 'standard',
+    text: 'Extreme vasoconstriction clamps blood flow to his skin and flippers, rerouting warm, oxygen-packed blood exclusively to his heart, brain, and swimming muscles.',
+    clipPath: 'audio/narration/adapt_seal_vaso.wav',
+  },
+  adapt_seal_bradycardia: {
+    id: 'adapt_seal_bradycardia',
+    priority: 'standard',
+    text: 'His heart rate plunges from ninety down to just six beats per minute—conserving enough oxygen in his dark red muscles to stay submerged for two hours.',
+    clipPath: 'audio/narration/adapt_seal_bradycardia.wav',
+  },
+  adapt_seal_record: {
+    id: 'adapt_seal_record',
+    priority: 'standard',
+    text: 'Past one thousand meters into Antarctica’s inverted warmer deep current—over one hundred atmospheres of crushing pressure, deeper than any other seal on Earth.',
+    clipPath: 'audio/narration/adapt_seal_record.wav',
+  },
+  adapt_weddell_spleen: {
+    id: 'adapt_weddell_spleen',
+    priority: 'standard',
+    text: 'His oversized spleen contracts like a living scuba tank, injecting millions of freshly oxygenated red blood cells straight into his bloodstream mid-dive.',
+    clipPath: 'audio/narration/adapt_weddell_spleen.wav',
+  },
+  adapt_weddell_trill: {
+    id: 'adapt_weddell_trill',
+    priority: 'standard',
+    text: 'Descending laser-like trills reverberate off the solid ice ceiling while his giant, rod-rich eyes pick out faint silhouettes against the backlit frost above.',
+    clipPath: 'audio/narration/adapt_weddell_trill.wav',
+  },
+  adapt_narwhal_sonar: {
+    id: 'adapt_narwhal_sonar',
+    priority: 'standard',
+    text: 'He focuses a razor-thin five-degree sonar beam—the narrowest acoustic spotlight of any animal—cutting cleanly through ice echoes to map dark Arctic trenches.',
+    clipPath: 'audio/narration/adapt_narwhal_sonar.wav',
+  },
+  adapt_narwhal_tusk: {
+    id: 'adapt_narwhal_tusk',
+    priority: 'standard',
+    text: 'Ten million microscopic nerve tubules inside his inside-out spiral tooth detect tiny shifts in pressure, salinity, and cold Arctic currents five hundred meters down.',
+    clipPath: 'audio/narration/adapt_narwhal_tusk.wav',
+  },
+
+  // Sleep Reveals
+  sleep_whale: {
+    id: 'sleep_whale',
+    priority: 'major',
+    text: 'Suspended vertically nose-up in the quiet upper column, the pod enters the briefest sleep of any mammal—drifting completely motionless for twelve restorative minutes.',
+    clipPath: 'audio/narration/sleep_whale.wav',
+  },
+  sleep_seal: {
+    id: 'sleep_seal',
+    priority: 'major',
+    text: 'Three hundred meters below patrolling orcas and sharks, his brain enters REM sleep—flipping belly-up into a slow, corkscrewing drift like a falling leaf.',
+    clipPath: 'audio/narration/sleep_seal.wav',
+  },
+  sleep_weddell: {
+    id: 'sleep_weddell',
+    priority: 'major',
+    text: 'Buoyant just beneath his glowing fast-ice breathing hole, the Weddell seal naps in total safety—shielded from open-ocean killer whales by meters of solid ice.',
+    clipPath: 'audio/narration/sleep_weddell.wav',
+  },
+  sleep_narwhal: {
+    id: 'sleep_narwhal',
+    priority: 'major',
+    text: 'With unihemispheric sleep, one half of his brain shuts down to rest while the other keeps one eye open—tracking shifting pack ice so his air lead never closes.',
+    clipPath: 'audio/narration/sleep_narwhal.wav',
+  },
+
+  // Species- & Prey-Specific Hunt Reveals
+  hunt_colossal: {
+    id: 'hunt_colossal',
+    priority: 'major',
+    text: 'In the pitch-black midnight zone, six-hundred-click-per-second sonar buzzes lock onto a colossal squid—armed with swiveling hooks and dinner-plate eyes—for a sudden suction ambush.',
+    clipPath: 'audio/narration/hunt_colossal.wav',
+  },
+  hunt_whale_pelagic: {
+    id: 'hunt_whale_pelagic',
+    priority: 'major',
+    text: 'Clicks accelerate into a rapid terminal creak. Pinpointing a bioluminescent deep-sea squid in total darkness, the bull opens his narrow jaw to engulf it by suction.',
+    clipPath: 'audio/narration/hunt_whale_pelagic.wav',
+  },
+  hunt_whale_benthic: {
+    id: 'hunt_whale_benthic',
+    priority: 'major',
+    text: 'Skimming the muddy abyssal shelf, his booming sonar flushes out giant Antarctic toothfish—deep-sea predators whose blood carries natural antifreeze proteins.',
+    clipPath: 'audio/narration/hunt_whale_benthic.wav',
+  },
+  hunt_seal_pelagic: {
+    id: 'hunt_seal_pelagic',
+    priority: 'major',
+    text: 'Without echolocation, his beaded whiskers read faint hydrodynamic wakes left thirty seconds earlier by glowing lanternfish—and strike through the dark water column.',
+    clipPath: 'audio/narration/hunt_seal_pelagic.wav',
+  },
+  hunt_seal_benthic: {
+    id: 'hunt_seal_benthic',
+    priority: 'major',
+    text: 'Hugging the freezing continental slope, his hypersensitive whiskers pick up subtle fin-beats of camouflaged skates and deep-sea cod buried in the glacial silt.',
+    clipPath: 'audio/narration/hunt_seal_benthic.wav',
+  },
+  hunt_weddell_ice: {
+    id: 'hunt_weddell_ice',
+    priority: 'major',
+    text: 'Blowing sudden bursts of air into icy crevices, the Weddell seal flushes out hiding Antarctic silverfish and antifreeze-blooded toothfish for a swift under-ice pursuit.',
+    clipPath: 'audio/narration/hunt_weddell_ice.wav',
+  },
+  hunt_narwhal_trench: {
+    id: 'hunt_narwhal_trench',
+    priority: 'major',
+    text: 'Sweeping his five-degree laser sonar across Baffin Bay’s muddy floor, the narwhal zeroes in on camouflaged Greenland halibut and Arctic cod—using his tusk to tap and stun prey.',
+    clipPath: 'audio/narration/hunt_narwhal_trench.wav',
+  },
+
+  // Species-Unique Surfacing & Recovery Cues
+  return_whale: {
+    id: 'return_whale',
+    priority: 'standard',
+    text: 'Ascending from the abyss, his collapsed lungs reinflate and his heart rebounds to sixty beats per minute—erupting in a forty-five-degree spout of warm vapor.',
+    clipPath: 'audio/narration/return_whale.wav',
+  },
+  return_seal: {
+    id: 'return_seal',
+    priority: 'standard',
+    text: 'Breaking the swell, his heart surges past ninety beats per minute—flushing lactic acid and recharging his myoglobin in just two minutes before his next deep plunge.',
+    clipPath: 'audio/narration/return_seal.wav',
+  },
+  return_weddell: {
+    id: 'return_weddell',
+    priority: 'standard',
+    text: 'Gliding home to his glowing fast-ice breathing hole, his spleen relaxes to store fresh red blood cells while his teeth keep the icy rim from freezing shut.',
+    clipPath: 'audio/narration/return_weddell.wav',
+  },
+  return_narwhal: {
+    id: 'return_narwhal',
+    priority: 'standard',
+    text: 'Surfacing into a narrow Arctic ice lead beneath the northern lights, his heart accelerates from a four-beat-per-minute freeze to repay his deep winter oxygen debt.',
+    clipPath: 'audio/narration/return_narwhal.wav',
+  },
+  return_sleep: {
+    id: 'return_sleep',
+    priority: 'standard',
+    text: 'Rested and alert, our polar diver rises gently to the surface—oxygen reserves barely touched after a quiet, predator-free recovery nap.',
+    clipPath: 'audio/narration/return_sleep.wav',
+  },
+};

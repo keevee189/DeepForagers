@@ -109,11 +109,30 @@ High-impact, scientifically authentic live-dive behaviors designed to enrich eve
 - **Real Science**: Cold fresh meltwater (`-1.3°C`) floats above denser, saltier, slightly warmer Circumpolar Deep Water (`+1.1°C`), creating a density boundary that bends sound waves (Snell's Law / SOFAR sound channel).
 - **Visual & Audio Payoff**: Subtle undulating refraction shimmer band around `~200–260 m` where sinking marine snow drifts sideways and sonar arcs visibly bend slightly across the boundary.
 
+### G. Horizontal Bottom-Phase Foraging ("Wiggle Dive") & Prey-Tailored Hunt Pacing *(Dive Biomechanics & Ecology — **Next Immediate Release**)*
+- **Real Biologging Science (DTAG / TDR Telemetry)**:
+  - Real foraging dives of **Sperm Whales**, **Southern Elephant Seals**, **Weddell Seals**, and **Arctic Narwhals** are **U-shaped or W-shaped ("wiggle" dives)** rather than sharp V-shaped drops:
+    1. **Steep Transit Descent (~20–30% of dive)**: `~60–80°` pitch downward, switching into passive negative-buoyancy glide to reach target strata economically.
+    2. **Extended Horizontal Bottom Phase (~50–65% of dive)**: Once inside the Deep Scattering Layer (DSL) or just above the continental shelf, the diver levels out (`~0–20°` pitch) and travels predominantly **horizontally**, weaving in subtle vertical foraging wiggles (`±8–22 m`) while scanning/stalking.
+    3. **Steep Transit Ascent (~20–30% of dive)**: Active stroking back to the surface.
+- **Biological Distinction — Search Phase vs. Terminal Capture**:
+  - **Horizontal Search & Stalking (bulk of the ~6.5–12 s bottom window)**: Cold deep polar water (`-1°C` to `+2°C`) is pitch black and sparse, so most bottom time goes into cruising and scanning (`~3.5–5.5 s`) before lock-on—echolocation clicks sweeping ahead for Sperm Whales & Narwhals, glowing whiskers reading hydrodynamic wake trails during vertical wiggles for Elephant Seals, or ice/shelf patrolling for Weddell Seals.
+  - **Prey-Guild-Tailored Terminal Capture (`HUNTING`)**:
+    - *Small / sluggish mesopelagic prey* (`lanternfish`, `glass_squid`, `grenadier`, `silverfish`, `arctic_cod`): Cold-water fish and glass squid conserve energy and dart only briefly at lock-on, so terminal buzz + suction slurp stays crisp (`~3 s` after search -> `~6.5–8.5 s` total horizontal time).
+    - *Benthic / shelf prey* (`deep_octopus`, `toothfish`, `halibut`, `starry_skate`): Strongest horizontal shelf-hugging contour follow (`~5 s` flush & downward suction lunge after search -> `~8.5–10 s` total horizontal time).
+    - *Large active cephalopods* (`colossal_squid`, `warty_squid`): Powerful mantle-jet bursts, bioluminescent flashes, vertical evasion (`±15–30 m`), and `90°–180°` jaw-alignment roll/struggle (`~6–7 s` capture after search -> `~10–12 s` total horizontal time).
+- **Planned Animation & Architecture Changes (`ts/simEngine.ts`, `ts/data.ts`, `ts/types.ts`, `ts/renderer.ts`, `tests/trajectory.test.ts`)**:
+  1. **Pelagic Level-Out Flare (`~70–80 m` before `targetDepth`)**: Ease pitch smoothly from `~58°` (`1.02 rad`) down to `~10°` while ramping horizontal cruise speed so the diver curves gracefully into the target stratum instead of snapping horizontal.
+  2. **Horizontal `FORAGING` / Search Approach (`~3.5–5.5 s` before prey materializes)**: Scroll across deep water or shelf terrain with subtle `±8–22 m` vertical search wiggles and visible searching sonar sweeps or faint shimmering wake trails ahead before spawning/locking onto prey.
+  3. **Prey-Tailored Terminal Hunt Duration**: Derive capture duration by prey guild so sluggish midwater prey feel snappy while benthic and giant-squid encounters deliver rich, suspenseful pursuits.
+  4. **Biologging HUD & Speed Balance**: Transforms the HUD dive-profile polyline naturally from a sharp **V-shape** into an authentic **U / W-shape** with bottom wiggles, while slightly brisker vertical transit keeps overall trip length punchy.
+
 ---
 
 ### Recommended Build Order
 1. **Phases 1–4 + Live Bio-Physics A, C, E, F** *(Completed — see [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Bioluminescent Burglar Alarm & Counter-Illumination, Icefish Clear-Blood X-Ray, and Sperm Whale Codas.
-2. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice (Next Up)**:
+2. **Next Immediate Release — Idea G** *(Tracked as a critical realism fix in [plans/immediate/high_priority.md](file:///home/antigravity_users/work/DeepForagers/plans/immediate/high_priority.md))*: **Horizontal Bottom-Phase Foraging ("Wiggle Dive") & Prey-Tailored Hunt Pacing** right after Tier 4 Item 12 finishes.
+3. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice**:
    - **Episodes 3–4**: **Humpback Whale Bubble-Net Feeding** and **The Great Diel Vertical Migration**.
    - **Remaining Bio-Physics Polish (Ideas B, D)**: Boyle's Law Bubble Sizing and Thermocline Shimmer.
    - **Idea 4 (AI Voice Upgrade)**: **Two-Way Voice Chat with Gemini Marine Guide (`gemini-3.8-live`)**.

@@ -1,0 +1,1609 @@
+/**
+ * @fileoverview Hero diver sprites, X-Ray physiological overlays, and upright organ callouts
+ * for the Bull Sperm Whale, Southern Elephant Seal, Weddell Seal, and Arctic Narwhal.
+ * Coordinate convention: all organ offsets are authored in unscaled facing-right local diver
+ * space around `(0, 0)` and projected back into upright viewport coordinates for labels.
+ */
+
+import type { HeroState } from '../types.js';
+
+export interface DiverRenderContext {
+  readonly width: number;
+  readonly height: number;
+  readonly xrayAlpha: number;
+  zoomStroke(baseWidth: number): number;
+  getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient;
+  drawGlowSprite(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    radiusX: number,
+    radiusY: number,
+    colorKey: string,
+    r: number,
+    g: number,
+    b: number,
+    alpha?: number
+  ): void;
+  roundRect(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number
+  ): void;
+  lerp(a: number, b: number, t: number): number;
+  lerpColor(c1: readonly [number, number, number], c2: readonly [number, number, number], t: number): string;
+}
+
+/** Projects a local diver-space offset `(lx, ly)` into viewport CSS coordinates for upright X-Ray callout pills. */
+function projectDiverPoint(
+  whale: HeroState,
+  wx: number,
+  wy: number,
+  lx: number,
+  ly: number
+): { x: number; y: number } {
+  // Flip flags apply in local body space prior to hull rotation, so mirror first before applying sin/cos.
+  const s = whale.scale || 1;
+  const cos = Math.cos(whale.angle);
+  const sin = Math.sin(whale.angle);
+  const f = whale.facing < 0 ? -1 : 1;
+  const u = whale.upsideDown ? -1 : 1;
+  const rx = lx * f * s;
+  const ry = ly * u * s;
+  return {
+    x: wx + rx * cos - ry * sin,
+    y: wy + rx * sin + ry * cos,
+  };
+}
+
+/** Draws non-overlapping horizontal X-Ray organ callout pills with leader lines pointing to each organ. */
+function renderLabelPills(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  labels: ReadonlyArray<{ organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }>,
+  inspectZoom = 1,
+  anchorX?: number,
+  anchorY?: number
+): void {
+  const spread = 1 + (Math.max(1, inspectZoom) - 1) * 0.85;
+  ctx.save();
+  ctx.font = '700 10.5px Nunito, sans-serif';
+  ctx.textAlign = 'center';
+  for (const lbl of labels) {
+    const rawX =
+      anchorX !== undefined && inspectZoom > 1.001
+        ? anchorX + (lbl.slot.x - anchorX) * spread
+        : lbl.slot.x;
+    const rawY =
+      anchorY !== undefined && inspectZoom > 1.001
+        ? anchorY + (lbl.slot.y - anchorY) * spread
+        : lbl.slot.y;
+    const tw = ctx.measureText(lbl.text).width;
+    const bw = tw + 12;
+    const bh = 18;
+    // Clamp inside safe viewport margins (clear of top nav pill bar and bottom story dock).
+    const lx = Math.max(bw / 2 + 10, Math.min(rctx.width - bw / 2 - 10, rawX));
+    const ly = Math.max(92, Math.min(rctx.height - 134, rawY));
+
+    ctx.strokeStyle = `${lbl.color}88`;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(lbl.organ.x, lbl.organ.y);
+    ctx.lineTo(lx, ly);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = 'rgba(4, 12, 28, 0.82)';
+    ctx.strokeStyle = lbl.color;
+    ctx.lineWidth = 1;
+    rctx.roundRect(ctx, lx - bw / 2, ly - bh / 2, bw, bh, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fbff';
+    ctx.fillText(lbl.text, lx, ly + 3.5);
+  }
+  ctx.restore();
+}
+
+/** Draws subtle laminar slipstream lines past the diver during passive negative-buoyancy Glide Mode. */
+function drawGlideSlipstream(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  halfLen: number,
+  halfHeight: number,
+  glideFactor: number,
+  time: number
+): void {
+  const intensity = Math.max(0, Math.min(1, (glideFactor - 0.35) / 0.65));
+  if (intensity <= 0.01) return;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = rctx.zoomStroke(1.25);
+  const bands = [-1.18, 0.0, 1.18];
+  for (let i = 0; i < bands.length; i++) {
+    const yBase = bands[i]! * halfHeight;
+    const phaseOffset = (time * 1.45 + i * 0.37) % 1;
+    const startX = halfLen * (0.65 - phaseOffset * 0.45);
+    const len = halfLen * (0.68 + (i === 1 ? 0.14 : 0));
+    const endX = startX - len;
+    const grad = ctx.createLinearGradient(startX, yBase, endX, yBase);
+    const alpha = (i === 1 ? 0.24 : 0.34) * intensity * Math.sin(phaseOffset * Math.PI);
+    grad.addColorStop(0, 'rgba(110, 255, 232, 0)');
+    grad.addColorStop(0.45, `rgba(110, 255, 232, ${alpha.toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(110, 255, 232, 0)');
+    ctx.strokeStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(startX, yBase);
+    ctx.quadraticCurveTo((startX + endX) * 0.5, yBase + (i - 1) * 3.5, endX, yBase);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Renders Sperm Whale X-Ray organs: spermaceti buoyancy organ, collapsible lungs, slow-beating heart, and myoglobin glow. */
+function drawWhaleOrgans(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  time: number
+): void {
+  const lungVol = whale.lungVolume ?? 1;
+  const coolFactor = whale.spermacetiCool ?? 0;
+
+  // 1. Myoglobin-rich dorsal muscle band
+  const oxyAlpha = 0.22 + (whale.oxygen / 100) * 0.45;
+  ctx.save();
+  ctx.strokeStyle = `rgba(239, 68, 98, ${oxyAlpha})`;
+  ctx.lineWidth = rctx.zoomStroke(6.5);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-58, -8);
+  ctx.quadraticCurveTo(-18, -22, 28, -21);
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Spermaceti organ (warm amber/gold -> cooled icy cyan)
+  ctx.save();
+  const spermFill = rctx.lerpColor([255, 196, 78], [76, 224, 255], coolFactor);
+  if (coolFactor > 0.5) {
+    rctx.drawGlowSprite(ctx, 76, -15, 42, 22, 'sperm_cool', 76, 224, 255, 0.48);
+  } else {
+    rctx.drawGlowSprite(ctx, 76, -15, 42, 22, 'sperm_warm', 255, 196, 78, 0.48);
+  }
+  ctx.fillStyle = spermFill;
+  ctx.globalAlpha = 0.78;
+  ctx.beginPath();
+  ctx.ellipse(76, -15, 29, 13.5, -0.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = rctx.zoomStroke(1.3);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.beginPath();
+  ctx.moveTo(54, -15);
+  ctx.quadraticCurveTo(76, -21 + Math.sin(time * 3) * 3, 98, -15);
+  ctx.stroke();
+
+  // Acoustic "Junk" lenses below spermaceti
+  ctx.fillStyle = 'rgba(126, 249, 255, 0.42)';
+  for (let j = 0; j < 4; j++) {
+    ctx.beginPath();
+    ctx.ellipse(62 + j * 10, 2, 3.2, 6.5, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Phonic lips sound generator
+  const flash = whale.sonarFlash || 0;
+  if (flash > 0.05) {
+    rctx.drawGlowSprite(ctx, 103, -12, 16 + flash * 8, 16 + flash * 8, 'sonar_gold', 255, 209, 102, flash * 0.85);
+  }
+  ctx.fillStyle = flash > 0.05 ? '#ffe066' : 'rgba(180, 240, 255, 0.65)';
+  ctx.beginPath();
+  ctx.arc(103, -12, 3.8 + flash * 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 3. Lungs (visibly compress/collapse under pressure)
+  ctx.save();
+  const breathPulse = lungVol > 0.7 ? Math.sin(time * 2.8) * 1.4 : 0;
+  const lungH = Math.max(3.2, 13.5 * lungVol + breathPulse);
+  const lungW = 22 + (1 - lungVol) * 2.5;
+  const lungY = -5 + (1 - lungVol) * 5;
+
+  rctx.drawGlowSprite(ctx, 10, lungY, lungW + 10, lungH + 8, 'lung_pink', 255, 118, 152, 0.36);
+  ctx.fillStyle = lungVol < 0.35 ? 'rgba(255, 130, 165, 0.9)' : 'rgba(255, 154, 182, 0.85)';
+  ctx.beginPath();
+  ctx.ellipse(10, lungY, lungW, lungH, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 228, 236, 0.9)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = rctx.zoomStroke(1);
+  ctx.beginPath();
+  ctx.moveTo(30, lungY - 1);
+  ctx.lineTo(0, lungY);
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Flexible hinged ribcage
+  ctx.save();
+  ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
+  ctx.lineWidth = rctx.zoomStroke(1.6);
+  const ribFlex = (1 - lungVol) * 5.5;
+  for (let r = 0; r < 6; r++) {
+    const rx = -10 + r * 7.2;
+    ctx.beginPath();
+    ctx.moveTo(rx, -18 + ribFlex * 0.4);
+    ctx.quadraticCurveTo(rx - 3, 0, rx + 1, 14 - ribFlex);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 5. Live beating heart
+  ctx.save();
+  const beatPulse = Math.pow(Math.max(0, Math.sin(whale.heartPhase || 0)), 6);
+  const hScale = 1 + beatPulse * 0.36;
+  ctx.translate(29, 7);
+  ctx.scale(hScale, hScale);
+  rctx.drawGlowSprite(ctx, 0, 0, 14 + beatPulse * 6, 14 + beatPulse * 6, 'heart_red', 255, 59, 92, 0.52 + beatPulse * 0.25);
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.moveTo(0, 5);
+  ctx.bezierCurveTo(-7, 1, -7, -6, 0, -3);
+  ctx.bezierCurveTo(7, -6, 7, 1, 0, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Computes and renders upright X-Ray physiology labels for the Bull Sperm Whale. */
+function drawWhaleOrganLabels(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  wx: number,
+  wy: number,
+  inspectZoom = 1
+): void {
+  const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
+  const coolState = (whale.spermacetiCool ?? 0) > 0.5 ? 'Cooled (Dense)' : 'Warm (Buoyant)';
+  const isVertical = Math.abs(Math.sin(whale.angle)) > 0.7;
+
+  const labels = [
+    {
+      organ: projectDiverPoint(whale, wx, wy, 76, -15),
+      slot: isVertical ? { x: wx + 112, y: wy - 84 } : { x: wx + 115, y: wy - 64 },
+      text: `Spermaceti • ${coolState}`,
+      color: (whale.spermacetiCool ?? 0) > 0.5 ? '#5ce1ff' : '#ffd166',
+    },
+    {
+      organ: projectDiverPoint(whale, wx, wy, 10, -5),
+      slot: isVertical ? { x: wx - 114, y: wy - 14 } : { x: wx - 105, y: wy - 64 },
+      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' (Flat)' : ''}`,
+      color: '#ff9ab6',
+    },
+    {
+      organ: projectDiverPoint(whale, wx, wy, 29, 7),
+      slot: isVertical ? { x: wx + 110, y: wy + 24 } : { x: wx + 18, y: wy + 78 },
+      text: `♥ ${Math.round(whale.bpm)} bpm`,
+      color: '#ff5c7c',
+    },
+  ];
+
+  renderLabelPills(ctx, rctx, labels, inspectZoom, wx, wy);
+}
+
+/** Renders the Bull Sperm Whale body, undulating flukes, hinged jaw, and optional X-Ray internal organs. */
+export function drawSpermWhale(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  time: number,
+  xrayMode = true,
+  isSleeping = false,
+  inspectZoom = 1
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(whale.angle);
+  if (whale.facing < 0) ctx.scale(-1, 1);
+  if (whale.upsideDown) ctx.scale(1, -1);
+
+  const scale = whale.scale || 1;
+  ctx.scale(scale, scale);
+
+  const effort = isSleeping || whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (whale.glideFactor ?? 0));
+  const phase = whale.swimPhase ?? time * whale.swimFreq;
+  const tailWag = Math.sin(phase) * 14 * effort;
+  const finWag = 0.05 + (Math.sin(phase + 1.2) * 0.16 - 0.05) * effort;
+
+  if (whale.depth > 220) {
+    rctx.drawGlowSprite(
+      ctx,
+      14,
+      -4,
+      138,
+      56,
+      xrayMode ? 'hero_xray' : 'hero_whale',
+      xrayMode ? 92 : 72,
+      xrayMode ? 232 : 202,
+      255,
+      xrayMode ? 0.36 : 0.3
+    );
+  }
+
+  // Tail peduncle & mighty triangular flukes
+  ctx.save();
+  ctx.translate(-74, 0);
+  ctx.rotate(tailWag * 0.015);
+
+  const bodyGrad = rctx.getCachedGradient(xrayMode ? 'whale_peduncle_xray' : 'whale_peduncle_ext', () => {
+    const g = ctx.createLinearGradient(0, -34, 0, 34);
+    if (xrayMode) {
+      g.addColorStop(0, 'rgba(90, 140, 185, 0.36)');
+      g.addColorStop(0.55, 'rgba(56, 94, 136, 0.28)');
+      g.addColorStop(1, 'rgba(34, 62, 96, 0.36)');
+    } else {
+      g.addColorStop(0, '#3a4f6c');
+      g.addColorStop(0.55, '#2a3a52');
+      g.addColorStop(1, '#1b2638');
+    }
+    return g;
+  });
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(18, -19);
+  ctx.quadraticCurveTo(-24, -14, -64, -5 + tailWag * 0.3);
+  ctx.lineTo(-64, 5 + tailWag * 0.3);
+  ctx.quadraticCurveTo(-24, 15, 18, 17);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(130, 224, 255, 0.55)';
+    ctx.lineWidth = rctx.zoomStroke(1.4);
+    ctx.stroke();
+  }
+
+  ctx.translate(-62, tailWag * 0.32);
+  ctx.fillStyle = xrayMode ? 'rgba(66, 114, 158, 0.45)' : '#25354b';
+  ctx.beginPath();
+  ctx.moveTo(6, 0);
+  ctx.quadraticCurveTo(-10, -28, -30, -38);
+  ctx.quadraticCurveTo(-18, -12, -14, -2);
+  ctx.lineTo(-10, 0);
+  ctx.lineTo(-14, 2);
+  ctx.quadraticCurveTo(-18, 12, -30, 38);
+  ctx.quadraticCurveTo(-10, 28, 6, 0);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(130, 224, 255, 0.55)';
+    ctx.lineWidth = rctx.zoomStroke(1.3);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Main body & iconic boxy spermaceti head
+  const mainGrad = rctx.getCachedGradient(xrayMode ? 'whale_main_xray' : 'whale_main_ext', () => {
+    const g = ctx.createLinearGradient(-70, -40, 110, 36);
+    if (xrayMode) {
+      g.addColorStop(0, 'rgba(68, 112, 160, 0.28)');
+      g.addColorStop(0.45, 'rgba(92, 148, 200, 0.22)');
+      g.addColorStop(0.85, 'rgba(66, 114, 162, 0.26)');
+      g.addColorStop(1, 'rgba(48, 84, 128, 0.32)');
+    } else {
+      g.addColorStop(0, '#374c69');
+      g.addColorStop(0.45, '#4b6384');
+      g.addColorStop(0.85, '#3b506e');
+      g.addColorStop(1, '#293952');
+    }
+    return g;
+  });
+
+  ctx.fillStyle = mainGrad;
+  ctx.beginPath();
+  ctx.moveTo(106, -24);
+  ctx.quadraticCurveTo(96, -37, 68, -36);
+  ctx.quadraticCurveTo(14, -36, -18, -28);
+  ctx.quadraticCurveTo(-34, -36, -48, -24);
+  ctx.quadraticCurveTo(-60, -24, -72, -16);
+  ctx.lineTo(-72, 16);
+  ctx.quadraticCurveTo(-22, 29, 28, 26);
+  ctx.quadraticCurveTo(56, 22, 74, 14);
+  ctx.lineTo(104, 12);
+  ctx.quadraticCurveTo(114, 6, 112, -10);
+  ctx.quadraticCurveTo(112, -20, 106, -24);
+  ctx.closePath();
+  ctx.fill();
+
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = rctx.zoomStroke(2);
+    ctx.stroke();
+  }
+
+  if (rctx.xrayAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawWhaleOrgans(ctx, rctx, whale, time);
+    ctx.restore();
+  }
+  if (rctx.xrayAlpha < 0.98) {
+    ctx.save();
+    ctx.globalAlpha = 1 - rctx.xrayAlpha;
+    ctx.fillStyle = 'rgba(176, 212, 240, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(2, 16, 56, 9, 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Wrinkly skin texture lines
+  ctx.strokeStyle = xrayMode ? 'rgba(155, 226, 255, 0.16)' : 'rgba(20, 32, 50, 0.35)';
+  ctx.lineWidth = rctx.zoomStroke(1.4);
+  for (let i = 0; i < 6; i++) {
+    const wx = -26 + i * 14;
+    ctx.beginPath();
+    ctx.moveTo(wx, -16);
+    ctx.quadraticCurveTo(wx + 4, 0, wx - 2, 14);
+    ctx.stroke();
+  }
+
+  // Colossal squid battle scars on head
+  ctx.strokeStyle = 'rgba(215, 236, 255, 0.45)';
+  ctx.lineWidth = rctx.zoomStroke(1.4);
+  ctx.beginPath();
+  ctx.arc(88, -10, 5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(76, -20, 3.8, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(92, 0);
+  ctx.lineTo(103, -5);
+  ctx.moveTo(89, 5);
+  ctx.lineTo(101, 1);
+  ctx.stroke();
+
+  // Narrow underslung lower jaw
+  ctx.save();
+  ctx.translate(46, 15);
+  ctx.rotate(whale.jawOpen * 0.45);
+  ctx.fillStyle = xrayMode ? 'rgba(54, 92, 134, 0.55)' : '#25354c';
+  ctx.beginPath();
+  ctx.moveTo(0, -3);
+  ctx.lineTo(54, -2);
+  ctx.quadraticCurveTo(58, 4, 48, 7);
+  ctx.lineTo(0, 8);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.6)';
+    ctx.lineWidth = rctx.zoomStroke(1.2);
+    ctx.stroke();
+  }
+
+  if (whale.jawOpen > 0.12) {
+    ctx.fillStyle = '#f8fafc';
+    for (let t = 12; t <= 48; t += 7) {
+      ctx.beginPath();
+      ctx.moveTo(t, -2);
+      ctx.lineTo(t + 2.2, -7);
+      ctx.lineTo(t + 4.4, -2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Eye (peacefully closed curved lid during drift sleep)
+  if (isSleeping) {
+    ctx.strokeStyle = '#0d1524';
+    ctx.lineWidth = rctx.zoomStroke(2.1);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(48, 5, 4.2, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#0d1524';
+    ctx.beginPath();
+    ctx.arc(48, 5, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(49.4, 3.6, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Blowhole (front-left top of boxy nose)
+  ctx.fillStyle = '#142033';
+  ctx.beginPath();
+  ctx.ellipse(98, -28, 4.5, 2.2, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pectoral fin
+  ctx.save();
+  ctx.translate(16, 17);
+  ctx.rotate(0.45 + finWag);
+  ctx.fillStyle = xrayMode ? 'rgba(66, 114, 158, 0.45)' : '#2d405b';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-8, 22, -24, 28);
+  ctx.quadraticCurveTo(-28, 12, -12, -2);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
+    ctx.lineWidth = rctx.zoomStroke(1.2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!isSleeping && (whale.glideFactor ?? 0) > 0.35) {
+    drawGlideSlipstream(ctx, rctx, 96, 36, whale.glideFactor!, time);
+  }
+
+  ctx.restore();
+
+  if (rctx.xrayAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawWhaleOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
+    ctx.restore();
+  }
+}
+
+/** Renders Elephant Seal X-Ray organs: vasoconstricted core blood flow, exhaled lungs, and 6-bpm heart. */
+function drawSealOrgans(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  seal: HeroState,
+  time: number
+): void {
+  const lungVol = seal.lungVolume ?? 0.38;
+  const vaso = seal.vasoconstriction ?? 0;
+
+  // 1. Peripheral Blood Flow (shifts from warm crimson -> icy cool blue when restricted!)
+  const periphColor = rctx.lerpColor([239, 68, 98], [76, 175, 255], vaso);
+  ctx.save();
+  ctx.strokeStyle = periphColor;
+  ctx.globalAlpha = 0.68;
+  ctx.lineWidth = rctx.zoomStroke(2.6 - vaso * 1.1);
+  ctx.beginPath();
+  ctx.moveTo(20, 6);
+  ctx.lineTo(10, 22);
+  ctx.moveTo(-22, 4);
+  ctx.lineTo(-56, 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Core Oxygen-Rich Blood Tank (Heart -> Brain & Spine stays vivid crimson!)
+  const oxyAlpha = 0.4 + (seal.oxygen / 100) * 0.5;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = `rgba(244, 63, 94, ${oxyAlpha * 0.24})`;
+  ctx.lineWidth = rctx.zoomStroke(11);
+  ctx.beginPath();
+  ctx.moveTo(45, -10);
+  ctx.quadraticCurveTo(28, -4, 18, 4);
+  ctx.quadraticCurveTo(-6, -2, -26, -3);
+  ctx.stroke();
+
+  ctx.strokeStyle = `rgba(244, 63, 94, ${oxyAlpha})`;
+  ctx.lineWidth = rctx.zoomStroke(5);
+  ctx.beginPath();
+  ctx.moveTo(45, -10);
+  ctx.quadraticCurveTo(28, -4, 18, 4);
+  ctx.quadraticCurveTo(-6, -2, -26, -3);
+  ctx.stroke();
+
+  // Brain highlight
+  ctx.fillStyle = 'rgba(255, 130, 160, 0.88)';
+  ctx.beginPath();
+  ctx.ellipse(44, -11, 8, 5.5, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 3. Exhaled & Collapsing Lungs
+  ctx.save();
+  const breathPulse = lungVol > 0.5 ? Math.sin(time * 3.2) * 1.2 : 0;
+  const lungH = Math.max(2.6, 11 * lungVol + breathPulse);
+  const lungW = 16 + (1 - lungVol) * 2;
+  const lungY = -4 + (1 - lungVol) * 4;
+  rctx.drawGlowSprite(ctx, 4, lungY, lungW + 8, lungH + 7, 'lung_pink', 255, 118, 152, 0.35);
+  ctx.fillStyle = 'rgba(255, 146, 176, 0.85)';
+  ctx.beginPath();
+  ctx.ellipse(4, lungY, lungW, lungH, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 228, 236, 0.9)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Hinged Ribcage flexing inward
+  ctx.save();
+  ctx.strokeStyle = 'rgba(226, 244, 255, 0.58)';
+  ctx.lineWidth = rctx.zoomStroke(1.4);
+  const ribFlex = (1 - lungVol) * 4.5;
+  for (let r = 0; r < 5; r++) {
+    const rx = -10 + r * 6.5;
+    ctx.beginPath();
+    ctx.moveTo(rx, -15 + ribFlex * 0.35);
+    ctx.quadraticCurveTo(rx - 2, 0, rx + 1, 12 - ribFlex);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 5. Live Beating Heart (drops from 100 bpm -> 6–8 bpm!)
+  ctx.save();
+  const beatPulse = Math.pow(Math.max(0, Math.sin(seal.heartPhase || 0)), 6);
+  const hScale = 1 + beatPulse * 0.38;
+  ctx.translate(22, 6);
+  ctx.scale(hScale, hScale);
+  rctx.drawGlowSprite(ctx, 0, -0.5, 13 + beatPulse * 6, 13 + beatPulse * 6, 'heart_red', 255, 59, 92, 0.5 + beatPulse * 0.25);
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.moveTo(0, 4.5);
+  ctx.bezierCurveTo(-6, 1, -6, -5.5, 0, -2.5);
+  ctx.bezierCurveTo(6, -5.5, 6, 1, 0, 4.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Computes and renders upright X-Ray physiology labels for the Southern Elephant Seal. */
+function drawSealOrganLabels(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  seal: HeroState,
+  sx: number,
+  sy: number,
+  inspectZoom = 1
+): void {
+  const lungPct = Math.round((seal.lungVolume ?? 0.38) * 100);
+  const coreOnly = (seal.vasoconstriction ?? 0) > 0.55;
+  const labels = [
+    {
+      organ: projectDiverPoint(seal, sx, sy, 44, -11),
+      slot: { x: sx + 108, y: sy - 58 },
+      text: coreOnly ? 'Core Blood (Restricted)' : 'Blood: Full Circulation',
+      color: coreOnly ? '#5ce1ff' : '#fb7185',
+    },
+    {
+      organ: projectDiverPoint(seal, sx, sy, 4, -4),
+      slot: { x: sx - 96, y: sy - 58 },
+      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' (Exhaled/Flat)' : ''}`,
+      color: '#ff9ab6',
+    },
+    {
+      organ: projectDiverPoint(seal, sx, sy, 22, 6),
+      slot: { x: sx + 14, y: sy + 68 },
+      text: `♥ ${Math.round(seal.bpm)} bpm`,
+      color: '#ff5c7c',
+    },
+  ];
+  renderLabelPills(ctx, rctx, labels, inspectZoom, sx, sy);
+}
+
+/** Renders the Bull Southern Elephant Seal, proboscis, beaded whiskers, flippers, and optional X-Ray organs. */
+export function drawElephantSeal(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  seal: HeroState,
+  x: number,
+  y: number,
+  time: number,
+  xrayMode: boolean,
+  isSleeping: boolean,
+  inspectZoom = 1
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(seal.angle);
+  if (seal.facing < 0) ctx.scale(-1, 1);
+  if (seal.upsideDown) ctx.scale(1, -1);
+
+  const scale = seal.scale || 1;
+  ctx.scale(scale, scale);
+
+  const effort = isSleeping || seal.swimFreq === 0 ? 0 : Math.max(0, 1 - (seal.glideFactor ?? 0));
+  const phase = seal.swimPhase ?? time * seal.swimFreq;
+  const kick = Math.sin(phase) * 12 * effort;
+  const finBob = 0.06 + (Math.sin(phase + 1.0) * 0.14 - 0.06) * effort;
+
+  if (seal.depth > 220) {
+    rctx.drawGlowSprite(
+      ctx,
+      8,
+      0,
+      96,
+      46,
+      xrayMode ? 'hero_xray' : 'hero_seal',
+      xrayMode ? 92 : 130,
+      xrayMode ? 232 : 210,
+      255,
+      xrayMode ? 0.36 : 0.28
+    );
+  }
+
+  // Rear twin flippers (side-to-side pinniped propulsion!)
+  ctx.save();
+  ctx.translate(-56, 0);
+  ctx.fillStyle = xrayMode ? 'rgba(110, 148, 178, 0.42)' : '#5f5246';
+  ctx.beginPath();
+  ctx.moveTo(4, -7);
+  ctx.quadraticCurveTo(-18, -19 + kick * 0.65, -36, -24 + kick);
+  ctx.quadraticCurveTo(-22, -4 + kick * 0.4, -20, 0 + kick * 0.25);
+  ctx.quadraticCurveTo(-22, 4 + kick * 0.4, -36, 24 + kick);
+  ctx.quadraticCurveTo(-18, 19 + kick * 0.65, 4, 7);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(130, 224, 255, 0.55)';
+    ctx.lineWidth = rctx.zoomStroke(1.3);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Plump bull elephant seal body & bulbous proboscis nose
+  const bodyGrad = rctx.getCachedGradient(xrayMode ? 'seal_body_xray' : 'seal_body_ext', () => {
+    const g = ctx.createLinearGradient(-60, -28, 72, 28);
+    if (xrayMode) {
+      g.addColorStop(0, 'rgba(128, 114, 98, 0.24)');
+      g.addColorStop(0.55, 'rgba(154, 140, 122, 0.20)');
+      g.addColorStop(1, 'rgba(104, 92, 80, 0.28)');
+    } else {
+      g.addColorStop(0, '#6e6052');
+      g.addColorStop(0.5, '#8a7967');
+      g.addColorStop(1, '#5b4e42');
+    }
+    return g;
+  });
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(64, -8);
+  ctx.quadraticCurveTo(78, -14, 78, -2);
+  ctx.quadraticCurveTo(79, 8, 68, 10);
+  ctx.quadraticCurveTo(54, 14, 34, 22);
+  ctx.quadraticCurveTo(-8, 30, -56, 10);
+  ctx.lineTo(-56, -10);
+  ctx.quadraticCurveTo(-10, -28, 32, -22);
+  ctx.quadraticCurveTo(48, -20, 64, -8);
+  ctx.closePath();
+  ctx.fill();
+
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = rctx.zoomStroke(1.9);
+    ctx.stroke();
+  }
+
+  if (rctx.xrayAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawSealOrgans(ctx, rctx, seal, time);
+    ctx.restore();
+  }
+  if (rctx.xrayAlpha < 0.98) {
+    ctx.save();
+    ctx.globalAlpha = 1 - rctx.xrayAlpha;
+    ctx.fillStyle = 'rgba(232, 218, 198, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(-6, 14, 38, 9, 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (seal.jawOpen > 0.08) {
+    ctx.save();
+    ctx.translate(48, 8);
+    ctx.rotate(seal.jawOpen * 0.42);
+    ctx.fillStyle = xrayMode ? 'rgba(90, 82, 74, 0.55)' : '#5b4e42';
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(22, 0);
+    ctx.quadraticCurveTo(22, 6, 0, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (isSleeping) {
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = rctx.zoomStroke(2.2);
+    ctx.beginPath();
+    ctx.arc(49, -6, 4.5, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(49, -6, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#a5f3fc';
+    ctx.beginPath();
+    ctx.arc(50.8, -7.8, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Ultra-sensitive bumpy whiskers (vibrissae) with wake-sensing glow!
+  const wGlow = seal.whiskerGlow || 0;
+  if (wGlow > 0.1) {
+    rctx.drawGlowSprite(ctx, 74, 8, 20, 14, 'cyan_glow', 56, 232, 255, wGlow * 0.45);
+  }
+  ctx.strokeStyle = wGlow > 0.1 ? `rgba(94, 242, 255, ${0.45 + wGlow * 0.55})` : 'rgba(236, 244, 255, 0.68)';
+  ctx.lineWidth = rctx.zoomStroke(wGlow > 0.1 ? 1.8 : 1.1);
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(64, 3 + i * 2.5);
+    ctx.quadraticCurveTo(78, 7 + i * 5, 86, 12 + i * 6);
+    ctx.stroke();
+  }
+
+  // Front pectoral flipper
+  ctx.save();
+  ctx.translate(16, 15);
+  ctx.rotate(0.45 + finBob);
+  ctx.fillStyle = xrayMode ? 'rgba(110, 148, 178, 0.45)' : '#574a3e';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-4, 18, -16, 22);
+  ctx.quadraticCurveTo(-20, 10, -8, -2);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
+    ctx.lineWidth = rctx.zoomStroke(1.2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!isSleeping && (seal.glideFactor ?? 0) > 0.35) {
+    drawGlideSlipstream(ctx, rctx, 68, 28, seal.glideFactor!, time);
+  }
+
+  ctx.restore();
+
+  if (rctx.xrayAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawSealOrganLabels(ctx, rctx, seal, x, y, inspectZoom);
+    ctx.restore();
+  }
+}
+
+/** Renders Weddell Seal X-Ray organs: contracting Spleen O₂ Turbo, exhaled lungs, and bradycardia heart. */
+function drawWeddellOrgans(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  seal: HeroState,
+  time: number
+): void {
+  const lungVol = seal.lungVolume ?? 0.4;
+  const spleenC = seal.spleenContraction ?? 0;
+
+  // 1. Dorsal aorta carrying oxygen-rich red blood cells from spleen -> heart -> brain
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 92, 118, ${0.45 + spleenC * 0.45})`;
+  ctx.lineWidth = rctx.zoomStroke(3.2 + spleenC * 1.4);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-22, 1);
+  ctx.quadraticCurveTo(6, -9, 46, -4);
+  ctx.stroke();
+
+  if (spleenC > 0.12) {
+    for (let i = 0; i < 4; i++) {
+      const t = (time * 0.95 + i * 0.25) % 1;
+      const px = rctx.lerp(-20, 42, t);
+      const py = -5 * Math.sin(t * Math.PI);
+      ctx.fillStyle = `rgba(255, 214, 110, ${0.45 + spleenC * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // 2. Contracting Spleen ("Spleen Turbo" — visibly shrinks as it squeezes RBCs out!)
+  ctx.save();
+  const spleenRx = rctx.lerp(12.5, 6.8, spleenC);
+  const spleenRy = rctx.lerp(6.8, 3.8, spleenC);
+  const spleenGlow = 0.55 + spleenC * 0.45;
+  if (spleenC > 0.3) {
+    rctx.drawGlowSprite(ctx, -22, 2, spleenRx + 10, spleenRy + 8, 'spleen_amber', 255, 168, 76, 0.42 + spleenC * 0.25);
+  } else {
+    rctx.drawGlowSprite(ctx, -22, 2, spleenRx + 8, spleenRy + 7, 'spleen_red', 239, 68, 98, 0.35);
+  }
+  ctx.fillStyle = rctx.lerpColor([192, 48, 76], [255, 148, 76], spleenC);
+  ctx.globalAlpha = spleenGlow;
+  ctx.beginPath();
+  ctx.ellipse(-22, 2, spleenRx, spleenRy, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 224, 150, 0.75)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Collapsible Lungs
+  ctx.save();
+  const lungH = Math.max(2.6, 10.5 * lungVol);
+  ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
+  ctx.strokeStyle = 'rgba(255, 215, 232, 0.78)';
+  ctx.lineWidth = rctx.zoomStroke(1.25);
+  ctx.beginPath();
+  ctx.ellipse(5, -2, 16, lungH, -0.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Beating Heart (75 bpm -> 12–14 bpm bradycardia)
+  ctx.save();
+  const beat = Math.pow(Math.max(0, Math.sin(seal.heartPhase || 0)), 4);
+  const hScale = 1 + beat * 0.28;
+  ctx.translate(22, 5);
+  ctx.scale(hScale, hScale);
+  rctx.drawGlowSprite(ctx, 0, -0.5, 12 + beat * 5, 12 + beat * 5, 'heart_red', 255, 59, 92, 0.48 + beat * 0.24);
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.moveTo(0, 4.2);
+  ctx.bezierCurveTo(-6, 0, -6.5, -5.2, -2.2, -5.2);
+  ctx.bezierCurveTo(-0.4, -5.2, 0, -3.2, 0, -2.2);
+  ctx.bezierCurveTo(0, -3.2, 0.4, -5.2, 2.2, -5.2);
+  ctx.bezierCurveTo(6.5, -5.2, 6, 0, 0, 4.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // 5. Flexible Ribcage arcs
+  ctx.save();
+  ctx.strokeStyle = 'rgba(220, 245, 255, 0.42)';
+  ctx.lineWidth = rctx.zoomStroke(1.15);
+  for (let i = 0; i < 6; i++) {
+    const rx = -8 + i * 5.2;
+    const ribH = Math.max(4, 11.5 * (0.36 + 0.64 * lungVol));
+    ctx.beginPath();
+    ctx.moveTo(rx, -ribH);
+    ctx.quadraticCurveTo(rx + 2, 0, rx - 1, ribH * 0.78);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Computes and renders upright X-Ray physiology labels for the Weddell Seal. */
+function drawWeddellOrganLabels(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  seal: HeroState,
+  x: number,
+  y: number,
+  inspectZoom = 1
+): void {
+  const lungPct = Math.round((seal.lungVolume ?? 0.4) * 100);
+  const spleenPct = Math.round((seal.spleenContraction ?? 0) * 100);
+  const bpm = Math.round(seal.bpm);
+
+  const spleenPt = projectDiverPoint(seal, x, y, -22, 2);
+  const lungPt = projectDiverPoint(seal, x, y, 5, -2);
+  const heartPt = projectDiverPoint(seal, x, y, 22, 5);
+
+  const spleenText =
+    spleenPct >= 45
+      ? `Spleen Turbo (${spleenPct}% • +O₂ Surge)`
+      : 'Spleen Reserve (Ready)';
+  const lungText =
+    lungPct <= 22 ? `Lungs ${lungPct}% (Flat)` : `Lungs ${lungPct}% (Exhaled)`;
+
+  renderLabelPills(
+    ctx,
+    rctx,
+    [
+      {
+        organ: spleenPt,
+        slot: { x: x - 92, y: y - 54 },
+        text: spleenText,
+        color: spleenPct >= 45 ? '#f5b942' : '#ff8fa3',
+      },
+      {
+        organ: lungPt,
+        slot: { x: x + 82, y: y - 54 },
+        text: lungText,
+        color: '#f8a5c2',
+      },
+      {
+        organ: heartPt,
+        slot: { x: x + 8, y: y + 66 },
+        text: `♥ ${bpm} bpm`,
+        color: '#ff6b81',
+      },
+    ],
+    inspectZoom,
+    x,
+    y
+  );
+}
+
+/** Renders the Weddell Seal (Leptonychotes weddellii) with mottled silver coat, X-Ray Spleen Turbo, and sci-fi trill rings. */
+export function drawWeddellSeal(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  seal: HeroState,
+  x: number,
+  y: number,
+  time: number,
+  xrayMode = true,
+  isSleeping = false,
+  inspectZoom = 1
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(seal.angle);
+  if (seal.facing < 0) ctx.scale(-1, 1);
+  if (seal.upsideDown) ctx.scale(1, -1);
+
+  const scale = seal.scale || 1;
+  ctx.scale(scale, scale);
+
+  const effort = isSleeping || seal.swimFreq === 0 ? 0 : Math.max(0, 1 - (seal.glideFactor ?? 0));
+  const phase = seal.swimPhase ?? time * seal.swimFreq;
+  const swim = Math.sin(phase) * 10 * effort;
+  const finBob = 0.04 + (Math.sin(phase + 1.1) * 0.14 - 0.04) * effort;
+
+  if (seal.depth > 180) {
+    rctx.drawGlowSprite(
+      ctx,
+      4,
+      0,
+      86,
+      42,
+      xrayMode ? 'hero_xray' : 'hero_seal',
+      xrayMode ? 92 : 130,
+      xrayMode ? 232 : 214,
+      255,
+      xrayMode ? 0.34 : 0.28
+    );
+  }
+
+  // Twin rear hind flippers
+  ctx.save();
+  ctx.translate(-56, 2);
+  ctx.rotate(swim * 0.017);
+  ctx.fillStyle = xrayMode ? 'rgba(116, 152, 184, 0.44)' : '#445261';
+  ctx.beginPath();
+  ctx.moveTo(0, -5);
+  ctx.quadraticCurveTo(-17, -14, -30, -13);
+  ctx.quadraticCurveTo(-22, -2, -13, 0);
+  ctx.quadraticCurveTo(-22, 4, -29, 13);
+  ctx.quadraticCurveTo(-16, 13, 0, 5);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.6)';
+    ctx.lineWidth = rctx.zoomStroke(1.25);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Sleek fusiform Weddell Seal torso & rounded cat-like head
+  const bodyGrad = rctx.getCachedGradient(xrayMode ? 'weddell_body_xray' : 'weddell_body_ext', () => {
+    const g = ctx.createLinearGradient(0, -24, 0, 24);
+    if (xrayMode) {
+      g.addColorStop(0, 'rgba(118, 158, 192, 0.34)');
+      g.addColorStop(0.55, 'rgba(84, 118, 152, 0.25)');
+      g.addColorStop(1, 'rgba(164, 198, 224, 0.32)');
+    } else {
+      g.addColorStop(0, '#3a4654');
+      g.addColorStop(0.52, '#5a6b7c');
+      g.addColorStop(1, '#bccbd8');
+    }
+    return g;
+  });
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-58, 1);
+  ctx.bezierCurveTo(-40, -18, -8, -24, 24, -19);
+  ctx.bezierCurveTo(42, -16, 56, -13, 64, -7);
+  ctx.quadraticCurveTo(72, -2, 70, 5);
+  ctx.quadraticCurveTo(64, 11, 52, 12);
+  ctx.bezierCurveTo(32, 20, -2, 23, -34, 15);
+  ctx.quadraticCurveTo(-50, 10, -58, 1);
+  ctx.closePath();
+  ctx.fill();
+
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(146, 234, 255, 0.8)';
+    ctx.lineWidth = rctx.zoomStroke(1.85);
+    ctx.stroke();
+  }
+
+  const spots: ReadonlyArray<readonly [number, number, number, number]> = [
+    [-26, -6, 6, 3.2],
+    [-10, -10, 7, 3.6],
+    [8, -7, 6.5, 3.2],
+    [24, -4, 5.5, 2.8],
+    [-18, 6, 6, 3],
+    [2, 8, 7, 3.2],
+    [18, 7, 5.5, 2.6],
+  ];
+  ctx.fillStyle = xrayMode ? 'rgba(216, 242, 255, 0.14)' : 'rgba(226, 242, 255, 0.42)';
+  for (const [sx, sy, rx, ry] of spots) {
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx, ry, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (rctx.xrayAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawWeddellOrgans(ctx, rctx, seal, time);
+    ctx.restore();
+  }
+
+  const trill = seal.trillGlow ?? 0;
+  if (trill > 0.04) {
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const r = 14 + i * 11 + (1 - trill) * 18;
+      ctx.strokeStyle = `rgba(182, 162, 255, ${trill * (0.65 - i * 0.18)})`;
+      ctx.lineWidth = rctx.zoomStroke(1.7);
+      ctx.beginPath();
+      ctx.arc(54, 4, r, -0.7, 0.7);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (seal.jawOpen > 0.08) {
+    ctx.fillStyle = '#5a2232';
+    ctx.beginPath();
+    ctx.ellipse(63, 7, 6, 3.8 * seal.jawOpen, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8fbff';
+    ctx.beginPath();
+    ctx.moveTo(65, 4.2);
+    ctx.lineTo(67.2, 7.6);
+    ctx.lineTo(63.4, 5.2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (isSleeping) {
+    ctx.strokeStyle = 'rgba(224, 246, 255, 0.85)';
+    ctx.lineWidth = rctx.zoomStroke(1.9);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(55, -2.5, 4, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#080e1a';
+    ctx.beginPath();
+    ctx.arc(55, -2.5, 4.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(56.4, -4, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = 'rgba(218, 242, 255, 0.62)';
+  ctx.lineWidth = rctx.zoomStroke(1.05);
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(64, 2 + i * 2);
+    ctx.quadraticCurveTo(74, 4 + i * 3.8, 81, 8 + i * 4.6);
+    ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.translate(18, 13);
+  ctx.rotate(0.42 + finBob);
+  ctx.fillStyle = xrayMode ? 'rgba(116, 152, 184, 0.45)' : '#445261';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-4, 16, -15, 20);
+  ctx.quadraticCurveTo(-18, 9, -7, -2);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
+    ctx.lineWidth = rctx.zoomStroke(1.15);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!isSleeping && (seal.glideFactor ?? 0) > 0.35) {
+    drawGlideSlipstream(ctx, rctx, 64, 23, seal.glideFactor!, time);
+  }
+
+  ctx.restore();
+
+  if (rctx.xrayAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawWeddellOrganLabels(ctx, rctx, seal, x, y, inspectZoom);
+    ctx.restore();
+  }
+}
+
+/** Renders Arctic Narwhal X-Ray organs: 10-million-nerve sensory tusk pulse, melon sonar lens, lungs, and heart. */
+function drawNarwhalOrgans(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  isSleeping: boolean
+): void {
+  const lungVol = whale.lungVolume ?? 1;
+
+  // 1. High-myoglobin crimson dorsal muscle band
+  const oxyAlpha = 0.26 + (whale.oxygen / 100) * 0.48;
+  ctx.save();
+  ctx.strokeStyle = `rgba(239, 68, 98, ${oxyAlpha})`;
+  ctx.lineWidth = rctx.zoomStroke(5.5);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-48, -6);
+  ctx.quadraticCurveTo(-12, -16, 28, -14);
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Echolocation Melon (glows bright cyan when firing 5° laser sonar)
+  ctx.save();
+  const melonGlow = 0.38 + Math.min(0.62, whale.sonarFlash * 0.75);
+  rctx.drawGlowSprite(ctx, 64, -10, 18 + whale.sonarFlash * 8, 12 + whale.sonarFlash * 5, 'cyan_glow', 56, 232, 255, 0.35 + whale.sonarFlash * 0.4);
+  ctx.fillStyle = `rgba(56, 232, 255, ${melonGlow})`;
+  ctx.beginPath();
+  ctx.ellipse(64, -10, 10.5, 6.5, 0.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 3. Unihemispheric Split Brain (highlighted during Half-Brain Ice-Lead Sleep!)
+  if (isSleeping) {
+    const leftAsleep = (whale.sleepHemisphere ?? 'left') === 'left';
+    ctx.save();
+    rctx.drawGlowSprite(
+      ctx,
+      47,
+      -11,
+      10,
+      9,
+      leftAsleep ? 'brain_indigo' : 'cyan_glow',
+      leftAsleep ? 129 : 56,
+      leftAsleep ? 140 : 232,
+      leftAsleep ? 248 : 255,
+      0.52
+    );
+    rctx.drawGlowSprite(
+      ctx,
+      54,
+      -9,
+      10,
+      9,
+      leftAsleep ? 'cyan_glow' : 'brain_indigo',
+      leftAsleep ? 56 : 129,
+      leftAsleep ? 232 : 140,
+      leftAsleep ? 255 : 248,
+      0.52
+    );
+    ctx.fillStyle = leftAsleep ? 'rgba(129, 140, 248, 0.85)' : 'rgba(56, 232, 255, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(47, -11, 5.2, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = leftAsleep ? 'rgba(56, 232, 255, 0.92)' : 'rgba(129, 140, 248, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(54, -9, 5.2, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 4. Collapsible Lungs
+  ctx.save();
+  const lungH = Math.max(2.6, 11.5 * lungVol);
+  ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
+  ctx.strokeStyle = 'rgba(255, 215, 232, 0.78)';
+  ctx.lineWidth = rctx.zoomStroke(1.25);
+  ctx.beginPath();
+  ctx.ellipse(4, -2, 18, lungH, -0.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Beating Heart (60 bpm -> 6 bpm deep-freeze bradycardia)
+  ctx.save();
+  const beat = Math.pow(Math.max(0, Math.sin(whale.heartPhase || 0)), 4);
+  const hScale = 1 + beat * 0.28;
+  ctx.translate(24, 5);
+  ctx.scale(hScale, hScale);
+  rctx.drawGlowSprite(ctx, 0, -0.5, 12 + beat * 5, 12 + beat * 5, 'heart_red', 255, 59, 92, 0.48 + beat * 0.24);
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.moveTo(0, 4.4);
+  ctx.bezierCurveTo(-6, 0, -6.5, -5.2, -2.2, -5.2);
+  ctx.bezierCurveTo(-0.4, -5.2, 0, -3.2, 0, -2.2);
+  ctx.bezierCurveTo(0, -3.2, 0.4, -5.2, 2.2, -5.2);
+  ctx.bezierCurveTo(6.5, -5.2, 6, 0, 0, 4.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Computes and renders upright X-Ray physiology labels for the Arctic Narwhal. */
+function drawNarwhalOrganLabels(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  isSleeping: boolean,
+  inspectZoom = 1
+): void {
+  const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
+  const bpm = Math.round(whale.bpm);
+
+  const tuskPt = projectDiverPoint(whale, x, y, 120, -6);
+  const lungPt = projectDiverPoint(whale, x, y, 4, -2);
+  const heartPt = projectDiverPoint(whale, x, y, 24, 5);
+  const brainPt = projectDiverPoint(whale, x, y, 50, -10);
+
+  const pills = [
+    {
+      organ: tuskPt,
+      slot: { x: x + 128, y: y - 54 },
+      text: (whale.tuskPulse ?? 0) > 0.72 ? 'Tusk-Tap Stun! ⚡' : 'Tusk • 10M Nerves',
+      color: (whale.tuskPulse ?? 0) > 0.72 ? '#f5b942' : '#38e8ff',
+    },
+    {
+      organ: isSleeping ? brainPt : lungPt,
+      slot: { x: x - 86, y: y - 54 },
+      text: isSleeping
+        ? `Half-Brain Sleep (${(whale.sleepHemisphere ?? 'left') === 'left' ? 'L' : 'R'} Resting)`
+        : lungPct <= 22
+          ? `Lungs ${lungPct}% (Flat)`
+          : `Lungs ${lungPct}%`,
+      color: isSleeping ? '#a5b4fc' : '#f8a5c2',
+    },
+    {
+      organ: heartPt,
+      slot: { x: x + 8, y: y + 66 },
+      text: `♥ ${bpm} bpm`,
+      color: '#ff6b81',
+    },
+  ];
+
+  renderLabelPills(ctx, rctx, pills, inspectZoom, x, y);
+}
+
+/** Renders the Arctic Narwhal (Monodon monoceros) with 3m spiraled sensory tusk, no dorsal fin, and X-Ray nerve canal + split-brain sleep. */
+export function drawNarwhal(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  time: number,
+  xrayMode = true,
+  isSleeping = false,
+  inspectZoom = 1
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(whale.angle);
+  if (whale.facing < 0) ctx.scale(-1, 1);
+  if (whale.upsideDown) ctx.scale(1, -1);
+
+  const scale = whale.scale || 1;
+  ctx.scale(scale, scale);
+
+  const effort = isSleeping || whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (whale.glideFactor ?? 0));
+  const phase = whale.swimPhase ?? time * whale.swimFreq;
+  const tailWag = Math.sin(phase) * 12 * effort;
+  const finBob = 0.04 + (Math.sin(phase + 1.1) * 0.14 - 0.04) * effort;
+  const tuskPulse = whale.tuskPulse ?? 0.35;
+
+  if (whale.depth > 200) {
+    rctx.drawGlowSprite(
+      ctx,
+      14,
+      -2,
+      108,
+      44,
+      xrayMode ? 'hero_xray' : 'hero_seal',
+      xrayMode ? 92 : 130,
+      xrayMode ? 232 : 224,
+      255,
+      xrayMode ? 0.36 : 0.3
+    );
+  }
+
+  // Iconic 3-meter spiraled ivory tusk extending from upper-left lip
+  ctx.save();
+  const tuskLen = 96;
+  const tuskGrad = rctx.getCachedGradient(xrayMode ? 'narwhal_tusk_xray' : 'narwhal_tusk_ext', () => {
+    const g = ctx.createLinearGradient(74, -4, 74 + tuskLen, -8);
+    if (xrayMode) {
+      g.addColorStop(0, 'rgba(210, 240, 255, 0.52)');
+      g.addColorStop(1, 'rgba(130, 232, 255, 0.32)');
+    } else {
+      g.addColorStop(0, '#e8e4d8');
+      g.addColorStop(1, '#f8f6ee');
+    }
+    return g;
+  });
+  ctx.fillStyle = tuskGrad;
+  ctx.beginPath();
+  ctx.moveTo(74, -7.5);
+  ctx.lineTo(74 + tuskLen, -6.2);
+  ctx.lineTo(74, -1.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = xrayMode ? 'rgba(146, 234, 255, 0.55)' : 'rgba(120, 114, 98, 0.45)';
+  ctx.lineWidth = rctx.zoomStroke(1.05);
+  for (let sx = 82; sx < 74 + tuskLen - 8; sx += 9) {
+    const frac = (sx - 74) / tuskLen;
+    const halfH = 3.0 * (1 - frac * 0.88);
+    ctx.beginPath();
+    ctx.moveTo(sx, -4.8 - halfH);
+    ctx.lineTo(sx + 4.5, -4.8 + halfH);
+    ctx.stroke();
+  }
+
+  if (rctx.xrayAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    const nerveGlow = 0.5 + 0.5 * Math.sin(time * 5.2) * Math.max(0.4, tuskPulse);
+    ctx.strokeStyle = tuskPulse > 0.72 ? `rgba(245, 185, 66, ${0.26 + nerveGlow * 0.14})` : `rgba(56, 232, 255, ${0.24 + nerveGlow * 0.14})`;
+    ctx.lineWidth = rctx.zoomStroke(5.5);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(64, -4.8);
+    ctx.lineTo(74 + tuskLen * 0.92, -6.1);
+    ctx.stroke();
+
+    ctx.strokeStyle = tuskPulse > 0.72 ? `rgba(245, 185, 66, ${0.7 + nerveGlow * 0.3})` : `rgba(56, 232, 255, ${0.65 + nerveGlow * 0.35})`;
+    ctx.lineWidth = rctx.zoomStroke(1.8);
+    ctx.beginPath();
+    ctx.moveTo(64, -4.8);
+    ctx.lineTo(74 + tuskLen * 0.92, -6.1);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Sweeping horizontal tail flukes
+  ctx.save();
+  ctx.translate(-68, 0);
+  ctx.rotate(tailWag * 0.016);
+  ctx.fillStyle = xrayMode ? 'rgba(116, 158, 194, 0.44)' : '#3d4f63';
+  ctx.beginPath();
+  ctx.moveTo(0, -5);
+  ctx.quadraticCurveTo(-16, -24, -32, -26);
+  ctx.quadraticCurveTo(-24, -8, -14, 0);
+  ctx.quadraticCurveTo(-24, 8, -32, 26);
+  ctx.quadraticCurveTo(-16, 24, 0, 5);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.6)';
+    ctx.lineWidth = rctx.zoomStroke(1.25);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Rounded, dorsal-finless Narwhal torso & bulbous echolocation melon forehead
+  const bodyGrad = rctx.getCachedGradient(xrayMode ? 'narwhal_body_xray' : 'narwhal_body_ext', () => {
+    const g = ctx.createLinearGradient(0, -26, 0, 26);
+    if (xrayMode) {
+      g.addColorStop(0, 'rgba(104, 152, 192, 0.36)');
+      g.addColorStop(0.55, 'rgba(72, 114, 152, 0.26)');
+      g.addColorStop(1, 'rgba(180, 214, 238, 0.32)');
+    } else {
+      g.addColorStop(0, '#3a4b5e');
+      g.addColorStop(0.48, '#6f859c');
+      g.addColorStop(1, '#dce9f4');
+    }
+    return g;
+  });
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-70, 0);
+  ctx.bezierCurveTo(-46, -22, -6, -26, 36, -22);
+  ctx.bezierCurveTo(58, -20, 74, -15, 79, -5);
+  ctx.quadraticCurveTo(81, 5, 70, 11);
+  ctx.bezierCurveTo(46, 21, -2, 24, -44, 14);
+  ctx.quadraticCurveTo(-60, 10, -70, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(146, 234, 255, 0.82)';
+    ctx.lineWidth = rctx.zoomStroke(1.9);
+    ctx.stroke();
+  }
+
+  const mottles: ReadonlyArray<readonly [number, number, number, number]> = [
+    [-32, -8, 6.5, 3],
+    [-14, -12, 7.5, 3.2],
+    [6, -11, 7, 3.4],
+    [26, -9, 6.5, 3],
+    [44, -7, 5.5, 2.6],
+    [-20, 4, 6, 2.6],
+    [8, 6, 7, 2.8],
+  ];
+  ctx.fillStyle = xrayMode ? 'rgba(220, 246, 255, 0.14)' : 'rgba(232, 244, 255, 0.48)';
+  for (const [mx, my, rx, ry] of mottles) {
+    ctx.beginPath();
+    ctx.ellipse(mx, my, rx, ry, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (rctx.xrayAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawNarwhalOrgans(ctx, rctx, whale, isSleeping);
+    ctx.restore();
+  }
+
+  if (isSleeping) {
+    ctx.strokeStyle = 'rgba(224, 246, 255, 0.85)';
+    ctx.lineWidth = rctx.zoomStroke(1.8);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(58, 1.5, 3.6, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#09111f';
+    ctx.beginPath();
+    ctx.arc(58, 1.5, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(59.2, 0.3, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(22, 14);
+  ctx.rotate(0.45 + finBob);
+  ctx.fillStyle = xrayMode ? 'rgba(116, 158, 194, 0.45)' : '#44586e';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-4, 17, -17, 21);
+  ctx.quadraticCurveTo(-20, 10, -8, -2);
+  ctx.closePath();
+  ctx.fill();
+  if (xrayMode) {
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
+    ctx.lineWidth = rctx.zoomStroke(1.15);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!isSleeping && (whale.glideFactor ?? 0) > 0.35) {
+    drawGlideSlipstream(ctx, rctx, 78, 26, whale.glideFactor!, time);
+  }
+
+  ctx.restore();
+
+  if (rctx.xrayAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawNarwhalOrganLabels(ctx, rctx, whale, x, y, isSleeping, inspectZoom);
+    ctx.restore();
+  }
+}
