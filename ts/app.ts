@@ -13,6 +13,7 @@ import {
   computeHeroInspectTargetZoom,
   computeHuntDuration,
   computeHydrostaticPressure,
+  getZoneForDepth,
   stepHeroInspectZoom,
   getDiverInteraction,
   isWildlifeInDiverRegion,
@@ -34,6 +35,7 @@ import {
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer, hitTestScene } from './renderer.js';
 import { fetchChatHealth } from './chatClient.js';
+import type { ChatScreenshot } from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import {
   addPopup,
@@ -236,6 +238,7 @@ export class DeepForagersApp {
       },
       isGeminiEnabled: () => this.geminiEnabled,
       refreshGeminiAvailability: () => this._refreshGeminiAvailability(),
+      captureSceneScreenshot: () => this._captureCanvasScreenshot(),
       getDiscoveredPrey: () => this.discoveredPrey,
       getDiscoveredWildlife: () => this.discoveredWildlife,
       onInspectedCreature: () => {
@@ -401,7 +404,7 @@ export class DeepForagersApp {
       btnInstall: requireElement<HTMLButtonElement>('btn-install'),
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
-      btnNewDive: requireElement<HTMLButtonElement>('btn-new-dive'),
+      btnGeminiFab: requireElement<HTMLButtonElement>('btn-gemini-fab'),
       btnStartAdventure: requireElement<HTMLButtonElement>('btn-start-adventure'),
       btnDiveAgain: requireElement<HTMLButtonElement>('btn-dive-again'),
       btnCloseWelcome: requireElement<HTMLButtonElement>('btn-close-welcome'),
@@ -456,6 +459,7 @@ export class DeepForagersApp {
   private _refreshGeminiAvailability(): void {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       this.geminiEnabled = false;
+      this.dom.btnGeminiFab.classList.add('hidden');
       if (this.overlays.isFactOpen()) {
         this.dom.factAskBar.classList.add('hidden');
       }
@@ -464,6 +468,7 @@ export class DeepForagersApp {
 
     void fetchChatHealth().then((health) => {
       this.geminiEnabled = health.ok && health.geminiEnabled;
+      this.dom.btnGeminiFab.classList.toggle('hidden', !this.geminiEnabled);
       if (this.overlays.isFactOpen()) {
         this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
       }
@@ -635,11 +640,8 @@ export class DeepForagersApp {
       this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
     });
 
-    this.dom.btnNewDive.addEventListener('click', () => {
-      this.audio.init();
-      this._closeExperienceModals();
-      this.started = true;
-      this.startNewTrip('random');
+    this.dom.btnGeminiFab.addEventListener('click', () => {
+      this.overlays.openGeminiDrawer(undefined, this._buildLiveSceneFactData());
     });
 
     this.dom.btnBrand.addEventListener('click', () => {
@@ -915,7 +917,10 @@ export class DeepForagersApp {
           this.dom.btnCloseGuide.click();
         }
       } else if (key === 'r') {
-        this.dom.btnNewDive.click();
+        this.audio.init();
+        this._closeExperienceModals();
+        this.started = true;
+        this.startNewTrip('random');
       } else if (key === 'e') {
         this.audio.init();
         const epOrder: readonly RareEpisodeId[] = ['brinicle', 'hydrothermal', 'whalefall'];
@@ -1708,6 +1713,95 @@ export class DeepForagersApp {
     }
 
     this.clickTrail.recordFrame(nowMs, entries);
+  }
+
+  /** Captures a downscaled JPEG snapshot of `#ocean-canvas` for Turn 1 Gemini visual context. */
+  private _captureCanvasScreenshot(): ChatScreenshot | undefined {
+    const src = this.canvas;
+    if (!src || src.width <= 0 || src.height <= 0) return undefined;
+
+    const maxW = 640;
+    const scale = src.width > maxW ? maxW / src.width : 1;
+    const targetW = Math.max(1, Math.round(src.width * scale));
+    const targetH = Math.max(1, Math.round(src.height * scale));
+
+    try {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = targetW;
+      offscreen.height = targetH;
+      const ctx = offscreen.getContext('2d');
+      if (!ctx) return undefined;
+      ctx.drawImage(src, 0, 0, targetW, targetH);
+      const dataUrl = offscreen.toDataURL('image/jpeg', 0.68);
+      const prefix = 'data:image/jpeg;base64,';
+      if (!dataUrl.startsWith(prefix)) return undefined;
+      const base64 = dataUrl.slice(prefix.length);
+      return base64.length > 0 && base64.length <= 160_000
+        ? { data: base64, mimeType: 'image/jpeg' }
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Builds a live-scene `FactPopupData` snapshot for the bottom-right Gemini button. */
+  private _buildLiveSceneFactData(): import('./ui/controllers.js').FactPopupData {
+    const s = this.state;
+    const spec = getDiverSpec(s.diver);
+    const depthM = Math.max(0, Math.round(s.whale.depth));
+    const zone = getZoneForDepth(depthM);
+
+    if (s.episode) {
+      const epMeta = EPISODE_CATALOG[s.episode.kind];
+      const chTitle = epMeta.chapters[s.episode.chapter] ?? 'Exploring';
+      const featureId =
+        s.episode.kind === 'brinicle'
+          ? 'brinicle_chimney'
+          : s.episode.kind === 'whalefall'
+            ? 'whalefall_reef'
+            : 'black_smoker';
+      return {
+        entityKind: 'scene',
+        entityId: `scene_${s.episode.kind}`,
+        emoji: epMeta.emoji,
+        name: epMeta.title,
+        depthLabel: `${zone.name} • ${depthM} m`,
+        desc: `Right now we're watching ${epMeta.title} (${chTitle}) at ${depthM} m in the ${zone.name} with our ${spec.bioCard.name}. Ask any question about what's happening on screen!`,
+        interaction: epMeta.featureFact.interaction,
+        portraitTarget: { kind: 'episode_feature', featureId },
+      };
+    }
+
+    const totalStops = Math.max(1, s.foragingStops.length);
+    const stopNum = Math.min(totalStops, s.currentStopIndex + 1);
+    let momentText = `gliding through the ${zone.name} at ${depthM} m`;
+    if (s.isSleepDive) {
+      momentText =
+        s.phase === 'SLEEPING'
+          ? `resting in a deep-sea drift sleep at ${depthM} m`
+          : `heading toward a quiet sleep depth around ${s.sleepDepth} m`;
+    } else if (s.phase === 'FORAGING') {
+      momentText = `cruising horizontally in search wiggles at ${depthM} m, scanning for ${s.targetPreyData.name} (hunt ${stopNum} of ${totalStops})`;
+    } else if (s.phase === 'HUNTING') {
+      momentText = `chasing ${s.targetPreyData.name} at ${depthM} m (hunt ${stopNum} of ${totalStops})`;
+    } else if (s.phase === 'DESCENDING' || s.phase === 'FLUKING') {
+      momentText = `diving down through the ${zone.name} toward ${s.targetDepth} m`;
+    } else if (s.phase === 'REPOSITIONING') {
+      momentText = `repositioning to ${s.targetDepth} m for the next prey (${s.targetPreyData.name})`;
+    } else if (s.phase === 'ASCENDING' || s.phase === 'SURFACING') {
+      momentText = 'climbing back toward the polar surface for fresh air';
+    }
+
+    return {
+      entityKind: 'scene',
+      entityId: `scene_${s.diver}`,
+      emoji: spec.bioCard.emoji,
+      name: `Live Dive: ${spec.bioCard.name}`,
+      depthLabel: `${zone.name} • ${depthM} m`,
+      desc: `Our ${spec.bioCard.name} is currently ${momentText}. Ask anything about the dive, the ocean physics, or the creatures around you!`,
+      interaction: spec.bioCard.interaction,
+      portraitTarget: { kind: 'diver', diver: s.diver },
+    };
   }
 
   /** Opens the Fact Card for `preyData`, logs it as discovered in the Field Guide, and plays a chime. */

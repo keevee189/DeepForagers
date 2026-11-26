@@ -270,7 +270,7 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
       assert.equal(trip.preyData.id, 'colossal_squid');
       assert.equal(trip.preyData.type, 'colossal');
       assert.ok(trip.depth >= 1050 && trip.depth <= 2150);
-      assert.ok(trip.stops.length >= 2 && trip.stops.length <= 4);
+      assert.ok(trip.stops.length >= 3 && trip.stops.length <= 4);
       const ids = new Set(trip.stops.map((st) => st.preyData.id));
       assert.equal(ids.size, trip.stops.length, 'each catch in bout must be a distinct prey');
     }
@@ -319,25 +319,25 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
     const typicalTrip = pickRandomTrip('random', 'whale', () => 0.8);
     assert.equal(typicalTrip.preyData.type, 'typical');
     assert.equal(typicalTrip.isSleepDive, false);
-    assert.ok(typicalTrip.stops.length >= 2 && typicalTrip.stops.length <= 4);
+    assert.ok(typicalTrip.stops.length >= 3 && typicalTrip.stops.length <= 4);
 
     // Inject < 0.35 when choosing deep branch (after passing >= 0.18 sleep check)
     let call = 0;
     const colossalTrip = pickRandomTrip('random', 'whale', () => (call++ === 0 ? 0.5 : 0.1));
     assert.equal(colossalTrip.preyData.id, 'colossal_squid');
     assert.equal(colossalTrip.isSleepDive, false);
-    assert.ok(colossalTrip.stops.length >= 2 && colossalTrip.stops.length <= 4);
+    assert.ok(colossalTrip.stops.length >= 3 && colossalTrip.stops.length <= 4);
   });
 
-  it('plans 2–4 distinct prey catches at varied depths with upward surface-approach legs between hunts', () => {
+  it('plans 3–4 distinct prey catches at varied depths with upward surface-approach legs between hunts', () => {
     for (const diver of ['whale', 'seal'] as const) {
       for (const mode of ['typical', 'deep'] as const) {
         for (let i = 0; i < 20; i++) {
           const trip = pickRandomTrip(mode, diver);
           assert.equal(trip.isSleepDive, false);
           assert.ok(
-            trip.stops.length >= 2 && trip.stops.length <= 4,
-            `expected 2-4 hunts for ${diver}/${mode}, got ${trip.stops.length}`
+            trip.stops.length >= 3 && trip.stops.length <= 4,
+            `expected 3-4 hunts for ${diver}/${mode}, got ${trip.stops.length}`
           );
           const uniqueIds = new Set(trip.stops.map((st) => st.preyData.id));
           assert.equal(uniqueIds.size, trip.stops.length, 'must hunt different prey on each catch');

@@ -13,6 +13,7 @@ import {
   splitSpeechChunks,
   type ChatEntityKind,
   type ChatEntitySnapshot,
+  type ChatScreenshot,
   type GeminiChatFontSize,
 } from '../chatContext.js';
 import {
@@ -168,7 +169,7 @@ export interface DomRefs {
   btnInstall: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
-  btnNewDive: HTMLButtonElement;
+  btnGeminiFab: HTMLButtonElement;
   btnStartAdventure: HTMLButtonElement;
   btnDiveAgain: HTMLButtonElement;
   btnCloseWelcome: HTMLButtonElement;
@@ -198,6 +199,7 @@ export interface OverlaysHost {
   setPausedByHeroHover(flag: boolean): void;
   isGeminiEnabled(): boolean;
   refreshGeminiAvailability(): void;
+  captureSceneScreenshot?(): ChatScreenshot | undefined;
   getDiscoveredPrey(): ReadonlySet<string>;
   getDiscoveredWildlife(): ReadonlySet<string>;
   onInspectedCreature(): void;
@@ -651,6 +653,7 @@ export class OverlaysController {
   private pausedByGeminiDrawer = false;
   private activeFactData: FactPopupData | null = null;
   private activeChatSnapshot: ChatEntitySnapshot | null = null;
+  private activeChatScreenshot: ChatScreenshot | null = null;
   private activeInteractionId: string | null = null;
   private chatAbortController: AbortController | null = null;
   private chatStreaming = false;
@@ -794,13 +797,14 @@ export class OverlaysController {
     this.dom.btnExpandGemini.title = expanded ? 'Restore window size' : 'Expand window';
   }
 
-  /** Opens the Gemini Sidekick drawer for the active subject, populates starter chips, and optionally sends `initialQuestion`. */
-  public openGeminiDrawer(initialQuestion?: string): void {
-    if (!this.host.isGeminiEnabled() || !this.activeFactData) return;
+  /** Opens the Gemini Sidekick drawer for the active subject or live scene, populates starter chips, and optionally sends `initialQuestion`. */
+  public openGeminiDrawer(initialQuestion?: string, sceneFactData?: FactPopupData): void {
+    const data = sceneFactData ?? this.activeFactData;
+    if (!this.host.isGeminiEnabled() || !data) return;
 
-    const data = this.activeFactData;
     const snapshot = this._buildChatSnapshot(data);
     this.activeChatSnapshot = snapshot;
+    this.activeChatScreenshot = this.host.captureSceneScreenshot?.() ?? null;
     this.activeInteractionId = null;
     this.chatAbortController?.abort();
     this.chatAbortController = null;
@@ -830,7 +834,7 @@ export class OverlaysController {
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
     this.dom.geminiEntityName.textContent = data.name;
-    this.dom.geminiEntityMeta.textContent = `${snapshot.currentDepthMeters.toLocaleString()} m • ${snapshot.pressureAtm} atm • ${snapshot.tempC.toFixed(1)}°C`;
+    this.dom.geminiEntityMeta.textContent = `${snapshot.currentDepthMeters.toLocaleString()} m • ${snapshot.pressureAtm} atm • ${snapshot.tempC.toFixed(1)}°C${this.activeChatScreenshot ? ' • Live frame attached' : ''}`;
     this.dom.geminiFactSummary.textContent = data.desc;
 
     const chips = getStarterChips(snapshot);
@@ -873,6 +877,7 @@ export class OverlaysController {
     this.setGeminiExpanded(false);
     this.dom.geminiDrawer.classList.add('hidden');
     this.dom.appRoot.classList.remove('gemini-open');
+    this.activeChatScreenshot = null;
     if (resumeIfPaused && this.pausedByGeminiDrawer) {
       this.pausedByGeminiDrawer = false;
       this.host.setPaused(false);
@@ -994,6 +999,10 @@ export class OverlaysController {
         question: cleanQ,
         snapshot: this.activeChatSnapshot,
         previousInteractionId: this.activeInteractionId ?? undefined,
+        screenshot:
+          !this.activeInteractionId && this.activeChatScreenshot
+            ? this.activeChatScreenshot
+            : undefined,
         signal: controller.signal,
         onDelta: (delta) => {
           fullText += delta;

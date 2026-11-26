@@ -360,12 +360,6 @@
             Choose a polar deep-diving champion—from Southern Ocean titans to the Arctic Narwhal—and plunge beneath the sea ice.
           </p>
         </div>
-        <div class="story-actions">
-          <button id="btn-new-dive" class="action-pill" title="Start a new randomized dive (R)">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>
-            <span class="btn-label">New Dive</span>
-          </button>
-        </div>
       </div>
     </section>
 
@@ -658,6 +652,20 @@
         </form>
       </div>
     </div>
+
+    <!-- Bottom-Right Live-Scene Gemini Trigger -->
+    <button
+      type="button"
+      class="gemini-fab hidden"
+      id="btn-gemini-fab"
+      aria-label="Ask Gemini about this ocean scene"
+      title="Ask Gemini Marine Guide"
+    >
+      <svg class="gemini-fab-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/>
+      </svg>
+      <span class="gemini-fab-label">Ask Gemini</span>
+    </button>
 
     <!-- Bottom-Right Context-Aware Gemini Sidekick Drawer -->
     <div class="gemini-drawer hidden" id="gemini-drawer" role="dialog" aria-modal="false" aria-label="Ask Gemini Marine Guide">

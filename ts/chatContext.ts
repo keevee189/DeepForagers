@@ -7,7 +7,7 @@
 import { DIVER_SPECS, VALID_DIVER_SPECIES } from './divers.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
-export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature';
+export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature' | 'scene';
 
 export interface ChatEntitySnapshot {
   entityKind: ChatEntityKind;
@@ -29,10 +29,18 @@ export interface ChatEntitySnapshot {
   flukeEffortPct?: number;
 }
 
+export type ChatScreenshotMimeType = 'image/jpeg' | 'image/webp' | 'image/png';
+
+export interface ChatScreenshot {
+  data: string;
+  mimeType: ChatScreenshotMimeType;
+}
+
 export interface ChatRequestPayload {
   question: string;
   snapshot: ChatEntitySnapshot;
   previousInteractionId?: string;
+  screenshot?: ChatScreenshot;
 }
 
 export type ValidationResult =
@@ -48,7 +56,8 @@ export interface RateLimitCheck {
 export const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
 export const DEFAULT_FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const MAX_QUESTION_LENGTH = 600;
-export const MAX_BODY_BYTES = 8192;
+export const MAX_SCREENSHOT_BASE64_LENGTH = 160_000;
+export const MAX_BODY_BYTES = 196_608;
 
 export interface ModelGenerationConfig {
   thinking_level: 'minimal' | 'low';
@@ -101,6 +110,7 @@ const VALID_ENTITY_KINDS: ReadonlySet<string> = new Set([
   'prey',
   'creature',
   'episode_feature',
+  'scene',
 ]);
 
 const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
@@ -121,10 +131,10 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
     '1. Structure the first reply in a conversation into 2 clear paragraphs separated by a blank line: Paragraph 1 (Brief Scene Intro — 1–2 sentences max) briefly grounds the live subject and moment on screen (depth, pressure, temp, diver, or dive phase) without burying the answer; Paragraph 2 (Direct, Information-Dense Answer) begins immediately after the blank line with a direct, science-rich answer using **bold** highlights for key scientific terms, numbers, or mechanisms. On follow-up turns in the same conversation, jump straight into the direct answer unless live telemetry directly adds to it.',
     '2. Answer EVERY question in the user’s message: if the user asks 3 or more distinct sub-questions in one query, you may add a concise Paragraph 3 so every single sub-question is addressed thoroughly—avoid curt one-liners or long bulleted essays.',
     '3. Pack real marine biology, physiology, and deep-sea physics into your explanation (such as pressure in atmospheres, myoglobin, bradycardia, echolocation, or chemosynthesis), translating extreme numbers into vivid everyday comparisons without talking down to the reader.',
-    '4. Anchor your explanation to the live telemetry and scene on screen right now (depth, pressure, temperature, dive phase, X-Ray physiology, or rare episode) whenever relevant.',
+    '4. Anchor your explanation to the live telemetry and scene on screen right now (depth, pressure, temperature, dive phase, X-Ray physiology, or rare episode) whenever relevant. If a live canvas screenshot is attached, use it to identify visual features the user asks about (such as seafloor glass sponges, sonar arcs, X-Ray organs, or silhouettes), while relying on the telemetry below for exact numbers.',
     '5. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.',
     '',
-    'CURRENT CLICKED SUBJECT:',
+    snapshot.entityKind === 'scene' ? 'CURRENT LIVE OCEAN SCENE:' : 'CURRENT CLICKED SUBJECT:',
     `- Name: ${snapshot.name} (${snapshot.entityKind}, id=${snapshot.entityId})`,
     `- Habitat / Zone: ${snapshot.depthLabel}`,
     `- Exhibit Notes: ${snapshot.description}`,
@@ -190,6 +200,49 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
       'Why do whales prop up weak pod members?',
       'How do Osedax worms eat solid bone?',
       'How can one whale feed the abyss for 50 years?',
+    ];
+  }
+
+  if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'brinicle') {
+      return [
+        'How is this underwater icicle freezing sea stars?',
+        'Why does super-salty brine sink instead of float?',
+        'How does a Weddell Seal survive under thick ice?',
+      ];
+    }
+    if (snapshot.episodeKind === 'hydrothermal') {
+      return [
+        "Why doesn't 380°C vent water boil down here?",
+        'How do animals thrive here without any sunlight?',
+        'What is 241 atmospheres of pressure like?',
+      ];
+    }
+    if (snapshot.episodeKind === 'whalefall') {
+      return [
+        'Why do whales stay beside a fallen pod member?',
+        'How can one whale feed the deep sea for 50 years?',
+        'How do bone-eating Osedax worms dissolve bone?',
+      ];
+    }
+    if (snapshot.phase.toUpperCase().includes('SLEEP')) {
+      return [
+        `How does a ${DIVER_SPECS[snapshot.activeDiver].chatLabel} sleep underwater?`,
+        'Why do marine mammals slow their hearts so much?',
+        'How do they avoid drowning while resting?',
+      ];
+    }
+    if (snapshot.phase.toUpperCase().includes('FORAG') || snapshot.phase.toUpperCase().includes('HUNT')) {
+      return [
+        'Why do divers swim horizontally in wiggles down deep?',
+        `How does a ${DIVER_SPECS[snapshot.activeDiver].chatLabel} find prey in pitch darkness?`,
+        'How does extreme water pressure affect its lungs?',
+      ];
+    }
+    return [
+      `What is happening to the ${DIVER_SPECS[snapshot.activeDiver].chatLabel} right now?`,
+      'How do polar divers handle crushing deep-sea pressure?',
+      'Why does ocean temperature change with depth here?',
     ];
   }
 
@@ -391,11 +444,35 @@ export function validateChatRequest(raw: unknown): ValidationResult {
     validatedSnapshot.flukeEffortPct = flukeEffortPct;
   }
 
+  let screenshot: ChatScreenshot | undefined;
+  if (record.screenshot !== undefined && record.screenshot !== null) {
+    if (typeof record.screenshot !== 'object' || Array.isArray(record.screenshot)) {
+      return { ok: false, error: 'screenshot must be an object.' };
+    }
+    const rawShot = record.screenshot as Record<string, unknown>;
+    const mime = rawShot.mimeType;
+    if (mime !== 'image/jpeg' && mime !== 'image/webp' && mime !== 'image/png') {
+      return { ok: false, error: 'Invalid screenshot.mimeType.' };
+    }
+    if (typeof rawShot.data !== 'string') {
+      return { ok: false, error: 'Missing screenshot.data base64 string.' };
+    }
+    const cleanData = rawShot.data.trim();
+    if (cleanData.length === 0 || cleanData.length > MAX_SCREENSHOT_BASE64_LENGTH) {
+      return { ok: false, error: 'Screenshot payload is empty or too large.' };
+    }
+    if (!/^[A-Za-z0-9+/=]+$/.test(cleanData)) {
+      return { ok: false, error: 'Screenshot data must be valid base64.' };
+    }
+    screenshot = { data: cleanData, mimeType: mime };
+  }
+
   return {
     ok: true,
     data: {
       question,
       previousInteractionId,
+      ...(screenshot ? { screenshot } : {}),
       snapshot: validatedSnapshot,
     },
   };

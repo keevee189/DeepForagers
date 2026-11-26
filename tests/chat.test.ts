@@ -103,6 +103,7 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'brinicle_chimney' }),
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'black_smoker' }),
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'whalefall_reef', episodeKind: 'whalefall' }),
+      makeSnapshot({ entityKind: 'scene', entityId: 'live_scene', phase: 'FORAGING' }),
     ];
 
     for (const snap of scenarios) {
@@ -146,6 +147,24 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       snapshot: { ...makeSnapshot(), entityKind: 'submarine' },
     });
     assert.equal(badKind.ok, false);
+
+    const validShot = validateChatRequest({
+      question: 'What are those blue tubes on the seafloor?',
+      snapshot: makeSnapshot({ entityKind: 'scene', entityId: 'scene_whale' }),
+      screenshot: { data: 'AAAA', mimeType: 'image/jpeg' },
+    });
+    assert.equal(validShot.ok, true);
+    if (validShot.ok) {
+      assert.equal(validShot.data.screenshot?.mimeType, 'image/jpeg');
+      assert.equal(validShot.data.screenshot?.data, 'AAAA');
+    }
+
+    const badMime = validateChatRequest({
+      question: 'What is this?',
+      snapshot: makeSnapshot(),
+      screenshot: { data: 'AAAA', mimeType: 'image/gif' },
+    });
+    assert.equal(badMime.ok, false);
   });
 
   it('enforces sliding-window per-IP rate limits and resets after window expires', () => {

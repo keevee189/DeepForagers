@@ -563,7 +563,7 @@ export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[]
   return PREY_CATALOG.filter((p) => p.region !== 'arctic');
 }
 
-/** Select a randomized trip plan (foraging dives have 2–4 distinct prey catches at varied depths; sleep dives have 0 hunts). */
+/** Select a randomized trip plan (foraging dives have 3–4 distinct prey catches at varied depths; sleep dives have 0 hunts). */
 export function pickRandomTrip(
   mode: DiveMode = 'random',
   diver: DiverSpecies = 'whale',
@@ -589,7 +589,7 @@ export function pickRandomTrip(
     };
   }
 
-  const huntCount = Math.min(4, 2 + Math.floor(rng() * 3));
+  const huntCount = Math.min(4, 3 + Math.floor(rng() * 2));
   const diverTypical =
     diver === 'narwhal'
       ? [...getPreyCatalogForDiver('narwhal')]

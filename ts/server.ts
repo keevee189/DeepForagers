@@ -30,9 +30,16 @@ export interface ChatStreamEvent {
   error?: string;
 }
 
+export type InteractionInputContent =
+  | string
+  | Array<
+      | { type: 'text'; text: string }
+      | { type: 'image'; data: string; mime_type: 'image/jpeg' | 'image/webp' | 'image/png' }
+    >;
+
 export interface InteractionStreamArgs {
   model: string;
-  input: string;
+  input: InteractionInputContent;
   systemInstruction: string;
   previousInteractionId?: string;
   signal: AbortSignal;
@@ -246,6 +253,7 @@ function createDefaultInteractionStream(apiKey: string): InteractionStreamFn {
         model: args.model,
         input: args.input,
         system_instruction: args.systemInstruction,
+        api_version: 'v1beta',
         ...(args.previousInteractionId
           ? { previous_interaction_id: args.previousInteractionId }
           : {}),
@@ -513,11 +521,22 @@ async function handleChat(
       let emittedAnyDelta = false;
       let shouldRetryFallback = false;
       const prevId = validated.data.previousInteractionId;
+      const input =
+        !prevId && validated.data.screenshot
+          ? [
+              { type: 'text' as const, text: validated.data.question },
+              {
+                type: 'image' as const,
+                data: validated.data.screenshot.data,
+                mime_type: validated.data.screenshot.mimeType,
+              },
+            ]
+          : validated.data.question;
 
       try {
         const stream = ctx.interactionRunner({
           model: candidate,
-          input: validated.data.question,
+          input,
           systemInstruction,
           previousInteractionId: prevId,
           signal: abortController.signal,

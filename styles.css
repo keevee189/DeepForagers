@@ -1699,36 +1699,6 @@ html, body {
   color: var(--text-secondary);
 }
 
-.story-actions {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.action-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: rgba(56, 232, 255, 0.14);
-  color: #e8fcff;
-  border: 1px solid rgba(56, 232, 255, 0.4);
-  border-radius: 12px;
-  padding: 9px 13px;
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-.action-pill:hover {
-  transform: translateY(-1px);
-  background: rgba(56, 232, 255, 0.24);
-  border-color: rgba(56, 232, 255, 0.68);
-}
-
 /* ==================== OVERLAYS & MODALS ==================== */
 .overlay {
   position: fixed;
@@ -2467,7 +2437,48 @@ html, body {
   cursor: not-allowed;
 }
 
-/* ==================== GEMINI SIDEKICK DRAWER ==================== */
+/* ==================== GEMINI SIDEKICK FAB & DRAWER ==================== */
+.gemini-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 44;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(92, 225, 255, 0.44);
+  background: linear-gradient(135deg, rgba(13, 35, 58, 0.9), rgba(20, 46, 78, 0.92));
+  color: #e8fcff;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 232, 255, 0.14) inset;
+  backdrop-filter: blur(14px) saturate(140%);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.gemini-fab:hover {
+  transform: translateY(-2px);
+  border-color: rgba(92, 225, 255, 0.78);
+  background: linear-gradient(135deg, rgba(16, 44, 72, 0.95), rgba(26, 58, 96, 0.96));
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 18px rgba(56, 232, 255, 0.25);
+}
+
+.gemini-fab.hidden,
+.app-root.gemini-open .gemini-fab {
+  display: none;
+}
+
+.gemini-fab-icon {
+  width: 17px;
+  height: 17px;
+  color: #5ce1ff;
+  flex-shrink: 0;
+}
+
 .gemini-drawer {
   --gemini-chat-font-size: 11pt;
   position: fixed;
@@ -3361,11 +3372,13 @@ html, body {
     right: 10px;
     bottom: 10px;
   }
-  .story-actions .btn-label {
-    display: none;
+  .gemini-fab {
+    right: 12px;
+    bottom: 12px;
+    padding: 9px 11px;
   }
-  .action-pill {
-    padding: 9px 10px;
+  .gemini-fab-label {
+    display: none;
   }
   .diver-buttons,
   .episode-grid {
