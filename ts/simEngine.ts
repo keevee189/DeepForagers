@@ -1699,6 +1699,7 @@ function updateHunting(
         s.seafloorDepth,
         pxPerMeter
       );
+      // Clamp post-catch benthic cruise pull so shelfReady timeouts from deep water never cause a single-frame depth jump.
       const maxCruiseStep = 55 * dt;
       const rawCruiseStep = (cruiseGuard.maxSafeDepth - w.depth) * Math.min(1, dt * 3.0);
       w.depth += Math.max(-maxCruiseStep, Math.min(maxCruiseStep, rawCruiseStep));
@@ -2175,6 +2176,7 @@ export function stepSimulation(
     runtime.traceSampleTimer += dt;
     if (runtime.traceSampleTimer >= 0.35) {
       runtime.traceSampleTimer = 0;
+      // Downsample older trace points 2:1 to bound sparkline SVG vertices during multi-minute dives.
       if (state.diveTraceDepths.length >= 240) {
         const decimated: number[] = [];
         for (let i = 0; i < state.diveTraceDepths.length; i += 2) {

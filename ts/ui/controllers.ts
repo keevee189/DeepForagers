@@ -26,7 +26,7 @@ import {
   getPreyCatalogForDiver,
   getZoneForDepth,
 } from '../data.js';
-import { DIVER_SPECS } from '../divers.js';
+import { DIVER_SPECS, getDiverSpec } from '../divers.js';
 import {
   EPISODE_CATALOG,
   computeDiveProgress,

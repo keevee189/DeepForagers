@@ -16,7 +16,7 @@
   - **Files**: `ts/simEngine.ts`, `ts/app.ts`, `ts/pwa.ts`, `tests/trajectory.test.ts`
   - **Scope**: Extract dive phase updates into pure `stepSimulation(state, dt)` emitting typed `SimEvent[]`, and test all 4 divers × all dive modes (`0..180 s`) for zero depth teleports, zero seafloor penetrations, and guaranteed `COMPLETE` termination.
 
-- [ ] **12. Coarse-Grained UI, Renderer & Content Split + `ARCHITECTURE.md`**
+- [x] **12. Coarse-Grained UI, Renderer & Content Split + `ARCHITECTURE.md`**
   - **Files**: `ts/app.ts`, `ts/renderer.ts`, `ts/data.ts`, `ts/narrator.ts`, `ts/pwa.ts`, `ARCHITECTURE.md`
   - **Scope**: Split UI controllers, renderer modules (`divers`, table-driven `creatures`, `episodes`), and static content/scripts while keeping total browser modules ≤ ~18 (verified by Item 1's `dist/` precache parity test), and add a concise 1-page `ARCHITECTURE.md` plus inline `"why"` comments in dense blocks.
 

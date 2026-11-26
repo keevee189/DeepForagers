@@ -1,6 +1,6 @@
 # 🐋 DeepForagers — Polar Ocean Explorer
 
-**DeepForagers** is an interactive polar ocean exhibit spanning Earth's frozen extremes—from sea-ice shelves down to abyssal volcanic vents across Antarctic and Arctic oceans—through two experiences: follow four polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Rare Ocean Episodes**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`) and **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`!), alongside **35 discoverable species** in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(Planned future episodes are archived in [plans/FUTURE_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md), and backend endpoints are documented in [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md).)*
+**DeepForagers** is an interactive polar ocean exhibit spanning Earth's frozen extremes—from sea-ice shelves down to abyssal volcanic vents across Antarctic and Arctic oceans—through two experiences: follow four polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Rare Ocean Episodes**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`) and **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`!), alongside **35 discoverable species** in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/FUTURE_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
 
 ---
 
@@ -161,6 +161,7 @@ DeepForagers/
 ├── tsconfig.test.json    # TypeScript config for unit & server tests (tests/ -> dist-test/)
 ├── REQUIREMENTS.md       # Full scientific, ocean-depth, PWA, and animation specification
 ├── README.md             # Setup, build, test, server commands, and shortcuts
+├── ARCHITECTURE.md       # 1-page module map, state machine, and coordinate conventions
 ├── plans/                # API reference, episode roadmaps, and architecture review docs
 │   ├── API.md            # Backend /api/health and SSE /api/chat API documentation
 │   ├── FUTURE_EPISODES.md
@@ -172,9 +173,10 @@ DeepForagers/
 ├── audio/                # Pre-generated Gemini TTS documentary narration (.wav)
 ├── ts/                   # TypeScript source files
 │   ├── types.ts          # Shared interfaces, phase unions, and telemetry types
+│   ├── content.ts        # Pure ocean zones, prey/wildlife catalogs, adaptations & narration scripts
 │   ├── divers.ts         # Exhaustive DIVER_SPECS registry for all 4 polar divers
 │   ├── icons.ts          # Crisp inline SVG icon & diver silhouette library
-│   ├── data.ts           # Prey/wildlife catalogs, depth physics, and trip planner
+│   ├── data.ts           # Pure depth physics, bathymetry slope builder, and randomized trip planner
 │   ├── audio.ts          # Web Audio API synthesizer + master SFX ducking bus
 │   ├── narrator.ts       # Documentary voiceover narrator & cue scheduler
 │   ├── steering.ts       # Marine collision avoidance, orthogonal escape & hazard evasion
@@ -185,8 +187,10 @@ DeepForagers/
 │   ├── chatClient.ts     # Frontend SSE streaming client (/api/health & /api/chat)
 │   ├── pwa.ts            # Pure PWA cache naming & Service Worker route classifier
 │   ├── sw.ts             # Service Worker entry (/sw.js -> dist/sw.js)
-│   ├── renderer.ts       # HTML5 Canvas ocean, creatures, episodes & entity portraits
-│   ├── app.ts            # App controller, PWA lifecycle, UI/HUD & Gemini drawer
+│   ├── renderer.ts       # HTML5 Canvas ocean backdrop, seafloor & entity hit-testing
+│   ├── render/           # Modular canvas renderers (divers, table-driven creatures, episodes)
+│   ├── ui/               # Extracted HUD telemetry & overlay/Gemini drawer controllers
+│   ├── app.ts            # App controller, PWA lifecycle, canvas loop & event orchestration
 │   └── server.ts         # Unified Node.js static asset & Gemini Interactions API proxy server
 ├── dist/                 # Compiled browser & Service Worker ES modules
 ├── dist-server/          # Compiled Node.js server output (gitignored)

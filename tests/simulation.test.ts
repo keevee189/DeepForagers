@@ -1,6 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ClickTrailBuffer, pointToSegmentDistance } from '../ts/hitHistory.js';
+import {
+  OCEAN_ZONES as CONTENT_ZONES,
+  PREY_CATALOG as CONTENT_PREY,
+  WILDLIFE_CATALOG as CONTENT_WILDLIFE,
+  NARRATION_CUES as CONTENT_CUES,
+} from '../ts/content.js';
+import { CREATURE_RENDERERS } from '../ts/render/creatures.js';
 
 import {
   HERO_BIO_CARDS,
@@ -2769,5 +2776,19 @@ describe('DiverSpec Registry (ts/divers.ts)', () => {
         );
       }
     }
+  });
+});
+
+describe('Module Split & Table-Driven Render Registry (ts/content.ts, ts/render/creatures.ts)', () => {
+  it('provides a CREATURE_RENDERERS handler for every kind in WILDLIFE_CATALOG and re-exports content identically', () => {
+    const missingKinds = WILDLIFE_CATALOG
+      .map((w) => w.kind)
+      .filter((kind) => typeof CREATURE_RENDERERS[kind] !== 'function');
+    assert.deepEqual(missingKinds, []);
+
+    assert.equal(OCEAN_ZONES, CONTENT_ZONES);
+    assert.equal(PREY_CATALOG, CONTENT_PREY);
+    assert.equal(WILDLIFE_CATALOG, CONTENT_WILDLIFE);
+    assert.equal(NARRATION_CUES, CONTENT_CUES);
   });
 });
