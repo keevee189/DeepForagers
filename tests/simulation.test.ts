@@ -48,7 +48,7 @@ import {
   computeSealVasoconstriction,
   computeSquidJetCycle,
   computeStrokeAndGlideState,
-  computeTargetBpm,
+  computeWhaleTargetBpm,
   computeTargetLungVolume,
   computeWeddellLungVolume,
   computeWeddellSpleenContraction,
@@ -67,6 +67,7 @@ import {
   isWildlifeInDiverRegion,
   pickRandomTrip,
 } from '../ts/data.js';
+import { DIVER_ORDER, DIVER_SPECS, VALID_DIVER_SPECIES, getDiverSpec } from '../ts/divers.js';
 import { OceanAudio } from '../ts/audio.js';
 import {
   DocumentaryNarrator,
@@ -118,7 +119,7 @@ import type {
   CreatureInstance,
   PreyInstance,
   SimulationState,
-  WhaleState,
+  HeroState,
   WildlifeItem,
 } from '../ts/types.js';
 
@@ -157,9 +158,9 @@ describe('Ocean Zones & Depth Physics', () => {
   });
 
   it('models diving bradycardia (60 bpm at surface -> 13 bpm at 1,000m+)', () => {
-    assert.equal(computeTargetBpm(0), 60);
-    assert.equal(computeTargetBpm(1000), 13);
-    assert.equal(computeTargetBpm(2000), 13);
+    assert.equal(computeWhaleTargetBpm(0), 60);
+    assert.equal(computeWhaleTargetBpm(1000), 13);
+    assert.equal(computeWhaleTargetBpm(2000), 13);
   });
 
   it('builds valid SVG polyline dive-profile coordinates and provides Hero bio cards for both divers', () => {
@@ -680,7 +681,7 @@ describe('Audio Resilience Outside Browser DOM', () => {
   });
 });
 
-function makeTestWhale(overrides: Partial<WhaleState> = {}): WhaleState {
+function makeTestWhale(overrides: Partial<HeroState> = {}): HeroState {
   return {
     x: 600,
     depth: 300,
@@ -1871,7 +1872,7 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
       flashTimer: 0,
       baseSpeed: 70,
     };
-    const farWhale: WhaleState = {
+    const farWhale: HeroState = {
       x: 100,
       depth: 200,
       angle: 0,
@@ -2716,5 +2717,57 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
       badgeTop > lowestBpmPillBottom + 8,
       `Expected badge top (${badgeTop}) cleanly below bpm pill bottom (${lowestBpmPillBottom})`
     );
+  });
+});
+
+describe('DiverSpec Registry (ts/divers.ts)', () => {
+  it('defines exhaustive specs for every diver in DIVER_ORDER with valid envelopes and narration cues', () => {
+    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal']);
+    assert.equal(VALID_DIVER_SPECIES.size, DIVER_ORDER.length);
+
+    for (const id of DIVER_ORDER) {
+      const spec = getDiverSpec(id);
+      assert.equal(spec.id, id);
+      assert.ok(VALID_DIVER_SPECIES.has(id));
+      assert.ok(spec.baseScale > 0);
+      assert.ok(spec.steeringEnvelope.baseRx > 0 && spec.steeringEnvelope.baseRy > 0);
+      assert.ok(spec.hitTestEnvelope.rx > 0 && spec.hitTestEnvelope.ry > 0);
+      assert.ok(spec.hoverHalo.rx > 0 && spec.hoverHalo.ry > 0);
+      assert.equal(spec.starterChips.length, 3);
+      assert.ok(spec.descentMilestones.length >= 4);
+
+      assert.ok(NARRATION_CUES[spec.narration.launchCue], `Missing launch cue for ${id}`);
+      assert.ok(NARRATION_CUES[spec.narration.sleepCue], `Missing sleep cue for ${id}`);
+      assert.ok(NARRATION_CUES[spec.narration.returnCue], `Missing return cue for ${id}`);
+      assert.ok(NARRATION_CUES[spec.narration.huntCue.pelagic], `Missing pelagic cue for ${id}`);
+      assert.ok(NARRATION_CUES[spec.narration.huntCue.benthic], `Missing benthic cue for ${id}`);
+      for (const cueId of Object.values(spec.narration.milestoneCues)) {
+        assert.ok(NARRATION_CUES[cueId], `Missing milestone cue ${cueId} for ${id}`);
+      }
+    }
+  });
+
+  it('keeps DIVER_SPECS in parity with physiology helpers, offsets, bio cards, and narration cue selectors', () => {
+    assert.equal(DIVER_SPECS.whale.computeTargetBpm(1000), computeWhaleTargetBpm(1000));
+    assert.equal(DIVER_SPECS.seal.computeTargetBpm(600), computeSealTargetBpm(600));
+    assert.equal(DIVER_SPECS.weddell.computeTargetBpm(400), computeWeddellTargetBpm(400));
+    assert.equal(DIVER_SPECS.narwhal.computeTargetBpm(1400), computeNarwhalTargetBpm(1400));
+
+    for (const id of DIVER_ORDER) {
+      const spec = DIVER_SPECS[id];
+      assert.equal(getNegativeBuoyancyThreshold(id), spec.negativeBuoyancyThresholdM);
+      assert.equal(getDiverMouthOffset(id), spec.mouthOffsetPx);
+      assert.equal(
+        getDiverBellyClearanceMeters(id, 1, 4.5),
+        spec.bellyClearancePx / 4.5
+      );
+      assert.deepEqual(HERO_BIO_CARDS[id], spec.bioCard);
+      for (const m of spec.descentMilestones) {
+        assert.equal(
+          getDescentMilestoneCueId(id, m.depth),
+          spec.narration.milestoneCues[m.depth] ?? null
+        );
+      }
+    }
   });
 });

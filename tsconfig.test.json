@@ -17,6 +17,7 @@
   },
   "include": [
     "ts/types.ts",
+    "ts/divers.ts",
     "ts/icons.ts",
     "ts/data.ts",
     "ts/audio.ts",

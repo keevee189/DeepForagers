@@ -8,7 +8,7 @@
 
 ## Tier 4 — Large / Overnight Jobs
 
-- [ ] **10. `DiverSpec` Registry (`ts/divers.ts`) + Legacy Naming Cleanup**
+- [x] **10. `DiverSpec` Registry (`ts/divers.ts`) + Legacy Naming Cleanup**
   - **Files**: `ts/divers.ts`, `ts/types.ts`, `ts/app.ts`, `ts/data.ts`, `ts/renderer.ts`, `ts/narrator.ts`, `ts/pwa.ts`
   - **Scope**: Consolidate ~280 scattered `isSeal / isWeddell / isNarwhal` branches into `DIVER_SPECS: Record<DiverSpecies, DiverSpec>`; rename `WhaleState` → `HeroState`, `SpermWhaleApp` → `DeepForagersApp`, and `computeTargetBpm` → `computeWhaleTargetBpm`.
 

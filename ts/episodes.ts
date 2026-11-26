@@ -4,6 +4,7 @@
  * All functions are deterministic and DOM-free so they can be unit-tested directly in Node.
  */
 
+import { DIVER_SPECS } from './divers.js';
 import type {
   BrinicleState,
   DivePhase,
@@ -583,24 +584,24 @@ export function computeDiveProgress(input: DiveProgressInput): EpisodeProgressSn
     totalStops,
   } = input;
 
+  const spec = DIVER_SPECS[diver];
   let fraction = 0;
   if (phase === 'IDLE') {
     fraction = 0;
   } else if (phase === 'COMPLETE') {
     fraction = 1;
   } else if (phase === 'BREACHING') {
-    const dur = diver === 'seal' ? 2.2 : 3.8;
-    fraction = 0.05 * clamp01(phaseTimer / dur);
+    fraction = 0.05 * clamp01(phaseTimer / spec.kinematics.breachDurationSec);
   } else if (phase === 'BREATHING') {
-    const skipsBreaching =
-      (isSleepDive && diver === 'whale') || diver === 'weddell' || diver === 'narwhal';
+    const skipsBreaching = !spec.breachesAtStart || (isSleepDive && spec.calmSleepStart);
     const start = skipsBreaching ? 0 : 0.05;
-    const isCalmSleep = isSleepDive && diver !== 'seal';
-    const dur = diver === 'seal' || diver === 'weddell' ? 4.4 : isCalmSleep ? 3.4 : 5.2;
+    const isCalmSleep = isSleepDive && spec.calmSleepStart;
+    const dur = isCalmSleep
+      ? spec.kinematics.calmSleepBreathingDurationSec
+      : spec.kinematics.breathingDurationSec;
     fraction = start + (0.12 - start) * clamp01(phaseTimer / dur);
   } else if (phase === 'FLUKING') {
-    const dur = diver === 'seal' ? 2.1 : 2.5;
-    fraction = 0.12 + 0.04 * clamp01(phaseTimer / dur);
+    fraction = 0.12 + 0.04 * clamp01(phaseTimer / spec.kinematics.flukingDurationSec);
   } else if (phase === 'DESCENDING') {
     const goalDepth = Math.max(
       10,
@@ -608,9 +609,7 @@ export function computeDiveProgress(input: DiveProgressInput): EpisodeProgressSn
     );
     fraction = 0.16 + 0.26 * clamp01(depth / goalDepth);
   } else if (phase === 'SLEEPING') {
-    const sleepDur =
-      diver === 'narwhal' ? 5.6 : diver === 'weddell' ? 5.2 : diver === 'seal' ? 5.5 : 6.5;
-    fraction = 0.42 + 0.38 * clamp01(phaseTimer / sleepDur);
+    fraction = 0.42 + 0.38 * clamp01(phaseTimer / spec.kinematics.sleepDurationSec);
   } else if (phase === 'REPOSITIONING' || phase === 'HUNTING') {
     const stopCount = Math.max(1, totalStops);
     const stopIdx = Math.min(stopCount - 1, Math.max(0, currentStopIndex));

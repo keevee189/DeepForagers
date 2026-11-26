@@ -5,13 +5,14 @@
  */
 
 import { OPEN_OCEAN_TRENCH_DEPTH, computeBathymetryBaseDepthAtX } from './data.js';
+import { DIVER_SPECS } from './divers.js';
 import type {
   BathymetryNode,
   CreatureInstance,
   DiverSpecies,
   EpisodeHazard,
+  HeroState,
   PreyInstance,
-  WhaleState,
   WildlifeItem,
   WildlifeKind,
 } from './types.js';
@@ -40,7 +41,7 @@ export interface AvoidanceContext {
   dt: number;
   pxPerMeter: number;
   diver: DiverSpecies;
-  whale: WhaleState;
+  whale: HeroState;
   prey: PreyInstance | null;
   seafloorDepth: number | null;
   bathymetry?: readonly BathymetryNode[] | null;
@@ -184,19 +185,13 @@ export function getSpeciesTemperament(kind: WildlifeKind): SpeciesTemperament {
 /** Returns unpadded elliptical body half-width `baseRx` in pixels for the active hero diver species. */
 function getHeroBaseRx(diver: DiverSpecies, scaleValue: number): number {
   const scale = scaleValue || 1;
-  if (diver === 'narwhal') return 135 * scale;
-  if (diver === 'seal') return 88 * scale;
-  if (diver === 'weddell') return 80 * scale;
-  return 128 * scale;
+  return DIVER_SPECS[diver].steeringEnvelope.baseRx * scale;
 }
 
 /** Returns unpadded elliptical body half-height `baseRy` in pixels for the active hero diver species. */
 function getHeroBaseRy(diver: DiverSpecies, scaleValue: number): number {
   const scale = scaleValue || 1;
-  if (diver === 'narwhal') return 40 * scale;
-  if (diver === 'seal') return 38 * scale;
-  if (diver === 'weddell') return 34 * scale;
-  return 48 * scale;
+  return DIVER_SPECS[diver].steeringEnvelope.baseRy * scale;
 }
 
 /** Populates `out` with the pixel-space elliptical envelope for an ambient wildlife creature. */
@@ -224,7 +219,7 @@ export function getCreatureEnvelope(
 function fillHeroEnvelope(
   out: BoundingEllipse,
   diver: DiverSpecies,
-  whale: Pick<WhaleState, 'x' | 'depth' | 'angle' | 'scale'>,
+  whale: Pick<HeroState, 'x' | 'depth' | 'angle' | 'scale'>,
   pxPerMeter: number
 ): BoundingEllipse {
   const baseRx = getHeroBaseRx(diver, whale.scale);
@@ -242,7 +237,7 @@ function fillHeroEnvelope(
 /** Rotation-aware pixel-space elliptical envelope for the active Hero Diver. */
 export function getHeroEnvelope(
   diver: DiverSpecies,
-  whale: Pick<WhaleState, 'x' | 'depth' | 'angle' | 'scale'>,
+  whale: Pick<HeroState, 'x' | 'depth' | 'angle' | 'scale'>,
   pxPerMeter: number
 ): BoundingEllipse {
   return fillHeroEnvelope({ x: 0, yPx: 0, rx: 0, ry: 0 }, diver, whale, pxPerMeter);
@@ -761,7 +756,7 @@ export function applyOrthogonalStartleImpulse(
   const motion = computeHeroMotionFrame(ctx);
   const env = getCreatureEnvelope(creature, ctx.pxPerMeter);
   const heroEnv = getHeroEnvelope(ctx.diver, ctx.whale, ctx.pxPerMeter);
-  const minSafeDepth = ctx.diver === 'weddell' || ctx.diver === 'narwhal' ? 8 : 4.5;
+  const minSafeDepth = DIVER_SPECS[ctx.diver].minSafeCeilingDepth;
 
   if (creature.data.kind === 'sea_spider' && ctx.seafloorDepth !== null) {
     const impactX =
@@ -1296,7 +1291,7 @@ export function applyMarineCollisionAvoidance(
   const dt = Math.min(0.05, Math.max(0, ctx.dt));
   if (dt <= 0) return;
 
-  const minSafeDepth = ctx.diver === 'weddell' || ctx.diver === 'narwhal' ? 8 : 4.5;
+  const minSafeDepth = DIVER_SPECS[ctx.diver].minSafeCeilingDepth;
   prepareAvoidanceScratch(n);
   for (let i = 0; i < n; i++) {
     fillCreatureEnvelope(_scratchEnvs[i], creatures[i], ctx.pxPerMeter);

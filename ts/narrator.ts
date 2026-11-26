@@ -4,53 +4,12 @@
  * available, with seamless offline Web Speech API fallback, anti-queue pacing, and SFX ducking.
  */
 
-import type { DiverSpecies } from './types.js';
+import { DIVER_SPECS } from './divers.js';
+import type { DiverSpecies, NarrationCueId } from './types.js';
+
+export type { NarrationCueId };
 
 export type NarrationPriority = 'major' | 'standard';
-
-export type NarrationCueId =
-  | 'brinicle_ch0'
-  | 'brinicle_ch1'
-  | 'brinicle_ch2'
-  | 'brinicle_ch3'
-  | 'hydrothermal_ch0'
-  | 'hydrothermal_ch1'
-  | 'hydrothermal_ch2'
-  | 'hydrothermal_ch3'
-  | 'whalefall_ch0'
-  | 'whalefall_ch1'
-  | 'whalefall_ch2'
-  | 'whalefall_ch3'
-  | 'launch_whale'
-  | 'launch_seal'
-  | 'launch_weddell'
-  | 'launch_narwhal'
-  | 'adapt_whale_lungs'
-  | 'adapt_whale_spermaceti'
-  | 'adapt_whale_midnight'
-  | 'adapt_seal_vaso'
-  | 'adapt_seal_bradycardia'
-  | 'adapt_seal_record'
-  | 'adapt_weddell_spleen'
-  | 'adapt_weddell_trill'
-  | 'adapt_narwhal_sonar'
-  | 'adapt_narwhal_tusk'
-  | 'sleep_whale'
-  | 'sleep_seal'
-  | 'sleep_weddell'
-  | 'sleep_narwhal'
-  | 'hunt_colossal'
-  | 'hunt_whale_pelagic'
-  | 'hunt_whale_benthic'
-  | 'hunt_seal_pelagic'
-  | 'hunt_seal_benthic'
-  | 'hunt_weddell_ice'
-  | 'hunt_narwhal_trench'
-  | 'return_whale'
-  | 'return_seal'
-  | 'return_weddell'
-  | 'return_narwhal'
-  | 'return_sleep';
 
 export interface NarrationCue {
   id: NarrationCueId;
@@ -357,21 +316,13 @@ export function getHuntCueId(
   habitat: 'pelagic' | 'benthic'
 ): NarrationCueId {
   if (preyId === 'colossal_squid') return 'hunt_colossal';
-  if (diver === 'narwhal') return 'hunt_narwhal_trench';
-  if (diver === 'weddell') return 'hunt_weddell_ice';
-  if (diver === 'seal') {
-    return habitat === 'benthic' ? 'hunt_seal_benthic' : 'hunt_seal_pelagic';
-  }
-  return habitat === 'benthic' ? 'hunt_whale_benthic' : 'hunt_whale_pelagic';
+  return DIVER_SPECS[diver].narration.huntCue[habitat];
 }
 
 /** Maps a diver + dive type to its species-unique surfacing & recovery narration cue. */
 export function getReturnCueId(diver: DiverSpecies, isSleepDive: boolean): NarrationCueId {
   if (isSleepDive) return 'return_sleep';
-  if (diver === 'seal') return 'return_seal';
-  if (diver === 'weddell') return 'return_weddell';
-  if (diver === 'narwhal') return 'return_narwhal';
-  return 'return_whale';
+  return DIVER_SPECS[diver].narration.returnCue;
 }
 
 /** Maps a diver + descent milestone depth to its optional documentary narration cue. */
@@ -379,29 +330,7 @@ export function getDescentMilestoneCueId(
   diver: DiverSpecies,
   milestoneDepth: number
 ): NarrationCueId | null {
-  if (diver === 'whale') {
-    if (milestoneDepth === 100) return 'adapt_whale_lungs';
-    if (milestoneDepth === 250) return 'adapt_whale_spermaceti';
-    if (milestoneDepth === 1000) return 'adapt_whale_midnight';
-    return null;
-  }
-  if (diver === 'seal') {
-    if (milestoneDepth === 120) return 'adapt_seal_vaso';
-    if (milestoneDepth === 225) return 'adapt_seal_bradycardia';
-    if (milestoneDepth === 1015) return 'adapt_seal_record';
-    return null;
-  }
-  if (diver === 'weddell') {
-    if (milestoneDepth === 105) return 'adapt_weddell_spleen';
-    if (milestoneDepth === 210) return 'adapt_weddell_trill';
-    return null;
-  }
-  if (diver === 'narwhal') {
-    if (milestoneDepth === 160) return 'adapt_narwhal_sonar';
-    if (milestoneDepth === 520) return 'adapt_narwhal_tusk';
-    return null;
-  }
-  return null;
+  return DIVER_SPECS[diver].narration.milestoneCues[milestoneDepth] ?? null;
 }
 
 /**

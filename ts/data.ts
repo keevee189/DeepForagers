@@ -5,6 +5,7 @@
  * All depths are in meters (`m`), pressures in atmospheres (`atm`), and temperatures in `°C`.
  */
 
+import { DIVER_SPECS } from './divers.js';
 import type {
   BathymetryNode,
   BenthicDiverTarget,
@@ -89,7 +90,7 @@ export function computeOceanTemperature(depthMeters: number): number {
   return Number((-1.3 + ratio * 2.4).toFixed(1));
 }
 
-/** Hero diver profile cards displayed when clicking the active Sperm Whale or Elephant Seal on canvas. */
+/** Hero diver profile cards displayed when clicking the active diver on canvas. */
 export const HERO_BIO_CARDS: Record<
   DiverSpecies,
   {
@@ -100,42 +101,10 @@ export const HERO_BIO_CARDS: Record<
     interaction: string;
   }
 > = {
-  whale: {
-    emoji: '🐋',
-    name: 'Bull Sperm Whale (Physeter macrocephalus)',
-    subtitle: '17 m • ~45 tons • 2,150 m Max Dive',
-    description:
-      'Largest toothed predator on Earth! His giant boxy head holds tons of waxy spermaceti oil for buoyancy and focusing booming 230 dB echolocation clicks, while dark-red myoglobin muscles store huge oxygen reserves.',
-    interaction:
-      'Forages across 2–4 distinct prey layers (toothfish, squids, skates, grenadiers) down past 2,000 m, or pauses vertically head-up at 14–20 m for silent pod drift-sleep!',
-  },
-  seal: {
-    emoji: '🦭',
-    name: 'Bull Southern Elephant Seal (Mirounga leonina)',
-    subtitle: '4.5–5 m • ~3 tons • 2,388 m Record Dive',
-    description:
-      'The deepest-diving seal on Earth! He exhales before diving so nitrogen stays out of his lungs, packs oxygen into ~20% body-weight blood, restricts peripheral blood flow, and drops his heart rate down to 6–8 bpm!',
-    interaction:
-      'Hunts 2–4 benthic shelf fish & midwater squids using bumpy hydrodynamic whiskers, and performs dedicated ~30-minute upside-down REM Sleep Spirals around ~300 m!',
-  },
-  weddell: {
-    emoji: '🦭',
-    name: 'Weddell Seal (Leptonychotes weddellii)',
-    subtitle: '3 m • ~450 kg • 723 m Under-Ice Record',
-    description:
-      'The southernmost mammal on Earth! Weddell seals live year-round beneath solid Antarctic fast ice, sawing breathing holes open with their upper canine teeth and squeezing their spleen like a sponge to inject fresh oxygen-rich red blood cells mid-dive!',
-    interaction:
-      'Blows streams of bubbles into icy crevices to flush out Antarctic silverfish and giant toothfish, sings sci-fi laser-beam underwater trills, and takes peaceful float naps right beneath glowing ice breathing holes!',
-  },
-  narwhal: {
-    emoji: '🦄',
-    name: 'Arctic Narwhal (Monodon monoceros)',
-    subtitle: '4.5–5 m + 3 m Tusk • ~1.6 tons • 1,800 m Winter Dive',
-    description:
-      'The "Unicorn of the Sea" — an Arctic deep-diving toothed whale with no dorsal fin so it can glide smoothly beneath winter pack ice! Its iconic spiraled tusk is an inside-out tooth packed with ~10 million nerve endings that sense water salinity, temperature, and pressure.',
-    interaction:
-      'Scans pitch-black Baffin Bay trenches with the narrowest (5°) laser-beam sonar on Earth, taps & stuns Arctic cod with its tusk before vacuum-suctioning them whole, and sleeps with one brain hemisphere at a time beneath shifting ice leads!',
-  },
+  whale: DIVER_SPECS.whale.bioCard,
+  seal: DIVER_SPECS.seal.bioCard,
+  weddell: DIVER_SPECS.weddell.bioCard,
+  narwhal: DIVER_SPECS.narwhal.bioCard,
 };
 
 /**
@@ -165,26 +134,22 @@ export function buildDiveProfilePoints(
 
 /** Boyle's-law inspired lung volume fraction (1.0 at 0 m -> 0.15 compressed flat past 200 m). */
 export function computeTargetLungVolume(depthMeters: number): number {
-  return Math.max(0.15, 1 / (1 + Math.max(0, depthMeters) / 42));
+  return DIVER_SPECS.whale.computeLungVolume(depthMeters, false);
 }
 
 /** Sperm whale bradycardia heart rate (60 bpm at surface -> ~13 bpm at 1,000 m+). */
-export function computeTargetBpm(depthMeters: number): number {
-  const depthRatio = Math.min(1, Math.max(0, depthMeters) / 1000);
-  return 60 - depthRatio * 47;
+export function computeWhaleTargetBpm(depthMeters: number): number {
+  return DIVER_SPECS.whale.computeTargetBpm(depthMeters);
 }
 
 /** Elephant seal lung volume: exhales to ~38% right before diving, collapsing to ~10% past 200 m. */
 export function computeSealLungVolume(depthMeters: number, exhaled = true): number {
-  const base = exhaled ? 0.38 : 1.0;
-  return Math.max(0.1, base / (1 + Math.max(0, depthMeters) / 48));
+  return DIVER_SPECS.seal.computeLungVolume(depthMeters, exhaled);
 }
 
 /** Elephant seal extreme bradycardia: ~100 bpm at surface -> ~8 bpm at depth (~6 bpm during Sleep Spiral). */
 export function computeSealTargetBpm(depthMeters: number, sleeping = false): number {
-  if (sleeping) return 6;
-  const depthRatio = Math.min(1, Math.max(0, depthMeters) / 600);
-  return 100 - depthRatio * 92;
+  return DIVER_SPECS.seal.computeTargetBpm(depthMeters, { sleeping });
 }
 
 /** Peripheral vasoconstriction (0 = normal blood flow, 1 = core-only blood flow to brain & heart). */
@@ -194,10 +159,7 @@ export function computeSealVasoconstriction(depthMeters: number): number {
 
 /** Weddell seal exhaled lung collapse: exhales ~50% at breathing hole -> ~12% flat by 100m. */
 export function computeWeddellLungVolume(depthMeters: number, exhaled: boolean): number {
-  if (!exhaled && depthMeters <= 3) return 1.0;
-  const startVol = exhaled ? 0.45 : 0.92;
-  const collapseRatio = Math.min(1, Math.max(0, depthMeters) / 110);
-  return Math.max(0.12, startVol - collapseRatio * (startVol - 0.12));
+  return DIVER_SPECS.weddell.computeLungVolume(depthMeters, exhaled);
 }
 
 /** Weddell seal diving bradycardia: ~75 bpm at breathing hole -> ~14 bpm at depth (~12 bpm during float nap). */
@@ -206,10 +168,7 @@ export function computeWeddellTargetBpm(
   sleeping = false,
   chasing = false
 ): number {
-  if (sleeping) return 12;
-  const depthRatio = Math.min(1, Math.max(0, depthMeters) / 380);
-  const base = 75 - depthRatio * 61;
-  return chasing ? Math.min(34, base + 10) : base;
+  return DIVER_SPECS.weddell.computeTargetBpm(depthMeters, { sleeping, chasing });
 }
 
 /**
@@ -238,10 +197,7 @@ export function computeNarwhalTargetBpm(
   sleeping = false,
   chasing = false
 ): number {
-  if (sleeping) return 14;
-  const depthRatio = Math.min(1, Math.max(0, depthMeters) / 1400);
-  const base = 60 - depthRatio * 54;
-  return chasing ? Math.min(24, base + 8) : base;
+  return DIVER_SPECS.narwhal.computeTargetBpm(depthMeters, { sleeping, chasing });
 }
 
 /** Narwhal 5° surgical laser-beam echolocation (narrowest sonar beam of any animal!). */
@@ -299,17 +255,7 @@ export interface StrokeAndGlideInput {
  * Exhaling seals become negatively buoyant shallower than full-breath cetaceans.
  */
 export function getNegativeBuoyancyThreshold(diver: DiverSpecies): number {
-  switch (diver) {
-    case 'seal':
-      return 75;
-    case 'weddell':
-      return 85;
-    case 'narwhal':
-      return 100;
-    case 'whale':
-    default:
-      return 110;
-  }
+  return DIVER_SPECS[diver].negativeBuoyancyThresholdM;
 }
 
 /**
@@ -360,13 +306,12 @@ export function computeOxygenDrainPerSec(
   isChasing: boolean,
   glideFactor = 0
 ): number {
-  const baselineBpm = diver === 'seal' ? 100 : diver === 'weddell' ? 75 : 60;
-  const metabRatio = Math.max(0.12, Math.min(1, bpm / baselineBpm));
+  const spec = DIVER_SPECS[diver];
+  const metabRatio = Math.max(0.12, Math.min(1, bpm / spec.surfaceBpm));
   const activityBoost = isSleeping ? 0.32 : isChasing ? 1.45 : 1.0;
-  const baseRate = diver === 'seal' ? 1.05 : diver === 'weddell' ? 0.82 : diver === 'narwhal' ? 0.78 : 0.85;
   const clampedGlide = Math.max(0, Math.min(1, glideFactor));
   const glideMultiplier = isSleeping || isChasing ? 1 : 1 - 0.5 * clampedGlide;
-  return baseRate * (0.38 + 0.62 * metabRatio) * activityBoost * glideMultiplier;
+  return spec.oxygenBaseRate * (0.38 + 0.62 * metabRatio) * activityBoost * glideMultiplier;
 }
 
 /** Elephant seal whisker & night-vision sensing (no sonar!). */
@@ -499,7 +444,7 @@ export function getDiverInteraction(
 
 /** Returns true if a wildlife neighbor belongs in the active diver's polar ocean (Arctic vs. Antarctic). */
 export function isWildlifeInDiverRegion(item: WildlifeItem, diver: DiverSpecies): boolean {
-  const isArctic = diver === 'narwhal';
+  const isArctic = DIVER_SPECS[diver].region === 'arctic';
   if (item.region === 'arctic') return isArctic;
   if (item.region === 'antarctic') return !isArctic;
   // Backward-compatible classification for Antarctic-endemic species without explicit region tag
@@ -770,14 +715,8 @@ export function pickRandomTrip(
   // Dedicated Sleep Dive (~18% chance in random mode, or 100% when mode === 'sleep')
   const isSleepDive = mode === 'sleep' || (mode === 'random' && rng() < 0.18);
   if (isSleepDive) {
-    const sleepDepth =
-      diver === 'seal'
-        ? Math.round(260 + rng() * 115)
-        : diver === 'weddell'
-          ? Math.round(4 + rng() * 6)
-          : diver === 'narwhal'
-            ? Math.round(6 + rng() * 8)
-            : Math.round(14 + rng() * 6);
+    const { min, span } = DIVER_SPECS[diver].kinematics.sleepDepthRange;
+    const sleepDepth = Math.round(min + rng() * span);
     return {
       preyData: typicalPrey[0],
       depth: sleepDepth,
@@ -1779,168 +1718,11 @@ export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
   },
 ];
 
-// Live narration milestones keyed by depth during Sperm Whale descent
-export const DESCENT_MILESTONES: readonly DescentMilestone[] = [
-  {
-    depth: 35,
-    phase: 'SUNLIGHT ZONE • 0–200M',
-    icon: '☀️',
-    title: 'Diving Beneath the Antarctic Ice!',
-    text: 'Sunlight beams dance through the icy blue water (-1.2°C). Penguins and krill dart around the icebergs, while our bull’s thick blubber coat keeps him warm as toast!',
-  },
-  {
-    depth: 120,
-    phase: 'PRESSURE ADAPTATION • 120M',
-    icon: '🫁',
-    title: 'Collapsible Lungs Activate!',
-    text: 'Water pressure is already 13× stronger than at the surface! His flexible ribcage lets his lungs fold flat safely, pushing air out so he won’t get "the bends."',
-  },
-  {
-    depth: 240,
-    phase: 'TWILIGHT ZONE • 200–1000M',
-    icon: '🧊',
-    title: 'Cooling the Spermaceti Submarine!',
-    text: 'Sunlight is fading into deep indigo! Our whale draws icy water into his nose to cool the waxy spermaceti oil in his huge head—making him denser so he glides down with almost zero effort!',
-  },
-  {
-    depth: 420,
-    phase: 'ECHOLOCATION ON • 420M',
-    icon: '📡',
-    title: 'Click... Click... Loudest Animal on Earth!',
-    text: 'His heartbeat slows to ~14 bpm, conserving oxygen! Now he sends out booming 230-decibel sonar clicks from his forehead to "see" through the dark with sound!',
-  },
-  {
-    depth: 650,
-    phase: 'TEMPERATURE INVERSION • 650M',
-    icon: '🌡️',
-    title: 'Wait—Why Is Deep Water Slightly Warmer?!',
-    text: 'Notice the Temp gauge rising from -1.3°C toward +0.5°C! Extra-cold, salty ice-melt water floats at the surface above slightly warmer "Circumpolar Deep Water" below!',
-  },
-  {
-    depth: 1015,
-    phase: 'MIDNIGHT ZONE • 1000–2150M',
-    icon: '🌌',
-    title: 'Entering the Pitch-Black Midnight Zone!',
-    text: 'Zero sunlight! Pressure is over 100 times surface pressure, and water is +1.0°C. Look closely—a giant Colossal Squid could be lurking anywhere from 1,050 m down past 2,000 m!',
-  },
-  {
-    depth: 1500,
-    phase: 'ABYSSAL HUNT • 1500M+',
-    icon: '🗜️',
-    title: 'Crushing Pressure & Giant Echoes!',
-    text: 'At 1,500+ meters, pressure feels like 150 elephants standing on one spot! Our bull whale’s sonar sweeps horizontally to lock onto deep-sea prey!',
-  },
-];
-
-// Live narration milestones for the Southern Elephant Seal descent
-export const SEAL_DESCENT_MILESTONES: readonly DescentMilestone[] = [
-  {
-    depth: 35,
-    phase: 'SUNLIGHT ZONE • 0–200M',
-    icon: '☀️',
-    title: 'Exhaled & Gliding Beneath the Ice!',
-    text: 'Unlike whales, our bull elephant seal EXHALED before diving and left dangerous surface Orcas behind! With empty lungs, he glides effortlessly on blood-stored oxygen!',
-  },
-  {
-    depth: 120,
-    phase: 'CORE-ONLY BLOOD FLOW • 120M',
-    icon: '🩸',
-    title: 'Vasoconstriction & Lung Collapse!',
-    text: 'Blood vessels to his skin and flippers tighten up (turning cool blue in X-Ray view!), sending warm crimson blood strictly to his brain, heart, and core—while his exhaled lungs fold flat!',
-  },
-  {
-    depth: 225,
-    phase: 'TWILIGHT ZONE • 200–1000M',
-    icon: '❤️',
-    title: '8 Beats Per Minute & Giant Night-Eyes!',
-    text: 'His heart plummets from 100 bpm down to just 8–10 beats per minute—stretching his oxygen tank! Without sonar, his huge eyes scan for faint bioluminescence.',
-  },
-  {
-    depth: 520,
-    phase: 'TEMPERATURE INVERSION • 520M',
-    icon: '〰️',
-    title: 'Whiskers On & Warmer Deep Currents!',
-    text: 'His bumpy whiskers feel tiny water ripples left by swimming prey—and notice the water warms slightly from -1.3°C toward +1.1°C in the Circumpolar Deep Water!',
-  },
-  {
-    depth: 1015,
-    phase: 'MIDNIGHT ZONE • 1000–2388M',
-    icon: '🌌',
-    title: 'Record-Breaking Pinniped Territory!',
-    text: 'No other seal on Earth dives this deep! Male Southern elephant seals plunge down to 2,388 meters along the Antarctic shelf hunting toothfish and squids!',
-  },
-  {
-    depth: 1550,
-    phase: 'ABYSSAL RECORD DIVE • 1550M+',
-    icon: '🗜️',
-    title: 'Over 155 Atmospheres of Pressure!',
-    text: 'Even under crushing abyssal pressure, thick blubber, collapsed lungs, and 8-bpm core blood flow keep our bull elephant seal calm as he sweeps the deep seabed!',
-  },
-];
-
-// Live narration milestones for the Weddell Seal under-ice descent
-export const WEDDELL_DESCENT_MILESTONES: readonly DescentMilestone[] = [
-  {
-    depth: 30,
-    phase: 'UNDER THE FAST ICE • 30M',
-    icon: '❄️',
-    title: 'Slipping Beneath the Frozen Ceiling!',
-    text: 'After exhaling half his breath at the glowing turquoise breathing hole, our Weddell seal glides effortlessly into the crystal-clear under-ice world!',
-  },
-  {
-    depth: 105,
-    phase: 'SPLEEN OXYGEN TURBO • 105M',
-    icon: '🩸',
-    title: 'Spleen Contraction — Turbo Oxygen Boost!',
-    text: 'Watch the glowing crimson spleen in X-Ray view! It contracts like a sponge, pumping a surge of stored oxygen-rich red blood cells straight into his bloodstream!',
-  },
-  {
-    depth: 210,
-    phase: 'UNDER-ICE ACOUSTICS • 210M',
-    icon: '🛸',
-    title: 'Sci-Fi Laser Trills Echo Beneath the Ice!',
-    text: 'Listen for eerie descending laser-beam trills! His heart rate drops toward 14 bpm while his giant eyes scan the dim Twilight water for shimmering Antarctic silverfish.',
-  },
-  {
-    depth: 420,
-    phase: 'DEEP SHELF HUNT • 420M+',
-    icon: '🫧',
-    title: 'Deep Under-Ice Record Territory!',
-    text: 'Far below the sunlit ice ceiling, pressure tops 43 atmospheres! Weddell seals can dive all the way down to 723 meters to ambush giant Antarctic toothfish!',
-  },
-];
-
-// Live narration milestones for the Arctic Narwhal deep winter descent
-export const NARWHAL_DESCENT_MILESTONES: readonly DescentMilestone[] = [
-  {
-    depth: 35,
-    phase: 'ARCTIC PACK-ICE LEAD • 35M',
-    icon: '🌌',
-    title: 'Gliding Beneath the Northern Lights!',
-    text: 'With no dorsal fin to snag on jagged Arctic ice floes, our Narwhal dives steeply down from the open ice lead—his 3-meter sensory tusk already sampling water temperature and salinity!',
-  },
-  {
-    depth: 160,
-    phase: '5° LASER SONAR • 160M',
-    icon: '🎯',
-    title: 'Narrowest Sonar Beam on Earth!',
-    text: 'Watch the razor-thin cyan 5° laser-beam cone projecting from his melon! Narwhals focus the most directional echolocation beam of any animal to scan dark Arctic trenches!',
-  },
-  {
-    depth: 520,
-    phase: 'TUSK SENSORS ACTIVE • 520M',
-    icon: '🦄',
-    title: '10 Million Nerve Endings & 10 bpm Heart!',
-    text: 'His lungs fold flat under 53 atmospheres of pressure while his heart slows toward 6–10 bpm—conserving myoglobin oxygen for deep Baffin Bay Greenland halibut!',
-  },
-  {
-    depth: 1050,
-    phase: 'ARCTIC MIDNIGHT TRENCH • 1,050M+',
-    icon: '❄️',
-    title: 'Entering the 1,800m Winter Abyss!',
-    text: 'In total darkness over 1,000 meters below the Arctic ice pack, our Narwhal sweeps the freezing seabed with his 5° laser beam—ready to stun fleeing halibut with a quick Tusk-Tap!',
-  },
-];
+// Live narration milestones keyed by depth during each diver's descent
+export const DESCENT_MILESTONES: readonly DescentMilestone[] = DIVER_SPECS.whale.descentMilestones;
+export const SEAL_DESCENT_MILESTONES: readonly DescentMilestone[] = DIVER_SPECS.seal.descentMilestones;
+export const WEDDELL_DESCENT_MILESTONES: readonly DescentMilestone[] = DIVER_SPECS.weddell.descentMilestones;
+export const NARWHAL_DESCENT_MILESTONES: readonly DescentMilestone[] = DIVER_SPECS.narwhal.descentMilestones;
 
 // =========================================================================
 // Benthic Continental-Shelf Contour, Prey Locomotion & Diver Clearance Physics
@@ -2047,43 +1829,12 @@ export function applySafeFloorClearance(
 
 /** Returns the horizontal mouth/capture offset (px forward of diver center) for hunting alignment. */
 export function getDiverMouthOffset(diver: DiverSpecies): number {
-  switch (diver) {
-    case 'weddell':
-      return 68;
-    case 'seal':
-      return 76;
-    case 'narwhal':
-      return 145;
-    case 'whale':
-      return 102;
-  }
+  return DIVER_SPECS[diver].mouthOffsetPx;
 }
 
 /** Returns species- and pole-accurate story banner text when a hunting catch completes. */
 export function getCatchCompleteStoryText(diver: DiverSpecies, hasMoreStops: boolean): string {
-  if (hasMoreStops) {
-    switch (diver) {
-      case 'seal':
-        return 'Gulped down cleanly! Still packed with blood-stored oxygen, our bull elephant seal sets off to track a different prey species before returning for air!';
-      case 'weddell':
-        return 'Snapped up cleanly under the fast ice! With spleen-stored red blood cells fueling her dive, our Weddell seal glides onward to hunt another prey species before surfacing!';
-      case 'narwhal':
-        return 'Stunned with a tusk tap and vacuum-gulped! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!';
-      case 'whale':
-        return 'Swallowed whole with reverse-suction! With plenty of muscle-stored oxygen left, our bull whale scans for another meal before surfacing!';
-    }
-  }
-
-  switch (diver) {
-    case 'seal':
-      return 'Feast complete! Now our negatively buoyant bull elephant seal kicks his twin rear flippers steadily to swim back up toward the Antarctic sea ice!';
-    case 'weddell':
-      return 'Hunt complete beneath the Antarctic fast ice! Now our Weddell seal arcs smoothly upward toward her frozen breathing hole!';
-    case 'narwhal':
-      return 'Arctic feast complete! Now our tusked narwhal turns gracefully upward toward the sunlit pack-ice lead for fresh air!';
-    case 'whale':
-      return 'Final catch swallowed whole! Time to warm up and glide all the way back to the Antarctic surface!';
-  }
+  return DIVER_SPECS[diver].story.catchComplete(hasMoreStops);
 }
 
 /** Exact contiguous seafloor depth (meters, including subtle micro-ridge) at worldX. */
@@ -2243,15 +1994,7 @@ export function getDiverBellyClearanceMeters(
   pxPerMeter: number
 ): number {
   const s = scale || 1;
-  const pxClearance =
-    diver === 'whale'
-      ? 45 * s
-      : diver === 'seal'
-        ? 34 * s
-        : diver === 'weddell'
-          ? 30 * s
-          : 33 * s;
-  return pxClearance / pxPerMeter;
+  return (DIVER_SPECS[diver].bellyClearancePx * s) / pxPerMeter;
 }
 
 /** Authentic terrain-following seafloor prey kinematics (crawl + low jet-hops for octopus, etc.). */
@@ -2341,7 +2084,8 @@ export function computeBenthicDiverTarget(
   baseSeafloorDepth: number,
   pxPerMeter: number
 ): BenthicDiverTarget {
-  const halfLen = diver === 'whale' || diver === 'narwhal' ? 95 : 65;
+  const { benthic } = DIVER_SPECS[diver];
+  const halfLen = benthic.halfLen;
   const effectiveFloorDepth = Math.min(
     computeSeafloorDepthAtX(baseSeafloorDepth, worldX - halfLen, pxPerMeter),
     computeSeafloorDepthAtX(baseSeafloorDepth, worldX, pxPerMeter),
@@ -2353,23 +2097,19 @@ export function computeBenthicDiverTarget(
   const rawLunge = Math.max(0, Math.min(1, (clampedChaseT - 0.78) / 0.22));
   const lungeT = rawLunge * rawLunge * (3 - 2 * rawLunge);
 
-  const cruiseMargin =
-    diver === 'whale' ? 3.2 : diver === 'narwhal' ? 2.4 : diver === 'seal' ? 2.1 : 2.0;
-  const lungeMargin =
-    diver === 'whale' ? 1.0 : diver === 'narwhal' ? 0.9 : diver === 'seal' ? 0.8 : 0.7;
-  const activeMargin = cruiseMargin * (1 - lungeT) + lungeMargin * lungeT;
+  const activeMargin = benthic.cruiseMargin * (1 - lungeT) + benthic.lungeMargin * lungeT;
 
   const maxSafeDepth = effectiveFloorDepth - (bellyClearance + activeMargin);
 
   const heave = Math.sin(phaseTimer * 1.5) * 0.25 * (1 - lungeT);
-  const idealAbovePrey = (diver === 'whale' ? 2.6 : 1.4) * (1 - lungeT);
+  const idealAbovePrey = benthic.idealAbovePrey * (1 - lungeT);
   const desiredFromPrey = preyDepth - idealAbovePrey + heave;
-  const upperBandCeiling = effectiveFloorDepth - (bellyClearance + cruiseMargin + 3.0);
+  const upperBandCeiling = effectiveFloorDepth - (bellyClearance + benthic.cruiseMargin + 3.0);
   const targetDepth = Math.min(maxSafeDepth, Math.max(upperBandCeiling, desiredFromPrey));
 
   const lookAheadSlope = computeSeafloorSlopeAtX(worldX + halfLen * 0.35);
   const terrainAngle = Math.atan(lookAheadSlope);
-  const lungePitchDown = lungeT * (diver === 'whale' ? 0.11 : 0.14);
+  const lungePitchDown = lungeT * benthic.lungePitchDown;
   const targetPitchRad = Math.max(-0.18, Math.min(0.22, terrainAngle + lungePitchDown));
 
   return {
@@ -2443,28 +2183,9 @@ export function computeRepositionVerticalRate(
   goingUp: boolean,
   legElapsedSec = 1
 ): number {
-  const minRate = goingUp
-    ? diver === 'weddell'
-      ? 34
-      : diver === 'seal' || diver === 'narwhal'
-        ? 42
-        : 46
-    : diver === 'weddell'
-      ? 28
-      : diver === 'seal' || diver === 'narwhal'
-        ? 36
-        : 40;
-  const maxRate = goingUp
-    ? diver === 'weddell'
-      ? 48
-      : diver === 'seal' || diver === 'narwhal'
-        ? 62
-        : 66
-    : diver === 'weddell'
-      ? 42
-      : diver === 'seal' || diver === 'narwhal'
-        ? 54
-        : 58;
+  const rates = DIVER_SPECS[diver].repositionRates;
+  const minRate = goingUp ? rates.upMin : rates.downMin;
+  const maxRate = goingUp ? rates.upMax : rates.downMax;
 
   const distFrac = Math.max(0, Math.min(1, deltaMeters / 700));
   const cruiseRate = minRate + (maxRate - minRate) * distFrac;

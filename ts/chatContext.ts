@@ -4,6 +4,7 @@
  * server, and unit tests share one source of truth.
  */
 
+import { DIVER_SPECS, VALID_DIVER_SPECIES } from './divers.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
 export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature';
@@ -102,31 +103,17 @@ const VALID_ENTITY_KINDS: ReadonlySet<string> = new Set([
   'episode_feature',
 ]);
 
-const VALID_DIVER_SPECIES: ReadonlySet<string> = new Set([
-  'whale',
-  'seal',
-  'weddell',
-  'narwhal',
-]);
-
 const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'brinicle',
   'hydrothermal',
   'whalefall',
 ]);
 
-const DIVER_LABELS: Record<DiverSpecies, string> = {
-  whale: 'Bull Sperm Whale',
-  seal: 'Bull Southern Elephant Seal',
-  weddell: 'Weddell Seal',
-  narwhal: 'Arctic Narwhal',
-};
-
 /**
  * Formats the live DeepForagers scene & clicked entity into an information-dense, grounded system instruction.
  */
 export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
-  const diverName = DIVER_LABELS[snapshot.activeDiver] ?? snapshot.activeDiver;
+  const diverName = DIVER_SPECS[snapshot.activeDiver]?.chatLabel ?? snapshot.activeDiver;
   const lines: string[] = [
     'You are the Gemini Marine Guide inside DeepForagers, an interactive polar ocean exhibit for curious explorers, students, and families.',
     '',
@@ -207,31 +194,9 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   }
 
   if (snapshot.entityKind === 'diver') {
-    switch (snapshot.entityId) {
-      case 'whale':
-        return [
-          'Why do his lungs flatten down deep?',
-          'How loud are 230 dB echolocation clicks?',
-          'Compare his size to a school bus!',
-        ];
-      case 'narwhal':
-        return [
-          'What does that 3 m spiral tusk actually feel?',
-          'How narrow is a 5-degree laser sonar beam?',
-          'Why does a narwhal have no dorsal fin?',
-        ];
-      case 'weddell':
-        return [
-          'How does its spleen act like a scuba tank?',
-          'Why do they saw breathing holes in ice?',
-          'What do its sci-fi laser trills mean?',
-        ];
-      case 'seal':
-        return [
-          'Why does he exhale before diving deep?',
-          'How does he sleep upside down underwater?',
-          'How low can his heart rate really slow?',
-        ];
+    const diverSpec = DIVER_SPECS[snapshot.entityId as DiverSpecies];
+    if (diverSpec) {
+      return diverSpec.starterChips;
     }
   }
 
@@ -253,7 +218,7 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
       ];
     }
     return [
-      `How does a ${DIVER_LABELS[snapshot.activeDiver]} hunt this?`,
+      `How does a ${DIVER_SPECS[snapshot.activeDiver].chatLabel} hunt this?`,
       'Why does antifreeze blood matter in icy water?',
       'What trick helps it escape hungry divers?',
     ];

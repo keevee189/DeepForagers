@@ -20,6 +20,7 @@ import {
   computeIcefishXrayAlpha,
   computeSeafloorRidgeOffsetPx,
 } from './data.js';
+import { DIVER_SPECS } from './divers.js';
 import type {
   BathymetryNode,
   BrinicleState,
@@ -35,7 +36,7 @@ import type {
   SimulationState,
   SonarWave,
   WhaleFallState,
-  WhaleState,
+  HeroState,
 } from './types.js';
 
 export type PortraitTarget =
@@ -260,10 +261,9 @@ export function hitTestScene(
   const lx = dx * cos - dy * sin;
   const ly = dx * sin + dy * cos;
   const scale = (state.whale.scale || 1) * Math.max(1, state.heroInspectZoom ?? 1);
-  const rx =
-    (state.diver === 'whale' ? 126 : state.diver === 'narwhal' ? 120 : state.diver === 'weddell' ? 78 : 86) *
-    scale;
-  const ry = (state.diver === 'seal' || state.diver === 'weddell' ? 38 : 48) * scale;
+  const { rx: baseRx, ry: baseRy } = DIVER_SPECS[state.diver].hitTestEnvelope;
+  const rx = baseRx * scale;
+  const ry = baseRy * scale;
   if ((lx * lx) / (rx * rx) + (ly * ly) / (ry * ry) <= 1) {
     return { kind: 'hero' };
   }
@@ -534,8 +534,9 @@ export class OceanRenderer {
     this._drawOceanBackground(ctx, width, height, cameraDepth, surfaceY);
 
     // 2. Sky, Aurora, Mountains, Birds, Icebergs (when surface is visible)
+    const diverSpec = DIVER_SPECS[state.diver];
     if (surfaceY > -220) {
-      this._drawSkyAndSurface(ctx, width, surfaceY, time, state.diver === 'narwhal');
+      this._drawSkyAndSurface(ctx, width, surfaceY, time, diverSpec.hasAuroraSky);
     }
 
     // 3. Sunlight God-Rays (0 – 260m)
@@ -642,7 +643,7 @@ export class OceanRenderer {
     const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
     const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
     const zoomT = Math.min(1, inspectZoom - 1);
-    const drawHero: WhaleState =
+    const drawHero: HeroState =
       inspectZoom > 1.001 ? { ...whale, scale: (whale.scale || 1) * inspectZoom } : whale;
 
     if (zoomT > 0.02) {
@@ -660,9 +661,8 @@ export class OceanRenderer {
 
     if (state.hoveredTarget?.kind === 'hero') {
       const scale = drawHero.scale || 1;
-      const rx =
-        (state.diver === 'whale' ? 124 : state.diver === 'narwhal' ? 118 : state.diver === 'weddell' ? 76 : 84) * scale;
-      const ry = (state.diver === 'whale' ? 44 : state.diver === 'weddell' ? 32 : 36) * scale;
+      const rx = diverSpec.hoverHalo.rx * scale;
+      const ry = diverSpec.hoverHalo.ry * scale;
       this._drawHoverHalo(ctx, diverX, diverY, rx, ry, drawHero.angle, time);
     }
     if (state.diver === 'seal') {
@@ -719,7 +719,7 @@ export class OceanRenderer {
     if (surfaceY > -60 && surfaceY < height + 60) {
       this._drawSurfaceWaves(ctx, width, surfaceY, time);
     }
-    if ((state.diver === 'weddell' || state.diver === 'narwhal' || state.episode?.kind === 'brinicle') && surfaceY > -220 && surfaceY < height + 120) {
+    if ((diverSpec.hasFastIceCeiling || state.episode?.kind === 'brinicle') && surfaceY > -220 && surfaceY < height + 120) {
       this._drawFastIceCeiling(ctx, width, surfaceY, diverX, time);
     }
 
@@ -1133,7 +1133,7 @@ export class OceanRenderer {
   /** Draws the hero diver’s forward acoustic echolocation or narrow 5° Narwhal laser-sonar beam cone. */
   private _drawSonarCone(
     ctx: CanvasRenderingContext2D,
-    whale: WhaleState,
+    whale: HeroState,
     x: number,
     y: number,
     isBuzz: boolean
@@ -1177,7 +1177,7 @@ export class OceanRenderer {
   /** Razor-narrow (~5°) surgical cyan laser-beam echolocation cone for the Arctic Narwhal. */
   private _drawNarwhalLaserCone(
     ctx: CanvasRenderingContext2D,
-    whale: WhaleState,
+    whale: HeroState,
     x: number,
     y: number,
     isBuzz: boolean
@@ -1290,7 +1290,7 @@ export class OceanRenderer {
   /** Renders the Bull Sperm Whale body, undulating flukes, hinged jaw, and optional X-Ray internal organs. */
   private _drawSpermWhale(
     ctx: CanvasRenderingContext2D,
-    whale: WhaleState,
+    whale: HeroState,
     x: number,
     y: number,
     time: number,
@@ -1550,7 +1550,7 @@ export class OceanRenderer {
   }
 
   /** Renders Sperm Whale X-Ray organs: spermaceti buoyancy organ, collapsible lungs, slow-beating heart, and myoglobin glow. */
-  private _drawWhaleOrgans(ctx: CanvasRenderingContext2D, whale: WhaleState, time: number): void {
+  private _drawWhaleOrgans(ctx: CanvasRenderingContext2D, whale: HeroState, time: number): void {
     const lungVol = whale.lungVolume ?? 1;
     const coolFactor = whale.spermacetiCool ?? 0;
 
@@ -1667,7 +1667,7 @@ export class OceanRenderer {
 
   /** Projects a local diver-space offset `(lx, ly)` into viewport CSS coordinates for upright X-Ray callout pills. */
   private _projectDiverPoint(
-    whale: WhaleState,
+    whale: HeroState,
     wx: number,
     wy: number,
     lx: number,
@@ -1738,7 +1738,7 @@ export class OceanRenderer {
   /** Computes and renders upright X-Ray physiology labels for the Bull Sperm Whale. */
   private _drawOrganLabels(
     ctx: CanvasRenderingContext2D,
-    whale: WhaleState,
+    whale: HeroState,
     wx: number,
     wy: number,
     inspectZoom = 1
@@ -1774,7 +1774,7 @@ export class OceanRenderer {
   /** Renders the Bull Southern Elephant Seal, proboscis, beaded whiskers, flippers, and optional X-Ray organs. */
   private _drawElephantSeal(
     ctx: CanvasRenderingContext2D,
-    seal: WhaleState,
+    seal: HeroState,
     x: number,
     y: number,
     time: number,
@@ -1965,7 +1965,7 @@ export class OceanRenderer {
   /** Renders the Weddell Seal (Leptonychotes weddellii) with mottled silver coat, X-Ray Spleen Turbo, and sci-fi trill rings. */
   private _drawWeddellSeal(
     ctx: CanvasRenderingContext2D,
-    seal: WhaleState,
+    seal: HeroState,
     x: number,
     y: number,
     time: number,
@@ -2172,7 +2172,7 @@ export class OceanRenderer {
   }
 
   /** Renders Weddell Seal X-Ray organs: contracting Spleen O₂ Turbo, exhaled lungs, and bradycardia heart. */
-  private _drawWeddellOrgans(ctx: CanvasRenderingContext2D, seal: WhaleState, time: number): void {
+  private _drawWeddellOrgans(ctx: CanvasRenderingContext2D, seal: HeroState, time: number): void {
     const lungVol = seal.lungVolume ?? 0.4;
     const spleenC = seal.spleenContraction ?? 0;
 
@@ -2268,7 +2268,7 @@ export class OceanRenderer {
   /** Computes and renders upright X-Ray physiology labels for the Weddell Seal. */
   private _drawWeddellOrganLabels(
     ctx: CanvasRenderingContext2D,
-    seal: WhaleState,
+    seal: HeroState,
     x: number,
     y: number,
     inspectZoom = 1
@@ -2319,7 +2319,7 @@ export class OceanRenderer {
   /** Renders the Arctic Narwhal (Monodon monoceros) with 3m spiraled sensory tusk, no dorsal fin, and X-Ray nerve canal + split-brain sleep. */
   private _drawNarwhal(
     ctx: CanvasRenderingContext2D,
-    whale: WhaleState,
+    whale: HeroState,
     x: number,
     y: number,
     time: number,
@@ -2580,7 +2580,7 @@ export class OceanRenderer {
   /** Renders Arctic Narwhal X-Ray organs: 10-million-nerve sensory tusk pulse, melon sonar lens, lungs, and heart. */
   private _drawNarwhalOrgans(
     ctx: CanvasRenderingContext2D,
-    whale: WhaleState,
+    whale: HeroState,
     _time: number,
     isSleeping: boolean
   ): void {
@@ -2683,7 +2683,7 @@ export class OceanRenderer {
   /** Computes and renders upright X-Ray physiology labels for the Arctic Narwhal. */
   private _drawNarwhalOrganLabels(
     ctx: CanvasRenderingContext2D,
-    whale: WhaleState,
+    whale: HeroState,
     x: number,
     y: number,
     isSleeping: boolean,
@@ -2726,7 +2726,7 @@ export class OceanRenderer {
   }
 
   /** Renders Elephant Seal X-Ray organs: vasoconstricted core blood flow, exhaled lungs, and 6-bpm heart. */
-  private _drawSealOrgans(ctx: CanvasRenderingContext2D, seal: WhaleState, time: number): void {
+  private _drawSealOrgans(ctx: CanvasRenderingContext2D, seal: HeroState, time: number): void {
     const lungVol = seal.lungVolume ?? 0.38;
     const vaso = seal.vasoconstriction ?? 0;
 
@@ -2821,7 +2821,7 @@ export class OceanRenderer {
   /** Computes and renders upright X-Ray physiology labels for the Southern Elephant Seal. */
   private _drawSealOrganLabels(
     ctx: CanvasRenderingContext2D,
-    seal: WhaleState,
+    seal: HeroState,
     sx: number,
     sy: number,
     inspectZoom = 1
@@ -4338,7 +4338,7 @@ export class OceanRenderer {
   /** Renders vertical nose-up Sperm Whale pod companions during a Logging Sleep Dive. */
   private _drawLoggingPodCompanions(
     ctx: CanvasRenderingContext2D,
-    hero: WhaleState,
+    hero: HeroState,
     heroVisualY: number,
     surfaceY: number,
     cameraX: number,
@@ -5271,7 +5271,7 @@ export class OceanRenderer {
     ctx.arc(24, 51, 0.9, 0, Math.PI * 2);
     ctx.fill();
 
-    const syntheticWhale = (): WhaleState => ({
+    const syntheticWhale = (): HeroState => ({
       x: 0,
       depth: 120,
       angle: 0,

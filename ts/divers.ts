@@ -1,0 +1,1137 @@
+/**
+ * @fileoverview Authoritative per-species registry (`DIVER_SPECS`) for all DeepForagers hero divers.
+ * Pure domain module with zero DOM, Canvas, Audio, or Node imports so both browser and server/test
+ * targets share compile-time-exhaustive diver definitions without circular dependencies.
+ */
+
+import type { DescentMilestone, DiverSpecies, NarrationCueId, PreyItem } from './types.js';
+
+export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal'];
+
+export const VALID_DIVER_SPECIES: ReadonlySet<string> = new Set(DIVER_ORDER);
+
+export interface DiverStoryBanner {
+  icon: string;
+  phase: string;
+  title: string;
+  text: string;
+}
+
+export interface DiverBpmOptions {
+  sleeping?: boolean;
+  sleepDescending?: boolean;
+  chasing?: boolean;
+}
+
+export interface DiverSpec {
+  id: DiverSpecies;
+  region: 'antarctic' | 'arctic';
+  hasFastIceCeiling: boolean;
+  hasAuroraSky: boolean;
+  shortLabel: string;
+  chatLabel: string;
+  storyNoun: string;
+  repositionNoun: string;
+  brandSubtitle: string;
+  surfaceZoneName: string;
+  interactionLabel: string;
+  senseLabel: { icon: 'sonar' | 'whiskers'; text: string };
+  modeLabels: { typical: string; deep: string; sleep: string };
+  starterChips: readonly [string, string, string];
+  bioCard: {
+    emoji: string;
+    name: string;
+    subtitle: string;
+    description: string;
+    interaction: string;
+  };
+  baseScale: number;
+  steeringEnvelope: { baseRx: number; baseRy: number };
+  hitTestEnvelope: { rx: number; ry: number };
+  hoverHalo: { rx: number; ry: number };
+  minSafeCeilingDepth: number;
+  bellyClearancePx: number;
+  benthic: {
+    halfLen: number;
+    cruiseMargin: number;
+    lungeMargin: number;
+    idealAbovePrey: number;
+    lungePitchDown: number;
+  };
+  mouthOffsetPx: number;
+  noseOffsetPx: number;
+  surfaceBpm: number;
+  maxHudBpm: number;
+  oxygenBaseRate: number;
+  negativeBuoyancyThresholdM: number;
+  exhalesBeforeDive: boolean;
+  breathExhaleCutoffSec: number;
+  breachesAtStart: boolean;
+  calmSleepStart: boolean;
+  isDeepBout(maxDepth: number): boolean;
+  computeTargetBpm(depthMeters: number, opts?: DiverBpmOptions): number;
+  computeLungVolume(depthMeters: number, exhaled?: boolean): number;
+  repositionRates: {
+    upMin: number;
+    upMax: number;
+    downMin: number;
+    downMax: number;
+  };
+  kinematics: {
+    breachDurationSec: number;
+    breathingDurationSec: number;
+    calmSleepBreathingDurationSec: number;
+    flukingDurationSec: number;
+    flukingSwimFreq: number;
+    flukingSplashOffsetPx: number;
+    sleepDurationSec: number;
+    sleepDepthRange: { min: number; span: number };
+    descentRate: { typical: number; deep: number; sleep: number };
+    descentSwimFreq: number;
+    repositionSwimFreq: number;
+    huntSwimFreq: number;
+    ascentRate: { typical: number; deep: number; sleep: number };
+    ascentSwimFreq: number;
+    elapsedMinutesRate: { active: number; sleep: number };
+    initialState: {
+      depth: number;
+      angle: number;
+      swimFreq: number;
+      lungVolume: number;
+      oxygen: number;
+      bpm: number;
+      defaultSonarLabel: string;
+    };
+    calmSleepInitialState?: {
+      depth: number;
+      angle: number;
+      swimFreq: number;
+      oxygen: number;
+    };
+  };
+  narration: {
+    launchCue: NarrationCueId;
+    sleepCue: NarrationCueId;
+    returnCue: NarrationCueId;
+    huntCue: { pelagic: NarrationCueId; benthic: NarrationCueId };
+    milestoneCues: Readonly<Record<number, NarrationCueId>>;
+  };
+  descentMilestones: readonly DescentMilestone[];
+  story: {
+    launch: DiverStoryBanner;
+    calmSleepLaunch?: DiverStoryBanner;
+    breathing?: DiverStoryBanner;
+    firstBreathPopup?: string;
+    spoutMidLabel?: string;
+    diveStart: DiverStoryBanner;
+    sleepDiveStart: DiverStoryBanner;
+    sleepMission: {
+      badgeTag: string;
+      title(sleepDepth: number): string;
+      preyName: string;
+      completePreyLabel: string;
+    };
+    sleepStart: {
+      popupText: string;
+      popupColor: string;
+      banner(depthMeters: number): DiverStoryBanner;
+    };
+    sleepWake: {
+      popupText: string;
+      popupColor: string;
+      banner(depthMeters: number): DiverStoryBanner;
+    };
+    huntStart(stepNum: number, total: number, targetDepth: number, prey: PreyItem): DiverStoryBanner;
+    catchComplete(hasMoreStops: boolean): string;
+    ascentStart: DiverStoryBanner;
+    ascentLight: DiverStoryBanner;
+    surfacing(ctx: {
+      isSleepDive: boolean;
+      sleepDepth: number;
+      caughtCount: number;
+      caughtNames: string;
+      maxDepthReached: number;
+    }): DiverStoryBanner;
+    complete: {
+      sleepTitle(minutes: number): string;
+      sleepSummary(ctx: { minutes: number; sleepDepth: number; pressureAtm: number }): string;
+      huntTitle(ctx: { isDeep: boolean; maxDepth: number; caughtCount: number }): string;
+      huntSummary(ctx: {
+        isDeep: boolean;
+        minutes: number;
+        maxDepth: number;
+        pressureAtm: number;
+        caughtCount: number;
+        caughtListText: string;
+      }): string;
+    };
+  };
+}
+
+export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
+  whale: {
+    id: 'whale',
+    region: 'antarctic',
+    hasFastIceCeiling: false,
+    hasAuroraSky: false,
+    shortLabel: 'Whale',
+    chatLabel: 'Bull Sperm Whale',
+    storyNoun: 'bull sperm whale',
+    repositionNoun: 'sperm whale',
+    brandSubtitle: 'Bull Sperm Whale • Southern Ocean',
+    surfaceZoneName: 'Polar Surface',
+    interactionLabel: 'Sperm Whale Interaction:',
+    senseLabel: { icon: 'sonar', text: 'Sonar' },
+    modeLabels: {
+      typical: 'Typical Dive (500–1000m)',
+      deep: 'Colossal Squid (1050–2150m)',
+      sleep: 'Logging Sleep (~15m)',
+    },
+    starterChips: [
+      'Why do his lungs flatten down deep?',
+      'How loud are 230 dB echolocation clicks?',
+      'Compare his size to a school bus!',
+    ],
+    bioCard: {
+      emoji: '🐋',
+      name: 'Bull Sperm Whale (Physeter macrocephalus)',
+      subtitle: '17 m • ~45 tons • 2,150 m Max Dive',
+      description:
+        'Largest toothed predator on Earth! His giant boxy head holds tons of waxy spermaceti oil for buoyancy and focusing booming 230 dB echolocation clicks, while dark-red myoglobin muscles store huge oxygen reserves.',
+      interaction:
+        'Forages across 2–4 distinct prey layers (toothfish, squids, skates, grenadiers) down past 2,000 m, or pauses vertically head-up at 14–20 m for silent pod drift-sleep!',
+    },
+    baseScale: 1.08,
+    steeringEnvelope: { baseRx: 128, baseRy: 48 },
+    hitTestEnvelope: { rx: 126, ry: 48 },
+    hoverHalo: { rx: 124, ry: 44 },
+    minSafeCeilingDepth: 4.5,
+    bellyClearancePx: 45,
+    benthic: {
+      halfLen: 95,
+      cruiseMargin: 3.2,
+      lungeMargin: 1.0,
+      idealAbovePrey: 2.6,
+      lungePitchDown: 0.11,
+    },
+    mouthOffsetPx: 102,
+    noseOffsetPx: 95,
+    surfaceBpm: 60,
+    maxHudBpm: 65,
+    oxygenBaseRate: 0.85,
+    negativeBuoyancyThresholdM: 110,
+    exhalesBeforeDive: false,
+    breathExhaleCutoffSec: 0,
+    breachesAtStart: true,
+    calmSleepStart: true,
+    isDeepBout: (maxDepth) => maxDepth > 1000,
+    computeTargetBpm: (depthMeters, opts) => {
+      if (opts?.sleeping) return 16;
+      if (opts?.sleepDescending) return 22;
+      if (opts?.chasing) return 18;
+      const depthRatio = Math.min(1, Math.max(0, depthMeters) / 1000);
+      return 60 - depthRatio * 47;
+    },
+    computeLungVolume: (depthMeters) =>
+      Math.max(0.15, 1 / (1 + Math.max(0, depthMeters) / 42)),
+    repositionRates: { upMin: 46, upMax: 66, downMin: 40, downMax: 58 },
+    kinematics: {
+      breachDurationSec: 3.8,
+      breathingDurationSec: 5.2,
+      calmSleepBreathingDurationSec: 3.4,
+      flukingDurationSec: 2.5,
+      flukingSwimFreq: 4.6,
+      flukingSplashOffsetPx: 75,
+      sleepDurationSec: 6.5,
+      sleepDepthRange: { min: 14, span: 6 },
+      descentRate: { typical: 42, deep: 58, sleep: 4.6 },
+      descentSwimFreq: 3.0,
+      repositionSwimFreq: 3.4,
+      huntSwimFreq: 6.2,
+      ascentRate: { typical: 66, deep: 92, sleep: 5.5 },
+      ascentSwimFreq: 3.5,
+      elapsedMinutesRate: { active: 1.05, sleep: 2.1 },
+      initialState: {
+        depth: 8,
+        angle: -0.6,
+        swimFreq: 4.5,
+        lungVolume: 1.0,
+        oxygen: 64,
+        bpm: 58,
+        defaultSonarLabel: 'Quiet',
+      },
+      calmSleepInitialState: {
+        depth: 1.6,
+        angle: 0,
+        swimFreq: 2.2,
+        oxygen: 82,
+      },
+    },
+    narration: {
+      launchCue: 'launch_whale',
+      sleepCue: 'sleep_whale',
+      returnCue: 'return_whale',
+      huntCue: { pelagic: 'hunt_whale_pelagic', benthic: 'hunt_whale_benthic' },
+      milestoneCues: {
+        100: 'adapt_whale_lungs',
+        250: 'adapt_whale_spermaceti',
+        1000: 'adapt_whale_midnight',
+      },
+    },
+    descentMilestones: [
+      {
+        depth: 35,
+        phase: 'SUNLIGHT ZONE • 0–200M',
+        icon: '☀️',
+        title: 'Diving Beneath the Antarctic Ice!',
+        text: 'Sunlight beams dance through the icy blue water (-1.2°C). Penguins and krill dart around the icebergs, while our bull’s thick blubber coat keeps him warm as toast!',
+      },
+      {
+        depth: 120,
+        phase: 'PRESSURE ADAPTATION • 120M',
+        icon: '🫁',
+        title: 'Collapsible Lungs Activate!',
+        text: 'Water pressure is already 13× stronger than at the surface! His flexible ribcage lets his lungs fold flat safely, pushing air out so he won’t get "the bends."',
+      },
+      {
+        depth: 240,
+        phase: 'TWILIGHT ZONE • 200–1000M',
+        icon: '🧊',
+        title: 'Cooling the Spermaceti Submarine!',
+        text: 'Sunlight is fading into deep indigo! Our whale draws icy water into his nose to cool the waxy spermaceti oil in his huge head—making him denser so he glides down with almost zero effort!',
+      },
+      {
+        depth: 420,
+        phase: 'ECHOLOCATION ON • 420M',
+        icon: '📡',
+        title: 'Click... Click... Loudest Animal on Earth!',
+        text: 'His heartbeat slows to ~14 bpm, conserving oxygen! Now he sends out booming 230-decibel sonar clicks from his forehead to "see" through the dark with sound!',
+      },
+      {
+        depth: 650,
+        phase: 'TEMPERATURE INVERSION • 650M',
+        icon: '🌡️',
+        title: 'Wait—Why Is Deep Water Slightly Warmer?!',
+        text: 'Notice the Temp gauge rising from -1.3°C toward +0.5°C! Extra-cold, salty ice-melt water floats at the surface above slightly warmer "Circumpolar Deep Water" below!',
+      },
+      {
+        depth: 1015,
+        phase: 'MIDNIGHT ZONE • 1000–2150M',
+        icon: '🌌',
+        title: 'Entering the Pitch-Black Midnight Zone!',
+        text: 'Zero sunlight! Pressure is over 100 times surface pressure, and water is +1.0°C. Look closely—a giant Colossal Squid could be lurking anywhere from 1,050 m down past 2,000 m!',
+      },
+      {
+        depth: 1500,
+        phase: 'ABYSSAL HUNT • 1500M+',
+        icon: '🗜️',
+        title: 'Crushing Pressure & Giant Echoes!',
+        text: 'At 1,500+ meters, pressure feels like 150 elephants standing on one spot! Our bull whale’s sonar sweeps horizontally to lock onto deep-sea prey!',
+      },
+    ],
+    story: {
+      launch: {
+        icon: '🌊',
+        phase: 'SURFACE BREACHING • 0M',
+        title: 'SPLASH! A Mighty Antarctic Breach!',
+        text: 'Our 17-meter bull sperm whale leaps out of the freezing Southern Ocean! Breaching shakes off itchy barnacles and sends booming splashes across the icy waves.',
+      },
+      calmSleepLaunch: {
+        icon: '💨',
+        phase: 'CALM SURFACE LOGGING • 0M',
+        title: 'Gathering Quietly With the Pod',
+        text: 'No giant airborne breach before a nap! Our bull sperm whale rests peacefully at the icy surface, taking calm breaths as pod companions drift beneath the waves.',
+      },
+      breathing: {
+        icon: '💨',
+        phase: 'OXYGEN RECHARGE • 0M',
+        title: 'Filling Up with Super-Oxygen!',
+        text: 'He rests at the surface ("logging") and blows a tall 45° forward spout from his left-front blowhole! Instead of keeping air in his lungs, he packs oxygen into his dark-red muscles (myoglobin) for a 60-minute dive!',
+      },
+      spoutMidLabel: 'WHOOSH! 45° Spout! 💨',
+      diveStart: {
+        icon: '🐋',
+        phase: 'FLUKING UP • DIVING!',
+        title: 'Tail Flukes High — Into the Deep!',
+        text: 'Lungs full, muscles charged! Our bull arches his back, lifts his giant triangular tail flukes high into the Antarctic air, and plunges straight down into the icy blue!',
+      },
+      sleepDiveStart: {
+        icon: '🐋',
+        phase: 'SINKING INTO VERTICAL DRIFT SLEEP',
+        title: 'Tilting Tails-Down Beneath the Waves...',
+        text: 'Instead of diving nose-first, his heavy hind body sinks quietly beneath the waves while warm, buoyant spermaceti oil in his huge head floats him nose-up into silent vertical rest!',
+      },
+      sleepMission: {
+        badgeTag: 'POD LOGGING NAP',
+        title: (sleepDepth) => `Vertical Logging (${sleepDepth}m)`,
+        preyName: 'Pod Power Nap (~12 min)',
+        completePreyLabel: 'Logging Sleep',
+      },
+      sleepStart: {
+        popupText: 'Silent Pod Drift Sleep 💤',
+        popupColor: '#a5f3fc',
+        banner: (depthMeters) => ({
+          icon: '💤',
+          phase: `VERTICAL DRIFT SLEEP • ${Math.round(depthMeters)}M`,
+          title: 'Motionless Pod Suspended Just Beneath the Waves!',
+          text: 'Buoyed head-up by warm spermaceti oil in his massive forehead, he stops kicking completely! The silent pod hangs vertically 10–20 m completely underwater for ~12 minutes (~7% of their day)—often almost unresponsive while resting!',
+        }),
+      },
+      sleepWake: {
+        popupText: 'Gently Waking Up! 🐋',
+        popupColor: '#5bf5c8',
+        banner: () => ({
+          icon: '🐋',
+          phase: 'DRIFT SLEEP COMPLETE • RISING CALMLY',
+          title: 'Waking Up & Leveling Out Toward Air!',
+          text: 'After ~12 minutes of still vertical rest with the pod, our bull sperm whale wakes gently, sweeps his tail flukes, and glides back to the sunlit surface!',
+        }),
+      },
+      huntStart: (stepNum, total, targetDepth, prey) => {
+        const isDeepHunt = targetDepth > 1000;
+        return {
+          icon: prey.emoji,
+          phase: `HUNT ${stepNum}/${total} • ${isDeepHunt ? `MIDNIGHT ${targetDepth}M!` : `${targetDepth}M CHASE`}`,
+          title: `Catch #${stepNum}: Hunting ${prey.name}!`,
+          text: `${prey.huntFact} Our whale levels out horizontally, chasing the fleeing prey as slow clicks ramp into a rapid 10–30 kHz terminal buzz!`,
+        };
+      },
+      catchComplete: (hasMoreStops) =>
+        hasMoreStops
+          ? 'Swallowed whole with reverse-suction! With plenty of muscle-stored oxygen left, our bull whale scans for another meal before surfacing!'
+          : 'Final catch swallowed whole! Time to warm up and glide all the way back to the Antarctic surface!',
+      ascentStart: {
+        icon: '⬆️',
+        phase: 'ASCENDING TO THE SURFACE',
+        title: 'Warming Up & Floating Home!',
+        text: 'Our whale pumps warm blood to his head to melt his waxy spermaceti oil—making him lighter and buoyant so he glides smoothly upward through the dark ocean!',
+      },
+      ascentLight: {
+        icon: '🌤️',
+        phase: 'RETURNING TO SUNLIGHT • 150M',
+        title: 'Sunlight & Icebergs Ahead!',
+        text: 'Pressure drops rapidly, his collapsed lungs safely re-expand, and bright Antarctic turquoise light shines down from the icy surface above!',
+      },
+      surfacing: ({ isSleepDive, sleepDepth, caughtCount, caughtNames, maxDepthReached }) => ({
+        icon: isSleepDive ? '💨' : '🌈',
+        phase: 'BACK AT THE SURFACE • 0M',
+        title: isSleepDive ? 'Refreshed After a Pod Drift Nap!' : 'Ahhhhhhhh! Fresh Antarctic Air!',
+        text: isSleepDive
+          ? `Our rested bull sperm whale glides quietly back to the surface after a ${sleepDepth}m sleep dive!`
+          : `Our agile bull sperm whale returns to the surface for fresh air after catching ${Math.max(1, caughtCount)} prey (${caughtNames}) down to ${maxDepthReached.toLocaleString()} meters!`,
+      }),
+      complete: {
+        sleepTitle: (minutes) => `Pod Vertical Logging Nap Complete (${Math.round(minutes)} min)`,
+        sleepSummary: ({ minutes, sleepDepth }) =>
+          `Quiet rest! Alongside his pod ~${sleepDepth} m beneath the waves, your bull sperm whale drifted nose-up completely motionless in passive vertical sleep (~7% of his day) for ~${Math.round(minutes)} minutes before waking calmly to breathe!`,
+        huntTitle: ({ isDeep, maxDepth, caughtCount }) =>
+          isDeep
+            ? `LEGENDARY ${maxDepth.toLocaleString()}m Bout Complete!`
+            : `${caughtCount}-Prey Foraging Dive Complete!`,
+        huntSummary: ({ isDeep, minutes, maxDepth, pressureAtm, caughtCount, caughtListText }) =>
+          isDeep
+            ? `Incredible ~${Math.round(minutes)}-minute dive! Your bull sperm whale braved ${pressureAtm} atmospheres in the Midnight Zone and hunted across multiple depth layers—catching ${caughtCount} distinct prey (${caughtListText}) before surfacing safely!`
+            : `Awesome ~${Math.round(minutes)}-minute multi-prey dive! Your bull sperm whale reached ${maxDepth.toLocaleString()} meters, tracked down ${caughtCount} distinct prey (${caughtListText}) with echolocation, and surfaced safely!`,
+      },
+    },
+  },
+
+  seal: {
+    id: 'seal',
+    region: 'antarctic',
+    hasFastIceCeiling: false,
+    hasAuroraSky: false,
+    shortLabel: 'Elephant',
+    chatLabel: 'Bull Southern Elephant Seal',
+    storyNoun: 'bull elephant seal',
+    repositionNoun: 'elephant seal',
+    brandSubtitle: 'Southern Elephant Seal • Southern Ocean',
+    surfaceZoneName: 'Polar Surface',
+    interactionLabel: 'Elephant Seal Interaction:',
+    senseLabel: { icon: 'whiskers', text: 'Whiskers' },
+    modeLabels: {
+      typical: 'Typical Hunt (400–1000m)',
+      deep: 'Deep Record (1200–2388m)',
+      sleep: 'Sleep Spiral (~300m)',
+    },
+    starterChips: [
+      'Why does he exhale before diving deep?',
+      'How does he sleep upside down underwater?',
+      'How low can his heart rate really slow?',
+    ],
+    bioCard: {
+      emoji: '🦭',
+      name: 'Bull Southern Elephant Seal (Mirounga leonina)',
+      subtitle: '4.5–5 m • ~3 tons • 2,388 m Record Dive',
+      description:
+        'The deepest-diving seal on Earth! He exhales before diving so nitrogen stays out of his lungs, packs oxygen into ~20% body-weight blood, restricts peripheral blood flow, and drops his heart rate down to 6–8 bpm!',
+      interaction:
+        'Hunts 2–4 benthic shelf fish & midwater squids using bumpy hydrodynamic whiskers, and performs dedicated ~30-minute upside-down REM Sleep Spirals around ~300 m!',
+    },
+    baseScale: 0.96,
+    steeringEnvelope: { baseRx: 88, baseRy: 38 },
+    hitTestEnvelope: { rx: 86, ry: 38 },
+    hoverHalo: { rx: 84, ry: 36 },
+    minSafeCeilingDepth: 4.5,
+    bellyClearancePx: 34,
+    benthic: {
+      halfLen: 65,
+      cruiseMargin: 2.1,
+      lungeMargin: 0.8,
+      idealAbovePrey: 1.4,
+      lungePitchDown: 0.14,
+    },
+    mouthOffsetPx: 76,
+    noseOffsetPx: 74,
+    surfaceBpm: 100,
+    maxHudBpm: 105,
+    oxygenBaseRate: 1.05,
+    negativeBuoyancyThresholdM: 75,
+    exhalesBeforeDive: true,
+    breathExhaleCutoffSec: 3.6,
+    breachesAtStart: true,
+    calmSleepStart: false,
+    isDeepBout: (maxDepth) => maxDepth > 1000,
+    computeTargetBpm: (depthMeters, opts) => {
+      if (opts?.sleeping) return 6;
+      if (opts?.chasing) return 14;
+      const depthRatio = Math.min(1, Math.max(0, depthMeters) / 600);
+      return 100 - depthRatio * 92;
+    },
+    computeLungVolume: (depthMeters, exhaled = true) => {
+      const base = exhaled ? 0.38 : 1.0;
+      return Math.max(0.1, base / (1 + Math.max(0, depthMeters) / 48));
+    },
+    repositionRates: { upMin: 42, upMax: 62, downMin: 36, downMax: 54 },
+    kinematics: {
+      breachDurationSec: 2.2,
+      breathingDurationSec: 4.4,
+      calmSleepBreathingDurationSec: 4.4,
+      flukingDurationSec: 2.1,
+      flukingSwimFreq: 5.2,
+      flukingSplashOffsetPx: 52,
+      sleepDurationSec: 5.5,
+      sleepDepthRange: { min: 260, span: 115 },
+      descentRate: { typical: 38, deep: 54, sleep: 36 },
+      descentSwimFreq: 2.4,
+      repositionSwimFreq: 4.4,
+      huntSwimFreq: 7.2,
+      ascentRate: { typical: 62, deep: 84, sleep: 38 },
+      ascentSwimFreq: 5.8,
+      elapsedMinutesRate: { active: 0.62, sleep: 5.2 },
+      initialState: {
+        depth: 3.5,
+        angle: -0.35,
+        swimFreq: 5.2,
+        lungVolume: 0.9,
+        oxygen: 70,
+        bpm: 98,
+        defaultSonarLabel: 'Eyes & Whiskers',
+      },
+    },
+    narration: {
+      launchCue: 'launch_seal',
+      sleepCue: 'sleep_seal',
+      returnCue: 'return_seal',
+      huntCue: { pelagic: 'hunt_seal_pelagic', benthic: 'hunt_seal_benthic' },
+      milestoneCues: {
+        120: 'adapt_seal_vaso',
+        225: 'adapt_seal_bradycardia',
+        1015: 'adapt_seal_record',
+      },
+    },
+    descentMilestones: [
+      {
+        depth: 35,
+        phase: 'SUNLIGHT ZONE • 0–200M',
+        icon: '☀️',
+        title: 'Exhaled & Gliding Beneath the Ice!',
+        text: 'Unlike whales, our bull elephant seal EXHALED before diving and left dangerous surface Orcas behind! With empty lungs, he glides effortlessly on blood-stored oxygen!',
+      },
+      {
+        depth: 120,
+        phase: 'CORE-ONLY BLOOD FLOW • 120M',
+        icon: '🩸',
+        title: 'Vasoconstriction & Lung Collapse!',
+        text: 'Blood vessels to his skin and flippers tighten up (turning cool blue in X-Ray view!), sending warm crimson blood strictly to his brain, heart, and core—while his exhaled lungs fold flat!',
+      },
+      {
+        depth: 225,
+        phase: 'TWILIGHT ZONE • 200–1000M',
+        icon: '❤️',
+        title: '8 Beats Per Minute & Giant Night-Eyes!',
+        text: 'His heart plummets from 100 bpm down to just 8–10 beats per minute—stretching his oxygen tank! Without sonar, his huge eyes scan for faint bioluminescence.',
+      },
+      {
+        depth: 520,
+        phase: 'TEMPERATURE INVERSION • 520M',
+        icon: '〰️',
+        title: 'Whiskers On & Warmer Deep Currents!',
+        text: 'His bumpy whiskers feel tiny water ripples left by swimming prey—and notice the water warms slightly from -1.3°C toward +1.1°C in the Circumpolar Deep Water!',
+      },
+      {
+        depth: 1015,
+        phase: 'MIDNIGHT ZONE • 1000–2388M',
+        icon: '🌌',
+        title: 'Record-Breaking Pinniped Territory!',
+        text: 'No other seal on Earth dives this deep! Male Southern elephant seals plunge down to 2,388 meters along the Antarctic shelf hunting toothfish and squids!',
+      },
+      {
+        depth: 1550,
+        phase: 'ABYSSAL RECORD DIVE • 1550M+',
+        icon: '🗜️',
+        title: 'Over 155 Atmospheres of Pressure!',
+        text: 'Even under crushing abyssal pressure, thick blubber, collapsed lungs, and 8-bpm core blood flow keep our bull elephant seal calm as he sweeps the deep seabed!',
+      },
+    ],
+    story: {
+      launch: {
+        icon: '🦭',
+        phase: 'SURFACE PORPOISING • 0M',
+        title: 'Meet the Mighty Bull Elephant Seal!',
+        text: 'Over 4.5 meters long and 3 tons! Our bull Southern Elephant Seal performs a low surface porpoising arc through the icy Antarctic chop before taking fast breaths to load oxygen into his blood!',
+      },
+      breathing: {
+        icon: '💨',
+        phase: 'SURFACE BREATHING & EXHALE • 0M',
+        title: 'Charging Super-Blood — Then Exhaling!',
+        text: 'His heart beats ~100 bpm as he packs oxygen into his huge blood volume (20% of his weight!) and dark muscles. Right before diving, watch him EXHALE through his snout!',
+      },
+      firstBreathPopup: 'Loading Blood O₂! 🩸',
+      diveStart: {
+        icon: '🦭',
+        phase: 'FLIPPER PLUNGE • DIVING!',
+        title: 'Exhaled & Sinking Into the Deep!',
+        text: 'With empty lungs and oxygen locked inside his super-rich blood, our bull elephant seal pitches nose-down and glides straight toward his hunting ground!',
+      },
+      sleepDiveStart: {
+        icon: '🦭',
+        phase: 'FLIPPER PLUNGE • DIVING!',
+        title: 'Exhaled & Sinking to Drift-Sleep!',
+        text: 'With empty lungs, our bull elephant seal glides calmly down toward quiet ~300m drift-sleep waters!',
+      },
+      sleepMission: {
+        badgeTag: 'DRIFT SLEEP DIVE',
+        title: (sleepDepth) => `Sleep Spiral (${sleepDepth}m)`,
+        preyName: 'Restorative Drift Nap (~30 min)',
+        completePreyLabel: 'REM Sleep Spiral',
+      },
+      sleepStart: {
+        popupText: 'Zzz... Drift-Dive Sleep Spiral! 💤',
+        popupColor: '#a5f3fc',
+        banner: (depthMeters) => ({
+          icon: '💤',
+          phase: `SLEEP SPIRAL DRIFT DIVE • ${Math.round(depthMeters)}M`,
+          title: 'Dedicated 30-Minute Drift Nap — No Hunting!',
+          text: 'Unlike hunting dives, elephant seals take dedicated ~30-minute drift-sleep dives around ~300 m! Safely below surface predators, he flips upside down in full-brain REM sleep and spirals downward like a falling leaf (~6 bpm)!',
+        }),
+      },
+      sleepWake: {
+        popupText: 'Nap Complete — Swimming Up! 🦭',
+        popupColor: '#5bf5c8',
+        banner: (depthMeters) => ({
+          icon: '🦭',
+          phase: `WAKING UP FROM DRIFT SLEEP • ${Math.round(depthMeters)}M`,
+          title: 'Restored & Heading Back to the Surface!',
+          text: 'After ~30 minutes of deep drift sleep at ~6 bpm, our bull elephant seal flips upright and kicks his rear flippers toward the sea ice for fresh oxygen!',
+        }),
+      },
+      huntStart: (stepNum, total, targetDepth, prey) => {
+        const isDeepHunt = targetDepth > 1000;
+        return {
+          icon: prey.emoji,
+          phase: `HUNT ${stepNum}/${total} • ${isDeepHunt ? `RECORD ${targetDepth}M!` : `${targetDepth}M CHASE`}`,
+          title: `Whisker Lock #${stepNum}: ${prey.name}!`,
+          text: `Feeling the water ripples with his super-sensitive whiskers and spotting faint glows with huge eyes, our elephant seal charges after the ${prey.name}!`,
+        };
+      },
+      catchComplete: (hasMoreStops) =>
+        hasMoreStops
+          ? 'Gulped down cleanly! Still packed with blood-stored oxygen, our bull elephant seal sets off to track a different prey species before returning for air!'
+          : 'Feast complete! Now our negatively buoyant bull elephant seal kicks his twin rear flippers steadily to swim back up toward the Antarctic sea ice!',
+      ascentStart: {
+        icon: '⬆️',
+        phase: 'ASCENDING TO THE SURFACE',
+        title: 'Kicking Upward & Re-Warming!',
+        text: 'Because elephant seals are slightly heavier than water, he actively kicks his rear flippers upward while warm blood slowly returns to his skin and flippers!',
+      },
+      ascentLight: {
+        icon: '🌤️',
+        phase: 'RETURNING TO SUNLIGHT • 150M',
+        title: 'Sunlight & Icebergs Ahead!',
+        text: 'Pressure drops rapidly, his collapsed lungs safely re-expand, and bright Antarctic turquoise light shines down from the icy surface above!',
+      },
+      surfacing: ({ isSleepDive, sleepDepth, caughtCount, caughtNames, maxDepthReached }) => ({
+        icon: isSleepDive ? '🌈' : '🌈',
+        phase: 'BACK AT THE SURFACE • 0M',
+        title: 'Ahhhhhhhh! Fresh Antarctic Air!',
+        text: isSleepDive
+          ? `Our rested bull elephant seal glides quietly back to the surface after a ${sleepDepth}m sleep dive!`
+          : `Our agile bull elephant seal returns to the surface for fresh air after catching ${Math.max(1, caughtCount)} prey (${caughtNames}) down to ${maxDepthReached.toLocaleString()} meters!`,
+      }),
+      complete: {
+        sleepTitle: (minutes) => `Restorative Drift Sleep Complete (${Math.round(minutes)} min)`,
+        sleepSummary: ({ minutes, sleepDepth, pressureAtm }) =>
+          `Peaceful ~${Math.round(minutes)}-minute drift dive! Safe from surface predators at ${sleepDepth} m (${pressureAtm} atm), your bull elephant seal slowed to ~6 bpm, flipped upside down in REM Sleep Spiral, and returned refreshed without hunting!`,
+        huntTitle: ({ isDeep, maxDepth, caughtCount }) =>
+          isDeep
+            ? `LEGENDARY ${maxDepth.toLocaleString()}m Seal Bout Complete!`
+            : `${caughtCount}-Prey Foraging Dive Complete!`,
+        huntSummary: ({ minutes, maxDepth, pressureAtm, caughtCount, caughtListText }) =>
+          `Awesome ~${Math.round(minutes)}-minute multi-prey foraging dive! Your bull Southern Elephant Seal exhaled, reached ${maxDepth.toLocaleString()} meters (${pressureAtm} atm), dropped to ~8 bpm with core-only blood flow, and caught ${caughtCount} different prey (${caughtListText}) before surfacing safely!`,
+      },
+    },
+  },
+
+  weddell: {
+    id: 'weddell',
+    region: 'antarctic',
+    hasFastIceCeiling: true,
+    hasAuroraSky: false,
+    shortLabel: 'Weddell',
+    chatLabel: 'Weddell Seal',
+    storyNoun: 'Weddell seal',
+    repositionNoun: 'Weddell seal',
+    brandSubtitle: 'Weddell Seal • Antarctic Fast Ice',
+    surfaceZoneName: 'Fast-Ice Breathing Hole',
+    interactionLabel: 'Weddell Seal Interaction:',
+    senseLabel: { icon: 'sonar', text: 'Acoustics' },
+    modeLabels: {
+      typical: 'Under-Ice Hunt (120–460m)',
+      deep: 'Ice-Shelf Record (500–723m)',
+      sleep: 'Breathing-Hole Nap (~6m)',
+    },
+    starterChips: [
+      'How does its spleen act like a scuba tank?',
+      'Why do they saw breathing holes in ice?',
+      'What do its sci-fi laser trills mean?',
+    ],
+    bioCard: {
+      emoji: '🦭',
+      name: 'Weddell Seal (Leptonychotes weddellii)',
+      subtitle: '3 m • ~450 kg • 723 m Under-Ice Record',
+      description:
+        'The southernmost mammal on Earth! Weddell seals live year-round beneath solid Antarctic fast ice, sawing breathing holes open with their upper canine teeth and squeezing their spleen like a sponge to inject fresh oxygen-rich red blood cells mid-dive!',
+      interaction:
+        'Blows streams of bubbles into icy crevices to flush out Antarctic silverfish and giant toothfish, sings sci-fi laser-beam underwater trills, and takes peaceful float naps right beneath glowing ice breathing holes!',
+    },
+    baseScale: 0.94,
+    steeringEnvelope: { baseRx: 80, baseRy: 34 },
+    hitTestEnvelope: { rx: 78, ry: 38 },
+    hoverHalo: { rx: 76, ry: 32 },
+    minSafeCeilingDepth: 8,
+    bellyClearancePx: 30,
+    benthic: {
+      halfLen: 65,
+      cruiseMargin: 2.0,
+      lungeMargin: 0.7,
+      idealAbovePrey: 1.4,
+      lungePitchDown: 0.14,
+    },
+    mouthOffsetPx: 68,
+    noseOffsetPx: 68,
+    surfaceBpm: 75,
+    maxHudBpm: 80,
+    oxygenBaseRate: 0.82,
+    negativeBuoyancyThresholdM: 85,
+    exhalesBeforeDive: true,
+    breathExhaleCutoffSec: 3.4,
+    breachesAtStart: false,
+    calmSleepStart: true,
+    isDeepBout: (maxDepth) => maxDepth >= 500,
+    computeTargetBpm: (depthMeters, opts) => {
+      if (opts?.sleeping) return 12;
+      const depthRatio = Math.min(1, Math.max(0, depthMeters) / 380);
+      const base = 75 - depthRatio * 61;
+      return opts?.chasing ? Math.min(34, base + 10) : base;
+    },
+    computeLungVolume: (depthMeters, exhaled = false) => {
+      if (!exhaled && depthMeters <= 3) return 1.0;
+      const startVol = exhaled ? 0.45 : 0.92;
+      const collapseRatio = Math.min(1, Math.max(0, depthMeters) / 110);
+      return Math.max(0.12, startVol - collapseRatio * (startVol - 0.12));
+    },
+    repositionRates: { upMin: 34, upMax: 48, downMin: 28, downMax: 42 },
+    kinematics: {
+      breachDurationSec: 3.8,
+      breathingDurationSec: 4.4,
+      calmSleepBreathingDurationSec: 4.4,
+      flukingDurationSec: 2.5,
+      flukingSwimFreq: 4.6,
+      flukingSplashOffsetPx: 75,
+      sleepDurationSec: 5.2,
+      sleepDepthRange: { min: 4, span: 6 },
+      descentRate: { typical: 30, deep: 30, sleep: 4.6 },
+      descentSwimFreq: 2.8,
+      repositionSwimFreq: 3.4,
+      huntSwimFreq: 7.0,
+      ascentRate: { typical: 46, deep: 46, sleep: 5.5 },
+      ascentSwimFreq: 5.2,
+      elapsedMinutesRate: { active: 0.62, sleep: 2.1 },
+      initialState: {
+        depth: 2.4,
+        angle: -0.25,
+        swimFreq: 2.2,
+        lungVolume: 0.85,
+        oxygen: 80,
+        bpm: 74,
+        defaultSonarLabel: 'Ice Vision',
+      },
+    },
+    narration: {
+      launchCue: 'launch_weddell',
+      sleepCue: 'sleep_weddell',
+      returnCue: 'return_weddell',
+      huntCue: { pelagic: 'hunt_weddell_ice', benthic: 'hunt_weddell_ice' },
+      milestoneCues: {
+        105: 'adapt_weddell_spleen',
+        210: 'adapt_weddell_trill',
+      },
+    },
+    descentMilestones: [
+      {
+        depth: 30,
+        phase: 'UNDER THE FAST ICE • 30M',
+        icon: '❄️',
+        title: 'Slipping Beneath the Frozen Ceiling!',
+        text: 'After exhaling half his breath at the glowing turquoise breathing hole, our Weddell seal glides effortlessly into the crystal-clear under-ice world!',
+      },
+      {
+        depth: 105,
+        phase: 'SPLEEN OXYGEN TURBO • 105M',
+        icon: '🩸',
+        title: 'Spleen Contraction — Turbo Oxygen Boost!',
+        text: 'Watch the glowing crimson spleen in X-Ray view! It contracts like a sponge, pumping a surge of stored oxygen-rich red blood cells straight into his bloodstream!',
+      },
+      {
+        depth: 210,
+        phase: 'UNDER-ICE ACOUSTICS • 210M',
+        icon: '🛸',
+        title: 'Sci-Fi Laser Trills Echo Beneath the Ice!',
+        text: 'Listen for eerie descending laser-beam trills! His heart rate drops toward 14 bpm while his giant eyes scan the dim Twilight water for shimmering Antarctic silverfish.',
+      },
+      {
+        depth: 420,
+        phase: 'DEEP SHELF HUNT • 420M+',
+        icon: '🫧',
+        title: 'Deep Under-Ice Record Territory!',
+        text: 'Far below the sunlit ice ceiling, pressure tops 43 atmospheres! Weddell seals can dive all the way down to 723 meters to ambush giant Antarctic toothfish!',
+      },
+    ],
+    story: {
+      launch: {
+        icon: '❄️',
+        phase: 'FAST-ICE BREATHING HOLE • 0M',
+        title: 'Meet the Under-Ice Weddell Seal!',
+        text: 'Living farther south than any other mammal, our Weddell seal saws open this glowing turquoise breathing hole with his upper canine teeth—loading his spleen with oxygen-rich red blood cells before slipping beneath the ice!',
+      },
+      firstBreathPopup: 'Charging Spleen O₂! 🩸',
+      diveStart: {
+        icon: '❄️',
+        phase: 'BREATHING-HOLE PLUNGE • DIVING!',
+        title: 'Slipping Beneath the Antarctic Fast Ice!',
+        text: 'Exhaled and spleen charged with red blood cells! Our Weddell seal glides straight down through his glowing ice hole to hunt Antarctic silverfish and toothfish!',
+      },
+      sleepDiveStart: {
+        icon: '❄️',
+        phase: 'SETTLING BENEATH THE BREATHING HOLE',
+        title: 'Floating Calmly Below the Fast Ice...',
+        text: 'Our Weddell seal settles gently beneath his glowing turquoise breathing hole for a peaceful under-ice float nap!',
+      },
+      sleepMission: {
+        badgeTag: 'UNDER-ICE FLOAT NAP',
+        title: (sleepDepth) => `Breathing-Hole Nap (${sleepDepth}m)`,
+        preyName: 'Under-Ice Rest (~15 min)',
+        completePreyLabel: 'Breathing-Hole Nap',
+      },
+      sleepStart: {
+        popupText: 'Zzz... Under-Ice Float Nap! 💤',
+        popupColor: '#a5f3fc',
+        banner: (depthMeters) => ({
+          icon: '💤',
+          phase: `BREATHING-HOLE FLOAT NAP • ${Math.round(depthMeters)}M`,
+          title: 'Peaceful Rest Beneath the Fast Ice!',
+          text: 'Hanging weightlessly just meters beneath the glowing turquoise breathing hole, our Weddell seal slows to ~12 bpm—completely safe from open-ocean killer whales and leopard seals!',
+        }),
+      },
+      sleepWake: {
+        popupText: 'Refreshed — Returning to Breathing Hole! ❄️',
+        popupColor: '#5bf5c8',
+        banner: () => ({
+          icon: '❄️',
+          phase: 'WAKING UP BENEATH THE ICE',
+          title: 'Returning to the Glowing Breathing Hole!',
+          text: 'After a peaceful ~15-minute float nap at ~12 bpm right beneath the fast ice, our Weddell seal glides upward into his turquoise breathing hole for fresh Antarctic air!',
+        }),
+      },
+      huntStart: (stepNum, total, targetDepth, prey) => ({
+        icon: prey.emoji,
+        phase: `UNDER-ICE HUNT ${stepNum}/${total} • ${targetDepth}M`,
+        title: `Bubble-Flush Ambush #${stepNum}: ${prey.name}!`,
+        text: `Our Weddell seal blows crisp bursts of air bubbles to startle the ${prey.name} into open water, then darts forward with Spleen-Turbo oxygen!`,
+      }),
+      catchComplete: (hasMoreStops) =>
+        hasMoreStops
+          ? 'Snapped up cleanly under the fast ice! With spleen-stored red blood cells fueling her dive, our Weddell seal glides onward to hunt another prey species before surfacing!'
+          : 'Hunt complete beneath the Antarctic fast ice! Now our Weddell seal arcs smoothly upward toward her frozen breathing hole!',
+      ascentStart: {
+        icon: '⬆️',
+        phase: 'RETURNING TO BREATHING HOLE',
+        title: 'Gliding Up Toward the Glowing Ice Hole!',
+        text: 'Guided by the glowing turquoise shaft of sunlight pouring through his fast-ice breathing hole, our Weddell seal kicks upward as his spleen relaxes!',
+      },
+      ascentLight: {
+        icon: '🌤️',
+        phase: 'RETURNING TO SUNLIGHT • 150M',
+        title: 'Turquoise Breathing Hole Ahead!',
+        text: 'Pressure drops rapidly, his collapsed lungs re-expand, and the glowing turquoise light of his fast-ice breathing hole guides him home!',
+      },
+      surfacing: ({ isSleepDive, sleepDepth, caughtCount, caughtNames, maxDepthReached }) => ({
+        icon: isSleepDive ? '💨' : '❄️',
+        phase: 'BACK AT THE BREATHING HOLE • 0M',
+        title: isSleepDive ? 'Refreshed After an Under-Ice Nap!' : 'Ahhhhhhhh! Fresh Antarctic Air!',
+        text: isSleepDive
+          ? `Our rested Weddell seal glides quietly back to the breathing hole after a ${sleepDepth}m sleep dive!`
+          : `Our agile Weddell seal returns to the glowing fast-ice breathing hole for fresh air after catching ${Math.max(1, caughtCount)} prey (${caughtNames}) down to ${maxDepthReached.toLocaleString()} meters!`,
+      }),
+      complete: {
+        sleepTitle: (minutes) => `Under-Ice Float Nap Complete (${Math.round(minutes)} min)`,
+        sleepSummary: ({ sleepDepth }) =>
+          `Peaceful under-ice rest! Hanging safely beneath his glowing turquoise breathing hole at ${sleepDepth} m, your Weddell seal slowed to ~12 bpm and woke refreshed without hunting!`,
+        huntTitle: ({ isDeep, maxDepth, caughtCount }) =>
+          isDeep
+            ? `LEGENDARY ${maxDepth.toLocaleString()}m Under-Ice Bout Complete!`
+            : `${caughtCount}-Prey Under-Ice Foraging Dive Complete!`,
+        huntSummary: ({ maxDepth, pressureAtm, caughtCount, caughtListText }) =>
+          `Incredible under-ice expedition! Your Weddell seal slipped through the fast-ice breathing hole, fired his Spleen Oxygen Turbo down to ${maxDepth.toLocaleString()} meters (${pressureAtm} atm), flushed out ${caughtCount} distinct prey (${caughtListText}) with bubbles, and returned safely beneath the ice!`,
+      },
+    },
+  },
+
+  narwhal: {
+    id: 'narwhal',
+    region: 'arctic',
+    hasFastIceCeiling: true,
+    hasAuroraSky: true,
+    shortLabel: 'Narwhal',
+    chatLabel: 'Arctic Narwhal',
+    storyNoun: 'Arctic Narwhal',
+    repositionNoun: 'Arctic narwhal',
+    brandSubtitle: 'Arctic Narwhal • Baffin Bay Pack Ice',
+    surfaceZoneName: 'Arctic Ice Lead',
+    interactionLabel: 'Narwhal Interaction:',
+    senseLabel: { icon: 'sonar', text: 'Laser Sonar' },
+    modeLabels: {
+      typical: 'Arctic Under-Ice (120–920m)',
+      deep: 'Baffin Bay Deep (1100–1800m)',
+      sleep: 'Half-Brain Nap (~10m)',
+    },
+    starterChips: [
+      'What does that 3 m spiral tusk actually feel?',
+      'How narrow is a 5-degree laser sonar beam?',
+      'Why does a narwhal have no dorsal fin?',
+    ],
+    bioCard: {
+      emoji: '🦄',
+      name: 'Arctic Narwhal (Monodon monoceros)',
+      subtitle: '4.5–5 m + 3 m Tusk • ~1.6 tons • 1,800 m Winter Dive',
+      description:
+        'The "Unicorn of the Sea" — an Arctic deep-diving toothed whale with no dorsal fin so it can glide smoothly beneath winter pack ice! Its iconic spiraled tusk is an inside-out tooth packed with ~10 million nerve endings that sense water salinity, temperature, and pressure.',
+      interaction:
+        'Scans pitch-black Baffin Bay trenches with the narrowest (5°) laser-beam sonar on Earth, taps & stuns Arctic cod with its tusk before vacuum-suctioning them whole, and sleeps with one brain hemisphere at a time beneath shifting ice leads!',
+    },
+    baseScale: 1.0,
+    steeringEnvelope: { baseRx: 135, baseRy: 40 },
+    hitTestEnvelope: { rx: 120, ry: 48 },
+    hoverHalo: { rx: 118, ry: 36 },
+    minSafeCeilingDepth: 8,
+    bellyClearancePx: 33,
+    benthic: {
+      halfLen: 95,
+      cruiseMargin: 2.4,
+      lungeMargin: 0.9,
+      idealAbovePrey: 1.4,
+      lungePitchDown: 0.14,
+    },
+    mouthOffsetPx: 145,
+    noseOffsetPx: 145,
+    surfaceBpm: 60,
+    maxHudBpm: 65,
+    oxygenBaseRate: 0.78,
+    negativeBuoyancyThresholdM: 100,
+    exhalesBeforeDive: false,
+    breathExhaleCutoffSec: 0,
+    breachesAtStart: false,
+    calmSleepStart: true,
+    isDeepBout: (maxDepth) => maxDepth > 1000,
+    computeTargetBpm: (depthMeters, opts) => {
+      if (opts?.sleeping) return 14;
+      const depthRatio = Math.min(1, Math.max(0, depthMeters) / 1400);
+      const base = 60 - depthRatio * 54;
+      return opts?.chasing ? Math.min(24, base + 8) : base;
+    },
+    computeLungVolume: (depthMeters) =>
+      Math.max(0.15, 1 / (1 + Math.max(0, depthMeters) / 42)),
+    repositionRates: { upMin: 42, upMax: 62, downMin: 36, downMax: 54 },
+    kinematics: {
+      breachDurationSec: 3.8,
+      breathingDurationSec: 5.2,
+      calmSleepBreathingDurationSec: 3.4,
+      flukingDurationSec: 2.5,
+      flukingSwimFreq: 4.6,
+      flukingSplashOffsetPx: 75,
+      sleepDurationSec: 5.6,
+      sleepDepthRange: { min: 6, span: 8 },
+      descentRate: { typical: 38, deep: 54, sleep: 4.6 },
+      descentSwimFreq: 3.2,
+      repositionSwimFreq: 3.4,
+      huntSwimFreq: 6.6,
+      ascentRate: { typical: 62, deep: 86, sleep: 5.5 },
+      ascentSwimFreq: 4.6,
+      elapsedMinutesRate: { active: 0.62, sleep: 2.1 },
+      initialState: {
+        depth: 2.8,
+        angle: -0.15,
+        swimFreq: 2.2,
+        lungVolume: 1.0,
+        oxygen: 82,
+        bpm: 60,
+        defaultSonarLabel: 'Ice Lead Scan',
+      },
+    },
+    narration: {
+      launchCue: 'launch_narwhal',
+      sleepCue: 'sleep_narwhal',
+      returnCue: 'return_narwhal',
+      huntCue: { pelagic: 'hunt_narwhal_trench', benthic: 'hunt_narwhal_trench' },
+      milestoneCues: {
+        160: 'adapt_narwhal_sonar',
+        520: 'adapt_narwhal_tusk',
+      },
+    },
+    descentMilestones: [
+      {
+        depth: 35,
+        phase: 'ARCTIC PACK-ICE LEAD • 35M',
+        icon: '🌌',
+        title: 'Gliding Beneath the Northern Lights!',
+        text: 'With no dorsal fin to snag on jagged Arctic ice floes, our Narwhal dives steeply down from the open ice lead—his 3-meter sensory tusk already sampling water temperature and salinity!',
+      },
+      {
+        depth: 160,
+        phase: '5° LASER SONAR • 160M',
+        icon: '🎯',
+        title: 'Narrowest Sonar Beam on Earth!',
+        text: 'Watch the razor-thin cyan 5° laser-beam cone projecting from his melon! Narwhals focus the most directional echolocation beam of any animal to scan dark Arctic trenches!',
+      },
+      {
+        depth: 520,
+        phase: 'TUSK SENSORS ACTIVE • 520M',
+        icon: '🦄',
+        title: '10 Million Nerve Endings & 10 bpm Heart!',
+        text: 'His lungs fold flat under 53 atmospheres of pressure while his heart slows toward 6–10 bpm—conserving myoglobin oxygen for deep Baffin Bay Greenland halibut!',
+      },
+      {
+        depth: 1050,
+        phase: 'ARCTIC MIDNIGHT TRENCH • 1,050M+',
+        icon: '❄️',
+        title: 'Entering the 1,800m Winter Abyss!',
+        text: 'In total darkness over 1,000 meters below the Arctic ice pack, our Narwhal sweeps the freezing seabed with his 5° laser beam—ready to stun fleeing halibut with a quick Tusk-Tap!',
+      },
+    ],
+    story: {
+      launch: {
+        icon: '🦄',
+        phase: 'ARCTIC PACK-ICE LEAD • 0M',
+        title: 'Meet the Arctic Narwhal beneath the Northern Lights!',
+        text: 'Beneath the emerald Aurora Borealis of Baffin Bay, our dorsal-finless Narwhal breathes through a narrow winter ice lead—his 3-meter sensory tusk sampling the frigid water before a steep deep dive!',
+      },
+      spoutMidLabel: 'Crisp Arctic Breath! 💨',
+      diveStart: {
+        icon: '🦄',
+        phase: 'ARCTIC PACK-ICE DIVE • DIVING!',
+        title: 'Into the Freezing Baffin Bay Deep!',
+        text: 'Lungs full and 3-meter sensory tusk leading the way! Our dorsal-finless Narwhal pitches steeply downward beneath the Northern Lights toward deep Arctic trenches!',
+      },
+      sleepDiveStart: {
+        icon: '🦄',
+        phase: 'SETTLING BENEATH THE ICE LEAD',
+        title: 'Drifting Quietly Under the Arctic Pack Ice...',
+        text: 'Our Narwhal slips gently beneath the open Baffin Bay ice lead, preparing to rest one hemisphere of his brain while keeping the other alert for shifting sea ice!',
+      },
+      sleepMission: {
+        badgeTag: 'HALF-BRAIN ICE NAP',
+        title: (sleepDepth) => `Half-Brain Rest (${sleepDepth}m)`,
+        preyName: 'Unihemispheric Ice-Lead Rest',
+        completePreyLabel: 'Half-Brain Sleep',
+      },
+      sleepStart: {
+        popupText: 'Half-Brain Ice-Lead Sleep 🧠💤',
+        popupColor: '#a5b4fc',
+        banner: (depthMeters) => ({
+          icon: '🧠',
+          phase: `HALF-BRAIN ICE-LEAD SLEEP • ${Math.round(depthMeters)}M`,
+          title: 'One Hemisphere Sleeps While the Other Watches the Ice!',
+          text: 'Because Arctic pack ice shifts constantly, our Narwhal drifts gently beneath the ice lead while shutting down one brain hemisphere at a time—swapping sides so he never loses his breathing crack!',
+        }),
+      },
+      sleepWake: {
+        popupText: 'Both Hemispheres Awake — Surfacing! 🦄',
+        popupColor: '#5bf5c8',
+        banner: () => ({
+          icon: '🦄',
+          phase: 'WAKING UNDER THE ARCTIC ICE LEAD',
+          title: 'Returning to the Open Ice Crack!',
+          text: 'After resting both halves of his brain in turn while tracking the shifting Arctic pack ice, our Narwhal glides up to the ice lead for fresh polar air!',
+        }),
+      },
+      huntStart: (stepNum, total, targetDepth, prey) => ({
+        icon: prey.emoji,
+        phase: `ARCTIC HUNT ${stepNum}/${total} • ${targetDepth}M`,
+        title: `Tusk-Tap Ambush #${stepNum}: ${prey.name}!`,
+        text: `Locking on with his 5° laser-beam sonar, our Narwhal closes in to deliver a quick lateral Tusk-Tap Stun before vacuum-suctioning the ${prey.name} whole!`,
+      }),
+      catchComplete: (hasMoreStops) =>
+        hasMoreStops
+          ? 'Stunned with a tusk tap and vacuum-gulped! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!'
+          : 'Arctic feast complete! Now our tusked narwhal turns gracefully upward toward the sunlit pack-ice lead for fresh air!',
+      ascentStart: {
+        icon: '⬆️',
+        phase: 'RETURNING TO ARCTIC ICE LEAD',
+        title: 'Gliding Up Toward the Northern Lights!',
+        text: 'Scanning ahead with his 5° laser sonar to thread the narrow gap in the Arctic pack ice, our Narwhal glides smoothly upward toward the open ice lead!',
+      },
+      ascentLight: {
+        icon: '🌤️',
+        phase: 'RETURNING TO SUNLIGHT • 150M',
+        title: 'Arctic Ice Lead Ahead!',
+        text: 'Pressure drops rapidly, his collapsed lungs re-expand, and the emerald glow of the Aurora Borealis shines through the open Arctic ice lead above!',
+      },
+      surfacing: ({ isSleepDive, sleepDepth, caughtCount, caughtNames, maxDepthReached }) => ({
+        icon: isSleepDive ? '💨' : '🌌',
+        phase: 'BACK AT THE ARCTIC ICE LEAD • 0M',
+        title: isSleepDive
+          ? 'Refreshed After Half-Brain Ice-Lead Rest!'
+          : 'Ahhhhhhhh! Crisp Arctic Air!',
+        text: isSleepDive
+          ? `Our rested Arctic Narwhal glides quietly back to the Arctic ice lead after a ${sleepDepth}m sleep dive!`
+          : `Our agile Arctic Narwhal returns to the open Arctic ice lead for fresh air after catching ${Math.max(1, caughtCount)} prey (${caughtNames}) down to ${maxDepthReached.toLocaleString()} meters!`,
+      }),
+      complete: {
+        sleepTitle: (minutes) => `Half-Brain Ice-Lead Rest Complete (${Math.round(minutes)} min)`,
+        sleepSummary: ({ sleepDepth }) =>
+          `Peaceful Arctic rest! Drifting gently at ${sleepDepth} m beneath the Baffin Bay ice lead, your Narwhal slept one brain hemisphere at a time while monitoring the shifting winter pack ice!`,
+        huntTitle: ({ isDeep, maxDepth, caughtCount }) =>
+          isDeep
+            ? `LEGENDARY ${maxDepth.toLocaleString()}m Arctic Bout Complete!`
+            : `${caughtCount}-Prey Arctic Foraging Dive Complete!`,
+        huntSummary: ({ maxDepth, pressureAtm, caughtCount, caughtListText }) =>
+          `Extraordinary Arctic winter expedition! Beneath the Northern Lights, your Narwhal dove to ${maxDepth.toLocaleString()} meters (${pressureAtm} atm), scanned pitch-black trenches with 5° laser-beam sonar, stunned ${caughtCount} distinct prey (${caughtListText}) with Tusk-Taps, and surfaced safely through the pack-ice lead!`,
+      },
+    },
+  },
+};
+
+export function getDiverSpec(diver: DiverSpecies): DiverSpec {
+  return DIVER_SPECS[diver];
+}

@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "sourceMap": true
   },
-  "include": ["ts/types.ts", "ts/chatContext.ts", "ts/server.ts"]
+  "include": ["ts/types.ts", "ts/divers.ts", "ts/chatContext.ts", "ts/server.ts"]
 }

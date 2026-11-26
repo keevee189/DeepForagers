@@ -7,6 +7,50 @@
 export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal';
 export type PolarRegion = 'antarctic' | 'arctic' | 'both';
 
+export type NarrationCueId =
+  | 'brinicle_ch0'
+  | 'brinicle_ch1'
+  | 'brinicle_ch2'
+  | 'brinicle_ch3'
+  | 'hydrothermal_ch0'
+  | 'hydrothermal_ch1'
+  | 'hydrothermal_ch2'
+  | 'hydrothermal_ch3'
+  | 'whalefall_ch0'
+  | 'whalefall_ch1'
+  | 'whalefall_ch2'
+  | 'whalefall_ch3'
+  | 'launch_whale'
+  | 'launch_seal'
+  | 'launch_weddell'
+  | 'launch_narwhal'
+  | 'adapt_whale_lungs'
+  | 'adapt_whale_spermaceti'
+  | 'adapt_whale_midnight'
+  | 'adapt_seal_vaso'
+  | 'adapt_seal_bradycardia'
+  | 'adapt_seal_record'
+  | 'adapt_weddell_spleen'
+  | 'adapt_weddell_trill'
+  | 'adapt_narwhal_sonar'
+  | 'adapt_narwhal_tusk'
+  | 'sleep_whale'
+  | 'sleep_seal'
+  | 'sleep_weddell'
+  | 'sleep_narwhal'
+  | 'hunt_colossal'
+  | 'hunt_whale_pelagic'
+  | 'hunt_whale_benthic'
+  | 'hunt_seal_pelagic'
+  | 'hunt_seal_benthic'
+  | 'hunt_weddell_ice'
+  | 'hunt_narwhal_trench'
+  | 'return_whale'
+  | 'return_seal'
+  | 'return_weddell'
+  | 'return_narwhal'
+  | 'return_sleep';
+
 export type HoveredTarget =
   | { kind: 'hero' }
   | { kind: 'prey' }
@@ -146,7 +190,7 @@ export interface GlideState {
 
 // ==================== LIVE SIMULATION ENTITIES & STATE ====================
 
-export interface WhaleState {
+export interface HeroState {
   x: number;
   depth: number;
   angle: number;
@@ -392,7 +436,7 @@ export interface SimulationState {
   secondRecoverySpout: boolean;
   sonarTimer: number;
   sonarLabel: string;
-  whale: WhaleState;
+  whale: HeroState;
   prey: PreyInstance | null;
   creatures: CreatureInstance[];
   sonarWaves: SonarWave[];
