@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="styles.css?v=40" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -757,8 +757,15 @@
       aria-label="Ask Gemini about this ocean scene"
       data-tooltip="Ask Gemini"
     >
-      <svg class="gemini-fab-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/>
+      <svg class="gemini-fab-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <defs>
+          <linearGradient id="gemini-fab-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0f294a"/>
+            <stop offset="100%" stop-color="#0e7490"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#gemini-fab-grad)" d="M11 2.5L13.1 9.1L19.7 11.2L13.1 13.3L11 19.9L8.9 13.3L2.3 11.2L8.9 9.1L11 2.5Z"/>
+        <path fill="url(#gemini-fab-grad)" opacity="0.85" d="M19 3L19.7 5.3L22 6L19.7 6.7L19 9L18.3 6.7L16 6L18.3 5.3L19 3Z"/>
       </svg>
     </button>
 

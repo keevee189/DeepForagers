@@ -2714,6 +2714,23 @@ html, body {
 }
 
 /* ==================== GEMINI SIDEKICK FAB & DRAWER ==================== */
+@keyframes geminiFabBreath {
+  0%, 100% {
+    box-shadow:
+      0 10px 26px rgba(0, 0, 0, 0.5),
+      0 0 18px rgba(245, 185, 66, 0.46),
+      0 0 34px rgba(217, 138, 22, 0.24),
+      inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
+  }
+  50% {
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.5),
+      0 0 28px rgba(245, 185, 66, 0.72),
+      0 0 48px rgba(217, 138, 22, 0.42),
+      inset 0 1.5px 2px rgba(255, 250, 232, 0.95);
+  }
+}
+
 .gemini-fab {
   position: fixed;
   right: 18px;
@@ -2726,20 +2743,35 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(92, 225, 255, 0.44);
-  background: linear-gradient(135deg, rgba(13, 35, 58, 0.9), rgba(20, 46, 78, 0.92));
-  color: #e8fcff;
+  border: 2px solid #c68419;
+  background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
+  color: #0f294a;
   cursor: pointer;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 232, 255, 0.14) inset;
-  backdrop-filter: blur(14px) saturate(140%);
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.5),
+    0 0 18px rgba(245, 185, 66, 0.46),
+    0 0 34px rgba(217, 138, 22, 0.24),
+    inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
+  animation: geminiFabBreath 4.2s ease-in-out infinite;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
 }
 
 .gemini-fab:hover {
-  transform: translateY(-2px);
-  border-color: rgba(92, 225, 255, 0.78);
-  background: linear-gradient(135deg, rgba(16, 44, 72, 0.95), rgba(26, 58, 96, 0.96));
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 18px rgba(56, 232, 255, 0.25);
+  transform: translateY(-2px) scale(1.06);
+  animation: none;
+  border-color: #d99726;
+  background: linear-gradient(140deg, #fffaf0 0%, #f8cf6e 100%);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.56),
+    0 0 32px rgba(245, 185, 66, 0.88),
+    0 0 54px rgba(217, 138, 22, 0.52),
+    inset 0 1.5px 2px rgba(255, 252, 240, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gemini-fab {
+    animation: none;
+  }
 }
 
 .gemini-fab.hidden,
@@ -2748,11 +2780,9 @@ html, body {
 }
 
 .gemini-fab-icon {
-  width: 26px;
-  height: 26px;
-  color: #5ce1ff;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 8px rgba(56, 232, 255, 0.55));
 }
 
 .gemini-drawer {
