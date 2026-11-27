@@ -377,6 +377,7 @@ export interface Particle {
   vx: number;
   vDepth: number;
   r: number;
+  boyleSurfaceRadius?: number;
   color: string;
   life: number;
   maxLife: number;

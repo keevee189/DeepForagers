@@ -32,6 +32,7 @@ import {
   MAX_DROPOFF_SLOPE_PX,
   MAX_RISING_HEIGHT_M,
   MAX_RISING_SLOPE_PX,
+  computeBoyleBubbleRadius,
   computeBurglarAlarmPhase,
   computeCounterIlluminationIntensity,
   computeDescentEcholocation,
@@ -152,8 +153,17 @@ describe('Ocean Zones & Depth Physics', () => {
 
   it('computes Southern Ocean temperature profile (-1.3°C surface -> +1.1°C deep)', () => {
     assert.equal(computeOceanTemperature(0), -1.3);
+    assert.ok(computeOceanTemperature(200) < computeOceanTemperature(260), 'thermocline should warm across 200-260 m');
+    assert.ok(computeOceanTemperature(260) >= 0.3, 'Circumpolar Deep Water should emerge below 260 m');
     assert.equal(computeOceanTemperature(1200), 1.1);
     assert.equal(computeOceanTemperature(2000), 1.1);
+  });
+
+  it('models Boyle Law bubble radius scaling inversely with hydrostatic pressure', () => {
+    assert.equal(computeBoyleBubbleRadius(6, 0), 6);
+    assert.ok(Math.abs(computeBoyleBubbleRadius(6, 10) - 6 * Math.cbrt(0.5)) < 1e-6);
+    assert.ok(Math.abs(computeBoyleBubbleRadius(6, 70) - 3) < 1e-6);
+    assert.ok(computeBoyleBubbleRadius(6, 300) < computeBoyleBubbleRadius(6, 30));
   });
 
   it('models lung collapse under pressure from 100% full at 0m to ~15% flat at depth', () => {

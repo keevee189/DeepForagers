@@ -13,6 +13,8 @@
 
 import {
   PREY_CATALOG,
+  THERMOCLINE_CENTER_DEPTH_M,
+  THERMOCLINE_HALF_BAND_M,
   WILDLIFE_CATALOG,
   computeBathymetryBaseDepthAtX,
   computeSeafloorRidgeOffsetPx,
@@ -594,6 +596,9 @@ export class OceanRenderer {
     // 4. Subtle Depth Milestone Lines in background
     this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter);
 
+    // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary)
+    this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
+
     // 5. Marine Snow & Bioluminescent Plankton
     this._drawMarineSnow(ctx, width, height, cameraX, cameraDepth, pxPerMeter, surfaceY, time);
 
@@ -1149,6 +1154,7 @@ export class OceanRenderer {
     time: number
   ): void {
     const deepFactor = Math.min(1, Math.max(0, (cameraDepth - 220) / 700));
+    const thermY = this.depthToY(THERMOCLINE_CENTER_DEPTH_M, cameraDepth, pxPerMeter);
     const parallaxX = [0.22, 0.52, 0.92] as const;
     const parallaxY = [0.24, 0.48, 0.82] as const;
 
@@ -1157,12 +1163,16 @@ export class OceanRenderer {
       const speedX = parallaxX[p.plane];
       const speedY = parallaxY[p.plane];
       const sway = (p.plane + 1) * 6;
-      const px =
-        (((p.x * width - cameraX * speedX + Math.sin(time * (0.35 + p.plane * 0.15) + p.phase) * sway) % width) + width) %
-        width;
       const scrollY = (p.y * height * 2 - cameraDepth * pxPerMeter * speedY) % height;
       const py = (scrollY + height) % height;
       if (py < surfaceY + 6) continue;
+
+      // Sideways current shear as sinking marine snow crosses the 200–260 m halocline
+      const shearT = Math.min(1, Math.max(0, (py - (thermY - 35)) / 70));
+      const shearDrift = shearT * (time * (14 + p.plane * 5) + Math.sin(time * 0.7 + p.phase) * 12);
+      const px =
+        (((p.x * width - cameraX * speedX + shearDrift + Math.sin(time * (0.35 + p.plane * 0.15) + p.phase) * sway) % width) + width) %
+        width;
 
       if (p.glow && deepFactor > 0.12) {
         const pulse = 0.42 + 0.58 * Math.sin(time * 2.2 + p.phase);
@@ -1298,6 +1308,56 @@ export class OceanRenderer {
     ctx.fillRect(0, 0, width, height);
   }
 
+  /** Renders the subtle undulating 200–260 m Polar Thermocline / Halocline density boundary. */
+  private _drawThermoclineBand(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    cameraX: number,
+    cameraDepth: number,
+    pxPerMeter: number,
+    time: number
+  ): void {
+    const topY = this.depthToY(THERMOCLINE_CENTER_DEPTH_M - THERMOCLINE_HALF_BAND_M, cameraDepth, pxPerMeter);
+    const botY = this.depthToY(THERMOCLINE_CENTER_DEPTH_M + THERMOCLINE_HALF_BAND_M, cameraDepth, pxPerMeter);
+    if (botY < -20 || topY > height + 20) return;
+
+    const midY = (topY + botY) * 0.5;
+    const bandH = Math.max(24, botY - topY);
+
+    ctx.save();
+    const grad = ctx.createLinearGradient(0, topY, 0, botY);
+    grad.addColorStop(0, 'rgba(56, 232, 255, 0)');
+    grad.addColorStop(0.45, 'rgba(92, 225, 255, 0.08)');
+    grad.addColorStop(0.55, 'rgba(129, 140, 248, 0.09)');
+    grad.addColorStop(1, 'rgba(129, 140, 248, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, topY, width, bandH);
+
+    // Subtle undulating density-shear filaments
+    for (let layer = 0; layer < 2; layer++) {
+      const yBase = midY + (layer === 0 ? -bandH * 0.14 : bandH * 0.14);
+      ctx.strokeStyle = layer === 0 ? 'rgba(125, 211, 252, 0.16)' : 'rgba(165, 180, 252, 0.14)';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      const step = 36;
+      for (let x = 0; x <= width + step; x += step) {
+        const wave =
+          Math.sin((x + cameraX * 0.65) * 0.011 + time * 1.1 + layer * 2.1) * 4.5 +
+          Math.cos((x + cameraX * 0.35) * 0.023 - time * 0.7) * 2.0;
+        if (x === 0) ctx.moveTo(x, yBase + wave);
+        else ctx.lineTo(x, yBase + wave);
+      }
+      ctx.stroke();
+    }
+
+    ctx.font = '600 10.5px "Space Grotesk", system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(165, 232, 255, 0.48)';
+    ctx.textAlign = 'right';
+    ctx.fillText('Thermocline / Halocline • -1.3°C → +0.7°C', width - 24, midY - 8);
+    ctx.restore();
+  }
+
   /** Renders expanding echolocation click arcs and golden Sperm Whale coda dialect rings. */
   private _drawSonarWaves(
     ctx: CanvasRenderingContext2D,
@@ -1306,6 +1366,7 @@ export class OceanRenderer {
     cameraDepth: number,
     pxPerMeter: number
   ): void {
+    const thermY = this.depthToY(THERMOCLINE_CENTER_DEPTH_M, cameraDepth, pxPerMeter);
     ctx.save();
     for (const w of sonarWaves) {
       const wx = w.x - cameraX;
@@ -1330,6 +1391,17 @@ export class OceanRenderer {
       ctx.beginPath();
       ctx.arc(wx, wy, w.radius, w.angle - span, w.angle + span);
       ctx.stroke();
+
+      // Subtle Snell's-Law acoustic refraction shimmer where sonar crosses the 230 m thermocline
+      if (!w.isCoda && Math.abs(wy - thermY) < w.radius) {
+        const refractDir = wy < thermY ? 1 : -1;
+        const bend = refractDir * 0.11;
+        ctx.strokeStyle = `rgba(165, 180, 252, ${alpha * 0.42})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(wx, wy + refractDir * 4, w.radius * 1.03, w.angle - span * 0.7 + bend, w.angle + span * 0.7 + bend);
+        ctx.stroke();
+      }
 
       if (w.isCoda && w.radius > 10) {
         ctx.strokeStyle = `rgba(254, 243, 199, ${alpha * 0.94})`;
@@ -1361,6 +1433,23 @@ export class OceanRenderer {
       if (p.glow) {
         const [r, g, b] = this._parseColorRgb(p.color);
         this._drawGlowSprite(ctx, px, py, p.r * 3.2, p.r * 3.2, p.color, r, g, b, effectiveAlpha * 0.65);
+      }
+      if (p.boyleSurfaceRadius !== undefined) {
+        ctx.globalAlpha = effectiveAlpha;
+        ctx.fillStyle = 'rgba(186, 242, 255, 0.22)';
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        if (p.r >= 2.2) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.beginPath();
+          ctx.arc(px - p.r * 0.32, py - p.r * 0.32, Math.max(0.7, p.r * 0.24), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        continue;
       }
       ctx.globalAlpha = effectiveAlpha;
       ctx.fillStyle = p.color;

@@ -14,6 +14,7 @@ import {
   computeBathymetryBaseDepthAtX,
   computeBenthicDiverTarget,
   computeBenthicPreyMotion,
+  computeBoyleBubbleRadius,
   computeDescentEcholocation,
   computeDescentLevelOutFlare,
   computeForagingDuration,
@@ -550,6 +551,35 @@ function emitSplash(
   }
 }
 
+function emitBubbles(
+  state: SimulationState,
+  x: number,
+  depth: number,
+  count: number,
+  rng: () => number
+): void {
+  if (depth <= 0.2) return;
+  for (let i = 0; i < count; i++) {
+    const surfaceRadius = 3.2 + rng() * 3.2;
+    const bubbleDepth = Math.max(0.3, depth + (rng() - 0.5) * 2.5);
+    const life = 1.6 + rng() * 0.9;
+    state.particles.push({
+      x: x + (rng() - 0.5) * 28,
+      depth: bubbleDepth,
+      vx: (rng() - 0.5) * 26,
+      vDepth: -(6 + rng() * 8),
+      r: computeBoyleBubbleRadius(surfaceRadius, bubbleDepth),
+      boyleSurfaceRadius: surfaceRadius,
+      color: i % 2 === 0 ? '#dff8ff' : '#8ae8ff',
+      life,
+      maxLife: life,
+      gravity: -22,
+      opacity: 0.85,
+      glow: false,
+    });
+  }
+}
+
 function emitSonar(
   state: SimulationState,
   pxPerMeter: number,
@@ -916,6 +946,7 @@ function updateFluking(
   w.swimFreq = spec.kinematics.flukingSwimFreq;
   if (p > 0.35 && rng() < 0.32) {
     emitSplash(s, pxPerMeter, w.x - spec.kinematics.flukingSplashOffsetPx, 0, 2, rng);
+    emitBubbles(s, w.x - spec.kinematics.flukingSplashOffsetPx * 0.35, w.depth + 1.5, 2, rng);
   }
   if (p >= 1) {
     s.phase = 'DESCENDING';
@@ -1633,7 +1664,7 @@ function updateHunting(
       if (s.sonarTimer <= 0) {
         s.sonarTimer = 1.65;
         events.push({ kind: 'sound', sound: 'bubble_flush' });
-        emitSplash(s, pxPerMeter, noseX + 12, w.depth, 7, rng);
+        emitBubbles(s, noseX + 12, w.depth, 7, rng);
         if (rng() < 0.65) {
           addPopup(s, noseX + 26, w.depth - 8, 'Bubble Flush! 🫧', '#7dd3fc');
         }
@@ -2123,6 +2154,10 @@ function updateSurfacing(
   w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 3);
   w.swimFreq = s.isSleepDive ? 1.6 : 2.4;
 
+  if (w.depth > 2.2 && rng() < 0.28) {
+    emitBubbles(s, w.x + spec.noseOffsetPx * 0.55, w.depth, 2, rng);
+  }
+
   if (s.phaseTimer > secondSpoutAt && !s.secondRecoverySpout) {
     s.secondRecoverySpout = true;
     if (spec.exhalesBeforeDive) {
@@ -2155,6 +2190,13 @@ function updateEffects(s: SimulationState, dt: number, pxPerMeter: number): void
     p.depth += p.vDepth * dt;
     if (p.gravity) {
       p.vDepth += (p.gravity / pxPerMeter) * dt;
+    }
+    if (p.boyleSurfaceRadius !== undefined) {
+      if (p.depth <= 0.1) {
+        s.particles.splice(i, 1);
+        continue;
+      }
+      p.r = computeBoyleBubbleRadius(p.boyleSurfaceRadius, p.depth);
     }
     if (p.life <= 0) {
       s.particles.splice(i, 1);

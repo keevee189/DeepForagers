@@ -57,13 +57,27 @@ export function computeHydrostaticPressure(depthMeters: number): number {
   return Math.max(1, Math.round(1 + Math.max(0, depthMeters) / 10));
 }
 
+export const THERMOCLINE_CENTER_DEPTH_M = 230;
+export const THERMOCLINE_HALF_BAND_M = 30;
+
+/** Boyle's Law bubble radius scaling: r(d) = r0 * (1 + d / 10)^(-1/3), clamped to >= 0.6 px. */
+export function computeBoyleBubbleRadius(surfaceRadiusPx: number, depthMeters: number): number {
+  const pressureAtm = 1 + Math.max(0, depthMeters) / 10;
+  return Math.max(0.6, surfaceRadiusPx * Math.cbrt(1 / pressureAtm));
+}
+
 /**
- * Southern Ocean temperature inversion:
- * Salty surface water near sea ice freezes at -1.3°C, sitting above slightly warmer (+1.1°C) Circumpolar Deep Water.
+ * Southern Ocean temperature inversion with a 200–260 m thermocline/halocline step:
+ * Cold -1.3°C Polar Surface Water sits above denser, slightly warmer (+1.1°C) Circumpolar Deep Water.
  */
 export function computeOceanTemperature(depthMeters: number): number {
-  const ratio = Math.min(1, Math.max(0, depthMeters) / 1200);
-  return Number((-1.3 + ratio * 2.4).toFixed(1));
+  const d = Math.max(0, depthMeters);
+  if (d <= 0) return -1.3;
+  // Smooth sigmoidal jump across the 200–260 m density boundary
+  const thermoclineMix = 1 / (1 + Math.exp(-(d - THERMOCLINE_CENTER_DEPTH_M) / 14));
+  const deepRamp = Math.min(1, Math.max(0, (d - 260) / (1200 - 260)));
+  const temp = -1.3 + thermoclineMix * 1.95 + deepRamp * 0.45;
+  return Number(Math.min(1.1, temp).toFixed(1));
 }
 
 /** Hero diver profile cards displayed when clicking the active diver on canvas. */

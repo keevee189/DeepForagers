@@ -144,7 +144,7 @@ High-impact, scientifically authentic live-dive behaviors designed to enrich eve
 
 ### Recommended Build Order
 1. **Phases 1–4 + Live Bio-Physics A, C, E, F** *(Completed — see [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Bioluminescent Burglar Alarm & Counter-Illumination, Icefish Clear-Blood X-Ray, and Sperm Whale Codas.
-2. **Next Immediate Release — Idea G** *(Tracked as a critical realism fix in [plans/immediate/high_priority.md](file:///home/antigravity_users/work/DeepForagers/plans/immediate/high_priority.md))*: **Horizontal Bottom-Phase Foraging ("Wiggle Dive") & Prey-Tailored Hunt Pacing** right after Tier 4 Item 12 finishes.
+2. **Idea G** *(Completed)*: **Horizontal Bottom-Phase Foraging ("Wiggle Dive") & Prey-Tailored Hunt Pacing** — implemented alongside the `FORAGING` phase, pelagic/benthic level-out flare, and prey-guild hunt durations.
 3. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice**:
    - **Episodes 3–4**: **Humpback Whale Bubble-Net Feeding** and **The Great Diel Vertical Migration**.
    - **Remaining Bio-Physics Polish (Ideas B, D)**: Boyle's Law Bubble Sizing and Thermocline Shimmer.
