@@ -2799,6 +2799,8 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
       hitTestScene(whaleFallState, 940, depthToScreenY(2200, 2150, 4.5, VH) - 24, VW, VH),
       { kind: 'episode_feature', featureId: 'whalefall_reef' }
     );
+    // Hero diver is hidden during Rare Ocean Episodes so empty water does not hit-test the off-stage hero
+    assert.equal(hitTestScene(whaleFallState, 640, VH * 0.5, VW, VH), null);
   });
 
   it('inverse-scales 2x X-Ray strokes and places inspect badge cleanly below lowest organ pill', () => {

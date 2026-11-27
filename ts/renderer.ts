@@ -276,10 +276,8 @@ export function hitTestScene(
     }
   }
 
-  // Check active hero diver in rotated local body coordinates (skip when off-stage during DVM)
-  const hideHeroForDvm =
-    state.episode?.kind === 'dvm' && (state.episode.elapsed < 52 || state.episode.elapsed > 74);
-  if (hideHeroForDvm) {
+  // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
+  if (state.episode !== null) {
     return null;
   }
   const { x: hx, y: hy } = computeHeroScreenPosition(state, viewportWidth, viewportHeight);
@@ -633,11 +631,11 @@ export class OceanRenderer {
 
     // 6. Expanding Sonar Waves & Midnight Zone Acoustic / 5° Laser Cone
     this._drawSonarWaves(ctx, sonarWaves, cameraX, cameraDepth, pxPerMeter);
-    if (state.diver === 'whale' && whale.depth > 240 && whale.sonarFlash > 0.02) {
+    if (!state.episode && state.diver === 'whale' && whale.depth > 240 && whale.sonarFlash > 0.02) {
       const heroPos = this.getHeroScreenPosition(state);
       const isBuzz = state.phase === 'HUNTING';
       this._drawSonarCone(ctx, whale, heroPos.x, heroPos.y, isBuzz);
-    } else if (state.diver === 'narwhal' && whale.depth > 140 && whale.sonarFlash > 0.02) {
+    } else if (!state.episode && state.diver === 'narwhal' && whale.depth > 140 && whale.sonarFlash > 0.02) {
       const heroPos = this.getHeroScreenPosition(state);
       const isBuzz = state.phase === 'HUNTING';
       this._drawNarwhalLaserCone(ctx, whale, heroPos.x, heroPos.y, isBuzz);
@@ -742,17 +740,16 @@ export class OceanRenderer {
     }
 
     // 9. Active Diver (Sperm Whale, Elephant Seal, Weddell Seal, or Arctic Narwhal)
-    // Skip off-stage Hero Diver during DVM Ch 0/1/3 so the rising Deep Scattering Layer owns the frame on any monitor width!
-    const hideHeroForDvm =
-      state.episode?.kind === 'dvm' && (state.episode.elapsed < 52 || state.episode.elapsed > 74);
+    // Hide the X-Ray Hero Diver during Rare Ocean Episodes so each rare phenomenon owns the full viewport cleanly!
+    const hideHeroForEpisode = state.episode !== null;
     const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
     const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
-    const zoomT = hideHeroForDvm ? 0 : Math.min(1, inspectZoom - 1);
+    const zoomT = hideHeroForEpisode ? 0 : Math.min(1, inspectZoom - 1);
     // Avoid cloning the hero object on normal frames; only project enlarged inspect scale while zoomed.
     const drawHero: HeroState =
       inspectZoom > 1.001 ? { ...whale, scale: (whale.scale || 1) * inspectZoom } : whale;
 
-    if (!hideHeroForDvm) {
+    if (!hideHeroForEpisode) {
       if (zoomT > 0.02) {
         ctx.save();
         const spot = ctx.createRadialGradient(diverX, diverY, 36, diverX, diverY, 340);
