@@ -60,6 +60,31 @@ export function computeHydrostaticPressure(depthMeters: number): number {
 export const THERMOCLINE_CENTER_DEPTH_M = 230;
 export const THERMOCLINE_HALF_BAND_M = 30;
 
+export interface AlveolarCollapseState {
+  sealed: boolean;
+  shuntIntensity: number;
+  collapseDepthM: number;
+}
+
+/**
+ * Computes whether flexible alveoli have collapsed (`~75–110 m`), shunting remaining air
+ * into the rigid cartilage-lined trachea so nitrogen (`N₂`) cannot enter the bloodstream.
+ */
+export function computeAlveolarCollapseState(
+  depthMeters: number,
+  lungVolume: number,
+  diver: DiverSpecies
+): AlveolarCollapseState {
+  const collapseDepthM = DIVER_SPECS[diver].negativeBuoyancyThresholdM;
+  const sealed = depthMeters >= collapseDepthM || lungVolume <= 0.24;
+  const ramp = Math.max(0, Math.min(1, (depthMeters - (collapseDepthM - 30)) / 30));
+  return {
+    sealed,
+    shuntIntensity: sealed ? 1 : Number(ramp.toFixed(3)),
+    collapseDepthM,
+  };
+}
+
 export interface MyoglobinVisualState {
   fillRatio: number;
   fillColor: string;

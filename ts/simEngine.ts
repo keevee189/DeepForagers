@@ -1206,6 +1206,10 @@ function updateDescending(
     addPopup(s, w.x + 76, w.depth - 14, 'Gliding (Freefall) • -50% O₂ 🌊', '#4cffdc');
     events.push({ kind: 'sound', sound: 'glide_engage' });
   }
+  if (!s.isSleepDive && w.lungVolume <= 0.22 && !s.triggeredMilestones.has('alveoli_sealed')) {
+    s.triggeredMilestones.add('alveoli_sealed');
+    addPopup(s, w.x - 42, w.depth - 18, 'Alveoli Sealed • No Bends! 🛡️', '#7dd3fc');
+  }
 
   const targetBpm = spec.computeTargetBpm(w.depth, {
     sleeping: isWeddellSleep || isNarwhalSleep,
@@ -1493,6 +1497,10 @@ function updateRepositioning(
     s.triggeredMilestones.add('glide_mode_engaged');
     addPopup(s, w.x + 76, w.depth - 14, 'Gliding (Freefall) • -50% O₂ 🌊', '#4cffdc');
     events.push({ kind: 'sound', sound: 'glide_engage' });
+  }
+  if (!s.isSleepDive && w.lungVolume <= 0.22 && !s.triggeredMilestones.has('alveoli_sealed')) {
+    s.triggeredMilestones.add('alveoli_sealed');
+    addPopup(s, w.x - 42, w.depth - 18, 'Alveoli Sealed • No Bends! 🛡️', '#7dd3fc');
   }
 
   const targetBpm = spec.computeTargetBpm(w.depth);

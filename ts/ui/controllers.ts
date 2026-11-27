@@ -374,7 +374,7 @@ export class HudController {
     const lungPct = Math.round((w.lungVolume ?? 1) * 100);
     const lungText =
       lungPct <= 22
-        ? `${lungPct}% Flat`
+        ? `${lungPct}% • No Bends`
         : spec.exhalesBeforeDive && lungPct <= 48
           ? `${lungPct}% Exhaled`
           : `${lungPct}% Full`;

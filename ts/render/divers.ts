@@ -147,6 +147,55 @@ function drawGlideSlipstream(
   ctx.restore();
 }
 
+/** Renders the cartilage-ringed trachea that receives compressed air when alveoli collapse flat (`No Bends`). */
+function drawTracheaAirShunt(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  lungVol: number,
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number
+): void {
+  const shunt = Math.max(0, Math.min(1, (0.38 - lungVol) / 0.22));
+  ctx.save();
+  ctx.lineCap = 'round';
+  if (shunt > 0.2) {
+    const midX = (startX + endX) * 0.5;
+    const midY = (startY + endY) * 0.5;
+    rctx.drawGlowSprite(ctx, midX, midY, 16, 7, 'trachea_air', 125, 211, 252, shunt * 0.42);
+  }
+  ctx.strokeStyle =
+    shunt > 0.2
+      ? `rgba(125, 211, 252, ${0.42 + shunt * 0.5})`
+      : 'rgba(203, 213, 225, 0.28)';
+  ctx.lineWidth = rctx.zoomStroke(2.4 + shunt * 1.4);
+  ctx.beginPath();
+  ctx.moveTo(startX, startY);
+  ctx.lineTo(endX, endY);
+  ctx.stroke();
+
+  // Subtle cartilage ring ticks along the rigid airway
+  const dx = endX - startX;
+  const dy = endY - startY;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  ctx.strokeStyle =
+    shunt > 0.2 ? `rgba(224, 242, 254, ${0.45 + shunt * 0.45})` : 'rgba(226, 232, 240, 0.25)';
+  ctx.lineWidth = rctx.zoomStroke(1.0);
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 5;
+    const rx = startX + dx * t;
+    const ry = startY + dy * t;
+    ctx.beginPath();
+    ctx.moveTo(rx - nx * 2.6, ry - ny * 2.6);
+    ctx.lineTo(rx + nx * 2.6, ry + ny * 2.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Renders a species-proportioned X-Ray myoglobin muscle O₂ band shifting from crimson to dark plum as O₂ depletes. */
 function drawMyoglobinMuscleBand(
   ctx: CanvasRenderingContext2D,
@@ -238,7 +287,8 @@ function drawWhaleOrgans(
   ctx.fill();
   ctx.restore();
 
-  // 3. Lungs (visibly compress/collapse under pressure)
+  // 3. Lungs (visibly compress/collapse under pressure, shunting air into rigid trachea)
+  drawTracheaAirShunt(ctx, rctx, lungVol, 48, -14, 26, -5);
   ctx.save();
   const breathPulse = lungVol > 0.7 ? Math.sin(time * 2.8) * 1.4 : 0;
   const lungH = Math.max(3.2, 13.5 * lungVol + breathPulse);
@@ -317,7 +367,7 @@ function drawWhaleOrganLabels(
     {
       organ: projectDiverPoint(whale, wx, wy, 10, -5),
       slot: isVertical ? { x: wx - 114, y: wy - 14 } : { x: wx - 105, y: wy - 64 },
-      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' (Flat)' : ''}`,
+      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' • No Bends' : ''}`,
       color: '#ff9ab6',
     },
     {
@@ -654,7 +704,8 @@ function drawSealOrgans(
   // 2.5 Myoglobin swimming-muscle O₂ battery (local propulsion store during vasoconstriction)
   drawMyoglobinMuscleBand(ctx, rctx, seal.oxygen, 'seal', -46, -1, -24, -10, -4, -11, 4.8);
 
-  // 3. Exhaled & Collapsing Lungs
+  // 3. Exhaled & Collapsing Lungs + rigid trachea air shunt
+  drawTracheaAirShunt(ctx, rctx, lungVol, 38, -8, 16, -4);
   ctx.save();
   const breathPulse = lungVol > 0.5 ? Math.sin(time * 3.2) * 1.2 : 0;
   const lungH = Math.max(2.6, 11 * lungVol + breathPulse);
@@ -723,7 +774,7 @@ function drawSealOrganLabels(
     {
       organ: projectDiverPoint(seal, sx, sy, 4, -4),
       slot: { x: sx - 96, y: sy - 58 },
-      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' (Exhaled/Flat)' : ''}`,
+      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' • No Bends' : ''}`,
       color: '#ff9ab6',
     },
     {
@@ -983,7 +1034,8 @@ function drawWeddellOrgans(
   ctx.stroke();
   ctx.restore();
 
-  // 3. Collapsible Lungs
+  // 3. Collapsible Lungs + rigid trachea air shunt
+  drawTracheaAirShunt(ctx, rctx, lungVol, 38, -6, 17, -2);
   ctx.save();
   const lungH = Math.max(2.6, 10.5 * lungVol);
   ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
@@ -1050,7 +1102,7 @@ function drawWeddellOrganLabels(
       ? `Spleen Turbo (${spleenPct}% • +O₂ Surge)`
       : 'Spleen Reserve (Ready)';
   const lungText =
-    lungPct <= 22 ? `Lungs ${lungPct}% (Flat)` : `Lungs ${lungPct}% (Exhaled)`;
+    lungPct <= 22 ? `Lungs ${lungPct}% • No Bends` : `Lungs ${lungPct}% (Exhaled)`;
   const myo = computeMyoglobinState(seal.oxygen, 'weddell');
   const myoPt = projectDiverPoint(seal, x, y, -24, -9);
 
@@ -1365,7 +1417,8 @@ function drawNarwhalOrgans(
     ctx.restore();
   }
 
-  // 4. Collapsible Lungs
+  // 4. Collapsible Lungs + rigid trachea air shunt
+  drawTracheaAirShunt(ctx, rctx, lungVol, 44, -9, 18, -2);
   ctx.save();
   const lungH = Math.max(2.6, 11.5 * lungVol);
   ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
@@ -1427,7 +1480,7 @@ function drawNarwhalOrganLabels(
       text: isSleeping
         ? `Half-Brain Sleep (${(whale.sleepHemisphere ?? 'left') === 'left' ? 'L' : 'R'} Resting)`
         : lungPct <= 22
-          ? `Lungs ${lungPct}% (Flat)`
+          ? `Lungs ${lungPct}% • No Bends`
           : `Lungs ${lungPct}%`,
       color: isSleeping ? '#a5b4fc' : '#f8a5c2',
     },

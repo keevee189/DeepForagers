@@ -160,3 +160,9 @@ Every chat request includes a structured snapshot of what is happening on screen
 ### Live Bio-Physics M: Bioluminescent "Liquid Light" Hydrodynamic Wake
 - **Turbulent Plankton Sparkles & Glide Contrast**: Active tail/flipper strokes below `180 m` shed glowing cyan micro-sparkles (`computeBiolumWakeIntensity`, `emitBiolumWake`), suppressed to `0` during silent `Glide Mode`, paired with a one-time `4.8 s` `🦠` plankton spotlight banner that reverts to the main diver story.
 - **Implemented In**: [`ts/data.ts`](file:///home/antigravity_users/work/DeepForagers/ts/data.ts), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
+
+---
+
+### Live Bio-Physics I: Alveolar Collapse & "No Bends" (`N₂` Block) in X-Ray
+- **Rigid Trachea Air Shunt**: Past species lung-collapse depths (`75–110 m`, `computeAlveolarCollapseState`), flexible alveoli flatten and shunt remaining air into the cartilage-ringed trachea (`drawTracheaAirShunt`), displaying `No Bends` in X-Ray mode, emitting a one-time `Alveoli Sealed • No Bends! 🛡️` popup, and grounding Ask Gemini with alveolar-collapse protection.
+- **Implemented In**: [`ts/data.ts`](file:///home/antigravity_users/work/DeepForagers/ts/data.ts), [`ts/render/divers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/divers.ts), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).

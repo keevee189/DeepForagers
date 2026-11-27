@@ -172,6 +172,11 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
     lines.push(
       `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% Lungs`
     );
+    if (snapshot.currentDepthMeters >= diverSpec.negativeBuoyancyThresholdM) {
+      lines.push(
+        `- Alveolar Collapse Shield: Alveoli collapsed flat past ${diverSpec.negativeBuoyancyThresholdM} m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)`
+      );
+    }
   }
 
   if (snapshot.glideActive) {

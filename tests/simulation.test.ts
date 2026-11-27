@@ -24,6 +24,7 @@ import {
   appendBathymetryTransition,
   applySafeFloorClearance,
   buildDiveProfilePoints,
+  computeAlveolarCollapseState,
   computeBathymetryBaseDepthAtX,
   computeBathymetryDepthAtX,
   computeBenthicDiverTarget,
@@ -187,6 +188,18 @@ describe('Ocean Zones & Depth Physics', () => {
     assert.equal(weddellState.bloodPct, 60);
     assert.ok(whaleFull.fillRatio > whaleLow.fillRatio);
     assert.notEqual(whaleFull.fillColor, whaleLow.fillColor);
+  });
+
+  it('models alveolar collapse air shunt into rigid trachea past species thresholds', () => {
+    const shallowWhale = computeAlveolarCollapseState(15, 0.85, 'whale');
+    const deepWhale = computeAlveolarCollapseState(120, 0.15, 'whale');
+    const deepSeal = computeAlveolarCollapseState(80, 0.15, 'seal');
+
+    assert.equal(shallowWhale.sealed, false);
+    assert.equal(deepWhale.sealed, true);
+    assert.equal(deepWhale.shuntIntensity, 1);
+    assert.equal(deepSeal.sealed, true);
+    assert.equal(deepSeal.collapseDepthM, 75);
   });
 
   it('models lung collapse under pressure from 100% full at 0m to ~15% flat at depth', () => {

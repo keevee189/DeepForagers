@@ -72,7 +72,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ## Future Platform & AI Experience Ideas
 
-> Graduated episodes & features (**Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas A, B, C, D, E, F, G, J, M**) have moved to [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).
+> Graduated episodes & features (**Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas A, B, C, D, E, F, G, I, J, M**) have moved to [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).
 
 ---
 
@@ -105,10 +105,6 @@ High-impact, scientifically authentic live-dive behaviors designed to enrich eve
 - **Real Science**: Seawater absorbs red wavelengths (`> 600 nm`) within the first `~10–15 m` and orange/yellow by `~60 m`, leaving only blue-green (`470–490 nm`) light in the Twilight Zone. Deep-sea species like **Colossal Squid**, **Warty Squid**, **Dragonfish**, and **Vent Shrimp** are bright crimson *because* under blue-only light, red reflects zero ambient light and turns pitch-black/invisible! (Only the Dragonfish's rare far-red cheek headlamp can see red prey.)
 - **Visual Payoff**: Depth-driven spectral attenuation darkens crimson creatures in ambient Twilight, then flashes them vivid crimson when illuminated by diver sonar/flashlights or Dragonfish headlamps.
 
-### I. Alveolar Collapse & "No Bends" (`N₂` Block) in X-Ray *(Gas Physics & Physiology — Small Effort)*
-- **Real Science**: Deep-diving marine mammals avoid decompression sickness ("the bends") at `200+ atm` because flexible alveoli collapse around `~70–100 m`, shunting remaining air into the rigid, cartilage-lined trachea/bronchi where nitrogen cannot diffuse into the bloodstream.
-- **Visual Payoff**: In X-Ray mode past lung collapse, show the compressed air pocket shifted into the trachea/airway with a crisp X-Ray pill: `Alveoli Sealed • No Bends (N₂ Blocked)`.
-
 ### K. Supercooled Under-Ice Platelet Crystal Forest *(Cryosphere Physics & Chemistry — Small–Medium Effort)*
 - **Real Science**: Beneath Antarctic fast ice, pressure-supercooled Ice Shelf Water (`-1.9°C`) rises and grows delicate, translucent **platelet ice crystals** hanging downward like an upside-down crystal forest—the exact nursery where **Antarctic Silverfish** hide their eggs and **Weddell Seals** patrol.
 - **Visual Payoff**: Render shimmering, translucent hanging platelet ice crystal plates beneath Antarctic pack ice (`0–18 m`) with silverfish and krill darting between the plates.
@@ -120,8 +116,8 @@ High-impact, scientifically authentic live-dive behaviors designed to enrich eve
 ---
 
 ### Recommended Build Order
-1. **Phases 1–4 + Live Bio-Physics A–G, J, M** *(Completed — see [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Boyle's Law Bubble Sizing, Bioluminescent Burglar Alarm & Counter-Illumination, Polar Thermocline Shimmer & Sonar Refraction, Icefish Clear-Blood X-Ray, Sperm Whale Codas, Horizontal Wiggle-Dive Foraging, Myoglobin Muscle O₂ Store, and Bioluminescent Liquid-Light Wake.
+1. **Phases 1–4 + Live Bio-Physics A–G, I, J, M** *(Completed — see [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Boyle's Law Bubble Sizing, Bioluminescent Burglar Alarm & Counter-Illumination, Polar Thermocline Shimmer & Sonar Refraction, Icefish Clear-Blood X-Ray, Sperm Whale Codas, Horizontal Wiggle-Dive Foraging, Alveolar Collapse ("No Bends"), Myoglobin Muscle O₂ Store, and Bioluminescent Liquid-Light Wake.
 2. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice**:
-   - **Remaining Bio-Physics & Optics (Ideas H, I, K, L)**: Red-Light Absorption, Alveolar "No Bends" X-Ray, Supercooled Platelet Ice Forest, and Polar Carbonate Compensation Depth (CCD).
+   - **Remaining Bio-Physics & Optics (Ideas H, K, L)**: Red-Light Absorption, Supercooled Platelet Ice Forest, and Polar Carbonate Compensation Depth (CCD).
    - **Episodes 3–4**: **Humpback Whale Bubble-Net Feeding** and **The Great Diel Vertical Migration**.
    - **Idea 4 (AI Voice Upgrade)**: **Two-Way Voice Chat with Gemini Marine Guide (`gemini-3.8-live`)**.
