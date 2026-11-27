@@ -232,6 +232,7 @@ export interface PreyInstance {
   angle?: number;
   hopJetting?: boolean;
   revealAlpha?: number;
+  spawnGapPx?: number;
 }
 
 export interface BenthicPreyMotion {

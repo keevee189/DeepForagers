@@ -399,6 +399,12 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
       if (state.phase === 'FORAGING' && prevPhase !== 'FORAGING') {
         foragingEntries += 1;
       }
+      if (state.phase === 'HUNTING' && prevPhase !== 'HUNTING' && state.prey) {
+        assert.ok(
+          state.prey.x >= state.cameraX + 1280,
+          `Expected prey to enter from right edge (>= ${state.cameraX + 1280}), got ${state.prey.x}`
+        );
+      }
       if (state.phase === 'HUNTING' && state.currentStopIndex === 0) {
         if (state.whale.upsideDown) sawColossalRoll = true;
         if (state.prey && state.prey.visible) {

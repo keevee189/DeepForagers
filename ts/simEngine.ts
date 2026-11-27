@@ -1022,6 +1022,7 @@ function beginForagingCurrentStop(
 
 function beginHuntingCurrentStop(
   s: SimulationState,
+  viewportWidth: number,
   pxPerMeter: number,
   events: SimEvent[]
 ): void {
@@ -1044,8 +1045,10 @@ function beginHuntingCurrentStop(
   s.prey.caught = false;
   s.prey.inked = false;
   s.prey.lastJetBurst = false;
-  s.prey.revealAlpha = 0;
-  s.prey.x = w.x + 320;
+  s.prey.revealAlpha = 0.2;
+  // Spawn just beyond the right edge of the viewport so prey swims in naturally instead of popping in mid-frame
+  s.prey.x = Math.max(w.x + 320, s.cameraX + viewportWidth + 36);
+  s.prey.spawnGapPx = Math.max(320, s.prey.x - w.x);
   s.prey.facing = 1;
   s.prey.angle = 0;
   s.prey.hopJetting = false;
@@ -1276,6 +1279,7 @@ function updateForaging(
   s: SimulationState,
   dt: number,
   centerX: number,
+  viewportWidth: number,
   pxPerMeter: number,
   events: SimEvent[],
   rng: () => number
@@ -1375,7 +1379,7 @@ function updateForaging(
   }
 
   if (p >= 1 && s.prey) {
-    beginHuntingCurrentStop(s, pxPerMeter, events);
+    beginHuntingCurrentStop(s, viewportWidth, pxPerMeter, events);
   }
 }
 
@@ -1750,9 +1754,16 @@ function updateHunting(
       prey.hopJetting = false;
     }
 
-    const targetGap = 320 * (1 - chaseT) + mouthOffset * chaseT;
+    const initialGap = prey.spawnGapPx ?? 320;
+    // Smoothstep (0 value & 0 slope at chaseT=0) so hunter velocity & camera have zero jerk at lock-on
+    const accelChase = chaseT * chaseT * (3 - 2 * chaseT);
+    const targetGap = initialGap * (1 - accelChase) + mouthOffset * accelChase;
     const desiredX = prey.x - targetGap;
-    w.x = Math.max(w.x + 48 * dt, w.x + (desiredX - w.x) * Math.min(1, dt * 4.5));
+    w.x = Math.max(w.x + 64 * dt, w.x + (desiredX - w.x) * Math.min(1, dt * 6.0));
+    const startFreq = spec.kinematics.repositionSwimFreq;
+    w.swimFreq =
+      startFreq +
+      (spec.kinematics.huntSwimFreq * 1.15 - startFreq) * accelChase;
     w.upsideDown = isEpic && p >= stage2Start - 0.14;
 
     if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
@@ -1810,7 +1821,9 @@ function updateHunting(
 
     w.jawOpen = p > 0.52 ? Math.min(1, (p - 0.52) / 0.18) : 0;
 
-    const targetCamX = Math.max(0, (w.x + prey.x) * 0.5 - centerX);
+    // Keep camera smoothly continuous with FORAGING (zero offset at chaseT=0) before leading toward intercept
+    const camFocusX = w.x + (prey.x - w.x) * (0.45 * accelChase);
+    const targetCamX = Math.max(0, camFocusX - centerX);
     s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4.5);
   } else if (p < stage3At) {
     if (!prey.inked) {
@@ -2460,7 +2473,7 @@ export function stepSimulation(
   } else if (state.phase === 'DESCENDING') {
     updateDescending(state, dt, centerX, env.pxPerMeter, events, rng);
   } else if (state.phase === 'FORAGING') {
-    updateForaging(state, dt, centerX, env.pxPerMeter, events, rng);
+    updateForaging(state, dt, centerX, env.viewportWidth, env.pxPerMeter, events, rng);
   } else if (state.phase === 'SLEEPING') {
     updateSleeping(state, dt, centerX, events, rng);
   } else if (state.phase === 'HUNTING') {
