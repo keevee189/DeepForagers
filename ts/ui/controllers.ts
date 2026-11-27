@@ -174,6 +174,8 @@ export interface DomRefs {
   btnCloseWelcome: HTMLButtonElement;
   btnCloseComplete: HTMLButtonElement;
   btnCloseFact: HTMLButtonElement;
+  diverSwitcher: HTMLElement;
+  episodeSwitcher: HTMLElement;
 }
 
 export interface FactPopupData {

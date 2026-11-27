@@ -521,6 +521,10 @@ html, body {
   gap: 2px;
 }
 
+.diver-switcher.hidden {
+  display: none;
+}
+
 .diver-seg-btn {
   display: inline-flex;
   align-items: center;
@@ -3317,6 +3321,9 @@ html, body {
   }
   .diver-seg-btn span {
     display: none;
+  }
+  .episode-seg-btn span:first-child {
+    display: inline;
   }
   .diver-seg-btn {
     padding: 7px 9px;

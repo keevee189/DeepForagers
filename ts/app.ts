@@ -411,6 +411,8 @@ export class DeepForagersApp {
       btnCloseWelcome: requireElement<HTMLButtonElement>('btn-close-welcome'),
       btnCloseComplete: requireElement<HTMLButtonElement>('btn-close-complete'),
       btnCloseFact: requireElement<HTMLButtonElement>('btn-close-fact'),
+      diverSwitcher: requireElement('diver-switcher'),
+      episodeSwitcher: requireElement('episode-switcher'),
     };
   }
 
@@ -618,12 +620,26 @@ export class DeepForagersApp {
       });
     });
 
-    const segDiverButtons = document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn');
+    const segDiverButtons = document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn:not(.episode-seg-btn)');
     segDiverButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const diver = (btn.dataset.diver as DiverSpecies | undefined) ?? 'whale';
         if (this.started && this.state.diver === diver && !this.state.episode) return;
         this._switchDiver(diver);
+      });
+    });
+
+    const segEpisodeButtons = document.querySelectorAll<HTMLButtonElement>('.episode-seg-btn');
+    segEpisodeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ep = (btn.dataset.episode as RareEpisodeId | undefined) ?? 'brinicle';
+        this.audio.init();
+        if (this.started && this.state.episode?.kind === ep) return;
+        this.selectedEpisode = ep;
+        this._setExperienceTab('episodes');
+        this._closeExperienceModals();
+        this.started = true;
+        this.startNewTrip(ep);
       });
     });
 
@@ -1033,6 +1049,20 @@ export class DeepForagersApp {
     }
   }
 
+  /** Swaps the top-left segmented switcher between the 4 polar divers and the 3 Rare Ocean Episodes. */
+  private _syncTopSwitcher(episodeKind: RareEpisodeId | null): void {
+    const inEpisode = episodeKind !== null;
+    this.dom.diverSwitcher.classList.toggle('hidden', inEpisode);
+    this.dom.episodeSwitcher.classList.toggle('hidden', !inEpisode);
+    if (episodeKind) {
+      document.querySelectorAll<HTMLButtonElement>('.episode-seg-btn').forEach((b) => {
+        const isSelected = b.dataset.episode === episodeKind;
+        b.classList.toggle('active', isSelected);
+        b.setAttribute('aria-pressed', String(isSelected));
+      });
+    }
+  }
+
   /** Synchronizes all diver cards, top-bar brand subtitle, depth ruler marker, and mode depth labels for `diver`. */
   private _applyDiverUI(diver: DiverSpecies): void {
     const spec = getDiverSpec(diver);
@@ -1041,7 +1071,7 @@ export class DeepForagersApp {
       b.classList.toggle('active', isSelected);
       b.setAttribute('aria-pressed', String(isSelected));
     });
-    document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn').forEach((b) => {
+    document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn:not(.episode-seg-btn)').forEach((b) => {
       const isSelected = b.dataset.diver === diver;
       b.classList.toggle('active', isSelected);
       b.setAttribute('aria-pressed', String(isSelected));
@@ -1132,6 +1162,7 @@ export class DeepForagersApp {
 
     this.hud.resetTripProgress();
     s.episode = null;
+    this._syncTopSwitcher(null);
     s.diver = diver;
     this._applyDiverUI(diver);
 
@@ -1257,6 +1288,7 @@ export class DeepForagersApp {
     this.selectedDiver = diver;
     s.diver = diver;
     this._applyDiverUI(diver);
+    this._syncTopSwitcher(episodeId);
 
     this.hud.resetTripProgress();
     s.hoveredTarget = null;
