@@ -147,7 +147,6 @@ export interface DomRefs {
   guideIcon: HTMLElement;
   settingsPopover: HTMLElement;
   shortcutsPopover: HTMLElement;
-  discoverHint: HTMLElement;
   stepActionLabel: HTMLElement;
   stepNames: NodeListOf<HTMLElement>;
   phaseSteps: NodeListOf<HTMLElement>;
@@ -167,7 +166,6 @@ export interface DomRefs {
   btnExitCinema: HTMLButtonElement;
   btnShortcuts: HTMLButtonElement;
   btnCloseShortcuts: HTMLButtonElement;
-  btnDismissHint: HTMLButtonElement;
   btnInstall: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
@@ -206,7 +204,6 @@ export interface OverlaysHost {
   captureSceneScreenshot?(): ChatScreenshot | undefined;
   getDiscoveredPrey(): ReadonlySet<string>;
   getDiscoveredWildlife(): ReadonlySet<string>;
-  onInspectedCreature(): void;
   isHeroInspectLatched(): boolean;
   setHeroInspectLatched(latched: boolean): void;
   markDirty(hud?: boolean): void;
@@ -751,7 +748,6 @@ export class OverlaysController {
   /** Populates and reveals the interactive Fact Card (pausing the dive while reading). */
   public showFactPopup(data: FactPopupData): void {
     const s = this.host.getState();
-    this.host.onInspectedCreature();
     this.activeFactData = data;
     if (this.isGeminiOpen()) {
       // Preserve existing overlay pause lock when transitioning directly from Gemini drawer -> Fact Card.
@@ -761,7 +757,6 @@ export class OverlaysController {
         this.pausedByFactPopup = true;
       }
     }
-    this.dom.discoverHint.classList.add('hidden');
     const lowerDepth = data.depthLabel.toLowerCase();
     const zoneColor = lowerDepth.includes('midnight')
       ? '#a78bfa'

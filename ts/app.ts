@@ -118,8 +118,6 @@ export class DeepForagersApp {
   private started = false;
   private paused = false;
   private cinemaMode = false;
-  private hasInspectedCreature = false;
-  private hintDismissed = false;
   private pausedByHeroHover = false;
   private deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
   private geminiEnabled = false;
@@ -248,9 +246,6 @@ export class DeepForagersApp {
       captureSceneScreenshot: () => this._captureCanvasScreenshot(),
       getDiscoveredPrey: () => this.discoveredPrey,
       getDiscoveredWildlife: () => this.discoveredWildlife,
-      onInspectedCreature: () => {
-        this.hasInspectedCreature = true;
-      },
       isHeroInspectLatched: () => this.heroInspectLatched,
       setHeroInspectLatched: (latched) => {
         this.heroInspectLatched = latched;
@@ -390,7 +385,6 @@ export class DeepForagersApp {
       guideIcon: requireElement('guide-icon'),
       settingsPopover: requireElement('settings-popover'),
       shortcutsPopover: requireElement('shortcuts-popover'),
-      discoverHint: requireElement('discover-hint'),
       stepActionLabel: requireElement('step-action-label'),
       stepNames: document.querySelectorAll<HTMLElement>('#phase-stepper .step-name'),
       phaseSteps: document.querySelectorAll<HTMLElement>('#phase-stepper .phase-step'),
@@ -410,7 +404,6 @@ export class DeepForagersApp {
       btnExitCinema: requireElement<HTMLButtonElement>('btn-exit-cinema'),
       btnShortcuts: requireElement<HTMLButtonElement>('btn-shortcuts'),
       btnCloseShortcuts: requireElement<HTMLButtonElement>('btn-close-shortcuts'),
-      btnDismissHint: requireElement<HTMLButtonElement>('btn-dismiss-hint'),
       btnInstall: requireElement<HTMLButtonElement>('btn-install'),
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
@@ -779,11 +772,6 @@ export class DeepForagersApp {
 
     this.dom.btnCloseShortcuts.addEventListener('click', () => {
       this._setShortcutsOpen(false);
-    });
-
-    this.dom.btnDismissHint.addEventListener('click', () => {
-      this.hintDismissed = true;
-      this.dom.discoverHint.classList.add('hidden');
     });
 
     document.addEventListener('click', (e: MouseEvent) => {
@@ -1217,9 +1205,6 @@ export class DeepForagersApp {
     this._setPaused(false);
     this.narrator.resetTrip();
     this.dom.factPopup.classList.add('hidden');
-    if (!this.hasInspectedCreature && !this.hintDismissed) {
-      this.dom.discoverHint.classList.remove('hidden');
-    }
 
     let effectiveMode: DiveMode = mode;
     let triggeredSurprise = false;

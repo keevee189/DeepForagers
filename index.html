@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=36" />
+  <link rel="stylesheet" href="styles.css?v=38" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -385,15 +385,8 @@
       </div>
     </aside>
 
-    <!-- Bottom Story Narration Dock (with floating First-Time Discovery Hint stacked cleanly above) -->
+    <!-- Bottom Story Narration Dock -->
     <section class="story-dock" aria-live="polite">
-      <div class="discover-hint hidden" id="discover-hint" role="status">
-        <span class="discover-pulse" aria-hidden="true"></span>
-        <span>Tip: Click the diver, prey, or any passing polar creature for field notes</span>
-        <button type="button" class="discover-dismiss" id="btn-dismiss-hint" aria-label="Dismiss tip">
-          <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-      </div>
       <div class="story-card" id="story-card">
         <div class="story-spotlight-bar" id="story-spotlight-bar" aria-hidden="true">
           <div class="story-spotlight-fill" id="story-spotlight-fill"></div>
@@ -876,6 +869,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=55"></script>
+  <script type="module" src="dist/app.js?v=56"></script>
 </body>
 </html>
