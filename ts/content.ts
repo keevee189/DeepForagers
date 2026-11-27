@@ -1120,6 +1120,32 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     clipPath: 'audio/narration/whalefall_ch3.wav',
   },
 
+  // Episode 4 — The Great Diel Vertical Migration
+  dvm_ch0: {
+    id: 'dvm_ch0',
+    priority: 'major',
+    text: 'As the polar autumn sun dips behind the icebergs, daytime hunters like penguins and leopard seals settle in to snooze—while five hundred meters below, Earth’s largest daily migration wakes up.',
+    clipPath: 'audio/narration/dvm_ch0.wav',
+  },
+  dvm_ch1: {
+    id: 'dvm_ch1',
+    priority: 'major',
+    text: 'Following a moving band of dim twilight called an isolume, billions of lanternfish, krill, glass squids, and comb jellies ride a five-hundred-meter living elevator toward the starry surface.',
+    clipPath: 'audio/narration/dvm_ch1.wav',
+  },
+  dvm_ch2: {
+    id: 'dvm_ch2',
+    priority: 'major',
+    text: 'Under starlight, lanternfish match the sky with glowing belly lights to erase their shadows—while their packed gas-filled swim bladders bounce sonar back like a solid Phantom Seafloor!',
+    clipPath: 'audio/narration/dvm_ch2.wav',
+  },
+  dvm_ch3: {
+    id: 'dvm_ch3',
+    priority: 'major',
+    text: 'The first pale rays of polar dawn stir the surface predators awake—sending the entire glowing city racing back down five hundred meters into protective darkness.',
+    clipPath: 'audio/narration/dvm_ch3.wav',
+  },
+
   // Core Polar Deep Diver Launches
   launch_whale: {
     id: 'launch_whale',

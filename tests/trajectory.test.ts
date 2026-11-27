@@ -298,8 +298,8 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
     }
   });
 
-  it('completes all 3 Rare Ocean Episodes end-to-end with ordered chapter announcements', () => {
-    const episodes: ReadonlyArray<RareEpisodeId> = ['brinicle', 'hydrothermal', 'whalefall'];
+  it('completes all 4 Rare Ocean Episodes end-to-end with ordered chapter announcements', () => {
+    const episodes: ReadonlyArray<RareEpisodeId> = ['brinicle', 'hydrothermal', 'whalefall', 'dvm'];
 
     for (const epId of episodes) {
       const rng = createSeededRng(700 + epId.length);

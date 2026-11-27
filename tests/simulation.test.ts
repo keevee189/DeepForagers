@@ -113,16 +113,20 @@ import {
   EPISODE_CATALOG,
   computeBrineDensityExcess,
   computeDiveProgress,
+  computeDvmCounterIllumination,
   computeEpisodeProgress,
   computeFreezingPointDepressionC,
+  computeIsolumeDepth,
   computeVentThermalProfile,
   computeWaterBoilingPoint,
   createBrinicleEpisodeState,
+  createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createWhaleFallEpisodeState,
   getEpisodeHazard,
   maybePickRareEpisode,
   stepBrinicleEpisode,
+  stepDvmEpisode,
   stepHydrothermalEpisode,
   stepWhaleFallEpisode,
 } from '../ts/episodes.js';
@@ -1428,11 +1432,51 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
     }
   });
 
-  it('computes clamped 0..100% episode progress and ordered chapter ticks across all 3 episodes', () => {
+  it('models Great Diel Vertical Migration isolume depth, counter-illumination, Phantom Seafloor echoes, and sleeping predators', () => {
+    // Isolume rises from deep Twilight at dusk (+6°) to shallow surface (~38–60 m) at starlight midnight (-14°)
+    const duskDepth = computeIsolumeDepth(6);
+    const midnightDepth = computeIsolumeDepth(-14);
+    assert.ok(duskDepth > 520, `Expected dusk isolume > 520 m, got ${duskDepth}`);
+    assert.ok(midnightDepth < 65, `Expected midnight isolume < 65 m, got ${midnightDepth}`);
+    assert.ok(computeIsolumeDepth(-4) < duskDepth && computeIsolumeDepth(-4) > midnightDepth);
+
+    // Counter-illumination peaks near shallow starlight and drops off in deep twilight
+    const shallowStarlight = computeDvmCounterIllumination(45, -13);
+    const deepTwilight = computeDvmCounterIllumination(560, 5);
+    assert.ok(shallowStarlight > 0.75, `Expected strong counter-illumination under starlight, got ${shallowStarlight}`);
+    assert.ok(deepTwilight < 0.2, `Expected low counter-illumination at 560 m, got ${deepTwilight}`);
+
+    const ep = createDvmEpisodeState(640);
+    assert.equal(ep.chapter, 0);
+    assert.equal(ep.predatorSleepFactor, 0);
+    assert.equal(getEpisodeHazard(ep), null);
+    assert.equal(EPISODE_CATALOG.dvm.chapters.length, 4);
+
+    let minIsolumeSeen = ep.isolumeDepthM;
+    let maxSleepSeen = 0;
+    let sonarEchoCount = 0;
+    for (let sec = 0; sec < 100; sec++) {
+      const res = stepDvmEpisode(ep, 1.0);
+      minIsolumeSeen = Math.min(minIsolumeSeen, ep.isolumeDepthM);
+      maxSleepSeen = Math.max(maxSleepSeen, ep.predatorSleepFactor);
+      if (res.sonarEchoTriggered) sonarEchoCount++;
+    }
+
+    assert.ok(minIsolumeSeen < 65, `Expected DVM wave to climb below 65 m, got ${minIsolumeSeen}`);
+    assert.equal(maxSleepSeen, 1, 'Expected surface predators to reach full sleep at midnight');
+    assert.ok(sonarEchoCount >= 3, `Expected multiple Phantom Seafloor echoes in Ch 2, got ${sonarEchoCount}`);
+    assert.equal(ep.completed, true);
+    assert.equal(ep.chapter, 3);
+    assert.equal(ep.predatorSleepFactor, 0, 'Expected predators to wake up at Polar Dawn');
+    assert.ok(ep.isolumeDepthM > 500, 'Expected living wave to retreat back past 500 m at dawn');
+  });
+
+  it('computes clamped 0..100% episode progress and ordered chapter ticks across all 4 episodes', () => {
     const cases = [
       { create: createBrinicleEpisodeState(500, 85), expectedTicks: [21.95, 53.66, 75.61] },
       { create: createHydrothermalEpisodeState(900, 2400), expectedTicks: [19.05, 45.24, 76.19] },
       { create: createWhaleFallEpisodeState(600, 2200), expectedTicks: [25, 50, 75] },
+      { create: createDvmEpisodeState(640), expectedTicks: [22, 50, 78] },
     ] as const;
 
     for (const { create, expectedTicks } of cases) {

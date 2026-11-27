@@ -39,40 +39,9 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-## Episode 4: The Great Diel Vertical Migration — *Earth's Largest Living Wave*
-
-- **Region & Depth**: Open Southern Ocean / Arctic Basin (`0 – 800 m`, Midnight/Twilight → Surface → Descent)
-- **Featured Divers**: Works across **all 4 existing divers** (Sperm Whale, Elephant Seal, Weddell Seal, Arctic Narwhal)
-- **Rarity & Wow Factor**: The **largest daily migration of animals on Planet Earth**—so massive that WWII sonar operators mistook it for a moving **"Phantom Seafloor"** (the Deep Scattering Layer).
-
-### Real Physics & Simulation Mechanics
-1. **Dynamic Polar Twilight Cycle & Isolume Tracking**:
-   - Smooth sky & water transition: `Polar Dusk → Starlight Midnight → Polar Dawn`.
-   - Computes an authentic **isolume depth** (constant low-light comfort contour) that rises from ~600 m at dusk to ~25 m at midnight and plunges back before dawn.
-2. **Counter-Illumination Camouflage**:
-   - Migrating **Antarctic Lanternfish**, **Glass Squids**, and **Krill** dynamically adjust the brightness of their downward-facing ventral photophores to match overhead skylight/starlight intensity—making their silhouettes disappear to predators looking up!
-3. **"Phantom Seafloor" Sonar Reflection**:
-   - When a Sperm Whale or Narwhal fires echolocation clicks into the dense rising band of gas-filled swim bladders, visible acoustic backscatter echoes bounce right off the living layer like a false seabed!
-
-### 4 Episode Chapters (~100 s)
-1. `Polar Dusk` — Sun dips below icebergs; the twilight isolume begins climbing from 600 m.
-2. `The Rising Wave` — Layered clouds of krill, lanternfish, comb jellies, and squids ascend together.
-3. `Phantom Seafloor` — Diver sonar reflects off the dense Deep Scattering Layer; counter-illumination matches starlight.
-4. `Pre-Dawn Retreat` — First rays of polar dawn send the entire living city racing back into safe darkness.
-
-### Kid-Memorable Science Hook
-> *"Every night, a hidden city of glowing deep-sea creatures takes a 500-meter elevator to the surface to eat dinner in the dark—and tricks sonar into seeing a fake ocean floor!"*
-
-### Planned Architecture Hook (`ts/episodes.ts`)
-- Add `'dvm'` to `RareEpisodeId` and `DiveMode`.
-- Pure physics helpers: `computeIsolumeDepth(solarElevationDeg)` and `computeCounterIlluminationAlpha(depth, solarElevationDeg)`.
-- Renderer (`ts/renderer.ts`): time-of-day sky tinting + layered migrating bioluminescent shoals + acoustic backscatter ripple along the scattering layer.
-
----
-
 ## Future Platform & AI Experience Ideas
 
-> Graduated episodes & features (**Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas A, B, C, D, E, F, G, I, J, M**) have moved to [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).
+> Graduated episodes & features (**Episode 4: The Great Diel Vertical Migration**, **Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas A, B, C, D, E, F, G, I, J, M**) have moved to [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).
 
 ---
 
@@ -119,5 +88,5 @@ High-impact, scientifically authentic live-dive behaviors designed to enrich eve
 1. **Phases 1–4 + Live Bio-Physics A–G, I, J, M** *(Completed — see [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Boyle's Law Bubble Sizing, Bioluminescent Burglar Alarm & Counter-Illumination, Polar Thermocline Shimmer & Sonar Refraction, Icefish Clear-Blood X-Ray, Sperm Whale Codas, Horizontal Wiggle-Dive Foraging, Alveolar Collapse ("No Bends"), Myoglobin Muscle O₂ Store, and Bioluminescent Liquid-Light Wake.
 2. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice**:
    - **Remaining Bio-Physics & Optics (Ideas H, K, L)**: Red-Light Absorption, Supercooled Platelet Ice Forest, and Polar Carbonate Compensation Depth (CCD).
-   - **Episodes 3–4**: **Humpback Whale Bubble-Net Feeding** and **The Great Diel Vertical Migration**.
+   - **Episode 3**: **Humpback Whale Bubble-Net Feeding**.
    - **Idea 4 (AI Voice Upgrade)**: **Two-Way Voice Chat with Gemini Marine Guide (`gemini-3.8-live`)**.

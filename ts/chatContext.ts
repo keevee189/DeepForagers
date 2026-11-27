@@ -117,6 +117,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'brinicle',
   'hydrothermal',
   'whalefall',
+  'dvm',
 ]);
 
 /**
@@ -161,7 +162,9 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
         ? 'The Antarctic Brinicle'
         : snapshot.episodeKind === 'whalefall'
           ? 'Abyssal Whale Fall'
-          : 'Black Smokers & Yeti Crabs';
+          : snapshot.episodeKind === 'dvm'
+            ? 'The Great Vertical Migration'
+            : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -216,6 +219,14 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'dvm_layer') {
+    return [
+      'Why did WWII sonar mistake this for a seafloor?',
+      'How do belly lights erase a fish’s shadow?',
+      'Why do Sperm Whales sleep standing straight up?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
     if (snapshot.episodeKind === 'brinicle') {
       return [
@@ -236,6 +247,13 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'Why do whales stay beside a fallen pod member?',
         'How can one whale feed the deep sea for 50 years?',
         'How do bone-eating Osedax worms dissolve bone?',
+      ];
+    }
+    if (snapshot.episodeKind === 'dvm') {
+      return [
+        'Why do billions of animals rise to the surface at night?',
+        'How does the Phantom Seafloor trick sonar?',
+        'Which polar predators sleep at night and how?',
       ];
     }
     if (snapshot.phase.toUpperCase().includes('SLEEP')) {

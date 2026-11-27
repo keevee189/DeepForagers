@@ -28,6 +28,7 @@ import {
 import {
   EPISODE_CATALOG,
   createBrinicleEpisodeState,
+  createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createWhaleFallEpisodeState,
   maybePickRareEpisode,
@@ -940,7 +941,7 @@ export class DeepForagersApp {
         this.startNewTrip('random');
       } else if (key === 'e') {
         this.audio.init();
-        const epOrder: readonly RareEpisodeId[] = ['brinicle', 'hydrothermal', 'whalefall'];
+        const epOrder: readonly RareEpisodeId[] = ['brinicle', 'hydrothermal', 'whalefall', 'dvm'];
         const curIdx = this.state.episode ? epOrder.indexOf(this.state.episode.kind) : -1;
         const nextEp: RareEpisodeId = epOrder[(curIdx + 1) % epOrder.length];
         this.selectedEpisode = nextEp;
@@ -1150,7 +1151,12 @@ export class DeepForagersApp {
         triggeredSurprise = true;
       }
     }
-    if (effectiveMode === 'brinicle' || effectiveMode === 'hydrothermal' || effectiveMode === 'whalefall') {
+    if (
+      effectiveMode === 'brinicle' ||
+      effectiveMode === 'hydrothermal' ||
+      effectiveMode === 'whalefall' ||
+      effectiveMode === 'dvm'
+    ) {
       this._startEpisodeTrip(effectiveMode, triggeredSurprise);
       return;
     }
@@ -1269,7 +1275,7 @@ export class DeepForagersApp {
     this._markDirty(true);
   }
 
-  /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, or `whalefall`). */
+  /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, `whalefall`, or `dvm`). */
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
     this._clearBrandCompleteGlow();
     const s = this.state;
@@ -1281,9 +1287,11 @@ export class DeepForagersApp {
     const diver: DiverSpecies =
       episodeId === 'brinicle'
         ? 'weddell'
-        : this.selectedDiver === 'whale' || this.selectedDiver === 'seal'
+        : episodeId === 'dvm'
           ? this.selectedDiver
-          : 'seal';
+          : this.selectedDiver === 'whale' || this.selectedDiver === 'seal'
+            ? this.selectedDiver
+            : 'seal';
 
     this.selectedDiver = diver;
     s.diver = diver;
@@ -1379,6 +1387,40 @@ export class DeepForagersApp {
       s.creatures = this._spawnEpisodeWildlife('whalefall', anchorX);
       s.sonarLabel = 'Pod Vigil';
       this.audio.playSplash();
+    } else if (episodeId === 'dvm') {
+      s.seafloorDepth = null;
+      s.targetDepth = 580;
+      s.maxDepthReached = 580;
+      s.episode = createDvmEpisodeState(anchorX);
+      s.diveTraceDepths = [540];
+      s.cameraDepth = 535;
+      s.whale = {
+        x: -320,
+        depth: 585,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: diver === 'whale' ? 2.6 : 3.4,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: diver === 'whale' ? 0.5 : 0,
+        vasoconstriction: diver === 'seal' || diver === 'weddell' ? 0.65 : 0,
+        whiskerGlow: diver === 'seal' || diver === 'weddell' ? 0.5 : 0,
+        spleenContraction: diver === 'weddell' ? 0.6 : 0,
+        trillGlow: 0,
+        tuskPulse: 0,
+        lungVolume: 0.24,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 88,
+        bpm: DIVER_SPECS[diver].computeTargetBpm(540),
+      };
+      s.creatures = this._spawnEpisodeWildlife('dvm', anchorX);
+      s.sonarLabel = 'Polar Dusk (20:30)';
+      this.audio.playMineralShimmer();
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1415,7 +1457,13 @@ export class DeepForagersApp {
     if (isSurprise) {
       this._addPopup(
         anchorX,
-        episodeId === 'brinicle' ? 28 : episodeId === 'whalefall' ? 16 : 2310,
+        episodeId === 'brinicle'
+          ? 28
+          : episodeId === 'whalefall'
+            ? 16
+            : episodeId === 'dvm'
+              ? 530
+              : 2310,
         '✨ RARE OCEAN DISCOVERY!',
         '#ffd166'
       );
@@ -1483,6 +1531,17 @@ export class DeepForagersApp {
       pushItem('osedax_worm', anchorX - 24, 2193, 2);
       pushItem('osedax_worm', anchorX + 34, 2193, -2);
       pushItem('vent_octopus', anchorX + 175, 2188, -22);
+    } else if (episodeId === 'dvm') {
+      // Stratified migrating cast that rides the 540 m vertical isolume elevator
+      pushItem('krill', anchorX - 180, 520, 38);
+      pushItem('krill', anchorX + 150, 528, -34);
+      pushItem('lanternfish', anchorX - 240, 542, 54);
+      pushItem('lanternfish', anchorX - 45, 548, -48);
+      pushItem('lanternfish', anchorX + 135, 538, 52);
+      pushItem('lanternfish', anchorX + 260, 552, -56);
+      pushItem('comb_jelly', anchorX - 135, 570, 24);
+      pushItem('comb_jelly', anchorX + 195, 576, -22);
+      pushItem('jellyfish', anchorX + 40, 584, 18);
     } else {
       // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
       for (const [dx, depth, vx] of [
@@ -1584,6 +1643,42 @@ export class DeepForagersApp {
           'WHALE FALL CH 4/4 • SULFOPHILIC REEF (YEARS 2–5+)',
           'A Glowing Chemosynthetic Deep-Sea City for 50+ Years!',
           'Five years later, anaerobic bacteria convert deep bone marrow into hydrogen sulfide—powering glowing golden-white mats, deep-sea clams, crabs, and octopuses with zero sunlight!'
+        );
+      }
+    } else if (ep.kind === 'dvm') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🌅',
+          'MIGRATION CH 1/4 • POLAR DUSK (20:30)',
+          'Daytime Hunters Settle In—The Hidden City Wakes Up!',
+          'As the polar equinox sun dips behind the ice, visual daytime predators like penguins and leopard seals settle in to snooze. Down at 580 m, the dim comfort-light band (isolume) starts climbing!'
+        );
+      } else if (chapter === 1) {
+        this.audio.playMineralShimmer();
+        this._addPopup(ep.anchorX, ep.isolumeDepthM - 16, '540 m LIVING ELEVATOR RISING! 🌌', '#818cf8');
+        this.hud.setStory(
+          '🌌',
+          'MIGRATION CH 2/4 • THE RISING WAVE (22:10)',
+          'Earth’s Largest Daily Migration Climbs Toward the Stars!',
+          'Billions of krill, lanternfish, glass squids, and comb jellies ride the rising twilight contour together—hundreds of meters upward to feast under the cover of darkness!'
+        );
+      } else if (chapter === 2) {
+        this.audio.playSonarClick(false);
+        this._addPopup(ep.anchorX, ep.isolumeDepthM - 14, 'PHANTOM SEAFLOOR • WWII SONAR MYSTERY! 📡', '#38e8ff');
+        this.hud.setStory(
+          '📡',
+          'MIGRATION CH 3/4 • PHANTOM SEAFLOOR (00:30)',
+          'Glowing Belly Lights & a Moving "False Ocean Floor"!',
+          'Under starlight, lanternfish match the sky with glowing belly photophores while penguins, leopard seals, and vertical-bobbing Sperm Whales snooze above! Their packed swim bladders bounce sonar back like solid rock!'
+        );
+      } else {
+        this.audio.playFrostShimmer();
+        this._addPopup(ep.anchorX, ep.isolumeDepthM - 12, 'POLAR DAWN • BACK TO THE DARK! ☀️', '#fde047');
+        this.hud.setStory(
+          '🌅',
+          'MIGRATION CH 4/4 • PRE-DAWN RETREAT (04:15)',
+          'First Light Wakes the Predators—Dive Back to 580 Meters!',
+          'As pale polar dawn breaks and surface hunters stir awake, the entire living city flips downward and races back into the protective dark of the Twilight Zone until tomorrow night!'
         );
       }
     } else {
@@ -1792,7 +1887,9 @@ export class DeepForagersApp {
           ? 'brinicle_chimney'
           : s.episode.kind === 'whalefall'
             ? 'whalefall_reef'
-            : 'black_smoker';
+            : s.episode.kind === 'dvm'
+              ? 'dvm_layer'
+              : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -2164,13 +2261,20 @@ export class DeepForagersApp {
       this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml('sparkles', 'complete-badge-icon')}`;
       this.dom.completeTitle.textContent = `${meta.title} — Episode Complete!`;
       this.dom.completeSummary.textContent = meta.scienceHook;
-      this.dom.sumDepth.textContent = ep.kind === 'brinicle' ? `${ep.shelfDepth} m` : `${ep.seafloorDepth.toLocaleString()} m`;
+      this.dom.sumDepth.textContent =
+        ep.kind === 'brinicle'
+          ? `${ep.shelfDepth} m`
+          : ep.kind === 'dvm'
+            ? '580 → 38 m'
+            : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
           : ep.kind === 'whalefall'
             ? '5-Year Abyssal Reef'
-            : '380°C • 241 atm';
+            : ep.kind === 'dvm'
+              ? 'Phantom Seafloor'
+              : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

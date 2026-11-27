@@ -34,6 +34,7 @@ import {
 } from './render/creatures.js';
 import {
   drawBrinicleEpisode,
+  drawDvmEpisode,
   drawHydrothermalEpisode,
   drawWhaleFallEpisode,
   type EpisodeRenderContext,
@@ -56,7 +57,10 @@ export type PortraitTarget =
   | { kind: 'diver'; diver: DiverSpecies }
   | { kind: 'prey'; preyId: string }
   | { kind: 'creature'; creatureId: string }
-  | { kind: 'episode_feature'; featureId: 'brinicle_chimney' | 'black_smoker' | 'whalefall_reef' };
+  | {
+      kind: 'episode_feature';
+      featureId: 'brinicle_chimney' | 'black_smoker' | 'whalefall_reef' | 'dvm_layer';
+    };
 
 interface Snowflake {
   x: number;
@@ -263,9 +267,21 @@ export function hitTestScene(
     if (dxEp * dxEp + dyEp * dyEp <= 1) {
       return { kind: 'episode_feature', featureId: 'whalefall_reef' };
     }
+  } else if (state.episode?.kind === 'dvm') {
+    const ep = state.episode;
+    const isolumeY = depthToScreenY(ep.isolumeDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    const halfBandPx = Math.max(46, (ep.layerThicknessM * 0.5) * pxPerMeter);
+    if (Math.abs(cy - isolumeY) <= halfBandPx + 8) {
+      return { kind: 'episode_feature', featureId: 'dvm_layer' };
+    }
   }
 
-  // Check active hero diver in rotated local body coordinates
+  // Check active hero diver in rotated local body coordinates (skip when off-stage during DVM)
+  const hideHeroForDvm =
+    state.episode?.kind === 'dvm' && (state.episode.elapsed < 52 || state.episode.elapsed > 74);
+  if (hideHeroForDvm) {
+    return null;
+  }
   const { x: hx, y: hy } = computeHeroScreenPosition(state, viewportWidth, viewportHeight);
   const dx = cx - hx;
   const dy = cy - hy;
@@ -584,13 +600,26 @@ export class OceanRenderer {
 
     // 2. Sky, Aurora, Mountains, Birds, Icebergs (when surface is visible)
     const diverSpec = DIVER_SPECS[state.diver];
+    const dvmTwilight =
+      state.episode?.kind === 'dvm'
+        ? {
+            solarElevationDeg: state.episode.solarElevationDeg,
+            twilightFactor: state.episode.twilightFactor,
+            chapter: state.episode.chapter,
+          }
+        : undefined;
     if (surfaceY > -220) {
-      this._drawSkyAndSurface(ctx, width, surfaceY, time, diverSpec.hasAuroraSky);
+      this._drawSkyAndSurface(ctx, width, surfaceY, time, diverSpec.hasAuroraSky, dvmTwilight);
     }
 
-    // 3. Sunlight God-Rays (0 – 260m)
-    if (cameraDepth < 280) {
+    // 3. Sunlight God-Rays (0 – 260m; fade out under Polar Midnight during DVM!)
+    if (cameraDepth < 280 && (!dvmTwilight || dvmTwilight.twilightFactor < 0.82)) {
+      ctx.save();
+      if (dvmTwilight) {
+        ctx.globalAlpha = Math.max(0, 1 - dvmTwilight.twilightFactor * 1.15);
+      }
       this._drawGodRays(ctx, width, height, surfaceY, cameraDepth, time);
+      ctx.restore();
     }
 
     // 4. Subtle Depth Milestone Lines in background
@@ -664,6 +693,18 @@ export class OceanRenderer {
         pxPerMeter,
         time
       );
+    } else if (state.episode?.kind === 'dvm') {
+      drawDvmEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width
+      );
     }
 
     // 7. Wildlife Creatures
@@ -701,59 +742,64 @@ export class OceanRenderer {
     }
 
     // 9. Active Diver (Sperm Whale, Elephant Seal, Weddell Seal, or Arctic Narwhal)
+    // Skip off-stage Hero Diver during DVM Ch 0/1/3 so the rising Deep Scattering Layer owns the frame on any monitor width!
+    const hideHeroForDvm =
+      state.episode?.kind === 'dvm' && (state.episode.elapsed < 52 || state.episode.elapsed > 74);
     const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
     const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
-    const zoomT = Math.min(1, inspectZoom - 1);
+    const zoomT = hideHeroForDvm ? 0 : Math.min(1, inspectZoom - 1);
     // Avoid cloning the hero object on normal frames; only project enlarged inspect scale while zoomed.
     const drawHero: HeroState =
       inspectZoom > 1.001 ? { ...whale, scale: (whale.scale || 1) * inspectZoom } : whale;
 
-    if (zoomT > 0.02) {
-      ctx.save();
-      const spot = ctx.createRadialGradient(diverX, diverY, 36, diverX, diverY, 340);
-      spot.addColorStop(0, `rgba(2, 12, 28, ${0.56 * zoomT})`);
-      spot.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * zoomT})`);
-      spot.addColorStop(1, 'rgba(2, 10, 24, 0)');
-      ctx.fillStyle = spot;
-      ctx.beginPath();
-      ctx.arc(diverX, diverY, 340, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    if (state.hoveredTarget?.kind === 'hero') {
-      const scale = drawHero.scale || 1;
-      const rx = diverSpec.hoverHalo.rx * scale;
-      const ry = diverSpec.hoverHalo.ry * scale;
-      this._drawHoverHalo(ctx, diverX, diverY, rx, ry, drawHero.angle, time);
-    }
-    if (state.diver === 'seal') {
-      this.activeInspectZoom = inspectZoom;
-      drawElephantSeal(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
-      this.activeInspectZoom = 1;
-    } else if (state.diver === 'weddell') {
-      this.activeInspectZoom = inspectZoom;
-      drawWeddellSeal(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
-      this.activeInspectZoom = 1;
-    } else if (state.diver === 'narwhal') {
-      this.activeInspectZoom = inspectZoom;
-      drawNarwhal(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
-      this.activeInspectZoom = 1;
-    } else {
-      const isWhaleSleeping = state.phase === 'SLEEPING';
-      const inSleepColumn =
-        state.isSleepDive &&
-        (state.phase === 'DESCENDING' || state.phase === 'SLEEPING' || state.phase === 'ASCENDING');
-
-      if (inSleepColumn && whale.angle < -0.25) {
-        const podFade = isWhaleSleeping
-          ? 1
-          : Math.min(1, Math.max(0, (-whale.angle - 0.25) / 1.0));
-        this._drawLoggingPodCompanions(ctx, whale, diverY, surfaceY, cameraX, cameraDepth, pxPerMeter, time, podFade);
+    if (!hideHeroForDvm) {
+      if (zoomT > 0.02) {
+        ctx.save();
+        const spot = ctx.createRadialGradient(diverX, diverY, 36, diverX, diverY, 340);
+        spot.addColorStop(0, `rgba(2, 12, 28, ${0.56 * zoomT})`);
+        spot.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * zoomT})`);
+        spot.addColorStop(1, 'rgba(2, 10, 24, 0)');
+        ctx.fillStyle = spot;
+        ctx.beginPath();
+        ctx.arc(diverX, diverY, 340, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
-      this.activeInspectZoom = inspectZoom;
-      drawSpermWhale(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, isWhaleSleeping, inspectZoom);
-      this.activeInspectZoom = 1;
+
+      if (state.hoveredTarget?.kind === 'hero') {
+        const scale = drawHero.scale || 1;
+        const rx = diverSpec.hoverHalo.rx * scale;
+        const ry = diverSpec.hoverHalo.ry * scale;
+        this._drawHoverHalo(ctx, diverX, diverY, rx, ry, drawHero.angle, time);
+      }
+      if (state.diver === 'seal') {
+        this.activeInspectZoom = inspectZoom;
+        drawElephantSeal(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        this.activeInspectZoom = 1;
+      } else if (state.diver === 'weddell') {
+        this.activeInspectZoom = inspectZoom;
+        drawWeddellSeal(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        this.activeInspectZoom = 1;
+      } else if (state.diver === 'narwhal') {
+        this.activeInspectZoom = inspectZoom;
+        drawNarwhal(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        this.activeInspectZoom = 1;
+      } else {
+        const isWhaleSleeping = state.phase === 'SLEEPING';
+        const inSleepColumn =
+          state.isSleepDive &&
+          (state.phase === 'DESCENDING' || state.phase === 'SLEEPING' || state.phase === 'ASCENDING');
+
+        if (inSleepColumn && whale.angle < -0.25) {
+          const podFade = isWhaleSleeping
+            ? 1
+            : Math.min(1, Math.max(0, (-whale.angle - 0.25) / 1.0));
+          this._drawLoggingPodCompanions(ctx, whale, diverY, surfaceY, cameraX, cameraDepth, pxPerMeter, time, podFade);
+        }
+        this.activeInspectZoom = inspectZoom;
+        drawSpermWhale(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, isWhaleSleeping, inspectZoom);
+        this.activeInspectZoom = 1;
+      }
     }
 
     if (zoomT > 0.25) {
@@ -825,13 +871,36 @@ export class OceanRenderer {
     width: number,
     surfaceY: number,
     time: number,
-    isArctic = false
+    isArctic = false,
+    dvmTwilight?: { solarElevationDeg: number; twilightFactor: number; chapter: number }
   ): void {
     const skyH = Math.round(Math.max(20, surfaceY));
-    const skyKey = `${skyH}|${isArctic ? 1 : 0}`;
+    const twBucket = dvmTwilight ? Math.round(dvmTwilight.twilightFactor * 20) : -1;
+    const skyKey = `${skyH}|${isArctic ? 1 : 0}|${twBucket}|${dvmTwilight?.chapter ?? -1}`;
     if (!this.cachedSkyGrad || this.cachedSkyGradKey !== skyKey) {
       const skyGrad = ctx.createLinearGradient(0, 0, 0, skyH);
-      if (isArctic) {
+      if (dvmTwilight) {
+        const tf = dvmTwilight.twilightFactor;
+        if (tf >= 0.72) {
+          // Starlight Midnight polar sky
+          skyGrad.addColorStop(0, '#020512');
+          skyGrad.addColorStop(0.5, '#09142c');
+          skyGrad.addColorStop(0.85, '#172554');
+          skyGrad.addColorStop(1, '#312e81');
+        } else if (dvmTwilight.chapter === 3) {
+          // Polar Dawn rose-gold horizon
+          skyGrad.addColorStop(0, '#0b1938');
+          skyGrad.addColorStop(0.45, '#1e3a6d');
+          skyGrad.addColorStop(0.8, '#818cf8');
+          skyGrad.addColorStop(1, '#fde68a');
+        } else {
+          // Polar Dusk violet-amber sunset
+          skyGrad.addColorStop(0, '#09112b');
+          skyGrad.addColorStop(0.45, '#312e81');
+          skyGrad.addColorStop(0.8, '#be185d');
+          skyGrad.addColorStop(1, '#fb923c');
+        }
+      } else if (isArctic) {
         // Deep Arctic winter twilight sky under vibrant Northern Lights (Aurora Borealis)
         skyGrad.addColorStop(0, '#040b1d');
         skyGrad.addColorStop(0.45, '#0c2444');
@@ -848,6 +917,34 @@ export class OceanRenderer {
     }
     ctx.fillStyle = this.cachedSkyGrad;
     ctx.fillRect(0, 0, width, Math.max(0, surfaceY + 4));
+
+    // Twinkling polar stars & crescent moon during DVM twilight/midnight
+    if (dvmTwilight && dvmTwilight.twilightFactor > 0.35 && surfaceY > 30) {
+      const starAlpha = Math.min(1, (dvmTwilight.twilightFactor - 0.35) / 0.55);
+      ctx.save();
+      for (let i = 0; i < 48; i++) {
+        const sx = ((i * 197.3) % 1000) / 1000 * width;
+        const sy = ((i * 83.7) % 1000) / 1000 * Math.max(20, surfaceY - 26);
+        const twinkle = 0.5 + 0.5 * Math.sin(time * (1.8 + (i % 4) * 0.7) + i * 2.1);
+        ctx.fillStyle = `rgba(224, 242, 254, ${(starAlpha * twinkle * 0.88).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, i % 7 === 0 ? 1.8 : 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Pale crescent moon in upper-left polar sky
+      const moonX = width * 0.22;
+      const moonY = Math.max(28, surfaceY * 0.28);
+      ctx.globalAlpha = starAlpha * 0.9;
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#09142c';
+      ctx.beginPath();
+      ctx.arc(moonX + 5.5, moonY - 2, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Aurora ribbons (vivid emerald/violet Aurora Borealis for Arctic Narwhal; soft Australis for Antarctica)
     ctx.save();
@@ -869,11 +966,18 @@ export class OceanRenderer {
     }
     ctx.restore();
 
-    // Crisp low Antarctic sun glow (pre-rendered sprite)
-    const sunX = width * 0.72;
-    const sunY = surfaceY - 76;
-    this._drawGlowSprite(ctx, sunX, sunY, 120, 120, 'sun_halo', 255, 224, 150, 0.75);
-    this._drawGlowSprite(ctx, sunX, sunY, 34, 34, 'sun_core', 255, 247, 210, 0.95);
+    // Crisp low Antarctic sun glow (dips below horizon during DVM Starlight Midnight!)
+    const sunVisible = !dvmTwilight || dvmTwilight.solarElevationDeg > -4;
+    if (sunVisible) {
+      const sunX = width * 0.72;
+      const sunOffset = dvmTwilight
+        ? Math.max(-18, (dvmTwilight.solarElevationDeg + 2) * 10)
+        : 76;
+      const sunY = surfaceY - sunOffset;
+      const sunAlpha = dvmTwilight ? Math.max(0.15, 1 - dvmTwilight.twilightFactor) : 1;
+      this._drawGlowSprite(ctx, sunX, sunY, 120, 120, 'sun_halo', 255, 224, 150, 0.75 * sunAlpha);
+      this._drawGlowSprite(ctx, sunX, sunY, 34, 34, 'sun_core', 255, 247, 210, 0.95 * sunAlpha);
+    }
 
     // Distant snowy Antarctic peaks
     ctx.fillStyle = 'rgba(218, 242, 255, 0.45)';
@@ -1953,6 +2057,48 @@ export class OceanRenderer {
         ctx.lineTo(px + 3, cssH - 36);
         ctx.stroke();
       }
+    } else if (target.featureId === 'dvm_layer') {
+      // Great Diel Vertical Migration: starry polar sky, glowing lanternfish ribbon & Phantom Seafloor echo
+      const sky = ctx.createLinearGradient(0, 0, 0, cssH);
+      sky.addColorStop(0, '#04091e');
+      sky.addColorStop(0.55, '#1e1b4b');
+      sky.addColorStop(1, '#081a38');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+      for (const [sx, sy] of [
+        [14, 10],
+        [32, 7],
+        [58, 12],
+        [76, 8],
+        [88, 16],
+      ] as const) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const band = ctx.createLinearGradient(0, cssH * 0.4, 0, cssH * 0.8);
+      band.addColorStop(0, 'rgba(129, 140, 248, 0)');
+      band.addColorStop(0.5, 'rgba(56, 232, 255, 0.42)');
+      band.addColorStop(1, 'rgba(129, 140, 248, 0)');
+      ctx.fillStyle = band;
+      ctx.fillRect(0, cssH * 0.4, cssW, cssH * 0.4);
+
+      ctx.fillStyle = '#bae6fd';
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath();
+        ctx.ellipse(14 + i * 11, cssH * 0.58 + (i % 2 === 0 ? -4 : 4), 4, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(10, cssH * 0.62);
+      ctx.quadraticCurveTo(cssW * 0.5, cssH * 0.48, cssW - 10, cssH * 0.62);
+      ctx.stroke();
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

@@ -88,6 +88,21 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ---
 
+### Episode 4: The Great Diel Vertical Migration — *Earth's Largest Living Wave*
+
+#### Concept & Living Elevator Beats
+- **4-Chapter Arc (`580 → 38 → 580 m`, ~100 s, works across all 4 divers)**: Models polar equinox twilight (`Polar Dusk → The Rising Wave → Phantom Seafloor → Pre-Dawn Retreat`), tracking an authentic logistic isolume depth (`computeIsolumeDepth`) and dynamic starlight counter-illumination (`computeDvmCounterIllumination`).
+- **Snoozing Daytime & Surface Predators (`z z z`)**: At nightfall, huddled **Penguins** and a hauled-out **Leopard Seal** snooze on surface sea-ice floes, two silhouetted **Sperm Whales** bob completely vertical nose-up in brief pillar-sleep power-naps, and a slow-logging **Orca** drifts in unihemispheric half-brain sleep—before stirring awake at polar dawn to trigger the living wave's rapid retreat.
+- **"Phantom Seafloor" Acoustic Backscatter**: Echolocation pings (from Sperm Whale / Narwhal, or overhead research echosounder when playing as a non-echolocating Seal) bounce horizontally off the packed lanternfish swim-bladder layer like a false seabed.
+
+#### Implemented In
+- Pure isolume, counter-illumination & 4-chapter state machine: [`ts/types.ts`](file:///home/antigravity_users/work/DeepForagers/ts/types.ts), [`ts/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts) (`computeIsolumeDepth`, `computeDvmCounterIllumination`, `createDvmEpisodeState`, `stepDvmEpisode`)
+- Polar twilight sky/starlight cycle, stratified DSL shoals, Phantom Seafloor echo & sleeping predators: [`ts/render/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/episodes.ts) (`drawDvmEpisode`), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts)
+- Diver elevator choreography, wildlife herding, narration cues, Gemini context & UI: [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/content.ts`](file:///home/antigravity_users/work/DeepForagers/ts/content.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css)
+- Unit, trajectory & chat tests: [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts), [`tests/trajectory.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/trajectory.test.ts), [`tests/chat.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/chat.test.ts)
+
+---
+
 ### Idea 5: Structured Gemini Sidekick Responses (Brief Scene Intro + Direct Answer) & Smooth Read Aloud
 
 #### Concept & UX Flow

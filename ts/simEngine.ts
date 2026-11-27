@@ -43,10 +43,12 @@ import {
   computeBrineDensityExcess,
   computeWaterBoilingPoint,
   createBrinicleEpisodeState,
+  createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createWhaleFallEpisodeState,
   getEpisodeHazard,
   stepBrinicleEpisode,
+  stepDvmEpisode,
   stepHydrothermalEpisode,
   stepWhaleFallEpisode,
 } from './episodes.js';
@@ -292,7 +294,7 @@ export function createDiveTripState(
 
 /**
  * Pure factory creating an initial `SimulationState` for a 4-chapter Rare Ocean Episode
- * (`brinicle`, `hydrothermal`, or `whalefall`).
+ * (`brinicle`, `hydrothermal`, `whalefall`, or `dvm`).
  */
 export function createEpisodeTripState(
   episodeId: RareEpisodeId,
@@ -309,9 +311,11 @@ export function createEpisodeTripState(
   const diver: DiverSpecies =
     episodeId === 'brinicle'
       ? 'weddell'
-      : preferredDiver === 'whale' || preferredDiver === 'seal'
+      : episodeId === 'dvm'
         ? preferredDiver
-        : 'seal';
+        : preferredDiver === 'whale' || preferredDiver === 'seal'
+          ? preferredDiver
+          : 'seal';
   const anchorX = Math.max(260, viewportWidth * 0.56);
 
   const episode =
@@ -319,13 +323,36 @@ export function createEpisodeTripState(
       ? createBrinicleEpisodeState(anchorX, 85)
       : episodeId === 'whalefall'
         ? createWhaleFallEpisodeState(anchorX, 2200)
-        : createHydrothermalEpisodeState(anchorX, 2400);
+        : episodeId === 'dvm'
+          ? createDvmEpisodeState(anchorX)
+          : createHydrothermalEpisodeState(anchorX, 2400);
 
-  const seafloorDepth = episodeId === 'brinicle' ? 85 : episodeId === 'whalefall' ? 2200 : 2400;
-  const cameraDepth = episodeId === 'brinicle' ? 36 : episodeId === 'whalefall' ? 12 : 2320;
-  const diveTraceDepths = episodeId === 'hydrothermal' ? [1800, 2240] : [6];
+  const seafloorDepth =
+    episodeId === 'brinicle'
+      ? 85
+      : episodeId === 'whalefall'
+        ? 2200
+        : episodeId === 'dvm'
+          ? null
+          : 2400;
+  const cameraDepth =
+    episodeId === 'brinicle'
+      ? 36
+      : episodeId === 'whalefall'
+        ? 12
+        : episodeId === 'dvm'
+          ? 535
+          : 2320;
+  const diveTraceDepths =
+    episodeId === 'hydrothermal' ? [1800, 2240] : episodeId === 'dvm' ? [540] : [6];
   const sonarLabel =
-    episodeId === 'brinicle' ? 'Ice Vision' : episodeId === 'whalefall' ? 'Pod Vigil' : 'No Boil (241 atm)';
+    episodeId === 'brinicle'
+      ? 'Ice Vision'
+      : episodeId === 'whalefall'
+        ? 'Pod Vigil'
+        : episodeId === 'dvm'
+          ? 'Polar Dusk (20:30)'
+          : 'No Boil (241 atm)';
 
   const hero: HeroState =
     episodeId === 'brinicle'
@@ -375,27 +402,52 @@ export function createEpisodeTripState(
             oxygen: 96,
             bpm: 48,
           }
-        : {
-            x: anchorX - 245,
-            depth: 2240,
-            angle: 0.55,
-            facing: 1,
-            scale: DIVER_SPECS[diver].baseScale,
-            swimFreq: diver === 'seal' ? 3.8 : 3.2,
-            swimPhase: 0,
-            glideFactor: 0,
-            flukeEffortPct: 100,
-            jawOpen: 0,
-            upsideDown: false,
-            spermacetiCool: diver === 'whale' ? 0.9 : 0,
-            vasoconstriction: diver === 'seal' ? 0.95 : 0,
-            whiskerGlow: diver === 'seal' ? 0.7 : 0,
-            lungVolume: 0.14,
-            heartPhase: 0,
-            sonarFlash: 0,
-            oxygen: 78,
-            bpm: diver === 'seal' ? 9 : 14,
-          };
+        : episodeId === 'dvm'
+          ? {
+              x: -320,
+              depth: 585,
+              angle: 0,
+              facing: 1,
+              scale: DIVER_SPECS[diver].baseScale,
+              swimFreq: diver === 'whale' ? 2.6 : 3.4,
+              swimPhase: 0,
+              glideFactor: 0,
+              flukeEffortPct: 100,
+              jawOpen: 0,
+              upsideDown: false,
+              spermacetiCool: diver === 'whale' ? 0.5 : 0,
+              vasoconstriction: diver === 'seal' || diver === 'weddell' ? 0.65 : 0,
+              whiskerGlow: diver === 'seal' || diver === 'weddell' ? 0.5 : 0,
+              spleenContraction: diver === 'weddell' ? 0.6 : 0,
+              trillGlow: 0,
+              tuskPulse: 0,
+              lungVolume: 0.24,
+              heartPhase: 0,
+              sonarFlash: 0,
+              oxygen: 88,
+              bpm: DIVER_SPECS[diver].computeTargetBpm(540),
+            }
+          : {
+              x: anchorX - 245,
+              depth: 2240,
+              angle: 0.55,
+              facing: 1,
+              scale: DIVER_SPECS[diver].baseScale,
+              swimFreq: diver === 'seal' ? 3.8 : 3.2,
+              swimPhase: 0,
+              glideFactor: 0,
+              flukeEffortPct: 100,
+              jawOpen: 0,
+              upsideDown: false,
+              spermacetiCool: diver === 'whale' ? 0.9 : 0,
+              vasoconstriction: diver === 'seal' ? 0.95 : 0,
+              whiskerGlow: diver === 'seal' ? 0.7 : 0,
+              lungVolume: 0.14,
+              heartPhase: 0,
+              sonarFlash: 0,
+              oxygen: 78,
+              bpm: diver === 'seal' ? 9 : 14,
+            };
 
   return {
     diver,
@@ -407,8 +459,8 @@ export function createEpisodeTripState(
     cameraDepth,
     pxPerMeter,
     xrayMode: options.xrayMode ?? true,
-    targetDepth: seafloorDepth,
-    maxDepthReached: seafloorDepth,
+    targetDepth: seafloorDepth ?? 580,
+    maxDepthReached: seafloorDepth ?? 580,
     seafloorDepth,
     bathymetry: null,
     huntDuration: 6.5,
@@ -719,6 +771,120 @@ function updateEpisode(
 
   w.facing = 1;
   w.upsideDown = false;
+
+  if (ep.kind === 'dvm') {
+    const res = stepDvmEpisode(ep, dt);
+
+    // Let the rising Deep Scattering Layer take center stage in Ch 0, Ch 1 & Ch 3!
+    // The Hero Diver glides in from the left edge for a purposeful cameo pass during Ch 2 ("Phantom Seafloor", 52–74 s)
+    // to ping/inspect the dense living layer, then exits cleanly past the right edge.
+    const approxViewportW = Math.max(1280, Math.round(ep.anchorX / 0.56));
+    if (ep.elapsed < 52) {
+      w.x = -320;
+      w.depth = Math.max(40, ep.isolumeDepthM + 46);
+      w.angle = 0;
+      w.facing = 1;
+    } else if (ep.elapsed <= 74) {
+      const cameoT = (ep.elapsed - 52) / 22;
+      const cameoX = -260 + cameoT * (approxViewportW + 540);
+      const cameoDepth = Math.max(58, ep.isolumeDepthM + 48 + Math.sin(cameoT * Math.PI) * 10);
+      if (Math.abs(cameoX - w.x) > 350) {
+        w.x = cameoX;
+        w.depth = cameoDepth;
+      } else {
+        w.x += (cameoX - w.x) * Math.min(1, dt * 4.5);
+        w.depth += (cameoDepth - w.depth) * Math.min(1, dt * 3.0);
+      }
+      w.facing = 1;
+      const targetAngle = Math.cos(cameoT * Math.PI) * 0.08 - 0.04;
+      w.angle += (targetAngle - w.angle) * Math.min(1, dt * 3.0);
+    } else {
+      w.x = approxViewportW + 360;
+      w.depth = Math.max(48, ep.isolumeDepthM + 48);
+      w.angle = 0;
+      w.facing = 1;
+    }
+
+    const spec = getDiverSpec(s.diver);
+    w.swimFreq = 2.5;
+    const targetBpm = spec.computeTargetBpm(w.depth);
+    w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
+    w.lungVolume += (Math.max(0.16, 1 - w.depth / 120) - w.lungVolume) * Math.min(1, dt * 2);
+    w.oxygen = Math.max(38, Math.min(96, w.oxygen + (w.depth < 70 ? dt * 0.25 : -dt * 0.14)));
+    w.sonarFlash = Math.max(0, w.sonarFlash - dt * 2.2);
+    if (s.diver === 'seal' || s.diver === 'weddell') {
+      const targetWhisker = ep.chapter === 2 ? 0.92 : 0.35;
+      w.whiskerGlow += (targetWhisker - w.whiskerGlow) * Math.min(1, dt * 2.5);
+    }
+
+    // Gently herd migrating wildlife creatures vertically along with the isolume band
+    for (let i = 0; i < s.creatures.length; i++) {
+      const c = s.creatures[i]!;
+      if (
+        c.data.kind === 'krill' ||
+        c.data.kind === 'lanternfish' ||
+        c.data.kind === 'comb_jelly' ||
+        c.data.kind === 'jellyfish'
+      ) {
+        const tierOffset =
+          c.data.kind === 'krill'
+            ? -22 + (i % 3) * 8
+            : c.data.kind === 'lanternfish'
+              ? 2 + ((i % 4) - 1.5) * 9
+              : 24 + (i % 3) * 10;
+        const targetCreatureDepth = Math.max(18, Math.min(620, ep.isolumeDepthM + tierOffset));
+        c.depth += (targetCreatureDepth - c.depth) * Math.min(1, dt * 1.9);
+      }
+    }
+
+    // Chapter 2: "Phantom Seafloor" acoustic backscatter pings
+    if (res.sonarEchoTriggered) {
+      const diverInFrame = Math.abs(w.x - ep.anchorX) < 420;
+      const hasEcholocation = (s.diver === 'whale' || s.diver === 'narwhal') && diverInFrame;
+      if (hasEcholocation) {
+        w.sonarFlash = 1.0;
+        s.sonarWaves.push({
+          x: w.x + w.facing * 48,
+          depth: w.depth,
+          angle: -0.42,
+          radius: 14,
+          maxRadius: 270,
+          speed: 210,
+          isBuzz: false,
+        });
+        events.push({ kind: 'sound_sonar_click', isBuzz: false, proximity: 0.55 });
+      } else {
+        // Overhead research echosounder / distant whale ping demonstrates the false seabed!
+        s.sonarWaves.push({
+          x: ep.sonarEchoWaveX,
+          depth: Math.max(8, ep.isolumeDepthM - 36),
+          angle: Math.PI * 0.5,
+          radius: 12,
+          maxRadius: 240,
+          speed: 195,
+          isBuzz: false,
+        });
+        events.push({ kind: 'sound_sonar_click', isBuzz: false, proximity: 0.45 });
+      }
+      addPopup(s, ep.sonarEchoWaveX, ep.isolumeDepthM - 10, 'Phantom Seafloor Echo! 📡', '#38e8ff');
+      emitSparkles(s, pxPerMeter, ep.sonarEchoWaveX, ep.isolumeDepthM + 4, '#38e8ff', 14, rng);
+    }
+
+    s.sonarLabel =
+      ep.chapter === 2 && ep.sonarEchoStrength > 0.25
+        ? 'Phantom Seafloor Echo'
+        : ep.timeOfDayLabel;
+
+    if (res.chapterChanged) {
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    events.push({ kind: 'sync_mission_hud' });
+    if (res.justCompleted) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
 
   if (ep.kind === 'whalefall') {
     const res = stepWhaleFallEpisode(ep, dt);
@@ -2590,7 +2756,9 @@ export function stepSimulation(
         ? state.episode.chapter === 0
           ? Math.max(12, state.episode.carcassDepth)
           : state.episode.seafloorDepth - 38
-        : Math.min(2360, Math.max(2280, w.depth + 14))
+        : state.episode.kind === 'dvm'
+          ? Math.max(36, Math.min(545, state.episode.isolumeDepthM + 4))
+          : Math.min(2360, Math.max(2280, w.depth + 14))
     : Math.max(0, w.depth);
   state.cameraDepth += (targetCam - state.cameraDepth) * Math.min(1, dt * 4.5);
 

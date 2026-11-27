@@ -20,6 +20,10 @@ export type NarrationCueId =
   | 'whalefall_ch1'
   | 'whalefall_ch2'
   | 'whalefall_ch3'
+  | 'dvm_ch0'
+  | 'dvm_ch1'
+  | 'dvm_ch2'
+  | 'dvm_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -55,9 +59,12 @@ export type HoveredTarget =
   | { kind: 'hero' }
   | { kind: 'prey' }
   | { kind: 'creature'; creatureId: string }
-  | { kind: 'episode_feature'; featureId: 'brinicle_chimney' | 'black_smoker' | 'whalefall_reef' };
+  | {
+      kind: 'episode_feature';
+      featureId: 'brinicle_chimney' | 'black_smoker' | 'whalefall_reef' | 'dvm_layer';
+    };
 
-export type RareEpisodeId = 'brinicle' | 'hydrothermal' | 'whalefall';
+export type RareEpisodeId = 'brinicle' | 'hydrothermal' | 'whalefall' | 'dvm';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -359,7 +366,28 @@ export interface WhaleFallState {
   lastChapterAnnounced: number;
 }
 
-export type EpisodeState = BrinicleState | HydrothermalState | WhaleFallState;
+export interface DvmState {
+  kind: 'dvm';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  solarElevationDeg: number;     // +6° (Polar Dusk) -> -14° (Starlight Midnight) -> +5° (Polar Dawn)
+  twilightFactor: number;        // 0 = twilight/day, 1 = deep starlight midnight
+  isolumeDepthM: number;         // ~580 m -> ~38 m -> ~580 m constant low-light comfort contour
+  layerThicknessM: number;       // Vertical thickness of the migrating Deep Scattering Layer (m)
+  counterIllumAlpha: number;     // 0..1 ventral photophore brightness matching starlight/twilight
+  sonarEchoStrength: number;     // 0..1 shimmering "Phantom Seafloor" acoustic backscatter ripple
+  sonarEchoWaveX: number;        // World X origin of the latest acoustic reflection ripple
+  sonarEchoCooldown: number;     // Internal countdown (s) between periodic backscatter ripples in Ch 2
+  predatorSleepFactor: number;   // 0..1 snoozing state for penguins, leopard seal, pillar whales & logging orca
+  timeOfDayLabel: string;        // e.g. 'Polar Dusk (20:30)', 'Midnight DSL (00:30)'
+  localTempC: number;
+  lastChapterAnnounced: number;
+}
+
+export type EpisodeState = BrinicleState | HydrothermalState | WhaleFallState | DvmState;
 
 export interface SonarWave {
   x: number;

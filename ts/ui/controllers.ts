@@ -275,15 +275,24 @@ export class HudController {
           ? 'Plume Physics'
           : ep.kind === 'whalefall'
             ? 'Time-Lapse Stage'
-            : 'Vent Physics';
+            : ep.kind === 'dvm'
+              ? 'Isolume Elevator'
+              : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
           : ep.kind === 'whalefall'
             ? `${ep.timeLapseLabel}`
-            : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+            : ep.kind === 'dvm'
+              ? `${Math.round(ep.isolumeDepthM)} m • ${ep.timeOfDayLabel}`
+              : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       this.dom.missionCaughtRow.classList.add('hidden');
-      const targetD = ep.kind === 'brinicle' ? ep.shelfDepth : ep.seafloorDepth;
+      const targetD =
+        ep.kind === 'brinicle'
+          ? ep.shelfDepth
+          : ep.kind === 'dvm'
+            ? Math.round(ep.isolumeDepthM)
+            : ep.seafloorDepth;
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
       this.dom.targetMarker.title = `${meta.shortTitle} (${targetD} m)`;
       return;
