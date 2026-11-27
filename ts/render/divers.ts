@@ -5,7 +5,8 @@
  * space around `(0, 0)` and projected back into upright viewport coordinates for labels.
  */
 
-import type { HeroState } from '../types.js';
+import { computeMyoglobinState } from '../data.js';
+import type { DiverSpecies, HeroState } from '../types.js';
 
 export interface DiverRenderContext {
   readonly width: number;
@@ -146,6 +147,40 @@ function drawGlideSlipstream(
   ctx.restore();
 }
 
+/** Renders a species-proportioned X-Ray myoglobin muscle O₂ band shifting from crimson to dark plum as O₂ depletes. */
+function drawMyoglobinMuscleBand(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  oxygenPct: number,
+  diver: DiverSpecies,
+  startX: number,
+  startY: number,
+  ctrlX: number,
+  ctrlY: number,
+  endX: number,
+  endY: number,
+  baseWidth: number
+): void {
+  const myo = computeMyoglobinState(oxygenPct, diver);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = myo.fillColor;
+  ctx.lineWidth = rctx.zoomStroke(baseWidth);
+  ctx.beginPath();
+  ctx.moveTo(startX, startY);
+  ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+  ctx.stroke();
+
+  ctx.strokeStyle = myo.strokeColor;
+  ctx.globalAlpha = 0.45 + myo.fillRatio * 0.4;
+  ctx.lineWidth = rctx.zoomStroke(Math.max(1.8, baseWidth * 0.42));
+  ctx.beginPath();
+  ctx.moveTo(startX, startY);
+  ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Renders Sperm Whale X-Ray organs: spermaceti buoyancy organ, collapsible lungs, slow-beating heart, and myoglobin glow. */
 function drawWhaleOrgans(
   ctx: CanvasRenderingContext2D,
@@ -156,17 +191,8 @@ function drawWhaleOrgans(
   const lungVol = whale.lungVolume ?? 1;
   const coolFactor = whale.spermacetiCool ?? 0;
 
-  // 1. Myoglobin-rich dorsal muscle band
-  const oxyAlpha = 0.22 + (whale.oxygen / 100) * 0.45;
-  ctx.save();
-  ctx.strokeStyle = `rgba(239, 68, 98, ${oxyAlpha})`;
-  ctx.lineWidth = rctx.zoomStroke(6.5);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-58, -8);
-  ctx.quadraticCurveTo(-18, -22, 28, -21);
-  ctx.stroke();
-  ctx.restore();
+  // 1. Myoglobin-rich dorsal & tail propulsion muscle band (~50% O₂ store in Sperm Whales)
+  drawMyoglobinMuscleBand(ctx, rctx, whale.oxygen, 'whale', -62, -7, -18, -22, 28, -21, 7.2);
 
   // 2. Spermaceti organ (warm amber/gold -> cooled icy cyan)
   ctx.save();
@@ -279,6 +305,7 @@ function drawWhaleOrganLabels(
   const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
   const coolState = (whale.spermacetiCool ?? 0) > 0.5 ? 'Cooled (Dense)' : 'Warm (Buoyant)';
   const isVertical = Math.abs(Math.sin(whale.angle)) > 0.7;
+  const myo = computeMyoglobinState(whale.oxygen, 'whale');
 
   const labels = [
     {
@@ -294,8 +321,14 @@ function drawWhaleOrganLabels(
       color: '#ff9ab6',
     },
     {
+      organ: projectDiverPoint(whale, wx, wy, -28, -16),
+      slot: isVertical ? { x: wx - 114, y: wy + 54 } : { x: wx - 114, y: wy + 78 },
+      text: myo.pillText,
+      color: myo.strokeColor,
+    },
+    {
       organ: projectDiverPoint(whale, wx, wy, 29, 7),
-      slot: isVertical ? { x: wx + 110, y: wy + 24 } : { x: wx + 18, y: wy + 78 },
+      slot: isVertical ? { x: wx + 110, y: wy + 24 } : { x: wx + 46, y: wy + 78 },
       text: `♥ ${Math.round(whale.bpm)} bpm`,
       color: '#ff5c7c',
     },
@@ -618,6 +651,9 @@ function drawSealOrgans(
   ctx.fill();
   ctx.restore();
 
+  // 2.5 Myoglobin swimming-muscle O₂ battery (local propulsion store during vasoconstriction)
+  drawMyoglobinMuscleBand(ctx, rctx, seal.oxygen, 'seal', -46, -1, -24, -10, -4, -11, 4.8);
+
   // 3. Exhaled & Collapsing Lungs
   ctx.save();
   const breathPulse = lungVol > 0.5 ? Math.sin(time * 3.2) * 1.2 : 0;
@@ -676,6 +712,7 @@ function drawSealOrganLabels(
 ): void {
   const lungPct = Math.round((seal.lungVolume ?? 0.38) * 100);
   const coreOnly = (seal.vasoconstriction ?? 0) > 0.55;
+  const myo = computeMyoglobinState(seal.oxygen, 'seal');
   const labels = [
     {
       organ: projectDiverPoint(seal, sx, sy, 44, -11),
@@ -690,8 +727,14 @@ function drawSealOrganLabels(
       color: '#ff9ab6',
     },
     {
+      organ: projectDiverPoint(seal, sx, sy, -24, -10),
+      slot: { x: sx - 104, y: sy + 68 },
+      text: myo.pillText,
+      color: myo.strokeColor,
+    },
+    {
       organ: projectDiverPoint(seal, sx, sy, 22, 6),
-      slot: { x: sx + 14, y: sy + 68 },
+      slot: { x: sx + 48, y: sy + 68 },
       text: `♥ ${Math.round(seal.bpm)} bpm`,
       color: '#ff5c7c',
     },
@@ -897,6 +940,7 @@ function drawWeddellOrgans(
   const spleenC = seal.spleenContraction ?? 0;
 
   // 1. Dorsal aorta carrying oxygen-rich red blood cells from spleen -> heart -> brain
+  drawMyoglobinMuscleBand(ctx, rctx, seal.oxygen, 'weddell', -46, -1, -24, -9, -4, -10, 5.2);
   ctx.save();
   ctx.strokeStyle = `rgba(255, 92, 118, ${0.45 + spleenC * 0.45})`;
   ctx.lineWidth = rctx.zoomStroke(3.2 + spleenC * 1.4);
@@ -1007,6 +1051,8 @@ function drawWeddellOrganLabels(
       : 'Spleen Reserve (Ready)';
   const lungText =
     lungPct <= 22 ? `Lungs ${lungPct}% (Flat)` : `Lungs ${lungPct}% (Exhaled)`;
+  const myo = computeMyoglobinState(seal.oxygen, 'weddell');
+  const myoPt = projectDiverPoint(seal, x, y, -24, -9);
 
   renderLabelPills(
     ctx,
@@ -1025,8 +1071,14 @@ function drawWeddellOrganLabels(
         color: '#f8a5c2',
       },
       {
+        organ: myoPt,
+        slot: { x: x - 102, y: y + 66 },
+        text: myo.pillText,
+        color: myo.strokeColor,
+      },
+      {
         organ: heartPt,
-        slot: { x: x + 8, y: y + 66 },
+        slot: { x: x + 46, y: y + 66 },
         text: `♥ ${bpm} bpm`,
         color: '#ff6b81',
       },
@@ -1271,6 +1323,9 @@ function drawNarwhalOrgans(
   ctx.fill();
   ctx.restore();
 
+  // 2.5 Myoglobin-rich dorsal & tail propulsion muscle band (~50% O₂ store in Narwhals)
+  drawMyoglobinMuscleBand(ctx, rctx, whale.oxygen, 'narwhal', -52, -3, -18, -13, 18, -13, 6.4);
+
   // 3. Unihemispheric Split Brain (highlighted during Half-Brain Ice-Lead Sleep!)
   if (isSleeping) {
     const leftAsleep = (whale.sleepHemisphere ?? 'left') === 'left';
@@ -1377,8 +1432,14 @@ function drawNarwhalOrganLabels(
       color: isSleeping ? '#a5b4fc' : '#f8a5c2',
     },
     {
+      organ: projectDiverPoint(whale, x, y, -20, -13),
+      slot: { x: x - 104, y: y + 66 },
+      text: computeMyoglobinState(whale.oxygen, 'narwhal').pillText,
+      color: computeMyoglobinState(whale.oxygen, 'narwhal').strokeColor,
+    },
+    {
       organ: heartPt,
-      slot: { x: x + 8, y: y + 66 },
+      slot: { x: x + 46, y: y + 66 },
       text: `♥ ${bpm} bpm`,
       color: '#ff6b81',
     },

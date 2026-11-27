@@ -63,6 +63,12 @@ export interface DiverSpec {
   surfaceBpm: number;
   maxHudBpm: number;
   oxygenBaseRate: number;
+  oxygenStores: {
+    musclePct: number;
+    bloodPct: number;
+    lungPct: number;
+    pillLabel: string;
+  };
   negativeBuoyancyThresholdM: number;
   exhalesBeforeDive: boolean;
   breathExhaleCutoffSec: number;
@@ -266,6 +272,12 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         swimFreq: 2.2,
         oxygen: 82,
       },
+    },
+    oxygenStores: {
+      musclePct: 50,
+      bloodPct: 41,
+      lungPct: 9,
+      pillLabel: 'Myoglobin O₂ (~50% Store)',
     },
     narration: {
       launchCue: 'launch_whale',
@@ -529,6 +541,12 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         defaultSonarLabel: 'Eyes & Whiskers',
       },
     },
+    oxygenStores: {
+      musclePct: 30,
+      bloodPct: 65,
+      lungPct: 5,
+      pillLabel: 'Myoglobin ~30% (Blood 65%)',
+    },
     narration: {
       launchCue: 'launch_seal',
       sleepCue: 'sleep_seal',
@@ -778,6 +796,12 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         defaultSonarLabel: 'Ice Vision',
       },
     },
+    oxygenStores: {
+      musclePct: 35,
+      bloodPct: 60,
+      lungPct: 5,
+      pillLabel: 'Myoglobin ~35% (Blood 60%)',
+    },
     narration: {
       launchCue: 'launch_weddell',
       sleepCue: 'sleep_weddell',
@@ -998,6 +1022,12 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         bpm: 60,
         defaultSonarLabel: 'Ice Lead Scan',
       },
+    },
+    oxygenStores: {
+      musclePct: 50,
+      bloodPct: 41,
+      lungPct: 9,
+      pillLabel: 'Myoglobin O₂ (~50% Store)',
     },
     narration: {
       launchCue: 'launch_narwhal',

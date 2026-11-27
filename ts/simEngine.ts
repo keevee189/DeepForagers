@@ -14,6 +14,7 @@ import {
   computeBathymetryBaseDepthAtX,
   computeBenthicDiverTarget,
   computeBenthicPreyMotion,
+  computeBiolumWakeIntensity,
   computeBoyleBubbleRadius,
   computeDescentEcholocation,
   computeDescentLevelOutFlare,
@@ -72,6 +73,7 @@ export interface PendingCodaEvent {
 export interface SimRuntime {
   traceSampleTimer: number;
   episodeAudioTimer: number;
+  wakeSpawnTimer: number;
   heroVx: number;
   heroVDepth: number;
   tripNumber: number;
@@ -97,7 +99,7 @@ export type SimSoundId =
   | 'biolum_pulse';
 
 export type SimEvent =
-  | { kind: 'story'; icon: string; phase: string; title: string; text: string }
+  | { kind: 'story'; icon: string; phase: string; title: string; text: string; temporaryDurationSec?: number }
   | { kind: 'narrate'; cueId: NarrationCueId }
   | { kind: 'sound'; sound: SimSoundId }
   | { kind: 'sound_narwhal_click'; isBuzz: boolean }
@@ -114,6 +116,7 @@ export function createSimRuntime(tripNumber = 0): SimRuntime {
   return {
     traceSampleTimer: 0,
     episodeAudioTimer: 0,
+    wakeSpawnTimer: 0,
     heroVx: 0,
     heroVDepth: 0,
     tripNumber,
@@ -125,6 +128,7 @@ export function createSimRuntime(tripNumber = 0): SimRuntime {
 export function resetSimRuntime(runtime: SimRuntime, tripNumber = runtime.tripNumber): void {
   runtime.traceSampleTimer = 0;
   runtime.episodeAudioTimer = 0;
+  runtime.wakeSpawnTimer = 0;
   runtime.heroVx = 0;
   runtime.heroVDepth = 0;
   runtime.tripNumber = tripNumber;
@@ -578,6 +582,39 @@ function emitBubbles(
       glow: false,
     });
   }
+}
+
+function emitBiolumWake(
+  state: SimulationState,
+  pxPerMeter: number,
+  intensity: number,
+  rng: () => number
+): { tailX: number; tailDepth: number } {
+  const w = state.whale;
+  const spec = getDiverSpec(state.diver);
+  const frontAngle = w.facing > 0 ? w.angle : Math.PI + w.angle;
+  const tailDist = spec.kinematics.flukingSplashOffsetPx;
+  const tailX = w.x - Math.cos(frontAngle) * tailDist;
+  const tailDepth = w.depth - (Math.sin(frontAngle) * tailDist) / pxPerMeter;
+  const count = intensity > 0.55 ? 3 : 2;
+
+  for (let i = 0; i < count; i++) {
+    const life = 0.45 + rng() * 0.35;
+    state.particles.push({
+      x: tailX + (rng() - 0.5) * 18,
+      depth: tailDepth + (rng() - 0.5) * 3.5,
+      vx: -w.facing * (12 + rng() * 24),
+      vDepth: (rng() - 0.5) * 2.2,
+      r: 1.4 + rng() * 1.4,
+      color: rng() < 0.65 ? '#38e8ff' : '#67e8f9',
+      life,
+      maxLife: life,
+      gravity: 0,
+      opacity: Math.min(0.95, 0.45 + intensity * 0.45),
+      glow: true,
+    });
+  }
+  return { tailX, tailDepth };
 }
 
 function emitSonar(
@@ -2490,6 +2527,44 @@ export function stepSimulation(
     const nextGlide = Math.max(0, (w.glideFactor ?? 0) - dt * 3.2);
     w.glideFactor = nextGlide < 0.008 ? 0 : nextGlide;
     w.flukeEffortPct = state.phase === 'SLEEPING' ? 0 : Math.round((1 - w.glideFactor) * 100);
+  }
+
+  if (
+    state.episode === null &&
+    (state.phase === 'DESCENDING' ||
+      state.phase === 'FORAGING' ||
+      state.phase === 'HUNTING' ||
+      state.phase === 'REPOSITIONING' ||
+      state.phase === 'ASCENDING')
+  ) {
+    const wakeIntensity = computeBiolumWakeIntensity(
+      w.depth,
+      w.swimFreq,
+      w.glideFactor ?? 0,
+      state.isSleepDive
+    );
+    if (wakeIntensity > 0.12) {
+      runtime.wakeSpawnTimer -= dt;
+      if (runtime.wakeSpawnTimer <= 0) {
+        runtime.wakeSpawnTimer = Math.max(0.04, 0.085 - wakeIntensity * 0.04);
+        const { tailX, tailDepth } = emitBiolumWake(state, env.pxPerMeter, wakeIntensity, rng);
+        if (
+          !state.triggeredMilestones.has('biolum_wake') &&
+          (state.phase === 'FORAGING' || state.phase === 'ASCENDING')
+        ) {
+          state.triggeredMilestones.add('biolum_wake');
+          addPopup(state, tailX, tailDepth - 6, 'Bioluminescent Wake! ✨', '#38e8ff');
+          events.push({
+            kind: 'story',
+            icon: '🦠',
+            phase: 'PLANKTON SPOTLIGHT • LIQUID LIGHT',
+            title: 'Microscopic Dinoflagellates Light Up!',
+            text: 'Below 180 m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!',
+            temporaryDurationSec: 4.8,
+          });
+        }
+      }
+    }
   }
 
   if (dt > 0.0001) {

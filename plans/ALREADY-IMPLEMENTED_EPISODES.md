@@ -136,3 +136,27 @@ Every chat request includes a structured snapshot of what is happening on screen
 ### Live Bio-Physics A: Stroke-and-Glide Negative Buoyancy
 - **Motionless Negative-Buoyancy Freefall (`50%` O₂ Savings)**: Past species-specific lung-collapse depths (**Elephant Seal `75 m`**, **Weddell Seal `85 m`**, **Arctic Narwhal `100 m`**, **Bull Sperm Whale `110 m`**, including Elephant Seal deep sleep descents to `~300 m`), deep-descending and downward-repositioning divers ease via continuous `swimPhase` into sustained motionless freefall (`computeStrokeAndGlideState`), cutting oxygen burn by **50%** (`computeOxygenDrainPerSec`), trailing subtle laminar slipstream lines (`_drawGlideSlipstream`), switching a prominent single-row high-contrast HUD badge from **`Stroking`** (amber-gold) to slow-breathing neon **`Gliding (Freefall)`** (aqua-mint, with an emerald oxygen bar conservation tint and instant hover science tooltip for `0% Fluke Effort • -50% O₂`), playing a soft underwater slipstream cue (`playGlideEngage`), and grounding **Ask Gemini** with live `glideActive` / `flukeEffortPct` telemetry.
 - **Implemented In**: [`ts/types.ts`](file:///home/antigravity_users/work/DeepForagers/ts/types.ts), [`ts/data.ts`](file:///home/antigravity_users/work/DeepForagers/ts/data.ts), [`ts/audio.ts`](file:///home/antigravity_users/work/DeepForagers/ts/audio.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts), [`tests/chat.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/chat.test.ts).
+
+---
+
+### Live Bio-Physics B: Boyle's Law Dynamic Bubble Sizing
+- **Hydrostatic Gas Compression & Buoyant Rise**: Buoyant underwater air bubbles (`emitBubbles`) rise toward `0 m` and dynamically expand/compress via `computeBoyleBubbleRadius` ($r(d) = r_0 \cdot (1 + d/10)^{-1/3}$), rendered with translucent air-filled interiors, crisp rims, and specular highlights during `FLUKING`, `SURFACING`, and Weddell Seal `Bubble Flush!`.
+- **Implemented In**: [`ts/types.ts`](file:///home/antigravity_users/work/DeepForagers/ts/types.ts), [`ts/data.ts`](file:///home/antigravity_users/work/DeepForagers/ts/data.ts), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
+
+---
+
+### Live Bio-Physics D: Polar Thermocline / Halocline Shimmer & Sonar Refraction
+- **200–260 m Density Boundary & Snell's-Law Bending**: `computeOceanTemperature` steps smoothly across `200–260 m` from `-1.3°C` Polar Surface Water to warmer Circumpolar Deep Water (`+1.1°C` at `1,200 m`), paired with a subtle undulating shimmer ribbon (`_drawThermoclineBand`), sideways marine-snow shear, and faint refracted sonar arc deflection across `230 m`.
+- **Implemented In**: [`ts/data.ts`](file:///home/antigravity_users/work/DeepForagers/ts/data.ts), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
+
+---
+
+### Live Bio-Physics J: Myoglobin Muscle O₂ Store (X-Ray)
+- **Species-Accurate O₂ Partitioning**: Renders a dorsal/tail myoglobin band across all 4 divers (`drawMyoglobinMuscleBand`, `computeMyoglobinState`) shifting from bright oxymyoglobin crimson to dark deoxymyoglobin plum as O₂ depletes, highlighting muscle-dominant storage in Sperm Whales & Narwhals (`50%` muscle / `41%` blood) vs. blood-dominant storage in Weddell & Elephant Seals (`60–65%` blood / `30–35%` muscle), grounded in Ask Gemini when X-Ray is ON.
+- **Implemented In**: [`ts/divers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/divers.ts), [`ts/data.ts`](file:///home/antigravity_users/work/DeepForagers/ts/data.ts), [`ts/render/divers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/divers.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
+
+---
+
+### Live Bio-Physics M: Bioluminescent "Liquid Light" Hydrodynamic Wake
+- **Turbulent Plankton Sparkles & Glide Contrast**: Active tail/flipper strokes below `180 m` shed glowing cyan micro-sparkles (`computeBiolumWakeIntensity`, `emitBiolumWake`), suppressed to `0` during silent `Glide Mode`, paired with a one-time `4.8 s` `🦠` plankton spotlight banner that reverts to the main diver story.
+- **Implemented In**: [`ts/data.ts`](file:///home/antigravity_users/work/DeepForagers/ts/data.ts), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).

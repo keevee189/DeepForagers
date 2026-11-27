@@ -129,6 +129,8 @@ export class DeepForagersApp {
   private readonly entityTrailKeys = new WeakMap<object, string>();
   private nextEntityTrailId = 1;
   private readonly simRuntime: SimRuntime = createSimRuntime(0);
+  private lastMainStory: { icon: string; phase: string; title: string; text: string } | null = null;
+  private storyRevertTimer = 0;
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
   private renderDirty = true;
@@ -1976,6 +1978,14 @@ export class DeepForagersApp {
 
   /** Advances simulation time, bathymetry floor sync, active dive phase, camera tracking, wildlife, and particles. */
   private _update(dt: number): void {
+    if (this.storyRevertTimer > 0) {
+      this.storyRevertTimer -= dt;
+      if (this.storyRevertTimer <= 0 && this.lastMainStory) {
+        this.storyRevertTimer = 0;
+        const main = this.lastMainStory;
+        this.hud.setStory(main.icon, main.phase, main.title, main.text);
+      }
+    }
     const events = stepSimulation(
       this.state,
       dt,
@@ -1990,6 +2000,17 @@ export class DeepForagersApp {
     for (const ev of events) {
       switch (ev.kind) {
         case 'story':
+          if (ev.temporaryDurationSec && ev.temporaryDurationSec > 0) {
+            this.storyRevertTimer = ev.temporaryDurationSec;
+          } else {
+            this.storyRevertTimer = 0;
+            this.lastMainStory = {
+              icon: ev.icon,
+              phase: ev.phase,
+              title: ev.title,
+              text: ev.text,
+            };
+          }
           this.hud.setStory(ev.icon, ev.phase, ev.title, ev.text);
           break;
         case 'narrate':

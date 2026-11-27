@@ -29,6 +29,7 @@ import {
   computeBenthicDiverTarget,
   computeBathymetryMaxSlopesPx,
   computeBenthicPreyMotion,
+  computeBiolumWakeIntensity,
   MAX_DROPOFF_SLOPE_PX,
   MAX_RISING_HEIGHT_M,
   MAX_RISING_SLOPE_PX,
@@ -41,6 +42,7 @@ import {
   computeHuntingBuzz,
   computeHydrostaticPressure,
   computeIcefishXrayAlpha,
+  computeMyoglobinState,
   computeNarwhalLaserSonar,
   computeNarwhalTargetBpm,
   computeNarwhalTuskSensitivity,
@@ -164,6 +166,27 @@ describe('Ocean Zones & Depth Physics', () => {
     assert.ok(Math.abs(computeBoyleBubbleRadius(6, 10) - 6 * Math.cbrt(0.5)) < 1e-6);
     assert.ok(Math.abs(computeBoyleBubbleRadius(6, 70) - 3) < 1e-6);
     assert.ok(computeBoyleBubbleRadius(6, 300) < computeBoyleBubbleRadius(6, 30));
+  });
+
+  it('models bioluminescent plankton wake intensity below 180m and suppresses it in Glide Mode', () => {
+    assert.equal(computeBiolumWakeIntensity(120, 4.5, 0, false), 0);
+    assert.equal(computeBiolumWakeIntensity(400, 4.5, 0.8, false), 0);
+    assert.equal(computeBiolumWakeIntensity(400, 4.5, 0, true), 0);
+    const active = computeBiolumWakeIntensity(350, 5.2, 0, false);
+    assert.ok(active > 0.5 && active <= 1, `expected strong wake below 180m, got ${active}`);
+  });
+
+  it('models species-specific myoglobin O2 store splits and oxymyoglobin color shift', () => {
+    const whaleFull = computeMyoglobinState(100, 'whale');
+    const whaleLow = computeMyoglobinState(20, 'whale');
+    const sealState = computeMyoglobinState(80, 'seal');
+    const weddellState = computeMyoglobinState(80, 'weddell');
+
+    assert.equal(whaleFull.musclePct, 50);
+    assert.equal(sealState.bloodPct, 65);
+    assert.equal(weddellState.bloodPct, 60);
+    assert.ok(whaleFull.fillRatio > whaleLow.fillRatio);
+    assert.notEqual(whaleFull.fillColor, whaleLow.fillColor);
   });
 
   it('models lung collapse under pressure from 100% full at 0m to ~15% flat at depth', () => {

@@ -72,7 +72,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ## Future Platform & AI Experience Ideas
 
-> Graduated episodes & features (**Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas A, C, E, F**) have moved to [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).
+> Graduated episodes & features (**Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas A, B, C, D, E, F, G, J, M**) have moved to [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).
 
 ---
 
@@ -97,55 +97,31 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-## Future Polar Marine Biology & Ocean Physics Ideas
+## Future Polar Marine Biology, Physics & Chemistry Ideas
 
 High-impact, scientifically authentic live-dive behaviors designed to enrich every polar dive alongside the X-Ray physiology HUD and Canvas 2D ocean renderer:
 
-### B. Boyle's Law Dynamic Bubble Sizing *(Dive Physics — Small Effort)*
-- **Real Science**: Gas volume is inversely proportional to hydrostatic pressure ($V \propto 1/P$, $r \propto (1 + d/10)^{-1/3}$).
-- **Visual & Audio Payoff**: Rising bubbles visibly expand as they climb toward `0 m`, while bubbles dragged downward visibly compress—reinforcing why lungs collapse at `100 m`.
+### H. Red-Light Absorption & "Invisible Crimson" Camouflage *(Physics & Optics — Medium Effort)*
+- **Real Science**: Seawater absorbs red wavelengths (`> 600 nm`) within the first `~10–15 m` and orange/yellow by `~60 m`, leaving only blue-green (`470–490 nm`) light in the Twilight Zone. Deep-sea species like **Colossal Squid**, **Warty Squid**, **Dragonfish**, and **Vent Shrimp** are bright crimson *because* under blue-only light, red reflects zero ambient light and turns pitch-black/invisible! (Only the Dragonfish's rare far-red cheek headlamp can see red prey.)
+- **Visual Payoff**: Depth-driven spectral attenuation darkens crimson creatures in ambient Twilight, then flashes them vivid crimson when illuminated by diver sonar/flashlights or Dragonfish headlamps.
 
-### D. Polar Thermocline / Halocline Shimmer & Sonar Refraction *(Ocean Physics — Medium Effort)*
-- **Real Science**: Cold fresh meltwater (`-1.3°C`) floats above denser, saltier, slightly warmer Circumpolar Deep Water (`+1.1°C`), creating a density boundary that bends sound waves (Snell's Law / SOFAR sound channel).
-- **Visual & Audio Payoff**: Subtle undulating refraction shimmer band around `~200–260 m` where sinking marine snow drifts sideways and sonar arcs visibly bend slightly across the boundary.
+### I. Alveolar Collapse & "No Bends" (`N₂` Block) in X-Ray *(Gas Physics & Physiology — Small Effort)*
+- **Real Science**: Deep-diving marine mammals avoid decompression sickness ("the bends") at `200+ atm` because flexible alveoli collapse around `~70–100 m`, shunting remaining air into the rigid, cartilage-lined trachea/bronchi where nitrogen cannot diffuse into the bloodstream.
+- **Visual Payoff**: In X-Ray mode past lung collapse, show the compressed air pocket shifted into the trachea/airway with a crisp X-Ray pill: `Alveoli Sealed • No Bends (N₂ Blocked)`.
 
-### G. Horizontal Bottom-Phase Foraging ("Wiggle Dive") & Prey-Tailored Hunt Pacing *(Dive Biomechanics & Ecology — **Next Immediate Release**)*
-- **Real Biologging Science (DTAG / TDR Telemetry)**:
-  - Real foraging dives of **Sperm Whales**, **Southern Elephant Seals**, **Weddell Seals**, and **Arctic Narwhals** are **U-shaped or W-shaped ("wiggle" dives)** rather than sharp V-shaped drops:
-    1. **Steep Transit Descent (~20–30% of dive)**: `~60–80°` pitch downward, switching into passive negative-buoyancy glide to reach target strata economically.
-    2. **Extended Horizontal Bottom Phase (~50–65% of dive)**: Once inside the Deep Scattering Layer (DSL) or just above the continental shelf, the diver levels out (`~0–20°` pitch) and travels predominantly **horizontally**, weaving in subtle vertical foraging wiggles while scanning/stalking.
-    3. **Steep Transit Ascent (~20–30% of dive)**: Active stroking back to the surface.
-- **Locked-In Design Decisions**:
-  1. **First-Class `FORAGING` Phase (Single- & Multi-Stop W-Dives)**:
-     - Add `'FORAGING'` to `DivePhase` (`ts/types.ts`, `ts/simEngine.ts`, `ts/episodes.ts`).
-     - **Stop 1**: `DESCENDING` flares into `FORAGING` (`~4–5 s`) before `HUNTING` lock-on.
-     - **Stops 2–3**: `REPOSITIONING` transitions into a shorter `FORAGING` search (`~2–2.5 s`) before `HUNTING`, creating a true **W-shaped** biologging profile on multi-stop dives.
-  2. **Vertical Pacing & Pelagic Level-Out Flare**:
-     - Keep existing vertical `descentRate` and ascent speeds (allowing dives to run `~7–9 s` longer overall so the horizontal bottom phase gets rich screen time without rushing descent milestones or Glide Mode).
-     - Apply the smooth level-out flare (`~70–80 m` above `targetDepth`, easing pitch from `~58°` (`1.02 rad`) down to `~10°` while ramping horizontal cruise speed and `cameraX` scroll) to **all** foraging dives (both pelagic and benthic).
-  3. **Foraging Wiggles**:
-     - **Pelagic**: Smooth `±10–16 m` vertical search wiggles while cruising horizontally—clearly visible on both the canvas and the HUD dive-profile sparkline.
-     - **Benthic**: Gentler `±2–5 m` terrain-following undulations hugging the shelf contour safely above `applySafeFloorClearance`.
-  4. **Species-Specific Search Cues & Lock-On Reveal**:
-     - *Sperm Whale & Narwhal*: Sweeping echolocation clicks into the pitch-black water ahead.
-     - *Elephant Seal*: Glowing whiskers (`whiskerGlow`) + faint shimmering hydrodynamic wake-trail particles drifting ahead in the gloom.
-     - *Weddell Seal*: Shelf / under-ice patrol with scanning trills.
-     - At `HUNTING` lock-on, prey glides/fades in `~320 px` ahead of the diver (instead of popping in at `265 px`).
-  5. **Prey-Guild-Tailored Terminal Capture (`HUNTING`) & Colossal Squid Kinematics**:
-     - *Small / sluggish mesopelagic prey* (`lanternfish`, `glass_squid`, `grenadier`, `silverfish`, `arctic_cod`): Crisp `~3.5 s` terminal buzz + suction slurp (`~7.5–8.5 s` total horizontal time on Stop 1).
-     - *Benthic / shelf prey* (`deep_octopus`, `toothfish`, `halibut`, `starry_skate`): `~5 s` shelf-hugging flush & downward suction lunge (`~9–10 s` total horizontal time on Stop 1).
-     - *Large active cephalopods* (`colossal_squid`, `warty_squid`): `~6.5–7 s` jet-burst pursuit with vertical evasion (`±15–28 m`) and a brief `upsideDown` jaw-alignment roll during capture/struggle (`~10.5–12 s` total horizontal time on Stop 1).
-- **Planned Architecture Touchpoints (`ts/types.ts`, `ts/data.ts`, `ts/simEngine.ts`, `ts/episodes.ts`, `ts/renderer.ts`, `tests/trajectory.test.ts`, `REQUIREMENTS.md`)**:
-  - Add `'FORAGING'` to `DivePhase`, `foragingDuration` / prey fade-in alpha state, and update `computeDiveProgress()` to cover `FORAGING` smoothly within each stop slice.
-  - Replace uniform `computeHuntDuration()` with prey-guild-aware duration helpers and add pure helpers for wiggle kinematics / level-out flare.
-  - Extend `tests/trajectory.test.ts` to verify `FORAGING` transitions, U/W-shaped depth traces, seafloor clearance during benthic wiggles, and Colossal Squid roll/evasion bounds.
+### K. Supercooled Under-Ice Platelet Crystal Forest *(Cryosphere Physics & Chemistry — Small–Medium Effort)*
+- **Real Science**: Beneath Antarctic fast ice, pressure-supercooled Ice Shelf Water (`-1.9°C`) rises and grows delicate, translucent **platelet ice crystals** hanging downward like an upside-down crystal forest—the exact nursery where **Antarctic Silverfish** hide their eggs and **Weddell Seals** patrol.
+- **Visual Payoff**: Render shimmering, translucent hanging platelet ice crystal plates beneath Antarctic pack ice (`0–18 m`) with silverfish and krill darting between the plates.
+
+### L. Polar Carbonate Compensation Depth (CCD) & Dissolving Snow *(Ocean Chemistry — Small Effort)*
+- **Real Science**: In the cold, CO₂-rich Southern Ocean, high pressure makes seawater corrosive to calcium carbonate (`CaCO₃`) shells at surprisingly shallow abyssal depths (`~1,200–1,600 m` vs. `4,500 m` in the tropics). Sinking pteropod/foram shells dissolve before reaching the seafloor—explaining why deep Antarctic beds grow silica glass sponges instead of limestone.
+- **Visual Payoff**: Below `~1,200 m`, show subtle dissolving `CaCO₃` shell flecks fading out as they sink, paired with a depth-zone science hook connecting to seafloor glass sponges.
 
 ---
 
 ### Recommended Build Order
-1. **Phases 1–4 + Live Bio-Physics A, C, E, F** *(Completed — see [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Bioluminescent Burglar Alarm & Counter-Illumination, Icefish Clear-Blood X-Ray, and Sperm Whale Codas.
-2. **Idea G** *(Completed)*: **Horizontal Bottom-Phase Foraging ("Wiggle Dive") & Prey-Tailored Hunt Pacing** — implemented alongside the `FORAGING` phase, pelagic/benthic level-out flare, and prey-guild hunt durations.
-3. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice**:
+1. **Phases 1–4 + Live Bio-Physics A–G, J, M** *(Completed — see [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Boyle's Law Bubble Sizing, Bioluminescent Burglar Alarm & Counter-Illumination, Polar Thermocline Shimmer & Sonar Refraction, Icefish Clear-Blood X-Ray, Sperm Whale Codas, Horizontal Wiggle-Dive Foraging, Myoglobin Muscle O₂ Store, and Bioluminescent Liquid-Light Wake.
+2. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice**:
+   - **Remaining Bio-Physics & Optics (Ideas H, I, K, L)**: Red-Light Absorption, Alveolar "No Bends" X-Ray, Supercooled Platelet Ice Forest, and Polar Carbonate Compensation Depth (CCD).
    - **Episodes 3–4**: **Humpback Whale Bubble-Net Feeding** and **The Great Diel Vertical Migration**.
-   - **Remaining Bio-Physics Polish (Ideas B, D)**: Boyle's Law Bubble Sizing and Thermocline Shimmer.
    - **Idea 4 (AI Voice Upgrade)**: **Two-Way Voice Chat with Gemini Marine Guide (`gemini-3.8-live`)**.

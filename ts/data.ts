@@ -60,6 +60,54 @@ export function computeHydrostaticPressure(depthMeters: number): number {
 export const THERMOCLINE_CENTER_DEPTH_M = 230;
 export const THERMOCLINE_HALF_BAND_M = 30;
 
+export interface MyoglobinVisualState {
+  fillRatio: number;
+  fillColor: string;
+  strokeColor: string;
+  pillText: string;
+  musclePct: number;
+  bloodPct: number;
+}
+
+/**
+ * Computes live oxymyoglobin -> deoxymyoglobin muscle color and species-accurate O₂ store label.
+ * Cetaceans store ~50% of O₂ in muscle myoglobin; seals rely more on blood (~60–65%) + ~30–35% myoglobin.
+ */
+export function computeMyoglobinState(oxygenPct: number, diver: DiverSpecies): MyoglobinVisualState {
+  const fillRatio = Math.max(0, Math.min(1, oxygenPct / 100));
+  const r = Math.round(108 + fillRatio * (251 - 108));
+  const g = Math.round(22 + fillRatio * (75 - 22));
+  const b = Math.round(52 + fillRatio * (110 - 52));
+  const stores = DIVER_SPECS[diver].oxygenStores;
+  return {
+    fillRatio,
+    fillColor: `rgba(${r}, ${g}, ${b}, ${0.42 + fillRatio * 0.42})`,
+    strokeColor: `rgba(${Math.min(255, r + 24)}, ${Math.min(255, g + 36)}, ${Math.min(255, b + 36)}, 0.88)`,
+    pillText: stores.pillLabel,
+    musclePct: stores.musclePct,
+    bloodPct: stores.bloodPct,
+  };
+}
+
+/**
+ * Computes bioluminescent plankton wake intensity (`0..1`) shed by beating flukes below `180 m`.
+ * Suppressed to `0` during silent `Glide Mode` (`glideFactor > 0.5`) or sleep dives.
+ */
+export function computeBiolumWakeIntensity(
+  depthMeters: number,
+  swimFreq: number,
+  glideFactor: number,
+  isSleepDive: boolean
+): number {
+  if (isSleepDive || depthMeters < 180 || glideFactor > 0.5 || swimFreq < 1.5) {
+    return 0;
+  }
+  const depthRamp = Math.min(1, (depthMeters - 180) / 140);
+  const effortRamp = Math.min(1, (swimFreq - 1.5) / 4.0);
+  const silentFactor = Math.max(0, 1 - glideFactor * 2);
+  return Number((depthRamp * effortRamp * silentFactor).toFixed(3));
+}
+
 /** Boyle's Law bubble radius scaling: r(d) = r0 * (1 + d / 10)^(-1/3), clamped to >= 0.6 px. */
 export function computeBoyleBubbleRadius(surfaceRadiusPx: number, depthMeters: number): number {
   const pressureAtm = 1 + Math.max(0, depthMeters) / 10;

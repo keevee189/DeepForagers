@@ -123,7 +123,8 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
  * Formats the live DeepForagers scene & clicked entity into an information-dense, grounded system instruction.
  */
 export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
-  const diverName = DIVER_SPECS[snapshot.activeDiver]?.chatLabel ?? snapshot.activeDiver;
+  const diverSpec = DIVER_SPECS[snapshot.activeDiver];
+  const diverName = diverSpec?.chatLabel ?? snapshot.activeDiver;
   const lines: string[] = [
     'You are the Gemini Marine Guide inside DeepForagers, an interactive polar ocean exhibit for curious explorers, students, and families.',
     '',
@@ -163,6 +164,13 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
           : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
+    );
+  }
+
+  if (snapshot.xrayMode && diverSpec) {
+    const stores = diverSpec.oxygenStores;
+    lines.push(
+      `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% Lungs`
     );
   }
 
