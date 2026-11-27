@@ -1064,16 +1064,6 @@ html, body {
   transition: top 0.4s ease;
 }
 
-.target-label {
-  position: absolute;
-  left: -17px;
-  top: -6px;
-  color: var(--amber);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .whale-marker {
   position: absolute;
   left: 50%;

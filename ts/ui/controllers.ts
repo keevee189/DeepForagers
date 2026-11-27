@@ -55,7 +55,6 @@ export interface DomRefs {
   depthSparklineLine: SVGPolylineElement;
   whaleMarker: HTMLElement;
   targetMarker: HTMLElement;
-  targetMarkerLabel: HTMLElement;
   episodeProgressRail: HTMLElement;
   episodeProgressFill: HTMLElement;
   epTick1: HTMLElement;
@@ -284,7 +283,6 @@ export class HudController {
       this.dom.missionCaughtRow.classList.add('hidden');
       const targetD = ep.kind === 'brinicle' ? ep.shelfDepth : ep.seafloorDepth;
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
-      this.dom.targetMarkerLabel.innerHTML = iconHtml('sparkles', 'icon-2xs');
       this.dom.targetMarker.title = `${meta.shortTitle} (${targetD} m)`;
       return;
     }
@@ -298,7 +296,6 @@ export class HudController {
       this.dom.missionPreyName.textContent = sleepMission.preyName;
       this.dom.missionCaughtRow.classList.add('hidden');
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (s.sleepDepth / 2400) * 100))}%`;
-      this.dom.targetMarkerLabel.innerHTML = iconHtml('moon', 'icon-2xs');
       return;
     }
 
@@ -329,10 +326,8 @@ export class HudController {
     const markerPct = Math.min(98, Math.max(4, (markerDepth / 2400) * 100));
     this.dom.targetMarker.style.top = `${markerPct}%`;
     if (s.repositionWaypoint !== null) {
-      this.dom.targetMarkerLabel.innerHTML = iconHtml('arrowUp', 'icon-2xs');
       this.dom.targetMarker.title = `Shallow Excursion Waypoint (~${s.repositionWaypoint} m)`;
     } else {
-      this.dom.targetMarkerLabel.innerHTML = iconHtml('target', 'icon-2xs');
       this.dom.targetMarker.title = `Target Hunting Depth (${s.targetDepth} m)`;
     }
   }

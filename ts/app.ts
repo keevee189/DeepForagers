@@ -290,7 +290,6 @@ export class DeepForagersApp {
       depthSparklineLine: requireElement<SVGPolylineElement>('depth-sparkline-line'),
       whaleMarker: requireElement('whale-marker'),
       targetMarker: requireElement('target-marker'),
-      targetMarkerLabel: requireElement('target-marker-label'),
       episodeProgressRail: requireElement('episode-progress-rail'),
       episodeProgressFill: requireElement('episode-progress-fill'),
       epTick1: requireElement('ep-tick-1'),
