@@ -6,12 +6,13 @@
  */
 
 import { computeMyoglobinState } from '../data.js';
-import type { DiverSpecies, HeroState } from '../types.js';
+import type { DiverSpecies, HeroState, SpotlightHeroPart } from '../types.js';
 
 export interface DiverRenderContext {
   readonly width: number;
   readonly height: number;
   readonly xrayAlpha: number;
+  readonly xrayPillOpacity?: number;
   zoomStroke(baseWidth: number): number;
   getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient;
   drawGlowSprite(
@@ -38,8 +39,51 @@ export interface DiverRenderContext {
   lerpColor(c1: readonly [number, number, number], c2: readonly [number, number, number], t: number): string;
 }
 
+const DIVER_PART_LOCAL_OFFSETS: Record<
+  DiverSpecies,
+  Record<SpotlightHeroPart, { readonly lx: number; readonly ly: number }>
+> = {
+  whale: {
+    body: { lx: 0, ly: 0 },
+    chest: { lx: 10, ly: -5 },
+    head: { lx: 76, ly: -15 },
+    tail: { lx: -72, ly: 0 },
+    dorsal: { lx: -28, ly: -16 },
+  },
+  seal: {
+    body: { lx: 0, ly: 0 },
+    chest: { lx: 4, ly: -4 },
+    head: { lx: 44, ly: -11 },
+    tail: { lx: -54, ly: 2 },
+    dorsal: { lx: -24, ly: -10 },
+  },
+  weddell: {
+    body: { lx: -8, ly: 2 },
+    chest: { lx: 5, ly: -2 },
+    head: { lx: 44, ly: -6 },
+    tail: { lx: -52, ly: 2 },
+    dorsal: { lx: -24, ly: -9 },
+  },
+  narwhal: {
+    body: { lx: 0, ly: 0 },
+    chest: { lx: 4, ly: -2 },
+    head: { lx: 96, ly: -6 },
+    tail: { lx: -60, ly: 0 },
+    dorsal: { lx: -20, ly: -13 },
+  },
+};
+
+/** Returns the local diver-space `(lx, ly)` offset for a named anatomical spotlight part. */
+export function getDiverPartLocalOffset(
+  diver: DiverSpecies,
+  part: SpotlightHeroPart
+): { lx: number; ly: number } {
+  const pt = DIVER_PART_LOCAL_OFFSETS[diver][part];
+  return { lx: pt.lx, ly: pt.ly };
+}
+
 /** Projects a local diver-space offset `(lx, ly)` into viewport CSS coordinates for upright X-Ray callout pills. */
-function projectDiverPoint(
+export function projectDiverPoint(
   whale: HeroState,
   wx: number,
   wy: number,
@@ -71,6 +115,7 @@ function renderLabelPills(
 ): void {
   const spread = 1 + (Math.max(1, inspectZoom) - 1) * 0.85;
   ctx.save();
+  ctx.globalAlpha *= Math.max(0, Math.min(1, rctx.xrayPillOpacity ?? 1));
   ctx.font = '700 10.5px Nunito, sans-serif';
   ctx.textAlign = 'center';
   for (const lbl of labels) {

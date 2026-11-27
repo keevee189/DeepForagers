@@ -45,6 +45,7 @@ import {
   emitSparkles,
   resetSimRuntime,
   stepSimulation,
+  stepSpotlight,
   type SimEvent,
   type SimRuntime,
 } from './simEngine.js';
@@ -130,6 +131,7 @@ export class DeepForagersApp {
   private readonly clickTrail = new ClickTrailBuffer<ClickTrailPayload>(1000, 50);
   private readonly entityTrailKeys = new WeakMap<object, string>();
   private nextEntityTrailId = 1;
+  private nextCreatureUid = 1;
   private readonly simRuntime: SimRuntime = createSimRuntime(0);
   private lastMainStory: { icon: string; phase: string; title: string; text: string } | null = null;
   private storyRevertTimer = 0;
@@ -226,6 +228,7 @@ export class DeepForagersApp {
       sonarWaves: [],
       particles: [],
       popups: [],
+      activeSpotlight: null,
     };
 
     this.dom = this._cacheDOM();
@@ -321,6 +324,9 @@ export class DeepForagersApp {
       missionPreyName: requireElement('mission-prey-name'),
       missionCaughtRow: requireElement('mission-caught-row'),
       missionCaughtBadges: requireElement('mission-caught-badges'),
+      storyCard: requireElement('story-card'),
+      storySpotlightBar: requireElement('story-spotlight-bar'),
+      storySpotlightFill: requireElement('story-spotlight-fill'),
       storyIcon: requireElement('story-icon'),
       storyPhase: requireElement('story-phase'),
       storyTitle: requireElement('story-title'),
@@ -990,9 +996,11 @@ export class DeepForagersApp {
   /** Toggles distraction-free Cinema Mode (hiding HUD panels while leaving the live canvas interactive). */
   private _setCinemaMode(enabled: boolean): void {
     this.cinemaMode = enabled;
+    this.renderer.setCinemaMode(enabled);
     this.dom.appRoot.classList.toggle('cinema-mode', enabled);
     this.dom.btnCinema.classList.toggle('active-toggle', enabled);
     this.dom.btnCinema.setAttribute('aria-pressed', String(enabled));
+    this._markDirty(false);
   }
 
   /** Switches the onboarding/complete modal tab between Polar Divers and Rare Science Episodes. */
@@ -1220,6 +1228,7 @@ export class DeepForagersApp {
     s.sonarWaves = [];
     s.particles = [];
     s.popups = [];
+    s.activeSpotlight = null;
 
     s.whale = {
       x: skipsBreaching ? this.renderer.width * 0.5 : this.renderer.width * 0.45,
@@ -1273,7 +1282,15 @@ export class DeepForagersApp {
 
     const launchBanner =
       isSleepDive && spec.story.calmSleepLaunch ? spec.story.calmSleepLaunch : spec.story.launch;
+    this.storyRevertTimer = 0;
+    this.lastMainStory = {
+      icon: launchBanner.icon,
+      phase: launchBanner.phase,
+      title: launchBanner.title,
+      text: launchBanner.text,
+    };
     this.hud.setStory(launchBanner.icon, launchBanner.phase, launchBanner.title, launchBanner.text);
+    this.hud.syncSpotlightUI(this.state);
     if (!calmSleepOverride) {
       this.audio.playSplash();
     }
@@ -1326,6 +1343,7 @@ export class DeepForagersApp {
     s.sonarWaves = [];
     s.particles = [];
     s.popups = [];
+    s.activeSpotlight = null;
     s.cameraX = 0;
     s.phase = 'DESCENDING';
     s.phaseTimer = 0;
@@ -1532,6 +1550,7 @@ export class DeepForagersApp {
       const data = byId.get(id);
       if (!data) return;
       creatures.push({
+        uid: this.nextCreatureUid++,
         data,
         x,
         depth,
@@ -1849,6 +1868,7 @@ export class DeepForagersApp {
         const dir = Math.random() < 0.5 ? 1 : -1;
         const speed = data.speed * (0.6 + Math.random() * 0.45);
         creatures.push({
+          uid: this.nextCreatureUid++,
           data,
           x: pos.x,
           depth: pos.depth,
@@ -2165,6 +2185,12 @@ export class DeepForagersApp {
     if (!this.paused) {
       const dt = rawDt * (this.started ? this.speedMultiplier : 1);
       this._update(dt);
+      const spEvents = stepSpotlight(this.state, rawDt, this.simRuntime, {
+        viewportWidth: this.renderer.width,
+        viewportHeight: this.renderer.height,
+        pxPerMeter: this.pxPerMeter,
+      });
+      this._handleSimEvents(spEvents);
       this._recordClickTrail(now);
       this._markDirty(true);
     }
@@ -2223,8 +2249,15 @@ export class DeepForagersApp {
     for (const ev of events) {
       switch (ev.kind) {
         case 'story':
-          if (ev.temporaryDurationSec && ev.temporaryDurationSec > 0) {
+          if (ev.spotlightAccent) {
+            this.storyRevertTimer = 0;
+            this.hud.setStory(ev.icon, ev.phase, ev.title, ev.text);
+            this.hud.syncSpotlightUI(this.state);
+          } else if (ev.temporaryDurationSec && ev.temporaryDurationSec > 0) {
             this.storyRevertTimer = ev.temporaryDurationSec;
+            if (this.state.activeSpotlight === null) {
+              this.hud.setStory(ev.icon, ev.phase, ev.title, ev.text);
+            }
           } else {
             this.storyRevertTimer = 0;
             this.lastMainStory = {
@@ -2233,8 +2266,17 @@ export class DeepForagersApp {
               title: ev.title,
               text: ev.text,
             };
+            if (this.state.activeSpotlight === null) {
+              this.hud.setStory(ev.icon, ev.phase, ev.title, ev.text);
+            }
           }
-          this.hud.setStory(ev.icon, ev.phase, ev.title, ev.text);
+          break;
+        case 'spotlight_expired':
+          this.hud.syncSpotlightUI(this.state);
+          if (ev.restoreMainStory && this.lastMainStory) {
+            const main = this.lastMainStory;
+            this.hud.setStory(main.icon, main.phase, main.title, main.text);
+          }
           break;
         case 'narrate':
           this._narrate(ev.cueId);

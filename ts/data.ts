@@ -31,6 +31,7 @@ import type {
   PreyGuild,
   PreyItem,
   SpermWhaleCodaPattern,
+  SpotlightEnvelope,
   SquidJetState,
   TripPlan,
   WildlifeItem,
@@ -1453,4 +1454,61 @@ export function stepHeroInspectZoom(
   const alpha = 1 - Math.exp(-dt * 9.5);
   const next = safeCur + (safeTarget - safeCur) * alpha;
   return Math.abs(safeTarget - next) < 0.005 ? safeTarget : next;
+}
+
+export const SPOTLIGHT_DURATION_SEC = 3.5;
+export const SPOTLIGHT_COOLDOWN_SEC = 1.5;
+
+/** Projects an ocean depth in meters to viewport CSS Y coordinates given camera depth and scale. */
+export function depthToScreenY(
+  depthMeters: number,
+  cameraDepth: number,
+  pxPerMeter: number,
+  viewportHeight: number
+): number {
+  const surfaceScreenY = viewportHeight * 0.44 - cameraDepth * pxPerMeter;
+  return surfaceScreenY + depthMeters * pxPerMeter;
+}
+
+/**
+ * Computes the synchronized opacity, scale, and remaining fraction `[1..0]` for an active
+ * Phenomenon Spotlight Balloon: `0.28 s` cubic ease-out pop-in, plateau, and `0.38 s` fade-out.
+ */
+export function computeSpotlightEnvelope(
+  elapsedSec: number,
+  durationSec = SPOTLIGHT_DURATION_SEC
+): SpotlightEnvelope {
+  const dur = Math.max(0.1, durationSec);
+  const t = Math.max(0, Math.min(dur, elapsedSec));
+  const remainingFrac = Math.max(0, Math.min(1, 1 - t / dur));
+  if (t >= dur) {
+    return { opacity: 0, scale: 0.94, remainingFrac: 0 };
+  }
+
+  const popInDur = Math.min(0.28, dur * 0.35);
+  const fadeOutDur = Math.min(0.38, dur * 0.4);
+  const rem = dur - t;
+
+  if (t < popInDur) {
+    const p = t / popInDur;
+    const easeOut = 1 - (1 - p) * (1 - p) * (1 - p);
+    return {
+      opacity: easeOut,
+      scale: 0.78 + 0.22 * easeOut,
+      remainingFrac,
+    };
+  }
+
+  if (rem < fadeOutDur) {
+    const p = Math.max(0, rem / fadeOutDur);
+    // Smoothstep fade-out for clean simultaneous canvas + HUD exit
+    const smooth = p * p * (3 - 2 * p);
+    return {
+      opacity: smooth,
+      scale: 0.94 + 0.06 * smooth,
+      remainingFrac,
+    };
+  }
+
+  return { opacity: 1, scale: 1, remainingFrac };
 }

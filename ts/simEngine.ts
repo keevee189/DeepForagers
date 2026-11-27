@@ -9,6 +9,9 @@ import {
   OPEN_OCEAN_TRENCH_DEPTH,
   PREY_CATALOG,
   SHELF_APPROACH_SPEED_PX,
+  SPOTLIGHT_COOLDOWN_SEC,
+  SPOTLIGHT_DURATION_SEC,
+  THERMOCLINE_CENTER_DEPTH_M,
   appendBathymetryTransition,
   applySafeFloorClearance,
   computeBathymetryBaseDepthAtX,
@@ -33,6 +36,7 @@ import {
   computeWeddellSpleenContraction,
   computeWeddellTrillStatus,
   computeWhiskerTracking,
+  depthToScreenY,
   getDiverInteraction,
   getDiverMouthOffset,
   getSpermWhaleCodaPattern,
@@ -63,8 +67,12 @@ import type {
   DiverSpecies,
   HeroState,
   NarrationCueId,
+  PhenomenonSpotlight,
+  PhenomenonSpotlightId,
   RareEpisodeId,
   SimulationState,
+  SpotlightAnchor,
+  SpotlightPriority,
   TripPlan,
 } from './types.js';
 
@@ -83,10 +91,13 @@ export interface SimRuntime {
   heroVDepth: number;
   tripNumber: number;
   pendingCodaEvents: PendingCodaEvent[];
+  spotlightCooldownSec: number;
+  pendingSpotlight: PhenomenonSpotlight | null;
 }
 
 export interface SimEnv {
   viewportWidth: number;
+  viewportHeight?: number;
   pxPerMeter: number;
   rng?: () => number;
 }
@@ -106,7 +117,16 @@ export type SimSoundId =
   | 'bubble_net_chorus';
 
 export type SimEvent =
-  | { kind: 'story'; icon: string; phase: string; title: string; text: string; temporaryDurationSec?: number }
+  | {
+      kind: 'story';
+      icon: string;
+      phase: string;
+      title: string;
+      text: string;
+      temporaryDurationSec?: number;
+      spotlightAccent?: string;
+    }
+  | { kind: 'spotlight_expired'; restoreMainStory: boolean }
   | { kind: 'narrate'; cueId: NarrationCueId }
   | { kind: 'sound'; sound: SimSoundId }
   | { kind: 'sound_narwhal_click'; isBuzz: boolean }
@@ -128,6 +148,8 @@ export function createSimRuntime(tripNumber = 0): SimRuntime {
     heroVDepth: 0,
     tripNumber,
     pendingCodaEvents: [],
+    spotlightCooldownSec: 0,
+    pendingSpotlight: null,
   };
 }
 
@@ -140,6 +162,203 @@ export function resetSimRuntime(runtime: SimRuntime, tripNumber = runtime.tripNu
   runtime.heroVDepth = 0;
   runtime.tripNumber = tripNumber;
   runtime.pendingCodaEvents = [];
+  runtime.spotlightCooldownSec = 0;
+  runtime.pendingSpotlight = null;
+}
+
+export interface PhenomenonSpotlightSpec {
+  id: PhenomenonSpotlightId;
+  badgeText: string;
+  accent: string;
+  radiusPx: number;
+  anchor: SpotlightAnchor;
+  durationSec?: number;
+  priority?: SpotlightPriority;
+  storyIcon: string;
+  storyPhase: string;
+  storyTitle: string;
+  storyText: string;
+}
+
+function findSpotlightCreature(
+  state: SimulationState,
+  anchor: Extract<SpotlightAnchor, { kind: 'creature' }>
+): CreatureInstance | undefined {
+  if (anchor.creatureUid !== undefined) {
+    return state.creatures.find((c) => c.uid === anchor.creatureUid);
+  }
+  return state.creatures.find((c) => c.data.id === anchor.creatureId);
+}
+
+function isPointWithinViewport(
+  worldX: number,
+  depthM: number,
+  state: SimulationState,
+  env?: SimEnv
+): boolean {
+  if (!env) return true;
+  const vw = env.viewportWidth;
+  const vh = env.viewportHeight ?? 720;
+  const sx = worldX - state.cameraX;
+  const sy = depthToScreenY(depthM, state.cameraDepth, env.pxPerMeter, vh);
+  return sx >= -95 && sx <= vw + 95 && sy >= -95 && sy <= vh + 95;
+}
+
+function isSpotlightTargetVisible(
+  state: SimulationState,
+  anchor: SpotlightAnchor,
+  env?: SimEnv
+): boolean {
+  if (anchor.kind === 'hero_part') return true;
+  if (anchor.kind === 'creature') {
+    const creature = findSpotlightCreature(state, anchor);
+    if (!creature) return false;
+    return isPointWithinViewport(creature.x, creature.depth, state, env);
+  }
+  return isPointWithinViewport(anchor.x, anchor.depth, state, env);
+}
+
+function clearActiveSpotlight(
+  state: SimulationState,
+  runtime: SimRuntime,
+  events: SimEvent[],
+  restoreMainStory = false
+): void {
+  runtime.pendingSpotlight = null;
+  runtime.spotlightCooldownSec = 0;
+  if (state.activeSpotlight !== null) {
+    state.activeSpotlight = null;
+    events.push({ kind: 'spotlight_expired', restoreMainStory });
+  }
+}
+
+function activateSpotlight(
+  state: SimulationState,
+  candidate: PhenomenonSpotlight,
+  events: SimEvent[]
+): void {
+  const active: PhenomenonSpotlight = { ...candidate, elapsedSec: 0 };
+  state.activeSpotlight = active;
+  // Consume milestone only upon actual activation so dropped queued items can still fire later.
+  state.triggeredMilestones.add(active.id);
+  events.push({
+    kind: 'story',
+    icon: active.storyIcon,
+    phase: active.storyPhase,
+    title: active.storyTitle,
+    text: active.storyText,
+    temporaryDurationSec: active.durationSec,
+    spotlightAccent: active.accent,
+  });
+}
+
+/**
+ * Triggers or queues a synchronized Phenomenon Spotlight Balloon for a diver experience.
+ * Suppressed during Rare Ocean Episodes (`state.episode !== null`) and dive-end phases.
+ * Returns `true` if activated immediately, or `false` if suppressed/queued.
+ */
+export function triggerPhenomenonSpotlight(
+  state: SimulationState,
+  runtime: SimRuntime,
+  events: SimEvent[],
+  spec: PhenomenonSpotlightSpec
+): boolean {
+  if (
+    state.episode !== null ||
+    state.phase === 'IDLE' ||
+    state.phase === 'SURFACING' ||
+    state.phase === 'COMPLETE' ||
+    state.triggeredMilestones.has(spec.id)
+  ) {
+    return false;
+  }
+
+  const candidate: PhenomenonSpotlight = {
+    id: spec.id,
+    badgeText: spec.badgeText,
+    accent: spec.accent,
+    radiusPx: spec.radiusPx,
+    anchor: spec.anchor,
+    elapsedSec: 0,
+    durationSec: spec.durationSec ?? SPOTLIGHT_DURATION_SEC,
+    priority: spec.priority ?? 'normal',
+    storyIcon: spec.storyIcon,
+    storyPhase: spec.storyPhase,
+    storyTitle: spec.storyTitle,
+    storyText: spec.storyText,
+  };
+
+  if (state.activeSpotlight === null && runtime.spotlightCooldownSec <= 0) {
+    activateSpotlight(state, candidate, events);
+    return true;
+  }
+
+  if (state.activeSpotlight?.id === candidate.id || runtime.pendingSpotlight?.id === candidate.id) {
+    return false;
+  }
+
+  if (
+    runtime.pendingSpotlight === null ||
+    (candidate.priority === 'high' && runtime.pendingSpotlight.priority === 'normal')
+  ) {
+    runtime.pendingSpotlight = candidate;
+  }
+  return false;
+}
+
+/**
+ * Advances the active Phenomenon Spotlight timer using real wall-clock `realDt` seconds
+ * (independent of `1.5x`/`2x` sim speed), handles `1.5 s` cooldowns, and promotes valid
+ * queued spotlights while dropping stale off-screen `'creature'`/`'world'` targets.
+ */
+export function stepSpotlight(
+  state: SimulationState,
+  realDt: number,
+  runtime: SimRuntime,
+  env?: SimEnv
+): SimEvent[] {
+  const events: SimEvent[] = [];
+  const dt = Math.max(0, realDt);
+
+  if (
+    state.episode !== null ||
+    state.phase === 'IDLE' ||
+    state.phase === 'SURFACING' ||
+    state.phase === 'COMPLETE'
+  ) {
+    clearActiveSpotlight(state, runtime, events, false);
+    return events;
+  }
+
+  if (state.activeSpotlight !== null) {
+    state.activeSpotlight.elapsedSec += dt;
+    if (state.activeSpotlight.elapsedSec >= state.activeSpotlight.durationSec) {
+      state.activeSpotlight = null;
+      runtime.spotlightCooldownSec = SPOTLIGHT_COOLDOWN_SEC;
+      events.push({ kind: 'spotlight_expired', restoreMainStory: true });
+    }
+    return events;
+  }
+
+  if (runtime.spotlightCooldownSec > 0) {
+    runtime.spotlightCooldownSec = Math.max(0, runtime.spotlightCooldownSec - dt);
+  }
+
+  if (runtime.spotlightCooldownSec <= 0 && runtime.pendingSpotlight !== null) {
+    const pending = runtime.pendingSpotlight;
+    runtime.pendingSpotlight = null;
+    const stillValid =
+      !state.triggeredMilestones.has(pending.id) &&
+      isSpotlightTargetVisible(state, pending.anchor, env) &&
+      (pending.id !== 'burglar_alarm' ||
+        (pending.anchor.kind === 'creature' &&
+          (findSpotlightCreature(state, pending.anchor)?.alarmTimer ?? 0) > 0.15));
+    if (stillValid) {
+      activateSpotlight(state, pending, events);
+    }
+  }
+
+  return events;
 }
 
 /** Spawns a short-lived floating world-space callout badge at `(x, depth)`. */
@@ -294,6 +513,7 @@ export function createDiveTripState(
     sonarWaves: [],
     particles: [],
     popups: [],
+    activeSpotlight: null,
   };
 }
 
@@ -530,6 +750,7 @@ export function createEpisodeTripState(
     sonarWaves: [],
     particles: [],
     popups: [],
+    activeSpotlight: null,
   };
 }
 
@@ -1427,11 +1648,181 @@ function beginHuntingCurrentStop(
   });
 }
 
+function checkDescentPhysiologySpotlights(
+  s: SimulationState,
+  runtime: SimRuntime,
+  events: SimEvent[]
+): void {
+  const w = s.whale;
+  if (w.glideFactor !== undefined && w.glideFactor >= 0.72) {
+    if (!s.triggeredMilestones.has('glide_engage_sfx')) {
+      s.triggeredMilestones.add('glide_engage_sfx');
+      events.push({ kind: 'sound', sound: 'glide_engage' });
+    }
+    triggerPhenomenonSpotlight(s, runtime, events, {
+      id: 'glide_mode_engaged',
+      badgeText: 'Passive Glide • -50% O₂',
+      accent: '#4cffdc',
+      radiusPx: 86,
+      anchor: { kind: 'hero_part', part: 'body' },
+      priority: 'normal',
+      storyIcon: '🌊',
+      storyPhase: 'HYDRODYNAMICS • GLIDE MODE',
+      storyTitle: 'Negative-Buoyancy Freefall Saves ~50% O₂!',
+      storyText:
+        'As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.',
+    });
+  }
+
+  if (!s.isSleepDive && w.lungVolume <= 0.22) {
+    const xrayHint = s.xrayMode
+      ? 'Notice the chest air-sac folded flat as air shunts safely into the rigid trachea!'
+      : 'Toggle X-Ray to peek inside as air shunts safely into the rigid trachea!';
+    triggerPhenomenonSpotlight(s, runtime, events, {
+      id: 'alveoli_sealed',
+      badgeText: 'Alveoli Sealed • No Bends',
+      accent: '#7dd3fc',
+      radiusPx: 68,
+      anchor: { kind: 'hero_part', part: 'chest' },
+      priority: 'normal',
+      storyIcon: '🛡️',
+      storyPhase: 'PRESSURE ADAPTATION • NO BENDS',
+      storyTitle: 'Alveoli Collapse Flat to Block Nitrogen!',
+      storyText: `Below ~70 m, flexible alveoli seal shut before nitrogen gas can dissolve into blood—preventing decompression sickness. ${xrayHint}`,
+    });
+  }
+}
+
+function checkTelemetrySpotlights(
+  state: SimulationState,
+  runtime: SimRuntime,
+  prevWhaleDepth: number,
+  events: SimEvent[]
+): void {
+  if (
+    state.episode !== null ||
+    state.phase === 'IDLE' ||
+    state.phase === 'SURFACING' ||
+    state.phase === 'COMPLETE'
+  ) {
+    return;
+  }
+
+  const w = state.whale;
+  if (
+    (state.phase === 'DESCENDING' || state.phase === 'REPOSITIONING') &&
+    w.depth > prevWhaleDepth &&
+    w.depth >= 215 &&
+    w.depth <= 255
+  ) {
+    triggerPhenomenonSpotlight(state, runtime, events, {
+      id: 'thermocline_cross',
+      badgeText: 'Polar Thermocline • 230 m',
+      accent: '#60a5fa',
+      radiusPx: 88,
+      anchor: { kind: 'world', x: w.x, depth: THERMOCLINE_CENTER_DEPTH_M },
+      priority: 'normal',
+      storyIcon: '🌡️',
+      storyPhase: 'OCEAN PHYSICS • DENSITY BOUNDARY',
+      storyTitle: 'Crossing the Polar Thermocline & Halocline!',
+      storyText:
+        'Around 215–255 m, icy meltwater meets denser salty water below—bending sound waves (Snell’s Law) and creating a shimmering temperature step.',
+    });
+  }
+
+  if (state.xrayMode && w.oxygen <= 76) {
+    triggerPhenomenonSpotlight(state, runtime, events, {
+      id: 'myoglobin_store',
+      badgeText: 'Muscle Myoglobin O₂ Bank',
+      accent: '#fb7185',
+      radiusPx: 74,
+      anchor: { kind: 'hero_part', part: 'dorsal' },
+      priority: 'normal',
+      storyIcon: '🩸',
+      storyPhase: 'X-RAY PHYSIOLOGY • O₂ BATTERY',
+      storyTitle: 'Super-Dense Muscle Myoglobin Releases Oxygen!',
+      storyText:
+        'Packed up to 10× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.',
+    });
+  }
+
+  const inActiveDive =
+    state.phase === 'DESCENDING' ||
+    state.phase === 'FORAGING' ||
+    state.phase === 'HUNTING' ||
+    state.phase === 'REPOSITIONING';
+
+  if (state.diver === 'weddell' && inActiveDive && (w.spleenContraction ?? 0) >= 0.65) {
+    const xrayHint = state.xrayMode
+      ? 'Watch the glowing spleen contract inside the abdomen to flood the bloodstream!'
+      : 'Toggle X-Ray to watch the spleen squeeze fresh red blood cells into circulation!';
+    triggerPhenomenonSpotlight(state, runtime, events, {
+      id: 'species_skill',
+      badgeText: 'Weddell Spleen Turbo',
+      accent: '#fb7185',
+      radiusPx: 78,
+      anchor: { kind: 'hero_part', part: 'body' },
+      priority: 'high',
+      storyIcon: '🦭',
+      storyPhase: 'SPECIES SUPERPOWER • WEDDELL SEAL',
+      storyTitle: 'Spleen Scuba Tank Injects Extra O₂ Cells!',
+      storyText: `Mid-dive, the Weddell Seal squeezes its giant spleen like a living scuba tank, boosting red blood cell volume mid-hunt. ${xrayHint}`,
+    });
+  } else if (state.diver === 'seal' && inActiveDive && w.vasoconstriction >= 0.75) {
+    const xrayHint = state.xrayMode
+      ? 'Notice warm blood rerouted exclusively to the heart and brain in X-Ray view!'
+      : 'Toggle X-Ray to see peripheral flippers shut off so only heart and brain stay supplied!';
+    triggerPhenomenonSpotlight(state, runtime, events, {
+      id: 'species_skill',
+      badgeText: 'Core-Only Blood Flow',
+      accent: '#f97316',
+      radiusPx: 78,
+      anchor: { kind: 'hero_part', part: 'body' },
+      priority: 'high',
+      storyIcon: '❤️',
+      storyPhase: 'SPECIES SUPERPOWER • ELEPHANT SEAL',
+      storyTitle: 'Peripheral Vasoconstriction Conserves Core O₂!',
+      storyText: `Selective blood-vessel constriction cuts circulation to skin, gut, and flippers—saving precious oxygen for the brain and heart. ${xrayHint}`,
+    });
+  } else if (state.diver === 'whale' && inActiveDive && w.spermacetiCool >= 0.75) {
+    const xrayHint = state.xrayMode
+      ? 'See the blue-chilled spermaceti organ inside the massive forehead!'
+      : 'Toggle X-Ray to view the chilled spermaceti organ inside the massive forehead!';
+    triggerPhenomenonSpotlight(state, runtime, events, {
+      id: 'species_skill',
+      badgeText: 'Spermaceti Wax Cooling',
+      accent: '#38bdf8',
+      radiusPx: 82,
+      anchor: { kind: 'hero_part', part: 'head' },
+      priority: 'high',
+      storyIcon: '🐋',
+      storyPhase: 'SPECIES SUPERPOWER • SPERM WHALE',
+      storyTitle: 'Chilled Spermaceti Wax Tunes Buoyancy!',
+      storyText: `Cold seawater flushed through nasal passages cools two tons of head wax into denser crystal—helping the giant hover weightlessly at depth. ${xrayHint}`,
+    });
+  } else if (state.diver === 'narwhal' && state.isSleepDive && state.phase === 'DESCENDING' && w.depth >= 2) {
+    triggerPhenomenonSpotlight(state, runtime, events, {
+      id: 'species_skill',
+      badgeText: '5° Laser & Sensory Tusk',
+      accent: '#38e8ff',
+      radiusPx: 76,
+      anchor: { kind: 'hero_part', part: 'head' },
+      priority: 'high',
+      storyIcon: '🦄',
+      storyPhase: 'SPECIES SUPERPOWER • ARCTIC NARWHAL',
+      storyTitle: '10 Million Nerve Tubules & 5° Laser Sonar!',
+      storyText:
+        'A narwhal’s spiral tusk senses tiny shifts in Arctic salinity and pressure while its melon focuses one of nature’s narrowest sonar beams.',
+    });
+  }
+}
+
 function updateDescending(
   s: SimulationState,
   dt: number,
   centerX: number,
   pxPerMeter: number,
+  runtime: SimRuntime,
   events: SimEvent[],
   rng: () => number
 ): void {
@@ -1509,15 +1900,7 @@ function updateDescending(
   const rawGlide = (w.glideFactor ?? 0) + (glide.glideFactor - (w.glideFactor ?? 0)) * Math.min(1, dt * 2.4);
   w.glideFactor = rawGlide > 0.992 ? 1 : rawGlide < 0.008 ? 0 : rawGlide;
   w.flukeEffortPct = Math.round((1 - w.glideFactor) * 100);
-  if (w.glideFactor >= 0.72 && !s.triggeredMilestones.has('glide_mode_engaged')) {
-    s.triggeredMilestones.add('glide_mode_engaged');
-    addPopup(s, w.x + 76, w.depth - 14, 'Gliding (Freefall) • -50% O₂ 🌊', '#4cffdc');
-    events.push({ kind: 'sound', sound: 'glide_engage' });
-  }
-  if (!s.isSleepDive && w.lungVolume <= 0.22 && !s.triggeredMilestones.has('alveoli_sealed')) {
-    s.triggeredMilestones.add('alveoli_sealed');
-    addPopup(s, w.x - 42, w.depth - 18, 'Alveoli Sealed • No Bends! 🛡️', '#7dd3fc');
-  }
+  checkDescentPhysiologySpotlights(s, runtime, events);
 
   const targetBpm = spec.computeTargetBpm(w.depth, {
     sleeping: isWeddellSleep || isNarwhalSleep,
@@ -1737,6 +2120,7 @@ function updateRepositioning(
   dt: number,
   centerX: number,
   pxPerMeter: number,
+  runtime: SimRuntime,
   events: SimEvent[]
 ): void {
   const w = s.whale;
@@ -1801,15 +2185,7 @@ function updateRepositioning(
   const rawGlide = (w.glideFactor ?? 0) + (glide.glideFactor - (w.glideFactor ?? 0)) * Math.min(1, dt * 2.4);
   w.glideFactor = rawGlide > 0.992 ? 1 : rawGlide < 0.008 ? 0 : rawGlide;
   w.flukeEffortPct = Math.round((1 - w.glideFactor) * 100);
-  if (w.glideFactor >= 0.72 && !s.triggeredMilestones.has('glide_mode_engaged')) {
-    s.triggeredMilestones.add('glide_mode_engaged');
-    addPopup(s, w.x + 76, w.depth - 14, 'Gliding (Freefall) • -50% O₂ 🌊', '#4cffdc');
-    events.push({ kind: 'sound', sound: 'glide_engage' });
-  }
-  if (!s.isSleepDive && w.lungVolume <= 0.22 && !s.triggeredMilestones.has('alveoli_sealed')) {
-    s.triggeredMilestones.add('alveoli_sealed');
-    addPopup(s, w.x - 42, w.depth - 18, 'Alveoli Sealed • No Bends! 🛡️', '#7dd3fc');
-  }
+  checkDescentPhysiologySpotlights(s, runtime, events);
 
   const targetBpm = spec.computeTargetBpm(w.depth);
   w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.2);
@@ -1973,6 +2349,7 @@ function updateHunting(
   dt: number,
   centerX: number,
   pxPerMeter: number,
+  runtime: SimRuntime,
   events: SimEvent[],
   rng: () => number
 ): void {
@@ -2010,7 +2387,23 @@ function updateHunting(
         w.tuskPulse = 1.0;
         events.push({ kind: 'sound', sound: 'tusk_tap' });
         emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#f5b942', 14, rng);
-        addPopup(s, prey.x, prey.depth - 12, 'Tusk-Tap Stun! ⚡', '#f5b942');
+        if (s.episode !== null || s.triggeredMilestones.has('species_skill')) {
+          addPopup(s, prey.x, prey.depth - 12, 'Tusk-Tap Stun! ⚡', '#f5b942');
+        } else {
+          triggerPhenomenonSpotlight(s, runtime, events, {
+            id: 'species_skill',
+            badgeText: 'Tusk-Tap Stun! ⚡',
+            accent: '#f5b942',
+            radiusPx: 78,
+            anchor: { kind: 'hero_part', part: 'head' },
+            priority: 'high',
+            storyIcon: '🦄',
+            storyPhase: 'SPECIES SUPERPOWER • ARCTIC NARWHAL',
+            storyTitle: 'Narwhal Tusk-Tap Hydrodynamic Stun!',
+            storyText:
+              'Closing within inches, the narwhal delivers a sharp precision tap with its spiral tusk—briefly stunning Arctic cod before vacuum-suctioning it whole!',
+          });
+        }
       }
     }
   } else if (s.diver === 'weddell') {
@@ -2022,7 +2415,21 @@ function updateHunting(
         s.sonarTimer = 1.65;
         events.push({ kind: 'sound', sound: 'bubble_flush' });
         emitBubbles(s, noseX + 12, w.depth, 7, rng);
-        if (rng() < 0.65) {
+        if (s.episode === null && w.depth >= 15 && !s.triggeredMilestones.has('boyle_bubbles')) {
+          triggerPhenomenonSpotlight(s, runtime, events, {
+            id: 'boyle_bubbles',
+            badgeText: "Boyle's Law Bubbles 🫧",
+            accent: '#7dd3fc',
+            radiusPx: 64,
+            anchor: { kind: 'hero_part', part: 'head' },
+            priority: 'high',
+            storyIcon: '🫧',
+            storyPhase: 'GAS PHYSICS • BOYLE’S LAW',
+            storyTitle: 'Bubble Flush Expands as Pressure Drops!',
+            storyText:
+              'The Weddell Seal blows air into ice crevices to flush out fish—each rising bubble visibly expands as ambient pressure drops (P × V = constant).',
+          });
+        } else if (rng() < 0.65) {
           addPopup(s, noseX + 26, w.depth - 8, 'Bubble Flush! 🫧', '#7dd3fc');
         }
       }
@@ -2415,6 +2822,7 @@ function updateAscending(
   dt: number,
   centerX: number,
   pxPerMeter: number,
+  runtime: SimRuntime,
   events: SimEvent[],
   rng: () => number
 ): void {
@@ -2449,6 +2857,24 @@ function updateAscending(
   w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.5);
   w.oxygen = Math.max(12, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
 
+  if (!s.isSleepDive && w.depth <= 55 && w.depth >= 22 && !s.triggeredMilestones.has('boyle_ascent_release')) {
+    s.triggeredMilestones.add('boyle_ascent_release');
+    emitBubbles(s, w.x + spec.noseOffsetPx * 0.55, w.depth, 5, rng);
+    triggerPhenomenonSpotlight(s, runtime, events, {
+      id: 'boyle_bubbles',
+      badgeText: "Boyle's Law Expansion 🫧",
+      accent: '#7dd3fc',
+      radiusPx: 64,
+      anchor: { kind: 'hero_part', part: 'head' },
+      priority: 'high',
+      storyIcon: '🫧',
+      storyPhase: 'GAS PHYSICS • BOYLE’S LAW',
+      storyTitle: 'Rising Bubbles Swell Under Lower Pressure!',
+      storyText:
+        'As trapped air vents on ascent, each bubble physically expands toward the surface because gas volume grows inversely with water pressure (P × V = constant).',
+    });
+  }
+
   if (!s.isSleepDive && w.depth <= 160 && !s.triggeredMilestones.has('ascent_light')) {
     s.triggeredMilestones.add('ascent_light');
     const lightBanner = spec.story.ascentLight;
@@ -2462,6 +2888,7 @@ function updateAscending(
   }
 
   if (w.depth <= 2) {
+    clearActiveSpotlight(s, runtime, events, false);
     s.phase = 'SURFACING';
     s.phaseTimer = 0;
     w.spermacetiCool = 0;
@@ -2662,12 +3089,39 @@ function updateWildlife(
             });
           });
           s.sonarLabel = `Clan Coda (${pattern.label})`;
-          addPopup(s, c.x, c.depth - 12, `${pattern.name} Coda! ${pattern.label} 🐋`, '#fbbf24');
         } else {
           pattern.beatsSec.forEach((beat, idx) => {
             runtime.pendingCodaEvents.push({ delay: beat, source: 'neighbor', creature: c, beatIndex: idx });
           });
-          addPopup(s, c.x, c.depth - 12, `Sperm Whale Coda: ${pattern.label} 🐋`, '#fbbf24');
+        }
+        if (s.episode !== null || s.triggeredMilestones.has('whale_coda')) {
+          addPopup(
+            s,
+            c.x,
+            c.depth - 12,
+            s.diver === 'whale' ? `${pattern.name} Coda! ${pattern.label} 🐋` : `Sperm Whale Coda: ${pattern.label} 🐋`,
+            '#fbbf24'
+          );
+        } else {
+          triggerPhenomenonSpotlight(s, runtime, events, {
+            id: 'whale_coda',
+            badgeText: `${pattern.name} Coda • ${pattern.label}`,
+            accent: '#fbbf24',
+            radiusPx: 88,
+            anchor: {
+              kind: 'creature',
+              creatureUid: c.uid,
+              creatureId: c.data.id,
+              fallbackX: c.x,
+              fallbackDepth: c.depth,
+            },
+            priority: 'high',
+            storyIcon: '🐋',
+            storyPhase: 'ACOUSTIC CULTURE • CLAN DIALECT',
+            storyTitle: `Sperm Whale Clan Exchange: ${pattern.name} (${pattern.label})!`,
+            storyText:
+              'Sperm whales share Morse-code-like click rhythms called codas to identify their social clan across dark ocean basins.',
+          });
         }
       } else if (k === 'krill') {
         addPopup(s, c.x, c.depth - 8, 'Krill swarm (too tiny!) 🦐', '#ff9aa2');
@@ -2676,15 +3130,39 @@ function updateWildlife(
         addPopup(s, c.x, c.depth - 8, 'Lanternfish flash cyan! ✨', '#38e8ff');
       } else if (k === 'icefish') {
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#bae6fd', 12, rng);
-        addPopup(
-          s,
-          c.x,
-          c.depth - 10,
-          s.xrayMode
-            ? 'Icefish X-Ray: 0% Hemoglobin Clear Blood! 🧊'
-            : 'Antarctic Icefish — toggle X-Ray for Clear Blood! 🧊',
-          '#bae6fd'
-        );
+        if (s.episode !== null || s.triggeredMilestones.has('icefish_clear_blood')) {
+          addPopup(
+            s,
+            c.x,
+            c.depth - 10,
+            s.xrayMode
+              ? 'Icefish X-Ray: 0% Hemoglobin Clear Blood! 🧊'
+              : 'Antarctic Icefish — toggle X-Ray for Clear Blood! 🧊',
+            '#bae6fd'
+          );
+        } else {
+          const xrayHint = s.xrayMode
+            ? 'X-Ray reveals its pale, hemoglobin-free heart pumping clear oxygen-rich plasma!'
+            : 'Toggle X-Ray to peek at its clear, hemoglobin-free blood and oversized pale heart!';
+          triggerPhenomenonSpotlight(s, runtime, events, {
+            id: 'icefish_clear_blood',
+            badgeText: '0% Hemoglobin • Clear Blood',
+            accent: '#bae6fd',
+            radiusPx: 68,
+            anchor: {
+              kind: 'creature',
+              creatureUid: c.uid,
+              creatureId: c.data.id,
+              fallbackX: c.x,
+              fallbackDepth: c.depth,
+            },
+            priority: 'high',
+            storyIcon: '🧊',
+            storyPhase: 'EXTREME BIOLOGY • ANTARCTIC ICEFISH',
+            storyTitle: 'Only Vertebrate Without Red Hemoglobin!',
+            storyText: `In oxygen-saturated sub-zero Southern waters, icefish evolved clear blood without red blood cells to keep viscosity low. ${xrayHint}`,
+          });
+        }
       } else if (k === 'shark') {
         addPopup(
           s,
@@ -2703,15 +3181,40 @@ function updateWildlife(
         events.push({ kind: 'sound', sound: 'biolum_pulse' });
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#22d3ee', 10, rng);
         emitSparkles(s, env.pxPerMeter, c.x, c.depth, '#c084fc', 8, rng);
-        addPopup(
-          s,
-          c.x,
-          c.depth - 10,
-          k === 'jellyfish'
-            ? 'Burglar Alarm! Spinning bioluminescent ring! 🪼'
-            : 'Comb Jelly rainbow alarm wave! ✨',
-          k === 'jellyfish' ? '#38e8ff' : '#e879f9'
-        );
+        if (s.episode !== null || s.triggeredMilestones.has('burglar_alarm')) {
+          addPopup(
+            s,
+            c.x,
+            c.depth - 10,
+            k === 'jellyfish'
+              ? 'Burglar Alarm! Spinning bioluminescent ring! 🪼'
+              : 'Comb Jelly rainbow alarm wave! ✨',
+            k === 'jellyfish' ? '#38e8ff' : '#e879f9'
+          );
+        } else {
+          triggerPhenomenonSpotlight(s, runtime, events, {
+            id: 'burglar_alarm',
+            badgeText: k === 'jellyfish' ? 'Biolum Burglar Alarm 🪼' : 'Comb Jelly Alarm Wave ✨',
+            accent: '#c084fc',
+            radiusPx: 74,
+            anchor: {
+              kind: 'creature',
+              creatureUid: c.uid,
+              creatureId: c.data.id,
+              fallbackX: c.x,
+              fallbackDepth: c.depth,
+            },
+            priority: 'high',
+            storyIcon: '🪼',
+            storyPhase: 'DEFENSE SIGNAL • BURGLAR ALARM',
+            storyTitle:
+              k === 'jellyfish'
+                ? 'Crown Jellyfish Spins a Bioluminescent Alarm!'
+                : 'Comb Jelly Flashes Iridescent Warning Waves!',
+            storyText:
+              'When startled by a passing diver, gelatinous drifters flash bright bioluminescent light to attract bigger predators—turning the tables on attackers!',
+          });
+        }
       } else {
         addPopup(s, c.x, c.depth - 8, `Spotted ${c.data.name}! ${c.data.emoji}`, '#5bf5c8');
       }
@@ -2768,6 +3271,7 @@ export function stepSimulation(
   }
 
   if (state.phase === 'IDLE') {
+    clearActiveSpotlight(state, runtime, events, false);
     w.x = env.viewportWidth * 0.5 + Math.sin(state.time * 0.5) * 30;
     w.depth = 3 + Math.sin(state.time * 1.4) * 1.8;
     w.angle = Math.cos(state.time * 1.4) * 0.05;
@@ -2816,6 +3320,7 @@ export function stepSimulation(
   }
 
   if (state.episode && state.phase !== 'COMPLETE') {
+    clearActiveSpotlight(state, runtime, events, false);
     updateEpisode(state, dt, env.pxPerMeter, runtime, events, rng);
   } else if (state.phase === 'BREACHING') {
     updateBreaching(state, centerX, env.pxPerMeter, events, rng);
@@ -2824,20 +3329,25 @@ export function stepSimulation(
   } else if (state.phase === 'FLUKING') {
     updateFluking(state, env.pxPerMeter, rng);
   } else if (state.phase === 'DESCENDING') {
-    updateDescending(state, dt, centerX, env.pxPerMeter, events, rng);
+    updateDescending(state, dt, centerX, env.pxPerMeter, runtime, events, rng);
   } else if (state.phase === 'FORAGING') {
     updateForaging(state, dt, centerX, env.viewportWidth, env.pxPerMeter, events, rng);
   } else if (state.phase === 'SLEEPING') {
     updateSleeping(state, dt, centerX, events, rng);
   } else if (state.phase === 'HUNTING') {
-    updateHunting(state, dt, centerX, env.pxPerMeter, events, rng);
+    updateHunting(state, dt, centerX, env.pxPerMeter, runtime, events, rng);
   } else if (state.phase === 'REPOSITIONING') {
-    updateRepositioning(state, dt, centerX, env.pxPerMeter, events);
+    updateRepositioning(state, dt, centerX, env.pxPerMeter, runtime, events);
   } else if (state.phase === 'ASCENDING') {
-    updateAscending(state, dt, centerX, env.pxPerMeter, events, rng);
+    updateAscending(state, dt, centerX, env.pxPerMeter, runtime, events, rng);
   } else if (state.phase === 'SURFACING') {
+    clearActiveSpotlight(state, runtime, events, false);
     updateSurfacing(state, dt, env.pxPerMeter, events, rng);
+  } else if (state.phase === 'COMPLETE') {
+    clearActiveSpotlight(state, runtime, events, false);
   }
+
+  checkTelemetrySpotlights(state, runtime, prevWhaleDepth, events);
 
   if (state.episode !== null || (state.phase !== 'DESCENDING' && state.phase !== 'REPOSITIONING')) {
     const nextGlide = Math.max(0, (w.glideFactor ?? 0) - dt * 3.2);
@@ -2863,20 +3373,23 @@ export function stepSimulation(
       runtime.wakeSpawnTimer -= dt;
       if (runtime.wakeSpawnTimer <= 0) {
         runtime.wakeSpawnTimer = Math.max(0.04, 0.085 - wakeIntensity * 0.04);
-        const { tailX, tailDepth } = emitBiolumWake(state, env.pxPerMeter, wakeIntensity, rng);
+        emitBiolumWake(state, env.pxPerMeter, wakeIntensity, rng);
         if (
           !state.triggeredMilestones.has('biolum_wake') &&
           (state.phase === 'FORAGING' || state.phase === 'ASCENDING')
         ) {
-          state.triggeredMilestones.add('biolum_wake');
-          addPopup(state, tailX, tailDepth - 6, 'Bioluminescent Wake! ✨', '#38e8ff');
-          events.push({
-            kind: 'story',
-            icon: '🦠',
-            phase: 'PLANKTON SPOTLIGHT • LIQUID LIGHT',
-            title: 'Microscopic Dinoflagellates Light Up!',
-            text: 'Below 180 m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!',
-            temporaryDurationSec: 4.8,
+          triggerPhenomenonSpotlight(state, runtime, events, {
+            id: 'biolum_wake',
+            badgeText: 'Bioluminescent Wake ✨',
+            accent: '#38e8ff',
+            radiusPx: 72,
+            anchor: { kind: 'hero_part', part: 'tail' },
+            priority: 'normal',
+            storyIcon: '🦠',
+            storyPhase: 'PLANKTON SPOTLIGHT • LIQUID LIGHT',
+            storyTitle: 'Microscopic Dinoflagellates Light Up!',
+            storyText:
+              'Below 180 m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!',
           });
         }
       }

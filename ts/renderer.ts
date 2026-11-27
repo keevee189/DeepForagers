@@ -18,13 +18,18 @@ import {
   WILDLIFE_CATALOG,
   computeBathymetryBaseDepthAtX,
   computeSeafloorRidgeOffsetPx,
+  computeSpotlightEnvelope,
+  depthToScreenY,
 } from './data.js';
+export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import {
   drawElephantSeal,
   drawNarwhal,
   drawSpermWhale,
   drawWeddellSeal,
+  getDiverPartLocalOffset,
+  projectDiverPoint,
   type DiverRenderContext,
 } from './render/divers.js';
 import {
@@ -46,6 +51,7 @@ import type {
   DiverSpecies,
   HoveredTarget,
   Particle,
+  PhenomenonSpotlight,
   PopupCallout,
   PreyInstance,
   RgbColor,
@@ -168,15 +174,7 @@ export function computeSubmergedWhaleY(
   return Math.max(rawWhaleY, minCenterY);
 }
 
-export function depthToScreenY(
-  depthMeters: number,
-  cameraDepth: number,
-  pxPerMeter: number,
-  viewportHeight: number
-): number {
-  const surfaceScreenY = viewportHeight * 0.44 - cameraDepth * pxPerMeter;
-  return surfaceScreenY + depthMeters * pxPerMeter;
-}
+/** Pure helper projecting `depthMeters` to CSS Y coordinates — re-exported from `data.ts`. */
 
 /** Pure projection of the hero diver's rendered screen position (including vertical sleep submergence and 2× X-Ray zoom). */
 export function computeHeroScreenPosition(
@@ -343,6 +341,9 @@ export class OceanRenderer {
   private xrayAlpha = 1;
   private lastRenderTime = 0;
   private activeInspectZoom = 1;
+  private activeXrayPillOpacity = 1;
+  private cinemaMode = false;
+  private readonly prefersReducedMotion: boolean;
   private readonly glowSpriteCache = new Map<string, HTMLCanvasElement>();
   private readonly localGradCache = new Map<string, CanvasGradient>();
   private readonly parsedRgbCache = new Map<string, readonly [number, number, number]>();
@@ -369,6 +370,10 @@ export class OceanRenderer {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.prefersReducedMotion =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : false;
 
     const self = this;
     // Getter-backed render contexts avoid allocating closure objects every frame at 60 FPS
@@ -382,6 +387,9 @@ export class OceanRenderer {
       },
       get xrayAlpha(): number {
         return self.xrayAlpha;
+      },
+      get xrayPillOpacity(): number {
+        return self.activeXrayPillOpacity;
       },
       zoomStroke: (baseWidth) => self._zoomStroke(baseWidth),
       getCachedGradient: (key, factory) => self._getCachedGradient(key, factory),
@@ -561,6 +569,11 @@ export class OceanRenderer {
   /** Convert world depth (meters) to screen Y given cameraDepth (meters). */
   public depthToY(depthMeters: number, cameraDepth: number, pxPerMeter: number): number {
     return depthToScreenY(depthMeters, cameraDepth, pxPerMeter, this.height);
+  }
+
+  /** Sets whether distraction-free Cinema Mode is active (suppressing canvas spotlight balloons). */
+  public setCinemaMode(enabled: boolean): void {
+    this.cinemaMode = enabled;
   }
 
   /** Returns true while visual crossfades (such as X-Ray opacity) are still easing toward their target. */
@@ -780,6 +793,20 @@ export class OceanRenderer {
       inspectZoom > 1.001 ? { ...whale, scale: (whale.scale || 1) * inspectZoom } : whale;
 
     if (!hideHeroForEpisode) {
+      if (
+        state.activeSpotlight?.anchor.kind === 'hero_part' &&
+        !this.cinemaMode &&
+        zoomT <= 0.35
+      ) {
+        const spEnv = computeSpotlightEnvelope(
+          state.activeSpotlight.elapsedSec,
+          state.activeSpotlight.durationSec
+        );
+        this.activeXrayPillOpacity = 1 - 0.8 * spEnv.opacity;
+      } else {
+        this.activeXrayPillOpacity = 1;
+      }
+
       if (zoomT > 0.02) {
         ctx.save();
         const spot = ctx.createRadialGradient(diverX, diverY, 36, diverX, diverY, 340);
@@ -827,6 +854,7 @@ export class OceanRenderer {
         drawSpermWhale(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, isWhaleSleeping, inspectZoom);
         this.activeInspectZoom = 1;
       }
+      this.activeXrayPillOpacity = 1;
     }
 
     if (zoomT > 0.25) {
@@ -863,6 +891,9 @@ export class OceanRenderer {
 
     // 11.5 Depth-Aware Documentary Lens Vignette
     this._drawAtmosphericVignette(ctx, width, height, cameraDepth);
+
+    // 11.75 Synchronized Phenomenon Spotlight Balloon (Canvas Focus Halo + Corner Badge)
+    this._drawPhenomenonSpotlight(ctx, state, diverX, diverY, zoomT, time);
 
     // 12. Floating Interaction Callouts
     this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
@@ -1592,6 +1623,201 @@ export class OceanRenderer {
   }
 
   /** Draws floating educational callout text labels anchored in world space that drift upward and fade. */
+  private _resolveSpotlightScreenPos(
+    state: SimulationState,
+    spotlight: PhenomenonSpotlight,
+    diverX: number,
+    diverY: number
+  ): { x: number; y: number; visibilityAlpha: number } {
+    const { width, height } = this;
+    const edgeFade = (sx: number, sy: number): number => {
+      const margin = 18;
+      const distOutside = Math.min(sx - margin, width - margin - sx, sy - margin, height - margin - sy);
+      if (distOutside >= 0) return 1;
+      if (distOutside <= -95) return 0;
+      return (distOutside + 95) / 95;
+    };
+
+    const anchor = spotlight.anchor;
+    if (anchor.kind === 'hero_part') {
+      const offset = getDiverPartLocalOffset(state.diver, anchor.part);
+      const pt = projectDiverPoint(state.whale, diverX, diverY, offset.lx, offset.ly);
+      return { x: pt.x, y: pt.y, visibilityAlpha: 1 };
+    }
+
+    if (anchor.kind === 'creature') {
+      const creature =
+        anchor.creatureUid !== undefined
+          ? state.creatures.find((c) => c.uid === anchor.creatureUid)
+          : state.creatures.find((c) => c.data.id === anchor.creatureId);
+      if (!creature) {
+        return {
+          x: anchor.fallbackX - state.cameraX,
+          y: this.depthToY(anchor.fallbackDepth, state.cameraDepth, state.pxPerMeter),
+          visibilityAlpha: 0,
+        };
+      }
+      const sx = creature.x - state.cameraX;
+      const sy = this.depthToY(creature.depth, state.cameraDepth, state.pxPerMeter);
+      return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
+    }
+
+    const sx = anchor.x - state.cameraX;
+    const sy = this.depthToY(anchor.depth, state.cameraDepth, state.pxPerMeter);
+    return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
+  }
+
+  private _drawPhenomenonSpotlight(
+    ctx: CanvasRenderingContext2D,
+    state: SimulationState,
+    diverX: number,
+    diverY: number,
+    zoomT: number,
+    time: number
+  ): void {
+    const sp = state.activeSpotlight;
+    if (!sp || state.episode !== null || this.cinemaMode || zoomT > 0.35) {
+      return;
+    }
+
+    const env = computeSpotlightEnvelope(sp.elapsedSec, sp.durationSec);
+    if (env.opacity <= 0.01) return;
+
+    const pos = this._resolveSpotlightScreenPos(state, sp, diverX, diverY);
+    const alpha = env.opacity * pos.visibilityAlpha;
+    if (alpha <= 0.01) return;
+
+    const { width, height } = this;
+    const [cr, cg, cb] = this._parseColorRgb(sp.accent);
+    const viewportScale = width < 640 ? 0.76 : 1;
+    const breathe = this.prefersReducedMotion ? 1 : 1 + Math.sin(time * 3.2) * 0.025;
+    const radius = Math.max(36, sp.radiusPx * viewportScale * env.scale * breathe);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // 1. Soft outer bloom via cached glow sprite
+    this._drawGlowSprite(
+      ctx,
+      pos.x,
+      pos.y,
+      radius * 1.48,
+      radius * 1.48,
+      `spotlight_${sp.accent}`,
+      cr,
+      cg,
+      cb,
+      0.26 * alpha
+    );
+
+    // 2. Crisp "magnifying lens" radial tint (~8-10% center thickening toward the rim)
+    const lensGrad = ctx.createRadialGradient(pos.x, pos.y, radius * 0.08, pos.x, pos.y, radius);
+    lensGrad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, 0.08)`);
+    lensGrad.addColorStop(0.68, `rgba(${cr}, ${cg}, ${cb}, 0.11)`);
+    lensGrad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0.21)`);
+    ctx.fillStyle = lensGrad;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Slowly rotating dashed outer focus ring
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    if (!this.prefersReducedMotion) {
+      ctx.rotate(time * 0.45);
+    }
+    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.88)`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 4. Crisp thin inner accent ring
+    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.45)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, radius * 0.88, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 5. Auto-flipped 45-deg leader line + frosted-glass corner badge clamped clear of HUD & Story Dock
+    ctx.font = '700 11.5px "Outfit", system-ui, sans-serif';
+    const textW = ctx.measureText(sp.badgeText).width;
+    const badgeW = textW + 20;
+    const badgeH = 24;
+    const leftSafe = width >= 768 ? 276 : 14;
+    const rightSafe = width - 14;
+    const topSafe = 94;
+    const botSafe = height - 154;
+    const diagDist = radius + 24;
+    const cos45 = Math.SQRT1_2;
+
+    const quadrants: ReadonlyArray<readonly [number, number]> = [
+      [1, -1],
+      [-1, -1],
+      [1, 1],
+      [-1, 1],
+    ];
+    let bestDir: readonly [number, number] = quadrants[0]!;
+    let bestPenalty = Infinity;
+    for (const q of quadrants) {
+      const endX = pos.x + q[0] * diagDist * cos45;
+      const endY = pos.y + q[1] * diagDist * cos45;
+      const cx = endX + q[0] * (badgeW * 0.5 + 4);
+      const cy = endY;
+      const overL = Math.max(0, leftSafe + badgeW * 0.5 - cx);
+      const overR = Math.max(0, cx - (rightSafe - badgeW * 0.5));
+      const overT = Math.max(0, topSafe + badgeH * 0.5 - cy);
+      const overB = Math.max(0, cy - (botSafe - badgeH * 0.5));
+      const penalty = overL + overR + overT + overB;
+      if (penalty < bestPenalty) {
+        bestPenalty = penalty;
+        bestDir = q;
+      }
+    }
+
+    const startX = pos.x + bestDir[0] * radius * cos45;
+    const startY = pos.y + bestDir[1] * radius * cos45;
+    const elbowX = pos.x + bestDir[0] * diagDist * cos45;
+    const elbowY = pos.y + bestDir[1] * diagDist * cos45;
+    const minCx = Math.min(rightSafe - badgeW * 0.5, leftSafe + badgeW * 0.5);
+    const maxCx = Math.max(minCx, rightSafe - badgeW * 0.5);
+    const badgeCx = Math.max(minCx, Math.min(maxCx, elbowX + bestDir[0] * (badgeW * 0.5 + 4)));
+    const minCy = Math.min(botSafe - badgeH * 0.5, topSafe + badgeH * 0.5);
+    const maxCy = Math.max(minCy, botSafe - badgeH * 0.5);
+    const badgeCy = Math.max(minCy, Math.min(maxCy, elbowY));
+    const badgeEdgeX = badgeCx - bestDir[0] * (badgeW * 0.5);
+
+    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.85)`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(elbowX, badgeCy);
+    ctx.lineTo(badgeEdgeX, badgeCy);
+    ctx.stroke();
+
+    ctx.fillStyle = `rgb(${cr}, ${cg}, ${cb})`;
+    ctx.beginPath();
+    ctx.arc(startX, startY, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(4, 15, 34, 0.88)';
+    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.85)`;
+    ctx.lineWidth = 1.25;
+    this._roundRect(ctx, badgeCx - badgeW * 0.5, badgeCy - badgeH * 0.5, badgeW, badgeH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f8fbff';
+    ctx.fillText(sp.badgeText, badgeCx, badgeCy + 0.5);
+
+    ctx.restore();
+  }
+
   private _drawPopups(
     ctx: CanvasRenderingContext2D,
     popups: readonly PopupCallout[],

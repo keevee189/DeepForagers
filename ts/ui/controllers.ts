@@ -23,6 +23,7 @@ import {
   buildDiveProfilePoints,
   computeHydrostaticPressure,
   computeOceanTemperature,
+  computeSpotlightEnvelope,
   getNegativeBuoyancyThreshold,
   getPreyCatalogForDiver,
   getZoneForDepth,
@@ -82,6 +83,9 @@ export interface DomRefs {
   missionPreyName: HTMLElement;
   missionCaughtRow: HTMLElement;
   missionCaughtBadges: HTMLElement;
+  storyCard: HTMLElement;
+  storySpotlightBar: HTMLElement;
+  storySpotlightFill: HTMLElement;
   storyIcon: HTMLElement;
   storyPhase: HTMLElement;
   storyTitle: HTMLElement;
@@ -257,6 +261,46 @@ export class HudController {
     this.dom.storyPhase.textContent = phase;
     this.dom.storyTitle.textContent = title;
     this.dom.storyText.textContent = text;
+  }
+
+  /**
+   * Synchronizes `.story-card.is-spotlight`, accent glow, and the `3 px` top countdown bar
+   * with `state.activeSpotlight` using dirty-checked style mutations.
+   */
+  public syncSpotlightUI(s: SimulationState): void {
+    const sp = s.episode === null ? s.activeSpotlight : null;
+    const isActive = sp !== null;
+    this._toggleClassIfChanged('storySpotlightActive', this.dom.storyCard, 'is-spotlight', isActive);
+
+    if (!sp) {
+      if (this.hudCache.get('spotlightTransform') !== 'scaleX(0)') {
+        this.hudCache.set('spotlightTransform', 'scaleX(0)');
+        this.dom.storySpotlightFill.style.transform = 'scaleX(0)';
+      }
+      if (this.hudCache.get('spotlightBarOpacity') !== '0') {
+        this.hudCache.set('spotlightBarOpacity', '0');
+        this.dom.storySpotlightBar.style.opacity = '0';
+      }
+      return;
+    }
+
+    if (this.hudCache.get('spotlightAccent') !== sp.accent) {
+      this.hudCache.set('spotlightAccent', sp.accent);
+      this.dom.storyCard.style.setProperty('--spotlight-accent', sp.accent);
+    }
+
+    const env = computeSpotlightEnvelope(sp.elapsedSec, sp.durationSec);
+    const scaleStr = `scaleX(${env.remainingFrac.toFixed(4)})`;
+    if (this.hudCache.get('spotlightTransform') !== scaleStr) {
+      this.hudCache.set('spotlightTransform', scaleStr);
+      this.dom.storySpotlightFill.style.transform = scaleStr;
+    }
+
+    const barOpacity = env.opacity.toFixed(3);
+    if (this.hudCache.get('spotlightBarOpacity') !== barOpacity) {
+      this.hudCache.set('spotlightBarOpacity', barOpacity);
+      this.dom.storySpotlightBar.style.opacity = barOpacity;
+    }
   }
 
   /** Refreshes the right-hand Mission Card (trip counter, current target prey or episode stage, and depth pin). */
@@ -478,6 +522,7 @@ export class HudController {
 
     this._syncPhaseStepper(s);
     this._syncEpisodeProgressBar(s, started);
+    this.syncSpotlightUI(s);
   }
 
   // Dirty-checking setters suppress unchanged DOM/style mutations so 60 FPS animation avoids layout thrash.

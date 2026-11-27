@@ -1527,6 +1527,8 @@ html, body {
 }
 
 .story-card {
+  position: relative;
+  overflow: hidden;
   pointer-events: auto;
   width: min(80vw, 1240px, 100%);
   background: var(--glass-bg-elevated);
@@ -1538,7 +1540,40 @@ html, body {
   display: flex;
   align-items: center;
   gap: 16px;
-  transition: border-color 0.3s ease;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.story-card.is-spotlight {
+  border-color: var(--spotlight-accent, #38e8ff);
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--spotlight-accent, #38e8ff) 28%, transparent),
+    var(--glass-shadow),
+    var(--glass-highlight);
+}
+
+.story-spotlight-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.story-card.is-spotlight .story-spotlight-bar {
+  opacity: 1;
+}
+
+.story-spotlight-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: var(--spotlight-accent, #38e8ff);
+  box-shadow: 0 0 10px var(--spotlight-accent, #38e8ff);
 }
 
 .story-icon {

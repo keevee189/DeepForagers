@@ -274,6 +274,8 @@ export interface BenthicDiverTarget {
 }
 
 export interface CreatureInstance {
+  /** Monotonic per-spawn instance identifier so spotlight anchors stay locked onto one specific creature. */
+  uid?: number;
   data: WildlifeItem;
   x: number;
   depth: number;
@@ -486,6 +488,54 @@ export interface PopupCallout {
   life: number;
 }
 
+export type PhenomenonSpotlightId =
+  | 'alveoli_sealed'
+  | 'glide_mode_engaged'
+  | 'biolum_wake'
+  | 'thermocline_cross'
+  | 'boyle_bubbles'
+  | 'myoglobin_store'
+  | 'burglar_alarm'
+  | 'icefish_clear_blood'
+  | 'whale_coda'
+  | 'species_skill';
+
+export type SpotlightHeroPart = 'body' | 'chest' | 'head' | 'tail' | 'dorsal';
+
+export type SpotlightPriority = 'normal' | 'high';
+
+export type SpotlightAnchor =
+  | { kind: 'hero_part'; part: SpotlightHeroPart }
+  | {
+      kind: 'creature';
+      creatureUid?: number;
+      creatureId: string;
+      fallbackX: number;
+      fallbackDepth: number;
+    }
+  | { kind: 'world'; x: number; depth: number };
+
+export interface SpotlightEnvelope {
+  opacity: number;
+  scale: number;
+  remainingFrac: number;
+}
+
+export interface PhenomenonSpotlight {
+  id: PhenomenonSpotlightId;
+  badgeText: string;
+  accent: string;
+  radiusPx: number;
+  anchor: SpotlightAnchor;
+  elapsedSec: number;
+  durationSec: number;
+  priority: SpotlightPriority;
+  storyIcon: string;
+  storyPhase: string;
+  storyTitle: string;
+  storyText: string;
+}
+
 export interface HuntStop {
   preyData: PreyItem;
   depth: number;
@@ -540,6 +590,7 @@ export interface SimulationState {
   sonarWaves: SonarWave[];
   particles: Particle[];
   popups: PopupCallout[];
+  activeSpotlight: PhenomenonSpotlight | null;
 }
 
 export interface TripPlan {
