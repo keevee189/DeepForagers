@@ -102,6 +102,44 @@ export function pickNaturalistVoice<T extends VoiceCandidate>(voices: readonly T
   return best ?? voices[0];
 }
 
+export const COMPLETE_CHIME_QUIET_DELAY_SEC = 2.0;
+
+export interface CompleteChimeWaitInput {
+  pending: boolean;
+  quietSec: number;
+  realDt: number;
+  isComplete: boolean;
+  narratorBusy: boolean;
+  hasSpotlight: boolean;
+  hasPopups: boolean;
+  hasSonarWaves: boolean;
+  delaySec?: number;
+}
+
+/**
+ * Pure wall-clock gate for the completion triple chime: waits until `COMPLETE`
+ * has zero active voiceover, spotlights, popups, or sonar waves, then requires
+ * `delaySec` (default `2.0 s`) of continuous quiet before signaling `shouldPlay`.
+ */
+export function stepCompleteChimeWait(input: CompleteChimeWaitInput): {
+  pending: boolean;
+  quietSec: number;
+  shouldPlay: boolean;
+} {
+  if (!input.pending || !input.isComplete) {
+    return { pending: false, quietSec: 0, shouldPlay: false };
+  }
+  if (input.narratorBusy || input.hasSpotlight || input.hasPopups || input.hasSonarWaves) {
+    return { pending: true, quietSec: 0, shouldPlay: false };
+  }
+  const delaySec = Math.max(0, input.delaySec ?? COMPLETE_CHIME_QUIET_DELAY_SEC);
+  const nextQuiet = input.quietSec + Math.max(0, input.realDt);
+  if (nextQuiet >= delaySec) {
+    return { pending: false, quietSec: 0, shouldPlay: true };
+  }
+  return { pending: true, quietSec: nextQuiet, shouldPlay: false };
+}
+
 export interface DocumentaryNarratorOptions {
   getAudioContext?: () => AudioContext | null;
   onSpeakingChange?: (speaking: boolean) => void;
@@ -129,6 +167,11 @@ export class DocumentaryNarrator {
   constructor(options: DocumentaryNarratorOptions = {}) {
     this.getAudioContext = options.getAudioContext ?? (() => null);
     this.onSpeakingChange = options.onSpeakingChange ?? (() => {});
+  }
+
+  /** Returns true while a narration clip or speech utterance is actively loading or speaking. */
+  public get isBusy(): boolean {
+    return this.isSpeaking || this.pendingToken !== null;
   }
 
   /** Enables or disables voiceover narration, immediately halting active playback when muted. */

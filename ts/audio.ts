@@ -254,6 +254,40 @@ export class OceanAudio {
     this._playNotes([392.0, 523.25, 659.25, 783.99, 1046.5], 'triangle', 0.09, 0.1, 0.45);
   }
 
+  /** Plays a warm, unmistakable three-strike ascending triple chime once an episode or expedition finishes. */
+  public playCompleteTripleChime(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const strikes: ReadonlyArray<{
+      delay: number;
+      freq: number;
+      type: OscillatorType;
+      peak: number;
+      dur: number;
+    }> = [
+      { delay: 0.0, freq: 523.25, type: 'sine', peak: 0.105, dur: 0.45 },
+      { delay: 0.0, freq: 783.99, type: 'triangle', peak: 0.05, dur: 0.36 },
+      { delay: 0.28, freq: 659.25, type: 'sine', peak: 0.105, dur: 0.48 },
+      { delay: 0.28, freq: 987.77, type: 'triangle', peak: 0.05, dur: 0.38 },
+      { delay: 0.56, freq: 783.99, type: 'sine', peak: 0.1, dur: 0.78 },
+      { delay: 0.56, freq: 1046.5, type: 'sine', peak: 0.11, dur: 0.95 },
+    ];
+    for (const s of strikes) {
+      const start = now + s.delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = s.type;
+      osc.frequency.setValueAtTime(s.freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(s.peak, start + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + s.dur);
+      osc.connect(gain);
+      gain.connect(this._outputNode());
+      osc.start(start);
+      osc.stop(start + s.dur + 0.03);
+    }
+  }
+
   /** Synthesizes the iconic descending sci-fi "laser-beam" underwater trill of a Weddell seal. */
   public playWeddellTrill(): void {
     if (!this.enabled || !this.ctx) return;

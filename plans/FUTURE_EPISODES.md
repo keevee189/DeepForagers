@@ -12,9 +12,37 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
+## Future Rare Ocean Episodes (Wave 2)
+
+### Episode 6: Antarctic Orca Wave-Washing (`0–40 m`, ~95 s)
+- **Phenomenon & Marine Physics**:
+  - **Spy-Hopping & Acoustic Coordination**: Type B1 Antarctic killer whales lift vertically above the pack-ice waterline to visually scout a resting seal on an ice floe, coordinating with pulsed pod calls.
+  - **Constructive Surface-Gravity Wave**: The pod aligns abreast and accelerates in tight formation beneath the surface, superimposing bow wakes into a single coherent wave crest that tilts, washes over, and fractures the ice floe.
+  - **Bubble-Burst Turbulence**: Underwater fluke-slap bubble curtains disorient and deter re-haulout, demonstrating cooperative hydrodynamic hunting alongside Humpback Bubble-Net Feeding.
+- **4-Chapter Arc (Kid-Friendly Documentary Framing)**:
+  1. *Ch 1 — Pack-Ice Scout*: Spy-hopping above the ice shelf and pulsed pod calls.
+  2. *Ch 2 — Formation Surge*: Synchronized abreast swimming building a visible constructive wave crest.
+  3. *Ch 3 — The Wash Wave*: Wave crest lifts and tilts/cracks the floe; seal plunges into the water.
+  4. *Ch 4 — Open-Water Escape / Pod Glide*: Documentary-tasteful climax emphasizing hydrodynamic skill and the seal's agile underwater maneuver to a larger solid ice shelf.
+- **Planned Architecture Hook**: Add `'orca_wave_wash'` to `RareEpisodeId` (`ts/types.ts`), wave superposition + floe tilt/fracture state in `ts/episodes.ts`, pack-ice/pod/wave renderer in `ts/render/episodes.ts`, and pulsed orca calls + wave-surge SFX in `ts/audio.ts`.
+
+### Episode 7: Abyssal Brine Pool — "The Underwater Lake" (`~1,800 m`, `181 atm`, ~95 s)
+- **Phenomenon & Marine Physics**:
+  - **Hypersaline Halocline (`4–5×` Ocean Salinity)**: Dense, hypersaline methane-rich brine seeps from ancient buried salt deposits and pools in seafloor basins, creating a crisp liquid-on-liquid "shoreline" with visible underwater ripples and waves that do not mix with overlying seawater.
+  - **Anoxic Brine & Cutthroat Eel Recoil**: The brine is oxygen-free and toxic; scavenging cutthroat eels that dart below the halocline experience osmotic/toxic shock and recoil upward back into oxygenated water.
+  - **Chemosynthetic Shoreline Reef**: Dense rings of *Bathymodiolus* mussels and symbiotic bacteria thrive along the oxygenated rim, oxidizing dissolved methane—a cold-seep ecological counterpart to the `380°C` Hydrothermal Black Smokers.
+- **4-Chapter Arc**:
+  1. *Ch 1 — Descending to the Underwater Shore*: Camera pans across an eerie seafloor lake with rippling halocline reflections.
+  2. *Ch 2 — Density Physics*: Floating/bouncing brine boundary demonstrating why `4–5×` saltier water refuses to mix.
+  3. *Ch 3 — The Toxic Plunge*: Cutthroat eels dart in after sunken food, seize up in the anoxic brine, and recoil back above the rim.
+  4. *Ch 4 — Methane Oasis*: Chemosynthetic mussel beds and crabs flourishing around the lake's edge in pitch darkness.
+- **Planned Architecture Hook**: Add `'brine_pool'` to `RareEpisodeId` (`ts/types.ts`), halocline wave + salinity/density profile (`computeBrineDensity`) in `ts/episodes.ts`, reflective underwater-lake + rim-reef renderer in `ts/render/episodes.ts`, and deep low-frequency seep acoustics in `ts/audio.ts`.
+
+---
+
 ## Future Platform & UX Experience Ideas
 
-### Idea 8: Phenomenon Spotlight Balloons — Phase 2 (Rare Ocean Episodes & Remaining Diver Bio-Physics)
+### Idea 8: Phenomenon Spotlight Balloons — Phase 2 (Rare Ocean Episodes & Remaining Diver Bio-Physics) *(Implemented)*
 
 #### 1. Audit — Where Phenomena Are Not Yet Highlighted
 While **Idea 7 (v1)** spotlights 10 high-impact phenomena across Foraging and Sleep Dives, two large groups of simulated biological, physical, and chemical phenomena still have **zero spotlight balloons**:
@@ -43,22 +71,22 @@ While **Idea 7 (v1)** spotlights 10 high-impact phenomena across Foraging and Sl
 
 ---
 
-#### 2. Phase 2 Plan — Non-Destructive Episode Spotlights & Pacing Controls
+#### 2. Phase 2 Design & Implementation — Non-Destructive Episode Spotlights & Pacing Controls
 
 ##### Concept & UX Design
 1. **Chapter-Synced Non-Destructive Episode Spotlights (`storyMode: 'chapter_sync'`)**:
-   - Rare Episodes already rely on their 4 curated Story Dock chapters—overwriting chapter prose mid-narration would break continuity.
-   - Add `storyMode?: 'override' | 'chapter_sync'` to `PhenomenonSpotlight`. In `'chapter_sync'` mode, the Canvas 2D magnifying-lens balloon + corner badge + subtle `.story-card.is-spotlight` accent rim/countdown bar highlight the exact visual feature on screen (e.g., Brinicle ice-chimney tip, `380°C` vent orifice / Yeti Crab claws, *Osedax* bone worms, DVM Phantom Seafloor echo wave, Humpback baleen sieve / throat pouch) **without** replacing the chapter's Story Dock text.
+   - Rare Episodes rely on their 4 curated Story Dock chapters and Idea 10's Dive Story Archive—overwriting chapter prose or logging extra archive rows would fragment the storyline.
+   - `SpotlightStoryMode = 'override' | 'chapter_sync'` drives 1 signature spotlight per chapter across all 5 episodes (`20` episode beats total) timed to each chapter's peak visual reveal (plus quiet-gap ambient wildlife spotlights like Icefish in Brinicle and Lanternfish / Burglar Alarm in DVM). In `'chapter_sync'` mode, the Canvas 2D magnifying-lens balloon + corner badge + `.story-card.is-spotlight` rim/countdown bar animate smoothly **without** altering Story Dock prose or adding rows to `storyArchive`.
+   - X-Ray-enhanced episode features remain visible when X-Ray is OFF with an explicit badge hint (e.g., `"Baleen Filter • Press X"`, `"Clear Blood • Press X"`) rather than auto-toggling X-Ray.
 2. **Episode-Feature Anchor Resolution (`SpotlightAnchor` extension)**:
-   - Add `{ kind: 'episode_feature'; episode: RareEpisodeId; featureKey: string }` resolved live in `OceanRenderer._resolveSpotlightScreenPos()` directly from `EpisodeState` world coordinates (no duplicate coordinate math).
-   - Also allow v1 wildlife spotlights (`icefish_clear_blood` in Brinicle, `burglar_alarm` / `lanternfish` in DVM) to fire in `'chapter_sync'` mode during episodes.
-3. **Calm Diver Phase 2 Pacing**:
-   - Expanding diver spotlights from 10 to ~18 phenomena risks visual fatigue. Add a per-phase / rolling cadence guard (`>= 4.0 s` cooldown or max 2 physiology spotlights per dive phase) and prioritize rare sensory/behavioral moments (Unihemispheric Sleep, Dragonfish Sniper Beam, Whisker Vortex, Suction Slurp) over repeated telemetry.
+   - `{ kind: 'episode_feature'; episode: RareEpisodeId; featureKey: EpisodeSpotlightFeatureKey }` resolves live in `OceanRenderer._resolveSpotlightScreenPos()`, `simEngine`, and tests via the single shared `resolveEpisodeFeatureWorldPos()` helper (no duplicate coordinate math).
+3. **Calm Diver Phase 2 Pacing, Pill Replacement & Replay Variety**:
+   - Expanding diver spotlights from `10` to `19` phenomena uses a **`4.0 s`** inter-spotlight cooldown (`2.0 s` in episodes), caps background physiology spotlights at **max 2 per dive phase**, prioritizes rare behavioral/sensory moments (`'high'` priority), replaces overlapping `addPopup()` pills on spotlighted first occurrences (keeping pills as fallbacks on repeat/skipped beats), and applies deterministic seeded per-trip physiology sampling (`selectTripPhysiologySpotlights`) so repeat dives surface fresh combinations of facts.
 
-##### Planned Architecture Hook
-- **Domain (`ts/types.ts`)**: Extend `PhenomenonSpotlightId` with Phase 2 episode & diver IDs, add `SpotlightStoryMode = 'override' | 'chapter_sync'`, and add the `{ kind: 'episode_feature'; episode: RareEpisodeId; featureKey: string }` `SpotlightAnchor` variant.
-- **Episode & Diver Triggers (`ts/episodes.ts`, `ts/simEngine.ts`)**: Emit chapter-synced episode feature spotlights on key chapter beats (Ch 0–3 visual reveals across all 5 episodes) and wire the 9 remaining diver-experience phenomena with rolling pacing guards.
-- **Renderer & Story Dock (`ts/renderer.ts`, `ts/ui/controllers.ts`, `ts/app.ts`)**: Resolve `episode_feature` anchors in `_resolveSpotlightScreenPos()`, skip `hud.setStory()` overwrite when `storyMode === 'chapter_sync'` while still driving `.story-card.is-spotlight` + countdown fill, bump `SHELL_CACHE` / asset versions in `ts/pwa.ts` & `index.html`, and cover all 5 episode anchors + `chapter_sync` behavior in `tests/simulation.test.ts`.
+##### Architecture & Files
+- **Domain & Constants (`ts/types.ts`, `ts/data.ts`)**: Extended `PhenomenonSpotlightId`, added `SpotlightStoryMode`, `SpotlightCategory`, `EpisodeSpotlightFeatureKey`, `SpotlightAnchor` (`episode_feature`), `SPOTLIGHT_COOLDOWN_SEC = 4.0`, `EPISODE_SPOTLIGHT_COOLDOWN_SEC = 2.0`, and `MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE = 2`.
+- **Episode Anchors & Triggers (`ts/episodes.ts`, `ts/simEngine.ts`)**: Added `resolveEpisodeFeatureWorldPos()`, `selectTripPhysiologySpotlights()`, 20 chapter-synced episode feature beats across all 5 episodes, quiet-gap ambient episode wildlife spotlights, and all 9 remaining diver-experience phenomena with pill-replacement fallbacks.
+- **Renderer, Story Dock & App (`ts/renderer.ts`, `ts/ui/controllers.ts`, `ts/app.ts`, `ts/pwa.ts`, `index.html`, `tests/simulation.test.ts`)**: Resolved `episode_feature` anchors in `_resolveSpotlightScreenPos()`, allowed `'chapter_sync'` spotlights in `_drawPhenomenonSpotlight()` and `syncSpotlightUI()` while emitting `'spotlight_sync'` (skipping `hud.setStory()`), bumped `SHELL_CACHE` (`v42`) / `app.js?v=60`, and verified all 20 episode anchors, all 5 episodes, all 9 diver phenomena, pacing caps, and seeded rotation in `tests/simulation.test.ts`.
 
 ---
 
@@ -130,3 +158,39 @@ The bottom Story Narration Dock (`#story-card`) tells a rich, turn-by-turn story
   - Extend `OverlaysController` with `openStoryLogDrawer()` to auto-pause, render the two-row timeline inside `#gemini-drawer`, populate story-aware starter chips, and pass `storyLog` into `streamChatQuestion()`.
 - **Tests (`tests/chat.test.ts`, `tests/simulation.test.ts`)**:
   - Unit-test `validateChatRequest()` bounds/sanitization for `storyLog`, `buildSystemInstruction()` chronological log + metadata formatting, and story archive deduplication / revert suppression / conditional telemetry omission.
+
+---
+
+### Idea 11: Rare Episode Chapter Jumper (4-Dot Scrubber & Beat Replay)
+
+#### Problem & UX Goal
+Rare Ocean Episodes run linearly for `~90–120 s` across 4 distinct chapters. Curious learners, kids, and teachers who want to revisit a favorite moment (such as *Osedax* bone-eating worms in Whale Fall, or the `15,000`-gal lunge in Humpback Bubble-Net Feeding) currently have to replay the entire episode from `0 s`.
+
+#### Concept & UI Design
+- **Compact 4-Chapter Scrubber Pill**: Displayed only while `state.episode !== null` (docked cleanly above or integrated with the episode HUD badge, hidden in Cinema Mode), showing 4 clickable chapter dots/pills with hover tooltips of each chapter title (`Ch 1` – `Ch 4`) and a subtle live progress fill on the active segment.
+- **Deterministic Seek & Clean Reset**: Clicking any chapter jumps `episode.elapsed` to that chapter's canonical start time, deterministically re-seeds chapter-dependent visual state (ice chimney length, whale-fall decay stage, bubble-net spiral radius, DVM isolume depth), cancels stale narration/SFX, updates the Story Dock immediately, and preserves clean Story Archive continuity.
+- **Keyboard Shortcuts**: Optional `1`–`4` or `[` / `]` previous/next chapter stepping while an episode is active (guarded against text inputs).
+
+#### Planned Architecture Hook
+- **Simulation (`ts/episodes.ts`, `ts/simEngine.ts`)**: Add `seekEpisodeToChapter(state, chapterIndex)` that sets `episode.elapsed` and synchronizes derived episode geometry/chapter flags without needing to fast-forward thousands of ticks.
+- **UI & Wiring (`index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/app.ts`)**: Render the 4-chapter scrubber in episode mode, bind click/keyboard seek handlers, stop active voiceover via `narrator.stop()`, and add chapter-seek determinism tests in `tests/simulation.test.ts`.
+
+---
+
+### Idea 12: Side-by-Side "Compare Divers" Physiology Lab
+
+#### Problem & Learning Goal
+DeepForagers simulates four extraordinary polar divers (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**), each with distinct diving physics—but users currently observe them one at a time. A visual side-by-side comparison turns raw numbers into instant intuition (e.g., *why can a Sperm Whale dive to `2,200 m` at `221 atm` while a Weddell Seal caps around `600 m`?*).
+
+#### Concept & UI Design
+- **Frosted-Glass Comparison Modal**: Accessible from the Field Guide header or Settings popover (auto-pausing the simulation while open, `Esc` to close).
+- **Data-Driven Comparison Bars (Zero Hardcoded Duplicates)**: Reads directly from `DIVER_SPECS` in `ts/divers.ts` to render aligned visual bars and badges for:
+  - **Max Dive Depth & Pressure** (`m` and `atm`), with ocean-zone markers (Sunlight / Twilight / Midnight).
+  - **Dive Duration** (`min`) & **Bradycardia Heart-Rate Drop** (surface `bpm` → deep `bpm`).
+  - **Alveolar Collapse / Freefall Glide Depth** (`m`) & **Primary Oxygen Store** (myoglobin vs. splenic blood reserve).
+  - **Signature Sensory / Hunting Skill** (230 dB echolocation, hydrodynamic whiskers, ice-hole trills, tusk-tap stun).
+- **One-Click Launch**: Clicking any diver column closes the modal and switches directly into that diver's live dive.
+
+#### Planned Architecture Hook
+- **Pure Data Helper (`ts/divers.ts`)**: Export a clean `getDiverComparisonMetrics()` projection over `DIVER_SPECS` so comparison numbers never drift from simulation parameters.
+- **Overlay & Styles (`index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/app.ts`)**: Add the comparison modal markup, responsive 4-column card/bar layout, and unit tests verifying metric parity in `tests/simulation.test.ts`.

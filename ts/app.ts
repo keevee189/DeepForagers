@@ -23,6 +23,7 @@ import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
 import { OceanAudio } from './audio.js';
 import {
   DocumentaryNarrator,
+  stepCompleteChimeWait,
   type NarrationCueId,
 } from './narrator.js';
 import {
@@ -32,6 +33,7 @@ import {
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createWhaleFallEpisodeState,
+  getNextExperienceInCycle,
   maybePickRareEpisode,
 } from './episodes.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
@@ -137,6 +139,8 @@ export class DeepForagersApp {
   private readonly simRuntime: SimRuntime = createSimRuntime(0);
   private lastMainStory: { icon: string; phase: string; title: string; text: string } | null = null;
   private storyRevertTimer = 0;
+  private completeChimePending = false;
+  private completeChimeQuietSec = 0;
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
   private renderDirty = true;
@@ -966,21 +970,17 @@ export class DeepForagersApp {
         this.started = true;
         this.startNewTrip('random');
       } else if (key === 'e') {
-        this.audio.init();
-        const epOrder: readonly RareEpisodeId[] = [
-          'brinicle',
-          'hydrothermal',
-          'whalefall',
-          'dvm',
-          'bubble_net',
-        ];
-        const curIdx = this.state.episode ? epOrder.indexOf(this.state.episode.kind) : -1;
-        const nextEp: RareEpisodeId = epOrder[(curIdx + 1) % epOrder.length];
-        this.selectedEpisode = nextEp;
-        this._setExperienceTab('episodes');
-        this._closeExperienceModals();
-        this.started = true;
-        this.startNewTrip(nextEp);
+        const next = getNextExperienceInCycle(this.state.diver, this.state.episode?.kind ?? null);
+        if (next.kind === 'diver') {
+          this._switchDiver(next.diver);
+        } else {
+          this.audio.init();
+          this.selectedEpisode = next.episode;
+          this._setExperienceTab('episodes');
+          this._closeExperienceModals();
+          this.started = true;
+          this.startNewTrip(next.episode);
+        }
       } else if (key === 'd') {
         const nextDiver = DIVER_ORDER[(DIVER_ORDER.indexOf(this.state.diver) + 1) % DIVER_ORDER.length];
         this._switchDiver(nextDiver);
@@ -1000,10 +1000,11 @@ export class DeepForagersApp {
   private _switchDiver(nextDiver: DiverSpecies): void {
     this.audio.init();
     this.selectedDiver = nextDiver;
+    this._setExperienceTab('divers');
     this._applyDiverUI(nextDiver);
     this._closeExperienceModals();
     this.started = true;
-    this.startNewTrip('random');
+    this.startNewTrip('random', false);
   }
 
   /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
@@ -1257,11 +1258,11 @@ export class DeepForagersApp {
   // ==================== TRIP & RARE EPISODE LIFECYCLE ====================
 
   /** Resets simulation state, plans a multi-stop foraging bout, sleep dive, or rare episode, and launches the trip. */
-  public startNewTrip(mode: DiveMode = 'random'): void {
+  public startNewTrip(mode: DiveMode = 'random', allowSurpriseEpisode = true): void {
     this._clearBrandCompleteGlow();
     this.tripNumber += 1;
     this.clickTrail.clear();
-    resetSimRuntime(this.simRuntime, this.tripNumber);
+    resetSimRuntime(this.simRuntime, this.tripNumber, Math.random);
     this.heroInspectLatched = false;
     this.state.heroInspectZoom = 1;
     this.overlays.clearPauseOwnership();
@@ -1273,7 +1274,7 @@ export class DeepForagersApp {
 
     let effectiveMode: DiveMode = mode;
     let triggeredSurprise = false;
-    if (effectiveMode === 'random') {
+    if (effectiveMode === 'random' && allowSurpriseEpisode) {
       const rare = maybePickRareEpisode(this.selectedDiver);
       if (rare) {
         effectiveMode = rare;
@@ -2375,6 +2376,23 @@ export class DeepForagersApp {
         pxPerMeter: this.pxPerMeter,
       });
       this._handleSimEvents(spEvents);
+      if (this.completeChimePending) {
+        const chimeStep = stepCompleteChimeWait({
+          pending: this.completeChimePending,
+          quietSec: this.completeChimeQuietSec,
+          realDt: rawDt,
+          isComplete: this.state.phase === 'COMPLETE',
+          narratorBusy: this.narrator.isBusy,
+          hasSpotlight: this.state.activeSpotlight !== null,
+          hasPopups: this.state.popups.length > 0,
+          hasSonarWaves: this.state.sonarWaves.length > 0,
+        });
+        this.completeChimePending = chimeStep.pending;
+        this.completeChimeQuietSec = chimeStep.quietSec;
+        if (chimeStep.shouldPlay) {
+          this.audio.playCompleteTripleChime();
+        }
+      }
       this._recordClickTrail(now);
       this._markDirty(true);
     }
@@ -2439,7 +2457,7 @@ export class DeepForagersApp {
             this.hud.syncSpotlightUI(this.state);
           } else if (ev.temporaryDurationSec && ev.temporaryDurationSec > 0) {
             this.storyRevertTimer = ev.temporaryDurationSec;
-            if (this.state.activeSpotlight === null) {
+            if (this.state.activeSpotlight?.storyMode !== 'override') {
               this.hud.setStory(ev.icon, ev.phase, ev.title, ev.text);
             }
           } else {
@@ -2450,10 +2468,13 @@ export class DeepForagersApp {
               title: ev.title,
               text: ev.text,
             };
-            if (this.state.activeSpotlight === null) {
+            if (this.state.activeSpotlight?.storyMode !== 'override') {
               this.hud.setStory(ev.icon, ev.phase, ev.title, ev.text);
             }
           }
+          break;
+        case 'spotlight_sync':
+          this.hud.syncSpotlightUI(this.state);
           break;
         case 'spotlight_expired':
           this.hud.syncSpotlightUI(this.state);
@@ -2553,6 +2574,8 @@ export class DeepForagersApp {
 
   /** Clears the top-left brand pill completion highlight when a new dive or episode starts. */
   private _clearBrandCompleteGlow(): void {
+    this.completeChimePending = false;
+    this.completeChimeQuietSec = 0;
     this.dom.btnBrand.classList.remove('is-complete-ready');
     this.dom.btnBrand.setAttribute('aria-label', 'Choose ocean experience');
     this.dom.btnBrand.title = 'Choose ocean experience';
@@ -2561,6 +2584,8 @@ export class DeepForagersApp {
   /** Transitions to `COMPLETE` without blocking the scene, lighting up `#btn-brand` to invite the next choice. */
   private _markExperienceComplete(): void {
     this.state.phase = 'COMPLETE';
+    this.completeChimePending = true;
+    this.completeChimeQuietSec = 0;
     this.dom.btnBrand.classList.add('is-complete-ready');
     this.dom.btnBrand.setAttribute(
       'aria-label',

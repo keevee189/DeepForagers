@@ -23,6 +23,7 @@ import {
 } from './data.js';
 export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
+import { resolveEpisodeFeatureWorldPos } from './episodes.js';
 import {
   drawElephantSeal,
   drawNarwhal,
@@ -1662,6 +1663,16 @@ export class OceanRenderer {
       return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
     }
 
+    if (anchor.kind === 'episode_feature') {
+      const wp = resolveEpisodeFeatureWorldPos(state, anchor.episode, anchor.featureKey);
+      if (!wp.visible) {
+        return { x: width * 0.5, y: height * 0.5, visibilityAlpha: 0 };
+      }
+      const sx = wp.x - state.cameraX;
+      const sy = this.depthToY(wp.depth, state.cameraDepth, state.pxPerMeter);
+      return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
+    }
+
     const sx = anchor.x - state.cameraX;
     const sy = this.depthToY(anchor.depth, state.cameraDepth, state.pxPerMeter);
     return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
@@ -1676,7 +1687,12 @@ export class OceanRenderer {
     time: number
   ): void {
     const sp = state.activeSpotlight;
-    if (!sp || state.episode !== null || this.cinemaMode || zoomT > 0.35) {
+    if (
+      !sp ||
+      (state.episode !== null && sp.storyMode !== 'chapter_sync') ||
+      this.cinemaMode ||
+      zoomT > 0.35
+    ) {
       return;
     }
 

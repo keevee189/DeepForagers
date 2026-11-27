@@ -419,7 +419,10 @@ export class HudController {
    * with `state.activeSpotlight` using dirty-checked style mutations.
    */
   public syncSpotlightUI(s: SimulationState): void {
-    const sp = s.episode === null ? s.activeSpotlight : null;
+    const sp =
+      s.activeSpotlight && (s.episode === null || s.activeSpotlight.storyMode === 'chapter_sync')
+        ? s.activeSpotlight
+        : null;
     const isActive = sp !== null;
     this._toggleClassIfChanged('storySpotlightActive', this.dom.storyCard, 'is-spotlight', isActive);
 

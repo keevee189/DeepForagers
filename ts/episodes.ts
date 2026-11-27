@@ -12,9 +12,11 @@ import type {
   DiverSpecies,
   DvmState,
   EpisodeHazard,
+  EpisodeSpotlightFeatureKey,
   EpisodeState,
   HydrothermalState,
   RareEpisodeId,
+  SimulationState,
   WhaleFallState,
 } from './types.js';
 
@@ -1078,4 +1080,173 @@ export function computeDiveProgress(input: DiveProgressInput): EpisodeProgressSn
     percent: Number((fraction * 100).toFixed(2)),
     chapterTicksPct: [16, 42, 80],
   };
+}
+
+/**
+ * Pure single-source-of-truth world coordinate resolver for all 20 Rare Ocean Episode
+ * spotlight features across Brinicle, Hydrothermal, Whale Fall, DVM, and Bubble-Net.
+ * Shared by `simEngine` viewport checks, `OceanRenderer`, and unit tests.
+ */
+export function resolveEpisodeFeatureWorldPos(
+  state: SimulationState,
+  episode: RareEpisodeId,
+  featureKey: EpisodeSpotlightFeatureKey
+): { x: number; depth: number; visible: boolean } {
+  const ep = state.episode;
+  if (!ep || ep.kind !== episode) {
+    return { x: 0, depth: 0, visible: false };
+  }
+
+  const findNearest = (kinds: readonly string[]): { x: number; depth: number } | null => {
+    let best: { x: number; depth: number } | null = null;
+    let bestDist = Infinity;
+    for (const c of state.creatures) {
+      if (!kinds.includes(c.data.kind)) continue;
+      const dist = Math.abs(c.x - ep.anchorX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = { x: c.x, depth: c.depth };
+      }
+    }
+    return best;
+  };
+
+  if (ep.kind === 'brinicle') {
+    switch (featureKey) {
+      case 'brinicle_supercooled_brine':
+        return { x: ep.anchorX, depth: ep.tipDepth, visible: true };
+      case 'brinicle_ice_chimney':
+        return {
+          x: ep.anchorX,
+          depth: ep.ceilingDepth + (ep.tipDepth - ep.ceilingDepth) * 0.55,
+          visible: true,
+        };
+      case 'brinicle_frost_web':
+        return {
+          x: ep.anchorX + Math.min(Math.max(40, ep.webRadiusPx * 0.65), 125),
+          depth: ep.shelfDepth - 2,
+          visible: true,
+        };
+      case 'brinicle_icefish_escape': {
+        const fish = findNearest(['icefish']);
+        return fish
+          ? { x: fish.x, depth: fish.depth, visible: true }
+          : { x: ep.anchorX + 120, depth: ep.shelfDepth - 14, visible: true };
+      }
+    }
+  }
+
+  if (ep.kind === 'hydrothermal') {
+    const primary = ep.chimneys.find((c) => c.isPrimary) ?? ep.chimneys[0];
+    const primaryDx = primary?.dx ?? 0;
+    const primaryHeightM = (primary?.heightPx ?? 148) / Math.max(1, state.pxPerMeter);
+    switch (featureKey) {
+      case 'vent_sulfide_chimney':
+        return {
+          x: ep.anchorX + primaryDx,
+          depth: ep.seafloorDepth - primaryHeightM * 0.45,
+          visible: true,
+        };
+      case 'vent_supercritical_plume':
+        return {
+          x: ep.anchorX + primaryDx,
+          depth: ep.seafloorDepth - primaryHeightM,
+          visible: true,
+        };
+      case 'vent_yeti_farming': {
+        const crab = findNearest(['yeti_crab']);
+        return crab
+          ? { x: crab.x, depth: crab.depth, visible: true }
+          : { x: ep.anchorX - 75, depth: ep.seafloorDepth - 4, visible: true };
+      }
+      case 'vent_chemosynthesis': {
+        const worm = findNearest(['giant_tube_worm']);
+        return worm
+          ? { x: worm.x, depth: worm.depth, visible: true }
+          : { x: ep.anchorX + 85, depth: ep.seafloorDepth - 8, visible: true };
+      }
+    }
+  }
+
+  if (ep.kind === 'whalefall') {
+    switch (featureKey) {
+      case 'whalefall_pod_vigil':
+        return { x: ep.anchorX, depth: ep.carcassDepth, visible: true };
+      case 'whalefall_scavengers': {
+        const scav = findNearest(['shark', 'hagfish', 'isopod']);
+        return scav
+          ? { x: scav.x, depth: scav.depth, visible: true }
+          : { x: ep.anchorX - 45, depth: ep.seafloorDepth - 10, visible: true };
+      }
+      case 'whalefall_osedax':
+        return { x: ep.anchorX + 12, depth: ep.seafloorDepth - 6, visible: true };
+      case 'whalefall_reef':
+        return { x: ep.anchorX, depth: ep.seafloorDepth - 8, visible: true };
+    }
+  }
+
+  if (ep.kind === 'dvm') {
+    switch (featureKey) {
+      case 'dvm_isolume_elevator':
+        return { x: ep.anchorX, depth: ep.isolumeDepthM, visible: true };
+      case 'dvm_counter_illum':
+        return { x: ep.anchorX - 42, depth: ep.isolumeDepthM + 4, visible: true };
+      case 'dvm_phantom_seafloor':
+        return { x: ep.sonarEchoWaveX, depth: ep.isolumeDepthM, visible: true };
+      case 'dvm_predawn_retreat':
+        return { x: ep.anchorX, depth: ep.isolumeDepthM, visible: true };
+    }
+  }
+
+  if (ep.kind === 'bubble_net') {
+    switch (featureKey) {
+      case 'bubblenet_spiral_dive':
+        return { x: ep.anchorX, depth: ep.baitballDepthM, visible: true };
+      case 'bubblenet_boyle_curtain':
+        return {
+          x: ep.anchorX + ep.spiralRadiusPx * 0.72,
+          depth: (ep.baitballDepthM + ep.leadWhaleDepthM) * 0.5,
+          visible: true,
+        };
+      case 'bubblenet_trumpet_lunge':
+        return { x: ep.anchorX, depth: Math.max(2, ep.leadWhaleDepthM), visible: true };
+      case 'bubblenet_baleen_sieve':
+        return { x: ep.anchorX + 24, depth: Math.max(4, ep.leadWhaleDepthM), visible: true };
+    }
+  }
+
+  return { x: 0, depth: 0, visible: false };
+}
+
+export type ExperienceCycleItem =
+  | { kind: 'diver'; diver: DiverSpecies }
+  | { kind: 'episode'; episode: RareEpisodeId };
+
+/** Ordered 9-experience cycle (`4 Hero Hunters -> 5 Rare Ocean Episodes`) used by shortcut `E`. */
+export const EXPERIENCE_CYCLE_ORDER: readonly ExperienceCycleItem[] = [
+  { kind: 'diver', diver: 'whale' },
+  { kind: 'diver', diver: 'seal' },
+  { kind: 'diver', diver: 'weddell' },
+  { kind: 'diver', diver: 'narwhal' },
+  { kind: 'episode', episode: 'brinicle' },
+  { kind: 'episode', episode: 'hydrothermal' },
+  { kind: 'episode', episode: 'whalefall' },
+  { kind: 'episode', episode: 'dvm' },
+  { kind: 'episode', episode: 'bubble_net' },
+];
+
+/** Returns the next experience after the active diver/episode across the full 9-item loop. */
+export function getNextExperienceInCycle(
+  activeDiver: DiverSpecies,
+  activeEpisode: RareEpisodeId | null
+): ExperienceCycleItem {
+  const curIdx = activeEpisode
+    ? EXPERIENCE_CYCLE_ORDER.findIndex(
+        (item) => item.kind === 'episode' && item.episode === activeEpisode
+      )
+    : EXPERIENCE_CYCLE_ORDER.findIndex(
+        (item) => item.kind === 'diver' && item.diver === activeDiver
+      );
+  const nextIdx = curIdx >= 0 ? (curIdx + 1) % EXPERIENCE_CYCLE_ORDER.length : 0;
+  return EXPERIENCE_CYCLE_ORDER[nextIdx]!;
 }

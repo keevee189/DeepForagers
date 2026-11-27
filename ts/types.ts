@@ -488,6 +488,32 @@ export interface PopupCallout {
   life: number;
 }
 
+export type SpotlightStoryMode = 'override' | 'chapter_sync';
+
+export type SpotlightCategory = 'physiology' | 'behavior' | 'episode';
+
+export type EpisodeSpotlightFeatureKey =
+  | 'brinicle_supercooled_brine'
+  | 'brinicle_ice_chimney'
+  | 'brinicle_frost_web'
+  | 'brinicle_icefish_escape'
+  | 'vent_sulfide_chimney'
+  | 'vent_supercritical_plume'
+  | 'vent_yeti_farming'
+  | 'vent_chemosynthesis'
+  | 'whalefall_pod_vigil'
+  | 'whalefall_scavengers'
+  | 'whalefall_osedax'
+  | 'whalefall_reef'
+  | 'dvm_isolume_elevator'
+  | 'dvm_counter_illum'
+  | 'dvm_phantom_seafloor'
+  | 'dvm_predawn_retreat'
+  | 'bubblenet_spiral_dive'
+  | 'bubblenet_boyle_curtain'
+  | 'bubblenet_trumpet_lunge'
+  | 'bubblenet_baleen_sieve';
+
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'
   | 'glide_mode_engaged'
@@ -498,7 +524,17 @@ export type PhenomenonSpotlightId =
   | 'burglar_alarm'
   | 'icefish_clear_blood'
   | 'whale_coda'
-  | 'species_skill';
+  | 'species_skill'
+  | 'diving_bradycardia'
+  | 'exhale_before_dive'
+  | 'sleep_adaptation'
+  | 'whisker_vortex'
+  | 'dragonfish_sniper'
+  | 'lanternfish_counter_illum'
+  | 'prey_capture_evasion'
+  | 'acoustic_buzz_trill'
+  | 'polar_temp_inversion'
+  | EpisodeSpotlightFeatureKey;
 
 export type SpotlightHeroPart = 'body' | 'chest' | 'head' | 'tail' | 'dorsal';
 
@@ -513,7 +549,8 @@ export type SpotlightAnchor =
       fallbackX: number;
       fallbackDepth: number;
     }
-  | { kind: 'world'; x: number; depth: number };
+  | { kind: 'world'; x: number; depth: number }
+  | { kind: 'episode_feature'; episode: RareEpisodeId; featureKey: EpisodeSpotlightFeatureKey };
 
 export interface SpotlightEnvelope {
   opacity: number;
@@ -530,6 +567,8 @@ export interface PhenomenonSpotlight {
   elapsedSec: number;
   durationSec: number;
   priority: SpotlightPriority;
+  storyMode: SpotlightStoryMode;
+  category?: SpotlightCategory;
   storyIcon: string;
   storyPhase: string;
   storyTitle: string;

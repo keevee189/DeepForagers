@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Batch-generates studio-quality documentary naturalist voiceover clips into
- * `audio/narration/<cueId>.wav` using the official `gemini-api tts` CLI.
+ * `audio/narration/<cueId>.wav` using the official `@google/genai` Interactions API.
  *
  * Usage:
  *   npm run build
@@ -11,8 +11,8 @@
  *   npm run generate:narration -- --delay=6000 --skip-existing
  */
 
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { GoogleGenAI } from '@google/genai';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -54,8 +54,56 @@ if (cues.length === 0) {
   process.exit(1);
 }
 
+let client = null;
 if (!dryRun) {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    console.error('GEMINI_API_KEY is not set. Provide it via .env or environment variable.');
+    process.exit(1);
+  }
   mkdirSync(outDir, { recursive: true });
+  client = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
+}
+
+async function generateClip(cue, outPath) {
+  const interaction = await client.interactions.create({
+    model,
+    input: [
+      {
+        type: 'user_input',
+        content: [
+          {
+            type: 'text',
+            text: cue.text,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    response_format: { type: 'audio' },
+    generation_config: {
+      speech_config: [
+        {
+          voice,
+          ...(language ? { language } : {}),
+        },
+      ],
+    },
+    store: false,
+  });
+
+  const base64Audio = interaction.output_audio?.data;
+  if (!base64Audio) {
+    throw new Error(`No audio data returned for cue ${cue.id}`);
+  }
+  const audioBuffer = Buffer.from(base64Audio, 'base64');
+  writeFileSync(outPath, audioBuffer);
+  return audioBuffer.byteLength;
 }
 
 console.log(
@@ -74,20 +122,6 @@ for (let i = 0; i < cues.length; i++) {
     continue;
   }
 
-  const cliArgs = [
-    'tts',
-    cue.text,
-    '--style',
-    style,
-    ...(language ? ['--language', language] : []),
-    '-m',
-    model,
-    '-v',
-    voice,
-    '--out',
-    outPath,
-  ];
-
   if (dryRun) {
     console.log(`  • ${progress} ${cue.id} -> ${cue.clipPath}`);
     console.log(`    verbatim: "${cue.text}"`);
@@ -100,13 +134,16 @@ for (let i = 0; i < cues.length; i++) {
   }
 
   console.log(`  • ${progress} Generating ${cue.id} -> ${cue.clipPath} ...`);
+  let byteLength = 0;
   try {
-    execFileSync('gemini-api', cliArgs, { stdio: 'inherit' });
-  } catch {
-    console.log(`    Rate limit / transient error on ${cue.id} — waiting 15s and retrying once...`);
+    byteLength = await generateClip(cue, outPath);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.log(`    Rate limit / transient error on ${cue.id} (${msg}) — waiting 15s and retrying once...`);
     await delay(15000);
-    execFileSync('gemini-api', cliArgs, { stdio: 'inherit' });
+    byteLength = await generateClip(cue, outPath);
   }
+  console.log(`    Saved ${cue.clipPath} (${byteLength.toLocaleString()} bytes)`);
   generatedCount += 1;
 }
 
