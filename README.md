@@ -124,7 +124,7 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 | Key | Action |
 | :--- | :--- |
 | **`Space`** | Play / Pause the dive animation |
-| **`S`** | Cycle animation speed (`1×` → `1.5×` → `2×`) |
+| **`S`** | Cycle animation speed (`0.5×` → `1×` → `1.5×` → `2×`) |
 | **`X`** | Toggle **X-Ray Physiology View** (`X-Ray` / `Exterior`) |
 | **`M`** | Toggle ocean & sonar sound effects (`Audio` / `Muted`) |
 | **`N`** | Toggle **Documentary Voiceover Narrator** (`Voice` / `Off`) |

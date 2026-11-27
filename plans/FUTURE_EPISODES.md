@@ -62,7 +62,7 @@ While **Idea 7 (v1)** spotlights 10 high-impact phenomena across Foraging and Sl
 
 ---
 
-### Idea 8: Decluttered Icon-Only Top Bar, Settings Popover & Circular Gemini FAB
+### Idea 9: Decluttered Icon-Only Top Bar, Settings Popover & Circular Gemini FAB
 
 #### Problem & UX Goal
 The top-right control bar currently displays 8–9 labeled pills (`Pause`, `1×`, `X-Ray`, `Audio`, `Voice`, `Cinema`, `Shortcuts`, optional `Install`, and `Field Guide [N]`), crowding the header—forcing `.zone-pill` onto a second row even on `1440 px` laptops—while the bottom-right `"Ask Gemini"` FAB carries redundant pill text. Replacing both with minimal, unmistakable icon-only controls frees screen space for live marine animations and Phenomenon Spotlight Balloons without sacrificing any control, state visibility, or hotkey.

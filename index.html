@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=34" />
+  <link rel="stylesheet" href="styles.css?v=36" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -108,40 +108,19 @@
       </div>
 
       <div class="controls">
-        <button id="btn-play-pause" class="ctrl-btn primary" title="Play or Pause (Space)">
+        <button id="btn-play-pause" class="ctrl-btn icon-only primary" aria-label="Pause simulation" data-tooltip="Pause · Space">
           <span id="play-pause-icon" class="btn-icon"></span>
-          <span id="play-pause-label" class="btn-label">Pause</span>
         </button>
-        <button id="btn-speed" class="ctrl-btn" title="Cycle Playback Speed (S)">
-          <span class="btn-icon" id="speed-icon"></span>
-          <span id="speed-label">1×</span>
-        </button>
-        <button id="btn-xray" class="ctrl-btn active-toggle" title="Toggle X-Ray Physiology View (X)">
+        <button id="btn-xray" class="ctrl-btn icon-only active-toggle" aria-label="X-Ray Physiology: On" aria-pressed="true" data-tooltip="X-Ray: On · X">
           <span class="btn-icon" id="xray-icon"></span>
-          <span id="xray-label" class="btn-label">X-Ray</span>
         </button>
-        <button id="btn-sound" class="ctrl-btn" title="Toggle Ocean & Sonar Audio (M)">
-          <span class="btn-icon" id="sound-icon"></span>
-          <span id="sound-label" class="btn-label">Audio</span>
-        </button>
-        <button id="btn-narrator" class="ctrl-btn active-toggle" title="Toggle Documentary Voiceover Narrator (N)" aria-pressed="true">
-          <span class="btn-icon" id="narrator-icon"></span>
-          <span id="narrator-label" class="btn-label">Voice</span>
-        </button>
-        <button id="btn-cinema" class="ctrl-btn icon-only" title="Cinema Mode — Hide HUD (H)" aria-label="Toggle Cinema Mode">
-          <span class="btn-icon" id="cinema-icon"></span>
-        </button>
-        <button id="btn-shortcuts" class="ctrl-btn icon-only" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts" aria-expanded="false">
-          <span class="btn-icon" id="shortcuts-icon"></span>
-        </button>
-        <button id="btn-install" class="ctrl-btn install-btn hidden" title="Install DeepForagers Desktop App" aria-label="Install DeepForagers Desktop App">
-          <span class="btn-icon" id="install-icon"></span>
-          <span class="btn-label">Install</span>
-        </button>
-        <button id="btn-guide" class="ctrl-btn guide-btn" title="Open Polar Field Guide (G)">
+        <button id="btn-guide" class="ctrl-btn guide-btn guide-icon-btn tooltip-right" aria-label="Open Polar Field Guide (0 discovered)" data-tooltip="Field Guide · G">
           <span class="btn-icon" id="guide-icon"></span>
-          <span class="btn-label">Field Guide</span>
           <span class="badge" id="spotted-count">0</span>
+        </button>
+        <button id="btn-settings" class="ctrl-btn icon-only settings-btn tooltip-right" aria-label="Settings &amp; Controls" aria-haspopup="dialog" aria-expanded="false" data-tooltip="Settings">
+          <span class="btn-icon" id="settings-icon"></span>
+          <span class="settings-dot" id="settings-dot" aria-hidden="true"></span>
         </button>
       </div>
     </header>
@@ -169,6 +148,77 @@
       </div>
     </div>
 
+    <!-- Settings & Controls Popover -->
+    <div class="settings-popover hidden" id="settings-popover" role="dialog" aria-label="Settings &amp; Controls">
+      <div class="shortcuts-header">
+        <span>Settings &amp; Controls</span>
+        <button class="close-btn-xs" id="btn-close-settings" aria-label="Close settings">
+          <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-label">
+          <span>Playback Speed</span>
+          <kbd>S</kbd>
+        </div>
+        <div class="speed-segmented" role="group" aria-label="Playback Speed">
+          <button type="button" class="speed-seg-btn" data-speed="0.5" aria-label="0.5× speed" aria-pressed="false">0.5</button>
+          <button type="button" class="speed-seg-btn active" data-speed="1" aria-label="1× speed" aria-pressed="true">1</button>
+          <button type="button" class="speed-seg-btn" data-speed="1.5" aria-label="1.5× speed" aria-pressed="false">1.5</button>
+          <button type="button" class="speed-seg-btn" data-speed="2" aria-label="2× speed" aria-pressed="false">2</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-label"><span>Audio &amp; Voice</span></div>
+        <button type="button" id="btn-sound" class="settings-row-btn is-on" role="switch" aria-checked="true">
+          <span class="settings-row-main">
+            <span class="btn-icon" id="sound-icon"></span>
+            <span>Ocean &amp; Sonar Audio</span>
+          </span>
+          <span class="settings-row-meta">
+            <kbd>M</kbd>
+            <span class="toggle-switch" aria-hidden="true"></span>
+          </span>
+        </button>
+        <button type="button" id="btn-narrator" class="settings-row-btn is-on" role="switch" aria-checked="true">
+          <span class="settings-row-main">
+            <span class="btn-icon" id="narrator-icon"></span>
+            <span>Documentary Voiceover</span>
+          </span>
+          <span class="settings-row-meta">
+            <kbd>N</kbd>
+            <span class="toggle-switch" aria-hidden="true"></span>
+          </span>
+        </button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-label"><span>View &amp; Utilities</span></div>
+        <button type="button" id="btn-cinema" class="settings-row-btn" aria-pressed="false">
+          <span class="settings-row-main">
+            <span class="btn-icon" id="cinema-icon"></span>
+            <span>Cinema Mode — Hide HUD</span>
+          </span>
+          <span class="settings-row-meta"><kbd>H</kbd></span>
+        </button>
+        <button type="button" id="btn-shortcuts" class="settings-row-btn" aria-expanded="false">
+          <span class="settings-row-main">
+            <span class="btn-icon" id="shortcuts-icon"></span>
+            <span>Keyboard Shortcuts</span>
+          </span>
+          <span class="settings-row-meta"><kbd>?</kbd></span>
+        </button>
+        <button type="button" id="btn-install" class="settings-row-btn install-row-btn hidden">
+          <span class="settings-row-main">
+            <span class="btn-icon" id="install-icon"></span>
+            <span>Install Desktop App</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
     <!-- Keyboard Shortcuts Popover (?) -->
     <div class="shortcuts-popover hidden" id="shortcuts-popover" role="dialog" aria-label="Keyboard Shortcuts">
       <div class="shortcuts-header">
@@ -179,7 +229,7 @@
       </div>
       <div class="shortcuts-grid">
         <div class="shortcut-row"><kbd>Space</kbd><span>Play / Pause</span></div>
-        <div class="shortcut-row"><kbd>S</kbd><span>Cycle Speed (1× / 1.5× / 2×)</span></div>
+        <div class="shortcut-row"><kbd>S</kbd><span>Cycle Speed (0.5× / 1× / 1.5× / 2×)</span></div>
         <div class="shortcut-row"><kbd>X</kbd><span>Toggle X-Ray Physiology</span></div>
         <div class="shortcut-row"><kbd>M</kbd><span>Mute / Unmute Audio</span></div>
         <div class="shortcut-row"><kbd>N</kbd><span>Toggle Narrator Voice</span></div>
@@ -712,12 +762,11 @@
       class="gemini-fab hidden"
       id="btn-gemini-fab"
       aria-label="Ask Gemini about this ocean scene"
-      title="Ask Gemini Marine Guide"
+      data-tooltip="Ask Gemini"
     >
       <svg class="gemini-fab-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/>
       </svg>
-      <span class="gemini-fab-label">Ask Gemini</span>
     </button>
 
     <!-- Bottom-Right Context-Aware Gemini Sidekick Drawer -->
@@ -827,6 +876,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=53"></script>
+  <script type="module" src="dist/app.js?v=55"></script>
 </body>
 </html>

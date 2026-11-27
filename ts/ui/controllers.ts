@@ -135,20 +135,17 @@ export interface DomRefs {
   tabCountPrey: HTMLElement;
   tabCountNeighbors: HTMLElement;
   playPauseIcon: HTMLElement;
-  playPauseLabel: HTMLElement;
-  speedIcon: HTMLElement;
-  speedLabel: HTMLElement;
   xrayIcon: HTMLElement;
-  xrayLabel: HTMLElement;
+  settingsIcon: HTMLElement;
+  settingsDot: HTMLElement;
   soundIcon: HTMLElement;
-  soundLabel: HTMLElement;
   narratorIcon: HTMLElement;
-  narratorLabel: HTMLElement;
   narratorWave: HTMLElement;
   cinemaIcon: HTMLElement;
   shortcutsIcon: HTMLElement;
   installIcon: HTMLElement;
   guideIcon: HTMLElement;
+  settingsPopover: HTMLElement;
   shortcutsPopover: HTMLElement;
   discoverHint: HTMLElement;
   stepActionLabel: HTMLElement;
@@ -160,8 +157,10 @@ export interface DomRefs {
   mobBpm: HTMLElement;
   mobZone: HTMLElement;
   btnPlayPause: HTMLButtonElement;
-  btnSpeed: HTMLButtonElement;
   btnXray: HTMLButtonElement;
+  btnSettings: HTMLButtonElement;
+  btnCloseSettings: HTMLButtonElement;
+  speedSegBtns: NodeListOf<HTMLButtonElement>;
   btnSound: HTMLButtonElement;
   btnNarrator: HTMLButtonElement;
   btnCinema: HTMLButtonElement;
@@ -1112,11 +1111,11 @@ export class OverlaysController {
     }
   }
 
-  /** Updates the top-bar Field Guide badge with total unique prey + wildlife species discovered. */
+  /** Updates the top-bar Field Guide badge and accessible label with total unique prey + wildlife species discovered. */
   public updateSpottedBadge(): void {
-    this.dom.spottedCount.textContent = String(
-      this.host.getDiscoveredPrey().size + this.host.getDiscoveredWildlife().size
-    );
+    const total = this.host.getDiscoveredPrey().size + this.host.getDiscoveredWildlife().size;
+    this.dom.spottedCount.textContent = String(total);
+    this.dom.btnGuide.setAttribute('aria-label', `Open Polar Field Guide (${total} discovered)`);
   }
 
   /** Renders and displays the Polar Field Guide modal for the currently selected tab. */

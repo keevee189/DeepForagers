@@ -228,8 +228,8 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
     assert.equal(isRetryableCapacityError('400 Invalid argument'), false);
   });
 
-  it('renders crisp SVG markup for Gemini question Copy, Check, Replay, Read Aloud Stop, and Drawer Expand/Restore icons', () => {
-    for (const icon of ['copy', 'check', 'rotateCcw', 'maximize2', 'minimize2', 'square'] as const) {
+  it('renders crisp SVG markup for Gemini question Copy, Check, Replay, Read Aloud Stop, Drawer Expand/Restore, X-Ray, and Settings icons', () => {
+    for (const icon of ['copy', 'check', 'rotateCcw', 'maximize2', 'minimize2', 'square', 'xray', 'settings'] as const) {
       const html = iconHtml(icon, 'icon-2xs');
       assert.ok(html.includes('<svg'));
       assert.ok(html.includes('icon-2xs'));

@@ -140,8 +140,8 @@ export class DeepForagersApp {
   private renderDirty = true;
   private hudDirty = true;
   private speedMultiplier = 1;
-  private readonly speeds: readonly number[] = [1, 1.5, 2];
-  private speedIdx = 0;
+  private readonly speeds: readonly number[] = [0.5, 1, 1.5, 2];
+  private speedIdx = 1;
   private readonly pxPerMeter = 4.5;
   private lastFrame: number;
 
@@ -263,6 +263,8 @@ export class DeepForagersApp {
       scheduleAppReload: () => this._scheduleAppReload(),
     });
     this._initControlIcons();
+    this._syncXrayButton();
+    this._syncSettingsBadge();
     this.overlays.initGeminiFontSize();
     this._bindEvents();
     this._applyDiverUI('whale');
@@ -376,20 +378,17 @@ export class DeepForagersApp {
       tabCountPrey: requireElement('tab-count-prey'),
       tabCountNeighbors: requireElement('tab-count-neighbors'),
       playPauseIcon: requireElement('play-pause-icon'),
-      playPauseLabel: requireElement('play-pause-label'),
-      speedIcon: requireElement('speed-icon'),
-      speedLabel: requireElement('speed-label'),
       xrayIcon: requireElement('xray-icon'),
-      xrayLabel: requireElement('xray-label'),
+      settingsIcon: requireElement('settings-icon'),
+      settingsDot: requireElement('settings-dot'),
       soundIcon: requireElement('sound-icon'),
-      soundLabel: requireElement('sound-label'),
       narratorIcon: requireElement('narrator-icon'),
-      narratorLabel: requireElement('narrator-label'),
       narratorWave: requireElement('narrator-wave'),
       cinemaIcon: requireElement('cinema-icon'),
       shortcutsIcon: requireElement('shortcuts-icon'),
       installIcon: requireElement('install-icon'),
       guideIcon: requireElement('guide-icon'),
+      settingsPopover: requireElement('settings-popover'),
       shortcutsPopover: requireElement('shortcuts-popover'),
       discoverHint: requireElement('discover-hint'),
       stepActionLabel: requireElement('step-action-label'),
@@ -401,8 +400,10 @@ export class DeepForagersApp {
       mobBpm: requireElement('mob-bpm'),
       mobZone: requireElement('mob-zone'),
       btnPlayPause: requireElement<HTMLButtonElement>('btn-play-pause'),
-      btnSpeed: requireElement<HTMLButtonElement>('btn-speed'),
       btnXray: requireElement<HTMLButtonElement>('btn-xray'),
+      btnSettings: requireElement<HTMLButtonElement>('btn-settings'),
+      btnCloseSettings: requireElement<HTMLButtonElement>('btn-close-settings'),
+      speedSegBtns: document.querySelectorAll<HTMLButtonElement>('.speed-seg-btn'),
       btnSound: requireElement<HTMLButtonElement>('btn-sound'),
       btnNarrator: requireElement<HTMLButtonElement>('btn-narrator'),
       btnCinema: requireElement<HTMLButtonElement>('btn-cinema'),
@@ -424,11 +425,11 @@ export class DeepForagersApp {
     };
   }
 
-  /** Injects inline SVG icons into the top-bar control buttons at startup. */
+  /** Injects inline SVG icons into the top-bar and settings control buttons at startup. */
   private _initControlIcons(): void {
     this.dom.playPauseIcon.innerHTML = iconHtml('pause');
-    this.dom.speedIcon.innerHTML = iconHtml('gauge');
-    this.dom.xrayIcon.innerHTML = iconHtml('scan');
+    this.dom.xrayIcon.innerHTML = iconHtml('xray');
+    this.dom.settingsIcon.innerHTML = iconHtml('settings');
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
     this.dom.narratorIcon.innerHTML = iconHtml('mic');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
@@ -531,6 +532,7 @@ export class DeepForagersApp {
     });
 
     this.dom.btnInstall.addEventListener('click', () => {
+      this._setSettingsOpen(false);
       const promptEvent = this.deferredInstallPrompt;
       if (!promptEvent) return;
       this.deferredInstallPrompt = null;
@@ -671,6 +673,7 @@ export class DeepForagersApp {
 
     this.dom.btnBrand.addEventListener('click', () => {
       this.audio.init();
+      this._setSettingsOpen(false);
       this._setShortcutsOpen(false);
       const anyModalOpen =
         !this.dom.welcomeOverlay.classList.contains('hidden') ||
@@ -704,13 +707,23 @@ export class DeepForagersApp {
       this._setPaused(!this.paused);
     });
 
-    this.dom.btnSpeed.addEventListener('click', () => {
-      this.speedIdx = (this.speedIdx + 1) % this.speeds.length;
-      this.speedMultiplier = this.speeds[this.speedIdx];
-      this.dom.speedLabel.textContent = `${this.speedMultiplier}×`;
-      if (this.speedMultiplier >= 2) {
-        this.narrator.stop();
-      }
+    this.dom.btnSettings.addEventListener('click', (e: MouseEvent) => {
+      e.stopPropagation();
+      const isHidden = this.dom.settingsPopover.classList.contains('hidden');
+      this._setSettingsOpen(isHidden);
+    });
+
+    this.dom.btnCloseSettings.addEventListener('click', () => {
+      this._setSettingsOpen(false);
+    });
+
+    this.dom.speedSegBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextSpeed = Number(btn.dataset.speed);
+        if (Number.isFinite(nextSpeed)) {
+          this._setSpeed(nextSpeed);
+        }
+      });
     });
 
     this.dom.btnXray.addEventListener('click', () => {
@@ -722,8 +735,7 @@ export class DeepForagersApp {
           this._setPaused(false);
         }
       }
-      this._refreshXrayButtonLabel();
-      this.dom.btnXray.classList.toggle('active-toggle', this.state.xrayMode);
+      this._syncXrayButton();
       this._markDirty(false);
     });
 
@@ -732,8 +744,10 @@ export class DeepForagersApp {
       const next = !this.audio.enabled;
       this.audio.setEnabled(next);
       this.dom.soundIcon.innerHTML = iconHtml(next ? 'volume2' : 'volumeX');
-      this.dom.soundLabel.textContent = next ? 'Audio' : 'Muted';
+      this.dom.btnSound.classList.toggle('is-on', next);
       this.dom.btnSound.classList.toggle('muted-toggle', !next);
+      this.dom.btnSound.setAttribute('aria-checked', String(next));
+      this._syncSettingsBadge();
     });
 
     this.dom.btnNarrator.addEventListener('click', () => {
@@ -741,13 +755,14 @@ export class DeepForagersApp {
       const next = !this.narrator.enabled;
       this.narrator.setEnabled(next);
       this.dom.narratorIcon.innerHTML = iconHtml(next ? 'mic' : 'micOff');
-      this.dom.narratorLabel.textContent = next ? 'Voice' : 'Off';
-      this.dom.btnNarrator.classList.toggle('active-toggle', next);
+      this.dom.btnNarrator.classList.toggle('is-on', next);
       this.dom.btnNarrator.classList.toggle('muted-toggle', !next);
-      this.dom.btnNarrator.setAttribute('aria-pressed', String(next));
+      this.dom.btnNarrator.setAttribute('aria-checked', String(next));
+      this._syncSettingsBadge();
     });
 
     this.dom.btnCinema.addEventListener('click', () => {
+      this._setSettingsOpen(false);
       this._setShortcutsOpen(false);
       this._setCinemaMode(!this.cinemaMode);
     });
@@ -772,10 +787,18 @@ export class DeepForagersApp {
     });
 
     document.addEventListener('click', (e: MouseEvent) => {
-      if (this.dom.shortcutsPopover.classList.contains('hidden')) return;
       const target = e.target as Node | null;
       if (
         target &&
+        !this.dom.settingsPopover.classList.contains('hidden') &&
+        !this.dom.settingsPopover.contains(target) &&
+        !this.dom.btnSettings.contains(target)
+      ) {
+        this._setSettingsOpen(false);
+      }
+      if (
+        target &&
+        !this.dom.shortcutsPopover.classList.contains('hidden') &&
         !this.dom.shortcutsPopover.contains(target) &&
         !this.dom.btnShortcuts.contains(target)
       ) {
@@ -784,6 +807,7 @@ export class DeepForagersApp {
     });
 
     this.dom.btnGuide.addEventListener('click', () => {
+      this._setSettingsOpen(false);
       this.pausedByHeroHover = false;
       this._setPaused(true);
       this.overlays.openFieldGuide();
@@ -900,7 +924,9 @@ export class DeepForagersApp {
 
     window.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (!this.dom.shortcutsPopover.classList.contains('hidden')) {
+        if (!this.dom.settingsPopover.classList.contains('hidden')) {
+          this._setSettingsOpen(false);
+        } else if (!this.dom.shortcutsPopover.classList.contains('hidden')) {
           this._setShortcutsOpen(false);
         } else if (this.overlays.isGuideOpen()) {
           this.dom.btnCloseGuide.click();
@@ -928,7 +954,8 @@ export class DeepForagersApp {
         e.preventDefault();
         this.dom.btnPlayPause.click();
       } else if (key === 's') {
-        this.dom.btnSpeed.click();
+        const nextIdx = (this.speedIdx + 1) % this.speeds.length;
+        this._setSpeed(this.speeds[nextIdx]!);
       } else if (key === 'x') {
         this.dom.btnXray.click();
       } else if (key === 'm') {
@@ -967,6 +994,7 @@ export class DeepForagersApp {
         this._switchDiver(nextDiver);
       } else if (key === 'h') {
         if (!this.started) return;
+        this._setSettingsOpen(false);
         this._setShortcutsOpen(false);
         this._setCinemaMode(!this.cinemaMode);
       } else if (e.key === '?') {
@@ -986,8 +1014,45 @@ export class DeepForagersApp {
     this.startNewTrip('random');
   }
 
+  /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
+  private _setSettingsOpen(open: boolean): void {
+    if (open) {
+      this._setShortcutsOpen(false);
+    }
+    this.dom.settingsPopover.classList.toggle('hidden', !open);
+    this.dom.btnSettings.classList.toggle('active-toggle', open);
+    this.dom.btnSettings.setAttribute('aria-expanded', String(open));
+    this.dom.appRoot.classList.toggle('settings-open', open);
+  }
+
+  /** Lights up the status dot on the Settings gear when speed, audio, or narrator differs from defaults. */
+  private _syncSettingsBadge(): void {
+    const isCustom =
+      this.speedMultiplier !== 1 || !this.audio.enabled || !this.narrator.enabled;
+    this.dom.btnSettings.classList.toggle('has-custom-state', isCustom);
+  }
+
+  /** Applies a playback speed (`0.5`, `1`, `1.5`, or `2`) and synchronizes the segmented selector and badge. */
+  private _setSpeed(speed: number): void {
+    const idx = this.speeds.indexOf(speed);
+    this.speedIdx = idx >= 0 ? idx : 1;
+    this.speedMultiplier = this.speeds[this.speedIdx]!;
+    this.dom.speedSegBtns.forEach((btn) => {
+      const isSelected = Number(btn.dataset.speed) === this.speedMultiplier;
+      btn.classList.toggle('active', isSelected);
+      btn.setAttribute('aria-pressed', String(isSelected));
+    });
+    if (this.speedMultiplier >= 2) {
+      this.narrator.stop();
+    }
+    this._syncSettingsBadge();
+  }
+
   /** Toggles the keyboard shortcuts popover and synchronizes its `aria-expanded` attribute. */
   private _setShortcutsOpen(open: boolean): void {
+    if (open) {
+      this._setSettingsOpen(false);
+    }
     this.dom.shortcutsPopover.classList.toggle('hidden', !open);
     this.dom.btnShortcuts.classList.toggle('active-toggle', open);
     this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
@@ -1054,15 +1119,13 @@ export class DeepForagersApp {
     this.dom.btnDiveAgain.classList.remove('episode-cta');
   }
 
-  /** Updates the X-Ray toggle button icon and label (`X-Ray` vs. `Exterior`). */
-  private _refreshXrayButtonLabel(): void {
-    if (this.state.xrayMode) {
-      this.dom.xrayIcon.innerHTML = iconHtml('scan');
-      this.dom.xrayLabel.textContent = 'X-Ray';
-    } else {
-      this.dom.xrayIcon.innerHTML = diverSilhouetteSvg(this.state.diver, 'diver-svg-xs');
-      this.dom.xrayLabel.textContent = 'Exterior';
-    }
+  /** Synchronizes the X-Ray button active glow, `aria-pressed`, `aria-label`, and hover tooltip. */
+  private _syncXrayButton(): void {
+    const on = this.state.xrayMode;
+    this.dom.btnXray.classList.toggle('active-toggle', on);
+    this.dom.btnXray.setAttribute('aria-pressed', String(on));
+    this.dom.btnXray.setAttribute('aria-label', on ? 'X-Ray Physiology: On' : 'X-Ray Physiology: Off');
+    this.dom.btnXray.setAttribute('data-tooltip', on ? 'X-Ray: On · X' : 'X-Ray: Off · X');
   }
 
   /** Swaps the top-left segmented switcher between the 4 polar divers and the 3 Rare Ocean Episodes. */
@@ -1108,7 +1171,7 @@ export class DeepForagersApp {
     this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
     this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${spec.senseLabel.text}`;
     this.dom.factInteractionLabel.textContent = spec.interactionLabel;
-    this._refreshXrayButtonLabel();
+    this._syncXrayButton();
   }
 
   /** Pauses or resumes the simulation loop and halts active voiceover narration when paused. */
@@ -1128,7 +1191,8 @@ export class DeepForagersApp {
       this.pausedByHeroHover = false;
     }
     this.dom.playPauseIcon.innerHTML = iconHtml(flag ? 'play' : 'pause');
-    this.dom.playPauseLabel.textContent = flag ? 'Play' : 'Pause';
+    this.dom.btnPlayPause.setAttribute('aria-label', flag ? 'Play simulation' : 'Pause simulation');
+    this.dom.btnPlayPause.setAttribute('data-tooltip', flag ? 'Play · Space' : 'Pause · Space');
     this._markDirty(true);
   }
 
