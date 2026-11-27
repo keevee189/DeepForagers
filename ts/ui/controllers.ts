@@ -183,6 +183,10 @@ export interface DomRefs {
   btnCloseFact: HTMLButtonElement;
   diverSwitcher: HTMLElement;
   episodeSwitcher: HTMLElement;
+  btnDiverReplay: HTMLButtonElement;
+  diverReplayIcon: HTMLElement;
+  btnEpisodeReplay: HTMLButtonElement;
+  episodeReplayIcon: HTMLElement;
 }
 
 export interface FactPopupData {

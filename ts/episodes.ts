@@ -8,6 +8,7 @@ import { DIVER_SPECS } from './divers.js';
 import type {
   BrinicleState,
   BubbleNetState,
+  DiveMode,
   DivePhase,
   DiverSpecies,
   DvmState,
@@ -1082,8 +1083,85 @@ export function computeDiveProgress(input: DiveProgressInput): EpisodeProgressSn
   };
 }
 
+/** Canonical list of all 60 Rare Episode spotlight feature keys (12 per episode, 3 per chapter). */
+export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
+  RareEpisodeId,
+  readonly EpisodeSpotlightFeatureKey[]
+> = {
+  brinicle: [
+    'brinicle_sea_ice_rejection',
+    'brinicle_supercooled_brine',
+    'brinicle_density_plunge',
+    'brinicle_ice_chimney',
+    'brinicle_crystal_tip',
+    'brinicle_icefish_dodge',
+    'brinicle_seabed_touchdown',
+    'brinicle_frost_web',
+    'brinicle_benthic_encase',
+    'brinicle_icefish_escape',
+    'brinicle_haline_halo',
+    'brinicle_freezing_physics',
+  ],
+  hydrothermal: [
+    'vent_rift_crack',
+    'vent_sulfide_chimney',
+    'vent_pressure_wall',
+    'vent_supercritical_plume',
+    'vent_black_smoke',
+    'vent_thermal_gradient',
+    'vent_yeti_farming',
+    'vent_goldilocks_zone',
+    'vent_bacteria_snow',
+    'vent_chemosynthesis',
+    'vent_ghost_octopus',
+    'vent_europa_blueprint',
+  ],
+  whalefall: [
+    'whalefall_pod_vigil',
+    'whalefall_final_breath',
+    'whalefall_abyssal_sink',
+    'whalefall_scent_plume',
+    'whalefall_scavengers',
+    'whalefall_giant_isopods',
+    'whalefall_ivory_skeleton',
+    'whalefall_osedax',
+    'whalefall_lipid_harvest',
+    'whalefall_sulfide_mats',
+    'whalefall_reef',
+    'whalefall_stepping_stone',
+  ],
+  dvm: [
+    'dvm_polar_dusk',
+    'dvm_isolume_elevator',
+    'dvm_krill_vanguard',
+    'dvm_counter_illum',
+    'dvm_jellies_squids',
+    'dvm_largest_migration',
+    'dvm_phantom_seafloor',
+    'dvm_swim_bladders',
+    'dvm_sleeping_predators',
+    'dvm_dawn_alarm',
+    'dvm_predawn_retreat',
+    'dvm_carbon_pump',
+  ],
+  bubble_net: [
+    'bubblenet_spiral_dive',
+    'bubblenet_krill_baitball',
+    'bubblenet_flanker_guard',
+    'bubblenet_boyle_curtain',
+    'bubblenet_acoustic_wall',
+    'bubblenet_tightening_net',
+    'bubblenet_trumpet_call',
+    'bubblenet_jaw_gape',
+    'bubblenet_trumpet_lunge',
+    'bubblenet_clamped_pouch',
+    'bubblenet_baleen_sieve',
+    'bubblenet_tongue_press',
+  ],
+};
+
 /**
- * Pure single-source-of-truth world coordinate resolver for all 20 Rare Ocean Episode
+ * Pure single-source-of-truth world coordinate resolver for all 60 Rare Ocean Episode
  * spotlight features across Brinicle, Hydrothermal, Whale Fall, DVM, and Bubble-Net.
  * Shared by `simEngine` viewport checks, `OceanRenderer`, and unit tests.
  */
@@ -1113,20 +1191,35 @@ export function resolveEpisodeFeatureWorldPos(
 
   if (ep.kind === 'brinicle') {
     switch (featureKey) {
+      case 'brinicle_sea_ice_rejection':
+        return { x: ep.anchorX, depth: ep.ceilingDepth + 2, visible: true };
       case 'brinicle_supercooled_brine':
+      case 'brinicle_density_plunge':
+      case 'brinicle_crystal_tip':
         return { x: ep.anchorX, depth: ep.tipDepth, visible: true };
       case 'brinicle_ice_chimney':
+      case 'brinicle_freezing_physics':
         return {
           x: ep.anchorX,
-          depth: ep.ceilingDepth + (ep.tipDepth - ep.ceilingDepth) * 0.55,
+          depth: ep.ceilingDepth + (ep.tipDepth - ep.ceilingDepth) * 0.52,
           visible: true,
         };
+      case 'brinicle_seabed_touchdown':
+        return { x: ep.anchorX, depth: ep.shelfDepth - 3, visible: true };
       case 'brinicle_frost_web':
         return {
           x: ep.anchorX + Math.min(Math.max(40, ep.webRadiusPx * 0.65), 125),
           depth: ep.shelfDepth - 2,
           visible: true,
         };
+      case 'brinicle_benthic_encase':
+      case 'brinicle_haline_halo': {
+        const benthic = findNearest(['sea_star', 'sea_urchin']);
+        return benthic
+          ? { x: benthic.x, depth: benthic.depth, visible: true }
+          : { x: ep.anchorX - 88, depth: ep.shelfDepth - 2, visible: true };
+      }
+      case 'brinicle_icefish_dodge':
       case 'brinicle_icefish_escape': {
         const fish = findNearest(['icefish']);
         return fish
@@ -1138,32 +1231,54 @@ export function resolveEpisodeFeatureWorldPos(
 
   if (ep.kind === 'hydrothermal') {
     const primary = ep.chimneys.find((c) => c.isPrimary) ?? ep.chimneys[0];
+    const secondary = ep.chimneys.find((c) => !c.isPrimary) ?? primary;
     const primaryDx = primary?.dx ?? 0;
     const primaryHeightM = (primary?.heightPx ?? 148) / Math.max(1, state.pxPerMeter);
+    const plumeHeightM = ep.plumeHeightPx / Math.max(1, state.pxPerMeter);
     switch (featureKey) {
+      case 'vent_rift_crack':
+        return { x: ep.anchorX + (secondary?.dx ?? -95), depth: ep.seafloorDepth - 4, visible: true };
       case 'vent_sulfide_chimney':
+      case 'vent_pressure_wall':
         return {
           x: ep.anchorX + primaryDx,
           depth: ep.seafloorDepth - primaryHeightM * 0.45,
           visible: true,
         };
       case 'vent_supercritical_plume':
+      case 'vent_thermal_gradient':
         return {
           x: ep.anchorX + primaryDx,
           depth: ep.seafloorDepth - primaryHeightM,
           visible: true,
         };
-      case 'vent_yeti_farming': {
+      case 'vent_black_smoke':
+        return {
+          x: ep.anchorX + primaryDx,
+          depth: ep.seafloorDepth - primaryHeightM - plumeHeightM * 0.48,
+          visible: true,
+        };
+      case 'vent_yeti_farming':
+      case 'vent_goldilocks_zone': {
         const crab = findNearest(['yeti_crab']);
         return crab
           ? { x: crab.x, depth: crab.depth, visible: true }
           : { x: ep.anchorX - 75, depth: ep.seafloorDepth - 4, visible: true };
       }
-      case 'vent_chemosynthesis': {
+      case 'vent_bacteria_snow':
+        return { x: ep.anchorX + 42, depth: ep.seafloorDepth - 15, visible: true };
+      case 'vent_chemosynthesis':
+      case 'vent_europa_blueprint': {
         const worm = findNearest(['giant_tube_worm']);
         return worm
           ? { x: worm.x, depth: worm.depth, visible: true }
           : { x: ep.anchorX + 85, depth: ep.seafloorDepth - 8, visible: true };
+      }
+      case 'vent_ghost_octopus': {
+        const octo = findNearest(['octopus', 'shrimp']);
+        return octo
+          ? { x: octo.x, depth: octo.depth, visible: true }
+          : { x: ep.anchorX + 135, depth: ep.seafloorDepth - 12, visible: true };
       }
     }
   }
@@ -1171,46 +1286,98 @@ export function resolveEpisodeFeatureWorldPos(
   if (ep.kind === 'whalefall') {
     switch (featureKey) {
       case 'whalefall_pod_vigil':
+      case 'whalefall_abyssal_sink':
         return { x: ep.anchorX, depth: ep.carcassDepth, visible: true };
+      case 'whalefall_final_breath':
+        return { x: ep.anchorX + 75, depth: Math.max(2, ep.carcassDepth - 3), visible: true };
+      case 'whalefall_scent_plume':
+        return { x: ep.anchorX + 125, depth: ep.seafloorDepth - 18, visible: true };
       case 'whalefall_scavengers': {
-        const scav = findNearest(['shark', 'hagfish', 'isopod']);
+        const scav = findNearest(['shark', 'hagfish']);
         return scav
           ? { x: scav.x, depth: scav.depth, visible: true }
-          : { x: ep.anchorX - 45, depth: ep.seafloorDepth - 10, visible: true };
+          : { x: ep.anchorX - 65, depth: ep.seafloorDepth - 12, visible: true };
       }
+      case 'whalefall_giant_isopods': {
+        const iso = findNearest(['isopod', 'rattail']);
+        return iso
+          ? { x: iso.x, depth: iso.depth, visible: true }
+          : { x: ep.anchorX + 60, depth: ep.seafloorDepth - 5, visible: true };
+      }
+      case 'whalefall_ivory_skeleton':
+      case 'whalefall_stepping_stone':
+        return { x: ep.anchorX - 24, depth: ep.seafloorDepth - 6, visible: true };
       case 'whalefall_osedax':
-        return { x: ep.anchorX + 12, depth: ep.seafloorDepth - 6, visible: true };
+      case 'whalefall_lipid_harvest':
+        return { x: ep.anchorX + 14, depth: ep.seafloorDepth - 7, visible: true };
+      case 'whalefall_sulfide_mats':
       case 'whalefall_reef':
-        return { x: ep.anchorX, depth: ep.seafloorDepth - 8, visible: true };
+        return { x: ep.anchorX + 42, depth: ep.seafloorDepth - 8, visible: true };
     }
   }
 
   if (ep.kind === 'dvm') {
     switch (featureKey) {
+      case 'dvm_polar_dusk':
+      case 'dvm_sleeping_predators':
+      case 'dvm_dawn_alarm':
+        return { x: ep.anchorX - 90, depth: Math.max(8, ep.isolumeDepthM - 34), visible: true };
       case 'dvm_isolume_elevator':
+      case 'dvm_largest_migration':
+      case 'dvm_predawn_retreat':
+      case 'dvm_carbon_pump':
         return { x: ep.anchorX, depth: ep.isolumeDepthM, visible: true };
+      case 'dvm_krill_vanguard': {
+        const krill = findNearest(['krill']);
+        return krill
+          ? { x: krill.x, depth: krill.depth, visible: true }
+          : { x: ep.anchorX + 68, depth: Math.max(12, ep.isolumeDepthM - 20), visible: true };
+      }
       case 'dvm_counter_illum':
-        return { x: ep.anchorX - 42, depth: ep.isolumeDepthM + 4, visible: true };
+      case 'dvm_swim_bladders': {
+        const lant = findNearest(['lanternfish']);
+        return lant
+          ? { x: lant.x, depth: lant.depth, visible: true }
+          : { x: ep.anchorX - 42, depth: ep.isolumeDepthM + 4, visible: true };
+      }
+      case 'dvm_jellies_squids': {
+        const gel = findNearest(['comb_jelly', 'jellyfish']);
+        return gel
+          ? { x: gel.x, depth: gel.depth, visible: true }
+          : { x: ep.anchorX + 85, depth: ep.isolumeDepthM + 22, visible: true };
+      }
       case 'dvm_phantom_seafloor':
         return { x: ep.sonarEchoWaveX, depth: ep.isolumeDepthM, visible: true };
-      case 'dvm_predawn_retreat':
-        return { x: ep.anchorX, depth: ep.isolumeDepthM, visible: true };
     }
   }
 
   if (ep.kind === 'bubble_net') {
     switch (featureKey) {
       case 'bubblenet_spiral_dive':
+      case 'bubblenet_krill_baitball':
         return { x: ep.anchorX, depth: ep.baitballDepthM, visible: true };
+      case 'bubblenet_flanker_guard':
+        return { x: ep.anchorX - 78, depth: ep.flankerDepthM, visible: true };
       case 'bubblenet_boyle_curtain':
+      case 'bubblenet_acoustic_wall':
         return {
           x: ep.anchorX + ep.spiralRadiusPx * 0.72,
           depth: (ep.baitballDepthM + ep.leadWhaleDepthM) * 0.5,
           visible: true,
         };
+      case 'bubblenet_tightening_net':
+        return {
+          x: ep.anchorX - ep.spiralRadiusPx * 0.68,
+          depth: ep.baitballDepthM + 4,
+          visible: true,
+        };
+      case 'bubblenet_trumpet_call':
+      case 'bubblenet_jaw_gape':
       case 'bubblenet_trumpet_lunge':
         return { x: ep.anchorX, depth: Math.max(2, ep.leadWhaleDepthM), visible: true };
+      case 'bubblenet_clamped_pouch':
       case 'bubblenet_baleen_sieve':
+      case 'bubblenet_tongue_press':
         return { x: ep.anchorX + 24, depth: Math.max(4, ep.leadWhaleDepthM), visible: true };
     }
   }
@@ -1249,4 +1416,15 @@ export function getNextExperienceInCycle(
       );
   const nextIdx = curIdx >= 0 ? (curIdx + 1) % EXPERIENCE_CYCLE_ORDER.length : 0;
   return EXPERIENCE_CYCLE_ORDER[nextIdx]!;
+}
+
+/** Resolves the target mode for a user-initiated Replay action (hover Replay chip or `R` hotkey). */
+export function resolveReplayMode(activeEpisodeKind: RareEpisodeId | null): {
+  mode: DiveMode;
+  allowSurpriseEpisode: boolean;
+} {
+  if (activeEpisodeKind !== null) {
+    return { mode: activeEpisodeKind, allowSurpriseEpisode: false };
+  }
+  return { mode: 'random', allowSurpriseEpisode: false };
 }

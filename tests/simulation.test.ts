@@ -32,8 +32,8 @@ import {
   stepSpotlight,
   triggerPhenomenonSpotlight,
 } from '../ts/simEngine.js';
-import { getNextExperienceInCycle, resolveEpisodeFeatureWorldPos } from '../ts/episodes.js';
-import type { EpisodeSpotlightFeatureKey, RareEpisodeId } from '../ts/types.js';
+import { EPISODE_SPOTLIGHT_KEYS_BY_EPISODE, getNextExperienceInCycle, resolveEpisodeFeatureWorldPos, resolveReplayMode } from '../ts/episodes.js';
+import type { RareEpisodeId } from '../ts/types.js';
 
 import {
   HERO_BIO_CARDS,
@@ -3026,7 +3026,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
     assert.equal(expired.remainingFrac, 0);
   });
 
-  it('steps spotlight on wall-clock time, emits spotlight_expired, and enforces 4.0 s cooldown', () => {
+  it('steps spotlight on wall-clock time, emits spotlight_expired, and enforces 2.5 s cooldown', () => {
     const state = makeHitTestState({ phase: 'DESCENDING' });
     const runtime = createSimRuntime(1);
     const ev: ReturnType<typeof stepSimulation> = [];
@@ -3060,10 +3060,10 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
     const expEvents = stepSpotlight(state, 0.2, runtime, { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5 });
     assert.equal(state.activeSpotlight, null);
     assert.deepEqual(expEvents, [{ kind: 'spotlight_expired', restoreMainStory: true }]);
-    assert.equal(SPOTLIGHT_COOLDOWN_SEC, 4.0);
+    assert.equal(SPOTLIGHT_COOLDOWN_SEC, 2.5);
     assert.ok(Math.abs(runtime.spotlightCooldownSec - SPOTLIGHT_COOLDOWN_SEC) < 1e-6);
 
-    // During 4.0 s cooldown, new spotlight queues instead of activating immediately
+    // During 2.5 s cooldown, new spotlight queues instead of activating immediately
     const ev2: ReturnType<typeof stepSimulation> = [];
     const immediate = triggerPhenomenonSpotlight(state, runtime, ev2, {
       id: 'alveoli_sealed',
@@ -3081,7 +3081,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
     assert.equal(state.activeSpotlight, null);
     assert.equal(state.triggeredMilestones.has('alveoli_sealed'), false);
 
-    // Finishing the 4.0 s cooldown promotes the queued spotlight
+    // Finishing the 2.5 s cooldown promotes the queued spotlight
     const promoEvents = stepSpotlight(state, SPOTLIGHT_COOLDOWN_SEC + 0.05, runtime, {
       viewportWidth: 1280,
       viewportHeight: 800,
@@ -3414,43 +3414,15 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 20 Rare Episode feature anchors', () => {
-    const episodeFeatures: Record<RareEpisodeId, readonly EpisodeSpotlightFeatureKey[]> = {
-      brinicle: [
-        'brinicle_supercooled_brine',
-        'brinicle_ice_chimney',
-        'brinicle_frost_web',
-        'brinicle_icefish_escape',
-      ],
-      hydrothermal: [
-        'vent_sulfide_chimney',
-        'vent_supercritical_plume',
-        'vent_yeti_farming',
-        'vent_chemosynthesis',
-      ],
-      whalefall: [
-        'whalefall_pod_vigil',
-        'whalefall_scavengers',
-        'whalefall_osedax',
-        'whalefall_reef',
-      ],
-      dvm: [
-        'dvm_isolume_elevator',
-        'dvm_counter_illum',
-        'dvm_phantom_seafloor',
-        'dvm_predawn_retreat',
-      ],
-      bubble_net: [
-        'bubblenet_spiral_dive',
-        'bubblenet_boyle_curtain',
-        'bubblenet_trumpet_lunge',
-        'bubblenet_baleen_sieve',
-      ],
-    };
+  it('resolves finite visible world coordinates for all 60 Rare Episode feature anchors', () => {
+    const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
+      [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
+    >;
+    let totalKeys = 0;
 
-    for (const [epId, keys] of Object.entries(episodeFeatures) as Array<
-      [RareEpisodeId, readonly EpisodeSpotlightFeatureKey[]]
-    >) {
+    for (const [epId, keys] of entries) {
+      assert.equal(keys.length, 12, `${epId} should define 12 spotlight anchors`);
+      totalKeys += keys.length;
       const s = createEpisodeTripState(epId, 'whale');
       for (const key of keys) {
         const pos = resolveEpisodeFeatureWorldPos(s, epId, key);
@@ -3461,6 +3433,8 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       const wrongEp: RareEpisodeId = epId === 'brinicle' ? 'dvm' : 'brinicle';
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
+
+    assert.equal(totalKeys, 60);
   });
 
   it('triggers chapter-synced spotlights across all 5 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -3496,7 +3470,7 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       }
 
       assert.equal(seenStoryEvents.length, 0, `${epId}: chapter_sync spotlights must not emit story overwrites`);
-      assert.ok(seenSpotlightIds.size >= 3, `${epId} should trigger chapter-synced spotlights (got ${seenSpotlightIds.size})`);
+      assert.ok(seenSpotlightIds.size >= 10, `${epId} should trigger chapter-synced spotlights (got ${seenSpotlightIds.size})`);
     }
 
     // Brinicle ambient Icefish with X-Ray OFF yields 'Clear Blood • Press X'
@@ -3636,13 +3610,20 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(trill.activeSpotlight?.id, 'acoustic_buzz_trill');
   });
 
-  it('enforces max 2 physiology spotlights per dive phase and deterministic per-trip rotation variety', () => {
+  it('enforces max 4 physiology spotlights per dive phase and deterministic per-trip rotation variety', () => {
     const s = createDiveTripState('whale', 'deep');
     s.phase = 'DESCENDING';
     const rt = createSimRuntime(1);
     const ev: ReturnType<typeof stepSimulation> = [];
 
-    const makePhysSpec = (id: 'glide_mode_engaged' | 'alveoli_sealed' | 'diving_bradycardia') => ({
+    const makePhysSpec = (
+      id:
+        | 'glide_mode_engaged'
+        | 'alveoli_sealed'
+        | 'thermocline_cross'
+        | 'polar_temp_inversion'
+        | 'diving_bradycardia',
+    ) => ({
       id,
       badgeText: id,
       accent: '#38e8ff',
@@ -3656,16 +3637,19 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       storyText: id,
     });
 
-    assert.equal(triggerPhenomenonSpotlight(s, rt, ev, makePhysSpec('glide_mode_engaged')), true);
-    stepSpotlight(s, SPOTLIGHT_DURATION_SEC + 0.1, rt);
-    stepSpotlight(s, SPOTLIGHT_COOLDOWN_SEC + 0.1, rt);
+    for (const id of [
+      'glide_mode_engaged',
+      'alveoli_sealed',
+      'thermocline_cross',
+      'polar_temp_inversion',
+    ] as const) {
+      assert.equal(triggerPhenomenonSpotlight(s, rt, ev, makePhysSpec(id)), true);
+      stepSpotlight(s, SPOTLIGHT_DURATION_SEC + 0.1, rt);
+      stepSpotlight(s, SPOTLIGHT_COOLDOWN_SEC + 0.1, rt);
+    }
 
-    assert.equal(triggerPhenomenonSpotlight(s, rt, ev, makePhysSpec('alveoli_sealed')), true);
-    stepSpotlight(s, SPOTLIGHT_DURATION_SEC + 0.1, rt);
-    stepSpotlight(s, SPOTLIGHT_COOLDOWN_SEC + 0.1, rt);
-
-    // 3rd physiology spotlight in the same DESCENDING phase is capped by MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE
-    assert.equal(MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE, 2);
+    // 5th physiology spotlight in the same DESCENDING phase is capped by MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE
+    assert.equal(MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE, 4);
     assert.equal(triggerPhenomenonSpotlight(s, rt, ev, makePhysSpec('diving_bradycardia')), false);
     assert.equal(s.activeSpotlight, null);
 
@@ -3681,17 +3665,17 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
         return x / 0x100000000;
       };
     };
-    const setA = selectTripPhysiologySpotlights(makeLcg(11), 4);
-    const setA2 = selectTripPhysiologySpotlights(makeLcg(11), 4);
-    const setB = selectTripPhysiologySpotlights(makeLcg(999), 4);
-    assert.equal(setA.size, 4);
+    const setA = selectTripPhysiologySpotlights(makeLcg(11), 6);
+    const setA2 = selectTripPhysiologySpotlights(makeLcg(11), 6);
+    const setB = selectTripPhysiologySpotlights(makeLcg(999), 6);
+    assert.equal(setA.size, 6);
     assert.deepEqual([...setA], [...setA2]);
     assert.ok(PHYSIOLOGY_SPOTLIGHT_IDS.every((id) => typeof id === 'string'));
     assert.notDeepEqual([...setA].sort(), [...setB].sort());
 
     const rtReset = createSimRuntime(1);
     resetSimRuntime(rtReset, 2, makeLcg(11));
-    assert.equal(rtReset.physiologySpotlightPool?.size, 4);
+    assert.equal(rtReset.physiologySpotlightPool?.size, 6);
   });
 
   it('cycles seamlessly across all 9 experiences (4 Hero Hunters -> 5 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
@@ -3722,6 +3706,26 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       'bubble_net',
       'whale',
     ]);
+  });
+
+  it('resolves Replay targets to replay the active episode from start or start a fresh active-diver dive', () => {
+    const episodeIds: readonly RareEpisodeId[] = [
+      'brinicle',
+      'hydrothermal',
+      'whalefall',
+      'dvm',
+      'bubble_net',
+    ];
+    for (const epId of episodeIds) {
+      assert.deepEqual(resolveReplayMode(epId), {
+        mode: epId,
+        allowSurpriseEpisode: false,
+      });
+    }
+    assert.deepEqual(resolveReplayMode(null), {
+      mode: 'random',
+      allowSurpriseEpisode: false,
+    });
   });
 
   it('waits for all narration, spotlights, popups, and sonar waves to settle plus a 2 s quiet pause before triple chime', () => {

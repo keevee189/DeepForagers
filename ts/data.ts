@@ -1457,9 +1457,9 @@ export function stepHeroInspectZoom(
 }
 
 export const SPOTLIGHT_DURATION_SEC = 3.5;
-export const SPOTLIGHT_COOLDOWN_SEC = 4.0;
-export const EPISODE_SPOTLIGHT_COOLDOWN_SEC = 2.0;
-export const MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE = 2;
+export const SPOTLIGHT_COOLDOWN_SEC = 2.5;
+export const EPISODE_SPOTLIGHT_COOLDOWN_SEC = 2.5;
+export const MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE = 4;
 
 /** Projects an ocean depth in meters to viewport CSS Y coordinates given camera depth and scale. */
 export function depthToScreenY(

@@ -35,6 +35,7 @@ import {
   createWhaleFallEpisodeState,
   getNextExperienceInCycle,
   maybePickRareEpisode,
+  resolveReplayMode,
 } from './episodes.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer, hitTestScene } from './renderer.js';
@@ -427,6 +428,10 @@ export class DeepForagersApp {
       btnCloseFact: requireElement<HTMLButtonElement>('btn-close-fact'),
       diverSwitcher: requireElement('diver-switcher'),
       episodeSwitcher: requireElement('episode-switcher'),
+      btnDiverReplay: requireElement<HTMLButtonElement>('btn-diver-replay'),
+      diverReplayIcon: requireElement('diver-replay-icon'),
+      btnEpisodeReplay: requireElement<HTMLButtonElement>('btn-episode-replay'),
+      episodeReplayIcon: requireElement('episode-replay-icon'),
     };
   }
 
@@ -436,6 +441,8 @@ export class DeepForagersApp {
     this.dom.xrayIcon.innerHTML = iconHtml('xray');
     this.dom.settingsIcon.innerHTML = iconHtml('settings');
     this.dom.storyArchiveIcon.innerHTML = iconHtml('archive', 'icon-xs');
+    this.dom.diverReplayIcon.innerHTML = iconHtml('rotateCcw', 'icon-2xs');
+    this.dom.episodeReplayIcon.innerHTML = iconHtml('rotateCcw', 'icon-2xs');
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
     this.dom.narratorIcon.innerHTML = iconHtml('mic');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
@@ -658,6 +665,14 @@ export class DeepForagersApp {
         this.startNewTrip(ep);
       });
     });
+
+    for (const replayBtn of [this.dom.btnDiverReplay, this.dom.btnEpisodeReplay]) {
+      replayBtn.addEventListener('click', (e: MouseEvent) => {
+        e.stopPropagation();
+        replayBtn.blur();
+        this._replayCurrentExperience();
+      });
+    }
 
     this.dom.btnStartAdventure.addEventListener('click', () => {
       this.audio.init();
@@ -965,10 +980,7 @@ export class DeepForagersApp {
           this.dom.btnCloseGuide.click();
         }
       } else if (key === 'r') {
-        this.audio.init();
-        this._closeExperienceModals();
-        this.started = true;
-        this.startNewTrip('random');
+        this._replayCurrentExperience();
       } else if (key === 'e') {
         const next = getNextExperienceInCycle(this.state.diver, this.state.episode?.kind ?? null);
         if (next.kind === 'diver') {
@@ -994,6 +1006,15 @@ export class DeepForagersApp {
         this._setShortcutsOpen(isHidden);
       }
     });
+  }
+
+  /** Replays the active rare episode from the start, or launches a fresh dive with the active diver. */
+  private _replayCurrentExperience(): void {
+    this.audio.init();
+    this._closeExperienceModals();
+    this.started = true;
+    const { mode, allowSurpriseEpisode } = resolveReplayMode(this.state.episode?.kind ?? null);
+    this.startNewTrip(mode, allowSurpriseEpisode);
   }
 
   /** Switches the active polar diver species, dismisses onboarding modals, and launches a fresh trip. */
@@ -1182,7 +1203,7 @@ export class DeepForagersApp {
     this.dom.btnXray.setAttribute('data-tooltip', on ? 'X-Ray: On · X' : 'X-Ray: Off · X');
   }
 
-  /** Swaps the top-left segmented switcher between the 4 polar divers and the 3 Rare Ocean Episodes. */
+  /** Swaps the top-left segmented switcher between the 4 polar divers and the 5 Rare Ocean Episodes. */
   private _syncTopSwitcher(episodeKind: RareEpisodeId | null): void {
     const inEpisode = episodeKind !== null;
     this.dom.diverSwitcher.classList.toggle('hidden', inEpisode);
@@ -1192,7 +1213,18 @@ export class DeepForagersApp {
         const isSelected = b.dataset.episode === episodeKind;
         b.classList.toggle('active', isSelected);
         b.setAttribute('aria-pressed', String(isSelected));
+        const slot = b.closest('.seg-slot');
+        if (slot) {
+          slot.classList.toggle('is-active', isSelected);
+          if (isSelected) {
+            slot.appendChild(this.dom.btnEpisodeReplay);
+          }
+        }
       });
+      this.dom.btnEpisodeReplay.setAttribute(
+        'aria-label',
+        `Replay ${EPISODE_CATALOG[episodeKind].shortTitle} episode (R)`
+      );
     }
   }
 
@@ -1208,7 +1240,15 @@ export class DeepForagersApp {
       const isSelected = b.dataset.diver === diver;
       b.classList.toggle('active', isSelected);
       b.setAttribute('aria-pressed', String(isSelected));
+      const slot = b.closest('.seg-slot');
+      if (slot) {
+        slot.classList.toggle('is-active', isSelected);
+        if (isSelected) {
+          slot.appendChild(this.dom.btnDiverReplay);
+        }
+      }
     });
+    this.dom.btnDiverReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
     document.querySelectorAll<HTMLButtonElement>('.mode-typical').forEach((b) => {
       b.textContent = spec.modeLabels.typical;
     });
@@ -2576,6 +2616,7 @@ export class DeepForagersApp {
   private _clearBrandCompleteGlow(): void {
     this.completeChimePending = false;
     this.completeChimeQuietSec = 0;
+    this.dom.appRoot.classList.remove('is-experience-complete');
     this.dom.btnBrand.classList.remove('is-complete-ready');
     this.dom.btnBrand.setAttribute('aria-label', 'Choose ocean experience');
     this.dom.btnBrand.title = 'Choose ocean experience';
@@ -2586,6 +2627,7 @@ export class DeepForagersApp {
     this.state.phase = 'COMPLETE';
     this.completeChimePending = true;
     this.completeChimeQuietSec = 0;
+    this.dom.appRoot.classList.add('is-experience-complete');
     this.dom.btnBrand.classList.add('is-complete-ready');
     this.dom.btnBrand.setAttribute(
       'aria-label',

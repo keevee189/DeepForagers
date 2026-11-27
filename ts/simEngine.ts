@@ -189,7 +189,7 @@ export function createSimRuntime(tripNumber = 0, rng?: () => number): SimRuntime
     spotlightCooldownSec: 0,
     pendingSpotlight: null,
     spotlightPhaseCounts: {},
-    physiologySpotlightPool: rng ? selectTripPhysiologySpotlights(rng, 4) : null,
+    physiologySpotlightPool: rng ? selectTripPhysiologySpotlights(rng, 6) : null,
   };
 }
 
@@ -209,7 +209,7 @@ export function resetSimRuntime(
   runtime.spotlightCooldownSec = 0;
   runtime.pendingSpotlight = null;
   runtime.spotlightPhaseCounts = {};
-  runtime.physiologySpotlightPool = rng ? selectTripPhysiologySpotlights(rng, 4) : null;
+  runtime.physiologySpotlightPool = rng ? selectTripPhysiologySpotlights(rng, 6) : null;
 }
 
 export interface PhenomenonSpotlightSpec {
@@ -1119,6 +1119,107 @@ function tickCodaEvents(
   runtime.pendingCodaEvents = remaining;
 }
 
+interface EpisodeSpotlightBeat {
+  episode: RareEpisodeId;
+  chapter: 0 | 1 | 2 | 3;
+  minElapsedSec: number;
+  featureKey: EpisodeSpotlightFeatureKey;
+  badgeText: string;
+  xrayOffBadgeText?: string;
+  accent: string;
+  radiusPx: number;
+}
+
+const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
+  // 1. Antarctic Brinicle (12 highlights — 3 per chapter)
+  { episode: 'brinicle', chapter: 0, minElapsedSec: 0.5, featureKey: 'brinicle_sea_ice_rejection', badgeText: '-22°C Ice Rejects Salt', accent: '#74f2ff', radiusPx: 76 },
+  { episode: 'brinicle', chapter: 0, minElapsedSec: 7.0, featureKey: 'brinicle_supercooled_brine', badgeText: '-6.2°C Supercooled Brine', accent: '#74f2ff', radiusPx: 78 },
+  { episode: 'brinicle', chapter: 0, minElapsedSec: 13.5, featureKey: 'brinicle_density_plunge', badgeText: '115 PSU Dense Plume Sinks', accent: '#38bdf8', radiusPx: 76 },
+  { episode: 'brinicle', chapter: 1, minElapsedSec: 18.5, featureKey: 'brinicle_ice_chimney', badgeText: 'Hollow Ice Chimney Accretes', accent: '#bae6fd', radiusPx: 84 },
+  { episode: 'brinicle', chapter: 1, minElapsedSec: 25.5, featureKey: 'brinicle_crystal_tip', badgeText: 'Flash-Freezing Chimney Tip', accent: '#7dd3fc', radiusPx: 76 },
+  { episode: 'brinicle', chapter: 1, minElapsedSec: 32.5, featureKey: 'brinicle_icefish_dodge', badgeText: 'Icefish Peel Out of Path', accent: '#a5f3fc', radiusPx: 74 },
+  { episode: 'brinicle', chapter: 2, minElapsedSec: 44.5, featureKey: 'brinicle_seabed_touchdown', badgeText: 'Seabed Touchdown • 85 m', accent: '#74f2ff', radiusPx: 86 },
+  { episode: 'brinicle', chapter: 2, minElapsedSec: 51.0, featureKey: 'brinicle_frost_web', badgeText: 'Creeping Seafloor Frost Web', accent: '#67e8f9', radiusPx: 90 },
+  { episode: 'brinicle', chapter: 2, minElapsedSec: 57.5, featureKey: 'brinicle_benthic_encase', badgeText: 'Anchor Ice Coats Benthos', accent: '#bae6fd', radiusPx: 76 },
+  { episode: 'brinicle', chapter: 3, minElapsedSec: 62.5, featureKey: 'brinicle_icefish_escape', badgeText: 'Icefish Lateral Escape', accent: '#a5f3fc', radiusPx: 74 },
+  { episode: 'brinicle', chapter: 3, minElapsedSec: 69.0, featureKey: 'brinicle_haline_halo', badgeText: 'Crystalline Sea-Star Halos', accent: '#7dd3fc', radiusPx: 78 },
+  { episode: 'brinicle', chapter: 3, minElapsedSec: 75.5, featureKey: 'brinicle_freezing_physics', badgeText: 'Freezing-Point Depression', accent: '#38e8ff', radiusPx: 86 },
+
+  // 2. Hydrothermal Black Smokers (12 highlights — 3 per chapter)
+  { episode: 'hydrothermal', chapter: 0, minElapsedSec: 0.5, featureKey: 'vent_rift_crack', badgeText: '2,400 m Volcanic Rift Crack', accent: '#f59e0b', radiusPx: 82 },
+  { episode: 'hydrothermal', chapter: 0, minElapsedSec: 7.0, featureKey: 'vent_sulfide_chimney', badgeText: 'Polymetallic Sulfide Spire', accent: '#f59e0b', radiusPx: 88 },
+  { episode: 'hydrothermal', chapter: 0, minElapsedSec: 13.5, featureKey: 'vent_pressure_wall', badgeText: '241 atm Crushing Weight', accent: '#fbbf24', radiusPx: 84 },
+  { episode: 'hydrothermal', chapter: 1, minElapsedSec: 16.5, featureKey: 'vent_supercritical_plume', badgeText: '380°C • 241 atm No-Boil', accent: '#fb923c', radiusPx: 86 },
+  { episode: 'hydrothermal', chapter: 1, minElapsedSec: 23.0, featureKey: 'vent_black_smoke', badgeText: 'Iron-Sulfide Smoke Precipitates', accent: '#f97316', radiusPx: 90 },
+  { episode: 'hydrothermal', chapter: 1, minElapsedSec: 29.5, featureKey: 'vent_thermal_gradient', badgeText: '380°C Plume Meets 1.1°C Sea', accent: '#fbbf24', radiusPx: 84 },
+  { episode: 'hydrothermal', chapter: 2, minElapsedSec: 38.5, featureKey: 'vent_yeti_farming', badgeText: 'Yeti Crab Claw Farming', accent: '#fde68a', radiusPx: 78 },
+  { episode: 'hydrothermal', chapter: 2, minElapsedSec: 45.5, featureKey: 'vent_goldilocks_zone', badgeText: '~20°C Goldilocks Habitat Ring', accent: '#fbbf24', radiusPx: 84 },
+  { episode: 'hydrothermal', chapter: 2, minElapsedSec: 52.5, featureKey: 'vent_bacteria_snow', badgeText: 'Chemosynthetic Bacteria Mote', accent: '#f59e0b', radiusPx: 80 },
+  { episode: 'hydrothermal', chapter: 3, minElapsedSec: 64.5, featureKey: 'vent_chemosynthesis', badgeText: 'Sunless Tube Worm Oasis', accent: '#fbbf24', radiusPx: 84 },
+  { episode: 'hydrothermal', chapter: 3, minElapsedSec: 71.0, featureKey: 'vent_ghost_octopus', badgeText: 'Abyssal Vent Neighbors', accent: '#fde68a', radiusPx: 76 },
+  { episode: 'hydrothermal', chapter: 3, minElapsedSec: 77.5, featureKey: 'vent_europa_blueprint', badgeText: 'Blueprint for Europa & Enceladus', accent: '#38bdf8', radiusPx: 88 },
+
+  // 3. Abyssal Whale Fall (12 highlights — 3 per chapter)
+  { episode: 'whalefall', chapter: 0, minElapsedSec: 0.5, featureKey: 'whalefall_pod_vigil', badgeText: 'Epimeletic Pod Vigil', accent: '#93c5fd', radiusPx: 92 },
+  { episode: 'whalefall', chapter: 0, minElapsedSec: 7.0, featureKey: 'whalefall_final_breath', badgeText: 'Final Surface Breath Mist', accent: '#bae6fd', radiusPx: 82 },
+  { episode: 'whalefall', chapter: 0, minElapsedSec: 14.5, featureKey: 'whalefall_abyssal_sink', badgeText: '2,200 m Abyssal Settlement', accent: '#7dd3fc', radiusPx: 88 },
+  { episode: 'whalefall', chapter: 1, minElapsedSec: 24.5, featureKey: 'whalefall_scent_plume', badgeText: 'Down-Current Scent Plume', accent: '#cbd5e1', radiusPx: 84 },
+  { episode: 'whalefall', chapter: 1, minElapsedSec: 31.5, featureKey: 'whalefall_scavengers', badgeText: 'Sleeper Sharks & Hagfish', accent: '#cbd5e1', radiusPx: 88 },
+  { episode: 'whalefall', chapter: 1, minElapsedSec: 38.5, featureKey: 'whalefall_giant_isopods', badgeText: 'Giant Isopods & Rattails', accent: '#e2e8f0', radiusPx: 80 },
+  { episode: 'whalefall', chapter: 2, minElapsedSec: 48.5, featureKey: 'whalefall_ivory_skeleton', badgeText: 'Bare Articulated Skeleton', accent: '#e2e8f0', radiusPx: 90 },
+  { episode: 'whalefall', chapter: 2, minElapsedSec: 55.5, featureKey: 'whalefall_osedax', badgeText: 'Osedax Acid Bone Roots', accent: '#fb7185', radiusPx: 86 },
+  { episode: 'whalefall', chapter: 2, minElapsedSec: 62.5, featureKey: 'whalefall_lipid_harvest', badgeText: 'Symbiotic Bone-Lipid Digest', accent: '#fda4af', radiusPx: 84 },
+  { episode: 'whalefall', chapter: 3, minElapsedSec: 72.5, featureKey: 'whalefall_sulfide_mats', badgeText: 'H₂S Microbial Mats Glow', accent: '#fde047', radiusPx: 88 },
+  { episode: 'whalefall', chapter: 3, minElapsedSec: 79.5, featureKey: 'whalefall_reef', badgeText: '50-Year Sulfophilic Reef', accent: '#fde047', radiusPx: 94 },
+  { episode: 'whalefall', chapter: 3, minElapsedSec: 86.5, featureKey: 'whalefall_stepping_stone', badgeText: '2,000-Year Food Island', accent: '#fef08a', radiusPx: 90 },
+
+  // 4. The Great Diel Vertical Migration (12 highlights — 1 event-locked + 11 timed)
+  { episode: 'dvm', chapter: 0, minElapsedSec: 0.5, featureKey: 'dvm_polar_dusk', badgeText: 'Polar Dusk Settling', accent: '#f59e0b', radiusPx: 86 },
+  { episode: 'dvm', chapter: 0, minElapsedSec: 7.0, featureKey: 'dvm_isolume_elevator', badgeText: 'Isolume Light Elevator', accent: '#818cf8', radiusPx: 90 },
+  { episode: 'dvm', chapter: 0, minElapsedSec: 13.5, featureKey: 'dvm_krill_vanguard', badgeText: 'Krill Swarm Leads Ascent', accent: '#ff9aa2', radiusPx: 82 },
+  { episode: 'dvm', chapter: 1, minElapsedSec: 22.5, featureKey: 'dvm_counter_illum', badgeText: 'Ventral Counter-Illum', accent: '#38e8ff', radiusPx: 86 },
+  { episode: 'dvm', chapter: 1, minElapsedSec: 29.5, featureKey: 'dvm_jellies_squids', badgeText: 'Glass Squids & Comb Jellies', accent: '#c084fc', radiusPx: 82 },
+  { episode: 'dvm', chapter: 1, minElapsedSec: 36.5, featureKey: 'dvm_largest_migration', badgeText: '500 m Daily Living Wave', accent: '#818cf8', radiusPx: 94 },
+  // dvm_phantom_seafloor triggers on first sonarEchoTriggered (~52.2 s)
+  { episode: 'dvm', chapter: 2, minElapsedSec: 59.0, featureKey: 'dvm_swim_bladders', badgeText: 'Gas Bladders Mimic Rock', accent: '#7dd3fc', radiusPx: 84 },
+  { episode: 'dvm', chapter: 2, minElapsedSec: 66.0, featureKey: 'dvm_sleeping_predators', badgeText: 'Snoozing Top Predators 💤', accent: '#93c5fd', radiusPx: 88 },
+  { episode: 'dvm', chapter: 3, minElapsedSec: 78.5, featureKey: 'dvm_dawn_alarm', badgeText: 'Polar Dawn Wakes Hunters', accent: '#fde047', radiusPx: 86 },
+  { episode: 'dvm', chapter: 3, minElapsedSec: 85.0, featureKey: 'dvm_predawn_retreat', badgeText: 'Pre-Dawn Vertical Retreat', accent: '#a5b4fc', radiusPx: 90 },
+  { episode: 'dvm', chapter: 3, minElapsedSec: 91.5, featureKey: 'dvm_carbon_pump', badgeText: 'Biological Carbon Pump', accent: '#38e8ff', radiusPx: 88 },
+
+  // 5. Humpback Whale Bubble-Net Feeding (12 highlights — 2 event-locked + 10 timed)
+  { episode: 'bubble_net', chapter: 0, minElapsedSec: 0.5, featureKey: 'bubblenet_spiral_dive', badgeText: 'Cooperative Spiral Dive', accent: '#38bdf8', radiusPx: 90 },
+  { episode: 'bubble_net', chapter: 0, minElapsedSec: 7.0, featureKey: 'bubblenet_krill_baitball', badgeText: 'Krill Baitball Corralled', accent: '#fb7185', radiusPx: 84 },
+  { episode: 'bubble_net', chapter: 0, minElapsedSec: 13.5, featureKey: 'bubblenet_flanker_guard', badgeText: 'Pod Mates Guard Net Floor', accent: '#7dd3fc', radiusPx: 86 },
+  { episode: 'bubble_net', chapter: 1, minElapsedSec: 22.5, featureKey: 'bubblenet_boyle_curtain', badgeText: 'Boyle ~6× Bubble Curtain', accent: '#7dd3fc', radiusPx: 94 },
+  { episode: 'bubble_net', chapter: 1, minElapsedSec: 29.5, featureKey: 'bubblenet_acoustic_wall', badgeText: 'Glittering Air-Wall Trap', accent: '#38bdf8', radiusPx: 90 },
+  { episode: 'bubble_net', chapter: 1, minElapsedSec: 36.5, featureKey: 'bubblenet_tightening_net', badgeText: 'Tightening Spiral Shrink', accent: '#bae6fd', radiusPx: 86 },
+  // bubblenet_trumpet_call triggers on first trumpetTriggered (~50.1 s), bubblenet_trumpet_lunge on breachedNow (~65 s)
+  { episode: 'bubble_net', chapter: 2, minElapsedSec: 57.0, featureKey: 'bubblenet_jaw_gape', badgeText: '80° Articulated Scoop Jaw', accent: '#7dd3fc', radiusPx: 90 },
+  { episode: 'bubble_net', chapter: 3, minElapsedSec: 74.5, featureKey: 'bubblenet_clamped_pouch', badgeText: '15,000-Gal Throat Pleats', accent: '#bae6fd', radiusPx: 90 },
+  { episode: 'bubble_net', chapter: 3, minElapsedSec: 81.0, featureKey: 'bubblenet_baleen_sieve', badgeText: 'Keratin Baleen Sieve', xrayOffBadgeText: 'Baleen Filter • Press X', accent: '#fde68a', radiusPx: 86 },
+  { episode: 'bubble_net', chapter: 3, minElapsedSec: 87.5, featureKey: 'bubblenet_tongue_press', badgeText: 'Muscular Tongue Filtration', xrayOffBadgeText: 'Tongue Press • Press X', accent: '#fef08a', radiusPx: 84 },
+];
+
+function stepEpisodeChapterSpotlights(
+  s: SimulationState,
+  runtime: SimRuntime,
+  events: SimEvent[]
+): void {
+  const ep = s.episode;
+  if (!ep || s.activeSpotlight !== null || runtime.spotlightCooldownSec > 0) {
+    return;
+  }
+  for (const beat of EPISODE_SPOTLIGHT_BEATS) {
+    if (beat.episode !== ep.kind || beat.chapter !== ep.chapter) continue;
+    if (ep.elapsed < beat.minElapsedSec) continue;
+    if (s.triggeredMilestones.has(beat.featureKey)) continue;
+    const badge = !s.xrayMode && beat.xrayOffBadgeText ? beat.xrayOffBadgeText : beat.badgeText;
+    triggerEpisodeFeatureSpotlight(s, runtime, events, beat.episode, beat.featureKey, badge, beat.accent, beat.radiusPx);
+    return;
+  }
+}
+
 function triggerEpisodeFeatureSpotlight(
   s: SimulationState,
   runtime: SimRuntime,
@@ -1235,7 +1336,30 @@ function updateEpisode(
         isBuzz: true,
       });
       events.push({ kind: 'sound', sound: 'humpback_trumpet' });
-      addPopup(s, ep.anchorX, Math.max(6, ep.leadWhaleDepthM - 5), '120 dB Trumpet Call! 🎺', '#38bdf8');
+      triggerSpotlightOrPopup(
+        s,
+        runtime,
+        events,
+        {
+          id: 'bubblenet_trumpet_call',
+          badgeText: '120 dB Trumpet Call 🎺',
+          accent: '#38bdf8',
+          radiusPx: 92,
+          anchor: { kind: 'episode_feature', episode: 'bubble_net', featureKey: 'bubblenet_trumpet_call' },
+          durationSec: 4.0,
+          priority: 'high',
+          storyMode: 'chapter_sync',
+          category: 'episode',
+          storyIcon: '',
+          storyPhase: '',
+          storyTitle: '',
+          storyText: '',
+        },
+        ep.anchorX,
+        Math.max(6, ep.leadWhaleDepthM - 5),
+        '120 dB Trumpet Call! 🎺',
+        '#38bdf8'
+      );
       emitSparkles(s, pxPerMeter, ep.anchorX, Math.max(6, ep.leadWhaleDepthM), '#7dd3fc', 16, rng);
     }
 
@@ -1297,22 +1421,7 @@ function updateEpisode(
       clearActiveSpotlight(s, runtime, events, false);
       events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
     }
-    if (ep.chapter === 0 && ep.elapsed >= 7) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'bubble_net', 'bubblenet_spiral_dive', 'Cooperative Spiral Dive', '#38bdf8', 92);
-    } else if (ep.chapter === 1 && ep.elapsed >= 28) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'bubble_net', 'bubblenet_boyle_curtain', 'Boyle ~6× Bubble Curtain', '#7dd3fc', 96);
-    } else if (ep.chapter === 3 && ep.baleenFilterPhase >= 0.22) {
-      triggerEpisodeFeatureSpotlight(
-        s,
-        runtime,
-        events,
-        'bubble_net',
-        'bubblenet_baleen_sieve',
-        s.xrayMode ? 'Keratin Baleen Sieve' : 'Baleen Filter • Press X',
-        '#fde68a',
-        86
-      );
-    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
     events.push({ kind: 'sync_mission_hud' });
     if (res.justCompleted) {
       s.phase = 'COMPLETE';
@@ -1451,13 +1560,7 @@ function updateEpisode(
       clearActiveSpotlight(s, runtime, events, false);
       events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
     }
-    if (ep.chapter === 0 && ep.elapsed >= 6) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'dvm', 'dvm_isolume_elevator', 'Isolume Light Elevator', '#818cf8', 90);
-    } else if (ep.chapter === 1 && ep.elapsed >= 29) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'dvm', 'dvm_counter_illum', 'Ventral Counter-Illum', '#38e8ff', 88);
-    } else if (ep.chapter === 3 && ep.elapsed >= 83) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'dvm', 'dvm_predawn_retreat', 'Pre-Dawn Vertical Retreat', '#a5b4fc', 90);
-    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
     events.push({ kind: 'sync_mission_hud' });
     if (res.justCompleted) {
       s.phase = 'COMPLETE';
@@ -1521,15 +1624,7 @@ function updateEpisode(
       clearActiveSpotlight(s, runtime, events, false);
       events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
     }
-    if (ep.chapter === 0 && ep.elapsed >= 4) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'whalefall', 'whalefall_pod_vigil', 'Epimeletic Pod Vigil', '#93c5fd', 92);
-    } else if (ep.chapter === 1 && ep.elapsed >= 29) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'whalefall', 'whalefall_scavengers', 'Mobile Scavenger Stage', '#cbd5e1', 90);
-    } else if (ep.chapter === 2 && ep.osedaxBloom >= 0.35) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'whalefall', 'whalefall_osedax', 'Osedax Acid Bone Roots', '#fb7185', 86);
-    } else if (ep.chapter === 3 && ep.sulfideMatGlow >= 0.45) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'whalefall', 'whalefall_reef', '50-Year Sulfophilic Reef', '#fde047', 94);
-    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
     events.push({ kind: 'sync_mission_hud' });
     if (res.justCompleted) {
       s.phase = 'COMPLETE';
@@ -1572,15 +1667,7 @@ function updateEpisode(
     if (res.chapterChanged || res.touchedDownNow) {
       events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
     }
-    if (ep.chapter === 0 && ep.elapsed >= 5) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'brinicle', 'brinicle_supercooled_brine', '-6.2°C Supercooled Brine', '#74f2ff', 76);
-    } else if (ep.chapter === 1 && ep.elapsed >= 24) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'brinicle', 'brinicle_ice_chimney', 'Hollow Ice Chimney', '#bae6fd', 84);
-    } else if (ep.chapter === 2 && ep.touchedDown && ep.webRadiusPx >= 55) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'brinicle', 'brinicle_frost_web', 'Seafloor Frost Web', '#67e8f9', 88);
-    } else if (ep.chapter === 3 && ep.elapsed >= 66) {
-      triggerEpisodeFeatureSpotlight(s, runtime, events, 'brinicle', 'brinicle_icefish_escape', 'Icefish Lateral Escape', '#a5f3fc', 74);
-    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
     events.push({ kind: 'sync_mission_hud' });
     if (res.justCompleted) {
       s.phase = 'COMPLETE';
@@ -1618,15 +1705,7 @@ function updateEpisode(
     clearActiveSpotlight(s, runtime, events, false);
     events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
   }
-  if (ep.chapter === 0 && ep.elapsed >= 5) {
-    triggerEpisodeFeatureSpotlight(s, runtime, events, 'hydrothermal', 'vent_sulfide_chimney', 'Sulfide Chimney Spire', '#f59e0b', 88);
-  } else if (ep.chapter === 1 && ep.elapsed >= 21) {
-    triggerEpisodeFeatureSpotlight(s, runtime, events, 'hydrothermal', 'vent_supercritical_plume', '380°C • 241 atm No-Boil', '#fb923c', 86);
-  } else if (ep.chapter === 2 && ep.elapsed >= 44) {
-    triggerEpisodeFeatureSpotlight(s, runtime, events, 'hydrothermal', 'vent_yeti_farming', 'Yeti Crab Claw Farming', '#fde68a', 76);
-  } else if (ep.chapter === 3 && ep.elapsed >= 68) {
-    triggerEpisodeFeatureSpotlight(s, runtime, events, 'hydrothermal', 'vent_chemosynthesis', 'Sunless Chemosynthesis', '#fbbf24', 84);
-  }
+  stepEpisodeChapterSpotlights(s, runtime, events);
   events.push({ kind: 'sync_mission_hud' });
   if (res.justCompleted) {
     s.phase = 'COMPLETE';
