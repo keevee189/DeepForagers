@@ -8,85 +8,47 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-## Episode 3: Humpback Whale Bubble-Net Feeding — *An Acoustic Trap Made of Air*
-
-- **Region & Depth**: Antarctic Peninsula Summer Krill Blooms (`0 – 60 m`, Sunlight Zone & Surface)
-- **Featured Subject**: **Humpback Whale Pod** (*Megaptera novaeangliae*) — optional 5th Diver / Baleen Filter-Feeder contrast against our toothed divers (Sperm Whale & Narwhal)
-- **Rarity & Wow Factor**: Cooperative tool-use and teamwork—whales build a temporary cylindrical fishing net purely out of rising air bubbles and booming underwater sound.
-
-### Real Physics & Simulation Mechanics
-1. **Boyle's Law Rising Bubble Curtain**:
-   - Individual bubbles released in an ascending spiral from ~35–45 m visibly expand in radius as hydrostatic pressure drops toward `0 m` ($V \propto 1/P$, $r \propto (1 + d/10)^{-1/3}$).
-2. **Acoustic Containment Wall**:
-   - Lead whale emits a booming `~120 dB` feeding trumpet call; sound waves refract and scatter off the rising bubble curtain, creating an acoustic wall that krill refuse to cross.
-   - Reuses/extends `ts/steering.ts` to herd a dense krill swarm inward into a tightly spinning baitball inside the bubble cylinder.
-3. **Vertical Lunge-Engulfment & Baleen Filtration**:
-   - Synchronized vertical rocket-lunge through the center of the bubble ring with accordion-like **ventral throat grooves** expanding to engulf ~15,000 gallons of water, followed by comb-like **baleen plate** filtration streams (visible in X-Ray mode!).
-
-### 4 Episode Chapters (~90 s)
-1. `Spiral Dive` — Lead whale circles beneath a loose Antarctic krill cloud.
-2. `Bubble Curtain` — Expanding Boyle's-Law bubbles + feeding trumpet herd krill into a tight column.
-3. `Vertical Lunge` — Synchronized open-mouth surge up through the center of the net!
-4. `Baleen Filter` — Throat pleats squeeze seawater out through hairy baleen combs, leaving a feast of krill.
-
-### Kid-Memorable Science Hook
-> *"Humpback whales build an invisible fishing net out of nothing but rising bubbles and sound—using teamwork to turn a giant ocean into one huge snack!"*
-
-### Planned Architecture Hook (`ts/episodes.ts`)
-- Add `'bubble_net'` to `RareEpisodeId` and `DiveMode`.
-- Pure physics helpers: `computeBubbleExpansionRadius(baseRadius, depthMeters)` and `applyBubbleNetHerding(krill, ringCenterX, ringRadius)`.
-- Audio (`ts/audio.ts`): `playHumpbackTrumpet()` + rising bubble chorus.
+*All planned episodes from the initial backlog (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, and **Humpback Whale Bubble-Net Feeding**) are now implemented! See [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).*
 
 ---
 
-## Future Platform & AI Experience Ideas
+## Future Platform & UX Experience Ideas
 
-> Graduated episodes & features (**Episode 4: The Great Diel Vertical Migration**, **Episode 5: Abyssal Whale Fall**, **Idea 1: Context-Aware Gemini Sidekick**, **Idea 2: Documentary-Style Voiceover Narration**, **Idea 3: Installable Desktop PWA**, **Idea 5: Structured Gemini Responses + Smooth Read Aloud**, **Idea 6: Smart Click Forgiveness**, and **Live Bio-Physics Ideas A, B, C, D, E, F, G, I, J, M**) have moved to [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).
+### Idea 7: Synchronized Phenomenon Spotlight Balloons (Visual Focus Halo + Story Dock Countdown)
 
----
+#### Problem & Educational Goal
+DeepForagers simulates 20+ authentic biological, physical, and chemical ocean phenomena, yet most currently appear only as brief `~2.3 s` floating pills or get overwritten rapidly in the bottom Story Dock—giving learners too little time to spot *where* on screen a phenomenon is happening and read *why* it matters.
 
-### Idea 4: Two-Way Voice Chat with Gemini Marine Guide (`Gemini Live API`)
+#### Concept & Visual Design
+- **Translucent Radial Focus Balloon (`Canvas 2D`)**: Renders a soft translucent radial lens halo (`rgba` accent fill + outer bloom via cached glow sprite), a slowly rotating dashed focus ring (`[8, 6]` with gentle breathing pulse), a thin inner accent ring, and an auto-flipped `45°` leader line leading to a frosted-glass corner badge (`badgeText`) clamped safely inside viewport margins (avoiding the left vitals HUD and bottom Story Dock).
+- **Live Motion Tracking (`SpotlightAnchor`)**: Tracks moving targets smoothly every frame:
+  - `'hero_part'` (`'body' | 'chest' | 'head' | 'tail' | 'dorsal'`) projected through rotated/flipped diver local coordinates (`projectDiverPoint`, `getDiverPartLocalOffset`),
+  - `'creature'` tracking a live `CreatureInstance` by `creatureId` (with world fallback coordinates if it scrolls off-frame),
+  - `'world'` anchored at `(x, depth)` for spatial water-column boundaries (e.g., Polar Thermocline).
+- **Inspection Priority**: Automatically hidden while paused in `2×` X-Ray organ inspection zoom (`zoomT > 0.35`) so organ inspection stays unobstructed.
 
-#### Concept & UX Flow
-- **Microphone / "Talk Live" Control inside `#gemini-drawer`**: Places a compact voice toggle next to `#gemini-chat-input` so learners can speak questions naturally and hear the Gemini Marine Guide reply out loud in real time—without leaving `#gemini-drawer`.
-- **Dual-Synced Live Transcripts**: Displays interim and finalized text transcripts for both spoken user questions and Gemini's spoken answers right in `#gemini-messages` (preserving the existing per-question Copy & Replay actions and the Expand/Restore reading window).
-- **Two Interaction Modes**:
-  1. **Hands-Free Voice (Server / Hybrid VAD)**: Continuous back-and-forth dialogue with instant barge-in so kids can interrupt mid-sentence with a curious follow-up.
-  2. **Push-to-Talk Mode**: Hold-to-speak option for noisy classrooms, shared speakers, or desktop testing.
+#### Timing, Synchronization & Anti-Clutter Rules
+1. **3.5 s Wall-Clock Duration (`rawDt`)**: Countdown advances using real wall-clock seconds rather than speed-multiplied simulation time (`1.5×` / `2×`), guaranteeing viewers always get a full `3.5 s` to observe and read. Pausing (`Space`) freezes both the balloon and timer cleanly.
+2. **Simultaneous Fade & Story Restoration**: `computeSpotlightEnvelope(elapsedSec, durationSec)` (`0.28 s` ease-out pop-in, steady plateau, `0.38 s` fade-out, `remainingFrac ∈ [1..0]`) drives both the canvas balloon opacity/scale and a slim `3 px` top-edge countdown bar inside `.story-card.is-spotlight` (paired with matching accent border glow). When the timer hits `0`, `stepSpotlight()` emits `{ kind: 'spotlight_expired' }` so the balloon, `.is-spotlight` highlight, and temporary banner exit on the **exact same frame** and restore `lastMainStory`.
+3. **One Spotlight at a Time + `1.5 s` Cooldown + 1-Slot Pending Queue**: Prevents overlapping visual clutter; if another phenomenon triggers mid-spotlight, at most one queues in `SimRuntime.pendingSpotlight` and plays after a `1.5 s` breathing pause (while major phase transitions during an active spotlight still update `lastMainStory` seamlessly on exit).
+4. **Immediate Exit on Dive End**: Clears immediately upon entering `IDLE`, `SURFACING`, or `COMPLETE`, and replaces duplicate tiny floating pills on promoted phenomena (keeping lightweight pills for micro-events like `CLICK... 230 dB` or `Penguins zip past!`).
 
-#### Live Simulation Grounding & Audio Coordination
-- **Shared Scene Grounding**: Seeds the live session's `systemInstruction` directly from `buildSystemInstruction()` (`ts/chatContext.ts`) using the clicked entity's lore alongside live depth (`m`), pressure (`atm`), temperature (`°C`), active diver, dive phase / episode chapter, and X-Ray state.
-- **Zero Audio Clash**: Automatically pauses documentary narrator clips (`ts/narrator.ts`) and ducks ocean SFX via `ts/audio.ts` (`setDucking`) while a live voice session is active, restoring ambient audio smoothly when the session ends.
-- **Graceful Fallback**: Keeps existing text SSE streaming (`POST /api/chat`) as the instant fallback whenever microphone permissions are denied, unavailable, or offline.
+#### Curated 10-Phenomenon Trigger Suite (`durationSec = 3.5`)
+| # | Phenomenon ID | Trigger Condition | Anchor | Accent | Radius |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `alveoli_sealed` | `!isSleepDive && lungVolume <= 0.22` | `hero_part: 'chest'` | `#7dd3fc` | `68 px` |
+| 2 | `glide_mode_engaged` | `glideFactor >= 0.72` | `hero_part: 'body'` | `#4cffdc` | `86 px` |
+| 3 | `biolum_wake` | Active tail wake below `180 m` (`FORAGING` / `ASCENDING`) | `hero_part: 'tail'` | `#38e8ff` | `72 px` |
+| 4 | `thermocline_cross` | Descending across `215–255 m` density boundary | `world: (w.x, 230)` | `#60a5fa` | `88 px` |
+| 5 | `boyle_bubbles` | Weddell `Bubble Flush!` or deep buoyant bubble release (`depth >= 15 m`) | `hero_part: 'head'` | `#7dd3fc` | `64 px` |
+| 6 | `myoglobin_store` | `xrayMode && oxygen <= 76%` (once per dive) | `hero_part: 'dorsal'` | `#fb7185` | `74 px` |
+| 7 | `burglar_alarm` | Startling Crown Jellyfish or Comb Jelly | `creature: c.data.id` | `#c084fc` | `74 px` |
+| 8 | `icefish_clear_blood` | Encountering Antarctic Icefish | `creature: c.data.id` | `#bae6fd` | `68 px` |
+| 9 | `whale_coda` | Meeting a neighboring Sperm Whale clan coda exchange | `creature: c.data.id` | `#fbbf24` | `88 px` |
+| 10 | `species_skill` | Diver-specific superpower (`narwhal` Tusk-Tap / `5°` Laser, `weddell` Spleen Turbo `>= 0.65`, `seal` Vasoconstriction `>= 0.75`, `whale` Spermaceti Cooling `>= 0.75`) | `hero_part` (`head` / `body`) | Species accent | `74–82 px` |
 
-#### Planned Architecture Hook (`gemini-3.8-live` + Ephemeral Tokens)
-- **Backend (`ts/server.ts`, `plans/API.md`)**: Add a rate-limited `POST /api/live/token` endpoint using `@google/genai` to mint short-lived single-use **ephemeral auth tokens** so `GEMINI_API_KEY` stays strictly on the server.
-- **Browser Audio Pipeline (`ts/liveClient.ts`, `ts/app.ts`)**: Connect over WebSocket directly to `gemini-3.8-live` (`responseModalities: ['audio']` with input and output audio transcriptions enabled), capture 16 kHz mono 16-bit PCM (`audio/pcm;rate=16000`) via an `AudioWorklet`, and stream 24 kHz PCM playback through the Web Audio output bus.
-- **PWA & Offline Compatibility (`ts/pwa.ts`)**: Keep `/api/live/*` bypassed in the Service Worker and auto-hide/disable the live voice control whenever offline or `geminiEnabled === false`.
-
----
-
-## Future Polar Marine Biology, Physics & Chemistry Ideas
-
-High-impact, scientifically authentic live-dive behaviors designed to enrich every polar dive alongside the X-Ray physiology HUD and Canvas 2D ocean renderer:
-
-### H. Red-Light Absorption & "Invisible Crimson" Camouflage *(Physics & Optics — Medium Effort)*
-- **Real Science**: Seawater absorbs red wavelengths (`> 600 nm`) within the first `~10–15 m` and orange/yellow by `~60 m`, leaving only blue-green (`470–490 nm`) light in the Twilight Zone. Deep-sea species like **Colossal Squid**, **Warty Squid**, **Dragonfish**, and **Vent Shrimp** are bright crimson *because* under blue-only light, red reflects zero ambient light and turns pitch-black/invisible! (Only the Dragonfish's rare far-red cheek headlamp can see red prey.)
-- **Visual Payoff**: Depth-driven spectral attenuation darkens crimson creatures in ambient Twilight, then flashes them vivid crimson when illuminated by diver sonar/flashlights or Dragonfish headlamps.
-
-### K. Supercooled Under-Ice Platelet Crystal Forest *(Cryosphere Physics & Chemistry — Small–Medium Effort)*
-- **Real Science**: Beneath Antarctic fast ice, pressure-supercooled Ice Shelf Water (`-1.9°C`) rises and grows delicate, translucent **platelet ice crystals** hanging downward like an upside-down crystal forest—the exact nursery where **Antarctic Silverfish** hide their eggs and **Weddell Seals** patrol.
-- **Visual Payoff**: Render shimmering, translucent hanging platelet ice crystal plates beneath Antarctic pack ice (`0–18 m`) with silverfish and krill darting between the plates.
-
-### L. Polar Carbonate Compensation Depth (CCD) & Dissolving Snow *(Ocean Chemistry — Small Effort)*
-- **Real Science**: In the cold, CO₂-rich Southern Ocean, high pressure makes seawater corrosive to calcium carbonate (`CaCO₃`) shells at surprisingly shallow abyssal depths (`~1,200–1,600 m` vs. `4,500 m` in the tropics). Sinking pteropod/foram shells dissolve before reaching the seafloor—explaining why deep Antarctic beds grow silica glass sponges instead of limestone.
-- **Visual Payoff**: Below `~1,200 m`, show subtle dissolving `CaCO₃` shell flecks fading out as they sink, paired with a depth-zone science hook connecting to seafloor glass sponges.
-
----
-
-### Recommended Build Order
-1. **Phases 1–4 + Live Bio-Physics A–G, I, J, M** *(Completed — see [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*: Documentary Voiceover Narration, Context-Aware Gemini Sidekick + unified proxy, Installable Desktop PWA, Structured Gemini Responses + Smooth Read Aloud, Smart Click Forgiveness, Stroke-and-Glide Negative Buoyancy, Boyle's Law Bubble Sizing, Bioluminescent Burglar Alarm & Counter-Illumination, Polar Thermocline Shimmer & Sonar Refraction, Icefish Clear-Blood X-Ray, Sperm Whale Codas, Horizontal Wiggle-Dive Foraging, Alveolar Collapse ("No Bends"), Myoglobin Muscle O₂ Store, and Bioluminescent Liquid-Light Wake.
-2. **Phase 5 — New Rare Ocean Episodes, Remaining Bio-Physics & Live Voice**:
-   - **Remaining Bio-Physics & Optics (Ideas H, K, L)**: Red-Light Absorption, Supercooled Platelet Ice Forest, and Polar Carbonate Compensation Depth (CCD).
-   - **Episode 3**: **Humpback Whale Bubble-Net Feeding**.
-   - **Idea 4 (AI Voice Upgrade)**: **Two-Way Voice Chat with Gemini Marine Guide (`gemini-3.8-live`)**.
+#### Planned Architecture Hook
+- **Domain & Envelope (`ts/types.ts`, `ts/data.ts`)**: `SpotlightHeroPart`, `SpotlightAnchor`, `PhenomenonSpotlight`, `SimulationState.activeSpotlight`, and `computeSpotlightEnvelope()`.
+- **Pure Trigger & Stepper (`ts/simEngine.ts`)**: `triggerPhenomenonSpotlight()`, `stepSpotlight(state, realDt, runtime)`, `SimRuntime.spotlightCooldownSec` & `pendingSpotlight`, `'story'` (`temporaryDurationSec`, `spotlightAccent`), and `'spotlight_expired'` events.
+- **Canvas Balloon Renderer (`ts/render/divers.ts`, `ts/renderer.ts`)**: Export `projectDiverPoint` + `getDiverPartLocalOffset()`, add `_resolveSpotlightScreenPos()` and `_drawPhenomenonSpotlight()`, and keep RAF active while unpaused during an active spotlight.
+- **Synchronized HUD & Loop (`index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/app.ts`, `ts/pwa.ts`)**: Add `.story-card.is-spotlight` + top `3 px` `#story-spotlight-bar` / `#story-spotlight-fill`, dirty-checked `HudController.syncSpotlightUI()`, wall-clock `stepSpotlight(rawDt)` in `app.ts:_loop()`, cache/asset version bump, and unit tests in `tests/simulation.test.ts`.

@@ -448,4 +448,85 @@ export class OceanAudio {
       attackSec: 0.14,
     });
   }
+
+  /** Synthesizes the 120 dB acoustic trumpet blast used to pin krill beneath a humpback bubble net. */
+  public playHumpbackTrumpet(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const fund = this.ctx.createOscillator();
+    const oct = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    fund.type = 'sawtooth';
+    oct.type = 'triangle';
+    fund.frequency.setValueAtTime(215, now);
+    fund.frequency.exponentialRampToValueAtTime(340, now + 0.24);
+    fund.frequency.exponentialRampToValueAtTime(185, now + 0.85);
+
+    oct.frequency.setValueAtTime(430, now);
+    oct.frequency.exponentialRampToValueAtTime(660, now + 0.24);
+    oct.frequency.exponentialRampToValueAtTime(370, now + 0.85);
+
+    filter.type = 'lowpass';
+    filter.Q.value = 2.6;
+    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.exponentialRampToValueAtTime(980, now + 0.22);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.85);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.88);
+
+    fund.connect(filter);
+    oct.connect(filter);
+    filter.connect(gain);
+    gain.connect(this._outputNode());
+
+    fund.start(now);
+    oct.start(now);
+    fund.stop(now + 0.9);
+    oct.stop(now + 0.9);
+  }
+
+  /** Synthesizes the cooperative humpback feeding chorus and rising bubble shimmer. */
+  public playBubbleNetChorus(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const voiceA = this.ctx.createOscillator();
+    const voiceB = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    voiceA.type = 'sine';
+    voiceB.type = 'triangle';
+    voiceA.frequency.setValueAtTime(132, now);
+    voiceA.frequency.exponentialRampToValueAtTime(168, now + 0.95);
+    voiceB.frequency.setValueAtTime(198, now);
+    voiceB.frequency.exponentialRampToValueAtTime(232, now + 0.95);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.095, now + 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+
+    voiceA.connect(gain);
+    voiceB.connect(gain);
+    gain.connect(this._outputNode());
+
+    voiceA.start(now);
+    voiceB.start(now);
+    voiceA.stop(now + 1.08);
+    voiceB.stop(now + 1.08);
+
+    this._playFilteredNoise({
+      duration: 0.75,
+      filterType: 'bandpass',
+      startFreq: 680,
+      endFreq: 1480,
+      freqRamp: 'exponential',
+      peakGain: 0.04,
+      attackSec: 0.16,
+    });
+  }
 }

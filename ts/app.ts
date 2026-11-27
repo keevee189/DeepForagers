@@ -28,6 +28,7 @@ import {
 import {
   EPISODE_CATALOG,
   createBrinicleEpisodeState,
+  createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createWhaleFallEpisodeState,
@@ -941,7 +942,13 @@ export class DeepForagersApp {
         this.startNewTrip('random');
       } else if (key === 'e') {
         this.audio.init();
-        const epOrder: readonly RareEpisodeId[] = ['brinicle', 'hydrothermal', 'whalefall', 'dvm'];
+        const epOrder: readonly RareEpisodeId[] = [
+          'brinicle',
+          'hydrothermal',
+          'whalefall',
+          'dvm',
+          'bubble_net',
+        ];
         const curIdx = this.state.episode ? epOrder.indexOf(this.state.episode.kind) : -1;
         const nextEp: RareEpisodeId = epOrder[(curIdx + 1) % epOrder.length];
         this.selectedEpisode = nextEp;
@@ -1155,7 +1162,8 @@ export class DeepForagersApp {
       effectiveMode === 'brinicle' ||
       effectiveMode === 'hydrothermal' ||
       effectiveMode === 'whalefall' ||
-      effectiveMode === 'dvm'
+      effectiveMode === 'dvm' ||
+      effectiveMode === 'bubble_net'
     ) {
       this._startEpisodeTrip(effectiveMode, triggeredSurprise);
       return;
@@ -1275,7 +1283,7 @@ export class DeepForagersApp {
     this._markDirty(true);
   }
 
-  /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, `whalefall`, or `dvm`). */
+  /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, or `bubble_net`). */
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
     this._clearBrandCompleteGlow();
     const s = this.state;
@@ -1287,11 +1295,13 @@ export class DeepForagersApp {
     const diver: DiverSpecies =
       episodeId === 'brinicle'
         ? 'weddell'
-        : episodeId === 'dvm'
-          ? this.selectedDiver
-          : this.selectedDiver === 'whale' || this.selectedDiver === 'seal'
+        : episodeId === 'bubble_net'
+          ? 'whale'
+          : episodeId === 'dvm'
             ? this.selectedDiver
-            : 'seal';
+            : this.selectedDiver === 'whale' || this.selectedDiver === 'seal'
+              ? this.selectedDiver
+              : 'seal';
 
     this.selectedDiver = diver;
     s.diver = diver;
@@ -1421,6 +1431,37 @@ export class DeepForagersApp {
       s.creatures = this._spawnEpisodeWildlife('dvm', anchorX);
       s.sonarLabel = 'Polar Dusk (20:30)';
       this.audio.playMineralShimmer();
+    } else if (episodeId === 'bubble_net') {
+      s.seafloorDepth = null;
+      s.targetDepth = 55;
+      s.maxDepthReached = 55;
+      s.episode = createBubbleNetEpisodeState(anchorX);
+      s.diveTraceDepths = [18];
+      s.cameraDepth = 24;
+      s.whale = {
+        x: -360,
+        depth: 8,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS.whale.baseScale,
+        swimFreq: 2.4,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0.1,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.92,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 96,
+        bpm: DIVER_SPECS.whale.computeTargetBpm(8),
+      };
+      s.creatures = this._spawnEpisodeWildlife('bubble_net', anchorX);
+      s.sonarLabel = 'Spiral Approach • 8 m';
+      this.audio.playBubbleNetChorus();
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1463,7 +1504,9 @@ export class DeepForagersApp {
             ? 16
             : episodeId === 'dvm'
               ? 530
-              : 2310,
+              : episodeId === 'bubble_net'
+                ? 18
+                : 2310,
         '✨ RARE OCEAN DISCOVERY!',
         '#ffd166'
       );
@@ -1542,6 +1585,19 @@ export class DeepForagersApp {
       pushItem('comb_jelly', anchorX - 135, 570, 24);
       pushItem('comb_jelly', anchorX + 195, 576, -22);
       pushItem('jellyfish', anchorX + 40, 584, 18);
+    } else if (episodeId === 'bubble_net') {
+      // Dense shallow Antarctic krill swarm + passing surface seabirds/fish
+      for (const [dx, depth, vx] of [
+        [-72, 16, 22],
+        [-28, 19, -24],
+        [18, 15, 26],
+        [68, 21, -20],
+        [4, 24, 18],
+      ] as const) {
+        pushItem('krill', anchorX + dx, depth, vx);
+      }
+      pushItem('penguin', anchorX - 235, 9, 44);
+      pushItem('penguin', anchorX + 245, 11, -46);
     } else {
       // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
       for (const [dx, depth, vx] of [
@@ -1679,6 +1735,42 @@ export class DeepForagersApp {
           'MIGRATION CH 4/4 • PRE-DAWN RETREAT (04:15)',
           'First Light Wakes the Predators—Dive Back to 580 Meters!',
           'As pale polar dawn breaks and surface hunters stir awake, the entire living city flips downward and races back into the protective dark of the Twilight Zone until tomorrow night!'
+        );
+      }
+    } else if (ep.kind === 'bubble_net') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🫧',
+          'BUBBLE NET CH 1/4 • SPIRAL DIVE',
+          'Three Cooperating Humpbacks Corral the Krill Swarm!',
+          'Off the Antarctic Peninsula, a three-whale pod dives in a tightening downward spiral around scattered krill—setting up a three-dimensional acoustic trap in open water.'
+        );
+      } else if (chapter === 1) {
+        this.audio.playBubbleNetChorus();
+        this._addPopup(ep.anchorX, ep.baitballDepthM - 6, 'BOYLE’S LAW • 6× VOLUME EXPANSION! 🫧', '#38bdf8');
+        this.hud.setStory(
+          '🌀',
+          'BUBBLE NET CH 2/4 • BUBBLE CURTAIN',
+          'Fifty Meters Down, Boyle’s Law Turns Air Into Walls!',
+          'The lead whale exhales a rising ring of air at 52 m. As falling pressure lifts every bubble skyward, it expands roughly 6× in volume—forming a glittering wall krill refuse to cross!'
+        );
+      } else if (chapter === 2) {
+        this.audio.playHumpbackTrumpet();
+        this._addPopup(ep.anchorX, 24, '120 dB TRUMPET CALL + 80° SCOOP LUNGE! 🎺', '#7dd3fc');
+        this.hud.setStory(
+          '🎺',
+          'BUBBLE NET CH 3/4 • VERTICAL LUNGE',
+          'Pod Mates Seal the Floor as the Lead Giant Scoops the Swarm!',
+          'A 120-decibel blast pins the krill inside the net floor guarded by pod mates—while the lead humpback rockets upward with an 80° gaping jaw and accordion pleats to engulf the entire swarm!'
+        );
+      } else {
+        this.audio.playSplash();
+        this._addPopup(ep.anchorX, 18, 'SUBMERGED FILTER • 15,000 GAL OUT, KRILL TRAPPED! 🐋', '#fef08a');
+        this.hud.setStory(
+          '🧬',
+          'BUBBLE NET CH 4/4 • BALEEN FILTER',
+          'Submerged Underwater: Water Out, Krill Trapped on Baleen!',
+          'Clamping its jaws around 15,000 gallons of krill-rich water, the whale submerges beneath the waves and presses its tongue upward—straining water out while trapping krill on keratin baleen!'
         );
       }
     } else {
@@ -1889,7 +1981,9 @@ export class DeepForagersApp {
             ? 'whalefall_reef'
             : s.episode.kind === 'dvm'
               ? 'dvm_layer'
-              : 'black_smoker';
+              : s.episode.kind === 'bubble_net'
+                ? 'bubble_net_pod'
+                : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -2177,6 +2271,12 @@ export class DeepForagersApp {
             case 'biolum_pulse':
               this.audio.playBiolumPulse();
               break;
+            case 'humpback_trumpet':
+              this.audio.playHumpbackTrumpet();
+              break;
+            case 'bubble_net_chorus':
+              this.audio.playBubbleNetChorus();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -2266,7 +2366,9 @@ export class DeepForagersApp {
           ? `${ep.shelfDepth} m`
           : ep.kind === 'dvm'
             ? '580 → 38 m'
-            : `${ep.seafloorDepth.toLocaleString()} m`;
+            : ep.kind === 'bubble_net'
+              ? '0–60 m'
+              : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -2274,7 +2376,9 @@ export class DeepForagersApp {
             ? '5-Year Abyssal Reef'
             : ep.kind === 'dvm'
               ? 'Phantom Seafloor'
-              : '380°C • 241 atm';
+              : ep.kind === 'bubble_net'
+                ? '15,000 Gal • Baleen'
+                : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

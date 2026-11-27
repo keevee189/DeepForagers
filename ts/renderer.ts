@@ -34,6 +34,7 @@ import {
 } from './render/creatures.js';
 import {
   drawBrinicleEpisode,
+  drawBubbleNetEpisode,
   drawDvmEpisode,
   drawHydrothermalEpisode,
   drawWhaleFallEpisode,
@@ -59,7 +60,12 @@ export type PortraitTarget =
   | { kind: 'creature'; creatureId: string }
   | {
       kind: 'episode_feature';
-      featureId: 'brinicle_chimney' | 'black_smoker' | 'whalefall_reef' | 'dvm_layer';
+      featureId:
+        | 'brinicle_chimney'
+        | 'black_smoker'
+        | 'whalefall_reef'
+        | 'dvm_layer'
+        | 'bubble_net_pod';
     };
 
 interface Snowflake {
@@ -273,6 +279,17 @@ export function hitTestScene(
     const halfBandPx = Math.max(46, (ep.layerThicknessM * 0.5) * pxPerMeter);
     if (Math.abs(cy - isolumeY) <= halfBandPx + 8) {
       return { kind: 'episode_feature', featureId: 'dvm_layer' };
+    }
+  } else if (state.episode?.kind === 'bubble_net') {
+    const ep = state.episode;
+    const minY =
+      depthToScreenY(Math.min(ep.baitballDepthM, ep.leadWhaleDepthM), cameraDepth, pxPerMeter, viewportHeight) -
+      48;
+    const maxY =
+      depthToScreenY(Math.max(ep.leadWhaleDepthM, ep.flankerDepthM), cameraDepth, pxPerMeter, viewportHeight) +
+      52;
+    if (Math.abs(worldX - ep.anchorX) <= 156 && cy >= minY && cy <= maxY) {
+      return { kind: 'episode_feature', featureId: 'bubble_net_pod' };
     }
   }
 
@@ -702,6 +719,19 @@ export class OceanRenderer {
         pxPerMeter,
         time,
         width
+      );
+    } else if (state.episode?.kind === 'bubble_net') {
+      drawBubbleNetEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        this.xrayAlpha
       );
     }
 
@@ -2096,6 +2126,51 @@ export class OceanRenderer {
       ctx.moveTo(10, cssH * 0.62);
       ctx.quadraticCurveTo(cssW * 0.5, cssH * 0.48, cssW - 10, cssH * 0.62);
       ctx.stroke();
+    } else if (target.featureId === 'bubble_net_pod') {
+      // Humpback Bubble-Net Feeding: spiral bubble columns, krill baitball & ascending baleen whale
+      const waterGrad = ctx.createLinearGradient(0, 0, 0, cssH);
+      waterGrad.addColorStop(0, '#072a4f');
+      waterGrad.addColorStop(1, '#04142b');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Rising bubble curtain arcs
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i < 6; i++) {
+        const bx = 24 + i * 11;
+        for (let lv = 0; lv < 3; lv++) {
+          ctx.beginPath();
+          ctx.arc(bx, 18 + lv * 15, 2.2 - lv * 0.35, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Krill core
+      ctx.fillStyle = '#fb923c';
+      for (const [kx, ky] of [
+        [44, 24],
+        [52, 22],
+        [49, 28],
+        [56, 27],
+      ] as const) {
+        ctx.beginPath();
+        ctx.ellipse(kx, ky, 3, 1.3, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ascending humpback fluke/body + white pectoral wing
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.52, cssH * 0.68, 22, 9, -0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.48, cssH * 0.69);
+      ctx.lineTo(cssW * 0.32, cssH * 0.84);
+      ctx.lineTo(cssW * 0.42, cssH * 0.74);
+      ctx.closePath();
+      ctx.fill();
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

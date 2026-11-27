@@ -1145,6 +1145,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'The first pale rays of polar dawn stir the surface predators awake—sending the entire glowing city racing back down five hundred meters into protective darkness.',
     clipPath: 'audio/narration/dvm_ch3.wav',
   },
+  bubble_net_ch0: {
+    id: 'bubble_net_ch0',
+    priority: 'major',
+    text: 'Off the Antarctic Peninsula, three humpback whales locate a scattered swarm of krill and dive in a tightening downward spiral to lock their prey in the open water.',
+    clipPath: 'audio/narration/bubble_net_ch0.wav',
+  },
+  bubble_net_ch1: {
+    id: 'bubble_net_ch1',
+    priority: 'major',
+    text: 'Fifty meters down, the lead whale unleashes a wall of rising air bubbles. By Boyle’s Law, falling hydrostatic pressure expands every bubble as it climbs, weaving a shimmering acoustic cage.',
+    clipPath: 'audio/narration/bubble_net_ch1.wav',
+  },
+  bubble_net_ch2: {
+    id: 'bubble_net_ch2',
+    priority: 'major',
+    text: 'A one-hundred-twenty-decibel trumpet blast echoes below as pod mates seal the bottom of the net—while the lead humpback rockets vertically upward with an eighty-degree scoop jaw wide open to engulf the entire krill swarm.',
+    clipPath: 'audio/narration/bubble_net_ch2.wav',
+  },
+  bubble_net_ch3: {
+    id: 'bubble_net_ch3',
+    priority: 'major',
+    text: 'Clamping its jaws around fifteen thousand gallons of seawater, the whale submerges beneath the waves and presses its massive tongue upward—squeezing the water out through comb-like keratin baleen while every krill stays trapped inside.',
+    clipPath: 'audio/narration/bubble_net_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

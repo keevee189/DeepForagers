@@ -40,14 +40,17 @@ import {
 } from './data.js';
 import { DIVER_SPECS, getDiverSpec } from './divers.js';
 import {
+  applyBubbleNetHerding,
   computeBrineDensityExcess,
   computeWaterBoilingPoint,
   createBrinicleEpisodeState,
+  createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createWhaleFallEpisodeState,
   getEpisodeHazard,
   stepBrinicleEpisode,
+  stepBubbleNetEpisode,
   stepDvmEpisode,
   stepHydrothermalEpisode,
   stepWhaleFallEpisode,
@@ -98,7 +101,9 @@ export type SimSoundId =
   | 'weddell_trill'
   | 'vent_rumble'
   | 'mineral_shimmer'
-  | 'biolum_pulse';
+  | 'biolum_pulse'
+  | 'humpback_trumpet'
+  | 'bubble_net_chorus';
 
 export type SimEvent =
   | { kind: 'story'; icon: string; phase: string; title: string; text: string; temporaryDurationSec?: number }
@@ -294,7 +299,7 @@ export function createDiveTripState(
 
 /**
  * Pure factory creating an initial `SimulationState` for a 4-chapter Rare Ocean Episode
- * (`brinicle`, `hydrothermal`, `whalefall`, or `dvm`).
+ * (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, or `bubble_net`).
  */
 export function createEpisodeTripState(
   episodeId: RareEpisodeId,
@@ -311,11 +316,13 @@ export function createEpisodeTripState(
   const diver: DiverSpecies =
     episodeId === 'brinicle'
       ? 'weddell'
-      : episodeId === 'dvm'
-        ? preferredDiver
-        : preferredDiver === 'whale' || preferredDiver === 'seal'
+      : episodeId === 'bubble_net'
+        ? 'whale'
+        : episodeId === 'dvm'
           ? preferredDiver
-          : 'seal';
+          : preferredDiver === 'whale' || preferredDiver === 'seal'
+            ? preferredDiver
+            : 'seal';
   const anchorX = Math.max(260, viewportWidth * 0.56);
 
   const episode =
@@ -325,14 +332,16 @@ export function createEpisodeTripState(
         ? createWhaleFallEpisodeState(anchorX, 2200)
         : episodeId === 'dvm'
           ? createDvmEpisodeState(anchorX)
-          : createHydrothermalEpisodeState(anchorX, 2400);
+          : episodeId === 'bubble_net'
+            ? createBubbleNetEpisodeState(anchorX)
+            : createHydrothermalEpisodeState(anchorX, 2400);
 
   const seafloorDepth =
     episodeId === 'brinicle'
       ? 85
       : episodeId === 'whalefall'
         ? 2200
-        : episodeId === 'dvm'
+        : episodeId === 'dvm' || episodeId === 'bubble_net'
           ? null
           : 2400;
   const cameraDepth =
@@ -342,9 +351,17 @@ export function createEpisodeTripState(
         ? 12
         : episodeId === 'dvm'
           ? 535
-          : 2320;
+          : episodeId === 'bubble_net'
+            ? 24
+            : 2320;
   const diveTraceDepths =
-    episodeId === 'hydrothermal' ? [1800, 2240] : episodeId === 'dvm' ? [540] : [6];
+    episodeId === 'hydrothermal'
+      ? [1800, 2240]
+      : episodeId === 'dvm'
+        ? [540]
+        : episodeId === 'bubble_net'
+          ? [18]
+          : [6];
   const sonarLabel =
     episodeId === 'brinicle'
       ? 'Ice Vision'
@@ -352,7 +369,9 @@ export function createEpisodeTripState(
         ? 'Pod Vigil'
         : episodeId === 'dvm'
           ? 'Polar Dusk (20:30)'
-          : 'No Boil (241 atm)';
+          : episodeId === 'bubble_net'
+            ? 'Spiral Approach • 8 m'
+            : 'No Boil (241 atm)';
 
   const hero: HeroState =
     episodeId === 'brinicle'
@@ -427,7 +446,29 @@ export function createEpisodeTripState(
               oxygen: 88,
               bpm: DIVER_SPECS[diver].computeTargetBpm(540),
             }
-          : {
+          : episodeId === 'bubble_net'
+            ? {
+                x: -360,
+                depth: 8,
+                angle: 0,
+                facing: 1,
+                scale: DIVER_SPECS.whale.baseScale,
+                swimFreq: 2.4,
+                swimPhase: 0,
+                glideFactor: 0,
+                flukeEffortPct: 100,
+                jawOpen: 0,
+                upsideDown: false,
+                spermacetiCool: 0.1,
+                vasoconstriction: 0,
+                whiskerGlow: 0,
+                lungVolume: 0.92,
+                heartPhase: 0,
+                sonarFlash: 0,
+                oxygen: 96,
+                bpm: DIVER_SPECS.whale.computeTargetBpm(8),
+              }
+            : {
               x: anchorX - 245,
               depth: 2240,
               angle: 0.55,
@@ -459,8 +500,8 @@ export function createEpisodeTripState(
     cameraDepth,
     pxPerMeter,
     xrayMode: options.xrayMode ?? true,
-    targetDepth: seafloorDepth ?? 580,
-    maxDepthReached: seafloorDepth ?? 580,
+    targetDepth: seafloorDepth ?? (episodeId === 'bubble_net' ? 55 : 580),
+    maxDepthReached: seafloorDepth ?? (episodeId === 'bubble_net' ? 55 : 580),
     seafloorDepth,
     bathymetry: null,
     huntDuration: 6.5,
@@ -771,6 +812,107 @@ function updateEpisode(
 
   w.facing = 1;
   w.upsideDown = false;
+
+  if (ep.kind === 'bubble_net') {
+    const res = stepBubbleNetEpisode(ep, dt);
+
+    // Park unused hero diver offscreen (renderer hides hero during episodes)
+    w.x = -360;
+    w.depth = Math.max(0, ep.leadWhaleDepthM);
+    w.angle = 0;
+    w.swimFreq = 2.4;
+    const targetBpm = DIVER_SPECS.whale.computeTargetBpm(w.depth);
+    w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2);
+    w.lungVolume += (Math.max(0.18, 1 - w.depth / 80) - w.lungVolume) * Math.min(1, dt * 2);
+    w.oxygen = Math.max(58, 96 - (ep.elapsed / ep.duration) * 18);
+
+    // Emit rising Boyle's-Law bubbles along the spiraling ring during Ch 1 & early Ch 2
+    if (ep.chapter >= 1 && ep.curtainStrength > 0.12 && ep.leadWhaleDepthM > 1.5) {
+      const spawnProb = ep.curtainStrength * dt * 11;
+      if (rng() < spawnProb) {
+        const bx = ep.anchorX + Math.cos(ep.spiralAngleRad) * ep.spiralRadiusPx;
+        emitBubbles(s, bx, Math.max(1.5, ep.leadWhaleDepthM), 1, rng);
+      }
+      if (ep.chapter === 1 && rng() < ep.curtainStrength * dt * 4.5) {
+        const oppX = ep.anchorX + Math.cos(ep.spiralAngleRad + Math.PI) * (ep.spiralRadiusPx * 0.85);
+        emitBubbles(s, oppX, Math.max(4, ep.leadWhaleDepthM - 8), 1, rng);
+      }
+    }
+
+    // Herd swirling Antarctic krill inside the bubble curtain
+    for (const c of s.creatures) {
+      if (c.data.id === 'krill') {
+        const dx = applyBubbleNetHerding(c.x - ep.anchorX, ep.baitballRadiusPx, dt * 52);
+        c.x = ep.anchorX + dx;
+        const targetKrillD = ep.baitballDepthM + Math.sin(s.time * 1.9 + dx * 0.04) * 3.5;
+        c.depth += (targetKrillD - c.depth) * Math.min(1, dt * 2.2);
+      }
+    }
+
+    // Periodic cooperative chorus resonance during spiral bubble laying
+    runtime.episodeAudioTimer += dt;
+    if ((ep.chapter === 1 || ep.chapter === 2) && runtime.episodeAudioTimer >= 9.5) {
+      runtime.episodeAudioTimer = 0;
+      events.push({ kind: 'sound', sound: 'bubble_net_chorus' });
+    }
+
+    // 120 dB acoustic trumpet call pulse at start of Ch 2 Vertical Lunge
+    if (res.trumpetTriggered) {
+      s.sonarWaves.push({
+        x: ep.anchorX,
+        depth: Math.max(6, ep.leadWhaleDepthM),
+        angle: -Math.PI * 0.5,
+        radius: 16,
+        maxRadius: 260,
+        speed: 220,
+        isBuzz: true,
+      });
+      events.push({ kind: 'sound', sound: 'humpback_trumpet' });
+      addPopup(s, ep.anchorX, Math.max(6, ep.leadWhaleDepthM - 5), '120 dB Trumpet Call! 🎺', '#38bdf8');
+      emitSparkles(s, pxPerMeter, ep.anchorX, Math.max(6, ep.leadWhaleDepthM), '#7dd3fc', 16, rng);
+    }
+
+    // Synchronized surface breach splash & 15,000 gal engulf popup
+    if (res.breachedNow) {
+      emitSplash(s, pxPerMeter, ep.anchorX, 0.2, 28, rng);
+      events.push({ kind: 'sound', sound: 'splash' });
+      addPopup(s, ep.anchorX, 2, '15,000 Gal Lunge! 🐋', '#bae6fd');
+    }
+
+    // Pressurized seawater spray particles during submerged keratin baleen filtration
+    if (
+      ep.chapter === 3 &&
+      ep.baleenFilterPhase >= 0.12 &&
+      ep.baleenFilterPhase <= 0.94 &&
+      ep.leadWhaleDepthM > 8 &&
+      rng() < dt * 24
+    ) {
+      s.particles.push({
+        x: ep.anchorX + 34 + rng() * 58,
+        depth: ep.leadWhaleDepthM + 1.5 + rng() * 3.5,
+        vx: 28 + rng() * 52,
+        vDepth: 4 + rng() * 5.5,
+        r: 2.0 + rng() * 2.6,
+        color: rng() < 0.5 ? '#bae6fd' : '#e0f2fe',
+        life: 0.75 + rng() * 0.4,
+        maxLife: 1.15,
+        gravity: 3,
+        opacity: 0.78,
+        glow: false,
+      });
+    }
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    events.push({ kind: 'sync_mission_hud' });
+    if (res.justCompleted) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
 
   if (ep.kind === 'dvm') {
     const res = stepDvmEpisode(ep, dt);
@@ -2758,7 +2900,9 @@ export function stepSimulation(
           : state.episode.seafloorDepth - 38
         : state.episode.kind === 'dvm'
           ? Math.max(36, Math.min(545, state.episode.isolumeDepthM + 4))
-          : Math.min(2360, Math.max(2280, w.depth + 14))
+          : state.episode.kind === 'bubble_net'
+            ? Math.max(15, Math.min(34, state.episode.leadWhaleDepthM * 0.45 + 15))
+            : Math.min(2360, Math.max(2280, w.depth + 14))
     : Math.max(0, w.depth);
   state.cameraDepth += (targetCam - state.cameraDepth) * Math.min(1, dt * 4.5);
 

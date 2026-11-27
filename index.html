@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=33" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -90,6 +90,10 @@
           <button type="button" class="diver-seg-btn episode-seg-btn" data-episode="dvm" aria-pressed="false" title="Watch The Great Vertical Migration (E)">
             <span aria-hidden="true">🌌</span>
             <span>Night Wave</span>
+          </button>
+          <button type="button" class="diver-seg-btn episode-seg-btn" data-episode="bubble_net" aria-pressed="false" title="Watch Humpback Bubble-Net Feeding (E)">
+            <span aria-hidden="true">🫧</span>
+            <span>Bubble Net</span>
           </button>
         </div>
       </div>
@@ -497,9 +501,14 @@
                 <strong class="ep-title">The Great Vertical Migration</strong>
                 <span class="ep-sub">Surface predators snooze while Earth’s largest living wave rises under starlight—fooling sonar into a Phantom Seafloor!</span>
               </button>
-            </div>
-            <div class="ep-teaser">
-              Upcoming episode in archive: 🫧 Humpback Bubble-Net Feeding
+              <button type="button" class="episode-card" data-episode="bubble_net" aria-pressed="false">
+                <div class="ep-top">
+                  <span class="ep-emoji" aria-hidden="true">🫧</span>
+                  <span class="ep-pill">0–60 m • ~90 s</span>
+                </div>
+                <strong class="ep-title">Humpback Bubble-Net Feeding</strong>
+                <span class="ep-sub">Three cooperating humpbacks weave an expanding Boyle’s-Law bubble cage and fire a 120 dB trumpet call before the lead giant lunges skyward, submerges, and filters 15,000 gallons through keratin baleen!</span>
+              </button>
             </div>
           </div>
         </div>
@@ -632,6 +641,14 @@
                 </div>
                 <strong class="ep-title">The Great Vertical Migration</strong>
                 <span class="ep-sub">Surface predators snooze while Earth’s largest living wave rises under starlight—fooling sonar into a Phantom Seafloor!</span>
+              </button>
+              <button type="button" class="episode-card" data-episode="bubble_net" aria-pressed="false">
+                <div class="ep-top">
+                  <span class="ep-emoji" aria-hidden="true">🫧</span>
+                  <span class="ep-pill">0–60 m • ~90 s</span>
+                </div>
+                <strong class="ep-title">Humpback Bubble-Net Feeding</strong>
+                <span class="ep-sub">Three cooperating humpbacks weave an expanding Boyle’s-Law bubble cage and fire a 120 dB trumpet call before the lead giant lunges skyward, submerges, and filters 15,000 gallons through keratin baleen!</span>
               </button>
             </div>
           </div>
@@ -807,6 +824,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=51"></script>
+  <script type="module" src="dist/app.js?v=52"></script>
 </body>
 </html>

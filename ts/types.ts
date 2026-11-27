@@ -24,6 +24,10 @@ export type NarrationCueId =
   | 'dvm_ch1'
   | 'dvm_ch2'
   | 'dvm_ch3'
+  | 'bubble_net_ch0'
+  | 'bubble_net_ch1'
+  | 'bubble_net_ch2'
+  | 'bubble_net_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -61,10 +65,20 @@ export type HoveredTarget =
   | { kind: 'creature'; creatureId: string }
   | {
       kind: 'episode_feature';
-      featureId: 'brinicle_chimney' | 'black_smoker' | 'whalefall_reef' | 'dvm_layer';
+      featureId:
+        | 'brinicle_chimney'
+        | 'black_smoker'
+        | 'whalefall_reef'
+        | 'dvm_layer'
+        | 'bubble_net_pod';
     };
 
-export type RareEpisodeId = 'brinicle' | 'hydrothermal' | 'whalefall' | 'dvm';
+export type RareEpisodeId =
+  | 'brinicle'
+  | 'hydrothermal'
+  | 'whalefall'
+  | 'dvm'
+  | 'bubble_net';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -387,7 +401,56 @@ export interface DvmState {
   lastChapterAnnounced: number;
 }
 
-export type EpisodeState = BrinicleState | HydrothermalState | WhaleFallState | DvmState;
+export interface BubbleNetState {
+  kind: 'bubble_net';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  /** Depth (m) of the center of the swirling krill baitball. */
+  baitballDepthM: number;
+  /** Current horizontal half-width (px) of the krill baitball as it compresses. */
+  baitballRadiusPx: number;
+  /** Lead humpback spiral phase (radians) around the baitball perimeter. */
+  spiralAngleRad: number;
+  /** Lead humpback current depth (m) during spiral dive, curtain & vertical lunge. */
+  leadWhaleDepthM: number;
+  /** Horizontal half-width (px) of the spiraling bubble-net ring. */
+  spiralRadiusPx: number;
+  /** Flanking pair depth (m) beneath the baitball before/during the synchronous lunge. */
+  flankerDepthM: number;
+  /** Rising Boyle's-Law bubble curtain intensity (0..1). */
+  curtainStrength: number;
+  /** 120 dB acoustic trumpet call pulse intensity (0..1) and countdown (s). */
+  trumpetPulse: number;
+  trumpetCooldown: number;
+  /** Vertical lunge progress (0 = underwater, 1 = full surface breach eruption). */
+  lungeProgress: number;
+  /** Ventral throat pouch expansion (0 = sleek, 1 = 15,000-gal engulfed accordion). */
+  throatExpansion: number;
+  /** Articulated lower mandible lunge gape (0 = clamped shut, 1 = ~80 deg scoop open). */
+  jawGape: number;
+  /** Muscular tongue upward press progress during underwater filtration (0 = flat, 1 = full press). */
+  tonguePress: number;
+  /** Fraction (0..1) of the krill baitball engulfed & held inside the mouth/baleen sieve. */
+  krillInPouch: number;
+  /** Keratin baleen tongue-press filtration progress (0..1 in Ch 3). */
+  baleenFilterPhase: number;
+  /** Boyle's-Law volume expansion factor from release depth (~50 m -> surface = ~6.0x). */
+  boyleExpansionFactor: number;
+  /** Phase label for HUD readout. */
+  phaseLabel: string;
+  localTempC: number;
+  lastChapterAnnounced: number;
+}
+
+export type EpisodeState =
+  | BrinicleState
+  | HydrothermalState
+  | WhaleFallState
+  | DvmState
+  | BubbleNetState;
 
 export interface SonarWave {
   x: number;

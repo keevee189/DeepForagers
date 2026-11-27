@@ -118,6 +118,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'hydrothermal',
   'whalefall',
   'dvm',
+  'bubble_net',
 ]);
 
 /**
@@ -164,7 +165,9 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
           ? 'Abyssal Whale Fall'
           : snapshot.episodeKind === 'dvm'
             ? 'The Great Vertical Migration'
-            : 'Black Smokers & Yeti Crabs';
+            : snapshot.episodeKind === 'bubble_net'
+              ? 'Humpback Bubble-Net Feeding'
+              : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -227,6 +230,14 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'bubble_net_pod') {
+    return [
+      'How does Boyle’s Law turn rising air into a net?',
+      'Why do humpbacks emit a 120 dB trumpet call?',
+      'How do accordion pleats and keratin baleen filter 15,000 gallons?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
     if (snapshot.episodeKind === 'brinicle') {
       return [
@@ -254,6 +265,13 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'Why do billions of animals rise to the surface at night?',
         'How does the Phantom Seafloor trick sonar?',
         'Which polar predators sleep at night and how?',
+      ];
+    }
+    if (snapshot.episodeKind === 'bubble_net') {
+      return [
+        'Why does a rising spiral of bubbles expand by 6×?',
+        'How do three humpbacks coordinate a blind vertical lunge?',
+        'What are accordion throat pleats and keratin baleen made of?',
       ];
     }
     if (snapshot.phase.toUpperCase().includes('SLEEP')) {

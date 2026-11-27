@@ -111,7 +111,9 @@ import {
 } from '../ts/steering.js';
 import {
   EPISODE_CATALOG,
+  applyBubbleNetHerding,
   computeBrineDensityExcess,
+  computeBubbleExpansionRadius,
   computeDiveProgress,
   computeDvmCounterIllumination,
   computeEpisodeProgress,
@@ -120,12 +122,14 @@ import {
   computeVentThermalProfile,
   computeWaterBoilingPoint,
   createBrinicleEpisodeState,
+  createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createWhaleFallEpisodeState,
   getEpisodeHazard,
   maybePickRareEpisode,
   stepBrinicleEpisode,
+  stepBubbleNetEpisode,
   stepDvmEpisode,
   stepHydrothermalEpisode,
   stepWhaleFallEpisode,
@@ -640,6 +644,8 @@ describe('Audio Resilience Outside Browser DOM', () => {
       audio.playFrostShimmer();
       audio.playVentRumble();
       audio.playMineralShimmer();
+      audio.playHumpbackTrumpet();
+      audio.playBubbleNetChorus();
     });
   });
 
@@ -1386,6 +1392,11 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
       maybePickRareEpisode('whale', () => (whaleRoll++ === 0 ? 0.05 : 0.8)),
       'hydrothermal'
     );
+    let bubbleRoll = 0;
+    assert.equal(
+      maybePickRareEpisode('whale', () => (bubbleRoll++ === 0 ? 0.05 : 0.5)),
+      'bubble_net'
+    );
     assert.equal(maybePickRareEpisode('narwhal', () => 0.01), null);
     assert.equal(maybePickRareEpisode('weddell', () => 0.2), null);
   });
@@ -1471,12 +1482,77 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
     assert.ok(ep.isolumeDepthM > 500, 'Expected living wave to retreat back past 500 m at dawn');
   });
 
-  it('computes clamped 0..100% episode progress and ordered chapter ticks across all 4 episodes', () => {
+  it('models Humpback Bubble-Net Feeding Boyle bubble expansion, krill herding, trumpet call, surface breach & baleen filter', () => {
+    const deepR = computeBubbleExpansionRadius(2.0, 50, 50);
+    const midR = computeBubbleExpansionRadius(2.0, 50, 20);
+    const surfR = computeBubbleExpansionRadius(2.0, 50, 0);
+    assert.equal(deepR, 2.0);
+    assert.ok(midR > deepR && surfR > midR, `Expected monotonic Boyle expansion: ${deepR} -> ${midR} -> ${surfR}`);
+    assert.ok(Math.abs(surfR - 2 * Math.cbrt(6)) < 0.01);
+
+    assert.equal(applyBubbleNetHerding(30, 80, 12), 30);
+    assert.equal(applyBubbleNetHerding(120, 80, 12), 108);
+    assert.equal(applyBubbleNetHerding(-120, 80, 12), -108);
+
+    const ep = createBubbleNetEpisodeState(640);
+    assert.equal(ep.chapter, 0);
+    assert.equal(getEpisodeHazard(ep), null);
+    assert.equal(EPISODE_CATALOG.bubble_net.chapters.length, 4);
+
+    let sawTrumpet = false;
+    let sawBreach = false;
+    let maxThroat = 0;
+    let maxJawGape = 0;
+    let maxKrillInPouch = 0;
+    let maxSubmergedFilterDepth = 0;
+    let maxTonguePress = 0;
+    let jawGapeDuringFilter = 0;
+    let minFlankerDepthInAction = Infinity;
+    let minRadiusPx = ep.baitballRadiusPx;
+    for (let sec = 0; sec < 90; sec++) {
+      const res = stepBubbleNetEpisode(ep, 1.0);
+      if (res.trumpetTriggered) sawTrumpet = true;
+      if (res.breachedNow) sawBreach = true;
+      maxThroat = Math.max(maxThroat, ep.throatExpansion);
+      maxJawGape = Math.max(maxJawGape, ep.jawGape);
+      maxKrillInPouch = Math.max(maxKrillInPouch, ep.krillInPouch);
+      minRadiusPx = Math.min(minRadiusPx, ep.baitballRadiusPx);
+      const chapterNow: number = ep.chapter;
+      if (chapterNow >= 2) {
+        minFlankerDepthInAction = Math.min(minFlankerDepthInAction, ep.flankerDepthM);
+      }
+      if (chapterNow === 3) {
+        maxSubmergedFilterDepth = Math.max(maxSubmergedFilterDepth, ep.leadWhaleDepthM);
+        maxTonguePress = Math.max(maxTonguePress, ep.tonguePress);
+        if (ep.baleenFilterPhase >= 0.15) {
+          jawGapeDuringFilter = Math.max(jawGapeDuringFilter, ep.jawGape);
+        }
+      }
+    }
+
+    assert.equal(sawTrumpet, true, 'Expected 120 dB trumpet trigger in Ch 2');
+    assert.equal(sawBreach, true, 'Expected synchronized vertical breach through 0 m');
+    assert.ok(maxThroat >= 0.95, `Expected full 15k gal throat expansion, got ${maxThroat}`);
+    assert.ok(maxJawGape >= 0.95, `Expected full ~80° scoop jaw gape, got ${maxJawGape}`);
+    assert.ok(maxKrillInPouch >= 0.98, `Expected full krill engulfment, got ${maxKrillInPouch}`);
+    assert.ok(maxSubmergedFilterDepth >= 18, `Expected submerged filtration >= 18 m, got ${maxSubmergedFilterDepth}`);
+    assert.ok(maxTonguePress >= 0.9, `Expected full tongue press filtration, got ${maxTonguePress}`);
+    assert.equal(jawGapeDuringFilter, 0, 'Expected jaw clamped shut while filtering water out');
+    assert.ok(ep.throatExpansion <= 0.1, `Expected throat pouch to drain flat after filter, got ${ep.throatExpansion}`);
+    assert.ok(minFlankerDepthInAction >= 32, `Expected pod mates to guard net floor >= 32 m, got ${minFlankerDepthInAction}`);
+    assert.ok(minRadiusPx <= 30, `Expected krill baitball to compress tightly, got ${minRadiusPx}`);
+    assert.equal(ep.completed, true);
+    assert.equal(ep.chapter, 3);
+    assert.equal(ep.baleenFilterPhase, 1);
+  });
+
+  it('computes clamped 0..100% episode progress and ordered chapter ticks across all 5 episodes', () => {
     const cases = [
       { create: createBrinicleEpisodeState(500, 85), expectedTicks: [21.95, 53.66, 75.61] },
       { create: createHydrothermalEpisodeState(900, 2400), expectedTicks: [19.05, 45.24, 76.19] },
       { create: createWhaleFallEpisodeState(600, 2200), expectedTicks: [25, 50, 75] },
       { create: createDvmEpisodeState(640), expectedTicks: [22, 50, 78] },
+      { create: createBubbleNetEpisodeState(640), expectedTicks: [24.44, 55.56, 82.22] },
     ] as const;
 
     for (const { create, expectedTicks } of cases) {
@@ -2801,6 +2877,16 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
     );
     // Hero diver is hidden during Rare Ocean Episodes so empty water does not hit-test the off-stage hero
     assert.equal(hitTestScene(whaleFallState, 640, VH * 0.5, VW, VH), null);
+
+    const bubbleEp = createBubbleNetEpisodeState(900);
+    const bubbleState = makeHitTestState({
+      cameraDepth: 24,
+      episode: bubbleEp,
+    });
+    assert.deepEqual(
+      hitTestScene(bubbleState, 900, depthToScreenY(18, 24, 4.5, VH), VW, VH),
+      { kind: 'episode_feature', featureId: 'bubble_net_pod' }
+    );
   });
 
   it('inverse-scales 2x X-Ray strokes and places inspect badge cleanly below lowest organ pill', () => {

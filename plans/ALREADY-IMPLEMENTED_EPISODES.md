@@ -103,6 +103,21 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ---
 
+### Episode 5: Humpback Whale Bubble-Net Feeding — *An Acoustic Trap Made of Air*
+
+#### Concept & Living Physics Beats
+- **4-Chapter Arc (`0–60 m`, ~90 s, 3-Whale Cooperative Pod)**: Models the Antarctic Peninsula krill-feeding collaboration (`Spiral Dive → Bubble Curtain → Vertical Lunge → Baleen Filter`), hiding the unrelated Hero Diver while rendering three distinct Humpback Whales (*Megaptera novaeangliae*) with knobby rostrum tubercles, long white-underside scalloped pectoral flippers, and expandable ventral pleats.
+- **Boyle’s Law Spiral Net & Krill Herding**: Air released at ~52 m expands by Boyle’s Law ($r \propto (1 + d/10)^{-1/3}$, ~6× volume gain by `0 m`) inside a 2.5D depth-sorted cylinder curtain while `applyBubbleNetHerding` compacts the Antarctic krill baitball inward.
+- **120 dB Trumpet Call, Unison Lunge & Live Baleen X-Ray**: In Ch 2, a Web Audio trumpet blast (`playHumpbackTrumpet`) & rising shockwave pin the krill before all three 40-ton whales rocket vertically through `0 m` waves in unison (`playSplash`), inflating accordion throat pleats to engulf ~15,000 gallons—followed by Live Baleen X-Ray (`X`) inspection of translucent keratin comb plates and tongue press-out filtration in Ch 3.
+
+#### Implemented In
+- Pure Boyle expansion, krill herding & 4-chapter state machine: [`ts/types.ts`](file:///home/antigravity_users/work/DeepForagers/ts/types.ts), [`ts/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts) (`computeBubbleExpansionRadius`, `applyBubbleNetHerding`, `createBubbleNetEpisodeState`, `stepBubbleNetEpisode`)
+- 2.5D pod choreography, humpback anatomy & Live Baleen X-Ray: [`ts/render/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/episodes.ts) (`drawBubbleNetEpisode`), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts) (`bubble_net_pod` hit-test & portrait)
+- Acoustic trumpet/chorus Web Audio, narration cues, Gemini context & UI: [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts), [`ts/audio.ts`](file:///home/antigravity_users/work/DeepForagers/ts/audio.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/content.ts`](file:///home/antigravity_users/work/DeepForagers/ts/content.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css)
+- Unit, trajectory & chat tests: [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts), [`tests/trajectory.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/trajectory.test.ts), [`tests/chat.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/chat.test.ts)
+
+---
+
 ### Idea 5: Structured Gemini Sidekick Responses (Brief Scene Intro + Direct Answer) & Smooth Read Aloud
 
 #### Concept & UX Flow
