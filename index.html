@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="styles.css?v=42" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -427,6 +427,17 @@
             Choose a polar deep-diving champion—from Southern Ocean titans to the Arctic Narwhal—and plunge beneath the sea ice.
           </p>
         </div>
+        <button
+          type="button"
+          class="story-archive-btn"
+          id="btn-story-archive"
+          aria-label="Open Dive Story Archive"
+          title="View turn-by-turn dive story &amp; chat with Gemini"
+          disabled
+        >
+          <span class="story-archive-icon" id="story-archive-icon" aria-hidden="true"></span>
+          <span class="story-archive-count" id="story-archive-count">0</span>
+        </button>
       </div>
     </section>
 
@@ -876,6 +887,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=56"></script>
+  <script type="module" src="dist/app.js?v=59"></script>
 </body>
 </html>

@@ -37,7 +37,11 @@ import {
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer, hitTestScene } from './renderer.js';
 import { fetchChatHealth } from './chatClient.js';
-import type { ChatScreenshot } from './chatContext.js';
+import {
+  USER_SETTINGS_STORAGE_KEY,
+  parseUserSettings,
+  type ChatScreenshot,
+} from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import {
   addPopup,
@@ -230,7 +234,7 @@ export class DeepForagersApp {
     };
 
     this.dom = this._cacheDOM();
-    this.hud = new HudController(this.dom);
+    this.hud = new HudController(this.dom, () => this._buildStoryBeatMeta());
     this.overlays = new OverlaysController(this.dom, {
       getState: () => this.state,
       renderEntityPortrait: (canvas, target) => this.renderer.renderEntityPortrait(canvas, target),
@@ -258,6 +262,7 @@ export class DeepForagersApp {
       scheduleAppReload: () => this._scheduleAppReload(),
     });
     this._initControlIcons();
+    this._initSavedSettings();
     this._syncXrayButton();
     this._syncSettingsBadge();
     this.overlays.initGeminiFontSize();
@@ -328,6 +333,9 @@ export class DeepForagersApp {
       storyPhase: requireElement('story-phase'),
       storyTitle: requireElement('story-title'),
       storyText: requireElement('story-text'),
+      btnStoryArchive: requireElement<HTMLButtonElement>('btn-story-archive'),
+      storyArchiveIcon: requireElement('story-archive-icon'),
+      storyArchiveCount: requireElement('story-archive-count'),
       spottedCount: requireElement('spotted-count'),
       welcomeOverlay: requireElement('welcome-overlay'),
       completeOverlay: requireElement('complete-overlay'),
@@ -423,6 +431,7 @@ export class DeepForagersApp {
     this.dom.playPauseIcon.innerHTML = iconHtml('pause');
     this.dom.xrayIcon.innerHTML = iconHtml('xray');
     this.dom.settingsIcon.innerHTML = iconHtml('settings');
+    this.dom.storyArchiveIcon.innerHTML = iconHtml('archive', 'icon-xs');
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
     this.dom.narratorIcon.innerHTML = iconHtml('mic');
     this.dom.cinemaIcon.innerHTML = iconHtml('eyeOff');
@@ -664,6 +673,12 @@ export class DeepForagersApp {
       this.overlays.openGeminiDrawer(undefined, this._buildLiveSceneFactData());
     });
 
+    this.dom.btnStoryArchive.addEventListener('click', () => {
+      const log = this.hud.getFullStoryLog();
+      if (log.length === 0) return;
+      this.overlays.openStoryLogDrawer(log, this._buildStoryLogFactData());
+    });
+
     this.dom.btnBrand.addEventListener('click', () => {
       this.audio.init();
       this._setSettingsOpen(false);
@@ -729,29 +744,18 @@ export class DeepForagersApp {
         }
       }
       this._syncXrayButton();
+      this._persistUserSettings();
       this._markDirty(false);
     });
 
     this.dom.btnSound.addEventListener('click', () => {
       this.audio.init();
-      const next = !this.audio.enabled;
-      this.audio.setEnabled(next);
-      this.dom.soundIcon.innerHTML = iconHtml(next ? 'volume2' : 'volumeX');
-      this.dom.btnSound.classList.toggle('is-on', next);
-      this.dom.btnSound.classList.toggle('muted-toggle', !next);
-      this.dom.btnSound.setAttribute('aria-checked', String(next));
-      this._syncSettingsBadge();
+      this._applySoundEnabled(!this.audio.enabled, true);
     });
 
     this.dom.btnNarrator.addEventListener('click', () => {
       this.audio.init();
-      const next = !this.narrator.enabled;
-      this.narrator.setEnabled(next);
-      this.dom.narratorIcon.innerHTML = iconHtml(next ? 'mic' : 'micOff');
-      this.dom.btnNarrator.classList.toggle('is-on', next);
-      this.dom.btnNarrator.classList.toggle('muted-toggle', !next);
-      this.dom.btnNarrator.setAttribute('aria-checked', String(next));
-      this._syncSettingsBadge();
+      this._applyNarratorEnabled(!this.narrator.enabled, true);
     });
 
     this.dom.btnCinema.addEventListener('click', () => {
@@ -1013,6 +1017,64 @@ export class DeepForagersApp {
     this.dom.appRoot.classList.toggle('settings-open', open);
   }
 
+  /** Restores saved playback speed, audio, narrator, and X-Ray preferences from `localStorage`. */
+  private _initSavedSettings(): void {
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(USER_SETTINGS_STORAGE_KEY);
+    } catch {
+      raw = null;
+    }
+    const saved = parseUserSettings(raw);
+    this._setSpeed(saved.speed, false);
+    this._applySoundEnabled(saved.sound, false);
+    this._applyNarratorEnabled(saved.narrator, false);
+    this.state.xrayMode = saved.xray;
+  }
+
+  /** Persists current playback speed, audio, narrator, and X-Ray preferences to `localStorage`. */
+  private _persistUserSettings(): void {
+    try {
+      window.localStorage.setItem(
+        USER_SETTINGS_STORAGE_KEY,
+        JSON.stringify({
+          speed: this.speedMultiplier,
+          sound: this.audio.enabled,
+          narrator: this.narrator.enabled,
+          xray: this.state.xrayMode,
+        })
+      );
+    } catch {
+      // Ignore storage restrictions in private browsing modes
+    }
+  }
+
+  /** Updates Ocean & Sonar Audio state, switch visuals, badge, and optional `localStorage` persistence. */
+  private _applySoundEnabled(enabled: boolean, persist: boolean): void {
+    this.audio.setEnabled(enabled);
+    this.dom.soundIcon.innerHTML = iconHtml(enabled ? 'volume2' : 'volumeX');
+    this.dom.btnSound.classList.toggle('is-on', enabled);
+    this.dom.btnSound.classList.toggle('muted-toggle', !enabled);
+    this.dom.btnSound.setAttribute('aria-checked', String(enabled));
+    this._syncSettingsBadge();
+    if (persist) {
+      this._persistUserSettings();
+    }
+  }
+
+  /** Updates Documentary Voiceover state, switch visuals, badge, and optional `localStorage` persistence. */
+  private _applyNarratorEnabled(enabled: boolean, persist: boolean): void {
+    this.narrator.setEnabled(enabled);
+    this.dom.narratorIcon.innerHTML = iconHtml(enabled ? 'mic' : 'micOff');
+    this.dom.btnNarrator.classList.toggle('is-on', enabled);
+    this.dom.btnNarrator.classList.toggle('muted-toggle', !enabled);
+    this.dom.btnNarrator.setAttribute('aria-checked', String(enabled));
+    this._syncSettingsBadge();
+    if (persist) {
+      this._persistUserSettings();
+    }
+  }
+
   /** Lights up the status dot on the Settings gear when speed, audio, or narrator differs from defaults. */
   private _syncSettingsBadge(): void {
     const isCustom =
@@ -1021,7 +1083,7 @@ export class DeepForagersApp {
   }
 
   /** Applies a playback speed (`0.5`, `1`, `1.5`, or `2`) and synchronizes the segmented selector and badge. */
-  private _setSpeed(speed: number): void {
+  private _setSpeed(speed: number, persist = true): void {
     const idx = this.speeds.indexOf(speed);
     this.speedIdx = idx >= 0 ? idx : 1;
     this.speedMultiplier = this.speeds[this.speedIdx]!;
@@ -1034,6 +1096,9 @@ export class DeepForagersApp {
       this.narrator.stop();
     }
     this._syncSettingsBadge();
+    if (persist) {
+      this._persistUserSettings();
+    }
   }
 
   /** Toggles the keyboard shortcuts popover and synchronizes its `aria-expanded` attribute. */
@@ -1232,6 +1297,7 @@ export class DeepForagersApp {
     const s = this.state;
 
     this.hud.resetTripProgress();
+    this.hud.resetStoryArchive();
     s.episode = null;
     this._syncTopSwitcher(null);
     s.diver = diver;
@@ -1375,6 +1441,7 @@ export class DeepForagersApp {
     this._syncTopSwitcher(episodeId);
 
     this.hud.resetTripProgress();
+    this.hud.resetStoryArchive();
     s.hoveredTarget = null;
     this.canvas.classList.remove('can-click');
 
@@ -2033,6 +2100,74 @@ export class DeepForagersApp {
     }
   }
 
+  /** Captures conditional start-time metadata for the current Story Dock beat (vitals only on diver trips). */
+  private _buildStoryBeatMeta(): import('./ui/controllers.js').StoryBeatMeta {
+    const s = this.state;
+    if (s.episode) {
+      const ep = s.episode;
+      const chNum = ep.chapter + 1;
+      if (ep.kind === 'whalefall') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.timeLapseLabel}`,
+          depthMeters: Math.max(0, Math.round(ep.carcassDepth)),
+        };
+      }
+      if (ep.kind === 'dvm') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.timeOfDayLabel}`,
+          depthMeters: Math.max(0, Math.round(ep.isolumeDepthM)),
+        };
+      }
+      if (ep.kind === 'brinicle') {
+        return {
+          timeLabel: `Ch ${chNum}/4`,
+          depthMeters: Math.max(0, Math.round(ep.shelfDepth)),
+        };
+      }
+      if (ep.kind === 'bubble_net') {
+        return {
+          timeLabel: `Ch ${chNum}/4`,
+          depthMeters: Math.max(0, Math.round(ep.leadWhaleDepthM)),
+        };
+      }
+      return {
+        timeLabel: `Ch ${chNum}/4`,
+        depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
+      };
+    }
+
+    return {
+      timeLabel: `${Math.round(s.diveElapsedMinutes)} min`,
+      depthMeters: Math.max(0, Math.round(s.whale.depth)),
+      oxygenPct: Math.max(0, Math.min(100, Math.round(s.whale.oxygen))),
+      bpm: Math.max(0, Math.round(s.whale.bpm)),
+    };
+  }
+
+  /** Builds a `story_log` `FactPopupData` descriptor for opening the Dive Story Archive in the Gemini corner. */
+  private _buildStoryLogFactData(): import('./ui/controllers.js').FactPopupData {
+    const base = this._buildLiveSceneFactData();
+    const s = this.state;
+    if (s.episode) {
+      const epMeta = EPISODE_CATALOG[s.episode.kind];
+      return {
+        ...base,
+        entityKind: 'story_log',
+        entityId: `story_log_${s.episode.kind}`,
+        name: `${epMeta.title} — Story Log`,
+        depthLabel: 'Rare Ocean Episode',
+      };
+    }
+    const spec = getDiverSpec(s.diver);
+    return {
+      ...base,
+      entityKind: 'story_log',
+      entityId: `story_log_${s.diver}`,
+      name: `${spec.bioCard.name} — Dive Story`,
+      depthLabel: `Trip #${this.tripNumber}`,
+    };
+  }
+
   /** Builds a live-scene `FactPopupData` snapshot for the bottom-right Gemini button. */
   private _buildLiveSceneFactData(): import('./ui/controllers.js').FactPopupData {
     const s = this.state;
@@ -2281,7 +2416,7 @@ export class DeepForagersApp {
       if (this.storyRevertTimer <= 0 && this.lastMainStory) {
         this.storyRevertTimer = 0;
         const main = this.lastMainStory;
-        this.hud.setStory(main.icon, main.phase, main.title, main.text);
+        this.hud.setStory(main.icon, main.phase, main.title, main.text, { isRestore: true });
       }
     }
     const events = stepSimulation(
@@ -2324,7 +2459,7 @@ export class DeepForagersApp {
           this.hud.syncSpotlightUI(this.state);
           if (ev.restoreMainStory && this.lastMainStory) {
             const main = this.lastMainStory;
-            this.hud.setStory(main.icon, main.phase, main.title, main.text);
+            this.hud.setStory(main.icon, main.phase, main.title, main.text, { isRestore: true });
           }
           break;
         case 'narrate':

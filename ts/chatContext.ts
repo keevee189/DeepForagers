@@ -7,7 +7,18 @@
 import { DIVER_SPECS, VALID_DIVER_SPECIES } from './divers.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
-export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature' | 'scene';
+export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature' | 'scene' | 'story_log';
+
+export interface StoryLogEntry {
+  icon?: string;
+  timeLabel: string;
+  title: string;
+  text: string;
+  phase?: string;
+  depthMeters?: number;
+  oxygenPct?: number;
+  bpm?: number;
+}
 
 export interface ChatEntitySnapshot {
   entityKind: ChatEntityKind;
@@ -41,6 +52,7 @@ export interface ChatRequestPayload {
   snapshot: ChatEntitySnapshot;
   previousInteractionId?: string;
   screenshot?: ChatScreenshot;
+  storyLog?: StoryLogEntry[];
 }
 
 export type ValidationResult =
@@ -58,6 +70,7 @@ export const DEFAULT_FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const MAX_QUESTION_LENGTH = 600;
 export const MAX_SCREENSHOT_BASE64_LENGTH = 160_000;
 export const MAX_BODY_BYTES = 196_608;
+export const MAX_STORY_LOG_ENTRIES = 30;
 
 export interface ModelGenerationConfig {
   thinking_level: 'minimal' | 'low';
@@ -111,6 +124,7 @@ const VALID_ENTITY_KINDS: ReadonlySet<string> = new Set([
   'creature',
   'episode_feature',
   'scene',
+  'story_log',
 ]);
 
 const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
@@ -122,11 +136,21 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Formats the live DeepForagers scene & clicked entity into an information-dense, grounded system instruction.
+ * Formats the live DeepForagers scene & clicked entity (and optional turn-by-turn dive story log)
+ * into an information-dense, grounded system instruction.
  */
-export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
+export function buildSystemInstruction(
+  snapshot: ChatEntitySnapshot,
+  storyLog?: readonly StoryLogEntry[]
+): string {
   const diverSpec = DIVER_SPECS[snapshot.activeDiver];
   const diverName = diverSpec?.chatLabel ?? snapshot.activeDiver;
+  const headerLabel =
+    snapshot.entityKind === 'story_log'
+      ? 'DIVE STORY DEBRIEF SESSION:'
+      : snapshot.entityKind === 'scene'
+        ? 'CURRENT LIVE OCEAN SCENE:'
+        : 'CURRENT CLICKED SUBJECT:';
   const lines: string[] = [
     'You are the Gemini Marine Guide inside DeepForagers, an interactive polar ocean exhibit for curious explorers, students, and families.',
     '',
@@ -137,7 +161,7 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
     '4. Anchor your explanation to the live telemetry and scene on screen right now (depth, pressure, temperature, dive phase, X-Ray physiology, or rare episode) whenever relevant. If a live canvas screenshot is attached, use it to identify visual features the user asks about (such as seafloor glass sponges, sonar arcs, X-Ray organs, or silhouettes), while relying on the telemetry below for exact numbers.',
     '5. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.',
     '',
-    snapshot.entityKind === 'scene' ? 'CURRENT LIVE OCEAN SCENE:' : 'CURRENT CLICKED SUBJECT:',
+    headerLabel,
     `- Name: ${snapshot.name} (${snapshot.entityKind}, id=${snapshot.entityId})`,
     `- Habitat / Zone: ${snapshot.depthLabel}`,
     `- Exhibit Notes: ${snapshot.description}`,
@@ -191,6 +215,30 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
     );
   }
 
+  if (storyLog && storyLog.length > 0) {
+    lines.push(
+      '',
+      'DIVE STORY LOG (CHRONOLOGICAL — TURN BY TURN):',
+      'The user is reviewing this exact sequence of story beats from the current trip. Reference specific timestamps, depths, vitals, and causal connections across beats when answering:'
+    );
+    storyLog.slice(-MAX_STORY_LOG_ENTRIES).forEach((entry, idx) => {
+      const metaParts: string[] = [entry.timeLabel];
+      if (entry.depthMeters !== undefined) {
+        metaParts.push(`Depth: ${entry.depthMeters} m`);
+      }
+      if (entry.oxygenPct !== undefined) {
+        metaParts.push(`O₂: ${entry.oxygenPct}%`);
+      }
+      if (entry.bpm !== undefined) {
+        metaParts.push(`Heart Rate: ${entry.bpm} bpm`);
+      }
+      if (entry.phase) {
+        metaParts.push(`Phase: ${entry.phase}`);
+      }
+      lines.push(`${idx + 1}. [${metaParts.join(' | ')}] ${entry.title} — ${entry.text}`);
+    });
+  }
+
   return lines.join('\n');
 }
 
@@ -198,6 +246,21 @@ export function buildSystemInstruction(snapshot: ChatEntitySnapshot): string {
  * Returns 3 tailored one-tap starter questions for the clicked creature, diver, prey, or episode phenomenon.
  */
 export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string, string, string] {
+  if (snapshot.entityKind === 'story_log') {
+    if (snapshot.episodeKind) {
+      return [
+        'Summarize the full story of this episode!',
+        'Why did these events unfold in this order?',
+        'What was the most extreme physics moment here?',
+      ];
+    }
+    return [
+      'Summarize this dive story from start to finish!',
+      'How did depth, O₂, and heart rate change together?',
+      'Which adaptation saved the diver the most energy?',
+    ];
+  }
+
   if (snapshot.entityId === 'black_smoker') {
     return [
       "Why doesn't 380°C water boil down here?",
@@ -516,12 +579,56 @@ export function validateChatRequest(raw: unknown): ValidationResult {
     screenshot = { data: cleanData, mimeType: mime };
   }
 
+  let storyLog: StoryLogEntry[] | undefined;
+  if (record.storyLog !== undefined && record.storyLog !== null) {
+    if (!Array.isArray(record.storyLog)) {
+      return { ok: false, error: 'storyLog must be an array.' };
+    }
+    const sanitizedLog: StoryLogEntry[] = [];
+    const sliced = record.storyLog.slice(-MAX_STORY_LOG_ENTRIES);
+    for (const rawEntry of sliced) {
+      if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) {
+        return { ok: false, error: 'Each storyLog entry must be an object.' };
+      }
+      const entryObj = rawEntry as Record<string, unknown>;
+      const timeLabel = readBoundedString(entryObj, 'timeLabel', 80);
+      const title = readBoundedString(entryObj, 'title', 160);
+      const text = readBoundedString(entryObj, 'text', 500);
+      if (!timeLabel || !title || !text) {
+        return { ok: false, error: 'Each storyLog entry requires timeLabel, title, and text.' };
+      }
+      const cleanEntry: StoryLogEntry = { timeLabel, title, text };
+      const iconStr = readBoundedString(entryObj, 'icon', 16);
+      if (iconStr) {
+        cleanEntry.icon = iconStr;
+      }
+      const phaseStr = readBoundedString(entryObj, 'phase', 80);
+      if (phaseStr) {
+        cleanEntry.phase = phaseStr;
+      }
+      if (typeof entryObj.depthMeters === 'number' && Number.isFinite(entryObj.depthMeters)) {
+        cleanEntry.depthMeters = Math.max(0, Math.round(entryObj.depthMeters));
+      }
+      if (typeof entryObj.oxygenPct === 'number' && Number.isFinite(entryObj.oxygenPct)) {
+        cleanEntry.oxygenPct = Math.max(0, Math.min(100, Math.round(entryObj.oxygenPct)));
+      }
+      if (typeof entryObj.bpm === 'number' && Number.isFinite(entryObj.bpm)) {
+        cleanEntry.bpm = Math.max(0, Math.min(240, Math.round(entryObj.bpm)));
+      }
+      sanitizedLog.push(cleanEntry);
+    }
+    if (sanitizedLog.length > 0) {
+      storyLog = sanitizedLog;
+    }
+  }
+
   return {
     ok: true,
     data: {
       question,
       previousInteractionId,
       ...(screenshot ? { screenshot } : {}),
+      ...(storyLog ? { storyLog } : {}),
       snapshot: validatedSnapshot,
     },
   };
@@ -712,4 +819,93 @@ export type GeminiChatFontSize = 11 | 12;
 /** Coerces persisted font-size preferences to a valid `GeminiChatFontSize` (`11pt` or `12pt`). */
 export function normalizeGeminiFontSize(value: unknown): GeminiChatFontSize {
   return value === 12 || value === '12' ? 12 : 11;
+}
+
+export const USER_SETTINGS_STORAGE_KEY = 'deepforagers.settings';
+export const VALID_PLAYBACK_SPEEDS = [0.5, 1, 1.5, 2] as const;
+export type PlaybackSpeed = (typeof VALID_PLAYBACK_SPEEDS)[number];
+
+export interface UserSettings {
+  speed: PlaybackSpeed;
+  sound: boolean;
+  narrator: boolean;
+  xray: boolean;
+}
+
+export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = {
+  speed: 1,
+  sound: true,
+  narrator: true,
+  xray: true,
+};
+
+/**
+ * Parses and validates persisted user settings JSON from `localStorage`,
+ * falling back cleanly to `DEFAULT_USER_SETTINGS` on missing, invalid, or corrupted data.
+ */
+export function parseUserSettings(raw: string | null | undefined): UserSettings {
+  const defaults: UserSettings = { ...DEFAULT_USER_SETTINGS };
+  if (!raw || typeof raw !== 'string') return defaults;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return defaults;
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return defaults;
+  }
+
+  const obj = parsed as Record<string, unknown>;
+  const speed =
+    typeof obj.speed === 'number' &&
+    (VALID_PLAYBACK_SPEEDS as readonly number[]).includes(obj.speed)
+      ? (obj.speed as PlaybackSpeed)
+      : defaults.speed;
+
+  return {
+    speed,
+    sound: typeof obj.sound === 'boolean' ? obj.sound : defaults.sound,
+    narrator: typeof obj.narrator === 'boolean' ? obj.narrator : defaults.narrator,
+    xray: typeof obj.xray === 'boolean' ? obj.xray : defaults.xray,
+  };
+}
+
+/**
+ * Formats compact Row 1 telemetry tokens for a Story Log entry, omitting unavailable vitals.
+ * Example (Diver): `4 min · 185 m · O₂ 88% · 12 bpm`
+ * Example (Episode with depth): `Ch 2/4 · 2,400 m`
+ */
+export function formatStoryEntryMeta(entry: StoryLogEntry): string {
+  const parts: string[] = [entry.timeLabel];
+  if (entry.depthMeters !== undefined) {
+    parts.push(`${entry.depthMeters.toLocaleString('en-US')} m`);
+  }
+  if (entry.oxygenPct !== undefined) {
+    parts.push(`O₂ ${entry.oxygenPct}%`);
+  }
+  if (entry.bpm !== undefined) {
+    parts.push(`${entry.bpm} bpm`);
+  }
+  return parts.join(' · ');
+}
+
+/**
+ * Pure deduplication & revert guard for the turn-by-turn Story Archive.
+ * Returns true only when `next` represents a genuinely new beat (not a spotlight/temporary restore
+ * and not identical to the immediately preceding beat).
+ */
+export function shouldArchiveStoryBeat(
+  current: Pick<StoryLogEntry, 'title' | 'text'> | null,
+  next: Pick<StoryLogEntry, 'title' | 'text'>,
+  isRestore: boolean
+): boolean {
+  if (isRestore) return false;
+  if (!current) return false;
+  return (
+    current.title.trim() !== next.title.trim() ||
+    current.text.trim() !== next.text.trim()
+  );
 }

@@ -503,7 +503,10 @@ async function handleChat(
   });
   res.flushHeaders?.();
 
-  const systemInstruction = buildSystemInstruction(validated.data.snapshot);
+  const systemInstruction = buildSystemInstruction(
+    validated.data.snapshot,
+    validated.data.storyLog
+  );
   const hasFallback = Boolean(ctx.fallbackModel && ctx.fallbackModel !== ctx.model);
   const candidates =
     hasFallback && Date.now() < ctx.primaryCooldownUntilMs

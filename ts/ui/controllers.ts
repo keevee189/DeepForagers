@@ -8,13 +8,16 @@
 
 import { streamChatQuestion } from '../chatClient.js';
 import {
+  formatStoryEntryMeta,
   getStarterChips,
   normalizeGeminiFontSize,
+  shouldArchiveStoryBeat,
   splitSpeechChunks,
   type ChatEntityKind,
   type ChatEntitySnapshot,
   type ChatScreenshot,
   type GeminiChatFontSize,
+  type StoryLogEntry,
 } from '../chatContext.js';
 import {
   PREY_CATALOG,
@@ -90,6 +93,9 @@ export interface DomRefs {
   storyPhase: HTMLElement;
   storyTitle: HTMLElement;
   storyText: HTMLElement;
+  btnStoryArchive: HTMLButtonElement;
+  storyArchiveIcon: HTMLElement;
+  storyArchiveCount: HTMLElement;
   spottedCount: HTMLElement;
   welcomeOverlay: HTMLElement;
   completeOverlay: HTMLElement;
@@ -231,9 +237,17 @@ export function appendFormattedChatText(container: HTMLElement, text: string): v
 
 // ==================== HUD TELEMETRY & STORY DOCK CONTROLLER ====================
 
+export interface StoryBeatMeta {
+  timeLabel: string;
+  depthMeters?: number;
+  oxygenPct?: number;
+  bpm?: number;
+}
+
 /**
  * Manages live depth/physiology HUD gauges, cached SVG dive-profile trace points,
- * the Mission Card, the 4-chapter progress bar, and the bottom Story Narration Dock.
+ * the Mission Card, the 4-chapter progress bar, and the bottom Story Narration Dock
+ * (including the turn-by-turn Story Archive and fly-to-box animation).
  */
 export class HudController {
   private readonly hudCache = new Map<string, string>();
@@ -243,20 +257,161 @@ export class HudController {
   private cachedTracePoints = '0,100 100,100';
   // High-water mark guarantees monotonic HUD progress so depth oscillations never pull the bar backward.
   private tripMaxProgressPct = 0;
+  private storyArchive: StoryLogEntry[] = [];
+  private currentStoryBeat: StoryLogEntry | null = null;
+  private storyPulseTimer: number | null = null;
 
-  constructor(private readonly dom: DomRefs) {}
+  constructor(
+    private readonly dom: DomRefs,
+    private readonly getStoryMeta?: () => StoryBeatMeta
+  ) {}
 
   /** Resets the monotonic trip progress high-water mark at the start of each dive or episode. */
   public resetTripProgress(): void {
     this.tripMaxProgressPct = 0;
   }
 
+  /** Clears archived story beats at the start of a fresh dive or Rare Ocean Episode. */
+  public resetStoryArchive(): void {
+    this.storyArchive = [];
+    this.currentStoryBeat = null;
+    this._syncStoryArchiveBadge();
+  }
+
+  /** Returns the full chronological story log (archived beats plus the currently displayed beat). */
+  public getFullStoryLog(): StoryLogEntry[] {
+    if (!this.currentStoryBeat) {
+      return [...this.storyArchive];
+    }
+    const lastArchived = this.storyArchive[this.storyArchive.length - 1];
+    if (
+      lastArchived &&
+      lastArchived.title === this.currentStoryBeat.title &&
+      lastArchived.text === this.currentStoryBeat.text
+    ) {
+      return [...this.storyArchive];
+    }
+    return [...this.storyArchive, this.currentStoryBeat];
+  }
+
   /** Updates the bottom Story Narration Dock icon, phase eyebrow, headline, and educational copy. */
-  public setStory(icon: string, phase: string, title: string, text: string): void {
+  public setStory(
+    icon: string,
+    phase: string,
+    title: string,
+    text: string,
+    options?: { isRestore?: boolean }
+  ): void {
+    const isRestore = Boolean(options?.isRestore);
+
+    if (!isRestore) {
+      if (this.currentStoryBeat && shouldArchiveStoryBeat(this.currentStoryBeat, { title, text }, false)) {
+        const outgoing = this.currentStoryBeat;
+        const lastArchived = this.storyArchive[this.storyArchive.length - 1];
+        if (!lastArchived || lastArchived.title !== outgoing.title || lastArchived.text !== outgoing.text) {
+          this.storyArchive.push(outgoing);
+          if (this.storyArchive.length > 60) {
+            this.storyArchive.shift();
+          }
+          this._animateStoryToArchive(outgoing.title, outgoing.icon);
+          this._syncStoryArchiveBadge();
+        }
+      }
+
+      const meta = this.getStoryMeta?.();
+      const nextBeat: StoryLogEntry = {
+        icon,
+        timeLabel: meta?.timeLabel ?? '0 min',
+        title,
+        text,
+        phase,
+      };
+      if (meta?.depthMeters !== undefined) {
+        nextBeat.depthMeters = meta.depthMeters;
+      }
+      if (meta?.oxygenPct !== undefined) {
+        nextBeat.oxygenPct = meta.oxygenPct;
+      }
+      if (meta?.bpm !== undefined) {
+        nextBeat.bpm = meta.bpm;
+      }
+      this.currentStoryBeat = nextBeat;
+      this._syncStoryArchiveBadge();
+    }
+
     this.dom.storyIcon.textContent = icon;
     this.dom.storyPhase.textContent = phase;
     this.dom.storyTitle.textContent = title;
     this.dom.storyText.textContent = text;
+  }
+
+  private _syncStoryArchiveBadge(): void {
+    const count = this.storyArchive.length;
+    this.dom.storyArchiveCount.textContent = String(count);
+    const total = this.getFullStoryLog().length;
+    this.dom.btnStoryArchive.disabled = total === 0;
+    this.dom.btnStoryArchive.classList.toggle('has-entries', count > 0);
+    this.dom.btnStoryArchive.setAttribute(
+      'aria-label',
+      count > 0
+        ? `Open Dive Story Archive (${count} archived ${count === 1 ? 'message' : 'messages'})`
+        : 'Open Dive Story Archive'
+    );
+  }
+
+  /** Spawns a GPU-composited ghost pill that glides from the story title into the bottom-right archive box. */
+  private _animateStoryToArchive(titleText: string, icon?: string): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      this._pulseStoryArchiveBox();
+      return;
+    }
+
+    const fromRect = this.dom.storyTitle.getBoundingClientRect();
+    const toRect = this.dom.btnStoryArchive.getBoundingClientRect();
+    if (fromRect.width === 0 || toRect.width === 0) {
+      this._pulseStoryArchiveBox();
+      return;
+    }
+
+    const ghost = document.createElement('div');
+    ghost.className = 'story-fly-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    const shortTitle = titleText.length > 40 ? `${titleText.slice(0, 37)}…` : titleText;
+    ghost.textContent = icon ? `${icon} ${shortTitle}` : shortTitle;
+    ghost.style.left = `${fromRect.left}px`;
+    ghost.style.top = `${fromRect.top}px`;
+    document.body.appendChild(ghost);
+
+    const dx = toRect.left + toRect.width * 0.5 - (fromRect.left + Math.min(fromRect.width, 220) * 0.5);
+    const dy = toRect.top + toRect.height * 0.5 - (fromRect.top + fromRect.height * 0.5);
+
+    requestAnimationFrame(() => {
+      ghost.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(0.32)`;
+      ghost.style.opacity = '0';
+    });
+
+    window.setTimeout(() => {
+      ghost.remove();
+      this._pulseStoryArchiveBox();
+    }, 420);
+  }
+
+  private _pulseStoryArchiveBox(): void {
+    if (typeof window === 'undefined') return;
+    this.dom.btnStoryArchive.classList.remove('is-receiving');
+    void this.dom.btnStoryArchive.offsetWidth;
+    this.dom.btnStoryArchive.classList.add('is-receiving');
+    if (this.storyPulseTimer !== null) {
+      window.clearTimeout(this.storyPulseTimer);
+    }
+    this.storyPulseTimer = window.setTimeout(() => {
+      this.dom.btnStoryArchive.classList.remove('is-receiving');
+      this.storyPulseTimer = null;
+    }, 460);
   }
 
   /**
@@ -707,6 +862,7 @@ export class OverlaysController {
   private activeFactData: FactPopupData | null = null;
   private activeChatSnapshot: ChatEntitySnapshot | null = null;
   private activeChatScreenshot: ChatScreenshot | null = null;
+  private activeStoryLog: readonly StoryLogEntry[] | null = null;
   private activeInteractionId: string | null = null;
   private chatAbortController: AbortController | null = null;
   private chatStreaming = false;
@@ -856,6 +1012,7 @@ export class OverlaysController {
     const snapshot = this._buildChatSnapshot(data);
     this.activeChatSnapshot = snapshot;
     this.activeChatScreenshot = this.host.captureSceneScreenshot?.() ?? null;
+    this.activeStoryLog = null;
     this.activeInteractionId = null;
     this.chatAbortController?.abort();
     this.chatAbortController = null;
@@ -873,7 +1030,10 @@ export class OverlaysController {
 
     this.dom.factPopup.classList.add('hidden');
     this.dom.appRoot.classList.add('gemini-open');
-    this.dom.geminiDrawer.classList.remove('hidden');
+    this.dom.geminiDrawer.classList.remove('hidden', 'is-story-log');
+    this.dom.geminiStarterChips.classList.remove('hidden');
+    this.dom.geminiChatForm.classList.remove('hidden');
+    this.dom.geminiChatInput.placeholder = 'Ask a follow-up question...';
 
     const lowerDepth = data.depthLabel.toLowerCase();
     const zoneColor = lowerDepth.includes('midnight')
@@ -919,6 +1079,143 @@ export class OverlaysController {
     }
   }
 
+  /**
+   * Opens the warm-gold Dive Story Log inside the Gemini corner drawer, displaying every archived
+   * story beat (plus the active beat) chronologically with a Gemini chat box directly underneath.
+   * Works even when Gemini is offline (hiding the chat form while keeping the timeline readable).
+   */
+  public openStoryLogDrawer(storyLog: readonly StoryLogEntry[], sceneFactData: FactPopupData): void {
+    const entries = [...storyLog];
+    if (entries.length === 0) return;
+
+    const snapshot = this._buildChatSnapshot(sceneFactData);
+    this.activeChatSnapshot = snapshot;
+    this.activeChatScreenshot = null;
+    this.activeStoryLog = entries;
+    this.activeInteractionId = null;
+    this.chatAbortController?.abort();
+    this.chatAbortController = null;
+    this.stopGeminiSpeech();
+    this._setChatStreaming(false);
+
+    // Auto-pause the dive while reading/chatting, transferring pause ownership cleanly.
+    this.pausedByGeminiDrawer =
+      this.pausedByFactPopup || this.host.isPausedByHeroHover() || (this.host.isStarted() && !this.host.isPaused());
+    this.pausedByFactPopup = false;
+    this.host.setPausedByHeroHover(false);
+    if (this.host.isStarted() && !this.host.isPaused()) {
+      this.host.setPaused(true);
+    }
+
+    this.dom.factPopup.classList.add('hidden');
+    this.dom.appRoot.classList.add('gemini-open');
+    this.dom.geminiDrawer.classList.remove('hidden');
+    this.dom.geminiDrawer.classList.add('is-story-log');
+    this.dom.geminiZoneBar.style.background =
+      'linear-gradient(90deg, #fff6df 0%, #f6c458 55%, #c68419 100%)';
+
+    this.host.renderEntityPortrait(this.dom.geminiPortrait, sceneFactData.portraitTarget);
+    this.dom.geminiEntityName.textContent = sceneFactData.name;
+    const beatCountLabel = `${entries.length} ${entries.length === 1 ? 'story beat' : 'story beats'} captured`;
+    this.dom.geminiEntityMeta.textContent = `${sceneFactData.depthLabel} • ${beatCountLabel}`;
+    this.dom.geminiFactSummary.textContent = sceneFactData.desc;
+
+    const geminiOnline = this.host.isGeminiEnabled();
+    if (!geminiOnline) {
+      this.host.refreshGeminiAvailability();
+    }
+
+    this.dom.geminiStarterChips.innerHTML = '';
+    this.dom.geminiStarterChips.classList.toggle('hidden', !geminiOnline);
+    this.dom.geminiChatForm.classList.toggle('hidden', !geminiOnline);
+    this.dom.geminiChatInput.value = '';
+    this.dom.geminiChatInput.placeholder = 'Ask Gemini about this story...';
+
+    if (geminiOnline) {
+      const chips = getStarterChips(snapshot);
+      for (const chipText of chips) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'gemini-chip';
+        btn.textContent = chipText;
+        btn.addEventListener('click', () => {
+          if (!this.chatStreaming) {
+            void this.submitGeminiQuestion(chipText);
+          }
+        });
+        this.dom.geminiStarterChips.appendChild(btn);
+      }
+    }
+
+    this.dom.geminiMessages.innerHTML = '';
+    const timeline = document.createElement('div');
+    timeline.className = 'story-log-timeline';
+    timeline.setAttribute('aria-label', 'Turn-by-turn dive story timeline');
+
+    entries.forEach((entry, idx) => {
+      const isCurrent = idx === entries.length - 1;
+      const item = document.createElement('article');
+      item.className = isCurrent ? 'story-log-item is-current' : 'story-log-item';
+
+      const row1 = document.createElement('div');
+      row1.className = 'story-log-meta';
+      const metaLeft = document.createElement('span');
+      metaLeft.className = 'story-log-meta-left';
+      if (entry.icon) {
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'story-log-icon';
+        iconSpan.setAttribute('aria-hidden', 'true');
+        iconSpan.textContent = entry.icon;
+        metaLeft.appendChild(iconSpan);
+      }
+      const metaText = document.createElement('span');
+      metaText.textContent = formatStoryEntryMeta(entry);
+      metaLeft.appendChild(metaText);
+      row1.appendChild(metaLeft);
+
+      if (isCurrent) {
+        const nowBadge = document.createElement('span');
+        nowBadge.className = 'story-log-now-badge';
+        nowBadge.textContent = 'Now';
+        row1.appendChild(nowBadge);
+      }
+
+      const row2 = document.createElement('div');
+      row2.className = 'story-log-body';
+      const heading = document.createElement('strong');
+      heading.className = 'story-log-title';
+      heading.textContent = entry.title;
+      const copy = document.createElement('p');
+      copy.className = 'story-log-text';
+      copy.textContent = entry.text;
+
+      row2.appendChild(heading);
+      row2.appendChild(copy);
+      item.appendChild(row1);
+      item.appendChild(row2);
+      timeline.appendChild(item);
+    });
+
+    this.dom.geminiMessages.appendChild(timeline);
+
+    if (geminiOnline) {
+      const hint = document.createElement('div');
+      hint.className = 'gemini-empty-hint story-log-chat-hint';
+      hint.textContent =
+        'The entire turn-by-turn story above is now part of this conversation—ask Gemini anything about what happened!';
+      this.dom.geminiMessages.appendChild(hint);
+      this.dom.geminiChatInput.focus();
+    } else {
+      const offlineNote = document.createElement('div');
+      offlineNote.className = 'gemini-empty-hint story-log-chat-hint';
+      offlineNote.textContent =
+        'Gemini chat is currently offline (set GEMINI_API_KEY on the server to chat about this story).';
+      this.dom.geminiMessages.appendChild(offlineNote);
+    }
+
+    this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+  }
+
   /** Aborts any in-flight stream, stops Read Aloud speech, hides the Gemini drawer, and optionally resumes the dive. */
   public closeGeminiDrawer(resumeIfPaused: boolean): void {
     this.chatAbortController?.abort();
@@ -927,8 +1224,12 @@ export class OverlaysController {
     this._setChatStreaming(false);
     this.setGeminiExpanded(false);
     this.dom.geminiDrawer.classList.add('hidden');
+    this.dom.geminiDrawer.classList.remove('is-story-log');
+    this.dom.geminiStarterChips.classList.remove('hidden');
+    this.dom.geminiChatForm.classList.remove('hidden');
     this.dom.appRoot.classList.remove('gemini-open');
     this.activeChatScreenshot = null;
+    this.activeStoryLog = null;
     if (resumeIfPaused && this.pausedByGeminiDrawer) {
       this.pausedByGeminiDrawer = false;
       this.host.setPaused(false);
@@ -1053,6 +1354,10 @@ export class OverlaysController {
         screenshot:
           !this.activeInteractionId && this.activeChatScreenshot
             ? this.activeChatScreenshot
+            : undefined,
+        storyLog:
+          !this.activeInteractionId && this.activeStoryLog && this.activeStoryLog.length > 0
+            ? this.activeStoryLog
             : undefined,
         signal: controller.signal,
         onDelta: (delta) => {

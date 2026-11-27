@@ -6,17 +6,23 @@ import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_FALLBACK_GEMINI_MODEL,
   DEFAULT_GEMINI_MODEL,
+  DEFAULT_USER_SETTINGS,
   MAX_QUESTION_LENGTH,
+  MAX_STORY_LOG_ENTRIES,
   SlidingWindowRateLimiter,
   buildSystemInstruction,
+  formatStoryEntryMeta,
   getGenerationConfigForModel,
   getStarterChips,
   isRetryableCapacityError,
   normalizeGeminiFontSize,
+  parseUserSettings,
   sanitizeChatTextForSpeech,
+  shouldArchiveStoryBeat,
   splitSpeechChunks,
   validateChatRequest,
   type ChatEntitySnapshot,
+  type StoryLogEntry,
 } from '../ts/chatContext.js';
 import {
   createAppServer,
@@ -552,5 +558,177 @@ describe('Unified Node.js Server & Gemini Proxy (ts/server.ts)', () => {
         trustedServer.close((err) => (err ? reject(err) : resolve()))
       );
     }
+  });
+});
+
+describe('Turn-by-Turn Dive Story Archive & Debrief (Idea 10)', () => {
+  it('formats compact Row 1 telemetry omitting unavailable vitals on Rare Episodes', () => {
+    const diverBeat: StoryLogEntry = {
+      timeLabel: '4 min',
+      title: 'Negative-Buoyancy Freefall Saves ~50% O₂!',
+      text: 'Lungs compress so the diver glides effortlessly.',
+      depthMeters: 185,
+      oxygenPct: 88,
+      bpm: 12,
+    };
+    assert.equal(formatStoryEntryMeta(diverBeat), '4 min · 185 m · O₂ 88% · 12 bpm');
+
+    const episodeBeat: StoryLogEntry = {
+      timeLabel: 'Ch 2/4 · Year 1',
+      title: 'Crimson Osedax Bone-Worms Colonize the Skeleton!',
+      text: 'Acid-secreting roots dissolve lipid-rich whale bone.',
+      depthMeters: 2200,
+    };
+    assert.equal(formatStoryEntryMeta(episodeBeat), 'Ch 2/4 · Year 1 · 2,200 m');
+
+    const minimalBeat: StoryLogEntry = {
+      timeLabel: 'Ch 1/4',
+      title: 'Surface Pod Vigil',
+      text: 'Pod members stay beside a fallen whale.',
+    };
+    assert.equal(formatStoryEntryMeta(minimalBeat), 'Ch 1/4');
+  });
+
+  it('suppresses spotlight/temporary restores and duplicate adjacent story beats', () => {
+    const current = { title: 'Descending to the Twilight Zone', text: 'Heart rate slows rapidly.' };
+    assert.equal(shouldArchiveStoryBeat(current, { title: 'New Beat', text: 'Different copy.' }, true), false);
+    assert.equal(shouldArchiveStoryBeat(null, { title: 'First Beat', text: 'Launch.' }, false), false);
+    assert.equal(
+      shouldArchiveStoryBeat(current, { title: 'Descending to the Twilight Zone', text: 'Heart rate slows rapidly.' }, false),
+      false
+    );
+    assert.equal(
+      shouldArchiveStoryBeat(current, { title: 'Negative-Buoyancy Freefall!', text: 'Gliding on gravity.' }, false),
+      true
+    );
+  });
+
+  it('validates, bounds, and grounds chronological storyLog entries in system instructions and /api/chat', async () => {
+    const storyLog: StoryLogEntry[] = [
+      {
+        timeLabel: '0 min',
+        title: 'Surface Plunge',
+        text: 'Exhales half its lung volume before diving.',
+        phase: 'SURFACE',
+        depthMeters: 0,
+        oxygenPct: 100,
+        bpm: 58,
+      },
+      {
+        icon: '🌊',
+        timeLabel: '4 min',
+        title: 'Negative-Buoyancy Freefall Saves ~50% O₂!',
+        text: 'As water pressure compresses the lungs, buoyancy turns negative.',
+        phase: 'HYDRODYNAMICS • GLIDE MODE',
+        depthMeters: 185,
+        oxygenPct: 88,
+        bpm: 12,
+      },
+    ];
+
+    const valid = validateChatRequest({
+      question: 'How did gliding save oxygen?',
+      snapshot: makeSnapshot({ entityKind: 'story_log', entityId: 'story_log_seal' }),
+      storyLog,
+    });
+    assert.equal(valid.ok, true);
+    if (valid.ok) {
+      assert.equal(valid.data.storyLog?.length, 2);
+      assert.equal(valid.data.storyLog?.[1]?.icon, '🌊');
+      const sysPrompt = buildSystemInstruction(valid.data.snapshot, valid.data.storyLog);
+      assert.ok(sysPrompt.includes('DIVE STORY DEBRIEF SESSION:'));
+      assert.ok(sysPrompt.includes('DIVE STORY LOG (CHRONOLOGICAL — TURN BY TURN):'));
+      assert.ok(sysPrompt.includes('[4 min | Depth: 185 m | O₂: 88% | Heart Rate: 12 bpm | Phase: HYDRODYNAMICS • GLIDE MODE]'));
+      assert.ok(sysPrompt.includes('Negative-Buoyancy Freefall Saves ~50% O₂!'));
+    }
+
+    // Rejects malformed storyLog payloads
+    const badNotArray = validateChatRequest({
+      question: 'Hello?',
+      snapshot: makeSnapshot(),
+      storyLog: 'not-an-array',
+    });
+    assert.equal(badNotArray.ok, false);
+
+    const badMissingFields = validateChatRequest({
+      question: 'Hello?',
+      snapshot: makeSnapshot(),
+      storyLog: [{ timeLabel: '1 min', title: '' }],
+    });
+    assert.equal(badMissingFields.ok, false);
+
+    // Caps oversized logs cleanly to MAX_STORY_LOG_ENTRIES
+    const hugeLog: StoryLogEntry[] = Array.from({ length: MAX_STORY_LOG_ENTRIES + 10 }, (_, i) => ({
+      timeLabel: `${i} min`,
+      title: `Beat ${i}`,
+      text: `Description ${i}`,
+    }));
+    const capped = validateChatRequest({
+      question: 'Summarize!',
+      snapshot: makeSnapshot({ entityKind: 'story_log', entityId: 'story_log_whale' }),
+      storyLog: hugeLog,
+    });
+    assert.equal(capped.ok, true);
+    if (capped.ok) {
+      assert.equal(capped.data.storyLog?.length, MAX_STORY_LOG_ENTRIES);
+      assert.equal(capped.data.storyLog?.[0]?.title, 'Beat 10');
+    }
+
+    // Story-log starter chips and archive icon SVG
+    const diverChips = getStarterChips(makeSnapshot({ entityKind: 'story_log', episodeKind: null }));
+    assert.equal(diverChips.length, 3);
+    assert.ok(diverChips[0].toLowerCase().includes('story'));
+    const epChips = getStarterChips(makeSnapshot({ entityKind: 'story_log', episodeKind: 'whalefall' }));
+    assert.equal(epChips.length, 3);
+    assert.ok(epChips[0].toLowerCase().includes('episode'));
+    assert.ok(iconHtml('archive').includes('<svg'));
+
+    // End-to-end POST /api/chat forwards storyLog into systemInstruction
+    let capturedSystemPrompt = '';
+    const mockRunner: InteractionStreamFn = async function* (args: InteractionStreamArgs) {
+      capturedSystemPrompt = args.systemInstruction;
+      yield { type: 'delta', text: 'Gliding cut fluke effort to 0%.' };
+      yield { type: 'done', interactionId: 'int-story-1' };
+    };
+    const server = createAppServer({
+      rootDir: REPO_ROOT,
+      createInteractionStream: mockRunner,
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const res = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: 'Summarize my dive!',
+          snapshot: makeSnapshot({ entityKind: 'story_log', entityId: 'story_log_seal' }),
+          storyLog,
+        }),
+      });
+      assert.equal(res.status, 200);
+      const body = await res.text();
+      assert.ok(body.includes('Gliding cut fluke effort to 0%.'));
+      assert.ok(capturedSystemPrompt.includes('DIVE STORY LOG (CHRONOLOGICAL — TURN BY TURN):'));
+      assert.ok(capturedSystemPrompt.includes('Negative-Buoyancy Freefall Saves ~50% O₂!'));
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+  });
+
+  it('parses and validates localStorage user settings with safe default fallbacks', () => {
+    assert.deepEqual(parseUserSettings(null), DEFAULT_USER_SETTINGS);
+    assert.deepEqual(parseUserSettings('{bad json'), DEFAULT_USER_SETTINGS);
+    assert.deepEqual(parseUserSettings('[]'), DEFAULT_USER_SETTINGS);
+    assert.deepEqual(
+      parseUserSettings(JSON.stringify({ speed: 0.5, sound: false, narrator: false, xray: false })),
+      { speed: 0.5, sound: false, narrator: false, xray: false }
+    );
+    assert.deepEqual(
+      parseUserSettings(JSON.stringify({ speed: 99, sound: 'yes', narrator: false })),
+      { speed: 1, sound: true, narrator: false, xray: true }
+    );
   });
 });

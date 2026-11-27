@@ -4,7 +4,7 @@
  * incremental response deltas from `POST /api/chat` over Server-Sent Events (SSE).
  */
 
-import type { ChatEntitySnapshot, ChatScreenshot } from './chatContext.js';
+import type { ChatEntitySnapshot, ChatScreenshot, StoryLogEntry } from './chatContext.js';
 
 export interface ChatHealthResponse {
   ok: boolean;
@@ -18,6 +18,7 @@ export interface StreamChatOptions {
   snapshot: ChatEntitySnapshot;
   previousInteractionId?: string;
   screenshot?: ChatScreenshot;
+  storyLog?: readonly StoryLogEntry[];
   signal?: AbortSignal;
   onDelta: (text: string) => void;
   onDone: (interactionId: string | null) => void;
@@ -117,6 +118,7 @@ export async function streamChatQuestion(options: StreamChatOptions): Promise<vo
     snapshot,
     previousInteractionId,
     screenshot,
+    storyLog,
     signal,
     onDelta,
     onDone,
@@ -136,6 +138,7 @@ export async function streamChatQuestion(options: StreamChatOptions): Promise<vo
         snapshot,
         ...(previousInteractionId ? { previousInteractionId } : {}),
         ...(screenshot ? { screenshot } : {}),
+        ...(storyLog && storyLog.length > 0 ? { storyLog } : {}),
       }),
       signal,
     });

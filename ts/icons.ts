@@ -45,7 +45,8 @@ export type IconName =
   | 'rotateCcw'
   | 'maximize2'
   | 'minimize2'
-  | 'square';
+  | 'square'
+  | 'archive';
 
 const ICON_PATHS: Record<IconName, string> = {
   play: '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/>',
@@ -87,6 +88,7 @@ const ICON_PATHS: Record<IconName, string> = {
   maximize2: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
   minimize2: '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>',
   square: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',
+  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
 };
 
 /** Returns an inline Lucide-style `<svg>` string for a named UI icon. */

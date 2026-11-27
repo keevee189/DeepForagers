@@ -44,14 +44,16 @@ curl -s http://localhost:8123/api/health
 
 Streams a kid-friendly, live-telemetry-grounded answer from the Google Gemini Interactions API as Server-Sent Events (`text/event-stream`), optionally continuing a stateful conversation via `previousInteractionId`.
 
-### Arguments (`application/json` body, max `8,192` bytes)
+### Arguments (`application/json` body, max `196,608` bytes)
 
 | Argument Name | Argument Type | Default Value | Description |
 | :--- | :--- | :--- | :--- |
-| `question` | `string` (required) | — | Non-empty user question (`1–400` characters after trimming) |
+| `question` | `string` (required) | — | Non-empty user question (`1–600` characters after trimming) |
 | `previousInteractionId` | `string \| undefined` | `undefined` | Prior Gemini `interactionId` returned in the `done` SSE event to continue multi-turn context |
+| `screenshot` | `object \| undefined` | `undefined` | Optional live canvas JPEG/WebP/PNG frame (`{ data: base64, mimeType }`, sent on turn 1) |
+| `storyLog` | `StoryLogEntry[] \| undefined` | `undefined` | Optional chronological turn-by-turn dive/episode story archive (up to `30` entries of `{ timeLabel, title, text, phase?, depthMeters?, oxygenPct?, bpm? }`, sent on turn 1 for Dive Story Debrief sessions) |
 | `snapshot` | `object` (required) | — | Live simulation & clicked entity context object described below |
-| `snapshot.entityKind` | `'diver' \| 'prey' \| 'creature' \| 'episode_feature'` (required) | — | Category of clicked ocean subject |
+| `snapshot.entityKind` | `'diver' \| 'prey' \| 'creature' \| 'episode_feature' \| 'scene' \| 'story_log'` (required) | — | Category of clicked ocean subject or debrief session |
 | `snapshot.entityId` | `string` (required) | — | Catalog identifier (e.g. `'whale'`, `'colossal_squid'`, `'yeti_crab'`, `'black_smoker'`) |
 | `snapshot.name` | `string` (required) | — | Display name shown on the fact card |
 | `snapshot.depthLabel` | `string` (required) | — | Habitat or ocean zone label |
