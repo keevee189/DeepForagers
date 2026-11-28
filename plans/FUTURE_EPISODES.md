@@ -8,23 +8,11 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-*All planned episodes from the initial backlog (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, and **Humpback Whale Bubble-Net Feeding**) and **Idea 7 (v1 — 10 Diver-Experience Phenomenon Spotlights)** are now implemented! See [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).*
+*All planned episodes from the initial backlog (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, and **Antarctic Orca Wave-Washing**) and **Idea 7 (v1 — 10 Diver-Experience Phenomenon Spotlights)** are now implemented! See [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).*
 
 ---
 
 ## Future Rare Ocean Episodes (Wave 2)
-
-### Episode 6: Antarctic Orca Wave-Washing (`0–40 m`, ~95 s)
-- **Phenomenon & Marine Physics**:
-  - **Spy-Hopping & Acoustic Coordination**: Type B1 Antarctic killer whales lift vertically above the pack-ice waterline to visually scout a resting seal on an ice floe, coordinating with pulsed pod calls.
-  - **Constructive Surface-Gravity Wave**: The pod aligns abreast and accelerates in tight formation beneath the surface, superimposing bow wakes into a single coherent wave crest that tilts, washes over, and fractures the ice floe.
-  - **Bubble-Burst Turbulence**: Underwater fluke-slap bubble curtains disorient and deter re-haulout, demonstrating cooperative hydrodynamic hunting alongside Humpback Bubble-Net Feeding.
-- **4-Chapter Arc (Kid-Friendly Documentary Framing)**:
-  1. *Ch 1 — Pack-Ice Scout*: Spy-hopping above the ice shelf and pulsed pod calls.
-  2. *Ch 2 — Formation Surge*: Synchronized abreast swimming building a visible constructive wave crest.
-  3. *Ch 3 — The Wash Wave*: Wave crest lifts and tilts/cracks the floe; seal plunges into the water.
-  4. *Ch 4 — Open-Water Escape / Pod Glide*: Documentary-tasteful climax emphasizing hydrodynamic skill and the seal's agile underwater maneuver to a larger solid ice shelf.
-- **Planned Architecture Hook**: Add `'orca_wave_wash'` to `RareEpisodeId` (`ts/types.ts`), wave superposition + floe tilt/fracture state in `ts/episodes.ts`, pack-ice/pod/wave renderer in `ts/render/episodes.ts`, and pulsed orca calls + wave-surge SFX in `ts/audio.ts`.
 
 ### Episode 7: Abyssal Brine Pool — "The Underwater Lake" (`~1,800 m`, `181 atm`, ~95 s)
 - **Phenomenon & Marine Physics**:

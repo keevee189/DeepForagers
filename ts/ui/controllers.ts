@@ -36,6 +36,7 @@ import {
   EPISODE_CATALOG,
   computeDiveProgress,
   computeEpisodeProgress,
+  getEpisodeTelemetry,
 } from '../episodes.js';
 import { diverSilhouetteSvg, iconHtml } from '../icons.js';
 import { pickNaturalistVoice } from '../narrator.js';
@@ -84,6 +85,11 @@ export interface DomRefs {
   missionPreyEmoji: HTMLElement;
   missionPreyLabel: HTMLElement;
   missionPreyName: HTMLElement;
+  missionEnvStrip: HTMLElement;
+  missionEnvDepth: HTMLElement;
+  missionEnvPressure: HTMLElement;
+  missionEnvTemp: HTMLElement;
+  missionTipText: HTMLElement;
   missionCaughtRow: HTMLElement;
   missionCaughtBadges: HTMLElement;
   storyCard: HTMLElement;
@@ -157,9 +163,13 @@ export interface DomRefs {
   stepNames: NodeListOf<HTMLElement>;
   phaseSteps: NodeListOf<HTMLElement>;
   stepLines: NodeListOf<HTMLElement>;
+  mobLabel1: HTMLElement;
   mobDepth: HTMLElement;
+  mobLabel2: HTMLElement;
   mobOxygen: HTMLElement;
+  mobLabel3: HTMLElement;
   mobBpm: HTMLElement;
+  mobLabel4: HTMLElement;
   mobZone: HTMLElement;
   btnPlayPause: HTMLButtonElement;
   btnXray: HTMLButtonElement;
@@ -481,7 +491,9 @@ export class HudController {
               ? 'Isolume Elevator'
               : ep.kind === 'bubble_net'
                 ? 'Net & Boyle Physics'
-                : 'Vent Physics';
+                : ep.kind === 'orca_wave_wash'
+                  ? 'Wave-Wash Physics'
+                  : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -491,20 +503,21 @@ export class HudController {
               ? `${Math.round(ep.isolumeDepthM)} m • ${ep.timeOfDayLabel}`
               : ep.kind === 'bubble_net'
                 ? `${ep.phaseLabel} • ${ep.boyleExpansionFactor.toFixed(1)}× Vol`
-                : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+                : ep.kind === 'orca_wave_wash'
+                  ? `${ep.phaseLabel} • Floe ${Math.round(ep.floeRemainingPct)}%`
+                  : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+      const epTel = getEpisodeTelemetry(ep);
+      this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
+      this.dom.missionTipText.textContent = 'Click any creature or feature to inspect';
       this.dom.missionCaughtRow.classList.add('hidden');
-      const targetD =
-        ep.kind === 'brinicle'
-          ? ep.shelfDepth
-          : ep.kind === 'dvm'
-            ? Math.round(ep.isolumeDepthM)
-            : ep.kind === 'bubble_net'
-              ? Math.round(ep.leadWhaleDepthM)
-              : ep.seafloorDepth;
+      const targetD = epTel.depthM;
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
       this.dom.targetMarker.title = `${meta.shortTitle} (${targetD} m)`;
       return;
     }
+
+    this.dom.missionEnvStrip.classList.add('hidden');
+    this.dom.missionTipText.textContent = 'Click any diver, prey, or neighbor to inspect';
 
     if (s.isSleepDive) {
       const sleepMission = spec.story.sleepMission;
@@ -555,7 +568,8 @@ export class HudController {
   public updateHUD(s: SimulationState, started: boolean): void {
     const w = s.whale;
     const spec = getDiverSpec(s.diver);
-    const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : w.depth;
+    const epTel = s.episode ? getEpisodeTelemetry(s.episode) : null;
+    const rawDepth = epTel ? epTel.depthM : w.depth;
     const depth = Math.max(0, Math.round(rawDepth));
 
     this._setTextIfChanged('depthValue', this.dom.depthValue, depth.toLocaleString());
@@ -653,21 +667,22 @@ export class HudController {
       }
     }
 
-    const pressure = computeHydrostaticPressure(depth);
+    const pressure = epTel ? epTel.pressureAtm : computeHydrostaticPressure(depth);
     this._setTextIfChanged('valPressure', this.dom.valPressure, `${pressure} atm`);
     this._setStyleIfChanged('barPressureWidth', this.dom.barPressure, 'width', `${Math.min(100, (pressure / 240) * 100)}%`);
 
-    const temp = s.episode
-      ? s.episode.localTempC.toFixed(1)
-      : computeOceanTemperature(depth).toFixed(1);
-    this._setTextIfChanged('valTemp', this.dom.valTemp, `${temp}°C`);
+    const tempText = epTel ? epTel.tempText : `${computeOceanTemperature(depth).toFixed(1)}°C`;
+    this._setTextIfChanged('valTemp', this.dom.valTemp, tempText);
+
+    if (epTel?.showEnvStrip) {
+      this._setTextIfChanged('missionEnvDepth', this.dom.missionEnvDepth, `${depth.toLocaleString()} m`);
+      this._setTextIfChanged('missionEnvPressure', this.dom.missionEnvPressure, `${pressure} atm`);
+      this._setTextIfChanged('missionEnvTemp', this.dom.missionEnvTemp, tempText);
+    }
 
     this._setTextIfChanged('valSonar', this.dom.valSonar, s.sonarLabel || 'Quiet');
     this._setTextIfChanged('valDiveTime', this.dom.valDiveTime, `${Math.round(s.diveElapsedMinutes)} min`);
 
-    this._setTextIfChanged('mobDepth', this.dom.mobDepth, `${depth.toLocaleString()} m`);
-    this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, `${oxy}%`);
-    this._setTextIfChanged('mobBpm', this.dom.mobBpm, `${bpm} bpm`);
     const shortZone =
       zone.id === 'surface'
         ? 'Surface'
@@ -676,7 +691,36 @@ export class HudController {
           : zone.id === 'twilight'
             ? 'Twilight'
             : 'Midnight';
-    this._setTextIfChanged('mobZone', this.dom.mobZone, shortZone);
+
+    if (s.episode?.kind === 'orca_wave_wash') {
+      const ep = s.episode;
+      this._setTextIfChanged('mobLabel1', this.dom.mobLabel1, 'Pass');
+      this._setTextIfChanged('mobDepth', this.dom.mobDepth, `${ep.currentPass}/${ep.totalPasses}`);
+      this._setTextIfChanged('mobLabel2', this.dom.mobLabel2, 'Crest');
+      this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, `${ep.waveAmplitudeM.toFixed(1)} m`);
+      this._setTextIfChanged('mobLabel3', this.dom.mobLabel3, 'Floe');
+      this._setTextIfChanged('mobBpm', this.dom.mobBpm, `${Math.round(ep.floeRemainingPct)}%`);
+      this._setTextIfChanged('mobLabel4', this.dom.mobLabel4, 'Temp');
+      this._setTextIfChanged('mobZone', this.dom.mobZone, tempText);
+    } else if (s.episode) {
+      this._setTextIfChanged('mobLabel1', this.dom.mobLabel1, 'Depth');
+      this._setTextIfChanged('mobDepth', this.dom.mobDepth, `${depth.toLocaleString()} m`);
+      this._setTextIfChanged('mobLabel2', this.dom.mobLabel2, 'Press');
+      this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, `${pressure} atm`);
+      this._setTextIfChanged('mobLabel3', this.dom.mobLabel3, 'Temp');
+      this._setTextIfChanged('mobBpm', this.dom.mobBpm, tempText);
+      this._setTextIfChanged('mobLabel4', this.dom.mobLabel4, 'Zone');
+      this._setTextIfChanged('mobZone', this.dom.mobZone, shortZone);
+    } else {
+      this._setTextIfChanged('mobLabel1', this.dom.mobLabel1, 'Depth');
+      this._setTextIfChanged('mobDepth', this.dom.mobDepth, `${depth.toLocaleString()} m`);
+      this._setTextIfChanged('mobLabel2', this.dom.mobLabel2, 'O₂');
+      this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, `${oxy}%`);
+      this._setTextIfChanged('mobLabel3', this.dom.mobLabel3, 'HR');
+      this._setTextIfChanged('mobBpm', this.dom.mobBpm, `${bpm} bpm`);
+      this._setTextIfChanged('mobLabel4', this.dom.mobLabel4, 'Zone');
+      this._setTextIfChanged('mobZone', this.dom.mobZone, shortZone);
+    }
 
     this._syncPhaseStepper(s);
     this._syncEpisodeProgressBar(s, started);

@@ -1169,6 +1169,36 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Clamping its jaws around fifteen thousand gallons of seawater, the whale submerges beneath the waves and presses its massive tongue upward—squeezing the water out through comb-like keratin baleen while every krill stays trapped inside.',
     clipPath: 'audio/narration/bubble_net_ch3.wav',
   },
+  orca_wave_wash_ch0: {
+    id: 'orca_wave_wash_ch0',
+    priority: 'major',
+    text: 'Beside a drifting Antarctic ice floe, a Type B1 killer whale rises straight up in a spy-hop—spotting a Weddell seal above and pulsing family calls beneath the water.',
+    clipPath: 'audio/narration/orca_wave_wash_ch0.wav',
+  },
+  orca_wave_wash_ch1: {
+    id: 'orca_wave_wash_ch1',
+    priority: 'major',
+    text: 'Four orcas align wing-to-wing and charge in unison. Their bow wakes merge into one towering wave crest that slams the ice and cracks a slab clean away.',
+    clipPath: 'audio/narration/orca_wave_wash_ch1.wav',
+  },
+  orca_wave_wash_ch2: {
+    id: 'orca_wave_wash_ch2',
+    priority: 'major',
+    text: 'Pass after pass, wave energy fractures the ice floe smaller until the final surge tilts the remaining slab and washes the Weddell seal into the open lead.',
+    clipPath: 'audio/narration/orca_wave_wash_ch2.wav',
+  },
+  orca_wave_wash_ch3: {
+    id: 'orca_wave_wash_ch3',
+    priority: 'major',
+    text: 'Fluke-slap bubble bursts boil to the surface, yet the agile Weddell seal weaves in tight turns through brash ice and hauls out safely onto solid fast ice.',
+    clipPath: 'audio/narration/orca_wave_wash_ch3.wav',
+  },
+  orca_wave_wash_ch3_capture: {
+    id: 'orca_wave_wash_ch3_capture',
+    priority: 'major',
+    text: 'Fluke-slap bubble bursts cut off the seal’s path to the coast. The four Type B1 orcas close a tight pincer in crimson churn—and circle together to share their catch.',
+    clipPath: 'audio/narration/orca_wave_wash_ch3_capture.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

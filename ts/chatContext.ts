@@ -133,6 +133,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'whalefall',
   'dvm',
   'bubble_net',
+  'orca_wave_wash',
 ]);
 
 /**
@@ -191,7 +192,9 @@ export function buildSystemInstruction(
             ? 'The Great Vertical Migration'
             : snapshot.episodeKind === 'bubble_net'
               ? 'Humpback Bubble-Net Feeding'
-              : 'Black Smokers & Yeti Crabs';
+              : snapshot.episodeKind === 'orca_wave_wash'
+                ? 'Antarctic Orca Wave-Washing'
+                : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -301,6 +304,38 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'orca_wave_pod') {
+    return [
+      'Why do Type B1 Antarctic orcas spy-hop beside ice floes?',
+      'How do four orcas combine their wakes into one wave?',
+      'Do mother orcas teach wave-washing to their calves?',
+    ];
+  }
+
+  if (snapshot.entityId === 'orca_wave_seal') {
+    return [
+      'How does a Weddell seal escape wave-washing orcas?',
+      'Why is thick anchored fast ice safer than a drifting floe?',
+      'How long can a Weddell seal hold its breath under the ice?',
+    ];
+  }
+
+  if (snapshot.entityId === 'orca_wave_crest') {
+    return [
+      'What is constructive wave interference in plain words?',
+      'Why do the orcas dive right underneath the floe as the wave hits?',
+      'How do fluke-slap bubble bursts help during the hunt?',
+    ];
+  }
+
+  if (snapshot.entityId === 'orca_wave_floe') {
+    return [
+      'Why is that glowing turquoise shelf hiding underwater?',
+      'Why does the pod make multiple passes to shrink the floe?',
+      'What makes solid fast ice different from a drifting floe?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
     if (snapshot.episodeKind === 'brinicle') {
       return [
@@ -335,6 +370,13 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'Why does a rising spiral of bubbles expand by 6×?',
         'How do three humpbacks coordinate a blind vertical lunge?',
         'What are accordion throat pleats and keratin baleen made of?',
+      ];
+    }
+    if (snapshot.episodeKind === 'orca_wave_wash') {
+      return [
+        'How do four orcas merge their wakes into one big wave?',
+        'Why do they crack the ice floe smaller over multiple passes?',
+        'How does the Weddell seal escape onto solid fast ice?',
       ];
     }
     if (snapshot.phase.toUpperCase().includes('SLEEP')) {

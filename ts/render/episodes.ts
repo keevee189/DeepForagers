@@ -5,15 +5,24 @@
  *   3. Abyssal Whale Fall (surface epimeletic pod vigil & 5-year skeleton/Osedax/sulfophilic time-lapse)
  *   4. Great Diel Vertical Migration (polar twilight isolume, Deep Scattering Layer, Phantom Seafloor & sleeping predators)
  *   5. Humpback Bubble-Net Feeding (3-whale spiral dive, Boyle's-Law curtain, 120 dB trumpet, vertical lunge & Baleen X-Ray)
+ *   6. Antarctic Orca Wave-Washing (~75° aerial view: spy-hop, 4-abreast constructive wave, multi-pass fracture & X-Ray inset)
  */
 
-import { computeBubbleExpansionRadius } from '../episodes.js';
+import {
+  AERIAL_TILT_Y_SCALE,
+  buildJaggedCoastlinePoints,
+  computeBubbleExpansionRadius,
+  generateOrganicIcePolygon,
+  projectAerialToScreen,
+} from '../episodes.js';
 import type {
   BrinicleState,
   BubbleNetState,
   DvmState,
   HoveredTarget,
   HydrothermalState,
+  OrcaAgentState,
+  OrcaWaveWashState,
   WhaleFallState,
 } from '../types.js';
 
@@ -1857,6 +1866,984 @@ export function drawBubbleNetEpisode(
   ctx.fillStyle = '#e0f2fe';
   ctx.textAlign = 'center';
   ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4);
+
+  ctx.restore();
+}
+
+// ==================== EPISODE 6: ANTARCTIC ORCA WAVE-WASHING (~75° AERIAL) ====================
+
+/** Draws a single Type B1 Antarctic Orca from the ~75° tilted aerial perspective. */
+function drawAerialOrca(
+  ctx: CanvasRenderingContext2D,
+  orca: OrcaAgentState,
+  sx: number,
+  sy: number,
+  time: number,
+  options: { xraySubIce?: boolean; callPulse?: number } = {}
+): void {
+  const depthAbs = Math.max(0, -orca.z);
+  const depthAtten = Math.max(0.24, 1 - depthAbs * 0.08);
+  const flukeSwing = Math.sin(orca.flukePhase) * (4.5 + orca.speedNorm * 4.5);
+
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  // Spy-hop vertical snout emergence above water with concentric surface rings
+  if (!options.xraySubIce && orca.spyHop > 0.08) {
+    const hop = orca.spyHop;
+    for (let r = 0; r < 3; r++) {
+      const rippleR = 16 + r * 14 + ((time * 26 + r * 9) % 24);
+      ctx.strokeStyle = `rgba(165, 243, 252, ${Math.max(0, (0.55 - r * 0.14) * hop)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, rippleR * 1.15, rippleR * 0.85, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if ((options.callPulse ?? 0) > 0.05) {
+      const cp = options.callPulse!;
+      for (let arc = 0; arc < 2; arc++) {
+        ctx.strokeStyle = `rgba(56, 232, 255, ${(0.75 - arc * 0.25) * cp})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26 + (1 - cp) * 44 + arc * 16, -0.85, 0.85);
+        ctx.stroke();
+      }
+    }
+    // Vertical foreshortened black-and-white spy-hopping head emerging upward
+    ctx.save();
+    ctx.scale(1.48, 1.48);
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(0, -4 * hop, 11, 16 * (0.65 + hop * 0.4), 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Distinctive large Type B1 slanted eye patches on both sides of head
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(-6.5, -2 * hop, 2.2, 4.6, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(6.5, -2 * hop, 2.2, 4.6, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    // Cream throat peek above collar
+    ctx.fillStyle = '#fefce8';
+    ctx.beginPath();
+    ctx.ellipse(0, 3.5 * hop, 5.2, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  ctx.rotate(orca.headingRad);
+  const scale = 1.48 + Math.min(0.18, Math.max(-0.15, orca.z * 0.02));
+  ctx.scale(scale, scale);
+
+  if (options.xraySubIce) {
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.2)';
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.92)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(36, 0);
+    ctx.quadraticCurveTo(22, -11, -6, -9);
+    ctx.quadraticCurveTo(-28, -5, -40, flukeSwing * 0.3);
+    ctx.lineTo(-48, flukeSwing - 11);
+    ctx.lineTo(-42, flukeSwing);
+    ctx.lineTo(-48, flukeSwing + 11);
+    ctx.lineTo(-40, flukeSwing * 0.3 + 1);
+    ctx.quadraticCurveTo(-28, 5, -6, 9);
+    ctx.quadraticCurveTo(22, 11, 36, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Forward fluke-thrust vector arrow
+    ctx.strokeStyle = 'rgba(165, 243, 252, 0.95)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(40, 0);
+    ctx.lineTo(58, 0);
+    ctx.lineTo(52, -4);
+    ctx.moveTo(58, 0);
+    ctx.lineTo(52, 4);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  ctx.globalAlpha = depthAtten;
+  const bodyColor = depthAbs > 2.2 ? '#0c2748' : '#0f172a';
+  const capeColor = depthAbs > 2.2 ? 'rgba(94, 152, 198, 0.28)' : 'rgba(217, 224, 178, 0.36)';
+  const patchColor = depthAbs > 2.2 ? 'rgba(147, 197, 253, 0.55)' : '#f8fafc';
+
+  // Curved pectoral flippers
+  ctx.fillStyle = bodyColor;
+  for (const side of [-1, 1] as const) {
+    ctx.beginPath();
+    ctx.moveTo(14, side * 6);
+    ctx.quadraticCurveTo(8, side * 20, -2, side * 16);
+    ctx.quadraticCurveTo(4, side * 10, 6, side * 5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Sleek streamlined overhead body + horizontal tail flukes
+  ctx.beginPath();
+  ctx.moveTo(36, 0);
+  ctx.quadraticCurveTo(24, -10.5, -4, -8.5);
+  ctx.quadraticCurveTo(-28, -4.5, -40, flukeSwing * 0.3);
+  ctx.lineTo(-48, flukeSwing - 11.5);
+  ctx.lineTo(-41, flukeSwing);
+  ctx.lineTo(-48, flukeSwing + 11.5);
+  ctx.lineTo(-40, flukeSwing * 0.3 + 1);
+  ctx.quadraticCurveTo(-28, 4.5, -4, 8.5);
+  ctx.quadraticCurveTo(24, 10.5, 36, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Type B1 diatom-tinted dorsal cape & saddle patch
+  ctx.fillStyle = capeColor;
+  ctx.beginPath();
+  ctx.ellipse(-3, 0, 17, 6.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Large slanted Antarctic Type B1 eye patches
+  ctx.fillStyle = patchColor;
+  for (const side of [-1, 1] as const) {
+    ctx.beginPath();
+    ctx.ellipse(20, side * 5.2, 5.8, 2.2, side * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ~75° tilted tall dorsal fin silhouette
+  ctx.fillStyle = depthAbs > 2.2 ? '#081b33' : '#020617';
+  ctx.beginPath();
+  ctx.moveTo(4, -1.5);
+  ctx.quadraticCurveTo(-2, -9.5, -8, -4.5);
+  ctx.quadraticCurveTo(-5, 0, -2, 1.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/** Draws the Weddell Seal from above (on floe, sliding, agile S-turn swimming, or hauled out). */
+function drawAerialWeddellSeal(
+  ctx: CanvasRenderingContext2D,
+  ep: OrcaWaveWashState,
+  sx: number,
+  sy: number,
+  time: number
+): void {
+  if (ep.sealState === 'captured' && ep.captureProgress >= 0.14) {
+    return;
+  }
+
+  ctx.save();
+  if (ep.sealState === 'captured') {
+    ctx.globalAlpha = Math.max(0, 1 - ep.captureProgress / 0.14);
+  }
+  ctx.translate(sx, sy);
+
+  // Swimming bubble S-wake behind agile Weddell Seal
+  if (ep.sealState === 'swimming') {
+    for (let i = 1; i <= 4; i++) {
+      ctx.fillStyle = `rgba(186, 230, 253, ${0.55 - i * 0.1})`;
+      ctx.beginPath();
+      ctx.arc(-14 - i * 9, Math.sin(time * 7 + i) * 3, 3.2 - i * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.rotate(ep.sealHeadingRad);
+  ctx.scale(1.55, 1.55);
+  const wiggle = ep.sealState === 'swimming' ? Math.sin(time * 9) * 3.5 : 0;
+
+  // Soft contact shadow on snow
+  if (ep.sealState !== 'swimming') {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 19, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Plump silver-slate body + hind flippers
+  ctx.fillStyle = ep.sealState === 'swimming' ? '#475569' : '#64748b';
+  ctx.beginPath();
+  ctx.moveTo(16, 0);
+  ctx.quadraticCurveTo(10, -8.5, -6, -6.5);
+  ctx.lineTo(-19, wiggle - 5);
+  ctx.lineTo(-16, wiggle);
+  ctx.lineTo(-19, wiggle + 5);
+  ctx.lineTo(-6, 6.5);
+  ctx.quadraticCurveTo(10, 8.5, 16, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pale belly/flank dapples
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.ellipse(2, 0, 8.5, 4.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#334155';
+  for (const [dx, dy] of [
+    [-2, -2.2],
+    [3, 1.8],
+    [-6, 1.2],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(dx, dy, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rounded head & dark eyes
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.arc(14, 0, 5.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(16, -2, 1.1, 0, Math.PI * 2);
+  ctx.arc(16, 2, 1.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/** Draws the Ch 2–3 Left-Docked Side-Profile X-Ray Wave-Lift inset cleanly below the Mission Card. */
+function drawSideProfileWaveInset(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: OrcaWaveWashState,
+  _viewportWidth: number,
+  viewportHeight: number,
+  xrayAlpha: number
+): void {
+  const insetW = 248;
+  const insetH = 118;
+  const x = 16;
+  const y = Math.min(302, Math.max(250, viewportHeight - 280));
+
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, xrayAlpha);
+
+  ctx.fillStyle = 'rgba(4, 15, 34, 0.88)';
+  ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+  ctx.lineWidth = 1.25;
+  rctx.roundRect(ctx, x, y, insetW, insetH, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Header label
+  ctx.font = '700 9.5px "Outfit", Plus Jakarta Sans, sans-serif';
+  ctx.fillStyle = '#67e8f9';
+  ctx.textAlign = 'left';
+  ctx.fillText('SIDE-VIEW X-RAY • WAVE LIFT', x + 11, y + 16);
+
+  const waterY = y + 60;
+  const leftX = x + 12;
+  const rightX = x + insetW - 12;
+
+  // Water fill below surface line
+  ctx.fillStyle = 'rgba(14, 116, 144, 0.24)';
+  ctx.fillRect(leftX, waterY, rightX - leftX, y + insetH - waterY - 10);
+
+  // Constructive wave profile curve
+  const waveNormX = Math.max(0.15, Math.min(0.85, (ep.waveCrestX + 260) / 480));
+  const crestScreenX = leftX + waveNormX * (rightX - leftX);
+  const ampPx = ep.waveActive ? Math.min(22, ep.waveAmplitudeM * 8.5) : 2;
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let px = leftX; px <= rightX; px += 4) {
+    const dist = (px - crestScreenX) / 22;
+    const wy = waterY - ampPx * Math.exp(-dist * dist);
+    if (px === leftX) ctx.moveTo(px, wy);
+    else ctx.lineTo(px, wy);
+  }
+  ctx.stroke();
+
+  // Miniature tilting & shrinking tabular floe in cross-section
+  const floeCenterX = x + insetW * 0.68;
+  const floeW = Math.max(30, 68 * (ep.floeRemainingPct / 100));
+  const tiltRad = (ep.floeTiltDeg * Math.PI) / 180;
+  ctx.save();
+  ctx.translate(floeCenterX, waterY - 2);
+  ctx.rotate(-tiltRad * 0.65);
+  ctx.fillStyle = '#0891b2';
+  ctx.fillRect(-floeW * 0.5, 0, floeW, 11);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(-floeW * 0.5, -5, floeW, 6);
+  if (ep.sealState !== 'swimming' && ep.sealState !== 'escaped') {
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.ellipse(2, -8, 6.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Diving sub-ice orca silhouette in the inset
+  const leadZ = ep.pod[0]?.z ?? -1.5;
+  const orcaX = leftX + Math.max(0.12, Math.min(0.82, ((ep.pod[0]?.x ?? -120) + 310) / 520)) * (rightX - leftX);
+  const orcaY = waterY + Math.min(34, Math.max(6, -leadZ * 3.5));
+  ctx.fillStyle = '#22d3ee';
+  ctx.beginPath();
+  ctx.ellipse(orcaX, orcaY, 13, 4.2, leadZ < -3 ? 0.25 : 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Footer metric readout
+  ctx.font = '600 9.5px Plus Jakarta Sans, sans-serif';
+  ctx.fillStyle = '#e0f2fe';
+  ctx.fillText(
+    `Crest +${ep.waveAmplitudeM.toFixed(1)} m  •  Tilt ${Math.round(ep.floeTiltDeg)}°  •  Floe ${Math.round(ep.floeRemainingPct)}%`,
+    x + 11,
+    y + insetH - 12
+  );
+
+  ctx.restore();
+}
+
+/** Traces a closed polygon path from `(x, y)` vertices with optional translation offsets. */
+function tracePolygon(
+  ctx: CanvasRenderingContext2D,
+  pts: ReadonlyArray<{ x: number; y: number }>,
+  offsetX = 0,
+  offsetY = 0
+): void {
+  if (pts.length === 0) return;
+  ctx.beginPath();
+  ctx.moveTo(pts[0]!.x + offsetX, pts[0]!.y + offsetY);
+  for (let i = 1; i < pts.length; i++) {
+    ctx.lineTo(pts[i]!.x + offsetX, pts[i]!.y + offsetY);
+  }
+  ctx.closePath();
+}
+
+/** Draws an aerial ~75° faceted Antarctic mountain peak / nunatak on snow-covered coastal land. */
+function drawAerialMountainPeak(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number
+): void {
+  const summitX = cx - rx * 0.14;
+  const summitY = cy - ry * 0.24;
+
+  // Soft cast shadow on surrounding snowfield to the SE
+  ctx.fillStyle = 'rgba(100, 116, 139, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(cx + rx * 0.26, cy + ry * 0.18, rx * 0.92, ry * 0.72, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // NW sunlit snow slope
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(summitX, summitY);
+  ctx.lineTo(cx - rx, cy + ry * 0.1);
+  ctx.lineTo(cx - rx * 0.25, cy + ry);
+  ctx.lineTo(cx + rx * 0.12, cy + ry * 0.35);
+  ctx.closePath();
+  ctx.fill();
+
+  // NE upper ridge snow slope
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.moveTo(summitX, summitY);
+  ctx.lineTo(cx + rx * 0.12, cy + ry * 0.35);
+  ctx.lineTo(cx + rx * 0.96, cy + ry * 0.08);
+  ctx.lineTo(cx + rx * 0.36, cy - ry * 0.72);
+  ctx.closePath();
+  ctx.fill();
+
+  // Shaded SE snow slope with exposed dark Antarctic slate rock face
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.moveTo(summitX, summitY);
+  ctx.lineTo(cx - rx * 0.25, cy + ry);
+  ctx.lineTo(cx + rx * 0.52, cy + ry * 0.78);
+  ctx.lineTo(cx + rx * 0.96, cy + ry * 0.08);
+  ctx.lineTo(cx + rx * 0.12, cy + ry * 0.35);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(summitX + 2, summitY + 2);
+  ctx.lineTo(cx + rx * 0.06, cy + ry * 0.38);
+  ctx.lineTo(cx + rx * 0.56, cy + ry * 0.44);
+  ctx.lineTo(cx + rx * 0.34, cy - ry * 0.14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp snow ridgeline highlight
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx - rx * 0.72, cy + ry * 0.06);
+  ctx.lineTo(summitX, summitY);
+  ctx.lineTo(cx + rx * 0.3, cy - ry * 0.62);
+  ctx.stroke();
+}
+
+/**
+ * Renders Episode 6: Antarctic Orca Wave-Washing from a ~75° tilted aerial drone perspective.
+ */
+export function drawOrcaWaveWashEpisode(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: OrcaWaveWashState,
+  hoveredTarget: HoveredTarget | null,
+  cameraX: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  time: number,
+  xrayAlpha: number,
+  cinemaMode: boolean
+): void {
+  const proj = (sx: number, sy: number, zm: number): { x: number; y: number } =>
+    projectAerialToScreen(sx, sy, zm, ep.anchorX, cameraX, viewportHeight);
+
+  ctx.save();
+
+  // 1. Deep Polar Aerial Ocean Backdrop + Slow Caustic Wave Shimmer & Drifting Brash Ice
+  const seaGrad = ctx.createLinearGradient(0, 0, viewportWidth, viewportHeight);
+  seaGrad.addColorStop(0, '#072442');
+  seaGrad.addColorStop(0.55, '#04172e');
+  seaGrad.addColorStop(1, '#020e1e');
+  ctx.fillStyle = seaGrad;
+  ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+
+  // Subtle surface caustic wave bands
+  ctx.strokeStyle = 'rgba(103, 232, 249, 0.06)';
+  ctx.lineWidth = 2;
+  for (let row = 0; row < 7; row++) {
+    const baseY = ((row + 0.5) / 7) * viewportHeight;
+    ctx.beginPath();
+    for (let px = 0; px <= viewportWidth; px += 36) {
+      const wy = baseY + Math.sin(px * 0.015 + time * 0.9 + row) * 7;
+      if (px === 0) ctx.moveTo(px, wy);
+      else ctx.lineTo(px, wy);
+    }
+    ctx.stroke();
+  }
+
+  // Deterministic hashed scatter for natural brash ice flecks across the open lead
+  for (let i = 0; i < 20; i++) {
+    const hx = Math.sin((i + 1) * 127.1 + ep.floeSeed * 0.01) * 43758.5453;
+    const hy = Math.sin((i + 1) * 269.5 + ep.floeSeed * 0.02) * 43758.5453;
+    const fx = hx - Math.floor(hx);
+    const fy = hy - Math.floor(hy);
+    const bx = -420 + fx * 660 + Math.sin(time * 0.35 + i) * 5;
+    const by = -245 + fy * 490;
+    const bp = proj(bx, by, 0);
+    if (bp.x < -30 || bp.x > viewportWidth + 30) continue;
+    ctx.fillStyle = 'rgba(224, 247, 255, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(bp.x, bp.y, 3.5 + (i % 4) * 2.2, 2.2 + (i % 3) * 1.1, fx * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 2. Submerged Turquoise Ice Aprons (90% underwater shelf beneath floe, calved slabs & jagged coast)
+  const coastBaseX = proj(ep.fastIceEdgeX, 0, 0).x;
+  const coastPts = buildJaggedCoastlinePoints(coastBaseX, viewportHeight, ep.floeSeed + 101);
+  const traceCoastLand = (offsetX = 0, offsetY = 0): void => {
+    ctx.beginPath();
+    ctx.moveTo(coastPts[0]!.x + offsetX, coastPts[0]!.y + offsetY);
+    for (let i = 1; i < coastPts.length; i++) {
+      ctx.lineTo(coastPts[i]!.x + offsetX, coastPts[i]!.y + offsetY);
+    }
+    ctx.lineTo(viewportWidth + 24, viewportHeight + 24);
+    ctx.lineTo(viewportWidth + 24, -24);
+    ctx.closePath();
+  };
+
+  // Jagged coastal submerged turquoise shelf
+  ctx.fillStyle = 'rgba(34, 211, 238, 0.24)';
+  traceCoastLand(-24, 6);
+  ctx.fill();
+
+  const floeScreen = proj(ep.floeX, ep.floeY, 0);
+  const floeTiltShift = (ep.floeTiltDeg / 26) * 10;
+  const floeRx = ep.floeHalfW;
+  const floeRy = ep.floeHalfH * AERIAL_TILT_Y_SCALE;
+  const floePts = generateOrganicIcePolygon(floeRx, floeRy, ep.floeSeed, 14);
+  const apronPts = generateOrganicIcePolygon(floeRx + 20, floeRy + 16, ep.floeSeed + 7, 14);
+
+  // Floe organic submerged turquoise apron
+  const apronGrad = ctx.createRadialGradient(
+    floeScreen.x,
+    floeScreen.y + 4,
+    floeRx * 0.42,
+    floeScreen.x,
+    floeScreen.y + 4,
+    floeRx + 28
+  );
+  apronGrad.addColorStop(0, 'rgba(34, 211, 238, 0.44)');
+  apronGrad.addColorStop(1, 'rgba(14, 116, 144, 0)');
+  ctx.fillStyle = apronGrad;
+  tracePolygon(ctx, apronPts, floeScreen.x - 4, floeScreen.y + 6);
+  ctx.fill();
+
+  for (const slab of ep.calvedSlabs) {
+    const sp = proj(slab.x, slab.y, 0);
+    const slabApron = generateOrganicIcePolygon(
+      slab.halfW + 8,
+      slab.halfH * AERIAL_TILT_Y_SCALE + 6,
+      ep.floeSeed + slab.id * 31 + 3,
+      8
+    );
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.rotate(slab.rotationRad);
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.28)';
+    tracePolygon(ctx, slabApron);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 3. Deep Submerged Orcas (glide visibly *under* the translucent turquoise apron & beneath opaque snow)
+  for (const orca of ep.pod) {
+    if (orca.underIce || orca.z < -2.2) {
+      const op = proj(orca.x, orca.y, orca.z);
+      drawAerialOrca(ctx, orca, op.x, op.y, time);
+    }
+  }
+
+  // 4. Kelvin V-Wakes & Twin Fluke Vortices (during active Ch 1–2 abreast surge)
+  if (ep.waveActive && ep.syncFactor > 0.3 && (ep.chapter === 1 || ep.chapter === 2)) {
+    ctx.save();
+    for (const orca of ep.pod) {
+      if (orca.underIce || orca.speedNorm < 0.4 || Math.abs(orca.headingRad) > 0.35) continue;
+      const op = proj(orca.x, orca.y, 0);
+      // Individual V-shaped Kelvin bow wake
+      ctx.strokeStyle = `rgba(186, 230, 253, ${0.24 + ep.syncFactor * 0.36})`;
+      ctx.lineWidth = 1.9 + ep.syncFactor * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(op.x + 48, op.y);
+      ctx.lineTo(op.x - 62, op.y - 38);
+      ctx.moveTo(op.x + 48, op.y);
+      ctx.lineTo(op.x - 62, op.y + 38);
+      ctx.stroke();
+
+      // Twin trailing fluke vortices
+      ctx.strokeStyle = `rgba(103, 232, 249, ${0.32 * orca.speedNorm})`;
+      ctx.lineWidth = 1.5;
+      for (const side of [-1, 1] as const) {
+        ctx.beginPath();
+        ctx.arc(op.x - 74, op.y + side * 11, 7.5 + Math.sin(time * 8 + orca.id) * 2, 0, Math.PI * 1.6);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // 5. Jagged 15% Antarctic Coastal Land (Mountains & Ridges) + Organic Drifting Floe & Calved Shards
+  // Subtle shoreline foam rim along jagged coves
+  ctx.strokeStyle = `rgba(224, 247, 255, ${0.32 + Math.sin(time * 2.2) * 0.08})`;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(coastPts[0]!.x - 9, coastPts[0]!.y + 2);
+  for (let i = 1; i < coastPts.length; i++) {
+    ctx.lineTo(coastPts[i]!.x - 9, coastPts[i]!.y + 2);
+  }
+  ctx.stroke();
+
+  // ~75° icy-blue vertical coastal glacial cliff face
+  ctx.fillStyle = '#7dd3fc';
+  traceCoastLand(-4, 9);
+  ctx.fill();
+
+  // Snow-covered uneven coastal plateau + sastrugi ridges, crevasses, and mountain peaks
+  const landGrad = ctx.createLinearGradient(coastBaseX - 18, 0, viewportWidth, 0);
+  landGrad.addColorStop(0, '#f8fafc');
+  landGrad.addColorStop(0.55, '#e2e8f0');
+  landGrad.addColorStop(1, '#cbd5e1');
+  ctx.fillStyle = landGrad;
+  traceCoastLand(0, 0);
+  ctx.fill();
+
+  ctx.save();
+  traceCoastLand(0, 0);
+  ctx.clip();
+
+  // Uneven snow-drift contour arcs & subtle blue-indigo glacial crevasses
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.lineWidth = 1.6;
+  for (const frac of [0.14, 0.31, 0.58, 0.81] as const) {
+    const cy = viewportHeight * frac;
+    ctx.beginPath();
+    ctx.moveTo(coastBaseX + 12, cy);
+    ctx.quadraticCurveTo(coastBaseX + 75, cy - 16, viewportWidth + 10, cy + 8);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(coastBaseX + 26, viewportHeight * 0.34);
+  ctx.lineTo(coastBaseX + 54, viewportHeight * 0.37);
+  ctx.lineTo(coastBaseX + 78, viewportHeight * 0.35);
+  ctx.moveTo(coastBaseX + 22, viewportHeight * 0.6);
+  ctx.lineTo(coastBaseX + 58, viewportHeight * 0.63);
+  ctx.stroke();
+
+  // Faceted aerial Antarctic mountain peaks north & south of the center landing cove
+  const landStripW = Math.max(110, viewportWidth - coastBaseX);
+  drawAerialMountainPeak(
+    ctx,
+    coastBaseX + Math.min(115, landStripW * 0.56),
+    viewportHeight * 0.2,
+    Math.min(54, landStripW * 0.34),
+    40
+  );
+  drawAerialMountainPeak(
+    ctx,
+    coastBaseX + Math.min(120, landStripW * 0.6),
+    viewportHeight * 0.72,
+    Math.min(60, landStripW * 0.38),
+    44
+  );
+  drawAerialMountainPeak(
+    ctx,
+    coastBaseX + Math.min(72, landStripW * 0.38),
+    viewportHeight * 0.87,
+    Math.min(36, landStripW * 0.24),
+    26
+  );
+  ctx.restore();
+
+  // Calved drifting organic ice shards
+  for (const slab of ep.calvedSlabs) {
+    const sp = proj(slab.x, slab.y, 0.35);
+    const slabPts = generateOrganicIcePolygon(
+      slab.halfW,
+      slab.halfH * AERIAL_TILT_Y_SCALE,
+      ep.floeSeed + slab.id * 31,
+      8
+    );
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.rotate(slab.rotationRad);
+    ctx.fillStyle = '#67e8f9';
+    tracePolygon(ctx, slabPts, 0, 5);
+    ctx.fill();
+    ctx.fillStyle = '#f1f5f9';
+    tracePolygon(ctx, slabPts);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Main Organic Pack-Ice Floe (~75° tilted freeboard cliff + snow top + fracture crack + whitewash)
+  ctx.save();
+  ctx.translate(floeScreen.x, floeScreen.y - floeTiltShift * 0.4);
+  // Icy-blue vertical cliff face along south border
+  ctx.fillStyle = '#67e8f9';
+  tracePolygon(ctx, floePts, 0, 9);
+  ctx.fill();
+
+  // Crisp uneven snow cap
+  const floeGrad = ctx.createLinearGradient(-floeRx, -floeRy, floeRx, floeRy);
+  floeGrad.addColorStop(0, '#ffffff');
+  floeGrad.addColorStop(0.68, '#f1f5f9');
+  floeGrad.addColorStop(1, '#dbeafe');
+  ctx.fillStyle = floeGrad;
+  tracePolygon(ctx, floePts);
+  ctx.fill();
+
+  ctx.save();
+  tracePolygon(ctx, floePts);
+  ctx.clip();
+
+  // Subtle wind-swept snow drift contours on the floe surface
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-floeRx * 0.55, -floeRy * 0.28);
+  ctx.quadraticCurveTo(0, -floeRy * 0.42, floeRx * 0.52, -floeRy * 0.14);
+  ctx.moveTo(-floeRx * 0.42, floeRy * 0.34);
+  ctx.quadraticCurveTo(floeRx * 0.08, floeRy * 0.22, floeRx * 0.56, floeRy * 0.4);
+  ctx.stroke();
+
+  // Jagged glowing turquoise fracture line right after a pass cracks a slab
+  if (ep.fractureGlow > 0.04) {
+    ctx.strokeStyle = `rgba(34, 211, 238, ${Math.min(0.95, ep.fractureGlow)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-floeRx * 0.65, -floeRy * 0.85);
+    ctx.lineTo(-floeRx * 0.42, -floeRy * 0.25);
+    ctx.lineTo(-floeRx * 0.56, floeRy * 0.28);
+    ctx.lineTo(-floeRx * 0.34, floeRy * 0.85);
+    ctx.stroke();
+  }
+
+  // Foaming wave overwash sweeping over snow surface
+  if (ep.overwashProgress > 0.05) {
+    const washW = floeRx * 2.1 * Math.min(1, ep.overwashProgress);
+    const washGrad = ctx.createLinearGradient(-floeRx, 0, -floeRx + washW, 0);
+    washGrad.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+    washGrad.addColorStop(0.75, 'rgba(186, 230, 253, 0.62)');
+    washGrad.addColorStop(1, 'rgba(255, 255, 255, 0.92)');
+    ctx.fillStyle = washGrad;
+    ctx.fillRect(-floeRx - 18, -floeRy - 18, washW + 18, (floeRy + 18) * 2);
+  }
+  ctx.restore();
+  ctx.restore();
+
+  // 5b. Crimson Feeding Plume & Choppy Surface Churn (Capture Outcome in Ch 3)
+  if (ep.sealState === 'captured' && ep.bloodPlumeRadius > 2) {
+    const cp = proj(ep.captureX, ep.captureY, 0);
+    const rx = ep.bloodPlumeRadius;
+    const ry = rx * AERIAL_TILT_Y_SCALE;
+
+    ctx.save();
+    // Main crimson bloom + 3 drifting eddy lobes
+    const eddies: readonly [number, number, number][] = [
+      [0, 0, 1.0],
+      [18 + Math.sin(time * 0.6) * 8, -12 + Math.cos(time * 0.5) * 6, 0.72],
+      [26 + Math.cos(time * 0.55) * 10, 14 + Math.sin(time * 0.65) * 7, 0.66],
+      [-14 + Math.sin(time * 0.7) * 6, 8, 0.58],
+    ];
+    for (const [ox, oy, scale] of eddies) {
+      const ex = cp.x + ox;
+      const ey = cp.y + oy;
+      const erx = Math.max(6, rx * scale);
+      const ery = Math.max(5, ry * scale);
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.scale(1, AERIAL_TILT_Y_SCALE);
+      const grad = ctx.createRadialGradient(0, 0, erx * 0.08, 0, 0, erx);
+      grad.addColorStop(0, 'rgba(153, 27, 27, 0.78)');
+      grad.addColorStop(0.42, 'rgba(220, 38, 38, 0.54)');
+      grad.addColorStop(0.75, 'rgba(239, 68, 68, 0.24)');
+      grad.addColorStop(1, 'rgba(248, 113, 113, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, erx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      void ery;
+    }
+
+    // Choppy rose-white froth arcs & surface churn droplets inside the feast ring
+    ctx.strokeStyle = 'rgba(254, 202, 202, 0.72)';
+    ctx.lineWidth = 2.0;
+    for (let k = 0; k < 5; k++) {
+      const arcAng = time * 1.45 + k * ((Math.PI * 2) / 5);
+      const arcR = Math.min(rx * 0.72, 46);
+      ctx.beginPath();
+      ctx.ellipse(
+        cp.x,
+        cp.y,
+        arcR,
+        arcR * AERIAL_TILT_Y_SCALE,
+        0,
+        arcAng,
+        arcAng + 0.52
+      );
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(254, 226, 226, 0.75)';
+    for (let d = 0; d < 10; d++) {
+      const a = time * 1.15 + d * 0.63;
+      const dist = rx * (0.25 + (d % 4) * 0.14);
+      const dx = cp.x + Math.cos(a) * dist;
+      const dy = cp.y + Math.sin(a) * dist * AERIAL_TILT_Y_SCALE;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.8 + (d % 3) * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 6. Surface & Near-Surface Type B1 Orcas
+  for (const orca of ep.pod) {
+    if (!orca.underIce && orca.z >= -2.2) {
+      const op = proj(orca.x, orca.y, orca.z);
+      drawAerialOrca(ctx, orca, op.x, op.y, time, {
+        callPulse: orca.id === 0 ? ep.callPulse : 0,
+      });
+    }
+  }
+
+  // 7. Constructive Soliton Wave Crest (~75° tilted foaming wall)
+  if (ep.waveActive && ep.waveAmplitudeM > 0.25) {
+    const crestCenter = proj(ep.waveCrestX, 0, ep.waveAmplitudeM);
+    const crestHalfSpan = 162;
+    const crestHeightPx = ep.waveAmplitudeM * 11.5;
+
+    ctx.save();
+    const crestGrad = ctx.createLinearGradient(
+      crestCenter.x - 24,
+      0,
+      crestCenter.x + 12,
+      0
+    );
+    crestGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    crestGrad.addColorStop(0.55, `rgba(103, 232, 249, ${0.42 * ep.waveEnergy})`);
+    crestGrad.addColorStop(1, `rgba(248, 250, 252, ${0.92 * ep.waveEnergy})`);
+    ctx.fillStyle = crestGrad;
+    ctx.beginPath();
+    ctx.moveTo(crestCenter.x - 24, crestCenter.y - crestHalfSpan);
+    ctx.quadraticCurveTo(
+      crestCenter.x + 14,
+      crestCenter.y,
+      crestCenter.x - 24,
+      crestCenter.y + crestHalfSpan
+    );
+    ctx.lineTo(crestCenter.x + 10, crestCenter.y + crestHalfSpan - 8);
+    ctx.quadraticCurveTo(
+      crestCenter.x + 28,
+      crestCenter.y - crestHeightPx * 0.25,
+      crestCenter.x + 10,
+      crestCenter.y - crestHalfSpan + 8
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp whitecap crest edge
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * ep.waveEnergy})`;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(crestCenter.x + 4, crestCenter.y - crestHalfSpan + 10);
+    ctx.quadraticCurveTo(
+      crestCenter.x + 24,
+      crestCenter.y - crestHeightPx * 0.3,
+      crestCenter.x + 4,
+      crestCenter.y + crestHalfSpan - 10
+    );
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 8. Fluke-Slap Bubble-Burst Rings (Ch 3)
+  for (const ring of ep.bubbleRings) {
+    const rp = proj(ring.x, ring.y, 0);
+    ctx.strokeStyle = `rgba(165, 243, 252, ${ring.alpha * 0.78})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(rp.x, rp.y, ring.radiusPx, ring.radiusPx * AERIAL_TILT_Y_SCALE, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(224, 247, 255, ${ring.alpha * 0.25})`;
+    ctx.beginPath();
+    ctx.ellipse(rp.x, rp.y, ring.radiusPx * 0.68, ring.radiusPx * 0.68 * AERIAL_TILT_Y_SCALE, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 9. Weddell Seal (on floe, washed off, weaving through brash ice, or safe on fast ice)
+  const sealPos = proj(ep.sealX, ep.sealY, ep.sealZ);
+  drawAerialWeddellSeal(ctx, ep, sealPos.x, sealPos.y, time);
+
+  // Subtle refuge caption on anchored coastal land in Ch 3
+  if (ep.chapter === 3) {
+    const labelPos = proj(ep.fastIceEdgeX + 46, -42, 1.2);
+    if (labelPos.x < viewportWidth - 45) {
+      ctx.font = '700 9.5px "Outfit", Plus Jakarta Sans, sans-serif';
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.88)';
+      ctx.textAlign = 'center';
+      ctx.fillText('ANTARCTIC COAST', labelPos.x, labelPos.y);
+    }
+  }
+
+  // 10. Hydrodynamic & Sub-Ice X-Ray Overlay
+  if (xrayAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = xrayAlpha;
+
+    // Reveal sub-ice orcas glowing right through the opaque white snow cap!
+    for (const orca of ep.pod) {
+      if (orca.underIce) {
+        const op = proj(orca.x, orca.y, orca.z);
+        drawAerialOrca(ctx, orca, op.x, op.y, time, { xraySubIce: true });
+      }
+    }
+
+    // Constructive phase-alignment dashed link + forward energy vectors during Ch 1–2 surge
+    if (ep.waveActive && ep.syncFactor > 0.4 && (ep.chapter === 1 || ep.chapter === 2)) {
+      const p0 = proj(ep.pod[0]!.x, ep.pod[0]!.y, ep.pod[0]!.z);
+      const p3 = proj(ep.pod[3]!.x, ep.pod[3]!.y, ep.pod[3]!.z);
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.7)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const orca of ep.pod) {
+        if (orca.underIce || Math.abs(orca.headingRad) > 0.35) continue;
+        const op = proj(orca.x, orca.y, orca.z);
+        ctx.strokeStyle = 'rgba(165, 243, 252, 0.92)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(op.x + 54, op.y);
+        ctx.lineTo(op.x + 88, op.y);
+        ctx.lineTo(op.x + 80, op.y - 5);
+        ctx.moveTo(op.x + 88, op.y);
+        ctx.lineTo(op.x + 80, op.y + 5);
+        ctx.stroke();
+      }
+    }
+
+    // Left-docked Side-Profile Wave-Lift Inset cleanly below Mission Card (Ch 1 & Ch 2)
+    if ((ep.chapter === 1 || ep.chapter === 2) && viewportWidth >= 980 && !cinemaMode && xrayAlpha > 0.12) {
+      drawSideProfileWaveInset(ctx, rctx, ep, viewportWidth, viewportHeight, xrayAlpha);
+    }
+
+    ctx.restore();
+  }
+
+  // 11. Hover Outlines for all 4 Independent Clickable Targets
+  if (hoveredTarget?.kind === 'episode_feature') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.92)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([7, 5]);
+    if (hoveredTarget.featureId === 'orca_wave_seal' && ep.sealState !== 'captured') {
+      ctx.beginPath();
+      ctx.ellipse(sealPos.x, sealPos.y, 38, 24, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (hoveredTarget.featureId === 'orca_wave_pod') {
+      for (const orca of ep.pod) {
+        const op = proj(orca.x, orca.y, orca.z);
+        ctx.beginPath();
+        ctx.ellipse(op.x, op.y, 64, 30, orca.headingRad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (hoveredTarget.featureId === 'orca_wave_crest' && ep.waveActive) {
+      const cp = proj(ep.waveCrestX, 0, ep.waveAmplitudeM);
+      rctx.roundRect(ctx, cp.x - 32, cp.y - 162, 64, 324, 24);
+      ctx.stroke();
+    } else if (hoveredTarget.featureId === 'orca_wave_floe') {
+      const hoverFloePts = generateOrganicIcePolygon(floeRx + 8, floeRy + 8, ep.floeSeed, 14);
+      tracePolygon(ctx, hoverFloePts, floeScreen.x, floeScreen.y - floeTiltShift * 0.4);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // 12. Aerial 10 m Drone Scale Bar (left-aligned cleanly without floating clutter)
+  if (!cinemaMode) {
+    const scaleBarX = 20;
+    const scaleBarY = viewportHeight - 144;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.78)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(scaleBarX, scaleBarY - 4);
+    ctx.lineTo(scaleBarX, scaleBarY);
+    ctx.lineTo(scaleBarX + 68, scaleBarY);
+    ctx.lineTo(scaleBarX + 68, scaleBarY - 4);
+    ctx.stroke();
+    ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+    ctx.textAlign = 'left';
+    ctx.fillText('10 m • ~75° Aerial Drone', scaleBarX, scaleBarY - 8);
+    ctx.restore();
+  }
 
   ctx.restore();
 }

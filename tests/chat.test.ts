@@ -112,6 +112,11 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'dvm_layer', episodeKind: 'dvm' }),
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'bubble_net_pod', episodeKind: 'bubble_net' }),
       makeSnapshot({ entityKind: 'scene', entityId: 'scene_bubble_net', episodeKind: 'bubble_net' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'orca_wave_pod', episodeKind: 'orca_wave_wash' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'orca_wave_seal', episodeKind: 'orca_wave_wash' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'orca_wave_crest', episodeKind: 'orca_wave_wash' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'orca_wave_floe', episodeKind: 'orca_wave_wash' }),
+      makeSnapshot({ entityKind: 'scene', entityId: 'scene_orca_wave_wash', episodeKind: 'orca_wave_wash' }),
       makeSnapshot({ entityKind: 'scene', entityId: 'live_scene', phase: 'FORAGING' }),
     ];
 
@@ -129,6 +134,11 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
     assert.ok(getStarterChips(scenarios[9]!)[0].toLowerCase().includes('sonar'));
     assert.ok(getStarterChips(scenarios[10]!)[0].includes('Boyle'));
     assert.ok(getStarterChips(scenarios[11]!)[2].toLowerCase().includes('baleen'));
+    assert.ok(getStarterChips(scenarios[12]!)[0].toLowerCase().includes('spy-hop'));
+    assert.ok(getStarterChips(scenarios[13]!)[0].toLowerCase().includes('weddell'));
+    assert.ok(getStarterChips(scenarios[14]!)[0].toLowerCase().includes('constructive'));
+    assert.ok(getStarterChips(scenarios[15]!)[0].toLowerCase().includes('turquoise'));
+    assert.ok(getStarterChips(scenarios[16]!)[0].toLowerCase().includes('merge'));
   });
 
   it('validates POST /api/chat payloads and rejects empty, oversized, or incomplete inputs', () => {

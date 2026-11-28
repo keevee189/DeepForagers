@@ -28,6 +28,11 @@ export type NarrationCueId =
   | 'bubble_net_ch1'
   | 'bubble_net_ch2'
   | 'bubble_net_ch3'
+  | 'orca_wave_wash_ch0'
+  | 'orca_wave_wash_ch1'
+  | 'orca_wave_wash_ch2'
+  | 'orca_wave_wash_ch3'
+  | 'orca_wave_wash_ch3_capture'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -70,7 +75,11 @@ export type HoveredTarget =
         | 'black_smoker'
         | 'whalefall_reef'
         | 'dvm_layer'
-        | 'bubble_net_pod';
+        | 'bubble_net_pod'
+        | 'orca_wave_pod'
+        | 'orca_wave_seal'
+        | 'orca_wave_crest'
+        | 'orca_wave_floe';
     };
 
 export type RareEpisodeId =
@@ -78,7 +87,8 @@ export type RareEpisodeId =
   | 'hydrothermal'
   | 'whalefall'
   | 'dvm'
-  | 'bubble_net';
+  | 'bubble_net'
+  | 'orca_wave_wash';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -447,12 +457,98 @@ export interface BubbleNetState {
   lastChapterAnnounced: number;
 }
 
+export interface OrcaAgentState {
+  id: 0 | 1 | 2 | 3;
+  /** Horizontal offset (px) relative to `anchorX`. */
+  x: number;
+  /** Lateral surface offset (px) relative to aerial center. */
+  y: number;
+  /** Vertical elevation (m): >0 above waterline (spy-hop), <0 submerged depth (-15..0 m). */
+  z: number;
+  headingRad: number;
+  speedNorm: number;
+  flukePhase: number;
+  spyHop: number;
+  underIce: boolean;
+}
+
+export interface CalvedIceSlab {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  halfW: number;
+  halfH: number;
+  rotationRad: number;
+  vRot: number;
+  alpha: number;
+}
+
+export interface BubbleBurstRing {
+  x: number;
+  y: number;
+  radiusPx: number;
+  maxRadiusPx: number;
+  alpha: number;
+}
+
+export type WaveWashOutcome = 'escape' | 'capture';
+export type WaveWashSealState = 'resting' | 'bracing' | 'sliding' | 'swimming' | 'escaped' | 'captured';
+
+export interface OrcaWaveWashState {
+  kind: 'orca_wave_wash';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  localTempC: number;
+  totalPasses: 2 | 3;
+  outcome: WaveWashOutcome;
+  currentPass: number;
+  pod: OrcaAgentState[];
+  syncFactor: number;
+  callPulse: number;
+  callCooldown: number;
+  waveActive: boolean;
+  waveCrestX: number;
+  waveAmplitudeM: number;
+  waveEnergy: number;
+  overwashProgress: number;
+  floeX: number;
+  floeY: number;
+  floeHalfW: number;
+  floeHalfH: number;
+  floeRemainingPct: number;
+  floeTiltDeg: number;
+  floeSeed: number;
+  fractureCount: number;
+  fractureGlow: number;
+  calvedSlabs: CalvedIceSlab[];
+  fastIceEdgeX: number;
+  sealX: number;
+  sealY: number;
+  sealZ: number;
+  sealHeadingRad: number;
+  sealState: WaveWashSealState;
+  captureProgress: number;
+  bloodPlumeRadius: number;
+  captureX: number;
+  captureY: number;
+  bubbleTurbulence: number;
+  bubbleRings: BubbleBurstRing[];
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
   | WhaleFallState
   | DvmState
-  | BubbleNetState;
+  | BubbleNetState
+  | OrcaWaveWashState;
 
 export interface SonarWave {
   x: number;
@@ -557,7 +653,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'bubblenet_trumpet_lunge'
   | 'bubblenet_clamped_pouch'
   | 'bubblenet_baleen_sieve'
-  | 'bubblenet_tongue_press';
+  | 'bubblenet_tongue_press'
+  // 6. Antarctic Orca Wave-Washing (12)
+  | 'orcawash_spy_hop'
+  | 'orcawash_pulsed_calls'
+  | 'orcawash_submerged_apron'
+  | 'orcawash_abreast_formation'
+  | 'orcawash_kelvin_superposition'
+  | 'orcawash_first_fracture'
+  | 'orcawash_sub_ice_dive'
+  | 'orcawash_shrinking_floe'
+  | 'orcawash_wash_off'
+  | 'orcawash_bubble_burst'
+  | 'orcawash_seal_escape'
+  | 'orcawash_fast_ice_refuge';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

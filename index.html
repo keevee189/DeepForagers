@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=43" />
+  <link rel="stylesheet" href="styles.css?v=47" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -123,6 +123,12 @@
               <span>Bubble Net</span>
             </button>
           </span>
+          <span class="seg-slot">
+            <button type="button" class="diver-seg-btn episode-seg-btn" data-episode="orca_wave_wash" aria-pressed="false" title="Watch Antarctic Orca Wave-Washing (E)">
+              <span aria-hidden="true">🌊</span>
+              <span>Wave Wash</span>
+            </button>
+          </span>
         </div>
       </div>
 
@@ -156,22 +162,22 @@
     <!-- Compact Telemetry Strip (Shown automatically on tablets/phones <= 768px) -->
     <div class="mobile-telemetry-bar" id="mobile-telemetry-bar" aria-label="Compact Dive Telemetry">
       <div class="mob-stat">
-        <span class="mob-label">Depth</span>
+        <span class="mob-label" id="mob-label-1">Depth</span>
         <strong id="mob-depth">0 m</strong>
       </div>
       <div class="mob-sep" aria-hidden="true"></div>
       <div class="mob-stat">
-        <span class="mob-label">O₂</span>
+        <span class="mob-label" id="mob-label-2">O₂</span>
         <strong id="mob-oxygen">100%</strong>
       </div>
       <div class="mob-sep" aria-hidden="true"></div>
       <div class="mob-stat">
-        <span class="mob-label">HR</span>
+        <span class="mob-label" id="mob-label-3">HR</span>
         <strong id="mob-bpm">58 bpm</strong>
       </div>
       <div class="mob-sep" aria-hidden="true"></div>
       <div class="mob-stat">
-        <span class="mob-label">Zone</span>
+        <span class="mob-label" id="mob-label-4">Zone</span>
         <strong id="mob-zone">Surface</strong>
       </div>
     </div>
@@ -402,13 +408,27 @@
             <div class="prey-name" id="mission-prey-name">Mystery Deep-Sea Prey</div>
           </div>
         </div>
+        <div class="mission-env-strip hidden" id="mission-env-strip" aria-label="Episode Environment Telemetry">
+          <div class="mission-env-cell">
+            <span class="mission-env-label">Depth</span>
+            <strong class="mission-env-val" id="mission-env-depth">0 m</strong>
+          </div>
+          <div class="mission-env-cell">
+            <span class="mission-env-label">Pressure</span>
+            <strong class="mission-env-val" id="mission-env-pressure">1 atm</strong>
+          </div>
+          <div class="mission-env-cell">
+            <span class="mission-env-label">Temp</span>
+            <strong class="mission-env-val" id="mission-env-temp">-1.8°C</strong>
+          </div>
+        </div>
         <div class="mission-caught-row hidden" id="mission-caught-row">
           <span class="caught-label">Caught</span>
           <span class="caught-badges" id="mission-caught-badges"></span>
         </div>
         <div class="mission-tip">
           <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-          <span>Click any diver, prey, or neighbor to inspect</span>
+          <span id="mission-tip-text">Click any diver, prey, or neighbor to inspect</span>
         </div>
       </div>
     </aside>
@@ -542,8 +562,7 @@
           <div class="mode-picker">
             <span class="mode-label">Choose Dive Profile</span>
             <div class="mode-buttons" role="group" aria-label="Dive mode">
-              <button class="mode-btn active" data-mode="random">Random Adventure</button>
-              <button class="mode-btn mode-typical" data-mode="typical">Typical Dive (500–1000m)</button>
+              <button class="mode-btn mode-typical active" data-mode="typical">Typical Dive (500–1000m)</button>
               <button class="mode-btn mode-deep" data-mode="deep">Colossal Squid (1050–2150m)</button>
               <button class="mode-btn mode-sleep" data-mode="sleep">Sleep Dive</button>
             </div>
@@ -594,12 +613,20 @@
                 <strong class="ep-title">Humpback Bubble-Net Feeding</strong>
                 <span class="ep-sub">Three cooperating humpbacks weave an expanding Boyle’s-Law bubble cage and fire a 120 dB trumpet call before the lead giant lunges skyward, submerges, and filters 15,000 gallons through keratin baleen!</span>
               </button>
+              <button type="button" class="episode-card" data-episode="orca_wave_wash" aria-pressed="false">
+                <div class="ep-top">
+                  <span class="ep-emoji" aria-hidden="true">🌊</span>
+                  <span class="ep-pill">0–40 m • Aerial</span>
+                </div>
+                <strong class="ep-title">Antarctic Orca Wave-Washing</strong>
+                <span class="ep-sub">Seen from a ~75° drone view: four Type B1 orcas swim abreast to merge bow wakes into a wash wave—cracking an ice floe smaller over 2–3 passes until a Weddell seal escapes!</span>
+              </button>
             </div>
           </div>
         </div>
 
         <button id="btn-start-adventure" class="start-btn">
-          <span>Begin Ocean Adventure</span>
+          <span>Begin Foraging Dive</span>
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
         </button>
       </div>
@@ -683,8 +710,7 @@
           <div class="mode-picker">
             <span class="mode-label">Next Dive Profile</span>
             <div class="mode-buttons" id="complete-mode-buttons">
-              <button class="mode-btn active" data-mode="random">Random Next Trip</button>
-              <button class="mode-btn mode-typical" data-mode="typical">Typical (500–1000m)</button>
+              <button class="mode-btn mode-typical active" data-mode="typical">Typical (500–1000m)</button>
               <button class="mode-btn mode-deep" data-mode="deep">Colossal Squid (1050–2150m)</button>
               <button class="mode-btn mode-sleep" data-mode="sleep">Sleep Dive</button>
             </div>
@@ -734,6 +760,14 @@
                 </div>
                 <strong class="ep-title">Humpback Bubble-Net Feeding</strong>
                 <span class="ep-sub">Three cooperating humpbacks weave an expanding Boyle’s-Law bubble cage and fire a 120 dB trumpet call before the lead giant lunges skyward, submerges, and filters 15,000 gallons through keratin baleen!</span>
+              </button>
+              <button type="button" class="episode-card" data-episode="orca_wave_wash" aria-pressed="false">
+                <div class="ep-top">
+                  <span class="ep-emoji" aria-hidden="true">🌊</span>
+                  <span class="ep-pill">0–40 m • Aerial</span>
+                </div>
+                <strong class="ep-title">Antarctic Orca Wave-Washing</strong>
+                <span class="ep-sub">Seen from a ~75° drone view: four Type B1 orcas swim abreast to merge bow wakes into a wash wave—cracking an ice floe smaller over 2–3 passes until a Weddell seal escapes!</span>
               </button>
             </div>
           </div>
@@ -915,6 +949,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=65"></script>
+  <script type="module" src="dist/app.js?v=70"></script>
 </body>
 </html>

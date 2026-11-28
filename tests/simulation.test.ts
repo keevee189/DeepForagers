@@ -32,7 +32,7 @@ import {
   stepSpotlight,
   triggerPhenomenonSpotlight,
 } from '../ts/simEngine.js';
-import { EPISODE_SPOTLIGHT_KEYS_BY_EPISODE, getNextExperienceInCycle, resolveEpisodeFeatureWorldPos, resolveReplayMode } from '../ts/episodes.js';
+import { EPISODE_SPOTLIGHT_KEYS_BY_EPISODE, getEpisodeTelemetry, getNextExperienceInCycle, resolveEpisodeFeatureWorldPos, resolveReplayMode } from '../ts/episodes.js';
 import type { RareEpisodeId } from '../ts/types.js';
 
 import {
@@ -140,11 +140,14 @@ import {
 import {
   EPISODE_CATALOG,
   applyBubbleNetHerding,
+  buildJaggedCoastlinePoints,
   computeBrineDensityExcess,
   computeBubbleExpansionRadius,
+  computeConstructiveWaveHeight,
   computeDiveProgress,
   computeDvmCounterIllumination,
   computeEpisodeProgress,
+  computeFloeTiltAndFracture,
   computeFreezingPointDepressionC,
   computeIsolumeDepth,
   computeVentThermalProfile,
@@ -153,13 +156,18 @@ import {
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
+  createOrcaWaveWashEpisodeState,
   createWhaleFallEpisodeState,
+  generateOrganicIcePolygon,
+  getEpisodeFeatureFact,
   getEpisodeHazard,
   maybePickRareEpisode,
+  projectAerialToScreen,
   stepBrinicleEpisode,
   stepBubbleNetEpisode,
   stepDvmEpisode,
   stepHydrothermalEpisode,
+  stepOrcaWaveWashEpisode,
   stepWhaleFallEpisode,
 } from '../ts/episodes.js';
 import type {
@@ -1575,13 +1583,129 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
     assert.equal(ep.baleenFilterPhase, 1);
   });
 
-  it('computes clamped 0..100% episode progress and ordered chapter ticks across all 5 episodes', () => {
+  it('models Antarctic Orca Wave-Washing aerial projection, constructive wave interference, 2-vs-3 shrinking-floe passes, and Weddell escape', () => {
+    // Aerial projection matches depthToScreenY centerY (0.44 * VH) and lifts positive zMeters
+    const surf = projectAerialToScreen(0, 0, 0, 700, 0, 800);
+    const high = projectAerialToScreen(0, 0, 2.5, 700, 0, 800);
+    assert.equal(surf.x, 700);
+    assert.equal(surf.y, 800 * 0.44);
+    assert.ok(high.y < surf.y);
+
+    // Constructive interference increases with pod syncFactor & speedNorm
+    const incoherent = computeConstructiveWaveHeight(0, 4, 1);
+    const coherent = computeConstructiveWaveHeight(1, 4, 1);
+    assert.ok(coherent > incoherent && coherent > 1.7, `Expected coherent wave > incoherent (${coherent} vs ${incoherent})`);
+
+    // Smaller floe tilts more steeply under same wave crest
+    const largeTilt = computeFloeTiltAndFracture(50, 62, 104, 2.0, 100);
+    const smallTilt = computeFloeTiltAndFracture(50, 62, 52, 2.0, 45);
+    assert.ok(smallTilt.tiltDeg > largeTilt.tiltDeg);
+    assert.equal(largeTilt.shouldFracture, true);
+
+    // Organic floe contour & jagged 15% coastline geometry
+    const poly = generateOrganicIcePolygon(100, 64, 4219, 14);
+    assert.equal(poly.length, 14);
+    const radii = poly.map((p) => Math.hypot(p.x / 100, p.y / 64));
+    assert.ok(Math.max(...radii) - Math.min(...radii) > 0.1, 'Expected organic non-rectangular radii variation');
+
+    const coast = buildJaggedCoastlinePoints(1088, 800, 4320);
+    assert.equal(coast.length, 15);
+    const coastXs = coast.map((p) => p.x);
+    assert.ok(Math.max(...coastXs) - Math.min(...coastXs) >= 16, 'Expected jagged coastal indentation');
+
+    // Coastline sits at ~85% viewport width (~15% land) with generous open-water gap from larger floe
+    const layoutEp = createOrcaWaveWashEpisodeState(717, () => 0.2, 1280);
+    assert.ok(Math.abs(717 + layoutEp.fastIceEdgeX - 1280 * 0.85) <= 2);
+    assert.ok(layoutEp.fastIceEdgeX - (layoutEp.floeX + layoutEp.floeHalfW) >= 150);
+
+    // Verify all 4 combinations: 2|3 passes x escape|capture outcomes
+    const combos = [
+      { passes: 2 as const, passRoll: 0.1, outcome: 'escape' as const, outcomeRoll: 0.1 },
+      { passes: 2 as const, passRoll: 0.1, outcome: 'capture' as const, outcomeRoll: 0.9 },
+      { passes: 3 as const, passRoll: 0.9, outcome: 'escape' as const, outcomeRoll: 0.2 },
+      { passes: 3 as const, passRoll: 0.9, outcome: 'capture' as const, outcomeRoll: 0.8 },
+    ];
+    for (const { passes, passRoll, outcome, outcomeRoll } of combos) {
+      const rolls = [passRoll, outcomeRoll, 0.42];
+      let rollIdx = 0;
+      const ep = createOrcaWaveWashEpisodeState(700, () => rolls[Math.min(rollIdx++, rolls.length - 1)]!);
+      assert.equal(ep.totalPasses, passes);
+      assert.equal(ep.outcome, outcome);
+      assert.equal(ep.chapter, 0);
+      assert.equal(getEpisodeHazard(ep), null);
+      assert.equal(EPISODE_CATALOG.orca_wave_wash.chapters.length, 4);
+      assert.ok(getEpisodeFeatureFact('orca_wave_wash', 'orca_wave_seal').name.includes('Weddell'));
+
+      let sawSpyHop = false;
+      let sawCall = false;
+      let sawWaveHit = false;
+      let fractureCountSeen = 0;
+      let sawWashedOff = false;
+      let sawBubbleBurst = false;
+      let sawEscaped = false;
+      let sawCaptured = false;
+      let sawUnderIce = false;
+      let sawEastEmergence = false;
+      let sawSwimAroundLoop = false;
+
+      for (let sec = 0; sec < 112; sec++) {
+        const res = stepOrcaWaveWashEpisode(ep, 1.0);
+        if ((ep.pod[0]?.spyHop ?? 0) > 0.5) sawSpyHop = true;
+        if (ep.pod.some((o) => o.underIce)) sawUnderIce = true;
+        const chNow: number = ep.chapter;
+        if (chNow === 1 || chNow === 2) {
+          if (ep.pod.some((o) => o.x > ep.floeX + ep.floeHalfW + 10)) sawEastEmergence = true;
+          if (ep.pod.some((o) => Math.abs(o.y) > ep.floeHalfH + 35 && Math.abs(o.headingRad) > 1.2)) {
+            sawSwimAroundLoop = true;
+          }
+        }
+        if (res.callTriggered) sawCall = true;
+        if (res.waveCrestHit) sawWaveHit = true;
+        if (res.fracturedNow) fractureCountSeen++;
+        if (res.sealWashedOff) sawWashedOff = true;
+        if (res.bubbleBurstTriggered) sawBubbleBurst = true;
+        if (res.sealEscapedNow) sawEscaped = true;
+        if (res.sealCapturedNow) sawCaptured = true;
+      }
+
+      const tag = `passes=${passes}, outcome=${outcome}`;
+      assert.equal(sawSpyHop, true, `${tag}: expected spy-hop in Ch 0`);
+      assert.equal(sawCall, true, `${tag}: expected pulsed pod call`);
+      assert.equal(sawWaveHit, true, `${tag}: expected wave crest impact`);
+      assert.equal(sawUnderIce, true, `${tag}: expected sub-ice dive`);
+      assert.equal(sawEastEmergence, true, `${tag}: expected pod to emerge past east edge`);
+      assert.equal(sawSwimAroundLoop, true, `${tag}: expected pod swim-around loop back to west`);
+      assert.equal(fractureCountSeen, passes, `${tag}: expected ${passes} progressive ice fractures`);
+      assert.equal(ep.calvedSlabs.length, passes, `${tag}: expected ${passes} calved ice slabs`);
+      assert.ok(ep.floeRemainingPct < 60, `${tag}: expected shrunken floe < 60%, got ${ep.floeRemainingPct}`);
+      assert.equal(sawWashedOff, true, `${tag}: expected seal wash-off`);
+      assert.equal(sawBubbleBurst, true, `${tag}: expected bubble burst rings in Ch 3`);
+
+      if (outcome === 'escape') {
+        assert.equal(sawEscaped, true, `${tag}: expected Weddell seal haul-out on fast ice`);
+        assert.equal(sawCaptured, false, `${tag}: unexpected capture on escape run`);
+        assert.equal(ep.sealState, 'escaped');
+        assert.equal(ep.bloodPlumeRadius, 0);
+      } else {
+        assert.equal(sawCaptured, true, `${tag}: expected pod capture in Ch 3`);
+        assert.equal(sawEscaped, false, `${tag}: unexpected escape on capture run`);
+        assert.equal(ep.sealState, 'captured');
+        assert.ok(ep.bloodPlumeRadius > 60, `${tag}: expected expanding crimson plume`);
+        assert.ok(ep.captureProgress > 0.9, `${tag}: expected feast completion`);
+      }
+      assert.equal(ep.completed, true);
+      assert.equal(ep.chapter, 3);
+    }
+  });
+
+  it('computes clamped 0..100% episode progress and ordered chapter ticks across all 6 episodes', () => {
     const cases = [
       { create: createBrinicleEpisodeState(500, 85), expectedTicks: [21.95, 53.66, 75.61] },
       { create: createHydrothermalEpisodeState(900, 2400), expectedTicks: [19.05, 45.24, 76.19] },
       { create: createWhaleFallEpisodeState(600, 2200), expectedTicks: [25, 50, 75] },
       { create: createDvmEpisodeState(640), expectedTicks: [22, 50, 78] },
       { create: createBubbleNetEpisodeState(640), expectedTicks: [24.44, 55.56, 82.22] },
+      { create: createOrcaWaveWashEpisodeState(700, () => 0.2), expectedTicks: [14.29, 42.86, 78.57] },
     ] as const;
 
     for (const { create, expectedTicks } of cases) {
@@ -2917,6 +3041,37 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
       hitTestScene(bubbleState, 900, depthToScreenY(18, 24, 4.5, VH), VW, VH),
       { kind: 'episode_feature', featureId: 'bubble_net_pod' }
     );
+
+    // Episode 6 (aerial) independent hit targets: seal, pod, crest, floe, and null open water
+    const orcaEp = createOrcaWaveWashEpisodeState(700, () => 0.1);
+    for (let s = 0; s < 25; s++) stepOrcaWaveWashEpisode(orcaEp, 1.0);
+    const orcaState = makeHitTestState({ cameraDepth: 0, episode: orcaEp });
+
+    const sealScreen = projectAerialToScreen(orcaEp.sealX, orcaEp.sealY, orcaEp.sealZ, orcaEp.anchorX, 0, VH);
+    assert.deepEqual(hitTestScene(orcaState, sealScreen.x, sealScreen.y, VW, VH), {
+      kind: 'episode_feature',
+      featureId: 'orca_wave_seal',
+    });
+
+    const podScreen = projectAerialToScreen(orcaEp.pod[0]!.x, orcaEp.pod[0]!.y, orcaEp.pod[0]!.z, orcaEp.anchorX, 0, VH);
+    assert.deepEqual(hitTestScene(orcaState, podScreen.x, podScreen.y, VW, VH), {
+      kind: 'episode_feature',
+      featureId: 'orca_wave_pod',
+    });
+
+    const crestScreen = projectAerialToScreen(orcaEp.waveCrestX, 0, orcaEp.waveAmplitudeM, orcaEp.anchorX, 0, VH);
+    assert.deepEqual(hitTestScene(orcaState, crestScreen.x, crestScreen.y, VW, VH), {
+      kind: 'episode_feature',
+      featureId: 'orca_wave_crest',
+    });
+
+    const floeCorner = projectAerialToScreen(orcaEp.floeX - orcaEp.floeHalfW + 12, orcaEp.floeY + orcaEp.floeHalfH - 12, 0, orcaEp.anchorX, 0, VH);
+    assert.deepEqual(hitTestScene(orcaState, floeCorner.x, floeCorner.y, VW, VH), {
+      kind: 'episode_feature',
+      featureId: 'orca_wave_floe',
+    });
+
+    assert.equal(hitTestScene(orcaState, 120, 120, VW, VH), null);
   });
 
   it('inverse-scales 2x X-Ray strokes and places inspect badge cleanly below lowest organ pill', () => {
@@ -3413,8 +3568,8 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
   });
 });
 
-describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 60 Rare Episode feature anchors', () => {
+describe('Idea 8 Phase 2 Spotlights (All 6 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
+  it('resolves finite visible world coordinates for all 72 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -3434,16 +3589,17 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 60);
+    assert.equal(totalKeys, 72);
   });
 
-  it('triggers chapter-synced spotlights across all 5 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 6 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
       'whalefall',
       'dvm',
       'bubble_net',
+      'orca_wave_wash',
     ];
 
     for (const epId of episodeIds) {
@@ -3678,12 +3834,12 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(rtReset.physiologySpotlightPool?.size, 6);
   });
 
-  it('cycles seamlessly across all 9 experiences (4 Hero Hunters -> 5 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
+  it('cycles seamlessly across all 10 experiences (4 Hero Hunters -> 6 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
     const visited: string[] = [];
     let activeDiver: 'whale' | 'seal' | 'weddell' | 'narwhal' = 'whale';
     let activeEpisode: RareEpisodeId | null = null;
 
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 10; i++) {
       const next = getNextExperienceInCycle(activeDiver, activeEpisode);
       if (next.kind === 'diver') {
         visited.push(next.diver);
@@ -3704,6 +3860,7 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       'whalefall',
       'dvm',
       'bubble_net',
+      'orca_wave_wash',
       'whale',
     ]);
   });
@@ -3715,6 +3872,7 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       'whalefall',
       'dvm',
       'bubble_net',
+      'orca_wave_wash',
     ];
     for (const epId of episodeIds) {
       assert.deepEqual(resolveReplayMode(epId), {
@@ -3723,7 +3881,15 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       });
     }
     assert.deepEqual(resolveReplayMode(null), {
-      mode: 'random',
+      mode: 'typical',
+      allowSurpriseEpisode: false,
+    });
+    assert.deepEqual(resolveReplayMode(null, 'deep'), {
+      mode: 'deep',
+      allowSurpriseEpisode: false,
+    });
+    assert.deepEqual(resolveReplayMode(null, 'sleep'), {
+      mode: 'sleep',
       allowSurpriseEpisode: false,
     });
   });
@@ -3807,5 +3973,76 @@ describe('Idea 8 Phase 2 Spotlights (All 5 Rare Episodes + 9 Diver Phenomena + C
       hasSonarWaves: false,
     });
     assert.deepEqual(canceled, { pending: false, quietSec: 0, shouldPlay: false });
+  });
+
+  it('computes accurate environmental telemetry snapshots across all 6 Rare Ocean Episodes', () => {
+    const opts = { rng: () => 0.25 };
+
+    const brinicle = createEpisodeTripState('brinicle', 'weddell', opts);
+    assert.ok(brinicle.episode && brinicle.episode.kind === 'brinicle');
+    brinicle.episode.tipDepth = 48.4;
+    brinicle.episode.localTempC = -6.2;
+    assert.deepEqual(getEpisodeTelemetry(brinicle.episode), {
+      depthM: 48,
+      pressureAtm: 6,
+      tempText: '-6.2°C',
+      showEnvStrip: true,
+    });
+
+    const hydro = createEpisodeTripState('hydrothermal', 'seal', opts);
+    assert.ok(hydro.episode && hydro.episode.kind === 'hydrothermal');
+    hydro.episode.seafloorDepth = 2400;
+    hydro.episode.pressureAtm = 241;
+    hydro.episode.localTempC = 380;
+    assert.deepEqual(getEpisodeTelemetry(hydro.episode), {
+      depthM: 2400,
+      pressureAtm: 241,
+      tempText: '380°C',
+      showEnvStrip: true,
+    });
+
+    const whalefall = createEpisodeTripState('whalefall', 'whale', opts);
+    assert.ok(whalefall.episode && whalefall.episode.kind === 'whalefall');
+    whalefall.episode.carcassDepth = 1120;
+    whalefall.episode.localTempC = 1.1;
+    assert.deepEqual(getEpisodeTelemetry(whalefall.episode), {
+      depthM: 1120,
+      pressureAtm: 113,
+      tempText: '1.1°C',
+      showEnvStrip: true,
+    });
+
+    const dvm = createEpisodeTripState('dvm', 'whale', opts);
+    assert.ok(dvm.episode && dvm.episode.kind === 'dvm');
+    dvm.episode.isolumeDepthM = 340;
+    dvm.episode.localTempC = -0.4;
+    assert.deepEqual(getEpisodeTelemetry(dvm.episode), {
+      depthM: 340,
+      pressureAtm: 35,
+      tempText: '-0.4°C',
+      showEnvStrip: true,
+    });
+
+    const bubbleNet = createEpisodeTripState('bubble_net', 'whale', opts);
+    assert.ok(bubbleNet.episode && bubbleNet.episode.kind === 'bubble_net');
+    bubbleNet.episode.leadWhaleDepthM = 52;
+    bubbleNet.episode.localTempC = -1.1;
+    assert.deepEqual(getEpisodeTelemetry(bubbleNet.episode), {
+      depthM: 52,
+      pressureAtm: 6,
+      tempText: '-1.1°C',
+      showEnvStrip: true,
+    });
+
+    const waveWash = createEpisodeTripState('orca_wave_wash', 'weddell', opts);
+    assert.ok(waveWash.episode && waveWash.episode.kind === 'orca_wave_wash');
+    waveWash.episode.pod[0]!.z = -12.3;
+    waveWash.episode.localTempC = -1.8;
+    assert.deepEqual(getEpisodeTelemetry(waveWash.episode), {
+      depthM: 12,
+      pressureAtm: 2,
+      tempText: '-1.8°C',
+      showEnvStrip: false,
+    });
   });
 });

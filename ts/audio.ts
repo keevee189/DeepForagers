@@ -563,4 +563,80 @@ export class OceanAudio {
       attackSec: 0.16,
     });
   }
+
+  /** Synthesizes a distinctive pulsed Type B1 Antarctic orca call during pack-ice scouting. */
+  public playOrcaCall(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const oscA = this.ctx.createOscillator();
+    const oscB = this.ctx.createOscillator();
+    const pulseMod = this.ctx.createOscillator();
+    const pulseDepth = this.ctx.createGain();
+    const gain = this.ctx.createGain();
+
+    oscA.type = 'sawtooth';
+    oscB.type = 'triangle';
+    oscA.frequency.setValueAtTime(940, now);
+    oscA.frequency.exponentialRampToValueAtTime(1680, now + 0.18);
+    oscA.frequency.exponentialRampToValueAtTime(720, now + 0.56);
+
+    oscB.frequency.setValueAtTime(1410, now);
+    oscB.frequency.exponentialRampToValueAtTime(2460, now + 0.18);
+    oscB.frequency.exponentialRampToValueAtTime(1060, now + 0.56);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 2.8;
+    filter.frequency.setValueAtTime(1250, now);
+    filter.frequency.exponentialRampToValueAtTime(1950, now + 0.22);
+    filter.frequency.exponentialRampToValueAtTime(880, now + 0.56);
+
+    pulseMod.type = 'sine';
+    pulseMod.frequency.setValueAtTime(28, now);
+    pulseDepth.gain.setValueAtTime(0.032, now);
+    pulseMod.connect(pulseDepth);
+    pulseDepth.connect(gain.gain);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+
+    oscA.connect(filter);
+    oscB.connect(filter);
+    filter.connect(gain);
+    gain.connect(this._outputNode());
+
+    oscA.start(now);
+    oscB.start(now);
+    pulseMod.start(now);
+    oscA.stop(now + 0.6);
+    oscB.stop(now + 0.6);
+    pulseMod.stop(now + 0.6);
+  }
+
+  /** Synthesizes the swelling rush of a constructive wash wave sweeping across a pack-ice floe. */
+  public playWaveWash(): void {
+    this._playFilteredNoise({
+      duration: 1.45,
+      filterType: 'bandpass',
+      startFreq: 220,
+      endFreq: 640,
+      freqRamp: 'exponential',
+      q: 1.3,
+      peakGain: 0.13,
+      attackSec: 0.28,
+      releaseSec: 0.55,
+    });
+    this._playFilteredNoise({
+      duration: 1.35,
+      filterType: 'lowpass',
+      startFreq: 360,
+      endFreq: 160,
+      freqRamp: 'linear',
+      peakGain: 0.09,
+      attackSec: 0.35,
+      releaseSec: 0.6,
+    });
+  }
 }

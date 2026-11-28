@@ -132,6 +132,11 @@ html, body {
   box-shadow: 0 -1px 14px rgba(56, 189, 248, 0.86);
 }
 
+.episode-progress-rail[data-theme="orca_wave_wash"] .episode-progress-fill {
+  background: linear-gradient(90deg, #0891b2 0%, #22d3ee 60%, #f0f9ff 100%);
+  box-shadow: 0 -1px 14px rgba(34, 211, 238, 0.86);
+}
+
 .episode-progress-rail[data-theme="whale"] .episode-progress-fill {
   background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 68%, #fef08a 100%);
   box-shadow: 0 -1px 14px rgba(56, 189, 248, 0.82);
@@ -315,6 +320,26 @@ html, body {
 #app.cinema-mode .hud-right > *,
 #app.gemini-open .hud-right > * {
   pointer-events: none;
+}
+
+#app.is-rare-episode .hud-left {
+  display: none;
+}
+
+#app.is-rare-episode .hud-right {
+  right: auto;
+  left: 16px;
+  top: 74px;
+  width: 248px;
+}
+
+#app.is-rare-episode .mission-title {
+  min-height: calc(1.2em * 2);
+}
+
+#app.is-rare-episode.cinema-mode .hud-right,
+#app.is-rare-episode.gemini-open .hud-right {
+  transform: translateX(-18px);
 }
 
 #app.gemini-open .story-dock {
@@ -548,6 +573,12 @@ html, body {
   font-weight: 600;
   cursor: pointer;
   transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.episode-seg-btn {
+  gap: 5px;
+  padding: 6px 8.5px;
+  font-size: 0.77rem;
 }
 
 .diver-seg-btn:hover {
@@ -1801,6 +1832,12 @@ html, body {
   font-weight: 600;
   color: var(--cyan);
   line-height: 1.25;
+  min-height: calc(1.25em * 2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
 }
 
 .mission-caught-row {
@@ -1829,6 +1866,44 @@ html, body {
 .caught-badges {
   font-size: 0.88rem;
   line-height: 1.2;
+}
+
+.mission-env-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mission-env-strip.hidden {
+  display: none;
+}
+
+.mission-env-cell {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(176, 224, 255, 0.12);
+  border-radius: 10px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: center;
+}
+
+.mission-env-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.mission-env-val {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .mission-tip {
@@ -3966,6 +4041,9 @@ html, body {
   .mission-card {
     display: none;
   }
+  #app.is-rare-episode .mission-card {
+    display: flex;
+  }
   .hud-left {
     width: 186px;
   }
@@ -3992,6 +4070,9 @@ html, body {
 }
 
 @media (max-width: 768px) {
+  #app.is-rare-episode .mission-card {
+    display: none;
+  }
   .hud-left {
     display: none;
   }

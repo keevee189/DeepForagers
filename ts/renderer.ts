@@ -23,7 +23,11 @@ import {
 } from './data.js';
 export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
-import { resolveEpisodeFeatureWorldPos } from './episodes.js';
+import {
+  AERIAL_TILT_Y_SCALE,
+  projectAerialToScreen,
+  resolveEpisodeFeatureWorldPos,
+} from './episodes.js';
 import {
   drawElephantSeal,
   drawNarwhal,
@@ -43,6 +47,7 @@ import {
   drawBubbleNetEpisode,
   drawDvmEpisode,
   drawHydrothermalEpisode,
+  drawOrcaWaveWashEpisode,
   drawWhaleFallEpisode,
   type EpisodeRenderContext,
 } from './render/episodes.js';
@@ -72,7 +77,11 @@ export type PortraitTarget =
         | 'black_smoker'
         | 'whalefall_reef'
         | 'dvm_layer'
-        | 'bubble_net_pod';
+        | 'bubble_net_pod'
+        | 'orca_wave_pod'
+        | 'orca_wave_seal'
+        | 'orca_wave_crest'
+        | 'orca_wave_floe';
     };
 
 interface Snowflake {
@@ -289,6 +298,62 @@ export function hitTestScene(
       52;
     if (Math.abs(worldX - ep.anchorX) <= 156 && cy >= minY && cy <= maxY) {
       return { kind: 'episode_feature', featureId: 'bubble_net_pod' };
+    }
+  } else if (state.episode?.kind === 'orca_wave_wash') {
+    const ep = state.episode;
+    const proj = (sx: number, sy: number, zm: number) =>
+      projectAerialToScreen(sx, sy, zm, ep.anchorX, state.cameraX, viewportHeight);
+
+    // 1. Weddell Seal (highest priority so seal on floe is always independently clickable until captured)
+    if (ep.sealState !== 'captured') {
+      const sealPos = proj(ep.sealX, ep.sealY, ep.sealZ);
+      if (Math.hypot(cx - sealPos.x, cy - sealPos.y) <= 42) {
+        return { kind: 'episode_feature', featureId: 'orca_wave_seal' };
+      }
+    }
+
+    // 2. Constructive Wave Crest & Kelvin Wake Zone (above water ahead of pod in Ch 1–2)
+    if (ep.waveActive && ep.waveAmplitudeM > 0.25) {
+      const cp = proj(ep.waveCrestX, 0, ep.waveAmplitudeM);
+      if (Math.abs(cx - cp.x) <= 32 && Math.abs(cy - cp.y) <= 165) {
+        return { kind: 'episode_feature', featureId: 'orca_wave_crest' };
+      }
+    }
+
+    // 3. Any of the 4 Type B1 Antarctic Orcas (rotated elliptical body envelope)
+    for (const orca of ep.pod) {
+      const op = proj(orca.x, orca.y, orca.z);
+      const odx = cx - op.x;
+      const ody = cy - op.y;
+      const cos = Math.cos(-orca.headingRad);
+      const sin = Math.sin(-orca.headingRad);
+      const lx = odx * cos - ody * sin;
+      const ly = odx * sin + ody * cos;
+      if ((lx * lx) / (66 * 66) + (ly * ly) / (28 * 28) <= 1) {
+        return { kind: 'episode_feature', featureId: 'orca_wave_pod' };
+      }
+    }
+
+    // 4. Drifting Tabular Floe, Calved Slabs, or Solid Fast-Ice Shelf
+    const floePos = proj(ep.floeX, ep.floeY, 0);
+    if (
+      Math.abs(cx - floePos.x) <= ep.floeHalfW + 14 &&
+      Math.abs(cy - floePos.y) <= ep.floeHalfH * AERIAL_TILT_Y_SCALE + 14
+    ) {
+      return { kind: 'episode_feature', featureId: 'orca_wave_floe' };
+    }
+    for (const slab of ep.calvedSlabs) {
+      const sp = proj(slab.x, slab.y, 0.35);
+      if (
+        Math.abs(cx - sp.x) <= slab.halfW + 10 &&
+        Math.abs(cy - sp.y) <= slab.halfH * AERIAL_TILT_Y_SCALE + 10
+      ) {
+        return { kind: 'episode_feature', featureId: 'orca_wave_floe' };
+      }
+    }
+    const fastEdge = proj(ep.fastIceEdgeX, 0, 0);
+    if (cx >= fastEdge.x - 10) {
+      return { kind: 'episode_feature', featureId: 'orca_wave_floe' };
     }
   }
 
@@ -620,6 +685,28 @@ export class OceanRenderer {
     this.xrayAlpha += (xrayTarget - this.xrayAlpha) * Math.min(1, renderDt * 10);
     if (Math.abs(this.xrayAlpha - xrayTarget) < 0.005) {
       this.xrayAlpha = xrayTarget;
+    }
+
+    // Dedicated ~75° tilted aerial camera pipeline for Episode 6 (Antarctic Orca Wave-Washing)
+    if (state.episode?.kind === 'orca_wave_wash') {
+      drawOrcaWaveWashEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        width,
+        height,
+        time,
+        this.xrayAlpha,
+        this.cinemaMode
+      );
+      this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
+      this._drawAtmosphericVignette(ctx, width, height, 40);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
     }
 
     const surfaceY = this.depthToY(0, cameraDepth, pxPerMeter);
@@ -2413,6 +2500,107 @@ export class OceanRenderer {
       ctx.lineTo(cssW * 0.42, cssH * 0.74);
       ctx.closePath();
       ctx.fill();
+    } else if (target.featureId === 'orca_wave_pod') {
+      // Aerial Type B1 Antarctic Orca Pod swimming abreast
+      const sea = ctx.createLinearGradient(0, 0, 0, cssH);
+      sea.addColorStop(0, '#072442');
+      sea.addColorStop(1, '#020e1e');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      for (const oy of [15, 29, 43, 57] as const) {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.54, oy, 18, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.64, oy - 2.4, 3.2, 1.2, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(cssW * 0.64, oy + 2.4, 3.2, 1.2, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cssW * 0.7, oy);
+        ctx.lineTo(cssW * 0.36, oy - 7);
+        ctx.moveTo(cssW * 0.7, oy);
+        ctx.lineTo(cssW * 0.36, oy + 7);
+        ctx.stroke();
+      }
+    } else if (target.featureId === 'orca_wave_seal') {
+      // Aerial Weddell Seal resting on turquoise-rimmed pack-ice floe
+      const sea = ctx.createLinearGradient(0, 0, 0, cssH);
+      sea.addColorStop(0, '#072442');
+      sea.addColorStop(1, '#03152c');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.38)';
+      this._roundRect(ctx, 18, 16, cssW - 36, cssH - 30, 12);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      this._roundRect(ctx, 24, 18, cssW - 48, cssH - 36, 10);
+      ctx.fill();
+
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.5, cssH * 0.48, 16, 7.5, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.52, cssH * 0.48, 8, 3.6, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (target.featureId === 'orca_wave_crest') {
+      // Constructive soliton wave crest surging from 4 merged Kelvin wakes
+      const sea = ctx.createLinearGradient(0, 0, 0, cssH);
+      sea.addColorStop(0, '#072442');
+      sea.addColorStop(1, '#03152c');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+      ctx.lineWidth = 1.4;
+      for (const wy of [16, 30, 44, 58] as const) {
+        ctx.beginPath();
+        ctx.moveTo(12, wy);
+        ctx.lineTo(cssW * 0.6, wy);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.68, cssH * 0.5, 11, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.66, 10);
+      ctx.quadraticCurveTo(cssW * 0.84, cssH * 0.5, cssW * 0.66, cssH - 10);
+      ctx.stroke();
+    } else if (target.featureId === 'orca_wave_floe') {
+      // Tabular ice floe with submerged turquoise apron & glowing fracture line
+      const sea = ctx.createLinearGradient(0, 0, 0, cssH);
+      sea.addColorStop(0, '#072442');
+      sea.addColorStop(1, '#03152c');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.4)';
+      this._roundRect(ctx, 14, 15, cssW - 28, cssH - 28, 12);
+      ctx.fill();
+      ctx.fillStyle = '#67e8f9';
+      this._roundRect(ctx, 20, 20, cssW - 40, cssH - 34, 9);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      this._roundRect(ctx, 20, 16, cssW - 40, cssH - 36, 9);
+      ctx.fill();
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.42, 17);
+      ctx.lineTo(cssW * 0.48, 32);
+      ctx.lineTo(cssW * 0.43, 44);
+      ctx.lineTo(cssW * 0.51, cssH - 21);
+      ctx.stroke();
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

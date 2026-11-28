@@ -53,6 +53,7 @@ import {
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
+  createOrcaWaveWashEpisodeState,
   createWhaleFallEpisodeState,
   getEpisodeHazard,
   resolveEpisodeFeatureWorldPos,
@@ -60,6 +61,7 @@ import {
   stepBubbleNetEpisode,
   stepDvmEpisode,
   stepHydrothermalEpisode,
+  stepOrcaWaveWashEpisode,
   stepWhaleFallEpisode,
 } from './episodes.js';
 import { getHuntCueId, getReturnCueId } from './narrator.js';
@@ -151,7 +153,10 @@ export type SimSoundId =
   | 'mineral_shimmer'
   | 'biolum_pulse'
   | 'humpback_trumpet'
-  | 'bubble_net_chorus';
+  | 'bubble_net_chorus'
+  | 'orca_call'
+  | 'wave_wash'
+  | 'ice_crack';
 
 export type SimEvent =
   | {
@@ -619,7 +624,7 @@ export function createDiveTripState(
 
 /**
  * Pure factory creating an initial `SimulationState` for a 4-chapter Rare Ocean Episode
- * (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, or `bubble_net`).
+ * (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, `bubble_net`, or `orca_wave_wash`).
  */
 export function createEpisodeTripState(
   episodeId: RareEpisodeId,
@@ -629,12 +634,13 @@ export function createEpisodeTripState(
     pxPerMeter?: number;
     creatures?: CreatureInstance[];
     xrayMode?: boolean;
+    rng?: () => number;
   } = {}
 ): SimulationState {
   const viewportWidth = options.viewportWidth ?? 1280;
   const pxPerMeter = options.pxPerMeter ?? 4.5;
   const diver: DiverSpecies =
-    episodeId === 'brinicle'
+    episodeId === 'brinicle' || episodeId === 'orca_wave_wash'
       ? 'weddell'
       : episodeId === 'bubble_net'
         ? 'whale'
@@ -654,14 +660,16 @@ export function createEpisodeTripState(
           ? createDvmEpisodeState(anchorX)
           : episodeId === 'bubble_net'
             ? createBubbleNetEpisodeState(anchorX)
-            : createHydrothermalEpisodeState(anchorX, 2400);
+            : episodeId === 'orca_wave_wash'
+              ? createOrcaWaveWashEpisodeState(anchorX, options.rng, viewportWidth)
+              : createHydrothermalEpisodeState(anchorX, 2400);
 
   const seafloorDepth =
     episodeId === 'brinicle'
       ? 85
       : episodeId === 'whalefall'
         ? 2200
-        : episodeId === 'dvm' || episodeId === 'bubble_net'
+        : episodeId === 'dvm' || episodeId === 'bubble_net' || episodeId === 'orca_wave_wash'
           ? null
           : 2400;
   const cameraDepth =
@@ -673,7 +681,9 @@ export function createEpisodeTripState(
           ? 535
           : episodeId === 'bubble_net'
             ? 24
-            : 2320;
+            : episodeId === 'orca_wave_wash'
+              ? 0
+              : 2320;
   const diveTraceDepths =
     episodeId === 'hydrothermal'
       ? [1800, 2240]
@@ -681,7 +691,9 @@ export function createEpisodeTripState(
         ? [540]
         : episodeId === 'bubble_net'
           ? [18]
-          : [6];
+          : episodeId === 'orca_wave_wash'
+            ? [1]
+            : [6];
   const sonarLabel =
     episodeId === 'brinicle'
       ? 'Ice Vision'
@@ -691,7 +703,9 @@ export function createEpisodeTripState(
           ? 'Polar Dusk (20:30)'
           : episodeId === 'bubble_net'
             ? 'Spiral Approach • 8 m'
-            : 'No Boil (241 atm)';
+            : episodeId === 'orca_wave_wash'
+              ? 'Pack-Ice Scout • Spy-Hop'
+              : 'No Boil (241 atm)';
 
   const hero: HeroState =
     episodeId === 'brinicle'
@@ -766,27 +780,27 @@ export function createEpisodeTripState(
               oxygen: 88,
               bpm: DIVER_SPECS[diver].computeTargetBpm(540),
             }
-          : episodeId === 'bubble_net'
+          : episodeId === 'bubble_net' || episodeId === 'orca_wave_wash'
             ? {
                 x: -360,
-                depth: 8,
+                depth: episodeId === 'orca_wave_wash' ? 2 : 8,
                 angle: 0,
                 facing: 1,
-                scale: DIVER_SPECS.whale.baseScale,
+                scale: DIVER_SPECS[diver].baseScale,
                 swimFreq: 2.4,
                 swimPhase: 0,
                 glideFactor: 0,
                 flukeEffortPct: 100,
                 jawOpen: 0,
                 upsideDown: false,
-                spermacetiCool: 0.1,
+                spermacetiCool: episodeId === 'bubble_net' ? 0.1 : 0,
                 vasoconstriction: 0,
                 whiskerGlow: 0,
                 lungVolume: 0.92,
                 heartPhase: 0,
                 sonarFlash: 0,
                 oxygen: 96,
-                bpm: DIVER_SPECS.whale.computeTargetBpm(8),
+                bpm: DIVER_SPECS[diver].computeTargetBpm(episodeId === 'orca_wave_wash' ? 2 : 8),
               }
             : {
               x: anchorX - 245,
@@ -820,8 +834,8 @@ export function createEpisodeTripState(
     cameraDepth,
     pxPerMeter,
     xrayMode: options.xrayMode ?? true,
-    targetDepth: seafloorDepth ?? (episodeId === 'bubble_net' ? 55 : 580),
-    maxDepthReached: seafloorDepth ?? (episodeId === 'bubble_net' ? 55 : 580),
+    targetDepth: seafloorDepth ?? (episodeId === 'bubble_net' ? 55 : episodeId === 'orca_wave_wash' ? 15 : 580),
+    maxDepthReached: seafloorDepth ?? (episodeId === 'bubble_net' ? 55 : episodeId === 'orca_wave_wash' ? 15 : 580),
     seafloorDepth,
     bathymetry: null,
     huntDuration: 6.5,
@@ -1199,6 +1213,20 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'bubble_net', chapter: 3, minElapsedSec: 74.5, featureKey: 'bubblenet_clamped_pouch', badgeText: '15,000-Gal Throat Pleats', accent: '#bae6fd', radiusPx: 90 },
   { episode: 'bubble_net', chapter: 3, minElapsedSec: 81.0, featureKey: 'bubblenet_baleen_sieve', badgeText: 'Keratin Baleen Sieve', xrayOffBadgeText: 'Baleen Filter • Press X', accent: '#fde68a', radiusPx: 86 },
   { episode: 'bubble_net', chapter: 3, minElapsedSec: 87.5, featureKey: 'bubblenet_tongue_press', badgeText: 'Muscular Tongue Filtration', xrayOffBadgeText: 'Tongue Press • Press X', accent: '#fef08a', radiusPx: 84 },
+
+  // 6. Antarctic Orca Wave-Washing (12 highlights — 3 per chapter)
+  { episode: 'orca_wave_wash', chapter: 0, minElapsedSec: 0.6, featureKey: 'orcawash_spy_hop', badgeText: 'Type B1 Spy-Hop Scout', accent: '#22d3ee', radiusPx: 86 },
+  { episode: 'orca_wave_wash', chapter: 0, minElapsedSec: 5.8, featureKey: 'orcawash_pulsed_calls', badgeText: 'Pulsed Pod Coordination Calls', accent: '#38bdf8', radiusPx: 90 },
+  { episode: 'orca_wave_wash', chapter: 0, minElapsedSec: 11.2, featureKey: 'orcawash_submerged_apron', badgeText: '90% Underwater Ice Apron', accent: '#67e8f9', radiusPx: 94 },
+  { episode: 'orca_wave_wash', chapter: 1, minElapsedSec: 16.8, featureKey: 'orcawash_abreast_formation', badgeText: '4-Abreast Synchronized Line', accent: '#22d3ee', radiusPx: 96 },
+  { episode: 'orca_wave_wash', chapter: 1, minElapsedSec: 23.5, featureKey: 'orcawash_kelvin_superposition', badgeText: 'Constructive Wake Crest', xrayOffBadgeText: 'Wave Vectors • Press X', accent: '#7dd3fc', radiusPx: 98 },
+  { episode: 'orca_wave_wash', chapter: 1, minElapsedSec: 32.5, featureKey: 'orcawash_first_fracture', badgeText: 'Flexural Ice Fracture!', accent: '#a5f3fc', radiusPx: 92 },
+  { episode: 'orca_wave_wash', chapter: 2, minElapsedSec: 49.0, featureKey: 'orcawash_sub_ice_dive', badgeText: 'Sub-Ice Pod Dive', xrayOffBadgeText: 'Sub-Ice Pod • Press X', accent: '#38bdf8', radiusPx: 94 },
+  { episode: 'orca_wave_wash', chapter: 2, minElapsedSec: 56.5, featureKey: 'orcawash_shrinking_floe', badgeText: 'Pass-by-Pass Shrinking Floe', accent: '#67e8f9', radiusPx: 90 },
+  { episode: 'orca_wave_wash', chapter: 2, minElapsedSec: 66.0, featureKey: 'orcawash_wash_off', badgeText: 'Tilted Crest Washes Seal!', accent: '#bae6fd', radiusPx: 88 },
+  { episode: 'orca_wave_wash', chapter: 3, minElapsedSec: 88.8, featureKey: 'orcawash_bubble_burst', badgeText: 'Fluke-Slap Bubble Burst', accent: '#22d3ee', radiusPx: 90 },
+  { episode: 'orca_wave_wash', chapter: 3, minElapsedSec: 95.2, featureKey: 'orcawash_seal_escape', badgeText: 'Agile S-Turn Seal Escape', accent: '#5bf5c8', radiusPx: 84 },
+  { episode: 'orca_wave_wash', chapter: 3, minElapsedSec: 102.0, featureKey: 'orcawash_fast_ice_refuge', badgeText: 'Solid Fast-Ice Refuge', accent: '#e0f2fe', radiusPx: 92 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -1214,8 +1242,18 @@ function stepEpisodeChapterSpotlights(
     if (beat.episode !== ep.kind || beat.chapter !== ep.chapter) continue;
     if (ep.elapsed < beat.minElapsedSec) continue;
     if (s.triggeredMilestones.has(beat.featureKey)) continue;
-    const badge = !s.xrayMode && beat.xrayOffBadgeText ? beat.xrayOffBadgeText : beat.badgeText;
-    triggerEpisodeFeatureSpotlight(s, runtime, events, beat.episode, beat.featureKey, badge, beat.accent, beat.radiusPx);
+    let badge = !s.xrayMode && beat.xrayOffBadgeText ? beat.xrayOffBadgeText : beat.badgeText;
+    let accent = beat.accent;
+    if (ep.kind === 'orca_wave_wash' && ep.outcome === 'capture') {
+      if (beat.featureKey === 'orcawash_seal_escape') {
+        badge = 'Coordinated Pincer Capture!';
+        accent = '#f87171';
+      } else if (beat.featureKey === 'orcawash_fast_ice_refuge') {
+        badge = 'Pod Feast • Cooperative Sharing';
+        accent = '#ef4444';
+      }
+    }
+    triggerEpisodeFeatureSpotlight(s, runtime, events, beat.episode, beat.featureKey, badge, accent, beat.radiusPx);
     return;
   }
 }
@@ -1414,6 +1452,62 @@ function updateEpisode(
         opacity: 0.78,
         glow: false,
       });
+    }
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (res.justCompleted) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'orca_wave_wash') {
+    const res = stepOrcaWaveWashEpisode(ep, dt);
+
+    // Park unused hero diver offscreen while tracking lead orca submergence depth for HUD telemetry
+    w.x = -360;
+    const leadZ = ep.pod[0]?.z ?? 0;
+    w.depth = Math.max(0, -leadZ);
+    w.angle = 0;
+    w.swimFreq = 2.6;
+    const targetBpm = DIVER_SPECS.weddell.computeTargetBpm(w.depth);
+    w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.5);
+    w.lungVolume += (Math.max(0.28, 1 - w.depth / 30) - w.lungVolume) * Math.min(1, dt * 2.5);
+    w.oxygen = Math.max(72, 98 - (ep.elapsed / ep.duration) * 14);
+
+    if (res.callTriggered) {
+      events.push({ kind: 'sound', sound: 'orca_call' });
+    }
+    if (res.waveCrestHit) {
+      events.push({ kind: 'sound', sound: 'wave_wash' });
+    }
+    if (res.fracturedNow) {
+      events.push({ kind: 'sound', sound: 'ice_crack' });
+      const fx = ep.anchorX + ep.floeX - ep.floeHalfW * 0.45;
+      emitSparkles(s, pxPerMeter, fx, 0.5, '#a5f3fc', 16, rng);
+    }
+    if (res.sealWashedOff) {
+      events.push({ kind: 'sound', sound: 'splash' });
+      emitSplash(s, pxPerMeter, ep.anchorX + ep.sealX, 0.2, 18, rng);
+    }
+    if (res.bubbleBurstTriggered) {
+      events.push({ kind: 'sound', sound: 'bubble_flush' });
+    }
+    if (res.sealEscapedNow) {
+      events.push({ kind: 'sound', sound: 'splash' });
+      emitSparkles(s, pxPerMeter, ep.anchorX + ep.fastIceEdgeX + 36, 0.5, '#5bf5c8', 18, rng);
+    }
+    if (res.sealCapturedNow) {
+      events.push({ kind: 'sound', sound: 'splash' });
+      events.push({ kind: 'sound', sound: 'orca_call' });
+      emitSparkles(s, pxPerMeter, ep.anchorX + ep.captureX, 0.2, '#ef4444', 24, rng);
     }
 
     s.sonarLabel = ep.phaseLabel;
@@ -4070,7 +4164,9 @@ export function stepSimulation(
           ? Math.max(36, Math.min(545, state.episode.isolumeDepthM + 4))
           : state.episode.kind === 'bubble_net'
             ? Math.max(15, Math.min(34, state.episode.leadWhaleDepthM * 0.45 + 15))
-            : Math.min(2360, Math.max(2280, w.depth + 14))
+            : state.episode.kind === 'orca_wave_wash'
+              ? 0
+              : Math.min(2360, Math.max(2280, w.depth + 14))
     : Math.max(0, w.depth);
   state.cameraDepth += (targetCam - state.cameraDepth) * Math.min(1, dt * 4.5);
 

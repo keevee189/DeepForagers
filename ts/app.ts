@@ -32,9 +32,10 @@ import {
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
+  createOrcaWaveWashEpisodeState,
   createWhaleFallEpisodeState,
+  getEpisodeFeatureFact,
   getNextExperienceInCycle,
-  maybePickRareEpisode,
   resolveReplayMode,
 } from './episodes.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
@@ -119,7 +120,7 @@ export class DeepForagersApp {
   private tripNumber = 0;
   private activeExperience: 'divers' | 'episodes' = 'divers';
   private selectedDiver: DiverSpecies = 'whale';
-  private selectedMode: DiveMode = 'random';
+  private selectedMode: DiveMode = 'typical';
   private selectedEpisode: RareEpisodeId = 'brinicle';
 
   private started = false;
@@ -329,6 +330,11 @@ export class DeepForagersApp {
       missionPreyEmoji: requireElement('mission-prey-emoji'),
       missionPreyLabel: requireElement('mission-prey-label'),
       missionPreyName: requireElement('mission-prey-name'),
+      missionEnvStrip: requireElement('mission-env-strip'),
+      missionEnvDepth: requireElement('mission-env-depth'),
+      missionEnvPressure: requireElement('mission-env-pressure'),
+      missionEnvTemp: requireElement('mission-env-temp'),
+      missionTipText: requireElement('mission-tip-text'),
       missionCaughtRow: requireElement('mission-caught-row'),
       missionCaughtBadges: requireElement('mission-caught-badges'),
       storyCard: requireElement('story-card'),
@@ -402,9 +408,13 @@ export class DeepForagersApp {
       stepNames: document.querySelectorAll<HTMLElement>('#phase-stepper .step-name'),
       phaseSteps: document.querySelectorAll<HTMLElement>('#phase-stepper .phase-step'),
       stepLines: document.querySelectorAll<HTMLElement>('#phase-stepper .step-line'),
+      mobLabel1: requireElement('mob-label-1'),
       mobDepth: requireElement('mob-depth'),
+      mobLabel2: requireElement('mob-label-2'),
       mobOxygen: requireElement('mob-oxygen'),
+      mobLabel3: requireElement('mob-label-3'),
       mobBpm: requireElement('mob-bpm'),
+      mobLabel4: requireElement('mob-label-4'),
       mobZone: requireElement('mob-zone'),
       btnPlayPause: requireElement<HTMLButtonElement>('btn-play-pause'),
       btnXray: requireElement<HTMLButtonElement>('btn-xray'),
@@ -612,7 +622,7 @@ export class DeepForagersApp {
     const modeButtons = document.querySelectorAll<HTMLButtonElement>('.mode-btn');
     modeButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const mode = (btn.dataset.mode as DiveMode | undefined) ?? 'random';
+        const mode = (btn.dataset.mode as DiveMode | undefined) ?? 'typical';
         this.selectedMode = mode;
         modeButtons.forEach((b) => {
           b.classList.toggle('active', b.dataset.mode === mode);
@@ -1013,8 +1023,10 @@ export class DeepForagersApp {
     this.audio.init();
     this._closeExperienceModals();
     this.started = true;
-    const { mode, allowSurpriseEpisode } = resolveReplayMode(this.state.episode?.kind ?? null);
-    this.startNewTrip(mode, allowSurpriseEpisode);
+    const diveProfile =
+      this.selectedMode === 'deep' || this.selectedMode === 'sleep' ? this.selectedMode : 'typical';
+    const { mode } = resolveReplayMode(this.state.episode?.kind ?? null, diveProfile);
+    this.startNewTrip(mode);
   }
 
   /** Switches the active polar diver species, dismisses onboarding modals, and launches a fresh trip. */
@@ -1025,7 +1037,9 @@ export class DeepForagersApp {
     this._applyDiverUI(nextDiver);
     this._closeExperienceModals();
     this.started = true;
-    this.startNewTrip('random', false);
+    const diveProfile =
+      this.selectedMode === 'deep' || this.selectedMode === 'sleep' ? this.selectedMode : 'typical';
+    this.startNewTrip(diveProfile);
   }
 
   /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
@@ -1175,13 +1189,8 @@ export class DeepForagersApp {
     }
 
     const isSleep = this.selectedMode === 'sleep';
-    const isRandom = this.selectedMode === 'random';
 
-    const startLabel = isSleep
-      ? 'Begin Sleep Dive'
-      : isRandom
-        ? 'Begin Ocean Adventure'
-        : 'Begin Foraging Dive';
+    const startLabel = isSleep ? 'Begin Sleep Dive' : 'Begin Foraging Dive';
     const againLabel = isSleep ? 'Begin Sleep Dive' : 'Dive Again';
     const ctaIcon = iconHtml(isSleep ? 'moon' : 'play');
 
@@ -1203,9 +1212,10 @@ export class DeepForagersApp {
     this.dom.btnXray.setAttribute('data-tooltip', on ? 'X-Ray: On · X' : 'X-Ray: Off · X');
   }
 
-  /** Swaps the top-left segmented switcher between the 4 polar divers and the 5 Rare Ocean Episodes. */
+  /** Swaps the top-left segmented switcher between the 4 polar divers and the 6 Rare Ocean Episodes. */
   private _syncTopSwitcher(episodeKind: RareEpisodeId | null): void {
     const inEpisode = episodeKind !== null;
+    this.dom.appRoot.classList.toggle('is-rare-episode', inEpisode);
     this.dom.diverSwitcher.classList.toggle('hidden', inEpisode);
     this.dom.episodeSwitcher.classList.toggle('hidden', !inEpisode);
     if (episodeKind) {
@@ -1298,7 +1308,7 @@ export class DeepForagersApp {
   // ==================== TRIP & RARE EPISODE LIFECYCLE ====================
 
   /** Resets simulation state, plans a multi-stop foraging bout, sleep dive, or rare episode, and launches the trip. */
-  public startNewTrip(mode: DiveMode = 'random', allowSurpriseEpisode = true): void {
+  public startNewTrip(mode: DiveMode = 'typical'): void {
     this._clearBrandCompleteGlow();
     this.tripNumber += 1;
     this.clickTrail.clear();
@@ -1312,23 +1322,16 @@ export class DeepForagersApp {
     this.narrator.resetTrip();
     this.dom.factPopup.classList.add('hidden');
 
-    let effectiveMode: DiveMode = mode;
-    let triggeredSurprise = false;
-    if (effectiveMode === 'random' && allowSurpriseEpisode) {
-      const rare = maybePickRareEpisode(this.selectedDiver);
-      if (rare) {
-        effectiveMode = rare;
-        triggeredSurprise = true;
-      }
-    }
+    const effectiveMode: DiveMode = mode;
     if (
       effectiveMode === 'brinicle' ||
       effectiveMode === 'hydrothermal' ||
       effectiveMode === 'whalefall' ||
       effectiveMode === 'dvm' ||
-      effectiveMode === 'bubble_net'
+      effectiveMode === 'bubble_net' ||
+      effectiveMode === 'orca_wave_wash'
     ) {
-      this._startEpisodeTrip(effectiveMode, triggeredSurprise);
+      this._startEpisodeTrip(effectiveMode, false);
       return;
     }
 
@@ -1456,7 +1459,7 @@ export class DeepForagersApp {
     this._markDirty(true);
   }
 
-  /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, or `bubble_net`). */
+  /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, `bubble_net`, or `orca_wave_wash`). */
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
     this._clearBrandCompleteGlow();
     const s = this.state;
@@ -1466,7 +1469,7 @@ export class DeepForagersApp {
     this.pausedByHeroHover = false;
     s.heroInspectZoom = 1;
     const diver: DiverSpecies =
-      episodeId === 'brinicle'
+      episodeId === 'brinicle' || episodeId === 'orca_wave_wash'
         ? 'weddell'
         : episodeId === 'bubble_net'
           ? 'whale'
@@ -1637,6 +1640,37 @@ export class DeepForagersApp {
       s.creatures = this._spawnEpisodeWildlife('bubble_net', anchorX);
       s.sonarLabel = 'Spiral Approach • 8 m';
       this.audio.playBubbleNetChorus();
+    } else if (episodeId === 'orca_wave_wash') {
+      s.seafloorDepth = null;
+      s.targetDepth = 15;
+      s.maxDepthReached = 15;
+      s.episode = createOrcaWaveWashEpisodeState(anchorX, Math.random, this.renderer.width);
+      s.diveTraceDepths = [1];
+      s.cameraDepth = 0;
+      s.whale = {
+        x: -360,
+        depth: 2,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS.weddell.baseScale,
+        swimFreq: 2.6,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.92,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 96,
+        bpm: DIVER_SPECS.weddell.computeTargetBpm(2),
+      };
+      s.creatures = this._spawnEpisodeWildlife('orca_wave_wash', anchorX);
+      s.sonarLabel = 'Pack-Ice Scout • Spy-Hop';
+      this.audio.playOrcaCall();
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1774,6 +1808,8 @@ export class DeepForagersApp {
       }
       pushItem('penguin', anchorX - 235, 9, 44);
       pushItem('penguin', anchorX + 245, 11, -46);
+    } else if (episodeId === 'orca_wave_wash') {
+      return [];
     } else {
       // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
       for (const [dx, depth, vx] of [
@@ -1800,7 +1836,10 @@ export class DeepForagersApp {
     if (!ep || ep.lastChapterAnnounced === chapter) return;
     ep.lastChapterAnnounced = chapter;
 
-    const epCue: NarrationCueId = `${ep.kind}_ch${chapter}` as NarrationCueId;
+    const epCue: NarrationCueId =
+      ep.kind === 'orca_wave_wash' && chapter === 3 && ep.outcome === 'capture'
+        ? 'orca_wave_wash_ch3_capture'
+        : (`${ep.kind}_ch${chapter}` as NarrationCueId);
     this._narrate(epCue);
 
     if (ep.kind === 'brinicle') {
@@ -1947,6 +1986,52 @@ export class DeepForagersApp {
           'BUBBLE NET CH 4/4 • BALEEN FILTER',
           'Submerged Underwater: Water Out, Krill Trapped on Baleen!',
           'Clamping its jaws around 15,000 gallons of krill-rich water, the whale submerges beneath the waves and presses its tongue upward—straining water out while trapping krill on keratin baleen!'
+        );
+      }
+    } else if (ep.kind === 'orca_wave_wash') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '👁️',
+          'WAVE WASH CH 1/4 • PACK-ICE SCOUT',
+          'Type B1 Orca Spy-Hops Beside the Pack-Ice Floe!',
+          'Viewed from above, a Type B1 killer whale rises vertically to spot a Weddell seal resting on a turquoise-rimmed ice floe, pulsing underwater calls to align its pod!'
+        );
+      } else if (chapter === 1) {
+        this.audio.playOrcaCall();
+        this._addPopup(ep.anchorX - 110, 0, '4-ABREAST CONSTRUCTIVE WAVE! 🌊', '#22d3ee');
+        this.hud.setStory(
+          '🌊',
+          'WAVE WASH CH 2/4 • FORMATION SURGE',
+          'Four Bow Wakes Merge Into One Giant Wave Crest!',
+          `Swimming side-by-side at matching speed, the pod merges 4 V-shaped Kelvin wakes into one tall wave crest—cracking the floe smaller across ${ep.totalPasses} coordinated passes!`
+        );
+      } else if (chapter === 2) {
+        this.audio.playWaveWash();
+        this._addPopup(ep.anchorX + ep.floeX, 0, 'FLOE SHRINKING • SEAL WASHED OFF! 🧊', '#7dd3fc');
+        this.hud.setStory(
+          '🧊',
+          'WAVE WASH CH 3/4 • WASH & FRACTURE',
+          'Sub-Ice Dive & Wave Stress Break the Floe Smaller!',
+          'The orcas dive straight underneath the ice while their wave rolls across the snow, fracturing chunks away until the shrunken floe tilts and washes the seal into the lead!'
+        );
+      } else if (ep.outcome === 'capture') {
+        this.audio.playBubbleFlush();
+        this.audio.playOrcaCall();
+        this._addPopup(ep.anchorX + ep.floeX + ep.floeHalfW + 86, 0, 'POD CAPTURE • SHARED FEAST! 🐋', '#f87171');
+        this.hud.setStory(
+          '🐋',
+          'WAVE WASH CH 4/4 • POD CAPTURE & FEAST',
+          'Bubble Pincer Cuts Off Escape — Dinner Time for the Pod!',
+          'Underwater fluke-slap bubble rings disorient the Weddell seal before it can reach the coast. The four Type B1 orcas close in together, turning the lead crimson as the family circles to share their catch!'
+        );
+      } else {
+        this.audio.playBubbleFlush();
+        this._addPopup(ep.anchorX + ep.fastIceEdgeX, 0, 'BUBBLE BURSTS • FAST-ICE ESCAPE! 🦭', '#5bf5c8');
+        this.hud.setStory(
+          '🦭',
+          'WAVE WASH CH 4/4 • BUBBLE-BURST ESCAPE',
+          'Agile S-Turns Past Bubble Bursts to Solid Fast Ice!',
+          'Underwater fluke-slap bubble rings boil up behind the Weddell seal—but the agile swimmer weaves through drifting ice chunks and hauls out safely onto unbreakable fast ice!'
         );
       }
     } else {
@@ -2171,6 +2256,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.leadWhaleDepthM)),
         };
       }
+      if (ep.kind === 'orca_wave_wash') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · Aerial`,
+          depthMeters: Math.max(0, Math.round(-(ep.pod[0]?.z ?? 0))),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2228,7 +2319,9 @@ export class DeepForagersApp {
               ? 'dvm_layer'
               : s.episode.kind === 'bubble_net'
                 ? 'bubble_net_pod'
-                : 'black_smoker';
+                : s.episode.kind === 'orca_wave_wash'
+                  ? 'orca_wave_pod'
+                  : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -2370,7 +2463,12 @@ export class DeepForagersApp {
     }
 
     if (hit.kind === 'episode_feature' && s.episode) {
-      const feat = EPISODE_CATALOG[s.episode.kind].featureFact;
+      const feat = getEpisodeFeatureFact(s.episode.kind, hit.featureId);
+      if (hit.featureId === 'orca_wave_seal') {
+        this.discoveredWildlife.add('seal');
+        s.spottedThisTrip.add('seal');
+        this.overlays.updateSpottedBadge();
+      }
       this.overlays.showFactPopup({
         entityKind: 'episode_feature',
         entityId: hit.featureId,
@@ -2564,6 +2662,15 @@ export class DeepForagersApp {
             case 'bubble_net_chorus':
               this.audio.playBubbleNetChorus();
               break;
+            case 'orca_call':
+              this.audio.playOrcaCall();
+              break;
+            case 'wave_wash':
+              this.audio.playWaveWash();
+              break;
+            case 'ice_crack':
+              this.audio.playIceCrack();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -2653,7 +2760,10 @@ export class DeepForagersApp {
       const meta = EPISODE_CATALOG[ep.kind];
       this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml('sparkles', 'complete-badge-icon')}`;
       this.dom.completeTitle.textContent = `${meta.title} — Episode Complete!`;
-      this.dom.completeSummary.textContent = meta.scienceHook;
+      this.dom.completeSummary.textContent =
+        ep.kind === 'orca_wave_wash' && ep.outcome === 'capture'
+          ? 'The coordinated Type B1 pod synced their bow wakes, fractured the ice floe across repeated passes, and closed a bubble pincer to share their Weddell seal catch.'
+          : meta.scienceHook;
       this.dom.sumDepth.textContent =
         ep.kind === 'brinicle'
           ? `${ep.shelfDepth} m`
@@ -2661,7 +2771,9 @@ export class DeepForagersApp {
             ? '580 → 38 m'
             : ep.kind === 'bubble_net'
               ? '0–60 m'
-              : `${ep.seafloorDepth.toLocaleString()} m`;
+              : ep.kind === 'orca_wave_wash'
+                ? '0–40 m'
+                : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -2671,7 +2783,11 @@ export class DeepForagersApp {
               ? 'Phantom Seafloor'
               : ep.kind === 'bubble_net'
                 ? '15,000 Gal • Baleen'
-                : '380°C • 241 atm';
+                : ep.kind === 'orca_wave_wash'
+                  ? ep.outcome === 'capture'
+                    ? `${ep.totalPasses} Passes • Pod Feast`
+                    : `${ep.totalPasses} Passes • Seal Escaped`
+                  : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();
