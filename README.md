@@ -142,6 +142,7 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 - **Top Bar Buttons**: Play/Pause, Speed, X-Ray On/Off, Sound On/Off, Documentary Voice On/Off (`N`), conditional **Install** desktop app button (`beforeinstallprompt`), and Field Guide.
 - **Install as a Desktop App (PWA & Offline Mode)**: Click **Install** in the top bar (or your browser's address-bar install icon in Chrome/Edge) to open DeepForagers in its own standalone desktop window (`display: "standalone"`). Local fonts (`fonts/`) and the ocean exhibit shell work offline cleanly, narration clips cache lazily on first playback, and **Ask Gemini** re-enables automatically whenever you're online.
 - **Documentary Voiceover (Works Offline + Optional Gemini TTS Studio Upgrade)**: Narration plays immediately using your browser's warmest English voice with automatic ~8 dB SFX ducking and anti-queue pacing (auto-skips at `2×` speed). See **Generate Documentary Narration Audio** in Section 1 above to create a custom voice or regenerate `audio/narration/*.wav` clips.
+- **Expedition Mini-Globe ("Where on Earth?")**: Consistently docked on the **right side** across all experiences (top-right during Rare Ocean Episodes and directly beneath the Mission Card during Hero Diver dives) to show where on Earth each diver or episode takes place on an offline 3D orthographic globe—single-click the globe (or zoom pill) to toggle between **Zoomed Region** and **Full Earth (`1.00×`)**, and double-click or click **`↺`** to replay the fly-to animation from North America.
 - **Bottom Story Dock**: Click **🎲 New Random Dive** anytime to jump into a fresh randomized trip.
 
 ---
@@ -185,6 +186,7 @@ DeepForagers/
 │   ├── steering.ts       # Marine collision avoidance, orthogonal escape & hazard evasion
 │   ├── hitHistory.ts     # Smart click-trail forgiveness buffer for fast-moving sea life
 │   ├── episodes.ts       # Physics & 4-chapter state machines for Rare Ocean Episodes
+│   ├── geoMap.ts         # 3D orthographic mini-globe math, offline continents & fly-to renderer
 │   ├── simEngine.ts      # Pure headless stepSimulation dive & episode simulation engine
 │   ├── chatContext.ts    # Pure Gemini system prompt, starter chips, validation & rate limiter
 │   ├── chatClient.ts     # Frontend SSE streaming client (/api/health & /api/chat)

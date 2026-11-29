@@ -92,6 +92,18 @@ export interface DomRefs {
   missionTipText: HTMLElement;
   missionCaughtRow: HTMLElement;
   missionCaughtBadges: HTMLElement;
+  expeditionGlobeCard: HTMLElement;
+  globeCanvasBtn: HTMLButtonElement;
+  expeditionGlobeCanvas: HTMLCanvasElement;
+  globeStatus: HTMLElement;
+  globePlace: HTMLElement;
+  globeCoords: HTMLElement;
+  globeZoomPill: HTMLButtonElement;
+  btnGlobeReplay: HTMLButtonElement;
+  globeTooltipRegion: HTMLElement;
+  globeTooltipTitle: HTMLElement;
+  globeTooltipScale: HTMLElement;
+  globeTooltipWhy: HTMLElement;
   storyCard: HTMLElement;
   storySpotlightBar: HTMLElement;
   storySpotlightFill: HTMLElement;

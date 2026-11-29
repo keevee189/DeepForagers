@@ -10,7 +10,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, and **Episode 9 (Pelagic Thresher Shark)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, and **Pelagic Thresher Shark**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–10** and **Idea 13** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
+*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, and **Episode 9 (Pelagic Thresher Shark)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, and **Pelagic Thresher Shark**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–10**, **Idea 13**, and **Idea 14 (Interactive Expedition Mini-Globe)** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
 
 ---
 
@@ -92,19 +92,3 @@ DeepForagers simulates four extraordinary polar divers (**Bull Sperm Whale**, **
 #### Planned Architecture Hook
 - **Pure Data Helper (`ts/divers.ts`)**: Export a clean `getDiverComparisonMetrics()` projection over `DIVER_SPECS` so comparison numbers never drift from simulation parameters.
 - **Overlay & Styles (`index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/app.ts`)**: Add the comparison modal markup, responsive 4-column card/bar layout, and unit tests verifying metric parity in `tests/simulation.test.ts`.
-
----
-
-### Idea 14: Interactive Expedition Mini-Globe ("Where on Earth?") · `[Exploring]`
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-14-expedition-mini-globe/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-14-expedition-mini-globe/preview.html)
-
-#### Problem & Learning Goal
-DeepForagers spans habitats from McMurdo Sound and the Antarctic Peninsula to Baffin Bay, Monterey Canyon, the Gulf of Mexico, and Pescador Island in the Philippines. A compact, offline-ready **3D orthographic mini-globe** gives kids instant global geographic intuition with zero polar distortion.
-
-#### Concept & Choreography
-- **Documentary "Fly-To" Animation**: Starts from a familiar neutral anchor (**Central North America, `39.0°N, 98.0°W`**) on first launch from the Landing Page, smoothly rotates along a **3D great-circle slerp** with a **subtle fading flight-path arc** (`~1.25 s`), zooms into the exact region using per-experience framing (**`targetZoom: 2.4×–3.2×`**, `~0.9 s`), and hands off to a **GPU-composited coral-red beacon (`#ff4d5a`)** (`0%` idle JS/Canvas CPU). Advances on real wall-clock `rawDt`, resets to North America when returning to Landing Home, and stays calmly locked on for same-experience Replay (`R`) or Trip #2+.
-- **Compact Horizontal HUD Stack**: Docks cleanly beneath `#mission-card` (`~116 px` tall with an `~84 px` porthole on the left and stacked place/coords/zoom pill + `↺` replay on the right), fitting both `.hud-right` widths (`224 px` Divers / `248 px` Episodes) without colliding with `.story-dock`. Matches `.mission-card` responsive visibility (`<=980 px` Diver, `<=768 px` Episode, `<=580 px` height, Cinema Mode `H`, onboarding, Gemini open).
-
-#### Planned Architecture Hook
-- **Pure Projection & Renderer (`ts/geoMap.ts`)**: True 3D camera basis with Sutherland–Hodgman `z >= 0` front-hemisphere clipping & circular limb stitching, 3D great-circle slerp, enriched `~5–8 KB` offline landmass vectors (including Baffin/Ellesmere, South Georgia/Falklands, Cuba/Baja, Philippines), fly-to state machine, and on-demand HiDPI `<canvas>` painter.
-- **Metadata & Wiring (`ts/divers.ts`, `ts/episodes.ts`, `index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/app.ts`)**: Add `location: { name, region, lat, lon, targetZoom }` to `DIVER_SPECS` and `EPISODE_CATALOG`, mount compact `#expedition-globe-card` inside `.hud-right`, and add projection/slerp/clipping unit tests in `tests/simulation.test.ts` (Gemini context `ts/chatContext.ts` stays unchanged).

@@ -4,7 +4,7 @@
  * targets share compile-time-exhaustive diver definitions without circular dependencies.
  */
 
-import type { DescentMilestone, DiverSpecies, NarrationCueId, PreyItem } from './types.js';
+import type { DescentMilestone, DiverSpecies, GeoLocation, NarrationCueId, PreyItem } from './types.js';
 
 export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin'];
 
@@ -26,6 +26,7 @@ export interface DiverBpmOptions {
 export interface DiverSpec {
   id: DiverSpecies;
   region: 'antarctic' | 'arctic';
+  location: GeoLocation;
   hasFastIceCeiling: boolean;
   hasAuroraSky: boolean;
   shortLabel: string;
@@ -178,6 +179,15 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
   whale: {
     id: 'whale',
     region: 'antarctic',
+    location: {
+      name: 'Drake Passage / Antarctic Peninsula',
+      region: 'Southern Ocean',
+      lat: -62.5,
+      lon: -61.0,
+      targetZoom: 2.8,
+      whyHere:
+        'Deep continental slopes plunge past 2,000 m into nutrient-rich Southern Ocean currents packed with giant and colossal squid.',
+    },
     hasFastIceCeiling: false,
     hasAuroraSky: false,
     shortLabel: 'Whale',
@@ -451,6 +461,15 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
   seal: {
     id: 'seal',
     region: 'antarctic',
+    location: {
+      name: 'South Georgia, Southern Ocean',
+      region: 'Southern Ocean',
+      lat: -54.3,
+      lon: -36.5,
+      targetZoom: 2.4,
+      whyHere:
+        'Sub-Antarctic breeding beaches sit right beside Polar Front deep-water eddies where bull seals forage non-stop for months.',
+    },
     hasFastIceCeiling: false,
     hasAuroraSky: false,
     shortLabel: 'Elephant',
@@ -704,6 +723,15 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
   weddell: {
     id: 'weddell',
     region: 'antarctic',
+    location: {
+      name: 'McMurdo Sound, Ross Sea',
+      region: 'Antarctica',
+      lat: -77.6,
+      lon: 166.4,
+      targetZoom: 3.1,
+      whyHere:
+        'Earth’s southernmost navigable ocean sound—locked under thick fast ice where Weddell seals saw permanent breathing holes.',
+    },
     hasFastIceCeiling: true,
     hasAuroraSky: false,
     shortLabel: 'Weddell',
@@ -935,6 +963,15 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
   narwhal: {
     id: 'narwhal',
     region: 'arctic',
+    location: {
+      name: 'Baffin Bay / Lancaster Sound, Nunavut',
+      region: 'High Arctic',
+      lat: 73.5,
+      lon: -76.0,
+      targetZoom: 3.0,
+      whyHere:
+        'Deep Arctic fjord channels funnel narwhal pods under shifting winter pack-ice leads to hunt Greenland halibut.',
+    },
     hasFastIceCeiling: true,
     hasAuroraSky: true,
     shortLabel: 'Narwhal',
@@ -1164,6 +1201,15 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
   penguin: {
     id: 'penguin',
     region: 'antarctic',
+    location: {
+      name: 'Cape Washington, Ross Sea',
+      region: 'Antarctica',
+      lat: -74.6,
+      lon: 165.4,
+      targetZoom: 3.0,
+      whyHere:
+        'A sheltered sea-ice amphitheater beside polynya open-water leads where tens of thousands of Emperor Penguins raise chicks.',
+    },
     hasFastIceCeiling: true,
     hasAuroraSky: false,
     shortLabel: 'Penguin',

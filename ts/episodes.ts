@@ -22,6 +22,7 @@ import type {
   EpisodeHazard,
   EpisodeSpotlightFeatureKey,
   EpisodeState,
+  GeoLocation,
   HydrothermalState,
   OrcaAgentState,
   OrcaWaveWashState,
@@ -49,6 +50,7 @@ export interface EpisodeMeta {
   durationLabel: string;
   accentColor: string;
   recommendedDiver: DiverSpecies;
+  location: GeoLocation;
   chapters: readonly [string, string, string, string];
   chapterBoundariesSec: readonly [number, number, number];
   scienceHook: string;
@@ -65,6 +67,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~90 s',
     accentColor: '#74f2ff',
     recommendedDiver: 'weddell',
+    location: {
+      name: 'McMurdo Sound (Little Razorback I.)',
+      region: 'Ross Sea, Antarctica',
+      lat: -77.7,
+      lon: 166.5,
+      targetZoom: 3.2,
+      whyHere:
+        'Calm, frigid -1.9°C under-ice currents let super-cold -6.2°C rejected sea-ice brine freeze a fragile hollow icicle to the seabed.',
+    },
     chapters: ['Brine Reject', 'Ice Chimney', 'Seabed Touch', 'Frost Web'],
     chapterBoundariesSec: [18, 44, 62],
     scienceHook:
@@ -87,6 +98,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~90 s',
     accentColor: '#f59e0b',
     recommendedDiver: 'seal',
+    location: {
+      name: 'East Scotia Ridge (Vents E2/E9)',
+      region: 'Southern Ocean',
+      lat: -56.1,
+      lon: -30.3,
+      targetZoom: 2.4,
+      whyHere:
+        'A 2,400 m volcanic seam pulling tectonic plates apart beneath Antarctica—home to the first Antarctic Yeti Crab vents found in 2010.',
+    },
     chapters: ['Rift Descent', '380°C Plume', 'Yeti Farm', 'No-Sun Life'],
     chapterBoundariesSec: [16, 38, 64],
     scienceHook:
@@ -109,6 +129,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~96 s',
     accentColor: '#f472b6',
     recommendedDiver: 'whale',
+    location: {
+      name: 'Kemp Caldera, South Sandwich Is.',
+      region: 'Southern Ocean',
+      lat: -59.7,
+      lon: -28.3,
+      targetZoom: 2.5,
+      whyHere:
+        'A remote volcanic seafloor caldera where researchers discovered the first natural Southern Ocean whale-fall reef thriving in the abyss.',
+    },
     chapters: ['Pod Vigil', 'Weeks: Feast', 'Months: Osedax', 'Year 5: Reef'],
     chapterBoundariesSec: [24, 48, 72],
     scienceHook:
@@ -131,6 +160,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~100 s',
     accentColor: '#818cf8',
     recommendedDiver: 'whale',
+    location: {
+      name: 'Antarctic Polar Front, Scotia Sea',
+      region: 'Southern Ocean',
+      lat: -58.5,
+      lon: -55.0,
+      targetZoom: 2.5,
+      whyHere:
+        'Where icy Antarctic water meets sub-Antarctic currents, upwelling fuels colossal twilight shoals of krill and lanternfish.',
+    },
     chapters: ['Polar Dusk', 'The Rising Wave', 'Phantom Seafloor', 'Pre-Dawn Retreat'],
     chapterBoundariesSec: [22, 50, 78],
     scienceHook:
@@ -153,6 +191,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~90 s',
     accentColor: '#38bdf8',
     recommendedDiver: 'whale',
+    location: {
+      name: 'Wilhelmina Bay, Antarctic Peninsula',
+      region: 'Antarctica',
+      lat: -64.6,
+      lon: -62.2,
+      targetZoom: 3.1,
+      whyHere:
+        'Sheltered glacial fjords funnel dense summer swarms of Antarctic krill—turning the bay into a cooperative humpback whale buffet.',
+    },
     chapters: ['Spiral Dive', 'Bubble Curtain', 'Vertical Lunge', 'Baleen Filter'],
     chapterBoundariesSec: [22, 50, 74],
     scienceHook:
@@ -175,6 +222,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~112 s',
     accentColor: '#22d3ee',
     recommendedDiver: 'weddell',
+    location: {
+      name: 'Gerlache Strait, W. Antarctic Pen.',
+      region: 'Antarctica',
+      lat: -65.1,
+      lon: -64.0,
+      targetZoom: 3.1,
+      whyHere:
+        'Drifting pack-ice floes resting along steep glacial channels give Type B1 orca pods ideal flat slabs for coordinated wave-washing.',
+    },
     chapters: ['Pack-Ice Scout', 'Formation Surge', 'Wash & Fracture', 'Bubble Escape'],
     chapterBoundariesSec: [16, 48, 88],
     scienceHook:
@@ -197,6 +253,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~96 s',
     accentColor: '#34d399',
     recommendedDiver: 'whale',
+    location: {
+      name: 'Gulf of Mexico (Brine Pool NR-1)',
+      region: 'Gulf of Mexico',
+      lat: 27.7,
+      lon: -91.3,
+      targetZoom: 3.2,
+      whyHere:
+        'Ancient Jurassic salt beds buried under the Gulf seafloor dissolve into 165 PSU brine, pooling into razor-sharp underwater lakes.',
+    },
     chapters: ['Underwater Shore', 'Salt Beats Heat', 'Toxic Plunge', 'Methane Oasis'],
     chapterBoundariesSec: [24, 48, 72],
     scienceHook:
@@ -219,6 +284,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~96 s',
     accentColor: '#34d399',
     recommendedDiver: 'whale',
+    location: {
+      name: 'Monterey Bay Canyon, California',
+      region: 'Eastern Pacific',
+      lat: 36.7,
+      lon: -122.2,
+      targetZoom: 3.2,
+      whyHere:
+        'A massive underwater canyon drops straight into the twilight zone just miles offshore, letting MBARI ROVs film live barreleyes.',
+    },
     chapters: [
       'Ghost of the Twilight',
       'Green-Lens Silhouette',
@@ -246,6 +320,15 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~90 s',
     accentColor: '#38e8ff',
     recommendedDiver: 'whale',
+    location: {
+      name: 'Pescador Island, Philippines',
+      region: 'Visayan Sea, Philippines',
+      lat: 9.9,
+      lon: 123.3,
+      targetZoom: 3.2,
+      whyHere:
+        'Steep coral drop-offs and sunlit cleaning seamounts draw pelagic thresher sharks into shallow 20 m waters to whip sardine baitballs.',
+    },
     chapters: [
       'Herding the Baitball',
       'The Pectoral Brake',

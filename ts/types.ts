@@ -7,6 +7,15 @@
 export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin';
 export type PolarRegion = 'antarctic' | 'arctic' | 'both';
 
+export interface GeoLocation {
+  name: string;
+  region: string;
+  lat: number;
+  lon: number;
+  targetZoom: number;
+  whyHere: string;
+}
+
 export type NarrationCueId =
   | 'brinicle_ch0'
   | 'brinicle_ch1'

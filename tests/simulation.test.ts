@@ -32,7 +32,34 @@ import {
   stepSpotlight,
   triggerPhenomenonSpotlight,
 } from '../ts/simEngine.js';
-import { EPISODE_SPOTLIGHT_KEYS_BY_EPISODE, getEpisodeTelemetry, getNextExperienceInCycle, resolveEpisodeFeatureWorldPos, resolveReplayMode } from '../ts/episodes.js';
+import {
+  EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
+  getEpisodeTelemetry,
+  getNextExperienceInCycle,
+  resolveEpisodeFeatureWorldPos,
+  resolveReplayMode,
+} from '../ts/episodes.js';
+import {
+  EARTH_RADIUS_KM,
+  LAND_POLYGONS,
+  NEUTRAL_HOME_LOCATION,
+  PRECOMPUTED_LAND_POLYGONS,
+  buildOrthographicBasis,
+  clipPolygonFrontHemisphere,
+  computeGreatCircleDistanceKm,
+  createGeoGlobeState,
+  flyGeoGlobeTo,
+  formatGeoCoordinates,
+  formatGeoScaleSummary,
+  isGeoGlobeSettled,
+  latLonToVec3,
+  replayGeoGlobeFromHome,
+  resetGeoGlobeToNeutralHome,
+  slerpVec3,
+  stepGeoGlobeTransition,
+  toggleGeoGlobeZoom,
+  vec3ToLatLon,
+} from '../ts/geoMap.js';
 import type { RareEpisodeId } from '../ts/types.js';
 
 import {
@@ -4521,5 +4548,180 @@ describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
     assert.equal(sawEyesClosed, true);
     assert.equal(sawEyesOpenDuringSleep, true);
     assert.equal(sawPatrolSeal, true);
+  });
+});
+
+describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMap.ts)', () => {
+  it('defines valid location coordinates and targetZoom across all 5 divers and 9 episodes', () => {
+    const diverEntries = Object.values(DIVER_SPECS);
+    const episodeEntries = Object.values(EPISODE_CATALOG);
+    assert.equal(diverEntries.length, 5);
+    assert.equal(episodeEntries.length, 9);
+
+    for (const entry of [...diverEntries, ...episodeEntries]) {
+      const loc = entry.location;
+      assert.ok(loc.name.length > 0);
+      assert.ok(loc.region.length > 0);
+      assert.ok(loc.whyHere.length > 20, `Expected descriptive whyHere hook for ${entry.id}`);
+      assert.ok(loc.lat >= -90 && loc.lat <= 90, `Invalid lat for ${entry.id}: ${loc.lat}`);
+      assert.ok(loc.lon >= -180 && loc.lon <= 180, `Invalid lon for ${entry.id}: ${loc.lon}`);
+      assert.ok(
+        loc.targetZoom >= 2.4 && loc.targetZoom <= 3.2,
+        `Expected targetZoom in [2.4, 3.2] for ${entry.id}, got ${loc.targetZoom}`
+      );
+    }
+  });
+
+  it('provides 33 closed offline landmass polygons with explicit ice tags and valid 3D clipping', () => {
+    assert.equal(LAND_POLYGONS.length, 33);
+    assert.equal(LAND_POLYGONS.filter((p) => p.ice).length, 2);
+
+    for (let i = 0; i < LAND_POLYGONS.length; i++) {
+      const pts = LAND_POLYGONS[i]!.points;
+      assert.ok(pts.length >= 4, `Polygon ${i} has too few vertices`);
+      assert.deepEqual(pts[0], pts[pts.length - 1], `Polygon ${i} must be closed`);
+    }
+
+    const viewpoints = [
+      NEUTRAL_HOME_LOCATION,
+      { lat: 89.5, lon: 0 },
+      { lat: -89.5, lon: 0 },
+      ...Object.values(DIVER_SPECS).map((d) => d.location),
+      ...Object.values(EPISODE_CATALOG).map((e) => e.location),
+    ];
+
+    for (const vp of viewpoints) {
+      const basis = buildOrthographicBasis(latLonToVec3(vp.lat, vp.lon));
+      let visiblePolys = 0;
+      for (const poly of PRECOMPUTED_LAND_POLYGONS) {
+        const clipped = clipPolygonFrontHemisphere(poly.vecs, basis);
+        if (!clipped) continue;
+        visiblePolys += 1;
+        for (const pt of clipped) {
+          assert.ok(Number.isFinite(pt.vx) && Number.isFinite(pt.vy));
+          assert.ok(Math.hypot(pt.vx, pt.vy) <= 1.001);
+        }
+      }
+      assert.ok(visiblePolys > 0, `Expected visible polygons at (${vp.lat}, ${vp.lon})`);
+    }
+  });
+
+  it('round-trips 3D sphere vectors, formats coordinates without double signs, and slerps unit vectors cleanly', () => {
+    assert.equal(formatGeoCoordinates(-62.5, -61.0), '62.5°S, 61.0°W');
+    assert.equal(formatGeoCoordinates(-77.6, 166.4), '77.6°S, 166.4°E');
+    assert.equal(formatGeoCoordinates(73.5, -76.0), '73.5°N, 76.0°W');
+
+    const mcmurdo = latLonToVec3(-77.6, 166.4);
+    const roundTrip = vec3ToLatLon(mcmurdo);
+    assert.ok(Math.abs(roundTrip.lat - -77.6) < 1e-9);
+    assert.ok(Math.abs(roundTrip.lon - 166.4) < 1e-9);
+
+    const peninsula = latLonToVec3(-64.6, -62.2);
+    const polarMid = slerpVec3(mcmurdo, peninsula, 0.5);
+    assert.ok(Math.abs(Math.hypot(...polarMid) - 1) < 1e-6);
+    // Great-circle midpoint between Ross Sea (77.6°S) and Antarctic Peninsula (64.6°S) passes over high Antarctica
+    assert.ok(vec3ToLatLon(polarMid).lat < -78, 'Expected polar great-circle path across Antarctica');
+
+    const antiMid = slerpVec3(latLonToVec3(90, 0), latLonToVec3(-90, 0), 0.5);
+    assert.ok(Math.abs(Math.hypot(...antiMid) - 1) < 1e-6);
+
+    // Great-circle distance checks (identical = 0, quarter-earth ~10,007 km, antipodal ~20,015 km)
+    assert.equal(computeGreatCircleDistanceKm(39, -98, 39, -98), 0);
+    const quarterKm = computeGreatCircleDistanceKm(0, 0, 90, 0);
+    assert.ok(Math.abs(quarterKm - (Math.PI * EARTH_RADIUS_KM) / 2) < 1e-6);
+    const antiKm = computeGreatCircleDistanceKm(90, 0, -90, 0);
+    assert.ok(Math.abs(antiKm - Math.PI * EARTH_RADIUS_KM) < 1e-6);
+
+    // Scale summary selects South Pole (<= -50), North Pole (>= 50), or Equator (-50 < lat < 50)
+    assert.ok(formatGeoScaleSummary(-77.6, 166.4).includes('South Pole'));
+    assert.ok(formatGeoScaleSummary(73.5, -76.0).includes('North Pole'));
+    assert.ok(formatGeoScaleSummary(9.9, 123.3).includes('Equator'));
+    assert.ok(formatGeoScaleSummary(36.7, -122.2).includes('from N. America'));
+  });
+
+  it('executes launch fly-to, zero-CPU settle handoff, experience switch, calm replay, zoom toggle, and home reset', () => {
+    const state = createGeoGlobeState();
+    assert.equal(state.phase, 'idle');
+    assert.equal(state.needsPaint, false);
+
+    // 1. First launch starts from Neutral Home -> rotates -> zooms in -> settles to 0% idle CPU
+    const started = flyGeoGlobeTo(state, 'diver:whale', DIVER_SPECS.whale.location);
+    assert.equal(started, true);
+    assert.equal(state.phase, 'rotate');
+    assert.equal(state.needsPaint, true);
+
+    let sawZoomIn = false;
+    let finalStep = stepGeoGlobeTransition(state, 0.05);
+    for (let i = 0; i < 120 && !finalStep.settled; i++) {
+      if (state.phase === 'zoomIn') sawZoomIn = true;
+      assert.equal(finalStep.shouldPaint, true);
+      assert.equal(finalStep.showCanvasBeacon, true);
+      finalStep = stepGeoGlobeTransition(state, 0.05);
+    }
+
+    assert.equal(sawZoomIn, true);
+    assert.equal(finalStep.shouldPaint, true);
+    assert.equal(finalStep.showCanvasBeacon, false, 'Final settle frame hides canvas beacon for CSS handoff');
+    assert.equal(finalStep.settled, true);
+    assert.equal(state.needsPaint, false);
+    assert.equal(isGeoGlobeSettled(state), true);
+
+    // Subsequent idle ticks perform zero painting
+    const idleStep = stepGeoGlobeTransition(state, 0.05);
+    assert.equal(idleStep.shouldPaint, false);
+
+    // 2. Re-selecting same experience (Replay R / Trip #2+) stays calmly locked on
+    assert.equal(flyGeoGlobeTo(state, 'diver:whale', DIVER_SPECS.whale.location), false);
+    assert.equal(state.needsPaint, false);
+
+    // 3. Explicit replay from Neutral Home restarts from 39°N, 98°W
+    assert.equal(replayGeoGlobeFromHome(state), true);
+    assert.equal(state.phase, 'rotate');
+    assert.equal(state.needsPaint, true);
+    while (!stepGeoGlobeTransition(state, 0.05).settled) {
+      // advance to landed
+    }
+
+    // 4. Switching directly to another experience zooms out -> rotates -> zooms in
+    assert.equal(flyGeoGlobeTo(state, 'episode:thresher_whip', EPISODE_CATALOG.thresher_whip.location), true);
+    assert.equal(state.phase, 'zoomOut');
+    let sawRotateAfterZoomOut = false;
+    for (let i = 0; i < 120 && !isGeoGlobeSettled(state); i++) {
+      stepGeoGlobeTransition(state, 0.05);
+      if (state.phase === 'rotate') sawRotateAfterZoomOut = true;
+    }
+    assert.equal(sawRotateAfterZoomOut, true);
+    assert.equal(state.needsPaint, false);
+
+    // 5. Click toggle switches targetZoom <-> 1.0x and re-settles cleanly
+    assert.equal(toggleGeoGlobeZoom(state), true);
+    assert.equal(state.manualFullEarth, true);
+    assert.equal(state.needsPaint, true);
+    for (let i = 0; i < 80 && state.needsPaint; i++) {
+      stepGeoGlobeTransition(state, 0.05);
+    }
+    assert.equal(state.curZoom, 1.0);
+    assert.equal(state.needsPaint, false);
+
+    // 6. Reduced motion snaps immediately to landed targetZoom
+    assert.equal(
+      flyGeoGlobeTo(state, 'diver:narwhal', DIVER_SPECS.narwhal.location, { reducedMotion: true }),
+      true
+    );
+    assert.equal(state.phase, 'landed');
+    assert.equal(state.curZoom, DIVER_SPECS.narwhal.location.targetZoom);
+    const reducedStep = stepGeoGlobeTransition(state, 0.016, true);
+    assert.equal(reducedStep.settled, true);
+    assert.equal(reducedStep.showCanvasBeacon, false);
+    assert.equal(state.needsPaint, false);
+
+    // 7. Returning to Landing Home resets activeExperienceKey and anchors back at North America
+    resetGeoGlobeToNeutralHome(state);
+    assert.equal(state.activeExperienceKey, null);
+    assert.equal(state.phase, 'idle');
+    assert.equal(state.needsPaint, false);
+    const homeCoords = vec3ToLatLon(state.curVec);
+    assert.ok(Math.abs(homeCoords.lat - NEUTRAL_HOME_LOCATION.lat) < 1e-6);
+    assert.ok(Math.abs(homeCoords.lon - NEUTRAL_HOME_LOCATION.lon) < 1e-6);
   });
 });

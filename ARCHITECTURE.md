@@ -14,6 +14,7 @@ flowchart TD
         Divers["ts/divers.ts"]
         Data["ts/data.ts"]
         Episodes["ts/episodes.ts"]
+        GeoMap["ts/geoMap.ts"]
         Steering["ts/steering.ts"]
         Sim["ts/simEngine.ts"]
         ChatCtx["ts/chatContext.ts"]
@@ -34,11 +35,11 @@ flowchart TD
         Server["ts/server.ts -> dist-server/server.js"]
     end
 
-    Types --> Content & Divers & Data & Episodes & Steering & Sim & Renderer & Controllers
+    Types --> Content & Divers & Data & Episodes & GeoMap & Steering & Sim & Renderer & Controllers
     Content --> Data & Audio
     Divers & Data & Episodes & Steering --> Sim
     Sim -->|SimEvent[]| App
-    App --> Controllers & Renderer & Audio & Client
+    App --> Controllers & Renderer & Audio & Client & GeoMap
     Renderer --> RenSub
     Pwa --> Sw & App
     ChatCtx --> Server & Controllers
@@ -55,6 +56,7 @@ flowchart TD
 - [divers.ts](file:///home/antigravity_users/work/DeepForagers/ts/divers.ts) — Exhaustive `DIVER_SPECS` registry for `whale`, `seal`, `weddell`, and `narwhal` (physiology curves, envelopes, story banners, milestones, starter chips).
 - [data.ts](file:///home/antigravity_users/work/DeepForagers/ts/data.ts) — Hydrostatic pressure, temperature inversion, buoyancy glide physics, continuous continental-slope bathymetry, and randomized multi-stop trip planner (`pickRandomTrip`).
 - [episodes.ts](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts) — Physics and 4-chapter progressions for **Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Bubble-Net Feeding**, **Antarctic Orca Wave-Washing** (aerial view), and **Abyssal Brine Pool** ("The Underwater Lake"), plus `computeDiveProgress`.
+- [geoMap.ts](file:///home/antigravity_users/work/DeepForagers/ts/geoMap.ts) — Pure 3D orthographic mini-globe math (`slerpVec3`, Sutherland–Hodgman `z >= 0` front-hemisphere clipping with circular limb stitching), 33 bundled offline landmass polygons, fly-to state machine, and on-demand canvas painter (`renderGeoGlobe`).
 - [steering.ts](file:///home/antigravity_users/work/DeepForagers/ts/steering.ts) — Reusable-buffer marine collision avoidance, lateral escape corridors, and brinicle/vent hazard evasion.
 - [simEngine.ts](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts) — Pure headless simulation step (`stepSimulation(state, dt, env, runtime) -> SimEvent[]`) driving all dive phases, episodes, wildlife, coda beats, and particles.
 - [chatContext.ts](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts) — Gemini system instruction builder, starter chips, payload validation, and sliding-window IP rate limiter.

@@ -4188,11 +4188,12 @@ export function drawBarreleyeEpisode(
 
   ctx.restore();
 
-  // 5. X-Ray Circular "Through the Emerald Lens" Split PiP Inset (Upper-Right clear of HUD)
+  // 5. X-Ray Circular "Through the Emerald Lens" Split PiP Inset (Upper-Right cleanly below Expedition Mini-Globe)
   if (xrayAlpha > 0.05) {
     const r = 74;
     const cx = Math.min(viewportWidth - 102, Math.max(r + 24, viewportWidth - 98));
-    const cy = Math.max(216, Math.min(viewportHeight * 0.34, 272));
+    const globeClearCy = viewportHeight > 580 ? 316 : 216;
+    const cy = Math.min(viewportHeight - 175, Math.max(globeClearCy, Math.min(viewportHeight * 0.44, 336)));
 
     ctx.save();
     ctx.globalAlpha *= xrayAlpha;

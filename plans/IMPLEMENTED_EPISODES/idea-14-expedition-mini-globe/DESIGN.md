@@ -1,7 +1,7 @@
 # Design Document — Idea 14: Interactive Expedition Mini-Globe ("Where on Earth?")
 
 > **Idea ID:** `idea-14-expedition-mini-globe`  
-> **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
+> **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX — Global Ocean Geography & Spatial Context  
 > **Interactive Prototype:** [preview.html](./preview.html)  
 > **Backlog Reference:** [ideas.md — Idea 14](../ideas.md)
@@ -40,6 +40,7 @@ DeepForagers transports kids and families across Earth's most extraordinary ocea
 - **User Interactions**:
   - **Single Click** on the circular globe button toggles between **Zoomed Region (`targetZoom`)** and **Full Earth (`1.0×`)** in-place (keyboard-accessible `<button>`).
   - **Double-Click** on the globe OR clicking the subtle **`↺` Replay** icon button re-runs the full fly-to choreography from Neutral Home (`39.0°N, 98.0°W`).
+  - **Hover / Focus Geography Card (`.globe-tooltip`)**: On hover-capable devices (`@media (hover: hover)`) or keyboard focus, a pure-CSS glass tooltip pops out to the **left** of the right-docked card showing exact great-circle distances (`from N. America` + nearest pole/Equator via `formatGeoScaleSummary`), a 1-sentence `"Why Here?"` habitat hook (`whyHere`), and a controls hint (`0%` extra CPU).
 
 ---
 
@@ -70,8 +71,9 @@ Every experience is pinned to its **highest-activity, scientifically verified re
 - **Placement — Live Experience Page Only (Not the Landing Page)**:
   - The landing page stays a clean 1-click gallery (`Foraging Heroes` / `Miracles from the Deep`); the mini-globe lives exclusively inside the **live experience HUD**, spinning in right as the dive or episode starts.
   - **Compact Horizontal Card (`~116 px` tall)**: Houses an `~84–90 px` circular globe porthole on the left alongside stacked place name, `tabular-nums` coordinates, live zoom pill (`targetZoom` / `1.0×`), and a subtle `↺` replay button on the right. Fits cleanly inside both `.hud-right` widths (`224 px` in Hero Diver mode, `248 px` in Rare Episode mode) while preserving generous clearance above `.story-dock` and `.gemini-fab` on `720p+` laptops.
-  - **Rare Ocean Episodes (`#app.is-rare-episode`)**: Docked cleanly on the **left** directly beneath `#mission-card` (`left: 16px`, `width: 248px`).
-  - **Hero Diver Dives**: Because `.hud-left` is already stacked with `.depth-ruler-card` + `.vitals-card`, the globe docks cleanly beneath `#mission-card` on the **right** (`right: 16px`, `width: 224px`), keeping `#mission-card` + Expedition Globe as one unified mission stack in both modes.
+  - **Consistent Right-Side Placement Across All Experiences**:
+    - **Rare Ocean Episodes (`#app.is-rare-episode`)**: `.hud-right` spans as a horizontal split row (`left: 16px; right: 16px; top: 74px`), keeping `.mission-card` top-left (`248 px`) and pinning `#expedition-globe-card` consistently to **top-right (`right: 16px`, `width: 248 px`)**—leaving left-side space clear for Episode 6's `SIDE-VIEW X-RAY` inset while Episode 8's circular X-Ray PiP drops cleanly below the globe.
+    - **Hero Diver Dives**: Because `.hud-left` is stacked with `.depth-ruler-card` + `.vitals-card`, `#expedition-globe-card` docks directly beneath `#mission-card` on the **right (`right: 16px`, `width: 224 px`)**.
 - **Responsive Visibility (Parity with `.mission-card`)**:
   - Hidden in `#app.is-onboarding`, `#app.cinema-mode` (`H`), `#app.gemini-open`, `@media (max-width: 980px)` in Hero Diver mode, `@media (max-width: 768px)` in Rare Episode mode, and `@media (max-height: 580px)`.
 

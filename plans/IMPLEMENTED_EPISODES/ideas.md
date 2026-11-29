@@ -331,6 +331,23 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ---
 
+### Idea 14: Interactive Expedition Mini-Globe ("Where on Earth?")
+
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/idea-14-expedition-mini-globe/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/idea-14-expedition-mini-globe/preview.html)
+
+#### Concept & Living Cartography Beats
+- **Zero-Distortion 3D Orthographic Globe (`ts/geoMap.ts`)**: Bundles 33 enriched offline landmass polygons (including Baffin & Ellesmere Islands, South Georgia, Falklands, Cuba, Baja California, Philippines, and Antarctica) projected via an orthonormal camera basis (`[-89.5°, 89.5°]` clamp) with true **Sutherland–Hodgman `z >= 0` front-hemisphere clipping** and circular limb arc stitching.
+- **Documentary Fly-To Choreography (`rawDt` Wall-Clock)**: Launches from **Central North America (`39.0°N, 98.0°W`)**, rotates smoothly along a **3D unit-vector great-circle slerp** with a fading flight-path arc, zooms into each experience's audited real-world hotspot (`targetZoom: 2.4×–3.2×`), and settles onto a **Static Canvas + GPU-Composited CSS Beacon Overlay (`0%` idle JS/Canvas CPU)** honoring `prefers-reduced-motion`. Resets to North America on Landing Home return and stays calmly locked on for same-experience Replay (`R`) / Trip #2+.
+- **Compact Horizontal HUD Card (`#expedition-globe-card`)**: Consistently docked on the **right side** across all experiences—top-right (`248 px`) during Rare Ocean Episodes (with `.mission-card` top-left) and directly beneath `#mission-card` on the right (`224 px`) during Hero Diver dives—housing an `84 px` circular porthole + place name, `tabular-nums` coordinates, zoom toggle `targetZoom` ↔ `1.00×`, and `↺` replay button, matching `.mission-card` responsive visibility (`<=980 px` Diver, `<=768 px` Episode, `<=580 px` height, Cinema Mode `H`, onboarding, Gemini open).
+
+#### Implemented In
+- Shared location type & per-experience hotspot catalog: [`ts/types.ts`](file:///home/antigravity_users/work/DeepForagers/ts/types.ts) (`GeoLocation`), [`ts/divers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/divers.ts), [`ts/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts)
+- 3D slerp, front-hemisphere clipping, offline landmass vectors, transition state machine & canvas renderer: [`ts/geoMap.ts`](file:///home/antigravity_users/work/DeepForagers/ts/geoMap.ts)
+- Compact horizontal HUD card, CSS beacon overlay, Episode 8 PiP clearance, lifecycle hooks & PWA cache (`v61`): [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css), [`ts/render/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/episodes.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts)
+- Automated cartography & state-machine tests (`134 / 134` passing): [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts), [`tests/pwa.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/pwa.test.ts).
+
+---
+
 ### Episode 9: Pelagic Thresher Shark — "The Underwater Bullwhip" (`18–25 m`, `2.8–3.5 atm`, ~90 s)
 
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-09-thresher-shark/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-09-thresher-shark/preview.html)

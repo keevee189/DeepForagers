@@ -42,6 +42,19 @@ import {
   getNextExperienceInCycle,
   resolveReplayMode,
 } from './episodes.js';
+import {
+  createGeoGlobeState,
+  flyGeoGlobeTo,
+  formatGeoCoordinates,
+  formatGeoScaleSummary,
+  isGeoGlobeSettled,
+  renderGeoGlobe,
+  replayGeoGlobeFromHome,
+  resetGeoGlobeToNeutralHome,
+  stepGeoGlobeTransition,
+  toggleGeoGlobeZoom,
+  type GeoGlobeState,
+} from './geoMap.js';
 import { diverSilhouetteSvg, iconHtml } from './icons.js';
 import { OceanRenderer, hitTestScene } from './renderer.js';
 import { fetchChatHealth } from './chatClient.js';
@@ -160,6 +173,14 @@ export class DeepForagersApp {
   private readonly state: SimulationState;
   private readonly hud: HudController;
   private readonly overlays: OverlaysController;
+  private readonly geoGlobe: GeoGlobeState = createGeoGlobeState();
+  private readonly globeCtx: CanvasRenderingContext2D | null;
+  private readonly reducedMotionQuery: MediaQueryList;
+  private lastGlobePlace = '';
+  private lastGlobeCoords = '';
+  private lastGlobeStatus = '';
+  private lastGlobeZoomText = '';
+  private lastGlobeLanded: boolean | null = null;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -244,6 +265,8 @@ export class DeepForagersApp {
     };
 
     this.dom = this._cacheDOM();
+    this.globeCtx = this.dom.expeditionGlobeCanvas.getContext('2d');
+    this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.hud = new HudController(this.dom, () => this._buildStoryBeatMeta());
     this.overlays = new OverlaysController(this.dom, {
       getState: () => this.state,
@@ -341,6 +364,18 @@ export class DeepForagersApp {
       missionTipText: requireElement('mission-tip-text'),
       missionCaughtRow: requireElement('mission-caught-row'),
       missionCaughtBadges: requireElement('mission-caught-badges'),
+      expeditionGlobeCard: requireElement('expedition-globe-card'),
+      globeCanvasBtn: requireElement<HTMLButtonElement>('globe-canvas-btn'),
+      expeditionGlobeCanvas: requireElement<HTMLCanvasElement>('expedition-globe-canvas'),
+      globeStatus: requireElement('globe-status'),
+      globePlace: requireElement('globe-place'),
+      globeCoords: requireElement('globe-coords'),
+      globeZoomPill: requireElement<HTMLButtonElement>('globe-zoom-pill'),
+      btnGlobeReplay: requireElement<HTMLButtonElement>('btn-globe-replay'),
+      globeTooltipRegion: requireElement('globe-tooltip-region'),
+      globeTooltipTitle: requireElement('globe-tooltip-title'),
+      globeTooltipScale: requireElement('globe-tooltip-scale'),
+      globeTooltipWhy: requireElement('globe-tooltip-why'),
       storyCard: requireElement('story-card'),
       storySpotlightBar: requireElement('story-spotlight-bar'),
       storySpotlightFill: requireElement('story-spotlight-fill'),
@@ -607,7 +642,27 @@ export class DeepForagersApp {
       if (this.state.phase === 'IDLE') {
         this.state.whale.x = this.renderer.width * 0.5;
       }
+      this._syncGlobeCanvasSize();
       this._markDirty(false);
+    });
+
+    const handleGlobeZoomToggle = (): void => {
+      if (toggleGeoGlobeZoom(this.geoGlobe, { reducedMotion: this.reducedMotionQuery.matches })) {
+        this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
+      }
+    };
+    const handleGlobeReplay = (): void => {
+      if (replayGeoGlobeFromHome(this.geoGlobe, { reducedMotion: this.reducedMotionQuery.matches })) {
+        this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
+      }
+    };
+    this.dom.globeCanvasBtn.addEventListener('click', handleGlobeZoomToggle);
+    this.dom.globeZoomPill.addEventListener('click', handleGlobeZoomToggle);
+    this.dom.globeCanvasBtn.addEventListener('dblclick', handleGlobeReplay);
+    this.dom.btnGlobeReplay.addEventListener('click', (e: MouseEvent) => {
+      e.stopPropagation();
+      this.dom.btnGlobeReplay.blur();
+      handleGlobeReplay();
     });
 
     const landingTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.landing-tab'));
@@ -1318,6 +1373,11 @@ export class DeepForagersApp {
     this._syncTopSwitcher(null);
     s.diver = diver;
     this._applyDiverUI(diver);
+    this._syncGlobeCanvasSize();
+    flyGeoGlobeTo(this.geoGlobe, `diver:${diver}`, spec.location, {
+      reducedMotion: this.reducedMotionQuery.matches,
+    });
+    this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
 
     const firstStop = stops[0];
     const activePrey = firstStop ? firstStop.preyData : preyData;
@@ -1480,6 +1540,11 @@ export class DeepForagersApp {
     s.diver = diver;
     this._applyDiverUI(diver);
     this._syncTopSwitcher(episodeId);
+    this._syncGlobeCanvasSize();
+    flyGeoGlobeTo(this.geoGlobe, `episode:${episodeId}`, EPISODE_CATALOG[episodeId].location, {
+      reducedMotion: this.reducedMotionQuery.matches,
+    });
+    this._syncGlobeDom(isGeoGlobeSettled(this.geoGlobe));
 
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
@@ -2785,7 +2850,82 @@ export class DeepForagersApp {
       this.hudDirty = false;
     }
 
+    if (this.started && this.geoGlobe.needsPaint && this.globeCtx) {
+      this._syncGlobeCanvasSize();
+      const step = stepGeoGlobeTransition(this.geoGlobe, rawDt, this.reducedMotionQuery.matches);
+      if (step.shouldPaint) {
+        renderGeoGlobe(
+          this.globeCtx,
+          this.dom.expeditionGlobeCanvas.width,
+          this.dom.expeditionGlobeCanvas.height,
+          this.geoGlobe,
+          step.showCanvasBeacon
+        );
+        this._syncGlobeDom(step.settled);
+      }
+    }
+
     requestAnimationFrame((t) => this._loop(t));
+  }
+
+  /** Keeps the mini-globe backing store crisp on HiDPI screens and triggers repaint only on size change. */
+  private _syncGlobeCanvasSize(): void {
+    const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    const rect = this.dom.globeCanvasBtn.getBoundingClientRect();
+    const cssSize = rect.width > 0 ? rect.width : 84;
+    const targetPx = Math.max(120, Math.round(cssSize * dpr));
+    const canvas = this.dom.expeditionGlobeCanvas;
+    if (canvas.width !== targetPx || canvas.height !== targetPx) {
+      canvas.width = targetPx;
+      canvas.height = targetPx;
+      if (this.started) {
+        this.geoGlobe.needsPaint = true;
+      }
+    }
+  }
+
+  /** Dirty-checked DOM updater for the Expedition Mini-Globe card and its CSS beacon overlay. */
+  private _syncGlobeDom(settled: boolean): void {
+    const loc = this.geoGlobe.location;
+    if (loc) {
+      if (loc.name !== this.lastGlobePlace) {
+        this.dom.globePlace.textContent = loc.name;
+        this.dom.globeTooltipRegion.textContent = loc.region;
+        this.dom.globeTooltipTitle.textContent = loc.name;
+        this.dom.globeTooltipScale.textContent = formatGeoScaleSummary(loc.lat, loc.lon);
+        this.dom.globeTooltipWhy.textContent = loc.whyHere;
+        this.lastGlobePlace = loc.name;
+      }
+      const coords = formatGeoCoordinates(loc.lat, loc.lon);
+      if (coords !== this.lastGlobeCoords) {
+        this.dom.globeCoords.textContent = coords;
+        this.lastGlobeCoords = coords;
+      }
+      const zoomText = this.geoGlobe.manualFullEarth
+        ? '1.00× Earth'
+        : `${loc.targetZoom.toFixed(2)}× Region`;
+      if (zoomText !== this.lastGlobeZoomText) {
+        this.dom.globeZoomPill.textContent = zoomText;
+        this.lastGlobeZoomText = zoomText;
+      }
+    }
+
+    let statusText = 'LOCKED ON';
+    if (this.geoGlobe.phase === 'zoomOut') statusText = 'ZOOM OUT';
+    else if (this.geoGlobe.phase === 'rotate') statusText = 'FLYING';
+    else if (this.geoGlobe.phase === 'zoomIn') statusText = 'LOCKING';
+    else if (this.geoGlobe.manualFullEarth) statusText = 'FULL EARTH';
+
+    if (statusText !== this.lastGlobeStatus) {
+      this.dom.globeStatus.textContent = statusText;
+      this.lastGlobeStatus = statusText;
+    }
+
+    if (settled !== this.lastGlobeLanded) {
+      this.dom.globeCanvasBtn.classList.toggle('is-landed', settled);
+      this.dom.globeStatus.classList.toggle('is-landed', settled);
+      this.lastGlobeLanded = settled;
+    }
   }
 
   /** Advances simulation time, bathymetry floor sync, active dive phase, camera tracking, wildlife, and particles. */
@@ -3034,6 +3174,10 @@ export class DeepForagersApp {
     this.canvas.classList.remove('can-click');
 
     this.started = false;
+    resetGeoGlobeToNeutralHome(this.geoGlobe);
+    this.dom.globeCanvasBtn.classList.remove('is-landed');
+    this.dom.globeStatus.classList.remove('is-landed');
+    this.lastGlobeLanded = false;
     const s = this.state;
     const spec = getDiverSpec(s.diver);
     s.phase = 'IDLE';
