@@ -277,3 +277,20 @@ Every chat request includes a structured snapshot of what is happening on screen
 - Shared `StoryLogEntry` validation & prompt grounding: [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/server.ts`](file:///home/antigravity_users/work/DeepForagers/ts/server.ts)
 - Story archive tracking, fly animation & gold drawer UI: [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css)
 - Automated tests: [`tests/chat.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/chat.test.ts), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
+
+---
+
+### Idea 13: Full-Viewport Tabbed Landing Page & Simplified Completion Modal
+
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/idea-13-landing-page/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/idea-13-landing-page/preview.html)
+
+#### Concept & UX Design
+- **Full-Viewport Translucent Landing Shell & Editorial Hero**: Replaces the bottom-docked `#welcome-overlay` modal with a scrollable `inset: 0` dark-glass landing shell (`width: min(92vw, 1120px)`) floating over the live calm ambient ocean canvas. Features a full-width 5-sentence editorial hero (`text-wrap: pretty`) with the whale and seal silhouettes inline beside the **DeepForagers** wordmark. While `#app.is-onboarding` is active, `.top-bar`, HUD panels, depth ruler, progress rail, Story Dock, and `#btn-gemini-fab` stay hidden, and global in-dive hotkeys + `Esc` dismissal are disabled.
+- **2-Tab 1-Click Experience Gallery**:
+  - **Foraging Heroes (`4`)**: Desktop `2×2` grid (`1`-column mobile) paired with a shared `Typical Dive | Deep / Colossal | Sleep Dive` pill strip that dynamically updates each card's footer launch cue from `DIVER_SPECS[diver].modeLabels[mode]` (`→`).
+  - **Miracles from the Deep (`7`)**: Responsive `3 → 2 → 1` column grid of all 7 Rare Ocean Episodes with 1-click direct launch, ARIA `tablist`/`tab`/`tabpanel` semantics, `ArrowLeft`/`ArrowRight` tab switching, and `prefers-reduced-motion` support.
+- **Top-Left Home Reset (`#btn-brand`) & Streamlined Completion Modal (`#complete-overlay`)**: Hovering `#btn-brand` mid-dive cross-fades its subtitle cleanly in place to `← Return Home`, and clicking it calls `_returnToLandingHome()` (stopping narration, closing overlays/Cinema Mode, resetting cleanly to calm surface `IDLE` while keeping saved preferences, active tab, and dive profile). When `phase === 'COMPLETE'`, `#btn-brand` glows to open the streamlined `#complete-overlay` (summary + 3-stat strip + **Replay Expedition** + **Explore All Experiences** `#btn-complete-home`, with duplicated 11-card pickers removed).
+
+#### Implemented In
+- Markup, glass landing layout & responsive styles: [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css)
+- 1-click launch, profile cues, `_returnToLandingHome()`, DOM refs & PWA cache (`v56`): [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts).

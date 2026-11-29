@@ -1,7 +1,7 @@
 # Design Document — Idea 13: Full-Viewport Tabbed Landing Page
 
 > **Idea ID:** `idea-13-landing-page`  
-> **Status:** `Approved` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
+> **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX & Navigation Architecture  
 > **Interactive Prototype:** [preview.html](./preview.html)  
 > **Backlog Reference:** [ideas.md — Idea 13](../ideas.md)

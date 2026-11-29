@@ -10,7 +10,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, and **Abyssal Brine Pool**) and platform **Ideas 1–10** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
+*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, and **Abyssal Brine Pool**) and platform **Ideas 1–10** and **Idea 13** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
 
 ---
 
@@ -125,25 +125,3 @@ DeepForagers simulates four extraordinary polar divers (**Bull Sperm Whale**, **
 #### Planned Architecture Hook
 - **Pure Data Helper (`ts/divers.ts`)**: Export a clean `getDiverComparisonMetrics()` projection over `DIVER_SPECS` so comparison numbers never drift from simulation parameters.
 - **Overlay & Styles (`index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/app.ts`)**: Add the comparison modal markup, responsive 4-column card/bar layout, and unit tests verifying metric parity in `tests/simulation.test.ts`.
-
----
-
-### Idea 13: Full-Viewport Tabbed Landing Page & Simplified Completion Modal · `[Approved]`
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-13-landing-page/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-13-landing-page/preview.html)
-
-#### Problem & UX Goal
-As DeepForagers expands past 11+ experiences (**Foraging Heroes** + **Miracles from the Deep**), the original bottom-docked `#welcome-overlay` modal feels overcrowded—and `#complete-overlay` duplicates the entire experience picker. Replacing the modal with a spacious, full-viewport in-app Landing Page over the live ambient ocean canvas gives the app an inviting ocean-atlas front door that scales effortlessly as new divers and episodes are added.
-
-#### Finalized UX & Visual Spec
-- **Translucent Dark-Glass Full-Viewport Shell**: Full-viewport (`inset: 0`) scrollable landing view over the calm, live ambient ocean canvas (zero page-reload latency; preserves Web Audio unlock, PWA state, and Field Guide progress). In-dive HUD and top bar remain hidden while on Home (`appRoot.is-onboarding`).
-- **5-Sentence Editorial Hero**: Concise ~65–75 word mission statement (`max-width: 66ch`) describing the miracles of the deep underworld, keeping the tabs and first row of cards cleanly visible above the fold on `1440×900` laptops.
-- **Responsive Tabbed Gallery (`width: min(92vw, 1120px)` — `~70vw` on desktop laptops)**:
-  - **Tab 1 — Foraging Heroes**: Compact shared `Typical | Deep | Sleep` dive-profile pill bar above a responsive scrollable grid of diver cards.
-  - **Tab 2 — Miracles from the Deep**: Responsive 3→2→1 column scrollable grid of all Rare Ocean Episodes.
-  - **1-Click Direct Launch**: Clicking any card launches that diver or episode immediately (no separate bottom "Begin" CTA bar).
-- **Always-Available Home Reset (`#btn-brand`)**: Clicking the top-left **DeepForagers** brand button at any point during a dive or episode stops active narration, resets cleanly back to the calm ambient ocean (no resume state), and returns to the Landing Page.
-- **Simplified Expedition Complete Modal (`#complete-overlay`)**: Displays the expedition summary + 3-stat strip + **Replay Expedition** + **Explore All Experiences (Home)**, removing the duplicated 11-card picker.
-
-#### Planned Architecture Hook
-- **Markup & Styles (`index.html`, `styles.css`)**: Convert `#welcome-overlay` into `.landing-shell` with hero copy, 2-tab gallery, inline dive-profile strip, and 1-click responsive cards; remove duplicated pickers from `#complete-overlay` and add `#btn-complete-home`.
-- **App Wiring & Cache (`ts/app.ts`, `ts/pwa.ts`, `REQUIREMENTS.md`, `README.md`)**: Add `_returnToLandingHome()` bound to `#btn-brand` and `#btn-complete-home`, wire 1-click direct launch on `.diver-btn` and `.episode-card`, remove obsolete `#btn-start-adventure` / duplicate complete-modal handlers, and bump `SHELL_CACHE`.
