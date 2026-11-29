@@ -27,6 +27,7 @@ export type IconName =
   | 'thermometer'
   | 'sonar'
   | 'whiskers'
+  | 'vision'
   | 'clock'
   | 'target'
   | 'moon'
@@ -69,6 +70,7 @@ const ICON_PATHS: Record<IconName, string> = {
   thermometer: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
   sonar: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
   whiskers: '<path d="M2 7c2.5-2 5.5-2 8 0s5.5 2 8 0 4-1 4-1"/><path d="M2 12c2.5-2 5.5-2 8 0s5.5 2 8 0 4-1 4-1"/><path d="M2 17c2.5-2 5.5-2 8 0s5.5 2 8 0 4-1 4-1"/>',
+  vision: '<path d="M2.5 12s3.8-6.5 9.5-6.5S21.5 12 21.5 12s-3.8 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path d="M12 3.2v1.6"/><path d="M12 19.2v1.6"/>',
   clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
@@ -96,8 +98,16 @@ export function iconHtml(name: IconName, className = 'icon'): string {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 }
 
-/** Custom sleek museum silhouette SVG for Sperm Whale, Elephant Seal, Weddell Seal, or Arctic Narwhal. */
+/** Custom sleek museum silhouette SVG for Sperm Whale, Elephant Seal, Weddell Seal, Arctic Narwhal, or Emperor Penguin. */
 export function diverSilhouetteSvg(diver: DiverSpecies, className = 'diver-svg'): string {
+  if (diver === 'penguin') {
+    // Sleek Emperor Penguin underwater-flight torpedo silhouette (tapered beak, hydrofoil wing, trailing feet)
+    return `<svg class="${className}" viewBox="0 0 44 22" fill="currentColor" aria-hidden="true">
+      <path d="M35.4 8.2L42.8 10.6l-7.2 2c-1.5 1.8-4.7 3.1-9.6 3.5-5.6.5-11.5-.3-16.2-1.9-2.7.9-5.5 1.8-7.7 1.8-.6 0-.9-.5-.4-1 1-.9 2-1.8 2.9-2.4-1.1-.6-2.1-1.3-2.9-2-.5-.5-.2-1.1.5-1 2.2.1 5 .9 7.6 1.8 4.9-2.1 11.2-3.5 17.5-3.4 4.2.1 6.8.6 8.1 0.2z"/>
+      <path d="M23.5 14.1c-1.5 2.4-3.7 4.4-5.7 5-.5.1-.9-.4-.5-.9 1.1-1.5 1.9-3 2.1-4.3z" opacity="0.86"/>
+      <path d="M21 8.5c-1.2-1.8-3-3.4-4.7-3.9-.4-.1-.8.3-.4.8.9 1.1 1.6 2.3 1.9 3.4z" opacity="0.7"/>
+    </svg>`;
+  }
   if (diver === 'narwhal') {
     // Iconic Arctic Narwhal silhouette (rounded melon forehead, no dorsal fin, sweeping flukes, 3m forward tusk!)
     return `<svg class="${className}" viewBox="0 0 50 22" fill="currentColor" aria-hidden="true">

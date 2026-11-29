@@ -294,6 +294,79 @@ export function drawPrey(
       ctx.fill();
       ctx.restore();
     });
+  } else if (id === 'antarctic_krill') {
+    const offsets: ReadonlyArray<readonly [number, number]> = [
+      [0, 0],
+      [-22, -13],
+      [18, -10],
+      [-15, 14],
+      [16, 13],
+      [-4, -20],
+    ];
+    offsets.forEach(([ox, oy], idx) => {
+      ctx.save();
+      ctx.translate(ox, oy + Math.sin(time * 7.2 + idx * 1.3) * 3.2);
+      ctx.fillStyle = idx % 2 === 0 ? '#ff7b89' : '#fda4af';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 10, 3.2, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.ellipse(2.5, -0.5, 4.5, 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 228, 230, 0.75)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(9, -1);
+      ctx.lineTo(15, -4);
+      ctx.moveTo(9, 1);
+      ctx.lineTo(14, 3.5);
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(8.2, -0.8, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  } else if (id === 'antarctic_lanternfish') {
+    const offsets: ReadonlyArray<readonly [number, number]> = [
+      [0, 0],
+      [-21, -13],
+      [19, -11],
+      [-14, 15],
+      [16, 12],
+    ];
+    offsets.forEach(([ox, oy], idx) => {
+      ctx.save();
+      ctx.translate(ox, oy + Math.sin(time * 6.0 + idx * 1.15) * 3.6);
+      const grad = ctx.createLinearGradient(-15, -6, 15, 6);
+      grad.addColorStop(0, '#3b82f6');
+      grad.addColorStop(0.55, '#93c5fd');
+      grad.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(15, 0);
+      ctx.quadraticCurveTo(4, -6.5, -14, -2);
+      ctx.lineTo(-20, -5.5);
+      ctx.lineTo(-17, 0);
+      ctx.lineTo(-20, 5.5);
+      ctx.lineTo(-14, 2);
+      ctx.quadraticCurveTo(4, 6.5, 15, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Glowing cyan ventral photophores
+      ctx.fillStyle = '#7ef9ff';
+      for (const px of [-6, -1, 4, 8]) {
+        ctx.beginPath();
+        ctx.arc(px, 3.3, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(9.5, -1.2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
   } else if (id === 'grenadier') {
     const offsets: ReadonlyArray<readonly [number, number]> = [
       [0, 0],

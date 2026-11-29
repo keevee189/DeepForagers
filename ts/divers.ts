@@ -6,7 +6,7 @@
 
 import type { DescentMilestone, DiverSpecies, NarrationCueId, PreyItem } from './types.js';
 
-export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal'];
+export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin'];
 
 export const VALID_DIVER_SPECIES: ReadonlySet<string> = new Set(DIVER_ORDER);
 
@@ -35,7 +35,7 @@ export interface DiverSpec {
   brandSubtitle: string;
   surfaceZoneName: string;
   interactionLabel: string;
-  senseLabel: { icon: 'sonar' | 'whiskers'; text: string };
+  senseLabel: { icon: 'sonar' | 'whiskers' | 'vision'; text: string };
   modeLabels: { typical: string; deep: string; sleep: string };
   starterChips: readonly [string, string, string];
   bioCard: {
@@ -1157,6 +1157,250 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
             : `${caughtCount}-Prey Arctic Foraging Dive Complete!`,
         huntSummary: ({ maxDepth, pressureAtm, caughtCount, caughtListText }) =>
           `Extraordinary Arctic winter expedition! Beneath the Northern Lights, your Narwhal dove to ${maxDepth.toLocaleString()} meters (${pressureAtm} atm), scanned pitch-black trenches with 5° laser-beam sonar, stunned ${caughtCount} distinct prey (${caughtListText}) with Tusk-Taps, and surfaced safely through the pack-ice lead!`,
+      },
+    },
+  },
+
+  penguin: {
+    id: 'penguin',
+    region: 'antarctic',
+    hasFastIceCeiling: true,
+    hasAuroraSky: false,
+    shortLabel: 'Penguin',
+    chatLabel: 'Emperor Penguin',
+    storyNoun: 'Emperor penguin',
+    repositionNoun: 'Emperor penguin',
+    brandSubtitle: 'Emperor Penguin • Antarctic Fast Ice',
+    surfaceZoneName: 'Antarctic Fast-Ice Shelf',
+    interactionLabel: 'Emperor Penguin Interaction:',
+    senseLabel: { icon: 'vision', text: 'Vision' },
+    modeLabels: {
+      typical: 'Under-Ice Hunt (100–260m)',
+      deep: 'Twilight Record (480–565m)',
+      sleep: 'Ice-Shelf Micro-Naps (0m)',
+    },
+    starterChips: [
+      'How do micro-bubbles double its burst speed?',
+      'Why do penguins inhale before diving instead of exhaling?',
+      'How can it survive down to 12 mmHg oxygen?',
+    ],
+    bioCard: {
+      emoji: '🐧',
+      name: 'Emperor Penguin (Aptenodytes forsteri)',
+      subtitle: '1.15 m • ~35 kg • 565 m Avian Dive Record',
+      description:
+        'The deepest-diving bird on Earth! Unlike seals that exhale first, Emperor penguins inhale to fill rigid lungs and compressible air sacs (45% of O₂), trap an insulating air-coat inside interlocked feathers, and dive to 565 m (57 atm) for over 25 minutes!',
+      interaction:
+        'Flies underwater with stiff hydrofoil wings after Antarctic silverfish and krill, then flushes millions of trapped plumage micro-bubbles on ascent to outrun patrolling Leopard seals and rocket +2 m straight onto fast ice!',
+    },
+    baseScale: 0.96,
+    steeringEnvelope: { baseRx: 66, baseRy: 26 },
+    hitTestEnvelope: { rx: 66, ry: 34 },
+    hoverHalo: { rx: 68, ry: 30 },
+    minSafeCeilingDepth: 6,
+    bellyClearancePx: 22,
+    benthic: {
+      halfLen: 56,
+      cruiseMargin: 2.0,
+      lungeMargin: 0.8,
+      idealAbovePrey: 1.3,
+      lungePitchDown: 0.14,
+    },
+    mouthOffsetPx: 66,
+    noseOffsetPx: 72,
+    surfaceBpm: 92,
+    maxHudBpm: 110,
+    oxygenBaseRate: 0.9,
+    negativeBuoyancyThresholdM: 65,
+    exhalesBeforeDive: false,
+    breathExhaleCutoffSec: 3.4,
+    breachesAtStart: false,
+    calmSleepStart: true,
+    isDeepBout: (maxDepth) => maxDepth >= 450,
+    computeTargetBpm: (depthMeters, opts) => {
+      if (opts?.sleeping) return 54;
+      const depthRatio = Math.min(1, Math.max(0, depthMeters) / 460);
+      const base = 92 - depthRatio * 77;
+      return opts?.chasing ? Math.min(36, base + 10) : base;
+    },
+    computeLungVolume: (depthMeters) => {
+      const collapseRatio = Math.min(1, Math.max(0, depthMeters) / 300);
+      return Math.max(0.24, 1.0 - collapseRatio * 0.76);
+    },
+    repositionRates: { upMin: 34, upMax: 46, downMin: 28, downMax: 38 },
+    kinematics: {
+      breachDurationSec: 3.0,
+      breathingDurationSec: 3.4,
+      calmSleepBreathingDurationSec: 2.2,
+      flukingDurationSec: 2.2,
+      flukingSwimFreq: 7.5,
+      flukingSplashOffsetPx: 0,
+      sleepDurationSec: 8.0,
+      sleepDepthRange: { min: 0, span: 0 },
+      descentRate: { typical: 28, deep: 36, sleep: 8 },
+      descentSwimFreq: 6.4,
+      repositionSwimFreq: 7.2,
+      huntSwimFreq: 10.2,
+      ascentRate: { typical: 34, deep: 40, sleep: 8 },
+      ascentSwimFreq: 8.6,
+      elapsedMinutesRate: { active: 0.36, sleep: 0.6 },
+      initialState: {
+        depth: 0,
+        angle: 0,
+        swimFreq: 2.0,
+        lungVolume: 1.0,
+        oxygen: 88,
+        bpm: 92,
+        defaultSonarLabel: 'Corneal Vision',
+      },
+      calmSleepInitialState: {
+        depth: 0,
+        angle: 0,
+        swimFreq: 1.4,
+        oxygen: 96,
+      },
+    },
+    oxygenStores: {
+      musclePct: 25,
+      bloodPct: 30,
+      lungPct: 45,
+      pillLabel: 'Air Sacs 45% (Keel 25%)',
+    },
+    narration: {
+      launchCue: 'launch_penguin',
+      sleepCue: 'sleep_penguin',
+      returnCue: 'return_penguin',
+      huntCue: { pelagic: 'hunt_penguin_silverfish', benthic: 'hunt_penguin_deep' },
+      milestoneCues: {
+        35: 'adapt_penguin_vision',
+        110: 'adapt_penguin_airsacs',
+        460: 'adapt_penguin_hypoxia',
+      },
+    },
+    descentMilestones: [
+      {
+        depth: 35,
+        phase: 'UNDER THE FAST ICE • 35M',
+        icon: '👁️',
+        title: 'Flattened-Cornea Underwater Vision!',
+        text: 'With no echolocation, our Emperor penguin’s flattened cornea and flexible lens snap light into sharp focus beneath the emerald sea ice!',
+      },
+      {
+        depth: 110,
+        phase: 'AVIAN AIR SACS • 110M',
+        icon: '🫁',
+        title: 'Compressible Air Sacs & Rigid Avian Lungs (45% O₂)!',
+        text: 'Under 12 atm, compressible air sacs cushion the pressure while rigid parabronchial lungs feed oxygen—and plumage micro-air stays locked tight for ascent!',
+      },
+      {
+        depth: 260,
+        phase: 'CRIMSON FLIGHT KEEL • 260M',
+        icon: '❤️',
+        title: 'Myoglobin Flight Keel & Dropping Heart Rate!',
+        text: 'Massive crimson pectoral flight muscles burn stored myoglobin (25% O₂) while heart rate drops sharply to conserve oxygen!',
+      },
+      {
+        depth: 460,
+        phase: 'TWILIGHT RECORD • 460M+',
+        icon: '🫧',
+        title: '15 bpm Bradycardia & 12 mmHg Hypoxia Tolerance!',
+        text: 'Approaching 565 m (57 atm), ultra-high-affinity hemoglobin pulls oxygen down to ~12 mmHg—an avian dive record!',
+      },
+    ],
+    story: {
+      launch: {
+        icon: '🐧',
+        phase: 'ANTARCTIC FAST-ICE SHELF • 0M',
+        title: 'Meet the Emperor Penguin — Micro-Bubble Torpedo!',
+        text: 'Standing poised on the fast-ice snow shelf beside the glowing opening, our Emperor penguin inhales into rigid lungs and air sacs (45% O₂) and seals a compressed air-coat in its feathers!',
+      },
+      calmSleepLaunch: {
+        icon: '🐧',
+        phase: 'ANTARCTIC FAST-ICE SHELF • 0M',
+        title: 'Settling on the Snow Shelf for Micro-Naps!',
+        text: 'Emperor penguins never sleep underwater! Our penguin settles atop the glowing snow shelf while a Leopard seal patrols quietly beneath the emerald ice.',
+      },
+      firstBreathPopup: 'Air Sacs 45% O₂! 🫁',
+      diveStart: {
+        icon: '🐧',
+        phase: 'ICE-SHELF PLUNGE • DIVING!',
+        title: 'Head-First Plunge Into the Emerald Opening!',
+        text: 'Plumage air-coat sealed tight! Our Emperor penguin arcs off the snow shelf into the glowing turquoise water, flying downward on stiff hydrofoil wings!',
+      },
+      sleepDiveStart: {
+        icon: '💤',
+        phase: 'SNOW SHELF REST • 0M',
+        title: 'Starting 4-Second Ice-Shelf Micro-Naps!',
+        text: 'Resting safely on the fast-ice shelf beside the glowing opening, our Emperor penguin slips into rapid 4-second avian microsleeps!',
+      },
+      sleepMission: {
+        badgeTag: 'ICE-SHELF MICRO-NAPS',
+        title: () => 'Ice-Shelf Micro-Naps (0m)',
+        preyName: '4s Shelf Micro-Naps',
+        completePreyLabel: 'Ice-Shelf Micro-Naps',
+      },
+      sleepStart: {
+        popupText: '4s Microsleep! 💤',
+        popupColor: '#fde68a',
+        banner: () => ({
+          icon: '💤',
+          phase: 'ICE-SHELF MICRO-NAPS • 0M',
+          title: '4-Second Microsleeps While Watching the Ice Edge!',
+          text: 'Real Emperor penguins take thousands of 4-second micro-naps a day—shutting their eyes briefly (z z z) and blinking open to check the Leopard seal patrolling below!',
+        }),
+      },
+      sleepWake: {
+        popupText: 'Wide Awake on the Shelf! 🐧',
+        popupColor: '#5bf5c8',
+        banner: () => ({
+          icon: '🐧',
+          phase: 'RESTED ON THE SNOW SHELF • 0M',
+          title: 'Alert & Ready for the Next Plunge!',
+          text: 'After rhythmic 4-second microsleeps atop the Antarctic fast ice, our Emperor penguin shakes off snow and stands ready beside the glowing ice opening!',
+        }),
+      },
+      huntStart: (stepNum, total, targetDepth, prey) => ({
+        icon: prey.emoji,
+        phase: `UNDER-ICE FLIGHT ${stepNum}/${total} • ${targetDepth}M`,
+        title: `Wing-Torpedo Chase #${stepNum}: ${prey.name}!`,
+        text: `Tracking ${prey.name} with flattened-cornea underwater vision, our Emperor penguin banks cleanly at ${targetDepth} m on stiff hydrofoil wings!`,
+      }),
+      catchComplete: (hasMoreStops) =>
+        hasMoreStops
+          ? 'Snapped up mid-flight! With 45% air-sac oxygen still strong, our Emperor penguin banks cleanly toward the next school!'
+          : 'Prey secured beneath the fast ice! Now our Emperor penguin climbs back toward the glowing turquoise opening—keeping watch for ice-edge predators!',
+      ascentStart: {
+        icon: '⬆️',
+        phase: 'CLIMBING TOWARD THE ICE OPENING',
+        title: 'Climbing Back Toward the Turquoise Ice Hole!',
+        text: 'Kicking upward with stiff hydrofoil wings toward the sunlit opening, our Emperor penguin keeps its plumage air-coat ready for an emergency turbo burst!',
+      },
+      ascentLight: {
+        icon: '🌤️',
+        phase: 'APPROACHING FAST ICE • 100M',
+        title: 'Emerald Ice Ceiling Glowing Ahead!',
+        text: 'Air sacs re-expand as pressure drops—and the bright turquoise opening in the fast ice shines straight ahead!',
+      },
+      surfacing: ({ isSleepDive, caughtCount, caughtNames, maxDepthReached }) => ({
+        icon: isSleepDive ? '💤' : '🚀',
+        phase: isSleepDive ? 'FAST-ICE SHELF • 0M' : 'BALLISTIC +2M LAUNCH • 0M',
+        title: isSleepDive
+          ? 'Refreshed After 4-Second Ice-Shelf Micro-Naps!'
+          : 'Rocket +2 m Launch & Belly-Toboggan Landing!',
+        text: isSleepDive
+          ? 'Rested and alert on the glowing snow shelf after watching the patrolling Leopard seal beneath the fast ice!'
+          : `Flushing millions of micro-bubbles to outpace the Leopard seal, our Emperor penguin rocketed +2 m onto the snow shelf and belly-slid upright after catching ${Math.max(1, caughtCount)} prey (${caughtNames}) down to ${maxDepthReached.toLocaleString()} m!`,
+      }),
+      complete: {
+        sleepTitle: (minutes) => `Ice-Shelf Micro-Naps Complete (${Math.round(minutes)} min)`,
+        sleepSummary: () =>
+          'Authentic avian rest! Rather than sleeping underwater, your Emperor penguin cycled through 4-second microsleeps right atop the fast-ice snow shelf while a Leopard seal patrolled beneath the ice!',
+        huntTitle: ({ isDeep, maxDepth, caughtCount }) =>
+          isDeep
+            ? `LEGENDARY ${maxDepth.toLocaleString()}m Avian Dive Record!`
+            : `${caughtCount}-Prey Under-Ice Penguin Hunt Complete!`,
+        huntSummary: ({ maxDepth, pressureAtm, caughtCount, caughtListText }) =>
+          `Unforgettable polar flight! Your Emperor penguin plunged off the snow shelf, hunted ${caughtCount} prey (${caughtListText}) down to ${maxDepth.toLocaleString()} m (${pressureAtm} atm) on 45% air-sac oxygen, flushed micro-bubbles at 45 m to outrun an ambushing Leopard seal, and rocketed +2 m into a triumphant belly-slide!`,
       },
     },
   },

@@ -161,7 +161,8 @@ export type SimSoundId =
   | 'ice_crack'
   | 'brine_seep'
   | 'brine_bounce'
-  | 'brine_recoil';
+  | 'brine_recoil'
+  | 'micro_bubble_boost';
 
 export type SimEvent =
   | {
@@ -582,7 +583,12 @@ export function createDiveTripState(
     sonarTimer: 0,
     sonarLabel: init.defaultSonarLabel,
     whale: {
-      x: skipsBreaching ? viewportWidth * 0.5 : viewportWidth * 0.45,
+      x:
+        diver === 'penguin'
+          ? viewportWidth * 0.5 + (isSleepDive ? 120 : -106)
+          : skipsBreaching
+            ? viewportWidth * 0.5
+            : viewportWidth * 0.45,
       depth: calmSleepOverride?.depth ?? init.depth,
       angle: calmSleepOverride?.angle ?? init.angle,
       facing: 1,
@@ -600,12 +606,32 @@ export function createDiveTripState(
       trillGlow: 0,
       tuskPulse: 0.35,
       sleepHemisphere: 'left',
+      plumageAirCoat: diver === 'penguin' ? 1 : undefined,
+      microBubbleBoost: diver === 'penguin' ? 0 : undefined,
+      penguinPose: diver === 'penguin' ? 'stand' : undefined,
+      penguinAirLiftPx: diver === 'penguin' ? 0 : undefined,
+      penguinEyesClosed: false,
       lungVolume: init.lungVolume,
       heartPhase: 0,
       sonarFlash: 0,
       oxygen: calmSleepOverride?.oxygen ?? init.oxygen,
       bpm: init.bpm,
     },
+    penguinLeopardDodge:
+      diver === 'penguin'
+        ? {
+            active: true,
+            triggered: false,
+            mode: 'patrol',
+            x: viewportWidth * 0.5 + 165,
+            depth: 26,
+            vx: -72,
+            vDepth: 0,
+            angle: Math.PI,
+            jawOpen: 0,
+            timer: 0,
+          }
+        : null,
     prey: {
       data: activePrey,
       x: viewportWidth * 0.7,
@@ -1959,59 +1985,82 @@ function updateBreathing(
   const dur = isCalmSleep
     ? spec.kinematics.calmSleepBreathingDurationSec
     : spec.kinematics.breathingDurationSec;
-  w.depth += (1.4 - w.depth) * Math.min(1, dt * 4);
-  w.angle += (0 - w.angle) * Math.min(1, dt * 4);
-  w.x += (centerX - w.x) * Math.min(1, dt * 1.2);
-  w.swimFreq = spec.exhalesBeforeDive ? 2.6 : isCalmSleep ? 1.4 : 2.2;
-  w.oxygen = Math.min(100, w.oxygen + dt * 8.5);
-  w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 2.5);
 
-  if (spec.exhalesBeforeDive) {
-    if (s.breathCount === 0 && s.phaseTimer >= 1.1) {
+  if (s.diver === 'penguin') {
+    const shelfTargetX = s.cameraX + centerX + (s.isSleepDive ? 120 : -106);
+    w.depth = 0;
+    w.angle += (0 - w.angle) * Math.min(1, dt * 6);
+    w.x += (shelfTargetX - w.x) * Math.min(1, dt * 4);
+    w.penguinPose = 'stand';
+    w.penguinAirLiftPx = 0;
+    w.plumageAirCoat = 1;
+    w.microBubbleBoost = 0;
+    w.swimFreq = s.isSleepDive ? 1.4 : 2.6;
+    w.oxygen = Math.min(100, w.oxygen + dt * 10);
+    w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 3);
+
+    if (s.breathCount === 0 && s.phaseTimer >= 0.85) {
       s.breathCount = 1;
-      addPopup(s, w.x + 60, -12, spec.story.firstBreathPopup ?? 'Loading Blood O₂! 🩸', '#fb7185');
-    } else if (s.breathCount === 1 && s.phaseTimer >= 3.2) {
+      addPopup(s, w.x + 28, -14, spec.story.firstBreathPopup ?? 'Air Sacs 45% O₂! 🫁', '#7dd3fc');
+    } else if (!s.isSleepDive && s.breathCount === 1 && s.phaseTimer >= 2.0) {
       s.breathCount = 2;
-      emitSealBreath(s, pxPerMeter, w, events, rng);
-      triggerSpotlightOrPopup(
-        s,
-        runtime,
-        events,
-        {
-          id: 'exhale_before_dive',
-          badgeText: 'Exhale Before Dive • ~50% Air',
-          accent: '#5bf5c8',
-          radiusPx: 72,
-          anchor: { kind: 'hero_part', part: 'head' },
-          priority: 'normal',
-          category: 'physiology',
-          storyIcon: '💨',
-          storyPhase: 'SURFACE PREP • BUOYANCY & N₂ DROP',
-          storyTitle: 'Seals Exhale ~50% Lung Air Before Diving!',
-          storyText:
-            'Unlike whales that inhale deep, seals exhale half their lung volume at the surface—cutting buoyancy and lowering nitrogen gas risk from the first meter!',
-        },
-        w.x + 65,
-        -14,
-        'EXHALE Before Diving! 💨',
-        '#5bf5c8'
-      );
+      addPopup(s, w.x + 28, -14, 'Plumage Air-Coat Sealed! 🫧', '#38e8ff');
     }
   } else {
-    const maxSpouts = isCalmSleep ? 2 : 3;
-    const nextSpoutAt = 0.7 + s.breathCount * 1.4;
-    if (s.breathCount < maxSpouts && s.phaseTimer >= nextSpoutAt) {
-      s.breathCount += 1;
-      emitSpout(s, pxPerMeter, w, events, rng);
-      addPopup(
-        s,
-        w.x + 85,
-        -14,
-        s.breathCount === maxSpouts
-          ? '100% Oxygen! Ready! 💨'
-          : spec.story.spoutMidLabel ?? 'WHOOSH! 45° Spout! 💨',
-        '#5bf5c8'
-      );
+    w.depth += (1.4 - w.depth) * Math.min(1, dt * 4);
+    w.angle += (0 - w.angle) * Math.min(1, dt * 4);
+    w.x += (centerX - w.x) * Math.min(1, dt * 1.2);
+    w.swimFreq = spec.exhalesBeforeDive ? 2.6 : isCalmSleep ? 1.4 : 2.2;
+    w.oxygen = Math.min(100, w.oxygen + dt * 8.5);
+    w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 2.5);
+
+    if (spec.exhalesBeforeDive) {
+      if (s.breathCount === 0 && s.phaseTimer >= 1.1) {
+        s.breathCount = 1;
+        addPopup(s, w.x + 60, -12, spec.story.firstBreathPopup ?? 'Loading Blood O₂! 🩸', '#fb7185');
+      } else if (s.breathCount === 1 && s.phaseTimer >= 3.2) {
+        s.breathCount = 2;
+        emitSealBreath(s, pxPerMeter, w, events, rng);
+        triggerSpotlightOrPopup(
+          s,
+          runtime,
+          events,
+          {
+            id: 'exhale_before_dive',
+            badgeText: 'Exhale Before Dive • ~50% Air',
+            accent: '#5bf5c8',
+            radiusPx: 72,
+            anchor: { kind: 'hero_part', part: 'head' },
+            priority: 'normal',
+            category: 'physiology',
+            storyIcon: '💨',
+            storyPhase: 'SURFACE PREP • BUOYANCY & N₂ DROP',
+            storyTitle: 'Seals Exhale ~50% Lung Air Before Diving!',
+            storyText:
+              'Unlike whales that inhale deep, seals exhale half their lung volume at the surface—cutting buoyancy and lowering nitrogen gas risk from the first meter!',
+          },
+          w.x + 65,
+          -14,
+          'EXHALE Before Diving! 💨',
+          '#5bf5c8'
+        );
+      }
+    } else {
+      const maxSpouts = isCalmSleep ? 2 : 3;
+      const nextSpoutAt = 0.7 + s.breathCount * 1.4;
+      if (s.breathCount < maxSpouts && s.phaseTimer >= nextSpoutAt) {
+        s.breathCount += 1;
+        emitSpout(s, pxPerMeter, w, events, rng);
+        addPopup(
+          s,
+          w.x + 85,
+          -14,
+          s.breathCount === maxSpouts
+            ? '100% Oxygen! Ready! 💨'
+            : spec.story.spoutMidLabel ?? 'WHOOSH! 45° Spout! 💨',
+          '#5bf5c8'
+        );
+      }
     }
   }
 
@@ -2033,12 +2082,49 @@ function updateBreathing(
 
 function updateFluking(
   s: SimulationState,
+  centerX: number,
   pxPerMeter: number,
+  events: SimEvent[],
   rng: () => number
 ): void {
   const w = s.whale;
   const spec = getDiverSpec(s.diver);
   const p = Math.min(1, s.phaseTimer / spec.kinematics.flukingDurationSec);
+
+  if (s.diver === 'penguin') {
+    const holeX = s.cameraX + centerX;
+    if (p < 0.42) {
+      const u = p / 0.42;
+      w.penguinPose = 'plunge';
+      w.x = holeX - 106 * (1 - u);
+      w.penguinAirLiftPx = Math.sin(u * Math.PI) * 46;
+      w.angle = 0.22 + u * 0.96;
+      w.depth = u * u * 3;
+      w.swimFreq = spec.kinematics.flukingSwimFreq;
+    } else {
+      const u = (p - 0.42) / 0.58;
+      if (!s.breachSplashed) {
+        s.breachSplashed = true;
+        emitSplash(s, pxPerMeter, holeX, 0, 18, rng);
+        events.push({ kind: 'sound', sound: 'splash' });
+      }
+      w.penguinPose = 'swim';
+      w.penguinAirLiftPx = 0;
+      w.x = holeX + u * 26;
+      w.angle = 1.18 - u * 0.2;
+      w.depth = 3 + u * 23;
+      w.swimFreq = spec.kinematics.flukingSwimFreq;
+      if (rng() < 0.35) {
+        emitBubbles(s, w.x - 32, w.depth, 2, rng);
+      }
+    }
+    if (p >= 1) {
+      s.phase = 'DESCENDING';
+      s.phaseTimer = 0;
+    }
+    return;
+  }
+
   w.angle = p * 1.16;
   w.depth = 1.2 + p * p * 26;
   w.swimFreq = spec.kinematics.flukingSwimFreq;
@@ -2107,11 +2193,13 @@ function beginForagingCurrentStop(
         ? `Cruising horizontally near ${Math.round(s.targetDepth)} m, our Weddell seal patrols the shelf and ice shadows, listening for hidden prey.`
         : s.diver === 'narwhal'
           ? `Flaring horizontally at ${Math.round(s.targetDepth)} m, our narwhal sweeps its razor-narrow 5° sonar beam across the pitch-black Arctic layer.`
-          : `Leveling out near ${Math.round(s.targetDepth)} m, our sperm whale glides horizontally in slow foraging wiggles, sweeping echolocation clicks across the dark scattering layer.`;
+          : s.diver === 'penguin'
+            ? `Banking smoothly at ${Math.round(s.targetDepth)} m on stiff hydrofoil wings, our Emperor penguin scans the dim polar water with flattened-cornea vision.`
+            : `Leveling out near ${Math.round(s.targetDepth)} m, our sperm whale glides horizontally in slow foraging wiggles, sweeping echolocation clicks across the dark scattering layer.`;
 
   events.push({
     kind: 'story',
-    icon: s.diver === 'seal' ? '〰️' : '📡',
+    icon: s.diver === 'seal' ? '〰️' : s.diver === 'penguin' ? '👁️' : '📡',
     phase: `FORAGING SCAN • STOP ${stepNum}/${total}`,
     title: `Horizontal Search at ${Math.round(s.targetDepth)} m`,
     text: cueText,
@@ -2207,23 +2295,40 @@ function checkDescentPhysiologySpotlights(
     });
   }
 
-  if (!s.isSleepDive && w.lungVolume <= 0.22) {
-    const xrayHint = s.xrayMode
-      ? 'Notice the chest air-sac folded flat as air shunts safely into the rigid trachea!'
-      : 'Toggle X-Ray to peek inside as air shunts safely into the rigid trachea!';
-    triggerPhenomenonSpotlight(s, runtime, events, {
-      id: 'alveoli_sealed',
-      badgeText: 'Alveoli Sealed • No Bends',
-      accent: '#7dd3fc',
-      radiusPx: 68,
-      anchor: { kind: 'hero_part', part: 'chest' },
-      priority: 'normal',
-      category: 'physiology',
-      storyIcon: '🛡️',
-      storyPhase: 'PRESSURE ADAPTATION • NO BENDS',
-      storyTitle: 'Alveoli Collapse Flat to Block Nitrogen!',
-      storyText: `Below ~70 m, flexible alveoli seal shut before nitrogen gas can dissolve into blood—preventing decompression sickness. ${xrayHint}`,
-    });
+  if (!s.isSleepDive && (s.diver === 'penguin' ? w.lungVolume <= 0.42 : w.lungVolume <= 0.22)) {
+    if (s.diver === 'penguin') {
+      triggerPhenomenonSpotlight(s, runtime, events, {
+        id: 'alveoli_sealed',
+        badgeText: 'Air Sacs Compressed • 45% O₂',
+        accent: '#7dd3fc',
+        radiusPx: 68,
+        anchor: { kind: 'hero_part', part: 'chest' },
+        priority: 'normal',
+        category: 'physiology',
+        storyIcon: '🫁',
+        storyPhase: 'AVIAN PRESSURE • RIGID LUNGS',
+        storyTitle: 'Compressible Air Sacs & Rigid Avian Lungs!',
+        storyText:
+          'Unlike mammalian alveoli that collapse flat, compressible air sacs cushion depth pressure while rigid parabronchial lungs feed ~45% of stored oxygen!',
+      });
+    } else {
+      const xrayHint = s.xrayMode
+        ? 'Notice the chest air-sac folded flat as air shunts safely into the rigid trachea!'
+        : 'Toggle X-Ray to peek inside as air shunts safely into the rigid trachea!';
+      triggerPhenomenonSpotlight(s, runtime, events, {
+        id: 'alveoli_sealed',
+        badgeText: 'Alveoli Sealed • No Bends',
+        accent: '#7dd3fc',
+        radiusPx: 68,
+        anchor: { kind: 'hero_part', part: 'chest' },
+        priority: 'normal',
+        category: 'physiology',
+        storyIcon: '🛡️',
+        storyPhase: 'PRESSURE ADAPTATION • NO BENDS',
+        storyTitle: 'Alveoli Collapse Flat to Block Nitrogen!',
+        storyText: `Below ~70 m, flexible alveoli seal shut before nitrogen gas can dissolve into blood—preventing decompression sickness. ${xrayHint}`,
+      });
+    }
   }
 }
 
@@ -2430,10 +2535,17 @@ function updateDescending(
   const isWhaleSleep = s.isSleepDive && s.diver === 'whale';
   const isWeddellSleep = s.isSleepDive && s.diver === 'weddell';
   const isNarwhalSleep = s.isSleepDive && s.diver === 'narwhal';
-  const isDeep = !s.isSleepDive && s.targetDepth > 1000;
+  const isPenguinSleep = s.isSleepDive && s.diver === 'penguin';
+  const isDeep = !s.isSleepDive && (s.diver === 'penguin' ? s.targetDepth >= 450 : s.targetDepth > 1000);
   const rateTier = s.isSleepDive ? 'sleep' : isDeep ? 'deep' : 'typical';
   const descentRate = spec.kinematics.descentRate[rateTier];
-  w.depth += descentRate * dt;
+  if (!isPenguinSleep) {
+    w.depth += descentRate * dt;
+  }
+  if (s.diver === 'penguin' && !isPenguinSleep) {
+    w.penguinPose = 'swim';
+    w.penguinAirLiftPx = 0;
+  }
 
   if (isWhaleSleep) {
     const sinkT = Math.min(1, Math.max(0, (w.depth - 1.6) / Math.max(1, s.sleepDepth - 1.6)));
@@ -2442,6 +2554,13 @@ function updateDescending(
     const targetSleepAngle = -1.48 * smoothSink;
     w.angle += (targetSleepAngle - w.angle) * Math.min(1, dt * 3.5);
     w.swimFreq = Math.max(0, 1.4 * (1 - sinkT));
+  } else if (isPenguinSleep) {
+    w.x += ((s.cameraX + centerX + 120) - w.x) * Math.min(1, dt * 3.5);
+    w.angle += (0 - w.angle) * Math.min(1, dt * 5);
+    w.depth = 0;
+    w.penguinPose = 'stand';
+    w.penguinAirLiftPx = 0;
+    w.swimFreq = 1.0;
   } else if (isWeddellSleep || isNarwhalSleep) {
     w.x += (centerX - w.x) * Math.min(1, dt * 2.0);
     w.angle += ((isNarwhalSleep ? -0.06 : -0.22) - w.angle) * Math.min(1, dt * 2.8);
@@ -2584,6 +2703,8 @@ function updateDescending(
     const sense = computeWhiskerTracking(w.depth, s.targetDepth, null, false);
     s.sonarLabel = sense.label;
     w.whiskerGlow = sense.active ? 0.55 + sense.proximity * 0.45 : 0;
+  } else if (s.diver === 'penguin') {
+    s.sonarLabel = isPenguinSleep ? '4s Microsleep 💤' : 'Corneal Vision 👁️';
   } else {
     const targetCool = !s.isSleepDive && w.depth > 150 ? 1 : 0;
     w.spermacetiCool += (targetCool - w.spermacetiCool) * Math.min(1, dt * 1.4);
@@ -2722,6 +2843,8 @@ function updateForaging(
       s.sonarTimer = 0.32;
       emitWakeTrailParticles(s, pxPerMeter, w.x, s.targetDepth + wiggle.targetDepthOffsetM * 0.35, rng);
     }
+  } else if (s.diver === 'penguin') {
+    s.sonarLabel = 'Corneal Vision 👁️';
   } else {
     s.sonarLabel = 'Foraging Scan 📡';
     s.sonarTimer -= dt;
@@ -2821,6 +2944,8 @@ function updateRepositioning(
   } else if (s.diver === 'weddell') {
     const trill = computeWeddellTrillStatus(w.depth, false, false);
     s.sonarLabel = goingUp ? 'Ice Recon' : trill.label;
+  } else if (s.diver === 'penguin') {
+    s.sonarLabel = 'Corneal Vision 👁️';
   } else if (s.diver === 'seal') {
     const sense = computeWhiskerTracking(w.depth, goalDepth, null, false);
     s.sonarLabel = goingUp ? 'Shallow Recon 👁️' : sense.label;
@@ -2914,6 +3039,12 @@ function updateSleeping(
         title: 'Sperm Whales Bob Nose-Up in Vertical Sleep!',
         text: 'Resting nearly motionless vertically below surface waves, sperm whales take deep 10–15 minute power naps—among the shortest sleepers in nature.',
       },
+      penguin: {
+        badge: '4s Ice-Shelf Micro-Naps 💤',
+        accent: '#fde68a',
+        title: 'Emperor Penguins Take 4-Second Microsleeps on Sea Ice!',
+        text: 'Never sleeping underwater, Emperor penguins rest atop the snow shelf in rapid 4-second microsleeps—blinking awake to watch the Leopard seal below.',
+      },
     };
     const meta = sleepMeta[s.diver];
     triggerPhenomenonSpotlight(s, runtime, events, {
@@ -2962,6 +3093,23 @@ function updateSleeping(
     if (rng() < 0.06) {
       addPopup(s, w.x + (rng() - 0.5) * 35, w.depth - 7, '💤', '#a5f3fc');
     }
+  } else if (s.diver === 'penguin') {
+    w.upsideDown = false;
+    w.facing = 1;
+    w.depth = 0;
+    w.penguinPose = 'stand';
+    w.penguinAirLiftPx = 0;
+    w.x += (s.cameraX + centerX + 120 - w.x) * Math.min(1, dt * 3.5);
+    w.angle += (0 - w.angle) * Math.min(1, dt * 5);
+    w.swimFreq = 0;
+    w.bpm += (spec.computeTargetBpm(0, { sleeping: true }) - w.bpm) * Math.min(1, dt * 2.5);
+    w.oxygen = Math.min(100, w.oxygen + dt * 5);
+    const napCycle = s.phaseTimer % 4.0;
+    w.penguinEyesClosed = napCycle < 2.8;
+    s.sonarLabel = w.penguinEyesClosed ? '4s Microsleep 💤' : 'Alert Watch 👁️';
+    if (w.penguinEyesClosed && rng() < 0.055) {
+      addPopup(s, w.x + 14, -14, '💤', '#fde68a');
+    }
   } else if (s.diver === 'seal') {
     w.upsideDown = p > 0.14 && p < 0.90;
     w.depth += 10 * dt;
@@ -2995,6 +3143,7 @@ function updateSleeping(
 
   if (p >= 1) {
     w.upsideDown = false;
+    w.penguinEyesClosed = false;
     s.phase = 'ASCENDING';
     s.phaseTimer = 0;
     const { popupText, popupColor, banner } = spec.story.sleepWake;
@@ -3109,6 +3258,11 @@ function updateHunting(
     const sense = computeWhiskerTracking(w.depth, s.targetDepth, distPx, prey.caught);
     s.sonarLabel = sense.label;
     w.whiskerGlow = sense.active ? 0.6 + sense.proximity * 0.4 : 0;
+  } else if (s.diver === 'penguin') {
+    s.sonarLabel = prey.caught ? 'Prey Caught! 🐧' : 'Wing-Torpedo Sight 👁️';
+    if (!prey.caught && rng() < 0.28) {
+      emitBubbles(s, w.x - 36, w.depth, 1, rng);
+    }
   } else {
     const buzz = computeHuntingBuzz(
       prey.x,
@@ -3550,6 +3704,139 @@ function updateHunting(
   }
 }
 
+function updatePenguinLeopardSeal(
+  s: SimulationState,
+  dt: number,
+  centerX: number,
+  pxPerMeter: number,
+  runtime: SimRuntime,
+  events: SimEvent[],
+  rng: () => number
+): void {
+  const dodge = s.penguinLeopardDodge;
+  if (!dodge || s.diver !== 'penguin' || s.episode !== null) return;
+
+  dodge.active = true;
+  dodge.timer += dt;
+  const w = s.whale;
+  const holeX = s.cameraX + centerX;
+
+  if (!s.isSleepDive) {
+    if (s.phase === 'SURFACING' || s.phase === 'COMPLETE') {
+      if (dodge.mode === 'chase' || dodge.mode === 'stalk') {
+        dodge.mode = 'miss';
+        dodge.timer = 0;
+        emitBubbles(s, dodge.x + Math.cos(dodge.angle) * 58, dodge.depth, 6, rng);
+      }
+    } else if (s.phase === 'ASCENDING') {
+      if (dodge.mode === 'patrol' && w.depth <= 95 && !dodge.triggered) {
+        dodge.mode = 'stalk';
+        dodge.timer = 0;
+      }
+      const distPx = Math.hypot(dodge.x - w.x, (dodge.depth - w.depth) * pxPerMeter);
+      if (!dodge.triggered && (w.depth <= 56 || (w.depth <= 85 && distPx < 235))) {
+        dodge.triggered = true;
+        dodge.mode = 'chase';
+        dodge.timer = 0;
+        w.microBubbleBoost = 1.0;
+        events.push({ kind: 'sound', sound: 'micro_bubble_boost' });
+        events.push({ kind: 'narrate', cueId: 'dodge_penguin_leopard' });
+        triggerSpotlightOrPopup(
+          s,
+          runtime,
+          events,
+          {
+            id: 'species_skill',
+            badgeText: 'Micro-Bubble Boost • 2× Speed 🫧',
+            accent: '#38e8ff',
+            radiusPx: 78,
+            anchor: { kind: 'hero_part', part: 'body' },
+            priority: 'high',
+            category: 'behavior',
+            storyIcon: '🫧',
+            storyPhase: 'HYDRODYNAMICS • LEOPARD SEAL CHASE',
+            storyTitle: 'Plumage Micro-Bubbles Outrun the Leopard Seal!',
+            storyText:
+              'As the patrolling Leopard seal surges in to intercept, our Emperor penguin flushes trapped feather air into twin micro-bubble ribbons—doubling speed to rocket onto the ice!',
+          },
+          w.x,
+          w.depth - 8,
+          '2× Micro-Bubble Turbo! 🫧',
+          '#38e8ff'
+        );
+      }
+    }
+  }
+
+  if (dodge.mode === 'patrol') {
+    if (w.depth > 120) {
+      dodge.x = Math.max(holeX - 245, Math.min(holeX + 245, dodge.x));
+    }
+    const minX = holeX - 245;
+    const maxX = holeX + 245;
+    const speedPx = 76;
+    const dir = dodge.vx >= 0 ? 1 : -1;
+    let targetVx = dir * speedPx;
+    if (dodge.x > maxX) targetVx = -speedPx;
+    else if (dodge.x < minX) targetVx = speedPx;
+    dodge.vx += (targetVx - dodge.vx) * Math.min(1, dt * 3.5);
+    const patrolDepth = 23 + Math.sin(s.time * 1.15) * 4.5;
+    dodge.vDepth += ((patrolDepth - dodge.depth) * 1.8 - dodge.vDepth) * Math.min(1, dt * 3.2);
+    dodge.x += dodge.vx * dt;
+    dodge.depth = Math.max(12, Math.min(48, dodge.depth + dodge.vDepth * dt));
+    dodge.jawOpen += (0 - dodge.jawOpen) * Math.min(1, dt * 6);
+  } else if (dodge.mode === 'stalk') {
+    const interceptX = w.x + (dodge.x >= w.x ? 70 : -70);
+    const interceptDepth = Math.min(44, Math.max(18, w.depth - 14));
+    const dx = interceptX - dodge.x;
+    const dd = interceptDepth - dodge.depth;
+    const desiredVx = Math.max(-155, Math.min(155, dx * 1.9));
+    const desiredVd = Math.max(-22, Math.min(22, dd * 2.1));
+    dodge.vx += (desiredVx - dodge.vx) * Math.min(1, dt * 4.5);
+    dodge.vDepth += (desiredVd - dodge.vDepth) * Math.min(1, dt * 4.5);
+    dodge.x += dodge.vx * dt;
+    dodge.depth = Math.max(12, Math.min(54, dodge.depth + dodge.vDepth * dt));
+    dodge.jawOpen += (0.25 - dodge.jawOpen) * Math.min(1, dt * 4);
+  } else if (dodge.mode === 'chase') {
+    const chaseOffsetX = dodge.x <= w.x ? -58 : 58;
+    const targetX = w.x + chaseOffsetX;
+    const targetDepth = Math.max(10, w.depth + 6);
+    const dx = targetX - dodge.x;
+    const dd = targetDepth - dodge.depth;
+    const desiredVx = Math.max(-255, Math.min(255, dx * 3.8));
+    const desiredVd = Math.max(-52, Math.min(52, dd * 3.6));
+    dodge.vx += (desiredVx - dodge.vx) * Math.min(1, dt * 6);
+    dodge.vDepth += (desiredVd - dodge.vDepth) * Math.min(1, dt * 6);
+    dodge.x += dodge.vx * dt;
+    dodge.depth = Math.max(9.5, dodge.depth + dodge.vDepth * dt);
+    const targetJaw = 0.78 + Math.sin(dodge.timer * 10) * 0.16;
+    dodge.jawOpen += (targetJaw - dodge.jawOpen) * Math.min(1, dt * 8);
+  } else {
+    // 'miss': seal snaps shut beneath the ice opening, curves level, and resumes patrol
+    if (dodge.timer < 0.75) {
+      const coastVx = (dodge.vx >= 0 ? 1 : -1) * Math.max(85, Math.abs(dodge.vx) * 0.85);
+      dodge.vx += (coastVx - dodge.vx) * Math.min(1, dt * 3);
+      dodge.vDepth += ((10.5 - dodge.depth) * 2.4 - dodge.vDepth) * Math.min(1, dt * 4);
+      dodge.jawOpen = Math.max(0, dodge.jawOpen - dt * 2.4);
+    } else {
+      const patrolDir = dodge.vx >= 0 ? 1 : -1;
+      dodge.vx += (patrolDir * 82 - dodge.vx) * Math.min(1, dt * 2.5);
+      dodge.vDepth += ((24 - dodge.depth) * 1.6 - dodge.vDepth) * Math.min(1, dt * 3);
+      dodge.jawOpen = Math.max(0, dodge.jawOpen - dt * 4);
+      if (dodge.timer > 2.2) {
+        dodge.mode = 'patrol';
+      }
+    }
+    dodge.x += dodge.vx * dt;
+    dodge.depth = Math.max(9.5, Math.min(44, dodge.depth + dodge.vDepth * dt));
+  }
+
+  const speedMag = Math.hypot(dodge.vx, dodge.vDepth * pxPerMeter);
+  if (speedMag > 6) {
+    dodge.angle = Math.atan2(dodge.vDepth * pxPerMeter, dodge.vx);
+  }
+}
+
 function updateAscending(
   s: SimulationState,
   dt: number,
@@ -3562,16 +3849,59 @@ function updateAscending(
   const w = s.whale;
   const spec = getDiverSpec(s.diver);
   const isWhaleSleep = s.isSleepDive && s.diver === 'whale';
+  const isPenguinSleep = s.isSleepDive && s.diver === 'penguin';
   const isCalmSleep = s.isSleepDive && spec.calmSleepStart;
-  const isDeep = !s.isSleepDive && s.targetDepth > 1000;
-  const ascentRate = s.isSleepDive
+  const isDeep = !s.isSleepDive && (s.diver === 'penguin' ? s.targetDepth >= 450 : s.targetDepth > 1000);
+  const baseAscentRate = s.isSleepDive
     ? spec.kinematics.ascentRate.sleep
     : isDeep
       ? spec.kinematics.ascentRate.deep
       : spec.kinematics.ascentRate.typical;
+
+  if (isPenguinSleep) {
+    w.depth = 0;
+    w.angle += (0 - w.angle) * Math.min(1, dt * 6);
+    w.x += (s.cameraX + centerX + 120 - w.x) * Math.min(1, dt * 4);
+    w.penguinPose = 'stand';
+    w.penguinAirLiftPx = 0;
+    w.penguinEyesClosed = false;
+    w.swimFreq = 1.4;
+    clearActiveSpotlight(s, runtime, events, false);
+    s.phase = 'SURFACING';
+    s.phaseTimer = 0;
+    const surfBanner = spec.story.surfacing({
+      isSleepDive: true,
+      sleepDepth: s.sleepDepth,
+      caughtCount: 0,
+      caughtNames: s.targetPreyData.name,
+      maxDepthReached: 0,
+    });
+    events.push({
+      kind: 'story',
+      icon: surfBanner.icon,
+      phase: surfBanner.phase,
+      title: surfBanner.title,
+      text: surfBanner.text,
+    });
+    events.push({ kind: 'narrate', cueId: getReturnCueId(s.diver, true) });
+    return;
+  }
+
+  if (s.diver === 'penguin' && !s.isSleepDive && (w.microBubbleBoost ?? 0) > 0) {
+    w.plumageAirCoat = Math.max(0.22, (w.plumageAirCoat ?? 1) - dt * 0.55);
+    if (rng() < 0.78) {
+      emitBubbles(s, w.x - 28, w.depth + 2, 2, rng);
+    }
+  }
+
+  const boostMult = s.diver === 'penguin' && (w.microBubbleBoost ?? 0) > 0 ? 1.85 : 1.0;
+  const ascentRate = baseAscentRate * boostMult;
   w.depth = Math.max(0, w.depth - ascentRate * dt);
-  const targetAscentX = s.cameraX + centerX + Math.sin(s.time * 0.8) * (s.isSleepDive ? 18 : 50);
-  w.x += (targetAscentX - w.x) * Math.min(1, dt * 1.8);
+  const targetAscentX =
+    s.diver === 'penguin'
+      ? s.cameraX + centerX
+      : s.cameraX + centerX + Math.sin(s.time * 0.8) * (s.isSleepDive ? 18 : 50);
+  w.x += (targetAscentX - w.x) * Math.min(1, dt * (s.diver === 'penguin' ? 3.4 : 1.8));
 
   if (isWhaleSleep) {
     const climbFrac = Math.min(1, Math.max(0, 1 - (w.depth - 2) / Math.max(1, s.sleepDepth - 2)));
@@ -3580,17 +3910,23 @@ function updateAscending(
     w.swimFreq = 2.4;
   } else {
     w.angle += (-0.95 - w.angle) * Math.min(1, dt * 3);
-    w.swimFreq = spec.kinematics.ascentSwimFreq;
+    w.swimFreq =
+      s.diver === 'penguin' && (w.microBubbleBoost ?? 0) > 0
+        ? spec.kinematics.ascentSwimFreq * 1.65
+        : spec.kinematics.ascentSwimFreq;
   }
 
   w.spermacetiCool += (0 - w.spermacetiCool) * Math.min(1, dt * 1.4);
-  s.sonarLabel = spec.kinematics.initialState.defaultSonarLabel;
+  s.sonarLabel =
+    s.diver === 'penguin' && (w.microBubbleBoost ?? 0) > 0
+      ? '2× Micro-Bubble Boost! 🫧'
+      : spec.kinematics.initialState.defaultSonarLabel;
 
   const targetBpm = spec.computeTargetBpm(w.depth);
   w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.5);
   w.oxygen = Math.max(12, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
 
-  if (!s.isSleepDive && w.depth <= 55 && w.depth >= 22 && !s.triggeredMilestones.has('boyle_ascent_release')) {
+  if (!s.isSleepDive && s.diver !== 'penguin' && w.depth <= 55 && w.depth >= 22 && !s.triggeredMilestones.has('boyle_ascent_release')) {
     s.triggeredMilestones.add('boyle_ascent_release');
     emitBubbles(s, w.x + spec.noseOffsetPx * 0.55, w.depth, 5, rng);
     triggerPhenomenonSpotlight(s, runtime, events, {
@@ -3630,18 +3966,27 @@ function updateAscending(
       emitSplash(s, pxPerMeter, w.x, 0, spec.exhalesBeforeDive ? 18 : 28, rng);
       events.push({ kind: 'sound', sound: 'splash' });
     }
-    if (spec.exhalesBeforeDive) {
+    if (s.diver === 'penguin') {
+      addPopup(s, w.x + 30, -24, 'ROCKET +2 m LAUNCH! 🚀', '#38e8ff');
+    } else if (spec.exhalesBeforeDive) {
       emitSealBreath(s, pxPerMeter, w, events, rng);
+      addPopup(
+        s,
+        w.x + 70,
+        -14,
+        s.isSleepDive ? 'Calm Surface Breath! 💨' : 'BIG RECOVERY BREATH! 💨',
+        '#5bf5c8'
+      );
     } else {
       emitSpout(s, pxPerMeter, w, events, rng);
+      addPopup(
+        s,
+        w.x + 70,
+        -14,
+        s.isSleepDive ? 'Calm Surface Breath! 💨' : 'BIG RECOVERY BREATH! 💨',
+        '#5bf5c8'
+      );
     }
-    addPopup(
-      s,
-      w.x + 70,
-      -14,
-      s.isSleepDive ? 'Calm Surface Breath! 💨' : 'BIG RECOVERY BREATH! 💨',
-      '#5bf5c8'
-    );
     const caughtNames =
       s.caughtPreyThisTrip.length > 0
         ? s.caughtPreyThisTrip.map((item) => item.name).join(', ')
@@ -3667,12 +4012,82 @@ function updateAscending(
 function updateSurfacing(
   s: SimulationState,
   dt: number,
+  centerX: number,
   pxPerMeter: number,
   events: SimEvent[],
   rng: () => number
 ): void {
   const w = s.whale;
   const spec = getDiverSpec(s.diver);
+
+  if (s.diver === 'penguin') {
+    const holeX = s.cameraX + centerX;
+    if (s.isSleepDive) {
+      w.depth = 0;
+      w.angle += (0 - w.angle) * Math.min(1, dt * 5);
+      w.x += (holeX + 120 - w.x) * Math.min(1, dt * 4);
+      w.penguinPose = 'stand';
+      w.penguinAirLiftPx = 0;
+      w.penguinEyesClosed = false;
+      w.swimFreq = 2.0;
+      w.oxygen = Math.min(100, w.oxygen + dt * 10);
+      w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 3);
+      if (s.phaseTimer >= 2.2) {
+        s.phase = 'COMPLETE';
+        events.push({ kind: 'experience_complete' });
+      }
+      return;
+    }
+
+    const dur = 4.4;
+    w.oxygen = Math.min(100, w.oxygen + dt * 24);
+    w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 3);
+
+    if (s.phaseTimer < 1.55) {
+      const u = s.phaseTimer / 1.55;
+      w.depth = Math.max(0, w.depth * (1 - Math.min(1, dt * 6)));
+      w.penguinPose = 'swim';
+      w.penguinAirLiftPx = Math.sin(u * Math.PI) * 148;
+      const targetX = holeX + u * 118;
+      w.x += (targetX - w.x) * Math.min(1, dt * 9);
+      w.angle = -1.25 * (1 - u) + 0.22 * u;
+      w.swimFreq = 12;
+      w.microBubbleBoost = Math.max(0, 1 - u * 1.05);
+      if (u < 0.6 && rng() < 0.55) {
+        emitSplash(s, pxPerMeter, w.x - 28, Math.max(0, w.depth), 2, rng);
+      }
+    } else if (s.phaseTimer < 3.05) {
+      const u = (s.phaseTimer - 1.55) / 1.5;
+      w.depth = 0;
+      w.penguinPose = 'slide';
+      w.penguinAirLiftPx = 0;
+      w.angle = 0;
+      const targetX = holeX + 118 + u * 87;
+      w.x += (targetX - w.x) * Math.min(1, dt * 9);
+      w.swimFreq = 3.2;
+      w.microBubbleBoost = 0;
+      if (rng() < 0.48) {
+        emitSplash(s, pxPerMeter, w.x - 36, 0, 2, rng);
+      }
+    } else {
+      w.depth = 0;
+      w.penguinPose = 'stand';
+      w.penguinAirLiftPx = 0;
+      w.angle = 0;
+      w.x += (holeX + 205 - w.x) * Math.min(1, dt * 6);
+      w.swimFreq = 6.5;
+      w.microBubbleBoost = 0;
+      w.plumageAirCoat = Math.min(1, (w.plumageAirCoat ?? 0.3) + dt * 0.45);
+    }
+
+    if (s.phaseTimer >= dur) {
+      s.secondRecoverySpout = false;
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
   const dur = s.isSleepDive ? 2.6 : 3.8;
   const secondSpoutAt = s.isSleepDive ? 1.1 : 1.8;
   w.depth += (1.2 - w.depth) * Math.min(1, dt * 4);
@@ -4162,7 +4577,7 @@ export function stepSimulation(
   } else if (state.phase === 'BREATHING') {
     updateBreathing(state, dt, centerX, env.pxPerMeter, runtime, events, rng);
   } else if (state.phase === 'FLUKING') {
-    updateFluking(state, env.pxPerMeter, rng);
+    updateFluking(state, centerX, env.pxPerMeter, events, rng);
   } else if (state.phase === 'DESCENDING') {
     updateDescending(state, dt, centerX, env.pxPerMeter, runtime, events, rng);
   } else if (state.phase === 'FORAGING') {
@@ -4177,9 +4592,13 @@ export function stepSimulation(
     updateAscending(state, dt, centerX, env.pxPerMeter, runtime, events, rng);
   } else if (state.phase === 'SURFACING') {
     clearActiveSpotlight(state, runtime, events, false);
-    updateSurfacing(state, dt, env.pxPerMeter, events, rng);
+    updateSurfacing(state, dt, centerX, env.pxPerMeter, events, rng);
   } else if (state.phase === 'COMPLETE') {
     clearActiveSpotlight(state, runtime, events, false);
+  }
+
+  if (state.diver === 'penguin' && state.episode === null) {
+    updatePenguinLeopardSeal(state, dt, centerX, env.pxPerMeter, runtime, events, rng);
   }
 
   checkTelemetrySpotlights(state, runtime, prevWhaleDepth, events);

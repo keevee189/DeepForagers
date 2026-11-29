@@ -334,6 +334,34 @@ export class OceanAudio {
     });
   }
 
+  /** Synthesizes a surging champagne-fizz micro-bubble boundary-layer burst as an Emperor Penguin doubles speed on ascent. */
+  public playMicroBubbleBoost(): void {
+    if (!this.enabled || !this.ctx) return;
+    this._playFilteredNoise({
+      duration: 0.72,
+      filterType: 'bandpass',
+      startFreq: 1400,
+      endFreq: 4200,
+      q: 2.2,
+      peakGain: 0.12,
+      attackSec: 0.06,
+      releaseSec: 0.38,
+    });
+    const now = this.ctx.currentTime;
+    const sweep = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    sweep.type = 'sine';
+    sweep.frequency.setValueAtTime(380, now);
+    sweep.frequency.exponentialRampToValueAtTime(1180, now + 0.45);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.045, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+    sweep.connect(gain);
+    gain.connect(this._outputNode());
+    sweep.start(now);
+    sweep.stop(now + 0.55);
+  }
+
   /** Synthesizes the Narwhal's crisp, razor-directional 5° laser-beam sonar tick. */
   public playNarwhalClick(isBuzz = false): void {
     if (!this.enabled || !this.ctx) return;

@@ -134,6 +134,33 @@ export const PREY_CATALOG: readonly PreyItem[] = [
       'Quick, energy-packed under-ice snacks that elephant seals occasionally scoop up while descending through coastal shelf waters.',
     weddellInteraction:
       'The #1 favorite meal of Weddell seals! Our seal flushes silverfish out of icy crevices with streams of bubbles and snaps them up effortlessly!',
+    penguinInteraction:
+      'An Emperor Penguin’s #1 under-ice prize! Using flattened-cornea vision, our penguin corkscrews at high speed through shimmering silverfish shoals!',
+  },
+  {
+    id: 'antarctic_krill',
+    name: 'Antarctic Krill Swarm',
+    emoji: '🦐',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 80,
+    maxDepth: 250,
+    color: '#ff7b89',
+    accent: '#ffd166',
+    size: 0.72,
+    description:
+      'Dense, shimmering clouds of pink Antarctic krill (*Euphausia superba*) feeding beneath coastal sea ice—the keystone super-fuel of Southern Ocean predators.',
+    huntFact:
+      'Emperor penguins weave through krill swarms at high speed, snapping dozens of shrimp-like crustaceans in seconds using rigid backward-pointing tongue spines!',
+    whaleInteraction:
+      'Toothed sperm whales swim right past tiny krill swarms in search of giant deep-sea squids and toothfish below.',
+    sealInteraction:
+      'Bull elephant seals ignore tiny krill clouds on their way down to mesopelagic fish and deep-water squid.',
+    weddellInteraction:
+      'Weddell seals sometimes nibble krill beneath the fast ice, though they prefer larger silverfish and toothfish.',
+    penguinInteraction:
+      'Pure high-octane rocket fuel! Our Emperor Penguin banks through the pink krill cloud, snapping them up one after another before climbing for air!',
   },
   {
     id: 'toothfish',
@@ -197,6 +224,33 @@ export const PREY_CATALOG: readonly PreyItem[] = [
       'Flashes its glowing eye-lights and jets in short spurts, then gets effortlessly vacuumed up in a quick suction slurp!',
     sealInteraction:
       'Even crystal-clear squids leave tiny water swirls behind—the elephant seal’s whiskers feel the trail and snatch it right up!',
+    penguinInteraction:
+      'On rare 500 m+ twilight dives, an Emperor Penguin’s giant low-light eyes spot the faint silhouette of a Glacial Glass Squid!',
+  },
+  {
+    id: 'antarctic_lanternfish',
+    name: 'Deep Antarctic Lanternfish',
+    emoji: '🔦',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 360,
+    maxDepth: 565,
+    color: '#60a5fa',
+    accent: '#7ef9ff',
+    size: 0.76,
+    description:
+      'Silvery mesopelagic lanternfish (*Electrona antarctica*) studded with glowing cyan belly photophores that camouflage them against dim twilight above.',
+    huntFact:
+      'During deep 500 m+ Antarctic dives, Emperor Penguins plunge right into the lanternfish scattering layer, snatching calorie-rich twilight fish at 15 bpm!',
+    whaleInteraction:
+      'Too small for a 45-ton sperm whale’s main meal, though vast schools shimmer through his booming twilight sonar.',
+    sealInteraction:
+      'A favorite energy-dense snack for diving Southern Elephant Seals tracking bioluminescent trails in the Twilight Zone.',
+    weddellInteraction:
+      'Rarely drops shallow enough for coastal fast-ice Weddell seals, though stray twilight schools shimmer near deep shelf edges.',
+    penguinInteraction:
+      'A 565-meter Twilight Record feast! Our Emperor Penguin tracks their faint glowing photophores in dim blue water powered by 45% air-sac oxygen!',
   },
   {
     id: 'starry_skate',
@@ -304,6 +358,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
       'Too fast and small for a sperm whale—when the giant whale glides past, the penguins zip playfully out of the way in a shimmering bubble arc!',
     sealInteraction:
       'Unlike Leopard seals, giant bull elephant seals mostly eat deep-water fish and squid—so Emperor penguins zip safely past in bubble trails!',
+    penguinInteraction:
+      'A colony mate on patrol! Two Emperor Penguins sweep gracefully past each other in matching silver bubble arcs beneath the fast ice!',
   },
   {
     id: 'krill',
@@ -323,6 +379,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
       'Unlike blue whales, sperm whales have teeth instead of baleen—so our bull swims right past the krill cloud without taking a bite!',
     sealInteraction:
       'Bull elephant seals ignore tiny krill swarms too, diving straight past them toward much bigger toothfish and squid below!',
+    penguinInteraction:
+      'Our Emperor Penguin banks sharply through the pink krill swarm, snapping up quick energy before diving deeper!',
   },
   {
     id: 'seal',
@@ -342,6 +400,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
       'Pauses curiously to watch the giant bull whale dive past, then swims safely back toward its favorite ice floe.',
     sealInteraction:
       'Two true Antarctic seals pass under the pack ice—the smaller Weddell seal gives the huge 3-ton bull elephant seal plenty of room!',
+    penguinInteraction:
+      'Mostly interested in silverfish and toothfish beneath the fast ice—giving our nimble Emperor Penguin plenty of open swimming lanes!',
   },
   {
     id: 'crabeater_seal',
@@ -380,6 +440,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
       'Fierce near the ice, yet tiny compared to a 45-ton bull sperm whale! It steers respectfully clear as the giant whale dives.',
     sealInteraction:
       'Two big Antarctic predators cross paths near the surface—the massive 3-ton bull elephant seal is far too heavy for a Leopard seal to bother!',
+    penguinInteraction:
+      'ALERT! Leopard Seals ambush Emperor Penguins right below the sea-ice edge—that’s why our penguin triggers its 2× Micro-Bubble Turbo Boost on ascent!',
   },
   {
     id: 'orca',
@@ -399,6 +461,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
       'A full-grown bull sperm whale is HUGE and fearless! Our whale lets out a booming defensive sonar bang—the orcas respect his space and steer clear!',
     sealInteraction:
       'DANGER near the surface! Orcas DO hunt elephant seals—that’s why our seal dives quickly past the Sunlight Zone into safe, dark deep water!',
+    penguinInteraction:
+      'Fast-moving pack-ice orcas keep Emperor Penguins alert near the ice edge—one good reason to dive deep and rocket quickly onto the shelf!',
   },
   {
     id: 'comb_jelly',
@@ -437,6 +501,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
       'When the sperm whale’s sonar click washes over them, the whole school flashes bright cyan and darts in a synchronized wave!',
     sealInteraction:
       'Their glowing belly lights catch the elephant seal’s giant night-vision eyes as the school scatters away!',
+    penguinInteraction:
+      'During deep 450–565 m Twilight Record dives, our Emperor Penguin spots their glowing belly photophores and darts through the school!',
   },
   {
     id: 'icefish',
@@ -456,6 +522,8 @@ export const WILDLIFE_CATALOG: readonly WildlifeItem[] = [
       'Hovers ghostly and still in the cold dim water, watching the giant bull sperm whale cruise silently overhead.',
     sealInteraction:
       'Freezes ghostly still as the bull elephant seal sweeps past along the twilight slope.',
+    penguinInteraction:
+      'Hovers ghostly still beneath the ice as our Emperor Penguin’s torpedo silhouette zips past in search of silverfish!',
   },
   {
     id: 'bottlenose_whale',
@@ -1028,6 +1096,41 @@ export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
     depth: '6 – 14 m',
     text: 'Because shifting Arctic sea ice can freeze shut at any moment, Narwhals rest in unihemispheric slow-wave sleep—shutting down one brain hemisphere at a time while the other stays alert for open water!',
   },
+  {
+    diver: 'penguin',
+    emoji: '🫧',
+    title: 'Micro-Bubble Drag Reduction',
+    depth: '45 – 0 m (Ascent)',
+    text: 'Emperor penguins trap a compressed air-coat inside tightly interlocked feathers, then flush millions of microscopic bubbles during sprints and ascent—cutting water friction to double burst speed and rocket +2 m onto fast ice!',
+  },
+  {
+    diver: 'penguin',
+    emoji: '🫁',
+    title: 'Air Sacs & Rigid Avian Lungs (45% O₂)',
+    depth: '0 – 565 m',
+    text: 'Unlike seals that exhale first, penguins inhale before plunging! Compressible air sacs cushion 57 atm pressure while rigid, flow-through parabronchial lungs hold ~45% of total oxygen reserves.',
+  },
+  {
+    diver: 'penguin',
+    emoji: '❤️',
+    title: '15 bpm Bradycardia & 12 mmHg Hypoxia',
+    depth: '150 – 565 m',
+    text: 'Heart rate drops from ~92 bpm to ~15 bpm while ultra-high-affinity blood (30% O₂) and crimson pectoral flight-keel myoglobin (25% O₂) keep muscles firing down to ~12 mmHg oxygen!',
+  },
+  {
+    diver: 'penguin',
+    emoji: '👁️',
+    title: 'Flattened-Cornea Underwater Vision',
+    depth: '0 – 565 m',
+    text: 'With no sonar clicks or seal whiskers, Emperor penguins rely on a flattened cornea and super-flexible eye lens to focus crisply in both polar air and dim 500 m twilight water!',
+  },
+  {
+    diver: 'penguin',
+    emoji: '💤',
+    title: '4-Second Ice-Shelf Micro-Naps',
+    depth: '0 m (Snow Shelf)',
+    text: 'Emperor penguins never sleep underwater—instead they take thousands of 4-second microsleeps right atop the fast-ice shelf, blinking open every few seconds to watch for patrolling Leopard seals below!',
+  },
 ];
 
 export const SPERM_WHALE_CODA_PATTERNS: readonly SpermWhaleCodaPattern[] = [
@@ -1249,6 +1352,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Beneath Baffin Bay’s winter pack ice and emerald aurora, a lone Arctic narwhal angles downward—his three-meter spiral tusk sensing salinity and temperature.',
     clipPath: 'audio/narration/launch_narwhal.wav',
   },
+  launch_penguin: {
+    id: 'launch_penguin',
+    priority: 'major',
+    text: 'Poised on the Antarctic fast-ice shelf, an Emperor penguin inhales into rigid lungs and air sacs, seals a compressed air-coat in its feathers, and plunges head-first into the glowing ice opening.',
+    clipPath: 'audio/narration/launch_penguin.wav',
+  },
 
   // Signature X-Ray & Depth Adaptation Milestones
   adapt_whale_lungs: {
@@ -1311,6 +1420,24 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Ten million microscopic nerve tubules inside his inside-out spiral tooth detect tiny shifts in pressure, salinity, and cold Arctic currents five hundred meters down.',
     clipPath: 'audio/narration/adapt_narwhal_tusk.wav',
   },
+  adapt_penguin_vision: {
+    id: 'adapt_penguin_vision',
+    priority: 'standard',
+    text: 'With no echolocation, flattened corneas focus crisp light beneath the ice—tracking darting silverfish while crimson pectoral flight muscles fly him downward like a feathered torpedo.',
+    clipPath: 'audio/narration/adapt_penguin_vision.wav',
+  },
+  adapt_penguin_airsacs: {
+    id: 'adapt_penguin_airsacs',
+    priority: 'standard',
+    text: 'Under rising pressure, flexible thoracic air sacs compress smoothly while rigid avian lungs keep pumping forty-five percent of his stored oxygen straight into the blood.',
+    clipPath: 'audio/narration/adapt_penguin_airsacs.wav',
+  },
+  adapt_penguin_hypoxia: {
+    id: 'adapt_penguin_hypoxia',
+    priority: 'standard',
+    text: 'Approaching five hundred meters and fifty atmospheres, his heart slows toward fifteen beats per minute—tolerating extreme low oxygen levels that would knock out any land animal.',
+    clipPath: 'audio/narration/adapt_penguin_hypoxia.wav',
+  },
 
   // Sleep Reveals
   sleep_whale: {
@@ -1336,6 +1463,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'major',
     text: 'With unihemispheric sleep, one half of his brain shuts down to rest while the other keeps one eye open—tracking shifting pack ice so his air lead never closes.',
     clipPath: 'audio/narration/sleep_narwhal.wav',
+  },
+  sleep_penguin: {
+    id: 'sleep_penguin',
+    priority: 'major',
+    text: 'Emperor penguins never sleep underwater—resting atop the snow shelf in four-second micro-naps while keeping one eye sharp for patrolling leopard seals below.',
+    clipPath: 'audio/narration/sleep_penguin.wav',
   },
 
   // Species- & Prey-Specific Hunt Reveals
@@ -1381,6 +1514,24 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Sweeping his five-degree laser sonar across Baffin Bay’s muddy floor, the narwhal zeroes in on camouflaged Greenland halibut and Arctic cod—using his tusk to tap and stun prey.',
     clipPath: 'audio/narration/hunt_narwhal_trench.wav',
   },
+  hunt_penguin_silverfish: {
+    id: 'hunt_penguin_silverfish',
+    priority: 'major',
+    text: 'Stiff hydrofoil wings carve tight turns beneath the emerald ice ceiling as the Emperor penguin overtakes shimmering Antarctic silverfish and krill at blistering speed.',
+    clipPath: 'audio/narration/hunt_penguin_silverfish.wav',
+  },
+  hunt_penguin_deep: {
+    id: 'hunt_penguin_deep',
+    priority: 'major',
+    text: 'Five hundred meters down in the twilight zone, ultra-high-affinity blood fuels one last deep pursuit of glowing lanternfish and crystal-clear glass squid.',
+    clipPath: 'audio/narration/hunt_penguin_deep.wav',
+  },
+  dodge_penguin_leopard: {
+    id: 'dodge_penguin_leopard',
+    priority: 'major',
+    text: 'A patrolling leopard seal lunges from beneath the ice edge! Instantly, the penguin flushes millions of trapped plumage micro-bubbles—slashing drag to double burst speed.',
+    clipPath: 'audio/narration/dodge_penguin_leopard.wav',
+  },
 
   // Species-Unique Surfacing & Recovery Cues
   return_whale: {
@@ -1406,6 +1557,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'standard',
     text: 'Surfacing into a narrow Arctic ice lead beneath the northern lights, his heart accelerates from a four-beat-per-minute freeze to repay his deep winter oxygen debt.',
     clipPath: 'audio/narration/return_narwhal.wav',
+  },
+  return_penguin: {
+    id: 'return_penguin',
+    priority: 'standard',
+    text: 'Riding twin ribbons of micro-bubbles, the Emperor penguin rockets two meters clear of the sea ice—skidding into a triumphant belly-toboggan slide before popping upright on the snow.',
+    clipPath: 'audio/narration/return_penguin.wav',
   },
   return_sleep: {
     id: 'return_sleep',

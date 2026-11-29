@@ -123,6 +123,9 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'brine_seep', episodeKind: 'brine_pool' }),
       makeSnapshot({ entityKind: 'scene', entityId: 'scene_brine_pool', episodeKind: 'brine_pool' }),
       makeSnapshot({ entityKind: 'scene', entityId: 'live_scene', phase: 'FORAGING' }),
+      makeSnapshot({ entityKind: 'diver', entityId: 'penguin', activeDiver: 'penguin' }),
+      makeSnapshot({ entityKind: 'prey', entityId: 'antarctic_krill', activeDiver: 'penguin' }),
+      makeSnapshot({ entityKind: 'prey', entityId: 'antarctic_lanternfish', activeDiver: 'penguin' }),
     ];
 
     for (const snap of scenarios) {
@@ -144,6 +147,11 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
     assert.ok(getStarterChips(scenarios[14]!)[0].toLowerCase().includes('constructive'));
     assert.ok(getStarterChips(scenarios[15]!)[0].toLowerCase().includes('turquoise'));
     assert.ok(getStarterChips(scenarios[16]!)[0].toLowerCase().includes('merge'));
+    const penguinPrompt = buildSystemInstruction(
+      makeSnapshot({ entityKind: 'diver', entityId: 'penguin', activeDiver: 'penguin', xrayMode: true, currentDepthMeters: 420 })
+    );
+    assert.ok(penguinPrompt.includes('Rigid Lungs & Air Sacs'));
+    assert.ok(penguinPrompt.includes('micro-bubbles'));
   });
 
   it('validates POST /api/chat payloads and rejects empty, oversized, or incomplete inputs', () => {

@@ -71,6 +71,13 @@ const DIVER_PART_LOCAL_OFFSETS: Record<
     tail: { lx: -60, ly: 0 },
     dorsal: { lx: -20, ly: -13 },
   },
+  penguin: {
+    body: { lx: 0, ly: 0 },
+    chest: { lx: 6, ly: -2 },
+    head: { lx: 46, ly: -4 },
+    tail: { lx: -56, ly: 2 },
+    dorsal: { lx: -10, ly: -12 },
+  },
 };
 
 /** Returns the local diver-space `(lx, ly)` offset for a named anatomical spotlight part. */
@@ -1773,6 +1780,391 @@ export function drawNarwhal(
     ctx.save();
     ctx.globalAlpha = rctx.xrayAlpha;
     drawNarwhalOrganLabels(ctx, rctx, whale, x, y, isSleeping, inspectZoom);
+    ctx.restore();
+  }
+}
+
+/** Draws the 4-layer Avian X-Ray overlay (Plumage Air-Coat, Air Sacs + Rigid Lungs, Crimson Pectoral Flight Keel, and Bradycardia Heart). */
+function drawPenguinOrgans(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  standing: boolean
+): void {
+  const airCoat = Math.max(0.18, Math.min(1, whale.plumageAirCoat ?? 1));
+  const sacVol = Math.max(0.24, Math.min(1, whale.lungVolume ?? 1));
+  const myo = computeMyoglobinState(whale.oxygen, 'penguin');
+  const beat = Math.sin(whale.heartPhase || 0);
+  const pulse = 1 + Math.max(0, beat) * 0.25;
+
+  if (standing) {
+    // 1. Dashed Cyan Plumage Air-Coat
+    const pad = 3 + airCoat * 4.5;
+    ctx.strokeStyle = `rgba(56, 232, 255, ${(0.35 + airCoat * 0.58).toFixed(2)})`;
+    ctx.lineWidth = rctx.zoomStroke(1.8);
+    ctx.setLineDash([4.5, 3.5]);
+    ctx.beginPath();
+    ctx.ellipse(1, 5, 22 + pad, 44 + pad, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 2. Compressible Air Sacs + Rigid Dorsal Lungs (45% O2)
+    const sacScale = 0.55 + sacVol * 0.45;
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.56)';
+    ctx.beginPath();
+    ctx.ellipse(-4, 2, 9 * sacScale, 18 * sacScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.88)';
+    ctx.lineWidth = rctx.zoomStroke(1.1);
+    ctx.stroke();
+
+    // 3. Crimson Pectoral Flight Keel (25% Myoglobin O2)
+    ctx.fillStyle = myo.fillColor;
+    ctx.strokeStyle = myo.strokeColor;
+    ctx.lineWidth = rctx.zoomStroke(1.15);
+    ctx.beginPath();
+    ctx.ellipse(7, 4, 7.5, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 4. Pulsing Heart (30% Blood O2)
+    ctx.save();
+    ctx.translate(3, -10);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = '#ff3b5c';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  // Torpedo Swimming / Plunging / Sliding X-Ray
+  const pad = 2.5 + airCoat * 5.2;
+  ctx.strokeStyle = `rgba(56, 232, 255, ${(0.36 + airCoat * 0.58).toFixed(2)})`;
+  ctx.lineWidth = rctx.zoomStroke(2.0);
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 62 + pad, 19 + pad, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Air Sacs + Rigid Dorsal Lungs (45% O2)
+  const sacScale = 0.5 + sacVol * 0.5;
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.56)';
+  ctx.beginPath();
+  ctx.ellipse(-6, -4, 23 * sacScale, 8.2 * sacScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.9)';
+  ctx.lineWidth = rctx.zoomStroke(1.15);
+  ctx.stroke();
+
+  // Crimson Pectoral Flight Keel (25% Myoglobin O2)
+  ctx.fillStyle = myo.fillColor;
+  ctx.strokeStyle = myo.strokeColor;
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.beginPath();
+  ctx.ellipse(12, 4.5, 21, 8.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Pulsing Bradycardia Heart (30% Blood O2)
+  ctx.save();
+  ctx.translate(28, -1);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.moveTo(0, 4.2);
+  ctx.bezierCurveTo(-5.5, 0, -6, -4.8, -2, -4.8);
+  ctx.bezierCurveTo(-0.3, -4.8, 0, -3, 0, -2);
+  ctx.bezierCurveTo(0, -3, 0.3, -4.8, 2, -4.8);
+  ctx.bezierCurveTo(6, -4.8, 5.5, 0, 0, 4.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Computes and renders upright X-Ray physiology callout pills for the Emperor Penguin. */
+function drawPenguinOrganLabels(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  standing: boolean,
+  isSleeping: boolean,
+  inspectZoom = 1
+): void {
+  const airCoatPct = Math.round((whale.plumageAirCoat ?? 1) * 100);
+  const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
+  const bpm = Math.round(whale.bpm);
+  const myo = computeMyoglobinState(whale.oxygen, 'penguin');
+
+  const coatPt = standing ? projectDiverPoint(whale, x, y, -16, -16) : projectDiverPoint(whale, x, y, -22, -20);
+  const sacPt = standing ? projectDiverPoint(whale, x, y, -6, 2) : projectDiverPoint(whale, x, y, -8, -5);
+  const keelPt = standing ? projectDiverPoint(whale, x, y, 8, 6) : projectDiverPoint(whale, x, y, 12, 6);
+  const heartPt = standing ? projectDiverPoint(whale, x, y, 4, -10) : projectDiverPoint(whale, x, y, 28, -1);
+
+  const pills = [
+    {
+      organ: coatPt,
+      slot: { x: x - 112, y: y - 56 },
+      text: (whale.microBubbleBoost ?? 0) > 0.2 ? `Air-Coat ${airCoatPct}% • 2× Boost!` : `Plumage Air-Coat ${airCoatPct}%`,
+      color: '#38e8ff',
+    },
+    {
+      organ: sacPt,
+      slot: { x: x - 108, y: y + 58 },
+      text: isSleeping ? '4s Shelf Micro-Naps' : `Air Sacs + Lungs ${lungPct}% (45% O₂)`,
+      color: isSleeping ? '#fde68a' : '#7dd3fc',
+    },
+    {
+      organ: keelPt,
+      slot: { x: x + 114, y: y + 58 },
+      text: myo.pillText,
+      color: myo.strokeColor,
+    },
+    {
+      organ: heartPt,
+      slot: { x: x + 112, y: y - 56 },
+      text: `♥ ${bpm} bpm • 12 mmHg`,
+      color: '#ff6b81',
+    },
+  ];
+
+  renderLabelPills(ctx, rctx, pills, inspectZoom, x, y);
+}
+
+/** Renders the Emperor Penguin (*Aptenodytes forsteri*) across standing, plunging, stiff-wing swimming, and belly-slide poses. */
+export function drawEmperorPenguin(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  time: number,
+  xrayMode: boolean,
+  isSleeping: boolean,
+  inspectZoom = 1
+): void {
+  const pose = whale.penguinPose ?? 'swim';
+  const standing = pose === 'stand';
+  const sliding = pose === 'slide';
+  const s = whale.scale || 1;
+  const swimPhase = whale.swimPhase ?? time * (whale.swimFreq || 4);
+  const flap = Math.sin(swimPhase);
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(whale.angle);
+  ctx.scale((whale.facing < 0 ? -1 : 1) * s, s);
+
+  if (standing) {
+    // Feet planted neatly at local y = +50
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(-6, 50, 11, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(9, 50, 12, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sleek obsidian-black back silhouette
+    ctx.fillStyle = xrayMode ? 'rgba(30, 41, 59, 0.45)' : '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 22, 41, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Snow-white front belly
+    ctx.fillStyle = xrayMode ? 'rgba(241, 245, 249, 0.34)' : '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(5, 13, 14, 33, 0.04, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Golden-amber upper chest glow
+    const chestGrad = rctx.getCachedGradient(xrayMode ? 'penguin_chest_xray' : 'penguin_chest', () => {
+      const g = ctx.createLinearGradient(0, -18, 0, 4);
+      g.addColorStop(0, '#f59e0b');
+      g.addColorStop(1, 'rgba(248, 250, 252, 0)');
+      return g;
+    });
+    ctx.fillStyle = chestGrad;
+    ctx.beginPath();
+    ctx.ellipse(5, -8, 12, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Head + ear patch
+    ctx.fillStyle = xrayMode ? 'rgba(30, 41, 59, 0.5)' : '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(3, -33, 14, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.ellipse(1, -32, 6, 8.2, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sharp beak + orange mandible line
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(14, -37);
+    ctx.lineTo(32, -32);
+    ctx.lineTo(14, -28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = rctx.zoomStroke(1.6);
+    ctx.beginPath();
+    ctx.moveTo(15, -30);
+    ctx.lineTo(28, -31.5);
+    ctx.stroke();
+
+    // Eye (open or closed during 4s microsleeps)
+    if (whale.penguinEyesClosed) {
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = rctx.zoomStroke(1.6);
+      ctx.beginPath();
+      ctx.moveTo(7, -36);
+      ctx.lineTo(12, -36);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(9.5, -36.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(10, -36.5, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Flipper arm
+    const armAng = Math.sin(swimPhase) * (whale.swimFreq > 4 ? 0.42 : 0.14);
+    ctx.save();
+    ctx.translate(-3, -6);
+    ctx.rotate(armAng);
+    ctx.fillStyle = xrayMode ? 'rgba(51, 65, 85, 0.52)' : '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(-2, 18, 6.2, 21, 0.14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (rctx.xrayAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = rctx.xrayAlpha;
+      drawPenguinOrgans(ctx, rctx, whale, true);
+      ctx.restore();
+    }
+  } else {
+    // Torpedo swim / plunge / belly-toboggan slide
+    if (!sliding && !isSleeping && whale.depth > 3 && !xrayMode) {
+      const coneGrad = rctx.getCachedGradient('penguin_vision_cone', () => {
+        const g = ctx.createRadialGradient(64, -3, 4, 64, -3, 175);
+        g.addColorStop(0, 'rgba(103, 232, 249, 0.16)');
+        g.addColorStop(1, 'rgba(103, 232, 249, 0)');
+        return g;
+      });
+      ctx.fillStyle = coneGrad;
+      ctx.beginPath();
+      ctx.moveTo(68, -2);
+      ctx.lineTo(235, -56);
+      ctx.lineTo(235, 48);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Trailing webbed feet
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(-64, 4, 11, 4, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Far hydrofoil wing
+    ctx.fillStyle = xrayMode ? 'rgba(30, 41, 59, 0.48)' : '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(18, -4);
+    ctx.lineTo(-10, -34 + flap * (sliding ? 4 : 12));
+    ctx.lineTo(-18, -4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Streamlined obsidian torso
+    ctx.fillStyle = xrayMode ? 'rgba(30, 41, 59, 0.42)' : '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 62, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (xrayMode) {
+      ctx.strokeStyle = 'rgba(146, 234, 255, 0.78)';
+      ctx.lineWidth = rctx.zoomStroke(1.6);
+      ctx.stroke();
+    }
+
+    // Snow-white belly
+    ctx.fillStyle = xrayMode ? 'rgba(248, 250, 252, 0.28)' : '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(3, 6.5, 50, 11.5, 0, 0, Math.PI);
+    ctx.fill();
+
+    // Golden-amber upper chest + ear patch
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.ellipse(34, 4, 12, 7.5, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(42, -3, 9, 4.5, 0.16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sharp beak + orange mandible stripe
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(57, -4);
+    ctx.lineTo(82, 0);
+    ctx.lineTo(57, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = rctx.zoomStroke(1.6);
+    ctx.beginPath();
+    ctx.moveTo(59, 3);
+    ctx.lineTo(77, 1);
+    ctx.stroke();
+
+    // Eye
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(51, -5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#020617';
+    ctx.beginPath();
+    ctx.arc(51.6, -5, 1.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Near hydrofoil wing
+    ctx.fillStyle = xrayMode ? 'rgba(51, 65, 85, 0.55)' : '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(20, 4);
+    ctx.lineTo(-10, 31 + flap * (sliding ? 5 : 17));
+    ctx.lineTo(-20, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    if (rctx.xrayAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = rctx.xrayAlpha;
+      drawPenguinOrgans(ctx, rctx, whale, false);
+      ctx.restore();
+    }
+
+    if (!isSleeping && (whale.glideFactor ?? 0) > 0.35) {
+      drawGlideSlipstream(ctx, rctx, 64, 21, whale.glideFactor!, time);
+    }
+  }
+
+  ctx.restore();
+
+  if (rctx.xrayAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = rctx.xrayAlpha;
+    drawPenguinOrganLabels(ctx, rctx, whale, x, y, standing, isSleeping, inspectZoom);
     ctx.restore();
   }
 }

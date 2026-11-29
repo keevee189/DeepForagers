@@ -1354,7 +1354,12 @@ export class DeepForagersApp {
     s.activeSpotlight = null;
 
     s.whale = {
-      x: skipsBreaching ? this.renderer.width * 0.5 : this.renderer.width * 0.45,
+      x:
+        diver === 'penguin'
+          ? this.renderer.width * 0.5 + (isSleepDive ? 120 : -106)
+          : skipsBreaching
+            ? this.renderer.width * 0.5
+            : this.renderer.width * 0.45,
       depth: calmSleepOverride?.depth ?? init.depth,
       angle: calmSleepOverride?.angle ?? init.angle,
       facing: 1,
@@ -1372,12 +1377,32 @@ export class DeepForagersApp {
       trillGlow: 0,
       tuskPulse: 0.35,
       sleepHemisphere: 'left',
+      plumageAirCoat: diver === 'penguin' ? 1 : undefined,
+      microBubbleBoost: diver === 'penguin' ? 0 : undefined,
+      penguinPose: diver === 'penguin' ? 'stand' : undefined,
+      penguinAirLiftPx: diver === 'penguin' ? 0 : undefined,
+      penguinEyesClosed: false,
       lungVolume: init.lungVolume,
       heartPhase: 0,
       sonarFlash: 0,
       oxygen: calmSleepOverride?.oxygen ?? init.oxygen,
       bpm: init.bpm,
     };
+    s.penguinLeopardDodge =
+      diver === 'penguin'
+        ? {
+            active: true,
+            triggered: false,
+            mode: 'patrol',
+            x: this.renderer.width * 0.5 + 165,
+            depth: 26,
+            vx: -72,
+            vDepth: 0,
+            angle: Math.PI,
+            jawOpen: 0,
+            timer: 0,
+          }
+        : null;
     s.sonarLabel = init.defaultSonarLabel;
 
     s.prey = {
@@ -1414,7 +1439,7 @@ export class DeepForagersApp {
     };
     this.hud.setStory(launchBanner.icon, launchBanner.phase, launchBanner.title, launchBanner.text);
     this.hud.syncSpotlightUI(this.state);
-    if (!calmSleepOverride) {
+    if (!calmSleepOverride && diver !== 'penguin') {
       this.audio.playSplash();
     }
     this._narrate(spec.narration.launchCue);
@@ -1468,6 +1493,7 @@ export class DeepForagersApp {
     s.particles = [];
     s.popups = [];
     s.activeSpotlight = null;
+    s.penguinLeopardDodge = null;
     s.cameraX = 0;
     s.phase = 'DESCENDING';
     s.phaseTimer = 0;
@@ -2116,6 +2142,7 @@ export class DeepForagersApp {
       if (!isWildlifeInDiverRegion(data, activeDiver)) continue;
       if (data.kind === 'elephant_seal' && activeDiver === 'seal') continue;
       if (data.kind === 'seal' && activeDiver === 'weddell') continue;
+      if (data.kind === 'leopard_seal' && activeDiver === 'penguin') continue;
       if (data.kind === 'sea_spider' && seafloorDepth === null) continue;
       if (data.minDepth > maxSpawnDepth) continue;
       const count =
@@ -2718,6 +2745,9 @@ export class DeepForagersApp {
               break;
             case 'brine_recoil':
               this.audio.playBrineRecoil();
+              break;
+            case 'micro_bubble_boost':
+              this.audio.playMicroBubbleBoost();
               break;
           }
           break;

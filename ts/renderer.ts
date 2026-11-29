@@ -30,6 +30,7 @@ import {
 } from './episodes.js';
 import {
   drawElephantSeal,
+  drawEmperorPenguin,
   drawNarwhal,
   drawSpermWhale,
   drawWeddellSeal,
@@ -204,7 +205,15 @@ export function computeHeroScreenPosition(
   const rawDiverY = depthToScreenY(whale.depth, cameraDepth, pxPerMeter, viewportHeight);
 
   let diverY = rawDiverY;
-  if (state.diver === 'whale') {
+  if (state.diver === 'penguin') {
+    if (whale.penguinPose === 'stand' && whale.depth <= 0.5) {
+      diverY = surfaceY - 58;
+    } else if (whale.penguinPose === 'slide' && whale.depth <= 0.5) {
+      diverY = surfaceY - 22;
+    } else {
+      diverY = rawDiverY - (whale.penguinAirLiftPx ?? 0);
+    }
+  } else if (state.diver === 'whale') {
     const inSleepColumn =
       state.isSleepDive &&
       (state.phase === 'DESCENDING' || state.phase === 'SLEEPING' || state.phase === 'ASCENDING');
@@ -256,6 +265,14 @@ export function hitTestScene(
     const sy = depthToScreenY(c.depth, cameraDepth, pxPerMeter, viewportHeight);
     if (Math.hypot(worldX - c.x, cy - sy) < Math.max(40, c.data.size + 14)) {
       return { kind: 'creature', creatureId: c.data.id };
+    }
+  }
+
+  if (state.diver === 'penguin' && state.penguinLeopardDodge?.active && state.episode === null) {
+    const dodge = state.penguinLeopardDodge;
+    const ly = depthToScreenY(dodge.depth, cameraDepth, pxPerMeter, viewportHeight);
+    if (Math.hypot(worldX - dodge.x, cy - ly) < 78) {
+      return { kind: 'creature', creatureId: 'leopard_seal' };
     }
   }
 
@@ -928,6 +945,19 @@ export class OceanRenderer {
       drawCreature(ctx, this.creatureRenderCtx, c, sx, sy, time, pxPerMeter, state.xrayMode, heroDistPx);
     }
 
+    // 7.5 Patrolling / Lunging Leopard Seal for Emperor Penguin Ascent Dodge & Shelf Micro-Naps
+    if (state.diver === 'penguin' && state.penguinLeopardDodge?.active && state.episode === null) {
+      const dodge = state.penguinLeopardDodge;
+      const lx = dodge.x - cameraX;
+      const ly = this.depthToY(dodge.depth, cameraDepth, pxPerMeter);
+      if (ly > -120 && ly < height + 140 && lx > -180 && lx < width + 180) {
+        if (state.hoveredTarget?.kind === 'creature' && state.hoveredTarget.creatureId === 'leopard_seal') {
+          this._drawHoverHalo(ctx, lx, ly, 78, 30, dodge.angle, time);
+        }
+        this._drawPenguinLeopardSeal(ctx, lx, ly, dodge.angle, dodge.jawOpen, time);
+      }
+    }
+
     // 8. Target Prey (when spawned and not yet eaten)
     if (prey && prey.visible) {
       const px = prey.x - cameraX;
@@ -1003,6 +1033,13 @@ export class OceanRenderer {
         this.activeInspectZoom = inspectZoom;
         drawNarwhal(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
         this.activeInspectZoom = 1;
+      } else if (state.diver === 'penguin') {
+        if ((drawHero.microBubbleBoost ?? 0) > 0.05) {
+          this._drawPenguinMicroBubbleRibbons(ctx, diverX, diverY, drawHero.angle, drawHero.microBubbleBoost!, time);
+        }
+        this.activeInspectZoom = inspectZoom;
+        drawEmperorPenguin(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        this.activeInspectZoom = 1;
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
         const inSleepColumn =
@@ -1048,7 +1085,8 @@ export class OceanRenderer {
       this._drawSurfaceWaves(ctx, width, surfaceY, time);
     }
     if ((diverSpec.hasFastIceCeiling || state.episode?.kind === 'brinicle') && surfaceY > -220 && surfaceY < height + 120) {
-      this._drawFastIceCeiling(ctx, width, surfaceY, diverX, time);
+      const holeCenterX = state.diver === 'penguin' && state.episode === null ? width * 0.5 : diverX;
+      this._drawFastIceCeiling(ctx, width, surfaceY, holeCenterX, time);
     }
 
     // 11. Particles (blowhole mist, bubbles, splashes, bioluminescent ink, sparkles)
@@ -1603,6 +1641,113 @@ export class OceanRenderer {
     ctx.arc(originX, originY, coneLen, -halfSpread, halfSpread);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+  }
+
+  /** Renders twin shimmering micro-bubble drag-reduction ribbons trailing the Emperor Penguin during 2× turbo boost. */
+  private _drawPenguinMicroBubbleRibbons(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    angle: number,
+    intensity: number,
+    time: number
+  ): void {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    ctx.save();
+    for (let i = 0; i < 48; i++) {
+      const prog = ((i / 48) + time * 1.15) % 1;
+      const lane = i % 2 === 0 ? -1 : 1;
+      const spread = (((i * 37) % 15) - 7) * (0.4 + prog * 0.9);
+      const backDist = 36 + prog * 230;
+      const lat = lane * (6 + prog * 15) + spread;
+      const bx = px - cos * backDist - sin * lat;
+      const by = py - sin * backDist + cos * lat;
+      const alpha = (1 - prog) * 0.8 * intensity;
+      ctx.fillStyle = `rgba(224, 242, 254, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(bx, by, (1.2 + (i % 3) * 0.55) * (0.65 + prog * 0.7), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /** Renders the spotted Leopard Seal patrolling beneath fast ice or lunging during Emperor Penguin ascent. */
+  private _drawPenguinLeopardSeal(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    angle: number,
+    jawOpen: number,
+    time: number
+  ): void {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    if (Math.cos(angle) < 0) {
+      ctx.scale(1, -1);
+    }
+
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 74, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.ellipse(5, 6, 58, 11, 0, 0, Math.PI);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.54)';
+    for (const [sx, sy, sr] of [
+      [-32, 2, 3.0],
+      [-12, 6, 2.4],
+      [8, 2, 3.1],
+      [26, 6, 2.3],
+      [40, 2, 2.8],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.ellipse(70, -2, 22, 12, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    if (jawOpen > 0.05) {
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath();
+      ctx.moveTo(72, 1);
+      ctx.lineTo(92, -4 * jawOpen);
+      ctx.lineTo(90, 9 * jawOpen);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(78, -5.5, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    const kick = Math.sin(time * 7.5) * 8;
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.moveTo(-68, 0);
+    ctx.lineTo(-94, -12 + kick * 0.5);
+    ctx.lineTo(-86, 0);
+    ctx.lineTo(-94, 12 + kick * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(22, 5);
+    ctx.lineTo(-3, 25 + kick * 0.4);
+    ctx.lineTo(-10, 7);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.restore();
   }
 
@@ -2352,6 +2497,10 @@ export class OceanRenderer {
         } else if (target.diver === 'weddell') {
           hero.scale = 0.44;
           drawWeddellSeal(ctx, this.diverRenderCtx, hero, cssW * 0.54, cssH * 0.54, time, false, false);
+        } else if (target.diver === 'penguin') {
+          hero.scale = 0.48;
+          hero.penguinPose = 'swim';
+          drawEmperorPenguin(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
         } else {
           hero.scale = 0.43;
           drawElephantSeal(ctx, this.diverRenderCtx, hero, cssW * 0.54, cssH * 0.54, time, false, false);

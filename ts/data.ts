@@ -169,6 +169,7 @@ export const HERO_BIO_CARDS: Record<
   seal: DIVER_SPECS.seal.bioCard,
   weddell: DIVER_SPECS.weddell.bioCard,
   narwhal: DIVER_SPECS.narwhal.bioCard,
+  penguin: DIVER_SPECS.penguin.bioCard,
 };
 
 /**
@@ -607,11 +608,13 @@ export function getDiverInteraction(
     sealInteraction: string;
     weddellInteraction?: string;
     narwhalInteraction?: string;
+    penguinInteraction?: string;
   },
   diver: DiverSpecies
 ): string {
   if (diver === 'narwhal') return item.narwhalInteraction ?? item.whaleInteraction;
   if (diver === 'weddell') return item.weddellInteraction ?? item.sealInteraction;
+  if (diver === 'penguin') return item.penguinInteraction ?? item.weddellInteraction ?? item.sealInteraction;
   return diver === 'seal' ? item.sealInteraction : item.whaleInteraction;
 }
 
@@ -644,6 +647,10 @@ export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[]
   if (diver === 'weddell') {
     const weddellIds = new Set(['silverfish', 'toothfish', 'glass_squid', 'deep_octopus', 'starry_skate']);
     return PREY_CATALOG.filter((p) => weddellIds.has(p.id));
+  }
+  if (diver === 'penguin') {
+    const penguinIds = new Set(['silverfish', 'antarctic_krill', 'glass_squid', 'antarctic_lanternfish']);
+    return PREY_CATALOG.filter((p) => penguinIds.has(p.id));
   }
   if (diver === 'seal') {
     return PREY_CATALOG.filter((p) => p.id !== 'colossal_squid' && p.region !== 'arctic');
@@ -683,7 +690,9 @@ export function pickRandomTrip(
       ? [...getPreyCatalogForDiver('narwhal')]
       : diver === 'weddell'
         ? [...getPreyCatalogForDiver('weddell')]
-        : [...typicalPrey.filter((p) => p.id !== 'silverfish' || diver === 'seal')];
+        : diver === 'penguin'
+          ? [...getPreyCatalogForDiver('penguin')]
+          : [...typicalPrey.filter((p) => (p.id !== 'silverfish' && p.id !== 'antarctic_krill' && p.id !== 'antarctic_lanternfish') || diver === 'seal')];
   const shuffledTypical = [...diverTypical];
   for (let i = shuffledTypical.length - 1; i > 0; i--) {
     const j = Math.min(i, Math.floor(rng() * (i + 1)));
@@ -772,6 +781,49 @@ export function pickRandomTrip(
           climbCloserDepth: null,
         });
       }
+    }
+  } else if (diver === 'penguin') {
+    const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.34);
+    const silverfish = shuffledTypical.find((p) => p.id === 'silverfish') ?? shuffledTypical[0]!;
+    const krill = shuffledTypical.find((p) => p.id === 'antarctic_krill') ?? silverfish;
+    const glassSquid = shuffledTypical.find((p) => p.id === 'glass_squid') ?? silverfish;
+    const lanternfish = shuffledTypical.find((p) => p.id === 'antarctic_lanternfish') ?? glassSquid;
+
+    if (isDeep) {
+      const deepPrey = rng() < 0.5 ? glassSquid : lanternfish;
+      const secondDeep = deepPrey.id === glassSquid.id ? lanternfish : glassSquid;
+      const deepDepth = Math.round(485 + rng() * (565 - 485));
+      stops.push({
+        preyData: deepPrey,
+        depth: deepDepth,
+        huntDuration: computeHuntDuration(rng, deepPrey),
+        foragingDuration: computeForagingDuration(0, rng),
+        climbCloserDepth: null,
+      });
+      stops.push({
+        preyData: secondDeep,
+        depth: Math.round(360 + rng() * 110),
+        huntDuration: computeHuntDuration(rng, secondDeep),
+        foragingDuration: computeForagingDuration(1, rng),
+        climbCloserDepth: null,
+      });
+    } else {
+      const firstPrey = rng() < 0.55 ? silverfish : krill;
+      const secondPrey = firstPrey.id === silverfish.id ? krill : silverfish;
+      stops.push({
+        preyData: firstPrey,
+        depth: Math.round(135 + rng() * 120),
+        huntDuration: computeHuntDuration(rng, firstPrey),
+        foragingDuration: computeForagingDuration(0, rng),
+        climbCloserDepth: null,
+      });
+      stops.push({
+        preyData: secondPrey,
+        depth: Math.round(105 + rng() * 115),
+        huntDuration: computeHuntDuration(rng, secondPrey),
+        foragingDuration: computeForagingDuration(1, rng),
+        climbCloserDepth: null,
+      });
     }
   } else if (diver === 'seal') {
     const sealDeepIds = new Set(['toothfish', 'warty_squid', 'starry_skate', 'deep_octopus']);

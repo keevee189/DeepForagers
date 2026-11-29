@@ -1615,12 +1615,16 @@ export class OverlaysController {
             <strong class="comparison-head">${diverSilhouetteSvg('narwhal', 'diver-svg-sm')} Arctic Narwhal (Baffin Bay • 1,800 m)</strong>
             3 m sensory tusk (10M nerves) &amp; Tusk-Tap Stun • Narrowest 5° laser-beam sonar • No dorsal fin • Half-brain unihemispheric ice-lead sleep.
           </div>
+          <div class="comparison-col">
+            <strong class="comparison-head">${diverSilhouetteSvg('penguin', 'diver-svg-sm')} Emperor Penguin (Antarctic Fast Ice • 565 m)</strong>
+            45% air sacs &amp; rigid lungs • Micro-bubble drag boost outruns Leopard seals &amp; rockets +2 m onto fast ice • 4s ice-shelf micro-naps.
+          </div>
         </div>
       `;
       container.appendChild(comparison);
 
       const filtered = WHALE_ADAPTATIONS.filter((a) =>
-        filter === 'whale' || filter === 'seal' || filter === 'weddell' || filter === 'narwhal'
+        filter === 'whale' || filter === 'seal' || filter === 'weddell' || filter === 'narwhal' || filter === 'penguin'
           ? a.diver === filter
           : true
       );
@@ -1866,6 +1870,7 @@ export class OverlaysController {
         { id: 'seal', label: 'Elephant Seal' },
         { id: 'weddell', label: 'Weddell Seal' },
         { id: 'narwhal', label: 'Narwhal' },
+        { id: 'penguin', label: 'Emperor Penguin' },
       ],
     };
 

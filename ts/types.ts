@@ -4,7 +4,7 @@
  * states, contiguous bathymetry nodes, particle/coda effects, and the root `SimulationState`.
  */
 
-export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal';
+export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin';
 export type PolarRegion = 'antarctic' | 'arctic' | 'both';
 
 export type NarrationCueId =
@@ -41,6 +41,7 @@ export type NarrationCueId =
   | 'launch_seal'
   | 'launch_weddell'
   | 'launch_narwhal'
+  | 'launch_penguin'
   | 'adapt_whale_lungs'
   | 'adapt_whale_spermaceti'
   | 'adapt_whale_midnight'
@@ -51,10 +52,14 @@ export type NarrationCueId =
   | 'adapt_weddell_trill'
   | 'adapt_narwhal_sonar'
   | 'adapt_narwhal_tusk'
+  | 'adapt_penguin_vision'
+  | 'adapt_penguin_airsacs'
+  | 'adapt_penguin_hypoxia'
   | 'sleep_whale'
   | 'sleep_seal'
   | 'sleep_weddell'
   | 'sleep_narwhal'
+  | 'sleep_penguin'
   | 'hunt_colossal'
   | 'hunt_whale_pelagic'
   | 'hunt_whale_benthic'
@@ -62,10 +67,14 @@ export type NarrationCueId =
   | 'hunt_seal_benthic'
   | 'hunt_weddell_ice'
   | 'hunt_narwhal_trench'
+  | 'hunt_penguin_silverfish'
+  | 'hunt_penguin_deep'
+  | 'dodge_penguin_leopard'
   | 'return_whale'
   | 'return_seal'
   | 'return_weddell'
   | 'return_narwhal'
+  | 'return_penguin'
   | 'return_sleep';
 
 export type HoveredTarget =
@@ -152,6 +161,7 @@ export interface PreyItem {
   sealInteraction: string;
   weddellInteraction?: string;
   narwhalInteraction?: string;
+  penguinInteraction?: string;
   region?: PolarRegion;
 }
 
@@ -203,6 +213,7 @@ export interface WildlifeItem {
   sealInteraction: string;
   weddellInteraction?: string;
   narwhalInteraction?: string;
+  penguinInteraction?: string;
   region?: PolarRegion;
   episodeOnly?: RareEpisodeId;
 }
@@ -252,6 +263,11 @@ export interface HeroState {
   trillGlow?: number;
   tuskPulse?: number;
   sleepHemisphere?: 'left' | 'right';
+  plumageAirCoat?: number;
+  microBubbleBoost?: number;
+  penguinPose?: 'stand' | 'plunge' | 'swim' | 'slide';
+  penguinAirLiftPx?: number;
+  penguinEyesClosed?: boolean;
   lungVolume: number;
   heartPhase: number;
   sonarFlash: number;
@@ -911,6 +927,19 @@ export interface BathymetryNode {
   depth: number;
 }
 
+export interface PenguinLeopardDodgeState {
+  active: boolean;
+  triggered: boolean;
+  mode: 'patrol' | 'stalk' | 'chase' | 'miss';
+  x: number;
+  depth: number;
+  vx: number;
+  vDepth: number;
+  angle: number;
+  jawOpen: number;
+  timer: number;
+}
+
 export interface SimulationState {
   diver: DiverSpecies;
   time: number;
@@ -953,6 +982,7 @@ export interface SimulationState {
   particles: Particle[];
   popups: PopupCallout[];
   activeSpotlight: PhenomenonSpotlight | null;
+  penguinLeopardDodge?: PenguinLeopardDodgeState | null;
 }
 
 export interface TripPlan {

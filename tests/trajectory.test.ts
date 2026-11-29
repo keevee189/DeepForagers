@@ -169,7 +169,7 @@ function runDiveTrajectory(
 }
 
 describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
-  it('completes all 4 divers x all 3 modes cleanly at 60 FPS (dt=1/60) and 2x step (dt=0.05) with zero teleports or floor penetrations', () => {
+  it('completes all 5 divers x all 3 modes cleanly at 60 FPS (dt=1/60) and 2x step (dt=0.05) with zero teleports or floor penetrations', () => {
     const modes: ReadonlyArray<'typical' | 'deep' | 'sleep'> = ['typical', 'deep', 'sleep'];
     const dts = [1 / 60, 0.05] as const;
 

@@ -206,9 +206,13 @@ export function buildSystemInstruction(
   if (snapshot.xrayMode && diverSpec) {
     const stores = diverSpec.oxygenStores;
     lines.push(
-      `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% Lungs`
+      `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% ${snapshot.activeDiver === 'penguin' ? 'Rigid Lungs & Air Sacs' : 'Lungs'}`
     );
-    if (snapshot.currentDepthMeters >= diverSpec.negativeBuoyancyThresholdM) {
+    if (snapshot.activeDiver === 'penguin') {
+      lines.push(
+        `- Avian Deep-Diving Physics: Inhales before plunging; compressible air sacs + rigid lungs (45% O₂), crimson pectoral flight keel (25% O₂), flattened-cornea underwater vision, ~15 bpm bradycardia down to ~12 mmHg O₂, 4-second ice-shelf micro-naps, and a compressed plumage air-coat flushed into drag-cutting micro-bubbles at ~45 m to outrun Leopard seals and rocket +2 m onto fast ice.`
+      );
+    } else if (snapshot.currentDepthMeters >= diverSpec.negativeBuoyancyThresholdM) {
       lines.push(
         `- Alveolar Collapse Shield: Alveoli collapsed flat past ${diverSpec.negativeBuoyancyThresholdM} m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)`
       );
@@ -420,6 +424,20 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   const id = snapshot.entityId.toLowerCase();
 
   if (snapshot.entityKind === 'prey') {
+    if (id === 'antarctic_krill') {
+      return [
+        'Why is Antarctic krill called the super-fuel of the Southern Ocean?',
+        'How does an Emperor penguin catch so many krill so fast?',
+        'How big can an Antarctic krill swarm get?',
+      ];
+    }
+    if (id === 'antarctic_lanternfish') {
+      return [
+        'Why do lanternfish glow on their bellies down at 500 m?',
+        'How can an Emperor penguin spot them in dim twilight?',
+        'Why do lanternfish swim up toward the surface every night?',
+      ];
+    }
     if (id.includes('squid')) {
       return [
         'Compare this squid to a school bus!',

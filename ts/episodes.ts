@@ -3127,6 +3127,7 @@ export const EXPERIENCE_CYCLE_ORDER: readonly ExperienceCycleItem[] = [
   { kind: 'diver', diver: 'seal' },
   { kind: 'diver', diver: 'weddell' },
   { kind: 'diver', diver: 'narwhal' },
+  { kind: 'diver', diver: 'penguin' },
   { kind: 'episode', episode: 'brinicle' },
   { kind: 'episode', episode: 'hydrothermal' },
   { kind: 'episode', episode: 'whalefall' },

@@ -614,9 +614,9 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
   });
 
   it('has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
-    assert.equal(PREY_CATALOG.length, 10);
+    assert.equal(PREY_CATALOG.length, 12);
     assert.equal(WILDLIFE_CATALOG.length, 29);
-    assert.equal(WHALE_ADAPTATIONS.length, 26);
+    assert.equal(WHALE_ADAPTATIONS.length, 31);
     assert.equal(DESCENT_MILESTONES.length, 7);
     assert.equal(SEAL_DESCENT_MILESTONES.length, 6);
     assert.equal(WEDDELL_DESCENT_MILESTONES.length, 4);
@@ -655,6 +655,7 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
     assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'seal'));
     assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'weddell'));
     assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'narwhal'));
+    assert.ok(WHALE_ADAPTATIONS.some((a) => a.diver === 'penguin'));
 
     // Ensure wildlife spans Sunlight, Twilight, and Midnight zones
     assert.ok(WILDLIFE_CATALOG.some((w) => w.maxDepth <= 200));
@@ -2032,11 +2033,12 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
   it('guarantees strict belly clearance over 3-point terrain crests and smooth final suction lunge for all divers', () => {
     const pxPerMeter = 4.5;
     const baseFloor = 914;
-    const divers: ReadonlyArray<readonly ['whale' | 'seal' | 'weddell' | 'narwhal', number]> = [
+    const divers: ReadonlyArray<readonly ['whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin', number]> = [
       ['whale', 1.08],
       ['seal', 0.96],
       ['weddell', 0.94],
       ['narwhal', 1.0],
+      ['penguin', 0.96],
     ];
 
     for (const [diver, scale] of divers) {
@@ -2339,9 +2341,10 @@ describe('Benthic Seafloor Contour, Prey Locomotion & Diver Clearance Physics', 
     assert.equal(getDiverMouthOffset('seal'), 76);
     assert.equal(getDiverMouthOffset('whale'), 102);
     assert.equal(getDiverMouthOffset('narwhal'), 145);
+    assert.equal(getDiverMouthOffset('penguin'), 66);
 
     // Species- and pole-accurate catch-complete story text
-    for (const diver of ['whale', 'seal', 'weddell', 'narwhal'] as const) {
+    for (const diver of ['whale', 'seal', 'weddell', 'narwhal', 'penguin'] as const) {
       const more = getCatchCompleteStoryText(diver, true);
       const final = getCatchCompleteStoryText(diver, false);
       assert.ok(more.length > 30 && final.length > 30);
@@ -2899,15 +2902,16 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
   const VW = 1280;
   const VH = 800;
 
-  it('matches computeHeroScreenPosition across all 4 divers and rotated orientations', () => {
-    const radii: Record<'whale' | 'seal' | 'weddell' | 'narwhal', readonly [number, number]> = {
+  it('matches computeHeroScreenPosition across all 5 divers and rotated orientations', () => {
+    const radii: Record<'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin', readonly [number, number]> = {
       whale: [126, 48],
       seal: [86, 38],
       weddell: [78, 38],
       narwhal: [120, 48],
+      penguin: [66, 34],
     };
 
-    for (const diver of ['whale', 'seal', 'weddell', 'narwhal'] as const) {
+    for (const diver of ['whale', 'seal', 'weddell', 'narwhal', 'penguin'] as const) {
       const angle = 0.65;
       const state = makeHitTestState({
         diver,
@@ -3139,7 +3143,7 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
 
 describe('DiverSpec Registry (ts/divers.ts)', () => {
   it('defines exhaustive specs for every diver in DIVER_ORDER with valid envelopes and narration cues', () => {
-    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal']);
+    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal', 'penguin']);
     assert.equal(VALID_DIVER_SPECIES.size, DIVER_ORDER.length);
 
     for (const id of DIVER_ORDER) {
@@ -3882,12 +3886,12 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(rtReset.physiologySpotlightPool?.size, 6);
   });
 
-  it('cycles seamlessly across all 11 experiences (4 Hero Hunters -> 7 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
+  it('cycles seamlessly across all 12 experiences (5 Hero Hunters -> 7 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
     const visited: string[] = [];
-    let activeDiver: 'whale' | 'seal' | 'weddell' | 'narwhal' = 'whale';
+    let activeDiver: 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' = 'whale';
     let activeEpisode: RareEpisodeId | null = null;
 
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 12; i++) {
       const next = getNextExperienceInCycle(activeDiver, activeEpisode);
       if (next.kind === 'diver') {
         visited.push(next.diver);
@@ -3903,6 +3907,7 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
       'seal',
       'weddell',
       'narwhal',
+      'penguin',
       'brinicle',
       'hydrothermal',
       'whalefall',
@@ -4155,5 +4160,115 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
       Math.abs(carcass.depthM - ep.haloclineDepthM) < 1.0,
       `Expected bounced carcass to float near halocline (${ep.haloclineDepthM} m), got ${carcass.depthM} m`
     );
+  });
+});
+
+describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
+  it('configures avian 45/30/25 O₂ stores, flattened-cornea vision, and authentic Antarctic prey pools', () => {
+    const spec = DIVER_SPECS.penguin;
+    assert.equal(spec.region, 'antarctic');
+    assert.equal(spec.hasFastIceCeiling, true);
+    assert.equal(spec.exhalesBeforeDive, false);
+    assert.equal(spec.senseLabel.icon, 'vision');
+    assert.deepEqual(
+      {
+        muscle: spec.oxygenStores.musclePct,
+        blood: spec.oxygenStores.bloodPct,
+        lung: spec.oxygenStores.lungPct,
+      },
+      { muscle: 25, blood: 30, lung: 45 }
+    );
+    assert.equal(spec.computeTargetBpm(0), 92);
+    assert.equal(spec.computeTargetBpm(460), 15);
+    assert.equal(spec.computeTargetBpm(0, { sleeping: true }), 54);
+
+    const preyIds = new Set(getPreyCatalogForDiver('penguin').map((p) => p.id));
+    assert.ok(preyIds.has('silverfish'));
+    assert.ok(preyIds.has('antarctic_krill'));
+    assert.ok(preyIds.has('glass_squid'));
+    assert.ok(preyIds.has('antarctic_lanternfish'));
+
+    const typicalTrip = pickRandomTrip('typical', 'penguin', () => 0.4);
+    assert.equal(typicalTrip.isSleepDive, false);
+    assert.ok(typicalTrip.stops.every((st) => st.depth >= 100 && st.depth <= 260));
+
+    const deepTrip = pickRandomTrip('deep', 'penguin', () => 0.4);
+    assert.equal(deepTrip.isSleepDive, false);
+    assert.ok(deepTrip.stops.some((st) => st.depth >= 480 && st.depth <= 565));
+
+    const sleepTrip = pickRandomTrip('sleep', 'penguin', () => 0.4);
+    assert.equal(sleepTrip.isSleepDive, true);
+    assert.equal(sleepTrip.sleepDepth, 0);
+  });
+
+  it('patrols Leopard Seal from start, transitions patrol -> stalk -> chase -> miss, and escapes with a giant leap + belly-slide', () => {
+    const state = createDiveTripState('penguin', 'typical', {
+      tripPlan: pickRandomTrip('typical', 'penguin', () => 0.3),
+    });
+    const initialDodge = state.penguinLeopardDodge;
+    assert.equal(initialDodge?.active, true);
+    assert.equal(initialDodge?.mode, 'patrol');
+
+    const runtime = createSimRuntime(42);
+    let sawBoostSound = false;
+    let alwaysActive = true;
+    let sawStalk = false;
+    let sawChase = false;
+    let sawMissDuringSurfacing = false;
+    let maxAirLift = 0;
+    let sawBellySlide = false;
+    let minAirCoat = 1;
+
+    for (let i = 0; i < 4000 && state.phase !== 'COMPLETE'; i++) {
+      const evs = stepSimulation(state, 0.05, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, runtime);
+      if (evs.some((e) => e.kind === 'sound' && e.sound === 'micro_bubble_boost')) sawBoostSound = true;
+      const modeNow: string | undefined = state.penguinLeopardDodge?.mode;
+      if (!state.penguinLeopardDodge?.active) alwaysActive = false;
+      if (modeNow === 'stalk') sawStalk = true;
+      if (modeNow === 'chase') sawChase = true;
+      if (state.phase === 'SURFACING' && modeNow === 'miss') {
+        sawMissDuringSurfacing = true;
+      }
+      maxAirLift = Math.max(maxAirLift, state.whale.penguinAirLiftPx ?? 0);
+      if (state.whale.penguinPose === 'slide') sawBellySlide = true;
+      if (state.whale.plumageAirCoat !== undefined) {
+        minAirCoat = Math.min(minAirCoat, state.whale.plumageAirCoat);
+      }
+    }
+
+    assert.equal(state.phase, 'COMPLETE');
+    assert.equal(alwaysActive, true);
+    assert.equal(sawStalk, true);
+    assert.equal(sawChase, true);
+    assert.equal(sawMissDuringSurfacing, true);
+    assert.equal(sawBoostSound, true);
+    assert.ok(maxAirLift > 125, `Expected giant ballistic leap > 125px, got ${maxAirLift}`);
+    assert.equal(sawBellySlide, true);
+    assert.ok(minAirCoat < 0.7, `Expected plumageAirCoat to deplete during boost, got min=${minAirCoat}`);
+  });
+
+  it('models 4-second ice-shelf micro-naps at 0 m with patrolling Leopard Seal beneath fast ice', () => {
+    const state = createDiveTripState('penguin', 'sleep');
+    const runtime = createSimRuntime(77);
+    let sawEyesClosed = false;
+    let sawEyesOpenDuringSleep = false;
+    let sawPatrolSeal = false;
+    let maxSleepDepth = 0;
+
+    for (let i = 0; i < 600 && state.phase !== 'COMPLETE'; i++) {
+      stepSimulation(state, 0.05, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, runtime);
+      maxSleepDepth = Math.max(maxSleepDepth, state.whale.depth);
+      if (state.phase === 'SLEEPING') {
+        if (state.whale.penguinEyesClosed) sawEyesClosed = true;
+        else sawEyesOpenDuringSleep = true;
+        if (state.penguinLeopardDodge?.active) sawPatrolSeal = true;
+      }
+    }
+
+    assert.equal(state.phase, 'COMPLETE');
+    assert.equal(maxSleepDepth, 0);
+    assert.equal(sawEyesClosed, true);
+    assert.equal(sawEyesOpenDuringSleep, true);
+    assert.equal(sawPatrolSeal, true);
   });
 });
