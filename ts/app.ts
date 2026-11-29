@@ -28,6 +28,7 @@ import {
 } from './narrator.js';
 import {
   EPISODE_CATALOG,
+  createBarreleyeState,
   createBrinePoolState,
   createBrinicleEpisodeState,
   createBubbleNetEpisodeState,
@@ -1293,7 +1294,8 @@ export class DeepForagersApp {
       effectiveMode === 'dvm' ||
       effectiveMode === 'bubble_net' ||
       effectiveMode === 'orca_wave_wash' ||
-      effectiveMode === 'brine_pool'
+      effectiveMode === 'brine_pool' ||
+      effectiveMode === 'barreleye_thief'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1692,6 +1694,37 @@ export class DeepForagersApp {
       s.creatures = this._spawnEpisodeWildlife('brine_pool', anchorX);
       s.sonarLabel = '165 PSU Halocline • 1,800 m';
       this.audio.playBrineSeep();
+    } else if (episodeId === 'barreleye_thief') {
+      s.seafloorDepth = null;
+      s.targetDepth = 700;
+      s.maxDepthReached = 700;
+      s.episode = createBarreleyeState(anchorX, 700);
+      s.diveTraceDepths = [666, 720];
+      s.cameraDepth = 700;
+      s.whale = {
+        x: -360,
+        depth: 700,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.4,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.4,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 92,
+        bpm: DIVER_SPECS[diver].computeTargetBpm(700),
+      };
+      s.creatures = this._spawnEpisodeWildlife('barreleye_thief', anchorX);
+      s.sonarLabel = '475 nm Skylight • 90° Up';
+      this.audio.playTwilightShimmer();
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1829,7 +1862,7 @@ export class DeepForagersApp {
       }
       pushItem('penguin', anchorX - 235, 9, 44);
       pushItem('penguin', anchorX + 245, 11, -46);
-    } else if (episodeId === 'orca_wave_wash' || episodeId === 'brine_pool') {
+    } else if (episodeId === 'orca_wave_wash' || episodeId === 'brine_pool' || episodeId === 'barreleye_thief') {
       return [];
     } else {
       // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
@@ -2091,6 +2124,42 @@ export class DeepForagersApp {
           'Golden Bathymodiolus mussels farm methane-eating bacteria in their gills, while pale squat lobsters and white shrimp graze Beggiatoa mats—stepping back whenever slow brine waves lap high!'
         );
       }
+    } else if (ep.kind === 'barreleye_thief') {
+      if (chapter === 0) {
+        this.audio.playTwilightShimmer();
+        this.hud.setStory(
+          '🔮',
+          'BARRELEYE CH 1/4 • GHOST OF THE TWILIGHT',
+          'Wait—Those Dark Dots Above Its Mouth Are Nostrils!',
+          'Hovering motionless at 700 m (71 atm), Macropinna’s real glowing emerald eyes sit sealed inside a crystal-clear fluid dome—spotted intact only after MBARI ROVs filmed it beneath drifting 10 m siphonophores!'
+        );
+      } else if (chapter === 1) {
+        this.audio.playTwilightShimmer();
+        this._addPopup(ep.preyX, ep.preyDepthM - 4, 'GREEN-LENS 475 nm FILTER! 🟢', '#34d399');
+        this.hud.setStory(
+          '🟢',
+          'BARRELEYE CH 2/4 • GREEN-LENS SILHOUETTE',
+          'Emerald Lenses Strip Out Blue Twilight Haze!',
+          'A copepod blunders into a ghostly filament, firing a violet snare ripple. Looking straight up at 90°, the barreleye’s green-tinted lenses block dim 475 nm blue glare so trapped prey snaps into sharp contrast!'
+        );
+      } else if (chapter === 2) {
+        this.audio.playBarreleyeSnatch();
+        this._addPopup(ep.fishX + 26, ep.fishDepthM - 8, 'GIMBAL LOCK 90° → 0°! 👁️', '#38e8ff');
+        this.hud.setStory(
+          '⚡',
+          'BARRELEYE CH 3/4 • THE TENTACLE HEIST',
+          'Eyes Swivel Forward 90° → 0° Behind a Glass Blast Shield!',
+          'Pitching nose-up, the barreleye rotates its tubular eyes like a camera gimbal, slips between parting filaments to snatch the copepod, and deflects stinging nematocyst sparks harmlessly off its fluid dome!'
+        );
+      } else {
+        this.audio.playTwilightShimmer();
+        this.hud.setStory(
+          '🌌',
+          'BARRELEYE CH 4/4 • LIVING OPTICAL INSTRUMENT',
+          'Clean Getaway as Eyes Reset to 90° Upward Scan!',
+          'With its stolen meal secured, the tiny thief backs out of the stinging curtain and levels horizontal—swiveling its emerald lenses back upward as the giant siphonophore drifts into the twilight.'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2326,6 +2395,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.haloclineDepthM)),
         };
       }
+      if (ep.kind === 'barreleye_thief') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · Eye ${ep.eyePitchDeg}°`,
+          depthMeters: Math.max(0, Math.round(ep.fishDepthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2387,7 +2462,9 @@ export class DeepForagersApp {
                   ? 'orca_wave_pod'
                   : s.episode.kind === 'brine_pool'
                     ? 'brine_halocline'
-                    : 'black_smoker';
+                    : s.episode.kind === 'barreleye_thief'
+                      ? 'barreleye_dome'
+                      : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -2749,6 +2826,15 @@ export class DeepForagersApp {
             case 'micro_bubble_boost':
               this.audio.playMicroBubbleBoost();
               break;
+            case 'twilight_shimmer':
+              this.audio.playTwilightShimmer();
+              break;
+            case 'barreleye_snatch':
+              this.audio.playBarreleyeSnatch();
+              break;
+            case 'nematocyst_deflect':
+              this.audio.playNematocystDeflect();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -2952,7 +3038,9 @@ export class DeepForagersApp {
                 ? '0–40 m'
                 : ep.kind === 'brine_pool'
                   ? `${ep.haloclineDepthM.toLocaleString()} m`
-                  : `${ep.seafloorDepth.toLocaleString()} m`;
+                  : ep.kind === 'barreleye_thief'
+                    ? '600–800 m'
+                    : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -2968,7 +3056,9 @@ export class DeepForagersApp {
                     : `${ep.totalPasses} Passes • Seal Escaped`
                   : ep.kind === 'brine_pool'
                     ? '165 PSU • Methane Rim'
-                    : '380°C • 241 atm';
+                    : ep.kind === 'barreleye_thief'
+                      ? '475 nm Filter • Dome Shield'
+                      : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
       this.dom.btnDiveAgain.innerHTML = `<span>Replay Episode</span>${iconHtml('play')}`;
       this.dom.btnDiveAgain.classList.remove('sleep-cta');

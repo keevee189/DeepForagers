@@ -37,6 +37,10 @@ export type NarrationCueId =
   | 'brine_pool_ch1'
   | 'brine_pool_ch2'
   | 'brine_pool_ch3'
+  | 'barreleye_thief_ch0'
+  | 'barreleye_thief_ch1'
+  | 'barreleye_thief_ch2'
+  | 'barreleye_thief_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -97,7 +101,11 @@ export type HoveredTarget =
         | 'brine_eel'
         | 'brine_mussels'
         | 'brine_seep'
-        | 'brine_predator';
+        | 'brine_predator'
+        | 'barreleye_dome'
+        | 'barreleye_eyes'
+        | 'barreleye_siphonophore'
+        | 'barreleye_prey';
     };
 
 export type RareEpisodeId =
@@ -107,7 +115,8 @@ export type RareEpisodeId =
   | 'dvm'
   | 'bubble_net'
   | 'orca_wave_wash'
-  | 'brine_pool';
+  | 'brine_pool'
+  | 'barreleye_thief';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -713,6 +722,60 @@ export interface BrinePoolState {
   phaseLabel: string;
 }
 
+export interface BarreleyeState {
+  kind: 'barreleye_thief';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  /** Baseline mesopelagic horizon depth (m, ~700 m). */
+  baseDepthM: number;
+  /** Hydrostatic pressure at 700 m (~71 atm). */
+  pressureAtm: number;
+  /** Ambient twilight-boundary temperature (°C, ~4.5°C). */
+  localTempC: number;
+  /** Remaining narrow-band 475 nm downwelling blue skylight fraction (`computeBlueAttenuation`). */
+  blueLightFraction: number;
+  /** Skylight dome-rim reveal pulse intensity (0..1, Beat 1B). */
+  domeSweep: number;
+  /** Upward emerald optical filter cone intensity (0..1, Ch 2B). */
+  scanConeAlpha: number;
+  /** Cascading bioluminescent snare alarm ripple intensity (0..1, Beat 2A). */
+  snareAlarm: number;
+  /** Nematocyst dome deflection ripple & spark intensity (0..1, Beat 3C). */
+  shieldHit: number;
+  /** Brief golden-emerald capture glint after the copepod snatch (0..1, Beat 3B). */
+  captureGlint: number;
+  /** Normalized heist approach progress (0..1, Beat 3B). */
+  strikePos: number;
+  /** Colonial siphonophore chandelier horizontal anchor (world px) & swimming-bell depth (m). */
+  siphonophoreX: number;
+  siphonophoreDepthM: number;
+  siphSpanPx: number;
+  bellCount: number;
+  snareBellIdx: number;
+  guardBellIdx: number;
+  /** Trapped twilight copepod world position & one-shot trigger flags. */
+  preyX: number;
+  preyDepthM: number;
+  preyEaten: boolean;
+  snareTriggered: boolean;
+  snatchTriggered: boolean;
+  deflectTriggered: boolean;
+  /** Barreleye world position, body pitch, and gimbal-rotated tubular eye pose. */
+  fishX: number;
+  fishDepthM: number;
+  bodyPitchRad: number;
+  eyeLocalAngleRad: number;
+  eyeWorldX: number;
+  eyeWorldDepthM: number;
+  eyePitchDeg: number;
+  bodyPitchDeg: number;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -720,7 +783,8 @@ export type EpisodeState =
   | DvmState
   | BubbleNetState
   | OrcaWaveWashState
-  | BrinePoolState;
+  | BrinePoolState
+  | BarreleyeState;
 
 export interface SonarWave {
   x: number;
@@ -851,7 +915,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'brine_oxygen_recoil'
   | 'brine_mussel_ring'
   | 'brine_rim_grazers'
-  | 'brine_methane_seep';
+  | 'brine_methane_seep'
+  // 8. Deep-Sea Barreleye Fish (12)
+  | 'barreleye_nostril_illusion'
+  | 'barreleye_glass_dome'
+  | 'barreleye_siphonophore_chandelier'
+  | 'barreleye_copepod_snare'
+  | 'barreleye_green_filter'
+  | 'barreleye_counter_illum_break'
+  | 'barreleye_gimbal_rotate'
+  | 'barreleye_tentacle_part'
+  | 'barreleye_dome_deflect'
+  | 'barreleye_smooth_escape'
+  | 'barreleye_eye_reset'
+  | 'barreleye_optical_instrument';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

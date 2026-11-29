@@ -49,6 +49,7 @@ import {
   applyBubbleNetHerding,
   computeBrineDensityExcess,
   computeWaterBoilingPoint,
+  createBarreleyeState,
   createBrinePoolState,
   createBrinicleEpisodeState,
   createBubbleNetEpisodeState,
@@ -58,6 +59,7 @@ import {
   createWhaleFallEpisodeState,
   getEpisodeHazard,
   resolveEpisodeFeatureWorldPos,
+  stepBarreleyeEpisode,
   stepBrinePoolEpisode,
   stepBrinicleEpisode,
   stepBubbleNetEpisode,
@@ -162,7 +164,10 @@ export type SimSoundId =
   | 'brine_seep'
   | 'brine_bounce'
   | 'brine_recoil'
-  | 'micro_bubble_boost';
+  | 'micro_bubble_boost'
+  | 'twilight_shimmer'
+  | 'barreleye_snatch'
+  | 'nematocyst_deflect';
 
 export type SimEvent =
   | {
@@ -695,7 +700,9 @@ export function createEpisodeTripState(
               ? createOrcaWaveWashEpisodeState(anchorX, options.rng, viewportWidth)
               : episodeId === 'brine_pool'
                 ? createBrinePoolState(anchorX, 1806)
-                : createHydrothermalEpisodeState(anchorX, 2400);
+                : episodeId === 'barreleye_thief'
+                  ? createBarreleyeState(anchorX, 700)
+                  : createHydrothermalEpisodeState(anchorX, 2400);
 
   const seafloorDepth =
     episodeId === 'brinicle'
@@ -704,7 +711,10 @@ export function createEpisodeTripState(
         ? 2200
         : episodeId === 'brine_pool'
           ? 1806
-          : episodeId === 'dvm' || episodeId === 'bubble_net' || episodeId === 'orca_wave_wash'
+          : episodeId === 'dvm' ||
+              episodeId === 'bubble_net' ||
+              episodeId === 'orca_wave_wash' ||
+              episodeId === 'barreleye_thief'
             ? null
             : 2400;
   const cameraDepth =
@@ -720,19 +730,23 @@ export function createEpisodeTripState(
               ? 0
               : episodeId === 'brine_pool'
                 ? 1794
-                : 2320;
+                : episodeId === 'barreleye_thief'
+                  ? 700
+                  : 2320;
   const diveTraceDepths =
     episodeId === 'hydrothermal'
       ? [1800, 2240]
       : episodeId === 'brine_pool'
         ? [1790, 1800]
-        : episodeId === 'dvm'
-          ? [540]
-          : episodeId === 'bubble_net'
-            ? [18]
-            : episodeId === 'orca_wave_wash'
-              ? [1]
-              : [6];
+        : episodeId === 'barreleye_thief'
+          ? [666, 720]
+          : episodeId === 'dvm'
+            ? [540]
+            : episodeId === 'bubble_net'
+              ? [18]
+              : episodeId === 'orca_wave_wash'
+                ? [1]
+                : [6];
   const sonarLabel =
     episodeId === 'brinicle'
       ? 'Ice Vision'
@@ -746,7 +760,9 @@ export function createEpisodeTripState(
               ? 'Pack-Ice Scout • Spy-Hop'
               : episodeId === 'brine_pool'
                 ? '165 PSU Halocline • 1,800 m'
-                : 'No Boil (241 atm)';
+                : episodeId === 'barreleye_thief'
+                  ? '475 nm Skylight • 90° Up'
+                  : 'No Boil (241 atm)';
 
   const hero: HeroState =
     episodeId === 'brinicle'
@@ -821,10 +837,10 @@ export function createEpisodeTripState(
               oxygen: 88,
               bpm: DIVER_SPECS[diver].computeTargetBpm(540),
             }
-          : episodeId === 'bubble_net' || episodeId === 'orca_wave_wash'
+          : episodeId === 'bubble_net' || episodeId === 'orca_wave_wash' || episodeId === 'barreleye_thief'
             ? {
                 x: -360,
-                depth: episodeId === 'orca_wave_wash' ? 2 : 8,
+                depth: episodeId === 'orca_wave_wash' ? 2 : episodeId === 'barreleye_thief' ? 700 : 8,
                 angle: 0,
                 facing: 1,
                 scale: DIVER_SPECS[diver].baseScale,
@@ -841,7 +857,9 @@ export function createEpisodeTripState(
                 heartPhase: 0,
                 sonarFlash: 0,
                 oxygen: 96,
-                bpm: DIVER_SPECS[diver].computeTargetBpm(episodeId === 'orca_wave_wash' ? 2 : 8),
+                bpm: DIVER_SPECS[diver].computeTargetBpm(
+                  episodeId === 'orca_wave_wash' ? 2 : episodeId === 'barreleye_thief' ? 700 : 8
+                ),
               }
             : {
               x: anchorX - 245,
@@ -875,8 +893,24 @@ export function createEpisodeTripState(
     cameraDepth,
     pxPerMeter,
     xrayMode: options.xrayMode ?? true,
-    targetDepth: seafloorDepth ?? (episodeId === 'bubble_net' ? 55 : episodeId === 'orca_wave_wash' ? 15 : 580),
-    maxDepthReached: seafloorDepth ?? (episodeId === 'bubble_net' ? 55 : episodeId === 'orca_wave_wash' ? 15 : 580),
+    targetDepth:
+      seafloorDepth ??
+      (episodeId === 'bubble_net'
+        ? 55
+        : episodeId === 'orca_wave_wash'
+          ? 15
+          : episodeId === 'barreleye_thief'
+            ? 700
+            : 580),
+    maxDepthReached:
+      seafloorDepth ??
+      (episodeId === 'bubble_net'
+        ? 55
+        : episodeId === 'orca_wave_wash'
+          ? 15
+          : episodeId === 'barreleye_thief'
+            ? 700
+            : 580),
     seafloorDepth,
     bathymetry: null,
     huntDuration: 6.5,
@@ -1281,6 +1315,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'brine_pool', chapter: 3, minElapsedSec: 73.0, featureKey: 'brine_mussel_ring', badgeText: 'Bathymodiolus Methane Reef', xrayOffBadgeText: 'Mussel Symbiosis • Press X', accent: '#34d399', radiusPx: 92 },
   { episode: 'brine_pool', chapter: 3, minElapsedSec: 79.8, featureKey: 'brine_rim_grazers', badgeText: 'Rim Crabs & Beggiatoa Mats', accent: '#fde68a', radiusPx: 86 },
   { episode: 'brine_pool', chapter: 3, minElapsedSec: 86.6, featureKey: 'brine_methane_seep', badgeText: 'Rising CH₄ Cold-Seep Plume', accent: '#7dd3fc', radiusPx: 88 },
+  // 8. Deep-Sea Barreleye Fish — "The Glass-Domed Thief" (12)
+  { episode: 'barreleye_thief', chapter: 0, minElapsedSec: 2.2, featureKey: 'barreleye_nostril_illusion', badgeText: 'Nostrils (Not Eyes!)', accent: '#fbbf24', radiusPx: 66 },
+  { episode: 'barreleye_thief', chapter: 0, minElapsedSec: 10.6, featureKey: 'barreleye_glass_dome', badgeText: 'Fluid-Filled Glass Skull Dome', accent: '#38e8ff', radiusPx: 82 },
+  { episode: 'barreleye_thief', chapter: 0, minElapsedSec: 17.5, featureKey: 'barreleye_siphonophore_chandelier', badgeText: '10 m Siphonophore Chandelier', accent: '#c084fc', radiusPx: 98 },
+  { episode: 'barreleye_thief', chapter: 1, minElapsedSec: 25.5, featureKey: 'barreleye_copepod_snare', badgeText: 'Snared Copepod • Alarm Wave', accent: '#f472b6', radiusPx: 74 },
+  { episode: 'barreleye_thief', chapter: 1, minElapsedSec: 34.8, featureKey: 'barreleye_green_filter', badgeText: 'Emerald 475 nm Blue Filter', xrayOffBadgeText: '475 nm Lens Filter • Press X', accent: '#34d399', radiusPx: 90 },
+  { episode: 'barreleye_thief', chapter: 1, minElapsedSec: 41.5, featureKey: 'barreleye_counter_illum_break', badgeText: 'Counter-Illumination Exposed!', accent: '#6ee7b7', radiusPx: 76 },
+  { episode: 'barreleye_thief', chapter: 2, minElapsedSec: 49.2, featureKey: 'barreleye_gimbal_rotate', badgeText: 'Gimbal Eye-Lock: 90° → 0°', xrayOffBadgeText: 'Gimbal Optic Stalks • Press X', accent: '#34d399', radiusPx: 84 },
+  { episode: 'barreleye_thief', chapter: 2, minElapsedSec: 56.8, featureKey: 'barreleye_tentacle_part', badgeText: 'Heist Between Stinging Tentacles', accent: '#a7f3d0', radiusPx: 84 },
+  { episode: 'barreleye_thief', chapter: 2, minElapsedSec: 64.2, featureKey: 'barreleye_dome_deflect', badgeText: 'Nematocysts Deflected Off Dome!', accent: '#f472b6', radiusPx: 88 },
+  { episode: 'barreleye_thief', chapter: 3, minElapsedSec: 73.2, featureKey: 'barreleye_smooth_escape', badgeText: 'Clean Getaway Below Curtain', accent: '#7dd3fc', radiusPx: 84 },
+  { episode: 'barreleye_thief', chapter: 3, minElapsedSec: 78.0, featureKey: 'barreleye_eye_reset', badgeText: 'Eyes Reset to 90° Upward Scan', accent: '#38e8ff', radiusPx: 80 },
+  { episode: 'barreleye_thief', chapter: 3, minElapsedSec: 85.2, featureKey: 'barreleye_optical_instrument', badgeText: 'Living Optical Instrument', xrayOffBadgeText: 'Emerald Lens Inset • Press X', accent: '#34d399', radiusPx: 90 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -1621,6 +1668,50 @@ function updateEpisode(
         emitSparkles(s, pxPerMeter, ep.anchorX + sh.x - 36, ep.haloclineDepthM, '#6ee7b7', 14, rng);
         addPopup(s, ep.anchorX + sh.x, ep.haloclineDepthM - 6, 'TAIL GRAZED BRINE • AMPULLAE JOLT! 🦈⚡', '#6ee7b7');
       }
+    }
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'barreleye_thief') {
+    const res = stepBarreleyeEpisode(ep, dt);
+
+    // Park unused Hero Diver offscreen while keeping depth telemetry aligned to the Barreleye
+    w.x = -360;
+    w.depth = ep.fishDepthM;
+    w.angle = 0;
+    w.swimFreq = 1.4;
+
+    runtime.episodeAudioTimer -= dt;
+    if (runtime.episodeAudioTimer <= 0) {
+      events.push({ kind: 'sound', sound: 'twilight_shimmer' });
+      runtime.episodeAudioTimer = 9.0 + rng() * 3.0;
+    }
+
+    if (res.snareEvent) {
+      events.push({ kind: 'sound', sound: 'twilight_shimmer' });
+      emitSparkles(s, pxPerMeter, ep.preyX, ep.preyDepthM, '#f472b6', 14, rng);
+    }
+    if (res.snatchEvent) {
+      events.push({ kind: 'sound', sound: 'barreleye_snatch' });
+      emitSparkles(s, pxPerMeter, ep.preyX, ep.preyDepthM, '#34d399', 16, rng);
+      addPopup(s, ep.preyX, ep.preyDepthM - 4, 'STOLEN COPEPOD! 🔮', '#34d399');
+    }
+    if (res.deflectEvent) {
+      events.push({ kind: 'sound', sound: 'nematocyst_deflect' });
+      emitSparkles(s, pxPerMeter, ep.fishX + 28, ep.fishDepthM - 8, '#f472b6', 18, rng);
+      addPopup(s, ep.fishX + 28, ep.fishDepthM - 10, 'NEMATOCYST STINGS DEFLECTED! 🛡️⚡', '#f472b6');
     }
 
     s.sonarLabel = ep.phaseLabel;
@@ -4674,7 +4765,9 @@ export function stepSimulation(
               ? 0
               : state.episode.kind === 'brine_pool'
                 ? state.episode.haloclineDepthM - 6
-                : Math.min(2360, Math.max(2280, w.depth + 14))
+                : state.episode.kind === 'barreleye_thief'
+                  ? state.episode.baseDepthM
+                  : Math.min(2360, Math.max(2280, w.depth + 14))
     : Math.max(0, w.depth);
   state.cameraDepth += (targetCam - state.cameraDepth) * Math.min(1, dt * 4.5);
 

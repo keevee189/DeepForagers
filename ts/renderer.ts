@@ -44,6 +44,7 @@ import {
   type CreatureRenderContext,
 } from './render/creatures.js';
 import {
+  drawBarreleyeEpisode,
   drawBrinePoolEpisode,
   drawBrinicleEpisode,
   drawBubbleNetEpisode,
@@ -88,7 +89,11 @@ export type PortraitTarget =
         | 'brine_eel'
         | 'brine_mussels'
         | 'brine_seep'
-        | 'brine_predator';
+        | 'brine_predator'
+        | 'barreleye_dome'
+        | 'barreleye_eyes'
+        | 'barreleye_siphonophore'
+        | 'barreleye_prey';
     };
 
 interface Snowflake {
@@ -434,6 +439,45 @@ export function hitTestScene(
       cy <= haloclineY + 145
     ) {
       return { kind: 'episode_feature', featureId: 'brine_halocline' };
+    }
+  } else if (state.episode?.kind === 'barreleye_thief') {
+    const ep = state.episode;
+    const fishSx = ep.fishX - state.cameraX;
+    const fishSy = depthToScreenY(ep.fishDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    const eyeSx = ep.eyeWorldX - state.cameraX;
+    const eyeSy = depthToScreenY(ep.eyeWorldDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    const preySx = ep.preyX - state.cameraX;
+    const preySy = depthToScreenY(ep.preyDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    const siphSx = ep.siphonophoreX - state.cameraX;
+    const siphSy = depthToScreenY(ep.siphonophoreDepthM, cameraDepth, pxPerMeter, viewportHeight);
+
+    // 1. Rotating Emerald Tubular Eyes (highest priority inside transparent dome)
+    if (Math.hypot(cx - eyeSx, cy - eyeSy) <= 26) {
+      return { kind: 'episode_feature', featureId: 'barreleye_eyes' };
+    }
+    // 2. Transparent Fluid-Filled Skull Dome & Barreleye Body (rotated into fish local frame)
+    const dx = cx - fishSx;
+    const dy = cy - fishSy;
+    const cos = Math.cos(-ep.bodyPitchRad);
+    const sin = Math.sin(-ep.bodyPitchRad);
+    const localX = dx * cos - dy * sin;
+    const localY = dx * sin + dy * cos;
+    if (localX >= -145 && localX <= 86 && localY >= -60 && localY <= 40) {
+      return { kind: 'episode_feature', featureId: 'barreleye_dome' };
+    }
+    // 3. Snared Twilight Copepod
+    if (!ep.preyEaten && Math.hypot(cx - preySx, cy - preySy) <= 28) {
+      return { kind: 'episode_feature', featureId: 'barreleye_prey' };
+    }
+    // 4. 10 m Colonial Siphonophore Chandelier & Stinging Curtain
+    const siphStartX = siphSx - ep.siphSpanPx * 0.5;
+    if (
+      cx >= siphStartX - 10 &&
+      cx <= siphStartX + ep.siphSpanPx + 10 &&
+      cy >= siphSy - 30 &&
+      cy <= siphSy + 145
+    ) {
+      return { kind: 'episode_feature', featureId: 'barreleye_siphonophore' };
     }
   }
 
@@ -916,6 +960,20 @@ export class OceanRenderer {
       );
     } else if (state.episode?.kind === 'brine_pool') {
       drawBrinePoolEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
+      );
+    } else if (state.episode?.kind === 'barreleye_thief') {
+      drawBarreleyeEpisode(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -2642,6 +2700,64 @@ export class OceanRenderer {
         ctx.arc(bx, by, br, 0, Math.PI * 2);
         ctx.stroke();
       }
+    } else if (target.featureId === 'barreleye_dome' || target.featureId === 'barreleye_eyes') {
+      // Barreleye miniature portrait: dark twilight fish, transparent fluid dome & glowing emerald tubular eyes
+      ctx.save();
+      ctx.translate(cssW * 0.44, cssH * 0.56);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(-8, 4, 24, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(56, 232, 255, 0.2)';
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(8, -4, 16, 13, 0, Math.PI, Math.PI * 2.1);
+      ctx.lineTo(22, 4);
+      ctx.lineTo(-8, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(4, -10, 8, 10);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.beginPath();
+      ctx.ellipse(8, -11, 5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(19, 3, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (target.featureId === 'barreleye_siphonophore') {
+      // Colonial siphonophore miniature portrait: violet bells + trailing stinging filaments
+      for (let i = 0; i < 6; i++) {
+        const bx = 18 + i * 13;
+        const by = 22 + Math.sin(i * 0.9) * 4;
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.65)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx - 3, by + 18, bx + 2, by + 34);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.68)';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 5.5, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (target.featureId === 'barreleye_prey') {
+      // Twilight copepod miniature portrait
+      const pg = ctx.createRadialGradient(cssW * 0.5, cssH * 0.5, 2, cssW * 0.5, cssH * 0.5, 22);
+      pg.addColorStop(0, 'rgba(110, 231, 183, 0.95)');
+      pg.addColorStop(1, 'rgba(110, 231, 183, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(cssW * 0.5, cssH * 0.5, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ecfdf5';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.5, cssH * 0.5, 8, 4, -0.2, 0, Math.PI * 2);
+      ctx.fill();
     } else if (target.featureId === 'whalefall_reef') {
       // Abyssal Whale Fall Reef: pale ivory ribs, skull, crimson Osedax plumes & golden sulfide shimmer
       ctx.fillStyle = '#0f172a';

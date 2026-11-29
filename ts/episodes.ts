@@ -6,6 +6,7 @@
 
 import { DIVER_SPECS } from './divers.js';
 import type {
+  BarreleyeState,
   BrineEelAgent,
   BrineFloater,
   BrineMethaneBubble,
@@ -208,6 +209,33 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Click the Halocline Frontier, Cutthroat Eels, Bathymodiolus Mussel Rim, or Methane Seep—or toggle X-Ray (X) to inspect the 165 PSU density barrier, eel osmotic shock, and methanotrophic gill symbiosis!',
     },
   },
+  barreleye_thief: {
+    id: 'barreleye_thief',
+    title: 'Deep-Sea Barreleye Fish — The Glass-Domed Thief',
+    shortTitle: 'Barreleye',
+    emoji: '🔮',
+    depthLabel: '600–800 m',
+    durationLabel: '~96 s',
+    accentColor: '#34d399',
+    recommendedDiver: 'whale',
+    chapters: [
+      'Ghost of the Twilight',
+      'Green-Lens Silhouette',
+      'The Tentacle Heist',
+      'Living Optical Instrument',
+    ],
+    chapterBoundariesSec: [24, 48, 72],
+    scienceHook:
+      'Emerald tubular eyes rotate 90° → 0° inside a transparent fluid-filled skull dome, filtering 475 nm blue skylight to steal prey from a 10 m venomous siphonophore!',
+    featureFact: {
+      emoji: '🔮',
+      name: 'Deep-Sea Barreleye Fish (Macropinna microstoma)',
+      depthLabel: 'Mesopelagic Twilight Boundary • 600–800 m (71 atm)',
+      desc: 'Those two dark spots above the barreleye’s mouth are nostrils—its real glowing emerald eyes rotate inside a crystal-clear, fluid-filled head dome! Green-tinted lenses strip away dim 475 nm blue skylight glare so prey trapped in giant colonial siphonophores pop into sharp silhouette.',
+      interaction:
+        'Click the Transparent Fluid Dome, Rotating Emerald Eyes, Siphonophore Chandelier, or Copepod Prey—or toggle X-Ray (X) to see the live "Through the Emerald Lens" optical filter inset!',
+    },
+  },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
@@ -283,6 +311,38 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     desc: 'Deep-sea sleeper/sixgill sharks and abyssal squids cruise overhead, drawn by the dense mussel-rim buffet—but strictly avoid crossing into the 165 PSU anoxic lake! If a squid dips its long feeding tentacles (literally its "head-foot"!) or a shark grazes its fin tip into the sulfide-laced brine, instant osmotic and sensory shock sends them rocketing back to safety.',
     interaction:
       'Watch the shark bank sharply in Ch 1 and the curious squid get the shock of its life in Ch 2—or toggle X-Ray (X) to see the crimson sensory-jolt pulse!',
+  },
+  barreleye_dome: {
+    emoji: '🫧',
+    name: 'Transparent Fluid-Filled Skull Dome',
+    depthLabel: 'Twilight Boundary • 600–800 m (71 atm)',
+    desc: 'For 70 years after its 1939 discovery, trawl nets shredded this fragile refractive head shield before anyone ever saw it intact—until MBARI ROVs filmed a living barreleye in 2004–2009! Sealed in clear fluid, the dome lets the fish’s eyes swivel freely while deflecting venomous siphonophore stings.',
+    interaction:
+      'Watch recoiling nematocyst sparks bounce harmlessly off the dome’s outer meniscus in Chapter 3 while the emerald eyes stay protected inside!',
+  },
+  barreleye_eyes: {
+    emoji: '👁️',
+    name: 'Gimbal-Rotating Emerald Tubular Eyes',
+    depthLabel: '475 nm Optical Filter • 90° Up → 0° Forward',
+    desc: 'Those dark dots above the tiny mouth are nostrils! The real eyes are twin emerald-green tubular barrels packed with sensitive rod cells and green-pigmented lenses that filter out dim 475 nm downwelling blue glare—breaking counter-illumination camouflage and swiveling 90° → 0° on a biological gimbal.',
+    interaction:
+      'Toggle X-Ray (X) to inspect the internal brain, pivoting optic stalks, dashed FOV cones, and the live "Through the Emerald Lens" split contrast inset!',
+  },
+  barreleye_siphonophore: {
+    emoji: '🎐',
+    name: '10 m Colonial Siphonophore Chandelier',
+    depthLabel: 'Mesopelagic Drift • 600–800 m',
+    desc: 'Not a single jellyfish, a giant siphonophore (Apolemia / Praya) is a superorganism of hundreds of specialized zooid clones linked along one pulsing stem—firing coordinated swimming-bell jets while trailing a deadly curtain of venomous nematocyst filaments.',
+    interaction:
+      'Keep your eyes on the ghostly bells: when a copepod blunders into a filament in Ch 2, a violet-pink bioluminescent snare ripple cascades down the curtain!',
+  },
+  barreleye_prey: {
+    emoji: '🦐',
+    name: 'Snared Twilight Crustacean (Copepod)',
+    depthLabel: 'Siphonophore Curtain • 688–695 m',
+    desc: 'Small twilight copepods and crustaceans drift blindly into invisible siphonophore filaments and get reeled slowly upward toward digestive zooids—unless a kleptoparasitic barreleye spots their glowing silhouette first!',
+    interaction:
+      'Compare how dim the trapped copepod looks in 475 nm blue haze versus how brightly it pops inside the green-lens filter cone and X-Ray lens inset!',
   },
 };
 
@@ -408,6 +468,15 @@ export function computeHaloclineWaveOffsetPx(
   const primary = Math.sin(dxFromCenterPx * 0.022 - wavePhase);
   const secondary = 0.45 * Math.sin(dxFromCenterPx * 0.047 + wavePhase * 0.72 + 1.1);
   return Number((envelope * amp * (primary + secondary)).toFixed(2));
+}
+
+/**
+ * Exponential Beer-Lambert attenuation of narrow-band 475 nm downwelling blue skylight
+ * with depth (m), showing why <10⁻⁸ of surface light reaches the 700 m twilight boundary.
+ */
+export function computeBlueAttenuation(depthM: number): number {
+  const d = Math.max(0, depthM);
+  return Math.max(1e-12, Math.exp(-0.026 * d));
 }
 
 // ==================== EPISODE STATE FACTORIES & STEPPERS ====================
@@ -1904,7 +1973,12 @@ export function stepOrcaWaveWashEpisode(
 
 /** Returns the active physical obstacle corridor for wildlife avoidance during an episode. */
 export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
-  if (ep.kind === 'dvm' || ep.kind === 'bubble_net' || ep.kind === 'orca_wave_wash') {
+  if (
+    ep.kind === 'dvm' ||
+    ep.kind === 'bubble_net' ||
+    ep.kind === 'orca_wave_wash' ||
+    ep.kind === 'barreleye_thief'
+  ) {
     return null;
   }
   if (ep.kind === 'brinicle') {
@@ -2697,7 +2771,218 @@ export function stepBrinePoolEpisode(
   return { chapterChanged, chapter, bounceEvent, eelPlungeEvent, eelRecoilEvent, predatorShockEvent };
 }
 
-/** Canonical list of all 84 Rare Episode spotlight feature keys (12 per episode, 3 per chapter). */
+function smoothRange(a: number, b: number, x: number): number {
+  if (b <= a) return x >= a ? 1 : 0;
+  return smoothstep01((x - a) / (b - a));
+}
+
+function lerpNum(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+/**
+ * Initializes Episode 8: Deep-Sea Barreleye Fish ("The Glass-Domed Thief")
+ * anchored at `anchorX` in the 600–800 m twilight-midnight boundary.
+ */
+export function createBarreleyeState(anchorX: number, baseDepthM = 700): BarreleyeState {
+  const state: BarreleyeState = {
+    kind: 'barreleye_thief',
+    elapsed: 0,
+    duration: 96,
+    chapter: 0,
+    completed: false,
+    anchorX,
+    lastChapterAnnounced: -1,
+    baseDepthM,
+    pressureAtm: Math.round(1 + baseDepthM / 10),
+    localTempC: 4.5,
+    blueLightFraction: computeBlueAttenuation(baseDepthM + 20),
+    domeSweep: 0,
+    scanConeAlpha: 0,
+    snareAlarm: 0,
+    shieldHit: 0,
+    captureGlint: 0,
+    strikePos: 0,
+    siphonophoreX: anchorX + 540,
+    siphonophoreDepthM: baseDepthM - 34,
+    siphSpanPx: 560,
+    bellCount: 20,
+    snareBellIdx: 11,
+    guardBellIdx: 9,
+    preyX: anchorX + 165,
+    preyDepthM: baseDepthM - 5,
+    preyEaten: false,
+    snareTriggered: false,
+    snatchTriggered: false,
+    deflectTriggered: false,
+    fishX: anchorX - 54,
+    fishDepthM: baseDepthM + 20,
+    bodyPitchRad: 0,
+    eyeLocalAngleRad: -Math.PI * 0.5,
+    eyeWorldX: anchorX - 24,
+    eyeWorldDepthM: baseDepthM + 18,
+    eyePitchDeg: 90,
+    bodyPitchDeg: 0,
+    phaseLabel: '475 nm Skylight • 90° Up',
+  };
+  stepBarreleyeEpisode(state, 0);
+  return state;
+}
+
+/**
+ * Advances Episode 8 across its 4 chapters & harmonized 4-WOW sub-beats:
+ *   - Ch 1 (0–24 s): Nostril misdirection -> 475 nm dome reveal -> siphonophore chandelier arrival
+ *   - Ch 2 (24–48 s): Copepod snare ripple -> green-lens 475 nm silhouette filter cone
+ *   - Ch 3 (48–72 s): Gimbal lock (90° -> 0°) -> parting-tentacle snatch -> nematocyst dome deflection
+ *   - Ch 4 (72–96 s): Clean exit & reset (0° -> 90° upward scan)
+ */
+export function stepBarreleyeEpisode(
+  ep: BarreleyeState,
+  dt: number
+): {
+  chapterChanged: boolean;
+  chapter: 0 | 1 | 2 | 3;
+  snareEvent: boolean;
+  snatchEvent: boolean;
+  deflectEvent: boolean;
+  completed: boolean;
+} {
+  const prevChapter = ep.chapter;
+  const safeDt = Math.max(0, dt);
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + safeDt);
+  const t = ep.elapsed;
+
+  const newChapter: 0 | 1 | 2 | 3 = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+  ep.chapter = newChapter;
+  const chapterChanged = newChapter !== prevChapter;
+  if (t >= ep.duration - 1e-6) {
+    ep.elapsed = ep.duration;
+    ep.completed = true;
+  }
+
+  const pxPerM = 4.5;
+  // Siphonophore chandelier enters Beat 1C (14..24 s), lingers Ch 2–3, drifts left Ch 4 (76..95 s)
+  const enterT = smoothRange(14, 24, t);
+  const exitT = smoothRange(76, 95, t);
+  ep.siphonophoreX =
+    lerpNum(ep.anchorX + 540, ep.anchorX + 10, enterT) - exitT * 980;
+  ep.siphonophoreDepthM = ep.baseDepthM - 34 + (Math.sin(t * 0.7) * 7) / pxPerM;
+
+  const siphStartX = ep.siphonophoreX - ep.siphSpanPx * 0.5;
+  const snareFrac = ep.snareBellIdx / (ep.bellCount - 1);
+  const snareBellX = siphStartX + snareFrac * ep.siphSpanPx;
+  const snareBellDepthM =
+    ep.siphonophoreDepthM + (Math.sin(snareFrac * 4.6 + t * 0.85) * 14) / pxPerM;
+
+  // Copepod drift -> snare -> reel upward -> snatched at t = 60.5 s
+  const snareT = smoothRange(24, 28, t);
+  const reelT = smoothRange(28, 34, t);
+  const preyStartX = snareBellX + 115;
+  const preyStartDepthM = snareBellDepthM + 132 / pxPerM;
+  const preyHookX = snareBellX + Math.sin(t * 1.4) * 5;
+  const preyHookDepthM =
+    snareBellDepthM + (lerpNum(128, 96, reelT) + Math.sin(t * 2.1) * 3) / pxPerM;
+
+  ep.preyX = lerpNum(preyStartX, preyHookX, snareT);
+  ep.preyDepthM = lerpNum(preyStartDepthM, preyHookDepthM, snareT);
+
+  let snareEvent = false;
+  if (!ep.snareTriggered && t >= 25.5) {
+    ep.snareTriggered = true;
+    snareEvent = true;
+  }
+
+  let snatchEvent = false;
+  if (!ep.snatchTriggered && t >= 60.5) {
+    ep.snatchTriggered = true;
+    ep.preyEaten = true;
+    snatchEvent = true;
+  }
+
+  let deflectEvent = false;
+  if (!ep.deflectTriggered && t >= 64.5) {
+    ep.deflectTriggered = true;
+    deflectEvent = true;
+  }
+
+  // Barreleye hover -> approach & heist -> smooth return
+  const hoverX = ep.anchorX - 54;
+  const hoverDepthM = ep.baseDepthM + 20 + (Math.sin(t * 1.15) * 6) / pxPerM;
+  ep.strikePos = smoothRange(55.5, 60.2, t) * (1 - smoothRange(62.5, 76, t));
+  const strikeX = preyHookX - 58;
+  const strikeDepthM = preyHookDepthM + 12.5;
+  ep.fishX = lerpNum(hoverX, strikeX, ep.strikePos);
+  ep.fishDepthM = lerpNum(hoverDepthM, strikeDepthM, ep.strikePos);
+
+  // Body pitches nose-up during Ch 3 heist (48.5..55.5 s), levels in Ch 4 (72.5..81.5 s)
+  const pitchUp = smoothRange(48.5, 55.5, t) * (1 - smoothRange(72.5, 81.5, t));
+  ep.bodyPitchRad = -0.73 * pitchUp;
+  ep.bodyPitchDeg = Math.round((-ep.bodyPitchRad * 180) / Math.PI);
+
+  // Gimbal eye lock: stays ~90° upward in Ch 1-2, counter-rotates 90° -> 0° during heist, resets Ch 4
+  const eyeOffsetLocalX = 30;
+  const eyeOffsetLocalY = -10;
+  ep.eyeWorldX =
+    ep.fishX +
+    Math.cos(ep.bodyPitchRad) * eyeOffsetLocalX -
+    Math.sin(ep.bodyPitchRad) * eyeOffsetLocalY;
+  ep.eyeWorldDepthM =
+    ep.fishDepthM +
+    (Math.sin(ep.bodyPitchRad) * eyeOffsetLocalX +
+      Math.cos(ep.bodyPitchRad) * eyeOffsetLocalY) /
+      pxPerM;
+
+  const gimbalBlend = smoothRange(48.5, 55.5, t) * (1 - smoothRange(75.5, 83.5, t));
+  const trackBias = smoothRange(34, 38, t) * (1 - smoothRange(48, 52, t)) * 0.14;
+  const worldAimToPrey = Math.atan2(
+    (ep.preyDepthM - ep.eyeWorldDepthM) * pxPerM,
+    ep.preyX - ep.eyeWorldX
+  );
+  const worldGaze = lerpNum(-Math.PI * 0.5 + trackBias, worldAimToPrey, gimbalBlend);
+  ep.eyeLocalAngleRad = Math.max(-Math.PI * 0.5, Math.min(0.14, worldGaze - ep.bodyPitchRad));
+  ep.eyePitchDeg = Math.round(
+    Math.max(0, Math.min(1, -ep.eyeLocalAngleRad / (Math.PI * 0.5))) * 90
+  );
+
+  // Effect envelopes
+  ep.domeSweep = smoothRange(10, 13, t) * (1 - smoothRange(14, 16.5, t));
+  ep.scanConeAlpha = smoothRange(34, 37, t) * (1 - smoothRange(49, 53, t));
+  ep.snareAlarm = smoothRange(25, 26.5, t) * (1 - smoothRange(31.5, 34.5, t));
+  ep.shieldHit = smoothRange(64, 65.2, t) * (1 - smoothRange(68.8, 70.8, t));
+  ep.captureGlint = smoothRange(60.3, 60.7, t) * (1 - smoothRange(61.1, 62.2, t));
+  ep.blueLightFraction = computeBlueAttenuation(ep.fishDepthM);
+  ep.pressureAtm = Math.round(1 + ep.fishDepthM / 10);
+
+  ep.phaseLabel =
+    t < 10
+      ? 'Nostril Illusion • 90° Up'
+      : t < 16
+        ? '475 nm Dome Reveal'
+        : t < 24
+          ? '10 m Siphonophore Drift'
+          : t < 34
+            ? 'Copepod Snare Ripple'
+            : t < 48
+              ? 'Green-Lens 475 nm Filter'
+              : t < 56
+                ? 'Gimbal Lock • 90° → 0°'
+                : t < 64
+                  ? 'Tentacle Heist Snatch'
+                  : t < 72
+                    ? 'Dome Deflected Venom!'
+                    : '90° Upward Scan Reset';
+
+  return {
+    chapterChanged,
+    chapter: newChapter,
+    snareEvent,
+    snatchEvent,
+    deflectEvent,
+    completed: ep.completed,
+  };
+}
+
+/** Canonical list of all 96 Rare Episode spotlight feature keys (12 per episode, 3 per chapter). */
 export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
   RareEpisodeId,
   readonly EpisodeSpotlightFeatureKey[]
@@ -2799,6 +3084,20 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'brine_mussel_ring',
     'brine_rim_grazers',
     'brine_methane_seep',
+  ],
+  barreleye_thief: [
+    'barreleye_nostril_illusion',
+    'barreleye_glass_dome',
+    'barreleye_siphonophore_chandelier',
+    'barreleye_copepod_snare',
+    'barreleye_green_filter',
+    'barreleye_counter_illum_break',
+    'barreleye_gimbal_rotate',
+    'barreleye_tentacle_part',
+    'barreleye_dome_deflect',
+    'barreleye_smooth_escape',
+    'barreleye_eye_reset',
+    'barreleye_optical_instrument',
   ],
 };
 
@@ -3114,6 +3413,31 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'barreleye_thief') {
+    switch (featureKey) {
+      case 'barreleye_nostril_illusion':
+        return { x: ep.fishX + 58, depth: ep.fishDepthM + 1, visible: true };
+      case 'barreleye_glass_dome':
+      case 'barreleye_dome_deflect':
+        return { x: ep.fishX + 26, depth: ep.fishDepthM - 7, visible: true };
+      case 'barreleye_siphonophore_chandelier':
+        return { x: ep.siphonophoreX, depth: ep.siphonophoreDepthM, visible: true };
+      case 'barreleye_copepod_snare':
+      case 'barreleye_counter_illum_break':
+        return { x: ep.preyX, depth: ep.preyDepthM, visible: true };
+      case 'barreleye_green_filter':
+      case 'barreleye_optical_instrument':
+        return { x: ep.eyeWorldX, depth: ep.eyeWorldDepthM - 10, visible: true };
+      case 'barreleye_gimbal_rotate':
+      case 'barreleye_eye_reset':
+        return { x: ep.eyeWorldX, depth: ep.eyeWorldDepthM, visible: true };
+      case 'barreleye_tentacle_part':
+        return { x: ep.fishX + 42, depth: ep.fishDepthM - 10, visible: true };
+      case 'barreleye_smooth_escape':
+        return { x: ep.fishX, depth: ep.fishDepthM, visible: true };
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -3121,7 +3445,7 @@ export type ExperienceCycleItem =
   | { kind: 'diver'; diver: DiverSpecies }
   | { kind: 'episode'; episode: RareEpisodeId };
 
-/** Ordered 10-experience cycle (`4 Hero Hunters -> 6 Rare Ocean Episodes`) used by shortcut `E`. */
+/** Ordered 13-experience cycle (`5 Hero Hunters -> 8 Rare Ocean Episodes`) used by shortcut `E`. */
 export const EXPERIENCE_CYCLE_ORDER: readonly ExperienceCycleItem[] = [
   { kind: 'diver', diver: 'whale' },
   { kind: 'diver', diver: 'seal' },
@@ -3135,6 +3459,7 @@ export const EXPERIENCE_CYCLE_ORDER: readonly ExperienceCycleItem[] = [
   { kind: 'episode', episode: 'bubble_net' },
   { kind: 'episode', episode: 'orca_wave_wash' },
   { kind: 'episode', episode: 'brine_pool' },
+  { kind: 'episode', episode: 'barreleye_thief' },
 ];
 
 /** Returns the next experience after the active diver/episode across the full 10-item loop. */
@@ -3188,10 +3513,13 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'brine_pool':
       depthM = Math.max(0, Math.round(ep.haloclineDepthM));
       break;
+    case 'barreleye_thief':
+      depthM = Math.max(0, Math.round(ep.fishDepthM));
+      break;
   }
 
   const pressureAtm =
-    ep.kind === 'hydrothermal' || ep.kind === 'brine_pool'
+    ep.kind === 'hydrothermal' || ep.kind === 'brine_pool' || ep.kind === 'barreleye_thief'
       ? Math.max(1, Math.round(ep.pressureAtm))
       : Math.max(1, Math.round(1 + depthM / 10));
 

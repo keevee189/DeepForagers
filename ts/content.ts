@@ -1326,6 +1326,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Millimeters above the lethal lake, golden Bathymodiolus mussels farm methane-eating bacteria in their gills, while pale squat lobsters and white shrimp graze bacterial mats along the thriving sunless oasis.',
     clipPath: 'audio/narration/brine_pool_ch3.wav',
   },
+  barreleye_thief_ch0: {
+    id: 'barreleye_thief_ch0',
+    priority: 'major',
+    text: 'Seven hundred meters down in the dim twilight boundary, a tiny fish hangs completely still. Those two dark spots above its mouth are not eyes—they are nostrils. Its real glowing emerald eyes sit sealed inside a crystal-clear glass dome beneath a drifting ten-meter siphonophore chandelier.',
+    clipPath: 'audio/narration/barreleye_thief_ch0.wav',
+  },
+  barreleye_thief_ch1: {
+    id: 'barreleye_thief_ch1',
+    priority: 'major',
+    text: 'A wandering copepod brushes a ghostly filament, triggering a violet alarm ripple. Below, the barreleye’s green-tinted lenses filter out dim blue skylight haze—snapping the trapped crustacean into sharp silhouette.',
+    clipPath: 'audio/narration/barreleye_thief_ch1.wav',
+  },
+  barreleye_thief_ch2: {
+    id: 'barreleye_thief_ch2',
+    priority: 'major',
+    text: 'As the fish pitches nose-up, its emerald eyes swivel forward from ninety degrees to zero like a camera gimbal—threading between venomous tentacles to snatch the stolen meal while its fluid dome deflects stinging cells harmlessly off the glass.',
+    clipPath: 'audio/narration/barreleye_thief_ch2.wav',
+  },
+  barreleye_thief_ch3: {
+    id: 'barreleye_thief_ch3',
+    priority: 'major',
+    text: 'With its stolen prize secured, the barreleye glides clear and levels out—rotating its emerald eyes smoothly back upward as the giant siphonophore drifts silently into the twilight.',
+    clipPath: 'audio/narration/barreleye_thief_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

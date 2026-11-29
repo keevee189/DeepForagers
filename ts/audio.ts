@@ -718,4 +718,73 @@ export class OceanAudio {
       releaseSec: 0.32,
     });
   }
+
+  /** Synthesizes an ethereal twilight crystalline chime chord for the Barreleye episode. */
+  public playTwilightShimmer(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const freqs = [528, 792] as const;
+    for (let i = 0; i < freqs.length; i++) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freqs[i]!, now);
+      osc.frequency.exponentialRampToValueAtTime(freqs[i]! * 1.03, now + 0.65);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(i === 0 ? 0.045 : 0.025, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+      osc.connect(gain);
+      gain.connect(this._outputNode());
+      osc.start(now);
+      osc.stop(now + 0.75);
+    }
+  }
+
+  /** Synthesizes a crisp, delicate suction-nip chirp when the Barreleye snatches a copepod. */
+  public playBarreleyeSnatch(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.16);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  /** Synthesizes microscopic static crackles + glass-rim ping when nematocysts deflect off the dome. */
+  public playNematocystDeflect(): void {
+    this._playFilteredNoise({
+      duration: 0.24,
+      filterType: 'highpass',
+      startFreq: 1800,
+      endFreq: 4200,
+      freqRamp: 'exponential',
+      q: 2.2,
+      peakGain: 0.075,
+      attackSec: 0.01,
+      releaseSec: 0.18,
+    });
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1320, now);
+    osc.frequency.exponentialRampToValueAtTime(1040, now + 0.22);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.045, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    osc.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
 }

@@ -135,6 +135,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'bubble_net',
   'orca_wave_wash',
   'brine_pool',
+  'barreleye_thief',
 ]);
 
 /**
@@ -197,7 +198,9 @@ export function buildSystemInstruction(
                 ? 'Antarctic Orca Wave-Washing'
                 : snapshot.episodeKind === 'brine_pool'
                   ? 'Abyssal Brine Pool — The Underwater Lake'
-                  : 'Black Smokers & Yeti Crabs';
+                  : snapshot.episodeKind === 'barreleye_thief'
+                    ? 'Deep-Sea Barreleye Fish — The Glass-Domed Thief'
+                    : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -343,6 +346,38 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'barreleye_dome') {
+    return [
+      'Why did scientists miss the glass dome for 70 years?',
+      'How does a fluid-filled skull shield eyes from stings?',
+      'Wait—are those two dark dots above its mouth nostrils?',
+    ];
+  }
+
+  if (snapshot.entityId === 'barreleye_eyes') {
+    return [
+      'How do emerald lenses filter out 475 nm blue skylight?',
+      'Why do its eyes swivel 90° upward to 0° forward?',
+      'How does green vision break lanternfish camouflage?',
+    ];
+  }
+
+  if (snapshot.entityId === 'barreleye_siphonophore') {
+    return [
+      'How can a 10 m siphonophore actually be hundreds of clones?',
+      'Why do its tentacles flash pink when prey hits them?',
+      'How does the barreleye steal food without getting stung?',
+    ];
+  }
+
+  if (snapshot.entityId === 'barreleye_prey') {
+    return [
+      'Why is this copepod easier to spot through green lenses?',
+      'What happens after a siphonophore tentacle snares a crustacean?',
+      'How does the barreleye aim its tiny mouth upward to nip it?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
     if (snapshot.episodeKind === 'brinicle') {
       return [
@@ -391,6 +426,13 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'How can warm 12°C brine stay trapped beneath cold 2.2°C seawater?',
         'Why do cutthroat eels recoil when they plunge across the frontier?',
         'How do Bathymodiolus mussels survive on methane without sunlight?',
+      ];
+    }
+    if (snapshot.episodeKind === 'barreleye_thief') {
+      return [
+        'Why are the dark spots above its mouth nostrils instead of eyes?',
+        'How do green-tinted lenses expose prey in 475 nm blue twilight?',
+        'How do its eyes rotate 90° to 0° inside a fluid-filled glass dome?',
       ];
     }
     if (snapshot.phase.toUpperCase().includes('SLEEP')) {

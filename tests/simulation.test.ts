@@ -142,6 +142,7 @@ import {
   applyBubbleNetHerding,
   buildJaggedCoastlinePoints,
   computeBrineDensityExcess,
+  computeBlueAttenuation,
   computeBrineDensityKgM3,
   computeBubbleExpansionRadius,
   computeConstructiveWaveHeight,
@@ -154,6 +155,7 @@ import {
   computeIsolumeDepth,
   computeVentThermalProfile,
   computeWaterBoilingPoint,
+  createBarreleyeState,
   createBrinePoolState,
   createBrinicleEpisodeState,
   createBubbleNetEpisodeState,
@@ -161,6 +163,7 @@ import {
   createHydrothermalEpisodeState,
   createOrcaWaveWashEpisodeState,
   createWhaleFallEpisodeState,
+  stepBarreleyeEpisode,
   stepBrinePoolEpisode,
   generateOrganicIcePolygon,
   getEpisodeFeatureFact,
@@ -3123,6 +3126,51 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
       ),
       { kind: 'episode_feature', featureId: 'brine_predator' }
     );
+
+    // Episode 8 (Deep-Sea Barreleye Fish) independent hit targets: eyes, dome, prey, siphonophore
+    const barreleyeEp = createBarreleyeState(700, 700);
+    stepBarreleyeEpisode(barreleyeEp, 30); // Ch 2: siphonophore onstage & copepod snared
+    const barreleyeState = makeHitTestState({ cameraDepth: 700, episode: barreleyeEp });
+    assert.deepEqual(
+      hitTestScene(
+        barreleyeState,
+        barreleyeEp.eyeWorldX,
+        depthToScreenY(barreleyeEp.eyeWorldDepthM, 700, 4.5, VH),
+        VW,
+        VH
+      ),
+      { kind: 'episode_feature', featureId: 'barreleye_eyes' }
+    );
+    assert.deepEqual(
+      hitTestScene(
+        barreleyeState,
+        barreleyeEp.fishX - 24,
+        depthToScreenY(barreleyeEp.fishDepthM, 700, 4.5, VH),
+        VW,
+        VH
+      ),
+      { kind: 'episode_feature', featureId: 'barreleye_dome' }
+    );
+    assert.deepEqual(
+      hitTestScene(
+        barreleyeState,
+        barreleyeEp.preyX,
+        depthToScreenY(barreleyeEp.preyDepthM, 700, 4.5, VH),
+        VW,
+        VH
+      ),
+      { kind: 'episode_feature', featureId: 'barreleye_prey' }
+    );
+    assert.deepEqual(
+      hitTestScene(
+        barreleyeState,
+        barreleyeEp.siphonophoreX,
+        depthToScreenY(barreleyeEp.siphonophoreDepthM, 700, 4.5, VH),
+        VW,
+        VH
+      ),
+      { kind: 'episode_feature', featureId: 'barreleye_siphonophore' }
+    );
   });
 
   it('inverse-scales 2x X-Ray strokes and places inspect badge cleanly below lowest organ pill', () => {
@@ -3619,8 +3667,8 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
   });
 });
 
-describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 84 Rare Episode feature anchors', () => {
+describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
+  it('resolves finite visible world coordinates for all 96 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -3640,10 +3688,10 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 84);
+    assert.equal(totalKeys, 96);
   });
 
-  it('triggers chapter-synced spotlights across all 7 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 8 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -3652,6 +3700,7 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
       'bubble_net',
       'orca_wave_wash',
       'brine_pool',
+      'barreleye_thief',
     ];
 
     for (const epId of episodeIds) {
@@ -3886,12 +3935,12 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(rtReset.physiologySpotlightPool?.size, 6);
   });
 
-  it('cycles seamlessly across all 12 experiences (5 Hero Hunters -> 7 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
+  it('cycles seamlessly across all 13 experiences (5 Hero Hunters -> 8 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
     const visited: string[] = [];
     let activeDiver: 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' = 'whale';
     let activeEpisode: RareEpisodeId | null = null;
 
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 13; i++) {
       const next = getNextExperienceInCycle(activeDiver, activeEpisode);
       if (next.kind === 'diver') {
         visited.push(next.diver);
@@ -3915,6 +3964,7 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
       'bubble_net',
       'orca_wave_wash',
       'brine_pool',
+      'barreleye_thief',
       'whale',
     ]);
   });
@@ -4108,6 +4158,15 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
       tempText: '12.0°C',
       showEnvStrip: true,
     });
+
+    const barreleye = createEpisodeTripState('barreleye_thief', 'whale', opts);
+    assert.ok(barreleye.episode && barreleye.episode.kind === 'barreleye_thief');
+    assert.deepEqual(getEpisodeTelemetry(barreleye.episode), {
+      depthM: 720,
+      pressureAtm: 73,
+      tempText: '4.5°C',
+      showEnvStrip: true,
+    });
   });
 
   it('models Episode 7 Abyssal Brine Pool "Salt Beats Heat" density, halocline bounce, eel toxic recoil, and rim crab retreat', () => {
@@ -4160,6 +4219,45 @@ describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + C
       Math.abs(carcass.depthM - ep.haloclineDepthM) < 1.0,
       `Expected bounced carcass to float near halocline (${ep.haloclineDepthM} m), got ${carcass.depthM} m`
     );
+  });
+
+  it('models Episode 8 Deep-Sea Barreleye Fish optical attenuation, gimbal 90° -> 0° -> 90° rotation, snare, snatch, and dome deflection', () => {
+    // 1. 475 nm downwelling blue skylight decays monotonically with depth
+    const light100 = computeBlueAttenuation(100);
+    const light700 = computeBlueAttenuation(700);
+    assert.ok(light100 > light700 && light700 > 0 && light700 < 1e-6);
+
+    // 2. Step through 96 s verifying Ch 2 snare, Ch 3 gimbal forward rotation, prey snatch, dome deflection, and Ch 4 reset
+    const ep = createBarreleyeState(700, 700);
+    assert.equal(EPISODE_CATALOG.barreleye_thief.id, 'barreleye_thief');
+    assert.equal(ep.eyePitchDeg, 90);
+    assert.ok(getEpisodeFeatureFact('barreleye_thief', 'barreleye_dome').name.includes('Skull Dome'));
+    assert.ok(getEpisodeFeatureFact('barreleye_thief', 'barreleye_eyes').name.includes('Tubular Eyes'));
+
+    let sawSnare = false;
+    let sawSnatch = false;
+    let sawDeflect = false;
+    let minEyePitchDeg = 90;
+    let maxBodyPitchDeg = 0;
+
+    for (let i = 0; i < 960; i++) {
+      const res = stepBarreleyeEpisode(ep, 0.1);
+      if (res.snareEvent) sawSnare = true;
+      if (res.snatchEvent) sawSnatch = true;
+      if (res.deflectEvent) sawDeflect = true;
+      minEyePitchDeg = Math.min(minEyePitchDeg, ep.eyePitchDeg);
+      maxBodyPitchDeg = Math.max(maxBodyPitchDeg, ep.bodyPitchDeg);
+    }
+
+    assert.equal(ep.completed, true);
+    assert.equal(sawSnare, true, 'Expected Ch 2 copepod snare event');
+    assert.equal(sawSnatch, true, 'Expected Ch 3 copepod snatch event');
+    assert.equal(sawDeflect, true, 'Expected Ch 3 nematocyst dome deflection event');
+    assert.equal(ep.preyEaten, true);
+    assert.ok(minEyePitchDeg <= 20, `Expected gimbal eyes to swivel forward <= 20°, got ${minEyePitchDeg}°`);
+    assert.ok(maxBodyPitchDeg >= 38, `Expected nose-up pitch >= 38°, got ${maxBodyPitchDeg}°`);
+    assert.equal(ep.eyePitchDeg, 90, 'Expected Ch 4 eyes to reset back to 90° upward scan');
+    assert.equal(ep.bodyPitchDeg, 0, 'Expected Ch 4 body pitch to level back to 0°');
   });
 });
 

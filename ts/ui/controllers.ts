@@ -495,7 +495,9 @@ export class HudController {
                   ? 'Wave-Wash Physics'
                   : ep.kind === 'brine_pool'
                     ? 'Halocline Frontier'
-                    : 'Vent Physics';
+                    : ep.kind === 'barreleye_thief'
+                      ? 'Optical Physics'
+                      : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -509,7 +511,9 @@ export class HudController {
                   ? `${ep.phaseLabel} • Floe ${Math.round(ep.floeRemainingPct)}%`
                   : ep.kind === 'brine_pool'
                     ? `${ep.brineSalinityPsu} PSU • ${ep.brineDensityKgM3} kg/m³ (Salt Beats Heat)`
-                    : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+                    : ep.kind === 'barreleye_thief'
+                      ? `${ep.phaseLabel} • Eye ${ep.eyePitchDeg}°`
+                      : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
       this.dom.missionTipText.textContent = 'Click any creature or feature to inspect';
