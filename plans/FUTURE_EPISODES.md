@@ -6,17 +6,17 @@ This document stores curated future episode ideas designed to plug directly into
 3. Rare and curiosity-sparking ("wow factor") while staying genuinely educational.
 4. Teachable as a memorable ~1.5–2 minute episode for kids.
 
-> **Status Taxonomy:** `Exploring` (design + preview created for visual go/no-go) · `Approved` (visually signed off, ready to build) · `Parked` (decided not to pursue for now) · `Implemented` (shipped & archived in `ALREADY-IMPLEMENTED_EPISODES.md`)
+> **Status Taxonomy:** `Exploring` (design + preview created for visual go/no-go) · `Approved` (visually signed off, ready to build) · `Parked` (decided not to pursue for now) · `Implemented` (shipped & archived in `IMPLEMENTED_EPISODES.md`)
 
 ---
 
-*All planned episodes from the initial backlog (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, and **Antarctic Orca Wave-Washing**) and **Idea 7 (v1 — 10 Diver-Experience Phenomenon Spotlights)** are now implemented! See [plans/ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md).*
+*All planned episodes from the initial backlog (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, and **Antarctic Orca Wave-Washing**) and **Idea 7 (v1 — 10 Diver-Experience Phenomenon Spotlights)** are now implemented! See [plans/IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES.md).*
 
 ---
 
 ## Future Rare Ocean Episodes (Wave 2)
 
-### Episode 7: Abyssal Brine Pool — "The Underwater Lake" (`~1,800 m`, `181 atm`, ~96 s) *(Implemented — see [ALREADY-IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/ALREADY-IMPLEMENTED_EPISODES.md))*
+### Episode 7: Abyssal Brine Pool — "The Underwater Lake" (`~1,800 m`, `181 atm`, ~96 s) *(Implemented — see [IMPLEMENTED_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES.md))*
 - **Phenomenon & Marine Physics**:
   - **Hypersaline Halocline (`4–5×` Ocean Salinity)**: Dense, hypersaline methane-rich brine seeps from ancient buried salt deposits and pools in seafloor basins, creating a crisp liquid-on-liquid "shoreline" with visible underwater ripples and waves that do not mix with overlying seawater.
   - **Anoxic Brine & Cutthroat Eel Recoil**: The brine is oxygen-free and toxic; scavenging cutthroat eels that dart below the halocline experience osmotic/toxic shock and recoil upward back into oxygenated water.

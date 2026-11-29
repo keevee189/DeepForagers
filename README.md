@@ -165,7 +165,7 @@ DeepForagers/
 ├── plans/                # API reference, episode roadmaps, and architecture review docs
 │   ├── API.md            # Backend /api/health and SSE /api/chat API documentation
 │   ├── FUTURE_EPISODES.md
-│   ├── ALREADY-IMPLEMENTED_EPISODES.md
+│   ├── IMPLEMENTED_EPISODES.md
 │   ├── Claude_code_review_feedback_1.md
 │   └── Carbon_meta_critique_of_claude_code_feedback.md
 ├── icons/                # SVG, PNG, maskable, and Apple touch app icons
