@@ -1,6 +1,6 @@
 # 🐋 DeepForagers — Polar Ocean Explorer
 
-**DeepForagers** is an interactive polar ocean exhibit spanning Earth's frozen extremes—from sea-ice shelves down to abyssal volcanic vents across Antarctic and Arctic oceans—through two experiences: follow four polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Rare Ocean Episodes**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`) and **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`!), alongside **35 discoverable species** in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/FUTURE_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
+**DeepForagers** is an interactive polar ocean exhibit spanning Earth's frozen extremes—from sea-ice shelves down to abyssal volcanic vents across Antarctic and Arctic oceans—through two experiences: follow four polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Rare Ocean Episodes**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`) and **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`!), alongside **35 discoverable species** in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/FUTURE_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/ideas.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
 
 ---
 
@@ -164,8 +164,11 @@ DeepForagers/
 ├── ARCHITECTURE.md       # 1-page module map, state machine, and coordinate conventions
 ├── plans/                # API reference, episode roadmaps, and architecture review docs
 │   ├── API.md            # Backend /api/health and SSE /api/chat API documentation
-│   ├── FUTURE_EPISODES.md
-│   ├── IMPLEMENTED_EPISODES.md
+│   ├── FUTURE_EPISODES/
+│   │   ├── ideas.md
+│   │   └── <slug>/ (DESIGN.md + preview.html)
+│   ├── IMPLEMENTED_EPISODES/
+│   │   └── ideas.md
 │   ├── Claude_code_review_feedback_1.md
 │   └── Carbon_meta_critique_of_claude_code_feedback.md
 ├── icons/                # SVG, PNG, maskable, and Apple touch app icons

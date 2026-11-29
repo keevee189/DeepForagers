@@ -1,6 +1,6 @@
 # DeepForagers — Already-Implemented Ideas & Features
 
-This archive holds platform and AI experience ideas graduated from [plans/FUTURE_EPISODES.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md) once implemented and verified in DeepForagers.
+This archive holds platform and AI experience ideas graduated from [plans/FUTURE_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/ideas.md) once implemented and verified in DeepForagers.
 
 ---
 

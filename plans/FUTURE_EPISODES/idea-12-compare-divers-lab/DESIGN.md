@@ -3,8 +3,8 @@
 > **Idea ID:** `idea-12-compare-divers-lab`  
 > **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX — Comparative Marine Physiology  
-> **Interactive Prototype:** [preview.html](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-12-compare-divers-lab/preview.html)  
-> **Backlog Reference:** [FUTURE_EPISODES.md — Idea 12](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md#L232-L248)
+> **Interactive Prototype:** [preview.html](./preview.html)  
+> **Backlog Reference:** [ideas.md — Idea 12](../ideas.md)
 
 ---
 

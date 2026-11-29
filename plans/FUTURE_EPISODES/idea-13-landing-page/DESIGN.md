@@ -3,8 +3,8 @@
 > **Idea ID:** `idea-13-landing-page`  
 > **Status:** `Approved` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX & Navigation Architecture  
-> **Interactive Prototype:** [preview.html](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-13-landing-page/preview.html)  
-> **Backlog Reference:** [FUTURE_EPISODES.md — Idea 13](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md#L252-L270)
+> **Interactive Prototype:** [preview.html](./preview.html)  
+> **Backlog Reference:** [ideas.md — Idea 13](../ideas.md)
 
 ---
 

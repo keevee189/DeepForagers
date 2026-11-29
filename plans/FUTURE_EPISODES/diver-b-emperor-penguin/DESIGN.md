@@ -3,8 +3,8 @@
 > **Idea ID:** `diver-b-emperor-penguin`  
 > **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Hero Forager Expansion (Polar Avian Deep Diver)  
-> **Interactive Visual Storyboard:** [preview.html](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-b-emperor-penguin/preview.html)  
-> **Backlog Reference:** [FUTURE_EPISODES.md — Candidate B](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md#L74-L80)
+> **Interactive Visual Storyboard:** [preview.html](./preview.html)  
+> **Backlog Reference:** [ideas.md — Candidate B](../ideas.md)
 
 ---
 

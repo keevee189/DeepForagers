@@ -3,8 +3,8 @@
 > **Idea ID:** `diver-a-leatherback-turtle`  
 > **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Hero Forager Expansion (Reptilian Deep Diver)  
-> **Interactive Visual Storyboard:** [preview.html](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-a-leatherback-turtle/preview.html)  
-> **Backlog Reference:** [FUTURE_EPISODES.md — Candidate A](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md#L64-L72)
+> **Interactive Visual Storyboard:** [preview.html](./preview.html)  
+> **Backlog Reference:** [ideas.md — Candidate A](../ideas.md)
 
 ---
 

@@ -3,8 +3,8 @@
 > **Idea ID:** `episode-10-giant-larvacean`  
 > **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Rare Ocean Episode (Wave 2 — Midwater Filter Architecture & Biological Carbon Pump)  
-> **Interactive Visual Storyboard:** [preview.html](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-10-giant-larvacean/preview.html)  
-> **Backlog Reference:** [FUTURE_EPISODES.md — Episode 10](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-10-giant-larvacean/preview.html)
+> **Interactive Visual Storyboard:** [preview.html](./preview.html)  
+> **Backlog Reference:** [ideas.md — Episode 10](../ideas.md)
 
 ---
 

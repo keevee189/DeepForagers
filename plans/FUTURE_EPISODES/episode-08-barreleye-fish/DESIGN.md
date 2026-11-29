@@ -3,8 +3,8 @@
 > **Idea ID:** `episode-08-barreleye-fish`  
 > **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Rare Ocean Episode (Wave 2 — Twilight Zone Kleptoparasitism)  
-> **Interactive Visual Storyboard:** [preview.html](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-08-barreleye-fish/preview.html)  
-> **Backlog Reference:** [FUTURE_EPISODES.md — Episode 8](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md#L30-L41)
+> **Interactive Visual Storyboard:** [preview.html](./preview.html)  
+> **Backlog Reference:** [ideas.md — Episode 8](../ideas.md)
 
 ---
 

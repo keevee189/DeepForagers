@@ -3,8 +3,8 @@
 > **Idea ID:** `diver-c-cuviers-beaked-whale`  
 > **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Hero Forager Expansion (Extreme-Depth Stealth Cetacean)  
-> **Interactive Visual Storyboard:** [preview.html](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-c-cuviers-beaked-whale/preview.html)  
-> **Backlog Reference:** [FUTURE_EPISODES.md — Candidate C](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md#L82-L89)
+> **Interactive Visual Storyboard:** [preview.html](./preview.html)  
+> **Backlog Reference:** [ideas.md — Candidate C](../ideas.md)
 
 ---
 

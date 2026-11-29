@@ -3,8 +3,8 @@
 > **Idea ID:** `idea-11-chapter-jumper`  
 > **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX — Episode Playback Control  
-> **Interactive Prototype:** [preview.html](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-11-chapter-jumper/preview.html)  
-> **Backlog Reference:** [FUTURE_EPISODES.md — Idea 11](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES.md#L216-L228)
+> **Interactive Prototype:** [preview.html](./preview.html)  
+> **Backlog Reference:** [ideas.md — Idea 11](../ideas.md)
 
 ---
 
