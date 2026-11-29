@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 9 Design Preview — Pelagic Thresher Shark</title>
+  <style>
+    :root {
+      --bg: #052849;
+      --glass: rgba(5, 22, 46, 0.84);
+      --border: rgba(176, 228, 255, 0.22);
+      --cyan: #38e8ff;
+      --amber: #f5b942;
+      --text: #f0f7ff;
+      --muted: #a6cde6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap; }
+    .card { pointer-events: auto; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 14px 18px; max-width: 440px; }
+    .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); font-weight: 700; }
+    h1 { font-size: 19px; margin: 4px 0 6px; }
+    p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .controls { pointer-events: auto; display: flex; gap: 6px; flex-wrap: wrap; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 999px; padding: 6px; }
+    button { border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; transition: all .15s ease; }
+    button:hover { color: var(--text); }
+    button.active { background: rgba(56, 232, 255, 0.22); border-color: rgba(56, 232, 255, 0.55); color: #ecfeff; }
+    .replay-pill {
+      position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%);
+      background: rgba(8, 28, 56, 0.88); border: 1px solid rgba(245, 185, 66, 0.65);
+      color: #fef3c7; font-size: 12px; font-weight: 800; letter-spacing: .12em;
+      padding: 7px 16px; border-radius: 999px; backdrop-filter: blur(10px);
+      box-shadow: 0 0 24px rgba(245, 185, 66, 0.28);
+      opacity: 0; pointer-events: none; transition: opacity .22s ease; z-index: 12;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .replay-pill.visible { opacity: 1; }
+    .replay-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.75); } }
+    .caption { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 14px; padding: 12px 18px; max-width: min(92vw, 720px); text-align: center; z-index: 10; }
+    .caption strong { color: var(--cyan); display: block; font-size: 13px; margin-bottom: 3px; }
+    .caption span { font-size: 13px; color: #dbeafe; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 9 Design Preview • 22 m • 3.2 atm • 22°C</div>
+      <h1>Pelagic Thresher Shark — The Underwater Bullwhip</h1>
+      <p>Observed by Oliver et al. at 18–25 m. Click <strong>Ch 3: Sonic Whip</strong> to watch the blinding <strong>1.0× full-speed strike</strong> followed automatically by the <strong>0.25× slow-mo instant replay</strong>. Press <strong>X</strong> for X-Ray physics.</p>
+    </div>
+    <div class="controls">
+      <button class="ch active" data-ch="0">Ch 1: Herd</button>
+      <button class="ch" data-ch="1">Ch 2: Brake</button>
+      <button class="ch" data-ch="2">Ch 3: Sonic Whip</button>
+      <button class="ch" data-ch="3">Ch 4: Harvest</button>
+      <button id="btn-xray">X-Ray: OFF (X)</button>
+    </div>
+  </div>
+  <div class="replay-pill" id="replay-pill"><span class="replay-dot"></span><span>↺ SLOW-MO REPLAY • 0.25×</span></div>
+  <div class="caption">
+    <strong id="cap-title">Ch 1 — Herding the Baitball</strong>
+    <span id="cap-text">In sunlit 22 m pelagic water, the thresher sweeps tightening arcs around 60+ silver sardines, packing them into a dense shimmering sphere.</span>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const replayPill = document.getElementById('replay-pill');
+    const capTitle = document.getElementById('cap-title');
+    const capText = document.getElementById('cap-text');
+
+    const captions = [
+      ['Ch 1 — Herding the Baitball', 'In sunlit 22 m pelagic water, the thresher sweeps tightening arcs around 60+ silver sardines, packing them into a dense shimmering sphere.'],
+      ['Ch 2 — The Pectoral Brake', 'Broad pectoral fins flare hard to brake mid-lunge; the shark pitches nose-down and coils elastic energy along its dorsal spine.'],
+      ['Ch 3 — Sonic Whip & Slow-Mo Replay', 'First at blinding 1.0× full speed (~0.4 s snap!), then replayed at 0.25× slow motion to reveal the 92 km/h traveling tail wave and white cavitation crescent!'],
+      ['Ch 4 — Calm Harvest', 'The baitball scatters while stunned silver sardines tumble slowly amid glittering loose scales—letting the shark loop back for an effortless meal.'],
+    ];
+
+    let ch = 0, xray = false, t = 0, ch3Clock = 0;
+    const fish = Array.from({ length: 62 }, (_, i) => ({
+      a: i * 0.41,
+      r: 18 + (i % 6) * 14,
+      spd: 0.95 + (i % 4) * 0.24,
+      stunned: i < 6,
+      dir: (i * 1.37) % (Math.PI * 2),
+    }));
+    const scales = Array.from({ length: 28 }, (_, i) => ({
+      ox: (Math.sin(i * 7.3) * 0.5) * 130,
+      oy: (Math.cos(i * 4.1) * 0.5) * 90,
+      phase: i * 0.9,
+      sz: 2 + (i % 3) * 1.1,
+    }));
+
+    function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener('resize', resize); resize();
+
+    function setChapter(nextCh) {
+      ch = nextCh;
+      ch3Clock = 0;
+      document.querySelectorAll('.ch').forEach(x => x.classList.toggle('active', Number(x.dataset.ch) === ch));
+      capTitle.textContent = captions[ch][0];
+      capText.textContent = captions[ch][1];
+    }
+    document.querySelectorAll('.ch').forEach(b => b.onclick = () => setChapter(Number(b.dataset.ch)));
+    const btnX = document.getElementById('btn-xray');
+    const toggleX = () => { xray = !xray; btnX.classList.toggle('active', xray); btnX.textContent = `X-Ray: ${xray ? 'ON' : 'OFF'} (X)`; };
+    btnX.onclick = toggleX;
+    addEventListener('keydown', e => { if (e.key.toLowerCase() === 'x') toggleX(); });
+
+    // Pure parametric strike evaluator: strikeU in [0, 1]
+    // 0.00-0.30: brake & coil | 0.30-0.46: explosive overhead whip | 0.46-1.00: cavitation bloom & recoil
+    function evalStrike(u) {
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const coil = clamp(u / 0.30, 0, 1);
+      const whip = clamp((u - 0.30) / 0.16, 0, 1);
+      const easeWhip = whip < 0.5 ? 2 * whip * whip : 1 - Math.pow(-2 * whip + 2, 2) / 2;
+      const post = clamp((u - 0.44) / 0.56, 0, 1);
+      const pitch = 0.18 + coil * 0.44 - post * 0.16;
+      const tipSpeedKmh = whip > 0 && whip < 1 ? Math.round(34 + Math.sin(whip * Math.PI) * 60) : (u >= 0.44 ? 94 : 18);
+      const cavAlpha = u > 0.36 ? Math.max(0, Math.sin(clamp((u - 0.36) / 0.64, 0, 1) * Math.PI)) : 0;
+      const scatter = u > 0.42 ? clamp((u - 0.42) / 0.25, 0, 1) : 0;
+      return { coil, whip: easeWhip, post, pitch, tipSpeedKmh, cavAlpha, scatter };
+    }
+
+    function drawShark(x, y, pitch, pectoralFlare, whipProgress, coil, isXray) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(pitch);
+
+      // Torpedo body
+      const bodyGrad = ctx.createLinearGradient(0, -24, 0, 24);
+      bodyGrad.addColorStop(0, '#1e3a5f');
+      bodyGrad.addColorStop(0.55, '#334155');
+      bodyGrad.addColorStop(1, '#e2e8f0');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(74, 0);
+      ctx.quadraticCurveTo(22, -26, -68, -7);
+      ctx.lineTo(-68, 7);
+      ctx.quadraticCurveTo(20, 24, 74, 0);
+      ctx.fill();
+
+      // Dorsal fin
+      ctx.fillStyle = '#263a54';
+      ctx.beginPath();
+      ctx.moveTo(6, -19); ctx.lineTo(-10, -44); ctx.lineTo(-22, -16); ctx.closePath(); ctx.fill();
+
+      // Eye
+      ctx.fillStyle = '#020617';
+      ctx.beginPath(); ctx.arc(54, -5, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath(); ctx.arc(55, -6, 1.4, 0, Math.PI * 2); ctx.fill();
+
+      // Broad scythe pectoral fin (flares forward during brake)
+      ctx.save();
+      ctx.translate(16, 12);
+      ctx.rotate(-pectoralFlare * 0.55);
+      ctx.fillStyle = isXray && pectoralFlare > 0.4 ? 'rgba(56,232,255,0.75)' : '#3b516b';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.quadraticCurveTo(-8, 34, -26, 60); ctx.quadraticCurveTo(-24, 24, -18, 0); ctx.closePath();
+      ctx.fill();
+      if (pectoralFlare > 0.5) {
+        ctx.strokeStyle = 'rgba(186,230,253,0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(-28, 56, 9, 0.2, Math.PI * 1.5); ctx.stroke();
+      }
+      ctx.restore();
+
+      // X-Ray dorsal elastic spine coil
+      if (isXray) {
+        ctx.strokeStyle = coil > 0.4 ? '#f5b942' : '#38e8ff';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(46, -2); ctx.quadraticCurveTo(-12, -10 - coil * 8, -68, 0); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Multi-segment articulated bullwhip upper caudal lobe (length ~ body length!)
+      const segs = 9;
+      const segLen = 17.5;
+      let px = -66, py = 0;
+      const pts = [[px, py]];
+      // Whip sweeps from trailing (-PI) OVER the shark's dorsal back to snap right above the nose into the baitball
+      const baseAngle = Math.PI + coil * 0.18 + whipProgress * 1.72;
+      for (let i = 1; i <= segs; i++) {
+        const f = i / segs;
+        // Traveling wave lag along the distal whip
+        const lag = whipProgress > 0 && whipProgress < 1 ? Math.sin(whipProgress * Math.PI) * f * 0.55 : 0;
+        const curve = f * (0.34 + whipProgress * 0.42) - lag;
+        const ang = baseAngle + curve;
+        px += Math.cos(ang) * segLen;
+        py += Math.sin(ang) * segLen;
+        pts.push([px, py]);
+      }
+
+      // Draw tapering scythe tail
+      for (let i = 0; i < pts.length - 1; i++) {
+        const f = i / (pts.length - 1);
+        ctx.strokeStyle = i % 2 === 0 ? '#475569' : '#64748b';
+        ctx.lineWidth = Math.max(2, 10 * (1 - f * 0.78));
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+      }
+      // Silvery leading edge highlight
+      ctx.strokeStyle = 'rgba(226,232,240,0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+      ctx.stroke();
+
+      // Return world-space tip coordinates
+      const tipLocal = pts[pts.length - 1];
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+      const tipWorld = {
+        x: x + tipLocal[0] * cosP - tipLocal[1] * sinP,
+        y: y + tipLocal[0] * sinP + tipLocal[1] * cosP,
+      };
+      ctx.restore();
+      return tipWorld;
+    }
+
+    let last = performance.now();
+    function draw(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      t += dt;
+
+      const w = canvas.width, h = canvas.height;
+      // Bright 22m sunlit pelagic gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#0e649e');
+      bg.addColorStop(0.5, '#073c6b');
+      bg.addColorStop(1, '#031d38');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      // Cathedral sunbeams
+      for (let i = 0; i < 7; i++) {
+        const sx = w * (0.08 + i * 0.145) + Math.sin(t * 0.45 + i) * 32;
+        const sg = ctx.createLinearGradient(sx, 0, sx + 70, h * 0.85);
+        sg.addColorStop(0, 'rgba(214, 244, 255, 0.22)');
+        sg.addColorStop(1, 'rgba(214, 244, 255, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.moveTo(sx - 28, 0); ctx.lineTo(sx + 28, 0); ctx.lineTo(sx + 110, h * 0.85); ctx.lineTo(sx - 50, h * 0.85); ctx.fill();
+      }
+
+      // Ch 3 beat sequencing:
+      // 0.0–3.2s: Beat 3a Full-Speed (1.0x) | 3.2–3.6s: Rewind flash | 3.6–13.2s: Beat 3b Slow-Mo (0.25x) | 13.2–16.5s: Beat 3c Back to Live
+      let isReplay = false, rewindFlash = 0, strike = null;
+      if (ch === 2) {
+        ch3Clock = (ch3Clock + dt) % 16.5;
+        if (ch3Clock < 3.2) {
+          strike = evalStrike(ch3Clock / 3.2);
+          capTitle.textContent = 'Ch 3a — Full-Speed Strike (1.0× • ~0.4 s Whip-Crack!)';
+          capText.textContent = 'Blink and you almost miss it! The scythe tail snaps overhead at 92 km/h—exploding the baitball in a split second.';
+        } else if (ch3Clock < 3.6) {
+          rewindFlash = Math.sin(((ch3Clock - 3.2) / 0.4) * Math.PI);
+          strike = evalStrike(0);
+        } else if (ch3Clock < 13.2) {
+          isReplay = true;
+          strike = evalStrike((ch3Clock - 3.6) / 9.6);
+          capTitle.textContent = 'Ch 3b — Documentary Instant Replay (0.25× Slow Motion)';
+          capText.textContent = 'At quarter speed, watch the pectoral flare, dorsal spine coil, traveling bullwhip wave, and white cavitation crescent stun untouched sardines!';
+        } else {
+          strike = { coil: 0, whip: 0, post: 1, pitch: 0.08, tipSpeedKmh: 16, cavAlpha: 0, scatter: 1 };
+          capTitle.textContent = 'Ch 3c — Back to Live Action (1.0×)';
+          capText.textContent = 'The panic fades as stunned sardines tumble slowly amid glittering detached scales.';
+        }
+      }
+      replayPill.classList.toggle('visible', isReplay);
+
+      const cx = w * 0.58, cy = h * 0.52;
+      const timeScale = isReplay ? 0.25 : 1.0;
+
+      // Sardine baitball
+      const scatterAmt = ch === 3 ? 1.0 : ch === 2 && strike ? strike.scatter : 0;
+      fish.forEach((f, idx) => {
+        const isStunned = f.stunned && (ch === 3 || (ch === 2 && scatterAmt > 0.25));
+        const radialPush = isStunned ? 1.05 : 1 + scatterAmt * 1.45;
+        const ang = f.a + t * f.spd * (isStunned ? 0.12 : timeScale);
+        const fx = cx + Math.cos(ang) * f.r * radialPush + (isStunned ? Math.cos(f.dir) * 26 : 0);
+        const fy = cy + Math.sin(ang * 1.08) * (f.r * 0.72) * radialPush + (isStunned ? Math.sin(t * 2.2 + idx) * 8 + scatterAmt * 18 : 0);
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(isStunned ? t * (isReplay ? 0.6 : 2.2) + idx : ang + Math.PI * 0.5);
+        ctx.fillStyle = isStunned ? '#fde68a' : (idx % 5 === 0 ? '#ffffff' : '#dbeafe');
+        ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 2.7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+
+      // Glittering detached silver scales after impact
+      if ((ch === 2 && scatterAmt > 0.2) || ch === 3) {
+        scales.forEach(sc => {
+          const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(t * (isReplay ? 1.5 : 5.2) + sc.phase));
+          ctx.fillStyle = `rgba(248, 250, 252, ${twinkle * 0.85})`;
+          ctx.beginPath();
+          ctx.ellipse(cx + sc.ox, cy + sc.oy + Math.sin(t + sc.phase) * 6, sc.sz, sc.sz * 0.45, t + sc.phase, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Thresher shark pose
+      let sx = cx - 140, sy = cy + 28, pitch = 0.04, flare = 0, whipP = 0, coil = 0;
+      if (ch === 0) {
+        sx = cx - 195 + Math.cos(t * 0.9) * 42;
+        sy = cy + 24 + Math.sin(t * 0.9) * 32;
+        pitch = Math.cos(t * 0.9) * 0.16;
+      } else if (ch === 1) {
+        sx = cx - 132; sy = cy + 32; pitch = 0.46; flare = 1.0; coil = 0.85;
+      } else if (ch === 2 && strike) {
+        sx = cx - 122; sy = cy + 34; pitch = strike.pitch; flare = 1.0 - strike.post * 0.7; whipP = strike.whip; coil = strike.coil;
+      } else if (ch === 3) {
+        sx = cx - 72 + Math.sin(t * 0.8) * 34; sy = cy + 12 + Math.cos(t * 0.8) * 18; pitch = -0.06;
+      }
+
+      const tip = drawShark(sx, sy, pitch, flare, whipP, coil, xray);
+
+      // Cavitation Bubble Crescent & Shockwave Ring
+      if (ch === 2 && strike && strike.cavAlpha > 0.02) {
+        const arcX = sx - 10, arcY = sy - 10;
+        ctx.save();
+        ctx.strokeStyle = `rgba(236, 254, 255, ${strike.cavAlpha * 0.85})`;
+        ctx.lineWidth = 7 + strike.cavAlpha * 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(arcX, arcY, 138, -Math.PI * 0.86, -Math.PI * 0.12);
+        ctx.stroke();
+
+        // Micro-bubble mist along the crescent
+        for (let i = 0; i < 24; i++) {
+          const a = -Math.PI * 0.86 + (i / 23) * Math.PI * 0.74;
+          const bx = arcX + Math.cos(a) * 138 + Math.sin(t * 5 + i) * 5;
+          const by = arcY + Math.sin(a) * 138 + Math.cos(t * 4 + i) * 5;
+          ctx.fillStyle = `rgba(255, 255, 255, ${strike.cavAlpha * 0.9})`;
+          ctx.beginPath(); ctx.arc(bx, by, 1.8 + (i % 3), 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Expanding shockwave ring
+        const ringR = 24 + strike.post * 185;
+        ctx.strokeStyle = `rgba(186, 230, 253, ${Math.max(0, (1 - strike.post) * 0.75)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(cx - 18, cy - 10, ringR, 0, Math.PI * 2); ctx.stroke();
+
+        // X-Ray physics overlay
+        if (xray) {
+          for (let r = 1; r <= 3; r++) {
+            const rr = ((strike.post * 190 + r * 48) % 190) + 18;
+            ctx.strokeStyle = `rgba(56, 232, 255, ${Math.max(0, 1 - rr / 200)})`;
+            ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx - 18, cy - 10, rr, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.setLineDash([]);
+          // Low-pressure pocket at tip
+          const pg = ctx.createRadialGradient(tip.x, tip.y, 2, tip.x, tip.y, 44);
+          pg.addColorStop(0, 'rgba(245, 185, 66, 0.55)');
+          pg.addColorStop(1, 'rgba(245, 185, 66, 0)');
+          ctx.fillStyle = pg;
+          ctx.beginPath(); ctx.arc(tip.x, tip.y, 44, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#38e8ff'; ctx.font = '700 12px system-ui';
+          ctx.fillText(`PEAK TIP SPEED ${strike.tipSpeedKmh} km/h (26 m/s) • 22 m (3.2 atm) → CAVITATION`, sx - 85, sy - 162);
+        }
+        ctx.restore();
+      }
+
+      // Subtle cinematic vignette during Slow-Mo Replay + brief rewind flash
+      if (isReplay) {
+        const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(2, 12, 28, 0.42)');
+        ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
+      }
+      if (rewindFlash > 0.01) {
+        ctx.fillStyle = `rgba(214, 244, 255, ${rewindFlash * 0.25})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>

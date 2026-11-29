@@ -10,36 +10,11 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, and **Abyssal Brine Pool**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–10** and **Idea 13** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
+*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, and **Episode 9 (Pelagic Thresher Shark)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, and **Pelagic Thresher Shark**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–10** and **Idea 13** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
 
 ---
 
 ## Future Rare Ocean Episodes (Wave 2)
-
-### Episode 8: Deep-Sea Barreleye Fish — "The Glass-Domed Thief" (`600–800 m`, `61–81 atm`, ~96 s) · `[Exploring]`
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-08-barreleye-fish/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-08-barreleye-fish/preview.html)
-- **Phenomenon & Marine Physics (Harmonized 4-WOW Arc)**:
-  - **Transparent Fluid-Filled Skull Dome & Nostril Misdirection**: *Macropinna microstoma* (`~15 cm`) hovers motionless on broad pectoral fins; the two dark spots above its mouth are **nostrils**, while its real glowing emerald tubular eyes sit inside a crystal-clear fluid dome (a mystery for 70 years until MBARI ROVs filmed one intact).
-  - **Green-Tinted Optical Filtering (`475 nm` Skylight)**: Emerald lenses strip out dim `475 nm` downwelling blue glare so bioluminescent and counter-illuminating prey snared inside a ghostly `10 m+` colonial siphonophore chandelier pop into sharp silhouette contrast.
-  - **Gimbal Eye-Rotation & Nematocyst Shielding**: As the fish pitches nose-up, its tubular eyes smoothly counter-rotate `90° → 0°` forward to keep continuous target lock, threading between parting tentacles to pluck stolen copepods while its fluid dome deflects grazing nematocyst sparks harmlessly along its outer rim.
-- **4-Chapter Arc**:
-  1. *Ch 1 — Ghost of the Twilight*: Debunk the fake "nostril eyes", let `475 nm` skylight illuminate the glass dome and emerald globes, and glide in the pulsing `10 m` colonial siphonophore chandelier.
-  2. *Ch 2 — Green-Lens Silhouette*: Copepod hits a trailing filament (triggering a cascading violet-pink alarm wave) before an emerald scan cone strips blue haze to lock onto the trapped silhouette.
-  3. *Ch 3 — The Tentacle Heist*: Sequential 3-beat climax—gimbal eye counter-rotation (`90° → 0°`), delicate snatch between parting filaments, and magenta-white nematocyst sparks deflecting harmlessly off the fluid dome.
-  4. *Ch 4 — Living Optical Instrument*: Fish backs clear and levels horizontal (`0° → 90°` eye reset) as the chandelier drifts into twilight; **X-Ray (`X`)** adds internal optic stalks/brain, dashed FOV cones, and a split **"Through the Emerald Lens"** contrast PiP inset.
-- **Planned Architecture Hook**: Add `'barreleye_thief'` to `RareEpisodeId` (`ts/types.ts`), optical blue-attenuation + damped-filament parting/gimbal math in `ts/episodes.ts`, translucent dome + ghostly/snare-flash siphonophore + X-Ray Emerald Lens inset in `ts/render/episodes.ts`, and twilight shimmer + static-deflection SFX in `ts/audio.ts`.
-
-### Episode 9: Pelagic Thresher Shark — "The Underwater Bullwhip" (`0–150 m`, `1–16 atm`, ~90 s) · `[Exploring]`
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-09-thresher-shark/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-09-thresher-shark/preview.html)
-- **Phenomenon & Marine Physics**:
-  - **Pectoral Braking & Overhead Tail-Whip**: Using an elongated upper caudal lobe as long as its entire body, *Alopias pelagicus* brakes abruptly with its pectoral fins, pitches nose-down, and catapults its tail overhead at `>80 km/h`.
-  - **Hydrodynamic Shockwave & Cavitation Crescent**: Extreme tip velocity generates a localized pressure shockwave and a luminous white arc of cavitation bubbles that stuns or kills `2–7` sardines simultaneously—even without direct contact.
-- **4-Chapter Arc**:
-  1. *Ch 1 — Herding the Baitball*: Thresher shark circles a shimmering silver sardine school to compress it.
-  2. *Ch 2 — The Pectoral Brake*: Sudden deceleration, nose-down pitch, and stored elastic wind-up of the elongated tail.
-  3. *Ch 3 — Sonic Whip & Cavitation*: Overhead tail snap leaves a glowing cavitation-bubble crescent; stunned fish tumble in slow motion.
-  4. *Ch 4 — Calm Harvest*: Shark loops back gracefully to collect stunned sardines while **X-Ray (`X`)** visualizes the pressure shockwave and cavitation physics.
-- **Planned Architecture Hook**: Add `'thresher_whip'` to `RareEpisodeId` (`ts/types.ts`), caudal tip kinematics + cavitation pressure-drop model in `ts/episodes.ts`, articulated whip-tail + baitball scatter renderer in `ts/render/episodes.ts`, and crisp underwater crack/shockwave SFX in `ts/audio.ts`.
 
 ### Episode 10: Giant Deep-Sea Larvacean — "The 1-Meter Mucus Palace" (`200–600 m`, `21–61 atm`, ~96 s) · `[Exploring]`
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-10-giant-larvacean/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-10-giant-larvacean/preview.html)
@@ -117,3 +92,19 @@ DeepForagers simulates four extraordinary polar divers (**Bull Sperm Whale**, **
 #### Planned Architecture Hook
 - **Pure Data Helper (`ts/divers.ts`)**: Export a clean `getDiverComparisonMetrics()` projection over `DIVER_SPECS` so comparison numbers never drift from simulation parameters.
 - **Overlay & Styles (`index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/app.ts`)**: Add the comparison modal markup, responsive 4-column card/bar layout, and unit tests verifying metric parity in `tests/simulation.test.ts`.
+
+---
+
+### Idea 14: Interactive Expedition Mini-Globe ("Where on Earth?") · `[Exploring]`
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-14-expedition-mini-globe/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/idea-14-expedition-mini-globe/preview.html)
+
+#### Problem & Learning Goal
+DeepForagers spans habitats from McMurdo Sound and the Antarctic Peninsula to Baffin Bay, Monterey Canyon, the Gulf of Mexico, and Pescador Island in the Philippines. A compact, offline-ready **3D orthographic mini-globe** gives kids instant global geographic intuition with zero polar distortion.
+
+#### Concept & Choreography
+- **Documentary "Fly-To" Animation**: Starts from a familiar neutral anchor (**Central North America, `39°N, -98°W`**) on first launch, smoothly rotates the 3D globe to the target `(lat, lon)` (`~1.2 s`), zooms into the exact region using per-experience framing (**`2.4×–3.2×`**, `~0.9 s`) while keeping recognizable coastlines in view, and lights up a **coral-red dot (`#ff4d5a`) with a soft glowing translucent red radar pulse**. Switching directly between experiences zooms out and rotates smoothly from the previous location (e.g., pole-to-pole flip).
+- **Unified Mission-Stack Placement**: Docks cleanly beneath `#mission-card` (left side during Rare Ocean Episodes, right side during Hero Diver dives so `.hud-left` vitals are never squeezed), caches the settled globe to an offscreen canvas (~0% idle CPU), and auto-hides in Cinema Mode (`H`), onboarding, and mobile viewports.
+
+#### Planned Architecture Hook
+- **Pure Projection & Renderer (`ts/geoMap.ts`)**: Orthographic sphere projection, bundled offline continent vectors (`~3–4 KB`, zero external tiles/dependencies), fly-to state machine, and cached beacon renderer.
+- **Metadata & Wiring (`ts/divers.ts`, `ts/episodes.ts`, `index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/app.ts`)**: Add `location` coordinates to `DIVER_SPECS` and `EPISODE_CATALOG`, mount `#expedition-globe-card` inside `.hud-right`, and add projection/fly-to unit tests in `tests/simulation.test.ts`.

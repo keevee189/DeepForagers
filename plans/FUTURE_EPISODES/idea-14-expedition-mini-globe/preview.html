@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Idea 14 Design Preview — Interactive Expedition Mini-Globe</title>
+  <style>
+    :root {
+      --bg: #031528;
+      --glass: rgba(6, 22, 46, 0.82);
+      --border: rgba(168, 224, 255, 0.2);
+      --cyan: #38e8ff;
+      --coral: #ff4d5a;
+      --text: #f0f7ff;
+      --muted: #9bc0dc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 65% 20%, #0b3a63 0%, #041931 52%, #020c1b 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .page { grid-template-columns: 1fr; }
+    }
+    /* Simulated Left HUD Stack (Mission Card + Expedition Mini-Globe) */
+    .hud-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 20px;
+    }
+    .glass-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px) saturate(135%);
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 8, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .mission-mock {
+      padding: 13px 15px;
+    }
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .mission-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: #f8fbff;
+    }
+    .mission-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Expedition Mini-Globe Card */
+    .globe-card {
+      padding: 12px 14px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .globe-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .globe-status {
+      font-size: 10px;
+      font-weight: 700;
+      color: #fecdd3;
+      background: rgba(255, 77, 90, 0.16);
+      border: 1px solid rgba(255, 77, 90, 0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: .04em;
+    }
+    .globe-canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 210px;
+      margin: 0 auto;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+    .globe-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+    .globe-zoom-hint {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #cfe9ff;
+      background: rgba(4, 18, 38, 0.84);
+      border: 1px solid rgba(168, 224, 255, 0.25);
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .globe-meta {
+      text-align: center;
+    }
+    .globe-place {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fbff;
+      line-height: 1.25;
+    }
+    .globe-coords {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Control Panel */
+    .panel {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .panel h1 {
+      font-size: 22px;
+      margin-top: 4px;
+    }
+    .panel p {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill-btn {
+      background: rgba(14, 42, 74, 0.72);
+      border: 1px solid rgba(168, 224, 255, 0.22);
+      color: #dbeafe;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .pill-btn:hover { border-color: rgba(56, 232, 255, 0.6); color: #fff; }
+    .pill-btn.active {
+      background: rgba(56, 232, 255, 0.2);
+      border-color: rgba(56, 232, 255, 0.65);
+      color: #ecfeff;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .exp-btn {
+      text-align: left;
+      background: rgba(9, 28, 54, 0.72);
+      border: 1px solid rgba(168, 224, 255, 0.16);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all .16s ease;
+    }
+    .exp-btn:hover {
+      border-color: rgba(56, 232, 255, 0.55);
+      transform: translateY(-1px);
+    }
+    .exp-btn.active {
+      background: rgba(255, 77, 90, 0.14);
+      border-color: rgba(255, 77, 90, 0.65);
+      box-shadow: 0 0 18px rgba(255, 77, 90, 0.18);
+    }
+    .exp-btn strong { display: block; font-size: 13px; }
+    .exp-btn span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Left HUD Preview -->
+    <aside class="hud-stack">
+      <div class="glass-card mission-mock">
+        <div class="eyebrow">ACTIVE EXPERIENCE</div>
+        <div class="mission-title" id="mission-title">Bull Sperm Whale</div>
+        <div class="mission-sub" id="mission-sub">Southern Ocean • 0–2,150 m</div>
+      </div>
+
+      <div class="glass-card globe-card">
+        <div class="globe-header">
+          <span class="eyebrow">EXPEDITION LOCATION</span>
+          <span class="globe-status" id="globe-status">ROTATING</span>
+        </div>
+        <div class="globe-canvas-wrap" id="globe-wrap" title="Click to toggle Full-Earth vs. Zoomed Region">
+          <canvas id="globe-canvas" width="420" height="420"></canvas>
+          <span class="globe-zoom-hint" id="zoom-hint">1.75×</span>
+        </div>
+        <div class="globe-meta">
+          <div class="globe-place" id="globe-place">Drake Passage, Antarctica</div>
+          <div class="globe-coords" id="globe-coords">62.5°S, 61.0°W</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Interactive Selector -->
+    <main class="glass-card panel">
+      <div>
+        <div class="eyebrow">Idea 14 Interactive Prototype • 3D Orthographic Globe</div>
+        <h1>Expedition Mini-Globe — "Where on Earth?"</h1>
+        <p>
+          Pick any Hero Diver or Rare Ocean Episode below. By default, the globe starts at a neutral anchor
+          (<strong>Central North America, 39°N, 98°W</strong>), smoothly rotates to the target latitude &amp; longitude,
+          zooms into the region (<code>2.4×–3.2×</code> depending on coastal vs. open-ocean framing), and pulses a <strong>coral-red beacon</strong>.
+          Click the globe anytime to toggle between Full-Earth and Zoomed view.
+        </p>
+      </div>
+
+      <div class="toolbar">
+        <button class="pill-btn active" id="mode-neutral">Start from North America → Target</button>
+        <button class="pill-btn" id="mode-chain">Fly from Current Spot (Pole-to-Pole)</button>
+        <button class="pill-btn" id="btn-replay">↺ Replay Fly-To</button>
+      </div>
+
+      <div>
+        <div class="section-title">Foraging Heroes (5)</div>
+        <div class="grid" id="grid-divers"></div>
+      </div>
+
+      <div>
+        <div class="section-title">Miracles from the Deep (9 Episodes)</div>
+        <div class="grid" id="grid-episodes"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const NEUTRAL_HOME = { lat: 39.0, lon: -98.0 };
+
+    const DIVERS = [
+      { id: 'whale', name: 'Bull Sperm Whale', sub: 'Southern Ocean • 0–2,150 m', place: 'Drake Passage / Antarctic Peninsula', lat: -62.5, lon: -61.0, zoom: 2.8 },
+      { id: 'seal', name: 'Southern Elephant Seal', sub: 'Southern Ocean • 0–2,388 m', place: 'South Georgia, Southern Ocean', lat: -54.3, lon: -36.5, zoom: 2.4 },
+      { id: 'weddell', name: 'Weddell Seal', sub: 'Antarctic Fast Ice • 0–723 m', place: 'McMurdo Sound, Ross Sea', lat: -77.6, lon: 166.4, zoom: 3.1 },
+      { id: 'narwhal', name: 'Arctic Narwhal', sub: 'High Arctic • 0–1,800 m', place: 'Baffin Bay / Lancaster Sound', lat: 73.5, lon: -76.0, zoom: 3.0 },
+      { id: 'penguin', name: 'Emperor Penguin', sub: 'Ross Sea Ice Shelf • 0–565 m', place: 'Cape Washington, Ross Sea', lat: -74.6, lon: 165.4, zoom: 3.0 },
+    ];
+
+    const EPISODES = [
+      { id: 'brinicle', name: 'Ep 1: Antarctic Brinicle', sub: '0–85 m • Under Fast Ice', place: 'McMurdo Sound, Antarctica', lat: -77.7, lon: 166.5, zoom: 3.2 },
+      { id: 'hydrothermal', name: 'Ep 2: Black Smokers', sub: '2,400 m • 241 atm', place: 'East Scotia Ridge (Vents E2/E9)', lat: -56.1, lon: -30.3, zoom: 2.4 },
+      { id: 'whalefall', name: 'Ep 3: Abyssal Whale Fall', sub: '2,200 m • 50-Year Reef', place: 'Kemp Caldera, South Sandwich Is.', lat: -59.7, lon: -28.3, zoom: 2.5 },
+      { id: 'dvm', name: 'Ep 4: Vertical Migration', sub: '38–580 m • Twilight Wave', place: 'Antarctic Polar Front, Scotia Sea', lat: -58.5, lon: -55.0, zoom: 2.5 },
+      { id: 'bubble_net', name: 'Ep 5: Humpback Bubble-Net', sub: '0–60 m • Krill Lunge', place: 'Wilhelmina Bay, Antarctic Peninsula', lat: -64.6, lon: -62.2, zoom: 3.1 },
+      { id: 'orca_wave', name: 'Ep 6: Orca Wave-Washing', sub: '0–40 m • Pack Ice', place: 'Gerlache Strait, W. Antarctic Pen.', lat: -65.1, lon: -64.0, zoom: 3.1 },
+      { id: 'brine_pool', name: 'Ep 7: Abyssal Brine Pool', sub: '1,800 m • Cold Seep', place: 'Gulf of Mexico Cold Seep', lat: 27.7, lon: -91.3, zoom: 3.2 },
+      { id: 'barreleye', name: 'Ep 8: Deep-Sea Barreleye', sub: '700 m • Twilight Zone', place: 'Monterey Canyon, California', lat: 36.7, lon: -122.2, zoom: 3.2 },
+      { id: 'thresher', name: 'Ep 9: Pelagic Thresher Shark', sub: '22 m • 3.2 atm', place: 'Pescador Island, Philippines', lat: 9.9, lon: 123.3, zoom: 3.2 },
+    ];
+
+    // Simplified offline world landmass polygons [lon, lat] (100% self-contained, zero tiles)
+    const LAND_POLYGONS = [
+      // North America
+      [[-168,66],[-162,55],[-150,60],[-136,58],[-125,49],[-124,40],[-117,32],[-106,20],[-92,15],[-84,10],[-78,9],[-82,15],[-88,21],[-97,22],[-97,28],[-89,30],[-82,25],[-80,32],[-75,38],[-70,42],[-60,46],[-65,52],[-56,52],[-64,60],[-78,62],[-94,60],[-90,68],[-115,69],[-136,69],[-156,71],[-168,66]],
+      // Greenland
+      [[-52,60],[-42,60],[-34,68],[-20,74],[-18,81],[-38,83],[-62,81],[-70,76],[-58,70],[-52,60]],
+      // South America (with Tierra del Fuego clearly visible near Drake Passage)
+      [[-78,9],[-70,12],[-60,8],[-50,0],[-35,-6],[-38,-14],[-42,-23],[-52,-33],[-62,-40],[-66,-50],[-67,-55],[-73,-53],[-75,-46],[-72,-35],[-71,-20],[-81,-5],[-78,9]],
+      // Europe
+      [[-9,37],[-9,43],[-2,43],[-4,48],[2,51],[8,54],[10,58],[5,61],[14,68],[28,71],[42,67],[58,69],[58,52],[40,46],[28,41],[22,37],[15,38],[10,44],[3,42],[-5,36],[-9,37]],
+      // UK
+      [[-6,50],[-5,55],[-2,58],[2,52],[-6,50]],
+      // Africa
+      [[-17,15],[-13,28],[-6,36],[10,37],[25,32],[33,31],[43,12],[51,11],[41,-2],[40,-15],[33,-26],[20,-35],[15,-28],[12,-15],[9,4],[-5,5],[-17,15]],
+      // Madagascar
+      [[44,-25],[49,-13],[50,-18],[46,-25],[44,-25]],
+      // Asia
+      [[28,41],[40,46],[58,52],[58,69],[78,73],[105,77],[138,73],[170,66],[162,56],[142,54],[136,44],[128,35],[121,31],[120,23],[108,16],[104,2],[100,13],[92,22],[80,8],[72,22],[60,25],[50,30],[43,13],[35,31],[28,41]],
+      // Japan
+      [[130,31],[136,34],[141,38],[145,44],[140,41],[132,34],[130,31]],
+      // Philippines
+      [[120,18],[122,18],[126,9],[124,6],[122,9],[120,14],[120,18]],
+      // Borneo / Indonesia
+      [[109,2],[118,5],[118,-3],[111,-3],[109,2]],
+      [[96,5],[105,-6],[115,-8],[106,-7],[95,3],[96,5]],
+      // Australia
+      [[114,-22],[122,-18],[131,-12],[142,-11],[153,-26],[150,-37],[140,-38],[130,-32],[115,-34],[114,-22]],
+      // New Zealand
+      [[167,-46],[174,-41],[178,-37],[173,-35],[166,-45],[167,-46]],
+      // Antarctica (with distinct Antarctic Peninsula & Ross Sea embayment!)
+      [[-64,-63],[-57,-64],[-60,-70],[-45,-76],[-20,-72],[10,-70],[45,-68],[75,-69],[110,-66],[145,-67],[168,-72],[164,-78],[180,-78],[-155,-77],[-130,-74],[-100,-73],[-75,-72],[-68,-68],[-64,-63]],
+    ];
+
+    const canvas = document.getElementById('globe-canvas');
+    const ctx = canvas.getContext('2d');
+    const DEG = Math.PI / 180;
+
+    let startFromNeutral = true;
+    let manualFullEarth = false;
+    let activeExp = DIVERS[0];
+
+    // Globe animation state
+    let curLat = NEUTRAL_HOME.lat, curLon = NEUTRAL_HOME.lon, curZoom = 1.0;
+    let fromLat = NEUTRAL_HOME.lat, fromLon = NEUTRAL_HOME.lon, fromZoom = 1.0;
+    let toLat = activeExp.lat, toLon = activeExp.lon, toZoom = activeExp.zoom;
+    let animPhase = 'rotate'; // 'zoomOut' | 'rotate' | 'zoomIn' | 'landed'
+    let phaseT = 0;
+    let pulseClock = 0;
+
+    function formatCoord(lat, lon) {
+      const ns = lat >= 0 ? 'N' : 'S';
+      const ew = lon >= 0 ? 'E' : 'W';
+      return `${Math.abs(lat).toFixed(1)}°${ns}, ${Math.abs(lon).toFixed(1)}°${ew}`;
+    }
+
+    function shortestLonDelta(a, b) {
+      let d = ((b - a + 540) % 360) - 180;
+      return d;
+    }
+
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    function flyTo(exp, forceNeutral = false) {
+      activeExp = exp;
+      manualFullEarth = false;
+      document.getElementById('mission-title').textContent = exp.name;
+      document.getElementById('mission-sub').textContent = exp.sub;
+      document.getElementById('globe-place').textContent = exp.place;
+      document.getElementById('globe-coords').textContent = formatCoord(exp.lat, exp.lon);
+      document.querySelectorAll('.exp-btn').forEach(b => b.classList.toggle('active', b.dataset.id === exp.id));
+
+      if (startFromNeutral || forceNeutral) {
+        curLat = NEUTRAL_HOME.lat;
+        curLon = NEUTRAL_HOME.lon;
+        curZoom = 1.0;
+        fromLat = NEUTRAL_HOME.lat;
+        fromLon = NEUTRAL_HOME.lon;
+        fromZoom = 1.0;
+        toLat = exp.lat;
+        toLon = exp.lon;
+        toZoom = exp.zoom;
+        animPhase = 'rotate';
+        phaseT = 0;
+      } else {
+        fromLat = curLat;
+        fromLon = curLon;
+        fromZoom = curZoom;
+        toLat = exp.lat;
+        toLon = exp.lon;
+        toZoom = exp.zoom;
+        animPhase = curZoom > 1.05 ? 'zoomOut' : 'rotate';
+        phaseT = 0;
+      }
+    }
+
+    // Orthographic projection centered on (cLat, cLon) with radius R
+    function project(latDeg, lonDeg, cLatDeg, cLonDeg, R, cx, cy) {
+      const phi = latDeg * DEG, lam = lonDeg * DEG;
+      const phi0 = cLatDeg * DEG, lam0 = cLonDeg * DEG;
+      const dLam = lam - lam0;
+      const cosPhi = Math.cos(phi), sinPhi = Math.sin(phi);
+      const cosPhi0 = Math.cos(phi0), sinPhi0 = Math.sin(phi0);
+      const cosC = sinPhi0 * sinPhi + cosPhi0 * cosPhi * Math.cos(dLam);
+      const x = cx + R * cosPhi * Math.sin(dLam);
+      const y = cy - R * (cosPhi0 * sinPhi - sinPhi0 * cosPhi * Math.cos(dLam));
+      return { x, y, visible: cosC >= 0, cosC };
+    }
+
+    // Subdivide polygon edges so curved sphere limbs stay smooth
+    function subdividePoly(poly, maxStepDeg = 6) {
+      const out = [];
+      for (let i = 0; i < poly.length - 1; i++) {
+        const [lon1, lat1] = poly[i];
+        const [lon2, lat2] = poly[i + 1];
+        const dist = Math.hypot(shortestLonDelta(lon1, lon2), lat2 - lat1);
+        const steps = Math.max(1, Math.ceil(dist / maxStepDeg));
+        for (let s = 0; s < steps; s++) {
+          const f = s / steps;
+          out.push([lon1 + shortestLonDelta(lon1, lon2) * f, lat1 + (lat2 - lat1) * f]);
+        }
+      }
+      out.push(poly[poly.length - 1]);
+      return out;
+    }
+    const DENSE_POLYS = LAND_POLYGONS.map(p => subdividePoly(p, 5));
+
+    function drawGlobe(dt) {
+      pulseClock += dt;
+
+      // Advance choreography
+      const statusEl = document.getElementById('globe-status');
+      const zoomHint = document.getElementById('zoom-hint');
+      if (animPhase === 'zoomOut') {
+        phaseT = Math.min(1, phaseT + dt / 0.35);
+        curZoom = fromZoom - (fromZoom - 1.0) * easeInOutCubic(phaseT);
+        statusEl.textContent = 'ZOOMING OUT';
+        if (phaseT >= 1) { animPhase = 'rotate'; phaseT = 0; }
+      } else if (animPhase === 'rotate') {
+        phaseT = Math.min(1, phaseT + dt / 1.25);
+        const e = easeInOutCubic(phaseT);
+        curLat = fromLat + (toLat - fromLat) * e;
+        curLon = fromLon + shortestLonDelta(fromLon, toLon) * e;
+        curZoom = 1.0;
+        statusEl.textContent = 'ROTATING';
+        if (phaseT >= 1) { animPhase = 'zoomIn'; phaseT = 0; }
+      } else if (animPhase === 'zoomIn') {
+        phaseT = Math.min(1, phaseT + dt / 0.9);
+        curZoom = 1.0 + (toZoom - 1.0) * easeInOutCubic(phaseT);
+        statusEl.textContent = 'ZOOMING IN';
+        if (phaseT >= 1) { animPhase = 'landed'; phaseT = 0; }
+      } else {
+        const targetZ = manualFullEarth ? 1.0 : toZoom;
+        curZoom += (targetZ - curZoom) * Math.min(1, dt * 8);
+        statusEl.textContent = manualFullEarth ? 'FULL EARTH' : 'LOCKED ON';
+      }
+      zoomHint.textContent = `${curZoom.toFixed(2)}×`;
+
+      const W = canvas.width, H = canvas.height;
+      const cx = W / 2, cy = H / 2;
+      const baseR = W * 0.44;
+      const R = baseR * curZoom;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Clip to outer circular viewport (baseR) so zooming magnifies inside the porthole!
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Deep Midnight-Navy Ocean Sphere Base (high contrast against emerald/ice land)
+      const oceanGrad = ctx.createRadialGradient(cx - baseR * 0.28, cy - baseR * 0.28, baseR * 0.08, cx, cy, baseR);
+      oceanGrad.addColorStop(0, '#093463');
+      oceanGrad.addColorStop(0.62, '#051d3b');
+      oceanGrad.addColorStop(1, '#020b1a');
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle Lat/Lon Graticule
+      ctx.strokeStyle = 'rgba(130, 210, 255, 0.12)';
+      ctx.lineWidth = 1;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lon = -180; lon <= 180; lon += 4) {
+          const p = project(lat, lon, curLat, curLon, R, cx, cy);
+          if (p.visible) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+          } else started = false;
+        }
+        ctx.stroke();
+      }
+      for (let lon = -180; lon < 180; lon += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lat = -88; lat <= 88; lat += 4) {
+          const p = project(lat, lon, curLat, curLon, R, cx, cy);
+          if (p.visible) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+          } else started = false;
+        }
+        ctx.stroke();
+      }
+
+      // Landmasses (high-contrast emerald-sage continents & bright glacial ice-white poles)
+      DENSE_POLYS.forEach((poly, idx) => {
+        const isIceSheet = idx === DENSE_POLYS.length - 1 || idx === 1; // Antarctica & Greenland
+        ctx.beginPath();
+        let anyVisible = false;
+        poly.forEach(([lon, lat], i) => {
+          const p = project(lat, lon, curLat, curLon, R, cx, cy);
+          let px = p.x, py = p.y;
+          if (p.visible) {
+            anyVisible = true;
+          } else {
+            // Clamp back-hemisphere vertices onto the horizon limb so polygons fill cleanly
+            const dx = px - cx, dy = py - cy;
+            const d = Math.hypot(dx, dy) || 1;
+            px = cx + (dx / d) * R;
+            py = cy + (dy / d) * R;
+          }
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        if (!anyVisible) return;
+        ctx.closePath();
+        ctx.fillStyle = isIceSheet ? 'rgba(224, 242, 254, 0.88)' : 'rgba(59, 155, 143, 0.78)';
+        ctx.fill();
+        ctx.strokeStyle = isIceSheet ? 'rgba(255, 255, 255, 0.96)' : 'rgba(153, 246, 228, 0.9)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      });
+
+      // Target Coral-Red Beacon + Glowing Transparent Red Pulse
+      const targetPt = project(activeExp.lat, activeExp.lon, curLat, curLon, R, cx, cy);
+      if (targetPt.visible) {
+        const pulseA = (pulseClock * 0.48) % 1;
+        const pulseB = (pulseClock * 0.48 + 0.5) % 1;
+        const beaconIntensity = animPhase === 'landed' ? 1.0 : animPhase === 'zoomIn' ? 0.85 : 0.45;
+
+        // Soft glowing red halo
+        const halo = ctx.createRadialGradient(targetPt.x, targetPt.y, 2, targetPt.x, targetPt.y, 34);
+        halo.addColorStop(0, `rgba(255, 77, 90, ${0.42 * beaconIntensity})`);
+        halo.addColorStop(1, 'rgba(255, 77, 90, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(targetPt.x, targetPt.y, 34, 0, Math.PI * 2); ctx.fill();
+
+        // Two staggered expanding transparent red rings
+        [pulseA, pulseB].forEach(p => {
+          const rad = 6 + p * 32;
+          const alpha = (1 - p) * 0.65 * beaconIntensity;
+          ctx.strokeStyle = `rgba(255, 77, 90, ${alpha})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(targetPt.x, targetPt.y, rad, 0, Math.PI * 2); ctx.stroke();
+        });
+
+        // Crisp coral-red core dot
+        ctx.fillStyle = '#ff4d5a';
+        ctx.beginPath(); ctx.arc(targetPt.x, targetPt.y, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff1f2';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      // Subtle atmospheric inner limb glow
+      const rim = ctx.createRadialGradient(cx, cy, baseR * 0.78, cx, cy, baseR);
+      rim.addColorStop(0, 'rgba(56, 232, 255, 0)');
+      rim.addColorStop(1, 'rgba(56, 232, 255, 0.24)');
+      ctx.fillStyle = rim;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+
+      // Outer luminous porthole bezel ring (separates globe cleanly from ocean background)
+      ctx.save();
+      ctx.shadowColor = 'rgba(56, 232, 255, 0.45)';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = 'rgba(165, 232, 255, 0.72)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(cx, cy, baseR, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Build experience buttons
+    function populate(containerId, items) {
+      const el = document.getElementById(containerId);
+      items.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'exp-btn';
+        btn.dataset.id = item.id;
+        btn.innerHTML = `<strong>${item.name}</strong><span>${item.place}</span>`;
+        btn.onclick = () => flyTo(item);
+        el.appendChild(btn);
+      });
+    }
+    populate('grid-divers', DIVERS);
+    populate('grid-episodes', EPISODES);
+
+    document.getElementById('mode-neutral').onclick = (e) => {
+      startFromNeutral = true;
+      e.target.classList.add('active');
+      document.getElementById('mode-chain').classList.remove('active');
+    };
+    document.getElementById('mode-chain').onclick = (e) => {
+      startFromNeutral = false;
+      e.target.classList.add('active');
+      document.getElementById('mode-neutral').classList.remove('active');
+    };
+    document.getElementById('btn-replay').onclick = () => flyTo(activeExp, true);
+    document.getElementById('globe-wrap').onclick = () => {
+      if (animPhase === 'landed') manualFullEarth = !manualFullEarth;
+    };
+
+    // Start on Bull Sperm Whale (flying from Central North America -> Antarctic Peninsula!)
+    flyTo(DIVERS[0], true);
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      drawGlobe(dt);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

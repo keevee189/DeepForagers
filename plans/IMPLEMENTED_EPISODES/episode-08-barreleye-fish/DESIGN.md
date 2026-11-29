@@ -1,7 +1,7 @@
 # Design Document — Episode 8: Deep-Sea Barreleye Fish ("The Glass-Domed Thief")
 
 > **Idea ID:** `episode-08-barreleye-fish`  
-> **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
+> **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Rare Ocean Episode (Wave 2 — Twilight Zone Kleptoparasitism & Optical Physics)  
 > **Interactive Visual Storyboard:** [preview.html](./preview.html)  
 > **Backlog Reference:** [ideas.md — Episode 8](../ideas.md)
