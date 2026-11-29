@@ -359,29 +359,29 @@ export function drawBrinicleEpisode(
     ctx.setLineDash([]);
   }
 
-  const badgeY = Math.min(floorY - 42, Math.max(86, ceilY + colH * 0.34));
+  const badgeY = Math.min(floorY - 48, Math.max(92, ceilY + colH * 0.32));
   const labelText = `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`;
-  ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
-  const boxW = ctx.measureText(labelText).width + 18;
-  const boxX = cx + baseW + 102;
+  ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
+  const boxW = ctx.measureText(labelText).width + 26;
+  const boxX = cx + baseW + 124;
   drawDottedCalloutLeader(
     ctx,
     boxX,
     badgeY,
     cx + baseW * 0.65,
     ceilY + colH * 0.48,
-    'rgba(116, 242, 255, 0.7)',
+    'rgba(116, 242, 255, 0.78)',
     '#74f2ff'
   );
-  ctx.fillStyle = 'rgba(6, 20, 42, 0.86)';
-  ctx.strokeStyle = 'rgba(116, 242, 255, 0.65)';
-  ctx.lineWidth = 1.2;
-  rctx.roundRect(ctx, boxX, badgeY - 12, boxW, 24, 10);
+  ctx.fillStyle = 'rgba(5, 16, 36, 0.94)';
+  ctx.strokeStyle = 'rgba(116, 242, 255, 0.82)';
+  ctx.lineWidth = 1.5;
+  rctx.roundRect(ctx, boxX, badgeY - 16, boxW, 32, 11);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#e0faff';
+  ctx.fillStyle = '#f0faff';
   ctx.textAlign = 'left';
-  ctx.fillText(labelText, boxX + 9, badgeY + 4);
+  ctx.fillText(labelText, boxX + 13, badgeY + 4.5);
 
   ctx.restore();
 }
@@ -472,28 +472,28 @@ export function drawHydrothermalEpisode(
   }
 
   const badgeText = `${ep.orificeTempC}°C • ${ep.pressureAtm} atm (No Boil!)`;
-  ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
-  const boxW = ctx.measureText(badgeText).width + 18;
-  const boxX = baseScreenX + 158;
-  const boxY = floorY - 196;
+  ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
+  const boxW = ctx.measureText(badgeText).width + 26;
+  const boxX = baseScreenX + 178;
+  const boxY = floorY - 216;
   drawDottedCalloutLeader(
     ctx,
     boxX,
     boxY,
     baseScreenX + 10,
     floorY - 124,
-    'rgba(245, 158, 11, 0.72)',
+    'rgba(245, 158, 11, 0.82)',
     '#fbbf24'
   );
-  ctx.fillStyle = 'rgba(20, 14, 24, 0.88)';
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
-  ctx.lineWidth = 1.2;
-  rctx.roundRect(ctx, boxX, boxY - 12, boxW, 24, 10);
+  ctx.fillStyle = 'rgba(14, 10, 22, 0.94)';
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+  ctx.lineWidth = 1.5;
+  rctx.roundRect(ctx, boxX, boxY - 16, boxW, 32, 11);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#fde68a';
+  ctx.fillStyle = '#fef3c7';
   ctx.textAlign = 'left';
-  ctx.fillText(badgeText, boxX + 9, boxY + 4);
+  ctx.fillText(badgeText, boxX + 13, boxY + 4.5);
 
   ctx.restore();
 }
@@ -823,14 +823,14 @@ export function drawWhaleFallEpisode(
     }
   }
 
-  const badgeY = ep.chapter === 0 ? Math.max(84, carcassY - 142) : Math.max(84, floorY - 196);
+  const badgeY = ep.chapter === 0 ? Math.max(92, carcassY - 160) : Math.max(92, floorY - 216);
   const badgeText =
     ep.chapter === 0
       ? `🐋 ${ep.timeLapseLabel}`
       : `🦴 TIME-LAPSE • ${ep.timeLapseLabel} • ${ep.biomassRemainingPct}% Biomass`;
-  ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
-  const boxW = ctx.measureText(badgeText).width + 20;
-  const boxX = baseScreenX + 114;
+  ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
+  const boxW = ctx.measureText(badgeText).width + 26;
+  const boxX = baseScreenX + 136;
   const targetY = ep.chapter === 0 ? carcassY - 12 : floorY - 26;
   drawDottedCalloutLeader(
     ctx,
@@ -838,18 +838,18 @@ export function drawWhaleFallEpisode(
     badgeY,
     baseScreenX + 24,
     targetY,
-    ep.chapter === 3 ? 'rgba(253, 224, 71, 0.72)' : 'rgba(244, 114, 182, 0.72)',
+    ep.chapter === 3 ? 'rgba(253, 224, 71, 0.82)' : 'rgba(244, 114, 182, 0.82)',
     ep.chapter === 3 ? '#fde047' : '#f472b6'
   );
-  ctx.fillStyle = 'rgba(14, 12, 26, 0.88)';
-  ctx.strokeStyle = ep.chapter === 3 ? 'rgba(253, 224, 71, 0.78)' : 'rgba(244, 114, 182, 0.74)';
-  ctx.lineWidth = 1.25;
-  rctx.roundRect(ctx, boxX, badgeY - 13, boxW, 26, 11);
+  ctx.fillStyle = 'rgba(10, 10, 24, 0.94)';
+  ctx.strokeStyle = ep.chapter === 3 ? 'rgba(253, 224, 71, 0.88)' : 'rgba(244, 114, 182, 0.85)';
+  ctx.lineWidth = 1.5;
+  rctx.roundRect(ctx, boxX, badgeY - 16, boxW, 32, 11);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = ep.chapter === 3 ? '#fef08a' : '#fbcfe8';
+  ctx.fillStyle = ep.chapter === 3 ? '#fef9c3' : '#fdf2f8';
   ctx.textAlign = 'left';
-  ctx.fillText(badgeText, boxX + 10, badgeY + 4);
+  ctx.fillText(badgeText, boxX + 13, badgeY + 4.5);
 
   ctx.restore();
 }
@@ -1081,9 +1081,9 @@ function drawDvmSleepingPredators(
 
   // Subtle educational micro-label when predators are visibly snoozing at midnight
   if (sf > 0.55) {
-    const labelY = Math.max(24, surfaceY - 38);
-    ctx.font = '700 10px Plus Jakarta Sans, sans-serif';
-    ctx.fillStyle = `rgba(224, 231, 255, ${(0.82 * sf).toFixed(2)})`;
+    const labelY = Math.max(30, surfaceY - 44);
+    ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = `rgba(238, 242, 255, ${(0.92 * sf).toFixed(2)})`;
     ctx.textAlign = 'center';
     ctx.fillText('💤 Surface Hunters Snoozing (Penguins, Leopard Seal & Pillar-Sleeping Whales)', anchorSx, labelY);
   }
@@ -1314,30 +1314,30 @@ export function drawDvmEpisode(
   // 6. Snoozing "Feared" Polar Predators above the rising wave
   drawDvmSleepingPredators(ctx, rctx, ep, cameraX, cameraDepth, pxPerMeter, time);
 
-  // 7. Compact Isolume & Time-of-Day Scientific Pill parked below the DSL with dotted leader
+  // 7. Compact Isolume & Time-of-Day Scientific Pill parked well below the DSL with dotted leader
   const badgeText = `🌌 ${ep.timeOfDayLabel} • Isolume ${Math.round(ep.isolumeDepthM)} m • Counter-Illum ${Math.round(ep.counterIllumAlpha * 100)}%`;
-  ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
-  const boxW = ctx.measureText(badgeText).width + 20;
-  const boxX = Math.max(16, Math.min(viewportWidth - boxW - 16, anchorSx - boxW * 0.5));
-  const badgeY = Math.max(86, isolumeY + halfBandPx + 66);
+  ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
+  const boxW = ctx.measureText(badgeText).width + 26;
+  const boxX = Math.max(18, Math.min(viewportWidth - boxW - 18, anchorSx - boxW * 0.5));
+  const badgeY = Math.max(92, isolumeY + halfBandPx + 84);
   drawDottedCalloutLeader(
     ctx,
     boxX + boxW * 0.5,
-    badgeY - 13,
+    badgeY - 16,
     anchorSx,
     isolumeY + halfBandPx - 4,
-    'rgba(129, 140, 248, 0.72)',
+    'rgba(129, 140, 248, 0.82)',
     '#818cf8'
   );
-  ctx.fillStyle = 'rgba(10, 12, 32, 0.86)';
-  ctx.strokeStyle = 'rgba(129, 140, 248, 0.78)';
-  ctx.lineWidth = 1.25;
-  rctx.roundRect(ctx, boxX, badgeY - 13, boxW, 26, 11);
+  ctx.fillStyle = 'rgba(7, 11, 30, 0.94)';
+  ctx.strokeStyle = 'rgba(129, 140, 248, 0.86)';
+  ctx.lineWidth = 1.5;
+  rctx.roundRect(ctx, boxX, badgeY - 16, boxW, 32, 11);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#e0e7ff';
+  ctx.fillStyle = '#f1f5ff';
   ctx.textAlign = 'center';
-  ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4);
+  ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4.5);
 
   ctx.restore();
 }
@@ -1948,28 +1948,28 @@ export function drawBubbleNetEpisode(
 
   // 9. Compact Episode Physics Status Pill parked safely below flankers with dotted leader
   const badgeText = `🫧 ${ep.phaseLabel} • Net Ø ${Math.round(ep.spiralRadiusPx * 2)} px • ${ep.boyleExpansionFactor.toFixed(1)}× Boyle Vol`;
-  ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
-  const boxW = ctx.measureText(badgeText).width + 20;
-  const boxX = Math.max(16, Math.min(viewportWidth - boxW - 16, anchorSx - boxW * 0.5));
-  const badgeY = Math.max(88, Math.max(baitballY + 98, flankerY + 88));
+  ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
+  const boxW = ctx.measureText(badgeText).width + 26;
+  const boxX = Math.max(18, Math.min(viewportWidth - boxW - 18, anchorSx - boxW * 0.5));
+  const badgeY = Math.max(92, Math.max(baitballY + 114, flankerY + 104));
   drawDottedCalloutLeader(
     ctx,
     boxX + boxW * 0.5,
-    badgeY - 13,
+    badgeY - 16,
     anchorSx,
     Math.max(baitballY + 26, flankerY + 14),
-    'rgba(56, 189, 248, 0.72)',
+    'rgba(56, 189, 248, 0.82)',
     '#38bdf8'
   );
-  ctx.fillStyle = 'rgba(8, 16, 38, 0.86)';
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
-  ctx.lineWidth = 1.25;
-  rctx.roundRect(ctx, boxX, badgeY - 13, boxW, 26, 11);
+  ctx.fillStyle = 'rgba(6, 14, 34, 0.94)';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.86)';
+  ctx.lineWidth = 1.5;
+  rctx.roundRect(ctx, boxX, badgeY - 16, boxW, 32, 11);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#e0f2fe';
+  ctx.fillStyle = '#f0f9ff';
   ctx.textAlign = 'center';
-  ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4);
+  ctx.fillText(badgeText, boxX + boxW * 0.5, badgeY + 4.5);
 
   ctx.restore();
 }
@@ -2843,8 +2843,8 @@ export function drawOrcaWaveWashEpisode(
   if (ep.chapter === 3) {
     const labelPos = proj(ep.fastIceEdgeX + 46, -42, 1.2);
     if (labelPos.x < viewportWidth - 45) {
-      ctx.font = '700 9.5px "Outfit", Plus Jakarta Sans, sans-serif';
-      ctx.fillStyle = 'rgba(14, 116, 144, 0.88)';
+      ctx.font = '700 11.5px "Outfit", "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.94)';
       ctx.textAlign = 'center';
       ctx.fillText('ANTARCTIC COAST', labelPos.x, labelPos.y);
     }
@@ -2942,10 +2942,10 @@ export function drawOrcaWaveWashEpisode(
     ctx.lineTo(scaleBarX + 68, scaleBarY);
     ctx.lineTo(scaleBarX + 68, scaleBarY - 4);
     ctx.stroke();
-    ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
-    ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+    ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = 'rgba(240, 249, 255, 0.92)';
     ctx.textAlign = 'left';
-    ctx.fillText('10 m • ~75° Aerial Drone', scaleBarX, scaleBarY - 8);
+    ctx.fillText('10 m • ~75° Aerial Drone', scaleBarX, scaleBarY - 9);
     ctx.restore();
   }
 
@@ -3063,10 +3063,13 @@ function drawCutthroatEel(
       ctx.stroke();
     }
     if (isShocked) {
-      ctx.font = '700 9px "Outfit", Plus Jakarta Sans, sans-serif';
-      ctx.fillStyle = `rgba(254, 202, 202, ${xrayAlpha})`;
+      ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('OSMOTIC SHOCK!', 0, -12);
+      ctx.strokeStyle = `rgba(10, 14, 26, ${xrayAlpha * 0.9})`;
+      ctx.lineWidth = 3.5;
+      ctx.strokeText('OSMOTIC SHOCK!', 0, -18);
+      ctx.fillStyle = `rgba(254, 202, 202, ${xrayAlpha})`;
+      ctx.fillText('OSMOTIC SHOCK!', 0, -18);
     }
   }
   ctx.restore();
@@ -3534,10 +3537,13 @@ export function drawBrinePoolEpisode(
         ctx.arc(0, 0, 42 + (1 - pred.shockFlash) * 24, 0, Math.PI * 2);
         ctx.stroke();
         if (xrayAlpha > 0.1) {
-          ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
-          ctx.fillStyle = `rgba(254, 240, 138, ${pred.shockFlash})`;
+          ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('AMPULLAE 165 PSU JOLT!', 0, -24);
+          ctx.strokeStyle = `rgba(10, 14, 26, ${pred.shockFlash * 0.9})`;
+          ctx.lineWidth = 3.5;
+          ctx.strokeText('AMPULLAE 165 PSU JOLT!', 0, -32);
+          ctx.fillStyle = `rgba(254, 240, 138, ${pred.shockFlash})`;
+          ctx.fillText('AMPULLAE 165 PSU JOLT!', 0, -32);
         }
       }
     } else {
@@ -3625,10 +3631,13 @@ export function drawBrinePoolEpisode(
         ctx.arc(0, 0, 30 + (1 - pred.shockFlash) * 28, 0, Math.PI * 2);
         ctx.stroke();
         if (xrayAlpha > 0.1) {
-          ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
-          ctx.fillStyle = `rgba(254, 240, 138, ${pred.shockFlash})`;
+          ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('HEAD-FOOT 165 PSU SHOCK!', 0, -22);
+          ctx.strokeStyle = `rgba(10, 14, 26, ${pred.shockFlash * 0.9})`;
+          ctx.lineWidth = 3.5;
+          ctx.strokeText('HEAD-FOOT 165 PSU SHOCK!', 0, -30);
+          ctx.fillStyle = `rgba(254, 240, 138, ${pred.shockFlash})`;
+          ctx.fillText('HEAD-FOOT 165 PSU SHOCK!', 0, -30);
         }
       }
     }
@@ -3638,96 +3647,105 @@ export function drawBrinePoolEpisode(
     drawPredator(pred);
   }
 
-  // 10. X-Ray Mode: Unobtrusive Margin Callout Cards + Dotted Leader Lines to Exact Scene Points
+  // 10. X-Ray Mode: High-Contrast Margin Callout Cards + Longer Dotted Leaders Clear of Action
   if (xrayAlpha > 0.04) {
     ctx.save();
     ctx.globalAlpha = xrayAlpha;
 
-    const cardW = 228;
-    const rightPanelX = Math.max(centerX + 120, Math.min(viewportWidth - cardW - 18, rightShoreX + 38));
+    const seaTitle = 'OCEAN SEAWATER (ABOVE FRONTIER)';
+    const seaStats = `${ep.ambientSalinityPsu} PSU · ${ep.ambientTempC.toFixed(1)}°C · ${ep.ambientDensityKgM3} kg/m³ · O₂ OK`;
+    const brineTitle = 'ANOXIC BRINE LAKE · SALT BEATS HEAT';
+    const brineStats = `${ep.brineSalinityPsu} PSU · ${ep.brineTempC.toFixed(1)}°C · ${ep.brineDensityKgM3} kg/m³ · 0% O₂`;
 
-    // 10a. Upper Seawater Card — parked cleanly in upper-right dark water, well clear of eels & halocline
-    const seaCardY = Math.max(80, haloclineY - 192);
+    ctx.font = '700 12.5px "Outfit", "Plus Jakarta Sans", sans-serif';
+    const maxTitleW = Math.max(ctx.measureText(seaTitle).width, ctx.measureText(brineTitle).width);
+    ctx.font = '600 12.5px "Plus Jakarta Sans", "Outfit", sans-serif';
+    const maxStatsW = Math.max(ctx.measureText(seaStats).width, ctx.measureText(brineStats).width);
+    const cardW = Math.ceil(Math.max(maxTitleW, maxStatsW) + 28);
+    const cardH = 54;
+    const rightPanelX = Math.max(centerX + 132, Math.min(viewportWidth - cardW - 24, rightShoreX + 52));
+
+    // 10a. Upper Seawater Card — parked well into upper-right open water, clear of eels & halocline
+    const seaCardY = Math.max(92, haloclineY - 228);
     const seaTargetX = centerX + halfW * 0.42;
     const seaTargetY = haloclineY - 22;
     drawDottedCalloutLeader(
       ctx,
       rightPanelX,
-      seaCardY + 21,
+      seaCardY + cardH * 0.5,
       seaTargetX,
       seaTargetY,
-      'rgba(125, 211, 252, 0.72)',
+      'rgba(125, 211, 252, 0.8)',
       '#7dd3fc'
     );
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
-    ctx.lineWidth = 1.25;
-    rctx.roundRect(ctx, rightPanelX, seaCardY, cardW, 42, 10);
+    ctx.fillStyle = 'rgba(6, 16, 34, 0.94)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.88)';
+    ctx.lineWidth = 1.5;
+    rctx.roundRect(ctx, rightPanelX, seaCardY, cardW, cardH, 12);
     ctx.fill();
     ctx.stroke();
-    ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
+    ctx.font = '700 12.5px "Outfit", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#7dd3fc';
     ctx.textAlign = 'left';
-    ctx.fillText('OCEAN SEAWATER (ABOVE FRONTIER)', rightPanelX + 10, seaCardY + 17);
-    ctx.font = '600 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillText(
-      `${ep.ambientSalinityPsu} PSU · ${ep.ambientTempC.toFixed(1)}°C · ${ep.ambientDensityKgM3} kg/m³ · O₂ OK`,
-      rightPanelX + 10,
-      seaCardY + 33
-    );
+    ctx.fillText(seaTitle, rightPanelX + 14, seaCardY + 22);
+    ctx.font = '600 12.5px "Plus Jakarta Sans", "Outfit", sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(seaStats, rightPanelX + 14, seaCardY + 42);
 
-    // 10b. Lower Anoxic Brine Card — parked cleanly over lower-right bank, clear of center brine & floaters
-    const brineCardY = Math.min(viewportHeight - 150, haloclineY + 86);
+    // 10b. Lower Anoxic Brine Card — parked cleanly in lower-right margin, clear of center brine & floaters
+    const brineCardY = Math.min(viewportHeight - 172, haloclineY + 96);
     const brineTargetX = centerX + halfW * 0.45;
     const brineTargetY = haloclineY + 32;
     drawDottedCalloutLeader(
       ctx,
       rightPanelX,
-      brineCardY + 22,
+      brineCardY + cardH * 0.5,
       brineTargetX,
       brineTargetY,
-      'rgba(110, 231, 183, 0.72)',
+      'rgba(110, 231, 183, 0.8)',
       '#6ee7b7'
     );
-    ctx.fillStyle = 'rgba(16, 30, 22, 0.88)';
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.82)';
-    rctx.roundRect(ctx, rightPanelX, brineCardY, cardW, 44, 10);
+    ctx.fillStyle = 'rgba(8, 22, 18, 0.94)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.88)';
+    ctx.lineWidth = 1.5;
+    rctx.roundRect(ctx, rightPanelX, brineCardY, cardW, cardH, 12);
     ctx.fill();
     ctx.stroke();
-    ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
+    ctx.font = '700 12.5px "Outfit", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#6ee7b7';
-    ctx.fillText('ANOXIC BRINE LAKE · SALT BEATS HEAT', rightPanelX + 10, brineCardY + 17);
-    ctx.font = '600 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#fef3c7';
-    ctx.fillText(
-      `${ep.brineSalinityPsu} PSU · ${ep.brineTempC.toFixed(1)}°C · ${ep.brineDensityKgM3} kg/m³ · 0% O₂`,
-      rightPanelX + 10,
-      brineCardY + 33
-    );
+    ctx.fillText(brineTitle, rightPanelX + 14, brineCardY + 22);
+    ctx.font = '600 12.5px "Plus Jakarta Sans", "Outfit", sans-serif';
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillText(brineStats, rightPanelX + 14, brineCardY + 42);
 
-    // 10c. Mussel Methanotroph Symbiosis Pill — parked cleanly above the left bank with dotted leader to shells
-    const symW = 166;
-    const symX = Math.max(18, leftShoreX - symW - 38);
-    const symY = Math.max(82, haloclineY - 144);
+    // 10c. Mussel Methanotroph Symbiosis Pill — parked high & clear above the left bank & swimming eels
+    const symText = 'CH₄ + O₂ → Mussel Symbiosis';
+    ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
+    const symW = Math.ceil(ctx.measureText(symText).width + 28);
+    const symH = 32;
+    const symX = Math.max(
+      viewportWidth > 1060 ? 278 : 20,
+      Math.min(centerX - symW - 36, leftShoreX - symW - 24)
+    );
+    const symY = Math.max(92, haloclineY - 216);
     drawDottedCalloutLeader(
       ctx,
       symX + symW * 0.72,
-      symY + 24,
+      symY + symH,
       leftShoreX - 54,
       haloclineY - 22,
-      'rgba(110, 231, 183, 0.72)',
+      'rgba(110, 231, 183, 0.82)',
       '#34d399'
     );
-    ctx.fillStyle = 'rgba(15, 28, 24, 0.84)';
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
-    rctx.roundRect(ctx, symX, symY, symW, 24, 8);
+    ctx.fillStyle = 'rgba(7, 22, 18, 0.94)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.88)';
+    ctx.lineWidth = 1.5;
+    rctx.roundRect(ctx, symX, symY, symW, symH, 10);
     ctx.fill();
     ctx.stroke();
-    ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
-    ctx.fillStyle = '#a7f3d0';
+    ctx.fillStyle = '#f0fdf4';
     ctx.textAlign = 'center';
-    ctx.fillText('CH₄ + O₂ → Mussel Symbiosis', symX + symW * 0.5, symY + 15.5);
+    ctx.fillText(symText, symX + symW * 0.5, symY + 20.5);
 
     ctx.restore();
   }
@@ -4153,11 +4171,18 @@ export function drawBarreleyeEpisode(
   if (xrayAlpha > 0.1) {
     ctx.save();
     ctx.globalAlpha *= xrayAlpha;
-    ctx.fillStyle = '#38e8ff';
-    ctx.font = '700 9.5px system-ui, sans-serif';
-    ctx.fillText('FLUID SHIELD DOME', -24, -49);
-    ctx.fillStyle = '#6ee7b7';
-    ctx.fillText(`EYE PITCH: ${ep.eyePitchDeg}° • 475nm FILTER`, -22, 46);
+    ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(4, 12, 28, 0.92)';
+    ctx.lineWidth = 3.6;
+    ctx.strokeText('FLUID SHIELD DOME', 18, -64);
+    ctx.fillStyle = '#e0faff';
+    ctx.fillText('FLUID SHIELD DOME', 18, -64);
+
+    const pitchLabel = `EYE PITCH: ${ep.eyePitchDeg}° • 475nm FILTER`;
+    ctx.strokeText(pitchLabel, 18, 60);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.fillText(pitchLabel, 18, 60);
     ctx.restore();
   }
 
@@ -4231,21 +4256,21 @@ export function drawBarreleyeEpisode(
     ctx.lineTo(cx, cy + r);
     ctx.stroke();
 
-    ctx.font = '700 9.5px system-ui, sans-serif';
-    ctx.fillStyle = '#bae6fd';
-    ctx.fillText('475nm', cx - 48, cy + 52);
-    ctx.fillStyle = '#6ee7b7';
-    ctx.fillText('FILTER', cx + 12, cy + 52);
+    ctx.font = '700 11.5px "Outfit", "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillText('475nm', cx - 54, cy + 52);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.fillText('FILTER', cx + 10, cy + 52);
     ctx.restore();
 
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = '#cffafe';
-    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.fillStyle = '#f0faff';
+    ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('THROUGH THE EMERALD LENS', cx, cy + r + 15);
+    ctx.fillText('THROUGH THE EMERALD LENS', cx, cy + r + 18);
     ctx.textAlign = 'left';
     ctx.restore();
   }

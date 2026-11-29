@@ -489,10 +489,13 @@ export function drawBurglarAlarmRing(
   if (alarm.intensity > 0.32) {
     ctx.save();
     if (flipUpright) ctx.scale(-1, 1);
-    ctx.font = '700 9px "Outfit", system-ui, sans-serif';
+    ctx.font = '700 11.5px "Outfit", "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(165, 243, 252, ${0.92 * alarm.intensity})`;
-    ctx.fillText('BURGLAR ALARM', 0, -30);
+    ctx.strokeStyle = `rgba(4, 12, 28, ${0.9 * alarm.intensity})`;
+    ctx.lineWidth = 3.4;
+    ctx.strokeText('BURGLAR ALARM', 0, -38);
+    ctx.fillStyle = `rgba(224, 249, 255, ${0.96 * alarm.intensity})`;
+    ctx.fillText('BURGLAR ALARM', 0, -38);
     ctx.restore();
   }
 
@@ -792,10 +795,13 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
         ctx.save();
         if (Math.abs(pitch) > 0.005) ctx.rotate(-pitch);
         if (c.vx < 0) ctx.scale(-1, 1);
-        ctx.font = '700 9px "Outfit", system-ui, sans-serif';
+        ctx.font = '700 11.5px "Outfit", "Plus Jakarta Sans", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = `rgba(224, 242, 254, ${0.94 * xrayAlpha})`;
-        ctx.fillText('Clear Blood • 0% Hemoglobin', 0, -18);
+        ctx.strokeStyle = `rgba(4, 12, 28, ${0.9 * xrayAlpha})`;
+        ctx.lineWidth = 3.4;
+        ctx.strokeText('Clear Blood • 0% Hemoglobin', 0, -24);
+        ctx.fillStyle = `rgba(240, 249, 255, ${0.98 * xrayAlpha})`;
+        ctx.fillText('Clear Blood • 0% Hemoglobin', 0, -24);
         ctx.restore();
       }
     }

@@ -1583,7 +1583,7 @@ export class OceanRenderer {
     ];
 
     ctx.save();
-    ctx.font = '600 11px Outfit, sans-serif';
+    ctx.font = '600 12.5px "Outfit", "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
     const margin = Math.min(240, width * 0.16);
     if (!this.cachedZoneLineGrad || this.cachedZoneLineWidth !== width) {
