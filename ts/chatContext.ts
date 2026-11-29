@@ -136,6 +136,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'orca_wave_wash',
   'brine_pool',
   'barreleye_thief',
+  'thresher_whip',
 ]);
 
 /**
@@ -200,7 +201,9 @@ export function buildSystemInstruction(
                   ? 'Abyssal Brine Pool — The Underwater Lake'
                   : snapshot.episodeKind === 'barreleye_thief'
                     ? 'Deep-Sea Barreleye Fish — The Glass-Domed Thief'
-                    : 'Black Smokers & Yeti Crabs';
+                    : snapshot.episodeKind === 'thresher_whip'
+                      ? 'Pelagic Thresher Shark — The Underwater Bullwhip'
+                      : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -378,6 +381,38 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'thresher_tail') {
+    return [
+      'How fast does a thresher shark whip its scythe tail underwater?',
+      'Why is its upper tail lobe as long as its whole body?',
+      'How does spine recoil catapult the tail straight over its head?',
+    ];
+  }
+
+  if (snapshot.entityId === 'thresher_cavitation') {
+    return [
+      'How can a tail whip make bubbles appear out of solid water?',
+      'How do cavitation shockwaves stun sardines without touching them?',
+      'Why does cavitation happen easier at 22 m than down deep?',
+    ];
+  }
+
+  if (snapshot.entityId === 'thresher_pectorals') {
+    return [
+      'Why does the thresher slam on its pectoral brakes before whipping?',
+      'How does pitching nose-down store elastic energy in its spine?',
+      'How quickly can the whole overhead tail strike finish?',
+    ];
+  }
+
+  if (snapshot.entityId === 'thresher_baitball') {
+    return [
+      'Why do sardines pack into a tight spinning baitball?',
+      'How many sardines can one overhead tail-whip stun at once?',
+      'Why do glittering silver scales drift after a whip impact?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
     if (snapshot.episodeKind === 'brinicle') {
       return [
@@ -433,6 +468,13 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'Why are the dark spots above its mouth nostrils instead of eyes?',
         'How do green-tinted lenses expose prey in 475 nm blue twilight?',
         'How do its eyes rotate 90° to 0° inside a fluid-filled glass dome?',
+      ];
+    }
+    if (snapshot.episodeKind === 'thresher_whip') {
+      return [
+        'How does a thresher shark whip its tail over its head past 90 km/h?',
+        'How can cavitation bubbles stun sardines without touching them?',
+        'Why does this hunting strike work best around 18–25 m depth?',
       ];
     }
     if (snapshot.phase.toUpperCase().includes('SLEEP')) {

@@ -28,6 +28,7 @@ import type {
   HydrothermalState,
   OrcaAgentState,
   OrcaWaveWashState,
+  ThresherWhipState,
   WhaleFallState,
 } from '../types.js';
 
@@ -4274,6 +4275,415 @@ export function drawBarreleyeEpisode(
       ctx.stroke();
     } else if (hoveredTarget.featureId === 'barreleye_siphonophore') {
       rctx.roundRect(ctx, siphStartX - 10, siphSy - 30, ep.siphSpanPx + 20, 165, 22);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+const THRESHER_SARDINES = Array.from({ length: 62 }, (_, i) => ({
+  a: i * 0.41,
+  r: 18 + (i % 6) * 14,
+  spd: 0.95 + (i % 4) * 0.24,
+  stunned: i < 6,
+  dir: (i * 1.37) % (Math.PI * 2),
+  stunIdx: i,
+}));
+
+const THRESHER_SCALES = Array.from({ length: 28 }, (_, i) => ({
+  ox: Math.sin(i * 7.3) * 72,
+  oy: Math.cos(i * 4.1) * 52,
+  phase: i * 0.9,
+  sz: 2 + (i % 3) * 1.1,
+}));
+
+/**
+ * Renders Episode 9: Pelagic Thresher Shark ("The Underwater Bullwhip")
+ * at 22 m sunlit pelagic depth with 62-fish sardine baitball, 9-segment articulated
+ * scythe tail, pectoral brake flare, white cavitation crescent, glittering loose scales,
+ * X-Ray physics overlays, and the 0.25× Documentary Slow-Mo Instant Replay treatment.
+ */
+export function drawThresherWhipEpisode(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: ThresherWhipState,
+  hoveredTarget: HoveredTarget | null,
+  cameraX: number,
+  cameraDepth: number,
+  pxPerMeter: number,
+  time: number,
+  width: number,
+  height: number,
+  xrayAlpha: number
+): void {
+  ctx.save();
+
+  // 1. Bright 22 m sunlit pelagic column + cathedral sunbeams
+  const bg = ctx.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, 'rgba(14, 100, 158, 0.88)');
+  bg.addColorStop(0.52, 'rgba(7, 60, 107, 0.84)');
+  bg.addColorStop(1, 'rgba(3, 29, 56, 0.92)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  const animTime = ep.replayActive ? ep.elapsed * 0.25 : time;
+  for (let i = 0; i < 7; i++) {
+    const sx = width * (0.08 + i * 0.145) + Math.sin(animTime * 0.45 + i) * 32;
+    const sg = ctx.createLinearGradient(sx, 0, sx + 70, height * 0.85);
+    sg.addColorStop(0, 'rgba(214, 244, 255, 0.2)');
+    sg.addColorStop(1, 'rgba(214, 244, 255, 0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.moveTo(sx - 28, 0);
+    ctx.lineTo(sx + 28, 0);
+    ctx.lineTo(sx + 115, height * 0.85);
+    ctx.lineTo(sx - 50, height * 0.85);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const baitSx = ep.baitballX - cameraX;
+  const baitSy = rctx.depthToY(ep.baitballDepthM, cameraDepth, pxPerMeter);
+  const sharkSx = ep.sharkX - cameraX;
+  const sharkSy = rctx.depthToY(ep.sharkDepthM, cameraDepth, pxPerMeter);
+  const cavSx = ep.cavitationCenterX - cameraX;
+  const cavSy = rctx.depthToY(ep.cavitationCenterDepthM, cameraDepth, pxPerMeter);
+
+  // 2. 62-fish shimmering sardine baitball & stunned tumbling sardines
+  const ballScale = ep.baitballRadiusPx / 90;
+  const tScale = ep.replayActive ? 0.25 : 1.0;
+  for (const f of THRESHER_SARDINES) {
+    if (f.stunned && ep.chapter === 3 && f.stunIdx < ep.harvestedCount) {
+      continue;
+    }
+    const isStunned = f.stunned && (ep.chapter === 3 || (ep.chapter === 2 && ep.scatterAmt > 0.25));
+    const radialPush = isStunned ? 1.04 : 1 + ep.scatterAmt * 1.55;
+    const ang = f.a + animTime * f.spd * (isStunned ? 0.14 : tScale);
+    const fx =
+      baitSx +
+      Math.cos(ang) * f.r * ballScale * radialPush +
+      (isStunned ? Math.cos(f.dir) * 28 : 0);
+    const fy =
+      baitSy +
+      Math.sin(ang * 1.08) * (f.r * 0.72) * ballScale * radialPush +
+      (isStunned ? Math.sin(animTime * 2.2 + f.stunIdx) * 8 + ep.scatterAmt * 22 : 0);
+
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(isStunned ? animTime * (ep.replayActive ? 0.6 : 2.2) + f.stunIdx : ang + Math.PI * 0.5);
+    ctx.fillStyle = isStunned ? '#fde68a' : f.stunIdx % 5 === 0 ? '#ffffff' : '#dbeafe';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8.5, 2.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Tail fork
+    ctx.fillStyle = isStunned ? 'rgba(253, 230, 138, 0.7)' : 'rgba(186, 230, 253, 0.75)';
+    ctx.beginPath();
+    ctx.moveTo(-7.5, 0);
+    ctx.lineTo(-12, -3);
+    ctx.lineTo(-12, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 3. Glittering detached silver scales after whip impact
+  if ((ep.chapter === 2 && ep.scatterAmt > 0.2) || ep.chapter === 3) {
+    for (const sc of THRESHER_SCALES) {
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(animTime * (ep.replayActive ? 1.6 : 5.2) + sc.phase));
+      ctx.fillStyle = `rgba(248, 250, 252, ${twinkle * 0.85})`;
+      ctx.beginPath();
+      ctx.ellipse(
+        baitSx + sc.ox,
+        baitSy + sc.oy + Math.sin(animTime + sc.phase) * 6,
+        sc.sz,
+        sc.sz * 0.45,
+        animTime + sc.phase,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  }
+
+  // 4. Pelagic Thresher Shark with 9-segment articulated bullwhip scythe tail
+  let tipWorldX = ep.tailTipX - cameraX;
+  let tipWorldY = rctx.depthToY(ep.tailTipDepthM, cameraDepth, pxPerMeter);
+
+  ctx.save();
+  ctx.translate(sharkSx, sharkSy);
+  if (ep.sharkFacing < 0) {
+    ctx.scale(-1, 1);
+  }
+  ctx.rotate(ep.sharkPitchRad);
+
+  // Torpedo body
+  const bodyGrad = ctx.createLinearGradient(0, -26, 0, 26);
+  bodyGrad.addColorStop(0, '#1e3a5f');
+  bodyGrad.addColorStop(0.55, '#334155');
+  bodyGrad.addColorStop(1, '#e2e8f0');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(76, 0);
+  ctx.quadraticCurveTo(22, -26, -68, -7);
+  ctx.lineTo(-68, 7);
+  ctx.quadraticCurveTo(20, 24, 76, 0);
+  ctx.fill();
+
+  // Tall dorsal fin
+  ctx.fillStyle = '#263a54';
+  ctx.beginPath();
+  ctx.moveTo(8, -19);
+  ctx.lineTo(-10, -46);
+  ctx.lineTo(-22, -16);
+  ctx.closePath();
+  ctx.fill();
+
+  // Lower caudal lobe (small)
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(-64, 5);
+  ctx.lineTo(-82, 22);
+  ctx.lineTo(-56, 7);
+  ctx.closePath();
+  ctx.fill();
+
+  // Gill slits
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+  ctx.lineWidth = 1.4;
+  for (let g = 0; g < 5; g++) {
+    ctx.beginPath();
+    ctx.moveTo(28 - g * 4, -3);
+    ctx.lineTo(27 - g * 4, 8);
+    ctx.stroke();
+  }
+
+  // Pelagic eye
+  ctx.fillStyle = '#020617';
+  ctx.beginPath();
+  ctx.arc(56, -5, 4.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#bae6fd';
+  ctx.beginPath();
+  ctx.arc(57, -6, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Broad scythe pectoral fin (flares forward during brake + tip vortex)
+  ctx.save();
+  ctx.translate(16, 12);
+  ctx.rotate(-ep.pectoralFlare * 0.55);
+  ctx.fillStyle = xrayAlpha > 0.15 && ep.pectoralFlare > 0.35 ? 'rgba(56, 232, 255, 0.8)' : '#3b516b';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-8, 36, -28, 62);
+  ctx.quadraticCurveTo(-24, 24, -18, 0);
+  ctx.closePath();
+  ctx.fill();
+  if (ep.pectoralFlare > 0.45) {
+    ctx.strokeStyle = `rgba(186, 230, 253, ${ep.pectoralFlare * 0.55})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(-28, 58, 9, 0.2, Math.PI * 1.55);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // X-Ray dorsal spine elastic coil
+  if (xrayAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = xrayAlpha;
+    ctx.strokeStyle = ep.coil > 0.35 ? '#f5b942' : '#38e8ff';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(46, -2);
+    ctx.quadraticCurveTo(-12, -10 - ep.coil * 9, -68, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // 9-segment articulated bullwhip upper caudal lobe (~body length)
+  const segs = 9;
+  const segLen = 17.5;
+  let px = -66;
+  let py = 0;
+  const pts: Array<[number, number]> = [[px, py]];
+  const swimSway = ep.whipProgress < 0.01 ? Math.sin(animTime * 3.2) * 0.12 : 0;
+  const baseAngle = Math.PI + ep.coil * 0.18 + ep.whipProgress * 1.72 + swimSway;
+  for (let i = 1; i <= segs; i++) {
+    const f = i / segs;
+    const lag =
+      ep.whipProgress > 0 && ep.whipProgress < 1
+        ? Math.sin(ep.whipProgress * Math.PI) * f * 0.55
+        : 0;
+    const curve = f * (0.34 + ep.whipProgress * 0.42) - lag;
+    const ang = baseAngle + curve;
+    px += Math.cos(ang) * segLen;
+    py += Math.sin(ang) * segLen;
+    pts.push([px, py]);
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const f = i / (pts.length - 1);
+    ctx.strokeStyle = i % 2 === 0 ? '#475569' : '#64748b';
+    ctx.lineWidth = Math.max(2, 10 * (1 - f * 0.78));
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pts[i]![0], pts[i]![1]);
+    ctx.lineTo(pts[i + 1]![0], pts[i + 1]![1]);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+  ctx.stroke();
+
+  const tipLocal = pts[pts.length - 1]!;
+  const cosP = Math.cos(ep.sharkPitchRad);
+  const sinP = Math.sin(ep.sharkPitchRad);
+  const rotX = tipLocal[0] * cosP - tipLocal[1] * sinP;
+  const rotY = tipLocal[0] * sinP + tipLocal[1] * cosP;
+  tipWorldX = sharkSx + rotX * ep.sharkFacing;
+  tipWorldY = sharkSy + rotY;
+  ctx.restore();
+
+  // 5. Luminous Cavitation Bubble Crescent, Shockwave Ring & X-Ray Iso-Bars
+  if (ep.cavitationAlpha > 0.02) {
+    const arcX = sharkSx - 8;
+    const arcY = sharkSy - 10;
+    ctx.save();
+    ctx.strokeStyle = `rgba(236, 254, 255, ${ep.cavitationAlpha * 0.88})`;
+    ctx.lineWidth = 7 + ep.cavitationAlpha * 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(arcX, arcY, 138, -Math.PI * 0.86, -Math.PI * 0.12);
+    ctx.stroke();
+
+    // Sparkling cavitation micro-bubbles along the crescent
+    for (let i = 0; i < 24; i++) {
+      const a = -Math.PI * 0.86 + (i / 23) * Math.PI * 0.74;
+      const bx = arcX + Math.cos(a) * 138 + Math.sin(animTime * 5 + i) * 5;
+      const by = arcY + Math.sin(a) * 138 + Math.cos(animTime * 4 + i) * 5;
+      ctx.fillStyle = `rgba(255, 255, 255, ${ep.cavitationAlpha * 0.92})`;
+      ctx.beginPath();
+      ctx.arc(bx, by, 1.8 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Expanding refractive shockwave ring
+    const ringR = 26 + ep.shockwaveProgress * 190;
+    ctx.strokeStyle = `rgba(186, 230, 253, ${Math.max(0, (1 - ep.shockwaveProgress) * 0.78)})`;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(cavSx, cavSy, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // X-Ray shockwave iso-bars & low-pressure cavitation pocket
+    if (xrayAlpha > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = xrayAlpha;
+      for (let r = 1; r <= 3; r++) {
+        const rr = ((ep.shockwaveProgress * 195 + r * 48) % 195) + 18;
+        ctx.strokeStyle = `rgba(56, 232, 255, ${Math.max(0, 1 - rr / 205)})`;
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cavSx, cavSy, rr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      const pg = ctx.createRadialGradient(tipWorldX, tipWorldY, 2, tipWorldX, tipWorldY, 44);
+      pg.addColorStop(0, 'rgba(245, 185, 66, 0.6)');
+      pg.addColorStop(1, 'rgba(245, 185, 66, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(tipWorldX, tipWorldY, 44, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38e8ff';
+      ctx.font = '700 12px "Outfit", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `PEAK TIP SPEED ${ep.tipSpeedKmh} km/h (${ep.tipSpeedMps} m/s) • ΔP ${ep.cavitationDropAtm} atm → CAVITATION`,
+        cavSx,
+        arcY - 156
+      );
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // 6. Documentary 0.25× Slow-Mo Replay vignette, rewind glint & top-center pill
+  if (ep.replayActive) {
+    const vig = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      Math.min(width, height) * 0.34,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.72
+    );
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(2, 12, 28, 0.38)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, width, height);
+
+    // Compact documentary Slow-Mo Replay badge cleanly centered below the top bar
+    const pillW = 228;
+    const pillH = 32;
+    const pillX = width * 0.5 - pillW * 0.5;
+    const pillY = 74;
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 28, 56, 0.88)';
+    ctx.strokeStyle = 'rgba(245, 185, 66, 0.72)';
+    ctx.lineWidth = 1.4;
+    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    const pulse = 0.55 + 0.45 * Math.sin(time * 5.2);
+    ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(pillX + 18, pillY + pillH * 0.5, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '800 11.5px "Outfit", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('↺  SLOW-MO REPLAY • 0.25×', width * 0.5 + 8, pillY + pillH * 0.5 + 0.5);
+    ctx.restore();
+  }
+
+  if (ep.rewindFlash > 0.01) {
+    ctx.fillStyle = `rgba(214, 244, 255, ${ep.rewindFlash * 0.24})`;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  // 7. Hover halos for all 4 clickable features
+  if (hoveredTarget?.kind === 'episode_feature') {
+    ctx.save();
+    ctx.strokeStyle = '#38e8ff';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    if (hoveredTarget.featureId === 'thresher_tail') {
+      ctx.beginPath();
+      ctx.arc(tipWorldX, tipWorldY, 34, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (hoveredTarget.featureId === 'thresher_cavitation') {
+      ctx.beginPath();
+      ctx.arc(cavSx, cavSy, 72, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (hoveredTarget.featureId === 'thresher_pectorals') {
+      ctx.beginPath();
+      ctx.arc(sharkSx + 10 * ep.sharkFacing, sharkSy + 22, 34, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (hoveredTarget.featureId === 'thresher_baitball') {
+      ctx.beginPath();
+      ctx.arc(baitSx, baitSy, Math.max(48, ep.baitballRadiusPx), 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.setLineDash([]);

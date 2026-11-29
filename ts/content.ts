@@ -1350,6 +1350,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'With its stolen prize secured, the barreleye glides clear and levels out—rotating its emerald eyes smoothly back upward as the giant siphonophore drifts silently into the twilight.',
     clipPath: 'audio/narration/barreleye_thief_ch3.wav',
   },
+  thresher_whip_ch0: {
+    id: 'thresher_whip_ch0',
+    priority: 'major',
+    text: 'Twenty-two meters down in sunlit pelagic water, a pelagic thresher shark circles a shimmering sardine baitball—trailing a scythe-like upper tail fin as long as its entire body.',
+    clipPath: 'audio/narration/thresher_whip_ch0.wav',
+  },
+  thresher_whip_ch1: {
+    id: 'thresher_whip_ch1',
+    priority: 'major',
+    text: 'Lunging straight at the baitball flank, the shark flares its broad pectoral fins like underwater air-brakes, pitches nose-down, and coils elastic tension along its dorsal spine.',
+    clipPath: 'audio/narration/thresher_whip_ch1.wav',
+  },
+  thresher_whip_ch2: {
+    id: 'thresher_whip_ch2',
+    priority: 'major',
+    text: 'In less than half a second, the scythe tail catapults overhead past ninety kilometers an hour! Watch again in quarter-speed slow motion as the tip rips open a white cavitation-bubble crescent and shockwave that stuns sardines without even touching them.',
+    clipPath: 'audio/narration/thresher_whip_ch2.wav',
+  },
+  thresher_whip_ch3: {
+    id: 'thresher_whip_ch3',
+    priority: 'major',
+    text: 'As the panicked school scatters into the sunlit blue, stunned silver sardines tumble slowly amid glittering loose scales—letting the thresher loop back calmly for an effortless harvest.',
+    clipPath: 'audio/narration/thresher_whip_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

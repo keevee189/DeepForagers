@@ -103,6 +103,50 @@ export function pickNaturalistVoice<T extends VoiceCandidate>(voices: readonly T
 }
 
 export const COMPLETE_CHIME_QUIET_DELAY_SEC = 2.0;
+export const EPISODE_BOUNDARY_HOLD_MAX_SEC = 8.0;
+
+export interface EpisodeBoundaryHoldInput {
+  elapsed: number;
+  duration: number;
+  dt: number;
+  chapterBoundariesSec: readonly [number, number, number];
+  narratorBusy: boolean;
+  holdSec: number;
+  realDt: number;
+  maxHoldSec?: number;
+}
+
+/**
+ * Pure episode-clock gate: when documentary narration is still finishing at the end
+ * of a chapter (or episode), gently holds `ep.elapsed` 20 ms shy of the upcoming
+ * boundary so visuals, Story Dock, and the next chapter's voiceover transition together
+ * without cutting off audio mid-sentence. Capped by `maxHoldSec` (default 8 s) so a
+ * stalled Web Speech callback can never freeze an episode.
+ */
+export function clampEpisodeDtForNarration(
+  input: EpisodeBoundaryHoldInput
+): { effectiveDt: number; nextHoldSec: number; holding: boolean } {
+  const safeDt = Math.max(0, input.dt);
+  if (!input.narratorBusy || safeDt <= 0) {
+    return { effectiveDt: safeDt, nextHoldSec: 0, holding: false };
+  }
+
+  const maxHold = input.maxHoldSec ?? EPISODE_BOUNDARY_HOLD_MAX_SEC;
+  const boundaries = [...input.chapterBoundariesSec, input.duration];
+  const nextBoundary = boundaries.find((b) => b > input.elapsed + 1e-4);
+  if (nextBoundary === undefined) {
+    return { effectiveDt: safeDt, nextHoldSec: 0, holding: false };
+  }
+
+  const holdTarget = Math.max(input.elapsed, nextBoundary - 0.02);
+  if (input.elapsed + safeDt >= holdTarget && input.holdSec < maxHold) {
+    const effectiveDt = Math.max(0, holdTarget - input.elapsed);
+    const nextHoldSec = input.holdSec + Math.max(0, input.realDt);
+    return { effectiveDt, nextHoldSec, holding: true };
+  }
+
+  return { effectiveDt: safeDt, nextHoldSec: 0, holding: false };
+}
 
 export interface CompleteChimeWaitInput {
   pending: boolean;
@@ -162,6 +206,7 @@ export class DocumentaryNarrator {
   private activeGain: GainNode | null = null;
   private playToken = 0;
   private pendingToken: number | null = null;
+  private deferredMajorCue: { cue: NarrationCue; speedMultiplier: number } | null = null;
 
   /** Creates a narrator controller bound to an optional shared Web Audio context and speaking-state callback. */
   constructor(options: DocumentaryNarratorOptions = {}) {
@@ -169,9 +214,9 @@ export class DocumentaryNarrator {
     this.onSpeakingChange = options.onSpeakingChange ?? (() => {});
   }
 
-  /** Returns true while a narration clip or speech utterance is actively loading or speaking. */
+  /** Returns true while a narration clip or speech utterance is actively loading, speaking, or deferred. */
   public get isBusy(): boolean {
-    return this.isSpeaking || this.pendingToken !== null;
+    return this.isSpeaking || this.pendingToken !== null || this.deferredMajorCue !== null;
   }
 
   /** Enables or disables voiceover narration, immediately halting active playback when muted. */
@@ -192,6 +237,7 @@ export class DocumentaryNarrator {
   public stop(): void {
     this.playToken += 1;
     this.pendingToken = null;
+    this.deferredMajorCue = null;
 
     if (this.activeSource) {
       const src = this.activeSource;
@@ -233,18 +279,24 @@ export class DocumentaryNarrator {
     this._setSpeaking(false);
   }
 
-  /** Attempts to play `cueId` if permitted by `shouldTriggerNarrationCue`; returns true if triggered. */
-  public speak(cueId: NarrationCueId, paused: boolean, speedMultiplier: number): boolean {
+  /** Attempts to play `cueId` if permitted by `shouldTriggerNarrationCue`; returns true if triggered or deferred. */
+  public speak(
+    cueId: NarrationCueId,
+    paused: boolean,
+    speedMultiplier: number,
+    options?: { deferIfBusy?: boolean }
+  ): boolean {
     const cue = NARRATION_CUES[cueId];
     if (!cue) return false;
 
+    const currentlyBusy = this.isSpeaking || this.pendingToken !== null;
     const allowed = shouldTriggerNarrationCue({
       enabled: this.enabled,
       paused,
       speedMultiplier,
       cueId,
       priority: cue.priority,
-      isCurrentlySpeaking: this.isSpeaking || this.pendingToken !== null,
+      isCurrentlySpeaking: currentlyBusy,
       alreadySpokenInTrip: this.spokenThisTrip,
     });
     if (!allowed) return false;
@@ -254,11 +306,31 @@ export class DocumentaryNarrator {
     // Non-browser environment (e.g. Node tests): record trigger without touching DOM audio APIs
     if (typeof window === 'undefined') return true;
 
+    // When requested (live dive & episode playback), let the current sentence finish naturally
+    // before starting the next major cue (1-slot latest-wins queue, zero multi-cue backlog).
+    if (options?.deferIfBusy && currentlyBusy && cue.priority === 'major') {
+      this.deferredMajorCue = { cue, speedMultiplier };
+      return true;
+    }
+
     this.stop();
     const token = ++this.playToken;
     this.pendingToken = token;
     void this._playClipOrFallback(cue, speedMultiplier, token);
     return true;
+  }
+
+  /** Plays the single deferred major cue (if any) immediately after the current sentence finishes naturally. */
+  private _flushDeferredMajorCue(): void {
+    const next = this.deferredMajorCue;
+    if (!next || !this.enabled) {
+      this.deferredMajorCue = null;
+      return;
+    }
+    this.deferredMajorCue = null;
+    const token = ++this.playToken;
+    this.pendingToken = token;
+    void this._playClipOrFallback(next.cue, next.speedMultiplier, token);
   }
 
   /** Loads the static `.wav` clip for `cue` if available, falling back to browser SpeechSynthesis. */
@@ -355,6 +427,7 @@ export class DocumentaryNarrator {
       this.activeSource = null;
       this.activeGain = null;
       this._setSpeaking(false);
+      this._flushDeferredMajorCue();
     };
 
     src.start(now);
@@ -395,11 +468,13 @@ export class DocumentaryNarrator {
         if (token !== this.playToken) return;
         if (this.pendingToken === token) this.pendingToken = null;
         this._setSpeaking(false);
+        this._flushDeferredMajorCue();
       };
       utterance.onerror = () => {
         if (token !== this.playToken) return;
         if (this.pendingToken === token) this.pendingToken = null;
         this._setSpeaking(false);
+        this._flushDeferredMajorCue();
       };
 
       synth.speak(utterance);

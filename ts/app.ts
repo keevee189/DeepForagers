@@ -23,6 +23,7 @@ import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
 import { OceanAudio } from './audio.js';
 import {
   DocumentaryNarrator,
+  clampEpisodeDtForNarration,
   stepCompleteChimeWait,
   type NarrationCueId,
 } from './narrator.js';
@@ -35,6 +36,7 @@ import {
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createOrcaWaveWashEpisodeState,
+  createThresherWhipState,
   createWhaleFallEpisodeState,
   getEpisodeFeatureFact,
   getNextExperienceInCycle,
@@ -144,6 +146,7 @@ export class DeepForagersApp {
   private storyRevertTimer = 0;
   private completeChimePending = false;
   private completeChimeQuietSec = 0;
+  private episodeBoundaryHoldSec = 0;
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
   private renderDirty = true;
@@ -1266,7 +1269,7 @@ export class DeepForagersApp {
 
   /** Dispatches a documentary voiceover cue through `DocumentaryNarrator` respecting pause and speed gates. */
   private _narrate(cueId: NarrationCueId): void {
-    this.narrator.speak(cueId, this.paused, this.speedMultiplier);
+    this.narrator.speak(cueId, this.paused, this.speedMultiplier, { deferIfBusy: true });
   }
 
   // ==================== TRIP & RARE EPISODE LIFECYCLE ====================
@@ -1284,6 +1287,7 @@ export class DeepForagersApp {
     this.overlays.closeGeminiDrawer(false);
     this._setPaused(false);
     this.narrator.resetTrip();
+    this.episodeBoundaryHoldSec = 0;
     this.dom.factPopup.classList.add('hidden');
 
     const effectiveMode: DiveMode = mode;
@@ -1295,7 +1299,8 @@ export class DeepForagersApp {
       effectiveMode === 'bubble_net' ||
       effectiveMode === 'orca_wave_wash' ||
       effectiveMode === 'brine_pool' ||
-      effectiveMode === 'barreleye_thief'
+      effectiveMode === 'barreleye_thief' ||
+      effectiveMode === 'thresher_whip'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1308,6 +1313,7 @@ export class DeepForagersApp {
 
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
+    this.episodeBoundaryHoldSec = 0;
     s.episode = null;
     this._syncTopSwitcher(null);
     s.diver = diver;
@@ -1477,6 +1483,7 @@ export class DeepForagersApp {
 
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
+    this.episodeBoundaryHoldSec = 0;
     s.hoveredTarget = null;
     this.canvas.classList.remove('can-click');
 
@@ -1725,6 +1732,36 @@ export class DeepForagersApp {
       s.creatures = this._spawnEpisodeWildlife('barreleye_thief', anchorX);
       s.sonarLabel = '475 nm Skylight • 90° Up';
       this.audio.playTwilightShimmer();
+    } else if (episodeId === 'thresher_whip') {
+      s.seafloorDepth = null;
+      s.targetDepth = 25;
+      s.maxDepthReached = 25;
+      s.episode = createThresherWhipState(anchorX, 22);
+      s.diveTraceDepths = [18, 25];
+      s.cameraDepth = 22;
+      s.whale = {
+        x: -360,
+        depth: 22,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.6,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.92,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 96,
+        bpm: DIVER_SPECS[diver].computeTargetBpm(22),
+      };
+      s.creatures = this._spawnEpisodeWildlife('thresher_whip', anchorX);
+      s.sonarLabel = 'Herding Baitball • 22 m';
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1862,7 +1899,12 @@ export class DeepForagersApp {
       }
       pushItem('penguin', anchorX - 235, 9, 44);
       pushItem('penguin', anchorX + 245, 11, -46);
-    } else if (episodeId === 'orca_wave_wash' || episodeId === 'brine_pool' || episodeId === 'barreleye_thief') {
+    } else if (
+      episodeId === 'orca_wave_wash' ||
+      episodeId === 'brine_pool' ||
+      episodeId === 'barreleye_thief' ||
+      episodeId === 'thresher_whip'
+    ) {
       return [];
     } else {
       // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
@@ -2160,6 +2202,36 @@ export class DeepForagersApp {
           'With its stolen meal secured, the tiny thief backs out of the stinging curtain and levels horizontal—swiveling its emerald lenses back upward as the giant siphonophore drifts into the twilight.'
         );
       }
+    } else if (ep.kind === 'thresher_whip') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🦈',
+          'THRESHER CH 1/4 • HERDING THE BAITBALL',
+          'A Scythe Tail as Long as Its Entire Body!',
+          'At 22 m (3.2 atm) in sunlit pelagic water—the exact depth filmed by Oliver et al. (2013)—a pelagic thresher sweeps tightening arcs around 60+ silver sardines to pack them into a dense target sphere.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🛑',
+          'THRESHER CH 2/4 • THE PECTORAL BRAKE',
+          'Air-Brakes Flared, Nose Pitched Down, Spine Coiled!',
+          'Lunging straight at the baitball flank, the shark flares its broad pectoral fins to stop dead in the water and pitches nose-down—loading elastic tension along its dorsal spine like a catapult!'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '⚡',
+          'THRESHER CH 3/4 • SONIC WHIP & SLOW-MO REPLAY',
+          '94 km/h Full-Speed Snap — Then 0.25× Instant Replay!',
+          'First watch the blinding ~0.5 s overhead whip-crack at 1.0× real speed, then watch the 0.25× slow-mo replay as the tip rips open a white cavitation-bubble crescent and shockwave that stuns sardines without touching them!'
+        );
+      } else {
+        this.hud.setStory(
+          '🐟',
+          'THRESHER CH 4/4 • CALM HARVEST',
+          'Glittering Scales & Effortless Pelagic Feast!',
+          'The panicked school flees into the sunlit blue while 6 stunned silver sardines tumble slowly amid drifting detached scales—letting the thresher loop back calmly to collect its prize.'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2401,6 +2473,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.fishDepthM)),
         };
       }
+      if (ep.kind === 'thresher_whip') {
+        return {
+          timeLabel: ep.replayActive ? `Ch ${chNum}/4 · 0.25× Replay` : `Ch ${chNum}/4`,
+          depthMeters: Math.max(0, Math.round(ep.sharkDepthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2464,7 +2542,9 @@ export class DeepForagersApp {
                     ? 'brine_halocline'
                     : s.episode.kind === 'barreleye_thief'
                       ? 'barreleye_dome'
-                      : 'black_smoker';
+                      : s.episode.kind === 'thresher_whip'
+                        ? 'thresher_tail'
+                        : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -2650,7 +2730,7 @@ export class DeepForagersApp {
 
     if (!this.paused) {
       const dt = rawDt * (this.started ? this.speedMultiplier : 1);
-      this._update(dt);
+      this._update(dt, rawDt);
       const spEvents = stepSpotlight(this.state, rawDt, this.simRuntime, {
         viewportWidth: this.renderer.width,
         viewportHeight: this.renderer.height,
@@ -2709,7 +2789,7 @@ export class DeepForagersApp {
   }
 
   /** Advances simulation time, bathymetry floor sync, active dive phase, camera tracking, wildlife, and particles. */
-  private _update(dt: number): void {
+  private _update(dt: number, realDt = dt): void {
     if (this.storyRevertTimer > 0) {
       this.storyRevertTimer -= dt;
       if (this.storyRevertTimer <= 0 && this.lastMainStory) {
@@ -2718,9 +2798,32 @@ export class DeepForagersApp {
         this.hud.setStory(main.icon, main.phase, main.title, main.text, { isRestore: true });
       }
     }
+
+    let simDt = dt;
+    const ep = this.state.episode;
+    if (ep && !ep.completed) {
+      const hold = clampEpisodeDtForNarration({
+        elapsed: ep.elapsed,
+        duration: ep.duration,
+        dt,
+        chapterBoundariesSec: EPISODE_CATALOG[ep.kind].chapterBoundariesSec,
+        narratorBusy: this.narrator.isBusy,
+        holdSec: this.episodeBoundaryHoldSec,
+        realDt,
+      });
+      this.episodeBoundaryHoldSec = hold.nextHoldSec;
+      simDt = hold.effectiveDt;
+      if (hold.holding && dt > simDt) {
+        // Keep ambient ocean life, sunbeams, and shimmering water flowing while waiting for the final word
+        this.state.time += dt - simDt;
+      }
+    } else {
+      this.episodeBoundaryHoldSec = 0;
+    }
+
     const events = stepSimulation(
       this.state,
-      dt,
+      simDt,
       { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter },
       this.simRuntime
     );
@@ -2835,6 +2938,12 @@ export class DeepForagersApp {
             case 'nematocyst_deflect':
               this.audio.playNematocystDeflect();
               break;
+            case 'thresher_whip_crack':
+              this.audio.playThresherWhipCrack();
+              break;
+            case 'thresher_slowmo_boom':
+              this.audio.playThresherSlowMoBoom();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -2897,6 +3006,7 @@ export class DeepForagersApp {
   private _returnToLandingHome(): void {
     this.narrator.stop();
     this.narrator.resetTrip();
+    this.episodeBoundaryHoldSec = 0;
     this.audio.setDucking(false);
 
     this._setSettingsOpen(false);
@@ -2981,6 +3091,7 @@ export class DeepForagersApp {
     resetSimRuntime(this.simRuntime, this.tripNumber, Math.random);
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
+    this.episodeBoundaryHoldSec = 0;
     this._syncTopSwitcher(null);
 
     this.dom.appRoot.classList.add('is-onboarding');
@@ -3040,7 +3151,9 @@ export class DeepForagersApp {
                   ? `${ep.haloclineDepthM.toLocaleString()} m`
                   : ep.kind === 'barreleye_thief'
                     ? '600–800 m'
-                    : `${ep.seafloorDepth.toLocaleString()} m`;
+                    : ep.kind === 'thresher_whip'
+                      ? '18–25 m'
+                      : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3058,7 +3171,9 @@ export class DeepForagersApp {
                     ? '165 PSU • Methane Rim'
                     : ep.kind === 'barreleye_thief'
                       ? '475 nm Filter • Dome Shield'
-                      : '380°C • 241 atm';
+                      : ep.kind === 'thresher_whip'
+                        ? '94 km/h Whip • Cavitation'
+                        : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
       this.dom.btnDiveAgain.innerHTML = `<span>Replay Episode</span>${iconHtml('play')}`;
       this.dom.btnDiveAgain.classList.remove('sleep-cta');
@@ -3078,7 +3193,7 @@ export class DeepForagersApp {
       });
       this.dom.sumDepth.textContent = `${s.sleepDepth} m`;
       this.dom.sumPrey.textContent = spec.story.sleepMission.completePreyLabel;
-      this.dom.btnDiveAgain.innerHTML = `<span>Replay Sleep Dive</span>${iconHtml('moon')}`;
+      this.dom.btnDiveAgain.innerHTML = `<span>Replay Sleep</span>${iconHtml('moon')}`;
       this.dom.btnDiveAgain.classList.add('sleep-cta');
       this.dom.btnDiveAgain.classList.remove('episode-cta');
     } else {

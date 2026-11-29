@@ -51,6 +51,7 @@ import {
   drawDvmEpisode,
   drawHydrothermalEpisode,
   drawOrcaWaveWashEpisode,
+  drawThresherWhipEpisode,
   drawWhaleFallEpisode,
   type EpisodeRenderContext,
 } from './render/episodes.js';
@@ -93,7 +94,11 @@ export type PortraitTarget =
         | 'barreleye_dome'
         | 'barreleye_eyes'
         | 'barreleye_siphonophore'
-        | 'barreleye_prey';
+        | 'barreleye_prey'
+        | 'thresher_tail'
+        | 'thresher_cavitation'
+        | 'thresher_pectorals'
+        | 'thresher_baitball';
     };
 
 interface Snowflake {
@@ -478,6 +483,37 @@ export function hitTestScene(
       cy <= siphSy + 145
     ) {
       return { kind: 'episode_feature', featureId: 'barreleye_siphonophore' };
+    }
+  } else if (state.episode?.kind === 'thresher_whip') {
+    const ep = state.episode;
+    const sharkSx = ep.sharkX - state.cameraX;
+    const sharkSy = depthToScreenY(ep.sharkDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    const tipSx = ep.tailTipX - state.cameraX;
+    const tipSy = depthToScreenY(ep.tailTipDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    const cavSx = ep.cavitationCenterX - state.cameraX;
+    const cavSy = depthToScreenY(ep.cavitationCenterDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    const baitSx = ep.baitballX - state.cameraX;
+    const baitSy = depthToScreenY(ep.baitballDepthM, cameraDepth, pxPerMeter, viewportHeight);
+
+    // 1. Scythe Caudal Whip Tip (highest priority)
+    if (Math.hypot(cx - tipSx, cy - tipSy) <= 42) {
+      return { kind: 'episode_feature', featureId: 'thresher_tail' };
+    }
+    // 2. Hydrodynamic Braking Pectoral Fins
+    if (Math.hypot(cx - (sharkSx + 10 * ep.sharkFacing), cy - (sharkSy + 22)) <= 36) {
+      return { kind: 'episode_feature', featureId: 'thresher_pectorals' };
+    }
+    // 3. Cavitation Bubble Crescent (during active strike / slow-mo replay)
+    if (ep.cavitationAlpha > 0.05 && Math.hypot(cx - cavSx, cy - cavSy) <= 74) {
+      return { kind: 'episode_feature', featureId: 'thresher_cavitation' };
+    }
+    // 4. Pelagic Sardine Baitball
+    if (Math.hypot(cx - baitSx, cy - baitSy) <= Math.max(54, ep.baitballRadiusPx)) {
+      return { kind: 'episode_feature', featureId: 'thresher_baitball' };
+    }
+    // 5. Fallback click on shark body -> scythe tail fact card
+    if (Math.hypot(cx - sharkSx, cy - sharkSy) <= 76) {
+      return { kind: 'episode_feature', featureId: 'thresher_tail' };
     }
   }
 
@@ -974,6 +1010,20 @@ export class OceanRenderer {
       );
     } else if (state.episode?.kind === 'barreleye_thief') {
       drawBarreleyeEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
+      );
+    } else if (state.episode?.kind === 'thresher_whip') {
+      drawThresherWhipEpisode(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -2745,6 +2795,39 @@ export class OceanRenderer {
         ctx.ellipse(bx, by, 5.5, 3.5, 0, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (
+      target.featureId === 'thresher_tail' ||
+      target.featureId === 'thresher_pectorals' ||
+      target.featureId === 'thresher_cavitation' ||
+      target.featureId === 'thresher_baitball'
+    ) {
+      // Pelagic Thresher Shark & cavitation crescent miniature portrait
+      ctx.save();
+      ctx.translate(cssW * 0.46, cssH * 0.6);
+      ctx.strokeStyle = 'rgba(236, 254, 255, 0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(4, -6, 24, -Math.PI * 0.85, -Math.PI * 0.15);
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.ellipse(-2, 4, 20, 7, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-20, 0);
+      ctx.quadraticCurveTo(-24, -22, 8, -24);
+      ctx.stroke();
+      ctx.fillStyle = '#38e8ff';
+      ctx.beginPath();
+      ctx.moveTo(2, 8);
+      ctx.lineTo(-6, 22);
+      ctx.lineTo(-10, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     } else if (target.featureId === 'barreleye_prey') {
       // Twilight copepod miniature portrait
       const pg = ctx.createRadialGradient(cssW * 0.5, cssH * 0.5, 2, cssW * 0.5, cssH * 0.5, 22);

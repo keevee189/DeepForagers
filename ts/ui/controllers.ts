@@ -497,7 +497,9 @@ export class HudController {
                     ? 'Halocline Frontier'
                     : ep.kind === 'barreleye_thief'
                       ? 'Optical Physics'
-                      : 'Vent Physics';
+                      : ep.kind === 'thresher_whip'
+                        ? 'Cavitation Physics'
+                        : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -513,7 +515,9 @@ export class HudController {
                     ? `${ep.brineSalinityPsu} PSU • ${ep.brineDensityKgM3} kg/m³ (Salt Beats Heat)`
                     : ep.kind === 'barreleye_thief'
                       ? `${ep.phaseLabel} • Eye ${ep.eyePitchDeg}°`
-                      : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+                      : ep.kind === 'thresher_whip'
+                        ? `${ep.phaseLabel} • ${ep.tipSpeedKmh} km/h`
+                        : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
       this.dom.missionTipText.textContent = 'Click any creature or feature to inspect';
@@ -653,7 +657,7 @@ export class HudController {
         this._setTextIfChanged(
           'glideTooltipTitle',
           this.dom.glideTooltipTitle,
-          'Sleep Dive • 0% Fluke Effort'
+          'Sleep Mode • 0% Fluke Effort'
         );
         this._setTextIfChanged(
           'glideTooltipBody',

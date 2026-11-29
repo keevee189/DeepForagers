@@ -41,6 +41,10 @@ export type NarrationCueId =
   | 'barreleye_thief_ch1'
   | 'barreleye_thief_ch2'
   | 'barreleye_thief_ch3'
+  | 'thresher_whip_ch0'
+  | 'thresher_whip_ch1'
+  | 'thresher_whip_ch2'
+  | 'thresher_whip_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -105,7 +109,11 @@ export type HoveredTarget =
         | 'barreleye_dome'
         | 'barreleye_eyes'
         | 'barreleye_siphonophore'
-        | 'barreleye_prey';
+        | 'barreleye_prey'
+        | 'thresher_tail'
+        | 'thresher_cavitation'
+        | 'thresher_pectorals'
+        | 'thresher_baitball';
     };
 
 export type RareEpisodeId =
@@ -116,7 +124,8 @@ export type RareEpisodeId =
   | 'bubble_net'
   | 'orca_wave_wash'
   | 'brine_pool'
-  | 'barreleye_thief';
+  | 'barreleye_thief'
+  | 'thresher_whip';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -776,6 +785,65 @@ export interface BarreleyeState {
   phaseLabel: string;
 }
 
+export interface ThresherWhipState {
+  kind: 'thresher_whip';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  /** Field-verified pelagic depth (m, ~22 m per Oliver et al., 2013). */
+  baseDepthM: number;
+  /** Hydrostatic pressure at 22 m (~3.2 atm). */
+  pressureAtm: number;
+  /** Ambient sunlit pelagic temperature (°C, ~22.0°C). */
+  localTempC: number;
+  /** Active Ch 3 beat for 1.0x Full-Speed -> 0.25x Slow-Mo Replay -> Back to Live. */
+  ch3Beat: 'none' | 'full_speed' | 'rewind' | 'slow_mo' | 'back_to_live';
+  /** True while Ch 3b documentary 0.25x instant replay is playing. */
+  replayActive: boolean;
+  /** Brief rewind glint alpha (0..1) between Beat 3a and Beat 3b. */
+  rewindFlash: number;
+  /** Normalized parametric strike clock (0..1) shared by 1.0x & 0.25x beats. */
+  strikeU: number;
+  /** Dorsal elastic spine coil (0..1). */
+  coil: number;
+  /** Overhead scythe-tail whip sweep progress (0..1). */
+  whipProgress: number;
+  /** Pectoral braking fin flare (0..1). */
+  pectoralFlare: number;
+  /** Luminous cavitation bubble crescent intensity (0..1). */
+  cavitationAlpha: number;
+  /** Expanding hydrodynamic shockwave ring progress (0..1). */
+  shockwaveProgress: number;
+  /** Baitball radial scatter intensity (0..1). */
+  scatterAmt: number;
+  /** Live caudal tip speed (m/s & km/h) and dynamic pressure drop (atm). */
+  tipSpeedMps: number;
+  tipSpeedKmh: number;
+  cavitationDropAtm: number;
+  /** Shark world position, orientation, and tail tip coordinates. */
+  sharkX: number;
+  sharkDepthM: number;
+  sharkPitchRad: number;
+  sharkFacing: 1 | -1;
+  tailTipX: number;
+  tailTipDepthM: number;
+  /** Cavitation crescent center & sardine baitball world anchor. */
+  cavitationCenterX: number;
+  cavitationCenterDepthM: number;
+  baitballX: number;
+  baitballDepthM: number;
+  baitballRadiusPx: number;
+  stunnedCount: number;
+  harvestedCount: number;
+  /** One-shot audio trigger flags for Beat 3a (crack) and Beat 3b (slow-mo boom). */
+  fullSpeedCrackTriggered: boolean;
+  slowMoBoomTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -784,7 +852,8 @@ export type EpisodeState =
   | BubbleNetState
   | OrcaWaveWashState
   | BrinePoolState
-  | BarreleyeState;
+  | BarreleyeState
+  | ThresherWhipState;
 
 export interface SonarWave {
   x: number;
@@ -928,7 +997,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'barreleye_dome_deflect'
   | 'barreleye_smooth_escape'
   | 'barreleye_eye_reset'
-  | 'barreleye_optical_instrument';
+  | 'barreleye_optical_instrument'
+  // 9. Pelagic Thresher Shark (12)
+  | 'thresher_scythe_tail'
+  | 'thresher_baitball_herd'
+  | 'thresher_pelagic_depth'
+  | 'thresher_pectoral_brake'
+  | 'thresher_nose_pitch'
+  | 'thresher_spine_coil'
+  | 'thresher_fullspeed_crack'
+  | 'thresher_slowmo_replay'
+  | 'thresher_cavitation_arc'
+  | 'thresher_loose_scales'
+  | 'thresher_stunned_drift'
+  | 'thresher_calm_harvest';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

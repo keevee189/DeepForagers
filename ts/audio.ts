@@ -787,4 +787,62 @@ export class OceanAudio {
     osc.start(now);
     osc.stop(now + 0.26);
   }
+
+  /** Synthesizes a sharp underwater whip-crack & cavitation pop for Episode 9 Beat 3a (1.0×). */
+  public playThresherWhipCrack(): void {
+    this._playFilteredNoise({
+      duration: 0.28,
+      filterType: 'bandpass',
+      startFreq: 2600,
+      endFreq: 680,
+      freqRamp: 'exponential',
+      q: 1.6,
+      peakGain: 0.16,
+      attackSec: 0.004,
+      releaseSec: 0.22,
+    });
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.16);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+    osc.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(now);
+    osc.stop(now + 0.21);
+  }
+
+  /** Synthesizes a deep, time-stretched slow-motion sub-bass boom for Episode 9 Beat 3b (0.25×). */
+  public playThresherSlowMoBoom(): void {
+    this._playFilteredNoise({
+      duration: 0.95,
+      filterType: 'lowpass',
+      startFreq: 420,
+      endFreq: 110,
+      freqRamp: 'exponential',
+      q: 1.2,
+      peakGain: 0.12,
+      attackSec: 0.08,
+      releaseSec: 0.72,
+    });
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.85);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.15, now + 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.92);
+    osc.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(now);
+    osc.stop(now + 0.96);
+  }
 }

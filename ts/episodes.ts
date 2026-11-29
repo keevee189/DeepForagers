@@ -27,6 +27,7 @@ import type {
   OrcaWaveWashState,
   RareEpisodeId,
   SimulationState,
+  ThresherWhipState,
   WaveWashOutcome,
   WhaleFallState,
 } from './types.js';
@@ -236,6 +237,33 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Click the Transparent Fluid Dome, Rotating Emerald Eyes, Siphonophore Chandelier, or Copepod Prey—or toggle X-Ray (X) to see the live "Through the Emerald Lens" optical filter inset!',
     },
   },
+  thresher_whip: {
+    id: 'thresher_whip',
+    title: 'Pelagic Thresher Shark — The Underwater Bullwhip',
+    shortTitle: 'Thresher',
+    emoji: '🦈',
+    depthLabel: '18–25 m',
+    durationLabel: '~90 s',
+    accentColor: '#38e8ff',
+    recommendedDiver: 'whale',
+    chapters: [
+      'Herding the Baitball',
+      'The Pectoral Brake',
+      'Sonic Whip & Slow-Mo Replay',
+      'Calm Harvest',
+    ],
+    chapterBoundariesSec: [20, 42, 68],
+    scienceHook:
+      'Brakes mid-lunge with its pectoral fins and whips its body-length scythe tail overhead past 90 km/h—carving a white cavitation crescent that stuns sardines without touching them!',
+    featureFact: {
+      emoji: '🦈',
+      name: 'Pelagic Thresher Shark (Alopias pelagicus)',
+      depthLabel: 'Sunlit Upper Pelagic • 18–25 m (3.2 atm)',
+      desc: 'Observed in the wild at 18–25 m by Oliver et al. (2013), the pelagic thresher’s upper tail lobe equals half its total length! By flaring its pectoral fins to brake abruptly and pitching nose-down, it catapults its tail overhead at >90 km/h in ~0.4 s—unleashing a cavitation shockwave that stuns 4–7 sardines at once.',
+      interaction:
+        'Click the Scythe Caudal Whip, Cavitation Bubble Crescent, Braking Pectoral Fins, or Sardine Baitball—or toggle X-Ray (X) during the 0.25× Slow-Mo Replay to inspect the spine coil and pressure shockwaves!',
+    },
+  },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
@@ -343,6 +371,38 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     desc: 'Small twilight copepods and crustaceans drift blindly into invisible siphonophore filaments and get reeled slowly upward toward digestive zooids—unless a kleptoparasitic barreleye spots their glowing silhouette first!',
     interaction:
       'Compare how dim the trapped copepod looks in 475 nm blue haze versus how brightly it pops inside the green-lens filter cone and X-Ray lens inset!',
+  },
+  thresher_tail: {
+    emoji: '⚡',
+    name: 'Elongated Scythe Caudal Whip (~50% Body Length)',
+    depthLabel: 'Overhead Bullwhip • >90 km/h (~26 m/s)',
+    desc: 'A pelagic thresher’s upper tail lobe is as long as its entire torso (~1.6 m on a 3.2 m shark). A rapid dorsal spine flexion sends a traveling whip wave down the tail, accelerating the tip past 90 km/h in under half a second!',
+    interaction:
+      'Watch the full-speed strike first, then trace every flexing segment during the 0.25× Slow-Mo Instant Replay in Chapter 3!',
+  },
+  thresher_cavitation: {
+    emoji: '🫧',
+    name: 'Cavitation Bubble Crescent & Pressure Shockwave',
+    depthLabel: 'Shallow Pelagic • 22 m (3.2 atm)',
+    desc: 'At 18–25 m depth, whipping a fin tip at ~26 m/s drops local vortex pressure below seawater vapor pressure (~0.02 atm)—ripping open a luminous white arc of cavitation micro-bubbles and a shockwave that stuns nearby sardines without direct contact!',
+    interaction:
+      'Toggle X-Ray (X) during Chapter 3 to reveal the low-pressure cavitation pocket, tip-speed vector, and concentric shockwave iso-bars!',
+  },
+  thresher_pectorals: {
+    emoji: '🛑',
+    name: 'Hydrodynamic Pectoral Braking Fins',
+    depthLabel: 'Abrupt Deceleration & Nose-Down Pitch',
+    desc: 'To convert forward swimming momentum into an overhead tail catapult, the thresher flares its long, stiff pectoral fins like underwater air-brakes—stopping dead beside the baitball and pitching nose-down to load elastic energy along its spine.',
+    interaction:
+      'Look for the glowing cyan brake highlight and trailing fin-tip vortices during Chapter 2 and the Slow-Mo Replay!',
+  },
+  thresher_baitball: {
+    emoji: '🐟',
+    name: 'Compressed Pelagic Sardine Baitball',
+    depthLabel: 'Sunlit Pelagic Zone • 18–25 m',
+    desc: 'Tightly packed schools of 60+ silver sardines spin in unison to confuse single-bite predators—making them the exact target a thresher shark exploits by stunning 4–7 fish at once with one shockwave whip, leaving glittering detached scales in the sunbeams!',
+    interaction:
+      'Watch the baitball explode radially on impact while stunned silver sardines tumble slowly for the shark’s calm Chapter 4 harvest!',
   },
 };
 
@@ -1977,7 +2037,8 @@ export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
     ep.kind === 'dvm' ||
     ep.kind === 'bubble_net' ||
     ep.kind === 'orca_wave_wash' ||
-    ep.kind === 'barreleye_thief'
+    ep.kind === 'barreleye_thief' ||
+    ep.kind === 'thresher_whip'
   ) {
     return null;
   }
@@ -2982,7 +3043,346 @@ export function stepBarreleyeEpisode(
   };
 }
 
-/** Canonical list of all 96 Rare Episode spotlight feature keys (12 per episode, 3 per chapter). */
+/**
+ * Computes the effective local hydrodynamic pressure drop (atm) at a whipping
+ * thresher shark's caudal tip vortex:
+ *   ΔP_eff = C_vortex * (0.5 * ρ * v²) / 101325
+ * At 18–25 m (2.8–3.5 atm ambient) and v ≈ 26 m/s (94 km/h), ΔP_eff ≈ 4.6 atm > ambient,
+ * dropping local pressure below seawater vapor pressure (~0.02 atm) to nucleate cavitation!
+ */
+export function computeCavitationPressureDropAtm(tipSpeedMps: number): number {
+  const v = Math.max(0, tipSpeedMps);
+  const rho = 1025; // kg/m^3 seawater
+  const vortexFactor = 1.35;
+  return Number(((vortexFactor * 0.5 * rho * v * v) / 101325).toFixed(2));
+}
+
+export interface ThresherStrikeKinematics {
+  coil: number;
+  whipProgress: number;
+  post: number;
+  pitchRad: number;
+  pectoralFlare: number;
+  tipSpeedMps: number;
+  tipSpeedKmh: number;
+  cavitationAlpha: number;
+  shockwaveProgress: number;
+  scatterAmt: number;
+}
+
+/**
+ * Pure parametric strike evaluator shared identically by Ch 3a (1.0× Full-Speed)
+ * and Ch 3b (0.25× Documentary Instant Replay) so zero frame-recording buffer is needed.
+ *   strikeU ∈ [0.00, 0.30): pectoral brake, nose-down pitch, dorsal elastic coil
+ *   strikeU ∈ [0.30, 0.46): explosive overhead bullwhip snap (~0.5 s at 1.0×)
+ *   strikeU ∈ [0.46, 1.00]: white cavitation crescent bloom, shockwave & baitball scatter
+ */
+export function evaluateThresherStrike(strikeU: number): ThresherStrikeKinematics {
+  const u = Math.max(0, Math.min(1, strikeU));
+  const coil = Math.max(0, Math.min(1, u / 0.3));
+  const whipRaw = Math.max(0, Math.min(1, (u - 0.3) / 0.16));
+  const whipProgress =
+    whipRaw < 0.5 ? 2 * whipRaw * whipRaw : 1 - Math.pow(-2 * whipRaw + 2, 2) / 2;
+  const post = Math.max(0, Math.min(1, (u - 0.44) / 0.56));
+  const pitchRad = 0.18 + coil * 0.44 - post * 0.16;
+  const pectoralFlare = Math.max(0, Math.min(1, coil * (1 - post * 0.65)));
+
+  const tipSpeedMps =
+    whipRaw > 0 && whipRaw < 1
+      ? Number((9.5 + Math.sin(whipRaw * Math.PI) * 16.6).toFixed(1))
+      : u >= 0.44
+        ? 26.1
+        : 5.0;
+  const tipSpeedKmh = Math.round(tipSpeedMps * 3.6);
+  const cavitationAlpha =
+    u > 0.36 ? Math.max(0, Math.sin(Math.max(0, Math.min(1, (u - 0.36) / 0.64)) * Math.PI)) : 0;
+  const shockwaveProgress = u > 0.4 ? Math.max(0, Math.min(1, (u - 0.4) / 0.6)) : 0;
+  const scatterAmt = u > 0.42 ? Math.max(0, Math.min(1, (u - 0.42) / 0.25)) : 0;
+
+  return {
+    coil,
+    whipProgress,
+    post,
+    pitchRad,
+    pectoralFlare,
+    tipSpeedMps,
+    tipSpeedKmh,
+    cavitationAlpha,
+    shockwaveProgress,
+    scatterAmt,
+  };
+}
+
+/**
+ * Initializes Episode 9: Pelagic Thresher Shark ("The Underwater Bullwhip")
+ * at 22 m (3.2 atm, 22.0°C) matching Oliver et al.'s (2013) field observations.
+ */
+export function createThresherWhipState(anchorX: number, baseDepthM = 22): ThresherWhipState {
+  const state: ThresherWhipState = {
+    kind: 'thresher_whip',
+    elapsed: 0,
+    duration: 90,
+    chapter: 0,
+    completed: false,
+    anchorX,
+    lastChapterAnnounced: -1,
+    baseDepthM,
+    pressureAtm: Number((1 + baseDepthM / 10).toFixed(1)),
+    localTempC: 22.0,
+    ch3Beat: 'none',
+    replayActive: false,
+    rewindFlash: 0,
+    strikeU: 0,
+    coil: 0,
+    whipProgress: 0,
+    pectoralFlare: 0,
+    cavitationAlpha: 0,
+    shockwaveProgress: 0,
+    scatterAmt: 0,
+    tipSpeedMps: 4.5,
+    tipSpeedKmh: 16,
+    cavitationDropAtm: computeCavitationPressureDropAtm(4.5),
+    sharkX: anchorX - 180,
+    sharkDepthM: baseDepthM + 4,
+    sharkPitchRad: 0.04,
+    sharkFacing: 1,
+    tailTipX: anchorX - 310,
+    tailTipDepthM: baseDepthM + 2,
+    cavitationCenterX: anchorX + 35,
+    cavitationCenterDepthM: baseDepthM - 2,
+    baitballX: anchorX + 75,
+    baitballDepthM: baseDepthM,
+    baitballRadiusPx: 92,
+    stunnedCount: 0,
+    harvestedCount: 0,
+    fullSpeedCrackTriggered: false,
+    slowMoBoomTriggered: false,
+    phaseLabel: 'Herding Baitball • 22 m',
+  };
+  stepThresherWhipEpisode(state, 0);
+  return state;
+}
+
+/**
+ * Advances Episode 9 across its 4 chapters & Ch 3 Full-Speed -> 0.25× Slow-Mo Replay sequence:
+ *   - Ch 1 (0–20 s): Sweeping arcs herding 60+ sardines into a compressed shimmering sphere
+ *   - Ch 2 (20–42 s): High-speed lunge -> flared pectoral air-brakes -> nose-down spine coil
+ *   - Ch 3 (42–68 s): Beat 3a Full-Speed 1.0× Whip-Crack -> Rewind -> Beat 3b 0.25× Slow-Mo Replay -> Beat 3c Live
+ *   - Ch 4 (68–90 s): Baitball scatters while shark loops gracefully to harvest stunned sardines
+ */
+export function stepThresherWhipEpisode(
+  ep: ThresherWhipState,
+  dt: number
+): {
+  chapterChanged: boolean;
+  chapter: 0 | 1 | 2 | 3;
+  fullSpeedCrackEvent: boolean;
+  slowMoBoomEvent: boolean;
+  completed: boolean;
+} {
+  const prevChapter = ep.chapter;
+  const safeDt = Math.max(0, dt);
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + safeDt);
+  const t = ep.elapsed;
+
+  const newChapter: 0 | 1 | 2 | 3 = t < 20 ? 0 : t < 42 ? 1 : t < 68 ? 2 : 3;
+  ep.chapter = newChapter;
+  const chapterChanged = newChapter !== prevChapter;
+  if (t >= ep.duration - 1e-6) {
+    ep.elapsed = ep.duration;
+    ep.completed = true;
+  }
+
+  const pxPerM = 4.5;
+  ep.baitballX = ep.anchorX + 72;
+  ep.baitballDepthM = ep.baseDepthM;
+  ep.ch3Beat = 'none';
+  ep.replayActive = false;
+  ep.rewindFlash = 0;
+
+  let fullSpeedCrackEvent = false;
+  let slowMoBoomEvent = false;
+
+  if (t < 20) {
+    // Ch 1: Tightening herding orbits compressing the sardine baitball
+    const herdT = t / 20;
+    ep.baitballRadiusPx = lerpNum(108, 74, herdT);
+    ep.sharkX = ep.anchorX - 185 + Math.cos(t * 0.72) * 52;
+    ep.sharkDepthM = ep.baseDepthM + 4 + (Math.sin(t * 0.72) * 34) / pxPerM;
+    ep.sharkPitchRad = Math.cos(t * 0.72) * 0.16;
+    ep.sharkFacing = 1;
+    ep.strikeU = 0;
+    ep.coil = 0;
+    ep.whipProgress = 0;
+    ep.pectoralFlare = 0;
+    ep.cavitationAlpha = 0;
+    ep.shockwaveProgress = 0;
+    ep.scatterAmt = 0;
+    ep.tipSpeedMps = 5.2;
+    ep.tipSpeedKmh = 19;
+    ep.stunnedCount = 0;
+    ep.harvestedCount = 0;
+    ep.phaseLabel = 'Herding Baitball • 22 m';
+  } else if (t < 42) {
+    // Ch 2: Lunge toward baitball flank -> pectoral braking flare -> nose-down elastic coil
+    // Exact C0 handoff from Ch 1 (t = 20 s) into Ch 3a (u = 0.28)
+    const ch1EndX = ep.anchorX - 185 + Math.cos(20 * 0.72) * 52;
+    const ch1EndDepthM = ep.baseDepthM + 4 + (Math.sin(20 * 0.72) * 34) / pxPerM;
+    const ch1EndPitch = Math.cos(20 * 0.72) * 0.16;
+    const k28 = evaluateThresherStrike(0.28);
+
+    const approachT = smoothRange(20, 29, t);
+    const brakeT = smoothRange(29, 36, t);
+    const coilT = smoothRange(34, 42, t);
+    ep.baitballRadiusPx = 74;
+    ep.sharkX = lerpNum(ch1EndX, ep.anchorX - 52, approachT);
+    ep.sharkDepthM = lerpNum(ch1EndDepthM, ep.baseDepthM + 7, approachT);
+    ep.sharkPitchRad = lerpNum(ch1EndPitch, k28.pitchRad, brakeT);
+    ep.sharkFacing = 1;
+    ep.strikeU = coilT * 0.28;
+    ep.coil = lerpNum(0, k28.coil, coilT);
+    ep.whipProgress = 0;
+    ep.pectoralFlare = lerpNum(0, k28.pectoralFlare, brakeT);
+    ep.cavitationAlpha = 0;
+    ep.shockwaveProgress = 0;
+    ep.scatterAmt = 0;
+    ep.tipSpeedMps = Number(lerpNum(9.5, k28.tipSpeedMps, brakeT).toFixed(1));
+    ep.tipSpeedKmh = Math.round(ep.tipSpeedMps * 3.6);
+    ep.stunnedCount = 0;
+    ep.harvestedCount = 0;
+    ep.phaseLabel = brakeT < 0.5 ? 'High-Speed Lunge' : 'Pectoral Brake • Spine Coil';
+  } else if (t < 68) {
+    // Ch 3: 3-Beat Climax — Beat 3a Full-Speed 1.0x (42-49.5s) -> Rewind (49.5-50s) -> Beat 3b 0.25x Replay (50-62.8s) -> Beat 3c Live (62.8-68s)
+    ep.baitballRadiusPx = 74;
+    ep.sharkX = ep.anchorX - 52;
+    ep.sharkDepthM = ep.baseDepthM + 7;
+    ep.sharkFacing = 1;
+
+    if (t < 49.5) {
+      ep.ch3Beat = 'full_speed';
+      const u = t < 43.5 ? 0.28 : Math.min(1, 0.28 + ((t - 43.5) / 2.6) * 0.72);
+      const k = evaluateThresherStrike(u);
+      ep.strikeU = u;
+      ep.coil = k.coil;
+      ep.whipProgress = k.whipProgress;
+      ep.pectoralFlare = k.pectoralFlare;
+      ep.sharkPitchRad = k.pitchRad;
+      ep.tipSpeedMps = k.tipSpeedMps;
+      ep.tipSpeedKmh = k.tipSpeedKmh;
+      ep.cavitationAlpha = k.cavitationAlpha;
+      ep.shockwaveProgress = k.shockwaveProgress;
+      ep.scatterAmt = k.scatterAmt;
+      ep.stunnedCount = u >= 0.44 ? 6 : 0;
+      ep.phaseLabel = u < 0.36 ? '1.0× Full-Speed Strike!' : '94 km/h Whip-Crack!';
+
+      if (!ep.fullSpeedCrackTriggered && u >= 0.38) {
+        ep.fullSpeedCrackTriggered = true;
+        fullSpeedCrackEvent = true;
+      }
+    } else if (t < 50.0) {
+      ep.ch3Beat = 'rewind';
+      ep.rewindFlash = Math.sin(((t - 49.5) / 0.5) * Math.PI);
+      const k = evaluateThresherStrike(0);
+      ep.strikeU = 0;
+      ep.coil = k.coil;
+      ep.whipProgress = 0;
+      ep.pectoralFlare = k.pectoralFlare;
+      ep.sharkPitchRad = k.pitchRad;
+      ep.tipSpeedMps = k.tipSpeedMps;
+      ep.tipSpeedKmh = k.tipSpeedKmh;
+      ep.cavitationAlpha = 0;
+      ep.shockwaveProgress = 0;
+      ep.scatterAmt = 0;
+      ep.stunnedCount = 0;
+      ep.phaseLabel = '↺ Rewinding Strike…';
+    } else if (t < 62.8) {
+      ep.ch3Beat = 'slow_mo';
+      ep.replayActive = true;
+      const u = Math.min(1, (t - 50.0) / 12.8);
+      const k = evaluateThresherStrike(u);
+      ep.strikeU = u;
+      ep.coil = k.coil;
+      ep.whipProgress = k.whipProgress;
+      ep.pectoralFlare = k.pectoralFlare;
+      ep.sharkPitchRad = k.pitchRad;
+      ep.tipSpeedMps = k.tipSpeedMps;
+      ep.tipSpeedKmh = k.tipSpeedKmh;
+      ep.cavitationAlpha = k.cavitationAlpha;
+      ep.shockwaveProgress = k.shockwaveProgress;
+      ep.scatterAmt = k.scatterAmt;
+      ep.stunnedCount = u >= 0.44 ? 6 : 0;
+      ep.phaseLabel = '↺ Slow-Mo Replay • 0.25×';
+
+      if (!ep.slowMoBoomTriggered && u >= 0.38) {
+        ep.slowMoBoomTriggered = true;
+        slowMoBoomEvent = true;
+      }
+    } else {
+      ep.ch3Beat = 'back_to_live';
+      const settleT = smoothRange(62.8, 68.0, t);
+      const kEnd = evaluateThresherStrike(1);
+      const ch4StartX = ep.anchorX - 35;
+      const ch4StartDepthM = ep.baseDepthM + 2 + 26 / pxPerM;
+      ep.strikeU = 1;
+      ep.sharkX = lerpNum(ep.anchorX - 52, ch4StartX, settleT);
+      ep.sharkDepthM = lerpNum(ep.baseDepthM + 7, ch4StartDepthM, settleT);
+      ep.coil = lerpNum(kEnd.coil, 0, settleT);
+      ep.whipProgress = lerpNum(kEnd.whipProgress, 0, settleT);
+      ep.pectoralFlare = lerpNum(kEnd.pectoralFlare, 0, settleT);
+      ep.sharkPitchRad = lerpNum(kEnd.pitchRad, 0, settleT);
+      ep.tipSpeedMps = 4.6;
+      ep.tipSpeedKmh = 17;
+      ep.cavitationAlpha = 0;
+      ep.shockwaveProgress = 1;
+      ep.scatterAmt = 1;
+      ep.stunnedCount = 6;
+      ep.phaseLabel = 'Live • Stunned Sardines Drift';
+    }
+  } else {
+    // Ch 4: Calm Harvest — baitball disperses, shark loops gracefully collecting stunned sardines
+    const harvestT = (t - 68) / 22;
+    ep.baitballRadiusPx = 74;
+    ep.sharkX = ep.anchorX - 35 + Math.sin(harvestT * Math.PI * 1.45) * 115;
+    ep.sharkDepthM = ep.baseDepthM + 2 + (Math.cos(harvestT * Math.PI * 2.1) * 26) / pxPerM;
+    ep.sharkPitchRad = Math.sin(harvestT * Math.PI * 2.1) * -0.14;
+    ep.sharkFacing = Math.cos(harvestT * Math.PI * 1.45) >= 0 ? 1 : -1;
+    ep.strikeU = 0;
+    ep.coil = 0;
+    ep.whipProgress = 0;
+    ep.pectoralFlare = 0;
+    ep.cavitationAlpha = 0;
+    ep.shockwaveProgress = 1;
+    ep.scatterAmt = 1;
+    ep.tipSpeedMps = 4.2;
+    ep.tipSpeedKmh = 15;
+    ep.stunnedCount = 6;
+    ep.harvestedCount = Math.min(6, Math.floor(harvestT * 6.5));
+    ep.phaseLabel = `Calm Harvest • ${ep.harvestedCount}/6 Stunned`;
+  }
+
+  ep.cavitationDropAtm = computeCavitationPressureDropAtm(ep.tipSpeedMps);
+  ep.pressureAtm = Number((1 + ep.sharkDepthM / 10).toFixed(1));
+
+  // Compute approximate world tail-tip position for hit-testing & spotlights
+  const tailLenPx = 155;
+  const baseAng = Math.PI + ep.coil * 0.18 + ep.whipProgress * 1.72 + ep.sharkPitchRad;
+  const tailBaseX = ep.sharkX - Math.cos(ep.sharkPitchRad) * 66 * ep.sharkFacing;
+  const tailBaseDepthM = ep.sharkDepthM - (Math.sin(ep.sharkPitchRad) * 66) / pxPerM;
+  ep.tailTipX = tailBaseX + Math.cos(baseAng) * tailLenPx * ep.sharkFacing;
+  ep.tailTipDepthM = tailBaseDepthM + (Math.sin(baseAng) * tailLenPx) / pxPerM;
+  ep.cavitationCenterX = ep.sharkX + 46;
+  ep.cavitationCenterDepthM = ep.sharkDepthM - 16 / pxPerM;
+
+  return {
+    chapterChanged,
+    chapter: newChapter,
+    fullSpeedCrackEvent,
+    slowMoBoomEvent,
+    completed: ep.completed,
+  };
+}
+
+/** Canonical list of all 108 Rare Episode spotlight feature keys (12 per episode, 3 per chapter). */
 export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
   RareEpisodeId,
   readonly EpisodeSpotlightFeatureKey[]
@@ -3098,6 +3498,20 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'barreleye_smooth_escape',
     'barreleye_eye_reset',
     'barreleye_optical_instrument',
+  ],
+  thresher_whip: [
+    'thresher_scythe_tail',
+    'thresher_baitball_herd',
+    'thresher_pelagic_depth',
+    'thresher_pectoral_brake',
+    'thresher_nose_pitch',
+    'thresher_spine_coil',
+    'thresher_fullspeed_crack',
+    'thresher_slowmo_replay',
+    'thresher_cavitation_arc',
+    'thresher_loose_scales',
+    'thresher_stunned_drift',
+    'thresher_calm_harvest',
   ],
 };
 
@@ -3438,6 +3852,29 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'thresher_whip') {
+    switch (featureKey) {
+      case 'thresher_scythe_tail':
+      case 'thresher_fullspeed_crack':
+        return { x: ep.tailTipX, depth: ep.tailTipDepthM, visible: true };
+      case 'thresher_baitball_herd':
+      case 'thresher_loose_scales':
+      case 'thresher_stunned_drift':
+        return { x: ep.baitballX, depth: ep.baitballDepthM, visible: true };
+      case 'thresher_pelagic_depth':
+      case 'thresher_nose_pitch':
+      case 'thresher_calm_harvest':
+        return { x: ep.sharkX, depth: ep.sharkDepthM, visible: true };
+      case 'thresher_pectoral_brake':
+        return { x: ep.sharkX + 12, depth: ep.sharkDepthM + 4, visible: true };
+      case 'thresher_spine_coil':
+        return { x: ep.sharkX - 18, depth: ep.sharkDepthM - 2, visible: true };
+      case 'thresher_slowmo_replay':
+      case 'thresher_cavitation_arc':
+        return { x: ep.cavitationCenterX, depth: ep.cavitationCenterDepthM, visible: true };
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -3460,6 +3897,7 @@ export const EXPERIENCE_CYCLE_ORDER: readonly ExperienceCycleItem[] = [
   { kind: 'episode', episode: 'orca_wave_wash' },
   { kind: 'episode', episode: 'brine_pool' },
   { kind: 'episode', episode: 'barreleye_thief' },
+  { kind: 'episode', episode: 'thresher_whip' },
 ];
 
 /** Returns the next experience after the active diver/episode across the full 10-item loop. */
@@ -3516,10 +3954,16 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'barreleye_thief':
       depthM = Math.max(0, Math.round(ep.fishDepthM));
       break;
+    case 'thresher_whip':
+      depthM = Math.max(0, Math.round(ep.sharkDepthM));
+      break;
   }
 
   const pressureAtm =
-    ep.kind === 'hydrothermal' || ep.kind === 'brine_pool' || ep.kind === 'barreleye_thief'
+    ep.kind === 'hydrothermal' ||
+    ep.kind === 'brine_pool' ||
+    ep.kind === 'barreleye_thief' ||
+    ep.kind === 'thresher_whip'
       ? Math.max(1, Math.round(ep.pressureAtm))
       : Math.max(1, Math.round(1 + depthM / 10));
 

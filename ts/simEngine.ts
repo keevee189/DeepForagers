@@ -56,6 +56,7 @@ import {
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createOrcaWaveWashEpisodeState,
+  createThresherWhipState,
   createWhaleFallEpisodeState,
   getEpisodeHazard,
   resolveEpisodeFeatureWorldPos,
@@ -66,6 +67,7 @@ import {
   stepDvmEpisode,
   stepHydrothermalEpisode,
   stepOrcaWaveWashEpisode,
+  stepThresherWhipEpisode,
   stepWhaleFallEpisode,
 } from './episodes.js';
 import { getHuntCueId, getReturnCueId } from './narrator.js';
@@ -167,7 +169,9 @@ export type SimSoundId =
   | 'micro_bubble_boost'
   | 'twilight_shimmer'
   | 'barreleye_snatch'
-  | 'nematocyst_deflect';
+  | 'nematocyst_deflect'
+  | 'thresher_whip_crack'
+  | 'thresher_slowmo_boom';
 
 export type SimEvent =
   | {
@@ -702,7 +706,9 @@ export function createEpisodeTripState(
                 ? createBrinePoolState(anchorX, 1806)
                 : episodeId === 'barreleye_thief'
                   ? createBarreleyeState(anchorX, 700)
-                  : createHydrothermalEpisodeState(anchorX, 2400);
+                  : episodeId === 'thresher_whip'
+                    ? createThresherWhipState(anchorX, 22)
+                    : createHydrothermalEpisodeState(anchorX, 2400);
 
   const seafloorDepth =
     episodeId === 'brinicle'
@@ -714,7 +720,8 @@ export function createEpisodeTripState(
           : episodeId === 'dvm' ||
               episodeId === 'bubble_net' ||
               episodeId === 'orca_wave_wash' ||
-              episodeId === 'barreleye_thief'
+              episodeId === 'barreleye_thief' ||
+              episodeId === 'thresher_whip'
             ? null
             : 2400;
   const cameraDepth =
@@ -732,7 +739,9 @@ export function createEpisodeTripState(
                 ? 1794
                 : episodeId === 'barreleye_thief'
                   ? 700
-                  : 2320;
+                  : episodeId === 'thresher_whip'
+                    ? 22
+                    : 2320;
   const diveTraceDepths =
     episodeId === 'hydrothermal'
       ? [1800, 2240]
@@ -740,13 +749,15 @@ export function createEpisodeTripState(
         ? [1790, 1800]
         : episodeId === 'barreleye_thief'
           ? [666, 720]
-          : episodeId === 'dvm'
-            ? [540]
-            : episodeId === 'bubble_net'
-              ? [18]
-              : episodeId === 'orca_wave_wash'
-                ? [1]
-                : [6];
+          : episodeId === 'thresher_whip'
+            ? [18, 25]
+            : episodeId === 'dvm'
+              ? [540]
+              : episodeId === 'bubble_net'
+                ? [18]
+                : episodeId === 'orca_wave_wash'
+                  ? [1]
+                  : [6];
   const sonarLabel =
     episodeId === 'brinicle'
       ? 'Ice Vision'
@@ -762,7 +773,9 @@ export function createEpisodeTripState(
                 ? '165 PSU Halocline • 1,800 m'
                 : episodeId === 'barreleye_thief'
                   ? '475 nm Skylight • 90° Up'
-                  : 'No Boil (241 atm)';
+                  : episodeId === 'thresher_whip'
+                    ? 'Herding Baitball • 22 m'
+                    : 'No Boil (241 atm)';
 
   const hero: HeroState =
     episodeId === 'brinicle'
@@ -837,10 +850,20 @@ export function createEpisodeTripState(
               oxygen: 88,
               bpm: DIVER_SPECS[diver].computeTargetBpm(540),
             }
-          : episodeId === 'bubble_net' || episodeId === 'orca_wave_wash' || episodeId === 'barreleye_thief'
+          : episodeId === 'bubble_net' ||
+              episodeId === 'orca_wave_wash' ||
+              episodeId === 'barreleye_thief' ||
+              episodeId === 'thresher_whip'
             ? {
                 x: -360,
-                depth: episodeId === 'orca_wave_wash' ? 2 : episodeId === 'barreleye_thief' ? 700 : 8,
+                depth:
+                  episodeId === 'orca_wave_wash'
+                    ? 2
+                    : episodeId === 'barreleye_thief'
+                      ? 700
+                      : episodeId === 'thresher_whip'
+                        ? 22
+                        : 8,
                 angle: 0,
                 facing: 1,
                 scale: DIVER_SPECS[diver].baseScale,
@@ -858,7 +881,13 @@ export function createEpisodeTripState(
                 sonarFlash: 0,
                 oxygen: 96,
                 bpm: DIVER_SPECS[diver].computeTargetBpm(
-                  episodeId === 'orca_wave_wash' ? 2 : episodeId === 'barreleye_thief' ? 700 : 8
+                  episodeId === 'orca_wave_wash'
+                    ? 2
+                    : episodeId === 'barreleye_thief'
+                      ? 700
+                      : episodeId === 'thresher_whip'
+                        ? 22
+                        : 8
                 ),
               }
             : {
@@ -901,7 +930,9 @@ export function createEpisodeTripState(
           ? 15
           : episodeId === 'barreleye_thief'
             ? 700
-            : 580),
+            : episodeId === 'thresher_whip'
+              ? 25
+              : 580),
     maxDepthReached:
       seafloorDepth ??
       (episodeId === 'bubble_net'
@@ -910,7 +941,9 @@ export function createEpisodeTripState(
           ? 15
           : episodeId === 'barreleye_thief'
             ? 700
-            : 580),
+            : episodeId === 'thresher_whip'
+              ? 25
+              : 580),
     seafloorDepth,
     bathymetry: null,
     huntDuration: 6.5,
@@ -1328,6 +1361,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'barreleye_thief', chapter: 3, minElapsedSec: 73.2, featureKey: 'barreleye_smooth_escape', badgeText: 'Clean Getaway Below Curtain', accent: '#7dd3fc', radiusPx: 84 },
   { episode: 'barreleye_thief', chapter: 3, minElapsedSec: 78.0, featureKey: 'barreleye_eye_reset', badgeText: 'Eyes Reset to 90° Upward Scan', accent: '#38e8ff', radiusPx: 80 },
   { episode: 'barreleye_thief', chapter: 3, minElapsedSec: 85.2, featureKey: 'barreleye_optical_instrument', badgeText: 'Living Optical Instrument', xrayOffBadgeText: 'Emerald Lens Inset • Press X', accent: '#34d399', radiusPx: 90 },
+  // Episode 9: Pelagic Thresher Shark (12)
+  { episode: 'thresher_whip', chapter: 0, minElapsedSec: 2.0, featureKey: 'thresher_scythe_tail', badgeText: 'Scythe Tail = 50% Body Length', accent: '#38e8ff', radiusPx: 86 },
+  { episode: 'thresher_whip', chapter: 0, minElapsedSec: 8.5, featureKey: 'thresher_baitball_herd', badgeText: 'Herding 60+ Sardines Tight', accent: '#cbd5e1', radiusPx: 96 },
+  { episode: 'thresher_whip', chapter: 0, minElapsedSec: 14.5, featureKey: 'thresher_pelagic_depth', badgeText: '22 m Pelagic Stage (3.2 atm)', accent: '#7dd3fc', radiusPx: 82 },
+  { episode: 'thresher_whip', chapter: 1, minElapsedSec: 22.0, featureKey: 'thresher_pectoral_brake', badgeText: 'Pectoral Fins Flare as Air-Brakes', accent: '#38e8ff', radiusPx: 84 },
+  { episode: 'thresher_whip', chapter: 1, minElapsedSec: 29.5, featureKey: 'thresher_nose_pitch', badgeText: 'Abrupt Halt & Nose-Down Pitch', accent: '#7dd3fc', radiusPx: 82 },
+  { episode: 'thresher_whip', chapter: 1, minElapsedSec: 36.0, featureKey: 'thresher_spine_coil', badgeText: 'Elastic Dorsal Spine Coiled!', xrayOffBadgeText: 'Elastic Spine Coil • Press X', accent: '#f5b942', radiusPx: 86 },
+  { episode: 'thresher_whip', chapter: 2, minElapsedSec: 44.5, featureKey: 'thresher_fullspeed_crack', badgeText: '94 km/h Overhead Whip-Crack!', accent: '#ecfeff', radiusPx: 96 },
+  { episode: 'thresher_whip', chapter: 2, minElapsedSec: 51.5, featureKey: 'thresher_slowmo_replay', badgeText: '↺ Slow-Mo Replay • 0.25×', accent: '#f5b942', radiusPx: 96 },
+  { episode: 'thresher_whip', chapter: 2, minElapsedSec: 57.5, featureKey: 'thresher_cavitation_arc', badgeText: 'Cavitation Shockwave Stuns Prey!', xrayOffBadgeText: 'Cavitation Shockwave • Press X', accent: '#38e8ff', radiusPx: 100 },
+  { episode: 'thresher_whip', chapter: 3, minElapsedSec: 70.0, featureKey: 'thresher_loose_scales', badgeText: 'Glittering Detached Sardine Scales', accent: '#f8fafc', radiusPx: 90 },
+  { episode: 'thresher_whip', chapter: 3, minElapsedSec: 76.5, featureKey: 'thresher_stunned_drift', badgeText: 'Stunned Without Direct Contact', accent: '#fde68a', radiusPx: 88 },
+  { episode: 'thresher_whip', chapter: 3, minElapsedSec: 83.0, featureKey: 'thresher_calm_harvest', badgeText: 'Effortless Pelagic Harvest', accent: '#38e8ff', radiusPx: 84 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -1712,6 +1758,40 @@ function updateEpisode(
       events.push({ kind: 'sound', sound: 'nematocyst_deflect' });
       emitSparkles(s, pxPerMeter, ep.fishX + 28, ep.fishDepthM - 8, '#f472b6', 18, rng);
       addPopup(s, ep.fishX + 28, ep.fishDepthM - 10, 'NEMATOCYST STINGS DEFLECTED! 🛡️⚡', '#f472b6');
+    }
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'thresher_whip') {
+    const res = stepThresherWhipEpisode(ep, dt);
+
+    // Park unused Hero Diver offscreen while keeping depth telemetry aligned to the Thresher Shark
+    w.x = -360;
+    w.depth = ep.sharkDepthM;
+    w.angle = 0;
+    w.swimFreq = 1.6;
+
+    if (res.fullSpeedCrackEvent) {
+      events.push({ kind: 'sound', sound: 'thresher_whip_crack' });
+      emitSparkles(s, pxPerMeter, ep.cavitationCenterX, ep.cavitationCenterDepthM, '#ecfeff', 22, rng);
+      addPopup(s, ep.cavitationCenterX, ep.cavitationCenterDepthM - 5, '94 km/h WHIP-CRACK! ⚡🫧', '#38e8ff');
+    }
+    if (res.slowMoBoomEvent) {
+      events.push({ kind: 'sound', sound: 'thresher_slowmo_boom' });
+      emitSparkles(s, pxPerMeter, ep.cavitationCenterX, ep.cavitationCenterDepthM, '#f5b942', 18, rng);
+      addPopup(s, ep.cavitationCenterX, ep.cavitationCenterDepthM - 5, 'CAVITATION SHOCKWAVE • 0.25× 🫧', '#f5b942');
     }
 
     s.sonarLabel = ep.phaseLabel;
@@ -4767,7 +4847,9 @@ export function stepSimulation(
                 ? state.episode.haloclineDepthM - 6
                 : state.episode.kind === 'barreleye_thief'
                   ? state.episode.baseDepthM
-                  : Math.min(2360, Math.max(2280, w.depth + 14))
+                  : state.episode.kind === 'thresher_whip'
+                    ? state.episode.baseDepthM
+                    : Math.min(2360, Math.max(2280, w.depth + 14))
     : Math.max(0, w.depth);
   state.cameraDepth += (targetCam - state.cameraDepth) * Math.min(1, dt * 4.5);
 

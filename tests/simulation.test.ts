@@ -109,7 +109,9 @@ import { OceanAudio } from '../ts/audio.js';
 import {
   COMPLETE_CHIME_QUIET_DELAY_SEC,
   DocumentaryNarrator,
+  EPISODE_BOUNDARY_HOLD_MAX_SEC,
   NARRATION_CUES,
+  clampEpisodeDtForNarration,
   getDescentMilestoneCueId,
   pickNaturalistVoice,
   shouldTriggerNarrationCue,
@@ -145,6 +147,7 @@ import {
   computeBlueAttenuation,
   computeBrineDensityKgM3,
   computeBubbleExpansionRadius,
+  computeCavitationPressureDropAtm,
   computeConstructiveWaveHeight,
   computeDiveProgress,
   computeDvmCounterIllumination,
@@ -162,9 +165,12 @@ import {
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createOrcaWaveWashEpisodeState,
+  createThresherWhipState,
   createWhaleFallEpisodeState,
+  evaluateThresherStrike,
   stepBarreleyeEpisode,
   stepBrinePoolEpisode,
+  stepThresherWhipEpisode,
   generateOrganicIcePolygon,
   getEpisodeFeatureFact,
   getEpisodeHazard,
@@ -2611,6 +2617,36 @@ describe('Documentary Voiceover Narration & Audio Ducking', () => {
       await new Promise((r) => setTimeout(r, 0));
       assert.equal(startedBuffers, 2);
       assert.equal(narrator.isSpeaking, true);
+
+      // 7. With deferIfBusy: true, a major transition waits for the active clip to finish naturally before playing
+      const startedNodes: AudioBufferSourceNode[] = [];
+      const prevCreateBufferSource = mockCtx.createBufferSource;
+      mockCtx.createBufferSource = () => {
+        const node = prevCreateBufferSource();
+        const origStart = node.start;
+        node.start = () => {
+          origStart();
+          startedNodes.push(node);
+        };
+        return node;
+      };
+      narrator.resetTrip();
+      fetchMode = 'ok';
+      assert.equal(narrator.speak('launch_whale', false, 1, { deferIfBusy: true }), true);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(startedBuffers, 3);
+      assert.equal(narrator.speak('hunt_whale_pelagic', false, 1, { deferIfBusy: true }), true);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(startedBuffers, 3, 'Deferred major cue must not interrupt active clip');
+      assert.equal(narrator.isBusy, true);
+      startedNodes.at(-1)?.onended?.(new Event('ended'));
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(startedBuffers, 4, 'Deferred major cue plays immediately once active clip finishes');
+
+      // Explicit stop() discards any pending deferred major cue
+      assert.equal(narrator.speak('brinicle_ch1', false, 1, { deferIfBusy: true }), true);
+      narrator.stop();
+      assert.equal(narrator.isBusy, false);
     } finally {
       if (hadWindow) {
         globalObj.window = prevWindow;
@@ -2619,6 +2655,63 @@ describe('Documentary Voiceover Narration & Audio Ducking', () => {
       }
       globalObj.fetch = prevFetch;
     }
+  });
+
+  it('holds episode chapter boundaries cleanly until narration completes (with 8s safety cap)', () => {
+    const boundaries: readonly [number, number, number] = [20, 42, 68];
+    // 1. Mid-chapter passes dt through untouched even while narrator is busy
+    const mid = clampEpisodeDtForNarration({
+      elapsed: 12.0,
+      duration: 90,
+      dt: 0.1,
+      chapterBoundariesSec: boundaries,
+      narratorBusy: true,
+      holdSec: 0,
+      realDt: 0.1,
+    });
+    assert.equal(mid.holding, false);
+    assert.equal(mid.effectiveDt, 0.1);
+
+    // 2. Crossing 20 s boundary while speaking holds 20 ms shy of 20 s
+    const hold = clampEpisodeDtForNarration({
+      elapsed: 19.95,
+      duration: 90,
+      dt: 0.1,
+      chapterBoundariesSec: boundaries,
+      narratorBusy: true,
+      holdSec: 0,
+      realDt: 0.1,
+    });
+    assert.equal(hold.holding, true);
+    assert.ok(Math.abs(19.95 + hold.effectiveDt - 19.98) < 1e-6);
+    assert.equal(hold.nextHoldSec, 0.1);
+
+    // 3. Once narrator finishes, boundary advances immediately
+    const released = clampEpisodeDtForNarration({
+      elapsed: 19.98,
+      duration: 90,
+      dt: 0.1,
+      chapterBoundariesSec: boundaries,
+      narratorBusy: false,
+      holdSec: 2.5,
+      realDt: 0.1,
+    });
+    assert.equal(released.holding, false);
+    assert.equal(released.effectiveDt, 0.1);
+    assert.equal(released.nextHoldSec, 0);
+
+    // 4. Safety cap (8 s) prevents stalling if speech synthesis never fires onended
+    const capped = clampEpisodeDtForNarration({
+      elapsed: 19.98,
+      duration: 90,
+      dt: 0.1,
+      chapterBoundariesSec: boundaries,
+      narratorBusy: true,
+      holdSec: EPISODE_BOUNDARY_HOLD_MAX_SEC,
+      realDt: 0.1,
+    });
+    assert.equal(capped.holding, false);
+    assert.equal(capped.effectiveDt, 0.1);
   });
 });
 
@@ -3688,10 +3781,10 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 96);
+    assert.equal(totalKeys, 108);
   });
 
-  it('triggers chapter-synced spotlights across all 8 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 9 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -3701,6 +3794,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'orca_wave_wash',
       'brine_pool',
       'barreleye_thief',
+      'thresher_whip',
     ];
 
     for (const epId of episodeIds) {
@@ -3935,12 +4029,12 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(rtReset.physiologySpotlightPool?.size, 6);
   });
 
-  it('cycles seamlessly across all 13 experiences (5 Hero Hunters -> 8 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
+  it('cycles seamlessly across all 14 experiences (5 Hero Hunters -> 9 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
     const visited: string[] = [];
     let activeDiver: 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' = 'whale';
     let activeEpisode: RareEpisodeId | null = null;
 
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 14; i++) {
       const next = getNextExperienceInCycle(activeDiver, activeEpisode);
       if (next.kind === 'diver') {
         visited.push(next.diver);
@@ -3965,6 +4059,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'orca_wave_wash',
       'brine_pool',
       'barreleye_thief',
+      'thresher_whip',
       'whale',
     ]);
   });
@@ -4258,6 +4353,64 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     assert.ok(maxBodyPitchDeg >= 38, `Expected nose-up pitch >= 38°, got ${maxBodyPitchDeg}°`);
     assert.equal(ep.eyePitchDeg, 90, 'Expected Ch 4 eyes to reset back to 90° upward scan');
     assert.equal(ep.bodyPitchDeg, 0, 'Expected Ch 4 body pitch to level back to 0°');
+  });
+
+  it('models Episode 9 Pelagic Thresher Shark 22 m cavitation physics, 1.0× full-speed whip, and 0.25× parametric slow-mo replay', () => {
+    // 1. At 26 m/s (~94 km/h), effective tip-vortex pressure drop exceeds 3.2 atm ambient at 22 m
+    const dropSlow = computeCavitationPressureDropAtm(5);
+    const dropPeak = computeCavitationPressureDropAtm(26);
+    assert.ok(dropSlow < 0.5 && dropPeak > 3.2, `Expected cavitation ΔP > 3.2 atm at 26 m/s, got ${dropPeak}`);
+
+    // 2. Parametric strike evaluator is pure and peaks above 90 km/h with cavitation bloom
+    const sMid = evaluateThresherStrike(0.38);
+    const sPost = evaluateThresherStrike(0.65);
+    assert.ok(sMid.tipSpeedKmh >= 90, `Expected peak tip speed >= 90 km/h, got ${sMid.tipSpeedKmh}`);
+    assert.ok(sPost.cavitationAlpha > 0.5 && sPost.scatterAmt > 0.8);
+
+    // 3. Step through full 90 s episode verifying Ch 3a full-speed crack -> rewind -> Ch 3b 0.25× slow-mo boom -> Ch 4 harvest
+    const ep = createThresherWhipState(700, 22);
+    assert.equal(EPISODE_CATALOG.thresher_whip.id, 'thresher_whip');
+    assert.equal(ep.baseDepthM, 22);
+    assert.ok(getEpisodeFeatureFact('thresher_whip', 'thresher_tail').name.includes('Scythe'));
+    assert.ok(getEpisodeFeatureFact('thresher_whip', 'thresher_cavitation').name.includes('Cavitation'));
+
+    let sawCrack = false;
+    let sawSlowMoReplay = false;
+    let sawSlowMoBoom = false;
+    let sawRewind = false;
+    let maxTipKmh = 0;
+    const snapshots = new Map<number, { x: number; depth: number; pitch: number }>();
+
+    for (let i = 0; i < 900; i++) {
+      const res = stepThresherWhipEpisode(ep, 0.1);
+      if (res.fullSpeedCrackEvent) sawCrack = true;
+      if (res.slowMoBoomEvent) sawSlowMoBoom = true;
+      if (ep.replayActive) sawSlowMoReplay = true;
+      if (ep.ch3Beat === 'rewind') sawRewind = true;
+      maxTipKmh = Math.max(maxTipKmh, ep.tipSpeedKmh);
+      snapshots.set(Math.round(ep.elapsed * 10), {
+        x: ep.sharkX,
+        depth: ep.sharkDepthM,
+        pitch: ep.sharkPitchRad,
+      });
+    }
+
+    // Verify smooth C0 continuity across chapter boundaries (20 s, 42 s, 68 s)
+    for (const boundaryTenths of [200, 420, 680]) {
+      const before = snapshots.get(boundaryTenths - 1)!;
+      const after = snapshots.get(boundaryTenths + 1)!;
+      assert.ok(Math.abs(after.x - before.x) < 8, `Expected smooth sharkX across t=${boundaryTenths / 10}s`);
+      assert.ok(Math.abs(after.depth - before.depth) < 1.5, `Expected smooth depth across t=${boundaryTenths / 10}s`);
+      assert.ok(Math.abs(after.pitch - before.pitch) < 0.08, `Expected smooth pitch across t=${boundaryTenths / 10}s`);
+    }
+
+    assert.equal(ep.completed, true);
+    assert.equal(sawCrack, true, 'Expected Ch 3a full-speed whip-crack event');
+    assert.equal(sawRewind, true, 'Expected brief rewind beat before slow-mo replay');
+    assert.equal(sawSlowMoReplay, true, 'Expected Ch 3b 0.25× slow-mo replay active window');
+    assert.equal(sawSlowMoBoom, true, 'Expected Ch 3b slow-mo sub-bass boom event');
+    assert.ok(maxTipKmh >= 90, `Expected max tip speed >= 90 km/h, got ${maxTipKmh}`);
+    assert.equal(ep.harvestedCount, 6, 'Expected all 6 stunned sardines harvested by Ch 4 end');
   });
 });
 
