@@ -576,9 +576,9 @@ html, body {
 }
 
 .episode-seg-btn {
-  gap: 5px;
-  padding: 6px 8.5px;
-  font-size: 0.77rem;
+  gap: 4px;
+  padding: 6px 7.5px;
+  font-size: 0.74rem;
 }
 
 .diver-seg-btn:hover {

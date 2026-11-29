@@ -12,10 +12,14 @@ import {
   AERIAL_TILT_Y_SCALE,
   buildJaggedCoastlinePoints,
   computeBubbleExpansionRadius,
+  computeHaloclineWaveOffsetPx,
   generateOrganicIcePolygon,
   projectAerialToScreen,
 } from '../episodes.js';
 import type {
+  BrineEelAgent,
+  BrinePoolState,
+  BrinePredatorAgent,
   BrinicleState,
   BubbleNetState,
   DvmState,
@@ -48,6 +52,40 @@ export interface EpisodeRenderContext {
     h: number,
     r: number
   ): void;
+}
+
+/**
+ * Draws a crisp museum-diagram dotted leader line with a glowing pinpoint anchor dot,
+ * allowing explanatory text pills to sit in quiet margins without covering live actors.
+ */
+function drawDottedCalloutLeader(
+  ctx: CanvasRenderingContext2D,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  strokeColor: string,
+  dotColor: string
+): void {
+  ctx.save();
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath();
+  ctx.moveTo(fromX, fromY);
+  const midX = fromX + (toX - fromX) * 0.42;
+  ctx.lineTo(midX, fromY);
+  ctx.lineTo(toX, toY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = dotColor;
+  ctx.beginPath();
+  ctx.arc(toX, toY, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Renders a sleek caring Sperm Whale pod companion flanking the elder whale. */
@@ -319,11 +357,20 @@ export function drawBrinicleEpisode(
     ctx.setLineDash([]);
   }
 
-  const badgeY = Math.min(floorY - 24, ceilY + colH * 0.45);
+  const badgeY = Math.min(floorY - 42, Math.max(86, ceilY + colH * 0.34));
   const labelText = `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`;
   ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
   const boxW = ctx.measureText(labelText).width + 18;
-  const boxX = cx + baseW + 18;
+  const boxX = cx + baseW + 102;
+  drawDottedCalloutLeader(
+    ctx,
+    boxX,
+    badgeY,
+    cx + baseW * 0.65,
+    ceilY + colH * 0.48,
+    'rgba(116, 242, 255, 0.7)',
+    '#74f2ff'
+  );
   ctx.fillStyle = 'rgba(6, 20, 42, 0.86)';
   ctx.strokeStyle = 'rgba(116, 242, 255, 0.65)';
   ctx.lineWidth = 1.2;
@@ -425,8 +472,17 @@ export function drawHydrothermalEpisode(
   const badgeText = `${ep.orificeTempC}°C • ${ep.pressureAtm} atm (No Boil!)`;
   ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
   const boxW = ctx.measureText(badgeText).width + 18;
-  const boxX = baseScreenX + 52;
-  const boxY = floorY - 135;
+  const boxX = baseScreenX + 158;
+  const boxY = floorY - 196;
+  drawDottedCalloutLeader(
+    ctx,
+    boxX,
+    boxY,
+    baseScreenX + 10,
+    floorY - 124,
+    'rgba(245, 158, 11, 0.72)',
+    '#fbbf24'
+  );
   ctx.fillStyle = 'rgba(20, 14, 24, 0.88)';
   ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
   ctx.lineWidth = 1.2;
@@ -765,14 +821,24 @@ export function drawWhaleFallEpisode(
     }
   }
 
-  const badgeY = ep.chapter === 0 ? Math.max(92, carcassY - 82) : floorY - 122;
+  const badgeY = ep.chapter === 0 ? Math.max(84, carcassY - 142) : Math.max(84, floorY - 196);
   const badgeText =
     ep.chapter === 0
       ? `🐋 ${ep.timeLapseLabel}`
       : `🦴 TIME-LAPSE • ${ep.timeLapseLabel} • ${ep.biomassRemainingPct}% Biomass`;
   ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
   const boxW = ctx.measureText(badgeText).width + 20;
-  const boxX = baseScreenX - boxW * 0.5;
+  const boxX = baseScreenX + 114;
+  const targetY = ep.chapter === 0 ? carcassY - 12 : floorY - 26;
+  drawDottedCalloutLeader(
+    ctx,
+    boxX,
+    badgeY,
+    baseScreenX + 24,
+    targetY,
+    ep.chapter === 3 ? 'rgba(253, 224, 71, 0.72)' : 'rgba(244, 114, 182, 0.72)',
+    ep.chapter === 3 ? '#fde047' : '#f472b6'
+  );
   ctx.fillStyle = 'rgba(14, 12, 26, 0.88)';
   ctx.strokeStyle = ep.chapter === 3 ? 'rgba(253, 224, 71, 0.78)' : 'rgba(244, 114, 182, 0.74)';
   ctx.lineWidth = 1.25;
@@ -780,8 +846,8 @@ export function drawWhaleFallEpisode(
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = ep.chapter === 3 ? '#fef08a' : '#fbcfe8';
-  ctx.textAlign = 'center';
-  ctx.fillText(badgeText, baseScreenX, badgeY + 4);
+  ctx.textAlign = 'left';
+  ctx.fillText(badgeText, boxX + 10, badgeY + 4);
 
   ctx.restore();
 }
@@ -1206,13 +1272,22 @@ export function drawDvmEpisode(
     }
     ctx.stroke();
 
-    // Crisp floating callout over the acoustic reflection
+    // Crisp floating callout parked safely above the acoustic reflection with dotted leader
     const echoLabel = '📡 PHANTOM SEAFLOOR ECHO • 100% LIVING SWIM BLADDERS';
     ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
     const lw = ctx.measureText(echoLabel).width + 18;
-    const lx = Math.max(lw * 0.5 + 14, Math.min(viewportWidth - lw * 0.5 - 14, echoCenterX));
-    const ly = isolumeY - halfBandPx - 14;
+    const lx = Math.max(lw * 0.5 + 14, Math.min(viewportWidth - lw * 0.5 - 14, echoCenterX + 56));
+    const ly = Math.max(80, isolumeY - halfBandPx - 68);
     ctx.globalAlpha = Math.min(1, echoA * 1.4);
+    drawDottedCalloutLeader(
+      ctx,
+      lx,
+      ly + 12,
+      echoCenterX,
+      isolumeY - halfBandPx + 6,
+      'rgba(56, 232, 255, 0.74)',
+      '#38e8ff'
+    );
     ctx.fillStyle = 'rgba(7, 16, 36, 0.88)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.82)';
     ctx.lineWidth = 1.2;
@@ -1237,12 +1312,21 @@ export function drawDvmEpisode(
   // 6. Snoozing "Feared" Polar Predators above the rising wave
   drawDvmSleepingPredators(ctx, rctx, ep, cameraX, cameraDepth, pxPerMeter, time);
 
-  // 7. Compact Isolume & Time-of-Day Scientific Pill
+  // 7. Compact Isolume & Time-of-Day Scientific Pill parked below the DSL with dotted leader
   const badgeText = `🌌 ${ep.timeOfDayLabel} • Isolume ${Math.round(ep.isolumeDepthM)} m • Counter-Illum ${Math.round(ep.counterIllumAlpha * 100)}%`;
   ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
   const boxW = ctx.measureText(badgeText).width + 20;
   const boxX = Math.max(16, Math.min(viewportWidth - boxW - 16, anchorSx - boxW * 0.5));
-  const badgeY = Math.max(82, isolumeY + halfBandPx + 22);
+  const badgeY = Math.max(86, isolumeY + halfBandPx + 66);
+  drawDottedCalloutLeader(
+    ctx,
+    boxX + boxW * 0.5,
+    badgeY - 13,
+    anchorSx,
+    isolumeY + halfBandPx - 4,
+    'rgba(129, 140, 248, 0.72)',
+    '#818cf8'
+  );
   ctx.fillStyle = 'rgba(10, 12, 32, 0.86)';
   ctx.strokeStyle = 'rgba(129, 140, 248, 0.78)';
   ctx.lineWidth = 1.25;
@@ -1811,7 +1895,7 @@ export function drawBubbleNetEpisode(
     ctx.restore();
   }
 
-  // 7. Live Baleen & Tongue-Press X-Ray Callouts (visible when X-Ray is ON during lunge/filter)
+  // 7. Live Baleen & Tongue-Press X-Ray Callouts parked in clear right margin with dotted leader
   if (xrayAlpha > 0.15 && (ep.chapter >= 2 || ep.throatExpansion > 0.15)) {
     ctx.save();
     ctx.globalAlpha = xrayAlpha;
@@ -1825,17 +1909,26 @@ export function drawBubbleNetEpisode(
           : '🧬 TONGUE PRESS • WATER OUT, KRILL TRAPPED ON BALEEN';
     ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
     const cw = ctx.measureText(callout).width + 18;
-    const cx = Math.max(cw * 0.5 + 14, Math.min(viewportWidth - cw * 0.5 - 14, leadPose.wx));
-    const cy = Math.max(surfaceY + 24, Math.min(leadPose.wy - 56, 220));
+    const boxLeft = Math.max(16, Math.min(viewportWidth - cw - 16, anchorSx + 176));
+    const cy = Math.max(84, Math.min(leadPose.wy - 72, 195));
+    drawDottedCalloutLeader(
+      ctx,
+      boxLeft,
+      cy,
+      leadPose.wx + 16,
+      leadPose.wy - 4,
+      'rgba(253, 230, 138, 0.78)',
+      '#fde68a'
+    );
     ctx.fillStyle = 'rgba(8, 18, 42, 0.9)';
     ctx.strokeStyle = 'rgba(253, 230, 138, 0.85)';
     ctx.lineWidth = 1.2;
-    rctx.roundRect(ctx, cx - cw * 0.5, cy - 12, cw, 24, 10);
+    rctx.roundRect(ctx, boxLeft, cy - 12, cw, 24, 10);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#fef3c7';
-    ctx.textAlign = 'center';
-    ctx.fillText(callout, cx, cy + 4);
+    ctx.textAlign = 'left';
+    ctx.fillText(callout, boxLeft + 9, cy + 4);
     ctx.restore();
   }
 
@@ -1851,12 +1944,21 @@ export function drawBubbleNetEpisode(
     ctx.setLineDash([]);
   }
 
-  // 9. Compact Episode Physics Status Pill
+  // 9. Compact Episode Physics Status Pill parked safely below flankers with dotted leader
   const badgeText = `🫧 ${ep.phaseLabel} • Net Ø ${Math.round(ep.spiralRadiusPx * 2)} px • ${ep.boyleExpansionFactor.toFixed(1)}× Boyle Vol`;
   ctx.font = '700 11px Plus Jakarta Sans, sans-serif';
   const boxW = ctx.measureText(badgeText).width + 20;
   const boxX = Math.max(16, Math.min(viewportWidth - boxW - 16, anchorSx - boxW * 0.5));
-  const badgeY = Math.max(82, Math.max(baitballY + 54, flankerY + 42));
+  const badgeY = Math.max(88, Math.max(baitballY + 98, flankerY + 88));
+  drawDottedCalloutLeader(
+    ctx,
+    boxX + boxW * 0.5,
+    badgeY - 13,
+    anchorSx,
+    Math.max(baitballY + 26, flankerY + 14),
+    'rgba(56, 189, 248, 0.72)',
+    '#38bdf8'
+  );
   ctx.fillStyle = 'rgba(8, 16, 38, 0.86)';
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
   ctx.lineWidth = 1.25;
@@ -2842,6 +2944,827 @@ export function drawOrcaWaveWashEpisode(
     ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
     ctx.textAlign = 'left';
     ctx.fillText('10 m • ~75° Aerial Drone', scaleBarX, scaleBarY - 8);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/** Draws an articulated multi-segment Cutthroat Eel (Synaphobranchus) with calm patrol or toxic spasm coil kinematics. */
+function drawCutthroatEel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  eel: BrineEelAgent,
+  xrayAlpha: number,
+  time: number
+): void {
+  const segCount = 12;
+  const segLen = 5.6 * eel.lengthScale;
+  const spasm = eel.phase === 'spasm' ? 1 : eel.shockLevel * 0.45;
+  const dirX = Math.cos(eel.headingRad);
+  const dirY = Math.sin(eel.headingRad);
+  const perpX = -dirY;
+  const perpY = dirX;
+
+  const pts: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < segCount; i++) {
+    const frac = i / (segCount - 1);
+    const waveAmp = (2.2 + frac * 6.4) * (1 + spasm * 2.1);
+    const waveFreq = 0.72 + spasm * 0.65;
+    const wave = Math.sin(eel.swimPhase - i * waveFreq) * waveAmp;
+    const coilOffset = spasm > 0.5 ? Math.cos(eel.swimPhase * 0.8 + i * 0.9) * 5.2 * frac : 0;
+    const distBack = i * segLen * (1 - spasm * 0.24);
+    pts.push({
+      x: x - dirX * distBack + perpX * (wave + coilOffset),
+      y: y - dirY * distBack + perpY * (wave + coilOffset),
+    });
+  }
+
+  ctx.save();
+  // Soft toxic brine mist puff around a spasming eel
+  if (spasm > 0.35) {
+    const puffGrad = ctx.createRadialGradient(x, y, 4, x, y, 36 + spasm * 18);
+    puffGrad.addColorStop(0, `rgba(163, 230, 53, ${0.22 * spasm})`);
+    puffGrad.addColorStop(0.55, `rgba(16, 185, 129, ${0.14 * spasm})`);
+    puffGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = puffGrad;
+    ctx.beginPath();
+    ctx.arc(x, y, 36 + spasm * 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Translucent dorsal/anal fin ribbon
+  ctx.beginPath();
+  ctx.moveTo(pts[1]!.x, pts[1]!.y);
+  for (let i = 2; i < pts.length; i++) {
+    ctx.lineTo(pts[i]!.x, pts[i]!.y);
+  }
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.lineWidth = 10.5 * eel.lengthScale;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Tapered main eel body
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i]!;
+    const p1 = pts[i + 1]!;
+    const taper = 1 - (i / (pts.length - 1)) * 0.78;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.strokeStyle = i < 3 ? '#57534e' : '#78716c';
+    ctx.lineWidth = 7.2 * eel.lengthScale * taper;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Pale lateral sheen
+  ctx.beginPath();
+  ctx.moveTo(pts[0]!.x, pts[0]!.y);
+  for (let i = 1; i < pts.length - 2; i++) {
+    ctx.lineTo(pts[i]!.x, pts[i]!.y);
+  }
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Head snout & eye
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(eel.headingRad);
+  ctx.fillStyle = '#44403c';
+  ctx.beginPath();
+  ctx.ellipse(2.5, 0, 7.2 * eel.lengthScale, 3.8 * eel.lengthScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(5.2 * eel.lengthScale, -1.2, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(5.6 * eel.lengthScale, -1.2, 0.85, 0, Math.PI * 2);
+  ctx.fill();
+
+  // X-Ray Gill Arch Osmotic / Anoxic Shock Overlay
+  if (xrayAlpha > 0.04) {
+    const isShocked = eel.shockLevel > 0.25;
+    const pulse = 0.65 + 0.35 * Math.sin(time * (isShocked ? 14 : 4));
+    ctx.strokeStyle = isShocked
+      ? `rgba(248, 113, 113, ${xrayAlpha * pulse})`
+      : `rgba(56, 189, 248, ${xrayAlpha * 0.85})`;
+    ctx.lineWidth = 1.6;
+    for (let g = 0; g < 3; g++) {
+      ctx.beginPath();
+      ctx.arc(-1.8 - g * 2.4, 0, 2.6, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.stroke();
+    }
+    if (isShocked) {
+      ctx.font = '700 9px "Outfit", Plus Jakarta Sans, sans-serif';
+      ctx.fillStyle = `rgba(254, 202, 202, ${xrayAlpha})`;
+      ctx.textAlign = 'center';
+      ctx.fillText('OSMOTIC SHOCK!', 0, -12);
+    }
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * Renders Episode 7: Abyssal Brine Pool ("The Underwater Lake") at 1,800 m (181 atm):
+ * - Terraced abyssal caldera & rocky rim banks
+ * - Crisp two-liquid halocline frontier with slow reduced-gravity internal waves & inverted mirror reflection
+ * - White Beggiatoa microbial mats, Bathymodiolus methane mussel beds, rim-grazing Munidopsis squat lobsters,
+ *   Alvinocaris cold-seep shrimp, and rising CH₄ seep bubble streams
+ * - Halocline-bouncing carcasses/detritus, articulated Cutthroat Eels, and live X-Ray stratification overlays.
+ */
+export function drawBrinePoolEpisode(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: BrinePoolState,
+  hoveredTarget: HoveredTarget | null,
+  cameraX: number,
+  cameraDepth: number,
+  pxPerMeter: number,
+  time: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  xrayAlpha: number
+): void {
+  const centerX = ep.anchorX - cameraX;
+  const haloclineY = rctx.depthToY(ep.haloclineDepthM, cameraDepth, pxPerMeter);
+  const floorY = rctx.depthToY(ep.seafloorDepth, cameraDepth, pxPerMeter);
+  const halfW = ep.poolHalfWidthPx;
+  const leftShoreX = centerX - halfW;
+  const rightShoreX = centerX + halfW;
+  const basinBottomY = Math.max(floorY + 64, viewportHeight + 30);
+
+  ctx.save();
+
+  // 1. Subtle abyssal cold-seep ambient glow radiating from the brine caldera
+  rctx.drawGlowSprite(ctx, centerX, haloclineY + 18, halfW * 1.15, 115, 'brine_caldera', 16, 185, 129, 0.16);
+  rctx.drawGlowSprite(ctx, centerX, haloclineY + 46, halfW * 0.85, 70, 'brine_warmth', 217, 119, 6, 0.11);
+
+  // 2. Sample reduced-gravity internal wave points across the two-liquid halocline
+  const waveSamples = 44;
+  const wavePts: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i <= waveSamples; i++) {
+    const frac = i / waveSamples;
+    const dx = -halfW + frac * halfW * 2;
+    const dy = computeHaloclineWaveOffsetPx(dx, ep.wavePhase, ep.waveDisturbance, halfW);
+    wavePts.push({ x: centerX + dx, y: haloclineY + dy });
+  }
+
+  // 3. Dense Hypersaline Anoxic Brine Body (165 PSU, 12°C, 1,137 kg/m³, 0% O₂)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(wavePts[0]!.x, wavePts[0]!.y);
+  for (let i = 1; i < wavePts.length; i++) {
+    ctx.lineTo(wavePts[i]!.x, wavePts[i]!.y);
+  }
+  ctx.lineTo(rightShoreX + 28, basinBottomY);
+  ctx.lineTo(leftShoreX - 28, basinBottomY);
+  ctx.closePath();
+
+  const brineGrad = ctx.createLinearGradient(0, haloclineY - 4, 0, Math.min(basinBottomY, haloclineY + 185));
+  brineGrad.addColorStop(0, 'rgba(13, 66, 62, 0.90)');
+  brineGrad.addColorStop(0.28, 'rgba(15, 52, 46, 0.95)');
+  brineGrad.addColorStop(0.72, 'rgba(26, 44, 28, 0.98)');
+  brineGrad.addColorStop(1, 'rgba(18, 26, 16, 0.99)');
+  ctx.fillStyle = brineGrad;
+  ctx.fill();
+
+  // Clip inside the brine body for mirror reflections, pickled shells, salt motes & extremophiles
+  ctx.clip();
+
+  // 3a. Inverted Mirror Reflection of shoreline mussel glow & overhead eels
+  const mirrorGrad = ctx.createLinearGradient(0, haloclineY, 0, haloclineY + 46);
+  mirrorGrad.addColorStop(0, 'rgba(110, 231, 183, 0.24)');
+  mirrorGrad.addColorStop(0.45, 'rgba(52, 211, 153, 0.08)');
+  mirrorGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+  ctx.fillStyle = mirrorGrad;
+  ctx.fillRect(leftShoreX, haloclineY - 8, halfW * 2, 54);
+
+  for (const eel of ep.eels) {
+    if (eel.depthM < ep.haloclineDepthM && ep.haloclineDepthM - eel.depthM < 8) {
+      const ex = centerX + eel.x;
+      const ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
+      const distAbove = haloclineY - ey;
+      const mirrorY = haloclineY + distAbove * 0.55;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.beginPath();
+      ctx.ellipse(ex, mirrorY, 24, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 3b. Suspended hypersaline salt-shimmer motes & X-Ray halophilic archaea
+  for (let i = 0; i < 34; i++) {
+    const mx = leftShoreX + 18 + ((i * 73 + time * (4 + (i % 3))) % Math.max(40, halfW * 2 - 36));
+    const my = haloclineY + 14 + ((i * 37) % Math.max(24, Math.min(130, floorY - haloclineY + 12)));
+    const shimmer = 0.22 + 0.2 * Math.sin(time * 2.1 + i);
+    ctx.fillStyle =
+      xrayAlpha > 0.25 && i % 3 === 0
+        ? `rgba(251, 191, 36, ${0.35 + xrayAlpha * 0.45})`
+        : `rgba(167, 243, 208, ${shimmer})`;
+    ctx.beginPath();
+    ctx.arc(mx, my, xrayAlpha > 0.25 && i % 3 === 0 ? 2.1 : 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 3c. Preserved / pickled shells resting eerily intact along the anoxic submerged banks
+  const pickledOffsets = [-halfW + 34, -halfW + 74, halfW - 38, halfW - 82];
+  for (let i = 0; i < pickledOffsets.length; i++) {
+    const px = centerX + pickledOffsets[i]!;
+    const py = haloclineY + 28 + (i % 2) * 18;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate((i % 2 === 0 ? 1 : -1) * 0.28);
+    ctx.fillStyle = 'rgba(214, 211, 209, 0.52)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8.5, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(163, 230, 53, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3d. Submerged Cutthroat Eels (rendered inside brine clip if below halocline)
+  for (const eel of ep.eels) {
+    if (eel.depthM > ep.haloclineDepthM - 0.2) {
+      const ex = centerX + eel.x;
+      const ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
+      drawCutthroatEel(ctx, ex, ey, eel, xrayAlpha, time);
+    }
+  }
+  ctx.restore();
+
+  // 4. Terraced Abyssal Seafloor & Carbonate Rim Banks (Left & Right Shores)
+  const drawBank = (side: -1 | 1): void => {
+    const shoreX = side < 0 ? leftShoreX : rightShoreX;
+    const outerX = side < 0 ? Math.min(-40, shoreX - 420) : Math.max(viewportWidth + 40, shoreX + 420);
+
+    const bankGrad = ctx.createLinearGradient(0, haloclineY - 64, 0, basinBottomY);
+    bankGrad.addColorStop(0, '#1e293b');
+    bankGrad.addColorStop(0.35, '#131d2a');
+    bankGrad.addColorStop(1, '#090e16');
+
+    ctx.fillStyle = bankGrad;
+    ctx.beginPath();
+    ctx.moveTo(outerX, basinBottomY);
+    ctx.lineTo(outerX, haloclineY - 38);
+    ctx.quadraticCurveTo(shoreX + side * 140, haloclineY - 52, shoreX + side * 64, haloclineY - 24);
+    ctx.quadraticCurveTo(shoreX + side * 20, haloclineY - 12, shoreX - side * 8, haloclineY + 8);
+    ctx.lineTo(shoreX - side * 48, basinBottomY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mineral salt-crust rim highlight
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(outerX, haloclineY - 38);
+    ctx.quadraticCurveTo(shoreX + side * 140, haloclineY - 52, shoreX + side * 64, haloclineY - 24);
+    ctx.quadraticCurveTo(shoreX + side * 20, haloclineY - 12, shoreX - side * 8, haloclineY + 8);
+    ctx.stroke();
+
+    // 4a. White Filamentous Beggiatoa Bacterial Mats right at the two-liquid frontier!
+    ctx.save();
+    ctx.strokeStyle = 'rgba(241, 245, 249, 0.58)';
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(shoreX + side * 4, haloclineY - 2);
+    ctx.quadraticCurveTo(shoreX + side * 24, haloclineY - 11, shoreX + side * 46, haloclineY - 16);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(209, 250, 229, 0.45)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
+
+    // 4b. Dense Bathymodiolus Methane Mussel Reef (packed millimeters above the toxic shore!)
+    const musselCount = 15;
+    for (let i = 0; i < musselCount; i++) {
+      const dist = 12 + i * 10.5;
+      const row = i % 2;
+      const mx = shoreX + side * (dist + row * 4);
+      const slopeRise = Math.min(34, dist * 0.26) + row * 4.5;
+      const my = haloclineY - 6 - slopeRise;
+      const angle = side * (-0.38 + (i % 3) * 0.14);
+
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(angle);
+      ctx.fillStyle = i % 3 === 0 ? '#92400e' : '#b45309';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8.2, 4.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const symAlpha = Math.max(ep.musselSymbiosisGlow * 0.45, xrayAlpha * 0.85);
+      if (symAlpha > 0.12) {
+        ctx.fillStyle = `rgba(52, 211, 153, ${symAlpha * (0.65 + 0.35 * Math.sin(time * 2.5 + i))})`;
+        ctx.beginPath();
+        ctx.ellipse(side * 2.2, -0.5, 3.6, 1.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 4c. Translucent White Cold-Seep Shrimp (Alvinocaris) darting over the mussel reef
+    for (let s = 0; s < 3; s++) {
+      const sx = shoreX + side * (36 + s * 36) + Math.sin(time * 2.2 + s * 2.1 + side) * 14;
+      const sy = haloclineY - 24 - s * 8 + Math.cos(time * 3.1 + s) * 4.5;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.8, 1.8, side * -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(side * -4, 0);
+      ctx.lineTo(side * -10, -2.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+  drawBank(-1);
+  drawBank(1);
+
+  // 5. Crisp Luminous Two-Liquid Halocline Meniscus Line (The Frontier!)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(wavePts[0]!.x, wavePts[0]!.y);
+  for (let i = 1; i < wavePts.length; i++) {
+    ctx.lineTo(wavePts[i]!.x, wavePts[i]!.y);
+  }
+  ctx.strokeStyle = 'rgba(52, 211, 153, 0.32)';
+  ctx.lineWidth = 7.5;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.88)';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(236, 253, 245, 0.92)';
+  ctx.lineWidth = 1.2;
+  for (let i = 3; i < wavePts.length - 3; i += 7) {
+    const p0 = wavePts[i]!;
+    const p1 = wavePts[i + 2]!;
+    if (p0.y < haloclineY) {
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y - 0.5);
+      ctx.lineTo(p1.x, p1.y - 0.5);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // 6. Buoyancy-Bouncing Floaters (Crab Carcass, Detritus, Shell) + Impact Ripple Rings
+  for (const f of ep.floaters) {
+    if (!f.active) continue;
+    const fx = centerX + f.x;
+    const fy = rctx.depthToY(f.depthM, cameraDepth, pxPerMeter);
+
+    if (f.ripplePulse > 0.02) {
+      const rRx = 14 + (1 - f.ripplePulse) * 68;
+      const rRy = 3.2 + (1 - f.ripplePulse) * 8.5;
+      ctx.save();
+      ctx.strokeStyle = `rgba(167, 243, 208, ${f.ripplePulse * 0.78})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(fx, haloclineY, rRx, rRy, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(f.tiltRad);
+    if (f.kind === 'crab_carcass') {
+      ctx.fillStyle = '#e7d3c3';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 11, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#9a7b67';
+      ctx.lineWidth = 1.4;
+      for (const s of [-1, 1]) {
+        for (let l = -1; l <= 1; l++) {
+          ctx.beginPath();
+          ctx.moveTo(s * 8, l * 2.4);
+          ctx.lineTo(s * 14, l * 3.6 + 2);
+          ctx.stroke();
+        }
+      }
+    } else if (f.kind === 'pickled_shell') {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8.5, 4.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#d6d3d1';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 7. Rim-Grazing Squat Lobsters / Crabs (Munidopsis) — stepping back from lapping brine waves!
+  for (const crab of ep.rimCrabs) {
+    const cx = centerX + crab.x;
+    const cy = rctx.depthToY(crab.depthM, cameraDepth, pxPerMeter);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#fde6d2';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7.2, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fdba74';
+    ctx.lineWidth = 1.2;
+    for (let leg = -1; leg <= 1; leg++) {
+      const step = Math.sin(crab.walkPhase + leg * 1.4) * 2.0;
+      ctx.beginPath();
+      ctx.moveTo(leg * 3.2, 2.5);
+      ctx.lineTo(leg * 5.2 + step, 7.2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(254, 215, 170, 0.72)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-crab.side * 6, -1.5);
+    ctx.quadraticCurveTo(-crab.side * 14, -7, -crab.side * 20, -4 + Math.sin(time * 3 + crab.id) * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 8. Rising CH₄ Methane Seep Bubble Streams
+  for (const b of ep.methaneBubbles) {
+    const bx = centerX + b.x;
+    const by = rctx.depthToY(b.depthM, cameraDepth, pxPerMeter);
+    ctx.save();
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.arc(bx, by, b.radiusPx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.arc(bx - b.radiusPx * 0.3, by - b.radiusPx * 0.3, b.radiusPx * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 9. Cutthroat Eels swimming above the halocline frontier
+  for (const eel of ep.eels) {
+    if (eel.depthM <= ep.haloclineDepthM - 0.2) {
+      const ex = centerX + eel.x;
+      const ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
+      drawCutthroatEel(ctx, ex, ey, eel, xrayAlpha, time);
+    }
+  }
+
+  // 9.5 Visiting Abyssal "Big Boys" (Sixgill/Sleeper Shark & "Head-Foot" Deep-Sea Squid)
+  const drawPredator = (pred: BrinePredatorAgent): void => {
+    // Draw lingering squid startle ink puff even after squid rockets offscreen
+    if (pred.kind === 'squid' && pred.inkPuffAlpha > 0.03) {
+      const ix = centerX + pred.inkPuffX;
+      const iy = rctx.depthToY(pred.inkPuffDepthM, cameraDepth, pxPerMeter);
+      const r = 14 + (1 - pred.inkPuffAlpha) * 44;
+      const inkGrad = ctx.createRadialGradient(ix, iy, 3, ix, iy, r);
+      inkGrad.addColorStop(0, `rgba(49, 46, 129, ${pred.inkPuffAlpha * 0.65})`);
+      inkGrad.addColorStop(0.6, `rgba(15, 23, 42, ${pred.inkPuffAlpha * 0.42})`);
+      inkGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = inkGrad;
+      ctx.beginPath();
+      ctx.arc(ix, iy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (!pred.active) return;
+
+    const px = centerX + pred.x;
+    const py = rctx.depthToY(pred.depthM, cameraDepth, pxPerMeter);
+    const facingLeft = Math.cos(pred.headingRad) < 0;
+
+    ctx.save();
+    ctx.translate(px, py);
+
+    if (pred.kind === 'shark') {
+      // Sleek Deep-Sea Sixgill / Sleeper Shark patrolling above the frontier
+      const tailWag = Math.sin(pred.swimPhase) * (pred.shockFlash > 0.2 ? 12 : 6);
+      ctx.save();
+      ctx.rotate(pred.headingRad);
+      if (facingLeft) ctx.scale(1, -1);
+
+      // Pectoral & dorsal fins
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(4, 5);
+      ctx.quadraticCurveTo(-8, 22, -22, 16);
+      ctx.lineTo(-10, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-20, -6);
+      ctx.lineTo(-30, -16);
+      ctx.lineTo(-36, -5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Heterocercal caudal tail fin
+      ctx.beginPath();
+      ctx.moveTo(-42, 0);
+      ctx.lineTo(-68, -14 + tailWag * 0.7);
+      ctx.lineTo(-56, 2 + tailWag * 0.4);
+      ctx.lineTo(-62, 11 + tailWag * 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main fusiform shark body
+      const bodyGrad = ctx.createLinearGradient(0, -12, 0, 12);
+      bodyGrad.addColorStop(0, '#475569');
+      bodyGrad.addColorStop(0.55, '#334155');
+      bodyGrad.addColorStop(1, '#64748b');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(46, 1);
+      ctx.quadraticCurveTo(22, -14, -18, -9);
+      ctx.quadraticCurveTo(-36, -5, -46, 0);
+      ctx.quadraticCurveTo(-32, 8, -8, 10);
+      ctx.quadraticCurveTo(22, 11, 46, 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pale green-glow deep-sea shark eye
+      ctx.fillStyle = '#a7f3d0';
+      ctx.beginPath();
+      ctx.arc(31, -2.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 6 Sixgill slits (flare crimson on sensory shock or X-Ray)
+      ctx.strokeStyle =
+        pred.shockFlash > 0.15 || xrayAlpha > 0.25
+          ? `rgba(248, 113, 113, ${Math.max(pred.shockFlash, xrayAlpha * 0.75)})`
+          : 'rgba(15, 23, 42, 0.75)';
+      ctx.lineWidth = 1.3;
+      for (let g = 0; g < 6; g++) {
+        ctx.beginPath();
+        ctx.moveTo(16 - g * 3.1, -3.5);
+        ctx.lineTo(15 - g * 3.1, 4.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Sensory/osmotic shock jolt ring when tail/fin grazes the 165 PSU brine
+      if (pred.shockFlash > 0.08) {
+        ctx.strokeStyle = `rgba(251, 191, 36, ${pred.shockFlash * 0.9})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 42 + (1 - pred.shockFlash) * 24, 0, Math.PI * 2);
+        ctx.stroke();
+        if (xrayAlpha > 0.1) {
+          ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
+          ctx.fillStyle = `rgba(254, 240, 138, ${pred.shockFlash})`;
+          ctx.textAlign = 'center';
+          ctx.fillText('AMPULLAE 165 PSU JOLT!', 0, -24);
+        }
+      }
+    } else {
+      // Curious Deep-Sea Squid ("Head-Foot" lowering tentacles onto the shimmering halocline!)
+      const strobe = pred.shockFlash > 0.1 ? 0.5 + 0.5 * Math.sin(time * 28) : 0;
+
+      // Trailing feeding tentacles ("feet"!) reaching straight down to test the brine boundary
+      if (pred.tentacleReachPx > 2) {
+        ctx.save();
+        ctx.strokeStyle =
+          pred.shockFlash > 0.1
+            ? `rgba(254, 202, 202, ${0.85})`
+            : 'rgba(244, 114, 182, 0.72)';
+        ctx.lineWidth = 1.8;
+        for (const side of [-1, 1]) {
+          const tipY = Math.min(haloclineY - py + 5, pred.tentacleReachPx);
+          const sway = Math.sin(time * 6 + side) * 5;
+          ctx.beginPath();
+          ctx.moveTo(side * 4 - 8, 4);
+          ctx.quadraticCurveTo(side * 10 - 12 + sway, tipY * 0.55, side * 5 - 10, tipY);
+          ctx.stroke();
+          // Tentacle club tip
+          ctx.fillStyle = pred.shockFlash > 0.1 ? '#fef08a' : '#f9a8d4';
+          ctx.beginPath();
+          ctx.arc(side * 5 - 10, tipY, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.rotate(pred.headingRad);
+      if (facingLeft) ctx.scale(1, -1);
+
+      // Triangular mantle fins
+      ctx.fillStyle = strobe > 0.5 ? '#fef08a' : '#be185d';
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(-34, -14);
+      ctx.lineTo(-30, 0);
+      ctx.lineTo(-34, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Torpedo mantle body (flashes startle chromatophore strobe on 165 PSU shock!)
+      ctx.fillStyle = strobe > 0.5 ? '#fde047' : '#db2777';
+      ctx.beginPath();
+      ctx.ellipse(-6, 0, 22, 8.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(252, 231, 243, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Head & large abyssal eye
+      ctx.fillStyle = '#9d174d';
+      ctx.beginPath();
+      ctx.arc(14, 0, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(15.5, -2, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(16.2, -2, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 8 trailing arms
+      ctx.strokeStyle = strobe > 0.5 ? '#fef9c3' : '#f472b6';
+      ctx.lineWidth = 1.6;
+      for (let a = -2; a <= 2; a++) {
+        const wag = Math.sin(pred.swimPhase + a) * 3.5;
+        ctx.beginPath();
+        ctx.moveTo(19, a * 1.8);
+        ctx.quadraticCurveTo(28, a * 3.2 + wag, 36, a * 2.6 - wag * 0.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Startle electric-jolt ring + X-Ray callout
+      if (pred.shockFlash > 0.08) {
+        ctx.strokeStyle = `rgba(253, 224, 71, ${pred.shockFlash * 0.95})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 30 + (1 - pred.shockFlash) * 28, 0, Math.PI * 2);
+        ctx.stroke();
+        if (xrayAlpha > 0.1) {
+          ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
+          ctx.fillStyle = `rgba(254, 240, 138, ${pred.shockFlash})`;
+          ctx.textAlign = 'center';
+          ctx.fillText('HEAD-FOOT 165 PSU SHOCK!', 0, -22);
+        }
+      }
+    }
+    ctx.restore();
+  };
+  for (const pred of ep.predators) {
+    drawPredator(pred);
+  }
+
+  // 10. X-Ray Mode: Unobtrusive Margin Callout Cards + Dotted Leader Lines to Exact Scene Points
+  if (xrayAlpha > 0.04) {
+    ctx.save();
+    ctx.globalAlpha = xrayAlpha;
+
+    const cardW = 228;
+    const rightPanelX = Math.max(centerX + 120, Math.min(viewportWidth - cardW - 18, rightShoreX + 38));
+
+    // 10a. Upper Seawater Card — parked cleanly in upper-right dark water, well clear of eels & halocline
+    const seaCardY = Math.max(80, haloclineY - 192);
+    const seaTargetX = centerX + halfW * 0.42;
+    const seaTargetY = haloclineY - 22;
+    drawDottedCalloutLeader(
+      ctx,
+      rightPanelX,
+      seaCardY + 21,
+      seaTargetX,
+      seaTargetY,
+      'rgba(125, 211, 252, 0.72)',
+      '#7dd3fc'
+    );
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+    ctx.lineWidth = 1.25;
+    rctx.roundRect(ctx, rightPanelX, seaCardY, cardW, 42, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
+    ctx.fillStyle = '#7dd3fc';
+    ctx.textAlign = 'left';
+    ctx.fillText('OCEAN SEAWATER (ABOVE FRONTIER)', rightPanelX + 10, seaCardY + 17);
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillText(
+      `${ep.ambientSalinityPsu} PSU · ${ep.ambientTempC.toFixed(1)}°C · ${ep.ambientDensityKgM3} kg/m³ · O₂ OK`,
+      rightPanelX + 10,
+      seaCardY + 33
+    );
+
+    // 10b. Lower Anoxic Brine Card — parked cleanly over lower-right bank, clear of center brine & floaters
+    const brineCardY = Math.min(viewportHeight - 150, haloclineY + 86);
+    const brineTargetX = centerX + halfW * 0.45;
+    const brineTargetY = haloclineY + 32;
+    drawDottedCalloutLeader(
+      ctx,
+      rightPanelX,
+      brineCardY + 22,
+      brineTargetX,
+      brineTargetY,
+      'rgba(110, 231, 183, 0.72)',
+      '#6ee7b7'
+    );
+    ctx.fillStyle = 'rgba(16, 30, 22, 0.88)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.82)';
+    rctx.roundRect(ctx, rightPanelX, brineCardY, cardW, 44, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
+    ctx.fillStyle = '#6ee7b7';
+    ctx.fillText('ANOXIC BRINE LAKE · SALT BEATS HEAT', rightPanelX + 10, brineCardY + 17);
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillText(
+      `${ep.brineSalinityPsu} PSU · ${ep.brineTempC.toFixed(1)}°C · ${ep.brineDensityKgM3} kg/m³ · 0% O₂`,
+      rightPanelX + 10,
+      brineCardY + 33
+    );
+
+    // 10c. Mussel Methanotroph Symbiosis Pill — parked cleanly above the left bank with dotted leader to shells
+    const symW = 166;
+    const symX = Math.max(18, leftShoreX - symW - 38);
+    const symY = Math.max(82, haloclineY - 144);
+    drawDottedCalloutLeader(
+      ctx,
+      symX + symW * 0.72,
+      symY + 24,
+      leftShoreX - 54,
+      haloclineY - 22,
+      'rgba(110, 231, 183, 0.72)',
+      '#34d399'
+    );
+    ctx.fillStyle = 'rgba(15, 28, 24, 0.84)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+    rctx.roundRect(ctx, symX, symY, symW, 24, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '700 10px "Outfit", Plus Jakarta Sans, sans-serif';
+    ctx.fillStyle = '#a7f3d0';
+    ctx.textAlign = 'center';
+    ctx.fillText('CH₄ + O₂ → Mussel Symbiosis', symX + symW * 0.5, symY + 15.5);
+
+    ctx.restore();
+  }
+
+  // 11. Hover Highlight Ring for the 4 Clickable Brine Pool Targets
+  if (hoveredTarget?.kind === 'episode_feature') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(110, 231, 183, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    if (hoveredTarget.featureId === 'brine_halocline') {
+      rctx.roundRect(ctx, leftShoreX + 6, haloclineY - 18, halfW * 2 - 12, 36, 16);
+      ctx.stroke();
+    } else if (hoveredTarget.featureId === 'brine_eel') {
+      const e = ep.eels[0];
+      if (e) {
+        const ex = centerX + e.x;
+        const ey = rctx.depthToY(e.depthM, cameraDepth, pxPerMeter);
+        ctx.beginPath();
+        ctx.arc(ex, ey, 34, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (hoveredTarget.featureId === 'brine_mussels') {
+      rctx.roundRect(ctx, leftShoreX - 135, haloclineY - 56, 130, 56, 14);
+      ctx.stroke();
+    } else if (hoveredTarget.featureId === 'brine_seep') {
+      rctx.roundRect(ctx, rightShoreX + 8, haloclineY - 120, 120, 120, 16);
+      ctx.stroke();
+    } else if (hoveredTarget.featureId === 'brine_predator') {
+      const p = ep.predators.find((pr) => pr.active);
+      if (p) {
+        const px = centerX + p.x;
+        const py = rctx.depthToY(p.depthM, cameraDepth, pxPerMeter);
+        ctx.beginPath();
+        ctx.arc(px, py, p.kind === 'shark' ? 54 : 38, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.setLineDash([]);
     ctx.restore();
   }
 

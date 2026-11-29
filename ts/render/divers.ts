@@ -113,19 +113,23 @@ function renderLabelPills(
   anchorX?: number,
   anchorY?: number
 ): void {
-  const spread = 1 + (Math.max(1, inspectZoom) - 1) * 0.85;
+  const zoomT = Math.max(0, Math.min(1, Math.max(1, inspectZoom) - 1));
+  // Airy museum-diagram ring at 1x zoom so pitching snouts/flukes never touch pills,
+  // smoothly easing to 1.85x during 2x paused X-Ray inspect.
+  const spreadX = 1.36 + zoomT * 0.49;
+  const spreadY = 1.28 + zoomT * 0.57;
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, rctx.xrayPillOpacity ?? 1));
   ctx.font = '700 10.5px Nunito, sans-serif';
   ctx.textAlign = 'center';
   for (const lbl of labels) {
     const rawX =
-      anchorX !== undefined && inspectZoom > 1.001
-        ? anchorX + (lbl.slot.x - anchorX) * spread
+      anchorX !== undefined
+        ? anchorX + (lbl.slot.x - anchorX) * spreadX
         : lbl.slot.x;
     const rawY =
-      anchorY !== undefined && inspectZoom > 1.001
-        ? anchorY + (lbl.slot.y - anchorY) * spread
+      anchorY !== undefined
+        ? anchorY + (lbl.slot.y - anchorY) * spreadY
         : lbl.slot.y;
     const tw = ctx.measureText(lbl.text).width;
     const bw = tw + 12;
@@ -134,16 +138,22 @@ function renderLabelPills(
     const lx = Math.max(bw / 2 + 10, Math.min(rctx.width - bw / 2 - 10, rawX));
     const ly = Math.max(92, Math.min(rctx.height - 134, rawY));
 
-    ctx.strokeStyle = `${lbl.color}88`;
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = `${lbl.color}99`;
+    ctx.lineWidth = 1.15;
+    ctx.setLineDash([3, 3.5]);
     ctx.beginPath();
     ctx.moveTo(lbl.organ.x, lbl.organ.y);
     ctx.lineTo(lx, ly);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = 'rgba(4, 12, 28, 0.82)';
+    // Pinpoint target dot right on the organ
+    ctx.fillStyle = lbl.color;
+    ctx.beginPath();
+    ctx.arc(lbl.organ.x, lbl.organ.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(4, 12, 28, 0.84)';
     ctx.strokeStyle = lbl.color;
     ctx.lineWidth = 1;
     rctx.roundRect(ctx, lx - bw / 2, ly - bh / 2, bw, bh, 9);
@@ -423,7 +433,7 @@ function drawWhaleOrganLabels(
     },
     {
       organ: projectDiverPoint(whale, wx, wy, 29, 7),
-      slot: isVertical ? { x: wx + 110, y: wy + 24 } : { x: wx + 46, y: wy + 78 },
+      slot: isVertical ? { x: wx + 124, y: wy + 34 } : { x: wx + 114, y: wy + 78 },
       text: `♥ ${Math.round(whale.bpm)} bpm`,
       color: '#ff5c7c',
     },
@@ -830,7 +840,7 @@ function drawSealOrganLabels(
     },
     {
       organ: projectDiverPoint(seal, sx, sy, 22, 6),
-      slot: { x: sx + 48, y: sy + 68 },
+      slot: { x: sx + 108, y: sy + 68 },
       text: `♥ ${Math.round(seal.bpm)} bpm`,
       color: '#ff5c7c',
     },
@@ -1175,7 +1185,7 @@ function drawWeddellOrganLabels(
       },
       {
         organ: heartPt,
-        slot: { x: x + 46, y: y + 66 },
+        slot: { x: x + 104, y: y + 66 },
         text: `♥ ${bpm} bpm`,
         color: '#ff6b81',
       },
@@ -1537,7 +1547,7 @@ function drawNarwhalOrganLabels(
     },
     {
       organ: heartPt,
-      slot: { x: x + 46, y: y + 66 },
+      slot: { x: x + 112, y: y + 66 },
       text: `♥ ${bpm} bpm`,
       color: '#ff6b81',
     },

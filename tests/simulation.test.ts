@@ -142,6 +142,7 @@ import {
   applyBubbleNetHerding,
   buildJaggedCoastlinePoints,
   computeBrineDensityExcess,
+  computeBrineDensityKgM3,
   computeBubbleExpansionRadius,
   computeConstructiveWaveHeight,
   computeDiveProgress,
@@ -149,15 +150,18 @@ import {
   computeEpisodeProgress,
   computeFloeTiltAndFracture,
   computeFreezingPointDepressionC,
+  computeHaloclineWaveOffsetPx,
   computeIsolumeDepth,
   computeVentThermalProfile,
   computeWaterBoilingPoint,
+  createBrinePoolState,
   createBrinicleEpisodeState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createOrcaWaveWashEpisodeState,
   createWhaleFallEpisodeState,
+  stepBrinePoolEpisode,
   generateOrganicIcePolygon,
   getEpisodeFeatureFact,
   getEpisodeHazard,
@@ -3072,6 +3076,49 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
     });
 
     assert.equal(hitTestScene(orcaState, 120, 120, VW, VH), null);
+
+    // Episode 7 (Abyssal Brine Pool) independent hit targets: eel, mussels, seep, halocline
+    const brineEp = createBrinePoolState(700, 1806);
+    const brineState = makeHitTestState({ cameraDepth: 1794, episode: brineEp });
+    const brineHaloY = depthToScreenY(brineEp.haloclineDepthM, 1794, 4.5, VH);
+    const leadEel = brineEp.eels[0]!;
+    assert.deepEqual(
+      hitTestScene(
+        brineState,
+        brineEp.anchorX + leadEel.x,
+        depthToScreenY(leadEel.depthM, 1794, 4.5, VH),
+        VW,
+        VH
+      ),
+      { kind: 'episode_feature', featureId: 'brine_eel' }
+    );
+    assert.deepEqual(
+      hitTestScene(brineState, brineEp.anchorX - brineEp.poolHalfWidthPx - 60, brineHaloY - 24, VW, VH),
+      { kind: 'episode_feature', featureId: 'brine_mussels' }
+    );
+    assert.deepEqual(
+      hitTestScene(brineState, brineEp.anchorX + brineEp.poolHalfWidthPx + 40, brineHaloY - 95, VW, VH),
+      { kind: 'episode_feature', featureId: 'brine_seep' }
+    );
+    assert.deepEqual(hitTestScene(brineState, brineEp.anchorX, brineHaloY + 8, VW, VH), {
+      kind: 'episode_feature',
+      featureId: 'brine_halocline',
+    });
+    // Visiting apex predator hit-test when active
+    const sharkPred = brineEp.predators[0]!;
+    sharkPred.active = true;
+    sharkPred.x = 120;
+    sharkPred.depthM = brineEp.haloclineDepthM - 12;
+    assert.deepEqual(
+      hitTestScene(
+        brineState,
+        brineEp.anchorX + sharkPred.x,
+        depthToScreenY(sharkPred.depthM, 1794, 4.5, VH),
+        VW,
+        VH
+      ),
+      { kind: 'episode_feature', featureId: 'brine_predator' }
+    );
   });
 
   it('inverse-scales 2x X-Ray strokes and places inspect badge cleanly below lowest organ pill', () => {
@@ -3568,8 +3615,8 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
   });
 });
 
-describe('Idea 8 Phase 2 Spotlights (All 6 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 72 Rare Episode feature anchors', () => {
+describe('Idea 8 Phase 2 Spotlights (All 7 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
+  it('resolves finite visible world coordinates for all 84 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -3589,10 +3636,10 @@ describe('Idea 8 Phase 2 Spotlights (All 6 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 72);
+    assert.equal(totalKeys, 84);
   });
 
-  it('triggers chapter-synced spotlights across all 6 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 7 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -3600,6 +3647,7 @@ describe('Idea 8 Phase 2 Spotlights (All 6 Rare Episodes + 9 Diver Phenomena + C
       'dvm',
       'bubble_net',
       'orca_wave_wash',
+      'brine_pool',
     ];
 
     for (const epId of episodeIds) {
@@ -3834,12 +3882,12 @@ describe('Idea 8 Phase 2 Spotlights (All 6 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(rtReset.physiologySpotlightPool?.size, 6);
   });
 
-  it('cycles seamlessly across all 10 experiences (4 Hero Hunters -> 6 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
+  it('cycles seamlessly across all 11 experiences (4 Hero Hunters -> 7 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
     const visited: string[] = [];
     let activeDiver: 'whale' | 'seal' | 'weddell' | 'narwhal' = 'whale';
     let activeEpisode: RareEpisodeId | null = null;
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 11; i++) {
       const next = getNextExperienceInCycle(activeDiver, activeEpisode);
       if (next.kind === 'diver') {
         visited.push(next.diver);
@@ -3861,6 +3909,7 @@ describe('Idea 8 Phase 2 Spotlights (All 6 Rare Episodes + 9 Diver Phenomena + C
       'dvm',
       'bubble_net',
       'orca_wave_wash',
+      'brine_pool',
       'whale',
     ]);
   });
@@ -4044,5 +4093,67 @@ describe('Idea 8 Phase 2 Spotlights (All 6 Rare Episodes + 9 Diver Phenomena + C
       tempText: '-1.8°C',
       showEnvStrip: false,
     });
+
+    const brinePool = createEpisodeTripState('brine_pool', 'whale', opts);
+    assert.ok(brinePool.episode && brinePool.episode.kind === 'brine_pool');
+    brinePool.episode.localTempC = 12.0;
+    assert.deepEqual(getEpisodeTelemetry(brinePool.episode), {
+      depthM: 1800,
+      pressureAtm: 181,
+      tempText: '12.0°C',
+      showEnvStrip: true,
+    });
+  });
+
+  it('models Episode 7 Abyssal Brine Pool "Salt Beats Heat" density, halocline bounce, eel toxic recoil, and rim crab retreat', () => {
+    // 1. First-principles "Salt Beats Heat": warm 12°C 165 PSU brine is ~101 kg/m³ denser than cold 2.2°C 35 PSU seawater
+    const rhoSeawater = computeBrineDensityKgM3(35, 2.2, 1800);
+    const rhoBrine = computeBrineDensityKgM3(165, 12.0, 1800);
+    assert.ok(rhoBrine - rhoSeawater > 95 && rhoBrine - rhoSeawater < 110);
+
+    // 2. Reduced-gravity internal wave tapers cleanly to 0 at shoreline and oscillates inside basin
+    assert.equal(computeHaloclineWaveOffsetPx(235, 1.0, 0.5, 235), 0);
+    assert.equal(computeHaloclineWaveOffsetPx(-260, 1.0, 0.5, 235), 0);
+    const midWave = computeHaloclineWaveOffsetPx(30, 0.4, 0.8, 235);
+    assert.ok(Number.isFinite(midWave) && Math.abs(midWave) > 0.1);
+
+    // 3. Step through all 96s verifying Ch 2 buoyancy bounce, Ch 3 eel toxic spasm + recoil, and rim crab retreat
+    const ep = createBrinePoolState(700, 1806);
+    assert.equal(EPISODE_CATALOG.brine_pool.id, 'brine_pool');
+    assert.ok(ep.reducedGravityMps2 > 0.8 && ep.reducedGravityMps2 < 1.2);
+
+    let sawBounce = false;
+    let sawSpasm = false;
+    let sawRecoil = false;
+    let sawSharkShock = false;
+    let sawSquidShock = false;
+    let maxCrabRetreat = 0;
+
+    for (let i = 0; i < 960; i++) {
+      const res = stepBrinePoolEpisode(ep, 0.1);
+      if (res.bounceEvent) sawBounce = true;
+      if (res.eelRecoilEvent) sawRecoil = true;
+      if (res.predatorShockEvent === 'shark') sawSharkShock = true;
+      if (res.predatorShockEvent === 'squid') sawSquidShock = true;
+      if (ep.eels.some((e) => e.phase === 'spasm' && e.shockLevel === 1)) sawSpasm = true;
+      for (const crab of ep.rimCrabs) {
+        maxCrabRetreat = Math.max(maxCrabRetreat, crab.retreatProgress);
+      }
+    }
+
+    assert.equal(ep.completed, true);
+    assert.equal(sawBounce, true, 'Expected Ch 2 carcass to bounce on halocline');
+    assert.equal(sawSpasm, true, 'Expected Ch 3 cutthroat eel to enter toxic spasm inside anoxic brine');
+    assert.equal(sawRecoil, true, 'Expected Ch 3 cutthroat eel to recoil back above halocline');
+    assert.equal(sawSharkShock, true, 'Expected Ch 1 patrolling sixgill/sleeper shark to graze brine and jolt upward');
+    assert.equal(sawSquidShock, true, 'Expected Ch 2 curious deep-sea squid to dip head-foot tentacles and rocket away');
+    assert.ok(maxCrabRetreat > 0.25, `Expected rim crabs to step back from lapping brine waves (got ${maxCrabRetreat})`);
+    // Floating carcass stays buoyed on the halocline rather than sinking to seafloorDepth (1806 m)
+    const carcass = ep.floaters[0]!;
+    assert.equal(carcass.bounced, true);
+    assert.ok(
+      Math.abs(carcass.depthM - ep.haloclineDepthM) < 1.0,
+      `Expected bounced carcass to float near halocline (${ep.haloclineDepthM} m), got ${carcass.depthM} m`
+    );
   });
 });

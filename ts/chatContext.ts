@@ -134,6 +134,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'dvm',
   'bubble_net',
   'orca_wave_wash',
+  'brine_pool',
 ]);
 
 /**
@@ -194,7 +195,9 @@ export function buildSystemInstruction(
               ? 'Humpback Bubble-Net Feeding'
               : snapshot.episodeKind === 'orca_wave_wash'
                 ? 'Antarctic Orca Wave-Washing'
-                : 'Black Smokers & Yeti Crabs';
+                : snapshot.episodeKind === 'brine_pool'
+                  ? 'Abyssal Brine Pool — The Underwater Lake'
+                  : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -377,6 +380,13 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'How do four orcas merge their wakes into one big wave?',
         'Why do they crack the ice floe smaller over multiple passes?',
         'How does the Weddell seal escape onto solid fast ice?',
+      ];
+    }
+    if (snapshot.episodeKind === 'brine_pool') {
+      return [
+        'How can warm 12°C brine stay trapped beneath cold 2.2°C seawater?',
+        'Why do cutthroat eels recoil when they plunge across the frontier?',
+        'How do Bathymodiolus mussels survive on methane without sunlight?',
       ];
     }
     if (snapshot.phase.toUpperCase().includes('SLEEP')) {

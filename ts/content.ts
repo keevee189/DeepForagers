@@ -1199,6 +1199,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Fluke-slap bubble bursts cut off the seal’s path to the coast. The four Type B1 orcas close a tight pincer in crimson churn—and circle together to share their catch.',
     clipPath: 'audio/narration/orca_wave_wash_ch3_capture.wav',
   },
+  brine_pool_ch0: {
+    id: 'brine_pool_ch0',
+    priority: 'major',
+    text: 'Eighteen hundred meters beneath the waves, ancient buried salt dissolves into a seafloor basin—forming a mirror-smooth underwater lake with slow-motion waves lapping against a rocky shore.',
+    clipPath: 'audio/narration/brine_pool_ch0.wav',
+  },
+  brine_pool_ch1: {
+    id: 'brine_pool_ch1',
+    priority: 'major',
+    text: 'Even though this hypersaline brine is twelve degrees warmer than the frigid ocean above, five times the salt makes it so dense that salt beats heat—and sinking carcasses physically bounce and float on top of the invisible boundary.',
+    clipPath: 'audio/narration/brine_pool_ch1.wav',
+  },
+  brine_pool_ch2: {
+    id: 'brine_pool_ch2',
+    priority: 'major',
+    text: 'A daring cutthroat eel darts below the frontier to snatch a preserved meal, but the oxygen-free, sulfide-laced brine triggers instant toxic shock—coiling its body until it thrashes back up into breathable ocean water.',
+    clipPath: 'audio/narration/brine_pool_ch2.wav',
+  },
+  brine_pool_ch3: {
+    id: 'brine_pool_ch3',
+    priority: 'major',
+    text: 'Millimeters above the lethal lake, golden Bathymodiolus mussels farm methane-eating bacteria in their gills, while pale squat lobsters and white shrimp graze bacterial mats along the thriving sunless oasis.',
+    clipPath: 'audio/narration/brine_pool_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

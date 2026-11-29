@@ -43,6 +43,7 @@ import {
   type CreatureRenderContext,
 } from './render/creatures.js';
 import {
+  drawBrinePoolEpisode,
   drawBrinicleEpisode,
   drawBubbleNetEpisode,
   drawDvmEpisode,
@@ -81,7 +82,12 @@ export type PortraitTarget =
         | 'orca_wave_pod'
         | 'orca_wave_seal'
         | 'orca_wave_crest'
-        | 'orca_wave_floe';
+        | 'orca_wave_floe'
+        | 'brine_halocline'
+        | 'brine_eel'
+        | 'brine_mussels'
+        | 'brine_seep'
+        | 'brine_predator';
     };
 
 interface Snowflake {
@@ -354,6 +360,63 @@ export function hitTestScene(
     const fastEdge = proj(ep.fastIceEdgeX, 0, 0);
     if (cx >= fastEdge.x - 10) {
       return { kind: 'episode_feature', featureId: 'orca_wave_floe' };
+    }
+  } else if (state.episode?.kind === 'brine_pool') {
+    const ep = state.episode;
+    const centerX = ep.anchorX - state.cameraX;
+    const haloclineY = depthToScreenY(ep.haloclineDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    const halfW = ep.poolHalfWidthPx;
+
+    // 0. Visiting Abyssal Predators (Sixgill/Sleeper Shark & Deep-Sea Squid)
+    for (const pred of ep.predators) {
+      if (!pred.active) continue;
+      const px = centerX + pred.x;
+      const py = depthToScreenY(pred.depthM, cameraDepth, pxPerMeter, viewportHeight);
+      const hitRadius = pred.kind === 'shark' ? 56 : 42;
+      if (Math.hypot(cx - px, cy - py) <= hitRadius) {
+        return { kind: 'episode_feature', featureId: 'brine_predator' };
+      }
+    }
+
+    // 1. Cutthroat Eels (highest priority near the halocline)
+    for (const eel of ep.eels) {
+      const ex = centerX + eel.x;
+      const ey = depthToScreenY(eel.depthM, cameraDepth, pxPerMeter, viewportHeight);
+      if (Math.hypot(cx - ex, cy - ey) <= 38) {
+        return { kind: 'episode_feature', featureId: 'brine_eel' };
+      }
+    }
+
+    // 2. Bathymodiolus Mussel Rim & Rim Grazers (left or right bank)
+    const leftShoreX = centerX - halfW;
+    const rightShoreX = centerX + halfW;
+    if (
+      ((cx >= leftShoreX - 150 && cx <= leftShoreX + 8) ||
+        (cx >= rightShoreX - 8 && cx <= rightShoreX + 150)) &&
+      cy >= haloclineY - 62 &&
+      cy <= haloclineY + 12
+    ) {
+      return { kind: 'episode_feature', featureId: 'brine_mussels' };
+    }
+
+    // 3. Rising CH₄ Methane Seep Plumes above either rim
+    if (
+      ((cx >= leftShoreX - 135 && cx <= leftShoreX + 10) ||
+        (cx >= rightShoreX - 10 && cx <= rightShoreX + 135)) &&
+      cy >= haloclineY - 150 &&
+      cy < haloclineY - 62
+    ) {
+      return { kind: 'episode_feature', featureId: 'brine_seep' };
+    }
+
+    // 4. Two-Liquid Halocline Frontier & Dense Brine Lake
+    if (
+      cx >= leftShoreX - 8 &&
+      cx <= rightShoreX + 8 &&
+      cy >= haloclineY - 22 &&
+      cy <= haloclineY + 145
+    ) {
+      return { kind: 'episode_feature', featureId: 'brine_halocline' };
     }
   }
 
@@ -832,6 +895,20 @@ export class OceanRenderer {
         pxPerMeter,
         time,
         width,
+        this.xrayAlpha
+      );
+    } else if (state.episode?.kind === 'brine_pool') {
+      drawBrinePoolEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
         this.xrayAlpha
       );
     }
@@ -2369,6 +2446,53 @@ export class OceanRenderer {
       ctx.beginPath();
       ctx.ellipse(cssW * 0.5, cssH - 11, 26, 7, 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (
+      target.featureId === 'brine_halocline' ||
+      target.featureId === 'brine_eel' ||
+      target.featureId === 'brine_mussels' ||
+      target.featureId === 'brine_seep' ||
+      target.featureId === 'brine_predator'
+    ) {
+      // Abyssal Brine Pool miniature portrait: dense emerald lake + glowing halocline meniscus + golden mussel rim
+      const hy = cssH * 0.58;
+      const lakeGrad = ctx.createLinearGradient(0, hy, 0, cssH);
+      lakeGrad.addColorStop(0, '#0d423e');
+      lakeGrad.addColorStop(1, '#142416');
+      ctx.fillStyle = lakeGrad;
+      ctx.fillRect(0, hy, cssW, cssH - hy);
+
+      // Luminous two-liquid frontier wave
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(4, hy);
+      ctx.quadraticCurveTo(cssW * 0.3, hy - 3, cssW * 0.5, hy);
+      ctx.quadraticCurveTo(cssW * 0.7, hy + 3, cssW - 4, hy);
+      ctx.stroke();
+
+      // Golden Bathymodiolus mussels along left/right rim
+      ctx.fillStyle = '#b45309';
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(8 + i * 6, hy - 4 - i * 2, 4, 2.2, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cssW - 8 - i * 6, hy - 4 - i * 2, 4, 2.2, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rising CH₄ bubbles
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+      ctx.lineWidth = 1;
+      for (const [bx, by, br] of [
+        [cssW * 0.24, hy - 14, 2],
+        [cssW * 0.76, hy - 18, 2.4],
+        [cssW * 0.72, hy - 9, 1.5],
+      ] as const) {
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     } else if (target.featureId === 'whalefall_reef') {
       // Abyssal Whale Fall Reef: pale ivory ribs, skull, crimson Osedax plumes & golden sulfide shimmer
       ctx.fillStyle = '#0f172a';

@@ -49,6 +49,7 @@ import {
   applyBubbleNetHerding,
   computeBrineDensityExcess,
   computeWaterBoilingPoint,
+  createBrinePoolState,
   createBrinicleEpisodeState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
@@ -57,6 +58,7 @@ import {
   createWhaleFallEpisodeState,
   getEpisodeHazard,
   resolveEpisodeFeatureWorldPos,
+  stepBrinePoolEpisode,
   stepBrinicleEpisode,
   stepBubbleNetEpisode,
   stepDvmEpisode,
@@ -156,7 +158,10 @@ export type SimSoundId =
   | 'bubble_net_chorus'
   | 'orca_call'
   | 'wave_wash'
-  | 'ice_crack';
+  | 'ice_crack'
+  | 'brine_seep'
+  | 'brine_bounce'
+  | 'brine_recoil';
 
 export type SimEvent =
   | {
@@ -662,16 +667,20 @@ export function createEpisodeTripState(
             ? createBubbleNetEpisodeState(anchorX)
             : episodeId === 'orca_wave_wash'
               ? createOrcaWaveWashEpisodeState(anchorX, options.rng, viewportWidth)
-              : createHydrothermalEpisodeState(anchorX, 2400);
+              : episodeId === 'brine_pool'
+                ? createBrinePoolState(anchorX, 1806)
+                : createHydrothermalEpisodeState(anchorX, 2400);
 
   const seafloorDepth =
     episodeId === 'brinicle'
       ? 85
       : episodeId === 'whalefall'
         ? 2200
-        : episodeId === 'dvm' || episodeId === 'bubble_net' || episodeId === 'orca_wave_wash'
-          ? null
-          : 2400;
+        : episodeId === 'brine_pool'
+          ? 1806
+          : episodeId === 'dvm' || episodeId === 'bubble_net' || episodeId === 'orca_wave_wash'
+            ? null
+            : 2400;
   const cameraDepth =
     episodeId === 'brinicle'
       ? 36
@@ -683,17 +692,21 @@ export function createEpisodeTripState(
             ? 24
             : episodeId === 'orca_wave_wash'
               ? 0
-              : 2320;
+              : episodeId === 'brine_pool'
+                ? 1794
+                : 2320;
   const diveTraceDepths =
     episodeId === 'hydrothermal'
       ? [1800, 2240]
-      : episodeId === 'dvm'
-        ? [540]
-        : episodeId === 'bubble_net'
-          ? [18]
-          : episodeId === 'orca_wave_wash'
-            ? [1]
-            : [6];
+      : episodeId === 'brine_pool'
+        ? [1790, 1800]
+        : episodeId === 'dvm'
+          ? [540]
+          : episodeId === 'bubble_net'
+            ? [18]
+            : episodeId === 'orca_wave_wash'
+              ? [1]
+              : [6];
   const sonarLabel =
     episodeId === 'brinicle'
       ? 'Ice Vision'
@@ -705,7 +718,9 @@ export function createEpisodeTripState(
             ? 'Spiral Approach • 8 m'
             : episodeId === 'orca_wave_wash'
               ? 'Pack-Ice Scout • Spy-Hop'
-              : 'No Boil (241 atm)';
+              : episodeId === 'brine_pool'
+                ? '165 PSU Halocline • 1,800 m'
+                : 'No Boil (241 atm)';
 
   const hero: HeroState =
     episodeId === 'brinicle'
@@ -1227,6 +1242,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'orca_wave_wash', chapter: 3, minElapsedSec: 88.8, featureKey: 'orcawash_bubble_burst', badgeText: 'Fluke-Slap Bubble Burst', accent: '#22d3ee', radiusPx: 90 },
   { episode: 'orca_wave_wash', chapter: 3, minElapsedSec: 95.2, featureKey: 'orcawash_seal_escape', badgeText: 'Agile S-Turn Seal Escape', accent: '#5bf5c8', radiusPx: 84 },
   { episode: 'orca_wave_wash', chapter: 3, minElapsedSec: 102.0, featureKey: 'orcawash_fast_ice_refuge', badgeText: 'Solid Fast-Ice Refuge', accent: '#e0f2fe', radiusPx: 92 },
+  // 7. Abyssal Brine Pool — "The Underwater Lake" (12)
+  { episode: 'brine_pool', chapter: 0, minElapsedSec: 0.8, featureKey: 'brine_underwater_shore', badgeText: 'Two-Liquid Halocline Shore', accent: '#34d399', radiusPx: 94 },
+  { episode: 'brine_pool', chapter: 0, minElapsedSec: 7.4, featureKey: 'brine_salt_diapir_rim', badgeText: 'Buried Salt-Diapir Basin', accent: '#6ee7b7', radiusPx: 88 },
+  { episode: 'brine_pool', chapter: 0, minElapsedSec: 14.2, featureKey: 'brine_internal_wave', badgeText: 'Slow g′ Internal Ripples', accent: '#a7f3d0', radiusPx: 90 },
+  { episode: 'brine_pool', chapter: 1, minElapsedSec: 25.4, featureKey: 'brine_buoyancy_bounce', badgeText: 'Carcass Bounces on Brine!', accent: '#34d399', radiusPx: 86 },
+  { episode: 'brine_pool', chapter: 1, minElapsedSec: 32.5, featureKey: 'brine_density_wall', badgeText: '165 PSU Density Wall', xrayOffBadgeText: 'Density Gradient • Press X', accent: '#6ee7b7', radiusPx: 94 },
+  { episode: 'brine_pool', chapter: 1, minElapsedSec: 39.8, featureKey: 'brine_salt_beats_heat', badgeText: '12°C Brine: Salt Beats Heat', accent: '#fbbf24', radiusPx: 90 },
+  { episode: 'brine_pool', chapter: 2, minElapsedSec: 49.4, featureKey: 'brine_eel_plunge', badgeText: 'Cutthroat Eel Brine Plunge', accent: '#f59e0b', radiusPx: 86 },
+  { episode: 'brine_pool', chapter: 2, minElapsedSec: 56.2, featureKey: 'brine_toxic_spasm', badgeText: 'Anoxic Osmotic Shock!', xrayOffBadgeText: 'Gill Shock • Press X', accent: '#f87171', radiusPx: 88 },
+  { episode: 'brine_pool', chapter: 2, minElapsedSec: 63.4, featureKey: 'brine_oxygen_recoil', badgeText: 'Rapid Oxygenated Recoil', accent: '#38bdf8', radiusPx: 86 },
+  { episode: 'brine_pool', chapter: 3, minElapsedSec: 73.0, featureKey: 'brine_mussel_ring', badgeText: 'Bathymodiolus Methane Reef', xrayOffBadgeText: 'Mussel Symbiosis • Press X', accent: '#34d399', radiusPx: 92 },
+  { episode: 'brine_pool', chapter: 3, minElapsedSec: 79.8, featureKey: 'brine_rim_grazers', badgeText: 'Rim Crabs & Beggiatoa Mats', accent: '#fde68a', radiusPx: 86 },
+  { episode: 'brine_pool', chapter: 3, minElapsedSec: 86.6, featureKey: 'brine_methane_seep', badgeText: 'Rising CH₄ Cold-Seep Plume', accent: '#7dd3fc', radiusPx: 88 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -1518,6 +1546,65 @@ function updateEpisode(
     stepEpisodeChapterSpotlights(s, runtime, events);
     events.push({ kind: 'sync_mission_hud' });
     if (res.justCompleted) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'brine_pool') {
+    const res = stepBrinePoolEpisode(ep, dt);
+
+    // Park unused hero diver offscreen while tracking halocline depth for HUD telemetry
+    w.x = -360;
+    w.depth = ep.haloclineDepthM;
+    w.angle = 0;
+    w.swimFreq = 1.6;
+
+    runtime.episodeAudioTimer -= dt;
+    if (runtime.episodeAudioTimer <= 0) {
+      events.push({ kind: 'sound', sound: 'brine_seep' });
+      runtime.episodeAudioTimer = 5.2 + rng() * 2.2;
+    }
+
+    if (res.bounceEvent) {
+      events.push({ kind: 'sound', sound: 'brine_bounce' });
+      const f = ep.floaters.find((fl) => fl.bounced && fl.ripplePulse > 0.8);
+      if (f) {
+        emitSparkles(s, pxPerMeter, ep.anchorX + f.x, ep.haloclineDepthM, '#6ee7b7', 12, rng);
+      }
+    }
+    if (res.eelRecoilEvent) {
+      events.push({ kind: 'sound', sound: 'brine_recoil' });
+      const e = ep.eels.find((el) => el.phase === 'recoil');
+      if (e) {
+        emitSparkles(s, pxPerMeter, ep.anchorX + e.x, ep.haloclineDepthM, '#a7f3d0', 14, rng);
+      }
+    }
+    if (res.predatorShockEvent === 'squid') {
+      events.push({ kind: 'sound', sound: 'brine_recoil' });
+      const sq = ep.predators.find((p) => p.kind === 'squid');
+      if (sq) {
+        emitSparkles(s, pxPerMeter, ep.anchorX + sq.x, ep.haloclineDepthM, '#fde047', 16, rng);
+        addPopup(s, ep.anchorX + sq.x, ep.haloclineDepthM - 5, 'HEAD-FOOT DIP • 165 PSU SHOCK! 🦑⚡', '#fde047');
+      }
+    } else if (res.predatorShockEvent === 'shark') {
+      events.push({ kind: 'sound', sound: 'brine_recoil' });
+      const sh = ep.predators.find((p) => p.kind === 'shark');
+      if (sh) {
+        emitSparkles(s, pxPerMeter, ep.anchorX + sh.x - 36, ep.haloclineDepthM, '#6ee7b7', 14, rng);
+        addPopup(s, ep.anchorX + sh.x, ep.haloclineDepthM - 6, 'TAIL GRAZED BRINE • AMPULLAE JOLT! 🦈⚡', '#6ee7b7');
+      }
+    }
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
       s.phase = 'COMPLETE';
       events.push({ kind: 'experience_complete' });
     }
@@ -4166,7 +4253,9 @@ export function stepSimulation(
             ? Math.max(15, Math.min(34, state.episode.leadWhaleDepthM * 0.45 + 15))
             : state.episode.kind === 'orca_wave_wash'
               ? 0
-              : Math.min(2360, Math.max(2280, w.depth + 14))
+              : state.episode.kind === 'brine_pool'
+                ? state.episode.haloclineDepthM - 6
+                : Math.min(2360, Math.max(2280, w.depth + 14))
     : Math.max(0, w.depth);
   state.cameraDepth += (targetCam - state.cameraDepth) * Math.min(1, dt * 4.5);
 

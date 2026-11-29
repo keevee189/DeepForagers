@@ -28,6 +28,7 @@ import {
 } from './narrator.js';
 import {
   EPISODE_CATALOG,
+  createBrinePoolState,
   createBrinicleEpisodeState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
@@ -1329,7 +1330,8 @@ export class DeepForagersApp {
       effectiveMode === 'whalefall' ||
       effectiveMode === 'dvm' ||
       effectiveMode === 'bubble_net' ||
-      effectiveMode === 'orca_wave_wash'
+      effectiveMode === 'orca_wave_wash' ||
+      effectiveMode === 'brine_pool'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1671,6 +1673,37 @@ export class DeepForagersApp {
       s.creatures = this._spawnEpisodeWildlife('orca_wave_wash', anchorX);
       s.sonarLabel = 'Pack-Ice Scout • Spy-Hop';
       this.audio.playOrcaCall();
+    } else if (episodeId === 'brine_pool') {
+      s.seafloorDepth = 1806;
+      s.targetDepth = 1800;
+      s.maxDepthReached = 1800;
+      s.episode = createBrinePoolState(anchorX, 1806);
+      s.diveTraceDepths = [1790, 1800];
+      s.cameraDepth = 1794;
+      s.whale = {
+        x: -360,
+        depth: 1800,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.6,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.25,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 88,
+        bpm: DIVER_SPECS[diver].computeTargetBpm(1800),
+      };
+      s.creatures = this._spawnEpisodeWildlife('brine_pool', anchorX);
+      s.sonarLabel = '165 PSU Halocline • 1,800 m';
+      this.audio.playBrineSeep();
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1808,7 +1841,7 @@ export class DeepForagersApp {
       }
       pushItem('penguin', anchorX - 235, 9, 44);
       pushItem('penguin', anchorX + 245, 11, -46);
-    } else if (episodeId === 'orca_wave_wash') {
+    } else if (episodeId === 'orca_wave_wash' || episodeId === 'brine_pool') {
       return [];
     } else {
       // Fluffy Yeti Crab terraces warming around the 2,400m Black Smoker rift
@@ -2032,6 +2065,42 @@ export class DeepForagersApp {
           'WAVE WASH CH 4/4 • BUBBLE-BURST ESCAPE',
           'Agile S-Turns Past Bubble Bursts to Solid Fast Ice!',
           'Underwater fluke-slap bubble rings boil up behind the Weddell seal—but the agile swimmer weaves through drifting ice chunks and hauls out safely onto unbreakable fast ice!'
+        );
+      }
+    } else if (ep.kind === 'brine_pool') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🪞',
+          'BRINE POOL CH 1/4 • THE UNDERWATER SHORE',
+          'A Mirror-Smooth Lake at the Bottom of the Ocean!',
+          'At 1,800 m (181 atm), dissolved ancient salt beds form a hypersaline lake with slow-motion ripples and a razor-sharp frontier where two completely different liquids meet.'
+        );
+      } else if (chapter === 1) {
+        this.audio.playBrineBounce();
+        this._addPopup(ep.anchorX, ep.haloclineDepthM - 2, '165 PSU • SALT BEATS HEAT! 🧪', '#34d399');
+        this.hud.setStory(
+          '🧪',
+          'BRINE POOL CH 2/4 • SALT BEATS HEAT',
+          'Warm 12°C Brine Sinks Beneath Cold 2.2°C Seawater!',
+          'Nearly 5× saltier than seawater (1,137 vs. 1,036 kg/m³), dense brine stays trapped on the seafloor—so sinking carcasses physically bounce and float right on the invisible halocline!'
+        );
+      } else if (chapter === 2) {
+        this.audio.playBrineRecoil();
+        this._addPopup(ep.anchorX - 18, ep.haloclineDepthM + 1, 'ANOXIC BRINE • TOXIC RECOIL! 🐍', '#f87171');
+        this.hud.setStory(
+          '🐍',
+          'BRINE POOL CH 3/4 • THE TOXIC PLUNGE',
+          'Cutthroat Eels Gamble Across the Anoxic Frontier!',
+          'Darting into the oxygen-free, sulfide-rich brine for pickled food triggers instant osmotic shock—twisting the eel into a tight spasm before it violently recoils into breathable ocean water!'
+        );
+      } else {
+        this.audio.playBrineSeep();
+        this._addPopup(ep.anchorX - ep.poolHalfWidthPx - 44, ep.haloclineDepthM - 3, 'METHANE MUSSEL OASIS! 🦪', '#6ee7b7');
+        this.hud.setStory(
+          '🦪',
+          'BRINE POOL CH 4/4 • METHANE OASIS',
+          'Sunless Life Thrives Millimeters Above the Lethal Rim!',
+          'Golden Bathymodiolus mussels farm methane-eating bacteria in their gills, while pale squat lobsters and white shrimp graze Beggiatoa mats—stepping back whenever slow brine waves lap high!'
         );
       }
     } else {
@@ -2262,6 +2331,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(-(ep.pod[0]?.z ?? 0))),
         };
       }
+      if (ep.kind === 'brine_pool') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · 165 PSU`,
+          depthMeters: Math.max(0, Math.round(ep.haloclineDepthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2321,7 +2396,9 @@ export class DeepForagersApp {
                 ? 'bubble_net_pod'
                 : s.episode.kind === 'orca_wave_wash'
                   ? 'orca_wave_pod'
-                  : 'black_smoker';
+                  : s.episode.kind === 'brine_pool'
+                    ? 'brine_halocline'
+                    : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -2671,6 +2748,15 @@ export class DeepForagersApp {
             case 'ice_crack':
               this.audio.playIceCrack();
               break;
+            case 'brine_seep':
+              this.audio.playBrineSeep();
+              break;
+            case 'brine_bounce':
+              this.audio.playBrineBounce();
+              break;
+            case 'brine_recoil':
+              this.audio.playBrineRecoil();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -2773,7 +2859,9 @@ export class DeepForagersApp {
               ? '0–60 m'
               : ep.kind === 'orca_wave_wash'
                 ? '0–40 m'
-                : `${ep.seafloorDepth.toLocaleString()} m`;
+                : ep.kind === 'brine_pool'
+                  ? `${ep.haloclineDepthM.toLocaleString()} m`
+                  : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -2787,7 +2875,9 @@ export class DeepForagersApp {
                   ? ep.outcome === 'capture'
                     ? `${ep.totalPasses} Passes • Pod Feast`
                     : `${ep.totalPasses} Passes • Seal Escaped`
-                  : '380°C • 241 atm';
+                  : ep.kind === 'brine_pool'
+                    ? '165 PSU • Methane Rim'
+                    : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

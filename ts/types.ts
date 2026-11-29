@@ -33,6 +33,10 @@ export type NarrationCueId =
   | 'orca_wave_wash_ch2'
   | 'orca_wave_wash_ch3'
   | 'orca_wave_wash_ch3_capture'
+  | 'brine_pool_ch0'
+  | 'brine_pool_ch1'
+  | 'brine_pool_ch2'
+  | 'brine_pool_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -79,7 +83,12 @@ export type HoveredTarget =
         | 'orca_wave_pod'
         | 'orca_wave_seal'
         | 'orca_wave_crest'
-        | 'orca_wave_floe';
+        | 'orca_wave_floe'
+        | 'brine_halocline'
+        | 'brine_eel'
+        | 'brine_mussels'
+        | 'brine_seep'
+        | 'brine_predator';
     };
 
 export type RareEpisodeId =
@@ -88,7 +97,8 @@ export type RareEpisodeId =
   | 'whalefall'
   | 'dvm'
   | 'bubble_net'
-  | 'orca_wave_wash';
+  | 'orca_wave_wash'
+  | 'brine_pool';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -542,13 +552,159 @@ export interface OrcaWaveWashState {
   phaseLabel: string;
 }
 
+export type BrineEelPhase = 'patrol' | 'diving' | 'spasm' | 'recoil' | 'recover';
+
+export interface BrineEelAgent {
+  id: number;
+  /** Horizontal offset (px) relative to `anchorX`. */
+  x: number;
+  /** Vertical depth (m) in world coordinates. */
+  depthM: number;
+  vx: number;
+  vDepth: number;
+  headingRad: number;
+  swimPhase: number;
+  /** 0 = calm oxygenated swimming, 1 = peak anoxic/osmotic toxic shock spasm. */
+  shockLevel: number;
+  phase: BrineEelPhase;
+  phaseTimer: number;
+  /** Which side the eel patrols/plunges toward (-1 left, 1 right). */
+  side: -1 | 1;
+  /** Body length scale for visual variation. */
+  lengthScale: number;
+}
+
+export interface BrineFloater {
+  id: number;
+  kind: 'crab_carcass' | 'detritus' | 'pickled_shell';
+  /** Horizontal offset (px) relative to `anchorX`. */
+  x: number;
+  /** Current world depth (m). */
+  depthM: number;
+  /** Vertical velocity (m/s, positive downward). */
+  vDepth: number;
+  /** Object density (kg/m³), between seawater (~1028) and brine (~1132). */
+  densityKgM3: number;
+  /** Whether the object has already struck the halocline and bounced. */
+  bounced: boolean;
+  /** Ripple intensity triggered on impact (0..1). */
+  ripplePulse: number;
+  /** Visual tilt angle (rad). */
+  tiltRad: number;
+  /** Activation time (s) within the episode. */
+  releaseAtSec: number;
+  active: boolean;
+}
+
+export interface BrineRimCrab {
+  id: number;
+  /** Side of the basin rim (-1 left bank, 1 right bank). */
+  side: -1 | 1;
+  /** Horizontal offset (px) relative to `anchorX`. */
+  x: number;
+  /** Rest horizontal offset (px) on the mussel bank. */
+  homeX: number;
+  /** Vertical depth (m) just above the halocline shore. */
+  depthM: number;
+  /** 0..1 retreat progress when a slow halocline wave laps upward. */
+  retreatProgress: number;
+  walkPhase: number;
+}
+
+export type BrinePredatorPhase = 'patrol' | 'dipping' | 'shocked' | 'fleeing';
+
+export interface BrinePredatorAgent {
+  id: number;
+  kind: 'shark' | 'squid';
+  /** Horizontal offset (px) relative to `anchorX`. */
+  x: number;
+  /** Vertical depth (m) in world coordinates. */
+  depthM: number;
+  vx: number;
+  vDepth: number;
+  headingRad: number;
+  swimPhase: number;
+  phase: BrinePredatorPhase;
+  phaseTimer: number;
+  /** 0..1 sensory/osmotic shock flash when fin or tentacle tips touch 165 PSU brine. */
+  shockFlash: number;
+  /** Extending feeding-tentacle reach (px) for the squid's "head-foot" probe. */
+  tentacleReachPx: number;
+  /** Startle ink puff alpha (0..1) emitted on squid brine contact. */
+  inkPuffAlpha: number;
+  inkPuffX: number;
+  inkPuffDepthM: number;
+  active: boolean;
+  hasDipped: boolean;
+}
+
+export interface BrineMethaneBubble {
+  id: number;
+  /** Horizontal offset (px) relative to `anchorX`. */
+  x: number;
+  depthM: number;
+  radiusPx: number;
+  riseSpeedMps: number;
+  wobblePhase: number;
+  originSide: -1 | 1;
+}
+
+export interface BrinePoolState {
+  kind: 'brine_pool';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  /** Abyssal basin floor depth (m) below the brine pool (~1,806 m). */
+  seafloorDepth: number;
+  /** Depth (m) of the crisp liquid-on-liquid halocline interface (~1,800 m). */
+  haloclineDepthM: number;
+  /** Ambient abyssal seawater temperature (°C, ~2.2°C). */
+  ambientTempC: number;
+  /** Geothermal hypersaline brine temperature (°C, ~12.0°C — warmer yet denser!). */
+  brineTempC: number;
+  /** Ambient seawater salinity (35 PSU) vs. pool brine salinity (165 PSU). */
+  ambientSalinityPsu: number;
+  brineSalinityPsu: number;
+  /** Computed densities (kg/m³) from `computeBrineDensityKgM3()`. */
+  ambientDensityKgM3: number;
+  brineDensityKgM3: number;
+  /** Reduced gravity g' = g * (Δρ / ρ₀) driving slow internal waves (m/s²). */
+  reducedGravityMps2: number;
+  /** Hydrostatic pressure at the halocline (181 atm). */
+  pressureAtm: number;
+  /** Running internal wave phase (rad) and live disturbance amplitude (0..1). */
+  wavePhase: number;
+  waveDisturbance: number;
+  /** Half-width (px) of the exposed brine pool basin between left and right mussel rims. */
+  poolHalfWidthPx: number;
+  /** Active cutthroat eels performing patrol, plunge, toxic spasm, and recoil. */
+  eels: BrineEelAgent[];
+  /** Sinking & halocline-bouncing carcasses/detritus demonstrating buoyancy. */
+  floaters: BrineFloater[];
+  /** Rim-grazing Munidopsis squat lobsters / crabs stepping back from lapping brine waves. */
+  rimCrabs: BrineRimCrab[];
+  /** Rising CH₄ methane seep bubble streams along the oxygenated rim. */
+  methaneBubbles: BrineMethaneBubble[];
+  /** Visiting abyssal apex predators (Sleeper Shark & Deep-Sea Squid) patrolling above the halocline. */
+  predators: BrinePredatorAgent[];
+  /** Chemosynthetic mussel rim glow intensity (0..1, peaks in Ch 4). */
+  musselSymbiosisGlow: number;
+  /** Live HUD temperature readout (°C). */
+  localTempC: number;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
   | WhaleFallState
   | DvmState
   | BubbleNetState
-  | OrcaWaveWashState;
+  | OrcaWaveWashState
+  | BrinePoolState;
 
 export interface SonarWave {
   x: number;
@@ -666,7 +822,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'orcawash_wash_off'
   | 'orcawash_bubble_burst'
   | 'orcawash_seal_escape'
-  | 'orcawash_fast_ice_refuge';
+  | 'orcawash_fast_ice_refuge'
+  // 7. Abyssal Brine Pool (12)
+  | 'brine_underwater_shore'
+  | 'brine_salt_diapir_rim'
+  | 'brine_internal_wave'
+  | 'brine_buoyancy_bounce'
+  | 'brine_density_wall'
+  | 'brine_salt_beats_heat'
+  | 'brine_eel_plunge'
+  | 'brine_toxic_spasm'
+  | 'brine_oxygen_recoil'
+  | 'brine_mussel_ring'
+  | 'brine_rim_grazers'
+  | 'brine_methane_seep';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

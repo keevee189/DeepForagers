@@ -493,7 +493,9 @@ export class HudController {
                 ? 'Net & Boyle Physics'
                 : ep.kind === 'orca_wave_wash'
                   ? 'Wave-Wash Physics'
-                  : 'Vent Physics';
+                  : ep.kind === 'brine_pool'
+                    ? 'Halocline Frontier'
+                    : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -505,7 +507,9 @@ export class HudController {
                 ? `${ep.phaseLabel} • ${ep.boyleExpansionFactor.toFixed(1)}× Vol`
                 : ep.kind === 'orca_wave_wash'
                   ? `${ep.phaseLabel} • Floe ${Math.round(ep.floeRemainingPct)}%`
-                  : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+                  : ep.kind === 'brine_pool'
+                    ? `${ep.brineSalinityPsu} PSU • ${ep.brineDensityKgM3} kg/m³ (Salt Beats Heat)`
+                    : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
       this.dom.missionTipText.textContent = 'Click any creature or feature to inspect';

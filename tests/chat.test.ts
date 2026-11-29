@@ -117,6 +117,11 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'orca_wave_crest', episodeKind: 'orca_wave_wash' }),
       makeSnapshot({ entityKind: 'episode_feature', entityId: 'orca_wave_floe', episodeKind: 'orca_wave_wash' }),
       makeSnapshot({ entityKind: 'scene', entityId: 'scene_orca_wave_wash', episodeKind: 'orca_wave_wash' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'brine_halocline', episodeKind: 'brine_pool' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'brine_eel', episodeKind: 'brine_pool' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'brine_mussels', episodeKind: 'brine_pool' }),
+      makeSnapshot({ entityKind: 'episode_feature', entityId: 'brine_seep', episodeKind: 'brine_pool' }),
+      makeSnapshot({ entityKind: 'scene', entityId: 'scene_brine_pool', episodeKind: 'brine_pool' }),
       makeSnapshot({ entityKind: 'scene', entityId: 'live_scene', phase: 'FORAGING' }),
     ];
 

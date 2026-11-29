@@ -639,4 +639,55 @@ export class OceanAudio {
       releaseSec: 0.6,
     });
   }
+
+  /** Synthesizes deep low-frequency cold-seep methane bubble pops and abyssal basin hum. */
+  public playBrineSeep(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(92, now);
+    osc.frequency.exponentialRampToValueAtTime(165, now + 0.14);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.05, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  /** Synthesizes the dense liquid thump when a sinking carcass bounces off the 165 PSU halocline. */
+  public playBrineBounce(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(58, now + 0.28);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    osc.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(now);
+    osc.stop(now + 0.36);
+  }
+
+  /** Synthesizes a rapid water-thrash burst when a shocked cutthroat eel recoils above the halocline. */
+  public playBrineRecoil(): void {
+    this._playFilteredNoise({
+      duration: 0.55,
+      filterType: 'bandpass',
+      startFreq: 320,
+      endFreq: 980,
+      freqRamp: 'exponential',
+      q: 1.8,
+      peakGain: 0.11,
+      attackSec: 0.05,
+      releaseSec: 0.32,
+    });
+  }
 }
