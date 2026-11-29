@@ -18,16 +18,16 @@ This document stores curated future episode ideas designed to plug directly into
 
 ### Episode 8: Deep-Sea Barreleye Fish — "The Glass-Domed Thief" (`600–800 m`, `61–81 atm`, ~96 s) · `[Exploring]`
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-08-barreleye-fish/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-08-barreleye-fish/preview.html)
-- **Phenomenon & Marine Physics**:
-  - **Transparent Fluid-Filled Skull Dome**: *Macropinna microstoma* hovers motionless in the twilight-midnight boundary with a crystal-clear, protective head dome housing two glowing emerald tubular eyes that rotate *inside its skull*.
-  - **Green-Tinted Optical Filtering**: Emerald lenses filter out faint downwelling blue sunlight so bioluminescent prey stand out in silhouette against giant stinging siphonophore curtains (`10 m+` colonial predators).
-  - **Kleptoparasitism**: After spotting captured prey upward, the barreleye rotates its eyes *forward* to delicately pluck copepods and small crustaceans directly out of the siphonophore's venomous tentacles while its dome shields its eyes from stings.
+- **Phenomenon & Marine Physics (Harmonized 4-WOW Arc)**:
+  - **Transparent Fluid-Filled Skull Dome & Nostril Misdirection**: *Macropinna microstoma* (`~15 cm`) hovers motionless on broad pectoral fins; the two dark spots above its mouth are **nostrils**, while its real glowing emerald tubular eyes sit inside a crystal-clear fluid dome (a mystery for 70 years until MBARI ROVs filmed one intact).
+  - **Green-Tinted Optical Filtering (`475 nm` Skylight)**: Emerald lenses strip out dim `475 nm` downwelling blue glare so bioluminescent and counter-illuminating prey snared inside a ghostly `10 m+` colonial siphonophore chandelier pop into sharp silhouette contrast.
+  - **Gimbal Eye-Rotation & Nematocyst Shielding**: As the fish pitches nose-up, its tubular eyes smoothly counter-rotate `90° → 0°` forward to keep continuous target lock, threading between parting tentacles to pluck stolen copepods while its fluid dome deflects grazing nematocyst sparks harmlessly along its outer rim.
 - **4-Chapter Arc**:
-  1. *Ch 1 — Ghost of the Twilight*: Reveal the motionless barreleye beneath a drifting, pulsing bioluminescent siphonophore curtain.
-  2. *Ch 2 — Green-Lens Silhouette Scan*: Tubular eyes lock upward through the glass dome, filtering blue skylight to spot trapped glowing prey.
-  3. *Ch 3 — The Tentacle Heist*: Eyes swivel forward; the fish darts between stinging tentacles to pluck a stolen crustacean while its transparent dome deflects venom.
-  4. *Ch 4 — Living Optical Instrument*: Wide twilight view highlighting deep-sea visual adaptation and optical filtering (with **X-Ray (`X`)** revealing the rotating light-cones and green-filter spectrum).
-- **Planned Architecture Hook**: Add `'barreleye_thief'` to `RareEpisodeId` (`ts/types.ts`), eye-rotation + optical filter attenuation math in `ts/episodes.ts`, translucent dome + siphonophore ribbon renderer in `ts/render/episodes.ts`, and ethereal twilight shimmer acoustics in `ts/audio.ts`.
+  1. *Ch 1 — Ghost of the Twilight*: Debunk the fake "nostril eyes", let `475 nm` skylight illuminate the glass dome and emerald globes, and glide in the pulsing `10 m` colonial siphonophore chandelier.
+  2. *Ch 2 — Green-Lens Silhouette*: Copepod hits a trailing filament (triggering a cascading violet-pink alarm wave) before an emerald scan cone strips blue haze to lock onto the trapped silhouette.
+  3. *Ch 3 — The Tentacle Heist*: Sequential 3-beat climax—gimbal eye counter-rotation (`90° → 0°`), delicate snatch between parting filaments, and magenta-white nematocyst sparks deflecting harmlessly off the fluid dome.
+  4. *Ch 4 — Living Optical Instrument*: Fish backs clear and levels horizontal (`0° → 90°` eye reset) as the chandelier drifts into twilight; **X-Ray (`X`)** adds internal optic stalks/brain, dashed FOV cones, and a split **"Through the Emerald Lens"** contrast PiP inset.
+- **Planned Architecture Hook**: Add `'barreleye_thief'` to `RareEpisodeId` (`ts/types.ts`), optical blue-attenuation + damped-filament parting/gimbal math in `ts/episodes.ts`, translucent dome + ghostly/snare-flash siphonophore + X-Ray Emerald Lens inset in `ts/render/episodes.ts`, and twilight shimmer + static-deflection SFX in `ts/audio.ts`.
 
 ### Episode 9: Pelagic Thresher Shark — "The Underwater Bullwhip" (`0–150 m`, `1–16 atm`, ~90 s) · `[Exploring]`
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-09-thresher-shark/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-09-thresher-shark/preview.html)

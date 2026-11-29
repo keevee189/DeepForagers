@@ -5,204 +5,1155 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Episode 8 Design Preview — Deep-Sea Barreleye Fish</title>
   <style>
-    :root { --bg: #020814; --glass: rgba(6,16,34,.84); --border: rgba(176,224,255,.18); --cyan: #38e8ff; --emerald: #34d399; --text: #f0f7ff; --muted: #93b4d0; }
+    :root {
+      --bg: #020814;
+      --glass: rgba(5, 16, 34, 0.84);
+      --glass-elevated: rgba(10, 26, 50, 0.9);
+      --border: rgba(176, 224, 255, 0.2);
+      --cyan: #38e8ff;
+      --emerald: #34d399;
+      --magenta: #f472b6;
+      --amber: #fbbf24;
+      --text: #f0f7ff;
+      --muted: #93b4d0;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
-    .hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap; }
-    .card { pointer-events: auto; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 14px 18px; max-width: 440px; }
-    .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--emerald); font-weight: 700; }
-    h1 { font-size: 19px; margin: 4px 0 6px; }
-    p { font-size: 13px; line-height: 1.5; color: var(--muted); }
-    .controls { pointer-events: auto; display: flex; gap: 8px; flex-wrap: wrap; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 999px; padding: 6px; }
-    button { border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+    .card {
+      pointer-events: auto;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 14px 18px;
+      max-width: 455px;
+      box-shadow: 0 12px 32px rgba(0, 8, 20, 0.48);
+    }
+    .eyebrow-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      font-weight: 700;
+    }
+    .status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 232, 255, 0.14);
+      border: 1px solid rgba(56, 232, 255, 0.45);
+      color: #cffafe;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 2px 0 6px;
+      letter-spacing: -0.01em;
+    }
+    p {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--muted);
+    }
+    .telemetry-strip {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .telem-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(15, 36, 66, 0.78);
+      border: 1px solid rgba(176, 224, 255, 0.16);
+      color: #dbeafe;
+      font-variant-numeric: tabular-nums;
+    }
+    .telem-chip strong { color: var(--emerald); }
+    .telem-chip.warn strong { color: var(--magenta); }
+    .telem-chip.cyan strong { color: var(--cyan); }
+
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 999px;
+      padding: 6px 8px;
+      box-shadow: 0 10px 28px rgba(0, 8, 20, 0.45);
+    }
+    .ctrl-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(176, 224, 255, 0.18);
+      margin: 0 2px;
+    }
+    button {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    }
     button:hover { color: var(--text); }
-    button.active { background: rgba(52,211,153,.2); border-color: rgba(52,211,153,.5); color: #d1fae5; }
-    button.xray.active { background: rgba(56,232,255,.22); border-color: rgba(56,232,255,.6); color: #cffafe; }
-    .caption { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 14px; padding: 12px 18px; max-width: min(92vw, 680px); text-align: center; z-index: 10; }
-    .caption strong { color: var(--emerald); display: block; font-size: 13px; margin-bottom: 3px; }
-    .caption span { font-size: 13px; color: #dbeafe; }
+    button.ch { padding-bottom: 9px; }
+    button.ch .ch-bar {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 3px;
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(52, 211, 153, 0.22);
+      overflow: hidden;
+      opacity: 0;
+    }
+    button.ch.active .ch-bar { opacity: 1; }
+    button.ch .ch-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      border-radius: 2px;
+    }
+    button.active {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #d1fae5;
+    }
+    button.play-btn.active {
+      background: rgba(56, 232, 255, 0.16);
+      border-color: rgba(56, 232, 255, 0.45);
+      color: #cffafe;
+    }
+    button.xray.active {
+      background: rgba(56, 232, 255, 0.22);
+      border-color: rgba(56, 232, 255, 0.65);
+      color: #cffafe;
+    }
+
+    .caption {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 12px 18px 11px;
+      width: min(92vw, 720px);
+      z-index: 10;
+      box-shadow: 0 12px 32px rgba(0, 8, 20, 0.5);
+    }
+    .caption-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+    .beat-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--emerald);
+    }
+    .timecode {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .caption-text {
+      font-size: 13px;
+      line-height: 1.48;
+      color: #dbeafe;
+      margin-bottom: 10px;
+    }
+    .scrubber-wrap {
+      position: relative;
+      height: 10px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .scrubber-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(147, 180, 208, 0.2);
+      overflow: hidden;
+    }
+    .scrubber-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38e8ff, #34d399 60%, #f472b6);
+      border-radius: 999px;
+    }
+    .scrubber-ticks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .scrubber-ticks span {
+      position: absolute;
+      top: 2px;
+      width: 1px;
+      height: 6px;
+      background: rgba(240, 247, 255, 0.35);
+    }
   </style>
 </head>
 <body>
   <canvas id="c"></canvas>
+
   <div class="hud">
     <div class="card">
-      <div class="eyebrow">Episode 8 Design Preview • 700 m • 71 atm</div>
+      <div class="eyebrow-row">
+        <span class="eyebrow">Episode 8 Design Preview • 700 m • 71 atm</span>
+        <span class="status-pill">Exploring</span>
+      </div>
       <h1>Deep-Sea Barreleye Fish — Glass-Domed Thief</h1>
-      <p>Toggle Chapters 1–4 to watch the emerald tubular eyes rotate from 90° upward scan to 0° forward heist, and toggle <strong>X-Ray (X)</strong> for the 475 nm optical filter cones.</p>
+      <p>Continuous 96 s 4-WOW heist arc: nostril misdirection, 475 nm emerald filter, gimbal eye-lock (90° → 0°), and nematocyst dome deflection. Toggle <strong>X-Ray (X)</strong> for the Emerald Lens inset.</p>
+      <div class="telemetry-strip">
+        <span class="telem-chip" id="chip-beat">Beat: <strong>1A</strong></span>
+        <span class="telem-chip" id="chip-eye">Eye Pitch: <strong>90° Up</strong></span>
+        <span class="telem-chip cyan" id="chip-body">Body Pitch: <strong>0°</strong></span>
+        <span class="telem-chip" id="chip-dome">Dome Shield: <strong>Clear</strong></span>
+      </div>
     </div>
-    <div class="controls">
-      <button class="ch active" data-ch="0">Ch 1: Hover</button>
-      <button class="ch" data-ch="1">Ch 2: Green Filter</button>
-      <button class="ch" data-ch="2">Ch 3: Tentacle Heist</button>
-      <button class="ch" data-ch="3">Ch 4: Drift</button>
+
+    <div class="controls" id="controls-bar">
+      <button class="play-btn active" id="btn-play">Pause</button>
+      <button id="btn-speed">1×</button>
+      <span class="ctrl-sep"></span>
+      <button class="ch active" data-ch="0">Ch 1: Hover<span class="ch-bar"><span class="ch-fill"></span></span></button>
+      <button class="ch" data-ch="1">Ch 2: Filter<span class="ch-bar"><span class="ch-fill"></span></span></button>
+      <button class="ch" data-ch="2">Ch 3: Heist<span class="ch-bar"><span class="ch-fill"></span></span></button>
+      <button class="ch" data-ch="3">Ch 4: Drift<span class="ch-bar"><span class="ch-fill"></span></span></button>
+      <span class="ctrl-sep"></span>
       <button class="xray" id="btn-xray">X-Ray: OFF (X)</button>
     </div>
   </div>
+
   <div class="caption">
-    <strong id="cap-title">Ch 1 — Ghost of the Twilight</strong>
-    <span id="cap-text">Motionless beneath a 10-meter colonial siphonophore curtain. Those dark dots above the mouth are nostrils—the real emerald eyes sit inside the transparent fluid dome!</span>
+    <div class="caption-head">
+      <span class="beat-badge" id="cap-title">Ch 1 • Beat 1A — Ghost of the Twilight</span>
+      <span class="timecode" id="cap-time">00:00 / 01:36</span>
+    </div>
+    <div class="caption-text" id="cap-text">Motionless at 700 m. Those two dark spots above its tiny mouth aren’t eyes—they’re nostrils!</div>
+    <div class="scrubber-wrap" id="scrubber" title="Click or drag to scrub 0–96 s">
+      <div class="scrubber-track">
+        <div class="scrubber-fill" id="scrubber-fill"></div>
+      </div>
+      <div class="scrubber-ticks">
+        <span style="left:25%"></span>
+        <span style="left:50%"></span>
+        <span style="left:75%"></span>
+      </div>
+    </div>
   </div>
+
   <script>
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
-    const captions = [
-      ['Ch 1 — Ghost of the Twilight', 'Motionless beneath a 10-meter colonial siphonophore curtain. Those dark dots above the mouth are nostrils—the real emerald eyes sit inside the transparent fluid dome!'],
-      ['Ch 2 — Green-Lens Silhouette Scan', 'Emerald-tinted tubular eyes point straight up (90°), filtering faint 475 nm blue skylight so bioluminescent crustaceans trapped in tentacles pop into view.'],
-      ['Ch 3 — The Tentacle Heist', 'Eyes swivel forward (90° → 0°)! The barreleye darts between stinging nematocyst filaments to pluck stolen prey while its transparent fluid dome shields its eyes.'],
-      ['Ch 4 — Living Optical Instrument', 'With a stolen meal secured, the barreleye settles back into motionless upward scan as the siphonophore drifts into the twilight abyss.'],
+    const TOTAL_DURATION = 96;
+    const CHAPTER_STARTS = [0, 24, 48, 72];
+
+    const BEATS = [
+      {
+        id: '1A', ch: 0, start: 0, end: 10,
+        title: 'Ch 1 • Beat 1A — Nostril Misdirection',
+        text: 'Motionless at 700 m on broad paddle fins. Those two dark spots above its tiny mouth look like sad eyes—but they are actually nostrils!'
+      },
+      {
+        id: '1B', ch: 0, start: 10, end: 16,
+        title: 'Ch 1 • Beat 1B — Glass Dome Revealed',
+        text: 'A faint 475 nm shaft of blue skylight catches a crystal-clear fluid dome atop its skull—revealing twin glowing emerald eyes staring straight up.'
+      },
+      {
+        id: '1C', ch: 0, start: 16, end: 24,
+        title: 'Ch 1 • Beat 1C — The Living Chandelier',
+        text: 'A 10-meter colonial siphonophore glides overhead—hundreds of pulsing swimming bells trailing a ghostly curtain of venomous tentacles.'
+      },
+      {
+        id: '2A', ch: 1, start: 24, end: 34,
+        title: 'Ch 2 • Beat 2A — Snared in the Curtain',
+        text: 'A wandering copepod brushes a trailing filament—triggering a violet-pink bioluminescent alarm wave as the stinging thread reels it upward.'
+      },
+      {
+        id: '2B', ch: 1, start: 34, end: 48,
+        title: 'Ch 2 • Beat 2B — Through the Emerald Lens',
+        text: 'Green-pigmented tubular lenses (90° up) filter out blue skylight haze so the trapped crustacean snaps into sharp silhouette contrast.'
+      },
+      {
+        id: '3A', ch: 2, start: 48, end: 56,
+        title: 'Ch 3 • Beat 3A — Biological Gimbal Lock',
+        text: 'Time to strike! As the fish pitches nose-up toward the curtain, its emerald eyes counter-rotate 90° → 0° inside the dome, staying locked on prey.'
+      },
+      {
+        id: '3B', ch: 2, start: 56, end: 64,
+        title: 'Ch 3 • Beat 3B — The Tentacle Heist',
+        text: 'Threading gently between parting venomous filaments, the tiny thief aims its forward mouth and plucks the stolen copepod cleanly away.'
+      },
+      {
+        id: '3C', ch: 2, start: 64, end: 72,
+        title: 'Ch 3 • Beat 3C — Glass Helmet vs. Venom',
+        text: 'A recoiling tentacle grazes its forehead! Magenta-white nematocyst sparks ripple harmlessly off the fluid shield while the eyes sit safe underneath.'
+      },
+      {
+        id: '4', ch: 3, start: 72, end: 96,
+        title: 'Ch 4 • Living Optical Instrument',
+        text: 'Heist complete. The barreleye backs clear, levels horizontal as its eyes swivel back to 90° upward scan, and lets the chandelier drift into twilight.'
+      }
     ];
-    let ch = 0, xray = false, t = 0;
-    function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
-    addEventListener('resize', resize); resize();
 
-    document.querySelectorAll('.ch').forEach(b => b.onclick = () => {
-      ch = Number(b.dataset.ch);
-      document.querySelectorAll('.ch').forEach(x => x.classList.toggle('active', x === b));
-      document.getElementById('cap-title').textContent = captions[ch][0];
-      document.getElementById('cap-text').textContent = captions[ch][1];
+    const SPOTLIGHTS = [
+      { start: 2.5, end: 9.2, target: 'nares', label: 'Nostrils (not eyes!)', accent: '#fbbf24' },
+      { start: 10.6, end: 15.6, target: 'dome', label: 'Transparent fluid-filled glass dome', accent: '#38e8ff' },
+      { start: 17.5, end: 23.2, target: 'siphonophore', label: '10 m colonial siphonophore curtain', accent: '#c084fc' },
+      { start: 25.5, end: 33.2, target: 'prey', label: 'Copepod snared — bioluminescent alarm wave', accent: '#f472b6' },
+      { start: 35.5, end: 46.5, target: 'cone', label: 'Green lenses filter 475 nm blue glare (Press X)', accent: '#34d399' },
+      { start: 49.2, end: 55.6, target: 'eyes', label: 'Gimbal eye-lock: 90° → 0° forward', accent: '#34d399' },
+      { start: 64.2, end: 70.6, target: 'shield', label: 'Nematocyst stings deflected off fluid shield!', accent: '#f472b6' },
+      { start: 76.5, end: 84.5, target: 'eyes', label: 'Eyes reset to 90° upward scan', accent: '#38e8ff' }
+    ];
+
+    let elapsed = 0;
+    let playing = true;
+    let speed = 1;
+    let xray = false;
+    let lastTs = 0;
+    let w = 0, h = 0, dpr = 1;
+
+    const snow = Array.from({ length: 72 }, (_, i) => ({
+      x: ((i * 197) % 1000) / 1000,
+      y: ((i * 353) % 1000) / 1000,
+      r: 0.7 + (i % 4) * 0.45,
+      vy: 0.008 + (i % 5) * 0.004,
+      vx: ((i % 3) - 1) * 0.003,
+      alpha: 0.14 + (i % 5) * 0.06
+    }));
+
+    const sparks = Array.from({ length: 18 }, (_, i) => ({
+      angleFrac: i / 18,
+      phase: (i * 0.37) % 1,
+      radial: 6 + (i % 5) * 4
+    }));
+
+    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function smoothstep(a, b, x) {
+      const t = clamp01((x - a) / (b - a));
+      return t * t * (3 - 2 * t);
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const btnPlay = document.getElementById('btn-play');
+    const btnSpeed = document.getElementById('btn-speed');
+    const btnXray = document.getElementById('btn-xray');
+    const chButtons = Array.from(document.querySelectorAll('.ch'));
+    const scrubber = document.getElementById('scrubber');
+    const scrubberFill = document.getElementById('scrubber-fill');
+    const capTitle = document.getElementById('cap-title');
+    const capText = document.getElementById('cap-text');
+    const capTime = document.getElementById('cap-time');
+    const chipBeat = document.getElementById('chip-beat');
+    const chipEye = document.getElementById('chip-eye');
+    const chipBody = document.getElementById('chip-body');
+    const chipDome = document.getElementById('chip-dome');
+
+    function togglePlay() {
+      playing = !playing;
+      btnPlay.textContent = playing ? 'Pause' : 'Play';
+      btnPlay.classList.toggle('active', playing);
+    }
+    function toggleSpeed() {
+      speed = speed === 1 ? 2 : 1;
+      btnSpeed.textContent = `${speed}×`;
+      btnSpeed.classList.toggle('active', speed === 2);
+    }
+    function toggleXray() {
+      xray = !xray;
+      btnXray.classList.toggle('active', xray);
+      btnXray.textContent = `X-Ray: ${xray ? 'ON' : 'OFF'} (X)`;
+    }
+    btnPlay.onclick = togglePlay;
+    btnSpeed.onclick = toggleSpeed;
+    btnXray.onclick = toggleXray;
+
+    chButtons.forEach((b) => {
+      b.onclick = () => {
+        const chIdx = Number(b.dataset.ch);
+        elapsed = CHAPTER_STARTS[chIdx] + 0.05;
+        syncHud();
+      };
     });
-    const btnX = document.getElementById('btn-xray');
-    const toggleX = () => { xray = !xray; btnX.classList.toggle('active', xray); btnX.textContent = `X-Ray: ${xray ? 'ON' : 'OFF'} (X)`; };
-    btnX.onclick = toggleX;
-    addEventListener('keydown', e => { if (e.key.toLowerCase() === 'x') toggleX(); });
 
-    function draw() {
-      t += 0.018;
-      const w = canvas.width, h = canvas.height;
+    let draggingScrub = false;
+    function scrubFromEvent(e) {
+      const rect = scrubber.getBoundingClientRect();
+      const frac = clamp01((e.clientX - rect.left) / Math.max(1, rect.width));
+      elapsed = frac * TOTAL_DURATION;
+      syncHud();
+    }
+    scrubber.addEventListener('pointerdown', (e) => {
+      draggingScrub = true;
+      scrubber.setPointerCapture(e.pointerId);
+      scrubFromEvent(e);
+    });
+    scrubber.addEventListener('pointermove', (e) => {
+      if (draggingScrub) scrubFromEvent(e);
+    });
+    scrubber.addEventListener('pointerup', () => { draggingScrub = false; });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'x') toggleXray();
+      else if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.key >= '1' && e.key <= '4') {
+        elapsed = CHAPTER_STARTS[Number(e.key) - 1] + 0.05;
+        syncHud();
+      }
+    });
+
+    function getBeat(t) {
+      return BEATS.find((b) => t >= b.start && t < b.end) || BEATS[BEATS.length - 1];
+    }
+
+    function fmtTime(sec) {
+      const s = Math.floor(sec);
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function computeScene(t) {
+      // Siphonophore glides in Beat 1C (14..24s), lingers Ch2-3, exits left Ch4 (76..96s)
+      const enterT = smoothstep(14, 24, t);
+      const exitT = smoothstep(76, 95, t);
+      const siphCenterX = lerp(w * 1.24, w * 0.52, enterT) - exitT * w * 0.92;
+      const siphBaseY = h * 0.25 + Math.sin(t * 0.7) * 7;
+
+      // Target filament #10 (where copepod gets snared)
+      const bellCount = 20;
+      const siphSpan = Math.min(w * 0.56, 620);
+      const siphStartX = siphCenterX - siphSpan * 0.5;
+      const snareBellIdx = 11;
+      const guardBellIdx = 9;
+      const snareFrac = snareBellIdx / (bellCount - 1);
+      const snareBellX = siphStartX + snareFrac * siphSpan;
+      const snareBellY = siphBaseY + Math.sin(snareFrac * 4.6 + t * 0.85) * 14;
+
+      // Copepod drift -> snare -> reel upward -> eaten at 60.5s
+      const snareT = smoothstep(24, 28, t);
+      const reelT = smoothstep(28, 34, t);
+      const preyEaten = t >= 60.5;
+      const preyStartX = snareBellX + 115;
+      const preyStartY = snareBellY + 132;
+      const preyHookX = snareBellX + Math.sin(t * 1.4) * 5;
+      const preyHookY = snareBellY + lerp(128, 96, reelT) + Math.sin(t * 2.1) * 3;
+      const preyX = lerp(preyStartX, preyHookX, snareT);
+      const preyY = lerp(preyStartY, preyHookY, snareT);
+
+      // Barreleye motion & pose
+      const hoverX = w * 0.44;
+      const hoverY = h * 0.65 + Math.sin(t * 1.15) * 6;
+      const strikePos = smoothstep(55.5, 60.2, t) * (1 - smoothstep(62.5, 76, t));
+      const strikeX = preyHookX - 66;
+      const strikeY = preyHookY + 34;
+      const fishX = lerp(hoverX, strikeX, strikePos);
+      const fishY = lerp(hoverY, strikeY, strikePos);
+
+      // Body pitches nose-up in Beat 3A (48..56s), returns in Ch4 (72..82s)
+      const pitchUp = smoothstep(48.5, 55.5, t) * (1 - smoothstep(72.5, 81.5, t));
+      const bodyPitchRad = -0.73 * pitchUp; // -42 deg
+
+      // World gaze angle: straight up (-PI/2) until Beat 3A, then stays aimed at prey during heist!
+      // Local eye angle inside skull = worldGaze - bodyPitchRad
+      const gimbalBlend = smoothstep(48.5, 55.5, t) * (1 - smoothstep(75.5, 83.5, t));
+      const eyeOffsetLocalX = 24;
+      const eyeOffsetLocalY = -8;
+      const eyeWorldX = fishX + Math.cos(bodyPitchRad) * eyeOffsetLocalX - Math.sin(bodyPitchRad) * eyeOffsetLocalY;
+      const eyeWorldY = fishY + Math.sin(bodyPitchRad) * eyeOffsetLocalX + Math.cos(bodyPitchRad) * eyeOffsetLocalY;
+
+      // Subtle tracking in Ch2B toward snared prey while eyes point ~upward
+      const trackBias = smoothstep(34, 38, t) * (1 - smoothstep(48, 52, t)) * 0.14;
+      const worldAimToPrey = Math.atan2(preyY - eyeWorldY, preyX - eyeWorldX);
+      const worldGaze = lerp(-Math.PI * 0.5 + trackBias, worldAimToPrey, gimbalBlend);
+      const eyeLocalAngle = worldGaze - bodyPitchRad;
+
+      // Eye pitch relative to body forward axis: 90 deg = upward, 0 deg = straight forward
+      const eyePitchDeg = Math.round(clamp01(-eyeLocalAngle / (Math.PI * 0.5)) * 90);
+      const bodyPitchDeg = Math.round((-bodyPitchRad * 180) / Math.PI);
+
+      // Skylight dome sweep in Beat 1B (10..16s)
+      const domeSweep = smoothstep(10, 13, t) * (1 - smoothstep(14, 16.5, t));
+      // Emerald filter cone active in Ch2B (34..48s), fading gently into 3A
+      const scanConeAlpha = smoothstep(34, 37, t) * (1 - smoothstep(49, 53, t));
+      // Snare alarm pulse in Beat 2A (25..34s)
+      const snareAlarm = smoothstep(25, 26.5, t) * (1 - smoothstep(31.5, 34.5, t));
+      // Nematocyst deflection in Beat 3C (64..70.5s)
+      const shieldHit = smoothstep(64, 65.2, t) * (1 - smoothstep(68.8, 70.8, t));
+      // Capture glint (60.4..62.0s)
+      const captureGlint = smoothstep(60.3, 60.7, t) * (1 - smoothstep(61.1, 62.2, t));
+
+      return {
+        t, siphCenterX, siphStartX, siphSpan, siphBaseY, bellCount,
+        snareBellIdx, guardBellIdx, snareBellX, snareBellY,
+        preyX, preyY, preyEaten, snareT, snareAlarm,
+        fishX, fishY, bodyPitchRad, eyeLocalAngle, eyeWorldX, eyeWorldY,
+        eyePitchDeg, bodyPitchDeg, domeSweep, scanConeAlpha, shieldHit, captureGlint,
+        strikePos
+      };
+    }
+
+    function syncHud() {
+      const s = computeScene(elapsed);
+      const beat = getBeat(elapsed);
+      capTitle.textContent = beat.title;
+      capText.textContent = beat.text;
+      capTime.textContent = `${fmtTime(elapsed)} / ${fmtTime(TOTAL_DURATION)}`;
+      scrubberFill.style.width = `${(elapsed / TOTAL_DURATION) * 100}%`;
+
+      chipBeat.innerHTML = `Beat: <strong>${beat.id}</strong>`;
+      chipEye.innerHTML = `Eye Pitch: <strong>${s.eyePitchDeg}° ${s.eyePitchDeg > 60 ? 'Up' : s.eyePitchDeg < 22 ? 'Fwd' : 'Sweep'}</strong>`;
+      chipBody.innerHTML = `Body Pitch: <strong>${s.bodyPitchDeg === 0 ? '0°' : '+' + s.bodyPitchDeg + '°'}</strong>`;
+
+      if (s.shieldHit > 0.1) {
+        chipDome.classList.add('warn');
+        chipDome.innerHTML = 'Dome Shield: <strong>Venom Deflected!</strong>';
+      } else if (s.scanConeAlpha > 0.15) {
+        chipDome.classList.remove('warn');
+        chipDome.innerHTML = 'Dome Shield: <strong>Filtering 475 nm</strong>';
+      } else {
+        chipDome.classList.remove('warn');
+        chipDome.innerHTML = 'Dome Shield: <strong>Clear</strong>';
+      }
+
+      chButtons.forEach((b) => {
+        const idx = Number(b.dataset.ch);
+        const isActive = idx === beat.ch;
+        b.classList.toggle('active', isActive);
+        const fill = b.querySelector('.ch-fill');
+        const chProgress = clamp01((elapsed - CHAPTER_STARTS[idx]) / 24);
+        fill.style.width = isActive ? `${chProgress * 100}%` : '0%';
+      });
+    }
+
+    function drawBackdrop(s) {
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#04122b'); bg.addColorStop(0.5, '#020918'); bg.addColorStop(1, '#01040b');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      bg.addColorStop(0, '#04122b');
+      bg.addColorStop(0.55, '#020816');
+      bg.addColorStop(1, '#000309');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
 
-      // Faint 475nm blue downwelling skylight
+      // 475 nm downwelling blue shafts (subtle, swells in Beat 1B & Ch 2)
+      const shaftBoost = 0.06 + s.domeSweep * 0.11 + (s.scanConeAlpha > 0 ? 0.06 : 0) + (xray ? 0.05 : 0);
       for (let i = 0; i < 5; i++) {
-        const rx = w * (0.15 + i * 0.18) + Math.sin(t * 0.4 + i) * 20;
-        const rg = ctx.createLinearGradient(rx, 0, rx, h * 0.72);
-        rg.addColorStop(0, ch === 1 || xray ? 'rgba(56,189,248,0.16)' : 'rgba(56,189,248,0.07)');
-        rg.addColorStop(1, 'rgba(56,189,248,0)');
+        const rx = w * (0.14 + i * 0.18) + Math.sin(s.t * 0.25 + i) * 24;
+        const rg = ctx.createLinearGradient(rx, 0, rx, h * 0.78);
+        rg.addColorStop(0, `rgba(56, 189, 248, ${shaftBoost.toFixed(3)})`);
+        rg.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = rg;
-        ctx.beginPath(); ctx.moveTo(rx - 26, 0); ctx.lineTo(rx + 26, 0); ctx.lineTo(rx + 75, h * 0.72); ctx.lineTo(rx - 75, h * 0.72); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(rx - 22, 0);
+        ctx.lineTo(rx + 22, 0);
+        ctx.lineTo(rx + 85, h * 0.78);
+        ctx.lineTo(rx - 85, h * 0.78);
+        ctx.fill();
       }
 
-      // Colonial Siphonophore Curtain across top-third
-      const siphY = h * 0.24 + Math.sin(t * 0.8) * 10;
-      const siphStartX = w * 0.22, siphEndX = w * 0.78;
-      for (let i = 0; i < 16; i++) {
-        const f = i / 15;
-        const bx = siphStartX + f * (siphEndX - siphStartX);
-        const by = siphY + Math.sin(f * 5 + t) * 14;
-        // Trailing stinging filament
-        ctx.strokeStyle = 'rgba(244,114,182,0.34)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(bx, by);
-        const len = 120 + (i % 4) * 35;
-        ctx.bezierCurveTo(bx - 14 + Math.sin(t + i) * 10, by + len * 0.4, bx + 16 + Math.cos(t + i) * 12, by + len * 0.75, bx + Math.sin(t * 1.2 + i) * 16, by + len);
+      // Marine snow
+      for (let i = 0; i < snow.length; i++) {
+        const p = snow[i];
+        const px = ((p.x + p.vx * s.t) % 1 + 1) % 1 * w;
+        const py = ((p.y + p.vy * s.t) % 1 + 1) % 1 * h;
+        ctx.fillStyle = `rgba(186, 230, 253, ${p.alpha})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawSiphonophore(s) {
+      if (s.siphStartX > w + 120 || s.siphStartX + s.siphSpan < -120) return;
+
+      // Connective colonial stem
+      ctx.save();
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < s.bellCount; i++) {
+        const f = i / (s.bellCount - 1);
+        const bx = s.siphStartX + f * s.siphSpan;
+        const by = s.siphBaseY + Math.sin(f * 4.6 + s.t * 0.85) * 14;
+        if (i === 0) ctx.moveTo(bx, by);
+        else ctx.lineTo(bx, by);
+      }
+      ctx.stroke();
+
+      // Trailing filaments + pulsing swimming bells
+      for (let i = 0; i < s.bellCount; i++) {
+        const f = i / (s.bellCount - 1);
+        const bx = s.siphStartX + f * s.siphSpan;
+        const by = s.siphBaseY + Math.sin(f * 4.6 + s.t * 0.85) * 14;
+        const isSnare = i === s.snareBellIdx;
+        const isGuard = i === s.guardBellIdx;
+        const len = isSnare ? 132 : 95 + (i % 4) * 28;
+
+        // Damped parting around barreleye during heist (Beat 3B-3C)
+        let partOffset = 0;
+        const dxFish = bx - s.fishX;
+        if (s.strikePos > 0.05 && Math.abs(dxFish) < 95) {
+          partOffset = Math.sign(dxFish || 1) * (1 - Math.abs(dxFish) / 95) * 28 * s.strikePos;
+        }
+        // Recoil sweep across dome in Beat 3C
+        const recoilSweep = isGuard && s.shieldHit > 0
+          ? Math.sin(clamp01((s.t - 64) / 4.5) * Math.PI) * 56
+          : 0;
+
+        // Keep resting filament ghostly so emerald filter contrast shines (Guardrail #1)
+        const activePulse = isSnare ? s.snareAlarm : isGuard ? s.shieldHit : 0;
+        const baseAlpha = 0.16 + (s.scanConeAlpha * 0.14) + activePulse * 0.55;
+        ctx.strokeStyle = activePulse > 0.1
+          ? `rgba(244, 114, 182, ${Math.min(0.85, baseAlpha)})`
+          : `rgba(192, 132, 252, ${baseAlpha})`;
+        ctx.lineWidth = activePulse > 0.1 ? 2.1 : 1.15;
+
+        const tipX = bx + partOffset + recoilSweep + Math.sin(s.t * 1.1 + i) * 14;
+        const tipY = by + len;
+        ctx.beginPath();
+        ctx.moveTo(bx, by + 4);
+        ctx.bezierCurveTo(
+          bx - 10 + partOffset * 0.4 + Math.sin(s.t + i) * 9,
+          by + len * 0.36,
+          bx + 12 + partOffset * 0.8 + recoilSweep * 0.6 + Math.cos(s.t + i) * 10,
+          by + len * 0.72,
+          tipX,
+          tipY
+        );
         ctx.stroke();
-        // Bioluminescent zooid bell
-        ctx.fillStyle = 'rgba(167,139,250,0.42)';
-        ctx.beginPath(); ctx.ellipse(bx, by, 13, 8, Math.sin(t + i) * 0.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(224,242,254,0.65)';
-        ctx.beginPath(); ctx.arc(bx, by - 1, 3, 0, Math.PI * 2); ctx.fill();
+
+        // Traveling bioluminescent snare / alarm node down filament
+        if (activePulse > 0.08) {
+          const waveFrac = ((s.t * 1.6) % 1);
+          const wx = lerp(bx, tipX, waveFrac);
+          const wy = lerp(by + 6, tipY, waveFrac);
+          const wg = ctx.createRadialGradient(wx, wy, 1, wx, wy, 14);
+          wg.addColorStop(0, `rgba(253, 164, 175, ${activePulse * 0.9})`);
+          wg.addColorStop(1, 'rgba(244, 114, 182, 0)');
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.arc(wx, wy, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Translucent nectophore swimming bell (peristaltic wave)
+        const jetPulse = 0.5 + 0.5 * Math.sin(s.t * 3.1 - i * 0.55);
+        const bellR = 11 + jetPulse * 2.5;
+        ctx.fillStyle = `rgba(167, 139, 250, ${0.18 + jetPulse * 0.14})`;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, bellR, 7.5 - jetPulse * 1.2, Math.sin(s.t * 0.7 + i) * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(224, 242, 254, ${0.22 + jetPulse * 0.2})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(224, 242, 254, ${0.32 + jetPulse * 0.28})`;
+        ctx.beginPath();
+        ctx.arc(bx, by - 1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawCopepod(s) {
+      if (s.preyEaten && s.captureGlint <= 0) return;
+
+      if (s.preyEaten) {
+        // Subtle capture glint at mouth
+        ctx.save();
+        ctx.strokeStyle = `rgba(167, 243, 208, ${s.captureGlint})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(s.preyX, s.preyY, 10 + (1 - s.captureGlint) * 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return;
       }
 
-      // Glowing trapped copepod prey in tentacles
-      const preyX = w * 0.56, preyY = siphY + 95 + Math.sin(t * 2) * 5;
-      if (ch !== 3) {
-        const pg = ctx.createRadialGradient(preyX, preyY, 2, preyX, preyY, 22);
-        pg.addColorStop(0, 'rgba(110,231,183,0.95)'); pg.addColorStop(1, 'rgba(110,231,183,0)');
-        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(preyX, preyY, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ecfdf5'; ctx.beginPath(); ctx.ellipse(preyX, preyY, 5, 3, 0.3, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Barreleye Fish position & eye rotation angle
-      const targetX = ch === 2 ? preyX - 78 : w * 0.48;
-      const targetY = ch === 2 ? preyY + 18 : h * 0.62 + Math.sin(t * 1.1) * 7;
-      const bodyPitch = ch === 2 ? -0.32 : 0;
-      const eyeAngle = ch === 2 ? 0.08 : -Math.PI * 0.48; // 0 = forward, -PI/2 = straight up
+      // Contrast Guardrail #1: dim in normal twilight until snare or emerald cone hits it
+      const filterBoost = Math.max(s.scanConeAlpha, xray ? 0.85 : 0);
+      const snareBoost = s.snareAlarm * 0.5;
+      const glowAlpha = 0.28 + filterBoost * 0.65 + snareBoost * 0.35;
 
       ctx.save();
-      ctx.translate(targetX, targetY);
-      ctx.rotate(bodyPitch);
+      const pg = ctx.createRadialGradient(s.preyX, s.preyY, 1, s.preyX, s.preyY, 16 + filterBoost * 12);
+      pg.addColorStop(0, `rgba(110, 231, 183, ${Math.min(0.95, glowAlpha)})`);
+      pg.addColorStop(1, 'rgba(110, 231, 183, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(s.preyX, s.preyY, 26, 0, Math.PI * 2);
+      ctx.fill();
 
-      // X-Ray Optical Field-of-View Cone
-      if (xray || ch === 1) {
+      // Tiny copepod body + antennae
+      ctx.translate(s.preyX, s.preyY);
+      ctx.rotate(Math.sin(s.t * 4) * 0.18);
+      ctx.fillStyle = filterBoost > 0.3 ? '#ecfdf5' : 'rgba(186, 230, 253, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.5, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(167, 243, 208, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(4, -1); ctx.lineTo(9, -5);
+      ctx.moveTo(4, 1); ctx.lineTo(9, 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBarreleye(s) {
+      ctx.save();
+      ctx.translate(s.fishX, s.fishY);
+      ctx.rotate(s.bodyPitchRad);
+
+      // Emerald scan cone (Ch2B in normal mode, or always when X-Ray is ON)
+      const coneAlpha = Math.max(s.scanConeAlpha * 0.32, xray ? 0.28 : 0);
+      if (coneAlpha > 0.01) {
         ctx.save();
-        ctx.translate(22, -8);
-        ctx.rotate(eyeAngle);
-        const cone = ctx.createLinearGradient(0, 0, 210, 0);
-        cone.addColorStop(0, 'rgba(52,211,153,0.34)');
-        cone.addColorStop(1, 'rgba(52,211,153,0)');
-        ctx.fillStyle = cone;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(220, -68); ctx.lineTo(220, 68); ctx.closePath(); ctx.fill();
+        ctx.translate(24, -8);
+        ctx.rotate(s.eyeLocalAngle);
+        const cg = ctx.createLinearGradient(0, 0, 270, 0);
+        cg.addColorStop(0, `rgba(52, 211, 153, ${coneAlpha})`);
+        cg.addColorStop(0.65, `rgba(52, 211, 153, ${coneAlpha * 0.35})`);
+        cg.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(275, -72);
+        ctx.lineTo(275, 72);
+        ctx.closePath();
+        ctx.fill();
         if (xray) {
-          ctx.strokeStyle = 'rgba(56,232,255,0.75)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.3;
-          ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
         ctx.restore();
       }
 
-      // Broad flat hovering pectoral fins
-      ctx.fillStyle = 'rgba(148,163,184,0.34)';
-      ctx.beginPath(); ctx.ellipse(-18, 22 + Math.sin(t * 2.5) * 3, 38, 12, 0.35, 0, Math.PI * 2); ctx.fill();
-
-      // Dark streamlined rear body & tail
-      ctx.fillStyle = '#1e293b';
+      // Broad translucent hovering pectoral fin (back & front sculling)
+      const finRow = Math.sin(s.t * 3.0) * 3.5;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.26)';
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.32)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(-98, -2);
-      ctx.quadraticCurveTo(-55, -24, 6, -22);
-      ctx.quadraticCurveTo(38, -20, 56, 2);
-      ctx.quadraticCurveTo(36, 22, 0, 22);
-      ctx.quadraticCurveTo(-55, 22, -98, 4);
-      ctx.closePath(); ctx.fill();
+      ctx.ellipse(-18, 22 + finRow, 40, 12, 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pelvic fin
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(-54, 19 - finRow * 0.4, 20, 7, 0.42, 0, Math.PI * 2);
+      ctx.fill();
 
       // Tail fin
-      ctx.fillStyle = 'rgba(100,116,139,0.5)';
-      ctx.beginPath(); ctx.moveTo(-94, 0); ctx.lineTo(-124, -22); ctx.lineTo(-114, 0); ctx.lineTo(-124, 22); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(100, 116, 139, 0.48)';
+      ctx.beginPath();
+      ctx.moveTo(-96, 0);
+      ctx.lineTo(-128, -24);
+      ctx.lineTo(-116, 0);
+      ctx.lineTo(-128, 24);
+      ctx.closePath();
+      ctx.fill();
 
-      // Transparent Fluid-Filled Skull Dome (Hero Visual!)
-      const domeGrad = ctx.createRadialGradient(22, -16, 4, 22, -6, 46);
-      domeGrad.addColorStop(0, 'rgba(224,242,254,0.28)');
-      domeGrad.addColorStop(0.7, 'rgba(56,232,255,0.14)');
-      domeGrad.addColorStop(1, 'rgba(56,232,255,0.03)');
+      // Dark streamlined rear body & lower jaw
+      const bodyGrad = ctx.createLinearGradient(-100, -24, 62, 24);
+      bodyGrad.addColorStop(0, '#0f172a');
+      bodyGrad.addColorStop(0.55, '#1e293b');
+      bodyGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-100, -3);
+      ctx.quadraticCurveTo(-56, -24, 4, -22);
+      ctx.quadraticCurveTo(36, -18, 60, 2);
+      ctx.quadraticCurveTo(56, 12, 42, 16);
+      ctx.quadraticCurveTo(8, 23, -10, 22);
+      ctx.quadraticCurveTo(-58, 21, -100, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // X-Ray internal skull brain & pivoting optic stalks inside the dome
+      if (xray) {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(2, -4, 9, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(6, -5);
+        ctx.lineTo(24 + Math.cos(s.eyeLocalAngle) * 2, -8 + Math.sin(s.eyeLocalAngle) * 2);
+        ctx.stroke();
+      }
+
+      // Transparent Fluid-Filled Skull Dome
+      const domeGrad = ctx.createRadialGradient(22, -16, 4, 22, -4, 48);
+      domeGrad.addColorStop(0, `rgba(224, 242, 254, ${0.22 + s.domeSweep * 0.2})`);
+      domeGrad.addColorStop(0.68, `rgba(56, 232, 255, ${0.12 + s.domeSweep * 0.1})`);
+      domeGrad.addColorStop(1, 'rgba(56, 232, 255, 0.03)');
       ctx.fillStyle = domeGrad;
       ctx.beginPath();
-      ctx.ellipse(22, -10, 42, 32, -0.08, Math.PI, Math.PI * 2.15);
-      ctx.lineTo(56, 4); ctx.lineTo(-18, 4); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(186,230,253,0.75)'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.ellipse(23, -8, 43, 33, -0.06, Math.PI, Math.PI * 2.14);
+      ctx.lineTo(59, 4);
+      ctx.lineTo(-17, 4);
+      ctx.closePath();
+      ctx.fill();
 
-      // Two Glowing Emerald Tubular Eyes Rotating Inside the Dome!
+      // Crisp glass rim (glows brighter during Beat 1B skylight sweep)
+      ctx.strokeStyle = `rgba(186, 230, 253, ${0.65 + s.domeSweep * 0.35})`;
+      ctx.lineWidth = 1.9 + s.domeSweep * 1.1;
+      ctx.stroke();
+
+      // Specular glass crescent highlight
+      ctx.strokeStyle = `rgba(240, 249, 255, ${0.26 + s.domeSweep * 0.5})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(21, -12, 33, 22, -0.08, Math.PI * 1.15, Math.PI * 1.72);
+      ctx.stroke();
+
+      // Twin 2.5D Emerald Tubular Eyes rotating smoothly on gimbal inside dome
       ctx.save();
-      ctx.translate(20, -6);
-      ctx.rotate(eyeAngle);
-      // Dark eye barrel
+      ctx.translate(24, -8);
+      ctx.rotate(s.eyeLocalAngle);
+
+      // Far-side barrel hint (2.5D depth)
+      ctx.fillStyle = '#022c22';
+      ctx.fillRect(-5, -13, 18, 8);
+      // Near-side dark tubular eyecup
       ctx.fillStyle = '#064e3b';
-      ctx.fillRect(-6, -11, 20, 22);
+      ctx.fillRect(-6, -10, 20, 20);
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-6, -10, 20, 20);
+
       // Glowing emerald green-filter lens
-      const eg = ctx.createRadialGradient(14, 0, 2, 14, 0, 14);
-      eg.addColorStop(0, '#a7f3d0'); eg.addColorStop(0.55, '#10b981'); eg.addColorStop(1, 'rgba(16,185,129,0)');
+      const eg = ctx.createRadialGradient(14, 0, 2, 14, 0, 15);
+      eg.addColorStop(0, '#a7f3d0');
+      eg.addColorStop(0.55, '#10b981');
+      eg.addColorStop(1, 'rgba(16, 185, 129, 0)');
       ctx.fillStyle = eg;
-      ctx.beginPath(); ctx.arc(14, 0, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(14, 0, 15, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = '#6ee7b7';
-      ctx.beginPath(); ctx.ellipse(14, 0, 6, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(14, 0, 6, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ecfdf5';
+      ctx.beginPath();
+      ctx.ellipse(15.5, -2.5, 2, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
-      // Tiny dark olfactory nostril above mouth (commonly mistaken for eyes!)
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(48, 2, 2.5, 0, Math.PI * 2); ctx.fill();
+      // Paired tiny dark olfactory nostrils above mouth (the misdirection!)
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(49, 2.5, 2.6, 0, Math.PI * 2);
+      ctx.arc(54, 4.0, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(49, 2.5, 2.8, 0, Math.PI * 2);
+      ctx.stroke();
 
-      // X-Ray Labels
+      // Nematocyst deflection sparks along outer dome meniscus (Beat 3C)
+      if (s.shieldHit > 0.02) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(244, 114, 182, ${s.shieldHit * 0.9})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(23, -8, 45, 35, -0.06, Math.PI * 1.4, Math.PI * 1.98);
+        ctx.stroke();
+
+        for (let i = 0; i < sparks.length; i++) {
+          const sp = sparks[i];
+          const a = Math.PI * (1.35 + sp.angleFrac * 0.65);
+          const dist = ((s.t * 2.8 + sp.phase) % 1) * sp.radial;
+          const sx = 23 + Math.cos(a) * (44 + dist);
+          const sy = -8 + Math.sin(a) * (34 + dist);
+          ctx.fillStyle = i % 2 === 0
+            ? `rgba(253, 244, 255, ${s.shieldHit})`
+            : `rgba(244, 114, 182, ${s.shieldHit})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, i % 3 === 0 ? 2.1 : 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       if (xray) {
-        ctx.fillStyle = '#38e8ff'; ctx.font = '700 11px system-ui';
-        ctx.fillText('TRANSPARENT FLUID SHIELD', -24, -50);
+        ctx.fillStyle = '#38e8ff';
+        ctx.font = '700 10.5px system-ui, sans-serif';
+        ctx.fillText('FLUID SHIELD DOME', -26, -49);
         ctx.fillStyle = '#6ee7b7';
-        ctx.fillText(`EYE PITCH: ${ch === 2 ? '0° FORWARD' : '90° UPWARD'} • 475nm FILTER`, -10, 46);
+        ctx.fillText(`EYE PITCH: ${s.eyePitchDeg}° • 475nm FILTER`, -22, 46);
       }
 
       ctx.restore();
-      requestAnimationFrame(draw);
     }
-    draw();
+
+    function drawSpotlightCallouts(s) {
+      const active = SPOTLIGHTS.find((sp) => s.t >= sp.start && s.t <= sp.end);
+      if (!active) return;
+
+      const fade = smoothstep(active.start, active.start + 0.6, s.t) * (1 - smoothstep(active.end - 0.6, active.end, s.t));
+      if (fade <= 0.02) return;
+
+      let tx = s.fishX, ty = s.fishY;
+      let ox = 95, oy = -70;
+      if (active.target === 'nares') {
+        tx = s.fishX + 51; ty = s.fishY + 3;
+        ox = 72; oy = 44;
+      } else if (active.target === 'dome' || active.target === 'shield') {
+        tx = s.fishX + 26; ty = s.fishY - 34;
+        ox = -140; oy = -58;
+      } else if (active.target === 'eyes') {
+        tx = s.eyeWorldX; ty = s.eyeWorldY;
+        ox = -135; oy = -55;
+      } else if (active.target === 'siphonophore') {
+        tx = s.siphCenterX; ty = s.siphBaseY;
+        ox = -135; oy = 52;
+      } else if (active.target === 'prey') {
+        tx = s.preyX; ty = s.preyY;
+        ox = 78; oy = 32;
+      } else if (active.target === 'cone') {
+        tx = s.fishX + 28; ty = s.fishY - 115;
+        ox = -145; oy = -20;
+      }
+
+      const lx = Math.max(110, Math.min(w - 130, tx + ox));
+      const ly = Math.max(140, Math.min(h - 140, ty + oy));
+
+      ctx.save();
+      ctx.globalAlpha = fade;
+      // Focus halo ring
+      ctx.strokeStyle = active.accent;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(tx, ty, 15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Leader line
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(lx, ly);
+      ctx.stroke();
+
+      // Pill badge
+      ctx.font = '700 11.5px system-ui, sans-serif';
+      const padX = 10;
+      const tw = ctx.measureText(active.label).width;
+      const bw = tw + padX * 2;
+      const bx = lx - bw * 0.5;
+      const by = ly - 13;
+      ctx.fillStyle = 'rgba(5, 16, 34, 0.9)';
+      ctx.strokeStyle = active.accent;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, 24, 999);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f0f7ff';
+      ctx.fillText(active.label, bx + padX, by + 16);
+      ctx.restore();
+    }
+
+    function drawEmeraldLensInset(s) {
+      if (!xray) return;
+      const r = 78;
+      const cx = w - r - 24;
+      const cy = Math.max(166, h * 0.25);
+
+      ctx.save();
+      // Outer glass frame
+      ctx.fillStyle = 'rgba(3, 14, 32, 0.92)';
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clip inside circular lens
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Left half: Raw 475nm blue glare (low contrast)
+      ctx.fillStyle = '#0c4a6e';
+      ctx.fillRect(cx - r, cy - r, r, r * 2);
+      // Faint washed-out bell & copepod
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(cx - 18, cy - 26, 22, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(cx - 18, cy - 14);
+      ctx.lineTo(cx - 18, cy + 36);
+      ctx.stroke();
+
+      // Right half: Emerald green-filtered view (sharp silhouette contrast!)
+      ctx.fillStyle = '#021b18';
+      ctx.fillRect(cx, cy - r, r, r * 2);
+      // Crisp bright silhouette of siphonophore bell + filament + trapped copepod
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.68)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 18, cy - 26, 22, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx + 18, cy - 14);
+      ctx.lineTo(cx + 18, cy + 36);
+      ctx.stroke();
+      // Sharp glowing copepod silhouette
+      const cg = ctx.createRadialGradient(cx + 18, cy + 16, 2, cx + 18, cy + 16, 18);
+      cg.addColorStop(0, '#ecfdf5');
+      cg.addColorStop(0.5, 'rgba(52, 211, 153, 0.85)');
+      cg.addColorStop(1, 'rgba(52, 211, 153, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(cx + 18, cy + 16, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(cx + 18, cy + 16, 6, 3, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Split divider
+      ctx.strokeStyle = 'rgba(240, 247, 255, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx, cy + r);
+      ctx.stroke();
+
+      // Labels inside circle
+      ctx.font = '700 9.5px system-ui, sans-serif';
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillText('475nm', cx - 50, cy + 54);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.fillText('FILTER', cx + 12, cy + 54);
+      ctx.restore();
+
+      // Ring stroke + header caption
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#cffafe';
+      ctx.font = '700 10.5px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('THROUGH THE EMERALD LENS', cx, cy + r + 16);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    function frame(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (playing && !draggingScrub) {
+        elapsed = (elapsed + dt * speed) % TOTAL_DURATION;
+      }
+
+      const s = computeScene(elapsed);
+      syncHud();
+
+      drawBackdrop(s);
+      drawSiphonophore(s);
+      drawCopepod(s);
+      drawBarreleye(s);
+      drawSpotlightCallouts(s);
+      drawEmeraldLensInset(s);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
   </script>
 </body>
 </html>
