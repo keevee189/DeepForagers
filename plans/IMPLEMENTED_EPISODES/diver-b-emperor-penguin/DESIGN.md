@@ -1,7 +1,7 @@
 # Design Document — Hero Forager B: Emperor Penguin (*Aptenodytes forsteri*)
 
 > **Idea ID:** `diver-b-emperor-penguin`  
-> **Status:** `Approved` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
+> **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Hero Forager Expansion (Polar Avian Deep Diver)  
 > **Interactive Visual Storyboard:** [preview.html](./preview.html)  
 > **Backlog Reference:** [ideas.md — Candidate B](../ideas.md)

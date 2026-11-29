@@ -10,7 +10,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, and **Abyssal Brine Pool**) and platform **Ideas 1–10** and **Idea 13** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
+*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, and **Abyssal Brine Pool**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–10** and **Idea 13** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
 
 ---
 
@@ -57,7 +57,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ## Future Hero Foragers (Diver Expansion Candidates)
 
-Expanding beyond our 4 polar marine-mammal Hero Divers (`whale`, `seal`, `weddell`, `narwhal`) into avian, reptilian, and extreme-depth cetacean breath-hold foragers:
+Expanding beyond our 5 implemented Hero Divers (`whale`, `seal`, `weddell`, `narwhal`, `penguin`) into reptilian and extreme-depth cetacean breath-hold foragers:
 
 ### Hero Diver Candidate A: Leatherback Sea Turtle (*Dermochelys coriacea*) — "Warm-Blooded Reptile of the Twilight Zone" (`0–1,200 m`, `121 atm`) · `[Exploring]`
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-a-leatherback-turtle/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-a-leatherback-turtle/preview.html)
@@ -68,14 +68,6 @@ Expanding beyond our 4 polar marine-mammal Hero Divers (`whale`, `seal`, `weddel
   - **X-Ray (`X`) Showcase**: Glowing red countercurrent heat-exchange loops in the flippers + one-way esophageal papillae ratchet.
   - **Sleep Mode Note**: Models calm shallow pelagic resting rather than a deep seal-style sleep spiral.
 - **Planned Architecture Hook**: Add `'leatherback'` to `DiverSpecies` (`ts/types.ts`) and `DIVER_SPECS` (`ts/divers.ts`), flapping underwater-flight kinematics + X-Ray heat-exchanger/papillae overlay in `ts/render/divers.ts`, and jellyfish/siphonophore prey interactions in `ts/data.ts`.
-
-### Hero Diver Candidate B: Emperor Penguin (*Aptenodytes forsteri*) — "The Micro-Bubble Torpedo" (`0–565 m`, `57 atm`) · `[Approved]`
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-b-emperor-penguin/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-b-emperor-penguin/preview.html)
-- **Foraging & Physiology Highlights**:
-  - **Ice-Shelf Bookend & Micro-Bubble Drag Reduction**: Stands upright on the snow-covered fast-ice shelf, inhales (`45%` air sacs + rigid lungs, `30%` blood, `25%` keel) and compresses plumage air before plunging into the glowing opening; during the `~45 m` ascent, a patrolling **Leopard Seal** swoops in—triggering `2×` micro-bubble boost + champagne-fizz SFX to outrun it and rocket `+2 m` onto the shelf into a belly-toboggan slide.
-  - **Prey & `Sleep Dive` Micro-Naps**: `Typical` (`100–260 m`) hunts **Antarctic Silverfish** & **Krill**; `Deep Record` (`480–565 m`) plunges for **Glacial Squid** & **Lanternfish**; `Sleep Dive` models real **4-second ice-shelf microsleeps** (`z z z` + alert blinks) while a Leopard Seal patrols beneath the ice.
-  - **Avian X-Ray (`X`) & `'vision'` Sense**: Flattened-cornea `'vision'` indicator, depleting dashed **Plumage Air-Coat**, **Compressible Air Sacs + Rigid Lungs**, **Crimson Pectoral Flight Keel**, and **`15 bpm` Bradycardia Heart** (`~12 mmHg` hypoxia tolerance).
-- **Planned Architecture Hook**: Add `'penguin'` to `DiverSpecies` (`ts/types.ts`) and `DIVER_SPECS` (`ts/divers.ts`), wing-propelled flight + ice-shelf plunge/launch + Leopard Seal dodge in `ts/simEngine.ts` & `ts/render/divers.ts`, micro-bubble fizz SFX in `ts/audio.ts`, and a 6-track `3 + 2` centered 5-hero grid in `index.html` / `styles.css`.
 
 ### Hero Diver Candidate C: Cuvier's Beaked Whale (*Ziphius cavirostris*) — "The Silent 3,000-Meter Ghost" (`0–2,992 m`, `300 atm`) · `[Exploring]`
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-c-cuviers-beaked-whale/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-c-cuviers-beaked-whale/preview.html)
