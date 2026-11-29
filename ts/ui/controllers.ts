@@ -186,11 +186,11 @@ export interface DomRefs {
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
   btnGeminiFab: HTMLButtonElement;
-  btnStartAdventure: HTMLButtonElement;
   btnDiveAgain: HTMLButtonElement;
-  btnCloseWelcome: HTMLButtonElement;
+  btnCompleteHome: HTMLButtonElement;
   btnCloseComplete: HTMLButtonElement;
   btnCloseFact: HTMLButtonElement;
+  landingProfileStrip: HTMLElement;
   diverSwitcher: HTMLElement;
   episodeSwitcher: HTMLElement;
   btnDiverReplay: HTMLButtonElement;

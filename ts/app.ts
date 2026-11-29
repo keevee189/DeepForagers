@@ -122,7 +122,6 @@ export class DeepForagersApp {
   private activeExperience: 'divers' | 'episodes' = 'divers';
   private selectedDiver: DiverSpecies = 'whale';
   private selectedMode: DiveMode = 'typical';
-  private selectedEpisode: RareEpisodeId = 'brinicle';
 
   private started = false;
   private paused = false;
@@ -275,7 +274,7 @@ export class DeepForagersApp {
     this.overlays.initGeminiFontSize();
     this._bindEvents();
     this._applyDiverUI('whale');
-    this._syncLaunchCta();
+    this._syncProfileLabels();
     this.overlays.renderFieldGuide('prey');
 
     this._initPwa();
@@ -432,11 +431,11 @@ export class DeepForagersApp {
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
       btnGeminiFab: requireElement<HTMLButtonElement>('btn-gemini-fab'),
-      btnStartAdventure: requireElement<HTMLButtonElement>('btn-start-adventure'),
       btnDiveAgain: requireElement<HTMLButtonElement>('btn-dive-again'),
-      btnCloseWelcome: requireElement<HTMLButtonElement>('btn-close-welcome'),
+      btnCompleteHome: requireElement<HTMLButtonElement>('btn-complete-home'),
       btnCloseComplete: requireElement<HTMLButtonElement>('btn-close-complete'),
       btnCloseFact: requireElement<HTMLButtonElement>('btn-close-fact'),
+      landingProfileStrip: requireElement('landing-profile-strip'),
       diverSwitcher: requireElement('diver-switcher'),
       episodeSwitcher: requireElement('episode-switcher'),
       btnDiverReplay: requireElement<HTMLButtonElement>('btn-diver-replay'),
@@ -607,50 +606,59 @@ export class DeepForagersApp {
       this._markDirty(false);
     });
 
-    const diverButtons = document.querySelectorAll<HTMLButtonElement>('.diver-btn');
-    diverButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const diver = (btn.dataset.diver as DiverSpecies | undefined) ?? 'whale';
-        this.selectedDiver = diver;
-        this._applyDiverUI(diver);
-        if (!this.started) {
-          this.state.diver = diver;
-          this._markDirty(true);
+    const landingTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.landing-tab'));
+    landingTabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        const exp = (tab.dataset.exp as 'divers' | 'episodes' | undefined) ?? 'divers';
+        this._setExperienceTab(exp);
+        this.dom.welcomeOverlay.scrollTop = 0;
+      });
+      tab.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const step = e.key === 'ArrowRight' ? 1 : landingTabs.length - 1;
+          const next = landingTabs[(idx + step) % landingTabs.length];
+          if (next) {
+            const exp = (next.dataset.exp as 'divers' | 'episodes' | undefined) ?? 'divers';
+            this._setExperienceTab(exp);
+            next.focus();
+          }
         }
       });
     });
 
-    const modeButtons = document.querySelectorAll<HTMLButtonElement>('.mode-btn');
-    modeButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = (btn.dataset.mode as DiveMode | undefined) ?? 'typical';
+    const profilePills = document.querySelectorAll<HTMLButtonElement>('.profile-pill');
+    profilePills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const mode = (pill.dataset.mode as DiveMode | undefined) ?? 'typical';
         this.selectedMode = mode;
-        modeButtons.forEach((b) => {
-          b.classList.toggle('active', b.dataset.mode === mode);
-        });
-        this._syncLaunchCta();
+        this._syncProfileLabels();
       });
     });
 
-    const expTabs = document.querySelectorAll<HTMLButtonElement>('.exp-tab');
-    expTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const exp = (tab.dataset.exp as 'divers' | 'episodes' | undefined) ?? 'divers';
-        this._setExperienceTab(exp);
+    const heroCards = document.querySelectorAll<HTMLButtonElement>('.hero-card');
+    heroCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const diver = (card.dataset.diver as DiverSpecies | undefined) ?? 'whale';
+        this.audio.init();
+        this.selectedDiver = diver;
+        this.activeExperience = 'divers';
+        this._applyDiverUI(diver);
+        this._closeExperienceModals();
+        this.started = true;
+        this.startNewTrip(this.selectedMode);
       });
     });
 
-    const episodeCards = document.querySelectorAll<HTMLButtonElement>('.episode-card');
-    episodeCards.forEach((card) => {
+    const miracleCards = document.querySelectorAll<HTMLButtonElement>('.miracle-card');
+    miracleCards.forEach((card) => {
       card.addEventListener('click', () => {
         const ep = (card.dataset.episode as RareEpisodeId | undefined) ?? 'brinicle';
-        this.selectedEpisode = ep;
-        episodeCards.forEach((c) => {
-          const active = c.dataset.episode === ep;
-          c.classList.toggle('active', active);
-          c.setAttribute('aria-pressed', String(active));
-        });
-        this._syncLaunchCta();
+        this.audio.init();
+        this.activeExperience = 'episodes';
+        this._closeExperienceModals();
+        this.started = true;
+        this.startNewTrip(ep);
       });
     });
 
@@ -669,7 +677,6 @@ export class DeepForagersApp {
         const ep = (btn.dataset.episode as RareEpisodeId | undefined) ?? 'brinicle';
         this.audio.init();
         if (this.started && this.state.episode?.kind === ep) return;
-        this.selectedEpisode = ep;
         this._setExperienceTab('episodes');
         this._closeExperienceModals();
         this.started = true;
@@ -685,18 +692,12 @@ export class DeepForagersApp {
       });
     }
 
-    this.dom.btnStartAdventure.addEventListener('click', () => {
-      this.audio.init();
-      this._closeExperienceModals();
-      this.started = true;
-      this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
+    this.dom.btnDiveAgain.addEventListener('click', () => {
+      this._replayCurrentExperience();
     });
 
-    this.dom.btnDiveAgain.addEventListener('click', () => {
-      this.audio.init();
-      this._closeExperienceModals();
-      this.started = true;
-      this.startNewTrip(this.activeExperience === 'episodes' ? this.selectedEpisode : this.selectedMode);
+    this.dom.btnCompleteHome.addEventListener('click', () => {
+      this._returnToLandingHome();
     });
 
     this.dom.btnGeminiFab.addEventListener('click', () => {
@@ -713,25 +714,15 @@ export class DeepForagersApp {
       this.audio.init();
       this._setSettingsOpen(false);
       this._setShortcutsOpen(false);
-      const anyModalOpen =
-        !this.dom.welcomeOverlay.classList.contains('hidden') ||
-        !this.dom.completeOverlay.classList.contains('hidden');
-      if (anyModalOpen) {
+      if (!this.dom.completeOverlay.classList.contains('hidden')) {
         this._closeExperienceModals();
         return;
       }
       if (this.state.phase === 'COMPLETE') {
         this._showCompleteModal();
       } else {
-        this.dom.completeOverlay.classList.add('hidden');
-        this.dom.welcomeOverlay.classList.remove('hidden');
-        this._syncBrandToggleState();
+        this._returnToLandingHome();
       }
-    });
-
-    this.dom.btnCloseWelcome.addEventListener('click', () => this._closeExperienceModals());
-    this.dom.welcomeOverlay.addEventListener('click', (e: MouseEvent) => {
-      if (e.target === this.dom.welcomeOverlay) this._closeExperienceModals();
     });
 
     this.dom.btnCloseComplete.addEventListener('click', () => this._closeExperienceModals());
@@ -945,6 +936,9 @@ export class DeepForagersApp {
     });
 
     window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
+        return;
+      }
       if (e.key === 'Escape') {
         if (!this.dom.settingsPopover.classList.contains('hidden')) {
           this._setSettingsOpen(false);
@@ -952,10 +946,7 @@ export class DeepForagersApp {
           this._setShortcutsOpen(false);
         } else if (this.overlays.isGuideOpen()) {
           this.dom.btnCloseGuide.click();
-        } else if (
-          !this.dom.completeOverlay.classList.contains('hidden') ||
-          !this.dom.welcomeOverlay.classList.contains('hidden')
-        ) {
+        } else if (!this.dom.completeOverlay.classList.contains('hidden')) {
           this._closeExperienceModals();
         } else if (this.overlays.isGeminiOpen()) {
           this.overlays.closeGeminiDrawer(true);
@@ -998,7 +989,6 @@ export class DeepForagersApp {
           this._switchDiver(next.diver);
         } else {
           this.audio.init();
-          this.selectedEpisode = next.episode;
           this._setExperienceTab('episodes');
           this._closeExperienceModals();
           this.started = true;
@@ -1158,50 +1148,36 @@ export class DeepForagersApp {
     this._markDirty(false);
   }
 
-  /** Switches the onboarding/complete modal tab between Polar Divers and Rare Science Episodes. */
+  /** Switches the Landing Page tab between Foraging Heroes and Miracles from the Deep. */
   private _setExperienceTab(exp: 'divers' | 'episodes'): void {
     this.activeExperience = exp;
-    document.querySelectorAll<HTMLButtonElement>('.exp-tab').forEach((tab) => {
+    document.querySelectorAll<HTMLButtonElement>('.landing-tab').forEach((tab) => {
       const isActive = tab.dataset.exp === exp;
       tab.classList.toggle('active', isActive);
       tab.setAttribute('aria-selected', String(isActive));
     });
-    document.querySelectorAll<HTMLElement>('.exp-panel').forEach((panel) => {
+    document.querySelectorAll<HTMLElement>('[data-exp-panel]').forEach((panel) => {
       panel.classList.toggle('hidden', panel.dataset.expPanel !== exp);
     });
-    this._syncLaunchCta();
+    this.dom.landingProfileStrip.classList.toggle('hidden', exp !== 'divers');
   }
 
-  /** Updates the primary launch button label, icon, and accent style to match the selected mode or episode. */
-  private _syncLaunchCta(): void {
-    if (this.activeExperience === 'episodes') {
-      const meta = EPISODE_CATALOG[this.selectedEpisode];
-      const epLabel = `Watch ${meta.shortTitle} Episode`;
-      const epIcon = iconHtml('play');
-
-      this.dom.btnStartAdventure.innerHTML = `<span>${epLabel}</span>${epIcon}`;
-      this.dom.btnStartAdventure.classList.remove('sleep-cta');
-      this.dom.btnStartAdventure.classList.add('episode-cta');
-
-      this.dom.btnDiveAgain.innerHTML = `<span>${epLabel}</span>${epIcon}`;
-      this.dom.btnDiveAgain.classList.remove('sleep-cta');
-      this.dom.btnDiveAgain.classList.add('episode-cta');
-      return;
-    }
-
-    const isSleep = this.selectedMode === 'sleep';
-
-    const startLabel = isSleep ? 'Begin Sleep Dive' : 'Begin Foraging Dive';
-    const againLabel = isSleep ? 'Begin Sleep Dive' : 'Dive Again';
-    const ctaIcon = iconHtml(isSleep ? 'moon' : 'play');
-
-    this.dom.btnStartAdventure.innerHTML = `<span>${startLabel}</span>${ctaIcon}`;
-    this.dom.btnStartAdventure.classList.toggle('sleep-cta', isSleep);
-    this.dom.btnStartAdventure.classList.remove('episode-cta');
-
-    this.dom.btnDiveAgain.innerHTML = `<span>${againLabel}</span>${ctaIcon}`;
-    this.dom.btnDiveAgain.classList.toggle('sleep-cta', isSleep);
-    this.dom.btnDiveAgain.classList.remove('episode-cta');
+  /** Synchronizes the Dive Profile pills and each Foraging Hero card's species-specific launch cue. */
+  private _syncProfileLabels(): void {
+    const mode =
+      this.selectedMode === 'deep' || this.selectedMode === 'sleep' ? this.selectedMode : 'typical';
+    document.querySelectorAll<HTMLButtonElement>('.profile-pill').forEach((pill) => {
+      const isActive = pill.dataset.mode === mode;
+      pill.classList.toggle('active', isActive);
+      pill.setAttribute('aria-pressed', String(isActive));
+    });
+    document.querySelectorAll<HTMLButtonElement>('.hero-card').forEach((card) => {
+      const diver = (card.dataset.diver as DiverSpecies | undefined) ?? 'whale';
+      const labelEl = card.querySelector<HTMLElement>('.hero-launch-label');
+      if (!labelEl) return;
+      labelEl.textContent = `${getDiverSpec(diver).modeLabels[mode]} →`;
+      labelEl.classList.toggle('is-sleep', mode === 'sleep');
+    });
   }
 
   /** Synchronizes the X-Ray button active glow, `aria-pressed`, `aria-label`, and hover tooltip. */
@@ -1239,14 +1215,9 @@ export class DeepForagersApp {
     }
   }
 
-  /** Synchronizes all diver cards, top-bar brand subtitle, depth ruler marker, and mode depth labels for `diver`. */
+  /** Synchronizes top-bar diver pills, brand subtitle, depth ruler marker, and sense labels for `diver`. */
   private _applyDiverUI(diver: DiverSpecies): void {
     const spec = getDiverSpec(diver);
-    document.querySelectorAll<HTMLButtonElement>('.diver-btn').forEach((b) => {
-      const isSelected = b.dataset.diver === diver;
-      b.classList.toggle('active', isSelected);
-      b.setAttribute('aria-pressed', String(isSelected));
-    });
     document.querySelectorAll<HTMLButtonElement>('.diver-seg-btn:not(.episode-seg-btn)').forEach((b) => {
       const isSelected = b.dataset.diver === diver;
       b.classList.toggle('active', isSelected);
@@ -1260,15 +1231,6 @@ export class DeepForagersApp {
       }
     });
     this.dom.btnDiverReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
-    document.querySelectorAll<HTMLButtonElement>('.mode-typical').forEach((b) => {
-      b.textContent = spec.modeLabels.typical;
-    });
-    document.querySelectorAll<HTMLButtonElement>('.mode-deep').forEach((b) => {
-      b.textContent = spec.modeLabels.deep;
-    });
-    document.querySelectorAll<HTMLButtonElement>('.mode-sleep').forEach((b) => {
-      b.textContent = spec.modeLabels.sleep;
-    });
 
     this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
     this.dom.brandTitle.textContent = 'DeepForagers';
@@ -2811,8 +2773,107 @@ export class DeepForagersApp {
     this.completeChimeQuietSec = 0;
     this.dom.appRoot.classList.remove('is-experience-complete');
     this.dom.btnBrand.classList.remove('is-complete-ready');
-    this.dom.btnBrand.setAttribute('aria-label', 'Choose ocean experience');
-    this.dom.btnBrand.title = 'Choose ocean experience';
+    this.dom.btnBrand.setAttribute('aria-label', 'Return to DeepForagers Home');
+    this.dom.btnBrand.title = 'Return to DeepForagers Home';
+  }
+
+  /** Stops active narration/overlays, resets simulation to the calm surface ocean, and opens Landing Home. */
+  private _returnToLandingHome(): void {
+    this.narrator.stop();
+    this.narrator.resetTrip();
+    this.audio.setDucking(false);
+
+    this._setSettingsOpen(false);
+    this._setShortcutsOpen(false);
+    if (this.overlays.isGuideOpen()) {
+      this.overlays.closeFieldGuide();
+    }
+    this.overlays.closeGeminiDrawer(false);
+    this.overlays.closeFactPopup();
+    this.dom.completeOverlay.classList.add('hidden');
+
+    if (this.cinemaMode) {
+      this._setCinemaMode(false);
+    }
+
+    this.overlays.clearPauseOwnership();
+    this.heroInspectLatched = false;
+    this.pausedByHeroHover = false;
+    this._setPaused(false);
+    this._clearBrandCompleteGlow();
+
+    this.clickTrail.clear();
+    this.storyRevertTimer = 0;
+    this.lastMainStory = null;
+    this.canvas.classList.remove('can-click');
+
+    this.started = false;
+    const s = this.state;
+    const spec = getDiverSpec(s.diver);
+    s.phase = 'IDLE';
+    s.phaseTimer = 0;
+    s.episode = null;
+    s.cameraX = 0;
+    s.cameraDepth = 0;
+    s.seafloorDepth = null;
+    s.bathymetry = null;
+    s.foragingStops = [];
+    s.currentStopIndex = 0;
+    s.caughtPreyThisTrip = [];
+    s.diveTraceDepths = [];
+    s.repositionWaypoint = null;
+    s.isSleepDive = false;
+    s.sleepDepth = 0;
+    s.prey = null;
+    s.creatures = [];
+    s.sonarWaves = [];
+    s.particles = [];
+    s.popups = [];
+    s.activeSpotlight = null;
+    s.hoveredTarget = null;
+    s.heroInspectZoom = 1;
+    s.diveElapsedMinutes = 0;
+    s.sonarTimer = 0;
+    s.sonarLabel = 'Quiet';
+
+    s.whale = {
+      x: this.renderer.width * 0.5,
+      depth: 4,
+      angle: 0,
+      facing: 1,
+      scale: spec.baseScale,
+      swimFreq: spec.kinematics.initialState.swimFreq,
+      swimPhase: 0,
+      glideFactor: 0,
+      flukeEffortPct: 100,
+      jawOpen: 0,
+      upsideDown: false,
+      spermacetiCool: 0,
+      vasoconstriction: 0,
+      whiskerGlow: 0,
+      spleenContraction: 0,
+      trillGlow: 0,
+      tuskPulse: 0.3,
+      sleepHemisphere: 'left',
+      lungVolume: 1.0,
+      heartPhase: 0,
+      sonarFlash: 0,
+      oxygen: 100,
+      bpm: spec.kinematics.initialState.bpm,
+    };
+
+    resetSimRuntime(this.simRuntime, this.tripNumber, Math.random);
+    this.hud.resetTripProgress();
+    this.hud.resetStoryArchive();
+    this._syncTopSwitcher(null);
+
+    this.dom.appRoot.classList.add('is-onboarding');
+    this.dom.welcomeOverlay.classList.remove('hidden');
+    this.dom.welcomeOverlay.scrollTop = 0;
+    this._setExperienceTab(this.activeExperience);
+    this._syncProfileLabels();
+    this._syncBrandToggleState();
+    this._markDirty(true);
   }
 
   /** Transitions to `COMPLETE` without blocking the scene, lighting up `#btn-brand` to invite the next choice. */
@@ -2879,6 +2940,9 @@ export class DeepForagersApp {
                     ? '165 PSU • Methane Rim'
                     : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
+      this.dom.btnDiveAgain.innerHTML = `<span>Replay Episode</span>${iconHtml('play')}`;
+      this.dom.btnDiveAgain.classList.remove('sleep-cta');
+      this.dom.btnDiveAgain.classList.add('episode-cta');
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();
       return;
@@ -2894,6 +2958,9 @@ export class DeepForagersApp {
       });
       this.dom.sumDepth.textContent = `${s.sleepDepth} m`;
       this.dom.sumPrey.textContent = spec.story.sleepMission.completePreyLabel;
+      this.dom.btnDiveAgain.innerHTML = `<span>Replay Sleep Dive</span>${iconHtml('moon')}`;
+      this.dom.btnDiveAgain.classList.add('sleep-cta');
+      this.dom.btnDiveAgain.classList.remove('episode-cta');
     } else {
       this.dom.completeHero.innerHTML = `${diverSilhouetteSvg(s.diver, 'welcome-svg')} ${iconHtml(isDeep ? 'trophy' : 'sparkles', 'complete-badge-icon')}`;
       this.dom.completeTitle.textContent = spec.story.complete.huntTitle({
@@ -2912,6 +2979,8 @@ export class DeepForagersApp {
 
       this.dom.sumDepth.textContent = `${maxDepth.toLocaleString()} m`;
       this.dom.sumPrey.innerHTML = `${caughtEmojis}<br><span style="font-size:0.78rem;opacity:0.9">${caught.length} caught</span>`;
+      this.dom.btnDiveAgain.innerHTML = `<span>Replay Dive</span>${iconHtml('play')}`;
+      this.dom.btnDiveAgain.classList.remove('sleep-cta', 'episode-cta');
     }
     this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
 

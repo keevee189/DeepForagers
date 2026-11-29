@@ -12,7 +12,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=48" />
+  <link rel="stylesheet" href="styles.css?v=50" />
 </head>
 <body>
   <div id="app" class="is-onboarding">
@@ -47,11 +47,14 @@
     <!-- Top Bar: Brand + Diver Switcher | Ocean Zone Pill | Controls -->
     <header class="top-bar">
       <div class="brand-cluster">
-        <button type="button" class="brand" id="btn-brand" aria-label="Choose ocean experience" aria-expanded="true" title="Toggle experience chooser">
+        <button type="button" class="brand" id="btn-brand" aria-label="Return to DeepForagers Home" aria-expanded="false" title="Return to DeepForagers Home">
           <span class="brand-icon" id="brand-icon" aria-hidden="true"></span>
           <span class="brand-copy">
             <span class="brand-title" id="brand-title">DeepForagers</span>
-            <span class="subtitle" id="brand-subtitle">Bull Sperm Whale • Southern Ocean</span>
+            <span class="brand-subtitle-slot">
+              <span class="subtitle" id="brand-subtitle">Bull Sperm Whale • Southern Ocean</span>
+              <span class="brand-home-cue" aria-hidden="true">← Return Home</span>
+            </span>
           </span>
         </button>
 
@@ -495,159 +498,165 @@
       </div>
     </section>
 
-    <!-- Cinematic Onboarding Overlay (Live Polar Ocean visible above) -->
-    <div class="overlay overlay-welcome" id="welcome-overlay">
-      <div class="welcome-card welcome-dock">
-        <button type="button" class="close-btn" id="btn-close-welcome" aria-label="Close experience chooser">
-          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-        <div class="welcome-header-row">
-          <div>
-            <div class="welcome-eyebrow">POLAR OCEANS • ICE SHELVES TO ABYSSAL VENTS</div>
-            <h2>DeepForagers — Polar Ocean Explorer</h2>
+    <!-- Full-Viewport Translucent Landing Page (Live Polar Ocean breathes behind glass) -->
+    <main class="overlay overlay-welcome landing-overlay" id="welcome-overlay" aria-label="DeepForagers Home">
+      <div class="landing-shell">
+        <section class="landing-hero">
+          <div class="hero-eyebrow">EXPLORE THE HIDDEN UNDERWORLD</div>
+          <div class="hero-title-row">
+            <h1 class="hero-title">DeepForagers</h1>
+            <div class="hero-silhouettes" aria-hidden="true">
+              <svg viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+              <span class="hero-divider"></span>
+              <svg viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+            </div>
           </div>
-          <div class="welcome-silhouettes" aria-hidden="true">
-            <svg class="welcome-svg" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
-            <span class="welcome-divider"></span>
-            <svg class="welcome-svg" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
-          </div>
-        </div>
-        <p class="welcome-desc" id="welcome-desc">
-          Explore extraordinary life beneath Polar sea ice—follow deep-diving marine mammals with live X-Ray physiology, or watch rare natural ocean phenomena from freezing brinicles to <strong>380°C</strong> deep volcanic vents.
-        </p>
+          <p class="hero-copy">
+            Beneath miles of polar ice and pitch-black abyss lies Earth’s most extraordinary hidden frontier—a crushing underworld where sunlight vanishes, yet life thrives against every law of the surface. Here, air-breathing giants collapse their lungs to hunt two kilometers down, while underwater lakes of hypersaline brine and <strong>380°C</strong> volcanic chimneys power alien ecosystems without a single ray of sun. DeepForagers brings these rarely seen miracles to life through authentic marine physics, real animal kinematics, and interactive X-Ray physiology. Step into the currents to follow nature’s ultimate deep-sea hunters or witness breathtaking phenomena unfolding on the ocean floor. Choose a <strong>Foraging Hero</strong> or a <strong>Miracle from the Deep</strong> below to begin your expedition.
+          </p>
+        </section>
 
-        <div class="exp-tabs" role="tablist" aria-label="Choose ocean experience">
-          <button type="button" class="exp-tab active" data-exp="divers" role="tab" aria-selected="true">
-            <span>🐋 Polar Deep Divers</span>
-          </button>
-          <button type="button" class="exp-tab" data-exp="episodes" role="tab" aria-selected="false">
-            <span>🌋 Rare Ocean Episodes</span>
-            <span class="exp-badge">NEW</span>
-          </button>
-        </div>
+        <section class="landing-stage" aria-label="Experience Gallery">
+          <div class="stage-header">
+            <div class="landing-tabs" role="tablist" aria-label="Experience categories">
+              <button type="button" class="landing-tab active" id="tab-heroes" data-exp="divers" role="tab" aria-selected="true" aria-controls="panel-heroes">
+                <span>🐋 Foraging Heroes</span>
+                <span class="tab-count">4</span>
+              </button>
+              <button type="button" class="landing-tab" id="tab-miracles" data-exp="episodes" role="tab" aria-selected="false" aria-controls="panel-miracles">
+                <span>🌋 Miracles from the Deep</span>
+                <span class="tab-count">7</span>
+              </button>
+            </div>
 
-        <div class="exp-panel" data-exp-panel="divers">
-          <div class="mode-picker">
-            <span class="mode-label">Choose Your Diver</span>
-            <div class="diver-buttons" role="group" aria-label="Diver species">
-              <button type="button" class="diver-btn active" data-diver="whale" aria-pressed="true">
-                <span class="diver-badge" aria-hidden="true">Selected</span>
-                <span class="diver-silhouette" aria-hidden="true">
-                  <svg class="diver-svg-lg" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
-                </span>
-                <span class="diver-name">Bull Sperm Whale</span>
-                <span class="diver-sub">230 dB Sonar • Squids to 2,150 m</span>
-              </button>
-              <button type="button" class="diver-btn" data-diver="seal" aria-pressed="false">
-                <span class="diver-badge" aria-hidden="true">Selected</span>
-                <span class="diver-silhouette" aria-hidden="true">
-                  <svg class="diver-svg-lg" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
-                </span>
-                <span class="diver-name">Bull Elephant Seal</span>
-                <span class="diver-sub">Whiskers • Deep Dives to 2,388 m</span>
-              </button>
-              <button type="button" class="diver-btn" data-diver="weddell" aria-pressed="false">
-                <span class="diver-badge" aria-hidden="true">Selected</span>
-                <span class="diver-silhouette" aria-hidden="true">
-                  <svg class="diver-svg-lg" viewBox="0 0 40 22" fill="currentColor"><path d="M34.8 8.4c1.3.1 2.4.9 2.5 2.1.1 1.2-.8 2.1-2.2 2.4-1.4.3-2.6.5-4.3 1.2-2.7 1.1-6.2 1.9-10.2 1.8-3.6-.1-7-.9-9.8-2.1-1.8.8-4.2 2-6.5 2.3-.7.1-1.2-.5-.8-1.1 1-1.4 2.1-2.5 3-3.2-1.1-.7-2.4-1.7-3.4-2.9-.4-.6.1-1.2.8-1.1 2.2.4 4.6 1.3 6.5 2 2.9-1.5 6.6-2.5 11.1-2.4 4.3.1 7.6 1.1 9.9 1.6 1.1-.5 2.2-.7 3.4-.6z"/></svg>
-                </span>
-                <span class="diver-name">Weddell Seal</span>
-                <span class="diver-sub">Antarctic Fast Ice • Spleen Turbo • 723 m</span>
-              </button>
-              <button type="button" class="diver-btn" data-diver="narwhal" aria-pressed="false">
-                <span class="diver-badge" aria-hidden="true">Selected</span>
-                <span class="diver-silhouette" aria-hidden="true">
-                  <svg class="diver-svg-lg" viewBox="0 0 50 22" fill="currentColor"><path d="M34.5 9.8L49 8.7l-14.2 2.4c-.9 2-2.9 3.3-5.8 3.9-3.6.7-7.8.7-11.5-.6-2.4-.8-4.5-1.9-6.6-1.4-2.1 1.4-4.7 3.2-7 3.8-.7.2-1.2-.5-.8-1.1 1.1-1.7 2.4-3.3 3.4-4.4-1.1-1-2.5-2.4-3.5-4.1-.4-.6.2-1.3.9-1.1 2.2.7 4.7 2.2 6.8 3.5 2.5-1.6 6-3 10.4-3.2 4.4-.2 7.8.8 10.1 1.9 1.6.8 2.8 1 3.3 1.5z"/></svg>
-                </span>
-                <span class="diver-name">Arctic Narwhal</span>
-                <span class="diver-sub">Arctic Ice • 5° Laser Sonar • 1,800 m</span>
-              </button>
+            <div class="profile-strip" id="landing-profile-strip" role="group" aria-label="Dive profile">
+              <span class="profile-label">Dive Profile</span>
+              <button type="button" class="profile-pill active" data-mode="typical" aria-pressed="true">Typical Dive</button>
+              <button type="button" class="profile-pill" data-mode="deep" aria-pressed="false">Deep / Colossal</button>
+              <button type="button" class="profile-pill" data-mode="sleep" aria-pressed="false">Sleep Dive</button>
             </div>
           </div>
 
-          <div class="mode-picker">
-            <span class="mode-label">Choose Dive Profile</span>
-            <div class="mode-buttons" role="group" aria-label="Dive mode">
-              <button class="mode-btn mode-typical active" data-mode="typical">Typical Dive (500–1000m)</button>
-              <button class="mode-btn mode-deep" data-mode="deep">Colossal Squid (1050–2150m)</button>
-              <button class="mode-btn mode-sleep" data-mode="sleep">Sleep Dive</button>
-            </div>
-          </div>
-        </div>
+          <!-- Tab 1: Foraging Heroes (1-Click Launch) -->
+          <div class="card-grid heroes-grid" id="panel-heroes" data-exp-panel="divers" role="tabpanel" aria-labelledby="tab-heroes">
+            <button type="button" class="exp-card hero-card" data-diver="whale">
+              <div class="card-top">
+                <span class="card-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+                </span>
+                <span class="card-pill">2,150 m • 230 dB Sonar</span>
+              </div>
+              <strong class="card-title">Bull Sperm Whale</strong>
+              <span class="card-desc">Plunges into the midnight zone with the loudest biological sonar on Earth, battling giant and colossal squid in pitch darkness.</span>
+              <div class="card-footer">
+                <span class="card-tag">X-Ray Lungs &amp; Spermaceti</span>
+                <span class="card-launch hero-launch-label">Typical Dive (500–1000m) →</span>
+              </div>
+            </button>
 
-        <div class="exp-panel hidden" data-exp-panel="episodes">
-          <div class="mode-picker">
-            <span class="mode-label">Choose a Rare Science Episode (~90s)</span>
-            <div class="episode-grid" role="group" aria-label="Rare ocean episodes">
-              <button type="button" class="episode-card active" data-episode="brinicle" aria-pressed="true">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🧊</span>
-                  <span class="ep-pill">0–85 m • ~90 s</span>
-                </div>
-                <strong class="ep-title">The Antarctic Brinicle</strong>
-                <span class="ep-sub">Super-cold -6.2°C brine sinks and flash-freezes an underwater icicle &amp; seabed frost web!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="hydrothermal" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🌋</span>
-                  <span class="ep-pill">2,400 m • 241 atm</span>
-                </div>
-                <strong class="ep-title">Black Smokers &amp; Yeti Crabs</strong>
-                <span class="ep-sub">380°C volcanic water can’t boil under crushing pressure—Yeti Crabs farm bacteria with zero sun!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="whalefall" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🦴</span>
-                  <span class="ep-pill">0→2,200 m • 5-Yr Reef</span>
-                </div>
-                <strong class="ep-title">Abyssal Whale Fall</strong>
-                <span class="ep-sub">Surface pod vigil to a 5-year abyssal reef—sharks, hagfish, crimson Osedax bone-worms &amp; sulfide mats!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="dvm" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🌌</span>
-                  <span class="ep-pill">580→38 m • ~100 s</span>
-                </div>
-                <strong class="ep-title">The Great Vertical Migration</strong>
-                <span class="ep-sub">Surface predators snooze while Earth’s largest living wave rises under starlight—fooling sonar into a Phantom Seafloor!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="bubble_net" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🫧</span>
-                  <span class="ep-pill">0–60 m • ~90 s</span>
-                </div>
-                <strong class="ep-title">Humpback Bubble-Net Feeding</strong>
-                <span class="ep-sub">Three cooperating humpbacks weave an expanding Boyle’s-Law bubble cage and fire a 120 dB trumpet call before the lead giant lunges skyward, submerges, and filters 15,000 gallons through keratin baleen!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="orca_wave_wash" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🌊</span>
-                  <span class="ep-pill">0–40 m • Aerial</span>
-                </div>
-                <strong class="ep-title">Antarctic Orca Wave-Washing</strong>
-                <span class="ep-sub">Seen from a ~75° drone view: four Type B1 orcas swim abreast to merge bow wakes into a wash wave—cracking an ice floe smaller over 2–3 passes until a Weddell seal escapes!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="brine_pool" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🧪</span>
-                  <span class="ep-pill">1,800 m • 165 PSU</span>
-                </div>
-                <strong class="ep-title">Abyssal Brine Pool — Underwater Lake</strong>
-                <span class="ep-sub">Warm 12°C hypersaline brine sinks beneath cold 2.2°C seawater to form a mirror-smooth underwater lake—where carcasses bounce, cutthroat eels recoil, and methane mussels thrive on the rim!</span>
-              </button>
-            </div>
-          </div>
-        </div>
+            <button type="button" class="exp-card hero-card" data-diver="seal">
+              <div class="card-top">
+                <span class="card-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+                </span>
+                <span class="card-pill">2,388 m • Whisker Radar</span>
+              </div>
+              <strong class="card-title">Bull Elephant Seal</strong>
+              <span class="card-desc">Exhales before diving to sink effortlessly, tracks prey wakes with hydrodynamic whiskers, and even naps in upside-down REM spirals.</span>
+              <div class="card-footer">
+                <span class="card-tag">Extreme Bradycardia (6 bpm)</span>
+                <span class="card-launch hero-launch-label">Typical Hunt (400–1000m) →</span>
+              </div>
+            </button>
 
-        <button id="btn-start-adventure" class="start-btn">
-          <span>Begin Foraging Dive</span>
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
-        </button>
+            <button type="button" class="exp-card hero-card" data-diver="weddell">
+              <div class="card-top">
+                <span class="card-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 40 22" fill="currentColor"><path d="M34.8 8.4c1.3.1 2.4.9 2.5 2.1.1 1.2-.8 2.1-2.2 2.4-1.4.3-2.6.5-4.3 1.2-2.7 1.1-6.2 1.9-10.2 1.8-3.6-.1-7-.9-9.8-2.1-1.8.8-4.2 2-6.5 2.3-.7.1-1.2-.5-.8-1.1 1-1.4 2.1-2.5 3-3.2-1.1-.7-2.4-1.7-3.4-2.9-.4-.6.1-1.2.8-1.1 2.2.4 4.6 1.3 6.5 2 2.9-1.5 6.6-2.5 11.1-2.4 4.3.1 7.6 1.1 9.9 1.6 1.1-.5 2.2-.7 3.4-.6z"/></svg>
+                </span>
+                <span class="card-pill">723 m • Fast-Ice Specialist</span>
+              </div>
+              <strong class="card-title">Weddell Seal</strong>
+              <span class="card-desc">Fires sci-fi downward laser trills beneath thick Antarctic fast ice and squeezes a turbo-charged spleen full of oxygen-rich blood.</span>
+              <div class="card-footer">
+                <span class="card-tag">Spleen Oxygen Boost</span>
+                <span class="card-launch hero-launch-label">Under-Ice Hunt (120–460m) →</span>
+              </div>
+            </button>
+
+            <button type="button" class="exp-card hero-card" data-diver="narwhal">
+              <div class="card-top">
+                <span class="card-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 50 22" fill="currentColor"><path d="M34.5 9.8L49 8.7l-14.2 2.4c-.9 2-2.9 3.3-5.8 3.9-3.6.7-7.8.7-11.5-.6-2.4-.8-4.5-1.9-6.6-1.4-2.1 1.4-4.7 3.2-7 3.8-.7.2-1.2-.5-.8-1.1 1.1-1.7 2.4-3.3 3.4-4.4-1.1-1-2.5-2.4-3.5-4.1-.4-.6.2-1.3.9-1.1 2.2.7 4.7 2.2 6.8 3.5 2.5-1.6 6-3 10.4-3.2 4.4-.2 7.8.8 10.1 1.9 1.6.8 2.8 1 3.3 1.5z"/></svg>
+                </span>
+                <span class="card-pill">1,800 m • 5° Laser Sonar</span>
+              </div>
+              <strong class="card-title">Arctic Narwhal</strong>
+              <span class="card-desc">Navigates narrow Arctic pack-ice leads with a 10-million-nerve sensory tusk, vacuum-suction feeding, and half-brain sleep.</span>
+              <div class="card-footer">
+                <span class="card-tag">Unihemispheric Sleep</span>
+                <span class="card-launch hero-launch-label">Arctic Under-Ice (120–920m) →</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Tab 2: Miracles from the Deep (1-Click Launch) -->
+          <div class="card-grid hidden" id="panel-miracles" data-exp-panel="episodes" role="tabpanel" aria-labelledby="tab-miracles">
+            <button type="button" class="exp-card miracle-card" data-episode="brinicle">
+              <div class="card-top"><span class="card-emblem" aria-hidden="true">🧊</span><span class="card-pill">0–85 m • ~90 s</span></div>
+              <strong class="card-title">The Antarctic Brinicle</strong>
+              <span class="card-desc">Super-cold -6.2°C rejected sea-ice brine sinks and flash-freezes a hollow underwater icicle and spreading seabed frost web.</span>
+              <div class="card-footer"><span class="card-tag">4 Chapters • Freezing Physics</span><span class="card-launch">Watch →</span></div>
+            </button>
+
+            <button type="button" class="exp-card miracle-card" data-episode="hydrothermal">
+              <div class="card-top"><span class="card-emblem" aria-hidden="true">🌋</span><span class="card-pill">2,400 m • 241 atm</span></div>
+              <strong class="card-title">Black Smokers &amp; Yeti Crabs</strong>
+              <span class="card-desc">Under crushing pressure, 380°C volcanic water cannot boil—powering Yeti Crab bacterial farms with zero sunlight.</span>
+              <div class="card-footer"><span class="card-tag">4 Chapters • Chemosynthesis</span><span class="card-launch">Watch →</span></div>
+            </button>
+
+            <button type="button" class="exp-card miracle-card" data-episode="whalefall">
+              <div class="card-top"><span class="card-emblem" aria-hidden="true">🦴</span><span class="card-pill">0→2,200 m • 5-Yr Reef</span></div>
+              <strong class="card-title">Abyssal Whale Fall</strong>
+              <span class="card-desc">From a pod’s surface vigil to a 50-year deep-sea oasis feeding sleeper sharks, hagfish, and bone-eating Osedax worms.</span>
+              <div class="card-footer"><span class="card-tag">4 Chapters • Ecological Succession</span><span class="card-launch">Watch →</span></div>
+            </button>
+
+            <button type="button" class="exp-card miracle-card" data-episode="dvm">
+              <div class="card-top"><span class="card-emblem" aria-hidden="true">🌌</span><span class="card-pill">580→38 m • ~100 s</span></div>
+              <strong class="card-title">The Great Vertical Migration</strong>
+              <span class="card-desc">Earth’s largest living wave rises under twilight stars—fooling ship sonar into seeing a false Phantom Seafloor.</span>
+              <div class="card-footer"><span class="card-tag">4 Chapters • Bioluminescence</span><span class="card-launch">Watch →</span></div>
+            </button>
+
+            <button type="button" class="exp-card miracle-card" data-episode="bubble_net">
+              <div class="card-top"><span class="card-emblem" aria-hidden="true">🫧</span><span class="card-pill">0–60 m • ~90 s</span></div>
+              <strong class="card-title">Humpback Bubble-Net Feeding</strong>
+              <span class="card-desc">Cooperating humpbacks weave an expanding Boyle’s-Law bubble cage, fire a 120 dB trumpet call, and filter 15,000 gallons through baleen.</span>
+              <div class="card-footer"><span class="card-tag">4 Chapters • X-Ray Baleen</span><span class="card-launch">Watch →</span></div>
+            </button>
+
+            <button type="button" class="exp-card miracle-card" data-episode="orca_wave_wash">
+              <div class="card-top"><span class="card-emblem" aria-hidden="true">🌊</span><span class="card-pill">0–40 m • Aerial</span></div>
+              <strong class="card-title">Antarctic Orca Wave-Washing</strong>
+              <span class="card-desc">From a ~75° drone view, four Type B1 orcas merge bow wakes into one giant wash wave—cracking an ice floe across 2–3 passes.</span>
+              <div class="card-footer"><span class="card-tag">4 Chapters • Kelvin Wakes</span><span class="card-launch">Watch →</span></div>
+            </button>
+
+            <button type="button" class="exp-card miracle-card" data-episode="brine_pool">
+              <div class="card-top"><span class="card-emblem" aria-hidden="true">🧪</span><span class="card-pill">1,800 m • 165 PSU</span></div>
+              <strong class="card-title">Abyssal Brine Pool</strong>
+              <span class="card-desc">Warm 12°C hypersaline brine sinks beneath cold 2.2°C seawater to form a mirror-smooth underwater lake rimmed by methane mussels.</span>
+              <div class="card-footer"><span class="card-tag">4 Chapters • Two-Liquid Frontier</span><span class="card-launch">Watch →</span></div>
+            </button>
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
 
-    <!-- Trip Complete Celebration Modal -->
-    <div class="overlay hidden" id="complete-overlay">
+    <!-- Streamlined Expedition Complete Celebration Modal -->
+    <div class="overlay hidden" id="complete-overlay" role="dialog" aria-modal="true" aria-labelledby="complete-title">
       <div class="welcome-card complete-card">
         <button type="button" class="close-btn" id="btn-close-complete" aria-label="Close expedition summary">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -672,133 +681,15 @@
           </div>
         </div>
 
-        <div class="exp-tabs compact-exp-tabs" role="tablist" aria-label="Choose next ocean experience">
-          <button type="button" class="exp-tab active" data-exp="divers" role="tab" aria-selected="true">
-            <span>🐋 Polar Divers</span>
+        <div class="complete-actions">
+          <button type="button" id="btn-dive-again" class="start-btn">
+            <span>Replay Expedition</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
           </button>
-          <button type="button" class="exp-tab" data-exp="episodes" role="tab" aria-selected="false">
-            <span>🌋 Rare Episodes</span>
-            <span class="exp-badge">NEW</span>
+          <button type="button" id="btn-complete-home" class="complete-home-btn">
+            Explore All Experiences
           </button>
         </div>
-
-        <div class="exp-panel" data-exp-panel="divers">
-          <div class="mode-picker">
-            <span class="mode-label">Next Diver</span>
-            <div class="diver-buttons compact-diver-buttons" role="group" aria-label="Next diver">
-              <button type="button" class="diver-btn active" data-diver="whale" aria-pressed="true">
-                <span class="diver-badge" aria-hidden="true">Selected</span>
-                <span class="diver-silhouette" aria-hidden="true">
-                  <svg class="diver-svg-md" viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
-                </span>
-                <span class="diver-name">Bull Sperm Whale</span>
-                <span class="diver-sub">230 dB Sonar • To 2,150 m</span>
-              </button>
-              <button type="button" class="diver-btn" data-diver="seal" aria-pressed="false">
-                <span class="diver-badge" aria-hidden="true">Selected</span>
-                <span class="diver-silhouette" aria-hidden="true">
-                  <svg class="diver-svg-md" viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
-                </span>
-                <span class="diver-name">Bull Elephant Seal</span>
-                <span class="diver-sub">Whiskers • To 2,388 m</span>
-              </button>
-              <button type="button" class="diver-btn" data-diver="weddell" aria-pressed="false">
-                <span class="diver-badge" aria-hidden="true">Selected</span>
-                <span class="diver-silhouette" aria-hidden="true">
-                  <svg class="diver-svg-md" viewBox="0 0 40 22" fill="currentColor"><path d="M34.8 8.4c1.3.1 2.4.9 2.5 2.1.1 1.2-.8 2.1-2.2 2.4-1.4.3-2.6.5-4.3 1.2-2.7 1.1-6.2 1.9-10.2 1.8-3.6-.1-7-.9-9.8-2.1-1.8.8-4.2 2-6.5 2.3-.7.1-1.2-.5-.8-1.1 1-1.4 2.1-2.5 3-3.2-1.1-.7-2.4-1.7-3.4-2.9-.4-.6.1-1.2.8-1.1 2.2.4 4.6 1.3 6.5 2 2.9-1.5 6.6-2.5 11.1-2.4 4.3.1 7.6 1.1 9.9 1.6 1.1-.5 2.2-.7 3.4-.6z"/></svg>
-                </span>
-                <span class="diver-name">Weddell Seal</span>
-                <span class="diver-sub">Antarctic • To 723 m</span>
-              </button>
-              <button type="button" class="diver-btn" data-diver="narwhal" aria-pressed="false">
-                <span class="diver-badge" aria-hidden="true">Selected</span>
-                <span class="diver-silhouette" aria-hidden="true">
-                  <svg class="diver-svg-md" viewBox="0 0 50 22" fill="currentColor"><path d="M34.5 9.8L49 8.7l-14.2 2.4c-.9 2-2.9 3.3-5.8 3.9-3.6.7-7.8.7-11.5-.6-2.4-.8-4.5-1.9-6.6-1.4-2.1 1.4-4.7 3.2-7 3.8-.7.2-1.2-.5-.8-1.1 1.1-1.7 2.4-3.3 3.4-4.4-1.1-1-2.5-2.4-3.5-4.1-.4-.6.2-1.3.9-1.1 2.2.7 4.7 2.2 6.8 3.5 2.5-1.6 6-3 10.4-3.2 4.4-.2 7.8.8 10.1 1.9 1.6.8 2.8 1 3.3 1.5z"/></svg>
-                </span>
-                <span class="diver-name">Arctic Narwhal</span>
-                <span class="diver-sub">Arctic • To 1,800 m</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="mode-picker">
-            <span class="mode-label">Next Dive Profile</span>
-            <div class="mode-buttons" id="complete-mode-buttons">
-              <button class="mode-btn mode-typical active" data-mode="typical">Typical (500–1000m)</button>
-              <button class="mode-btn mode-deep" data-mode="deep">Colossal Squid (1050–2150m)</button>
-              <button class="mode-btn mode-sleep" data-mode="sleep">Sleep Dive</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="exp-panel hidden" data-exp-panel="episodes">
-          <div class="mode-picker">
-            <span class="mode-label">Launch a Rare Ocean Episode (~90s)</span>
-            <div class="episode-grid" role="group" aria-label="Rare ocean episodes">
-              <button type="button" class="episode-card active" data-episode="brinicle" aria-pressed="true">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🧊</span>
-                  <span class="ep-pill">0–85 m • ~90 s</span>
-                </div>
-                <strong class="ep-title">The Antarctic Brinicle</strong>
-                <span class="ep-sub">Super-cold -6.2°C brine sinks and flash-freezes an underwater icicle &amp; seabed frost web!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="hydrothermal" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🌋</span>
-                  <span class="ep-pill">2,400 m • 241 atm</span>
-                </div>
-                <strong class="ep-title">Black Smokers &amp; Yeti Crabs</strong>
-                <span class="ep-sub">380°C volcanic water can’t boil under crushing pressure—Yeti Crabs farm bacteria with zero sun!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="whalefall" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🦴</span>
-                  <span class="ep-pill">0→2,200 m • 5-Yr Reef</span>
-                </div>
-                <strong class="ep-title">Abyssal Whale Fall</strong>
-                <span class="ep-sub">Surface pod vigil to a 5-year abyssal reef—sharks, hagfish, crimson Osedax bone-worms &amp; sulfide mats!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="dvm" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🌌</span>
-                  <span class="ep-pill">580→38 m • ~100 s</span>
-                </div>
-                <strong class="ep-title">The Great Vertical Migration</strong>
-                <span class="ep-sub">Surface predators snooze while Earth’s largest living wave rises under starlight—fooling sonar into a Phantom Seafloor!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="bubble_net" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🫧</span>
-                  <span class="ep-pill">0–60 m • ~90 s</span>
-                </div>
-                <strong class="ep-title">Humpback Bubble-Net Feeding</strong>
-                <span class="ep-sub">Three cooperating humpbacks weave an expanding Boyle’s-Law bubble cage and fire a 120 dB trumpet call before the lead giant lunges skyward, submerges, and filters 15,000 gallons through keratin baleen!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="orca_wave_wash" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🌊</span>
-                  <span class="ep-pill">0–40 m • Aerial</span>
-                </div>
-                <strong class="ep-title">Antarctic Orca Wave-Washing</strong>
-                <span class="ep-sub">Seen from a ~75° drone view: four Type B1 orcas swim abreast to merge bow wakes into a wash wave—cracking an ice floe smaller over 2–3 passes until a Weddell seal escapes!</span>
-              </button>
-              <button type="button" class="episode-card" data-episode="brine_pool" aria-pressed="false">
-                <div class="ep-top">
-                  <span class="ep-emoji" aria-hidden="true">🧪</span>
-                  <span class="ep-pill">1,800 m • 165 PSU</span>
-                </div>
-                <strong class="ep-title">Abyssal Brine Pool — Underwater Lake</strong>
-                <span class="ep-sub">Warm 12°C hypersaline brine sinks beneath cold 2.2°C seawater to form a mirror-smooth underwater lake—where carcasses bounce, cutthroat eels recoil, and methane mussels thrive on the rim!</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <button id="btn-dive-again" class="start-btn">
-          <span>Dive Again</span>
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
-        </button>
       </div>
     </div>
 
@@ -971,6 +862,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/app.js?v=71"></script>
+  <script type="module" src="dist/app.js?v=72"></script>
 </body>
 </html>
