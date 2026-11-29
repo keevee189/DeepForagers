@@ -450,6 +450,34 @@
       border-color: var(--cyan);
     }
 
+    .brand-home-btn.is-complete-ready {
+      border-color: rgba(245, 185, 66, 0.85);
+      box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.25), 0 0 24px rgba(245, 185, 66, 0.35);
+    }
+
+    .brand-home-btn.is-complete-ready .brand-sub {
+      color: var(--amber);
+    }
+
+    .complete-close-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+
+    .complete-close-btn:hover {
+      color: var(--text);
+      border-color: var(--glass-border-hover);
+    }
+
     .brand-title {
       font-family: var(--font-display);
       font-weight: 700;
@@ -535,6 +563,7 @@
     .complete-modal-backdrop.hidden { display: none; }
 
     .complete-modal {
+      position: relative;
       width: min(94vw, 480px);
       background: var(--glass-bg-modal);
       border: 1px solid var(--glass-border-hover);
@@ -606,6 +635,19 @@
       .card-grid, .card-grid.heroes-grid { grid-template-columns: 1fr; }
       .hero-silhouettes { display: none; }
       .landing-tab { padding: 8px 13px; font-size: 0.86rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .landing-overlay,
+      .exp-card,
+      .card-launch,
+      .brand-home-btn {
+        transition: none;
+      }
+      .exp-card:hover,
+      .exp-card:focus-visible,
+      .exp-card:hover .card-launch {
+        transform: none;
+      }
     }
   </style>
 </head>
@@ -778,17 +820,17 @@
         <span style="font-size:1.25rem">🌊</span>
         <span>
           <span class="brand-title">DeepForagers</span>
-          <span class="brand-sub">← Click anytime to return Home</span>
+          <span class="brand-sub" id="brand-sub">← Click mid-dive to return Home</span>
         </span>
       </button>
     </div>
 
     <div class="live-banner">
-      <div class="hero-eyebrow" style="margin-bottom:4px">LIVE EXPERIENCE ACTIVE</div>
+      <div class="hero-eyebrow" style="margin-bottom:4px" id="live-status">LIVE EXPERIENCE ACTIVE</div>
       <h2 id="live-title">Bull Sperm Whale</h2>
-      <p id="live-desc">In the real app, your live Canvas 2D ocean simulation, X-Ray physiology, and Story Dock run full-screen here. Clicking the top-left <strong>DeepForagers</strong> button stops narration and resets cleanly back to Home.</p>
+      <p id="live-desc">In the real app, your live Canvas 2D ocean simulation, X-Ray physiology, and Story Dock run full-screen here. Clicking top-left <strong>DeepForagers</strong> mid-dive resets cleanly back to Home; when an expedition completes, it glows amber to open the summary modal.</p>
       <div class="live-actions">
-        <button type="button" class="btn-primary" id="btn-sim-complete">Preview Expedition Complete Modal</button>
+        <button type="button" class="btn-primary" id="btn-sim-complete">Simulate Non-Blocking Completion</button>
         <button type="button" class="btn-secondary" id="btn-sim-home">Return Home</button>
       </div>
     </div>
@@ -799,6 +841,7 @@
   <!-- Streamlined Expedition Complete Modal (No duplicated 11-card picker!) -->
   <div class="complete-modal-backdrop hidden" id="complete-modal">
     <div class="complete-modal">
+      <button type="button" class="complete-close-btn" id="btn-close-complete" aria-label="Close expedition summary">×</button>
       <div class="hero-eyebrow">EXPEDITION COMPLETE</div>
       <h2 style="font-family:var(--font-display);font-size:1.55rem;margin-bottom:8px" id="complete-title">Successful Expedition!</h2>
       <p style="font-size:0.86rem;color:var(--text-secondary);line-height:1.55">
@@ -894,20 +937,36 @@
     const panelHeroes = document.getElementById('panel-heroes');
     const panelMiracles = document.getElementById('panel-miracles');
 
+    const btnHome = document.getElementById('btn-home');
+    const brandSub = document.getElementById('brand-sub');
+    const liveStatus = document.getElementById('live-status');
+    const tabs = Array.from(document.querySelectorAll('.landing-tab'));
+
     let activeProfile = 'Typical Dive';
     let lastLaunched = '';
+    let isComplete = false;
 
-    document.querySelectorAll('.landing-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const target = tab.dataset.tab;
-        document.querySelectorAll('.landing-tab').forEach((tBtn) => {
-          const on = tBtn === tab;
-          tBtn.classList.toggle('active', on);
-          tBtn.setAttribute('aria-selected', String(on));
-        });
-        panelHeroes.classList.toggle('hidden', target !== 'heroes');
-        panelMiracles.classList.toggle('hidden', target !== 'miracles');
-        profileStrip.classList.toggle('hidden', target !== 'heroes');
+    function selectTab(tab) {
+      const target = tab.dataset.tab;
+      tabs.forEach((tBtn) => {
+        const on = tBtn === tab;
+        tBtn.classList.toggle('active', on);
+        tBtn.setAttribute('aria-selected', String(on));
+      });
+      panelHeroes.classList.toggle('hidden', target !== 'heroes');
+      panelMiracles.classList.toggle('hidden', target !== 'miracles');
+      profileStrip.classList.toggle('hidden', target !== 'heroes');
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+          selectTab(next);
+          next.focus();
+        }
       });
     });
 
@@ -922,7 +981,15 @@
       });
     });
 
+    function clearCompleteState() {
+      isComplete = false;
+      btnHome.classList.remove('is-complete-ready');
+      brandSub.textContent = '← Click mid-dive to return Home';
+      liveStatus.textContent = 'LIVE EXPERIENCE ACTIVE';
+    }
+
     function launchExperience(name, isHero) {
+      clearCompleteState();
       lastLaunched = isHero ? `${name} (${activeProfile})` : name;
       liveTitle.textContent = lastLaunched;
       completeTitle.textContent = `${name} Complete!`;
@@ -932,6 +999,7 @@
     }
 
     function returnHome() {
+      clearCompleteState();
       completeModal.classList.add('hidden');
       liveStage.classList.add('hidden');
       landingOverlay.classList.remove('hidden');
@@ -945,13 +1013,29 @@
       });
     });
 
-    document.getElementById('btn-home').addEventListener('click', returnHome);
+    btnHome.addEventListener('click', () => {
+      if (isComplete) {
+        completeModal.classList.remove('hidden');
+      } else {
+        returnHome();
+      }
+    });
     document.getElementById('btn-sim-home').addEventListener('click', returnHome);
     document.getElementById('btn-complete-home').addEventListener('click', returnHome);
+    document.getElementById('btn-close-complete').addEventListener('click', () => {
+      completeModal.classList.add('hidden');
+    });
+    completeModal.addEventListener('click', (e) => {
+      if (e.target === completeModal) completeModal.classList.add('hidden');
+    });
     document.getElementById('btn-sim-complete').addEventListener('click', () => {
-      completeModal.classList.remove('hidden');
+      isComplete = true;
+      btnHome.classList.add('is-complete-ready');
+      brandSub.textContent = '✨ Expedition complete — click for summary';
+      liveStatus.textContent = 'EXPEDITION COMPLETE (NON-BLOCKING)';
     });
     document.getElementById('btn-replay').addEventListener('click', () => {
+      clearCompleteState();
       completeModal.classList.add('hidden');
     });
   </script>

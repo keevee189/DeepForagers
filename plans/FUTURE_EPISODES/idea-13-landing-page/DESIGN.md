@@ -17,8 +17,8 @@ DeepForagers began as a single-whale simulator with a compact bottom-docked moda
 | **Container** | Bottom-docked `.welcome-dock` card competing with the top bar | Full-viewport (`inset: 0`) translucent dark-glass landing shell over the live ambient polar ocean |
 | **Storytelling** | 2-line utility blurb squeezed above buttons | Crisp **5-sentence editorial hero** introducing the hidden underwater frontier (`max-width: 66ch`) |
 | **Launch Friction** | 2-step: click card → scroll/move to click bottom *"Begin"* CTA | **1-click direct launch** on every card (with a compact `Typical \| Deep \| Sleep` strip above Foraging Heroes) |
-| **Home Navigation** | `#btn-brand` toggles a modal over a paused/active dive | Clicking top-left **DeepForagers** (`#btn-brand`) cleanly stops narration, resets to the calm ambient ocean, and opens Home |
-| **Expedition Complete** | `#complete-overlay` duplicates all 11 experience cards | Streamlined Summary + 3 Stats + **Replay Expedition** + **Explore All (Home)** |
+| **Home Navigation** | `#btn-brand` toggles a modal over a paused/active dive | Clicking top-left **DeepForagers** (`#btn-brand`) mid-dive cleanly stops narration, resets to the calm ambient ocean, and opens Home (while clicking `#btn-brand` when `COMPLETE` opens the streamlined Complete Modal) |
+| **Expedition Complete** | `#complete-overlay` duplicates all 11 experience cards | Non-blocking completion glows `#btn-brand` → opens streamlined Summary + 3 Stats + **Replay Expedition** + **Explore All (Home)** |
 
 ---
 
@@ -86,7 +86,7 @@ Reuses DeepForagers's authentic **Antarctic Documentary / Museum Exhibit** token
 +---------------------------------------------------------------------------------+
 ```
 
-*Note: While `.app-root.is-onboarding` is active on Home, the in-dive top bar, left physiology HUD, depth ruler, and Story Dock stay hidden so the Landing Page reads as a clean, serene front door.*
+*Note: While `.app-root.is-onboarding` is active on Home, the in-dive top bar, left physiology HUD, depth ruler, Story Dock, and `#btn-gemini-fab` stay hidden so the Landing Page reads as a pure, serene front door. Global in-dive hotkeys and `Esc` dismissal are disabled on Home so users cannot accidentally dismiss Home into a blank `IDLE` ocean.*
 
 ---
 
@@ -123,19 +123,20 @@ Reuses DeepForagers's authentic **Antarctic Documentary / Museum Exhibit** token
 - **Footer row**: Signature trait tag on the left (e.g., `X-Ray Physiology` or `4 Chapters • ~96 s`) + subtle `Launch →` cue on the right that brightens and nudges `+3px` right on hover.
 - **Interaction**: Entire card is a single `<button>` that launches the experience in **1 click**.
 
-### D. Top-Left Home Button (`#btn-brand`)
-- Visible during every active dive and Rare Ocean Episode.
-- Tooltip: `"Return to DeepForagers Home"`.
-- Clicking `#btn-brand` immediately calls `_returnToLandingHome()`:
-  1. Stops active voiceover (`narrator.stop()`) and clears pending completion chimes.
-  2. Resets simulation state to calm surface ambient ocean (`phase = 'IDLE'`, `episode = null`, `cameraDepth = 0`, `xrayMode = false`, `paused = false`).
-  3. Adds `.is-onboarding` to `#app` and reveals `#welcome-overlay` scrolled to top.
+### D. Top-Left Home Button (`#btn-brand`) & In-Dive Switcher
+- Visible during every active dive and Rare Ocean Episode alongside the existing top-bar segmented diver/episode switcher.
+- Tooltip: `"Return to DeepForagers Home"` mid-dive, or `"Expedition complete — click for summary & next experience"` when `COMPLETE`.
+- Clicking `#btn-brand` when `phase === 'COMPLETE'` opens the streamlined `#complete-overlay` (preserving non-blocking completion so learners can read the final Story Dock / Story Archive).
+- Clicking `#btn-brand` mid-dive or mid-episode immediately calls `_returnToLandingHome()`:
+  1. Stops active voiceover (`narrator.stop()`), closes open overlays/drawers/popovers, exits Cinema Mode, unpauses, and clears pending completion chimes/spotlights/click-trail.
+  2. Resets simulation state to calm surface ambient ocean (`phase = 'IDLE'`, `episode = null`, `cameraDepth = 0`) while preserving saved `localStorage` preferences (`xrayMode`, speed, audio, narrator).
+  3. Remembers the active tab (**Foraging Heroes** vs. **Miracles from the Deep**) and selected Dive Profile, adds `.is-onboarding` to `#app`, and reveals `#welcome-overlay` scrolled to top.
 
 ### E. Simplified Expedition Complete Modal (`#complete-overlay`)
-- Retains celebration header, narrative summary, and 3-stat strip (`Max Depth`, `Prey Caught`, `Creatures Met`).
+- Retains celebration header, narrative summary, `×` / backdrop dismissal (to inspect the completed scene & Story Archive), and 3-stat strip (`Max Depth`, `Prey Caught`, `Creatures Met`).
 - Removes the duplicated 11-card picker.
 - Displays two balanced action buttons:
-  1. **Replay Expedition** (`#btn-dive-again`, primary cyan/amber CTA)
+  1. **Replay Expedition** (`#btn-dive-again`, primary cyan/amber CTA — replays the exact dive or episode that just finished)
   2. **Explore All Experiences** (`#btn-complete-home`, secondary glass button → calls `_returnToLandingHome()`)
 
 ---
@@ -148,11 +149,14 @@ stateDiagram-v2
     LandingHome --> ForagingDive: 1-Click Hero Card\n(with active Typical/Deep/Sleep profile)
     LandingHome --> RareEpisode: 1-Click Miracle Card\n(any of 7 Episodes)
 
-    ForagingDive --> LandingHome: Click Top-Left DeepForagers\n(Clean Reset, Stop Narration)
-    RareEpisode --> LandingHome: Click Top-Left DeepForagers\n(Clean Reset, Stop Narration)
+    ForagingDive --> LandingHome: Click #btn-brand Mid-Dive\n(Clean Reset, Keep Saved Prefs & Tab)
+    RareEpisode --> LandingHome: Click #btn-brand Mid-Episode\n(Clean Reset, Keep Saved Prefs & Tab)
 
-    ForagingDive --> ExpeditionComplete: Dive Completes
-    RareEpisode --> ExpeditionComplete: Ch 4 Completes
+    ForagingDive --> CompleteIdle: Dive Completes\n(Non-Blocking, #btn-brand Glows)
+    RareEpisode --> CompleteIdle: Ch 4 Completes\n(Non-Blocking, #btn-brand Glows)
+
+    CompleteIdle --> ExpeditionComplete: Click Glowing #btn-brand
+    ExpeditionComplete --> CompleteIdle: Click × or Backdrop\n(Inspect Scene & Story Archive)
 
     ExpeditionComplete --> ForagingDive: Click Replay Expedition
     ExpeditionComplete --> RareEpisode: Click Replay Expedition

@@ -238,3 +238,42 @@ Every chat request includes a structured snapshot of what is happening on screen
 - Underwater-lake renderer, articulated eels, rim fauna & X-Ray stratification overlay: [`ts/render/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/episodes.ts) (`drawBrinePoolEpisode`), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts)
 - Cold-seep Web Audio, narration cues, 12 chapter-synced spotlights, Gemini context, PWA cache (`v54`) & UI: [`ts/audio.ts`](file:///home/antigravity_users/work/DeepForagers/ts/audio.ts), [`ts/content.ts`](file:///home/antigravity_users/work/DeepForagers/ts/content.ts), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css)
 - Unit, trajectory & chat tests: [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts), [`tests/trajectory.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/trajectory.test.ts), [`tests/chat.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/chat.test.ts).
+
+---
+
+### Idea 8: Phenomenon Spotlight Balloons — Phase 2 (Rare Ocean Episodes & Remaining Diver Bio-Physics)
+
+#### Concept & UX Design
+- **Chapter-Synced Non-Destructive Episode Spotlights (`storyMode: 'chapter_sync'`)**: Adds 12 visual highlights per Rare Ocean Episode (3 per chapter, spaced with a `2.5 s` recovery pause) plus quiet-gap ambient wildlife spotlights, animating the magnifying-lens halo, corner badge, and `.story-card.is-spotlight` countdown rim without overwriting Story Dock chapter prose or duplicating `storyArchive` rows.
+- **Shared Episode-Feature Anchor Resolution**: Resolves `{ kind: 'episode_feature'; episode; featureKey }` anchors live via the single `resolveEpisodeFeatureWorldPos()` helper across renderer, simulation engine, and tests.
+- **Expanded Diver Bio-Physics Suite (`10 → 19` Phenomena) & Pacing**: Adds Diving Bradycardia, Exhale-Before-Dive, Species-Specific Sleep Adaptations, Hydrodynamic Whisker Vortex Tracking, Dragonfish Red Sniper-Beam, Lanternfish Counter-Illumination, Prey Capture & Evasion Bio-Mechanics, Acoustic Terminal Buzz / Weddell Laser Trills, and Polar Temperature Inversion, with a `2.5 s` cooldown, max `4` physiology spotlights per phase, pill replacement on first occurrence, and deterministic seeded per-trip physiology sampling (`selectTripPhysiologySpotlights`).
+
+#### Implemented In
+- Domain types, pacing constants & episode spotlight beats: [`ts/types.ts`](file:///home/antigravity_users/work/DeepForagers/ts/types.ts), [`ts/data.ts`](file:///home/antigravity_users/work/DeepForagers/ts/data.ts), [`ts/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts)
+- Renderer anchor resolution, Story Dock sync & tests: [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
+
+---
+
+### Idea 9: Decluttered Icon-Only Top Bar, Settings Popover & Circular Gemini FAB
+
+#### Concept & UI Design
+- **4 Compact Icon-Only Top-Right Controls**: Replaced 8–9 labeled top-bar pills with Play/Pause (`#btn-play-pause`), X-Ray Ribcage-in-Scan-Brackets (`#btn-xray`), Polar Field Guide book + badge (`#btn-guide`), and Settings gear (`#btn-settings` with `.has-custom-state` indicator dot), paired with `@media (hover: hover)` frosted-glass CSS tooltips (`data-tooltip`) and a single-row laptop header down to `1120 px`.
+- **Non-Blocking Settings & Controls Popover (`#settings-popover`)**: Houses the 3-way `1× | 1.5× | 2×` Playback Speed selector (`S`), Ocean & Sonar Audio (`M`) and Documentary Voiceover (`N`) switches, Cinema Mode (`H`), Keyboard Shortcuts (`?`), and conditional PWA Install (`#btn-install`) without pausing the live dive or regressing any hotkeys.
+- **Circular Icon-Only Gemini FAB (`#btn-gemini-fab`)**: Removed redundant `"Ask Gemini"` text and styled `.gemini-fab` as a circular `52×52 px` amber-gold orb (`46×46 px` mobile) with a burnished rim, breathing halo, and hover tooltip.
+
+#### Implemented In
+- Icons, markup & glass styling: [`ts/icons.ts`](file:///home/antigravity_users/work/DeepForagers/ts/icons.ts) (`'xray'`, `'settings'`), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css)
+- Popover/state wiring, PWA cache & tests: [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts), [`tests/chat.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/chat.test.ts).
+
+---
+
+### Idea 10: Turn-by-Turn Dive Story Archive & Gemini Story Debrief
+
+#### Concept & UX Design
+- **Bottom-Right Story Archive Box & Fly-to-Archive Animation**: Captures each outgoing Story Dock beat with start-time stamping (`diveElapsedMinutes` or episode chapter label) and conditional telemetry (`depthMeters`, `oxygenPct`, `bpm`) into a warm-gold archive button inside `#story-card`, animating a GPU-composited ghost pill into the counter while suppressing duplicate/revert beats and persisting the log through dive completion until a new trip starts.
+- **Warm-Gold Gemini Story Log & Debrief Drawer**: Clicking the archive auto-pauses and opens `#gemini-drawer` in Dive Story Log mode with a scrollable two-row chronological timeline (including the active `Now` beat), story-aware starter chips, graceful offline/no-API-key timeline reading, and first-turn `DIVE STORY LOG (CHRONOLOGICAL)` grounding sent to Gemini.
+
+#### Implemented In
+- Shared `StoryLogEntry` validation & prompt grounding: [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/server.ts`](file:///home/antigravity_users/work/DeepForagers/ts/server.ts)
+- Story archive tracking, fly animation & gold drawer UI: [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css)
+- Automated tests: [`tests/chat.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/chat.test.ts), [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
