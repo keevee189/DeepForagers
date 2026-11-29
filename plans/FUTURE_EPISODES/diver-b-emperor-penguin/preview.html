@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hero Forager B Design Preview — Emperor Penguin</title>
+  <style>
+    :root { --bg: #031326; --glass: rgba(5,16,34,.84); --border: rgba(176,224,255,.2); --cyan: #38e8ff; --amber: #f59e0b; --text: #f0f7ff; --muted: #93b4d0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap; }
+    .card { pointer-events: auto; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 14px 18px; max-width: 440px; }
+    .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); font-weight: 700; }
+    h1 { font-size: 19px; margin: 4px 0 6px; }
+    p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .controls { pointer-events: auto; display: flex; gap: 8px; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 999px; padding: 6px; }
+    button { border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+    button.active { background: rgba(56,232,255,.22); border-color: rgba(56,232,255,.55); color: #cffafe; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Hero Forager B Preview • 565 m • 57 atm • Micro-Bubble Boost</div>
+      <h1>Emperor Penguin — The Micro-Bubble Torpedo</h1>
+      <p>Watch millions of microscopic air bubbles release from the plumage to slash water drag and double burst speed! Toggle <strong>X-Ray (X)</strong> for the plumage air-coat &amp; myoglobin flight muscles.</p>
+    </div>
+    <div class="controls">
+      <button id="btn-xray" class="active">X-Ray: ON (X)</button>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let xray = true, t = 0;
+    const bubbles = Array.from({ length: 75 }, (_, i) => ({ off: i / 75, spread: (Math.random() - 0.5) * 24, r: 1.2 + Math.random() * 2.2 }));
+    function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener('resize', resize); resize();
+    const btnX = document.getElementById('btn-xray');
+    const toggleX = () => { xray = !xray; btnX.classList.toggle('active', xray); btnX.textContent = `X-Ray: ${xray ? 'ON' : 'OFF'} (X)`; };
+    btnX.onclick = toggleX;
+    addEventListener('keydown', e => { if (e.key.toLowerCase() === 'x') toggleX(); });
+
+    function draw() {
+      t += 0.028;
+      const w = canvas.width, h = canvas.height;
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#0a486e'); bg.addColorStop(0.35, '#04223d'); bg.addColorStop(1, '#020c1a');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      // Emerald Antarctic Fast-Ice Ceiling
+      ctx.fillStyle = 'rgba(165,243,252,0.22)';
+      ctx.fillRect(0, 0, w, 44);
+
+      const px = w * 0.54, py = h * 0.52 + Math.sin(t * 2) * 8;
+      // Twin shimmering micro-bubble drag-reduction ribbons!
+      bubbles.forEach(b => {
+        const prog = (b.off + t * 0.35) % 1;
+        const bx = px - 30 - prog * 340;
+        const by = py + 15 + prog * 170 + b.spread * (0.4 + prog);
+        ctx.fillStyle = `rgba(224,242,254,${(1 - prog) * 0.78})`;
+        ctx.beginPath(); ctx.arc(bx, by, b.r * (0.6 + prog * 0.7), 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Emperor Penguin rocketing diagonally upward toward ice edge
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-0.46);
+
+      // Sleek black dorsal + white belly
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(0, 0, 68, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.ellipse(4, 7, 54, 13, 0, 0, Math.PI); ctx.fill();
+      // Golden ear patch
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.ellipse(46, -2, 10, 5, 0.2, 0, Math.PI * 2); ctx.fill();
+      // Sharp beak
+      ctx.fillStyle = '#334155';
+      ctx.beginPath(); ctx.moveTo(64, -2); ctx.lineTo(86, 2); ctx.lineTo(64, 6); ctx.closePath(); ctx.fill();
+      // Stiff hydrofoil wing
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.moveTo(18, 4); ctx.lineTo(-14, 34 + Math.sin(t * 5) * 14); ctx.lineTo(-22, 6); ctx.closePath(); ctx.fill();
+
+      if (xray) {
+        // Compressed plumage air-coat boundary layer
+        ctx.strokeStyle = 'rgba(56,232,255,0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.ellipse(0, 0, 74, 27, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        // High-myoglobin crimson flight muscles
+        ctx.fillStyle = 'rgba(244,63,94,0.52)';
+        ctx.beginPath(); ctx.ellipse(10, 4, 28, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.rotate(0.46);
+        ctx.fillStyle = '#38e8ff'; ctx.font = '700 12px system-ui';
+        ctx.fillText('PLUMAGE MICRO-BUBBLE BOUNDARY LAYER → 2× BURST SPEED', -140, -68);
+        ctx.fillStyle = '#fda4af';
+        ctx.fillText('HIGH-MYOGLOBIN FLIGHT MUSCLES + COMPRESSED AIR SACS', -115, 76);
+      }
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</body>
+</html>

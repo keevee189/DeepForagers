@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Idea 12 Design Preview — Compare Divers Physiology Lab</title>
+  <style>
+    :root { --bg: #020916; --glass: rgba(6,16,34,.92); --border: rgba(176,224,255,.18); --cyan: #38e8ff; --aqua: #4ce6c2; --amber: #f5b942; --coral: #f46c7a; --text: #f0f7ff; --muted: #8eaec9; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(circle at 50% 15%, #092442, #020814 75%); color: var(--text); font-family: system-ui, sans-serif; }
+    .modal { width: min(95vw, 1040px); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(16px); border-radius: 22px; padding: 24px; box-shadow: 0 20px 48px rgba(0,0,0,.55); }
+    .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); font-weight: 700; }
+    h1 { font-size: 22px; margin: 4px 0 6px; }
+    .sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .col { background: rgba(255,255,255,.04); border: 1px solid rgba(176,224,255,.14); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; transition: all 160ms ease; cursor: pointer; }
+    .col:hover { border-color: rgba(56,232,255,.5); transform: translateY(-3px); background: rgba(12,30,56,.65); }
+    .col h2 { font-size: 15px; color: var(--text); }
+    .metric label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+    .metric strong { color: var(--text); }
+    .track { height: 8px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 99px; }
+    .skill { font-size: 12px; color: #dbeafe; background: rgba(56,232,255,.1); border: 1px solid rgba(56,232,255,.22); border-radius: 10px; padding: 8px 10px; line-height: 1.4; }
+    .cta { margin-top: auto; font-size: 12px; font-weight: 700; color: var(--cyan); text-align: right; }
+    @media (max-width: 860px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="modal">
+    <div class="eyebrow">Idea 12 Design Preview • Data-Driven from DIVER_SPECS</div>
+    <h1>Compare Divers — Polar Physiology Lab</h1>
+    <p class="sub">Side-by-side comparison of depth limits, bradycardia slowdown, alveolar collapse, and signature hunting skills. Click any column to launch that diver.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+  <script>
+    const divers = [
+      { name: '🐋 Bull Sperm Whale', depth: 2150, atm: 216, hr: '60 → 10 bpm', hrPct: 83, collapse: 100, o2: 'Myoglobin + Blood', skill: '230 dB Echolocation & Spermaceti Buoyancy' },
+      { name: '🦭 Bull Elephant Seal', depth: 2388, atm: 240, hr: '60 → 6 bpm', hrPct: 90, collapse: 50, o2: 'Massive Blood Volume', skill: 'Exhale-Before-Dive & Hydrodynamic Whiskers' },
+      { name: '🦭 Weddell Seal', depth: 723, atm: 73, hr: '60 → 14 bpm', hrPct: 77, collapse: 50, o2: 'Turbo Spleen RBC Boost', skill: 'Sci-Fi Downward Laser Trills & Ice Reaming' },
+      { name: '🦄 Arctic Narwhal', depth: 1800, atm: 181, hr: '60 → 4 bpm', hrPct: 93, collapse: 80, o2: 'Extreme Muscle Myoglobin', skill: '5° Laser Sonar, Sensory Tusk & Suction Slurp' },
+    ];
+    const grid = document.getElementById('grid');
+    divers.forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'col';
+      el.innerHTML = `
+        <h2>${d.name}</h2>
+        <div class="metric">
+          <label><span>Max Depth</span><strong>${d.depth.toLocaleString()} m (${d.atm} atm)</strong></label>
+          <div class="track"><div class="fill" style="width:${Math.round((d.depth / 2400) * 100)}%;background:linear-gradient(90deg,#38e8ff,#4ce6c2)"></div></div>
+        </div>
+        <div class="metric">
+          <label><span>Bradycardia Drop</span><strong>${d.hr}</strong></label>
+          <div class="track"><div class="fill" style="width:${d.hrPct}%;background:linear-gradient(90deg,#f5b942,#f46c7a)"></div></div>
+        </div>
+        <div class="metric">
+          <label><span>Alveolar Collapse</span><strong>~${d.collapse} m</strong></label>
+          <div class="track"><div class="fill" style="width:${d.collapse}%;background:#a78bfa"></div></div>
+        </div>
+        <div class="skill"><strong>${d.o2}</strong><br/>${d.skill}</div>
+        <div class="cta">Launch Live Dive →</div>
+      `;
+      el.onclick = () => alert(`Launching ${d.name} live dive!`);
+      grid.appendChild(el);
+    });
+  </script>
+</body>
+</html>

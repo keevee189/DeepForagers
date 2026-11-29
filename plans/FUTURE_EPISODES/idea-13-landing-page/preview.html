@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepForagers — Idea 13 Landing Page Interactive Design Preview</title>
+  <style>
+    :root {
+      --font-display: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+      --glass-bg: rgba(5, 14, 28, 0.70);
+      --glass-bg-elevated: rgba(7, 18, 36, 0.86);
+      --glass-bg-modal: rgba(6, 16, 34, 0.94);
+      --glass-border: rgba(176, 224, 255, 0.16);
+      --glass-border-hover: rgba(176, 224, 255, 0.40);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      --glass-shadow: 0 14px 36px rgba(1, 7, 18, 0.52);
+
+      --cyan: #38e8ff;
+      --cyan-soft: rgba(56, 232, 255, 0.15);
+      --aqua: #4ce6c2;
+      --amber: #f5b942;
+      --amber-soft: rgba(245, 185, 66, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.16);
+      --text: #f0f7ff;
+      --text-secondary: #c9def2;
+      --muted: #8eaec9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #020814;
+      color: var(--text);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* Live Ambient Ocean Canvas */
+    #ambient-ocean {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    /* Full-Viewport Translucent Glass Landing Layer */
+    .landing-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow-y: auto;
+      background:
+        radial-gradient(ellipse 90% 55% at 50% 10%, rgba(12, 46, 84, 0.44), transparent 68%),
+        radial-gradient(ellipse 100% 90% at 50% 100%, rgba(2, 9, 20, 0.90), rgba(3, 12, 26, 0.72));
+      backdrop-filter: blur(11px);
+      -webkit-backdrop-filter: blur(11px);
+      transition: opacity 280ms ease, visibility 280ms ease;
+    }
+
+    .landing-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .landing-shell {
+      width: min(92vw, 1120px);
+      margin: 0 auto;
+      padding: clamp(26px, 4.4vh, 48px) 0 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Editorial Hero */
+    .landing-hero {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hero-top-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 3.6vw, 2.85rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      background: linear-gradient(120deg, #ffffff 15%, #b8eeff 65%, #6ee7d8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-silhouettes {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: rgba(154, 226, 255, 0.55);
+      padding-bottom: 4px;
+    }
+
+    .hero-silhouettes svg {
+      height: 24px;
+      width: auto;
+      filter: drop-shadow(0 0 12px rgba(56, 232, 255, 0.25));
+    }
+
+    .hero-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(176, 224, 255, 0.22);
+    }
+
+    .hero-copy {
+      max-width: 68ch;
+      font-size: clamp(0.94rem, 1.12vw, 1.03rem);
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+
+    .hero-copy strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    /* Tabbed Gallery Stage */
+    .landing-stage {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow: var(--glass-shadow), var(--glass-highlight);
+      padding: clamp(16px, 2.2vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(176, 224, 255, 0.10);
+      padding-bottom: 14px;
+    }
+
+    .landing-tabs {
+      display: inline-flex;
+      gap: 8px;
+      background: rgba(3, 10, 22, 0.65);
+      border: 1px solid rgba(176, 224, 255, 0.14);
+      border-radius: 999px;
+      padding: 5px;
+    }
+
+    .landing-tab {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: all 180ms ease;
+    }
+
+    .landing-tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .landing-tab.active[data-tab="heroes"] {
+      background: linear-gradient(135deg, rgba(56, 232, 255, 0.22), rgba(76, 230, 194, 0.14));
+      border-color: rgba(56, 232, 255, 0.45);
+      color: var(--text);
+      box-shadow: 0 0 20px rgba(56, 232, 255, 0.18);
+    }
+
+    .landing-tab.active[data-tab="miracles"] {
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.22), rgba(244, 108, 122, 0.12));
+      border-color: rgba(245, 185, 66, 0.45);
+      color: var(--text);
+      box-shadow: 0 0 20px rgba(245, 185, 66, 0.16);
+    }
+
+    .tab-count {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      color: var(--text-secondary);
+    }
+
+    .landing-tab.active .tab-count {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    /* Compact Dive Profile Strip (Visible on Foraging Heroes tab) */
+    .profile-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .profile-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .profile-pill {
+      appearance: none;
+      border: 1px solid rgba(176, 224, 255, 0.18);
+      background: rgba(6, 18, 36, 0.65);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+
+    .profile-pill:hover {
+      border-color: var(--glass-border-hover);
+      color: var(--text);
+    }
+
+    .profile-pill.active[data-profile="typical"] {
+      background: var(--cyan-soft);
+      border-color: rgba(56, 232, 255, 0.55);
+      color: #d8fbff;
+    }
+
+    .profile-pill.active[data-profile="deep"] {
+      background: rgba(96, 165, 250, 0.22);
+      border-color: rgba(96, 165, 250, 0.55);
+      color: #e0f0ff;
+    }
+
+    .profile-pill.active[data-profile="sleep"] {
+      background: var(--violet-soft);
+      border-color: rgba(167, 139, 250, 0.55);
+      color: #ede9fe;
+    }
+
+    .profile-strip.hidden,
+    .card-grid.hidden {
+      display: none;
+    }
+
+    /* Responsive Card Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .card-grid.heroes-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .exp-card {
+      appearance: none;
+      text-align: left;
+      background: var(--glass-bg-elevated);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--glass-highlight);
+      transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .exp-card:hover,
+    .exp-card:focus-visible {
+      transform: translateY(-3px);
+      border-color: rgba(56, 232, 255, 0.52);
+      background: rgba(10, 26, 50, 0.92);
+      box-shadow: 0 12px 28px rgba(0, 12, 28, 0.55), 0 0 0 1px rgba(56, 232, 255, 0.16);
+      outline: none;
+    }
+
+    .exp-card.miracle-card:hover,
+    .exp-card.miracle-card:focus-visible {
+      border-color: rgba(245, 185, 66, 0.54);
+      box-shadow: 0 12px 28px rgba(0, 12, 28, 0.55), 0 0 0 1px rgba(245, 185, 66, 0.18);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-emblem {
+      font-size: 1.45rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      color: var(--cyan);
+    }
+
+    .card-emblem svg {
+      height: 22px;
+      width: auto;
+    }
+
+    .card-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 232, 255, 0.12);
+      border: 1px solid rgba(56, 232, 255, 0.24);
+      color: #a7f3ff;
+      white-space: nowrap;
+    }
+
+    .miracle-card .card-pill {
+      background: var(--amber-soft);
+      border-color: rgba(245, 185, 66, 0.28);
+      color: #fde68a;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .card-desc {
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(176, 224, 255, 0.08);
+      font-size: 0.76rem;
+    }
+
+    .card-tag {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .card-launch {
+      font-weight: 700;
+      color: var(--cyan);
+      transition: transform 160ms ease;
+    }
+
+    .miracle-card .card-launch {
+      color: var(--amber);
+    }
+
+    .exp-card:hover .card-launch {
+      transform: translateX(3px);
+    }
+
+    /* Simulated Active Experience View (to test Home reset & Complete Modal) */
+    .live-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 20px 24px;
+      pointer-events: none;
+    }
+
+    .live-stage.hidden { display: none; }
+
+    .live-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: auto;
+    }
+
+    .brand-home-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: var(--glass-bg-elevated);
+      border: 1px solid rgba(56, 232, 255, 0.38);
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--glass-shadow);
+      transition: transform 150ms ease, border-color 150ms ease;
+    }
+
+    .brand-home-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--cyan);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.98rem;
+      display: block;
+      text-align: left;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--cyan);
+      display: block;
+      text-align: left;
+    }
+
+    .live-banner {
+      align-self: center;
+      text-align: center;
+      background: var(--glass-bg-elevated);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 22px 28px;
+      max-width: 520px;
+      box-shadow: var(--glass-shadow);
+      pointer-events: auto;
+    }
+
+    .live-banner h2 {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      margin: 6px 0 8px;
+    }
+
+    .live-banner p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 16px;
+    }
+
+    .live-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary, .btn-secondary {
+      appearance: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22d3ee, #34d399);
+      color: #031320;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--glass-border);
+      color: var(--text);
+    }
+
+    /* Streamlined Complete Modal */
+    .complete-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 8, 18, 0.72);
+      backdrop-filter: blur(8px);
+      padding: 20px;
+    }
+
+    .complete-modal-backdrop.hidden { display: none; }
+
+    .complete-modal {
+      width: min(94vw, 480px);
+      background: var(--glass-bg-modal);
+      border: 1px solid var(--glass-border-hover);
+      border-radius: 22px;
+      padding: 26px;
+      text-align: center;
+      box-shadow: var(--glass-shadow);
+    }
+
+    .complete-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(176, 224, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .stat-box strong {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      color: var(--cyan);
+    }
+
+    /* Prototype Viewport Switcher Pill */
+    .proto-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(4, 12, 24, 0.88);
+      border: 1px solid rgba(56, 232, 255, 0.30);
+      font-size: 0.74rem;
+      color: var(--muted);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .proto-badge {
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 960px) {
+      .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .landing-shell { width: 94vw; padding-top: 22px; }
+      .card-grid, .card-grid.heroes-grid { grid-template-columns: 1fr; }
+      .hero-silhouettes { display: none; }
+      .landing-tab { padding: 8px 13px; font-size: 0.86rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="ambient-ocean" aria-hidden="true"></canvas>
+
+  <!-- Full-Viewport Translucent Landing Page -->
+  <main class="landing-overlay" id="landing-overlay">
+    <div class="landing-shell">
+      <section class="landing-hero">
+        <div class="hero-top-row">
+          <div>
+            <div class="hero-eyebrow">EXPLORE THE HIDDEN UNDERWORLD</div>
+            <h1 class="hero-title">DeepForagers</h1>
+          </div>
+          <div class="hero-silhouettes" aria-hidden="true">
+            <svg viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+            <span class="hero-divider"></span>
+            <svg viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+          </div>
+        </div>
+        <p class="hero-copy">
+          Beneath miles of polar ice and pitch-black abyss lies Earth’s most extraordinary hidden frontier—a crushing underworld where sunlight vanishes, yet life thrives against every law of the surface. Here, air-breathing giants collapse their lungs to hunt two kilometers down, while underwater lakes of hypersaline brine and <strong>380°C</strong> volcanic chimneys power alien ecosystems without a single ray of sun. DeepForagers brings these rarely seen miracles to life through authentic marine physics, real animal kinematics, and interactive X-Ray physiology. Step into the currents to follow nature’s ultimate deep-sea hunters or witness breathtaking phenomena unfolding on the ocean floor. Choose a <strong>Foraging Hero</strong> or a <strong>Miracle from the Deep</strong> below to begin your expedition.
+        </p>
+      </section>
+
+      <section class="landing-stage" aria-label="Experience Gallery">
+        <div class="stage-header">
+          <div class="landing-tabs" role="tablist" aria-label="Experience categories">
+            <button type="button" class="landing-tab active" data-tab="heroes" role="tab" aria-selected="true">
+              <span>🐋 Foraging Heroes</span>
+              <span class="tab-count">4</span>
+            </button>
+            <button type="button" class="landing-tab" data-tab="miracles" role="tab" aria-selected="false">
+              <span>🌋 Miracles from the Deep</span>
+              <span class="tab-count">7</span>
+            </button>
+          </div>
+
+          <div class="profile-strip" id="profile-strip" role="group" aria-label="Dive profile">
+            <span class="profile-label">Dive Profile</span>
+            <button type="button" class="profile-pill active" data-profile="typical">Typical Dive</button>
+            <button type="button" class="profile-pill" data-profile="deep">Deep / Colossal</button>
+            <button type="button" class="profile-pill" data-profile="sleep">Sleep Dive</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Foraging Heroes -->
+        <div class="card-grid heroes-grid" id="panel-heroes" role="tabpanel">
+          <button type="button" class="exp-card" data-launch="Bull Sperm Whale">
+            <div class="card-top">
+              <span class="card-emblem" aria-hidden="true">
+                <svg viewBox="0 0 44 22" fill="currentColor"><path d="M37.5 4.8c2.2.2 3.8 1.5 4 3.8.2 2.2-.3 4.5-1.6 5.4-1.2.8-3.4.8-5.5.8-1.6 0-3.1-.2-4.6.4-2.8 1.1-6.5 1.8-10.6 1.5-3.2-.2-6.1-1.1-8.7-2.2-2.2 1.5-4.8 3.4-7.1 4.1-.7.2-1.3-.4-.9-1.1 1.2-2 2.6-3.9 3.6-5.2-1.2-1.1-2.8-2.8-3.9-4.7-.4-.7.2-1.3.9-1.1 2.4.7 5.1 2.5 7.3 3.9 2.9-1.6 6.3-2.9 10.3-3.5 1.3-.2 2.4-.9 3.6-.8 1.4.1 2.2.7 3.7.4 3.3-.6 6.8-1.9 9.5-1.7z"/></svg>
+              </span>
+              <span class="card-pill">2,150 m • 230 dB Sonar</span>
+            </div>
+            <strong class="card-title">Bull Sperm Whale</strong>
+            <span class="card-desc">Plunges into the midnight zone with the loudest biological sonar on Earth, battling giant and colossal squid in pitch darkness.</span>
+            <div class="card-footer">
+              <span class="card-tag">X-Ray Lungs &amp; Spermaceti</span>
+              <span class="card-launch hero-launch-label">Launch Typical Dive →</span>
+            </div>
+          </button>
+
+          <button type="button" class="exp-card" data-launch="Bull Elephant Seal">
+            <div class="card-top">
+              <span class="card-emblem" aria-hidden="true">
+                <svg viewBox="0 0 40 22" fill="currentColor"><path d="M35.5 9.2c1.4.4 2.4 1.5 2.3 2.8-.1 1.4-1.3 2.4-2.8 2.5-1.1.1-2.2-.2-3.4.3-2.5 1.1-5.8 2.2-10.2 2.2-3.9 0-7.5-.9-10.5-2.1-1.9.7-4.5 2-6.9 2.3-.7.1-1.2-.5-.8-1.1 1-1.5 2.2-2.7 3.1-3.4-1.2-.7-2.6-1.8-3.6-3.1-.4-.6.1-1.2.8-1.1 2.4.4 5 1.4 6.9 2.1 2.9-1.6 6.8-2.9 11.4-2.9 4.7 0 8.2 1.1 10.6 1.7.9-.4 2.1-.6 3.1-.2z"/></svg>
+              </span>
+              <span class="card-pill">2,388 m • Whisker Radar</span>
+            </div>
+            <strong class="card-title">Bull Elephant Seal</strong>
+            <span class="card-desc">Exhales before diving to sink effortlessly, tracks prey wakes with hydrodynamic whiskers, and even naps in upside-down REM spirals.</span>
+            <div class="card-footer">
+              <span class="card-tag">Extreme Bradycardia (6 bpm)</span>
+              <span class="card-launch hero-launch-label">Launch Typical Dive →</span>
+            </div>
+          </button>
+
+          <button type="button" class="exp-card" data-launch="Weddell Seal">
+            <div class="card-top">
+              <span class="card-emblem" aria-hidden="true">
+                <svg viewBox="0 0 40 22" fill="currentColor"><path d="M34.8 8.4c1.3.1 2.4.9 2.5 2.1.1 1.2-.8 2.1-2.2 2.4-1.4.3-2.6.5-4.3 1.2-2.7 1.1-6.2 1.9-10.2 1.8-3.6-.1-7-.9-9.8-2.1-1.8.8-4.2 2-6.5 2.3-.7.1-1.2-.5-.8-1.1 1-1.4 2.1-2.5 3-3.2-1.1-.7-2.4-1.7-3.4-2.9-.4-.6.1-1.2.8-1.1 2.2.4 4.6 1.3 6.5 2 2.9-1.5 6.6-2.5 11.1-2.4 4.3.1 7.6 1.1 9.9 1.6 1.1-.5 2.2-.7 3.4-.6z"/></svg>
+              </span>
+              <span class="card-pill">723 m • Fast-Ice Specialist</span>
+            </div>
+            <strong class="card-title">Weddell Seal</strong>
+            <span class="card-desc">Fires sci-fi downward laser trills beneath thick Antarctic fast ice and squeezes a turbo-charged spleen full of oxygen-rich blood.</span>
+            <div class="card-footer">
+              <span class="card-tag">Spleen Oxygen Boost</span>
+              <span class="card-launch hero-launch-label">Launch Typical Dive →</span>
+            </div>
+          </button>
+
+          <button type="button" class="exp-card" data-launch="Arctic Narwhal">
+            <div class="card-top">
+              <span class="card-emblem" aria-hidden="true">
+                <svg viewBox="0 0 50 22" fill="currentColor"><path d="M34.5 9.8L49 8.7l-14.2 2.4c-.9 2-2.9 3.3-5.8 3.9-3.6.7-7.8.7-11.5-.6-2.4-.8-4.5-1.9-6.6-1.4-2.1 1.4-4.7 3.2-7 3.8-.7.2-1.2-.5-.8-1.1 1.1-1.7 2.4-3.3 3.4-4.4-1.1-1-2.5-2.4-3.5-4.1-.4-.6.2-1.3.9-1.1 2.2.7 4.7 2.2 6.8 3.5 2.5-1.6 6-3 10.4-3.2 4.4-.2 7.8.8 10.1 1.9 1.6.8 2.8 1 3.3 1.5z"/></svg>
+              </span>
+              <span class="card-pill">1,800 m • 5° Laser Sonar</span>
+            </div>
+            <strong class="card-title">Arctic Narwhal</strong>
+            <span class="card-desc">Navigates narrow Arctic pack-ice leads with a 10-million-nerve sensory tusk, vacuum-suction feeding, and half-brain sleep.</span>
+            <div class="card-footer">
+              <span class="card-tag">Unihemispheric Sleep</span>
+              <span class="card-launch hero-launch-label">Launch Typical Dive →</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Tab 2: Miracles from the Deep -->
+        <div class="card-grid hidden" id="panel-miracles" role="tabpanel">
+          <button type="button" class="exp-card miracle-card" data-launch="The Antarctic Brinicle">
+            <div class="card-top"><span class="card-emblem">🧊</span><span class="card-pill">0–85 m • ~90 s</span></div>
+            <strong class="card-title">The Antarctic Brinicle</strong>
+            <span class="card-desc">Super-cold -6.2°C rejected sea-ice brine sinks and flash-freezes a hollow underwater icicle and spreading seabed frost web.</span>
+            <div class="card-footer"><span class="card-tag">4 Chapters • Freezing Physics</span><span class="card-launch">Watch →</span></div>
+          </button>
+
+          <button type="button" class="exp-card miracle-card" data-launch="Black Smokers & Yeti Crabs">
+            <div class="card-top"><span class="card-emblem">🌋</span><span class="card-pill">2,400 m • 241 atm</span></div>
+            <strong class="card-title">Black Smokers &amp; Yeti Crabs</strong>
+            <span class="card-desc">Under crushing pressure, 380°C volcanic water cannot boil—powering Yeti Crab bacterial farms with zero sunlight.</span>
+            <div class="card-footer"><span class="card-tag">4 Chapters • Chemosynthesis</span><span class="card-launch">Watch →</span></div>
+          </button>
+
+          <button type="button" class="exp-card miracle-card" data-launch="Abyssal Whale Fall">
+            <div class="card-top"><span class="card-emblem">🦴</span><span class="card-pill">0→2,200 m • 5-Yr Reef</span></div>
+            <strong class="card-title">Abyssal Whale Fall</strong>
+            <span class="card-desc">From a pod’s surface vigil to a 50-year deep-sea oasis feeding sleeper sharks, hagfish, and bone-eating Osedax worms.</span>
+            <div class="card-footer"><span class="card-tag">4 Chapters • Ecological Succession</span><span class="card-launch">Watch →</span></div>
+          </button>
+
+          <button type="button" class="exp-card miracle-card" data-launch="The Great Vertical Migration">
+            <div class="card-top"><span class="card-emblem">🌌</span><span class="card-pill">580→38 m • ~100 s</span></div>
+            <strong class="card-title">The Great Vertical Migration</strong>
+            <span class="card-desc">Earth’s largest living wave rises under twilight stars—fooling ship sonar into seeing a false Phantom Seafloor.</span>
+            <div class="card-footer"><span class="card-tag">4 Chapters • Bioluminescence</span><span class="card-launch">Watch →</span></div>
+          </button>
+
+          <button type="button" class="exp-card miracle-card" data-launch="Humpback Bubble-Net Feeding">
+            <div class="card-top"><span class="card-emblem">🫧</span><span class="card-pill">0–60 m • ~90 s</span></div>
+            <strong class="card-title">Humpback Bubble-Net Feeding</strong>
+            <span class="card-desc">Cooperating humpbacks weave an expanding Boyle’s-Law bubble cage, fire a 120 dB trumpet call, and filter 15,000 gallons through baleen.</span>
+            <div class="card-footer"><span class="card-tag">4 Chapters • X-Ray Baleen</span><span class="card-launch">Watch →</span></div>
+          </button>
+
+          <button type="button" class="exp-card miracle-card" data-launch="Antarctic Orca Wave-Washing">
+            <div class="card-top"><span class="card-emblem">🌊</span><span class="card-pill">0–40 m • Aerial</span></div>
+            <strong class="card-title">Antarctic Orca Wave-Washing</strong>
+            <span class="card-desc">From a ~75° drone view, four Type B1 orcas merge bow wakes into one giant wash wave—cracking an ice floe across 2–3 passes.</span>
+            <div class="card-footer"><span class="card-tag">4 Chapters • Kelvin Wakes</span><span class="card-launch">Watch →</span></div>
+          </button>
+
+          <button type="button" class="exp-card miracle-card" data-launch="Abyssal Brine Pool — Underwater Lake">
+            <div class="card-top"><span class="card-emblem">🧪</span><span class="card-pill">1,800 m • 165 PSU</span></div>
+            <strong class="card-title">Abyssal Brine Pool</strong>
+            <span class="card-desc">Warm 12°C hypersaline brine sinks beneath cold 2.2°C seawater to form a mirror-smooth underwater lake rimmed by methane mussels.</span>
+            <div class="card-footer"><span class="card-tag">4 Chapters • Two-Liquid Frontier</span><span class="card-launch">Watch →</span></div>
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Simulated Live Experience Stage (for testing Home Reset & Complete Modal) -->
+  <section class="live-stage hidden" id="live-stage">
+    <div class="live-topbar">
+      <button type="button" class="brand-home-btn" id="btn-home" title="Return to DeepForagers Home">
+        <span style="font-size:1.25rem">🌊</span>
+        <span>
+          <span class="brand-title">DeepForagers</span>
+          <span class="brand-sub">← Click anytime to return Home</span>
+        </span>
+      </button>
+    </div>
+
+    <div class="live-banner">
+      <div class="hero-eyebrow" style="margin-bottom:4px">LIVE EXPERIENCE ACTIVE</div>
+      <h2 id="live-title">Bull Sperm Whale</h2>
+      <p id="live-desc">In the real app, your live Canvas 2D ocean simulation, X-Ray physiology, and Story Dock run full-screen here. Clicking the top-left <strong>DeepForagers</strong> button stops narration and resets cleanly back to Home.</p>
+      <div class="live-actions">
+        <button type="button" class="btn-primary" id="btn-sim-complete">Preview Expedition Complete Modal</button>
+        <button type="button" class="btn-secondary" id="btn-sim-home">Return Home</button>
+      </div>
+    </div>
+
+    <div></div>
+  </section>
+
+  <!-- Streamlined Expedition Complete Modal (No duplicated 11-card picker!) -->
+  <div class="complete-modal-backdrop hidden" id="complete-modal">
+    <div class="complete-modal">
+      <div class="hero-eyebrow">EXPEDITION COMPLETE</div>
+      <h2 style="font-family:var(--font-display);font-size:1.55rem;margin-bottom:8px" id="complete-title">Successful Expedition!</h2>
+      <p style="font-size:0.86rem;color:var(--text-secondary);line-height:1.55">
+        Clean, uncluttered completion summary—no duplicated 11-card picker. Replay immediately or return to the full-viewport Home gallery.
+      </p>
+      <div class="complete-stats">
+        <div class="stat-box"><span>Max Depth</span><strong>1,800 m</strong></div>
+        <div class="stat-box"><span>Pressure</span><strong>181 atm</strong></div>
+        <div class="stat-box"><span>Highlights</span><strong>12 Beats</strong></div>
+      </div>
+      <div class="live-actions">
+        <button type="button" class="btn-primary" id="btn-replay">Replay Expedition</button>
+        <button type="button" class="btn-secondary" id="btn-complete-home">Explore All (Home)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="proto-bar" aria-label="Prototype indicator">
+    <span class="proto-badge">DESIGN PREVIEW</span>
+    <span>• Idea 13 Landing Page • Click tabs, dive profiles, or any card to test 1-click launch &amp; Home reset</span>
+  </div>
+
+  <script>
+    // Subtle animated ambient polar ocean canvas
+    const canvas = document.getElementById('ambient-ocean');
+    const ctx = canvas.getContext('2d');
+    const particles = Array.from({ length: 70 }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.9 + (i % 4) * 0.65,
+      vy: 0.00012 + Math.random() * 0.00024,
+      drift: Math.random() * Math.PI * 2,
+      alpha: 0.16 + Math.random() * 0.34,
+    }));
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let t = 0;
+    function drawOcean() {
+      t += 0.008;
+      const w = canvas.width;
+      const h = canvas.height;
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#072442');
+      g.addColorStop(0.35, '#04162c');
+      g.addColorStop(1, '#020712');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft downwelling polar sun shafts
+      for (let i = 0; i < 4; i++) {
+        const sx = w * (0.18 + i * 0.22) + Math.sin(t * 0.6 + i) * 32;
+        const ray = ctx.createLinearGradient(sx, 0, sx + 40, h * 0.65);
+        ray.addColorStop(0, 'rgba(72, 218, 255, 0.12)');
+        ray.addColorStop(1, 'rgba(72, 218, 255, 0)');
+        ctx.fillStyle = ray;
+        ctx.beginPath();
+        ctx.moveTo(sx - 28, 0);
+        ctx.lineTo(sx + 28, 0);
+        ctx.lineTo(sx + 115, h * 0.65);
+        ctx.lineTo(sx - 55, h * 0.65);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Marine snow & rising micro-bubbles
+      for (const p of particles) {
+        p.y -= p.vy;
+        if (p.y < -0.02) p.y = 1.02;
+        const px = (p.x * w + Math.sin(t + p.drift) * 18 + w) % w;
+        const py = p.y * h;
+        ctx.fillStyle = `rgba(165, 232, 255, ${p.alpha})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(drawOcean);
+    }
+    drawOcean();
+
+    // Interactive Tab, Dive Profile, Launch, Home Reset & Complete Modal
+    const landingOverlay = document.getElementById('landing-overlay');
+    const liveStage = document.getElementById('live-stage');
+    const completeModal = document.getElementById('complete-modal');
+    const liveTitle = document.getElementById('live-title');
+    const completeTitle = document.getElementById('complete-title');
+    const profileStrip = document.getElementById('profile-strip');
+    const panelHeroes = document.getElementById('panel-heroes');
+    const panelMiracles = document.getElementById('panel-miracles');
+
+    let activeProfile = 'Typical Dive';
+    let lastLaunched = '';
+
+    document.querySelectorAll('.landing-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        document.querySelectorAll('.landing-tab').forEach((tBtn) => {
+          const on = tBtn === tab;
+          tBtn.classList.toggle('active', on);
+          tBtn.setAttribute('aria-selected', String(on));
+        });
+        panelHeroes.classList.toggle('hidden', target !== 'heroes');
+        panelMiracles.classList.toggle('hidden', target !== 'miracles');
+        profileStrip.classList.toggle('hidden', target !== 'heroes');
+      });
+    });
+
+    document.querySelectorAll('.profile-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.profile-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        activeProfile = pill.textContent.trim();
+        document.querySelectorAll('.hero-launch-label').forEach((lbl) => {
+          lbl.textContent = `Launch ${activeProfile} →`;
+        });
+      });
+    });
+
+    function launchExperience(name, isHero) {
+      lastLaunched = isHero ? `${name} (${activeProfile})` : name;
+      liveTitle.textContent = lastLaunched;
+      completeTitle.textContent = `${name} Complete!`;
+      landingOverlay.classList.add('hidden');
+      completeModal.classList.add('hidden');
+      liveStage.classList.remove('hidden');
+    }
+
+    function returnHome() {
+      completeModal.classList.add('hidden');
+      liveStage.classList.add('hidden');
+      landingOverlay.classList.remove('hidden');
+      landingOverlay.scrollTop = 0;
+    }
+
+    document.querySelectorAll('.exp-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const isHero = !card.classList.contains('miracle-card');
+        launchExperience(card.dataset.launch, isHero);
+      });
+    });
+
+    document.getElementById('btn-home').addEventListener('click', returnHome);
+    document.getElementById('btn-sim-home').addEventListener('click', returnHome);
+    document.getElementById('btn-complete-home').addEventListener('click', returnHome);
+    document.getElementById('btn-sim-complete').addEventListener('click', () => {
+      completeModal.classList.remove('hidden');
+    });
+    document.getElementById('btn-replay').addEventListener('click', () => {
+      completeModal.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>

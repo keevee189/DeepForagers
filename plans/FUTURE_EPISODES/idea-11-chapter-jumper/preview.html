@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Idea 11 Design Preview — Rare Episode Chapter Jumper</title>
+  <style>
+    :root { --bg: #020916; --glass: rgba(6,18,36,.86); --border: rgba(176,224,255,.18); --cyan: #38e8ff; --emerald: #34d399; --text: #f0f7ff; --muted: #8eaec9; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; background: radial-gradient(circle at 50% 20%, #092544, #020814 70%); color: var(--text); font-family: system-ui, sans-serif; }
+    .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); font-weight: 700; }
+    .stage { width: min(94vw, 680px); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(14px); border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 18px 42px rgba(0,0,0,.5); }
+    .scrubber { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .seg { appearance: none; text-align: left; background: rgba(255,255,255,.05); border: 1px solid rgba(176,224,255,.15); border-radius: 12px; padding: 10px 12px; color: var(--muted); cursor: pointer; transition: all 160ms ease; position: relative; overflow: hidden; }
+    .seg:hover { border-color: rgba(56,232,255,.45); color: var(--text); transform: translateY(-1px); }
+    .seg.active { background: rgba(52,211,153,.14); border-color: rgba(52,211,153,.55); color: var(--text); }
+    .seg-num { font-size: 11px; font-weight: 700; color: var(--emerald); display: block; margin-bottom: 2px; }
+    .seg-title { font-size: 12px; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seg-bar { height: 3px; background: rgba(255,255,255,.1); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+    .seg-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38e8ff, #34d399); transition: width 120ms linear; }
+    .seg.done .seg-fill { width: 100%; }
+    .story { background: rgba(2,10,22,.65); border: 1px solid rgba(176,224,255,.12); border-radius: 14px; padding: 16px 18px; }
+    .story h2 { font-size: 16px; color: var(--cyan); margin-bottom: 6px; }
+    .story p { font-size: 13.5px; line-height: 1.55; color: #dbeafe; }
+    .hint { font-size: 12px; color: var(--muted); text-align: center; }
+    kbd { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 5px; padding: 2px 6px; font-size: 11px; color: var(--text); }
+    @media (max-width: 600px) { .scrubber { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div>
+      <div class="eyebrow">Idea 11 Design Preview • Abyssal Brine Pool</div>
+      <h1 style="font-size:21px;margin-top:4px">4-Chapter Episode Scrubber</h1>
+    </div>
+    <div class="scrubber" id="scrubber">
+      <button class="seg active" data-ch="0"><span class="seg-num">Ch 1 • 0:00</span><span class="seg-title">Underwater Shore</span><div class="seg-bar"><div class="seg-fill"></div></div></button>
+      <button class="seg" data-ch="1"><span class="seg-num">Ch 2 • 0:24</span><span class="seg-title">Salt Beats Heat</span><div class="seg-bar"><div class="seg-fill"></div></div></button>
+      <button class="seg" data-ch="2"><span class="seg-num">Ch 3 • 0:48</span><span class="seg-title">Toxic Plunge</span><div class="seg-bar"><div class="seg-fill"></div></div></button>
+      <button class="seg" data-ch="3"><span class="seg-num">Ch 4 • 1:12</span><span class="seg-title">Methane Oasis</span><div class="seg-bar"><div class="seg-fill"></div></div></button>
+    </div>
+    <div class="story">
+      <h2 id="st-title">Ch 1/4 — The Underwater Shore (0:00)</h2>
+      <p id="st-body">1,800 meters down, a mirror-smooth underwater lake gleams beneath the ocean with slow reduced-gravity internal waves.</p>
+    </div>
+    <div class="hint">Click any chapter pill or press <kbd>1</kbd>–<kbd>4</kbd> or <kbd>[</kbd> / <kbd>]</kbd> to seek deterministically without replaying from 0 s.</div>
+  </div>
+  <script>
+    const data = [
+      ['Ch 1/4 — The Underwater Shore (0:00)', '1,800 meters down, a mirror-smooth underwater lake gleams beneath the ocean with slow reduced-gravity internal waves.'],
+      ['Ch 2/4 — Salt Beats Heat (0:24)', 'A sinking crab carcass hits the 165 PSU halocline (1,137 kg/m³) and physically bounces—even though the 12°C brine is warmer than the 2.2°C water above!'],
+      ['Ch 3/4 — The Toxic Plunge (0:48)', 'A daring cutthroat eel dives into the anoxic H₂S brine, coils into an immediate osmotic shock spasm, and thrashes violently back into oxygenated water!'],
+      ['Ch 4/4 — Methane Oasis (1:12)', 'Millimeters above the lethal shoreline, Bathymodiolus mussels farm methane-eating bacteria while rim crabs step back from lapping brine waves.'],
+    ];
+    let ch = 0, prog = 0;
+    const segs = [...document.querySelectorAll('.seg')];
+    function jump(idx) {
+      ch = Math.max(0, Math.min(3, idx));
+      prog = 0;
+      segs.forEach((s, i) => {
+        s.classList.toggle('active', i === ch);
+        s.classList.toggle('done', i < ch);
+        s.querySelector('.seg-fill').style.width = i < ch ? '100%' : '0%';
+      });
+      document.getElementById('st-title').textContent = data[ch][0];
+      document.getElementById('st-body').textContent = data[ch][1];
+    }
+    segs.forEach((s, i) => s.onclick = () => jump(i));
+    addEventListener('keydown', e => {
+      if (e.key >= '1' && e.key <= '4') jump(Number(e.key) - 1);
+      if (e.key === '[') jump(ch - 1);
+      if (e.key === ']') jump(ch + 1);
+    });
+    setInterval(() => {
+      prog = Math.min(100, prog + 1.5);
+      segs[ch].querySelector('.seg-fill').style.width = `${prog}%`;
+      if (prog >= 100 && ch < 3) jump(ch + 1);
+    }, 150);
+  </script>
+</body>
+</html>
