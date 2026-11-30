@@ -1,5 +1,5 @@
 /**
- * @fileoverview Procedural HTML5 Canvas 2D renderer for DeepForagers.
+ * @fileoverview Procedural HTML5 Canvas 2D renderer for Living Ocean Atlas.
  * Draws the entire polar ocean world in painter’s order:
  *   1. Ocean depth gradient & polar sky (Antarctic icebergs / Arctic Aurora Borealis + pack ice)
  *   2. Sunbeams, depth ruler lines, and drifting marine snow

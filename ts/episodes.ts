@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pure marine physics models and 4-chapter state-machine steppers for
- * DeepForagers Rare Ocean Episodes (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, `bubble_net`, and `orca_wave_wash`).
+ * Living Ocean Atlas Rare Ocean Episodes (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, `bubble_net`, and `orca_wave_wash`).
  * All functions are deterministic and DOM-free so they can be unit-tested directly in Node.
  */
 

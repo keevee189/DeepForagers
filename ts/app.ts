@@ -1,5 +1,5 @@
 /**
- * @fileoverview Main browser controller and simulation loop for DeepForagers.
+ * @fileoverview Main browser controller and simulation loop for Living Ocean Atlas.
  * Owns the central `SimulationState`, DOM/HUD bindings, interactive click-trail hit testing,
  * Polar Field Guide, Gemini Sidekick streaming drawer, Rare Ocean Episodes, and the dive phase
  * state machine:
@@ -1281,7 +1281,7 @@ export class DeepForagersApp {
     this.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
 
     this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
-    this.dom.brandTitle.textContent = 'DeepForagers';
+    this.dom.brandTitle.textContent = 'Living Ocean Atlas';
     this.dom.brandSubtitle.textContent = spec.brandSubtitle;
     this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
     this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${spec.senseLabel.text}`;

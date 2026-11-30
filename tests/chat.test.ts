@@ -332,7 +332,7 @@ describe('Unified Node.js Server & Gemini Proxy (ts/server.ts)', () => {
       assert.equal(htmlRes.status, 200);
       assert.ok((htmlRes.headers.get('content-type') || '').includes('text/html'));
       const htmlText = await htmlRes.text();
-      assert.ok(htmlText.includes('DeepForagers'));
+      assert.ok(htmlText.includes('Living Ocean Atlas'));
 
       const envRes = await fetch(`${base}/.env`);
       assert.equal(envRes.status, 404);

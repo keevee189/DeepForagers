@@ -1,7 +1,7 @@
 /**
  * @fileoverview Pure Equal-Earth flat world projection, antimeridian-split Antarctica landmass
  * preparation, regional habitat clustering, deterministic auto-spiderfy layout, and translucent
- * HiDPI canvas renderer for the DeepForagers Living Ocean Expedition Atlas (Idea 15).
+ * HiDPI canvas renderer for the Living Ocean Atlas Expedition Atlas (Idea 15).
  *
  * Pure math and layout functions carry zero DOM dependencies so Node tests can import and verify
  * them directly; `renderExpeditionAtlas` accepts a `CanvasRenderingContext2D` only when painting.

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "DeepForagers — Polar Ocean Explorer",
-  "short_name": "DeepForagers",
-  "description": "Interactive polar deep-diving ocean explorer with live X-Ray physiology, Rare Ocean Episodes, documentary narration, and Gemini Marine Guide.",
+  "name": "Living Ocean Atlas — Interactive Marine Science Exhibit",
+  "short_name": "Living Ocean Atlas",
+  "description": "Interactive marine science exhibit with 5 deep-diving foraging heroes, 9 deep-sea story expeditions, live X-Ray physiology, documentary narration, and Gemini Marine Guide.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

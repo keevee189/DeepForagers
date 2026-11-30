@@ -1,8 +1,8 @@
-# DeepForagers — Polar Ocean Explorer — Requirements Specification
+# Living Ocean Atlas — Interactive Marine Science Exhibit — Requirements Specification
 
 ## 1. Project Overview & Educational Goals
 
-**DeepForagers — Polar Ocean Explorer** is an interactive, kid-friendly web exhibit spanning the polar ocean extremes—from frozen sea-ice shelves to 2,400 m abyssal volcanic vents across **Antarctic (Southern Ocean)** and **Arctic (Baffin Bay)** waters—where users follow polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) with live X-Ray physiology or watch **Rare Ocean Episodes** (**The Antarctic Brinicle** and **Black Smokers & Yeti Crabs**).
+**Living Ocean Atlas** is an interactive, kid-friendly marine science exhibit spanning Earth's ocean extremes—from frozen polar sea-ice shelves to 2,400 m abyssal volcanic vents, tropical pelagic waters, and underwater brine lakes—where users follow deep-diving foraging heroes (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, **Arctic Narwhal**, and **Emperor Penguin**) with live X-Ray physiology or watch **Deep-Sea Stories (Rare Ocean Episodes)** (**Antarctic Brinicle**, **Black Smokers & Yeti Crabs**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, and **Pelagic Thresher Shark**).
 
 ### Core Objectives
 - **Educate kids** through live storytelling, visual telemetry, transparent X-Ray physiology, and interactive creature facts about every stage of an Antarctic deep-sea foraging trip.

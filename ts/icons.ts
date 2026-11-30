@@ -1,5 +1,5 @@
 /**
- * @fileoverview Inline SVG icon and polar-diver silhouette library for the DeepForagers HUD.
+ * @fileoverview Inline SVG icon and polar-diver silhouette library for the Living Ocean Atlas HUD.
  * Provides crisp, dependency-free vector markup for toolbar buttons, vitals meters, and
  * species badges (Bull Sperm Whale, Southern Elephant Seal, Weddell Seal, Arctic Narwhal).
  */

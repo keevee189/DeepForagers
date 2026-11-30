@@ -1,5 +1,5 @@
 /**
- * @fileoverview Authoritative per-species registry (`DIVER_SPECS`) for all DeepForagers hero divers.
+ * @fileoverview Authoritative per-species registry (`DIVER_SPECS`) for all Living Ocean Atlas hero divers.
  * Pure domain module with zero DOM, Canvas, Audio, or Node imports so both browser and server/test
  * targets share compile-time-exhaustive diver definitions without circular dependencies.
  */

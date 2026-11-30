@@ -2760,6 +2760,49 @@ html, body {
   font-weight: 700;
 }
 
+.hero-highlights {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.hero-highlights li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(8, 24, 48, 0.54);
+  border: 1px solid rgba(176, 224, 255, 0.14);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.hero-highlights strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hero-highlights li.is-more strong {
+  color: var(--cyan);
+}
+
+.hero-bullet-icon {
+  flex-shrink: 0;
+  font-size: 0.96rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 768px) {
+  .hero-highlights {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Tabbed Gallery Stage */
 .landing-stage {
   background: var(--glass-bg);

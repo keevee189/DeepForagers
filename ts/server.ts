@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unified Node.js HTTP server for DeepForagers.
+ * @fileoverview Unified Node.js HTTP server for Living Ocean Atlas.
  * Serves three responsibilities from one process:
  *  1. Strictly allowlisted static asset serving (HTML, CSS, PWA shell, `dist/*`, `audio/*`) with HTTP Range support.
  *  2. `GET /api/health` — runtime Gemini availability, active model, and build version hash.
@@ -711,7 +711,7 @@ export function startCliServer(): http.Server {
     const geminiBadge = apiKey
       ? `enabled (model: ${model}${fallbackNote})`
       : 'offline (set GEMINI_API_KEY in .env to enable Ask Gemini)';
-    console.log(`DeepForagers listening at http://localhost:${port}/`);
+    console.log(`Living Ocean Atlas listening at http://localhost:${port}/`);
     console.log(`Gemini Sidekick: ${geminiBadge}`);
   });
   return server;

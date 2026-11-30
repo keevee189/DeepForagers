@@ -1,5 +1,5 @@
 /**
- * @fileoverview Browser-side HTTP/SSE client for the DeepForagers Gemini Sidekick API.
+ * @fileoverview Browser-side HTTP/SSE client for the Living Ocean Atlas Gemini Sidekick API.
  * Communicates with `/api/health` (feature availability & build version) and streams
  * incremental response deltas from `POST /api/chat` over Server-Sent Events (SSE).
  */
@@ -144,7 +144,7 @@ export async function streamChatQuestion(options: StreamChatOptions): Promise<vo
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') return;
-    onError('Could not reach the DeepForagers server. Check that it is running.');
+    onError('Could not reach the Living Ocean Atlas server. Check that it is running.');
     return;
   }
 

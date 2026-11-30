@@ -140,7 +140,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Formats the live DeepForagers scene & clicked entity (and optional turn-by-turn dive story log)
+ * Formats the live Living Ocean Atlas scene & clicked entity (and optional turn-by-turn dive story log)
  * into an information-dense, grounded system instruction.
  */
 export function buildSystemInstruction(
@@ -156,7 +156,7 @@ export function buildSystemInstruction(
         ? 'CURRENT LIVE OCEAN SCENE:'
         : 'CURRENT CLICKED SUBJECT:';
   const lines: string[] = [
-    'You are the Gemini Marine Guide inside DeepForagers, an interactive polar ocean exhibit for curious explorers, students, and families.',
+    'You are the Gemini Marine Guide inside Living Ocean Atlas, an interactive ocean exhibit for curious explorers, students, and families.',
     '',
     'RESPONSE RULES (FOLLOW STRICTLY):',
     '1. Structure the first reply in a conversation into 2 clear paragraphs separated by a blank line: Paragraph 1 (Brief Scene Intro — 1–2 sentences max) briefly grounds the live subject and moment on screen (depth, pressure, temp, diver, or dive phase) without burying the answer; Paragraph 2 (Direct, Information-Dense Answer) begins immediately after the blank line with a direct, science-rich answer using **bold** highlights for key scientific terms, numbers, or mechanisms. On follow-up turns in the same conversation, jump straight into the direct answer unless live telemetry directly adds to it.',

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Shared TypeScript domain types for DeepForagers.
+ * @fileoverview Shared TypeScript domain types for Living Ocean Atlas.
  * Defines diver species, dive state-machine phases, prey & wildlife catalogs, Rare Episode
  * states, contiguous bathymetry nodes, particle/coda effects, and the root `SimulationState`.
  */

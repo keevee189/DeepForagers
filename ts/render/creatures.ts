@@ -1,5 +1,5 @@
 /**
- * @fileoverview Prey & polar wildlife sprite renderers for DeepForagers.
+ * @fileoverview Prey & polar wildlife sprite renderers for Living Ocean Atlas.
  * Dispatches all 29 ambient/episode `WildlifeKind` variants through an exhaustive
  * compile-time `CREATURE_RENDERERS` table plus bioluminescent alarm-ring overlays.
  */

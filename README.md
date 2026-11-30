@@ -1,6 +1,6 @@
-# 🐋 DeepForagers — Polar Ocean Explorer
+# 🌊 Living Ocean Atlas — Interactive Marine Science Exhibit
 
-**DeepForagers** is an interactive polar ocean exhibit spanning Earth's frozen extremes—from sea-ice shelves down to abyssal volcanic vents across Antarctic and Arctic oceans—through two experiences: follow four polar deep-diving champions (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Rare Ocean Episodes**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`) and **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`!), alongside **35 discoverable species** in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/FUTURE_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/ideas.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
+**Living Ocean Atlas** is an interactive ocean science exhibit spanning Earth's marine extremes—from sunlit polar ice shelves down to abyssal volcanic vents and brine lakes—through two experiences: follow five deep-diving foraging heroes (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, **Arctic Narwhal**, and **Emperor Penguin**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Deep-Sea Stories (Rare Ocean Episodes)**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`), **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`), **Glass-Domed Barreleye Fish**, and **94 km/h Pelagic Thresher Shark Tail-Whips**, alongside discoverable species in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/FUTURE_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/ideas.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
 
 ---
 
@@ -19,14 +19,14 @@ npm install
 ```
 
 ### Enable Ask Gemini Sidekick (Optional)
-DeepForagers works offline automatically if no API key is configured (hiding the **Ask Gemini** prompt bar cleanly). To enable live streaming answers powered by `gemini-4-hydrogen`:
+Living Ocean Atlas works offline automatically if no API key is configured (hiding the **Ask Gemini** prompt bar cleanly). To enable live streaming answers powered by `gemini-4-hydrogen`:
 
 ```bash
 cp .env.example .env
 # Edit .env and set GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
-*(Optionally set `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, or `PORT` in `.env`; see [.env.example](file:///home/vijay/work/Antigravity/DeepForagers/.env.example). By default, DeepForagers targets `gemini-4-hydrogen` and automatically falls back cleanly to `gemini-3.5-flash-lite` if the primary model hits Free Tier `429`/`503` capacity limits. Never commit `.env`.)*
+*(Optionally set `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, or `PORT` in `.env`; see [.env.example](file:///home/vijay/work/Antigravity/DeepForagers/.env.example). By default, Living Ocean Atlas targets `gemini-4-hydrogen` and automatically falls back cleanly to `gemini-3.5-flash-lite` if the primary model hits Free Tier `429`/`503` capacity limits. Never commit `.env`.)*
 
 ### Type-Check & Build TypeScript (`ts/` → `dist/` & `dist-server/`)
 ```bash
@@ -40,7 +40,7 @@ npm test
 ```
 
 ### Generate Documentary Narration Audio (Optional Gemini TTS)
-DeepForagers uses the project-scoped custom Australian naturalist voice **`voice_n2e77lfd8ruo`** (`en-AU`) by default in [scripts/generate-narration.mjs](file:///home/vijay/work/Antigravity/DeepForagers/scripts/generate-narration.mjs), loads `.env` automatically (via `--env-file-if-exists=.env`), and spaces TTS requests (`--delay=5500`) to stay under free-tier RPM limits. Custom `voice_<id>` handles are **scoped to the `GEMINI_API_KEY` project that created them** and persist for **1 year of inactivity** (optionally override via `GEMINI_TTS_VOICE` / `GEMINI_TTS_LANGUAGE` in `.env`).
+Living Ocean Atlas uses the project-scoped custom Australian naturalist voice **`voice_n2e77lfd8ruo`** (`en-AU`) by default in [scripts/generate-narration.mjs](file:///home/vijay/work/Antigravity/DeepForagers/scripts/generate-narration.mjs), loads `.env` automatically (via `--env-file-if-exists=.env`), and spaces TTS requests (`--delay=5500`) to stay under free-tier RPM limits. Custom `voice_<id>` handles are **scoped to the `GEMINI_API_KEY` project that created them** and persist for **1 year of inactivity** (optionally override via `GEMINI_TTS_VOICE` / `GEMINI_TTS_LANGUAGE` in `.env`).
 
 - **Generate / regenerate narration clips (`audio/narration/*.wav`) using the default voice (`voice_n2e77lfd8ruo`, `en-AU`):**
   ```bash
@@ -142,7 +142,7 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!
 - **Ask Gemini Marine Guide (Bottom-Right Sidekick)**: When enabled, type a question right inside the **Fun Fact Card** or click **`3 quick ideas ->`** to open the docked **Gemini Marine Guide** drawer with a live procedural portrait, 3 curiosity-sparking starter chips, streaming answers grounded in current depth/pressure/temp telemetry, and stateful multi-turn follow-ups (`Esc` or `×` closes and resumes the dive).
 - **Top Bar Buttons**: Play/Pause, Speed, X-Ray On/Off, Sound On/Off, Documentary Voice On/Off (`N`), conditional **Install** desktop app button (`beforeinstallprompt`), and Field Guide.
-- **Install as a Desktop App (PWA & Offline Mode)**: Click **Install** in the top bar (or your browser's address-bar install icon in Chrome/Edge) to open DeepForagers in its own standalone desktop window (`display: "standalone"`). Local fonts (`fonts/`) and the ocean exhibit shell work offline cleanly, narration clips cache lazily on first playback, and **Ask Gemini** re-enables automatically whenever you're online.
+- **Install as a Desktop App (PWA & Offline Mode)**: Click **Install** in the top bar (or your browser's address-bar install icon in Chrome/Edge) to open Living Ocean Atlas in its own standalone desktop window (`display: "standalone"`). Local fonts (`fonts/`) and the ocean exhibit shell work offline cleanly, narration clips cache lazily on first playback, and **Ask Gemini** re-enables automatically whenever you're online.
 - **Documentary Voiceover (Works Offline + Optional Gemini TTS Studio Upgrade)**: Narration plays immediately using your browser's warmest English voice with automatic ~8 dB SFX ducking and anti-queue pacing (auto-skips at `2×` speed). See **Generate Documentary Narration Audio** in Section 1 above to create a custom voice or regenerate `audio/narration/*.wav` clips.
 - **Expedition Mini-Globe ("Where on Earth?")**: Consistently docked on the **right side** across all experiences (top-right during Rare Ocean Episodes and directly beneath the Mission Card during Hero Diver dives) to show where on Earth each diver or episode takes place on an offline 3D orthographic globe—single-click the globe (or zoom pill) to toggle between **Zoomed Region** and **Full Earth (`1.00×`)**, and double-click or click **`↺`** to replay the fly-to animation from North America.
 - **Bottom Story Dock & Chapter / Phase Jumper**: Displays the active chapter or dive phase, narrative beat, and turn-by-turn **Story Archive** button. On both **Hero Diver** expeditions and **Rare Ocean Episodes**, click any of the 4 steps in the Story Card header (or press `1`–`4` / `[` `]`) to jump directly to that phase or chapter without restarting from the beginning.

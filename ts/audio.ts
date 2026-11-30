@@ -1,5 +1,5 @@
 /**
- * @fileoverview Procedural Web Audio API synthesizer for DeepForagers.
+ * @fileoverview Procedural Web Audio API synthesizer for Living Ocean Atlas.
  * Generates ambient polar ocean rumble, blowhole spouts, breaches, echolocation clicks, whale
  * codas, hydrothermal vents, and UI chimes completely offline—with automatic ducking during narration.
  */

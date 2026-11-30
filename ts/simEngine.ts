@@ -1,5 +1,5 @@
 /**
- * @fileoverview Pure, DOM-free dive and Rare Ocean Episode simulation engine for DeepForagers.
+ * @fileoverview Pure, DOM-free dive and Rare Ocean Episode simulation engine for Living Ocean Atlas.
  * Steps `SimulationState` forward by `dt` seconds and emits typed `SimEvent[]` side-effects
  * (story banners, narration cues, Web Audio triggers, species discoveries, and completion)
  * so both the browser app and headless Node trajectory tests execute the exact same state machine.

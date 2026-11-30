@@ -1,4 +1,4 @@
-# DeepForagers — Architecture Guide
+# Living Ocean Atlas — Architecture Guide
 
 > Concise 1-page contributor map covering modules, coordinate conventions, dive state flow, and verification commands.
 

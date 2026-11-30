@@ -1,7 +1,7 @@
 /**
  * @fileoverview Pure 3D orthographic mini-globe projection, great-circle slerp choreography,
  * Sutherland-Hodgman front-hemisphere polygon clipping, bundled offline landmass vectors,
- * and on-demand HiDPI canvas renderer for the DeepForagers Expedition Mini-Globe.
+ * and on-demand HiDPI canvas renderer for the Living Ocean Atlas Expedition Mini-Globe.
  *
  * Pure math and state-machine functions carry zero DOM dependencies so Node tests can import
  * and verify them directly; `renderGeoGlobe` accepts a `CanvasRenderingContext2D` only when painting.

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Service Worker for the DeepForagers installable Desktop PWA.
+ * @fileoverview Service Worker for the Living Ocean Atlas installable Desktop PWA.
  * Compiled via `tsconfig.sw.json` -> `dist/sw.js` and served at root `/sw.js` scope.
  * Uses pure routing rules from `pwa.ts`: network-first for HTML navigations, cache-first
  * for narration audio clips, stale-while-revalidate for app-shell assets, and bypass for `/api/*`.
