@@ -885,7 +885,15 @@ export class OceanRenderer {
           }
         : undefined;
     if (surfaceY > -220) {
-      this._drawSkyAndSurface(ctx, width, surfaceY, time, diverSpec.hasAuroraSky, dvmTwilight);
+      this._drawSkyAndSurface(
+        ctx,
+        width,
+        surfaceY,
+        time,
+        diverSpec.hasAuroraSky,
+        dvmTwilight,
+        state.episode?.kind === 'thresher_whip'
+      );
     }
 
     // 3. Sunlight God-Rays (0 – 260m; fade out under Polar Midnight during DVM!)
@@ -1234,18 +1242,19 @@ export class OceanRenderer {
     ctx.fillRect(0, 0, width, height);
   }
 
-  /** Renders the polar sky, drifting snow, distant mountains/icebergs, and Arctic Aurora Borealis above `0 m`. */
+  /** Renders the polar sky, drifting snow, distant mountains/icebergs, and Arctic Aurora Borealis (or temperate Pacific sky/clouds) above `0 m`. */
   private _drawSkyAndSurface(
     ctx: CanvasRenderingContext2D,
     width: number,
     surfaceY: number,
     time: number,
     isArctic = false,
-    dvmTwilight?: { solarElevationDeg: number; twilightFactor: number; chapter: number }
+    dvmTwilight?: { solarElevationDeg: number; twilightFactor: number; chapter: number },
+    isTemperatePacific = false
   ): void {
     const skyH = Math.round(Math.max(20, surfaceY));
     const twBucket = dvmTwilight ? Math.round(dvmTwilight.twilightFactor * 20) : -1;
-    const skyKey = `${skyH}|${isArctic ? 1 : 0}|${twBucket}|${dvmTwilight?.chapter ?? -1}`;
+    const skyKey = `${skyH}|${isArctic ? 1 : 0}|${twBucket}|${dvmTwilight?.chapter ?? -1}|${isTemperatePacific ? 1 : 0}`;
     if (!this.cachedSkyGrad || this.cachedSkyGradKey !== skyKey) {
       const skyGrad = ctx.createLinearGradient(0, 0, 0, skyH);
       if (dvmTwilight) {
@@ -1269,6 +1278,12 @@ export class OceanRenderer {
           skyGrad.addColorStop(0.8, '#be185d');
           skyGrad.addColorStop(1, '#fb923c');
         }
+      } else if (isTemperatePacific) {
+        // Bright Monterey Bay daylight sky clearly lighter than pelagic water below surfaceY
+        skyGrad.addColorStop(0, '#1e6fb8');
+        skyGrad.addColorStop(0.46, '#48b8f0');
+        skyGrad.addColorStop(0.82, '#a5e8ff');
+        skyGrad.addColorStop(1, '#eefaff');
       } else if (isArctic) {
         // Deep Arctic winter twilight sky under vibrant Northern Lights (Aurora Borealis)
         skyGrad.addColorStop(0, '#040b1d');
@@ -1316,26 +1331,28 @@ export class OceanRenderer {
     }
 
     // Aurora ribbons (vivid emerald/violet Aurora Borealis for Arctic Narwhal; soft Australis for Antarctica)
-    ctx.save();
-    const ribbonCount = isArctic ? 3 : 2;
-    for (let i = 0; i < ribbonCount; i++) {
-      ctx.beginPath();
-      const baseY = surfaceY * (isArctic ? 0.2 + i * 0.14 : 0.24 + i * 0.14);
-      ctx.moveTo(0, baseY);
-      for (let x = 0; x <= width; x += 40) {
-        const y = baseY + Math.sin(x * 0.0065 + time * (0.65 + i * 0.25) + i * 2) * (isArctic ? 22 : 18);
-        ctx.lineTo(x, y);
+    if (!isTemperatePacific) {
+      ctx.save();
+      const ribbonCount = isArctic ? 3 : 2;
+      for (let i = 0; i < ribbonCount; i++) {
+        ctx.beginPath();
+        const baseY = surfaceY * (isArctic ? 0.2 + i * 0.14 : 0.24 + i * 0.14);
+        ctx.moveTo(0, baseY);
+        for (let x = 0; x <= width; x += 40) {
+          const y = baseY + Math.sin(x * 0.0065 + time * (0.65 + i * 0.25) + i * 2) * (isArctic ? 22 : 18);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineWidth = isArctic ? 30 : 26;
+        ctx.strokeStyle = isArctic
+          ? (i === 0 ? 'rgba(64, 248, 178, 0.34)' : i === 1 ? 'rgba(56, 232, 255, 0.24)' : 'rgba(167, 139, 250, 0.24)')
+          : (i === 0 ? 'rgba(91, 245, 200, 0.16)' : 'rgba(192, 132, 252, 0.14)');
+        ctx.lineCap = 'round';
+        ctx.stroke();
       }
-      ctx.lineWidth = isArctic ? 30 : 26;
-      ctx.strokeStyle = isArctic
-        ? (i === 0 ? 'rgba(64, 248, 178, 0.34)' : i === 1 ? 'rgba(56, 232, 255, 0.24)' : 'rgba(167, 139, 250, 0.24)')
-        : (i === 0 ? 'rgba(91, 245, 200, 0.16)' : 'rgba(192, 132, 252, 0.14)');
-      ctx.lineCap = 'round';
-      ctx.stroke();
+      ctx.restore();
     }
-    ctx.restore();
 
-    // Crisp low Antarctic sun glow (dips below horizon during DVM Starlight Midnight!)
+    // Crisp low sun glow (dips below horizon during DVM Starlight Midnight!)
     const sunVisible = !dvmTwilight || dvmTwilight.solarElevationDeg > -4;
     if (sunVisible) {
       const sunX = width * 0.72;
@@ -1348,60 +1365,98 @@ export class OceanRenderer {
       this._drawGlowSprite(ctx, sunX, sunY, 34, 34, 'sun_core', 255, 247, 210, 0.95 * sunAlpha);
     }
 
-    // Distant snowy Antarctic peaks
-    ctx.fillStyle = 'rgba(218, 242, 255, 0.45)';
-    ctx.beginPath();
-    ctx.moveTo(0, surfaceY);
-    const peaks = [0.0, 0.12, 0.24, 0.38, 0.52, 0.67, 0.81, 0.93, 1.0];
-    const heights = [20, 58, 28, 72, 34, 62, 25, 50, 18];
-    for (let i = 0; i < peaks.length; i++) {
-      ctx.lineTo(peaks[i] * width, surfaceY - heights[i]);
-    }
-    ctx.lineTo(width, surfaceY);
-    ctx.closePath();
-    ctx.fill();
-
-    // Floating Icebergs (above & underwater glowing keel!)
-    for (const berg of this.icebergs) {
-      const bx = berg.x * width + Math.sin(time * 0.4 + berg.x * 10) * 6;
-      const bw = berg.width;
-
+    if (isTemperatePacific && surfaceY > 36) {
+      // Soft drifting coastal cumulus clouds above Monterey Bay
       ctx.save();
-      const keelGrad = ctx.createLinearGradient(bx, surfaceY, bx, surfaceY + berg.below);
-      keelGrad.addColorStop(0, 'rgba(130, 232, 255, 0.55)');
-      keelGrad.addColorStop(1, 'rgba(32, 130, 195, 0.12)');
-      ctx.fillStyle = keelGrad;
-      ctx.beginPath();
-      ctx.moveTo(bx - bw * 0.48, surfaceY);
-      ctx.lineTo(bx - bw * 0.36, surfaceY + berg.below * 0.72);
-      ctx.lineTo(bx - bw * 0.05, surfaceY + berg.below);
-      ctx.lineTo(bx + bw * 0.34, surfaceY + berg.below * 0.68);
-      ctx.lineTo(bx + bw * 0.48, surfaceY);
-      ctx.closePath();
-      ctx.fill();
+      const clouds = [
+        { x: 0.16, y: 0.34, scale: 1.0, speed: 4.5 },
+        { x: 0.46, y: 0.24, scale: 0.82, speed: 3.2 },
+        { x: 0.78, y: 0.42, scale: 1.12, speed: 5.1 },
+        { x: 0.94, y: 0.28, scale: 0.76, speed: 3.8 },
+      ] as const;
+      const span = width + 260;
+      for (const cloud of clouds) {
+        const cx = (((cloud.x * span + time * cloud.speed) % span) + span) % span - 130;
+        const cy = Math.min(surfaceY - 34, Math.max(24, surfaceY * cloud.y));
+        if (cy < 14 || cy > surfaceY - 22) continue;
+        const sc = cloud.scale;
 
-      ctx.fillStyle = berg.tint;
-      ctx.beginPath();
-      ctx.moveTo(bx - bw * 0.5, surfaceY + 2);
-      ctx.lineTo(bx - bw * 0.32, surfaceY - berg.above * 0.72);
-      ctx.lineTo(bx - bw * 0.08, surfaceY - berg.above);
-      ctx.lineTo(bx + bw * 0.22, surfaceY - berg.above * 0.62);
-      ctx.lineTo(bx + bw * 0.5, surfaceY + 2);
-      ctx.closePath();
-      ctx.fill();
+        ctx.fillStyle = 'rgba(230, 246, 255, 0.52)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 7 * sc, 54 * sc, 13 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-      ctx.fillStyle = 'rgba(120, 198, 240, 0.45)';
-      ctx.beginPath();
-      ctx.moveTo(bx - bw * 0.08, surfaceY - berg.above);
-      ctx.lineTo(bx + bw * 0.05, surfaceY + 2);
-      ctx.lineTo(bx + bw * 0.5, surfaceY + 2);
-      ctx.lineTo(bx + bw * 0.22, surfaceY - berg.above * 0.62);
-      ctx.closePath();
-      ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        for (const [ox, oy, rx, ry] of [
+          [-26, 2, 24, 15],
+          [-4, -6, 30, 20],
+          [22, 0, 26, 16],
+          [40, 4, 17, 11],
+        ] as const) {
+          ctx.beginPath();
+          ctx.ellipse(cx + ox * sc, cy + oy * sc, rx * sc, ry * sc, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.restore();
     }
 
-    // Snow Petrels wheeling in the sky
+    if (!isTemperatePacific) {
+      // Distant snowy Antarctic peaks
+      ctx.fillStyle = 'rgba(218, 242, 255, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(0, surfaceY);
+      const peaks = [0.0, 0.12, 0.24, 0.38, 0.52, 0.67, 0.81, 0.93, 1.0];
+      const heights = [20, 58, 28, 72, 34, 62, 25, 50, 18];
+      for (let i = 0; i < peaks.length; i++) {
+        ctx.lineTo(peaks[i] * width, surfaceY - heights[i]);
+      }
+      ctx.lineTo(width, surfaceY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Floating Icebergs (above & underwater glowing keel!)
+      for (const berg of this.icebergs) {
+        const bx = berg.x * width + Math.sin(time * 0.4 + berg.x * 10) * 6;
+        const bw = berg.width;
+
+        ctx.save();
+        const keelGrad = ctx.createLinearGradient(bx, surfaceY, bx, surfaceY + berg.below);
+        keelGrad.addColorStop(0, 'rgba(130, 232, 255, 0.55)');
+        keelGrad.addColorStop(1, 'rgba(32, 130, 195, 0.12)');
+        ctx.fillStyle = keelGrad;
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.48, surfaceY);
+        ctx.lineTo(bx - bw * 0.36, surfaceY + berg.below * 0.72);
+        ctx.lineTo(bx - bw * 0.05, surfaceY + berg.below);
+        ctx.lineTo(bx + bw * 0.34, surfaceY + berg.below * 0.68);
+        ctx.lineTo(bx + bw * 0.48, surfaceY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = berg.tint;
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.5, surfaceY + 2);
+        ctx.lineTo(bx - bw * 0.32, surfaceY - berg.above * 0.72);
+        ctx.lineTo(bx - bw * 0.08, surfaceY - berg.above);
+        ctx.lineTo(bx + bw * 0.22, surfaceY - berg.above * 0.62);
+        ctx.lineTo(bx + bw * 0.5, surfaceY + 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(120, 198, 240, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.08, surfaceY - berg.above);
+        ctx.lineTo(bx + bw * 0.05, surfaceY + 2);
+        ctx.lineTo(bx + bw * 0.5, surfaceY + 2);
+        ctx.lineTo(bx + bw * 0.22, surfaceY - berg.above * 0.62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Seabirds wheeling in the sky
     ctx.save();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
@@ -1418,14 +1473,16 @@ export class OceanRenderer {
     ctx.restore();
 
     // Gentle Antarctic snow flurries above water
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-    for (const s of this.snowflakes) {
-      const sx = (((s.x * width + time * s.drift) % width) + width) % width;
-      const sy = (s.y * Math.max(120, surfaceY) + time * s.speed) % Math.max(120, surfaceY);
-      if (sy < surfaceY - 4) {
-        ctx.beginPath();
-        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
-        ctx.fill();
+    if (!isTemperatePacific) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      for (const s of this.snowflakes) {
+        const sx = (((s.x * width + time * s.drift) % width) + width) % width;
+        const sy = (s.y * Math.max(120, surfaceY) + time * s.speed) % Math.max(120, surfaceY);
+        if (sy < surfaceY - 4) {
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }

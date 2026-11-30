@@ -109,7 +109,6 @@ export interface DomRefs {
   expeditionGlobeCard: HTMLElement;
   globeCanvasBtn: HTMLButtonElement;
   expeditionGlobeCanvas: HTMLCanvasElement;
-  globeStatus: HTMLElement;
   globePlace: HTMLElement;
   globeCoords: HTMLElement;
   globeZoomPill: HTMLButtonElement;

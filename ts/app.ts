@@ -182,7 +182,6 @@ export class DeepForagersApp {
   private readonly reducedMotionQuery: MediaQueryList;
   private lastGlobePlace = '';
   private lastGlobeCoords = '';
-  private lastGlobeStatus = '';
   private lastGlobeZoomText = '';
   private lastGlobeLanded: boolean | null = null;
 
@@ -391,7 +390,6 @@ export class DeepForagersApp {
       expeditionGlobeCard: requireElement('expedition-globe-card'),
       globeCanvasBtn: requireElement<HTMLButtonElement>('globe-canvas-btn'),
       expeditionGlobeCanvas: requireElement<HTMLCanvasElement>('expedition-globe-canvas'),
-      globeStatus: requireElement('globe-status'),
       globePlace: requireElement('globe-place'),
       globeCoords: requireElement('globe-coords'),
       globeZoomPill: requireElement<HTMLButtonElement>('globe-zoom-pill'),
@@ -2913,20 +2911,8 @@ export class DeepForagersApp {
       }
     }
 
-    let statusText = 'LOCKED ON';
-    if (this.geoGlobe.phase === 'zoomOut') statusText = 'ZOOM OUT';
-    else if (this.geoGlobe.phase === 'rotate') statusText = 'FLYING';
-    else if (this.geoGlobe.phase === 'zoomIn') statusText = 'LOCKING';
-    else if (this.geoGlobe.manualFullEarth) statusText = 'FULL EARTH';
-
-    if (statusText !== this.lastGlobeStatus) {
-      this.dom.globeStatus.textContent = statusText;
-      this.lastGlobeStatus = statusText;
-    }
-
     if (settled !== this.lastGlobeLanded) {
       this.dom.globeCanvasBtn.classList.toggle('is-landed', settled);
-      this.dom.globeStatus.classList.toggle('is-landed', settled);
       this.lastGlobeLanded = settled;
     }
   }
@@ -3179,7 +3165,6 @@ export class DeepForagersApp {
     this.started = false;
     resetGeoGlobeToNeutralHome(this.geoGlobe);
     this.dom.globeCanvasBtn.classList.remove('is-landed');
-    this.dom.globeStatus.classList.remove('is-landed');
     this.lastGlobeLanded = false;
     const s = this.state;
     const spec = getDiverSpec(s.diver);

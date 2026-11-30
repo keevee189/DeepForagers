@@ -4347,26 +4347,28 @@ export function drawThresherWhipEpisode(
 ): void {
   ctx.save();
 
-  // 1. Bright 22 m sunlit pelagic column + cathedral sunbeams
-  const bg = ctx.createLinearGradient(0, 0, 0, height);
-  bg.addColorStop(0, 'rgba(14, 100, 158, 0.88)');
-  bg.addColorStop(0.52, 'rgba(7, 60, 107, 0.84)');
+  // 1. Bright 22 m sunlit pelagic column + cathedral sunbeams (clipped below water surface!)
+  const surfaceY = rctx.depthToY(0, cameraDepth, pxPerMeter);
+  const waterTopY = Math.max(0, surfaceY);
+  const bg = ctx.createLinearGradient(0, waterTopY, 0, height);
+  bg.addColorStop(0, 'rgba(11, 84, 138, 0.88)');
+  bg.addColorStop(0.52, 'rgba(7, 56, 102, 0.86)');
   bg.addColorStop(1, 'rgba(3, 29, 56, 0.92)');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, waterTopY, width, Math.max(0, height - waterTopY));
 
   const animTime = ep.replayActive ? ep.elapsed * 0.25 : time;
   for (let i = 0; i < 7; i++) {
     const sx = width * (0.08 + i * 0.145) + Math.sin(animTime * 0.45 + i) * 32;
-    const sg = ctx.createLinearGradient(sx, 0, sx + 70, height * 0.85);
-    sg.addColorStop(0, 'rgba(214, 244, 255, 0.2)');
+    const sg = ctx.createLinearGradient(sx, waterTopY, sx + 70, height * 0.88);
+    sg.addColorStop(0, 'rgba(214, 244, 255, 0.22)');
     sg.addColorStop(1, 'rgba(214, 244, 255, 0)');
     ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.moveTo(sx - 28, 0);
-    ctx.lineTo(sx + 28, 0);
-    ctx.lineTo(sx + 115, height * 0.85);
-    ctx.lineTo(sx - 50, height * 0.85);
+    ctx.moveTo(sx - 28, waterTopY);
+    ctx.lineTo(sx + 28, waterTopY);
+    ctx.lineTo(sx + 115, height * 0.88);
+    ctx.lineTo(sx - 50, height * 0.88);
     ctx.closePath();
     ctx.fill();
   }
