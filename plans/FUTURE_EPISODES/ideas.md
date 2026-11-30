@@ -30,6 +30,20 @@ This document stores curated future episode ideas designed to plug directly into
   4. *Ch 4 — Sinking Carbon Elevator*: The discarded palace collapses into a dense sinker plummeting toward the abyssal plain, driving Earth's biological carbon pump (**X-Ray (`X`)** reveals laminar flow vectors and carbon flux).
 - **Planned Architecture Hook**: Add `'giant_larvacean'` to `RareEpisodeId` (`ts/types.ts`), dual-mesh filtration rate + sinker drag/carbon-flux math in `ts/episodes.ts`, multi-chamber translucent mucus + flow-streamline renderer in `ts/render/episodes.ts`, and soft rhythmic pumping acoustics in `ts/audio.ts`.
 
+### Episode 12: Galápagos Marine Iguana — "The Sun-Powered Cold-Current Diver" (`0–5 m`, waterline split, ~96 s) · `[Exploring]`
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-12-marine-iguana/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-12-marine-iguana/preview.html)
+- **Location**: Punta Espinoza, Fernandina Island, Galápagos (`0.27°S, 91.44°W`): the cold Cromwell Current upwelling. Standalone atlas pin.
+- **Phenomenon & Physics**:
+  - **Cold-Blooded in Cold Water**: The only sea-feeding lizard charges to `~36–37°C` on black lava, then grazes red algae in `~17°C` water while Newtonian cooling drains `~10°C`. The body-heat thermometer is the episode's ticking clock.
+  - **Heat Hysteresis & Bradycardia**: Skin blood flow is cut back underwater and opened wide while basking, so it **warms ~2× faster than it cools**. The heart slows when submerged.
+  - **Salt Sneeze**: Nasal salt glands concentrate excess seaweed salt, which it sneezes out, leaving a white "salt wig".
+- **4-Chapter Arc**:
+  1. *Ch 1 — Charging Up on Black Lava*: Flat basking, `28 → 36.7°C`, Sally Lightfoot crabs, slide into the surf.
+  2. *Ch 2 — The Plunge*: Legs tucked, flattened tail sculls side to side down to a red algae garden at `~4 m`. Heart slows.
+  3. *Ch 3 — Lunch Against the Clock*: Claws grip against the surge, tricuspid teeth crop algae, thermometer falls to the `27°C` turn-back line.
+  4. *Ch 4 — Warm-Up & Salt Sneeze*: Haul out, ~2× faster warm-up, **ACHOO!** (**X-Ray (`X`)** shows thermal body colours, vessel width, heat arrows, heart and salt gland).
+- **Planned Architecture Hook**: Add `'iguana_cold_dive'` to `RareEpisodeId` (`ts/types.ts`), piecewise Newtonian `computeIguanaBodyTempC` + `evaluateIguanaPath` in `ts/episodes.ts`, split-level lava/cold-current renderer with thermal X-Ray in `ts/render/episodes.ts`, and surf/splash/sneeze SFX in `ts/audio.ts`.
+
 ### Global Tropics & Arid-Coast Expansion (Normal Priority) · `[Backlog]`
 
 - **Giant Oceanic Manta Ray — "Cyclone Barrel-Roll & Ricochet Filtration"** *(Maldives / Raja Ampat / Tropical Upwellings • Episode)*
@@ -47,10 +61,6 @@ This document stores curated future episode ideas designed to plug directly into
 - **Bottlenose Dolphin — "Mud-Ring Feeding"** *(Warm Arid Coasts / Florida Bay & Shallow Carbonate Banks • Episode)*
   - **Phenomenon & Physics**: A lead dolphin beats its fluke along shallow carbonate mud to raise a circular turbidity curtain; trapped mullet leap *above* the waterline over the silt wall straight into the waiting pod's mouths.
   - **Visual Hook**: Bright sunlit turquoise shallows, billowing golden-white silt curtain, and synchronized silver mullet arcs above the surface.
-
-- **Galápagos Marine Iguana — "The Sun-Powered Cold-Current Diver"** *(Arid Volcanic Islands • Episode)*
-  - **Phenomenon & Physics**: Charges its body to `~35°C` on black basalt lava, plunges into `15°C` Humboldt upwelling water, drops its heart rate (**bradycardia**) while grazing underwater algae, then sneezes out concentrated salt crystals from nasal salt glands back on shore.
-  - **Visual Hook**: High-contrast above/below waterline split (black lava + bright sun vs. surging emerald cold current), glowing thermal X-Ray cooling during the dive, and a memorable salt-sneeze finale.
 
 ---
 

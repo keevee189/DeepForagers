@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 12 Design Preview — Marine Iguana: The Sun-Powered Cold-Current Diver</title>
+  <style>
+    :root {
+      --bg: #062e2c;
+      --glass: rgba(4, 26, 24, 0.82);
+      --border: rgba(180, 240, 225, 0.22);
+      --cyan: #38e8ff;
+      --heat: #fb923c;
+      --text: #f0f7ff;
+      --muted: #a9d6cc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap; }
+    .card { pointer-events: auto; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 14px 18px; max-width: 440px; }
+    .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--heat); font-weight: 700; }
+    h1 { font-size: 19px; margin: 4px 0 6px; }
+    p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .controls { pointer-events: auto; display: flex; gap: 6px; flex-wrap: wrap; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 999px; padding: 6px; }
+    button { border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; transition: all .15s ease; }
+    button:hover { color: var(--text); }
+    button.active { background: rgba(251, 146, 60, 0.22); border-color: rgba(251, 146, 60, 0.6); color: #fff7ed; }
+    .gauges { position: fixed; right: 16px; bottom: 96px; display: grid; gap: 6px; z-index: 10; }
+    .gauge { background: var(--glass); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; min-width: 170px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
+    .gauge b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .thermo { position: fixed; left: 16px; bottom: 96px; z-index: 10; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 104px; }
+    .thermo-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; text-align: center; }
+    .tube { position: relative; width: 22px; height: 170px; border-radius: 11px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25); overflow: visible; }
+    .fill { position: absolute; left: 2px; right: 2px; bottom: 2px; border-radius: 9px; transition: background .3s linear; }
+    .mark { position: absolute; left: -8px; right: -8px; height: 0; border-top: 2px dashed #f87171; }
+    .mark span { position: absolute; left: 34px; top: -8px; font-size: 9px; font-weight: 800; color: #fca5a5; white-space: nowrap; }
+    .thermo-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .thermo-water { font-size: 10px; color: #7dd3fc; }
+    .caption { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 14px; padding: 12px 18px; max-width: min(92vw, 720px); text-align: center; z-index: 10; }
+    .caption strong { color: var(--heat); display: block; font-size: 13px; margin-bottom: 3px; }
+    .caption span { font-size: 13px; color: #e6fffa; }
+    @media (max-width: 640px) {
+      .card { max-width: 100%; padding: 10px 12px; }
+      .card p { display: none; }
+      .gauges { display: none; }
+      .thermo { bottom: auto; top: 44%; left: 12px; width: 80px; padding: 8px; }
+      .tube { height: 110px; }
+      .caption { padding: 10px 12px; }
+      .caption span { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 12 Design Preview • Fernandina Island, Galápagos • 0–5 m</div>
+      <h1>Marine Iguana — The Sun-Powered Cold-Current Diver</h1>
+      <p>The only lizard on Earth that feeds in the sea is cold-blooded, and its food grows in cold water. The <strong>body-heat thermometer</strong> is the story's ticking clock. Press <strong>X</strong> for thermal X-Ray (heat loss, blood flow, salt gland). Iguana drawn ~2.5× scale.</p>
+    </div>
+    <div class="controls">
+      <button class="ch active" data-ch="0">Ch 1: Charge</button>
+      <button class="ch" data-ch="1">Ch 2: Plunge</button>
+      <button class="ch" data-ch="2">Ch 3: Graze</button>
+      <button class="ch" data-ch="3">Ch 4: Achoo!</button>
+      <button id="btn-play">Pause (Space)</button>
+      <button id="btn-xray">X-Ray: OFF (X)</button>
+    </div>
+  </div>
+  <div class="thermo">
+    <div class="thermo-label">Body heat</div>
+    <div class="tube">
+      <div class="fill" id="th-fill"></div>
+      <div class="mark" id="th-mark"><span>turn back</span></div>
+    </div>
+    <div class="thermo-val" id="th-val">–</div>
+    <div class="thermo-water">Water 17°C</div>
+  </div>
+  <div class="gauges">
+    <div class="gauge">Where <b id="g-depth">–</b></div>
+    <div class="gauge">Heart* <b id="g-bpm">–</b></div>
+    <div class="gauge">Algae eaten <b id="g-algae">–</b></div>
+    <div class="gauge">Salt gland <b id="g-salt">–</b></div>
+  </div>
+  <div class="caption">
+    <strong id="cap-title">Ch 1 — Charging Up on Black Lava</strong>
+    <span id="cap-text"></span>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const g = (id) => document.getElementById(id);
+    const capTitle = g('cap-title');
+    const capText = g('cap-text');
+
+    const CHAPTER_STARTS = [0, 24, 48, 72];
+    const DURATION = 96;
+    const WATER_T = 17;
+    const T_MIN = 20, T_MAX = 38, T_TURN = 27;
+    const captions = [
+      ['Ch 1 — Charging Up on Black Lava', 'The only lizard on Earth that feeds in the sea starts the morning cold. Lying flat on black lava, his dark skin soaks up sunshine like a solar panel until his body reaches about 36°C.'],
+      ['Ch 2 — The Plunge', 'Splash! He dives into the 17°C Cromwell Current. Legs tucked flat, his tall tail sweeps side to side. His heart slows to save oxygen, and the cold water starts draining his heat.'],
+      ['Ch 3 — Lunch Against the Clock', 'Long claws hook the rock while waves surge. Tiny three-pointed teeth crop red seaweed. But every minute he gets colder, and a cold lizard is a slow swimmer. At about 27°C it is time to go.'],
+      ['Ch 4 — Warm-Up & Salt Sneeze', 'Back on the lava, blood rushes to his skin and he warms up about twice as fast as he cooled. Seaweed is salty, so glands in his nose collect the extra salt and… ACHOO! He sneezes it out.'],
+    ];
+
+    let W = 0, H = 0, DPR = 1;
+    function resize() {
+      DPR = Math.min(2, window.devicePixelRatio || 1);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * DPR; canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---------- Math helpers ----------
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = (a, b, t) => { const u = clamp01((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+    const rand = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const qb = (p0, p1, p2, u) => ({ x: (1 - u) * (1 - u) * p0.x + 2 * (1 - u) * u * p1.x + u * u * p2.x, y: (1 - u) * (1 - u) * p0.y + 2 * (1 - u) * u * p1.y + u * u * p2.y });
+
+    // ---------- Pure episode model (mirrors the planned computeIguanaBodyTempC / evaluateIguanaPath) ----------
+    const T_ENTER = 24.6, T_EXIT = 75;
+    const baskT = (t) => 37 - 9 * Math.exp(-0.14 * t);
+    const T_IN = baskT(T_ENTER);
+    const coolT = (t) => WATER_T + (T_IN - WATER_T) * Math.exp(-0.016 * (t - T_ENTER));
+    const T_OUT = coolT(T_EXIT);
+    function bodyTemp(t) {
+      if (t < T_ENTER) return baskT(t);
+      if (t < T_EXIT) return coolT(t);
+      return 38 - (38 - T_OUT) * Math.exp(-0.056 * (t - T_EXIT));
+    }
+    // Illustrative heart rate: warmer = faster; submerged = roughly halved (bradycardia)
+    const heartBpm = (T, wet) => Math.round((10 + T * 1.2) * (wet ? 0.5 : 1));
+    const grazeAmt = (t) => smooth(47, 67, t);
+    const saltLevel = (t) => t < 87.8 ? 0.12 + 0.83 * smooth(47, 68, t) : 0.95 - 0.85 * smooth(87.8, 88.6, t);
+    const crustLevel = (t) => 0.25 + 0.75 * smooth(88, 92, t);
+
+    // Shoreline profile: (fraction of width, depth in m; negative = above water)
+    const PROFILE = [[0, -1.0], [0.12, -1.1], [0.24, -0.95], [0.31, -0.7], [0.36, -0.25], [0.40, 0.6], [0.46, 1.6], [0.54, 2.8], [0.62, 3.8], [0.72, 4.2], [0.84, 4.9], [1.0, 5.6]];
+    function groundAt(xf) {
+      for (let i = 1; i < PROFILE.length; i++) {
+        if (xf <= PROFILE[i][0]) {
+          const [x0, d0] = PROFILE[i - 1], [x1, d1] = PROFILE[i];
+          return lerp(d0, d1, (xf - x0) / (x1 - x0));
+        }
+      }
+      return PROFILE[PROFILE.length - 1][1];
+    }
+
+    // Layout (recomputed per frame)
+    let surfaceY = 0, PXM = 1, L = 150;
+    const depthToY = (d) => surfaceY + d * PXM;
+    const gx = (xf) => xf * W;
+    const gy = (xf) => depthToY(groundAt(xf));
+    const standY = (xf, lift) => gy(xf) - lift * L;
+
+    const sway = (t) => (t >= 40 && t <= 68.5 ? Math.sin((t - 40) * 0.9) * 0.006 * W * smooth(40, 44, t) : 0);
+
+    function basePos(t) {
+      if (t < 17) return { x: gx(0.17), y: standY(0.17, 0.095), mode: 'bask', dir: 1 };
+      if (t < 23.5) {
+        const xf = lerp(0.17, 0.355, smooth(17, 23.5, t));
+        return { x: gx(xf), y: standY(xf, lerp(0.095, 0.105, smooth(17, 18, t))), mode: 'walk', dir: 1 };
+      }
+      if (t < 26.5) {
+        const p = qb({ x: gx(0.355), y: standY(0.355, 0.105) }, { x: gx(0.40), y: depthToY(-0.3) }, { x: gx(0.43), y: depthToY(0.7) }, (t - 23.5) / 3);
+        return { ...p, mode: 'swim', dir: 1 };
+      }
+      if (t < 40) {
+        const p = qb({ x: gx(0.43), y: depthToY(0.7) }, { x: gx(0.55), y: depthToY(1.8) }, { x: gx(0.655), y: standY(0.655, 0.1) }, smooth(26.5, 40, t));
+        return { ...p, mode: 'swim', dir: 1 };
+      }
+      if (t < 68) return { x: gx(0.655), y: standY(0.655, 0.1), mode: 'grip', dir: 1 };
+      if (t < 75) {
+        const p = qb({ x: gx(0.655) + sway(68), y: standY(0.655, 0.1) }, { x: gx(0.54), y: depthToY(2.2) }, { x: gx(0.41), y: standY(0.41, 0.105) }, smooth(68, 75, t));
+        return { ...p, mode: 'swim', dir: -1 };
+      }
+      if (t < 80) {
+        const xf = lerp(0.41, 0.25, smooth(75, 80, t));
+        return { x: gx(xf), y: standY(xf, 0.105), mode: 'walk', dir: -1 };
+      }
+      return { x: gx(0.25), y: standY(0.25, lerp(0.105, 0.095, smooth(80, 81.5, t))), mode: 'bask', dir: 1 };
+    }
+
+    function pose(t) {
+      const p = basePos(t);
+      const a0 = basePos(Math.max(0, t - 0.08)), a1 = basePos(Math.min(DURATION - 0.001, t + 0.08));
+      const vx = (a1.x - a0.x) / 0.16, vy = (a1.y - a0.y) / 0.16;
+      const speed = Math.hypot(vx, vy);
+      const xf = p.x / W;
+      const slope = (gy(xf + 0.01) - gy(xf - 0.01)) / (0.02 * W);
+      const slopeA = Math.atan(slope);
+      const dir = p.dir;
+      const velA = Math.atan2(dir * vy, dir * vx);
+      let w = clamp01(speed / (0.05 * W));
+      if (p.mode === 'swim') w = Math.max(w, 0.85);
+      let da = velA - slopeA;
+      while (da > Math.PI) da -= Math.PI * 2;
+      while (da < -Math.PI) da += Math.PI * 2;
+      const a = slopeA + da * w;
+      // Turn-around at 68 s: squash the x-scale through zero so the flip reads as a turn
+      const dirS = t < 68 ? 1 : t < 68.8 ? lerp(1, -1, smooth(68, 68.8, t)) : t < 80 ? -1 : lerp(-1, 1, smooth(80, 80.9, t));
+      return { x: p.x + sway(t), y: p.y, a: Math.max(-1.1, Math.min(1.1, a)), mode: p.mode, dir, dirS, speed };
+    }
+
+    // ---------- Thermal palette ----------
+    const STOPS = [[20, [30, 58, 138]], [25, [14, 165, 233]], [29, [168, 85, 247]], [33, [249, 115, 22]], [37, [253, 224, 71]]];
+    function thermalRGB(T) {
+      if (T <= STOPS[0][0]) return STOPS[0][1];
+      for (let i = 1; i < STOPS.length; i++) {
+        if (T <= STOPS[i][0]) {
+          const u = (T - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]);
+          return STOPS[i - 1][1].map((c, k) => Math.round(lerp(c, STOPS[i][1][k], u)));
+        }
+      }
+      return STOPS[STOPS.length - 1][1];
+    }
+    const thermal = (T, a = 1) => { const [r, gg, b] = thermalRGB(T); return `rgba(${r}, ${gg}, ${b}, ${a})`; };
+
+    // ---------- Deterministic scenery ----------
+    const STREAKS = Array.from({ length: 34 }, (_, i) => ({ x: rand(i, 1), y: rand(i, 2), s: 0.5 + rand(i, 3), l: 60 + rand(i, 4) * 90 }));
+    const MOTES = Array.from({ length: 80 }, (_, i) => ({ x: rand(i, 5), y: rand(i, 6), s: 0.6 + rand(i, 7) * 1.4 }));
+    const TUFTS = Array.from({ length: 46 }, (_, i) => ({ xf: 0.6 + rand(i, 8) * 0.22, h: 0.35 + rand(i, 9) * 0.55, ph: rand(i, 10) * 6.28, red: rand(i, 11) > 0.25, hue: rand(i, 12), order: rand(i, 13) }));
+    const SPRAY = Array.from({ length: 56 }, (_, i) => ({ v: 110 + rand(i, 14) * 230, up: 30 + rand(i, 15) * 130, s: 1.2 + rand(i, 16) * 2.2, d: rand(i, 17) * 0.25 }));
+    const MOTTLE = Array.from({ length: 22 }, (_, i) => ({ x: -0.2 + rand(i, 18) * 0.38, y: -0.05 + rand(i, 19) * 0.09, r: 0.01 + rand(i, 20) * 0.018, red: rand(i, 21) > 0.5 }));
+    const CRUST = Array.from({ length: 16 }, (_, i) => ({ x: 0.0 + rand(i, 22) * 0.12, y: -0.06 + rand(i, 23) * 0.02, r: 0.004 + rand(i, 24) * 0.005 }));
+
+    // ---------- Iguana (local units = total length L, origin = torso centre, facing right) ----------
+    const BACK = [{ x: 0.19, y: -0.04 }, { x: 0.1, y: -0.07 }, { x: -0.12, y: -0.065 }, { x: -0.22, y: -0.035 }];
+    function cubic(P, u) {
+      const m = 1 - u;
+      return { x: m * m * m * P[0].x + 3 * m * m * u * P[1].x + 3 * m * u * u * P[2].x + u * u * u * P[3].x, y: m * m * m * P[0].y + 3 * m * m * u * P[1].y + 3 * m * u * u * P[2].y + u * u * u * P[3].y };
+    }
+
+    function legPose(mode, front, t, far) {
+      const side = front ? 1 : -1;
+      const ph = t * 7 + (front ? 0 : Math.PI) + (far ? Math.PI : 0);
+      if (mode === 'swim') return { knee: { dx: -0.04, dy: 0.022 }, foot: { dx: -0.09, dy: 0.028 }, clawA: Math.PI };
+      if (mode === 'walk') {
+        const sw = Math.sin(ph) * 0.04, lift = Math.max(0, Math.cos(ph)) * 0.016;
+        return { knee: { dx: side * 0.02 + sw * 0.5, dy: 0.028 - lift * 0.5 }, foot: { dx: side * 0.03 + sw, dy: 0.058 - lift }, clawA: 0 };
+      }
+      if (mode === 'grip') return { knee: { dx: side * 0.035 + (front ? 0.01 : 0), dy: 0.03 }, foot: { dx: side * 0.06 + (front ? 0.015 : 0), dy: 0.054 }, clawA: 0.5 };
+      return { knee: { dx: side * 0.035, dy: 0.032 }, foot: { dx: side * 0.055, dy: 0.048 }, clawA: 0 }; // bask: sprawled flat
+    }
+
+    function drawLeg(hip, lp, color, clawColor) {
+      const k = { x: hip.x + lp.knee.dx, y: hip.y + lp.knee.dy };
+      const f = { x: hip.x + lp.foot.dx, y: hip.y + lp.foot.dy };
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 0.026;
+      ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(k.x, k.y); ctx.stroke();
+      ctx.lineWidth = 0.02;
+      ctx.beginPath(); ctx.moveTo(k.x, k.y); ctx.lineTo(f.x, f.y); ctx.stroke();
+      // Long curved claws
+      ctx.strokeStyle = clawColor;
+      ctx.lineWidth = 0.004;
+      for (let i = 0; i < 4; i++) {
+        const ang = lp.clawA + (i - 1.5) * 0.22;
+        const ex = f.x + Math.cos(ang) * 0.03, ey = f.y + Math.sin(ang) * 0.012 + 0.004;
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y);
+        ctx.quadraticCurveTo((f.x + ex) / 2, f.y + 0.012, ex, ey + 0.006);
+        ctx.stroke();
+      }
+    }
+
+    function drawIguana(P, s, xray, time) {
+      const { T, wet, warming, bpm, graze, salt, crust, headTilt, jaw } = s;
+      const skinT = wet ? T - 2.8 : warming ? T + 1.6 : T;
+      const vaso = wet ? 0.15 : warming ? 1 : 0.6;
+      const swimming = P.mode === 'swim';
+      const tailAmp = swimming ? 1 : 0.15;
+      const tailPh = time * 7;
+
+      ctx.save();
+      ctx.translate(P.x, P.y);
+      ctx.rotate(P.a);
+      ctx.scale(P.dirS * L, L);
+      ctx.lineJoin = 'round';
+
+      const bodyFill = (x0, y0, x1, y1) => {
+        if (xray) {
+          const gr = ctx.createRadialGradient(0, 0, 0.01, 0, 0, 0.26);
+          gr.addColorStop(0, thermal(T + 0.6));
+          gr.addColorStop(1, thermal(skinT));
+          return gr;
+        }
+        const gr = ctx.createLinearGradient(x0, y0, x1, y1);
+        gr.addColorStop(0, '#1a1d21');
+        gr.addColorStop(0.6, '#262b31');
+        gr.addColorStop(1, '#3b4148');
+        return gr;
+      };
+      const limbColor = (far) => xray ? thermal(skinT - 0.8, far ? 0.75 : 1) : far ? '#15181b' : '#2b3036';
+      const clawColor = xray ? 'rgba(255,255,255,0.6)' : '#d6d3d1';
+
+      const FRONT_HIP = { x: 0.11, y: 0.048 }, HIND_HIP = { x: -0.13, y: 0.048 };
+      // Far-side legs (behind the body)
+      drawLeg({ x: FRONT_HIP.x - 0.012, y: FRONT_HIP.y - 0.006 }, legPose(P.mode, true, time, true), limbColor(true), clawColor);
+      drawLeg({ x: HIND_HIP.x - 0.012, y: HIND_HIP.y - 0.006 }, legPose(P.mode, false, time, true), limbColor(true), clawColor);
+
+      // Tail: laterally flattened paddle. Its side-to-side sweep is seen from the side as
+      // foreshortening + shading, not an up-down wave (that would be whale-style motion).
+      const sweep = Math.sin(tailPh);
+      const foreshorten = 1 - 0.14 * tailAmp * sweep * sweep;
+      const N = 16, top = [], bot = [];
+      for (let i = 0; i <= N; i++) {
+        const f = i / N;
+        const x = -0.2 - 0.46 * f * foreshorten;
+        const y = 0.004 * f * tailAmp * Math.sin(tailPh * 2 - f * 4) + 0.01 * f * (swimming ? 0 : 1);
+        const hh = 0.032 * (1 - f) + 0.004;
+        top.push({ x, y: y - hh });
+        bot.push({ x, y: y + hh * 0.9 });
+      }
+      const tail = new Path2D();
+      tail.moveTo(top[0].x, top[0].y);
+      for (const p of top) tail.lineTo(p.x, p.y);
+      for (let i = bot.length - 1; i >= 0; i--) tail.lineTo(bot[i].x, bot[i].y);
+      tail.closePath();
+      if (xray) {
+        const tg = ctx.createLinearGradient(-0.2, 0, -0.66, 0);
+        tg.addColorStop(0, thermal(skinT));
+        tg.addColorStop(1, thermal(skinT - 2.5));
+        ctx.fillStyle = tg;
+      } else ctx.fillStyle = '#22262b';
+      ctx.fill(tail);
+      if (!xray) { ctx.strokeStyle = 'rgba(205, 255, 240, 0.3)'; ctx.lineWidth = 0.004; ctx.stroke(tail); }
+      if (!xray && swimming) { // paddle face turning toward / away from the camera
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * Math.abs(sweep)})`;
+        ctx.fill(tail);
+      }
+      // Tail crest spines
+      ctx.fillStyle = xray ? thermal(skinT - 1.5) : '#1a1d21';
+      for (let i = 1; i < N - 2; i += 1) {
+        const p = top[i], h = 0.012 * (1 - i / N);
+        ctx.beginPath(); ctx.moveTo(p.x + 0.008, p.y + 0.002); ctx.lineTo(p.x - 0.006, p.y - h); ctx.lineTo(p.x - 0.012, p.y + 0.002); ctx.closePath(); ctx.fill();
+      }
+      // Wake swirls alternate above/below the tail tip while sculling
+      if (swimming) {
+        const tip = top[N];
+        ctx.lineWidth = 0.003;
+        for (let k = 0; k < 6; k++) {
+          const age = (time * 1.4 + k / 6) % 1;
+          const side = k % 2 ? 1 : -1;
+          ctx.strokeStyle = `rgba(220, 255, 245, ${(1 - age) * 0.35})`;
+          ctx.beginPath();
+          ctx.arc(tip.x - 0.02 - age * 0.22, tip.y + 0.02 + side * 0.035 * age, 0.008 + age * 0.025, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Torso
+      const flat = P.mode === 'bask' ? 0.85 : 1;
+      ctx.save();
+      ctx.scale(1, flat * 1.3);
+      const body = new Path2D();
+      body.moveTo(BACK[0].x, BACK[0].y);
+      body.bezierCurveTo(BACK[1].x, BACK[1].y, BACK[2].x, BACK[2].y, BACK[3].x, BACK[3].y);
+      body.lineTo(-0.22, 0.035);
+      body.bezierCurveTo(-0.1, 0.065, 0.1, 0.07, 0.19, 0.035);
+      body.closePath();
+      ctx.fillStyle = bodyFill(0, -0.07, 0, 0.07);
+      ctx.fill(body);
+      const rim = 'rgba(205, 255, 240, 0.3)';
+      if (!xray) { ctx.strokeStyle = rim; ctx.lineWidth = 0.004; ctx.stroke(body); }
+      if (!xray) {
+        ctx.save();
+        ctx.clip(body);
+        for (const m of MOTTLE) {
+          ctx.fillStyle = m.red ? 'rgba(160, 64, 40, 0.38)' : 'rgba(58, 128, 104, 0.3)';
+          ctx.beginPath(); ctx.ellipse(m.x, m.y, m.r * 1.6, m.r, 0.3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      // Dorsal crest spines along the back
+      ctx.fillStyle = xray ? thermal(skinT - 0.5) : '#16191c';
+      for (let i = 0; i <= 16; i++) {
+        const u = i / 16;
+        const p = cubic(BACK, u);
+        const h = 0.026 * (1 - u * 0.55);
+        ctx.beginPath(); ctx.moveTo(p.x + 0.009, p.y + 0.004); ctx.lineTo(p.x - 0.004, p.y - h); ctx.lineTo(p.x - 0.011, p.y + 0.004); ctx.closePath(); ctx.fill();
+      }
+
+      // X-Ray internals: vessels, heart, stomach
+      if (xray) {
+        const heart = { x: 0.08, y: 0.012 };
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.35 + 0.6 * vaso})`;
+        ctx.lineWidth = 0.003 + 0.007 * vaso;
+        for (const end of [FRONT_HIP, HIND_HIP, { x: -0.22, y: 0 }, { x: 0.19, y: -0.01 }, { x: 0.0, y: -0.05 }, { x: -0.1, y: 0.05 }]) {
+          ctx.beginPath();
+          ctx.moveTo(heart.x, heart.y);
+          ctx.quadraticCurveTo((heart.x + end.x) / 2, (heart.y + end.y) / 2 - 0.02, end.x, end.y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(74, 160, 60, ${0.15 + graze * 0.7})`;
+        ctx.beginPath(); ctx.ellipse(-0.02, 0.015, 0.075, 0.03, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(220, 38, 38, ${graze * 0.6})`;
+        for (let i = 0; i < Math.round(graze * 14); i++) ctx.fillRect(-0.08 + rand(i, 30) * 0.12, 0.0 + rand(i, 31) * 0.03, 0.008, 0.004);
+        const period = 60 / Math.max(1, bpm);
+        const ph = (time % period) / period;
+        const beat = ph < 0.15 ? Math.sin((ph / 0.15) * Math.PI) : 0;
+        ctx.fillStyle = `rgba(220, 38, 38, ${0.8 + beat * 0.2})`;
+        ctx.beginPath(); ctx.ellipse(heart.x, heart.y, 0.016 * (1 + beat * 0.3), 0.013 * (1 + beat * 0.3), 0.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Near-side legs (in front of the body)
+      drawLeg(FRONT_HIP, legPose(P.mode, true, time, false), limbColor(false), clawColor);
+      drawLeg(HIND_HIP, legPose(P.mode, false, time, false), limbColor(false), clawColor);
+
+      // Head (pivots at the neck)
+      ctx.save();
+      ctx.translate(0.18, 0);
+      ctx.rotate(headTilt);
+      ctx.scale(1.2, 1.25);
+      const head = new Path2D();
+      head.moveTo(-0.02, -0.045);
+      head.bezierCurveTo(0.04, -0.068, 0.1, -0.062, 0.135, -0.032);
+      head.quadraticCurveTo(0.158, -0.006, 0.14, 0.012);
+      head.lineTo(0.03, 0.022);
+      head.quadraticCurveTo(0.0, 0.05, -0.03, 0.04);
+      head.closePath();
+      if (xray) {
+        const hg = ctx.createLinearGradient(0, 0, 0.15, 0);
+        hg.addColorStop(0, thermal(T));
+        hg.addColorStop(1, thermal(skinT - 0.5));
+        ctx.fillStyle = hg;
+      } else ctx.fillStyle = '#272c32';
+      ctx.fill(head);
+      if (!xray) { ctx.strokeStyle = 'rgba(205, 255, 240, 0.3)'; ctx.lineWidth = 0.004; ctx.stroke(head); }
+      // Lower jaw
+      ctx.save();
+      ctx.translate(0.03, 0.02);
+      ctx.rotate(jaw);
+      ctx.fillStyle = xray ? thermal(skinT) : '#30363d';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0.105, -0.006);
+      ctx.quadraticCurveTo(0.11, 0.008, 0.095, 0.012);
+      ctx.quadraticCurveTo(0.04, 0.022, 0, 0.018);
+      ctx.closePath();
+      ctx.fill();
+      if (jaw > 0.05) { // tiny tricuspid teeth
+        ctx.fillStyle = '#f5f5f4';
+        for (let i = 0; i < 6; i++) ctx.fillRect(0.05 + i * 0.009, -0.006, 0.004, 0.005);
+      }
+      ctx.restore();
+      // Conical head tubercles (where the salt crust collects)
+      ctx.fillStyle = xray ? 'rgba(255,255,255,0.25)' : '#5b6168';
+      for (let i = 0; i < 9; i++) {
+        const x = 0.01 + i * 0.013, y = -0.058 + Math.abs(i - 4) * 0.002 + (i > 6 ? (i - 6) * 0.006 : 0);
+        ctx.beginPath(); ctx.arc(x, y, 0.006, 0, Math.PI * 2); ctx.fill();
+      }
+      // Salt crust "wig"
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.9)';
+      for (let i = 0; i < Math.round(CRUST.length * crust); i++) {
+        const c = CRUST[i];
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+      }
+      // Eye + nostril
+      ctx.fillStyle = '#e7c86a';
+      ctx.beginPath(); ctx.arc(0.075, -0.026, 0.009, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0b0b0c';
+      ctx.beginPath(); ctx.arc(0.076, -0.026, 0.005, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0.128, -0.02, 0.004, 0, Math.PI * 2); ctx.fill();
+      // X-Ray salt gland
+      if (xray) {
+        ctx.fillStyle = `rgba(248, 250, 252, ${0.15 + salt * 0.8})`;
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.9)';
+        ctx.lineWidth = 0.003;
+        ctx.beginPath(); ctx.ellipse(0.105, -0.022, 0.018, 0.011, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // Local (iguana) → screen, ignoring head tilt (good enough for labels and the sneeze origin)
+    function toScreen(P, lx, ly) {
+      const x = P.dirS * lx * L, y = ly * L;
+      return { x: P.x + x * Math.cos(P.a) - y * Math.sin(P.a), y: P.y + x * Math.sin(P.a) + y * Math.cos(P.a) };
+    }
+
+    function arrow(x1, y1, x2, y2, color, w) {
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const a = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - Math.cos(a - 0.45) * 9, y2 - Math.sin(a - 0.45) * 9);
+      ctx.lineTo(x2 - Math.cos(a + 0.45) * 9, y2 - Math.sin(a + 0.45) * 9);
+      ctx.closePath(); ctx.fill();
+    }
+
+    function pill(x, y, text, bg, fg) {
+      ctx.font = '800 13px system-ui';
+      const w = ctx.measureText(text).width + 22;
+      const px = Math.max(8, Math.min(W - w - 8, x - w / 2));
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(px, y - 14, w, 26, 13); ctx.fill();
+      ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, px + w / 2, y - 1);
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    function drawCrab(x, y, time, i) {
+      const sx = x + Math.sin(time * 0.6 + i * 2) * 14;
+      ctx.save();
+      ctx.translate(sx, y - 4);
+      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 1.4;
+      for (let k = -2; k <= 2; k++) {
+        if (!k) continue;
+        const kick = Math.sin(time * 9 + k) * 1.2;
+        ctx.beginPath(); ctx.moveTo(k * 2, 1); ctx.lineTo(k * 5, 5 + kick); ctx.stroke();
+      }
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.ellipse(0, -1, 4, 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(-7, -3, 2, 0, Math.PI * 2); ctx.arc(7, -3, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // ---------- Playback ----------
+    let t = 0, playing = true, xray = false, last = performance.now();
+    document.querySelectorAll('.ch').forEach((b) => b.addEventListener('click', () => { t = CHAPTER_STARTS[Number(b.dataset.ch)]; }));
+    const btnX = g('btn-xray'), btnP = g('btn-play');
+    function toggleX() { xray = !xray; btnX.textContent = `X-Ray: ${xray ? 'ON' : 'OFF'} (X)`; btnX.classList.toggle('active', xray); }
+    function toggleP() { playing = !playing; btnP.textContent = playing ? 'Pause (Space)' : 'Play (Space)'; }
+    btnX.addEventListener('click', toggleX);
+    btnP.addEventListener('click', toggleP);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'x' || e.key === 'X') toggleX();
+      if (e.code === 'Space') { e.preventDefault(); toggleP(); }
+      if (e.key >= '1' && e.key <= '4') t = CHAPTER_STARTS[Number(e.key) - 1];
+    });
+    // Deep links for review: ?t=58 freezes on a frame, &x turns on X-Ray
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('t')) { t = Math.max(0, Math.min(DURATION - 0.01, Number(qs.get('t')) || 0)); toggleP(); }
+    if (qs.has('x')) toggleX();
+    g('th-mark').style.bottom = `${((T_TURN - T_MIN) / (T_MAX - T_MIN)) * 100}%`;
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (playing) t = (t + dt) % DURATION;
+      const time = now / 1000;
+      const ch = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+
+      // Layout: fixed split-level camera
+      const narrow = W < 640;
+      surfaceY = H * (narrow ? 0.36 : 0.42);
+      PXM = Math.min((H - surfaceY) / 7.6, narrow ? W / 8 : Infinity);
+      L = Math.max(90, Math.min(260, PXM * 3.4, W * 0.26));
+      const shoreX = gx(0.369);
+
+      // --- Sky ---
+      const sky = ctx.createLinearGradient(0, 0, 0, surfaceY);
+      sky.addColorStop(0, '#6fb8df');
+      sky.addColorStop(1, '#e3f3ee');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, surfaceY);
+      const sunX = W * 0.52, sunY = H * 0.08;
+      const sun = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, H * 0.22);
+      sun.addColorStop(0, 'rgba(255, 252, 220, 1)');
+      sun.addColorStop(0.15, 'rgba(255, 236, 160, 0.7)');
+      sun.addColorStop(1, 'rgba(255, 236, 160, 0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, W, surfaceY);
+      // Fernandina's volcano on the horizon
+      ctx.fillStyle = 'rgba(96, 100, 124, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.48, surfaceY);
+      ctx.quadraticCurveTo(W * 0.68, surfaceY - H * 0.1, W * 0.76, surfaceY - H * 0.125);
+      ctx.lineTo(W * 0.82, surfaceY - H * 0.122);
+      ctx.quadraticCurveTo(W * 0.92, surfaceY - H * 0.08, W, surfaceY - H * 0.05);
+      ctx.lineTo(W, surfaceY);
+      ctx.closePath(); ctx.fill();
+
+      // --- Cold-current water ---
+      const wg = ctx.createLinearGradient(0, surfaceY, 0, H);
+      wg.addColorStop(0, '#16907f');
+      wg.addColorStop(0.45, '#0c5a52');
+      wg.addColorStop(1, '#05302d');
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, surfaceY, W, H - surfaceY);
+      // Sun shafts
+      for (let i = 0; i < 6; i++) {
+        const sx = W * (0.38 + i * 0.12) + Math.sin(time * 0.3 + i) * 24;
+        const sg = ctx.createLinearGradient(sx, surfaceY, sx + 60, H);
+        sg.addColorStop(0, 'rgba(210, 255, 230, 0.16)');
+        sg.addColorStop(1, 'rgba(210, 255, 230, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(sx - 20, surfaceY); ctx.lineTo(sx + 20, surfaceY); ctx.lineTo(sx + 100, H); ctx.lineTo(sx - 36, H);
+        ctx.closePath(); ctx.fill();
+      }
+      // Cold-current streaks drifting past
+      ctx.lineWidth = 1.2;
+      for (const s of STREAKS) {
+        const x = ((s.x * (W + 300) - time * 22 * s.s) % (W + 300) + (W + 300)) % (W + 300) - 150;
+        const y = surfaceY + 10 + s.y * (H - surfaceY - 20);
+        ctx.strokeStyle = 'rgba(200, 255, 245, 0.07)';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + s.l / 2, y - 3, x + s.l, y); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(200, 250, 220, 0.3)';
+      for (const m of MOTES) {
+        const mx = ((m.x * W - time * 8 * m.s) % W + W) % W;
+        const my = surfaceY + m.y * (H - surfaceY) + Math.sin(time * 0.6 + m.x * 9) * 6;
+        ctx.fillRect(mx, my, m.s, m.s);
+      }
+
+      // --- Lava shore (above water) + rocky slope (below water) ---
+      const rock = new Path2D();
+      rock.moveTo(0, H);
+      for (let x = 0; x <= W; x += 6) {
+        const jag = (rand(Math.floor(x / 6), 40) - 0.5) * 5;
+        rock.lineTo(x, gy(x / W) + jag);
+      }
+      rock.lineTo(W, H);
+      rock.closePath();
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, surfaceY); ctx.clip();
+      const lg = ctx.createLinearGradient(0, depthToY(-1.8), 0, surfaceY);
+      lg.addColorStop(0, '#24272c'); lg.addColorStop(1, '#0b0c0e');
+      ctx.fillStyle = lg; ctx.fill(rock);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)'; ctx.lineWidth = 1.5; ctx.stroke(rock);
+      ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(0, surfaceY, W, H); ctx.clip();
+      const rg = ctx.createLinearGradient(0, surfaceY, 0, H);
+      rg.addColorStop(0, '#1f3f3a'); rg.addColorStop(1, '#0b1d1b');
+      ctx.fillStyle = rg; ctx.fill(rock);
+      ctx.restore();
+      for (let i = 0; i < 70; i++) {
+        const xf = 0.375 + rand(i, 70) * 0.6;
+        const px = gx(xf), py = gy(xf) + 3 + rand(i, 71) * 10;
+        ctx.fillStyle = ['rgba(244, 114, 182, 0.55)', 'rgba(250, 204, 21, 0.4)', 'rgba(167, 139, 250, 0.45)', 'rgba(255, 255, 255, 0.25)'][i % 4];
+        ctx.beginPath(); ctx.arc(px, py, 1.5 + rand(i, 72) * 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      drawCrab(gx(0.07), gy(0.07), time, 0);
+      drawCrab(gx(0.31), gy(0.31), time, 1);
+
+      // --- Red algae garden (shrinks as he grazes) ---
+      const graze = grazeAmt(t);
+      for (const tf of TUFTS) {
+        const bx = gx(tf.xf), by = gy(tf.xf);
+        const eaten = tf.xf < 0.72 && tf.order < graze;
+        const h = tf.h * PXM * 0.9 * (eaten ? 0.22 : 1);
+        const bend = Math.sin(time * 0.9 + tf.ph) * 0.35 + Math.sin((t - 40) * 0.9) * 0.2;
+        ctx.strokeStyle = tf.red ? (tf.hue > 0.5 ? '#dc2626' : '#be123c') : '#22c55e';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        for (let k = -1; k <= 1; k++) {
+          ctx.beginPath();
+          ctx.moveTo(bx + k * 3, by);
+          ctx.quadraticCurveTo(bx + k * 6 + bend * h * 0.4, by - h * 0.5, bx + k * 4 + bend * h, by - h);
+          ctx.stroke();
+        }
+      }
+
+      // --- Iguana ---
+      const P = pose(t);
+      const T = bodyTemp(t);
+      const wet = P.y > surfaceY;
+      const warming = t >= T_EXIT;
+      const bpm = heartBpm(T, wet);
+      const salt = saltLevel(t);
+      let headTilt = P.mode === 'bask' ? -0.08 : 0;
+      let jaw = 0;
+      if (t > 47 && t < 67) { headTilt = 0.18 + Math.sin(t * 4.2) * 0.12; jaw = Math.max(0, Math.sin(t * 4.2)) * 0.25; }
+      if (t > 86.6 && t < 88.8) {
+        headTilt = t < 87.6 ? lerp(-0.08, -0.38, smooth(86.6, 87.6, t)) : t < 87.85 ? lerp(-0.38, 0.16, smooth(87.6, 87.85, t)) : lerp(0.16, -0.08, smooth(87.85, 88.8, t));
+        jaw = t > 87.6 && t < 88.2 ? 0.1 : 0;
+      }
+
+      // X-Ray heat-flow arrows (behind the iguana)
+      if (xray) {
+        if (!wet) {
+          for (let i = 0; i < 4; i++) {
+            const ax = P.x + (i - 1.5) * L * 0.14;
+            const off = ((time * 0.8 + i * 0.25) % 1) * 18;
+            arrow(ax - 14, P.y - L * 0.32 + off, ax, P.y - L * 0.12 + off * 0.3, `rgba(251, 146, 60, ${warming || t < 24 ? 0.85 : 0.4})`, 3);
+          }
+        } else {
+          const strength = clamp01((T - WATER_T) / 18);
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2 + 0.2;
+            const r0 = L * 0.22, r1 = r0 + 14 + 30 * strength;
+            arrow(P.x + Math.cos(ang) * r0, P.y + Math.sin(ang) * r0 * 0.55, P.x + Math.cos(ang) * r1, P.y + Math.sin(ang) * r1 * 0.55, 'rgba(56, 189, 248, 0.75)', 2.5);
+          }
+        }
+      }
+
+      drawIguana(P, { T, wet, warming, bpm, graze, salt, crust: crustLevel(t), headTilt, jaw }, xray, time);
+
+      // Heat shimmer over a hot iguana on land
+      if (!wet && T > 33 && !xray) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'; ctx.lineWidth = 1.2;
+        for (let i = 0; i < 3; i++) {
+          const sx = P.x + (i - 1) * L * 0.15, base = P.y - L * 0.08;
+          const rise = ((time * 0.7 + i * 0.33) % 1) * L * 0.25;
+          ctx.beginPath();
+          for (let k = 0; k <= 10; k++) {
+            const yy = base - rise - k * 3;
+            const xx = sx + Math.sin(time * 6 + k * 0.9 + i) * 3;
+            k === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Plunge splash
+      if (t > 24.4 && t < 27.5) {
+        const tau = t - 24.4;
+        const sx = basePos(T_ENTER).x;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.8 * (1 - tau / 3.1)})`;
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 3; k++) {
+          const rr = 10 + tau * 40 + k * 14;
+          ctx.beginPath(); ctx.ellipse(sx, surfaceY, rr, rr * 0.18, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.85 * (1 - tau / 3.1)})`;
+        for (let i = 0; i < 18; i++) {
+          const vx = (rand(i, 50) - 0.5) * 160, vy = -(80 + rand(i, 51) * 140);
+          const px = sx + vx * tau, py = surfaceY + vy * tau + 260 * tau * tau;
+          if (py < surfaceY) { ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill(); }
+        }
+      }
+
+      // Sea surface + surf against the lava
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = shoreX - 6; x <= W; x += 10) {
+        const y = surfaceY + Math.sin(x * 0.018 + time * 1.8) * 3 + Math.sin(x * 0.05 - time * 2.6) * 1.5;
+        x <= shoreX - 6 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      const surge = (Math.sin(time * 0.9) + 1) / 2;
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.35 + surge * 0.45})`;
+      for (let i = 0; i < 9; i++) {
+        const fx = shoreX - 8 + rand(i, 60) * 30 + surge * 10;
+        const fy = surfaceY - 2 - rand(i, 61) * 10 * surge;
+        ctx.beginPath(); ctx.arc(fx, fy, 2 + rand(i, 62) * 4, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Salt sneeze spray + ACHOO!
+      if (t > 87.7 && t < 90) {
+        const tau = t - 87.7;
+        const nose = toScreen(P, 0.33, -0.03);
+        const fwd = P.dirS < 0 ? -1 : 1;
+        for (const sp of SPRAY) {
+          const tt = tau - sp.d;
+          if (tt < 0 || tt > 1.6) continue;
+          const px = nose.x + fwd * sp.v * tt;
+          const py = nose.y - sp.up * tt + 300 * tt * tt;
+          ctx.fillStyle = `rgba(240, 249, 255, ${0.9 * (1 - tt / 1.6)})`;
+          ctx.beginPath(); ctx.arc(px, py, sp.s, 0, Math.PI * 2); ctx.fill();
+        }
+        const mist = ctx.createRadialGradient(nose.x + fwd * 30, nose.y - 6, 2, nose.x + fwd * 30, nose.y - 6, 50 * Math.min(1, tau * 3));
+        mist.addColorStop(0, `rgba(255,255,255,${0.5 * (1 - tau / 2.3)})`);
+        mist.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = mist;
+        ctx.beginPath(); ctx.arc(nose.x + fwd * 30, nose.y - 6, 50, 0, Math.PI * 2); ctx.fill();
+        const pop = Math.min(1, tau * 5);
+        ctx.save();
+        ctx.translate(nose.x + fwd * 120, nose.y - L * 0.14);
+        ctx.rotate(fwd * -0.12);
+        ctx.scale(0.6 + pop * 0.5, 0.6 + pop * 0.5);
+        ctx.globalAlpha = 1 - clamp01((tau - 1.6) / 0.7);
+        ctx.font = '900 30px system-ui';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 5; ctx.strokeStyle = '#0f172a'; ctx.strokeText('ACHOO!', 0, 0);
+        ctx.fillStyle = '#fef9c3'; ctx.fillText('ACHOO!', 0, 0);
+        ctx.restore();
+      }
+
+      // Story callouts
+      if (t > 63.5 && t < 69) pill(P.x, P.y - L * 0.36, `Brrr — ${T.toFixed(0)}°C. Time to go!`, 'rgba(30, 58, 138, 0.9)', '#e0f2fe');
+      if (xray) {
+        const lab = toScreen(P, 0, 0);
+        let txt = null;
+        if (t < 23.5) txt = 'Black skin soaks up sun heat';
+        else if (wet && t < 47) txt = 'Skin cools first • vessels squeeze to save heat';
+        else if (wet && t < 63.5) txt = 'Salt gland filling with seaweed salt';
+        else if (warming && t < 86.5) txt = 'Vessels open wide • warms ~2× faster';
+        if (txt) pill(lab.x, lab.y + L * 0.3, txt, 'rgba(15, 23, 42, 0.85)', '#fde68a');
+        const hb = toScreen(P, 0.08, -0.1);
+        ctx.fillStyle = '#fca5a5'; ctx.font = '800 12px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(`♥ ${bpm} bpm`, hb.x, hb.y - L * 0.06);
+      }
+
+      // --- HUD ---
+      capTitle.textContent = captions[ch][0];
+      capText.textContent = captions[ch][1];
+      document.querySelectorAll('.ch').forEach((b) => b.classList.toggle('active', Number(b.dataset.ch) === ch));
+      const depth = (P.y - surfaceY) / PXM;
+      g('g-depth').textContent = depth < 0 ? 'On lava' : `${depth.toFixed(1)} m deep`;
+      g('g-bpm').textContent = `${bpm} bpm`;
+      g('g-algae').textContent = `${Math.round(graze * 100)}%`;
+      g('g-salt').textContent = `${Math.round(salt * 100)}%`;
+      const fill = g('th-fill');
+      const frac = clamp01((T - T_MIN) / (T_MAX - T_MIN));
+      fill.style.height = `calc(${frac * 100}% - 4px)`;
+      fill.style.background = `linear-gradient(to top, ${thermal(T - 4)}, ${thermal(T)})`;
+      const tv = g('th-val');
+      tv.textContent = `${T.toFixed(1)}°C`;
+      tv.style.color = T < T_TURN + 0.5 ? '#93c5fd' : thermal(T);
+
+      requestAnimationFrame(frame);
+    }
+    capText.textContent = captions[0][1];
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
