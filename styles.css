@@ -2418,23 +2418,23 @@ html, body {
 .phase-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .phase-step {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-family: var(--font-display);
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: rgba(142, 174, 201, 0.55);
   cursor: pointer;
   user-select: none;
   border-radius: 6px;
-  padding: 1px 4px;
-  margin: -1px -4px;
+  padding: 2px 6px;
+  margin: -2px -6px;
   transition: color 0.25s ease, background 0.18s ease;
 }
 
@@ -2456,8 +2456,8 @@ html, body {
 }
 
 .step-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: rgba(176, 224, 255, 0.22);
   border: 1px solid rgba(176, 224, 255, 0.35);

@@ -155,6 +155,8 @@ import {
   NARRATION_CUES,
   clampEpisodeDtForNarration,
   getDescentMilestoneCueId,
+  getHuntCueId,
+  getReturnCueId,
   pickNaturalistVoice,
   shouldTriggerNarrationCue,
   stepCompleteChimeWait,
@@ -5023,6 +5025,12 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
     const divers = ['whale', 'seal', 'weddell', 'narwhal', 'penguin'] as const;
 
     for (const diver of divers) {
+      const spec = getDiverSpec(diver);
+      const firstMilestoneDepth = Object.keys(spec.narration.milestoneCues)
+        .map(Number)
+        .sort((a, b) => a - b)[0]!;
+      const expectedDescentCue = spec.narration.milestoneCues[firstMilestoneDepth]!;
+
       for (const mode of ['typical', 'sleep'] as const) {
         const state = createDiveTripState(diver, mode, {
           viewportWidth: env.viewportWidth,
@@ -5031,6 +5039,14 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
         });
         const runtime = createSimRuntime(1, env.rng);
         const plannedStops = state.foragingStops.length;
+        const expectedCues = [
+          spec.narration.launchCue,
+          expectedDescentCue,
+          mode === 'sleep'
+            ? spec.narration.sleepCue
+            : getHuntCueId(diver, state.targetPreyData.id, state.targetPreyData.habitat),
+          getReturnCueId(diver, mode === 'sleep'),
+        ] as const;
 
         // Seek forward across Descent (1), Hunt/Sleep (2), Ascent (3)
         for (const stepIdx of [1, 2, 3] as const) {
@@ -5040,10 +5056,29 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
             stepIdx,
             `${diver} (${mode}): expected step ${stepIdx}, got phase ${state.phase}`
           );
+          if (stepIdx === 1) {
+            assert.equal(state.phase, 'DESCENDING');
+          } else if (stepIdx === 2) {
+            assert.equal(state.phase, mode === 'sleep' ? 'SLEEPING' : 'HUNTING');
+            if (mode === 'typical') {
+              assert.equal(state.prey?.visible, true, `${diver}: expected visible prey on Hunt jump`);
+            }
+          } else {
+            assert.equal(state.phase, 'ASCENDING');
+          }
           assert.equal(state.foragingStops.length, plannedStops);
           assert.equal(state.isSleepDive, mode === 'sleep');
           assert.ok(events.some((ev) => ev.kind === 'story'));
           assert.ok(events.some((ev) => ev.kind === 'sync_mission_hud'));
+
+          const narrateEv = events.find((ev) => ev.kind === 'narrate');
+          assert.ok(narrateEv && narrateEv.kind === 'narrate');
+          assert.equal(
+            narrateEv.cueId,
+            expectedCues[stepIdx],
+            `${diver} (${mode}) step ${stepIdx}: expected cue ${expectedCues[stepIdx]}, got ${narrateEv.cueId}`
+          );
+          assert.notEqual(narrateEv.cueId, spec.narration.launchCue);
         }
 
         // Advance to COMPLETE, then jump backward to Descent (1) and Surface (0)
@@ -5053,11 +5088,18 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
         }
         assert.equal(state.phase, 'COMPLETE');
 
-        seekDiverToStep(state, 1, env, runtime);
+        const backDescent = seekDiverToStep(state, 1, env, runtime);
         assert.equal(getDiverPhaseStepIndex(state.phase), 1);
+        const backDescentNarrate = backDescent.find((ev) => ev.kind === 'narrate');
+        assert.equal(backDescentNarrate?.kind === 'narrate' && backDescentNarrate.cueId, expectedDescentCue);
 
-        seekDiverToStep(state, 0, env, runtime);
+        const backSurface = seekDiverToStep(state, 0, env, runtime);
         assert.equal(getDiverPhaseStepIndex(state.phase), 0);
+        const backSurfaceNarrate = backSurface.find((ev) => ev.kind === 'narrate');
+        assert.equal(
+          backSurfaceNarrate?.kind === 'narrate' && backSurfaceNarrate.cueId,
+          spec.narration.launchCue
+        );
       }
     }
   });

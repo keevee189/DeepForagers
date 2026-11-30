@@ -4761,6 +4761,22 @@ export function getDiverPhaseStepIndex(phase: DivePhase): 0 | 1 | 2 | 3 {
   }
 }
 
+function getFirstDescentMilestoneCue(diver: DiverSpecies): NarrationCueId {
+  const cues = getDiverSpec(diver).narration.milestoneCues;
+  const depths = Object.keys(cues)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const firstDepth = depths[0];
+  return firstDepth !== undefined ? cues[firstDepth]! : getDiverSpec(diver).narration.launchCue;
+}
+
+function hasReachedTargetStep(s: SimulationState, stepIndex: 0 | 1 | 2 | 3): boolean {
+  if (stepIndex === 0) return true;
+  if (stepIndex === 1) return s.phase === 'DESCENDING';
+  if (stepIndex === 2) return s.isSleepDive ? s.phase === 'SLEEPING' : s.phase === 'HUNTING';
+  return s.phase === 'ASCENDING';
+}
+
 /**
  * Deterministically seeks an active Hero Diver foraging or sleep dive to the start of
  * `stepIndex` (`0`..`3`: Surface / Descent / Hunt|Sleep / Ascent) while preserving the
@@ -4808,13 +4824,12 @@ export function seekDiverToStep(
     title: launchBanner.title,
     text: launchBanner.text,
   };
-  let latestNarrate: SimEvent | null = { kind: 'narrate', cueId: spec.narration.launchCue };
 
   if (stepIndex > 0) {
     const STEP_DT = 0.2;
     const MAX_TICKS = 2000;
     for (let tick = 0; tick < MAX_TICKS; tick++) {
-      if (getDiverPhaseStepIndex(state.phase) >= stepIndex) break;
+      if (hasReachedTargetStep(state, stepIndex)) break;
       const stepEvents = stepSimulation(state, STEP_DT, env, runtime);
       for (const ev of stepEvents) {
         if (
@@ -4823,11 +4838,9 @@ export function seekDiverToStep(
           !(ev.temporaryDurationSec && ev.temporaryDurationSec > 0)
         ) {
           latestStory = ev;
-        } else if (ev.kind === 'narrate') {
-          latestNarrate = ev;
         }
       }
-      if (getDiverPhaseStepIndex(state.phase) >= stepIndex) break;
+      if (hasReachedTargetStep(state, stepIndex)) break;
     }
   }
 
@@ -4837,10 +4850,22 @@ export function seekDiverToStep(
   runtime.spotlightCooldownSec = 0;
   state.cameraDepth = Math.max(0, state.whale.depth);
 
-  const out: SimEvent[] = [latestStory];
-  if (latestNarrate) out.push(latestNarrate);
-  out.push({ kind: 'sync_mission_hud' });
-  return out;
+  const targetCueId: NarrationCueId =
+    stepIndex === 0
+      ? spec.narration.launchCue
+      : stepIndex === 1
+        ? getFirstDescentMilestoneCue(state.diver)
+        : stepIndex === 2
+          ? state.isSleepDive
+            ? spec.narration.sleepCue
+            : getHuntCueId(state.diver, state.targetPreyData.id, state.targetPreyData.habitat)
+          : getReturnCueId(state.diver, state.isSleepDive);
+
+  return [
+    latestStory,
+    { kind: 'narrate', cueId: targetCueId },
+    { kind: 'sync_mission_hud' },
+  ];
 }
 
 /**
