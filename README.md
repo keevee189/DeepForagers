@@ -1,6 +1,6 @@
 # 🌊 Living Ocean Atlas — Interactive Marine Science Exhibit
 
-**Living Ocean Atlas** is an interactive ocean science exhibit spanning Earth's marine extremes—from sunlit polar ice shelves down to abyssal volcanic vents and brine lakes—through two experiences: follow five deep-diving foraging heroes (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, **Arctic Narwhal**, and **Emperor Penguin**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Deep-Sea Stories (Rare Ocean Episodes)**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`), **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`), **Glass-Domed Barreleye Fish**, and **94 km/h Pelagic Thresher Shark Tail-Whips**, alongside discoverable species in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/FUTURE_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/ideas.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
+**Living Ocean Atlas** is an interactive ocean science exhibit spanning Earth's marine extremes—from sunlit polar ice shelves down to abyssal volcanic vents and brine lakes—through two experiences: follow five deep-diving foraging heroes (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, **Arctic Narwhal**, and **Emperor Penguin**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Deep-Sea Stories (Rare Ocean Episodes)**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`), **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`), **Glass-Domed Barreleye Fish**, **94 km/h Pelagic Thresher Shark Tail-Whips**, and the **Blue Whale's Biggest Gulp on Earth**, alongside discoverable species in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/FUTURE_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/ideas.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
 
 ---
 
@@ -114,7 +114,7 @@ Once the server is running, open your web browser and go to:
 - **Health Endpoint:** `http://localhost:8123/api/health` (see [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for full endpoint documentation)
 - *(If you chose another port, e.g., `8124`, open `http://localhost:8124/`.)*
 
-Choose your experience on the landing dock (**Polar Deep Divers** with diver + dive profile, or **Rare Ocean Episodes** like **Antarctic Brinicle** and **Black Smokers & Yeti Crabs**), then click **Begin Ocean Adventure**!
+Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the **All 15** list view): click a marker or habitat cluster to open its preview card, then click **Launch Dive →** for a **Foraging Hero** or **Watch Story →** for a **Deep-Sea Story**!
 
 ---
 
@@ -133,8 +133,6 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 | **`R`** | Replay active episode or launch a fresh dive |
 | **`1`**–**`4`** | Jump directly to **Chapter 1–4** (Rare Episodes) or **Surface / Descent / Hunt\|Sleep / Ascent** (Hero Divers) |
 | **`[`** / **`]`** | Step backward / forward one chapter or dive phase |
-| **`E`** | Launch / Cycle **Rare Ocean Episodes** (**Antarctic Brinicle** / **Black Smokers & Yeti Crabs**) |
-| **`D`** | **Cycle Diver** between **Sperm Whale**, **Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal** |
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
 | **`Esc`** | Close any open modal/popover/fact card, or exit Cinema Mode |
 
@@ -181,7 +179,7 @@ DeepForagers/
 ├── ts/                   # TypeScript source files
 │   ├── types.ts          # Shared interfaces, phase unions, and telemetry types
 │   ├── content.ts        # Pure ocean zones, prey/wildlife catalogs, adaptations & narration scripts
-│   ├── divers.ts         # Exhaustive DIVER_SPECS registry for all 4 polar divers
+│   ├── divers.ts         # Exhaustive DIVER_SPECS registry for all 5 hero divers
 │   ├── icons.ts          # Crisp inline SVG icon & diver silhouette library
 │   ├── data.ts           # Pure depth physics, bathymetry slope builder, and randomized trip planner
 │   ├── audio.ts          # Web Audio API synthesizer + master SFX ducking bus
@@ -189,6 +187,7 @@ DeepForagers/
 │   ├── steering.ts       # Marine collision avoidance, orthogonal escape & hazard evasion
 │   ├── hitHistory.ts     # Smart click-trail forgiveness buffer for fast-moving sea life
 │   ├── episodes.ts       # Physics & 4-chapter state machines for Rare Ocean Episodes
+│   ├── atlasMap.ts       # Equal-Earth landing-page Expedition Atlas projection, clustering & painter
 │   ├── geoMap.ts         # 3D orthographic mini-globe math, offline continents & fly-to renderer
 │   ├── simEngine.ts      # Pure headless stepSimulation dive & episode simulation engine
 │   ├── chatContext.ts    # Pure Gemini system prompt, starter chips, validation & rate limiter

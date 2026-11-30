@@ -19,7 +19,7 @@ import {
   isWildlifeInDiverRegion,
   pickRandomTrip,
 } from './data.js';
-import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
+import { DIVER_SPECS, getDiverSpec } from './divers.js';
 import { OceanAudio } from './audio.js';
 import {
   DocumentaryNarrator,
@@ -30,6 +30,7 @@ import {
 import {
   EPISODE_CATALOG,
   createBarreleyeState,
+  createBlueWhaleGulpState,
   createBrinePoolState,
   createBrinicleEpisodeState,
   createBubbleNetEpisodeState,
@@ -39,7 +40,6 @@ import {
   createThresherWhipState,
   createWhaleFallEpisodeState,
   getEpisodeFeatureFact,
-  getNextExperienceInCycle,
   resolveReplayMode,
 } from './episodes.js';
 import {
@@ -1007,19 +1007,6 @@ export class DeepForagersApp {
         }
       } else if (key === 'r') {
         this._replayCurrentExperience();
-      } else if (key === 'e') {
-        const next = getNextExperienceInCycle(this.state.diver, this.state.episode?.kind ?? null);
-        if (next.kind === 'diver') {
-          this._switchDiver(next.diver);
-        } else {
-          this.audio.init();
-          this._closeExperienceModals();
-          this.started = true;
-          this.startNewTrip(next.episode);
-        }
-      } else if (key === 'd') {
-        const nextDiver = DIVER_ORDER[(DIVER_ORDER.indexOf(this.state.diver) + 1) % DIVER_ORDER.length];
-        this._switchDiver(nextDiver);
       } else if (key === 'h') {
         if (!this.started) return;
         this._setSettingsOpen(false);
@@ -1106,18 +1093,6 @@ export class DeepForagersApp {
     this.startNewTrip(mode);
   }
 
-  /** Switches the active polar diver species, dismisses onboarding modals, and launches a fresh trip. */
-  private _switchDiver(nextDiver: DiverSpecies): void {
-    this.audio.init();
-    this.selectedDiver = nextDiver;
-    this._applyDiverUI(nextDiver);
-    this._closeExperienceModals();
-    this.started = true;
-    const diveProfile =
-      this.selectedMode === 'deep' || this.selectedMode === 'sleep' ? this.selectedMode : 'typical';
-    this.startNewTrip(diveProfile);
-  }
-
   /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
   private _setSettingsOpen(open: boolean): void {
     if (open) {
@@ -1197,6 +1172,7 @@ export class DeepForagersApp {
   /** Applies a playback speed (`0.5`, `1`, `1.5`, or `2`) and synchronizes the segmented selector and badge. */
   private _setSpeed(speed: number, persist = true): void {
     const idx = this.speeds.indexOf(speed);
+    const prevSpeed = this.speedMultiplier;
     this.speedIdx = idx >= 0 ? idx : 1;
     this.speedMultiplier = this.speeds[this.speedIdx]!;
     this.dom.speedSegBtns.forEach((btn) => {
@@ -1204,8 +1180,11 @@ export class DeepForagersApp {
       btn.classList.toggle('active', isSelected);
       btn.setAttribute('aria-pressed', String(isSelected));
     });
-    if (this.speedMultiplier >= 2) {
-      this.narrator.stop();
+    // Narration is muted at 2×: remember the interrupted line and replay it once the user slows down again
+    if (this.speedMultiplier >= 2 && prevSpeed < 2) {
+      this.narrator.suspend('fast_forward');
+    } else if (this.speedMultiplier < 2 && prevSpeed >= 2) {
+      this.narrator.resumeInterrupted(this.paused, this.speedMultiplier);
     }
     this._syncSettingsBadge();
     if (persist) {
@@ -1290,11 +1269,16 @@ export class DeepForagersApp {
     this._syncXrayButton();
   }
 
-  /** Pauses or resumes the simulation loop and halts active voiceover narration when paused. */
+  /** Pauses or resumes the simulation loop; narration is suspended on pause and picks up again on resume. */
   private _setPaused(flag: boolean): void {
+    const wasPaused = this.paused;
     this.paused = flag;
+    if (flag && !wasPaused) {
+      this.narrator.suspend('pause');
+    } else if (!flag && wasPaused) {
+      this.narrator.resumeInterrupted(false, this.speedMultiplier);
+    }
     if (flag) {
-      this.narrator.stop();
       if (
         this.state.xrayMode &&
         (this.state.hoveredTarget?.kind === 'hero' ||
@@ -1330,8 +1314,8 @@ export class DeepForagersApp {
     this.overlays.clearPauseOwnership();
     this.pausedByHeroHover = false;
     this.overlays.closeGeminiDrawer(false);
-    this._setPaused(false);
     this.narrator.resetTrip();
+    this._setPaused(false);
     this.episodeBoundaryHoldSec = 0;
     this.dom.factPopup.classList.add('hidden');
 
@@ -1345,7 +1329,8 @@ export class DeepForagersApp {
       effectiveMode === 'orca_wave_wash' ||
       effectiveMode === 'brine_pool' ||
       effectiveMode === 'barreleye_thief' ||
-      effectiveMode === 'thresher_whip'
+      effectiveMode === 'thresher_whip' ||
+      effectiveMode === 'blue_whale_gulp'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1817,6 +1802,36 @@ export class DeepForagersApp {
       };
       s.creatures = this._spawnEpisodeWildlife('thresher_whip', anchorX);
       s.sonarLabel = 'Herding Baitball • 22 m';
+    } else if (episodeId === 'blue_whale_gulp') {
+      s.seafloorDepth = null;
+      s.targetDepth = 140;
+      s.maxDepthReached = 140;
+      s.episode = createBlueWhaleGulpState(anchorX);
+      s.diveTraceDepths = [104, 140];
+      s.cameraDepth = 132;
+      s.whale = {
+        x: -360,
+        depth: 104,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.2,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.9,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 96,
+        bpm: DIVER_SPECS[diver].computeTargetBpm(104),
+      };
+      s.creatures = this._spawnEpisodeWildlife('blue_whale_gulp', anchorX);
+      s.sonarLabel = 'A 25 m Shadow Arrives';
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1958,7 +1973,8 @@ export class DeepForagersApp {
       episodeId === 'orca_wave_wash' ||
       episodeId === 'brine_pool' ||
       episodeId === 'barreleye_thief' ||
-      episodeId === 'thresher_whip'
+      episodeId === 'thresher_whip' ||
+      episodeId === 'blue_whale_gulp'
     ) {
       return [];
     } else {
@@ -2287,6 +2303,36 @@ export class DeepForagersApp {
           'The panicked school flees into the sunlit blue while 6 stunned silver sardines tumble slowly amid drifting detached scales—letting the thresher loop back calmly to collect its prize.'
         );
       }
+    } else if (ep.kind === 'blue_whale_gulp') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🐋',
+          'BLUE WHALE CH 1/4 • A GIANT MEETS A SWARM',
+          'The Largest Animal Ever Lives on 2 cm Krill!',
+          'In the Santa Barbara Channel, a 25 m blue whale—longer than two school buses—glides down to a crimson krill swarm 140 m below the surface. Its heart slows as it dives to save oxygen.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '💨',
+          'BLUE WHALE CH 2/4 • THE LUNGE',
+          'Flukes Pump, Body Rolls, Jaw Drops ~80°!',
+          'The whale speeds up to about 4 m/s, rolls onto its side, and throws its jaw open. Every lunge is a gamble: it only pays off inside a dense swarm.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '🎈',
+          'BLUE WHALE CH 3/4 • THE BIGGEST GULP ON EARTH',
+          'Its Throat Balloons with Its Own Body Weight of Water!',
+          'No suction here: the whale rams its open mouth forward through the swarm, and the pressure of the water it overtakes balloons its pleated throat with ~80 tonnes of water and krill. The open mouth brakes it like a parachute—then it squeezes the water out through its baleen and keeps the krill.'
+        );
+      } else {
+        this.hud.setStory(
+          '❤️',
+          'BLUE WHALE CH 4/4 • HEARTBEAT OF A GIANT',
+          'A Car-Sized Heart Beating Just 2 Times a Minute!',
+          'Rising to breathe, the whale’s heart slows to about 2 beats a minute. At the surface it blows a 9 m spout and its heart races to refill oxygen—fuel for ~16 tonnes of krill a day.'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2534,6 +2580,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.sharkDepthM)),
         };
       }
+      if (ep.kind === 'blue_whale_gulp') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ♥ ${ep.heartBpm} bpm`,
+          depthMeters: Math.max(0, Math.round(ep.whaleDepthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2599,7 +2651,9 @@ export class DeepForagersApp {
                       ? 'barreleye_dome'
                       : s.episode.kind === 'thresher_whip'
                         ? 'thresher_tail'
-                        : 'black_smoker';
+                        : s.episode.kind === 'blue_whale_gulp'
+                          ? 'bluewhale_pouch'
+                          : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3073,6 +3127,18 @@ export class DeepForagersApp {
             case 'thresher_slowmo_boom':
               this.audio.playThresherSlowMoBoom();
               break;
+            case 'bluewhale_lunge_whoosh':
+              this.audio.playBlueWhaleLungeWhoosh();
+              break;
+            case 'bluewhale_gulp':
+              this.audio.playBlueWhaleGulp();
+              break;
+            case 'bluewhale_heartbeat':
+              this.audio.playBlueWhaleHeartbeat();
+              break;
+            case 'bluewhale_spout':
+              this.audio.playBlueWhaleSpout();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3288,7 +3354,9 @@ export class DeepForagersApp {
                     ? '600–800 m'
                     : ep.kind === 'thresher_whip'
                       ? '18–25 m'
-                      : `${ep.seafloorDepth.toLocaleString()} m`;
+                      : ep.kind === 'blue_whale_gulp'
+                        ? '0–140 m'
+                        : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3308,7 +3376,9 @@ export class DeepForagersApp {
                       ? '475 nm Filter • Dome Shield'
                       : ep.kind === 'thresher_whip'
                         ? '94 km/h Whip • Cavitation'
-                        : '380°C • 241 atm';
+                        : ep.kind === 'blue_whale_gulp'
+                          ? '~80 t Gulp • Krill Kept'
+                          : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

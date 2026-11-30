@@ -11,3 +11,4 @@ dist-server/
 .env.local
 .env.*.local
 .idea/
+.claude/settings.local.json

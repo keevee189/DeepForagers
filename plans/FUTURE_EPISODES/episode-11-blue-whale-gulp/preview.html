@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 11 Design Preview — Blue Whale: The Biggest Gulp on Earth</title>
+  <style>
+    :root {
+      --bg: #062236;
+      --glass: rgba(4, 22, 36, 0.84);
+      --border: rgba(176, 228, 255, 0.22);
+      --cyan: #38e8ff;
+      --pink: #fb7185;
+      --text: #f0f7ff;
+      --muted: #a6cde6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap; }
+    .card { pointer-events: auto; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 14px 18px; max-width: 440px; }
+    .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); font-weight: 700; }
+    h1 { font-size: 19px; margin: 4px 0 6px; }
+    p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .controls { pointer-events: auto; display: flex; gap: 6px; flex-wrap: wrap; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 999px; padding: 6px; }
+    button { border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; transition: all .15s ease; }
+    button:hover { color: var(--text); }
+    button.active { background: rgba(56, 232, 255, 0.22); border-color: rgba(56, 232, 255, 0.55); color: #ecfeff; }
+    .gauges { position: fixed; right: 16px; bottom: 96px; display: grid; gap: 6px; z-index: 10; }
+    .gauge { background: var(--glass); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; min-width: 170px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
+    .gauge b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .caption { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 14px; padding: 12px 18px; max-width: min(92vw, 720px); text-align: center; z-index: 10; }
+    .caption strong { color: var(--cyan); display: block; font-size: 13px; margin-bottom: 3px; }
+    .caption span { font-size: 13px; color: #dbeafe; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 11 Design Preview • Santa Barbara Channel • 0–140 m</div>
+      <h1>Blue Whale — The Biggest Gulp on Earth</h1>
+      <p>The largest animal ever lives on krill the size of a paperclip. Watch <strong>Ch 3</strong> for the hero shot: the pleated throat balloons with a body-weight of water while the open mouth brakes the whale like a parachute. Press <strong>X</strong> for X-Ray (heart, drag, baleen flow).</p>
+    </div>
+    <div class="controls">
+      <button class="ch active" data-ch="0">Ch 1: Swarm</button>
+      <button class="ch" data-ch="1">Ch 2: Lunge</button>
+      <button class="ch" data-ch="2">Ch 3: Gulp</button>
+      <button class="ch" data-ch="3">Ch 4: Heartbeat</button>
+      <button id="btn-play">Pause (Space)</button>
+      <button id="btn-xray">X-Ray: OFF (X)</button>
+    </div>
+  </div>
+  <div class="gauges">
+    <div class="gauge">Depth <b id="g-depth">–</b></div>
+    <div class="gauge">Speed <b id="g-speed">–</b></div>
+    <div class="gauge">Water engulfed <b id="g-gulp">–</b></div>
+    <div class="gauge">Heart <b id="g-bpm">–</b></div>
+  </div>
+  <div class="caption">
+    <strong id="cap-title">Ch 1 — A Giant Meets a Swarm</strong>
+    <span id="cap-text"></span>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const capTitle = document.getElementById('cap-title');
+    const capText = document.getElementById('cap-text');
+    const g = (id) => document.getElementById(id);
+
+    const CHAPTER_STARTS = [0, 22, 44, 70];
+    const DURATION = 96;
+    const captions = [
+      ['Ch 1 — A Giant Meets a Swarm', 'A 25 m shadow glides down to a crimson krill cloud 140 m below the Santa Barbara Channel. Each krill is about 2 cm long. The whale’s heart slows as it dives.'],
+      ['Ch 2 — The Lunge', 'Flukes pump, the whale speeds up to about 4 m/s, rolls onto its side and drops its jaw about 80°. Krill at the edge of the swarm flinch away.'],
+      ['Ch 3 — The Biggest Gulp on Earth', 'The pleated throat unfolds and balloons with roughly its own body weight of water. The open mouth brakes the whale like a parachute. Then it squeezes the water out through its baleen and keeps the krill.'],
+      ['Ch 4 — Heartbeat of a Giant', 'Rising to breathe, its heart beats as slowly as 2 times a minute. At the surface it blows a 9 m spout and the heart races to refill oxygen. Blue whales eat about 16 tonnes of krill a day.'],
+    ];
+
+    let W = 0, H = 0, DPR = 1;
+    function resize() {
+      DPR = Math.min(2, window.devicePixelRatio || 1);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * DPR; canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---------- Pure episode model (mirrors the planned stepBlueWhaleGulpEpisode) ----------
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = (a, b, t) => { const u = clamp01((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+
+    function evaluate(t, L, anchorX) {
+      const s = { t, gape: 0, pouch: 0, roll: 0, speed: 1.4, flukeRate: 1.2, pitch: 0.08, gulpT: 0, filter: 0, bpm: 8, depth: 100, x: 0, engulf: 0, spout: 0 };
+      const KRILL_DEPTH = 140;
+      if (t < 22) {
+        const u = smooth(0, 22, t);
+        s.x = lerp(anchorX - L * 1.05, anchorX - L * 0.38, u);
+        s.depth = lerp(104, KRILL_DEPTH, u);
+        s.pitch = lerp(0.16, 0.02, u);
+        s.speed = 1.4; s.flukeRate = 0.9;
+        s.bpm = Math.round(lerp(8, 4, u));
+      } else if (t < 44) {
+        const acc = smooth(22, 32, t);
+        s.x = lerp(anchorX - L * 0.38, anchorX - L * 0.2, smooth(22, 44, t));
+        s.depth = KRILL_DEPTH;
+        s.pitch = lerp(0.02, -0.06, acc);
+        s.speed = lerp(1.4, 4.0, acc);
+        s.flukeRate = lerp(0.9, 2.6, acc);
+        s.roll = smooth(30, 37, t);
+        s.gape = smooth(37, 44, t);
+        s.bpm = 4;
+      } else if (t < 70) {
+        const engulf = smooth(44, 51, t);
+        const close = smooth(51, 54, t);
+        const filter = smooth(54, 68, t);
+        s.engulf = engulf;
+        s.x = lerp(anchorX - L * 0.2, anchorX - L * 0.12, engulf);
+        s.depth = KRILL_DEPTH;
+        s.pitch = lerp(-0.06, 0.03, engulf);
+        s.gape = 1 - close;
+        s.pouch = engulf * (1 - filter * 0.72);
+        s.roll = 1 - smooth(56, 64, t);
+        s.speed = lerp(4.0, 0.6, engulf);
+        s.flukeRate = lerp(2.6, 0.4, engulf);
+        s.gulpT = Math.round(engulf * 82);
+        s.filter = filter;
+        s.bpm = t < 53 ? 4 : 6; // brief rise after the lunge
+      } else {
+        const rise = smooth(70, 88, t);
+        s.engulf = 1; s.filter = 1;
+        s.pouch = 0.28 * (1 - smooth(70, 80, t));
+        s.x = lerp(anchorX - L * 0.12, anchorX + L * 0.06, rise);
+        s.depth = lerp(KRILL_DEPTH, 1.2, rise);
+        s.pitch = t < 86 ? lerp(0.03, -0.32, smooth(70, 76, t)) : lerp(-0.32, 0, smooth(86, 89, t));
+        s.speed = 1.6; s.flukeRate = 1.1;
+        s.gulpT = 82;
+        s.spout = t > 88 ? Math.sin(Math.min(1, (t - 88) / 5) * Math.PI) : 0;
+        s.bpm = t < 88 ? 2 : Math.round(lerp(2, 30, smooth(88, 94, t)));
+      }
+      return s;
+    }
+
+    // Deterministic pseudo-random helpers
+    const rand = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const KRILL = Array.from({ length: 260 }, (_, i) => {
+      const a = rand(i, 1) * Math.PI * 2;
+      const r = Math.sqrt(rand(i, 2));
+      return { ox: Math.cos(a) * r, oy: Math.sin(a) * r * 0.62, ph: rand(i, 3) * 6.28, sp: 0.6 + rand(i, 4), th: rand(i, 5), hue: rand(i, 6) };
+    });
+    const SPECKLES = Array.from({ length: 70 }, (_, i) => ({ x: -0.44 + rand(i, 7) * 0.86, y: -0.05 + rand(i, 8) * 0.09, r: 0.004 + rand(i, 9) * 0.007 }));
+    const MOTES = Array.from({ length: 90 }, (_, i) => ({ x: rand(i, 10), y: rand(i, 11), s: 0.6 + rand(i, 12) * 1.6 }));
+
+    // ---------- Whale geometry (local units = body length L, origin = body center, facing right) ----------
+    const HINGE = { x: 0.27, y: 0.012 };
+    function rot(p, a) { return { x: p.x * Math.cos(a) - p.y * Math.sin(a), y: p.x * Math.sin(a) + p.y * Math.cos(a) }; }
+    function whaleGeometry(s) {
+      const gapeRad = s.gape * 1.3; // visual gape (~75–80° at full)
+      const jawVec = rot({ x: 0.235, y: 0.008 }, gapeRad);
+      const J = { x: HINGE.x + jawVec.x, y: HINGE.y + jawVec.y };
+      const B = { x: -0.03, y: 0.068 };
+      const sag = s.pouch * 0.2 + s.gape * 0.02;
+      const C = { x: (J.x + B.x) / 2 + 0.03, y: Math.max(J.y, B.y) + 0.03 + sag * 1.9 };
+      return { J, B, C, gapeRad };
+    }
+
+    function drawWhale(cx, cy, L, s, xray, time) {
+      const { J, B, C } = whaleGeometry(s);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(s.pitch);
+      ctx.scale(L, L);
+      ctx.lineJoin = 'round';
+
+      const flukeA = Math.sin(time * s.flukeRate * 2.2) * 0.32;
+
+      // Flukes (edge-on blade beating up and down)
+      ctx.save();
+      ctx.translate(-0.47, 0);
+      ctx.rotate(flukeA);
+      ctx.fillStyle = '#3f5c78';
+      ctx.beginPath();
+      ctx.moveTo(0.02, 0);
+      ctx.quadraticCurveTo(-0.04, -0.012, -0.1, -0.006);
+      ctx.quadraticCurveTo(-0.07, 0, -0.1, 0.008);
+      ctx.quadraticCurveTo(-0.04, 0.014, 0.02, 0);
+      ctx.fill();
+      ctx.restore();
+
+      // Body silhouette with articulated lower jaw + inflatable pleated pouch
+      const body = new Path2D();
+      body.moveTo(-0.48, -0.008);
+      body.bezierCurveTo(-0.36, -0.03, -0.2, -0.064, 0.02, -0.066);
+      body.bezierCurveTo(0.2, -0.066, 0.36, -0.05, 0.5, -0.004);
+      body.quadraticCurveTo(0.505, 0.004, 0.495, 0.008); // snout tip
+      body.lineTo(HINGE.x + 0.02, 0.012);                   // rostrum underside (upper jaw)
+      body.lineTo(HINGE.x, HINGE.y);
+      body.lineTo(J.x, J.y);                                // lower jaw top edge (rotated)
+      body.quadraticCurveTo(C.x, C.y, B.x, B.y);            // pouch / throat
+      body.bezierCurveTo(-0.2, 0.06, -0.38, 0.03, -0.48, 0.008);
+      body.closePath();
+
+      const grad = ctx.createLinearGradient(0, -0.07, 0, 0.09);
+      grad.addColorStop(0, '#2f4a66');
+      grad.addColorStop(0.45, '#5b7a99');
+      grad.addColorStop(1, '#9fb4c8');
+      ctx.fillStyle = grad;
+      ctx.fill(body);
+
+      // Mouth interior (dark) when the jaw is open
+      if (s.gape > 0.02) {
+        ctx.fillStyle = '#1a0f14';
+        ctx.beginPath();
+        ctx.moveTo(0.495, 0.008);
+        ctx.lineTo(HINGE.x, HINGE.y);
+        ctx.lineTo(J.x, J.y);
+        ctx.closePath();
+        ctx.fill();
+        // Baleen comb hanging from the upper jaw
+        const bl = 0.012 + s.gape * 0.03;
+        for (let i = 0; i < 26; i++) {
+          const f = i / 25;
+          const bx = lerp(HINGE.x + 0.025, 0.485, f);
+          const len = bl * (1 - Math.abs(f - 0.4) * 0.9);
+          ctx.strokeStyle = i % 2 ? '#111827' : '#374151';
+          ctx.lineWidth = 0.004;
+          ctx.beginPath();
+          ctx.moveTo(bx, 0.012);
+          ctx.lineTo(bx - 0.004, 0.012 + len);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(241, 228, 200, 0.6)'; // pale fringe
+        ctx.lineWidth = 0.003;
+        ctx.beginPath();
+        for (let i = 0; i <= 25; i++) {
+          const f = i / 25;
+          const bx = lerp(HINGE.x + 0.025, 0.485, f) - 0.004;
+          const by = 0.012 + bl * (1 - Math.abs(f - 0.4) * 0.9);
+          i === 0 ? ctx.moveTo(bx, by) : ctx.lineTo(bx, by);
+        }
+        ctx.stroke();
+      }
+
+      // Pleated pouch: pale stretched skin + fan of ventral grooves
+      const innerStart = { x: HINGE.x - 0.01, y: 0.03 };
+      const innerEnd = { x: B.x + 0.01, y: 0.045 };
+      const pouchPath = new Path2D();
+      pouchPath.moveTo(innerStart.x, innerStart.y);
+      pouchPath.lineTo(J.x, J.y);
+      pouchPath.quadraticCurveTo(C.x, C.y, B.x, B.y);
+      pouchPath.lineTo(innerEnd.x, innerEnd.y);
+      pouchPath.closePath();
+      const stretch = clamp01(s.pouch);
+      const pg = ctx.createLinearGradient(0, 0.02, 0, C.y);
+      pg.addColorStop(0, `rgba(201, 214, 227, ${xray ? 0.25 : 0.9})`);
+      pg.addColorStop(1, `rgba(241, 212, 212, ${xray ? 0.3 : 0.95})`);
+      ctx.fillStyle = pg;
+      ctx.fill(pouchPath);
+
+      if (xray && s.engulf > 0) {
+        // Water-filled pouch interior with trapped krill swirling inside
+        ctx.save();
+        ctx.clip(pouchPath);
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.22 * stretch})`;
+        ctx.fill(pouchPath);
+        const n = Math.round(90 * s.engulf);
+        for (let i = 0; i < n; i++) {
+          const k = KRILL[i];
+          const px = lerp(innerEnd.x, J.x, 0.15 + k.th * 0.75) + Math.sin(time * 1.3 + k.ph) * 0.01;
+          const py = lerp(0.04, C.y * 0.8, k.hue) + Math.cos(time * 1.1 + k.ph) * 0.006;
+          ctx.fillStyle = '#fb7185';
+          ctx.fillRect(px, py, 0.004, 0.0025);
+        }
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = `rgba(90, 110, 135, ${0.55 + stretch * 0.3})`;
+      ctx.lineWidth = 0.0028 + stretch * 0.0012;
+      const PLEATS = 16;
+      for (let i = 1; i < PLEATS; i++) {
+        const k = i / PLEATS;
+        const st = { x: lerp(innerStart.x, J.x, k), y: lerp(innerStart.y, J.y, k) };
+        const en = { x: lerp(innerEnd.x, B.x, k), y: lerp(innerEnd.y, B.y, k) };
+        const midIn = { x: (st.x + en.x) / 2, y: (st.y + en.y) / 2 };
+        const cp = { x: lerp(midIn.x, C.x, k), y: lerp(midIn.y, C.y, k) };
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.quadraticCurveTo(cp.x, cp.y, en.x, en.y);
+        ctx.stroke();
+      }
+
+      // Mottled speckles (clipped to body)
+      ctx.save();
+      ctx.clip(body);
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+      for (const sp of SPECKLES) {
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y, sp.r * 1.6, sp.r, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Tiny dorsal fin
+      ctx.fillStyle = '#2f4a66';
+      ctx.beginPath();
+      ctx.moveTo(-0.27, -0.05);
+      ctx.quadraticCurveTo(-0.3, -0.07, -0.325, -0.066);
+      ctx.lineTo(-0.335, -0.044);
+      ctx.closePath();
+      ctx.fill();
+
+      // Splash guard + blowhole
+      ctx.fillStyle = '#26405a';
+      ctx.beginPath();
+      ctx.ellipse(0.33, -0.05, 0.022, 0.006, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye at the jaw corner
+      ctx.fillStyle = '#0b1220';
+      ctx.beginPath();
+      ctx.arc(HINGE.x - 0.008, 0.0, 0.0055, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pectoral flipper (swings up as the whale rolls)
+      ctx.save();
+      ctx.translate(0.17, 0.05);
+      ctx.rotate(0.55 - s.roll * 1.25);
+      ctx.fillStyle = '#7d97b2';
+      ctx.beginPath();
+      ctx.ellipse(-0.045, 0, 0.05, 0.009, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Roll shading: belly side turns toward the camera
+      if (s.roll > 0.02) {
+        ctx.save();
+        ctx.clip(body);
+        ctx.fillStyle = `rgba(226, 236, 245, ${s.roll * 0.16})`;
+        ctx.fillRect(-0.5, -0.02, 1, 0.2);
+        ctx.restore();
+      }
+
+      // X-Ray heart (size of a small car) beating at live bpm
+      if (xray) {
+        const period = 60 / Math.max(1, s.bpm);
+        const ph = (time % period) / period;
+        const beat = ph < 0.12 ? Math.sin((ph / 0.12) * Math.PI) : 0;
+        const r = 0.03 * (1 + beat * 0.22);
+        ctx.fillStyle = `rgba(239, 68, 68, ${0.75 + beat * 0.25})`;
+        ctx.beginPath();
+        ctx.ellipse(0.1, 0.028, r, r * 0.8, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(252, 165, 165, ${1 - ph})`;
+        ctx.lineWidth = 0.003;
+        ctx.beginPath();
+        ctx.arc(0.1, 0.028, 0.03 + ph * 0.08, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      return { J, C };
+    }
+
+    function toScreen(cx, cy, L, pitch, p) {
+      const r = rot({ x: p.x * L, y: p.y * L }, pitch);
+      return { x: cx + r.x, y: cy + r.y };
+    }
+
+    function arrow(x1, y1, x2, y2, color, w) {
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const a = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - Math.cos(a - 0.45) * 10, y2 - Math.sin(a - 0.45) * 10);
+      ctx.lineTo(x2 - Math.cos(a + 0.45) * 10, y2 - Math.sin(a + 0.45) * 10);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // ---------- Playback ----------
+    let t = 0, playing = true, xray = false, last = performance.now();
+    function setChapter(i) { t = CHAPTER_STARTS[i]; }
+    document.querySelectorAll('.ch').forEach((b) => b.addEventListener('click', () => setChapter(Number(b.dataset.ch))));
+    const btnX = g('btn-xray'), btnP = g('btn-play');
+    function toggleX() { xray = !xray; btnX.textContent = `X-Ray: ${xray ? 'ON' : 'OFF'} (X)`; btnX.classList.toggle('active', xray); }
+    function toggleP() { playing = !playing; btnP.textContent = playing ? 'Pause (Space)' : 'Play (Space)'; }
+    btnX.addEventListener('click', toggleX);
+    btnP.addEventListener('click', toggleP);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'x' || e.key === 'X') toggleX();
+      if (e.code === 'Space') { e.preventDefault(); toggleP(); }
+      if (e.key >= '1' && e.key <= '4') setChapter(Number(e.key) - 1);
+    });
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (playing) t = (t + dt) % DURATION;
+      const time = now / 1000;
+
+      const L = Math.max(380, Math.min(620, W * 0.5));
+      const anchorX = W * 0.52;
+      const s = evaluate(t, L, anchorX);
+      const ch = t < 22 ? 0 : t < 44 ? 1 : t < 70 ? 2 : 3;
+
+      // Camera: hold on the krill layer, then follow the whale up in Ch 4
+      const camDepth = ch < 3 ? 132 : Math.max(12, s.depth - 10);
+      const PX_PER_M = 4.5;
+      const depthToY = (d) => H * 0.5 + (d - camDepth) * PX_PER_M;
+      const surfaceY = depthToY(0);
+
+      // Water column: teal upwelling near the surface → deep blue
+      const wg = ctx.createLinearGradient(0, Math.max(0, surfaceY), 0, H);
+      const deep = clamp01(camDepth / 140);
+      wg.addColorStop(0, `rgb(${Math.round(lerp(20, 8, deep))}, ${Math.round(lerp(92, 52, deep))}, ${Math.round(lerp(104, 78, deep))})`);
+      wg.addColorStop(1, `rgb(${Math.round(lerp(8, 4, deep))}, ${Math.round(lerp(48, 24, deep))}, ${Math.round(lerp(70, 40, deep))})`);
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Sky + surface in Ch 4
+      if (surfaceY > 0) {
+        const sky = ctx.createLinearGradient(0, 0, 0, surfaceY);
+        sky.addColorStop(0, '#9cc9e8');
+        sky.addColorStop(1, '#dbeefa');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, surfaceY);
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 12) {
+          const y = surfaceY + Math.sin(x * 0.02 + time * 1.6) * 3;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Sun shafts
+      for (let i = 0; i < 6; i++) {
+        const sx = W * (0.1 + i * 0.16) + Math.sin(time * 0.3 + i) * 30;
+        const top = Math.max(0, surfaceY);
+        const sg = ctx.createLinearGradient(sx, top, sx + 60, H);
+        sg.addColorStop(0, `rgba(200, 240, 235, ${0.16 * (1 - deep * 0.6)})`);
+        sg.addColorStop(1, 'rgba(200, 240, 235, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(sx - 24, top); ctx.lineTo(sx + 24, top); ctx.lineTo(sx + 110, H); ctx.lineTo(sx - 40, H);
+        ctx.closePath(); ctx.fill();
+      }
+
+      // Phytoplankton motes drifting in the upwelling
+      ctx.fillStyle = 'rgba(190, 242, 220, 0.35)';
+      for (const m of MOTES) {
+        const mx = (m.x * W + time * 6 * m.s) % W;
+        const my = (m.y * H + Math.sin(time * 0.5 + m.x * 9) * 8);
+        if (my > surfaceY) ctx.fillRect(mx, my, m.s, m.s);
+      }
+
+      // Whale screen position (mouth area sits on the krill layer)
+      const wx = s.x, wy = depthToY(s.depth);
+      const geo = whaleGeometry(s);
+      const mouthScreen = toScreen(wx, wy, L, s.pitch, { x: (0.49 + geo.J.x) / 2, y: (0.01 + geo.J.y) / 2 });
+
+      // Krill swarm
+      const swarmX = anchorX + L * 0.42;
+      const swarmY = depthToY(140);
+      const swarmR = L * 0.36;
+      const spread = ch === 3 ? 1 + smooth(70, 84, t) * 0.8 : 1;
+      for (let i = 0; i < KRILL.length; i++) {
+        const k = KRILL[i];
+        let kx = swarmX + (k.ox * swarmR + Math.sin(time * k.sp + k.ph) * 10) * spread;
+        let ky = swarmY + (k.oy * swarmR + Math.cos(time * k.sp * 0.8 + k.ph) * 7) * spread;
+        // Krill in the whale's path get swallowed during engulfment
+        const inPath = k.ox < 0.35;
+        if (inPath && s.engulf > 0) {
+          const local = clamp01((s.engulf - k.th * 0.8) / 0.2);
+          if (local >= 1) continue;
+          kx = lerp(kx, mouthScreen.x, local * local);
+          ky = lerp(ky, mouthScreen.y, local * local);
+        }
+        // Flinch away from the open jaw in Ch 2
+        if (s.gape > 0.1 && !s.engulf) {
+          const dx = kx - mouthScreen.x, dy = ky - mouthScreen.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 140) { kx += (dx / d) * (140 - d) * 0.25 * s.gape; ky += (dy / d) * (140 - d) * 0.25 * s.gape; }
+        }
+        const tw = 0.55 + 0.45 * Math.sin(time * 4 + k.ph);
+        ctx.fillStyle = k.hue > 0.5 ? `rgba(251, 113, 133, ${0.6 + tw * 0.4})` : `rgba(244, 63, 94, ${0.55 + tw * 0.4})`;
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.rotate(Math.sin(time * 2 + k.ph) * 0.6);
+        ctx.fillRect(-2.2, -0.9, 4.4, 1.8);
+        ctx.restore();
+      }
+
+      const { J, C } = drawWhale(wx, wy, L, s, xray, time);
+
+      // Filter jets: water streaming out between the baleen while the pouch squeezes
+      if (s.filter > 0.02 && s.filter < 0.99) {
+        const jetOrigin = toScreen(wx, wy, L, s.pitch, { x: 0.4, y: 0.02 });
+        for (let i = 0; i < 14; i++) {
+          const f = ((time * 1.2 + i / 14) % 1);
+          const jx = jetOrigin.x + 20 + f * 120 + (i % 3) * 10;
+          const jy = jetOrigin.y + 6 + (i - 7) * 3 + f * 40;
+          ctx.strokeStyle = `rgba(214, 240, 255, ${(1 - f) * 0.7})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(jx, jy);
+          ctx.lineTo(jx + 16, jy + 4);
+          ctx.stroke();
+        }
+      }
+
+      // X-Ray overlays: drag arrows + baleen flow labels
+      if (xray) {
+        if (s.gape > 0.4 || s.engulf > 0.05) {
+          const drag = Math.max(s.gape, s.pouch);
+          const p = toScreen(wx, wy, L, s.pitch, { x: 0.1, y: 0.16 });
+          arrow(p.x + 60, p.y, p.x + 60 - 140 * drag, p.y, 'rgba(245, 185, 66, 0.9)', 4);
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '700 12px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(`PARACHUTE DRAG • ${s.speed.toFixed(1)} m/s`, p.x - 10, p.y + 22);
+        }
+        if (s.filter > 0.02 && s.filter < 0.99) {
+          const p = toScreen(wx, wy, L, s.pitch, { x: 0.38, y: -0.1 });
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = '700 12px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText('WATER OUT ➜  KRILL STAY (baleen sieve)', p.x, p.y);
+        }
+        const hp = toScreen(wx, wy, L, s.pitch, { x: 0.1, y: -0.09 });
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = '800 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(`♥ ${s.bpm} bpm`, hp.x, hp.y);
+      }
+
+      // Spout
+      if (s.spout > 0.01) {
+        const bh = toScreen(wx, wy, L, s.pitch, { x: 0.33, y: -0.06 });
+        const top = surfaceY - 9 * PX_PER_M * 2.2 * s.spout;
+        const sp = ctx.createLinearGradient(0, surfaceY, 0, top);
+        sp.addColorStop(0, 'rgba(255,255,255,0.85)');
+        sp.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sp;
+        ctx.beginPath();
+        ctx.moveTo(bh.x - 6, surfaceY);
+        ctx.quadraticCurveTo(bh.x - 30 * s.spout, (surfaceY + top) / 2, bh.x - 18 * s.spout, top);
+        ctx.lineTo(bh.x + 18 * s.spout, top);
+        ctx.quadraticCurveTo(bh.x + 30 * s.spout, (surfaceY + top) / 2, bh.x + 6, surfaceY);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Scale bar in Ch 1
+      if (ch === 0 && t > 8) {
+        const a = clamp01((t - 8) / 2);
+        const bx0 = toScreen(wx, wy, L, s.pitch, { x: -0.5, y: 0.13 });
+        const bx1 = toScreen(wx, wy, L, s.pitch, { x: 0.5, y: 0.13 });
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx0.x, bx0.y); ctx.lineTo(bx1.x, bx1.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx0.x, bx0.y - 6); ctx.lineTo(bx0.x, bx0.y + 6); ctx.moveTo(bx1.x, bx1.y - 6); ctx.lineTo(bx1.x, bx1.y + 6); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('25 m  ≈  2 school buses', (bx0.x + bx1.x) / 2, bx0.y + 22);
+        ctx.globalAlpha = 1;
+      }
+
+      // HUD
+      capTitle.textContent = captions[ch][0];
+      capText.textContent = captions[ch][1];
+      document.querySelectorAll('.ch').forEach((b) => b.classList.toggle('active', Number(b.dataset.ch) === ch));
+      g('g-depth').textContent = `${Math.round(s.depth)} m`;
+      g('g-speed').textContent = `${s.speed.toFixed(1)} m/s`;
+      g('g-gulp').textContent = `${s.gulpT} t`;
+      g('g-bpm').textContent = `${s.bpm} bpm`;
+
+      requestAnimationFrame(frame);
+    }
+    capText.textContent = captions[0][1];
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

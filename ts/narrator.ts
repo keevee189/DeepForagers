@@ -207,6 +207,18 @@ export class DocumentaryNarrator {
   private playToken = 0;
   private pendingToken: number | null = null;
   private deferredMajorCue: { cue: NarrationCue; speedMultiplier: number } | null = null;
+  /** Cue currently loading or speaking (cleared when it finishes naturally or is stopped). */
+  private currentCue: NarrationCue | null = null;
+  /**
+   * Latest line interrupted by a pause or by 2× fast-forward (or a chapter line skipped while paused or at 2×),
+   * replayed by `resumeInterrupted` once playback continues at normal speed.
+   * `offsetSec` > 0 resumes a recorded clip mid-sentence after a pause.
+   */
+  private resumeCue: { cue: NarrationCue; offsetSec: number } | null = null;
+  /** Context time & playback rate at which the active clip started (to compute the pause offset). */
+  private activeStartCtxTime = 0;
+  private activeStartOffsetSec = 0;
+  private activePlaybackRate = 1;
 
   /** Creates a narrator controller bound to an optional shared Web Audio context and speaking-state callback. */
   constructor(options: DocumentaryNarratorOptions = {}) {
@@ -223,13 +235,72 @@ export class DocumentaryNarrator {
   public setEnabled(flag: boolean): void {
     this.enabled = flag;
     if (!flag) {
+      this.resumeCue = null;
       this.stop();
     }
+  }
+
+  /**
+   * Silences narration for a pause (`'pause'`) or a switch to 2× (`'fast_forward'`) while remembering the line
+   * that was speaking, loading, or queued. After a pause, a recorded clip resumes from where it stopped
+   * (minus a short lead-in); after fast-forward, or for Web Speech lines, the sentence restarts.
+   */
+  public suspend(reason: 'pause' | 'fast_forward'): void {
+    const deferred = this.deferredMajorCue?.cue ?? null;
+    const current = this.currentCue;
+    let next: { cue: NarrationCue; offsetSec: number } | null = null;
+
+    if (deferred) {
+      next = { cue: deferred, offsetSec: 0 };
+    } else if (current) {
+      let offsetSec = 0;
+      const ctx = this.getAudioContext();
+      const buffer = this.activeSource?.buffer ?? null;
+      if (reason === 'pause' && ctx && buffer) {
+        const played = this.activeStartOffsetSec + (ctx.currentTime - this.activeStartCtxTime) * this.activePlaybackRate;
+        offsetSec = Math.max(0, played - 0.25);
+        if (played >= buffer.duration - 0.3) {
+          offsetSec = -1; // Line had essentially finished: nothing to resume
+        }
+      }
+      if (offsetSec >= 0) {
+        next = { cue: current, offsetSec };
+      }
+    }
+
+    if (next) {
+      this.resumeCue = next;
+    }
+    this.stop();
+  }
+
+  /**
+   * Replays the line remembered by `suspend` (or skipped while paused / at 2×) once playback is running
+   * below 2× again. Returns true when a line was resumed.
+   */
+  public resumeInterrupted(paused: boolean, speedMultiplier: number): boolean {
+    const pending = this.resumeCue;
+    if (!pending || !this.enabled || paused || speedMultiplier >= 2) return false;
+    this.resumeCue = null;
+    this.spokenThisTrip.add(pending.cue.id);
+    if (typeof window === 'undefined') return true;
+    this.stop();
+    const token = ++this.playToken;
+    this.pendingToken = token;
+    this.currentCue = pending.cue;
+    void this._playClipOrFallback(pending.cue, speedMultiplier, token, pending.offsetSec);
+    return true;
+  }
+
+  /** Returns the line waiting to resume after a pause or fast-forward (for tests & diagnostics). */
+  public get pendingResume(): { cueId: NarrationCueId; offsetSec: number } | null {
+    return this.resumeCue ? { cueId: this.resumeCue.cue.id, offsetSec: this.resumeCue.offsetSec } : null;
   }
 
   /** Clears per-trip cue deduplication state and stops any active voiceover for a fresh dive. */
   public resetTrip(): void {
     this.spokenThisTrip.clear();
+    this.resumeCue = null;
     this.stop();
   }
 
@@ -238,6 +309,7 @@ export class DocumentaryNarrator {
     this.playToken += 1;
     this.pendingToken = null;
     this.deferredMajorCue = null;
+    this.currentCue = null;
 
     if (this.activeSource) {
       const src = this.activeSource;
@@ -299,9 +371,22 @@ export class DocumentaryNarrator {
       isCurrentlySpeaking: currentlyBusy,
       alreadySpokenInTrip: this.spokenThisTrip,
     });
-    if (!allowed) return false;
+    if (!allowed) {
+      // A major chapter/phase line skipped only because playback is paused or at 2× becomes the line to resume
+      if (
+        (paused || speedMultiplier >= 2) &&
+        this.enabled &&
+        cue.priority === 'major' &&
+        !this.spokenThisTrip.has(cueId)
+      ) {
+        this.resumeCue = { cue, offsetSec: 0 };
+      }
+      return false;
+    }
 
     this.spokenThisTrip.add(cueId);
+    // A fresh line supersedes any older interrupted one
+    this.resumeCue = null;
 
     // Non-browser environment (e.g. Node tests): record trigger without touching DOM audio APIs
     if (typeof window === 'undefined') return true;
@@ -316,6 +401,7 @@ export class DocumentaryNarrator {
     this.stop();
     const token = ++this.playToken;
     this.pendingToken = token;
+    this.currentCue = cue;
     void this._playClipOrFallback(cue, speedMultiplier, token);
     return true;
   }
@@ -330,6 +416,7 @@ export class DocumentaryNarrator {
     this.deferredMajorCue = null;
     const token = ++this.playToken;
     this.pendingToken = token;
+    this.currentCue = next.cue;
     void this._playClipOrFallback(next.cue, next.speedMultiplier, token);
   }
 
@@ -337,7 +424,8 @@ export class DocumentaryNarrator {
   private async _playClipOrFallback(
     cue: NarrationCue,
     speedMultiplier: number,
-    token: number
+    token: number,
+    offsetSec = 0
   ): Promise<void> {
     const clip = await this._loadClip(cue.clipPath);
     if (token !== this.playToken || !this.enabled) {
@@ -348,7 +436,7 @@ export class DocumentaryNarrator {
     const ctx = this.getAudioContext();
     if (clip && ctx) {
       if (this.pendingToken === token) this.pendingToken = null;
-      this._playAudioBuffer(ctx, clip, speedMultiplier, token);
+      this._playAudioBuffer(ctx, clip, speedMultiplier, token, offsetSec);
       return;
     }
 
@@ -404,11 +492,14 @@ export class DocumentaryNarrator {
     ctx: AudioContext,
     buffer: AudioBuffer,
     speedMultiplier: number,
-    token: number
+    token: number,
+    offsetSec = 0
   ): void {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.playbackRate.value = speedMultiplier > 1 ? 1.08 : 1.0;
+    const rate = speedMultiplier > 1 ? 1.08 : 1.0;
+    src.playbackRate.value = rate;
+    const startOffset = Math.max(0, Math.min(offsetSec, Math.max(0, buffer.duration - 0.05)));
 
     const gain = ctx.createGain();
     const now = ctx.currentTime;
@@ -426,11 +517,15 @@ export class DocumentaryNarrator {
       if (token !== this.playToken) return;
       this.activeSource = null;
       this.activeGain = null;
+      this.currentCue = null;
       this._setSpeaking(false);
       this._flushDeferredMajorCue();
     };
 
-    src.start(now);
+    this.activeStartCtxTime = now;
+    this.activeStartOffsetSec = startOffset;
+    this.activePlaybackRate = rate;
+    src.start(now, startOffset);
   }
 
   /** Offline fallback that speaks `text` using the highest-scored naturalist Web Speech voice. */
@@ -467,12 +562,14 @@ export class DocumentaryNarrator {
       utterance.onend = () => {
         if (token !== this.playToken) return;
         if (this.pendingToken === token) this.pendingToken = null;
+        this.currentCue = null;
         this._setSpeaking(false);
         this._flushDeferredMajorCue();
       };
       utterance.onerror = () => {
         if (token !== this.playToken) return;
         if (this.pendingToken === token) this.pendingToken = null;
+        this.currentCue = null;
         this._setSpeaking(false);
         this._flushDeferredMajorCue();
       };

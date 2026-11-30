@@ -532,7 +532,9 @@ export class HudController {
                       ? 'Optical Physics'
                       : ep.kind === 'thresher_whip'
                         ? 'Cavitation Physics'
-                        : 'Vent Physics';
+                        : ep.kind === 'blue_whale_gulp'
+                          ? 'Gulp Physics'
+                          : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -550,7 +552,9 @@ export class HudController {
                       ? `${ep.phaseLabel} • Eye ${ep.eyePitchDeg}°`
                       : ep.kind === 'thresher_whip'
                         ? `${ep.phaseLabel} • ${ep.tipSpeedKmh} km/h`
-                        : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+                        : ep.kind === 'blue_whale_gulp'
+                          ? `${ep.phaseLabel} • ${ep.speedMps.toFixed(1)} m/s • ${ep.engulfedWaterT} t`
+                          : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
       this.dom.missionTipText.textContent = 'Click any creature or feature to inspect';
@@ -2007,7 +2011,7 @@ export interface ExpeditionAtlasCallbacks {
 /**
  * Manages the Living Ocean Expedition Atlas on the landing overlay:
  * Equal-Earth canvas painting, living animated habitat clusters, smooth regional zoom +
- * deterministic auto-spiderfy, viewport-clamped hover/tap preview cards, and the `All 14` list fallback.
+ * deterministic auto-spiderfy, viewport-clamped hover/tap preview cards, and the `All 15` list fallback.
  */
 export class ExpeditionAtlasController {
   private readonly entries: readonly AtlasCatalogEntry[];
@@ -2158,7 +2162,7 @@ export class ExpeditionAtlasController {
     this._syncToolbarState();
   }
 
-  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia` or `ross_sea`). */
+  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia`, `ross_sea`, or `california_current`). */
   public zoomToCluster(clusterId: AtlasClusterId): void {
     const def = ATLAS_CLUSTERS[clusterId];
     this.activeClusterId = clusterId;
@@ -2367,7 +2371,7 @@ export class ExpeditionAtlasController {
 
       const label = document.createElement('span');
       label.className = 'atlas-cluster-label';
-      label.textContent = cluster.id === 'peninsula_scotia' ? 'Antarctic Peninsula & Scotia' : 'Ross Sea & McMurdo';
+      label.textContent = cluster.def.shortLabel;
 
       btn.appendChild(orb);
       btn.appendChild(label);

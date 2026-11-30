@@ -137,6 +137,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'brine_pool',
   'barreleye_thief',
   'thresher_whip',
+  'blue_whale_gulp',
 ]);
 
 /**
@@ -203,7 +204,9 @@ export function buildSystemInstruction(
                     ? 'Deep-Sea Barreleye Fish — The Glass-Domed Thief'
                     : snapshot.episodeKind === 'thresher_whip'
                       ? 'Pelagic Thresher Shark — The Underwater Bullwhip'
-                      : 'Black Smokers & Yeti Crabs';
+                      : snapshot.episodeKind === 'blue_whale_gulp'
+                        ? 'Blue Whale — The Biggest Gulp on Earth'
+                        : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -413,7 +416,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'bluewhale_pouch') {
+    return [
+      'How can a whale’s throat hold its own body weight of water?',
+      'Does a blue whale suck in its food, or ram it?',
+      'Why does an open mouth slow the whale down like a parachute?',
+    ];
+  }
+
+  if (snapshot.entityId === 'bluewhale_baleen') {
+    return [
+      'What is baleen made of, and how does it trap krill?',
+      'How does the whale push the water back out of its mouth?',
+      'How long does it take to filter one giant gulp?',
+    ];
+  }
+
+  if (snapshot.entityId === 'bluewhale_krill') {
+    return [
+      'How can the biggest animal survive on krill only 2 cm long?',
+      'Why do krill gather in such dense swarms here?',
+      'How much krill does a blue whale eat in one day?',
+    ];
+  }
+
+  if (snapshot.entityId === 'bluewhale_heart') {
+    return [
+      'How can a blue whale’s heart beat only 2 times a minute?',
+      'How big is a blue whale’s heart?',
+      'Why does its heart race when it reaches the surface?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'blue_whale_gulp') {
+      return [
+        'How does a blue whale gulp its own body weight of water?',
+        'Does a blue whale suck in krill, or scoop them up?',
+        'Why is every lunge an energy gamble for the whale?',
+      ];
+    }
     if (snapshot.episodeKind === 'brinicle') {
       return [
         'How is this underwater icicle freezing sea stars?',

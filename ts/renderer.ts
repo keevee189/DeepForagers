@@ -45,6 +45,7 @@ import {
 } from './render/creatures.js';
 import {
   drawBarreleyeEpisode,
+  drawBlueWhaleGulpEpisode,
   drawBrinePoolEpisode,
   drawBrinicleEpisode,
   drawBubbleNetEpisode,
@@ -98,7 +99,11 @@ export type PortraitTarget =
         | 'thresher_tail'
         | 'thresher_cavitation'
         | 'thresher_pectorals'
-        | 'thresher_baitball';
+        | 'thresher_baitball'
+        | 'bluewhale_pouch'
+        | 'bluewhale_baleen'
+        | 'bluewhale_krill'
+        | 'bluewhale_heart';
     };
 
 interface Snowflake {
@@ -515,6 +520,44 @@ export function hitTestScene(
     if (Math.hypot(cx - sharkSx, cy - sharkSy) <= 76) {
       return { kind: 'episode_feature', featureId: 'thresher_tail' };
     }
+  } else if (state.episode?.kind === 'blue_whale_gulp') {
+    const ep = state.episode;
+    const L = ep.bodyLengthPx;
+    const toS = (x: number, d: number): { x: number; y: number } => ({
+      x: x - state.cameraX,
+      y: depthToScreenY(d, cameraDepth, pxPerMeter, viewportHeight),
+    });
+    const heart = toS(ep.heartX, ep.heartDepthM);
+    const baleen = toS(ep.baleenX, ep.baleenDepthM);
+    const pouch = toS(ep.pouchX, ep.pouchDepthM);
+    const swarm = toS(ep.swarmX, ep.swarmDepthM);
+    const body = toS(ep.whaleX, ep.whaleDepthM);
+
+    // 1. Giant heart (small target, highest priority)
+    if (Math.hypot(cx - heart.x, cy - heart.y) <= 30) {
+      return { kind: 'episode_feature', featureId: 'bluewhale_heart' };
+    }
+    // 2. Baleen sieve at the mouth
+    if (Math.hypot(cx - baleen.x, cy - baleen.y) <= 38) {
+      return { kind: 'episode_feature', featureId: 'bluewhale_baleen' };
+    }
+    // 3. Pleated throat pouch (grows as it balloons)
+    if (Math.hypot(cx - pouch.x, cy - pouch.y) <= Math.max(44, L * (0.08 + ep.pouchInflation * 0.1))) {
+      return { kind: 'episode_feature', featureId: 'bluewhale_pouch' };
+    }
+    // 4. Krill swarm
+    const swarmR = ep.swarmRadiusPx * (1 + ep.swarmDispersal * 0.8);
+    if (Math.hypot((cx - swarm.x) / swarmR, (cy - swarm.y) / (swarmR * 0.66)) <= 1) {
+      return { kind: 'episode_feature', featureId: 'bluewhale_krill' };
+    }
+    // 5. Anywhere else on the long body -> pouch fact card (rotated ellipse test)
+    const c = Math.cos(-ep.pitchRad);
+    const s = Math.sin(-ep.pitchRad);
+    const lx = ((cx - body.x) * c - (cy - body.y) * s) / L;
+    const ly = ((cx - body.x) * s + (cy - body.y) * c) / L;
+    if ((lx / 0.5) ** 2 + (ly / 0.08) ** 2 <= 1) {
+      return { kind: 'episode_feature', featureId: 'bluewhale_pouch' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -892,7 +935,7 @@ export class OceanRenderer {
         time,
         diverSpec.hasAuroraSky,
         dvmTwilight,
-        state.episode?.kind === 'thresher_whip'
+        state.episode?.kind === 'thresher_whip' || state.episode?.kind === 'blue_whale_gulp'
       );
     }
 
@@ -1032,6 +1075,20 @@ export class OceanRenderer {
       );
     } else if (state.episode?.kind === 'thresher_whip') {
       drawThresherWhipEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
+      );
+    } else if (state.episode?.kind === 'blue_whale_gulp') {
+      drawBlueWhaleGulpEpisode(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -2884,6 +2941,43 @@ export class OceanRenderer {
       ctx.lineTo(-10, 8);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
+    } else if (
+      target.featureId === 'bluewhale_pouch' ||
+      target.featureId === 'bluewhale_baleen' ||
+      target.featureId === 'bluewhale_krill' ||
+      target.featureId === 'bluewhale_heart'
+    ) {
+      // Blue whale lunge miniature portrait: open jaw, pink pouch, krill specks
+      ctx.save();
+      ctx.translate(cssW * 0.5, cssH * 0.52);
+      ctx.fillStyle = '#5b7a99';
+      ctx.beginPath();
+      ctx.moveTo(-30, -2);
+      ctx.quadraticCurveTo(-6, -12, 22, -6);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(24, 12);
+      ctx.quadraticCurveTo(6, 22, -8, 8);
+      ctx.quadraticCurveTo(-20, 6, -30, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f1d4d4';
+      ctx.beginPath();
+      ctx.moveTo(10, 2);
+      ctx.lineTo(22, 12);
+      ctx.quadraticCurveTo(6, 20, -6, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      for (let i = 0; i < 7; i++) {
+        ctx.fillRect(26 + (i % 3) * 5, -6 + i * 3, 3, 1.5);
+      }
+      if (target.featureId === 'bluewhale_heart') {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-4, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     } else if (target.featureId === 'barreleye_prey') {
       // Twilight copepod miniature portrait

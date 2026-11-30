@@ -52,6 +52,7 @@ import {
   createBarreleyeState,
   createBrinePoolState,
   createBrinicleEpisodeState,
+  createBlueWhaleGulpState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -62,6 +63,7 @@ import {
   getEpisodeHazard,
   resolveEpisodeFeatureWorldPos,
   stepBarreleyeEpisode,
+  stepBlueWhaleGulpEpisode,
   stepBrinePoolEpisode,
   stepBrinicleEpisode,
   stepBubbleNetEpisode,
@@ -172,7 +174,11 @@ export type SimSoundId =
   | 'barreleye_snatch'
   | 'nematocyst_deflect'
   | 'thresher_whip_crack'
-  | 'thresher_slowmo_boom';
+  | 'thresher_slowmo_boom'
+  | 'bluewhale_lunge_whoosh'
+  | 'bluewhale_gulp'
+  | 'bluewhale_heartbeat'
+  | 'bluewhale_spout';
 
 export type SimEvent =
   | {
@@ -709,7 +715,9 @@ export function createEpisodeTripState(
                   ? createBarreleyeState(anchorX, 700)
                   : episodeId === 'thresher_whip'
                     ? createThresherWhipState(anchorX, 22)
-                    : createHydrothermalEpisodeState(anchorX, 2400);
+                    : episodeId === 'blue_whale_gulp'
+                      ? createBlueWhaleGulpState(anchorX)
+                      : createHydrothermalEpisodeState(anchorX, 2400);
 
   const seafloorDepth =
     episodeId === 'brinicle'
@@ -722,7 +730,8 @@ export function createEpisodeTripState(
               episodeId === 'bubble_net' ||
               episodeId === 'orca_wave_wash' ||
               episodeId === 'barreleye_thief' ||
-              episodeId === 'thresher_whip'
+              episodeId === 'thresher_whip' ||
+              episodeId === 'blue_whale_gulp'
             ? null
             : 2400;
   const cameraDepth =
@@ -742,7 +751,9 @@ export function createEpisodeTripState(
                   ? 700
                   : episodeId === 'thresher_whip'
                     ? 22
-                    : 2320;
+                    : episodeId === 'blue_whale_gulp'
+                      ? 132
+                      : 2320;
   const diveTraceDepths =
     episodeId === 'hydrothermal'
       ? [1800, 2240]
@@ -752,7 +763,9 @@ export function createEpisodeTripState(
           ? [666, 720]
           : episodeId === 'thresher_whip'
             ? [18, 25]
-            : episodeId === 'dvm'
+            : episodeId === 'blue_whale_gulp'
+              ? [104, 140]
+              : episodeId === 'dvm'
               ? [540]
               : episodeId === 'bubble_net'
                 ? [18]
@@ -776,7 +789,9 @@ export function createEpisodeTripState(
                   ? '475 nm Skylight • 90° Up'
                   : episodeId === 'thresher_whip'
                     ? 'Herding Baitball • 22 m'
-                    : 'No Boil (241 atm)';
+                    : episodeId === 'blue_whale_gulp'
+                      ? 'A 25 m Shadow Arrives'
+                      : 'No Boil (241 atm)';
 
   const hero: HeroState =
     episodeId === 'brinicle'
@@ -854,7 +869,8 @@ export function createEpisodeTripState(
           : episodeId === 'bubble_net' ||
               episodeId === 'orca_wave_wash' ||
               episodeId === 'barreleye_thief' ||
-              episodeId === 'thresher_whip'
+              episodeId === 'thresher_whip' ||
+              episodeId === 'blue_whale_gulp'
             ? {
                 x: -360,
                 depth:
@@ -864,7 +880,9 @@ export function createEpisodeTripState(
                       ? 700
                       : episodeId === 'thresher_whip'
                         ? 22
-                        : 8,
+                        : episodeId === 'blue_whale_gulp'
+                          ? 104
+                          : 8,
                 angle: 0,
                 facing: 1,
                 scale: DIVER_SPECS[diver].baseScale,
@@ -888,7 +906,9 @@ export function createEpisodeTripState(
                       ? 700
                       : episodeId === 'thresher_whip'
                         ? 22
-                        : 8
+                        : episodeId === 'blue_whale_gulp'
+                          ? 104
+                          : 8
                 ),
               }
             : {
@@ -933,7 +953,9 @@ export function createEpisodeTripState(
             ? 700
             : episodeId === 'thresher_whip'
               ? 25
-              : 580),
+              : episodeId === 'blue_whale_gulp'
+                ? 140
+                : 580),
     maxDepthReached:
       seafloorDepth ??
       (episodeId === 'bubble_net'
@@ -944,7 +966,9 @@ export function createEpisodeTripState(
             ? 700
             : episodeId === 'thresher_whip'
               ? 25
-              : 580),
+              : episodeId === 'blue_whale_gulp'
+                ? 140
+                : 580),
     seafloorDepth,
     bathymetry: null,
     huntDuration: 6.5,
@@ -1375,6 +1399,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'thresher_whip', chapter: 3, minElapsedSec: 70.0, featureKey: 'thresher_loose_scales', badgeText: 'Glittering Detached Sardine Scales', accent: '#f8fafc', radiusPx: 90 },
   { episode: 'thresher_whip', chapter: 3, minElapsedSec: 76.5, featureKey: 'thresher_stunned_drift', badgeText: 'Stunned Without Direct Contact', accent: '#fde68a', radiusPx: 88 },
   { episode: 'thresher_whip', chapter: 3, minElapsedSec: 83.0, featureKey: 'thresher_calm_harvest', badgeText: 'Effortless Pelagic Harvest', accent: '#38e8ff', radiusPx: 84 },
+  // 11. Blue Whale — The Biggest Gulp on Earth (12)
+  { episode: 'blue_whale_gulp', chapter: 0, minElapsedSec: 2.5, featureKey: 'bluewhale_krill_swarm', badgeText: 'Krill Swarm • 2 cm Each', accent: '#fb7185', radiusPx: 110 },
+  { episode: 'blue_whale_gulp', chapter: 0, minElapsedSec: 9.5, featureKey: 'bluewhale_scale', badgeText: '25 m ≈ 2 School Buses', accent: '#60a5fa', radiusPx: 120 },
+  { episode: 'blue_whale_gulp', chapter: 0, minElapsedSec: 15.5, featureKey: 'bluewhale_slow_heart', badgeText: 'Heart Slows on the Dive', xrayOffBadgeText: 'Giant Heart • Press X', accent: '#f87171', radiusPx: 72 },
+  { episode: 'blue_whale_gulp', chapter: 1, minElapsedSec: 24.0, featureKey: 'bluewhale_fluke_power', badgeText: 'Flukes Power to ~4 m/s', accent: '#60a5fa', radiusPx: 80 },
+  { episode: 'blue_whale_gulp', chapter: 1, minElapsedSec: 31.0, featureKey: 'bluewhale_side_roll', badgeText: 'Rolling onto Its Side', accent: '#93c5fd', radiusPx: 80 },
+  { episode: 'blue_whale_gulp', chapter: 1, minElapsedSec: 38.5, featureKey: 'bluewhale_jaw_drop', badgeText: 'Jaw Drops ~80°!', accent: '#fbbf24', radiusPx: 86 },
+  { episode: 'blue_whale_gulp', chapter: 2, minElapsedSec: 45.5, featureKey: 'bluewhale_pleats_unfold', badgeText: 'Ram, Not Suction: Pleats Balloon!', accent: '#f9a8d4', radiusPx: 110 },
+  { episode: 'blue_whale_gulp', chapter: 2, minElapsedSec: 52.0, featureKey: 'bluewhale_parachute', badgeText: 'Parachute Brake: 4 → <1 m/s', xrayOffBadgeText: 'Drag Arrows • Press X', accent: '#f5b942', radiusPx: 110 },
+  { episode: 'blue_whale_gulp', chapter: 2, minElapsedSec: 59.0, featureKey: 'bluewhale_baleen_filter', badgeText: 'Baleen Keeps the Krill', xrayOffBadgeText: 'Baleen Sieve • Press X', accent: '#bae6fd', radiusPx: 84 },
+  { episode: 'blue_whale_gulp', chapter: 3, minElapsedSec: 73.5, featureKey: 'bluewhale_two_bpm', badgeText: '2 Beats a Minute!', xrayOffBadgeText: '2 bpm Heart • Press X', accent: '#f87171', radiusPx: 72 },
+  { episode: 'blue_whale_gulp', chapter: 3, minElapsedSec: 80.5, featureKey: 'bluewhale_daily_krill', badgeText: '~16 Tonnes of Krill a Day', accent: '#fb7185', radiusPx: 86 },
+  { episode: 'blue_whale_gulp', chapter: 3, minElapsedSec: 89.0, featureKey: 'bluewhale_spout', badgeText: '9 m Spout!', accent: '#e0f2fe', radiusPx: 80 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2049,6 +2086,45 @@ function updateEpisode(
     stepEpisodeChapterSpotlights(s, runtime, events);
     events.push({ kind: 'sync_mission_hud' });
     if (res.justCompleted) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'blue_whale_gulp') {
+    const res = stepBlueWhaleGulpEpisode(ep, dt);
+
+    // Park unused Hero Diver offscreen while keeping depth telemetry aligned to the Blue Whale
+    w.x = -360;
+    w.depth = ep.whaleDepthM;
+    w.angle = 0;
+    w.swimFreq = 1.2;
+
+    if (res.lungeWhooshEvent) {
+      events.push({ kind: 'sound', sound: 'bluewhale_lunge_whoosh' });
+    }
+    if (res.gulpEvent) {
+      events.push({ kind: 'sound', sound: 'bluewhale_gulp' });
+      emitSparkles(s, pxPerMeter, ep.mouthX, ep.mouthDepthM, '#fb7185', 20, rng);
+      addPopup(s, ep.mouthX, ep.mouthDepthM - 8, 'GULP! ~80 TONNES OF WATER 🐋', '#60a5fa');
+    }
+    if (res.heartbeatEvent) {
+      events.push({ kind: 'sound', sound: 'bluewhale_heartbeat' });
+    }
+    if (res.spoutEvent) {
+      events.push({ kind: 'sound', sound: 'bluewhale_spout' });
+      addPopup(s, ep.mouthX, -4, 'WHOOSH! 9 m SPOUT 💨', '#e0f2fe');
+    }
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
       s.phase = 'COMPLETE';
       events.push({ kind: 'experience_complete' });
     }
@@ -4662,6 +4738,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
     case 'barreleye_thief':
     case 'thresher_whip':
       return ep.baseDepthM;
+    case 'blue_whale_gulp':
+      return ep.chapter < 3 ? ep.krillDepthM - 8 : Math.max(12, ep.whaleDepthM - 10);
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

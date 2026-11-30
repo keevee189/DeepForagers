@@ -1,7 +1,7 @@
 # Design Document — Idea 12: Side-by-Side "Compare Divers" Physiology Lab
 
 > **Idea ID:** `idea-12-compare-divers-lab`  
-> **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
+> **Status:** `ABANDONED - NOT APPLICABLE` *(Archived: DeepForagers has evolved beyond a diver-only simulator into a broader ocean-phenomena atlas with Rare Ocean Episodes, Expedition Atlas, and Mini-Globe.)*  
 > **Category:** Platform UX — Comparative Marine Physiology  
 > **Interactive Prototype:** [preview.html](./preview.html)  
 > **Backlog Reference:** [ideas.md — Idea 12](../ideas.md)

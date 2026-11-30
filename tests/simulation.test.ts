@@ -40,7 +40,6 @@ import {
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
   getEpisodeTelemetry,
-  getNextExperienceInCycle,
   resolveEpisodeFeatureWorldPos,
   resolveReplayMode,
 } from '../ts/episodes.js';
@@ -202,7 +201,12 @@ import {
   computeIsolumeDepth,
   computeVentThermalProfile,
   computeWaterBoilingPoint,
+  computeEngulfedWaterTonnes,
+  computeParachuteDistanceM,
+  computeParachuteSpeedMps,
+  computeBlueWhaleJawGeometry,
   createBarreleyeState,
+  createBlueWhaleGulpState,
   createBrinePoolState,
   createBrinicleEpisodeState,
   createBubbleNetEpisodeState,
@@ -213,6 +217,7 @@ import {
   createWhaleFallEpisodeState,
   evaluateThresherStrike,
   stepBarreleyeEpisode,
+  stepBlueWhaleGulpEpisode,
   stepBrinePoolEpisode,
   stepThresherWhipEpisode,
   generateOrganicIcePolygon,
@@ -2701,6 +2706,120 @@ describe('Documentary Voiceover Narration & Audio Ducking', () => {
     }
   });
 
+  it('resumes narration after 2× fast-forward (restart) and after pause (same spot in the clip)', async () => {
+    const globalObj = globalThis as { window?: unknown; fetch?: unknown };
+    const hadWindow = 'window' in globalObj;
+    const prevWindow = globalObj.window;
+    const prevFetch = globalObj.fetch;
+
+    const started: Array<{ clip: string; offset: number }> = [];
+    let lastFetched = '';
+    const noopParam = {
+      value: 0,
+      setValueAtTime: () => {},
+      linearRampToValueAtTime: () => {},
+      exponentialRampToValueAtTime: () => {},
+      cancelScheduledValues: () => {},
+    };
+    const mockCtx = {
+      currentTime: 0,
+      destination: {},
+      decodeAudioData: async () => ({ duration: 20, tag: lastFetched }) as unknown as AudioBuffer,
+      createGain: () => ({ gain: { ...noopParam }, connect: () => {} }),
+      createBufferSource: () => {
+        const node = {
+          buffer: null as (AudioBuffer & { tag?: string }) | null,
+          playbackRate: { value: 1 },
+          onended: null as (() => void) | null,
+          connect: () => {},
+          start: (_when?: number, offset?: number) => {
+            started.push({ clip: node.buffer?.tag ?? '?', offset: offset ?? 0 });
+          },
+          stop: () => {},
+        };
+        return node;
+      },
+    } as unknown as AudioContext & { currentTime: number };
+
+    globalObj.window = {};
+    globalObj.fetch = async (input: string) => {
+      lastFetched = input.split('/').pop() ?? input;
+      return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) } as Response;
+    };
+    const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+    try {
+      const narrator = new DocumentaryNarrator({ getAudioContext: () => mockCtx });
+      // Read through a function so TypeScript doesn't narrow the getter after an `assert.equal(..., null)`
+      const pendingResume = (): { cueId: string; offsetSec: number } | null => narrator.pendingResume;
+
+      // 1. 1× → 2× mid-sentence → 0.5×: the interrupted line restarts from the beginning
+      assert.equal(narrator.speak('brinicle_ch0', false, 1), true);
+      await tick();
+      mockCtx.currentTime = 4;
+      narrator.suspend('fast_forward');
+      assert.equal(narrator.isBusy, false, '2× silences narration');
+      assert.equal(narrator.resumeInterrupted(false, 0.5), true);
+      await tick();
+      assert.deepEqual(started.at(-1), { clip: 'brinicle_ch0.wav', offset: 0 });
+      assert.equal(narrator.resumeInterrupted(false, 1), false, 'Resume line is consumed once');
+
+      // 2. A chapter line skipped while at 2× becomes the line to resume (latest wins), but only below 2× & unpaused
+      narrator.suspend('fast_forward');
+      assert.equal(narrator.speak('brinicle_ch1', false, 2), false);
+      assert.equal(pendingResume()?.cueId, 'brinicle_ch1');
+      assert.equal(narrator.resumeInterrupted(false, 2), false, 'Still at 2× → stay silent');
+      assert.equal(narrator.resumeInterrupted(true, 1), false, 'Paused → wait');
+      assert.equal(narrator.resumeInterrupted(false, 1), true);
+      await tick();
+      assert.equal(started.at(-1)?.clip, 'brinicle_ch1.wav');
+
+      // 3. Pause 6 s into a clip → resume picks up from ~5.75 s (0.25 s lead-in), not from the start
+      mockCtx.currentTime = 10;
+      assert.equal(narrator.speak('brinicle_ch2', false, 1), true);
+      await tick();
+      mockCtx.currentTime = 16;
+      narrator.suspend('pause');
+      assert.equal(narrator.isSpeaking, false);
+      assert.ok(Math.abs((pendingResume()?.offsetSec ?? 0) - 5.75) < 1e-6);
+      assert.equal(narrator.resumeInterrupted(false, 1), true);
+      await tick();
+      assert.equal(started.at(-1)?.clip, 'brinicle_ch2.wav');
+      assert.ok(Math.abs(started.at(-1)!.offset - 5.75) < 1e-6, 'Clip resumes mid-sentence');
+
+      // 4. Pausing again tracks the accumulated position (5.75 s + 3 s played since resume)
+      mockCtx.currentTime = 19;
+      narrator.suspend('pause');
+      assert.ok(Math.abs((pendingResume()?.offsetSec ?? 0) - 8.5) < 1e-6);
+      narrator.resumeInterrupted(false, 1);
+      await tick();
+
+      // 5. A line that had essentially finished is not replayed after the pause
+      mockCtx.currentTime = 19 + 11.5;
+      narrator.suspend('pause');
+      assert.equal(pendingResume(), null);
+
+      // 6. A chapter line that fires while paused waits for resume
+      assert.equal(narrator.speak('brinicle_ch3', true, 1), false);
+      assert.equal(pendingResume()?.cueId, 'brinicle_ch3');
+
+      // 7. Turning narration off or starting a new trip forgets the pending line
+      narrator.resetTrip();
+      assert.equal(narrator.resumeInterrupted(false, 1), false);
+      assert.equal(narrator.speak('brinicle_ch3', false, 2), false);
+      narrator.setEnabled(false);
+      narrator.setEnabled(true);
+      assert.equal(narrator.resumeInterrupted(false, 1), false);
+    } finally {
+      if (hadWindow) {
+        globalObj.window = prevWindow;
+      } else {
+        delete globalObj.window;
+      }
+      globalObj.fetch = prevFetch;
+    }
+  });
+
   it('holds episode chapter boundaries cleanly until narration completes (with 8s safety cap)', () => {
     const boundaries: readonly [number, number, number] = [20, 42, 68];
     // 1. Mid-chapter passes dt through untouched even while narrator is busy
@@ -3805,7 +3924,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 96 Rare Episode feature anchors', () => {
+  it('resolves finite visible world coordinates for all 120 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -3825,10 +3944,10 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 108);
+    assert.equal(totalKeys, 120);
   });
 
-  it('triggers chapter-synced spotlights across all 9 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 10 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -3839,6 +3958,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'brine_pool',
       'barreleye_thief',
       'thresher_whip',
+      'blue_whale_gulp',
     ];
 
     for (const epId of episodeIds) {
@@ -4071,41 +4191,6 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     const rtReset = createSimRuntime(1);
     resetSimRuntime(rtReset, 2, makeLcg(11));
     assert.equal(rtReset.physiologySpotlightPool?.size, 6);
-  });
-
-  it('cycles seamlessly across all 14 experiences (5 Hero Hunters -> 9 Rare Episodes -> wrap) via getNextExperienceInCycle()', () => {
-    const visited: string[] = [];
-    let activeDiver: 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' = 'whale';
-    let activeEpisode: RareEpisodeId | null = null;
-
-    for (let i = 0; i < 14; i++) {
-      const next = getNextExperienceInCycle(activeDiver, activeEpisode);
-      if (next.kind === 'diver') {
-        visited.push(next.diver);
-        activeDiver = next.diver;
-        activeEpisode = null;
-      } else {
-        visited.push(next.episode);
-        activeEpisode = next.episode;
-      }
-    }
-
-    assert.deepEqual(visited, [
-      'seal',
-      'weddell',
-      'narwhal',
-      'penguin',
-      'brinicle',
-      'hydrothermal',
-      'whalefall',
-      'dvm',
-      'bubble_net',
-      'orca_wave_wash',
-      'brine_pool',
-      'barreleye_thief',
-      'thresher_whip',
-      'whale',
-    ]);
   });
 
   it('resolves Replay targets to replay the active episode from start or start a fresh active-diver dive', () => {
@@ -4458,6 +4543,115 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
   });
 });
 
+describe('Rare Episode 11 — Blue Whale: The Biggest Gulp on Earth', () => {
+  it('models engulfment mass, quadratic parachute drag, and an opening jaw that balloons the pouch', () => {
+    assert.equal(computeEngulfedWaterTonnes(0), 0);
+    assert.equal(computeEngulfedWaterTonnes(1), 83, 'Full lunge ≈ 1.1 × 75 t body mass');
+    assert.equal(computeEngulfedWaterTonnes(2), 83, 'Progress is clamped to 1');
+
+    // v(t) = v0 / (1 + k v0 t): 4 m/s slows below 1 m/s within ~7 s, and drag never reverses motion
+    assert.equal(computeParachuteSpeedMps(4, 0.2, 0), 4);
+    assert.ok(computeParachuteSpeedMps(4, 0.2, 7) < 1);
+    assert.ok(computeParachuteSpeedMps(4, 0.2, 100) > 0);
+
+    const closed = computeBlueWhaleJawGeometry(0, 0);
+    const open = computeBlueWhaleJawGeometry(1, 1);
+    assert.ok(open.jawTip.y > closed.jawTip.y + 0.15, 'Lower jaw should swing down when open');
+    assert.ok(open.pouchCtrl.y > closed.pouchCtrl.y + 0.3, 'Pouch should balloon downward when inflated');
+    assert.ok(open.gapeRad > 1.2 && open.gapeRad < 1.45, 'Full gape should be roughly 70–80°');
+  });
+
+  it('rams the mouth through the swarm: parachute coasting distance and a frozen mouth sweep band', () => {
+    // x(t) = ln(1 + k v0 t) / k: a 4 m/s lunge still coasts ~9–11 m while braking
+    assert.equal(computeParachuteDistanceM(4, 0.2, 0), 0);
+    const d7 = computeParachuteDistanceM(4, 0.2, 7);
+    assert.ok(d7 > 9 && d7 < 10, `Expected ~9.4 m coast, got ${d7}`);
+
+    const ep = createBlueWhaleGulpState(720);
+    for (let i = 0; i < 440; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // t = 44 s
+    assert.ok(Math.abs(ep.sweepEndX - ep.sweepStartX) < 0.5, 'No sweep before engulfment');
+    assert.ok(ep.bowWave > 0.5, 'Bow wave ahead of the fast, open mouth');
+    assert.ok(ep.apertureBottomDepthM > ep.apertureTopDepthM + 10, 'Wide-open aperture spans >10 m of depth');
+    for (let i = 0; i < 100; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // t = 54 s
+    const swept = ep.sweepEndX - ep.sweepStartX;
+    assert.ok(swept > ep.bodyLengthPx * 0.4, 'Mouth overtakes ~0.44 body lengths of swarm');
+    for (let i = 0; i < 200; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // t = 74 s
+    assert.equal(ep.sweepEndX - ep.sweepStartX, swept, 'Sweep is frozen once the jaw closes');
+    assert.equal(ep.bowWave, 0);
+  });
+
+  it('runs the 96 s, 4-chapter arc: glide, lunge, gulp & filter, then 2 bpm ascent and spout', () => {
+    const ep = createBlueWhaleGulpState(720);
+    assert.equal(EPISODE_CATALOG.blue_whale_gulp.id, 'blue_whale_gulp');
+    assert.equal(EPISODE_CATALOG.blue_whale_gulp.location.lat, 34.1);
+    assert.deepEqual(EPISODE_CATALOG.blue_whale_gulp.chapterBoundariesSec, [22, 44, 70]);
+    assert.ok(getEpisodeFeatureFact('blue_whale_gulp', 'bluewhale_pouch').name.includes('Pouch'));
+    assert.ok(getEpisodeFeatureFact('blue_whale_gulp', 'bluewhale_heart').desc.includes('2 beats'));
+    assert.equal(getEpisodeHazard(ep), null);
+
+    const chapters: number[] = [];
+    let whoosh = 0;
+    let gulp = 0;
+    let spout = 0;
+    let beats = 0;
+    let maxSpeed = 0;
+    let minLungeSpeed = Infinity;
+    let maxPouch = 0;
+    let maxGape = 0;
+    let minBpm = Infinity;
+    let maxBpm = 0;
+    let prev = { x: ep.whaleX, depth: ep.whaleDepthM, pitch: ep.pitchRad };
+
+    for (let i = 0; i < 970; i++) {
+      const res = stepBlueWhaleGulpEpisode(ep, 0.1);
+      if (res.chapterChanged) chapters.push(res.chapter);
+      if (res.lungeWhooshEvent) whoosh++;
+      if (res.gulpEvent) gulp++;
+      if (res.spoutEvent) spout++;
+      if (res.heartbeatEvent) beats++;
+      maxSpeed = Math.max(maxSpeed, ep.speedMps);
+      if (ep.elapsed > 50 && ep.elapsed < 54) minLungeSpeed = Math.min(minLungeSpeed, ep.speedMps);
+      maxPouch = Math.max(maxPouch, ep.pouchInflation);
+      maxGape = Math.max(maxGape, ep.gape);
+      minBpm = Math.min(minBpm, ep.heartBpm);
+      maxBpm = Math.max(maxBpm, ep.heartBpm);
+
+      // Smooth motion: no teleporting between 0.1 s frames
+      assert.ok(Math.abs(ep.whaleX - prev.x) < 25, `whaleX jumped at t=${ep.elapsed.toFixed(1)}`);
+      assert.ok(Math.abs(ep.whaleDepthM - prev.depth) < 2, `depth jumped at t=${ep.elapsed.toFixed(1)}`);
+      assert.ok(Math.abs(ep.pitchRad - prev.pitch) < 0.05, `pitch jumped at t=${ep.elapsed.toFixed(1)}`);
+      prev = { x: ep.whaleX, depth: ep.whaleDepthM, pitch: ep.pitchRad };
+
+      if (Math.abs(ep.elapsed - 60) < 0.05) {
+        assert.ok(ep.filterProgress > 0.2 && ep.filterProgress < 1, 'Baleen filtering mid-way at 60 s');
+        assert.ok(ep.engulfedWaterT >= 80, 'Full gulp recorded by 60 s');
+      }
+    }
+
+    assert.deepEqual(chapters, [1, 2, 3]);
+    assert.equal(ep.completed, true);
+    assert.equal(whoosh, 1);
+    assert.equal(gulp, 1);
+    assert.equal(spout, 1);
+    assert.ok(beats >= 5, `Expected audible heartbeats, got ${beats}`);
+    assert.ok(maxSpeed >= 3.9, 'Lunge reaches ~4 m/s');
+    assert.ok(minLungeSpeed < 1, 'Parachute brake slows the whale below 1 m/s');
+    assert.ok(maxPouch > 0.95 && maxGape > 0.95);
+    assert.equal(minBpm, 2);
+    assert.ok(maxBpm >= 28, 'Heart races at the surface');
+    assert.ok(ep.whaleDepthM < 8 && Math.abs(ep.pitchRad) < 0.01, 'Ends level at the surface');
+    assert.ok(ep.localTempC > 14, 'Surface water is warmer than the krill layer');
+  });
+
+  it('places its California Current pin in a shared atlas cluster with the Monterey Barreleye', () => {
+    const loc = EPISODE_CATALOG.blue_whale_gulp.location;
+    const bar = EPISODE_CATALOG.barreleye_thief.location;
+    assert.equal(classifyAtlasCluster(loc.lat, loc.lon), 'california_current');
+    assert.equal(classifyAtlasCluster(bar.lat, bar.lon), 'california_current');
+    assert.equal(classifyAtlasCluster(EPISODE_CATALOG.thresher_whip.location.lat, EPISODE_CATALOG.thresher_whip.location.lon), null);
+  });
+});
+
 describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
   it('configures avian 45/30/25 O₂ stores, flattened-cornea vision, and authentic Antarctic prey pools', () => {
     const spec = DIVER_SPECS.penguin;
@@ -4573,7 +4767,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 9);
+    assert.equal(episodeEntries.length, 10);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -4817,9 +5011,9 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
-  it('maintains 100% cluster membership parity across all 5 divers and 9 episodes (4 standalone + 7 + 3)', () => {
+  it('maintains 100% cluster membership parity across all 5 divers and 10 episodes (3 standalone + 7 + 3 + 2)', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 14);
+    assert.equal(allPins.length, 15);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -4827,19 +5021,22 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       null
     );
     assert.equal(world.mode, 'world');
-    assert.equal(world.pins.length, 4, 'World view should have 4 standalone markers');
-    assert.equal(world.clusters.length, 2, 'World view should have 2 regional Antarctic clusters');
+    assert.equal(world.pins.length, 3, 'World view should have 3 standalone markers');
+    assert.equal(world.clusters.length, 3, 'World view should have 2 Antarctic clusters + the California Current');
 
     const pen = world.clusters.find((c) => c.id === 'peninsula_scotia');
     const ross = world.clusters.find((c) => c.id === 'ross_sea');
-    assert.ok(pen && ross);
+    const cal = world.clusters.find((c) => c.id === 'california_current');
+    assert.ok(pen && ross && cal);
     assert.equal(pen.memberIds.length, 7);
     assert.equal(ross.memberIds.length, 3);
+    assert.deepEqual([...cal.memberIds].sort(), ['episode:barreleye_thief', 'episode:blue_whale_gulp']);
 
     const accounted = new Set<string>([
       ...world.pins.map((p) => p.id),
       ...pen.memberIds,
       ...ross.memberIds,
+      ...cal.memberIds,
     ]);
     assert.equal(accounted.size, allPins.length);
     for (const pin of allPins) {
@@ -4854,7 +5051,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
   it('auto-spiderfies co-located regional pins with deterministic >= 48 px clearance', () => {
     const allPins = buildAllAtlasPins();
 
-    for (const clusterId of ['peninsula_scotia', 'ross_sea'] as const) {
+    for (const clusterId of ['peninsula_scotia', 'ross_sea', 'california_current'] as const) {
       const def = ATLAS_CLUSTERS[clusterId];
       const layout = computeAtlasClusterLayout(
         allPins,
@@ -4870,7 +5067,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       );
       assert.equal(layout.mode, 'cluster');
       assert.equal(layout.clusters.length, 0);
-      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : 3);
+      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 2 : 3);
 
       for (let i = 0; i < layout.pins.length; i++) {
         for (let j = i + 1; j < layout.pins.length; j++) {
@@ -4896,14 +5093,14 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 });
 
 describe('Idea 11: Rare Episode Chapter Jumper', () => {
-  it('computes canonical chapter start timestamps and M:SS formatting across all 9 episodes', () => {
+  it('computes canonical chapter start timestamps and M:SS formatting across all 10 episodes', () => {
     assert.equal(formatEpisodeTimestamp(0), '0:00');
     assert.equal(formatEpisodeTimestamp(9), '0:09');
     assert.equal(formatEpisodeTimestamp(60), '1:00');
     assert.equal(formatEpisodeTimestamp(72), '1:12');
 
     const episodeIds = Object.keys(EPISODE_CATALOG) as (keyof typeof EPISODE_CATALOG)[];
-    assert.equal(episodeIds.length, 9);
+    assert.equal(episodeIds.length, 10);
     for (const id of episodeIds) {
       const [b0, b1, b2] = EPISODE_CATALOG[id].chapterBoundariesSec;
       assert.equal(getEpisodeChapterStartSec(id, 0), 0);
@@ -4922,6 +5119,7 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
       'orca_wave_wash',
       'brine_pool',
       'thresher_whip',
+      'blue_whale_gulp',
     ] as const;
 
     for (const epId of episodes) {

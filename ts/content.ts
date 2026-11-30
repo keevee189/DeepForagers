@@ -1374,6 +1374,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'As the panicked school scatters into the sunlit blue, stunned silver sardines tumble slowly amid glittering loose scales—letting the thresher loop back calmly for an effortless harvest.',
     clipPath: 'audio/narration/thresher_whip_ch3.wav',
   },
+  blue_whale_gulp_ch0: {
+    id: 'blue_whale_gulp_ch0',
+    priority: 'major',
+    text: 'Off California’s Channel Islands, a shadow longer than two school buses glides down to a crimson cloud of krill—each one barely the size of a paperclip. The largest animal that has ever lived is about to go fishing.',
+    clipPath: 'audio/narration/blue_whale_gulp_ch0.wav',
+  },
+  blue_whale_gulp_ch1: {
+    id: 'blue_whale_gulp_ch1',
+    priority: 'major',
+    text: 'Her great flukes pump faster and faster. She rolls onto her side, aims for the thickest part of the swarm, and drops her jaw almost straight down. Every lunge is a gamble: if the swarm is too thin, she will spend more energy than she gains.',
+    clipPath: 'audio/narration/blue_whale_gulp_ch1.wav',
+  },
+  blue_whale_gulp_ch2: {
+    id: 'blue_whale_gulp_ch2',
+    priority: 'major',
+    text: 'Her pleated throat unfolds like an accordion and balloons around her own body weight of water. The open mouth brakes her like a parachute. Then she squeezes the water out through her baleen—and keeps the krill.',
+    clipPath: 'audio/narration/blue_whale_gulp_ch2.wav',
+  },
+  blue_whale_gulp_ch3: {
+    id: 'blue_whale_gulp_ch3',
+    priority: 'major',
+    text: 'Rising toward the light, her enormous heart beats just twice a minute. At the surface she blows a towering spout and her heart races to refill with oxygen—fuel for about sixteen tonnes of krill a day.',
+    clipPath: 'audio/narration/blue_whale_gulp_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

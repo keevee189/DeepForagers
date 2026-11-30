@@ -9,7 +9,7 @@
 
 import { LAND_POLYGONS, type LandPolygon } from './geoMap.js';
 
-export type AtlasClusterId = 'peninsula_scotia' | 'ross_sea';
+export type AtlasClusterId = 'peninsula_scotia' | 'ross_sea' | 'california_current';
 
 export interface AtlasPoint2D {
   readonly x: number;
@@ -36,6 +36,8 @@ export interface AtlasPinInput {
 export interface AtlasClusterDef {
   readonly id: AtlasClusterId;
   readonly title: string;
+  /** Compact label shown under the World-View cluster orb. */
+  readonly shortLabel: string;
   readonly subtitle: string;
   readonly centerLat: number;
   readonly centerLon: number;
@@ -177,6 +179,7 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
   peninsula_scotia: {
     id: 'peninsula_scotia',
     title: 'Antarctic Peninsula & Scotia Sea',
+    shortLabel: 'Antarctic Peninsula & Scotia',
     subtitle: 'Krill fjords, pack-ice leads & abyssal rifts',
     centerLat: -60.1,
     centerLon: -48.2,
@@ -187,6 +190,7 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
   ross_sea: {
     id: 'ross_sea',
     title: 'Ross Sea & McMurdo Sound',
+    shortLabel: 'Ross Sea & McMurdo',
     subtitle: 'Fast-ice shelves, brinicles & penguin colonies',
     centerLat: -76.6,
     centerLon: 166.1,
@@ -194,9 +198,21 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     zoomLon: 164.0,
     targetZoom: 4.2,
   },
+  california_current: {
+    id: 'california_current',
+    title: 'California Current',
+    shortLabel: 'California',
+    subtitle: 'Monterey Canyon & the Channel Islands upwelling',
+    // Orb sits just offshore so its label clears the Gulf of Mexico (Brine Pool) pin at narrow widths
+    centerLat: 37.0,
+    centerLon: -129.0,
+    zoomLat: 35.4,
+    zoomLon: -121.0,
+    targetZoom: 5.0,
+  },
 };
 
-export const ATLAS_CLUSTER_ORDER: readonly AtlasClusterId[] = ['peninsula_scotia', 'ross_sea'];
+export const ATLAS_CLUSTER_ORDER: readonly AtlasClusterId[] = ['peninsula_scotia', 'ross_sea', 'california_current'];
 
 /** Classifies a geographic coordinate into its regional World-View cluster, or `null` if standalone. */
 export function classifyAtlasCluster(lat: number, lon: number): AtlasClusterId | null {
@@ -205,6 +221,9 @@ export function classifyAtlasCluster(lat: number, lon: number): AtlasClusterId |
   }
   if (lat < -65 && lon >= 140 && lon <= 180) {
     return 'ross_sea';
+  }
+  if (lat >= 30 && lat <= 40 && lon >= -126 && lon <= -116) {
+    return 'california_current';
   }
   return null;
 }
@@ -225,6 +244,7 @@ export function computeAtlasClusterLayout(
     const clusterMembers: Record<AtlasClusterId, AtlasPinInput[]> = {
       peninsula_scotia: [],
       ross_sea: [],
+      california_current: [],
     };
     const standalone: AtlasPlacedPin[] = [];
 
@@ -538,7 +558,12 @@ export function renderExpeditionAtlas(
           { text: 'INDIAN OCEAN', lat: -22, lon: 78 },
           { text: 'SOUTHERN OCEAN', lat: -62, lon: 48 },
         ]
-      : layout.activeCluster?.id === 'peninsula_scotia'
+      : layout.activeCluster?.id === 'california_current'
+        ? [
+            { text: 'PACIFIC OCEAN', lat: 31.0, lon: -128.5 },
+            { text: 'CALIFORNIA', lat: 39.0, lon: -116.5 },
+          ]
+        : layout.activeCluster?.id === 'peninsula_scotia'
         ? [
             { text: 'DRAKE PASSAGE', lat: -58.5, lon: -66.0 },
             { text: 'SCOTIA SEA', lat: -56.5, lon: -44.0 },

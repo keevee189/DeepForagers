@@ -845,4 +845,86 @@ export class OceanAudio {
     osc.start(now);
     osc.stop(now + 0.96);
   }
+
+  /** Synthesizes a rising underwater rush of water as the blue whale's flukes power into its lunge (Episode 11). */
+  public playBlueWhaleLungeWhoosh(): void {
+    this._playFilteredNoise({
+      duration: 2.2,
+      filterType: 'lowpass',
+      startFreq: 180,
+      endFreq: 900,
+      freqRamp: 'exponential',
+      q: 0.9,
+      peakGain: 0.11,
+      attackSec: 1.4,
+      releaseSec: 0.7,
+    });
+  }
+
+  /** Synthesizes the deep, swelling "whump" of the pleated throat pouch filling with water (Episode 11). */
+  public playBlueWhaleGulp(): void {
+    this._playFilteredNoise({
+      duration: 2.6,
+      filterType: 'lowpass',
+      startFreq: 520,
+      endFreq: 90,
+      freqRamp: 'exponential',
+      q: 1.4,
+      peakGain: 0.14,
+      attackSec: 0.25,
+      releaseSec: 2.1,
+    });
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(70, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 2.2);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.3);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+    osc.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(now);
+    osc.stop(now + 2.5);
+  }
+
+  /** Synthesizes one deep "lub-dub" heartbeat of a blue whale's car-sized heart (Episode 11). */
+  public playBlueWhaleHeartbeat(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    for (const [offset, peak, freq] of [
+      [0, 0.18, 52],
+      [0.32, 0.12, 44],
+    ] as const) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.6, now + offset + 0.28);
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.linearRampToValueAtTime(peak, now + offset + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.3);
+      osc.connect(gain);
+      gain.connect(this._outputNode());
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.32);
+    }
+  }
+
+  /** Synthesizes the explosive exhale of a blue whale's 9 m surface spout (Episode 11). */
+  public playBlueWhaleSpout(): void {
+    this._playFilteredNoise({
+      duration: 1.8,
+      filterType: 'bandpass',
+      startFreq: 1400,
+      endFreq: 420,
+      freqRamp: 'exponential',
+      q: 0.7,
+      peakGain: 0.15,
+      attackSec: 0.05,
+      releaseSec: 1.5,
+    });
+  }
 }

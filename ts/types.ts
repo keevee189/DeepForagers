@@ -54,6 +54,10 @@ export type NarrationCueId =
   | 'thresher_whip_ch1'
   | 'thresher_whip_ch2'
   | 'thresher_whip_ch3'
+  | 'blue_whale_gulp_ch0'
+  | 'blue_whale_gulp_ch1'
+  | 'blue_whale_gulp_ch2'
+  | 'blue_whale_gulp_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -122,7 +126,11 @@ export type HoveredTarget =
         | 'thresher_tail'
         | 'thresher_cavitation'
         | 'thresher_pectorals'
-        | 'thresher_baitball';
+        | 'thresher_baitball'
+        | 'bluewhale_pouch'
+        | 'bluewhale_baleen'
+        | 'bluewhale_krill'
+        | 'bluewhale_heart';
     };
 
 export type RareEpisodeId =
@@ -134,7 +142,8 @@ export type RareEpisodeId =
   | 'orca_wave_wash'
   | 'brine_pool'
   | 'barreleye_thief'
-  | 'thresher_whip';
+  | 'thresher_whip'
+  | 'blue_whale_gulp';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -853,6 +862,81 @@ export interface ThresherWhipState {
   phaseLabel: string;
 }
 
+/**
+ * Episode 11: Blue Whale — "The Biggest Gulp on Earth" (Santa Barbara Channel, 0–140 m).
+ * Every field is a pure function of `elapsed` so the chapter jumper and replay stay deterministic.
+ */
+export interface BlueWhaleGulpState {
+  kind: 'blue_whale_gulp';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  /** On-screen body length (px) used by the renderer and hit-testing (whale is drawn heroically large). */
+  bodyLengthPx: number;
+  /** Depth of the krill layer feeding stage (m). */
+  krillDepthM: number;
+  /** Live hydrostatic pressure at the whale (atm) and ambient temperature (°C). */
+  pressureAtm: number;
+  localTempC: number;
+  /** Whale body-center world position and pitch (rad, positive = nose down). */
+  whaleX: number;
+  whaleDepthM: number;
+  pitchRad: number;
+  /** Swim speed (m/s) and fluke beat rate (Hz-ish multiplier for the renderer). */
+  speedMps: number;
+  flukeRate: number;
+  /** Side roll toward the krill (0..1). */
+  roll: number;
+  /** Lower-jaw gape (0..1, 1 ≈ 80°). */
+  gape: number;
+  /** Ventral pleat pouch inflation (0..1). */
+  pouchInflation: number;
+  /** Engulfment progress through the swarm (0..1); krill are swallowed as this rises. */
+  engulfProgress: number;
+  /** Baleen filtration progress (0..1): water squeezed out, krill kept. */
+  filterProgress: number;
+  /** Live engulfed water mass (tonnes). */
+  engulfedWaterT: number;
+  /** Heart rate (bpm) shown in X-Ray. */
+  heartBpm: number;
+  /** Surface spout intensity (0..1). */
+  spoutAlpha: number;
+  /** Krill swarm world anchor, radius (px), and Ch 4 dispersal (0..1). */
+  swarmX: number;
+  swarmDepthM: number;
+  swarmRadiusPx: number;
+  swarmDispersal: number;
+  /** World positions of the mouth (jaw midpoint), heart, and baleen used by spotlights & hit-testing. */
+  mouthX: number;
+  mouthDepthM: number;
+  heartX: number;
+  heartDepthM: number;
+  baleenX: number;
+  baleenDepthM: number;
+  pouchX: number;
+  pouchDepthM: number;
+  /**
+   * Ram engulfment sweep: world x of the mouth aperture at 44 s and now (frozen once the jaw closes),
+   * plus the aperture's top/bottom depth. Krill inside the swept band are engulfed — no suction.
+   */
+  sweepStartX: number;
+  sweepEndX: number;
+  apertureTopDepthM: number;
+  apertureBottomDepthM: number;
+  /** Bow-wave strength (0..1): positive pressure pushed ahead of the open, fast-moving mouth. */
+  bowWave: number;
+  /** One-shot audio trigger flags. */
+  lungeWhooshTriggered: boolean;
+  gulpTriggered: boolean;
+  spoutTriggered: boolean;
+  /** Cumulative heartbeats since the episode began (integer part drives the boom SFX, fraction drives the pulse). */
+  heartBeatPhase: number;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -862,7 +946,8 @@ export type EpisodeState =
   | OrcaWaveWashState
   | BrinePoolState
   | BarreleyeState
-  | ThresherWhipState;
+  | ThresherWhipState
+  | BlueWhaleGulpState;
 
 export interface SonarWave {
   x: number;
@@ -1019,7 +1104,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'thresher_cavitation_arc'
   | 'thresher_loose_scales'
   | 'thresher_stunned_drift'
-  | 'thresher_calm_harvest';
+  | 'thresher_calm_harvest'
+  // 11. Blue Whale — The Biggest Gulp on Earth (12)
+  | 'bluewhale_scale'
+  | 'bluewhale_krill_swarm'
+  | 'bluewhale_slow_heart'
+  | 'bluewhale_fluke_power'
+  | 'bluewhale_side_roll'
+  | 'bluewhale_jaw_drop'
+  | 'bluewhale_pleats_unfold'
+  | 'bluewhale_parachute'
+  | 'bluewhale_baleen_filter'
+  | 'bluewhale_two_bpm'
+  | 'bluewhale_spout'
+  | 'bluewhale_daily_krill';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'
