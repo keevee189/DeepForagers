@@ -10,7 +10,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, and **Episode 9 (Pelagic Thresher Shark)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, and **Pelagic Thresher Shark**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–11**, **Idea 13**, **Idea 14 (Interactive Expedition Mini-Globe)**, and **Idea 15 (Living Ocean Expedition Atlas & Decluttered Live Top Bar)** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
+*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, **Episode 9 (Pelagic Thresher Shark)**, and **Episode 11 (Blue Whale — The Biggest Gulp on Earth)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, **Pelagic Thresher Shark**, and **Blue Whale**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–11**, **Idea 13**, **Idea 14 (Interactive Expedition Mini-Globe)**, and **Idea 15 (Living Ocean Expedition Atlas & Decluttered Live Top Bar)** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
 
 *Platform **Idea 12 (Compare Divers Physiology Lab)** has been marked `ABANDONED - NOT APPLICABLE` and archived in [ARCHIVED_IDEAS/idea-12-compare-divers-lab/DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/ARCHIVED_IDEAS/idea-12-compare-divers-lab/DESIGN.md).*
 
@@ -29,16 +29,6 @@ This document stores curated future episode ideas designed to plug directly into
   3. *Ch 3 — Clog & Escape Hatch*: Outer mesh clogs with marine snow; the larvacean slips out the escape hatch and begins secreting a fresh bud.
   4. *Ch 4 — Sinking Carbon Elevator*: The discarded palace collapses into a dense sinker plummeting toward the abyssal plain, driving Earth's biological carbon pump (**X-Ray (`X`)** reveals laminar flow vectors and carbon flux).
 - **Planned Architecture Hook**: Add `'giant_larvacean'` to `RareEpisodeId` (`ts/types.ts`), dual-mesh filtration rate + sinker drag/carbon-flux math in `ts/episodes.ts`, multi-chamber translucent mucus + flow-streamline renderer in `ts/render/episodes.ts`, and soft rhythmic pumping acoustics in `ts/audio.ts`.
-
-### Episode 11: Blue Whale — "The Biggest Gulp on Earth" (`0–140 m`, Santa Barbara Channel, ~96 s) · `[Approved]`
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-11-blue-whale-gulp/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-11-blue-whale-gulp/preview.html)
-- **Location**: Santa Barbara Channel off California's Channel Islands (`34.1°N, 119.8°W`), summer–autumn. The Eastern North Pacific population (~1,600–2,000) is the largest blue whale population left, and upwelling along the Channel Islands builds the dense krill swarms that make lunges pay off. Shares a new `california_current` atlas cluster with the Monterey Bay Barreleye.
-- **Phenomenon & Physics**:
-  - **Lunge Engulfment**: Accelerates to `~4 m/s`, rolls onto its side, drops its jaw `~80°`, and balloons its pleated throat (ventral groove blubber) around a mass of water about equal to its own body mass.
-  - **Parachute Braking & the Energy Gamble**: The open mouth decelerates the whale almost to a stop; the lunge only pays off inside a dense krill swarm. Baleen (~300 plates per side) sieves the water out and keeps the krill (~16 t/day).
-  - **Heartbeat of a Giant**: Heart slows to `~2 bpm` on dives and races to `~25–37 bpm` at the surface (Goldbogen et al., 2019).
-- **4-Chapter Arc**: *Ch 1 — A Giant Meets a Swarm* (scale reveal) → *Ch 2 — The Lunge* → *Ch 3 — The Biggest Gulp on Earth* (pouch balloons, parachute brake, baleen filter) → *Ch 4 — Heartbeat of a Giant* (2 bpm boom, 9 m spout).
-- **Architecture Hook**: `'blue_whale_gulp'` in `RareEpisodeId`, parametric `evaluateBlueWhaleLunge(u)` + engulfment/drag math in `ts/episodes.ts`, articulated-jaw + inflating-pouch whale and flocking krill renderer in `ts/render/episodes.ts`, heartbeat/gulp/spout SFX in `ts/audio.ts`.
 
 ### Global Tropics & Arid-Coast Expansion (Normal Priority) · `[Backlog]`
 

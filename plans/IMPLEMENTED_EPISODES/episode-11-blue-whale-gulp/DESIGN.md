@@ -1,7 +1,7 @@
 # Design Document — Episode 11: Blue Whale ("The Biggest Gulp on Earth")
 
 > **Idea ID:** `episode-11-blue-whale-gulp` · **Code ID:** `blue_whale_gulp`
-> **Status:** `Approved` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*
+> **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*
 > **Category:** Rare Ocean Episode (Wave 2 — Global Tropics & Arid-Coast Expansion → California Current)
 > **Interactive Visual Storyboard:** [preview.html](./preview.html)
 > **Backlog Reference:** [ideas.md — Episode 11](../ideas.md)
