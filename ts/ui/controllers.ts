@@ -36,6 +36,8 @@ import {
   EPISODE_CATALOG,
   computeDiveProgress,
   computeEpisodeProgress,
+  formatEpisodeTimestamp,
+  getEpisodeChapterStartSec,
   getEpisodeTelemetry,
 } from '../episodes.js';
 import {
@@ -789,10 +791,15 @@ export class HudController {
     el.style[prop] = value;
   }
 
-  private _setAttrIfChanged(key: string, el: Element, attr: string, value: string): void {
-    if (this.hudCache.get(key) === value) return;
-    this.hudCache.set(key, value);
-    el.setAttribute(attr, value);
+  private _setAttrIfChanged(key: string, el: Element, attr: string, value: string | null): void {
+    const sentinel = value ?? '__REMOVED__';
+    if (this.hudCache.get(key) === sentinel) return;
+    this.hudCache.set(key, sentinel);
+    if (value === null) {
+      el.removeAttribute(attr);
+    } else {
+      el.setAttribute(attr, value);
+    }
   }
 
   private _setDataIfChanged(key: string, el: HTMLElement, prop: string, value: string | null): void {
@@ -893,8 +900,31 @@ export class HudController {
       const activeIdx = ep.chapter;
       const allDone = s.phase === 'COMPLETE';
       this.dom.phaseSteps.forEach((stepEl, i) => {
+        const chIdx = i as 0 | 1 | 2 | 3;
+        const chLabel = labels[i] ?? `Chapter ${i + 1}`;
+        const timeLabel = formatEpisodeTimestamp(getEpisodeChapterStartSec(ep.kind, chIdx));
         this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
         this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
+        this._setAttrIfChanged(`phaseStep:${i}:role`, stepEl, 'role', 'button');
+        this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', '0');
+        this._setAttrIfChanged(
+          `phaseStep:${i}:ariaCurrent`,
+          stepEl,
+          'aria-current',
+          !allDone && i === activeIdx ? 'step' : 'false'
+        );
+        this._setAttrIfChanged(
+          `phaseStep:${i}:ariaLabel`,
+          stepEl,
+          'aria-label',
+          `Jump to Chapter ${i + 1}: ${chLabel} (${timeLabel})`
+        );
+        this._setAttrIfChanged(
+          `phaseStep:${i}:tooltip`,
+          stepEl,
+          'data-tooltip',
+          `Ch ${i + 1} · ${timeLabel} · Key ${i + 1}`
+        );
       });
       this.dom.stepLines.forEach((lineEl, i) => {
         this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
@@ -934,8 +964,29 @@ export class HudController {
     }
 
     this.dom.phaseSteps.forEach((stepEl, i) => {
+      const label = defaultLabels[i] ?? `Step ${i + 1}`;
       this._toggleClassIfChanged(`phaseStep:${i}:done`, stepEl, 'done', allDone || i < activeIdx);
       this._toggleClassIfChanged(`phaseStep:${i}:active`, stepEl, 'active', !allDone && i === activeIdx);
+      this._setAttrIfChanged(`phaseStep:${i}:role`, stepEl, 'role', 'button');
+      this._setAttrIfChanged(`phaseStep:${i}:tabindex`, stepEl, 'tabindex', '0');
+      this._setAttrIfChanged(
+        `phaseStep:${i}:ariaCurrent`,
+        stepEl,
+        'aria-current',
+        !allDone && i === activeIdx ? 'step' : 'false'
+      );
+      this._setAttrIfChanged(
+        `phaseStep:${i}:ariaLabel`,
+        stepEl,
+        'aria-label',
+        `Jump to Step ${i + 1}: ${label}`
+      );
+      this._setAttrIfChanged(
+        `phaseStep:${i}:tooltip`,
+        stepEl,
+        'data-tooltip',
+        `Step ${i + 1} · ${label} · Key ${i + 1}`
+      );
     });
     this.dom.stepLines.forEach((lineEl, i) => {
       this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);

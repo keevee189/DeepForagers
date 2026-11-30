@@ -68,7 +68,10 @@ import {
   addPopup,
   createSimRuntime,
   emitSparkles,
+  getDiverPhaseStepIndex,
   resetSimRuntime,
+  seekDiverToStep,
+  seekEpisodeToChapter,
   stepSimulation,
   stepSpotlight,
   type SimEvent,
@@ -805,6 +808,20 @@ export class DeepForagersApp {
       this._setShortcutsOpen(false);
     });
 
+    this.dom.phaseSteps.forEach((stepEl, idx) => {
+      const stepIdx = idx as 0 | 1 | 2 | 3;
+      stepEl.addEventListener('click', () => {
+        if (!this.started) return;
+        this._seekExperienceStep(stepIdx);
+      });
+      stepEl.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (!this.started) return;
+        e.preventDefault();
+        this._seekExperienceStep(stepIdx);
+      });
+    });
+
     document.addEventListener('click', (e: MouseEvent) => {
       const target = e.target as Node | null;
       if (
@@ -1013,8 +1030,71 @@ export class DeepForagersApp {
       } else if (e.key === '?') {
         const isHidden = this.dom.shortcutsPopover.classList.contains('hidden');
         this._setShortcutsOpen(isHidden);
+      } else if (this.started && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const currentIdx = this.state.episode
+          ? this.state.episode.chapter
+          : getDiverPhaseStepIndex(this.state.phase);
+        if (e.key >= '1' && e.key <= '4') {
+          this._seekExperienceStep((Number(e.key) - 1) as 0 | 1 | 2 | 3);
+        } else if (e.key === '[') {
+          this._seekExperienceStep(Math.max(0, currentIdx - 1) as 0 | 1 | 2 | 3);
+        } else if (e.key === ']') {
+          this._seekExperienceStep(Math.min(3, currentIdx + 1) as 0 | 1 | 2 | 3);
+        }
       }
     });
+  }
+
+  /**
+   * Deterministically seeks the active Rare Ocean Episode (Ch 1–4) or Hero Diver expedition
+   * (`Surface` / `Descent` / `Hunt|Sleep` / `Ascent`) to `stepIndex` (`0`..`3`).
+   */
+  private _seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void {
+    this.audio.init();
+    this.narrator.stop();
+    this.narrator.resetTrip();
+    this.episodeBoundaryHoldSec = 0;
+    this.storyRevertTimer = 0;
+    this._clearBrandCompleteGlow();
+    this.hud.resetTripProgress();
+    if (this.overlays.isFactOpen()) {
+      this.overlays.closeFactPopup();
+    }
+
+    const ep = this.state.episode;
+    let events: SimEvent[];
+    if (ep) {
+      const anchorX = Math.max(260, this.renderer.width * 0.56);
+      const creatures = this._spawnEpisodeWildlife(ep.kind, anchorX);
+      events = seekEpisodeToChapter(
+        this.state,
+        stepIndex,
+        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter },
+        this.simRuntime,
+        { creatures }
+      );
+    } else {
+      const s = this.state;
+      const maxWildlifeDepth = s.isSleepDive
+        ? Math.max(s.sleepDepth + 80, 400)
+        : Math.max(s.targetDepth, ...s.foragingStops.map((st) => st.depth));
+      const anyBenthicStop = s.foragingStops.find((st) => st.preyData.habitat === 'benthic');
+      const wildlifeSeafloor =
+        s.seafloorDepth ?? (anyBenthicStop ? anyBenthicStop.depth + 14 : null);
+      const creatures = this._spawnWildlife(maxWildlifeDepth, wildlifeSeafloor);
+      events = seekDiverToStep(
+        s,
+        stepIndex,
+        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter },
+        this.simRuntime,
+        { creatures }
+      );
+    }
+
+    this._handleSimEvents(events);
+    this.hud.syncMissionHUD(this.state, this.tripNumber);
+    this.hud.updateHUD(this.state, this.started);
+    this._markDirty(true);
   }
 
   /** Replays the active rare episode from the start, or launches a fresh dive with the active diver. */

@@ -26,7 +26,10 @@ import {
   createDiveTripState,
   createEpisodeTripState,
   createSimRuntime,
+  getDiverPhaseStepIndex,
   resetSimRuntime,
+  seekDiverToStep,
+  seekEpisodeToChapter,
   selectTripPhysiologySpotlights,
   stepSimulation,
   stepSpotlight,
@@ -34,6 +37,8 @@ import {
 } from '../ts/simEngine.js';
 import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
+  formatEpisodeTimestamp,
+  getEpisodeChapterStartSec,
   getEpisodeTelemetry,
   getNextExperienceInCycle,
   resolveEpisodeFeatureWorldPos,
@@ -4883,6 +4888,176 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
         assert.ok(weddell && brinicle);
         assert.equal(weddell.spiderfied, true, 'Weddell Seal at McMurdo must spiderfy away from Brinicle');
         assert.equal(brinicle.spiderfied, true, 'Antarctic Brinicle at McMurdo must spiderfy away from Weddell Seal');
+      }
+    }
+  });
+});
+
+describe('Idea 11: Rare Episode Chapter Jumper', () => {
+  it('computes canonical chapter start timestamps and M:SS formatting across all 9 episodes', () => {
+    assert.equal(formatEpisodeTimestamp(0), '0:00');
+    assert.equal(formatEpisodeTimestamp(9), '0:09');
+    assert.equal(formatEpisodeTimestamp(60), '1:00');
+    assert.equal(formatEpisodeTimestamp(72), '1:12');
+
+    const episodeIds = Object.keys(EPISODE_CATALOG) as (keyof typeof EPISODE_CATALOG)[];
+    assert.equal(episodeIds.length, 9);
+    for (const id of episodeIds) {
+      const [b0, b1, b2] = EPISODE_CATALOG[id].chapterBoundariesSec;
+      assert.equal(getEpisodeChapterStartSec(id, 0), 0);
+      assert.equal(getEpisodeChapterStartSec(id, 1), b0);
+      assert.equal(getEpisodeChapterStartSec(id, 2), b1);
+      assert.equal(getEpisodeChapterStartSec(id, 3), b2);
+    }
+  });
+
+  it('deterministically seeks forward and backward across episode chapters without state drift', () => {
+    const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.35 };
+    const episodes = [
+      'brinicle',
+      'whalefall',
+      'bubble_net',
+      'orca_wave_wash',
+      'brine_pool',
+      'thresher_whip',
+    ] as const;
+
+    for (const epId of episodes) {
+      const state = createEpisodeTripState(epId, 'seal', {
+        viewportWidth: env.viewportWidth,
+        pxPerMeter: env.pxPerMeter,
+        xrayMode: true,
+        rng: env.rng,
+      });
+      const runtime = createSimRuntime(1, env.rng);
+
+      // Jump forward to Ch 3 (index 2) and Ch 4 (index 3)
+      for (const chIdx of [2, 3] as const) {
+        const events = seekEpisodeToChapter(state, chIdx, env, runtime);
+        assert.ok(state.episode);
+        assert.equal(state.episode.chapter, chIdx);
+        assert.equal(state.episode.elapsed, getEpisodeChapterStartSec(epId, chIdx));
+        assert.equal(state.episode.completed, false);
+        assert.equal(state.phase, 'DESCENDING');
+        assert.ok(
+          events.some((ev) => ev.kind === 'announce_episode_chapter' && ev.chapter === chIdx),
+          `${epId}: expected announce_episode_chapter for ch ${chIdx}`
+        );
+      }
+
+      // Advance to COMPLETE, then jump backward to Ch 1 (index 0)
+      while (state.phase !== 'COMPLETE') {
+        stepSimulation(state, 0.5, env, runtime);
+      }
+      assert.equal(state.episode?.completed, true);
+
+      const backEvents = seekEpisodeToChapter(state, 0, env, runtime);
+      assert.ok(state.episode);
+      assert.equal(state.episode.chapter, 0);
+      assert.equal(state.episode.elapsed, 0);
+      assert.equal(state.episode.completed, false);
+      assert.equal(state.phase, 'DESCENDING');
+      assert.ok(backEvents.some((ev) => ev.kind === 'announce_episode_chapter' && ev.chapter === 0));
+    }
+  });
+
+  it('preserves orca_wave_wash outcome, re-arms spotlights, and resets brinicle frozen creatures on backward seek', () => {
+    const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.9 };
+    const orcaState = createEpisodeTripState('orca_wave_wash', 'weddell', {
+      viewportWidth: env.viewportWidth,
+      pxPerMeter: env.pxPerMeter,
+      rng: env.rng,
+    });
+    assert.equal(orcaState.episode?.kind, 'orca_wave_wash');
+    if (orcaState.episode?.kind === 'orca_wave_wash') {
+      orcaState.episode.outcome = 'capture';
+    }
+    const orcaRuntime = createSimRuntime(1, env.rng);
+    seekEpisodeToChapter(orcaState, 3, env, orcaRuntime);
+    assert.equal(orcaState.episode?.kind, 'orca_wave_wash');
+    if (orcaState.episode?.kind === 'orca_wave_wash') {
+      assert.equal(orcaState.episode.outcome, 'capture');
+    }
+
+    // Brinicle: frozen sea star & triggered spotlight re-arm cleanly on seek back to Ch 1
+    const seaStarTemplate = CONTENT_WILDLIFE.find((w) => w.kind === 'sea_star');
+    assert.ok(seaStarTemplate);
+    const makeCreatures = () => [
+      {
+        uid: 1,
+        data: seaStarTemplate,
+        x: 717,
+        depth: 83,
+        vx: 0,
+        vy: 0,
+        phase: 0,
+        interacted: false,
+        flashTimer: 0,
+        baseSpeed: 4,
+        yieldFactor: 1,
+        evadeSide: 0 as const,
+        evadeUrgency: 0,
+        visualPitch: 0,
+        frozenProgress: 0,
+      },
+    ];
+
+    const brinicleState = createEpisodeTripState('brinicle', 'weddell', {
+      viewportWidth: env.viewportWidth,
+      pxPerMeter: env.pxPerMeter,
+      creatures: makeCreatures(),
+      rng: env.rng,
+    });
+    const brinicleRuntime = createSimRuntime(2, env.rng);
+    seekEpisodeToChapter(brinicleState, 3, env, brinicleRuntime, { creatures: makeCreatures() });
+    assert.ok(brinicleState.triggeredMilestones.size > 0);
+    assert.ok((brinicleState.creatures[0]?.frozenProgress ?? 0) > 0);
+
+    seekEpisodeToChapter(brinicleState, 0, env, brinicleRuntime, { creatures: makeCreatures() });
+    assert.equal(brinicleState.creatures[0]?.frozenProgress, 0);
+    assert.equal(brinicleState.triggeredMilestones.size, 0);
+  });
+
+  it('seeks forward and backward across all 4 dive steps for all 5 Hero Foragers (foraging & sleep)', () => {
+    const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.42 };
+    const divers = ['whale', 'seal', 'weddell', 'narwhal', 'penguin'] as const;
+
+    for (const diver of divers) {
+      for (const mode of ['typical', 'sleep'] as const) {
+        const state = createDiveTripState(diver, mode, {
+          viewportWidth: env.viewportWidth,
+          pxPerMeter: env.pxPerMeter,
+          xrayMode: true,
+        });
+        const runtime = createSimRuntime(1, env.rng);
+        const plannedStops = state.foragingStops.length;
+
+        // Seek forward across Descent (1), Hunt/Sleep (2), Ascent (3)
+        for (const stepIdx of [1, 2, 3] as const) {
+          const events = seekDiverToStep(state, stepIdx, env, runtime);
+          assert.equal(
+            getDiverPhaseStepIndex(state.phase),
+            stepIdx,
+            `${diver} (${mode}): expected step ${stepIdx}, got phase ${state.phase}`
+          );
+          assert.equal(state.foragingStops.length, plannedStops);
+          assert.equal(state.isSleepDive, mode === 'sleep');
+          assert.ok(events.some((ev) => ev.kind === 'story'));
+          assert.ok(events.some((ev) => ev.kind === 'sync_mission_hud'));
+        }
+
+        // Advance to COMPLETE, then jump backward to Descent (1) and Surface (0)
+        let guard = 0;
+        while (state.phase !== 'COMPLETE' && guard++ < 1500) {
+          stepSimulation(state, 0.25, env, runtime);
+        }
+        assert.equal(state.phase, 'COMPLETE');
+
+        seekDiverToStep(state, 1, env, runtime);
+        assert.equal(getDiverPhaseStepIndex(state.phase), 1);
+
+        seekDiverToStep(state, 0, env, runtime);
+        assert.equal(getDiverPhaseStepIndex(state.phase), 0);
       }
     }
   });

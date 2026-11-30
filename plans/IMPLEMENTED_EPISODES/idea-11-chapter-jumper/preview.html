@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Idea 11 Preview — In-Place Story Card Chapter Jumper</title>
+  <style>
+    :root { --bg: #020916; --glass: rgba(6,18,36,.88); --border: rgba(176,224,255,.18); --cyan: #38e8ff; --amber: #f5b942; --text: #f0f7ff; --muted: #8eaec9; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; background: radial-gradient(circle at 50% 20%, #092544, #020814 70%); color: var(--text); font-family: system-ui, sans-serif; }
+    .story-card { width: min(94vw, 820px); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(18px); border-radius: 18px; padding: 16px 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 18px 42px rgba(0,0,0,.5); }
+    .story-icon { width: 46px; height: 46px; flex-shrink: 0; border-radius: 13px; background: rgba(56,232,255,.1); border: 1px solid rgba(56,232,255,.24); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .story-body { flex: 1; min-width: 0; }
+    .story-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+    .story-phase { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--amber); text-transform: uppercase; }
+    .phase-stepper { display: inline-flex; align-items: center; gap: 6px; }
+    .phase-step { position: relative; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: rgba(142,174,201,.6); cursor: pointer; padding: 2px 5px; border-radius: 6px; transition: color .18s ease, background .18s ease; }
+    .phase-step:hover { color: #ecfeff; background: rgba(56,232,255,.12); }
+    .phase-step.done { color: var(--muted); }
+    .phase-step.active { color: #ecfeff; }
+    .step-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(176,224,255,.22); border: 1px solid rgba(176,224,255,.35); }
+    .phase-step.done .step-dot { background: var(--cyan); border-color: var(--cyan); }
+    .phase-step.active .step-dot { background: var(--cyan); border-color: #fff; box-shadow: 0 0 8px rgba(56,232,255,.85); }
+    .step-line { width: 14px; height: 1.5px; border-radius: 999px; background: rgba(176,224,255,.16); }
+    .step-line.done { background: rgba(56,232,255,.65); }
+    h2 { font-size: 16px; color: var(--text); margin-bottom: 4px; }
+    p { font-size: 13.5px; line-height: 1.5; color: #dbeafe; }
+    .hint { font-size: 12px; color: var(--muted); text-align: center; }
+    kbd { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 5px; padding: 2px 6px; font-size: 11px; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="story-card">
+    <div class="story-icon">🌊</div>
+    <div class="story-body">
+      <div class="story-meta-row">
+        <div class="story-phase" id="st-phase">BRINE POOL CH 1/4 • UNDERWATER SHORE</div>
+        <div class="phase-stepper" id="stepper">
+          <div class="phase-step active" data-ch="0" title="Ch 1 · 0:00 · Key 1"><span class="step-dot"></span><span>Underwater Shore</span></div>
+          <span class="step-line"></span>
+          <div class="phase-step" data-ch="1" title="Ch 2 · 0:24 · Key 2"><span class="step-dot"></span><span>Salt Beats Heat</span></div>
+          <span class="step-line"></span>
+          <div class="phase-step" data-ch="2" title="Ch 3 · 0:48 · Key 3"><span class="step-dot"></span><span>Toxic Plunge</span></div>
+          <span class="step-line"></span>
+          <div class="phase-step" data-ch="3" title="Ch 4 · 1:12 · Key 4"><span class="step-dot"></span><span>Methane Oasis</span></div>
+        </div>
+      </div>
+      <h2 id="st-title">An Underwater Lake Beneath the Sea!</h2>
+      <p id="st-body">1,800 meters down, a mirror-smooth underwater lake gleams beneath the ocean with slow reduced-gravity internal waves.</p>
+    </div>
+  </div>
+  <div class="hint">Click any chapter label directly in the Story Card header—or press <kbd>1</kbd>–<kbd>4</kbd> or <kbd>[</kbd> / <kbd>]</kbd>.</div>
+  <script>
+    const data = [
+      ['BRINE POOL CH 1/4 • UNDERWATER SHORE', 'An Underwater Lake Beneath the Sea!', '1,800 meters down, a mirror-smooth underwater lake gleams beneath the ocean with slow reduced-gravity internal waves.'],
+      ['BRINE POOL CH 2/4 • SALT BEATS HEAT', '165 PSU Brine Bounces Sinking Debris!', 'A sinking crab carcass hits the 165 PSU halocline (1,137 kg/m³) and physically bounces—even though the 12°C brine is warmer than the 2.2°C water above!'],
+      ['BRINE POOL CH 3/4 • TOXIC PLUNGE', 'Osmotic Shock in the Anoxic Lake!', 'A daring cutthroat eel dives into the anoxic H₂S brine, coils into an immediate osmotic shock spasm, and thrashes violently back into oxygenated water!'],
+      ['BRINE POOL CH 4/4 • METHANE OASIS', 'Life Thrives Along the Lethal Shoreline!', 'Millimeters above the lethal shoreline, Bathymodiolus mussels farm methane-eating bacteria while rim crabs step back from lapping brine waves.'],
+    ];
+    let ch = 0;
+    const steps = [...document.querySelectorAll('.phase-step')];
+    const lines = [...document.querySelectorAll('.step-line')];
+    function jump(idx) {
+      ch = Math.max(0, Math.min(3, idx));
+      steps.forEach((s, i) => {
+        s.classList.toggle('active', i === ch);
+        s.classList.toggle('done', i < ch);
+      });
+      lines.forEach((l, i) => l.classList.toggle('done', i < ch));
+      document.getElementById('st-phase').textContent = data[ch][0];
+      document.getElementById('st-title').textContent = data[ch][1];
+      document.getElementById('st-body').textContent = data[ch][2];
+    }
+    steps.forEach((s, i) => s.onclick = () => jump(i));
+    addEventListener('keydown', e => {
+      if (e.key >= '1' && e.key <= '4') jump(Number(e.key) - 1);
+      if (e.key === '[') jump(ch - 1);
+      if (e.key === ']') jump(ch + 1);
+    });
+  </script>
+</body>
+</html>

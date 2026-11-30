@@ -58,6 +58,7 @@ import {
   createOrcaWaveWashEpisodeState,
   createThresherWhipState,
   createWhaleFallEpisodeState,
+  getEpisodeChapterStartSec,
   getEpisodeHazard,
   resolveEpisodeFeatureWorldPos,
   stepBarreleyeEpisode,
@@ -4641,6 +4642,207 @@ function updateWildlife(
   }
 }
 
+function computeTargetCameraDepth(state: SimulationState): number {
+  const w = state.whale;
+  const ep = state.episode;
+  if (!ep) return Math.max(0, w.depth);
+  switch (ep.kind) {
+    case 'brinicle':
+      return 38;
+    case 'whalefall':
+      return ep.chapter === 0 ? Math.max(12, ep.carcassDepth) : ep.seafloorDepth - 38;
+    case 'dvm':
+      return Math.max(36, Math.min(545, ep.isolumeDepthM + 4));
+    case 'bubble_net':
+      return Math.max(15, Math.min(34, ep.leadWhaleDepthM * 0.45 + 15));
+    case 'orca_wave_wash':
+      return 0;
+    case 'brine_pool':
+      return ep.haloclineDepthM - 6;
+    case 'barreleye_thief':
+    case 'thresher_whip':
+      return ep.baseDepthM;
+    case 'hydrothermal':
+      return Math.min(2360, Math.max(2280, w.depth + 14));
+  }
+}
+
+/**
+ * Deterministically seeks an active Rare Ocean Episode to the start of `chapterIndex` (`0`..`3`)
+ * by re-seeding from `0 s` and stepping the pure simulation forward in fixed `0.25 s` ticks.
+ */
+export function seekEpisodeToChapter(
+  state: SimulationState,
+  chapterIndex: 0 | 1 | 2 | 3,
+  env: SimEnv,
+  runtime: SimRuntime,
+  options: {
+    creatures?: CreatureInstance[];
+  } = {}
+): SimEvent[] {
+  const prevEp = state.episode;
+  if (!prevEp) return [];
+
+  const episodeId = prevEp.kind;
+  const preservedOutcome = prevEp.kind === 'orca_wave_wash' ? prevEp.outcome : null;
+  const preservedSpotted = new Set(state.spottedThisTrip);
+
+  const fresh = createEpisodeTripState(episodeId, state.diver, {
+    viewportWidth: env.viewportWidth,
+    pxPerMeter: env.pxPerMeter,
+    xrayMode: state.xrayMode,
+    creatures: options.creatures,
+    rng: env.rng,
+  });
+
+  if (preservedOutcome && fresh.episode?.kind === 'orca_wave_wash') {
+    fresh.episode.outcome = preservedOutcome;
+  }
+
+  Object.assign(state, fresh);
+  state.spottedThisTrip = preservedSpotted;
+  resetSimRuntime(runtime, runtime.tripNumber, env.rng);
+
+  const targetSec = getEpisodeChapterStartSec(episodeId, chapterIndex);
+  const STEP_DT = 0.25;
+  let remaining = targetSec;
+  while (remaining > 1e-6) {
+    const dt = Math.min(STEP_DT, remaining);
+    stepSimulation(state, dt, env, runtime);
+    remaining -= dt;
+  }
+
+  state.popups = [];
+  state.activeSpotlight = null;
+  runtime.pendingSpotlight = null;
+  runtime.spotlightCooldownSec = 0;
+  state.phase = 'DESCENDING';
+  if (state.episode) {
+    state.episode.completed = false;
+    state.episode.chapter = chapterIndex;
+    state.episode.lastChapterAnnounced = -1;
+  }
+  state.cameraDepth = computeTargetCameraDepth(state);
+
+  for (const beat of EPISODE_SPOTLIGHT_BEATS) {
+    if (beat.episode === episodeId && beat.chapter >= chapterIndex) {
+      state.triggeredMilestones.delete(beat.featureKey);
+    }
+  }
+
+  return [
+    { kind: 'announce_episode_chapter', chapter: chapterIndex },
+    { kind: 'sync_mission_hud' },
+  ];
+}
+
+/**
+ * Maps a Hero Diver `DivePhase` to its 0-based 4-step Story Card progress index:
+ * `0` (`Surface`), `1` (`Descent`), `2` (`Hunt` / `Sleep`), `3` (`Ascent`).
+ */
+export function getDiverPhaseStepIndex(phase: DivePhase): 0 | 1 | 2 | 3 {
+  switch (phase) {
+    case 'IDLE':
+    case 'BREACHING':
+    case 'BREATHING':
+    case 'FLUKING':
+      return 0;
+    case 'DESCENDING':
+      return 1;
+    case 'FORAGING':
+    case 'HUNTING':
+    case 'REPOSITIONING':
+    case 'SLEEPING':
+      return 2;
+    case 'ASCENDING':
+    case 'SURFACING':
+    case 'COMPLETE':
+      return 3;
+  }
+}
+
+/**
+ * Deterministically seeks an active Hero Diver foraging or sleep dive to the start of
+ * `stepIndex` (`0`..`3`: Surface / Descent / Hunt|Sleep / Ascent) while preserving the
+ * current trip's planned prey stops, dive mode, X-Ray toggle, and discovered set.
+ */
+export function seekDiverToStep(
+  state: SimulationState,
+  stepIndex: 0 | 1 | 2 | 3,
+  env: SimEnv,
+  runtime: SimRuntime,
+  options: {
+    creatures?: CreatureInstance[];
+  } = {}
+): SimEvent[] {
+  if (state.episode) return [];
+
+  const spec = getDiverSpec(state.diver);
+  const preservedSpotted = new Set(state.spottedThisTrip);
+  const preservedPlan = {
+    preyData: state.targetPreyData,
+    depth: state.foragingStops[0]?.depth ?? state.targetDepth,
+    stops: state.foragingStops.map((stop) => ({ ...stop })),
+    isSleepDive: state.isSleepDive,
+    sleepDepth: state.sleepDepth,
+  };
+
+  const fresh = createDiveTripState(state.diver, state.isSleepDive ? 'sleep' : 'typical', {
+    viewportWidth: env.viewportWidth,
+    pxPerMeter: env.pxPerMeter,
+    tripPlan: preservedPlan,
+    creatures: options.creatures,
+    xrayMode: state.xrayMode,
+  });
+
+  Object.assign(state, fresh);
+  state.spottedThisTrip = preservedSpotted;
+  resetSimRuntime(runtime, runtime.tripNumber, env.rng);
+
+  const launchBanner =
+    state.isSleepDive && spec.story.calmSleepLaunch ? spec.story.calmSleepLaunch : spec.story.launch;
+  let latestStory: SimEvent = {
+    kind: 'story',
+    icon: launchBanner.icon,
+    phase: launchBanner.phase,
+    title: launchBanner.title,
+    text: launchBanner.text,
+  };
+  let latestNarrate: SimEvent | null = { kind: 'narrate', cueId: spec.narration.launchCue };
+
+  if (stepIndex > 0) {
+    const STEP_DT = 0.2;
+    const MAX_TICKS = 2000;
+    for (let tick = 0; tick < MAX_TICKS; tick++) {
+      if (getDiverPhaseStepIndex(state.phase) >= stepIndex) break;
+      const stepEvents = stepSimulation(state, STEP_DT, env, runtime);
+      for (const ev of stepEvents) {
+        if (
+          ev.kind === 'story' &&
+          !ev.spotlightAccent &&
+          !(ev.temporaryDurationSec && ev.temporaryDurationSec > 0)
+        ) {
+          latestStory = ev;
+        } else if (ev.kind === 'narrate') {
+          latestNarrate = ev;
+        }
+      }
+      if (getDiverPhaseStepIndex(state.phase) >= stepIndex) break;
+    }
+  }
+
+  state.popups = [];
+  state.activeSpotlight = null;
+  runtime.pendingSpotlight = null;
+  runtime.spotlightCooldownSec = 0;
+  state.cameraDepth = Math.max(0, state.whale.depth);
+
+  const out: SimEvent[] = [latestStory];
+  if (latestNarrate) out.push(latestNarrate);
+  out.push({ kind: 'sync_mission_hud' });
+  return out;
+}
+
 /**
  * Advances `state` by `dt` simulated seconds and returns ordered `SimEvent[]` side-effects
  * (narration cues, story banners, audio triggers, species discoveries, and completion signals).
@@ -4830,27 +5032,7 @@ export function stepSimulation(
     runtime.heroVDepth += (rawVDepth - runtime.heroVDepth) * velLerp;
   }
 
-  const targetCam = state.episode
-    ? state.episode.kind === 'brinicle'
-      ? 38
-      : state.episode.kind === 'whalefall'
-        ? state.episode.chapter === 0
-          ? Math.max(12, state.episode.carcassDepth)
-          : state.episode.seafloorDepth - 38
-        : state.episode.kind === 'dvm'
-          ? Math.max(36, Math.min(545, state.episode.isolumeDepthM + 4))
-          : state.episode.kind === 'bubble_net'
-            ? Math.max(15, Math.min(34, state.episode.leadWhaleDepthM * 0.45 + 15))
-            : state.episode.kind === 'orca_wave_wash'
-              ? 0
-              : state.episode.kind === 'brine_pool'
-                ? state.episode.haloclineDepthM - 6
-                : state.episode.kind === 'barreleye_thief'
-                  ? state.episode.baseDepthM
-                  : state.episode.kind === 'thresher_whip'
-                    ? state.episode.baseDepthM
-                    : Math.min(2360, Math.max(2280, w.depth + 14))
-    : Math.max(0, w.depth);
+  const targetCam = computeTargetCameraDepth(state);
   state.cameraDepth += (targetCam - state.cameraDepth) * Math.min(1, dt * 4.5);
 
   updateWildlife(state, dt, env, runtime, events, rng);

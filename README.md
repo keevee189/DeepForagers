@@ -130,7 +130,9 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 | **`N`** | Toggle **Documentary Voiceover Narrator** (`Voice` / `Off`) |
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
 | **`G`** | Open / Close the **Polar Field Guide** |
-| **`R`** | Start a **New Random Dive** immediately |
+| **`R`** | Replay active episode or launch a fresh dive |
+| **`1`**–**`4`** | Jump directly to **Chapter 1–4** (Rare Episodes) or **Surface / Descent / Hunt\|Sleep / Ascent** (Hero Divers) |
+| **`[`** / **`]`** | Step backward / forward one chapter or dive phase |
 | **`E`** | Launch / Cycle **Rare Ocean Episodes** (**Antarctic Brinicle** / **Black Smokers & Yeti Crabs**) |
 | **`D`** | **Cycle Diver** between **Sperm Whale**, **Elephant Seal**, **Weddell Seal**, and **Arctic Narwhal** |
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
@@ -143,7 +145,8 @@ Choose your experience on the landing dock (**Polar Deep Divers** with diver + d
 - **Install as a Desktop App (PWA & Offline Mode)**: Click **Install** in the top bar (or your browser's address-bar install icon in Chrome/Edge) to open DeepForagers in its own standalone desktop window (`display: "standalone"`). Local fonts (`fonts/`) and the ocean exhibit shell work offline cleanly, narration clips cache lazily on first playback, and **Ask Gemini** re-enables automatically whenever you're online.
 - **Documentary Voiceover (Works Offline + Optional Gemini TTS Studio Upgrade)**: Narration plays immediately using your browser's warmest English voice with automatic ~8 dB SFX ducking and anti-queue pacing (auto-skips at `2×` speed). See **Generate Documentary Narration Audio** in Section 1 above to create a custom voice or regenerate `audio/narration/*.wav` clips.
 - **Expedition Mini-Globe ("Where on Earth?")**: Consistently docked on the **right side** across all experiences (top-right during Rare Ocean Episodes and directly beneath the Mission Card during Hero Diver dives) to show where on Earth each diver or episode takes place on an offline 3D orthographic globe—single-click the globe (or zoom pill) to toggle between **Zoomed Region** and **Full Earth (`1.00×`)**, and double-click or click **`↺`** to replay the fly-to animation from North America.
-- **Bottom Story Dock**: Click **🎲 New Random Dive** anytime to jump into a fresh randomized trip.
+- **Bottom Story Dock & Chapter / Phase Jumper**: Displays the active chapter or dive phase, narrative beat, and turn-by-turn **Story Archive** button. On both **Hero Diver** expeditions and **Rare Ocean Episodes**, click any of the 4 steps in the Story Card header (or press `1`–`4` / `[` `]`) to jump directly to that phase or chapter without restarting from the beginning.
+- **Cinema Mode (`H`)**: Hides all HUD panels for an unobstructed ocean view, leaving only a compact icon-only eye button in the top-right corner (`Show HUD · H` on hover) to restore the HUD.
 
 ---
 

@@ -2182,6 +2182,27 @@ export interface EpisodeProgressSnapshot {
 }
 
 /**
+ * Returns the canonical start timestamp (in seconds) for `chapterIndex` (`0`..`3`)
+ * of the given `episodeId`, derived directly from `EPISODE_CATALOG[episodeId].chapterBoundariesSec`.
+ */
+export function getEpisodeChapterStartSec(
+  episodeId: RareEpisodeId,
+  chapterIndex: 0 | 1 | 2 | 3
+): number {
+  if (chapterIndex === 0) return 0;
+  const boundaries = EPISODE_CATALOG[episodeId].chapterBoundariesSec;
+  return boundaries[chapterIndex - 1] ?? 0;
+}
+
+/** Formats an episode timestamp in seconds as `M:SS` (e.g. `0` -> `"0:00"`, `72` -> `"1:12"`). */
+export function formatEpisodeTimestamp(sec: number): string {
+  const clamped = Math.max(0, Math.round(sec));
+  const mins = Math.floor(clamped / 60);
+  const rem = clamped % 60;
+  return `${mins}:${rem < 10 ? '0' : ''}${rem}`;
+}
+
+/**
  * Computes clamped episode completion progress (0..1 / 0..100%) and normalized
  * chapter boundary percentages for the full-width bottom timeline bar.
  */

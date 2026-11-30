@@ -378,3 +378,19 @@ Every chat request includes a structured snapshot of what is happening on screen
 - Pure Equal-Earth projection, antimeridian Antarctica split, regional clustering, auto-spiderfy & canvas renderer: [`ts/atlasMap.ts`](file:///home/antigravity_users/work/DeepForagers/ts/atlasMap.ts)
 - `ExpeditionAtlasController`, decluttered top bar, live profile switching, translucent auto-summary modal & PWA cache (`v66`): [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts)
 - Automated cartography, clustering & spiderfy tests (`138 / 138` passing): [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts), [`tests/pwa.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/pwa.test.ts).
+
+---
+
+### Idea 11: Rare Episode Chapter Jumper & Icon-Only Cinema Mode Restore Button
+
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/idea-11-chapter-jumper/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/idea-11-chapter-jumper/preview.html)
+
+#### Concept & Zero-Clutter UX
+- **In-Place Story Card Chapter & Phase Jumper (`#phase-stepper`)**: Rather than adding an extra HUD panel, upgrades the existing 4-node `#phase-stepper` in the bottom Story Card header into clickable/keyboard-focusable controls across both **Rare Ocean Episodes** (`Ch 1`–`Ch 4` with `Ch N · M:SS · Key N` tooltips) and **Hero Diver** dives (`Surface` / `Descent` / `Hunt|Sleep` / `Ascent` with `Step N · <Label> · Key N` tooltips), plus `1`–`4` and `[` / `]` keyboard shortcuts.
+- **Deterministic Seek (`seekEpisodeToChapter` & `seekDiverToStep`)**: Re-seeds the active episode or hero trip from `0 s` (preserving `orca_wave_wash` outcome, planned foraging stops, dive mode, and `xrayMode`) and steps the pure simulation forward to the target chapter or phase boundary, snapping camera depth immediately, resetting trip progress cleanly, and stopping stale voiceover.
+- **Icon-Only Cinema Mode Restore (`#btn-exit-cinema`)**: Removes visible `"Show HUD"` text and `<kbd>H</kbd>` badge from the floating Cinema Mode restore button, rendering a clean `38px × 38px` eye-icon button with a `"Show HUD · H"` frosted hover tooltip.
+
+#### Implemented In
+- Pure chapter/phase start helpers & deterministic fast-forward seek: [`ts/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts) (`getEpisodeChapterStartSec`, `formatEpisodeTimestamp`), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts) (`seekEpisodeToChapter`, `getDiverPhaseStepIndex`, `seekDiverToStep`)
+- Interactive Story Card stepper, icon-only Cinema restore button & shortcuts: [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html), [`styles.css`](file:///home/antigravity_users/work/DeepForagers/styles.css), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts)
+- Unit tests: [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
