@@ -31,17 +31,29 @@ import {
   getPreyCatalogForDiver,
   getZoneForDepth,
 } from '../data.js';
-import { DIVER_SPECS, getDiverSpec } from '../divers.js';
+import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from '../divers.js';
 import {
   EPISODE_CATALOG,
   computeDiveProgress,
   computeEpisodeProgress,
   getEpisodeTelemetry,
 } from '../episodes.js';
+import {
+  ATLAS_CLUSTERS,
+  computeAtlasClusterLayout,
+  renderExpeditionAtlas,
+  type AtlasClusterId,
+  type AtlasLayoutResult,
+  type AtlasPinInput,
+  type AtlasPlacedCluster,
+  type AtlasPlacedPin,
+  type AtlasViewport,
+} from '../atlasMap.js';
+import { formatGeoCoordinates } from '../geoMap.js';
 import { diverSilhouetteSvg, iconHtml } from '../icons.js';
 import { pickNaturalistVoice } from '../narrator.js';
 import type { PortraitTarget } from '../renderer.js';
-import type { GuideTab, SimulationState } from '../types.js';
+import type { DiverSpecies, GuideTab, RareEpisodeId, SimulationState } from '../types.js';
 
 export interface DomRefs {
   appRoot: HTMLElement;
@@ -120,6 +132,9 @@ export interface DomRefs {
   completeHero: HTMLElement;
   completeTitle: HTMLElement;
   completeSummary: HTMLElement;
+  sumLabel1: HTMLElement;
+  sumLabel2: HTMLElement;
+  sumLabel3: HTMLElement;
   sumDepth: HTMLElement;
   sumPrey: HTMLElement;
   sumSpotted: HTMLElement;
@@ -198,17 +213,22 @@ export interface DomRefs {
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
   btnGeminiFab: HTMLButtonElement;
-  btnDiveAgain: HTMLButtonElement;
-  btnCompleteHome: HTMLButtonElement;
   btnCloseComplete: HTMLButtonElement;
   btnCloseFact: HTMLButtonElement;
-  landingProfileStrip: HTMLElement;
-  diverSwitcher: HTMLElement;
-  episodeSwitcher: HTMLElement;
-  btnDiverReplay: HTMLButtonElement;
-  diverReplayIcon: HTMLElement;
-  btnEpisodeReplay: HTMLButtonElement;
-  episodeReplayIcon: HTMLElement;
+  liveProfileSwitcher: HTMLElement;
+  liveProfileBtns: NodeListOf<HTMLButtonElement>;
+  btnLiveReplay: HTMLButtonElement;
+  liveReplayIcon: HTMLElement;
+  atlasStage: HTMLElement;
+  atlasMapWrap: HTMLElement;
+  atlasCanvas: HTMLCanvasElement;
+  atlasMarkerLayer: HTMLElement;
+  atlasPreviewCard: HTMLElement;
+  atlasListView: HTMLElement;
+  btnAtlasBack: HTMLButtonElement;
+  atlasSectorLabel: HTMLElement;
+  btnViewAtlas: HTMLButtonElement;
+  btnViewList: HTMLButtonElement;
 }
 
 export interface FactPopupData {
@@ -1907,5 +1927,683 @@ export class OverlaysController {
       });
       this.dom.guideFilters.appendChild(btn);
     }
+  }
+}
+
+// ==================== IDEA 15: EXPEDITION ATLAS LANDING CONTROLLER ====================
+
+interface AtlasCatalogEntry {
+  readonly id: string;
+  readonly kind: 'diver' | 'episode';
+  readonly diverId?: DiverSpecies;
+  readonly episodeId?: RareEpisodeId;
+  readonly title: string;
+  readonly shortLabel: string;
+  readonly emoji: string;
+  readonly badge: string;
+  readonly tag: string;
+  readonly description: string;
+  readonly placeName: string;
+  readonly lat: number;
+  readonly lon: number;
+}
+
+export interface ExpeditionAtlasCallbacks {
+  onLaunchDiver(diver: DiverSpecies): void;
+  onLaunchEpisode(episode: RareEpisodeId): void;
+  isReducedMotion(): boolean;
+}
+
+/**
+ * Manages the Living Ocean Expedition Atlas on the landing overlay:
+ * Equal-Earth canvas painting, living animated habitat clusters, smooth regional zoom +
+ * deterministic auto-spiderfy, viewport-clamped hover/tap preview cards, and the `All 14` list fallback.
+ */
+export class ExpeditionAtlasController {
+  private readonly entries: readonly AtlasCatalogEntry[];
+  private readonly entryMap = new Map<string, AtlasCatalogEntry>();
+  private readonly pinInputs: readonly AtlasPinInput[];
+  private readonly ctx: CanvasRenderingContext2D | null;
+
+  private viewMode: 'atlas' | 'list' = 'atlas';
+  private activeClusterId: AtlasClusterId | null = null;
+  private previewTargetId: string | null = null;
+  private previewPinnedByTap = false;
+  private hoverCloseTimer: number | null = null;
+
+  // Smooth camera state (World View <-> Regional Cluster Zoom)
+  private camLat = 0;
+  private camLon = 0;
+  private camZoom = 1;
+  private fromLat = 0;
+  private fromLon = 0;
+  private fromZoom = 1;
+  private toLat = 0;
+  private toLon = 0;
+  private toZoom = 1;
+  private animT = 1;
+  private readonly animDurationSec = 0.62;
+
+  private clusterCycleElapsed = 0;
+  private clusterCycleStep = 0;
+  private lastCssWidth = 0;
+  private lastCssHeight = 0;
+  private currentLayout: AtlasLayoutResult | null = null;
+  private needsRepaint = true;
+
+  constructor(
+    private readonly dom: DomRefs,
+    private readonly callbacks: ExpeditionAtlasCallbacks
+  ) {
+    this.ctx = this.dom.atlasCanvas.getContext('2d');
+    this.entries = this._buildCatalog();
+    for (const entry of this.entries) {
+      this.entryMap.set(entry.id, entry);
+    }
+    this.pinInputs = this.entries.map((e) => ({
+      id: e.id,
+      kind: e.kind,
+      lat: e.lat,
+      lon: e.lon,
+    }));
+
+    this._renderListFallback();
+    this._bindEvents();
+  }
+
+  private _buildCatalog(): AtlasCatalogEntry[] {
+    const out: AtlasCatalogEntry[] = [];
+    for (const diverId of DIVER_ORDER) {
+      const spec = DIVER_SPECS[diverId];
+      out.push({
+        id: `diver:${diverId}`,
+        kind: 'diver',
+        diverId,
+        title: spec.chatLabel,
+        shortLabel: spec.shortLabel,
+        emoji: spec.bioCard.emoji,
+        badge: spec.bioCard.subtitle,
+        tag: spec.oxygenStores.pillLabel,
+        description: spec.bioCard.description,
+        placeName: spec.location.name,
+        lat: spec.location.lat,
+        lon: spec.location.lon,
+      });
+    }
+    for (const ep of Object.values(EPISODE_CATALOG)) {
+      out.push({
+        id: `episode:${ep.id}`,
+        kind: 'episode',
+        episodeId: ep.id,
+        title: ep.title,
+        shortLabel: ep.shortTitle,
+        emoji: ep.emoji,
+        badge: `${ep.depthLabel} • ${ep.durationLabel}`,
+        tag: `4 Chapters • ${ep.chapters[0]}`,
+        description: ep.scienceHook,
+        placeName: ep.location.name,
+        lat: ep.location.lat,
+        lon: ep.location.lon,
+      });
+    }
+    return out;
+  }
+
+  private _bindEvents(): void {
+    this.dom.btnViewAtlas.addEventListener('click', () => this.setViewMode('atlas'));
+    this.dom.btnViewList.addEventListener('click', () => this.setViewMode('list'));
+    this.dom.btnAtlasBack.addEventListener('click', () => this.zoomToWorld());
+
+    // Clicking open ocean inside the map zooms back out (when zoomed in) or dismisses a tapped preview card
+    this.dom.atlasCanvas.addEventListener('click', () => {
+      if (this.previewPinnedByTap) {
+        this.hidePreview();
+        return;
+      }
+      if (this.activeClusterId !== null) {
+        this.zoomToWorld();
+      }
+    });
+
+    this.dom.atlasPreviewCard.addEventListener('mouseenter', () => {
+      if (this.hoverCloseTimer !== null) {
+        window.clearTimeout(this.hoverCloseTimer);
+        this.hoverCloseTimer = null;
+      }
+    });
+
+    this.dom.atlasPreviewCard.addEventListener('mouseleave', () => {
+      if (!this.previewPinnedByTap) {
+        this._schedulePreviewClose();
+      }
+    });
+  }
+
+  /** Switches between the Equal-Earth Atlas canvas and the unified All-14 scrollable index. */
+  public setViewMode(mode: 'atlas' | 'list'): void {
+    this.viewMode = mode;
+    const isAtlas = mode === 'atlas';
+    this.dom.btnViewAtlas.classList.toggle('active', isAtlas);
+    this.dom.btnViewAtlas.setAttribute('aria-pressed', String(isAtlas));
+    this.dom.btnViewList.classList.toggle('active', !isAtlas);
+    this.dom.btnViewList.setAttribute('aria-pressed', String(!isAtlas));
+    this.dom.atlasMapWrap.classList.toggle('hidden', !isAtlas);
+    this.dom.atlasListView.classList.toggle('hidden', isAtlas);
+    this.hidePreview();
+    if (isAtlas) {
+      this.syncLayout(true);
+    }
+  }
+
+  /** Returns true when the Atlas is currently zoomed into a regional habitat cluster. */
+  public isZoomedIn(): boolean {
+    return this.activeClusterId !== null;
+  }
+
+  /** Resets the Atlas cleanly back to World View (e.g. when returning from a live dive or pressing Esc). */
+  public zoomToWorld(immediate = false): void {
+    this.activeClusterId = null;
+    this.hidePreview();
+    this._startCameraTransition(0, 0, 1, immediate || this.callbacks.isReducedMotion());
+    this._syncToolbarState();
+  }
+
+  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia` or `ross_sea`). */
+  public zoomToCluster(clusterId: AtlasClusterId): void {
+    const def = ATLAS_CLUSTERS[clusterId];
+    this.activeClusterId = clusterId;
+    this.hidePreview();
+    this._startCameraTransition(def.zoomLat, def.zoomLon, def.targetZoom, this.callbacks.isReducedMotion());
+    this._syncToolbarState();
+  }
+
+  private _startCameraTransition(lat: number, lon: number, zoom: number, immediate: boolean): void {
+    this.fromLat = this.camLat;
+    this.fromLon = this.camLon;
+    this.fromZoom = this.camZoom;
+    this.toLat = lat;
+    this.toLon = lon;
+    this.toZoom = zoom;
+    if (immediate) {
+      this.camLat = lat;
+      this.camLon = lon;
+      this.camZoom = zoom;
+      this.animT = 1;
+    } else {
+      this.animT = 0;
+    }
+    this.needsRepaint = true;
+    this.syncLayout(true);
+  }
+
+  private _syncToolbarState(): void {
+    const zoomed = this.activeClusterId !== null;
+    this.dom.btnAtlasBack.classList.toggle('hidden', !zoomed);
+    if (this.activeClusterId) {
+      const def = ATLAS_CLUSTERS[this.activeClusterId];
+      this.dom.atlasSectorLabel.textContent = `${def.title} • ${def.subtitle}`;
+    } else {
+      this.dom.atlasSectorLabel.textContent =
+        'World Ocean View • Hover any marker to preview or click a polar cluster to zoom in';
+    }
+  }
+
+  /** Advances smooth cluster zoom interpolation and living cluster glyph cycling while landing is visible. */
+  public step(rawDt: number): void {
+    if (this.viewMode !== 'atlas') return;
+
+    const dt = Math.max(0, Math.min(0.05, rawDt));
+    if (this.animT < 1) {
+      this.animT = Math.min(1, this.animT + dt / this.animDurationSec);
+      const e = this.animT < 0.5 ? 4 * this.animT ** 3 : 1 - Math.pow(-2 * this.animT + 2, 3) / 2;
+      this.camLat = this.fromLat + (this.toLat - this.fromLat) * e;
+      this.camLon = this.fromLon + (this.toLon - this.fromLon) * e;
+      this.camZoom = this.fromZoom + (this.toZoom - this.fromZoom) * e;
+      this.needsRepaint = true;
+    }
+
+    if (this.needsRepaint) {
+      this.syncLayout(false);
+    }
+
+    // Gently cycle member emojis inside World-View living habitat clusters (skipped under reduced motion)
+    if (this.activeClusterId === null && !this.callbacks.isReducedMotion()) {
+      this.clusterCycleElapsed += dt;
+      if (this.clusterCycleElapsed >= 2.2) {
+        this.clusterCycleElapsed = 0;
+        this.clusterCycleStep += 1;
+        this._updateClusterGlyphs();
+      }
+    }
+  }
+
+  /** Resizes the HiDPI canvas if needed, recomputes Equal-Earth layout, paints map, and syncs markers. */
+  public syncLayout(rebuildMarkers: boolean): void {
+    if (this.viewMode !== 'atlas') return;
+    const rect = this.dom.atlasMapWrap.getBoundingClientRect();
+    const cssW = Math.round(rect.width);
+    const cssH = Math.round(rect.height);
+    if (cssW < 40 || cssH < 40) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const sizeChanged = cssW !== this.lastCssWidth || cssH !== this.lastCssHeight;
+    if (sizeChanged) {
+      this.lastCssWidth = cssW;
+      this.lastCssHeight = cssH;
+      this.dom.atlasCanvas.width = Math.round(cssW * dpr);
+      this.dom.atlasCanvas.height = Math.round(cssH * dpr);
+    }
+
+    const view: AtlasViewport = {
+      width: cssW,
+      height: cssH,
+      centerLat: this.camLat,
+      centerLon: this.camLon,
+      zoom: this.camZoom,
+    };
+
+    const layout = computeAtlasClusterLayout(this.pinInputs, view, this.activeClusterId, 54);
+    this.currentLayout = layout;
+
+    if (this.ctx) {
+      this.ctx.save();
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderExpeditionAtlas(this.ctx, view, layout);
+      this.ctx.restore();
+    }
+
+    if (rebuildMarkers || sizeChanged || this.dom.atlasMarkerLayer.childElementCount === 0) {
+      this._renderMarkers(layout);
+    } else {
+      this._repositionMarkers(layout);
+    }
+
+    this.needsRepaint = this.animT < 1;
+  }
+
+  private _renderMarkers(layout: AtlasLayoutResult): void {
+    this.dom.atlasMarkerLayer.textContent = '';
+
+    for (const pin of layout.pins) {
+      const entry = this.entryMap.get(pin.id);
+      if (!entry) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `atlas-pin ${entry.kind === 'episode' ? 'is-episode' : 'is-diver'}`;
+      btn.dataset.pinId = pin.id;
+      btn.style.left = `${pin.x.toFixed(1)}px`;
+      btn.style.top = `${pin.y.toFixed(1)}px`;
+      btn.setAttribute('aria-label', `${entry.title} — ${entry.placeName}`);
+
+      const disc = document.createElement('span');
+      disc.className = 'atlas-pin-disc';
+      disc.setAttribute('aria-hidden', 'true');
+      if (entry.kind === 'diver' && entry.diverId) {
+        disc.innerHTML = diverSilhouetteSvg(entry.diverId, 'atlas-pin-svg');
+      } else {
+        disc.textContent = entry.emoji;
+      }
+
+      const label = document.createElement('span');
+      label.className = 'atlas-pin-label';
+      label.textContent = entry.shortLabel;
+
+      btn.appendChild(disc);
+      btn.appendChild(label);
+
+      btn.addEventListener('mouseenter', () => {
+        if (!this.previewPinnedByTap) {
+          this._showPinPreview(entry, pin);
+        }
+      });
+      btn.addEventListener('focus', () => {
+        this._showPinPreview(entry, pin);
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (!this.previewPinnedByTap) {
+          this._schedulePreviewClose();
+        }
+      });
+      btn.addEventListener('pointerdown', (ev: PointerEvent) => {
+        if (ev.pointerType === 'touch') {
+          if (this.previewTargetId === entry.id && this.previewPinnedByTap) {
+            this._launchEntry(entry);
+          } else {
+            ev.preventDefault();
+            this.previewPinnedByTap = true;
+            this._showPinPreview(entry, pin);
+          }
+        }
+      });
+      btn.addEventListener('click', (ev: MouseEvent) => {
+        // Touch launches via the preview card CTA or second tap; desktop mouse/keyboard launches directly
+        if (ev.detail === 0 || !this.previewPinnedByTap) {
+          this._launchEntry(entry);
+        }
+      });
+
+      this.dom.atlasMarkerLayer.appendChild(btn);
+    }
+
+    for (const cluster of layout.clusters) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-cluster';
+      btn.dataset.clusterId = cluster.id;
+      btn.style.left = `${cluster.x.toFixed(1)}px`;
+      btn.style.top = `${cluster.y.toFixed(1)}px`;
+      btn.setAttribute(
+        'aria-label',
+        `${cluster.title}: ${cluster.memberIds.length} expeditions. Click to zoom in.`
+      );
+
+      const orb = document.createElement('span');
+      orb.className = 'atlas-cluster-orb';
+      orb.setAttribute('aria-hidden', 'true');
+
+      const glyph = document.createElement('span');
+      glyph.className = 'atlas-cluster-glyph';
+      const memberEntries = cluster.memberIds
+        .map((id) => this.entryMap.get(id))
+        .filter((e): e is AtlasCatalogEntry => Boolean(e));
+      glyph.textContent = memberEntries[this.clusterCycleStep % Math.max(1, memberEntries.length)]?.emoji ?? '🌊';
+
+      const count = document.createElement('span');
+      count.className = 'atlas-cluster-count';
+      count.textContent = String(cluster.memberIds.length);
+
+      orb.appendChild(glyph);
+      orb.appendChild(count);
+
+      const label = document.createElement('span');
+      label.className = 'atlas-cluster-label';
+      label.textContent = cluster.id === 'peninsula_scotia' ? 'Antarctic Peninsula & Scotia' : 'Ross Sea & McMurdo';
+
+      btn.appendChild(orb);
+      btn.appendChild(label);
+
+      btn.addEventListener('mouseenter', () => {
+        if (!this.previewPinnedByTap) {
+          this._showClusterPreview(cluster);
+        }
+      });
+      btn.addEventListener('focus', () => {
+        this._showClusterPreview(cluster);
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (!this.previewPinnedByTap) {
+          this._schedulePreviewClose();
+        }
+      });
+      btn.addEventListener('click', () => {
+        this.zoomToCluster(cluster.id);
+      });
+
+      this.dom.atlasMarkerLayer.appendChild(btn);
+    }
+  }
+
+  private _repositionMarkers(layout: AtlasLayoutResult): void {
+    const pinMap = new Map(layout.pins.map((p) => [p.id, p]));
+    const clusterMap = new Map(layout.clusters.map((c) => [c.id, c]));
+
+    this.dom.atlasMarkerLayer.querySelectorAll<HTMLElement>('.atlas-pin').forEach((el) => {
+      const pin = pinMap.get(el.dataset.pinId ?? '');
+      if (pin) {
+        el.style.left = `${pin.x.toFixed(1)}px`;
+        el.style.top = `${pin.y.toFixed(1)}px`;
+      }
+    });
+    this.dom.atlasMarkerLayer.querySelectorAll<HTMLElement>('.atlas-cluster').forEach((el) => {
+      const c = clusterMap.get((el.dataset.clusterId ?? '') as AtlasClusterId);
+      if (c) {
+        el.style.left = `${c.x.toFixed(1)}px`;
+        el.style.top = `${c.y.toFixed(1)}px`;
+      }
+    });
+  }
+
+  private _updateClusterGlyphs(): void {
+    if (!this.currentLayout || this.currentLayout.mode !== 'world') return;
+    for (const cluster of this.currentLayout.clusters) {
+      const el = this.dom.atlasMarkerLayer.querySelector<HTMLElement>(
+        `.atlas-cluster[data-cluster-id="${cluster.id}"] .atlas-cluster-glyph`
+      );
+      if (!el || cluster.memberIds.length === 0) continue;
+      const memberId = cluster.memberIds[this.clusterCycleStep % cluster.memberIds.length]!;
+      const entry = this.entryMap.get(memberId);
+      if (entry) {
+        el.textContent = entry.emoji;
+      }
+    }
+  }
+
+  private _schedulePreviewClose(): void {
+    if (this.hoverCloseTimer !== null) {
+      window.clearTimeout(this.hoverCloseTimer);
+    }
+    this.hoverCloseTimer = window.setTimeout(() => {
+      this.hoverCloseTimer = null;
+      if (!this.previewPinnedByTap) {
+        this.hidePreview();
+      }
+    }, 180);
+  }
+
+  public hidePreview(): void {
+    if (this.hoverCloseTimer !== null) {
+      window.clearTimeout(this.hoverCloseTimer);
+      this.hoverCloseTimer = null;
+    }
+    this.previewTargetId = null;
+    this.previewPinnedByTap = false;
+    this.dom.atlasPreviewCard.classList.add('hidden');
+  }
+
+  private _showPinPreview(entry: AtlasCatalogEntry, pin: AtlasPlacedPin): void {
+    if (this.hoverCloseTimer !== null) {
+      window.clearTimeout(this.hoverCloseTimer);
+      this.hoverCloseTimer = null;
+    }
+    this.previewTargetId = entry.id;
+    const card = this.dom.atlasPreviewCard;
+    card.classList.remove('hidden', 'is-episode', 'is-diver');
+    card.classList.add(entry.kind === 'episode' ? 'is-episode' : 'is-diver');
+    card.textContent = '';
+
+    const top = document.createElement('div');
+    top.className = 'atlas-preview-top';
+    const badge = document.createElement('span');
+    badge.className = 'atlas-preview-badge';
+    badge.textContent = entry.kind === 'diver' ? 'Foraging Hero' : 'Deep-Sea Story';
+    const coords = document.createElement('span');
+    coords.className = 'atlas-preview-coords';
+    coords.textContent = formatGeoCoordinates(entry.lat, entry.lon);
+    top.append(badge, coords);
+
+    const title = document.createElement('div');
+    title.className = 'atlas-preview-title';
+    title.textContent = `${entry.emoji} ${entry.title}`;
+
+    const place = document.createElement('div');
+    place.className = 'atlas-preview-place';
+    place.textContent = `${entry.placeName} • ${entry.badge}`;
+
+    const desc = document.createElement('p');
+    desc.className = 'atlas-preview-desc';
+    desc.textContent = entry.description;
+
+    const footer = document.createElement('div');
+    footer.className = 'atlas-preview-footer';
+    const tag = document.createElement('span');
+    tag.className = 'atlas-preview-tag';
+    tag.textContent = entry.tag;
+    const cta = document.createElement('button');
+    cta.type = 'button';
+    cta.className = 'atlas-preview-cta';
+    cta.textContent = entry.kind === 'diver' ? 'Launch Dive →' : 'Watch Story →';
+    cta.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._launchEntry(entry);
+    });
+    footer.append(tag, cta);
+
+    card.append(top, title, place, desc, footer);
+    this._positionPreviewCard(pin.x, pin.y);
+  }
+
+  private _showClusterPreview(cluster: AtlasPlacedCluster): void {
+    if (this.hoverCloseTimer !== null) {
+      window.clearTimeout(this.hoverCloseTimer);
+      this.hoverCloseTimer = null;
+    }
+    this.previewTargetId = `cluster:${cluster.id}`;
+    const card = this.dom.atlasPreviewCard;
+    card.classList.remove('hidden', 'is-episode');
+    card.classList.add('is-diver');
+    card.textContent = '';
+
+    const top = document.createElement('div');
+    top.className = 'atlas-preview-top';
+    const badge = document.createElement('span');
+    badge.className = 'atlas-preview-badge';
+    badge.textContent = `${cluster.memberIds.length} Ocean Expeditions`;
+    const coords = document.createElement('span');
+    coords.className = 'atlas-preview-coords';
+    coords.textContent = formatGeoCoordinates(cluster.def.centerLat, cluster.def.centerLon);
+    top.append(badge, coords);
+
+    const title = document.createElement('div');
+    title.className = 'atlas-preview-title';
+    title.textContent = cluster.title;
+
+    const membersWrap = document.createElement('div');
+    membersWrap.className = 'atlas-preview-members';
+    for (const id of cluster.memberIds) {
+      const entry = this.entryMap.get(id);
+      if (!entry) continue;
+      const chip = document.createElement('span');
+      chip.className = 'atlas-member-chip';
+      chip.textContent = `${entry.emoji} ${entry.shortLabel}`;
+      membersWrap.appendChild(chip);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'atlas-preview-footer';
+    const tag = document.createElement('span');
+    tag.className = 'atlas-preview-tag';
+    tag.textContent = cluster.subtitle;
+    const cta = document.createElement('button');
+    cta.type = 'button';
+    cta.className = 'atlas-preview-cta';
+    cta.textContent = 'Zoom In →';
+    cta.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.zoomToCluster(cluster.id);
+    });
+    footer.append(tag, cta);
+
+    card.append(top, title, membersWrap, footer);
+    this._positionPreviewCard(cluster.x, cluster.y);
+  }
+
+  private _positionPreviewCard(anchorX: number, anchorY: number): void {
+    const wrapW = this.lastCssWidth || this.dom.atlasMapWrap.clientWidth || 800;
+    const wrapH = this.lastCssHeight || this.dom.atlasMapWrap.clientHeight || 400;
+    const card = this.dom.atlasPreviewCard;
+    const cardW = card.offsetWidth || 300;
+    const cardH = card.offsetHeight || 190;
+    const margin = 12;
+
+    // Place horizontally clear of the marker (right side if space, else left side)
+    let left = anchorX + 46;
+    if (left + cardW > wrapW - margin) {
+      left = anchorX - cardW - 46;
+    }
+    left = Math.max(margin, Math.min(wrapW - cardW - margin, left));
+
+    // If marker is near the bottom, bias card upward so it never occludes the hovered orb/pin
+    let top = anchorY > wrapH * 0.6 ? anchorY - cardH - 18 : anchorY - cardH * 0.5;
+    top = Math.max(margin, Math.min(wrapH - cardH - margin, top));
+
+    card.style.left = `${left.toFixed(1)}px`;
+    card.style.top = `${top.toFixed(1)}px`;
+  }
+
+  private _launchEntry(entry: AtlasCatalogEntry): void {
+    this.hidePreview();
+    if (entry.kind === 'diver' && entry.diverId) {
+      this.callbacks.onLaunchDiver(entry.diverId);
+    } else if (entry.kind === 'episode' && entry.episodeId) {
+      this.callbacks.onLaunchEpisode(entry.episodeId);
+    }
+  }
+
+  private _renderListFallback(): void {
+    const container = this.dom.atlasListView;
+    container.textContent = '';
+
+    const divers = this.entries.filter((e) => e.kind === 'diver');
+    const episodes = this.entries.filter((e) => e.kind === 'episode');
+
+    const renderSection = (heading: string, isEpisode: boolean, list: readonly AtlasCatalogEntry[]): void => {
+      const section = document.createElement('div');
+      const h = document.createElement('h3');
+      h.className = `atlas-list-section-title ${isEpisode ? 'is-episode' : ''}`;
+      h.textContent = heading;
+      section.appendChild(h);
+
+      const grid = document.createElement('div');
+      grid.className = 'atlas-list-grid';
+
+      for (const entry of list) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `exp-card ${isEpisode ? 'miracle-card' : 'hero-card'}`;
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+        const emblem = document.createElement('span');
+        emblem.className = 'card-emblem';
+        emblem.setAttribute('aria-hidden', 'true');
+        if (entry.kind === 'diver' && entry.diverId) {
+          emblem.innerHTML = diverSilhouetteSvg(entry.diverId, 'atlas-list-svg');
+        } else {
+          emblem.textContent = entry.emoji;
+        }
+        const pill = document.createElement('span');
+        pill.className = 'card-pill';
+        pill.textContent = entry.badge;
+        top.append(emblem, pill);
+
+        const title = document.createElement('strong');
+        title.className = 'card-title';
+        title.textContent = entry.title;
+
+        const desc = document.createElement('span');
+        desc.className = 'card-desc';
+        desc.textContent = entry.description;
+
+        const footer = document.createElement('div');
+        footer.className = 'card-footer';
+        const tag = document.createElement('span');
+        tag.className = 'card-tag';
+        tag.textContent = entry.placeName;
+        const launch = document.createElement('span');
+        launch.className = 'card-launch';
+        launch.textContent = isEpisode ? 'Watch →' : 'Launch Dive →';
+        footer.append(tag, launch);
+
+        card.append(top, title, desc, footer);
+        card.addEventListener('click', () => this._launchEntry(entry));
+        grid.appendChild(card);
+      }
+
+      section.appendChild(grid);
+      container.appendChild(section);
+    };
+
+    renderSection(`Foraging Heroes (${divers.length})`, false, divers);
+    renderSection(`Miracles from the Deep (${episodes.length})`, true, episodes);
   }
 }

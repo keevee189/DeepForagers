@@ -40,6 +40,16 @@ import {
   resolveReplayMode,
 } from '../ts/episodes.js';
 import {
+  ATLAS_CLUSTERS,
+  EQUAL_EARTH_BOUNDS,
+  FLAT_LAND_POLYGONS,
+  classifyAtlasCluster,
+  computeAtlasClusterLayout,
+  projectEqualEarth,
+  projectEqualEarthToScreen,
+  type AtlasPinInput,
+} from '../ts/atlasMap.js';
+import {
   EARTH_RADIUS_KM,
   LAND_POLYGONS,
   NEUTRAL_HOME_LOCATION,
@@ -4723,5 +4733,157 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const homeCoords = vec3ToLatLon(state.curVec);
     assert.ok(Math.abs(homeCoords.lat - NEUTRAL_HOME_LOCATION.lat) < 1e-6);
     assert.ok(Math.abs(homeCoords.lon - NEUTRAL_HOME_LOCATION.lon) < 1e-6);
+  });
+});
+
+describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy (ts/atlasMap.ts)', () => {
+  const buildAllAtlasPins = (): AtlasPinInput[] => [
+    ...DIVER_ORDER.map((id) => ({
+      id: `diver:${id}`,
+      kind: 'diver' as const,
+      lat: DIVER_SPECS[id].location.lat,
+      lon: DIVER_SPECS[id].location.lon,
+    })),
+    ...Object.values(EPISODE_CATALOG).map((ep) => ({
+      id: `episode:${ep.id}`,
+      kind: 'episode' as const,
+      lat: ep.location.lat,
+      lon: ep.location.lon,
+    })),
+  ];
+
+  it('projects Equal Earth coordinates monotonically, symmetrically, and within finite bounds', () => {
+    const eq0 = projectEqualEarth(0, 0);
+    assert.ok(Math.abs(eq0.x) < 1e-9 && Math.abs(eq0.y) < 1e-9);
+
+    const north = projectEqualEarth(60, 0);
+    const south = projectEqualEarth(-60, 0);
+    assert.ok(north.y < 0 && south.y > 0, 'North should map to negative canvas y and South to positive y');
+    assert.ok(Math.abs(north.y + south.y) < 1e-9, 'Equal Earth latitude projection must be symmetric');
+
+    const west = projectEqualEarth(30, -90);
+    const east = projectEqualEarth(30, 90);
+    assert.ok(west.x < 0 && east.x > 0);
+    assert.ok(Math.abs(west.x + east.x) < 1e-9, 'Equal Earth longitude projection must be symmetric');
+
+    // Monotonicity across longitudes and latitudes
+    for (let lon = -180; lon < 180; lon += 30) {
+      assert.ok(projectEqualEarth(0, lon + 30).x > projectEqualEarth(0, lon).x);
+    }
+    for (let lat = -90; lat < 90; lat += 15) {
+      assert.ok(projectEqualEarth(lat + 15, 0).y < projectEqualEarth(lat, 0).y);
+    }
+
+    // All projected coordinates stay within EQUAL_EARTH_BOUNDS
+    for (let lat = -90; lat <= 90; lat += 30) {
+      for (let lon = -180; lon <= 180; lon += 45) {
+        const pt = projectEqualEarth(lat, lon);
+        assert.ok(Math.abs(pt.x) <= EQUAL_EARTH_BOUNDS.maxX + 1e-6);
+        assert.ok(Math.abs(pt.y) <= EQUAL_EARTH_BOUNDS.maxY + 1e-6);
+      }
+    }
+
+    const screen = projectEqualEarthToScreen(0, 0, {
+      width: 1000,
+      height: 500,
+      centerLat: 0,
+      centerLon: 0,
+      zoom: 1,
+    });
+    assert.ok(Math.abs(screen.x - 500) < 1e-6 && Math.abs(screen.y - 250) < 1e-6);
+  });
+
+  it('splits antimeridian-crossing Antarctica cleanly in FLAT_LAND_POLYGONS with zero cross-map chords', () => {
+    assert.equal(FLAT_LAND_POLYGONS.length, LAND_POLYGONS.length);
+    for (const poly of FLAT_LAND_POLYGONS) {
+      assert.ok(poly.points.length >= 4);
+      const first = poly.points[0]!;
+      const last = poly.points[poly.points.length - 1]!;
+      assert.deepEqual(first, last, 'Flat landmass polygon must remain closed');
+      for (let i = 0; i < poly.points.length - 1; i++) {
+        const dLon = Math.abs(poly.points[i + 1]![0] - poly.points[i]![0]);
+        assert.ok(
+          dLon <= 180,
+          `Adjacent flat polygon vertices must never jump > 180° (got ${dLon}°)`
+        );
+      }
+    }
+  });
+
+  it('maintains 100% cluster membership parity across all 5 divers and 9 episodes (4 standalone + 7 + 3)', () => {
+    const allPins = buildAllAtlasPins();
+    assert.equal(allPins.length, 14);
+
+    const world = computeAtlasClusterLayout(
+      allPins,
+      { width: 1080, height: 520, centerLat: 0, centerLon: 0, zoom: 1 },
+      null
+    );
+    assert.equal(world.mode, 'world');
+    assert.equal(world.pins.length, 4, 'World view should have 4 standalone markers');
+    assert.equal(world.clusters.length, 2, 'World view should have 2 regional Antarctic clusters');
+
+    const pen = world.clusters.find((c) => c.id === 'peninsula_scotia');
+    const ross = world.clusters.find((c) => c.id === 'ross_sea');
+    assert.ok(pen && ross);
+    assert.equal(pen.memberIds.length, 7);
+    assert.equal(ross.memberIds.length, 3);
+
+    const accounted = new Set<string>([
+      ...world.pins.map((p) => p.id),
+      ...pen.memberIds,
+      ...ross.memberIds,
+    ]);
+    assert.equal(accounted.size, allPins.length);
+    for (const pin of allPins) {
+      assert.ok(accounted.has(pin.id), `Missing ${pin.id} from World Atlas layout`);
+    }
+
+    assert.equal(classifyAtlasCluster(DIVER_SPECS.narwhal.location.lat, DIVER_SPECS.narwhal.location.lon), null);
+    assert.equal(classifyAtlasCluster(DIVER_SPECS.weddell.location.lat, DIVER_SPECS.weddell.location.lon), 'ross_sea');
+    assert.equal(classifyAtlasCluster(DIVER_SPECS.whale.location.lat, DIVER_SPECS.whale.location.lon), 'peninsula_scotia');
+  });
+
+  it('auto-spiderfies co-located regional pins with deterministic >= 48 px clearance', () => {
+    const allPins = buildAllAtlasPins();
+
+    for (const clusterId of ['peninsula_scotia', 'ross_sea'] as const) {
+      const def = ATLAS_CLUSTERS[clusterId];
+      const layout = computeAtlasClusterLayout(
+        allPins,
+        {
+          width: 1080,
+          height: 520,
+          centerLat: def.zoomLat,
+          centerLon: def.zoomLon,
+          zoom: def.targetZoom,
+        },
+        clusterId,
+        52
+      );
+      assert.equal(layout.mode, 'cluster');
+      assert.equal(layout.clusters.length, 0);
+      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : 3);
+
+      for (let i = 0; i < layout.pins.length; i++) {
+        for (let j = i + 1; j < layout.pins.length; j++) {
+          const a = layout.pins[i]!;
+          const b = layout.pins[j]!;
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          assert.ok(
+            dist >= 48,
+            `Expected >= 48 px clearance in ${clusterId} between ${a.id} and ${b.id}, got ${dist.toFixed(1)} px`
+          );
+        }
+      }
+
+      if (clusterId === 'ross_sea') {
+        const weddell = layout.pins.find((p) => p.id === 'diver:weddell');
+        const brinicle = layout.pins.find((p) => p.id === 'episode:brinicle');
+        assert.ok(weddell && brinicle);
+        assert.equal(weddell.spiderfied, true, 'Weddell Seal at McMurdo must spiderfy away from Brinicle');
+        assert.equal(brinicle.spiderfied, true, 'Antarctic Brinicle at McMurdo must spiderfy away from Weddell Seal');
+      }
+    }
   });
 });
