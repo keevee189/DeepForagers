@@ -4985,7 +4985,7 @@ export function stepSwordfishBulletTimeEpisode(
   return { chapterChanged, chapter: newChapter, diveEvent, coldEyeEvent, bulletEvent, lockEvent, slashEvent, gulpEvent, completed: ep.completed };
 }
 
-/** Canonical list of all 144 Rare Episode spotlight feature keys (12 per episode, 3 per chapter). */
+/** Canonical list of Rare Episode spotlight feature keys (12 per episode, 3 per chapter). */
 export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
   RareEpisodeId,
   readonly EpisodeSpotlightFeatureKey[]

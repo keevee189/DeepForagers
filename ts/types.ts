@@ -106,48 +106,47 @@ export type NarrationCueId =
   | 'return_penguin'
   | 'return_sleep';
 
+export type EpisodeFeatureId =
+  | 'brinicle_chimney'
+  | 'black_smoker'
+  | 'whalefall_reef'
+  | 'dvm_layer'
+  | 'bubble_net_pod'
+  | 'orca_wave_pod'
+  | 'orca_wave_seal'
+  | 'orca_wave_crest'
+  | 'orca_wave_floe'
+  | 'brine_halocline'
+  | 'brine_eel'
+  | 'brine_mussels'
+  | 'brine_seep'
+  | 'brine_predator'
+  | 'barreleye_dome'
+  | 'barreleye_eyes'
+  | 'barreleye_siphonophore'
+  | 'barreleye_prey'
+  | 'thresher_tail'
+  | 'thresher_cavitation'
+  | 'thresher_pectorals'
+  | 'thresher_baitball'
+  | 'bluewhale_pouch'
+  | 'bluewhale_baleen'
+  | 'bluewhale_krill'
+  | 'bluewhale_heart'
+  | 'iguana_body'
+  | 'iguana_claws'
+  | 'iguana_salt_gland'
+  | 'iguana_algae'
+  | 'swordfish_heater'
+  | 'swordfish_eye'
+  | 'swordfish_bill'
+  | 'swordfish_squid';
+
 export type HoveredTarget =
   | { kind: 'hero' }
   | { kind: 'prey' }
   | { kind: 'creature'; creatureId: string }
-  | {
-      kind: 'episode_feature';
-      featureId:
-        | 'brinicle_chimney'
-        | 'black_smoker'
-        | 'whalefall_reef'
-        | 'dvm_layer'
-        | 'bubble_net_pod'
-        | 'orca_wave_pod'
-        | 'orca_wave_seal'
-        | 'orca_wave_crest'
-        | 'orca_wave_floe'
-        | 'brine_halocline'
-        | 'brine_eel'
-        | 'brine_mussels'
-        | 'brine_seep'
-        | 'brine_predator'
-        | 'barreleye_dome'
-        | 'barreleye_eyes'
-        | 'barreleye_siphonophore'
-        | 'barreleye_prey'
-        | 'thresher_tail'
-        | 'thresher_cavitation'
-        | 'thresher_pectorals'
-        | 'thresher_baitball'
-        | 'bluewhale_pouch'
-        | 'bluewhale_baleen'
-        | 'bluewhale_krill'
-        | 'bluewhale_heart'
-        | 'iguana_body'
-        | 'iguana_claws'
-        | 'iguana_salt_gland'
-        | 'iguana_algae'
-        | 'swordfish_heater'
-        | 'swordfish_eye'
-        | 'swordfish_bill'
-        | 'swordfish_squid';
-    };
+  | { kind: 'episode_feature'; featureId: EpisodeFeatureId };
 
 export type RareEpisodeId =
   | 'brinicle'

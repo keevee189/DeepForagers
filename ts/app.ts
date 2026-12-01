@@ -29,18 +29,6 @@ import {
 } from './narrator.js';
 import {
   EPISODE_CATALOG,
-  createBarreleyeState,
-  createBlueWhaleGulpState,
-  createBrinePoolState,
-  createBrinicleEpisodeState,
-  createBubbleNetEpisodeState,
-  createDvmEpisodeState,
-  createHydrothermalEpisodeState,
-  createIguanaColdDiveState,
-  createSwordfishBulletTimeState,
-  createOrcaWaveWashEpisodeState,
-  createThresherWhipState,
-  createWhaleFallEpisodeState,
   getEpisodeFeatureFact,
   resolveReplayMode,
 } from './episodes.js';
@@ -68,6 +56,7 @@ import {
 import { shouldReloadForBuildVersion } from './pwa.js';
 import {
   addPopup,
+  createEpisodeTripState,
   createSimRuntime,
   emitSparkles,
   getDiverPhaseStepIndex,
@@ -1494,29 +1483,27 @@ export class DeepForagersApp {
     this._markDirty(true);
   }
 
-  /** Initializes a dedicated 4-chapter Rare Ocean Episode (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, `bubble_net`, or `orca_wave_wash`). */
+  /** Initializes a dedicated 4-chapter Rare Ocean Episode using the shared `createEpisodeTripState` factory. */
   private _startEpisodeTrip(episodeId: RareEpisodeId, isSurprise = false): void {
     this._clearBrandCompleteGlow();
-    const s = this.state;
     this.clickTrail.clear();
     resetSimRuntime(this.simRuntime, this.tripNumber);
     this.heroInspectLatched = false;
     this.pausedByHeroHover = false;
-    s.heroInspectZoom = 1;
-    const diver: DiverSpecies =
-      episodeId === 'brinicle' || episodeId === 'orca_wave_wash'
-        ? 'weddell'
-        : episodeId === 'bubble_net'
-          ? 'whale'
-          : episodeId === 'dvm'
-            ? this.selectedDiver
-            : this.selectedDiver === 'whale' || this.selectedDiver === 'seal'
-              ? this.selectedDiver
-              : 'seal';
 
-    this.selectedDiver = diver;
-    s.diver = diver;
-    this._applyDiverUI(diver);
+    const anchorX = Math.max(260, this.renderer.width * 0.56);
+    const creatures = this._spawnEpisodeWildlife(episodeId, anchorX);
+    const fresh = createEpisodeTripState(episodeId, this.selectedDiver, {
+      viewportWidth: this.renderer.width,
+      pxPerMeter: this.state.pxPerMeter,
+      xrayMode: this.state.xrayMode,
+      creatures,
+      rng: Math.random,
+    });
+    Object.assign(this.state, fresh);
+
+    this.selectedDiver = this.state.diver;
+    this._applyDiverUI(this.state.diver);
     this._syncTopSwitcher(episodeId);
     this._syncGlobeCanvasSize();
     flyGeoGlobeTo(this.geoGlobe, `episode:${episodeId}`, EPISODE_CATALOG[episodeId].location, {
@@ -1527,405 +1514,36 @@ export class DeepForagersApp {
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
     this.episodeBoundaryHoldSec = 0;
-    s.hoveredTarget = null;
     this.canvas.classList.remove('can-click');
 
-    s.foragingStops = [];
-    s.bathymetry = null;
-    s.currentStopIndex = 0;
-    s.caughtPreyThisTrip = [];
-    s.repositionWaypoint = null;
-    s.isSleepDive = false;
-    s.sleepDepth = 0;
-    s.prey = null;
-    s.triggeredMilestones = new Set();
-    s.spottedThisTrip = new Set();
-    s.diveElapsedMinutes = 0;
-    s.sonarWaves = [];
-    s.particles = [];
-    s.popups = [];
-    s.activeSpotlight = null;
-    s.penguinLeopardDodge = null;
-    s.cameraX = 0;
-    s.phase = 'DESCENDING';
-    s.phaseTimer = 0;
-
-    const anchorX = Math.max(260, this.renderer.width * 0.56);
-
-    if (episodeId === 'brinicle') {
-      s.seafloorDepth = 85;
-      s.targetDepth = 85;
-      s.maxDepthReached = 85;
-      s.episode = createBrinicleEpisodeState(anchorX, 85);
-      s.diveTraceDepths = [6];
-      s.cameraDepth = 36;
-      s.whale = {
-        x: anchorX - 185,
-        depth: 10,
-        angle: 0.22,
-        facing: 1,
-        scale: 0.94,
-        swimFreq: 3.4,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        spleenContraction: 0,
-        trillGlow: 0,
-        tuskPulse: 0,
-        lungVolume: 0.48,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 96,
-        bpm: 48,
-      };
-      s.creatures = this._spawnEpisodeWildlife('brinicle', anchorX);
-      s.sonarLabel = 'Ice Vision';
-      this.audio.playSplash();
-    } else if (episodeId === 'whalefall') {
-      s.seafloorDepth = 2200;
-      s.targetDepth = 2200;
-      s.maxDepthReached = 2200;
-      s.episode = createWhaleFallEpisodeState(anchorX, 2200);
-      s.diveTraceDepths = [6];
-      s.cameraDepth = 12;
-      s.whale = {
-        x: anchorX - 240,
-        depth: 18,
-        angle: 0.05,
-        facing: 1,
-        scale: 1.02,
-        swimFreq: 2.2,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0.1,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.9,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 96,
-        bpm: 48,
-      };
-      s.creatures = this._spawnEpisodeWildlife('whalefall', anchorX);
-      s.sonarLabel = 'Pod Vigil';
-      this.audio.playSplash();
-    } else if (episodeId === 'dvm') {
-      s.seafloorDepth = null;
-      s.targetDepth = 580;
-      s.maxDepthReached = 580;
-      s.episode = createDvmEpisodeState(anchorX);
-      s.diveTraceDepths = [540];
-      s.cameraDepth = 535;
-      s.whale = {
-        x: -320,
-        depth: 585,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS[diver].baseScale,
-        swimFreq: diver === 'whale' ? 2.6 : 3.4,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: diver === 'whale' ? 0.5 : 0,
-        vasoconstriction: diver === 'seal' || diver === 'weddell' ? 0.65 : 0,
-        whiskerGlow: diver === 'seal' || diver === 'weddell' ? 0.5 : 0,
-        spleenContraction: diver === 'weddell' ? 0.6 : 0,
-        trillGlow: 0,
-        tuskPulse: 0,
-        lungVolume: 0.24,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 88,
-        bpm: DIVER_SPECS[diver].computeTargetBpm(540),
-      };
-      s.creatures = this._spawnEpisodeWildlife('dvm', anchorX);
-      s.sonarLabel = 'Polar Dusk (20:30)';
-      this.audio.playMineralShimmer();
-    } else if (episodeId === 'bubble_net') {
-      s.seafloorDepth = null;
-      s.targetDepth = 55;
-      s.maxDepthReached = 55;
-      s.episode = createBubbleNetEpisodeState(anchorX);
-      s.diveTraceDepths = [18];
-      s.cameraDepth = 24;
-      s.whale = {
-        x: -360,
-        depth: 8,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS.whale.baseScale,
-        swimFreq: 2.4,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0.1,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.92,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 96,
-        bpm: DIVER_SPECS.whale.computeTargetBpm(8),
-      };
-      s.creatures = this._spawnEpisodeWildlife('bubble_net', anchorX);
-      s.sonarLabel = 'Spiral Approach • 8 m';
-      this.audio.playBubbleNetChorus();
-    } else if (episodeId === 'orca_wave_wash') {
-      s.seafloorDepth = null;
-      s.targetDepth = 15;
-      s.maxDepthReached = 15;
-      s.episode = createOrcaWaveWashEpisodeState(anchorX, Math.random, this.renderer.width);
-      s.diveTraceDepths = [1];
-      s.cameraDepth = 0;
-      s.whale = {
-        x: -360,
-        depth: 2,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS.weddell.baseScale,
-        swimFreq: 2.6,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.92,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 96,
-        bpm: DIVER_SPECS.weddell.computeTargetBpm(2),
-      };
-      s.creatures = this._spawnEpisodeWildlife('orca_wave_wash', anchorX);
-      s.sonarLabel = 'Pack-Ice Scout • Spy-Hop';
-      this.audio.playOrcaCall();
-    } else if (episodeId === 'brine_pool') {
-      s.seafloorDepth = 1806;
-      s.targetDepth = 1800;
-      s.maxDepthReached = 1800;
-      s.episode = createBrinePoolState(anchorX, 1806);
-      s.diveTraceDepths = [1790, 1800];
-      s.cameraDepth = 1794;
-      s.whale = {
-        x: -360,
-        depth: 1800,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS[diver].baseScale,
-        swimFreq: 1.6,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.25,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 88,
-        bpm: DIVER_SPECS[diver].computeTargetBpm(1800),
-      };
-      s.creatures = this._spawnEpisodeWildlife('brine_pool', anchorX);
-      s.sonarLabel = '165 PSU Halocline • 1,800 m';
-      this.audio.playBrineSeep();
-    } else if (episodeId === 'barreleye_thief') {
-      s.seafloorDepth = null;
-      s.targetDepth = 700;
-      s.maxDepthReached = 700;
-      s.episode = createBarreleyeState(anchorX, 700);
-      s.diveTraceDepths = [666, 720];
-      s.cameraDepth = 700;
-      s.whale = {
-        x: -360,
-        depth: 700,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS[diver].baseScale,
-        swimFreq: 1.4,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.4,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 92,
-        bpm: DIVER_SPECS[diver].computeTargetBpm(700),
-      };
-      s.creatures = this._spawnEpisodeWildlife('barreleye_thief', anchorX);
-      s.sonarLabel = '475 nm Skylight • 90° Up';
-      this.audio.playTwilightShimmer();
-    } else if (episodeId === 'thresher_whip') {
-      s.seafloorDepth = null;
-      s.targetDepth = 25;
-      s.maxDepthReached = 25;
-      s.episode = createThresherWhipState(anchorX, 22);
-      s.diveTraceDepths = [18, 25];
-      s.cameraDepth = 22;
-      s.whale = {
-        x: -360,
-        depth: 22,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS[diver].baseScale,
-        swimFreq: 1.6,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.92,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 96,
-        bpm: DIVER_SPECS[diver].computeTargetBpm(22),
-      };
-      s.creatures = this._spawnEpisodeWildlife('thresher_whip', anchorX);
-      s.sonarLabel = 'Herding Baitball • 22 m';
-    } else if (episodeId === 'blue_whale_gulp') {
-      s.seafloorDepth = null;
-      s.targetDepth = 140;
-      s.maxDepthReached = 140;
-      s.episode = createBlueWhaleGulpState(anchorX);
-      s.diveTraceDepths = [104, 140];
-      s.cameraDepth = 132;
-      s.whale = {
-        x: -360,
-        depth: 104,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS[diver].baseScale,
-        swimFreq: 1.2,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.9,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 96,
-        bpm: DIVER_SPECS[diver].computeTargetBpm(104),
-      };
-      s.creatures = this._spawnEpisodeWildlife('blue_whale_gulp', anchorX);
-      s.sonarLabel = 'A 25 m Shadow Arrives';
-    } else if (episodeId === 'iguana_cold_dive') {
-      s.seafloorDepth = null;
-      s.targetDepth = 5;
-      s.maxDepthReached = 5;
-      s.episode = createIguanaColdDiveState(anchorX, this.renderer.width);
-      s.diveTraceDepths = [0, 4];
-      s.cameraDepth = 0;
-      s.whale = {
-        x: -360,
-        depth: 0,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS[diver].baseScale,
-        swimFreq: 2.2,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.9,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 96,
-        bpm: s.episode.heartBpm,
-      };
-      s.creatures = this._spawnEpisodeWildlife('iguana_cold_dive', anchorX);
-      s.sonarLabel = 'Charging Up on Black Lava';
-    } else if (episodeId === 'swordfish_bullet_time') {
-      s.seafloorDepth = null;
-      s.targetDepth = 500;
-      s.maxDepthReached = 500;
-      s.episode = createSwordfishBulletTimeState(anchorX, this.renderer.width);
-      s.diveTraceDepths = [0, 500];
-      s.cameraDepth = 0;
-      s.whale = {
-        x: -360,
-        depth: 0,
-        angle: 0,
-        facing: 1,
-        scale: DIVER_SPECS[diver].baseScale,
-        swimFreq: 2.2,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: 0,
-        vasoconstriction: 0,
-        whiskerGlow: 0,
-        lungVolume: 0.9,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 96,
-        bpm: 60,
-      };
-      s.creatures = this._spawnEpisodeWildlife('swordfish_bullet_time', anchorX);
-      s.sonarLabel = 'Sunrise at the Surface';
-    } else {
-      s.seafloorDepth = 2400;
-      s.targetDepth = 2400;
-      s.maxDepthReached = 2400;
-      s.episode = createHydrothermalEpisodeState(anchorX, 2400);
-      s.diveTraceDepths = [1800, 2240];
-      s.cameraDepth = 2320;
-      s.whale = {
-        x: anchorX - 245,
-        depth: 2240,
-        angle: 0.55,
-        facing: 1,
-        scale: DIVER_SPECS[diver].baseScale,
-        swimFreq: diver === 'seal' ? 3.8 : 3.2,
-        swimPhase: 0,
-        glideFactor: 0,
-        flukeEffortPct: 100,
-        jawOpen: 0,
-        upsideDown: false,
-        spermacetiCool: diver === 'whale' ? 0.9 : 0,
-        vasoconstriction: diver === 'seal' ? 0.95 : 0,
-        whiskerGlow: diver === 'seal' ? 0.7 : 0,
-        lungVolume: 0.14,
-        heartPhase: 0,
-        sonarFlash: 0,
-        oxygen: 78,
-        bpm: diver === 'seal' ? 9 : 14,
-      };
-      s.creatures = this._spawnEpisodeWildlife('hydrothermal', anchorX);
-      s.sonarLabel = 'No Boil (241 atm)';
-      this.audio.playVentRumble();
+    switch (episodeId) {
+      case 'brinicle':
+      case 'whalefall':
+        this.audio.playSplash();
+        break;
+      case 'dvm':
+        this.audio.playMineralShimmer();
+        break;
+      case 'bubble_net':
+        this.audio.playBubbleNetChorus();
+        break;
+      case 'orca_wave_wash':
+        this.audio.playOrcaCall();
+        break;
+      case 'brine_pool':
+        this.audio.playBrineSeep();
+        break;
+      case 'barreleye_thief':
+        this.audio.playTwilightShimmer();
+        break;
+      case 'hydrothermal':
+        this.audio.playVentRumble();
+        break;
+      case 'thresher_whip':
+      case 'blue_whale_gulp':
+      case 'iguana_cold_dive':
+      case 'swordfish_bullet_time':
+        break;
     }
 
     if (isSurprise) {

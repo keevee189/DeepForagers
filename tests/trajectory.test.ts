@@ -15,7 +15,7 @@ import {
   pickRandomTrip,
 } from '../ts/data.js';
 import { DIVER_ORDER, DIVER_SPECS } from '../ts/divers.js';
-import { computeDiveProgress } from '../ts/episodes.js';
+import { EPISODE_CATALOG, computeDiveProgress } from '../ts/episodes.js';
 import {
   createDiveTripState,
   createEpisodeTripState,
@@ -169,7 +169,7 @@ function runDiveTrajectory(
 }
 
 describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
-  it('completes all 5 divers x all 3 modes cleanly at 60 FPS (dt=1/60) and 2x step (dt=0.05) with zero teleports or floor penetrations', () => {
+  it('completes all divers x all 3 modes cleanly at 60 FPS (dt=1/60) and 2x step (dt=0.05) with zero teleports or floor penetrations', () => {
     const modes: ReadonlyArray<'typical' | 'deep' | 'sleep'> = ['typical', 'deep', 'sleep'];
     const dts = [1 / 60, 0.05] as const;
 
@@ -298,21 +298,8 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
     }
   });
 
-  it('completes all 12 Rare Ocean Episodes end-to-end with ordered chapter announcements', () => {
-    const episodes: ReadonlyArray<RareEpisodeId> = [
-      'brinicle',
-      'hydrothermal',
-      'whalefall',
-      'dvm',
-      'bubble_net',
-      'orca_wave_wash',
-      'brine_pool',
-      'barreleye_thief',
-      'thresher_whip',
-      'blue_whale_gulp',
-      'iguana_cold_dive',
-      'swordfish_bullet_time',
-    ];
+  it('completes all Rare Ocean Episodes end-to-end with ordered chapter announcements', () => {
+    const episodes = Object.keys(EPISODE_CATALOG) as RareEpisodeId[];
 
     for (const epId of episodes) {
       const rng = createSeededRng(700 + epId.length);

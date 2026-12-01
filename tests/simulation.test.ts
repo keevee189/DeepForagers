@@ -1789,7 +1789,7 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
     }
   });
 
-  it('computes clamped 0..100% episode progress and ordered chapter ticks across all 6 episodes', () => {
+  it('computes clamped 0..100% episode progress and ordered chapter ticks across all episodes', () => {
     const cases = [
       { create: createBrinicleEpisodeState(500, 85), expectedTicks: [21.95, 53.66, 75.61] },
       { create: createHydrothermalEpisodeState(900, 2400), expectedTicks: [19.05, 45.24, 76.19] },
@@ -5074,7 +5074,7 @@ describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
 });
 
 describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMap.ts)', () => {
-  it('defines valid location coordinates and targetZoom across all 5 divers and 12 episodes', () => {
+  it('defines valid location coordinates and targetZoom across all divers and episodes', () => {
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
@@ -5322,7 +5322,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
-  it('maintains 100% cluster membership parity across all 5 divers and 12 episodes (3 standalone + 7 + 3 + 2 + 2)', () => {
+  it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
     assert.equal(allPins.length, 17);
 
@@ -5407,14 +5407,14 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 });
 
 describe('Idea 11: Rare Episode Chapter Jumper', () => {
-  it('computes canonical chapter start timestamps and M:SS formatting across all 12 episodes', () => {
+  it('computes canonical chapter start timestamps and M:SS formatting across all episodes', () => {
     assert.equal(formatEpisodeTimestamp(0), '0:00');
     assert.equal(formatEpisodeTimestamp(9), '0:09');
     assert.equal(formatEpisodeTimestamp(60), '1:00');
     assert.equal(formatEpisodeTimestamp(72), '1:12');
 
     const episodeIds = Object.keys(EPISODE_CATALOG) as (keyof typeof EPISODE_CATALOG)[];
-    assert.equal(episodeIds.length, 12);
+    assert.ok(episodeIds.length > 0);
     for (const id of episodeIds) {
       const [b0, b1, b2] = EPISODE_CATALOG[id].chapterBoundariesSec;
       assert.equal(getEpisodeChapterStartSec(id, 0), 0);
@@ -5426,17 +5426,7 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
 
   it('deterministically seeks forward and backward across episode chapters without state drift', () => {
     const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.35 };
-    const episodes = [
-      'brinicle',
-      'whalefall',
-      'bubble_net',
-      'orca_wave_wash',
-      'brine_pool',
-      'thresher_whip',
-      'blue_whale_gulp',
-      'iguana_cold_dive',
-      'swordfish_bullet_time',
-    ] as const;
+    const episodes = Object.keys(EPISODE_CATALOG) as (keyof typeof EPISODE_CATALOG)[];
 
     for (const epId of episodes) {
       const state = createEpisodeTripState(epId, 'seal', {
@@ -5445,6 +5435,18 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
         xrayMode: true,
         rng: env.rng,
       });
+      const initialSnapshot = {
+        diver: state.diver,
+        seafloorDepth: state.seafloorDepth,
+        targetDepth: state.targetDepth,
+        maxDepthReached: state.maxDepthReached,
+        sonarLabel: state.sonarLabel,
+        heroX: state.whale.x,
+        heroDepth: state.whale.depth,
+        heroLungVolume: state.whale.lungVolume,
+        heroOxygen: state.whale.oxygen,
+        heroBpm: state.whale.bpm,
+      };
       const runtime = createSimRuntime(1, env.rng);
 
       // Jump forward to Ch 3 (index 2) and Ch 4 (index 3)
@@ -5474,7 +5476,41 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
       assert.equal(state.episode.completed, false);
       assert.equal(state.phase, 'DESCENDING');
       assert.ok(backEvents.some((ev) => ev.kind === 'announce_episode_chapter' && ev.chapter === 0));
+
+      // Verify chapter-0 seek preserves canonical setup fields identically
+      assert.equal(state.diver, initialSnapshot.diver, `${epId}: diver`);
+      assert.equal(state.seafloorDepth, initialSnapshot.seafloorDepth, `${epId}: seafloorDepth`);
+      assert.equal(state.targetDepth, initialSnapshot.targetDepth, `${epId}: targetDepth`);
+      assert.equal(state.maxDepthReached, initialSnapshot.maxDepthReached, `${epId}: maxDepthReached`);
+      assert.equal(state.sonarLabel, initialSnapshot.sonarLabel, `${epId}: sonarLabel`);
+      assert.equal(state.whale.x, initialSnapshot.heroX, `${epId}: hero.x`);
+      assert.equal(state.whale.depth, initialSnapshot.heroDepth, `${epId}: hero.depth`);
+      assert.equal(state.whale.lungVolume, initialSnapshot.heroLungVolume, `${epId}: hero.lungVolume`);
+      assert.equal(state.whale.oxygen, initialSnapshot.heroOxygen, `${epId}: hero.oxygen`);
+      assert.equal(state.whale.bpm, initialSnapshot.heroBpm, `${epId}: hero.bpm`);
     }
+
+    // Regression checks for previously drifted episode setup fields
+    const brine = createEpisodeTripState('brine_pool', 'seal', { viewportWidth: 1280 });
+    assert.equal(brine.seafloorDepth, 1806);
+    assert.equal(brine.targetDepth, 1800);
+    assert.equal(brine.whale.depth, 1800);
+    assert.equal(brine.whale.x, -360);
+    assert.equal(brine.whale.lungVolume, 0.25);
+    assert.equal(brine.whale.oxygen, 88);
+
+    const barreleye = createEpisodeTripState('barreleye_thief', 'seal', { viewportWidth: 1280 });
+    assert.equal(barreleye.whale.lungVolume, 0.4);
+    assert.equal(barreleye.whale.oxygen, 92);
+
+    const iguana = createEpisodeTripState('iguana_cold_dive', 'seal', { viewportWidth: 1280 });
+    assert.equal(iguana.episode?.kind, 'iguana_cold_dive');
+    if (iguana.episode?.kind === 'iguana_cold_dive') {
+      assert.equal(iguana.whale.bpm, iguana.episode.heartBpm);
+    }
+
+    const swordfish = createEpisodeTripState('swordfish_bullet_time', 'seal', { viewportWidth: 1280 });
+    assert.equal(swordfish.whale.bpm, 60);
   });
 
   it('preserves orca_wave_wash outcome, re-arms spotlights, and resets brinicle frozen creatures on backward seek', () => {
@@ -5534,7 +5570,7 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
     assert.equal(brinicleState.triggeredMilestones.size, 0);
   });
 
-  it('seeks forward and backward across all 4 dive steps for all 5 Hero Foragers (foraging & sleep)', () => {
+  it('seeks forward and backward across all 4 dive steps for all Hero Foragers (foraging & sleep)', () => {
     const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.42 };
     const divers = ['whale', 'seal', 'weddell', 'narwhal', 'penguin'] as const;
 
