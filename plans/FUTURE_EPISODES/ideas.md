@@ -48,6 +48,30 @@ This document stores curated future episode ideas designed to plug directly into
   - **Phenomenon & Physics**: A lead dolphin beats its fluke along shallow carbonate mud to raise a circular turbidity curtain; trapped mullet leap *above* the waterline over the silt wall straight into the waiting pod's mouths.
   - **Visual Hook**: Bright sunlit turquoise shallows, billowing golden-white silt curtain, and synchronized silver mullet arcs above the surface.
 
+### Eastern Hemisphere & Euro-African Atlantic Expansion (Map Gap Fillers) · `[Backlog]`
+
+*Curated to light up the currently empty **Indian Ocean**, **Euro-African Atlantic**, and **Australian / Coral Sea** regions on the Expedition Atlas with genuinely distinct marine physics:*
+
+- **Cape Gannet & The Sardine Run — "The 100 km/h Plunge-Dive"** *(Wild Coast, South Africa • `31.6°S, 29.6°E` • Indian Ocean / Agulhas Current • Episode)*
+  - **Phenomenon & Physics**: A cold coastal upwelling corridor inside the warm Agulhas Current funnels billions of sardines along South Africa's coast; Cape gannets fold their wings into streamlined darts, plunge into the sea at `~100 km/h`, and absorb impact via **inflatable cranial & chest air-sac shock absorbers** before wing-propelling underwater.
+  - **Visual Hook**: Dramatic sky-to-sea split-frame plunge streams, bubble-trail cones, and **X-Ray (`X`)** highlighting the inflatable impact-cushioning air sacs (keeping the focus on air-to-water biomechanics rather than repeating Thresher Shark's baitball alone).
+
+- **Marbled Electric Ray (*Torpedo marmorata*) — "The 200-Volt Living Battery"** *(Mediterranean / Azores • `37.5°N, 15.2°E` • Euro-African Atlantic • Episode)*
+  - **Phenomenon & Physics**: Paired kidney-shaped electrogenic organs stack thousands of modified muscle cells (**electrocytes**) in series like biological batteries, discharging up to `~200 V` pulses to stun prey from beneath a camouflaged seafloor sand cloak.
+  - **Visual Hook**: Subtle sand-floor ambush bursting into crisp concentric bioelectric field arcs, with **X-Ray (`X`)** revealing the stacked electrocyte columns and voltage discharge wavefronts.
+
+- **Giant Australian Cuttlefish (*Sepia apama*) — "The Living Hypnotic Billboard"** *(Spencer Gulf / Whyalla, South Australia • `33.0°S, 137.7°E` • Australia • Episode)*
+  - **Phenomenon & Physics**: Brain-wired **chromatophore + iridophore** skin layers fire rolling high-contrast "passing-cloud" strobe waves in milliseconds to mesmerize crab prey, while an internal porous **cuttlebone** pumps ions to trade seawater for gas across microscopic aragonite chambers for effortless neutral buoyancy.
+  - **Visual Hook**: Hovering reef-and-kelp silhouette pulsing with mesmerizing neon light bands, plus **X-Ray (`X`)** showing neural pigment firing and the gas-chamber cuttlebone buoyancy engine.
+
+- **Peacock Mantis Shrimp (*Odontodactylus scyllarus*) — "The Crossbow Cavitation Boxer"** *(Great Barrier Reef, Australia • `18.3°S, 147.7°E` • Coral Sea • Episode)*
+  - **Phenomenon & Physics**: A spring-loaded **exoskeleton saddle-latch** stores elastic energy and unleashes a raptorial club at `23 m/s` (`~10,400 g`), collapsing a superheated cavitation bubble (`~4,700°C`) with a microsecond **sonoluminescence** light flash, paired with 16-photoreceptor polarized-light compound eyes. *(Note: Thresher Shark already introduces cavitation, so the crossbow saddle-spring latch, light flash, and polarized vision carry the novelty.)*
+  - **Visual Hook**: Vibrant emerald-and-crimson reef boxer, slow-motion saddle-spring recoil, blinding micro-flash double-impact on a crab shell, and **X-Ray (`X`)** elastic latch tension diagram.
+
+- **Great Barrier Reef Mass Coral Spawning — "The Inverted Lunar Snowstorm"** *(Great Barrier Reef, Australia • `18.3°S, 147.7°E` • Coral Sea • Episode)*
+  - **Phenomenon & Physics**: Synchronized across `2,300 km` by **blue-light lunar cryptochrome photoreceptors**, warm seasonal water (`>26°C`), and slack neap tides; millions of coral polyps release buoyant, lipid-packed egg-sperm bundles that rise upward together like an underwater blizzard in reverse.
+  - **Visual Hook**: Moonlit reef silhouettes erupting into a luminous rose-and-gold rising snowstorm, with **X-Ray (`X`)** showing moonlight cueing polyp release and lipid-droplet buoyancy physics.
+
 ---
 
 ## Future Hero Foragers (Diver Expansion Candidates)

@@ -106,6 +106,183 @@ function drawDottedCalloutLeader(
   ctx.restore();
 }
 
+export interface XrayOrganPillInput {
+  readonly organ: { readonly x: number; readonly y: number };
+  readonly slot: { readonly x: number; readonly y: number };
+  readonly text: string;
+  readonly color: string;
+}
+
+export interface XrayOrganPillLayoutOpts {
+  readonly topMargin?: number;
+  readonly bottomMargin?: number;
+  readonly leftMargin?: number;
+  readonly rightMargin?: number;
+  readonly minVerticalGap?: number;
+}
+
+export interface XrayOrganPillPlaced {
+  readonly organ: { readonly x: number; readonly y: number };
+  readonly lx: number;
+  readonly ly: number;
+  readonly bw: number;
+  readonly bh: number;
+  readonly text: string;
+  readonly color: string;
+}
+
+/**
+ * Pure deterministic layout for Hero-Diver-style X-Ray organ callout pills:
+ * clamps every pill inside safe HUD margins (including optional right-edge telemetry panels)
+ * and runs a pairwise vertical relaxation pass so pills never overlap on steep dives or lunges.
+ */
+export function layoutXrayOrganPills(
+  pills: ReadonlyArray<XrayOrganPillInput & { readonly bw: number }>,
+  viewportWidth: number,
+  viewportHeight: number,
+  opts: XrayOrganPillLayoutOpts = {}
+): XrayOrganPillPlaced[] {
+  const topMargin = opts.topMargin ?? 92;
+  const bottomMargin = opts.bottomMargin ?? 134;
+  const leftMargin = opts.leftMargin ?? 10;
+  const rightMargin = opts.rightMargin ?? 10;
+  const minGapY = opts.minVerticalGap ?? 22;
+  const bh = 18;
+  const minY = topMargin;
+  const maxY = Math.max(minY, viewportHeight - bottomMargin);
+
+  const placed = pills.map((p) => {
+    const minX = leftMargin + p.bw / 2;
+    const maxX = Math.max(minX, viewportWidth - rightMargin - p.bw / 2);
+    return {
+      organ: p.organ,
+      lx: Math.max(minX, Math.min(maxX, p.slot.x)),
+      ly: Math.max(minY, Math.min(maxY, p.slot.y)),
+      bw: p.bw,
+      bh,
+      text: p.text,
+      color: p.color,
+    };
+  });
+
+  // Pairwise vertical relaxation for pills whose horizontal spans overlap
+  for (let iter = 0; iter < 12; iter++) {
+    let moved = false;
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i]!;
+        const b = placed[j]!;
+        const overlapX = Math.abs(a.lx - b.lx) < (a.bw + b.bw) * 0.5 + 6;
+        if (!overlapX) continue;
+        const dy = b.ly - a.ly;
+        if (Math.abs(dy) < minGapY) {
+          const push = (minGapY - Math.abs(dy)) * 0.52;
+          const sign = dy >= 0 ? 1 : -1;
+          a.ly = Math.max(minY, Math.min(maxY, a.ly - sign * push));
+          b.ly = Math.max(minY, Math.min(maxY, b.ly + sign * push));
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
+  return placed;
+}
+
+/**
+ * Renders canonical DeepForagers Hero-Diver-style upright X-Ray organ callout pills
+ * (10.5px Nunito, dark navy pill, 1px organ-matched border, dotted leader, pinpoint dot)
+ * per `plans/standards/x-ray-spec.md`.
+ */
+function drawXrayOrganPills(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  pills: ReadonlyArray<XrayOrganPillInput>,
+  width: number,
+  height: number,
+  xrayAlpha: number,
+  opts: XrayOrganPillLayoutOpts = {}
+): void {
+  if (xrayAlpha <= 0.04 || pills.length === 0) return;
+  ctx.save();
+  ctx.globalAlpha *= Math.max(0, Math.min(1, xrayAlpha));
+  ctx.font = '700 10.5px Nunito, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const measured = pills.map((p) => ({
+    ...p,
+    bw: ctx.measureText(p.text).width + 12,
+  }));
+  const placed = layoutXrayOrganPills(measured, width, height, opts);
+
+  for (const p of placed) {
+    ctx.strokeStyle = `${p.color}99`;
+    ctx.lineWidth = 1.15;
+    ctx.setLineDash([3, 3.5]);
+    ctx.beginPath();
+    ctx.moveTo(p.organ.x, p.organ.y);
+    ctx.lineTo(p.lx, p.ly);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.organ.x, p.organ.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(4, 12, 28, 0.84)';
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 1;
+    rctx.roundRect(ctx, p.lx - p.bw / 2, p.ly - p.bh / 2, p.bw, p.bh, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fbff';
+    ctx.fillText(p.text, p.lx, p.ly + 3.5);
+  }
+  ctx.restore();
+}
+
+/**
+ * Draws the canonical DeepForagers X-Ray beating heart silhouette (`#ff3b5c` + soft systolic glow)
+ * in the current transform coordinate space.
+ */
+function drawIconicXrayHeart(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  beatPulse: number,
+  px = 0
+): void {
+  const hs = radius * (1 + beatPulse * 0.3);
+  ctx.save();
+  ctx.translate(x, y);
+  const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, hs * 2.5);
+  hg.addColorStop(0, `rgba(255, 59, 92, ${0.52 + beatPulse * 0.3})`);
+  hg.addColorStop(1, 'rgba(255, 59, 92, 0)');
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.arc(0, 0, hs * 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.moveTo(0, hs);
+  ctx.bezierCurveTo(-hs * 1.4, hs * 0.2, -hs * 1.4, -hs * 1.2, 0, -hs * 0.6);
+  ctx.bezierCurveTo(hs * 1.4, -hs * 1.2, hs * 1.4, hs * 0.2, 0, hs);
+  ctx.closePath();
+  ctx.fill();
+  if (px > 0) {
+    ctx.strokeStyle = 'rgba(255, 228, 236, 0.72)';
+    ctx.lineWidth = 0.9 * px;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Renders a sleek caring Sperm Whale pod companion flanking the elder whale. */
 function drawPodCompanion(
   ctx: CanvasRenderingContext2D,
@@ -5035,14 +5212,28 @@ function drawBlueWhaleBody(
   ctx.save();
   ctx.translate(0.17, 0.05);
   ctx.rotate(0.55 - ep.roll * 1.25);
-  ctx.fillStyle = xa > 0.5 ? 'rgba(125, 151, 178, 0.55)' : '#7d97b2';
+  ctx.fillStyle = xa > 0.5 ? 'rgba(92, 148, 200, 0.32)' : '#7d97b2';
   ctx.beginPath();
   ctx.ellipse(-0.045, 0, 0.05, 0.009, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (xa > 0.5) {
-    ctx.strokeStyle = 'rgba(138, 232, 255, 0.7)';
+  if (xa > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = xa;
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.72)';
     ctx.lineWidth = 1.4 * px;
     ctx.stroke();
+    // Subtle pentadactyl whale flipper bones (humerus + radius/ulna + phalange rays)
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.58)';
+    ctx.lineWidth = 1.15 * px;
+    ctx.beginPath();
+    ctx.moveTo(-0.004, 0);
+    ctx.lineTo(-0.032, 0);
+    for (const dy of [-0.0045, -0.0015, 0.0015, 0.0045]) {
+      ctx.moveTo(-0.032, 0);
+      ctx.lineTo(-0.082 + Math.abs(dy) * 2.5, dy);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
   ctx.restore();
 
@@ -5086,6 +5277,25 @@ function drawBlueWhaleOrgans(
   ctx.stroke();
   ctx.restore();
 
+  // 1.5 Core aorta & cranial brain highlight (wires heart -> brain & spine, matching Hero Divers)
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(244, 63, 94, 0.24)';
+  ctx.lineWidth = 0.011;
+  ctx.beginPath();
+  ctx.moveTo(0.25, -0.024);
+  ctx.quadraticCurveTo(0.17, -0.005, 0.1, 0.03);
+  ctx.quadraticCurveTo(-0.08, -0.018, -0.34, -0.008);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
+  ctx.lineWidth = 0.004;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 130, 160, 0.82)';
+  ctx.beginPath();
+  ctx.ellipse(0.255, -0.025, 0.018, 0.011, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
   // 2. Spine & flexible ribs (ribs fold inward as the lungs compress)
   ctx.save();
   ctx.strokeStyle = 'rgba(226, 244, 255, 0.55)';
@@ -5108,11 +5318,20 @@ function drawBlueWhaleOrgans(
   }
   ctx.restore();
 
-  // 3. Lungs: squeezed by pressure on the dive, full again at the surface
+  // 3. Rigid trachea air shunt + Lungs: squeezed by pressure on the dive, full again at the surface
   const lungH = Math.max(0.006, 0.03 * Math.sqrt(lungFrac));
   const lungW = 0.085 + (1 - lungFrac) * 0.01;
   const lungY = -0.016 + (1 - lungFrac) * 0.01;
   ctx.save();
+  // Segmented rigid trachea connecting blowhole passage to lungs
+  ctx.strokeStyle = 'rgba(147, 230, 255, 0.68)';
+  ctx.lineWidth = 3.2 * px;
+  ctx.setLineDash([0.007, 0.005]);
+  ctx.beginPath();
+  ctx.moveTo(0.32, -0.044);
+  ctx.quadraticCurveTo(0.21, -0.03, 0.095, lungY);
+  ctx.stroke();
+  ctx.setLineDash([]);
   const lg = ctx.createRadialGradient(0.02, lungY, 0, 0.02, lungY, lungW * 1.3);
   lg.addColorStop(0, 'rgba(255, 118, 152, 0.45)');
   lg.addColorStop(1, 'rgba(255, 118, 152, 0)');
@@ -5168,34 +5387,35 @@ function drawBlueWhaleOrgans(
   ctx.stroke();
   ctx.restore();
 
+  // 5.5 Muscular tongue pressing upward during Ch 3 baleen filtering
+  if (ep.filterProgress > 0.02 && ep.filterProgress < 0.99) {
+    const press = Math.sin(ep.filterProgress * Math.PI);
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 146, 176, ${0.32 + press * 0.34})`;
+    ctx.strokeStyle = `rgba(255, 228, 236, ${0.5 + press * 0.3})`;
+    ctx.lineWidth = 1.2 * px;
+    ctx.beginPath();
+    ctx.ellipse(0.32, 0.046 - press * 0.016, 0.095, 0.02 + press * 0.014, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // 6. Car-sized heart beating at the live bpm (pulse driven by the deterministic beat phase)
   const ph = ep.heartBeatPhase - Math.floor(ep.heartBeatPhase);
   const beat = ph < 0.14 ? Math.sin((ph / 0.14) * Math.PI) : 0;
-  const hs = 0.022 * (1 + beat * 0.3);
-  ctx.save();
-  ctx.translate(0.1, 0.03);
-  const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, hs * 2.4);
-  hg.addColorStop(0, `rgba(255, 59, 92, ${0.5 + beat * 0.3})`);
-  hg.addColorStop(1, 'rgba(255, 59, 92, 0)');
-  ctx.fillStyle = hg;
-  ctx.beginPath();
-  ctx.arc(0, 0, hs * 2.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ff3b5c';
-  ctx.beginPath();
-  ctx.moveTo(0, hs);
-  ctx.bezierCurveTo(-hs * 1.4, hs * 0.2, -hs * 1.4, -hs * 1.2, 0, -hs * 0.6);
-  ctx.bezierCurveTo(hs * 1.4, -hs * 1.2, hs * 1.4, hs * 0.2, 0, hs);
-  ctx.closePath();
-  ctx.fill();
+  const hs = 0.022;
+  drawIconicXrayHeart(ctx, 0.1, 0.03, hs, beat, px);
   if (ph < 0.6) {
+    ctx.save();
+    ctx.translate(0.1, 0.03);
     ctx.strokeStyle = `rgba(252, 165, 165, ${0.8 * (1 - ph / 0.6)})`;
     ctx.lineWidth = 1.8 * px;
     ctx.beginPath();
     ctx.arc(0, 0, hs * (1.4 + ph * 3), 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
   }
-  ctx.restore();
   void time;
 }
 
@@ -5251,45 +5471,10 @@ function drawBlueWhaleOrganPills(
     pills.push({ organ: P(0.56, (0.008 + geo.jawTip.y) / 2), slot: P(0.7, -0.2), text: 'Bow Wave Pushes Krill Ahead', color: '#fdba74' });
   }
   if (ep.filterProgress > 0.02 && ep.filterProgress < 0.99) {
-    pills.push({ organ: P(0.4, 0.02), slot: P(0.64, -0.08), text: 'Baleen: Water Out, Krill Stay', color: '#bae6fd' });
+    pills.push({ organ: P(0.4, 0.02), slot: P(0.64, -0.08), text: 'Baleen & Tongue: Water Out', color: '#bae6fd' });
   }
 
-  ctx.save();
-  ctx.globalAlpha = xrayAlpha;
-  ctx.font = '700 10.5px Nunito, sans-serif';
-  ctx.textAlign = 'center';
-  for (const p of pills) {
-    const tw = ctx.measureText(p.text).width;
-    const bw = tw + 12;
-    const bh = 18;
-    const lx = Math.max(bw / 2 + 10, Math.min(width - bw / 2 - 10, p.slot.x));
-    const ly = Math.max(92, Math.min(height - 134, p.slot.y));
-
-    ctx.strokeStyle = `${p.color}99`;
-    ctx.lineWidth = 1.15;
-    ctx.setLineDash([3, 3.5]);
-    ctx.beginPath();
-    ctx.moveTo(p.organ.x, p.organ.y);
-    ctx.lineTo(lx, ly);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.organ.x, p.organ.y, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(4, 12, 28, 0.84)';
-    ctx.strokeStyle = p.color;
-    ctx.lineWidth = 1;
-    rctx.roundRect(ctx, lx - bw / 2, ly - bh / 2, bw, bh, 9);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#f8fbff';
-    ctx.fillText(p.text, lx, ly + 3.5);
-  }
-  ctx.restore();
+  drawXrayOrganPills(ctx, rctx, pills, width, height, xrayAlpha);
 }
 
 /**
@@ -5666,7 +5851,15 @@ function igLegPose(pose: IguanaColdDiveState['pose'], front: boolean, time: numb
   return { knee: { dx: side * 0.035, dy: 0.032 }, foot: { dx: side * 0.055, dy: 0.048 }, clawA: 0 };
 }
 
-function igDrawLeg(ctx: CanvasRenderingContext2D, hip: { x: number; y: number }, lp: IgLegPose, color: string, clawColor: string): void {
+function igDrawLeg(
+  ctx: CanvasRenderingContext2D,
+  hip: { x: number; y: number },
+  lp: IgLegPose,
+  color: string,
+  clawColor: string,
+  xrayAlpha = 0,
+  px = 0.004
+): void {
   const k = { x: hip.x + lp.knee.dx, y: hip.y + lp.knee.dy };
   const f = { x: hip.x + lp.foot.dx, y: hip.y + lp.foot.dy };
   ctx.lineCap = 'round';
@@ -5681,6 +5874,26 @@ function igDrawLeg(ctx: CanvasRenderingContext2D, hip: { x: number; y: number },
   ctx.moveTo(k.x, k.y);
   ctx.lineTo(f.x, f.y);
   ctx.stroke();
+  if (xrayAlpha > 0.04) {
+    ctx.save();
+    ctx.globalAlpha *= xrayAlpha;
+    // Translucent cyan radiographic outline + pale ice-white limb bones (femur/humerus + tibia/radius)
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.65)';
+    ctx.lineWidth = 1.3 * px;
+    ctx.beginPath();
+    ctx.moveTo(hip.x, hip.y);
+    ctx.lineTo(k.x, k.y);
+    ctx.lineTo(f.x, f.y);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.72)';
+    ctx.lineWidth = 2.6 * px;
+    ctx.beginPath();
+    ctx.moveTo(hip.x, hip.y);
+    ctx.lineTo(k.x, k.y);
+    ctx.lineTo(f.x, f.y);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.strokeStyle = clawColor;
   ctx.lineWidth = 0.004;
   for (let i = 0; i < 4; i++) {
@@ -5695,25 +5908,30 @@ function igDrawLeg(ctx: CanvasRenderingContext2D, hip: { x: number; y: number },
 }
 
 /**
- * Draws the articulated marine iguana in body-length units (facing +x). `xray` swaps the natural charcoal
- * skin for the thermal camera (core vs. skin temperature), blood vessels, heart, stomach and salt gland.
+ * Draws the articulated marine iguana in body-length units (facing +x).
+ * When `xrayAlpha > 0.02`, smoothly fades the charcoal skin into a Hero-Diver-style translucent cyan
+ * glass shell with a subtle inner thermal wash, full reptilian skeleton, vasoconstricting vessels
+ * (warm crimson ↔ icy blue), lungs & trachea, iconic beating heart, brain, stomach, and salt gland.
  */
 function igDrawIguana(
   ctx: CanvasRenderingContext2D,
   ep: IguanaColdDiveState,
   sx: number,
   sy: number,
-  xray: boolean,
+  xrayAlpha: number,
   time: number
 ): void {
   const T = ep.bodyTempC;
   const L = ep.bodyLengthPx;
+  const px = 1 / Math.max(1, L);
+  const xa = igClamp01(xrayAlpha);
   const skinT = ep.submerged ? T - 2.8 : ep.warming ? T + 1.6 : T;
   const vaso = ep.submerged ? 0.15 : ep.warming ? 1 : 0.6;
   const swimming = ep.pose === 'swim';
   const tailAmp = swimming ? 1 : 0.15;
   const tailPh = time * 7;
   const rim = 'rgba(205, 255, 240, 0.3)';
+  const skinFade = 1 - xa * 0.74;
 
   ctx.save();
   ctx.translate(sx, sy);
@@ -5721,14 +5939,19 @@ function igDrawIguana(
   ctx.scale(ep.dirScale * L, L);
   ctx.lineJoin = 'round';
 
-  const limbColor = (far: boolean): string => (xray ? igThermal(skinT - 0.8, far ? 0.75 : 1) : far ? '#15181b' : '#2b3036');
-  const clawColor = xray ? 'rgba(255,255,255,0.6)' : '#d6d3d1';
+  const limbColor = (far: boolean): string =>
+    xa > 0.02
+      ? `rgba(${far ? '42, 74, 110' : '64, 108, 152'}, ${igLerp(1, far ? 0.26 : 0.36, xa)})`
+      : far
+        ? '#15181b'
+        : '#2b3036';
+  const clawColor = xa > 0.3 ? 'rgba(226, 244, 255, 0.72)' : '#d6d3d1';
   const FRONT_HIP = { x: 0.11, y: 0.048 };
   const HIND_HIP = { x: -0.13, y: 0.048 };
 
   // Far-side legs (behind the body)
-  igDrawLeg(ctx, { x: FRONT_HIP.x - 0.012, y: FRONT_HIP.y - 0.006 }, igLegPose(ep.pose, true, time, true), limbColor(true), clawColor);
-  igDrawLeg(ctx, { x: HIND_HIP.x - 0.012, y: HIND_HIP.y - 0.006 }, igLegPose(ep.pose, false, time, true), limbColor(true), clawColor);
+  igDrawLeg(ctx, { x: FRONT_HIP.x - 0.012, y: FRONT_HIP.y - 0.006 }, igLegPose(ep.pose, true, time, true), limbColor(true), clawColor, xa * 0.65, px);
+  igDrawLeg(ctx, { x: HIND_HIP.x - 0.012, y: HIND_HIP.y - 0.006 }, igLegPose(ep.pose, false, time, true), limbColor(true), clawColor, xa * 0.65, px);
 
   // Tail: a tall, laterally flattened paddle. Its side-to-side sweep is seen from the side as
   // foreshortening + shading, not an up-down wave (that would be whale-style motion).
@@ -5750,25 +5973,20 @@ function igDrawIguana(
   for (const p of top) tail.lineTo(p.x, p.y);
   for (let i = bot.length - 1; i >= 0; i--) tail.lineTo(bot[i]!.x, bot[i]!.y);
   tail.closePath();
-  if (xray) {
-    const tg = ctx.createLinearGradient(-0.2, 0, -0.66, 0);
-    tg.addColorStop(0, igThermal(skinT));
-    tg.addColorStop(1, igThermal(skinT - 2.5));
-    ctx.fillStyle = tg;
-  } else {
-    ctx.fillStyle = '#22262b';
-  }
+
+  // Natural tail skin (fades cleanly under X-Ray)
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
+  ctx.fillStyle = '#22262b';
   ctx.fill(tail);
-  if (!xray) {
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 0.004;
-    ctx.stroke(tail);
-    if (swimming) {
-      ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * Math.abs(sweep)})`;
-      ctx.fill(tail);
-    }
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 0.004;
+  ctx.stroke(tail);
+  if (swimming) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * Math.abs(sweep)})`;
+    ctx.fill(tail);
   }
-  ctx.fillStyle = xray ? igThermal(skinT - 1.5) : '#1a1d21';
+  ctx.fillStyle = '#1a1d21';
   for (let i = 1; i < N - 2; i++) {
     const p = top[i]!;
     const h = 0.012 * (1 - i / N);
@@ -5779,6 +5997,35 @@ function igDrawIguana(
     ctx.closePath();
     ctx.fill();
   }
+  ctx.restore();
+
+  // Radiographic glass shell + articulated caudal vertebrae along the swimming tail
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.fillStyle = 'rgba(68, 118, 168, 0.24)';
+    ctx.fill(tail);
+    ctx.fillStyle = igThermal(skinT - 1.5, 0.16);
+    ctx.fill(tail);
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.72)';
+    ctx.lineWidth = 1.7 * px;
+    ctx.stroke(tail);
+    // Articulated caudal spine bending live with the tail
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
+    ctx.lineWidth = 2.1 * px;
+    ctx.setLineDash([0.014, 0.007]);
+    ctx.beginPath();
+    for (let i = 0; i <= N - 1; i++) {
+      const mx = (top[i]!.x + bot[i]!.x) * 0.5;
+      const my = (top[i]!.y + bot[i]!.y) * 0.5;
+      if (i === 0) ctx.moveTo(mx, my);
+      else ctx.lineTo(mx, my);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   if (swimming) {
     const tip = top[N]!;
     ctx.lineWidth = 0.003;
@@ -5802,34 +6049,29 @@ function igDrawIguana(
   body.lineTo(-0.22, 0.035);
   body.bezierCurveTo(-0.1, 0.065, 0.1, 0.07, 0.19, 0.035);
   body.closePath();
-  if (xray) {
-    const gr = ctx.createRadialGradient(0, 0, 0.01, 0, 0, 0.26);
-    gr.addColorStop(0, igThermal(T + 0.6));
-    gr.addColorStop(1, igThermal(skinT));
-    ctx.fillStyle = gr;
-  } else {
-    const gr = ctx.createLinearGradient(0, -0.07, 0, 0.07);
-    gr.addColorStop(0, '#1a1d21');
-    gr.addColorStop(0.6, '#262b31');
-    gr.addColorStop(1, '#3b4148');
-    ctx.fillStyle = gr;
-  }
+
+  // Natural torso skin (fades into glass under X-Ray)
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
+  const gr = ctx.createLinearGradient(0, -0.07, 0, 0.07);
+  gr.addColorStop(0, '#1a1d21');
+  gr.addColorStop(0.6, '#262b31');
+  gr.addColorStop(1, '#3b4148');
+  ctx.fillStyle = gr;
   ctx.fill(body);
-  if (!xray) {
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 0.004;
-    ctx.stroke(body);
-    ctx.save();
-    ctx.clip(body);
-    for (const m of IG_MOTTLE) {
-      ctx.fillStyle = m.red ? 'rgba(160, 64, 40, 0.38)' : 'rgba(58, 128, 104, 0.3)';
-      ctx.beginPath();
-      ctx.ellipse(m.x, m.y, m.r * 1.6, m.r, 0.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 0.004;
+  ctx.stroke(body);
+  ctx.save();
+  ctx.clip(body);
+  for (const m of IG_MOTTLE) {
+    ctx.fillStyle = m.red ? 'rgba(160, 64, 40, 0.38)' : 'rgba(58, 128, 104, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.y, m.r * 1.6, m.r, 0.3, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.fillStyle = xray ? igThermal(skinT - 0.5) : '#16191c';
+  ctx.restore();
+  ctx.fillStyle = '#16191c';
   for (let i = 0; i <= 16; i++) {
     const u = i / 16;
     const p = igCubic(u);
@@ -5841,36 +6083,151 @@ function igDrawIguana(
     ctx.closePath();
     ctx.fill();
   }
-  if (xray) {
-    const heart = { x: 0.08, y: 0.012 };
-    ctx.strokeStyle = `rgba(239, 68, 68, ${0.35 + 0.6 * vaso})`;
-    ctx.lineWidth = 0.003 + 0.007 * vaso;
-    for (const end of [FRONT_HIP, HIND_HIP, { x: -0.22, y: 0 }, { x: 0.19, y: -0.01 }, { x: 0, y: -0.05 }, { x: -0.1, y: 0.05 }]) {
+  ctx.restore();
+
+  // Radiographic X-Ray Torso: cyan glass shell, low-alpha thermal wash, skeleton, vessels, lungs, stomach & heart
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+
+    // Layer 1: Translucent cyan glass shell + subtle inner thermal wash (never opaque FLIR)
+    ctx.fillStyle = 'rgba(72, 126, 178, 0.22)';
+    ctx.fill(body);
+    const innerTherm = ctx.createRadialGradient(0.02, 0.005, 0.01, 0, 0, 0.24);
+    innerTherm.addColorStop(0, igThermal(T + 0.5, 0.26));
+    innerTherm.addColorStop(1, igThermal(skinT, 0.12));
+    ctx.fillStyle = innerTherm;
+    ctx.fill(body);
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = 1.9 * px;
+    ctx.stroke(body);
+
+    // Subtle radiographic crest outline
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.36)';
+    ctx.lineWidth = 1.1 * px;
+    for (let i = 0; i <= 16; i += 2) {
+      const u = i / 16;
+      const p = igCubic(u);
+      const h = 0.024 * (1 - u * 0.55);
       ctx.beginPath();
-      ctx.moveTo(heart.x, heart.y);
-      ctx.quadraticCurveTo((heart.x + end.x) / 2, (heart.y + end.y) / 2 - 0.02, end.x, end.y);
+      ctx.moveTo(p.x + 0.007, p.y + 0.002);
+      ctx.lineTo(p.x - 0.004, p.y - h);
+      ctx.lineTo(p.x - 0.009, p.y + 0.002);
       ctx.stroke();
     }
-    ctx.fillStyle = `rgba(74, 160, 60, ${0.15 + ep.grazeProgress * 0.7})`;
+
+    // Layer 3: Articulated thoracic spine & 6 curved reptilian ribs
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
+    ctx.lineWidth = 2.1 * px;
+    ctx.setLineDash([0.014, 0.006]);
     ctx.beginPath();
-    ctx.ellipse(-0.02, 0.015, 0.075, 0.03, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = `rgba(220, 38, 38, ${ep.grazeProgress * 0.6})`;
-    for (let i = 0; i < Math.round(ep.grazeProgress * 14); i++) {
-      ctx.fillRect(-0.08 + igHash(i, 30) * 0.12, igHash(i, 31) * 0.03, 0.008, 0.004);
+    ctx.moveTo(0.18, -0.014);
+    ctx.quadraticCurveTo(0.0, -0.044, -0.21, -0.008);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.52)';
+    ctx.lineWidth = 1.45 * px;
+    for (let r = 0; r < 6; r++) {
+      const rx = -0.095 + r * 0.036;
+      ctx.beginPath();
+      ctx.moveTo(rx, -0.038 + Math.abs(r - 2.5) * 0.002);
+      ctx.quadraticCurveTo(rx - 0.014, 0.004, rx + 0.006, 0.044);
+      ctx.stroke();
     }
+
+    // Layer 4a: Peripheral Vasoconstricting Vessels (Elephant-Seal grammar: warm crimson ↔ icy blue!)
+    const heart = { x: 0.088, y: 0.014 };
+    const periphR = Math.round(igLerp(76, 239, vaso));
+    const periphG = Math.round(igLerp(175, 68, vaso));
+    const periphB = Math.round(igLerp(255, 98, vaso));
+    ctx.strokeStyle = `rgba(${periphR}, ${periphG}, ${periphB}, ${0.55 + 0.35 * vaso})`;
+    ctx.lineWidth = (1.35 + 1.85 * vaso) * px;
+    for (const end of [
+      FRONT_HIP,
+      HIND_HIP,
+      { x: -0.21, y: 0.005 },
+      { x: -0.01, y: -0.05 },
+      { x: -0.1, y: 0.048 },
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(heart.x, heart.y);
+      ctx.quadraticCurveTo((heart.x + end.x) / 2, (heart.y + end.y) / 2 - 0.016, end.x, end.y);
+      ctx.stroke();
+    }
+
+    // Layer 4b: Core Aorta (Heart -> Brain & Viscera stays vivid warm crimson)
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.28)';
+    ctx.lineWidth = 5.5 * px;
+    ctx.beginPath();
+    ctx.moveTo(0.185, -0.014);
+    ctx.quadraticCurveTo(0.13, -0.002, heart.x, heart.y);
+    ctx.quadraticCurveTo(0.0, 0.004, -0.1, 0.012);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.9)';
+    ctx.lineWidth = 2.4 * px;
+    ctx.stroke();
+
+    // Layer 4c: Segmented Trachea + Paired Reptilian Sac-Like Lungs
+    const breathPulse = ep.submerged ? 0 : Math.sin(time * 2.6) * 0.003;
+    const lungScale = ep.submerged ? 0.84 : 1;
+    ctx.strokeStyle = 'rgba(147, 230, 255, 0.72)';
+    ctx.lineWidth = 2.2 * px;
+    ctx.setLineDash([0.007, 0.005]);
+    ctx.beginPath();
+    ctx.moveTo(0.185, -0.008);
+    ctx.quadraticCurveTo(0.12, -0.014, 0.045, -0.018);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const lw = 0.056 * lungScale;
+    const lh = (0.02 + breathPulse) * lungScale;
+    const lungGlow = ctx.createRadialGradient(0.01, -0.018, 0, 0.01, -0.018, lw * 1.4);
+    lungGlow.addColorStop(0, 'rgba(255, 118, 152, 0.42)');
+    lungGlow.addColorStop(1, 'rgba(255, 118, 152, 0)');
+    ctx.fillStyle = lungGlow;
+    ctx.beginPath();
+    ctx.ellipse(0.01, -0.018, lw * 1.4, lh * 1.9, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 154, 182, 0.82)';
+    ctx.strokeStyle = 'rgba(255, 228, 236, 0.9)';
+    ctx.lineWidth = 1.15 * px;
+    ctx.beginPath();
+    ctx.ellipse(0.01, -0.018, lw, lh, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Layer 4d: Algae-filling stomach
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(-0.06, 0.022, 0.056, 0.022, 0.05, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(74, 222, 128, ${0.14 + ep.grazeProgress * 0.42})`;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+    ctx.lineWidth = 1.2 * px;
+    ctx.stroke();
+    if (ep.grazeProgress > 0.02) {
+      ctx.clip();
+      ctx.fillStyle = `rgba(248, 113, 113, ${0.4 + ep.grazeProgress * 0.5})`;
+      for (let i = 0; i < Math.round(ep.grazeProgress * 14); i++) {
+        ctx.fillRect(-0.11 + igHash(i, 30) * 0.1, 0.005 + igHash(i, 31) * 0.03, 0.008, 0.004);
+      }
+    }
+    ctx.restore();
+
+    // Layer 4e: Iconic Beating Heart (matching Hero Divers & Blue Whale)
     const beatFrac = ep.heartBeatPhase - Math.floor(ep.heartBeatPhase);
     const beat = beatFrac < 0.15 ? Math.sin((beatFrac / 0.15) * Math.PI) : 0;
-    ctx.fillStyle = `rgba(220, 38, 38, ${0.8 + beat * 0.2})`;
-    ctx.beginPath();
-    ctx.ellipse(heart.x, heart.y, 0.016 * (1 + beat * 0.3), 0.013 * (1 + beat * 0.3), 0.4, 0, Math.PI * 2);
-    ctx.fill();
+    drawIconicXrayHeart(ctx, heart.x, heart.y, 0.017, beat, px);
+
+    ctx.restore();
   }
   ctx.restore();
 
   // Near-side legs (in front of the body)
-  igDrawLeg(ctx, FRONT_HIP, igLegPose(ep.pose, true, time, false), limbColor(false), clawColor);
-  igDrawLeg(ctx, HIND_HIP, igLegPose(ep.pose, false, time, false), limbColor(false), clawColor);
+  igDrawLeg(ctx, FRONT_HIP, igLegPose(ep.pose, true, time, false), limbColor(false), clawColor, xa, px);
+  igDrawLeg(ctx, HIND_HIP, igLegPose(ep.pose, false, time, false), limbColor(false), clawColor, xa, px);
 
   // Head (pivots at the neck): blunt snout, conical tubercles, salt crust
   ctx.save();
@@ -5884,24 +6241,19 @@ function igDrawIguana(
   head.lineTo(0.03, 0.022);
   head.quadraticCurveTo(0, 0.05, -0.03, 0.04);
   head.closePath();
-  if (xray) {
-    const hg = ctx.createLinearGradient(0, 0, 0.15, 0);
-    hg.addColorStop(0, igThermal(T));
-    hg.addColorStop(1, igThermal(skinT - 0.5));
-    ctx.fillStyle = hg;
-  } else {
-    ctx.fillStyle = '#272c32';
-  }
+
+  // Natural head skin (fades under X-Ray)
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
+  ctx.fillStyle = '#272c32';
   ctx.fill(head);
-  if (!xray) {
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 0.004;
-    ctx.stroke(head);
-  }
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 0.004;
+  ctx.stroke(head);
   ctx.save();
   ctx.translate(0.03, 0.02);
   ctx.rotate(ep.jawOpen);
-  ctx.fillStyle = xray ? igThermal(skinT) : '#30363d';
+  ctx.fillStyle = '#30363d';
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.lineTo(0.105, -0.006);
@@ -5914,7 +6266,7 @@ function igDrawIguana(
     for (let i = 0; i < 6; i++) ctx.fillRect(0.05 + i * 0.009, -0.006, 0.004, 0.005);
   }
   ctx.restore();
-  ctx.fillStyle = xray ? 'rgba(255,255,255,0.25)' : '#5b6168';
+  ctx.fillStyle = '#5b6168';
   for (let i = 0; i < 9; i++) {
     const x = 0.01 + i * 0.013;
     const y = -0.058 + Math.abs(i - 4) * 0.002 + (i > 6 ? (i - 6) * 0.006 : 0);
@@ -5922,6 +6274,66 @@ function igDrawIguana(
     ctx.arc(x, y, 0.006, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.restore();
+
+  // Radiographic glass head + skull/jawbone + brain + nasal salt gland
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.fillStyle = 'rgba(72, 126, 178, 0.24)';
+    ctx.fill(head);
+    ctx.fillStyle = igThermal(T, 0.16);
+    ctx.fill(head);
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = 1.6 * px;
+    ctx.stroke(head);
+
+    // Cranial skull outline
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.68)';
+    ctx.lineWidth = 1.5 * px;
+    ctx.beginPath();
+    ctx.moveTo(0.0, -0.032);
+    ctx.quadraticCurveTo(0.065, -0.052, 0.132, -0.012);
+    ctx.lineTo(0.035, 0.012);
+    ctx.stroke();
+
+    // Articulated lower jawbone
+    ctx.save();
+    ctx.translate(0.03, 0.02);
+    ctx.rotate(ep.jawOpen);
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.75)';
+    ctx.lineWidth = 1.8 * px;
+    ctx.beginPath();
+    ctx.moveTo(0.002, 0.008);
+    ctx.lineTo(0.098, 0.002);
+    ctx.stroke();
+    ctx.restore();
+
+    // Brain highlight
+    ctx.fillStyle = 'rgba(255, 130, 160, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(0.038, -0.026, 0.022, 0.013, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Nasal salt gland (fills bright icy-white with cyan halo as seaweed salt builds)
+    const sgGlow = ctx.createRadialGradient(0.105, -0.022, 0, 0.105, -0.022, 0.03);
+    sgGlow.addColorStop(0, `rgba(56, 232, 255, ${0.28 + ep.saltGland * 0.45})`);
+    sgGlow.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    ctx.fillStyle = sgGlow;
+    ctx.beginPath();
+    ctx.arc(0.105, -0.022, 0.03, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(248, 250, 252, ${0.22 + ep.saltGland * 0.75})`;
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.92)';
+    ctx.lineWidth = 1.4 * px;
+    ctx.beginPath();
+    ctx.ellipse(0.105, -0.022, 0.018, 0.011, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Salt crust, eye, and nostril sit cleanly on top
   ctx.fillStyle = 'rgba(248, 250, 252, 0.9)';
   for (let i = 0; i < Math.round(IG_CRUST.length * ep.saltCrust); i++) {
     const c = IG_CRUST[i]!;
@@ -5940,15 +6352,6 @@ function igDrawIguana(
   ctx.beginPath();
   ctx.arc(0.128, -0.02, 0.004, 0, Math.PI * 2);
   ctx.fill();
-  if (xray) {
-    ctx.fillStyle = `rgba(248, 250, 252, ${0.15 + ep.saltGland * 0.8})`;
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.9)';
-    ctx.lineWidth = 0.003;
-    ctx.beginPath();
-    ctx.ellipse(0.105, -0.022, 0.018, 0.011, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
   ctx.restore();
 
   ctx.restore();
@@ -5969,29 +6372,6 @@ function igArrow(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: numb
   ctx.lineTo(x2 - Math.cos(a + 0.45) * 9, y2 - Math.sin(a + 0.45) * 9);
   ctx.closePath();
   ctx.fill();
-}
-
-function igPill(
-  ctx: CanvasRenderingContext2D,
-  rctx: EpisodeRenderContext,
-  x: number,
-  y: number,
-  text: string,
-  bg: string,
-  fg: string,
-  width: number
-): void {
-  ctx.font = '800 13px system-ui, -apple-system, sans-serif';
-  const w = ctx.measureText(text).width + 22;
-  const px = Math.max(8, Math.min(width - w - 8, x - w / 2));
-  ctx.fillStyle = bg;
-  rctx.roundRect(ctx, px, y - 14, w, 26, 13);
-  ctx.fill();
-  ctx.fillStyle = fg;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, px + w / 2, y - 1);
-  ctx.textBaseline = 'alphabetic';
 }
 
 function igDrawCrab(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, i: number): void {
@@ -6219,13 +6599,7 @@ export function drawIguanaColdDiveEpisode(
     }
     ctx.restore();
   }
-  if (xa < 0.99) igDrawIguana(ctx, ep, ix, iy, false, time);
-  if (xa > 0.01) {
-    ctx.save();
-    ctx.globalAlpha = xa;
-    igDrawIguana(ctx, ep, ix, iy, true, time);
-    ctx.restore();
-  }
+  igDrawIguana(ctx, ep, ix, iy, xa, time);
 
   // Heat shimmer over a hot iguana on land
   if (!ep.submerged && ep.bodyTempC > 33 && xa < 0.5) {
@@ -6335,22 +6709,55 @@ export function drawIguanaColdDiveEpisode(
     ctx.restore();
   }
 
-  // 9. X-Ray explainer pill + live heart readout
-  if (xa > 0.5) {
-    let txt: string | null = null;
-    if (t < 23.5) txt = 'Black skin soaks up sun heat';
-    else if (ep.submerged && t < 47) txt = 'Skin cools first • vessels squeeze to save heat';
-    else if (ep.submerged && t < 63.5) txt = 'Salt gland filling with seaweed salt';
-    else if (ep.warming && t < 86.5) txt = 'Vessels open wide • warms ~2× faster';
-    ctx.save();
-    ctx.globalAlpha = (xa - 0.5) * 2;
-    if (txt) igPill(ctx, rctx, ix, iy - L * 0.46, txt, 'rgba(15, 23, 42, 0.85)', '#fde68a', width);
-    const hb = igLocalToScreen(ep, ix, iy, 0.08, -0.1);
-    ctx.fillStyle = '#fca5a5';
-    ctx.font = '800 12px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`♥ ${ep.heartBpm} bpm`, hb.x, hb.y);
-    ctx.restore();
+  // 9. Hero-Diver-style X-Ray organ callout pills (clamped clear of right-side Body Heat thermometer)
+  if (xa > 0.05) {
+    const flat = ep.pose === 'bask' ? 0.85 : 1;
+    const tyScale = flat * 1.3;
+    const vaso = ep.submerged ? 0.15 : ep.warming ? 1 : 0.6;
+    const P = (lx: number, ly: number): { x: number; y: number } => igLocalToScreen(ep, ix, iy, lx, ly);
+    const dir = ep.dirScale < 0 ? -1 : 1;
+    const pills: XrayOrganPillInput[] = [
+      {
+        organ: P(0.088, 0.014 * tyScale),
+        slot: { x: ix + dir * L * 0.24, y: iy + L * 0.26 },
+        text: `♥ ${ep.heartBpm} bpm`,
+        color: '#ff5c7c',
+      },
+      {
+        organ: P(-0.08, 0.03 * tyScale),
+        slot: { x: ix - dir * L * 0.28, y: iy + L * 0.26 },
+        text:
+          vaso < 0.35
+            ? 'Vessels: Constricted • Saving Heat'
+            : ep.warming
+              ? 'Vessels: Wide Open • Warming 2×'
+              : 'Vessels: Open • Soaking Sun',
+        color: vaso < 0.35 ? '#5ce1ff' : '#fb7185',
+      },
+      {
+        organ: P(0.01, -0.018 * tyScale),
+        slot: { x: ix - dir * L * 0.22, y: iy - L * 0.32 },
+        text: ep.submerged ? 'Lungs • Breath-Hold' : 'Lungs • Breathing',
+        color: '#ff9ab6',
+      },
+      {
+        organ: P(0.305, -0.028),
+        slot: { x: ix + dir * L * 0.32, y: iy - L * 0.3 },
+        text: `Salt Gland • ${Math.round(ep.saltGland * 100)}%`,
+        color: '#38e8ff',
+      },
+    ];
+    if (ep.grazeProgress > 0.05) {
+      pills.push({
+        organ: P(-0.06, 0.022 * tyScale),
+        slot: { x: ix - dir * L * 0.34, y: iy - L * 0.06 },
+        text: `Stomach • Algae ${Math.round(ep.grazeProgress * 100)}%`,
+        color: '#4ade80',
+      });
+    }
+    drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
+      rightMargin: width < 640 ? 102 : 124,
+    });
   }
 
   // 10. Body-heat thermometer: the story's ticking clock (always visible)
@@ -6588,22 +6995,28 @@ function sfDrawSwordfish(
   ep: SwordfishBulletTimeState,
   sx: number,
   sy: number,
-  xray: boolean,
+  xrayAlpha: number,
   dim: number,
   ambSec: number
 ): void {
   const L = ep.bodyLengthPx;
+  const px = 1 / Math.max(1, L);
+  const xa = sfClamp01(xrayAlpha);
+  const skinFade = 1 - xa * 0.74;
   // Fin/tail/heater motion runs on the ambient clock so the fish stays alive during narration holds
   const s = ambSec;
   const Tb = ep.bodyTempC;
   const Te = ep.eyeTempC;
+  const coldFactor = sfClamp01((24 - Tb) / 17);
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(ep.pitchRad);
   ctx.scale(L, L);
   ctx.lineJoin = 'round';
   const rim = 'rgba(165, 243, 252, 0.35)';
-  const finCol = xray ? sfThermal(Tb - 0.5, 0.9) : sfShade('#3b2552', dim);
+  const finCol = sfShade('#3b2552', dim);
+  const xrayRim = 'rgba(138, 232, 255, 0.78)';
+  const xrayFinFill = 'rgba(54, 98, 152, 0.32)';
 
   // Crescent tail (lateral sweep → foreshortening + shading)
   const effort = ep.tailEffort;
@@ -6618,39 +7031,70 @@ function sfDrawSwordfish(
   tail.quadraticCurveTo(-0.07, 0.055, -0.115, 0.155);
   tail.quadraticCurveTo(-0.04, 0.08, 0.01, 0.01);
   tail.closePath();
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
   ctx.fillStyle = finCol;
   ctx.fill(tail);
   ctx.fillStyle = `rgba(0, 0, 0, ${0.35 * Math.abs(Math.sin(sweep))})`;
   ctx.fill(tail);
-  if (!xray) {
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 0.003;
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 0.003;
+  ctx.stroke(tail);
+  ctx.restore();
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.fillStyle = xrayFinFill;
+    ctx.fill(tail);
+    ctx.strokeStyle = xrayRim;
+    ctx.lineWidth = 1.6 * px;
     ctx.stroke(tail);
+    // Subtle caudal fin rays
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.48)';
+    ctx.lineWidth = 1.1 * px;
+    for (const sign of [-1, 1]) {
+      for (let r = 0; r < 3; r++) {
+        ctx.beginPath();
+        ctx.moveTo(-0.008, sign * 0.006);
+        ctx.lineTo(-0.06 - r * 0.018, sign * (0.045 + r * 0.04));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
   ctx.restore();
 
   // Far-side pectoral
-  ctx.fillStyle = xray ? sfThermal(Tb - 1, 0.5) : sfShade('#271a3a', dim);
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
+  ctx.fillStyle = sfShade('#271a3a', dim);
   ctx.beginPath();
   ctx.moveTo(0.12, 0.03);
   ctx.quadraticCurveTo(0.06, 0.08, 0.035, 0.11);
   ctx.quadraticCurveTo(0.07, 0.06, 0.1, 0.04);
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
 
   // Tall sickle first dorsal, small second dorsal and anal fins
+  const dorsal = new Path2D();
+  dorsal.moveTo(0.125, -0.056);
+  dorsal.quadraticCurveTo(0.105, -0.14, 0.05, -0.19);
+  dorsal.quadraticCurveTo(0.065, -0.11, 0.02, -0.07);
+  dorsal.closePath();
+  const anal = new Path2D();
+  anal.moveTo(-0.03, 0.056);
+  anal.quadraticCurveTo(-0.06, 0.09, -0.095, 0.105);
+  anal.quadraticCurveTo(-0.08, 0.07, -0.08, 0.05);
+  anal.closePath();
+
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
   ctx.fillStyle = finCol;
-  ctx.beginPath();
-  ctx.moveTo(0.125, -0.056);
-  ctx.quadraticCurveTo(0.105, -0.14, 0.05, -0.19);
-  ctx.quadraticCurveTo(0.065, -0.11, 0.02, -0.07);
-  ctx.closePath();
-  ctx.fill();
-  if (!xray) {
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 0.003;
-    ctx.stroke();
-  }
+  ctx.fill(dorsal);
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 0.003;
+  ctx.stroke(dorsal);
   for (const sign of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(-0.325, 0.017 * sign);
@@ -6659,55 +7103,86 @@ function sfDrawSwordfish(
     ctx.closePath();
     ctx.fill();
   }
-  ctx.beginPath();
-  ctx.moveTo(-0.03, 0.056);
-  ctx.quadraticCurveTo(-0.06, 0.09, -0.095, 0.105);
-  ctx.quadraticCurveTo(-0.08, 0.07, -0.08, 0.05);
-  ctx.closePath();
-  ctx.fill();
+  ctx.fill(anal);
+  ctx.restore();
+
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.fillStyle = xrayFinFill;
+    ctx.strokeStyle = xrayRim;
+    ctx.lineWidth = 1.5 * px;
+    ctx.fill(dorsal);
+    ctx.stroke(dorsal);
+    ctx.fill(anal);
+    ctx.stroke(anal);
+    // Sickle dorsal fin rays
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.5)';
+    ctx.lineWidth = 1.1 * px;
+    for (let r = 0; r < 5; r++) {
+      const f = r / 4;
+      const bx = sfLerp(0.11, 0.035, f);
+      const by = sfLerp(-0.058, -0.068, f);
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(sfLerp(0.062, 0.042, f), sfLerp(-0.17, -0.1, f));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // Flat bill (foreshortened by the sideways swing)
   const tip = swordfishBillTipLocal(ep.bladeYawRad);
-  ctx.fillStyle = xray ? sfThermal(Tb - 0.5) : sfShade('#4b4a63', dim);
+  const bill = new Path2D();
+  bill.moveTo(0.205, -0.013);
+  bill.lineTo(tip.x, tip.y);
+  bill.lineTo(0.205, 0.006);
+  bill.closePath();
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
+  ctx.fillStyle = sfShade('#4b4a63', dim);
+  ctx.fill(bill);
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+  ctx.lineWidth = 0.0025;
   ctx.beginPath();
   ctx.moveTo(0.205, -0.013);
   ctx.lineTo(tip.x, tip.y);
-  ctx.lineTo(0.205, 0.006);
-  ctx.closePath();
-  ctx.fill();
-  if (!xray) {
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-    ctx.lineWidth = 0.0025;
+  ctx.stroke();
+  ctx.restore();
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.fillStyle = 'rgba(54, 98, 152, 0.28)';
+    ctx.fill(bill);
+    ctx.strokeStyle = xrayRim;
+    ctx.lineWidth = 1.5 * px;
+    ctx.stroke(bill);
+    // Premaxilla sword-bill bone core running cleanly down the slashing blade
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.85)';
+    ctx.lineWidth = 2.4 * px;
     ctx.beginPath();
-    ctx.moveTo(0.205, -0.013);
+    ctx.moveTo(0.19, -0.006);
     ctx.lineTo(tip.x, tip.y);
     ctx.stroke();
+    ctx.restore();
   }
 
   // Body
   const body = sfBodyPath();
-  if (xray) {
-    const gr = ctx.createLinearGradient(0.22, 0, -0.38, 0);
-    gr.addColorStop(0, sfThermal(sfLerp(Tb, Te, 0.55)));
-    gr.addColorStop(0.18, sfThermal(Tb + 0.6));
-    gr.addColorStop(1, sfThermal(Tb - 0.4));
-    ctx.fillStyle = gr;
-  } else {
-    const gr = ctx.createLinearGradient(0, -0.075, 0, 0.06);
-    gr.addColorStop(0, sfShade('#2e1a45', dim));
-    gr.addColorStop(0.35, sfShade('#5b4a80', dim));
-    gr.addColorStop(0.65, sfShade('#a8a9c8', dim));
-    gr.addColorStop(1, sfShade('#d9dceb', dim));
-    ctx.fillStyle = gr;
-  }
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
+  const gr = ctx.createLinearGradient(0, -0.075, 0, 0.06);
+  gr.addColorStop(0, sfShade('#2e1a45', dim));
+  gr.addColorStop(0.35, sfShade('#5b4a80', dim));
+  gr.addColorStop(0.65, sfShade('#a8a9c8', dim));
+  gr.addColorStop(1, sfShade('#d9dceb', dim));
+  ctx.fillStyle = gr;
   ctx.fill(body);
-  if (!xray) {
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 0.003;
-    ctx.stroke(body);
-  }
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 0.003;
+  ctx.stroke(body);
   // Lateral line, caudal keel, gill arc
-  ctx.strokeStyle = xray ? 'rgba(255,255,255,0.15)' : 'rgba(226, 232, 240, 0.18)';
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.18)';
   ctx.lineWidth = 0.002;
   ctx.beginPath();
   ctx.moveTo(0.12, -0.02);
@@ -6717,17 +7192,20 @@ function sfDrawSwordfish(
   ctx.beginPath();
   ctx.ellipse(-0.36, 0, 0.025, 0.006, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = xray ? 'rgba(255,255,255,0.2)' : 'rgba(15, 10, 30, 0.5)';
+  ctx.strokeStyle = 'rgba(15, 10, 30, 0.5)';
   ctx.lineWidth = 0.003;
   ctx.beginPath();
   ctx.arc(0.2, 0.0, 0.06, Math.PI * 0.72, Math.PI * 1.22);
   ctx.stroke();
+  ctx.restore();
 
   // Short toothless lower jaw
   ctx.save();
   ctx.translate(0.17, 0.016);
   ctx.rotate(ep.jawOpen);
-  ctx.fillStyle = xray ? sfThermal(Tb + 0.5) : sfShade('#9a9bb5', dim);
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
+  ctx.fillStyle = sfShade('#9a9bb5', dim);
   ctx.beginPath();
   ctx.moveTo(0, -0.004);
   ctx.lineTo(0.065, -0.006);
@@ -6735,60 +7213,189 @@ function sfDrawSwordfish(
   ctx.closePath();
   ctx.fill();
   ctx.restore();
-
-  // Near-side pectoral
-  ctx.fillStyle = xray ? sfThermal(Tb - 0.5, 0.85) : sfShade('#3b2552', dim);
-  ctx.beginPath();
-  ctx.moveTo(0.13, 0.03);
-  ctx.quadraticCurveTo(0.07, 0.085, 0.02, 0.12);
-  ctx.quadraticCurveTo(0.07, 0.07, 0.105, 0.04);
-  ctx.closePath();
-  ctx.fill();
-  if (!xray) {
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 0.0025;
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.72)';
+    ctx.lineWidth = 1.6 * px;
+    ctx.beginPath();
+    ctx.moveTo(0, 0.002);
+    ctx.lineTo(0.06, -0.004);
     ctx.stroke();
+    ctx.restore();
   }
+  ctx.restore();
 
-  // X-Ray internals: warm halo, countercurrent exchanger, heater organ, brain
-  if (xray) {
+  // Radiographic X-Ray Body: translucent cyan glass shell, full teleost skeleton, cold gills/heart/aorta & warm cranial heater
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+
+    // Layer 1: Translucent cyan glass hull + soft low-alpha thermal wash (cold body vs warm head)
+    ctx.fillStyle = 'rgba(54, 98, 152, 0.24)';
+    ctx.fill(body);
+    const thermWash = ctx.createLinearGradient(0.22, 0, -0.38, 0);
+    thermWash.addColorStop(0, sfThermal(sfLerp(Tb, Te, 0.35), 0.22));
+    thermWash.addColorStop(0.25, sfThermal(Tb, 0.18));
+    thermWash.addColorStop(1, sfThermal(Tb - 0.5, 0.14));
+    ctx.fillStyle = thermWash;
+    ctx.fill(body);
+    ctx.strokeStyle = xrayRim;
+    ctx.lineWidth = 1.9 * px;
+    ctx.stroke(body);
+
+    // Layer 3: Full Teleost Skeleton (skull, segmented vertebral column, 9 curved ribs)
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
+    ctx.lineWidth = 2.1 * px;
+    ctx.setLineDash([0.015, 0.007]);
+    ctx.beginPath();
+    ctx.moveTo(0.14, -0.016);
+    ctx.quadraticCurveTo(-0.08, -0.024, -0.375, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Cranial skull contour
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.65)';
+    ctx.lineWidth = 1.6 * px;
+    ctx.beginPath();
+    ctx.moveTo(0.195, -0.01);
+    ctx.quadraticCurveTo(0.155, -0.048, 0.1, -0.042);
+    ctx.stroke();
+
+    // 9 curved ribs cradling the body cavity
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.5)';
+    ctx.lineWidth = 1.35 * px;
+    for (let r = 0; r < 9; r++) {
+      const rx = -0.17 + r * 0.03;
+      const depth = 0.046 - Math.abs(r - 4) * 0.0055;
+      ctx.beginPath();
+      ctx.moveTo(rx, -0.022);
+      ctx.quadraticCurveTo(rx - 0.01, 0.004, rx + 0.006, depth);
+      ctx.stroke();
+    }
+
+    // Layer 4a: Red Aerobic Cruise Muscle band along the lateral line
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(159, 18, 57, 0.58)';
+    ctx.lineWidth = 0.014;
+    ctx.beginPath();
+    ctx.moveTo(-0.34, -0.001);
+    ctx.quadraticCurveTo(-0.14, -0.016, 0.03, -0.012);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.5)';
+    ctx.lineWidth = 0.005;
+    ctx.stroke();
+
+    // Layer 4b: Translucent silvery-cyan Swim Bladder beneath the spine
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.24)';
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+    ctx.lineWidth = 1.15 * px;
+    ctx.beginPath();
+    ctx.ellipse(-0.055, -0.006, 0.072, 0.013, -0.03, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Layer 4c: Dorsal Aorta (shifts from warm crimson at surface -> chilled icy cyan at 500 m!)
+    const aoR = Math.round(sfLerp(244, 56, coldFactor));
+    const aoG = Math.round(sfLerp(63, 189, coldFactor));
+    const aoB = Math.round(sfLerp(94, 248, coldFactor));
+    ctx.strokeStyle = `rgba(${aoR}, ${aoG}, ${aoB}, 0.82)`;
+    ctx.lineWidth = 2.1 * px;
+    ctx.beginPath();
+    ctx.moveTo(0.115, 0.02);
+    ctx.quadraticCurveTo(0.05, -0.006, -0.32, 0);
+    ctx.stroke();
+
+    // Layer 4d: Cold Gill Arches (shows ambient icy seawater chilling blood before it enters the body!)
+    const gR = Math.round(sfLerp(251, 56, coldFactor));
+    const gG = Math.round(sfLerp(113, 189, coldFactor));
+    const gB = Math.round(sfLerp(133, 248, coldFactor));
+    ctx.strokeStyle = `rgba(${gR}, ${gG}, ${gB}, 0.88)`;
+    ctx.lineWidth = 2.2 * px;
+    for (let g = 0; g < 3; g++) {
+      const gx = 0.132 - g * 0.011;
+      ctx.beginPath();
+      ctx.arc(gx + 0.026, 0.002, 0.032 - g * 0.002, Math.PI * 0.74, Math.PI * 1.24);
+      ctx.stroke();
+    }
+
+    // Layer 4e: 2-Chambered Fish Heart right behind the gills (iconic `#ff3b5c` heart + rhythmic beat)
+    const heartBeat = Math.pow(Math.max(0, Math.sin(s * 3.8)), 6);
+    drawIconicXrayHeart(ctx, 0.095, 0.024, 0.014, heartBeat, px);
+
+    // Layer 4f: Hero Cranial Showcase — Warm Halo, Countercurrent Rete Mirabile, Eye Heater & Warm Brain
     const halo = ctx.createRadialGradient(0.15, -0.025, 0.004, 0.15, -0.025, 0.075);
-    halo.addColorStop(0, sfThermal(Te, 0.85));
+    halo.addColorStop(0, sfThermal(Te, 0.72));
     halo.addColorStop(1, sfThermal(Te, 0));
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(0.15, -0.025, 0.075, 0, Math.PI * 2);
     ctx.fill();
+
+    // Countercurrent rete mirabile heat exchanger (warm red & cold blue intertwined coils)
     for (let k = 0; k < 2; k++) {
-      ctx.strokeStyle = k ? 'rgba(56, 189, 248, 0.9)' : 'rgba(239, 68, 68, 0.95)';
-      ctx.lineWidth = 0.004;
+      ctx.strokeStyle = k ? 'rgba(56, 189, 248, 0.92)' : 'rgba(239, 68, 68, 0.95)';
+      ctx.lineWidth = 2.2 * px;
       ctx.beginPath();
       for (let j = 0; j <= 20; j++) {
         const u = j / 20;
-        const x = sfLerp(0.125, 0.0, u);
-        const y = sfLerp(-0.02, 0.012, u) + Math.sin(u * 18 + k * Math.PI) * 0.004 + (k ? 0.006 : 0);
+        const x = sfLerp(0.125, 0.035, u);
+        const y = sfLerp(-0.02, 0.01, u) + Math.sin(u * 18 + k * Math.PI) * 0.004 + (k ? 0.005 : 0);
         if (j) ctx.lineTo(x, y);
         else ctx.moveTo(x, y);
       }
       ctx.stroke();
     }
+
+    // Pulsing cranial eye-heater organ (modified superior rectus muscle)
     const pulse = 0.5 + 0.5 * Math.sin(s * 5);
     const hg = ctx.createRadialGradient(0.135, -0.03, 0.002, 0.135, -0.03, 0.026);
-    hg.addColorStop(0, `rgba(253, 224, 71, ${0.8 + pulse * 0.2})`);
+    hg.addColorStop(0, `rgba(253, 224, 71, ${0.85 + pulse * 0.15})`);
     hg.addColorStop(0.5, 'rgba(239, 68, 68, 0.95)');
     hg.addColorStop(1, 'rgba(127, 29, 29, 0.9)');
     ctx.fillStyle = hg;
     ctx.beginPath();
     ctx.ellipse(0.135, -0.03, 0.024 * (1 + pulse * 0.08), 0.012, -0.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(244, 114, 182, 0.9)';
-    ctx.lineWidth = 0.0025;
+
+    // Warm brain highlight
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.42)';
+    ctx.strokeStyle = 'rgba(244, 114, 182, 0.95)';
+    ctx.lineWidth = 1.4 * px;
     ctx.beginPath();
-    ctx.ellipse(0.118, -0.046, 0.016, 0.008, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(0.118, -0.045, 0.016, 0.0085, -0.1, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
+
+    ctx.restore();
   }
 
-  // Giant eye (glows gold in bullet-time)
+  // Near-side pectoral
+  const pec = new Path2D();
+  pec.moveTo(0.13, 0.03);
+  pec.quadraticCurveTo(0.07, 0.085, 0.02, 0.12);
+  pec.quadraticCurveTo(0.07, 0.07, 0.105, 0.04);
+  pec.closePath();
+  ctx.save();
+  ctx.globalAlpha *= skinFade;
+  ctx.fillStyle = finCol;
+  ctx.fill(pec);
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 0.0025;
+  ctx.stroke(pec);
+  ctx.restore();
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.fillStyle = xrayFinFill;
+    ctx.fill(pec);
+    ctx.strokeStyle = xrayRim;
+    ctx.lineWidth = 1.4 * px;
+    ctx.stroke(pec);
+    ctx.restore();
+  }
+
+  // Giant eye (glows gold in bullet-time; warm retina tint in X-Ray)
   const ex = 0.165;
   const ey = -0.018;
   if (ep.bulletAmt > 0) {
@@ -6800,11 +7407,11 @@ function sfDrawSwordfish(
     ctx.arc(ex, ey, 0.06, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = xray ? sfThermal(Te) : '#c7d2fe';
+  ctx.fillStyle = xa > 0.35 ? sfThermal(Te) : '#c7d2fe';
   ctx.beginPath();
   ctx.arc(ex, ey, 0.021, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = xray ? 'rgba(15, 23, 42, 0.8)' : '#1e3a8a';
+  ctx.fillStyle = xa > 0.35 ? 'rgba(15, 23, 42, 0.8)' : '#1e3a8a';
   ctx.beginPath();
   ctx.arc(ex + 0.002, ey, 0.015, 0, Math.PI * 2);
   ctx.fill();
@@ -7047,17 +7654,11 @@ export function drawSwordfishBulletTimeEpisode(
     }
   }
 
-  // 7. Swordfish (+ thermal X-Ray crossfade)
+  // 7. Swordfish (+ radiographic glass X-Ray crossfade)
   const fx = ep.fishX - cameraX;
   const fy = sceneY(ep.fishDepthM);
   const xa = sfClamp01(xrayAlpha);
-  if (xa < 0.99) sfDrawSwordfish(ctx, ep, fx, fy, false, dim, amb);
-  if (xa > 0.01) {
-    ctx.save();
-    ctx.globalAlpha = xa;
-    sfDrawSwordfish(ctx, ep, fx, fy, true, dim, amb);
-    ctx.restore();
-  }
+  sfDrawSwordfish(ctx, ep, fx, fy, xa, dim, amb);
 
   // 8. Bullet-time gaze line + reticle lock on the target squid
   const target = ep.squid[0];
@@ -7176,18 +7777,49 @@ export function drawSwordfishBulletTimeEpisode(
   const duskText = narrow ? 'Hunts all day • rises at dusk' : 'Hunts in the dark all day • rises to the surface at dusk';
   if (t > 14 && t < 23) sfPill(ctx, rctx, pillW / 2, labelY + 40, dawnText, 'rgba(30, 27, 75, 0.9)', '#e0e7ff', pillW);
   if (t > 86) sfPill(ctx, rctx, pillW / 2, labelY + 40, duskText, 'rgba(30, 27, 75, 0.9)', '#e0e7ff', pillW);
-  if (xa > 0.5) {
-    let txt: string | null = null;
-    if (t < 24) txt = narrow ? 'Eye heater switching on' : 'Diving into colder water • eye heater switching on';
-    else if (t < 48) txt = narrow ? `Eye ${ep.eyeTempC.toFixed(0)}°C • body ${ep.bodyTempC.toFixed(0)}°C` : `Heater muscle → heat • eye ${ep.eyeTempC.toFixed(0)}°C, body ${ep.bodyTempC.toFixed(0)}°C`;
-    else if (t < 72) txt = 'Warm retina = fast motion vision';
-    if (txt) {
-      const lab = sfLocalToScreen(ep, fx, fy, 0.05, 0.16);
-      ctx.save();
-      ctx.globalAlpha = (xa - 0.5) * 2;
-      sfPill(ctx, rctx, lab.x, lab.y + 16, txt, 'rgba(15, 23, 42, 0.85)', '#fde68a', width);
-      ctx.restore();
+  // Hero-Diver-style X-Ray organ callout pills (clamped clear of the right-side Temperature panel)
+  if (xa > 0.05) {
+    const P = (lx: number, ly: number): { x: number; y: number } => sfLocalToScreen(ep, fx, fy, lx, ly);
+    const deltaC = Math.max(0, Math.round(ep.eyeTempC - ep.bodyTempC));
+    const tip = swordfishBillTipLocal(ep.bladeYawRad);
+    const billMid = { x: (0.205 + tip.x) * 0.5, y: (-0.004 + tip.y) * 0.5 };
+    const pills: XrayOrganPillInput[] = [
+      {
+        organ: P(0.135, -0.03),
+        slot: { x: fx + L * 0.16, y: fy - L * 0.24 },
+        text: `Eye Heater • ${ep.eyeTempC.toFixed(0)}°C${deltaC > 1 ? ` (+${deltaC}°C)` : ''}`,
+        color: '#fde047',
+      },
+      {
+        organ: P(0.118, -0.045),
+        slot: { x: fx - L * 0.08, y: fy - L * 0.28 },
+        text: ep.bulletAmt > 0.3 ? 'Warm Eye & Brain • 10× Faster' : 'Warm Eye & Brain',
+        color: '#f472b6',
+      },
+      {
+        organ: P(0.08, -0.005),
+        slot: { x: fx - L * 0.22, y: fy + L * 0.2 },
+        text: 'Rete Mirabile • Traps Heat',
+        color: '#fb923c',
+      },
+      {
+        organ: P(0.115, 0.015),
+        slot: { x: fx + L * 0.14, y: fy + L * 0.22 },
+        text: `Cold Gills & Body • ${ep.bodyTempC.toFixed(0)}°C`,
+        color: '#38bdf8',
+      },
+    ];
+    if (ep.chapter >= 1) {
+      pills.push({
+        organ: P(billMid.x, billMid.y),
+        slot: { x: fx + L * 0.36, y: fy - L * 0.12 },
+        text: 'Premaxilla Sword Bone',
+        color: '#e2f4ff',
+      });
     }
+    drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
+      rightMargin: width < 640 ? 122 : 156,
+    });
   }
 
   // 12. Water vs Eye temperature panel (always visible)

@@ -15,6 +15,9 @@ import {
   projectDiverPoint,
 } from '../ts/render/divers.js';
 import {
+  layoutXrayOrganPills,
+} from '../ts/render/episodes.js';
+import {
   EPISODE_SPOTLIGHT_COOLDOWN_SEC,
   MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE,
   SPOTLIGHT_COOLDOWN_SEC,
@@ -5804,6 +5807,47 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
         assert.equal(
           backSurfaceNarrate?.kind === 'narrate' && backSurfaceNarrate.cueId,
           spec.narration.launchCue
+        );
+      }
+    }
+  });
+});
+
+describe('Radiographic X-Ray Organ Pill Layout (plans/standards/x-ray-spec.md)', () => {
+  it('clamps pills clear of top bar, bottom dock, and right-side thermometer/temperature panels', () => {
+    const placed = layoutXrayOrganPills(
+      [
+        { organ: { x: 640, y: 300 }, slot: { x: 1260, y: 20 }, text: 'Eye Heater • 22°C', color: '#fde047', bw: 140 },
+        { organ: { x: 640, y: 350 }, slot: { x: 10, y: 780 }, text: 'Cold Gills • 6°C', color: '#38bdf8', bw: 130 },
+      ],
+      1280,
+      800,
+      { rightMargin: 156 }
+    );
+    assert.equal(placed.length, 2);
+    // Right edge of first pill stays strictly left of 1280 - 156 = 1124, and below top margin 92
+    assert.ok(placed[0]!.lx + placed[0]!.bw / 2 <= 1280 - 156 + 0.01);
+    assert.ok(placed[0]!.ly >= 92);
+    // Left edge of second pill stays >= 10, and above bottom dock 800 - 134 = 666
+    assert.ok(placed[1]!.lx - placed[1]!.bw / 2 >= 10 - 0.01);
+    assert.ok(placed[1]!.ly <= 800 - 134 + 0.01);
+  });
+
+  it('separates overlapping organ pills vertically during steep dives or lunges', () => {
+    const placed = layoutXrayOrganPills(
+      [
+        { organ: { x: 500, y: 320 }, slot: { x: 520, y: 280 }, text: 'Lungs 24%', color: '#ff9ab6', bw: 120 },
+        { organ: { x: 510, y: 330 }, slot: { x: 528, y: 284 }, text: '♥ 8 bpm • Heart', color: '#ff5c7c', bw: 130 },
+        { organ: { x: 505, y: 340 }, slot: { x: 524, y: 288 }, text: 'Rete Mirabile', color: '#fb923c', bw: 110 },
+      ],
+      1280,
+      800
+    );
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        assert.ok(
+          Math.abs(placed[i]!.ly - placed[j]!.ly) >= 21.5,
+          `Expected >= 21.5px vertical separation, got ${Math.abs(placed[i]!.ly - placed[j]!.ly)}`
         );
       }
     }
