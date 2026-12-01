@@ -10,7 +10,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, **Episode 9 (Pelagic Thresher Shark)**, **Episode 11 (Blue Whale — The Biggest Gulp on Earth)**, and **Episode 12 (Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, **Pelagic Thresher Shark**, **Blue Whale**, and **Marine Iguana**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–11**, **Idea 13**, **Idea 14 (Interactive Expedition Mini-Globe)**, and **Idea 15 (Living Ocean Expedition Atlas & Decluttered Live Top Bar)** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
+*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, **Episode 9 (Pelagic Thresher Shark)**, **Episode 11 (Blue Whale — The Biggest Gulp on Earth)**, **Episode 12 (Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver)**, and **Episode 13 (Swordfish — Bullet-Time at Midnight)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, **Pelagic Thresher Shark**, **Blue Whale**, **Marine Iguana**, and **Swordfish**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–11**, **Idea 13**, **Idea 14 (Interactive Expedition Mini-Globe)**, and **Idea 15 (Living Ocean Expedition Atlas & Decluttered Live Top Bar)** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
 
 *Platform **Idea 12 (Compare Divers Physiology Lab)** has been marked `ABANDONED - NOT APPLICABLE` and archived in [ARCHIVED_IDEAS/idea-12-compare-divers-lab/DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/ARCHIVED_IDEAS/idea-12-compare-divers-lab/DESIGN.md).*
 
@@ -29,19 +29,6 @@ This document stores curated future episode ideas designed to plug directly into
   3. *Ch 3 — Clog & Escape Hatch*: Outer mesh clogs with marine snow; the larvacean slips out the escape hatch and begins secreting a fresh bud.
   4. *Ch 4 — Sinking Carbon Elevator*: The discarded palace collapses into a dense sinker plummeting toward the abyssal plain, driving Earth's biological carbon pump (**X-Ray (`X`)** reveals laminar flow vectors and carbon flux).
 - **Planned Architecture Hook**: Add `'giant_larvacean'` to `RareEpisodeId` (`ts/types.ts`), dual-mesh filtration rate + sinker drag/carbon-flux math in `ts/episodes.ts`, multi-chamber translucent mucus + flow-streamline renderer in `ts/render/episodes.ts`, and soft rhythmic pumping acoustics in `ts/audio.ts`.
-
-### Episode 13: Swordfish — "Bullet-Time at Midnight" (`0–500 m`, `~51 atm`, ~96 s) · `[Exploring]`
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-13-swordfish/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-13-swordfish/preview.html)
-- **Code ID**: `swordfish_bullet_time` · **Pin**: Straits of Florida (`25.4°N, 79.6°W`). *Promoted from the Hero Forager backlog ("The Heated-Eye Midnight Duelist") to a Rare Ocean Episode, because its story peaks in one moment and a gill-breathing fish does not fit the breath-hold diver model.*
-- **Phenomenon & Marine Physics**:
-  - **Ocular Heater Organ**: A modified eye muscle that makes heat instead of movement keeps the eyes and brain `~10–15°C` above `~9°C` water at `~500 m`, while the rest of the body runs cold.
-  - **Warm-Retina Motion Vision**: Warming the retina improves temporal resolution by up to `~10×` (Fritsches et al. 2005), so darting squid look slow and easy to track: "bullet-time".
-- **4-Chapter Arc**:
-  1. *Ch 1 — Sunrise: Diving into Midnight*: Follows the sinking scattering layer from the sunrise surface down to `500 m`; light fades and water drops `28 → 9°C`.
-  2. *Ch 2 — The Heater Behind the Eyes*: Cold body, warm eyes. **X-Ray (`X`)** reveals the glowing crimson heater and the countercurrent exchanger.
-  3. *Ch 3 — Bullet-Time*: The squid chase plays twice: first through a cold eye (jerky snapshots), then through the warm eye (smooth slow motion + target lock).
-  4. *Ch 4 — The Sword Strike*: The flat bill swings sideways through the school, stunned squid tumble, and the swordfish swallows one whole.
-- **Planned Architecture Hook**: Add `'swordfish_bullet_time'` to `RareEpisodeId` (`ts/types.ts`), a pure elapsed → scene-time warp + water/eye temperature model in `ts/episodes.ts`, and a vision post-processing pass (cold-eye stutter, bullet-time trails + reticle) in `ts/render/episodes.ts`.
 
 ### Global Tropics & Arid-Coast Expansion (Normal Priority) · `[Backlog]`
 

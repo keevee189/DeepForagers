@@ -1,7 +1,7 @@
 # Design Document — Episode 13: Swordfish ("Bullet-Time at Midnight")
 
 > **Idea ID:** `episode-13-swordfish` · **Code ID:** `swordfish_bullet_time`
-> **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*
+> **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*
 > **Category:** Rare Ocean Episode (Wave 2, promoted from the "Global Hero Forager Expansion" backlog)
 > **Interactive Visual Storyboard:** [preview.html](./preview.html)
 > **Backlog Reference:** [ideas.md — Episode 13](../ideas.md)
