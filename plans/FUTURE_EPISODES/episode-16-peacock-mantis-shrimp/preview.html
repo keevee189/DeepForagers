@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 16 Design Preview — Peacock Mantis Shrimp</title>
+  <style>
+    @font-face {
+      font-family: 'Outfit';
+      src: url('../../../fonts/outfit-latin.woff2') format('woff2');
+      font-weight: 400 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('../../../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    :root {
+      --bg: #041d2d;
+      --glass: rgba(4, 18, 32, 0.84);
+      --border: rgba(110, 231, 224, 0.25);
+      --gold: #fbbf24;
+      --cyan: #38e8ff;
+      --emerald: #34d399;
+      --crimson: #fb7185;
+      --text: #f0f9ff;
+      --muted: #a9cbe0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif;
+    }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    .hud {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap;
+    }
+    .card {
+      pointer-events: auto; background: var(--glass);
+      border: 1px solid var(--border); backdrop-filter: blur(12px);
+      border-radius: 16px; padding: 12px 16px; max-width: 455px;
+    }
+    .eyebrow {
+      font-family: 'Outfit', sans-serif;
+      font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--emerald); font-weight: 800;
+    }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px; margin: 3px 0 5px; letter-spacing: -0.01em;
+    }
+    .card p { font-size: 12.5px; line-height: 1.46; color: var(--muted); }
+
+    .controls {
+      pointer-events: auto; display: flex; gap: 5px; flex-wrap: wrap;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 999px; padding: 5px;
+    }
+    button {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px;
+      cursor: pointer; transition: all .15s ease;
+    }
+    button:hover { color: var(--text); }
+    button.active {
+      background: rgba(52, 211, 153, 0.22); border-color: rgba(52, 211, 153, 0.68);
+      color: #ecfdf5;
+    }
+    button.xray-on {
+      background: rgba(56, 232, 255, 0.22); border-color: rgba(56, 232, 255, 0.75);
+      color: #ecfeff;
+    }
+
+    /* Tier 4 Right-Edge Strike & Strain Telemetry Card (152 px wide) */
+    .telemetry {
+      position: fixed; right: 16px; top: 50%; transform: translateY(-50%);
+      width: 152px; z-index: 10;
+      background: rgba(4, 14, 28, 0.82); border: 1px solid rgba(110, 231, 224, 0.24);
+      backdrop-filter: blur(12px); border-radius: 14px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      pointer-events: none;
+    }
+    .tele-head {
+      font-family: 'Outfit', sans-serif;
+      font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--cyan); font-weight: 800; text-align: center;
+    }
+    .strike-meter {
+      position: relative; height: 44px; width: 100%;
+      border-radius: 9px; overflow: hidden;
+      background: #071826;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .strike-meter canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+    }
+    .strike-meter-label {
+      position: absolute; top: 3px; right: 6px;
+      font-size: 9px; font-weight: 800; color: rgba(240, 249, 255, 0.92);
+      text-shadow: 0 1px 4px #000;
+    }
+    .tele-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 11px; color: var(--muted);
+    }
+    .tele-row b {
+      font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums;
+    }
+    .bar-wrap {
+      width: 100%; height: 6px; border-radius: 4px;
+      background: rgba(255,255,255,0.10); overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, #34d399, #fbbf24, #fb7185);
+      transition: width 0.06s linear;
+    }
+    .tele-badge {
+      font-size: 9.5px; font-weight: 800; text-align: center;
+      padding: 4px 6px; border-radius: 8px; letter-spacing: 0.04em;
+      background: rgba(56, 232, 255, 0.14); border: 1px solid rgba(56, 232, 255, 0.35);
+      color: #cffafe;
+    }
+    .tele-badge.hot {
+      background: rgba(251, 191, 36, 0.22); border-color: rgba(251, 191, 36, 0.72);
+      color: #fef3c7;
+    }
+    .tele-badge.flash {
+      background: rgba(196, 181, 253, 0.26); border-color: rgba(253, 224, 71, 0.85);
+      color: #fefce8;
+    }
+
+    .caption {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 14px;
+      padding: 11px 18px 10px; width: min(92vw, 760px);
+      text-align: center; z-index: 10;
+    }
+    .caption strong {
+      font-family: 'Outfit', sans-serif;
+      color: var(--emerald); display: block; font-size: 13px; margin-bottom: 3px;
+    }
+    .caption span { font-size: 12.5px; color: #e8f4ff; line-height: 1.45; display: block; }
+    .scrubber {
+      margin-top: 8px; display: flex; align-items: center; gap: 10px;
+    }
+    .scrubber-track {
+      position: relative; flex: 1; height: 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.14); cursor: pointer; overflow: hidden;
+    }
+    .scrubber-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: linear-gradient(90deg, #10b981, #fbbf24, #38e8ff);
+      border-radius: 999px;
+    }
+    .scrubber-time {
+      font-size: 11px; font-weight: 800; color: var(--muted);
+      font-variant-numeric: tabular-nums; min-width: 72px; text-align: right;
+    }
+    @media (max-width: 720px) {
+      .card { display: none; }
+      .telemetry { width: 128px; padding: 9px; right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 16 Preview · Great Barrier Reef, Australia (18.3°S, 147.7°E)</div>
+      <h1>Peacock Mantis Shrimp — The Crossbow Cavitation Boxer</h1>
+      <p>16-channel circular-polarized trinocular vision, Pringle-shaped meral saddle crossbow, 23 m/s (10,400 g) double-impact strike, 4,700°C sonoluminescence flash, and Bouligand spiral armor.</p>
+    </div>
+    <div class="controls">
+      <button data-ch="0" class="active">Ch 1 · Scanner</button>
+      <button data-ch="1">Ch 2 · Crossbow</button>
+      <button data-ch="2">Ch 3 · Double-Hit</button>
+      <button data-ch="3">Ch 4 · Victory</button>
+      <button id="btnXray">X-Ray (X)</button>
+      <button id="btnPlay">Pause</button>
+      <button id="btnSpeed">1×</button>
+    </div>
+  </div>
+
+  <div class="telemetry" aria-label="Strike and Strain Telemetry">
+    <div class="tele-head">Strike &amp; Strain</div>
+    <div class="strike-meter">
+      <canvas id="strikePreview" width="128" height="44"></canvas>
+      <div class="strike-meter-label" id="teleWaveMode">SCAN</div>
+    </div>
+    <div class="tele-row"><span>Saddle Load</span><b id="teleLoad">0%</b></div>
+    <div class="bar-wrap"><div class="bar-fill" id="barLoad" style="width:0%"></div></div>
+    <div class="tele-row"><span>Club Speed</span><b id="teleSpeed">0.0 m/s</b></div>
+    <div class="tele-row"><span>Impact Force</span><b id="teleForce">0 N</b></div>
+    <div class="tele-row"><span>Cavitation</span><b id="teleTemp">26°C</b></div>
+    <div class="tele-badge" id="teleBadge">16-CH REEF SCAN</div>
+  </div>
+
+  <div class="caption">
+    <strong id="capTitle">Ch 1 — The 16-Channel Reef Scanner</strong>
+    <span id="capBody">At 8 m on a sunlit Great Barrier Reef rubble slope, a Peacock Mantis Shrimp emerges from its coral burrow and aims twin stalked eyes—each locking 3 pseudopupils onto a Reef Turban Snail.</span>
+    <div class="scrubber">
+      <div class="scrubber-track" id="scrubTrack"><div class="scrubber-fill" id="scrubFill"></div></div>
+      <div class="scrubber-time" id="scrubTime">0.0 / 96 s</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const strikeCanvas = document.getElementById('strikePreview');
+  const sctx = strikeCanvas.getContext('2d');
+
+  const DURATION = 96;
+  const RIGHT_CARD_MARGIN = 178; // clears 152 px telemetry card + 16 px inset + 10 px gap
+  const CHAPTERS = [
+    {
+      start: 0,
+      title: 'Ch 1 — The 16-Channel Reef Scanner (Trinocular & Polarized Lock)',
+      body: 'At 8 m on a 26°C Great Barrier Reef rubble slope, independent stalked eyes sweep a 12-band spectral barcode and circular-polarized beam across an armored Turban Snail, locking 3 pseudopupils per eye.'
+    },
+    {
+      start: 24,
+      title: 'Ch 2 — Cocking the Biological Crossbow (Meral Saddle & Sclerite Latch)',
+      body: 'Stepping into strike stance, slow extensor muscles compress the Pringle-shaped meral saddle spring behind a rigid sclerite latch—storing elastic crossbow energy while the snail seals its door.'
+    },
+    {
+      start: 48,
+      title: 'Ch 3 — 23 m/s Double-Hit & 4,700°C Sonoluminescence (0.04× Bullet-Time)',
+      body: 'Time slows to 0.04×! Latch pops open at 23 m/s (10,400 g): Hit #1 slams the shell with 1,500 N while Bouligand armor twists cracks harmlessly; 0.5 ms later, vapor collapse flashes at 4,700°C and shatters the shell.'
+    },
+    {
+      start: 72,
+      title: 'Ch 4 — Bouligand Armor & Circular-Polarized Burrow Victory',
+      body: 'Hauling the cracked snail into its coral burrow to feast, the mantis shrimp flares iridescent emerald, crimson, and circular-polarized meral spots to chase away a curious Picasso Triggerfish.'
+    }
+  ];
+
+  let elapsed = 0;
+  let wallTime = 0;
+  let playing = true;
+  let speedMult = 1;
+  let xrayTarget = 0;
+  let xrayAlpha = 0;
+  let lastTs = performance.now();
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
+  // Deterministic background coral fans & plankton motes
+  const SEA_FANS = Array.from({ length: 10 }, (_, i) => ({
+    xFrac: 0.06 + (i / 9) * 0.88 + Math.sin(i * 3.1) * 0.02,
+    heightFrac: 0.14 + ((i * 29) % 100) / 100 * 0.16,
+    phase: i * 1.37,
+    hue: i % 2 === 0 ? 328 : 28,
+    back: i % 2 === 0
+  }));
+
+  const MOTES = Array.from({ length: 44 }, (_, i) => ({
+    x: ((i * 67.3) % 100) / 100,
+    y: ((i * 39.1) % 100) / 100,
+    r: 1.0 + (i % 3) * 0.7,
+    sp: 0.005 + (i % 5) * 0.002,
+    ph: i * 0.85
+  }));
+
+  const DAMSELFISH = Array.from({ length: 5 }, (_, i) => ({
+    baseX: 0.18 + i * 0.16,
+    baseY: 0.22 + (i % 3) * 0.06,
+    speed: 0.018 + (i % 3) * 0.006,
+    ph: i * 1.9
+  }));
+
+  // Pure C0-continuous kinematics of storyboard time t in [0, 96]
+  function computeKinematics(t) {
+    const bulletBlend = smoothstep(49.2, 50.8, t) * (1 - smoothstep(66.4, 68.0, t));
+    const inBullet = t >= 49.5 && t <= 67.5;
+
+    // Shrimp body placement (world normalized: 0..1)
+    let mx = 0.24;
+    let my = 0.745;
+    let pitch = 0.0;
+    let eyeScanAngle = 0.0;
+    let scanAlpha = 0.0;
+    let saddleLoad = 0.0;
+    let latchLocked = 0.0; // 0 = open, 1 = locked
+    let clubExt = 0.0;     // 0 = tucked, 1 = full extension at snail
+    let clubSpeedMps = 0.0;
+    let impactForceN = 0.0;
+    let cavTempC = 26;
+    let cavBubbleR = 0.0;  // 0..1 normalized vapor cavity size
+    let flashAlpha = 0.0;  // sonoluminescence light flash
+    let hit1Wave = 0.0;    // 0..1 expanding shockwave ring #1
+    let hit2Wave = 0.0;    // 0..1 expanding shockwave ring #2
+    let shellCrack = 0.0;  // 0..1 radial cracks on snail
+    let shellBroken = 0.0; // 0..1 shattered pieces
+    let operculumShut = 0.0;
+    let meralSpread = 0.0;
+    let stomachFill = 0.0;
+    let heartBpm = 86;
+
+    // Snail coordinates on right-center rubble ledge
+    let snailX = 0.635;
+    let snailY = 0.755;
+    let snailRecoil = 0.0;
+
+    // Triggerfish (Ch 4)
+    let fishX = 1.18;
+    let fishY = 0.42;
+    let fishDir = -1;
+
+    if (t < 24) {
+      // Ch 1: Burrow emergence (0..11s) -> 16-channel 3-pupil lock (11..24s)
+      const emerge = smoothstep(2.0, 12.0, t);
+      const stepForward = smoothstep(12.0, 24.0, t);
+      mx = lerp(0.19, 0.34, emerge) + stepForward * 0.04;
+      my = lerp(0.758, 0.742, emerge);
+      pitch = lerp(-0.04, -0.02, emerge);
+
+      // Gentle scanning sweep fades out smoothly to 0 by t = 24
+      const scanWin = smoothstep(7.5, 11.0, t) * (1 - smoothstep(22.2, 24.0, t));
+      scanAlpha = scanWin;
+      eyeScanAngle = Math.sin((t - 7.5) * 2.2) * 0.32 * scanWin;
+
+      // Snail crawls gently into strike zone by t = 18s
+      const crawl = smoothstep(0, 18.0, t);
+      snailX = lerp(0.71, 0.635, crawl);
+      snailY = 0.755;
+      heartBpm = Math.round(lerp(84, 102, emerge));
+    } else if (t < 48) {
+      // Ch 2: Step to strike stance (24..30s), load Pringle saddle (27..44s), latch locks (42..48s)
+      const stance = smoothstep(24.0, 31.0, t);
+      mx = lerp(0.38, 0.44, stance);
+      my = lerp(0.742, 0.736, stance);
+      pitch = lerp(-0.02, 0.04, stance);
+
+      saddleLoad = smoothstep(27.0, 43.0, t);
+      latchLocked = smoothstep(41.5, 44.0, t);
+      operculumShut = smoothstep(33.0, 39.0, t);
+      heartBpm = Math.round(lerp(102, 134, saddleLoad));
+    } else if (t < 72) {
+      // Ch 3: 0.04x bullet-time double hit!
+      // 48..51.5: cocked hold; 51.5..55.5: latch pops + 2.7 ms launch;
+      // 55.5: HIT #1 (1,500 N direct); 56.5..60.8: club rebounds & vapor bubble grows;
+      // 60.8..62.0: HIT #2 cavitation implosion (4,700 C + sonoluminescence flash);
+      // 62.0..72.0: club retracts smoothly, shell shatters open
+      const stanceRecenter = smoothstep(48.0, 50.0, t);
+      mx = 0.44 - smoothstep(54.8, 56.2, t) * 0.012 + smoothstep(64.0, 70.5, t) * 0.012;
+      my = 0.736;
+      pitch = lerp(0.04, 0.07, stanceRecenter) - smoothstep(65.0, 72.0, t) * 0.07;
+
+      // Latch stays locked until 51.2, then pops cleanly to 0
+      latchLocked = 1 - smoothstep(50.8, 51.6, t);
+
+      // Saddle unloads explosively during launch (51.4..55.5)
+      saddleLoad = 1 - smoothstep(51.4, 55.6, t);
+
+      // Club shoots out to 1.0 at 55.5s, rebounds slightly to 0.48 while bubble collapses, tucks by 67.5s
+      const shoot = smoothstep(51.5, 55.5, t);
+      const rebound = smoothstep(55.8, 60.0, t);
+      const tuck = smoothstep(61.5, 67.8, t);
+      clubExt = clamp(shoot - rebound * 0.52 - tuck * 0.48, 0, 1);
+
+      // Club velocity curve (peaking at 23.0 m/s right before Hit #1)
+      const accelCurve = smoothstep(51.5, 55.3, t) * (1 - smoothstep(55.4, 56.3, t));
+      clubSpeedMps = accelCurve * 23.0;
+
+      // Hit #1 pulse at t = 55.5 (1,500 N) + Hit #2 pulse at t = 61.2 (650 N)
+      const h1Pulse = Math.exp(-Math.pow((t - 55.5) / 0.85, 2));
+      const h2Pulse = Math.exp(-Math.pow((t - 61.2) / 0.75, 2));
+      impactForceN = Math.round(1500 * h1Pulse + 650 * h2Pulse);
+
+      hit1Wave = smoothstep(55.4, 60.2, t) * (1 - smoothstep(59.6, 61.0, t));
+      shellCrack = smoothstep(55.5, 57.5, t);
+
+      // Vapor cavity grows 55.8..60.4, violently implodes 60.4..61.3
+      const growCav = smoothstep(55.8, 59.8, t);
+      const collapseCav = smoothstep(60.2, 61.25, t);
+      cavBubbleR = growCav * (1 - collapseCav);
+
+      // Sonoluminescence light flash + 4,700 C pinpoint peak at 61.2s
+      flashAlpha = Math.exp(-Math.pow((t - 61.25) / 0.68, 2));
+      cavTempC = Math.round(26 + (4700 - 26) * Math.exp(-Math.pow((t - 61.25) / 0.95, 2)));
+
+      hit2Wave = smoothstep(61.1, 66.2, t) * (1 - smoothstep(65.5, 67.2, t));
+      shellBroken = smoothstep(61.3, 64.0, t);
+      operculumShut = 1 - shellBroken * 0.5;
+      snailRecoil = smoothstep(55.5, 56.8, t) * 0.008 + smoothstep(61.2, 62.5, t) * 0.014;
+      snailX = 0.635 + snailRecoil;
+      snailY = 0.755;
+      heartBpm = Math.round(lerp(134, 152, smoothstep(50, 62, t)) - smoothstep(66, 72, t) * 20);
+    } else {
+      // Ch 4: Drag meal back to burrow (72..80), feast (78..85), meral display vs triggerfish (81..92), calm (92..96)
+      const returnHome = smoothstep(72.0, 80.5, t);
+      mx = lerp(0.44, 0.255, returnHome);
+      my = lerp(0.736, 0.748, returnHome);
+      pitch = lerp(0.0, -0.03, returnHome) * (1 - smoothstep(90.0, 95.0, t));
+
+      shellCrack = 1.0;
+      shellBroken = 1.0;
+      operculumShut = 0.5;
+      // Snail stays cracked and gets dragged near burrow doorway, then consumed
+      snailX = lerp(0.657, 0.34, smoothstep(72.5, 79.5, t));
+      snailY = 0.755;
+      stomachFill = smoothstep(77.5, 84.5, t);
+
+      // Picasso Triggerfish glides in from right (79..93s) and banks away after meral display
+      const fishEnter = smoothstep(78.5, 84.0, t);
+      const fishRetreat = smoothstep(86.2, 92.5, t);
+      if (t >= 78.5 && t <= 93.5) {
+        fishX = lerp(1.16, 0.56, fishEnter) + fishRetreat * 0.62;
+        fishY = lerp(0.36, 0.54, fishEnter) - fishRetreat * 0.22;
+        fishDir = fishRetreat > 0.12 ? 1 : -1;
+      }
+
+      // Circular-polarized meral-spread threat display (82.5..91.0s)
+      meralSpread = smoothstep(82.0, 84.2, t) * (1 - smoothstep(89.2, 92.2, t));
+      heartBpm = Math.round(lerp(132, 92, smoothstep(85, 95, t)));
+    }
+
+    // Status labels for HUD badge & mini-meter
+    let badge = '16-CH REEF SCAN';
+    let badgeKind = '';
+    let waveMode = 'SCAN';
+    if (t < 24) {
+      badge = scanAlpha > 0.2 ? '3-PUPIL LOCK • 16 CH' : 'BURROW EMERGE';
+      waveMode = '3-PUPIL';
+    } else if (t < 48) {
+      badge = latchLocked > 0.5 ? 'LATCH LOCKED • 100%' : 'LOADING SADDLE SPRING';
+      badgeKind = latchLocked > 0.5 ? 'hot' : '';
+      waveMode = 'LOAD';
+    } else if (t < 72) {
+      if (t < 55.2) {
+        badge = '0.04× • 23 m/s LAUNCH';
+        badgeKind = 'hot';
+        waveMode = 'LAUNCH';
+      } else if (t < 60.2) {
+        badge = 'HIT #1 • 1,500 N IMPACT';
+        badgeKind = 'hot';
+        waveMode = 'HIT #1';
+      } else if (t < 66.0) {
+        badge = 'HIT #2 • 4,700°C FLASH';
+        badgeKind = 'flash';
+        waveMode = 'CAVITY';
+      } else {
+        badge = 'SHELL SHATTERED';
+        badgeKind = 'hot';
+        waveMode = 'CRACKED';
+      }
+    } else {
+      if (meralSpread > 0.25) {
+        badge = 'MERAL THREAT DISPLAY';
+        badgeKind = 'hot';
+        waveMode = 'DEFEND';
+      } else if (stomachFill > 0.3 && t < 82.5) {
+        badge = 'BURROW FEAST';
+        waveMode = 'FEAST';
+      } else {
+        badge = 'BOULIGAND INTACT';
+        waveMode = 'CALM';
+      }
+    }
+
+    return {
+      mx, my, pitch, eyeScanAngle, scanAlpha,
+      saddleLoad, latchLocked, clubExt, clubSpeedMps, impactForceN,
+      cavTempC, cavBubbleR, flashAlpha, hit1Wave, hit2Wave,
+      shellCrack, shellBroken, operculumShut,
+      meralSpread, stomachFill, heartBpm,
+      snailX, snailY, fishX, fishY, fishDir,
+      inBullet, bulletBlend, badge, badgeKind, waveMode
+    };
+  }
+
+  // Draw sunlit Great Barrier Reef rubble slope & coral burrow
+  function drawBackground(w, h, liveT) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#1498ad');
+    grad.addColorStop(0.32, '#0d6380');
+    grad.addColorStop(0.72, '#07354f');
+    grad.addColorStop(1, '#041c2d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Tropical sunlit caustic rays (continuous on wallTime)
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 7; i++) {
+      const bx = w * (0.08 + i * 0.14) + Math.sin(liveT * 0.55 + i * 1.6) * 24;
+      const bw = 54 + (i % 3) * 28;
+      const rg = ctx.createLinearGradient(bx, 0, bx - 50, h * 0.85);
+      rg.addColorStop(0, 'rgba(165, 243, 252, 0.20)');
+      rg.addColorStop(0.6, 'rgba(56, 210, 224, 0.06)');
+      rg.addColorStop(1, 'rgba(56, 210, 224, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(bx - bw * 0.4, 0);
+      ctx.lineTo(bx + bw * 0.6, 0);
+      ctx.lineTo(bx + bw * 1.15 - 65, h * 0.86);
+      ctx.lineTo(bx - bw * 0.85 - 65, h * 0.86);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Distant staghorn coral reef ridge
+    ctx.fillStyle = 'rgba(7, 46, 66, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.73);
+    ctx.quadraticCurveTo(w * 0.25, h * 0.65, w * 0.52, h * 0.71);
+    ctx.quadraticCurveTo(w * 0.78, h * 0.64, w, h * 0.72);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle distant damselfish silhouettes
+    ctx.save();
+    for (const df of DAMSELFISH) {
+      const fx = ((df.baseX + liveT * df.speed) % 1.15 - 0.08) * w;
+      const fy = df.baseY * h + Math.sin(liveT * 1.4 + df.ph) * 8;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 9, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(fx - 7, fy);
+      ctx.lineTo(fx - 13, fy - 4);
+      ctx.lineTo(fx - 13, fy + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Back sea-fan layer
+    drawSeaFans(w, h, liveT, true);
+
+    // Warm Great Barrier Reef carbonate sand & rubble slope
+    const sandGrad = ctx.createLinearGradient(0, h * 0.74, 0, h);
+    sandGrad.addColorStop(0, '#5a6b68');
+    sandGrad.addColorStop(0.28, '#3b4e52');
+    sandGrad.addColorStop(1, '#13242d');
+    ctx.fillStyle = sandGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.76);
+    ctx.quadraticCurveTo(w * 0.35, h * 0.785, w * 0.68, h * 0.775);
+    ctx.quadraticCurveTo(w * 0.88, h * 0.765, w, h * 0.79);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Coral rubble pebbles scattered along slope
+    ctx.save();
+    for (let i = 0; i < 18; i++) {
+      const px = w * (0.28 + ((i * 53) % 100) / 100 * 0.66);
+      const py = h * (0.785 + (i % 4) * 0.022);
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(186, 178, 158, 0.26)' : 'rgba(120, 134, 132, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 10 + (i % 4) * 5, 4.5 + (i % 2) * 2.5, (i % 5 - 2) * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Left Coral-Rubble Burrow Archway (home of the Peacock Mantis Shrimp)
+    const bx = w * 0.16, by = h * 0.765;
+    const rockG = ctx.createLinearGradient(bx - 130, by - 75, bx + 110, by + 60);
+    rockG.addColorStop(0, '#4e5d59');
+    rockG.addColorStop(0.55, '#334446');
+    rockG.addColorStop(1, '#16252a');
+    ctx.fillStyle = rockG;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, by - 24);
+    ctx.quadraticCurveTo(bx - 30, by - 78, bx + 55, by - 58);
+    ctx.quadraticCurveTo(bx + 108, by - 36, bx + 115, by + 16);
+    ctx.lineTo(bx + 128, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Recessed burrow cavern mouth
+    ctx.fillStyle = '#07141d';
+    ctx.beginPath();
+    ctx.ellipse(bx + 26, by - 6, 52, 24, -0.05, Math.PI, Math.PI * 2);
+    ctx.lineTo(bx + 78, by + 12);
+    ctx.lineTo(bx - 26, by + 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Reef crustose coralline pink-lavender patches on burrow rock
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(bx + 15, by - 46, 24, 9, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(bx + 68, by - 26, 16, 7, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Caustic shimmer ripples on sandy floor
+    ctx.save();
+    ctx.strokeStyle = 'rgba(165, 243, 252, 0.14)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 6; i++) {
+      const sx = w * (0.36 + i * 0.10) + Math.sin(liveT * 1.2 + i) * 11;
+      const sy = h * (0.80 + (i % 2) * 0.032);
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 26, 4.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Drifting reef plankton motes
+    ctx.save();
+    for (const m of MOTES) {
+      const mx = ((m.x + liveT * m.sp) % 1) * w;
+      const my = m.y * h * 0.80 + Math.sin(liveT * 0.95 + m.ph) * 6;
+      ctx.fillStyle = 'rgba(207, 250, 254, 0.25)';
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSeaFans(w, h, liveT, backLayer) {
+    ctx.save();
+    for (const f of SEA_FANS) {
+      if (f.back !== backLayer) continue;
+      const bx = f.xFrac * w;
+      const by = h * 0.80;
+      const fh = f.heightFrac * h;
+      const sway = Math.sin(liveT * 0.95 + f.phase) * 14;
+      ctx.strokeStyle = backLayer
+        ? `hsla(${f.hue}, 58%, 48%, 0.34)`
+        : `hsla(${f.hue}, 68%, 54%, 0.48)`;
+      ctx.lineWidth = backLayer ? 2.6 : 3.2;
+      ctx.lineCap = 'round';
+      for (let b = -2; b <= 2; b++) {
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        const tx = bx + b * 14 + sway;
+        const ty = by - fh * (1 - Math.abs(b) * 0.12);
+        ctx.quadraticCurveTo(bx + b * 6 + sway * 0.4, by - fh * 0.52, tx, ty);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Draw armored Reef Turban Snail (Turbo) + 2-stage crack/shatter + operculum
+  function drawTurbanSnail(w, h, k, liveT) {
+    if (k.stomachFill > 0.72) return;
+    const x = k.snailX * w;
+    const y = k.snailY * h;
+    const s = Math.min(w, h) * 0.048;
+    const fadeOut = k.stomachFill > 0.2 ? 1 - smoothstep(0.2, 0.72, k.stomachFill) : 1;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = fadeOut;
+
+    const splitGap = k.shellBroken * s * 0.42;
+
+    // Left / right shell halves separate gently when shattered in Ch 3-4
+    for (const half of (k.shellBroken > 0.08 ? [-1, 1] : [0])) {
+      ctx.save();
+      ctx.translate(half * splitGap, half === 1 ? splitGap * 0.25 : 0);
+      ctx.rotate(half * k.shellBroken * 0.28);
+
+      // Spiral calcium-carbonate turban shell
+      const sg = ctx.createRadialGradient(-s * 0.15, -s * 0.25, s * 0.1, 0, -s * 0.1, s * 1.1);
+      sg.addColorStop(0, '#f3e5cf');
+      sg.addColorStop(0.55, '#b48a5a');
+      sg.addColorStop(1, '#5c3a1e');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      if (half === -1) {
+        ctx.ellipse(-s * 0.12, -s * 0.12, s * 0.62, s * 0.62, 0, Math.PI * 0.4, Math.PI * 1.6);
+      } else if (half === 1) {
+        ctx.ellipse(s * 0.16, -s * 0.08, s * 0.56, s * 0.56, 0, -Math.PI * 0.6, Math.PI * 0.6);
+      } else {
+        ctx.ellipse(0, -s * 0.12, s * 0.94, s * 0.76, -0.15, 0, Math.PI * 2);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Shell spiral ridges
+      ctx.strokeStyle = 'rgba(69, 39, 18, 0.65)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(s * 0.18, -s * 0.22, s * 0.48, 0.4, Math.PI * 1.55);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(s * 0.24, -s * 0.26, s * 0.26, 0.2, Math.PI * 1.7);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Pearlescent calcified operculum ("cat's eye" door)
+    if (k.shellBroken < 0.7) {
+      ctx.fillStyle = k.operculumShut > 0.5 ? '#f8fafc' : '#cbd5e1';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.62, s * 0.06, s * 0.22, s * 0.34, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Radial fracture cracks after Hit #1
+    if (k.shellCrack > 0.05 && k.shellBroken < 0.6) {
+      ctx.strokeStyle = `rgba(224, 242, 254, ${k.shellCrack * 0.92})`;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.45, -s * 0.14);
+      ctx.lineTo(-s * 0.06, -s * 0.34);
+      ctx.lineTo(s * 0.32, -s * 0.18);
+      ctx.moveTo(-s * 0.38, -s * 0.12);
+      ctx.lineTo(s * 0.08, s * 0.18);
+      ctx.moveTo(-s * 0.25, -s * 0.24);
+      ctx.lineTo(s * 0.18, -s * 0.52);
+      ctx.stroke();
+    }
+
+    // Gentle antenna probe before snail retracts in Ch 2
+    if (k.operculumShut < 0.65) {
+      const aAlpha = 1 - k.operculumShut;
+      ctx.strokeStyle = `rgba(253, 230, 138, ${0.75 * aAlpha})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.78, s * 0.12);
+      ctx.quadraticCurveTo(-s * 1.05, -s * 0.05 + Math.sin(liveT * 3) * 3, -s * 1.18, s * 0.04);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Draw Picasso Triggerfish (Rhinecanthus aculeatus) cameo in Ch 4
+  function drawTriggerfish(w, h, k, liveT) {
+    if (k.fishX > 1.14) return;
+    const x = k.fishX * w;
+    const y = k.fishY * h;
+    const L = Math.min(w, h) * 0.16;
+    const tailWag = Math.sin(liveT * 7.5) * 0.14;
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (k.fishDir > 0) ctx.scale(-1, 1);
+
+    // Diamond-wedge reef body (facing left by default)
+    const fg = ctx.createLinearGradient(0, -L * 0.3, 0, L * 0.32);
+    fg.addColorStop(0, '#c2b280');
+    fg.addColorStop(0.5, '#e2e8f0');
+    fg.addColorStop(1, '#f8fafc');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.50, 0.02 * L);
+    ctx.lineTo(-L * 0.06, -L * 0.32);
+    ctx.lineTo(L * 0.34, -L * 0.10);
+    ctx.lineTo(L * 0.46, tailWag * L * 0.3);
+    ctx.lineTo(L * 0.34, L * 0.12);
+    ctx.lineTo(-L * 0.06, L * 0.30);
+    ctx.closePath();
+    ctx.fill();
+
+    // Geometric Picasso stripes (black + sky blue + gold)
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = L * 0.06;
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.02, -L * 0.24);
+    ctx.lineTo(L * 0.12, L * 0.22);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = L * 0.04;
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.14, -L * 0.18);
+    ctx.lineTo(-L * 0.36, L * 0.10);
+    ctx.stroke();
+
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.ellipse(-L * 0.36, 0.03 * L, L * 0.11, L * 0.04, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tail fin
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(L * 0.44, tailWag * L * 0.3);
+    ctx.lineTo(L * 0.58, -L * 0.15 + tailWag * L);
+    ctx.lineTo(L * 0.58, L * 0.15 + tailWag * L);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eye
+    ctx.fillStyle = '#020617';
+    ctx.beginPath();
+    ctx.arc(-L * 0.10, -L * 0.14, L * 0.042, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Iconic heart silhouette helper (per x-ray-spec.md)
+  function drawHeartShape(c, x, y, r, fill, glow) {
+    c.save();
+    c.translate(x, y);
+    if (glow) {
+      const g = c.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 2.4);
+      g.addColorStop(0, glow);
+      g.addColorStop(1, 'rgba(255,59,92,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, r * 2.4, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = fill;
+    c.beginPath();
+    c.moveTo(0, r * 0.85);
+    c.bezierCurveTo(-r * 1.25, r * 0.1, -r * 1.15, -r * 1.05, 0, -r * 0.35);
+    c.bezierCurveTo(r * 1.15, -r * 1.05, r * 1.25, r * 0.1, 0, r * 0.85);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  // Draw Peacock Mantis Shrimp + 16-Channel Scan + Double-Hit Cavitation FX + 5-Layer Crustacean X-Ray
+  function drawMantisShrimp(w, h, k, liveT) {
+    const mx = k.mx * w;
+    const my = k.my * h;
+    const L = Math.min(w, h) * 0.34;
+    const px = 1 / L;
+    const xa = xrayAlpha;
+
+    const toScreen = (lx, ly) => {
+      const cos = Math.cos(k.pitch), sin = Math.sin(k.pitch);
+      return {
+        x: mx + (lx * cos - ly * sin) * L,
+        y: my + (lx * sin + ly * cos) * L
+      };
+    };
+
+    // 1. 16-Channel Trinocular & Circular-Polarization Scan Beams (Ch 1)
+    if (k.scanAlpha > 0.02) {
+      const eyeScreen = toScreen(0.28, -0.13);
+      const snailScreen = { x: k.snailX * w - 16, y: k.snailY * h - 6 };
+      ctx.save();
+      ctx.globalAlpha = k.scanAlpha * (1 - xa * 0.4);
+      // 3-ray trinocular lock cones
+      const offsets = [-14, 0, 14];
+      const colors = ['rgba(56, 232, 255, 0.35)', 'rgba(250, 204, 21, 0.38)', 'rgba(244, 114, 182, 0.35)'];
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = colors[i];
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(eyeScreen.x, eyeScreen.y + (i - 1) * 4);
+        ctx.lineTo(snailScreen.x, snailScreen.y + offsets[i]);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Circular-polarized target reticle on snail
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.68)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(snailScreen.x, snailScreen.y, 26 + Math.sin(liveT * 4) * 2.5, liveT * 2.4, liveT * 2.4 + Math.PI * 1.4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(k.pitch);
+    ctx.scale(L, L);
+
+    // Helper: crustacean carapace + segmented abdomen hull path (for exterior and X-Ray Layer 1 glass shell)
+    const traceBodyPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(-0.46, 0.04); // telson base
+      ctx.quadraticCurveTo(-0.34, -0.10, -0.10, -0.115);
+      ctx.quadraticCurveTo(0.14, -0.125, 0.27, -0.075); // cephalothorax dome
+      ctx.lineTo(0.32, -0.02); // rostrum
+      ctx.quadraticCurveTo(0.27, 0.05, 0.08, 0.065);
+      ctx.quadraticCurveTo(-0.22, 0.075, -0.46, 0.04);
+      ctx.closePath();
+    };
+
+    // Compute dactyl club tip local coordinate from saddleLoad & clubExt
+    const snailLocalX = ((k.snailX * w - mx) * Math.cos(-k.pitch) - (k.snailY * h - my) * Math.sin(-k.pitch)) / L;
+    const snailLocalY = ((k.snailX * w - mx) * Math.sin(-k.pitch) + (k.snailY * h - my) * Math.cos(-k.pitch)) / L;
+    const cockAngle = lerp(0.0, -0.46, k.saddleLoad);
+    const strikeReachX = Math.max(0.46, snailLocalX - 0.14);
+    const merusJointX = 0.21;
+    const merusJointY = 0.035;
+    const elbowX = lerp(0.11 - k.saddleLoad * 0.03, 0.34, k.clubExt);
+    const elbowY = lerp(0.075 + Math.sin(cockAngle) * 0.02, -0.01, k.clubExt);
+    const clubTipX = lerp(0.24 - k.saddleLoad * 0.025, strikeReachX, k.clubExt);
+    const clubTipY = lerp(0.11, snailLocalY - 0.015, k.clubExt);
+
+    // 2. NATURAL EXTERIOR SHELL + APPENDAGES (fades smoothly with 1 - 0.74 * xa)
+    ctx.save();
+    ctx.globalAlpha = 1 - xa * 0.74;
+
+    // (a) Cobalt-blue uropods & crimson-fringed telson fan (flares in meralDisplay)
+    const tailSpread = 1 + k.meralSpread * 0.45;
+    for (let u = -1; u <= 1; u++) {
+      ctx.save();
+      ctx.translate(-0.43, 0.035);
+      ctx.rotate((u * 0.34 - 0.12) * tailSpread);
+      ctx.fillStyle = u === 0 ? '#059669' : '#2563eb';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.2 * px;
+      ctx.beginPath();
+      ctx.ellipse(-0.085, 0, 0.095, 0.032, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // (b) Ventral pleopod feather gills & crimson walking legs (continuous liveT rhythm)
+    for (let p = 0; p < 5; p++) {
+      const pxPos = -0.34 + p * 0.072;
+      const flutter = Math.sin(liveT * 6.5 + p * 0.85) * 0.018;
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3.2 * px;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pxPos, 0.055);
+      ctx.quadraticCurveTo(pxPos - 0.02 + flutter, 0.11, pxPos - 0.04 + flutter * 1.4, 0.135);
+      ctx.stroke();
+    }
+    for (let wLeg = 0; wLeg < 3; wLeg++) {
+      const wx = 0.03 + wLeg * 0.055;
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 3.6 * px;
+      ctx.beginPath();
+      ctx.moveTo(wx, 0.052);
+      ctx.lineTo(wx + 0.025, 0.105);
+      ctx.lineTo(wx + 0.015, 0.155);
+      ctx.stroke();
+    }
+
+    // (c) Body hull with iridescent emerald tergites + leopard spots
+    traceBodyPath();
+    const bg = ctx.createLinearGradient(0, -0.14, 0, 0.08);
+    bg.addColorStop(0, '#34d399');
+    bg.addColorStop(0.48, '#059669');
+    bg.addColorStop(1, '#064e3b');
+    ctx.fillStyle = bg;
+    ctx.fill();
+
+    // Articulated dorsal tergite plate lines
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.52)';
+    ctx.lineWidth = 1.6 * px;
+    for (let seg = 0; seg < 7; seg++) {
+      const sx = -0.35 + seg * 0.078;
+      ctx.beginPath();
+      ctx.moveTo(sx, -0.105 + Math.abs(seg - 3) * 0.006);
+      ctx.quadraticCurveTo(sx - 0.015, -0.02, sx + 0.005, 0.062);
+      ctx.stroke();
+    }
+
+    // Leopard spots on anterior carapace
+    ctx.fillStyle = '#fef08a';
+    for (let sp = 0; sp < 6; sp++) {
+      const lx = 0.14 + (sp % 3) * 0.042;
+      const ly = -0.065 + Math.floor(sp / 3) * 0.045;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 0.013, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 0.007, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+    }
+
+    // (d) Crimson antennal scales (flare upward in meralSpread) & antennae whips
+    const scaleFlare = -0.15 - k.meralSpread * 0.65;
+    ctx.save();
+    ctx.translate(0.28, -0.015);
+    ctx.rotate(scaleFlare);
+    ctx.fillStyle = '#ef4444';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.4 * px;
+    ctx.beginPath();
+    ctx.ellipse(0.07, 0, 0.075, 0.024, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Long sensory antennae
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 1.6 * px;
+    for (const antY of [-0.03, 0.0]) {
+      ctx.beginPath();
+      ctx.moveTo(0.31, antY);
+      ctx.quadraticCurveTo(0.42, antY - 0.06 + Math.sin(liveT * 3 + antY * 20) * 0.02, 0.50, antY - 0.08);
+      ctx.stroke();
+    }
+
+    // (e) Raptorial Smasher Arm + Bulbous Cyan-Spotted Dactyl Club
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 8.5 * px;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(merusJointX, merusJointY);
+    ctx.lineTo(elbowX, elbowY);
+    ctx.lineTo(clubTipX, clubTipY);
+    ctx.stroke();
+
+    // Circular-polarized glowing meral spot (flares bright in Ch 4 defense!)
+    if (k.meralSpread > 0.1) {
+      ctx.fillStyle = `rgba(34, 211, 238, ${0.85 * k.meralSpread})`;
+      ctx.beginPath();
+      ctx.arc(elbowX + 0.03, elbowY - 0.01, 0.022 * k.meralSpread, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Calcified Dactyl Club hammer head
+    ctx.fillStyle = '#f0fdf4';
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 2.0 * px;
+    ctx.beginPath();
+    ctx.ellipse(clubTipX, clubTipY, 0.036, 0.026, k.clubExt * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Cyan polka dots on club heel
+    ctx.fillStyle = '#06b6d4';
+    ctx.beginPath();
+    ctx.arc(clubTipX - 0.01, clubTipY - 0.005, 0.007, 0, Math.PI * 2);
+    ctx.arc(clubTipX + 0.008, clubTipY + 0.006, 0.006, 0, Math.PI * 2);
+    ctx.fill();
+
+    // (f) Twin Independent Stalked Compound Eyes (6-row midband + 3 pseudopupils!)
+    for (const eyIdx of [0, 1]) {
+      const stalkAngle = -0.75 + k.eyeScanAngle * (eyIdx === 0 ? 1 : -0.6) + Math.sin(liveT * 1.9 + eyIdx * 2.1) * 0.04;
+      const ex = 0.265 + eyIdx * 0.025 + Math.cos(stalkAngle) * 0.055;
+      const ey = -0.055 + Math.sin(stalkAngle) * 0.058;
+
+      ctx.strokeStyle = '#fda4af';
+      ctx.lineWidth = 3.2 * px;
+      ctx.beginPath();
+      ctx.moveTo(0.265 + eyIdx * 0.02, -0.048);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Rose-gold compound eye sphere
+      ctx.fillStyle = '#fb7185';
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1.2 * px;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 0.028, 0.022, k.eyeScanAngle, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 6-row central midband + 3 stacked pseudopupils
+      ctx.strokeStyle = '#881337';
+      ctx.lineWidth = 2.2 * px;
+      ctx.beginPath();
+      ctx.moveTo(ex - 0.022, ey);
+      ctx.lineTo(ex + 0.022, ey);
+      ctx.stroke();
+      ctx.fillStyle = '#020617';
+      for (let p = -1; p <= 1; p++) {
+        ctx.beginPath();
+        ctx.arc(ex + p * 0.009, ey, 0.0042, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore(); // end natural exterior alpha
+
+    // 3. FIVE-LAYER CRUSTACEAN RADIOGRAPHIC X-RAY (per x-ray-spec.md)
+    if (xa > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = xa;
+
+      // Layer 1: Translucent cyan glass shell + bright cyan contour rim
+      traceBodyPath();
+      ctx.fillStyle = 'rgba(68, 126, 166, 0.24)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+      ctx.lineWidth = 2.0 * px;
+      ctx.stroke();
+
+      // Glass raptorial limb outline
+      ctx.strokeStyle = 'rgba(138, 232, 255, 0.75)';
+      ctx.lineWidth = 9.0 * px;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(merusJointX, merusJointY);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.lineTo(clubTipX, clubTipY);
+      ctx.stroke();
+
+      // Layer 2: Localized low-alpha amber elastic-strain glow strictly inside loaded meral saddle
+      if (k.saddleLoad > 0.04) {
+        const sg = ctx.createRadialGradient(
+          (merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5, 0.005,
+          (merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5, 0.095
+        );
+        sg.addColorStop(0, `rgba(253, 224, 71, ${0.26 * k.saddleLoad})`);
+        sg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5, 0.095, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Layer 3: Articulated Ice-White Tergite Segments + Meral Saddle + Sclerite Latch + Bouligand Club
+      ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
+      ctx.lineWidth = 1.5 * px;
+      for (let seg = 0; seg < 7; seg++) {
+        const sx = -0.35 + seg * 0.078;
+        ctx.beginPath();
+        ctx.moveTo(sx, -0.098 + Math.abs(seg - 3) * 0.006);
+        ctx.lineTo(sx, 0.055);
+        ctx.stroke();
+      }
+
+      // Pringle-shaped Meral Saddle Spring (flexes inward as saddleLoad rises!)
+      const sadX = (merusJointX + elbowX) * 0.5;
+      const sadY = (merusJointY + elbowY) * 0.5;
+      const flexArc = 0.015 + k.saddleLoad * 0.028;
+      ctx.strokeStyle = k.saddleLoad > 0.35 ? '#fde047' : 'rgba(226, 244, 255, 0.85)';
+      ctx.lineWidth = 2.4 * px;
+      ctx.beginPath();
+      ctx.moveTo(sadX - 0.045, sadY - 0.01);
+      ctx.quadraticCurveTo(sadX, sadY - flexArc, sadX + 0.045, sadY - 0.01);
+      ctx.stroke();
+
+      // Calcified Sclerite Latch (closed hook when locked, snapped open on launch)
+      ctx.strokeStyle = k.latchLocked > 0.5 ? '#fbbf24' : 'rgba(226, 244, 255, 0.72)';
+      ctx.lineWidth = 2.2 * px;
+      ctx.beginPath();
+      ctx.moveTo(elbowX - 0.015, elbowY - 0.025);
+      ctx.lineTo(elbowX + 0.018, elbowY - (k.latchLocked > 0.5 ? 0.002 : 0.032));
+      ctx.stroke();
+
+      // Bouligand Helicoidal Spiral Rings inside the Dactyl Club head
+      ctx.strokeStyle = 'rgba(226, 244, 255, 0.85)';
+      ctx.lineWidth = 1.3 * px;
+      for (let r = 1; r <= 3; r++) {
+        ctx.beginPath();
+        ctx.ellipse(clubTipX, clubTipY, 0.011 * r, 0.008 * r, k.clubExt * 0.25, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Layer 4: Dorsal Tubular Heart (#ff3b5c) + Blue Hemocyanin Vessels (#38bdf8) + Gills + Eyes + Extensor Muscle + Stomach
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.82)';
+      ctx.lineWidth = 2.0 * px;
+      ctx.beginPath();
+      ctx.moveTo(-0.34, -0.025);
+      ctx.lineTo(0.24, -0.04); // dorsal hemocyanin aorta to optic lobes
+      ctx.stroke();
+
+      // Optic lobes & 16-channel eye neural wiring
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.86)';
+      ctx.beginPath();
+      ctx.ellipse(0.23, -0.045, 0.026, 0.018, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Extensor muscle inside merus (red-crimson loading band)
+      ctx.strokeStyle = k.saddleLoad > 0.2 ? '#ef4462' : 'rgba(239, 68, 98, 0.65)';
+      ctx.lineWidth = (3.2 + k.saddleLoad * 2.0) * px;
+      ctx.beginPath();
+      ctx.moveTo(merusJointX, merusJointY + 0.005);
+      ctx.lineTo(elbowX - 0.01, elbowY + 0.008);
+      ctx.stroke();
+
+      // Ventral pleopod feather gills (icy cyan #38e8ff)
+      ctx.strokeStyle = '#38e8ff';
+      ctx.lineWidth = 1.5 * px;
+      for (let p = 0; p < 5; p++) {
+        const pxPos = -0.34 + p * 0.072;
+        ctx.beginPath();
+        ctx.arc(pxPos, 0.08, 0.014, 0, Math.PI);
+        ctx.stroke();
+      }
+
+      // Dorsal tubular heart pulsing on liveT
+      const beat = 1 + 0.16 * Math.pow(Math.max(0, Math.sin(liveT * (k.heartBpm / 60) * Math.PI * 2)), 4);
+      drawHeartShape(ctx, -0.03, -0.042, 0.026 * beat, '#ff3b5c', 'rgba(255, 59, 92, 0.55)');
+
+      // Stomach filling in Ch 4 burrow feast
+      if (k.stomachFill > 0.04) {
+        ctx.fillStyle = `rgba(74, 222, 128, ${0.65 * k.stomachFill})`;
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 1.2 * px;
+        ctx.beginPath();
+        ctx.ellipse(0.11, -0.01, 0.034 * k.stomachFill, 0.020 * k.stomachFill, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore(); // end shrimp local coordinates
+
+    // 4. DOUBLE-HIT CAVITATION BUBBLE, SHOCKWAVES & SONOLUMINESCENCE FLASH (Ch 3)
+    const hitPoint = toScreen(clubTipX + 0.02, clubTipY);
+    if (k.hit1Wave > 0.01) {
+      ctx.save();
+      const r1 = 10 + k.hit1Wave * 86;
+      ctx.strokeStyle = `rgba(56, 232, 255, ${(1 - k.hit1Wave) * 0.88})`;
+      ctx.lineWidth = 3.2 * (1 - k.hit1Wave) + 1.0;
+      ctx.beginPath();
+      ctx.arc(hitPoint.x, hitPoint.y, r1, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (k.cavBubbleR > 0.02) {
+      ctx.save();
+      const br = 4 + k.cavBubbleR * 22;
+      const bg = ctx.createRadialGradient(hitPoint.x, hitPoint.y, 1, hitPoint.x, hitPoint.y, br);
+      bg.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+      bg.addColorStop(0.55, 'rgba(165, 243, 252, 0.55)');
+      bg.addColorStop(1, 'rgba(56, 189, 248, 0.15)');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(hitPoint.x, hitPoint.y, br, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (k.flashAlpha > 0.02) {
+      ctx.save();
+      const fr = 38 + k.flashAlpha * 75;
+      const fg = ctx.createRadialGradient(hitPoint.x, hitPoint.y, 1, hitPoint.x, hitPoint.y, fr);
+      fg.addColorStop(0, `rgba(255, 255, 255, ${k.flashAlpha})`);
+      fg.addColorStop(0.28, `rgba(254, 240, 138, ${k.flashAlpha * 0.9})`);
+      fg.addColorStop(0.62, `rgba(196, 181, 253, ${k.flashAlpha * 0.55})`);
+      fg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(hitPoint.x, hitPoint.y, fr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (k.hit2Wave > 0.01) {
+      ctx.save();
+      const r2 = 12 + k.hit2Wave * 105;
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - k.hit2Wave) * 0.92})`;
+      ctx.lineWidth = 3.5 * (1 - k.hit2Wave) + 1.0;
+      ctx.beginPath();
+      ctx.arc(hitPoint.x, hitPoint.y, r2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Layer 5: Upright Museum-Diagram Organ Pills (canvas-callouts-spec.md compliant!)
+    if (xa > 0.08) {
+      const sadWorld = toScreen((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5);
+      const clubWorld = toScreen(clubTipX, clubTipY);
+      const eyeWorld = toScreen(0.27, -0.09);
+      const heartWorld = toScreen(-0.03, -0.042);
+      const gillWorld = toScreen(-0.20, 0.08);
+
+      const pills = [
+        {
+          ox: eyeWorld.x, oy: eyeWorld.y,
+          tx: eyeWorld.x + 36, ty: eyeWorld.y - 78,
+          color: '#f472b6', text: '16-Ch Eyes • 3 Pseudopupils'
+        },
+        {
+          ox: sadWorld.x, oy: sadWorld.y,
+          tx: sadWorld.x - 10, ty: sadWorld.y - 98,
+          color: '#fde047',
+          text: k.latchLocked > 0.5
+            ? `Saddle ${Math.round(k.saddleLoad * 100)}% • Latch Locked`
+            : `Meral Saddle • ${Math.round(k.saddleLoad * 100)}% Load`
+        },
+        {
+          ox: clubWorld.x, oy: clubWorld.y,
+          tx: clubWorld.x + 58, ty: clubWorld.y + 42,
+          color: '#e2f4ff',
+          text: k.clubSpeedMps > 5 ? `Club ${k.clubSpeedMps.toFixed(1)} m/s • Bouligand` : 'Bouligand Armor Club'
+        },
+        {
+          ox: heartWorld.x, oy: heartWorld.y,
+          tx: heartWorld.x - 56, ty: heartWorld.y - 68,
+          color: '#ff5c7c', text: `♥ ${k.heartBpm} bpm • Blue Blood`
+        },
+        {
+          ox: gillWorld.x, oy: gillWorld.y,
+          tx: gillWorld.x - 42, ty: gillWorld.y + 46,
+          color: '#38bdf8', text: 'Pleopod Gills • 26°C'
+        }
+      ];
+      drawXrayOrganPills(w, h, pills, xa, RIGHT_CARD_MARGIN);
+    }
+
+    // 6. Tier 3 Kinetic Story-Beat Badges (concise, transient, HUD-clamped)
+    if (k.inBullet && k.flashAlpha > 0.25) {
+      drawKineticBadge(w * 0.48, 108, 'HIT #2 • 4,700°C SONOLUMINESCENCE', '#fde047');
+    } else if (k.inBullet && k.hit1Wave > 0.05 && k.hit1Wave < 0.75) {
+      drawKineticBadge(w * 0.48, 108, '0.04× BULLET-TIME • HIT #1: 1,500 N', '#38e8ff');
+    } else if (k.inBullet) {
+      drawKineticBadge(w * 0.48, 108, '0.04× BULLET-TIME • 23 m/s (10,400 g)', '#fbbf24');
+    } else if (k.scanAlpha > 0.5 && elapsed >= 10 && elapsed < 21) {
+      drawKineticBadge(k.snailX * w, k.snailY * h - 62, '3-PUPIL LOCK • CIRCULAR POLARIZED', '#38e8ff');
+    } else if (k.latchLocked > 0.75 && elapsed >= 42 && elapsed < 48) {
+      drawKineticBadge(mx + 30, my - 88, 'SADDLE COCKED • LATCH LOCKED', '#fbbf24');
+    } else if (k.meralSpread > 0.5) {
+      drawKineticBadge(mx + 35, my - 92, 'CIRCULAR-POLARIZED MERAL DISPLAY', '#34d399');
+    }
+  }
+
+  function drawKineticBadge(x, y, text, color) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.save();
+    ctx.font = '800 11.5px Nunito, Plus Jakarta Sans, sans-serif';
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 18, bh = 22;
+    const bx = clamp(x, bw / 2 + 12, w - RIGHT_CARD_MARGIN - bw / 2 - 8);
+    const by = clamp(y, 96, h - 138);
+    ctx.fillStyle = 'rgba(4, 12, 26, 0.86)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx, by + 0.5);
+    ctx.restore();
+  }
+
+  // Shared museum-diagram pill layout with HUD clamping + vertical anti-overlap
+  function drawXrayOrganPills(w, h, pills, alpha, rightMargin) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = '700 10.5px Nunito, Plus Jakarta Sans, sans-serif';
+    const placed = pills.map(p => {
+      const bw = ctx.measureText(p.text).width + 12;
+      return {
+        ...p,
+        bw,
+        lx: clamp(p.tx, bw / 2 + 10, w - rightMargin - bw / 2 - 10),
+        ly: clamp(p.ty, 94, h - 136)
+      };
+    });
+
+    for (let pass = 0; pass < 6; pass++) {
+      for (let i = 0; i < placed.length; i++) {
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i], b = placed[j];
+          const xOverlap = Math.abs(a.lx - b.lx) < (a.bw + b.bw) * 0.5 + 8;
+          const dy = b.ly - a.ly;
+          if (xOverlap && Math.abs(dy) < 23) {
+            const push = (23 - Math.abs(dy)) * 0.52;
+            const dir = dy >= 0 ? 1 : -1;
+            a.ly = clamp(a.ly - dir * push, 94, h - 136);
+            b.ly = clamp(b.ly + dir * push, 94, h - 136);
+          }
+        }
+      }
+    }
+
+    for (const p of placed) {
+      ctx.strokeStyle = p.color + '99';
+      ctx.lineWidth = 1.15;
+      ctx.setLineDash([3, 3.5]);
+      ctx.beginPath();
+      ctx.moveTo(p.ox, p.oy);
+      ctx.lineTo(p.lx, p.ly);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.ox, p.oy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(4, 12, 28, 0.86)';
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(p.lx - p.bw / 2, p.ly - 9, p.bw, 18, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fbff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(p.text, p.lx, p.ly + 0.5);
+    }
+    ctx.restore();
+  }
+
+  // Mini live Saddle Strain + Double-Impact Waveform inside Tier 4 card
+  function drawStrikeTelemetryCanvas(k) {
+    const sw = strikeCanvas.width, sh = strikeCanvas.height;
+    sctx.clearRect(0, 0, sw, sh);
+    sctx.fillStyle = '#071826';
+    sctx.fillRect(0, 0, sw, sh);
+
+    // Subtle baseline grid
+    sctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    sctx.lineWidth = 1;
+    sctx.beginPath();
+    sctx.moveTo(0, sh - 6);
+    sctx.lineTo(sw, sh - 6);
+    sctx.stroke();
+
+    // Amber Saddle Elastic Load curve across left half
+    sctx.strokeStyle = '#fbbf24';
+    sctx.lineWidth = 1.8;
+    sctx.beginPath();
+    for (let x = 0; x <= sw; x += 2) {
+      const u = x / sw;
+      const sampleT = lerp(24, 68, u);
+      const load = sampleT < 48 ? smoothstep(27, 43, sampleT) : (1 - smoothstep(51.4, 55.6, sampleT));
+      const y = sh - 6 - load * (sh - 16);
+      if (x === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.stroke();
+
+    // Double-Hit Impact Force Peaks (Hit #1 cyan + Hit #2 sonoluminescence gold-violet)
+    sctx.strokeStyle = '#38e8ff';
+    sctx.lineWidth = 2.0;
+    sctx.beginPath();
+    for (let x = 0; x <= sw; x += 2) {
+      const u = x / sw;
+      const sampleT = lerp(24, 68, u);
+      const h1 = Math.exp(-Math.pow((sampleT - 55.5) / 0.85, 2));
+      const h2 = 0.48 * Math.exp(-Math.pow((sampleT - 61.2) / 0.75, 2));
+      const y = sh - 6 - Math.max(h1, h2) * (sh - 12);
+      if (x === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.stroke();
+
+    // Live cursor marker
+    const curU = clamp((elapsed - 24) / (68 - 24), 0, 1);
+    if (elapsed >= 24 && elapsed <= 68) {
+      const cx = curU * sw;
+      sctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      sctx.lineWidth = 1.2;
+      sctx.beginPath();
+      sctx.moveTo(cx, 2);
+      sctx.lineTo(cx, sh - 2);
+      sctx.stroke();
+    }
+  }
+
+  function updateHud(k) {
+    const chIdx = Math.min(3, Math.floor(elapsed / 24));
+    document.querySelectorAll('.controls button[data-ch]').forEach((b, i) => {
+      b.classList.toggle('active', i === chIdx);
+    });
+    document.getElementById('capTitle').textContent = CHAPTERS[chIdx].title;
+    document.getElementById('capBody').textContent = CHAPTERS[chIdx].body;
+    document.getElementById('scrubFill').style.width = `${(elapsed / DURATION) * 100}%`;
+    document.getElementById('scrubTime').textContent = `${elapsed.toFixed(1)} / ${DURATION} s`;
+
+    const loadPct = Math.round(k.saddleLoad * 100);
+    document.getElementById('teleWaveMode').textContent = k.waveMode;
+    document.getElementById('teleLoad').textContent = `${loadPct}%`;
+    document.getElementById('barLoad').style.width = `${loadPct}%`;
+    document.getElementById('teleSpeed').textContent = `${k.clubSpeedMps.toFixed(1)} m/s`;
+    document.getElementById('teleForce').textContent = `${k.impactForceN.toLocaleString()} N`;
+    document.getElementById('teleTemp').textContent = `${k.cavTempC.toLocaleString()}°C`;
+
+    const badgeEl = document.getElementById('teleBadge');
+    badgeEl.textContent = k.badge;
+    badgeEl.className = 'tele-badge' + (k.badgeKind ? ' ' + k.badgeKind : '');
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    wallTime += dt; // continuous living reef motion even when paused
+    if (playing) {
+      elapsed = (elapsed + dt * speedMult) % DURATION;
+    }
+    xrayAlpha += (xrayTarget - xrayAlpha) * Math.min(1, dt * 8);
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const k = computeKinematics(elapsed);
+
+    drawBackground(w, h, wallTime);
+    drawTurbanSnail(w, h, k, wallTime);
+    drawMantisShrimp(w, h, k, wallTime);
+    drawTriggerfish(w, h, k, wallTime);
+    drawSeaFans(w, h, wallTime, false);
+
+    drawStrikeTelemetryCanvas(k);
+    updateHud(k);
+    requestAnimationFrame(frame);
+  }
+
+  document.querySelectorAll('.controls button[data-ch]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      elapsed = CHAPTERS[Number(btn.dataset.ch)].start + 0.01;
+    });
+  });
+
+  const btnXray = document.getElementById('btnXray');
+  const toggleXray = () => {
+    xrayTarget = xrayTarget > 0.5 ? 0 : 1;
+    btnXray.classList.toggle('xray-on', xrayTarget > 0.5);
+  };
+  btnXray.addEventListener('click', toggleXray);
+
+  const btnPlay = document.getElementById('btnPlay');
+  const togglePlay = () => {
+    playing = !playing;
+    btnPlay.textContent = playing ? 'Pause' : 'Play';
+  };
+  btnPlay.addEventListener('click', togglePlay);
+
+  const btnSpeed = document.getElementById('btnSpeed');
+  btnSpeed.addEventListener('click', () => {
+    speedMult = speedMult === 1 ? 2 : 1;
+    btnSpeed.textContent = `${speedMult}×`;
+  });
+
+  const scrubTrack = document.getElementById('scrubTrack');
+  scrubTrack.addEventListener('click', e => {
+    const rect = scrubTrack.getBoundingClientRect();
+    elapsed = clamp((e.clientX - rect.left) / rect.width, 0, 1) * DURATION;
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'x' || e.key === 'X') toggleXray();
+    else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key >= '1' && e.key <= '4') elapsed = CHAPTERS[Number(e.key) - 1].start + 0.01;
+  });
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

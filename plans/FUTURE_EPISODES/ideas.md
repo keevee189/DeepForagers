@@ -30,6 +30,19 @@ This document stores curated future episode ideas designed to plug directly into
   4. *Ch 4 — Sinking Carbon Elevator*: The discarded palace collapses into a dense sinker plummeting toward the abyssal plain, driving Earth's biological carbon pump (**X-Ray (`X`)** reveals laminar flow vectors and carbon flux).
 - **Planned Architecture Hook**: Add `'giant_larvacean'` to `RareEpisodeId` (`ts/types.ts`), dual-mesh filtration rate + sinker drag/carbon-flux math in `ts/episodes.ts`, multi-chamber translucent mucus + flow-streamline renderer in `ts/render/episodes.ts`, and soft rhythmic pumping acoustics in `ts/audio.ts`.
 
+### Episode 16: Peacock Mantis Shrimp (*Odontodactylus scyllarus*) — "The Crossbow Cavitation Boxer" (`8 m`, `1.8 atm`, `26°C`, ~114 s real / 96 s story) · `[Exploring]`
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-16-peacock-mantis-shrimp/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-16-peacock-mantis-shrimp/preview.html)
+- **Location**: Outer Ribbon Reefs / Lizard Island, Great Barrier Reef, Coral Sea (`18.3°S, 147.7°E` — first Coral Sea pin).
+- **Phenomenon & Marine Physics**:
+  - **16-Channel Circular-Polarized Trinocular Vision**: Twin independently articulated stalked compound eyes pack 12 narrow-band spectral barcode channels + 4 polarization channels (including circularly polarized light) and 3 stacked pseudopupils per eye for single-eye rangefinding.
+  - **LaMSA Crossbow Saddle-Spring & Double-Hit Sonoluminescence**: Extensor muscles compress a hyperbolic-paraboloid (**Pringle-shaped**) calcified **meral saddle** behind a **sclerite latch**; unlatching fires the **Bouligand spiral-armored** dactyl club in `2.7 ms` at `23 m/s` (`10,400 g`)—delivering **Hit #1 (`1,500 N`)** directly to a Reef Turban Snail shell and **Hit #2 (`~0.5 ms` later)** via vapor cavitation collapse (`~4,700°C` core, microsecond **sonoluminescence** light flash, `650 N` secondary shockwave).
+- **4-Chapter Arc**:
+  1. *Ch 1 — The 16-Channel Reef Scanner*: Burrow emergence and independent 3-pupil circular-polarized lock onto an armored *Turbo* snail.
+  2. *Ch 2 — Cocking the Biological Crossbow*: Extensor muscles load the meral saddle spring behind the locked sclerite latch while the snail seals its operculum.
+  3. *Ch 3 — 23 m/s Double-Hit & 4,700°C Flash*: `0.04×` bullet-time reveals latch release, `1,500 N` Hit #1, Bouligand crack deflection, and `4,700°C` cavitation Hit #2 shattering the shell.
+  4. *Ch 4 — Bouligand Armor & Burrow Victory*: Hauls meal to burrow (**X-Ray (`X`)** shows dorsal tubular heart, blue hemocyanin vessels, and stomach filling) and flares a circular-polarized meral-spread display to ward off a Picasso Triggerfish.
+- **Planned Architecture Hook**: Add `'mantis_shrimp_strike'` to `RareEpisodeId` (`ts/types.ts`), `EPISODE_STORY_CLOCKS.mantis_shrimp_strike` (`[0, 29, 58, 86, 114]` → `[0, 24, 48, 72, 96]`) and LaMSA/cavitation kinematics in `ts/episodes.ts`, 5-layer crustacean Radiographic X-Ray (`drawXrayOrganPills` with `rightMargin = 178 px`) in `ts/render/episodes.ts`, and twin-pulse cavitation *THWACK-POP* SFX in `ts/audio.ts`.
+
 ### Global Tropics & Arid-Coast Expansion (Normal Priority) · `[Backlog]`
 
 - **Giant Oceanic Manta Ray — "Cyclone Barrel-Roll & Ricochet Filtration"** *(Maldives / Raja Ampat / Tropical Upwellings • Episode)*
@@ -50,15 +63,11 @@ This document stores curated future episode ideas designed to plug directly into
 
 ### Eastern Hemisphere & Euro-African Atlantic Expansion (Map Gap Fillers) · `[Backlog]`
 
-*Curated to light up the currently empty **Euro-African Atlantic** and **Coral Sea** regions on the Expedition Atlas with genuinely distinct marine physics (Episodes 14 Cape Gannet & 15 Giant Australian Cuttlefish implemented):*
+*Curated to light up the currently empty **Euro-African Atlantic** and **Coral Sea** regions on the Expedition Atlas with genuinely distinct marine physics (Episodes 14 Cape Gannet & 15 Giant Australian Cuttlefish implemented; Episode 16 Peacock Mantis Shrimp in `[Exploring]` above):*
 
 - **Marbled Electric Ray (*Torpedo marmorata*) — "The 200-Volt Living Battery"** *(Mediterranean / Azores • `37.5°N, 15.2°E` • Euro-African Atlantic • Episode)*
   - **Phenomenon & Physics**: Paired kidney-shaped electrogenic organs stack thousands of modified muscle cells (**electrocytes**) in series like biological batteries, discharging up to `~200 V` pulses to stun prey from beneath a camouflaged seafloor sand cloak.
   - **Visual Hook**: Subtle sand-floor ambush bursting into crisp concentric bioelectric field arcs, with **X-Ray (`X`)** revealing the stacked electrocyte columns and voltage discharge wavefronts.
-
-- **Peacock Mantis Shrimp (*Odontodactylus scyllarus*) — "The Crossbow Cavitation Boxer"** *(Great Barrier Reef, Australia • `18.3°S, 147.7°E` • Coral Sea • Episode)*
-  - **Phenomenon & Physics**: A spring-loaded **exoskeleton saddle-latch** stores elastic energy and unleashes a raptorial club at `23 m/s` (`~10,400 g`), collapsing a superheated cavitation bubble (`~4,700°C`) with a microsecond **sonoluminescence** light flash, paired with 16-photoreceptor polarized-light compound eyes. *(Note: Thresher Shark already introduces cavitation, so the crossbow saddle-spring latch, light flash, and polarized vision carry the novelty.)*
-  - **Visual Hook**: Vibrant emerald-and-crimson reef boxer, slow-motion saddle-spring recoil, blinding micro-flash double-impact on a crab shell, and **X-Ray (`X`)** elastic latch tension diagram.
 
 - **Great Barrier Reef Mass Coral Spawning — "The Inverted Lunar Snowstorm"** *(Great Barrier Reef, Australia • `18.3°S, 147.7°E` • Coral Sea • Episode)*
   - **Phenomenon & Physics**: Synchronized across `2,300 km` by **blue-light lunar cryptochrome photoreceptors**, warm seasonal water (`>26°C`), and slack neap tides; millions of coral polyps release buoyant, lipid-packed egg-sperm bundles that rise upward together like an underwater blizzard in reverse.
