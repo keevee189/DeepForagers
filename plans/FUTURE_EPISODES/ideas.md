@@ -16,6 +16,18 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
+## High-Priority Platform & Episode Refactoring
+
+### Step 3: High-Speed Forensic Replay Retrofit (Episodes 14 & 15 + Ep 9 Audit) · `[High Priority · Planned]`
+- **Full Implementation Blueprint**: [high-speed-replay-retrofit-plan.md](file:///home/antigravity_users/work/DeepForagers/plans/high-speed-replay-retrofit-plan.md)
+- **Governing Standard**: [high-speed-replay-spec.md](file:///home/antigravity_users/work/DeepForagers/plans/standards/high-speed-replay-spec.md)
+- **Scope**: Retrofit pre-standard speed-skill episodes into the **4-Beat Forensic Replay (`1.0× Real Speed → ↺ Rewind → ↺ Slow-Mo Replay → Live Settle`)** modeled by Episode 16 (`mantis_shrimp_strike`):
+  1. **Episode 15 — Giant Australian Cuttlefish (`cuttlefish_hypnosis`):** Refactor Ch 3 into `evaluateCuttlefishStrike(strikeU)` with `1.0×` `25 ms` tentacle snap + motion-blur + Tier 4 peak-hold, cyan `↺ Rewind`, `↺ 50× Slow-Mo Replay` (`1.12–1.14×` zoom), synced `preview.html`, and updated `cuttlefish_hypnosis_ch2.wav`.
+  2. **Episode 14 — Cape Gannet (`gannet_plunge_dive`):** Refactor Ch 2 into `evaluateGannetImpact(impactU)` with `1.0×` `98 km/h` vertical impact splash + micro-shake + Tier 4 `PK` hold, `↺ Rewind`, `↺ 0.22× Slow-Mo Replay` over the chest airbags, synced `preview.html`, `gannet_plunge_dive_ch1.wav`, and explicit $C^0$ seam tests.
+  3. **Episode 9 — Pelagic Thresher Shark (`thresher_whip`):** Quick pill layout/stacking & spotlight-rewind-clear consistency audit (`Swordfish` & `Blue Whale` remain explicitly exempt).
+
+---
+
 ## Future Rare Ocean Episodes (Wave 2)
 
 ### Episode 10: Giant Deep-Sea Larvacean — "The 1-Meter Mucus Palace" (`200–600 m`, `21–61 atm`, ~96 s) · `[Exploring]`
