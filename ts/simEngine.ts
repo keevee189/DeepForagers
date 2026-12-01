@@ -70,7 +70,7 @@ import {
   stepSwordfishBulletTimeEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
-  swordfishStoryToElapsed,
+  getEpisodeStoryTime,
   stepBrinePoolEpisode,
   stepBrinicleEpisode,
   stepBubbleNetEpisode,
@@ -1474,18 +1474,18 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'iguana_cold_dive', chapter: 3, minElapsedSec: 87.8, featureKey: 'iguana_salt_sneeze', badgeText: 'ACHOO! Salt Sneeze', accent: '#f8fafc', radiusPx: 70 },
   { episode: 'iguana_cold_dive', chapter: 3, minElapsedSec: 91.5, featureKey: 'iguana_salt_wig', badgeText: 'The Salt Wig', accent: '#e2e8f0', radiusPx: 64 },
   // 13. Swordfish — Bullet-Time at Midnight (12)
-  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: swordfishStoryToElapsed(1.5), featureKey: 'swordfish_dawn_dive', badgeText: 'Diving at Sunrise', accent: '#fdba74', radiusPx: 110 },
-  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: swordfishStoryToElapsed(8.0), featureKey: 'swordfish_scattering_layer', badgeText: 'Following the Food Elevator', accent: '#6ee7b7', radiusPx: 96 },
-  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: swordfishStoryToElapsed(15.0), featureKey: 'swordfish_cold_water', badgeText: '28°C → 9°C Water', accent: '#38bdf8', radiusPx: 110 },
-  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: swordfishStoryToElapsed(26.0), featureKey: 'swordfish_heater_organ', badgeText: 'A Muscle That Makes Heat', xrayOffBadgeText: 'Eye Heater • Press X', accent: '#ef4444', radiusPx: 48 },
-  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: swordfishStoryToElapsed(33.0), featureKey: 'swordfish_heat_exchanger', badgeText: 'Heat-Saving Blood Swap', xrayOffBadgeText: 'Blood Swap • Press X', accent: '#f87171', radiusPx: 56 },
-  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: swordfishStoryToElapsed(40.0), featureKey: 'swordfish_cold_body', badgeText: 'Warm Eyes, Cold Body', xrayOffBadgeText: 'Cold Body • Press X', accent: '#60a5fa', radiusPx: 96 },
-  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: swordfishStoryToElapsed(49.0), featureKey: 'swordfish_cold_eye_view', badgeText: 'What a Cold Eye Sees', accent: '#93c5fd', radiusPx: 120 },
-  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: swordfishStoryToElapsed(59.0), featureKey: 'swordfish_bullet_time', badgeText: 'Bullet-Time Vision!', accent: '#fbbf24', radiusPx: 64 },
-  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: swordfishStoryToElapsed(65.5), featureKey: 'swordfish_giant_eye', badgeText: 'Softball-Sized Eyes', accent: '#c7d2fe', radiusPx: 48 },
-  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: swordfishStoryToElapsed(72.5), featureKey: 'swordfish_flat_sword', badgeText: 'A Flat Sword, Not a Spear', accent: '#e2e8f0', radiusPx: 90 },
-  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: swordfishStoryToElapsed(75.6), featureKey: 'swordfish_side_slash', badgeText: 'The Sideways Slash!', accent: '#a5f3fc', radiusPx: 72 },
-  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: swordfishStoryToElapsed(80.5), featureKey: 'swordfish_no_teeth', badgeText: 'No Teeth: Swallowed Whole', accent: '#fde68a', radiusPx: 56 },
+  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: 1.5, featureKey: 'swordfish_dawn_dive', badgeText: 'Diving at Sunrise', accent: '#fdba74', radiusPx: 110 },
+  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: 8.0, featureKey: 'swordfish_scattering_layer', badgeText: 'Following the Food Elevator', accent: '#6ee7b7', radiusPx: 96 },
+  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: 15.0, featureKey: 'swordfish_cold_water', badgeText: '28°C → 9°C Water', accent: '#38bdf8', radiusPx: 110 },
+  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: 26.0, featureKey: 'swordfish_heater_organ', badgeText: 'A Muscle That Makes Heat', xrayOffBadgeText: 'Eye Heater • Press X', accent: '#ef4444', radiusPx: 48 },
+  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: 33.0, featureKey: 'swordfish_heat_exchanger', badgeText: 'Heat-Saving Blood Swap', xrayOffBadgeText: 'Blood Swap • Press X', accent: '#f87171', radiusPx: 56 },
+  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: 40.0, featureKey: 'swordfish_cold_body', badgeText: 'Warm Eyes, Cold Body', xrayOffBadgeText: 'Cold Body • Press X', accent: '#60a5fa', radiusPx: 96 },
+  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: 49.0, featureKey: 'swordfish_cold_eye_view', badgeText: 'What a Cold Eye Sees', accent: '#93c5fd', radiusPx: 120 },
+  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: 59.0, featureKey: 'swordfish_bullet_time', badgeText: 'Bullet-Time Vision!', accent: '#fbbf24', radiusPx: 64 },
+  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: 65.5, featureKey: 'swordfish_giant_eye', badgeText: 'Softball-Sized Eyes', accent: '#c7d2fe', radiusPx: 48 },
+  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: 72.5, featureKey: 'swordfish_flat_sword', badgeText: 'A Flat Sword, Not a Spear', accent: '#e2e8f0', radiusPx: 90 },
+  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: 75.6, featureKey: 'swordfish_side_slash', badgeText: 'The Sideways Slash!', accent: '#a5f3fc', radiusPx: 72 },
+  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: 80.5, featureKey: 'swordfish_no_teeth', badgeText: 'No Teeth: Swallowed Whole', accent: '#fde68a', radiusPx: 56 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -1499,7 +1499,8 @@ function stepEpisodeChapterSpotlights(
   }
   for (const beat of EPISODE_SPOTLIGHT_BEATS) {
     if (beat.episode !== ep.kind || beat.chapter !== ep.chapter) continue;
-    if (ep.elapsed < beat.minElapsedSec) continue;
+    // Beat times are storyboard seconds (episodes with chapters stretched to fit narration map elapsed → story)
+    if (getEpisodeStoryTime(ep) < beat.minElapsedSec) continue;
     if (s.triggeredMilestones.has(beat.featureKey)) continue;
     let badge = !s.xrayMode && beat.xrayOffBadgeText ? beat.xrayOffBadgeText : beat.badgeText;
     let accent = beat.accent;

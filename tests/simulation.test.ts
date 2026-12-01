@@ -1637,7 +1637,7 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
     let jawGapeDuringFilter = 0;
     let minFlankerDepthInAction = Infinity;
     let minRadiusPx = ep.baitballRadiusPx;
-    for (let sec = 0; sec < 90; sec++) {
+    for (let sec = 0; sec < ep.duration; sec++) {
       const res = stepBubbleNetEpisode(ep, 1.0);
       if (res.trumpetTriggered) sawTrumpet = true;
       if (res.breachedNow) sawBreach = true;
@@ -1739,7 +1739,7 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
       let sawEastEmergence = false;
       let sawSwimAroundLoop = false;
 
-      for (let sec = 0; sec < 112; sec++) {
+      for (let sec = 0; sec < ep.duration; sec++) {
         const res = stepOrcaWaveWashEpisode(ep, 1.0);
         if ((ep.pod[0]?.spyHop ?? 0) > 0.5) sawSpyHop = true;
         if (ep.pod.some((o) => o.underIce)) sawUnderIce = true;
@@ -1795,8 +1795,9 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
       { create: createHydrothermalEpisodeState(900, 2400), expectedTicks: [19.05, 45.24, 76.19] },
       { create: createWhaleFallEpisodeState(600, 2200), expectedTicks: [25, 50, 75] },
       { create: createDvmEpisodeState(640), expectedTicks: [22, 50, 78] },
-      { create: createBubbleNetEpisodeState(640), expectedTicks: [24.44, 55.56, 82.22] },
-      { create: createOrcaWaveWashEpisodeState(700, () => 0.2), expectedTicks: [14.29, 42.86, 78.57] },
+      // Bubble Net and Orca chapters are stretched to fit their narration (EPISODE_STORY_CLOCKS)
+      { create: createBubbleNetEpisodeState(640), expectedTicks: [23.4, 53.19, 78.72] },
+      { create: createOrcaWaveWashEpisodeState(700, () => 0.2), expectedTicks: [16.52, 44.35, 79.13] },
     ] as const;
 
     for (const { create, expectedTicks } of cases) {
@@ -4494,7 +4495,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     let minEyePitchDeg = 90;
     let maxBodyPitchDeg = 0;
 
-    for (let i = 0; i < 960; i++) {
+    for (let i = 0; i < Math.round(ep.duration * 10) + 5; i++) {
       const res = stepBarreleyeEpisode(ep, 0.1);
       if (res.snareEvent) sawSnare = true;
       if (res.snatchEvent) sawSnatch = true;
@@ -4722,10 +4723,10 @@ describe('Rare Episode 12 — Galápagos Marine Iguana: The Sun-Powered Cold-Cur
     assert.equal(iguanaSceneDepthToWorld(4.5, 4.5, 56), 56, 'Scene metres map to global world depth by zoom ratio');
   });
 
-  it('runs the 96 s arc smoothly: bask, plunge, graze, turn back, haul out, and sneeze once each', () => {
+  it('runs the 102 s arc smoothly (96 s storyboard): bask, plunge, graze, turn back, haul out, and sneeze once each', () => {
     const ep = createIguanaColdDiveState(720);
     assert.equal(EPISODE_CATALOG.iguana_cold_dive.id, 'iguana_cold_dive');
-    assert.deepEqual(EPISODE_CATALOG.iguana_cold_dive.chapterBoundariesSec, [24, 48, 72]);
+    assert.deepEqual(EPISODE_CATALOG.iguana_cold_dive.chapterBoundariesSec, [25, 51, 76]);
     assert.ok(getEpisodeFeatureFact('iguana_cold_dive', 'iguana_salt_gland').desc.includes('sneezes'));
     assert.ok(getEpisodeFeatureFact('iguana_cold_dive', 'iguana_body').desc.includes('twice as fast'));
     assert.equal(getEpisodeHazard(ep), null);
@@ -4739,7 +4740,7 @@ describe('Rare Episode 12 — Galápagos Marine Iguana: The Sun-Powered Cold-Cur
     let prev = { x: ep.iguanaX, depth: ep.iguanaDepthM, pitch: ep.pitchRad };
     const poses = new Set<string>();
 
-    for (let i = 0; i < 970; i++) {
+    for (let i = 0; i < 1030; i++) {
       const res = stepIguanaColdDiveEpisode(ep, 0.1);
       if (res.chapterChanged) chapters.push(res.chapter);
       if (res.splashEvent) counts.splash++;
@@ -4756,16 +4757,16 @@ describe('Rare Episode 12 — Galápagos Marine Iguana: The Sun-Powered Cold-Cur
       assert.ok(Math.abs(ep.pitchRad - prev.pitch) < 0.5, `pitch jumped at t=${ep.elapsed.toFixed(1)}`);
       prev = { x: ep.iguanaX, depth: ep.iguanaDepthM, pitch: ep.pitchRad };
 
-      if (Math.abs(ep.elapsed - 57) < 0.05) {
+      if (Math.abs(ep.storyTimeSec - 57) < 0.05) {
         assert.equal(ep.pose, 'grip');
         assert.ok(ep.submerged && ep.grazeProgress > 0.3 && ep.grazeProgress < 0.8, 'Grazing mid-way at 57 s');
         assert.ok(ep.saltGland > 0.4, 'Salt gland filling while grazing');
         assert.ok(ep.dirScale === 1, 'Faces the algae while grazing');
       }
-      if (Math.abs(ep.elapsed - 72) < 0.05) {
+      if (Math.abs(ep.storyTimeSec - 72) < 0.05) {
         assert.equal(ep.dirScale, -1, 'Turned around to swim home');
       }
-      if (Math.abs(ep.elapsed - 88.5) < 0.05) {
+      if (Math.abs(ep.storyTimeSec - 88.5) < 0.05) {
         assert.ok(ep.sneezeAgeSec > 0.5 && ep.sneezeAgeSec < 1, 'Sneeze spray in flight');
         assert.ok(ep.saltGland < 0.3, 'Salt gland emptied by the sneeze');
       }
@@ -4789,7 +4790,7 @@ describe('Rare Episode 12 — Galápagos Marine Iguana: The Sun-Powered Cold-Cur
     assert.equal(s.cameraDepth, 0);
     const runtime = createSimRuntime(1, () => 0.5);
     const env = { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5, rng: () => 0.5 };
-    for (let i = 0; i < 960; i++) {
+    for (let i = 0; i < 1030; i++) {
       stepSimulation(s, 0.1, env, runtime);
       if (i % 40 !== 0) continue;
       for (const key of EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.iguana_cold_dive) {

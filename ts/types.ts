@@ -496,6 +496,8 @@ export interface DvmState {
 export interface BubbleNetState {
   kind: 'bubble_net';
   elapsed: number;
+  /** Storyboard time (s): `elapsed` mapped through EPISODE_STORY_CLOCKS (chapters stretched to fit narration). */
+  storyTimeSec: number;
   duration: number;
   chapter: 0 | 1 | 2 | 3;
   completed: boolean;
@@ -579,6 +581,8 @@ export type WaveWashSealState = 'resting' | 'bracing' | 'sliding' | 'swimming' |
 export interface OrcaWaveWashState {
   kind: 'orca_wave_wash';
   elapsed: number;
+  /** Storyboard time (s): `elapsed` mapped through EPISODE_STORY_CLOCKS (chapters stretched to fit narration). */
+  storyTimeSec: number;
   duration: number;
   chapter: 0 | 1 | 2 | 3;
   completed: boolean;
@@ -770,6 +774,8 @@ export interface BrinePoolState {
 export interface BarreleyeState {
   kind: 'barreleye_thief';
   elapsed: number;
+  /** Storyboard time (s): `elapsed` mapped through EPISODE_STORY_CLOCKS (chapters stretched to fit narration). */
+  storyTimeSec: number;
   duration: number;
   chapter: 0 | 1 | 2 | 3;
   completed: boolean;
@@ -967,6 +973,8 @@ export type IguanaPose = 'bask' | 'walk' | 'swim' | 'grip';
 export interface IguanaColdDiveState {
   kind: 'iguana_cold_dive';
   elapsed: number;
+  /** Storyboard time (s): `elapsed` mapped through EPISODE_STORY_CLOCKS (chapters stretched to fit narration). */
+  storyTimeSec: number;
   duration: number;
   chapter: 0 | 1 | 2 | 3;
   completed: boolean;

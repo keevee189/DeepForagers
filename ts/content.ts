@@ -1269,7 +1269,7 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   bubble_net_ch3: {
     id: 'bubble_net_ch3',
     priority: 'major',
-    text: 'Clamping its jaws around fifteen thousand gallons of seawater, the whale submerges beneath the waves and presses its massive tongue upward—squeezing the water out through comb-like keratin baleen while every krill stays trapped inside.',
+    text: 'Jaws clamped around fifteen thousand gallons of seawater, the whale presses up with its giant tongue—squeezing the water out through its baleen and trapping every krill inside.',
     clipPath: 'audio/narration/bubble_net_ch3.wav',
   },
   orca_wave_wash_ch0: {
@@ -1329,7 +1329,7 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   barreleye_thief_ch0: {
     id: 'barreleye_thief_ch0',
     priority: 'major',
-    text: 'Seven hundred meters down in the dim twilight boundary, a tiny fish hangs completely still. Those two dark spots above its mouth are not eyes—they are nostrils. Its real glowing emerald eyes sit sealed inside a crystal-clear glass dome beneath a drifting ten-meter siphonophore chandelier.',
+    text: 'Seven hundred meters down, a tiny fish hangs perfectly still. Those two dark spots are not eyes—they are nostrils. Its real emerald eyes glow inside a clear glass dome, beneath a drifting siphonophore chandelier.',
     clipPath: 'audio/narration/barreleye_thief_ch0.wav',
   },
   barreleye_thief_ch1: {

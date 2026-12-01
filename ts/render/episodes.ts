@@ -1745,7 +1745,7 @@ export function drawBubbleNetEpisode(
 
   // Foreground hero whale scale-up (1.0x spiral -> 1.42x foreground close-up during Ch 2 lunge & Ch 3 filtration)
   const heroZoom =
-    ep.chapter >= 2 ? Math.min(1, Math.max(0, (ep.elapsed - 50) / 5.5)) : 0;
+    ep.chapter >= 2 ? Math.min(1, Math.max(0, (ep.storyTimeSec - 50) / 5.5)) : 0;
   const foregroundScale = 1.0 + 0.42 * heroZoom;
 
   const isLunging = ep.chapter >= 2 && ep.lungeProgress > 0.01;
@@ -3893,8 +3893,8 @@ export function drawBarreleyeEpisode(
 
       // Guard tentacle recoil sweep across dome in Beat 3C (64..70.8 s)
       const recoilWave =
-        ep.elapsed >= 64 && ep.elapsed <= 70.5
-          ? Math.sin(((ep.elapsed - 64) / 6.5) * Math.PI)
+        ep.storyTimeSec >= 64 && ep.storyTimeSec <= 70.5
+          ? Math.sin(((ep.storyTimeSec - 64) / 6.5) * Math.PI)
           : 0;
       const recoilSweep = isGuard && ep.shieldHit > 0.02 ? recoilWave * 56 : 0;
 
@@ -6051,7 +6051,8 @@ export function drawIguanaColdDiveEpisode(
   height: number,
   xrayAlpha: number
 ): void {
-  const t = ep.elapsed;
+  // Storyboard clock (Ch 4 stretched to fit its narration; see EPISODE_STORY_CLOCKS)
+  const t = ep.storyTimeSec;
   const W = ep.sceneWidthPx;
   const PXM = ep.scenePxPerM;
   const L = ep.bodyLengthPx;

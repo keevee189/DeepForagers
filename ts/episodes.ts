@@ -193,7 +193,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     shortTitle: 'Bubble Net',
     emoji: '🫧',
     depthLabel: '0–60 m',
-    durationLabel: '~90 s',
+    durationLabel: '~94 s',
     accentColor: '#38bdf8',
     recommendedDiver: 'whale',
     location: {
@@ -224,7 +224,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     shortTitle: 'Wave Wash',
     emoji: '🌊',
     depthLabel: '0–40 m • Aerial',
-    durationLabel: '~112 s',
+    durationLabel: '~115 s',
     accentColor: '#22d3ee',
     recommendedDiver: 'weddell',
     location: {
@@ -237,7 +237,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Drifting pack-ice floes resting along steep glacial channels give Type B1 orca pods ideal flat slabs for coordinated wave-washing.',
     },
     chapters: ['Pack-Ice Scout', 'Formation Surge', 'Wash & Fracture', 'Bubble Escape'],
-    chapterBoundariesSec: [16, 48, 88],
+    chapterBoundariesSec: [19, 51, 91],
     scienceHook:
       'Four Type B1 orcas swim abreast to merge their bow wakes into one giant wave—cracking an ice floe smaller across multiple passes until the seal washes off!',
     featureFact: {
@@ -286,7 +286,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     shortTitle: 'Barreleye',
     emoji: '🔮',
     depthLabel: '600–800 m',
-    durationLabel: '~96 s',
+    durationLabel: '~101 s',
     accentColor: '#34d399',
     recommendedDiver: 'whale',
     location: {
@@ -304,7 +304,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
       'The Tentacle Heist',
       'Living Optical Instrument',
     ],
-    chapterBoundariesSec: [24, 48, 72],
+    chapterBoundariesSec: [26, 50, 77],
     scienceHook:
       'Emerald tubular eyes rotate 90° → 0° inside a transparent fluid-filled skull dome, filtering 475 nm blue skylight to steal prey from a 10 m venomous siphonophore!',
     featureFact: {
@@ -394,7 +394,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     shortTitle: 'Marine Iguana',
     emoji: '🦎',
     depthLabel: '0–5 m',
-    durationLabel: '~96 s',
+    durationLabel: '~102 s',
     accentColor: '#fb923c',
     recommendedDiver: 'seal',
     location: {
@@ -412,7 +412,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
       'Lunch Against the Clock',
       'Warm-Up & Salt Sneeze',
     ],
-    chapterBoundariesSec: [24, 48, 72],
+    chapterBoundariesSec: [25, 51, 76],
     scienceHook:
       'The only lizard on Earth that feeds in the sea is cold-blooded—so every dive is a race against its own thermometer. It charges up on black lava, grazes seaweed until the 17°C current chills it, warms up about twice as fast as it cooled, and sneezes out the extra salt!',
     featureFact: {
@@ -1283,7 +1283,8 @@ export function createBubbleNetEpisodeState(anchorX: number): BubbleNetState {
   return {
     kind: 'bubble_net',
     elapsed: 0,
-    duration: 90,
+    duration: storyClockDuration('bubble_net', 90),
+    storyTimeSec: 0,
     chapter: 0,
     completed: false,
     anchorX,
@@ -1336,7 +1337,9 @@ export function stepBubbleNetEpisode(
   const prevChapter = ep.chapter;
   const prevLeadDepth = ep.leadWhaleDepthM;
   ep.elapsed = Math.min(ep.duration, ep.elapsed + Math.max(0, dt));
-  const t = ep.elapsed;
+  // Beats below are on the storyboard clock (Ch 4 stretched to fit its narration; see EPISODE_STORY_CLOCKS)
+  const t = getEpisodeStoryTime(ep);
+  ep.storyTimeSec = t;
   let trumpetTriggered = false;
 
   if (t < 22) {
@@ -1652,7 +1655,8 @@ export function createOrcaWaveWashEpisodeState(
   return {
     kind: 'orca_wave_wash',
     elapsed: 0,
-    duration: 112,
+    duration: storyClockDuration('orca_wave_wash', 112),
+    storyTimeSec: 0,
     chapter: 0,
     completed: false,
     anchorX,
@@ -1991,9 +1995,11 @@ export function stepOrcaWaveWashEpisode(
 
   const prevChapter = ep.chapter;
   const safeDt = Math.max(0, dt);
-  const prevT = ep.elapsed;
+  // Beats below are on the storyboard clock (Ch 1 stretched to fit its narration; see EPISODE_STORY_CLOCKS)
+  const prevT = getEpisodeStoryTime(ep);
   ep.elapsed = Math.min(ep.duration, ep.elapsed + safeDt);
-  const t = ep.elapsed;
+  const t = getEpisodeStoryTime(ep);
+  ep.storyTimeSec = t;
 
   let callTriggered = false;
   let waveCrestHit = false;
@@ -3151,7 +3157,8 @@ export function createBarreleyeState(anchorX: number, baseDepthM = 700): Barrele
   const state: BarreleyeState = {
     kind: 'barreleye_thief',
     elapsed: 0,
-    duration: 96,
+    duration: storyClockDuration('barreleye_thief', 96),
+    storyTimeSec: 0,
     chapter: 0,
     completed: false,
     anchorX,
@@ -3213,12 +3220,14 @@ export function stepBarreleyeEpisode(
   const prevChapter = ep.chapter;
   const safeDt = Math.max(0, dt);
   ep.elapsed = Math.min(ep.duration, ep.elapsed + safeDt);
-  const t = ep.elapsed;
+  // Beats below are on the storyboard clock (stretched to fit the narration; see EPISODE_STORY_CLOCKS)
+  const t = getEpisodeStoryTime(ep);
+  ep.storyTimeSec = t;
 
   const newChapter: 0 | 1 | 2 | 3 = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
   ep.chapter = newChapter;
   const chapterChanged = newChapter !== prevChapter;
-  if (t >= ep.duration - 1e-6) {
+  if (ep.elapsed >= ep.duration - 1e-6) {
     ep.elapsed = ep.duration;
     ep.completed = true;
   }
@@ -4187,6 +4196,9 @@ export function evaluateIguanaPath(elapsed: number, sceneWidthPx: number, bodyLe
  * Full pose at `elapsed`: body heading blends the ground slope (when slow) with the direction of travel
  * (when swimming), and the facing scale squashes through zero for the two turn-arounds (68 s and 80 s).
  */
+/** Iguana storyboard length (s); the real episode is longer (see EPISODE_STORY_CLOCKS). */
+export const IGUANA_STORY_DURATION_SEC = 96;
+
 export function evaluateIguanaPose(
   elapsed: number,
   sceneWidthPx: number,
@@ -4256,7 +4268,8 @@ export function createIguanaColdDiveState(anchorX: number, viewportWidth?: numbe
   const state: IguanaColdDiveState = {
     kind: 'iguana_cold_dive',
     elapsed: 0,
-    duration: 96,
+    duration: storyClockDuration('iguana_cold_dive', 96),
+    storyTimeSec: 0,
     chapter: 0,
     completed: false,
     anchorX,
@@ -4323,17 +4336,19 @@ export function stepIguanaColdDiveEpisode(
   const prevChapter = ep.chapter;
   const safeDt = Math.max(0, dt);
   ep.elapsed = Math.min(ep.duration, ep.elapsed + safeDt);
-  const t = ep.elapsed;
+  // Beats below are on the storyboard clock (stretched to fit the narration; see EPISODE_STORY_CLOCKS)
+  const t = getEpisodeStoryTime(ep);
+  ep.storyTimeSec = t;
 
   const newChapter: 0 | 1 | 2 | 3 = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
   ep.chapter = newChapter;
   const chapterChanged = newChapter !== prevChapter;
-  if (t >= ep.duration - 1e-6) {
+  if (ep.elapsed >= ep.duration - 1e-6) {
     ep.elapsed = ep.duration;
     ep.completed = true;
   }
 
-  const pose = evaluateIguanaPose(t, ep.sceneWidthPx, ep.bodyLengthPx, ep.duration);
+  const pose = evaluateIguanaPose(t, ep.sceneWidthPx, ep.bodyLengthPx, IGUANA_STORY_DURATION_SEC);
   ep.iguanaX = pose.x;
   ep.iguanaDepthM = pose.depthM;
   ep.pitchRad = pose.pitchRad;
@@ -4441,35 +4456,80 @@ export const SWORDFISH_STRIKE_SEC = 72;
 export const SWORDFISH_HIT_SEC = 75.55;
 export const SWORDFISH_GULP_SEC = 79.5;
 /**
- * Chapter lengths. The animation was storyboarded on a 96 s "story clock" (4 × 24 s; every beat constant
- * in this file is on that clock), but the narration for Ch 1 and Ch 2 runs ~26.7 s and ~25.5 s. Rather than
- * freezing at a chapter boundary while the voice finishes, each chapter's story time is stretched to fill a
- * real-time window at least as long as its narration (+ ~2 s): Ch 1 30 s, Ch 2 28 s, Ch 3 24 s, Ch 4 26 s.
+ * Narration-fitted "story clocks". Episodes are storyboarded with fixed beat times, but some chapters' voiceover
+ * runs longer than the chapter. Rather than freezing at a chapter boundary while the narrator finishes
+ * (`clampEpisodeDtForNarration`), each such episode maps real `elapsed` onto its storyboard time piecewise
+ * linearly between knots (chapter starts + end), stretching only the chapters that need it. Every beat constant,
+ * spotlight `minElapsedSec` and renderer story check stays on the story clock; `duration` and
+ * `chapterBoundariesSec` are real seconds.
  */
-export const SWORDFISH_CHAPTER_ELAPSED_SEC: readonly number[] = [0, 30, 58, 82, 108];
-/** Story-clock chapter starts; the last chapter runs 2 s past the 96 s storyboard (a longer final cruise). */
-export const SWORDFISH_CHAPTER_STORY_SEC: readonly number[] = [0, 24, 48, 72, 98];
+export interface EpisodeStoryClock {
+  /** Real seconds: 0, chapter starts, duration (strictly increasing). */
+  elapsedKnots: readonly number[];
+  /** Matching storyboard seconds (strictly increasing). */
+  storyKnots: readonly number[];
+}
+
+function mapKnots(from: readonly number[], to: readonly number[], x: number): number {
+  const n = from.length - 1;
+  const v = Math.max(from[0]!, Math.min(from[n]!, x));
+  let c = 0;
+  while (c < n - 1 && v >= from[c + 1]!) c++;
+  return to[c]! + ((v - from[c]!) * (to[c + 1]! - to[c]!)) / (from[c + 1]! - from[c]!);
+}
+
+/** Real elapsed seconds → storyboard seconds (monotonic and exact at the knots). */
+export function episodeStoryTime(clock: EpisodeStoryClock, elapsed: number): number {
+  return mapKnots(clock.elapsedKnots, clock.storyKnots, elapsed);
+}
+
+/** Inverse of `episodeStoryTime`: the real elapsed second at which a storyboard beat plays. */
+export function episodeElapsedForStory(clock: EpisodeStoryClock, storySec: number): number {
+  return mapKnots(clock.storyKnots, clock.elapsedKnots, storySec);
+}
+
+/**
+ * Chapter stretches (real chapter length ≥ narration clip + ~1.5 s, checked by tests/narration.test.ts):
+ *   - Swordfish: 24/24/24/24 → 30/28/24/26 s (storyboard 96 s + a 2 s longer final cruise)
+ *   - Barreleye: Ch 1 24 → 26 s, Ch 3 24 → 27 s, Ch 4 24 s → 101 s
+ *   - Bubble Net: Ch 4 Baleen Filter 16 → 20 s → 94 s
+ *   - Orca Wave-Wash: Ch 1 Pack-Ice Scout 16 → 19 s → 115 s
+ *   - Marine Iguana: 24/24/24/24 → 25/26/25/26 s (Ch 4 overran; the others had < 1.5 s spare) → 102 s
+ */
+export const EPISODE_STORY_CLOCKS: Partial<Record<RareEpisodeId, EpisodeStoryClock>> = {
+  swordfish_bullet_time: { elapsedKnots: [0, 30, 58, 82, 108], storyKnots: [0, 24, 48, 72, 98] },
+  barreleye_thief: { elapsedKnots: [0, 26, 50, 77, 101], storyKnots: [0, 24, 48, 72, 96] },
+  bubble_net: { elapsedKnots: [0, 22, 50, 74, 94], storyKnots: [0, 22, 50, 74, 90] },
+  orca_wave_wash: { elapsedKnots: [0, 19, 51, 91, 115], storyKnots: [0, 16, 48, 88, 112] },
+  iguana_cold_dive: { elapsedKnots: [0, 25, 51, 76, 102], storyKnots: [0, 24, 48, 72, 96] },
+};
+
+/** Real duration (s) of a story-clocked episode: the last real knot. */
+function storyClockDuration(kind: RareEpisodeId, fallback: number): number {
+  const k = EPISODE_STORY_CLOCKS[kind]?.elapsedKnots;
+  return k ? k[k.length - 1]! : fallback;
+}
+
+/** Storyboard time for an episode at real `elapsed` (identity for episodes without a story clock). */
+export function getEpisodeStoryTime(ep: Pick<EpisodeState, 'kind' | 'elapsed'>): number {
+  const clock = EPISODE_STORY_CLOCKS[ep.kind];
+  return clock ? episodeStoryTime(clock, ep.elapsed) : ep.elapsed;
+}
+
+/** Swordfish chapter knots (real / story), kept as named exports for its tests. */
+export const SWORDFISH_CHAPTER_ELAPSED_SEC: readonly number[] = EPISODE_STORY_CLOCKS.swordfish_bullet_time!.elapsedKnots;
+export const SWORDFISH_CHAPTER_STORY_SEC: readonly number[] = EPISODE_STORY_CLOCKS.swordfish_bullet_time!.storyKnots;
 export const SWORDFISH_DURATION_SEC = 108;
 export const SWORDFISH_STORY_DURATION_SEC = 98;
 
-/** Real elapsed seconds → story-clock seconds (piecewise linear per chapter; monotonic and exact at boundaries). */
+/** Real elapsed seconds → Swordfish story-clock seconds. */
 export function computeSwordfishStoryTime(elapsed: number): number {
-  const E = SWORDFISH_CHAPTER_ELAPSED_SEC;
-  const S = SWORDFISH_CHAPTER_STORY_SEC;
-  const t = Math.max(0, Math.min(E[4]!, elapsed));
-  let c = 0;
-  while (c < 3 && t >= E[c + 1]!) c++;
-  return S[c]! + ((t - E[c]!) * (S[c + 1]! - S[c]!)) / (E[c + 1]! - E[c]!);
+  return episodeStoryTime(EPISODE_STORY_CLOCKS.swordfish_bullet_time!, elapsed);
 }
 
-/** Inverse of `computeSwordfishStoryTime`: the real elapsed second at which a story beat plays. */
+/** Inverse of `computeSwordfishStoryTime`. */
 export function swordfishStoryToElapsed(storySec: number): number {
-  const E = SWORDFISH_CHAPTER_ELAPSED_SEC;
-  const S = SWORDFISH_CHAPTER_STORY_SEC;
-  const s = Math.max(0, Math.min(S[4]!, storySec));
-  let c = 0;
-  while (c < 3 && s >= S[c + 1]!) c++;
-  return E[c]! + ((s - S[c]!) * (E[c + 1]! - E[c]!)) / (S[c + 1]! - S[c]!);
+  return episodeElapsedForStory(EPISODE_STORY_CLOCKS.swordfish_bullet_time!, storySec);
 }
 
 /** Playback rate of the bullet-time slow motion (scene seconds per real second). */
@@ -4840,7 +4900,7 @@ export function stepSwordfishBulletTimeEpisode(
   const safeDt = Math.max(0, dt);
   ep.elapsed = Math.min(ep.duration, ep.elapsed + safeDt);
   // Everything below runs on the story clock (see SWORDFISH_CHAPTER_ELAPSED_SEC)
-  const t = computeSwordfishStoryTime(ep.elapsed);
+  const t = getEpisodeStoryTime(ep);
   ep.storyTimeSec = t;
   const newChapter: 0 | 1 | 2 | 3 = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
   ep.chapter = newChapter;

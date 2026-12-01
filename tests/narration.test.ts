@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EPISODE_CATALOG } from '../ts/episodes.js';
+import { EPISODE_CATALOG, EPISODE_STORY_CLOCKS, episodeElapsedForStory, episodeStoryTime, type EpisodeStoryClock } from '../ts/episodes.js';
 import { createEpisodeTripState } from '../ts/simEngine.js';
 import type { RareEpisodeId } from '../ts/types.js';
 
@@ -28,17 +28,15 @@ function wavDurationSec(file: string): number {
  * narrator finishes). Existing debt only: a new overrun fails the test, and an entry that has been fixed
  * must be removed so the list never goes stale.
  */
-const KNOWN_NARRATION_OVERRUNS: ReadonlySet<string> = new Set([
-  'barreleye_thief_ch0',
-  'barreleye_thief_ch2',
-  'bubble_net_ch3',
-  'orca_wave_wash_ch0',
-  'iguana_cold_dive_ch3',
-]);
+const KNOWN_NARRATION_OVERRUNS: ReadonlySet<string> = new Set<string>([]);
 
-/** Episodes whose renderer has no ambient motion of its own must leave real headroom for narration start-up. */
+/** Episodes whose chapters were stretched to fit their narration (EPISODE_STORY_CLOCKS) must keep real headroom. */
 const STRICT_HEADROOM_SEC: Partial<Record<RareEpisodeId, number>> = {
   swordfish_bullet_time: 1.5,
+  barreleye_thief: 1.5,
+  bubble_net: 1.5,
+  orca_wave_wash: 1.5,
+  iguana_cold_dive: 1.5,
 };
 
 describe('Episode narration fits its chapter', () => {
@@ -46,8 +44,10 @@ describe('Episode narration fits its chapter', () => {
     const ep = createEpisodeTripState(id, 'seal').episode;
     assert.ok(ep, `${id} creates an episode`);
     const bounds = [0, ...EPISODE_CATALOG[id].chapterBoundariesSec, ep.duration];
-    return [0, 1, 2, 3].map((c) => {
-      const cue = `${id}_ch${c}`;
+    const cues = [0, 1, 2, 3].map((c) => ({ cue: `${id}_ch${c}`, c }));
+    // Orca's capture ending swaps in an alternate Ch 4 line
+    if (id === 'orca_wave_wash') cues.push({ cue: 'orca_wave_wash_ch3_capture', c: 3 });
+    return cues.map(({ cue, c }) => {
       const file = path.join(REPO_ROOT, 'audio', 'narration', `${cue}.wav`);
       return { id, cue, file, chapterSec: bounds[c + 1]! - bounds[c]! };
     });
@@ -69,6 +69,20 @@ describe('Episode narration fits its chapter', () => {
       const r = rows.find((row) => row.cue === cue);
       assert.ok(r && fs.existsSync(r.file), `${cue} exists`);
       assert.ok(wavDurationSec(r.file) > r.chapterSec, `${cue} now fits its chapter: remove it from KNOWN_NARRATION_OVERRUNS`);
+    }
+  });
+
+  it('every story clock matches its catalog chapters and is invertible', () => {
+    for (const [id, clock] of Object.entries(EPISODE_STORY_CLOCKS) as [RareEpisodeId, EpisodeStoryClock][]) {
+      const ep = createEpisodeTripState(id, 'seal').episode!;
+      assert.deepEqual(clock.elapsedKnots, [0, ...EPISODE_CATALOG[id].chapterBoundariesSec, ep.duration], `${id} knots = catalog chapters`);
+      let prev = -1;
+      for (let t = 0; t <= ep.duration; t += 0.25) {
+        const st = episodeStoryTime(clock, t);
+        assert.ok(st > prev, `${id} story clock strictly increases`);
+        assert.ok(Math.abs(episodeElapsedForStory(clock, st) - t) < 1e-9, `${id} round-trips at ${t}`);
+        prev = st;
+      }
     }
   });
 

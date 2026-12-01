@@ -106,7 +106,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 ### Episode 5: Humpback Whale Bubble-Net Feeding — *An Acoustic Trap Made of Air*
 
 #### Concept & Living Physics Beats
-- **4-Chapter Arc (`0–60 m`, ~90 s, 3-Whale Cooperative Pod)**: Models the Antarctic Peninsula krill-feeding collaboration (`Spiral Dive → Bubble Curtain → Vertical Lunge → Baleen Filter`), hiding the unrelated Hero Diver while rendering three distinct Humpback Whales (*Megaptera novaeangliae*) with knobby rostrum tubercles, long white-underside scalloped pectoral flippers, and expandable ventral pleats.
+- **4-Chapter Arc (`0–60 m`, ~94 s, 3-Whale Cooperative Pod)**: Models the Antarctic Peninsula krill-feeding collaboration (`Spiral Dive → Bubble Curtain → Vertical Lunge → Baleen Filter`), hiding the unrelated Hero Diver while rendering three distinct Humpback Whales (*Megaptera novaeangliae*) with knobby rostrum tubercles, long white-underside scalloped pectoral flippers, and expandable ventral pleats.
 - **Boyle’s Law Spiral Net & Krill Herding**: Air released at ~52 m expands by Boyle’s Law ($r \propto (1 + d/10)^{-1/3}$, ~6× volume gain by `0 m`) inside a 2.5D depth-sorted cylinder curtain while `applyBubbleNetHerding` compacts the Antarctic krill baitball inward.
 - **120 dB Trumpet Call, Unison Lunge & Live Baleen X-Ray**: In Ch 2, a Web Audio trumpet blast (`playHumpbackTrumpet`) & rising shockwave pin the krill before all three 40-ton whales rocket vertically through `0 m` waves in unison (`playSplash`), inflating accordion throat pleats to engulf ~15,000 gallons—followed by Live Baleen X-Ray (`X`) inspection of translucent keratin comb plates and tongue press-out filtration in Ch 3.
 
@@ -214,7 +214,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 ### Episode 6: Antarctic Orca Wave-Washing — *~75° Aerial Drone View*
 
 #### Concept & Living Physics Beats
-- **4-Chapter Arc (`0–40 m`, ~95 s, 4-Orca Type B1 Pod)**: Viewed from a ~75° tilted aerial (`+z` looking down) drone perspective (`Pack-Ice Scout → Formation Surge → Wash & Fracture → Bubble Escape`), showing a 4-orca pod spy-hopping, charging abreast in lockstep to merge four Kelvin bow wakes into one constructive wave crest, diving beneath the ice, and driving **2 or 3 randomized passes** that progressively fracture and shrink the floe until the Weddell Seal washes off and weaves through brash ice onto unbreakable solid fast ice.
+- **4-Chapter Arc (`0–40 m`, ~115 s, 4-Orca Type B1 Pod)**: Viewed from a ~75° tilted aerial (`+z` looking down) drone perspective (`Pack-Ice Scout → Formation Surge → Wash & Fracture → Bubble Escape`), showing a 4-orca pod spy-hopping, charging abreast in lockstep to merge four Kelvin bow wakes into one constructive wave crest, diving beneath the ice, and driving **2 or 3 randomized passes** that progressively fracture and shrink the floe until the Weddell Seal washes off and weaves through brash ice onto unbreakable solid fast ice.
 - **4 Independently Clickable Aerial Targets + Hydrodynamic X-Ray (`X`)**: Clicking the **Type B1 Orca Pod** (`orca_wave_pod`), **Weddell Seal** (`orca_wave_seal`), **Constructive Wave Crest** (`orca_wave_crest`), or **Ice Floe/Shelf** (`orca_wave_floe`) opens dedicated Fact Cards, mini-canvas portraits, and tailored Gemini starter chips. Toggling **X-Ray (`X`)** reveals glowing sub-ice orca silhouettes right through the opaque white snow cap, phase-alignment & thrust vectors, and a compact **upper-right Side-Profile Wave-Lift Inset** during Ch 2–3.
 - **Intentional Experience & Dive-Profile Selection**: Retired `Random Adventure` / `Random Next Trip` and the 12% surprise-episode hijack so kids cleanly pick a diver + explicit dive profile (`Typical`, `Deep`, `Sleep`) or one of the 6 Rare Ocean Episodes.
 
@@ -315,7 +315,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ---
 
-### Episode 8: Deep-Sea Barreleye Fish — "The Glass-Domed Thief" (`600–800 m`, `61–81 atm`, ~96 s)
+### Episode 8: Deep-Sea Barreleye Fish — "The Glass-Domed Thief" (`600–800 m`, `61–81 atm`, ~101 s)
 
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-08-barreleye-fish/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-08-barreleye-fish/preview.html)
 
@@ -418,7 +418,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ---
 
-### Episode 12: Galápagos Marine Iguana — "The Sun-Powered Cold-Current Diver" (`0–5 m`, Punta Espinoza, Fernandina, ~96 s)
+### Episode 12: Galápagos Marine Iguana — "The Sun-Powered Cold-Current Diver" (`0–5 m`, Punta Espinoza, Fernandina, ~102 s)
 
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-12-marine-iguana/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-12-marine-iguana/preview.html)
 - **Location**: Punta Espinoza, Fernandina Island, Galápagos (`0.27°S, 91.44°W`), where the cold Cromwell Current upwells against black lava. Standalone atlas pin.
@@ -457,3 +457,13 @@ Every chat request includes a structured snapshot of what is happening on screen
 - `gulf_florida` atlas cluster: [`ts/atlasMap.ts`](file:///home/antigravity_users/work/DeepForagers/ts/atlasMap.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts)
 - Audio SFX, narration cues & clips, story cards, HUD, completion summary, Gemini grounding & PWA cache (`v83`): [`ts/audio.ts`](file:///home/antigravity_users/work/DeepForagers/ts/audio.ts), [`ts/content.ts`](file:///home/antigravity_users/work/DeepForagers/ts/content.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html)
 - Automated tests (`159 / 159` passing), including a narration-fits-chapter guard for every episode: [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts), [`tests/trajectory.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/trajectory.test.ts), [`tests/narration.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/narration.test.ts).
+
+---
+
+### Maintenance: Narration-Fitted Chapter Timing (all episodes)
+
+- **Problem**: Five chapters' voiceover outlasted their animation (Barreleye Ch 1 32 s in 24 s, Barreleye Ch 3, Bubble Net Ch 4 24 s in 16 s, Orca Ch 1, Iguana Ch 4), so the episode froze at the chapter boundary until the narrator finished.
+- **Fix**: A shared storyboard "story clock" (`EPISODE_STORY_CLOCKS`, `episodeStoryTime`, `getEpisodeStoryTime` in [`ts/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts)) stretches only the chapters that need it, keeping every beat and spotlight time on the original storyboard. New lengths: Barreleye 26/24/27/24 s (101 s), Bubble Net 22/28/24/20 s (94 s), Orca 19/32/40/24 s (115 s), Marine Iguana 25/26/25/26 s (102 s), Swordfish 30/28/24/26 s (108 s).
+- **Narration**: `barreleye_thief_ch0` (32.0 → 23.7 s) and `bubble_net_ch3` (24.3 → 16.2 s) were rewritten shorter and regenerated with the same voice.
+- **Guard**: [`tests/narration.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/narration.test.ts) checks every chapter's clip fits its chapter (≥ 1.5 s spare for story-clocked episodes) with no known exceptions left.
+
