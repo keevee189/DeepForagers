@@ -55,6 +55,7 @@ import {
   createBlueWhaleGulpState,
   createIguanaColdDiveState,
   createSwordfishBulletTimeState,
+  createGannetPlungeState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -68,8 +69,10 @@ import {
   stepBlueWhaleGulpEpisode,
   stepIguanaColdDiveEpisode,
   stepSwordfishBulletTimeEpisode,
+  stepGannetPlungeEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
+  gannetAltToWorldDepth,
   getEpisodeStoryTime,
   stepBrinePoolEpisode,
   stepBrinicleEpisode,
@@ -196,7 +199,10 @@ export type SimSoundId =
   | 'swordfish_slowmo'
   | 'swordfish_lock'
   | 'swordfish_slash'
-  | 'swordfish_gulp';
+  | 'swordfish_gulp'
+  | 'gannet_plunge_rush'
+  | 'gannet_splash_impact'
+  | 'gannet_underwater_flight';
 
 export type SimEvent =
   | {
@@ -943,6 +949,23 @@ export function createEpisodeTripState(
         bpm: 60,
       });
       break;
+    case 'gannet_plunge_dive':
+      seafloorDepth = null;
+      targetDepth = 12;
+      episode = createGannetPlungeState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [0, 12];
+      cameraDepth = 10;
+      sonarLabel = 'Soaring at +30 m';
+      hero = makeHero({
+        x: -360,
+        depth: 0,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 2.2,
+        lungVolume: 0.9,
+        oxygen: 96,
+        bpm: 162,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1448,6 +1471,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: 72.5, featureKey: 'swordfish_flat_sword', badgeText: 'A Flat Sword, Not a Spear', accent: '#e2e8f0', radiusPx: 90 },
   { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: 75.6, featureKey: 'swordfish_side_slash', badgeText: 'The Sideways Slash!', accent: '#a5f3fc', radiusPx: 72 },
   { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: 80.5, featureKey: 'swordfish_no_teeth', badgeText: 'No Teeth: Swallowed Whole', accent: '#fde68a', radiusPx: 56 },
+  // 14. Cape Gannet & The Sardine Run — The 100 km/h Plunge-Dive (12)
+  { episode: 'gannet_plunge_dive', chapter: 0, minElapsedSec: 1.5, featureKey: 'gannet_cold_corridor', badgeText: 'Cold Coastal Corridor • 17°C', accent: '#38bdf8', radiusPx: 110 },
+  { episode: 'gannet_plunge_dive', chapter: 0, minElapsedSec: 8.5, featureKey: 'gannet_dolphin_herd', badgeText: 'Dolphins Herd the Baitball', accent: '#7dd3fc', radiusPx: 100 },
+  { episode: 'gannet_plunge_dive', chapter: 0, minElapsedSec: 16.0, featureKey: 'gannet_binocular_lock', badgeText: '30 m Binocular Target Lock', accent: '#fbbf24', radiusPx: 72 },
+  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 27.5, featureKey: 'gannet_m_tuck', badgeText: 'M-Shape Mid-Air Steering', accent: '#38e8ff', radiusPx: 74 },
+  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 34.5, featureKey: 'gannet_airbag_inflate', badgeText: 'Chest Airbags Inflating!', xrayOffBadgeText: 'Chest Airbags • Press X', accent: '#fde047', radiusPx: 66 },
+  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 41.2, featureKey: 'gannet_spear_entry', badgeText: '98 km/h Impact • Sealed Nostrils', accent: '#a5f3fc', radiusPx: 68 },
+  { episode: 'gannet_plunge_dive', chapter: 2, minElapsedSec: 49.5, featureKey: 'gannet_bubble_cone', badgeText: 'Trailing Air-Cavity Cone', accent: '#bae6fd', radiusPx: 92 },
+  { episode: 'gannet_plunge_dive', chapter: 2, minElapsedSec: 55.0, featureKey: 'gannet_squadron_rain', badgeText: 'Squadron Plunge Rain!', accent: '#38bdf8', radiusPx: 96 },
+  { episode: 'gannet_plunge_dive', chapter: 2, minElapsedSec: 62.0, featureKey: 'gannet_underwater_flight', badgeText: 'Wings Become Flippers', accent: '#fbbf24', radiusPx: 78 },
+  { episode: 'gannet_plunge_dive', chapter: 3, minElapsedSec: 73.5, featureKey: 'gannet_underwater_gulp', badgeText: 'Swallowed Whole Underwater', accent: '#4ade80', radiusPx: 72 },
+  { episode: 'gannet_plunge_dive', chapter: 3, minElapsedSec: 79.0, featureKey: 'gannet_diving_heart', badgeText: 'Diving Bradycardia • 48 bpm', xrayOffBadgeText: 'Slow Heart • Press X', accent: '#ff5c7c', radiusPx: 64 },
+  { episode: 'gannet_plunge_dive', chapter: 3, minElapsedSec: 86.5, featureKey: 'gannet_buoyant_launch', badgeText: 'Trapped-Air Rocket Ascent', accent: '#fde047', radiusPx: 78 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2247,6 +2283,40 @@ function updateEpisode(
     }
     if (res.slashEvent) events.push({ kind: 'sound', sound: 'swordfish_slash' });
     if (res.gulpEvent) events.push({ kind: 'sound', sound: 'swordfish_gulp' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'gannet_plunge_dive') {
+    const res = stepGannetPlungeEpisode(ep, dt, ep.sceneWidthPx, 800);
+
+    // Park unused Hero Diver offscreen while keeping depth telemetry aligned to the gannet
+    w.x = -360;
+    w.depth = Math.max(0, -ep.altM);
+    w.angle = 0;
+    w.swimFreq = 2.2;
+
+    const birdWorldDepth = gannetAltToWorldDepth(ep.altM, ep.cameraAltM, pxPerMeter, ep.scenePxPerM);
+    if (res.plungeStarted) events.push({ kind: 'sound', sound: 'gannet_plunge_rush' });
+    if (res.slowMoStarted) events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+    if (res.splashHit) {
+      events.push({ kind: 'sound', sound: 'gannet_splash_impact' });
+      addPopup(s, ep.anchorX + ep.birdOffsetX, birdWorldDepth - 18, '98 KM/H SPEAR ENTRY! 🛡️', '#fde047');
+    }
+    if (res.underwaterFlightStarted) events.push({ kind: 'sound', sound: 'gannet_underwater_flight' });
+    if (res.gulpStarted) events.push({ kind: 'sound', sound: 'swordfish_gulp' });
+    if (res.skyLaunchStarted) events.push({ kind: 'sound', sound: 'splash' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -4874,6 +4944,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
     case 'iguana_cold_dive':
     case 'swordfish_bullet_time':
       return 0;
+    case 'gannet_plunge_dive':
+      return 10;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

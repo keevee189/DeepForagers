@@ -175,6 +175,8 @@ export class DeepForagersApp {
   private lastGlobeCoords = '';
   private lastGlobeZoomText = '';
   private lastGlobeLanded: boolean | null = null;
+  /** Timestamp (`performance.now()`) until which subsequent `Escape` events are ignored while a prior dismiss settles. */
+  private escLockUntilMs = 0;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -949,12 +951,18 @@ export class DeepForagersApp {
 
     window.addEventListener('keydown', (e: KeyboardEvent) => {
       if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
-        if (e.key === 'Escape' && this.atlas.isZoomedIn()) {
-          this.atlas.zoomToWorld();
+        if (e.key === 'Escape') {
+          if (e.repeat || performance.now() < this.escLockUntilMs) return;
+          if (this.atlas.isZoomedIn()) {
+            this.escLockUntilMs = performance.now() + 380;
+            this.atlas.zoomToWorld();
+          }
         }
         return;
       }
       if (e.key === 'Escape') {
+        if (e.repeat || performance.now() < this.escLockUntilMs) return;
+        this.escLockUntilMs = performance.now() + 380;
         if (!this.dom.settingsPopover.classList.contains('hidden')) {
           this._setSettingsOpen(false);
         } else if (!this.dom.shortcutsPopover.classList.contains('hidden')) {
@@ -969,6 +977,8 @@ export class DeepForagersApp {
           this.overlays.closeFactPopup();
         } else if (this.cinemaMode) {
           this._setCinemaMode(false);
+        } else if (this.started) {
+          this._returnToLandingHome();
         }
         return;
       }
@@ -995,6 +1005,15 @@ export class DeepForagersApp {
           this.dom.btnGuide.click();
         } else {
           this.dom.btnCloseGuide.click();
+        }
+      } else if (key === 'a' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!this.started) return;
+        if (this.overlays.isGeminiOpen()) {
+          e.preventDefault();
+          this.overlays.closeGeminiDrawer(true);
+        } else if (!this.dom.btnGeminiFab.classList.contains('hidden')) {
+          e.preventDefault();
+          this.dom.btnGeminiFab.click();
         }
       } else if (key === 'r') {
         this._replayCurrentExperience();
@@ -1322,7 +1341,8 @@ export class DeepForagersApp {
       effectiveMode === 'thresher_whip' ||
       effectiveMode === 'blue_whale_gulp' ||
       effectiveMode === 'iguana_cold_dive' ||
-      effectiveMode === 'swordfish_bullet_time'
+      effectiveMode === 'swordfish_bullet_time' ||
+      effectiveMode === 'gannet_plunge_dive'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1543,6 +1563,7 @@ export class DeepForagersApp {
       case 'blue_whale_gulp':
       case 'iguana_cold_dive':
       case 'swordfish_bullet_time':
+      case 'gannet_plunge_dive':
         break;
     }
 
@@ -1657,7 +1678,8 @@ export class DeepForagersApp {
       episodeId === 'thresher_whip' ||
       episodeId === 'blue_whale_gulp' ||
       episodeId === 'iguana_cold_dive' ||
-      episodeId === 'swordfish_bullet_time'
+      episodeId === 'swordfish_bullet_time' ||
+      episodeId === 'gannet_plunge_dive'
     ) {
       return [];
     } else {
@@ -2076,6 +2098,36 @@ export class DeepForagersApp {
           'Burst! The flat bill sweeps sideways through the school, stunning squid. With no teeth at all, the swordfish swallows its prey whole. It hunts down here all day, then rises toward the surface at dusk.'
         );
       }
+    } else if (ep.kind === 'gannet_plunge_dive') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🌊',
+          'CAPE GANNET CH 1/4 • THE COLD CORRIDOR & BAITBALL',
+          'Billions of Sardines Funnel Along South Africa’s Wild Coast!',
+          'Every winter, a narrow 17°C coastal counter-current opens inside the warm Agulhas Current. Common dolphins herd shimmering sardines into dense baitballs—while Cape Gannets circle 30 meters above, locking binocular eyes on the boiling silver target.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🎯',
+          'CAPE GANNET CH 2/4 • THE 100 KM/H LIVING DART',
+          'M-Tuck, Spear Lock & 98 km/h Water Impact!',
+          'The gannet flaps hard to accelerate past free-fall, sweeps its wings into an M-shape to steer, and snaps them razor-straight milliseconds before impact. Press X during the 0.22× slow-mo to inspect its sealed nostrils, braced neck, and inflatable chest airbags!'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '🫧',
+          'CAPE GANNET CH 3/4 • BUBBLE SPEAR & UNDERWATER FLIGHT',
+          'From Ballistic Spear to Underwater Flippers!',
+          'Momentum carries the gannet 6 meters deep inside a glowing silver bubble cone while squadron mates rain down around it. Then it unfolds its wings underwater—beating them like penguin flippers down to 12 meters to carve through the scattering sardines!'
+        );
+      } else {
+        this.hud.setStory(
+          '🐦',
+          'CAPE GANNET CH 4/4 • UNDERWATER GULP & SKY LAUNCH',
+          'Swallowed Whole Underwater—Then Rocket Launch!',
+          'Got one! The gannet swallows its sardine whole beneath the waves so waiting gulls at the surface cannot steal it. Tucked wings and trapped air launch it buoyantly back through the surf and into the Wild Coast sky!'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2341,6 +2393,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.fishDepthM)),
         };
       }
+      if (ep.kind === 'gannet_plunge_dive') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${Math.round(ep.speedKmh)} km/h`,
+          depthMeters: Math.max(0, Math.round(Math.max(0, -ep.altM))),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2412,7 +2470,9 @@ export class DeepForagersApp {
                             ? 'iguana_body'
                             : s.episode.kind === 'swordfish_bullet_time'
                               ? 'swordfish_eye'
-                              : 'black_smoker';
+                              : s.episode.kind === 'gannet_plunge_dive'
+                                ? 'gannet_airbags'
+                                : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -2931,6 +2991,15 @@ export class DeepForagersApp {
             case 'swordfish_gulp':
               this.audio.playSwordfishGulp();
               break;
+            case 'gannet_plunge_rush':
+              this.audio.playGannetPlungeRush();
+              break;
+            case 'gannet_splash_impact':
+              this.audio.playGannetSplashImpact();
+              break;
+            case 'gannet_underwater_flight':
+              this.audio.playGannetUnderwaterFlight();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3152,7 +3221,9 @@ export class DeepForagersApp {
                           ? '0–5 m'
                           : ep.kind === 'swordfish_bullet_time'
                             ? '0–500 m'
-                            : `${ep.seafloorDepth.toLocaleString()} m`;
+                            : ep.kind === 'gannet_plunge_dive'
+                              ? '+30 m → 12 m'
+                              : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3178,7 +3249,9 @@ export class DeepForagersApp {
                             ? '2× Warm-Up • Salt Sneeze'
                             : ep.kind === 'swordfish_bullet_time'
                               ? '+12°C Eyes • Bullet-Time'
-                              : '380°C • 241 atm';
+                              : ep.kind === 'gannet_plunge_dive'
+                                ? '98 km/h • Chest Airbags'
+                                : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

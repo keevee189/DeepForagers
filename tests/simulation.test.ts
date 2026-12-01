@@ -40,11 +40,14 @@ import {
 } from '../ts/simEngine.js';
 import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
+  computeGannetPlungeKinematics,
+  createGannetPlungeState,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
   getEpisodeTelemetry,
   resolveEpisodeFeatureWorldPos,
   resolveReplayMode,
+  stepGannetPlungeEpisode,
 } from '../ts/episodes.js';
 import {
   ATLAS_CLUSTERS,
@@ -3957,7 +3960,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 144 Rare Episode feature anchors', () => {
+  it('resolves finite visible world coordinates for all 156 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -3977,10 +3980,10 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 144);
+    assert.equal(totalKeys, 156);
   });
 
-  it('triggers chapter-synced spotlights across all 12 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 13 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -3994,6 +3997,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'blue_whale_gulp',
       'iguana_cold_dive',
       'swordfish_bullet_time',
+      'gannet_plunge_dive',
     ];
 
     for (const epId of episodeIds) {
@@ -5082,7 +5086,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 12);
+    assert.equal(episodeEntries.length, 13);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5328,7 +5332,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 17);
+    assert.equal(allPins.length, 18);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5336,7 +5340,11 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       null
     );
     assert.equal(world.mode, 'world');
-    assert.equal(world.pins.length, 3, 'World view should have 3 standalone markers (narwhal, thresher, Galápagos iguana)');
+    assert.equal(
+      world.pins.length,
+      4,
+      'World view should have 4 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet)'
+    );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
     const pen = world.clusters.find((c) => c.id === 'peninsula_scotia');
@@ -5851,5 +5859,53 @@ describe('Radiographic X-Ray Organ Pill Layout (plans/standards/x-ray-spec.md)',
         );
       }
     }
+  });
+});
+
+describe('Episode 14: Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive', () => {
+  it('registers Wild Coast Indian Ocean metadata, 4 clickable facts, and standalone Atlas pin', () => {
+    const meta = EPISODE_CATALOG.gannet_plunge_dive;
+    assert.equal(meta.id, 'gannet_plunge_dive');
+    assert.deepEqual(meta.chapterBoundariesSec, [26, 52, 76]);
+    assert.equal(meta.location.lat, -31.6);
+    assert.equal(meta.location.lon, 29.6);
+    assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), null);
+
+    assert.ok(getEpisodeFeatureFact('gannet_plunge_dive', 'gannet_airbags').desc.includes('air sacs'));
+    assert.ok(getEpisodeFeatureFact('gannet_plunge_dive', 'gannet_beak_skull').desc.includes('nostrils'));
+    assert.ok(getEpisodeFeatureFact('gannet_plunge_dive', 'gannet_wings').desc.includes('M-shape'));
+    assert.ok(getEpisodeFeatureFact('gannet_plunge_dive', 'gannet_baitball').desc.includes('Agulhas'));
+  });
+
+  it('models powered plunge acceleration, 0.22x impact airbag cushioning, underwater wing flight, and gulp', () => {
+    const soar = computeGannetPlungeKinematics(8, 800);
+    assert.ok(soar.altM > 24 && soar.chapter === 0 && soar.bpm > 140);
+
+    const impact = computeGannetPlungeKinematics(42.6, 800);
+    assert.equal(impact.chapter, 1);
+    assert.ok(impact.slowMoAmt > 0.8, 'Ch 2B should engage impact slow-mo');
+    assert.ok(impact.gForce > 15, `Expected peak impact >15 g, got ${impact.gForce}`);
+    assert.ok(impact.airbagInflate > 0.9, 'Chest airbags should be inflated at impact');
+    assert.equal(impact.wingFold, 1.0, 'Wings should lock into needle spear at entry');
+
+    const pursuit = computeGannetPlungeKinematics(64, 800);
+    assert.equal(pursuit.chapter, 2);
+    assert.ok(pursuit.altM < -8, `Expected underwater pursuit below -8 m, got ${pursuit.altM}`);
+    assert.ok(pursuit.wingFold < 0.3 && pursuit.flapAmp > 0.8, 'Wings should unfold and flap underwater');
+    assert.ok(pursuit.bpm < 60, 'Diving bradycardia should slow avian heart rate underwater');
+
+    const gulp = computeGannetPlungeKinematics(79, 800);
+    assert.equal(gulp.chapter, 3);
+    assert.ok(gulp.stomachFill > 0.8, 'Sardine should be swallowed underwater in Ch 4');
+
+    const ep = createGannetPlungeState(640, 1280, 800);
+    let splashSeen = false;
+    for (let i = 0; i < 400 && !ep.completed; i++) {
+      const r = stepGannetPlungeEpisode(ep, 0.25, 1280, 800);
+      if (r.splashHit) splashSeen = true;
+    }
+    assert.equal(ep.completed, true);
+    assert.equal(splashSeen, true);
+    assert.ok(ep.altM > 8, 'Gannet should launch back into the Wild Coast sky by end of Ch 4');
   });
 });

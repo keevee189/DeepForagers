@@ -140,6 +140,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'blue_whale_gulp',
   'iguana_cold_dive',
   'swordfish_bullet_time',
+  'gannet_plunge_dive',
 ]);
 
 /**
@@ -212,7 +213,9 @@ export function buildSystemInstruction(
                           ? 'Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver'
                           : snapshot.episodeKind === 'swordfish_bullet_time'
                             ? 'Swordfish — Bullet-Time at Midnight'
-                            : 'Black Smokers & Yeti Crabs';
+                            : snapshot.episodeKind === 'gannet_plunge_dive'
+                              ? 'Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive'
+                              : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -518,7 +521,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'gannet_airbags') {
+    return [
+      'How do air sacs under the skin work like airbags?',
+      'Why doesn’t a gannet’s neck break at 100 km/h?',
+      'What happens to the airbags as the gannet dives deeper?',
+    ];
+  }
+
+  if (snapshot.entityId === 'gannet_beak_skull') {
+    return [
+      'How does a gannet breathe with sealed nostrils?',
+      'Why does a conical beak slice into water so cleanly?',
+      'How do its clear third eyelids work as underwater goggles?',
+    ];
+  }
+
+  if (snapshot.entityId === 'gannet_wings') {
+    return [
+      'Why does a gannet fold its wings into an M-shape mid-dive?',
+      'How can a flying bird also use its wings as underwater flippers?',
+      'How fast can a Cape Gannet hit the water?',
+    ];
+  }
+
+  if (snapshot.entityId === 'gannet_baitball') {
+    return [
+      'What causes South Africa’s giant Sardine Run?',
+      'How do dolphins help Cape Gannets reach the sardines?',
+      'Why do gannets swallow sardines underwater instead of at the surface?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'gannet_plunge_dive') {
+      return [
+        'How does a Cape Gannet survive hitting the ocean at 100 km/h?',
+        'Why does South Africa’s Sardine Run happen along the Wild Coast?',
+        'Why do gannets swallow fish underwater before surfacing?',
+      ];
+    }
     if (snapshot.episodeKind === 'swordfish_bullet_time') {
       return [
         'Why does a swordfish dive so deep in the daytime?',

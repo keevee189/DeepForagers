@@ -26,6 +26,7 @@ import { DIVER_SPECS } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
   iguanaSceneDepthToWorld,
+  gannetAltToWorldDepth,
   swordfishSceneDepthToWorld,
   projectAerialToScreen,
   resolveEpisodeFeatureWorldPos,
@@ -54,6 +55,7 @@ import {
   drawDvmEpisode,
   drawHydrothermalEpisode,
   drawIguanaColdDiveEpisode,
+  drawGannetPlungeEpisode,
   drawSwordfishBulletTimeEpisode,
   drawOrcaWaveWashEpisode,
   drawThresherWhipEpisode,
@@ -609,6 +611,42 @@ export function hitTestScene(
         return { kind: 'episode_feature', featureId: 'swordfish_squid' };
       }
     }
+  } else if (state.episode?.kind === 'gannet_plunge_dive') {
+    const ep = state.episode;
+    const L = Math.max(88, Math.min(138, viewportWidth * 0.11));
+    const anchorScreenX = ep.anchorX - state.cameraX;
+    const altToY = (altM: number): number =>
+      depthToScreenY(
+        gannetAltToWorldDepth(altM, ep.cameraAltM, pxPerMeter, ep.scenePxPerM),
+        cameraDepth,
+        pxPerMeter,
+        viewportHeight
+      );
+    const birdX = anchorScreenX + ep.birdOffsetX;
+    const birdY = altToY(ep.altM);
+    const cosP = Math.cos(ep.pitchRad);
+    const sinP = Math.sin(ep.pitchRad);
+    const toScreen = (nx: number, ny: number): { x: number; y: number } => {
+      const sx = nx * L * ep.facing;
+      const sy = ny * L;
+      return { x: birdX + sx * cosP - sy * sinP, y: birdY + sx * sinP + sy * cosP };
+    };
+    const beak = toScreen(0.66, -0.01);
+    const airbags = toScreen(0.24, 0.06);
+    const wings = toScreen(-0.12, 0.28);
+    if (Math.hypot(cx - beak.x, cy - beak.y) <= Math.max(22, L * 0.25)) {
+      return { kind: 'episode_feature', featureId: 'gannet_beak_skull' };
+    }
+    if (Math.hypot(cx - airbags.x, cy - airbags.y) <= Math.max(26, L * 0.28)) {
+      return { kind: 'episode_feature', featureId: 'gannet_airbags' };
+    }
+    if (Math.hypot(cx - wings.x, cy - wings.y) <= Math.max(30, L * 0.36)) {
+      return { kind: 'episode_feature', featureId: 'gannet_wings' };
+    }
+    const ballY = altToY(-9.0);
+    if (Math.hypot((cx - anchorScreenX) / 160, (cy - ballY) / 86) <= 1) {
+      return { kind: 'episode_feature', featureId: 'gannet_baitball' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -957,6 +995,28 @@ export class OceanRenderer {
       );
       this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
       this._drawAtmosphericVignette(ctx, width, height, 40);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated vertical-tracking close-up pipeline for Episode 14 (Cape Gannet — 100 km/h Plunge-Dive)
+    if (state.episode?.kind === 'gannet_plunge_dive') {
+      drawGannetPlungeEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 32);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
@@ -3254,6 +3314,79 @@ export class OceanRenderer {
         ctx.beginPath();
         ctx.arc(11.8, -1.5, 1.5, 0, Math.PI * 2);
         ctx.fill();
+      }
+      ctx.restore();
+    } else if (
+      target.featureId === 'gannet_airbags' ||
+      target.featureId === 'gannet_beak_skull' ||
+      target.featureId === 'gannet_wings' ||
+      target.featureId === 'gannet_baitball'
+    ) {
+      // Cape Gannet & Sardine Run miniature portrait
+      ctx.save();
+      const skySea = ctx.createLinearGradient(0, 0, 0, cssH);
+      skySea.addColorStop(0, '#1d6fa5');
+      skySea.addColorStop(0.46, '#7dd3fc');
+      skySea.addColorStop(0.5, '#0e7490');
+      skySea.addColorStop(1, '#041d36');
+      ctx.fillStyle = skySea;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      if (target.featureId === 'gannet_baitball') {
+        for (let i = 0; i < 14; i++) {
+          const ang = (i / 14) * Math.PI * 2;
+          const sx = cssW * 0.5 + Math.cos(ang) * (10 + (i % 3) * 6);
+          const sy = cssH * 0.56 + Math.sin(ang) * (6 + (i % 2) * 5);
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.92)';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 6.5, 2.1, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        ctx.translate(cssW * 0.5, cssH * 0.5);
+        ctx.rotate(target.featureId === 'gannet_wings' ? 0.25 : 0.72);
+        // White fuselage
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 19, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Saffron-gold crown
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.ellipse(12, -0.5, 7, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Slate-blue conical spear beak
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(18, -3);
+        ctx.lineTo(31, 0);
+        ctx.lineTo(18, 3);
+        ctx.closePath();
+        ctx.fill();
+        // Swept wings with black tips
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(4, -2);
+        ctx.lineTo(-14, -18);
+        ctx.lineTo(-10, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(-6, -11);
+        ctx.lineTo(-14, -18);
+        ctx.lineTo(-11, -9);
+        ctx.closePath();
+        ctx.fill();
+        if (target.featureId === 'gannet_airbags') {
+          ctx.fillStyle = 'rgba(56, 232, 255, 0.55)';
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(7, 3, 7, 3.6, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       }
       ctx.restore();
     } else if (target.featureId === 'barreleye_prey') {

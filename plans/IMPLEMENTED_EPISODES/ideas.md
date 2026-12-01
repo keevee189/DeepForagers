@@ -467,3 +467,20 @@ Every chat request includes a structured snapshot of what is happening on screen
 - **Narration**: `barreleye_thief_ch0` (32.0 → 23.7 s) and `bubble_net_ch3` (24.3 → 16.2 s) were rewritten shorter and regenerated with the same voice.
 - **Guard**: [`tests/narration.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/narration.test.ts) checks every chapter's clip fits its chapter (≥ 1.5 s spare for story-clocked episodes) with no known exceptions left.
 
+---
+
+### Episode 14: Cape Gannet & The Sardine Run — "The 100 km/h Plunge-Dive" (`+30 m` sky → `-12 m` sea, Wild Coast, South Africa, ~96 s)
+
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-14-cape-gannet/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-14-cape-gannet/preview.html)
+- **Location**: Wild Coast (Port St Johns), Eastern Cape, South Africa (`31.6°S, 29.6°E` • **Indian Ocean / Agulhas Current** — first standalone Indian Ocean pin on the Expedition Atlas).
+
+#### Concept & Ballistic Plunge-Dive Beats
+- **4-Chapter Arc (`The Cold Corridor & Baitball → The 100 km/h Living Dart → Bubble Spear & Underwater Flight → Underwater Gulp & Sky Launch`)**: Models the austral-winter Wild Coast Sardine Run (`17°C` coastal upwelling corridor inside the warm Agulhas Current) with dolphin-herded sardine baitballs, powered plunge acceleration from `+30 m` past free-fall to `~98 km/h`, M-tuck mid-air steering → needle-spear lock, `0.22×` impact slow-mo (`~19 g` pulse), trailing silver air-cavity bubble cone with Boyle-expanding bubbles, squadron plunge rain, underwater wing-propelled flipper flight down to `-12 m`, underwater sardine swallow, and buoyant sky launch.
+- **Radiographic X-Ray (`X`) & Interactivity**: Full 5-layer radiographic glass stack (`x-ray-spec.md`) revealing articulated avian skeleton, inflatable **subcutaneous neck/chest air-sac airbags**, sealed external nostrils & nictitating goggle highlight, beating `#ff3b5c` heart (`162 → 48 bpm` diving bradycardia) + dorsal aorta, compressing `#ff9ab6` lungs, `#4ade80` stomach filling with the swallowed sardine, upright `drawXrayOrganPills()` with right-edge clearance for the Tier 4 Ballistic Telemetry card, 4 clickable targets (`gannet_airbags`, `gannet_beak_skull`, `gannet_wings`, `gannet_baitball`), and 12 chapter-synced spotlights.
+
+#### Implemented In
+- Domain types, deterministic kinematics, state machine & Indian Ocean catalog entry: [`ts/types.ts`](file:///home/antigravity_users/work/DeepForagers/ts/types.ts), [`ts/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts) (`computeGannetPlungeKinematics`, `gannetAltToWorldDepth`, `createGannetPlungeState`, `stepGannetPlungeEpisode`), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts)
+- Split sky-to-sea renderer, 5-layer X-Ray, Ballistic Telemetry card, hit-testing & mini-portraits: [`ts/render/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/episodes.ts) (`drawGannetPlungeEpisode`), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts)
+- Procedural wind/impact/underwater-flight Web Audio, narration cues, HUD, Gemini grounding & PWA cache (`v86`): [`ts/audio.ts`](file:///home/antigravity_users/work/DeepForagers/ts/audio.ts), [`ts/content.ts`](file:///home/antigravity_users/work/DeepForagers/ts/content.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts)
+- Automated tests (`165 / 165` passing): [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
+

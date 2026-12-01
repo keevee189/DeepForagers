@@ -130,11 +130,12 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`N`** | Toggle **Documentary Voiceover Narrator** (`Voice` / `Off`) |
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
 | **`G`** | Open / Close the **Polar Field Guide** |
+| **`A`** | Open / Close **Ask Gemini** (Live Scene Marine Guide) |
 | **`R`** | Replay active episode or launch a fresh dive |
 | **`1`**–**`4`** | Jump directly to **Chapter 1–4** (Rare Episodes) or **Surface / Descent / Hunt\|Sleep / Ascent** (Hero Divers) |
 | **`[`** / **`]`** | Step backward / forward one chapter or dive phase |
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
-| **`Esc`** | Close any open modal/popover/fact card, or exit Cinema Mode |
+| **`Esc`** | Step back one layer: close any open modal/drawer/fact card, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
 
 ### Mouse / Touch Interactions
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!

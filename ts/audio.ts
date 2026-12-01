@@ -1118,4 +1118,50 @@ export class OceanAudio {
   public playSwordfishGulp(): void {
     this._playSweepTone({ type: 'sine', startFreq: 210, endFreq: 70, peakGain: 0.1, attackSec: 0.02, durationSec: 0.35 });
   }
+
+  /** Synthesizes the rising wind whistle as the Cape Gannet plunges toward 98 km/h (Episode 14). */
+  public playGannetPlungeRush(): void {
+    this._playFilteredNoise({
+      duration: 1.5,
+      filterType: 'bandpass',
+      startFreq: 380,
+      endFreq: 1450,
+      freqRamp: 'exponential',
+      q: 1.8,
+      peakGain: 0.11,
+      attackSec: 0.2,
+      releaseSec: 0.45,
+    });
+  }
+
+  /** Synthesizes the high-speed spear water entry: sharp splash crack + deep cavity thump (Episode 14). */
+  public playGannetSplashImpact(): void {
+    this._playFilteredNoise({
+      duration: 0.75,
+      filterType: 'bandpass',
+      startFreq: 1800,
+      endFreq: 340,
+      freqRamp: 'exponential',
+      q: 0.9,
+      peakGain: 0.22,
+      attackSec: 0.015,
+      releaseSec: 0.55,
+    });
+    this._playSweepTone({ type: 'sine', startFreq: 150, endFreq: 46, peakGain: 0.14, attackSec: 0.01, durationSec: 0.42 });
+  }
+
+  /** Synthesizes rhythmic underwater wingbeats through the bubble wake (Episode 14). */
+  public playGannetUnderwaterFlight(): void {
+    this._playFilteredNoise({
+      duration: 0.55,
+      filterType: 'lowpass',
+      startFreq: 420,
+      endFreq: 160,
+      freqRamp: 'exponential',
+      q: 0.8,
+      peakGain: 0.12,
+      attackSec: 0.05,
+      releaseSec: 0.4,
+    });
+  }
 }

@@ -1446,6 +1446,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Now it strikes. The flat sword swings sideways through the school, stunning squid, and with no teeth at all, the swordfish swallows its prize whole. It will hunt down here all day, then rise toward the surface as the sun sets.',
     clipPath: 'audio/narration/swordfish_bullet_time_ch3.wav',
   },
+  gannet_plunge_dive_ch0: {
+    id: 'gannet_plunge_dive_ch0',
+    priority: 'major',
+    text: 'Every winter along South Africa’s Wild Coast, a narrow river of cool water funnels billions of sardines along the Indian Ocean shore. Below the waves, dolphins herd them into a shimmering baitball—while thirty metres overhead, Cape Gannets lock on.',
+    clipPath: 'audio/narration/gannet_plunge_dive_ch0.wav',
+  },
+  gannet_plunge_dive_ch1: {
+    id: 'gannet_plunge_dive_ch1',
+    priority: 'major',
+    text: 'Nose down—the gannet flaps hard to beat free-fall, nearing one hundred kilometres an hour. Wings fold into an M to steer, then snap razor-straight. Sealed nostrils, a braced neck, and inflatable chest airbags cushion the highway-speed impact.',
+    clipPath: 'audio/narration/gannet_plunge_dive_ch1.wav',
+  },
+  gannet_plunge_dive_ch2: {
+    id: 'gannet_plunge_dive_ch2',
+    priority: 'major',
+    text: 'Momentum rockets the bird six metres deep inside a glowing silver cone of bubbles, as squadron mates rain down all around. Then it opens its wings underwater—beating them like flippers down to twelve metres to chase scattering sardines.',
+    clipPath: 'audio/narration/gannet_plunge_dive_ch2.wav',
+  },
+  gannet_plunge_dive_ch3: {
+    id: 'gannet_plunge_dive_ch3',
+    priority: 'major',
+    text: 'Got one. The gannet swallows its sardine whole underwater so waiting gulls at the surface cannot steal it. Tucked wings and trapped air launch it buoyantly back through the waves and into the Wild Coast sky.',
+    clipPath: 'audio/narration/gannet_plunge_dive_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

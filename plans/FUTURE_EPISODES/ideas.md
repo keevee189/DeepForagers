@@ -10,7 +10,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ---
 
-*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, **Episode 9 (Pelagic Thresher Shark)**, **Episode 11 (Blue Whale — The Biggest Gulp on Earth)**, **Episode 12 (Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver)**, and **Episode 13 (Swordfish — Bullet-Time at Midnight)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, **Pelagic Thresher Shark**, **Blue Whale**, **Marine Iguana**, and **Swordfish**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–11**, **Idea 13**, **Idea 14 (Interactive Expedition Mini-Globe)**, and **Idea 15 (Living Ocean Expedition Atlas & Decluttered Live Top Bar)** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
+*All episodes from Wave 1 plus **Episode 7 (Abyssal Brine Pool)**, **Episode 8 (Deep-Sea Barreleye Fish)**, **Episode 9 (Pelagic Thresher Shark)**, **Episode 11 (Blue Whale — The Biggest Gulp on Earth)**, **Episode 12 (Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver)**, **Episode 13 (Swordfish — Bullet-Time at Midnight)**, and **Episode 14 (Cape Gannet & The Sardine Run — The 100 km/h Plunge-Dive)** (**Antarctic Brinicle**, **Hydrothermal Black Smokers**, **Abyssal Whale Fall**, **The Great Vertical Migration**, **Humpback Whale Bubble-Net Feeding**, **Antarctic Orca Wave-Washing**, **Abyssal Brine Pool**, **Deep-Sea Barreleye Fish**, **Pelagic Thresher Shark**, **Blue Whale**, **Marine Iguana**, **Swordfish**, and **Cape Gannet**), **Hero Diver B (Emperor Penguin)**, and platform **Ideas 1–11**, **Idea 13**, **Idea 14 (Interactive Expedition Mini-Globe)**, and **Idea 15 (Living Ocean Expedition Atlas & Decluttered Live Top Bar)** are now implemented and archived in [IMPLEMENTED_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/ideas.md).*
 
 *Platform **Idea 12 (Compare Divers Physiology Lab)** has been marked `ABANDONED - NOT APPLICABLE` and archived in [ARCHIVED_IDEAS/idea-12-compare-divers-lab/DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/ARCHIVED_IDEAS/idea-12-compare-divers-lab/DESIGN.md).*
 
@@ -50,11 +50,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ### Eastern Hemisphere & Euro-African Atlantic Expansion (Map Gap Fillers) · `[Backlog]`
 
-*Curated to light up the currently empty **Indian Ocean**, **Euro-African Atlantic**, and **Australian / Coral Sea** regions on the Expedition Atlas with genuinely distinct marine physics:*
-
-- **Cape Gannet & The Sardine Run — "The 100 km/h Plunge-Dive"** *(Wild Coast, South Africa • `31.6°S, 29.6°E` • Indian Ocean / Agulhas Current • Episode)*
-  - **Phenomenon & Physics**: A cold coastal upwelling corridor inside the warm Agulhas Current funnels billions of sardines along South Africa's coast; Cape gannets fold their wings into streamlined darts, plunge into the sea at `~100 km/h`, and absorb impact via **inflatable cranial & chest air-sac shock absorbers** before wing-propelling underwater.
-  - **Visual Hook**: Dramatic sky-to-sea split-frame plunge streams, bubble-trail cones, and **X-Ray (`X`)** highlighting the inflatable impact-cushioning air sacs (keeping the focus on air-to-water biomechanics rather than repeating Thresher Shark's baitball alone).
+*Curated to light up the currently empty **Indian Ocean**, **Euro-African Atlantic**, and **Australian / Coral Sea** regions on the Expedition Atlas with genuinely distinct marine physics (Episode 14 Cape Gannet promoted above to `Exploring`):*
 
 - **Marbled Electric Ray (*Torpedo marmorata*) — "The 200-Volt Living Battery"** *(Mediterranean / Azores • `37.5°N, 15.2°E` • Euro-African Atlantic • Episode)*
   - **Phenomenon & Physics**: Paired kidney-shaped electrogenic organs stack thousands of modified muscle cells (**electrocytes**) in series like biological batteries, discharging up to `~200 V` pulses to stun prey from beneath a camouflaged seafloor sand cloak.

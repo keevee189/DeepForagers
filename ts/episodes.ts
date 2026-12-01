@@ -24,6 +24,7 @@ import type {
   EpisodeHazard,
   EpisodeSpotlightFeatureKey,
   EpisodeState,
+  GannetPlungeState,
   GeoLocation,
   HydrothermalState,
   IguanaColdDiveState,
@@ -454,6 +455,42 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Click the Eye Heater, the Giant Eye, the Flat Sword, or the Glowing Squid—or toggle X-Ray (X) to see the heater glow behind the eye while the rest of the body runs cold. In Chapter 3, watch the same squid chase through a cold eye, then a warm one!',
     },
   },
+  gannet_plunge_dive: {
+    id: 'gannet_plunge_dive',
+    title: 'Cape Gannet — 100 km/h Plunge-Dive',
+    shortTitle: 'Cape Gannet',
+    emoji: '🐦',
+    depthLabel: '+30 m sky → 12 m sea',
+    durationLabel: '~100 s',
+    accentColor: '#38bdf8',
+    recommendedDiver: 'penguin',
+    location: {
+      name: 'Wild Coast (Port St Johns), South Africa',
+      region: 'Indian Ocean / Agulhas Current',
+      lat: -31.6,
+      lon: 29.6,
+      targetZoom: 3.1,
+      whyHere:
+        'Every May–July, a narrow 17°C coastal counter-current squeezes between South Africa’s Wild Coast and the warm Agulhas Current, funneling billions of sardines—and plunge-diving Cape Gannets—into one of Earth’s greatest ocean spectacles.',
+    },
+    chapters: [
+      'The Cold Corridor & Baitball',
+      'The 100 km/h Living Dart',
+      'Bubble Spear & Underwater Flight',
+      'Underwater Gulp & Sky Launch',
+    ],
+    chapterBoundariesSec: [26, 52, 76],
+    scienceHook:
+      'Thirty meters above the Agulhas swell, Cape Gannets fold into living spears and slam into the sea at ~98 km/h—surviving highway-speed water impact with conical beaks, braced necks, sealed nostrils, and inflatable chest-and-neck air-sac airbags!',
+    featureFact: {
+      emoji: '🐦',
+      name: 'Cape Gannet (Morus capensis)',
+      depthLabel: 'Wild Coast Sky & Sea • +30 m → 12 m',
+      desc: 'A 1.75 m-wingspan seabird with snow-white plumage, a saffron-gold crown, and black wingtips. By actively flapping early in its dive, it exceeds free-fall speed to hit the sea at nearly 100 km/h, then unfolds its wings underwater to fly through sardine baitballs.',
+      interaction:
+        'Click the Chest Airbags, Spear-Beak & Sealed Nostrils, Dual-Mode Wings, or Sardine Baitball—or toggle X-Ray (X) during Chapter 2’s impact slow-mo to watch the subcutaneous airbags cushion the crash!',
+    },
+  },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
@@ -681,6 +718,34 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     depthLabel: 'Twilight Zone • ~500 m',
     desc: 'Many deep-sea squid carry light organs called photophores. In the dark, their glowing dots are almost the only thing to see. Squid swim by jet propulsion, shooting water out to dart backward—mantle first—in quick, hard-to-follow bursts.',
     interaction: 'Watch how differently the same darting squid look through a cold eye and a warm eye in Chapter 3.',
+  },
+  gannet_airbags: {
+    emoji: '🛡️',
+    name: 'Subcutaneous Air-Sac Airbags',
+    depthLabel: 'Throat, Neck & Chest Cushion',
+    desc: 'Under the skin of a Cape Gannet’s throat, neck, and breast sit spongy inflatable air sacs. Right before hitting the sea at ~98 km/h, these biological airbags inflate to spread the ~15–20 g impact pulse safely across its torso.',
+    interaction: 'Toggle X-Ray (X) during Chapter 2’s 0.22× impact slow-mo to see the glowing cyan-gold airbags swell and absorb the shock!',
+  },
+  gannet_beak_skull: {
+    emoji: '🎯',
+    name: 'Conical Spear-Beak & Sealed Nostrils',
+    depthLabel: 'Reinforced Skull • No External Nares',
+    desc: 'A gannet’s smooth, conical bill slices cleanly into water instead of slamming flat, keeping neck forces far below buckling limits. Even wilder: its external nostrils are permanently sealed shut (it breathes through the corners of its mouth) so 100 km/h water cannot blast into its skull, while a clear third eyelid snaps shut as underwater goggles.',
+    interaction: 'Watch the razor-sharp spear entry at 0 m in Chapter 2 and toggle X-Ray (X) to inspect the braced spine and sealed-nostril highlight.',
+  },
+  gannet_wings: {
+    emoji: '🪽',
+    name: 'Dual-Mode Wings (Air Dart & Underwater Flippers)',
+    depthLabel: '1.75 m Wingspan • M-Tuck → Spear → Flippers',
+    desc: 'Halfway down its plunge, the gannet sweeps its wings into an M-shape to fine-tune steering toward the moving baitball, then locks them razor-straight milliseconds before impact. Once deep inside its bubble cone, it opens those same wings underwater and beats them like penguin flippers down to 12 m!',
+    interaction: 'Compare the M-tuck and spear lock in Chapter 2 with the full underwater wingbeats in Chapter 3.',
+  },
+  gannet_baitball: {
+    emoji: '🐟',
+    name: 'Sardine Run Baitball (Sardinops sagax)',
+    depthLabel: 'Wild Coast Cold Corridor • 17°C • 0–14 m',
+    desc: 'Each South African winter, a narrow ribbon of cool 17°C water opens along the Wild Coast inside the warm Agulhas Current. Billions of sardines migrate northward through this lane, where common dolphins herd them into dense, shimmering near-surface baitballs.',
+    interaction: 'Watch common dolphins patrol the silver school in Chapter 1, then see the baitball scatter as squadron gannets rain down in Chapter 3!',
   },
 };
 
@@ -2325,7 +2390,8 @@ export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
     ep.kind === 'thresher_whip' ||
     ep.kind === 'blue_whale_gulp' ||
     ep.kind === 'iguana_cold_dive' ||
-    ep.kind === 'swordfish_bullet_time'
+    ep.kind === 'swordfish_bullet_time' ||
+    ep.kind === 'gannet_plunge_dive'
   ) {
     return null;
   }
@@ -4502,6 +4568,7 @@ export const EPISODE_STORY_CLOCKS: Partial<Record<RareEpisodeId, EpisodeStoryClo
   bubble_net: { elapsedKnots: [0, 22, 50, 74, 94], storyKnots: [0, 22, 50, 74, 90] },
   orca_wave_wash: { elapsedKnots: [0, 19, 51, 91, 115], storyKnots: [0, 16, 48, 88, 112] },
   iguana_cold_dive: { elapsedKnots: [0, 25, 51, 76, 102], storyKnots: [0, 24, 48, 72, 96] },
+  gannet_plunge_dive: { elapsedKnots: [0, 26, 52, 76, 100], storyKnots: [0, 24, 48, 72, 96] },
 };
 
 /** Real duration (s) of a story-clocked episode: the last real knot. */
@@ -5158,7 +5225,407 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'swordfish_side_slash',
     'swordfish_no_teeth',
   ],
+  gannet_plunge_dive: [
+    'gannet_cold_corridor',
+    'gannet_dolphin_herd',
+    'gannet_binocular_lock',
+    'gannet_m_tuck',
+    'gannet_airbag_inflate',
+    'gannet_spear_entry',
+    'gannet_bubble_cone',
+    'gannet_squadron_rain',
+    'gannet_underwater_flight',
+    'gannet_underwater_gulp',
+    'gannet_diving_heart',
+    'gannet_buoyant_launch',
+  ],
 };
+
+// ============================================================================
+// Episode 14: Cape Gannet & The Sardine Run — "The 100 km/h Plunge-Dive"
+// ============================================================================
+
+export const GANNET_DURATION_SEC = 96;
+export const GANNET_SLOW_START_SEC = 38;
+export const GANNET_IMPACT_SEC = 42.6;
+export const GANNET_SLOW_END_SEC = 48;
+
+function gnClamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function gnLerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function gnSmoothstep(a: number, b: number, x: number): number {
+  const t = gnClamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+export interface GannetKinematicsSample {
+  altM: number;
+  xNorm: number;
+  pitchRad: number;
+  facing: 1 | -1;
+  speedKmh: number;
+  gForce: number;
+  wingFold: number;
+  flapPhase: number;
+  flapAmp: number;
+  airbagInflate: number;
+  impactPulse: number;
+  bpm: number;
+  slowMoAmt: number;
+  caughtSardine: number;
+  stomachFill: number;
+  cameraAltM: number;
+  scenePxPerM: number;
+  chapter: 0 | 1 | 2 | 3;
+  phaseLabel: string;
+}
+
+/**
+ * Pure deterministic kinematics for Episode 14 (Cape Gannet & The Sardine Run).
+ * Altitude is in meters: `+30 m` sky -> `0 m` waterline -> `-12 m` underwater.
+ */
+export function computeGannetPlungeKinematics(
+  elapsed: number,
+  viewportHeight = 800
+): GannetKinematicsSample {
+  const t = gnClamp(elapsed, 0, GANNET_DURATION_SEC);
+  const H = Math.max(420, viewportHeight);
+
+  let altM = 27.5;
+  let xNorm = 0;
+  let pitchRad = 0;
+  let facing: 1 | -1 = 1;
+  let speedKmh = 46;
+  let gForce = 1.0;
+  let wingFold = 0;
+  let flapPhase = t * 5.5;
+  let flapAmp = 0.25;
+  let airbagInflate = 0.08;
+  let impactPulse = 0;
+  let bpm = 162;
+  let slowMoAmt = 0;
+  let caughtSardine = 0;
+  let stomachFill = 0;
+  let cameraAltM = 10;
+  let scenePxPerM = H / 44;
+  let chapter: 0 | 1 | 2 | 3 = 0;
+  let phaseLabel = 'Soaring over the Cold Corridor';
+
+  if (t < 24) {
+    chapter = 0;
+    const loop = t * 0.55;
+    xNorm = Math.sin(loop) * 0.22;
+    facing = Math.cos(loop) >= 0 ? 1 : -1;
+    altM = 27.5 + Math.sin(t * 0.9) * 1.4 - gnSmoothstep(19, 24, t) * 2.5;
+    pitchRad = gnSmoothstep(20, 24, t) * 0.55;
+    speedKmh = 44 + Math.sin(t * 0.8) * 5;
+    wingFold = gnSmoothstep(21, 24, t) * 0.2;
+    flapAmp = 0.3 + 0.15 * Math.sin(t * 1.1);
+    cameraAltM = gnLerp(15, 7.5, gnSmoothstep(3, 18, t));
+    scenePxPerM = H / 44;
+    phaseLabel = t < 14 ? 'Soaring at +30 m' : 'Binocular Target Lock';
+  } else if (t < GANNET_SLOW_START_SEC) {
+    chapter = 1;
+    const u = (t - 24) / (GANNET_SLOW_START_SEC - 24);
+    altM = gnLerp(25, 3.8, Math.pow(u, 1.48));
+    xNorm = gnLerp(0.14, 0, gnSmoothstep(0, 0.6, u));
+    facing = 1;
+    pitchRad = gnLerp(0.55, Math.PI * 0.495, gnSmoothstep(0, 0.22, u));
+    speedKmh = gnLerp(48, 96, Math.pow(u, 0.85));
+    if (u < 0.42) {
+      wingFold = gnLerp(0.15, 0.48, u / 0.42);
+      flapAmp = gnLerp(0.75, 0.25, u / 0.42);
+      flapPhase = t * 14;
+      phaseLabel = 'Powered Plunge Acceleration';
+    } else if (u < 0.78) {
+      wingFold = gnLerp(0.48, 0.62, (u - 0.42) / 0.36);
+      flapAmp = 0.08;
+      phaseLabel = 'M-Tuck Mid-Air Steering';
+    } else {
+      wingFold = gnLerp(0.62, 1.0, (u - 0.78) / 0.22);
+      flapAmp = 0;
+      phaseLabel = 'Needle-Spear Lock • Airbags Ready';
+    }
+    airbagInflate = gnLerp(0.1, 0.92, gnSmoothstep(0.55, 0.98, u));
+    gForce = 1.0 + gnSmoothstep(0.6, 1.0, u) * 0.8;
+    bpm = gnLerp(162, 184, gnSmoothstep(0, 0.7, u));
+    cameraAltM = gnLerp(7.5, 2.2, gnSmoothstep(0.15, 1.0, u));
+    scenePxPerM = gnLerp(H / 44, H / 20, gnSmoothstep(0.2, 1.0, u));
+  } else if (t < GANNET_SLOW_END_SEC) {
+    chapter = 1;
+    const u = (t - GANNET_SLOW_START_SEC) / (GANNET_SLOW_END_SEC - GANNET_SLOW_START_SEC);
+    slowMoAmt = gnSmoothstep(38, 39.2, t) * (1 - gnSmoothstep(46.8, 48, t));
+    altM = gnLerp(3.8, -2.2, u);
+    xNorm = 0;
+    facing = 1;
+    pitchRad = Math.PI * 0.5;
+    wingFold = 1.0;
+    flapAmp = 0;
+    const dImpact = Math.abs(t - GANNET_IMPACT_SEC);
+    impactPulse = Math.exp(-(dImpact * dImpact) / 2.2);
+    speedKmh = gnLerp(98, 56, gnSmoothstep(41.8, 48, t));
+    gForce = 1.4 + impactPulse * 17.6;
+    airbagInflate = 0.92 + impactPulse * 0.08 - gnSmoothstep(44, 48, t) * 0.12;
+    bpm = gnLerp(180, 72, gnSmoothstep(42.5, 48, t));
+    cameraAltM = 0.3;
+    scenePxPerM = H / 12.5;
+    phaseLabel = '0.22× Impact Slow-Mo • Airbags Cushioning';
+  } else if (t < 72) {
+    chapter = 2;
+    const u = (t - 48) / 24;
+    if (u < 0.28) {
+      const v = u / 0.28;
+      altM = gnLerp(-2.2, -6.5, gnSmoothstep(0, 1, v));
+      pitchRad = gnLerp(Math.PI * 0.5, Math.PI * 0.34, v);
+      xNorm = gnLerp(0, -0.09, v);
+      wingFold = gnLerp(1.0, 0.65, gnSmoothstep(0.5, 1.0, v));
+      flapAmp = 0.05;
+      speedKmh = gnLerp(56, 20, v);
+      phaseLabel = 'Silver Bubble-Cone Spear Glide';
+    } else {
+      const v = (u - 0.28) / 0.72;
+      // Swoop slightly beneath the -9.0 m baitball (-10.4 m) and arc up right into its center (-9.0 m)
+      altM = gnLerp(-6.5, -9.0, gnSmoothstep(0, 0.55, v)) - Math.sin(v * Math.PI) * 1.45;
+      xNorm = gnLerp(-0.09, 0.015, gnSmoothstep(0, 0.92, v)) + Math.sin(v * Math.PI * 1.5) * 0.03;
+      pitchRad = gnLerp(0.62, -0.06, gnSmoothstep(0, 0.65, v)) + Math.cos(v * Math.PI) * 0.14;
+      wingFold = 0.18;
+      flapPhase = t * 8.5;
+      flapAmp = 0.92;
+      speedKmh = 18 + Math.sin(t * 8.5) * 3.5;
+      phaseLabel = 'Underwater Wing-Propelled Pursuit';
+    }
+    facing = 1;
+    gForce = 1.0;
+    airbagInflate = gnClamp(0.72 / (1 + Math.max(0, -altM) / 10), 0.28, 0.72);
+    bpm = gnLerp(72, 48, gnSmoothstep(48, 56, t));
+    cameraAltM = gnLerp(0.3, -8.2, gnSmoothstep(48, 56, t));
+    scenePxPerM = gnLerp(H / 12.5, H / 17.5, gnSmoothstep(48, 54, t));
+  } else {
+    chapter = 3;
+    const u = (t - 72) / 24;
+    if (u < 0.36) {
+      const v = u / 0.36;
+      // Catch occurs right inside the -9.0 m baitball, then tilt slightly upward to swallow whole
+      altM = gnLerp(-9.0, -8.4, gnSmoothstep(0.2, 1.0, v));
+      xNorm = gnLerp(0.015, 0.03, v);
+      pitchRad = gnLerp(-0.06, -0.42, gnSmoothstep(0.18, 0.85, v));
+      wingFold = gnLerp(0.22, 0.72, gnSmoothstep(0.4, 1.0, v));
+      flapAmp = gnLerp(0.55, 0.12, v);
+      speedKmh = gnLerp(19, 9, v);
+      caughtSardine = gnSmoothstep(0.06, 0.86, v);
+      stomachFill = gnSmoothstep(0.45, 0.95, v);
+      bpm = 48;
+      cameraAltM = gnLerp(-8.2, -8.5, v);
+      scenePxPerM = H / 16.5;
+      phaseLabel = 'Swallowing Sardine Underwater';
+    } else if (u < 0.74) {
+      const v = (u - 0.36) / 0.38;
+      altM = gnLerp(-8.4, 0.4, gnSmoothstep(0, 1, v));
+      xNorm = gnLerp(0.02, -0.02, v);
+      pitchRad = gnLerp(-0.38, -Math.PI * 0.44, gnSmoothstep(0, 0.35, v));
+      wingFold = 0.88;
+      flapAmp = 0.06;
+      speedKmh = gnLerp(11, 26, Math.sin(v * Math.PI * 0.8));
+      caughtSardine = 1;
+      stomachFill = 1;
+      bpm = gnLerp(48, 125, gnSmoothstep(0.55, 1.0, v));
+      cameraAltM = gnLerp(-8.5, 2.0, gnSmoothstep(0.15, 1.0, v));
+      scenePxPerM = gnLerp(H / 16.5, H / 20, v);
+      phaseLabel = 'Buoyant Trapped-Air Ascent';
+    } else {
+      const v = (u - 0.74) / 0.26;
+      altM = gnLerp(0.4, 10.5, gnSmoothstep(0, 1, v));
+      xNorm = gnLerp(-0.02, 0.2, gnSmoothstep(0, 1, v));
+      pitchRad = gnLerp(-1.1, -0.22, gnSmoothstep(0, 0.6, v));
+      wingFold = gnLerp(0.8, 0.05, gnSmoothstep(0, 0.35, v));
+      flapPhase = t * 10.5;
+      flapAmp = 0.95;
+      speedKmh = gnLerp(24, 48, v);
+      caughtSardine = 1;
+      stomachFill = 1;
+      bpm = gnLerp(125, 165, v);
+      cameraAltM = gnLerp(2.0, 6.2, v);
+      scenePxPerM = gnLerp(H / 20, H / 24, v);
+      phaseLabel = 'Bursting Back into the Wild Coast Sky';
+    }
+    facing = 1;
+    gForce = 1.0;
+    airbagInflate = gnClamp(0.65 / (1 + Math.max(0, -altM) / 10), 0.15, 0.65);
+  }
+
+  return {
+    altM,
+    xNorm,
+    pitchRad,
+    facing,
+    speedKmh,
+    gForce,
+    wingFold,
+    flapPhase,
+    flapAmp,
+    airbagInflate,
+    impactPulse,
+    bpm,
+    slowMoAmt,
+    caughtSardine,
+    stomachFill,
+    cameraAltM,
+    scenePxPerM,
+    chapter,
+    phaseLabel,
+  };
+}
+
+/**
+ * Maps an Episode 14 altitude (`+30 m` sky -> `-12 m` underwater) into global world depth
+ * coordinates aligned with `OceanRenderer`'s camera (`cameraDepth = 10`, anchor ~`0.52 * H`).
+ */
+export function gannetAltToWorldDepth(
+  altM: number,
+  cameraAltM: number,
+  pxPerMeter: number,
+  scenePxPerM: number
+): number {
+  const safePxPerM = Math.max(0.25, pxPerMeter);
+  // Global renderer puts `cameraDepth = 10` at `surfaceY + 10 * pxPerMeter` (~viewport center).
+  return 10 - ((altM - cameraAltM) * scenePxPerM) / safePxPerM;
+}
+
+export function createGannetPlungeState(
+  anchorX: number,
+  sceneWidthPx = 1280,
+  viewportHeight = 800
+): GannetPlungeState {
+  const k = computeGannetPlungeKinematics(0, viewportHeight);
+  return {
+    kind: 'gannet_plunge_dive',
+    elapsed: 0,
+    duration: storyClockDuration('gannet_plunge_dive', GANNET_DURATION_SEC),
+    chapter: 0,
+    completed: false,
+    anchorX,
+    lastChapterAnnounced: -1,
+    sceneWidthPx: Math.max(320, sceneWidthPx),
+    scenePxPerM: k.scenePxPerM,
+    cameraAltM: k.cameraAltM,
+    altM: k.altM,
+    birdOffsetX: k.xNorm * Math.max(320, sceneWidthPx),
+    pitchRad: k.pitchRad,
+    facing: k.facing,
+    speedKmh: k.speedKmh,
+    gForce: k.gForce,
+    wingFold: k.wingFold,
+    flapPhase: k.flapPhase,
+    flapAmp: k.flapAmp,
+    airbagInflate: k.airbagInflate,
+    impactPulse: k.impactPulse,
+    slowMoAmt: k.slowMoAmt,
+    bpm: k.bpm,
+    caughtSardine: k.caughtSardine,
+    stomachFill: k.stomachFill,
+    pressureAtm: 1.0,
+    localTempC: 17.2,
+    plungeTriggered: false,
+    slowMoTriggered: false,
+    splashTriggered: false,
+    underwaterFlightTriggered: false,
+    gulpTriggered: false,
+    launchTriggered: false,
+    phaseLabel: k.phaseLabel,
+  };
+}
+
+export interface GannetPlungeStepResult {
+  chapterChanged: boolean;
+  plungeStarted: boolean;
+  slowMoStarted: boolean;
+  splashHit: boolean;
+  underwaterFlightStarted: boolean;
+  gulpStarted: boolean;
+  skyLaunchStarted: boolean;
+}
+
+export function stepGannetPlungeEpisode(
+  ep: GannetPlungeState,
+  dt: number,
+  sceneWidthPx = ep.sceneWidthPx,
+  viewportHeight = 800
+): GannetPlungeStepResult {
+  const prevChapter = ep.chapter;
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + Math.max(0, dt));
+  ep.sceneWidthPx = Math.max(320, sceneWidthPx);
+  const storyT = getEpisodeStoryTime(ep);
+  const k = computeGannetPlungeKinematics(storyT, viewportHeight);
+
+  ep.chapter = k.chapter;
+  ep.cameraAltM = k.cameraAltM;
+  ep.scenePxPerM = k.scenePxPerM;
+  ep.altM = k.altM;
+  ep.birdOffsetX = k.xNorm * ep.sceneWidthPx;
+  ep.pitchRad = k.pitchRad;
+  ep.facing = k.facing;
+  ep.speedKmh = k.speedKmh;
+  ep.gForce = k.gForce;
+  ep.wingFold = k.wingFold;
+  ep.flapPhase = k.flapPhase;
+  ep.flapAmp = k.flapAmp;
+  ep.airbagInflate = k.airbagInflate;
+  ep.impactPulse = k.impactPulse;
+  ep.slowMoAmt = k.slowMoAmt;
+  ep.bpm = k.bpm;
+  ep.caughtSardine = k.caughtSardine;
+  ep.stomachFill = k.stomachFill;
+  ep.pressureAtm = ep.altM < 0 ? 1 + Math.abs(ep.altM) / 10 : 1.0;
+  ep.localTempC = ep.altM < 0 ? 17.2 : 19.4;
+  ep.phaseLabel = k.phaseLabel;
+  ep.completed = ep.elapsed >= ep.duration;
+
+  let plungeStarted = false;
+  if (!ep.plungeTriggered && storyT >= 24.2) {
+    ep.plungeTriggered = true;
+    plungeStarted = true;
+  }
+  let slowMoStarted = false;
+  if (!ep.slowMoTriggered && storyT >= GANNET_SLOW_START_SEC) {
+    ep.slowMoTriggered = true;
+    slowMoStarted = true;
+  }
+  let splashHit = false;
+  if (!ep.splashTriggered && storyT >= GANNET_IMPACT_SEC) {
+    ep.splashTriggered = true;
+    splashHit = true;
+  }
+  let underwaterFlightStarted = false;
+  if (!ep.underwaterFlightTriggered && storyT >= 54.5) {
+    ep.underwaterFlightTriggered = true;
+    underwaterFlightStarted = true;
+  }
+  let gulpStarted = false;
+  if (!ep.gulpTriggered && storyT >= 73.2) {
+    ep.gulpTriggered = true;
+    gulpStarted = true;
+  }
+  let skyLaunchStarted = false;
+  if (!ep.launchTriggered && storyT >= 89.2) {
+    ep.launchTriggered = true;
+    skyLaunchStarted = true;
+  }
+
+  return {
+    chapterChanged: ep.chapter !== prevChapter,
+    plungeStarted,
+    slowMoStarted,
+    splashHit,
+    underwaterFlightStarted,
+    gulpStarted,
+    skyLaunchStarted,
+  };
+}
 
 /**
  * Pure single-source-of-truth world coordinate resolver for all 60 Rare Ocean Episode
@@ -5629,6 +6096,34 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'gannet_plunge_dive') {
+    const birdX = ep.anchorX + ep.birdOffsetX;
+    const toWorld = (x: number, altM: number) => ({
+      x,
+      depth: gannetAltToWorldDepth(altM, ep.cameraAltM, state.pxPerMeter, ep.scenePxPerM),
+      visible: true,
+    });
+    switch (featureKey) {
+      case 'gannet_cold_corridor':
+        return toWorld(ep.anchorX - ep.sceneWidthPx * 0.16, -2.5);
+      case 'gannet_dolphin_herd':
+        return toWorld(ep.anchorX + ep.sceneWidthPx * 0.15, -8.5);
+      case 'gannet_binocular_lock':
+      case 'gannet_m_tuck':
+      case 'gannet_airbag_inflate':
+      case 'gannet_spear_entry':
+      case 'gannet_underwater_flight':
+      case 'gannet_underwater_gulp':
+      case 'gannet_diving_heart':
+      case 'gannet_buoyant_launch':
+        return toWorld(birdX, ep.altM);
+      case 'gannet_bubble_cone':
+        return toWorld(ep.anchorX, Math.max(-5.5, ep.altM * 0.55));
+      case 'gannet_squadron_rain':
+        return toWorld(ep.anchorX - 180, -4.5);
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -5682,10 +6177,13 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'swordfish_bullet_time':
       depthM = Math.max(0, Math.round(ep.fishDepthM));
       break;
+    case 'gannet_plunge_dive':
+      depthM = Math.max(0, Math.round(Math.max(0, -ep.altM) * 10) / 10);
+      break;
   }
 
   const pressureAtm =
-    ep.kind === 'iguana_cold_dive'
+    ep.kind === 'iguana_cold_dive' || ep.kind === 'gannet_plunge_dive'
       ? Math.max(1, Math.round(ep.pressureAtm * 10) / 10)
       : ep.kind === 'hydrothermal' ||
           ep.kind === 'brine_pool' ||

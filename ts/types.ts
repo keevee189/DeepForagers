@@ -66,6 +66,10 @@ export type NarrationCueId =
   | 'swordfish_bullet_time_ch1'
   | 'swordfish_bullet_time_ch2'
   | 'swordfish_bullet_time_ch3'
+  | 'gannet_plunge_dive_ch0'
+  | 'gannet_plunge_dive_ch1'
+  | 'gannet_plunge_dive_ch2'
+  | 'gannet_plunge_dive_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -140,7 +144,11 @@ export type EpisodeFeatureId =
   | 'swordfish_heater'
   | 'swordfish_eye'
   | 'swordfish_bill'
-  | 'swordfish_squid';
+  | 'swordfish_squid'
+  | 'gannet_airbags'
+  | 'gannet_beak_skull'
+  | 'gannet_wings'
+  | 'gannet_baitball';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -160,7 +168,8 @@ export type RareEpisodeId =
   | 'thresher_whip'
   | 'blue_whale_gulp'
   | 'iguana_cold_dive'
-  | 'swordfish_bullet_time';
+  | 'swordfish_bullet_time'
+  | 'gannet_plunge_dive';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1132,6 +1141,68 @@ export interface SwordfishBulletTimeState {
   phaseLabel: string;
 }
 
+/**
+ * Episode 14: Cape Gannet & The Sardine Run — "The 100 km/h Plunge-Dive" (Wild Coast, South Africa, +30 m sky → -12 m sea).
+ * Vertical split sky-to-sea tracking scene: follows the Cape Gannet from 30 m above the Agulhas swell
+ * through a 98 km/h ballistic water entry (with 0.22x impact slow-mo), trailing bubble cone, underwater
+ * wing-propelled flight into the dolphin-herded sardine baitball, underwater swallow, and buoyant sky launch.
+ */
+export interface GannetPlungeState {
+  kind: 'gannet_plunge_dive';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  /** Width of the close-up scene (px, ≈ viewport width). */
+  sceneWidthPx: number;
+  /** Close-up vertical zoom: on-screen pixels per real meter (sky & sea). */
+  scenePxPerM: number;
+  /** Altitude (m) at the vertical anchor line (+ above water, - underwater). */
+  cameraAltM: number;
+  /** Hero Cape Gannet altitude (m; +30 m sky -> 0 m waterline -> -12 m underwater). */
+  altM: number;
+  /** Horizontal offset from scene center (px). */
+  birdOffsetX: number;
+  /** Body pitch (rad; 0 = level right, +PI/2 = nose straight down, -PI/2 = nose straight up). */
+  pitchRad: number;
+  /** +1 facing right, -1 facing left. */
+  facing: 1 | -1;
+  /** Instantaneous speed (km/h). */
+  speedKmh: number;
+  /** Instantaneous deceleration / acceleration load (g). */
+  gForce: number;
+  /** 0 = full spread, 0.5 = M-tuck mid-air steer, 1.0 = needle-spear lock. */
+  wingFold: number;
+  flapPhase: number;
+  flapAmp: number;
+  /** 0..1 subcutaneous neck/chest air-sac inflation. */
+  airbagInflate: number;
+  /** 0..1 impact shockwave intensity during 0 m water entry. */
+  impactPulse: number;
+  /** 0..1 blend of the Ch 2B 0.22x impact slow-mo presentation. */
+  slowMoAmt: number;
+  /** Live avian heart rate (bpm; ~162 flight -> ~48 underwater bradycardia). */
+  bpm: number;
+  /** 0..1 sardine catch/swallow progress in Ch 4. */
+  caughtSardine: number;
+  /** 0..1 stomach fill after underwater swallow. */
+  stomachFill: number;
+  /** Ambient hydrostatic pressure (atm; 1.0 in air, 1 + depth/10 underwater). */
+  pressureAtm: number;
+  /** Local water temperature (°C; ~17°C cold Wild Coast upwelling corridor). */
+  localTempC: number;
+  /** One-shot audio trigger flags. */
+  plungeTriggered: boolean;
+  slowMoTriggered: boolean;
+  splashTriggered: boolean;
+  underwaterFlightTriggered: boolean;
+  gulpTriggered: boolean;
+  launchTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1144,7 +1215,8 @@ export type EpisodeState =
   | ThresherWhipState
   | BlueWhaleGulpState
   | IguanaColdDiveState
-  | SwordfishBulletTimeState;
+  | SwordfishBulletTimeState
+  | GannetPlungeState;
 
 export interface SonarWave {
   x: number;
@@ -1340,7 +1412,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'swordfish_giant_eye'
   | 'swordfish_flat_sword'
   | 'swordfish_side_slash'
-  | 'swordfish_no_teeth';
+  | 'swordfish_no_teeth'
+  // 14. Cape Gannet & The Sardine Run — The 100 km/h Plunge-Dive (12)
+  | 'gannet_cold_corridor'
+  | 'gannet_dolphin_herd'
+  | 'gannet_binocular_lock'
+  | 'gannet_m_tuck'
+  | 'gannet_airbag_inflate'
+  | 'gannet_spear_entry'
+  | 'gannet_bubble_cone'
+  | 'gannet_squadron_rain'
+  | 'gannet_underwater_flight'
+  | 'gannet_underwater_gulp'
+  | 'gannet_diving_heart'
+  | 'gannet_buoyant_launch';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

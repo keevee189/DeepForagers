@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 14 Design Preview — Cape Gannet &amp; The Sardine Run</title>
+  <style>
+    :root {
+      --bg: #041326;
+      --glass: rgba(5, 16, 36, 0.82);
+      --border: rgba(148, 226, 255, 0.22);
+      --gold: #fbbf24;
+      --cyan: #38e8ff;
+      --text: #f0f7ff;
+      --muted: #b4cde2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .hud {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap;
+    }
+    .card {
+      pointer-events: auto; background: var(--glass);
+      border: 1px solid var(--border); backdrop-filter: blur(12px);
+      border-radius: 16px; padding: 12px 16px; max-width: 455px;
+    }
+    .eyebrow {
+      font-size: 10.5px; letter-spacing: .13em; text-transform: uppercase;
+      color: var(--gold); font-weight: 800;
+    }
+    h1 { font-size: 18px; margin: 3px 0 5px; letter-spacing: -0.01em; }
+    .card p { font-size: 12.5px; line-height: 1.48; color: var(--muted); }
+    .controls {
+      pointer-events: auto; display: flex; gap: 5px; flex-wrap: wrap;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 999px; padding: 5px;
+    }
+    button {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px;
+      cursor: pointer; transition: all .15s ease;
+    }
+    button:hover { color: var(--text); }
+    button.active {
+      background: rgba(251, 191, 36, 0.22); border-color: rgba(251, 191, 36, 0.62);
+      color: #fffbeb;
+    }
+    button.xray-on {
+      background: rgba(56, 232, 255, 0.22); border-color: rgba(56, 232, 255, 0.72);
+      color: #ecfeff;
+    }
+
+    /* Tier 4 Right-Edge Ballistic Telemetry Card */
+    .telemetry {
+      position: fixed; right: 16px; top: 50%; transform: translateY(-50%);
+      width: 148px; z-index: 10;
+      background: rgba(4, 12, 28, 0.80); border: 1px solid rgba(148, 226, 255, 0.24);
+      backdrop-filter: blur(12px); border-radius: 14px; padding: 12px;
+      display: flex; flex-direction: column; gap: 9px;
+      pointer-events: none;
+    }
+    .tele-head {
+      font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--cyan); font-weight: 800; text-align: center;
+    }
+    .alt-track {
+      position: relative; height: 112px; width: 100%;
+      border-radius: 10px; overflow: hidden;
+      background: linear-gradient(180deg, rgba(56,189,248,0.30) 0%, rgba(186,230,253,0.22) 69%, rgba(14,116,144,0.48) 71%, rgba(4,20,40,0.82) 100%);
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .alt-waterline {
+      position: absolute; left: 0; right: 0; top: 71.4%;
+      height: 1.5px; background: rgba(224, 247, 255, 0.8);
+    }
+    .alt-waterlabel {
+      position: absolute; right: 5px; top: calc(71.4% - 13px);
+      font-size: 9px; font-weight: 800; color: rgba(224,247,255,0.85);
+    }
+    .alt-marker {
+      position: absolute; left: 8px; right: 8px; height: 6px;
+      border-radius: 3px; background: #fbbf24;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.85);
+      transform: translateY(-50%);
+    }
+    .tele-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 11px; color: var(--muted);
+    }
+    .tele-row b {
+      font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums;
+    }
+    .tele-badge {
+      font-size: 10px; font-weight: 800; text-align: center;
+      padding: 4px 6px; border-radius: 8px; letter-spacing: 0.04em;
+      background: rgba(56, 232, 255, 0.14); border: 1px solid rgba(56, 232, 255, 0.35);
+      color: #cffafe;
+    }
+    .tele-badge.hot {
+      background: rgba(251, 191, 36, 0.22); border-color: rgba(251, 191, 36, 0.72);
+      color: #fef3c7;
+    }
+
+    .caption {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 14px;
+      padding: 11px 18px 10px; width: min(92vw, 760px);
+      text-align: center; z-index: 10;
+    }
+    .caption strong { color: var(--gold); display: block; font-size: 13px; margin-bottom: 3px; }
+    .caption span { font-size: 12.5px; color: #e8f4ff; line-height: 1.45; display: block; }
+    .scrubber {
+      margin-top: 8px; height: 5px; width: 100%; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12); overflow: hidden; cursor: pointer;
+    }
+    .scrubber-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24);
+    }
+    @media (max-width: 720px) {
+      .card p { display: none; }
+      .telemetry { display: none; }
+      .caption { padding: 9px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 14 Design Preview • Wild Coast, South Africa • Indian Ocean</div>
+      <h1>Cape Gannet &amp; The Sardine Run — 100 km/h Plunge</h1>
+      <p>Thirty meters above the Agulhas swell, Cape Gannets fold into living spears and slam into the sea at <strong>~98 km/h</strong>. Press <strong>X</strong> for Radiographic X-Ray to inspect the inflatable chest/neck airbags, sealed nostrils, and braced spine during Ch 2's <strong>0.22× impact slow-mo</strong>.</p>
+    </div>
+    <div class="controls">
+      <button class="ch active" data-ch="0">Ch 1: Corridor</button>
+      <button class="ch" data-ch="1">Ch 2: 100 km/h Dart</button>
+      <button class="ch" data-ch="2">Ch 3: Bubble Flight</button>
+      <button class="ch" data-ch="3">Ch 4: Gulp &amp; Launch</button>
+      <button id="btn-play">Pause (Space)</button>
+      <button id="btn-speed">Speed: 1× (S)</button>
+      <button id="btn-slowmo" class="active">Impact: Slow-Mo (F)</button>
+      <button id="btn-xray">X-Ray: OFF (X)</button>
+    </div>
+  </div>
+
+  <div class="telemetry">
+    <div class="tele-head">Ballistic Telemetry</div>
+    <div class="alt-track">
+      <div class="alt-waterline"></div>
+      <div class="alt-waterlabel">0 m</div>
+      <div class="alt-marker" id="t-marker" style="top: 12%"></div>
+    </div>
+    <div class="tele-row">Alt / Depth <b id="t-alt">+28.0 m</b></div>
+    <div class="tele-row">Speed <b id="t-spd">46 km/h</b></div>
+    <div class="tele-row">Impact Load <b id="t-g">1.0 g</b></div>
+    <div class="tele-row">Heart Rate <b id="t-bpm">162 bpm</b></div>
+    <div class="tele-badge" id="t-airbag">Airbags: Standby</div>
+  </div>
+
+  <div class="caption">
+    <strong id="cap-title">Ch 1 — The Cold Corridor &amp; Baitball</strong>
+    <span id="cap-text"></span>
+    <div class="scrubber" id="scrubber" title="Click to scrub timeline">
+      <div class="scrubber-fill" id="scrubber-fill"></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const $ = (id) => document.getElementById(id);
+
+    const DURATION = 96;
+    const CHAPTER_STARTS = [0, 24, 48, 72];
+    const T_SLOW_START = 38;
+    const T_IMPACT = 42.6;
+    const T_SLOW_END = 48;
+
+    const CAPTIONS = [
+      [
+        'Ch 1 — The Cold Corridor & Baitball (Wild Coast, South Africa)',
+        'Every winter, a narrow 17°C coastal current opens inside the warm Agulhas Current. Common dolphins herd billions of silver sardines into tight baitballs near the surface—while Cape Gannets circle 30 meters above, locking binocular eyes on the shimmering target.'
+      ],
+      [
+        'Ch 2 — The 100 km/h Living Dart',
+        'Nose down! The gannet flaps hard to accelerate past free-fall toward 98 km/h, sweeps its wings into an M-shape to steer mid-air, then snaps them razor-straight milliseconds before impact.'
+      ],
+      [
+        'Ch 2 — 0.22× Water-Entry Impact Slow-Mo (Press X for Airbags!)',
+        'Slicing into water at highway speed would injure almost any animal—yet the gannet survives with a conical spear-beak, braced neck, permanently sealed nostrils, and inflatable chest-and-neck air-sac airbags.'
+      ],
+      [
+        'Ch 3 — Bubble Spear & Underwater Wing Flight',
+        'Momentum rockets the gannet 6 meters deep inside a glowing silver bubble cone as squadron mates rain down around it. Then it unfolds its wings underwater—beating them like penguin flippers down to 12 meters to chase scattering sardines.'
+      ],
+      [
+        'Ch 4 — Underwater Gulp & Buoyant Sky Launch',
+        'Got one! The gannet swallows its sardine whole underwater so waiting gulls at the surface cannot steal it. Tucked wings and trapped air launch it buoyantly back through the waves into the Wild Coast sky.'
+      ]
+    ];
+
+    let W = 0, H = 0, DPR = 1;
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let elapsed = 0;
+    let playing = true;
+    let xrayOn = false;
+    let xrayAlpha = 0;
+    let speedMult = 1;
+    let impactSlowMoOn = true;
+    let lastTs = performance.now();
+
+    // Deterministic pseudo-random helper
+    function rand(seed) {
+      const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (a, b, x) => {
+      const t = clamp((x - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    // Pre-seeded sardines
+    const SARDINES = Array.from({ length: 88 }, (_, i) => ({
+      angle: rand(i * 3.1) * Math.PI * 2,
+      radX: 30 + rand(i * 7.3) * 115,
+      radY: 16 + rand(i * 11.7) * 58,
+      speed: 0.75 + rand(i * 5.9) * 0.7,
+      phase: rand(i * 13.1) * Math.PI * 2,
+      size: 6.5 + rand(i * 17.3) * 4.5,
+      scatterAngle: rand(i * 19.7) * Math.PI * 2,
+      scatterDist: 60 + rand(i * 23.3) * 160
+    }));
+
+    // Pre-seeded clouds & squadron mates
+    const CLOUDS = Array.from({ length: 7 }, (_, i) => ({
+      x: rand(i * 41.3),
+      altM: 12 + rand(i * 53.7) * 20,
+      w: 110 + rand(i * 61.1) * 140,
+      h: 24 + rand(i * 71.9) * 24,
+      spd: 0.005 + rand(i * 83.3) * 0.006
+    }));
+
+    const SQUAD_DIVERS = [
+      { xOff: -210, startT: 50.5, depthMax: 7.5 },
+      { xOff: 195, startT: 53.2, depthMax: 8.8 },
+      { xOff: -125, startT: 56.8, depthMax: 7.0 },
+      { xOff: 255, startT: 59.5, depthMax: 6.5 }
+    ];
+
+    /**
+     * Pure deterministic kinematic state for Episode 14 as a function of elapsed (0..96 s).
+     * Altitude is in meters: +30 m (sky) -> 0 m (waterline) -> -12 m (underwater).
+     */
+    function computeKinematics(t) {
+      let altM = 28;          // + sky, - underwater
+      let xNorm = 0;          // -0.4..0.4 horizontal screen offset
+      let pitchRad = 0;       // 0 = horizontal right, +PI/2 = nose straight down, -PI/2 = nose straight up
+      let facing = 1;
+      let speedKmh = 46;
+      let gForce = 1.0;
+      let wingFold = 0;       // 0 = full soar, 0.5 = M-tuck, 1.0 = needle spear
+      let flapPhase = t * 5.5;
+      let flapAmp = 0.25;
+      let airbagInflate = 0.08;
+      let impactPulse = 0;
+      let bpm = 162;
+      let slowMo = 0;
+      let caughtSardine = 0;  // 0 = none, 0..1 = in beak -> swallowed
+      let stomachFill = 0;
+      let camCenterM = 10;    // altitude at vertical center of viewport
+      let pxPerM = Math.max(18, Math.min(34, H / 26));
+
+      if (t < 24) {
+        // Ch 1: Soaring high over the Wild Coast + camera tilts to show sky & baitball
+        const u = t / 24;
+        const loop = t * 0.55;
+        xNorm = Math.sin(loop) * 0.24;
+        facing = Math.cos(loop) >= 0 ? 1 : -1;
+        altM = 27.5 + Math.sin(t * 0.9) * 1.4 - smoothstep(19, 24, t) * 2.5;
+        pitchRad = smoothstep(20, 24, t) * 0.55;
+        speedKmh = 44 + Math.sin(t * 0.8) * 5;
+        wingFold = smoothstep(21, 24, t) * 0.2;
+        flapAmp = 0.3 + 0.15 * Math.sin(t * 1.1);
+        camCenterM = lerp(15, 7.5, smoothstep(3, 18, t));
+        pxPerM = H / 44;
+      } else if (t < 38) {
+        // Ch 2A: Powered plunge + M-tuck steering + spear lock
+        const u = (t - 24) / 14; // 0 -> 1
+        // Drop from +25 m down to +3.8 m
+        altM = lerp(25, 3.8, Math.pow(u, 1.48));
+        xNorm = lerp(0.16, 0, smoothstep(0, 0.6, u));
+        facing = 1;
+        pitchRad = lerp(0.55, Math.PI * 0.495, smoothstep(0, 0.22, u));
+        speedKmh = lerp(48, 96, Math.pow(u, 0.85));
+        // Early powered flaps (0..0.42), M-tuck (0.42..0.78), Spear lock (0.78..1.0)
+        if (u < 0.42) {
+          wingFold = lerp(0.15, 0.48, u / 0.42);
+          flapAmp = lerp(0.75, 0.25, u / 0.42);
+          flapPhase = t * 14;
+        } else if (u < 0.78) {
+          wingFold = lerp(0.48, 0.62, (u - 0.42) / 0.36);
+          flapAmp = 0.08;
+        } else {
+          wingFold = lerp(0.62, 1.0, (u - 0.78) / 0.22);
+          flapAmp = 0.0;
+        }
+        airbagInflate = lerp(0.1, 0.92, smoothstep(0.55, 0.98, u));
+        gForce = 1.0 + smoothstep(0.6, 1.0, u) * 0.8;
+        bpm = lerp(162, 184, smoothstep(0, 0.7, u));
+        camCenterM = lerp(7.5, 2.2, smoothstep(0.15, 1.0, u));
+        pxPerM = lerp(H / 44, H / 20, smoothstep(0.2, 1.0, u));
+      } else if (t < 48) {
+        // Ch 2B: 0.22x Impact Bullet-Time (+3.8 m -> -2.2 m right through 0 m!)
+        const u = (t - 38) / 10;
+        slowMo = smoothstep(38, 39.2, t) * (1 - smoothstep(46.8, 48, t));
+        altM = lerp(3.8, -2.2, u);
+        xNorm = 0;
+        facing = 1;
+        pitchRad = Math.PI * 0.5;
+        wingFold = 1.0;
+        flapAmp = 0;
+        // Sharp entry deceleration right as beak & chest pass 0 m (t ~ 42.6 -> u ~ 0.46)
+        const dImpact = Math.abs(t - T_IMPACT);
+        impactPulse = Math.exp(-(dImpact * dImpact) / 2.2);
+        speedKmh = lerp(98, 56, smoothstep(41.8, 48, t));
+        gForce = 1.4 + impactPulse * 17.6; // peaks ~19.0 g
+        airbagInflate = 0.92 + impactPulse * 0.08 - smoothstep(44, 48, t) * 0.12;
+        bpm = lerp(180, 72, smoothstep(42.5, 48, t));
+        camCenterM = 0.3;
+        pxPerM = H / 12.5; // intimate close-up at waterline!
+      } else if (t < 72) {
+        // Ch 3: Bubble spear glide (-2.2 -> -6.5 m) then underwater wing-propelled pursuit (-6.5 -> -11.8 m)
+        const u = (t - 48) / 24;
+        if (u < 0.28) {
+          // Momentum bubble glide
+          const v = u / 0.28;
+          altM = lerp(-2.2, -6.5, smoothstep(0, 1, v));
+          pitchRad = lerp(Math.PI * 0.5, Math.PI * 0.34, v);
+          xNorm = lerp(0, -0.1, v);
+          wingFold = lerp(1.0, 0.65, smoothstep(0.5, 1.0, v));
+          flapAmp = 0.05;
+          speedKmh = lerp(56, 20, v);
+        } else {
+          // Swoop slightly beneath the -9.0 m baitball and arc up right into its center
+          const v = (u - 0.28) / 0.72;
+          altM = lerp(-6.5, -9.0, smoothstep(0, 0.55, v)) - Math.sin(v * Math.PI) * 1.45;
+          xNorm = lerp(-0.1, 0.015, smoothstep(0, 0.92, v)) + Math.sin(v * Math.PI * 1.5) * 0.03;
+          pitchRad = lerp(0.62, -0.06, smoothstep(0, 0.65, v)) + Math.cos(v * Math.PI) * 0.14;
+          wingFold = 0.18;
+          flapPhase = t * 8.5;
+          flapAmp = 0.92;
+          speedKmh = 18 + Math.sin(t * 8.5) * 3.5;
+        }
+        facing = 1;
+        gForce = 1.0;
+        airbagInflate = clamp(0.72 / (1 + Math.max(0, -altM) / 10), 0.28, 0.72); // Boyle's Law!
+        bpm = lerp(72, 48, smoothstep(48, 56, t));
+        camCenterM = lerp(0.3, -8.2, smoothstep(48, 56, t));
+        pxPerM = lerp(H / 12.5, H / 17.5, smoothstep(48, 54, t));
+      } else {
+        // Ch 4: Underwater catch inside baitball (-9.0 m) -> buoyant rocket ascent -> sky launch (+10.5 m)
+        const u = (t - 72) / 24;
+        if (u < 0.36) {
+          // Snatch & swallow underwater inside the swirling baitball
+          const v = u / 0.36;
+          altM = lerp(-9.0, -8.4, smoothstep(0.2, 1.0, v));
+          xNorm = lerp(0.015, 0.03, v);
+          pitchRad = lerp(-0.06, -0.42, smoothstep(0.18, 0.85, v));
+          wingFold = lerp(0.22, 0.72, smoothstep(0.4, 1.0, v));
+          flapAmp = lerp(0.55, 0.12, v);
+          speedKmh = lerp(19, 9, v);
+          caughtSardine = smoothstep(0.06, 0.86, v);
+          stomachFill = smoothstep(0.45, 0.95, v);
+          bpm = 48;
+          camCenterM = lerp(-8.2, -8.5, v);
+          pxPerM = H / 16.5;
+        } else if (u < 0.74) {
+          // Buoyant rocket ascent to surface
+          const v = (u - 0.36) / 0.38;
+          altM = lerp(-8.4, 0.4, smoothstep(0, 1, v));
+          xNorm = lerp(0.02, -0.02, v);
+          pitchRad = lerp(-0.38, -Math.PI * 0.44, smoothstep(0, 0.35, v));
+          wingFold = 0.88;
+          flapAmp = 0.06;
+          speedKmh = lerp(11, 26, Math.sin(v * Math.PI * 0.8));
+          caughtSardine = 1;
+          stomachFill = 1;
+          bpm = lerp(48, 125, smoothstep(0.55, 1.0, v));
+          camCenterM = lerp(-8.5, 2.0, smoothstep(0.15, 1.0, v));
+          pxPerM = lerp(H / 16.5, H / 20, v);
+        } else {
+          // Burst into sky & climb away
+          const v = (u - 0.74) / 0.26;
+          altM = lerp(0.4, 10.5, smoothstep(0, 1, v));
+          xNorm = lerp(-0.02, 0.22, smoothstep(0, 1, v));
+          pitchRad = lerp(-1.1, -0.22, smoothstep(0, 0.6, v));
+          wingFold = lerp(0.8, 0.05, smoothstep(0, 0.35, v));
+          flapPhase = t * 10.5;
+          flapAmp = 0.95;
+          speedKmh = lerp(24, 48, v);
+          caughtSardine = 1;
+          stomachFill = 1;
+          bpm = lerp(125, 165, v);
+          camCenterM = lerp(2.0, 6.2, v);
+          pxPerM = lerp(H / 20, H / 24, v);
+        }
+        facing = 1;
+        gForce = 1.0;
+        airbagInflate = clamp(0.65 / (1 + Math.max(0, -altM) / 10), 0.15, 0.65);
+      }
+
+      return {
+        altM, xNorm, pitchRad, facing, speedKmh, gForce,
+        wingFold, flapPhase, flapAmp, airbagInflate, impactPulse,
+        bpm, slowMo, caughtSardine, stomachFill, camCenterM, pxPerM
+      };
+    }
+
+    const altToY = (altM, k) => H * 0.52 - (altM - k.camCenterM) * k.pxPerM;
+
+    function drawSkyAndOcean(k) {
+      const waterY = altToY(0, k);
+
+      // Sky gradient (above waterline)
+      if (waterY > 0) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(10, waterY));
+        skyGrad.addColorStop(0, '#0a2548');
+        skyGrad.addColorStop(0.55, '#1d6fa5');
+        skyGrad.addColorStop(0.88, '#7dd3fc');
+        skyGrad.addColorStop(1, '#dbeafe');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, Math.min(H, waterY + 6));
+
+        // Soft coastal clouds
+        ctx.save();
+        for (const c of CLOUDS) {
+          const cx = ((c.x + elapsed * c.spd) % 1.25 - 0.12) * W;
+          const cy = altToY(c.altM, k);
+          if (cy > waterY - 12 || cy < -60) continue;
+          const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, c.w * 0.6);
+          cg.addColorStop(0, 'rgba(248, 252, 255, 0.42)');
+          cg.addColorStop(1, 'rgba(248, 252, 255, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, c.w * 0.6, c.h * 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Subtle distant Wild Coast cliffs on horizon
+        if (waterY > 20 && waterY < H + 40) {
+          ctx.fillStyle = 'rgba(18, 52, 76, 0.34)';
+          ctx.beginPath();
+          ctx.moveTo(0, waterY + 2);
+          ctx.lineTo(W * 0.14, waterY - 22);
+          ctx.lineTo(W * 0.28, waterY - 14);
+          ctx.lineTo(W * 0.38, waterY + 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Ocean gradient (below waterline)
+      if (waterY < H) {
+        const topY = Math.max(0, waterY);
+        const seaGrad = ctx.createLinearGradient(0, waterY, 0, Math.max(waterY + 420, H));
+        seaGrad.addColorStop(0, '#0e7490');
+        seaGrad.addColorStop(0.28, '#0b4a6f');
+        seaGrad.addColorStop(0.68, '#062644');
+        seaGrad.addColorStop(1, '#020e1f');
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, topY, W, H - topY);
+
+        // Volumetric sunbeams piercing cold 17°C upwelling water
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, topY, W, H - topY);
+        ctx.clip();
+        for (let i = 0; i < 6; i++) {
+          const bx = W * (0.12 + i * 0.16) + Math.sin(elapsed * 0.35 + i) * 28;
+          const bw = 44 + (i % 3) * 26;
+          const beam = ctx.createLinearGradient(bx, waterY, bx - 60, waterY + 380);
+          beam.addColorStop(0, 'rgba(125, 211, 252, 0.15)');
+          beam.addColorStop(1, 'rgba(125, 211, 252, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(bx - bw * 0.4, waterY);
+          ctx.lineTo(bx + bw * 0.4, waterY);
+          ctx.lineTo(bx + bw * 1.1 - 75, waterY + 420);
+          ctx.lineTo(bx - bw * 0.7 - 75, waterY + 420);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Dynamic waterline wave crest
+      if (waterY > -30 && waterY < H + 30) {
+        ctx.save();
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 12) {
+          const wy = waterY + Math.sin(x * 0.018 + elapsed * 2.4) * 3.6 + Math.cos(x * 0.041 - elapsed * 1.7) * 1.8;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.strokeStyle = 'rgba(224, 247, 255, 0.78)';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawBaitballAndDolphins(k, birdX, birdY) {
+      const ballX = W * 0.5;
+      const ballY = altToY(-9.0, k);
+      if (ballY < -200 || ballY > H + 220) return;
+
+      const mildPart = smoothstep(54, 70, elapsed) * 0.26 * (1 - smoothstep(72.4, 75, elapsed));
+      const catchScatter = smoothstep(72.5, 76.5, elapsed) * (1 - smoothstep(85, 93, elapsed));
+      const scatter = Math.max(mildPart, catchScatter);
+      const timeScale = k.slowMo > 0.1 ? 0.22 : 1;
+      const tAnim = elapsed * (0.8 + 0.2 * timeScale);
+
+      // Subtle glowing fish-scale aura
+      ctx.save();
+      const aura = ctx.createRadialGradient(ballX, ballY, 12, ballX, ballY, 165);
+      aura.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
+      aura.addColorStop(1, 'rgba(186, 230, 253, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.ellipse(ballX, ballY, 175, 95, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const LHero = Math.max(88, Math.min(138, W * 0.11));
+      const beakTipX = birdX + Math.cos(k.pitchRad) * (0.86 * LHero * k.facing);
+      const beakTipY = birdY + Math.sin(k.pitchRad) * (0.86 * LHero * k.facing);
+
+      // Sardines (index 0 is the target sardine caught inside the baitball at t = 72.5 s)
+      for (let idx = 0; idx < SARDINES.length; idx++) {
+        const s = SARDINES[idx];
+        if (idx === 0 && k.caughtSardine > 0.05) continue;
+
+        const ang = s.angle + tAnim * s.speed * 0.55;
+        let sx = ballX + Math.cos(ang) * s.radX;
+        let sy = ballY + Math.sin(ang) * s.radY + Math.sin(tAnim * 2 + s.phase) * 5;
+        if (idx === 0) {
+          const lock = smoothstep(65, 72.5, elapsed);
+          sx = lerp(sx, beakTipX + (1 - lock) * 44, lock);
+          sy = lerp(sy, beakTipY + (1 - lock) * 14, lock);
+        } else if (scatter > 0.01) {
+          const awayAng = Math.atan2(sy - birdY, sx - birdX);
+          sx += (Math.cos(awayAng) * 0.65 + Math.cos(s.scatterAngle) * 0.35) * s.scatterDist * scatter;
+          sy += (Math.sin(awayAng) * 0.65 + Math.sin(s.scatterAngle) * 0.35) * s.scatterDist * 0.68 * scatter;
+        }
+        const dir = idx === 0 && elapsed > 65 ? 1 : -Math.sin(ang) >= 0 ? 1 : -1;
+        const glint = 0.55 + 0.45 * Math.sin(elapsed * 6 + s.phase);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.scale(dir, 1);
+        ctx.fillStyle = idx === 0 && elapsed > 66 ? 'rgba(255, 251, 235, 0.96)' : `rgba(218, 242, 255, ${0.42 + glint * 0.48})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s.size, s.size * 0.27, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-s.size * 0.85, 0);
+        ctx.lineTo(-s.size * 1.35, -s.size * 0.34);
+        ctx.lineTo(-s.size * 1.35, s.size * 0.34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const snapFlash = smoothstep(72.3, 72.6, elapsed) * (1 - smoothstep(72.8, 73.9, elapsed));
+      if (snapFlash > 0.02) {
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2 + 0.3;
+          const dist = (10 + (1 - snapFlash) * 26) * (0.7 + (i % 2) * 0.45);
+          ctx.fillStyle = `rgba(240, 252, 255, ${0.9 * snapFlash})`;
+          ctx.beginPath();
+          ctx.arc(beakTipX + Math.cos(a) * dist, beakTipY + Math.sin(a) * dist, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 2 Patrolling Common Dolphins herding the baitball
+      for (let d = 0; d < 2; d++) {
+        const orbit = elapsed * 0.42 + d * Math.PI;
+        const dx = ballX + Math.cos(orbit) * 235;
+        const dy = ballY + Math.sin(orbit) * 74 + 22;
+        const vx = -Math.sin(orbit);
+        const vy = Math.cos(orbit) * 0.35;
+        const dir = vx >= 0 ? 1 : -1;
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.scale(dir, 1);
+        ctx.rotate(dir * Math.atan2(vy, Math.abs(vx)) * 0.4);
+        ctx.globalAlpha = 0.72;
+        // Sleek dolphin body
+        ctx.fillStyle = '#1e3a5f';
+        ctx.beginPath();
+        ctx.moveTo(42, 2);
+        ctx.quadraticCurveTo(18, -14, -18, -10);
+        ctx.quadraticCurveTo(-40, -5, -52, 2);
+        ctx.quadraticCurveTo(-36, 10, -10, 11);
+        ctx.quadraticCurveTo(22, 12, 42, 2);
+        ctx.fill();
+        // Cream hourglass flank
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(4, 2, 20, 5.5, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        // Dorsal fin
+        ctx.fillStyle = '#172c4a';
+        ctx.beginPath();
+        ctx.moveTo(2, -11);
+        ctx.quadraticCurveTo(-4, -24, -12, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawSquadronPlunges(k) {
+      const waterY = altToY(0, k);
+      // Background soaring birds in Ch 1
+      if (elapsed < 26) {
+        const alpha = 1 - smoothstep(22, 26, elapsed);
+        ctx.save();
+        ctx.globalAlpha = 0.55 * alpha;
+        for (let i = 0; i < 6; i++) {
+          const bx = W * (0.15 + i * 0.14) + Math.sin(elapsed * 0.45 + i * 1.7) * 42;
+          const by = altToY(24 + (i % 3) * 3.2, k);
+          if (by < -20 || by > waterY - 10) continue;
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(bx - 16, by + 3);
+          ctx.quadraticCurveTo(bx - 6, by - 5, bx, by);
+          ctx.quadraticCurveTo(bx + 6, by - 5, bx + 16, by + 3);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Squadron plunging spears in Ch 3!
+      if (elapsed > 49 && elapsed < 70) {
+        for (const sq of SQUAD_DIVERS) {
+          const dt = elapsed - sq.startT;
+          if (dt < 0 || dt > 7.5) continue;
+          const sx = W * 0.5 + sq.xOff;
+          const depthM = dt < 1.4
+            ? lerp(6, -sq.depthMax, smoothstep(0, 1.4, dt))
+            : lerp(-sq.depthMax, -1.5, smoothstep(2.4, 7.5, dt));
+          const sy = altToY(depthM, k);
+          const alpha = (1 - smoothstep(6.0, 7.5, dt)) * 0.72;
+
+          // Trailing bubble spear from surface down to bird
+          if (depthM < 0) {
+            ctx.save();
+            const coneGrad = ctx.createLinearGradient(sx, waterY, sx, sy);
+            coneGrad.addColorStop(0, `rgba(224, 247, 255, ${0.42 * alpha})`);
+            coneGrad.addColorStop(1, `rgba(125, 211, 252, ${0.12 * alpha})`);
+            ctx.fillStyle = coneGrad;
+            ctx.beginPath();
+            ctx.moveTo(sx - 18, waterY);
+            ctx.lineTo(sx + 18, waterY);
+            ctx.lineTo(sx + 4, sy);
+            ctx.lineTo(sx - 4, sy);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Compact squadron gannet dart
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.globalAlpha = alpha;
+          ctx.rotate(dt < 2.2 ? Math.PI * 0.5 : -Math.PI * 0.45);
+          ctx.fillStyle = '#f1f5f9';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 18, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(14, 0, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawImpactSplashAndBubbleCone(k, birdX, birdY) {
+      const waterY = altToY(0, k);
+
+      // Splash crown during Ch 2B impact (t ~ 41.8..48) and Ch 4 breach (t ~ 88..93)
+      const entrySplash = smoothstep(41.6, 42.9, elapsed) * (1 - smoothstep(46.2, 48.5, elapsed));
+      if (entrySplash > 0.01 && waterY > -40 && waterY < H + 40) {
+        ctx.save();
+        // Rising white water crown petals
+        const crownH = 54 * entrySplash;
+        const crownW = 24 + 44 * smoothstep(42.0, 46.5, elapsed);
+        ctx.strokeStyle = `rgba(240, 250, 255, ${0.88 * entrySplash})`;
+        ctx.fillStyle = `rgba(224, 247, 255, ${0.34 * entrySplash})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(birdX - crownW, waterY + 2);
+        ctx.quadraticCurveTo(birdX - crownW * 0.72, waterY - crownH, birdX - crownW * 0.4, waterY - crownH * 0.78);
+        ctx.quadraticCurveTo(birdX, waterY - crownH * 0.25, birdX + crownW * 0.4, waterY - crownH * 0.78);
+        ctx.quadraticCurveTo(birdX + crownW * 0.72, waterY - crownH, birdX + crownW, waterY + 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Flying spray droplets
+        for (let i = 0; i < 16; i++) {
+          const ang = -Math.PI * (0.15 + (i / 15) * 0.7);
+          const dist = (30 + rand(i * 9.1) * 75) * smoothstep(41.8, 47.0, elapsed);
+          const dx = birdX + Math.cos(ang) * dist;
+          const dy = waterY + Math.sin(ang) * dist * 1.15;
+          ctx.fillStyle = `rgba(240, 252, 255, ${0.85 * entrySplash})`;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 2 + rand(i * 3.7) * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Trailing silver air-cavity bubble cone (t ~ 42.6..62)
+      if (k.altM < -0.2 && elapsed > 42.2 && elapsed < 64) {
+        const coneAlpha = smoothstep(42.5, 44.5, elapsed) * (1 - smoothstep(56, 64, elapsed));
+        if (coneAlpha > 0.01) {
+          ctx.save();
+          const topX = W * 0.5;
+          const coneGrad = ctx.createLinearGradient(topX, waterY, birdX, birdY);
+          coneGrad.addColorStop(0, `rgba(224, 247, 255, ${0.52 * coneAlpha})`);
+          coneGrad.addColorStop(0.65, `rgba(125, 211, 252, ${0.26 * coneAlpha})`);
+          coneGrad.addColorStop(1, `rgba(224, 247, 255, ${0.46 * coneAlpha})`);
+          ctx.fillStyle = coneGrad;
+          ctx.beginPath();
+          ctx.moveTo(topX - 28, waterY);
+          ctx.lineTo(topX + 28, waterY);
+          ctx.lineTo(birdX + 10, birdY - 12);
+          ctx.lineTo(birdX - 10, birdY - 12);
+          ctx.closePath();
+          ctx.fill();
+
+          // Rising Boyle-expanding bubbles inside the wake
+          for (let i = 0; i < 28; i++) {
+            const f = ((i / 28) + elapsed * 0.28) % 1;
+            const bx = lerp(birdX, topX, f) + Math.sin(i * 5.1 + elapsed * 4) * (6 + f * 22);
+            const by = lerp(birdY, waterY, f);
+            const r = (1.6 + f * 3.8) * (0.6 + rand(i * 4.3) * 0.6);
+            ctx.strokeStyle = `rgba(224, 247, 255, ${0.65 * coneAlpha})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(bx, by, r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    /**
+     * Renders the hero Cape Gannet with full 5-layer Radiographic X-Ray compliance (x-ray-spec.md)
+     * and returns screen-space organ anchor points for Layer 5 upright museum pills.
+     */
+    function drawHeroGannet(k, birdX, birdY) {
+      const L = Math.max(88, Math.min(138, W * 0.11)); // body scale in px
+      const px = 1 / L;
+      const xa = xrayAlpha;
+      const beat = Math.sin(elapsed * (k.bpm / 60) * Math.PI * 2);
+      const heartPulse = 1 + 0.14 * Math.max(0, beat);
+
+      // Compute wing geometry from wingFold (0 = spread, 0.5 = M-tuck, 1 = needle spear)
+      const flap = Math.sin(k.flapPhase) * k.flapAmp;
+      const wingSpan = lerp(0.92, 0.10, k.wingFold);
+      const wingSweepBack = lerp(-0.08, -0.82, k.wingFold);
+      const elbowY = (1 - k.wingFold) * (0.28 + flap * 0.34) + k.wingFold * 0.12;
+      const tipX = wingSweepBack - (1 - k.wingFold) * 0.25;
+      const tipY = wingSpan * (0.9 + flap * 0.38);
+
+      // Helper to transform normalized body coords (x, y) -> viewport screen coords
+      const cosP = Math.cos(k.pitchRad);
+      const sinP = Math.sin(k.pitchRad);
+      const toScreen = (nx, ny) => {
+        const sx = nx * L * k.facing;
+        const sy = ny * L;
+        return {
+          x: birdX + sx * cosP - sy * sinP,
+          y: birdY + sx * sinP + sy * cosP
+        };
+      };
+
+      ctx.save();
+      ctx.translate(birdX, birdY);
+      ctx.rotate(k.pitchRad);
+      ctx.scale(k.facing * L, L);
+
+      // --- NATURAL PLUMAGE (fades smoothly to 1 - 0.74 * xa in X-Ray) ---
+      ctx.save();
+      ctx.globalAlpha = 1 - xa * 0.74;
+
+      // Far wing (slightly darker)
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(0.14, -0.06);
+      ctx.quadraticCurveTo(-0.08, -elbowY * 0.9, tipX, -tipY * 0.85);
+      ctx.quadraticCurveTo(-0.28, -elbowY * 0.45, -0.26, -0.05);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main white streamlined fuselage
+      const bodyGrad = ctx.createLinearGradient(0, -0.18, 0, 0.20);
+      bodyGrad.addColorStop(0, '#ffffff');
+      bodyGrad.addColorStop(0.65, '#f1f5f9');
+      bodyGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(0.56, 0);
+      ctx.quadraticCurveTo(0.32, -0.17, -0.08, -0.15);
+      ctx.quadraticCurveTo(-0.46, -0.11, -0.74, 0);
+      ctx.quadraticCurveTo(-0.46, 0.11, -0.08, 0.16);
+      ctx.quadraticCurveTo(0.32, 0.17, 0.56, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tail feathers with black trailing edge
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(-0.56, -0.06);
+      ctx.lineTo(-0.82, -0.09);
+      ctx.lineTo(-0.76, 0);
+      ctx.lineTo(-0.82, 0.09);
+      ctx.lineTo(-0.56, 0.06);
+      ctx.closePath();
+      ctx.fill();
+
+      // Saffron-gold crown & nape (signature Cape Gannet hallmark)
+      const headGrad = ctx.createLinearGradient(0.28, -0.14, 0.62, 0.08);
+      headGrad.addColorStop(0, '#f59e0b');
+      headGrad.addColorStop(0.55, '#fde047');
+      headGrad.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.ellipse(0.46, -0.015, 0.17, 0.115, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Conical slate-blue spear-beak + black gular mask
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(0.57, -0.068);
+      ctx.lineTo(0.92, 0.0);
+      ctx.lineTo(0.57, 0.068);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6 * px;
+      ctx.beginPath();
+      ctx.moveTo(0.57, 0.005);
+      ctx.lineTo(0.90, 0.0);
+      ctx.stroke();
+
+      // Eye + black facial ring
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0.56, -0.032, 0.034, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(0.564, -0.034, 0.017, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(0.567, -0.034, 0.008, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Near wing (white inner + iconic black primary tips)
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(0.16, 0.04);
+      ctx.quadraticCurveTo(-0.06, elbowY, tipX, tipY);
+      ctx.quadraticCurveTo(-0.28, elbowY * 0.45, -0.26, 0.05);
+      ctx.closePath();
+      ctx.fill();
+      // Black primary wingtip
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(lerp(0.0, tipX, 0.52), lerp(elbowY * 0.6, tipY, 0.52));
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(lerp(-0.22, tipX, 0.52), lerp(elbowY * 0.35, tipY, 0.52));
+      ctx.closePath();
+      ctx.fill();
+
+      // Caught sardine in beak during early Ch 4
+      if (k.caughtSardine > 0.05 && k.caughtSardine < 0.72) {
+        const sProg = smoothstep(0.05, 0.72, k.caughtSardine);
+        const sx = lerp(0.84, 0.52, sProg);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.ellipse(sx, 0.02, 0.12, 0.032, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // --- RADIOGRAPHIC X-RAY STACK (x-ray-spec.md Layers 1–4) ---
+      if (xa > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = xa;
+
+        // Layer 1: Translucent cyan glass hull + bright cyan contour rim
+        ctx.fillStyle = 'rgba(78, 134, 174, 0.26)';
+        ctx.strokeStyle = 'rgba(138, 232, 255, 0.80)';
+        ctx.lineWidth = 2.0 * px;
+        ctx.beginPath();
+        ctx.moveTo(0.92, 0);
+        ctx.lineTo(0.57, -0.07);
+        ctx.quadraticCurveTo(0.32, -0.17, -0.08, -0.15);
+        ctx.quadraticCurveTo(-0.46, -0.11, -0.78, 0);
+        ctx.quadraticCurveTo(-0.46, 0.11, -0.08, 0.16);
+        ctx.quadraticCurveTo(0.32, 0.17, 0.57, 0.07);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Layer 3: Articulated Radiographic Skeleton (Skull, Braced Cervical Spine, Sternum Keel, Ribs, Wing Bones)
+        ctx.strokeStyle = 'rgba(226, 244, 255, 0.68)';
+        ctx.lineWidth = 1.9 * px;
+        // Conical reinforced skull & bill frame
+        ctx.beginPath();
+        ctx.moveTo(0.90, 0);
+        ctx.lineTo(0.58, -0.055);
+        ctx.arc(0.49, -0.015, 0.075, -0.9, 1.0);
+        ctx.lineTo(0.90, 0);
+        ctx.stroke();
+
+        // Segmented spine (straight & braced during plunge!)
+        ctx.setLineDash([4 * px, 3 * px]);
+        ctx.beginPath();
+        ctx.moveTo(0.42, -0.01);
+        ctx.lineTo(-0.62, -0.01);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Sternum keel & curved ribs
+        ctx.lineWidth = 1.45 * px;
+        ctx.strokeStyle = 'rgba(226, 244, 255, 0.54)';
+        for (let r = 0; r < 5; r++) {
+          const rx = 0.12 - r * 0.085;
+          ctx.beginPath();
+          ctx.moveTo(rx, -0.02);
+          ctx.quadraticCurveTo(rx - 0.03, 0.09, rx + 0.01, 0.115);
+          ctx.stroke();
+        }
+        // Wing bones (humerus + radius/ulna + hand)
+        ctx.beginPath();
+        ctx.moveTo(0.10, 0.02);
+        ctx.lineTo(-0.04, elbowY * 0.72);
+        ctx.lineTo(tipX * 0.85, tipY * 0.82);
+        ctx.stroke();
+
+        // Layer 4: Functional Organ Systems
+        // 4a. Subcutaneous Air-Sac Airbags (Neck, Throat & Breast) — headline shock-absorber!
+        const abScale = 0.45 + k.airbagInflate * 0.72;
+        const abColor = k.impactPulse > 0.2
+          ? `rgba(253, 224, 71, ${0.42 + k.impactPulse * 0.45})`
+          : `rgba(56, 232, 255, ${0.28 + k.airbagInflate * 0.34})`;
+        const abStroke = k.impactPulse > 0.2 ? '#fde047' : '#38e8ff';
+        ctx.fillStyle = abColor;
+        ctx.strokeStyle = abStroke;
+        ctx.lineWidth = 1.6 * px;
+        // Breast & throat inflatable cushion sacs
+        const sacs = [
+          { x: 0.34, y: 0.055, rx: 0.10 * abScale, ry: 0.058 * abScale },
+          { x: 0.19, y: 0.085, rx: 0.13 * abScale, ry: 0.064 * abScale },
+          { x: 0.38, y: -0.075, rx: 0.075 * abScale, ry: 0.035 * abScale }
+        ];
+        for (const sac of sacs) {
+          ctx.beginPath();
+          ctx.ellipse(sac.x, sac.y, sac.rx, sac.ry, 0.12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 4b. Sealed Nostrils & Nictitating Goggle highlight
+        ctx.fillStyle = '#a5f3fc';
+        ctx.beginPath();
+        ctx.arc(0.63, -0.028, 0.022, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4c. Dorsal Aorta (connects Heart -> Brain & Spine)
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.82)';
+        ctx.lineWidth = 1.7 * px;
+        ctx.beginPath();
+        ctx.moveTo(0.48, -0.02);
+        ctx.quadraticCurveTo(0.24, 0.01, 0.06, 0.03);
+        ctx.lineTo(-0.34, 0.0);
+        ctx.stroke();
+
+        // 4d. Lungs (pink lobed sacs compressing under water pressure)
+        const lungScale = 1 / (1 + Math.max(0, -k.altM) / 14);
+        ctx.fillStyle = 'rgba(255, 154, 182, 0.56)';
+        ctx.strokeStyle = 'rgba(255, 228, 236, 0.88)';
+        ctx.lineWidth = 1.2 * px;
+        ctx.beginPath();
+        ctx.ellipse(-0.08, -0.045, 0.105 * lungScale, 0.048 * lungScale, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 4e. Iconic Beating Heart (#ff3b5c + radial glow)
+        const hx = 0.06, hy = 0.032;
+        const hGlow = ctx.createRadialGradient(hx, hy, 0.005, hx, hy, 0.095 * heartPulse);
+        hGlow.addColorStop(0, 'rgba(255, 59, 92, 0.58)');
+        hGlow.addColorStop(1, 'rgba(255, 59, 92, 0)');
+        ctx.fillStyle = hGlow;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 0.095 * heartPulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.scale(0.052 * heartPulse, 0.052 * heartPulse);
+        ctx.fillStyle = '#ff3b5c';
+        ctx.beginPath();
+        ctx.moveTo(0, 0.65);
+        ctx.bezierCurveTo(-0.95, 0.15, -0.95, -0.85, 0, -0.25);
+        ctx.bezierCurveTo(0.95, -0.85, 0.95, 0.15, 0, 0.65);
+        ctx.fill();
+        ctx.restore();
+
+        // 4f. Stomach / Crop filling live with swallowed sardine in Ch 4
+        ctx.strokeStyle = '#4ade80';
+        ctx.fillStyle = `rgba(74, 222, 128, ${0.15 + k.stomachFill * 0.52})`;
+        ctx.lineWidth = 1.3 * px;
+        ctx.beginPath();
+        ctx.ellipse(-0.26, 0.042, 0.11, 0.048, 0.05, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      return {
+        airbag: toScreen(0.24, 0.08),
+        nostril: toScreen(0.64, -0.025),
+        heart: toScreen(0.06, 0.032),
+        lungs: toScreen(-0.08, -0.045),
+        stomach: toScreen(-0.26, 0.042)
+      };
+    }
+
+    /**
+     * Layer 5 Upright Museum-Diagram Organ Pills (canvas-callouts-spec.md & x-ray-spec.md)
+     * Enforces HUD safe margins, right-edge telemetry clearance, and deterministic vertical anti-overlap.
+     */
+    function drawXrayOrganPills(k, anchors) {
+      if (xrayAlpha <= 0.04) return;
+      const rightMargin = W > 720 ? 174 : 16;
+      const minY = 92;
+      const maxY = H - 134;
+
+      const airText = k.impactPulse > 0.25
+        ? `Airbags: CUSHIONING (${k.gForce.toFixed(0)} g)`
+        : k.airbagInflate > 0.65
+          ? 'Chest Airbags: INFLATED'
+          : 'Chest Airbags: Ready';
+
+      const items = [
+        { ax: anchors.airbag.x, ay: anchors.airbag.y, dx: 112, dy: -36, color: k.impactPulse > 0.25 ? '#fde047' : '#38e8ff', text: airText },
+        { ax: anchors.nostril.x, ay: anchors.nostril.y, dx: 118, dy: -74, color: '#a5f3fc', text: 'Sealed Nostrils • Goggles ON' },
+        { ax: anchors.heart.x, ay: anchors.heart.y, dx: -124, dy: 28, color: '#ff5c7c', text: `♥ ${Math.round(k.bpm)} bpm${k.bpm < 80 ? ' • Bradycardia' : ''}` },
+        { ax: anchors.lungs.x, ay: anchors.lungs.y, dx: -126, dy: -26, color: '#ff9ab6', text: `Lungs • ${(1 + Math.max(0, -k.altM) / 10).toFixed(1)} atm` }
+      ];
+      if (k.stomachFill > 0.2) {
+        items.push({ ax: anchors.stomach.x, ay: anchors.stomach.y, dx: -124, dy: 64, color: '#4ade80', text: 'Sardine Swallowed Underwater' });
+      }
+
+      ctx.save();
+      ctx.globalAlpha = xrayAlpha;
+      ctx.font = '700 10.5px Nunito, system-ui, sans-serif';
+      const placed = items.map((it) => {
+        const bw = ctx.measureText(it.text).width + 14;
+        const lx = clamp(it.ax + it.dx, bw * 0.5 + 10, W - rightMargin - bw * 0.5 - 10);
+        const ly = clamp(it.ay + it.dy, minY, maxY);
+        return { ...it, bw, lx, ly };
+      });
+
+      // Deterministic vertical anti-overlap relaxation (>= 22 px center spacing)
+      for (let iter = 0; iter < 8; iter++) {
+        for (let i = 0; i < placed.length; i++) {
+          for (let j = i + 1; j < placed.length; j++) {
+            const a = placed[i], b = placed[j];
+            if (Math.abs(a.lx - b.lx) < (a.bw + b.bw) * 0.5 + 8) {
+              const dy = b.ly - a.ly;
+              if (Math.abs(dy) < 22) {
+                const push = (22 - Math.abs(dy)) * 0.52;
+                const dir = dy >= 0 ? 1 : -1;
+                a.ly = clamp(a.ly - dir * push, minY, maxY);
+                b.ly = clamp(b.ly + dir * push, minY, maxY);
+              }
+            }
+          }
+        }
+      }
+
+      for (const p of placed) {
+        // Dashed leader line
+        ctx.strokeStyle = p.color + '99';
+        ctx.lineWidth = 1.15;
+        ctx.setLineDash([3, 3.5]);
+        ctx.beginPath();
+        ctx.moveTo(p.ax, p.ay);
+        ctx.lineTo(p.lx, p.ly);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Pinpoint organ dot
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.ax, p.ay, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark-navy rounded pill
+        const bh = 18;
+        const rx = p.lx - p.bw * 0.5;
+        const ry = p.ly - bh * 0.5;
+        ctx.fillStyle = 'rgba(4, 12, 28, 0.86)';
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, p.bw, bh, 9);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fbff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.text, p.lx, p.ly + 0.5);
+      }
+      ctx.restore();
+    }
+
+    function drawSlowMoOverlay(k) {
+      if (!impactSlowMoOn || k.slowMo <= 0.02) return;
+      const barH = 26 * k.slowMo;
+      ctx.save();
+      ctx.fillStyle = `rgba(2, 8, 20, ${0.72 * k.slowMo})`;
+      ctx.fillRect(0, 0, W, barH);
+      ctx.fillRect(0, H - barH, W, barH);
+
+      // Tier 3 Kinetic Story-Beat Badge
+      ctx.globalAlpha = k.slowMo;
+      const badge = '0.22× IMPACT SLOW-MO • 98 KM/H WATER ENTRY';
+      ctx.font = '800 11.5px Nunito, system-ui, sans-serif';
+      const bw = ctx.measureText(badge).width + 24;
+      const bx = W * 0.5 - bw * 0.5;
+      const by = 92;
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.20)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.82)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badge, W * 0.5, by + 12.5);
+      ctx.restore();
+    }
+
+    function updateHud(k) {
+      // Chapter highlight
+      const ch = elapsed < 24 ? 0 : elapsed < 48 ? 1 : elapsed < 72 ? 2 : 3;
+      document.querySelectorAll('.ch').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === ch);
+      });
+
+      // Caption index (splits Ch 2 into 2A plunge & 2B slow-mo impact)
+      const capIdx = elapsed < 24 ? 0 : elapsed < 38 ? 1 : elapsed < 48 ? 2 : elapsed < 72 ? 3 : 4;
+      $('cap-title').textContent = CAPTIONS[capIdx][0];
+      $('cap-text').textContent = CAPTIONS[capIdx][1];
+      $('scrubber-fill').style.width = `${(elapsed / DURATION) * 100}%`;
+
+      // Telemetry card
+      const altPct = clamp((30 - k.altM) / 42, 0.04, 0.96) * 100;
+      $('t-marker').style.top = `${altPct}%`;
+      $('t-alt').textContent = `${k.altM >= 0 ? '+' : ''}${k.altM.toFixed(1)} m`;
+      $('t-spd').textContent = `${Math.round(k.speedKmh)} km/h`;
+      $('t-g').textContent = `${k.gForce.toFixed(1)} g`;
+      $('t-bpm').textContent = `${Math.round(k.bpm)} bpm`;
+
+      const ab = $('t-airbag');
+      if (k.impactPulse > 0.25) {
+        ab.textContent = 'Airbags: CUSHIONING!';
+        ab.className = 'tele-badge hot';
+      } else if (k.airbagInflate > 0.68) {
+        ab.textContent = 'Airbags: INFLATED';
+        ab.className = 'tele-badge hot';
+      } else if (k.altM < 0) {
+        ab.textContent = 'Airbags: Compressed';
+        ab.className = 'tele-badge';
+      } else {
+        ab.textContent = 'Airbags: Standby';
+        ab.className = 'tele-badge';
+      }
+    }
+
+    function frame(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (playing) {
+        const inSlowWindow = elapsed >= T_SLOW_START && elapsed < T_SLOW_END;
+        const entryBoost = (!impactSlowMoOn && inSlowWindow) ? 9.5 : 1;
+        elapsed = (elapsed + dt * speedMult * entryBoost) % DURATION;
+      }
+      const targetXa = xrayOn ? 1 : 0;
+      xrayAlpha += (targetXa - xrayAlpha) * Math.min(1, dt * 8);
+
+      const k = computeKinematics(elapsed);
+      const birdX = W * 0.5 + k.xNorm * W;
+      const birdY = altToY(k.altM, k);
+
+      ctx.clearRect(0, 0, W, H);
+      drawSkyAndOcean(k);
+      drawBaitballAndDolphins(k, birdX, birdY);
+      drawSquadronPlunges(k);
+      drawImpactSplashAndBubbleCone(k, birdX, birdY);
+      const anchors = drawHeroGannet(k, birdX, birdY);
+      drawXrayOrganPills(k, anchors);
+      drawSlowMoOverlay(k);
+      updateHud(k);
+
+      requestAnimationFrame(frame);
+    }
+
+    // Controls wiring
+    document.querySelectorAll('.ch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        elapsed = CHAPTER_STARTS[Number(btn.dataset.ch)] + 0.05;
+      });
+    });
+    function togglePlay() {
+      playing = !playing;
+      $('btn-play').textContent = playing ? 'Pause (Space)' : 'Play (Space)';
+    }
+    function toggleXray() {
+      xrayOn = !xrayOn;
+      $('btn-xray').textContent = xrayOn ? 'X-Ray: ON (X)' : 'X-Ray: OFF (X)';
+      $('btn-xray').classList.toggle('xray-on', xrayOn);
+    }
+    function cycleSpeed() {
+      speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : 1;
+      $('btn-speed').textContent = `Speed: ${speedMult}× (S)`;
+      $('btn-speed').classList.toggle('active', speedMult > 1);
+    }
+    function toggleSlowMo() {
+      impactSlowMoOn = !impactSlowMoOn;
+      $('btn-slowmo').textContent = impactSlowMoOn ? 'Impact: Slow-Mo (F)' : 'Impact: Full Speed (F)';
+      $('btn-slowmo').classList.toggle('active', impactSlowMoOn);
+    }
+    $('btn-play').addEventListener('click', togglePlay);
+    $('btn-speed').addEventListener('click', cycleSpeed);
+    $('btn-slowmo').addEventListener('click', toggleSlowMo);
+    $('btn-xray').addEventListener('click', toggleXray);
+    $('scrubber').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      elapsed = clamp((e.clientX - rect.left) / rect.width, 0, 0.999) * DURATION;
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.key === 'x' || e.key === 'X') toggleXray();
+      else if (e.key === 's' || e.key === 'S') cycleSpeed();
+      else if (e.key === 'f' || e.key === 'F') toggleSlowMo();
+      else if (e.key >= '1' && e.key <= '4') elapsed = CHAPTER_STARTS[Number(e.key) - 1] + 0.05;
+    });
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
