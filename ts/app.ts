@@ -36,6 +36,7 @@ import {
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
+  createIguanaColdDiveState,
   createOrcaWaveWashEpisodeState,
   createThresherWhipState,
   createWhaleFallEpisodeState,
@@ -1264,7 +1265,6 @@ export class DeepForagersApp {
     this.dom.brandSubtitle.textContent = spec.brandSubtitle;
     this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
     this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${spec.senseLabel.text}`;
-    this.dom.factInteractionLabel.textContent = spec.interactionLabel;
     this._syncProfileLabels();
     this._syncXrayButton();
   }
@@ -1330,7 +1330,8 @@ export class DeepForagersApp {
       effectiveMode === 'brine_pool' ||
       effectiveMode === 'barreleye_thief' ||
       effectiveMode === 'thresher_whip' ||
-      effectiveMode === 'blue_whale_gulp'
+      effectiveMode === 'blue_whale_gulp' ||
+      effectiveMode === 'iguana_cold_dive'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1832,6 +1833,36 @@ export class DeepForagersApp {
       };
       s.creatures = this._spawnEpisodeWildlife('blue_whale_gulp', anchorX);
       s.sonarLabel = 'A 25 m Shadow Arrives';
+    } else if (episodeId === 'iguana_cold_dive') {
+      s.seafloorDepth = null;
+      s.targetDepth = 5;
+      s.maxDepthReached = 5;
+      s.episode = createIguanaColdDiveState(anchorX, this.renderer.width);
+      s.diveTraceDepths = [0, 4];
+      s.cameraDepth = 0;
+      s.whale = {
+        x: -360,
+        depth: 0,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 2.2,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.9,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 96,
+        bpm: s.episode.heartBpm,
+      };
+      s.creatures = this._spawnEpisodeWildlife('iguana_cold_dive', anchorX);
+      s.sonarLabel = 'Charging Up on Black Lava';
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -1974,7 +2005,8 @@ export class DeepForagersApp {
       episodeId === 'brine_pool' ||
       episodeId === 'barreleye_thief' ||
       episodeId === 'thresher_whip' ||
-      episodeId === 'blue_whale_gulp'
+      episodeId === 'blue_whale_gulp' ||
+      episodeId === 'iguana_cold_dive'
     ) {
       return [];
     } else {
@@ -2333,6 +2365,36 @@ export class DeepForagersApp {
           'Rising to breathe, the whale’s heart slows to about 2 beats a minute. At the surface it blows a 9 m spout and its heart races to refill oxygen—fuel for ~16 tonnes of krill a day.'
         );
       }
+    } else if (ep.kind === 'iguana_cold_dive') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🦎',
+          'MARINE IGUANA CH 1/4 • CHARGING UP ON BLACK LAVA',
+          'A Cold-Blooded Lizard Whose Food Grows in Cold Water!',
+          'On Fernandina Island the only sea-going lizard on Earth lies flat on black lava. Its dark skin soaks up sunshine like a solar panel until its body reaches about 36°C. Watch the body-heat thermometer—it is this story’s clock.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🌊',
+          'MARINE IGUANA CH 2/4 • THE PLUNGE',
+          'Into the 17°C Cromwell Current!',
+          'Legs tucked flat against its body, the iguana sweeps its tall, flattened tail side to side and swims down to a red algae garden. Its heart slows underwater to save oxygen—and the cold water starts draining its heat.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '🥶',
+          'MARINE IGUANA CH 3/4 • LUNCH AGAINST THE CLOCK',
+          'Every Bite Costs Body Heat!',
+          'Long curved claws hook the rock while the surge rocks it back and forth, and tiny three-pointed teeth crop the red algae. But a cold lizard is a slow swimmer—at about 27°C it has to let go and race for shore.'
+        );
+      } else {
+        this.hud.setStory(
+          '🤧',
+          'MARINE IGUANA CH 4/4 • WARM-UP & SALT SNEEZE',
+          'Warms Up 2× Faster—Then ACHOO!',
+          'Back on the lava, blood vessels in its skin open wide and it warms up about twice as fast as it cooled. Salt glands in its nose have been collecting the extra salt from its seaweed lunch—so it sneezes the brine out, leaving a white “salt wig.”'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2586,6 +2648,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.whaleDepthM)),
         };
       }
+      if (ep.kind === 'iguana_cold_dive') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · 🌡 ${ep.bodyTempC.toFixed(1)}°C`,
+          depthMeters: Math.max(0, Math.round(ep.iguanaDepthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2653,7 +2721,9 @@ export class DeepForagersApp {
                         ? 'thresher_tail'
                         : s.episode.kind === 'blue_whale_gulp'
                           ? 'bluewhale_pouch'
-                          : 'black_smoker';
+                          : s.episode.kind === 'iguana_cold_dive'
+                            ? 'iguana_body'
+                            : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3139,6 +3209,18 @@ export class DeepForagersApp {
             case 'bluewhale_spout':
               this.audio.playBlueWhaleSpout();
               break;
+            case 'iguana_splash':
+              this.audio.playIguanaSplash();
+              break;
+            case 'iguana_surge':
+              this.audio.playIguanaSurge();
+              break;
+            case 'iguana_turn_back':
+              this.audio.playIguanaTurnBack();
+              break;
+            case 'iguana_sneeze':
+              this.audio.playIguanaSneeze();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3356,7 +3438,9 @@ export class DeepForagersApp {
                       ? '18–25 m'
                       : ep.kind === 'blue_whale_gulp'
                         ? '0–140 m'
-                        : `${ep.seafloorDepth.toLocaleString()} m`;
+                        : ep.kind === 'iguana_cold_dive'
+                          ? '0–5 m'
+                          : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3378,7 +3462,9 @@ export class DeepForagersApp {
                         ? '94 km/h Whip • Cavitation'
                         : ep.kind === 'blue_whale_gulp'
                           ? '~80 t Gulp • Krill Kept'
-                          : '380°C • 241 atm';
+                          : ep.kind === 'iguana_cold_dive'
+                            ? '2× Warm-Up • Salt Sneeze'
+                            : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

@@ -2,7 +2,7 @@
   "name": "deep-foragers",
   "version": "1.0.0",
   "type": "module",
-  "description": "Living Ocean Atlas (DeepForagers) — Interactive TypeScript ocean science exhibit: five deep-diving foraging heroes (Sperm Whale, Elephant Seal, Weddell Seal, Arctic Narwhal, Emperor Penguin) and ten Rare Ocean Episodes, from polar ice shelves to abyssal vents and brine pools.",
+  "description": "Living Ocean Atlas (DeepForagers) — Interactive TypeScript ocean science exhibit: five deep-diving foraging heroes (Sperm Whale, Elephant Seal, Weddell Seal, Arctic Narwhal, Emperor Penguin) and eleven Rare Ocean Episodes, from polar ice shelves and Galápagos lava shores to abyssal vents and brine pools.",
   "repository": {
     "type": "git",
     "url": "https://github.com/keevee189/DeepForagers.git"

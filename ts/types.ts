@@ -58,6 +58,10 @@ export type NarrationCueId =
   | 'blue_whale_gulp_ch1'
   | 'blue_whale_gulp_ch2'
   | 'blue_whale_gulp_ch3'
+  | 'iguana_cold_dive_ch0'
+  | 'iguana_cold_dive_ch1'
+  | 'iguana_cold_dive_ch2'
+  | 'iguana_cold_dive_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -130,7 +134,11 @@ export type HoveredTarget =
         | 'bluewhale_pouch'
         | 'bluewhale_baleen'
         | 'bluewhale_krill'
-        | 'bluewhale_heart';
+        | 'bluewhale_heart'
+        | 'iguana_body'
+        | 'iguana_claws'
+        | 'iguana_salt_gland'
+        | 'iguana_algae';
     };
 
 export type RareEpisodeId =
@@ -143,7 +151,8 @@ export type RareEpisodeId =
   | 'brine_pool'
   | 'barreleye_thief'
   | 'thresher_whip'
-  | 'blue_whale_gulp';
+  | 'blue_whale_gulp'
+  | 'iguana_cold_dive';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -937,6 +946,77 @@ export interface BlueWhaleGulpState {
   phaseLabel: string;
 }
 
+/** Marine iguana body pose used by the Episode 12 renderer. */
+export type IguanaPose = 'bask' | 'walk' | 'swim' | 'grip';
+
+/**
+ * Episode 12: Galápagos Marine Iguana — "The Sun-Powered Cold-Current Diver"
+ * (Punta Espinoza, Fernandina Island, 0–5 m). A close-up split-waterline scene: the iguana is placed in
+ * scene pixels (`x`) and real metres (`depthM`), drawn at `scenePxPerM` px per metre instead of the global
+ * 4.5 px/m. Every field is a pure function of `elapsed` so the chapter jumper and replay stay deterministic.
+ */
+export interface IguanaColdDiveState {
+  kind: 'iguana_cold_dive';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  /** Width of the close-up scene (px, ≈ viewport width); shoreline features sit at fractions of it. */
+  sceneWidthPx: number;
+  /** Close-up zoom: on-screen pixels per real metre of depth. */
+  scenePxPerM: number;
+  /** Nose-to-tail length of the iguana as drawn (px; heroically enlarged for readability). */
+  bodyLengthPx: number;
+  /** Cold-current water temperature (°C) and the "too cold, swim home" threshold (°C). */
+  waterTempC: number;
+  turnBackTempC: number;
+  /** Live core body temperature (°C) from the piecewise Newtonian heating/cooling model. */
+  bodyTempC: number;
+  /** Illustrative heart rate (bpm): faster when warm, roughly halved underwater. */
+  heartBpm: number;
+  /** True while the body centre is below the waterline. */
+  submerged: boolean;
+  /** True after hauling out (Ch 4) while skin blood vessels are wide open to soak up sun heat. */
+  warming: boolean;
+  /** Iguana body-centre position (scene px, real metres; negative depth = above water on the lava). */
+  iguanaX: number;
+  iguanaDepthM: number;
+  /** Body pitch (rad, screen space) and horizontal facing scale (+1 right, −1 left; passes through 0 when turning). */
+  pitchRad: number;
+  dirScale: number;
+  pose: IguanaPose;
+  /** Head tilt (rad, + = down) and jaw opening (rad) for grazing and the sneeze. */
+  headTilt: number;
+  jawOpen: number;
+  /** Fraction of the red algae garden cropped (0..1). */
+  grazeProgress: number;
+  /** Nasal salt-gland fill (0..1) and the white salt crust on the head (0..1). */
+  saltGland: number;
+  saltCrust: number;
+  /** Seconds since the salt sneeze fired (−1 before it happens). */
+  sneezeAgeSec: number;
+  /** Live hydrostatic pressure (atm) and the temperature of the iguana's surroundings (°C). */
+  pressureAtm: number;
+  localTempC: number;
+  /** World anchors (scene px, real metres) for the head/salt gland, front claws, and algae garden. */
+  headX: number;
+  headDepthM: number;
+  clawX: number;
+  clawDepthM: number;
+  algaeX: number;
+  algaeDepthM: number;
+  /** Cumulative heartbeats since the episode began. */
+  heartBeatPhase: number;
+  /** One-shot audio/story trigger flags. */
+  splashTriggered: boolean;
+  turnBackTriggered: boolean;
+  hauledOutTriggered: boolean;
+  sneezeTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -947,7 +1027,8 @@ export type EpisodeState =
   | BrinePoolState
   | BarreleyeState
   | ThresherWhipState
-  | BlueWhaleGulpState;
+  | BlueWhaleGulpState
+  | IguanaColdDiveState;
 
 export interface SonarWave {
   x: number;
@@ -1117,7 +1198,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'bluewhale_baleen_filter'
   | 'bluewhale_two_bpm'
   | 'bluewhale_spout'
-  | 'bluewhale_daily_krill';
+  | 'bluewhale_daily_krill'
+  // 12. Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver (12)
+  | 'iguana_only_sea_lizard'
+  | 'iguana_black_skin'
+  | 'iguana_heat_charge'
+  | 'iguana_cold_current'
+  | 'iguana_tail_scull'
+  | 'iguana_slow_heart'
+  | 'iguana_claw_grip'
+  | 'iguana_three_point_teeth'
+  | 'iguana_turn_back'
+  | 'iguana_double_speed_warmup'
+  | 'iguana_salt_sneeze'
+  | 'iguana_salt_wig';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

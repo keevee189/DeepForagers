@@ -25,6 +25,7 @@ export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
+  iguanaSceneDepthToWorld,
   projectAerialToScreen,
   resolveEpisodeFeatureWorldPos,
 } from './episodes.js';
@@ -51,6 +52,7 @@ import {
   drawBubbleNetEpisode,
   drawDvmEpisode,
   drawHydrothermalEpisode,
+  drawIguanaColdDiveEpisode,
   drawOrcaWaveWashEpisode,
   drawThresherWhipEpisode,
   drawWhaleFallEpisode,
@@ -103,7 +105,11 @@ export type PortraitTarget =
         | 'bluewhale_pouch'
         | 'bluewhale_baleen'
         | 'bluewhale_krill'
-        | 'bluewhale_heart';
+        | 'bluewhale_heart'
+        | 'iguana_body'
+        | 'iguana_claws'
+        | 'iguana_salt_gland'
+        | 'iguana_algae';
     };
 
 interface Snowflake {
@@ -558,6 +564,40 @@ export function hitTestScene(
     if ((lx / 0.5) ** 2 + (ly / 0.08) ** 2 <= 1) {
       return { kind: 'episode_feature', featureId: 'bluewhale_pouch' };
     }
+  } else if (state.episode?.kind === 'iguana_cold_dive') {
+    const ep = state.episode;
+    const L = ep.bodyLengthPx;
+    const toS = (x: number, depthM: number): { x: number; y: number } => ({
+      x: x - state.cameraX,
+      y: depthToScreenY(iguanaSceneDepthToWorld(depthM, pxPerMeter, ep.scenePxPerM), cameraDepth, pxPerMeter, viewportHeight),
+    });
+    const head = toS(ep.headX, ep.headDepthM);
+    const claw = toS(ep.clawX, ep.clawDepthM);
+    const body = toS(ep.iguanaX, ep.iguanaDepthM);
+    const algae = toS(ep.algaeX, ep.algaeDepthM);
+
+    // 1. Salt-sneezing nose (small target on the head, highest priority)
+    if (Math.hypot(cx - head.x, cy - head.y) <= 24) {
+      return { kind: 'episode_feature', featureId: 'iguana_salt_gland' };
+    }
+    // 2. Rock-gripping front claws
+    if (Math.hypot(cx - claw.x, cy - claw.y) <= 22) {
+      return { kind: 'episode_feature', featureId: 'iguana_claws' };
+    }
+    // 3. Body + tail (rotated ellipse centred slightly behind the torso to cover the long tail)
+    const c = Math.cos(-ep.pitchRad);
+    const sn = Math.sin(-ep.pitchRad);
+    const lx = (((cx - body.x) * c - (cy - body.y) * sn) / L) * ep.dirScale;
+    const ly = ((cx - body.x) * sn + (cy - body.y) * c) / L;
+    if (((lx + 0.14) / 0.5) ** 2 + (ly / 0.12) ** 2 <= 1) {
+      return { kind: 'episode_feature', featureId: 'iguana_body' };
+    }
+    // 4. Red algae garden on the reef
+    const ax = (cx - algae.x) / (ep.sceneWidthPx * 0.12);
+    const ay = (cy - algae.y) / (ep.scenePxPerM * 0.8);
+    if (ax * ax + ay * ay <= 1) {
+      return { kind: 'episode_feature', featureId: 'iguana_algae' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -903,6 +943,29 @@ export class OceanRenderer {
         time,
         this.xrayAlpha,
         this.cinemaMode
+      );
+      this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
+      this._drawAtmosphericVignette(ctx, width, height, 40);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated split-waterline close-up pipeline for Episode 12 (Galápagos Marine Iguana)
+    if (state.episode?.kind === 'iguana_cold_dive') {
+      drawIguanaColdDiveEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
       );
       this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
       this._drawAtmosphericVignette(ctx, width, height, 40);
@@ -2977,6 +3040,84 @@ export class OceanRenderer {
         ctx.beginPath();
         ctx.arc(-4, 0, 4, 0, Math.PI * 2);
         ctx.fill();
+      }
+      ctx.restore();
+    } else if (
+      target.featureId === 'iguana_body' ||
+      target.featureId === 'iguana_claws' ||
+      target.featureId === 'iguana_salt_gland' ||
+      target.featureId === 'iguana_algae'
+    ) {
+      // Marine iguana miniature portrait: charcoal lizard on black lava over emerald water
+      ctx.fillStyle = '#0c5a52';
+      ctx.fillRect(0, cssH * 0.62, cssW, cssH * 0.38);
+      ctx.fillStyle = '#16181c';
+      ctx.beginPath();
+      ctx.moveTo(0, cssH * 0.58);
+      ctx.lineTo(cssW * 0.75, cssH * 0.6);
+      ctx.lineTo(cssW * 0.85, cssH);
+      ctx.lineTo(0, cssH);
+      ctx.closePath();
+      ctx.fill();
+      if (target.featureId === 'iguana_algae') {
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+          const bx = cssW * (0.6 + i * 0.05);
+          ctx.beginPath();
+          ctx.moveTo(bx, cssH * 0.95);
+          ctx.quadraticCurveTo(bx + 3, cssH * 0.82, bx - 1, cssH * 0.7);
+          ctx.stroke();
+        }
+      }
+      ctx.save();
+      ctx.translate(cssW * 0.42, cssH * 0.52);
+      ctx.fillStyle = '#22262b';
+      ctx.beginPath();
+      ctx.moveTo(-32, 2);
+      ctx.quadraticCurveTo(-12, -2, -6, -4);
+      ctx.quadraticCurveTo(6, -9, 16, -6);
+      ctx.quadraticCurveTo(24, -4, 23, 1);
+      ctx.lineTo(10, 3);
+      ctx.quadraticCurveTo(-6, 6, -32, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#16191c';
+      for (let i = 0; i < 8; i++) {
+        const sx = -6 + i * 2.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, -6 + Math.abs(i - 4) * 0.3);
+        ctx.lineTo(sx - 1, -10);
+        ctx.lineTo(sx - 2, -6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(160, 64, 40, 0.6)';
+      ctx.beginPath();
+      ctx.ellipse(2, -2, 5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e7c86a';
+      ctx.beginPath();
+      ctx.arc(18, -4, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      if (target.featureId === 'iguana_salt_gland') {
+        ctx.fillStyle = '#f8fafc';
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          ctx.arc(28 + i * 3, -6 - (i % 2) * 3, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (target.featureId === 'iguana_claws') {
+        ctx.strokeStyle = '#d6d3d1';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(10 + i * 1.5, 4);
+          ctx.quadraticCurveTo(12 + i * 1.5, 7, 14 + i * 1.5, 6);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     } else if (target.featureId === 'barreleye_prey') {

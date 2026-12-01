@@ -138,6 +138,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'barreleye_thief',
   'thresher_whip',
   'blue_whale_gulp',
+  'iguana_cold_dive',
 ]);
 
 /**
@@ -206,7 +207,9 @@ export function buildSystemInstruction(
                       ? 'Pelagic Thresher Shark — The Underwater Bullwhip'
                       : snapshot.episodeKind === 'blue_whale_gulp'
                         ? 'Blue Whale — The Biggest Gulp on Earth'
-                        : 'Black Smokers & Yeti Crabs';
+                        : snapshot.episodeKind === 'iguana_cold_dive'
+                          ? 'Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver'
+                          : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -448,7 +451,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'iguana_body') {
+    return [
+      'How can a cold-blooded lizard survive diving in cold water?',
+      'Why does it warm up faster than it cools down?',
+      'Why is black skin so useful for a marine iguana?',
+    ];
+  }
+
+  if (snapshot.entityId === 'iguana_claws') {
+    return [
+      'How do its claws stop the waves from washing it away?',
+      'Does the marine iguana use its legs to swim?',
+      'How deep can a marine iguana dive?',
+    ];
+  }
+
+  if (snapshot.entityId === 'iguana_salt_gland') {
+    return [
+      'Why does a marine iguana sneeze out salt?',
+      'Where does all that salt come from?',
+      'What is the white crust on its head?',
+    ];
+  }
+
+  if (snapshot.entityId === 'iguana_algae') {
+    return [
+      'What kind of seaweed do marine iguanas eat?',
+      'Why does so much seaweed grow around Fernandina Island?',
+      'What happens to marine iguanas when the seaweed dies off?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'iguana_cold_dive') {
+      return [
+        'How does a cold-blooded lizard feed in cold water?',
+        'Why does the iguana have to stop eating and swim home?',
+        'Why does a marine iguana sneeze?',
+      ];
+    }
     if (snapshot.episodeKind === 'blue_whale_gulp') {
       return [
         'How does a blue whale gulp its own body weight of water?',

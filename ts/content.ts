@@ -1398,6 +1398,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Rising toward the light, her enormous heart beats just twice a minute. At the surface she blows a towering spout and her heart races to refill with oxygen—fuel for about sixteen tonnes of krill a day.',
     clipPath: 'audio/narration/blue_whale_gulp_ch3.wav',
   },
+  iguana_cold_dive_ch0: {
+    id: 'iguana_cold_dive_ch0',
+    priority: 'major',
+    text: 'On the black lava of Fernandina Island, a big marine iguana lies flat in the morning sun. He is the only lizard on Earth that feeds in the sea—but he is cold-blooded, and his food grows in cold water. So first, he charges up like a solar panel.',
+    clipPath: 'audio/narration/iguana_cold_dive_ch0.wav',
+  },
+  iguana_cold_dive_ch1: {
+    id: 'iguana_cold_dive_ch1',
+    priority: 'major',
+    text: 'Splash! He slides into the seventeen-degree Cromwell Current. Legs tucked flat, his tall tail sweeps side to side as he swims down to a garden of red seaweed. His heart slows to save oxygen—and the cold water starts draining his heat.',
+    clipPath: 'audio/narration/iguana_cold_dive_ch1.wav',
+  },
+  iguana_cold_dive_ch2: {
+    id: 'iguana_cold_dive_ch2',
+    priority: 'major',
+    text: 'Long claws hook into the rock as the waves surge back and forth. He crops the red algae with tiny three-pointed teeth. But every minute he gets colder, and a cold lizard is a slow swimmer. At about twenty-seven degrees, it is time to go.',
+    clipPath: 'audio/narration/iguana_cold_dive_ch2.wav',
+  },
+  iguana_cold_dive_ch3: {
+    id: 'iguana_cold_dive_ch3',
+    priority: 'major',
+    text: 'Back on the lava, blood rushes to his skin and he warms up about twice as fast as he cooled down. His seaweed lunch was salty, so glands in his nose have been collecting the extra salt and… achoo! He sneezes it out, leaving a crusty white salt wig.',
+    clipPath: 'audio/narration/iguana_cold_dive_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

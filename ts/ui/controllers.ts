@@ -534,7 +534,9 @@ export class HudController {
                         ? 'Cavitation Physics'
                         : ep.kind === 'blue_whale_gulp'
                           ? 'Gulp Physics'
-                          : 'Vent Physics';
+                          : ep.kind === 'iguana_cold_dive'
+                            ? 'Body-Heat Physics'
+                            : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -554,7 +556,9 @@ export class HudController {
                         ? `${ep.phaseLabel} • ${ep.tipSpeedKmh} km/h`
                         : ep.kind === 'blue_whale_gulp'
                           ? `${ep.phaseLabel} • ${ep.speedMps.toFixed(1)} m/s • ${ep.engulfedWaterT} t`
-                          : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
+                          : ep.kind === 'iguana_cold_dive'
+                            ? `${ep.phaseLabel} • Body ${ep.bodyTempC.toFixed(1)}°C • Water ${ep.waterTempC}°C`
+                            : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
       this.dom.missionTipText.textContent = 'Click any creature or feature to inspect';
@@ -1069,7 +1073,14 @@ export class OverlaysController {
         ? '#4d8cff'
         : '#38e8ff';
     this.dom.factZoneBar.style.background = `linear-gradient(90deg, ${zoneColor}, transparent)`;
-    this.dom.factDiverIcon.innerHTML = diverSilhouetteSvg(s.diver, 'diver-svg-xs');
+    // Episode feature cards give "how to explore" tips, not a hero-diver interaction, so label them accordingly.
+    const isEpisodeFeature = data.entityKind === 'episode_feature';
+    this.dom.factDiverIcon.innerHTML = isEpisodeFeature
+      ? iconHtml('sparkles', 'icon-2xs')
+      : diverSilhouetteSvg(s.diver, 'diver-svg-xs');
+    this.dom.factInteractionLabel.textContent = isEpisodeFeature
+      ? 'Try This:'
+      : getDiverSpec(s.diver).interactionLabel;
     this.dom.factEmoji.textContent = data.emoji;
     this.dom.factName.textContent = data.name;
     this.dom.factDepth.textContent = data.depthLabel;

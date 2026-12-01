@@ -53,6 +53,7 @@ import {
   createBrinePoolState,
   createBrinicleEpisodeState,
   createBlueWhaleGulpState,
+  createIguanaColdDiveState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -64,6 +65,8 @@ import {
   resolveEpisodeFeatureWorldPos,
   stepBarreleyeEpisode,
   stepBlueWhaleGulpEpisode,
+  stepIguanaColdDiveEpisode,
+  iguanaSceneDepthToWorld,
   stepBrinePoolEpisode,
   stepBrinicleEpisode,
   stepBubbleNetEpisode,
@@ -178,7 +181,11 @@ export type SimSoundId =
   | 'bluewhale_lunge_whoosh'
   | 'bluewhale_gulp'
   | 'bluewhale_heartbeat'
-  | 'bluewhale_spout';
+  | 'bluewhale_spout'
+  | 'iguana_splash'
+  | 'iguana_surge'
+  | 'iguana_turn_back'
+  | 'iguana_sneeze';
 
 export type SimEvent =
   | {
@@ -717,7 +724,9 @@ export function createEpisodeTripState(
                     ? createThresherWhipState(anchorX, 22)
                     : episodeId === 'blue_whale_gulp'
                       ? createBlueWhaleGulpState(anchorX)
-                      : createHydrothermalEpisodeState(anchorX, 2400);
+                      : episodeId === 'iguana_cold_dive'
+                        ? createIguanaColdDiveState(anchorX, viewportWidth)
+                        : createHydrothermalEpisodeState(anchorX, 2400);
 
   const seafloorDepth =
     episodeId === 'brinicle'
@@ -731,7 +740,8 @@ export function createEpisodeTripState(
               episodeId === 'orca_wave_wash' ||
               episodeId === 'barreleye_thief' ||
               episodeId === 'thresher_whip' ||
-              episodeId === 'blue_whale_gulp'
+              episodeId === 'blue_whale_gulp' ||
+              episodeId === 'iguana_cold_dive'
             ? null
             : 2400;
   const cameraDepth =
@@ -753,7 +763,9 @@ export function createEpisodeTripState(
                     ? 22
                     : episodeId === 'blue_whale_gulp'
                       ? 132
-                      : 2320;
+                      : episodeId === 'iguana_cold_dive'
+                        ? 0
+                        : 2320;
   const diveTraceDepths =
     episodeId === 'hydrothermal'
       ? [1800, 2240]
@@ -765,6 +777,8 @@ export function createEpisodeTripState(
             ? [18, 25]
             : episodeId === 'blue_whale_gulp'
               ? [104, 140]
+              : episodeId === 'iguana_cold_dive'
+                ? [0, 4]
               : episodeId === 'dvm'
               ? [540]
               : episodeId === 'bubble_net'
@@ -791,7 +805,9 @@ export function createEpisodeTripState(
                     ? 'Herding Baitball • 22 m'
                     : episodeId === 'blue_whale_gulp'
                       ? 'A 25 m Shadow Arrives'
-                      : 'No Boil (241 atm)';
+                      : episodeId === 'iguana_cold_dive'
+                        ? 'Charging Up on Black Lava'
+                        : 'No Boil (241 atm)';
 
   const hero: HeroState =
     episodeId === 'brinicle'
@@ -870,7 +886,8 @@ export function createEpisodeTripState(
               episodeId === 'orca_wave_wash' ||
               episodeId === 'barreleye_thief' ||
               episodeId === 'thresher_whip' ||
-              episodeId === 'blue_whale_gulp'
+              episodeId === 'blue_whale_gulp' ||
+              episodeId === 'iguana_cold_dive'
             ? {
                 x: -360,
                 depth:
@@ -882,7 +899,9 @@ export function createEpisodeTripState(
                         ? 22
                         : episodeId === 'blue_whale_gulp'
                           ? 104
-                          : 8,
+                          : episodeId === 'iguana_cold_dive'
+                            ? 0
+                            : 8,
                 angle: 0,
                 facing: 1,
                 scale: DIVER_SPECS[diver].baseScale,
@@ -908,7 +927,9 @@ export function createEpisodeTripState(
                         ? 22
                         : episodeId === 'blue_whale_gulp'
                           ? 104
-                          : 8
+                          : episodeId === 'iguana_cold_dive'
+                            ? 0
+                            : 8
                 ),
               }
             : {
@@ -955,7 +976,9 @@ export function createEpisodeTripState(
               ? 25
               : episodeId === 'blue_whale_gulp'
                 ? 140
-                : 580),
+                : episodeId === 'iguana_cold_dive'
+                  ? 5
+                  : 580),
     maxDepthReached:
       seafloorDepth ??
       (episodeId === 'bubble_net'
@@ -968,7 +991,9 @@ export function createEpisodeTripState(
               ? 25
               : episodeId === 'blue_whale_gulp'
                 ? 140
-                : 580),
+                : episodeId === 'iguana_cold_dive'
+                  ? 5
+                  : 580),
     seafloorDepth,
     bathymetry: null,
     huntDuration: 6.5,
@@ -1412,6 +1437,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'blue_whale_gulp', chapter: 3, minElapsedSec: 73.5, featureKey: 'bluewhale_two_bpm', badgeText: '2 Beats a Minute!', xrayOffBadgeText: '2 bpm Heart • Press X', accent: '#f87171', radiusPx: 72 },
   { episode: 'blue_whale_gulp', chapter: 3, minElapsedSec: 80.5, featureKey: 'bluewhale_daily_krill', badgeText: '~16 Tonnes of Krill a Day', accent: '#fb7185', radiusPx: 86 },
   { episode: 'blue_whale_gulp', chapter: 3, minElapsedSec: 89.0, featureKey: 'bluewhale_spout', badgeText: '9 m Spout!', accent: '#e0f2fe', radiusPx: 80 },
+  // 12. Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver (12)
+  { episode: 'iguana_cold_dive', chapter: 0, minElapsedSec: 2.5, featureKey: 'iguana_only_sea_lizard', badgeText: 'The Only Sea-Going Lizard', accent: '#fb923c', radiusPx: 96 },
+  { episode: 'iguana_cold_dive', chapter: 0, minElapsedSec: 9.0, featureKey: 'iguana_black_skin', badgeText: 'Black Skin = Solar Panel', accent: '#fbbf24', radiusPx: 90 },
+  { episode: 'iguana_cold_dive', chapter: 0, minElapsedSec: 15.0, featureKey: 'iguana_heat_charge', badgeText: 'Charging to 36°C', xrayOffBadgeText: 'Body Heat • Press X', accent: '#f97316', radiusPx: 90 },
+  { episode: 'iguana_cold_dive', chapter: 1, minElapsedSec: 27.0, featureKey: 'iguana_cold_current', badgeText: '17°C Cromwell Current', accent: '#38bdf8', radiusPx: 110 },
+  { episode: 'iguana_cold_dive', chapter: 1, minElapsedSec: 32.0, featureKey: 'iguana_tail_scull', badgeText: 'Flat Tail Sweeps Side to Side', accent: '#5eead4', radiusPx: 80 },
+  { episode: 'iguana_cold_dive', chapter: 1, minElapsedSec: 39.0, featureKey: 'iguana_slow_heart', badgeText: 'Heart Slows Underwater', xrayOffBadgeText: 'Slow Heart • Press X', accent: '#f87171', radiusPx: 64 },
+  { episode: 'iguana_cold_dive', chapter: 2, minElapsedSec: 49.0, featureKey: 'iguana_claw_grip', badgeText: 'Claws vs. Surge', accent: '#e7e5e4', radiusPx: 64 },
+  { episode: 'iguana_cold_dive', chapter: 2, minElapsedSec: 55.0, featureKey: 'iguana_three_point_teeth', badgeText: 'Three-Pointed Teeth Crop Algae', accent: '#f43f5e', radiusPx: 64 },
+  { episode: 'iguana_cold_dive', chapter: 2, minElapsedSec: 63.8, featureKey: 'iguana_turn_back', badgeText: 'Too Cold = Too Slow!', xrayOffBadgeText: 'Heat Draining • Press X', accent: '#60a5fa', radiusPx: 96 },
+  { episode: 'iguana_cold_dive', chapter: 3, minElapsedSec: 79.5, featureKey: 'iguana_double_speed_warmup', badgeText: 'Warms 2× Faster Than It Cooled', xrayOffBadgeText: 'Warming 2× • Press X', accent: '#fb923c', radiusPx: 96 },
+  { episode: 'iguana_cold_dive', chapter: 3, minElapsedSec: 87.8, featureKey: 'iguana_salt_sneeze', badgeText: 'ACHOO! Salt Sneeze', accent: '#f8fafc', radiusPx: 70 },
+  { episode: 'iguana_cold_dive', chapter: 3, minElapsedSec: 91.5, featureKey: 'iguana_salt_wig', badgeText: 'The Salt Wig', accent: '#e2e8f0', radiusPx: 64 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2115,6 +2153,54 @@ function updateEpisode(
     if (res.spoutEvent) {
       events.push({ kind: 'sound', sound: 'bluewhale_spout' });
       addPopup(s, ep.mouthX, -4, 'WHOOSH! 9 m SPOUT 💨', '#e0f2fe');
+    }
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'iguana_cold_dive') {
+    const res = stepIguanaColdDiveEpisode(ep, dt);
+
+    // Park unused Hero Diver offscreen while keeping depth telemetry aligned to the iguana
+    w.x = -360;
+    w.depth = Math.max(0, ep.iguanaDepthM);
+    w.angle = 0;
+    w.swimFreq = 2.2;
+    w.bpm = ep.heartBpm;
+
+    const worldD = (depthM: number): number => iguanaSceneDepthToWorld(depthM, pxPerMeter, ep.scenePxPerM);
+
+    // Gentle surge washes over the reef every ~8 s while the iguana is in the water
+    runtime.episodeAudioTimer += dt;
+    if (ep.submerged && runtime.episodeAudioTimer >= 8) {
+      runtime.episodeAudioTimer = 0;
+      events.push({ kind: 'sound', sound: 'iguana_surge' });
+    }
+
+    if (res.splashEvent) {
+      events.push({ kind: 'sound', sound: 'iguana_splash' });
+      emitSplash(s, pxPerMeter, ep.iguanaX, 0.2, 16, rng);
+    }
+    if (res.turnBackEvent) {
+      events.push({ kind: 'sound', sound: 'iguana_turn_back' });
+      addPopup(s, ep.iguanaX, worldD(ep.iguanaDepthM) - 24, `BRRR — ${Math.round(ep.bodyTempC)}°C. TIME TO GO! 🥶`, '#93c5fd');
+    }
+    if (res.hauledOutEvent) {
+      events.push({ kind: 'sound', sound: 'splash' });
+    }
+    if (res.sneezeEvent) {
+      events.push({ kind: 'sound', sound: 'iguana_sneeze' });
     }
 
     s.sonarLabel = ep.phaseLabel;
@@ -4740,6 +4826,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return ep.baseDepthM;
     case 'blue_whale_gulp':
       return ep.chapter < 3 ? ep.krillDepthM - 8 : Math.max(12, ep.whaleDepthM - 10);
+    case 'iguana_cold_dive':
+      return 0;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

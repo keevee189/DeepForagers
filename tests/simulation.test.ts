@@ -212,12 +212,24 @@ import {
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
+  createIguanaColdDiveState,
   createOrcaWaveWashEpisodeState,
   createThresherWhipState,
   createWhaleFallEpisodeState,
   evaluateThresherStrike,
   stepBarreleyeEpisode,
   stepBlueWhaleGulpEpisode,
+  stepIguanaColdDiveEpisode,
+  computeIguanaBodyTempC,
+  computeIguanaGroundDepthM,
+  computeIguanaHeartBpm,
+  iguanaSceneDepthToWorld,
+  IGUANA_ENTER_WATER_SEC,
+  IGUANA_EXIT_WATER_SEC,
+  IGUANA_GRAZE_XF,
+  IGUANA_SHORE_XF,
+  IGUANA_TURN_BACK_TEMP_C,
+  IGUANA_WATER_TEMP_C,
   stepBrinePoolEpisode,
   stepThresherWhipEpisode,
   generateOrganicIcePolygon,
@@ -3924,7 +3936,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 120 Rare Episode feature anchors', () => {
+  it('resolves finite visible world coordinates for all 132 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -3944,10 +3956,10 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 120);
+    assert.equal(totalKeys, 132);
   });
 
-  it('triggers chapter-synced spotlights across all 10 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 11 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -3959,6 +3971,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'barreleye_thief',
       'thresher_whip',
       'blue_whale_gulp',
+      'iguana_cold_dive',
     ];
 
     for (const epId of episodeIds) {
@@ -4652,6 +4665,131 @@ describe('Rare Episode 11 — Blue Whale: The Biggest Gulp on Earth', () => {
   });
 });
 
+describe('Rare Episode 12 — Galápagos Marine Iguana: The Sun-Powered Cold-Current Diver', () => {
+  it('models basking, Newtonian cooling in the 17°C current, and a ~2× faster warm-up', () => {
+    const tIn = IGUANA_ENTER_WATER_SEC;
+    const tOut = IGUANA_EXIT_WATER_SEC;
+    assert.ok(Math.abs(computeIguanaBodyTempC(0) - 28) < 1e-9, 'Starts the morning cold (~28°C)');
+    const charged = computeIguanaBodyTempC(tIn - 0.01);
+    assert.ok(charged > 36.5 && charged < 37, `Charges to ~36.7°C, got ${charged}`);
+
+    // Monotonic cooling toward (never below) the water temperature
+    let prev = computeIguanaBodyTempC(tIn);
+    for (let t = tIn + 1; t < tOut; t += 1) {
+      const T = computeIguanaBodyTempC(t);
+      assert.ok(T < prev && T > IGUANA_WATER_TEMP_C, `Cools monotonically at t=${t}`);
+      prev = T;
+    }
+    const atTurnBack = computeIguanaBodyTempC(66.5);
+    assert.ok(Math.abs(atTurnBack - IGUANA_TURN_BACK_TEMP_C) < 0.6, `Reaches the 27°C turn-back line ~66 s, got ${atTurnBack}`);
+
+    const tAtExit = computeIguanaBodyTempC(tOut);
+    const coolRate = (charged - tAtExit) / (tOut - tIn);
+    const warmEnd = computeIguanaBodyTempC(96);
+    const warmRate = (warmEnd - tAtExit) / (96 - tOut);
+    assert.ok(charged - tAtExit > 9 && charged - tAtExit < 12, 'Loses close to 10°C on the dive');
+    const ratio = warmRate / coolRate;
+    assert.ok(ratio > 1.6 && ratio < 2.4, `Warms about twice as fast as it cools (ratio ${ratio.toFixed(2)})`);
+    assert.ok(Math.abs(computeIguanaBodyTempC(tOut + 1e-6) - tAtExit) < 0.01, 'Temperature is continuous at haul-out');
+
+    // Bradycardia: underwater heart rate is about half the land rate at the same temperature
+    assert.equal(computeIguanaHeartBpm(30, true) * 2, computeIguanaHeartBpm(30, false));
+    assert.ok(computeIguanaHeartBpm(36, false) > computeIguanaHeartBpm(28, false), 'Warmer = faster heart');
+  });
+
+  it('builds a lava shore above water and an algae reef ~4 m down', () => {
+    assert.ok(computeIguanaGroundDepthM(0.1) < 0, 'Basking shelf is above the waterline');
+    assert.ok(Math.abs(computeIguanaGroundDepthM(IGUANA_SHORE_XF)) < 0.05, 'Shore crosses the surface at IGUANA_SHORE_XF');
+    const reef = computeIguanaGroundDepthM(IGUANA_GRAZE_XF);
+    assert.ok(reef > 3.5 && reef < 4.5, `Grazing reef sits ~4 m deep, got ${reef}`);
+    assert.equal(iguanaSceneDepthToWorld(4.5, 4.5, 56), 56, 'Scene metres map to global world depth by zoom ratio');
+  });
+
+  it('runs the 96 s arc smoothly: bask, plunge, graze, turn back, haul out, and sneeze once each', () => {
+    const ep = createIguanaColdDiveState(720);
+    assert.equal(EPISODE_CATALOG.iguana_cold_dive.id, 'iguana_cold_dive');
+    assert.deepEqual(EPISODE_CATALOG.iguana_cold_dive.chapterBoundariesSec, [24, 48, 72]);
+    assert.ok(getEpisodeFeatureFact('iguana_cold_dive', 'iguana_salt_gland').desc.includes('sneezes'));
+    assert.ok(getEpisodeFeatureFact('iguana_cold_dive', 'iguana_body').desc.includes('twice as fast'));
+    assert.equal(getEpisodeHazard(ep), null);
+    assert.equal(ep.pose, 'bask');
+    assert.equal(ep.submerged, false);
+
+    const chapters: number[] = [];
+    const counts = { splash: 0, turnBack: 0, hauledOut: 0, sneeze: 0, beats: 0 };
+    let maxDepth = 0;
+    let minWetBpm = Infinity;
+    let prev = { x: ep.iguanaX, depth: ep.iguanaDepthM, pitch: ep.pitchRad };
+    const poses = new Set<string>();
+
+    for (let i = 0; i < 970; i++) {
+      const res = stepIguanaColdDiveEpisode(ep, 0.1);
+      if (res.chapterChanged) chapters.push(res.chapter);
+      if (res.splashEvent) counts.splash++;
+      if (res.turnBackEvent) counts.turnBack++;
+      if (res.hauledOutEvent) counts.hauledOut++;
+      if (res.sneezeEvent) counts.sneeze++;
+      if (res.heartbeatEvent) counts.beats++;
+      poses.add(ep.pose);
+      maxDepth = Math.max(maxDepth, ep.iguanaDepthM);
+      if (ep.submerged) minWetBpm = Math.min(minWetBpm, ep.heartBpm);
+
+      assert.ok(Math.abs(ep.iguanaX - prev.x) < 30, `x jumped at t=${ep.elapsed.toFixed(1)}`);
+      assert.ok(Math.abs(ep.iguanaDepthM - prev.depth) < 0.6, `depth jumped at t=${ep.elapsed.toFixed(1)}`);
+      assert.ok(Math.abs(ep.pitchRad - prev.pitch) < 0.5, `pitch jumped at t=${ep.elapsed.toFixed(1)}`);
+      prev = { x: ep.iguanaX, depth: ep.iguanaDepthM, pitch: ep.pitchRad };
+
+      if (Math.abs(ep.elapsed - 57) < 0.05) {
+        assert.equal(ep.pose, 'grip');
+        assert.ok(ep.submerged && ep.grazeProgress > 0.3 && ep.grazeProgress < 0.8, 'Grazing mid-way at 57 s');
+        assert.ok(ep.saltGland > 0.4, 'Salt gland filling while grazing');
+        assert.ok(ep.dirScale === 1, 'Faces the algae while grazing');
+      }
+      if (Math.abs(ep.elapsed - 72) < 0.05) {
+        assert.equal(ep.dirScale, -1, 'Turned around to swim home');
+      }
+      if (Math.abs(ep.elapsed - 88.5) < 0.05) {
+        assert.ok(ep.sneezeAgeSec > 0.5 && ep.sneezeAgeSec < 1, 'Sneeze spray in flight');
+        assert.ok(ep.saltGland < 0.3, 'Salt gland emptied by the sneeze');
+      }
+    }
+
+    assert.deepEqual(chapters, [1, 2, 3]);
+    assert.equal(ep.completed, true);
+    assert.deepEqual({ ...counts, beats: 0 }, { splash: 1, turnBack: 1, hauledOut: 1, sneeze: 1, beats: 0 });
+    assert.ok(counts.beats > 30, `Heart keeps beating, got ${counts.beats}`);
+    assert.deepEqual([...poses].sort(), ['bask', 'grip', 'swim', 'walk']);
+    assert.ok(maxDepth > 3 && maxDepth < 5, `Dives to ~4 m, got ${maxDepth}`);
+    assert.ok(minWetBpm < 25, 'Heart slows underwater');
+    assert.equal(ep.submerged, false, 'Ends back on the lava');
+    assert.equal(ep.dirScale, 1, 'Faces the sea for the sneeze');
+    assert.ok(ep.saltCrust > 0.95, 'Salt wig fully formed');
+    assert.ok(ep.bodyTempC > 33, 'Warmed back up by the end');
+  });
+
+  it('keeps every spotlight anchor on screen and places a standalone Galápagos atlas pin', () => {
+    const s = createEpisodeTripState('iguana_cold_dive', 'seal', { viewportWidth: 1280 });
+    assert.equal(s.cameraDepth, 0);
+    const runtime = createSimRuntime(1, () => 0.5);
+    const env = { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5, rng: () => 0.5 };
+    for (let i = 0; i < 960; i++) {
+      stepSimulation(s, 0.1, env, runtime);
+      if (i % 40 !== 0) continue;
+      for (const key of EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.iguana_cold_dive) {
+        const pos = resolveEpisodeFeatureWorldPos(s, 'iguana_cold_dive', key);
+        const sx = pos.x - s.cameraX;
+        const sy = 800 * 0.44 + (pos.depth - s.cameraDepth) * 4.5;
+        assert.ok(sx > 0 && sx < 1280 && sy > 0 && sy < 800, `${key} off screen at t=${s.episode?.elapsed}`);
+      }
+    }
+    const loc = EPISODE_CATALOG.iguana_cold_dive.location;
+    assert.ok(Math.abs(loc.lat) < 1 && loc.lon < -90 && loc.lon > -92, 'Pinned at Fernandina, Galápagos');
+    assert.equal(classifyAtlasCluster(loc.lat, loc.lon), null);
+    const tel = getEpisodeTelemetry(s.episode!);
+    assert.ok(tel.pressureAtm >= 1 && tel.pressureAtm < 1.6);
+  });
+});
+
 describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
   it('configures avian 45/30/25 O₂ stores, flattened-cornea vision, and authentic Antarctic prey pools', () => {
     const spec = DIVER_SPECS.penguin;
@@ -4763,11 +4901,11 @@ describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
 });
 
 describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMap.ts)', () => {
-  it('defines valid location coordinates and targetZoom across all 5 divers and 9 episodes', () => {
+  it('defines valid location coordinates and targetZoom across all 5 divers and 11 episodes', () => {
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 10);
+    assert.equal(episodeEntries.length, 11);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5011,9 +5149,9 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
-  it('maintains 100% cluster membership parity across all 5 divers and 10 episodes (3 standalone + 7 + 3 + 2)', () => {
+  it('maintains 100% cluster membership parity across all 5 divers and 11 episodes (4 standalone + 7 + 3 + 2)', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 15);
+    assert.equal(allPins.length, 16);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5021,7 +5159,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       null
     );
     assert.equal(world.mode, 'world');
-    assert.equal(world.pins.length, 3, 'World view should have 3 standalone markers');
+    assert.equal(world.pins.length, 4, 'World view should have 4 standalone markers (incl. the Galápagos iguana)');
     assert.equal(world.clusters.length, 3, 'World view should have 2 Antarctic clusters + the California Current');
 
     const pen = world.clusters.find((c) => c.id === 'peninsula_scotia');
@@ -5093,14 +5231,14 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 });
 
 describe('Idea 11: Rare Episode Chapter Jumper', () => {
-  it('computes canonical chapter start timestamps and M:SS formatting across all 10 episodes', () => {
+  it('computes canonical chapter start timestamps and M:SS formatting across all 11 episodes', () => {
     assert.equal(formatEpisodeTimestamp(0), '0:00');
     assert.equal(formatEpisodeTimestamp(9), '0:09');
     assert.equal(formatEpisodeTimestamp(60), '1:00');
     assert.equal(formatEpisodeTimestamp(72), '1:12');
 
     const episodeIds = Object.keys(EPISODE_CATALOG) as (keyof typeof EPISODE_CATALOG)[];
-    assert.equal(episodeIds.length, 10);
+    assert.equal(episodeIds.length, 11);
     for (const id of episodeIds) {
       const [b0, b1, b2] = EPISODE_CATALOG[id].chapterBoundariesSec;
       assert.equal(getEpisodeChapterStartSec(id, 0), 0);
@@ -5120,6 +5258,7 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
       'brine_pool',
       'thresher_whip',
       'blue_whale_gulp',
+      'iguana_cold_dive',
     ] as const;
 
     for (const epId of episodes) {

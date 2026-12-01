@@ -927,4 +927,91 @@ export class OceanAudio {
       releaseSec: 1.5,
     });
   }
+
+  /** Synthesizes the marine iguana sliding off the lava into the surf (Episode 12). */
+  public playIguanaSplash(): void {
+    this._playFilteredNoise({
+      duration: 0.9,
+      filterType: 'bandpass',
+      startFreq: 1900,
+      endFreq: 380,
+      freqRamp: 'exponential',
+      q: 0.8,
+      peakGain: 0.13,
+      attackSec: 0.02,
+      releaseSec: 0.85,
+    });
+  }
+
+  /** Synthesizes a slow wave surge washing back and forth over the algae reef (Episode 12). */
+  public playIguanaSurge(): void {
+    this._playFilteredNoise({
+      duration: 3.2,
+      filterType: 'lowpass',
+      startFreq: 260,
+      midFreq: { value: 820, at: 1.4 },
+      endFreq: 240,
+      freqRamp: 'exponential',
+      q: 0.6,
+      peakGain: 0.06,
+      attackSec: 1.3,
+      releaseSec: 3.1,
+    });
+  }
+
+  /** Synthesizes a soft, shivery two-note "brrr" cue when the iguana reaches its turn-back temperature (Episode 12). */
+  public playIguanaTurnBack(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    for (const [offset, freq] of [
+      [0, 659],
+      [0.22, 494],
+    ] as const) {
+      const osc = this.ctx.createOscillator();
+      const vib = this.ctx.createOscillator();
+      const vibGain = this.ctx.createGain();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + offset);
+      vib.frequency.setValueAtTime(18, now + offset);
+      vibGain.gain.setValueAtTime(freq * 0.025, now + offset);
+      vib.connect(vibGain);
+      vibGain.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.07, now + offset + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.5);
+      osc.connect(gain);
+      gain.connect(this._outputNode());
+      osc.start(now + offset);
+      vib.start(now + offset);
+      osc.stop(now + offset + 0.52);
+      vib.stop(now + offset + 0.52);
+    }
+  }
+
+  /** Synthesizes the marine iguana's comic "CHOO!" salt sneeze: a bright hiss burst over a soft puff (Episode 12). */
+  public playIguanaSneeze(): void {
+    this._playFilteredNoise({
+      duration: 0.6,
+      filterType: 'bandpass',
+      startFreq: 3400,
+      endFreq: 900,
+      freqRamp: 'exponential',
+      q: 1.1,
+      peakGain: 0.18,
+      attackSec: 0.015,
+      releaseSec: 0.55,
+    });
+    this._playFilteredNoise({
+      duration: 0.35,
+      filterType: 'lowpass',
+      startFreq: 700,
+      endFreq: 200,
+      freqRamp: 'exponential',
+      q: 0.7,
+      peakGain: 0.12,
+      attackSec: 0.01,
+      releaseSec: 0.3,
+    });
+  }
 }
