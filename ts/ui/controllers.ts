@@ -43,12 +43,12 @@ import {
 import {
   ATLAS_CLUSTERS,
   computeAtlasClusterLayout,
+  computeAtlasPreviewCardPosition,
   renderExpeditionAtlas,
   type AtlasClusterId,
   type AtlasLayoutResult,
   type AtlasPinInput,
-  type AtlasPlacedCluster,
-  type AtlasPlacedPin,
+  type AtlasPreviewObstacle,
   type AtlasViewport,
 } from '../atlasMap.js';
 import { formatGeoCoordinates } from '../geoMap.js';
@@ -2287,6 +2287,7 @@ export class ExpeditionAtlasController {
       this._repositionMarkers(layout);
     }
 
+    this._repositionOpenPreview();
     this.needsRepaint = this.animT < 1;
   }
 
@@ -2322,11 +2323,11 @@ export class ExpeditionAtlasController {
 
       btn.addEventListener('mouseenter', () => {
         if (!this.previewPinnedByTap) {
-          this._showPinPreview(entry, pin);
+          this._showPinPreview(entry);
         }
       });
       btn.addEventListener('focus', () => {
-        this._showPinPreview(entry, pin);
+        this._showPinPreview(entry);
       });
       btn.addEventListener('mouseleave', () => {
         if (!this.previewPinnedByTap) {
@@ -2340,7 +2341,7 @@ export class ExpeditionAtlasController {
           } else {
             ev.preventDefault();
             this.previewPinnedByTap = true;
-            this._showPinPreview(entry, pin);
+            this._showPinPreview(entry);
           }
         }
       });
@@ -2393,11 +2394,11 @@ export class ExpeditionAtlasController {
 
       btn.addEventListener('mouseenter', () => {
         if (!this.previewPinnedByTap) {
-          this._showClusterPreview(cluster);
+          this._showClusterPreview(cluster.id);
         }
       });
       btn.addEventListener('focus', () => {
-        this._showClusterPreview(cluster);
+        this._showClusterPreview(cluster.id);
       });
       btn.addEventListener('mouseleave', () => {
         if (!this.previewPinnedByTap) {
@@ -2469,7 +2470,9 @@ export class ExpeditionAtlasController {
     this.dom.atlasPreviewCard.classList.add('hidden');
   }
 
-  private _showPinPreview(entry: AtlasCatalogEntry, pin: AtlasPlacedPin): void {
+  private _showPinPreview(entry: AtlasCatalogEntry): void {
+    const pin = this.currentLayout?.pins.find((p) => p.id === entry.id);
+    if (!pin) return;
     if (this.hoverCloseTimer !== null) {
       window.clearTimeout(this.hoverCloseTimer);
       this.hoverCloseTimer = null;
@@ -2518,10 +2521,12 @@ export class ExpeditionAtlasController {
     footer.append(tag, cta);
 
     card.append(top, title, place, desc, footer);
-    this._positionPreviewCard(pin.x, pin.y);
+    this._positionPreviewCard(pin.x, pin.y, 'pin', entry.id);
   }
 
-  private _showClusterPreview(cluster: AtlasPlacedCluster): void {
+  private _showClusterPreview(clusterId: AtlasClusterId): void {
+    const cluster = this.currentLayout?.clusters.find((c) => c.id === clusterId);
+    if (!cluster) return;
     if (this.hoverCloseTimer !== null) {
       window.clearTimeout(this.hoverCloseTimer);
       this.hoverCloseTimer = null;
@@ -2573,30 +2578,68 @@ export class ExpeditionAtlasController {
     footer.append(tag, cta);
 
     card.append(top, title, membersWrap, footer);
-    this._positionPreviewCard(cluster.x, cluster.y);
+    this._positionPreviewCard(cluster.x, cluster.y, 'cluster', `cluster:${cluster.id}`);
   }
 
-  private _positionPreviewCard(anchorX: number, anchorY: number): void {
+  private _repositionOpenPreview(): void {
+    if (!this.previewTargetId || this.dom.atlasPreviewCard.classList.contains('hidden')) return;
+    if (!this.currentLayout) return;
+    if (this.previewTargetId.startsWith('cluster:')) {
+      const clusterId = this.previewTargetId.slice('cluster:'.length) as AtlasClusterId;
+      const cluster = this.currentLayout.clusters.find((c) => c.id === clusterId);
+      if (cluster) {
+        this._positionPreviewCard(cluster.x, cluster.y, 'cluster', this.previewTargetId);
+      }
+      return;
+    }
+    const pin = this.currentLayout.pins.find((p) => p.id === this.previewTargetId);
+    if (pin) {
+      this._positionPreviewCard(pin.x, pin.y, 'pin', this.previewTargetId);
+    }
+  }
+
+  private _collectPreviewObstacles(excludeTargetId: string): AtlasPreviewObstacle[] {
+    if (!this.currentLayout) return [];
+    const obstacles: AtlasPreviewObstacle[] = [];
+    for (const pin of this.currentLayout.pins) {
+      if (pin.id === excludeTargetId) continue;
+      obstacles.push({ x: pin.x, y: pin.y, radius: 30 });
+    }
+    for (const cluster of this.currentLayout.clusters) {
+      if (`cluster:${cluster.id}` === excludeTargetId) continue;
+      obstacles.push({ x: cluster.x, y: cluster.y, radius: 40 });
+    }
+    return obstacles;
+  }
+
+  private _positionPreviewCard(
+    anchorX: number,
+    anchorY: number,
+    targetKind: 'pin' | 'cluster',
+    targetId: string
+  ): void {
     const wrapW = this.lastCssWidth || this.dom.atlasMapWrap.clientWidth || 800;
     const wrapH = this.lastCssHeight || this.dom.atlasMapWrap.clientHeight || 400;
     const card = this.dom.atlasPreviewCard;
     const cardW = card.offsetWidth || 300;
     const cardH = card.offsetHeight || 190;
-    const margin = 12;
 
-    // Place horizontally clear of the marker (right side if space, else left side)
-    let left = anchorX + 46;
-    if (left + cardW > wrapW - margin) {
-      left = anchorX - cardW - 46;
-    }
-    left = Math.max(margin, Math.min(wrapW - cardW - margin, left));
+    const placement = computeAtlasPreviewCardPosition({
+      anchorX,
+      anchorY,
+      anchorRadiusX: targetKind === 'cluster' ? 40 : 30,
+      anchorRadiusY: targetKind === 'cluster' ? 42 : 34,
+      cardWidth: cardW,
+      cardHeight: cardH,
+      wrapWidth: wrapW,
+      wrapHeight: wrapH,
+      margin: 12,
+      gap: 16,
+      obstacles: this._collectPreviewObstacles(targetId),
+    });
 
-    // If marker is near the bottom, bias card upward so it never occludes the hovered orb/pin
-    let top = anchorY > wrapH * 0.6 ? anchorY - cardH - 18 : anchorY - cardH * 0.5;
-    top = Math.max(margin, Math.min(wrapH - cardH - margin, top));
-
-    card.style.left = `${left.toFixed(1)}px`;
-    card.style.top = `${top.toFixed(1)}px`;
+    card.style.left = `${placement.left.toFixed(1)}px`;
+    card.style.top = `${placement.top.toFixed(1)}px`;
   }
 
   private _launchEntry(entry: AtlasCatalogEntry): void {

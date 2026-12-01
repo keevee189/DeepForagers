@@ -49,6 +49,7 @@ import {
   FLAT_LAND_POLYGONS,
   classifyAtlasCluster,
   computeAtlasClusterLayout,
+  computeAtlasPreviewCardPosition,
   projectEqualEarth,
   projectEqualEarthToScreen,
   type AtlasPinInput,
@@ -5403,6 +5404,160 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
         assert.equal(brinicle.spiderfied, true, 'Antarctic Brinicle at McMurdo must spiderfy away from Weddell Seal');
       }
     }
+  });
+
+  it('positions preview cards clear of every hovered pin/cluster and sibling pins in World View, all zoomed clusters, and narrow viewports', () => {
+    const allPins = buildAllAtlasPins();
+    const wrapW = 1080;
+    const wrapH = 520;
+    const cardW = 320;
+    const cardH = 190;
+    const margin = 12;
+    const gap = 16;
+
+    const overlapsRect = (
+      ax1: number,
+      ay1: number,
+      ax2: number,
+      ay2: number,
+      bx1: number,
+      by1: number,
+      bx2: number,
+      by2: number
+    ): boolean => Math.min(ax2, bx2) - Math.max(ax1, bx1) > 0 && Math.min(ay2, by2) - Math.max(ay1, by1) > 0;
+
+    // 1. World View: every standalone pin and cluster orb must have a clear gap to its preview card
+    const world = computeAtlasClusterLayout(
+      allPins,
+      { width: wrapW, height: wrapH, centerLat: 0, centerLon: 0, zoom: 1 },
+      null
+    );
+    for (const pin of world.pins) {
+      const pos = computeAtlasPreviewCardPosition({
+        anchorX: pin.x,
+        anchorY: pin.y,
+        anchorRadiusX: 30,
+        anchorRadiusY: 34,
+        cardWidth: cardW,
+        cardHeight: cardH,
+        wrapWidth: wrapW,
+        wrapHeight: wrapH,
+        margin,
+        gap,
+        obstacles: [
+          ...world.pins.filter((p) => p.id !== pin.id).map((p) => ({ x: p.x, y: p.y, radius: 30 })),
+          ...world.clusters.map((c) => ({ x: c.x, y: c.y, radius: 40 })),
+        ],
+      });
+      assert.ok(pos.left >= margin && pos.left + cardW <= wrapW - margin + 1e-6);
+      assert.ok(pos.top >= margin && pos.top + cardH <= wrapH - margin + 1e-6);
+      assert.equal(
+        overlapsRect(
+          pos.left,
+          pos.top,
+          pos.left + cardW,
+          pos.top + cardH,
+          pin.x - 30 - gap,
+          pin.y - 34 - gap,
+          pin.x + 30 + gap,
+          pin.y + 34 + gap
+        ),
+        false,
+        `World pin ${pin.id} preview card must stay at least ${gap}px clear of the pin`
+      );
+    }
+
+    // 2. All 4 regional zoomed clusters (including California Current: Blue Whale & Barreleye)
+    for (const clusterId of ['peninsula_scotia', 'ross_sea', 'california_current', 'gulf_florida'] as const) {
+      const def = ATLAS_CLUSTERS[clusterId];
+      const layout = computeAtlasClusterLayout(
+        allPins,
+        { width: wrapW, height: wrapH, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: def.targetZoom },
+        clusterId,
+        54
+      );
+      for (const pin of layout.pins) {
+        const siblings = layout.pins.filter((p) => p.id !== pin.id);
+        const pos = computeAtlasPreviewCardPosition({
+          anchorX: pin.x,
+          anchorY: pin.y,
+          anchorRadiusX: 30,
+          anchorRadiusY: 34,
+          cardWidth: cardW,
+          cardHeight: cardH,
+          wrapWidth: wrapW,
+          wrapHeight: wrapH,
+          margin,
+          gap,
+          obstacles: siblings.map((p) => ({ x: p.x, y: p.y, radius: 30 })),
+        });
+        assert.ok(pos.left >= margin && pos.left + cardW <= wrapW - margin + 1e-6);
+        assert.ok(pos.top >= margin && pos.top + cardH <= wrapH - margin + 1e-6);
+        assert.equal(
+          overlapsRect(
+            pos.left,
+            pos.top,
+            pos.left + cardW,
+            pos.top + cardH,
+            pin.x - 30 - gap,
+            pin.y - 34 - gap,
+            pin.x + 30 + gap,
+            pin.y + 34 + gap
+          ),
+          false,
+          `Cluster ${clusterId} pin ${pin.id} preview card must not overlap the pin`
+        );
+
+        // In 2-pin California Current (Blue Whale & Barreleye), the card must also avoid the sibling pin
+        if (clusterId === 'california_current') {
+          for (const sib of siblings) {
+            assert.equal(
+              overlapsRect(
+                pos.left,
+                pos.top,
+                pos.left + cardW,
+                pos.top + cardH,
+                sib.x - 30,
+                sib.y - 34,
+                sib.x + 30,
+                sib.y + 34
+              ),
+              false,
+              `California Current preview card for ${pin.id} should not cover sibling pin ${sib.id}`
+            );
+          }
+        }
+      }
+    }
+
+    // 3. Narrow viewport fallback: when neither left nor right fits without overlapping the pin, place above/below
+    const narrowPos = computeAtlasPreviewCardPosition({
+      anchorX: 280,
+      anchorY: 250,
+      anchorRadiusX: 30,
+      anchorRadiusY: 34,
+      cardWidth: 320,
+      cardHeight: 165,
+      wrapWidth: 560,
+      wrapHeight: 420,
+      margin: 12,
+      gap: 16,
+    });
+    assert.ok(narrowPos.side === 'above' || narrowPos.side === 'below', `Expected above/below fallback, got ${narrowPos.side}`);
+    assert.equal(
+      overlapsRect(
+        narrowPos.left,
+        narrowPos.top,
+        narrowPos.left + 320,
+        narrowPos.top + 165,
+        280 - 30,
+        250 - 34,
+        280 + 30,
+        250 + 34
+      ),
+      false,
+      'Narrow viewport preview card must still stay clear of the pin core'
+    );
   });
 });
 

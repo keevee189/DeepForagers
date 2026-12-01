@@ -75,6 +75,32 @@ export interface AtlasLayoutResult {
   readonly clusters: readonly AtlasPlacedCluster[];
 }
 
+export interface AtlasPreviewObstacle {
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+}
+
+export interface AtlasPreviewCardInput {
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly anchorRadiusX: number;
+  readonly anchorRadiusY: number;
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  readonly wrapWidth: number;
+  readonly wrapHeight: number;
+  readonly margin?: number;
+  readonly gap?: number;
+  readonly obstacles?: readonly AtlasPreviewObstacle[];
+}
+
+export interface AtlasPreviewCardPlacement {
+  readonly left: number;
+  readonly top: number;
+  readonly side: 'right' | 'left' | 'above' | 'below';
+}
+
 const DEG = Math.PI / 180;
 const EE_A1 = 1.340264;
 const EE_A2 = -0.081106;
@@ -428,6 +454,120 @@ export function computeAtlasClusterLayout(
     activeCluster: def,
     pins,
     clusters: [],
+  };
+}
+
+function rectOverlapArea(
+  ax1: number,
+  ay1: number,
+  ax2: number,
+  ay2: number,
+  bx1: number,
+  by1: number,
+  bx2: number,
+  by2: number
+): number {
+  const ox = Math.max(0, Math.min(ax2, bx2) - Math.max(ax1, bx1));
+  const oy = Math.max(0, Math.min(ay2, by2) - Math.max(ay1, by1));
+  return ox * oy;
+}
+
+/**
+ * Computes a collision-free `(left, top)` position for the Expedition Atlas preview card inside the
+ * map stage so the card never occludes the hovered/tapped pin or cluster (preserving a clickable
+ * clearance gap) and minimizes overlap with neighboring markers.
+ */
+export function computeAtlasPreviewCardPosition(
+  input: AtlasPreviewCardInput
+): AtlasPreviewCardPlacement {
+  const {
+    anchorX,
+    anchorY,
+    anchorRadiusX,
+    anchorRadiusY,
+    cardWidth,
+    cardHeight,
+    wrapWidth,
+    wrapHeight,
+  } = input;
+  const margin = input.margin ?? 12;
+  const gap = input.gap ?? 16;
+  const obstacles = input.obstacles ?? [];
+
+  const maxLeft = Math.max(margin, wrapWidth - cardWidth - margin);
+  const maxTop = Math.max(margin, wrapHeight - cardHeight - margin);
+  const clampX = (x: number): number => Math.max(margin, Math.min(maxLeft, x));
+  const clampY = (y: number): number => Math.max(margin, Math.min(maxTop, y));
+
+  const coreX1 = anchorX - anchorRadiusX;
+  const coreX2 = anchorX + anchorRadiusX;
+  const coreY1 = anchorY - anchorRadiusY;
+  const coreY2 = anchorY + anchorRadiusY;
+
+  const exclX1 = coreX1 - gap;
+  const exclX2 = coreX2 + gap;
+  const exclY1 = coreY1 - gap;
+  const exclY2 = coreY2 + gap;
+
+  const candidates: readonly {
+    side: AtlasPreviewCardPlacement['side'];
+    left: number;
+    top: number;
+    sideOrder: number;
+  }[] = [
+    // Right of marker (centered, bottom-biased, top-biased)
+    { side: 'right', left: clampX(exclX2), top: clampY(anchorY - cardHeight * 0.5), sideOrder: 0 },
+    { side: 'right', left: clampX(exclX2), top: clampY(anchorY - cardHeight + anchorRadiusY), sideOrder: 0.2 },
+    { side: 'right', left: clampX(exclX2), top: clampY(anchorY - anchorRadiusY), sideOrder: 0.3 },
+    // Left of marker (centered, bottom-biased, top-biased)
+    { side: 'left', left: clampX(exclX1 - cardWidth), top: clampY(anchorY - cardHeight * 0.5), sideOrder: 1 },
+    { side: 'left', left: clampX(exclX1 - cardWidth), top: clampY(anchorY - cardHeight + anchorRadiusY), sideOrder: 1.2 },
+    { side: 'left', left: clampX(exclX1 - cardWidth), top: clampY(anchorY - anchorRadiusY), sideOrder: 1.3 },
+    // Above marker (centered, right-aligned, left-aligned)
+    { side: 'above', left: clampX(anchorX - cardWidth * 0.5), top: clampY(exclY1 - cardHeight), sideOrder: 2 },
+    { side: 'above', left: clampX(anchorX - cardWidth + anchorRadiusX), top: clampY(exclY1 - cardHeight), sideOrder: 2.2 },
+    { side: 'above', left: clampX(anchorX - anchorRadiusX), top: clampY(exclY1 - cardHeight), sideOrder: 2.3 },
+    // Below marker (centered, right-aligned, left-aligned)
+    { side: 'below', left: clampX(anchorX - cardWidth * 0.5), top: clampY(exclY2), sideOrder: 3 },
+    { side: 'below', left: clampX(anchorX - cardWidth + anchorRadiusX), top: clampY(exclY2), sideOrder: 3.2 },
+    { side: 'below', left: clampX(anchorX - anchorRadiusX), top: clampY(exclY2), sideOrder: 3.3 },
+  ];
+
+  let best = candidates[0]!;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (const c of candidates) {
+    const x1 = c.left;
+    const y1 = c.top;
+    const x2 = x1 + cardWidth;
+    const y2 = y1 + cardHeight;
+
+    // 1. Hardest penalty: overlapping the hovered pin/cluster's clickable disc/orb
+    const coreOverlap = rectOverlapArea(x1, y1, x2, y2, coreX1, coreY1, coreX2, coreY2);
+    // 2. Second penalty: encroaching into the clearance gap around the hovered pin/cluster
+    const gapOverlap = rectOverlapArea(x1, y1, x2, y2, exclX1, exclY1, exclX2, exclY2);
+    // 3. Third penalty: covering other visible pins/clusters
+    let siblingOverlap = 0;
+    for (const obs of obstacles) {
+      const pad = obs.radius + 8;
+      siblingOverlap += rectOverlapArea(x1, y1, x2, y2, obs.x - pad, obs.y - pad, obs.x + pad, obs.y + pad);
+    }
+    // 4. Subtle tie-breaker: keep card close to its anchor with gentle horizontal preference
+    const cx = x1 + cardWidth * 0.5;
+    const cy = y1 + cardHeight * 0.5;
+    const dist = Math.hypot(cx - anchorX, cy - anchorY);
+
+    const score = coreOverlap * 1e9 + gapOverlap * 1e6 + siblingOverlap * 1e3 + c.sideOrder * 40 + dist * 0.1;
+    if (score < bestScore) {
+      bestScore = score;
+      best = c;
+    }
+  }
+
+  return {
+    left: best.left,
+    top: best.top,
+    side: best.side,
   };
 }
 
