@@ -30,6 +30,19 @@ This document stores curated future episode ideas designed to plug directly into
   4. *Ch 4 — Sinking Carbon Elevator*: The discarded palace collapses into a dense sinker plummeting toward the abyssal plain, driving Earth's biological carbon pump (**X-Ray (`X`)** reveals laminar flow vectors and carbon flux).
 - **Planned Architecture Hook**: Add `'giant_larvacean'` to `RareEpisodeId` (`ts/types.ts`), dual-mesh filtration rate + sinker drag/carbon-flux math in `ts/episodes.ts`, multi-chamber translucent mucus + flow-streamline renderer in `ts/render/episodes.ts`, and soft rhythmic pumping acoustics in `ts/audio.ts`.
 
+### Episode 13: Swordfish — "Bullet-Time at Midnight" (`0–500 m`, `~51 atm`, ~96 s) · `[Exploring]`
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-13-swordfish/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-13-swordfish/preview.html)
+- **Code ID**: `swordfish_bullet_time` · **Pin**: Straits of Florida (`25.4°N, 79.6°W`). *Promoted from the Hero Forager backlog ("The Heated-Eye Midnight Duelist") to a Rare Ocean Episode, because its story peaks in one moment and a gill-breathing fish does not fit the breath-hold diver model.*
+- **Phenomenon & Marine Physics**:
+  - **Ocular Heater Organ**: A modified eye muscle that makes heat instead of movement keeps the eyes and brain `~10–15°C` above `~9°C` water at `~500 m`, while the rest of the body runs cold.
+  - **Warm-Retina Motion Vision**: Warming the retina improves temporal resolution by up to `~10×` (Fritsches et al. 2005), so darting squid look slow and easy to track: "bullet-time".
+- **4-Chapter Arc**:
+  1. *Ch 1 — Sunrise: Diving into Midnight*: Follows the sinking scattering layer from the sunrise surface down to `500 m`; light fades and water drops `28 → 9°C`.
+  2. *Ch 2 — The Heater Behind the Eyes*: Cold body, warm eyes. **X-Ray (`X`)** reveals the glowing crimson heater and the countercurrent exchanger.
+  3. *Ch 3 — Bullet-Time*: The squid chase plays twice: first through a cold eye (jerky snapshots), then through the warm eye (smooth slow motion + target lock).
+  4. *Ch 4 — The Sword Strike*: The flat bill swings sideways through the school, stunned squid tumble, and the swordfish swallows one whole.
+- **Planned Architecture Hook**: Add `'swordfish_bullet_time'` to `RareEpisodeId` (`ts/types.ts`), a pure elapsed → scene-time warp + water/eye temperature model in `ts/episodes.ts`, and a vision post-processing pass (cold-eye stutter, bullet-time trails + reticle) in `ts/render/episodes.ts`.
+
 ### Global Tropics & Arid-Coast Expansion (Normal Priority) · `[Backlog]`
 
 - **Giant Oceanic Manta Ray — "Cyclone Barrel-Roll & Ricochet Filtration"** *(Maldives / Raja Ampat / Tropical Upwellings • Episode)*
@@ -78,10 +91,6 @@ Expanding beyond our 5 implemented Hero Divers (`whale`, `seal`, `weddell`, `nar
 - **Scalloped Hammerhead Shark (*Sphyrna lewini*) — "The Breath-Holding Shark"** (`0–1,000 m`, Tropical Seamounts: Galápagos, Cocos, Red Sea)
   - **Foraging & Physiology Highlights**: Closes its gills and holds its breath when diving into `4°C` deep water to stop cold water from chilling its blood across the gills; hunts deep squid using 360° binocular vision and electroreception.
   - **X-Ray (`X`) Showcase**: Sealed gill slits conserving warm core blood + glowing **Ampullae of Lorenzini** electromagnetic field across the hammer head.
-
-- **Swordfish (*Xiphias gladius*) — "The Heated-Eye Midnight Duelist"** (`0–800 m`, Global Tropical & Temperate)
-  - **Foraging & Physiology Highlights**: Dives daily from warm sunlit surface into `5°C` midnight water using a specialized **ocular heater organ** to warm its eyes and brain by `+10–15°C`, unlocking **10× faster visual processing** ("bullet-time" vision) than its cold squid prey before slashing with its flat bill.
-  - **X-Ray (`X`) Showcase**: Glowing crimson ocular heater organ behind the eye + high-speed visual tracking cones.
 
 - **Whale Shark (*Rhincodon typus*) — "The Spotted Abyssal Cruiser"** (`0–1,928 m`, Tropical Oceans: Red Sea, Ningaloo, Galápagos, Yucatán)
   - **Foraging & Physiology Highlights**: Plunges to `1,928 m` (`194 atm`) into `3°C` abyssal water before basking at the sunlit surface to recharge body heat; filters plankton with **non-clogging cross-flow gill pads**.

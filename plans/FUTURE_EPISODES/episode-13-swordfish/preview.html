@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 13 Design Preview — Swordfish: Bullet-Time at Midnight</title>
+  <style>
+    :root {
+      --bg: #05040f;
+      --glass: rgba(8, 8, 28, 0.82);
+      --border: rgba(200, 210, 255, 0.2);
+      --gold: #fbbf24;
+      --cyan: #22d3ee;
+      --text: #f0f4ff;
+      --muted: #b4bddb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap; }
+    .card { pointer-events: auto; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 14px 18px; max-width: 440px; }
+    .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+    h1 { font-size: 19px; margin: 4px 0 6px; }
+    p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .controls { pointer-events: auto; display: flex; gap: 6px; flex-wrap: wrap; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 999px; padding: 6px; }
+    button { border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; transition: all .15s ease; }
+    button:hover { color: var(--text); }
+    button.active { background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.6); color: #fffbeb; }
+    .gauges { position: fixed; right: 16px; bottom: 104px; display: grid; gap: 6px; z-index: 10; }
+    .gauge { background: var(--glass); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; min-width: 200px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
+    .gauge b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .thermo { position: fixed; left: 16px; bottom: 104px; z-index: 10; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 150px; }
+    .thermo-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; text-align: center; }
+    .tubes { display: flex; gap: 22px; align-items: flex-end; position: relative; }
+    .tcol { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .tube { position: relative; width: 20px; height: 150px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25); }
+    .fill { position: absolute; left: 2px; right: 2px; bottom: 2px; border-radius: 8px; }
+    .tname { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .tval { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .delta { font-size: 12px; font-weight: 800; color: var(--gold); }
+    .caption { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 14px; padding: 12px 18px; max-width: min(92vw, 740px); text-align: center; z-index: 10; }
+    .caption strong { color: var(--gold); display: block; font-size: 13px; margin-bottom: 3px; }
+    .caption span { font-size: 13px; color: #e8ecff; }
+    @media (max-width: 640px) {
+      .card { max-width: 100%; padding: 10px 12px; }
+      .card p { display: none; }
+      .gauges { display: none; }
+      .thermo { bottom: 190px; left: 10px; width: 112px; padding: 8px; gap: 4px; }
+      .tubes { gap: 14px; }
+      .tube { height: 56px; }
+      .caption { padding: 10px 12px; }
+      .caption span { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 13 Design Preview • Straits of Florida • 0–500 m</div>
+      <h1>Swordfish — Bullet-Time at Midnight</h1>
+      <p>At sunrise the swordfish dives into water as dark as midnight. A <strong>heater behind its eyes</strong> keeps them ~12°C warmer than the sea, so fast-darting squid look like slow motion. Press <strong>X</strong> for thermal X-Ray. Ch 3 plays the chase twice: through a cold eye, then a warm one. Fish drawn ~2× scale.</p>
+    </div>
+    <div class="controls">
+      <button class="ch active" data-ch="0">Ch 1: Dive</button>
+      <button class="ch" data-ch="1">Ch 2: Heater</button>
+      <button class="ch" data-ch="2">Ch 3: Bullet-Time</button>
+      <button class="ch" data-ch="3">Ch 4: Strike</button>
+      <button id="btn-play">Pause (Space)</button>
+      <button id="btn-xray">X-Ray: OFF (X)</button>
+    </div>
+  </div>
+  <div class="thermo">
+    <div class="thermo-label">Temperature</div>
+    <div class="tubes">
+      <div class="tcol">
+        <div class="tube"><div class="fill" id="tw-fill"></div></div>
+        <div class="tname">Water</div>
+        <div class="tval" id="tw-val">–</div>
+      </div>
+      <div class="tcol">
+        <div class="tube"><div class="fill" id="te-fill"></div></div>
+        <div class="tname">Eye</div>
+        <div class="tval" id="te-val">–</div>
+      </div>
+    </div>
+    <div class="delta" id="t-delta">–</div>
+  </div>
+  <div class="gauges">
+    <div class="gauge">Depth <b id="g-depth">–</b></div>
+    <div class="gauge">Sunlight left <b id="g-light">–</b></div>
+    <div class="gauge">Vision <b id="g-vision">–</b></div>
+    <div class="gauge">Snapshots / s* <b id="g-fps">–</b></div>
+  </div>
+  <div class="caption">
+    <strong id="cap-title">Ch 1 — Sunrise: Diving into Midnight</strong>
+    <span id="cap-text"></span>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const g = (id) => document.getElementById(id);
+    const capTitle = g('cap-title');
+    const capText = g('cap-text');
+
+    const CHAPTER_STARTS = [0, 24, 48, 72];
+    const DURATION = 96;
+    const HUNT_D = 500;
+    const T_MIN = 5, T_MAX = 30;
+    const T_COLD = 48, T_BULLET = 58, T_STRIKE = 72, T_HIT = 75.55, T_GULP = 79.5;
+    const captions = [
+      ['Ch 1 — Sunrise: Diving into Midnight', 'As the sun comes up, the swordfish dives. It follows its food, a layer of tiny glowing fish and squid that sinks every morning, down to about 500 m. Down there it is as dark as midnight, and the water drops from 28°C to about 9°C.'],
+      ['Ch 2 — The Heater Behind the Eyes', 'Cold water makes its body cold, but not its eyes. Behind each eye is a special muscle that makes heat instead of movement. It keeps the eyes and brain about 12°C warmer than the water. Press X to see it glow.'],
+      ['Ch 3 — Bullet-Time (if its eyes were cold…)', 'Glowing squid dart in the dark. If the swordfish’s eyes were as cold as the water, fast moves would look like this: a few jerky snapshots each second, too choppy to aim at.'],
+      ['Ch 3 — Bullet-Time (warm eyes)', 'But its eyes are warm, so they catch fast motion up to about 10 times better. The darting squid seems to move in slow motion. The swordfish picks one target and locks on.'],
+      ['Ch 4 — The Sword Strike', 'Burst! The flat sword swings sideways through the school, stunning squid. No teeth needed: the swordfish swallows its prey whole. It hunts down here all day, then rises to the surface at dusk.'],
+    ];
+
+    let W = 0, H = 0, DPR = 1;
+    function resize() {
+      DPR = Math.min(2, window.devicePixelRatio || 1);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * DPR; canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---------- Math helpers ----------
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = (a, b, t) => { const u = clamp01((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+    const easeOut = (u) => 1 - Math.pow(1 - clamp01(u), 3);
+    const rand = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const qb = (p0, p1, p2, u) => ({ x: (1 - u) * (1 - u) * p0.x + 2 * (1 - u) * u * p1.x + u * u * p2.x, y: (1 - u) * (1 - u) * p0.y + 2 * (1 - u) * u * p1.y + u * u * p2.y });
+
+    // ---------- Pure episode model (mirrors the planned computeSwordfishSceneTime / computeEyeTempC / ...) ----------
+    // Bullet-time is a fixed elapsed → scene-time mapping, so every frame is a pure function of t.
+    function sceneTime(t) {
+      if (t < T_BULLET) return t;
+      if (t < T_STRIKE) return T_BULLET + 0.3 * (t - T_BULLET);
+      return T_BULLET + 0.3 * (T_STRIKE - T_BULLET) + (t - T_STRIKE);
+    }
+    const visionMode = (t) => (t >= T_COLD && t < T_BULLET ? 'cold' : t >= T_BULLET && t < T_STRIKE ? 'bullet' : 'normal');
+    const fishDepth = (t) => (t < 3 ? 3 : t < 22 ? 3 + (HUNT_D - 3) * smooth(3, 22, t) : HUNT_D);
+    const waterT = (d) => 9 + 19 * Math.exp(-d / 120);
+    const eyeT = (d) => waterT(d) + 2 + 10 * (1 - Math.exp(-d / 150));
+    const bodyT = (t) => waterT(fishDepth(Math.max(0, t - 6))); // body lags the water; only eye + brain are heated
+    const lightPct = (d) => 100 * Math.exp(-d / 45);
+    // Illustrative: ~4 snapshots/s for a 9°C eye, ~10× more at +12°C
+    const snapshotsPerSec = (T) => Math.min(40, 4 * Math.pow(10, (T - 9.3) / 11.8));
+    const bladeYaw = (t) => { // side-to-side head swing, seen from the side as foreshortening
+      if (t < 75.0 || t > 76.6) return 0;
+      if (t < 75.35) return lerp(0, -0.9, smooth(75.0, 75.35, t));
+      if (t < 75.75) return lerp(-0.9, 1.0, smooth(75.35, 75.75, t));
+      return lerp(1.0, 0, smooth(75.75, 76.6, t));
+    };
+
+    // ---------- Thermal palette ----------
+    const STOPS = [[5, [30, 58, 138]], [10, [14, 165, 233]], [15, [168, 85, 247]], [20, [249, 115, 22]], [26, [253, 224, 71]]];
+    function thermalRGB(T) {
+      if (T <= STOPS[0][0]) return STOPS[0][1];
+      for (let i = 1; i < STOPS.length; i++) {
+        if (T <= STOPS[i][0]) {
+          const u = (T - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]);
+          return STOPS[i - 1][1].map((c, k) => Math.round(lerp(c, STOPS[i][1][k], u)));
+        }
+      }
+      return STOPS[STOPS.length - 1][1];
+    }
+    const thermal = (T, a = 1) => { const [r, gg, b] = thermalRGB(T); return `rgba(${r}, ${gg}, ${b}, ${a})`; };
+
+    // Water colour by depth
+    const WATER = [[0, [56, 189, 248]], [40, [3, 105, 161]], [140, [30, 58, 138]], [260, [30, 27, 75]], [380, [12, 10, 34]], [500, [5, 4, 15]]];
+    function waterRGB(d) {
+      if (d <= 0) return WATER[0][1];
+      for (let i = 1; i < WATER.length; i++) {
+        if (d <= WATER[i][0]) {
+          const u = (d - WATER[i - 1][0]) / (WATER[i][0] - WATER[i - 1][0]);
+          return WATER[i - 1][1].map((c, k) => Math.round(lerp(c, WATER[i][1][k], u)));
+        }
+      }
+      return WATER[WATER.length - 1][1];
+    }
+    const rgb = (c, a = 1) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+    function shade(hex, dim) {
+      const n = parseInt(hex.slice(1), 16);
+      const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      const k = dim * 0.55;
+      return rgb([lerp(c[0], 11, k), lerp(c[1], 16, k), lerp(c[2], 32, k)].map(Math.round));
+    }
+
+    // ---------- Layout (recomputed per frame) ----------
+    let PXM = 1, L = 400, camD = 0, FISH_Y = 0, SCHOOL_X = 0;
+    const depthToY = (d) => FISH_Y + (d - camD) * PXM;
+
+    // ---------- Deterministic scenery ----------
+    const SNOW = Array.from({ length: 110 }, (_, i) => ({ x: rand(i, 1), y: rand(i, 2), s: 0.6 + rand(i, 3) * 1.6, p: 0.5 + rand(i, 4) * 0.8 }));
+    const DSL = Array.from({ length: 140 }, (_, i) => ({ x: rand(i, 5), dy: (rand(i, 6) - 0.5) * 50, ph: rand(i, 7) * 6.28, s: 0.8 + rand(i, 8) * 1.4, sp: 0.4 + rand(i, 9) }));
+    const N_SQUID = 14;
+    const FRONT_HOMES = [[-0.075, 0.0], [-0.02, -0.11], [-0.045, 0.085], [0.03, 0.04], [0.0, -0.05], [-0.06, -0.04]];
+    const SQUID = Array.from({ length: N_SQUID }, (_, i) => ({
+      hx: i < FRONT_HOMES.length ? FRONT_HOMES[i][0] : -0.01 + rand(i, 10) * 0.16,
+      hy: i < FRONT_HOMES.length ? FRONT_HOMES[i][1] : (rand(i, 11) - 0.5) * 0.3,
+      period: 1.15 + rand(i, 12) * 0.55,
+      ph: rand(i, 13) * 3,
+      size: 0.85 + rand(i, 14) * 0.35,
+    }));
+    const STUNNED = new Set([0, 2, 5]);
+    const SPARKS = Array.from({ length: 40 }, (_, i) => ({ a: rand(i, 20) * 6.28, v: 60 + rand(i, 21) * 220, s: 1 + rand(i, 22) * 2.2 }));
+
+    // Squid position in screen space before the strike (jet bursts, then hover)
+    function squidFree(i, s) {
+      const q = SQUID[i];
+      const hx = SCHOOL_X + q.hx * W, hy = depthToY(HUNT_D) + q.hy * H;
+      const k = Math.floor((s + q.ph) / q.period);
+      const u = ((s + q.ph) / q.period) - k;
+      const tgt = (kk) => ({ x: hx + (rand(i, kk * 3 + 100) - 0.5) * 90, y: hy + (rand(i, kk * 3 + 101) - 0.5) * 60 });
+      const a = tgt(k - 1), b = tgt(k);
+      const e = easeOut(u / 0.2);
+      // Squid jet mantle-first: the body points along the direction of travel
+      return { x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e), ang: Math.atan2(b.y - a.y, b.x - a.x), jet: u < 0.2 ? 1 - u / 0.2 : 0 };
+    }
+
+    // ---------- Swordfish path ----------
+    function keyPoints() {
+      const X0 = Math.max(W * (W < 640 ? 0.22 : 0.27), 0.53 * L); // keep the tail on screen
+      const sq0 = { x: SCHOOL_X + SQUID[0].hx * W, y: FISH_Y + SQUID[0].hy * H };
+      const xb = Math.max(X0, sq0.x - 0.68 * L);
+      const xc = sq0.x - 0.47 * L;
+      return { X0, sq0, xb, xc };
+    }
+    function stunnedPos(i, t) {
+      const p = squidFree(i, sceneTime(T_HIT));
+      const tau = t - T_HIT;
+      return { x: p.x + 10 * tau, y: p.y + 28 * tau, ang: p.ang + tau * 2.2 * (i % 2 ? 1 : -1), jet: 0 };
+    }
+    function fishBase(t) {
+      const K = keyPoints();
+      const bob = Math.sin(sceneTime(t) * 0.8) * 4;
+      if (t < 48) return { x: K.X0 + (t > 24 ? (t - 24) * 0.6 : 0), y: FISH_Y + (t > 22 ? bob : 0) };
+      const x48 = K.X0 + 24 * 0.6;
+      if (t < T_STRIKE) return { x: lerp(x48, K.xb, smooth(48, T_STRIKE, t)), y: FISH_Y + bob };
+      if (t < 75.2) return { x: lerp(K.xb, K.xc, smooth(T_STRIKE, 75.2, t) ** 1.6), y: FISH_Y };
+      if (t < 76.6) return { x: K.xc + 0.03 * L * smooth(75.2, 76.6, t), y: FISH_Y };
+      const q = stunnedPos(0, T_GULP);
+      const target = { x: q.x - 0.215 * L * Math.cos(0.22), y: q.y - 0.215 * L * Math.sin(0.22) };
+      if (t < T_GULP) return qb({ x: K.xc + 0.03 * L, y: FISH_Y }, { x: K.xc + 0.16 * L, y: FISH_Y + 6 }, target, smooth(76.6, T_GULP, t));
+      const endX = Math.min(target.x + W * 0.1, W - 0.52 * L);
+      return { x: lerp(target.x, Math.max(target.x, endX), smooth(T_GULP, DURATION, t)), y: lerp(target.y, FISH_Y - 10, smooth(T_GULP + 1, DURATION, t)) };
+    }
+    function fishPose(t) {
+      const p = fishBase(t);
+      let a;
+      if (t < 22) {
+        const u = clamp01((t - 3) / 19);
+        a = 0.8 * 4 * u * (1 - u);
+      } else {
+        const a0 = fishBase(Math.max(0, t - 0.1)), a1 = fishBase(Math.min(DURATION - 0.001, t + 0.1));
+        const vx = (a1.x - a0.x) / 0.2 + 0.03 * W, vy = (a1.y - a0.y) / 0.2;
+        a = Math.max(-0.5, Math.min(0.5, Math.atan2(vy, vx)));
+      }
+      return { x: p.x, y: p.y, a, dirS: 1 };
+    }
+
+    // ---------- Swordfish (local units = total length L incl. bill, origin = body centre, facing right) ----------
+    function bodyPath() {
+      const b = new Path2D();
+      b.moveTo(0.215, -0.012);
+      b.bezierCurveTo(0.16, -0.06, 0.0, -0.074, -0.15, -0.05);
+      b.bezierCurveTo(-0.27, -0.03, -0.34, -0.015, -0.385, -0.01);
+      b.lineTo(-0.385, 0.01);
+      b.bezierCurveTo(-0.3, 0.022, -0.15, 0.056, 0.0, 0.058);
+      b.bezierCurveTo(0.12, 0.055, 0.185, 0.035, 0.215, 0.014);
+      b.closePath();
+      return b;
+    }
+
+    function drawSwordfish(P, st, xray, s) {
+      const { dim, Tbody, Teye, yaw, jaw, beat, bullet } = st;
+      ctx.save();
+      ctx.translate(P.x, P.y);
+      ctx.rotate(P.a);
+      ctx.scale(P.dirS * L, L);
+      ctx.lineJoin = 'round';
+      const rim = 'rgba(165, 243, 252, 0.35)';
+      const finCol = xray ? thermal(Tbody - 0.5, 0.9) : shade('#3b2552', dim);
+
+      // Tail: crescent fin. Its side-to-side sweep is seen from the side as foreshortening
+      // + shading of the lunate fin, not an up-down wave (that would be whale-style motion).
+      const sweep = Math.sin(s * (8 + 10 * beat)) * (0.35 + 0.45 * beat);
+      ctx.save();
+      ctx.translate(-0.385, 0);
+      ctx.scale(Math.cos(sweep), 1);
+      const tail = new Path2D();
+      tail.moveTo(0.01, -0.01);
+      tail.quadraticCurveTo(-0.04, -0.08, -0.115, -0.155);
+      tail.quadraticCurveTo(-0.07, -0.055, -0.045, 0);
+      tail.quadraticCurveTo(-0.07, 0.055, -0.115, 0.155);
+      tail.quadraticCurveTo(-0.04, 0.08, 0.01, 0.01);
+      tail.closePath();
+      ctx.fillStyle = finCol;
+      ctx.fill(tail);
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.35 * Math.abs(Math.sin(sweep))})`;
+      ctx.fill(tail);
+      if (!xray) { ctx.strokeStyle = rim; ctx.lineWidth = 0.003; ctx.stroke(tail); }
+      ctx.restore();
+
+      // Pectoral (far side, behind body)
+      ctx.fillStyle = xray ? thermal(Tbody - 1, 0.5) : shade('#271a3a', dim);
+      ctx.beginPath(); ctx.moveTo(0.12, 0.03); ctx.quadraticCurveTo(0.06, 0.08, 0.035, 0.11); ctx.quadraticCurveTo(0.07, 0.06, 0.1, 0.04); ctx.closePath(); ctx.fill();
+
+      // Tall sickle first dorsal + small second dorsal + anal fins
+      ctx.fillStyle = finCol;
+      ctx.beginPath(); ctx.moveTo(0.125, -0.056); ctx.quadraticCurveTo(0.105, -0.14, 0.05, -0.19); ctx.quadraticCurveTo(0.065, -0.11, 0.02, -0.07); ctx.closePath(); ctx.fill();
+      if (!xray) { ctx.strokeStyle = rim; ctx.lineWidth = 0.003; ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-0.325, -0.017); ctx.lineTo(-0.35, -0.045); ctx.lineTo(-0.345, -0.015); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-0.03, 0.056); ctx.quadraticCurveTo(-0.06, 0.09, -0.095, 0.105); ctx.quadraticCurveTo(-0.08, 0.07, -0.08, 0.05); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-0.325, 0.017); ctx.lineTo(-0.35, 0.042); ctx.lineTo(-0.345, 0.014); ctx.closePath(); ctx.fill();
+
+      // Bill: long FLAT sword. Yaw swings it sideways (toward/away from camera); a slightly
+      // raised camera turns that into a foreshortened, tilted sweep.
+      const Lb = 0.3;
+      const tip = { x: 0.205 + Lb * Math.cos(yaw), y: -0.004 - 0.22 * Lb * Math.sin(yaw) };
+      ctx.fillStyle = xray ? thermal(Tbody - 0.5) : shade('#4b4a63', dim);
+      ctx.beginPath(); ctx.moveTo(0.205, -0.013); ctx.lineTo(tip.x, tip.y); ctx.lineTo(0.205, 0.006); ctx.closePath(); ctx.fill();
+      if (!xray) { ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)'; ctx.lineWidth = 0.0025; ctx.beginPath(); ctx.moveTo(0.205, -0.013); ctx.lineTo(tip.x, tip.y); ctx.stroke(); }
+
+      // Body
+      const body = bodyPath();
+      if (xray) {
+        const gr = ctx.createLinearGradient(0.22, 0, -0.38, 0);
+        gr.addColorStop(0, thermal(lerp(Tbody, Teye, 0.55)));
+        gr.addColorStop(0.18, thermal(Tbody + 0.6));
+        gr.addColorStop(1, thermal(Tbody - 0.4));
+        ctx.fillStyle = gr;
+      } else {
+        const gr = ctx.createLinearGradient(0, -0.075, 0, 0.06);
+        gr.addColorStop(0, shade('#2e1a45', dim));
+        gr.addColorStop(0.35, shade('#5b4a80', dim));
+        gr.addColorStop(0.65, shade('#a8a9c8', dim));
+        gr.addColorStop(1, shade('#d9dceb', dim));
+        ctx.fillStyle = gr;
+      }
+      ctx.fill(body);
+      if (!xray) { ctx.strokeStyle = rim; ctx.lineWidth = 0.003; ctx.stroke(body); }
+      // Lateral line + caudal keel
+      ctx.strokeStyle = xray ? 'rgba(255,255,255,0.15)' : 'rgba(226, 232, 240, 0.18)';
+      ctx.lineWidth = 0.002;
+      ctx.beginPath(); ctx.moveTo(0.12, -0.02); ctx.bezierCurveTo(0.0, -0.03, -0.2, -0.01, -0.38, 0); ctx.stroke();
+      ctx.fillStyle = finCol;
+      ctx.beginPath(); ctx.ellipse(-0.36, 0, 0.025, 0.006, 0, 0, Math.PI * 2); ctx.fill();
+      // Gill arc
+      ctx.strokeStyle = xray ? 'rgba(255,255,255,0.2)' : 'rgba(15, 10, 30, 0.5)';
+      ctx.lineWidth = 0.003;
+      ctx.beginPath(); ctx.arc(0.2, 0.0, 0.06, Math.PI * 0.72, Math.PI * 1.22); ctx.stroke();
+
+      // Lower jaw (short, toothless)
+      ctx.save();
+      ctx.translate(0.17, 0.016);
+      ctx.rotate(jaw);
+      ctx.fillStyle = xray ? thermal(Tbody + 0.5) : shade('#9a9bb5', dim);
+      ctx.beginPath(); ctx.moveTo(0, -0.004); ctx.lineTo(0.065, -0.006); ctx.lineTo(0.0, 0.008); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // Pectoral (near side)
+      ctx.fillStyle = xray ? thermal(Tbody - 0.5, 0.85) : shade('#3b2552', dim);
+      ctx.beginPath(); ctx.moveTo(0.13, 0.03); ctx.quadraticCurveTo(0.07, 0.085, 0.02, 0.12); ctx.quadraticCurveTo(0.07, 0.07, 0.105, 0.04); ctx.closePath(); ctx.fill();
+      if (!xray) { ctx.strokeStyle = rim; ctx.lineWidth = 0.0025; ctx.stroke(); }
+
+      // X-Ray internals: heater organ, brain, countercurrent exchanger, warm halo
+      if (xray) {
+        const halo = ctx.createRadialGradient(0.15, -0.025, 0.004, 0.15, -0.025, 0.075);
+        halo.addColorStop(0, thermal(Teye, 0.85));
+        halo.addColorStop(1, thermal(Teye, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(0.15, -0.025, 0.075, 0, Math.PI * 2); ctx.fill();
+        // Countercurrent exchanger: paired warm-out / cold-in vessels
+        for (let k = 0; k < 2; k++) {
+          ctx.strokeStyle = k ? 'rgba(56, 189, 248, 0.9)' : 'rgba(239, 68, 68, 0.95)';
+          ctx.lineWidth = 0.004;
+          ctx.beginPath();
+          for (let j = 0; j <= 20; j++) {
+            const u = j / 20;
+            const x = lerp(0.125, 0.0, u), y = lerp(-0.02, 0.012, u) + Math.sin(u * 18 + k * Math.PI) * 0.004 + (k ? 0.006 : 0);
+            j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          }
+          ctx.stroke();
+        }
+        const pulse = 0.5 + 0.5 * Math.sin(s * 5);
+        const hg = ctx.createRadialGradient(0.135, -0.03, 0.002, 0.135, -0.03, 0.026);
+        hg.addColorStop(0, `rgba(253, 224, 71, ${0.8 + pulse * 0.2})`);
+        hg.addColorStop(0.5, 'rgba(239, 68, 68, 0.95)');
+        hg.addColorStop(1, 'rgba(127, 29, 29, 0.9)');
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.ellipse(0.135, -0.03, 0.024 * (1 + pulse * 0.08), 0.012, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.9)';
+        ctx.lineWidth = 0.0025;
+        ctx.beginPath(); ctx.ellipse(0.118, -0.046, 0.016, 0.008, -0.1, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Giant eye
+      const ex = 0.165, ey = -0.018;
+      if (bullet > 0) {
+        const glow = ctx.createRadialGradient(ex, ey, 0.01, ex, ey, 0.06);
+        glow.addColorStop(0, `rgba(251, 191, 36, ${0.6 * bullet})`);
+        glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(ex, ey, 0.06, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = xray ? thermal(Teye) : '#c7d2fe';
+      ctx.beginPath(); ctx.arc(ex, ey, 0.021, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = xray ? 'rgba(15, 23, 42, 0.8)' : '#1e3a8a';
+      ctx.beginPath(); ctx.arc(ex + 0.002, ey, 0.015, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#020617';
+      ctx.beginPath(); ctx.arc(ex + 0.003, ey, 0.009, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(ex + 0.008, ey - 0.006, 0.004, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+      return tip;
+    }
+
+    const toScreen = (P, lx, ly) => {
+      const x = P.dirS * lx * L, y = ly * L;
+      return { x: P.x + x * Math.cos(P.a) - y * Math.sin(P.a), y: P.y + x * Math.sin(P.a) + y * Math.cos(P.a) };
+    };
+
+    // ---------- Squid ----------
+    function drawSquid(p, size, alpha, lights, s, i) {
+      const S = L * 0.075 * size;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.ang);
+      ctx.globalAlpha = alpha;
+      // Arms trail behind (squid jet mantle-first)
+      ctx.strokeStyle = 'rgba(251, 207, 232, 0.55)';
+      ctx.lineWidth = Math.max(1, S * 0.05);
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 6; k++) {
+        const off = (k - 2.5) * 0.05 * S;
+        const w = Math.sin(s * 6 + k + i) * 0.08 * S * (1 - p.jet);
+        ctx.beginPath(); ctx.moveTo(-0.45 * S, off * 0.6); ctx.quadraticCurveTo(-0.75 * S, off + w, -(1.05 - p.jet * 0.15) * S, off * 0.4 + w * 1.5); ctx.stroke();
+      }
+      // Mantle + fins
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 0.5 * S, 0.17 * S * (1 - 0.2 * p.jet), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0.28 * S, 0); ctx.lineTo(0.5 * S, -0.16 * S); ctx.lineTo(0.5 * S, 0.16 * S); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(253, 242, 248, 0.6)';
+      ctx.beginPath(); ctx.ellipse(-0.42 * S, 0, 0.09 * S, 0.12 * S, 0, 0, Math.PI * 2); ctx.fill();
+      // Photophores (the only light down here)
+      for (let k = 0; k < 5; k++) {
+        const x = (-0.3 + k * 0.17) * S, y = (k % 2 ? -0.06 : 0.07) * S;
+        const tw = lights * (0.65 + 0.35 * Math.sin(s * 3 + k * 1.7 + i));
+        ctx.fillStyle = `rgba(34, 211, 238, ${0.25 * tw})`;
+        ctx.beginPath(); ctx.arc(x, y, S * 0.13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(207, 250, 254, ${0.95 * tw})`;
+        ctx.beginPath(); ctx.arc(x, y, Math.max(1, S * 0.035), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function pill(x, y, text, bg, fg) {
+      ctx.font = '800 13px system-ui';
+      const w = ctx.measureText(text).width + 22;
+      const px = Math.max(8, Math.min(W - w - 8, x - w / 2));
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(px, y - 14, w, 26, 13); ctx.fill();
+      ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, px + w / 2, y - 1);
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    // ---------- Playback ----------
+    let t = 0, playing = true, xray = false, last = performance.now();
+    document.querySelectorAll('.ch').forEach((b) => b.addEventListener('click', () => { t = CHAPTER_STARTS[Number(b.dataset.ch)]; }));
+    const btnX = g('btn-xray'), btnP = g('btn-play');
+    function toggleX() { xray = !xray; btnX.textContent = `X-Ray: ${xray ? 'ON' : 'OFF'} (X)`; btnX.classList.toggle('active', xray); }
+    function toggleP() { playing = !playing; btnP.textContent = playing ? 'Pause (Space)' : 'Play (Space)'; }
+    btnX.addEventListener('click', toggleX);
+    btnP.addEventListener('click', toggleP);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'x' || e.key === 'X') toggleX();
+      if (e.code === 'Space') { e.preventDefault(); toggleP(); }
+      if (e.key >= '1' && e.key <= '4') t = CHAPTER_STARTS[Number(e.key) - 1];
+    });
+    // Deep links for review: ?t=62 freezes on a frame, &x turns on X-Ray
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('t')) { t = Math.max(0, Math.min(DURATION - 0.01, Number(qs.get('t')) || 0)); toggleP(); }
+    if (qs.has('x')) toggleX();
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (playing) t = (t + dt) % DURATION;
+      const s = sceneTime(t);
+      const ch = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+      const capIdx = t < 24 ? 0 : t < 48 ? 1 : t < T_BULLET ? 2 : t < T_STRIKE ? 3 : 4;
+      const mode = visionMode(t);
+
+      // Layout: vertical tracking camera
+      const narrow = W < 640;
+      L = Math.max(230, Math.min(560, W * (narrow ? 0.62 : 0.36)));
+      PXM = H / 40;
+      FISH_Y = H * 0.52;
+      SCHOOL_X = W * (narrow ? 0.72 : 0.74);
+      const fD = fishDepth(t);
+      camD = fD;
+      const light = Math.exp(-fD / 45);
+      const dim = 1 - light;
+
+      // --- Water column, coloured by depth ---
+      const topD = camD + (0 - FISH_Y) / PXM, botD = camD + (H - FISH_Y) / PXM;
+      const wg = ctx.createLinearGradient(0, 0, 0, H);
+      for (let k = 0; k <= 8; k++) wg.addColorStop(k / 8, rgb(waterRGB(lerp(topD, botD, k / 8))));
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, 0, W, H);
+
+      // --- Sunrise sky above the surface ---
+      const surfY = depthToY(0);
+      if (surfY > 0) {
+        const sky = ctx.createLinearGradient(0, 0, 0, surfY);
+        sky.addColorStop(0, '#7dd3fc');
+        sky.addColorStop(0.7, '#fed7aa');
+        sky.addColorStop(1, '#fdba74');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, surfY);
+        const sunX = W * 0.8;
+        const sun = ctx.createRadialGradient(sunX, surfY, 4, sunX, surfY, H * 0.3);
+        sun.addColorStop(0, 'rgba(255, 247, 200, 1)');
+        sun.addColorStop(0.12, 'rgba(255, 214, 140, 0.8)');
+        sun.addColorStop(1, 'rgba(255, 214, 140, 0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, W, surfY);
+        ctx.fillStyle = '#fff7d6';
+        ctx.beginPath(); ctx.arc(sunX, surfY, Math.min(W, H) * 0.035, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 10) {
+          const y = surfY + Math.sin(x * 0.02 + s * 1.6) * 3;
+          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+      }
+      // Sun shafts fade with depth
+      if (light > 0.02) {
+        for (let i = 0; i < 6; i++) {
+          const sx = W * (0.3 + i * 0.13) + Math.sin(s * 0.3 + i) * 24;
+          const top = Math.max(0, surfY);
+          const sg = ctx.createLinearGradient(0, top, 0, H);
+          sg.addColorStop(0, `rgba(255, 236, 190, ${0.2 * light})`);
+          sg.addColorStop(1, 'rgba(255, 236, 190, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath(); ctx.moveTo(sx - 20, top); ctx.lineTo(sx + 20, top); ctx.lineTo(sx - 60, H); ctx.lineTo(sx - 160, H); ctx.closePath(); ctx.fill();
+        }
+      }
+
+      // Cold-eye view quantizes what the eye "sees" (moving prey & particles), not the HUD
+      const sEye = mode === 'cold' ? Math.floor(s * 4) / 4 : s;
+
+      // --- Marine snow, streaming up as we dive ---
+      const scroll = camD * PXM;
+      for (const m of SNOW) {
+        const mx = ((m.x * W - sEye * 26 * m.p) % W + W) % W;
+        const my = ((m.y * H * 1.5 - scroll * m.p) % H + H) % H;
+        const streak = t > 3 && t < 22 ? Math.min(28, 14 * m.p * 4 * smooth(3, 8, t) * (1 - smooth(18, 22, t))) : 0;
+        ctx.strokeStyle = ctx.fillStyle = `rgba(220, 230, 255, ${0.18 + 0.25 * light})`;
+        if (streak > 1) { ctx.lineWidth = m.s * 0.7; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my + streak); ctx.stroke(); }
+        else ctx.fillRect(mx, my, m.s, m.s);
+      }
+
+      // --- Deep scattering layer (the "food elevator") sinking with the dawn ---
+      const dslD = t < 24 ? 30 + (HUNT_D - 30) * smooth(0, 20, t) : HUNT_D;
+      for (let i = 0; i < DSL.length; i++) {
+        const d0 = DSL[i];
+        const x = ((d0.x * (W + 40) - sEye * 9 * d0.sp) % (W + 40) + (W + 40)) % (W + 40) - 20;
+        const y = depthToY(dslD + d0.dy) + Math.sin(sEye * d0.sp + d0.ph) * 6;
+        if (y < -10 || y > H + 10) continue;
+        const tw = 0.5 + 0.5 * Math.sin(sEye * 2.4 * d0.sp + d0.ph * 3);
+        ctx.fillStyle = `rgba(110, 231, 183, ${(0.15 + 0.5 * tw) * (0.4 + 0.6 * dim)})`;
+        ctx.beginPath(); ctx.arc(x, y, d0.s, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // --- Depth ruler (left edge) ---
+      ctx.font = '700 11px system-ui';
+      ctx.textAlign = 'left';
+      for (let d = Math.ceil(topD / 25) * 25; d <= botD; d += 25) {
+        if (d < 0) continue;
+        const y = depthToY(d);
+        const major = d % 100 === 0;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${major ? 0.45 : 0.2})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(major ? 18 : 9, y); ctx.stroke();
+        if (major) { ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'; ctx.fillText(`${d} m`, 22, y + 4); }
+      }
+
+      // --- Squid school ---
+      const P = fishPose(t);
+      const yaw = bladeYaw(t);
+      const hitPt = toScreen(P, 0.5, 0);
+      const squidAlpha = t < 24 ? 0 : 0.3 + 0.7 * smooth(42, 50, t);
+      const approach = (1 - smooth(30, 48, t)) * W * 0.14;
+      const squidPose = (i, sv) => {
+        if (t >= T_HIT && STUNNED.has(i)) return stunnedPos(i, t);
+        const p = squidFree(i, sv);
+        p.x += approach;
+        if (t >= T_HIT) { // the rest of the school jets away from the strike
+          const tau = t - T_HIT;
+          const dx = p.x - hitPt.x, dy = p.y - hitPt.y, n = Math.hypot(dx, dy) || 1;
+          const push = (1 - Math.exp(-tau * 3)) * W * 0.4;
+          p.x += (dx / n) * push; p.y += (dy / n) * push * 0.7;
+          p.ang = Math.atan2(dy, dx); p.jet = Math.exp(-tau * 2);
+        }
+        return p;
+      };
+      if (squidAlpha > 0) {
+        const blurOK = 'filter' in ctx;
+        for (let i = N_SQUID - 1; i >= 0; i--) {
+          if (i === 0 && t >= T_GULP) continue; // swallowed
+          let a = squidAlpha * (t >= T_HIT && !STUNNED.has(i) ? 1 - smooth(T_HIT + 0.5, T_HIT + 2.5, t) : 1);
+          if (STUNNED.has(i) && t > 86) a *= 1 - smooth(86, 92, t);
+          if (a <= 0.01) continue;
+          const lights = STUNNED.has(i) && t >= T_HIT ? (0.4 + 0.6 * Math.abs(Math.sin((t - T_HIT) * 14))) * Math.exp(-(t - T_HIT) * 0.25) : 1;
+          const scale = SQUID[i].size * (0.7 + 0.3 * smooth(30, 48, t));
+          if (mode === 'cold') {
+            // Few snapshots per second: ghosts of the previous snapshots linger, nothing in between
+            if (blurOK) ctx.filter = 'blur(1.2px) grayscale(0.5)';
+            drawSquid(squidPose(i, sEye - 0.5), scale, a * 0.12, lights, sEye, i);
+            drawSquid(squidPose(i, sEye - 0.25), scale, a * 0.25, lights, sEye, i);
+            drawSquid(squidPose(i, sEye), scale, a * 0.85, lights, sEye, i);
+            if (blurOK) ctx.filter = 'none';
+          } else {
+            if (mode === 'bullet') { // dense, smooth motion trail
+              for (let j = 5; j >= 1; j--) drawSquid(squidPose(i, s - j * 0.035), scale, a * 0.07 * (6 - j), lights, s, i);
+            }
+            drawSquid(squidPose(i, s), scale, a, lights, s, i);
+          }
+        }
+      }
+
+      // --- Swordfish ---
+      const Te = eyeT(fD), Tb = bodyT(t);
+      const bulletAmt = mode === 'bullet' ? smooth(T_BULLET, T_BULLET + 1, t) * (1 - smooth(T_STRIKE - 0.6, T_STRIKE, t)) : 0;
+      const jaw = t > T_GULP - 0.5 && t < T_GULP + 0.4 ? 0.35 * Math.sin(Math.PI * (t - (T_GULP - 0.5)) / 0.9) : 0;
+      const beat = t > T_STRIKE && t < 75.4 ? smooth(T_STRIKE, 72.4, t) : t > 3 && t < 20 ? 0.35 : 0;
+      drawSwordfish(P, { dim, Tbody: Tb, Teye: Te, yaw, jaw, beat, bullet: bulletAmt }, xray, s);
+
+      // Gaze line + reticle lock (bullet-time)
+      if (bulletAmt > 0) {
+        const eye = toScreen(P, 0.165, -0.018);
+        const q = squidPose(0, s);
+        ctx.setLineDash([4, 7]);
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.5 * bulletAmt})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(eye.x, eye.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+        ctx.setLineDash([]);
+        const lock = smooth(T_BULLET + 1, T_BULLET + 4, t);
+        const R = lerp(70, 30, lock);
+        ctx.save();
+        ctx.translate(q.x, q.y);
+        ctx.rotate(s * 1.5);
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.95 * bulletAmt})`;
+        ctx.lineWidth = 2.5;
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath(); ctx.moveTo(R, -R * 0.45); ctx.lineTo(R, -R); ctx.lineTo(R * 0.55, -R); ctx.stroke();
+        }
+        ctx.restore();
+        if (lock > 0.95) pill(q.x, q.y - 46, 'LOCKED', 'rgba(120, 53, 15, 0.9)', '#fde68a');
+      }
+
+      // Slash arc (tip path of the foreshortened sideways swing) + spark burst
+      if (t > 75.35 && t < 76.3) {
+        const fade = 1 - smooth(75.8, 76.3, t);
+        const cur = yaw;
+        const Lb = 0.3;
+        ctx.lineCap = 'round';
+        for (let j = 0; j < 14; j++) {
+          const y0 = lerp(-0.9, cur, j / 14), y1 = lerp(-0.9, cur, (j + 1) / 14);
+          const a0 = toScreen(P, 0.205 + Lb * Math.cos(y0), -0.004 - 0.22 * Lb * Math.sin(y0));
+          const a1 = toScreen(P, 0.205 + Lb * Math.cos(y1), -0.004 - 0.22 * Lb * Math.sin(y1));
+          ctx.strokeStyle = `rgba(255, 255, 255, ${fade * (0.15 + 0.75 * j / 14)})`;
+          ctx.lineWidth = 2 + 6 * j / 14;
+          ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke();
+        }
+      }
+      if (t > T_HIT && t < T_HIT + 1.6) {
+        const tau = t - T_HIT;
+        for (const i of STUNNED) {
+          const q = stunnedPos(i, T_HIT);
+          for (const sp of SPARKS) {
+            const r = sp.v * tau;
+            ctx.fillStyle = `rgba(165, 243, 252, ${0.9 * (1 - tau / 1.6)})`;
+            ctx.beginPath(); ctx.arc(q.x + Math.cos(sp.a) * r, q.y + Math.sin(sp.a) * r + 30 * tau * tau, sp.s, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        const pop = Math.min(1, tau * 5);
+        ctx.save();
+        ctx.translate(hitPt.x + 40, hitPt.y - L * 0.2);
+        ctx.rotate(-0.1);
+        ctx.scale(0.6 + pop * 0.5, 0.6 + pop * 0.5);
+        ctx.globalAlpha = 1 - clamp01((tau - 1.0) / 0.6);
+        ctx.font = '900 30px system-ui';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 5; ctx.strokeStyle = '#0f172a'; ctx.strokeText('SWISH!', 0, 0);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillText('SWISH!', 0, 0);
+        ctx.restore();
+      }
+
+      // --- Vision overlays ---
+      if (mode === 'cold') {
+        ctx.fillStyle = 'rgba(71, 85, 105, 0.16)';
+        ctx.fillRect(0, 0, W, H);
+        const flick = Math.floor(s * 4) % 2 ? 0.9 : 0.7;
+        pill(W / 2, H * 0.2, '❄ COLD-EYE VIEW (what if?) • ~4 snapshots/s', `rgba(30, 58, 138, ${flick})`, '#e0f2fe');
+      }
+      if (mode === 'bullet' || (t >= T_STRIKE && t < T_STRIKE + 0.6)) {
+        const k = mode === 'bullet' ? smooth(T_BULLET, T_BULLET + 0.6, t) : 1 - smooth(T_STRIKE, T_STRIKE + 0.6, t);
+        const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+        vg.addColorStop(0, 'rgba(251, 191, 36, 0)');
+        vg.addColorStop(1, `rgba(180, 110, 20, ${0.35 * k})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H * 0.09 * k);
+        ctx.fillRect(0, H - H * 0.09 * k, W, H * 0.09 * k);
+        if (mode === 'bullet') pill(W / 2, H * 0.2, '⚡ WARM-EYE VIEW • BULLET-TIME • ~10× sharper motion vision', 'rgba(120, 53, 15, 0.9)', '#fde68a');
+      }
+      if (t >= T_BULLET && t < T_BULLET + 0.35) { // flash on switching eyes
+        ctx.fillStyle = `rgba(255, 251, 235, ${0.5 * (1 - (t - T_BULLET) / 0.35)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Story callouts
+      if (t > 14 && t < 23) pill(W / 2, H * 0.26, 'Sunrise up top… dark as midnight down here', 'rgba(30, 27, 75, 0.9)', '#e0e7ff');
+      if (t > 86) pill(W / 2, H * 0.26, 'Hunts in the dark all day • rises to the surface at dusk', 'rgba(30, 27, 75, 0.9)', '#e0e7ff');
+      if (xray) {
+        const lab = toScreen(P, 0.1, 0.13);
+        let txt = null;
+        if (t < 24) txt = 'Diving into colder water • eye heater switching on';
+        else if (t < 48) txt = `Heater muscle → heat • eye ${Te.toFixed(0)}°C, body ${Tb.toFixed(0)}°C`;
+        else if (t < 72) txt = 'Warm retina = fast motion vision';
+        if (txt) pill(lab.x, lab.y + 20, txt, 'rgba(15, 23, 42, 0.85)', '#fde68a');
+      }
+
+      // --- HUD ---
+      capTitle.textContent = captions[capIdx][0];
+      capText.textContent = captions[capIdx][1];
+      document.querySelectorAll('.ch').forEach((b) => b.classList.toggle('active', Number(b.dataset.ch) === ch));
+      g('g-depth').textContent = `${Math.round(fD)} m`;
+      const lp = lightPct(fD);
+      g('g-light').textContent = lp >= 1 ? `${lp.toFixed(0)}%` : lp >= 0.01 ? `${lp.toFixed(2)}%` : '≈ 0% (midnight-dark)';
+      g('g-vision').textContent = mode === 'cold' ? 'Cold eye (what if?)' : mode === 'bullet' ? 'Bullet-time' : 'Warm eye';
+      const fps = mode === 'cold' ? 4 : snapshotsPerSec(Te);
+      g('g-fps').textContent = `~${fps < 10 ? fps.toFixed(0) : Math.round(fps / 5) * 5}`;
+      const Tw = waterT(fD);
+      const setTube = (fillId, valId, T) => {
+        const f = g(fillId);
+        f.style.height = `calc(${clamp01((T - T_MIN) / (T_MAX - T_MIN)) * 100}% - 4px)`;
+        f.style.background = `linear-gradient(to top, ${thermal(T - 4)}, ${thermal(T)})`;
+        const v = g(valId);
+        v.textContent = `${T.toFixed(1)}°`;
+        v.style.color = thermal(T);
+      };
+      setTube('tw-fill', 'tw-val', Tw);
+      setTube('te-fill', 'te-val', Te);
+      g('t-delta').textContent = `Eye +${(Te - Tw).toFixed(0)}°C warmer`;
+
+      requestAnimationFrame(frame);
+    }
+    capText.textContent = captions[0][1];
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
