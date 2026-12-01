@@ -56,6 +56,7 @@ import {
   createIguanaColdDiveState,
   createSwordfishBulletTimeState,
   createGannetPlungeState,
+  createCuttlefishHypnosisState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -70,6 +71,7 @@ import {
   stepIguanaColdDiveEpisode,
   stepSwordfishBulletTimeEpisode,
   stepGannetPlungeEpisode,
+  stepCuttlefishHypnosisEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -202,7 +204,10 @@ export type SimSoundId =
   | 'swordfish_gulp'
   | 'gannet_plunge_rush'
   | 'gannet_splash_impact'
-  | 'gannet_underwater_flight';
+  | 'gannet_underwater_flight'
+  | 'cuttlefish_passing_cloud'
+  | 'cuttlefish_harpoon_snap'
+  | 'cuttlefish_siphon_jet';
 
 export type SimEvent =
   | {
@@ -966,6 +971,23 @@ export function createEpisodeTripState(
         bpm: 162,
       });
       break;
+    case 'cuttlefish_hypnosis':
+      seafloorDepth = null;
+      targetDepth = 6;
+      episode = createCuttlefishHypnosisState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [2, 8];
+      cameraDepth = 5;
+      sonarLabel = 'Invisible Rock';
+      hero = makeHero({
+        x: -360,
+        depth: 5.8,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.6,
+        lungVolume: 0.9,
+        oxygen: 96,
+        bpm: 38,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1484,6 +1506,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'gannet_plunge_dive', chapter: 3, minElapsedSec: 73.5, featureKey: 'gannet_underwater_gulp', badgeText: 'Swallowed Whole Underwater', accent: '#4ade80', radiusPx: 72 },
   { episode: 'gannet_plunge_dive', chapter: 3, minElapsedSec: 79.0, featureKey: 'gannet_diving_heart', badgeText: 'Diving Bradycardia • 48 bpm', xrayOffBadgeText: 'Slow Heart • Press X', accent: '#ff5c7c', radiusPx: 64 },
   { episode: 'gannet_plunge_dive', chapter: 3, minElapsedSec: 86.5, featureKey: 'gannet_buoyant_launch', badgeText: 'Trapped-Air Rocket Ascent', accent: '#fde047', radiusPx: 78 },
+  // 15. Giant Australian Cuttlefish — The Living Hypnotic Billboard (12)
+  { episode: 'cuttlefish_hypnosis', chapter: 0, minElapsedSec: 1.5, featureKey: 'cuttlefish_spencer_reef', badgeText: 'Upper Spencer Gulf • 14°C', accent: '#34d399', radiusPx: 105 },
+  { episode: 'cuttlefish_hypnosis', chapter: 0, minElapsedSec: 9.5, featureKey: 'cuttlefish_3d_papillae', badgeText: '3D Skin Papillae Flatten!', accent: '#fde047', radiusPx: 74 },
+  { episode: 'cuttlefish_hypnosis', chapter: 0, minElapsedSec: 16.5, featureKey: 'cuttlefish_w_pupil', badgeText: 'Color-Blind W-Shaped Pupil', accent: '#38e8ff', radiusPx: 64 },
+  { episode: 'cuttlefish_hypnosis', chapter: 1, minElapsedSec: 27.5, featureKey: 'cuttlefish_skirt_fin', badgeText: 'Undulating Ribbon-Skirt Hover', accent: '#7dd3fc', radiusPx: 84 },
+  { episode: 'cuttlefish_hypnosis', chapter: 1, minElapsedSec: 34.0, featureKey: 'cuttlefish_passing_cloud', badgeText: '2.5 Hz Passing Cloud Strobe', accent: '#34d399', radiusPx: 88 },
+  { episode: 'cuttlefish_hypnosis', chapter: 1, minElapsedSec: 41.0, featureKey: 'cuttlefish_neural_skin', badgeText: 'Brain-to-Skin Nerve Waves!', xrayOffBadgeText: 'Neural Skin • Press X', accent: '#fde047', radiusPx: 78 },
+  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 50.0, featureKey: 'cuttlefish_arm_crown', badgeText: '8-Arm Crown Flares Open', accent: '#fb923c', radiusPx: 72 },
+  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 56.5, featureKey: 'cuttlefish_bullet_harpoon', badgeText: '25 ms Ballistic Tentacles!', accent: '#fbbf24', radiusPx: 92 },
+  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 65.5, featureKey: 'cuttlefish_cuttlebone_trim', badgeText: 'Cuttlebone Neutral Trim', xrayOffBadgeText: 'Cuttlebone • Press X', accent: '#e2f4ff', radiusPx: 76 },
+  { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 73.5, featureKey: 'cuttlefish_dolphin_ambush', badgeText: 'Bottlenose Dolphin Ambush!', accent: '#94a3b8', radiusPx: 98 },
+  { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 77.2, featureKey: 'cuttlefish_ink_pseudomorph', badgeText: 'Sculpted Ink Decoy & Jet!', accent: '#a78bfa', radiusPx: 88 },
+  { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 86.2, featureKey: 'cuttlefish_instant_vanish', badgeText: 'Vanished Into Rock (< 1 s)', accent: '#34d399', radiusPx: 78 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2317,6 +2352,36 @@ function updateEpisode(
     if (res.underwaterFlightStarted) events.push({ kind: 'sound', sound: 'gannet_underwater_flight' });
     if (res.gulpStarted) events.push({ kind: 'sound', sound: 'swordfish_gulp' });
     if (res.skyLaunchStarted) events.push({ kind: 'sound', sound: 'splash' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'cuttlefish_hypnosis') {
+    const res = stepCuttlefishHypnosisEpisode(ep, dt);
+
+    // Park unused Hero Diver offscreen while keeping depth telemetry aligned to the cuttlefish
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = 0;
+    w.swimFreq = 1.6;
+
+    if (res.passingCloudStarted) events.push({ kind: 'sound', sound: 'cuttlefish_passing_cloud' });
+    if (res.bulletStrikeStarted) {
+      events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+      events.push({ kind: 'sound', sound: 'cuttlefish_harpoon_snap' });
+    }
+    if (res.siphonInkFired) events.push({ kind: 'sound', sound: 'cuttlefish_siphon_jet' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -4946,6 +5011,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return 0;
     case 'gannet_plunge_dive':
       return 10;
+    case 'cuttlefish_hypnosis':
+      return 5;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

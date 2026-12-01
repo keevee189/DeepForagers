@@ -38,6 +38,7 @@ import type {
   BrinePredatorAgent,
   BrinicleState,
   BubbleNetState,
+  CuttlefishHypnosisState,
   DvmState,
   GannetPlungeState,
   HoveredTarget,
@@ -8788,5 +8789,993 @@ function gnDrawBallisticTelemetryCard(
   ctx.fillStyle = hot ? '#fef3c7' : '#cffafe';
   ctx.font = '800 9.5px Nunito, sans-serif';
   ctx.fillText(badgeText, bx + boxW * 0.5, ry + 9.5);
+  ctx.restore();
+}
+
+// ============================================================================
+// Episode 15: Giant Australian Cuttlefish — "The Living Hypnotic Billboard"
+// ============================================================================
+
+const CUTTLEFISH_KELP = Array.from({ length: 14 }, (_, i) => ({
+  xFrac: 0.04 + (i / 13) * 0.92 + Math.sin(i * 4.1) * 0.025,
+  heightFrac: 0.24 + (((i * 37) % 100) / 100) * 0.34,
+  width: 14 + (i % 4) * 5,
+  phase: i * 1.13,
+  hue: 84 + (i % 5) * 8,
+  back: i % 2 === 0,
+}));
+
+const CUTTLEFISH_MOTES = Array.from({ length: 48 }, (_, i) => ({
+  x: ((i * 73.1) % 100) / 100,
+  y: ((i * 41.7) % 100) / 100,
+  r: 1.1 + (i % 3) * 0.75,
+  sp: 0.004 + (i % 5) * 0.0022,
+  ph: i * 0.7,
+}));
+
+function drawCuttlefishKelpLayer(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  backLayer: boolean
+): void {
+  ctx.save();
+  for (const k of CUTTLEFISH_KELP) {
+    if (k.back !== backLayer) continue;
+    const baseX = k.xFrac * w;
+    const baseY = h * 0.84;
+    const kh = k.heightFrac * h;
+    const sway = Math.sin(t * 0.9 + k.phase) * 22;
+    ctx.strokeStyle = backLayer
+      ? `hsla(${k.hue}, 32%, 22%, 0.45)`
+      : `hsla(${k.hue}, 38%, 26%, 0.62)`;
+    ctx.lineWidth = backLayer ? 3 : 4;
+    ctx.beginPath();
+    ctx.moveTo(baseX, baseY);
+    ctx.bezierCurveTo(
+      baseX + sway * 0.4,
+      baseY - kh * 0.35,
+      baseX - sway * 0.3,
+      baseY - kh * 0.7,
+      baseX + sway,
+      baseY - kh
+    );
+    ctx.stroke();
+
+    for (let b = 1; b <= 5; b++) {
+      const f = b / 5;
+      const bx = baseX + sway * f * f;
+      const by = baseY - kh * f;
+      const dir = b % 2 === 0 ? 1 : -1;
+      ctx.fillStyle = backLayer
+        ? `hsla(${k.hue}, 36%, 24%, 0.38)`
+        : `hsla(${k.hue}, 42%, 28%, 0.56)`;
+      ctx.beginPath();
+      ctx.ellipse(
+        bx + dir * k.width * 0.9,
+        by,
+        k.width * 1.1,
+        k.width * 0.36,
+        dir * 0.42 + Math.sin(t + k.phase + b) * 0.14,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawCuttlefishHeartShape(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  fill: string,
+  glow: string
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 2.4);
+  g.addColorStop(0, glow);
+  g.addColorStop(1, 'rgba(255,59,92,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 2.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.85);
+  ctx.bezierCurveTo(-r * 1.25, r * 0.1, -r * 1.15, -r * 1.05, 0, -r * 0.35);
+  ctx.bezierCurveTo(r * 1.15, -r * 1.05, r * 1.25, r * 0.1, 0, r * 0.85);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCuttlefishTelemetryCard(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: CuttlefishHypnosisState,
+  t: number,
+  w: number,
+  h: number
+): void {
+  const boxW = 142;
+  const boxH = 196;
+  const bx = w - boxW - 14;
+  const by = Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 14, 28, 0.80)';
+  ctx.strokeStyle = 'rgba(110, 231, 224, 0.24)';
+  ctx.lineWidth = 1;
+  rctx.roundRect(ctx, bx, by, boxW, boxH, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#38e8ff';
+  ctx.font = '800 9.5px Outfit, Nunito, sans-serif';
+  ctx.fillText('SKIN & BUOYANCY', bx + boxW * 0.5, by + 17);
+
+  // Live miniature Passing Cloud / Camo strip
+  const sx = bx + 11;
+  const sy = by + 25;
+  const sw = boxW - 22;
+  const sh = 34;
+  ctx.save();
+  rctx.roundRect(ctx, sx, sy, sw, sh, 8);
+  ctx.clip();
+  if (ep.camoAmount > 0.5) {
+    ctx.fillStyle = '#47483f';
+    ctx.fillRect(sx, sy, sw, sh);
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(101,163,13,0.45)' : 'rgba(28,25,23,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(sx + ((i * 19) % sw), sy + ((i * 13) % sh), 11, 5, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = '#8b5e3c';
+    ctx.fillRect(sx, sy, sw, sh);
+    const wp = t * 2.5 * Math.PI * 2;
+    for (let pxOff = 0; pxOff < sw; pxOff += 2) {
+      const u = pxOff / sw;
+      const v = Math.sin(u * 12 - wp) * ep.cloudAmp;
+      if (v > 0.05) {
+        ctx.fillStyle = `rgba(15, 10, 8, ${v * 0.9})`;
+        ctx.fillRect(sx + pxOff, sy, 2, sh);
+      } else if (v < -0.45) {
+        ctx.fillStyle = `rgba(34, 211, 238, ${(-v - 0.45) * 1.4})`;
+        ctx.fillRect(sx + pxOff, sy, 2, sh);
+      }
+    }
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 1;
+  rctx.roundRect(ctx, sx, sy, sw, sh, 8);
+  ctx.stroke();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(240, 249, 255, 0.92)';
+  ctx.font = '800 9px Nunito, sans-serif';
+  const waveLbl = ep.cloudHz > 0.1 ? `${ep.cloudHz.toFixed(1)} Hz` : ep.camoAmount > 0.5 ? 'ROCK' : 'IDLE';
+  ctx.fillText(waveLbl, sx + sw - 5, sy + sh - 5);
+
+  // Telemetry rows
+  const papPct = Math.round(ep.papillaeAmount * 100);
+  const rows: ReadonlyArray<[string, string]> = [
+    ['3D Papillae', `${papPct}%`],
+    ['Cuttlebone', `${ep.cuttleboneGasPct}% Gas`],
+    ['Depth', `${ep.depthM.toFixed(1)} m`],
+    ['3 Hearts', `${Math.round(ep.bpm)} bpm`],
+  ];
+  let ry = sy + sh + 18;
+  for (const [label, val] of rows) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#9ec2dc';
+    ctx.font = '700 10px Nunito, sans-serif';
+    ctx.fillText(label, bx + 11, ry);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#f8fbff';
+    ctx.font = '800 11px Nunito, sans-serif';
+    ctx.fillText(val, bx + boxW - 11, ry);
+    ry += 17;
+  }
+
+  // Papillae progress bar
+  const barY = ry - 6;
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  rctx.roundRect(ctx, bx + 11, barY, boxW - 22, 5, 3);
+  ctx.fill();
+  ctx.fillStyle = '#34d399';
+  rctx.roundRect(ctx, bx + 11, barY, Math.max(4, (boxW - 22) * ep.papillaeAmount), 5, 3);
+  ctx.fill();
+
+  // Status badge
+  const isHot = ep.inBulletTime || ep.cloudAmp > 0.35;
+  const isAlert = ep.inkActive && ep.inkAge < 6;
+  const badgeY = barY + 13;
+  ctx.fillStyle = isAlert
+    ? 'rgba(167, 139, 250, 0.24)'
+    : isHot
+      ? 'rgba(251, 191, 36, 0.22)'
+      : 'rgba(56, 232, 255, 0.14)';
+  ctx.strokeStyle = isAlert
+    ? 'rgba(167, 139, 250, 0.74)'
+    : isHot
+      ? 'rgba(251, 191, 36, 0.72)'
+      : 'rgba(56, 232, 255, 0.35)';
+  rctx.roundRect(ctx, bx + 10, badgeY, boxW - 20, 22, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = isAlert ? '#f5f3ff' : isHot ? '#fef3c7' : '#cffafe';
+  ctx.font = '800 9.5px Nunito, sans-serif';
+  ctx.fillText(ep.phaseLabel.toUpperCase(), bx + boxW * 0.5, badgeY + 14);
+
+  ctx.restore();
+}
+
+export function drawCuttlefishHypnosisEpisode(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: CuttlefishHypnosisState,
+  hoveredTarget: HoveredTarget | null,
+  _cameraX: number,
+  _cameraDepth: number,
+  _pxPerMeter: number,
+  time: number,
+  width: number,
+  height: number,
+  xrayAlpha: number
+): void {
+  const storyT = getEpisodeStoryTime(ep);
+  // Drive all continuous living/ambient motion from `state.time` so narrator boundary holds never freeze the ocean
+  const t = Number.isFinite(time) && time > 0 ? time : storyT;
+  const w = width;
+  const h = height;
+  const xa = Math.max(0, Math.min(1, xrayAlpha));
+
+  // 1. Temperate Upper Spencer Gulf Kelp Reef backdrop (14°C austral winter)
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#0f5c6e');
+  bg.addColorStop(0.32, '#09394d');
+  bg.addColorStop(0.72, '#051f30');
+  bg.addColorStop(1, '#03111c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Sunlit caustic shafts
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 7; i++) {
+    const bx = w * (0.08 + i * 0.14) + Math.sin(t * 0.45 + i * 1.7) * 26;
+    const bw = 55 + (i % 3) * 32;
+    const rayGrad = ctx.createLinearGradient(bx, 0, bx - 60, h * 0.85);
+    rayGrad.addColorStop(0, 'rgba(130, 238, 230, 0.14)');
+    rayGrad.addColorStop(0.6, 'rgba(56, 210, 220, 0.04)');
+    rayGrad.addColorStop(1, 'rgba(56, 210, 220, 0)');
+    ctx.fillStyle = rayGrad;
+    ctx.beginPath();
+    ctx.moveTo(bx - bw * 0.4, 0);
+    ctx.lineTo(bx + bw * 0.6, 0);
+    ctx.lineTo(bx + bw * 1.2 - 75, h * 0.88);
+    ctx.lineTo(bx - bw * 0.9 - 75, h * 0.88);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Distant reef ridge
+  ctx.fillStyle = 'rgba(4, 22, 34, 0.72)';
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.74);
+  ctx.quadraticCurveTo(w * 0.22, h * 0.66, w * 0.46, h * 0.73);
+  ctx.quadraticCurveTo(w * 0.72, h * 0.64, w, h * 0.72);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+
+  drawCuttlefishKelpLayer(ctx, w, h, t, true);
+
+  // Sandy seafloor
+  const sandGrad = ctx.createLinearGradient(0, h * 0.75, 0, h);
+  sandGrad.addColorStop(0, '#1e353d');
+  sandGrad.addColorStop(0.35, '#152831');
+  sandGrad.addColorStop(1, '#09151d');
+  ctx.fillStyle = sandGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.77);
+  ctx.quadraticCurveTo(w * 0.35, h * 0.81, w * 0.68, h * 0.785);
+  ctx.quadraticCurveTo(w * 0.86, h * 0.77, w, h * 0.8);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Left limestone reef ledge (camouflage rock home)
+  const rx = w * 0.255;
+  const ry = h * 0.77;
+  const rockGrad = ctx.createLinearGradient(rx - 140, ry - 55, rx + 140, ry + 70);
+  rockGrad.addColorStop(0, '#4d4a44');
+  rockGrad.addColorStop(0.45, '#3b3c36');
+  rockGrad.addColorStop(1, '#1d2426');
+  ctx.fillStyle = rockGrad;
+  ctx.beginPath();
+  ctx.moveTo(rx - w * 0.26, h);
+  ctx.lineTo(rx - w * 0.26, ry + 8);
+  ctx.quadraticCurveTo(rx - 95, ry - 42, rx + 15, ry - 34);
+  ctx.quadraticCurveTo(rx + 115, ry - 26, rx + 155, ry + 18);
+  ctx.quadraticCurveTo(rx + 185, ry + 48, rx + 200, h);
+  ctx.closePath();
+  ctx.fill();
+
+  for (let i = 0; i < 9; i++) {
+    const mx = rx - 105 + i * 28;
+    const my = ry - 20 + Math.sin(i * 1.9) * 14;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(101, 163, 13, 0.24)' : 'rgba(120, 113, 108, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(mx, my, 18 + (i % 3) * 8, 7 + (i % 2) * 4, (i - 4) * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Drifting plankton motes
+  ctx.save();
+  for (const m of CUTTLEFISH_MOTES) {
+    const mx = ((m.x + t * m.sp) % 1) * w;
+    const my = m.y * h * 0.82 + Math.sin(t * 0.9 + m.ph) * 6;
+    ctx.fillStyle = 'rgba(186, 240, 245, 0.22)';
+    ctx.beginPath();
+    ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // 2. Sculpted Ink Pseudomorph Decoy (Ch 4)
+  if (ep.inkActive && ep.inkAlpha > 0.01) {
+    const ix = ep.inkX * w;
+    const iy = ep.inkY * h;
+    const inkL = Math.min(w, h) * 0.27;
+    const spread = 1 + Math.min(ep.inkAge, 14) * 0.085;
+    const hoveredInk =
+      hoveredTarget?.kind === 'episode_feature' &&
+      hoveredTarget.featureId === 'cuttlefish_ink_decoy';
+
+    ctx.save();
+    ctx.translate(ix, iy);
+    ctx.globalAlpha = ep.inkAlpha;
+    for (let i = 0; i < 7; i++) {
+      const ang = (i / 7) * Math.PI * 2 + t * 0.2;
+      const ox = (i - 3) * inkL * 0.085 * spread + Math.cos(ang) * 5 * spread;
+      const oy = Math.sin(ang) * 7 * spread;
+      const rxI = inkL * (0.16 + (i === 3 ? 0.08 : 0)) * spread;
+      const ryI = inkL * (0.1 + (i % 2) * 0.03) * spread;
+      const ig = ctx.createRadialGradient(ox, oy, 2, ox, oy, rxI);
+      ig.addColorStop(0, 'rgba(6, 8, 16, 0.94)');
+      ig.addColorStop(0.62, 'rgba(18, 16, 36, 0.72)');
+      ig.addColorStop(1, 'rgba(30, 24, 58, 0)');
+      ctx.fillStyle = ig;
+      ctx.beginPath();
+      ctx.ellipse(ox, oy, rxI, ryI, 0.1 * (i - 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = hoveredInk ? 'rgba(196, 181, 253, 0.78)' : 'rgba(167, 139, 250, 0.28)';
+    ctx.lineWidth = hoveredInk ? 2.4 : 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-inkL * 0.28, 0);
+    ctx.quadraticCurveTo(-inkL * 0.1, -inkL * 0.14 * spread, inkL * 0.22 * spread, -inkL * 0.03);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. Blue Swimmer Crab (Portunus armatus)
+  if (ep.crabX >= 0) {
+    const crx = ep.crabX * w;
+    const cry = ep.crabY * h;
+    const cs = Math.min(w, h) * 0.042;
+    ctx.save();
+    ctx.translate(crx, cry);
+
+    if (ep.crabFrozen > 0.15 && !ep.crabHeld) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+      ctx.strokeStyle = `rgba(56, 232, 255, ${0.42 * ep.crabFrozen * (0.6 + 0.4 * pulse)})`;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, -cs * 0.1, cs * (1.35 + pulse * 0.15), cs * 0.85, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const wigg = ep.crabFrozen > 0.8 ? 0 : Math.sin(ep.crabLegPhase + i * 1.3 + side) * 0.22;
+        const lx = side * cs * (0.45 + i * 0.14);
+        const ly = cs * (0.05 + i * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(side * cs * 0.35, ly * 0.5);
+        ctx.lineTo(lx * 1.25, ly - cs * 0.12 + wigg * cs);
+        ctx.lineTo(lx * 1.48, ly + cs * 0.36 + wigg * cs * 0.5);
+        ctx.stroke();
+      }
+    }
+
+    const cGrad = ctx.createRadialGradient(-cs * 0.15, -cs * 0.2, cs * 0.1, 0, 0, cs);
+    cGrad.addColorStop(0, '#60a5fa');
+    cGrad.addColorStop(0.55, '#1d4ed8');
+    cGrad.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = cGrad;
+    ctx.beginPath();
+    ctx.moveTo(-cs * 0.95, 0);
+    ctx.quadraticCurveTo(-cs * 0.55, -cs * 0.52, 0, -cs * 0.48);
+    ctx.quadraticCurveTo(cs * 0.55, -cs * 0.52, cs * 0.95, 0);
+    ctx.quadraticCurveTo(cs * 0.45, cs * 0.38, 0, cs * 0.36);
+    ctx.quadraticCurveTo(-cs * 0.45, cs * 0.38, -cs * 0.95, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(-cs * 0.26, -cs * 0.12, cs * 0.18, cs * 0.08, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(cs * 0.24, -cs * 0.1, cs * 0.16, cs * 0.07, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (const side of [-1, 1]) {
+      const lift = ep.crabFrozen > 0.5 ? -0.18 : Math.sin(t * 3 + side) * 0.12;
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(side * cs * 0.42, -cs * 0.18);
+      ctx.quadraticCurveTo(
+        side * cs * 0.95,
+        -cs * 0.55 + lift * cs,
+        side * cs * 0.68,
+        -cs * 0.78 + lift * cs
+      );
+      ctx.stroke();
+      ctx.fillStyle = '#93c5fd';
+      ctx.beginPath();
+      ctx.ellipse(side * cs * 0.62, -cs * 0.8 + lift * cs, cs * 0.2, cs * 0.09, side * -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(side * cs * 0.22, -cs * 0.44, cs * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(side * cs * 0.22 - 1, -cs * 0.46, cs * 0.03, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 4. Giant Australian Cuttlefish Hero + 5-Layer Invertebrate X-Ray
+  const cx = ep.cx * w;
+  const cy = ep.cy * h;
+  const L = Math.min(w, h) * 0.32;
+  const px = 1 / L;
+
+  // Siphon jet burst vortex in Ch 4
+  if (ep.jetBurst > 0.05) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ep.pitchRad);
+    for (let i = 0; i < 6; i++) {
+      const d = (i * 0.14 + ((t * 2.2) % 0.14)) * L;
+      ctx.strokeStyle = `rgba(186, 244, 255, ${0.42 * ep.jetBurst * (1 - i / 6)})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(L * 0.24 + d, L * 0.14 + i * 2, L * (0.03 + i * 0.016), -0.8, 0.8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  const toScreen = (lx: number, ly: number): { x: number; y: number } => {
+    const cos = Math.cos(ep.pitchRad);
+    const sin = Math.sin(ep.pitchRad);
+    return {
+      x: cx + (lx * cos - ly * sin) * L,
+      y: cy + (lx * sin + ly * cos) * L,
+    };
+  };
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(ep.pitchRad);
+  ctx.scale(L, L);
+
+  const traceMantlePath = (includePapillae: boolean): void => {
+    ctx.beginPath();
+    ctx.moveTo(-0.48, 0.0);
+    const pts = 18;
+    for (let i = 1; i <= pts; i++) {
+      const u = i / pts;
+      const x = -0.48 + (0.22 - -0.48) * u;
+      const arch = Math.sin(u * Math.PI) * 0.205;
+      const bump =
+        includePapillae && ep.papillaeAmount > 0.04
+          ? Math.pow(Math.max(0, Math.sin(u * Math.PI * 7.5)), 2) * 0.036 * ep.papillaeAmount
+          : 0;
+      ctx.lineTo(x, -arch - bump);
+    }
+    ctx.quadraticCurveTo(0.3, -0.14, 0.34, -0.07);
+    ctx.lineTo(0.36, 0.08);
+    ctx.quadraticCurveTo(0.24, 0.17, 0.0, 0.185);
+    ctx.quadraticCurveTo(-0.3, 0.18, -0.48, 0.0);
+    ctx.closePath();
+  };
+
+  // Continuous undulating ribbon skirt fin
+  ctx.save();
+  ctx.globalAlpha = 1 - xa * 0.55;
+  const finPhase = t * 5.2 * ep.skirtDir;
+  ctx.beginPath();
+  for (let i = 0; i <= 28; i++) {
+    const u = i / 28;
+    const x = -0.5 + 0.68 * u;
+    const baseTop = -Math.sin(u * Math.PI) * 0.2;
+    const wave = Math.sin(u * 14 - finPhase) * 0.038 * (1 - ep.camoAmount * 0.72);
+    if (i === 0) ctx.moveTo(x, baseTop - 0.025 + wave);
+    else ctx.lineTo(x, baseTop - 0.048 + wave);
+  }
+  for (let i = 28; i >= 0; i--) {
+    const u = i / 28;
+    const x = -0.5 + 0.68 * u;
+    const baseBot = Math.sin(u * Math.PI) * 0.18;
+    const wave = Math.sin(u * 14 - finPhase + 1.1) * 0.036 * (1 - ep.camoAmount * 0.72);
+    ctx.lineTo(x, baseBot + 0.042 + wave);
+  }
+  ctx.closePath();
+  const finGrad = ctx.createLinearGradient(-0.5, -0.25, 0.2, 0.24);
+  finGrad.addColorStop(0, ep.camoAmount > 0.5 ? 'rgba(92, 95, 76, 0.65)' : 'rgba(56, 214, 218, 0.45)');
+  finGrad.addColorStop(0.5, ep.camoAmount > 0.5 ? 'rgba(115, 110, 88, 0.52)' : 'rgba(198, 178, 146, 0.58)');
+  finGrad.addColorStop(1, 'rgba(34, 211, 238, 0.36)');
+  ctx.fillStyle = finGrad;
+  ctx.fill();
+  ctx.strokeStyle =
+    ep.cloudAmp > 0.2
+      ? `rgba(52, 211, 153, ${0.45 + 0.35 * ep.cloudAmp})`
+      : 'rgba(226, 244, 255, 0.34)';
+  ctx.lineWidth = 1.6 * px;
+  ctx.stroke();
+  ctx.restore();
+
+  // Ballistic feeding tentacles (0.18x bullet-time in Ch 3)
+  if (ep.tentacleExt > 0.01 && ep.crabX >= 0) {
+    const dxC = ep.crabX * w - cx;
+    const dyC = ep.crabY * h - cy;
+    const crabLocalX = (dxC * Math.cos(-ep.pitchRad) - dyC * Math.sin(-ep.pitchRad)) / L;
+    const crabLocalY = (dxC * Math.sin(-ep.pitchRad) + dyC * Math.cos(-ep.pitchRad)) / L;
+    for (const side of [-1, 1]) {
+      const sxT = 0.3;
+      const syT = side * 0.028;
+      const tx = sxT + 0.06 + (crabLocalX - 0.02 - (sxT + 0.06)) * ep.tentacleExt;
+      const ty = syT + (crabLocalY + side * 0.032 - syT) * ep.tentacleExt;
+      const midX = (sxT + tx) * 0.5;
+      const midY = (syT + ty) * 0.5 + side * 0.025 * (1 - ep.tentacleExt);
+
+      ctx.strokeStyle = 'rgba(248, 236, 216, 0.92)';
+      ctx.lineWidth = 5.5 * px;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sxT, syT);
+      ctx.quadraticCurveTo(midX, midY, tx, ty);
+      ctx.stroke();
+
+      if (ep.inBulletTime) {
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.48)';
+        ctx.lineWidth = 2.0 * px;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#fde6d2';
+      ctx.beginPath();
+      ctx.ellipse(tx, ty, 0.046, 0.022, Math.atan2(ty - midY, tx - midX), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fb923c';
+      for (let sc = -1; sc <= 1; sc++) {
+        ctx.beginPath();
+        ctx.arc(tx + sc * 0.014, ty - side * 0.008, 0.006, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Eight articulated outer arms
+  ctx.save();
+  ctx.globalAlpha = 1 - xa * 0.68;
+  const armAngles = [-0.42, -0.26, -0.12, -0.02, 0.06, 0.16, 0.28, 0.42];
+  for (let i = 0; i < armAngles.length; i++) {
+    const baseA = armAngles[i]!;
+    const spread = baseA * (0.42 + ep.armFlare * 1.45);
+    const wave = Math.sin(t * 2.8 + i * 0.7) * 0.03 * (1 - ep.camoAmount * 0.8);
+    const len = 0.24 - Math.abs(baseA) * 0.12;
+    const ax = 0.33;
+    const ay = baseA * 0.13;
+    const ex = ax + Math.cos(spread + wave) * len;
+    const ey = ay + Math.sin(spread + wave) * len;
+
+    ctx.strokeStyle = ep.camoAmount > 0.5 ? '#5c584e' : i % 2 === 0 ? '#a87e58' : '#7c5334';
+    ctx.lineWidth = (9 - Math.abs(baseA) * 6) * px;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo((ax + ex) * 0.55, (ay + ey) * 0.5 + wave * 0.5, ex, ey);
+    ctx.stroke();
+
+    if (ep.cloudAmp > 0.1) {
+      const band = 0.5 + 0.5 * Math.sin(t * ep.cloudHz * Math.PI * 2 - 4.2);
+      ctx.strokeStyle = `rgba(52, 211, 153, ${0.45 * ep.cloudAmp * band})`;
+      ctx.lineWidth = 3 * px;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Natural exterior mantle + 3D camo + traveling Passing Cloud shader
+  ctx.save();
+  ctx.globalAlpha = 1 - xa * 0.74;
+  traceMantlePath(true);
+
+  const mGrad = ctx.createLinearGradient(0, -0.22, 0, 0.2);
+  if (ep.camoAmount > 0.5) {
+    mGrad.addColorStop(0, '#5a594e');
+    mGrad.addColorStop(0.55, '#47483f');
+    mGrad.addColorStop(1, '#313633');
+  } else {
+    mGrad.addColorStop(0, '#c8b496');
+    mGrad.addColorStop(0.52, '#8b5e3c');
+    mGrad.addColorStop(1, '#d8ccb8');
+  }
+  ctx.fillStyle = mGrad;
+  ctx.fill();
+
+  ctx.save();
+  ctx.clip();
+
+  if (ep.camoAmount > 0.04) {
+    ctx.globalAlpha = (1 - xa * 0.74) * ep.camoAmount;
+    for (let i = 0; i < 16; i++) {
+      const pxM = -0.42 + (i % 8) * 0.105;
+      const pyM = -0.14 + Math.floor(i / 8) * 0.16 + Math.sin(i * 2.3) * 0.04;
+      ctx.fillStyle =
+        i % 3 === 0
+          ? 'rgba(101, 163, 13, 0.52)'
+          : i % 3 === 1
+            ? 'rgba(40, 38, 34, 0.55)'
+            : 'rgba(168, 162, 150, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(pxM, pyM, 0.075, 0.042, i * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (ep.cloudAmp > 0.02) {
+    const wavePhase = t * 2.5 * Math.PI * 2;
+    const slices = 38;
+    for (let s = 0; s < slices; s++) {
+      const u = s / slices;
+      const sxS = -0.5 + 0.88 * u;
+      const swS = 0.88 / slices + 0.004;
+      const val = Math.sin(u * 13.5 - wavePhase);
+      if (val > 0.05) {
+        const darkA = Math.pow(val, 1.35) * 0.88 * ep.cloudAmp * (1 - xa * 0.74);
+        ctx.fillStyle = `rgba(18, 12, 10, ${darkA})`;
+        ctx.fillRect(sxS, -0.25, swS, 0.5);
+      } else if (val < -0.55) {
+        const iridA = Math.pow((-val - 0.55) / 0.45, 1.2) * 0.78 * ep.cloudAmp * (1 - xa * 0.74);
+        ctx.fillStyle =
+          s % 2 === 0
+            ? `rgba(34, 211, 238, ${iridA})`
+            : `rgba(52, 211, 153, ${iridA})`;
+        ctx.fillRect(sxS, -0.25, swS, 0.5);
+      }
+    }
+  }
+  ctx.restore();
+
+  // Iconic W-shaped horizontal pupil
+  const ex = 0.255;
+  const ey = -0.042;
+  ctx.fillStyle = ep.camoAmount > 0.6 ? '#6b6758' : '#d9a441';
+  ctx.beginPath();
+  ctx.ellipse(ex, ey, 0.046, 0.036, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(254, 243, 199, 0.72)';
+  ctx.lineWidth = 1.4 * px;
+  ctx.stroke();
+
+  ctx.strokeStyle = '#050811';
+  ctx.lineWidth = 3.2 * px;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(ex - 0.028, ey - 0.008);
+  ctx.lineTo(ex - 0.014, ey + 0.01);
+  ctx.lineTo(ex, ey - 0.006);
+  ctx.lineTo(ex + 0.014, ey + 0.01);
+  ctx.lineTo(ex + 0.028, ey - 0.008);
+  ctx.stroke();
+
+  // Subtle hover outline on clickable cuttlefish body
+  const hoveredBody =
+    hoveredTarget?.kind === 'episode_feature' &&
+    (hoveredTarget.featureId === 'cuttlefish_skin' ||
+      hoveredTarget.featureId === 'cuttlefish_cuttlebone' ||
+      hoveredTarget.featureId === 'cuttlefish_tentacles');
+  if (hoveredBody && xa < 0.25) {
+    traceMantlePath(false);
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.58)';
+    ctx.lineWidth = 2.0 * px;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 5-Layer Invertebrate Radiographic X-Ray (x-ray-spec.md compliant)
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = xa;
+
+    // Layer 1: Translucent cyan glass shell + bright cyan rim
+    traceMantlePath(false);
+    ctx.fillStyle = 'rgba(72, 134, 168, 0.24)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.80)';
+    ctx.lineWidth = 2.0 * px;
+    ctx.stroke();
+
+    // Layer 3: Chambered Aragonite Cuttlebone
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-0.41, -0.02);
+    ctx.quadraticCurveTo(-0.14, -0.185, 0.14, -0.12);
+    ctx.quadraticCurveTo(0.16, -0.055, 0.09, -0.045);
+    ctx.quadraticCurveTo(-0.14, -0.095, -0.41, -0.02);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(226, 244, 255, 0.24)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.82)';
+    ctx.lineWidth = 1.8 * px;
+    ctx.stroke();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.45)';
+    ctx.lineWidth = 1.0 * px;
+    for (let ch = -0.38; ch <= 0.13; ch += 0.028) {
+      ctx.beginPath();
+      ctx.moveTo(ch, -0.2);
+      ctx.lineTo(ch + 0.012, -0.02);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
+    ctx.fillRect(-0.42, -0.068, 0.58, 0.05);
+    ctx.restore();
+
+    // Chitinous Parrot Beak
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(0.3, -0.015);
+    ctx.quadraticCurveTo(0.355, -0.01, 0.345, 0.02);
+    ctx.quadraticCurveTo(0.315, 0.028, 0.295, 0.01);
+    ctx.closePath();
+    ctx.fill();
+
+    // Layer 4A: Donut Brain + Live Brain-to-Skin Nerve Grid
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.86)';
+    ctx.beginPath();
+    ctx.ellipse(0.22, -0.02, 0.036, 0.026, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const nervePulse = ep.cloudAmp > 0.05 ? 0.5 + 0.5 * Math.sin(t * 2.5 * Math.PI * 2) : 0.25;
+    ctx.strokeStyle = `rgba(253, 224, 71, ${0.35 + 0.55 * nervePulse})`;
+    ctx.lineWidth = 1.3 * px;
+    for (let n = 0; n < 4; n++) {
+      const ny = -0.13 + n * 0.055;
+      ctx.beginPath();
+      ctx.moveTo(0.19, -0.02);
+      ctx.quadraticCurveTo(0.0, ny - 0.03, -0.34 + n * 0.04, ny);
+      ctx.stroke();
+    }
+
+    // Layer 4B: Icy-Blue Copper Hemocyanin Vessels + Paired Gills
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.84)';
+    ctx.lineWidth = 2.0 * px;
+    ctx.beginPath();
+    ctx.moveTo(-0.08, 0.04);
+    ctx.lineTo(0.2, -0.02);
+    ctx.moveTo(-0.08, 0.04);
+    ctx.lineTo(-0.34, 0.02);
+    ctx.stroke();
+
+    for (const gy of [-0.015, 0.095]) {
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+      ctx.lineWidth = 1.4 * px;
+      ctx.beginPath();
+      ctx.ellipse(-0.01, gy, 0.055, 0.018, gy < 0 ? -0.15 : 0.15, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Layer 4C: Three Beating Hearts (1 Systemic + 2 Branchial)
+    const beat = 1 + 0.16 * Math.pow(Math.max(0, Math.sin(t * (ep.bpm / 60) * Math.PI * 2)), 4);
+    drawCuttlefishHeartShape(ctx, -0.09, 0.042, 0.032 * beat, '#ff3b5c', 'rgba(255, 59, 92, 0.55)');
+    drawCuttlefishHeartShape(ctx, -0.03, 0.005, 0.018 * beat, '#38bdf8', 'rgba(56, 189, 248, 0.45)');
+    drawCuttlefishHeartShape(ctx, -0.03, 0.085, 0.018 * beat, '#38bdf8', 'rgba(56, 189, 248, 0.45)');
+
+    // Layer 4D: Coiled Ballistic Tentacles in Cheek Pouches
+    if (ep.tentacleExt < 0.85) {
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - ep.tentacleExt) * 0.85})`;
+      ctx.lineWidth = 1.8 * px;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 3.5; a += 0.3) {
+        const r = 0.008 + a * 0.0032;
+        const sxC = 0.25 + Math.cos(a) * r;
+        const syC = 0.065 + Math.sin(a) * r;
+        if (a === 0) ctx.moveTo(sxC, syC);
+        else ctx.lineTo(sxC, syC);
+      }
+      ctx.stroke();
+    }
+
+    // Layer 4E: Ink Sac & Stomach
+    ctx.fillStyle = `rgba(167, 139, 250, ${0.25 + 0.65 * ep.inkSacFill})`;
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.85)';
+    ctx.lineWidth = 1.3 * px;
+    ctx.beginPath();
+    ctx.ellipse(-0.18, 0.115, 0.044 * (0.5 + 0.5 * ep.inkSacFill), 0.024, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (ep.stomachFill > 0.05) {
+      ctx.fillStyle = `rgba(74, 222, 128, ${0.55 * ep.stomachFill})`;
+      ctx.beginPath();
+      ctx.ellipse(-0.24, 0.04, 0.042 * ep.stomachFill, 0.026 * ep.stomachFill, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore(); // end cuttlefish transform
+
+  // 5. Spencer Gulf Bottlenose Dolphin Ambush (Ch 4)
+  if (ep.dolphinActive) {
+    const dxD = ep.dolphinX * w;
+    const dyD = ep.dolphinY * h;
+    const dL = Math.min(w, h) * 0.34;
+    const tailBeat = Math.sin(t * 7.5) * 0.12;
+    ctx.save();
+    ctx.translate(dxD, dyD);
+    ctx.rotate(ep.dolphinAngle);
+    ctx.scale(1, -1);
+
+    const dg = ctx.createLinearGradient(0, -dL * 0.16, 0, dL * 0.16);
+    dg.addColorStop(0, '#1e293b');
+    dg.addColorStop(0.55, '#475569');
+    dg.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.moveTo(dL * 0.5, 0);
+    ctx.quadraticCurveTo(dL * 0.38, -dL * 0.05, dL * 0.28, -dL * 0.12);
+    ctx.quadraticCurveTo(0, -dL * 0.19, -dL * 0.36, -dL * 0.05 + tailBeat * dL * 0.4);
+    ctx.lineTo(-dL * 0.52, -dL * 0.15 + tailBeat * dL);
+    ctx.quadraticCurveTo(-dL * 0.45, tailBeat * dL * 0.5, -dL * 0.52, dL * 0.13 + tailBeat * dL);
+    ctx.lineTo(-dL * 0.36, dL * 0.04 + tailBeat * dL * 0.4);
+    ctx.quadraticCurveTo(0, dL * 0.15, dL * 0.3, dL * 0.08);
+    ctx.quadraticCurveTo(dL * 0.42, dL * 0.05, dL * 0.5, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(dL * 0.05, -dL * 0.14);
+    ctx.quadraticCurveTo(-dL * 0.05, -dL * 0.31, -dL * 0.13, -dL * 0.28);
+    ctx.quadraticCurveTo(-dL * 0.08, -dL * 0.19, -dL * 0.1, -dL * 0.13);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(dL * 0.14, dL * 0.08);
+    ctx.quadraticCurveTo(dL * 0.04, dL * 0.25, -dL * 0.06, dL * 0.21);
+    ctx.quadraticCurveTo(dL * 0.02, dL * 0.12, dL * 0.04, dL * 0.09);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#020617';
+    ctx.beginPath();
+    ctx.arc(dL * 0.29, -dL * 0.02, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Foreground kelp silhouettes
+  drawCuttlefishKelpLayer(ctx, w, h, t, false);
+
+  // Layer 5: Museum-diagram X-Ray Organ Pills (rightMargin = 166 px clears Tier 4 card)
+  if (xa > 0.08) {
+    const pills: XrayOrganPillInput[] = [
+      {
+        organ: toScreen(-0.12, -0.11),
+        slot: toScreen(-0.22, -0.34),
+        color: '#e2f4ff',
+        text: `Cuttlebone • ${ep.cuttleboneGasPct}% Gas`,
+      },
+      {
+        organ: toScreen(0.12, -0.05),
+        slot: toScreen(0.26, -0.34),
+        color: '#fde047',
+        text: ep.cloudAmp > 0.1 ? 'Brain -> Skin Nerves • 2.5 Hz' : 'Donut Brain & Nerve Grid',
+      },
+      {
+        organ: toScreen(-0.08, 0.042),
+        slot: toScreen(-0.26, 0.34),
+        color: '#ff5c7c',
+        text: `3 Hearts • ${Math.round(ep.bpm)} bpm (Blue Blood)`,
+      },
+      {
+        organ: toScreen(0.25, 0.065),
+        slot: toScreen(0.32, 0.32),
+        color: '#38bdf8',
+        text: ep.tentacleExt > 0.2 ? 'Ballistic Tentacles • 25 ms' : 'Coiled Cheek-Pouch Tentacles',
+      },
+      {
+        organ: toScreen(-0.18, 0.115),
+        slot: toScreen(-0.02, 0.38),
+        color: '#a78bfa',
+        text: ep.inkSacFill < 0.5 ? 'Ink Sac • Decoy Fired!' : 'Ink Sac • Pseudomorph Ready',
+      },
+    ];
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { rightMargin: 166 });
+  }
+
+  // Tier 3 Transient Kinetic Story-Beat Badges
+  if (ep.inBulletTime) {
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, 108, '0.18× BULLET-TIME • 25 ms STRIKE', '#fbbf24', w, h);
+  } else if (ep.crabFrozen > 0.8 && storyT >= 34 && storyT < 44 && ep.crabX >= 0) {
+    drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, ep.crabY * h - 54, 'CRAB HYPNOTIZED', '#38e8ff', w, h);
+  } else if (ep.inkActive && ep.inkAge < 4.2) {
+    drawCuttlefishKineticBadge(ctx, rctx, ep.inkX * w, ep.inkY * h - 58, 'INK PSEUDOMORPH DECOY', '#a78bfa', w, h);
+  }
+
+  // Tier 4 Persistent Right-Edge Skin & Buoyancy Telemetry Card
+  drawCuttlefishTelemetryCard(ctx, rctx, ep, t, w, h);
+}
+
+function drawCuttlefishKineticBadge(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  x: number,
+  y: number,
+  text: string,
+  color: string,
+  w: number,
+  h: number
+): void {
+  ctx.save();
+  ctx.font = '800 11.5px Nunito, sans-serif';
+  const tw = ctx.measureText(text).width;
+  const bw = tw + 18;
+  const bh = 22;
+  const bx = Math.max(bw / 2 + 14, Math.min(w - 176 - bw / 2, x));
+  const by = Math.max(96, Math.min(h - 138, y));
+  ctx.fillStyle = 'rgba(4, 12, 26, 0.86)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  rctx.roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 11);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx, by + 0.5);
   ctx.restore();
 }

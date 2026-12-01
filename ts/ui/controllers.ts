@@ -540,7 +540,9 @@ export class HudController {
                               ? 'Warm-Eye Physics'
                               : ep.kind === 'gannet_plunge_dive'
                                 ? 'Ballistic Entry'
-                                : 'Vent Physics';
+                                : ep.kind === 'cuttlefish_hypnosis'
+                                  ? 'Neural Skin'
+                                  : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -566,6 +568,8 @@ export class HudController {
                               ? `${ep.phaseLabel} • Eye ${ep.eyeTempC.toFixed(1)}°C • Water ${ep.waterTempC.toFixed(1)}°C`
                               : ep.kind === 'gannet_plunge_dive'
                                 ? `${ep.phaseLabel} • ${Math.round(ep.speedKmh)} km/h • ${ep.gForce.toFixed(1)} g`
+                                : ep.kind === 'cuttlefish_hypnosis'
+                                  ? `${ep.phaseLabel} • Papillae ${Math.round(ep.papillaeAmount * 100)}% • ${ep.cuttleboneGasPct}% Gas`
                             : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);

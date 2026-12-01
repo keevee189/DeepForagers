@@ -42,12 +42,15 @@ import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
   computeGannetPlungeKinematics,
   createGannetPlungeState,
+  computeCuttlefishHypnosisKinematics,
+  createCuttlefishHypnosisState,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
   getEpisodeTelemetry,
   resolveEpisodeFeatureWorldPos,
   resolveReplayMode,
   stepGannetPlungeEpisode,
+  stepCuttlefishHypnosisEpisode,
 } from '../ts/episodes.js';
 import {
   ATLAS_CLUSTERS,
@@ -1799,7 +1802,7 @@ describe('Rare Ocean Episodes — Brinicle & Hydrothermal Physics', () => {
   it('computes clamped 0..100% episode progress and ordered chapter ticks across all episodes', () => {
     const cases = [
       { create: createBrinicleEpisodeState(500, 85), expectedTicks: [21.95, 53.66, 75.61] },
-      { create: createHydrothermalEpisodeState(900, 2400), expectedTicks: [19.05, 45.24, 76.19] },
+      { create: createHydrothermalEpisodeState(900, 2400), expectedTicks: [21.84, 47.13, 77.01] },
       { create: createWhaleFallEpisodeState(600, 2200), expectedTicks: [25, 50, 75] },
       { create: createDvmEpisodeState(640), expectedTicks: [22, 50, 78] },
       // Bubble Net and Orca chapters are stretched to fit their narration (EPISODE_STORY_CLOCKS)
@@ -3960,7 +3963,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 156 Rare Episode feature anchors', () => {
+  it('resolves finite visible world coordinates for all 168 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -3980,10 +3983,10 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 156);
+    assert.equal(totalKeys, 168);
   });
 
-  it('triggers chapter-synced spotlights across all 13 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 14 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -3998,6 +4001,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'iguana_cold_dive',
       'swordfish_bullet_time',
       'gannet_plunge_dive',
+      'cuttlefish_hypnosis',
     ];
 
     for (const epId of episodeIds) {
@@ -4607,14 +4611,14 @@ describe('Rare Episode 11 — Blue Whale: The Biggest Gulp on Earth', () => {
     assert.ok(d7 > 9 && d7 < 10, `Expected ~9.4 m coast, got ${d7}`);
 
     const ep = createBlueWhaleGulpState(720);
-    for (let i = 0; i < 440; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // t = 44 s
+    for (let i = 0; i < 490; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // story t = 44 s (real 49 s)
     assert.ok(Math.abs(ep.sweepEndX - ep.sweepStartX) < 0.5, 'No sweep before engulfment');
     assert.ok(ep.bowWave > 0.5, 'Bow wave ahead of the fast, open mouth');
     assert.ok(ep.apertureBottomDepthM > ep.apertureTopDepthM + 10, 'Wide-open aperture spans >10 m of depth');
-    for (let i = 0; i < 100; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // t = 54 s
+    for (let i = 0; i < 100; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // story t = 54 s (real 59 s)
     const swept = ep.sweepEndX - ep.sweepStartX;
     assert.ok(swept > ep.bodyLengthPx * 0.4, 'Mouth overtakes ~0.44 body lengths of swarm');
-    for (let i = 0; i < 200; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // t = 74 s
+    for (let i = 0; i < 200; i++) stepBlueWhaleGulpEpisode(ep, 0.1); // story t = 74 s (real 79 s)
     assert.equal(ep.sweepEndX - ep.sweepStartX, swept, 'Sweep is frozen once the jaw closes');
     assert.equal(ep.bowWave, 0);
   });
@@ -4623,7 +4627,7 @@ describe('Rare Episode 11 — Blue Whale: The Biggest Gulp on Earth', () => {
     const ep = createBlueWhaleGulpState(720);
     assert.equal(EPISODE_CATALOG.blue_whale_gulp.id, 'blue_whale_gulp');
     assert.equal(EPISODE_CATALOG.blue_whale_gulp.location.lat, 34.1);
-    assert.deepEqual(EPISODE_CATALOG.blue_whale_gulp.chapterBoundariesSec, [22, 44, 70]);
+    assert.deepEqual(EPISODE_CATALOG.blue_whale_gulp.chapterBoundariesSec, [24, 49, 75]);
     assert.ok(getEpisodeFeatureFact('blue_whale_gulp', 'bluewhale_pouch').name.includes('Pouch'));
     assert.ok(getEpisodeFeatureFact('blue_whale_gulp', 'bluewhale_heart').desc.includes('2 beats'));
     assert.equal(getEpisodeHazard(ep), null);
@@ -4641,7 +4645,7 @@ describe('Rare Episode 11 — Blue Whale: The Biggest Gulp on Earth', () => {
     let maxBpm = 0;
     let prev = { x: ep.whaleX, depth: ep.whaleDepthM, pitch: ep.pitchRad };
 
-    for (let i = 0; i < 970; i++) {
+    for (let i = 0; i < 1020; i++) {
       const res = stepBlueWhaleGulpEpisode(ep, 0.1);
       if (res.chapterChanged) chapters.push(res.chapter);
       if (res.lungeWhooshEvent) whoosh++;
@@ -4649,7 +4653,7 @@ describe('Rare Episode 11 — Blue Whale: The Biggest Gulp on Earth', () => {
       if (res.spoutEvent) spout++;
       if (res.heartbeatEvent) beats++;
       maxSpeed = Math.max(maxSpeed, ep.speedMps);
-      if (ep.elapsed > 50 && ep.elapsed < 54) minLungeSpeed = Math.min(minLungeSpeed, ep.speedMps);
+      if (ep.elapsed > 55 && ep.elapsed < 59) minLungeSpeed = Math.min(minLungeSpeed, ep.speedMps);
       maxPouch = Math.max(maxPouch, ep.pouchInflation);
       maxGape = Math.max(maxGape, ep.gape);
       minBpm = Math.min(minBpm, ep.heartBpm);
@@ -4661,9 +4665,9 @@ describe('Rare Episode 11 — Blue Whale: The Biggest Gulp on Earth', () => {
       assert.ok(Math.abs(ep.pitchRad - prev.pitch) < 0.05, `pitch jumped at t=${ep.elapsed.toFixed(1)}`);
       prev = { x: ep.whaleX, depth: ep.whaleDepthM, pitch: ep.pitchRad };
 
-      if (Math.abs(ep.elapsed - 60) < 0.05) {
-        assert.ok(ep.filterProgress > 0.2 && ep.filterProgress < 1, 'Baleen filtering mid-way at 60 s');
-        assert.ok(ep.engulfedWaterT >= 80, 'Full gulp recorded by 60 s');
+      if (Math.abs(ep.elapsed - 65) < 0.05) {
+        assert.ok(ep.filterProgress > 0.2 && ep.filterProgress < 1, 'Baleen filtering mid-way at 65 s');
+        assert.ok(ep.engulfedWaterT >= 80, 'Full gulp recorded by 65 s');
       }
     }
 
@@ -5086,7 +5090,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 13);
+    assert.equal(episodeEntries.length, 14);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5332,7 +5336,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 18);
+    assert.equal(allPins.length, 19);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5342,8 +5346,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      4,
-      'World view should have 4 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet)'
+      5,
+      'World view should have 5 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
@@ -5866,7 +5870,7 @@ describe('Episode 14: Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive', (
   it('registers Wild Coast Indian Ocean metadata, 4 clickable facts, and standalone Atlas pin', () => {
     const meta = EPISODE_CATALOG.gannet_plunge_dive;
     assert.equal(meta.id, 'gannet_plunge_dive');
-    assert.deepEqual(meta.chapterBoundariesSec, [26, 52, 76]);
+    assert.deepEqual(meta.chapterBoundariesSec, [28, 56, 82]);
     assert.equal(meta.location.lat, -31.6);
     assert.equal(meta.location.lon, 29.6);
     assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), null);
@@ -5900,12 +5904,85 @@ describe('Episode 14: Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive', (
 
     const ep = createGannetPlungeState(640, 1280, 800);
     let splashSeen = false;
-    for (let i = 0; i < 400 && !ep.completed; i++) {
+    for (let i = 0; i < 450 && !ep.completed; i++) {
       const r = stepGannetPlungeEpisode(ep, 0.25, 1280, 800);
       if (r.splashHit) splashSeen = true;
     }
     assert.equal(ep.completed, true);
     assert.equal(splashSeen, true);
     assert.ok(ep.altM > 8, 'Gannet should launch back into the Wild Coast sky by end of Ch 4');
+  });
+});
+
+describe('Episode 15: Giant Australian Cuttlefish — The Living Hypnotic Billboard', () => {
+  it('registers Upper Spencer Gulf Australia metadata, 4 clickable facts, and standalone Atlas pin', () => {
+    const meta = EPISODE_CATALOG.cuttlefish_hypnosis;
+    assert.equal(meta.id, 'cuttlefish_hypnosis');
+    assert.deepEqual(meta.chapterBoundariesSec, [32, 61, 86]);
+    assert.equal(meta.location.lat, -33.0);
+    assert.equal(meta.location.lon, 137.7);
+    assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), null);
+
+    assert.ok(getEpisodeFeatureFact('cuttlefish_hypnosis', 'cuttlefish_skin').desc.includes('chromatophores'));
+    assert.ok(getEpisodeFeatureFact('cuttlefish_hypnosis', 'cuttlefish_cuttlebone').desc.includes('aragonite'));
+    assert.ok(getEpisodeFeatureFact('cuttlefish_hypnosis', 'cuttlefish_tentacles').desc.includes('25 milliseconds'));
+    assert.ok(getEpisodeFeatureFact('cuttlefish_hypnosis', 'cuttlefish_ink_decoy').desc.includes('pseudomorph'));
+  });
+
+  it('models 3D papillae morph, 2.5 Hz Passing Cloud hypnosis, 0.18x ballistic tentacle strike, and ink pseudomorph escape', () => {
+    const rock = computeCuttlefishHypnosisKinematics(3);
+    assert.equal(rock.chapter, 0);
+    assert.ok(rock.camoAmount > 0.9 && rock.papillaeAmount > 0.9, 'Ch 1 should begin camouflaged with spiky 3D papillae');
+
+    const cloud = computeCuttlefishHypnosisKinematics(38);
+    assert.equal(cloud.chapter, 1);
+    assert.ok(cloud.cloudAmp > 0.9 && cloud.cloudHz >= 2.4, 'Ch 2 should fire 2.5 Hz Passing Cloud waves');
+    assert.ok(cloud.crabFrozen > 0.9, 'Crab should freeze under Passing Cloud hypnosis');
+    assert.equal(cloud.papillaeAmount, 0, 'Skin should flatten glass-smooth during Passing Cloud');
+
+    const strike = computeCuttlefishHypnosisKinematics(59);
+    assert.equal(strike.chapter, 2);
+    assert.equal(strike.inBulletTime, true, 'Ch 3 should engage 0.18x bullet-time during tentacle launch');
+    assert.ok(strike.tentacleExt > 0.8, `Expected ballistic tentacle extension >0.8, got ${strike.tentacleExt}`);
+
+    const decoy = computeCuttlefishHypnosisKinematics(78);
+    assert.equal(decoy.chapter, 3);
+    assert.equal(decoy.inkActive, true, 'Ch 4 should spawn sculpted ink pseudomorph decoy');
+    assert.equal(decoy.dolphinActive, true, 'Ch 4 should animate Spencer Gulf bottlenose dolphin ambush');
+    assert.ok(decoy.jetBurst > 0.5 && decoy.skirtDir === -1, 'Siphon jet should propel cuttlefish backward');
+
+    const vanish = computeCuttlefishHypnosisKinematics(90);
+    assert.ok(vanish.camoAmount > 0.95 && vanish.papillaeAmount > 0.95, 'Cuttlefish should vanish back into rock by end of Ch 4');
+
+    const ep = createCuttlefishHypnosisState(640, 1280, 800);
+    let cloudSeen = false;
+    let strikeSeen = false;
+    let inkSeen = false;
+    for (let i = 0; i < 480 && !ep.completed; i++) {
+      const r = stepCuttlefishHypnosisEpisode(ep, 0.25);
+      if (r.passingCloudStarted) cloudSeen = true;
+      if (r.bulletStrikeStarted) strikeSeen = true;
+      if (r.siphonInkFired) inkSeen = true;
+    }
+    assert.equal(ep.completed, true);
+    assert.equal(cloudSeen, true);
+    assert.equal(strikeSeen, true);
+    assert.equal(inkSeen, true);
+    const tel = getEpisodeTelemetry(ep);
+    assert.ok(tel.depthM >= 4 && tel.depthM <= 8 && tel.pressureAtm >= 1.4 && tel.pressureAtm <= 1.8);
+  });
+
+  it('maintains C0 continuity across all chapter boundaries (zero position, pitch, or morph blips)', () => {
+    for (const seam of [24, 48, 72]) {
+      const before = computeCuttlefishHypnosisKinematics(seam - 0.02);
+      const after = computeCuttlefishHypnosisKinematics(seam + 0.02);
+      assert.ok(Math.abs(after.cx - before.cx) < 0.005, `cx jumped at t=${seam}: ${before.cx} -> ${after.cx}`);
+      assert.ok(Math.abs(after.cy - before.cy) < 0.005, `cy jumped at t=${seam}: ${before.cy} -> ${after.cy}`);
+      assert.ok(Math.abs(after.pitchRad - before.pitchRad) < 0.01, `pitch jumped at t=${seam}: ${before.pitchRad} -> ${after.pitchRad}`);
+      assert.ok(Math.abs(after.camoAmount - before.camoAmount) < 0.02, `camo jumped at t=${seam}`);
+      assert.ok(Math.abs(after.papillaeAmount - before.papillaeAmount) < 0.02, `papillae jumped at t=${seam}`);
+      assert.ok(Math.abs(after.depthM - before.depthM) < 0.05, `depth jumped at t=${seam}`);
+      assert.ok(Math.abs(after.bpm - before.bpm) <= 2, `bpm jumped at t=${seam}: ${before.bpm} -> ${after.bpm}`);
+    }
   });
 });

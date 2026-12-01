@@ -1342,7 +1342,8 @@ export class DeepForagersApp {
       effectiveMode === 'blue_whale_gulp' ||
       effectiveMode === 'iguana_cold_dive' ||
       effectiveMode === 'swordfish_bullet_time' ||
-      effectiveMode === 'gannet_plunge_dive'
+      effectiveMode === 'gannet_plunge_dive' ||
+      effectiveMode === 'cuttlefish_hypnosis'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1564,6 +1565,7 @@ export class DeepForagersApp {
       case 'iguana_cold_dive':
       case 'swordfish_bullet_time':
       case 'gannet_plunge_dive':
+      case 'cuttlefish_hypnosis':
         break;
     }
 
@@ -1679,7 +1681,8 @@ export class DeepForagersApp {
       episodeId === 'blue_whale_gulp' ||
       episodeId === 'iguana_cold_dive' ||
       episodeId === 'swordfish_bullet_time' ||
-      episodeId === 'gannet_plunge_dive'
+      episodeId === 'gannet_plunge_dive' ||
+      episodeId === 'cuttlefish_hypnosis'
     ) {
       return [];
     } else {
@@ -2128,6 +2131,36 @@ export class DeepForagersApp {
           'Got one! The gannet swallows its sardine whole beneath the waves so waiting gulls at the surface cannot steal it. Tucked wings and trapped air launch it buoyantly back through the surf and into the Wild Coast sky!'
         );
       }
+    } else if (ep.kind === 'cuttlefish_hypnosis') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🪨',
+          'GIANT CUTTLEFISH CH 1/4 • THE INVISIBLE ROCK',
+          'A Spiky Limestone Boulder Blinks a W-Shaped Pupil!',
+          'Every austral winter in South Australia’s Upper Spencer Gulf, meter-long Giant Australian Cuttlefish gather on 14°C kelp reefs. Watch that bumpy rock flatten its 3D skin papillae glass-smooth and lift effortlessly on an undulating ribbon skirt fin!'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🌈',
+          'GIANT CUTTLEFISH CH 2/4 • THE PASSING CLOUD',
+          'Color-Blind Master of 2.5 Hz Hypnotic Light Waves!',
+          'Despite having only one visual pigment, cuttlefish read polarized light and wire their skin straight to the brain. Rolling dark chromatophore waves edged in cyan-emerald iridophores sweep forward—masking its glide until the crab freezes!'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '🎯',
+          'GIANT CUTTLEFISH CH 3/4 • THE 20-MILLISECOND HARPOON',
+          '0.18× Bullet-Time Ballistic Tentacle Strike!',
+          'Its eight outer arms flare into a crown as time slows to 0.18×. Two coiled feeding tentacles rocket out of cheek pouches in 25 milliseconds to snare the crab—press X to inspect the chambered cuttlebone and three beating hearts!'
+        );
+      } else {
+        this.hud.setStory(
+          '💨',
+          'GIANT CUTTLEFISH CH 4/4 • INK DECOY & VANISHING ACT',
+          'Sculpted Ink Pseudomorph Fools a Bottlenose Dolphin!',
+          'A Spencer Gulf bottlenose dolphin dives through the kelp! The cuttlefish blasts backward on a siphon jet, leaving a cuttlefish-sized melanin-mucus decoy for the dolphin to strike—then drops onto the rock and vanishes in under a second!'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2399,6 +2432,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(Math.max(0, -ep.altM))),
         };
       }
+      if (ep.kind === 'cuttlefish_hypnosis') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.cloudHz > 0.1 ? `${ep.cloudHz.toFixed(1)} Hz` : `${Math.round(ep.papillaeAmount * 100)}% 3D`}`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2472,7 +2511,9 @@ export class DeepForagersApp {
                               ? 'swordfish_eye'
                               : s.episode.kind === 'gannet_plunge_dive'
                                 ? 'gannet_airbags'
-                                : 'black_smoker';
+                                : s.episode.kind === 'cuttlefish_hypnosis'
+                                  ? 'cuttlefish_skin'
+                                  : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3000,6 +3041,15 @@ export class DeepForagersApp {
             case 'gannet_underwater_flight':
               this.audio.playGannetUnderwaterFlight();
               break;
+            case 'cuttlefish_passing_cloud':
+              this.audio.playCuttlefishPassingCloud();
+              break;
+            case 'cuttlefish_harpoon_snap':
+              this.audio.playCuttlefishHarpoonSnap();
+              break;
+            case 'cuttlefish_siphon_jet':
+              this.audio.playCuttlefishSiphonJet();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3223,7 +3273,9 @@ export class DeepForagersApp {
                             ? '0–500 m'
                             : ep.kind === 'gannet_plunge_dive'
                               ? '+30 m → 12 m'
-                              : `${ep.seafloorDepth.toLocaleString()} m`;
+                              : ep.kind === 'cuttlefish_hypnosis'
+                                ? '2–8 m Reef'
+                                : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3251,7 +3303,9 @@ export class DeepForagersApp {
                               ? '+12°C Eyes • Bullet-Time'
                               : ep.kind === 'gannet_plunge_dive'
                                 ? '98 km/h • Chest Airbags'
-                                : '380°C • 241 atm';
+                                : ep.kind === 'cuttlefish_hypnosis'
+                                  ? '2.5 Hz Cloud • 3 Hearts'
+                                  : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

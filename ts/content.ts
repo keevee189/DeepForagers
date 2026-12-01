@@ -1470,6 +1470,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Got one. The gannet swallows its sardine whole underwater so waiting gulls at the surface cannot steal it. Tucked wings and trapped air launch it buoyantly back through the waves and into the Wild Coast sky.',
     clipPath: 'audio/narration/gannet_plunge_dive_ch3.wav',
   },
+  cuttlefish_hypnosis_ch0: {
+    id: 'cuttlefish_hypnosis_ch0',
+    priority: 'major',
+    text: 'Every winter in South Australia’s Upper Spencer Gulf, hundreds of thousands of meter-long Giant Australian Cuttlefish gather along a rocky kelp reef. Watch that spiky boulder closely—it blinks a W-shaped pupil, flattens its three-D skin bumps smooth, and lifts effortlessly off the ledge.',
+    clipPath: 'audio/narration/cuttlefish_hypnosis_ch0.wav',
+  },
+  cuttlefish_hypnosis_ch1: {
+    id: 'cuttlefish_hypnosis_ch1',
+    priority: 'major',
+    text: 'Even though cuttlefish are color-blind, they see polarized light and wire their skin directly to the brain. Rolling dark chromatophore waves edged in shimmering cyan sweep down its body—a Passing Cloud display that hides its glide and freezes the crab in place.',
+    clipPath: 'audio/narration/cuttlefish_hypnosis_ch1.wav',
+  },
+  cuttlefish_hypnosis_ch2: {
+    id: 'cuttlefish_hypnosis_ch2',
+    priority: 'major',
+    text: 'Its eight outer arms flare open—and time slows down. Two hidden feeding tentacles rocket out of cheek pouches in twenty-five milliseconds, snagging the crab while an internal chambered cuttlebone holds the hunter dead-level in the water.',
+    clipPath: 'audio/narration/cuttlefish_hypnosis_ch2.wav',
+  },
+  cuttlefish_hypnosis_ch3: {
+    id: 'cuttlefish_hypnosis_ch3',
+    priority: 'major',
+    text: 'Watch out—a bottlenose dolphin dives through the kelp! The cuttlefish blasts backward on a siphon jet and leaves behind a sculpted, body-sized ink decoy. As the dolphin strikes the fake cloud, the real cuttlefish drops onto the rock and vanishes in under a second.',
+    clipPath: 'audio/narration/cuttlefish_hypnosis_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

@@ -56,6 +56,7 @@ import {
   drawHydrothermalEpisode,
   drawIguanaColdDiveEpisode,
   drawGannetPlungeEpisode,
+  drawCuttlefishHypnosisEpisode,
   drawSwordfishBulletTimeEpisode,
   drawOrcaWaveWashEpisode,
   drawThresherWhipEpisode,
@@ -647,6 +648,35 @@ export function hitTestScene(
     if (Math.hypot((cx - anchorScreenX) / 160, (cy - ballY) / 86) <= 1) {
       return { kind: 'episode_feature', featureId: 'gannet_baitball' };
     }
+  } else if (state.episode?.kind === 'cuttlefish_hypnosis') {
+    const ep = state.episode;
+    const L = Math.min(viewportWidth, viewportHeight) * 0.32;
+    const cutX = ep.cx * viewportWidth;
+    const cutY = ep.cy * viewportHeight;
+    const cosP = Math.cos(ep.pitchRad);
+    const sinP = Math.sin(ep.pitchRad);
+    const toScreen = (lx: number, ly: number): { x: number; y: number } => ({
+      x: cutX + (lx * cosP - ly * sinP) * L,
+      y: cutY + (lx * sinP + ly * cosP) * L,
+    });
+    if (ep.inkActive && ep.inkAlpha > 0.15) {
+      const ix = ep.inkX * viewportWidth;
+      const iy = ep.inkY * viewportHeight;
+      if (Math.hypot(cx - ix, cy - iy) <= Math.max(44, L * 0.34)) {
+        return { kind: 'episode_feature', featureId: 'cuttlefish_ink_decoy' };
+      }
+    }
+    const tentacles = toScreen(0.42 + ep.tentacleExt * 0.25, 0.04);
+    if (Math.hypot(cx - tentacles.x, cy - tentacles.y) <= Math.max(30, L * 0.22)) {
+      return { kind: 'episode_feature', featureId: 'cuttlefish_tentacles' };
+    }
+    const cuttlebone = toScreen(-0.14, -0.1);
+    if (Math.hypot(cx - cuttlebone.x, cy - cuttlebone.y) <= Math.max(28, L * 0.2)) {
+      return { kind: 'episode_feature', featureId: 'cuttlefish_cuttlebone' };
+    }
+    if (Math.hypot((cx - cutX) / (L * 0.56), (cy - cutY) / (L * 0.28)) <= 1) {
+      return { kind: 'episode_feature', featureId: 'cuttlefish_skin' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -995,6 +1025,28 @@ export class OceanRenderer {
       );
       this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
       this._drawAtmosphericVignette(ctx, width, height, 40);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated close-up reef pipeline for Episode 15 (Giant Australian Cuttlefish)
+    if (state.episode?.kind === 'cuttlefish_hypnosis') {
+      drawCuttlefishHypnosisEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 28);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);

@@ -70,6 +70,10 @@ export type NarrationCueId =
   | 'gannet_plunge_dive_ch1'
   | 'gannet_plunge_dive_ch2'
   | 'gannet_plunge_dive_ch3'
+  | 'cuttlefish_hypnosis_ch0'
+  | 'cuttlefish_hypnosis_ch1'
+  | 'cuttlefish_hypnosis_ch2'
+  | 'cuttlefish_hypnosis_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -148,7 +152,11 @@ export type EpisodeFeatureId =
   | 'gannet_airbags'
   | 'gannet_beak_skull'
   | 'gannet_wings'
-  | 'gannet_baitball';
+  | 'gannet_baitball'
+  | 'cuttlefish_skin'
+  | 'cuttlefish_cuttlebone'
+  | 'cuttlefish_tentacles'
+  | 'cuttlefish_ink_decoy';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -169,7 +177,8 @@ export type RareEpisodeId =
   | 'blue_whale_gulp'
   | 'iguana_cold_dive'
   | 'swordfish_bullet_time'
-  | 'gannet_plunge_dive';
+  | 'gannet_plunge_dive'
+  | 'cuttlefish_hypnosis';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1203,6 +1212,90 @@ export interface GannetPlungeState {
   phaseLabel: string;
 }
 
+/**
+ * Episode 15: Giant Australian Cuttlefish ("The Living Hypnotic Billboard").
+ * Models a shallow 2–8 m Upper Spencer Gulf limestone kelp reef (14°C austral winter):
+ * 3D skin papillae camouflage morph, undulating ribbon skirt fin, 2.5 Hz Passing Cloud
+ * chromatophore/iridophore wave, 0.18x bullet-time 25 ms ballistic tentacle harpoon,
+ * Spencer Gulf bottlenose dolphin ambush, siphon jet + ink pseudomorph decoy, and
+ * DeepForagers' first invertebrate radiographic X-Ray (cuttlebone + 3 hearts + blue copper blood).
+ */
+export interface CuttlefishHypnosisState {
+  kind: 'cuttlefish_hypnosis';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  /** Width & height of the close-up reef scene (px). */
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Normalized stage coordinates (x ∈ [0,1], y ∈ [0,1], 0.78 = seafloor ledge). */
+  cx: number;
+  cy: number;
+  /** Body pitch (rad). */
+  pitchRad: number;
+  /** 1 = camouflaged limestone boulder, 0 = clean/display billboard skin. */
+  camoAmount: number;
+  /** 1 = spiky 3D skin papillae erected, 0 = glass-smooth projection screen. */
+  papillaeAmount: number;
+  /** 0..1 intensity of the traveling Passing Cloud strobe wave. */
+  cloudAmp: number;
+  /** Current Passing Cloud wave frequency (Hz; ~2.5 Hz in Ch 2). */
+  cloudHz: number;
+  /** 0..1 outer 8-arm crown flare before tentacle strike. */
+  armFlare: number;
+  /** 0..1 ballistic feeding tentacle extension (0.18x bullet-time in Ch 3). */
+  tentacleExt: number;
+  /** True during Ch 3 0.18x bullet-time window (54..66 s). */
+  inBulletTime: boolean;
+  /** 0..1 blend for bullet-time presentation. */
+  bulletBlend: number;
+  /** True once the crab is snared by the feeding tentacles. */
+  crabHeld: boolean;
+  /** 0..1 stomach fill after pulling crab to parrot beak. */
+  stomachFill: number;
+  /** 0..1 ink sac reserve (drains when pseudomorph fires in Ch 4). */
+  inkSacFill: number;
+  /** 0..1 pressurized siphon jet burst intensity in Ch 4. */
+  jetBurst: number;
+  /** +1 forward ribbon-skirt wave, -1 backward recoil wave. */
+  skirtDir: 1 | -1;
+  /** Live 3-heart rate (bpm). */
+  bpm: number;
+  /** Current reef depth (m; ~4.9–5.8 m). */
+  depthM: number;
+  /** Ambient hydrostatic pressure (atm; 1 + depthM/10). */
+  pressureAtm: number;
+  /** Local water temperature (°C; ~14°C austral winter Spencer Gulf). */
+  localTempC: number;
+  /** Cuttlebone gas percentage (~78% neutral buoyancy at 5 m). */
+  cuttleboneGasPct: number;
+  /** Blue swimmer crab normalized stage position & freeze state. */
+  crabX: number;
+  crabY: number;
+  crabFrozen: number;
+  crabLegPhase: number;
+  /** Sculpted ink pseudomorph decoy state (Ch 4). */
+  inkActive: boolean;
+  inkAge: number;
+  inkX: number;
+  inkY: number;
+  inkAlpha: number;
+  /** Spencer Gulf bottlenose dolphin ambush state (Ch 4). */
+  dolphinActive: boolean;
+  dolphinX: number;
+  dolphinY: number;
+  dolphinAngle: number;
+  /** One-shot audio trigger flags. */
+  passingCloudTriggered: boolean;
+  bulletStrikeTriggered: boolean;
+  siphonInkTriggered: boolean;
+  vanishTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1216,7 +1309,8 @@ export type EpisodeState =
   | BlueWhaleGulpState
   | IguanaColdDiveState
   | SwordfishBulletTimeState
-  | GannetPlungeState;
+  | GannetPlungeState
+  | CuttlefishHypnosisState;
 
 export interface SonarWave {
   x: number;
@@ -1425,7 +1519,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'gannet_underwater_flight'
   | 'gannet_underwater_gulp'
   | 'gannet_diving_heart'
-  | 'gannet_buoyant_launch';
+  | 'gannet_buoyant_launch'
+  // 15. Giant Australian Cuttlefish — The Living Hypnotic Billboard (12)
+  | 'cuttlefish_spencer_reef'
+  | 'cuttlefish_3d_papillae'
+  | 'cuttlefish_w_pupil'
+  | 'cuttlefish_skirt_fin'
+  | 'cuttlefish_passing_cloud'
+  | 'cuttlefish_neural_skin'
+  | 'cuttlefish_arm_crown'
+  | 'cuttlefish_bullet_harpoon'
+  | 'cuttlefish_cuttlebone_trim'
+  | 'cuttlefish_dolphin_ambush'
+  | 'cuttlefish_ink_pseudomorph'
+  | 'cuttlefish_instant_vanish';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

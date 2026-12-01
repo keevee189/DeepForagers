@@ -141,6 +141,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'iguana_cold_dive',
   'swordfish_bullet_time',
   'gannet_plunge_dive',
+  'cuttlefish_hypnosis',
 ]);
 
 /**
@@ -215,7 +216,9 @@ export function buildSystemInstruction(
                             ? 'Swordfish — Bullet-Time at Midnight'
                             : snapshot.episodeKind === 'gannet_plunge_dive'
                               ? 'Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive'
-                              : 'Black Smokers & Yeti Crabs';
+                              : snapshot.episodeKind === 'cuttlefish_hypnosis'
+                                ? 'Giant Australian Cuttlefish — The Living Hypnotic Billboard'
+                                : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -553,7 +556,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'cuttlefish_skin') {
+    return [
+      'How can a color-blind cuttlefish match a colorful reef?',
+      'How does the Passing Cloud wave hypnotize a crab?',
+      'How fast can a cuttlefish raise its 3D skin papillae?',
+    ];
+  }
+
+  if (snapshot.entityId === 'cuttlefish_cuttlebone') {
+    return [
+      'How does a cuttlebone work like a buoyancy tank?',
+      'Why do cuttlefish have three hearts and blue copper blood?',
+      'What does the undulating ribbon skirt fin do?',
+    ];
+  }
+
+  if (snapshot.entityId === 'cuttlefish_tentacles') {
+    return [
+      'How do cuttlefish tentacles shoot out in 25 milliseconds?',
+      'Where do cuttlefish hide their two long feeding tentacles?',
+      'What is a cuttlefish’s parrot-like beak made of?',
+    ];
+  }
+
+  if (snapshot.entityId === 'cuttlefish_ink_decoy') {
+    return [
+      'How does a cuttlefish sculpt an ink decoy (“pseudomorph”)?',
+      'How fast can a cuttlefish jet backward with its siphon?',
+      'Why do hundreds of thousands of cuttlefish gather in Spencer Gulf?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'cuttlefish_hypnosis') {
+      return [
+        'How does a color-blind cuttlefish pull off instant 3D camouflage?',
+        'Why do cuttlefish have three hearts and blue blood?',
+        'How does the Passing Cloud light show freeze a crab?',
+      ];
+    }
     if (snapshot.episodeKind === 'gannet_plunge_dive') {
       return [
         'How does a Cape Gannet survive hitting the ocean at 100 km/h?',

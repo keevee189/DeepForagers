@@ -1164,4 +1164,70 @@ export class OceanAudio {
       releaseSec: 0.4,
     });
   }
+
+  /** Synthesizes a soft rhythmic shimmer hum as the Passing Cloud wave sweeps across the skin (Episode 15). */
+  public playCuttlefishPassingCloud(): void {
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 260,
+      endFreq: 420,
+      peakGain: 0.08,
+      attackSec: 0.12,
+      durationSec: 0.9,
+    });
+    this._playSweepTone({
+      type: 'triangle',
+      startFreq: 180,
+      endFreq: 310,
+      peakGain: 0.05,
+      attackSec: 0.18,
+      durationSec: 0.95,
+    });
+  }
+
+  /** Synthesizes the crisp 25 ms hydrodynamic snap of ballistic feeding tentacles (Episode 15). */
+  public playCuttlefishHarpoonSnap(): void {
+    this._playFilteredNoise({
+      duration: 0.24,
+      filterType: 'bandpass',
+      startFreq: 1900,
+      endFreq: 480,
+      freqRamp: 'exponential',
+      q: 2.2,
+      peakGain: 0.16,
+      attackSec: 0.008,
+      releaseSec: 0.18,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 340,
+      endFreq: 95,
+      peakGain: 0.1,
+      attackSec: 0.006,
+      durationSec: 0.18,
+    });
+  }
+
+  /** Synthesizes the pressurized mantle siphon jet burst & ink pseudomorph release (Episode 15). */
+  public playCuttlefishSiphonJet(): void {
+    this._playFilteredNoise({
+      duration: 0.68,
+      filterType: 'bandpass',
+      startFreq: 1150,
+      endFreq: 260,
+      freqRamp: 'exponential',
+      q: 1.1,
+      peakGain: 0.17,
+      attackSec: 0.02,
+      releaseSec: 0.48,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 160,
+      endFreq: 52,
+      peakGain: 0.11,
+      attackSec: 0.015,
+      durationSec: 0.36,
+    });
+  }
 }

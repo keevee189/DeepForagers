@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EPISODE_CATALOG, EPISODE_STORY_CLOCKS, episodeElapsedForStory, episodeStoryTime, type EpisodeStoryClock } from '../ts/episodes.js';
+import { clampEpisodeDtForNarration } from '../ts/narrator.js';
 import { createEpisodeTripState } from '../ts/simEngine.js';
 import type { RareEpisodeId } from '../ts/types.js';
 
@@ -30,13 +31,16 @@ function wavDurationSec(file: string): number {
  */
 const KNOWN_NARRATION_OVERRUNS: ReadonlySet<string> = new Set<string>([]);
 
-/** Episodes whose chapters were stretched to fit their narration (EPISODE_STORY_CLOCKS) must keep real headroom. */
+/**
+ * Universal minimum headroom (s) enforced on EVERY chapter of EVERY episode (plans/standards/episode-pacing-and-continuity-spec.md).
+ * Absorbs audio fetch/decode startup latency so animations never stall waiting for voiceover at 1× speed.
+ */
+const UNIVERSAL_MIN_HEADROOM_SEC = 1.5;
+
+/** Newer & widened episodes enforce the full 3.0 s standard breathing room on every chapter. */
 const STRICT_HEADROOM_SEC: Partial<Record<RareEpisodeId, number>> = {
-  swordfish_bullet_time: 1.5,
-  barreleye_thief: 1.5,
-  bubble_net: 1.5,
-  orca_wave_wash: 1.5,
-  iguana_cold_dive: 1.5,
+  gannet_plunge_dive: 3.0,
+  cuttlefish_hypnosis: 3.0,
 };
 
 describe('Episode narration fits its chapter', () => {
@@ -53,15 +57,64 @@ describe('Episode narration fits its chapter', () => {
     });
   });
 
-  it('every chapter animation runs at least as long as its narration clip', () => {
+  it('every chapter animation runs at least as long as its narration clip plus universal headroom', () => {
     const over: string[] = [];
     for (const r of rows) {
       if (!fs.existsSync(r.file) || KNOWN_NARRATION_OVERRUNS.has(r.cue)) continue;
       const clip = wavDurationSec(r.file);
-      const need = clip + (STRICT_HEADROOM_SEC[r.id] ?? 0);
-      if (need > r.chapterSec) over.push(`${r.cue}: clip ${clip.toFixed(1)} s (+headroom) > chapter ${r.chapterSec} s`);
+      const minHeadroom = STRICT_HEADROOM_SEC[r.id] ?? UNIVERSAL_MIN_HEADROOM_SEC;
+      const need = clip + minHeadroom;
+      if (need > r.chapterSec) {
+        over.push(`${r.cue}: clip ${clip.toFixed(1)} s + ${minHeadroom.toFixed(1)} s headroom > chapter ${r.chapterSec} s`);
+      }
     }
     assert.deepEqual(over, []);
+  });
+
+  it('runs fluidly across every chapter boundary at 1× speed both with and without voice (including 1.0 s audio startup latency)', () => {
+    const stalls: string[] = [];
+    const dt = 0.25;
+    const startupLatencySec = 1.0;
+
+    for (const id of Object.keys(EPISODE_CATALOG) as RareEpisodeId[]) {
+      const ep = createEpisodeTripState(id, 'seal').episode!;
+      const bounds = EPISODE_CATALOG[id].chapterBoundariesSec;
+      const clipDurs = [0, 1, 2, 3].map((c) => {
+        const f = path.join(REPO_ROOT, 'audio', 'narration', `${id}_ch${c}.wav`);
+        return fs.existsSync(f) ? wavDurationSec(f) : 0;
+      });
+
+      for (const voiceOn of [false, true]) {
+        let elapsed = 0;
+        let holdSec = 0;
+        let chStartElapsed = 0;
+        let ch = 0;
+        for (let step = 0; step < 600 && elapsed < ep.duration; step++) {
+          const chAge = elapsed - chStartElapsed;
+          const narratorBusy = voiceOn && chAge < clipDurs[ch]! + startupLatencySec;
+          const res = clampEpisodeDtForNarration({
+            elapsed,
+            duration: ep.duration,
+            dt,
+            chapterBoundariesSec: bounds,
+            narratorBusy,
+            holdSec,
+            realDt: dt,
+          });
+          if (res.holding) {
+            stalls.push(`${id} ch${ch} (voice=${voiceOn}) stalled at elapsed=${elapsed.toFixed(2)}s`);
+            break;
+          }
+          holdSec = res.nextHoldSec;
+          elapsed = Math.min(ep.duration, elapsed + res.effectiveDt);
+          while (ch < 3 && elapsed >= bounds[ch]!) {
+            ch++;
+            chStartElapsed = elapsed;
+          }
+        }
+      }
+    }
+    assert.deepEqual(stalls, []);
   });
 
   it('the known-overrun list only names chapters that still overrun', () => {
