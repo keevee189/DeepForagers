@@ -1,7 +1,7 @@
 # Design Document — Episode 12: Galápagos Marine Iguana ("The Sun-Powered Cold-Current Diver")
 
 > **Idea ID:** `episode-12-marine-iguana` · **Code ID:** `iguana_cold_dive`
-> **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*
+> **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*
 > **Category:** Rare Ocean Episode (Wave 2 — Global Tropics & Arid-Coast Expansion → Galápagos)
 > **Interactive Visual Storyboard:** [preview.html](./preview.html)
 > **Backlog Reference:** [ideas.md — Episode 12](../ideas.md)

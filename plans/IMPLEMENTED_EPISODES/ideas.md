@@ -415,3 +415,23 @@ Every chat request includes a structured snapshot of what is happening on screen
 - `california_current` atlas cluster: [`ts/atlasMap.ts`](file:///home/antigravity_users/work/DeepForagers/ts/atlasMap.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts)
 - Audio SFX, narration cues & clips, story cards, HUD, completion summary, Gemini grounding & PWA cache (`v79`): [`ts/audio.ts`](file:///home/antigravity_users/work/DeepForagers/ts/audio.ts), [`ts/content.ts`](file:///home/antigravity_users/work/DeepForagers/ts/content.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html)
 - Automated tests (`146 / 146` passing): [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts), [`tests/trajectory.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/trajectory.test.ts).
+
+---
+
+### Episode 12: Galápagos Marine Iguana — "The Sun-Powered Cold-Current Diver" (`0–5 m`, Punta Espinoza, Fernandina, ~96 s)
+
+- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-12-marine-iguana/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-12-marine-iguana/preview.html)
+- **Location**: Punta Espinoza, Fernandina Island, Galápagos (`0.27°S, 91.44°W`), where the cold Cromwell Current upwells against black lava. Standalone atlas pin.
+
+#### Concept & Living Body-Heat Beats
+- **Cold-Blooded in Cold Water**: The only sea-feeding lizard basks on black lava ($T = 37 - 9e^{-0.14t}$), then grazes red algae at `~4 m` in `17°C` water while Newtonian cooling ($k = 0.016$) drains it to the `27°C` turn-back line. The on-scene thermometer is the episode's ticking clock.
+- **Heat Hysteresis & Bradycardia**: Warming after haul-out ($k = 0.056$) runs `~2×` faster than cooling; heart rate tracks body heat and halves underwater.
+- **Salt Sneeze**: Nasal salt glands fill while grazing and fire an **ACHOO!** spray that leaves a white "salt wig".
+- **4-Chapter Arc**: *Charging Up on Black Lava* → *The Plunge* → *Lunch Against the Clock* → *Warm-Up & Salt Sneeze*.
+- **Visuals & Interactivity**: Full-frame 56 px/m waterline close-up with sky, volcano, surf, Sally Lightfoot crabs and grazeable algae tufts; articulated walking/sculling/gripping iguana; thermal X-Ray (body colours, heat arrows, heart, salt gland); 4 clickable targets (`iguana_body`, `iguana_claws`, `iguana_salt_gland`, `iguana_algae`) and 12 chapter-synced spotlights. Episode feature fact cards now use a "✨ Try This:" label.
+
+#### Implemented In
+- Pure thermal/heart model, shore profile, deterministic path & pose and 4-chapter state machine: [`ts/types.ts`](file:///home/antigravity_users/work/DeepForagers/ts/types.ts), [`ts/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/episodes.ts) (`computeIguanaBodyTempC`, `computeIguanaHeartBpm`, `evaluateIguanaPath`, `evaluateIguanaPose`, `createIguanaColdDiveState`, `stepIguanaColdDiveEpisode`), [`ts/simEngine.ts`](file:///home/antigravity_users/work/DeepForagers/ts/simEngine.ts)
+- Dedicated full-frame renderer, thermal X-Ray, thermometer, hit-testing & portraits: [`ts/render/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/episodes.ts) (`drawIguanaColdDiveEpisode`), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts)
+- Audio SFX, narration cues & clips, story cards, HUD, fact-card label, completion summary, Gemini grounding & PWA cache (`v80`): [`ts/audio.ts`](file:///home/antigravity_users/work/DeepForagers/ts/audio.ts), [`ts/content.ts`](file:///home/antigravity_users/work/DeepForagers/ts/content.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts), [`ts/pwa.ts`](file:///home/antigravity_users/work/DeepForagers/ts/pwa.ts), [`index.html`](file:///home/antigravity_users/work/DeepForagers/index.html)
+- Automated tests (`150 / 150` passing): [`tests/simulation.test.ts`](file:///home/antigravity_users/work/DeepForagers/tests/simulation.test.ts).
