@@ -2047,6 +2047,9 @@ export class ExpeditionAtlasController {
   private previewTargetId: string | null = null;
   private previewPinnedByTap = false;
   private hoverCloseTimer: number | null = null;
+  private hoverSuppressedUntilMove = false;
+  private lastPointerPos: { x: number; y: number } | null = null;
+  private suppressUnlockAnchor: { x: number; y: number } | null = null;
 
   // Smooth camera state (World View <-> Regional Cluster Zoom)
   private camLat = 0;
@@ -2154,6 +2157,41 @@ export class ExpeditionAtlasController {
         this._schedulePreviewClose();
       }
     });
+
+    this.dom.atlasMapWrap.addEventListener('pointerdown', (ev: PointerEvent) => {
+      if (ev.pointerType !== 'touch') {
+        this.lastPointerPos = { x: ev.clientX, y: ev.clientY };
+      }
+    });
+
+    this.dom.atlasMapWrap.addEventListener('pointerleave', () => {
+      this.lastPointerPos = null;
+    });
+
+    this.dom.atlasMapWrap.addEventListener('pointermove', (ev: PointerEvent) => {
+      if (ev.pointerType === 'touch') return;
+      this.lastPointerPos = { x: ev.clientX, y: ev.clientY };
+      if (!this.hoverSuppressedUntilMove || this.animT < 1) return;
+      if (
+        this.suppressUnlockAnchor !== null &&
+        Math.hypot(ev.clientX - this.suppressUnlockAnchor.x, ev.clientY - this.suppressUnlockAnchor.y) < 4
+      ) {
+        return;
+      }
+      this.hoverSuppressedUntilMove = false;
+      this.suppressUnlockAnchor = null;
+      if (this.previewPinnedByTap) return;
+
+      const marker = (ev.target as HTMLElement | null)?.closest<HTMLElement>('.atlas-pin, .atlas-cluster');
+      if (!marker) return;
+      if (marker.classList.contains('atlas-pin')) {
+        const entry = this.entryMap.get(marker.dataset.pinId ?? '');
+        if (entry) this._showPinPreview(entry);
+      } else if (marker.classList.contains('atlas-cluster')) {
+        const cid = marker.dataset.clusterId as AtlasClusterId | undefined;
+        if (cid) this._showClusterPreview(cid);
+      }
+    });
   }
 
   /** Switches between the Equal-Earth Atlas canvas and the unified All-14 scrollable index. */
@@ -2201,13 +2239,16 @@ export class ExpeditionAtlasController {
     this.toLat = lat;
     this.toLon = lon;
     this.toZoom = zoom;
+    this.hoverSuppressedUntilMove = true;
     if (immediate) {
       this.camLat = lat;
       this.camLon = lon;
       this.camZoom = zoom;
       this.animT = 1;
+      this.suppressUnlockAnchor = this.lastPointerPos ? { ...this.lastPointerPos } : null;
     } else {
       this.animT = 0;
+      this.suppressUnlockAnchor = null;
     }
     this.needsRepaint = true;
     this.syncLayout(true);
@@ -2232,6 +2273,9 @@ export class ExpeditionAtlasController {
     const dt = Math.max(0, Math.min(0.05, rawDt));
     if (this.animT < 1) {
       this.animT = Math.min(1, this.animT + dt / this.animDurationSec);
+      if (this.animT >= 1 && this.hoverSuppressedUntilMove) {
+        this.suppressUnlockAnchor = this.lastPointerPos ? { ...this.lastPointerPos } : null;
+      }
       const e = this.animT < 0.5 ? 4 * this.animT ** 3 : 1 - Math.pow(-2 * this.animT + 2, 3) / 2;
       this.camLat = this.fromLat + (this.toLat - this.fromLat) * e;
       this.camLon = this.fromLon + (this.toLon - this.fromLon) * e;
@@ -2330,7 +2374,7 @@ export class ExpeditionAtlasController {
       btn.appendChild(label);
 
       btn.addEventListener('mouseenter', () => {
-        if (!this.previewPinnedByTap) {
+        if (!this.previewPinnedByTap && !this.hoverSuppressedUntilMove && this.animT >= 1) {
           this._showPinPreview(entry);
         }
       });
@@ -2401,7 +2445,7 @@ export class ExpeditionAtlasController {
       btn.appendChild(label);
 
       btn.addEventListener('mouseenter', () => {
-        if (!this.previewPinnedByTap) {
+        if (!this.previewPinnedByTap && !this.hoverSuppressedUntilMove && this.animT >= 1) {
           this._showClusterPreview(cluster.id);
         }
       });
