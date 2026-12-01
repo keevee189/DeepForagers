@@ -26,6 +26,7 @@ import { DIVER_SPECS } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
   iguanaSceneDepthToWorld,
+  swordfishSceneDepthToWorld,
   projectAerialToScreen,
   resolveEpisodeFeatureWorldPos,
 } from './episodes.js';
@@ -53,6 +54,7 @@ import {
   drawDvmEpisode,
   drawHydrothermalEpisode,
   drawIguanaColdDiveEpisode,
+  drawSwordfishBulletTimeEpisode,
   drawOrcaWaveWashEpisode,
   drawThresherWhipEpisode,
   drawWhaleFallEpisode,
@@ -109,7 +111,11 @@ export type PortraitTarget =
         | 'iguana_body'
         | 'iguana_claws'
         | 'iguana_salt_gland'
-        | 'iguana_algae';
+        | 'iguana_algae'
+        | 'swordfish_heater'
+        | 'swordfish_eye'
+        | 'swordfish_bill'
+        | 'swordfish_squid';
     };
 
 interface Snowflake {
@@ -598,6 +604,47 @@ export function hitTestScene(
     if (ax * ax + ay * ay <= 1) {
       return { kind: 'episode_feature', featureId: 'iguana_algae' };
     }
+  } else if (state.episode?.kind === 'swordfish_bullet_time') {
+    const ep = state.episode;
+    const L = ep.bodyLengthPx;
+    const toS = (x: number, depthM: number): { x: number; y: number } => ({
+      x: x - state.cameraX,
+      y: depthToScreenY(
+        swordfishSceneDepthToWorld(depthM, ep.cameraDepthM, pxPerMeter, ep.scenePxPerM),
+        cameraDepth,
+        pxPerMeter,
+        viewportHeight
+      ),
+    });
+    const eye = toS(ep.eyeX, ep.eyeDepthM);
+    const heater = toS(ep.heaterX, ep.heaterDepthM);
+    const base = toS(ep.billBaseX, ep.billBaseDepthM);
+    const tip = toS(ep.billTipX, ep.billTipDepthM);
+
+    // 1. Giant eye (small target, highest priority)
+    if (Math.hypot(cx - eye.x, cy - eye.y) <= Math.max(14, L * 0.03)) {
+      return { kind: 'episode_feature', featureId: 'swordfish_eye' };
+    }
+    // 2. Heater organ just behind the eye
+    if (Math.hypot(cx - heater.x, cy - heater.y) <= Math.max(16, L * 0.04)) {
+      return { kind: 'episode_feature', featureId: 'swordfish_heater' };
+    }
+    // 3. Flat sword: distance to the bill segment
+    const bx = tip.x - base.x;
+    const by = tip.y - base.y;
+    const len2 = bx * bx + by * by || 1;
+    const u = Math.max(0, Math.min(1, ((cx - base.x) * bx + (cy - base.y) * by) / len2));
+    if (Math.hypot(cx - (base.x + bx * u), cy - (base.y + by * u)) <= 12) {
+      return { kind: 'episode_feature', featureId: 'swordfish_bill' };
+    }
+    // 4. Any visible squid in the school
+    for (const q of ep.squid) {
+      if (q.alpha < 0.2) continue;
+      const p = toS(q.x, q.depthM);
+      if (Math.hypot(cx - p.x, cy - p.y) <= Math.max(18, L * 0.06 * q.size)) {
+        return { kind: 'episode_feature', featureId: 'swordfish_squid' };
+      }
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -945,6 +992,28 @@ export class OceanRenderer {
         this.cinemaMode
       );
       this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
+      this._drawAtmosphericVignette(ctx, width, height, 40);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated vertical-tracking close-up pipeline for Episode 13 (Swordfish — Bullet-Time at Midnight)
+    if (state.episode?.kind === 'swordfish_bullet_time') {
+      drawSwordfishBulletTimeEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
+      );
       this._drawAtmosphericVignette(ctx, width, height, 40);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
@@ -3118,6 +3187,109 @@ export class OceanRenderer {
           ctx.quadraticCurveTo(12 + i * 1.5, 7, 14 + i * 1.5, 6);
           ctx.stroke();
         }
+      }
+      ctx.restore();
+    } else if (
+      target.featureId === 'swordfish_heater' ||
+      target.featureId === 'swordfish_eye' ||
+      target.featureId === 'swordfish_bill' ||
+      target.featureId === 'swordfish_squid'
+    ) {
+      // Swordfish miniature portrait: dark twilight water, the fish or a glowing squid
+      const bg = ctx.createLinearGradient(0, 0, 0, cssH);
+      bg.addColorStop(0, '#1e1b4b');
+      bg.addColorStop(1, '#05040f');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.save();
+      ctx.translate(cssW * 0.5, cssH * 0.52);
+      if (target.featureId === 'swordfish_squid') {
+        ctx.rotate(-0.3);
+        ctx.strokeStyle = 'rgba(251, 207, 232, 0.6)';
+        ctx.lineWidth = 1.2;
+        for (let k = 0; k < 5; k++) {
+          ctx.beginPath();
+          ctx.moveTo(-8, (k - 2) * 1.5);
+          ctx.quadraticCurveTo(-16, (k - 2) * 2.5, -22, (k - 2) * 1.2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.6)';
+        ctx.beginPath();
+        ctx.ellipse(2, 0, 11, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        for (let k = 0; k < 4; k++) {
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.35)';
+          ctx.beginPath();
+          ctx.arc(-5 + k * 4.5, k % 2 ? -1.5 : 1.5, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#cffafe';
+          ctx.beginPath();
+          ctx.arc(-5 + k * 4.5, k % 2 ? -1.5 : 1.5, 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        const zoom = target.featureId === 'swordfish_bill' ? 0.8 : 1.25;
+        const shift = target.featureId === 'swordfish_bill' ? -6 : -12;
+        ctx.translate(shift, 0);
+        ctx.scale(zoom, zoom);
+        ctx.fillStyle = '#4b4a63';
+        ctx.beginPath();
+        ctx.moveTo(14, -1.5);
+        ctx.lineTo(44, 0);
+        ctx.lineTo(14, 1);
+        ctx.closePath();
+        ctx.fill();
+        const body = ctx.createLinearGradient(0, -8, 0, 7);
+        body.addColorStop(0, '#2e1a45');
+        body.addColorStop(0.5, '#6b5b8a');
+        body.addColorStop(1, '#d9dceb');
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(15, -1.5);
+        ctx.bezierCurveTo(10, -7, -6, -8, -20, -4);
+        ctx.lineTo(-30, -1);
+        ctx.lineTo(-30, 1);
+        ctx.bezierCurveTo(-18, 4, 4, 7, 15, 1.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#3b2552';
+        ctx.beginPath();
+        ctx.moveTo(7, -6);
+        ctx.quadraticCurveTo(5, -14, 0, -17);
+        ctx.quadraticCurveTo(1, -10, -2, -7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-29, 0);
+        ctx.lineTo(-37, -10);
+        ctx.lineTo(-33, 0);
+        ctx.lineTo(-37, 10);
+        ctx.closePath();
+        ctx.fill();
+        if (target.featureId === 'swordfish_heater') {
+          const hg = ctx.createRadialGradient(9, -3, 0.5, 9, -3, 6);
+          hg.addColorStop(0, '#fde047');
+          hg.addColorStop(0.5, '#ef4444');
+          hg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(9, -3, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (target.featureId === 'swordfish_eye') {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+          ctx.beginPath();
+          ctx.arc(11.5, -1.5, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#c7d2fe';
+        ctx.beginPath();
+        ctx.arc(11.5, -1.5, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1e3a8a';
+        ctx.beginPath();
+        ctx.arc(11.8, -1.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     } else if (target.featureId === 'barreleye_prey') {

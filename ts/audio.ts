@@ -1014,4 +1014,108 @@ export class OceanAudio {
       releaseSec: 0.3,
     });
   }
+
+  /** One oscillator note with an attack/decay envelope and an optional pitch glide (Episode 13 helpers). */
+  private _playSweepTone(opts: {
+    type: OscillatorType;
+    startFreq: number;
+    endFreq: number;
+    peakGain: number;
+    attackSec: number;
+    durationSec: number;
+    offsetSec?: number;
+  }): void {
+    if (!this.enabled || !this.ctx) return;
+    const t0 = this.ctx.currentTime + (opts.offsetSec ?? 0);
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = opts.type;
+    osc.frequency.setValueAtTime(opts.startFreq, t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(1, opts.endFreq), t0 + opts.durationSec);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(opts.peakGain, t0 + opts.attackSec);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.durationSec);
+    osc.connect(gain);
+    gain.connect(this._outputNode());
+    osc.start(t0);
+    osc.stop(t0 + opts.durationSec + 0.02);
+  }
+
+  /** Synthesizes the swordfish tipping down into its dawn dive: a long, falling water rush (Episode 13). */
+  public playSwordfishDive(): void {
+    this._playFilteredNoise({
+      duration: 3.4,
+      filterType: 'lowpass',
+      startFreq: 1400,
+      endFreq: 180,
+      freqRamp: 'exponential',
+      q: 0.7,
+      peakGain: 0.09,
+      attackSec: 0.4,
+      releaseSec: 3.2,
+    });
+  }
+
+  /** Synthesizes the low, warm hum of the eye heater organ (Episode 13). */
+  public playSwordfishHeaterHum(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 92, endFreq: 98, peakGain: 0.06, attackSec: 0.8, durationSec: 2.6 });
+    this._playSweepTone({ type: 'triangle', startFreq: 184, endFreq: 196, peakGain: 0.02, attackSec: 0.8, durationSec: 2.4 });
+  }
+
+  /** Synthesizes a soft "shutter" tick for each jerky snapshot in the cold-eye view (Episode 13). */
+  public playSwordfishColdTick(): void {
+    this._playFilteredNoise({
+      duration: 0.06,
+      filterType: 'highpass',
+      startFreq: 3200,
+      endFreq: 2600,
+      freqRamp: 'exponential',
+      q: 0.8,
+      peakGain: 0.05,
+      attackSec: 0.004,
+      releaseSec: 0.05,
+    });
+  }
+
+  /** Synthesizes the bullet-time switch: a whoosh whose pitch drops as time slows down (Episode 13). */
+  public playSwordfishSlowMo(): void {
+    this._playFilteredNoise({
+      duration: 1.6,
+      filterType: 'bandpass',
+      startFreq: 2600,
+      endFreq: 220,
+      freqRamp: 'exponential',
+      q: 1.4,
+      peakGain: 0.12,
+      attackSec: 0.05,
+      releaseSec: 1.5,
+    });
+    this._playSweepTone({ type: 'sawtooth', startFreq: 330, endFreq: 82, peakGain: 0.03, attackSec: 0.05, durationSec: 1.4 });
+  }
+
+  /** Synthesizes the two-tone target-lock ping (Episode 13). */
+  public playSwordfishLock(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 880, endFreq: 880, peakGain: 0.06, attackSec: 0.01, durationSec: 0.18 });
+    this._playSweepTone({ type: 'sine', startFreq: 1320, endFreq: 1320, peakGain: 0.06, attackSec: 0.01, durationSec: 0.3, offsetSec: 0.14 });
+  }
+
+  /** Synthesizes the sideways sword slash: a fast bright swish (Episode 13). */
+  public playSwordfishSlash(): void {
+    this._playFilteredNoise({
+      duration: 0.45,
+      filterType: 'bandpass',
+      startFreq: 900,
+      endFreq: 4200,
+      freqRamp: 'exponential',
+      q: 2.2,
+      peakGain: 0.16,
+      attackSec: 0.02,
+      releaseSec: 0.4,
+    });
+  }
+
+  /** Synthesizes a soft underwater gulp as the stunned squid is swallowed whole (Episode 13). */
+  public playSwordfishGulp(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 210, endFreq: 70, peakGain: 0.1, attackSec: 0.02, durationSec: 0.35 });
+  }
 }

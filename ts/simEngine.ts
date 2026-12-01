@@ -54,6 +54,7 @@ import {
   createBrinicleEpisodeState,
   createBlueWhaleGulpState,
   createIguanaColdDiveState,
+  createSwordfishBulletTimeState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -66,7 +67,10 @@ import {
   stepBarreleyeEpisode,
   stepBlueWhaleGulpEpisode,
   stepIguanaColdDiveEpisode,
+  stepSwordfishBulletTimeEpisode,
   iguanaSceneDepthToWorld,
+  swordfishSceneDepthToWorld,
+  swordfishStoryToElapsed,
   stepBrinePoolEpisode,
   stepBrinicleEpisode,
   stepBubbleNetEpisode,
@@ -185,7 +189,14 @@ export type SimSoundId =
   | 'iguana_splash'
   | 'iguana_surge'
   | 'iguana_turn_back'
-  | 'iguana_sneeze';
+  | 'iguana_sneeze'
+  | 'swordfish_dive'
+  | 'swordfish_heater_hum'
+  | 'swordfish_cold_tick'
+  | 'swordfish_slowmo'
+  | 'swordfish_lock'
+  | 'swordfish_slash'
+  | 'swordfish_gulp';
 
 export type SimEvent =
   | {
@@ -726,7 +737,9 @@ export function createEpisodeTripState(
                       ? createBlueWhaleGulpState(anchorX)
                       : episodeId === 'iguana_cold_dive'
                         ? createIguanaColdDiveState(anchorX, viewportWidth)
-                        : createHydrothermalEpisodeState(anchorX, 2400);
+                        : episodeId === 'swordfish_bullet_time'
+                          ? createSwordfishBulletTimeState(anchorX, viewportWidth)
+                          : createHydrothermalEpisodeState(anchorX, 2400);
 
   const seafloorDepth =
     episodeId === 'brinicle'
@@ -741,7 +754,8 @@ export function createEpisodeTripState(
               episodeId === 'barreleye_thief' ||
               episodeId === 'thresher_whip' ||
               episodeId === 'blue_whale_gulp' ||
-              episodeId === 'iguana_cold_dive'
+              episodeId === 'iguana_cold_dive' ||
+              episodeId === 'swordfish_bullet_time'
             ? null
             : 2400;
   const cameraDepth =
@@ -763,7 +777,7 @@ export function createEpisodeTripState(
                     ? 22
                     : episodeId === 'blue_whale_gulp'
                       ? 132
-                      : episodeId === 'iguana_cold_dive'
+                      : episodeId === 'iguana_cold_dive' || episodeId === 'swordfish_bullet_time'
                         ? 0
                         : 2320;
   const diveTraceDepths =
@@ -779,6 +793,8 @@ export function createEpisodeTripState(
               ? [104, 140]
               : episodeId === 'iguana_cold_dive'
                 ? [0, 4]
+                : episodeId === 'swordfish_bullet_time'
+                  ? [0, 500]
               : episodeId === 'dvm'
               ? [540]
               : episodeId === 'bubble_net'
@@ -807,6 +823,8 @@ export function createEpisodeTripState(
                       ? 'A 25 m Shadow Arrives'
                       : episodeId === 'iguana_cold_dive'
                         ? 'Charging Up on Black Lava'
+                        : episodeId === 'swordfish_bullet_time'
+                          ? 'Sunrise at the Surface'
                         : 'No Boil (241 atm)';
 
   const hero: HeroState =
@@ -887,7 +905,8 @@ export function createEpisodeTripState(
               episodeId === 'barreleye_thief' ||
               episodeId === 'thresher_whip' ||
               episodeId === 'blue_whale_gulp' ||
-              episodeId === 'iguana_cold_dive'
+              episodeId === 'iguana_cold_dive' ||
+              episodeId === 'swordfish_bullet_time'
             ? {
                 x: -360,
                 depth:
@@ -899,7 +918,7 @@ export function createEpisodeTripState(
                         ? 22
                         : episodeId === 'blue_whale_gulp'
                           ? 104
-                          : episodeId === 'iguana_cold_dive'
+                          : episodeId === 'iguana_cold_dive' || episodeId === 'swordfish_bullet_time'
                             ? 0
                             : 8,
                 angle: 0,
@@ -927,7 +946,7 @@ export function createEpisodeTripState(
                         ? 22
                         : episodeId === 'blue_whale_gulp'
                           ? 104
-                          : episodeId === 'iguana_cold_dive'
+                          : episodeId === 'iguana_cold_dive' || episodeId === 'swordfish_bullet_time'
                             ? 0
                             : 8
                 ),
@@ -978,6 +997,8 @@ export function createEpisodeTripState(
                 ? 140
                 : episodeId === 'iguana_cold_dive'
                   ? 5
+                  : episodeId === 'swordfish_bullet_time'
+                    ? 500
                   : 580),
     maxDepthReached:
       seafloorDepth ??
@@ -993,6 +1014,8 @@ export function createEpisodeTripState(
                 ? 140
                 : episodeId === 'iguana_cold_dive'
                   ? 5
+                  : episodeId === 'swordfish_bullet_time'
+                    ? 500
                   : 580),
     seafloorDepth,
     bathymetry: null,
@@ -1450,6 +1473,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'iguana_cold_dive', chapter: 3, minElapsedSec: 79.5, featureKey: 'iguana_double_speed_warmup', badgeText: 'Warms 2× Faster Than It Cooled', xrayOffBadgeText: 'Warming 2× • Press X', accent: '#fb923c', radiusPx: 96 },
   { episode: 'iguana_cold_dive', chapter: 3, minElapsedSec: 87.8, featureKey: 'iguana_salt_sneeze', badgeText: 'ACHOO! Salt Sneeze', accent: '#f8fafc', radiusPx: 70 },
   { episode: 'iguana_cold_dive', chapter: 3, minElapsedSec: 91.5, featureKey: 'iguana_salt_wig', badgeText: 'The Salt Wig', accent: '#e2e8f0', radiusPx: 64 },
+  // 13. Swordfish — Bullet-Time at Midnight (12)
+  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: swordfishStoryToElapsed(1.5), featureKey: 'swordfish_dawn_dive', badgeText: 'Diving at Sunrise', accent: '#fdba74', radiusPx: 110 },
+  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: swordfishStoryToElapsed(8.0), featureKey: 'swordfish_scattering_layer', badgeText: 'Following the Food Elevator', accent: '#6ee7b7', radiusPx: 96 },
+  { episode: 'swordfish_bullet_time', chapter: 0, minElapsedSec: swordfishStoryToElapsed(15.0), featureKey: 'swordfish_cold_water', badgeText: '28°C → 9°C Water', accent: '#38bdf8', radiusPx: 110 },
+  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: swordfishStoryToElapsed(26.0), featureKey: 'swordfish_heater_organ', badgeText: 'A Muscle That Makes Heat', xrayOffBadgeText: 'Eye Heater • Press X', accent: '#ef4444', radiusPx: 48 },
+  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: swordfishStoryToElapsed(33.0), featureKey: 'swordfish_heat_exchanger', badgeText: 'Heat-Saving Blood Swap', xrayOffBadgeText: 'Blood Swap • Press X', accent: '#f87171', radiusPx: 56 },
+  { episode: 'swordfish_bullet_time', chapter: 1, minElapsedSec: swordfishStoryToElapsed(40.0), featureKey: 'swordfish_cold_body', badgeText: 'Warm Eyes, Cold Body', xrayOffBadgeText: 'Cold Body • Press X', accent: '#60a5fa', radiusPx: 96 },
+  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: swordfishStoryToElapsed(49.0), featureKey: 'swordfish_cold_eye_view', badgeText: 'What a Cold Eye Sees', accent: '#93c5fd', radiusPx: 120 },
+  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: swordfishStoryToElapsed(59.0), featureKey: 'swordfish_bullet_time', badgeText: 'Bullet-Time Vision!', accent: '#fbbf24', radiusPx: 64 },
+  { episode: 'swordfish_bullet_time', chapter: 2, minElapsedSec: swordfishStoryToElapsed(65.5), featureKey: 'swordfish_giant_eye', badgeText: 'Softball-Sized Eyes', accent: '#c7d2fe', radiusPx: 48 },
+  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: swordfishStoryToElapsed(72.5), featureKey: 'swordfish_flat_sword', badgeText: 'A Flat Sword, Not a Spear', accent: '#e2e8f0', radiusPx: 90 },
+  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: swordfishStoryToElapsed(75.6), featureKey: 'swordfish_side_slash', badgeText: 'The Sideways Slash!', accent: '#a5f3fc', radiusPx: 72 },
+  { episode: 'swordfish_bullet_time', chapter: 3, minElapsedSec: swordfishStoryToElapsed(80.5), featureKey: 'swordfish_no_teeth', badgeText: 'No Teeth: Swallowed Whole', accent: '#fde68a', radiusPx: 56 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2202,6 +2238,52 @@ function updateEpisode(
     if (res.sneezeEvent) {
       events.push({ kind: 'sound', sound: 'iguana_sneeze' });
     }
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'swordfish_bullet_time') {
+    const res = stepSwordfishBulletTimeEpisode(ep, dt);
+
+    // Park unused Hero Diver offscreen while keeping depth telemetry aligned to the swordfish
+    w.x = -360;
+    w.depth = Math.max(0, ep.fishDepthM);
+    w.angle = 0;
+    w.swimFreq = 2.2;
+
+    const worldD = (depthM: number): number => swordfishSceneDepthToWorld(depthM, ep.cameraDepthM, pxPerMeter, ep.scenePxPerM);
+
+    // Low heater hum while the X-Ray story of the heater plays (Ch 2); soft "shutter" ticks in the cold-eye view
+    runtime.episodeAudioTimer += dt;
+    if (ep.chapter === 1 && runtime.episodeAudioTimer >= 6) {
+      runtime.episodeAudioTimer = 0;
+      events.push({ kind: 'sound', sound: 'swordfish_heater_hum' });
+    } else if (ep.visionMode === 'cold_eye' && runtime.episodeAudioTimer >= 0.5) {
+      runtime.episodeAudioTimer = 0;
+      events.push({ kind: 'sound', sound: 'swordfish_cold_tick' });
+    }
+
+    if (res.diveEvent) events.push({ kind: 'sound', sound: 'swordfish_dive' });
+    if (res.coldEyeEvent) {
+      addPopup(s, ep.schoolX, worldD(ep.schoolDepthM) - 60, 'IF ITS EYES WERE COLD… ❄️', '#93c5fd');
+    }
+    if (res.bulletEvent) events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+    if (res.lockEvent) {
+      events.push({ kind: 'sound', sound: 'swordfish_lock' });
+    }
+    if (res.slashEvent) events.push({ kind: 'sound', sound: 'swordfish_slash' });
+    if (res.gulpEvent) events.push({ kind: 'sound', sound: 'swordfish_gulp' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -4827,6 +4909,7 @@ function computeTargetCameraDepth(state: SimulationState): number {
     case 'blue_whale_gulp':
       return ep.chapter < 3 ? ep.krillDepthM - 8 : Math.max(12, ep.whaleDepthM - 10);
     case 'iguana_cold_dive':
+    case 'swordfish_bullet_time':
       return 0;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));

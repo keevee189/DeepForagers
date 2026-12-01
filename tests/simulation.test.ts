@@ -230,6 +230,22 @@ import {
   IGUANA_SHORE_XF,
   IGUANA_TURN_BACK_TEMP_C,
   IGUANA_WATER_TEMP_C,
+  createSwordfishBulletTimeState,
+  computeSwordfishStoryTime,
+  swordfishStoryToElapsed,
+  stepSwordfishBulletTimeEpisode,
+  computeSwordfishSceneTime,
+  computeSwordfishVisionMode,
+  computeSwordfishWaterTempC,
+  computeSwordfishEyeTempC,
+  computeSwordfishSnapshotsPerSec,
+  evaluateSwordfishSquid,
+  swordfishSceneDepthToWorld,
+  SWORDFISH_BULLET_SEC,
+  SWORDFISH_GULP_SEC,
+  SWORDFISH_HIT_SEC,
+  SWORDFISH_HUNT_DEPTH_M,
+  SWORDFISH_STRIKE_SEC,
   stepBrinePoolEpisode,
   stepThresherWhipEpisode,
   generateOrganicIcePolygon,
@@ -3936,7 +3952,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 132 Rare Episode feature anchors', () => {
+  it('resolves finite visible world coordinates for all 144 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -3956,10 +3972,10 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 132);
+    assert.equal(totalKeys, 144);
   });
 
-  it('triggers chapter-synced spotlights across all 11 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 12 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -3972,6 +3988,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'thresher_whip',
       'blue_whale_gulp',
       'iguana_cold_dive',
+      'swordfish_bullet_time',
     ];
 
     for (const epId of episodeIds) {
@@ -4790,6 +4807,161 @@ describe('Rare Episode 12 — Galápagos Marine Iguana: The Sun-Powered Cold-Cur
   });
 });
 
+describe('Rare Episode 13 — Swordfish: Bullet-Time at Midnight', () => {
+  it('models the warm-eye physics: 28 → 9°C water, eyes ~+12°C at depth, ~10× more snapshots', () => {
+    assert.ok(Math.abs(computeSwordfishWaterTempC(0) - 28) < 1e-9, 'Gulf Stream surface ~28°C');
+    const deepWater = computeSwordfishWaterTempC(SWORDFISH_HUNT_DEPTH_M);
+    assert.ok(deepWater > 9 && deepWater < 9.6, `~9°C at 500 m, got ${deepWater}`);
+    const deepEye = computeSwordfishEyeTempC(SWORDFISH_HUNT_DEPTH_M);
+    const lift = deepEye - deepWater;
+    assert.ok(lift > 11 && lift < 13, `Eye/brain ~+12°C above the water at depth, got ${lift}`);
+    assert.ok(computeSwordfishEyeTempC(0) - computeSwordfishWaterTempC(0) < 3, 'Heater barely needed in warm surface water');
+    const ratio = computeSwordfishSnapshotsPerSec(deepEye) / computeSwordfishSnapshotsPerSec(deepWater);
+    assert.ok(ratio > 8 && ratio <= 11, `Warm eye ≈ 10× more motion snapshots, got ${ratio.toFixed(2)}`);
+    assert.ok(computeSwordfishSnapshotsPerSec(30) <= 40, 'Snapshot rate is capped');
+  });
+
+  it('warps time only during bullet-time and switches vision modes on cue', () => {
+    assert.equal(computeSwordfishSceneTime(40), 40);
+    assert.ok(Math.abs(computeSwordfishSceneTime(SWORDFISH_BULLET_SEC + 10) - (SWORDFISH_BULLET_SEC + 3)) < 1e-9, '0.3× slow motion');
+    const atStrike = computeSwordfishSceneTime(SWORDFISH_STRIKE_SEC);
+    assert.ok(Math.abs(computeSwordfishSceneTime(SWORDFISH_STRIKE_SEC + 5) - (atStrike + 5)) < 1e-9, 'Normal speed after the strike');
+    for (let t = 0; t < 96; t += 0.5) {
+      assert.ok(computeSwordfishSceneTime(t + 0.5) > computeSwordfishSceneTime(t), 'Scene time is monotonic');
+    }
+    assert.equal(computeSwordfishVisionMode(30), 'normal');
+    assert.equal(computeSwordfishVisionMode(50), 'cold_eye');
+    assert.equal(computeSwordfishVisionMode(65), 'bullet_time');
+    assert.equal(computeSwordfishVisionMode(80), 'normal');
+    assert.equal(swordfishSceneDepthToWorld(510, 500, 4.5, 18), 40, 'Scene metres map to world depth around the tracking camera');
+  });
+
+  it('stretches the 96 s storyboard per chapter (30/28/24/26 s) so the animation outlasts the narration', () => {
+    assert.deepEqual(EPISODE_CATALOG.swordfish_bullet_time.chapterBoundariesSec, [30, 58, 82]);
+    assert.equal(createSwordfishBulletTimeState(720, 1280).duration, 108);
+    const pairs: [number, number][] = [[0, 0], [30, 24], [58, 48], [82, 72], [108, 98]];
+    for (const [real, story] of pairs) {
+      assert.ok(Math.abs(computeSwordfishStoryTime(real) - story) < 1e-9, `story(${real}) = ${story}`);
+      assert.ok(Math.abs(swordfishStoryToElapsed(story) - real) < 1e-9, `elapsed(${story}) = ${real}`);
+    }
+    let prev = -1;
+    for (let t = 0; t <= 108; t += 0.25) {
+      const st = computeSwordfishStoryTime(t);
+      assert.ok(st > prev, 'Story clock is strictly increasing');
+      assert.ok(Math.abs(swordfishStoryToElapsed(st) - t) < 1e-9, 'Round-trips');
+      prev = st;
+    }
+    // Bullet-time (Ch 3) keeps its tuned 1:1 real-time pacing
+    assert.ok(Math.abs(computeSwordfishStoryTime(70) - computeSwordfishStoryTime(60) - 10) < 1e-9);
+  });
+
+  it('runs the 108 s arc smoothly: dive, heater, cold eye, bullet-time lock, slash and gulp once each', () => {
+    const ep = createSwordfishBulletTimeState(720, 1280);
+    assert.equal(EPISODE_CATALOG.swordfish_bullet_time.id, 'swordfish_bullet_time');
+    assert.ok(getEpisodeFeatureFact('swordfish_bullet_time', 'swordfish_heater').desc.includes('heat'));
+    assert.ok(getEpisodeFeatureFact('swordfish_bullet_time', 'swordfish_eye').desc.includes('ten times'));
+    assert.equal(getEpisodeHazard(ep), null);
+    assert.equal(ep.squid.length, 14);
+    assert.ok(ep.fishDepthM < 5, 'Starts near the sunrise surface');
+
+    const chapters: number[] = [];
+    const counts = { dive: 0, coldEye: 0, bullet: 0, lock: 0, slash: 0, gulp: 0 };
+    let maxDepth = 0;
+    let prev = { x: ep.fishX, depth: ep.fishDepthM, pitch: ep.pitchRad };
+    const modes = new Set<string>();
+
+    for (let i = 0; i < 1090; i++) {
+      const res = stepSwordfishBulletTimeEpisode(ep, 0.1);
+      if (res.chapterChanged) chapters.push(res.chapter);
+      if (res.diveEvent) counts.dive++;
+      if (res.coldEyeEvent) counts.coldEye++;
+      if (res.bulletEvent) counts.bullet++;
+      if (res.lockEvent) counts.lock++;
+      if (res.slashEvent) counts.slash++;
+      if (res.gulpEvent) counts.gulp++;
+      modes.add(ep.visionMode);
+      maxDepth = Math.max(maxDepth, ep.fishDepthM);
+
+      // Beat checks below are on the 96 s story clock
+      const t = ep.storyTimeSec;
+      assert.ok(Math.abs(ep.fishX - prev.x) < 40, `x jumped at t=${t.toFixed(1)}`);
+      assert.ok(Math.abs(ep.pitchRad - prev.pitch) < 0.35, `pitch jumped at t=${t.toFixed(1)}`);
+      // The dive is fast (time-compressed) but continuous: < 45 m per 0.1 s step
+      assert.ok(Math.abs(ep.fishDepthM - prev.depth) < 45, `depth jumped at t=${t.toFixed(1)}`);
+      assert.ok(ep.eyeTempC >= ep.waterTempC, 'Eye never colder than the water');
+      prev = { x: ep.fishX, depth: ep.fishDepthM, pitch: ep.pitchRad };
+
+      if (Math.abs(t - 12) < 0.05) assert.ok(ep.pitchRad > 0.4, 'Nose-down during the dive');
+      if (Math.abs(t - 40) < 0.05) {
+        assert.ok(ep.eyeTempC - ep.bodyTempC > 10, 'Warm eyes, cold body in Ch 2');
+        assert.ok(ep.lightPct < 0.01, 'As dark as midnight at 500 m');
+      }
+      if (Math.abs(t - 53) < 0.05) assert.equal(ep.snapshotsPerSec, 4);
+      if (Math.abs(t - 66) < 0.05) {
+        assert.ok(ep.bulletAmt > 0.99 && ep.lockAmt > 0.99, 'Bullet-time on and locked');
+        assert.ok(ep.snapshotsPerSec > 30);
+      }
+      if (Math.abs(t - 75.6) < 0.05) assert.ok(Math.abs(ep.bladeYawRad) > 0.1, 'Bill swinging sideways at contact');
+      if (Math.abs(t - 60) < 0.05) assert.equal(ep.phaseLabel, 'Bullet-Time Vision');
+      if (Math.abs(t - 66) < 0.05) assert.equal(ep.phaseLabel, 'Bullet-Time: Target Locked');
+      if (Math.abs(t - 76) < 0.05) assert.equal(ep.phaseLabel, 'The Sword Strike');
+      if (Math.abs(t - 78) < 0.05) {
+        assert.equal(ep.phaseLabel, 'Swallowed Whole');
+        assert.ok(ep.squid[0]!.stunned && !ep.squid[0]!.eaten, 'Target squid stunned, not yet eaten');
+        assert.ok(ep.squid.filter((q) => q.stunned).length === 3, 'Three squid stunned');
+      }
+    }
+
+    assert.deepEqual(chapters, [1, 2, 3]);
+    assert.equal(ep.completed, true);
+    assert.deepEqual(counts, { dive: 1, coldEye: 1, bullet: 1, lock: 1, slash: 1, gulp: 1 });
+    assert.deepEqual([...modes].sort(), ['bullet_time', 'cold_eye', 'normal']);
+    assert.ok(maxDepth > 495 && maxDepth < 510, `Hunts at ~500 m, got ${maxDepth}`);
+    assert.ok(ep.squid[0]!.eaten && ep.squid[0]!.alpha === 0, 'Target swallowed');
+    assert.equal(ep.bladeYawRad, 0);
+  });
+
+  it('brings the bill tip through the target squid and the mouth to it at the gulp', () => {
+    for (const width of [1280, 820, 375]) {
+      const ep = createSwordfishBulletTimeState(width * 0.56, width);
+      const layout = { sceneWidthPx: ep.sceneWidthPx, bodyLengthPx: ep.bodyLengthPx, scenePxPerM: ep.scenePxPerM };
+      stepSwordfishBulletTimeEpisode(ep, swordfishStoryToElapsed(SWORDFISH_HIT_SEC));
+      const target = evaluateSwordfishSquid(0, SWORDFISH_HIT_SEC, layout);
+      const missPx = Math.hypot(ep.billTipX - target.x, (ep.billTipDepthM - target.depthM) * ep.scenePxPerM);
+      assert.ok(missPx < ep.bodyLengthPx * 0.2, `w=${width}: bill tip passes the target (miss ${missPx.toFixed(0)} px)`);
+      stepSwordfishBulletTimeEpisode(ep, SWORDFISH_GULP_SEC - SWORDFISH_HIT_SEC - 0.01);
+      const q = ep.squid[0]!;
+      const mouthX = ep.fishX + 0.215 * ep.bodyLengthPx * Math.cos(ep.pitchRad);
+      assert.ok(Math.abs(mouthX - q.x) < ep.bodyLengthPx * 0.08, `w=${width}: mouth reaches the stunned squid`);
+      assert.ok(ep.fishX + 0.5 * ep.bodyLengthPx > 0 && ep.fishX - 0.55 * ep.bodyLengthPx > -ep.bodyLengthPx * 0.1, 'Fish stays on screen');
+    }
+  });
+
+  it('keeps every spotlight anchor on screen and joins the Brine Pool in the Gulf & Florida atlas cluster', () => {
+    const s = createEpisodeTripState('swordfish_bullet_time', 'seal', { viewportWidth: 1280 });
+    assert.equal(s.cameraDepth, 0);
+    const runtime = createSimRuntime(1, () => 0.5);
+    const env = { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5, rng: () => 0.5 };
+    for (let i = 0; i < 1080; i++) {
+      stepSimulation(s, 0.1, env, runtime);
+      if (i % 40 !== 0) continue;
+      for (const key of EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.swordfish_bullet_time) {
+        const pos = resolveEpisodeFeatureWorldPos(s, 'swordfish_bullet_time', key);
+        const sx = pos.x - s.cameraX;
+        const sy = 800 * 0.44 + (pos.depth - s.cameraDepth) * 4.5;
+        assert.ok(sx > 0 && sx < 1280 && sy > 0 && sy < 800, `${key} off screen at t=${s.episode?.elapsed}`);
+      }
+    }
+    const loc = EPISODE_CATALOG.swordfish_bullet_time.location;
+    assert.ok(loc.lat > 24 && loc.lat < 27 && loc.lon > -81 && loc.lon < -78, 'Pinned in the Straits of Florida');
+    assert.equal(classifyAtlasCluster(loc.lat, loc.lon), 'gulf_florida');
+    const brine = EPISODE_CATALOG.brine_pool.location;
+    assert.equal(classifyAtlasCluster(brine.lat, brine.lon), 'gulf_florida', 'Shares a cluster with the nearby Brine Pool pin');
+    const tel = getEpisodeTelemetry(s.episode!);
+    assert.ok(tel.depthM > 490 && tel.pressureAtm > 49 && tel.pressureAtm < 53, '~51 atm at 500 m');
+  });
+});
+
 describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
   it('configures avian 45/30/25 O₂ stores, flattened-cornea vision, and authentic Antarctic prey pools', () => {
     const spec = DIVER_SPECS.penguin;
@@ -4901,11 +5073,11 @@ describe('Hero Forager B — Emperor Penguin (Aptenodytes forsteri)', () => {
 });
 
 describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMap.ts)', () => {
-  it('defines valid location coordinates and targetZoom across all 5 divers and 11 episodes', () => {
+  it('defines valid location coordinates and targetZoom across all 5 divers and 12 episodes', () => {
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 11);
+    assert.equal(episodeEntries.length, 12);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5149,9 +5321,9 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
-  it('maintains 100% cluster membership parity across all 5 divers and 11 episodes (4 standalone + 7 + 3 + 2)', () => {
+  it('maintains 100% cluster membership parity across all 5 divers and 12 episodes (3 standalone + 7 + 3 + 2 + 2)', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 16);
+    assert.equal(allPins.length, 17);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5159,13 +5331,15 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       null
     );
     assert.equal(world.mode, 'world');
-    assert.equal(world.pins.length, 4, 'World view should have 4 standalone markers (incl. the Galápagos iguana)');
-    assert.equal(world.clusters.length, 3, 'World view should have 2 Antarctic clusters + the California Current');
+    assert.equal(world.pins.length, 3, 'World view should have 3 standalone markers (narwhal, thresher, Galápagos iguana)');
+    assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
     const pen = world.clusters.find((c) => c.id === 'peninsula_scotia');
     const ross = world.clusters.find((c) => c.id === 'ross_sea');
     const cal = world.clusters.find((c) => c.id === 'california_current');
-    assert.ok(pen && ross && cal);
+    const gulf = world.clusters.find((c) => c.id === 'gulf_florida');
+    assert.ok(pen && ross && cal && gulf);
+    assert.deepEqual([...gulf.memberIds].sort(), ['episode:brine_pool', 'episode:swordfish_bullet_time']);
     assert.equal(pen.memberIds.length, 7);
     assert.equal(ross.memberIds.length, 3);
     assert.deepEqual([...cal.memberIds].sort(), ['episode:barreleye_thief', 'episode:blue_whale_gulp']);
@@ -5175,6 +5349,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       ...pen.memberIds,
       ...ross.memberIds,
       ...cal.memberIds,
+      ...gulf.memberIds,
     ]);
     assert.equal(accounted.size, allPins.length);
     for (const pin of allPins) {
@@ -5189,7 +5364,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
   it('auto-spiderfies co-located regional pins with deterministic >= 48 px clearance', () => {
     const allPins = buildAllAtlasPins();
 
-    for (const clusterId of ['peninsula_scotia', 'ross_sea', 'california_current'] as const) {
+    for (const clusterId of ['peninsula_scotia', 'ross_sea', 'california_current', 'gulf_florida'] as const) {
       const def = ATLAS_CLUSTERS[clusterId];
       const layout = computeAtlasClusterLayout(
         allPins,
@@ -5205,7 +5380,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       );
       assert.equal(layout.mode, 'cluster');
       assert.equal(layout.clusters.length, 0);
-      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 2 : 3);
+      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' || clusterId === 'gulf_florida' ? 2 : 3);
 
       for (let i = 0; i < layout.pins.length; i++) {
         for (let j = i + 1; j < layout.pins.length; j++) {
@@ -5231,14 +5406,14 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 });
 
 describe('Idea 11: Rare Episode Chapter Jumper', () => {
-  it('computes canonical chapter start timestamps and M:SS formatting across all 11 episodes', () => {
+  it('computes canonical chapter start timestamps and M:SS formatting across all 12 episodes', () => {
     assert.equal(formatEpisodeTimestamp(0), '0:00');
     assert.equal(formatEpisodeTimestamp(9), '0:09');
     assert.equal(formatEpisodeTimestamp(60), '1:00');
     assert.equal(formatEpisodeTimestamp(72), '1:12');
 
     const episodeIds = Object.keys(EPISODE_CATALOG) as (keyof typeof EPISODE_CATALOG)[];
-    assert.equal(episodeIds.length, 11);
+    assert.equal(episodeIds.length, 12);
     for (const id of episodeIds) {
       const [b0, b1, b2] = EPISODE_CATALOG[id].chapterBoundariesSec;
       assert.equal(getEpisodeChapterStartSec(id, 0), 0);
@@ -5259,6 +5434,7 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
       'thresher_whip',
       'blue_whale_gulp',
       'iguana_cold_dive',
+      'swordfish_bullet_time',
     ] as const;
 
     for (const epId of episodes) {

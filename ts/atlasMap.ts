@@ -9,7 +9,7 @@
 
 import { LAND_POLYGONS, type LandPolygon } from './geoMap.js';
 
-export type AtlasClusterId = 'peninsula_scotia' | 'ross_sea' | 'california_current';
+export type AtlasClusterId = 'peninsula_scotia' | 'ross_sea' | 'california_current' | 'gulf_florida';
 
 export interface AtlasPoint2D {
   readonly x: number;
@@ -210,9 +210,20 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     zoomLon: -121.0,
     targetZoom: 5.0,
   },
+  gulf_florida: {
+    id: 'gulf_florida',
+    title: 'Gulf of Mexico & Florida Straits',
+    shortLabel: 'Gulf & Florida',
+    subtitle: 'Seafloor brine lakes & the Gulf Stream twilight zone',
+    centerLat: 26.6,
+    centerLon: -85.5,
+    zoomLat: 26.6,
+    zoomLon: -85.5,
+    targetZoom: 5.0,
+  },
 };
 
-export const ATLAS_CLUSTER_ORDER: readonly AtlasClusterId[] = ['peninsula_scotia', 'ross_sea', 'california_current'];
+export const ATLAS_CLUSTER_ORDER: readonly AtlasClusterId[] = ['peninsula_scotia', 'ross_sea', 'california_current', 'gulf_florida'];
 
 /** Classifies a geographic coordinate into its regional World-View cluster, or `null` if standalone. */
 export function classifyAtlasCluster(lat: number, lon: number): AtlasClusterId | null {
@@ -224,6 +235,9 @@ export function classifyAtlasCluster(lat: number, lon: number): AtlasClusterId |
   }
   if (lat >= 30 && lat <= 40 && lon >= -126 && lon <= -116) {
     return 'california_current';
+  }
+  if (lat >= 20 && lat <= 31 && lon >= -98 && lon <= -76) {
+    return 'gulf_florida';
   }
   return null;
 }
@@ -245,6 +259,7 @@ export function computeAtlasClusterLayout(
       peninsula_scotia: [],
       ross_sea: [],
       california_current: [],
+      gulf_florida: [],
     };
     const standalone: AtlasPlacedPin[] = [];
 
@@ -558,6 +573,11 @@ export function renderExpeditionAtlas(
           { text: 'INDIAN OCEAN', lat: -22, lon: 78 },
           { text: 'SOUTHERN OCEAN', lat: -62, lon: 48 },
         ]
+      : layout.activeCluster?.id === 'gulf_florida'
+        ? [
+            { text: 'GULF OF MEXICO', lat: 24.2, lon: -90.0 },
+            { text: 'ATLANTIC OCEAN', lat: 30.5, lon: -73.5 },
+          ]
       : layout.activeCluster?.id === 'california_current'
         ? [
             { text: 'PACIFIC OCEAN', lat: 31.0, lon: -128.5 },

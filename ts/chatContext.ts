@@ -139,6 +139,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'thresher_whip',
   'blue_whale_gulp',
   'iguana_cold_dive',
+  'swordfish_bullet_time',
 ]);
 
 /**
@@ -209,7 +210,9 @@ export function buildSystemInstruction(
                         ? 'Blue Whale — The Biggest Gulp on Earth'
                         : snapshot.episodeKind === 'iguana_cold_dive'
                           ? 'Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver'
-                          : 'Black Smokers & Yeti Crabs';
+                          : snapshot.episodeKind === 'swordfish_bullet_time'
+                            ? 'Swordfish — Bullet-Time at Midnight'
+                            : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -483,7 +486,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'swordfish_heater') {
+    return [
+      'How can a muscle make heat instead of movement?',
+      'Why does the swordfish only heat its eyes and brain?',
+      'Do other fish have heaters too?',
+    ];
+  }
+
+  if (snapshot.entityId === 'swordfish_eye') {
+    return [
+      'Why do warm eyes see fast motion better?',
+      'How big is a swordfish eye?',
+      'What does “bullet-time” vision really mean?',
+    ];
+  }
+
+  if (snapshot.entityId === 'swordfish_bill') {
+    return [
+      'How does a swordfish use its sword?',
+      'How is a swordfish’s bill different from a marlin’s?',
+      'Why doesn’t an adult swordfish have teeth?',
+    ];
+  }
+
+  if (snapshot.entityId === 'swordfish_squid') {
+    return [
+      'Why do deep-sea squid glow?',
+      'How do squid swim so fast?',
+      'Why is it so dark 500 m down?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'swordfish_bullet_time') {
+      return [
+        'Why does a swordfish dive so deep in the daytime?',
+        'How do warm eyes give a swordfish “bullet-time” vision?',
+        'How does a swordfish catch squid without teeth?',
+      ];
+    }
     if (snapshot.episodeKind === 'iguana_cold_dive') {
       return [
         'How does a cold-blooded lizard feed in cold water?',

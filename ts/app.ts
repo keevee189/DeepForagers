@@ -37,6 +37,7 @@ import {
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
   createIguanaColdDiveState,
+  createSwordfishBulletTimeState,
   createOrcaWaveWashEpisodeState,
   createThresherWhipState,
   createWhaleFallEpisodeState,
@@ -1331,7 +1332,8 @@ export class DeepForagersApp {
       effectiveMode === 'barreleye_thief' ||
       effectiveMode === 'thresher_whip' ||
       effectiveMode === 'blue_whale_gulp' ||
-      effectiveMode === 'iguana_cold_dive'
+      effectiveMode === 'iguana_cold_dive' ||
+      effectiveMode === 'swordfish_bullet_time'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1863,6 +1865,36 @@ export class DeepForagersApp {
       };
       s.creatures = this._spawnEpisodeWildlife('iguana_cold_dive', anchorX);
       s.sonarLabel = 'Charging Up on Black Lava';
+    } else if (episodeId === 'swordfish_bullet_time') {
+      s.seafloorDepth = null;
+      s.targetDepth = 500;
+      s.maxDepthReached = 500;
+      s.episode = createSwordfishBulletTimeState(anchorX, this.renderer.width);
+      s.diveTraceDepths = [0, 500];
+      s.cameraDepth = 0;
+      s.whale = {
+        x: -360,
+        depth: 0,
+        angle: 0,
+        facing: 1,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 2.2,
+        swimPhase: 0,
+        glideFactor: 0,
+        flukeEffortPct: 100,
+        jawOpen: 0,
+        upsideDown: false,
+        spermacetiCool: 0,
+        vasoconstriction: 0,
+        whiskerGlow: 0,
+        lungVolume: 0.9,
+        heartPhase: 0,
+        sonarFlash: 0,
+        oxygen: 96,
+        bpm: 60,
+      };
+      s.creatures = this._spawnEpisodeWildlife('swordfish_bullet_time', anchorX);
+      s.sonarLabel = 'Sunrise at the Surface';
     } else {
       s.seafloorDepth = 2400;
       s.targetDepth = 2400;
@@ -2006,7 +2038,8 @@ export class DeepForagersApp {
       episodeId === 'barreleye_thief' ||
       episodeId === 'thresher_whip' ||
       episodeId === 'blue_whale_gulp' ||
-      episodeId === 'iguana_cold_dive'
+      episodeId === 'iguana_cold_dive' ||
+      episodeId === 'swordfish_bullet_time'
     ) {
       return [];
     } else {
@@ -2395,6 +2428,36 @@ export class DeepForagersApp {
           'Back on the lava, blood vessels in its skin open wide and it warms up about twice as fast as it cooled. Salt glands in its nose have been collecting the extra salt from its seaweed lunch—so it sneezes the brine out, leaving a white “salt wig.”'
         );
       }
+    } else if (ep.kind === 'swordfish_bullet_time') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🌅',
+          'SWORDFISH CH 1/4 • SUNRISE: DIVING INTO MIDNIGHT',
+          'At Sunrise, the Swordfish Dives into the Dark!',
+          'As the sun comes up over the Gulf Stream, the swordfish follows its food—a layer of tiny glowing fish and squid that sinks every morning—down to about 500 m. Down there it is as dark as midnight, and the water drops from 28°C to about 9°C.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🔥',
+          'SWORDFISH CH 2/4 • THE HEATER BEHIND THE EYES',
+          'Cold Body… Warm Eyes!',
+          'The cold water chills its body, but not its eyes. Behind each eye is a special muscle that makes heat instead of movement, keeping the eyes and brain about 12°C warmer than the sea. Press X to see the heater glow!'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '⚡',
+          'SWORDFISH CH 3/4 • BULLET-TIME',
+          'Cold Eye vs. Warm Eye—Same Squid Chase!',
+          'First, what a cold eye would see: a few jerky snapshots each second, too choppy to aim at. Then the swordfish’s warm eye: it catches fast motion up to about 10× better, so the darting squid seem to move in slow motion. Target locked!'
+        );
+      } else {
+        this.hud.setStory(
+          '🗡️',
+          'SWORDFISH CH 4/4 • THE SWORD STRIKE',
+          'A Flat Sword Swings Sideways!',
+          'Burst! The flat bill sweeps sideways through the school, stunning squid. With no teeth at all, the swordfish swallows its prey whole. It hunts down here all day, then rises toward the surface at dusk.'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2654,6 +2717,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.iguanaDepthM)),
         };
       }
+      if (ep.kind === 'swordfish_bullet_time') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · 👁 ${ep.eyeTempC.toFixed(1)}°C`,
+          depthMeters: Math.max(0, Math.round(ep.fishDepthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2723,7 +2792,9 @@ export class DeepForagersApp {
                           ? 'bluewhale_pouch'
                           : s.episode.kind === 'iguana_cold_dive'
                             ? 'iguana_body'
-                            : 'black_smoker';
+                            : s.episode.kind === 'swordfish_bullet_time'
+                              ? 'swordfish_eye'
+                              : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3221,6 +3292,27 @@ export class DeepForagersApp {
             case 'iguana_sneeze':
               this.audio.playIguanaSneeze();
               break;
+            case 'swordfish_dive':
+              this.audio.playSwordfishDive();
+              break;
+            case 'swordfish_heater_hum':
+              this.audio.playSwordfishHeaterHum();
+              break;
+            case 'swordfish_cold_tick':
+              this.audio.playSwordfishColdTick();
+              break;
+            case 'swordfish_slowmo':
+              this.audio.playSwordfishSlowMo();
+              break;
+            case 'swordfish_lock':
+              this.audio.playSwordfishLock();
+              break;
+            case 'swordfish_slash':
+              this.audio.playSwordfishSlash();
+              break;
+            case 'swordfish_gulp':
+              this.audio.playSwordfishGulp();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3440,7 +3532,9 @@ export class DeepForagersApp {
                         ? '0–140 m'
                         : ep.kind === 'iguana_cold_dive'
                           ? '0–5 m'
-                          : `${ep.seafloorDepth.toLocaleString()} m`;
+                          : ep.kind === 'swordfish_bullet_time'
+                            ? '0–500 m'
+                            : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3464,7 +3558,9 @@ export class DeepForagersApp {
                           ? '~80 t Gulp • Krill Kept'
                           : ep.kind === 'iguana_cold_dive'
                             ? '2× Warm-Up • Salt Sneeze'
-                            : '380°C • 241 atm';
+                            : ep.kind === 'swordfish_bullet_time'
+                              ? '+12°C Eyes • Bullet-Time'
+                              : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

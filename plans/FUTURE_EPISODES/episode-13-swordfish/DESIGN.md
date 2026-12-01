@@ -75,14 +75,20 @@
 
 ---
 
-## 4. 4-Chapter Story Arc (`~96 s`, `0–500 m`, vertical tracking camera)
+## 4. 4-Chapter Story Arc (`~108 s`, `0–500 m`, vertical tracking camera)
+
+> **Timing note (implementation):** the beats below are storyboarded on a 96 s *story clock* (4 × 24 s). The
+> narration for Ch 1 (~26.7 s) and Ch 2 (~25.5 s) is longer than 24 s, so each chapter's story time is stretched
+> to fill a real-time window at least as long as its voiceover: **Ch 1 30 s, Ch 2 28 s, Ch 3 24 s, Ch 4 26 s**
+> (`computeSwordfishStoryTime` in `ts/episodes.ts`). Bullet-time in Ch 3 keeps its 1:1 pacing; Ch 4 gains a
+> 2 s longer final cruise. Window columns below are story-clock times.
 
 | Chapter | Window | Title | Visual & Behavioral Beats |
 | :--- | :--- | :--- | :--- |
 | **Ch 1** | `0–24 s` | **Sunrise: Diving into Midnight** | Sunrise at the surface. The swordfish noses down and follows the sinking scattering layer. The depth ruler scrolls `0 → 500 m`; light fades from gold to blue to black; the water thermometer drops `28 → 9°C`. Callout: *"Noon up top… midnight down here."* |
 | **Ch 2** | `24–48 s` | **The Heater Behind the Eyes** | Black water; only cyan squid lights in the distance. The body turns cold (X-Ray: blue), but a **crimson heater** glows behind the eye and the eye gauge holds at `~21°C` (**+12°C**). The countercurrent exchanger is shown as paired vessels. Callout: *"A muscle that makes heat instead of movement."* |
 | **Ch 3** | `48–72 s` | **Bullet-Time** | The squid school appears and starts darting. **Part A (`48–58 s`) — cold-eye view:** the chase plays as jerky snapshots (`~4/s`), with ghosted frames and a label "If its eyes were cold…". **Part B (`58–72 s`) — warm-eye view:** letterbox bars slide in, time slows to `~0.3×`, motion becomes smooth, and a golden reticle locks on one squid. Label: "Warm eyes: ~10× sharper motion vision". |
-| **Ch 4** | `72–96 s` | **The Sword Strike** | Normal speed again. The swordfish bursts forward and **swings the flat bill sideways** through the school: white slash arc, cyan spark burst, stunned squid tumbling. It turns and swallows (no teeth needed). Closing card: *"It hunts in the dark all day, then rises to the surface at dusk."* |
+| **Ch 4** | `72–98 s` | **The Sword Strike** | Normal speed again. The swordfish bursts forward and **swings the flat bill sideways** through the school: white slash arc, cyan spark burst, stunned squid tumbling. It turns and swallows (no teeth needed). Closing card: *"It hunts in the dark all day, then rises to the surface at dusk."* |
 
 ---
 
@@ -95,7 +101,7 @@ stateDiagram-v2
     Ch2_Heater --> Ch3A_ColdEye: 48s (Squid chase as jerky snapshots)
     Ch3A_ColdEye --> Ch3B_BulletTime: 58s (Warm-eye view, 0.3× slow-mo, reticle lock)
     Ch3B_BulletTime --> Ch4_Strike: 72s (Sideways bill slash, swallow)
-    Ch4_Strike --> [*]: 96s (Complete)
+    Ch4_Strike --> [*]: 98s story / 108s real (Complete)
 ```
 
 - **Deterministic**: every visual is a pure function of `elapsed`, as in the Thresher, Blue Whale and Iguana episodes, so pause, 2× speed and the chapter jumper stay exact.

@@ -298,7 +298,7 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
     }
   });
 
-  it('completes all 10 Rare Ocean Episodes end-to-end with ordered chapter announcements', () => {
+  it('completes all 12 Rare Ocean Episodes end-to-end with ordered chapter announcements', () => {
     const episodes: ReadonlyArray<RareEpisodeId> = [
       'brinicle',
       'hydrothermal',
@@ -310,6 +310,8 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
       'barreleye_thief',
       'thresher_whip',
       'blue_whale_gulp',
+      'iguana_cold_dive',
+      'swordfish_bullet_time',
     ];
 
     for (const epId of episodes) {

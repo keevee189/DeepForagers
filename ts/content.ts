@@ -1422,6 +1422,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Back on the lava, blood rushes to his skin and he warms up about twice as fast as he cooled down. His seaweed lunch was salty, so glands in his nose have been collecting the extra salt and… achoo! He sneezes it out, leaving a crusty white salt wig.',
     clipPath: 'audio/narration/iguana_cold_dive_ch3.wav',
   },
+  swordfish_bullet_time_ch0: {
+    id: 'swordfish_bullet_time_ch0',
+    priority: 'major',
+    text: 'As the sun rises over the Gulf Stream, a swordfish tips its sword downward and dives. It is following its food—a layer of tiny glowing fish and squid that sinks every morning—down to five hundred metres, where it is as dark as midnight and the water is only nine degrees.',
+    clipPath: 'audio/narration/swordfish_bullet_time_ch0.wav',
+  },
+  swordfish_bullet_time_ch1: {
+    id: 'swordfish_bullet_time_ch1',
+    priority: 'major',
+    text: 'The cold soaks into its body—but not its eyes. Behind each eye sits a special muscle that has forgotten how to move, and makes heat instead. Wrapped in fat, it keeps the eyes and brain about twelve degrees warmer than the sea around them.',
+    clipPath: 'audio/narration/swordfish_bullet_time_ch1.wav',
+  },
+  swordfish_bullet_time_ch2: {
+    id: 'swordfish_bullet_time_ch2',
+    priority: 'major',
+    text: 'Glowing squid dart through the dark. Through a cold eye, they would flicker past in a few jerky snapshots. But warm eyes catch fast motion up to ten times better—so to the swordfish, the squid seem to move in slow motion. Bullet-time.',
+    clipPath: 'audio/narration/swordfish_bullet_time_ch2.wav',
+  },
+  swordfish_bullet_time_ch3: {
+    id: 'swordfish_bullet_time_ch3',
+    priority: 'major',
+    text: 'Now it strikes. The flat sword swings sideways through the school, stunning squid, and with no teeth at all, the swordfish swallows its prize whole. It will hunt down here all day, then rise toward the surface as the sun sets.',
+    clipPath: 'audio/narration/swordfish_bullet_time_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

@@ -62,6 +62,10 @@ export type NarrationCueId =
   | 'iguana_cold_dive_ch1'
   | 'iguana_cold_dive_ch2'
   | 'iguana_cold_dive_ch3'
+  | 'swordfish_bullet_time_ch0'
+  | 'swordfish_bullet_time_ch1'
+  | 'swordfish_bullet_time_ch2'
+  | 'swordfish_bullet_time_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -138,7 +142,11 @@ export type HoveredTarget =
         | 'iguana_body'
         | 'iguana_claws'
         | 'iguana_salt_gland'
-        | 'iguana_algae';
+        | 'iguana_algae'
+        | 'swordfish_heater'
+        | 'swordfish_eye'
+        | 'swordfish_bill'
+        | 'swordfish_squid';
     };
 
 export type RareEpisodeId =
@@ -152,7 +160,8 @@ export type RareEpisodeId =
   | 'barreleye_thief'
   | 'thresher_whip'
   | 'blue_whale_gulp'
-  | 'iguana_cold_dive';
+  | 'iguana_cold_dive'
+  | 'swordfish_bullet_time';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1017,6 +1026,105 @@ export interface IguanaColdDiveState {
   phaseLabel: string;
 }
 
+/** How the Episode 13 scene is being "seen": normal, the cold-eye what-if, or the warm-eye bullet-time view. */
+export type SwordfishVisionMode = 'normal' | 'cold_eye' | 'bullet_time';
+
+/** One firefly squid in the Episode 13 school (scene px / real metres; pure function of time). */
+export interface SwordfishSquidSample {
+  x: number;
+  depthM: number;
+  /** Heading (rad, screen space); squid jet mantle-first so the body points along travel. */
+  angleRad: number;
+  /** Jet-burst intensity (1 at the start of a burst, 0 while hovering). */
+  jet: number;
+  /** Overall opacity (fades in on approach, out after scattering or being swallowed). */
+  alpha: number;
+  /** Photophore brightness (flickers when stunned). */
+  lights: number;
+  /** Relative size multiplier. */
+  size: number;
+  stunned: boolean;
+  eaten: boolean;
+}
+
+/**
+ * Episode 13: Swordfish — "Bullet-Time at Midnight" (Straits of Florida, 0–500 m).
+ * A vertical tracking close-up: the scene camera (`cameraDepthM`) follows the swordfish down from the sunrise
+ * surface to ~500 m, drawn at `scenePxPerM` px per real metre. The Ch 3 slow-motion is a fixed
+ * elapsed → scene-time mapping (`sceneTimeSec`), so every field stays a pure function of `elapsed`.
+ */
+export interface SwordfishBulletTimeState {
+  kind: 'swordfish_bullet_time';
+  elapsed: number;
+  duration: number;
+  /** Story-clock time (s): `elapsed` mapped onto the 96 s storyboard, stretched per chapter to fit the narration. */
+  storyTimeSec: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  /** Width of the close-up scene (px, ≈ viewport width). */
+  sceneWidthPx: number;
+  /** Close-up zoom: on-screen pixels per real metre of depth. */
+  scenePxPerM: number;
+  /** Bill-tip-to-tail length of the swordfish as drawn (px; ~2× enlarged for readability). */
+  bodyLengthPx: number;
+  /** Scene time after the bullet-time warp (s). */
+  sceneTimeSec: number;
+  visionMode: SwordfishVisionMode;
+  /** 0..1 blend of the bullet-time look (letterbox, warm vignette, reticle). */
+  bulletAmt: number;
+  /** 0..1 progress of the reticle locking on to the target squid. */
+  lockAmt: number;
+  /** Depth (m) shown at the global camera's anchor line; tracks the fish during the descent. */
+  cameraDepthM: number;
+  /** Swordfish body-centre position (scene px, real metres) and body pitch (rad, + = nose down). */
+  fishX: number;
+  fishDepthM: number;
+  pitchRad: number;
+  /** Sideways head swing of the slash (rad); seen from the side as bill foreshortening. */
+  bladeYawRad: number;
+  jawOpen: number;
+  /** 0..1 tail-beat effort (cruise → burst). */
+  tailEffort: number;
+  /** Water, eye/brain and body temperatures (°C). */
+  waterTempC: number;
+  eyeTempC: number;
+  bodyTempC: number;
+  /** Sunlight left at the fish's depth (% of the surface value). */
+  lightPct: number;
+  /** Illustrative motion "snapshots per second" for the current vision mode. */
+  snapshotsPerSec: number;
+  pressureAtm: number;
+  localTempC: number;
+  /** Depth (m) of the deep scattering layer the swordfish follows down. */
+  scatteringLayerDepthM: number;
+  /** Firefly squid school (index 0 is the target). */
+  squid: SwordfishSquidSample[];
+  /** World anchors (scene px, real metres) for the eye, heater organ, bill base/tip and the school centre. */
+  eyeX: number;
+  eyeDepthM: number;
+  heaterX: number;
+  heaterDepthM: number;
+  billBaseX: number;
+  billBaseDepthM: number;
+  billTipX: number;
+  billTipDepthM: number;
+  schoolX: number;
+  schoolDepthM: number;
+  /** Seconds since the slash hit (−1 before) and since the gulp (−1 before). */
+  slashAgeSec: number;
+  gulpAgeSec: number;
+  /** One-shot audio/story trigger flags. */
+  diveTriggered: boolean;
+  coldEyeTriggered: boolean;
+  bulletTriggered: boolean;
+  lockTriggered: boolean;
+  slashTriggered: boolean;
+  gulpTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1028,7 +1136,8 @@ export type EpisodeState =
   | BarreleyeState
   | ThresherWhipState
   | BlueWhaleGulpState
-  | IguanaColdDiveState;
+  | IguanaColdDiveState
+  | SwordfishBulletTimeState;
 
 export interface SonarWave {
   x: number;
@@ -1211,7 +1320,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'iguana_turn_back'
   | 'iguana_double_speed_warmup'
   | 'iguana_salt_sneeze'
-  | 'iguana_salt_wig';
+  | 'iguana_salt_wig'
+  // 13. Swordfish — Bullet-Time at Midnight (12)
+  | 'swordfish_dawn_dive'
+  | 'swordfish_scattering_layer'
+  | 'swordfish_cold_water'
+  | 'swordfish_heater_organ'
+  | 'swordfish_heat_exchanger'
+  | 'swordfish_cold_body'
+  | 'swordfish_cold_eye_view'
+  | 'swordfish_bullet_time'
+  | 'swordfish_giant_eye'
+  | 'swordfish_flat_sword'
+  | 'swordfish_side_slash'
+  | 'swordfish_no_teeth';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

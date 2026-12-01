@@ -536,7 +536,9 @@ export class HudController {
                           ? 'Gulp Physics'
                           : ep.kind === 'iguana_cold_dive'
                             ? 'Body-Heat Physics'
-                            : 'Vent Physics';
+                            : ep.kind === 'swordfish_bullet_time'
+                              ? 'Warm-Eye Physics'
+                              : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -558,6 +560,8 @@ export class HudController {
                           ? `${ep.phaseLabel} • ${ep.speedMps.toFixed(1)} m/s • ${ep.engulfedWaterT} t`
                           : ep.kind === 'iguana_cold_dive'
                             ? `${ep.phaseLabel} • Body ${ep.bodyTempC.toFixed(1)}°C • Water ${ep.waterTempC}°C`
+                            : ep.kind === 'swordfish_bullet_time'
+                              ? `${ep.phaseLabel} • Eye ${ep.eyeTempC.toFixed(1)}°C • Water ${ep.waterTempC.toFixed(1)}°C`
                             : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
@@ -2173,7 +2177,7 @@ export class ExpeditionAtlasController {
     this._syncToolbarState();
   }
 
-  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia`, `ross_sea`, or `california_current`). */
+  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia`, `ross_sea`, `california_current`, or `gulf_florida`). */
   public zoomToCluster(clusterId: AtlasClusterId): void {
     const def = ATLAS_CLUSTERS[clusterId];
     this.activeClusterId = clusterId;
