@@ -236,8 +236,8 @@
     },
     {
       start: 48,
-      title: 'Ch 3 — 23 m/s Double-Hit & 4,700°C Sonoluminescence (0.04× Bullet-Time)',
-      body: 'Time slows to 0.04×! Latch pops open at 23 m/s (10,400 g): Hit #1 slams the shell with 1,500 N while Bouligand armor twists cracks harmlessly; 0.5 ms later, vapor collapse flashes at 4,700°C and shatters the shell.'
+      title: 'Ch 3 — 1.0× Real Speed → Rewind → 500× Slow-Mo Replay',
+      body: 'Blink—and you missed it! First witness the unfiltered 2.7 ms real-speed snap shatter the shell, then rewind 500× slower: Hit #1 slams at 23 m/s (1,500 N) with Bouligand armor, then 0.5 ms later a vapor bubble implodes at 4,700°C with light!'
     },
     {
       start: 72,
@@ -285,10 +285,55 @@
     ph: i * 1.9
   }));
 
+  // Shared zero-buffer parametric evaluator for Beat 3a (1.0x Real Speed) and Beat 3c (500x Slow-Mo Replay)
+  function evaluateMantisStrike(strikeU) {
+    const u = clamp(strikeU, 0, 1);
+    const strikeMs = Number((u * 5.0).toFixed(2));
+    const latchLocked = 1 - smoothstep(0.0, 0.04, u);
+    const shootRaw = clamp((u - 0.02) / 0.26, 0, 1);
+    const shoot = 1 - Math.pow(1 - shootRaw, 2.2);
+    const saddleLoad = 1 - shoot;
+
+    const rebound = smoothstep(0.32, 0.56, u);
+    const tuck = smoothstep(0.64, 0.94, u);
+    const clubExt = clamp(shoot - rebound * 0.52 - tuck * 0.48, 0, 1);
+
+    const clubSpeedMps = smoothstep(0.02, 0.28, u) * (1 - smoothstep(0.29, 0.35, u)) * 23.0;
+
+    const h1Pulse = Math.exp(-Math.pow((u - 0.3) / 0.055, 2));
+    const h2Pulse = Math.exp(-Math.pow((u - 0.62) / 0.05, 2));
+    const impactForceN = Math.round(1500 * h1Pulse + 650 * h2Pulse);
+
+    const hit1Wave = smoothstep(0.29, 0.57, u) * (1 - smoothstep(0.54, 0.61, u));
+    const shellCrack = smoothstep(0.3, 0.42, u);
+
+    const cavBubbleR = smoothstep(0.32, 0.55, u) * (1 - smoothstep(0.57, 0.62, u));
+    const flashAlpha = Math.exp(-Math.pow((u - 0.62) / 0.045, 2));
+    const cavTempC = Math.round(26 + (4700 - 26) * Math.exp(-Math.pow((u - 0.62) / 0.06, 2)));
+
+    const hit2Wave = smoothstep(0.61, 0.9, u) * (1 - smoothstep(0.86, 0.96, u));
+    const shellBroken = smoothstep(0.62, 0.78, u);
+    const operculumShut = 1 - shellBroken * 0.5;
+    const snailRecoil = smoothstep(0.3, 0.38, u) * 0.008 + smoothstep(0.62, 0.7, u) * 0.014;
+    const bodyRecoilX = -smoothstep(0.25, 0.34, u) * 0.012 + smoothstep(0.74, 0.98, u) * 0.012;
+    const pitchOffset = smoothstep(0.0, 0.14, u) * 0.03 - smoothstep(0.7, 1.0, u) * 0.03;
+
+    return {
+      strikeU: u, strikeMs, latchLocked, saddleLoad, clubExt, clubSpeedMps,
+      impactForceN, cavTempC, cavBubbleR, flashAlpha, hit1Wave, hit2Wave,
+      shellCrack, shellBroken, operculumShut, snailRecoil, bodyRecoilX, pitchOffset
+    };
+  }
+
   // Pure C0-continuous kinematics of storyboard time t in [0, 96]
   function computeKinematics(t) {
-    const bulletBlend = smoothstep(49.2, 50.8, t) * (1 - smoothstep(66.4, 68.0, t));
-    const inBullet = t >= 49.5 && t <= 67.5;
+    let bulletBlend = 0.0;
+    let inBullet = false;
+    let ch3Beat = 'real_speed';
+    let strikeU = 0.0;
+    let strikeMs = 0.0;
+    let replayActive = false;
+    let rewindFlash = 0.0;
 
     // Shrimp body placement (world normalized: 0..1)
     let mx = 0.24;
@@ -315,8 +360,7 @@
 
     // Snail coordinates on right-center rubble ledge
     let snailX = 0.635;
-    let snailY = 0.755;
-    let snailRecoil = 0.0;
+    const snailY = 0.755;
 
     // Triggerfish (Ch 4)
     let fishX = 1.18;
@@ -339,7 +383,6 @@
       // Snail crawls gently into strike zone by t = 18s
       const crawl = smoothstep(0, 18.0, t);
       snailX = lerp(0.71, 0.635, crawl);
-      snailY = 0.755;
       heartBpm = Math.round(lerp(84, 102, emerge));
     } else if (t < 48) {
       // Ch 2: Step to strike stance (24..30s), load Pringle saddle (27..44s), latch locks (42..48s)
@@ -353,58 +396,76 @@
       operculumShut = smoothstep(33.0, 39.0, t);
       heartBpm = Math.round(lerp(102, 134, saddleLoad));
     } else if (t < 72) {
-      // Ch 3: 0.04x bullet-time double hit!
-      // 48..51.5: cocked hold; 51.5..55.5: latch pops + 2.7 ms launch;
-      // 55.5: HIT #1 (1,500 N direct); 56.5..60.8: club rebounds & vapor bubble grows;
-      // 60.8..62.0: HIT #2 cavitation implosion (4,700 C + sonoluminescence flash);
-      // 62.0..72.0: club retracts smoothly, shell shatters open
-      const stanceRecenter = smoothstep(48.0, 50.0, t);
-      mx = 0.44 - smoothstep(54.8, 56.2, t) * 0.012 + smoothstep(64.0, 70.5, t) * 0.012;
+      // Ch 3: 4-Beat Forensic Replay (high-speed-replay-spec.md)
       my = 0.736;
-      pitch = lerp(0.04, 0.07, stanceRecenter) - smoothstep(65.0, 72.0, t) * 0.07;
-
-      // Latch stays locked until 51.2, then pops cleanly to 0
-      latchLocked = 1 - smoothstep(50.8, 51.6, t);
-
-      // Saddle unloads explosively during launch (51.4..55.5)
-      saddleLoad = 1 - smoothstep(51.4, 55.6, t);
-
-      // Club shoots out to 1.0 at 55.5s, rebounds slightly to 0.48 while bubble collapses, tucks by 67.5s
-      const shoot = smoothstep(51.5, 55.5, t);
-      const rebound = smoothstep(55.8, 60.0, t);
-      const tuck = smoothstep(61.5, 67.8, t);
-      clubExt = clamp(shoot - rebound * 0.52 - tuck * 0.48, 0, 1);
-
-      // Club velocity curve (peaking at 23.0 m/s right before Hit #1)
-      const accelCurve = smoothstep(51.5, 55.3, t) * (1 - smoothstep(55.4, 56.3, t));
-      clubSpeedMps = accelCurve * 23.0;
-
-      // Hit #1 pulse at t = 55.5 (1,500 N) + Hit #2 pulse at t = 61.2 (650 N)
-      const h1Pulse = Math.exp(-Math.pow((t - 55.5) / 0.85, 2));
-      const h2Pulse = Math.exp(-Math.pow((t - 61.2) / 0.75, 2));
-      impactForceN = Math.round(1500 * h1Pulse + 650 * h2Pulse);
-
-      hit1Wave = smoothstep(55.4, 60.2, t) * (1 - smoothstep(59.6, 61.0, t));
-      shellCrack = smoothstep(55.5, 57.5, t);
-
-      // Vapor cavity grows 55.8..60.4, violently implodes 60.4..61.3
-      const growCav = smoothstep(55.8, 59.8, t);
-      const collapseCav = smoothstep(60.2, 61.25, t);
-      cavBubbleR = growCav * (1 - collapseCav);
-
-      // Sonoluminescence light flash + 4,700 C pinpoint peak at 61.2s
-      flashAlpha = Math.exp(-Math.pow((t - 61.25) / 0.68, 2));
-      cavTempC = Math.round(26 + (4700 - 26) * Math.exp(-Math.pow((t - 61.25) / 0.95, 2)));
-
-      hit2Wave = smoothstep(61.1, 66.2, t) * (1 - smoothstep(65.5, 67.2, t));
-      shellBroken = smoothstep(61.3, 64.0, t);
-      operculumShut = 1 - shellBroken * 0.5;
-      snailRecoil = smoothstep(55.5, 56.8, t) * 0.008 + smoothstep(61.2, 62.5, t) * 0.014;
-      snailX = 0.635 + snailRecoil;
-      snailY = 0.755;
-      heartBpm = Math.round(lerp(134, 152, smoothstep(50, 62, t)) - smoothstep(66, 72, t) * 20);
+      if (t < 51.7) {
+        ch3Beat = 'real_speed';
+        const u = t < 48.8 ? 0 : (t < 48.98 ? (t - 48.8) / 0.18 : 1);
+        const k = evaluateMantisStrike(u);
+        strikeU = k.strikeU; strikeMs = k.strikeMs;
+        latchLocked = k.latchLocked; saddleLoad = k.saddleLoad;
+        clubExt = k.clubExt; clubSpeedMps = k.clubSpeedMps;
+        impactForceN = k.impactForceN; cavTempC = k.cavTempC;
+        cavBubbleR = k.cavBubbleR; flashAlpha = k.flashAlpha;
+        hit1Wave = k.hit1Wave; hit2Wave = k.hit2Wave;
+        shellCrack = k.shellCrack; shellBroken = k.shellBroken;
+        operculumShut = k.operculumShut;
+        snailX = 0.635 + k.snailRecoil;
+        mx = 0.44 + k.bodyRecoilX;
+        pitch = 0.04 + k.pitchOffset;
+        heartBpm = Math.round(lerp(134, 150, smoothstep(48.8, 50.2, t)));
+      } else if (t < 52.7) {
+        ch3Beat = 'rewind';
+        const rewindP = smoothstep(51.7, 52.7, t);
+        rewindFlash = Math.sin(rewindP * Math.PI);
+        const k = evaluateMantisStrike(1 - rewindP);
+        strikeU = k.strikeU; strikeMs = k.strikeMs;
+        latchLocked = k.latchLocked; saddleLoad = k.saddleLoad;
+        clubExt = k.clubExt; clubSpeedMps = k.clubSpeedMps;
+        impactForceN = k.impactForceN; cavTempC = k.cavTempC;
+        cavBubbleR = k.cavBubbleR; flashAlpha = k.flashAlpha;
+        hit1Wave = k.hit1Wave; hit2Wave = k.hit2Wave;
+        shellCrack = k.shellCrack; shellBroken = k.shellBroken;
+        operculumShut = k.operculumShut;
+        snailX = 0.635 + k.snailRecoil;
+        mx = 0.44 + k.bodyRecoilX;
+        pitch = 0.04 + k.pitchOffset;
+        heartBpm = Math.round(lerp(150, 136, rewindP));
+      } else if (t < 68.2) {
+        ch3Beat = 'slow_mo';
+        replayActive = true;
+        inBullet = true;
+        bulletBlend = smoothstep(52.7, 53.3, t) * (1 - smoothstep(67.6, 68.2, t));
+        const u = clamp((t - 52.7) / (68.2 - 52.7), 0, 1);
+        const k = evaluateMantisStrike(u);
+        strikeU = k.strikeU; strikeMs = k.strikeMs;
+        latchLocked = k.latchLocked; saddleLoad = k.saddleLoad;
+        clubExt = k.clubExt; clubSpeedMps = k.clubSpeedMps;
+        impactForceN = k.impactForceN; cavTempC = k.cavTempC;
+        cavBubbleR = k.cavBubbleR; flashAlpha = k.flashAlpha;
+        hit1Wave = k.hit1Wave; hit2Wave = k.hit2Wave;
+        shellCrack = k.shellCrack; shellBroken = k.shellBroken;
+        operculumShut = k.operculumShut;
+        snailX = 0.635 + k.snailRecoil;
+        mx = 0.44 + k.bodyRecoilX;
+        pitch = 0.04 + k.pitchOffset;
+        heartBpm = Math.round(lerp(136, 152, smoothstep(52.7, 62.5, t)));
+      } else {
+        ch3Beat = 'live_after';
+        const settle = smoothstep(68.2, 72.0, t);
+        const k = evaluateMantisStrike(1);
+        strikeU = 1; strikeMs = k.strikeMs;
+        latchLocked = 0; saddleLoad = 0;
+        clubExt = k.clubExt; clubSpeedMps = 0; impactForceN = 0; cavTempC = 26;
+        shellCrack = 1; shellBroken = 1; operculumShut = 0.5;
+        snailX = 0.635 + k.snailRecoil;
+        mx = 0.44;
+        pitch = lerp(0.04, 0.0, settle);
+        heartBpm = Math.round(lerp(152, 132, settle));
+      }
     } else {
-      // Ch 4: Drag meal back to burrow (72..80), feast (78..85), meral display vs triggerfish (81..92), calm (92..96)
+      ch3Beat = 'live_after';
+      strikeU = 1; strikeMs = 5.0;
       const returnHome = smoothstep(72.0, 80.5, t);
       mx = lerp(0.44, 0.255, returnHome);
       my = lerp(0.736, 0.748, returnHome);
@@ -413,12 +474,9 @@
       shellCrack = 1.0;
       shellBroken = 1.0;
       operculumShut = 0.5;
-      // Snail stays cracked and gets dragged near burrow doorway, then consumed
-      snailX = lerp(0.657, 0.34, smoothstep(72.5, 79.5, t));
-      snailY = 0.755;
+      snailX = lerp(0.657, 0.41, smoothstep(72.5, 79.5, t));
       stomachFill = smoothstep(77.5, 84.5, t);
 
-      // Picasso Triggerfish glides in from right (79..93s) and banks away after meral display
       const fishEnter = smoothstep(78.5, 84.0, t);
       const fishRetreat = smoothstep(86.2, 92.5, t);
       if (t >= 78.5 && t <= 93.5) {
@@ -427,7 +485,6 @@
         fishDir = fishRetreat > 0.12 ? 1 : -1;
       }
 
-      // Circular-polarized meral-spread threat display (82.5..91.0s)
       meralSpread = smoothstep(82.0, 84.2, t) * (1 - smoothstep(89.2, 92.2, t));
       heartBpm = Math.round(lerp(132, 92, smoothstep(85, 95, t)));
     }
@@ -444,22 +501,35 @@
       badgeKind = latchLocked > 0.5 ? 'hot' : '';
       waveMode = 'LOAD';
     } else if (t < 72) {
-      if (t < 55.2) {
-        badge = '0.04× • 23 m/s LAUNCH';
+      if (ch3Beat === 'real_speed') {
+        badge = t < 48.8 ? 'LATCH READY…' : '1.0× REAL • 2.7 ms!';
         badgeKind = 'hot';
-        waveMode = 'LAUNCH';
-      } else if (t < 60.2) {
-        badge = 'HIT #1 • 1,500 N IMPACT';
-        badgeKind = 'hot';
-        waveMode = 'HIT #1';
-      } else if (t < 66.0) {
-        badge = 'HIT #2 • 4,700°C FLASH';
-        badgeKind = 'flash';
-        waveMode = 'CAVITY';
+        waveMode = '1.0×';
+      } else if (ch3Beat === 'rewind') {
+        badge = '↺ REWINDING STRIKE…';
+        waveMode = 'REWIND';
+      } else if (ch3Beat === 'slow_mo') {
+        if (strikeU < 0.28) {
+          badge = '↺ 500× SLOW • 23 m/s';
+          badgeKind = 'hot';
+          waveMode = '500×';
+        } else if (strikeU < 0.56) {
+          badge = '↺ HIT #1 • 1,500 N';
+          badgeKind = 'hot';
+          waveMode = 'HIT #1';
+        } else if (strikeU < 0.86) {
+          badge = '↺ HIT #2 • 4,700°C';
+          badgeKind = 'flash';
+          waveMode = 'CAVITY';
+        } else {
+          badge = '↺ SHELL SHATTERED';
+          badgeKind = 'hot';
+          waveMode = 'CRACKED';
+        }
       } else {
-        badge = 'SHELL SHATTERED';
+        badge = 'LIVE • SHELL SHATTERED';
         badgeKind = 'hot';
-        waveMode = 'CRACKED';
+        waveMode = 'LIVE';
       }
     } else {
       if (meralSpread > 0.25) {
@@ -482,57 +552,188 @@
       shellCrack, shellBroken, operculumShut,
       meralSpread, stomachFill, heartBpm,
       snailX, snailY, fishX, fishY, fishDir,
+      ch3Beat, strikeU, strikeMs, replayActive, rewindFlash,
       inBullet, bulletBlend, badge, badgeKind, waveMode
     };
   }
 
-  // Draw sunlit Great Barrier Reef rubble slope & coral burrow
-  function drawBackground(w, h, liveT) {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#1498ad');
-    grad.addColorStop(0.32, '#0d6380');
-    grad.addColorStop(0.72, '#07354f');
-    grad.addColorStop(1, '#041c2d');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
+  // Aspect-ratio-locked actor placement & 1.14x slow-mo zoom projection
+  function computeMantisActorScreenCoords(k, w, h) {
+    const safeW = Math.max(320, w);
+    const safeH = Math.max(240, h);
+    const L = Math.min(safeW, safeH) * 0.44;
+    const floorY = safeH * 0.695;
+    const arenaCenterX = Math.min(safeW * 0.44, (safeW - RIGHT_CARD_MARGIN) * 0.5);
+    const shrimpX = arenaCenterX + (k.mx - 0.50) * L * 3.18;
+    const shrimpY = floorY + (k.my - 0.736) * L * 1.15;
+    const snailX = arenaCenterX + (k.snailX - 0.50) * L * 3.18;
+    const snailY = floorY + (k.snailY - 0.736) * L * 1.15 + 0.022 * L;
+    const burrowX = arenaCenterX + (0.16 - 0.50) * L * 3.18;
+    const burrowY = floorY + 0.055 * L;
+    const contactX = snailX - 0.06 * L;
+    const contactY = snailY - 0.02 * L;
+    const zoom = 1 + 0.14 * (k.bulletBlend || 0);
+    const zoomPivotX = lerp(arenaCenterX, (shrimpX + snailX) * 0.52, 0.85);
+    const zoomPivotY = floorY - 0.05 * L;
+    return {
+      L, floorY, arenaCenterX,
+      shrimpX, shrimpY, snailX, snailY, burrowX, burrowY,
+      contactX, contactY, zoom, zoomPivotX, zoomPivotY
+    };
+  }
 
-    // Tropical sunlit caustic rays (continuous on wallTime)
+  // Draw sunlit Great Barrier Reef rubble slope & shallow 8 m undulating ocean surface
+  function drawBackground(w, h, liveT, coords) {
+    const floorY = coords.floorY;
+    const L = coords.L;
+    const surfaceBaseY = Math.max(58, h * 0.125);
+    const waveY = x =>
+      surfaceBaseY +
+      Math.sin(x * 0.011 + liveT * 1.35) * 6.5 +
+      Math.sin(x * 0.024 - liveT * 0.95) * 3.2 +
+      Math.cos(x * 0.006 + liveT * 0.55) * 2.5;
+    const backWaveY = x =>
+      surfaceBaseY - 4 +
+      Math.sin(x * 0.009 - liveT * 0.85 + 1.4) * 5.0 +
+      Math.cos(x * 0.020 + liveT * 0.65) * 2.4;
+
+    // Distinct sunlit tropical air band (continuous sky-to-horizon warmth; no literal sun/clouds)
+    const skyGrad = ctx.createLinearGradient(0, -h * 0.15, 0, surfaceBaseY + 18);
+    skyGrad.addColorStop(0, '#5298c4');
+    skyGrad.addColorStop(0.45, '#89cbe8');
+    skyGrad.addColorStop(0.80, '#d6f0f8');
+    skyGrad.addColorStop(1, '#f4f1d8');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(-w * 0.25, -h * 0.25, w * 1.5, surfaceBaseY + h * 0.25 + 28);
+
+    // Broad atmospheric brightness swells suggesting unseen sun & drifting cloud patches
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    for (let i = 0; i < 7; i++) {
-      const bx = w * (0.08 + i * 0.14) + Math.sin(liveT * 0.55 + i * 1.6) * 24;
-      const bw = 54 + (i % 3) * 28;
-      const rg = ctx.createLinearGradient(bx, 0, bx - 50, h * 0.85);
-      rg.addColorStop(0, 'rgba(165, 243, 252, 0.20)');
-      rg.addColorStop(0.6, 'rgba(56, 210, 224, 0.06)');
+    for (let sIdx = 0; sIdx < 3; sIdx++) {
+      const sx = w * (0.20 + sIdx * 0.31) + Math.sin(liveT * 0.28 + sIdx * 2.1) * w * 0.09;
+      const rad = Math.max(w * 0.24, 210);
+      const ag = ctx.createRadialGradient(sx, surfaceBaseY * 0.55, 8, sx, surfaceBaseY * 0.55, rad);
+      const warmStrength = sIdx === 1 ? 0.26 : 0.16;
+      ag.addColorStop(0, sIdx === 1 ? `rgba(254, 243, 199, ${warmStrength})` : `rgba(224, 242, 254, ${warmStrength})`);
+      ag.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = ag;
+      ctx.fillRect(-w * 0.25, -h * 0.25, w * 1.5, surfaceBaseY + h * 0.25 + 24);
+    }
+    ctx.restore();
+
+    // Secondary background wave swell
+    ctx.fillStyle = 'rgba(20, 146, 174, 0.56)';
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.25, h * 1.25);
+    for (let x = -w * 0.25; x <= w * 1.25 + 24; x += 24) {
+      ctx.lineTo(x, backWaveY(x));
+    }
+    ctx.lineTo(w * 1.25, h * 1.25);
+    ctx.closePath();
+    ctx.fill();
+
+    // Clip ocean column cleanly below undulating waves
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.25, h * 1.25);
+    for (let x = -w * 0.25; x <= w * 1.25 + 24; x += 24) {
+      ctx.lineTo(x, waveY(x));
+    }
+    ctx.lineTo(w * 1.25, h * 1.25);
+    ctx.closePath();
+    ctx.clip();
+
+    const grad = ctx.createLinearGradient(0, surfaceBaseY - 10, 0, h * 1.15);
+    grad.addColorStop(0, '#18a4ba');
+    grad.addColorStop(0.28, '#0d6380');
+    grad.addColorStop(0.68, '#07354f');
+    grad.addColorStop(1, '#041c2d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(-w * 0.25, surfaceBaseY - 24, w * 1.5, h * 1.25 - surfaceBaseY + 24);
+
+    // Shimmering Snell's-window underside band directly beneath the waves
+    ctx.fillStyle = 'rgba(186, 246, 255, 0.22)';
+    ctx.beginPath();
+    for (let x = -w * 0.25; x <= w * 1.25 + 24; x += 24) {
+      if (x === -w * 0.25) ctx.moveTo(x, waveY(x));
+      else ctx.lineTo(x, waveY(x));
+    }
+    for (let x = w * 1.25 + 24; x >= -w * 0.25; x -= 24) {
+      ctx.lineTo(x, waveY(x) + 18 + Math.sin(x * 0.018 - liveT * 1.6) * 5);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Varying-intensity light shafts anchored directly to the undulating waterline
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 9; i++) {
+      const bx = w * (0.04 + i * 0.115) + Math.sin(liveT * 0.55 + i * 1.6) * 22;
+      const wyTop = waveY(bx);
+      const bw = 42 + (i % 3) * 26;
+      const intensity = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(liveT * 0.42 + i * 1.9));
+      const isWarm = i % 3 === 1;
+      const rg = ctx.createLinearGradient(bx, wyTop, bx - 68, h * 0.88);
+      rg.addColorStop(0, isWarm ? `rgba(254, 243, 199, ${0.24 * intensity})` : `rgba(165, 243, 252, ${0.26 * intensity})`);
+      rg.addColorStop(0.55, isWarm ? `rgba(253, 224, 71, ${0.07 * intensity})` : `rgba(56, 210, 224, ${0.08 * intensity})`);
       rg.addColorStop(1, 'rgba(56, 210, 224, 0)');
       ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.moveTo(bx - bw * 0.4, 0);
-      ctx.lineTo(bx + bw * 0.6, 0);
-      ctx.lineTo(bx + bw * 1.15 - 65, h * 0.86);
-      ctx.lineTo(bx - bw * 0.85 - 65, h * 0.86);
+      ctx.moveTo(bx - bw * 0.42, wyTop);
+      ctx.lineTo(bx + bw * 0.58, wyTop);
+      ctx.lineTo(bx + bw * 1.25 - 74, h * 0.88);
+      ctx.lineTo(bx - bw * 0.90 - 74, h * 0.88);
       ctx.closePath();
       ctx.fill();
     }
+
+    // Subtle upper-water thermal-shimmer refraction streaks
+    for (let sIdx = 0; sIdx < 5; sIdx++) {
+      const bandY = lerp(surfaceBaseY + 28, floorY * 0.62, sIdx / 4);
+      const drift = Math.sin(liveT * 0.65 + sIdx * 1.7);
+      const alpha = 0.05 + 0.04 * (0.5 + 0.5 * Math.cos(liveT * 0.9 + sIdx * 2.3));
+      ctx.strokeStyle = sIdx % 2 === 0 ? `rgba(254, 249, 195, ${alpha})` : `rgba(125, 211, 252, ${alpha * 1.1})`;
+      ctx.lineWidth = 3.5 + (sIdx % 2) * 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const xStart = w * (0.04 + (sIdx % 2) * 0.06);
+      const xEnd = w * (0.86 - ((sIdx + 1) % 2) * 0.08);
+      for (let x = xStart; x <= xEnd; x += 28) {
+        const sy = bandY + Math.sin(x * 0.015 + liveT * (1.1 + sIdx * 0.14) + sIdx) * (5 + drift * 2.5);
+        if (x === xStart) ctx.moveTo(x, sy);
+        else ctx.lineTo(x, sy);
+      }
+      ctx.stroke();
+    }
     ctx.restore();
+
+    // Crisp sunlit waterline meniscus highlight
+    ctx.strokeStyle = 'rgba(240, 253, 255, 0.78)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let x = -w * 0.25; x <= w * 1.25 + 24; x += 24) {
+      if (x === -w * 0.25) ctx.moveTo(x, waveY(x));
+      else ctx.lineTo(x, waveY(x));
+    }
+    ctx.stroke();
+    ctx.restore(); // end underwater clip
 
     // Distant staghorn coral reef ridge
     ctx.fillStyle = 'rgba(7, 46, 66, 0.72)';
     ctx.beginPath();
-    ctx.moveTo(0, h * 0.73);
-    ctx.quadraticCurveTo(w * 0.25, h * 0.65, w * 0.52, h * 0.71);
-    ctx.quadraticCurveTo(w * 0.78, h * 0.64, w, h * 0.72);
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
+    ctx.moveTo(-w * 0.2, floorY + 0.02 * L);
+    ctx.quadraticCurveTo(w * 0.25, floorY - 0.14 * L, w * 0.52, floorY - 0.02 * L);
+    ctx.quadraticCurveTo(w * 0.78, floorY - 0.16 * L, w * 1.2, floorY);
+    ctx.lineTo(w * 1.2, h * 1.25);
+    ctx.lineTo(-w * 0.2, h * 1.25);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle distant damselfish silhouettes
+    // Subtle distant damselfish silhouettes (kept strictly below the waterline)
     ctx.save();
     for (const df of DAMSELFISH) {
       const fx = ((df.baseX + liveT * df.speed) % 1.15 - 0.08) * w;
-      const fy = df.baseY * h + Math.sin(liveT * 1.4 + df.ph) * 8;
+      const fy = Math.max(surfaceBaseY + 26, df.baseY * floorY + Math.sin(liveT * 1.4 + df.ph) * 8);
       ctx.fillStyle = 'rgba(56, 189, 248, 0.26)';
       ctx.beginPath();
       ctx.ellipse(fx, fy, 9, 4.5, 0, 0, Math.PI * 2);
@@ -547,20 +748,20 @@
     ctx.restore();
 
     // Back sea-fan layer
-    drawSeaFans(w, h, liveT, true);
+    drawSeaFans(w, h, liveT, true, floorY);
 
     // Warm Great Barrier Reef carbonate sand & rubble slope
-    const sandGrad = ctx.createLinearGradient(0, h * 0.74, 0, h);
+    const sandGrad = ctx.createLinearGradient(0, floorY, 0, h * 1.2);
     sandGrad.addColorStop(0, '#5a6b68');
     sandGrad.addColorStop(0.28, '#3b4e52');
     sandGrad.addColorStop(1, '#13242d');
     ctx.fillStyle = sandGrad;
     ctx.beginPath();
-    ctx.moveTo(0, h * 0.76);
-    ctx.quadraticCurveTo(w * 0.35, h * 0.785, w * 0.68, h * 0.775);
-    ctx.quadraticCurveTo(w * 0.88, h * 0.765, w, h * 0.79);
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
+    ctx.moveTo(-w * 0.2, floorY + 0.04 * L);
+    ctx.quadraticCurveTo(w * 0.35, floorY + 0.085 * L, w * 0.68, floorY + 0.065 * L);
+    ctx.quadraticCurveTo(w * 0.88, floorY + 0.05 * L, w * 1.2, floorY + 0.09 * L);
+    ctx.lineTo(w * 1.2, h * 1.25);
+    ctx.lineTo(-w * 0.2, h * 1.25);
     ctx.closePath();
     ctx.fill();
 
@@ -568,7 +769,7 @@
     ctx.save();
     for (let i = 0; i < 18; i++) {
       const px = w * (0.28 + ((i * 53) % 100) / 100 * 0.66);
-      const py = h * (0.785 + (i % 4) * 0.022);
+      const py = floorY + L * (0.09 + (i % 4) * 0.045);
       ctx.fillStyle = i % 3 === 0 ? 'rgba(186, 178, 158, 0.26)' : 'rgba(120, 134, 132, 0.30)';
       ctx.beginPath();
       ctx.ellipse(px, py, 10 + (i % 4) * 5, 4.5 + (i % 2) * 2.5, (i % 5 - 2) * 0.14, 0, Math.PI * 2);
@@ -576,36 +777,66 @@
     }
     ctx.restore();
 
-    // Left Coral-Rubble Burrow Archway (home of the Peacock Mantis Shrimp)
-    const bx = w * 0.16, by = h * 0.765;
-    const rockG = ctx.createLinearGradient(bx - 130, by - 75, bx + 110, by + 60);
-    rockG.addColorStop(0, '#4e5d59');
-    rockG.addColorStop(0.55, '#334446');
-    rockG.addColorStop(1, '#16252a');
+    // Left Faceted Coral-Rubble Burrow Archway + Staghorn Coral (home of the Peacock Mantis Shrimp)
+    const bx = coords.burrowX, by = coords.burrowY;
+    const rockG = ctx.createLinearGradient(bx - 0.55 * L, by - 0.44 * L, bx + 0.45 * L, by + 0.25 * L);
+    rockG.addColorStop(0, '#5a6b65');
+    rockG.addColorStop(0.5, '#37494b');
+    rockG.addColorStop(1, '#142329');
     ctx.fillStyle = rockG;
     ctx.beginPath();
-    ctx.moveTo(0, h);
-    ctx.lineTo(0, by - 24);
-    ctx.quadraticCurveTo(bx - 30, by - 78, bx + 55, by - 58);
-    ctx.quadraticCurveTo(bx + 108, by - 36, bx + 115, by + 16);
-    ctx.lineTo(bx + 128, h);
+    ctx.moveTo(-w * 0.25, h * 1.2);
+    ctx.lineTo(-w * 0.25, by - 0.12 * L);
+    ctx.lineTo(bx - 0.42 * L, by - 0.28 * L);
+    ctx.lineTo(bx - 0.18 * L, by - 0.42 * L);
+    ctx.lineTo(bx + 0.16 * L, by - 0.38 * L);
+    ctx.lineTo(bx + 0.38 * L, by - 0.24 * L);
+    ctx.lineTo(bx + 0.48 * L, by + 0.05 * L);
+    ctx.lineTo(bx + 0.56 * L, h * 1.2);
     ctx.closePath();
     ctx.fill();
 
-    // Recessed burrow cavern mouth
-    ctx.fillStyle = '#07141d';
+    // Facet rock highlights & ridges
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
     ctx.beginPath();
-    ctx.ellipse(bx + 26, by - 6, 52, 24, -0.05, Math.PI, Math.PI * 2);
-    ctx.lineTo(bx + 78, by + 12);
-    ctx.lineTo(bx - 26, by + 12);
+    ctx.moveTo(bx - 0.18 * L, by - 0.42 * L);
+    ctx.lineTo(bx + 0.16 * L, by - 0.38 * L);
+    ctx.lineTo(bx + 0.06 * L, by - 0.20 * L);
+    ctx.lineTo(bx - 0.24 * L, by - 0.22 * L);
+    ctx.closePath();
+    ctx.fill();
+
+    // Branching staghorn coral sprouts atop burrow ridge
+    ctx.save();
+    ctx.strokeStyle = '#e879f9';
+    ctx.lineWidth = Math.max(2.6, 0.016 * L);
+    ctx.lineCap = 'round';
+    for (const [cxOff, cyOff, hScale] of [[-0.22, -0.39, 1.0], [0.05, -0.38, 1.15], [0.28, -0.27, 0.85]]) {
+      const rx = bx + cxOff * L, ry = by + cyOff * L;
+      const sway = Math.sin(liveT * 1.1 + cxOff * 7) * 0.012 * L;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 0.03 * L + sway, ry - 0.11 * L * hScale);
+      ctx.moveTo(rx - 0.015 * L + sway * 0.5, ry - 0.055 * L * hScale);
+      ctx.lineTo(rx + 0.045 * L + sway, ry - 0.12 * L * hScale);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Recessed burrow cavern mouth
+    ctx.fillStyle = '#06121a';
+    ctx.beginPath();
+    ctx.ellipse(bx + 0.12 * L, by - 0.02 * L, 0.24 * L, 0.12 * L, -0.04, Math.PI, Math.PI * 2);
+    ctx.lineTo(bx + 0.36 * L, by + 0.07 * L);
+    ctx.lineTo(bx - 0.12 * L, by + 0.07 * L);
     ctx.closePath();
     ctx.fill();
 
     // Reef crustose coralline pink-lavender patches on burrow rock
-    ctx.fillStyle = 'rgba(244, 114, 182, 0.22)';
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.26)';
     ctx.beginPath();
-    ctx.ellipse(bx + 15, by - 46, 24, 9, -0.2, 0, Math.PI * 2);
-    ctx.ellipse(bx + 68, by - 26, 16, 7, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(bx + 0.06 * L, by - 0.24 * L, 0.10 * L, 0.035 * L, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(bx + 0.30 * L, by - 0.14 * L, 0.07 * L, 0.028 * L, 0.3, 0, Math.PI * 2);
     ctx.fill();
 
     // Caustic shimmer ripples on sandy floor
@@ -614,18 +845,20 @@
     ctx.lineWidth = 1.4;
     for (let i = 0; i < 6; i++) {
       const sx = w * (0.36 + i * 0.10) + Math.sin(liveT * 1.2 + i) * 11;
-      const sy = h * (0.80 + (i % 2) * 0.032);
+      const sy = floorY + L * (0.12 + (i % 2) * 0.06);
       ctx.beginPath();
       ctx.ellipse(sx, sy, 26, 4.5, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
 
-    // Drifting reef plankton motes
+    // Drifting reef plankton motes (kept strictly below the waterline)
     ctx.save();
+    const motesTop = surfaceBaseY + 20;
+    const motesSpan = Math.max(40, floorY - 12 - motesTop);
     for (const m of MOTES) {
       const mx = ((m.x + liveT * m.sp) % 1) * w;
-      const my = m.y * h * 0.80 + Math.sin(liveT * 0.95 + m.ph) * 6;
+      const my = motesTop + m.y * motesSpan + Math.sin(liveT * 0.95 + m.ph) * 6;
       ctx.fillStyle = 'rgba(207, 250, 254, 0.25)';
       ctx.beginPath();
       ctx.arc(mx, my, m.r, 0, Math.PI * 2);
@@ -634,12 +867,12 @@
     ctx.restore();
   }
 
-  function drawSeaFans(w, h, liveT, backLayer) {
+  function drawSeaFans(w, h, liveT, backLayer, floorY = h * 0.72) {
     ctx.save();
     for (const f of SEA_FANS) {
       if (f.back !== backLayer) continue;
       const bx = f.xFrac * w;
-      const by = h * 0.80;
+      const by = floorY + h * 0.08;
       const fh = f.heightFrac * h;
       const sway = Math.sin(liveT * 0.95 + f.phase) * 14;
       ctx.strokeStyle = backLayer
@@ -660,11 +893,11 @@
   }
 
   // Draw armored Reef Turban Snail (Turbo) + 2-stage crack/shatter + operculum
-  function drawTurbanSnail(w, h, k, liveT) {
+  function drawTurbanSnail(w, h, k, liveT, coords) {
     if (k.stomachFill > 0.72) return;
-    const x = k.snailX * w;
-    const y = k.snailY * h;
-    const s = Math.min(w, h) * 0.048;
+    const x = coords.snailX;
+    const y = coords.snailY;
+    const s = coords.L * 0.13;
     const fadeOut = k.stomachFill > 0.2 ? 1 - smoothstep(0.2, 0.72, k.stomachFill) : 1;
 
     ctx.save();
@@ -838,11 +1071,18 @@
     c.restore();
   }
 
-  // Draw Peacock Mantis Shrimp + 16-Channel Scan + Double-Hit Cavitation FX + 5-Layer Crustacean X-Ray
-  function drawMantisShrimp(w, h, k, liveT) {
-    const mx = k.mx * w;
-    const my = k.my * h;
-    const L = Math.min(w, h) * 0.34;
+  function worldToScreen(wx, wy, coords) {
+    return {
+      x: (wx - coords.zoomPivotX) * coords.zoom + coords.zoomPivotX,
+      y: (wy - coords.zoomPivotY) * coords.zoom + coords.zoomPivotY
+    };
+  }
+
+  // Draw Peacock Mantis Shrimp + 16-Channel Scan + Double-Hit Cavitation FX + 5-Layer Crustacean X-Ray (world space)
+  function drawMantisShrimp(w, h, k, liveT, coords) {
+    const mx = coords.shrimpX;
+    const my = coords.shrimpY;
+    const L = coords.L;
     const px = 1 / L;
     const xa = xrayAlpha;
 
@@ -857,7 +1097,7 @@
     // 1. 16-Channel Trinocular & Circular-Polarization Scan Beams (Ch 1)
     if (k.scanAlpha > 0.02) {
       const eyeScreen = toScreen(0.28, -0.13);
-      const snailScreen = { x: k.snailX * w - 16, y: k.snailY * h - 6 };
+      const snailScreen = { x: coords.snailX - 0.05 * L, y: coords.snailY - 0.02 * L };
       ctx.save();
       ctx.globalAlpha = k.scanAlpha * (1 - xa * 0.4);
       // 3-ray trinocular lock cones
@@ -888,29 +1128,29 @@
     ctx.rotate(k.pitch);
     ctx.scale(L, L);
 
-    // Helper: crustacean carapace + segmented abdomen hull path (for exterior and X-Ray Layer 1 glass shell)
+    // Helper: arched boxer carapace + segmented abdomen hull path
     const traceBodyPath = () => {
       ctx.beginPath();
-      ctx.moveTo(-0.46, 0.04); // telson base
-      ctx.quadraticCurveTo(-0.34, -0.10, -0.10, -0.115);
-      ctx.quadraticCurveTo(0.14, -0.125, 0.27, -0.075); // cephalothorax dome
-      ctx.lineTo(0.32, -0.02); // rostrum
-      ctx.quadraticCurveTo(0.27, 0.05, 0.08, 0.065);
-      ctx.quadraticCurveTo(-0.22, 0.075, -0.46, 0.04);
+      ctx.moveTo(-0.46, 0.05); // telson base
+      ctx.quadraticCurveTo(-0.34, -0.095, -0.08, -0.125);
+      ctx.quadraticCurveTo(0.15, -0.145, 0.28, -0.085); // raised boxer cephalothorax dome
+      ctx.lineTo(0.33, -0.025); // rostrum
+      ctx.quadraticCurveTo(0.27, 0.048, 0.08, 0.062);
+      ctx.quadraticCurveTo(-0.22, 0.075, -0.46, 0.05);
       ctx.closePath();
     };
 
     // Compute dactyl club tip local coordinate from saddleLoad & clubExt
-    const snailLocalX = ((k.snailX * w - mx) * Math.cos(-k.pitch) - (k.snailY * h - my) * Math.sin(-k.pitch)) / L;
-    const snailLocalY = ((k.snailX * w - mx) * Math.sin(-k.pitch) + (k.snailY * h - my) * Math.cos(-k.pitch)) / L;
+    const snailLocalX = ((coords.snailX - mx) * Math.cos(-k.pitch) - (coords.snailY - my) * Math.sin(-k.pitch)) / L;
+    const snailLocalY = ((coords.snailX - mx) * Math.sin(-k.pitch) + (coords.snailY - my) * Math.cos(-k.pitch)) / L;
     const cockAngle = lerp(0.0, -0.46, k.saddleLoad);
-    const strikeReachX = Math.max(0.46, snailLocalX - 0.14);
-    const merusJointX = 0.21;
-    const merusJointY = 0.035;
-    const elbowX = lerp(0.11 - k.saddleLoad * 0.03, 0.34, k.clubExt);
-    const elbowY = lerp(0.075 + Math.sin(cockAngle) * 0.02, -0.01, k.clubExt);
-    const clubTipX = lerp(0.24 - k.saddleLoad * 0.025, strikeReachX, k.clubExt);
-    const clubTipY = lerp(0.11, snailLocalY - 0.015, k.clubExt);
+    const strikeReachX = Math.max(0.46, snailLocalX - 0.085);
+    const merusJointX = 0.205;
+    const merusJointY = 0.032;
+    const elbowX = lerp(0.10 - k.saddleLoad * 0.03, 0.35, k.clubExt);
+    const elbowY = lerp(0.078 + Math.sin(cockAngle) * 0.02, -0.008, k.clubExt);
+    const clubTipX = lerp(0.255 - k.saddleLoad * 0.025, strikeReachX, k.clubExt);
+    const clubTipY = lerp(0.108, snailLocalY - 0.015, k.clubExt);
 
     // 2. NATURAL EXTERIOR SHELL + APPENDAGES (fades smoothly with 1 - 0.74 * xa)
     ctx.save();
@@ -1014,9 +1254,28 @@
       ctx.stroke();
     }
 
-    // (e) Raptorial Smasher Arm + Bulbous Cyan-Spotted Dactyl Club
+    // (e) Paired Muscular Raptorial Smasher Forelimbs + Chunky Boxing-Glove Dactyl Clubs
+    // Rear partner forelimb (offset slightly back in guard)
+    ctx.strokeStyle = '#047857';
+    ctx.lineWidth = 7.5 * px;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(merusJointX - 0.015, merusJointY - 0.01);
+    ctx.lineTo(0.115, 0.068);
+    ctx.lineTo(0.26, 0.095);
+    ctx.stroke();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#0ea5e9';
+    ctx.lineWidth = 1.6 * px;
+    ctx.beginPath();
+    ctx.ellipse(0.26, 0.095, 0.048, 0.034, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Primary foreground smasher arm (crimson-banded merus + emerald propodus)
     ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 8.5 * px;
+    ctx.lineWidth = 10.5 * px;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -1024,6 +1283,15 @@
     ctx.lineTo(elbowX, elbowY);
     ctx.lineTo(clubTipX, clubTipY);
     ctx.stroke();
+
+    // Amber elastic-release saddle flash glint during Beat 3c slow-mo unlatch
+    if (k.replayActive && k.strikeU > 0.0 && k.strikeU < 0.34) {
+      const relAlpha = Math.sin(clamp(k.strikeU / 0.34, 0, 1) * Math.PI);
+      ctx.fillStyle = `rgba(253, 224, 71, ${0.72 * relAlpha})`;
+      ctx.beginPath();
+      ctx.arc((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5, 0.042 * relAlpha + 0.012, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Circular-polarized glowing meral spot (flares bright in Ch 4 defense!)
     if (k.meralSpread > 0.1) {
@@ -1033,56 +1301,87 @@
       ctx.fill();
     }
 
-    // Calcified Dactyl Club hammer head
-    ctx.fillStyle = '#f0fdf4';
+    // High-speed motion-blur smear arc during Beat 3a (1.0x Real-Speed Snap)
+    if (elapsed >= 48 && elapsed < 72 && k.ch3Beat === 'real_speed' && k.strikeU > 0.02 && k.strikeU < 0.96) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(186, 244, 255, 0.78)';
+      ctx.lineWidth = 15 * px;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(merusJointX + 0.02, merusJointY + 0.06);
+      ctx.quadraticCurveTo(elbowX + 0.08, elbowY + 0.03, clubTipX, clubTipY);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 5.5 * px;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Chunky Ivory-Cyan-Crimson Calcified Boxing-Glove Dactyl Club (0.062 x 0.044)
+    ctx.save();
+    ctx.translate(clubTipX, clubTipY);
+    ctx.rotate(k.clubExt * 0.22);
+    ctx.fillStyle = '#f8fafc';
     ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2.0 * px;
+    ctx.lineWidth = 2.2 * px;
     ctx.beginPath();
-    ctx.ellipse(clubTipX, clubTipY, 0.036, 0.026, k.clubExt * 0.25, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 0.062, 0.044, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    // Crimson knuckle cuff band
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.6 * px;
+    ctx.beginPath();
+    ctx.arc(0.012, 0, 0.040, -0.75, 0.75);
     ctx.stroke();
     // Cyan polka dots on club heel
     ctx.fillStyle = '#06b6d4';
     ctx.beginPath();
-    ctx.arc(clubTipX - 0.01, clubTipY - 0.005, 0.007, 0, Math.PI * 2);
-    ctx.arc(clubTipX + 0.008, clubTipY + 0.006, 0.006, 0, Math.PI * 2);
+    ctx.arc(-0.022, -0.008, 0.010, 0, Math.PI * 2);
+    ctx.arc(0.004, 0.012, 0.009, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
-    // (f) Twin Independent Stalked Compound Eyes (6-row midband + 3 pseudopupils!)
+    // (f) Twin Larger Glossy Stalked Compound Eyes (6-row midband + 3 pseudopupils + specular glint)
     for (const eyIdx of [0, 1]) {
       const stalkAngle = -0.75 + k.eyeScanAngle * (eyIdx === 0 ? 1 : -0.6) + Math.sin(liveT * 1.9 + eyIdx * 2.1) * 0.04;
-      const ex = 0.265 + eyIdx * 0.025 + Math.cos(stalkAngle) * 0.055;
-      const ey = -0.055 + Math.sin(stalkAngle) * 0.058;
+      const ex = 0.265 + eyIdx * 0.025 + Math.cos(stalkAngle) * 0.058;
+      const ey = -0.058 + Math.sin(stalkAngle) * 0.062;
 
       ctx.strokeStyle = '#fda4af';
-      ctx.lineWidth = 3.2 * px;
+      ctx.lineWidth = 3.6 * px;
       ctx.beginPath();
-      ctx.moveTo(0.265 + eyIdx * 0.02, -0.048);
+      ctx.moveTo(0.265 + eyIdx * 0.02, -0.05);
       ctx.lineTo(ex, ey);
       ctx.stroke();
 
       // Rose-gold compound eye sphere
       ctx.fillStyle = '#fb7185';
       ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1.2 * px;
+      ctx.lineWidth = 1.4 * px;
       ctx.beginPath();
-      ctx.ellipse(ex, ey, 0.028, 0.022, k.eyeScanAngle, 0, Math.PI * 2);
+      ctx.ellipse(ex, ey, 0.034, 0.026, k.eyeScanAngle, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       // 6-row central midband + 3 stacked pseudopupils
       ctx.strokeStyle = '#881337';
-      ctx.lineWidth = 2.2 * px;
+      ctx.lineWidth = 2.4 * px;
       ctx.beginPath();
-      ctx.moveTo(ex - 0.022, ey);
-      ctx.lineTo(ex + 0.022, ey);
+      ctx.moveTo(ex - 0.026, ey);
+      ctx.lineTo(ex + 0.026, ey);
       ctx.stroke();
       ctx.fillStyle = '#020617';
       for (let p = -1; p <= 1; p++) {
         ctx.beginPath();
-        ctx.arc(ex + p * 0.009, ey, 0.0042, 0, Math.PI * 2);
+        ctx.arc(ex + p * 0.011, ey, 0.0052, 0, Math.PI * 2);
         ctx.fill();
       }
+      // Glossy specular catchlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.beginPath();
+      ctx.arc(ex - 0.012, ey - 0.010, 0.0055, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     ctx.restore(); // end natural exterior alpha
@@ -1215,11 +1514,11 @@
 
     ctx.restore(); // end shrimp local coordinates
 
-    // 4. DOUBLE-HIT CAVITATION BUBBLE, SHOCKWAVES & SONOLUMINESCENCE FLASH (Ch 3)
+    // 4. DOUBLE-HIT CAVITATION BUBBLE, SHOCKWAVES, SONOLUMINESCENCE STARBURST & BEAT 3a AFTERMATH
     const hitPoint = toScreen(clubTipX + 0.02, clubTipY);
     if (k.hit1Wave > 0.01) {
       ctx.save();
-      const r1 = 10 + k.hit1Wave * 86;
+      const r1 = 10 + k.hit1Wave * L * 0.44;
       ctx.strokeStyle = `rgba(56, 232, 255, ${(1 - k.hit1Wave) * 0.88})`;
       ctx.lineWidth = 3.2 * (1 - k.hit1Wave) + 1.0;
       ctx.beginPath();
@@ -1230,14 +1529,14 @@
 
     if (k.cavBubbleR > 0.02) {
       ctx.save();
-      const br = 4 + k.cavBubbleR * 22;
+      const br = 4 + k.cavBubbleR * L * 0.075;
       const bg = ctx.createRadialGradient(hitPoint.x, hitPoint.y, 1, hitPoint.x, hitPoint.y, br);
-      bg.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
-      bg.addColorStop(0.55, 'rgba(165, 243, 252, 0.55)');
-      bg.addColorStop(1, 'rgba(56, 189, 248, 0.15)');
+      bg.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+      bg.addColorStop(0.55, 'rgba(165, 243, 252, 0.62)');
+      bg.addColorStop(1, 'rgba(56, 189, 248, 0.16)');
       ctx.fillStyle = bg;
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.92)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(hitPoint.x, hitPoint.y, br, 0, Math.PI * 2);
       ctx.fill();
@@ -1247,22 +1546,37 @@
 
     if (k.flashAlpha > 0.02) {
       ctx.save();
-      const fr = 38 + k.flashAlpha * 75;
+      const fr = 38 + k.flashAlpha * L * 0.42;
       const fg = ctx.createRadialGradient(hitPoint.x, hitPoint.y, 1, hitPoint.x, hitPoint.y, fr);
       fg.addColorStop(0, `rgba(255, 255, 255, ${k.flashAlpha})`);
-      fg.addColorStop(0.28, `rgba(254, 240, 138, ${k.flashAlpha * 0.9})`);
-      fg.addColorStop(0.62, `rgba(196, 181, 253, ${k.flashAlpha * 0.55})`);
+      fg.addColorStop(0.28, `rgba(254, 240, 138, ${k.flashAlpha * 0.92})`);
+      fg.addColorStop(0.62, `rgba(196, 181, 253, ${k.flashAlpha * 0.58})`);
       fg.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.fillStyle = fg;
       ctx.beginPath();
       ctx.arc(hitPoint.x, hitPoint.y, fr, 0, Math.PI * 2);
       ctx.fill();
+
+      // 8-ray sonoluminescence starburst spikes
+      ctx.translate(hitPoint.x, hitPoint.y);
+      for (let ray = 0; ray < 8; ray++) {
+        const ang = (ray / 8) * Math.PI * 2 + 0.2;
+        const rLen = fr * (ray % 2 === 0 ? 1.12 : 0.78);
+        ctx.strokeStyle = ray % 2 === 0
+          ? `rgba(255, 255, 255, ${k.flashAlpha * 0.92})`
+          : `rgba(253, 224, 71, ${k.flashAlpha * 0.78})`;
+        ctx.lineWidth = ray % 2 === 0 ? 2.4 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * rLen, Math.sin(ang) * rLen);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
     if (k.hit2Wave > 0.01) {
       ctx.save();
-      const r2 = 12 + k.hit2Wave * 105;
+      const r2 = 12 + k.hit2Wave * L * 0.56;
       ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - k.hit2Wave) * 0.92})`;
       ctx.lineWidth = 3.5 * (1 - k.hit2Wave) + 1.0;
       ctx.beginPath();
@@ -1271,61 +1585,195 @@
       ctx.restore();
     }
 
-    // 5. Layer 5: Upright Museum-Diagram Organ Pills (canvas-callouts-spec.md compliant!)
-    if (xa > 0.08) {
-      const sadWorld = toScreen((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5);
-      const clubWorld = toScreen(clubTipX, clubTipY);
-      const eyeWorld = toScreen(0.27, -0.09);
-      const heartWorld = toScreen(-0.03, -0.042);
-      const gillWorld = toScreen(-0.20, 0.08);
+    // Beat 3a real-speed snap aftermath: shockwave + carbonate dust puff + 10 shell shards + 14 micro-bubbles
+    if (elapsed >= 48.88 && elapsed < 51.7 && k.ch3Beat === 'real_speed') {
+      const afterT = clamp((elapsed - 48.88) / 2.6, 0, 1);
+      const cx = coords.contactX;
+      const cy = coords.contactY;
+      ctx.save();
+      if (afterT < 0.45) {
+        const ringP = afterT / 0.45;
+        ctx.strokeStyle = `rgba(103, 232, 249, ${(1 - ringP) * 0.85})`;
+        ctx.lineWidth = 3.2 * (1 - ringP) + 0.8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, (0.06 + ringP * 0.48) * L, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Carbonate dust puff
+      const dustAlpha = (1 - afterT) * 0.42;
+      if (dustAlpha > 0.02) {
+        const dg = ctx.createRadialGradient(cx, coords.floorY, 2, cx, coords.floorY, (0.14 + afterT * 0.24) * L);
+        dg.addColorStop(0, `rgba(226, 232, 240, ${dustAlpha})`);
+        dg.addColorStop(1, 'rgba(148, 163, 184, 0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.arc(cx, coords.floorY, (0.14 + afterT * 0.24) * L, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 10 flying shell shards
+      for (let i = 0; i < 10; i++) {
+        const ang = -2.3 + (i / 9) * 3.1;
+        const speed = (0.28 + (i % 3) * 0.14) * L;
+        const sx = cx + Math.cos(ang) * speed * afterT;
+        const sy = cy + Math.sin(ang) * speed * afterT + 0.18 * L * afterT * afterT;
+        ctx.fillStyle = `rgba(243, 229, 207, ${Math.max(0, 1 - afterT * 1.05)})`;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + 5, sy - 3);
+        ctx.lineTo(sx + 2, sy + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // 14 rising cavitation micro-bubbles
+      for (let i = 0; i < 14; i++) {
+        const spreadX = ((i * 37) % 100 - 50) / 100 * 0.32 * L;
+        const rise = (0.18 + (i % 4) * 0.11) * L * afterT;
+        const bx = cx + spreadX + Math.sin(afterT * 10 + i) * 3;
+        const by = cy - rise;
+        ctx.fillStyle = `rgba(207, 250, 254, ${Math.max(0, (1 - afterT) * 0.72)})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.8 + (i % 3) * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
+    return {
+      sadWorld: worldToScreenFromLocal((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5, toScreen, coords),
+      clubWorld: worldToScreenFromLocal(clubTipX, clubTipY, toScreen, coords),
+      eyeWorld: worldToScreenFromLocal(0.27, -0.09, toScreen, coords),
+      heartWorld: worldToScreenFromLocal(-0.03, -0.042, toScreen, coords),
+      gillWorld: worldToScreenFromLocal(-0.20, 0.08, toScreen, coords)
+    };
+  }
+
+  function worldToScreenFromLocal(lx, ly, toScreen, coords) {
+    const wp = toScreen(lx, ly);
+    return worldToScreen(wp.x, wp.y, coords);
+  }
+
+  function drawMantisScreenOverlays(w, h, k, liveT, coords, anchors) {
+    const xa = xrayAlpha;
+    const shrimpScreen = worldToScreen(coords.shrimpX, coords.shrimpY, coords);
+    const snailScreen = worldToScreen(coords.snailX, coords.snailY, coords);
+
+    // 5. Layer 5: Upright Museum-Diagram Organ Pills (canvas-callouts-spec.md compliant!)
+    if (xa > 0.08 && anchors) {
       const pills = [
         {
-          ox: eyeWorld.x, oy: eyeWorld.y,
-          tx: eyeWorld.x + 36, ty: eyeWorld.y - 78,
+          ox: anchors.eyeWorld.x, oy: anchors.eyeWorld.y,
+          tx: anchors.eyeWorld.x + 36, ty: anchors.eyeWorld.y - 78,
           color: '#f472b6', text: '16-Ch Eyes • 3 Pseudopupils'
         },
         {
-          ox: sadWorld.x, oy: sadWorld.y,
-          tx: sadWorld.x - 10, ty: sadWorld.y - 98,
+          ox: anchors.sadWorld.x, oy: anchors.sadWorld.y,
+          tx: anchors.sadWorld.x - 10, ty: anchors.sadWorld.y - 98,
           color: '#fde047',
           text: k.latchLocked > 0.5
             ? `Saddle ${Math.round(k.saddleLoad * 100)}% • Latch Locked`
             : `Meral Saddle • ${Math.round(k.saddleLoad * 100)}% Load`
         },
         {
-          ox: clubWorld.x, oy: clubWorld.y,
-          tx: clubWorld.x + 58, ty: clubWorld.y + 42,
+          ox: anchors.clubWorld.x, oy: anchors.clubWorld.y,
+          tx: anchors.clubWorld.x + 58, ty: anchors.clubWorld.y + 42,
           color: '#e2f4ff',
           text: k.clubSpeedMps > 5 ? `Club ${k.clubSpeedMps.toFixed(1)} m/s • Bouligand` : 'Bouligand Armor Club'
         },
         {
-          ox: heartWorld.x, oy: heartWorld.y,
-          tx: heartWorld.x - 56, ty: heartWorld.y - 68,
+          ox: anchors.heartWorld.x, oy: anchors.heartWorld.y,
+          tx: anchors.heartWorld.x - 56, ty: anchors.heartWorld.y - 68,
           color: '#ff5c7c', text: `♥ ${k.heartBpm} bpm • Blue Blood`
         },
         {
-          ox: gillWorld.x, oy: gillWorld.y,
-          tx: gillWorld.x - 42, ty: gillWorld.y + 46,
+          ox: anchors.gillWorld.x, oy: anchors.gillWorld.y,
+          tx: anchors.gillWorld.x - 42, ty: anchors.gillWorld.y + 46,
           color: '#38bdf8', text: 'Pleopod Gills • 26°C'
         }
       ];
       drawXrayOrganPills(w, h, pills, xa, RIGHT_CARD_MARGIN);
     }
 
-    // 6. Tier 3 Kinetic Story-Beat Badges (concise, transient, HUD-clamped)
-    if (k.inBullet && k.flashAlpha > 0.25) {
-      drawKineticBadge(w * 0.48, 108, 'HIT #2 • 4,700°C SONOLUMINESCENCE', '#fde047');
-    } else if (k.inBullet && k.hit1Wave > 0.05 && k.hit1Wave < 0.75) {
-      drawKineticBadge(w * 0.48, 108, '0.04× BULLET-TIME • HIT #1: 1,500 N', '#38e8ff');
-    } else if (k.inBullet) {
-      drawKineticBadge(w * 0.48, 108, '0.04× BULLET-TIME • 23 m/s (10,400 g)', '#fbbf24');
+    // Subtle Slow-Mo Edge Vignette during Beat 3c
+    if (k.bulletBlend > 0.01) {
+      ctx.save();
+      const vg = ctx.createRadialGradient(w * 0.48, h * 0.55, Math.min(w, h) * 0.25, w * 0.48, h * 0.55, Math.max(w, h) * 0.72);
+      vg.addColorStop(0, 'rgba(3, 14, 28, 0)');
+      vg.addColorStop(1, `rgba(2, 10, 22, ${0.38 * k.bulletBlend})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    // Translucent cyan Rewind flash during Beat 3b
+    if (k.rewindFlash > 0.01) {
+      ctx.fillStyle = `rgba(214, 244, 255, ${k.rewindFlash * 0.24})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Top-center Documentary Replay Pill (high-speed-replay-spec.md)
+    const replayCenterX = Math.min(w * 0.48, w - RIGHT_CARD_MARGIN - 140);
+    if (elapsed >= 48 && elapsed < 72 && k.ch3Beat === 'rewind') {
+      ctx.save();
+      ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+      const label = '↺  REWINDING 2.7 ms STRIKE…';
+      const pillW = Math.max(210, ctx.measureText(label).width + 28);
+      const pillH = 26;
+      const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+      const pillY = 94;
+      ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 13);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#cffafe';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+      ctx.restore();
+    } else if (k.replayActive) {
+      ctx.save();
+      ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+      const label = `↺  SLOW-MO REPLAY • 500× SLOWER  (${k.strikeMs.toFixed(2)} ms)`;
+      const pillW = Math.max(280, ctx.measureText(label).width + 38);
+      const pillH = 28;
+      const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+      const pillY = 94;
+      ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+      ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      const pulse = 0.55 + 0.45 * Math.sin(liveT * 5.2);
+      ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
+      ctx.restore();
+    }
+
+    // 6. Tier 3 Kinetic Story-Beat Badges (concise, transient, HUD-clamped, non-overlapping)
+    if (elapsed >= 48 && elapsed < 72 && k.ch3Beat === 'real_speed' && elapsed >= 49.05 && elapsed < 51.65) {
+      drawKineticBadge(replayCenterX, 108, '1.0× REAL SPEED • 2.7 ms (50× FASTER THAN A BLINK!)', '#38e8ff');
+    } else if (k.replayActive && k.flashAlpha > 0.25) {
+      drawKineticBadge(replayCenterX, 138, 'HIT #2 • 4,700°C SONOLUMINESCENCE', '#fde047');
+    } else if (k.replayActive && k.hit1Wave > 0.05 && k.hit1Wave < 0.75) {
+      drawKineticBadge(replayCenterX, 138, 'HIT #1 • 1,500 N DIRECT IMPACT (23 m/s)', '#38e8ff');
     } else if (k.scanAlpha > 0.5 && elapsed >= 10 && elapsed < 21) {
-      drawKineticBadge(k.snailX * w, k.snailY * h - 62, '3-PUPIL LOCK • CIRCULAR POLARIZED', '#38e8ff');
+      drawKineticBadge(snailScreen.x, snailScreen.y - 68, '3-PUPIL LOCK • CIRCULAR POLARIZED', '#38e8ff');
     } else if (k.latchLocked > 0.75 && elapsed >= 42 && elapsed < 48) {
-      drawKineticBadge(mx + 30, my - 88, 'SADDLE COCKED • LATCH LOCKED', '#fbbf24');
+      drawKineticBadge(shrimpScreen.x + 30, shrimpScreen.y - 98, 'SADDLE COCKED • LATCH LOCKED', '#fbbf24');
     } else if (k.meralSpread > 0.5) {
-      drawKineticBadge(mx + 35, my - 92, 'CIRCULAR-POLARIZED MERAL DISPLAY', '#34d399');
+      drawKineticBadge(shrimpScreen.x + 35, shrimpScreen.y - 102, 'CIRCULAR-POLARIZED MERAL DISPLAY', '#34d399');
     }
   }
 
@@ -1429,14 +1877,21 @@
     sctx.lineTo(sw, sh - 6);
     sctx.stroke();
 
-    // Amber Saddle Elastic Load curve across left half
+    // Amber Saddle Elastic Load curve across left half (0..0.45 = Ch 2, 0.45..1.0 = strikeU)
     sctx.strokeStyle = '#fbbf24';
     sctx.lineWidth = 1.8;
     sctx.beginPath();
     for (let x = 0; x <= sw; x += 2) {
       const u = x / sw;
-      const sampleT = lerp(24, 68, u);
-      const load = sampleT < 48 ? smoothstep(27, 43, sampleT) : (1 - smoothstep(51.4, 55.6, sampleT));
+      let load = 0;
+      if (u < 0.45) {
+        const sampleT = 24 + (u / 0.45) * 24;
+        load = smoothstep(27, 43, sampleT);
+      } else {
+        const su = (u - 0.45) / 0.55;
+        const launchRaw = clamp((su - 0.02) / 0.26, 0, 1);
+        load = 1 - (1 - Math.pow(1 - launchRaw, 2.2));
+      }
       const y = sh - 6 - load * (sh - 16);
       if (x === 0) sctx.moveTo(x, y);
       else sctx.lineTo(x, y);
@@ -1449,20 +1904,26 @@
     sctx.beginPath();
     for (let x = 0; x <= sw; x += 2) {
       const u = x / sw;
-      const sampleT = lerp(24, 68, u);
-      const h1 = Math.exp(-Math.pow((sampleT - 55.5) / 0.85, 2));
-      const h2 = 0.48 * Math.exp(-Math.pow((sampleT - 61.2) / 0.75, 2));
-      const y = sh - 6 - Math.max(h1, h2) * (sh - 12);
+      let peak = 0;
+      if (u >= 0.45) {
+        const su = (u - 0.45) / 0.55;
+        const h1 = Math.exp(-Math.pow((su - 0.3) / 0.055, 2));
+        const h2 = 0.48 * Math.exp(-Math.pow((su - 0.62) / 0.05, 2));
+        peak = Math.max(h1, h2);
+      }
+      const y = sh - 6 - peak * (sh - 12);
       if (x === 0) sctx.moveTo(x, y);
       else sctx.lineTo(x, y);
     }
     sctx.stroke();
 
-    // Live cursor marker
-    const curU = clamp((elapsed - 24) / (68 - 24), 0, 1);
-    if (elapsed >= 24 && elapsed <= 68) {
-      const cx = curU * sw;
-      sctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    // Live cursor snaps right in Beat 3a, rewinds left in Beat 3b, glides in Beat 3c
+    if (elapsed >= 24 && elapsed < 72) {
+      const curU = elapsed < 48
+        ? ((elapsed - 24) / 24) * 0.45
+        : 0.45 + k.strikeU * 0.55;
+      const cx = clamp(curU, 0, 1) * sw;
+      sctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
       sctx.lineWidth = 1.2;
       sctx.beginPath();
       sctx.moveTo(cx, 2);
@@ -1481,13 +1942,20 @@
     document.getElementById('scrubFill').style.width = `${(elapsed / DURATION) * 100}%`;
     document.getElementById('scrubTime').textContent = `${elapsed.toFixed(1)} / ${DURATION} s`;
 
+    const peakHold = k.chapter === 2 && k.ch3Beat === 'real_speed' && k.strikeU >= 0.95;
     const loadPct = Math.round(k.saddleLoad * 100);
     document.getElementById('teleWaveMode').textContent = k.waveMode;
     document.getElementById('teleLoad').textContent = `${loadPct}%`;
     document.getElementById('barLoad').style.width = `${loadPct}%`;
-    document.getElementById('teleSpeed').textContent = `${k.clubSpeedMps.toFixed(1)} m/s`;
-    document.getElementById('teleForce').textContent = `${k.impactForceN.toLocaleString()} N`;
-    document.getElementById('teleTemp').textContent = `${k.cavTempC.toLocaleString()}°C`;
+    const speedEl = document.getElementById('teleSpeed');
+    const forceEl = document.getElementById('teleForce');
+    const tempEl = document.getElementById('teleTemp');
+    speedEl.textContent = peakHold ? '23.0 m/s PK' : `${k.clubSpeedMps.toFixed(1)} m/s`;
+    forceEl.textContent = peakHold ? '1,500 N PK' : `${k.impactForceN.toLocaleString()} N`;
+    tempEl.textContent = peakHold ? '4,700°C PK' : `${k.cavTempC.toLocaleString()}°C`;
+    speedEl.style.color = peakHold ? '#fde047' : '';
+    forceEl.style.color = peakHold ? '#fde047' : '';
+    tempEl.style.color = peakHold ? '#fde047' : '';
 
     const badgeEl = document.getElementById('teleBadge');
     badgeEl.textContent = k.badge;
@@ -1515,12 +1983,35 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     const k = computeKinematics(elapsed);
+    k.chapter = Math.min(3, Math.floor(elapsed / 24));
+    const coords = computeMantisActorScreenCoords(k, w, h);
 
-    drawBackground(w, h, wallTime);
-    drawTurbanSnail(w, h, k, wallTime);
-    drawMantisShrimp(w, h, k, wallTime);
+    // Damped camera micro-shake on Beat 3a snap (48.8..49.25) and Beat 3c slow-mo hits
+    let shakeAmp = 0;
+    if (k.ch3Beat === 'real_speed' && elapsed >= 48.88 && elapsed < 49.26) {
+      shakeAmp = (1 - smoothstep(48.88, 49.26, elapsed)) * 4.5;
+    } else if (k.replayActive) {
+      const h1 = Math.exp(-Math.pow((k.strikeU - 0.30) / 0.04, 2)) * 2.4;
+      const h2 = Math.exp(-Math.pow((k.strikeU - 0.62) / 0.04, 2)) * 2.5;
+      shakeAmp = Math.max(h1, h2);
+    }
+    const shakeX = shakeAmp * Math.sin(wallTime * 88);
+    const shakeY = shakeAmp * Math.cos(wallTime * 71);
+
+    ctx.save();
+    ctx.translate(coords.zoomPivotX + shakeX, coords.zoomPivotY + shakeY);
+    ctx.scale(coords.zoom, coords.zoom);
+    ctx.translate(-coords.zoomPivotX, -coords.zoomPivotY);
+
+    drawBackground(w, h, wallTime, coords);
+    drawTurbanSnail(w, h, k, wallTime, coords);
+    const anchors = drawMantisShrimp(w, h, k, wallTime, coords);
     drawTriggerfish(w, h, k, wallTime);
-    drawSeaFans(w, h, wallTime, false);
+    drawSeaFans(w, h, wallTime, false, coords.floorY);
+
+    ctx.restore();
+
+    drawMantisScreenOverlays(w, h, k, wallTime, coords, anchors);
 
     drawStrikeTelemetryCanvas(k);
     updateHud(k);

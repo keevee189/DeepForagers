@@ -44,6 +44,10 @@ import {
   createGannetPlungeState,
   computeCuttlefishHypnosisKinematics,
   createCuttlefishHypnosisState,
+  computeMantisActorScreenCoords,
+  evaluateMantisStrike,
+  computeMantisShrimpKinematics,
+  createMantisShrimpState,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
   getEpisodeTelemetry,
@@ -51,6 +55,7 @@ import {
   resolveReplayMode,
   stepGannetPlungeEpisode,
   stepCuttlefishHypnosisEpisode,
+  stepMantisShrimpEpisode,
 } from '../ts/episodes.js';
 import {
   ATLAS_CLUSTERS,
@@ -3926,6 +3931,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
     const narSleep = createDiveTripState('narwhal', 'sleep');
     narSleep.phase = 'DESCENDING';
     narSleep.isSleepDive = true;
+    narSleep.sleepDepth = 12;
     narSleep.whale.depth = 6;
     const rtSleep = createSimRuntime(5);
     stepSimulation(narSleep, 0.04, { viewportWidth: 1280, pxPerMeter: 4.5 }, rtSleep);
@@ -3983,10 +3989,10 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 168);
+    assert.equal(totalKeys, 180);
   });
 
-  it('triggers chapter-synced spotlights across all 14 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
+  it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
     const episodeIds: readonly RareEpisodeId[] = [
       'brinicle',
       'hydrothermal',
@@ -4002,6 +4008,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'swordfish_bullet_time',
       'gannet_plunge_dive',
       'cuttlefish_hypnosis',
+      'mantis_shrimp_strike',
     ];
 
     for (const epId of episodeIds) {
@@ -4010,8 +4017,9 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       const rt = createSimRuntime(1);
       const seenSpotlightIds = new Set<string>();
       const seenStoryEvents: Array<{ title: string }> = [];
+      const maxSteps = Math.ceil(((s.episode?.duration ?? 120) + 10) / 0.2);
 
-      for (let i = 0; i < 650; i++) {
+      for (let i = 0; i < maxSteps; i++) {
         const simEv = stepSimulation(s, 0.2, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.42 }, rt);
         const spEv = stepSpotlight(s, 0.2, rt, { viewportWidth: 1280, viewportHeight: 800, pxPerMeter: 4.5 });
         for (const ev of [...simEv, ...spEv]) {
@@ -5090,7 +5098,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 14);
+    assert.equal(episodeEntries.length, 15);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5336,7 +5344,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 19);
+    assert.equal(allPins.length, 20);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5346,8 +5354,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      5,
-      'World view should have 5 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish)'
+      6,
+      'World view should have 6 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
@@ -5982,6 +5990,135 @@ describe('Episode 15: Giant Australian Cuttlefish — The Living Hypnotic Billbo
       assert.ok(Math.abs(after.camoAmount - before.camoAmount) < 0.02, `camo jumped at t=${seam}`);
       assert.ok(Math.abs(after.papillaeAmount - before.papillaeAmount) < 0.02, `papillae jumped at t=${seam}`);
       assert.ok(Math.abs(after.depthM - before.depthM) < 0.05, `depth jumped at t=${seam}`);
+      assert.ok(Math.abs(after.bpm - before.bpm) <= 2, `bpm jumped at t=${seam}: ${before.bpm} -> ${after.bpm}`);
+    }
+  });
+});
+
+describe('Episode 16: Peacock Mantis Shrimp — The Crossbow Cavitation Boxer', () => {
+  it('registers Great Barrier Reef Coral Sea metadata, 4 clickable facts, and standalone Atlas pin', () => {
+    const meta = EPISODE_CATALOG.mantis_shrimp_strike;
+    assert.equal(meta.id, 'mantis_shrimp_strike');
+    assert.deepEqual(meta.chapterBoundariesSec, [33, 63, 96]);
+    assert.equal(meta.location.lat, -18.3);
+    assert.equal(meta.location.lon, 147.7);
+    assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), null);
+
+    assert.ok(getEpisodeFeatureFact('mantis_shrimp_strike', 'mantis_saddle_spring').desc.includes('meral saddle'));
+    assert.ok(getEpisodeFeatureFact('mantis_shrimp_strike', 'mantis_dactyl_club').desc.includes('Bouligand'));
+    assert.ok(getEpisodeFeatureFact('mantis_shrimp_strike', 'mantis_cavitation_flash').desc.includes('sonoluminescence'));
+    assert.ok(getEpisodeFeatureFact('mantis_shrimp_strike', 'mantis_trinocular_eyes').desc.includes('16 photoreceptor'));
+  });
+
+  it('models 16-channel scan, saddle crossbow load, 1.0x real-speed punch -> rewind -> 500x slow-mo replay, and meral-spread victory', () => {
+    const scan = computeMantisShrimpKinematics(14);
+    assert.equal(scan.chapter, 0);
+    assert.ok(scan.scanAlpha > 0.8, 'Ch 1 should project 16-channel trinocular lock scan');
+
+    const cocked = computeMantisShrimpKinematics(45);
+    assert.equal(cocked.chapter, 1);
+    assert.ok(cocked.saddleLoad > 0.95 && cocked.latchLocked > 0.95, 'Ch 2 should lock loaded meral saddle');
+    assert.ok(cocked.operculumShut > 0.95, 'Snail should close its operculum during crossbow load');
+
+    // Shared parametric evaluator unit checks
+    const evalHit1 = evaluateMantisStrike(0.3);
+    assert.ok(evalHit1.impactForceN >= 1400, `Expected ~1,500 N Hit #1 from evaluateMantisStrike, got ${evalHit1.impactForceN}`);
+    assert.ok(evalHit1.clubExt > 0.95);
+    const evalHit2 = evaluateMantisStrike(0.62);
+    assert.ok(evalHit2.cavTempC > 4000, `Expected >4,000°C cavitation from evaluateMantisStrike, got ${evalHit2.cavTempC}`);
+    assert.ok(evalHit2.flashAlpha > 0.9);
+
+    // Beat 3a: 1.0x Real-Speed snap + aftermath
+    const realSnap = computeMantisShrimpKinematics(48.90);
+    assert.equal(realSnap.chapter, 2);
+    assert.equal(realSnap.ch3Beat, 'real_speed');
+    assert.equal(realSnap.replayActive, false);
+    assert.ok(realSnap.strikeU > 0 && realSnap.strikeU < 1);
+    const realAftermath = computeMantisShrimpKinematics(50.5);
+    assert.equal(realAftermath.ch3Beat, 'real_speed');
+    assert.ok(realAftermath.shellBroken > 0.95, 'Real-speed aftermath should already show shattered shell');
+
+    // Aspect-ratio-locked boxer gap across 16:10 and 16:9 screens
+    const cockedFrame = { ...cocked, bulletBlend: 0 };
+    const coords1280 = computeMantisActorScreenCoords(cockedFrame, 1280, 800);
+    const coords1920 = computeMantisActorScreenCoords(cockedFrame, 1920, 1080);
+    const gapRatio1280 = (coords1280.snailX - coords1280.shrimpX) / coords1280.L;
+    const gapRatio1920 = (coords1920.snailX - coords1920.shrimpX) / coords1920.L;
+    assert.ok(Math.abs(gapRatio1280 - 0.62) < 0.03, `Expected ~0.62*L gap on 1280x800, got ${gapRatio1280}`);
+    assert.ok(Math.abs(gapRatio1920 - 0.62) < 0.03, `Expected ~0.62*L gap on 1920x1080, got ${gapRatio1920}`);
+
+    // Beat 3b: Rewind scrub (u: 1 -> 0 + cyan flash)
+    const rewind = computeMantisShrimpKinematics(52.2);
+    assert.equal(rewind.ch3Beat, 'rewind');
+    assert.ok(rewind.rewindFlash > 0.5, 'Rewind beat should emit translucent cyan rewind flash');
+
+    // Beat 3c: 500x Slow-Mo Replay (Hit #1 at u=0.30 -> t=57.35, Hit #2 at u=0.62 -> t=62.31, shatter at t=66.5)
+    const hit1 = computeMantisShrimpKinematics(57.35);
+    assert.equal(hit1.chapter, 2);
+    assert.equal(hit1.ch3Beat, 'slow_mo');
+    assert.equal(hit1.replayActive, true);
+    assert.equal(hit1.inBulletTime, true);
+    assert.ok(hit1.impactForceN >= 1400, `Expected ~1,500 N Hit #1, got ${hit1.impactForceN}`);
+    assert.ok(hit1.clubExt > 0.95);
+
+    const hit2 = computeMantisShrimpKinematics(62.31);
+    assert.equal(hit2.chapter, 2);
+    assert.equal(hit2.ch3Beat, 'slow_mo');
+    assert.ok(hit2.cavTempC > 4000, `Expected >4,000°C cavitation peak, got ${hit2.cavTempC}`);
+    assert.ok(hit2.flashAlpha > 0.9, 'Expected bright sonoluminescence flash at Hit #2');
+
+    const shatter = computeMantisShrimpKinematics(66.5);
+    assert.ok(shatter.shellBroken > 0.95 && shatter.shellCrack > 0.95, 'Snail shell should shatter after Hit #2');
+
+    // Beat 3d: Back to Live (1.0x)
+    const liveAfter = computeMantisShrimpKinematics(70.0);
+    assert.equal(liveAfter.ch3Beat, 'live_after');
+    assert.equal(liveAfter.replayActive, false);
+
+    const display = computeMantisShrimpKinematics(86);
+    assert.equal(display.chapter, 3);
+    assert.equal(display.fishActive, true, 'Picasso Triggerfish should inspect burrow in Ch 4');
+    assert.ok(display.meralSpread > 0.9, 'Shrimp should flare circular-polarized meral display');
+    assert.ok(display.stomachFill > 0.95, 'Stomach should fill during Ch 4 burrow feast');
+
+    const ep = createMantisShrimpState(640, 1280, 800);
+    let saddleSeen = false;
+    let realSnapSeen = false;
+    let rewindSeen = false;
+    let hit1Seen = false;
+    let hit2Seen = false;
+    let meralSeen = false;
+    for (let i = 0; i < 550 && !ep.completed; i++) {
+      const r = stepMantisShrimpEpisode(ep, 0.25);
+      if (r.saddleLoadStarted) saddleSeen = true;
+      if (r.realSpeedSnapFired) realSnapSeen = true;
+      if (r.rewindStarted) rewindSeen = true;
+      if (r.hit1ImpactFired) hit1Seen = true;
+      if (r.hit2CavitationFired) hit2Seen = true;
+      if (r.meralDisplayStarted) meralSeen = true;
+    }
+    assert.equal(ep.completed, true);
+    assert.equal(saddleSeen, true);
+    assert.equal(realSnapSeen, true);
+    assert.equal(rewindSeen, true);
+    assert.equal(hit1Seen, true);
+    assert.equal(hit2Seen, true);
+    assert.equal(meralSeen, true);
+    const tel = getEpisodeTelemetry(ep);
+    assert.equal(tel.depthM, 8);
+    assert.equal(tel.pressureAtm, 1.8);
+  });
+
+  it('maintains C0 continuity across all chapter boundaries (zero position, pitch, or morph blips)', () => {
+    for (const seam of [24, 48, 72]) {
+      const before = computeMantisShrimpKinematics(seam - 0.02);
+      const after = computeMantisShrimpKinematics(seam + 0.02);
+      assert.ok(Math.abs(after.mx - before.mx) < 0.005, `mx jumped at t=${seam}: ${before.mx} -> ${after.mx}`);
+      assert.ok(Math.abs(after.my - before.my) < 0.005, `my jumped at t=${seam}: ${before.my} -> ${after.my}`);
+      assert.ok(Math.abs(after.pitchRad - before.pitchRad) < 0.01, `pitch jumped at t=${seam}: ${before.pitchRad} -> ${after.pitchRad}`);
+      assert.ok(Math.abs(after.saddleLoad - before.saddleLoad) < 0.02, `saddleLoad jumped at t=${seam}`);
+      assert.ok(Math.abs(after.clubExt - before.clubExt) < 0.02, `clubExt jumped at t=${seam}`);
+      assert.ok(Math.abs(after.shellCrack - before.shellCrack) < 0.02, `shellCrack jumped at t=${seam}`);
       assert.ok(Math.abs(after.bpm - before.bpm) <= 2, `bpm jumped at t=${seam}: ${before.bpm} -> ${after.bpm}`);
     }
   });

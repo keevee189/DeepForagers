@@ -1000,13 +1000,13 @@ export class DeepForagersApp {
         this.dom.btnSound.click();
       } else if (key === 'n') {
         this.dom.btnNarrator.click();
-      } else if (key === 'g') {
+      } else if (key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (this.dom.guideOverlay.classList.contains('hidden')) {
           this.dom.btnGuide.click();
         } else {
           this.dom.btnCloseGuide.click();
         }
-      } else if (key === 'a' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      } else if (key === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (!this.started) return;
         if (this.overlays.isGeminiOpen()) {
           e.preventDefault();
@@ -1343,7 +1343,8 @@ export class DeepForagersApp {
       effectiveMode === 'iguana_cold_dive' ||
       effectiveMode === 'swordfish_bullet_time' ||
       effectiveMode === 'gannet_plunge_dive' ||
-      effectiveMode === 'cuttlefish_hypnosis'
+      effectiveMode === 'cuttlefish_hypnosis' ||
+      effectiveMode === 'mantis_shrimp_strike'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1566,6 +1567,7 @@ export class DeepForagersApp {
       case 'swordfish_bullet_time':
       case 'gannet_plunge_dive':
       case 'cuttlefish_hypnosis':
+      case 'mantis_shrimp_strike':
         break;
     }
 
@@ -1682,7 +1684,8 @@ export class DeepForagersApp {
       episodeId === 'iguana_cold_dive' ||
       episodeId === 'swordfish_bullet_time' ||
       episodeId === 'gannet_plunge_dive' ||
-      episodeId === 'cuttlefish_hypnosis'
+      episodeId === 'cuttlefish_hypnosis' ||
+      episodeId === 'mantis_shrimp_strike'
     ) {
       return [];
     } else {
@@ -2161,6 +2164,36 @@ export class DeepForagersApp {
           'A Spencer Gulf bottlenose dolphin dives through the kelp! The cuttlefish blasts backward on a siphon jet, leaving a cuttlefish-sized melanin-mucus decoy for the dolphin to strike—then drops onto the rock and vanishes in under a second!'
         );
       }
+    } else if (ep.kind === 'mantis_shrimp_strike') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '👁️',
+          'PEACOCK MANTIS SHRIMP CH 1/4 • 16-CHANNEL SCANNER',
+          '3 Stacked Pupils & Circular-Polarized Rangefinding!',
+          'On a sunlit 26°C Great Barrier Reef rubble slope, a 15 cm Peacock Mantis Shrimp emerges from its burrow. Each stalked eye rotates independently, pairing a 12-band color barcode with circular-polarized sensors and 3 pseudopupils to lock onto a Turban Snail!'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🏹',
+          'PEACOCK MANTIS SHRIMP CH 2/4 • BIOLOGICAL CROSSBOW',
+          'Slow Extensor Muscles Load the Meral Saddle Spring!',
+          'Muscle alone cannot accelerate a club underwater—so slow extensors bend a Pringle-shaped exoskeleton saddle spring behind a rigid sclerite latch until it locks at 100%! Press X to watch elastic strain build inside the glass arm.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '💥',
+          'PEACOCK MANTIS SHRIMP CH 3/4 • REAL SPEED → 500× REPLAY',
+          'Blink and You Missed It: 2.7 ms Punch Rewound in Slow-Mo!',
+          'First watch at 1.0× real speed—50× faster than a human blink! Then we rewind 500× slower: Hit #1 slams at 23 m/s (1,500 N) with Bouligand spiral armor, and 0.5 ms later a vapor bubble implodes at 4,700°C with a flash of light!'
+        );
+      } else {
+        this.hud.setStory(
+          '🥊',
+          'PEACOCK MANTIS SHRIMP CH 4/4 • BURROW VICTORY',
+          'Bouligand Armor Intact & Polarized Meral Display!',
+          'Hauling the shattered snail feast back to its coral burrow (press X to watch its dorsal tubular heart and blue hemocyanin!), the shrimp flares iridescent emerald, crimson, and circular-polarized meral spots to chase off a Picasso Triggerfish!'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2438,6 +2471,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'mantis_shrimp_strike') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.clubSpeedMps > 1 ? `${ep.clubSpeedMps.toFixed(0)} m/s` : `${Math.round(ep.saddleLoad * 100)}% Load`}`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2513,7 +2552,9 @@ export class DeepForagersApp {
                                 ? 'gannet_airbags'
                                 : s.episode.kind === 'cuttlefish_hypnosis'
                                   ? 'cuttlefish_skin'
-                                  : 'black_smoker';
+                                  : s.episode.kind === 'mantis_shrimp_strike'
+                                    ? 'mantis_saddle_spring'
+                                    : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3050,6 +3091,24 @@ export class DeepForagersApp {
             case 'cuttlefish_siphon_jet':
               this.audio.playCuttlefishSiphonJet();
               break;
+            case 'mantis_saddle_creak':
+              this.audio.playMantisSaddleCreak();
+              break;
+            case 'mantis_real_speed_snap':
+              this.audio.playMantisRealSpeedSnap();
+              break;
+            case 'mantis_rewind':
+              this.audio.playMantisRewindWhoosh();
+              break;
+            case 'mantis_hit1_thwack':
+              this.audio.playMantisHit1Thwack();
+              break;
+            case 'mantis_hit2_cavitation':
+              this.audio.playMantisHit2Cavitation();
+              break;
+            case 'mantis_meral_flare':
+              this.audio.playMantisMeralFlare();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3275,7 +3334,9 @@ export class DeepForagersApp {
                               ? '+30 m → 12 m'
                               : ep.kind === 'cuttlefish_hypnosis'
                                 ? '2–8 m Reef'
-                                : `${ep.seafloorDepth.toLocaleString()} m`;
+                                : ep.kind === 'mantis_shrimp_strike'
+                                  ? '5–15 m Reef'
+                                  : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3305,7 +3366,9 @@ export class DeepForagersApp {
                                 ? '98 km/h • Chest Airbags'
                                 : ep.kind === 'cuttlefish_hypnosis'
                                   ? '2.5 Hz Cloud • 3 Hearts'
-                                  : '380°C • 241 atm';
+                                  : ep.kind === 'mantis_shrimp_strike'
+                                    ? '23 m/s • 4,700°C Flash'
+                                    : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

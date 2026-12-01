@@ -74,6 +74,10 @@ export type NarrationCueId =
   | 'cuttlefish_hypnosis_ch1'
   | 'cuttlefish_hypnosis_ch2'
   | 'cuttlefish_hypnosis_ch3'
+  | 'mantis_shrimp_strike_ch0'
+  | 'mantis_shrimp_strike_ch1'
+  | 'mantis_shrimp_strike_ch2'
+  | 'mantis_shrimp_strike_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -156,7 +160,11 @@ export type EpisodeFeatureId =
   | 'cuttlefish_skin'
   | 'cuttlefish_cuttlebone'
   | 'cuttlefish_tentacles'
-  | 'cuttlefish_ink_decoy';
+  | 'cuttlefish_ink_decoy'
+  | 'mantis_saddle_spring'
+  | 'mantis_dactyl_club'
+  | 'mantis_cavitation_flash'
+  | 'mantis_trinocular_eyes';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -178,7 +186,8 @@ export type RareEpisodeId =
   | 'iguana_cold_dive'
   | 'swordfish_bullet_time'
   | 'gannet_plunge_dive'
-  | 'cuttlefish_hypnosis';
+  | 'cuttlefish_hypnosis'
+  | 'mantis_shrimp_strike';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1296,6 +1305,91 @@ export interface CuttlefishHypnosisState {
   phaseLabel: string;
 }
 
+export type MantisCh3Beat = 'real_speed' | 'rewind' | 'slow_mo' | 'live_after';
+
+export interface MantisShrimpStrikeState {
+  kind: 'mantis_shrimp_strike';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Peacock Mantis Shrimp normalized stage position (0..1) and body pitch (rad). */
+  mx: number;
+  my: number;
+  pitchRad: number;
+  /** Stalked eye scan angle (rad) & 16-channel circular-polarized scan alpha (0..1). */
+  eyeScanAngle: number;
+  scanAlpha: number;
+  /** 0..1 elastic compression of the Pringle-shaped meral saddle spring. */
+  saddleLoad: number;
+  /** 0..1 calcified sclerite latch lock engagement. */
+  latchLocked: number;
+  /** 0..1 dactyl club ballistic extension toward target snail. */
+  clubExt: number;
+  /** Live dactyl club tip speed (m/s; peaks at 23.0 m/s). */
+  clubSpeedMps: number;
+  /** Live impact force (N; Hit #1 ~1,500 N, Hit #2 cavitation ~650 N). */
+  impactForceN: number;
+  /** Pinpoint cavitation bubble core temperature (°C; 26 -> 4,700°C). */
+  cavTempC: number;
+  /** 0..1 normalized trailing vapor cavitation bubble radius. */
+  cavBubbleR: number;
+  /** 0..1 microsecond sonoluminescence flash envelope. */
+  flashAlpha: number;
+  /** 0..1 expanding Hit #1 and Hit #2 shockwave rings. */
+  hit1Wave: number;
+  hit2Wave: number;
+  /** 0..1 snail shell radial crack & full shatter progress. */
+  shellCrack: number;
+  shellBroken: number;
+  /** 0..1 snail operculum door closure. */
+  operculumShut: number;
+  /** 0..1 circular-polarized meral-spread threat display in Ch 4. */
+  meralSpread: number;
+  /** 0..1 stomach fill after hauling snail meal into coral burrow. */
+  stomachFill: number;
+  /** Dorsal tubular heart rate (bpm). */
+  bpm: number;
+  /** Reef slope depth (m; ~8.0 m) & hydrostatic pressure (atm; ~1.8 atm). */
+  depthM: number;
+  pressureAtm: number;
+  /** Coral Sea water temperature (°C; ~26.0°C). */
+  localTempC: number;
+  /** Reef Turban Snail normalized stage position. */
+  snailX: number;
+  snailY: number;
+  /** Picasso Triggerfish cameo state (Ch 4). */
+  fishActive: boolean;
+  fishX: number;
+  fishY: number;
+  fishDir: 1 | -1;
+  /** Active Ch 3 forensic beat (1.0x real speed -> rewind -> 500x slow-mo replay -> live settle). */
+  ch3Beat: MantisCh3Beat;
+  /** Parametric strike progress (0..1) shared by Real-Speed and 500x Slow-Mo Replay. */
+  strikeU: number;
+  /** Millisecond strike timer (0.00..5.00 ms). */
+  strikeMs: number;
+  /** True during Ch 3 500x slow-mo instant replay (52.7..68.2 s story). */
+  replayActive: boolean;
+  /** 0..1 translucent cyan rewind flash during Beat 3b. */
+  rewindFlash: number;
+  /** True during Ch 3 500x slow-mo replay window. */
+  inBulletTime: boolean;
+  bulletBlend: number;
+  /** One-shot audio trigger flags. */
+  saddleLoadTriggered: boolean;
+  realSpeedSnapTriggered: boolean;
+  rewindTriggered: boolean;
+  hit1Triggered: boolean;
+  hit2Triggered: boolean;
+  meralDisplayTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1310,7 +1404,8 @@ export type EpisodeState =
   | IguanaColdDiveState
   | SwordfishBulletTimeState
   | GannetPlungeState
-  | CuttlefishHypnosisState;
+  | CuttlefishHypnosisState
+  | MantisShrimpStrikeState;
 
 export interface SonarWave {
   x: number;
@@ -1532,7 +1627,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'cuttlefish_cuttlebone_trim'
   | 'cuttlefish_dolphin_ambush'
   | 'cuttlefish_ink_pseudomorph'
-  | 'cuttlefish_instant_vanish';
+  | 'cuttlefish_instant_vanish'
+  // 16. Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (12)
+  | 'mantis_gbr_reef'
+  | 'mantis_16ch_barcode'
+  | 'mantis_trinocular_lock'
+  | 'mantis_extensor_load'
+  | 'mantis_saddle_crossbow'
+  | 'mantis_sclerite_latch'
+  | 'mantis_lamsa_launch'
+  | 'mantis_direct_hit1'
+  | 'mantis_cavitation_hit2'
+  | 'mantis_bouligand_survives'
+  | 'mantis_burrow_feast'
+  | 'mantis_meral_display';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

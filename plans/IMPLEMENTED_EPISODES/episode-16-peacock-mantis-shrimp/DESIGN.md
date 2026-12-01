@@ -1,7 +1,7 @@
 # Design Document — Episode 16: Peacock Mantis Shrimp ("The Crossbow Cavitation Boxer")
 
 > **Idea ID:** `episode-16-peacock-mantis-shrimp` · **Code ID:** `mantis_shrimp_strike`  
-> **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
+> **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Rare Ocean Episode (Wave 2 — Coral Sea & Tropical Reef Biomechanics)  
 > **Interactive Visual Storyboard:** [preview.html](./preview.html)  
 > **Backlog Reference:** [ideas.md — Episode 16](../ideas.md)
@@ -77,18 +77,18 @@ Follows [plans/standards/x-ray-spec.md](../../standards/x-ray-spec.md) and [plan
 
 ## 4. 4-Chapter Story Arc, Pacing & Continuity
 
-Follows [plans/standards/episode-pacing-and-continuity-spec.md](../../standards/episode-pacing-and-continuity-spec.md):
+Follows [plans/standards/episode-pacing-and-continuity-spec.md](../../standards/episode-pacing-and-continuity-spec.md) and [plans/standards/high-speed-replay-spec.md](../../standards/high-speed-replay-spec.md):
 
-- **Storyboard Clock (`96 s`) & `EPISODE_STORY_CLOCKS` (`114 s`)**: All choreography is defined deterministically on `storyT ∈ [0, 96]` (`[0, 24, 48, 72, 96]`). Production integration maps real elapsed seconds via `EPISODE_STORY_CLOCKS.mantis_shrimp_strike = { elapsedKnots: [0, 29, 58, 86, 114], storyKnots: [0, 24, 48, 72, 96] }` so every chapter has `28–29 s` of real runtime (`≥ 3.0 s` narration headroom above typical `~22–25 s` documentary WAVs).
+- **Storyboard Clock (`96 s`) & `EPISODE_STORY_CLOCKS` (`126 s`)**: All choreography is defined deterministically on `storyT ∈ [0, 96]` (`[0, 24, 48, 72, 96]`). Production integration maps real elapsed seconds via `EPISODE_STORY_CLOCKS.mantis_shrimp_strike = { elapsedKnots: [0, 33, 63, 96, 126], storyKnots: [0, 24, 48, 72, 96] }` so every chapter has `30–33 s` of real runtime (`≥ 4.0 s` narration headroom above the studio WAVs: `ch0: 28.80 s`, `ch1: 25.98 s`, `ch2: 25.38 s`, `ch3: 25.80 s`).
 - **Continuous Living Motion (`state.time`)**: Water caustics, sea-fan sway, plankton motes, pleopod gill flutter, dorsal heart pulse, and subtle eye micro-saccades run on wall-clock `state.time`, so boundary holds while waiting for narration never freeze the reef.
 - **$C^0$ Seam Continuity**: Every kinematic channel (`mx`, `my`, `pitch`, `saddleLoad`, `clubExt`, `clubSpeedMps`, `impactForceN`, `cavTempC`, `cavBubbleR`, `flashAlpha`, `scanAlpha`, `meralSpread`, `snailX`, `snailY`, `stomachFill`, `heartBpm`, `fishX`, `fishY`) uses `smoothstep` boundary envelopes so `|f(b⁺) - f(b⁻)| ≈ 0` at `t = 24, 48, 72 s`.
 
-| Chapter | Story Window | Real Pacing (`114 s`) | Title | Visual & Behavioral Beats |
+| Chapter | Story Window | Real Pacing (`126 s`) | Title | Visual & Behavioral Beats |
 | :--- | :--- | :--- | :--- | :--- |
-| **Ch 1** | `0–24 s` | `0–29 s` | **The 16-Channel Reef Scanner** | At `8 m` (`1.8 atm`, `26°C`) on a Great Barrier Reef rubble slope, a Peacock Mantis Shrimp emerges from its coral burrow. Each stalked eye rotates independently, locking **3 stacked pseudopupils** and a **16-channel circular-polarized scan** onto an armored Reef Turban Snail. |
-| **Ch 2** | `24–48 s` | `29–58 s` | **Cocking the Biological Crossbow** | The shrimp steps smoothly into strike range (`~1 body length` / `~15 cm` standoff). Slow extensor muscles compress the hyperbolic-paraboloid **meral saddle spring** (`0 → 100%`) as the calcified **sclerite latch** snaps locked (`LATCH LOCKED`). In **X-Ray (`X`)**, warm amber elastic strain builds strictly inside the bent saddle while the snail clamps shut behind its operculum. |
-| **Ch 3** | `48–72 s` | `58–86 s` | **23 m/s Double-Hit & 4,700°C Flash** | Time drops to **`0.04×` bullet-time** (`49.5–67.5 s`). The sclerite latch pops open and the dactyl club rockets outward in `2.7 ms` at **`23 m/s` (`10,400 g`)**. **Hit #1 (`~55.5 s`)** slams the snail shell at **`1,500 N`**, etching radial cracks while **Bouligand spiral armor** deflects micro-cracks harmlessly inside the club. **Hit #2 (`~60.5–65.0 s`)** collapses the trailing vapor cavitation bubble with a **`4,700°C`** pinpoint core, microsecond **sonoluminescence** light flash, and **`650 N`** shockwave that shatters the shell open. |
-| **Ch 4** | `72–96 s` | `86–114 s` | **Bouligand Armor & Burrow Victory** | Normal time resumes. The shrimp hauls the cracked snail meal back into its coral burrow (its `#4ade80` stomach fills in X-Ray). A curious **Picasso Triggerfish** approaches the entrance—the shrimp flares a circular-polarized **meral-spread threat display** (crimson antennal scales, emerald carapace, cobalt uropods), sending the triggerfish banking away before the shrimp settles calmly at home. |
+| **Ch 1** | `0–24 s` | `0–33 s` | **The 16-Channel Reef Scanner** | At `8 m` (`1.8 atm`, `26°C`) on a Great Barrier Reef rubble slope, a Peacock Mantis Shrimp emerges from its coral burrow. Each stalked eye rotates independently, locking **3 stacked pseudopupils** and a **16-channel circular-polarized scan** onto an armored Reef Turban Snail. |
+| **Ch 2** | `24–48 s` | `33–63 s` | **Cocking the Biological Crossbow** | The shrimp steps smoothly into strike range (`~1 body length` / `~15 cm` standoff). Slow extensor muscles compress the hyperbolic-paraboloid **meral saddle spring** (`0 → 100%`) as the calcified **sclerite latch** snaps locked (`LATCH LOCKED`). In **X-Ray (`X`)**, warm amber elastic strain builds strictly inside the bent saddle while the snail clamps shut behind its operculum. |
+| **Ch 3** | `48–72 s` | `63–96 s` | **23 m/s Double-Hit & 4,700°C Flash** | **4-Beat Forensic Replay (`evaluateMantisStrike`):**<br>• **Beat 3a — `1.0×` Real-Speed Snap (`48.0–51.7 s`)**: Blazing `2.7 ms` punch (~50× faster than a blink) with motion-blur streak, double-crack SFX, and instant shattered shell (`1.0× REAL SPEED • 2.7 ms` aftermath hold).<br>• **Beat 3b — `↺ Rewind` (`51.7–52.7 s`)**: Translucent cyan rewind glint + `u: 1 → 0` scrub resetting the snail and re-cocking the saddle.<br>• **Beat 3c — `↺ 500×` Slow-Mo Replay (`52.7–68.2 s`)**: Top-center `↺ SLOW-MO REPLAY • 500× SLOWER (X.XX ms)` pill replays the exact same function: latch pops open (`23 m/s`, `10,400 g`), **Hit #1 (`1,500 N`)** cracks the shell while **Bouligand spiral armor** protects the club, and **Hit #2 (`0.5 ms` later)** collapses the vapor bubble at **`4,700°C`** with a **sonoluminescence** flash.<br>• **Beat 3d — Back to Live (`68.2–72.0 s`)**: Clean $C^0$ settle into Ch 4. |
+| **Ch 4** | `72–96 s` | `96–126 s` | **Bouligand Armor & Burrow Victory** | Normal time resumes. The shrimp hauls the cracked snail meal back into its coral burrow (its `#4ade80` stomach fills in X-Ray). A curious **Picasso Triggerfish** approaches the entrance—the shrimp flares a circular-polarized **meral-spread threat display** (crimson antennal scales, emerald carapace, cobalt uropods), sending the triggerfish banking away before the shrimp settles calmly at home. |
 
 ---
 
@@ -98,11 +98,12 @@ Follows [plans/standards/episode-pacing-and-continuity-spec.md](../../standards/
 stateDiagram-v2
     [*] --> Ch1_ReefScanner: 0s (Burrow Emergence -> 16-Channel 3-Pupil Lock)
     Ch1_ReefScanner --> Ch2_CrossbowLoad: 24s (Extensor Muscle Compresses Saddle -> Sclerite Latch Locked)
-    Ch2_CrossbowLoad --> Ch3A_LatchRelease: 48s (0.04x Bullet-Time -> 2.7 ms Launch @ 23 m/s)
-    Ch3A_LatchRelease --> Ch3B_DirectHit1: 55s (Hit #1 • 1,500 N Direct Impact + Radial Shell Cracks)
-    Ch3B_DirectHit1 --> Ch3C_CavitationHit2: 60s (Hit #2 • Vapor Implosion @ 4,700 C + Sonoluminescence Flash)
-    Ch3C_CavitationHit2 --> Ch4_BurrowAndMeralDisplay: 72s (Burrow Feast -> Meral-Spread Deterrence vs Triggerfish)
-    Ch4_BurrowAndMeralDisplay --> [*]: 96s story / 114s real (Complete)
+    Ch2_CrossbowLoad --> Ch3a_RealSpeedSnap: 48s (1.0x Real-Speed 2.7 ms Snap + Motion-Blur Aftermath)
+    Ch3a_RealSpeedSnap --> Ch3b_Rewind: 51.7s (Cyan Rewind Glint -> u: 1 to 0 Reset)
+    Ch3b_Rewind --> Ch3c_SlowMoReplay: 52.7s (500x Slow-Mo: Hit #1 1,500 N -> Hit #2 4,700 C Flash)
+    Ch3c_SlowMoReplay --> Ch3d_LiveSettle: 68.2s (1.0x Live Settle -> Shell Shattered)
+    Ch3d_LiveSettle --> Ch4_BurrowAndMeralDisplay: 72s (Burrow Feast -> Meral-Spread Deterrence vs Triggerfish)
+    Ch4_BurrowAndMeralDisplay --> [*]: 96s story / 126s real (Complete)
 ```
 
 - **Deterministic pure-function timeline**: Every coordinate, saddle compression (`0..1`), latch lock state, club extension (`0..1`), club speed (`0..23 m/s`), impact force (`0..1,500 N`), cavitation bubble radius & core temperature (`26..4,700°C`), sonoluminescence flash alpha, shell crack/shatter state, circular-polarization scan beam, meral-spread flare, stomach fill, and triggerfish path is a pure $C^0$-continuous function of `storyT` (`0..96 s`), supporting deterministic pause, `1× / 1.5× / 2×` playback, and Chapter Jumper.
@@ -121,7 +122,7 @@ stateDiagram-v2
 
 ## 6. Planned Architecture Hook (For Future Implementation PR)
 - `ts/types.ts`: Add `'mantis_shrimp_strike'` to `RareEpisodeId`, `MantisShrimpStrikeState`, `mantis_shrimp_strike_ch0..ch3` to `NarrationCueId`, the 4 `mantis_*` `EpisodeFeatureId` targets, and the 12 `mantis_*` `EpisodeSpotlightFeatureKey` entries.
-- `ts/episodes.ts`: Add pure physics & kinematics helpers (`computeMantisSaddleEnergy`, `computeMantisCavitationPulse`, `computeMantisStrikeKinematics`, `createMantisShrimpEpisodeState`, `stepMantisShrimpEpisode`), Great Barrier Reef `GeoLocation` (`-18.3, 147.7`), and `EPISODE_STORY_CLOCKS.mantis_shrimp_strike` (`[0, 29, 58, 86, 114]` → `[0, 24, 48, 72, 96]`).
+- `ts/episodes.ts`: Add pure `evaluateMantisStrike`, `computeMantisShrimpKinematics`, `createMantisShrimpState`, `stepMantisShrimpEpisode`, Great Barrier Reef `GeoLocation` (`-18.3, 147.7`), and `EPISODE_STORY_CLOCKS.mantis_shrimp_strike` (`[0, 33, 63, 96, 126]` → `[0, 24, 48, 72, 96]`).
 - `ts/render/episodes.ts`: Coral Sea rubble slope & burrow stage, articulated Peacock Mantis Shrimp, Reef Turban Snail & Picasso Triggerfish, `0.04×` double-impact cavitation/sonoluminescence renderer, 5-layer crustacean Radiographic X-Ray (`drawXrayOrganPills` with `rightMargin = 178 px`), and Tier 4 Strike & Strain Telemetry Card.
 - `ts/audio.ts` & `ts/narrator.ts`: Tropical reef snapping-shrimp crackle ambience, spring-tension creak in Ch 2, crisp twin-pulse underwater cavitation *THWACK-POP!* in Ch 3, and 4 documentary narration scripts calibrated for `≥ 3.0 s` headroom.
 - `ts/chatContext.ts`, `tests/narration.test.ts`, & `tests/simulation.test.ts`: Live Ask Gemini grounding for all 4 clickable targets, universal narration headroom validation, and $C^0$ seam + pill-layout unit assertions.

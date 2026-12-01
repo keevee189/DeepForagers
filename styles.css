@@ -5283,6 +5283,8 @@ html, body {
 }
 
 .atlas-member-chip {
+  appearance: none;
+  font-family: inherit;
   font-size: 0.71rem;
   font-weight: 600;
   padding: 3px 8px;
@@ -5290,6 +5292,25 @@ html, body {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(176, 224, 255, 0.18);
   color: #e6f4ff;
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.atlas-member-chip:hover,
+.atlas-member-chip:focus-visible {
+  transform: translateY(-1px);
+  background: rgba(56, 232, 255, 0.16);
+  border-color: rgba(56, 232, 255, 0.62);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(56, 232, 255, 0.22);
+  outline: none;
+}
+
+.atlas-member-chip.is-episode:hover,
+.atlas-member-chip.is-episode:focus-visible {
+  background: rgba(245, 185, 66, 0.18);
+  border-color: rgba(245, 185, 66, 0.68);
+  box-shadow: 0 3px 10px rgba(245, 185, 66, 0.22);
 }
 
 .atlas-preview-footer {

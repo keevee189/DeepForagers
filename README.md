@@ -129,8 +129,8 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`M`** | Toggle ocean & sonar sound effects (`Audio` / `Muted`) |
 | **`N`** | Toggle **Documentary Voiceover Narrator** (`Voice` / `Off`) |
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
-| **`G`** | Open / Close the **Polar Field Guide** |
-| **`A`** | Open / Close **Ask Gemini** (Live Scene Marine Guide) |
+| **`F`** | Open / Close the **Polar Field Guide** |
+| **`G`** | Open / Close **Ask Gemini** (Live Scene Marine Guide) |
 | **`R`** | Replay active episode or launch a fresh dive |
 | **`1`**–**`4`** | Jump directly to **Chapter 1–4** (Rare Episodes) or **Surface / Descent / Hunt\|Sleep / Ascent** (Hero Divers) |
 | **`[`** / **`]`** | Step backward / forward one chapter or dive phase |

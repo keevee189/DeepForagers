@@ -25,6 +25,7 @@ export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
+  computeMantisActorScreenCoords,
   iguanaSceneDepthToWorld,
   gannetAltToWorldDepth,
   swordfishSceneDepthToWorld,
@@ -57,6 +58,7 @@ import {
   drawIguanaColdDiveEpisode,
   drawGannetPlungeEpisode,
   drawCuttlefishHypnosisEpisode,
+  drawMantisShrimpStrikeEpisode,
   drawSwordfishBulletTimeEpisode,
   drawOrcaWaveWashEpisode,
   drawThresherWhipEpisode,
@@ -677,6 +679,44 @@ export function hitTestScene(
     if (Math.hypot((cx - cutX) / (L * 0.56), (cy - cutY) / (L * 0.28)) <= 1) {
       return { kind: 'episode_feature', featureId: 'cuttlefish_skin' };
     }
+  } else if (state.episode?.kind === 'mantis_shrimp_strike') {
+    const ep = state.episode;
+    const layout = computeMantisActorScreenCoords(ep, viewportWidth, viewportHeight);
+    const L = layout.L;
+    const mx = layout.shrimpX;
+    const my = layout.shrimpY;
+    const cosP = Math.cos(ep.pitchRad);
+    const sinP = Math.sin(ep.pitchRad);
+    const toScreen = (lx: number, ly: number): { x: number; y: number } => {
+      const sx = mx + (lx * cosP - ly * sinP) * L;
+      const sy = my + (lx * sinP + ly * cosP) * L;
+      return {
+        x: layout.zoomPivotX + (sx - layout.zoomPivotX) * layout.zoom,
+        y: layout.zoomPivotY + (sy - layout.zoomPivotY) * layout.zoom,
+      };
+    };
+    const contactZ = {
+      x: layout.zoomPivotX + (layout.contactX - layout.zoomPivotX) * layout.zoom,
+      y: layout.zoomPivotY + (layout.contactY - layout.zoomPivotY) * layout.zoom,
+    };
+    if (
+      (ep.cavBubbleR > 0.05 || ep.flashAlpha > 0.05 || ep.hit2Wave > 0.05) &&
+      Math.hypot(cx - contactZ.x, cy - contactZ.y) <= Math.max(46, L * 0.28)
+    ) {
+      return { kind: 'episode_feature', featureId: 'mantis_cavitation_flash' };
+    }
+    const club = toScreen(0.25 + ep.clubExt * 0.26, 0.095 - ep.clubExt * 0.075);
+    if (Math.hypot(cx - club.x, cy - club.y) <= Math.max(28, L * 0.18)) {
+      return { kind: 'episode_feature', featureId: 'mantis_dactyl_club' };
+    }
+    const eyes = toScreen(0.29, -0.11);
+    if (Math.hypot(cx - eyes.x, cy - eyes.y) <= Math.max(26, L * 0.16)) {
+      return { kind: 'episode_feature', featureId: 'mantis_trinocular_eyes' };
+    }
+    const bodyCenter = toScreen(0, 0);
+    if (Math.hypot((cx - bodyCenter.x) / (L * 0.54), (cy - bodyCenter.y) / (L * 0.24)) <= 1) {
+      return { kind: 'episode_feature', featureId: 'mantis_saddle_spring' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -1047,6 +1087,28 @@ export class OceanRenderer {
         this.xrayAlpha
       );
       this._drawAtmosphericVignette(ctx, width, height, 28);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated close-up Coral Sea stage pipeline for Episode 16 (Peacock Mantis Shrimp)
+    if (state.episode?.kind === 'mantis_shrimp_strike') {
+      drawMantisShrimpStrikeEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 24);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
@@ -3686,6 +3748,72 @@ export class OceanRenderer {
       ctx.lineTo(cssW * 0.43, 44);
       ctx.lineTo(cssW * 0.51, cssH - 21);
       ctx.stroke();
+    } else if (
+      target.featureId === 'mantis_saddle_spring' ||
+      target.featureId === 'mantis_dactyl_club' ||
+      target.featureId === 'mantis_cavitation_flash' ||
+      target.featureId === 'mantis_trinocular_eyes'
+    ) {
+      // Peacock Mantis Shrimp miniature reef portrait
+      const reefBg = ctx.createLinearGradient(0, 0, 0, cssH);
+      reefBg.addColorStop(0, '#1498ad');
+      reefBg.addColorStop(1, '#062a42');
+      ctx.fillStyle = reefBg;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Emerald segmented body
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.46, cssH * 0.56, 20, 7.5, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cobalt uropods + crimson pleopods
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.24, cssH * 0.58, 7, 3.2, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cssW * 0.34 + i * 6, cssH * 0.62);
+        ctx.lineTo(cssW * 0.32 + i * 6, cssH * 0.72);
+        ctx.stroke();
+      }
+
+      // Stalked rose-gold eyes
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.arc(cssW * 0.64, cssH * 0.39, 3.6, 0, Math.PI * 2);
+      ctx.arc(cssW * 0.69, cssH * 0.41, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dactyl club + cavitation flash highlight
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.56, cssH * 0.58);
+      ctx.lineTo(cssW * 0.49, cssH * 0.66);
+      ctx.lineTo(cssW * 0.66, cssH * 0.65);
+      ctx.stroke();
+      ctx.fillStyle = '#f0fdf4';
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.67, cssH * 0.64, 5.5, 3.8, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (target.featureId === 'mantis_cavitation_flash') {
+        const fg = ctx.createRadialGradient(cssW * 0.75, cssH * 0.63, 1, cssW * 0.75, cssH * 0.63, 14);
+        fg.addColorStop(0, '#ffffff');
+        fg.addColorStop(0.4, '#fde047');
+        fg.addColorStop(1, 'rgba(56, 232, 255, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(cssW * 0.75, cssH * 0.63, 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

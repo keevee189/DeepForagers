@@ -1494,6 +1494,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Watch out—a bottlenose dolphin dives through the kelp! The cuttlefish blasts backward on a siphon jet and leaves behind a sculpted, body-sized ink decoy. As the dolphin strikes the fake cloud, the real cuttlefish drops onto the rock and vanishes in under a second.',
     clipPath: 'audio/narration/cuttlefish_hypnosis_ch3.wav',
   },
+  mantis_shrimp_strike_ch0: {
+    id: 'mantis_shrimp_strike_ch0',
+    priority: 'major',
+    text: 'On a sunlit coral-rubble slope of Australia’s Great Barrier Reef, a rainbow-armored Peacock Mantis Shrimp peeks out of its burrow. Each stalked eye moves on its own, using sixteen photoreceptor channels, circular-polarized vision, and three stacked pupils to lock onto a heavily armored turban snail.',
+    clipPath: 'audio/narration/mantis_shrimp_strike_ch0.wav',
+  },
+  mantis_shrimp_strike_ch1: {
+    id: 'mantis_shrimp_strike_ch1',
+    priority: 'major',
+    text: 'Stepping into boxing range, the mantis shrimp cocks a biological crossbow inside its arm. Slow muscles bend a saddle-shaped exoskeleton spring tighter and tighter until a rigid latch clicks shut—storing immense elastic power while the snail slams its shell door closed.',
+    clipPath: 'audio/narration/mantis_shrimp_strike_ch1.wav',
+  },
+  mantis_shrimp_strike_ch2: {
+    id: 'mantis_shrimp_strike_ch2',
+    priority: 'major',
+    text: 'Blink—and you missed it! In less than three milliseconds, that real-speed punch already shattered the shell. Let’s rewind and slow it down five hundred times: Hit one slams at fifteen hundred newtons, then a collapsing vapor bubble flashes at four thousand seven hundred degrees to finish the break.',
+    clipPath: 'audio/narration/mantis_shrimp_strike_ch2.wav',
+  },
+  mantis_shrimp_strike_ch3: {
+    id: 'mantis_shrimp_strike_ch3',
+    priority: 'major',
+    text: 'Spiral Bouligand armor inside the shrimp’s own fist twists micro-cracks harmlessly away, leaving its boxing gloves unscathed. Hauling the feast home to its burrow, it flares iridescent emerald, crimson, and polarized warning spots—convincing a curious Picasso triggerfish to swim right past.',
+    clipPath: 'audio/narration/mantis_shrimp_strike_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

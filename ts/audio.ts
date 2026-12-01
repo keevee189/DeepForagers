@@ -1230,4 +1230,136 @@ export class OceanAudio {
       durationSec: 0.36,
     });
   }
+
+  /** Synthesizes the tense exoskeleton spring creak as the meral saddle loads (Episode 16). */
+  public playMantisSaddleCreak(): void {
+    this._playSweepTone({
+      type: 'triangle',
+      startFreq: 145,
+      endFreq: 295,
+      peakGain: 0.075,
+      attackSec: 0.08,
+      durationSec: 0.65,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 420,
+      endFreq: 540,
+      peakGain: 0.04,
+      attackSec: 0.25,
+      durationSec: 0.42,
+    });
+  }
+
+  /** Synthesizes Hit #1's sharp 23 m/s dactyl club impact against the snail shell (Episode 16). */
+  public playMantisHit1Thwack(): void {
+    this._playFilteredNoise({
+      duration: 0.18,
+      filterType: 'bandpass',
+      startFreq: 2400,
+      endFreq: 520,
+      freqRamp: 'exponential',
+      q: 2.6,
+      peakGain: 0.2,
+      attackSec: 0.004,
+      releaseSec: 0.14,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 290,
+      endFreq: 68,
+      peakGain: 0.14,
+      attackSec: 0.004,
+      durationSec: 0.16,
+    });
+  }
+
+  /** Synthesizes Hit #2's violent cavitation bubble collapse & sonoluminescence pop (Episode 16). */
+  public playMantisHit2Cavitation(): void {
+    this._playFilteredNoise({
+      duration: 0.34,
+      filterType: 'bandpass',
+      startFreq: 3100,
+      endFreq: 340,
+      freqRamp: 'exponential',
+      q: 1.9,
+      peakGain: 0.22,
+      attackSec: 0.003,
+      releaseSec: 0.26,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 860,
+      endFreq: 82,
+      peakGain: 0.15,
+      attackSec: 0.003,
+      durationSec: 0.28,
+    });
+  }
+
+  /** Synthesizes a shimmering reef warning chord for the meral-spread display (Episode 16). */
+  public playMantisMeralFlare(): void {
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 320,
+      endFreq: 480,
+      peakGain: 0.075,
+      attackSec: 0.1,
+      durationSec: 0.72,
+    });
+    this._playSweepTone({
+      type: 'triangle',
+      startFreq: 220,
+      endFreq: 360,
+      peakGain: 0.05,
+      attackSec: 0.14,
+      durationSec: 0.78,
+    });
+  }
+
+  /** Synthesizes the blazing 2.7 ms real-speed double-crack snap (Episode 16 Beat 3a). */
+  public playMantisRealSpeedSnap(): void {
+    this._playFilteredNoise({
+      duration: 0.09,
+      filterType: 'bandpass',
+      startFreq: 3400,
+      endFreq: 680,
+      freqRamp: 'exponential',
+      q: 2.8,
+      peakGain: 0.24,
+      attackSec: 0.002,
+      releaseSec: 0.075,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 960,
+      endFreq: 110,
+      peakGain: 0.16,
+      attackSec: 0.002,
+      durationSec: 0.085,
+    });
+  }
+
+  /** Synthesizes a soft reverse tape-scrub whoosh during documentary rewind (Episode 16 Beat 3b). */
+  public playMantisRewindWhoosh(): void {
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 220,
+      endFreq: 640,
+      peakGain: 0.07,
+      attackSec: 0.08,
+      durationSec: 0.55,
+    });
+    this._playFilteredNoise({
+      duration: 0.52,
+      filterType: 'bandpass',
+      startFreq: 420,
+      endFreq: 1600,
+      freqRamp: 'exponential',
+      q: 1.8,
+      peakGain: 0.06,
+      attackSec: 0.06,
+      releaseSec: 0.28,
+    });
+  }
 }

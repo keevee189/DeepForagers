@@ -57,6 +57,7 @@ import {
   createSwordfishBulletTimeState,
   createGannetPlungeState,
   createCuttlefishHypnosisState,
+  createMantisShrimpState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -72,6 +73,7 @@ import {
   stepSwordfishBulletTimeEpisode,
   stepGannetPlungeEpisode,
   stepCuttlefishHypnosisEpisode,
+  stepMantisShrimpEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -207,7 +209,13 @@ export type SimSoundId =
   | 'gannet_underwater_flight'
   | 'cuttlefish_passing_cloud'
   | 'cuttlefish_harpoon_snap'
-  | 'cuttlefish_siphon_jet';
+  | 'cuttlefish_siphon_jet'
+  | 'mantis_saddle_creak'
+  | 'mantis_real_speed_snap'
+  | 'mantis_rewind'
+  | 'mantis_hit1_thwack'
+  | 'mantis_hit2_cavitation'
+  | 'mantis_meral_flare';
 
 export type SimEvent =
   | {
@@ -988,6 +996,23 @@ export function createEpisodeTripState(
         bpm: 38,
       });
       break;
+    case 'mantis_shrimp_strike':
+      seafloorDepth = null;
+      targetDepth = 8;
+      episode = createMantisShrimpState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [5, 15];
+      cameraDepth = 8;
+      sonarLabel = '16-Ch Reef Scan';
+      hero = makeHero({
+        x: -360,
+        depth: 8,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.8,
+        lungVolume: 0.9,
+        oxygen: 96,
+        bpm: 86,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1519,6 +1544,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 73.5, featureKey: 'cuttlefish_dolphin_ambush', badgeText: 'Bottlenose Dolphin Ambush!', accent: '#94a3b8', radiusPx: 98 },
   { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 77.2, featureKey: 'cuttlefish_ink_pseudomorph', badgeText: 'Sculpted Ink Decoy & Jet!', accent: '#a78bfa', radiusPx: 88 },
   { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 86.2, featureKey: 'cuttlefish_instant_vanish', badgeText: 'Vanished Into Rock (< 1 s)', accent: '#34d399', radiusPx: 78 },
+  // 16. Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (12)
+  { episode: 'mantis_shrimp_strike', chapter: 0, minElapsedSec: 1.5, featureKey: 'mantis_gbr_reef', badgeText: 'Great Barrier Reef • 8 m, 26°C', accent: '#34d399', radiusPx: 105 },
+  { episode: 'mantis_shrimp_strike', chapter: 0, minElapsedSec: 9.0, featureKey: 'mantis_16ch_barcode', badgeText: '16-Channel Circular-Polarized Eyes', accent: '#f472b6', radiusPx: 72 },
+  { episode: 'mantis_shrimp_strike', chapter: 0, minElapsedSec: 16.5, featureKey: 'mantis_trinocular_lock', badgeText: 'Single-Eye 3-Pupil Lock!', accent: '#38e8ff', radiusPx: 68 },
+  { episode: 'mantis_shrimp_strike', chapter: 1, minElapsedSec: 26.5, featureKey: 'mantis_extensor_load', badgeText: 'Slow Muscle Crossbow Load', accent: '#fb7185', radiusPx: 76 },
+  { episode: 'mantis_shrimp_strike', chapter: 1, minElapsedSec: 34.0, featureKey: 'mantis_saddle_crossbow', badgeText: 'Pringle Saddle Compressing!', xrayOffBadgeText: 'Saddle Spring • Press X', accent: '#fde047', radiusPx: 78 },
+  { episode: 'mantis_shrimp_strike', chapter: 1, minElapsedSec: 42.0, featureKey: 'mantis_sclerite_latch', badgeText: 'Calcified Latch Locked!', xrayOffBadgeText: 'Sclerite Latch • Press X', accent: '#fbbf24', radiusPx: 72 },
+  { episode: 'mantis_shrimp_strike', chapter: 2, minElapsedSec: 49.1, featureKey: 'mantis_lamsa_launch', badgeText: '1.0× Real Speed • 2.7 ms!', accent: '#38e8ff', radiusPx: 88 },
+  { episode: 'mantis_shrimp_strike', chapter: 2, minElapsedSec: 56.8, featureKey: 'mantis_direct_hit1', badgeText: 'Replay Hit #1: 1,500 N & Bouligand', xrayOffBadgeText: 'Bouligand Armor • Press X', accent: '#e2f4ff', radiusPx: 86 },
+  { episode: 'mantis_shrimp_strike', chapter: 2, minElapsedSec: 62.1, featureKey: 'mantis_cavitation_hit2', badgeText: 'Replay Hit #2: 4,700°C Flash!', accent: '#fde047', radiusPx: 92 },
+  { episode: 'mantis_shrimp_strike', chapter: 3, minElapsedSec: 73.5, featureKey: 'mantis_bouligand_survives', badgeText: 'Spiral Armor: Zero Fractures!', xrayOffBadgeText: 'Spiral Armor • Press X', accent: '#e2f4ff', radiusPx: 74 },
+  { episode: 'mantis_shrimp_strike', chapter: 3, minElapsedSec: 79.0, featureKey: 'mantis_burrow_feast', badgeText: 'Dorsal Heart & Blue Hemocyanin', xrayOffBadgeText: 'Heart & Blood • Press X', accent: '#ff5c7c', radiusPx: 76 },
+  { episode: 'mantis_shrimp_strike', chapter: 3, minElapsedSec: 84.5, featureKey: 'mantis_meral_display', badgeText: 'Polarized Meral Threat Display!', accent: '#34d399', radiusPx: 92 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2382,6 +2420,41 @@ function updateEpisode(
       events.push({ kind: 'sound', sound: 'cuttlefish_harpoon_snap' });
     }
     if (res.siphonInkFired) events.push({ kind: 'sound', sound: 'cuttlefish_siphon_jet' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'mantis_shrimp_strike') {
+    const res = stepMantisShrimpEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = 0;
+    w.swimFreq = 1.8;
+
+    if (res.saddleLoadStarted) events.push({ kind: 'sound', sound: 'mantis_saddle_creak' });
+    if (res.realSpeedSnapFired) events.push({ kind: 'sound', sound: 'mantis_real_speed_snap' });
+    if (res.rewindStarted) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'sound', sound: 'mantis_rewind' });
+    }
+    if (res.hit1ImpactFired) {
+      events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+      events.push({ kind: 'sound', sound: 'mantis_hit1_thwack' });
+    }
+    if (res.hit2CavitationFired) events.push({ kind: 'sound', sound: 'mantis_hit2_cavitation' });
+    if (res.meralDisplayStarted) events.push({ kind: 'sound', sound: 'mantis_meral_flare' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5013,6 +5086,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return 10;
     case 'cuttlefish_hypnosis':
       return 5;
+    case 'mantis_shrimp_strike':
+      return 8;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

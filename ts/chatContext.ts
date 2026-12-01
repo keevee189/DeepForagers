@@ -142,6 +142,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'swordfish_bullet_time',
   'gannet_plunge_dive',
   'cuttlefish_hypnosis',
+  'mantis_shrimp_strike',
 ]);
 
 /**
@@ -218,7 +219,9 @@ export function buildSystemInstruction(
                               ? 'Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive'
                               : snapshot.episodeKind === 'cuttlefish_hypnosis'
                                 ? 'Giant Australian Cuttlefish — The Living Hypnotic Billboard'
-                                : 'Black Smokers & Yeti Crabs';
+                                : snapshot.episodeKind === 'mantis_shrimp_strike'
+                                  ? 'Peacock Mantis Shrimp — The Crossbow Cavitation Boxer'
+                                  : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -588,7 +591,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'mantis_saddle_spring') {
+    return [
+      'How does a mantis shrimp’s meral saddle work like a crossbow?',
+      'Why can’t normal muscles punch at 23 m/s underwater?',
+      'How does the calcified sclerite latch hold all that elastic energy?',
+    ];
+  }
+
+  if (snapshot.entityId === 'mantis_dactyl_club') {
+    return [
+      'Why doesn’t the mantis shrimp’s own fist shatter at 1,500 N?',
+      'How does spiral Bouligand armor stop micro-cracks from spreading?',
+      'How fast does the dactyl club accelerate compared to a bullet?',
+    ];
+  }
+
+  if (snapshot.entityId === 'mantis_cavitation_flash') {
+    return [
+      'How can a shrimp punch create a 4,700°C flash of light underwater?',
+      'Why does a cavitation bubble deal a second hit 0.5 ms later?',
+      'What happens to water pressure right behind a 23 m/s club?',
+    ];
+  }
+
+  if (snapshot.entityId === 'mantis_trinocular_eyes') {
+    return [
+      'Why does a mantis shrimp have 16 photoreceptors instead of 3?',
+      'How can a single stalked eye judge 3D distance with 3 pseudopupils?',
+      'What is circularly polarized light and how do mantis shrimp use it?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'mantis_shrimp_strike') {
+      return [
+        'How does a mantis shrimp punch fast enough to flash with light?',
+        'Why doesn’t its Bouligand-armored fist break against snail shells?',
+        'What do its 16-channel circular-polarized eyes actually see?',
+      ];
+    }
     if (snapshot.episodeKind === 'cuttlefish_hypnosis') {
       return [
         'How does a color-blind cuttlefish pull off instant 3D camouflage?',

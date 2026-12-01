@@ -542,7 +542,9 @@ export class HudController {
                                 ? 'Ballistic Entry'
                                 : ep.kind === 'cuttlefish_hypnosis'
                                   ? 'Neural Skin'
-                                  : 'Vent Physics';
+                                  : ep.kind === 'mantis_shrimp_strike'
+                                    ? 'Crossbow Physics'
+                                    : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -570,6 +572,8 @@ export class HudController {
                                 ? `${ep.phaseLabel} • ${Math.round(ep.speedKmh)} km/h • ${ep.gForce.toFixed(1)} g`
                                 : ep.kind === 'cuttlefish_hypnosis'
                                   ? `${ep.phaseLabel} • Papillae ${Math.round(ep.papillaeAmount * 100)}% • ${ep.cuttleboneGasPct}% Gas`
+                                  : ep.kind === 'mantis_shrimp_strike'
+                                    ? `${ep.phaseLabel} • Saddle ${Math.round(ep.saddleLoad * 100)}% • ${ep.clubSpeedMps.toFixed(1)} m/s`
                             : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
@@ -2608,9 +2612,17 @@ export class ExpeditionAtlasController {
     for (const id of cluster.memberIds) {
       const entry = this.entryMap.get(id);
       if (!entry) continue;
-      const chip = document.createElement('span');
-      chip.className = 'atlas-member-chip';
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `atlas-member-chip ${entry.kind === 'episode' ? 'is-episode' : 'is-diver'}`;
       chip.textContent = `${entry.emoji} ${entry.shortLabel}`;
+      const label = entry.kind === 'diver' ? `Launch ${entry.title} dive` : `Watch ${entry.title}`;
+      chip.title = label;
+      chip.setAttribute('aria-label', label);
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._launchEntry(entry);
+      });
       membersWrap.appendChild(chip);
     }
 

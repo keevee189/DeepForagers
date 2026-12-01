@@ -313,7 +313,8 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
       const chaptersSeen: number[] = [];
       let completedEvent = false;
 
-      for (let i = 0; i < Math.ceil(120 / dt) && state.phase !== 'COMPLETE'; i++) {
+      const maxSec = Math.ceil((state.episode?.duration ?? 120) + 5);
+      for (let i = 0; i < Math.ceil(maxSec / dt) && state.phase !== 'COMPLETE'; i++) {
         const evs = stepSimulation(state, dt, { viewportWidth: 1280, pxPerMeter: 4.5, rng }, runtime);
         for (const ev of evs) {
           if (ev.kind === 'announce_episode_chapter') {
@@ -325,7 +326,7 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
         assert.ok(Number.isFinite(state.whale.x) && Number.isFinite(state.whale.depth));
       }
 
-      assert.equal(state.phase, 'COMPLETE', `Expected episode ${epId} to reach COMPLETE within 120s`);
+      assert.equal(state.phase, 'COMPLETE', `Expected episode ${epId} to reach COMPLETE within ${maxSec}s`);
       assert.equal(completedEvent, true, `Expected experience_complete event for episode ${epId}`);
       assert.ok(chaptersSeen.includes(1) && chaptersSeen.includes(2) && chaptersSeen.includes(3), `Expected chapters 1..3 for ${epId}, saw ${chaptersSeen.join(',')}`);
     }
