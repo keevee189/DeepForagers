@@ -33,6 +33,7 @@
     "ts/hitHistory.ts",
     "ts/chatContext.ts",
     "ts/pwa.ts",
+    "ts/routing.ts",
     "ts/server.ts",
     "tests/**/*.ts"
   ]

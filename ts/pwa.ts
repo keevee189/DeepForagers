@@ -37,6 +37,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/render/divers.js',
   '/dist/render/episodes.js',
   '/dist/renderer.js',
+  '/dist/routing.js',
   '/dist/simEngine.js',
   '/dist/steering.js',
   '/dist/types.js',

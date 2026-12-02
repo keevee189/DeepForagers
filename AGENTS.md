@@ -23,9 +23,18 @@ For any new **Hero Diver**, **Rare Ocean Episode**, or **major visual/platform f
 
 ---
 
+## Fixes Workflow (`plans/fixes/` → `plans/fixed/`)
+
+Fixes and targeted platform improvements follow a separate lifecycle from `FUTURE_EPISODES/` releases:
+- **Active Fix Spec:** Create the design and requirements spec under `plans/fixes/<id>/DESIGN.md` (with `Status: Exploring` during design review). Do not modify production code until the spec is approved.
+- **No Auto-Archival:** Once implemented, keep the folder in `plans/fixes/<id>/` while post-implementation testing and validation take place.
+- **Explicit Archival Gate:** Move `plans/fixes/<id>/` to `plans/fixed/<id>/` **only** after post-implementation testing and validation are complete and the user and agent explicitly agree to archive it.
+
+---
+
 ## Directory Separation (`plans/` vs `rules/`)
 - **`rules/standards/`**: Common expectations, invariants, and technical standards for the entire DeepForagers application.
-- **`plans/`**: Solely for feature plans, episode designs, and implementation/refactoring roadmaps (`FUTURE_EPISODES/`, `IMPLEMENTED_EPISODES/`, etc.).
+- **`plans/`**: Solely for feature plans, episode designs, fixes, and implementation/refactoring roadmaps (`FUTURE_EPISODES/`, `IMPLEMENTED_EPISODES/`, `fixes/`, `fixed/`, etc.).
 
 ## Technical Standards (`rules/standards/`)
 

@@ -1606,6 +1606,11 @@ export class OverlaysController {
     this.dom.btnGuide.setAttribute('aria-label', `Open Polar Field Guide (${total} discovered)`);
   }
 
+  /** Returns the currently selected Field Guide tab. */
+  public getActiveGuideTab(): GuideTab {
+    return this.activeGuideTab;
+  }
+
   /** Renders and displays the Polar Field Guide modal for the currently selected tab. */
   public openFieldGuide(): void {
     this.renderFieldGuide(this.activeGuideTab);
@@ -2044,6 +2049,7 @@ interface AtlasCatalogEntry {
 export interface ExpeditionAtlasCallbacks {
   onLaunchDiver(diver: DiverSpecies): void;
   onLaunchEpisode(episode: RareEpisodeId): void;
+  onClusterChange?(clusterId: AtlasClusterId | null): void;
   isReducedMotion(): boolean;
 }
 
@@ -2241,21 +2247,34 @@ export class ExpeditionAtlasController {
     return this.activeClusterId !== null;
   }
 
+  /** Returns the currently zoomed Atlas cluster ID, or `null` in World View. */
+  public getActiveClusterId(): AtlasClusterId | null {
+    return this.activeClusterId;
+  }
+
   /** Resets the Atlas cleanly back to World View (e.g. when returning from a live dive or pressing Esc). */
-  public zoomToWorld(immediate = false): void {
+  public zoomToWorld(immediate = false, notify = true): void {
+    const changed = this.activeClusterId !== null;
     this.activeClusterId = null;
     this.hidePreview();
     this._startCameraTransition(0, 0, 1, immediate || this.callbacks.isReducedMotion());
     this._syncToolbarState();
+    if (notify && changed) {
+      this.callbacks.onClusterChange?.(null);
+    }
   }
 
   /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia`, `ross_sea`, `california_current`, or `gulf_florida`). */
-  public zoomToCluster(clusterId: AtlasClusterId): void {
+  public zoomToCluster(clusterId: AtlasClusterId, immediate = false, notify = true): void {
     const def = ATLAS_CLUSTERS[clusterId];
+    const changed = this.activeClusterId !== clusterId;
     this.activeClusterId = clusterId;
     this.hidePreview();
-    this._startCameraTransition(def.zoomLat, def.zoomLon, def.targetZoom, this.callbacks.isReducedMotion());
+    this._startCameraTransition(def.zoomLat, def.zoomLon, def.targetZoom, immediate || this.callbacks.isReducedMotion());
     this._syncToolbarState();
+    if (notify && changed) {
+      this.callbacks.onClusterChange?.(clusterId);
+    }
   }
 
   private _startCameraTransition(lat: number, lon: number, zoom: number, immediate: boolean): void {

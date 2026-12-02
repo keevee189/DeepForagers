@@ -55,6 +55,12 @@ import {
 } from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import {
+  parseAppRoute,
+  serializeAppRoute,
+  type AppRoute,
+  type HeroRouteMode,
+} from './routing.js';
+import {
   addPopup,
   createEpisodeTripState,
   createSimRuntime,
@@ -177,6 +183,8 @@ export class DeepForagersApp {
   private lastGlobeLanded: boolean | null = null;
   /** Timestamp (`performance.now()`) until which subsequent `Escape` events are ignored while a prior dismiss settles. */
   private escLockUntilMs = 0;
+  /** Guards against re-entrant `pushState`/`replaceState` calls while applying a URL route. */
+  private isApplyingRoute = false;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -307,6 +315,9 @@ export class DeepForagersApp {
         this.started = true;
         this.startNewTrip(ep);
       },
+      onClusterChange: () => {
+        this._syncUrl('push');
+      },
       isReducedMotion: () => this.reducedMotionQuery.matches,
     });
     this._initControlIcons();
@@ -319,6 +330,16 @@ export class DeepForagersApp {
     this._syncProfileLabels();
     this.overlays.renderFieldGuide('prey');
     this.atlas.syncLayout(true);
+
+    const initialRoute = parseAppRoute(window.location.search);
+    if (
+      initialRoute.kind !== 'landing' ||
+      initialRoute.atlas !== null ||
+      initialRoute.guideTab !== null
+    ) {
+      this._applyRoute(initialRoute, true);
+    }
+    this._syncUrl('replace');
 
     this._initPwa();
     this._refreshGeminiAvailability();
@@ -838,11 +859,13 @@ export class DeepForagersApp {
       this.pausedByHeroHover = false;
       this._setPaused(true);
       this.overlays.openFieldGuide();
+      this._syncUrl('push');
     });
 
     this.dom.btnCloseGuide.addEventListener('click', () => {
       this.overlays.closeFieldGuide();
       this._setPaused(false);
+      this._syncUrl('push');
     });
 
     const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
@@ -851,7 +874,12 @@ export class DeepForagersApp {
         tabButtons.forEach((t) => t.classList.remove('active'));
         tab.classList.add('active');
         this.overlays.selectGuideTab((tab.dataset.tab as GuideTab | undefined) ?? 'prey');
+        this._syncUrl('replace');
       });
+    });
+
+    window.addEventListener('popstate', () => {
+      this._applyRoute(parseAppRoute(window.location.search), false);
     });
 
     this.dom.btnCloseFact.addEventListener('click', () => {
@@ -953,7 +981,10 @@ export class DeepForagersApp {
       if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
         if (e.key === 'Escape') {
           if (e.repeat || performance.now() < this.escLockUntilMs) return;
-          if (this.atlas.isZoomedIn()) {
+          if (this.overlays.isGuideOpen()) {
+            this.escLockUntilMs = performance.now() + 380;
+            this.dom.btnCloseGuide.click();
+          } else if (this.atlas.isZoomedIn()) {
             this.escLockUntilMs = performance.now() + 380;
             this.atlas.zoomToWorld();
           }
@@ -1487,6 +1518,7 @@ export class DeepForagersApp {
     s.creatures = this._spawnWildlife(maxWildlifeDepth, wildlifeSeafloor);
 
     this.hud.syncMissionHUD(this.state, this.tripNumber);
+    this._syncUrl('push');
 
     const launchBanner =
       isSleepDive && spec.story.calmSleepLaunch ? spec.story.calmSleepLaunch : spec.story.launch;
@@ -1505,6 +1537,7 @@ export class DeepForagersApp {
     this._narrate(spec.narration.launchCue);
     this.hud.resetTripProgress();
     this.hud.updateHUD(this.state, this.started);
+    this._syncUrl('push');
     this._markDirty(true);
   }
 
@@ -1595,6 +1628,7 @@ export class DeepForagersApp {
     }
 
     this.hud.syncMissionHUD(this.state, this.tripNumber);
+    this._syncUrl('push');
     this.hud.updateHUD(this.state, this.started);
     this._announceEpisodeChapter(0);
     this._markDirty(true);
@@ -3445,10 +3479,126 @@ export class DeepForagersApp {
     this.dom.appRoot.classList.add('is-onboarding');
     this.dom.welcomeOverlay.classList.remove('hidden');
     this.dom.welcomeOverlay.scrollTop = 0;
-    this.atlas.zoomToWorld(true);
+    this.atlas.zoomToWorld(true, false);
     this._syncProfileLabels();
     this._syncBrandToggleState();
+    this._syncUrl('push');
     this._markDirty(true);
+  }
+
+  /** Builds the canonical `AppRoute` representing the current UI & simulation state. */
+  private _buildCurrentRoute(): AppRoute {
+    const guideTab = this.overlays.isGuideOpen() ? this.overlays.getActiveGuideTab() : null;
+    if (!this.started || !this.dom.welcomeOverlay.classList.contains('hidden')) {
+      return {
+        kind: 'landing',
+        atlas: this.atlas.getActiveClusterId(),
+        guideTab,
+      };
+    }
+    if (this.state.episode) {
+      return {
+        kind: 'episode',
+        episode: this.state.episode.kind,
+        guideTab,
+        xray: false,
+        chapter: null,
+      };
+    }
+    const mode: HeroRouteMode =
+      this.selectedMode === 'deep' || this.selectedMode === 'sleep' || this.selectedMode === 'random'
+        ? this.selectedMode
+        : 'typical';
+    return {
+      kind: 'diver',
+      diver: this.selectedDiver,
+      mode,
+      guideTab,
+      xray: false,
+      chapter: null,
+    };
+  }
+
+  /** Syncs `window.location` with the current route without causing a reload or feedback loop. */
+  private _syncUrl(mode: 'push' | 'replace' = 'push'): void {
+    if (this.isApplyingRoute || typeof window === 'undefined' || !window.history) return;
+    const nextPath = serializeAppRoute(this._buildCurrentRoute());
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+    if (nextPath === currentPath) return;
+    if (mode === 'push') {
+      window.history.pushState(null, '', nextPath);
+    } else {
+      window.history.replaceState(null, '', nextPath);
+    }
+  }
+
+  /** Applies a parsed `AppRoute` (from initial load or `popstate`) cleanly in-place. */
+  private _applyRoute(route: AppRoute, isInitial: boolean): void {
+    this.isApplyingRoute = true;
+    try {
+      const activeEl = document.activeElement;
+      if (activeEl instanceof HTMLElement && activeEl !== document.body) {
+        activeEl.blur();
+      }
+
+      if (route.kind === 'landing') {
+        if (this.started) {
+          this._returnToLandingHome();
+        }
+        if (route.atlas) {
+          this.atlas.zoomToCluster(route.atlas, isInitial, false);
+        } else {
+          this.atlas.zoomToWorld(true, false);
+        }
+      } else if (route.kind === 'diver') {
+        this.audio.init();
+        this.selectedDiver = route.diver;
+        this.selectedMode = route.mode;
+        this._applyDiverUI(route.diver);
+        this._closeExperienceModals();
+        this.started = true;
+        this.startNewTrip(route.mode);
+        if (route.xray !== this.state.xrayMode) {
+          this.state.xrayMode = route.xray;
+          this._syncXrayButton();
+        }
+        if (route.chapter !== null) {
+          this._seekExperienceStep((route.chapter - 1) as 0 | 1 | 2 | 3);
+        }
+      } else {
+        this.audio.init();
+        this._closeExperienceModals();
+        this.started = true;
+        this.startNewTrip(route.episode);
+        if (route.xray !== this.state.xrayMode) {
+          this.state.xrayMode = route.xray;
+          this._syncXrayButton();
+        }
+        if (route.chapter !== null) {
+          this._seekExperienceStep((route.chapter - 1) as 0 | 1 | 2 | 3);
+        }
+      }
+
+      if (route.guideTab !== null) {
+        const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
+        tabButtons.forEach((t) => {
+          t.classList.toggle('active', t.dataset.tab === route.guideTab);
+        });
+        this.overlays.selectGuideTab(route.guideTab);
+        if (this.started) {
+          this.pausedByHeroHover = false;
+          this._setPaused(true);
+        }
+        this.overlays.openFieldGuide();
+      } else if (this.overlays.isGuideOpen()) {
+        this.overlays.closeFieldGuide();
+        if (this.started) {
+          this._setPaused(false);
+        }
+      }
+    } finally {
+      this.isApplyingRoute = false;
+    }
   }
 
   /** Transitions to `COMPLETE` without blocking the scene, lighting up `#btn-brand` to invite the next choice. */

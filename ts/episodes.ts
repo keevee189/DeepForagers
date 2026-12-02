@@ -533,7 +533,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
       depthLabel: 'Upper Spencer Gulf Kelp Reef • 2–8 m • 14°C',
       desc: 'The world’s largest cuttlefish (up to 1 m long and 10.5 kg). Wired directly from brain to skin, millions of chromatophores and iridophores change patterns in < 200 ms, while an internal porous aragonite cuttlebone keeps it weightlessly hovering.',
       interaction:
-        'Click the Dynamic Skin, Cuttlebone, Ballistic Tentacles, or Ink Pseudomorph—or toggle X-Ray (X) to see DeepForagers’ first invertebrate blueprint: 3 beating hearts, blue copper blood, and brain-to-skin nerve waves!',
+        'Click the Dynamic Skin, Cuttlebone, Ballistic Tentacles, or Ink Pseudomorph—or toggle X-Ray (X) to see Living Ocean Atlas’ first invertebrate blueprint: 3 beating hearts, blue copper blood, and brain-to-skin nerve waves!',
     },
   },
   mantis_shrimp_strike: {
