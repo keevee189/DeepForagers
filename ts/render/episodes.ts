@@ -13877,7 +13877,7 @@ function drawHammerheadTelemetryCard(
   const cw = 144;
   const chH = 228;
   const x = w - cw - 14;
-  const y = Math.max(296, Math.min(h - chH - 142, h * 0.44));
+  const y = Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44)));
   const isSealed = ep.gillOpenAmount < 0.35;
   const isChill = ep.chillDip > 0.25;
 
@@ -13985,7 +13985,7 @@ function drawHammerheadTopDownInset(
   const cw = 138;
   const chH = 178;
   const x = w - 144 - 14 - 8 - cw;
-  const y = Math.max(296, Math.min(h - 228 - 142, h * 0.44));
+  const y = Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44)));
   const sway = Math.sin(time * 2.8) * 0.045;
   const isSealed = ep.gillOpenAmount < 0.35;
   const isChill = ep.chillDip > 0.25;
@@ -14166,14 +14166,68 @@ export function drawHammerheadBreathHoldEpisode(
       ctx.lineTo(w * (0.19 + i * 0.18) + shift, h * 0.75);
       ctx.fill();
     }
+    // Compact far-left Oahu volcanic island-slope drop-off (Ch 1 shelf -> glides & fades on Ch 2 descent)
+    const cliffAlpha = Math.max(0, Math.min(1, 1 - Math.max(0, ep.depthM - 35) / 145));
+    if (cliffAlpha > 0.02) {
+      const cliffW = Math.min(w * 0.20, 220);
+      const cliffTopY = h * 0.34 - Math.max(0, ep.depthM - 15) * 1.4;
+      ctx.save();
+      ctx.globalAlpha = cliffAlpha;
+      ctx.fillStyle = '#0a2538';
+      ctx.beginPath();
+      ctx.moveTo(0, cliffTopY);
+      ctx.lineTo(cliffW * 0.56, cliffTopY + 10);
+      ctx.lineTo(cliffW * 0.64, cliffTopY + h * 0.20);
+      ctx.lineTo(cliffW * 0.80, cliffTopY + h * 0.22);
+      ctx.lineTo(cliffW * 0.86, cliffTopY + h * 0.42);
+      ctx.lineTo(cliffW * 0.96, cliffTopY + h * 0.45);
+      ctx.lineTo(cliffW * 1.05, h + 12);
+      ctx.lineTo(0, h + 12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(21, 60, 86, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, cliffTopY);
+      ctx.lineTo(cliffW * 0.56, cliffTopY + 10);
+      ctx.lineTo(cliffW * 0.64, cliffTopY + h * 0.20);
+      ctx.lineTo(cliffW * 0.80, cliffTopY + h * 0.22);
+      ctx.lineTo(cliffW * 0.86, cliffTopY + h * 0.42);
+      ctx.lineTo(cliffW * 0.96, cliffTopY + h * 0.45);
+      ctx.lineTo(cliffW * 1.05, h + 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (ep.schoolAlpha > 0.04) {
-      ctx.fillStyle = `rgba(8, 28, 44, ${0.42 * ep.schoolAlpha})`;
+      ctx.fillStyle = `rgba(8, 28, 44, ${0.46 * ep.schoolAlpha})`;
       for (let s = 0; s < 5; s++) {
-        const sx = ((w * (0.12 + s * 0.16) + time * 18) % (w + 120)) - 60;
-        const sy = h * (0.21 + (s % 3) * 0.065);
+        const sx = ((w * (0.20 + s * 0.14) + time * 18) % (w + 120)) - 60;
+        const sy = h * (0.19 + (s % 3) * 0.06);
+        const sc = 0.72 + (s % 3) * 0.18;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.scale(sc, sc);
         ctx.beginPath();
-        ctx.ellipse(sx, sy, 30, 5.5, 0.04, 0, Math.PI * 2);
+        // Scalloped hammerhead school silhouette (cephalofoil + dorsal + forked tail)
+        ctx.moveTo(28, 0);
+        ctx.quadraticCurveTo(30, -3.5, 22, -4.5);
+        ctx.quadraticCurveTo(10, -7, 4, -5.5);
+        ctx.lineTo(0, -15);
+        ctx.lineTo(-5, -5);
+        ctx.lineTo(-22, -2);
+        ctx.lineTo(-32, -13);
+        ctx.lineTo(-27, 0);
+        ctx.lineTo(-30, 7);
+        ctx.lineTo(-22, 2);
+        ctx.quadraticCurveTo(-4, 5.5, 14, 5);
+        ctx.lineTo(10, 10);
+        ctx.lineTo(18, 4.5);
+        ctx.quadraticCurveTo(26, 3.5, 28, 0);
+        ctx.closePath();
         ctx.fill();
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -14560,7 +14614,7 @@ export function drawHammerheadBreathHoldEpisode(
   }
 
   // Close-range (<1 m) electro-sweep field arcs in Ch 3
-  if (ep.electroSweepAmp > 0.05) {
+  if (ep.electroSweepAmp > 0.05 && ep.squidDistM < 1.0) {
     ctx.save();
     ctx.globalAlpha = ep.electroSweepAmp;
     ctx.strokeStyle = xrayAlpha > 0.3 ? 'rgba(250, 204, 21, 0.78)' : 'rgba(56, 232, 255, 0.58)';

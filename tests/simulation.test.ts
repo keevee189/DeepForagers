@@ -6501,8 +6501,9 @@ describe('Episode 19: Scalloped Hammerhead — The Breath-Holding Shark', () => 
     assert.ok(abyss.gillOpenAmount < 0.05, 'gills clamped shut at 800 m');
     assert.ok(abyss.coreTempC > 24.5, `core stays warm >24.5°C at 800 m (${abyss.coreTempC})`);
 
-    const ch4Sealed = evaluateHammerheadState(76);
+    const ch4Sealed = evaluateHammerheadState(79.5);
     assert.ok(ch4Sealed.phaseLabel.includes('Sealed'), `Ch 4 deep ascent should show sealed gills (${ch4Sealed.phaseLabel})`);
+    assert.equal(ch4Sealed.coreTempC, 24.7, 'Ch 4 core stays sealed at 24.7°C before gills open at t=80');
 
     const chill = evaluateHammerheadState(84);
     assert.ok(chill.gillOpenAmount > 0.8, 'gills forced open on ascent around 290 m');
@@ -6510,8 +6511,36 @@ describe('Episode 19: Scalloped Hammerhead — The Breath-Holding Shark', () => 
     assert.ok(abyss.coreTempC - chill.coreTempC > 2.5, 'drops >2.5°C on the way UP');
     assert.ok(chill.phaseLabel.includes('Ascent Chill'), `Ch 4 at 290 m should show Ascent Chill (${chill.phaseLabel})`);
 
+    const plateau = evaluateHammerheadState(86.0);
+    assert.equal(plateau.coreTempC, 21.8, 'core plateaus at 21.8°C through cold lower thermocline');
+
     const surface = evaluateHammerheadState(95);
+    assert.ok(surface.coreTempC > 24.5, `core rewarms in upper thermocline (${surface.coreTempC})`);
     assert.ok(surface.phaseLabel.includes('Warm Recharge'), `Ch 4 near surface should show Warm Recharge (${surface.phaseLabel})`);
+  });
+
+  it('gates electroLockTriggered strictly on squidDistM < 1.0 and uses full mobile stage width', () => {
+    const simState = createEpisodeTripState('hammerhead_breath_hold', 'seal', { viewportWidth: 375 });
+    const ep = simState.episode!;
+    assert.equal(ep.kind, 'hammerhead_breath_hold');
+
+    const mobileLayout = computeHammerheadActorScreenCoords(ep, 375, 667);
+    assert.ok(mobileLayout.L > 120, `mobile 375px layout should use full stage width (L=${mobileLayout.L})`);
+
+    // Step to storyT ≈ 56 (playback ~68.6s) where squidDistM > 1.0: electroLockTriggered must still be false
+    const rt = createSimRuntime(3);
+    for (let i = 0; i < 68; i++) {
+      stepSimulation(simState, 1.0, { viewportWidth: 375, pxPerMeter: 4.5 }, rt);
+    }
+    assert.ok(ep.squidDistM >= 1.0, `at 68s playback squidDistM=${ep.squidDistM} should still be >= 1.0 m`);
+    assert.equal(ep.electroLockTriggered, false, 'electroLockTriggered must not fire before < 1.0 m');
+
+    // Step past < 1.0 m range (playback ~75s)
+    for (let i = 0; i < 7; i++) {
+      stepSimulation(simState, 1.0, { viewportWidth: 375, pxPerMeter: 4.5 }, rt);
+    }
+    assert.ok(ep.squidDistM < 1.0, `at 75s playback squidDistM=${ep.squidDistM} should be < 1.0 m`);
+    assert.equal(ep.electroLockTriggered, true, 'electroLockTriggered fires once squidDistM < 1.0 m');
   });
 
   it('resolves all 12 spotlight world coordinates and keeps X-Ray pills clear of rightMargin=314', () => {

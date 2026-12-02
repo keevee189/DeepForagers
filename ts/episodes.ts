@@ -8341,7 +8341,8 @@ export function evaluateHammerheadState(storyT: number): HammerheadKinematics {
   const chillFade = 1 - smoothstep01((t - 86.5) / 5.5);
   const chillDip = Math.max(0, Math.min(1, chillRise * chillFade));
 
-  // Core muscle temperature: holds ~25.3°C at 800 m (+20.5°C ΔT), drops -2.9°C at 290 m ascent, then warms to 25.4°C
+  // Core muscle temperature: holds ~25.3°C at 800 m (+20.5°C ΔT), drops -2.9°C once gills open at 290 m,
+  // plateaus through the cold lower thermocline, then rewarms in the upper thermocline via active swimming
   let coreTempC = 26.2;
   if (t < 24) {
     coreTempC = 26.2;
@@ -8349,10 +8350,14 @@ export function evaluateHammerheadState(storyT: number): HammerheadKinematics {
     coreTempC = lerpNum(26.2, 25.3, smoothstep01((t - 24) / 24));
   } else if (t < 72) {
     coreTempC = lerpNum(25.3, 24.7, smoothstep01((t - 48) / 24));
-  } else if (t < 84) {
-    coreTempC = lerpNum(24.7, 21.8, smoothstep01((t - 79) / 5));
+  } else if (t < 80.5) {
+    coreTempC = 24.7;
+  } else if (t < 84.5) {
+    coreTempC = lerpNum(24.7, 21.8, smoothstep01((t - 80.5) / 4.0));
+  } else if (t < 88.5) {
+    coreTempC = 21.8;
   } else {
-    coreTempC = lerpNum(21.8, 25.4, smoothstep01((t - 84) / 11));
+    coreTempC = lerpNum(21.8, 25.4, smoothstep01((t - 88.5) / 7.5));
   }
 
   // Oxygen reserve & heart rate (bradycardia 44 -> 18 bpm during deep breath-hold)
@@ -8564,7 +8569,7 @@ export function stepHammerheadBreathHoldEpisode(
     gillSealFired = true;
   }
   let electroLockFired = false;
-  if (!ep.electroLockTriggered && storyT >= 56.0) {
+  if (!ep.electroLockTriggered && ep.chapter === 2 && ep.squidDistM < 1.0 && ep.squidCaptured < 0.5) {
     ep.electroLockTriggered = true;
     electroLockFired = true;
   }
@@ -8601,7 +8606,7 @@ export function computeHammerheadActorScreenCoords(
 ): HammerheadActorScreenCoords {
   const safeW = Math.max(320, w);
   const safeH = Math.max(320, h);
-  const stageW = Math.max(220, safeW - 168);
+  const stageW = safeW < 540 ? safeW - 24 : Math.max(220, safeW - 168);
   const L = Math.min(340, stageW * 0.40, safeH * 0.48);
   const sharkX = stageW * ep.sharkX + 18;
   const sharkY = safeH * ep.sharkY;
