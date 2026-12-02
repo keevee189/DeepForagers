@@ -139,7 +139,7 @@
     <div class="card">
       <div class="eyebrow">Episode 14 Design Preview • Wild Coast, South Africa • Indian Ocean</div>
       <h1>Cape Gannet &amp; The Sardine Run — 100 km/h Plunge</h1>
-      <p>Thirty meters above the Agulhas swell, Cape Gannets fold into living spears and slam into the sea at <strong>~98 km/h</strong>. Press <strong>X</strong> for Radiographic X-Ray to inspect the inflatable chest/neck airbags, sealed nostrils, and braced spine during Ch 2's <strong>0.22× impact slow-mo</strong>.</p>
+      <p>Thirty meters above the Agulhas swell, Cape Gannets fold into living spears and slam into the sea at <strong>~98 km/h</strong>. Watch the blink-fast <strong>1.0× real-speed splash</strong>, then <strong>↺ Rewind</strong> into <strong>0.22× slow motion</strong> and press <strong>X</strong> for Radiographic X-Ray!</p>
     </div>
     <div class="controls">
       <button class="ch active" data-ch="0">Ch 1: Corridor</button>
@@ -182,9 +182,9 @@
 
     const DURATION = 96;
     const CHAPTER_STARTS = [0, 24, 48, 72];
-    const T_SLOW_START = 38;
-    const T_IMPACT = 42.6;
-    const T_SLOW_END = 48;
+    const T_SLOW_START = 37.0;
+    const T_IMPACT = 43.57;
+    const T_SLOW_END = 46.8;
 
     const CAPTIONS = [
       [
@@ -192,12 +192,12 @@
         'Every winter, a narrow 17°C coastal current opens inside the warm Agulhas Current. Common dolphins herd billions of silver sardines into tight baitballs near the surface—while Cape Gannets circle 30 meters above, locking binocular eyes on the shimmering target.'
       ],
       [
-        'Ch 2 — The 100 km/h Living Dart',
-        'Nose down! The gannet flaps hard to accelerate past free-fall toward 98 km/h, sweeps its wings into an M-shape to steer mid-air, then snaps them razor-straight milliseconds before impact.'
+        'Ch 2 — The 100 km/h Living Dart (Real-Speed Splash!)',
+        'Nose down! The gannet flaps hard to beat free-fall, folds into an M to steer, snaps razor-straight, and slams the sea at 98 km/h in a blink-fast burst!'
       ],
       [
-        'Ch 2 — 0.22× Water-Entry Impact Slow-Mo (Press X for Airbags!)',
-        'Slicing into water at highway speed would injure almost any animal—yet the gannet survives with a conical spear-beak, braced neck, permanently sealed nostrils, and inflatable chest-and-neck air-sac airbags.'
+        'Ch 2 — ↺ Rewind → 0.22× Impact Slow-Mo (Press X for Airbags!)',
+        'Too fast for the human eye—so we rewind and slow down to 0.22×: sealed nostrils, a braced spine, and inflatable chest airbags cushion the 19 g water entry.'
       ],
       [
         'Ch 3 — Bubble Spear & Underwater Wing Flight',
@@ -270,6 +270,27 @@
     ];
 
     /**
+     * Pure parametric water-entry evaluator shared identically by Beat 2a (Real Speed),
+     * Beat 2b (Rewind), and Beat 2c (0.22x Slow-Mo Replay).
+     */
+    function evaluateGannetImpact(impactU) {
+      const u = clamp(impactU, 0, 1);
+      const altM = lerp(4.5, -2.2, u);
+      const dImpact = u - 0.67;
+      const impactPulse = Math.exp(-(dImpact * dImpact) / 0.025) * smoothstep(0.05, 0.35, u) * (1 - smoothstep(0.92, 1.0, u));
+      const gForce = 1.4 + impactPulse * 17.6;
+      const speedKmh = lerp(98, 56, smoothstep(0.65, 1.0, u));
+      const airbagInflate = lerp(0.94, 0.80, smoothstep(0.75, 1.0, u)) + impactPulse * 0.06;
+      const bpm = lerp(184, 72, smoothstep(0.68, 1.0, u));
+      const pitchRad = Math.PI * 0.5;
+      const splashProg = smoothstep(0.62, 1.0, u);
+      const bubbleConeAlpha = smoothstep(0.66, 0.86, u);
+      const camCenterM = lerp(0.6, 0.3, smoothstep(0.0, 0.35, u));
+      const pxPerM = lerp(H / 14, H / 12.5, smoothstep(0.0, 0.35, u));
+      return { impactU: u, altM, speedKmh, gForce, impactPulse, airbagInflate, bpm, pitchRad, splashProg, bubbleConeAlpha, camCenterM, pxPerM };
+    }
+
+    /**
      * Pure deterministic kinematic state for Episode 14 as a function of elapsed (0..96 s).
      * Altitude is in meters: +30 m (sky) -> 0 m (waterline) -> -12 m (underwater).
      */
@@ -287,138 +308,203 @@
       let impactPulse = 0;
       let bpm = 162;
       let slowMo = 0;
+      let ch2Beat = t < 48 ? 'plunge' : 'live_after';
+      let impactU = t < 48 ? 0 : 1;
+      let splashProg = 0;
+      let bubbleConeAlpha = 0;
+      let replayActive = false;
+      let rewindFlash = 0;
       let caughtSardine = 0;  // 0 = none, 0..1 = in beak -> swallowed
       let stomachFill = 0;
       let camCenterM = 10;    // altitude at vertical center of viewport
       let pxPerM = Math.max(18, Math.min(34, H / 26));
+      let chapter = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
 
       if (t < 24) {
-        // Ch 1: Soaring high over the Wild Coast + camera tilts to show sky & baitball
-        const u = t / 24;
         const loop = t * 0.55;
-        xNorm = Math.sin(loop) * 0.24;
-        facing = Math.cos(loop) >= 0 ? 1 : -1;
-        altM = 27.5 + Math.sin(t * 0.9) * 1.4 - smoothstep(19, 24, t) * 2.5;
+        const soarFade = 1 - smoothstep(19, 24, t);
+        xNorm = lerp(0.14, Math.sin(loop) * 0.22, soarFade);
+        facing = (soarFade < 0.05 || Math.cos(loop) >= 0) ? 1 : -1;
+        altM = lerp(25.0, 27.5 + Math.sin(t * 0.9) * 1.4, soarFade);
         pitchRad = smoothstep(20, 24, t) * 0.55;
-        speedKmh = 44 + Math.sin(t * 0.8) * 5;
-        wingFold = smoothstep(21, 24, t) * 0.2;
-        flapAmp = 0.3 + 0.15 * Math.sin(t * 1.1);
+        speedKmh = lerp(48, 44 + Math.sin(t * 0.8) * 5, soarFade);
+        wingFold = smoothstep(21, 24, t) * 0.15;
+        flapAmp = lerp(0.75, 0.3 + 0.15 * Math.sin(t * 1.1), soarFade);
+        airbagInflate = lerp(0.08, 0.10, smoothstep(20, 24, t));
         camCenterM = lerp(15, 7.5, smoothstep(3, 18, t));
         pxPerM = H / 44;
-      } else if (t < 38) {
-        // Ch 2A: Powered plunge + M-tuck steering + spear lock
-        const u = (t - 24) / 14; // 0 -> 1
-        // Drop from +25 m down to +3.8 m
-        altM = lerp(25, 3.8, Math.pow(u, 1.48));
-        xNorm = lerp(0.16, 0, smoothstep(0, 0.6, u));
+      } else if (t < 33.4) {
+        ch2Beat = 'plunge';
+        const u = (t - 24) / 9.4;
+        altM = lerp(25.0, 4.5, Math.pow(u, 1.48));
+        xNorm = lerp(0.14, 0, smoothstep(0, 0.6, u));
         facing = 1;
-        pitchRad = lerp(0.55, Math.PI * 0.495, smoothstep(0, 0.22, u));
-        speedKmh = lerp(48, 96, Math.pow(u, 0.85));
-        // Early powered flaps (0..0.42), M-tuck (0.42..0.78), Spear lock (0.78..1.0)
+        pitchRad = lerp(0.55, Math.PI * 0.5, smoothstep(0, 0.25, u));
+        speedKmh = lerp(48, 98, Math.pow(u, 0.85));
         if (u < 0.42) {
           wingFold = lerp(0.15, 0.48, u / 0.42);
           flapAmp = lerp(0.75, 0.25, u / 0.42);
-          flapPhase = t * 14;
+          flapPhase = 24 * 5.5 + (t - 24) * 14;
         } else if (u < 0.78) {
           wingFold = lerp(0.48, 0.62, (u - 0.42) / 0.36);
-          flapAmp = 0.08;
+          flapAmp = lerp(0.25, 0.08, smoothstep(0.42, 0.56, u));
         } else {
           wingFold = lerp(0.62, 1.0, (u - 0.78) / 0.22);
-          flapAmp = 0.0;
+          flapAmp = lerp(0.08, 0.0, smoothstep(0.78, 0.92, u));
         }
-        airbagInflate = lerp(0.1, 0.92, smoothstep(0.55, 0.98, u));
-        gForce = 1.0 + smoothstep(0.6, 1.0, u) * 0.8;
+        airbagInflate = lerp(0.1, 0.94, smoothstep(0.55, 0.98, u));
+        gForce = 1.0 + smoothstep(0.6, 1.0, u) * 0.4;
         bpm = lerp(162, 184, smoothstep(0, 0.7, u));
-        camCenterM = lerp(7.5, 2.2, smoothstep(0.15, 1.0, u));
-        pxPerM = lerp(H / 44, H / 20, smoothstep(0.2, 1.0, u));
-      } else if (t < 48) {
-        // Ch 2B: 0.22x Impact Bullet-Time (+3.8 m -> -2.2 m right through 0 m!)
-        const u = (t - 38) / 10;
-        slowMo = smoothstep(38, 39.2, t) * (1 - smoothstep(46.8, 48, t));
-        altM = lerp(3.8, -2.2, u);
+        camCenterM = lerp(7.5, 0.6, smoothstep(0.15, 1.0, u));
+        pxPerM = lerp(H / 44, H / 14, smoothstep(0.2, 1.0, u));
+      } else if (t < 36.0) {
+        ch2Beat = 'real_speed';
+        const u = t < 33.66 ? (t - 33.4) / 0.26 : 1;
+        const ev = evaluateGannetImpact(u);
+        impactU = ev.impactU;
+        altM = ev.altM;
         xNorm = 0;
         facing = 1;
-        pitchRad = Math.PI * 0.5;
+        pitchRad = ev.pitchRad;
         wingFold = 1.0;
         flapAmp = 0;
-        // Sharp entry deceleration right as beak & chest pass 0 m (t ~ 42.6 -> u ~ 0.46)
-        const dImpact = Math.abs(t - T_IMPACT);
-        impactPulse = Math.exp(-(dImpact * dImpact) / 2.2);
-        speedKmh = lerp(98, 56, smoothstep(41.8, 48, t));
-        gForce = 1.4 + impactPulse * 17.6; // peaks ~19.0 g
-        airbagInflate = 0.92 + impactPulse * 0.08 - smoothstep(44, 48, t) * 0.12;
-        bpm = lerp(180, 72, smoothstep(42.5, 48, t));
-        camCenterM = 0.3;
-        pxPerM = H / 12.5; // intimate close-up at waterline!
+        speedKmh = ev.speedKmh;
+        gForce = ev.gForce;
+        impactPulse = ev.impactPulse;
+        airbagInflate = ev.airbagInflate;
+        bpm = ev.bpm;
+        splashProg = ev.splashProg;
+        bubbleConeAlpha = ev.bubbleConeAlpha;
+        camCenterM = ev.camCenterM;
+        pxPerM = ev.pxPerM;
+      } else if (t < T_SLOW_START) {
+        ch2Beat = 'rewind';
+        const rewindP = smoothstep(36.0, T_SLOW_START, t);
+        rewindFlash = Math.sin(rewindP * Math.PI);
+        const ev = evaluateGannetImpact(1 - rewindP);
+        impactU = ev.impactU;
+        altM = ev.altM;
+        xNorm = 0;
+        facing = 1;
+        pitchRad = ev.pitchRad;
+        wingFold = 1.0;
+        flapAmp = 0;
+        speedKmh = ev.speedKmh;
+        gForce = ev.gForce;
+        impactPulse = ev.impactPulse;
+        airbagInflate = ev.airbagInflate;
+        bpm = ev.bpm;
+        splashProg = ev.splashProg;
+        bubbleConeAlpha = ev.bubbleConeAlpha;
+        camCenterM = ev.camCenterM;
+        pxPerM = ev.pxPerM;
+      } else if (t < T_SLOW_END) {
+        ch2Beat = 'slow_mo';
+        replayActive = true;
+        slowMo = smoothstep(37.0, 37.8, t) * (1 - smoothstep(46.0, 46.8, t));
+        const u = clamp((t - T_SLOW_START) / (T_SLOW_END - T_SLOW_START), 0, 1);
+        const ev = evaluateGannetImpact(u);
+        impactU = ev.impactU;
+        altM = ev.altM;
+        xNorm = 0;
+        facing = 1;
+        pitchRad = ev.pitchRad;
+        wingFold = 1.0;
+        flapAmp = 0;
+        speedKmh = ev.speedKmh;
+        gForce = ev.gForce;
+        impactPulse = ev.impactPulse;
+        airbagInflate = ev.airbagInflate;
+        bpm = ev.bpm;
+        splashProg = ev.splashProg;
+        bubbleConeAlpha = ev.bubbleConeAlpha;
+        camCenterM = ev.camCenterM;
+        pxPerM = ev.pxPerM;
+      } else if (t < 48) {
+        ch2Beat = 'live_after';
+        const settle = smoothstep(T_SLOW_END, 48, t);
+        const ev = evaluateGannetImpact(1);
+        impactU = 1;
+        altM = ev.altM;
+        xNorm = 0;
+        facing = 1;
+        pitchRad = ev.pitchRad;
+        wingFold = 1.0;
+        flapAmp = lerp(0, 0.05, settle);
+        speedKmh = ev.speedKmh;
+        gForce = lerp(ev.gForce, 1.0, settle);
+        impactPulse = 0;
+        airbagInflate = lerp(ev.airbagInflate, 0.72 / (1 + 2.2 / 10), settle);
+        bpm = ev.bpm;
+        splashProg = 1.0;
+        bubbleConeAlpha = 1.0;
+        camCenterM = ev.camCenterM;
+        pxPerM = ev.pxPerM;
       } else if (t < 72) {
-        // Ch 3: Bubble spear glide (-2.2 -> -6.5 m) then underwater wing-propelled pursuit (-6.5 -> -11.8 m)
+        splashProg = 1 - smoothstep(48, 50.5, t);
+        bubbleConeAlpha = 1 - smoothstep(56, 64, t);
         const u = (t - 48) / 24;
         if (u < 0.28) {
-          // Momentum bubble glide
           const v = u / 0.28;
           altM = lerp(-2.2, -6.5, smoothstep(0, 1, v));
           pitchRad = lerp(Math.PI * 0.5, Math.PI * 0.34, v);
-          xNorm = lerp(0, -0.1, v);
+          xNorm = lerp(0, -0.09, v);
           wingFold = lerp(1.0, 0.65, smoothstep(0.5, 1.0, v));
           flapAmp = 0.05;
           speedKmh = lerp(56, 20, v);
         } else {
-          // Swoop slightly beneath the -9.0 m baitball and arc up right into its center
           const v = (u - 0.28) / 0.72;
+          const oscFade = 1 - smoothstep(0.82, 1.0, v);
           altM = lerp(-6.5, -9.0, smoothstep(0, 0.55, v)) - Math.sin(v * Math.PI) * 1.45;
-          xNorm = lerp(-0.1, 0.015, smoothstep(0, 0.92, v)) + Math.sin(v * Math.PI * 1.5) * 0.03;
-          pitchRad = lerp(0.62, -0.06, smoothstep(0, 0.65, v)) + Math.cos(v * Math.PI) * 0.14;
-          wingFold = 0.18;
+          xNorm = lerp(-0.09, 0.015, smoothstep(0, 0.92, v)) + Math.sin(v * Math.PI * 1.5) * 0.03 * oscFade;
+          pitchRad = lerp(0.62, -0.06, smoothstep(0, 0.65, v)) + Math.cos(v * Math.PI) * 0.14 * oscFade;
+          wingFold = lerp(0.65, 0.18, smoothstep(0, 0.22, v));
           flapPhase = t * 8.5;
-          flapAmp = 0.92;
-          speedKmh = 18 + Math.sin(t * 8.5) * 3.5;
+          flapAmp = lerp(0.05, 0.92, smoothstep(0, 0.18, v));
+          speedKmh = 18 + Math.sin(t * 8.5) * 3.5 * oscFade;
         }
         facing = 1;
         gForce = 1.0;
-        airbagInflate = clamp(0.72 / (1 + Math.max(0, -altM) / 10), 0.28, 0.72); // Boyle's Law!
+        airbagInflate = clamp(0.72 / (1 + Math.max(0, -altM) / 10), 0.28, 0.72);
         bpm = lerp(72, 48, smoothstep(48, 56, t));
         camCenterM = lerp(0.3, -8.2, smoothstep(48, 56, t));
         pxPerM = lerp(H / 12.5, H / 17.5, smoothstep(48, 54, t));
       } else {
-        // Ch 4: Underwater catch inside baitball (-9.0 m) -> buoyant rocket ascent -> sky launch (+10.5 m)
         const u = (t - 72) / 24;
         if (u < 0.36) {
-          // Snatch & swallow underwater inside the swirling baitball
           const v = u / 0.36;
           altM = lerp(-9.0, -8.4, smoothstep(0.2, 1.0, v));
           xNorm = lerp(0.015, 0.03, v);
           pitchRad = lerp(-0.06, -0.42, smoothstep(0.18, 0.85, v));
-          wingFold = lerp(0.22, 0.72, smoothstep(0.4, 1.0, v));
-          flapAmp = lerp(0.55, 0.12, v);
-          speedKmh = lerp(19, 9, v);
+          wingFold = lerp(0.18, 0.72, smoothstep(0.4, 1.0, v));
+          flapAmp = lerp(0.92, 0.12, v);
+          speedKmh = lerp(18, 9, v);
           caughtSardine = smoothstep(0.06, 0.86, v);
           stomachFill = smoothstep(0.45, 0.95, v);
           bpm = 48;
           camCenterM = lerp(-8.2, -8.5, v);
-          pxPerM = H / 16.5;
+          pxPerM = lerp(H / 17.5, H / 16.5, smoothstep(0, 0.35, v));
         } else if (u < 0.74) {
-          // Buoyant rocket ascent to surface
           const v = (u - 0.36) / 0.38;
           altM = lerp(-8.4, 0.4, smoothstep(0, 1, v));
-          xNorm = lerp(0.02, -0.02, v);
-          pitchRad = lerp(-0.38, -Math.PI * 0.44, smoothstep(0, 0.35, v));
-          wingFold = 0.88;
+          xNorm = lerp(0.03, -0.02, v);
+          pitchRad = lerp(-0.42, -Math.PI * 0.44, smoothstep(0, 0.35, v));
+          wingFold = lerp(0.72, 0.88, smoothstep(0, 0.25, v));
           flapAmp = 0.06;
-          speedKmh = lerp(11, 26, Math.sin(v * Math.PI * 0.8));
+          speedKmh = lerp(9, 26, Math.sin(v * Math.PI * 0.8));
           caughtSardine = 1;
           stomachFill = 1;
           bpm = lerp(48, 125, smoothstep(0.55, 1.0, v));
           camCenterM = lerp(-8.5, 2.0, smoothstep(0.15, 1.0, v));
           pxPerM = lerp(H / 16.5, H / 20, v);
         } else {
-          // Burst into sky & climb away
           const v = (u - 0.74) / 0.26;
           altM = lerp(0.4, 10.5, smoothstep(0, 1, v));
-          xNorm = lerp(-0.02, 0.22, smoothstep(0, 1, v));
-          pitchRad = lerp(-1.1, -0.22, smoothstep(0, 0.6, v));
-          wingFold = lerp(0.8, 0.05, smoothstep(0, 0.35, v));
+          xNorm = lerp(-0.02, 0.2, smoothstep(0, 1, v));
+          pitchRad = lerp(-Math.PI * 0.44, -0.22, smoothstep(0, 0.6, v));
+          wingFold = lerp(0.88, 0.05, smoothstep(0, 0.35, v));
           flapPhase = t * 10.5;
-          flapAmp = 0.95;
+          flapAmp = lerp(0.06, 0.95, smoothstep(0, 0.25, v));
           speedKmh = lerp(24, 48, v);
           caughtSardine = 1;
           stomachFill = 1;
@@ -428,13 +514,14 @@
         }
         facing = 1;
         gForce = 1.0;
-        airbagInflate = clamp(0.65 / (1 + Math.max(0, -altM) / 10), 0.15, 0.65);
+        airbagInflate = clamp(lerp(0.72, 0.65, smoothstep(72, 76, t)) / (1 + Math.max(0, -altM) / 10), 0.15, 0.72);
       }
 
       return {
-        altM, xNorm, pitchRad, facing, speedKmh, gForce,
+        chapter, altM, xNorm, pitchRad, facing, speedKmh, gForce,
         wingFold, flapPhase, flapAmp, airbagInflate, impactPulse,
-        bpm, slowMo, caughtSardine, stomachFill, camCenterM, pxPerM
+        bpm, slowMo, ch2Beat, impactU, splashProg, bubbleConeAlpha,
+        replayActive, rewindFlash, caughtSardine, stomachFill, camCenterM, pxPerM
       };
     }
 
@@ -714,16 +801,34 @@
     function drawImpactSplashAndBubbleCone(k, birdX, birdY) {
       const waterY = altToY(0, k);
 
-      // Splash crown during Ch 2B impact (t ~ 41.8..48) and Ch 4 breach (t ~ 88..93)
-      const entrySplash = smoothstep(41.6, 42.9, elapsed) * (1 - smoothstep(46.2, 48.5, elapsed));
+      // Vertical speed smear during Beat 2a real-speed 98 km/h entry
+      if (k.chapter === 1 && k.ch2Beat === 'real_speed' && elapsed >= 33.4 && elapsed <= 33.76) {
+        const smearFade = 1 - clamp((elapsed - 33.4) / 0.36, 0, 1);
+        const smearGrad = ctx.createLinearGradient(birdX, birdY - 190, birdX, birdY + 12);
+        smearGrad.addColorStop(0, 'rgba(186, 244, 255, 0)');
+        smearGrad.addColorStop(0.55, `rgba(186, 244, 255, ${0.42 * smearFade})`);
+        smearGrad.addColorStop(1, `rgba(255, 255, 235, ${0.78 * smearFade})`);
+        ctx.fillStyle = smearGrad;
+        ctx.beginPath();
+        ctx.moveTo(birdX - 16, birdY - 190);
+        ctx.lineTo(birdX + 16, birdY - 190);
+        ctx.lineTo(birdX + 5, birdY + 12);
+        ctx.lineTo(birdX - 5, birdY + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Splash crown driven by splashProg
+      const realAfterFade = (k.chapter === 1 && k.ch2Beat === 'real_speed') ? 1 - smoothstep(35.0, 36.0, elapsed) : 1;
+      const entrySplash = k.chapter === 1 ? smoothstep(0.0, 0.25, k.splashProg) * realAfterFade : (k.chapter === 2 ? k.splashProg : 0);
       if (entrySplash > 0.01 && waterY > -40 && waterY < H + 40) {
         ctx.save();
-        // Rising white water crown petals
-        const crownH = 54 * entrySplash;
-        const crownW = 24 + 44 * smoothstep(42.0, 46.5, elapsed);
-        ctx.strokeStyle = `rgba(240, 250, 255, ${0.88 * entrySplash})`;
-        ctx.fillStyle = `rgba(224, 247, 255, ${0.34 * entrySplash})`;
-        ctx.lineWidth = 2.5;
+        const isRealBurst = k.chapter === 1 && k.ch2Beat === 'real_speed';
+        const crownH = (isRealBurst ? 76 : 54) * entrySplash;
+        const crownW = (isRealBurst ? 34 : 24) + 44 * k.splashProg;
+        ctx.strokeStyle = `rgba(240, 250, 255, ${0.90 * entrySplash})`;
+        ctx.fillStyle = `rgba(224, 247, 255, ${0.38 * entrySplash})`;
+        ctx.lineWidth = isRealBurst ? 3.0 : 2.5;
         ctx.beginPath();
         ctx.moveTo(birdX - crownW, waterY + 2);
         ctx.quadraticCurveTo(birdX - crownW * 0.72, waterY - crownH, birdX - crownW * 0.4, waterY - crownH * 0.78);
@@ -734,12 +839,12 @@
         ctx.stroke();
 
         // Flying spray droplets
-        for (let i = 0; i < 16; i++) {
-          const ang = -Math.PI * (0.15 + (i / 15) * 0.7);
-          const dist = (30 + rand(i * 9.1) * 75) * smoothstep(41.8, 47.0, elapsed);
+        for (let i = 0; i < 18; i++) {
+          const ang = -Math.PI * (0.12 + (i / 17) * 0.76);
+          const dist = (26 + rand(i * 9.1) * (isRealBurst ? 105 : 75)) * Math.max(0.2, k.splashProg);
           const dx = birdX + Math.cos(ang) * dist;
-          const dy = waterY + Math.sin(ang) * dist * 1.15;
-          ctx.fillStyle = `rgba(240, 252, 255, ${0.85 * entrySplash})`;
+          const dy = waterY + Math.sin(ang) * dist * 1.18;
+          ctx.fillStyle = `rgba(240, 252, 255, ${0.88 * entrySplash})`;
           ctx.beginPath();
           ctx.arc(dx, dy, 2 + rand(i * 3.7) * 2.5, 0, Math.PI * 2);
           ctx.fill();
@@ -747,39 +852,37 @@
         ctx.restore();
       }
 
-      // Trailing silver air-cavity bubble cone (t ~ 42.6..62)
-      if (k.altM < -0.2 && elapsed > 42.2 && elapsed < 64) {
-        const coneAlpha = smoothstep(42.5, 44.5, elapsed) * (1 - smoothstep(56, 64, elapsed));
-        if (coneAlpha > 0.01) {
-          ctx.save();
-          const topX = W * 0.5;
-          const coneGrad = ctx.createLinearGradient(topX, waterY, birdX, birdY);
-          coneGrad.addColorStop(0, `rgba(224, 247, 255, ${0.52 * coneAlpha})`);
-          coneGrad.addColorStop(0.65, `rgba(125, 211, 252, ${0.26 * coneAlpha})`);
-          coneGrad.addColorStop(1, `rgba(224, 247, 255, ${0.46 * coneAlpha})`);
-          ctx.fillStyle = coneGrad;
-          ctx.beginPath();
-          ctx.moveTo(topX - 28, waterY);
-          ctx.lineTo(topX + 28, waterY);
-          ctx.lineTo(birdX + 10, birdY - 12);
-          ctx.lineTo(birdX - 10, birdY - 12);
-          ctx.closePath();
-          ctx.fill();
+      // Trailing silver air-cavity bubble cone
+      if (k.altM < -0.2 && k.bubbleConeAlpha > 0.01) {
+        const coneAlpha = k.bubbleConeAlpha;
+        ctx.save();
+        const topX = W * 0.5;
+        const coneGrad = ctx.createLinearGradient(topX, waterY, birdX, birdY);
+        coneGrad.addColorStop(0, `rgba(224, 247, 255, ${0.52 * coneAlpha})`);
+        coneGrad.addColorStop(0.65, `rgba(125, 211, 252, ${0.26 * coneAlpha})`);
+        coneGrad.addColorStop(1, `rgba(224, 247, 255, ${0.46 * coneAlpha})`);
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(topX - 28, waterY);
+        ctx.lineTo(topX + 28, waterY);
+        ctx.lineTo(birdX + 10, birdY - 12);
+        ctx.lineTo(birdX - 10, birdY - 12);
+        ctx.closePath();
+        ctx.fill();
 
-          // Rising Boyle-expanding bubbles inside the wake
-          for (let i = 0; i < 28; i++) {
-            const f = ((i / 28) + elapsed * 0.28) % 1;
-            const bx = lerp(birdX, topX, f) + Math.sin(i * 5.1 + elapsed * 4) * (6 + f * 22);
-            const by = lerp(birdY, waterY, f);
-            const r = (1.6 + f * 3.8) * (0.6 + rand(i * 4.3) * 0.6);
-            ctx.strokeStyle = `rgba(224, 247, 255, ${0.65 * coneAlpha})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.arc(bx, by, r, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-          ctx.restore();
+        // Rising Boyle-expanding bubbles inside the wake
+        for (let i = 0; i < 28; i++) {
+          const f = ((i / 28) + elapsed * 0.28) % 1;
+          const bx = lerp(birdX, topX, f) + Math.sin(i * 5.1 + elapsed * 4) * (6 + f * 22);
+          const by = lerp(birdY, waterY, f);
+          const r = (1.6 + f * 3.8) * (0.6 + rand(i * 4.3) * 0.6);
+          ctx.strokeStyle = `rgba(224, 247, 255, ${0.65 * coneAlpha})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(bx, by, r, 0, Math.PI * 2);
+          ctx.stroke();
         }
+        ctx.restore();
       }
     }
 
@@ -1164,33 +1267,97 @@
       ctx.restore();
     }
 
-    function drawSlowMoOverlay(k) {
-      if (!impactSlowMoOn || k.slowMo <= 0.02) return;
-      const barH = 26 * k.slowMo;
+    function drawBadge(x, y, text, color) {
       ctx.save();
-      ctx.fillStyle = `rgba(2, 8, 20, ${0.72 * k.slowMo})`;
-      ctx.fillRect(0, 0, W, barH);
-      ctx.fillRect(0, H - barH, W, barH);
-
-      // Tier 3 Kinetic Story-Beat Badge
-      ctx.globalAlpha = k.slowMo;
-      const badge = '0.22× IMPACT SLOW-MO • 98 KM/H WATER ENTRY';
-      ctx.font = '800 11.5px Nunito, system-ui, sans-serif';
-      const bw = ctx.measureText(badge).width + 24;
-      const bx = W * 0.5 - bw * 0.5;
-      const by = 92;
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.20)';
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.82)';
-      ctx.lineWidth = 1.2;
+      ctx.font = '800 11.5px Nunito, sans-serif';
+      const bw = ctx.measureText(text).width + 18;
+      const bh = 22;
+      const rightMargin = W > 720 ? 174 : 16;
+      const bx = clamp(x, bw * 0.5 + 14, W - rightMargin - bw * 0.5 - 10);
+      const by = clamp(y, 96, H - 138);
+      ctx.fillStyle = 'rgba(4, 12, 26, 0.86)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw, 24, 12);
+      ctx.roundRect(bx - bw * 0.5, by - bh * 0.5, bw, bh, 11);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fef3c7';
+      ctx.fillStyle = color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(badge, W * 0.5, by + 12.5);
+      ctx.fillText(text, bx, by + 0.5);
       ctx.restore();
+    }
+
+    function drawSlowMoOverlay(k) {
+      if (k.replayActive && k.slowMo > 0.02) {
+        ctx.save();
+        const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.26, W * 0.5, H * 0.5, Math.max(W, H) * 0.74);
+        vg.addColorStop(0, 'rgba(3, 14, 28, 0)');
+        vg.addColorStop(1, `rgba(2, 10, 22, ${0.38 * k.slowMo})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+      if (k.rewindFlash > 0.01) {
+        ctx.fillStyle = `rgba(214, 244, 255, ${k.rewindFlash * 0.24})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const rightMargin = W > 720 ? 174 : 16;
+      const replayCenterX = Math.min(W * 0.48, W - rightMargin - 140);
+      if (k.chapter === 1 && k.ch2Beat === 'rewind') {
+        ctx.save();
+        ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+        const label = '↺  REWINDING 98 km/h ENTRY…';
+        const pillW = Math.max(216, ctx.measureText(label).width + 28);
+        const pillH = 26;
+        const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+        const pillY = 94;
+        ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, 13);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#cffafe';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+        ctx.restore();
+      } else if (k.replayActive) {
+        ctx.save();
+        ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+        const label = '↺  SLOW-MO REPLAY • 0.22× IMPACT';
+        const pillW = Math.max(246, ctx.measureText(label).width + 38);
+        const pillH = 28;
+        const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+        const pillY = 94;
+        ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+        ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, 14);
+        ctx.fill();
+        ctx.stroke();
+        const pulse = 0.55 + 0.45 * Math.sin(elapsed * 5.2);
+        ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
+        ctx.restore();
+      }
+
+      if (k.chapter === 1 && k.ch2Beat === 'real_speed' && elapsed >= 33.6 && elapsed < 35.9) {
+        drawBadge(replayCenterX, 108, '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff');
+      } else if (k.replayActive && k.impactPulse > 0.28) {
+        drawBadge(replayCenterX, 138, '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047');
+      }
     }
 
     function updateHud(k) {
@@ -1200,22 +1367,25 @@
         btn.classList.toggle('active', idx === ch);
       });
 
-      // Caption index (splits Ch 2 into 2A plunge & 2B slow-mo impact)
-      const capIdx = elapsed < 24 ? 0 : elapsed < 38 ? 1 : elapsed < 48 ? 2 : elapsed < 72 ? 3 : 4;
+      // Caption index
+      const capIdx = elapsed < 24 ? 0 : elapsed < 36.0 ? 1 : elapsed < 48 ? 2 : elapsed < 72 ? 3 : 4;
       $('cap-title').textContent = CAPTIONS[capIdx][0];
       $('cap-text').textContent = CAPTIONS[capIdx][1];
       $('scrubber-fill').style.width = `${(elapsed / DURATION) * 100}%`;
 
-      // Telemetry card
+      // Telemetry card (gold PK hold during Beat 2a aftermath!)
+      const peakHold = k.chapter === 1 && k.ch2Beat === 'real_speed' && k.impactU >= 0.95;
       const altPct = clamp((30 - k.altM) / 42, 0.04, 0.96) * 100;
       $('t-marker').style.top = `${altPct}%`;
       $('t-alt').textContent = `${k.altM >= 0 ? '+' : ''}${k.altM.toFixed(1)} m`;
-      $('t-spd').textContent = `${Math.round(k.speedKmh)} km/h`;
-      $('t-g').textContent = `${k.gForce.toFixed(1)} g`;
+      $('t-spd').textContent = peakHold ? '98 km/h PK' : `${Math.round(k.speedKmh)} km/h`;
+      $('t-spd').style.color = peakHold ? '#fde047' : '';
+      $('t-g').textContent = peakHold ? '19.0 g PK' : `${k.gForce.toFixed(1)} g`;
+      $('t-g').style.color = peakHold ? '#fde047' : '';
       $('t-bpm').textContent = `${Math.round(k.bpm)} bpm`;
 
       const ab = $('t-airbag');
-      if (k.impactPulse > 0.25) {
+      if (k.impactPulse > 0.25 || peakHold) {
         ab.textContent = 'Airbags: CUSHIONING!';
         ab.className = 'tele-badge hot';
       } else if (k.airbagInflate > 0.68) {
@@ -1245,13 +1415,29 @@
       const birdX = W * 0.5 + k.xNorm * W;
       const birdY = altToY(k.altM, k);
 
+      let shakeX = 0, shakeY = 0;
+      if (k.chapter === 1 && k.ch2Beat === 'real_speed' && elapsed >= 33.54 && elapsed <= 34.0) {
+        const kS = 1 - (elapsed - 33.54) / 0.46;
+        shakeX = Math.sin((elapsed - 33.54) * 95) * 4.5 * kS;
+        shakeY = Math.cos((elapsed - 33.54) * 120) * 4.5 * kS;
+      }
+
       ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(shakeX, shakeY);
       drawSkyAndOcean(k);
       drawBaitballAndDolphins(k, birdX, birdY);
       drawSquadronPlunges(k);
       drawImpactSplashAndBubbleCone(k, birdX, birdY);
       const anchors = drawHeroGannet(k, birdX, birdY);
-      drawXrayOrganPills(k, anchors);
+      ctx.restore();
+      drawXrayOrganPills(k, {
+        airbag: { x: anchors.airbag.x + shakeX, y: anchors.airbag.y + shakeY },
+        nostril: { x: anchors.nostril.x + shakeX, y: anchors.nostril.y + shakeY },
+        heart: { x: anchors.heart.x + shakeX, y: anchors.heart.y + shakeY },
+        lungs: { x: anchors.lungs.x + shakeX, y: anchors.lungs.y + shakeY },
+        stomach: { x: anchors.stomach.x + shakeX, y: anchors.stomach.y + shakeY }
+      });
       drawSlowMoOverlay(k);
       updateHud(k);
 

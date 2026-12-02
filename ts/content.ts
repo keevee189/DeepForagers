@@ -1455,7 +1455,7 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   gannet_plunge_dive_ch1: {
     id: 'gannet_plunge_dive_ch1',
     priority: 'major',
-    text: 'Nose down—the gannet flaps hard to beat free-fall, nearing one hundred kilometres an hour. Wings fold into an M to steer, then snap razor-straight. Sealed nostrils, a braced neck, and inflatable chest airbags cushion the highway-speed impact.',
+    text: 'Nose down—wings fold into an M, then snap razor-straight to slam the sea at one hundred kilometres an hour! Too fast to see—let’s rewind in slow motion: sealed nostrils and inflatable chest airbags cushion nineteen g’s.',
     clipPath: 'audio/narration/gannet_plunge_dive_ch1.wav',
   },
   gannet_plunge_dive_ch2: {
@@ -1485,7 +1485,7 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   cuttlefish_hypnosis_ch2: {
     id: 'cuttlefish_hypnosis_ch2',
     priority: 'major',
-    text: 'Its eight outer arms flare open—and time slows down. Two hidden feeding tentacles rocket out of cheek pouches in twenty-five milliseconds, snagging the crab while an internal chambered cuttlebone holds the hunter dead-level in the water.',
+    text: 'Its eight outer arms flare—blink, and you missed it! In twenty-five milliseconds, the crab is already caught. Let’s rewind in slow motion: twin hidden tentacles rocket from cheek pouches while its chambered cuttlebone holds it level.',
     clipPath: 'audio/narration/cuttlefish_hypnosis_ch2.wav',
   },
   cuttlefish_hypnosis_ch3: {

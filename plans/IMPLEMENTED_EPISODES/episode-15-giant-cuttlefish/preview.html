@@ -175,9 +175,9 @@
       <canvas id="skinPreview" width="124" height="42"></canvas>
       <div class="skin-meter-label" id="teleWave">0.0 Hz</div>
     </div>
-    <div class="tele-row"><span>3D Papillae</span><b id="telePapillae">95%</b></div>
+    <div class="tele-row" id="rowSlot1"><span id="lblSlot1">3D Papillae</span><b id="telePapillae">95%</b></div>
     <div class="bar-wrap"><div class="bar-fill" id="barPapillae" style="width:95%"></div></div>
-    <div class="tele-row"><span>Cuttlebone</span><b id="teleGas">78% Gas</b></div>
+    <div class="tele-row" id="rowSlot2"><span id="lblSlot2">Cuttlebone</span><b id="teleGas">78% Gas</b></div>
     <div class="tele-row"><span>Depth</span><b id="teleDepth">5.6 m</b></div>
     <div class="tele-row"><span>3 Hearts</span><b id="teleBpm">38 bpm</b></div>
     <div class="tele-badge" id="teleBadge">CAMOUFLAGED</div>
@@ -213,8 +213,8 @@
     },
     {
       start: 48,
-      title: 'Ch 3 — The 20-Millisecond Harpoon (0.18× Bullet-Time)',
-      body: 'Outer arms flare into a crown. Time slows to 0.18× as two coiled ballistic feeding tentacles rocket out of hidden cheek pouches in 25 ms, snagging the crab while the cuttlebone holds rock-steady trim.'
+      title: 'Ch 3 — Real Speed → 50× Slow-Mo Replay (25 ms Harpoon)',
+      body: 'Eight outer arms flare open—and in 25 milliseconds the crab is already caught! Rewinding into 50× slow motion reveals twin coiled tentacles firing from cheek pouches while the cuttlebone holds rock-steady trim.'
     },
     {
       start: 72,
@@ -255,11 +255,41 @@
     ph: i * 0.7
   }));
 
+  const REEF_FISH = Array.from({ length: 5 }, (_, i) => ({
+    baseX: 0.16 + i * 0.17,
+    baseY: 0.24 + (i % 3) * 0.06,
+    speed: 0.015 + (i % 3) * 0.005,
+    ph: i * 1.7
+  }));
+
+  // Pure shared parametric strike evaluator (Beat 3a Real Speed, Beat 3b Rewind, Beat 3c 50x Slow-Mo)
+  function evaluateCuttlefishStrike(strikeU) {
+    const u = clamp(strikeU, 0, 1);
+    const strikeMs = Number((u * 80.0).toFixed(1));
+    const shootRaw = clamp((u - 0.04) / 0.26, 0, 1);
+    const extend = 1 - Math.pow(1 - shootRaw, 2.2);
+    const reel = smoothstep(0.34, 0.88, u);
+    const tentacleExt = clamp(extend * (1 - reel), 0, 1);
+    const clubSpeedMps = Number((smoothstep(0.04, 0.16, u) * (1 - smoothstep(0.26, 0.33, u)) * 15.0).toFixed(1));
+    const armFlare = 1 - smoothstep(0.86, 1.0, u);
+    const crabHeld = u >= 0.30;
+    const bodyRecoilX = -smoothstep(0.04, 0.30, u) * 0.012 + smoothstep(0.34, 0.88, u) * 0.015;
+    const pitchOffset = -smoothstep(0.34, 0.88, u) * 0.16;
+    const stomachFill = smoothstep(0.84, 1.0, u) * 0.6;
+    return { strikeU: u, strikeMs, tentacleExt, clubSpeedMps, armFlare, crabHeld, reel, bodyRecoilX, pitchOffset, stomachFill };
+  }
+
   // Deterministic kinematics pure function of elapsed (0..96)
   function computeKinematics(t) {
-    // Bullet-time window in Ch 3: 54..66 s -> visual sim rate 0.18x
-    const inBullet = t >= 54 && t <= 66;
-    const bulletBlend = smoothstep(53.2, 54.4, t) * (1 - smoothstep(65.2, 66.5, t));
+    const chapter = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+    let ch3Beat = t < 72 ? 'real_speed' : 'live_after';
+    let strikeU = t < 72 ? 0.0 : 1.0;
+    let strikeMs = t < 72 ? 0.0 : 80.0;
+    let clubSpeedMps = 0.0;
+    let replayActive = false;
+    let rewindFlash = 0.0;
+    let inBullet = false;
+    let bulletBlend = 0.0;
 
     // Cuttlefish world coordinates (normalized stage x: 0..1, y: 0..1 where 0.78 is seafloor ledge)
     let cx = 0.28, cy = 0.72, pitch = -0.04, facing = 1;
@@ -285,7 +315,7 @@
       // Ch 1: Crab scuttles in from right toward center-right
       const p = smoothstep(0, 22, t);
       crabX = lerp(0.84, 0.69, p);
-      crabY = 0.785 + Math.sin(t * 5) * 0.003;
+      crabY = 0.785 + Math.sin(t * 5) * 0.003 * (1 - smoothstep(21, 24, t));
       // Cuttlefish starts camouflaged on left ledge, blinks at 7s, flattens & lifts 9..20s
       const reveal = smoothstep(8.5, 16.5, t);
       camo = 1 - reveal * 0.85;
@@ -299,8 +329,9 @@
     } else if (t < 48) {
       // Ch 2: Silent skirt-fin stalk + 2.5 Hz Passing Cloud hypnosis
       const stalk = smoothstep(24, 46, t);
+      const hoverEnv = smoothstep(24, 26, t) * (1 - smoothstep(46, 48, t));
       cx = lerp(0.31, 0.44, stalk);
-      cy = lerp(0.56, 0.62, stalk) + Math.sin(t * 1.4) * 0.008;
+      cy = lerp(0.56, 0.62, stalk) + Math.sin(t * 1.4) * 0.008 * hoverEnv;
       pitch = lerp(0.06, 0.14, stalk);
       camo = lerp(0.15, 0.0, smoothstep(24, 28, t));
       papillae = 0.0;
@@ -308,51 +339,111 @@
       cloudHz = lerp(0.0, 2.5, cloudAmp);
       crabX = lerp(0.69, 0.655, smoothstep(24, 33, t));
       crabFrozen = smoothstep(31, 36, t);
-      crabLegPhase = t < 33 ? t * 7 : 33 * 7;
+      crabLegPhase = t < 33 ? 192 + (t - 24) * 7 : 255;
       depthM = lerp(4.9, 5.3, stalk);
       heartBpm = Math.round(lerp(48, 62, cloudAmp));
       badge = cloudAmp > 0.35 ? 'PASSING CLOUD 2.5 Hz' : 'SILENT STALK';
       badgeKind = cloudAmp > 0.35 ? 'hot' : '';
     } else if (t < 72) {
-      // Ch 3: Arm crown flare (48..54), 0.18x bullet-time tentacle harpoon (54..66), reel & eat (66..72)
+      // Ch 3: 4-Beat Forensic Replay (Arm flare -> Beat 3a Real Speed -> Beat 3b Rewind -> Beat 3c Slow-Mo -> Beat 3d Live)
       camo = 0.0;
       papillae = 0.0;
-      cloudAmp = 1 - smoothstep(49, 55, t);
-      cloudHz = 2.5 * cloudAmp;
-      armFlare = smoothstep(48.5, 53.5, t) * (1 - smoothstep(66.5, 70.5, t));
-
-      const strikeOut = smoothstep(54.2, 60.5, t);
-      const strikeReel = smoothstep(62.2, 68.5, t);
-      tentacleExt = strikeOut * (1 - strikeReel);
-
-      cx = 0.44 - strikeOut * 0.012 + strikeReel * 0.015;
-      cy = 0.62 + Math.sin(t * 1.2) * 0.005;
-      pitch = lerp(0.14, 0.22, smoothstep(48, 54, t)) - strikeReel * 0.08;
       depthM = 5.3;
-
       crabFrozen = 1;
-      crabLegPhase = 231;
-      const mouthX = cx + 0.09;
-      const mouthY = cy + 0.045;
-      if (t < 60.2) {
+      crabLegPhase = 255;
+
+      if (t < 49.4) {
+        ch3Beat = 'real_speed';
+        const pLead = smoothstep(48.0, 49.4, t);
+        cloudAmp = 1 - pLead;
+        cloudHz = 2.5 * cloudAmp;
+        armFlare = pLead;
+        cx = 0.44;
+        cy = 0.62;
+        pitch = lerp(0.14, 0.22, pLead);
         crabX = 0.655;
         crabY = 0.785;
-      } else {
-        crabHeld = true;
-        const r = smoothstep(60.2, 68.5, t);
-        crabX = lerp(0.655, mouthX, r);
-        crabY = lerp(0.785, mouthY, r);
-      }
-      stomachFill = smoothstep(66.5, 71.5, t);
-      heartBpm = Math.round(lerp(62, 86, smoothstep(52, 62, t)));
-      if (inBullet) {
-        badge = '0.18× HARPOON (25 ms)';
-        badgeKind = 'hot';
-      } else if (t < 54) {
+        crabHeld = false;
+        heartBpm = Math.round(lerp(62, 74, pLead));
         badge = 'ARM CROWN FLARE';
         badgeKind = 'hot';
+      } else if (t < 52.2) {
+        ch3Beat = 'real_speed';
+        const u = t < 49.68 ? (t - 49.4) / 0.28 : 1;
+        const ev = evaluateCuttlefishStrike(u);
+        strikeU = ev.strikeU;
+        strikeMs = ev.strikeMs;
+        armFlare = ev.armFlare;
+        tentacleExt = ev.tentacleExt;
+        clubSpeedMps = ev.clubSpeedMps;
+        cx = 0.44 + ev.bodyRecoilX;
+        cy = 0.62;
+        pitch = 0.22 + ev.pitchOffset;
+        const mouthX = cx + 0.09, mouthY = cy + 0.045;
+        crabHeld = ev.crabHeld;
+        crabX = lerp(0.655, mouthX, ev.reel);
+        crabY = lerp(0.785, mouthY, ev.reel);
+        stomachFill = ev.stomachFill;
+        heartBpm = Math.round(lerp(74, 86, smoothstep(49.4, 50.6, t)));
+        badge = '1.0× REAL SPEED • 25 ms!';
+        badgeKind = 'hot';
+      } else if (t < 53.2) {
+        ch3Beat = 'rewind';
+        const rewindP = smoothstep(52.2, 53.2, t);
+        rewindFlash = Math.sin(rewindP * Math.PI);
+        const ev = evaluateCuttlefishStrike(1 - rewindP);
+        strikeU = ev.strikeU;
+        strikeMs = ev.strikeMs;
+        armFlare = ev.armFlare;
+        tentacleExt = ev.tentacleExt;
+        clubSpeedMps = ev.clubSpeedMps;
+        cx = 0.44 + ev.bodyRecoilX;
+        cy = 0.62;
+        pitch = 0.22 + ev.pitchOffset;
+        const mouthX = cx + 0.09, mouthY = cy + 0.045;
+        crabHeld = ev.crabHeld;
+        crabX = lerp(0.655, mouthX, ev.reel);
+        crabY = lerp(0.785, mouthY, ev.reel);
+        stomachFill = ev.stomachFill;
+        heartBpm = Math.round(lerp(86, 74, rewindP));
+        badge = '↺ REWINDING 25 ms…';
+      } else if (t < 67.6) {
+        ch3Beat = 'slow_mo';
+        replayActive = true;
+        inBullet = true;
+        bulletBlend = smoothstep(53.2, 53.8, t) * (1 - smoothstep(67.0, 67.6, t));
+        const u = clamp((t - 53.2) / 14.4, 0, 1);
+        const ev = evaluateCuttlefishStrike(u);
+        strikeU = ev.strikeU;
+        strikeMs = ev.strikeMs;
+        armFlare = ev.armFlare;
+        tentacleExt = ev.tentacleExt;
+        clubSpeedMps = ev.clubSpeedMps;
+        cx = 0.44 + ev.bodyRecoilX;
+        cy = 0.62;
+        pitch = 0.22 + ev.pitchOffset;
+        const mouthX = cx + 0.09, mouthY = cy + 0.045;
+        crabHeld = ev.crabHeld;
+        crabX = lerp(0.655, mouthX, ev.reel);
+        crabY = lerp(0.785, mouthY, ev.reel);
+        stomachFill = ev.stomachFill;
+        heartBpm = Math.round(lerp(74, 86, smoothstep(53.2, 62.0, t)));
+        badge = u < 0.34 ? '↺ 50× SLOW-MO • 25 ms' : (u < 0.85 ? '↺ TENTACLE REEL-IN' : '↺ PARROT BEAK LOCK');
+        badgeKind = 'hot';
       } else {
-        badge = 'PARROT BEAK CAPTURE';
+        ch3Beat = 'live_after';
+        const settle = smoothstep(67.6, 71.4, t);
+        strikeU = 1.0;
+        strikeMs = 80.0;
+        cx = 0.443;
+        cy = 0.62;
+        pitch = 0.06;
+        stomachFill = lerp(0.6, 1.0, settle);
+        crabHeld = settle < 0.45;
+        crabX = settle < 0.45 ? cx + 0.09 : -1;
+        crabY = cy + 0.045;
+        heartBpm = 86;
+        badge = 'LIVE • CRAB CAPTURED';
       }
     } else {
       // Ch 4: Dolphin ambush (72..83), Siphon Jet + Ink Pseudomorph (75.5..82), Vanish into rock (83..96)
@@ -367,16 +458,16 @@
 
       // Rocket backward-left onto the rocky limestone ledge
       const settle = smoothstep(81.5, 86.5, t);
-      cx = lerp(0.45, 0.23, jetP) + settle * 0.02;
-      cy = lerp(0.61, 0.52, Math.sin(jetP * Math.PI)) * (1 - settle) + 0.72 * settle;
-      pitch = lerp(0.08, -0.18, jetBurst) * (1 - settle) + (-0.04) * settle;
+      cx = lerp(0.443, 0.23, jetP) + settle * 0.02;
+      cy = lerp(0.62, 0.52, Math.sin(jetP * Math.PI)) * (1 - settle) + 0.72 * settle;
+      pitch = lerp(0.06, -0.18, jetBurst) * (1 - settle) + (-0.04) * settle;
       depthM = lerp(5.3, 5.8, settle);
 
       // Instant <1s vanish camouflage on landing (85.5..87.2s)
       const vanish = smoothstep(85.2, 87.2, t);
       camo = vanish;
       papillae = vanish;
-      heartBpm = Math.round(lerp(94, 42, smoothstep(82, 92, t)));
+      heartBpm = Math.round(lerp(lerp(86, 94, smoothstep(72, 76, t)), 42, smoothstep(82, 92, t)));
       if (t < 75.5) {
         badge = 'PREDATOR DETECTED!';
         badgeKind = 'alert';
@@ -401,26 +492,27 @@
     // Bottlenose dolphin ambush path in Ch 4 (72..88s)
     const dolphinActive = t >= 72 && t <= 89;
     const dp = clamp((t - 72) / 16, 0, 1);
-    let dolphinX = 1.15, dolphinY = 0.14, dolphinAngle = 2.65;
+    let dolphinX = 1.15, dolphinY = 0.20, dolphinAngle = 2.65;
     if (dolphinActive) {
       if (dp < 0.45) {
         // Swoop down from upper-right toward the ink decoy at (0.47, 0.60)
         const s = smoothstep(0, 0.45, dp);
         dolphinX = lerp(1.12, 0.54, s);
-        dolphinY = lerp(0.12, 0.56, s);
+        dolphinY = lerp(0.19, 0.56, s);
         dolphinAngle = lerp(2.58, 2.75, s);
       } else {
         // Baffled by ink decoy, curves up and out to upper-left
         const s = smoothstep(0.45, 1.0, dp);
         dolphinX = lerp(0.54, -0.22, s);
-        dolphinY = lerp(0.56, 0.16, s);
+        dolphinY = lerp(0.56, 0.21, s);
         dolphinAngle = lerp(2.75, 3.62, s);
       }
     }
 
     return {
-      cx, cy, pitch, facing, camo, papillae, cloudAmp, cloudHz,
-      armFlare, tentacleExt, crabHeld, stomachFill, inkSacFill,
+      chapter, cx, cy, pitch, facing, camo, papillae, cloudAmp, cloudHz,
+      armFlare, tentacleExt, clubSpeedMps, ch3Beat, strikeU, strikeMs, replayActive, rewindFlash,
+      crabHeld, stomachFill, inkSacFill,
       jetBurst, skirtDir, heartBpm, depthM, badge, badgeKind,
       inBullet, bulletBlend,
       crabX, crabY, crabFrozen, crabLegPhase,
@@ -429,36 +521,129 @@
     };
   }
 
-  // Draw temperate Spencer Gulf kelp reef stage
-  function drawBackground(w, h, t) {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#0f5c6e');
-    grad.addColorStop(0.32, '#09394d');
-    grad.addColorStop(0.72, '#051f30');
-    grad.addColorStop(1, '#03111c');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
+  // Draw temperate Spencer Gulf kelp reef stage (Air band + waves + light gradient)
+  function drawBackground(w, h, t, zoom = 1) {
+    const surfaceBaseY = Math.max(58, h * 0.12) - (zoom - 1) * h * 0.26;
+    const waveY = (x) =>
+      surfaceBaseY +
+      Math.sin(x * 0.011 + t * 1.35) * 6.0 +
+      Math.sin(x * 0.024 - t * 0.95) * 3.0 +
+      Math.cos(x * 0.006 + t * 0.55) * 2.2;
+    const backWaveY = (x) =>
+      surfaceBaseY -
+      4 +
+      Math.sin(x * 0.009 - t * 0.85 + 1.4) * 4.8 +
+      Math.cos(x * 0.02 + t * 0.65) * 2.2;
 
-    // Sunlit caustic shafts descending from top
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, surfaceBaseY + 18);
+    skyGrad.addColorStop(0, '#4986b0');
+    skyGrad.addColorStop(0.42, '#82c1de');
+    skyGrad.addColorStop(0.78, '#cfeaf4');
+    skyGrad.addColorStop(1, '#efeede');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, surfaceBaseY + 28);
+
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    for (let i = 0; i < 7; i++) {
-      const bx = w * (0.08 + i * 0.14) + Math.sin(t * 0.45 + i * 1.7) * 26;
-      const bw = 55 + (i % 3) * 32;
-      const rayGrad = ctx.createLinearGradient(bx, 0, bx - 60, h * 0.85);
-      rayGrad.addColorStop(0, 'rgba(130, 238, 230, 0.14)');
-      rayGrad.addColorStop(0.6, 'rgba(56, 210, 220, 0.04)');
+    for (let sIdx = 0; sIdx < 3; sIdx++) {
+      const sx = w * (0.2 + sIdx * 0.31) + Math.sin(t * 0.28 + sIdx * 2.1) * w * 0.09;
+      const rad = Math.max(w * 0.24, 210);
+      const ag = ctx.createRadialGradient(sx, surfaceBaseY * 0.55, 8, sx, surfaceBaseY * 0.55, rad);
+      const warmStrength = sIdx === 1 ? 0.24 : 0.15;
+      ag.addColorStop(0, sIdx === 1 ? `rgba(254, 243, 199, ${warmStrength})` : `rgba(224, 242, 254, ${warmStrength})`);
+      ag.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = ag;
+      ctx.fillRect(0, 0, w, surfaceBaseY + 24);
+    }
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(14, 120, 142, 0.56)';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w + 24; x += 24) ctx.lineTo(x, backWaveY(x));
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w + 24; x += 24) ctx.lineTo(x, waveY(x));
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.clip();
+
+    const grad = ctx.createLinearGradient(0, surfaceBaseY - 10, 0, h);
+    grad.addColorStop(0, '#1696ab');
+    grad.addColorStop(0.28, '#0c566d');
+    grad.addColorStop(0.68, '#062b40');
+    grad.addColorStop(1, '#031522');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, surfaceBaseY - 20, w, h - surfaceBaseY + 20);
+
+    ctx.fillStyle = 'rgba(178, 244, 252, 0.20)';
+    ctx.beginPath();
+    for (let x = 0; x <= w + 24; x += 24) {
+      if (x === 0) ctx.moveTo(x, waveY(x));
+      else ctx.lineTo(x, waveY(x));
+    }
+    for (let x = w + 24; x >= 0; x -= 24) {
+      ctx.lineTo(x, waveY(x) + 17 + Math.sin(x * 0.018 - t * 1.6) * 5);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Varying-intensity light shafts anchored to the waves
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 9; i++) {
+      const bx = w * (0.04 + i * 0.115) + Math.sin(t * 0.55 + i * 1.6) * 22;
+      const wyTop = waveY(bx);
+      const bw = 42 + (i % 3) * 26;
+      const intensity = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.42 + i * 1.9));
+      const isWarm = i % 3 === 1;
+      const rayGrad = ctx.createLinearGradient(bx, wyTop, bx - 68, h * 0.88);
+      rayGrad.addColorStop(0, isWarm ? `rgba(254, 243, 199, ${0.22 * intensity})` : `rgba(154, 242, 244, ${0.24 * intensity})`);
+      rayGrad.addColorStop(0.55, isWarm ? `rgba(253, 224, 71, ${0.06 * intensity})` : `rgba(56, 210, 220, ${0.08 * intensity})`);
       rayGrad.addColorStop(1, 'rgba(56, 210, 220, 0)');
       ctx.fillStyle = rayGrad;
       ctx.beginPath();
-      ctx.moveTo(bx - bw * 0.4, 0);
-      ctx.lineTo(bx + bw * 0.6, 0);
-      ctx.lineTo(bx + bw * 1.2 - 75, h * 0.88);
-      ctx.lineTo(bx - bw * 0.9 - 75, h * 0.88);
+      ctx.moveTo(bx - bw * 0.42, wyTop);
+      ctx.lineTo(bx + bw * 0.58, wyTop);
+      ctx.lineTo(bx + bw * 1.25 - 74, h * 0.88);
+      ctx.lineTo(bx - bw * 0.9 - 74, h * 0.88);
       ctx.closePath();
       ctx.fill();
     }
+
+    for (let sIdx = 0; sIdx < 5; sIdx++) {
+      const bandY = surfaceBaseY + 26 + ((h * 0.54 - surfaceBaseY) * sIdx) / 4;
+      const drift = Math.sin(t * 0.65 + sIdx * 1.7);
+      const alpha = 0.045 + 0.035 * (0.5 + 0.5 * Math.cos(t * 0.9 + sIdx * 2.3));
+      ctx.strokeStyle = sIdx % 2 === 0 ? `rgba(236, 253, 245, ${alpha})` : `rgba(125, 211, 252, ${alpha * 1.1})`;
+      ctx.lineWidth = 3.2 + (sIdx % 2) * 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const xStart = w * (0.04 + (sIdx % 2) * 0.06);
+      const xEnd = w * (0.86 - ((sIdx + 1) % 2) * 0.08);
+      for (let x = xStart; x <= xEnd; x += 28) {
+        const sy = bandY + Math.sin(x * 0.015 + t * (1.1 + sIdx * 0.14) + sIdx) * (5 + drift * 2.5);
+        if (x === xStart) ctx.moveTo(x, sy);
+        else ctx.lineTo(x, sy);
+      }
+      ctx.stroke();
+    }
     ctx.restore();
+
+    ctx.strokeStyle = 'rgba(240, 253, 255, 0.78)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let x = 0; x <= w + 24; x += 24) {
+      if (x === 0) ctx.moveTo(x, waveY(x));
+      else ctx.lineTo(x, waveY(x));
+    }
+    ctx.stroke();
+    ctx.restore(); // end underwater clip
 
     // Distant reef silhouette
     ctx.fillStyle = 'rgba(4, 22, 34, 0.72)';
@@ -470,6 +655,23 @@
     ctx.lineTo(0, h);
     ctx.closePath();
     ctx.fill();
+
+    ctx.save();
+    for (const rf of REEF_FISH) {
+      const fx = (((rf.baseX + t * rf.speed) % 1.15) - 0.08) * w;
+      const fy = Math.max(surfaceBaseY + 26, rf.baseY * h + Math.sin(t * 1.4 + rf.ph) * 8);
+      ctx.fillStyle = 'rgba(110, 231, 224, 0.20)';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 8.5, 4.0, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(fx - 7, fy);
+      ctx.lineTo(fx - 12.5, fy - 3.6);
+      ctx.lineTo(fx - 12.5, fy + 3.6);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
 
     // Back kelp fronds
     drawKelpLayer(w, h, t, true);
@@ -530,11 +732,13 @@
     }
     ctx.restore();
 
-    // Drifting plankton motes
+    // Drifting plankton motes (clipped cleanly below water surface)
     ctx.save();
+    const motesTop = surfaceBaseY + 18;
+    const motesSpan = Math.max(40, h * 0.76 - motesTop);
     for (const m of MOTES) {
       const mx = ((m.x + t * m.sp) % 1) * w;
-      const my = m.y * h * 0.82 + Math.sin(t * 0.9 + m.ph) * 6;
+      const my = motesTop + m.y * motesSpan + Math.sin(t * 0.9 + m.ph) * 6;
       ctx.fillStyle = 'rgba(186, 240, 245, 0.22)';
       ctx.beginPath();
       ctx.arc(mx, my, m.r, 0, Math.PI * 2);
@@ -786,7 +990,7 @@
   }
 
   // Draw Giant Australian Cuttlefish + 5-Layer Invertebrate X-Ray
-  function drawCuttlefish(w, h, k, t) {
+  function drawCuttlefish(w, h, k, t, zoomCfg) {
     const cx = k.cx * w;
     const cy = k.cy * h;
     const L = Math.min(w, h) * 0.32; // ~1m adult visual scale
@@ -812,9 +1016,11 @@
     // Track screen coordinates of X-Ray organs for Layer 5 pills
     const toScreen = (lx, ly) => {
       const cos = Math.cos(k.pitch), sin = Math.sin(k.pitch);
+      const sx = cx + (lx * cos - ly * sin) * L;
+      const sy = cy + (lx * sin + ly * cos) * L;
       return {
-        x: cx + (lx * cos - ly * sin) * L,
-        y: cy + (lx * sin + ly * cos) * L
+        x: zoomCfg.pivotX + (sx - zoomCfg.pivotX) * zoomCfg.zoom + zoomCfg.shakeX,
+        y: zoomCfg.pivotY + (sy - zoomCfg.pivotY) * zoomCfg.zoom + zoomCfg.shakeY
       };
     };
 
@@ -901,7 +1107,7 @@
         ctx.quadraticCurveTo(midX, midY, tx, ty);
         ctx.stroke();
 
-        // Cyan motion streak during bullet-time
+        // Cyan motion streak during bullet-time or real-speed motion blur
         if (k.inBullet) {
           ctx.strokeStyle = 'rgba(56, 232, 255, 0.45)';
           ctx.lineWidth = 2.0 * px;
@@ -909,6 +1115,24 @@
           ctx.moveTo(sx, sy);
           ctx.quadraticCurveTo(midX, midY, tx, ty);
           ctx.stroke();
+        } else if (k.chapter === 2 && k.ch3Beat === 'real_speed' && t >= 49.4 && t <= 49.85) {
+          const blurAlpha = 1 - clamp((t - 49.4) / 0.45, 0, 1);
+          ctx.strokeStyle = `rgba(224, 249, 255, ${0.72 * blurAlpha})`;
+          ctx.lineWidth = 11.5 * px;
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(56, 232, 255, ${0.48 * blurAlpha})`;
+          ctx.lineWidth = 17.5 * px;
+          ctx.stroke();
+        }
+        if (xa > 0.05) {
+          ctx.strokeStyle = `rgba(253, 224, 71, ${0.78 * xa})`;
+          ctx.lineWidth = 1.6 * px;
+          ctx.setLineDash([4 * px, 3 * px]);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(midX, midY, tx, ty);
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
 
         // Flared club tip with suction cups
@@ -1175,6 +1399,27 @@
 
     ctx.restore(); // end cuttlefish transform
 
+    // Beat 3a real-speed water-wake shockwave & ripples around grab point
+    if (k.chapter === 2 && k.ch3Beat === 'real_speed' && t >= 49.45 && t <= 51.4) {
+      const afterT = t - 49.45;
+      const afterU = Math.min(1, afterT / 1.95);
+      const wakeX = (k.crabX > 0 ? k.crabX : 0.655) * w;
+      const wakeY = k.crabY * h;
+      ctx.save();
+      ctx.strokeStyle = `rgba(186, 244, 255, ${(1 - afterU) * 0.85})`;
+      ctx.lineWidth = 3.2 * (1 - afterU) + 0.8;
+      ctx.beginPath();
+      ctx.ellipse(wakeX, wakeY, 16 + afterU * 76, 10 + afterU * 44, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    return { toScreen };
+  }
+
+  function drawOverlayHud(w, h, k, t, toScreen) {
+    const xa = xrayAlpha;
+
     // Layer 5: Upright Museum-Diagram Organ Pills (canvas-callouts-spec.md compliant!)
     if (xa > 0.08) {
       const pills = [
@@ -1207,9 +1452,75 @@
       drawXrayOrganPills(w, h, pills, xa, 174);
     }
 
-    // Tier 3 Kinetic Story-Beat Badges (concise, transient, HUD-safe)
-    if (k.inBullet) {
-      drawKineticBadge(w * 0.5, 108, '0.18× BULLET-TIME • 25 ms STRIKE', '#fbbf24');
+    // Subtle slow-mo vignette & translucent cyan rewind flash
+    if (k.replayActive && k.bulletBlend > 0.02) {
+      ctx.save();
+      const vg = ctx.createRadialGradient(w * 0.48, h * 0.55, Math.min(w, h) * 0.25, w * 0.48, h * 0.55, Math.max(w, h) * 0.72);
+      vg.addColorStop(0, 'rgba(3, 14, 28, 0)');
+      vg.addColorStop(1, `rgba(2, 10, 22, ${0.38 * k.bulletBlend})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+    if (k.rewindFlash > 0.01) {
+      ctx.fillStyle = `rgba(214, 244, 255, ${k.rewindFlash * 0.24})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Top-center Documentary Replay Pill
+    const replayCenterX = Math.min(w * 0.48, w - 174 - 140);
+    if (k.chapter === 2 && k.ch3Beat === 'rewind') {
+      ctx.save();
+      ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+      const label = '↺  REWINDING 25 ms STRIKE…';
+      const pillW = Math.max(210, ctx.measureText(label).width + 28);
+      const pillH = 26;
+      const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+      const pillY = 94;
+      ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 13);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#cffafe';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+      ctx.restore();
+    } else if (k.replayActive) {
+      ctx.save();
+      ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+      const label = `↺  SLOW-MO REPLAY • 50× SLOWER  (${k.strikeMs.toFixed(1)} ms)`;
+      const pillW = Math.max(270, ctx.measureText(label).width + 38);
+      const pillH = 28;
+      const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+      const pillY = 94;
+      ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+      ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 14);
+      ctx.fill();
+      ctx.stroke();
+      const pulse = 0.55 + 0.45 * Math.sin(t * 5.2);
+      ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
+      ctx.restore();
+    }
+
+    // Tier 3 Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
+    if (k.chapter === 2 && k.ch3Beat === 'real_speed' && t >= 49.6 && t < 52.1) {
+      drawKineticBadge(replayCenterX, 108, '1.0× REAL SPEED • 25 ms STRIKE!', '#38e8ff');
+    } else if (k.replayActive && k.strikeU >= 0.22 && k.strikeU <= 0.52) {
+      drawKineticBadge(replayCenterX, 138, 'SUCKER-PAD LOCK • 25 ms', '#fbbf24');
     } else if (k.crabFrozen > 0.8 && elapsed >= 34 && elapsed < 44) {
       drawKineticBadge(k.crabX * w, k.crabY * h - 54, 'CRAB HYPNOTIZED', '#38e8ff');
     } else if (k.inkActive && k.inkAge < 4.2) {
@@ -1348,7 +1659,24 @@
 
     document.getElementById('teleWave').textContent = k.cloudHz > 0.1 ? `${k.cloudHz.toFixed(1)} Hz` : (k.camo > 0.5 ? 'ROCK' : 'IDLE');
     const papPct = Math.round(k.papillae * 100);
-    document.getElementById('telePapillae').textContent = `${papPct}%`;
+    const peakHold = k.chapter === 2 && k.ch3Beat === 'real_speed' && k.strikeU >= 0.95;
+    const val1 = document.getElementById('telePapillae');
+    const val2 = document.getElementById('teleGas');
+    if (k.chapter === 2) {
+      document.getElementById('lblSlot1').textContent = 'Harpoon';
+      val1.textContent = peakHold ? '25 ms PK' : (k.strikeU > 0.01 ? `${k.strikeMs.toFixed(1)} ms` : 'Coiled');
+      val1.style.color = peakHold ? '#fde047' : '';
+      document.getElementById('lblSlot2').textContent = 'Club Speed';
+      val2.textContent = peakHold ? '15.0 m/s PK' : `${k.clubSpeedMps.toFixed(1)} m/s`;
+      val2.style.color = peakHold ? '#fde047' : '';
+    } else {
+      document.getElementById('lblSlot1').textContent = '3D Papillae';
+      val1.textContent = `${papPct}%`;
+      val1.style.color = '';
+      document.getElementById('lblSlot2').textContent = 'Cuttlebone';
+      val2.textContent = '78% Gas';
+      val2.style.color = '';
+    }
     document.getElementById('barPapillae').style.width = `${papPct}%`;
     document.getElementById('teleDepth').textContent = `${k.depthM.toFixed(1)} m`;
     document.getElementById('teleBpm').textContent = `${k.heartBpm} bpm`;
@@ -1377,13 +1705,28 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     const k = computeKinematics(elapsed);
+    const zoom = 1 + k.bulletBlend * 0.13;
+    const pivotX = w * 0.54;
+    const pivotY = h * 0.68;
+    let shakeX = 0, shakeY = 0;
+    if (k.chapter === 2 && k.ch3Beat === 'real_speed' && elapsed >= 49.42 && elapsed <= 49.84) {
+      const kS = 1 - (elapsed - 49.42) / 0.42;
+      shakeX = Math.sin((elapsed - 49.42) * 90) * 3.5 * kS;
+      shakeY = Math.cos((elapsed - 49.42) * 115) * 2.5 * kS;
+    }
 
-    drawBackground(w, h, elapsed);
+    drawBackground(w, h, elapsed, zoom);
+    ctx.save();
+    ctx.translate(pivotX + shakeX, pivotY + shakeY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-pivotX, -pivotY);
     drawInkPseudomorph(w, h, k, elapsed);
     drawCrab(w, h, k, elapsed);
-    drawCuttlefish(w, h, k, elapsed);
+    const { toScreen } = drawCuttlefish(w, h, k, elapsed, { zoom, pivotX, pivotY, shakeX, shakeY });
     drawDolphin(w, h, k, elapsed);
+    ctx.restore();
     drawKelpLayer(w, h, elapsed, false);
+    drawOverlayHud(w, h, k, elapsed, toScreen);
 
     drawSkinTelemetryCanvas(k, elapsed);
     updateHud(k);

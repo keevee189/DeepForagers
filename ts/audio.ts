@@ -1150,6 +1150,54 @@ export class OceanAudio {
     this._playSweepTone({ type: 'sine', startFreq: 150, endFreq: 46, peakGain: 0.14, attackSec: 0.01, durationSec: 0.42 });
   }
 
+  /** Synthesizes the punchy 1.0x real-speed 98 km/h plunge splash crack (Episode 14 Beat 2a). */
+  public playGannetRealSplash(): void {
+    this._playFilteredNoise({
+      duration: 0.55,
+      filterType: 'bandpass',
+      startFreq: 2400,
+      endFreq: 380,
+      freqRamp: 'exponential',
+      q: 1.0,
+      peakGain: 0.24,
+      attackSec: 0.008,
+      releaseSec: 0.42,
+    });
+    this._playSweepTone({ type: 'sine', startFreq: 190, endFreq: 58, peakGain: 0.15, attackSec: 0.006, durationSec: 0.3 });
+  }
+
+  /** Synthesizes the soft reverse sweep during Episode 14 Beat 2b rewind. */
+  public playGannetRewindWhoosh(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 200, endFreq: 600, peakGain: 0.07, attackSec: 0.08, durationSec: 0.55 });
+    this._playFilteredNoise({
+      duration: 0.52,
+      filterType: 'bandpass',
+      startFreq: 400,
+      endFreq: 1500,
+      freqRamp: 'exponential',
+      q: 1.8,
+      peakGain: 0.06,
+      attackSec: 0.06,
+      releaseSec: 0.28,
+    });
+  }
+
+  /** Synthesizes deep sub-bass underwater bubble-cone compression during 0.22x slow-mo (Episode 14 Beat 2c). */
+  public playGannetSlowMoBoom(): void {
+    this._playFilteredNoise({
+      duration: 1.1,
+      filterType: 'lowpass',
+      startFreq: 320,
+      endFreq: 75,
+      freqRamp: 'exponential',
+      q: 1.0,
+      peakGain: 0.18,
+      attackSec: 0.04,
+      releaseSec: 0.85,
+    });
+    this._playSweepTone({ type: 'sine', startFreq: 110, endFreq: 38, peakGain: 0.16, attackSec: 0.03, durationSec: 0.95 });
+  }
+
   /** Synthesizes rhythmic underwater wingbeats through the bubble wake (Episode 14). */
   public playGannetUnderwaterFlight(): void {
     this._playFilteredNoise({
@@ -1205,6 +1253,75 @@ export class OceanAudio {
       peakGain: 0.1,
       attackSec: 0.006,
       durationSec: 0.18,
+    });
+  }
+
+  /** Synthesizes the sharp wet hydraulic pop of Beat 3a's 1.0x real-speed tentacle snap (Episode 15). */
+  public playCuttlefishSnap(): void {
+    this._playFilteredNoise({
+      duration: 0.12,
+      filterType: 'bandpass',
+      startFreq: 2400,
+      endFreq: 520,
+      freqRamp: 'exponential',
+      q: 2.6,
+      peakGain: 0.2,
+      attackSec: 0.003,
+      releaseSec: 0.09,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 420,
+      endFreq: 110,
+      peakGain: 0.13,
+      attackSec: 0.003,
+      durationSec: 0.1,
+    });
+  }
+
+  /** Synthesizes the soft reverse sweep during Episode 15 Beat 3b rewind. */
+  public playCuttlefishRewindWhoosh(): void {
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 220,
+      endFreq: 620,
+      peakGain: 0.07,
+      attackSec: 0.08,
+      durationSec: 0.55,
+    });
+    this._playFilteredNoise({
+      duration: 0.52,
+      filterType: 'bandpass',
+      startFreq: 400,
+      endFreq: 1500,
+      freqRamp: 'exponential',
+      q: 1.8,
+      peakGain: 0.06,
+      attackSec: 0.06,
+      releaseSec: 0.28,
+    });
+  }
+
+  /** Synthesizes a stretched low hydraulic resonance for Episode 15 Beat 3c slow-mo replay. */
+  public playCuttlefishSlowMoPulse(): void {
+    this._playFilteredNoise({
+      duration: 0.9,
+      filterType: 'lowpass',
+      startFreq: 520,
+      endFreq: 140,
+      freqRamp: 'exponential',
+      q: 1.2,
+      peakGain: 0.13,
+      attackSec: 0.04,
+      releaseSec: 0.65,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 140,
+      endFreq: 58,
+      peakGain: 0.1,
+      attackSec: 0.04,
+      durationSec: 0.85,
     });
   }
 

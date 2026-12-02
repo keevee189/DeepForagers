@@ -2115,9 +2115,9 @@ export class DeepForagersApp {
       } else if (chapter === 1) {
         this.hud.setStory(
           '🎯',
-          'CAPE GANNET CH 2/4 • THE 100 KM/H LIVING DART',
-          'M-Tuck, Spear Lock & 98 km/h Water Impact!',
-          'The gannet flaps hard to accelerate past free-fall, sweeps its wings into an M-shape to steer, and snaps them razor-straight milliseconds before impact. Press X during the 0.22× slow-mo to inspect its sealed nostrils, braced neck, and inflatable chest airbags!'
+          'CAPE GANNET CH 2/4 • REAL SPEED → 0.22× REPLAY',
+          'Blink-Fast 98 km/h Splash — Then Rewind & Cushion 19 g!',
+          'The gannet folds into an M to steer, snaps razor-straight, and slams the sea at 98 km/h! Rewinding into 0.22× slow motion reveals sealed nostrils, a braced neck, and inflatable chest airbags absorbing 19 g. Press X for X-Ray!'
         );
       } else if (chapter === 2) {
         this.hud.setStory(
@@ -2152,9 +2152,9 @@ export class DeepForagersApp {
       } else if (chapter === 2) {
         this.hud.setStory(
           '🎯',
-          'GIANT CUTTLEFISH CH 3/4 • THE 20-MILLISECOND HARPOON',
-          '0.18× Bullet-Time Ballistic Tentacle Strike!',
-          'Its eight outer arms flare into a crown as time slows to 0.18×. Two coiled feeding tentacles rocket out of cheek pouches in 25 milliseconds to snare the crab—press X to inspect the chambered cuttlebone and three beating hearts!'
+          'GIANT CUTTLEFISH CH 3/4 • REAL SPEED → 50× REPLAY',
+          'Blink & You Missed It! Rewind & Study the 25 ms Harpoon!',
+          'Eight outer arms flare open—and in 25 milliseconds the crab is already caught! Rewinding into 50× slow motion reveals twin coiled tentacles firing from cheek pouches while the chambered cuttlebone holds the hunter dead-level. Press X for X-Ray!'
         );
       } else {
         this.hud.setStory(
@@ -3076,6 +3076,15 @@ export class DeepForagersApp {
             case 'gannet_plunge_rush':
               this.audio.playGannetPlungeRush();
               break;
+            case 'gannet_real_splash':
+              this.audio.playGannetRealSplash();
+              break;
+            case 'gannet_rewind':
+              this.audio.playGannetRewindWhoosh();
+              break;
+            case 'gannet_slowmo_boom':
+              this.audio.playGannetSlowMoBoom();
+              break;
             case 'gannet_splash_impact':
               this.audio.playGannetSplashImpact();
               break;
@@ -3084,6 +3093,15 @@ export class DeepForagersApp {
               break;
             case 'cuttlefish_passing_cloud':
               this.audio.playCuttlefishPassingCloud();
+              break;
+            case 'cuttlefish_real_snap':
+              this.audio.playCuttlefishSnap();
+              break;
+            case 'cuttlefish_rewind':
+              this.audio.playCuttlefishRewindWhoosh();
+              break;
+            case 'cuttlefish_slowmo_pulse':
+              this.audio.playCuttlefishSlowMoPulse();
               break;
             case 'cuttlefish_harpoon_snap':
               this.audio.playCuttlefishHarpoonSnap();

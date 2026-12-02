@@ -17,6 +17,7 @@ import type {
   BrineRimCrab,
   BrinicleState,
   BubbleNetState,
+  CuttlefishCh3Beat,
   CuttlefishHypnosisState,
   DiveMode,
   DivePhase,
@@ -25,6 +26,7 @@ import type {
   EpisodeHazard,
   EpisodeSpotlightFeatureKey,
   EpisodeState,
+  GannetCh2Beat,
   GannetPlungeState,
   GeoLocation,
   HydrothermalState,
@@ -491,7 +493,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
       depthLabel: 'Wild Coast Sky & Sea • +30 m → 12 m',
       desc: 'A 1.75 m-wingspan seabird with snow-white plumage, a saffron-gold crown, and black wingtips. By actively flapping early in its dive, it exceeds free-fall speed to hit the sea at nearly 100 km/h, then unfolds its wings underwater to fly through sardine baitballs.',
       interaction:
-        'Click the Chest Airbags, Spear-Beak & Sealed Nostrils, Dual-Mode Wings, or Sardine Baitball—or toggle X-Ray (X) during Chapter 2’s impact slow-mo to watch the subcutaneous airbags cushion the crash!',
+        'Click the Chest Airbags, Spear-Beak & Sealed Nostrils, Dual-Mode Wings, or Sardine Baitball—or toggle X-Ray (X) during Chapter 2’s real-speed splash, rewind, and 0.22× slow-mo replay to watch the subcutaneous airbags cushion 19 g!',
     },
   },
   cuttlefish_hypnosis: {
@@ -500,7 +502,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     shortTitle: 'Giant Cuttlefish',
     emoji: '🦑',
     depthLabel: '2–8 m kelp reef',
-    durationLabel: '~112 s',
+    durationLabel: '~116 s',
     accentColor: '#34d399',
     recommendedDiver: 'seal',
     location: {
@@ -518,7 +520,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
       'The 20-Millisecond Harpoon',
       'Ink Decoy & Vanishing Act',
     ],
-    chapterBoundariesSec: [32, 61, 86],
+    chapterBoundariesSec: [32, 61, 90],
     scienceHook:
       'Color-blind yet a master of polarized light, this meter-long cephalopod morphs its 3D skin papillae from spiky rock to glossy billboard in under a second, sweeps 2.5 Hz Passing Cloud strobe waves to freeze crabs, and fires twin tentacles in 25 milliseconds!',
     featureFact: {
@@ -841,7 +843,7 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     name: 'Ballistic Feeding Tentacles & Parrot Beak',
     depthLabel: '25 ms Muscular-Hydrostat Harpoon',
     desc: 'Hidden inside cheek pouches behind its 8 outer arms sit two coiled club-tipped feeding tentacles. Circular muscles squeeze the incompressible fluid-filled stalks like a water balloon, launching both clubs forward in ~25 milliseconds to snare a frozen crab and reel it into a sharp chitinous parrot beak.',
-    interaction: 'Watch Chapter 3’s 0.18× bullet-time strike—and toggle X-Ray (X) to see the coiled tentacles tucked inside the cheek pouches before launch!',
+    interaction: 'Watch Chapter 3’s real-speed 25 ms snap, rewind, and 50× slow-mo replay—and toggle X-Ray (X) to see the coiled tentacles tucked inside the cheek pouches before launch!',
   },
   cuttlefish_ink_decoy: {
     emoji: '💨',
@@ -3666,6 +3668,7 @@ export function createThresherWhipState(anchorX: number, baseDepthM = 22): Thres
     stunnedCount: 0,
     harvestedCount: 0,
     fullSpeedCrackTriggered: false,
+    rewindTriggered: false,
     slowMoBoomTriggered: false,
     phaseLabel: 'Herding Baitball • 22 m',
   };
@@ -3687,6 +3690,7 @@ export function stepThresherWhipEpisode(
   chapterChanged: boolean;
   chapter: 0 | 1 | 2 | 3;
   fullSpeedCrackEvent: boolean;
+  rewindStarted: boolean;
   slowMoBoomEvent: boolean;
   completed: boolean;
 } {
@@ -3711,6 +3715,7 @@ export function stepThresherWhipEpisode(
   ep.rewindFlash = 0;
 
   let fullSpeedCrackEvent = false;
+  let rewindStarted = false;
   let slowMoBoomEvent = false;
 
   if (t < 20) {
@@ -3791,6 +3796,10 @@ export function stepThresherWhipEpisode(
       }
     } else if (t < 50.0) {
       ep.ch3Beat = 'rewind';
+      if (!ep.rewindTriggered) {
+        ep.rewindTriggered = true;
+        rewindStarted = true;
+      }
       ep.rewindFlash = Math.sin(((t - 49.5) / 0.5) * Math.PI);
       const k = evaluateThresherStrike(0);
       ep.strikeU = 0;
@@ -3887,6 +3896,7 @@ export function stepThresherWhipEpisode(
     chapterChanged,
     chapter: newChapter,
     fullSpeedCrackEvent,
+    rewindStarted,
     slowMoBoomEvent,
     completed: ep.completed,
   };
@@ -4704,7 +4714,7 @@ export const EPISODE_STORY_CLOCKS: Partial<Record<RareEpisodeId, EpisodeStoryClo
   orca_wave_wash: { elapsedKnots: [0, 19, 51, 91, 115], storyKnots: [0, 16, 48, 88, 112] },
   iguana_cold_dive: { elapsedKnots: [0, 25, 51, 76, 102], storyKnots: [0, 24, 48, 72, 96] },
   gannet_plunge_dive: { elapsedKnots: [0, 28, 56, 82, 106], storyKnots: [0, 24, 48, 72, 96] },
-  cuttlefish_hypnosis: { elapsedKnots: [0, 32, 61, 86, 112], storyKnots: [0, 24, 48, 72, 96] },
+  cuttlefish_hypnosis: { elapsedKnots: [0, 32, 61, 90, 116], storyKnots: [0, 24, 48, 72, 96] },
   mantis_shrimp_strike: { elapsedKnots: [0, 33, 63, 96, 126], storyKnots: [0, 24, 48, 72, 96] },
 };
 
@@ -5411,9 +5421,9 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
 // ============================================================================
 
 export const GANNET_DURATION_SEC = 96;
-export const GANNET_SLOW_START_SEC = 38;
-export const GANNET_IMPACT_SEC = 42.6;
-export const GANNET_SLOW_END_SEC = 48;
+export const GANNET_SLOW_START_SEC = 37.0;
+export const GANNET_IMPACT_SEC = 43.57;
+export const GANNET_SLOW_END_SEC = 46.8;
 
 function gnClamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
@@ -5426,6 +5436,64 @@ function gnLerp(a: number, b: number, t: number): number {
 function gnSmoothstep(a: number, b: number, x: number): number {
   const t = gnClamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
+}
+
+export interface GannetImpactEval {
+  impactU: number;
+  altM: number;
+  speedKmh: number;
+  gForce: number;
+  impactPulse: number;
+  airbagInflate: number;
+  bpm: number;
+  pitchRad: number;
+  splashProg: number;
+  bubbleConeAlpha: number;
+  cameraAltM: number;
+  scenePxPerM: number;
+}
+
+/**
+ * Pure parametric water-entry evaluator shared identically by Beat 2a (1.0x Real-Speed Plunge),
+ * Beat 2b (Rewind Scrub), and Beat 2c (0.22x Slow-Mo Replay) so zero frame-recording buffer
+ * is needed (per `plans/standards/high-speed-replay-spec.md`).
+ *   impactU ∈ [0.00, 0.67]: +4.5 m -> 0.0 m aerial spear rush at 98 km/h
+ *   impactU ≈ 0.67:         0.0 m surface breach -> 19.0 g deceleration peak
+ *   impactU ∈ [0.67, 1.00]: 0.0 m -> -2.2 m silver bubble-cone spear & bradycardia
+ */
+export function evaluateGannetImpact(impactU: number, viewportHeight = 800): GannetImpactEval {
+  const H = Math.max(420, viewportHeight);
+  const u = gnClamp(impactU, 0, 1);
+  const altM = gnLerp(4.5, -2.2, u);
+  const dImpact = u - 0.67;
+  const impactPulse =
+    Math.exp(-(dImpact * dImpact) / 0.025) *
+    gnSmoothstep(0.05, 0.35, u) *
+    (1 - gnSmoothstep(0.92, 1.0, u));
+  const gForce = 1.4 + impactPulse * 17.6;
+  const speedKmh = gnLerp(98, 56, gnSmoothstep(0.65, 1.0, u));
+  const airbagInflate = gnLerp(0.94, 0.8, gnSmoothstep(0.75, 1.0, u)) + impactPulse * 0.06;
+  const bpm = gnLerp(184, 72, gnSmoothstep(0.68, 1.0, u));
+  const pitchRad = Math.PI * 0.5;
+  const splashProg = gnSmoothstep(0.62, 1.0, u);
+  const bubbleConeAlpha = gnSmoothstep(0.66, 0.86, u);
+  const cameraAltM = gnLerp(0.6, 0.3, gnSmoothstep(0.0, 0.35, u));
+  const scenePxPerM = gnLerp(H / 14, H / 12.5, gnSmoothstep(0.0, 0.35, u));
+
+  return {
+    impactU: u,
+    altM,
+    speedKmh,
+    gForce,
+    impactPulse,
+    airbagInflate,
+    bpm,
+    pitchRad,
+    splashProg,
+    bubbleConeAlpha,
+    cameraAltM,
+    scenePxPerM,
+  };
 }
 
 export interface GannetKinematicsSample {
@@ -5442,6 +5510,12 @@ export interface GannetKinematicsSample {
   impactPulse: number;
   bpm: number;
   slowMoAmt: number;
+  ch2Beat: GannetCh2Beat;
+  impactU: number;
+  splashProg: number;
+  bubbleConeAlpha: number;
+  replayActive: boolean;
+  rewindFlash: number;
   caughtSardine: number;
   stomachFill: number;
   cameraAltM: number;
@@ -5474,6 +5548,12 @@ export function computeGannetPlungeKinematics(
   let impactPulse = 0;
   let bpm = 162;
   let slowMoAmt = 0;
+  let ch2Beat: GannetCh2Beat = t < 48 ? 'plunge' : 'live_after';
+  let impactU = t < 48 ? 0 : 1;
+  let splashProg = 0;
+  let bubbleConeAlpha = 0;
+  let replayActive = false;
+  let rewindFlash = 0;
   let caughtSardine = 0;
   let stomachFill = 0;
   let cameraAltM = 10;
@@ -5484,64 +5564,145 @@ export function computeGannetPlungeKinematics(
   if (t < 24) {
     chapter = 0;
     const loop = t * 0.55;
-    xNorm = Math.sin(loop) * 0.22;
-    facing = Math.cos(loop) >= 0 ? 1 : -1;
-    altM = 27.5 + Math.sin(t * 0.9) * 1.4 - gnSmoothstep(19, 24, t) * 2.5;
+    const soarFade = 1 - gnSmoothstep(19, 24, t);
+    xNorm = gnLerp(0.14, Math.sin(loop) * 0.22, soarFade);
+    facing = soarFade < 0.05 || Math.cos(loop) >= 0 ? 1 : -1;
+    altM = gnLerp(25.0, 27.5 + Math.sin(t * 0.9) * 1.4, soarFade);
     pitchRad = gnSmoothstep(20, 24, t) * 0.55;
-    speedKmh = 44 + Math.sin(t * 0.8) * 5;
-    wingFold = gnSmoothstep(21, 24, t) * 0.2;
-    flapAmp = 0.3 + 0.15 * Math.sin(t * 1.1);
+    speedKmh = gnLerp(48, 44 + Math.sin(t * 0.8) * 5, soarFade);
+    wingFold = gnSmoothstep(21, 24, t) * 0.15;
+    flapAmp = gnLerp(0.75, 0.3 + 0.15 * Math.sin(t * 1.1), soarFade);
+    airbagInflate = gnLerp(0.08, 0.1, gnSmoothstep(20, 24, t));
     cameraAltM = gnLerp(15, 7.5, gnSmoothstep(3, 18, t));
     scenePxPerM = H / 44;
     phaseLabel = t < 14 ? 'Soaring at +30 m' : 'Binocular Target Lock';
-  } else if (t < GANNET_SLOW_START_SEC) {
+  } else if (t < 33.4) {
     chapter = 1;
-    const u = (t - 24) / (GANNET_SLOW_START_SEC - 24);
-    altM = gnLerp(25, 3.8, Math.pow(u, 1.48));
+    ch2Beat = 'plunge';
+    const u = (t - 24) / 9.4;
+    altM = gnLerp(25.0, 4.5, Math.pow(u, 1.48));
     xNorm = gnLerp(0.14, 0, gnSmoothstep(0, 0.6, u));
     facing = 1;
-    pitchRad = gnLerp(0.55, Math.PI * 0.495, gnSmoothstep(0, 0.22, u));
-    speedKmh = gnLerp(48, 96, Math.pow(u, 0.85));
+    pitchRad = gnLerp(0.55, Math.PI * 0.5, gnSmoothstep(0, 0.25, u));
+    speedKmh = gnLerp(48, 98, Math.pow(u, 0.85));
     if (u < 0.42) {
       wingFold = gnLerp(0.15, 0.48, u / 0.42);
       flapAmp = gnLerp(0.75, 0.25, u / 0.42);
-      flapPhase = t * 14;
+      flapPhase = 24 * 5.5 + (t - 24) * 14;
       phaseLabel = 'Powered Plunge Acceleration';
     } else if (u < 0.78) {
       wingFold = gnLerp(0.48, 0.62, (u - 0.42) / 0.36);
-      flapAmp = 0.08;
+      flapAmp = gnLerp(0.25, 0.08, gnSmoothstep(0.42, 0.56, u));
       phaseLabel = 'M-Tuck Mid-Air Steering';
     } else {
       wingFold = gnLerp(0.62, 1.0, (u - 0.78) / 0.22);
-      flapAmp = 0;
+      flapAmp = gnLerp(0.08, 0.0, gnSmoothstep(0.78, 0.92, u));
       phaseLabel = 'Needle-Spear Lock • Airbags Ready';
     }
-    airbagInflate = gnLerp(0.1, 0.92, gnSmoothstep(0.55, 0.98, u));
-    gForce = 1.0 + gnSmoothstep(0.6, 1.0, u) * 0.8;
+    airbagInflate = gnLerp(0.1, 0.94, gnSmoothstep(0.55, 0.98, u));
+    gForce = 1.0 + gnSmoothstep(0.6, 1.0, u) * 0.4;
     bpm = gnLerp(162, 184, gnSmoothstep(0, 0.7, u));
-    cameraAltM = gnLerp(7.5, 2.2, gnSmoothstep(0.15, 1.0, u));
-    scenePxPerM = gnLerp(H / 44, H / 20, gnSmoothstep(0.2, 1.0, u));
-  } else if (t < GANNET_SLOW_END_SEC) {
+    cameraAltM = gnLerp(7.5, 0.6, gnSmoothstep(0.15, 1.0, u));
+    scenePxPerM = gnLerp(H / 44, H / 14, gnSmoothstep(0.2, 1.0, u));
+  } else if (t < 36.0) {
+    // Beat 2a: 1.0x Real-Speed 98 km/h plunge splash (0.26 s entry + 2.34 s aftermath)
     chapter = 1;
-    const u = (t - GANNET_SLOW_START_SEC) / (GANNET_SLOW_END_SEC - GANNET_SLOW_START_SEC);
-    slowMoAmt = gnSmoothstep(38, 39.2, t) * (1 - gnSmoothstep(46.8, 48, t));
-    altM = gnLerp(3.8, -2.2, u);
+    ch2Beat = 'real_speed';
+    const u = t < 33.66 ? (t - 33.4) / 0.26 : 1;
+    const k = evaluateGannetImpact(u, H);
+    impactU = k.impactU;
+    altM = k.altM;
     xNorm = 0;
     facing = 1;
-    pitchRad = Math.PI * 0.5;
+    pitchRad = k.pitchRad;
     wingFold = 1.0;
     flapAmp = 0;
-    const dImpact = Math.abs(t - GANNET_IMPACT_SEC);
-    impactPulse = Math.exp(-(dImpact * dImpact) / 2.2);
-    speedKmh = gnLerp(98, 56, gnSmoothstep(41.8, 48, t));
-    gForce = 1.4 + impactPulse * 17.6;
-    airbagInflate = 0.92 + impactPulse * 0.08 - gnSmoothstep(44, 48, t) * 0.12;
-    bpm = gnLerp(180, 72, gnSmoothstep(42.5, 48, t));
-    cameraAltM = 0.3;
-    scenePxPerM = H / 12.5;
+    speedKmh = k.speedKmh;
+    gForce = k.gForce;
+    impactPulse = k.impactPulse;
+    airbagInflate = k.airbagInflate;
+    bpm = k.bpm;
+    splashProg = k.splashProg;
+    bubbleConeAlpha = k.bubbleConeAlpha;
+    cameraAltM = k.cameraAltM;
+    scenePxPerM = k.scenePxPerM;
+    phaseLabel = '1.0× Real Speed • 98 km/h!';
+  } else if (t < GANNET_SLOW_START_SEC) {
+    // Beat 2b: Rewind scrub (impactU: 1 -> 0 + cyan rewind flash)
+    chapter = 1;
+    ch2Beat = 'rewind';
+    const rewindP = gnSmoothstep(36.0, GANNET_SLOW_START_SEC, t);
+    rewindFlash = Math.sin(rewindP * Math.PI);
+    const k = evaluateGannetImpact(1 - rewindP, H);
+    impactU = k.impactU;
+    altM = k.altM;
+    xNorm = 0;
+    facing = 1;
+    pitchRad = k.pitchRad;
+    wingFold = 1.0;
+    flapAmp = 0;
+    speedKmh = k.speedKmh;
+    gForce = k.gForce;
+    impactPulse = k.impactPulse;
+    airbagInflate = k.airbagInflate;
+    bpm = k.bpm;
+    splashProg = k.splashProg;
+    bubbleConeAlpha = k.bubbleConeAlpha;
+    cameraAltM = k.cameraAltM;
+    scenePxPerM = k.scenePxPerM;
+    phaseLabel = '↺ Rewinding 98 km/h Entry…';
+  } else if (t < GANNET_SLOW_END_SEC) {
+    // Beat 2c: 0.22x Slow-Mo Forensic Replay
+    chapter = 1;
+    ch2Beat = 'slow_mo';
+    replayActive = true;
+    slowMoAmt = gnSmoothstep(37.0, 37.8, t) * (1 - gnSmoothstep(46.0, 46.8, t));
+    const u = gnClamp((t - GANNET_SLOW_START_SEC) / (GANNET_SLOW_END_SEC - GANNET_SLOW_START_SEC), 0, 1);
+    const k = evaluateGannetImpact(u, H);
+    impactU = k.impactU;
+    altM = k.altM;
+    xNorm = 0;
+    facing = 1;
+    pitchRad = k.pitchRad;
+    wingFold = 1.0;
+    flapAmp = 0;
+    speedKmh = k.speedKmh;
+    gForce = k.gForce;
+    impactPulse = k.impactPulse;
+    airbagInflate = k.airbagInflate;
+    bpm = k.bpm;
+    splashProg = k.splashProg;
+    bubbleConeAlpha = k.bubbleConeAlpha;
+    cameraAltM = k.cameraAltM;
+    scenePxPerM = k.scenePxPerM;
     phaseLabel = '0.22× Impact Slow-Mo • Airbags Cushioning';
+  } else if (t < 48) {
+    // Beat 2d: Live Settle into Ch 3
+    chapter = 1;
+    ch2Beat = 'live_after';
+    const settle = gnSmoothstep(GANNET_SLOW_END_SEC, 48, t);
+    const k = evaluateGannetImpact(1, H);
+    impactU = 1;
+    altM = k.altM;
+    xNorm = 0;
+    facing = 1;
+    pitchRad = k.pitchRad;
+    wingFold = 1.0;
+    flapAmp = gnLerp(0, 0.05, settle);
+    speedKmh = k.speedKmh;
+    gForce = gnLerp(k.gForce, 1.0, settle);
+    impactPulse = 0;
+    airbagInflate = gnLerp(k.airbagInflate, 0.72 / (1 + 2.2 / 10), settle);
+    bpm = k.bpm;
+    splashProg = 1.0;
+    bubbleConeAlpha = 1.0;
+    cameraAltM = k.cameraAltM;
+    scenePxPerM = k.scenePxPerM;
+    phaseLabel = 'Live • Silver Bubble Spear';
   } else if (t < 72) {
     chapter = 2;
+    splashProg = 1 - gnSmoothstep(48, 50.5, t);
+    bubbleConeAlpha = 1 - gnSmoothstep(56, 64, t);
     const u = (t - 48) / 24;
     if (u < 0.28) {
       const v = u / 0.28;
@@ -5554,14 +5715,15 @@ export function computeGannetPlungeKinematics(
       phaseLabel = 'Silver Bubble-Cone Spear Glide';
     } else {
       const v = (u - 0.28) / 0.72;
+      const oscFade = 1 - gnSmoothstep(0.82, 1.0, v);
       // Swoop slightly beneath the -9.0 m baitball (-10.4 m) and arc up right into its center (-9.0 m)
       altM = gnLerp(-6.5, -9.0, gnSmoothstep(0, 0.55, v)) - Math.sin(v * Math.PI) * 1.45;
-      xNorm = gnLerp(-0.09, 0.015, gnSmoothstep(0, 0.92, v)) + Math.sin(v * Math.PI * 1.5) * 0.03;
-      pitchRad = gnLerp(0.62, -0.06, gnSmoothstep(0, 0.65, v)) + Math.cos(v * Math.PI) * 0.14;
-      wingFold = 0.18;
+      xNorm = gnLerp(-0.09, 0.015, gnSmoothstep(0, 0.92, v)) + Math.sin(v * Math.PI * 1.5) * 0.03 * oscFade;
+      pitchRad = gnLerp(0.62, -0.06, gnSmoothstep(0, 0.65, v)) + Math.cos(v * Math.PI) * 0.14 * oscFade;
+      wingFold = gnLerp(0.65, 0.18, gnSmoothstep(0, 0.22, v));
       flapPhase = t * 8.5;
-      flapAmp = 0.92;
-      speedKmh = 18 + Math.sin(t * 8.5) * 3.5;
+      flapAmp = gnLerp(0.05, 0.92, gnSmoothstep(0, 0.18, v));
+      speedKmh = 18 + Math.sin(t * 8.5) * 3.5 * oscFade;
       phaseLabel = 'Underwater Wing-Propelled Pursuit';
     }
     facing = 1;
@@ -5579,23 +5741,23 @@ export function computeGannetPlungeKinematics(
       altM = gnLerp(-9.0, -8.4, gnSmoothstep(0.2, 1.0, v));
       xNorm = gnLerp(0.015, 0.03, v);
       pitchRad = gnLerp(-0.06, -0.42, gnSmoothstep(0.18, 0.85, v));
-      wingFold = gnLerp(0.22, 0.72, gnSmoothstep(0.4, 1.0, v));
-      flapAmp = gnLerp(0.55, 0.12, v);
-      speedKmh = gnLerp(19, 9, v);
+      wingFold = gnLerp(0.18, 0.72, gnSmoothstep(0.4, 1.0, v));
+      flapAmp = gnLerp(0.92, 0.12, v);
+      speedKmh = gnLerp(18, 9, v);
       caughtSardine = gnSmoothstep(0.06, 0.86, v);
       stomachFill = gnSmoothstep(0.45, 0.95, v);
       bpm = 48;
       cameraAltM = gnLerp(-8.2, -8.5, v);
-      scenePxPerM = H / 16.5;
+      scenePxPerM = gnLerp(H / 17.5, H / 16.5, gnSmoothstep(0, 0.35, v));
       phaseLabel = 'Swallowing Sardine Underwater';
     } else if (u < 0.74) {
       const v = (u - 0.36) / 0.38;
       altM = gnLerp(-8.4, 0.4, gnSmoothstep(0, 1, v));
-      xNorm = gnLerp(0.02, -0.02, v);
-      pitchRad = gnLerp(-0.38, -Math.PI * 0.44, gnSmoothstep(0, 0.35, v));
-      wingFold = 0.88;
+      xNorm = gnLerp(0.03, -0.02, v);
+      pitchRad = gnLerp(-0.42, -Math.PI * 0.44, gnSmoothstep(0, 0.35, v));
+      wingFold = gnLerp(0.72, 0.88, gnSmoothstep(0, 0.25, v));
       flapAmp = 0.06;
-      speedKmh = gnLerp(11, 26, Math.sin(v * Math.PI * 0.8));
+      speedKmh = gnLerp(9, 26, Math.sin(v * Math.PI * 0.8));
       caughtSardine = 1;
       stomachFill = 1;
       bpm = gnLerp(48, 125, gnSmoothstep(0.55, 1.0, v));
@@ -5606,10 +5768,10 @@ export function computeGannetPlungeKinematics(
       const v = (u - 0.74) / 0.26;
       altM = gnLerp(0.4, 10.5, gnSmoothstep(0, 1, v));
       xNorm = gnLerp(-0.02, 0.2, gnSmoothstep(0, 1, v));
-      pitchRad = gnLerp(-1.1, -0.22, gnSmoothstep(0, 0.6, v));
-      wingFold = gnLerp(0.8, 0.05, gnSmoothstep(0, 0.35, v));
+      pitchRad = gnLerp(-Math.PI * 0.44, -0.22, gnSmoothstep(0, 0.6, v));
+      wingFold = gnLerp(0.88, 0.05, gnSmoothstep(0, 0.35, v));
       flapPhase = t * 10.5;
-      flapAmp = 0.95;
+      flapAmp = gnLerp(0.06, 0.95, gnSmoothstep(0, 0.25, v));
       speedKmh = gnLerp(24, 48, v);
       caughtSardine = 1;
       stomachFill = 1;
@@ -5620,7 +5782,7 @@ export function computeGannetPlungeKinematics(
     }
     facing = 1;
     gForce = 1.0;
-    airbagInflate = gnClamp(0.65 / (1 + Math.max(0, -altM) / 10), 0.15, 0.65);
+    airbagInflate = gnClamp(gnLerp(0.72, 0.65, gnSmoothstep(72, 76, t)) / (1 + Math.max(0, -altM) / 10), 0.15, 0.72);
   }
 
   return {
@@ -5637,6 +5799,12 @@ export function computeGannetPlungeKinematics(
     impactPulse,
     bpm,
     slowMoAmt,
+    ch2Beat,
+    impactU,
+    splashProg,
+    bubbleConeAlpha,
+    replayActive,
+    rewindFlash,
     caughtSardine,
     stomachFill,
     cameraAltM,
@@ -5690,12 +5858,20 @@ export function createGannetPlungeState(
     airbagInflate: k.airbagInflate,
     impactPulse: k.impactPulse,
     slowMoAmt: k.slowMoAmt,
+    ch2Beat: k.ch2Beat,
+    impactU: k.impactU,
+    splashProg: k.splashProg,
+    bubbleConeAlpha: k.bubbleConeAlpha,
+    replayActive: k.replayActive,
+    rewindFlash: k.rewindFlash,
     bpm: k.bpm,
     caughtSardine: k.caughtSardine,
     stomachFill: k.stomachFill,
     pressureAtm: 1.0,
     localTempC: 17.2,
     plungeTriggered: false,
+    realImpactTriggered: false,
+    rewindTriggered: false,
     slowMoTriggered: false,
     splashTriggered: false,
     underwaterFlightTriggered: false,
@@ -5708,6 +5884,8 @@ export function createGannetPlungeState(
 export interface GannetPlungeStepResult {
   chapterChanged: boolean;
   plungeStarted: boolean;
+  realImpactStarted: boolean;
+  rewindStarted: boolean;
   slowMoStarted: boolean;
   splashHit: boolean;
   underwaterFlightStarted: boolean;
@@ -5742,6 +5920,12 @@ export function stepGannetPlungeEpisode(
   ep.airbagInflate = k.airbagInflate;
   ep.impactPulse = k.impactPulse;
   ep.slowMoAmt = k.slowMoAmt;
+  ep.ch2Beat = k.ch2Beat;
+  ep.impactU = k.impactU;
+  ep.splashProg = k.splashProg;
+  ep.bubbleConeAlpha = k.bubbleConeAlpha;
+  ep.replayActive = k.replayActive;
+  ep.rewindFlash = k.rewindFlash;
   ep.bpm = k.bpm;
   ep.caughtSardine = k.caughtSardine;
   ep.stomachFill = k.stomachFill;
@@ -5754,6 +5938,16 @@ export function stepGannetPlungeEpisode(
   if (!ep.plungeTriggered && storyT >= 24.2) {
     ep.plungeTriggered = true;
     plungeStarted = true;
+  }
+  let realImpactStarted = false;
+  if (!ep.realImpactTriggered && storyT >= 33.57) {
+    ep.realImpactTriggered = true;
+    realImpactStarted = true;
+  }
+  let rewindStarted = false;
+  if (!ep.rewindTriggered && storyT >= 36.0) {
+    ep.rewindTriggered = true;
+    rewindStarted = true;
   }
   let slowMoStarted = false;
   if (!ep.slowMoTriggered && storyT >= GANNET_SLOW_START_SEC) {
@@ -5784,6 +5978,8 @@ export function stepGannetPlungeEpisode(
   return {
     chapterChanged: ep.chapter !== prevChapter,
     plungeStarted,
+    realImpactStarted,
+    rewindStarted,
     slowMoStarted,
     splashHit,
     underwaterFlightStarted,
@@ -5797,8 +5993,57 @@ export function stepGannetPlungeEpisode(
 // ============================================================================
 
 export const CUTTLEFISH_DURATION_SEC = 96;
-export const CUTTLEFISH_BULLET_START_SEC = 54;
-export const CUTTLEFISH_BULLET_END_SEC = 66;
+export const CUTTLEFISH_BULLET_START_SEC = 53.2;
+export const CUTTLEFISH_BULLET_END_SEC = 67.6;
+
+export interface CuttlefishStrikeEval {
+  strikeU: number;
+  strikeMs: number;
+  tentacleExt: number;
+  clubSpeedMps: number;
+  armFlare: number;
+  crabHeld: boolean;
+  reel: number;
+  bodyRecoilX: number;
+  pitchOffset: number;
+  stomachFill: number;
+}
+
+/**
+ * Pure parametric strike evaluator shared identically by Beat 3a (1.0x Real-Speed Snap),
+ * Beat 3b (Rewind Scrub), and Beat 3c (50x Slow-Mo Replay) so zero frame-recording
+ * buffer is needed (per `plans/standards/high-speed-replay-spec.md`).
+ */
+export function evaluateCuttlefishStrike(strikeU: number): CuttlefishStrikeEval {
+  const u = gnClamp(strikeU, 0, 1);
+  const strikeMs = Number((u * 80.0).toFixed(1));
+  const shootRaw = gnClamp((u - 0.04) / 0.26, 0, 1);
+  const extend = 1 - Math.pow(1 - shootRaw, 2.2);
+  const reel = gnSmoothstep(0.34, 0.88, u);
+  const tentacleExt = gnClamp(extend * (1 - reel), 0, 1);
+  const clubSpeedMps = Number(
+    (gnSmoothstep(0.04, 0.16, u) * (1 - gnSmoothstep(0.26, 0.33, u)) * 15.0).toFixed(1)
+  );
+  const armFlare = 1 - gnSmoothstep(0.86, 1.0, u);
+  const crabHeld = u >= 0.30;
+  const bodyRecoilX =
+    -gnSmoothstep(0.04, 0.30, u) * 0.012 + gnSmoothstep(0.34, 0.88, u) * 0.015;
+  const pitchOffset = -gnSmoothstep(0.34, 0.88, u) * 0.16;
+  const stomachFill = gnSmoothstep(0.84, 1.0, u) * 0.6;
+
+  return {
+    strikeU: u,
+    strikeMs,
+    tentacleExt,
+    clubSpeedMps,
+    armFlare,
+    crabHeld,
+    reel,
+    bodyRecoilX,
+    pitchOffset,
+    stomachFill,
+  };
+}
 
 export interface CuttlefishKinematics {
   chapter: 0 | 1 | 2 | 3;
@@ -5811,6 +6056,12 @@ export interface CuttlefishKinematics {
   cloudHz: number;
   armFlare: number;
   tentacleExt: number;
+  clubSpeedMps: number;
+  ch3Beat: CuttlefishCh3Beat;
+  strikeU: number;
+  strikeMs: number;
+  replayActive: boolean;
+  rewindFlash: number;
   inBulletTime: boolean;
   bulletBlend: number;
   crabHeld: boolean;
@@ -5843,8 +6094,15 @@ export interface CuttlefishKinematics {
 export function computeCuttlefishHypnosisKinematics(storyT: number): CuttlefishKinematics {
   const t = gnClamp(storyT, 0, CUTTLEFISH_DURATION_SEC);
   const chapter: 0 | 1 | 2 | 3 = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
-  const inBulletTime = t >= CUTTLEFISH_BULLET_START_SEC && t <= CUTTLEFISH_BULLET_END_SEC;
-  const bulletBlend = gnSmoothstep(53.2, 54.4, t) * (1 - gnSmoothstep(65.2, 66.5, t));
+
+  let ch3Beat: CuttlefishCh3Beat = t < 72 ? 'real_speed' : 'live_after';
+  let strikeU = t < 72 ? 0.0 : 1.0;
+  let strikeMs = t < 72 ? 0.0 : 80.0;
+  let clubSpeedMps = 0.0;
+  let replayActive = false;
+  let rewindFlash = 0.0;
+  let inBulletTime = false;
+  let bulletBlend = 0.0;
 
   let cx = 0.28;
   let cy = 0.72;
@@ -5900,42 +6158,126 @@ export function computeCuttlefishHypnosisKinematics(storyT: number): CuttlefishK
     bpm = Math.round(gnLerp(48, 62, cloudAmp));
     phaseLabel = cloudAmp > 0.35 ? 'Passing Cloud 2.5 Hz' : 'Silent Skirt-Fin Stalk';
   } else if (t < 72) {
+    // Ch 3: 4-Beat Forensic Replay (high-speed-replay-spec.md)
+    //   48.0..49.4: Lead-in arm-crown flare
+    //   49.4..52.2: Beat 3a — 1.0x Real-Speed 25 ms snap (0.28 s) + aftermath hold
+    //   52.2..53.2: Beat 3b — Rewind scrub (u: 1 -> 0 + cyan flash)
+    //   53.2..67.6: Beat 3c — 50x Slow-Mo Instant Replay (u: 0 -> 1)
+    //   67.6..72.0: Beat 3d — Live settle & swallow into Ch 4
     camoAmount = 0.0;
     papillaeAmount = 0.0;
-    cloudAmp = 1 - gnSmoothstep(49, 55, t);
-    cloudHz = 2.5 * cloudAmp;
-    armFlare = gnSmoothstep(48.5, 53.5, t) * (1 - gnSmoothstep(66.5, 70.5, t));
-
-    const strikeOut = gnSmoothstep(54.2, 60.5, t);
-    const strikeReel = gnSmoothstep(62.2, 68.5, t);
-    tentacleExt = strikeOut * (1 - strikeReel);
-
-    const ch3Env = gnSmoothstep(48, 50, t) * (1 - gnSmoothstep(70, 72, t));
-    cx = 0.44 - strikeOut * 0.012 + strikeReel * 0.015;
-    cy = 0.62 + Math.sin(t * 1.2) * 0.005 * ch3Env;
-    pitchRad = gnLerp(0.14, 0.22, gnSmoothstep(48, 54, t)) - strikeReel * 0.16;
     depthM = 5.3;
-
     crabFrozen = 1;
     crabLegPhase = 255;
-    const mouthX = cx + 0.09;
-    const mouthY = cy + 0.045;
-    if (t < 60.2) {
+
+    if (t < 49.4) {
+      ch3Beat = 'real_speed';
+      const pLead = gnSmoothstep(48.0, 49.4, t);
+      cloudAmp = 1 - pLead;
+      cloudHz = 2.5 * cloudAmp;
+      armFlare = pLead;
+      cx = 0.44;
+      cy = 0.62;
+      pitchRad = gnLerp(0.14, 0.22, pLead);
       crabX = 0.655;
       crabY = 0.785;
+      crabHeld = false;
+      bpm = Math.round(gnLerp(62, 74, pLead));
+      phaseLabel = 'Arm Crown Flare';
+    } else if (t < 52.2) {
+      ch3Beat = 'real_speed';
+      cloudAmp = 0;
+      cloudHz = 0;
+      const u = t < 49.68 ? (t - 49.4) / 0.28 : 1;
+      const k = evaluateCuttlefishStrike(u);
+      strikeU = k.strikeU;
+      strikeMs = k.strikeMs;
+      armFlare = k.armFlare;
+      tentacleExt = k.tentacleExt;
+      clubSpeedMps = k.clubSpeedMps;
+      cx = 0.44 + k.bodyRecoilX;
+      cy = 0.62;
+      pitchRad = 0.22 + k.pitchOffset;
+      const mouthX = cx + 0.09;
+      const mouthY = cy + 0.045;
+      crabHeld = k.crabHeld;
+      crabX = gnLerp(0.655, mouthX, k.reel);
+      crabY = gnLerp(0.785, mouthY, k.reel);
+      stomachFill = k.stomachFill;
+      bpm = Math.round(gnLerp(74, 86, gnSmoothstep(49.4, 50.6, t)));
+      phaseLabel = '1.0× Real Speed • 25 ms!';
+    } else if (t < 53.2) {
+      ch3Beat = 'rewind';
+      cloudAmp = 0;
+      cloudHz = 0;
+      const rewindP = gnSmoothstep(52.2, 53.2, t);
+      rewindFlash = Math.sin(rewindP * Math.PI);
+      const k = evaluateCuttlefishStrike(1 - rewindP);
+      strikeU = k.strikeU;
+      strikeMs = k.strikeMs;
+      armFlare = k.armFlare;
+      tentacleExt = k.tentacleExt;
+      clubSpeedMps = k.clubSpeedMps;
+      cx = 0.44 + k.bodyRecoilX;
+      cy = 0.62;
+      pitchRad = 0.22 + k.pitchOffset;
+      const mouthX = cx + 0.09;
+      const mouthY = cy + 0.045;
+      crabHeld = k.crabHeld;
+      crabX = gnLerp(0.655, mouthX, k.reel);
+      crabY = gnLerp(0.785, mouthY, k.reel);
+      stomachFill = k.stomachFill;
+      bpm = Math.round(gnLerp(86, 74, rewindP));
+      phaseLabel = '↺ Rewinding 25 ms Strike…';
+    } else if (t < 67.6) {
+      ch3Beat = 'slow_mo';
+      replayActive = true;
+      inBulletTime = true;
+      bulletBlend = gnSmoothstep(53.2, 53.8, t) * (1 - gnSmoothstep(67.0, 67.6, t));
+      cloudAmp = 0;
+      cloudHz = 0;
+      const u = gnClamp((t - 53.2) / 14.4, 0, 1);
+      const k = evaluateCuttlefishStrike(u);
+      strikeU = k.strikeU;
+      strikeMs = k.strikeMs;
+      armFlare = k.armFlare;
+      tentacleExt = k.tentacleExt;
+      clubSpeedMps = k.clubSpeedMps;
+      cx = 0.44 + k.bodyRecoilX;
+      cy = 0.62;
+      pitchRad = 0.22 + k.pitchOffset;
+      const mouthX = cx + 0.09;
+      const mouthY = cy + 0.045;
+      crabHeld = k.crabHeld;
+      crabX = gnLerp(0.655, mouthX, k.reel);
+      crabY = gnLerp(0.785, mouthY, k.reel);
+      stomachFill = k.stomachFill;
+      bpm = Math.round(gnLerp(74, 86, gnSmoothstep(53.2, 62.0, t)));
+      phaseLabel =
+        u < 0.34
+          ? '↺ 50× Slow-Mo • 25 ms'
+          : u < 0.85
+            ? '↺ Tentacle Reel-In'
+            : '↺ Parrot Beak Lock';
     } else {
-      crabHeld = true;
-      const r = gnSmoothstep(60.2, 68.5, t);
-      crabX = gnLerp(0.655, mouthX, r);
-      crabY = gnLerp(0.785, mouthY, r);
+      ch3Beat = 'live_after';
+      cloudAmp = 0;
+      cloudHz = 0;
+      const settle = gnSmoothstep(67.6, 71.4, t);
+      strikeU = 1.0;
+      strikeMs = 80.0;
+      armFlare = 0.0;
+      tentacleExt = 0.0;
+      cx = 0.443;
+      cy = 0.62;
+      pitchRad = 0.06;
+      stomachFill = gnLerp(0.6, 1.0, settle);
+      crabHeld = settle < 0.45;
+      crabX = settle < 0.45 ? cx + 0.09 : -1;
+      crabY = cy + 0.045;
+      bpm = 86;
+      phaseLabel = 'Live • Crab Captured';
     }
-    stomachFill = gnSmoothstep(66.5, 71.5, t);
-    bpm = Math.round(gnLerp(62, 86, gnSmoothstep(52, 62, t)));
-    phaseLabel = inBulletTime
-      ? '0.18× Harpoon (25 ms)'
-      : t < 54
-        ? 'Arm Crown Flare'
-        : 'Parrot Beak Capture';
   } else {
     stomachFill = 1.0;
     crabHeld = false;
@@ -5979,18 +6321,18 @@ export function computeCuttlefishHypnosisKinematics(storyT: number): CuttlefishK
   const dolphinActive = t >= 72 && t <= 89;
   const dp = gnClamp((t - 72) / 16, 0, 1);
   let dolphinX = 1.15;
-  let dolphinY = 0.14;
+  let dolphinY = 0.2;
   let dolphinAngle = 2.65;
   if (dolphinActive) {
     if (dp < 0.45) {
       const s = gnSmoothstep(0, 0.45, dp);
       dolphinX = gnLerp(1.12, 0.54, s);
-      dolphinY = gnLerp(0.12, 0.56, s);
+      dolphinY = gnLerp(0.19, 0.56, s);
       dolphinAngle = gnLerp(2.58, 2.75, s);
     } else {
       const s = gnSmoothstep(0.45, 1.0, dp);
       dolphinX = gnLerp(0.54, -0.22, s);
-      dolphinY = gnLerp(0.56, 0.16, s);
+      dolphinY = gnLerp(0.56, 0.21, s);
       dolphinAngle = gnLerp(2.75, 3.62, s);
     }
   }
@@ -6006,6 +6348,12 @@ export function computeCuttlefishHypnosisKinematics(storyT: number): CuttlefishK
     cloudHz,
     armFlare,
     tentacleExt,
+    clubSpeedMps,
+    ch3Beat,
+    strikeU,
+    strikeMs,
+    replayActive,
+    rewindFlash,
     inBulletTime,
     bulletBlend,
     crabHeld,
@@ -6057,6 +6405,12 @@ export function createCuttlefishHypnosisState(
     cloudHz: k.cloudHz,
     armFlare: k.armFlare,
     tentacleExt: k.tentacleExt,
+    clubSpeedMps: k.clubSpeedMps,
+    ch3Beat: k.ch3Beat,
+    strikeU: k.strikeU,
+    strikeMs: k.strikeMs,
+    replayActive: k.replayActive,
+    rewindFlash: k.rewindFlash,
     inBulletTime: k.inBulletTime,
     bulletBlend: k.bulletBlend,
     crabHeld: k.crabHeld,
@@ -6083,6 +6437,8 @@ export function createCuttlefishHypnosisState(
     dolphinY: k.dolphinY,
     dolphinAngle: k.dolphinAngle,
     passingCloudTriggered: false,
+    realStrikeTriggered: false,
+    rewindTriggered: false,
     bulletStrikeTriggered: false,
     siphonInkTriggered: false,
     vanishTriggered: false,
@@ -6093,6 +6449,9 @@ export function createCuttlefishHypnosisState(
 export interface CuttlefishHypnosisStepResult {
   chapterChanged: boolean;
   passingCloudStarted: boolean;
+  realStrikeStarted: boolean;
+  rewindStarted: boolean;
+  slowMoStarted: boolean;
   bulletStrikeStarted: boolean;
   siphonInkFired: boolean;
   vanishStarted: boolean;
@@ -6117,6 +6476,12 @@ export function stepCuttlefishHypnosisEpisode(
   ep.cloudHz = k.cloudHz;
   ep.armFlare = k.armFlare;
   ep.tentacleExt = k.tentacleExt;
+  ep.clubSpeedMps = k.clubSpeedMps;
+  ep.ch3Beat = k.ch3Beat;
+  ep.strikeU = k.strikeU;
+  ep.strikeMs = k.strikeMs;
+  ep.replayActive = k.replayActive;
+  ep.rewindFlash = k.rewindFlash;
   ep.inBulletTime = k.inBulletTime;
   ep.bulletBlend = k.bulletBlend;
   ep.crabHeld = k.crabHeld;
@@ -6150,10 +6515,20 @@ export function stepCuttlefishHypnosisEpisode(
     ep.passingCloudTriggered = true;
     passingCloudStarted = true;
   }
-  let bulletStrikeStarted = false;
+  let realStrikeStarted = false;
+  if (!ep.realStrikeTriggered && storyT >= 49.42) {
+    ep.realStrikeTriggered = true;
+    realStrikeStarted = true;
+  }
+  let rewindStarted = false;
+  if (!ep.rewindTriggered && storyT >= 52.2) {
+    ep.rewindTriggered = true;
+    rewindStarted = true;
+  }
+  let slowMoStarted = false;
   if (!ep.bulletStrikeTriggered && storyT >= CUTTLEFISH_BULLET_START_SEC) {
     ep.bulletStrikeTriggered = true;
-    bulletStrikeStarted = true;
+    slowMoStarted = true;
   }
   let siphonInkFired = false;
   if (!ep.siphonInkTriggered && storyT >= 75.5) {
@@ -6169,7 +6544,10 @@ export function stepCuttlefishHypnosisEpisode(
   return {
     chapterChanged: ep.chapter !== prevChapter,
     passingCloudStarted,
-    bulletStrikeStarted,
+    realStrikeStarted,
+    rewindStarted,
+    slowMoStarted,
+    bulletStrikeStarted: slowMoStarted,
     siphonInkFired,
     vanishStarted,
   };
@@ -7295,11 +7673,18 @@ export function resolveEpisodeFeatureWorldPos(
     const w = Math.max(320, ep.sceneWidthPx);
     const h = Math.max(320, ep.sceneHeightPx);
     const ppm = Math.max(1, state.pxPerMeter);
-    const stageToWorld = (nx: number, ny: number) => ({
-      x: ep.anchorX + (nx - 0.5) * w,
-      depth: state.cameraDepth + ((ny - 0.44) * h) / ppm,
-      visible: true,
-    });
+    const zoom = 1 + ep.bulletBlend * 0.13;
+    const pivotX = w * 0.54;
+    const pivotY = h * 0.68;
+    const stageToWorld = (nx: number, ny: number) => {
+      const zx = pivotX + (nx * w - pivotX) * zoom;
+      const zy = pivotY + (ny * h - pivotY) * zoom;
+      return {
+        x: ep.anchorX + (zx - w * 0.5),
+        depth: state.cameraDepth + (zy - h * 0.44) / ppm,
+        visible: true,
+      };
+    };
     switch (featureKey) {
       case 'cuttlefish_spencer_reef':
         return stageToWorld(0.55, 0.72);

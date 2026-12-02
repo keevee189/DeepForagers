@@ -906,8 +906,9 @@ export interface ThresherWhipState {
   baitballRadiusPx: number;
   stunnedCount: number;
   harvestedCount: number;
-  /** One-shot audio trigger flags for Beat 3a (crack) and Beat 3b (slow-mo boom). */
+  /** One-shot audio trigger flags for Beat 3a (crack), Beat 3b (rewind), and Beat 3c (slow-mo boom). */
   fullSpeedCrackTriggered: boolean;
+  rewindTriggered: boolean;
   slowMoBoomTriggered: boolean;
   phaseLabel: string;
 }
@@ -1159,11 +1160,14 @@ export interface SwordfishBulletTimeState {
   phaseLabel: string;
 }
 
+export type GannetCh2Beat = 'plunge' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_after';
+
 /**
  * Episode 14: Cape Gannet & The Sardine Run — "The 100 km/h Plunge-Dive" (Wild Coast, South Africa, +30 m sky → -12 m sea).
  * Vertical split sky-to-sea tracking scene: follows the Cape Gannet from 30 m above the Agulhas swell
- * through a 98 km/h ballistic water entry (with 0.22x impact slow-mo), trailing bubble cone, underwater
- * wing-propelled flight into the dolphin-herded sardine baitball, underwater swallow, and buoyant sky launch.
+ * through a 1.0x real-speed 98 km/h water-entry splash, rewind scrub, 0.22x impact slow-mo replay,
+ * trailing bubble cone, underwater wing-propelled flight into the dolphin-herded sardine baitball,
+ * underwater swallow, and buoyant sky launch.
  */
 export interface GannetPlungeState {
   kind: 'gannet_plunge_dive';
@@ -1199,8 +1203,20 @@ export interface GannetPlungeState {
   airbagInflate: number;
   /** 0..1 impact shockwave intensity during 0 m water entry. */
   impactPulse: number;
-  /** 0..1 blend of the Ch 2B 0.22x impact slow-mo presentation. */
+  /** 0..1 blend of the Ch 2C 0.22x impact slow-mo presentation. */
   slowMoAmt: number;
+  /** Active Ch 2 forensic beat (plunge -> 1.0x real-speed -> rewind -> 0.22x slow-mo -> live settle). */
+  ch2Beat: GannetCh2Beat;
+  /** Parametric water-entry progress (0..1) shared by Real-Speed and 0.22x Slow-Mo Replay. */
+  impactU: number;
+  /** 0..1 surface splash crown progress. */
+  splashProg: number;
+  /** 0..1 trailing silver air-cavity bubble cone visibility. */
+  bubbleConeAlpha: number;
+  /** True during Ch 2C 0.22x slow-mo instant replay (37.0..46.8 s story). */
+  replayActive: boolean;
+  /** 0..1 translucent cyan rewind flash during Beat 2b. */
+  rewindFlash: number;
   /** Live avian heart rate (bpm; ~162 flight -> ~48 underwater bradycardia). */
   bpm: number;
   /** 0..1 sardine catch/swallow progress in Ch 4. */
@@ -1213,6 +1229,8 @@ export interface GannetPlungeState {
   localTempC: number;
   /** One-shot audio trigger flags. */
   plungeTriggered: boolean;
+  realImpactTriggered: boolean;
+  rewindTriggered: boolean;
   slowMoTriggered: boolean;
   splashTriggered: boolean;
   underwaterFlightTriggered: boolean;
@@ -1221,13 +1239,16 @@ export interface GannetPlungeState {
   phaseLabel: string;
 }
 
+export type CuttlefishCh3Beat = 'real_speed' | 'rewind' | 'slow_mo' | 'live_after';
+
 /**
  * Episode 15: Giant Australian Cuttlefish ("The Living Hypnotic Billboard").
  * Models a shallow 2–8 m Upper Spencer Gulf limestone kelp reef (14°C austral winter):
  * 3D skin papillae camouflage morph, undulating ribbon skirt fin, 2.5 Hz Passing Cloud
- * chromatophore/iridophore wave, 0.18x bullet-time 25 ms ballistic tentacle harpoon,
- * Spencer Gulf bottlenose dolphin ambush, siphon jet + ink pseudomorph decoy, and
- * DeepForagers' first invertebrate radiographic X-Ray (cuttlebone + 3 hearts + blue copper blood).
+ * chromatophore/iridophore wave, 1.0x real-speed 25 ms snap -> rewind -> 50x slow-mo
+ * ballistic tentacle harpoon, Spencer Gulf bottlenose dolphin ambush, siphon jet +
+ * ink pseudomorph decoy, and DeepForagers' first invertebrate radiographic X-Ray
+ * (cuttlebone + 3 hearts + blue copper blood).
  */
 export interface CuttlefishHypnosisState {
   kind: 'cuttlefish_hypnosis';
@@ -1255,11 +1276,23 @@ export interface CuttlefishHypnosisState {
   cloudHz: number;
   /** 0..1 outer 8-arm crown flare before tentacle strike. */
   armFlare: number;
-  /** 0..1 ballistic feeding tentacle extension (0.18x bullet-time in Ch 3). */
+  /** 0..1 ballistic feeding tentacle extension. */
   tentacleExt: number;
-  /** True during Ch 3 0.18x bullet-time window (54..66 s). */
+  /** Live tentacle club tip speed (m/s; peaks at 15.0 m/s). */
+  clubSpeedMps: number;
+  /** Active Ch 3 forensic beat (real speed -> rewind -> 50x slow-mo replay -> live settle). */
+  ch3Beat: CuttlefishCh3Beat;
+  /** Parametric strike progress (0..1) shared by Real-Speed and 50x Slow-Mo Replay. */
+  strikeU: number;
+  /** Millisecond strike clock (0.0..80.0 ms; 25.0 ms at full crab grab). */
+  strikeMs: number;
+  /** True during Ch 3 50x slow-mo instant replay (53.2..67.6 s story). */
+  replayActive: boolean;
+  /** 0..1 translucent cyan rewind flash during Beat 3b. */
+  rewindFlash: number;
+  /** True during Ch 3 50x slow-mo replay window (53.2..67.6 s story). */
   inBulletTime: boolean;
-  /** 0..1 blend for bullet-time presentation. */
+  /** 0..1 blend for bullet-time presentation & 1.13x zoom. */
   bulletBlend: number;
   /** True once the crab is snared by the feeding tentacles. */
   crabHeld: boolean;
@@ -1299,6 +1332,8 @@ export interface CuttlefishHypnosisState {
   dolphinAngle: number;
   /** One-shot audio trigger flags. */
   passingCloudTriggered: boolean;
+  realStrikeTriggered: boolean;
+  rewindTriggered: boolean;
   bulletStrikeTriggered: boolean;
   siphonInkTriggered: boolean;
   vanishTriggered: boolean;

@@ -4831,12 +4831,12 @@ export function drawThresherWhipEpisode(
       ctx.fill();
 
       ctx.fillStyle = '#38e8ff';
-      ctx.font = '700 12px "Outfit", system-ui, sans-serif';
+      ctx.font = '700 12px Outfit, Nunito, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
         `PEAK TIP SPEED ${ep.tipSpeedKmh} km/h (${ep.tipSpeedMps} m/s) • ΔP ${ep.cavitationDropAtm} atm → CAVITATION`,
         cavSx,
-        arcY - 156
+        Math.max(138, arcY - 156)
       );
       ctx.restore();
     }
@@ -4844,7 +4844,27 @@ export function drawThresherWhipEpisode(
   }
 
   // 6. Documentary 0.25× Slow-Mo Replay vignette, rewind glint & top-center pill
-  if (ep.replayActive) {
+  const replayCenterX = Math.min(width * 0.5, width - 178 - 140);
+  if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
+    ctx.save();
+    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+    const label = '↺  REWINDING STRIKE…';
+    const pillW = Math.max(198, ctx.measureText(label).width + 28);
+    const pillH = 26;
+    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+    const pillY = 94;
+    ctx.fillStyle = 'rgba(8, 28, 56, 0.88)';
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+    ctx.lineWidth = 1.4;
+    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#cffafe';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+    ctx.restore();
+  } else if (ep.replayActive) {
     const vig = ctx.createRadialGradient(
       width * 0.5,
       height * 0.5,
@@ -4858,30 +4878,31 @@ export function drawThresherWhipEpisode(
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
 
-    // Compact documentary Slow-Mo Replay badge cleanly centered below the top bar
-    const pillW = 228;
-    const pillH = 32;
-    const pillX = width * 0.5 - pillW * 0.5;
-    const pillY = 74;
+    // Compact documentary Slow-Mo Replay badge cleanly centered inside HUD safe zone (y = 94)
     ctx.save();
+    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+    const label = '↺  SLOW-MO REPLAY • 0.25×';
+    const pillW = Math.max(228, ctx.measureText(label).width + 38);
+    const pillH = 28;
+    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+    const pillY = 94;
     ctx.fillStyle = 'rgba(8, 28, 56, 0.88)';
     ctx.strokeStyle = 'rgba(245, 185, 66, 0.72)';
     ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 16);
+    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 14);
     ctx.fill();
     ctx.stroke();
 
     const pulse = 0.55 + 0.45 * Math.sin(time * 5.2);
     ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
     ctx.beginPath();
-    ctx.arc(pillX + 18, pillY + pillH * 0.5, 4.2, 0, Math.PI * 2);
+    ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#fef3c7';
-    ctx.font = '800 11.5px "Outfit", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('↺  SLOW-MO REPLAY • 0.25×', width * 0.5 + 8, pillY + pillH * 0.5 + 0.5);
+    ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
     ctx.restore();
   }
 
@@ -7988,12 +8009,14 @@ export function drawGannetPlungeEpisode(
   cameraX: number,
   cameraDepth: number,
   pxPerMeter: number,
-  _time: number,
+  time: number,
   width: number,
   height: number,
   xrayAlpha: number
 ): void {
   const t = getEpisodeStoryTime(ep);
+  // Drive all continuous living/ambient motion from `state.time` so boundary holds never freeze the ocean
+  const liveT = Number.isFinite(time) && time > 0 ? time : t;
   const xa = Math.max(0, Math.min(1, xrayAlpha));
   const anchorScreenX = ep.anchorX - cameraX;
   const altToY = (altM: number): number =>
@@ -8007,20 +8030,31 @@ export function drawGannetPlungeEpisode(
   const birdX = anchorScreenX + ep.birdOffsetX;
   const birdY = altToY(ep.altM);
 
+  // Damped 4.5 px camera micro-shake on Beat 2a 98 km/h water breach
+  let shakeX = 0;
+  let shakeY = 0;
+  if (ep.chapter === 1 && ep.ch2Beat === 'real_speed' && t >= 33.54 && t <= 34.0) {
+    const kS = 1 - (t - 33.54) / 0.46;
+    shakeX = Math.sin((t - 33.54) * 95) * 4.5 * kS;
+    shakeY = Math.cos((t - 33.54) * 120) * 4.5 * kS;
+  }
+
   ctx.save();
+  ctx.save(); // world-stage micro-shake wrapper
+  ctx.translate(shakeX, shakeY);
 
   // 1. Split Sky & Indian Ocean Upwelling Stage
-  if (waterY > 0) {
+  if (waterY > -20) {
     const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(12, waterY));
     skyGrad.addColorStop(0, '#0a2548');
     skyGrad.addColorStop(0.55, '#1d6fa5');
     skyGrad.addColorStop(0.88, '#7dd3fc');
     skyGrad.addColorStop(1, '#dbeafe');
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, Math.min(height, waterY + 6));
+    ctx.fillRect(-16, -16, width + 32, Math.min(height + 32, waterY + 22));
 
     for (const c of GANNET_CLOUDS) {
-      const cx = (((c.x + t * c.spd) % 1.25) - 0.12) * width;
+      const cx = (((c.x + liveT * c.spd) % 1.25) - 0.12) * width;
       const cy = altToY(c.altM);
       if (cy > waterY - 12 || cy < -60) continue;
       const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, c.w * 0.6);
@@ -8035,7 +8069,7 @@ export function drawGannetPlungeEpisode(
     if (waterY > 20 && waterY < height + 40) {
       ctx.fillStyle = 'rgba(18, 52, 76, 0.34)';
       ctx.beginPath();
-      ctx.moveTo(0, waterY + 2);
+      ctx.moveTo(-16, waterY + 2);
       ctx.lineTo(width * 0.14, waterY - 22);
       ctx.lineTo(width * 0.28, waterY - 14);
       ctx.lineTo(width * 0.38, waterY + 2);
@@ -8044,22 +8078,22 @@ export function drawGannetPlungeEpisode(
     }
   }
 
-  if (waterY < height) {
-    const topY = Math.max(0, waterY);
+  if (waterY < height + 20) {
+    const topY = Math.max(-16, waterY);
     const seaGrad = ctx.createLinearGradient(0, waterY, 0, Math.max(waterY + 420, height));
     seaGrad.addColorStop(0, '#0e7490');
     seaGrad.addColorStop(0.28, '#0b4a6f');
     seaGrad.addColorStop(0.68, '#062644');
     seaGrad.addColorStop(1, '#020e1f');
     ctx.fillStyle = seaGrad;
-    ctx.fillRect(0, topY, width, height - topY);
+    ctx.fillRect(-16, topY, width + 32, height + 32 - topY);
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, topY, width, height - topY);
+    ctx.rect(-16, topY, width + 32, height + 32 - topY);
     ctx.clip();
     for (let i = 0; i < 6; i++) {
-      const bx = width * (0.12 + i * 0.16) + Math.sin(t * 0.35 + i) * 28;
+      const bx = width * (0.12 + i * 0.16) + Math.sin(liveT * 0.35 + i) * 28;
       const bw = 44 + (i % 3) * 26;
       const beam = ctx.createLinearGradient(bx, waterY, bx - 60, waterY + 380);
       beam.addColorStop(0, 'rgba(125, 211, 252, 0.15)');
@@ -8078,9 +8112,10 @@ export function drawGannetPlungeEpisode(
 
   if (waterY > -30 && waterY < height + 30) {
     ctx.beginPath();
-    for (let x = 0; x <= width; x += 12) {
-      const wy = waterY + Math.sin(x * 0.018 + t * 2.4) * 3.6 + Math.cos(x * 0.041 - t * 1.7) * 1.8;
-      if (x === 0) ctx.moveTo(x, wy);
+    for (let x = -12; x <= width + 12; x += 12) {
+      const wy =
+        waterY + Math.sin(x * 0.018 + liveT * 2.4) * 3.6 + Math.cos(x * 0.041 - liveT * 1.7) * 1.8;
+      if (x === -12) ctx.moveTo(x, wy);
       else ctx.lineTo(x, wy);
     }
     ctx.strokeStyle = 'rgba(224, 247, 255, 0.78)';
@@ -8256,15 +8291,41 @@ export function drawGannetPlungeEpisode(
     }
   }
 
-  // 4. Water-Entry Splash Crown & Trailing Silver Air-Cavity Bubble Cone
-  const entrySplash = gnSmoothstep(41.6, 42.9, t) * (1 - gnSmoothstep(46.2, 48.5, t));
+  // 4. Beat 2a Speed Smear, Water-Entry Splash Crown & Trailing Silver Air-Cavity Bubble Cone
+  if (ep.chapter === 1 && ep.ch2Beat === 'real_speed' && t >= 33.4 && t <= 33.76) {
+    const smearFade = 1 - Math.max(0, Math.min(1, (t - 33.4) / 0.36));
+    const smearGrad = ctx.createLinearGradient(birdX, birdY - 190, birdX, birdY + 12);
+    smearGrad.addColorStop(0, 'rgba(186, 244, 255, 0)');
+    smearGrad.addColorStop(0.55, `rgba(186, 244, 255, ${0.42 * smearFade})`);
+    smearGrad.addColorStop(1, `rgba(255, 255, 235, ${0.78 * smearFade})`);
+    ctx.fillStyle = smearGrad;
+    ctx.beginPath();
+    ctx.moveTo(birdX - 16, birdY - 190);
+    ctx.lineTo(birdX + 16, birdY - 190);
+    ctx.lineTo(birdX + 5, birdY + 12);
+    ctx.lineTo(birdX - 5, birdY + 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const realAfterFade =
+    ep.chapter === 1 && ep.ch2Beat === 'real_speed'
+      ? 1 - gnSmoothstep(35.0, 36.0, t)
+      : 1;
+  const entrySplash =
+    ep.chapter === 1
+      ? gnSmoothstep(0.0, 0.25, ep.splashProg) * realAfterFade
+      : ep.chapter === 2
+        ? ep.splashProg
+        : 0;
   if (entrySplash > 0.01 && waterY > -40 && waterY < height + 40) {
     ctx.save();
-    const crownH = 54 * entrySplash;
-    const crownW = 24 + 44 * gnSmoothstep(42.0, 46.5, t);
-    ctx.strokeStyle = `rgba(240, 250, 255, ${0.88 * entrySplash})`;
-    ctx.fillStyle = `rgba(224, 247, 255, ${0.34 * entrySplash})`;
-    ctx.lineWidth = 2.5;
+    const isRealBurst = ep.chapter === 1 && ep.ch2Beat === 'real_speed';
+    const crownH = (isRealBurst ? 76 : 54) * entrySplash;
+    const crownW = (isRealBurst ? 34 : 24) + 44 * ep.splashProg;
+    ctx.strokeStyle = `rgba(240, 250, 255, ${0.9 * entrySplash})`;
+    ctx.fillStyle = `rgba(224, 247, 255, ${0.38 * entrySplash})`;
+    ctx.lineWidth = isRealBurst ? 3.0 : 2.5;
     ctx.beginPath();
     ctx.moveTo(birdX - crownW, waterY + 2);
     ctx.quadraticCurveTo(birdX - crownW * 0.72, waterY - crownH, birdX - crownW * 0.4, waterY - crownH * 0.78);
@@ -8274,56 +8335,54 @@ export function drawGannetPlungeEpisode(
     ctx.fill();
     ctx.stroke();
 
-    for (let i = 0; i < 16; i++) {
-      const ang = -Math.PI * (0.15 + (i / 15) * 0.7);
-      const dist = (30 + gnRand(i * 9.1) * 75) * gnSmoothstep(41.8, 47.0, t);
-      ctx.fillStyle = `rgba(240, 252, 255, ${0.85 * entrySplash})`;
+    for (let i = 0; i < 18; i++) {
+      const ang = -Math.PI * (0.12 + (i / 17) * 0.76);
+      const dist = (26 + gnRand(i * 9.1) * (isRealBurst ? 105 : 75)) * Math.max(0.2, ep.splashProg);
+      ctx.fillStyle = `rgba(240, 252, 255, ${0.88 * entrySplash})`;
       ctx.beginPath();
-      ctx.arc(birdX + Math.cos(ang) * dist, waterY + Math.sin(ang) * dist * 1.15, 2 + gnRand(i * 3.7) * 2.5, 0, Math.PI * 2);
+      ctx.arc(birdX + Math.cos(ang) * dist, waterY + Math.sin(ang) * dist * 1.18, 2 + gnRand(i * 3.7) * 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  if (ep.altM < -0.2 && t > 42.2 && t < 64) {
-    const coneAlpha = gnSmoothstep(42.5, 44.5, t) * (1 - gnSmoothstep(56, 64, t));
-    if (coneAlpha > 0.01) {
-      ctx.save();
-      const topX = anchorScreenX;
-      const coneGrad = ctx.createLinearGradient(topX, waterY, birdX, birdY);
-      coneGrad.addColorStop(0, `rgba(224, 247, 255, ${0.52 * coneAlpha})`);
-      coneGrad.addColorStop(0.65, `rgba(125, 211, 252, ${0.26 * coneAlpha})`);
-      coneGrad.addColorStop(1, `rgba(224, 247, 255, ${0.46 * coneAlpha})`);
-      ctx.fillStyle = coneGrad;
-      ctx.beginPath();
-      ctx.moveTo(topX - 28, waterY);
-      ctx.lineTo(topX + 28, waterY);
-      ctx.lineTo(birdX + 10, birdY - 12);
-      ctx.lineTo(birdX - 10, birdY - 12);
-      ctx.closePath();
-      ctx.fill();
+  if (ep.altM < -0.2 && ep.bubbleConeAlpha > 0.01) {
+    const coneAlpha = ep.bubbleConeAlpha;
+    ctx.save();
+    const topX = anchorScreenX;
+    const coneGrad = ctx.createLinearGradient(topX, waterY, birdX, birdY);
+    coneGrad.addColorStop(0, `rgba(224, 247, 255, ${0.52 * coneAlpha})`);
+    coneGrad.addColorStop(0.65, `rgba(125, 211, 252, ${0.26 * coneAlpha})`);
+    coneGrad.addColorStop(1, `rgba(224, 247, 255, ${0.46 * coneAlpha})`);
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(topX - 28, waterY);
+    ctx.lineTo(topX + 28, waterY);
+    ctx.lineTo(birdX + 10, birdY - 12);
+    ctx.lineTo(birdX - 10, birdY - 12);
+    ctx.closePath();
+    ctx.fill();
 
-      for (let i = 0; i < 28; i++) {
-        const f = ((i / 28) + t * 0.28) % 1;
-        const bx = gnLerp(birdX, topX, f) + Math.sin(i * 5.1 + t * 4) * (6 + f * 22);
-        const by = gnLerp(birdY, waterY, f);
-        const releaseDepth = Math.max(0, -ep.altM);
-        const curDepth = Math.max(0, releaseDepth * (1 - f));
-        const r = computeBubbleExpansionRadius(2.2, releaseDepth, curDepth) * (0.7 + gnRand(i * 4.3) * 0.7);
-        ctx.strokeStyle = `rgba(224, 247, 255, ${0.65 * coneAlpha})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(bx, by, r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
+    for (let i = 0; i < 28; i++) {
+      const f = ((i / 28) + liveT * 0.28) % 1;
+      const bx = gnLerp(birdX, topX, f) + Math.sin(i * 5.1 + liveT * 4) * (6 + f * 22);
+      const by = gnLerp(birdY, waterY, f);
+      const releaseDepth = Math.max(0, -ep.altM);
+      const curDepth = Math.max(0, releaseDepth * (1 - f));
+      const r = computeBubbleExpansionRadius(2.2, releaseDepth, curDepth) * (0.7 + gnRand(i * 4.3) * 0.7);
+      ctx.strokeStyle = `rgba(224, 247, 255, ${0.65 * coneAlpha})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.stroke();
     }
+    ctx.restore();
   }
 
   // 5. Hero Cape Gannet (+ 5-Layer Radiographic X-Ray Stack)
   const L = Math.max(88, Math.min(138, width * 0.11));
   const px = 1 / L;
-  const beat = Math.sin(t * (ep.bpm / 60) * Math.PI * 2);
+  const beat = Math.sin(liveT * (ep.bpm / 60) * Math.PI * 2);
   const heartPulse = 1 + 0.14 * Math.max(0, beat);
 
   const flap = Math.sin(ep.flapPhase) * ep.flapAmp;
@@ -8339,8 +8398,8 @@ export function drawGannetPlungeEpisode(
     const sx = nx * L * ep.facing;
     const sy = ny * L;
     return {
-      x: birdX + sx * cosP - sy * sinP,
-      y: birdY + sx * sinP + sy * cosP,
+      x: birdX + sx * cosP - sy * sinP + shakeX,
+      y: birdY + sx * sinP + sy * cosP + shakeY,
     };
   };
 
@@ -8586,6 +8645,8 @@ export function drawGannetPlungeEpisode(
   }
   ctx.restore();
 
+  ctx.restore(); // end world-stage micro-shake wrapper
+
   // 6. Layer 5 Upright Museum-Diagram Organ Pills (shared helper + right-edge telemetry clearance)
   const compact = width < 640;
   const cardW = compact ? 112 : 140;
@@ -8641,31 +8702,82 @@ export function drawGannetPlungeEpisode(
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, { rightMargin });
   }
 
-  // 7. Tier 3 Impact Slow-Mo Letterbox & Kinetic Story-Beat Badge
-  if (ep.slowMoAmt > 0.02) {
-    const barH = 24 * ep.slowMoAmt;
+  // 7. Documentary Forensic Replay Vignette, Rewind Flash, Top-Center Pills & Stacked Badges
+  if (ep.replayActive && ep.slowMoAmt > 0.02) {
     ctx.save();
-    ctx.fillStyle = `rgba(2, 8, 20, ${0.72 * ep.slowMoAmt})`;
-    ctx.fillRect(0, 0, width, barH);
-    ctx.fillRect(0, height - barH, width, barH);
+    const vg = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      Math.min(width, height) * 0.26,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.74
+    );
+    vg.addColorStop(0, 'rgba(3, 14, 28, 0)');
+    vg.addColorStop(1, `rgba(2, 10, 22, ${0.38 * ep.slowMoAmt})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
 
-    ctx.globalAlpha = ep.slowMoAmt;
-    const badge = '0.22× IMPACT SLOW-MO • 98 KM/H WATER ENTRY';
-    ctx.font = '800 11.5px Nunito, sans-serif';
-    const bw = ctx.measureText(badge).width + 24;
-    const bx = width * 0.5 - bw * 0.5;
-    const by = 92;
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-    ctx.lineWidth = 1.2;
-    rctx.roundRect(ctx, bx, by, bw, 24, 12);
+  if (ep.rewindFlash > 0.01) {
+    ctx.fillStyle = `rgba(214, 244, 255, ${ep.rewindFlash * 0.24})`;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  const replayCenterX = Math.min(width * 0.48, width - rightMargin - 140);
+  if (ep.chapter === 1 && ep.ch2Beat === 'rewind') {
+    ctx.save();
+    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+    const label = '↺  REWINDING 98 km/h ENTRY…';
+    const pillW = Math.max(216, ctx.measureText(label).width + 28);
+    const pillH = 26;
+    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+    const pillY = 94;
+    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+    ctx.lineWidth = 1.4;
+    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 13);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#cffafe';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+    ctx.restore();
+  } else if (ep.replayActive) {
+    ctx.save();
+    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+    const label = '↺  SLOW-MO REPLAY • 0.22× IMPACT';
+    const pillW = Math.max(246, ctx.measureText(label).width + 38);
+    const pillH = 28;
+    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+    const pillY = 94;
+    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+    ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
+    ctx.lineWidth = 1.4;
+    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    const pulse = 0.55 + 0.45 * Math.sin(liveT * 5.2);
+    ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.fillStyle = '#fef3c7';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(badge, width * 0.5, by + 12.5);
+    ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
     ctx.restore();
+  }
+
+  // Tier 3 Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
+  if (ep.chapter === 1 && ep.ch2Beat === 'real_speed' && t >= 33.6 && t < 35.9) {
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 108, '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff', width, height);
+  } else if (ep.replayActive && ep.impactPulse > 0.28) {
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 138, '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
   }
 
   // 8. Tier 4 Right-Edge Ballistic Telemetry Card
@@ -8754,26 +8866,27 @@ function gnDrawBallisticTelemetryCard(
   rctx.roundRect(ctx, tx + 6, markerY - 2.5, tw - 12, 5, 2.5);
   ctx.fill();
 
-  const rows: readonly (readonly [string, string])[] = [
-    ['Alt / Depth', `${ep.altM >= 0 ? '+' : ''}${ep.altM.toFixed(1)} m`],
-    ['Speed', `${Math.round(ep.speedKmh)} km/h`],
-    ['Impact', `${ep.gForce.toFixed(1)} g`],
-    ['Heart', `${Math.round(ep.bpm)} bpm`],
+  const peakHold = ep.chapter === 1 && ep.ch2Beat === 'real_speed' && ep.impactU >= 0.95;
+  const rows: ReadonlyArray<[string, string, boolean]> = [
+    ['Alt / Depth', `${ep.altM >= 0 ? '+' : ''}${ep.altM.toFixed(1)} m`, false],
+    ['Speed', peakHold ? '98 km/h PK' : `${Math.round(ep.speedKmh)} km/h`, peakHold],
+    ['Impact', peakHold ? '19.0 g PK' : `${ep.gForce.toFixed(1)} g`, peakHold],
+    ['Heart', `${Math.round(ep.bpm)} bpm`, false],
   ];
   let ry = ty + trackH + 17;
-  for (const [label, val] of rows) {
+  for (const [label, val, isPeak] of rows) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#9ec2dc';
     ctx.font = '700 10px Nunito, sans-serif';
     ctx.fillText(label, bx + 11, ry);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#f8fbff';
+    ctx.fillStyle = isPeak ? '#fde047' : '#f8fbff';
     ctx.font = '800 11px Nunito, sans-serif';
     ctx.fillText(val, bx + boxW - 11, ry);
     ry += 16;
   }
 
-  const hot = ep.impactPulse > 0.25 || ep.airbagInflate > 0.68;
+  const hot = ep.impactPulse > 0.25 || ep.airbagInflate > 0.68 || peakHold;
   const badgeText =
     ep.impactPulse > 0.25
       ? 'Airbags: CUSHIONING'
@@ -8813,6 +8926,13 @@ const CUTTLEFISH_MOTES = Array.from({ length: 48 }, (_, i) => ({
   r: 1.1 + (i % 3) * 0.75,
   sp: 0.004 + (i % 5) * 0.0022,
   ph: i * 0.7,
+}));
+
+const CUTTLEFISH_REEF_FISH = Array.from({ length: 5 }, (_, i) => ({
+  baseX: 0.16 + i * 0.17,
+  baseY: 0.24 + (i % 3) * 0.06,
+  speed: 0.015 + (i % 3) * 0.005,
+  ph: i * 1.7,
 }));
 
 function drawCuttlefishKelpLayer(
@@ -8905,7 +9025,7 @@ function drawCuttlefishTelemetryCard(
   w: number,
   h: number
 ): void {
-  const boxW = 142;
+  const boxW = 148;
   const boxH = 196;
   const bx = w - boxW - 14;
   const by = Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
@@ -8968,22 +9088,31 @@ function drawCuttlefishTelemetryCard(
   const waveLbl = ep.cloudHz > 0.1 ? `${ep.cloudHz.toFixed(1)} Hz` : ep.camoAmount > 0.5 ? 'ROCK' : 'IDLE';
   ctx.fillText(waveLbl, sx + sw - 5, sy + sh - 5);
 
-  // Telemetry rows
+  // Telemetry rows (Beat 3a aftermath holds golden PK readouts!)
   const papPct = Math.round(ep.papillaeAmount * 100);
-  const rows: ReadonlyArray<[string, string]> = [
-    ['3D Papillae', `${papPct}%`],
-    ['Cuttlebone', `${ep.cuttleboneGasPct}% Gas`],
-    ['Depth', `${ep.depthM.toFixed(1)} m`],
-    ['3 Hearts', `${Math.round(ep.bpm)} bpm`],
-  ];
+  const peakHold = ep.chapter === 2 && ep.ch3Beat === 'real_speed' && ep.strikeU >= 0.95;
+  const rows: ReadonlyArray<[string, string, boolean]> =
+    ep.chapter === 2
+      ? [
+          ['Harpoon', peakHold ? '25 ms PK' : ep.strikeU > 0.01 ? `${ep.strikeMs.toFixed(1)} ms` : 'Coiled', peakHold],
+          ['Club Speed', peakHold ? '15.0 m/s PK' : `${ep.clubSpeedMps.toFixed(1)} m/s`, peakHold],
+          ['Cuttlebone', `${ep.cuttleboneGasPct}% Gas`, false],
+          ['3 Hearts', `${Math.round(ep.bpm)} bpm`, false],
+        ]
+      : [
+          ['3D Papillae', `${papPct}%`, false],
+          ['Cuttlebone', `${ep.cuttleboneGasPct}% Gas`, false],
+          ['Depth', `${ep.depthM.toFixed(1)} m`, false],
+          ['3 Hearts', `${Math.round(ep.bpm)} bpm`, false],
+        ];
   let ry = sy + sh + 18;
-  for (const [label, val] of rows) {
+  for (const [label, val, isPeak] of rows) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#9ec2dc';
     ctx.font = '700 10px Nunito, sans-serif';
     ctx.fillText(label, bx + 11, ry);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#f8fbff';
+    ctx.fillStyle = isPeak ? '#fde047' : '#f8fbff';
     ctx.font = '800 11px Nunito, sans-serif';
     ctx.fillText(val, bx + boxW - 11, ry);
     ry += 17;
@@ -8999,7 +9128,7 @@ function drawCuttlefishTelemetryCard(
   ctx.fill();
 
   // Status badge
-  const isHot = ep.inBulletTime || ep.cloudAmp > 0.35;
+  const isHot = ep.inBulletTime || ep.cloudAmp > 0.35 || peakHold;
   const isAlert = ep.inkActive && ep.inkAge < 6;
   const badgeY = barY + 13;
   ctx.fillStyle = isAlert
@@ -9017,7 +9146,7 @@ function drawCuttlefishTelemetryCard(
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = isAlert ? '#f5f3ff' : isHot ? '#fef3c7' : '#cffafe';
-  ctx.font = '800 9.5px Nunito, sans-serif';
+  ctx.font = '800 9.2px Nunito, sans-serif';
   ctx.fillText(ep.phaseLabel.toUpperCase(), bx + boxW * 0.5, badgeY + 14);
 
   ctx.restore();
@@ -9041,39 +9170,163 @@ export function drawCuttlefishHypnosisEpisode(
   const t = Number.isFinite(time) && time > 0 ? time : storyT;
   const w = width;
   const h = height;
+  ep.sceneWidthPx = w;
+  ep.sceneHeightPx = h;
   const xa = Math.max(0, Math.min(1, xrayAlpha));
 
-  // 1. Temperate Upper Spencer Gulf Kelp Reef backdrop (14°C austral winter)
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#0f5c6e');
-  bg.addColorStop(0.32, '#09394d');
-  bg.addColorStop(0.72, '#051f30');
-  bg.addColorStop(1, '#03111c');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
+  const zoom = 1 + ep.bulletBlend * 0.13;
+  const zoomPivotX = w * 0.54;
+  const zoomPivotY = h * 0.68;
+  let shakeX = 0;
+  let shakeY = 0;
+  if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.42 && storyT <= 49.84) {
+    const kS = 1 - (storyT - 49.42) / 0.42;
+    shakeX = Math.sin((storyT - 49.42) * 90) * 3.5 * kS;
+    shakeY = Math.cos((storyT - 49.42) * 115) * 2.5 * kS;
+  }
 
-  // Sunlit caustic shafts
+  // 1. Temperate Upper Spencer Gulf 2–8 m Kelp Reef Stage (Air Band + Waves + Light Gradient)
+  const surfaceBaseY = Math.max(58, h * 0.12) - (zoom - 1) * h * 0.26;
+  const waveY = (x: number): number =>
+    surfaceBaseY +
+    Math.sin(x * 0.011 + t * 1.35) * 6.0 +
+    Math.sin(x * 0.024 - t * 0.95) * 3.0 +
+    Math.cos(x * 0.006 + t * 0.55) * 2.2;
+  const backWaveY = (x: number): number =>
+    surfaceBaseY -
+    4 +
+    Math.sin(x * 0.009 - t * 0.85 + 1.4) * 4.8 +
+    Math.cos(x * 0.02 + t * 0.65) * 2.2;
+
+  // Austral-winter sunlit air band
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, surfaceBaseY + 18);
+  skyGrad.addColorStop(0, '#4986b0');
+  skyGrad.addColorStop(0.42, '#82c1de');
+  skyGrad.addColorStop(0.78, '#cfeaf4');
+  skyGrad.addColorStop(1, '#efeede');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, w, surfaceBaseY + 28);
+
+  // Broad drifting atmospheric brightness swells hinting at sun & passing clouds
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
-  for (let i = 0; i < 7; i++) {
-    const bx = w * (0.08 + i * 0.14) + Math.sin(t * 0.45 + i * 1.7) * 26;
-    const bw = 55 + (i % 3) * 32;
-    const rayGrad = ctx.createLinearGradient(bx, 0, bx - 60, h * 0.85);
-    rayGrad.addColorStop(0, 'rgba(130, 238, 230, 0.14)');
-    rayGrad.addColorStop(0.6, 'rgba(56, 210, 220, 0.04)');
-    rayGrad.addColorStop(1, 'rgba(56, 210, 220, 0)');
-    ctx.fillStyle = rayGrad;
-    ctx.beginPath();
-    ctx.moveTo(bx - bw * 0.4, 0);
-    ctx.lineTo(bx + bw * 0.6, 0);
-    ctx.lineTo(bx + bw * 1.2 - 75, h * 0.88);
-    ctx.lineTo(bx - bw * 0.9 - 75, h * 0.88);
-    ctx.closePath();
-    ctx.fill();
+  for (let sIdx = 0; sIdx < 3; sIdx++) {
+    const sx = w * (0.2 + sIdx * 0.31) + Math.sin(t * 0.28 + sIdx * 2.1) * w * 0.09;
+    const rad = Math.max(w * 0.24, 210);
+    const ag = ctx.createRadialGradient(sx, surfaceBaseY * 0.55, 8, sx, surfaceBaseY * 0.55, rad);
+    const warmStrength = sIdx === 1 ? 0.24 : 0.15;
+    ag.addColorStop(0, sIdx === 1 ? `rgba(254, 243, 199, ${warmStrength})` : `rgba(224, 242, 254, ${warmStrength})`);
+    ag.addColorStop(1, 'rgba(224, 242, 254, 0)');
+    ctx.fillStyle = ag;
+    ctx.fillRect(0, 0, w, surfaceBaseY + 24);
   }
   ctx.restore();
 
-  // Distant reef ridge
+  // Secondary far-side wave swell behind main waterline
+  ctx.fillStyle = 'rgba(14, 120, 142, 0.56)';
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  for (let x = 0; x <= w + 24; x += 24) {
+    ctx.lineTo(x, backWaveY(x));
+  }
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Water column clipped cleanly beneath undulating wave surface
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  for (let x = 0; x <= w + 24; x += 24) {
+    ctx.lineTo(x, waveY(x));
+  }
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.clip();
+
+  const bg = ctx.createLinearGradient(0, surfaceBaseY - 10, 0, h);
+  bg.addColorStop(0, '#1696ab');
+  bg.addColorStop(0.28, '#0c566d');
+  bg.addColorStop(0.68, '#062b40');
+  bg.addColorStop(1, '#031522');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, surfaceBaseY - 20, w, h - surfaceBaseY + 20);
+
+  // Shimmering Snell's-window underside band directly beneath the waves
+  ctx.fillStyle = 'rgba(178, 244, 252, 0.20)';
+  ctx.beginPath();
+  for (let x = 0; x <= w + 24; x += 24) {
+    if (x === 0) ctx.moveTo(x, waveY(x));
+    else ctx.lineTo(x, waveY(x));
+  }
+  for (let x = w + 24; x >= 0; x -= 24) {
+    ctx.lineTo(x, waveY(x) + 17 + Math.sin(x * 0.018 - t * 1.6) * 5);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Varying-intensity light shafts anchored to the waves
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 9; i++) {
+    const bx = w * (0.04 + i * 0.115) + Math.sin(t * 0.55 + i * 1.6) * 22;
+    const wyTop = waveY(bx);
+    const bw = 42 + (i % 3) * 26;
+    const intensity = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.42 + i * 1.9));
+    const isWarm = i % 3 === 1;
+    const rayGrad = ctx.createLinearGradient(bx, wyTop, bx - 68, h * 0.88);
+    rayGrad.addColorStop(
+      0,
+      isWarm ? `rgba(254, 243, 199, ${0.22 * intensity})` : `rgba(154, 242, 244, ${0.24 * intensity})`
+    );
+    rayGrad.addColorStop(
+      0.55,
+      isWarm ? `rgba(253, 224, 71, ${0.06 * intensity})` : `rgba(56, 210, 220, ${0.08 * intensity})`
+    );
+    rayGrad.addColorStop(1, 'rgba(56, 210, 220, 0)');
+    ctx.fillStyle = rayGrad;
+    ctx.beginPath();
+    ctx.moveTo(bx - bw * 0.42, wyTop);
+    ctx.lineTo(bx + bw * 0.58, wyTop);
+    ctx.lineTo(bx + bw * 1.25 - 74, h * 0.88);
+    ctx.lineTo(bx - bw * 0.9 - 74, h * 0.88);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Subtle upper-water refraction shimmer streaks
+  for (let sIdx = 0; sIdx < 5; sIdx++) {
+    const bandY = surfaceBaseY + 26 + ((h * 0.54 - surfaceBaseY) * sIdx) / 4;
+    const drift = Math.sin(t * 0.65 + sIdx * 1.7);
+    const alpha = 0.045 + 0.035 * (0.5 + 0.5 * Math.cos(t * 0.9 + sIdx * 2.3));
+    ctx.strokeStyle =
+      sIdx % 2 === 0 ? `rgba(236, 253, 245, ${alpha})` : `rgba(125, 211, 252, ${alpha * 1.1})`;
+    ctx.lineWidth = 3.2 + (sIdx % 2) * 1.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const xStart = w * (0.04 + (sIdx % 2) * 0.06);
+    const xEnd = w * (0.86 - ((sIdx + 1) % 2) * 0.08);
+    for (let x = xStart; x <= xEnd; x += 28) {
+      const sy = bandY + Math.sin(x * 0.015 + t * (1.1 + sIdx * 0.14) + sIdx) * (5 + drift * 2.5);
+      if (x === xStart) ctx.moveTo(x, sy);
+      else ctx.lineTo(x, sy);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Crisp sunlit waterline meniscus highlight
+  ctx.strokeStyle = 'rgba(240, 253, 255, 0.78)';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let x = 0; x <= w + 24; x += 24) {
+    if (x === 0) ctx.moveTo(x, waveY(x));
+    else ctx.lineTo(x, waveY(x));
+  }
+  ctx.stroke();
+  ctx.restore(); // end underwater clip
+
+  // Distant reef ridge & subtle temperate reef fish silhouettes
   ctx.fillStyle = 'rgba(4, 22, 34, 0.72)';
   ctx.beginPath();
   ctx.moveTo(0, h * 0.74);
@@ -9084,7 +9337,30 @@ export function drawCuttlefishHypnosisEpisode(
   ctx.closePath();
   ctx.fill();
 
+  ctx.save();
+  for (const rf of CUTTLEFISH_REEF_FISH) {
+    const fx = (((rf.baseX + t * rf.speed) % 1.15) - 0.08) * w;
+    const fy = Math.max(surfaceBaseY + 26, rf.baseY * h + Math.sin(t * 1.4 + rf.ph) * 8);
+    ctx.fillStyle = 'rgba(110, 231, 224, 0.20)';
+    ctx.beginPath();
+    ctx.ellipse(fx, fy, 8.5, 4.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(fx - 7, fy);
+    ctx.lineTo(fx - 12.5, fy - 3.6);
+    ctx.lineTo(fx - 12.5, fy + 3.6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
   drawCuttlefishKelpLayer(ctx, w, h, t, true);
+
+  // Camera zoom + micro-shake wrapper for reef floor & actors
+  ctx.save();
+  ctx.translate(zoomPivotX + shakeX, zoomPivotY + shakeY);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-zoomPivotX, -zoomPivotY);
 
   // Sandy seafloor
   const sandGrad = ctx.createLinearGradient(0, h * 0.75, 0, h);
@@ -9093,11 +9369,11 @@ export function drawCuttlefishHypnosisEpisode(
   sandGrad.addColorStop(1, '#09151d');
   ctx.fillStyle = sandGrad;
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.77);
+  ctx.moveTo(-80, h * 0.77);
   ctx.quadraticCurveTo(w * 0.35, h * 0.81, w * 0.68, h * 0.785);
-  ctx.quadraticCurveTo(w * 0.86, h * 0.77, w, h * 0.8);
-  ctx.lineTo(w, h);
-  ctx.lineTo(0, h);
+  ctx.quadraticCurveTo(w * 0.86, h * 0.77, w + 80, h * 0.8);
+  ctx.lineTo(w + 80, h + 80);
+  ctx.lineTo(-80, h + 80);
   ctx.closePath();
   ctx.fill();
 
@@ -9110,11 +9386,11 @@ export function drawCuttlefishHypnosisEpisode(
   rockGrad.addColorStop(1, '#1d2426');
   ctx.fillStyle = rockGrad;
   ctx.beginPath();
-  ctx.moveTo(rx - w * 0.26, h);
-  ctx.lineTo(rx - w * 0.26, ry + 8);
+  ctx.moveTo(rx - w * 0.26 - 80, h + 80);
+  ctx.lineTo(rx - w * 0.26 - 80, ry + 8);
   ctx.quadraticCurveTo(rx - 95, ry - 42, rx + 15, ry - 34);
   ctx.quadraticCurveTo(rx + 115, ry - 26, rx + 155, ry + 18);
-  ctx.quadraticCurveTo(rx + 185, ry + 48, rx + 200, h);
+  ctx.quadraticCurveTo(rx + 185, ry + 48, rx + 200, h + 80);
   ctx.closePath();
   ctx.fill();
 
@@ -9127,11 +9403,13 @@ export function drawCuttlefishHypnosisEpisode(
     ctx.fill();
   }
 
-  // Drifting plankton motes
+  // Drifting plankton motes (clipped cleanly below water surface)
   ctx.save();
+  const motesTop = surfaceBaseY + 18;
+  const motesSpan = Math.max(40, h * 0.76 - motesTop);
   for (const m of CUTTLEFISH_MOTES) {
     const mx = ((m.x + t * m.sp) % 1) * w;
-    const my = m.y * h * 0.82 + Math.sin(t * 0.9 + m.ph) * 6;
+    const my = motesTop + m.y * motesSpan + Math.sin(t * 0.9 + m.ph) * 6;
     ctx.fillStyle = 'rgba(186, 240, 245, 0.22)';
     ctx.beginPath();
     ctx.arc(mx, my, m.r, 0, Math.PI * 2);
@@ -9288,9 +9566,11 @@ export function drawCuttlefishHypnosisEpisode(
   const toScreen = (lx: number, ly: number): { x: number; y: number } => {
     const cos = Math.cos(ep.pitchRad);
     const sin = Math.sin(ep.pitchRad);
+    const sx = cx + (lx * cos - ly * sin) * L;
+    const sy = cy + (lx * sin + ly * cos) * L;
     return {
-      x: cx + (lx * cos - ly * sin) * L,
-      y: cy + (lx * sin + ly * cos) * L,
+      x: zoomPivotX + (sx - zoomPivotX) * zoom + shakeX,
+      y: zoomPivotY + (sy - zoomPivotY) * zoom + shakeY,
     };
   };
 
@@ -9381,6 +9661,27 @@ export function drawCuttlefishHypnosisEpisode(
         ctx.strokeStyle = 'rgba(56, 232, 255, 0.48)';
         ctx.lineWidth = 2.0 * px;
         ctx.stroke();
+      } else if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.4 && storyT <= 49.85) {
+        // Dual translucent white-cyan motion-blur streak ribbons during 1.0x real-speed snap
+        const blurAlpha = 1 - Math.max(0, Math.min(1, (storyT - 49.4) / 0.45));
+        ctx.strokeStyle = `rgba(224, 249, 255, ${0.72 * blurAlpha})`;
+        ctx.lineWidth = 11.5 * px;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(56, 232, 255, ${0.48 * blurAlpha})`;
+        ctx.lineWidth = 17.5 * px;
+        ctx.stroke();
+      }
+
+      if (xa > 0.05) {
+        // Radiographic striated fast-twitch core fibers inside extended feeding tentacles
+        ctx.strokeStyle = `rgba(253, 224, 71, ${0.78 * xa})`;
+        ctx.lineWidth = 1.6 * px;
+        ctx.setLineDash([4 * px, 3 * px]);
+        ctx.beginPath();
+        ctx.moveTo(sxT, syT);
+        ctx.quadraticCurveTo(midX, midY, tx, ty);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
 
       ctx.fillStyle = '#fde6d2';
@@ -9649,6 +9950,29 @@ export function drawCuttlefishHypnosisEpisode(
 
   ctx.restore(); // end cuttlefish transform
 
+  // Beat 3a real-speed water-wake shockwave & sand-puff ripples around crab grab
+  if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.45 && storyT <= 51.4) {
+    const afterT = storyT - 49.45;
+    const afterU = Math.min(1, afterT / 1.95);
+    const wakeX = (ep.crabX > 0 ? ep.crabX : 0.655) * w;
+    const wakeY = ep.crabY * h;
+    ctx.save();
+    ctx.strokeStyle = `rgba(186, 244, 255, ${(1 - afterU) * 0.85})`;
+    ctx.lineWidth = 3.2 * (1 - afterU) + 0.8;
+    ctx.beginPath();
+    ctx.ellipse(wakeX, wakeY, 16 + afterU * 76, 10 + afterU * 44, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let r = 0; r < 8; r++) {
+      const ang = -Math.PI + (r / 7) * Math.PI * 1.6;
+      const dist = 12 + afterU * (38 + (r % 3) * 14);
+      ctx.fillStyle = `rgba(224, 247, 255, ${(1 - afterU) * 0.72})`;
+      ctx.beginPath();
+      ctx.arc(wakeX + Math.cos(ang) * dist, wakeY + Math.sin(ang) * dist * 0.65, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // 5. Spencer Gulf Bottlenose Dolphin Ambush (Ch 4)
   if (ep.dolphinActive) {
     const dxD = ep.dolphinX * w;
@@ -9699,10 +10023,12 @@ export function drawCuttlefishHypnosisEpisode(
     ctx.restore();
   }
 
+  ctx.restore(); // end camera zoom + micro-shake wrapper
+
   // Foreground kelp silhouettes
   drawCuttlefishKelpLayer(ctx, w, h, t, false);
 
-  // Layer 5: Museum-diagram X-Ray Organ Pills (rightMargin = 166 px clears Tier 4 card)
+  // Layer 5: Museum-diagram X-Ray Organ Pills (rightMargin = 174 px clears 148 px Tier 4 card)
   if (xa > 0.08) {
     const pills: XrayOrganPillInput[] = [
       {
@@ -9736,12 +10062,87 @@ export function drawCuttlefishHypnosisEpisode(
         text: ep.inkSacFill < 0.5 ? 'Ink Sac • Decoy Fired!' : 'Ink Sac • Pseudomorph Ready',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { rightMargin: 166 });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { rightMargin: 174 });
   }
 
-  // Tier 3 Transient Kinetic Story-Beat Badges
-  if (ep.inBulletTime) {
-    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, 108, '0.18× BULLET-TIME • 25 ms STRIKE', '#fbbf24', w, h);
+  // Subtle dark slow-mo vignette during Beat 3c 50x Slow-Mo Replay
+  if (ep.replayActive && ep.bulletBlend > 0.02) {
+    ctx.save();
+    const vg = ctx.createRadialGradient(
+      w * 0.48,
+      h * 0.55,
+      Math.min(w, h) * 0.25,
+      w * 0.48,
+      h * 0.55,
+      Math.max(w, h) * 0.72
+    );
+    vg.addColorStop(0, 'rgba(3, 14, 28, 0)');
+    vg.addColorStop(1, `rgba(2, 10, 22, ${0.38 * ep.bulletBlend})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  // Translucent cyan Rewind flash during Beat 3b
+  if (ep.rewindFlash > 0.01) {
+    ctx.fillStyle = `rgba(214, 244, 255, ${ep.rewindFlash * 0.24})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
+  const replayCenterX = Math.min(w * 0.48, w - 174 - 140);
+  if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
+    ctx.save();
+    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+    const label = '↺  REWINDING 25 ms STRIKE…';
+    const pillW = Math.max(210, ctx.measureText(label).width + 28);
+    const pillH = 26;
+    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+    const pillY = 94;
+    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+    ctx.lineWidth = 1.4;
+    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#cffafe';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+    ctx.restore();
+  } else if (ep.replayActive) {
+    ctx.save();
+    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+    const label = `↺  SLOW-MO REPLAY • 50× SLOWER  (${ep.strikeMs.toFixed(1)} ms)`;
+    const pillW = Math.max(270, ctx.measureText(label).width + 38);
+    const pillH = 28;
+    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
+    const pillY = 94;
+    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
+    ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
+    ctx.lineWidth = 1.4;
+    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    const pulse = 0.55 + 0.45 * Math.sin(t * 5.2);
+    ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef3c7';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
+    ctx.restore();
+  }
+
+  // Tier 3 Transient Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
+  if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.6 && storyT < 52.1) {
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 108, '1.0× REAL SPEED • 25 ms STRIKE!', '#38e8ff', w, h);
+  } else if (ep.replayActive && ep.strikeU >= 0.22 && ep.strikeU <= 0.52) {
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 138, 'SUCKER-PAD LOCK • 25 ms', '#fbbf24', w, h);
   } else if (ep.crabFrozen > 0.8 && storyT >= 34 && storyT < 44 && ep.crabX >= 0) {
     drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, ep.crabY * h - 54, 'CRAB HYPNOTIZED', '#38e8ff', w, h);
   } else if (ep.inkActive && ep.inkAge < 4.2) {

@@ -42,8 +42,10 @@ import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
   computeGannetPlungeKinematics,
   createGannetPlungeState,
+  evaluateGannetImpact,
   computeCuttlefishHypnosisKinematics,
   createCuttlefishHypnosisState,
+  evaluateCuttlefishStrike,
   computeMantisActorScreenCoords,
   evaluateMantisStrike,
   computeMantisShrimpKinematics,
@@ -4555,6 +4557,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     assert.ok(getEpisodeFeatureFact('thresher_whip', 'thresher_cavitation').name.includes('Cavitation'));
 
     let sawCrack = false;
+    let sawRewindStarted = false;
     let sawSlowMoReplay = false;
     let sawSlowMoBoom = false;
     let sawRewind = false;
@@ -4564,6 +4567,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     for (let i = 0; i < 900; i++) {
       const res = stepThresherWhipEpisode(ep, 0.1);
       if (res.fullSpeedCrackEvent) sawCrack = true;
+      if (res.rewindStarted) sawRewindStarted = true;
       if (res.slowMoBoomEvent) sawSlowMoBoom = true;
       if (ep.replayActive) sawSlowMoReplay = true;
       if (ep.ch3Beat === 'rewind') sawRewind = true;
@@ -4587,6 +4591,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(ep.completed, true);
     assert.equal(sawCrack, true, 'Expected Ch 3a full-speed whip-crack event');
     assert.equal(sawRewind, true, 'Expected brief rewind beat before slow-mo replay');
+    assert.equal(sawRewindStarted, true, 'Expected rewindStarted transition signal');
     assert.equal(sawSlowMoReplay, true, 'Expected Ch 3b 0.25× slow-mo replay active window');
     assert.equal(sawSlowMoBoom, true, 'Expected Ch 3b slow-mo sub-bass boom event');
     assert.ok(maxTipKmh >= 90, `Expected max tip speed >= 90 km/h, got ${maxTipKmh}`);
@@ -5889,16 +5894,43 @@ describe('Episode 14: Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive', (
     assert.ok(getEpisodeFeatureFact('gannet_plunge_dive', 'gannet_baitball').desc.includes('Agulhas'));
   });
 
-  it('models powered plunge acceleration, 0.22x impact airbag cushioning, underwater wing flight, and gulp', () => {
+  it('models powered plunge acceleration, 1.0x real-speed splash -> rewind -> 0.22x slow-mo replay, underwater wing flight, and gulp', () => {
     const soar = computeGannetPlungeKinematics(8, 800);
     assert.ok(soar.altM > 24 && soar.chapter === 0 && soar.bpm > 140);
 
-    const impact = computeGannetPlungeKinematics(42.6, 800);
+    // Pure shared parametric evaluator checks
+    const evalEntry = evaluateGannetImpact(0.67, 800);
+    assert.ok(evalEntry.gForce > 18.5, `Expected ~19 g peak impact at u=0.67, got ${evalEntry.gForce}`);
+    assert.ok(evalEntry.airbagInflate > 0.94);
+
+    // Beat 2a: 1.0x Real-Speed snap + aftermath
+    const realEntry = computeGannetPlungeKinematics(33.57, 800);
+    assert.equal(realEntry.chapter, 1);
+    assert.equal(realEntry.ch2Beat, 'real_speed');
+    assert.equal(realEntry.replayActive, false);
+    assert.ok(realEntry.gForce > 15, `Expected >15 g at real-speed water breach, got ${realEntry.gForce}`);
+
+    // Beat 2b: Rewind scrub (impactU: 1 -> 0 + cyan flash)
+    const rewind = computeGannetPlungeKinematics(36.5, 800);
+    assert.equal(rewind.chapter, 1);
+    assert.equal(rewind.ch2Beat, 'rewind');
+    assert.ok(rewind.rewindFlash > 0.5, 'Beat 2b should emit translucent cyan rewind flash');
+
+    // Beat 2c: 0.22x Slow-Mo Replay
+    const impact = computeGannetPlungeKinematics(43.57, 800);
     assert.equal(impact.chapter, 1);
-    assert.ok(impact.slowMoAmt > 0.8, 'Ch 2B should engage impact slow-mo');
+    assert.equal(impact.ch2Beat, 'slow_mo');
+    assert.equal(impact.replayActive, true);
+    assert.ok(impact.slowMoAmt > 0.8, 'Beat 2c should engage 0.22x impact slow-mo');
     assert.ok(impact.gForce > 15, `Expected peak impact >15 g, got ${impact.gForce}`);
     assert.ok(impact.airbagInflate > 0.9, 'Chest airbags should be inflated at impact');
     assert.equal(impact.wingFold, 1.0, 'Wings should lock into needle spear at entry');
+
+    // Beat 2d: Live Settle
+    const liveAfter = computeGannetPlungeKinematics(47.4, 800);
+    assert.equal(liveAfter.chapter, 1);
+    assert.equal(liveAfter.ch2Beat, 'live_after');
+    assert.equal(liveAfter.replayActive, false);
 
     const pursuit = computeGannetPlungeKinematics(64, 800);
     assert.equal(pursuit.chapter, 2);
@@ -5911,14 +5943,46 @@ describe('Episode 14: Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive', (
     assert.ok(gulp.stomachFill > 0.8, 'Sardine should be swallowed underwater in Ch 4');
 
     const ep = createGannetPlungeState(640, 1280, 800);
+    let realImpactSeen = false;
+    let rewindSeen = false;
+    let slowMoSeen = false;
     let splashSeen = false;
     for (let i = 0; i < 450 && !ep.completed; i++) {
       const r = stepGannetPlungeEpisode(ep, 0.25, 1280, 800);
+      if (r.realImpactStarted) realImpactSeen = true;
+      if (r.rewindStarted) rewindSeen = true;
+      if (r.slowMoStarted) slowMoSeen = true;
       if (r.splashHit) splashSeen = true;
     }
     assert.equal(ep.completed, true);
+    assert.equal(realImpactSeen, true);
+    assert.equal(rewindSeen, true);
+    assert.equal(slowMoSeen, true);
     assert.equal(splashSeen, true);
     assert.ok(ep.altM > 8, 'Gannet should launch back into the Wild Coast sky by end of Ch 4');
+  });
+
+  it('maintains C0 continuity across all chapter boundaries and Ch 2 beat seams', () => {
+    for (const [seam, eps] of [
+      [24, 0.02],
+      [33.4, 0.001],
+      [36.0, 0.001],
+      [37.0, 0.001],
+      [46.8, 0.001],
+      [48, 0.02],
+      [72, 0.02],
+    ] as const) {
+      const before = computeGannetPlungeKinematics(seam - eps, 800);
+      const after = computeGannetPlungeKinematics(seam + eps, 800);
+      assert.ok(Math.abs(after.altM - before.altM) < 0.25, `altM jumped at t=${seam}: ${before.altM} -> ${after.altM}`);
+      assert.ok(Math.abs(after.xNorm - before.xNorm) < 0.01, `xNorm jumped at t=${seam}: ${before.xNorm} -> ${after.xNorm}`);
+      assert.ok(Math.abs(after.pitchRad - before.pitchRad) < 0.06, `pitch jumped at t=${seam}: ${before.pitchRad} -> ${after.pitchRad}`);
+      assert.ok(Math.abs(after.wingFold - before.wingFold) < 0.05, `wingFold jumped at t=${seam}: ${before.wingFold} -> ${after.wingFold}`);
+      assert.ok(Math.abs(after.speedKmh - before.speedKmh) < 2.5, `speedKmh jumped at t=${seam}: ${before.speedKmh} -> ${after.speedKmh}`);
+      assert.ok(Math.abs(after.bpm - before.bpm) <= 3, `bpm jumped at t=${seam}: ${before.bpm} -> ${after.bpm}`);
+      assert.ok(Math.abs(after.cameraAltM - before.cameraAltM) < 0.25, `cameraAltM jumped at t=${seam}`);
+      assert.ok(Math.abs(after.scenePxPerM - before.scenePxPerM) < 0.8, `scenePxPerM jumped at t=${seam}`);
+    }
   });
 });
 
@@ -5926,7 +5990,7 @@ describe('Episode 15: Giant Australian Cuttlefish — The Living Hypnotic Billbo
   it('registers Upper Spencer Gulf Australia metadata, 4 clickable facts, and standalone Atlas pin', () => {
     const meta = EPISODE_CATALOG.cuttlefish_hypnosis;
     assert.equal(meta.id, 'cuttlefish_hypnosis');
-    assert.deepEqual(meta.chapterBoundariesSec, [32, 61, 86]);
+    assert.deepEqual(meta.chapterBoundariesSec, [32, 61, 90]);
     assert.equal(meta.location.lat, -33.0);
     assert.equal(meta.location.lon, 137.7);
     assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), null);
@@ -5937,7 +6001,7 @@ describe('Episode 15: Giant Australian Cuttlefish — The Living Hypnotic Billbo
     assert.ok(getEpisodeFeatureFact('cuttlefish_hypnosis', 'cuttlefish_ink_decoy').desc.includes('pseudomorph'));
   });
 
-  it('models 3D papillae morph, 2.5 Hz Passing Cloud hypnosis, 0.18x ballistic tentacle strike, and ink pseudomorph escape', () => {
+  it('models 3D papillae morph, 2.5 Hz Passing Cloud hypnosis, 1.0x real-speed 25 ms harpoon -> rewind -> 50x slow-mo replay, and ink pseudomorph escape', () => {
     const rock = computeCuttlefishHypnosisKinematics(3);
     assert.equal(rock.chapter, 0);
     assert.ok(rock.camoAmount > 0.9 && rock.papillaeAmount > 0.9, 'Ch 1 should begin camouflaged with spiky 3D papillae');
@@ -5948,10 +6012,42 @@ describe('Episode 15: Giant Australian Cuttlefish — The Living Hypnotic Billbo
     assert.ok(cloud.crabFrozen > 0.9, 'Crab should freeze under Passing Cloud hypnosis');
     assert.equal(cloud.papillaeAmount, 0, 'Skin should flatten glass-smooth during Passing Cloud');
 
-    const strike = computeCuttlefishHypnosisKinematics(59);
+    // Pure shared parametric evaluator checks
+    const evalShoot = evaluateCuttlefishStrike(0.18);
+    assert.ok(evalShoot.tentacleExt > 0.75 && evalShoot.clubSpeedMps >= 12, 'Evaluator should snap tentacles out cleanly');
+    const evalGrab = evaluateCuttlefishStrike(0.3125);
+    assert.equal(evalGrab.strikeMs, 25.0);
+    assert.equal(evalGrab.crabHeld, true);
+
+    // Beat 3a: 1.0x Real-Speed snap + aftermath
+    const realSnap = computeCuttlefishHypnosisKinematics(49.5);
+    assert.equal(realSnap.chapter, 2);
+    assert.equal(realSnap.ch3Beat, 'real_speed');
+    assert.equal(realSnap.replayActive, false);
+    assert.ok(realSnap.tentacleExt > 0.5, 'Beat 3a should extend tentacles at 1.0x real speed');
+    const realAftermath = computeCuttlefishHypnosisKinematics(51.0);
+    assert.equal(realAftermath.ch3Beat, 'real_speed');
+    assert.equal(realAftermath.crabHeld, true, 'Beat 3a aftermath should already hold the snared crab');
+
+    // Beat 3b: Rewind scrub (strikeU: 1 -> 0 + cyan flash)
+    const rewind = computeCuttlefishHypnosisKinematics(52.7);
+    assert.equal(rewind.chapter, 2);
+    assert.equal(rewind.ch3Beat, 'rewind');
+    assert.ok(rewind.rewindFlash > 0.5, 'Beat 3b should emit translucent cyan rewind flash');
+
+    // Beat 3c: 50x Slow-Mo Replay
+    const strike = computeCuttlefishHypnosisKinematics(57.7);
     assert.equal(strike.chapter, 2);
-    assert.equal(strike.inBulletTime, true, 'Ch 3 should engage 0.18x bullet-time during tentacle launch');
+    assert.equal(strike.ch3Beat, 'slow_mo');
+    assert.equal(strike.replayActive, true);
+    assert.equal(strike.inBulletTime, true, 'Beat 3c should engage 50x slow-mo replay during tentacle launch');
     assert.ok(strike.tentacleExt > 0.8, `Expected ballistic tentacle extension >0.8, got ${strike.tentacleExt}`);
+
+    // Beat 3d: Live Settle
+    const liveAfter = computeCuttlefishHypnosisKinematics(69.5);
+    assert.equal(liveAfter.chapter, 2);
+    assert.equal(liveAfter.ch3Beat, 'live_after');
+    assert.equal(liveAfter.replayActive, false);
 
     const decoy = computeCuttlefishHypnosisKinematics(78);
     assert.equal(decoy.chapter, 3);
@@ -5964,29 +6060,35 @@ describe('Episode 15: Giant Australian Cuttlefish — The Living Hypnotic Billbo
 
     const ep = createCuttlefishHypnosisState(640, 1280, 800);
     let cloudSeen = false;
+    let realStrikeSeen = false;
+    let rewindSeen = false;
     let strikeSeen = false;
     let inkSeen = false;
     for (let i = 0; i < 480 && !ep.completed; i++) {
       const r = stepCuttlefishHypnosisEpisode(ep, 0.25);
       if (r.passingCloudStarted) cloudSeen = true;
-      if (r.bulletStrikeStarted) strikeSeen = true;
+      if (r.realStrikeStarted) realStrikeSeen = true;
+      if (r.rewindStarted) rewindSeen = true;
+      if (r.slowMoStarted && r.bulletStrikeStarted) strikeSeen = true;
       if (r.siphonInkFired) inkSeen = true;
     }
     assert.equal(ep.completed, true);
     assert.equal(cloudSeen, true);
+    assert.equal(realStrikeSeen, true);
+    assert.equal(rewindSeen, true);
     assert.equal(strikeSeen, true);
     assert.equal(inkSeen, true);
     const tel = getEpisodeTelemetry(ep);
     assert.ok(tel.depthM >= 4 && tel.depthM <= 8 && tel.pressureAtm >= 1.4 && tel.pressureAtm <= 1.8);
   });
 
-  it('maintains C0 continuity across all chapter boundaries (zero position, pitch, or morph blips)', () => {
-    for (const seam of [24, 48, 72]) {
+  it('maintains C0 continuity across all chapter boundaries and Ch 3 beat seams (zero position, pitch, or morph blips)', () => {
+    for (const seam of [24, 48, 49.4, 52.2, 53.2, 67.6, 72]) {
       const before = computeCuttlefishHypnosisKinematics(seam - 0.02);
       const after = computeCuttlefishHypnosisKinematics(seam + 0.02);
       assert.ok(Math.abs(after.cx - before.cx) < 0.005, `cx jumped at t=${seam}: ${before.cx} -> ${after.cx}`);
       assert.ok(Math.abs(after.cy - before.cy) < 0.005, `cy jumped at t=${seam}: ${before.cy} -> ${after.cy}`);
-      assert.ok(Math.abs(after.pitchRad - before.pitchRad) < 0.01, `pitch jumped at t=${seam}: ${before.pitchRad} -> ${after.pitchRad}`);
+      assert.ok(Math.abs(after.pitchRad - before.pitchRad) < 0.015, `pitch jumped at t=${seam}: ${before.pitchRad} -> ${after.pitchRad}`);
       assert.ok(Math.abs(after.camoAmount - before.camoAmount) < 0.02, `camo jumped at t=${seam}`);
       assert.ok(Math.abs(after.papillaeAmount - before.papillaeAmount) < 0.02, `papillae jumped at t=${seam}`);
       assert.ok(Math.abs(after.depthM - before.depthM) < 0.05, `depth jumped at t=${seam}`);

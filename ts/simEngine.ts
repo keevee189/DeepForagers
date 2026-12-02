@@ -205,9 +205,15 @@ export type SimSoundId =
   | 'swordfish_slash'
   | 'swordfish_gulp'
   | 'gannet_plunge_rush'
+  | 'gannet_real_splash'
+  | 'gannet_rewind'
+  | 'gannet_slowmo_boom'
   | 'gannet_splash_impact'
   | 'gannet_underwater_flight'
   | 'cuttlefish_passing_cloud'
+  | 'cuttlefish_real_snap'
+  | 'cuttlefish_rewind'
+  | 'cuttlefish_slowmo_pulse'
   | 'cuttlefish_harpoon_snap'
   | 'cuttlefish_siphon_jet'
   | 'mantis_saddle_creak'
@@ -1522,9 +1528,9 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'gannet_plunge_dive', chapter: 0, minElapsedSec: 1.5, featureKey: 'gannet_cold_corridor', badgeText: 'Cold Coastal Corridor • 17°C', accent: '#38bdf8', radiusPx: 110 },
   { episode: 'gannet_plunge_dive', chapter: 0, minElapsedSec: 8.5, featureKey: 'gannet_dolphin_herd', badgeText: 'Dolphins Herd the Baitball', accent: '#7dd3fc', radiusPx: 100 },
   { episode: 'gannet_plunge_dive', chapter: 0, minElapsedSec: 16.0, featureKey: 'gannet_binocular_lock', badgeText: '30 m Binocular Target Lock', accent: '#fbbf24', radiusPx: 72 },
-  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 27.5, featureKey: 'gannet_m_tuck', badgeText: 'M-Shape Mid-Air Steering', accent: '#38e8ff', radiusPx: 74 },
-  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 34.5, featureKey: 'gannet_airbag_inflate', badgeText: 'Chest Airbags Inflating!', xrayOffBadgeText: 'Chest Airbags • Press X', accent: '#fde047', radiusPx: 66 },
-  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 41.2, featureKey: 'gannet_spear_entry', badgeText: '98 km/h Impact • Sealed Nostrils', accent: '#a5f3fc', radiusPx: 68 },
+  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 27.0, featureKey: 'gannet_m_tuck', badgeText: 'M-Shape Mid-Air Steering', accent: '#38e8ff', radiusPx: 74 },
+  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 38.2, featureKey: 'gannet_airbag_inflate', badgeText: 'Chest Airbags Inflating!', xrayOffBadgeText: 'Chest Airbags • Press X', accent: '#fde047', radiusPx: 66 },
+  { episode: 'gannet_plunge_dive', chapter: 1, minElapsedSec: 42.4, featureKey: 'gannet_spear_entry', badgeText: 'Replay: 98 km/h • 19 g Airbags', accent: '#a5f3fc', radiusPx: 68 },
   { episode: 'gannet_plunge_dive', chapter: 2, minElapsedSec: 49.5, featureKey: 'gannet_bubble_cone', badgeText: 'Trailing Air-Cavity Cone', accent: '#bae6fd', radiusPx: 92 },
   { episode: 'gannet_plunge_dive', chapter: 2, minElapsedSec: 55.0, featureKey: 'gannet_squadron_rain', badgeText: 'Squadron Plunge Rain!', accent: '#38bdf8', radiusPx: 96 },
   { episode: 'gannet_plunge_dive', chapter: 2, minElapsedSec: 62.0, featureKey: 'gannet_underwater_flight', badgeText: 'Wings Become Flippers', accent: '#fbbf24', radiusPx: 78 },
@@ -1538,9 +1544,9 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'cuttlefish_hypnosis', chapter: 1, minElapsedSec: 27.5, featureKey: 'cuttlefish_skirt_fin', badgeText: 'Undulating Ribbon-Skirt Hover', accent: '#7dd3fc', radiusPx: 84 },
   { episode: 'cuttlefish_hypnosis', chapter: 1, minElapsedSec: 34.0, featureKey: 'cuttlefish_passing_cloud', badgeText: '2.5 Hz Passing Cloud Strobe', accent: '#34d399', radiusPx: 88 },
   { episode: 'cuttlefish_hypnosis', chapter: 1, minElapsedSec: 41.0, featureKey: 'cuttlefish_neural_skin', badgeText: 'Brain-to-Skin Nerve Waves!', xrayOffBadgeText: 'Neural Skin • Press X', accent: '#fde047', radiusPx: 78 },
-  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 50.0, featureKey: 'cuttlefish_arm_crown', badgeText: '8-Arm Crown Flares Open', accent: '#fb923c', radiusPx: 72 },
-  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 56.5, featureKey: 'cuttlefish_bullet_harpoon', badgeText: '25 ms Ballistic Tentacles!', accent: '#fbbf24', radiusPx: 92 },
-  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 65.5, featureKey: 'cuttlefish_cuttlebone_trim', badgeText: 'Cuttlebone Neutral Trim', xrayOffBadgeText: 'Cuttlebone • Press X', accent: '#e2f4ff', radiusPx: 76 },
+  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 48.3, featureKey: 'cuttlefish_arm_crown', badgeText: '8-Arm Crown Flares Open', accent: '#fb923c', radiusPx: 72 },
+  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 55.2, featureKey: 'cuttlefish_bullet_harpoon', badgeText: 'Replay: 25 ms Ballistic Tentacles!', accent: '#fbbf24', radiusPx: 92 },
+  { episode: 'cuttlefish_hypnosis', chapter: 2, minElapsedSec: 63.0, featureKey: 'cuttlefish_cuttlebone_trim', badgeText: 'Cuttlebone Neutral Trim', xrayOffBadgeText: 'Cuttlebone • Press X', accent: '#e2f4ff', radiusPx: 76 },
   { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 73.5, featureKey: 'cuttlefish_dolphin_ambush', badgeText: 'Bottlenose Dolphin Ambush!', accent: '#94a3b8', radiusPx: 98 },
   { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 77.2, featureKey: 'cuttlefish_ink_pseudomorph', badgeText: 'Sculpted Ink Decoy & Jet!', accent: '#a78bfa', radiusPx: 88 },
   { episode: 'cuttlefish_hypnosis', chapter: 3, minElapsedSec: 86.2, featureKey: 'cuttlefish_instant_vanish', badgeText: 'Vanished Into Rock (< 1 s)', accent: '#34d399', radiusPx: 78 },
@@ -1972,6 +1978,9 @@ function updateEpisode(
       emitSparkles(s, pxPerMeter, ep.cavitationCenterX, ep.cavitationCenterDepthM, '#ecfeff', 22, rng);
       addPopup(s, ep.cavitationCenterX, ep.cavitationCenterDepthM - 5, '94 km/h WHIP-CRACK! ⚡🫧', '#38e8ff');
     }
+    if (res.rewindStarted) {
+      clearActiveSpotlight(s, runtime, events, false);
+    }
     if (res.slowMoBoomEvent) {
       events.push({ kind: 'sound', sound: 'thresher_slowmo_boom' });
       emitSparkles(s, pxPerMeter, ep.cavitationCenterX, ep.cavitationCenterDepthM, '#f5b942', 18, rng);
@@ -2382,10 +2391,15 @@ function updateEpisode(
 
     const birdWorldDepth = gannetAltToWorldDepth(ep.altM, ep.cameraAltM, pxPerMeter, ep.scenePxPerM);
     if (res.plungeStarted) events.push({ kind: 'sound', sound: 'gannet_plunge_rush' });
+    if (res.realImpactStarted) events.push({ kind: 'sound', sound: 'gannet_real_splash' });
+    if (res.rewindStarted) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'sound', sound: 'gannet_rewind' });
+    }
     if (res.slowMoStarted) events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
     if (res.splashHit) {
-      events.push({ kind: 'sound', sound: 'gannet_splash_impact' });
-      addPopup(s, ep.anchorX + ep.birdOffsetX, birdWorldDepth - 18, '98 KM/H SPEAR ENTRY! 🛡️', '#fde047');
+      events.push({ kind: 'sound', sound: 'gannet_slowmo_boom' });
+      addPopup(s, ep.anchorX + ep.birdOffsetX, birdWorldDepth - 18, '19 G IMPACT • AIRBAGS CUSHION! 🛡️', '#fde047');
     }
     if (res.underwaterFlightStarted) events.push({ kind: 'sound', sound: 'gannet_underwater_flight' });
     if (res.gulpStarted) events.push({ kind: 'sound', sound: 'swordfish_gulp' });
@@ -2415,9 +2429,14 @@ function updateEpisode(
     w.swimFreq = 1.6;
 
     if (res.passingCloudStarted) events.push({ kind: 'sound', sound: 'cuttlefish_passing_cloud' });
-    if (res.bulletStrikeStarted) {
+    if (res.realStrikeStarted) events.push({ kind: 'sound', sound: 'cuttlefish_real_snap' });
+    if (res.rewindStarted) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'sound', sound: 'cuttlefish_rewind' });
+    }
+    if (res.slowMoStarted) {
       events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
-      events.push({ kind: 'sound', sound: 'cuttlefish_harpoon_snap' });
+      events.push({ kind: 'sound', sound: 'cuttlefish_slowmo_pulse' });
     }
     if (res.siphonInkFired) events.push({ kind: 'sound', sound: 'cuttlefish_siphon_jet' });
 
