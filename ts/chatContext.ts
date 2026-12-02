@@ -143,6 +143,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'gannet_plunge_dive',
   'cuttlefish_hypnosis',
   'mantis_shrimp_strike',
+  'manta_ricochet',
 ]);
 
 /**
@@ -221,7 +222,9 @@ export function buildSystemInstruction(
                                 ? 'Giant Australian Cuttlefish — The Living Hypnotic Billboard'
                                 : snapshot.episodeKind === 'mantis_shrimp_strike'
                                   ? 'Peacock Mantis Shrimp — The Crossbow Cavitation Boxer'
-                                  : 'Black Smokers & Yeti Crabs';
+                                  : snapshot.episodeKind === 'manta_ricochet'
+                                    ? 'Reef Manta Ray — The Ricochet Cyclone'
+                                    : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -623,7 +626,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'manta_cephalic_lobes') {
+    return [
+      'Why do manta rays roll up their front “devil horns” when cruising?',
+      'How do unfurled cephalic lobes funnel plankton into the mouth?',
+      'Are manta ray cephalic lobes actually modified pectoral fins?',
+    ];
+  }
+
+  if (snapshot.entityId === 'manta_ricochet_lobes') {
+    return [
+      'How does ricochet filtration catch plankton smaller than the filter gaps?',
+      'Why would a normal fine-mesh sieve suffocate a ram-ventilating manta?',
+      'What do the tiny micro-vortices between gill filter lobes actually do?',
+    ];
+  }
+
+  if (snapshot.entityId === 'manta_pectoral_wings') {
+    return [
+      'How does a 4.2-meter manta ray do tight barrel-roll backflips?',
+      'Why is a manta’s skeleton made of calcified cartilage instead of bone?',
+      'How do mantas save energy by drafting in nose-to-tail chains?',
+    ];
+  }
+
+  if (snapshot.entityId === 'manta_plankton_bloom') {
+    return [
+      'Why does Hanifaru Bay trap so much plankton during spring tides?',
+      'Do manta cyclones really create a whirlpool, or do they corral trapped prey?',
+      'Why are Maldives cyclone feeders Reef Mantas instead of Giant Oceanic Mantas?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'manta_ricochet') {
+      return [
+        'How does a manta ray’s ricochet filter catch plankton without ever clogging?',
+        'Why do Reef Mantas do vertical barrel-rolls and form cyclones in Hanifaru Bay?',
+        'How does a manta breathe and eat continuously through its 5 gill slits?',
+      ];
+    }
     if (snapshot.episodeKind === 'mantis_shrimp_strike') {
       return [
         'How does a mantis shrimp punch fast enough to flash with light?',

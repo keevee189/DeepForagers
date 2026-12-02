@@ -58,6 +58,7 @@ import {
   createGannetPlungeState,
   createCuttlefishHypnosisState,
   createMantisShrimpState,
+  createMantaRicochetState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -74,6 +75,7 @@ import {
   stepGannetPlungeEpisode,
   stepCuttlefishHypnosisEpisode,
   stepMantisShrimpEpisode,
+  stepMantaRicochetEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -221,7 +223,11 @@ export type SimSoundId =
   | 'mantis_rewind'
   | 'mantis_hit1_thwack'
   | 'mantis_hit2_cavitation'
-  | 'mantis_meral_flare';
+  | 'mantis_meral_flare'
+  | 'manta_lobe_unfurl'
+  | 'manta_barrel_whoosh'
+  | 'manta_ricochet_shimmer'
+  | 'manta_cyclone_swell';
 
 export type SimEvent =
   | {
@@ -1019,6 +1025,23 @@ export function createEpisodeTripState(
         bpm: 86,
       });
       break;
+    case 'manta_ricochet':
+      seafloorDepth = null;
+      targetDepth = 8;
+      episode = createMantaRicochetState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [2, 18];
+      cameraDepth = 8;
+      sonarLabel = 'Lunar Tidal Plankton Trap';
+      hero = makeHero({
+        x: -360,
+        depth: 8,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.4,
+        lungVolume: 0.95,
+        oxygen: 98,
+        bpm: 34,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1563,6 +1586,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'mantis_shrimp_strike', chapter: 3, minElapsedSec: 73.5, featureKey: 'mantis_bouligand_survives', badgeText: 'Spiral Armor: Zero Fractures!', xrayOffBadgeText: 'Spiral Armor • Press X', accent: '#e2f4ff', radiusPx: 74 },
   { episode: 'mantis_shrimp_strike', chapter: 3, minElapsedSec: 79.0, featureKey: 'mantis_burrow_feast', badgeText: 'Dorsal Heart & Blue Hemocyanin', xrayOffBadgeText: 'Heart & Blood • Press X', accent: '#ff5c7c', radiusPx: 76 },
   { episode: 'mantis_shrimp_strike', chapter: 3, minElapsedSec: 84.5, featureKey: 'mantis_meral_display', badgeText: 'Polarized Meral Threat Display!', accent: '#34d399', radiusPx: 92 },
+  // 17. Reef Manta Ray — The Ricochet Cyclone (12)
+  { episode: 'manta_ricochet', chapter: 0, minElapsedSec: 1.5, featureKey: 'manta_hanifaru_bay', badgeText: 'Hanifaru Bay • 8 m, 28°C', accent: '#38e8ff', radiusPx: 105 },
+  { episode: 'manta_ricochet', chapter: 0, minElapsedSec: 8.5, featureKey: 'manta_tidal_culdesac', badgeText: 'Spring-Tide Plankton Trap', accent: '#ffd166', radiusPx: 92 },
+  { episode: 'manta_ricochet', chapter: 0, minElapsedSec: 15.5, featureKey: 'manta_lobe_unfurl', badgeText: 'Cephalic Lobes Unfurl!', accent: '#38e8ff', radiusPx: 74 },
+  { episode: 'manta_ricochet', chapter: 1, minElapsedSec: 26.5, featureKey: 'manta_barrel_roll', badgeText: '360° Barrel-Roll Somersaults', accent: '#ffd166', radiusPx: 92 },
+  { episode: 'manta_ricochet', chapter: 1, minElapsedSec: 34.0, featureKey: 'manta_ram_ventilation', badgeText: '5 Ventral Gill Slits • Ram Flow', accent: '#38bdf8', radiusPx: 76 },
+  { episode: 'manta_ricochet', chapter: 1, minElapsedSec: 41.5, featureKey: 'manta_wing_radials', badgeText: 'Cartilaginous Wing Radials', xrayOffBadgeText: 'Cartilage Wings • Press X', accent: '#e2f4ff', radiusPx: 82 },
+  { episode: 'manta_ricochet', chapter: 2, minElapsedSec: 50.5, featureKey: 'manta_ricochet_physics', badgeText: 'Pinball Ricochet Filtration!', xrayOffBadgeText: 'Ricochet Filter • Press X', accent: '#ffd166', radiusPx: 86 },
+  { episode: 'manta_ricochet', chapter: 2, minElapsedSec: 57.5, featureKey: 'manta_micro_vortices', badgeText: 'Inter-Lobe Micro-Vortices', accent: '#38e8ff', radiusPx: 78 },
+  { episode: 'manta_ricochet', chapter: 2, minElapsedSec: 64.0, featureKey: 'manta_zero_clog', badgeText: '0.0% Clog • Catches 0.2 mm Prey!', accent: '#4ade80', radiusPx: 84 },
+  { episode: 'manta_ricochet', chapter: 3, minElapsedSec: 74.0, featureKey: 'manta_drafting_chain', badgeText: 'Nose-to-Tail Drafting Chain', accent: '#38e8ff', radiusPx: 96 },
+  { episode: 'manta_ricochet', chapter: 3, minElapsedSec: 80.5, featureKey: 'manta_cyclone_wall', badgeText: 'Living Herding Cyclone Wall!', accent: '#ffd166', radiusPx: 102 },
+  { episode: 'manta_ricochet', chapter: 3, minElapsedSec: 87.0, featureKey: 'manta_spiral_stomach', badgeText: 'Spiral-Valve Stomach Full!', xrayOffBadgeText: 'Spiral Stomach • Press X', accent: '#4ade80', radiusPx: 76 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2474,6 +2510,33 @@ function updateEpisode(
     }
     if (res.hit2CavitationFired) events.push({ kind: 'sound', sound: 'mantis_hit2_cavitation' });
     if (res.meralDisplayStarted) events.push({ kind: 'sound', sound: 'mantis_meral_flare' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'manta_ricochet') {
+    const res = stepMantaRicochetEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = 0;
+    w.swimFreq = 1.4;
+
+    if (res.lobeUnfurlStarted) events.push({ kind: 'sound', sound: 'manta_lobe_unfurl' });
+    if (res.barrelRollStarted) events.push({ kind: 'sound', sound: 'manta_barrel_whoosh' });
+    if (res.ricochetLensOpened) events.push({ kind: 'sound', sound: 'manta_ricochet_shimmer' });
+    if (res.cycloneJoined) events.push({ kind: 'sound', sound: 'manta_cyclone_swell' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5106,6 +5169,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
     case 'cuttlefish_hypnosis':
       return 5;
     case 'mantis_shrimp_strike':
+      return 8;
+    case 'manta_ricochet':
       return 8;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));

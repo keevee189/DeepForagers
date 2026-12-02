@@ -50,6 +50,9 @@ import {
   evaluateMantisStrike,
   computeMantisShrimpKinematics,
   createMantisShrimpState,
+  computeMantaActorScreenCoords,
+  computeMantaRicochetKinematics,
+  createMantaRicochetState,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
   getEpisodeTelemetry,
@@ -58,6 +61,7 @@ import {
   stepGannetPlungeEpisode,
   stepCuttlefishHypnosisEpisode,
   stepMantisShrimpEpisode,
+  stepMantaRicochetEpisode,
 } from '../ts/episodes.js';
 import {
   ATLAS_CLUSTERS,
@@ -3991,7 +3995,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 180);
+    assert.equal(totalKeys, 192);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -5103,7 +5107,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 15);
+    assert.equal(episodeEntries.length, 16);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5349,7 +5353,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 20);
+    assert.equal(allPins.length, 21);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5359,8 +5363,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      6,
-      'World view should have 6 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp)'
+      7,
+      'World view should have 7 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
@@ -6221,6 +6225,80 @@ describe('Episode 16: Peacock Mantis Shrimp — The Crossbow Cavitation Boxer', 
       assert.ok(Math.abs(after.saddleLoad - before.saddleLoad) < 0.02, `saddleLoad jumped at t=${seam}`);
       assert.ok(Math.abs(after.clubExt - before.clubExt) < 0.02, `clubExt jumped at t=${seam}`);
       assert.ok(Math.abs(after.shellCrack - before.shellCrack) < 0.02, `shellCrack jumped at t=${seam}`);
+      assert.ok(Math.abs(after.bpm - before.bpm) <= 2, `bpm jumped at t=${seam}: ${before.bpm} -> ${after.bpm}`);
+    }
+  });
+});
+
+describe('Episode 17 — Reef Manta Ray ("The Ricochet Cyclone" at Hanifaru Bay)', () => {
+  it('models tidal trap lobe unfurl, 360-deg barrel-rolls, 0%-clog ricochet lens, and cyclone wall', () => {
+    const meta = EPISODE_CATALOG.manta_ricochet;
+    assert.equal(meta.id, 'manta_ricochet');
+    assert.ok(Math.abs(meta.location.lat - 5.17) < 0.2 && Math.abs(meta.location.lon - 73.15) < 0.2);
+
+    const ch1Start = computeMantaRicochetKinematics(2);
+    assert.equal(ch1Start.chapter, 0);
+    assert.equal(ch1Start.lobeUnfurl, 0);
+    assert.equal(ch1Start.clogPct, 0);
+
+    const ch1Open = computeMantaRicochetKinematics(20);
+    assert.equal(ch1Open.chapter, 0);
+    assert.ok(ch1Open.lobeUnfurl > 0.95, 'Cephalic lobes should unfurl inside plankton ribbon');
+    assert.ok(ch1Open.mouthGape > 0.9, 'Terminal mouth should gape open for ram filtration');
+
+    const ch2Mid = computeMantaRicochetKinematics(31.2);
+    assert.equal(ch2Mid.chapter, 1);
+    assert.ok(ch2Mid.bellyFlash > 0.2, 'Barrel-roll backflip should expose pearl-white ventral belly');
+    assert.equal(ch2Mid.clogPct, 0);
+
+    const ch3Lens = computeMantaRicochetKinematics(60);
+    assert.equal(ch3Lens.chapter, 2);
+    assert.ok(ch3Lens.ricochetLensAlpha > 0.95, 'Micro Cross-Section Ricochet Lens should be open in Ch 3');
+    assert.ok(ch3Lens.capturePct >= 90, `Expected >=90% ricochet capture, got ${ch3Lens.capturePct}`);
+    assert.equal(ch3Lens.clogPct, 0, 'Ricochet filter must remain at 0.0% clog');
+
+    const ch4Cyclone = computeMantaRicochetKinematics(82);
+    assert.equal(ch4Cyclone.chapter, 3);
+    assert.ok(ch4Cyclone.companionAlpha > 0.95, 'Six companion mantas should form the living cyclone wall');
+    assert.ok(ch4Cyclone.cycloneBlend > 0.95);
+    assert.ok(ch4Cyclone.stomachFill > 0.75);
+
+    const ep = createMantaRicochetState(640, 1280, 800);
+    let lobeSeen = false;
+    let rollSeen = false;
+    let lensSeen = false;
+    let cycSeen = false;
+    for (let i = 0; i < 550 && !ep.completed; i++) {
+      const r = stepMantaRicochetEpisode(ep, 0.25);
+      if (r.lobeUnfurlStarted) lobeSeen = true;
+      if (r.barrelRollStarted) rollSeen = true;
+      if (r.ricochetLensOpened) lensSeen = true;
+      if (r.cycloneJoined) cycSeen = true;
+      assert.equal(ep.clogPct, 0);
+    }
+    assert.equal(ep.completed, true);
+    assert.equal(lobeSeen, true);
+    assert.equal(rollSeen, true);
+    assert.equal(lensSeen, true);
+    assert.equal(cycSeen, true);
+
+    const layout = computeMantaActorScreenCoords(ep, 1280, 800);
+    assert.ok(Number.isFinite(layout.cx) && Number.isFinite(layout.mouthX));
+    const tel = getEpisodeTelemetry(ep);
+    assert.ok(tel.depthM >= 2 && tel.depthM <= 18);
+    assert.equal(tel.tempText, '28.0°C');
+  });
+
+  it('maintains C0 continuity across all chapter boundaries (zero position, pitch, or morph blips)', () => {
+    for (const seam of [24, 48, 72]) {
+      const before = computeMantaRicochetKinematics(seam - 0.02);
+      const after = computeMantaRicochetKinematics(seam + 0.02);
+      assert.ok(Math.abs(after.mantaX - before.mantaX) < 0.005, `mantaX jumped at t=${seam}: ${before.mantaX} -> ${after.mantaX}`);
+      assert.ok(Math.abs(after.mantaY - before.mantaY) < 0.005, `mantaY jumped at t=${seam}: ${before.mantaY} -> ${after.mantaY}`);
+      assert.ok(Math.abs(after.pitchRad - before.pitchRad) < 0.015, `pitchRad jumped at t=${seam}: ${before.pitchRad} -> ${after.pitchRad}`);
+      assert.ok(Math.abs(after.lobeUnfurl - before.lobeUnfurl) < 0.02, `lobeUnfurl jumped at t=${seam}`);
+      assert.ok(Math.abs(after.ricochetLensAlpha - before.ricochetLensAlpha) < 0.02, `ricochetLensAlpha jumped at t=${seam}`);
+      assert.ok(Math.abs(after.companionAlpha - before.companionAlpha) < 0.02, `companionAlpha jumped at t=${seam}`);
       assert.ok(Math.abs(after.bpm - before.bpm) <= 2, `bpm jumped at t=${seam}: ${before.bpm} -> ${after.bpm}`);
     }
   });

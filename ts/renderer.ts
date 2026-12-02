@@ -25,6 +25,7 @@ export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
+  computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
   iguanaSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -58,6 +59,7 @@ import {
   drawIguanaColdDiveEpisode,
   drawGannetPlungeEpisode,
   drawCuttlefishHypnosisEpisode,
+  drawMantaRicochetEpisode,
   drawMantisShrimpStrikeEpisode,
   drawSwordfishBulletTimeEpisode,
   drawOrcaWaveWashEpisode,
@@ -717,6 +719,21 @@ export function hitTestScene(
     if (Math.hypot((cx - bodyCenter.x) / (L * 0.54), (cy - bodyCenter.y) / (L * 0.24)) <= 1) {
       return { kind: 'episode_feature', featureId: 'mantis_saddle_spring' };
     }
+  } else if (state.episode?.kind === 'manta_ricochet') {
+    const ep = state.episode;
+    const layout = computeMantaActorScreenCoords(ep, viewportWidth, viewportHeight);
+    if (Math.hypot(cx - layout.lobesX, cy - layout.lobesY) <= Math.max(30, 42 * layout.scale)) {
+      return { kind: 'episode_feature', featureId: 'manta_cephalic_lobes' };
+    }
+    if (Math.hypot(cx - layout.mouthX, cy - layout.mouthY) <= Math.max(34, 46 * layout.scale)) {
+      return { kind: 'episode_feature', featureId: 'manta_ricochet_lobes' };
+    }
+    if (Math.hypot(cx - layout.cx, cy - layout.cy) <= Math.max(66, 98 * layout.scale)) {
+      return { kind: 'episode_feature', featureId: 'manta_pectoral_wings' };
+    }
+    if (Math.hypot(cx - layout.planktonX, cy - layout.planktonY) <= Math.max(58, viewportWidth * 0.08)) {
+      return { kind: 'episode_feature', featureId: 'manta_plankton_bloom' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -1109,6 +1126,28 @@ export class OceanRenderer {
         this.xrayAlpha
       );
       this._drawAtmosphericVignette(ctx, width, height, 24);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated Tropical Indian Ocean stage pipeline for Episode 17 (Reef Manta Ray — Hanifaru Bay)
+    if (state.episode?.kind === 'manta_ricochet') {
+      drawMantaRicochetEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        state.hoveredTarget,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        time,
+        width,
+        height,
+        this.xrayAlpha
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 20);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
@@ -3814,6 +3853,52 @@ export class OceanRenderer {
         ctx.arc(cssW * 0.75, cssH * 0.63, 14, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (
+      target.featureId === 'manta_cephalic_lobes' ||
+      target.featureId === 'manta_ricochet_lobes' ||
+      target.featureId === 'manta_pectoral_wings' ||
+      target.featureId === 'manta_plankton_bloom'
+    ) {
+      // Reef Manta Ray miniature Hanifaru Bay portrait
+      const bayBg = ctx.createLinearGradient(0, 0, 0, cssH);
+      bayBg.addColorStop(0, '#13a8be');
+      bayBg.addColorStop(1, '#05314d');
+      ctx.fillStyle = bayBg;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Golden plankton shimmer
+      ctx.fillStyle = '#ffd166';
+      for (let i = 0; i < 9; i++) {
+        ctx.beginPath();
+        ctx.arc(10 + ((i * 19) % (cssW - 20)), 14 + ((i * 13) % (cssH - 24)), 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Diamond-winged Reef Manta silhouette
+      ctx.fillStyle = '#18304d';
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.72, cssH * 0.48);
+      ctx.quadraticCurveTo(cssW * 0.5, cssH * 0.14, cssW * 0.36, cssH * 0.24);
+      ctx.quadraticCurveTo(cssW * 0.34, cssH * 0.45, cssW * 0.22, cssH * 0.52);
+      ctx.lineTo(cssW * 0.08, cssH * 0.54);
+      ctx.lineTo(cssW * 0.24, cssH * 0.57);
+      ctx.quadraticCurveTo(cssW * 0.38, cssH * 0.84, cssW * 0.54, cssH * 0.72);
+      ctx.quadraticCurveTo(cssW * 0.64, cssH * 0.6, cssW * 0.72, cssH * 0.56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#38e8ff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Unfurled cephalic horns
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.71, cssH * 0.47);
+      ctx.lineTo(cssW * 0.84, cssH * 0.42);
+      ctx.moveTo(cssW * 0.71, cssH * 0.57);
+      ctx.lineTo(cssW * 0.84, cssH * 0.62);
+      ctx.stroke();
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

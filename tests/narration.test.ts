@@ -42,6 +42,7 @@ const STRICT_HEADROOM_SEC: Partial<Record<RareEpisodeId, number>> = {
   gannet_plunge_dive: 3.0,
   cuttlefish_hypnosis: 3.0,
   mantis_shrimp_strike: 3.0,
+  manta_ricochet: 3.0,
 };
 
 describe('Episode narration fits its chapter', () => {

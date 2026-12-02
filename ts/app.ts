@@ -1344,7 +1344,8 @@ export class DeepForagersApp {
       effectiveMode === 'swordfish_bullet_time' ||
       effectiveMode === 'gannet_plunge_dive' ||
       effectiveMode === 'cuttlefish_hypnosis' ||
-      effectiveMode === 'mantis_shrimp_strike'
+      effectiveMode === 'mantis_shrimp_strike' ||
+      effectiveMode === 'manta_ricochet'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1568,6 +1569,7 @@ export class DeepForagersApp {
       case 'gannet_plunge_dive':
       case 'cuttlefish_hypnosis':
       case 'mantis_shrimp_strike':
+      case 'manta_ricochet':
         break;
     }
 
@@ -1685,7 +1687,8 @@ export class DeepForagersApp {
       episodeId === 'swordfish_bullet_time' ||
       episodeId === 'gannet_plunge_dive' ||
       episodeId === 'cuttlefish_hypnosis' ||
-      episodeId === 'mantis_shrimp_strike'
+      episodeId === 'mantis_shrimp_strike' ||
+      episodeId === 'manta_ricochet'
     ) {
       return [];
     } else {
@@ -2194,6 +2197,36 @@ export class DeepForagersApp {
           'Hauling the shattered snail feast back to its coral burrow (press X to watch its dorsal tubular heart and blue hemocyanin!), the shrimp flares iridescent emerald, crimson, and circular-polarized meral spots to chase off a Picasso Triggerfish!'
         );
       }
+    } else if (ep.kind === 'manta_ricochet') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🌊',
+          'REEF MANTA RAY CH 1/4 • THE LUNAR TIDAL TRAP',
+          'Spring Tides Trap a Plankton River in Hanifaru Bay!',
+          'During the Maldives’ southwest monsoon, spring tides pour over a coral reef lip into Hanifaru Bay’s dead-end cul-de-sac—trapping a glowing ribbon of zooplankton. Our 4.2 m Reef Manta glides in and unfurls its rolled cephalic “devil horns” into a wide funnel!'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🌀',
+          'REEF MANTA RAY CH 2/4 • BARREL-ROLL SOMERSAULTS',
+          'Continuous 360° Backflips Inside the Richest Cloud!',
+          'Instead of swimming past the bloom, the manta pitches backward into graceful vertical barrel-rolls—flashing its pearl-white belly and 5 ventral gill slits while keeping its open mouth locked inside the densest pocket of plankton!'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '⚡',
+          'REEF MANTA RAY CH 3/4 • ZERO-CLOG RICOCHET FILTER',
+          'Pinball Physics Catches Plankton Smaller Than the Gaps!',
+          'Watch the Micro Cross-Section (and press X for Cartilaginous X-Ray!): angled airfoil gill lobes bend water out the 5 gill slits via spinning micro-vortices, while denser 0.2 mm plankton particles bounce lobe-to-lobe straight into the throat at 0.0% clog!'
+        );
+      } else {
+        this.hud.setStory(
+          '✨',
+          'REEF MANTA RAY CH 4/4 • THE LIVING FEEDING CYCLONE',
+          'Six Companions Form Hanifaru Bay’s Spiral Herding Wall!',
+          'Companion Reef Mantas link nose-to-tail in a drafting chain that curves into a living spiral wall—corralling the trapped plankton column so it cannot disperse laterally, before gliding gracefully back out to open blue as the tide slackens!'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2477,6 +2510,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'manta_ricochet') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.capturePct}% Cap · 0% Clog`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2554,7 +2593,9 @@ export class DeepForagersApp {
                                   ? 'cuttlefish_skin'
                                   : s.episode.kind === 'mantis_shrimp_strike'
                                     ? 'mantis_saddle_spring'
-                                    : 'black_smoker';
+                                    : s.episode.kind === 'manta_ricochet'
+                                      ? 'manta_ricochet_lobes'
+                                      : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3127,6 +3168,18 @@ export class DeepForagersApp {
             case 'mantis_meral_flare':
               this.audio.playMantisMeralFlare();
               break;
+            case 'manta_lobe_unfurl':
+              this.audio.playMantaLobeUnfurl();
+              break;
+            case 'manta_barrel_whoosh':
+              this.audio.playMantaBarrelWhoosh();
+              break;
+            case 'manta_ricochet_shimmer':
+              this.audio.playMantaRicochetShimmer();
+              break;
+            case 'manta_cyclone_swell':
+              this.audio.playMantaCycloneSwell();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3354,7 +3407,9 @@ export class DeepForagersApp {
                                 ? '2–8 m Reef'
                                 : ep.kind === 'mantis_shrimp_strike'
                                   ? '5–15 m Reef'
-                                  : `${ep.seafloorDepth.toLocaleString()} m`;
+                                  : ep.kind === 'manta_ricochet'
+                                    ? '6–14 m Bay'
+                                    : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3386,7 +3441,9 @@ export class DeepForagersApp {
                                   ? '2.5 Hz Cloud • 3 Hearts'
                                   : ep.kind === 'mantis_shrimp_strike'
                                     ? '23 m/s • 4,700°C Flash'
-                                    : '380°C • 241 atm';
+                                    : ep.kind === 'manta_ricochet'
+                                      ? '0% Clog • Ricochet Filter'
+                                      : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

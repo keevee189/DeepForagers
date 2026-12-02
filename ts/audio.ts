@@ -1479,4 +1479,93 @@ export class OceanAudio {
       releaseSec: 0.28,
     });
   }
+
+  /** Soft hydrodynamic unfurl sweep when Reef Manta cephalic lobes open (Episode 17 Ch 1). */
+  public playMantaLobeUnfurl(): void {
+    this._playFilteredNoise({
+      duration: 0.65,
+      filterType: 'bandpass',
+      startFreq: 260,
+      endFreq: 680,
+      freqRamp: 'exponential',
+      q: 1.4,
+      peakGain: 0.075,
+      attackSec: 0.12,
+      releaseSec: 0.35,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 190,
+      endFreq: 310,
+      peakGain: 0.045,
+      attackSec: 0.1,
+      durationSec: 0.6,
+    });
+  }
+
+  /** Graceful low-frequency wingbeat whoosh as the Reef Manta pitches into 360° barrel-rolls (Episode 17 Ch 2). */
+  public playMantaBarrelWhoosh(): void {
+    this._playFilteredNoise({
+      duration: 1.15,
+      filterType: 'lowpass',
+      startFreq: 380,
+      endFreq: 160,
+      freqRamp: 'exponential',
+      q: 1.1,
+      peakGain: 0.11,
+      attackSec: 0.22,
+      releaseSec: 0.55,
+    });
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 130,
+      endFreq: 86,
+      peakGain: 0.06,
+      attackSec: 0.18,
+      durationSec: 0.95,
+    });
+  }
+
+  /** Crisp laminar-water + micro-vortex shimmer when the Ricochet Cross-Section Lens opens (Episode 17 Ch 3). */
+  public playMantaRicochetShimmer(): void {
+    this._playSweepTone({
+      type: 'triangle',
+      startFreq: 520,
+      endFreq: 880,
+      peakGain: 0.055,
+      attackSec: 0.08,
+      durationSec: 0.52,
+    });
+    this._playFilteredNoise({
+      duration: 0.72,
+      filterType: 'bandpass',
+      startFreq: 1100,
+      endFreq: 2200,
+      freqRamp: 'exponential',
+      q: 2.2,
+      peakGain: 0.05,
+      attackSec: 0.1,
+      releaseSec: 0.38,
+    });
+  }
+
+  /** Warm tropical harmonic swell as six companion Reef Mantas form the living cyclone wall (Episode 17 Ch 4). */
+  public playMantaCycloneSwell(): void {
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 165,
+      endFreq: 247,
+      peakGain: 0.065,
+      attackSec: 0.25,
+      durationSec: 1.1,
+    });
+    this._playSweepTone({
+      type: 'triangle',
+      startFreq: 247,
+      endFreq: 330,
+      peakGain: 0.04,
+      attackSec: 0.32,
+      durationSec: 1.15,
+    });
+  }
 }

@@ -78,6 +78,10 @@ export type NarrationCueId =
   | 'mantis_shrimp_strike_ch1'
   | 'mantis_shrimp_strike_ch2'
   | 'mantis_shrimp_strike_ch3'
+  | 'manta_ricochet_ch0'
+  | 'manta_ricochet_ch1'
+  | 'manta_ricochet_ch2'
+  | 'manta_ricochet_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -164,7 +168,11 @@ export type EpisodeFeatureId =
   | 'mantis_saddle_spring'
   | 'mantis_dactyl_club'
   | 'mantis_cavitation_flash'
-  | 'mantis_trinocular_eyes';
+  | 'mantis_trinocular_eyes'
+  | 'manta_cephalic_lobes'
+  | 'manta_ricochet_lobes'
+  | 'manta_pectoral_wings'
+  | 'manta_plankton_bloom';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -187,7 +195,8 @@ export type RareEpisodeId =
   | 'swordfish_bullet_time'
   | 'gannet_plunge_dive'
   | 'cuttlefish_hypnosis'
-  | 'mantis_shrimp_strike';
+  | 'mantis_shrimp_strike'
+  | 'manta_ricochet';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1425,6 +1434,60 @@ export interface MantisShrimpStrikeState {
   phaseLabel: string;
 }
 
+export interface MantaRicochetState {
+  kind: 'manta_ricochet';
+  anchorX: number;
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Normalized hero Reef Manta viewport position (0..1). */
+  mantaX: number;
+  mantaY: number;
+  /** Hero manta pitch angle (rad; continuously loops 0 -> -4π during Ch 2 barrel-rolls). */
+  pitchRad: number;
+  /** 0..1 pearl-white ventral belly exposure during top of barrel-roll backflips. */
+  bellyFlash: number;
+  /** 0..1 cephalic lobe unfurl (rolled drag-cutters -> wide plankton funnel). */
+  lobeUnfurl: number;
+  /** 0..1 terminal mouth gape. */
+  mouthGape: number;
+  /** Swimming ram speed (m/s; ~0.95..1.65 m/s). */
+  ramSpeedMps: number;
+  /** Continuous buccal seawater throughput (L/s; ~120..280 L/s). */
+  buccalFlowLps: number;
+  /** Plankton ricochet capture efficiency (%; 0..94%). */
+  capturePct: number;
+  /** Steady-state filter clogging (%; always 0.0% via ricochet separation). */
+  clogPct: number;
+  /** 0..1 spiral-valve stomach fill progress. */
+  stomachFill: number;
+  /** 2-chambered elasmobranch heart rate (bpm; ~32..46 bpm). */
+  bpm: number;
+  /** Hanifaru Bay depth (m; ~8.0 m) & hydrostatic pressure (atm; ~1.8 atm). */
+  depthM: number;
+  pressureAtm: number;
+  /** Tropical Indian Ocean water temperature (°C; ~28.0°C). */
+  localTempC: number;
+  /** 0..1 Ch 3 Micro-Scale Ricochet Cross-Section Lens visibility. */
+  ricochetLensAlpha: number;
+  /** 0..1 Ch 4 six-companion feeding cyclone visibility. */
+  companionAlpha: number;
+  /** 0..1 cyclone herding wall blend (traps plankton into rising column). */
+  cycloneBlend: number;
+  /** Continuous cyclone orbit phase (rad). */
+  cycTheta: number;
+  /** One-shot audio trigger flags. */
+  lobeUnfurlTriggered: boolean;
+  barrelRollTriggered: boolean;
+  ricochetLensTriggered: boolean;
+  cycloneJoinedTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1440,7 +1503,8 @@ export type EpisodeState =
   | SwordfishBulletTimeState
   | GannetPlungeState
   | CuttlefishHypnosisState
-  | MantisShrimpStrikeState;
+  | MantisShrimpStrikeState
+  | MantaRicochetState;
 
 export interface SonarWave {
   x: number;
@@ -1675,7 +1739,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'mantis_cavitation_hit2'
   | 'mantis_bouligand_survives'
   | 'mantis_burrow_feast'
-  | 'mantis_meral_display';
+  | 'mantis_meral_display'
+  // 17. Reef Manta Ray — The Ricochet Cyclone (12)
+  | 'manta_hanifaru_bay'
+  | 'manta_tidal_culdesac'
+  | 'manta_lobe_unfurl'
+  | 'manta_barrel_roll'
+  | 'manta_ram_ventilation'
+  | 'manta_wing_radials'
+  | 'manta_ricochet_physics'
+  | 'manta_micro_vortices'
+  | 'manta_zero_clog'
+  | 'manta_drafting_chain'
+  | 'manta_cyclone_wall'
+  | 'manta_spiral_stomach';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

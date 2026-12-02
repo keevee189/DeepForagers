@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 17 Design Preview — Reef Manta Ray ("The Ricochet Cyclone")</title>
+  <style>
+    @font-face {
+      font-family: 'Outfit';
+      src: url('../../../fonts/outfit-latin.woff2') format('woff2');
+      font-weight: 400 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Nunito';
+      src: url('../../../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    :root {
+      --bg: #042236;
+      --glass: rgba(4, 18, 32, 0.84);
+      --border: rgba(110, 231, 224, 0.28);
+      --gold: #ffd166;
+      --cyan: #38e8ff;
+      --emerald: #34d399;
+      --crimson: #ff5c7c;
+      --text: #f0f9ff;
+      --muted: #a9cbe0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Nunito', sans-serif;
+    }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+
+    .hud {
+      position: fixed; top: 12px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap;
+    }
+    .card {
+      pointer-events: auto; background: var(--glass);
+      border: 1px solid var(--border); backdrop-filter: blur(12px);
+      border-radius: 16px; padding: 10px 14px; max-width: 440px;
+    }
+    .eyebrow {
+      font-family: 'Outfit', sans-serif;
+      font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--cyan); font-weight: 800;
+    }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 17px; margin: 2px 0 3px; letter-spacing: -0.01em;
+    }
+    .card p { font-size: 11.8px; line-height: 1.4; color: var(--muted); }
+
+    .controls {
+      pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px;
+      align-items: center; background: var(--glass);
+      border: 1px solid var(--border); backdrop-filter: blur(12px);
+      border-radius: 14px; padding: 8px 10px;
+    }
+    button {
+      font-family: 'Nunito', sans-serif; font-size: 11.5px; font-weight: 700;
+      color: var(--text); background: rgba(14, 48, 72, 0.72);
+      border: 1px solid rgba(110, 231, 224, 0.24); border-radius: 9px;
+      padding: 5px 10px; cursor: pointer; transition: all 0.16s ease;
+    }
+    button:hover { background: rgba(24, 78, 114, 0.9); border-color: rgba(56, 232, 255, 0.55); }
+    button.active {
+      background: rgba(14, 165, 184, 0.34);
+      border-color: var(--cyan); color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 232, 255, 0.25);
+    }
+    button.xray-on {
+      background: rgba(56, 232, 255, 0.24);
+      border-color: var(--cyan); color: #e0faff;
+      box-shadow: 0 0 14px rgba(56, 232, 255, 0.35);
+    }
+
+    .dock {
+      position: fixed; left: 16px; right: 16px; bottom: 12px;
+      z-index: 10; pointer-events: none;
+      display: flex; justify-content: center;
+    }
+    .dock-inner {
+      pointer-events: auto; width: 100%; max-width: 920px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); border-radius: 16px;
+      padding: 10px 16px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .dock-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      flex-wrap: wrap;
+    }
+    .ch-badge {
+      font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold);
+    }
+    .clock {
+      font-family: 'Outfit', sans-serif; font-size: 11.5px; color: var(--cyan); font-weight: 700;
+    }
+    .caption {
+      font-size: 12.8px; line-height: 1.42; color: #e8f5ff;
+    }
+    .scrub-row {
+      display: flex; align-items: center; gap: 10px;
+    }
+    input[type="range"] {
+      flex: 1; accent-color: #38e8ff; cursor: pointer; height: 5px;
+    }
+    .fact-toast {
+      position: fixed; left: 50%; bottom: 136px; transform: translateX(-50%);
+      max-width: 440px; width: calc(100% - 32px);
+      background: rgba(4, 16, 30, 0.94); border: 1px solid rgba(56, 232, 255, 0.55);
+      border-radius: 14px; padding: 11px 14px; z-index: 20;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+    .fact-toast.show { display: block; }
+    .fact-toast h3 {
+      font-family: 'Outfit', sans-serif; font-size: 13px; color: var(--gold); margin-bottom: 3px;
+    }
+    .fact-toast p { font-size: 11.8px; line-height: 1.42; color: #d8eefc; }
+    .fact-close {
+      position: absolute; top: 8px; right: 10px; background: none; border: none;
+      color: var(--muted); font-size: 14px; padding: 2px 6px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 17 Preview • Hanifaru Bay, Maldives (5.17°N, 73.15°E)</div>
+      <h1>Reef Manta Ray — The Ricochet Cyclone</h1>
+      <p>Click any glowing hotspot on the manta or plankton ribbon, jump chapters <code>1–4</code>, or press <code>X</code> for Cartilaginous Radiographic X-Ray.</p>
+    </div>
+    <div class="controls">
+      <button id="btn-ch0" class="active">1 · Tidal Trap</button>
+      <button id="btn-ch1">2 · Barrel-Roll</button>
+      <button id="btn-ch2">3 · Ricochet Filter</button>
+      <button id="btn-ch3">4 · Cyclone Wall</button>
+      <button id="btn-play">⏸ Pause</button>
+      <button id="btn-speed">1×</button>
+      <button id="btn-xray">🦴 X-Ray (X)</button>
+    </div>
+  </div>
+
+  <div id="factToast" class="fact-toast">
+    <button class="fact-close" id="factClose">✕</button>
+    <h3 id="factTitle"></h3>
+    <p id="factBody"></p>
+  </div>
+
+  <div class="dock">
+    <div class="dock-inner">
+      <div class="dock-top">
+        <span class="ch-badge" id="chTitle">Ch 1 • The Lunar Tidal Trap</span>
+        <span class="clock" id="clockText">00.0 s / 96.0 s (Real: 124 s)</span>
+      </div>
+      <div class="caption" id="chCaption"></div>
+      <div class="scrub-row">
+        <input id="scrubber" type="range" min="0" max="96" step="0.1" value="0" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const CHAPTERS = [
+      {
+        title: 'Ch 1 • The Lunar Tidal Trap (0–24 s)',
+        caption: 'Lunar spring tides and southwest monsoon currents pour over Hanifaru Bay’s coral reef lip into a dead-end cul-de-sac, trapping a glowing ribbon of zooplankton. A 4.2 m Reef Manta glides in, unfurls its rolled cephalic “devil horns” into a wide funnel, and opens its mouth.'
+      },
+      {
+        title: 'Ch 2 • Barrel-Roll Somersaults (24–48 s)',
+        caption: 'Hitting the densest core of the plankton cloud, the manta pitches backward into graceful 360° vertical backflips—flashing its pearl-white belly and 5 ventral gill slits while staying locked inside the richest patch instead of swimming past it.'
+      },
+      {
+        title: 'Ch 3 • The Zero-Clog Ricochet Filter (48–72 s)',
+        caption: 'Inside the mouth, wing-shaped gill lobes (0.5 mm gaps) force low-inertia water to turn sharply out the gill slits with spinning micro-vortices—while denser 0.2 mm plankton particles bounce like pinballs straight down the throat at 0.0% clog!'
+      },
+      {
+        title: 'Ch 4 • The Living Feeding Cyclone (72–96 s)',
+        caption: 'Six companion Reef Mantas link nose-to-tail into a drafting chain that curves into Hanifaru Bay’s iconic spiral cyclone—forming a living herding wall around the trapped plankton column before gliding away as the tide slackens.'
+      }
+    ];
+
+    const FEATURES = {
+      lobes: {
+        title: 'Unfurling Cephalic Lobes ("Devil Horns")',
+        body: 'Modified front extensions of the pectoral fins. Rolled into tight cones during cruising to cut drag, then unfurled wide when feeding to funnel plankton-rich seawater straight into the terminal mouth.'
+      },
+      ricochet: {
+        title: 'Ricochet Gill Filter Lobes (0% Clog)',
+        body: 'Discovered by Divi et al. (2018): angled airfoil-shaped filter plates with ~0.5 mm gaps let low-inertia seawater bend out the 5 gill slits via micro-vortices, while higher-inertia zooplankton (down to ~0.15 mm!) ricochet off the lobes into the throat without ever clogging.'
+      },
+      wings: {
+        title: '4.2 m Cartilaginous Pectoral Wings',
+        body: 'Zero mineralized bone—supported by flexible calcified cartilage radials. Sinusoidal mobuliform wingbeats generate high-lift underwater flight and tight 360° barrel-roll agility.'
+      },
+      plankton: {
+        title: 'Hanifaru Bay Lunar Tidal Plankton Trap',
+        body: 'Hanifaru Bay is a narrow ~1,300 m blind coral cul-de-sac in Baa Atoll, Maldives. Spring-tide monsoon currents funnel copepods, mysid shrimp, and fish eggs over the reef lip into a dense soup before the mantas ever form their herding cyclone.'
+      }
+    };
+
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    // Deterministic ambient plankton particles
+    const plankton = Array.from({ length: 140 }, (_, i) => ({
+      seed: i * 1.6180339,
+      xFrac: (i * 0.0731) % 1,
+      yOff: Math.sin(i * 12.9898) * 0.5,
+      size: 1.4 + ((i * 17) % 10) * 0.22,
+      hue: i % 3 === 0 ? '#ffd166' : i % 3 === 1 ? '#fde68a' : '#6ee7b7'
+    }));
+
+    // Deterministic micro-scale ricochet particles for Ch 3 cutaway
+    const microParticles = Array.from({ length: 22 }, (_, i) => ({
+      phase: i / 22,
+      lane: (i % 5) / 4,
+      size: 2.3 + (i % 3) * 0.7
+    }));
+
+    // Interactive state
+    let storyT = 0;
+    let wallTime = 0;
+    let playing = true;
+    let speedMult = 1;
+    let xrayTarget = 0;
+    let xrayAlpha = 0;
+    let lastTs = performance.now();
+    let hotspots = [];
+
+    // Pure C0-continuous episode evaluator (matches production contract)
+    function evaluateManta(t) {
+      const chIdx = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+
+      // Chapter 1 (0..24): glide in from left-low -> center ribbon, unfurl lobes
+      // Chapter 2 (24..48): 2 continuous 360-deg vertical barrel-roll loops inside ribbon
+      // Chapter 3 (48..72): steady ram-filtration cruise slightly right-of-center while Ricochet Lens opens top-left
+      // Chapter 4 (72..96): join 6-manta spiral cyclone herding wall, then bank away smoothly
+      const ch1In = smoothstep(0, 18, t);
+      const ch2Env = smoothstep(24, 27, t) * (1 - smoothstep(45, 48, t));
+      const ch3Env = smoothstep(48, 52, t) * (1 - smoothstep(68, 72, t));
+      const ch4Env = smoothstep(72, 76, t);
+      const ch4Exit = smoothstep(90, 96, t);
+
+      // Barrel-roll phase: smoothly completes exactly 2 full revolutions (4*PI) across 26..46s
+      const rollProgress = smoothstep(25.5, 46.5, t);
+      const rollAngle = rollProgress * Math.PI * 4;
+
+      // Base hero anchor (normalized 0..1 of viewport)
+      let nx = lerp(0.18, 0.48, ch1In);
+      let ny = lerp(0.62, 0.52, ch1In);
+
+      // Ch 2 circular backflip loop centered at (0.48, 0.46) with radius (0.11, 0.14)
+      // At rollAngle = 0 and 4*PI: sin=0, 1-cos=0 -> exact C0 continuity!
+      const loopRx = 0.105;
+      const loopRy = 0.145;
+      nx += Math.sin(rollAngle) * loopRx * ch2Env;
+      ny -= (1 - Math.cos(rollAngle)) * loopRy * ch2Env;
+
+      // Ch 3 shift right slightly so upper-left Ricochet Lens has generous breathing room
+      nx = lerp(nx, 0.58, ch3Env);
+      ny = lerp(ny, 0.56, ch3Env);
+
+      // Ch 4 cyclone orbit for hero manta (smoothly blends from (0.48, 0.52) into spiral wall)
+      const cycTheta = (t - 72) * 0.55;
+      const cycX = 0.46 + Math.cos(cycTheta) * 0.21;
+      const cycY = 0.52 + Math.sin(cycTheta) * 0.13;
+      nx = lerp(nx, cycX, ch4Env * (1 - ch4Exit));
+      ny = lerp(ny, cycY, ch4Env * (1 - ch4Exit));
+      // Gentle exit glide toward upper-right open blue water
+      nx = lerp(nx, 0.84, ch4Exit);
+      ny = lerp(ny, 0.34, ch4Exit);
+
+      // Pitch & facing orientation
+      // During Ch 2 backflip, manta pitches upward -> inverted -> downward -> level
+      let pitch = -0.14 * (1 - ch1In) * Math.sin(ch1In * Math.PI);
+      pitch -= rollAngle * ch2Env;
+      // During Ch 4 cyclone, pitch gently follows vertical ellipse slope
+      const cycSlope = Math.cos(cycTheta) * 0.14;
+      pitch += cycSlope * ch4Env * (1 - ch4Exit);
+
+      // Belly exposure (0 = dorsal/side, 1 = inverted belly facing viewer during top of backflip)
+      const bellyFlash = ((1 - Math.cos(rollAngle)) * 0.5) * ch2Env;
+
+      // Cephalic lobe unfurl & mouth gape
+      const lobeUnfurl = smoothstep(11, 18, t) * (1 - smoothstep(91, 96, t));
+      const mouthGape = smoothstep(14, 21, t) * (1 - smoothstep(91, 96, t));
+
+      // Telemetry channels
+      const ramSpeedMps = 0.95 + 0.52 * lobeUnfurl + 0.18 * ch2Env + 0.12 * ch3Env - 0.35 * ch4Exit;
+      const buccalFlowLps = Math.round(ramSpeedMps * 165 * (0.25 + 0.75 * mouthGape));
+      const capturePct = Math.round((88 + 6 * ch3Env) * mouthGape);
+      const stomachFill = clamp(
+        0.08 + 0.12 * smoothstep(16, 24, t) + 0.28 * smoothstep(24, 48, t) + 0.28 * smoothstep(48, 72, t) + 0.22 * smoothstep(72, 92, t),
+        0, 1
+      );
+      const heartBpm = Math.round(32 + 12 * ch2Env + 6 * ch3Env + 8 * ch4Env * (1 - ch4Exit));
+
+      // Ricochet cross-section lens alpha (Ch 3 showcase, or subtle preview when X-Ray on in Ch 3)
+      const ricochetLensAlpha = smoothstep(49.5, 52.5, t) * (1 - smoothstep(69.0, 71.8, t));
+
+      // Companion cyclone mantas (Ch 4)
+      const companionAlpha = smoothstep(72.5, 76.5, t) * (1 - smoothstep(92, 96, t));
+
+      return {
+        chIdx,
+        nx, ny,
+        pitch,
+        bellyFlash,
+        lobeUnfurl,
+        mouthGape,
+        ramSpeedMps,
+        buccalFlowLps,
+        capturePct,
+        clogPct: 0.0,
+        stomachFill,
+        heartBpm,
+        ricochetLensAlpha,
+        companionAlpha,
+        cycTheta,
+        ch2Env,
+        ch3Env,
+        ch4Env,
+        ch4Exit
+      };
+    }
+
+    function drawBackground(k, time) {
+      // Sunlit tropical Hanifaru Bay turquoise-to-indigo water column
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#13a8be');
+      bg.addColorStop(0.24, '#0a7194');
+      bg.addColorStop(0.62, '#063d5e');
+      bg.addColorStop(1, '#031d32');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Sunlit surface shimmer
+      ctx.save();
+      for (let i = 0; i < 6; i++) {
+        const bx = W * (0.12 + i * 0.16) + Math.sin(time * 0.5 + i * 1.4) * 26;
+        const bw = W * (0.06 + (i % 2) * 0.03);
+        const grad = ctx.createLinearGradient(bx, 0, bx + 90, H * 0.85);
+        grad.addColorStop(0, 'rgba(186, 250, 255, 0.16)');
+        grad.addColorStop(0.55, 'rgba(125, 232, 245, 0.05)');
+        grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.5, 0);
+        ctx.lineTo(bx + bw * 0.5, 0);
+        ctx.lineTo(bx + bw * 1.6 + 90, H * 0.88);
+        ctx.lineTo(bx - bw * 0.2 + 90, H * 0.88);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Hanifaru Bay outer coral reef lip (left) & cul-de-sac sandy floor
+      ctx.save();
+      const reefGrad = ctx.createLinearGradient(0, H * 0.68, 0, H);
+      reefGrad.addColorStop(0, '#0a3d56');
+      reefGrad.addColorStop(1, '#031626');
+      ctx.fillStyle = reefGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      ctx.lineTo(0, H * 0.72);
+      ctx.quadraticCurveTo(W * 0.12, H * 0.66, W * 0.23, H * 0.82);
+      ctx.quadraticCurveTo(W * 0.48, H * 0.94, W * 0.78, H * 0.86);
+      ctx.quadraticCurveTo(W * 0.92, H * 0.76, W, H * 0.79);
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle coral silhouettes along the left reef lip
+      ctx.fillStyle = 'rgba(14, 72, 96, 0.65)';
+      for (let i = 0; i < 7; i++) {
+        const cx = W * (0.02 + i * 0.032);
+        const cy = H * (0.72 + Math.sin(i * 1.3) * 0.025);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 12 + (i % 3) * 6, Math.PI, 0);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Tidal current ribbons pouring over the reef lip into the cul-de-sac
+      ctx.save();
+      ctx.strokeStyle = 'rgba(130, 240, 255, 0.13)';
+      ctx.lineWidth = 1.6;
+      for (let s = 0; s < 5; s++) {
+        const y0 = H * (0.36 + s * 0.075);
+        ctx.beginPath();
+        for (let x = 0; x <= W * 0.88; x += 24) {
+          const wave = Math.sin(x * 0.008 - time * 1.4 + s * 0.9) * 14;
+          const dip = Math.sin((x / W) * Math.PI) * 18;
+          const y = y0 + wave + dip;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPlanktonRibbon(k, time) {
+      ctx.save();
+      const cycBlend = k.ch4Env * (1 - k.ch4Exit);
+      const centerX = W * 0.47;
+      const centerY = H * 0.50;
+
+      // Soft luminous golden-emerald plankton cloud glow
+      const cloudGrad = ctx.createRadialGradient(centerX, centerY, 20, centerX, centerY, W * (0.28 - 0.07 * cycBlend));
+      cloudGrad.addColorStop(0, 'rgba(255, 214, 102, 0.22)');
+      cloudGrad.addColorStop(0.45, 'rgba(110, 231, 183, 0.10)');
+      cloudGrad.addColorStop(1, 'rgba(56, 232, 255, 0)');
+      ctx.fillStyle = cloudGrad;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, W * 0.30, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Individual zooplankton motes (copepods & mysids)
+      for (const p of plankton) {
+        let px, py;
+        const drift = (p.xFrac + time * 0.032) % 1;
+        const ribX = W * (0.12 + drift * 0.72);
+        const ribY = H * 0.49 + Math.sin(drift * Math.PI * 2.4 - time * 0.9 + p.seed) * 46 + p.yOff * 90;
+
+        // In Ch 4, plankton is corralled into a rising vertical column inside the cyclone wall
+        const colAngle = p.seed * 3.1 + time * 0.85;
+        const colR = 32 + (p.seed % 1) * 95;
+        const colX = centerX + Math.cos(colAngle) * colR;
+        const colY = centerY + Math.sin(colAngle) * (colR * 0.55) + Math.sin(time * 1.1 + p.seed) * 28;
+
+        px = lerp(ribX, colX, cycBlend);
+        py = lerp(ribY, colY, cycBlend);
+
+        const twinkle = 0.5 + 0.5 * Math.sin(time * 3.2 + p.seed * 7);
+        ctx.globalAlpha = 0.35 + twinkle * 0.55;
+        ctx.fillStyle = p.hue;
+        ctx.beginPath();
+        ctx.arc(px, py, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Draw a Reef Manta Ray (hero or companion) with optional 5-layer Cartilaginous Radiographic X-Ray
+    function drawManta(opts) {
+      const {
+        cx, cy, scale, pitch, facing = 1, wingPhase, lobeUnfurl, mouthGape,
+        bellyFlash = 0, xa = 0, stomachFill = 0, heartPhase = 0, alpha = 1, isHero = false
+      } = opts;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      ctx.rotate(pitch);
+      ctx.scale(facing * scale, scale);
+
+      const flap = Math.sin(wingPhase);
+      const wingLift = flap * 26;
+      const tipLag = Math.sin(wingPhase - 0.85) * 18;
+
+      // Exterior skin alpha fades cleanly in X-Ray per x-ray-spec.md (1 - 0.74 * xa)
+      const skinAlpha = isHero ? (1 - xa * 0.74) : 1;
+
+      // Helper for body + wing silhouette path
+      function traceMantaSilhouette() {
+        ctx.beginPath();
+        // Snout / wide terminal mouth front
+        ctx.moveTo(76, -8 - mouthGape * 6);
+        // Upper dorsal contour sweeping up to far wingtip
+        ctx.bezierCurveTo(46, -24, 16, -68 + wingLift * 0.6, -22, -92 + wingLift + tipLag);
+        ctx.bezierCurveTo(-36, -62 + wingLift * 0.4, -38, -28, -68, -11);
+        // Whip tail base
+        ctx.lineTo(-148, -2 + Math.sin(wingPhase - 1.4) * 7);
+        ctx.lineTo(-68, 7);
+        // Lower ventral contour sweeping down to near wingtip
+        ctx.bezierCurveTo(-38, 22, -34, 54 - wingLift * 0.35, -18, 78 - wingLift * 0.85 - tipLag * 0.7);
+        ctx.bezierCurveTo(18, 56 - wingLift * 0.5, 48, 24, 74, 10 + mouthGape * 8);
+        ctx.closePath();
+      }
+
+      // 1. Natural exterior manta rendering
+      ctx.save();
+      ctx.globalAlpha = alpha * skinAlpha;
+
+      // Dorsal / ventral blended fill (flashes pearl-white belly during barrel-roll!)
+      traceMantaSilhouette();
+      const bodyGrad = ctx.createLinearGradient(0, -85, 0, 75);
+      if (bellyFlash > 0.35) {
+        bodyGrad.addColorStop(0, '#c8e4f2');
+        bodyGrad.addColorStop(0.5, '#ecf8ff');
+        bodyGrad.addColorStop(1, '#9fc3d9');
+      } else {
+        bodyGrad.addColorStop(0, '#0f1d32');
+        bodyGrad.addColorStop(0.45, '#1d3657');
+        bodyGrad.addColorStop(0.75, '#2b4d73');
+        bodyGrad.addColorStop(1, '#d9eef8');
+      }
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(130, 210, 245, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Iconic pale Reef Manta shoulder chevrons (when dorsal/side visible)
+      if (bellyFlash <= 0.5) {
+        ctx.fillStyle = `rgba(216, 238, 250, ${0.42 * (1 - bellyFlash * 1.8)})`;
+        ctx.beginPath();
+        ctx.moveTo(46, -12);
+        ctx.quadraticCurveTo(22, -32, 4, -22);
+        ctx.quadraticCurveTo(20, -14, 38, -6);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 5 paired ventral gill slits
+      ctx.strokeStyle = bellyFlash > 0.35 ? 'rgba(30, 62, 92, 0.75)' : 'rgba(15, 34, 56, 0.62)';
+      ctx.lineWidth = 2.0;
+      for (let g = 0; g < 5; g++) {
+        const gx = 36 - g * 9.5;
+        ctx.beginPath();
+        ctx.moveTo(gx, 9 + g * 0.8);
+        ctx.quadraticCurveTo(gx - 3, 18 + g * 0.6, gx + 1, 25 - g * 0.7);
+        ctx.stroke();
+      }
+
+      // Open terminal mouth cavity
+      if (mouthGape > 0.05) {
+        ctx.fillStyle = '#071b2d';
+        ctx.beginPath();
+        ctx.ellipse(73, 1, 9 + mouthGape * 5, 6 + mouthGape * 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Unfurling Cephalic Lobes ("devil horns")
+      const lobeLen = 22 + lobeUnfurl * 20;
+      const lobeSpread = 8 + lobeUnfurl * 16;
+      ctx.strokeStyle = '#1d385a';
+      ctx.fillStyle = '#2c537d';
+      ctx.lineWidth = 1.5;
+      // Upper lobe
+      ctx.beginPath();
+      ctx.moveTo(72, -10);
+      ctx.quadraticCurveTo(72 + lobeLen * 0.6, -10 - lobeSpread * 0.7, 72 + lobeLen, -8 - lobeSpread * (1 - lobeUnfurl * 0.35));
+      ctx.quadraticCurveTo(72 + lobeLen * 0.5, -5, 68, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Lower lobe
+      ctx.beginPath();
+      ctx.moveTo(72, 10);
+      ctx.quadraticCurveTo(72 + lobeLen * 0.6, 10 + lobeSpread * 0.85, 72 + lobeLen, 9 + lobeSpread * (1 - lobeUnfurl * 0.35));
+      ctx.quadraticCurveTo(72 + lobeLen * 0.5, 5, 68, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Lateral eye
+      ctx.fillStyle = '#071320';
+      ctx.beginPath();
+      ctx.arc(63, -10, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(64, -11, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // 2. Five-Layer Cartilaginous Radiographic X-Ray (Hero only, strictly following x-ray-spec.md)
+      if (isHero && xa > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = alpha * xa;
+
+        // Layer 1: Translucent cyan glass hull + bright cyan contour rim
+        traceMantaSilhouette();
+        ctx.fillStyle = 'rgba(68, 126, 166, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(138, 232, 255, 0.82)';
+        ctx.lineWidth = 2.0 / scale;
+        ctx.stroke();
+
+        // Layer 2: Soft buccal ram-inflow wash (<= 0.22 alpha)
+        const flowWash = ctx.createLinearGradient(78, 0, -10, 0);
+        flowWash.addColorStop(0, 'rgba(56, 232, 255, 0.22)');
+        flowWash.addColorStop(0.55, 'rgba(255, 209, 102, 0.16)');
+        flowWash.addColorStop(1, 'rgba(56, 232, 255, 0)');
+        ctx.fillStyle = flowWash;
+        ctx.beginPath();
+        ctx.ellipse(34, 1, 44, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Layer 3: Articulated Calcified Cartilage Skeleton (ice-white)
+        ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
+        ctx.lineWidth = 1.7 / scale;
+        // Vertebral column into whip tail
+        ctx.beginPath();
+        ctx.moveTo(52, 0);
+        ctx.quadraticCurveTo(-20, 0, -142, -2 + Math.sin(wingPhase - 1.4) * 7);
+        ctx.stroke();
+        // Segmented cartilage vertebrae ticks
+        for (let v = 42; v >= -110; v -= 10) {
+          ctx.beginPath();
+          ctx.moveTo(v, -3.5);
+          ctx.lineTo(v, 3.5);
+          ctx.stroke();
+        }
+        // Cranium & jaw arch
+        ctx.strokeStyle = 'rgba(226, 244, 255, 0.78)';
+        ctx.beginPath();
+        ctx.ellipse(54, -1, 14, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Radiating Pectoral Wing Radials (cartilaginous struts flexing with wingLift!)
+        ctx.strokeStyle = 'rgba(226, 244, 255, 0.48)';
+        ctx.lineWidth = 1.3 / scale;
+        for (let r = 0; r < 9; r++) {
+          const frac = r / 8;
+          const bx = lerp(38, -42, frac);
+          const tx = lerp(18, -26, frac);
+          const tyUp = lerp(-24, -84 + wingLift + tipLag * frac, Math.sin(frac * Math.PI * 0.85 + 0.2));
+          const tyDn = lerp(22, 70 - wingLift * 0.85 - tipLag * 0.6 * frac, Math.sin(frac * Math.PI * 0.85 + 0.2));
+          ctx.beginPath();
+          ctx.moveTo(bx, -5);
+          ctx.quadraticCurveTo((bx + tx) * 0.5, tyUp * 0.55, tx, tyUp);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(bx, 5);
+          ctx.quadraticCurveTo((bx + tx) * 0.5, tyDn * 0.55, tx, tyDn);
+          ctx.stroke();
+        }
+
+        // Layer 4: Functional Organ Systems
+        // 4a. Large Manta Brain (#f472b6)
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(54, -4, 7.5, 4.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4b. 5 Paired Branchial Gill Arches (#38bdf8) + Angled Ricochet Filter Lobes (#ffd166)
+        for (let g = 0; g < 5; g++) {
+          const gx = 39 - g * 9.5;
+          // Gill slit ram-ventilation arch
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.1 / scale;
+          ctx.beginPath();
+          ctx.moveTo(gx, -11);
+          ctx.quadraticCurveTo(gx - 5, 0, gx, 13);
+          ctx.stroke();
+          // Angled wing-like ricochet filter lobe
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 2.3 / scale;
+          ctx.beginPath();
+          ctx.moveTo(gx + 3, -5);
+          ctx.lineTo(gx - 3, 4);
+          ctx.stroke();
+        }
+
+        // Live ricocheting golden plankton dots bouncing down the buccal throat
+        for (let p = 0; p < 6; p++) {
+          const u = ((wallTime * 0.9 + p / 6) % 1);
+          const px = lerp(70, -14, u);
+          const py = Math.abs(Math.sin(u * Math.PI * 5)) * -7 + 1;
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4c. Dorsal Aorta (#f43f5e) connecting Heart -> Brain & Spine
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+        ctx.lineWidth = 2.0 / scale;
+        ctx.beginPath();
+        ctx.moveTo(50, -3);
+        ctx.lineTo(-6, 5);
+        ctx.lineTo(-56, 0);
+        ctx.stroke();
+
+        // 4d. Iconic 2-Chambered Elasmobranch Heart (#ff3b5c + radial glow)
+        const pulse = 1 + 0.16 * Math.pow(Math.max(0, Math.sin(heartPhase)), 4);
+        const hx = -6, hy = 5;
+        const hGlow = ctx.createRadialGradient(hx, hy, 1, hx, hy, 15 * pulse);
+        hGlow.addColorStop(0, 'rgba(255, 59, 92, 0.55)');
+        hGlow.addColorStop(1, 'rgba(255, 59, 92, 0)');
+        ctx.fillStyle = hGlow;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 15 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = '#ff3b5c';
+        ctx.beginPath();
+        ctx.moveTo(0, 5);
+        ctx.bezierCurveTo(-7, 0, -7, -6, 0, -2.5);
+        ctx.bezierCurveTo(7, -6, 7, 0, 0, 5);
+        ctx.fill();
+        ctx.restore();
+
+        // 4e. Spiral-Valve Stomach (#4ade80) filling live with golden-green plankton
+        const sx = -28, sy = 2;
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 1.6 / scale;
+        ctx.fillStyle = `rgba(74, 222, 128, ${0.18 + stomachFill * 0.55})`;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 14, 8, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // Transform local manta point -> screen coordinates (for upright organ pills & hotspots)
+    function mantaToScreen(cx, cy, scale, pitch, lx, ly) {
+      const cos = Math.cos(pitch), sin = Math.sin(pitch);
+      return {
+        x: cx + (lx * cos - ly * sin) * scale,
+        y: cy + (lx * sin + ly * cos) * scale
+      };
+    }
+
+    // Chapter 3 Micro-Scale Ricochet Cross-Section Lens (The "Aha!" Pinball Cutaway)
+    function drawRicochetLens(k, time, mouthScreen) {
+      if (k.ricochetLensAlpha <= 0.02) return;
+      const a = k.ricochetLensAlpha;
+      const boxW = Math.min(340, W * 0.34);
+      const boxH = 196;
+      const lx = 20;
+      const ly = Math.max(106, H * 0.16);
+
+      ctx.save();
+      ctx.globalAlpha = a;
+
+      // Dotted zoom leader from manta mouth to the Ricochet Lens
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.58)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(mouthScreen.x, mouthScreen.y);
+      ctx.lineTo(lx + boxW, ly + boxH * 0.55);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.arc(mouthScreen.x, mouthScreen.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glass panel
+      ctx.fillStyle = 'rgba(4, 15, 28, 0.88)';
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(lx, ly, boxW, boxH, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Header
+      ctx.font = '800 10.5px Outfit, sans-serif';
+      ctx.fillStyle = '#ffd166';
+      ctx.fillText('MICRO CROSS-SECTION • RICOCHET FILTRATION', lx + 12, ly + 19);
+      ctx.font = '700 10px Nunito, sans-serif';
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('0.0% CLOG', lx + boxW - 64, ly + 19);
+
+      // Clip interior chamber
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(lx + 8, ly + 28, boxW - 16, boxH - 54, 10);
+      ctx.clip();
+
+      ctx.fillStyle = 'rgba(7, 36, 58, 0.88)';
+      ctx.fillRect(lx + 8, ly + 28, boxW - 16, boxH - 54);
+
+      const topY = ly + 38;
+      const lobeY = ly + 114;
+      const throatX = lx + boxW - 16;
+
+      // 5 angled airfoil-shaped gill filter lobes along the floor of the chamber
+      const lobeCount = 5;
+      const lobeStartX = lx + 44;
+      const lobeSpacing = (boxW - 104) / (lobeCount - 1);
+
+      for (let i = 0; i < lobeCount; i++) {
+        const gx = lobeStartX + i * lobeSpacing;
+        // Cyan water streamline bending sharply DOWN through the 0.5 mm gap!
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(gx - 30, topY + 26 + i * 3);
+        ctx.quadraticCurveTo(gx + 10, lobeY - 12, gx + 14, lobeY + 34);
+        ctx.stroke();
+
+        // Spinning micro-vortex right inside each inter-lobe cavity
+        const vx = gx + lobeSpacing * 0.44;
+        const vy = lobeY + 6;
+        const vRot = time * 5.2 + i;
+        ctx.strokeStyle = 'rgba(138, 232, 255, 0.72)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.arc(vx, vy, 7.5, vRot, vRot + Math.PI * 1.45);
+        ctx.stroke();
+
+        // Airfoil-shaped filter lobe (angled ~35 deg)
+        ctx.save();
+        ctx.translate(gx, lobeY);
+        ctx.rotate(-0.55);
+        ctx.fillStyle = '#ffd166';
+        ctx.strokeStyle = '#fff3c4';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 5.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Golden plankton particles (0.2 mm) physically bouncing lobe-to-lobe into the throat!
+      for (const mp of microParticles) {
+        const u = (mp.phase + time * 0.42) % 1;
+        const px = lerp(lx + 14, throatX, u);
+        // Pinball ricochet bounce height off the angled lobes
+        const bounceFreq = lobeCount;
+        const bounce = Math.abs(Math.sin(u * Math.PI * bounceFreq)) * (26 + mp.lane * 14);
+        const py = lobeY - 11 - bounce * (1 - u * 0.35);
+
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(px, py, mp.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Labels inside chamber
+      ctx.font = '700 9.5px Nunito, sans-serif';
+      ctx.fillStyle = '#38e8ff';
+      ctx.fillText('Water Out → Gill Slits', lx + 16, ly + boxH - 32);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('Plankton → Throat', lx + boxW - 106, topY + 14);
+
+      ctx.restore();
+
+      // Footer note
+      ctx.font = '700 9.8px Nunito, sans-serif';
+      ctx.fillStyle = '#a9cbe0';
+      ctx.fillText('0.5 mm gaps catch 0.2 mm plankton via inertia bounce', lx + 12, ly + boxH - 9);
+      ctx.restore();
+    }
+
+    // Tier 1 Upright Museum-Diagram X-Ray Organ Pills (strictly adhering to canvas-callouts-spec.md)
+    function drawXrayOrganPills(k, cx, cy, scale, pitch, xa) {
+      if (xa <= 0.05) return;
+      const rightMargin = 178; // Clears 152px Tier 4 right-edge card + 26px gutter
+
+      const rawPills = [
+        {
+          label: `♥ ${k.heartBpm} bpm • Ram Ventilating`,
+          color: '#ff5c7c',
+          organ: mantaToScreen(cx, cy, scale, pitch, -6, 5),
+          ox: -20, oy: 78
+        },
+        {
+          label: `Gill Lobes • 0% Clog (Ricochet)`,
+          color: '#ffd166',
+          organ: mantaToScreen(cx, cy, scale, pitch, 24, 0),
+          ox: 68, oy: -72
+        },
+        {
+          label: `5 Gill Slits • ${k.ramSpeedMps.toFixed(1)} m/s Flow`,
+          color: '#38bdf8',
+          organ: mantaToScreen(cx, cy, scale, pitch, 14, 10),
+          ox: 92, oy: 56
+        },
+        {
+          label: `Pectoral Radials • Cartilage`,
+          color: '#e2f4ff',
+          organ: mantaToScreen(cx, cy, scale, pitch, -8, -46),
+          ox: -72, oy: -82
+        },
+        {
+          label: `Stomach • ${Math.round(k.stomachFill * 100)}% Plankton`,
+          color: '#4ade80',
+          organ: mantaToScreen(cx, cy, scale, pitch, -28, 2),
+          ox: -120, oy: 34
+        }
+      ];
+
+      ctx.save();
+      ctx.globalAlpha = xa;
+      ctx.font = '700 10.5px Nunito, sans-serif';
+
+      // Measure & clamp within HUD safe zone y in [92, H - 134], x in [10 + bw/2, W - rightMargin - bw/2]
+      const placed = rawPills.map((p) => {
+        const bw = ctx.measureText(p.label).width + 12;
+        const x = clamp(p.organ.x + p.ox, 10 + bw / 2, W - rightMargin - bw / 2);
+        const y = clamp(p.organ.y + p.oy, 96, H - 142);
+        return { ...p, bw, x, y };
+      });
+
+      // Deterministic vertical anti-overlap (>= 22 px center-to-center when horizontal spans overlap)
+      for (let iter = 0; iter < 5; iter++) {
+        for (let i = 0; i < placed.length; i++) {
+          for (let j = i + 1; j < placed.length; j++) {
+            const a = placed[i], b = placed[j];
+            const hOverlap = Math.abs(a.x - b.x) < (a.bw + b.bw) * 0.5 + 8;
+            if (hOverlap) {
+              const dy = b.y - a.y;
+              if (Math.abs(dy) < 23) {
+                const push = (23 - Math.abs(dy)) * 0.52;
+                const dir = dy >= 0 ? 1 : -1;
+                a.y = clamp(a.y - dir * push, 96, H - 142);
+                b.y = clamp(b.y + dir * push, 96, H - 142);
+              }
+            }
+          }
+        }
+      }
+
+      // Render dotted leaders, pinpoint organ dots, and upright pills
+      for (const p of placed) {
+        ctx.strokeStyle = p.color + '99';
+        ctx.lineWidth = 1.15;
+        ctx.setLineDash([3, 3.5]);
+        ctx.beginPath();
+        ctx.moveTo(p.organ.x, p.organ.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.organ.x, p.organ.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(4, 12, 28, 0.86)';
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(p.x - p.bw / 2, p.y - 9, p.bw, 18, 9);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fbff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, p.x, p.y + 0.5);
+      }
+      ctx.restore();
+    }
+
+    // Tier 4 Right-Edge Telemetry Card (152px wide, docked cleanly in rightMargin)
+    function drawTelemetryCard(k) {
+      const cardW = 152;
+      const cardH = 228;
+      const x = W - cardW - 14;
+      const y = Math.max(96, (H - cardH) * 0.44);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 12, 28, 0.80)';
+      ctx.strokeStyle = 'rgba(110, 231, 224, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, cardW, cardH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '800 9.5px Outfit, sans-serif';
+      ctx.fillStyle = '#38e8ff';
+      ctx.fillText('HANIFARU TELEMETRY', x + 12, y + 19);
+
+      const rows = [
+        { label: 'RAM SPEED', val: `${k.ramSpeedMps.toFixed(2)} m/s`, color: '#38e8ff', frac: k.ramSpeedMps / 2.0 },
+        { label: 'BUCCAL FLOW', val: `${k.buccalFlowLps} L/s`, color: '#60a5fa', frac: k.buccalFlowLps / 300 },
+        { label: 'RICOCHET CAPTURE', val: `${k.capturePct}%`, color: '#ffd166', frac: k.capturePct / 100 },
+        { label: 'FILTER CLOG', val: '0.0% • CLEAN', color: '#4ade80', frac: 0.04 },
+        { label: 'STOMACH FILL', val: `${Math.round(k.stomachFill * 100)}%`, color: '#34d399', frac: k.stomachFill }
+      ];
+
+      rows.forEach((r, idx) => {
+        const ry = y + 40 + idx * 37;
+        ctx.font = '700 8.8px Outfit, sans-serif';
+        ctx.fillStyle = '#94b8cf';
+        ctx.fillText(r.label, x + 12, ry);
+        ctx.font = '800 11px Nunito, sans-serif';
+        ctx.fillStyle = r.color;
+        ctx.fillText(r.val, x + 12, ry + 13);
+
+        // Bar track
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.beginPath();
+        ctx.roundRect(x + 12, ry + 18, cardW - 24, 4.5, 2.5);
+        ctx.fill();
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.roundRect(x + 12, ry + 18, Math.max(4, (cardW - 24) * clamp(r.frac, 0, 1)), 4.5, 2.5);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    function drawHotspotRings(time) {
+      ctx.save();
+      for (const h of hotspots) {
+        const pulse = 1 + 0.16 * Math.sin(time * 3.4 + h.x * 0.02);
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, 12 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.9)';
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function render(ts) {
+      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+      wallTime += dt;
+
+      if (playing) {
+        storyT = (storyT + dt * speedMult) % 96;
+      }
+      xrayAlpha = lerp(xrayAlpha, xrayTarget, Math.min(1, dt * 7));
+
+      const k = evaluateManta(storyT);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawBackground(k, wallTime);
+      drawPlanktonRibbon(k, wallTime);
+
+      // Companion Cyclone Mantas (Ch 4: 6 mantas orbiting in layered depth)
+      if (k.companionAlpha > 0.02) {
+        for (let i = 1; i <= 6; i++) {
+          const theta = k.cycTheta + (i / 7) * Math.PI * 2;
+          const depthLayer = Math.sin(theta); // -1 back, +1 front
+          const cx = W * (0.46 + Math.cos(theta) * 0.24);
+          const cy = H * (0.50 + depthLayer * 0.16 - 0.05 * Math.cos(theta * 0.5));
+          const cScale = (0.55 + (depthLayer + 1) * 0.20) * (Math.min(W, H) / 760);
+          const facing = Math.sin(theta) > 0 ? -1 : 1;
+          drawManta({
+            cx, cy,
+            scale: cScale,
+            pitch: Math.cos(theta) * 0.15 * facing,
+            facing,
+            wingPhase: wallTime * 2.5 + i * 1.1,
+            lobeUnfurl: 1,
+            mouthGape: 0.9,
+            alpha: k.companionAlpha * (0.55 + (depthLayer + 1) * 0.22),
+            isHero: false
+          });
+        }
+      }
+
+      // Hero Reef Manta Ray
+      const heroScale = Math.min(W, H) / 480;
+      const hx = W * k.nx;
+      const hy = H * k.ny;
+      const heartPhase = wallTime * (k.heartBpm / 60) * Math.PI * 2;
+
+      drawManta({
+        cx: hx,
+        cy: hy,
+        scale: heroScale,
+        pitch: k.pitch,
+        facing: 1,
+        wingPhase: wallTime * 2.75,
+        lobeUnfurl: k.lobeUnfurl,
+        mouthGape: k.mouthGape,
+        bellyFlash: k.bellyFlash,
+        xa: xrayAlpha,
+        stomachFill: k.stomachFill,
+        heartPhase,
+        alpha: 1,
+        isHero: true
+      });
+
+      // Compute clickable hotspots
+      const mouthPos = mantaToScreen(hx, hy, heroScale, k.pitch, 74, 0);
+      const lobesPos = mantaToScreen(hx, hy, heroScale, k.pitch, 92, -12);
+      const wingPos = mantaToScreen(hx, hy, heroScale, k.pitch, -8, -56);
+      hotspots = [
+        { id: 'lobes', x: lobesPos.x, y: lobesPos.y },
+        { id: 'ricochet', x: mouthPos.x - 28 * heroScale, y: mouthPos.y },
+        { id: 'wings', x: wingPos.x, y: wingPos.y },
+        { id: 'plankton', x: W * 0.30, y: H * 0.50 }
+      ];
+      drawHotspotRings(wallTime);
+
+      // Ch 3 Micro-Scale Ricochet Cross-Section Lens
+      drawRicochetLens(k, wallTime, mouthPos);
+
+      // Tier 1 X-Ray Organ Pills
+      drawXrayOrganPills(k, hx, hy, heroScale, k.pitch, xrayAlpha);
+
+      // Tier 4 Right-Edge Telemetry Card
+      drawTelemetryCard(k);
+
+      // Sync HUD text & scrubber
+      const ch = CHAPTERS[k.chIdx];
+      document.getElementById('chTitle').textContent = ch.title;
+      document.getElementById('chCaption').textContent = ch.caption;
+      document.getElementById('clockText').textContent = `${storyT.toFixed(1)} s / 96.0 s (Real: 124 s)`;
+      document.getElementById('scrubber').value = storyT.toFixed(1);
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`btn-ch${i}`).classList.toggle('active', i === k.chIdx);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // Controls wiring
+    [0, 1, 2, 3].forEach((idx) => {
+      document.getElementById(`btn-ch${idx}`).addEventListener('click', () => {
+        storyT = idx * 24 + 0.1;
+      });
+    });
+
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => {
+      playing = !playing;
+      btnPlay.textContent = playing ? '⏸ Pause' : '▶ Play';
+    });
+
+    const btnSpeed = document.getElementById('btn-speed');
+    btnSpeed.addEventListener('click', () => {
+      speedMult = speedMult === 1 ? 1.5 : speedMult === 1.5 ? 2 : 1;
+      btnSpeed.textContent = `${speedMult}×`;
+    });
+
+    const btnXray = document.getElementById('btn-xray');
+    function toggleXray() {
+      xrayTarget = xrayTarget > 0.5 ? 0 : 1;
+      btnXray.classList.toggle('xray-on', xrayTarget > 0.5);
+    }
+    btnXray.addEventListener('click', toggleXray);
+
+    document.getElementById('scrubber').addEventListener('input', (e) => {
+      storyT = parseFloat(e.target.value);
+    });
+
+    // Clickable hotspots
+    const factToast = document.getElementById('factToast');
+    document.getElementById('factClose').addEventListener('click', () => factToast.classList.remove('show'));
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      for (const h of hotspots) {
+        if (Math.hypot(mx - h.x, my - h.y) < 28) {
+          const f = FEATURES[h.id];
+          document.getElementById('factTitle').textContent = f.title;
+          document.getElementById('factBody').textContent = f.body;
+          factToast.classList.add('show');
+          return;
+        }
+      }
+      factToast.classList.remove('show');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'x' || e.key === 'X') toggleXray();
+      else if (e.key === ' ') { e.preventDefault(); btnPlay.click(); }
+      else if (['1', '2', '3', '4'].includes(e.key)) { storyT = (parseInt(e.key, 10) - 1) * 24 + 0.1; }
+    });
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

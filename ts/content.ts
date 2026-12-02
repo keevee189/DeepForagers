@@ -1518,6 +1518,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Spiral Bouligand armor inside the shrimp’s own fist twists micro-cracks harmlessly away, leaving its boxing gloves unscathed. Hauling the feast home to its burrow, it flares iridescent emerald, crimson, and polarized warning spots—convincing a curious Picasso triggerfish to swim right past.',
     clipPath: 'audio/narration/mantis_shrimp_strike_ch3.wav',
   },
+  manta_ricochet_ch0: {
+    id: 'manta_ricochet_ch0',
+    priority: 'major',
+    text: 'In the Maldives’ Hanifaru Bay, lunar spring tides and monsoon currents pour over a shallow coral lip into a dead-end cul-de-sac—trapping a glowing ribbon of microscopic plankton. A four-meter Reef Manta Ray glides in, unfurls its rolled cephalic horns into a funnel, and opens wide.',
+    clipPath: 'audio/narration/manta_ricochet_ch0.wav',
+  },
+  manta_ricochet_ch1: {
+    id: 'manta_ricochet_ch1',
+    priority: 'major',
+    text: 'Hitting the richest pocket of zooplankton, the manta does not swim straight through and leave the meal behind. Instead, it pitches backward into graceful vertical barrel-rolls—flashing its pearl-white belly and five ventral gill slits while staying locked right inside the densest cloud.',
+    clipPath: 'audio/narration/manta_ricochet_ch1.wav',
+  },
+  manta_ricochet_ch2: {
+    id: 'manta_ricochet_ch2',
+    priority: 'major',
+    text: 'How does it filter tiny plankton without clogging its gills? Inside its mouth, angled wing-shaped gill lobes force water to bend out the gill slits with spinning micro-vortices. Denser plankton cannot make that sharp turn—so particles ricochet like pinballs straight down the throat at zero percent clog!',
+    clipPath: 'audio/narration/manta_ricochet_ch2.wav',
+  },
+  manta_ricochet_ch3: {
+    id: 'manta_ricochet_ch3',
+    priority: 'major',
+    text: 'Now six companion Reef Mantas link nose-to-tail in a drafting chain that curves into Hanifaru Bay’s iconic feeding cyclone. Rather than spinning a giant whirlpool from scratch, their living spiral wall corrals the trapped plankton column until the tide turns and the giants glide back to open blue.',
+    clipPath: 'audio/narration/manta_ricochet_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

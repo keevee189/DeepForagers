@@ -544,7 +544,9 @@ export class HudController {
                                   ? 'Neural Skin'
                                   : ep.kind === 'mantis_shrimp_strike'
                                     ? 'Crossbow Physics'
-                                    : 'Vent Physics';
+                                    : ep.kind === 'manta_ricochet'
+                                      ? 'Ricochet Filtration'
+                                      : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -574,6 +576,8 @@ export class HudController {
                                   ? `${ep.phaseLabel} • Papillae ${Math.round(ep.papillaeAmount * 100)}% • ${ep.cuttleboneGasPct}% Gas`
                                   : ep.kind === 'mantis_shrimp_strike'
                                     ? `${ep.phaseLabel} • Saddle ${Math.round(ep.saddleLoad * 100)}% • ${ep.clubSpeedMps.toFixed(1)} m/s`
+                                    : ep.kind === 'manta_ricochet'
+                                      ? `${ep.phaseLabel} • ${ep.buccalFlowLps} L/s • 0.0% Clog`
                             : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);

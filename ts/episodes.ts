@@ -33,6 +33,7 @@ import type {
   IguanaColdDiveState,
   MantisCh3Beat,
   MantisShrimpStrikeState,
+  MantaRicochetState,
   SwordfishBulletTimeState,
   SwordfishSquidSample,
   OrcaAgentState,
@@ -568,6 +569,42 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Click the Meral Saddle Crossbow, Bouligand Dactyl Club, Cavitation Flash, or 16-Channel Eyes—or toggle X-Ray (X) to watch elastic spring strain load inside the merus and blue hemocyanin pulse through its dorsal heart!',
     },
   },
+  manta_ricochet: {
+    id: 'manta_ricochet',
+    title: 'Reef Manta Ray — The Ricochet Cyclone',
+    shortTitle: 'Reef Manta',
+    emoji: '🌊',
+    depthLabel: '6–14 m bay',
+    durationLabel: '~129 s',
+    accentColor: '#38e8ff',
+    recommendedDiver: 'whale',
+    location: {
+      name: 'Hanifaru Bay, Baa Atoll',
+      region: 'Maldives, Tropical Indian Ocean',
+      lat: 5.17,
+      lon: 73.15,
+      targetZoom: 3.1,
+      whyHere:
+        'During the southwest monsoon and lunar spring tides, currents funnel rich zooplankton blooms over the outer coral lip into Hanifaru Bay’s dead-end cul-de-sac—gathering dozens of Reef Manta Rays into synchronized barrel-rolls and feeding cyclones.',
+    },
+    chapters: [
+      'Lunar Tidal Trap',
+      'Barrel-Roll Somersaults',
+      'Zero-Clog Ricochet Filter',
+      'Living Feeding Cyclone',
+    ],
+    chapterBoundariesSec: [31, 62, 95],
+    scienceHook:
+      'Lunar spring tides trap a glowing plankton river inside Hanifaru Bay’s coral cul-de-sac—where Reef Mantas unfurl cephalic horns, perform 360° barrel-rolls, and bounce microscopic prey down angled gill lobes via zero-clog ricochet filtration!',
+    featureFact: {
+      emoji: '🌊',
+      name: 'Reef Manta Ray (Mobula alfredi)',
+      depthLabel: 'Hanifaru Bay Coral Cul-de-Sac • 8 m • 28°C',
+      desc: 'With a 4.2 m cartilaginous wingspan and the largest brain-to-body ratio of any fish, the Reef Manta Ray filters microscopic zooplankton continuously while ram-ventilating—bouncing particles off angled airfoil gill lobes so its filter never clogs.',
+      interaction:
+        'Click the Cephalic Lobes, Ricochet Gill Filter Lobes, Cartilaginous Pectoral Wings, or Tidal Plankton Ribbon—or toggle X-Ray (X) to inspect the cartilaginous wing radials, 5 gill arches, pulsing heart, and zero-clog pinball throat!',
+    },
+  },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
@@ -879,6 +916,34 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     depthLabel: '12 Spectral + 4 Polarization • 3 Pseudopupils',
     desc: 'Each stalked compound eye rotates independently and packs 16 photoreceptor types across a 6-row central midband: 12 narrow-band spectral barcode detectors for instant reef triage plus 4 polarization channels including circularly polarized light—and 3 stacked pseudopupils so one eye triangulates strike range alone.',
     interaction: 'Watch Chapter 1’s 3-ray trinocular lock onto the turban snail, and Chapter 4’s circular-polarized meral-spread display warning off a Picasso triggerfish!',
+  },
+  manta_cephalic_lobes: {
+    emoji: '🌀',
+    name: 'Unfurling Cephalic Lobes ("Devil Horns")',
+    depthLabel: 'Modified Anterior Pectoral Fins • Drag-Cutter → Scoop',
+    desc: 'While cruising between reefs, a Reef Manta rolls its two front cephalic lobes into tight hydrodynamic cones to slice cleanly through seawater. The moment it enters a plankton bloom, it unfurls them into a wide funnel guiding zooplankton straight into its gaping mouth.',
+    interaction: 'Watch Chapter 1 as the manta unfurls its lobes from 0% to 100% upon hitting Hanifaru Bay’s glowing tidal plankton ribbon!',
+  },
+  manta_ricochet_lobes: {
+    emoji: '⚡',
+    name: 'Ricochet Gill Filter Lobes (0% Clog)',
+    depthLabel: '0.5 mm Airfoil Gaps • Catches 0.15 mm Plankton',
+    desc: 'Discovered by Divi, Strother & Paig-Tran (2018), manta gill plates do not work like a clogging sieve. Low-inertia seawater turns sharply around angled wing-shaped filter lobes and exits the 5 gill slits via spinning micro-vortices, while denser plankton particles carry forward momentum and ricochet like pinballs straight into the throat at 0% clog!',
+    interaction: 'Watch Chapter 3’s Micro Cross-Section Lens and toggle X-Ray (X) to see water bend out the 5 gill arches while golden plankton bounces down into the stomach!',
+  },
+  manta_pectoral_wings: {
+    emoji: '🪽',
+    name: '4.2 m Cartilaginous Pectoral Wings',
+    depthLabel: 'Zero Mineralized Bone • Mobuliform Underwater Flight',
+    desc: 'A Reef Manta’s entire skeleton is flexible calcified cartilage—zero true bone. Radiating pectoral fin radials flex in smooth sinusoidal waves for high-lift underwater flight, effortless 360° barrel-roll backflips, and energy-saving nose-to-tail drafting.',
+    interaction: 'Toggle X-Ray (X) during Chapter 2’s barrel-rolls to watch the ice-white cartilaginous wing radials flex smoothly with every wingbeat!',
+  },
+  manta_plankton_bloom: {
+    emoji: '✨',
+    name: 'Hanifaru Bay Lunar Tidal Plankton Trap',
+    depthLabel: 'Baa Atoll Coral Cul-de-Sac • 8 m • 28°C',
+    desc: 'Hanifaru Bay is a narrow 1,300 m blind coral funnel in the Maldives. During lunar spring tides and the southwest monsoon, oceanic currents surge over the outer reef lip and pile copepods, mysid shrimp, and fish eggs into a dense cloud before the mantas ever curve into a herding cyclone.',
+    interaction: 'Watch Chapter 4 as six companion mantas link into a living spiral wall that corrals the trapped plankton column without needing to spin the bay like a blender!',
   },
 };
 
@@ -2526,7 +2591,8 @@ export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
     ep.kind === 'swordfish_bullet_time' ||
     ep.kind === 'gannet_plunge_dive' ||
     ep.kind === 'cuttlefish_hypnosis' ||
-    ep.kind === 'mantis_shrimp_strike'
+    ep.kind === 'mantis_shrimp_strike' ||
+    ep.kind === 'manta_ricochet'
   ) {
     return null;
   }
@@ -4716,6 +4782,7 @@ export const EPISODE_STORY_CLOCKS: Partial<Record<RareEpisodeId, EpisodeStoryClo
   gannet_plunge_dive: { elapsedKnots: [0, 28, 56, 82, 106], storyKnots: [0, 24, 48, 72, 96] },
   cuttlefish_hypnosis: { elapsedKnots: [0, 32, 61, 90, 116], storyKnots: [0, 24, 48, 72, 96] },
   mantis_shrimp_strike: { elapsedKnots: [0, 33, 63, 96, 126], storyKnots: [0, 24, 48, 72, 96] },
+  manta_ricochet: { elapsedKnots: [0, 31, 62, 95, 129], storyKnots: [0, 24, 48, 72, 96] },
 };
 
 /** Real duration (s) of a story-clocked episode: the last real knot. */
@@ -5413,6 +5480,20 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'mantis_bouligand_survives',
     'mantis_burrow_feast',
     'mantis_meral_display',
+  ],
+  manta_ricochet: [
+    'manta_hanifaru_bay',
+    'manta_tidal_culdesac',
+    'manta_lobe_unfurl',
+    'manta_barrel_roll',
+    'manta_ram_ventilation',
+    'manta_wing_radials',
+    'manta_ricochet_physics',
+    'manta_micro_vortices',
+    'manta_zero_clog',
+    'manta_drafting_chain',
+    'manta_cyclone_wall',
+    'manta_spiral_stomach',
   ],
 };
 
@@ -7172,6 +7253,303 @@ export function computeMantisActorScreenCoords(
   };
 }
 
+// ============================================================================
+// Episode 17: Reef Manta Ray — "The Ricochet Cyclone"
+// ============================================================================
+
+export const MANTA_DURATION_SEC = 96;
+
+export interface MantaRicochetKinematics {
+  chapter: 0 | 1 | 2 | 3;
+  mantaX: number;
+  mantaY: number;
+  pitchRad: number;
+  bellyFlash: number;
+  lobeUnfurl: number;
+  mouthGape: number;
+  ramSpeedMps: number;
+  buccalFlowLps: number;
+  capturePct: number;
+  clogPct: number;
+  stomachFill: number;
+  bpm: number;
+  depthM: number;
+  ricochetLensAlpha: number;
+  companionAlpha: number;
+  cycloneBlend: number;
+  cycTheta: number;
+  phaseLabel: string;
+}
+
+/**
+ * Pure C0-continuous parametric kinematics for Episode 17 (Reef Manta Ray — Hanifaru Bay).
+ * Every channel uses smoothstep envelopes across chapter boundaries (24, 48, 72 s) so
+ * there are zero position, pitch, or morph blips when stepping or seeking.
+ */
+export function computeMantaRicochetKinematics(storyT: number): MantaRicochetKinematics {
+  const t = gnClamp(storyT, 0, MANTA_DURATION_SEC);
+  const chapter: 0 | 1 | 2 | 3 = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+
+  const ch1In = gnSmoothstep(0, 18, t);
+  const ch2Env = gnSmoothstep(24, 27, t) * (1 - gnSmoothstep(45, 48, t));
+  const ch3Env = gnSmoothstep(48, 52, t) * (1 - gnSmoothstep(68, 72, t));
+  const ch4Env = gnSmoothstep(72, 76, t);
+  const ch4Exit = gnSmoothstep(90, 96, t);
+
+  // Two continuous 360-deg vertical barrel-roll loops across 25.5..46.5 s (0 -> 4*PI)
+  const rollProgress = gnSmoothstep(25.5, 46.5, t);
+  const rollAngle = rollProgress * Math.PI * 4;
+
+  let mantaX = gnLerp(0.18, 0.48, ch1In);
+  let mantaY = gnLerp(0.62, 0.52, ch1In);
+
+  // At rollAngle = 0 and 4*PI, sin=0 and 1-cos=0 -> exact C0 continuity
+  mantaX += Math.sin(rollAngle) * 0.105 * ch2Env;
+  mantaY -= (1 - Math.cos(rollAngle)) * 0.145 * ch2Env;
+
+  // Ch 3 shifts hero slightly right so the upper-left Micro Ricochet Lens has breathing room
+  mantaX = gnLerp(mantaX, 0.58, ch3Env);
+  mantaY = gnLerp(mantaY, 0.56, ch3Env);
+
+  // Ch 4 cyclone spiral herding wall -> graceful exit glide
+  const cycTheta = Math.max(0, t - 72) * 0.55;
+  const cycX = 0.46 + Math.cos(cycTheta) * 0.21;
+  const cycY = 0.52 + Math.sin(cycTheta) * 0.13;
+  const cycloneBlend = ch4Env * (1 - ch4Exit);
+  mantaX = gnLerp(mantaX, cycX, cycloneBlend);
+  mantaY = gnLerp(mantaY, cycY, cycloneBlend);
+  mantaX = gnLerp(mantaX, 0.84, ch4Exit);
+  mantaY = gnLerp(mantaY, 0.34, ch4Exit);
+
+  let pitchRad = -0.14 * (1 - ch1In) * Math.sin(ch1In * Math.PI);
+  pitchRad -= rollAngle * ch2Env;
+  pitchRad += Math.cos(cycTheta) * 0.14 * cycloneBlend;
+
+  const bellyFlash = ((1 - Math.cos(rollAngle)) * 0.5) * ch2Env;
+  const lobeUnfurl = gnSmoothstep(11, 18, t) * (1 - gnSmoothstep(91, 96, t));
+  const mouthGape = gnSmoothstep(14, 21, t) * (1 - gnSmoothstep(91, 96, t));
+
+  const ramSpeedMps = Number(
+    (0.95 + 0.52 * lobeUnfurl + 0.18 * ch2Env + 0.12 * ch3Env - 0.35 * ch4Exit).toFixed(2)
+  );
+  const buccalFlowLps = Math.round(ramSpeedMps * 165 * (0.25 + 0.75 * mouthGape));
+  const capturePct = Math.round((88 + 6 * ch3Env) * mouthGape);
+  const stomachFill = gnClamp(
+    0.08 +
+      0.12 * gnSmoothstep(16, 24, t) +
+      0.28 * gnSmoothstep(24, 48, t) +
+      0.28 * gnSmoothstep(48, 72, t) +
+      0.22 * gnSmoothstep(72, 92, t),
+    0,
+    1
+  );
+  const bpm = Math.round(32 + 12 * ch2Env + 6 * ch3Env + 8 * cycloneBlend);
+  const depthM = Number((8.0 + (mantaY - 0.52) * 14).toFixed(1));
+
+  const ricochetLensAlpha = gnSmoothstep(49.5, 52.5, t) * (1 - gnSmoothstep(69.0, 71.8, t));
+  const companionAlpha = gnSmoothstep(72.5, 76.5, t) * (1 - gnSmoothstep(92, 96, t));
+
+  let phaseLabel = 'Lunar Tidal Plankton Trap';
+  if (chapter === 0) {
+    phaseLabel = lobeUnfurl > 0.5 ? 'Cephalic Lobes Unfurled' : 'Lunar Tidal Plankton Trap';
+  } else if (chapter === 1) {
+    phaseLabel = '360° Barrel-Roll Somersaults';
+  } else if (chapter === 2) {
+    phaseLabel = 'Ricochet Filter';
+  } else {
+    phaseLabel = ch4Exit > 0.35 ? 'Tide Slackens • Open Blue' : 'Living Feeding Cyclone';
+  }
+
+  return {
+    chapter,
+    mantaX,
+    mantaY,
+    pitchRad,
+    bellyFlash,
+    lobeUnfurl,
+    mouthGape,
+    ramSpeedMps,
+    buccalFlowLps,
+    capturePct,
+    clogPct: 0.0,
+    stomachFill,
+    bpm,
+    depthM,
+    ricochetLensAlpha,
+    companionAlpha,
+    cycloneBlend,
+    cycTheta,
+    phaseLabel,
+  };
+}
+
+export function createMantaRicochetState(
+  anchorX: number,
+  sceneWidthPx = 1280,
+  sceneHeightPx = 800
+): MantaRicochetState {
+  const k = computeMantaRicochetKinematics(0);
+  return {
+    kind: 'manta_ricochet',
+    anchorX,
+    elapsed: 0,
+    duration: storyClockDuration('manta_ricochet', MANTA_DURATION_SEC),
+    chapter: 0,
+    completed: false,
+    lastChapterAnnounced: -1,
+    sceneWidthPx: Math.max(320, sceneWidthPx),
+    sceneHeightPx: Math.max(320, sceneHeightPx),
+    mantaX: k.mantaX,
+    mantaY: k.mantaY,
+    pitchRad: k.pitchRad,
+    bellyFlash: k.bellyFlash,
+    lobeUnfurl: k.lobeUnfurl,
+    mouthGape: k.mouthGape,
+    ramSpeedMps: k.ramSpeedMps,
+    buccalFlowLps: k.buccalFlowLps,
+    capturePct: k.capturePct,
+    clogPct: 0.0,
+    stomachFill: k.stomachFill,
+    bpm: k.bpm,
+    depthM: k.depthM,
+    pressureAtm: 1 + k.depthM / 10,
+    localTempC: 28.0,
+    ricochetLensAlpha: k.ricochetLensAlpha,
+    companionAlpha: k.companionAlpha,
+    cycloneBlend: k.cycloneBlend,
+    cycTheta: k.cycTheta,
+    lobeUnfurlTriggered: false,
+    barrelRollTriggered: false,
+    ricochetLensTriggered: false,
+    cycloneJoinedTriggered: false,
+    phaseLabel: k.phaseLabel,
+  };
+}
+
+export interface MantaRicochetStepResult {
+  chapterChanged: boolean;
+  lobeUnfurlStarted: boolean;
+  barrelRollStarted: boolean;
+  ricochetLensOpened: boolean;
+  cycloneJoined: boolean;
+}
+
+export function stepMantaRicochetEpisode(
+  ep: MantaRicochetState,
+  dt: number
+): MantaRicochetStepResult {
+  const prevChapter = ep.chapter;
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + Math.max(0, dt));
+  const storyT = getEpisodeStoryTime(ep);
+  const k = computeMantaRicochetKinematics(storyT);
+
+  ep.chapter = k.chapter;
+  ep.mantaX = k.mantaX;
+  ep.mantaY = k.mantaY;
+  ep.pitchRad = k.pitchRad;
+  ep.bellyFlash = k.bellyFlash;
+  ep.lobeUnfurl = k.lobeUnfurl;
+  ep.mouthGape = k.mouthGape;
+  ep.ramSpeedMps = k.ramSpeedMps;
+  ep.buccalFlowLps = k.buccalFlowLps;
+  ep.capturePct = k.capturePct;
+  ep.clogPct = 0.0;
+  ep.stomachFill = k.stomachFill;
+  ep.bpm = k.bpm;
+  ep.depthM = k.depthM;
+  ep.pressureAtm = 1 + k.depthM / 10;
+  ep.localTempC = 28.0;
+  ep.ricochetLensAlpha = k.ricochetLensAlpha;
+  ep.companionAlpha = k.companionAlpha;
+  ep.cycloneBlend = k.cycloneBlend;
+  ep.cycTheta = k.cycTheta;
+  ep.phaseLabel = k.phaseLabel;
+  ep.completed = ep.elapsed >= ep.duration;
+
+  let lobeUnfurlStarted = false;
+  if (!ep.lobeUnfurlTriggered && storyT >= 11.5) {
+    ep.lobeUnfurlTriggered = true;
+    lobeUnfurlStarted = true;
+  }
+  let barrelRollStarted = false;
+  if (!ep.barrelRollTriggered && storyT >= 25.5) {
+    ep.barrelRollTriggered = true;
+    barrelRollStarted = true;
+  }
+  let ricochetLensOpened = false;
+  if (!ep.ricochetLensTriggered && storyT >= 49.8) {
+    ep.ricochetLensTriggered = true;
+    ricochetLensOpened = true;
+  }
+  let cycloneJoined = false;
+  if (!ep.cycloneJoinedTriggered && storyT >= 73.0) {
+    ep.cycloneJoinedTriggered = true;
+    cycloneJoined = true;
+  }
+
+  return {
+    chapterChanged: ep.chapter !== prevChapter,
+    lobeUnfurlStarted,
+    barrelRollStarted,
+    ricochetLensOpened,
+    cycloneJoined,
+  };
+}
+
+export interface MantaActorScreenCoords {
+  cx: number;
+  cy: number;
+  scale: number;
+  mouthX: number;
+  mouthY: number;
+  lobesX: number;
+  lobesY: number;
+  wingX: number;
+  wingY: number;
+  stomachX: number;
+  stomachY: number;
+  planktonX: number;
+  planktonY: number;
+}
+
+/** Projects hero Reef Manta Ray anatomy into screen pixel coordinates. */
+export function computeMantaActorScreenCoords(
+  ep: Pick<MantaRicochetState, 'mantaX' | 'mantaY' | 'pitchRad'>,
+  w: number,
+  h: number
+): MantaActorScreenCoords {
+  const safeW = Math.max(320, w);
+  const safeH = Math.max(320, h);
+  const cx = safeW * ep.mantaX;
+  const cy = safeH * ep.mantaY;
+  const scale = Math.min(safeW, safeH) / 480;
+  const cos = Math.cos(ep.pitchRad);
+  const sin = Math.sin(ep.pitchRad);
+  const toScreen = (lx: number, ly: number) => ({
+    x: cx + (lx * cos - ly * sin) * scale,
+    y: cy + (lx * sin + ly * cos) * scale,
+  });
+  const mouth = toScreen(62, 0);
+  const lobes = toScreen(88, -10);
+  const wing = toScreen(-8, -56);
+  const stomach = toScreen(-28, 2);
+  return {
+    cx,
+    cy,
+    scale,
+    mouthX: mouth.x,
+    mouthY: mouth.y,
+    lobesX: lobes.x,
+    lobesY: lobes.y,
+    wingX: wing.x,
+    wingY: wing.y,
+    stomachX: stomach.x,
+    stomachY: stomach.y,
+    planktonX: safeW * 0.34,
+    planktonY: safeH * 0.5,
+  };
+}
+
 /**
  * Pure single-source-of-truth world coordinate resolver for all 60 Rare Ocean Episode
  * spotlight features across Brinicle, Hydrothermal, Whale Fall, DVM, and Bubble-Net.
@@ -7744,6 +8122,38 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'manta_ricochet') {
+    const w = Math.max(320, ep.sceneWidthPx);
+    const h = Math.max(320, ep.sceneHeightPx);
+    const ppm = Math.max(1, state.pxPerMeter);
+    const layout = computeMantaActorScreenCoords(ep, w, h);
+    const screenToWorld = (sx: number, sy: number) => ({
+      x: ep.anchorX + (sx - w * 0.5),
+      depth: state.cameraDepth + (sy - h * 0.44) / ppm,
+      visible: true,
+    });
+    switch (featureKey) {
+      case 'manta_hanifaru_bay':
+      case 'manta_tidal_culdesac':
+        return screenToWorld(layout.planktonX, layout.planktonY);
+      case 'manta_lobe_unfurl':
+        return screenToWorld(layout.lobesX, layout.lobesY);
+      case 'manta_barrel_roll':
+      case 'manta_drafting_chain':
+      case 'manta_cyclone_wall':
+        return screenToWorld(layout.cx, layout.cy);
+      case 'manta_ram_ventilation':
+      case 'manta_ricochet_physics':
+      case 'manta_micro_vortices':
+      case 'manta_zero_clog':
+        return screenToWorld(layout.mouthX, layout.mouthY);
+      case 'manta_wing_radials':
+        return screenToWorld(layout.wingX, layout.wingY);
+      case 'manta_spiral_stomach':
+        return screenToWorld(layout.stomachX, layout.stomachY);
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -7806,13 +8216,17 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'mantis_shrimp_strike':
       depthM = Math.max(0, Math.round(ep.depthM * 10) / 10);
       break;
+    case 'manta_ricochet':
+      depthM = Math.max(0, Math.round(ep.depthM * 10) / 10);
+      break;
   }
 
   const pressureAtm =
     ep.kind === 'iguana_cold_dive' ||
     ep.kind === 'gannet_plunge_dive' ||
     ep.kind === 'cuttlefish_hypnosis' ||
-    ep.kind === 'mantis_shrimp_strike'
+    ep.kind === 'mantis_shrimp_strike' ||
+    ep.kind === 'manta_ricochet'
       ? Math.max(1, Math.round(ep.pressureAtm * 10) / 10)
       : ep.kind === 'hydrothermal' ||
           ep.kind === 'brine_pool' ||
