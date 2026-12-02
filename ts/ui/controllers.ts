@@ -2095,8 +2095,18 @@ export class ExpeditionAtlasController {
       lon: e.lon,
     }));
 
+    this._syncTotalCountLabels();
     this._renderListFallback();
     this._bindEvents();
+  }
+
+  private _syncTotalCountLabels(): void {
+    const total = this.entries.length;
+    const heroCount = document.getElementById('atlas-total-count');
+    if (heroCount) heroCount.textContent = String(total);
+    const listCount = document.getElementById('atlas-list-count');
+    if (listCount) listCount.textContent = `All ${total}`;
+    this.dom.atlasListView.setAttribute('aria-label', `All ${total} Ocean Expeditions`);
   }
 
   private _buildCatalog(): AtlasCatalogEntry[] {
