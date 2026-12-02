@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 6 Visual Uplift Preview — Antarctic Orca Wave-Washing</title>
+  <style>
+    @font-face {
+      font-family: 'Outfit';
+      src: url('../../../fonts/outfit-latin.woff2') format('woff2');
+      font-weight: 400 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('../../../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    :root {
+      --bg: #05223b;
+      --glass: rgba(5, 19, 34, 0.84);
+      --border: rgba(125, 226, 248, 0.28);
+      --gold: #f6e5b3;
+      --amber: #fbbf24;
+      --cyan: #38e8ff;
+      --emerald: #34d399;
+      --crimson: #fb7185;
+      --text: #f0f9ff;
+      --muted: #b4d4ea;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Plus Jakarta Sans', 'Nunito', sans-serif;
+    }
+    canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    /* Top HUD Bar */
+    .hud {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap;
+    }
+    .card {
+      pointer-events: auto; background: var(--glass);
+      border: 1px solid var(--border); backdrop-filter: blur(12px);
+      border-radius: 16px; padding: 11px 16px; max-width: 440px;
+    }
+    .eyebrow {
+      font-family: 'Outfit', sans-serif;
+      font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--gold); font-weight: 800;
+    }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 17.5px; margin: 2px 0 4px; letter-spacing: -0.01em;
+    }
+    .card p { font-size: 12px; line-height: 1.42; color: var(--muted); }
+
+    .controls {
+      pointer-events: auto; display: flex; gap: 4px; flex-wrap: wrap; align-items: center;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 999px; padding: 5px;
+    }
+    .divider {
+      width: 1px; height: 18px; background: rgba(148, 210, 240, 0.22); margin: 0 3px;
+    }
+    button {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11.5px; font-weight: 700; padding: 6px 11px; border-radius: 999px;
+      cursor: pointer; transition: all .15s ease; white-space: nowrap;
+    }
+    button:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+    button.active {
+      background: rgba(56, 232, 255, 0.20); border-color: rgba(56, 232, 255, 0.65);
+      color: #ecfeff;
+    }
+    button.gold-on {
+      background: rgba(251, 191, 36, 0.20); border-color: rgba(251, 191, 36, 0.68);
+      color: #fef3c7;
+    }
+    button.legacy-on {
+      background: rgba(100, 116, 139, 0.28); border-color: rgba(148, 163, 184, 0.62);
+      color: #e2e8f0;
+    }
+    button.capture-on {
+      background: rgba(251, 113, 133, 0.22); border-color: rgba(251, 113, 133, 0.72);
+      color: #ffe4e6;
+    }
+    button.escape-on {
+      background: rgba(52, 211, 153, 0.20); border-color: rgba(52, 211, 153, 0.68);
+      color: #ecfdf5;
+    }
+
+    /* Tier 4 Right-Edge Pod & Wave Telemetry Card (156 px wide) */
+    .telemetry {
+      position: fixed; right: 16px; top: 50%; transform: translateY(-50%);
+      width: 156px; z-index: 10;
+      background: rgba(4, 15, 29, 0.82); border: 1px solid rgba(125, 226, 248, 0.26);
+      backdrop-filter: blur(12px); border-radius: 14px; padding: 12px;
+      display: flex; flex-direction: column; gap: 7px;
+      pointer-events: none;
+    }
+    .tele-head {
+      font-family: 'Outfit', sans-serif;
+      font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--cyan); font-weight: 800; text-align: center;
+    }
+    .wave-meter {
+      position: relative; height: 42px; width: 100%;
+      border-radius: 9px; overflow: hidden;
+      background: #061a2c;
+      border: 1px solid rgba(125, 226, 248, 0.2);
+    }
+    .wave-meter canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+    }
+    .wave-meter-label {
+      position: absolute; top: 3px; right: 6px;
+      font-size: 9px; font-weight: 800; color: rgba(240, 249, 255, 0.92);
+      text-shadow: 0 1px 4px #000;
+    }
+    .tele-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 11px; color: var(--muted);
+    }
+    .tele-row b {
+      font-size: 11.5px; color: var(--text); font-variant-numeric: tabular-nums;
+    }
+    .bar-wrap {
+      width: 100%; height: 5px; border-radius: 4px;
+      background: rgba(255,255,255,0.10); overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, #38bdf8, #22d3ee, #f6e5b3);
+      transition: width 0.08s linear;
+    }
+    .tele-badge {
+      font-size: 9.5px; font-weight: 800; text-align: center;
+      padding: 4px 6px; border-radius: 8px; letter-spacing: 0.04em;
+      background: rgba(56, 232, 255, 0.14); border: 1px solid rgba(56, 232, 255, 0.36);
+      color: #cffafe;
+    }
+    .tele-badge.gold {
+      background: rgba(251, 191, 36, 0.20); border-color: rgba(251, 191, 36, 0.65);
+      color: #fef3c7;
+    }
+    .tele-badge.crimson {
+      background: rgba(251, 113, 133, 0.22); border-color: rgba(251, 113, 133, 0.72);
+      color: #ffe4e6;
+    }
+    .tele-badge.emerald {
+      background: rgba(52, 211, 153, 0.22); border-color: rgba(52, 211, 153, 0.72);
+      color: #ecfdf5;
+    }
+
+    /* Bottom Story Dock & Scrubber */
+    .caption {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 14px;
+      padding: 10px 18px 10px; width: min(92vw, 760px);
+      text-align: center; z-index: 10;
+    }
+    .caption-head {
+      display: flex; justify-content: center; align-items: center; gap: 8px;
+      margin-bottom: 3px;
+    }
+    .caption strong {
+      font-family: 'Outfit', sans-serif;
+      color: var(--cyan); font-size: 13px;
+    }
+    .mode-pill {
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      background: rgba(251, 191, 36, 0.18); border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7; letter-spacing: 0.04em;
+    }
+    .mode-pill.legacy {
+      background: rgba(148, 163, 184, 0.20); border-color: rgba(148, 163, 184, 0.55);
+      color: #cbd5e1;
+    }
+    .caption p {
+      font-size: 12px; line-height: 1.42; color: #dbeafe; margin-bottom: 8px;
+    }
+    .scrubber-wrap {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .time-label {
+      font-size: 10.5px; font-weight: 700; color: var(--muted);
+      font-variant-numeric: tabular-nums; min-width: 68px; text-align: left;
+    }
+    .scrubber {
+      position: relative; flex: 1; height: 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.12); cursor: pointer;
+    }
+    .scrubber-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #22d3ee, #f6e5b3);
+      pointer-events: none;
+    }
+    .scrubber-tick {
+      position: absolute; top: -2px; bottom: -2px; width: 2px;
+      background: rgba(255,255,255,0.38); pointer-events: none;
+    }
+    .keys-hint {
+      font-size: 10px; color: rgba(180, 212, 234, 0.72); white-space: nowrap;
+    }
+
+    @media (max-width: 820px) {
+      .telemetry { display: none; }
+      .card { max-width: 100%; }
+      .keys-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 6 • Visual Uplift Design Preview</div>
+      <h1>Antarctic Orca Wave-Washing</h1>
+      <p>Gerlache Strait, W. Antarctic Peninsula (65.1°S, 64.0°W • -1.8°C). Press <b>L</b> to compare <b>Golden-Hour Uplift</b> vs. <b>Legacy Midnight</b> live.</p>
+    </div>
+
+    <div class="controls">
+      <button id="btnCh1" class="active">1 Scout</button>
+      <button id="btnCh2">2 Surge</button>
+      <button id="btnCh3">3 Wash</button>
+      <button id="btnCh4">4 Finale</button>
+      <span class="divider"></span>
+      <button id="btnLook" class="gold-on">☀ Golden-Hour (L)</button>
+      <button id="btnOutcome" class="escape-on">Escape (O)</button>
+      <button id="btnXray">X-Ray (X)</button>
+      <span class="divider"></span>
+      <button id="btnPlay">Pause</button>
+      <button id="btnSpeed">1×</button>
+    </div>
+  </div>
+
+  <!-- Tier 4 Right-Edge Pod & Wave Telemetry Card (156 px wide) -->
+  <div class="telemetry" aria-label="Pod and wave telemetry">
+    <div class="tele-head">Pod &amp; Wave</div>
+    <div class="wave-meter">
+      <canvas id="waveMeterCanvas" width="132" height="42"></canvas>
+      <div class="wave-meter-label" id="waveCrestTag">+0.0 m</div>
+    </div>
+    <div class="tele-row"><span>Pod Sync</span><b id="valSync">25%</b></div>
+    <div class="bar-wrap"><div class="bar-fill" id="barSync" style="width:25%"></div></div>
+    <div class="tele-row"><span>Floe Area</span><b id="valFloe">100%</b></div>
+    <div class="tele-row"><span>Floe Tilt</span><b id="valTilt">0.0°</b></div>
+    <div class="tele-row"><span>Water</span><b>-1.8°C</b></div>
+    <div class="tele-badge" id="teleBadge">SPY-HOP SCOUT</div>
+  </div>
+
+  <div class="caption">
+    <div class="caption-head">
+      <strong id="capTitle">Ch 1 • Pack-Ice Scout</strong>
+      <span class="mode-pill" id="modePill">GOLDEN-HOUR UPLIFT</span>
+    </div>
+    <p id="capText">In the sunlit Gerlache Strait, a Type B1 matriarch spy-hops vertically beside the snow floe, confirming a Weddell seal while pulsing family coordination calls beneath the surface.</p>
+    <div class="scrubber-wrap">
+      <span class="time-label" id="timeLabel">0.0 / 112 s</span>
+      <div class="scrubber" id="scrubber">
+        <div class="scrubber-fill" id="scrubberFill" style="width:0%"></div>
+        <div class="scrubber-tick" style="left:14.28%"></div>
+        <div class="scrubber-tick" style="left:42.85%"></div>
+        <div class="scrubber-tick" style="left:78.57%"></div>
+      </div>
+      <span class="keys-hint">1–4 Ch • L Look • O Outcome • X X-Ray • Space</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const meterCanvas = document.getElementById('waveMeterCanvas');
+      const mctx = meterCanvas.getContext('2d');
+
+      const DURATION = 112;
+      const CH_BOUNDS = [0, 16, 48, 88, 112];
+
+      const state = {
+        storyT: 0,
+        animT: 0,
+        playing: true,
+        speed: 1,
+        uplift: true,       // true = Golden-Hour Uplift, false = Legacy Midnight
+        outcome: 'escape',  // 'escape' | 'capture'
+        xray: false,
+        xrayAlpha: 0,
+      };
+
+      // UI refs
+      const btnCh = [
+        document.getElementById('btnCh1'),
+        document.getElementById('btnCh2'),
+        document.getElementById('btnCh3'),
+        document.getElementById('btnCh4'),
+      ];
+      const btnLook = document.getElementById('btnLook');
+      const btnOutcome = document.getElementById('btnOutcome');
+      const btnXray = document.getElementById('btnXray');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnSpeed = document.getElementById('btnSpeed');
+      const capTitle = document.getElementById('capTitle');
+      const capText = document.getElementById('capText');
+      const modePill = document.getElementById('modePill');
+      const timeLabel = document.getElementById('timeLabel');
+      const scrubber = document.getElementById('scrubber');
+      const scrubberFill = document.getElementById('scrubberFill');
+      const waveCrestTag = document.getElementById('waveCrestTag');
+      const valSync = document.getElementById('valSync');
+      const barSync = document.getElementById('barSync');
+      const valFloe = document.getElementById('valFloe');
+      const valTilt = document.getElementById('valTilt');
+      const teleBadge = document.getElementById('teleBadge');
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Deterministic pseudo-random helper
+      function hash(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return s - Math.floor(s);
+      }
+
+      // Organic ice polygon generator
+      function buildIcePoly(rx, ry, seed, count = 14) {
+        const pts = [];
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          const jitter = 0.84 + hash(seed + i * 7.3) * 0.28;
+          pts.push({ x: Math.cos(a) * rx * jitter, y: Math.sin(a) * ry * jitter });
+        }
+        return pts;
+      }
+
+      function tracePoly(c, pts, cx, cy, scaleX = 1, scaleY = 1, rot = 0) {
+        const cos = Math.cos(rot), sin = Math.sin(rot);
+        c.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const px = pts[i].x * scaleX;
+          const py = pts[i].y * scaleY;
+          const rx = cx + px * cos - py * sin;
+          const ry = cy + px * sin + py * cos;
+          if (i === 0) c.moveTo(rx, ry);
+          else c.lineTo(rx, ry);
+        }
+        c.closePath();
+      }
+
+      // Pre-seeded brash ice cubes
+      const brashIce = Array.from({ length: 30 }, (_, i) => ({
+        wx: -410 + hash(i * 11 + 1) * 650,
+        wy: -235 + hash(i * 17 + 3) * 470,
+        size: 5 + (i % 5) * 2.5,
+        rot: hash(i * 23 + 5) * Math.PI * 2,
+        poly: buildIcePoly(1, 0.78, i * 19 + 4, 6),
+        phase: hash(i * 29) * Math.PI * 2,
+      }));
+
+      // Pre-seeded sun glints
+      const sunGlints = Array.from({ length: 42 }, (_, i) => ({
+        nx: hash(i * 31 + 2),
+        ny: hash(i * 41 + 9),
+        phase: hash(i * 53 + 4) * Math.PI * 2,
+        speed: 1.4 + hash(i * 61) * 1.8,
+        size: 1.4 + hash(i * 71) * 2.4,
+      }));
+
+      // Base floe polygon (normalized)
+      const baseFloePoly = buildIcePoly(1, 0.72, 42, 16);
+      const shard1Poly = buildIcePoly(1, 0.65, 108, 8);
+      const shard2Poly = buildIcePoly(1, 0.7, 214, 8);
+
+      // Evaluate full simulation state purely from storyT (C0 continuous across all chapters!)
+      function evaluateScene(t, animT, outcome) {
+        const floeX = 28;
+        const floeY = 4;
+
+        // Chapter index
+        const ch = t < 16 ? 0 : t < 48 ? 1 : t < 88 ? 2 : 3;
+
+        // Pod Sync (0..1)
+        const sync = clamp(
+          0.22
+          + 0.78 * smoothstep(16.5, 22, t) * (1 - smoothstep(41, 47, t))
+          + 0.78 * smoothstep(48.5, 53.5, t) * (1 - smoothstep(66, 70, t))
+          + 0.78 * smoothstep(70.5, 75, t) * (1 - smoothstep(85, 89, t)),
+          0.18, 1.0
+        );
+
+        // Floe area shrinks across Pass 1 (100% -> 68%) and Pass 2 (68% -> 44%)
+        const crack1 = smoothstep(32.5, 36.5, t);
+        const crack2 = smoothstep(61.0, 64.5, t);
+        const floeScale = 1.0 - crack1 * 0.20 - crack2 * 0.16;
+        const floeAreaPct = Math.round(floeScale * floeScale * 100);
+
+        // Wave crest height (m) & wave front x
+        let waveAmp = 0;
+        let waveX = -260;
+        let overwash = 0;
+        if (t >= 19 && t < 44) {
+          const u = clamp((t - 20) / 16, 0, 1);
+          waveX = lerp(-240, 110, u);
+          waveAmp = 1.55 * Math.sin(clamp((t - 20) / 17, 0, 1) * Math.PI);
+          overwash = smoothstep(30, 34, t) * (1 - smoothstep(35, 40, t)) * 0.62;
+        } else if (t >= 49 && t < 69) {
+          const u = clamp((t - 51) / 13.5, 0, 1);
+          waveX = lerp(-240, 115, u);
+          waveAmp = 1.72 * Math.sin(clamp((t - 51) / 14.5, 0, 1) * Math.PI);
+          overwash = smoothstep(59.5, 62.5, t) * (1 - smoothstep(63.5, 67.5, t)) * 0.78;
+        } else if (t >= 70 && t < 90) {
+          const u = clamp((t - 71) / 13.5, 0, 1);
+          waveX = lerp(-240, 140, u);
+          waveAmp = 1.92 * Math.sin(clamp((t - 71) / 15, 0, 1) * Math.PI);
+          overwash = smoothstep(79.0, 82.0, t) * (1 - smoothstep(83.5, 88.5, t)) * 1.0;
+        }
+
+        // Floe tilt (deg) driven by wave impact
+        const floeTiltDeg =
+          14 * smoothstep(29.5, 33.5, t) * (1 - smoothstep(34.5, 40, t))
+          + 18 * smoothstep(59, 62.2, t) * (1 - smoothstep(63.2, 67.5, t))
+          + 24 * smoothstep(78.5, 81.8, t) * (1 - smoothstep(83.5, 88.5, t))
+          + Math.sin(animT * 1.1) * 1.2;
+
+        // 4 Orcas positions (world coords: x in [-340..280], y in [-200..200], z <= 0 depth)
+        const laneY = [-76, -26, 26, 76];
+        const orcas = laneY.map((ly, idx) => {
+          let x = -220, y = ly, heading = 0, z = -1.6, spyHop = 0, underIce = false, flukePrint = 0;
+
+          if (t < 16) {
+            if (idx === 1) {
+              const approach = smoothstep(0.5, 4.5, t);
+              const retreat = smoothstep(12.8, 16.0, t);
+              x = lerp(-155, -86, approach) + lerp(0, -110, retreat);
+              y = lerp(-34, -8, approach) + lerp(0, -18, retreat) + Math.sin(animT * 0.9) * 2.5;
+              heading = lerp(0.12, 0.04, approach) + lerp(0, Math.PI * 0.85, retreat);
+              spyHop = smoothstep(3.2, 6.0, t) * (1 - smoothstep(11.6, 13.8, t));
+              z = lerp(-1.2, 0.0, spyHop);
+            } else {
+              const drift = Math.sin(animT * 0.7 + idx * 1.4) * 7;
+              const alignOut = smoothstep(12.5, 16.0, t);
+              x = lerp(-235 - (idx === 2 ? 12 : 0), -255, alignOut) + drift;
+              y = ly * 1.08 + Math.cos(animT * 0.6 + idx) * 6;
+              heading = Math.sin(animT * 0.4 + idx) * 0.08;
+              z = -2.2;
+            }
+          } else if (t < 48) {
+            if (t < 37) {
+              const u = smoothstep(17, 36.5, t);
+              x = lerp(-255, 165, u);
+              y = ly * 0.88 + Math.sin(animT * 2.2 + idx) * 1.8;
+              heading = 0;
+              const diveEnv = smoothstep(29.5, 32.5, t) * (1 - smoothstep(34.5, 37.0, t));
+              z = lerp(-0.5, -5.8, diveEnv);
+              underIce = x > floeX - 95 * floeScale && x < floeX + 85 * floeScale && z < -2.2;
+              flukePrint = smoothstep(20, 29, t) * (1 - diveEnv);
+            } else {
+              const u = smoothstep(37, 48, t);
+              const arcAngle = u * Math.PI;
+              const dir = idx < 2 ? -1 : 1;
+              x = lerp(165, -250, u);
+              y = ly * 0.88 + dir * Math.sin(arcAngle) * 115;
+              heading = Math.PI + dir * Math.cos(arcAngle) * 0.55;
+              z = -2.4;
+            }
+          } else if (t < 88) {
+            if (t < 64.5) {
+              const u = smoothstep(49, 64.2, t);
+              x = lerp(-250, 155, u);
+              y = ly * 0.78 + Math.sin(animT * 2.5 + idx) * 1.6;
+              heading = 0;
+              const diveEnv = smoothstep(58.5, 61.0, t) * (1 - smoothstep(62.8, 64.5, t));
+              z = lerp(-0.45, -6.0, diveEnv);
+              underIce = x > floeX - 85 * floeScale && x < floeX + 75 * floeScale && z < -2.2;
+              flukePrint = smoothstep(51, 58.5, t) * (1 - diveEnv);
+            } else if (t < 70.5) {
+              const u = smoothstep(64.5, 70.5, t);
+              const dir = idx < 2 ? -1 : 1;
+              x = lerp(155, -245, u);
+              y = ly * 0.78 + dir * Math.sin(u * Math.PI) * 105;
+              heading = Math.PI + dir * Math.cos(u * Math.PI) * 0.5;
+              z = -2.3;
+            } else {
+              const u = smoothstep(70.5, 86.5, t);
+              x = lerp(-245, 130, u);
+              y = ly * 0.72 + Math.sin(animT * 2.8 + idx) * 1.5;
+              heading = 0;
+              const diveEnv = smoothstep(78.2, 80.8, t) * (1 - smoothstep(82.8, 85.2, t));
+              z = lerp(-0.35, -6.2, diveEnv);
+              underIce = x > floeX - 75 * floeScale && x < floeX + 65 * floeScale && z < -2.2;
+              flukePrint = smoothstep(72, 78.5, t) * (1 - diveEnv);
+            }
+          } else {
+            if (outcome === 'escape') {
+              const sweep = smoothstep(88, 99, t);
+              const peel = smoothstep(100, 111, t);
+              const spread = (idx - 1.5) * 44;
+              x = lerp(130, 175, sweep) - peel * 120;
+              y = spread + Math.sin(animT * 1.4 + idx) * 16 + (idx < 2 ? -peel * 55 : peel * 55);
+              heading = lerp(0.05 * (idx - 1.5), idx < 2 ? -2.2 : 2.2, peel);
+              z = lerp(-0.9, -1.8, peel);
+              flukePrint = 1 - peel;
+            } else {
+              const cx = 152, cy = 8;
+              const radius = lerp(95, 42, smoothstep(88, 102, t));
+              const angle = (idx / 4) * Math.PI * 2 + (t - 88) * 0.55;
+              x = cx + Math.cos(angle) * radius;
+              y = cy + Math.sin(angle) * radius * 0.78;
+              heading = angle + Math.PI * 0.5;
+              z = -0.7;
+              flukePrint = 0.85;
+            }
+          }
+
+          return { idx, x, y, heading, z, spyHop, underIce, flukePrint, isMatriarch: idx === 1 };
+        });
+
+        // Weddell Seal state
+        let sealX = floeX + 8;
+        let sealY = floeY - 2;
+        let sealInWater = false;
+        let sealOnCoast = false;
+        let sealHeading = Math.PI;
+        let sealCaptured = false;
+        let sealAlert = smoothstep(3.0, 6.5, t);
+        let sealBpm = 38;
+
+        if (t < 80.5) {
+          sealX = floeX + 8 + smoothstep(32, 36, t) * 4 + smoothstep(61, 64, t) * 6;
+          sealY = floeY - 2 + Math.sin(t * 0.7) * 1.2;
+          sealHeading = t < 16 ? Math.PI - 0.25 * sealAlert : Math.PI * 0.85;
+          sealBpm = Math.round(36 + 18 * smoothstep(28, 78, t));
+        } else if (t < 88) {
+          const u = smoothstep(80.5, 86.5, t);
+          sealX = lerp(floeX + 18, 128, u);
+          sealY = lerp(floeY - 2, 10, u) + Math.sin(u * Math.PI) * 14;
+          sealInWater = u > 0.35;
+          sealHeading = 0.15;
+          sealBpm = Math.round(54 + u * 26);
+        } else {
+          const u = smoothstep(88, 105, t);
+          if (outcome === 'escape') {
+            sealX = lerp(128, 286, u);
+            sealY = lerp(10, -8, u) + Math.sin(u * Math.PI * 3) * 26 * (1 - u * 0.7);
+            sealInWater = u < 0.84;
+            sealOnCoast = u >= 0.84;
+            sealHeading = Math.cos(u * Math.PI * 3) * 0.35;
+            sealBpm = sealOnCoast ? 64 : 84;
+          } else {
+            const p = smoothstep(88, 101, t);
+            sealX = lerp(128, 152, p) + Math.cos(t * 2.1) * 10 * (1 - smoothstep(101, 106, t));
+            sealY = lerp(10, 8, p) + Math.sin(t * 2.4) * 8 * (1 - smoothstep(101, 106, t));
+            sealInWater = true;
+            sealCaptured = t > 102;
+            sealHeading = Math.sin(t * 1.8) * 0.8;
+            sealBpm = sealCaptured ? 24 : 92;
+          }
+        }
+
+        const shards = [
+          {
+            visible: crack1 > 0.05,
+            alpha: clamp(crack1 * 2, 0, 1),
+            x: floeX - 66 - crack1 * 38 - smoothstep(36.5, 112, t) * 45,
+            y: floeY + 42 + crack1 * 28 + Math.sin(animT * 0.8) * 4,
+            rx: 28, ry: 22,
+            rot: 0.3 + crack1 * 0.45 + Math.sin(animT * 0.5) * 0.08,
+            poly: shard1Poly,
+          },
+          {
+            visible: crack2 > 0.05,
+            alpha: clamp(crack2 * 2, 0, 1),
+            x: floeX + 46 + crack2 * 30 + smoothstep(64.5, 112, t) * 34,
+            y: floeY - 48 - crack2 * 24 + Math.cos(animT * 0.7) * 4,
+            rx: 24, ry: 18,
+            rot: -0.4 - crack2 * 0.35 + Math.cos(animT * 0.45) * 0.07,
+            poly: shard2Poly,
+          },
+        ];
+
+        const bubbleEnv = smoothstep(88.2, 90.5, t) * (1 - smoothstep(106, 111.5, t));
+
+        return {
+          ch, floeX, floeY, floeScale, floeAreaPct, floeTiltDeg,
+          sync, waveAmp, waveX, overwash, crack1, crack2,
+          orcas, shards, bubbleEnv,
+          seal: { x: sealX, y: sealY, inWater: sealInWater, onCoast: sealOnCoast, heading: sealHeading, captured: sealCaptured, alert: sealAlert, bpm: sealBpm },
+        };
+      }
+
+      // Projection helper (uplift mode brings drone ~1.38x closer!)
+      function makeProjector(w, h, uplift, storyT) {
+        const baseZoom = uplift ? 1.38 : 1.0;
+        const spyZoom = uplift ? 1 + 0.06 * smoothstep(3.5, 6.5, storyT) * (1 - smoothstep(11.5, 15.0, storyT)) : 1;
+        const zoom = baseZoom * spyZoom * Math.min(w / 980, h / 620);
+        const cx = w * (uplift ? 0.46 : 0.49);
+        const cy = h * 0.51;
+        return {
+          zoom,
+          proj(wx, wy, z = 0) {
+            return {
+              x: cx + wx * zoom,
+              y: cy + wy * 0.84 * zoom - z * 4.2 * zoom,
+            };
+          },
+        };
+      }
+
+      // Draw organic undulating Antarctic Peninsula coast & glacial massif
+      function drawCoast(w, h, p, uplift, animT) {
+        const coastX = p.proj(248, 0, 0).x;
+        const pts = [];
+        const steps = 34;
+        for (let i = 0; i <= steps; i++) {
+          const ny = i / steps;
+          const coves = uplift
+            ? Math.sin(ny * 6.8 + 0.7) * 26
+              + Math.sin(ny * 15.5 + 2.3) * 11
+              + Math.sin(ny * 31.0 + 4.1) * 4.5
+            : (hash(i * 19 + 5) - 0.5) * 34;
+          pts.push({ x: coastX + coves, y: -28 + ny * (h + 56), ny });
+        }
+
+        const traceSmoothCoast = (oxFn, oy = 0) => {
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x + oxFn(pts[0]), pts[0].y + oy);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const p1 = pts[i], p2 = pts[i + 1];
+            const x1 = p1.x + oxFn(p1), y1 = p1.y + oy;
+            const mx = (x1 + p2.x + oxFn(p2)) * 0.5;
+            const my = (y1 + p2.y + oy) * 0.5;
+            ctx.quadraticCurveTo(x1, y1, mx, my);
+          }
+          const last = pts[pts.length - 1];
+          ctx.lineTo(last.x + oxFn(last), last.y + oy);
+          ctx.lineTo(w + 48, h + 48);
+          ctx.lineTo(w + 48, -48);
+          ctx.closePath();
+        };
+
+        if (uplift) {
+          // 2-tier organic underwater turquoise shelves (wider in sheltered coves, tighter on headlands)
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.20)';
+          traceSmoothCoast((pt) => -28 - Math.sin(pt.ny * 9.5 + 1.2) * 10, 9);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.34)';
+          traceSmoothCoast((pt) => -13 - Math.sin(pt.ny * 11.2 + 0.4) * 5, 4);
+          ctx.fill();
+
+          // Sunlit warm-to-cool undulating fast-ice shelf
+          const coastGrad = ctx.createLinearGradient(coastX - 18, 0, w, h * 0.75);
+          coastGrad.addColorStop(0, '#fffaf0');
+          coastGrad.addColorStop(0.24, '#e6f2fc');
+          coastGrad.addColorStop(0.65, '#c9e0f4');
+          coastGrad.addColorStop(1, '#aacae8');
+          ctx.fillStyle = coastGrad;
+          traceSmoothCoast(() => 0, 0);
+          ctx.fill();
+
+          // Clip inside fast-ice shelf for snow-drift undulations, crevasses & continuous mountain massif
+          ctx.save();
+          traceSmoothCoast(() => 0, 0);
+          ctx.clip();
+
+          // Undulating wind-carved snowdrifts (sastrugi swells across the shelf)
+          for (let d = 0; d < 7; d++) {
+            const dy = h * (0.06 + d * 0.145);
+            const driftGrad = ctx.createLinearGradient(coastX, dy - 26, coastX + 180, dy + 32);
+            driftGrad.addColorStop(0, 'rgba(255, 250, 240, 0.48)');
+            driftGrad.addColorStop(0.55, 'rgba(165, 198, 230, 0.20)');
+            driftGrad.addColorStop(1, 'rgba(128, 168, 210, 0)');
+            ctx.fillStyle = driftGrad;
+            ctx.beginPath();
+            ctx.moveTo(coastX - 24, dy);
+            ctx.bezierCurveTo(
+              coastX + 42, dy - 22 + Math.sin(d * 2.1) * 10,
+              coastX + 125, dy + 24 + Math.cos(d * 1.7) * 10,
+              w + 20, dy - 8
+            );
+            ctx.lineTo(w + 20, dy + 36);
+            ctx.bezierCurveTo(
+              coastX + 120, dy + 54,
+              coastX + 45, dy + 16,
+              coastX - 24, dy + 28
+            );
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Subtle curved glacial crevasse seams near the calving edge
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.lineWidth = 1.4;
+          for (let c = 0; c < 5; c++) {
+            const cy = h * (0.14 + c * 0.18);
+            const cx0 = coastX + 18 + (c % 2) * 14;
+            ctx.beginPath();
+            ctx.moveTo(cx0, cy - 22);
+            ctx.quadraticCurveTo(cx0 + 14, cy, cx0 + 4, cy + 28);
+            ctx.stroke();
+          }
+
+          // Continuous undulating Antarctic Peninsula mountain massif (flowing organic ridges, NO pyramids!)
+          const drawOrganicMassif = (baseX, cy, spanY, reliefX, seed) => {
+            // Generate irregular meandering ridge crest from north saddle -> summit -> south saddle
+            const crest = [];
+            const nSeg = 9;
+            for (let i = 0; i <= nSeg; i++) {
+              const u = i / nSeg; // 0..1 top to bottom
+              const arch = Math.sin(u * Math.PI); // 0 at saddles, 1 near summit
+              const skew = Math.sin(u * Math.PI * 2 + seed) * 0.18;
+              const jag = (hash(seed * 37 + i * 11) - 0.5) * 16;
+              const px = baseX - arch * reliefX * (0.85 + skew) + jag * 0.5;
+              const py = cy + (u - 0.5) * spanY + jag * 0.35;
+              crest.push({ x: px, y: py, arch });
+            }
+
+            // Soft SE cast snow shadow onto the fast-ice apron
+            ctx.fillStyle = 'rgba(72, 108, 150, 0.16)';
+            ctx.beginPath();
+            ctx.moveTo(crest[0].x + 12, crest[0].y + 8);
+            for (let i = 1; i < crest.length; i++) {
+              ctx.lineTo(crest[i].x + 28 + crest[i].arch * 26, crest[i].y + 18);
+            }
+            ctx.lineTo(w + 40, cy + spanY * 0.62);
+            ctx.lineTo(w + 40, cy - spanY * 0.55);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sunlit NW snow-covered slope (warm golden-hour rose-cream blending softly into shelf)
+            const nwGrad = ctx.createLinearGradient(baseX - reliefX * 1.45, cy - spanY * 0.3, baseX + 10, cy + spanY * 0.25);
+            nwGrad.addColorStop(0, 'rgba(234, 245, 255, 0.10)');
+            nwGrad.addColorStop(0.35, '#fae7d4');
+            nwGrad.addColorStop(0.78, '#fdecdb');
+            nwGrad.addColorStop(1, '#f3d2b6');
+            ctx.fillStyle = nwGrad;
+            ctx.beginPath();
+            ctx.moveTo(crest[0].x, crest[0].y);
+            for (let i = 1; i < crest.length; i++) {
+              const prev = crest[i - 1], cur = crest[i];
+              ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + cur.x) * 0.5, (prev.y + cur.y) * 0.5);
+            }
+            const cLast = crest[crest.length - 1];
+            ctx.lineTo(cLast.x, cLast.y);
+            // Sweeping organic foothill apron curving out to the west
+            for (let i = crest.length - 1; i >= 0; i--) {
+              const cur = crest[i];
+              const footPush = cur.arch * (reliefX * 0.95) + 18 + Math.sin(i * 1.7 + seed) * 10;
+              ctx.lineTo(cur.x - footPush, cur.y + (i === crest.length - 1 ? 14 : i === 0 ? -12 : 4));
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Shadowed SE glacial face (cool slate-cobalt-indigo following the meandering ridge spine)
+            const seGrad = ctx.createLinearGradient(baseX - reliefX, cy - spanY * 0.2, w + 20, cy + spanY * 0.45);
+            seGrad.addColorStop(0, '#5a7ea8');
+            seGrad.addColorStop(0.45, '#42648c');
+            seGrad.addColorStop(0.85, '#6d91b8');
+            seGrad.addColorStop(1, '#9ab9d8');
+            ctx.fillStyle = seGrad;
+            ctx.beginPath();
+            ctx.moveTo(crest[0].x, crest[0].y);
+            for (let i = 1; i < crest.length; i++) {
+              const prev = crest[i - 1], cur = crest[i];
+              ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + cur.x) * 0.5, (prev.y + cur.y) * 0.5);
+            }
+            ctx.lineTo(cLast.x, cLast.y);
+            // Organic undulating SE flank & spurs
+            for (let i = crest.length - 1; i >= 0; i--) {
+              const cur = crest[i];
+              const seSpread = 34 + cur.arch * (reliefX * 1.25) + Math.cos(i * 1.9 + seed) * 14;
+              ctx.lineTo(cur.x + seSpread, cur.y + 10);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Exposed Antarctic basalt / granite nunatak rock ribs peeking through the steepest wind-scoured face
+            for (let r = 2; r <= 6; r += 2) {
+              const pt = crest[r];
+              if (!pt || pt.arch < 0.45) continue;
+              ctx.fillStyle = r === 4 ? '#2e4057' : '#3d536d';
+              ctx.beginPath();
+              ctx.moveTo(pt.x + 1, pt.y - 6);
+              ctx.lineTo(pt.x + 14 + pt.arch * 12, pt.y + 4);
+              ctx.lineTo(pt.x + 22 + pt.arch * 14, pt.y + 16);
+              ctx.lineTo(pt.x + 8, pt.y + 12);
+              ctx.lineTo(pt.x + 2, pt.y + 3);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Crisp warm sunlit rim along the meandering ridge crest
+            ctx.strokeStyle = 'rgba(255, 249, 238, 0.72)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(crest[0].x, crest[0].y);
+            for (let i = 1; i < crest.length; i++) {
+              const prev = crest[i - 1], cur = crest[i];
+              ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + cur.x) * 0.5, (prev.y + cur.y) * 0.5);
+            }
+            ctx.stroke();
+          };
+
+          const ridgeAnchorX = Math.min(w - 16, coastX + 118);
+          // 3 overlapping continuous massifs running down the Peninsula coast
+          drawOrganicMassif(ridgeAnchorX + 12, h * 0.14, h * 0.36, 42, 1.4);
+          drawOrganicMassif(ridgeAnchorX - 4,  h * 0.48, h * 0.44, 54, 3.7);
+          drawOrganicMassif(ridgeAnchorX + 8,  h * 0.84, h * 0.38, 46, 6.2);
+
+          ctx.restore();
+
+          // Crisp sunlit calving-edge highlight along the organic coastline
+          ctx.strokeStyle = 'rgba(255, 249, 235, 0.90)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+            const my = (pts[i].y + pts[i + 1].y) * 0.5;
+            ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+          }
+          ctx.stroke();
+
+          // Tiny Adélie penguins watching safely from a flat sheltered cove on the coastal fast ice
+          const penguins = [
+            { wx: 270, wy: -124, phase: 0.4 },
+            { wx: 282, wy: -108, phase: 2.1 },
+            { wx: 274, wy: 108, phase: 3.7 },
+          ];
+          penguins.forEach((pg) => {
+            const sp = p.proj(pg.wx, pg.wy, 0);
+            if (sp.x > w - 18) return;
+            const waddle = Math.sin(animT * 2.2 + pg.phase) * 0.14;
+            ctx.save();
+            ctx.translate(sp.x, sp.y);
+            ctx.rotate(waddle);
+            ctx.fillStyle = 'rgba(65, 105, 145, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(3, 3, 5, 2.2, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 3.3, 5.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.ellipse(-1.0, 0.6, 1.8, 3.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+        } else {
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.20)';
+          traceSmoothCoast(() => -22, 6);
+          ctx.fill();
+          ctx.fillStyle = '#cbd5e1';
+          traceSmoothCoast(() => 0, 0);
+          ctx.fill();
+          [h * 0.24, h * 0.52, h * 0.78].forEach((py) => {
+            const px = Math.min(w - 20, coastX + 68);
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.moveTo(px - 28, py + 24);
+            ctx.lineTo(px, py - 24);
+            ctx.lineTo(px + 28, py + 24);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
+      }
+
+      // Draw sculpted tabular ice floe
+      function drawIceFloe(sc, p, uplift) {
+        const fs = p.proj(sc.floeX, sc.floeY, 0);
+        const rx = 104 * sc.floeScale * p.zoom;
+        const ry = 88 * sc.floeScale * 0.84 * p.zoom;
+        const tiltShift = (sc.floeTiltDeg / 24) * 10 * p.zoom;
+
+        if (uplift) {
+          // 2-tier crisp faceted underwater turquoise ledges (zero blurry fog)
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.22)';
+          tracePoly(ctx, baseFloePoly, fs.x - 6, fs.y + 10, rx * 1.24, ry * 1.24);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.36)';
+          tracePoly(ctx, baseFloePoly, fs.x - 3, fs.y + 6, rx * 1.12, ry * 1.12);
+          ctx.fill();
+
+          // Ice cliff thickness (cool glacial cyan-blue SE edge)
+          ctx.fillStyle = '#79bddf';
+          tracePoly(ctx, baseFloePoly, fs.x + 3 + tiltShift * 0.25, fs.y + 7, rx, ry);
+          ctx.fill();
+
+          // Top snow slab: warm sunlit NW cream -> cool sapphire-periwinkle SE shadow
+          const slabGrad = ctx.createLinearGradient(fs.x - rx, fs.y - ry, fs.x + rx, fs.y + ry);
+          slabGrad.addColorStop(0, '#fffaf0');
+          slabGrad.addColorStop(0.45, '#eef7ff');
+          slabGrad.addColorStop(1, '#b7d4ee');
+          ctx.fillStyle = slabGrad;
+          tracePoly(ctx, baseFloePoly, fs.x + tiltShift * 0.25, fs.y, rx, ry);
+          ctx.fill();
+
+          ctx.save();
+          tracePoly(ctx, baseFloePoly, fs.x + tiltShift * 0.25, fs.y, rx, ry);
+          ctx.clip();
+
+          // Wind-carved sastrugi snow ridges
+          ctx.strokeStyle = 'rgba(148, 190, 226, 0.42)';
+          ctx.lineWidth = 1.6;
+          for (let r = -2; r <= 2; r++) {
+            ctx.beginPath();
+            ctx.moveTo(fs.x - rx * 0.78, fs.y + r * ry * 0.28 - 8);
+            ctx.quadraticCurveTo(fs.x, fs.y + r * ry * 0.28 + 7, fs.x + rx * 0.76, fs.y + r * ry * 0.28 - 4);
+            ctx.stroke();
+          }
+
+          // Subtle recessed snow hollow under the seal
+          const hollowGrad = ctx.createRadialGradient(fs.x + 8 * p.zoom, fs.y, 4, fs.x + 8 * p.zoom, fs.y, 34 * p.zoom);
+          hollowGrad.addColorStop(0, 'rgba(130, 175, 214, 0.34)');
+          hollowGrad.addColorStop(1, 'rgba(130, 175, 214, 0)');
+          ctx.fillStyle = hollowGrad;
+          ctx.beginPath();
+          ctx.arc(fs.x + 8 * p.zoom, fs.y, 34 * p.zoom, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Spiderwebbing turquoise flexural fracture cracks during Pass 1 & Pass 2
+          const crackAlpha = clamp(
+            smoothstep(29, 34, state.storyT) * 0.75 + smoothstep(58, 63, state.storyT) * 0.9,
+            0, 0.95
+          );
+          if (crackAlpha > 0.04) {
+            ctx.strokeStyle = `rgba(14, 165, 233, ${crackAlpha * 0.85})`;
+            ctx.lineWidth = 2.1;
+            ctx.beginPath();
+            ctx.moveTo(fs.x - rx * 0.75, fs.y + ry * 0.18);
+            ctx.lineTo(fs.x - rx * 0.28, fs.y + ry * 0.26);
+            ctx.lineTo(fs.x - rx * 0.05, fs.y + ry * 0.65);
+            ctx.moveTo(fs.x - rx * 0.28, fs.y + ry * 0.26);
+            ctx.lineTo(fs.x + rx * 0.22, fs.y - ry * 0.12);
+            ctx.lineTo(fs.x + rx * 0.68, fs.y - ry * 0.38);
+            ctx.stroke();
+          }
+
+          // Foaming emerald-white overwash flooding across the floe during crest impact
+          if (sc.overwash > 0.02) {
+            const owGrad = ctx.createLinearGradient(fs.x - rx, fs.y, fs.x + rx, fs.y);
+            owGrad.addColorStop(0, `rgba(20, 184, 166, ${sc.overwash * 0.62})`);
+            owGrad.addColorStop(0.55, `rgba(165, 243, 252, ${sc.overwash * 0.68})`);
+            owGrad.addColorStop(1, `rgba(255, 255, 255, ${sc.overwash * 0.78})`);
+            ctx.fillStyle = owGrad;
+            ctx.fillRect(fs.x - rx * 1.1, fs.y - ry * 1.1, rx * 2.2 * clamp(sc.overwash * 1.35, 0, 1), ry * 2.2);
+          }
+
+          ctx.restore();
+
+          // Warm champagne-gold NW sunlit rim stroke
+          ctx.strokeStyle = 'rgba(255, 249, 235, 0.92)';
+          ctx.lineWidth = 1.8;
+          tracePoly(ctx, baseFloePoly, fs.x + tiltShift * 0.25, fs.y, rx, ry);
+          ctx.stroke();
+        } else {
+          // Legacy blurry radial glow + flat white floe
+          const apronGrad = ctx.createRadialGradient(fs.x, fs.y + 4, rx * 0.42, fs.x, fs.y + 4, rx + 28);
+          apronGrad.addColorStop(0, 'rgba(34, 211, 238, 0.44)');
+          apronGrad.addColorStop(1, 'rgba(14, 116, 144, 0)');
+          ctx.fillStyle = apronGrad;
+          tracePoly(ctx, baseFloePoly, fs.x - 4, fs.y + 6, rx * 1.24, ry * 1.24);
+          ctx.fill();
+
+          ctx.fillStyle = '#38bdf8';
+          tracePoly(ctx, baseFloePoly, fs.x, fs.y + 5, rx, ry);
+          ctx.fill();
+
+          ctx.fillStyle = '#f1f5f9';
+          tracePoly(ctx, baseFloePoly, fs.x, fs.y, rx, ry);
+          ctx.fill();
+        }
+
+        // Draw calved ice shards
+        sc.shards.forEach((sh) => {
+          if (!sh.visible) return;
+          const sp = p.proj(sh.x, sh.y, 0);
+          ctx.save();
+          ctx.globalAlpha = sh.alpha;
+          if (uplift) {
+            ctx.fillStyle = 'rgba(34, 211, 238, 0.34)';
+            tracePoly(ctx, sh.poly, sp.x - 2, sp.y + 5, sh.rx * 1.15 * p.zoom, sh.ry * 1.15 * p.zoom, sh.rot);
+            ctx.fill();
+            ctx.fillStyle = '#eaf5ff';
+            tracePoly(ctx, sh.poly, sp.x, sp.y, sh.rx * p.zoom, sh.ry * p.zoom, sh.rot);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 249, 235, 0.85)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#e2e8f0';
+            tracePoly(ctx, sh.poly, sp.x, sp.y, sh.rx * p.zoom, sh.ry * p.zoom, sh.rot);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+      }
+
+      // Draw a single Type B1 Killer Whale (Natural, 3/4 Spy-Hop, Legacy, and Radiographic X-Ray)
+      function drawOrca(orca, p, uplift, animT, xrayAlpha, isOverlayPass) {
+        if (orca.underIce && !isOverlayPass) return;
+        if (!orca.underIce && isOverlayPass) return;
+        if (isOverlayPass && xrayAlpha <= 0.03) return;
+
+        const sp = p.proj(orca.x, orca.y, orca.z);
+        const len = (orca.isMatriarch ? 76 : 68) * p.zoom * (uplift ? 1.04 : 0.84);
+        const submergeT = clamp(-orca.z / 3.5, 0, 1);
+
+        // Glassy fluke-print rings behind tail beat
+        if (!isOverlayPass && uplift && orca.flukePrint > 0.15 && orca.spyHop < 0.2) {
+          for (let k = 1; k <= 3; k++) {
+            const dist = len * (0.65 + k * 0.55) + ((animT * 28) % 18);
+            const fx = sp.x - Math.cos(orca.heading) * dist;
+            const fy = sp.y - Math.sin(orca.heading) * dist * 0.84;
+            ctx.strokeStyle = `rgba(186, 242, 255, ${(0.34 - k * 0.09) * orca.flukePrint})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.ellipse(fx, fy, 7 + k * 4.5, (5 + k * 3.2) * 0.84, orca.heading, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Dramatic 3/4-tilted Spy-Hop rendering
+        if (!isOverlayPass && orca.spyHop > 0.12) {
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          const s = orca.spyHop;
+          if (uplift) {
+            for (let r = 0; r < 3; r++) {
+              const phase = (animT * 0.7 + r * 0.33) % 1;
+              ctx.strokeStyle = `rgba(125, 232, 255, ${(1 - phase) * 0.52 * s})`;
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.ellipse(0, 4, (22 + phase * 95) * p.zoom, (16 + phase * 76) * p.zoom, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.fillStyle = `rgba(235, 250, 255, ${0.78 * s})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 6, 17 * p.zoom * s, 10 * p.zoom * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(5, 22, 42, ${0.28 * s})`;
+            ctx.beginPath();
+            ctx.ellipse(12 * p.zoom, -6 * p.zoom, 12 * p.zoom, 6 * p.zoom, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            const rise = 28 * p.zoom * s;
+            ctx.fillStyle = '#07111e';
+            ctx.beginPath();
+            ctx.moveTo(-10 * p.zoom, 6);
+            ctx.quadraticCurveTo(-11 * p.zoom, -rise * 0.65, -2 * p.zoom, -rise);
+            ctx.quadraticCurveTo(9 * p.zoom, -rise * 0.92, 11 * p.zoom, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#f6e5b3';
+            ctx.beginPath();
+            ctx.ellipse(3 * p.zoom, -rise * 0.38, 4.8 * p.zoom, 8.5 * p.zoom, 0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f8ebc2';
+            ctx.beginPath();
+            ctx.ellipse(-4.5 * p.zoom, -rise * 0.56, 3.0 * p.zoom, 6.2 * p.zoom, -0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 248, 228, 0.72)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-7 * p.zoom, -rise * 0.25);
+            ctx.quadraticCurveTo(-6 * p.zoom, -rise * 0.75, -1 * p.zoom, -rise * 0.94);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(224, 247, 255, 0.85)';
+            for (let d = 0; d < 6; d++) {
+              const dropT = (animT * 1.9 + d * 0.17) % 1;
+              const dx = (-7 + d * 3.1) * p.zoom;
+              const dy = -rise * 0.55 + dropT * rise * 0.72;
+              ctx.beginPath();
+              ctx.arc(dx, dy, 1.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else {
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 12 * p.zoom, 14 * p.zoom, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.ellipse(-5 * p.zoom, -3 * p.zoom, 2.5, 4.5, -0.3, 0, Math.PI * 2);
+            ctx.ellipse(5 * p.zoom, -3 * p.zoom, 2.5, 4.5, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          return;
+        }
+
+        // Swimming Orca
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        ctx.rotate(orca.heading);
+
+        const wag = Math.sin(animT * 6.5 + orca.idx * 1.3) * len * 0.048;
+        const xa = xrayAlpha;
+
+        // Helper: sleek 4.3:1 torpedo body + narrow peduncle + broad notched whale flukes
+        const traceOrcaBodyAndFlukes = () => {
+          ctx.beginPath();
+          ctx.moveTo(len * 0.50, 0);
+          // Upper contour: blunt melon -> broad chest -> long taper -> narrow peduncle
+          ctx.bezierCurveTo(len * 0.45, -len * 0.115, len * 0.22, -len * 0.145, -len * 0.04, -len * 0.105);
+          ctx.bezierCurveTo(-len * 0.22, -len * 0.072, -len * 0.34, -len * 0.036, -len * 0.40, -len * 0.024 + wag * 0.45);
+          // Upper horizontal fluke (sweeping curved leading edge -> rounded tip -> concave trailing edge -> center notch)
+          ctx.bezierCurveTo(-len * 0.44, -len * 0.105 + wag * 0.7, -len * 0.50, -len * 0.165 + wag * 0.9, -len * 0.55, -len * 0.172 + wag);
+          ctx.quadraticCurveTo(-len * 0.50, -len * 0.065 + wag * 0.85, -len * 0.46, wag * 0.8);
+          // Lower horizontal fluke
+          ctx.quadraticCurveTo(-len * 0.50, len * 0.065 + wag * 0.85, -len * 0.55, len * 0.172 + wag);
+          ctx.bezierCurveTo(-len * 0.50, len * 0.165 + wag * 0.9, -len * 0.44, len * 0.105 + wag * 0.7, -len * 0.40, len * 0.024 + wag * 0.45);
+          // Lower contour back to snout
+          ctx.bezierCurveTo(-len * 0.34, len * 0.036, -len * 0.22, len * 0.072, -len * 0.04, len * 0.105);
+          ctx.bezierCurveTo(len * 0.22, len * 0.145, len * 0.45, len * 0.115, len * 0.50, 0);
+          ctx.closePath();
+        };
+
+        // Helper: broad, rounded, SWEPT-BACK orca pectoral paddles merged seamlessly into shoulders
+        const drawSweptPectorals = (fillStyle, strokeStyle) => {
+          [-1, 1].forEach((side) => {
+            ctx.beginPath();
+            ctx.moveTo(len * 0.21, side * len * 0.10);
+            ctx.bezierCurveTo(
+              len * 0.15, side * len * 0.215,
+              len * 0.03, side * len * 0.235,
+              -len * 0.02, side * len * 0.175
+            );
+            ctx.bezierCurveTo(
+              -len * 0.04, side * len * 0.135,
+              len * 0.02, side * len * 0.10,
+              len * 0.07, side * len * 0.095
+            );
+            ctx.closePath();
+            if (fillStyle) {
+              ctx.fillStyle = fillStyle;
+              ctx.fill();
+            }
+            if (strokeStyle) {
+              ctx.strokeStyle = strokeStyle;
+              ctx.stroke();
+            }
+          });
+        };
+
+        if (!isOverlayPass) {
+          ctx.save();
+          ctx.globalAlpha = (1 - xa * 0.74) * (uplift ? lerp(1.0, 0.88, submergeT) : lerp(0.95, 0.52, submergeT));
+
+          const bodyColor = uplift
+            ? (submergeT > 0.35 ? '#061524' : '#08121e')
+            : (submergeT > 0.35 ? '#0c2748' : '#0f1c2e');
+
+          drawSweptPectorals(bodyColor, null);
+          traceOrcaBodyAndFlukes();
+          ctx.fillStyle = bodyColor;
+          ctx.fill();
+
+          if (uplift) {
+            // Clip markings cleanly inside body silhouette
+            ctx.save();
+            traceOrcaBodyAndFlukes();
+            ctx.clip();
+
+            // Authentic Type B1 subtle two-tone charcoal-slate dorsal cape
+            ctx.fillStyle = 'rgba(38, 60, 82, 0.46)';
+            ctx.beginPath();
+            ctx.moveTo(len * 0.24, 0);
+            ctx.bezierCurveTo(len * 0.14, -len * 0.095, -len * 0.18, -len * 0.075, -len * 0.36, 0);
+            ctx.bezierCurveTo(-len * 0.18, len * 0.075, len * 0.14, len * 0.095, len * 0.24, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // Authentic Type B1 sleek elongated diatom-gold eye patches (behind melon, angled gently)
+            ctx.fillStyle = submergeT > 0.45 ? 'rgba(245, 228, 178, 0.72)' : '#f5e4b2';
+            [-1, 1].forEach((side) => {
+              ctx.beginPath();
+              ctx.ellipse(len * 0.27, side * len * 0.072, len * 0.082, len * 0.022, -side * 0.14, 0, Math.PI * 2);
+              ctx.fill();
+            });
+
+            // Subtle swept-back chevron saddle patch behind dorsal fin (NOT a round bullseye!)
+            ctx.fillStyle = submergeT > 0.45 ? 'rgba(232, 224, 198, 0.28)' : 'rgba(238, 228, 200, 0.48)';
+            ctx.beginPath();
+            ctx.moveTo(-len * 0.03, 0);
+            ctx.quadraticCurveTo(-len * 0.08, -len * 0.085, -len * 0.20, -len * 0.058);
+            ctx.quadraticCurveTo(-len * 0.12, -len * 0.022, -len * 0.13, 0);
+            ctx.quadraticCurveTo(-len * 0.12, len * 0.022, -len * 0.20, len * 0.058);
+            ctx.quadraticCurveTo(-len * 0.08, len * 0.085, -len * 0.03, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // Subtle glacial-teal water-column veil & soft caustic shimmer when submerged
+            if (submergeT > 0.32) {
+              ctx.fillStyle = `rgba(18, 138, 172, ${0.26 * submergeT})`;
+              ctx.fillRect(-len * 0.6, -len * 0.3, len * 1.2, len * 0.6);
+
+              const shimmerX = Math.sin(animT * 1.8 + orca.idx * 1.7) * len * 0.12;
+              const caustGrad = ctx.createRadialGradient(shimmerX, -len * 0.02, 2, shimmerX, -len * 0.02, len * 0.28);
+              caustGrad.addColorStop(0, `rgba(125, 232, 255, ${0.22 * submergeT})`);
+              caustGrad.addColorStop(1, 'rgba(125, 232, 255, 0)');
+              ctx.fillStyle = caustGrad;
+              ctx.fillRect(-len * 0.5, -len * 0.2, len, len * 0.4);
+            }
+            ctx.restore();
+
+            // 3/4 Aerial Falcate Dorsal Fin (sweeping gracefully back with subtle lean & wet ridge)
+            const finLean = -len * 0.055; // angled slightly up-left to sell ~75 deg oblique aerial view
+            ctx.fillStyle = 'rgba(2, 8, 16, 0.32)';
+            ctx.beginPath();
+            ctx.moveTo(len * 0.06, len * 0.015);
+            ctx.quadraticCurveTo(-len * 0.03, len * 0.065, -len * 0.12, len * 0.03);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#040b14';
+            ctx.beginPath();
+            ctx.moveTo(len * 0.08, 0);
+            ctx.quadraticCurveTo(-len * 0.02, finLean * 1.35, -len * 0.11, finLean * 0.95);
+            ctx.quadraticCurveTo(-len * 0.05, finLean * 0.25, -len * 0.07, 0.5);
+            ctx.closePath();
+            ctx.fill();
+
+            if (submergeT < 0.35) {
+              // Crisp wet golden-white specular rim on surfacing back & dorsal leading edge
+              ctx.strokeStyle = 'rgba(255, 246, 222, 0.58)';
+              ctx.lineWidth = 1.3;
+              ctx.beginPath();
+              ctx.moveTo(len * 0.36, -len * 0.022);
+              ctx.quadraticCurveTo(len * 0.18, -len * 0.038, len * 0.06, -len * 0.008);
+              ctx.moveTo(len * 0.07, -0.5);
+              ctx.quadraticCurveTo(-len * 0.01, finLean * 1.12, -len * 0.095, finLean * 0.9);
+              ctx.stroke();
+            }
+          } else {
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+            [-1, 1].forEach((side) => {
+              ctx.beginPath();
+              ctx.ellipse(len * 0.26, side * len * 0.07, len * 0.065, len * 0.02, -side * 0.12, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+          ctx.restore();
+        }
+
+        // Radiographic Glass X-Ray Layers (per x-ray-spec.md)
+        if (xa > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = xa;
+
+          ctx.lineWidth = 1.4;
+          drawSweptPectorals('rgba(34, 211, 238, 0.18)', 'rgba(138, 232, 255, 0.72)');
+
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+          ctx.strokeStyle = 'rgba(138, 232, 255, 0.84)';
+          ctx.lineWidth = 1.8;
+          traceOrcaBodyAndFlukes();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(226, 244, 255, 0.65)';
+          ctx.lineWidth = 1.7;
+          ctx.setLineDash([3.5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(len * 0.34, 0);
+          ctx.quadraticCurveTo(-len * 0.05, wag * 0.25, -len * 0.44, wag * 0.75);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.lineWidth = 1.1;
+          for (let r = 0; r < 5; r++) {
+            const rx = len * (0.20 - r * 0.07);
+            ctx.beginPath();
+            ctx.moveTo(rx, -len * 0.082);
+            ctx.quadraticCurveTo(rx - 2, 0, rx, len * 0.082);
+            ctx.stroke();
+          }
+
+          const pulse = 1 + 0.22 * Math.sin(animT * 5.2 + orca.idx);
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.82)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(len * 0.18, 0);
+          ctx.lineTo(-len * 0.16, 0);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ff3b5c';
+          ctx.beginPath();
+          ctx.arc(len * 0.16, 0, 3.2 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (orca.flukePrint > 0.2 || orca.underIce) {
+            ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(len * 0.54, 0);
+            ctx.lineTo(len * 0.78, 0);
+            ctx.lineTo(len * 0.70, -4.5);
+            ctx.moveTo(len * 0.78, 0);
+            ctx.lineTo(len * 0.70, 4.5);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // Draw Weddell Seal with mottled coat & frosty breath mist
+      function drawWeddellSeal(seal, p, uplift, animT, xrayAlpha) {
+        const sp = p.proj(seal.x, seal.y, seal.inWater ? -0.3 : 0.4);
+        const s = p.zoom * (uplift ? 1.08 : 0.88);
+
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        ctx.rotate(seal.heading);
+
+        if (seal.inWater && !seal.captured) {
+          ctx.strokeStyle = 'rgba(186, 242, 255, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 14 * s + (animT * 16) % 10, Math.PI * 0.65, Math.PI * 1.35);
+          ctx.stroke();
+        }
+
+        if (!seal.inWater) {
+          ctx.fillStyle = 'rgba(72, 112, 152, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(2 * s, 3 * s, 16 * s, 7.5 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.globalAlpha = 1 - xrayAlpha * 0.70;
+        const bodyGrad = ctx.createLinearGradient(-14 * s, -6 * s, 14 * s, 6 * s);
+        bodyGrad.addColorStop(0, uplift ? '#4b5b6b' : '#64748b');
+        bodyGrad.addColorStop(0.55, uplift ? '#647789' : '#94a3b8');
+        bodyGrad.addColorStop(1, uplift ? '#3d4c5c' : '#475569');
+        ctx.fillStyle = bodyGrad;
+
+        ctx.beginPath();
+        ctx.ellipse(-14 * s, -3 * s, 5 * s, 2.2 * s, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(-14 * s, 3 * s, 5 * s, 2.2 * s, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14.5 * s, 6.6 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(13.5 * s, 0, 4.6 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (uplift) {
+          ctx.fillStyle = 'rgba(226, 238, 248, 0.52)';
+          [[-5, -2.5], [1, 2.4], [5, -1.8], [-2, 0.5]].forEach(([mx, my]) => {
+            ctx.beginPath();
+            ctx.ellipse(mx * s, my * s, 2.4 * s, 1.3 * s, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        ctx.restore();
+
+        if (xrayAlpha > 0.03) {
+          ctx.save();
+          ctx.globalAlpha = xrayAlpha;
+          ctx.strokeStyle = 'rgba(138, 232, 255, 0.85)';
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 14.5 * s, 6.6 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          const hb = 1 + 0.25 * Math.sin(animT * (seal.bpm / 10));
+          ctx.fillStyle = '#ff3b5c';
+          ctx.beginPath();
+          ctx.arc(4 * s, 0, 2.5 * hb, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (uplift && !seal.inWater) {
+          const puff = (animT * 0.45) % 1;
+          if (puff < 0.65) {
+            const pa = Math.sin((puff / 0.65) * Math.PI) * 0.48;
+            ctx.fillStyle = `rgba(240, 249, 255, ${pa})`;
+            ctx.beginPath();
+            ctx.arc((18 + puff * 14) * s, -puff * 5 * s, (2.2 + puff * 5.2) * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // Draw Constructive Kelvin Wake + Soliton Wave Crest
+      function drawSolitonWave(sc, p, uplift, animT, xrayAlpha) {
+        if (sc.waveAmp < 0.08) return;
+        const wp = p.proj(sc.waveX, 0, 0);
+        const spanY = 128 * p.zoom;
+        const alpha = clamp(sc.waveAmp / 1.4, 0, 1);
+
+        ctx.save();
+        const wGrad = ctx.createLinearGradient(wp.x - 56 * p.zoom, wp.y, wp.x + 18 * p.zoom, wp.y);
+        if (uplift) {
+          wGrad.addColorStop(0, 'rgba(6, 78, 99, 0)');
+          wGrad.addColorStop(0.38, `rgba(13, 148, 136, ${0.42 * alpha})`);
+          wGrad.addColorStop(0.76, `rgba(56, 232, 255, ${0.68 * alpha})`);
+          wGrad.addColorStop(0.94, `rgba(240, 253, 255, ${0.92 * alpha})`);
+          wGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        } else {
+          wGrad.addColorStop(0, 'rgba(14, 116, 144, 0)');
+          wGrad.addColorStop(0.75, `rgba(125, 211, 252, ${0.55 * alpha})`);
+          wGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        }
+
+        ctx.fillStyle = wGrad;
+        ctx.beginPath();
+        ctx.moveTo(wp.x - 56 * p.zoom, wp.y - spanY);
+        ctx.quadraticCurveTo(wp.x + 22 * p.zoom, wp.y, wp.x - 56 * p.zoom, wp.y + spanY);
+        ctx.quadraticCurveTo(wp.x - 24 * p.zoom, wp.y, wp.x - 56 * p.zoom, wp.y - spanY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.92 * alpha})`;
+        ctx.lineWidth = 3.2 * p.zoom;
+        ctx.beginPath();
+        ctx.moveTo(wp.x - 16 * p.zoom, wp.y - spanY * 0.85);
+        ctx.quadraticCurveTo(wp.x + 14 * p.zoom, wp.y, wp.x - 16 * p.zoom, wp.y + spanY * 0.85);
+        ctx.stroke();
+
+        if (uplift) {
+          ctx.fillStyle = `rgba(240, 252, 255, ${0.82 * alpha})`;
+          for (let d = 0; d < 16; d++) {
+            const ny = (d / 15) * 2 - 1;
+            const curveX = (1 - ny * ny) * 14 * p.zoom;
+            const jitter = Math.sin(animT * 9 + d * 2.1) * 6;
+            ctx.beginPath();
+            ctx.arc(wp.x + curveX + 6 + jitter, wp.y + ny * spanY * 0.8, 1.5 + (d % 3) * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        if (xrayAlpha > 0.04) {
+          ctx.save();
+          ctx.globalAlpha = xrayAlpha * alpha;
+          ctx.strokeStyle = '#38e8ff';
+          ctx.lineWidth = 1.6;
+          [-0.55, 0, 0.55].forEach((ny) => {
+            const ax = wp.x + 8 * p.zoom;
+            const ay = wp.y + ny * spanY * 0.72;
+            ctx.beginPath();
+            ctx.moveTo(ax - 22, ay);
+            ctx.lineTo(ax + 12, ay);
+            ctx.lineTo(ax + 5, ay - 5);
+            ctx.moveTo(ax + 12, ay);
+            ctx.lineTo(ax + 5, ay + 5);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // Draw Antarctic Petrel gliding overhead with moving shadow
+      function drawPetrel(w, h, animT) {
+        const u = (animT * 0.045) % 1.35 - 0.15;
+        const bx = u * w;
+        const by = h * 0.22 + Math.sin(animT * 0.7) * 28;
+        const flap = Math.sin(animT * 3.8) * 5;
+
+        ctx.save();
+        ctx.translate(bx + 26, by + 58);
+        ctx.fillStyle = 'rgba(4, 18, 34, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.quadraticCurveTo(0, -4, 14, 0);
+        ctx.quadraticCurveTo(0, 3, -14, 0);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(0.08);
+        ctx.strokeStyle = '#fef6e4';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-16, flap);
+        ctx.quadraticCurveTo(-5, -5, 0, 0);
+        ctx.quadraticCurveTo(5, -5, 16, flap);
+        ctx.stroke();
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 4.5, 1.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw Left-Docked Side-Profile Wave-Lift Inset when X-Ray is ON
+      function drawSideProfileInset(sc, h, xrayAlpha) {
+        if (xrayAlpha <= 0.03) return;
+        const iw = 204, ih = 112;
+        const ix = 16, iy = Math.max(122, h * 0.5 - ih * 0.5);
+
+        ctx.save();
+        ctx.globalAlpha = xrayAlpha;
+        ctx.fillStyle = 'rgba(4, 15, 30, 0.86)';
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(ix, iy, iw, ih, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '800 9.5px Outfit, sans-serif';
+        ctx.fillStyle = '#38e8ff';
+        ctx.fillText('SIDE-PROFILE WAVE LIFT', ix + 12, iy + 17);
+
+        const waterY = iy + 64;
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let x = 0; x <= iw - 24; x += 4) {
+          const nx = x / (iw - 24);
+          const peak = Math.exp(-Math.pow((nx - 0.38) / 0.14, 2)) * sc.waveAmp * 11;
+          const wy = waterY - peak;
+          if (x === 0) ctx.moveTo(ix + 12 + x, wy);
+          else ctx.lineTo(ix + 12 + x, wy);
+        }
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(ix + 132, waterY - 2);
+        ctx.rotate((sc.floeTiltDeg * Math.PI) / 180 * 0.55);
+        const slabW = 54 * sc.floeScale;
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+        ctx.fillRect(-slabW / 2, -6, slabW, 11);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.35)';
+        ctx.fillRect(-slabW / 2, 5, slabW, 14);
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(56, 232, 255, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(ix + 116, waterY + 26, 16, 4.5, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText(`Crest +${sc.waveAmp.toFixed(1)} m • Tilt ${sc.floeTiltDeg.toFixed(0)}°`, ix + 12, iy + ih - 10);
+        ctx.restore();
+      }
+
+      // Layer 5 Upright Museum-Diagram Organ / Physics Pills with deterministic vertical anti-overlap
+      function drawXrayPills(sc, p, w, h, xrayAlpha) {
+        if (xrayAlpha <= 0.04) return;
+        const rightMargin = w > 820 ? 182 : 14;
+        const rawPills = [];
+
+        const lead = sc.orcas[1];
+        const lp = p.proj(lead.x, lead.y, lead.z);
+        rawPills.push({
+          ax: lp.x, ay: lp.y,
+          lx: lp.x - 46, ly: lp.y - 44,
+          text: `Type B1 Pod • ${Math.round(sc.sync * 100)}% Sync`,
+          color: '#38e8ff',
+        });
+
+        const sp = p.proj(sc.seal.x, sc.seal.y, 0);
+        rawPills.push({
+          ax: sp.x, ay: sp.y,
+          lx: sp.x + 18, ly: sp.y - 46,
+          text: `Weddell Seal • ♥ ${sc.seal.bpm} bpm`,
+          color: '#ff5c7c',
+        });
+
+        if (sc.waveAmp > 0.25) {
+          const wp = p.proj(sc.waveX, -20, 0);
+          rawPills.push({
+            ax: wp.x, ay: wp.y,
+            lx: wp.x - 20, ly: wp.y + 56,
+            text: `Soliton Crest • +${sc.waveAmp.toFixed(1)} m`,
+            color: '#f6e5b3',
+          });
+        }
+
+        const fp = p.proj(sc.floeX, sc.floeY + 24, 0);
+        rawPills.push({
+          ax: fp.x, ay: fp.y,
+          lx: fp.x + 28, ly: fp.y + 54,
+          text: `Ice Floe • ${sc.floeAreaPct}% Area`,
+          color: '#7dd3fc',
+        });
+
+        ctx.save();
+        ctx.globalAlpha = xrayAlpha;
+        ctx.font = '700 10.5px "Plus Jakarta Sans", sans-serif';
+
+        const pills = rawPills.map((pl) => {
+          const bw = ctx.measureText(pl.text).width + 14;
+          const lx = clamp(pl.lx, bw / 2 + 10, w - rightMargin - bw / 2 - 10);
+          const ly = clamp(pl.ly, 92, h - 134);
+          return { ...pl, bw, lx, ly };
+        });
+
+        for (let pass = 0; pass < 4; pass++) {
+          for (let i = 0; i < pills.length; i++) {
+            for (let j = i + 1; j < pills.length; j++) {
+              const a = pills[i], b = pills[j];
+              const hOverlap = Math.abs(a.lx - b.lx) < (a.bw + b.bw) * 0.5 + 8;
+              const dy = b.ly - a.ly;
+              if (hOverlap && Math.abs(dy) < 22) {
+                const push = (22 - Math.abs(dy)) * 0.52 * (dy >= 0 ? 1 : -1);
+                a.ly = clamp(a.ly - push, 92, h - 134);
+                b.ly = clamp(b.ly + push, 92, h - 134);
+              }
+            }
+          }
+        }
+
+        pills.forEach((pl) => {
+          ctx.strokeStyle = pl.color + '99';
+          ctx.lineWidth = 1.15;
+          ctx.setLineDash([3, 3.5]);
+          ctx.beginPath();
+          ctx.moveTo(pl.ax, pl.ay);
+          ctx.lineTo(pl.lx, pl.ly);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = pl.color;
+          ctx.beginPath();
+          ctx.arc(pl.ax, pl.ay, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(4, 12, 28, 0.86)';
+          ctx.strokeStyle = pl.color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(pl.lx - pl.bw / 2, pl.ly - 9, pl.bw, 18, 9);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fbff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pl.text, pl.lx, pl.ly + 0.5);
+        });
+        ctx.restore();
+      }
+
+      // Draw Tier 4 Wave Meter mini-sparkline
+      function drawWaveMeter(sc, animT) {
+        const mw = meterCanvas.width, mh = meterCanvas.height;
+        mctx.clearRect(0, 0, mw, mh);
+        mctx.fillStyle = '#061a2c';
+        mctx.fillRect(0, 0, mw, mh);
+
+        mctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+        mctx.lineWidth = 2;
+        mctx.beginPath();
+        for (let x = 0; x <= mw; x += 3) {
+          const nx = x / mw;
+          const swell = Math.sin(nx * 10 - animT * 3.2) * 2.4;
+          const crest = Math.exp(-Math.pow((nx - 0.58) / 0.16, 2)) * sc.waveAmp * 11;
+          const y = mh - 10 - swell - crest;
+          if (x === 0) mctx.moveTo(x, y);
+          else mctx.lineTo(x, y);
+        }
+        mctx.stroke();
+      }
+
+      const CHAPTER_COPY = [
+        {
+          title: 'Ch 1 • Pack-Ice Scout',
+          text: 'Sunlit Gerlache Strait (-1.8°C). The Type B1 matriarch rises in a glistening 3/4 spy-hop beside the sculpted floe, confirming a Weddell seal while pulsing coordination calls to her pod.',
+          badge: 'SPY-HOP SCOUT',
+          badgeCls: '',
+        },
+        {
+          title: 'Ch 2 • Formation Surge',
+          text: 'All four orcas align abreast in lockstep (100% Sync). Their Kelvin bow wakes merge through constructive interference into a single turquoise-and-white soliton crest that cracks a slab clean off the floe!',
+          badge: 'LOCKSTEP SURGE',
+          badgeCls: 'gold',
+        },
+        {
+          title: 'Ch 3 • Wash & Fracture',
+          text: 'Pass after pass, flexural wave stress shrinks the floe down to ~44% area. The final +1.9 m soliton tilts the slab 24° and floods emerald-white overwash across the ice, washing the seal into the lead.',
+          badge: 'OVERWASH FLUSH!',
+          badgeCls: 'gold',
+        },
+        {
+          title: 'Ch 4 • Bubble Escape',
+          text: 'Fluke-slap bubble bursts boil across the channel. The agile Weddell seal weaves S-turns through bobbing brash-ice cubes to haul out safely onto the solid Antarctic coastal fast ice!',
+          badge: 'FAST-ICE ESCAPE',
+          badgeCls: 'emerald',
+        },
+      ];
+
+      function updateHUD(sc) {
+        btnCh.forEach((b, i) => b.classList.toggle('active', i === sc.ch));
+        const copy = sc.ch === 3 && state.outcome === 'capture'
+          ? {
+              title: 'Ch 4 • Cooperative Pincer',
+              text: 'Fluke-slap bubble bursts disorient the Weddell seal in the open lead. The four Type B1 orcas close a tight cooperative pincer to share their Antarctic harvest.',
+              badge: 'POD PINCER',
+              badgeCls: 'crimson',
+            }
+          : CHAPTER_COPY[sc.ch];
+
+        capTitle.textContent = copy.title;
+        capText.textContent = copy.text;
+        modePill.textContent = state.uplift ? 'GOLDEN-HOUR UPLIFT' : 'LEGACY MIDNIGHT';
+        modePill.classList.toggle('legacy', !state.uplift);
+
+        timeLabel.textContent = `${state.storyT.toFixed(1)} / ${DURATION} s`;
+        scrubberFill.style.width = `${(state.storyT / DURATION) * 100}%`;
+
+        waveCrestTag.textContent = `+${sc.waveAmp.toFixed(1)} m`;
+        const syncPct = Math.round(sc.sync * 100);
+        valSync.textContent = `${syncPct}%`;
+        barSync.style.width = `${syncPct}%`;
+        valFloe.textContent = `${sc.floeAreaPct}%`;
+        valTilt.textContent = `${Math.max(0, sc.floeTiltDeg).toFixed(1)}°`;
+        teleBadge.textContent = copy.badge;
+        teleBadge.className = `tele-badge ${copy.badgeCls}`;
+      }
+
+      let lastTs = performance.now();
+      function frame(ts) {
+        const dt = Math.min((ts - lastTs) / 1000, 0.05);
+        lastTs = ts;
+
+        state.animT += dt;
+        if (state.playing) {
+          state.storyT += dt * state.speed;
+          if (state.storyT >= DURATION) state.storyT = 0;
+        }
+        const targetX = state.xray ? 1 : 0;
+        state.xrayAlpha += (targetX - state.xrayAlpha) * Math.min(1, dt * 8);
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const sc = evaluateScene(state.storyT, state.animT, state.outcome);
+        const p = makeProjector(w, h, state.uplift, state.storyT);
+
+        // 1. Ocean Backdrop
+        const seaGrad = ctx.createLinearGradient(0, 0, w, h);
+        if (state.uplift) {
+          seaGrad.addColorStop(0, '#11628b');
+          seaGrad.addColorStop(0.52, '#093e62');
+          seaGrad.addColorStop(1, '#05223b');
+        } else {
+          seaGrad.addColorStop(0, '#072442');
+          seaGrad.addColorStop(0.55, '#04172e');
+          seaGrad.addColorStop(1, '#020e1e');
+        }
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.uplift) {
+          const sunGlow = ctx.createRadialGradient(w * 0.12, h * 0.08, 20, w * 0.12, h * 0.08, w * 0.65);
+          sunGlow.addColorStop(0, 'rgba(255, 240, 204, 0.14)');
+          sunGlow.addColorStop(0.45, 'rgba(125, 226, 248, 0.06)');
+          sunGlow.addColorStop(1, 'rgba(5, 34, 59, 0)');
+          ctx.fillStyle = sunGlow;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(138, 232, 255, 0.10)';
+          ctx.lineWidth = 2;
+          for (let row = 0; row < 10; row++) {
+            const baseY = ((row + 0.4) / 10) * h;
+            ctx.beginPath();
+            for (let px = 0; px <= w; px += 34) {
+              const wy = baseY + Math.sin(px * 0.014 - state.animT * 1.05 + row * 0.9) * 8;
+              if (px === 0) ctx.moveTo(px, wy);
+              else ctx.lineTo(px, wy);
+            }
+            ctx.stroke();
+          }
+
+          sunGlints.forEach((g) => {
+            const twinkle = Math.max(0, Math.sin(state.animT * g.speed + g.phase));
+            if (twinkle < 0.35) return;
+            const gx = g.nx * w * 0.82;
+            const gy = g.ny * h;
+            const a = (twinkle - 0.35) * 0.82;
+            ctx.fillStyle = `rgba(255, 244, 214, ${a})`;
+            ctx.beginPath();
+            ctx.ellipse(gx, gy, g.size * 2.2, g.size * 0.65, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          ctx.strokeStyle = 'rgba(103, 232, 249, 0.06)';
+          ctx.lineWidth = 2;
+          for (let row = 0; row < 7; row++) {
+            const baseY = ((row + 0.5) / 7) * h;
+            ctx.beginPath();
+            for (let px = 0; px <= w; px += 36) {
+              const wy = baseY + Math.sin(px * 0.015 + state.animT * 0.9 + row) * 7;
+              if (px === 0) ctx.moveTo(px, wy);
+              else ctx.lineTo(px, wy);
+            }
+            ctx.stroke();
+          }
+        }
+
+        // 2. Faceted Brash-Ice Cubes
+        brashIce.forEach((b) => {
+          const bobX = Math.sin(state.animT * 0.6 + b.phase) * 4;
+          const bobY = Math.cos(state.animT * 0.5 + b.phase) * 3;
+          const bp = p.proj(b.wx + bobX, b.wy + bobY, 0);
+          if (bp.x < -30 || bp.x > w + 30) return;
+          if (state.uplift) {
+            ctx.fillStyle = 'rgba(34, 211, 238, 0.28)';
+            tracePoly(ctx, b.poly, bp.x - 1, bp.y + 2.5, b.size * 1.15, b.size * 0.95, b.rot);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(248, 252, 255, 0.86)';
+            tracePoly(ctx, b.poly, bp.x, bp.y, b.size, b.size * 0.82, b.rot);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(224, 247, 255, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(bp.x, bp.y, b.size * 0.75, b.size * 0.45, b.rot, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        // 3. Coastal Fast Ice & Glacial Peaks
+        drawCoast(w, h, p, state.uplift, state.animT);
+
+        // 4. Phase-Alignment Lockstep Line (X-Ray)
+        if (state.xrayAlpha > 0.04 && sc.sync > 0.7) {
+          ctx.save();
+          ctx.globalAlpha = state.xrayAlpha * 0.8;
+          ctx.strokeStyle = '#38e8ff';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 5]);
+          const p0 = p.proj(sc.orcas[0].x, sc.orcas[0].y, sc.orcas[0].z);
+          const p3 = p.proj(sc.orcas[3].x, sc.orcas[3].y, sc.orcas[3].z);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p3.x, p3.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // 5. Orcas (normal water pass)
+        sc.orcas.forEach((o) => drawOrca(o, p, state.uplift, state.animT, state.xrayAlpha, false));
+
+        // 6. Sculpted Ice Floe + Calved Shards
+        drawIceFloe(sc, p, state.uplift);
+
+        // 7. Sub-Ice Radiographic X-Ray Orcas
+        sc.orcas.forEach((o) => drawOrca(o, p, state.uplift, state.animT, state.xrayAlpha, true));
+
+        // 8. Weddell Seal
+        drawWeddellSeal(sc.seal, p, state.uplift, state.animT, state.xrayAlpha);
+
+        // 9. Constructive Soliton Wave Crest
+        drawSolitonWave(sc, p, state.uplift, state.animT, state.xrayAlpha);
+
+        // 10. Ch 4 Fluke-Slap Bubble Bursts & Capture Churn
+        if (sc.bubbleEnv > 0.03) {
+          const centers = state.outcome === 'escape'
+            ? [{ x: 135, y: -24 }, { x: 158, y: 26 }, { x: 118, y: 12 }]
+            : [{ x: 152, y: 8 }, { x: 138, y: -16 }, { x: 166, y: 22 }];
+          centers.forEach((c, idx) => {
+            const cp = p.proj(c.x, c.y, 0);
+            const ring = (state.animT * 0.75 + idx * 0.33) % 1;
+            ctx.strokeStyle = `rgba(186, 246, 255, ${(1 - ring) * 0.65 * sc.bubbleEnv})`;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(cp.x, cp.y, (14 + ring * 54) * p.zoom, (10 + ring * 40) * p.zoom, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          if (state.outcome === 'capture' && state.storyT > 100) {
+            const cp = p.proj(152, 8, 0);
+            const cAlpha = smoothstep(100, 104, state.storyT) * 0.42;
+            const cGrad = ctx.createRadialGradient(cp.x, cp.y, 4, cp.x, cp.y, 38 * p.zoom);
+            cGrad.addColorStop(0, `rgba(225, 29, 72, ${cAlpha})`);
+            cGrad.addColorStop(1, 'rgba(225, 29, 72, 0)');
+            ctx.fillStyle = cGrad;
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y, 38 * p.zoom, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 11. Gliding Antarctic Petrel
+        if (state.uplift) {
+          drawPetrel(w, h, state.animT);
+        }
+
+        // 12. X-Ray Side-Profile Inset & Layer 5 Upright Museum Pills
+        drawSideProfileInset(sc, h, state.xrayAlpha);
+        drawXrayPills(sc, p, w, h, state.xrayAlpha);
+
+        // 13. Update HUD & Wave Meter
+        drawWaveMeter(sc, state.animT);
+        updateHUD(sc);
+
+        requestAnimationFrame(frame);
+      }
+
+      btnCh.forEach((btn, i) => {
+        btn.addEventListener('click', () => { state.storyT = CH_BOUNDS[i] + 0.1; });
+      });
+      function toggleLook() {
+        state.uplift = !state.uplift;
+        btnLook.textContent = state.uplift ? '☀ Golden-Hour (L)' : '🌑 Legacy Midnight (L)';
+        btnLook.className = state.uplift ? 'gold-on' : 'legacy-on';
+      }
+      function toggleOutcome() {
+        state.outcome = state.outcome === 'escape' ? 'capture' : 'escape';
+        btnOutcome.textContent = state.outcome === 'escape' ? 'Escape (O)' : 'Capture (O)';
+        btnOutcome.className = state.outcome === 'escape' ? 'escape-on' : 'capture-on';
+      }
+      function toggleXray() {
+        state.xray = !state.xray;
+        btnXray.classList.toggle('active', state.xray);
+      }
+      function togglePlay() {
+        state.playing = !state.playing;
+        btnPlay.textContent = state.playing ? 'Pause' : 'Play';
+      }
+      function toggleSpeed() {
+        state.speed = state.speed === 1 ? 2 : 1;
+        btnSpeed.textContent = `${state.speed}×`;
+        btnSpeed.classList.toggle('active', state.speed === 2);
+      }
+
+      btnLook.addEventListener('click', toggleLook);
+      btnOutcome.addEventListener('click', toggleOutcome);
+      btnXray.addEventListener('click', toggleXray);
+      btnPlay.addEventListener('click', togglePlay);
+      btnSpeed.addEventListener('click', toggleSpeed);
+
+      scrubber.addEventListener('click', (e) => {
+        const rect = scrubber.getBoundingClientRect();
+        const u = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        state.storyT = u * DURATION;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (k === '1') state.storyT = CH_BOUNDS[0] + 0.1;
+        else if (k === '2') state.storyT = CH_BOUNDS[1] + 0.1;
+        else if (k === '3') state.storyT = CH_BOUNDS[2] + 0.1;
+        else if (k === '4') state.storyT = CH_BOUNDS[3] + 0.1;
+        else if (k === 'l') toggleLook();
+        else if (k === 'o') toggleOutcome();
+        else if (k === 'x') toggleXray();
+        else if (k === 's') toggleSpeed();
+        else if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      });
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
