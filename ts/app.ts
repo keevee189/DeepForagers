@@ -1345,7 +1345,8 @@ export class DeepForagersApp {
       effectiveMode === 'gannet_plunge_dive' ||
       effectiveMode === 'cuttlefish_hypnosis' ||
       effectiveMode === 'mantis_shrimp_strike' ||
-      effectiveMode === 'manta_ricochet'
+      effectiveMode === 'manta_ricochet' ||
+      effectiveMode === 'electric_ray_battery'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1570,6 +1571,7 @@ export class DeepForagersApp {
       case 'cuttlefish_hypnosis':
       case 'mantis_shrimp_strike':
       case 'manta_ricochet':
+      case 'electric_ray_battery':
         break;
     }
 
@@ -1688,7 +1690,8 @@ export class DeepForagersApp {
       episodeId === 'gannet_plunge_dive' ||
       episodeId === 'cuttlefish_hypnosis' ||
       episodeId === 'mantis_shrimp_strike' ||
-      episodeId === 'manta_ricochet'
+      episodeId === 'manta_ricochet' ||
+      episodeId === 'electric_ray_battery'
     ) {
       return [];
     } else {
@@ -2227,6 +2230,36 @@ export class DeepForagersApp {
           'Companion Reef Mantas link nose-to-tail in a drafting chain that curves into a living spiral wall—corralling the trapped plankton column so it cannot disperse laterally, before gliding gracefully back out to open blue as the tide slackens!'
         );
       }
+    } else if (ep.kind === 'electric_ray_battery') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '⚡',
+          'MARBLED ELECTRIC RAY CH 1/4 • SAND CLOAK & 15 µV SENSE',
+          'Snorkeling Under Sicilian Sand & Tracking a 15 µV Heartbeat!',
+          'Along Sicily’s volcanic coast, a Marbled Electric Ray buries itself flat beneath golden sand while pumping clean water through twin dorsal spiracles. Gel-filled Ampullae of Lorenzini on its snout detect the faint 15 µV electrical pulse of an approaching red mullet!'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🔋',
+          'MARBLED ELECTRIC RAY CH 2/4 • THE 500-CELL SERIES BATTERY',
+          '400+ Stacked Electrocytes Wire in Series to Reach 200 Volts!',
+          'As the mullet hovers overhead, paired kidney-shaped electric organs pack ~500 hexagonal columns of stacked electrocytes in series like biological batteries—charging to 100% while fatty connective tissue insulates the ray’s own brain! Press X to inspect the battery columns.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '💥',
+          'MARBLED ELECTRIC RAY CH 3/4 • 200-VOLT AMBUSH & REPLAY',
+          'Blink and You Missed It: 200 V Shock Rewound 25× Slower!',
+          'First witness the 1.0× real-speed ambush burst! Then we rewind 25× slower: a synchronous electric-lobe command fires all four paired nerves together, unleashing a 200-volt, 200 Hz seawater dipole loop that freezes the mullet mid-swim!'
+        );
+      } else {
+        this.hud.setStory(
+          '🫧',
+          'MARBLED ELECTRIC RAY CH 4/4 • SWALLOW, RECHARGE & VANISH',
+          'Whole-Prey Capture, Ion-Pump Recharge & Fresh Sand Cloak!',
+          'With its prey immobilized, the ray settles down and swallows the whole red mullet (press X to watch its spiral-valve stomach fill!). Ion pumps steadily recharge the electrocyte stacks back to 100% as a gentle fin flutter dusts a fresh sand cloak overhead.'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2516,6 +2549,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'electric_ray_battery') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.voltageV > 10 ? `${Math.round(ep.voltageV)} V` : `${Math.round(ep.chargePct)}% Chg`}`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2595,7 +2634,9 @@ export class DeepForagersApp {
                                     ? 'mantis_saddle_spring'
                                     : s.episode.kind === 'manta_ricochet'
                                       ? 'manta_ricochet_lobes'
-                                      : 'black_smoker';
+                                      : s.episode.kind === 'electric_ray_battery'
+                                        ? 'electric_ray_organs'
+                                        : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3180,6 +3221,24 @@ export class DeepForagersApp {
             case 'manta_cyclone_swell':
               this.audio.playMantaCycloneSwell();
               break;
+            case 'electric_ray_lorenzini_ping':
+              this.audio.playElectricRayLorenziniPing();
+              break;
+            case 'electric_ray_charge_hum':
+              this.audio.playElectricRayChargeHum();
+              break;
+            case 'electric_ray_real_shock':
+              this.audio.playElectricRayRealSpeedShock();
+              break;
+            case 'electric_ray_rewind':
+              this.audio.playElectricRayRewindWhoosh();
+              break;
+            case 'electric_ray_slowmo_volley':
+              this.audio.playElectricRaySlowMoVolley();
+              break;
+            case 'electric_ray_sand_settle':
+              this.audio.playElectricRaySandSettle();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3409,7 +3468,9 @@ export class DeepForagersApp {
                                   ? '5–15 m Reef'
                                   : ep.kind === 'manta_ricochet'
                                     ? '6–14 m Bay'
-                                    : `${ep.seafloorDepth.toLocaleString()} m`;
+                                    : ep.kind === 'electric_ray_battery'
+                                      ? '8–20 m Sand'
+                                      : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3443,7 +3504,9 @@ export class DeepForagersApp {
                                     ? '23 m/s • 4,700°C Flash'
                                     : ep.kind === 'manta_ricochet'
                                       ? '0% Clog • Ricochet Filter'
-                                      : '380°C • 241 atm';
+                                      : ep.kind === 'electric_ray_battery'
+                                        ? '200 V • 500-Cell Battery'
+                                        : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

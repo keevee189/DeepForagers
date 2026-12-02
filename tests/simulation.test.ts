@@ -53,6 +53,10 @@ import {
   computeMantaActorScreenCoords,
   computeMantaRicochetKinematics,
   createMantaRicochetState,
+  computeElectricRayActorScreenCoords,
+  computeElectricRayKinematics,
+  createElectricRayBatteryState,
+  evaluateElectricRayDischarge,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
   getEpisodeTelemetry,
@@ -62,6 +66,7 @@ import {
   stepCuttlefishHypnosisEpisode,
   stepMantisShrimpEpisode,
   stepMantaRicochetEpisode,
+  stepElectricRayBatteryEpisode,
 } from '../ts/episodes.js';
 import {
   ATLAS_CLUSTERS,
@@ -3995,7 +4000,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 192);
+    assert.equal(totalKeys, 204);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -4015,6 +4020,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'gannet_plunge_dive',
       'cuttlefish_hypnosis',
       'mantis_shrimp_strike',
+      'electric_ray_battery',
     ];
 
     for (const epId of episodeIds) {
@@ -5107,7 +5113,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 16);
+    assert.equal(episodeEntries.length, 17);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5353,7 +5359,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 21);
+    assert.equal(allPins.length, 22);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5363,8 +5369,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      7,
-      'World view should have 7 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray)'
+      8,
+      'World view should have 8 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
@@ -6300,6 +6306,156 @@ describe('Episode 17 — Reef Manta Ray ("The Ricochet Cyclone" at Hanifaru Bay)
       assert.ok(Math.abs(after.ricochetLensAlpha - before.ricochetLensAlpha) < 0.02, `ricochetLensAlpha jumped at t=${seam}`);
       assert.ok(Math.abs(after.companionAlpha - before.companionAlpha) < 0.02, `companionAlpha jumped at t=${seam}`);
       assert.ok(Math.abs(after.bpm - before.bpm) <= 2, `bpm jumped at t=${seam}: ${before.bpm} -> ${after.bpm}`);
+    }
+  });
+});
+
+describe('Episode 18 — Marbled Electric Ray ("The 200-Volt Living Battery")', () => {
+  it('models 15 µV Lorenzini sense, 500-cell series battery, 4-beat 200 V forensic replay, and recharge', () => {
+    const meta = EPISODE_CATALOG.electric_ray_battery;
+    assert.equal(meta.id, 'electric_ray_battery');
+    assert.ok(Math.abs(meta.location.lat - 37.5) < 0.2 && Math.abs(meta.location.lon - 15.2) < 0.2);
+
+    assert.ok(getEpisodeFeatureFact('electric_ray_battery', 'electric_ray_organs').desc.includes('500'));
+    assert.ok(getEpisodeFeatureFact('electric_ray_battery', 'electric_ray_lorenzini').desc.includes('15'));
+    assert.ok(getEpisodeFeatureFact('electric_ray_battery', 'electric_ray_dipole').desc.includes('dipole'));
+    assert.ok(getEpisodeFeatureFact('electric_ray_battery', 'electric_ray_spiracles').desc.includes('spiracles'));
+
+    const keys = EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.electric_ray_battery;
+    assert.equal(keys.length, 12);
+
+    const ch1Lock = computeElectricRayKinematics(20);
+    assert.equal(ch1Lock.chapter, 0);
+    assert.ok(ch1Lock.sandCloak > 0.85, 'Ray stays camouflaged beneath sand cloak in Ch 1');
+    assert.ok(ch1Lock.lorenziniGlow > 0.9, 'Ampullae of Lorenzini should lock onto mullet');
+    assert.ok(ch1Lock.preyBioMicroV > 14, `Expected >=14 µV prey signal, got ${ch1Lock.preyBioMicroV}`);
+
+    const ch2Primed = computeElectricRayKinematics(45);
+    assert.equal(ch2Primed.chapter, 1);
+    assert.ok(ch2Primed.chargePct > 99, 'Series electrocyte battery should prime to 100%');
+
+    const peakDischarge = evaluateElectricRayDischarge(0.5);
+    assert.ok(peakDischarge.voltageV >= 175, `Expected ~200 V peak, got ${peakDischarge.voltageV}`);
+    assert.ok(peakDischarge.eodFreqHz >= 200, `Expected >=200 Hz EOD, got ${peakDischarge.eodFreqHz}`);
+    assert.ok(peakDischarge.dipoleAlpha > 0.95);
+    assert.equal(evaluateElectricRayDischarge(1).mulletStunned, 1);
+    assert.equal(Math.round(evaluateElectricRayDischarge(1).chargePct), 24);
+
+    const beat3a = computeElectricRayKinematics(48.8);
+    assert.equal(beat3a.ch3Beat, 'real_speed');
+    assert.equal(beat3a.replayActive, false);
+
+    const beat3b = computeElectricRayKinematics(52.0);
+    assert.equal(beat3b.ch3Beat, 'rewind');
+    assert.ok(beat3b.rewindFlash > 0.5);
+
+    const beat3c = computeElectricRayKinematics(60.0);
+    assert.equal(beat3c.ch3Beat, 'slow_mo');
+    assert.equal(beat3c.replayActive, true);
+    assert.ok(beat3c.voltageV >= 150, `Expected >=150 V during slow-mo volley, got ${beat3c.voltageV}`);
+    const beat3cPeak = computeElectricRayKinematics(61.0);
+    assert.ok(beat3cPeak.voltageV >= 195, `Expected ~200 V pulse peak, got ${beat3cPeak.voltageV}`);
+
+    const ep = createElectricRayBatteryState(640, 1280, 800);
+    let pingSeen = false;
+    let humSeen = false;
+    let shockSeen = false;
+    let rewindSeen = false;
+    let volleySeen = false;
+    let burySeen = false;
+    for (let i = 0; i < 600 && !ep.completed; i++) {
+      const r = stepElectricRayBatteryEpisode(ep, 0.25);
+      if (r.lorenziniPingFired) pingSeen = true;
+      if (r.chargeHumStarted) humSeen = true;
+      if (r.realSpeedShockFired) shockSeen = true;
+      if (r.rewindStarted) rewindSeen = true;
+      if (r.slowMoVolleyFired) volleySeen = true;
+      if (r.sandBuryStarted) burySeen = true;
+    }
+    assert.equal(ep.completed, true);
+    assert.equal(pingSeen, true);
+    assert.equal(humSeen, true);
+    assert.equal(shockSeen, true);
+    assert.equal(rewindSeen, true);
+    assert.equal(volleySeen, true);
+    assert.equal(burySeen, true);
+    assert.ok(ep.stomachFill > 0.85, 'Mullet should be swallowed in Ch 4');
+    assert.ok(ep.chargePct > 98, 'Battery should recharge to ~100% by episode end');
+
+    const simState = createEpisodeTripState('electric_ray_battery', 'seal', { viewportWidth: 1280 });
+    for (const key of keys) {
+      const pos = resolveEpisodeFeatureWorldPos(simState, 'electric_ray_battery', key);
+      assert.equal(pos.visible, true, `${key} anchor must resolve visible`);
+    }
+    seekEpisodeToChapter(simState, 2, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, createSimRuntime(1));
+    assert.equal(simState.episode?.chapter, 2);
+
+    const tel = getEpisodeTelemetry(ep);
+    assert.equal(tel.depthM, 12);
+    assert.equal(tel.pressureAtm, 2.2);
+    assert.equal(tel.tempText, '19.0°C');
+  });
+
+  it('maintains C0 continuity across all chapter boundaries and clears rightMargin=180 for X-Ray pills', () => {
+    for (const seam of [24, 48, 72]) {
+      const before = computeElectricRayKinematics(seam - 0.02);
+      const after = computeElectricRayKinematics(seam + 0.02);
+      assert.ok(Math.abs(after.rayX - before.rayX) < 0.005, `rayX jumped at t=${seam}`);
+      assert.ok(Math.abs(after.rayY - before.rayY) < 0.005, `rayY jumped at t=${seam}`);
+      assert.ok(Math.abs(after.pitchRad - before.pitchRad) < 0.01, `pitchRad jumped at t=${seam}`);
+      assert.ok(Math.abs(after.discArch - before.discArch) < 0.02, `discArch jumped at t=${seam}`);
+      assert.ok(Math.abs(after.sandCloak - before.sandCloak) < 0.02, `sandCloak jumped at t=${seam}`);
+      assert.ok(Math.abs(after.lorenziniGlow - before.lorenziniGlow) < 0.02, `lorenziniGlow jumped at t=${seam}`);
+      assert.ok(Math.abs(after.preyBioMicroV - before.preyBioMicroV) < 0.25, `preyBioMicroV jumped at t=${seam}`);
+      assert.ok(Math.abs(after.chargePct - before.chargePct) < 0.5, `chargePct jumped at t=${seam}`);
+      assert.ok(Math.abs(after.voltageV - before.voltageV) < 5, `voltageV jumped at t=${seam}`);
+      assert.ok(Math.abs(after.dipoleAlpha - before.dipoleAlpha) < 0.02, `dipoleAlpha jumped at t=${seam}`);
+      assert.ok(Math.abs(after.mulletX - before.mulletX) < 0.005, `mulletX jumped at t=${seam}`);
+      assert.ok(Math.abs(after.mulletY - before.mulletY) < 0.005, `mulletY jumped at t=${seam}`);
+      assert.ok(Math.abs(after.mulletStunned - before.mulletStunned) < 0.02, `mulletStunned jumped at t=${seam}`);
+      assert.ok(Math.abs(after.stomachFill - before.stomachFill) < 0.02, `stomachFill jumped at t=${seam}`);
+      assert.ok(Math.abs(after.bpm - before.bpm) <= 2, `bpm jumped at t=${seam}`);
+    }
+
+    for (const [w, h] of [
+      [1280, 800],
+      [390, 844],
+    ] as const) {
+      const k = computeElectricRayKinematics(60);
+      const layout = computeElectricRayActorScreenCoords(
+        { rayX: k.rayX, rayY: k.rayY, mulletX: k.mulletX, mulletY: k.mulletY, bulletBlend: k.bulletBlend },
+        w,
+        h
+      );
+      const L = layout.L;
+      const pills = layoutXrayOrganPills(
+        [
+          { organ: { x: layout.snoutX, y: layout.snoutY }, slot: { x: layout.snoutX + 56, y: layout.snoutY - 68 }, bw: 118, text: 'Lorenzini • 0.0 µV', color: '#38e8ff' },
+          { organ: { x: layout.organX, y: layout.organY }, slot: { x: layout.organX - 16, y: layout.organY - 102 }, bw: 138, text: 'Electric Organs • 200 V', color: '#fde047' },
+          { organ: { x: layout.spiracleX, y: layout.spiracleY }, slot: { x: layout.spiracleX + 62, y: layout.spiracleY - 116 }, bw: 132, text: 'Brain • Fatty Insulated', color: '#f472b6' },
+          { organ: { x: layout.rayX + 0.065 * L, y: layout.rayY }, slot: { x: layout.rayX - 20, y: layout.rayY - 66 }, bw: 146, text: '♥ 62 bpm • 5 Gill Arches', color: '#ff5c7c' },
+          { organ: { x: layout.rayX - 0.045 * L, y: layout.rayY + 0.012 * L }, slot: { x: layout.rayX - 90, y: layout.rayY + 52 }, bw: 108, text: 'Stomach • 0%', color: '#4ade80' },
+        ],
+        w,
+        h,
+        { rightMargin: 180 }
+      );
+      for (const p of pills) {
+        assert.ok(p.ly >= 92 && p.ly <= h - 134, `pill ${p.text} outside vertical safe zone on ${w}x${h}: ${p.ly}`);
+        if (w >= 640) {
+          assert.ok(p.lx + p.bw / 2 <= w - 180 + 1, `pill ${p.text} intrudes into rightMargin=180 on ${w}x${h}`);
+        }
+      }
+      for (let i = 0; i < pills.length; i++) {
+        for (let j = i + 1; j < pills.length; j++) {
+          const a = pills[i]!;
+          const b = pills[j]!;
+          const horizOverlap = Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 + 4;
+          if (horizOverlap) {
+            assert.ok(Math.abs(a.ly - b.ly) >= 21.5, `pills overlap on ${w}x${h}: ${a.text} vs ${b.text}`);
+          }
+        }
+      }
     }
   });
 });

@@ -1,5 +1,26 @@
 # DeepForagers — Project Standards & Permanent Agent Rules
 
+## Mandatory Two-Stage Gate (Ideation & Design Review Before Implementation)
+
+For any new **Hero Diver**, **Rare Ocean Episode**, or **major visual/platform feature**, you MUST follow two strictly separated stages:
+
+### Stage 1 — Ideation & Visual Design Review (`[Exploring]`)
+- **Trigger:** Any request to brainstorm, explore, design, or create visual storytelling for a new episode/diver/feature (including questions like *"Can we do..."*, *"How should we tell the story of..."*, or *"Let's design..."*).
+- **Allowed outputs ONLY:**
+  1. `plans/FUTURE_EPISODES/<slug>/DESIGN.md`
+  2. `plans/FUTURE_EPISODES/<slug>/preview.html` (standalone interactive visual storyboard following all `plans/standards/*.md`)
+  3. Marking the item `[Exploring]` in `plans/FUTURE_EPISODES/ideas.md`
+- **FORBIDDEN during Stage 1:** Do **NOT** modify `ts/`, `tests/`, `audio/narration/`, `index.html`, `styles.css`, `REQUIREMENTS.md`, or `plans/IMPLEMENTED_EPISODES/`, and do **NOT** generate narration WAVs.
+- **HARD STOP:** Present `DESIGN.md` and `preview.html` to the user and **stop**. Wait for explicit review and approval before doing anything in Stage 2.
+
+### Stage 2 — Production Implementation (`[Approved]` → `[Implemented]`)
+- **Trigger:** ONLY after the user explicitly approves the design/preview and gives a clear go-ahead to implement (e.g., *"Approved, implement it"* or *"Go ahead and build this in the app"*).
+- **Actions:** Implement in `ts/`, `tests/`, `audio/narration/`, move the design folder to `plans/IMPLEMENTED_EPISODES/<slug>/`, update `REQUIREMENTS.md` & `ideas.md`, and run Mandatory Pre-Ship Verification.
+
+---
+
+## Technical Standards (`plans/standards/`)
+
 Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Episode**, **Radiographic X-Ray**, **on-canvas callout/telemetry**, or **narration/animation timeline** in DeepForagers, **always list, read, and strictly follow every active standard in `plans/standards/`**:
 
 - **`plans/standards/x-ray-spec.md`** — 5-layer Radiographic Glass X-Ray visual & anatomical language (never opaque FLIR; translucent cyan glass shell + articulated skeleton/internal structure + canonical organ colors + upright museum pills).

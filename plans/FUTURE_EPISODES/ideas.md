@@ -58,11 +58,11 @@ This document stores curated future episode ideas designed to plug directly into
 
 ### Eastern Hemisphere & Euro-African Atlantic Expansion (Map Gap Fillers) · `[Backlog]`
 
-*Curated to light up the currently empty **Euro-African Atlantic** and **Coral Sea** regions on the Expedition Atlas with genuinely distinct marine physics (Episodes 14 Cape Gannet, 15 Giant Australian Cuttlefish, and 16 Peacock Mantis Shrimp implemented):*
+*Curated to light up the currently empty **Euro-African Atlantic** and **Coral Sea** regions on the Expedition Atlas with genuinely distinct marine physics (Episodes 14 Cape Gannet, 15 Giant Australian Cuttlefish, 16 Peacock Mantis Shrimp, and 18 Marbled Electric Ray implemented):*
 
-- **Marbled Electric Ray (*Torpedo marmorata*) — "The 200-Volt Living Battery"** *(Mediterranean / Azores • `37.5°N, 15.2°E` • Euro-African Atlantic • Episode)*
-  - **Phenomenon & Physics**: Paired kidney-shaped electrogenic organs stack thousands of modified muscle cells (**electrocytes**) in series like biological batteries, discharging up to `~200 V` pulses to stun prey from beneath a camouflaged seafloor sand cloak.
-  - **Visual Hook**: Subtle sand-floor ambush bursting into crisp concentric bioelectric field arcs, with **X-Ray (`X`)** revealing the stacked electrocyte columns and voltage discharge wavefronts.
+- **Marbled Electric Ray (*Torpedo marmorata*) — "The 200-Volt Living Battery"** *(Mediterranean / Sicily • `37.5°N, 15.2°E` • Euro-African Atlantic • Episode)* · `[Implemented]` -> See [Episode 18 Design Doc](../IMPLEMENTED_EPISODES/episode-18-marbled-electric-ray/DESIGN.md)
+  - **Phenomenon & Physics**: Paired kidney-shaped electrogenic organs stack ~500 hexagonal columns of ~450 modified muscle cells (**electrocytes**) in series like biological batteries, discharging up to `~200 V` pulses (`~200 Hz`) to stun prey from beneath a camouflaged seafloor sand cloak.
+  - **Visual Hook**: Golden Sicilian sand-floor ambush bursting into crisp concentric bioelectric dipole arcs with a `1.0×` Real-Speed → `↺ Rewind` → `↺ 25× Slow-Mo Replay` breakdown, **X-Ray (`X`)** revealing the stacked electrocyte columns, fatty brain insulation, and electric-lobe nerves, plus a live **Bioelectric Scope** card.
 
 - **Great Barrier Reef Mass Coral Spawning — "The Inverted Lunar Snowstorm"** *(Great Barrier Reef, Australia • `18.3°S, 147.7°E` • Coral Sea • Episode)*
   - **Phenomenon & Physics**: Synchronized across `2,300 km` by **blue-light lunar cryptochrome photoreceptors**, warm seasonal water (`>26°C`), and slack neap tides; millions of coral polyps release buoyant, lipid-packed egg-sperm bundles that rise upward together like an underwater blizzard in reverse.

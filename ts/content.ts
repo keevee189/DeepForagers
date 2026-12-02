@@ -1542,6 +1542,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Now six companion Reef Mantas link nose-to-tail in a drafting chain that curves into Hanifaru Bay’s iconic feeding cyclone. Rather than spinning a giant whirlpool from scratch, their living spiral wall corrals the trapped plankton column until the tide turns and the giants glide back to open blue.',
     clipPath: 'audio/narration/manta_ricochet_ch3.wav',
   },
+  electric_ray_battery_ch0: {
+    id: 'electric_ray_battery_ch0',
+    priority: 'major',
+    text: 'Along Sicily’s volcanic coast, a Marbled Electric Ray vanishes beneath golden sand, breathing through dorsal spiracles like built-in snorkels. As a red mullet sifts the seabed, jelly-filled pores on the ray’s snout sense the tiny fifteen-microvolt electrical pulse of the mullet’s beating heart.',
+    clipPath: 'audio/narration/electric_ray_battery_ch0.wav',
+  },
+  electric_ray_battery_ch1: {
+    id: 'electric_ray_battery_ch1',
+    priority: 'major',
+    text: 'The mullet drifts right over the hidden ambush. Inside the ray’s flat disc, two kidney-shaped electric organs pack five hundred hexagonal columns of stacked electrocytes wired in series like biological batteries—charging smoothly to one hundred percent while fatty tissue insulates its own brain.',
+    clipPath: 'audio/narration/electric_ray_battery_ch1.wav',
+  },
+  electric_ray_battery_ch2: {
+    id: 'electric_ray_battery_ch2',
+    priority: 'major',
+    text: 'Blink—and you missed it! In a fraction of a second, the ray erupted from the sand and stunned the mullet solid. Let’s rewind and slow it down twenty-five times: one synchronous brain command fires all stacked cells together, unleashing two hundred volts at two hundred pulses per second.',
+    clipPath: 'audio/narration/electric_ray_battery_ch2.wav',
+  },
+  electric_ray_battery_ch3: {
+    id: 'electric_ray_battery_ch3',
+    priority: 'major',
+    text: 'With its prey completely immobilized, the ray settles downward and swallows the whole mullet cleanly. Slowly, its bioelectric cells pump ions back across their membranes to recharge to full voltage, while a gentle flutter of its wings dusts a fresh sand cloak overhead.',
+    clipPath: 'audio/narration/electric_ray_battery_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

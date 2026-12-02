@@ -1568,4 +1568,128 @@ export class OceanAudio {
       durationSec: 1.15,
     });
   }
+
+  /** Subtle 15 µV electroreception lock ping when Lorenzini snout pores detect the red mullet (Episode 18 Ch 1). */
+  public playElectricRayLorenziniPing(): void {
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 420,
+      endFreq: 690,
+      peakGain: 0.055,
+      attackSec: 0.05,
+      durationSec: 0.42,
+    });
+    this._playSweepTone({
+      type: 'triangle',
+      startFreq: 840,
+      endFreq: 1120,
+      peakGain: 0.03,
+      attackSec: 0.08,
+      durationSec: 0.34,
+    });
+  }
+
+  /** Rising capacitive charge hum as the 500-cell electrocyte stack primes to 100% (Episode 18 Ch 2). */
+  public playElectricRayChargeHum(): void {
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 78,
+      endFreq: 196,
+      peakGain: 0.07,
+      attackSec: 0.25,
+      durationSec: 1.1,
+    });
+    this._playSweepTone({
+      type: 'triangle',
+      startFreq: 156,
+      endFreq: 392,
+      peakGain: 0.035,
+      attackSec: 0.3,
+      durationSec: 1.05,
+    });
+  }
+
+  /** Crisp 1.0x real-speed 200 V stun crackle and sand-burst impulse (Episode 18 Beat 3a). */
+  public playElectricRayRealSpeedShock(): void {
+    this._playFilteredNoise({
+      duration: 0.34,
+      filterType: 'bandpass',
+      startFreq: 2600,
+      endFreq: 650,
+      freqRamp: 'exponential',
+      q: 1.5,
+      peakGain: 0.16,
+      attackSec: 0.01,
+      releaseSec: 0.22,
+    });
+    this._playSweepTone({
+      type: 'sawtooth',
+      startFreq: 240,
+      endFreq: 68,
+      peakGain: 0.11,
+      attackSec: 0.008,
+      durationSec: 0.28,
+    });
+  }
+
+  /** Soft reverse tape-scrub whoosh during Beat 3b documentary rewind (Episode 18 Beat 3b). */
+  public playElectricRayRewindWhoosh(): void {
+    this._playSweepTone({
+      type: 'sine',
+      startFreq: 210,
+      endFreq: 620,
+      peakGain: 0.07,
+      attackSec: 0.08,
+      durationSec: 0.54,
+    });
+    this._playFilteredNoise({
+      duration: 0.5,
+      filterType: 'bandpass',
+      startFreq: 420,
+      endFreq: 1650,
+      freqRamp: 'exponential',
+      q: 1.8,
+      peakGain: 0.055,
+      attackSec: 0.06,
+      releaseSec: 0.26,
+    });
+  }
+
+  /** Time-stretched 25x slow-mo 200 Hz tetanic pulse volley + sub-bass dipole hum (Episode 18 Beat 3c). */
+  public playElectricRaySlowMoVolley(): void {
+    this._playSweepTone({
+      type: 'sawtooth',
+      startFreq: 110,
+      endFreq: 155,
+      peakGain: 0.065,
+      attackSec: 0.12,
+      durationSec: 0.92,
+    });
+    this._playFilteredNoise({
+      duration: 0.85,
+      filterType: 'bandpass',
+      startFreq: 950,
+      endFreq: 2100,
+      freqRamp: 'exponential',
+      q: 2.0,
+      peakGain: 0.08,
+      attackSec: 0.1,
+      releaseSec: 0.45,
+    });
+  }
+
+  /** Gentle granular sand-flutter settle as the ray re-cloaks on the seabed (Episode 18 Ch 4). */
+  public playElectricRaySandSettle(): void {
+    this._playFilteredNoise({
+      duration: 0.95,
+      filterType: 'lowpass',
+      startFreq: 850,
+      endFreq: 240,
+      freqRamp: 'exponential',
+      q: 1.0,
+      peakGain: 0.085,
+      attackSec: 0.18,
+      releaseSec: 0.52,
+    });
+  }
 }

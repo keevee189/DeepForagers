@@ -25,6 +25,7 @@ export { depthToScreenY } from './data.js';
 import { DIVER_SPECS } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
+  computeElectricRayActorScreenCoords,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
   iguanaSceneDepthToWorld,
@@ -59,6 +60,7 @@ import {
   drawIguanaColdDiveEpisode,
   drawGannetPlungeEpisode,
   drawCuttlefishHypnosisEpisode,
+  drawElectricRayBatteryEpisode,
   drawMantaRicochetEpisode,
   drawMantisShrimpStrikeEpisode,
   drawSwordfishBulletTimeEpisode,
@@ -734,6 +736,33 @@ export function hitTestScene(
     if (Math.hypot(cx - layout.planktonX, cy - layout.planktonY) <= Math.max(58, viewportWidth * 0.08)) {
       return { kind: 'episode_feature', featureId: 'manta_plankton_bloom' };
     }
+  } else if (state.episode?.kind === 'electric_ray_battery') {
+    const ep = state.episode;
+    const layout = computeElectricRayActorScreenCoords(ep, viewportWidth, viewportHeight);
+    const L = layout.L;
+    const zoomPt = (sx: number, sy: number) => ({
+      x: layout.zoomPivotX + (sx - layout.zoomPivotX) * layout.zoom,
+      y: layout.zoomPivotY + (sy - layout.zoomPivotY) * layout.zoom,
+    });
+    const spirZ = zoomPt(layout.spiracleX, layout.spiracleY);
+    if (Math.hypot(cx - spirZ.x, cy - spirZ.y) <= Math.max(22, L * 0.085)) {
+      return { kind: 'episode_feature', featureId: 'electric_ray_spiracles' };
+    }
+    const lorZ = zoomPt(layout.snoutX, layout.snoutY);
+    if (Math.hypot(cx - lorZ.x, cy - lorZ.y) <= Math.max(28, L * 0.12)) {
+      return { kind: 'episode_feature', featureId: 'electric_ray_lorenzini' };
+    }
+    const orgZ = zoomPt(layout.organX, layout.organY);
+    if (Math.hypot(cx - orgZ.x, cy - orgZ.y) <= Math.max(36, L * 0.16)) {
+      return { kind: 'episode_feature', featureId: 'electric_ray_organs' };
+    }
+    const rayZ = zoomPt(layout.rayX, layout.rayY);
+    if (Math.hypot((cx - rayZ.x) / (L * 0.44), (cy - rayZ.y) / (L * 0.2)) <= 1) {
+      return {
+        kind: 'episode_feature',
+        featureId: ep.dipoleAlpha > 0.15 ? 'electric_ray_dipole' : 'electric_ray_organs',
+      };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -1148,6 +1177,27 @@ export class OceanRenderer {
         this.xrayAlpha
       );
       this._drawAtmosphericVignette(ctx, width, height, 20);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated Sicilian Mediterranean seabed stage for Episode 18 (Marbled Electric Ray)
+    if (state.episode?.kind === 'electric_ray_battery') {
+      const hoveredFeature =
+        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+      drawElectricRayBatteryEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        width,
+        height,
+        time,
+        this.xrayAlpha,
+        hoveredFeature
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
@@ -3899,6 +3949,45 @@ export class OceanRenderer {
       ctx.moveTo(cssW * 0.71, cssH * 0.57);
       ctx.lineTo(cssW * 0.84, cssH * 0.62);
       ctx.stroke();
+    } else if (
+      target.featureId === 'electric_ray_organs' ||
+      target.featureId === 'electric_ray_lorenzini' ||
+      target.featureId === 'electric_ray_dipole' ||
+      target.featureId === 'electric_ray_spiracles'
+    ) {
+      // Marbled Electric Ray miniature Sicilian sand-flat portrait
+      const medBg = ctx.createLinearGradient(0, 0, 0, cssH);
+      medBg.addColorStop(0, '#1485a3');
+      medBg.addColorStop(0.72, '#093852');
+      medBg.addColorStop(1, '#b89258');
+      ctx.fillStyle = medBg;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Electric dipole arc
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.52, cssH * 0.62, cssW * 0.3, cssH * 0.24, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Circular marbled electric ray silhouette
+      ctx.fillStyle = '#b58b52';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.54, cssH * 0.64, cssW * 0.24, cssH * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#9d7643';
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.32, cssH * 0.61);
+      ctx.lineTo(cssW * 0.14, cssH * 0.63);
+      ctx.lineTo(cssW * 0.14, cssH * 0.66);
+      ctx.lineTo(cssW * 0.32, cssH * 0.67);
+      ctx.closePath();
+      ctx.fill();
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

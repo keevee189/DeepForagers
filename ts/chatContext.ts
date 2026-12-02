@@ -144,6 +144,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'cuttlefish_hypnosis',
   'mantis_shrimp_strike',
   'manta_ricochet',
+  'electric_ray_battery',
 ]);
 
 /**
@@ -224,7 +225,9 @@ export function buildSystemInstruction(
                                   ? 'Peacock Mantis Shrimp — The Crossbow Cavitation Boxer'
                                   : snapshot.episodeKind === 'manta_ricochet'
                                     ? 'Reef Manta Ray — The Ricochet Cyclone'
-                                    : 'Black Smokers & Yeti Crabs';
+                                    : snapshot.episodeKind === 'electric_ray_battery'
+                                      ? 'Marbled Electric Ray — The 200-Volt Living Battery'
+                                      : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -658,7 +661,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'electric_ray_organs') {
+    return [
+      'How do 450 stacked electrocytes in series generate 200 volts?',
+      'Why are the ray’s electric organs wired both in series and in parallel?',
+      'How does the ray recharge its biological battery after a 200 V shock?',
+    ];
+  }
+
+  if (snapshot.entityId === 'electric_ray_lorenzini') {
+    return [
+      'How can Ampullae of Lorenzini sense a mullet’s 15-microvolt heartbeat?',
+      'Why do sharks and electric rays both share these jelly-filled snout pores?',
+      'Does sand block electrical signals from reaching the ray’s snout?',
+    ];
+  }
+
+  if (snapshot.entityId === 'electric_ray_dipole') {
+    return [
+      'Why doesn’t a Marbled Electric Ray electrocute its own brain and heart?',
+      'Why does seawater conduct a 200-volt dipole loop from belly to back?',
+      'How does a 200 Hz electric pulse freeze a fish’s muscles instantly?',
+    ];
+  }
+
+  if (snapshot.entityId === 'electric_ray_spiracles') {
+    return [
+      'How do dorsal spiracles let a buried electric ray breathe without inhaling sand?',
+      'Where does water exit after flowing over the ray’s five ventral gill arches?',
+      'Why is ambush camouflage worth the energy of staying hidden in sand?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'electric_ray_battery') {
+      return [
+        'How does a Marbled Electric Ray build 200 volts from biological muscle cells?',
+        'Why doesn’t the ray shock its own brain when firing a full-power stun volley?',
+        'How does it hunt while buried completely beneath Sicilian seafloor sand?',
+      ];
+    }
     if (snapshot.episodeKind === 'manta_ricochet') {
       return [
         'How does a manta ray’s ricochet filter catch plankton without ever clogging?',

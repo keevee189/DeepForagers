@@ -82,6 +82,10 @@ export type NarrationCueId =
   | 'manta_ricochet_ch1'
   | 'manta_ricochet_ch2'
   | 'manta_ricochet_ch3'
+  | 'electric_ray_battery_ch0'
+  | 'electric_ray_battery_ch1'
+  | 'electric_ray_battery_ch2'
+  | 'electric_ray_battery_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -172,7 +176,11 @@ export type EpisodeFeatureId =
   | 'manta_cephalic_lobes'
   | 'manta_ricochet_lobes'
   | 'manta_pectoral_wings'
-  | 'manta_plankton_bloom';
+  | 'manta_plankton_bloom'
+  | 'electric_ray_organs'
+  | 'electric_ray_lorenzini'
+  | 'electric_ray_dipole'
+  | 'electric_ray_spiracles';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -196,7 +204,8 @@ export type RareEpisodeId =
   | 'gannet_plunge_dive'
   | 'cuttlefish_hypnosis'
   | 'mantis_shrimp_strike'
-  | 'manta_ricochet';
+  | 'manta_ricochet'
+  | 'electric_ray_battery';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1488,6 +1497,84 @@ export interface MantaRicochetState {
   phaseLabel: string;
 }
 
+export type ElectricRayCh3Beat = 'real_speed' | 'rewind' | 'slow_mo' | 'live_after';
+
+export interface ElectricRayBatteryState {
+  kind: 'electric_ray_battery';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Marbled Electric Ray normalized stage position (0..1) and body pitch (rad). */
+  rayX: number;
+  rayY: number;
+  pitchRad: number;
+  /** 0..1 dorsal arch during ambush leap over prey. */
+  discArch: number;
+  /** 0..1 camouflage sand cloak coverage (1 = buried, 0 = burst clear). */
+  sandCloak: number;
+  /** 0..1 explosive sand-plume burst envelope on ambush lift. */
+  sandBurst: number;
+  /** 0..1 Ampullae of Lorenzini snout electroreception glow. */
+  lorenziniGlow: number;
+  /** Detected prey bioelectric field (µV; 0..18 µV). */
+  preyBioMicroV: number;
+  /** Paired electric organ charge reserve (%; 0..100%). */
+  chargePct: number;
+  /** Live electric organ discharge voltage (V; 0..200 V). */
+  voltageV: number;
+  /** Electric organ discharge pulse frequency (Hz; 0..220 Hz). */
+  eodFreqHz: number;
+  /** 0..1 concentric seawater dipole field visibility (- ventral -> + dorsal). */
+  dipoleAlpha: number;
+  /** 0..1 electric lobe synchronous electromotor nerve wave travel. */
+  nerveWave: number;
+  /** 0..1 spiral-valve stomach fill after swallowing stunned mullet. */
+  stomachFill: number;
+  /** 2-chambered elasmobranch heart rate (bpm; ~34..68 bpm). */
+  bpm: number;
+  /** Sicilian sandy seabed depth (m; ~12.0 m) & hydrostatic pressure (atm; ~2.2 atm). */
+  depthM: number;
+  pressureAtm: number;
+  /** Mediterranean Sea water temperature (°C; ~19.0°C). */
+  localTempC: number;
+  /** Red Mullet prey normalized stage position & state. */
+  mulletX: number;
+  mulletY: number;
+  mulletStunned: number;
+  mulletSwallowed: number;
+  /** Mediterranean Rainbow Wrasse cameo state (Ch 4). */
+  wrasseActive: boolean;
+  wrasseX: number;
+  wrasseY: number;
+  wrasseDir: 1 | -1;
+  /** Active Ch 3 forensic beat (1.0x real speed -> rewind -> 25x slow-mo replay -> live settle). */
+  ch3Beat: ElectricRayCh3Beat;
+  /** Parametric discharge progress (0..1) shared by Real-Speed and 25x Slow-Mo Replay. */
+  strikeU: number;
+  /** Millisecond discharge timer (0.0..300.0 ms). */
+  strikeMs: number;
+  /** True during Ch 3 25x slow-mo instant replay. */
+  replayActive: boolean;
+  /** 0..1 translucent cyan rewind flash during Beat 3b. */
+  rewindFlash: number;
+  /** True during Ch 3 slow-mo replay window. */
+  inBulletTime: boolean;
+  bulletBlend: number;
+  /** One-shot audio trigger flags. */
+  lorenziniPingTriggered: boolean;
+  chargeHumTriggered: boolean;
+  realSpeedShockTriggered: boolean;
+  rewindTriggered: boolean;
+  slowMoVolleyTriggered: boolean;
+  sandBuryTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1504,7 +1591,8 @@ export type EpisodeState =
   | GannetPlungeState
   | CuttlefishHypnosisState
   | MantisShrimpStrikeState
-  | MantaRicochetState;
+  | MantaRicochetState
+  | ElectricRayBatteryState;
 
 export interface SonarWave {
   x: number;
@@ -1752,7 +1840,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'manta_zero_clog'
   | 'manta_drafting_chain'
   | 'manta_cyclone_wall'
-  | 'manta_spiral_stomach';
+  | 'manta_spiral_stomach'
+  // 18. Marbled Electric Ray — The 200-Volt Living Battery (12)
+  | 'ray_sicily_seabed'
+  | 'ray_sand_cloak'
+  | 'ray_lorenzini_sense'
+  | 'ray_electric_organs'
+  | 'ray_series_stack'
+  | 'ray_insulation_shield'
+  | 'ray_real_speed_shock'
+  | 'ray_sync_command'
+  | 'ray_200v_dipole'
+  | 'ray_whole_swallow'
+  | 'ray_battery_recharge'
+  | 'ray_camouflage_reset';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

@@ -59,6 +59,7 @@ import {
   createCuttlefishHypnosisState,
   createMantisShrimpState,
   createMantaRicochetState,
+  createElectricRayBatteryState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -76,6 +77,7 @@ import {
   stepCuttlefishHypnosisEpisode,
   stepMantisShrimpEpisode,
   stepMantaRicochetEpisode,
+  stepElectricRayBatteryEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -227,7 +229,13 @@ export type SimSoundId =
   | 'manta_lobe_unfurl'
   | 'manta_barrel_whoosh'
   | 'manta_ricochet_shimmer'
-  | 'manta_cyclone_swell';
+  | 'manta_cyclone_swell'
+  | 'electric_ray_lorenzini_ping'
+  | 'electric_ray_charge_hum'
+  | 'electric_ray_real_shock'
+  | 'electric_ray_rewind'
+  | 'electric_ray_slowmo_volley'
+  | 'electric_ray_sand_settle';
 
 export type SimEvent =
   | {
@@ -1042,6 +1050,23 @@ export function createEpisodeTripState(
         bpm: 34,
       });
       break;
+    case 'electric_ray_battery':
+      seafloorDepth = null;
+      targetDepth = 12;
+      episode = createElectricRayBatteryState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [6, 20];
+      cameraDepth = 12;
+      sonarLabel = 'Sand Cloak • 15 µV Sense';
+      hero = makeHero({
+        x: -360,
+        depth: 12,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.5,
+        lungVolume: 0.95,
+        oxygen: 97,
+        bpm: 36,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1599,6 +1624,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'manta_ricochet', chapter: 3, minElapsedSec: 74.0, featureKey: 'manta_drafting_chain', badgeText: 'Nose-to-Tail Drafting Chain', accent: '#38e8ff', radiusPx: 96 },
   { episode: 'manta_ricochet', chapter: 3, minElapsedSec: 80.5, featureKey: 'manta_cyclone_wall', badgeText: 'Living Herding Cyclone Wall!', accent: '#ffd166', radiusPx: 102 },
   { episode: 'manta_ricochet', chapter: 3, minElapsedSec: 87.0, featureKey: 'manta_spiral_stomach', badgeText: 'Spiral-Valve Stomach Full!', xrayOffBadgeText: 'Spiral Stomach • Press X', accent: '#4ade80', radiusPx: 76 },
+  // 18. Marbled Electric Ray — The 200-Volt Living Battery (12)
+  { episode: 'electric_ray_battery', chapter: 0, minElapsedSec: 1.5, featureKey: 'ray_sicily_seabed', badgeText: 'Sicily Sand Flats • 12 m, 19°C', accent: '#ffd166', radiusPx: 104 },
+  { episode: 'electric_ray_battery', chapter: 0, minElapsedSec: 8.5, featureKey: 'ray_sand_cloak', badgeText: 'Sand-Cloak & Dorsal Spiracles', accent: '#d4b483', radiusPx: 82 },
+  { episode: 'electric_ray_battery', chapter: 0, minElapsedSec: 16.0, featureKey: 'ray_lorenzini_sense', badgeText: '15 µV Lorenzini Snout Lock!', accent: '#38e8ff', radiusPx: 72 },
+  { episode: 'electric_ray_battery', chapter: 1, minElapsedSec: 26.5, featureKey: 'ray_electric_organs', badgeText: 'Paired Kidney Electric Organs', xrayOffBadgeText: 'Electric Organs • Press X', accent: '#fde047', radiusPx: 84 },
+  { episode: 'electric_ray_battery', chapter: 1, minElapsedSec: 34.0, featureKey: 'ray_series_stack', badgeText: '500 Columns × 450 Cells in Series', xrayOffBadgeText: 'Series Stack • Press X', accent: '#fbbf24', radiusPx: 80 },
+  { episode: 'electric_ray_battery', chapter: 1, minElapsedSec: 41.5, featureKey: 'ray_insulation_shield', badgeText: 'Fatty Brain Insulation Shield', xrayOffBadgeText: 'Brain Shield • Press X', accent: '#f472b6', radiusPx: 74 },
+  { episode: 'electric_ray_battery', chapter: 2, minElapsedSec: 48.9, featureKey: 'ray_real_speed_shock', badgeText: '1.0× Real Speed • 200 V Shock!', accent: '#38e8ff', radiusPx: 92 },
+  { episode: 'electric_ray_battery', chapter: 2, minElapsedSec: 55.5, featureKey: 'ray_sync_command', badgeText: 'Replay: Synchronous Nerve Firing', xrayOffBadgeText: 'Nerve Sync • Press X', accent: '#f472b6', radiusPx: 76 },
+  { episode: 'electric_ray_battery', chapter: 2, minElapsedSec: 61.5, featureKey: 'ray_200v_dipole', badgeText: 'Replay: 200 V • 200 Hz Dipole!', accent: '#fde047', radiusPx: 96 },
+  { episode: 'electric_ray_battery', chapter: 3, minElapsedSec: 74.5, featureKey: 'ray_whole_swallow', badgeText: 'Whole-Prey Mullet Capture', accent: '#4ade80', radiusPx: 78 },
+  { episode: 'electric_ray_battery', chapter: 3, minElapsedSec: 81.5, featureKey: 'ray_battery_recharge', badgeText: 'Ion Pumps Recharging to 100%', xrayOffBadgeText: 'Recharge • Press X', accent: '#fde047', radiusPx: 82 },
+  { episode: 'electric_ray_battery', chapter: 3, minElapsedSec: 88.5, featureKey: 'ray_camouflage_reset', badgeText: 'Sand Cloak Restored', accent: '#d4b483', radiusPx: 86 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2537,6 +2575,41 @@ function updateEpisode(
     if (res.barrelRollStarted) events.push({ kind: 'sound', sound: 'manta_barrel_whoosh' });
     if (res.ricochetLensOpened) events.push({ kind: 'sound', sound: 'manta_ricochet_shimmer' });
     if (res.cycloneJoined) events.push({ kind: 'sound', sound: 'manta_cyclone_swell' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'electric_ray_battery') {
+    const res = stepElectricRayBatteryEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = 0;
+    w.swimFreq = 1.5;
+
+    if (res.lorenziniPingFired) events.push({ kind: 'sound', sound: 'electric_ray_lorenzini_ping' });
+    if (res.chargeHumStarted) events.push({ kind: 'sound', sound: 'electric_ray_charge_hum' });
+    if (res.realSpeedShockFired) events.push({ kind: 'sound', sound: 'electric_ray_real_shock' });
+    if (res.rewindStarted) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'sound', sound: 'electric_ray_rewind' });
+    }
+    if (res.slowMoVolleyFired) {
+      events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+      events.push({ kind: 'sound', sound: 'electric_ray_slowmo_volley' });
+    }
+    if (res.sandBuryStarted) events.push({ kind: 'sound', sound: 'electric_ray_sand_settle' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5172,6 +5245,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return 8;
     case 'manta_ricochet':
       return 8;
+    case 'electric_ray_battery':
+      return 12;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }
