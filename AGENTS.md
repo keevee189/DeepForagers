@@ -8,8 +8,12 @@ For any new **Hero Diver**, **Rare Ocean Episode**, or **major visual/platform f
 - **Trigger:** Any request to brainstorm, explore, design, or create visual storytelling for a new episode/diver/feature (including questions like *"Can we do..."*, *"How should we tell the story of..."*, or *"Let's design..."*).
 - **Allowed outputs ONLY:**
   1. `plans/FUTURE_EPISODES/<slug>/DESIGN.md`
-  2. `plans/FUTURE_EPISODES/<slug>/preview.html` (standalone interactive visual storyboard following all `plans/standards/*.md`)
+  2. `plans/FUTURE_EPISODES/<slug>/preview.html` (lightweight standalone visual storyboard — **~250–400 lines max**, never a 1,000+ line production engine clone)
   3. Marking the item `[Exploring]` in `plans/FUTURE_EPISODES/ideas.md`
+- **Lightweight `preview.html` Scope (Context-Safe):**
+  - Focus ONLY on **composition, color palette, 4-chapter keyframe progression (`1–4` switcher), basic X-Ray (`X`) organ/shell layout, and HUD/telemetry clearance zones**.
+  - Use simple geometric silhouettes and minimal motion cues; do **NOT** duplicate production physics engines, large particle arrays, live oscilloscope shaders, or hotspot modal systems.
+  - Do **NOT** read full 1,000+ line `preview.html` files or `ts/render/episodes.ts` as templates during Stage 1.
 - **FORBIDDEN during Stage 1:** Do **NOT** modify `ts/`, `tests/`, `audio/narration/`, `index.html`, `styles.css`, `REQUIREMENTS.md`, or `plans/IMPLEMENTED_EPISODES/`, and do **NOT** generate narration WAVs.
 - **HARD STOP:** Present `DESIGN.md` and `preview.html` to the user and **stop**. Wait for explicit review and approval before doing anything in Stage 2.
 
