@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Episode 18 Preview — Marbled Electric Ray ("The 200-Volt Living Battery")</title>
+  <style>
+    @font-face { font-family: 'Outfit'; src: url('../../../fonts/outfit-latin.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+    @font-face { font-family: 'Nunito'; src: url('../../../fonts/plus-jakarta-sans-latin.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
+    :root { --bg: #042236; --glass: rgba(4, 18, 32, 0.84); --border: rgba(110, 231, 224, 0.28); --gold: #ffd166; --cyan: #38e8ff; --text: #f0f9ff; --muted: #a9cbe0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Nunito', sans-serif; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap; }
+    .card { pointer-events: auto; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 10px 14px; max-width: 440px; }
+    .eyebrow { font-family: 'Outfit', sans-serif; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); font-weight: 800; }
+    h1 { font-family: 'Outfit', sans-serif; font-size: 17px; margin: 2px 0 3px; letter-spacing: -0.01em; }
+    .card p { font-size: 11.8px; line-height: 1.4; color: var(--muted); }
+    .controls { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 14px; padding: 8px 10px; }
+    button { font-family: 'Nunito', sans-serif; font-size: 11.5px; font-weight: 700; color: var(--text); background: rgba(14, 48, 72, 0.72); border: 1px solid rgba(110, 231, 224, 0.24); border-radius: 9px; padding: 5px 10px; cursor: pointer; transition: all 0.16s ease; }
+    button:hover { background: rgba(24, 78, 114, 0.9); border-color: rgba(56, 232, 255, 0.55); }
+    button.active { background: rgba(14, 165, 184, 0.34); border-color: var(--cyan); color: #fff; box-shadow: 0 0 12px rgba(56, 232, 255, 0.25); }
+    button.xray-on { background: rgba(56, 232, 255, 0.24); border-color: var(--cyan); color: #e0faff; box-shadow: 0 0 14px rgba(56, 232, 255, 0.35); }
+    .dock { position: fixed; left: 16px; right: 16px; bottom: 12px; z-index: 10; pointer-events: none; display: flex; justify-content: center; }
+    .dock-inner { pointer-events: auto; width: 100%; max-width: 920px; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(14px); border-radius: 16px; padding: 10px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .dock-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .ch-badge { font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+    .clock { font-family: 'Outfit', sans-serif; font-size: 11.5px; color: var(--cyan); font-weight: 700; }
+    .caption { font-size: 12.6px; line-height: 1.42; color: #e8f5ff; }
+    input[type="range"] { width: 100%; accent-color: #38e8ff; cursor: pointer; height: 5px; }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud">
+    <div class="card">
+      <div class="eyebrow">Episode 18 Preview • Sicily Cyclops Coast (37.5°N, 15.2°E)</div>
+      <h1>Marbled Electric Ray — The 200-Volt Living Battery</h1>
+      <p>Switch chapters <code>1–4</code>, scrub the storyboard timeline, or press <code>X</code> for Radiographic Glass X-Ray.</p>
+    </div>
+    <div class="controls">
+      <button id="btn-ch0" class="active">1 · Sand Ambush</button>
+      <button id="btn-ch1">2 · 100% Charge</button>
+      <button id="btn-ch2">3 · 200 V Replay</button>
+      <button id="btn-ch3">4 · Swallow & Reset</button>
+      <button id="btn-play">⏸ Pause</button>
+      <button id="btn-xray">🦴 X-Ray (X)</button>
+    </div>
+  </div>
+
+  <div class="dock">
+    <div class="dock-inner">
+      <div class="dock-top">
+        <span class="ch-badge" id="chTitle">Ch 1 • Sand-Cloak Ambush & 15 µV Sense</span>
+        <span class="clock" id="clockText">00.0 s / 96.0 s (Real: 132 s)</span>
+      </div>
+      <div class="caption" id="chCaption"></div>
+      <input id="scrubber" type="range" min="0" max="96" step="0.2" value="0" />
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const CHAPTERS = [
+      {
+        title: 'Ch 1 • Sand-Cloak Ambush & 15 µV Sense (0–24 s)',
+        caption: 'Buried beneath golden Sicilian sand, the ray breathes through dorsal spiracles while snout Ampullae of Lorenzini lock onto a red mullet’s faint 15 µV heartbeat.',
+        metrics: { volt: 0, hz: 0, charge: 92, uv: 15.2, bpm: 38, stom: 0 }
+      },
+      {
+        title: 'Ch 2 • Charging the 500-Cell Series Stack (24–48 s)',
+        caption: 'As the mullet hovers overhead, paired kidney-shaped electric organs (500 columns × ~450 stacked electrocytes) charge to 100% while fatty tissue insulates the brain.',
+        metrics: { volt: 0, hz: 0, charge: 100, uv: 16.2, bpm: 50, stom: 0 }
+      },
+      {
+        title: 'Ch 3 • 1.0× Ambush → Rewind → 25× Slow-Mo Replay (48–72 s)',
+        caption: 'Unfiltered 1.0× sand-burst ambush (0.35 s), then Rewind, then 25× Slow-Mo Replay: one synchronous electric-lobe command unleashes 200 V at 215 Hz in seawater dipole loops.',
+        metrics: { volt: 200, hz: 215, charge: 48, uv: 4.0, bpm: 66, stom: 0 }
+      },
+      {
+        title: 'Ch 4 • Whole-Prey Capture & Sand Reset (72–96 s)',
+        caption: 'The ray settles over the stunned mullet, swallows it whole, recharges its ion-pump membranes to 100%, and flutters a fresh sand cloak as a rainbow wrasse glides past.',
+        metrics: { volt: 0, hz: 0, charge: 100, uv: 0.0, bpm: 36, stom: 94 }
+      }
+    ];
+
+    let W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      W = window.innerWidth; H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    };
+    window.addEventListener('resize', resize);
+    resize();
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+    }
+
+    let storyT = 0, playing = true, xrayTarget = 0, xrayAlpha = 0, lastTs = performance.now();
+
+    function getKeyframe(t) {
+      const chIdx = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+      const inBurst = chIdx === 2 && t >= 48.6 && t < 68.2;
+      const sandCloak = chIdx === 0 ? 0.94 : chIdx === 1 ? 0.92 : chIdx === 2 ? 0.05 : smooth(82, 92, t) * 0.95;
+      const lift = chIdx === 2 ? 0.055 * (1 - smooth(68, 72, t) * 0.2) : chIdx === 3 ? 0.055 * (1 - smooth(72, 77, t)) : 0;
+      const arch = chIdx === 2 ? 0.85 * Math.sin(clamp((t - 48) / 24, 0, 1) * Math.PI) : 0;
+      const mulletX = chIdx === 0 ? lerp(0.84, 0.455, smooth(2, 22, t)) : chIdx === 3 ? lerp(0.455, 0.42, smooth(74.5, 79.5, t)) : 0.455;
+      const mulletY = chIdx === 0 ? lerp(0.695, 0.675, smooth(2, 22, t)) : chIdx === 3 ? lerp(0.675, 0.735, smooth(74.5, 79.5, t)) : 0.675;
+      const mulletAlpha = chIdx === 3 ? 1 - smooth(74.5, 79.5, t) : 1;
+      const dipoleAlpha = inBurst ? 0.85 : 0;
+      const lorenziniGlow = chIdx === 0 ? smooth(6, 14, t) : chIdx === 1 ? 1 : chIdx === 2 ? 1 - smooth(49, 51, t) : 0;
+      const wrasseX = chIdx === 3 && t >= 79 && t <= 95 ? lerp(1.12, -0.12, (t - 79) / 16) : -2;
+      return { chIdx, sandCloak, lift, arch, mulletX, mulletY, mulletAlpha, dipoleAlpha, lorenziniGlow, wrasseX, rewind: chIdx === 2 && t >= 51.5 && t < 52.5, slowMo: chIdx === 2 && t >= 52.5 && t < 68.2 };
+    }
+
+    function drawTelemetryCard(k) {
+      const m = CHAPTERS[k.chIdx].metrics;
+      const boxW = 154, boxH = 222, bx = W - boxW - 14;
+      const by = Math.max(96, Math.min(H - 142 - boxH, H * 0.48 - boxH * 0.5));
+      ctx.save();
+      roundRect(bx, by, boxW, boxH, 14);
+      ctx.fillStyle = 'rgba(4, 12, 28, 0.82)'; ctx.fill();
+      ctx.strokeStyle = m.volt > 40 ? 'rgba(253, 224, 71, 0.52)' : 'rgba(110, 231, 224, 0.28)';
+      ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.font = '800 9.5px Outfit, sans-serif'; ctx.fillStyle = '#ffd166';
+      ctx.fillText('BIOELECTRIC SCOPE', bx + boxW * 0.5, by + 18);
+
+      const rows = [
+        ['DISCHARGE', `${m.volt} V`, m.volt > 40 ? '#fde047' : '#38e8ff', m.volt / 200],
+        ['PULSE RATE', `${m.hz} Hz`, '#38e8ff', m.hz / 220],
+        ['BATTERY', `${m.charge}%`, m.charge > 65 ? '#4ade80' : '#fbbf24', m.charge / 100],
+        ['PREY SIGNAL', `${m.uv.toFixed(1)} µV`, '#f472b6', m.uv / 18]
+      ];
+      rows.forEach(([lbl, val, col, frac], i) => {
+        const ry = by + 42 + i * 44;
+        ctx.textAlign = 'left'; ctx.font = '700 8.5px Outfit, sans-serif'; ctx.fillStyle = '#94b8cf';
+        ctx.fillText(lbl, bx + 12, ry);
+        ctx.font = '800 12px Nunito, sans-serif'; ctx.fillStyle = col;
+        ctx.fillText(val, bx + 12, ry + 14);
+        roundRect(bx + 12, ry + 20, boxW - 24, 4.5, 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.09)'; ctx.fill();
+        roundRect(bx + 12, ry + 20, Math.max(4, (boxW - 24) * clamp(frac, 0, 1)), 4.5, 2);
+        ctx.fillStyle = col; ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function drawPills(rx, ry, L, k, xa) {
+      if (xa < 0.08) return;
+      const m = CHAPTERS[k.chIdx].metrics;
+      const pills = [
+        { ox: rx + 0.33 * L, oy: ry - 0.01 * L, sx: rx + 0.33 * L + 54, sy: ry - 68, col: '#38e8ff', txt: `Lorenzini • ${m.uv.toFixed(1)} µV` },
+        { ox: rx + 0.14 * L, oy: ry - 0.035 * L, sx: rx + 0.14 * L - 16, sy: ry - 102, col: '#fde047', txt: m.volt > 40 ? `Electric Organs • ${m.volt} V` : `Electric Organs • ${m.charge}%` },
+        { ox: rx + 0.215 * L, oy: ry - 0.02 * L, sx: rx + 0.215 * L + 56, sy: ry - 118, col: '#f472b6', txt: 'Brain • Fatty Insulated' },
+        { ox: rx + 0.065 * L, oy: ry + 0.008 * L, sx: rx + 0.065 * L - 68, sy: ry - 66, col: '#ff5c7c', txt: `♥ ${m.bpm} bpm • 5 Gill Arches` },
+        { ox: rx - 0.045 * L, oy: ry + 0.012 * L, sx: rx - 0.045 * L - 80, sy: ry + 50, col: '#4ade80', txt: `Stomach • ${m.stom}%` }
+      ];
+      ctx.save();
+      ctx.globalAlpha = xa;
+      ctx.font = '700 10.5px Nunito, sans-serif';
+      const placed = pills.map(p => {
+        const bw = ctx.measureText(p.txt).width + 12;
+        const lx = clamp(p.sx, 10 + bw / 2, W - 180 - bw / 2);
+        const ly = clamp(p.sy, 92, H - 134);
+        return { ...p, bw, lx, ly };
+      });
+      for (let i = 0; i < placed.length; i++) {
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i], b = placed[j];
+          if (Math.abs(a.lx - b.lx) < (a.bw + b.bw) * 0.5 + 6 && Math.abs(b.ly - a.ly) < 22) {
+            const sign = b.ly >= a.ly ? 1 : -1;
+            a.ly = clamp(a.ly - sign * 11, 92, H - 134);
+            b.ly = clamp(b.ly + sign * 11, 92, H - 134);
+          }
+        }
+      }
+      placed.forEach(p => {
+        ctx.strokeStyle = `${p.col}99`; ctx.lineWidth = 1.1; ctx.setLineDash([3, 3.5]);
+        ctx.beginPath(); ctx.moveTo(p.ox, p.oy); ctx.lineTo(p.lx, p.ly); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.ox, p.oy, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(4, 12, 28, 0.84)'; ctx.strokeStyle = p.col; ctx.lineWidth = 1;
+        roundRect(p.lx - p.bw / 2, p.ly - 9, p.bw, 18, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fbff'; ctx.textAlign = 'center'; ctx.fillText(p.txt, p.lx, p.ly + 3.5);
+      });
+      ctx.restore();
+    }
+
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      const tWall = now / 1000;
+      if (playing) storyT = (storyT + dt) % 96;
+      xrayAlpha += (xrayTarget - xrayAlpha) * Math.min(1, dt * 8);
+
+      const k = getKeyframe(storyT);
+      const L = Math.min(W, H) * 0.44;
+      const floorY = H * 0.72;
+      const arenaCenterX = Math.min(W * 0.43, (W - 180) * 0.5);
+      const rx = arenaCenterX;
+      const ry = floorY - L * 0.02 - k.lift * L * 1.6;
+      const mx = arenaCenterX + (k.mulletX - 0.42) * L * 2.25;
+      const my = floorY - L * 0.02 + (k.mulletY - 0.745) * L * 1.6;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // 1. Mediterranean water & sunbeams
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#1485a3'); bg.addColorStop(0.45, '#0b4a69'); bg.addColorStop(0.84, '#06263c'); bg.addColorStop(1, '#041422');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 5; i++) {
+        const bx = W * (0.1 + i * 0.17) + Math.sin(tWall * 0.5 + i) * 24;
+        ctx.fillStyle = 'rgba(186, 244, 255, 0.06)';
+        ctx.beginPath(); ctx.moveTo(bx - 20, 0); ctx.lineTo(bx + 30, 0); ctx.lineTo(bx + 100, floorY); ctx.lineTo(bx + 12, floorY); ctx.closePath(); ctx.fill();
+      }
+
+      // 2. Basalt outcrops & Posidonia seagrass
+      ctx.fillStyle = '#0c2335';
+      ctx.beginPath(); ctx.moveTo(0, floorY + 8); ctx.lineTo(W * 0.1, floorY - L * 0.4); ctx.lineTo(W * 0.24, floorY + 8); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(W * 0.74, floorY + 8); ctx.lineTo(W * 0.9, floorY - L * 0.44); ctx.lineTo(W, floorY + 8); ctx.closePath(); ctx.fill();
+      for (let c = 0; c < 10; c++) {
+        const sx = c < 5 ? W * (0.05 + c * 0.035) : W * (0.65 + (c - 5) * 0.045);
+        const sway = Math.sin(tWall * 1.4 + c) * 10;
+        ctx.strokeStyle = 'rgba(28, 136, 108, 0.65)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sx, floorY + 6); ctx.quadraticCurveTo(sx + sway * 0.5, floorY - L * 0.12, sx + sway, floorY - L * 0.24); ctx.stroke();
+      }
+
+      // 3. Golden Sicilian sand seabed
+      const sand = ctx.createLinearGradient(0, floorY - 10, 0, H);
+      sand.addColorStop(0, '#c8a56d'); sand.addColorStop(0.3, '#9f7d4d'); sand.addColorStop(1, '#4b3822');
+      ctx.fillStyle = sand; ctx.fillRect(0, floorY, W, H - floorY);
+
+      // 4. Ch 1 Prey 15 µV ripples + Lorenzini arc
+      if (k.lorenziniGlow > 0.2) {
+        const rp = (tWall * 1.1) % 1;
+        ctx.strokeStyle = `rgba(244, 114, 182, ${(1 - rp) * 0.45})`; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(mx + 0.02 * L, my, 14 + rp * 44, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(56, 232, 255, ${0.48 * k.lorenziniGlow})`; ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.moveTo(rx + 0.34 * L, ry + 0.01 * L); ctx.quadraticCurveTo((rx + 0.34 * L + mx) * 0.5, ry - 0.05 * L, mx, my); ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      // 5. Marbled Electric Ray silhouette + 5-Layer X-Ray
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.scale(L, L);
+      const arch = k.arch * 0.07;
+      const px = 1 / L;
+      const traceRay = () => {
+        ctx.beginPath();
+        ctx.moveTo(0.36, 0.004);
+        ctx.bezierCurveTo(0.34, -0.095 - arch, 0.16, -0.145 - arch, -0.08, -0.105 - arch * 0.4);
+        ctx.lineTo(-0.54, -0.02); ctx.quadraticCurveTo(-0.62, 0, -0.54, 0.025);
+        ctx.lineTo(-0.08, 0.085); ctx.bezierCurveTo(0.16, 0.098, 0.34, 0.068, 0.36, 0.004);
+        ctx.closePath();
+      };
+
+      ctx.save();
+      ctx.globalAlpha = 1 - xrayAlpha * 0.74;
+      traceRay();
+      const bGrad = ctx.createLinearGradient(0, -0.14, 0, 0.09);
+      bGrad.addColorStop(0, '#c8a368'); bGrad.addColorStop(0.55, '#9d7643'); bGrad.addColorStop(1, '#e8dcc4');
+      ctx.fillStyle = bGrad; ctx.fill();
+      ctx.strokeStyle = '#6f4e28'; ctx.lineWidth = 2 * px; ctx.stroke();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.ellipse(0.245, -0.058 - arch * 0.6, 0.018, 0.011, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1c1917'; ctx.strokeStyle = '#d6b47c'; ctx.lineWidth = 1.5 * px;
+      ctx.beginPath(); ctx.ellipse(0.19, -0.064 - arch * 0.6, 0.017, 0.01, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (k.sandCloak > 0.04) {
+        ctx.globalAlpha = k.sandCloak * (1 - xrayAlpha * 0.78);
+        ctx.fillStyle = '#c5a066';
+        ctx.beginPath(); ctx.moveTo(-0.36, 0.045); ctx.quadraticCurveTo(0.1, -0.04, 0.38, 0.035); ctx.lineTo(0.38, 0.11); ctx.lineTo(-0.38, 0.11); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      if (xrayAlpha > 0.02) {
+        ctx.save(); ctx.globalAlpha = xrayAlpha;
+        traceRay();
+        ctx.fillStyle = 'rgba(72, 128, 168, 0.24)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)'; ctx.lineWidth = 2 * px; ctx.stroke();
+        // Cranium & spine
+        ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)'; ctx.lineWidth = 1.8 * px;
+        ctx.beginPath(); ctx.ellipse(0.22, -0.015 - arch * 0.45, 0.055, 0.032, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([4 * px, 3 * px]); ctx.beginPath(); ctx.moveTo(0.16, -0.01); ctx.lineTo(-0.55, 0); ctx.stroke(); ctx.setLineDash([]);
+        // Lorenzini snout pores
+        ctx.fillStyle = '#38e8ff';
+        for (let p = 0; p < 7; p++) { ctx.beginPath(); ctx.arc(0.33, -0.04 + p * 0.013, 2.2 * px, 0, Math.PI * 2); ctx.fill(); }
+        // Brain & fatty shield
+        ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.ellipse(0.215, -0.02 - arch * 0.45, 0.024, 0.014, 0, 0, Math.PI * 2); ctx.fill();
+        // Paired Kidney Electric Organs
+        ctx.strokeStyle = CHAPTERS[k.chIdx].metrics.volt > 40 ? '#fde047' : '#fbbf24'; ctx.lineWidth = 1.8 * px;
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.20)';
+        ctx.beginPath(); ctx.ellipse(0.14, -0.035 - arch * 0.5, 0.095, 0.042, -0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0.13, 0.032, 0.095, 0.042, 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Heart & Stomach
+        ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.arc(0.065, 0.008, 0.015, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#4ade80'; ctx.fillStyle = `rgba(74, 222, 128, ${0.2 + (CHAPTERS[k.chIdx].metrics.stom / 100) * 0.5})`;
+        ctx.beginPath(); ctx.ellipse(-0.045, 0.012, 0.048, 0.024, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 6. 200 V Dipole Field (Ch 3)
+      if (k.dipoleAlpha > 0.05) {
+        ctx.save();
+        const dx = rx + 0.14 * L, dy = ry - 0.015 * L;
+        for (let i = 1; i <= 3; i++) {
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.72)' : 'rgba(56, 232, 255, 0.72)';
+          ctx.lineWidth = 2; ctx.setLineDash([7, 5]); ctx.lineDashOffset = -tWall * 40;
+          ctx.beginPath(); ctx.ellipse(dx, dy, L * (0.12 + i * 0.08), L * (0.08 + i * 0.065), 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.font = '800 12px Outfit, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047'; ctx.fillText('+', dx, dy - L * 0.14);
+        ctx.fillStyle = '#38e8ff'; ctx.fillText('−', dx, dy + L * 0.15);
+        ctx.restore();
+      }
+
+      // 7. Red Mullet Prey & Ch 4 Rainbow Wrasse Cameo
+      if (k.mulletAlpha > 0.04) {
+        ctx.save(); ctx.globalAlpha = k.mulletAlpha; ctx.translate(mx, my);
+        const ms = L * 0.13;
+        ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.ellipse(0, 0, ms, ms * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.moveTo(ms * 0.85, 0); ctx.lineTo(ms * 1.22, -ms * 0.28); ctx.lineTo(ms * 1.22, ms * 0.28); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      if (k.wrasseX > -1) {
+        ctx.save(); ctx.translate(W * k.wrasseX, H * 0.42);
+        ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.12, L * 0.035, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-L * 0.08, 0); ctx.lineTo(L * 0.08, 0); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 8. Top-center Replay Pill (Ch 3) + X-Ray Pills + Right-Edge Bioelectric Scope
+      const rcx = Math.min(W * 0.48, W - 320);
+      if (k.rewind || k.slowMo) {
+        const lbl = k.rewind ? '↺  REWINDING 200 V STRIKE…' : '↺  SLOW-MO REPLAY • 25× SLOWER';
+        const pw = 250, ph = 26, px0 = Math.max(12, rcx - pw / 2), py0 = 94;
+        ctx.fillStyle = 'rgba(6, 20, 38, 0.88)'; ctx.strokeStyle = k.rewind ? '#38e8ff' : '#fde047'; ctx.lineWidth = 1.4;
+        roundRect(px0, py0, pw, ph, 13); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = k.rewind ? '#cffafe' : '#fef3c7'; ctx.font = '800 11px Outfit, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(lbl, px0 + pw / 2, py0 + 17);
+      }
+      drawPills(rx, ry, L, k, xrayAlpha);
+      drawTelemetryCard(k);
+      ctx.restore();
+
+      const ch = CHAPTERS[k.chIdx];
+      document.getElementById('chTitle').textContent = ch.title;
+      document.getElementById('chCaption').textContent = ch.caption;
+      document.getElementById('clockText').textContent = `${storyT.toFixed(1)} s / 96.0 s (Real: 132 s)`;
+      document.getElementById('scrubber').value = storyT.toFixed(1);
+      for (let i = 0; i < 4; i++) document.getElementById(`btn-ch${i}`).classList.toggle('active', i === k.chIdx);
+      requestAnimationFrame(render);
+    }
+
+    [0, 1, 2, 3].forEach(i => document.getElementById(`btn-ch${i}`).addEventListener('click', () => { storyT = i * 24 + 0.1; }));
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => { playing = !playing; btnPlay.textContent = playing ? '⏸ Pause' : '▶ Play'; });
+    const btnXray = document.getElementById('btn-xray');
+    const toggleXray = () => { xrayTarget = xrayTarget > 0.5 ? 0 : 1; btnXray.classList.toggle('xray-on', xrayTarget > 0.5); };
+    btnXray.addEventListener('click', toggleXray);
+    document.getElementById('scrubber').addEventListener('input', e => { storyT = parseFloat(e.target.value); });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'x' || e.key === 'X') toggleXray();
+      else if (e.key === ' ') { e.preventDefault(); btnPlay.click(); }
+      else if (['1', '2', '3', '4'].includes(e.key)) storyT = (parseInt(e.key, 10) - 1) * 24 + 0.1;
+    });
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

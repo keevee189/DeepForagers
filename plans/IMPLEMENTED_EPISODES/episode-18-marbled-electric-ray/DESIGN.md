@@ -2,6 +2,7 @@
 
 > **Idea ID:** `episode-18-marbled-electric-ray` · **Code ID:** `electric_ray_battery`  
 > **Status:** `Implemented`  
+> **Interactive Visual Storyboard:** [preview.html](./preview.html)  
 > **Category:** Rare Ocean Episode (Euro-African Atlantic / Mediterranean Bioelectricity)  
 > **Standards Enforced:** [x-ray-spec.md](../../standards/x-ray-spec.md) · [canvas-callouts-spec.md](../../standards/canvas-callouts-spec.md) · [episode-pacing-and-continuity-spec.md](../../standards/episode-pacing-and-continuity-spec.md) · [high-speed-replay-spec.md](../../standards/high-speed-replay-spec.md)
 
