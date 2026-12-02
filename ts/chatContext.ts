@@ -145,6 +145,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'mantis_shrimp_strike',
   'manta_ricochet',
   'electric_ray_battery',
+  'hammerhead_breath_hold',
 ]);
 
 /**
@@ -227,7 +228,9 @@ export function buildSystemInstruction(
                                     ? 'Reef Manta Ray — The Ricochet Cyclone'
                                     : snapshot.episodeKind === 'electric_ray_battery'
                                       ? 'Marbled Electric Ray — The 200-Volt Living Battery'
-                                      : 'Black Smokers & Yeti Crabs';
+                                      : snapshot.episodeKind === 'hammerhead_breath_hold'
+                                        ? 'Scalloped Hammerhead — The Breath-Holding Shark'
+                                        : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -694,6 +697,13 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   }
 
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'hammerhead_breath_hold') {
+      return [
+        'Why would a shark hold its breath underwater instead of breathing through its gills?',
+        'Why does the hammerhead chill sharpest at 290 m on the way UP instead of at 800 m?',
+        'How does the scalloped cephalofoil help it hunt deep-sea squid within 1 meter?',
+      ];
+    }
     if (snapshot.episodeKind === 'electric_ray_battery') {
       return [
         'How does a Marbled Electric Ray build 200 volts from biological muscle cells?',

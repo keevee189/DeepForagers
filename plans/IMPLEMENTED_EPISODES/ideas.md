@@ -4,6 +4,12 @@ This archive holds platform and AI experience ideas graduated from [plans/FUTURE
 
 ---
 
+### Episode 19: Scalloped Hammerhead Shark (*Sphyrna lewini*) — *The Breath-Holding Shark* (`18–800 m`, `~116 s`) · `[Implemented]`
+- **Design Package**: [DESIGN.md](./episode-19-scalloped-hammerhead/DESIGN.md) • [Interactive Preview (`preview.html`)](./episode-19-scalloped-hammerhead/preview.html)
+- **Dual-View Synchronized Stage**: True side-profile main stage paired 1:1 with a stacked right-edge **Top-Down Dorsal Inset** (`144 × 150 px`) beneath `THERMAL THERMOS`, showcasing the scalloped T-bar cephalofoil sweep, `~42°` forward binocular cone, `< 1 m` Ampullae of Lorenzini electro-lock on a bioluminescent jewel squid, and bilateral 5-gill banks sealing at `> 90 m` and chilling `-2.8°C` at `~290 m` on ascent.
+
+---
+
 ### Idea 1: Context-Aware Gemini Sidekick ("Ask Gemini" on Clicked Entities — Grok-on-X Style)
 
 #### Concept & UX Flow

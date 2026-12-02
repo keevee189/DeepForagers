@@ -2,14 +2,14 @@
 
 > **Priority:** HIGH (Next Session — Step 3)  
 > **Status:** Planned / Ready to Execute  
-> **Binding Standards:** [high-speed-replay-spec.md](./standards/high-speed-replay-spec.md) · [episode-pacing-and-continuity-spec.md](./standards/episode-pacing-and-continuity-spec.md) · [canvas-callouts-spec.md](./standards/canvas-callouts-spec.md) · [x-ray-spec.md](./standards/x-ray-spec.md) · [AGENTS.md](../AGENTS.md)  
+> **Binding Standards:** [high-speed-replay-spec.md](../rules/standards/high-speed-replay-spec.md) · [episode-pacing-and-continuity-spec.md](../rules/standards/episode-pacing-and-continuity-spec.md) · [canvas-callouts-spec.md](../rules/standards/canvas-callouts-spec.md) · [x-ray-spec.md](../rules/standards/x-ray-spec.md) · [AGENTS.md](../AGENTS.md)  
 > **Reference Commits:** `6e68266` (`high-speed-replay-spec.md` + `AGENTS.md`) · `568d983` (Episode 16 reference implementation: Peacock Mantis Shrimp)
 
 ---
 
 ## 1. Mission & Context
 
-During the Episode 16 (`mantis_shrimp_strike`) design and build, we established **`plans/standards/high-speed-replay-spec.md`**: whenever an ocean animal performs a ballistic, impulsive, or sub-half-second speed feat (`< ~0.5 s`), **never jump straight into slow motion before showing full speed**. Kids need to experience the unfiltered blink-fast shock (*"Whoa, what just happened?!"*), watch it `↺ Rewind`, and then study the physics in `↺ Slow-Mo Replay` with Radiographic X-Ray (`X`), Tier 4 Telemetry, and narration.
+During the Episode 16 (`mantis_shrimp_strike`) design and build, we established **`rules/standards/high-speed-replay-spec.md`**: whenever an ocean animal performs a ballistic, impulsive, or sub-half-second speed feat (`< ~0.5 s`), **never jump straight into slow motion before showing full speed**. Kids need to experience the unfiltered blink-fast shock (*"Whoa, what just happened?!"*), watch it `↺ Rewind`, and then study the physics in `↺ Slow-Mo Replay` with Radiographic X-Ray (`X`), Tier 4 Telemetry, and narration.
 
 Episode 16 shipped with this 4-beat pattern (`1.0× Real Speed → ↺ Rewind → ↺ Slow-Mo Replay → Live Settle`) powered by a single pure zero-buffer parametric evaluator (`evaluateMantisStrike`). **Step 3** retrofits the remaining fast-strike episodes created before this rule (**Episode 15: Giant Australian Cuttlefish** and **Episode 14: Cape Gannet**), plus a quick consistency polish check on **Episode 9 (Pelagic Thresher Shark)**.
 

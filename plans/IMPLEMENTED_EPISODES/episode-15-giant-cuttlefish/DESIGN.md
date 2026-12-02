@@ -69,7 +69,7 @@
 
 ## 3. Visual System, Atmosphere & Invertebrate Radiographic X-Ray (`X`)
 
-Follows [plans/standards/x-ray-spec.md](../../standards/x-ray-spec.md) and [plans/standards/canvas-callouts-spec.md](../../standards/canvas-callouts-spec.md):
+Follows [rules/standards/x-ray-spec.md](../../../rules/standards/x-ray-spec.md) and [rules/standards/canvas-callouts-spec.md](../../../rules/standards/canvas-callouts-spec.md):
 
 | Element | Color / Shader Style | Visual Purpose |
 | :--- | :--- | :--- |

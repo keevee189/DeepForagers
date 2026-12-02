@@ -1566,6 +1566,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'With its prey completely immobilized, the ray settles downward and swallows the whole mullet cleanly. Slowly, its bioelectric cells pump ions back across their membranes to recharge to full voltage, while a gentle flutter of its wings dusts a fresh sand cloak overhead.',
     clipPath: 'audio/narration/electric_ray_battery_ch3.wav',
   },
+  hammerhead_breath_hold_ch0: {
+    id: 'hammerhead_breath_hold_ch0',
+    priority: 'major',
+    text: 'Above Oahu’s volcanic seamounts, a school of scalloped hammerheads cruises in warm twenty-six-degree tropical water. With no lungs and no swim bladder, our shark generates lift with its flattened cephalofoil wing—then peels away at dusk toward the abyssal drop-off.',
+    clipPath: 'audio/narration/hammerhead_breath_hold_ch0.wav',
+  },
+  hammerhead_breath_hold_ch1: {
+    id: 'hammerhead_breath_hold_ch1',
+    priority: 'major',
+    text: 'Past ninety meters, freezing five-degree water would chill a fish’s blood through its gills within minutes. So the hammerhead clamps all five gill slits shut and slows its heart to eighteen beats per minute—sealing warm muscle heat inside like a living thermos.',
+    clipPath: 'audio/narration/hammerhead_breath_hold_ch1.wav',
+  },
+  hammerhead_breath_hold_ch2: {
+    id: 'hammerhead_breath_hold_ch2',
+    priority: 'major',
+    text: 'Eight hundred meters down in pitch-black water, a jewel squid pulses faint bioluminescence. Still holding its breath, the hammerhead closes within one meter and sweeps its hammer side to side—locking onto the squid’s tiny bioelectric field for the strike.',
+    clipPath: 'audio/narration/hammerhead_breath_hold_ch2.wav',
+  },
+  hammerhead_breath_hold_ch3: {
+    id: 'hammerhead_breath_hold_ch3',
+    priority: 'major',
+    text: 'Now comes the strangest twist: at two hundred ninety meters on the way back up, falling oxygen forces the shark to open its gills in eleven-degree water. Cold blood rushes inward—chilling its core sharpest on the ascent before sunlit shallows warm it back up.',
+    clipPath: 'audio/narration/hammerhead_breath_hold_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

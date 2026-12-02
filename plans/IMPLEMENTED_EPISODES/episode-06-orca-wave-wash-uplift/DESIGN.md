@@ -5,7 +5,7 @@
 > **Category:** Rare Ocean Episode (Antarctic Polar Aerial Series)  
 > **Interactive Visual Storyboard:** [preview.html](./preview.html)  
 > **Backlog Index:** [ideas.md](../ideas.md)  
-> **Binding Standards:** [x-ray-spec.md](../../standards/x-ray-spec.md) · [canvas-callouts-spec.md](../../standards/canvas-callouts-spec.md) · [episode-pacing-and-continuity-spec.md](../../standards/episode-pacing-and-continuity-spec.md)
+> **Binding Standards:** [x-ray-spec.md](../../../rules/standards/x-ray-spec.md) · [canvas-callouts-spec.md](../../../rules/standards/canvas-callouts-spec.md) · [episode-pacing-and-continuity-spec.md](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 
 ---
 
@@ -56,7 +56,7 @@
 
 ## 3. Visual Uplift & Cinematography System ("Frozen Planet Golden-Hour Pass")
 
-Designed strictly to comply with [x-ray-spec.md](../../standards/x-ray-spec.md) and [canvas-callouts-spec.md](../../standards/canvas-callouts-spec.md) while directly solving all visual issues identified in video review:
+Designed strictly to comply with [x-ray-spec.md](../../../rules/standards/x-ray-spec.md) and [canvas-callouts-spec.md](../../../rules/standards/canvas-callouts-spec.md) while directly solving all visual issues identified in video review:
 
 | Problem Identified | Upgraded Visual Solution | Exact Palette & Technique |
 | :--- | :--- | :--- |

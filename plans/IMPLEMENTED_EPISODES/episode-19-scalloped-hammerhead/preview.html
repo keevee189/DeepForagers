@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Episode 19 Preview — Scalloped Hammerhead: The Breath-Holding Shark</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #020814; color: #eef7ff; font-family: 'Nunito', system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .hud-top {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; align-items: center; padding: 8px 12px;
+    background: rgba(4, 12, 28, 0.82); border: 1px solid rgba(138, 232, 255, 0.25);
+    border-radius: 999px; backdrop-filter: blur(8px); z-index: 10;
+  }
+  .btn {
+    background: rgba(14, 34, 62, 0.85); color: #cde8ff; border: 1px solid rgba(138, 232, 255, 0.28);
+    border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn.active { background: #0ea5e9; color: #02101f; border-color: #7dd3fc; }
+  .btn.xray.active { background: #38e8ff; color: #02101f; border-color: #e0f9ff; }
+  .story-dock {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    width: min(720px, calc(100vw - 32px)); padding: 12px 18px;
+    background: rgba(4, 12, 28, 0.84); border: 1px solid rgba(138, 232, 255, 0.28);
+    border-radius: 16px; backdrop-filter: blur(8px); z-index: 10;
+  }
+  .story-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #38e8ff; text-transform: uppercase; }
+  .story-title { font-size: 16px; font-weight: 800; margin: 2px 0 4px; color: #f8fbff; }
+  .story-text { font-size: 13px; line-height: 1.4; color: #c7dff5; }
+</style>
+</head>
+<body>
+<div class="hud-top">
+  <button class="btn active" data-ch="0">1 · Seamount</button>
+  <button class="btn" data-ch="1">2 · Thermos Plunge</button>
+  <button class="btn" data-ch="2">3 · Electro-Sweep</button>
+  <button class="btn" data-ch="3">4 · Ascent Chill</button>
+  <button class="btn xray" id="btn-xray">X · X-Ray OFF</button>
+</div>
+<canvas id="c"></canvas>
+<div class="story-dock">
+  <div class="story-kicker" id="kicker"></div>
+  <div class="story-title" id="title"></div>
+  <div class="story-text" id="text"></div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = 1280, H = 800;
+const resize = () => { W = canvas.width = innerWidth; H = canvas.height = innerHeight; };
+addEventListener('resize', resize); resize();
+
+const CHAPTERS = [
+  {
+    kicker: 'CH 1 · OAHU SEAMOUNT · 22 m · 26.0°C · GILLS OPEN',
+    title: 'Warm-Water School Before the Plunge',
+    text: 'In sunlit 26°C surface water, our scalloped hammerhead cruises with open gills and a full oxygen reserve—then peels away over the volcanic drop-off.',
+    depthM: 22, waterC: 26.0, coreC: 26.2, o2: 100, bpm: 44, gills: 'OPEN',
+    bg: ['#0e6b8a', '#073c58', '#041d31'], sharkX: 0.44, sharkY: 0.42, pitch: 0.14, showSchool: true, showSquid: false, chillDip: false
+  },
+  {
+    kicker: 'CH 2 · THERMOCLINE TO ABYSS · 540 m · 6.2°C · GILLS SEALED',
+    title: 'The Living Thermos (Breath-Holding Underwater)',
+    text: 'Past 90 m, the shark clamps its 5 gill slits shut! Without cold water flushing its gills, its muscular core stays +19°C warmer than the freezing twilight zone.',
+    depthM: 540, waterC: 6.2, coreC: 25.4, o2: 64, bpm: 18, gills: 'SEALED',
+    bg: ['#072a4a', '#03152a', '#020916'], sharkX: 0.46, sharkY: 0.50, pitch: 0.46, showSchool: false, showSquid: false, chillDip: false
+  },
+  {
+    kicker: 'CH 3 · MIDNIGHT ZONE · 800 m · 4.8°C · GILLS SEALED',
+    title: 'Close-Range (<1 m) Cephalofoil Electro-Sweep',
+    text: 'Spotting a jewel squid’s faint bioluminescence, the hammerhead closes within 1 meter and sweeps its hammer to lock onto the squid’s micro-volt heartbeat—still holding its breath.',
+    depthM: 800, waterC: 4.8, coreC: 24.8, o2: 34, bpm: 22, gills: 'SEALED',
+    bg: ['#020916', '#020712', '#01040b'], sharkX: 0.38, sharkY: 0.52, pitch: 0.04, showSchool: false, showSquid: true, chillDip: false
+  },
+  {
+    kicker: 'CH 4 · ASCENT CHILL · 290 m · 11.5°C · GILLS OPEN!',
+    title: 'Coldest on the Way UP — Then Sunlit Recharge',
+    text: 'Low on O₂ at 290 m, the shark cracks its gills open in 11.5°C water. Cold blood rushes inward—dropping core temp by 2.8°C on the way UP before reaching the 26°C shallows!',
+    depthM: 290, waterC: 11.5, coreC: 21.8, o2: 24, bpm: 38, gills: 'OPEN (CHILL)',
+    bg: ['#0a4968', '#052742', '#031325'], sharkX: 0.45, sharkY: 0.46, pitch: -0.40, showSchool: false, showSquid: false, chillDip: true
+  }
+];
+
+let ch = 0, xrayTarget = 0, xa = 0;
+const setChapter = (i) => {
+  ch = i;
+  document.querySelectorAll('[data-ch]').forEach(b => b.classList.toggle('active', +b.dataset.ch === i));
+  const c = CHAPTERS[i];
+  document.getElementById('kicker').textContent = c.kicker;
+  document.getElementById('title').textContent = c.title;
+  document.getElementById('text').textContent = c.text;
+};
+const toggleXray = () => {
+  xrayTarget = xrayTarget ? 0 : 1;
+  const btn = document.getElementById('btn-xray');
+  btn.classList.toggle('active', !!xrayTarget);
+  btn.textContent = xrayTarget ? 'X · X-Ray ON' : 'X · X-Ray OFF';
+};
+document.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => setChapter(+b.dataset.ch));
+document.getElementById('btn-xray').onclick = toggleXray;
+addEventListener('keydown', (e) => {
+  if (e.key >= '1' && e.key <= '4') setChapter(+e.key - 1);
+  if (e.key.toLowerCase() === 'x') toggleXray();
+});
+setChapter(0);
+
+function drawPill(x, y, text, color, anchorX, anchorY) {
+  ctx.save();
+  ctx.strokeStyle = color + '99'; ctx.lineWidth = 1.15; ctx.setLineDash([3, 3.5]);
+  ctx.beginPath(); ctx.moveTo(anchorX, anchorY); ctx.lineTo(x, y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(anchorX, anchorY, 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.font = '700 10.5px Nunito, sans-serif';
+  const bw = ctx.measureText(text).width + 12, bh = 18;
+  const cx = Math.max(10 + bw / 2, Math.min(W - 168 - bw / 2, x));
+  const cy = Math.max(92, Math.min(H - 134, y));
+  ctx.fillStyle = 'rgba(4, 12, 28, 0.86)'; ctx.strokeStyle = color; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f8fbff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 0.5);
+  ctx.restore();
+}
+
+function drawShark(cx, cy, L, pitch, t, cfg, sway, sweep) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(pitch + sway * 0.3);
+
+  // True side-profile silhouette (body + flattened horizontal cephalofoil edge)
+  const traceBody = () => {
+    ctx.beginPath();
+    ctx.moveTo(L * 0.47, -L * 0.012);
+    ctx.quadraticCurveTo(L * 0.48, -L * 0.036, L * 0.37, -L * 0.052);
+    ctx.quadraticCurveTo(L * 0.18, -L * 0.125, -L * 0.10, -L * 0.08);
+    ctx.lineTo(-L * 0.46, -L * 0.02 + sway * L * 0.5);
+    // Heterocercal caudal fin
+    ctx.lineTo(-L * 0.62, -L * 0.20 + sway * L * 0.7);
+    ctx.lineTo(-L * 0.52, sway * L * 0.5);
+    ctx.lineTo(-L * 0.58, L * 0.11 + sway * L * 0.6);
+    ctx.lineTo(-L * 0.46, L * 0.03 + sway * L * 0.5);
+    ctx.quadraticCurveTo(-L * 0.08, L * 0.10, L * 0.24, L * 0.095);
+    ctx.quadraticCurveTo(L * 0.35, L * 0.075, L * 0.39, L * 0.038);
+    ctx.quadraticCurveTo(L * 0.46, L * 0.030, L * 0.47, -L * 0.012);
+    ctx.closePath();
+  };
+
+  // Layer 1: Natural coat (fades 1 - 0.74*xa)
+  ctx.save();
+  ctx.globalAlpha = 1 - xa * 0.74;
+  // Tall falcate dorsal fin
+  ctx.fillStyle = '#536260';
+  ctx.beginPath();
+  ctx.moveTo(L * 0.04, -L * 0.09); ctx.quadraticCurveTo(-L * 0.02, -L * 0.30, -L * 0.11, -L * 0.26);
+  ctx.quadraticCurveTo(-L * 0.07, -L * 0.14, -L * 0.12, -L * 0.08); ctx.closePath(); ctx.fill();
+  // Pectoral fin
+  ctx.fillStyle = '#627374';
+  ctx.beginPath();
+  ctx.moveTo(L * 0.12, L * 0.06); ctx.lineTo(-L * 0.04, L * 0.22); ctx.lineTo(-L * 0.08, L * 0.07); ctx.closePath(); ctx.fill();
+  // Body gradient
+  const bg = ctx.createLinearGradient(0, -L * 0.12, 0, L * 0.12);
+  bg.addColorStop(0, '#5a6b68'); bg.addColorStop(0.55, '#7c8e90'); bg.addColorStop(1, '#dce6ea');
+  traceBody(); ctx.fillStyle = bg; ctx.fill();
+  // Horizontal cephalofoil lateral ridge + near-lobe eye
+  ctx.strokeStyle = 'rgba(220, 232, 236, 0.38)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(L * 0.46, -L * 0.004); ctx.lineTo(L * 0.34, L * 0.015); ctx.stroke();
+  ctx.fillStyle = '#09131c';
+  ctx.beginPath(); ctx.arc(L * 0.425, -L * 0.008, 3.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath(); ctx.arc(L * 0.427, -L * 0.010, 1.1, 0, Math.PI * 2); ctx.fill();
+  // 5 Gill slits (open coral gap vs sealed dark seam)
+  for (let g = 0; g < 5; g++) {
+    const gx = L * (0.20 - g * 0.022);
+    ctx.strokeStyle = cfg.gills === 'SEALED' ? 'rgba(18, 32, 42, 0.85)' : '#e11d48';
+    ctx.lineWidth = cfg.gills === 'SEALED' ? 1.2 : 2.3;
+    ctx.beginPath(); ctx.moveTo(gx, -L * 0.03); ctx.lineTo(gx - 2, L * 0.045); ctx.stroke();
+  }
+  ctx.restore();
+
+  // X-Ray 5-Layer Radiographic Stack
+  if (xa > 0.02) {
+    ctx.save(); ctx.globalAlpha = xa;
+    // L1: Cyan glass hull + rim
+    traceBody();
+    ctx.fillStyle = 'rgba(72, 124, 166, 0.24)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)'; ctx.lineWidth = 1.9; ctx.stroke();
+
+    // L2: Low-alpha inner core thermal wash (<= 0.25 alpha)
+    const coreGrad = ctx.createRadialGradient(L * 0.04, 0, L * 0.02, L * 0.04, 0, L * 0.24);
+    coreGrad.addColorStop(0, cfg.chillDip ? 'rgba(96, 178, 255, 0.25)' : 'rgba(255, 110, 86, 0.25)');
+    coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath(); ctx.ellipse(L * 0.04, 0, L * 0.24, L * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+
+    // L3: Articulated cartilaginous spine + horizontal cephalofoil strut
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.60)'; ctx.lineWidth = 2; ctx.setLineDash([6, 3]);
+    ctx.beginPath(); ctx.moveTo(L * 0.36, -L * 0.01); ctx.quadraticCurveTo(0, -L * 0.01, -L * 0.50, sway * L * 0.5); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(L * 0.36, -L * 0.01); ctx.lineTo(L * 0.45, -L * 0.012); ctx.stroke();
+
+    // L4: Connected organs — Dorsal aorta, Heart, Gills, Liver, Ampullae
+    ctx.strokeStyle = cfg.chillDip ? 'rgba(96, 190, 255, 0.85)' : 'rgba(244, 63, 94, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(L * 0.22, L * 0.02); ctx.lineTo(-L * 0.18, 0); ctx.stroke();
+
+    const hb = 1 + 0.14 * Math.pow(Math.max(0, Math.sin(t * (cfg.bpm / 14))), 4);
+    ctx.fillStyle = '#ff3b5c';
+    ctx.beginPath(); ctx.arc(L * 0.17, L * 0.035, L * 0.026 * hb, 0, Math.PI * 2); ctx.fill();
+
+    const gillColor = cfg.gills === 'SEALED' ? '#ffd166' : (cfg.chillDip ? '#38bdf8' : '#fb7185');
+    ctx.strokeStyle = gillColor; ctx.lineWidth = 2.2;
+    for (let g = 0; g < 5; g++) {
+      const gx = L * (0.21 - g * 0.018);
+      ctx.beginPath(); ctx.moveTo(gx, -L * 0.035); ctx.quadraticCurveTo(gx + 3, 0, gx - 2, L * 0.045); ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.34)'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(-L * 0.03, L * 0.03, L * 0.11, L * 0.034, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Ampullae pores along horizontal cephalofoil edge
+    ctx.fillStyle = '#38e8ff';
+    for (let p = 0; p < 5; p++) {
+      ctx.beginPath(); ctx.arc(L * (0.37 + p * 0.022), L * (0.012 - p * 0.004), 1.9, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Close-range (<1 m) electro-sweep field arcs in Ch 3
+  if (cfg.showSquid) {
+    ctx.save();
+    ctx.strokeStyle = xa > 0.3 ? 'rgba(250, 204, 21, 0.78)' : 'rgba(56, 232, 255, 0.55)';
+    ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+    for (let r = 1; r <= 3; r++) {
+      ctx.beginPath();
+      ctx.arc(L * 0.47, sweep * L * 0.06, L * 0.08 * r, -0.65, 0.65);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Layer 5: Upright museum-diagram pills (screen space, HUD-clamped)
+  if (xa > 0.3) {
+    const cos = Math.cos(pitch), sin = Math.sin(pitch);
+    const toScr = (lx, ly) => [cx + lx * cos - ly * sin, cy + lx * sin + ly * cos];
+    const [gx, gy] = toScr(L * 0.18, -L * 0.02);
+    const [hx, hy] = toScr(L * 0.17, L * 0.04);
+    const [lx, ly] = toScr(-L * 0.03, L * 0.03);
+    const [ex, ey] = toScr(L * 0.43, -L * 0.01);
+    const gillLbl = cfg.gills === 'SEALED' ? 'Gills: SEALED • Thermos' : (cfg.chillDip ? 'Gills: OPEN • 11.5°C Chill!' : 'Gills: OPEN • 26°C');
+    const gillCol = cfg.gills === 'SEALED' ? '#ffd166' : (cfg.chillDip ? '#38bdf8' : '#fb7185');
+    drawPill(gx - 30, gy - 68, gillLbl, gillCol, gx, gy);
+    drawPill(hx + 20, hy + 68, `♥ ${cfg.bpm} bpm • Core ${cfg.coreC.toFixed(1)}°C`, '#ff3b5c', hx, hy);
+    drawPill(lx - 70, ly + 62, 'Oily Liver (No Lungs)', '#facc15', lx, ly);
+    drawPill(ex + 58, ey - 54, 'Electro-Pores (<1 m)', '#38e8ff', ex, ey);
+  }
+}
+
+function drawTelemetryCard(cfg) {
+  const cw = 144, chH = 228, x = W - cw - 14, y = 96;
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 12, 28, 0.80)'; ctx.strokeStyle = 'rgba(138, 232, 255, 0.32)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(x, y, cw, chH, 14); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#8ae8ff'; ctx.font = '800 10px Outfit, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('THERMAL THERMOS', x + 12, y + 20);
+
+  const dT = (cfg.coreC - cfg.waterC).toFixed(1);
+  ctx.font = '800 13px Nunito, sans-serif';
+  ctx.fillStyle = cfg.chillDip ? '#7dd3fc' : '#fb7185';
+  ctx.fillText(`Core  ${cfg.coreC.toFixed(1)}°C`, x + 12, y + 42);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText(`Water ${cfg.waterC.toFixed(1)}°C`, x + 12, y + 60);
+  ctx.fillStyle = '#ffd166'; ctx.font = '700 11px Nunito, sans-serif';
+  ctx.fillText(`ΔT +${dT}°C  ·  ${cfg.depthM} m`, x + 12, y + 79);
+
+  // Gill state badge
+  const isSealed = cfg.gills === 'SEALED';
+  ctx.fillStyle = isSealed ? 'rgba(255, 209, 102, 0.18)' : (cfg.chillDip ? 'rgba(56, 189, 248, 0.22)' : 'rgba(251, 113, 133, 0.20)');
+  ctx.strokeStyle = isSealed ? '#ffd166' : (cfg.chillDip ? '#38bdf8' : '#fb7185');
+  ctx.beginPath(); ctx.roundRect(x + 12, y + 90, cw - 24, 22, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f8fbff'; ctx.font = '800 10.5px Nunito, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`GILLS: ${cfg.gills}`, x + cw / 2, y + 104);
+
+  // O2 bar
+  ctx.textAlign = 'left'; ctx.fillStyle = '#bae6fd'; ctx.font = '700 10px Nunito, sans-serif';
+  ctx.fillText(`O₂ Reserve · ${cfg.o2}%`, x + 12, y + 130);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.beginPath(); ctx.roundRect(x + 12, y + 136, cw - 24, 8, 4); ctx.fill();
+  ctx.fillStyle = cfg.o2 < 30 ? '#fb7185' : '#38e8ff';
+  ctx.beginPath(); ctx.roundRect(x + 12, y + 136, (cw - 24) * (cfg.o2 / 100), 8, 4); ctx.fill();
+
+  // Mini Core-Temp Sparkline (showing flat warm hold + Ch 4 290 m dip!)
+  ctx.fillStyle = '#94a3b8'; ctx.font = '700 9.5px Nunito, sans-serif';
+  ctx.fillText('CORE TEMP PROFILE', x + 12, y + 162);
+  const gx = x + 12, gy = y + 170, gw = cw - 24, gh = 42;
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.strokeRect(gx, gy, gw, gh);
+  const pts = [[0, 0.14], [0.35, 0.20], [0.68, 0.26], [0.82, 0.78], [1.0, 0.22]];
+  ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2; ctx.beginPath();
+  pts.forEach(([px, py], idx) => idx ? ctx.lineTo(gx + px * gw, gy + py * gh) : ctx.moveTo(gx + px * gw, gy + py * gh));
+  ctx.stroke();
+  const markerIdx = [0, 1, 2, 3][ch];
+  const [mx, my] = pts[markerIdx];
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(gx + mx * gw, gy + my * gh, 3.8, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawTopDownInset(t, cfg, sway, sweep) {
+  if (W < 700 || H < 620) return;
+  const cw = 144, chH = 150, x = W - cw - 14, y = 334;
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 12, 28, 0.82)'; ctx.strokeStyle = 'rgba(138, 232, 255, 0.32)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(x, y, cw, chH, 14); ctx.fill(); ctx.stroke();
+  ctx.clip();
+
+  ctx.fillStyle = '#8ae8ff'; ctx.font = '800 9.5px Outfit, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('TOP-DOWN DORSAL SYNC', x + 11, y + 18);
+
+  const scx = x + cw * 0.5, scy = y + 96, L = 76;
+  ctx.translate(scx, scy);
+  ctx.rotate(-Math.PI / 2 + sweep * 1.6);
+
+  const traceDorsal = () => {
+    ctx.beginPath();
+    // Scalloped T-bar cephalofoil
+    ctx.moveTo(L * 0.42, -L * 0.25);
+    ctx.quadraticCurveTo(L * 0.46, -L * 0.12, L * 0.44, 0);
+    ctx.quadraticCurveTo(L * 0.46, L * 0.12, L * 0.42, L * 0.25);
+    ctx.lineTo(L * 0.33, L * 0.23);
+    ctx.quadraticCurveTo(L * 0.32, L * 0.09, L * 0.24, L * 0.08);
+    // Pectoral wing right
+    ctx.lineTo(L * 0.08, L * 0.24); ctx.lineTo(-L * 0.02, L * 0.07);
+    ctx.lineTo(-L * 0.46, sway * L * 0.5 + L * 0.02);
+    ctx.lineTo(-L * 0.58, sway * L * 0.7);
+    ctx.lineTo(-L * 0.46, sway * L * 0.5 - L * 0.02);
+    // Pectoral wing left
+    ctx.lineTo(-L * 0.02, -L * 0.07); ctx.lineTo(L * 0.08, -L * 0.24);
+    ctx.lineTo(L * 0.24, -L * 0.08);
+    ctx.quadraticCurveTo(L * 0.32, -L * 0.09, L * 0.33, -L * 0.23);
+    ctx.closePath();
+  };
+
+  // ~42 deg forward binocular vision cone & Ch 3 <1 m electro-lock
+  if (cfg.showSquid) {
+    ctx.fillStyle = 'rgba(56, 232, 255, 0.11)';
+    ctx.beginPath(); ctx.moveTo(L * 0.42, 0); ctx.arc(L * 0.42, 0, 56, -0.37, 0.37); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)'; ctx.lineWidth = 1.1; ctx.setLineDash([3, 3]);
+    for (let r = 1; r <= 2; r++) {
+      ctx.beginPath(); ctx.arc(L * 0.44, 0, 12 * r, -0.8, 0.8); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#c4b5fd';
+    ctx.beginPath(); ctx.arc(L * 0.64, Math.sin(t * 2.5) * 6, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.save(); ctx.globalAlpha = 1 - xa * 0.74;
+  traceDorsal(); ctx.fillStyle = '#627374'; ctx.fill();
+  ctx.fillStyle = '#09131c';
+  ctx.beginPath(); ctx.arc(L * 0.39, -L * 0.22, 2, 0, Math.PI * 2); ctx.arc(L * 0.39, L * 0.22, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  if (xa > 0.02) {
+    ctx.save(); ctx.globalAlpha = xa;
+    traceDorsal(); ctx.fillStyle = 'rgba(72, 124, 166, 0.24)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)'; ctx.lineWidth = 1.4; ctx.stroke();
+    // T-bar cartilage + spine
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.58)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(L * 0.39, -L * 0.20); ctx.lineTo(L * 0.39, L * 0.20);
+    ctx.moveTo(L * 0.39, 0); ctx.lineTo(-L * 0.48, sway * L * 0.5); ctx.stroke();
+    // Bilateral 5-gill banks (left & right simultaneously!)
+    const gillCol = cfg.gills === 'SEALED' ? '#ffd166' : (cfg.chillDip ? '#38bdf8' : '#fb7185');
+    ctx.strokeStyle = gillCol; ctx.lineWidth = 1.6;
+    for (let g = 0; g < 5; g++) {
+      const gx = L * (0.21 - g * 0.02);
+      ctx.beginPath();
+      ctx.moveTo(gx, -L * 0.075); ctx.lineTo(gx - 2, -L * 0.045);
+      ctx.moveTo(gx, L * 0.075); ctx.lineTo(gx - 2, L * 0.045);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function frame(now) {
+  const t = now * 0.001;
+  xa += (xrayTarget - xa) * 0.14;
+  const cfg = CHAPTERS[ch];
+  const sway = Math.sin(t * 2.8) * 0.04;
+  const sweep = cfg.showSquid ? Math.sin(t * 4.5) * 0.12 : Math.sin(t * 1.4) * 0.03;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, cfg.bg[0]); grad.addColorStop(0.55, cfg.bg[1]); grad.addColorStop(1, cfg.bg[2]);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  // Ch 1 sunlit shafts + seamount + background school
+  if (cfg.showSchool) {
+    ctx.fillStyle = 'rgba(255, 224, 150, 0.07)';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.moveTo(W * (0.12 + i * 0.2), 0); ctx.lineTo(W * (0.20 + i * 0.2), 0);
+      ctx.lineTo(W * (0.34 + i * 0.2), H * 0.75); ctx.lineTo(W * (0.22 + i * 0.2), H * 0.75); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(8, 28, 44, 0.45)';
+    for (let s = 0; s < 5; s++) {
+      const sx = ((W * (0.15 + s * 0.16) + t * 18) % (W + 120)) - 60;
+      const sy = H * (0.20 + (s % 3) * 0.07);
+      ctx.beginPath(); ctx.ellipse(sx, sy, 32, 6, 0.05, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Ch 2 thermocline shimmer ribbon
+  if (ch === 1) {
+    ctx.strokeStyle = 'rgba(56, 224, 255, 0.28)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 24) {
+      const y = H * 0.34 + Math.sin(x * 0.015 + t * 2) * 8;
+      x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Ch 3 bioluminescent deep-sea jewel squid (<1 m ahead of hammerhead)
+  if (cfg.showSquid) {
+    const qx = W * 0.62 + Math.sin(t * 2.2) * 10, qy = H * 0.51 + Math.cos(t * 2.6) * 8;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+    const glow = ctx.createRadialGradient(qx, qy, 4, qx, qy, 44);
+    glow.addColorStop(0, `rgba(92, 225, 255, ${0.42 + pulse * 0.25})`); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(qx, qy, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c4b5fd';
+    ctx.beginPath(); ctx.ellipse(qx, qy, 20, 9, -0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 1.5;
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath(); ctx.moveTo(qx + 16, qy + k * 2.5); ctx.lineTo(qx + 38, qy + k * 5 + Math.sin(t * 6 + k) * 3); ctx.stroke();
+    }
+  }
+
+  const L = Math.min(340, W * 0.30);
+  drawShark(W * cfg.sharkX, H * cfg.sharkY + Math.sin(t * 1.4) * 6, L, cfg.pitch, t, cfg, sway, sweep);
+  drawTelemetryCard(cfg);
+  drawTopDownInset(t, cfg, sway, sweep);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

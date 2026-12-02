@@ -20,7 +20,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 ### Step 3: High-Speed Forensic Replay Retrofit (Episodes 14 & 15 + Ep 9 Audit) · `[High Priority · Planned]`
 - **Full Implementation Blueprint**: [high-speed-replay-retrofit-plan.md](file:///home/antigravity_users/work/DeepForagers/plans/high-speed-replay-retrofit-plan.md)
-- **Governing Standard**: [high-speed-replay-spec.md](file:///home/antigravity_users/work/DeepForagers/plans/standards/high-speed-replay-spec.md)
+- **Governing Standard**: [high-speed-replay-spec.md](file:///home/antigravity_users/work/DeepForagers/rules/standards/high-speed-replay-spec.md)
 - **Scope**: Retrofit pre-standard speed-skill episodes into the **4-Beat Forensic Replay (`1.0× Real Speed → ↺ Rewind → ↺ Slow-Mo Replay → Live Settle`)** modeled by Episode 16 (`mantis_shrimp_strike`):
   1. **Episode 15 — Giant Australian Cuttlefish (`cuttlefish_hypnosis`):** Refactor Ch 3 into `evaluateCuttlefishStrike(strikeU)` with `1.0×` `25 ms` tentacle snap + motion-blur + Tier 4 peak-hold, cyan `↺ Rewind`, `↺ 50× Slow-Mo Replay` (`1.12–1.14×` zoom), synced `preview.html`, and updated `cuttlefish_hypnosis_ch2.wav`.
   2. **Episode 14 — Cape Gannet (`gannet_plunge_dive`):** Refactor Ch 2 into `evaluateGannetImpact(impactU)` with `1.0×` `98 km/h` vertical impact splash + micro-shake + Tier 4 `PK` hold, `↺ Rewind`, `↺ 0.22× Slow-Mo Replay` over the chest airbags, synced `preview.html`, `gannet_plunge_dive_ch1.wav`, and explicit $C^0$ seam tests.
@@ -95,9 +95,7 @@ Expanding beyond our 5 implemented Hero Divers (`whale`, `seal`, `weddell`, `nar
 
 ### Global Hero Forager Expansion Candidates · `[Backlog]`
 
-- **Scalloped Hammerhead Shark (*Sphyrna lewini*) — "The Breath-Holding Shark"** (`0–1,000 m`, Tropical Seamounts: Galápagos, Cocos, Red Sea)
-  - **Foraging & Physiology Highlights**: Closes its gills and holds its breath when diving into `4°C` deep water to stop cold water from chilling its blood across the gills; hunts deep squid using 360° binocular vision and electroreception.
-  - **X-Ray (`X`) Showcase**: Sealed gill slits conserving warm core blood + glowing **Ampullae of Lorenzini** electromagnetic field across the hammer head.
+- ~~**Scalloped Hammerhead Shark (*Sphyrna lewini*)**~~ → *Promoted to **Episode 19 (`[Exploring]`)** under Future Rare Ocean Episodes above (tropical gill-breather thermal story fits the 4-chapter episode format cleanly).*
 
 - **Whale Shark (*Rhincodon typus*) — "The Spotted Abyssal Cruiser"** (`0–1,928 m`, Tropical Oceans: Red Sea, Ningaloo, Galápagos, Yucatán)
   - **Foraging & Physiology Highlights**: Plunges to `1,928 m` (`194 atm`) into `3°C` abyssal water before basking at the sunlit surface to recharge body heat; filters plankton with **non-clogging cross-flow gill pads**.

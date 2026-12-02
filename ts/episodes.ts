@@ -31,6 +31,7 @@ import type {
   GannetCh2Beat,
   GannetPlungeState,
   GeoLocation,
+  HammerheadBreathHoldState,
   HydrothermalState,
   IguanaColdDiveState,
   MantisCh3Beat,
@@ -643,6 +644,42 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Click the Paired Electric Organs, Ampullae of Lorenzini, 200 V Seawater Dipole, or Dorsal Spiracles—or toggle X-Ray (X) to inspect the stacked electrocyte batteries, synchronous electric lobe wiring, and insulated brain!',
     },
   },
+  hammerhead_breath_hold: {
+    id: 'hammerhead_breath_hold',
+    title: 'Scalloped Hammerhead — The Breath-Holding Shark',
+    shortTitle: 'Hammerhead',
+    emoji: '🦈',
+    depthLabel: '18–800 m',
+    durationLabel: '~116 s',
+    accentColor: '#38e8ff',
+    recommendedDiver: 'seal',
+    location: {
+      name: 'Oahu Seamounts, Hawaii',
+      region: 'Central Pacific Ocean',
+      lat: 21.4,
+      lon: -157.8,
+      targetZoom: 3.1,
+      whyHere:
+        'Sunlit 26°C Oahu seamount crests plunge steeply into 4.8°C midnight waters, where scalloped hammerheads clamp their gills shut to hold warm blood inside like a thermos—then chill sharpest at 290 m on the way back up.',
+    },
+    chapters: [
+      'Seamount School',
+      'The Living Thermos',
+      'Midnight Electro-Sweep',
+      'Ascent Chill & Recharge',
+    ],
+    chapterBoundariesSec: [30, 59, 87],
+    scienceHook:
+      'To hunt squid at 800 m in 4.8°C abyssal water without freezing its blood, a scalloped hammerhead clamps its 5 gill slits shut—turning its body into a living thermos—then chills sharpest at 290 m on the way UP when low oxygen forces its gills back open!',
+    featureFact: {
+      emoji: '🦈',
+      name: 'Scalloped Hammerhead (Sphyrna lewini)',
+      depthLabel: 'Oahu Seamounts, Hawaii • 18 → 800 m • 26.0°C → 4.8°C',
+      desc: 'Fish gills are giant heat-exchangers. By closing its 5 gill slits past 90 m and slowing its heart from 44 to 18 bpm, this ectothermic shark holds ~25°C core muscle warmth through an 800 m hunt, losing ~2.8°C only when gills reopen at ~290 m on ascent.',
+      interaction:
+        'Click the Hero Shark, Scalloped Cephalofoil, 5 Gill Slits, or Jewel Squid—or toggle X-Ray (X) and watch the synchronized Top-Down Dorsal Inset to see both gill banks seal and chill!',
+    },
+  },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
@@ -1010,6 +1047,34 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     depthLabel: 'One-Way Respiratory Valves Behind the Eyes',
     desc: 'When buried flush under golden seafloor sand, the ray cannot suck gritty water through its mouth. Instead, twin dorsal spiracles perched right behind its eyes draw clean overlying Mediterranean water down across five pairs of ventral gill arches.',
     interaction: 'Look just behind the ray’s eyes in Chapter 1 and Chapter 4 to watch the dorsal spiracles pulse cleanly above the sand cloak!',
+  },
+  hammerhead_hero: {
+    emoji: '🦈',
+    name: 'Living Thermal Thermos (Sphyrna lewini)',
+    depthLabel: 'Core 25.4°C vs. 4.8°C Abyss (+20.6°C ΔT)',
+    desc: 'Unlike whales or swordfish, scalloped hammerheads have no blubber or regional heat-exchangers. Instead, sealing their gills halts cold seawater flow across the blood—keeping red swimming muscles warm at 800 m (< 0.1°C/min drift) with zero swim bladder or lungs.',
+    interaction: 'Toggle X-Ray (X) to watch the warm inner core wash stay glowing coral-amber throughout the 800 m plunge, then cool to icy blue at 290 m on the ascent!',
+  },
+  hammerhead_cephalofoil: {
+    emoji: '📡',
+    name: 'Scalloped Cephalofoil & Ampullae (< 1 m)',
+    depthLabel: '~42° Binocular Cone + 5 nV/cm Electro-Pores',
+    desc: 'The wide scalloped T-bar hammer gives ~42° forward binocular overlap and spreads gel-filled Ampullae of Lorenzini pores across a broad wing. Long-range hunting uses bioluminescence and wakes, then a close-range (< 1 m) yaw sweep locks onto the squid’s micro-volt electric field.',
+    interaction: 'Watch the synchronized Top-Down Dorsal Inset in Chapter 3 as the scalloped hammer sweeps side-to-side to lock onto the jewel squid!',
+  },
+  hammerhead_gills: {
+    emoji: '🫧',
+    name: '5 Paired Gill Slits (Breath-Hold Valve)',
+    depthLabel: 'SEALED > 90 m • Reopens at ~290 m Ascent',
+    desc: 'Pumping 5°C water across paper-thin gill lamellae would chill the shark’s blood in minutes. Clamping all 5 gill slits shut seals the thermos—until falling O₂ at ~290 m on the way up forces them open in 11.5°C water, causing the iconic -2.8°C ascent chill!',
+    interaction: 'Watch both left and right 5-gill banks in the Top-Down Dorsal Inset under X-Ray (X): gold-locked in Ch 2–3, then flashing icy cyan at 290 m in Ch 4!',
+  },
+  hammerhead_squid: {
+    emoji: '🦑',
+    name: 'Deep-Sea Jewel Squid (Histioteuthis)',
+    depthLabel: 'Midnight Zone • 780–800 m • 4.8°C',
+    desc: 'In the pitch-black Oahu midnight zone, deep-sea squid pulse faint cyan-violet photophores. Once the hammerhead closes within 1 meter, its cephalofoil electro-pores detect the squid’s ~5 nV/cm muscle bioelectric dipole even in total darkness.',
+    interaction: 'Watch Chapter 3 as the hammerhead tracks the glowing jewel squid, closes inside 1 meter, and sweeps its hammer to strike!',
   },
 };
 
@@ -2659,7 +2724,8 @@ export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
     ep.kind === 'cuttlefish_hypnosis' ||
     ep.kind === 'mantis_shrimp_strike' ||
     ep.kind === 'manta_ricochet' ||
-    ep.kind === 'electric_ray_battery'
+    ep.kind === 'electric_ray_battery' ||
+    ep.kind === 'hammerhead_breath_hold'
   ) {
     return null;
   }
@@ -4851,6 +4917,7 @@ export const EPISODE_STORY_CLOCKS: Partial<Record<RareEpisodeId, EpisodeStoryClo
   mantis_shrimp_strike: { elapsedKnots: [0, 33, 63, 96, 126], storyKnots: [0, 24, 48, 72, 96] },
   manta_ricochet: { elapsedKnots: [0, 31, 62, 95, 129], storyKnots: [0, 24, 48, 72, 96] },
   electric_ray_battery: { elapsedKnots: [0, 32, 66, 100, 132], storyKnots: [0, 24, 48, 72, 96] },
+  hammerhead_breath_hold: { elapsedKnots: [0, 30, 59, 87, 116], storyKnots: [0, 24, 48, 72, 96] },
 };
 
 /** Real duration (s) of a story-clocked episode: the last real knot. */
@@ -5577,6 +5644,20 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'ray_battery_recharge',
     'ray_camouflage_reset',
   ],
+  hammerhead_breath_hold: [
+    'hammerhead_seamount_school',
+    'hammerhead_cephalofoil_lift',
+    'hammerhead_dusk_plunge',
+    'hammerhead_thermocline_dive',
+    'hammerhead_gill_seal',
+    'hammerhead_core_thermos',
+    'hammerhead_squid_biolum',
+    'hammerhead_electro_sweep',
+    'hammerhead_ampullae_lock',
+    'hammerhead_ascent_chill',
+    'hammerhead_290m_gills_open',
+    'hammerhead_surface_recharge',
+  ],
 };
 
 // ============================================================================
@@ -5619,7 +5700,7 @@ export interface GannetImpactEval {
 /**
  * Pure parametric water-entry evaluator shared identically by Beat 2a (1.0x Real-Speed Plunge),
  * Beat 2b (Rewind Scrub), and Beat 2c (0.22x Slow-Mo Replay) so zero frame-recording buffer
- * is needed (per `plans/standards/high-speed-replay-spec.md`).
+ * is needed (per `rules/standards/high-speed-replay-spec.md`).
  *   impactU ∈ [0.00, 0.67]: +4.5 m -> 0.0 m aerial spear rush at 98 km/h
  *   impactU ≈ 0.67:         0.0 m surface breach -> 19.0 g deceleration peak
  *   impactU ∈ [0.67, 1.00]: 0.0 m -> -2.2 m silver bubble-cone spear & bradycardia
@@ -6175,7 +6256,7 @@ export interface CuttlefishStrikeEval {
 /**
  * Pure parametric strike evaluator shared identically by Beat 3a (1.0x Real-Speed Snap),
  * Beat 3b (Rewind Scrub), and Beat 3c (50x Slow-Mo Replay) so zero frame-recording
- * buffer is needed (per `plans/standards/high-speed-replay-spec.md`).
+ * buffer is needed (per `rules/standards/high-speed-replay-spec.md`).
  */
 export function evaluateCuttlefishStrike(strikeU: number): CuttlefishStrikeEval {
   const u = gnClamp(strikeU, 0, 1);
@@ -6748,7 +6829,7 @@ export interface MantisStrikeEval {
 /**
  * Pure parametric strike evaluator shared identically by Beat 3a (1.0× Real-Speed Snap),
  * Beat 3b (Rewind Scrub), and Beat 3c (500× Slow-Mo Replay) so zero frame-recording
- * buffer is needed (per `plans/standards/high-speed-replay-spec.md`).
+ * buffer is needed (per `rules/standards/high-speed-replay-spec.md`).
  *   strikeU ∈ [0.00, 0.30]: sclerite latch pops, Pringle saddle snaps, club reaches 23 m/s -> Hit #1 (1,500 N)
  *   strikeU ∈ [0.30, 0.62]: rebound + boiling vapor cavitation bubble -> Hit #2 (4,700°C flash + 650 N)
  *   strikeU ∈ [0.62, 1.00]: shell shatters open and club tucks smoothly
@@ -8183,6 +8264,358 @@ export function computeElectricRayActorScreenCoords(
   };
 }
 
+// ============================================================================
+// Episode 19: Scalloped Hammerhead — "The Breath-Holding Shark"
+// ============================================================================
+
+export const HAMMERHEAD_DURATION_SEC = 96;
+
+/** Oahu tropical ocean temperature profile: 26.0°C surface -> thermocline (80..280 m) -> 4.8°C at 800 m. */
+export function computeHammerheadWaterTempC(depthM: number): number {
+  const d = Math.max(0, Math.min(850, depthM));
+  if (d <= 55) return 26.0;
+  if (d <= 290) {
+    const u = smoothstep01((d - 55) / (290 - 55));
+    return lerpNum(26.0, 11.5, u);
+  }
+  const u = smoothstep01((d - 290) / (800 - 290));
+  return lerpNum(11.5, 4.8, u);
+}
+
+export interface HammerheadKinematics {
+  chapter: 0 | 1 | 2 | 3;
+  sharkX: number;
+  sharkY: number;
+  pitchRad: number;
+  depthM: number;
+  waterTempC: number;
+  coreTempC: number;
+  gillOpenAmount: number;
+  chillDip: number;
+  oxygenPct: number;
+  bpm: number;
+  yawSweepRad: number;
+  electroSweepAmp: number;
+  squidX: number;
+  squidY: number;
+  squidDistM: number;
+  squidBiolum: number;
+  squidCaptured: number;
+  schoolAlpha: number;
+  thermoclineAlpha: number;
+  phaseLabel: string;
+}
+
+/**
+ * Pure C0-continuous storyboard evaluator for Episode 19 (`storyT ∈ [0, 96]`).
+ * Drives both the side-profile main stage and the synchronized Top-Down Dorsal Inset 1:1.
+ */
+export function evaluateHammerheadState(storyT: number): HammerheadKinematics {
+  const t = Math.max(0, Math.min(HAMMERHEAD_DURATION_SEC, storyT));
+  const chapter: 0 | 1 | 2 | 3 = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+
+  // Depth profile: 18 -> 45 m (Ch1) -> 800 m (Ch2) -> 780 m (Ch3) -> 290 m (t=82) -> 25 m (Ch4)
+  let depthM = 18;
+  if (t < 24) {
+    depthM = lerpNum(18, 45, smoothstep01(t / 24));
+  } else if (t < 48) {
+    depthM = lerpNum(45, 800, smoothstep01((t - 24) / 24));
+  } else if (t < 72) {
+    depthM = lerpNum(800, 780, smoothstep01((t - 48) / 24));
+  } else if (t < 82) {
+    depthM = lerpNum(780, 290, smoothstep01((t - 72) / 10));
+  } else {
+    depthM = lerpNum(290, 25, smoothstep01((t - 82) / 14));
+  }
+
+  const waterTempC = computeHammerheadWaterTempC(depthM);
+
+  // Gills open in Ch1 (1.0), clamp shut across 65..110 m in Ch2 (0.0), stay sealed in Ch3,
+  // and reopen at ~290 m (t ≈ 80..83.5) on ascent!
+  const sealDown = 1 - smoothstep01((t - 26) / 3.5);
+  const openUp = smoothstep01((t - 80) / 3.0);
+  const gillOpenAmount = t < 50 ? sealDown : openUp;
+
+  // Chill dip peaks right after gills open in 11.5°C water at ~290 m (t ≈ 82..86)
+  const chillRise = smoothstep01((t - 80.5) / 2.5);
+  const chillFade = 1 - smoothstep01((t - 86.5) / 5.5);
+  const chillDip = Math.max(0, Math.min(1, chillRise * chillFade));
+
+  // Core muscle temperature: holds ~25.3°C at 800 m (+20.5°C ΔT), drops -2.9°C at 290 m ascent, then warms to 25.4°C
+  let coreTempC = 26.2;
+  if (t < 24) {
+    coreTempC = 26.2;
+  } else if (t < 48) {
+    coreTempC = lerpNum(26.2, 25.3, smoothstep01((t - 24) / 24));
+  } else if (t < 72) {
+    coreTempC = lerpNum(25.3, 24.7, smoothstep01((t - 48) / 24));
+  } else if (t < 84) {
+    coreTempC = lerpNum(24.7, 21.8, smoothstep01((t - 79) / 5));
+  } else {
+    coreTempC = lerpNum(21.8, 25.4, smoothstep01((t - 84) / 11));
+  }
+
+  // Oxygen reserve & heart rate (bradycardia 44 -> 18 bpm during deep breath-hold)
+  let oxygenPct = 100;
+  let bpm = 44;
+  if (t < 24) {
+    oxygenPct = 100;
+    bpm = 44;
+  } else if (t < 48) {
+    const u = smoothstep01((t - 24) / 24);
+    oxygenPct = lerpNum(100, 58, u);
+    bpm = Math.round(lerpNum(44, 18, smoothstep01((t - 25) / 8)));
+  } else if (t < 72) {
+    const u = smoothstep01((t - 48) / 24);
+    oxygenPct = lerpNum(58, 26, u);
+    bpm = Math.round(lerpNum(18, 22, u));
+  } else if (t < 82) {
+    const u = smoothstep01((t - 72) / 10);
+    oxygenPct = lerpNum(26, 22, u);
+    bpm = Math.round(lerpNum(22, 34, smoothstep01((t - 78) / 4)));
+  } else {
+    const u = smoothstep01((t - 82) / 14);
+    oxygenPct = lerpNum(22, 100, u);
+    bpm = Math.round(lerpNum(34, 44, u));
+  }
+
+  // Shark screen-normalized position & pitch (C0 smooth)
+  let sharkX = 0.42;
+  let sharkY = 0.44;
+  let pitchRad = 0.03;
+  if (t < 24) {
+    const u = smoothstep01((t - 16) / 8);
+    sharkX = lerpNum(0.42, 0.44, u);
+    sharkY = lerpNum(0.44, 0.47, u);
+    pitchRad = lerpNum(0.03, 0.42, u);
+  } else if (t < 48) {
+    const uIn = smoothstep01((t - 24) / 5);
+    const uOut = smoothstep01((t - 42) / 6);
+    sharkX = lerpNum(0.44, 0.39, smoothstep01((t - 24) / 24));
+    sharkY = lerpNum(0.47, 0.54, smoothstep01((t - 24) / 14)) * (1 - uOut) + 0.50 * uOut;
+    pitchRad = lerpNum(0.42, 0.62, uIn) * (1 - uOut) + 0.06 * uOut;
+  } else if (t < 72) {
+    const u = smoothstep01((t - 48) / 24);
+    const uAsc = smoothstep01((t - 69) / 3);
+    const lungeEnv =
+      smoothstep01((t - 65.5) / 1.2) * (1 - smoothstep01((t - 68.5) / 2.2));
+    sharkX = lerpNum(0.39, 0.44, u) + 0.055 * lungeEnv;
+    sharkY = lerpNum(0.50, 0.49, u);
+    pitchRad = lerpNum(0.06, 0.02, u) * (1 - uAsc) + -0.52 * uAsc;
+  } else {
+    const uLevel = smoothstep01((t - 88) / 7);
+    const uClimb = smoothstep01((t - 72) / 10);
+    sharkX = lerpNum(0.44, 0.42, smoothstep01((t - 72) / 24));
+    sharkY = lerpNum(0.49, 0.40, uClimb) * (1 - uLevel) + 0.43 * uLevel;
+    pitchRad = lerpNum(-0.52, -0.58, smoothstep01((t - 72) / 4)) * (1 - uLevel) + -0.04 * uLevel;
+  }
+
+  // Ch 3 Jewel Squid & <1 m close-range electro-sweep (C0-continuous across t=48 and t=72)
+  const squidApproach = smoothstep01((t - 49) / 10);
+  const squidDistM =
+    t < 48
+      ? 6.0
+      : t < 70
+        ? lerpNum(6.0, 0.35, squidApproach)
+        : lerpNum(0.35, 6.0, smoothstep01((t - 70) / 4));
+  const electroEnvelope =
+    smoothstep01((t - 54) / 3) * (1 - smoothstep01((t - 68) / 3));
+  const electroSweepAmp = Math.max(0, Math.min(1, electroEnvelope));
+  const yawSweepRad = Math.sin(t * 4.2) * 0.28 * electroSweepAmp;
+
+  const squidX = lerpNum(0.78, 0.61, squidApproach);
+  const squidY = 0.50;
+  const squidBiolum =
+    smoothstep01((t - 47) / 3) * (1 - smoothstep01((t - 68.8) / 1.6));
+  const squidCaptured = smoothstep01((t - 66.0) / 2.2) * (1 - smoothstep01((t - 73) / 2));
+
+  const schoolAlpha = 1 - smoothstep01((t - 20) / 4);
+  const thermoclineAlpha =
+    smoothstep01((depthM - 70) / 40) * (1 - smoothstep01((depthM - 240) / 70));
+
+  const phaseLabel =
+    chapter === 0
+      ? 'Ch 1 · Seamount School (26.0°C)'
+      : chapter === 1
+        ? 'Ch 2 · Living Thermos (Gills Sealed)'
+        : chapter === 2
+          ? 'Ch 3 · Midnight Electro-Sweep (<1 m)'
+          : gillOpenAmount < 0.35
+            ? 'Ch 4 · Deep Ascent (Gills Sealed)'
+            : chillDip > 0.25 || waterTempC < 18.0
+              ? 'Ch 4 · 290 m Ascent Chill (-2.8°C!)'
+              : 'Ch 4 · Surface Warm Recharge';
+
+  return {
+    chapter,
+    sharkX,
+    sharkY,
+    pitchRad,
+    depthM,
+    waterTempC,
+    coreTempC,
+    gillOpenAmount,
+    chillDip,
+    oxygenPct,
+    bpm,
+    yawSweepRad,
+    electroSweepAmp,
+    squidX,
+    squidY,
+    squidDistM,
+    squidBiolum,
+    squidCaptured,
+    schoolAlpha,
+    thermoclineAlpha,
+    phaseLabel,
+  };
+}
+
+export function createHammerheadBreathHoldState(
+  anchorX: number,
+  sceneWidthPx = 1280,
+  sceneHeightPx = 800
+): HammerheadBreathHoldState {
+  const k = evaluateHammerheadState(0);
+  return {
+    kind: 'hammerhead_breath_hold',
+    elapsed: 0,
+    duration: storyClockDuration('hammerhead_breath_hold', HAMMERHEAD_DURATION_SEC),
+    chapter: 0,
+    completed: false,
+    anchorX,
+    lastChapterAnnounced: -1,
+    sceneWidthPx: Math.max(320, sceneWidthPx),
+    sceneHeightPx: Math.max(320, sceneHeightPx),
+    sharkX: k.sharkX,
+    sharkY: k.sharkY,
+    pitchRad: k.pitchRad,
+    depthM: k.depthM,
+    pressureAtm: 1 + k.depthM / 10,
+    waterTempC: k.waterTempC,
+    localTempC: k.waterTempC,
+    coreTempC: k.coreTempC,
+    gillOpenAmount: k.gillOpenAmount,
+    chillDip: k.chillDip,
+    oxygenPct: k.oxygenPct,
+    bpm: k.bpm,
+    heartPhase: 0,
+    yawSweepRad: k.yawSweepRad,
+    electroSweepAmp: k.electroSweepAmp,
+    squidX: k.squidX,
+    squidY: k.squidY,
+    squidDistM: k.squidDistM,
+    squidBiolum: k.squidBiolum,
+    squidCaptured: k.squidCaptured,
+    schoolAlpha: k.schoolAlpha,
+    thermoclineAlpha: k.thermoclineAlpha,
+    gillSealTriggered: false,
+    electroLockTriggered: false,
+    ascentChillTriggered: false,
+    phaseLabel: k.phaseLabel,
+  };
+}
+
+export interface HammerheadStepResult {
+  chapterChanged: boolean;
+  gillSealFired: boolean;
+  electroLockFired: boolean;
+  ascentChillFired: boolean;
+}
+
+export function stepHammerheadBreathHoldEpisode(
+  ep: HammerheadBreathHoldState,
+  dt: number
+): HammerheadStepResult {
+  const prevChapter = ep.chapter;
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + Math.max(0, dt));
+  const storyT = getEpisodeStoryTime(ep);
+  const k = evaluateHammerheadState(storyT);
+
+  ep.chapter = k.chapter;
+  ep.sharkX = k.sharkX;
+  ep.sharkY = k.sharkY;
+  ep.pitchRad = k.pitchRad;
+  ep.depthM = k.depthM;
+  ep.pressureAtm = 1 + k.depthM / 10;
+  ep.waterTempC = k.waterTempC;
+  ep.localTempC = k.waterTempC;
+  ep.coreTempC = k.coreTempC;
+  ep.gillOpenAmount = k.gillOpenAmount;
+  ep.chillDip = k.chillDip;
+  ep.oxygenPct = k.oxygenPct;
+  ep.bpm = k.bpm;
+  ep.heartPhase += Math.max(0, dt) * (ep.bpm / 60) * Math.PI * 2;
+  ep.yawSweepRad = k.yawSweepRad;
+  ep.electroSweepAmp = k.electroSweepAmp;
+  ep.squidX = k.squidX;
+  ep.squidY = k.squidY;
+  ep.squidDistM = k.squidDistM;
+  ep.squidBiolum = k.squidBiolum;
+  ep.squidCaptured = k.squidCaptured;
+  ep.schoolAlpha = k.schoolAlpha;
+  ep.thermoclineAlpha = k.thermoclineAlpha;
+  ep.phaseLabel = k.phaseLabel;
+  ep.completed = ep.elapsed >= ep.duration;
+
+  let gillSealFired = false;
+  if (!ep.gillSealTriggered && storyT >= 27.5) {
+    ep.gillSealTriggered = true;
+    gillSealFired = true;
+  }
+  let electroLockFired = false;
+  if (!ep.electroLockTriggered && storyT >= 56.0) {
+    ep.electroLockTriggered = true;
+    electroLockFired = true;
+  }
+  let ascentChillFired = false;
+  if (!ep.ascentChillTriggered && storyT >= 81.5) {
+    ep.ascentChillTriggered = true;
+    ascentChillFired = true;
+  }
+
+  return {
+    chapterChanged: ep.chapter !== prevChapter,
+    gillSealFired,
+    electroLockFired,
+    ascentChillFired,
+  };
+}
+
+export interface HammerheadActorScreenCoords {
+  L: number;
+  sharkX: number;
+  sharkY: number;
+  cephalofoilX: number;
+  cephalofoilY: number;
+  gillX: number;
+  gillY: number;
+  squidX: number;
+  squidY: number;
+}
+
+export function computeHammerheadActorScreenCoords(
+  ep: Pick<HammerheadBreathHoldState, 'sharkX' | 'sharkY' | 'pitchRad' | 'squidX' | 'squidY'>,
+  w: number,
+  h: number
+): HammerheadActorScreenCoords {
+  const safeW = Math.max(320, w);
+  const safeH = Math.max(320, h);
+  const stageW = Math.max(220, safeW - 168);
+  const L = Math.min(340, stageW * 0.40, safeH * 0.48);
+  const sharkX = stageW * ep.sharkX + 18;
+  const sharkY = safeH * ep.sharkY;
+  const cos = Math.cos(ep.pitchRad);
+  const sin = Math.sin(ep.pitchRad);
+  const cephalofoilX = sharkX + 0.42 * L * cos;
+  const cephalofoilY = sharkY + 0.42 * L * sin;
+  const gillX = sharkX + 0.16 * L * cos;
+  const gillY = sharkY + 0.16 * L * sin;
+  const squidX = stageW * ep.squidX + 18;
+  const squidY = safeH * ep.squidY;
+  return { L, sharkX, sharkY, cephalofoilX, cephalofoilY, gillX, gillY, squidX, squidY };
+}
+
 /**
  * Pure single-source-of-truth world coordinate resolver for all 60 Rare Ocean Episode
  * spotlight features across Brinicle, Hydrothermal, Whale Fall, DVM, and Bubble-Net.
@@ -8824,6 +9257,36 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'hammerhead_breath_hold') {
+    const w = Math.max(320, ep.sceneWidthPx);
+    const h = Math.max(320, ep.sceneHeightPx);
+    const ppm = Math.max(1, state.pxPerMeter);
+    const layout = computeHammerheadActorScreenCoords(ep, w, h);
+    const screenToWorld = (sx: number, sy: number) => ({
+      x: ep.anchorX + (sx - w * 0.5),
+      depth: state.cameraDepth + (sy - h * 0.44) / ppm,
+      visible: true,
+    });
+    switch (featureKey) {
+      case 'hammerhead_seamount_school':
+      case 'hammerhead_dusk_plunge':
+      case 'hammerhead_thermocline_dive':
+      case 'hammerhead_core_thermos':
+      case 'hammerhead_surface_recharge':
+        return screenToWorld(layout.sharkX, layout.sharkY);
+      case 'hammerhead_cephalofoil_lift':
+      case 'hammerhead_electro_sweep':
+      case 'hammerhead_ampullae_lock':
+        return screenToWorld(layout.cephalofoilX, layout.cephalofoilY);
+      case 'hammerhead_gill_seal':
+      case 'hammerhead_ascent_chill':
+      case 'hammerhead_290m_gills_open':
+        return screenToWorld(layout.gillX, layout.gillY);
+      case 'hammerhead_squid_biolum':
+        return screenToWorld(layout.squidX, layout.squidY);
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -8892,6 +9355,9 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'electric_ray_battery':
       depthM = Math.max(0, Math.round(ep.depthM * 10) / 10);
       break;
+    case 'hammerhead_breath_hold':
+      depthM = Math.max(0, Math.round(ep.depthM));
+      break;
   }
 
   const pressureAtm =
@@ -8907,7 +9373,8 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
           ep.kind === 'barreleye_thief' ||
           ep.kind === 'thresher_whip' ||
           ep.kind === 'blue_whale_gulp' ||
-          ep.kind === 'swordfish_bullet_time'
+          ep.kind === 'swordfish_bullet_time' ||
+          ep.kind === 'hammerhead_breath_hold'
         ? Math.max(1, Math.round(ep.pressureAtm))
       : Math.max(1, Math.round(1 + depthM / 10));
 

@@ -86,6 +86,10 @@ export type NarrationCueId =
   | 'electric_ray_battery_ch1'
   | 'electric_ray_battery_ch2'
   | 'electric_ray_battery_ch3'
+  | 'hammerhead_breath_hold_ch0'
+  | 'hammerhead_breath_hold_ch1'
+  | 'hammerhead_breath_hold_ch2'
+  | 'hammerhead_breath_hold_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -180,7 +184,11 @@ export type EpisodeFeatureId =
   | 'electric_ray_organs'
   | 'electric_ray_lorenzini'
   | 'electric_ray_dipole'
-  | 'electric_ray_spiracles';
+  | 'electric_ray_spiracles'
+  | 'hammerhead_hero'
+  | 'hammerhead_cephalofoil'
+  | 'hammerhead_gills'
+  | 'hammerhead_squid';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -205,7 +213,8 @@ export type RareEpisodeId =
   | 'cuttlefish_hypnosis'
   | 'mantis_shrimp_strike'
   | 'manta_ricochet'
-  | 'electric_ray_battery';
+  | 'electric_ray_battery'
+  | 'hammerhead_breath_hold';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1575,6 +1584,58 @@ export interface ElectricRayBatteryState {
   phaseLabel: string;
 }
 
+export interface HammerheadBreathHoldState {
+  kind: 'hammerhead_breath_hold';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Hero Scalloped Hammerhead normalized stage position (0..1) and body pitch (rad). */
+  sharkX: number;
+  sharkY: number;
+  pitchRad: number;
+  /** Live depth (m; 18..800 m) and hydrostatic pressure (atm; 2.8..81 atm). */
+  depthM: number;
+  pressureAtm: number;
+  /** Ambient water temperature (°C; 26.0°C surface -> 4.8°C at 800 m). */
+  waterTempC: number;
+  localTempC: number;
+  /** Core swimming-muscle temperature (°C; ~26.2°C -> 24.7°C at 800 m -> 21.8°C chill dip at 290 m -> 25.4°C). */
+  coreTempC: number;
+  /** 0..1 gill slit opening (1 = open, 0 = clamped shut). */
+  gillOpenAmount: number;
+  /** 0..1 intensity of the 290 m ascent-chill cold-water flush. */
+  chillDip: number;
+  /** Oxygen reserve (%; 100% -> 22% -> 100%). */
+  oxygenPct: number;
+  /** Elasmobranch heart rate (bpm; 44 bpm surface -> 18 bpm breath-hold -> 38 bpm ascent). */
+  bpm: number;
+  /** Accumulated continuous heart-beat phase (rad) for jitter-free systolic pulse rendering. */
+  heartPhase: number;
+  /** Lateral cephalofoil yaw sweep angle (rad) & electro-sweep envelope (0..1). */
+  yawSweepRad: number;
+  electroSweepAmp: number;
+  /** Deep-sea jewel squid normalized stage position, distance (m), and capture/bioluminescence state. */
+  squidX: number;
+  squidY: number;
+  squidDistM: number;
+  squidBiolum: number;
+  squidCaptured: number;
+  /** 0..1 background Oahu seamount school visibility (Ch 1). */
+  schoolAlpha: number;
+  /** 0..1 thermocline shimmer visibility (Ch 2 / Ch 4). */
+  thermoclineAlpha: number;
+  /** One-shot audio trigger flags. */
+  gillSealTriggered: boolean;
+  electroLockTriggered: boolean;
+  ascentChillTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1592,7 +1653,8 @@ export type EpisodeState =
   | CuttlefishHypnosisState
   | MantisShrimpStrikeState
   | MantaRicochetState
-  | ElectricRayBatteryState;
+  | ElectricRayBatteryState
+  | HammerheadBreathHoldState;
 
 export interface SonarWave {
   x: number;
@@ -1853,7 +1915,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'ray_200v_dipole'
   | 'ray_whole_swallow'
   | 'ray_battery_recharge'
-  | 'ray_camouflage_reset';
+  | 'ray_camouflage_reset'
+  // 19. Scalloped Hammerhead — The Breath-Holding Shark (12)
+  | 'hammerhead_seamount_school'
+  | 'hammerhead_cephalofoil_lift'
+  | 'hammerhead_dusk_plunge'
+  | 'hammerhead_thermocline_dive'
+  | 'hammerhead_gill_seal'
+  | 'hammerhead_core_thermos'
+  | 'hammerhead_squid_biolum'
+  | 'hammerhead_electro_sweep'
+  | 'hammerhead_ampullae_lock'
+  | 'hammerhead_ascent_chill'
+  | 'hammerhead_290m_gills_open'
+  | 'hammerhead_surface_recharge';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

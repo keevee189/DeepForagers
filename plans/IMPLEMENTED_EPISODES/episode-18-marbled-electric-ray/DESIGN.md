@@ -4,7 +4,7 @@
 > **Status:** `Implemented`  
 > **Interactive Visual Storyboard:** [preview.html](./preview.html)  
 > **Category:** Rare Ocean Episode (Euro-African Atlantic / Mediterranean Bioelectricity)  
-> **Standards Enforced:** [x-ray-spec.md](../../standards/x-ray-spec.md) · [canvas-callouts-spec.md](../../standards/canvas-callouts-spec.md) · [episode-pacing-and-continuity-spec.md](../../standards/episode-pacing-and-continuity-spec.md) · [high-speed-replay-spec.md](../../standards/high-speed-replay-spec.md)
+> **Standards Enforced:** [x-ray-spec.md](../../../rules/standards/x-ray-spec.md) · [canvas-callouts-spec.md](../../../rules/standards/canvas-callouts-spec.md) · [episode-pacing-and-continuity-spec.md](../../../rules/standards/episode-pacing-and-continuity-spec.md) · [high-speed-replay-spec.md](../../../rules/standards/high-speed-replay-spec.md)
 
 ---
 

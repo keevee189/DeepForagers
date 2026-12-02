@@ -66,7 +66,7 @@
 
 ## 3. Visual System, Atmosphere & Cartilaginous Radiographic X-Ray (`X`)
 
-Follows [plans/standards/x-ray-spec.md](../../standards/x-ray-spec.md) and [plans/standards/canvas-callouts-spec.md](../../standards/canvas-callouts-spec.md):
+Follows [rules/standards/x-ray-spec.md](../../../rules/standards/x-ray-spec.md) and [rules/standards/canvas-callouts-spec.md](../../../rules/standards/canvas-callouts-spec.md):
 
 | Element | Color / Shader Style | Visual Purpose |
 | :--- | :--- | :--- |
@@ -80,7 +80,7 @@ Follows [plans/standards/x-ray-spec.md](../../standards/x-ray-spec.md) and [plan
 
 ## 4. 4-Chapter Story Arc, Pacing & Continuity
 
-Follows [plans/standards/episode-pacing-and-continuity-spec.md](../../standards/episode-pacing-and-continuity-spec.md):
+Follows [rules/standards/episode-pacing-and-continuity-spec.md](../../../rules/standards/episode-pacing-and-continuity-spec.md):
 
 - **Storyboard Clock (`96 s`) & `EPISODE_STORY_CLOCKS` (`129 s`)**: All choreography is defined deterministically on `storyT ∈ [0, 96]` (`[0, 24, 48, 72, 96]`). Production integration maps elapsed seconds via `EPISODE_STORY_CLOCKS.manta_ricochet = { elapsedKnots: [0, 31, 62, 95, 129], storyKnots: [0, 24, 48, 72, 96] }` so every chapter has `31–34 s` of real runtime (`≥ 4.0 s` narration headroom above the studio WAVs).
 - **Continuous Living Motion (`state.time`)**: Sunbeams, tidal plankton drift, coral-reef ambient shimmer, gentle wingbeat phase, gill-lobe micro-vortex spin, and heart pulse run on `state.time`, so chapter boundary holds never freeze the bay.

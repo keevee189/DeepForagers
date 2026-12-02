@@ -224,7 +224,9 @@ import {
   computeFloeTiltAndFracture,
   computeFreezingPointDepressionC,
   computeHaloclineWaveOffsetPx,
+  computeHammerheadActorScreenCoords,
   computeIsolumeDepth,
+  evaluateHammerheadState,
   computeVentThermalProfile,
   computeWaterBoilingPoint,
   computeEngulfedWaterTonnes,
@@ -4000,7 +4002,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 204);
+    assert.equal(totalKeys, 216);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -4021,6 +4023,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'cuttlefish_hypnosis',
       'mantis_shrimp_strike',
       'electric_ray_battery',
+      'hammerhead_breath_hold',
     ];
 
     for (const epId of episodeIds) {
@@ -5113,7 +5116,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 17);
+    assert.equal(episodeEntries.length, 18);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5359,7 +5362,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 22);
+    assert.equal(allPins.length, 23);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5369,8 +5372,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      8,
-      'World view should have 8 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray)'
+      9,
+      'World view should have 9 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
@@ -5848,7 +5851,7 @@ describe('Idea 11: Rare Episode Chapter Jumper', () => {
   });
 });
 
-describe('Radiographic X-Ray Organ Pill Layout (plans/standards/x-ray-spec.md)', () => {
+describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)', () => {
   it('clamps pills clear of top bar, bottom dock, and right-side thermometer/temperature panels', () => {
     const placed = layoutXrayOrganPills(
       [
@@ -6456,6 +6459,85 @@ describe('Episode 18 — Marbled Electric Ray ("The 200-Volt Living Battery")', 
           }
         }
       }
+    }
+  });
+});
+
+describe('Episode 19: Scalloped Hammerhead — The Breath-Holding Shark', () => {
+  it('registers catalog metadata, 4 sub-feature facts, and 12 chapter spotlights', () => {
+    const meta = EPISODE_CATALOG.hammerhead_breath_hold;
+    assert.equal(meta.id, 'hammerhead_breath_hold');
+    assert.equal(meta.chapters.length, 4);
+    assert.deepEqual(meta.chapterBoundariesSec, [30, 59, 87]);
+    assert.ok(getEpisodeFeatureFact('hammerhead_breath_hold', 'hammerhead_hero').desc.includes('thermos') || getEpisodeFeatureFact('hammerhead_breath_hold', 'hammerhead_hero').desc.includes('gills'));
+    assert.ok(getEpisodeFeatureFact('hammerhead_breath_hold', 'hammerhead_cephalofoil').desc.includes('42°'));
+    assert.ok(getEpisodeFeatureFact('hammerhead_breath_hold', 'hammerhead_gills').desc.includes('290 m'));
+    assert.ok(getEpisodeFeatureFact('hammerhead_breath_hold', 'hammerhead_squid').desc.includes('1 meter'));
+    assert.equal(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.hammerhead_breath_hold.length, 12);
+  });
+
+  it('maintains C0 continuity across all chapter boundaries and models the 290 m ascent chill', () => {
+    for (const seam of [24, 48, 72]) {
+      const a = evaluateHammerheadState(seam - 0.02);
+      const b = evaluateHammerheadState(seam + 0.02);
+      assert.ok(Math.abs(a.depthM - b.depthM) < 3.5, `depthM C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.sharkX - b.sharkX) < 0.01, `sharkX C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.sharkY - b.sharkY) < 0.01, `sharkY C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.pitchRad - b.pitchRad) < 0.03, `pitchRad C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.coreTempC - b.coreTempC) < 0.05, `coreTempC C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.gillOpenAmount - b.gillOpenAmount) < 0.03, `gillOpenAmount C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.squidX - b.squidX) < 0.01, `squidX C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.squidDistM - b.squidDistM) < 0.15, `squidDistM C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.oxygenPct - b.oxygenPct) < 0.5, `oxygenPct C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.bpm - b.bpm) <= 1, `bpm C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.chillDip - b.chillDip) < 0.02, `chillDip C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.squidBiolum - b.squidBiolum) < 0.03, `squidBiolum C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.electroSweepAmp - b.electroSweepAmp) < 0.03, `electroSweepAmp C0 at seam ${seam}`);
+    }
+
+    const abyss = evaluateHammerheadState(54);
+    assert.ok(abyss.depthM > 750, `reaches ~800 m midnight zone (${abyss.depthM})`);
+    assert.ok(abyss.waterTempC < 5.5, `abyss water is ~4.8°C (${abyss.waterTempC})`);
+    assert.ok(abyss.gillOpenAmount < 0.05, 'gills clamped shut at 800 m');
+    assert.ok(abyss.coreTempC > 24.5, `core stays warm >24.5°C at 800 m (${abyss.coreTempC})`);
+
+    const ch4Sealed = evaluateHammerheadState(76);
+    assert.ok(ch4Sealed.phaseLabel.includes('Sealed'), `Ch 4 deep ascent should show sealed gills (${ch4Sealed.phaseLabel})`);
+
+    const chill = evaluateHammerheadState(84);
+    assert.ok(chill.gillOpenAmount > 0.8, 'gills forced open on ascent around 290 m');
+    assert.ok(chill.coreTempC <= 22.0, `core drops sharply on ascent (${chill.coreTempC})`);
+    assert.ok(abyss.coreTempC - chill.coreTempC > 2.5, 'drops >2.5°C on the way UP');
+    assert.ok(chill.phaseLabel.includes('Ascent Chill'), `Ch 4 at 290 m should show Ascent Chill (${chill.phaseLabel})`);
+
+    const surface = evaluateHammerheadState(95);
+    assert.ok(surface.phaseLabel.includes('Warm Recharge'), `Ch 4 near surface should show Warm Recharge (${surface.phaseLabel})`);
+  });
+
+  it('resolves all 12 spotlight world coordinates and keeps X-Ray pills clear of rightMargin=314', () => {
+    const simState = createEpisodeTripState('hammerhead_breath_hold', 'seal', { viewportWidth: 1280 });
+    for (const key of EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.hammerhead_breath_hold) {
+      const pos = resolveEpisodeFeatureWorldPos(simState, 'hammerhead_breath_hold', key);
+      assert.equal(pos.visible, true, `spotlight ${key} should be visible`);
+    }
+
+    const ep = simState.episode!;
+    assert.equal(ep.kind, 'hammerhead_breath_hold');
+    const layout = computeHammerheadActorScreenCoords(ep, 1280, 800);
+    const pills = layoutXrayOrganPills(
+      [
+        { organ: { x: layout.gillX, y: layout.gillY }, slot: { x: layout.gillX - 32, y: layout.gillY - 68 }, bw: 132, text: 'Gills: SEALED • Thermos', color: '#ffd166' },
+        { organ: { x: layout.sharkX, y: layout.sharkY }, slot: { x: layout.sharkX + 22, y: layout.sharkY + 68 }, bw: 144, text: '♥ 18 bpm • Core 25.4°C', color: '#ff3b5c' },
+        { organ: { x: layout.sharkX - 20, y: layout.sharkY + 10 }, slot: { x: layout.sharkX - 72, y: layout.sharkY + 62 }, bw: 130, text: 'Oily Liver (No Lungs)', color: '#facc15' },
+        { organ: { x: layout.cephalofoilX, y: layout.cephalofoilY }, slot: { x: layout.cephalofoilX + 56, y: layout.cephalofoilY - 54 }, bw: 128, text: 'Electro-Pores (<1 m)', color: '#38e8ff' },
+      ],
+      1280,
+      800,
+      { rightMargin: 314 }
+    );
+    for (const p of pills) {
+      assert.ok(p.ly >= 92 && p.ly <= 800 - 134, `pill ${p.text} inside vertical safe zone`);
+      assert.ok(p.lx + p.bw / 2 <= 1280 - 314 + 1, `pill ${p.text} clears rightMargin=314`);
     }
   });
 });

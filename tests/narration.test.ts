@@ -32,7 +32,7 @@ function wavDurationSec(file: string): number {
 const KNOWN_NARRATION_OVERRUNS: ReadonlySet<string> = new Set<string>([]);
 
 /**
- * Universal minimum headroom (s) enforced on EVERY chapter of EVERY episode (plans/standards/episode-pacing-and-continuity-spec.md).
+ * Universal minimum headroom (s) enforced on EVERY chapter of EVERY episode (rules/standards/episode-pacing-and-continuity-spec.md).
  * Absorbs audio fetch/decode startup latency so animations never stall waiting for voiceover at 1× speed.
  */
 const UNIVERSAL_MIN_HEADROOM_SEC = 1.5;
@@ -44,6 +44,7 @@ const STRICT_HEADROOM_SEC: Partial<Record<RareEpisodeId, number>> = {
   mantis_shrimp_strike: 3.0,
   manta_ricochet: 3.0,
   electric_ray_battery: 3.0,
+  hammerhead_breath_hold: 3.0,
 };
 
 describe('Episode narration fits its chapter', () => {

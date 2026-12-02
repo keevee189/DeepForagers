@@ -60,6 +60,7 @@ import {
   createMantisShrimpState,
   createMantaRicochetState,
   createElectricRayBatteryState,
+  createHammerheadBreathHoldState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -78,6 +79,7 @@ import {
   stepMantisShrimpEpisode,
   stepMantaRicochetEpisode,
   stepElectricRayBatteryEpisode,
+  stepHammerheadBreathHoldEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -235,7 +237,10 @@ export type SimSoundId =
   | 'electric_ray_real_shock'
   | 'electric_ray_rewind'
   | 'electric_ray_slowmo_volley'
-  | 'electric_ray_sand_settle';
+  | 'electric_ray_sand_settle'
+  | 'hammerhead_gill_seal'
+  | 'hammerhead_electro_lock'
+  | 'hammerhead_ascent_chill';
 
 export type SimEvent =
   | {
@@ -1067,6 +1072,23 @@ export function createEpisodeTripState(
         bpm: 36,
       });
       break;
+    case 'hammerhead_breath_hold':
+      seafloorDepth = null;
+      targetDepth = 18;
+      episode = createHammerheadBreathHoldState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [18, 800];
+      cameraDepth = 18;
+      sonarLabel = 'Oahu Seamount • 26.0°C';
+      hero = makeHero({
+        x: -360,
+        depth: 18,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.5,
+        lungVolume: 0.95,
+        oxygen: 100,
+        bpm: 44,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1637,6 +1659,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'electric_ray_battery', chapter: 3, minElapsedSec: 74.5, featureKey: 'ray_whole_swallow', badgeText: 'Whole-Prey Mullet Capture', accent: '#4ade80', radiusPx: 78 },
   { episode: 'electric_ray_battery', chapter: 3, minElapsedSec: 81.5, featureKey: 'ray_battery_recharge', badgeText: 'Ion Pumps Recharging to 100%', xrayOffBadgeText: 'Recharge • Press X', accent: '#fde047', radiusPx: 82 },
   { episode: 'electric_ray_battery', chapter: 3, minElapsedSec: 88.5, featureKey: 'ray_camouflage_reset', badgeText: 'Sand Cloak Restored', accent: '#d4b483', radiusPx: 86 },
+  // 19. Scalloped Hammerhead — The Breath-Holding Shark (12)
+  { episode: 'hammerhead_breath_hold', chapter: 0, minElapsedSec: 1.5, featureKey: 'hammerhead_seamount_school', badgeText: 'Oahu Seamount • 26.0°C', accent: '#38e8ff', radiusPx: 98 },
+  { episode: 'hammerhead_breath_hold', chapter: 0, minElapsedSec: 9.0, featureKey: 'hammerhead_cephalofoil_lift', badgeText: 'Scalloped Cephalofoil Lift', accent: '#7dd3fc', radiusPx: 76 },
+  { episode: 'hammerhead_breath_hold', chapter: 0, minElapsedSec: 17.5, featureKey: 'hammerhead_dusk_plunge', badgeText: 'Dusk Drop-Off Plunge', accent: '#ffd166', radiusPx: 82 },
+  { episode: 'hammerhead_breath_hold', chapter: 1, minElapsedSec: 27.5, featureKey: 'hammerhead_thermocline_dive', badgeText: 'Tropical Thermocline • 26 → 5°C', accent: '#38bdf8', radiusPx: 92 },
+  { episode: 'hammerhead_breath_hold', chapter: 1, minElapsedSec: 34.5, featureKey: 'hammerhead_gill_seal', badgeText: '5 Gill Slits Clamped Shut!', xrayOffBadgeText: 'Gills Sealed • Press X', accent: '#ffd166', radiusPx: 78 },
+  { episode: 'hammerhead_breath_hold', chapter: 1, minElapsedSec: 42.5, featureKey: 'hammerhead_core_thermos', badgeText: 'Core 25.3°C (+20.5°C ΔT!)', xrayOffBadgeText: 'Living Thermos • Press X', accent: '#fb7185', radiusPx: 88 },
+  { episode: 'hammerhead_breath_hold', chapter: 2, minElapsedSec: 51.0, featureKey: 'hammerhead_squid_biolum', badgeText: 'Jewel Squid Bioluminescence', accent: '#a78bfa', radiusPx: 76 },
+  { episode: 'hammerhead_breath_hold', chapter: 2, minElapsedSec: 59.0, featureKey: 'hammerhead_electro_sweep', badgeText: 'Close-Range (<1 m) Hammer Sweep', accent: '#38e8ff', radiusPx: 84 },
+  { episode: 'hammerhead_breath_hold', chapter: 2, minElapsedSec: 67.0, featureKey: 'hammerhead_ampullae_lock', badgeText: '5 nV/cm Electro-Lock!', xrayOffBadgeText: 'Electro-Pores • Press X', accent: '#facc15', radiusPx: 74 },
+  { episode: 'hammerhead_breath_hold', chapter: 3, minElapsedSec: 76.0, featureKey: 'hammerhead_ascent_chill', badgeText: 'Rapid Ascent • O₂ 24%', accent: '#38bdf8', radiusPx: 86 },
+  { episode: 'hammerhead_breath_hold', chapter: 3, minElapsedSec: 82.0, featureKey: 'hammerhead_290m_gills_open', badgeText: '290 m: Gills Open • -2.8°C Chill!', xrayOffBadgeText: 'Ascent Chill • Press X', accent: '#38bdf8', radiusPx: 92 },
+  { episode: 'hammerhead_breath_hold', chapter: 3, minElapsedSec: 90.0, featureKey: 'hammerhead_surface_recharge', badgeText: '26°C Sunlit Warm Recharge', accent: '#ffd166', radiusPx: 90 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -1994,6 +2029,7 @@ function updateEpisode(
     return;
   }
 
+
   if (ep.kind === 'barreleye_thief') {
     const res = stepBarreleyeEpisode(ep, dt);
 
@@ -2038,6 +2074,7 @@ function updateEpisode(
     return;
   }
 
+
   if (ep.kind === 'thresher_whip') {
     const res = stepThresherWhipEpisode(ep, dt);
 
@@ -2074,6 +2111,7 @@ function updateEpisode(
     }
     return;
   }
+
 
   if (ep.kind === 'dvm') {
     const res = stepDvmEpisode(ep, dt);
@@ -2360,6 +2398,7 @@ function updateEpisode(
     return;
   }
 
+
   if (ep.kind === 'iguana_cold_dive') {
     const res = stepIguanaColdDiveEpisode(ep, dt);
 
@@ -2408,6 +2447,7 @@ function updateEpisode(
     return;
   }
 
+
   if (ep.kind === 'swordfish_bullet_time') {
     const res = stepSwordfishBulletTimeEpisode(ep, dt);
 
@@ -2454,6 +2494,7 @@ function updateEpisode(
     return;
   }
 
+
   if (ep.kind === 'gannet_plunge_dive') {
     const res = stepGannetPlungeEpisode(ep, dt, ep.sceneWidthPx, 800);
 
@@ -2493,6 +2534,7 @@ function updateEpisode(
     return;
   }
 
+
   if (ep.kind === 'cuttlefish_hypnosis') {
     const res = stepCuttlefishHypnosisEpisode(ep, dt);
 
@@ -2527,6 +2569,7 @@ function updateEpisode(
     }
     return;
   }
+
 
   if (ep.kind === 'mantis_shrimp_strike') {
     const res = stepMantisShrimpEpisode(ep, dt);
@@ -2563,6 +2606,7 @@ function updateEpisode(
     return;
   }
 
+
   if (ep.kind === 'manta_ricochet') {
     const res = stepMantaRicochetEpisode(ep, dt);
 
@@ -2589,6 +2633,7 @@ function updateEpisode(
     }
     return;
   }
+
 
   if (ep.kind === 'electric_ray_battery') {
     const res = stepElectricRayBatteryEpisode(ep, dt);
@@ -2619,6 +2664,35 @@ function updateEpisode(
     stepEpisodeChapterSpotlights(s, runtime, events);
     events.push({ kind: 'sync_mission_hud' });
     if (ep.completed) {
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+
+  if (ep.kind === 'hammerhead_breath_hold') {
+    const wasCompleted = ep.completed;
+    const res = stepHammerheadBreathHoldEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = ep.pitchRad;
+    w.swimFreq = 1.5;
+
+    if (res.gillSealFired) events.push({ kind: 'sound', sound: 'hammerhead_gill_seal' });
+    if (res.electroLockFired) events.push({ kind: 'sound', sound: 'hammerhead_electro_lock' });
+    if (res.ascentChillFired) events.push({ kind: 'sound', sound: 'hammerhead_ascent_chill' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (!wasCompleted && ep.completed) {
+      clearActiveSpotlight(s, runtime, events, false);
       s.phase = 'COMPLETE';
       events.push({ kind: 'experience_complete' });
     }
@@ -5247,6 +5321,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return 8;
     case 'electric_ray_battery':
       return 12;
+    case 'hammerhead_breath_hold':
+      return ep.kind === 'hammerhead_breath_hold' ? ep.depthM : 18;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

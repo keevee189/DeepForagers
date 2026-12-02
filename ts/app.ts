@@ -1346,7 +1346,8 @@ export class DeepForagersApp {
       effectiveMode === 'cuttlefish_hypnosis' ||
       effectiveMode === 'mantis_shrimp_strike' ||
       effectiveMode === 'manta_ricochet' ||
-      effectiveMode === 'electric_ray_battery'
+      effectiveMode === 'electric_ray_battery' ||
+      effectiveMode === 'hammerhead_breath_hold'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1572,6 +1573,7 @@ export class DeepForagersApp {
       case 'mantis_shrimp_strike':
       case 'manta_ricochet':
       case 'electric_ray_battery':
+      case 'hammerhead_breath_hold':
         break;
     }
 
@@ -1691,7 +1693,8 @@ export class DeepForagersApp {
       episodeId === 'cuttlefish_hypnosis' ||
       episodeId === 'mantis_shrimp_strike' ||
       episodeId === 'manta_ricochet' ||
-      episodeId === 'electric_ray_battery'
+      episodeId === 'electric_ray_battery' ||
+      episodeId === 'hammerhead_breath_hold'
     ) {
       return [];
     } else {
@@ -2260,6 +2263,36 @@ export class DeepForagersApp {
           'With its prey immobilized, the ray settles down and swallows the whole red mullet (press X to watch its spiral-valve stomach fill!). Ion pumps steadily recharge the electrocyte stacks back to 100% as a gentle fin flutter dusts a fresh sand cloak overhead.'
         );
       }
+    } else if (ep.kind === 'hammerhead_breath_hold') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🦈',
+          'SCALLOPED HAMMERHEAD CH 1/4 • SEAMOUNT SCHOOL',
+          '26°C Oahu Seamounts — Cruising Before the Dusk Plunge!',
+          'In sunlit 26°C surface water above Oahu’s volcanic seamounts, a scalloped hammerhead cruises with open gills and a full oxygen reserve—using its flattened cephalofoil wing for hydrodynamic lift before peeling away at dusk.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🌡️',
+          'SCALLOPED HAMMERHEAD CH 2/4 • THE LIVING THERMOS',
+          'Clamping All 5 Gill Slits Shut to Hold Warmth at 800 m!',
+          'Past 90 m, freezing 5°C water would chill a fish’s blood through its gills within minutes. So the shark clamps its 5 gill slits shut and slows its heart to 18 bpm—sealing ~25°C muscle warmth inside like a vacuum thermos!'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '⚡',
+          'SCALLOPED HAMMERHEAD CH 3/4 • MIDNIGHT ELECTRO-SWEEP',
+          'Close-Range (< 1 m) Cephalofoil Lock on a Bioluminescent Squid!',
+          'At 800 m in 4.8°C pitch-black water, a jewel squid pulses faint bioluminescence. Still holding its breath, the shark closes within 1 meter and sweeps its hammer side-to-side (watch the Top-Down Inset!) to lock onto the squid’s 5 nV/cm electric field.'
+        );
+      } else {
+        this.hud.setStory(
+          '❄️',
+          'SCALLOPED HAMMERHEAD CH 4/4 • ASCENT CHILL & RECHARGE',
+          'Coldest on the Way UP! Gills Reopen at 290 m (11.5°C)',
+          'At ~290 m on the ascent, falling oxygen forces the shark to open its gills in 11.5°C water—chilling its core by 2.8°C on the way UP before reaching the 26°C sunlit shallows to warm back up!'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2555,6 +2588,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'hammerhead_breath_hold') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · Core ${ep.coreTempC.toFixed(1)}°C`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2636,7 +2675,9 @@ export class DeepForagersApp {
                                       ? 'manta_ricochet_lobes'
                                       : s.episode.kind === 'electric_ray_battery'
                                         ? 'electric_ray_organs'
-                                        : 'black_smoker';
+                                        : s.episode.kind === 'hammerhead_breath_hold'
+                                          ? 'hammerhead_hero'
+                                          : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3239,6 +3280,15 @@ export class DeepForagersApp {
             case 'electric_ray_sand_settle':
               this.audio.playElectricRaySandSettle();
               break;
+            case 'hammerhead_gill_seal':
+              this.audio.playMantaLobeUnfurl();
+              break;
+            case 'hammerhead_electro_lock':
+              this.audio.playElectricRayLorenziniPing();
+              break;
+            case 'hammerhead_ascent_chill':
+              this.audio.playMantaBarrelWhoosh();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3403,6 +3453,9 @@ export class DeepForagersApp {
 
   /** Transitions to `COMPLETE` without blocking the scene, lighting up `#btn-brand` to invite the next choice. */
   private _markExperienceComplete(): void {
+    if (this.completeChimePending || this.dom.appRoot.classList.contains('is-experience-complete')) {
+      return;
+    }
     this.state.phase = 'COMPLETE';
     this.completeChimePending = true;
     this.completeChimeQuietSec = 0;
@@ -3470,7 +3523,9 @@ export class DeepForagersApp {
                                     ? '6–14 m Bay'
                                     : ep.kind === 'electric_ray_battery'
                                       ? '8–20 m Sand'
-                                      : `${ep.seafloorDepth.toLocaleString()} m`;
+                                      : ep.kind === 'hammerhead_breath_hold'
+                                        ? '18–800 m'
+                                        : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3506,7 +3561,9 @@ export class DeepForagersApp {
                                       ? '0% Clog • Ricochet Filter'
                                       : ep.kind === 'electric_ray_battery'
                                         ? '200 V • 500-Cell Battery'
-                                        : '380°C • 241 atm';
+                                        : ep.kind === 'hammerhead_breath_hold'
+                                          ? '+20.5°C Thermos • 290 m Chill'
+                                          : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

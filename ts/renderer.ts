@@ -26,6 +26,7 @@ import { DIVER_SPECS } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
   computeElectricRayActorScreenCoords,
+  computeHammerheadActorScreenCoords,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
   iguanaSceneDepthToWorld,
@@ -61,6 +62,7 @@ import {
   drawGannetPlungeEpisode,
   drawCuttlefishHypnosisEpisode,
   drawElectricRayBatteryEpisode,
+  drawHammerheadBreathHoldEpisode,
   drawMantaRicochetEpisode,
   drawMantisShrimpStrikeEpisode,
   drawSwordfishBulletTimeEpisode,
@@ -763,6 +765,22 @@ export function hitTestScene(
         featureId: ep.dipoleAlpha > 0.15 ? 'electric_ray_dipole' : 'electric_ray_organs',
       };
     }
+  } else if (state.episode?.kind === 'hammerhead_breath_hold') {
+    const ep = state.episode;
+    const layout = computeHammerheadActorScreenCoords(ep, viewportWidth, viewportHeight);
+    const L = layout.L;
+    if (ep.squidBiolum > 0.08 && ep.squidCaptured < 0.92 && Math.hypot(cx - layout.squidX, cy - layout.squidY) <= 38) {
+      return { kind: 'episode_feature', featureId: 'hammerhead_squid' };
+    }
+    if (Math.hypot(cx - layout.cephalofoilX, cy - layout.cephalofoilY) <= Math.max(26, L * 0.12)) {
+      return { kind: 'episode_feature', featureId: 'hammerhead_cephalofoil' };
+    }
+    if (Math.hypot(cx - layout.gillX, cy - layout.gillY) <= Math.max(26, L * 0.11)) {
+      return { kind: 'episode_feature', featureId: 'hammerhead_gills' };
+    }
+    if (Math.hypot((cx - layout.sharkX) / (L * 0.52), (cy - layout.sharkY) / (L * 0.22)) <= 1) {
+      return { kind: 'episode_feature', featureId: 'hammerhead_hero' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -1188,6 +1206,27 @@ export class OceanRenderer {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
       drawElectricRayBatteryEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        width,
+        height,
+        time,
+        this.xrayAlpha,
+        hoveredFeature
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 22);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated Oahu Seamounts -> 800 m Midnight stage for Episode 19 (Scalloped Hammerhead)
+    if (state.episode?.kind === 'hammerhead_breath_hold') {
+      const hoveredFeature =
+        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+      drawHammerheadBreathHoldEpisode(
         ctx,
         this.episodeRenderCtx,
         state.episode,

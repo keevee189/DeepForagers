@@ -62,7 +62,7 @@
 
 ## 3. Visual System, Atmosphere & Crustacean Radiographic X-Ray (`X`)
 
-Follows [plans/standards/x-ray-spec.md](../../standards/x-ray-spec.md) and [plans/standards/canvas-callouts-spec.md](../../standards/canvas-callouts-spec.md):
+Follows [rules/standards/x-ray-spec.md](../../../rules/standards/x-ray-spec.md) and [rules/standards/canvas-callouts-spec.md](../../../rules/standards/canvas-callouts-spec.md):
 
 | Element | Color / Shader Style | Visual Purpose |
 | :--- | :--- | :--- |
@@ -77,7 +77,7 @@ Follows [plans/standards/x-ray-spec.md](../../standards/x-ray-spec.md) and [plan
 
 ## 4. 4-Chapter Story Arc, Pacing & Continuity
 
-Follows [plans/standards/episode-pacing-and-continuity-spec.md](../../standards/episode-pacing-and-continuity-spec.md) and [plans/standards/high-speed-replay-spec.md](../../standards/high-speed-replay-spec.md):
+Follows [rules/standards/episode-pacing-and-continuity-spec.md](../../../rules/standards/episode-pacing-and-continuity-spec.md) and [rules/standards/high-speed-replay-spec.md](../../../rules/standards/high-speed-replay-spec.md):
 
 - **Storyboard Clock (`96 s`) & `EPISODE_STORY_CLOCKS` (`126 s`)**: All choreography is defined deterministically on `storyT ∈ [0, 96]` (`[0, 24, 48, 72, 96]`). Production integration maps real elapsed seconds via `EPISODE_STORY_CLOCKS.mantis_shrimp_strike = { elapsedKnots: [0, 33, 63, 96, 126], storyKnots: [0, 24, 48, 72, 96] }` so every chapter has `30–33 s` of real runtime (`≥ 4.0 s` narration headroom above the studio WAVs: `ch0: 28.80 s`, `ch1: 25.98 s`, `ch2: 25.38 s`, `ch3: 25.80 s`).
 - **Continuous Living Motion (`state.time`)**: Water caustics, sea-fan sway, plankton motes, pleopod gill flutter, dorsal heart pulse, and subtle eye micro-saccades run on wall-clock `state.time`, so boundary holds while waiting for narration never freeze the reef.

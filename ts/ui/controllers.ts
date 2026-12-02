@@ -548,7 +548,9 @@ export class HudController {
                                       ? 'Ricochet Filtration'
                                       : ep.kind === 'electric_ray_battery'
                                         ? 'Bioelectric Physics'
-                                        : 'Vent Physics';
+                                        : ep.kind === 'hammerhead_breath_hold'
+                                          ? 'Thermal Thermos'
+                                          : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -582,6 +584,8 @@ export class HudController {
                                       ? `${ep.phaseLabel} • ${ep.buccalFlowLps} L/s • 0.0% Clog`
                                       : ep.kind === 'electric_ray_battery'
                                         ? `${ep.phaseLabel} • ${Math.round(ep.voltageV)} V • ${Math.round(ep.chargePct)}% Chg`
+                                        : ep.kind === 'hammerhead_breath_hold'
+                                          ? `${ep.phaseLabel} • Core ${ep.coreTempC.toFixed(1)}°C • ${ep.gillOpenAmount < 0.35 ? 'Gills SEALED' : 'Gills OPEN'}`
                             : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
