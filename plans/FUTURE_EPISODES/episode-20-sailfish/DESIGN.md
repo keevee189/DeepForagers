@@ -17,7 +17,7 @@
 | Archival | Pending | | | |
 
 - **Slug:** `episode-20-sailfish` (renamed from `indo-pacific-sailfish` per Q1, then to the `episode-<NN>-<name>` scheme on 2026-12-03) · **Branch:** `20261203`
-- **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b)
+- **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b) · `nice-to-have-fixes.md` (deferred post-review polish, 2026-12-03)
 
 ## Decision Log
 Read this first when resuming. One line per decision. A logged decision is reopened only if the user reopens it, or if new evidence (e.g., an adversarial verdict) contradicts it — then flag it to the user; never change it silently.
@@ -352,15 +352,15 @@ _Stage 2 implemented 2026-12-03; post-implementation review fixes in progress (�
 | **Must-Fix:** On-screen claims outside §4 (`25.5°C`, "so they take turns", mixed-pack predictability, `~42–49` fin rays) | grill + audit | `~26°C` with new row C17; Ch 4 story and pack card use C11 wording; sail card uses C14 wording | Fixed (C17 accepted by user 2026-12-03; HUD tile shows `26.0°C`) |
 | **Must-Fix:** Top-View Inset covered the sardine ball during slow-mo; spotlight badges overlapped the inset and Hunt Card | audit | Adaptive inset placement (§9); spotlight badges avoid `getEpisodeCanvasExclusions()` rects; placement test across 5 viewports | Fixed |
 | **Must-Fix:** Tier 2 labels missing (`Small school • split off`, `Big school`, `Bill tip • inside school`, `Wounded sardine`) | grill + audit | `drawSailfishEnvLabel()` draws leader + boxed label, clear of Hunt Card / inset; label boxes are passed to `layoutXrayOrganPills` as exclusions so pills never cover them | Fixed |
-| Spotlight badge text leaks claim ID: `Dark Flank Flash (C4)` | grill | — | Open (Nice-to-Have) |
-| Clicking the hero opens the pack card; Ch 4 pack hit area on empty water | grill + audit | — | Open (Nice-to-Have) |
-| Hero LEFTY badge overlaps X-Ray pills; Tier 3 badges use fixed clamps, not live-HUD exclusions | audit | — | Open (Nice-to-Have) |
-| Hero catch visible only via X-Ray stomach fill | audit | Hero now flashes dark as the active attacker; no lunge yet | Partly addressed (Nice-to-Have) |
-| Copy nits: `↺  SLOW-MO REPLAY` double space; "Serrated Bill"; summary "Key Phenomenon" shows prey | grill + audit | — | Open (Nice-to-Have) |
-| Completion chime gain +~70% and lazy `AudioContext` init affect all episodes (outside this design's scope) | grill | — | Open (scope note) |
-| Top bar shows "Polar Surface / Polar Sunlight" and "Bull Sperm Whale • Southern Ocean" during the episode (comes from the recommended diver; other episodes too) | audit | — | Open (separate fix) |
+| Spotlight badge text leaks claim ID: `Dark Flank Flash (C4)` | grill | — | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
+| Clicking the hero opens the pack card; Ch 4 pack hit area on empty water | grill + audit | — | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
+| Hero LEFTY badge overlaps X-Ray pills; Tier 3 badges use fixed clamps, not live-HUD exclusions | audit | — | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
+| Hero catch visible only via X-Ray stomach fill | audit | Hero now flashes dark as the active attacker; no lunge yet | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
+| Copy nits: `↺  SLOW-MO REPLAY` double space; "Serrated Bill"; summary "Key Phenomenon" shows prey | grill + audit | — | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
+| Completion chime gain +~70% and lazy `AudioContext` init affect all episodes (outside this design's scope) | grill | — | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
+| Top bar shows "Polar Surface / Polar Sunlight" and "Bull Sperm Whale • Southern Ocean" during the episode (comes from the recommended diver; other episodes too) | audit | — | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
 | **Must-Fix (grill re-run):** On short windows (960×540, 1024×600, 800×600) the inset fallback covered the Hunt Card (and at 800×600 the sardine ball) | grill | Short-window fallback takes the Hunt Card's column and fades the card (Decision Log); placement test now covers 14 viewports incl. short windows; layout cached per viewport | Fixed |
-| Pack spotlight badge (`Yucatán Pack • 6 Hunters`) partly hidden under the Expedition card; spotlight badges do not know the DOM side cards (likely affects other episodes) | audit + grill | — | Open (separate platform fix) |
-| On short windows (e.g. 960×540) the DOM mission card on the left covers part of the zoomed Ch 2–3 hero (framing is not short-window aware; not caused by the inset fix) | grill re-run (live) | — | Open (Nice-to-Have) |
+| Pack spotlight badge (`Yucatán Pack • 6 Hunters`) partly hidden under the Expedition card; spotlight badges do not know the DOM side cards (likely affects other episodes) | audit + grill | — | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
+| On short windows (e.g. 960×540) the DOM mission card on the left covers part of the zoomed Ch 2–3 hero (framing is not short-window aware; not caused by the inset fix) | grill re-run (live) | — | Deferred → [nice-to-have-fixes.md](./nice-to-have-fixes.md) |
 | Tests: pill test covered Ch 1 only; spotlight test tautological | grill + audit | Pill test now covers Ch 1 + Ch 3 at 1280×800, 768×1024, 390×844; spotlight projection test added | Fixed |
 | Doc: §12 claimed §11 fully ticked; Part D heading stale | grill | §12 and Part D heading corrected; §11.6 verified and ticked (rendering gaps fixed: rim light, near pectoral, sardine layering, eye specular) | Fixed |
