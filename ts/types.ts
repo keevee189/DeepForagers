@@ -1660,7 +1660,7 @@ export interface SailfishInvisibleSwordState {
   /** Depth (m; 0.8..3.8 m) and hydrostatic pressure (atm). */
   depthM: number;
   pressureAtm: number;
-  /** Caribbean winter surface water temp (°C; 25.5°C). */
+  /** Caribbean winter surface water temp (°C; ~26°C February climatology, C17). */
   localTempC: number;
   /** Hero sailfish normalized stage position (0..1) and pitch (rad). */
   heroX: number;

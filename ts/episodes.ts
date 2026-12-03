@@ -712,7 +712,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     featureFact: {
       emoji: '🗡️',
       name: 'Sailfish (Istiophorus platypterus)',
-      depthLabel: 'Off Isla Mujeres, Mexican Caribbean • 0–5 m • 25.5°C',
+      depthLabel: 'Off Isla Mujeres, Mexican Caribbean • 0–5 m • ~26°C',
       desc: 'Adults reach ~2–2.7 m (the Yucatán pack ~1.8 m with bill), with a dorsal sail taller than their body is deep. Scientists still debate whether Atlantic and Pacific sailfish are one species or two—and estimate top swimming speed nearer ~30 km/h, not the 110 km/h fishing-reel myth.',
       interaction:
         'Click the Dorsal Sail, Serrated Bill, Hunting Pack, or Sardine Ball—or toggle X-Ray (X) to inspect the one-side-worn bill micro-teeth, sail erector muscles, and filling stomach!',
@@ -1117,7 +1117,7 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
   sailfish_sail: {
     emoji: '⛵',
     name: 'Dorsal Sail & Pelvic Stabilizers',
-    depthLabel: 'Taller Than Body Depth • ~42–49 Fin Rays',
+    depthLabel: 'Sail Taller Than Its Body Is Deep',
     desc: 'Sailfish raise their tall dorsal sail and pelvic fins before and during attacks. Scientists think the raised sail may act as a stabilizing control surface, keeping the body steady so the thin bill hits more accurately.',
     interaction:
       'Toggle X-Ray (X) to see the radiating sail fin rays and the crimson erector-muscle band along the sail base!',
@@ -1134,7 +1134,7 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     emoji: '👥',
     name: 'Turn-Taking Pack (Lefties & Righties)',
     depthLabel: 'Mixed-Side Team • ~1 in 4 Attacks Catch',
-    desc: 'Only about 1 attack in 4 ends with a catch, but sailfish mostly take turns—and many favor attacking from one side (lefty or righty). A mixed pack keeps sardines from predicting which side the next slash comes from.',
+    desc: 'Only about 1 attack in 4 ends with a catch, but sailfish mostly take turns—and many favor attacking from one side (lefty or righty). Each slash leaves sardines hurt and slower, so scientists think hunting as a team helps everyone catch more.',
     interaction:
       'Watch Chapter 4 as LEFTY and RIGHTY badges pop above each active hunter taking turns around the shrinking ball!',
   },
@@ -8798,7 +8798,17 @@ export interface SailfishStateEval {
   phaseLabel: string;
 }
 
-const SAILFISH_PACK_SIDES: readonly ('L' | 'R')[] = ['L', 'R', 'R', 'L', 'L', 'R'];
+/** Attack-side preference per pack member (index 0 = the lefty hero; 3 lefties + 3 righties, C12). */
+export const SAILFISH_PACK_SIDES: readonly ('L' | 'R')[] = ['L', 'R', 'R', 'L', 'L', 'R'];
+
+/**
+ * Ch 4 turn-taking order (pack indices, one 6 s slot each, 94..118 s). The hero (index 0) makes the
+ * 4th attack, and that attack is the single catch, so the counter ends at 4 attacks / 1 catch (C10).
+ */
+export const SAILFISH_CH4_ATTACK_ORDER: readonly number[] = [1, 2, 3, 0];
+
+/** Story time (s) at which the hero's Ch 4 attack lands its catch (counter, stomach fill, and SFX). */
+export const SAILFISH_HERO_CATCH_SEC = 118.5;
 
 /**
  * Deterministic, C0-continuous storyboard evaluator for Episode 20 (Sailfish).
@@ -8882,7 +8892,7 @@ export function evaluateSailfishState(storyT: number): SailfishStateEval {
   }
 
   // Ch 4 turn-taking cycle (94..118 s), hero's catch (118..126 s), myth badge (126..134 s)
-  const stomachFill = sfSmooth(118.5, 123.5, t);
+  const stomachFill = sfSmooth(SAILFISH_HERO_CATCH_SEC, SAILFISH_HERO_CATCH_SEC + 5, t);
   let attacksCount = 0;
   let catchesCount = 0;
   let activeAttackerIndex = 0;
@@ -8890,27 +8900,23 @@ export function evaluateSailfishState(storyT: number): SailfishStateEval {
   let attackerBadgeAlpha = 0;
   if (t >= 94) {
     const c4 = t - 94;
+    catchesCount = t >= SAILFISH_HERO_CATCH_SEC ? 1 : 0;
     if (c4 < 24) {
-      // 4 turn-taking attacks over 24 s (6 s each); 4th attack (18..24 s) is 1 catch
+      // 4 turn-taking attacks over 24 s (6 s each); the hero's 4th attack (112..118 s) lands the 1 catch
       const slot = Math.min(3, Math.floor(c4 / 6));
       const local = c4 - slot * 6;
-      activeAttackerIndex = (slot + 1) % SAILFISH_PACK_SIDES.length;
+      activeAttackerIndex = SAILFISH_CH4_ATTACK_ORDER[slot]!;
       activeAttackerSide = SAILFISH_PACK_SIDES[activeAttackerIndex]!;
       attacksCount = Math.min(4, Math.floor((c4 + 4.5) / 6));
-      catchesCount = c4 >= 22.5 ? 1 : 0;
       attackerBadgeAlpha =
         local < 2.5
           ? sfSmooth(0.1, 0.45, local) * (1 - sfSmooth(2.0, 2.5, local))
           : 0;
     } else {
       attacksCount = 4;
-      catchesCount = 1;
       activeAttackerIndex = 0;
-      activeAttackerSide = 'L';
-      attackerBadgeAlpha =
-        c4 < 27.5
-          ? sfSmooth(24.0, 24.4, c4) * (1 - sfSmooth(26.8, 27.5, c4))
-          : 0;
+      activeAttackerSide = SAILFISH_PACK_SIDES[0]!;
+      attackerBadgeAlpha = 0;
     }
   }
 
@@ -9009,15 +9015,56 @@ export function sailfishTopViewRect(
   h: number
 ): { x: number; y: number; w: number; h: number } {
   const mob = w < 700;
-  const tw = mob ? 190 : 340;
-  const th = mob ? 124 : 210;
   const card = sailfishHuntCardRect(w, h);
-  return {
-    x: mob ? 12 : card.x - tw - 12,
-    y: mob ? Math.max(116, h - 326 - th - 14) : 258,
-    w: tw,
-    h: th,
-  };
+  if (mob) {
+    const th = 124;
+    return { x: 12, y: Math.max(116, h - 326 - th - 14), w: 190, h: th };
+  }
+
+  // Desktop/tablet: never cover the golden shot. The inset only shows during Ch 3 Beats B–D, whose
+  // framing is fixed, so the hero + sardine-ball bounds are a pure function of the viewport.
+  const FULL_W = 340;
+  const ASPECT = 210 / 340;
+  const MIN_W = 150;
+  const GAP = 12;
+  const TOP_Y = 258;
+  const STORY_RESERVE = 172;
+  const frame = evaluateSailfishState(70);
+  const layout = computeSailfishActorScreenCoords({ ...frame, billYawRad: 0 }, w, h);
+  const k = layout.L / 166;
+  const actionRight = layout.ballX + layout.ballR;
+  const actionBottom = Math.max(layout.ballY + layout.ballR, layout.heroY + 16 * k);
+  const maxBottom = h - STORY_RESERVE;
+
+  // A: beside the action, left of the Hunt Card
+  const rightEdge = card.x - GAP;
+  const besideW = Math.min(FULL_W, rightEdge - (actionRight + GAP), (maxBottom - TOP_Y) / ASPECT);
+  // B: below the action (and below the Hunt Card), right-aligned
+  const belowY = Math.max(actionBottom, card.y + card.h) + GAP;
+  const belowW = Math.min(FULL_W, (maxBottom - belowY) / ASPECT, w - 32);
+
+  if (besideW >= belowW && besideW >= MIN_W) {
+    const tw = Math.floor(besideW);
+    return { x: rightEdge - tw, y: TOP_Y, w: tw, h: Math.round(tw * ASPECT) };
+  }
+  const tw = Math.floor(Math.max(MIN_W, belowW));
+  const th = Math.round(tw * ASPECT);
+  return { x: w - 16 - tw, y: Math.min(belowY, h - STORY_RESERVE - th), w: tw, h: th };
+}
+
+/**
+ * Screen-space rects an episode draws on its own canvas (Tier 4 cards, insets) that generic overlays
+ * such as chapter spotlight badges must avoid. Empty for episodes without such rects.
+ */
+export function getEpisodeCanvasExclusions(
+  ep: EpisodeState | null,
+  w: number,
+  h: number
+): { x: number; y: number; w: number; h: number }[] {
+  if (!ep || ep.kind !== 'sailfish_invisible_sword') return [];
+  const rects = [sailfishHuntCardRect(w, h)];
+  if (ep.topViewAlpha > 0.05) rects.push(sailfishTopViewRect(w, h));
+  return rects;
 }
 
 export function computeSailfishActorScreenCoords(
@@ -9116,7 +9163,7 @@ export function createSailfishInvisibleSwordState(
     sceneHeightPx: Math.max(320, sceneHeightPx),
     depthM: k.depthM,
     pressureAtm: 1 + k.depthM / 10,
-    localTempC: 25.5,
+    localTempC: 26,
     heroX: k.heroX,
     heroY: k.heroY,
     heroPitchRad: k.heroPitchRad,
@@ -9204,7 +9251,7 @@ export function stepSailfishInvisibleSwordEpisode(
     slowMoSlashFired = true;
   }
   let heroCatchFired = false;
-  if (!ep.heroCatchTriggered && storyT >= 118.5) {
+  if (!ep.heroCatchTriggered && storyT >= SAILFISH_HERO_CATCH_SEC) {
     ep.heroCatchTriggered = true;
     heroCatchFired = true;
   }
@@ -9895,8 +9942,10 @@ export function resolveEpisodeFeatureWorldPos(
     const ppm = Math.max(1, state.pxPerMeter);
     const layout = computeSailfishActorScreenCoords(ep, w, h);
     const tvRect = sailfishTopViewRect(w, h);
+    // The sailfish stage is drawn in screen space, so invert the renderer's exact world->screen
+    // mapping (x = worldX - cameraX, y = depthToScreenY(...)) rather than assuming anchorX = w / 2.
     const screenToWorld = (sx: number, sy: number) => ({
-      x: ep.anchorX + (sx - w * 0.5),
+      x: state.cameraX + sx,
       depth: state.cameraDepth + (sy - h * 0.44) / ppm,
       visible: true,
     });

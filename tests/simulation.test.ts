@@ -72,6 +72,10 @@ import {
   computeSailfishActorScreenCoords,
   evaluateSailfishSlash,
   evaluateSailfishState,
+  SAILFISH_CH4_ATTACK_ORDER,
+  SAILFISH_DURATION_SEC,
+  SAILFISH_HERO_CATCH_SEC,
+  SAILFISH_PACK_SIDES,
   sailfishHuntCardRect,
   sailfishTopViewRect,
   formatEpisodeTimestamp,
@@ -6788,8 +6792,9 @@ describe('Episode 20: Sailfish — The Invisible Sword', () => {
     const ep = simState.episode!;
     assert.equal(ep.kind, 'sailfish_invisible_sword');
 
-    for (const [vw, vh] of [[1280, 800], [390, 844]] as const) {
-      const layout = computeSailfishActorScreenCoords(ep, vw, vh);
+    // Ch 1 opening frame and the Ch 3 slow-mo close-up (zoom 2.05), where the Top-View Inset is live
+    for (const frame of [ep, evaluateSailfishState(70)]) for (const [vw, vh] of [[1280, 800], [768, 1024], [390, 844]] as const) {
+      const layout = computeSailfishActorScreenCoords(frame, vw, vh);
       const huntRect = sailfishHuntCardRect(vw, vh);
       const topViewRect = sailfishTopViewRect(vw, vh);
       const pills = layoutXrayOrganPills(
@@ -6809,6 +6814,60 @@ describe('Episode 20: Sailfish — The Invisible Sword', () => {
         assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, huntRect, HUD_PILL_PAD - 0.01), false, `pill "${p.text}" clears Hunt Card at ${vw}x${vh}`);
         assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, topViewRect, HUD_PILL_PAD - 0.01), false, `pill "${p.text}" clears Top-View Inset at ${vw}x${vh}`);
       }
+    }
+  });
+  it('rotates Ch 4 attackers 1 → 2 → 3 → hero, with the hero\'s attack landing the single catch (4 attacks / 1 catch)', () => {
+    const seen: number[] = [];
+    let catchAttacker = -1;
+    let prevCatches = 0;
+    for (let t = 94; t <= SAILFISH_DURATION_SEC; t += 0.05) {
+      const k = evaluateSailfishState(t);
+      if (k.attackerBadgeAlpha > 0.04) {
+        assert.equal(k.activeAttackerSide, SAILFISH_PACK_SIDES[k.activeAttackerIndex], `side matches pack member at ${t.toFixed(2)} s`);
+        if (seen[seen.length - 1] !== k.activeAttackerIndex) seen.push(k.activeAttackerIndex);
+      }
+      if (k.catchesCount > prevCatches) catchAttacker = k.activeAttackerIndex;
+      prevCatches = k.catchesCount;
+    }
+    assert.deepEqual(seen, [...SAILFISH_CH4_ATTACK_ORDER]);
+    assert.equal(catchAttacker, 0, 'the catch is credited while the hero is the active attacker');
+    const end = evaluateSailfishState(SAILFISH_DURATION_SEC);
+    assert.equal(end.attacksCount, 4);
+    assert.equal(end.catchesCount, 1);
+    assert.equal(evaluateSailfishState(SAILFISH_HERO_CATCH_SEC - 0.05).catchesCount, 0);
+    assert.equal(evaluateSailfishState(SAILFISH_HERO_CATCH_SEC - 0.05).stomachFill, 0, 'stomach starts filling only with the catch');
+  });
+
+  it('places the Ch 3 Top-View Inset clear of the sardine ball, the hero, and the Hunt Card at every viewport', () => {
+    const frame = { ...evaluateSailfishState(70), billYawRad: 0 };
+    for (const [vw, vh] of [[1280, 800], [1440, 900], [1920, 1080], [768, 1024], [390, 844]] as const) {
+      const rect = sailfishTopViewRect(vw, vh);
+      const card = sailfishHuntCardRect(vw, vh);
+      const layout = computeSailfishActorScreenCoords(frame, vw, vh);
+      const ball = { x: layout.ballX - layout.ballR, y: layout.ballY - layout.ballR, w: layout.ballR * 2, h: layout.ballR * 2 };
+      assert.equal(pillHitsRect(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w, rect.h, ball, 0), false, `inset clears the sardine ball at ${vw}x${vh}`);
+      assert.equal(pillHitsRect(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w, rect.h, card, 0), false, `inset clears the Hunt Card at ${vw}x${vh}`);
+      assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= vw && rect.y + rect.h <= vh, `inset on screen at ${vw}x${vh}`);
+      assert.ok(rect.w >= 150, `inset stays readable at ${vw}x${vh}`);
+    }
+  });
+
+  it('resolves spotlight world positions that project back onto the drawn actors at the live canvas size', () => {
+    for (const [vw, vh] of [[1280, 800], [390, 844], [1440, 900]] as const) {
+      const s = createEpisodeTripState('sailfish_invisible_sword', 'seal', { viewportWidth: 1280 });
+      const ep = s.episode!;
+      assert.equal(ep.kind, 'sailfish_invisible_sword');
+      if (ep.kind !== 'sailfish_invisible_sword') return;
+      Object.assign(ep, evaluateSailfishState(119));
+      // The renderer writes the live canvas size back every frame
+      ep.sceneWidthPx = vw;
+      ep.sceneHeightPx = vh;
+      const layout = computeSailfishActorScreenCoords(ep, vw, vh);
+      const wp = resolveEpisodeFeatureWorldPos(s, 'sailfish_invisible_sword', 'sailfish_wounded_straggler');
+      const sx = wp.x - s.cameraX;
+      const sy = depthToScreenY(wp.depth, s.cameraDepth, s.pxPerMeter, vh);
+      assert.ok(Math.abs(sx - layout.stragglerX) < 0.5, `spotlight x on the straggler at ${vw}x${vh} (Δ ${(sx - layout.stragglerX).toFixed(1)})`);
+      assert.ok(Math.abs(sy - layout.stragglerY) < 0.5, `spotlight y on the straggler at ${vw}x${vh} (Δ ${(sy - layout.stragglerY).toFixed(1)})`);
     }
   });
 });

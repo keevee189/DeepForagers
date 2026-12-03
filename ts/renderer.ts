@@ -29,6 +29,7 @@ import {
   computeElectricRayActorScreenCoords,
   computeHammerheadActorScreenCoords,
   computeSailfishActorScreenCoords,
+  getEpisodeCanvasExclusions,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
   iguanaSceneDepthToWorld,
@@ -2762,6 +2763,7 @@ export class OceanRenderer {
     const botSafe = height - 154;
     const diagDist = radius + 24;
     const cos45 = Math.SQRT1_2;
+    const spotlightExclusions = getEpisodeCanvasExclusions(state.episode, width, height);
 
     const quadrants: ReadonlyArray<readonly [number, number]> = [
       [1, -1],
@@ -2780,7 +2782,13 @@ export class OceanRenderer {
       const overR = Math.max(0, cx - (rightSafe - badgeW * 0.5));
       const overT = Math.max(0, topSafe + badgeH * 0.5 - cy);
       const overB = Math.max(0, cy - (botSafe - badgeH * 0.5));
-      const penalty = overL + overR + overT + overB;
+      let penalty = overL + overR + overT + overB;
+      // Episode-owned canvas cards/insets (e.g. Sailfish Hunt Card, Top-View Inset): avoid covering them
+      for (const r of spotlightExclusions) {
+        const ox = Math.min(cx + badgeW * 0.5, r.x + r.w + 8) - Math.max(cx - badgeW * 0.5, r.x - 8);
+        const oy = Math.min(cy + badgeH * 0.5, r.y + r.h + 8) - Math.max(cy - badgeH * 0.5, r.y - 8);
+        if (ox > 0 && oy > 0) penalty += ox + oy + 200;
+      }
       if (penalty < bestPenalty) {
         bestPenalty = penalty;
         bestDir = q;

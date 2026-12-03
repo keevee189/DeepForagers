@@ -2365,7 +2365,7 @@ export class DeepForagersApp {
           '🔄',
           'SAILFISH CH 4/4 • LEFTIES & RIGHTIES',
           'Turn-Taking Mixed Pack & the 110 km/h Myth-Bust!',
-          'Only ~1 in 4 attacks catches a fish, so lefties and righties take turns (toggle X-Ray to see bill teeth worn on the hero’s left side!). And 110 km/h? Probably a fishing-reel myth—top speed is nearer 30 km/h.'
+          'Sailfish mostly take turns, and many favor one side—lefties and righties (toggle X-Ray to see bill teeth worn on the hero’s left side!). Only ~1 in 4 attacks ends in a catch, but wounded sardines are slower, so scientists think teamwork helps everyone. And 110 km/h? Probably a fishing-reel myth—top speed is nearer 30 km/h.'
         );
       }
     } else {

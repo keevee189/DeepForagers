@@ -32,6 +32,7 @@ import {
   HAMMERHEAD_DURATION_SEC,
   IGUANA_SHORE_XF,
   projectAerialToScreen,
+  SAILFISH_PACK_SIDES,
   sailfishHuntCardRect,
   sailfishTopViewRect,
   swordfishBillTipLocal,
@@ -15399,6 +15400,50 @@ function drawSailfishHuntCard(
 }
 
 /**
+ * Tier 2 environmental callout for Episode 20: a dotted leader from the label to its anchor plus a
+ * boxed label (≤ 32 chars) clamped to the live-HUD band and pushed clear of the canvas exclusions.
+ */
+function drawSailfishEnvLabel(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  labelX: number,
+  labelY: number,
+  anchorX: number,
+  anchorY: number,
+  text: string,
+  color: string,
+  w: number,
+  h: number,
+  exclusions: readonly HudRect[]
+): HudRect {
+  ctx.save();
+  ctx.font = '700 11px Nunito, sans-serif';
+  const bw = ctx.measureText(text).width + 16;
+  const bh = 20;
+  let bx = Math.max(14, Math.min(w - 14 - bw, labelX - bw / 2));
+  let by = Math.max(96, Math.min(h - 170 - bh, labelY - bh / 2));
+  for (const r of exclusions) {
+    const hit = bx < r.x + r.w + 8 && bx + bw > r.x - 8 && by < r.y + r.h + 8 && by + bh > r.y - 8;
+    if (hit) bx = Math.max(14, r.x - 8 - bw);
+  }
+  const cx = bx + bw / 2;
+  const cy = by + bh / 2;
+  drawDottedCalloutLeader(ctx, cx, cy, anchorX, anchorY, `${color}99`, color);
+  ctx.fillStyle = 'rgba(4, 12, 26, 0.86)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.2;
+  rctx.roundRect(ctx, bx, by, bw, bh, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f8fbff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 0.5);
+  ctx.restore();
+  return { x: bx, y: by, w: bw, h: bh };
+}
+
+/**
  * Renders Episode 20: Sailfish — "The Invisible Sword"
  * (Mexican Caribbean sunlit surface stage, 6-hunter pack, cached Tier B sardine ball,
  * 4-beat forensic slash replay + Top-View Inset, Lefties & Righties, 5-layer X-Ray).
@@ -15413,6 +15458,10 @@ export function drawSailfishInvisibleSwordEpisode(
   xrayAlpha: number,
   hoveredFeature: string | null
 ): void {
+  // Keep the sim's spotlight resolver in sync with the live canvas size (resize, rotation, mobile).
+  ep.sceneWidthPx = Math.max(320, w);
+  ep.sceneHeightPx = Math.max(320, h);
+
   const sY = Math.max(58, h * 0.12);
   const wv = (x: number) =>
     sY + Math.sin(x * 0.011 + time * 1.35) * 6 + Math.sin(x * 0.024 - time * 0.95) * 3 + Math.cos(x * 0.006 + time * 0.55) * 2.2;
@@ -15553,19 +15602,26 @@ export function drawSailfishInvisibleSwordEpisode(
     ctx.arc(layout.stragglerX, layout.stragglerY, 2.2, 0, Math.PI * 2);
     ctx.fill();
 
+    // The other 5 pack members (hero = index 0 is drawn below). Indices 4–5 hold back, hazed by distance.
     const ch4Hunters = [
-      { x: layout.ballX + ballR * 5.0, y: layout.ballY - ballR * 0.4, dir: -1 as const, side: 'R' as const, p: 0, idx: 1 },
-      { x: layout.ballX - ballR * 3.0, y: layout.ballY + ballR * 4.0, dir: 1 as const, side: 'R' as const, p: -0.22, idx: 2 },
-      { x: layout.ballX + ballR * 3.4, y: layout.ballY + ballR * 4.2, dir: -1 as const, side: 'L' as const, p: 0.22, idx: 3 },
+      { x: layout.ballX - ballR * 5.4, y: layout.ballY - ballR * 0.8, dir: 1 as const, p: 0, idx: 4, scale: 0.6, haze: 0.7 },
+      { x: layout.ballX + ballR * 6.6, y: layout.ballY + ballR * 2.4, dir: -1 as const, p: 0, idx: 5, scale: 0.6, haze: 0.7 },
+      { x: layout.ballX + ballR * 5.0, y: layout.ballY - ballR * 0.4, dir: -1 as const, p: 0, idx: 1, scale: 0.95, haze: 1 },
+      { x: layout.ballX - ballR * 3.0, y: layout.ballY + ballR * 4.0, dir: 1 as const, p: -0.22, idx: 2, scale: 0.78, haze: 1 },
+      { x: layout.ballX + ballR * 3.4, y: layout.ballY + ballR * 4.2, dir: -1 as const, p: 0.22, idx: 3, scale: 0.78, haze: 1 },
     ];
     for (const f of ch4Hunters) {
       const act = ep.activeAttackerIndex === f.idx;
+      const side = SAILFISH_PACK_SIDES[f.idx] ?? 'L';
       const hx = f.x + (act ? f.dir * ballR * 1.1 : 0);
-      drawSailfishActor(ctx, hx, f.y, L * (f.p ? 0.78 : 0.95), f.dir, f.p, time, {
+      ctx.save();
+      ctx.globalAlpha = act ? 1 : f.haze;
+      drawSailfishActor(ctx, hx, f.y, L * f.scale, f.dir, f.p, time, {
         dark: act ? 0.9 : 0,
         sail: 1,
         phase: f.idx,
       });
+      ctx.restore();
       if (act && ep.attackerBadgeAlpha > 0.04) {
         ctx.save();
         ctx.globalAlpha = ep.attackerBadgeAlpha;
@@ -15574,8 +15630,8 @@ export function drawSailfishInvisibleSwordEpisode(
           rctx,
           hx,
           f.y - L * 0.28,
-          f.side === 'L' ? 'LEFTY' : 'RIGHTY',
-          f.side === 'L' ? '#fde047' : '#5ce1ff',
+          side === 'L' ? 'LEFTY' : 'RIGHTY',
+          side === 'L' ? '#fde047' : '#5ce1ff',
           w,
           h
         );
@@ -15586,8 +15642,10 @@ export function drawSailfishInvisibleSwordEpisode(
 
   // Tier A Hero Sailfish (Lefty)
   const heroMotionBlur = ep.ch3Beat === 'real_speed' && ep.strikeU > 0.05 && ep.strikeU < 0.95 ? 1 : 0;
+  // Ch 4: the hero is the 4th attacker; it flashes dark like the other attackers, fading as it feeds.
+  const heroAttackDark = ep.chapter === 3 && ep.activeAttackerIndex === 0 ? 0.9 * (1 - ep.stomachFill) : 0;
   const heroOrgans = drawSailfishActor(ctx, layout.heroX, layout.heroY, L, 1, ep.heroPitchRad, time, {
-    dark: ep.darkFlash,
+    dark: Math.max(ep.darkFlash, heroAttackDark),
     sail: ep.sailRaise,
     yaw: ep.billYawRad,
     xa: xrayAlpha,
@@ -15660,14 +15718,22 @@ export function drawSailfishInvisibleSwordEpisode(
   if (hoveredFeature === 'sailfish_pack') drawHoverRing(layout.packX, layout.packY, Math.max(28, L * 0.18), '#5ce1ff');
   if (hoveredFeature === 'sailfish_sardines') drawHoverRing(layout.ballX, layout.ballY, Math.max(26, ballR * 1.05), '#f8fafc');
 
-  // Tier 2 Environmental Callouts (HUD-safe margin leaders)
+  // Tier 2 Environmental Callouts (DESIGN.md §9), clear of the Hunt Card / Top-View Inset rects
+  const calloutExclusions: HudRect[] = [sailfishHuntCardRect(w, h)];
+  if (ep.topViewAlpha > 0.05) calloutExclusions.push(sailfishTopViewRect(w, h));
+  // Tier 2 label boxes become pill exclusions so X-Ray organ pills never land on them
+  const envLabelRects: HudRect[] = [];
   if (ep.chapter === 0) {
-    drawDottedCalloutLeader(ctx, Math.max(96, layout.ballX - ballR * 2.1), Math.max(120, layout.ballY - ballR * 1.4), layout.ballX, layout.ballY, '#5ce1ff99', '#5ce1ff');
+    envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, layout.ballX - ballR * 2.1, layout.ballY - ballR * 1.4, layout.ballX - ballR * 0.7, layout.ballY - ballR * 0.5, 'Small school • split off', '#5ce1ff', w, h, calloutExclusions));
+    const bigX = layout.ballX + ballR * 3.2;
+    const bigY = layout.ballY + ballR * 3.4;
+    envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, bigX + ballR * 1.9, bigY + ballR * 1.6, bigX + ballR * 0.9, bigY + ballR * 0.8, 'Big school', '#94a3b8', w, h, calloutExclusions));
   } else if (ep.chapter === 1) {
     drawDottedCalloutLeader(ctx, heroOrgans.tip.x, Math.max(120, heroOrgans.tip.y - ballR - 22), heroOrgans.tip.x, heroOrgans.tip.y, '#fde04799', '#fde047');
     drawCuttlefishKineticBadge(ctx, rctx, heroOrgans.tip.x, heroOrgans.tip.y - ballR - 26, 'NO FLINCH', '#fde047', w, h);
+    envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, heroOrgans.tip.x - ballR * 0.4, heroOrgans.tip.y + ballR + 24, heroOrgans.tip.x, heroOrgans.tip.y + 4, 'Bill tip • inside school', '#fde047', w, h, calloutExclusions));
   } else if (ep.chapter === 3) {
-    drawDottedCalloutLeader(ctx, layout.stragglerX + 54, layout.stragglerY + 26, layout.stragglerX, layout.stragglerY, '#fb718599', '#fb7185');
+    envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, layout.stragglerX + 70, layout.stragglerY + 30, layout.stragglerX, layout.stragglerY, 'Wounded sardine', '#fb7185', w, h, calloutExclusions));
   }
 
   // Tier 3 Replay & Myth-Bust Badges
@@ -15697,7 +15763,7 @@ export function drawSailfishInvisibleSwordEpisode(
 
   // Layer 5: 5 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
   if (xrayAlpha > 0.04) {
-    const exclusions: HudRect[] = [sailfishHuntCardRect(w, h)];
+    const exclusions: HudRect[] = [sailfishHuntCardRect(w, h), ...envLabelRects];
     if (ep.topViewAlpha > 0.05) {
       exclusions.push(sailfishTopViewRect(w, h));
     }

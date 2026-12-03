@@ -40,6 +40,10 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-03 | Process (user) | Rename folder to `episode-20-sailfish` (Episode 20, next free number after Ep 19) | `sailfish` | Match the `episode-<NN>-<name>` folder scheme |
 | 2026-12-03 | Process (user) | New binding standard `rules/standards/dimensional-rendering-spec.md` (3D treatment tiers A/B/C); mirrored as §11.6 here and in the template | 3D only as a per-episode style choice | User: "Wherever possible our heroes or even other participants should receive a 3D treatment than 2D. 2D only where an object may not be that important and is far from action." Approved: "Yes, write it" |
 | 2026-12-03 | 1a (Q1, user) | Name the episode **"Sailfish"** and pin it ~30–70 km off Isla Mujeres / Cancún (Mexican Caribbean); slug renamed to `sailfish` | "Indo-Pacific Sailfish" at Baja (behaviors borrowed from Atlantic studies); "Atlantic Sailfish" (takes a side in the species debate) | Matches where the behavior was filmed; avoids the one-vs-two-species debate (C15). Atlas: nearest pins are Swordfish (25.4°N, 79.6°W) and Brine Pool (27.7°N, 91.3°W), each ~6–7° away; cluster check in 1c |
+| 2026-12-03 | Stage 2 review (grill/audit) | Ch 4 turn order is pack #1 → #2 → #3 → **hero (4th attacker)**; the hero's attack lands the single catch at 118.5 s (counter, stomach fill and SFX together). Pack #4–#5 hold back, hazed. All 6 hunters on screen | Catch credited to an undrawn pack member at 116.5 s plus an extra, uncounted hero attack | Live audit: the catch happened with no attacker on screen and the counter contradicted the 5 attacks shown (C10) |
+| 2026-12-03 | Stage 2 review (audit) | Top-View Inset placement is **adaptive**: beside the action (left of the Hunt Card, top y = 258, shrunk to fit, min 150 px wide), else below the action and Hunt Card; phones unchanged. Never covers the sardine ball or hero | Fixed 340×210 at y ≈ 258 left of the Hunt Card | Live audit at 1280×800: the fixed inset hid the sardine ball and contact point during the slow-mo golden shot |
+| 2026-12-03 | Stage 2 review (grill/audit) | Show water temperature as **~26 °C** (new row C17) | Unsourced `25.5°C` | Every on-screen number needs a claim row; February climatology off Isla Mujeres averages ~26 °C |
+| 2026-12-03 | Stage 2 review (grill/audit) | Cut "a mixed pack keeps sardines from predicting…" and the "1 in 4, *so* they take turns" causal wording; use approved C11 wording instead | Keep as stated fact | Not in the claims table (C11/C12 do not support it as fact) |
 
 ---
 
@@ -92,6 +96,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 | C14 | First dorsal fin (the sail) has ~42–49 rays and is taller than the body is deep; adults commonly ~2–2.7 m, max ~3.4 m; the Cancún fish are smaller (~1.8 m with bill) | Fact card; hero scale | FishBase; FAO species catalogue; Domenici et al. 2014 | H | Mostly holds | Use | Fact card: "Its sail is taller than its body is deep." Hero staged at ~1.8–2 m. |
 | C15 | Whether Atlantic and Indo-Pacific sailfish are one species is still debated (FishBase/WoRMS list two; recent genetics/ICCAT work favors one) | Name / fact card only | FishBase; WoRMS; McDowell 2002; ICCAT (Di Natale & Collette) | M | Weakened (original "most often one species" too confident) | Hedge | "Scientists still debate whether Atlantic and Pacific sailfish are one species or two." |
 | C16 | Seabirds circling overhead mark bait balls; frigatebirds snatch from the surface (they don't dive or sit on the water) | Ch1 visual only | Angler and dive-operator reports (Marlin Mag; DAN "Mexico's Sardine Run") | M | Holds (visual only) | Use (visual only) | No narration. Frigatebirds only circle and swoop-snatch; never plunge or float. |
+| C17 | February surface water off Isla Mujeres averages ~26 °C (monthly range ~25–27.5 °C) | Mission card TEMP, opening sonar label, main fact card (`~26°C`) | Satellite/in-situ climatologies: [seatemperature.info (Feb)](https://seatemperature.info/february/isla-mujeres-water-temperature.html) (avg 79.7 °F ≈ 26.5 °C, range 77.2–81.5 °F); [seatemperature.net (Feb)](https://seatemperature.net/monthly/isla-mujeres-sea-temperature-in-february-8587) (~26 °C) | M | Holds (spot-check, 2026-12-03: two independent climatologies agree; no primary-literature value found; added post-1c, **needs user acceptance**) | Use (as `~26°C` in text; the shared Mission HUD TEMP tile renders every episode's value with one decimal, so it shows `26.0°C`) | `~26°C` |
 
 - **Rules:** `To verify` blocks sign-off · Low confidence = hedged narration only, never telemetry/HUD numbers · Myths only as explicit myth-busting.
 - **Adversarial check record:** 2026-12-03. Independent skeptical reviewer subagent with web research, told to refute every row; it read Domenici 2014 and Herbert-Read 2016 in full and the others via abstracts and summaries. **Changed:** C6 refuted as worded (0.28 s is the stealth phase *before* the slash) and rewritten; C4, C9, C11 and C15 weakened and hedged; C5's generalization cut; C13 rewritten (dropped the 11.45 m/s figure, which comes only from fastest-region muscle data in Svendsen 2016, in favor of the headline 8.3 m/s); C16 restricted to accurate frigatebird behavior. **Location wording:** "off Mexico's Yucatán / Caribbean coast", not "Gulf of Mexico". **Remaining caveat:** all behavior data come from one site and modest samples (n = 15–28 for kinematics), so the narration says "scientists filming sailfish off Mexico…" instead of stating them as universal.
@@ -204,7 +209,7 @@ Clearance follows the **live-HUD model** in `canvas-callouts-spec.md` §2 (fix `
 | 3 — Story-beat badge | `110 km/h? MYTH` | 4 (final beat) | Upper safe zone, centre | C13 myth-bust |
 | 4 — Telemetry card "Hunt Card" | Ch 1 `PACK • 6 hunters`; Ch 2 `STEALTH • Sardines reacting: 0`; Ch 3 `BILL TIP • ~6 m/s • ~13 g (avg peak)`; Ch 4 `TEAM HUNT • attacks / catches` (live counter, ending at about 1 in 4) | All | Right edge, `128 px` desktop / `96 px` phone. A pure `sailfishHuntCardRect(w, h)` is used both to draw it and as an `exclusions` rect (no `rightMargin` strip) | Numbers from C7 and C10 only. Ch 4 counter: e.g. 4 attacks, 1 catch |
 
-**Top-view inset (Ch 3, the golden shot):** a rounded panel, 340×210 desktop / 190×124 phone. On desktop it sits left of the Hunt Card at y ≈ 258; on phones it sits above the Story card. It shows a dorsal view of the hero with the sail folded edge-on, and the bill sweeping a ±40° arc through the school (dashed arc, 6 motion ghosts, sardines turning pink on contact). It is driven by the **same** `evaluateSailfishSlash(strikeU)` as the main view. It fades in at Beat B, stays through Beat C, and fades out in Beat D. While visible, its rect (`sailfishTopViewRect(w, h)`) is passed as an `exclusions` rect, so no pill or badge lands on the golden shot.
+**Top-view inset (Ch 3, the golden shot):** a rounded panel, up to 340×210 on desktop / 190×124 on phones. On desktop/tablet its placement is adaptive (Decision Log, Stage 2 review): beside the action and left of the Hunt Card at y = 258, shrunk to fit (min 150 px wide), or else below the action and the Hunt Card; it never covers the sardine ball or the hero. On phones it sits above the Story card. It shows a dorsal view of the hero with the sail folded edge-on, and the bill sweeping a ±40° arc through the school (dashed arc, 6 motion ghosts, sardines turning pink on contact). It is driven by the **same** `evaluateSailfishSlash(strikeU)` as the main view. It fades in at Beat B, stays through Beat C, and fades out in Beat D. While visible, its rect (`sailfishTopViewRect(w, h)`) is passed as an `exclusions` rect, so no pill or badge lands on the golden shot.
 
 ## 10. On-Paper Narration Timing
 `Est. clip = words ÷ 1.3 words/s`. Target headroom `≥ 3.0 s` per chapter. All lines use the approved claim wording (§4).
@@ -325,18 +330,33 @@ Any standard added to `rules/standards/` after this template was last updated mu
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
 
-_Pending (Stage 2)_
+_Stage 2 implemented 2026-12-03; post-implementation review fixes in progress (§13)._
 
 ## 12. Verification Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | **Passed** (204/204) | 2026-12-03 | Includes `tests/narration.test.ts` (≥ 3.0 s headroom on all 4 WAVs), `tests/simulation.test.ts`, & `tests/standards-sync.test.ts` |
 | Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | **Passed** | 2026-12-03 | Verified `1280×800` & `390×844`, Ch 1–4, `X` X-Ray pills, fact card & `Esc`, zero console/page errors |
-| `/audit-me plans/FUTURE_EPISODES/episode-20-sailfish <base-branch> <url>` | Pending | | Clean git tree; run before archival |
-| `/grill-this <base-branch>` | Pending | | Clean git tree; run before archival |
+| `/audit-me plans/FUTURE_EPISODES/episode-20-sailfish 20261203 http://localhost:8123` | **Run — findings open** | 2026-12-03 | Live at 1280×800 & 390×844, Ch 1–4, X-Ray, completion modal, `Esc`. Findings in §13; Must-Fix items fixed, re-run on a clean tree before archival |
+| `/grill-this 20261203` | **Run — findings open** | 2026-12-03 | Findings in §13; re-run on a clean tree before archival |
 | Shipped narration/callouts/telemetry match §4 claims table | **Verified** | 2026-12-03 | Matches §4 & §10 verbatim |
-| All §11 checkboxes ticked (or `N/A` with reason) | **Done** | 2026-12-03 | §11.1–11.6 ticked |
+| All §11 checkboxes ticked (or `N/A` with reason) | **Not done** | 2026-12-03 | §11.1–11.5 ticked; §11.6 (Dimensional Rendering) still unticked — verify and tick before archival |
 
 ## 13. Post-Implementation Findings
 | Finding | Source (audit / grill / user) | Resolution | Status |
 | :--- | :--- | :--- | :--- |
+| **Must-Fix:** Ch 4 catch credited to undrawn pack member #4; hero's extra attack uncounted; only 4 of 6 hunters drawn | grill + audit | Hero is the 4th attacker and lands the catch at 118.5 s; all 6 hunters drawn (`SAILFISH_CH4_ATTACK_ORDER`, `SAILFISH_HERO_CATCH_SEC`); test added | Fixed |
+| **Must-Fix:** Spotlight rings ~0.06·w off target (resolver assumed `anchorX = w/2`; scene size never synced, height fixed at 800) | grill + audit | Resolver inverts the real mapping (`cameraX + sx`); renderer writes live `sceneWidthPx/HeightPx` each frame; projection test added | Fixed |
+| **Must-Fix:** `REQUIREMENTS.md` had no Episode 20 entry | audit | Entry added after Episode 19 | Fixed |
+| **Must-Fix:** On-screen claims outside §4 (`25.5°C`, "so they take turns", mixed-pack predictability, `~42–49` fin rays) | grill + audit | `~26°C` with new row C17; Ch 4 story and pack card use C11 wording; sail card uses C14 wording | Fixed (C17 awaits user acceptance; HUD tile shows `26.0°C`) |
+| **Must-Fix:** Top-View Inset covered the sardine ball during slow-mo; spotlight badges overlapped the inset and Hunt Card | audit | Adaptive inset placement (§9); spotlight badges avoid `getEpisodeCanvasExclusions()` rects; placement test across 5 viewports | Fixed |
+| **Must-Fix:** Tier 2 labels missing (`Small school • split off`, `Big school`, `Bill tip • inside school`, `Wounded sardine`) | grill + audit | `drawSailfishEnvLabel()` draws leader + boxed label, clear of Hunt Card / inset; label boxes are passed to `layoutXrayOrganPills` as exclusions so pills never cover them | Fixed |
+| Spotlight badge text leaks claim ID: `Dark Flank Flash (C4)` | grill | — | Open (Nice-to-Have) |
+| Clicking the hero opens the pack card; Ch 4 pack hit area on empty water | grill + audit | — | Open (Nice-to-Have) |
+| Hero LEFTY badge overlaps X-Ray pills; Tier 3 badges use fixed clamps, not live-HUD exclusions | audit | — | Open (Nice-to-Have) |
+| Hero catch visible only via X-Ray stomach fill | audit | Hero now flashes dark as the active attacker; no lunge yet | Partly addressed (Nice-to-Have) |
+| Copy nits: `↺  SLOW-MO REPLAY` double space; "Serrated Bill"; summary "Key Phenomenon" shows prey | grill + audit | — | Open (Nice-to-Have) |
+| Completion chime gain +~70% and lazy `AudioContext` init affect all episodes (outside this design's scope) | grill | — | Open (scope note) |
+| Top bar shows "Polar Surface / Polar Sunlight" and "Bull Sperm Whale • Southern Ocean" during the episode (comes from the recommended diver; other episodes too) | audit | — | Open (separate fix) |
+| Tests: pill test covered Ch 1 only; spotlight test tautological | grill + audit | Pill test now covers Ch 1 + Ch 3 at 1280×800, 768×1024, 390×844; spotlight projection test added | Fixed |
+| Doc: §12 claimed §11 fully ticked; Part D heading stale | grill | §12 and Part D heading corrected; §11.6 still to verify | Partly fixed |

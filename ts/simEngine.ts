@@ -1101,7 +1101,7 @@ export function createEpisodeTripState(
       episode = createSailfishInvisibleSwordState(anchorX, viewportWidth, 800);
       diveTraceDepths = [1, 5];
       cameraDepth = 2;
-      sonarLabel = 'Isla Mujeres • 25.5°C';
+      sonarLabel = 'Isla Mujeres • ~26°C';
       hero = makeHero({
         x: -360,
         depth: 3,
