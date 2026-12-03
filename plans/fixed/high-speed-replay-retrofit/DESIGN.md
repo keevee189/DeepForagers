@@ -1,8 +1,8 @@
 # DeepForagers — High-Speed Forensic Replay Refactoring Plan (Step 3)
 
 > **Priority:** HIGH (Next Session — Step 3)  
-> **Status:** Planned / Ready to Execute  
-> **Binding Standards:** [high-speed-replay-spec.md](../rules/standards/high-speed-replay-spec.md) · [episode-pacing-and-continuity-spec.md](../rules/standards/episode-pacing-and-continuity-spec.md) · [canvas-callouts-spec.md](../rules/standards/canvas-callouts-spec.md) · [x-ray-spec.md](../rules/standards/x-ray-spec.md) · [AGENTS.md](../AGENTS.md)  
+> **Status:** Implemented & Archived (commit `ec5777d`)  
+> **Binding Standards:** [high-speed-replay-spec.md](../../../rules/standards/high-speed-replay-spec.md) · [episode-pacing-and-continuity-spec.md](../../../rules/standards/episode-pacing-and-continuity-spec.md) · [canvas-callouts-spec.md](../../../rules/standards/canvas-callouts-spec.md) · [x-ray-spec.md](../../../rules/standards/x-ray-spec.md) · [AGENTS.md](../../../AGENTS.md)  
 > **Reference Commits:** `6e68266` (`high-speed-replay-spec.md` + `AGENTS.md`) · `568d983` (Episode 16 reference implementation: Peacock Mantis Shrimp)
 
 ---
