@@ -94,21 +94,59 @@ describe('Process & technical standards stay in sync', () => {
     }
   });
 
-  it('keeps workspace review skills (.agents/skills) in sync with AGENTS.md and DESIGN_TEMPLATE.md', () => {
+  it('references the global review skills (/grill-this, /audit-me) in AGENTS.md and DESIGN_TEMPLATE.md', () => {
+    // The skills live outside the repo (/home/antigravity_users/agents/skills, shared by Claude and Antigravity),
+    // so this test checks the process text, never the skill files themselves.
     for (const skillName of ['audit-me', 'grill-this']) {
-      const skillFile = path.join(REPO_ROOT, '.agents', 'skills', skillName, 'SKILL.md');
-      assert.ok(fs.existsSync(skillFile), `missing workspace skill .agents/skills/${skillName}/SKILL.md`);
-      const skillMd = fs.readFileSync(skillFile, 'utf8');
-      assert.match(
-        skillMd,
-        new RegExp(`^name:\\s*${skillName}\\s*$`, 'm'),
-        `.agents/skills/${skillName}/SKILL.md frontmatter name must equal "${skillName}"`,
-      );
       assert.ok(agentsMd.includes(skillName), `AGENTS.md must reference the "${skillName}" skill`);
       assert.ok(templateMd.includes(`/${skillName}`), `DESIGN_TEMPLATE.md must reference "/${skillName}"`);
     }
     assert.doesNotMatch(agentsMd, /\baudit-feature\b/, 'AGENTS.md still references retired "audit-feature" name');
     assert.doesNotMatch(templateMd, /\baudit-feature\b/, 'DESIGN_TEMPLATE.md still references retired "audit-feature" name');
+  });
+
+  it('records a filled-in /grill-this review row in every archived DESIGN.md (from 2026-12-03 on)', () => {
+    // Folders archived before the review row existed are exempt by name; every new archive must carry the row.
+    const legacy = new Set([
+      'fixed/high-speed-replay-retrofit',
+      'fixed/pill-clamp-hud-clearance',
+      'fixed/unique_routes_to_experiences',
+      'IMPLEMENTED_EPISODES/diver-b-emperor-penguin',
+      'IMPLEMENTED_EPISODES/episode-06-orca-wave-wash-uplift',
+      'IMPLEMENTED_EPISODES/episode-08-barreleye-fish',
+      'IMPLEMENTED_EPISODES/episode-09-thresher-shark',
+      'IMPLEMENTED_EPISODES/episode-11-blue-whale-gulp',
+      'IMPLEMENTED_EPISODES/episode-12-marine-iguana',
+      'IMPLEMENTED_EPISODES/episode-13-swordfish',
+      'IMPLEMENTED_EPISODES/episode-14-cape-gannet',
+      'IMPLEMENTED_EPISODES/episode-15-giant-cuttlefish',
+      'IMPLEMENTED_EPISODES/episode-16-peacock-mantis-shrimp',
+      'IMPLEMENTED_EPISODES/episode-17-reef-manta-ray',
+      'IMPLEMENTED_EPISODES/episode-18-marbled-electric-ray',
+      'IMPLEMENTED_EPISODES/episode-19-scalloped-hammerhead',
+      'IMPLEMENTED_EPISODES/idea-11-chapter-jumper',
+      'IMPLEMENTED_EPISODES/idea-13-landing-page',
+      'IMPLEMENTED_EPISODES/idea-14-expedition-mini-globe',
+      'IMPLEMENTED_EPISODES/idea-15-expedition-atlas-landing',
+    ]);
+    let checked = 0;
+    for (const area of ['fixed', 'IMPLEMENTED_EPISODES']) {
+      const dir = path.join(REPO_ROOT, 'plans', area);
+      if (!fs.existsSync(dir)) continue;
+      for (const slug of fs.readdirSync(dir).sort()) {
+        const designPath = path.join(dir, slug, 'DESIGN.md');
+        if (!fs.existsSync(designPath) || legacy.has(`${area}/${slug}`)) continue;
+        const row = fs
+          .readFileSync(designPath, 'utf8')
+          .split('\n')
+          .find((line) => /^\|\s*`\/grill-this\b/.test(line));
+        assert.ok(row, `plans/${area}/${slug}/DESIGN.md has no /grill-this review row`);
+        const result = row.split('|')[2]?.trim() ?? '';
+        assert.ok(result.length > 0, `plans/${area}/${slug}/DESIGN.md /grill-this row has no recorded result`);
+        checked++;
+      }
+    }
+    assert.ok(checked >= 2, `expected at least 2 reviewed archives, found ${checked}`);
   });
 
   it('verifies pinned Stage 1 exemplar DESIGN.md folders exist in plans/', () => {

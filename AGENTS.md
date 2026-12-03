@@ -64,7 +64,7 @@ For any new **Hero Diver**, **Rare Ocean Episode**, or **major visual/platform f
 ### Archival Gate — (`[Implemented]` → archived in `plans/IMPLEMENTED_EPISODES/`)
 - **Prerequisites:** All recorded in `DESIGN.md` Part D (Verification & Archival Record):
   1. All Mandatory Pre-Ship Verification has passed (typecheck, build, full test suite, and live browser verification).
-  2. Post-implementation review has been run on a clean committed tree (if uncommitted files exist, warn and wait for user approval or cleanup first): the `audit-me` skill (`/audit-me plans/FUTURE_EPISODES/<slug> <base-branch> <live-url>`) and the `grill-this` skill (`/grill-this <base-branch>`), with every Must-Fix finding resolved.
+  2. Post-implementation review has been run on a clean committed tree (if uncommitted files exist, warn and wait for user approval or cleanup first): the `audit-me` skill (`/audit-me plans/FUTURE_EPISODES/<slug> <base-branch> <live-url>`) and the `grill-this` skill (`/grill-this <base-branch>`), with every Must-Fix finding resolved. Both are **global skills** in `/home/antigravity_users/agents/skills/`, shared by Claude and Antigravity, and never copied into this repo. Their proof is the filled-in `/grill-this` review row in `DESIGN.md`: commit reviewed, verdict, deferred items. `tests/standards-sync.test.ts` checks that row on every folder archived from 2026-12-03 on.
   3. The shipped narration, callouts, and telemetry match the Science Claims Table.
   4. Every Standards Compliance checkbox is ticked (or marked `N/A` with a reason).
 - **Trigger:** ONLY after the user and agent **explicitly agree** to archive (e.g., *"Verified, archive it"*). Completing implementation or passing tests is never by itself approval to archive.
