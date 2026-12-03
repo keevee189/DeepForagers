@@ -14765,6 +14765,8 @@ interface SailfishPaths {
   bars: Path2D;
   pelv: Path2D;
   sailRim: Path2D;
+  rim: Path2D;
+  nearPec: Path2D;
 }
 
 let _sfPaths: SailfishPaths | null = null;
@@ -14787,6 +14789,10 @@ function getSailfishPaths(): SailfishPaths {
     ),
     pelv: new Path2D('M18 3 L30 14 L24 3 Z'),
     sailRim: new Path2D('M-22 -5 C-14 -36 28 -38 46 -5'),
+    // Upper body contour: rim light from the sun overhead (Tier A, dimensional-rendering-spec)
+    rim: new Path2D('M-50 -1 C-40 -5 -30 -9 -16 -10 C10 -11 40 -8 61 -1.5'),
+    // Near pectoral: overlaps the body, lighter than the far one
+    nearPec: new Path2D('M40 3 L27 12 L43 5 Z'),
   };
   return _sfPaths;
 }
@@ -14899,7 +14905,10 @@ function drawSailfishActor(
   ctx.fillStyle = bg;
   ctx.fill(sf.body);
 
-  // Sun highlight & wrapping flank bars
+  // Rim light along the back + sun highlight & wrapping flank bars (one light source: the sun overhead)
+  ctx.strokeStyle = 'rgba(147, 197, 253, 0.7)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke(sf.rim);
   ctx.strokeStyle = dark > 0.45 ? 'rgba(147, 197, 253, 0.45)' : 'rgba(255, 255, 255, 0.4)';
   ctx.lineWidth = 1.3;
   ctx.stroke(sf.hi);
@@ -14927,6 +14936,10 @@ function drawSailfishActor(
   ctx.lineWidth = 0.5;
   ctx.fill(sf.pelv);
   ctx.stroke(sf.pelv);
+  // Near pectoral fin (over the body, lighter than the far one)
+  ctx.fillStyle = dark > 0.45 ? '#475569' : '#e2e8f0';
+  ctx.fill(sf.nearPec);
+  ctx.stroke(sf.nearPec);
 
   // Bill (sideways slash foreshortens horizontally and traces flattened ellipse vertically)
   const bl = 40 * Math.cos(yaw);
@@ -14964,7 +14977,7 @@ function drawSailfishActor(
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(54.8, -2.8, 0.8, 0, Math.PI * 2);
+  ctx.arc(54 + 0.8 * dir, -2.8, 0.8, 0, Math.PI * 2);
   ctx.fill();
 
   // 5-Layer Radiographic X-Ray (x-ray-spec.md)
@@ -15124,7 +15137,9 @@ function drawSailfishSardineBall(
   const woundStep = opts.woundFrac && opts.woundFrac > 0 ? Math.max(2, Math.round(1 / opts.woundFrac)) : 0;
 
   ctx.save();
-  for (let i = 0; i < count; i++) {
+  // Two passes so the dimmer, smaller back layer always sits behind the crisp front layer (Tier B)
+  for (let pass = 0; pass < 2; pass++)
+  for (let i = pass === 0 ? 0 : 1; i < count; i += 2) {
     const a = i * 2.399 + time * speed;
     const rr = r * Math.sqrt((i + 0.5) / count);
     const sx = cx + Math.cos(a) * rr;
