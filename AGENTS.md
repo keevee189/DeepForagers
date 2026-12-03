@@ -47,6 +47,7 @@ For any new **Hero Diver**, **Rare Ocean Episode**, or **major visual/platform f
 - **Meaning over exact wording:** Any message that clearly approves a named gate counts. If an approval is ambiguous about which gate it covers (e.g., *"looks good"*), ask one short question — *"Is that sign-off for 1a?"* — before proceeding.
 - **No gate-jumping:** An approval covers only the current gate. *"Approved, build it"* during 1a does not skip 1b and 1c unless the user explicitly says to skip them.
 - **Record it:** Log every sign-off in `DESIGN.md`'s Sign-Off Log with the date and the user's words; note any choices it settled in the Decision Log.
+- **Checkpoint commit after 1b:** Once the 1b sign-off (*"Storyboard approved"*) is recorded, commit the feature folder and any process files changed alongside it **locally** (e.g. `<slug>: 1b approved`). This needs no separate approval. It gives 1c a restore point. Pushing still needs the user's explicit OK.
 
 ### Stage 2 — Production Implementation (`[Approved]` → `[Implemented]`)
 - **Trigger:** ONLY after the user explicitly approves the 1c production spec and gives a clear go-ahead to implement (e.g., *"Spec approved, implement it"* or *"Go ahead and build this in the app"*).
