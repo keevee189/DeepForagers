@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | **Approved** | User, 2026-12-03 | "Concept approved" | Q1–Q6 resolved; strip saved as `storyboard.svg` |
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-03 | "Storyboard approved" | `preview-base.html` approved ("Base approved"); `preview.html` with top-view slash inset, LEFTY/RIGHTY pop-ups, phone framing |
-| 1c — Production Spec | Exploring | | | Presented 2026-12-03 (§8–§11) |
+| 1c — Production Spec | **Approved** | User, 2026-12-03 | "Spec approved" | Implementation go-ahead to be confirmed separately |
 | Stage 2 — Implemented | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
