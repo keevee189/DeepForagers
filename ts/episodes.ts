@@ -9009,47 +9009,95 @@ export function sailfishHuntCardRect(
   };
 }
 
-/** Pure Ch 3 Top-View Inset rect for Episode 20, shared by rendering and `layoutXrayOrganPills` exclusions. */
+export interface SailfishTopViewLayout {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /**
+   * True only on short desktop windows with no free space beside or below the action: the inset then
+   * takes the Hunt Card's column while visible, and the Hunt Card fades out (DESIGN.md §9).
+   */
+  replacesHuntCard: boolean;
+}
+
+const _sailfishTopViewCache = new Map<string, SailfishTopViewLayout>();
+
+/**
+ * Pure Ch 3 Top-View Inset layout for Episode 20, shared by rendering, `layoutXrayOrganPills`
+ * exclusions, spotlight badges and tests. Never covers the sardine ball or the hero; never overlaps a
+ * visible Hunt Card.
+ */
+export function sailfishTopViewLayout(w: number, h: number): SailfishTopViewLayout {
+  const key = `${w}x${h}`;
+  const cached = _sailfishTopViewCache.get(key);
+  if (cached) return cached;
+
+  const mob = w < 700;
+  const card = sailfishHuntCardRect(w, h);
+  let out: SailfishTopViewLayout;
+  if (mob) {
+    const th = 124;
+    out = { x: 12, y: Math.max(116, h - 326 - th - 14), w: 190, h: th, replacesHuntCard: false };
+  } else {
+    // The inset only shows during Ch 3 Beats B–D, whose framing is fixed, so the hero + sardine-ball
+    // bounds are a pure function of the viewport.
+    const FULL_W = 340;
+    const ASPECT = 210 / 340;
+    const MIN_W = 150;
+    const FLOOR_W = 110;
+    const GAP = 12;
+    const TOP_Y = 258;
+    const STORY_RESERVE = 172;
+    const frame = evaluateSailfishState(70);
+    const layout = computeSailfishActorScreenCoords({ ...frame, billYawRad: 0 }, w, h);
+    const k = layout.L / 166;
+    const actionRight = layout.ballX + layout.ballR;
+    const actionBottom = Math.max(layout.ballY + layout.ballR, layout.heroY + 16 * k);
+    const maxBottom = h - STORY_RESERVE;
+    const fitH = (maxBottom - TOP_Y) / ASPECT;
+
+    // A: beside the action, left of the Hunt Card
+    const besideRight = card.x - GAP;
+    const besideW = Math.min(FULL_W, besideRight - (actionRight + GAP), fitH);
+    // B: below the action and the Hunt Card, right-aligned
+    const belowY = Math.max(actionBottom, card.y + card.h) + GAP;
+    const belowW = Math.min(FULL_W, (maxBottom - belowY) / ASPECT, w - 32);
+
+    if (besideW >= MIN_W && besideW >= belowW) {
+      const tw = Math.floor(besideW);
+      out = { x: besideRight - tw, y: TOP_Y, w: tw, h: Math.round(tw * ASPECT), replacesHuntCard: false };
+    } else if (belowW >= MIN_W) {
+      const tw = Math.floor(belowW);
+      const th = Math.round(tw * ASPECT);
+      out = { x: w - 16 - tw, y: Math.round(Math.min(belowY, maxBottom - th)), w: tw, h: th, replacesHuntCard: false };
+    } else {
+      // C: short window — take over the Hunt Card's column (card fades out while the inset is visible)
+      const colRight = w - 16;
+      const tw = Math.floor(Math.max(FLOOR_W, Math.min(FULL_W, colRight - (actionRight + GAP), fitH)));
+      out = { x: colRight - tw, y: TOP_Y, w: tw, h: Math.round(tw * ASPECT), replacesHuntCard: true };
+    }
+  }
+  if (_sailfishTopViewCache.size > 32) _sailfishTopViewCache.clear();
+  _sailfishTopViewCache.set(key, out);
+  return out;
+}
+
+/** Pure Ch 3 Top-View Inset rect for Episode 20 (see `sailfishTopViewLayout`). */
 export function sailfishTopViewRect(
   w: number,
   h: number
 ): { x: number; y: number; w: number; h: number } {
-  const mob = w < 700;
-  const card = sailfishHuntCardRect(w, h);
-  if (mob) {
-    const th = 124;
-    return { x: 12, y: Math.max(116, h - 326 - th - 14), w: 190, h: th };
-  }
+  const { x, y, w: rw, h: rh } = sailfishTopViewLayout(w, h);
+  return { x, y, w: rw, h: rh };
+}
 
-  // Desktop/tablet: never cover the golden shot. The inset only shows during Ch 3 Beats B–D, whose
-  // framing is fixed, so the hero + sardine-ball bounds are a pure function of the viewport.
-  const FULL_W = 340;
-  const ASPECT = 210 / 340;
-  const MIN_W = 150;
-  const GAP = 12;
-  const TOP_Y = 258;
-  const STORY_RESERVE = 172;
-  const frame = evaluateSailfishState(70);
-  const layout = computeSailfishActorScreenCoords({ ...frame, billYawRad: 0 }, w, h);
-  const k = layout.L / 166;
-  const actionRight = layout.ballX + layout.ballR;
-  const actionBottom = Math.max(layout.ballY + layout.ballR, layout.heroY + 16 * k);
-  const maxBottom = h - STORY_RESERVE;
-
-  // A: beside the action, left of the Hunt Card
-  const rightEdge = card.x - GAP;
-  const besideW = Math.min(FULL_W, rightEdge - (actionRight + GAP), (maxBottom - TOP_Y) / ASPECT);
-  // B: below the action (and below the Hunt Card), right-aligned
-  const belowY = Math.max(actionBottom, card.y + card.h) + GAP;
-  const belowW = Math.min(FULL_W, (maxBottom - belowY) / ASPECT, w - 32);
-
-  if (besideW >= belowW && besideW >= MIN_W) {
-    const tw = Math.floor(besideW);
-    return { x: rightEdge - tw, y: TOP_Y, w: tw, h: Math.round(tw * ASPECT) };
-  }
-  const tw = Math.floor(Math.max(MIN_W, belowW));
-  const th = Math.round(tw * ASPECT);
-  return { x: w - 16 - tw, y: Math.min(belowY, h - STORY_RESERVE - th), w: tw, h: th };
+/**
+ * Hunt Card opacity (0..1). It fades out only while the Top-View Inset has taken its column on a short
+ * window, so the inset never sits on top of a visible card.
+ */
+export function sailfishHuntCardAlpha(topViewAlpha: number, w: number, h: number): number {
+  return sailfishTopViewLayout(w, h).replacesHuntCard ? 1 - Math.max(0, Math.min(1, topViewAlpha)) : 1;
 }
 
 /**
@@ -9062,7 +9110,8 @@ export function getEpisodeCanvasExclusions(
   h: number
 ): { x: number; y: number; w: number; h: number }[] {
   if (!ep || ep.kind !== 'sailfish_invisible_sword') return [];
-  const rects = [sailfishHuntCardRect(w, h)];
+  const rects: { x: number; y: number; w: number; h: number }[] = [];
+  if (sailfishHuntCardAlpha(ep.topViewAlpha, w, h) > 0.05) rects.push(sailfishHuntCardRect(w, h));
   if (ep.topViewAlpha > 0.05) rects.push(sailfishTopViewRect(w, h));
   return rects;
 }

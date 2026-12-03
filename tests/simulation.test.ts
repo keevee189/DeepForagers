@@ -76,7 +76,9 @@ import {
   SAILFISH_DURATION_SEC,
   SAILFISH_HERO_CATCH_SEC,
   SAILFISH_PACK_SIDES,
+  sailfishHuntCardAlpha,
   sailfishHuntCardRect,
+  sailfishTopViewLayout,
   sailfishTopViewRect,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
@@ -6838,18 +6840,37 @@ describe('Episode 20: Sailfish — The Invisible Sword', () => {
     assert.equal(evaluateSailfishState(SAILFISH_HERO_CATCH_SEC - 0.05).stomachFill, 0, 'stomach starts filling only with the catch');
   });
 
-  it('places the Ch 3 Top-View Inset clear of the sardine ball, the hero, and the Hunt Card at every viewport', () => {
+  it('places the Ch 3 Top-View Inset clear of the sardine ball and any visible Hunt Card at every viewport', () => {
     const frame = { ...evaluateSailfishState(70), billYawRad: 0 };
-    for (const [vw, vh] of [[1280, 800], [1440, 900], [1920, 1080], [768, 1024], [390, 844]] as const) {
-      const rect = sailfishTopViewRect(vw, vh);
+    const viewports = [
+      [1280, 800], [1440, 900], [1920, 1080], [2560, 1440], [1366, 768], [1280, 720], [1024, 768],
+      [960, 1080], [768, 1024], [700, 900], [390, 844],
+      // Short windows with no room beside or below the action
+      [960, 540], [1024, 600], [800, 600],
+    ] as const;
+    let replacedSomewhere = false;
+    for (const [vw, vh] of viewports) {
+      const lay = sailfishTopViewLayout(vw, vh);
+      const center = [lay.x + lay.w / 2, lay.y + lay.h / 2] as const;
       const card = sailfishHuntCardRect(vw, vh);
       const layout = computeSailfishActorScreenCoords(frame, vw, vh);
       const ball = { x: layout.ballX - layout.ballR, y: layout.ballY - layout.ballR, w: layout.ballR * 2, h: layout.ballR * 2 };
-      assert.equal(pillHitsRect(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w, rect.h, ball, 0), false, `inset clears the sardine ball at ${vw}x${vh}`);
-      assert.equal(pillHitsRect(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w, rect.h, card, 0), false, `inset clears the Hunt Card at ${vw}x${vh}`);
-      assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= vw && rect.y + rect.h <= vh, `inset on screen at ${vw}x${vh}`);
-      assert.ok(rect.w >= 150, `inset stays readable at ${vw}x${vh}`);
+      assert.equal(pillHitsRect(center[0], center[1], lay.w, lay.h, ball, 0), false, `inset clears the sardine ball at ${vw}x${vh}`);
+      // Mid-replay the inset is fully visible: a Hunt Card it overlaps must be fully faded out
+      const cardAlpha = sailfishHuntCardAlpha(1, vw, vh);
+      if (pillHitsRect(center[0], center[1], lay.w, lay.h, card, 0)) {
+        assert.equal(lay.replacesHuntCard, true, `inset only overlaps the Hunt Card when it replaces it at ${vw}x${vh}`);
+        assert.equal(cardAlpha, 0, `Hunt Card hidden under the inset at ${vw}x${vh}`);
+        replacedSomewhere = true;
+      } else {
+        assert.equal(cardAlpha, lay.replacesHuntCard ? 0 : 1);
+      }
+      assert.equal(sailfishHuntCardAlpha(0, vw, vh), 1, `Hunt Card fully visible outside the replay at ${vw}x${vh}`);
+      assert.ok(lay.x >= 0 && lay.y >= 0 && lay.x + lay.w <= vw && lay.y + lay.h <= vh, `inset on screen at ${vw}x${vh}`);
+      assert.ok(lay.w >= 110, `inset stays readable at ${vw}x${vh}`);
+      if (vw >= 1024 && vh >= 720) assert.equal(lay.replacesHuntCard, false, `standard desktop keeps the Hunt Card at ${vw}x${vh}`);
     }
+    assert.ok(replacedSomewhere, 'short-window fallback is exercised');
   });
 
   it('resolves spotlight world positions that project back onto the drawn actors at the live canvas size', () => {

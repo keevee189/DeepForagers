@@ -33,6 +33,8 @@ import {
   IGUANA_SHORE_XF,
   projectAerialToScreen,
   SAILFISH_PACK_SIDES,
+  getEpisodeCanvasExclusions,
+  sailfishHuntCardAlpha,
   sailfishHuntCardRect,
   sailfishTopViewRect,
   swordfishBillTipLocal,
@@ -15304,8 +15306,11 @@ function drawSailfishHuntCard(
   const rect = sailfishHuntCardRect(w, h);
   const { x, y, w: cw, h: ch } = rect;
   const compact = w < 700;
+  const cardAlpha = sailfishHuntCardAlpha(ep.topViewAlpha, w, h);
+  if (cardAlpha <= 0.02) return;
 
   ctx.save();
+  ctx.globalAlpha *= cardAlpha;
   const cardGrad = ctx.createLinearGradient(x, y, x, y + ch);
   cardGrad.addColorStop(0, 'rgba(7, 20, 42, 0.88)');
   cardGrad.addColorStop(1, 'rgba(4, 12, 28, 0.84)');
@@ -15734,8 +15739,8 @@ export function drawSailfishInvisibleSwordEpisode(
   if (hoveredFeature === 'sailfish_sardines') drawHoverRing(layout.ballX, layout.ballY, Math.max(26, ballR * 1.05), '#f8fafc');
 
   // Tier 2 Environmental Callouts (DESIGN.md §9), clear of the Hunt Card / Top-View Inset rects
-  const calloutExclusions: HudRect[] = [sailfishHuntCardRect(w, h)];
-  if (ep.topViewAlpha > 0.05) calloutExclusions.push(sailfishTopViewRect(w, h));
+  // Same rects the spotlight badges avoid (Hunt Card while visible, Top-View Inset while visible)
+  const calloutExclusions: HudRect[] = getEpisodeCanvasExclusions(ep, w, h);
   // Tier 2 label boxes become pill exclusions so X-Ray organ pills never land on them
   const envLabelRects: HudRect[] = [];
   if (ep.chapter === 0) {
@@ -15778,10 +15783,7 @@ export function drawSailfishInvisibleSwordEpisode(
 
   // Layer 5: 5 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
   if (xrayAlpha > 0.04) {
-    const exclusions: HudRect[] = [sailfishHuntCardRect(w, h), ...envLabelRects];
-    if (ep.topViewAlpha > 0.05) {
-      exclusions.push(sailfishTopViewRect(w, h));
-    }
+    const exclusions: HudRect[] = [...calloutExclusions, ...envLabelRects];
     const stomachText = ep.stomachFill >= 0.5 ? 'Stomach • 1 sardine' : 'Stomach • 0 sardines';
     drawXrayOrganPills(
       ctx,
