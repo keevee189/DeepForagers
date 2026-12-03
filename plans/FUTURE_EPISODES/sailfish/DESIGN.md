@@ -36,6 +36,7 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-03 | 1b (user) | Ch 3 golden shot gets a **top-view inset** of the sideways slash; main view keeps the accurate foreshortened bill | Fanned arc in side view (implies a vertical swing); side view only (slash not obvious) | User: the slash is the golden shot and must be obvious |
 | 2026-12-03 | 1b (user) | L/R = Tier 3 pop-up badge (`LEFTY`/`RIGHTY`) on the active attacker only, < 4 s | Persistent L/R labels on every hunter (fits no callout tier) | Callouts standard; user approved |
 | 2026-12-03 | 1b (user) | Phone framing: action placed higher/left; Tier 4 card 96 px on phones | Same framing as desktop (action hidden by Story card and Tier 4 card) | User took the recommendation |
+| 2026-12-03 | 1c (post-fix update) | Adopt the merged live-HUD clearance model: Hunt Card and Ch 3 top-view inset become rect `exclusions`; previews refreshed | Old fixed 92 / h−134 band + `rightMargin` 156/124 strip | Fix `plans/fixed/pill-clamp-hud-clearance` merged into `20261203`; the user asked to build on top of it. Wording/mechanism only; no design change |
 | 2026-12-03 | Process (user) | New binding standard `rules/standards/dimensional-rendering-spec.md` (3D treatment tiers A/B/C); mirrored as §11.6 here and in the template | 3D only as a per-episode style choice | User: "Wherever possible our heroes or even other participants should receive a 3D treatment than 2D. 2D only where an object may not be that important and is far from action." Approved: "Yes, write it" |
 | 2026-12-03 | 1a (Q1, user) | Name the episode **"Sailfish"** and pin it ~30–70 km off Isla Mujeres / Cancún (Mexican Caribbean); slug renamed to `sailfish` | "Indo-Pacific Sailfish" at Baja (behaviors borrowed from Atlantic studies); "Atlantic Sailfish" (takes a side in the species debate) | Matches where the behavior was filmed; avoids the one-vs-two-species debate (C15). Atlas: nearest pins are Swordfish (25.4°N, 79.6°W) and Brine Pool (27.7°N, 91.3°W), each ~6–7° away; cluster check in 1c |
 
@@ -130,7 +131,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
   1. **Slash camera:** a sideways slash seen from the side shows as the bill shortening, with its tip tracing a flattened ellipse (as in Ep 13). The storyboard's fanned arc implied a vertical swing. The preview uses the physically correct foreshortening; confirm, or choose a top-down inset for Beat C.
   2. **L/R markers:** standing L/R labels on every hunter don't fit a canvas-callouts tier. Proposed: a Tier 3 badge that pops for < 4 s on the active attacker only, with the others dimmed or hidden.
   3. **Mobile:** the Story card (bottom 326 px) and the Tier 4 card leave a short strip of open water, so Ch 1 and Ch 3 need mobile-specific framing (action placed higher and further left), and possibly a smaller or hidden Tier 4 card on phones.
-  4. **HUD clearance (production, not sailfish-specific):** pills and badges can land under the desktop side cards and the Story card. This is tracked in the separate fix spec `plans/fixes/pill-clamp-hud-clearance/` (in progress in another session).
+  4. **HUD clearance (production, not sailfish-specific):** pills and badges can land under the desktop side cards and the Story card. **Resolved 2026-12-03:** fixed in `plans/fixed/pill-clamp-hud-clearance/` and merged into `20261203`. `preview-base.html` and this `preview.html` were refreshed to the new clearance model.
 - **Feedback received and changes made (2026-12-03):**
   1. Slash camera → user: *"show it from an angle or inset (the slash needs to be obvious as it is the golden shot)"*. Added a **top-view inset** to Ch 3 Beat C. It shows the body from above, the sail folded edge-on, and the bill sweeping a ±40° arc through the school, with motion ghosts, a dashed sweep arc and hit sardines turning pink. It sits at 340×210 px beside the action on desktop, and at 190×124 px above the Story card on phones. The main view keeps the accurate foreshortened bill.
   2. L/R markers → user: *"short pop up badge is good"*. Now a Tier 3 `LEFTY` / `RIGHTY` badge that pops on the active attacker only, fading in and out over 2.5 s (< 4 s); other hunters show no marker.
@@ -179,7 +180,11 @@ Follows `x-ray-spec.md` (5 layers). Geometry follows the approved `storyboard.sv
 - **Thermal wash:** none (see Layer 2).
 
 ## 9. Callouts & Telemetry Plan
-All clamps follow `canvas-callouts-spec.md`. If the pending fix spec `plans/fixes/pill-clamp-hud-clearance/` lands first, the sailfish uses its updated clamp.
+Clearance follows the **live-HUD model** in `canvas-callouts-spec.md` §2 (fix `plans/fixed/pill-clamp-hud-clearance`, merged 2026-12-03). All Tier 1 pills go through the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) via `drawXrayOrganPills(..., { exclusions })`. Tier 2–3 callouts and badges stay clear of the same live HUD:
+- The pill box stays inside `[topInset + 8, H − bottomInset − 8]`.
+- It is pushed ≥ 8 px out of every obstacle: mission and expedition cards, the Gemini FAB, and the sailfish's own canvas exclusions (the **Hunt Card rect**, plus the **top-view inset rect** during Ch 3 Beats B–D).
+- If the band collapses, no pills are drawn.
+- There is **no full-height `rightMargin` strip.**
 
 | Tier | Text (≤ 32 chars) | Chapter(s) | Anchor / placement | Notes |
 | :--- | :--- | :--- | :--- | :--- |
@@ -196,9 +201,9 @@ All clamps follow `canvas-callouts-spec.md`. If the pending fix spec `plans/fixe
 | 3 — Story-beat badge | `HIT ×2` | 3 (Beat C, at contact) | y ≥ 136, near the tip | C9 |
 | 3 — Story-beat badge | `LEFTY` / `RIGHTY` | 4 | Above the **active** attacker only; 2.5 s pop | C12 |
 | 3 — Story-beat badge | `110 km/h? MYTH` | 4 (final beat) | Upper safe zone, centre | C13 myth-bust |
-| 4 — Telemetry card "Hunt Card" | Ch 1 `PACK • 6 hunters`; Ch 2 `STEALTH • Sardines reacting: 0`; Ch 3 `BILL TIP • ~6 m/s • ~13 g (avg peak)`; Ch 4 `TEAM HUNT • attacks / catches` (live counter, ending at about 1 in 4) | All | Right edge, width `128 px` desktop / `96 px` phone → `rightMargin = 156 / 124 px` | Numbers from C7 and C10 only. Ch 4 counter: e.g. 4 attacks, 1 catch |
+| 4 — Telemetry card "Hunt Card" | Ch 1 `PACK • 6 hunters`; Ch 2 `STEALTH • Sardines reacting: 0`; Ch 3 `BILL TIP • ~6 m/s • ~13 g (avg peak)`; Ch 4 `TEAM HUNT • attacks / catches` (live counter, ending at about 1 in 4) | All | Right edge, `128 px` desktop / `96 px` phone. A pure `sailfishHuntCardRect(w, h)` is used both to draw it and as an `exclusions` rect (no `rightMargin` strip) | Numbers from C7 and C10 only. Ch 4 counter: e.g. 4 attacks, 1 catch |
 
-**Top-view inset (Ch 3, the golden shot):** a rounded panel, 340×210 desktop / 190×124 phone. On desktop it sits left of the Hunt Card at y ≈ 258; on phones it sits above the Story card. It shows a dorsal view of the hero with the sail folded edge-on, and the bill sweeping a ±40° arc through the school (dashed arc, 6 motion ghosts, sardines turning pink on contact). It is driven by the **same** `evaluateSailfishSlash(strikeU)` as the main view. It fades in at Beat B, stays through Beat C, and fades out in Beat D.
+**Top-view inset (Ch 3, the golden shot):** a rounded panel, 340×210 desktop / 190×124 phone. On desktop it sits left of the Hunt Card at y ≈ 258; on phones it sits above the Story card. It shows a dorsal view of the hero with the sail folded edge-on, and the bill sweeping a ±40° arc through the school (dashed arc, 6 motion ghosts, sardines turning pink on contact). It is driven by the **same** `evaluateSailfishSlash(strikeU)` as the main view. It fades in at Beat B, stays through Beat C, and fades out in Beat D. While visible, its rect (`sailfishTopViewRect(w, h)`) is passed as an `exclusions` rect, so no pill or badge lands on the golden shot.
 
 ## 10. On-Paper Narration Timing
 `Est. clip = words ÷ 1.3 words/s`. Target headroom `≥ 3.0 s` per chapter. All lines use the approved claim wording (§4).
@@ -243,13 +248,14 @@ How the design meets it: all 5 layers per §8. The star is the **bill as a tool*
 - [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
-How the design meets it: every message in §9 has a tier. The Hunt Card is 128/96 px → `rightMargin` 156/124. The replay pill is at y ≈ 106 with `HIT ×2` at y ≥ 136. LEFTY/RIGHTY are < 4 s pops. The clamp follows the pending fix spec if it lands first.
+How the design meets it: every message in §9 has a tier. Pills use the shared live-HUD `layoutXrayOrganPills()`. The Hunt Card (128/96 px) and, in Ch 3, the top-view inset are rect `exclusions`, with no `rightMargin` strip. The replay pill is at y ≈ 106 on desktop and below the mobile telemetry bar on phones, with `HIT ×2` at y ≥ 136. LEFTY/RIGHTY are < 4 s pops. Labels render in the now-bundled Nunito.
 - [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
 - [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
 - [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
 - [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] HUD clamping `y ∈ [92, h - 134]`; `rightMargin = cardWidth + 24..28 px` when a Tier 4 card exists; `≥ 22 px` anti-overlap; pills always upright.
-- [ ] Safe margins verified at `1280×800` and `390×844`.
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
 - [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)

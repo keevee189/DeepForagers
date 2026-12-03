@@ -98,7 +98,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 | 1 — Organ pill | | | | |
 | 2 — Environmental | | | | |
 | 3 — Story-beat badge (≤ 5 words, < 4 s) | | | | |
-| 4 — Telemetry card | | | Right edge, width `<N> px` → `rightMargin = <N + 24..28> px` | |
+| 4 — Telemetry card | | | Right edge, width `<N> px`; pure `<episode>…Rect(w, h)` passed as `exclusions` (no `rightMargin` strip) | |
 
 ## 10. On-Paper Narration Timing
 `Est. clip = words ÷ 1.3 words/s` (conservative rate measured from shipped clips). Target headroom `≥ 3.0 s` per chapter.
@@ -132,8 +132,9 @@ How the design meets it:
 - [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
 - [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
 - [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] HUD clamping `y ∈ [92, h - 134]`; `rightMargin = cardWidth + 24..28 px` when a Tier 4 card exists; `≥ 22 px` anti-overlap; pills always upright.
-- [ ] Safe margins verified at `1280×800` and `390×844`.
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
 - [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)

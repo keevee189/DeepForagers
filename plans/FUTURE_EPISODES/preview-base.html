@@ -5,27 +5,24 @@
   Keys: 1–4 chapter · X X-Ray · Z exclusion zones · M mobile frame (390×844).
   Values extracted once from production (2026-12-03):
    - Sky / back wave / water / Snell band / light shafts / shimmer / meniscus: ts/render/episodes.ts (cuttlefish sunlit reef stage, ~L9719–9850)
-   - HUD clamp y ∈ [92, h−134], left 10, ≥22 px anti-overlap, pill 18 px / r9 / rgba(4,12,28,.84) / 700 10.5px Nunito: ts/render/episodes.ts layoutXrayOrganPills + drawXrayOrganPills (~L152–250)
-   - Right card 128 px → rightMargin 156: rules/standards/canvas-callouts-spec.md (Swordfish panel); card glass 14 px r / rgba(4,12,28,.78)
+   - Pill clearance (updated 2026-12-03 after fix plans/fixed/pill-clamp-hud-clearance): live HUD band [topInset+8, H−bottomInset−8], obstacles (side cards, Gemini FAB, Tier 4 card rect) pushed out by ≥8 px, ≥22 px anti-overlap, no pills when the band collapses: ts/render/hudLayout.ts layoutXrayOrganPills; pill 18 px / r9 / rgba(4,12,28,.84) / 700 10.5px Nunito: ts/render/episodes.ts drawXrayOrganPills
+   - Tier 4 card = rect exclusion (no full-height rightMargin strip): rules/standards/canvas-callouts-spec.md §2 rule 2; card glass 14 px r / rgba(4,12,28,.78)
    - Skin fade 1−0.74·xa, rim rgba(138,232,255,.78), bone rgba(226,244,255,.6), organ colors: rules/standards/x-ray-spec.md
-   - HUD DOM rects (top bar, mission/expedition cards, Story card): measured in the live app at 1280×800 and 390×844 (see rects()).
-   - Fonts: styles.css bundles Outfit + Plus Jakarta Sans; canvas pills request Nunito (not bundled → falls back) — mirrored as-is.
+   - HUD DOM rects (top chrome, mobile telemetry bar, mission/expedition cards, Story card, Gemini FAB): measured in the live app at 1280×800 and 390×844 (see rects()); the live app re-measures them every layout change.
+   - Fonts: styles.css bundles Outfit, Plus Jakarta Sans and Nunito (canvas pills).
    - Depth tiers A/B/C: rules/standards/dimensional-rendering-spec.md
   Validation: see "VALIDATION" line at the bottom of this comment.
   VALIDATION 2026-12-03: compared side by side with live ?episode=cuttlefish_hypnosis at 1280×800 and 390×844 (mobile via the M frame).
    Match: sky, back wave, water gradient, Snell band, light shafts and meniscus (same code values); HUD cards at the measured DOM rects.
    Intentionally omitted: production kelp, reef, creatures and card contents.
-   Production findings (not fixed here; Stage 1 cannot touch ts/):
-    (1) Story card top is h−167 (desktop) and h−326 (mobile), but the pill clamp is h−134, so pills can sit up to 33 / 192 px under it.
-    (2) The mobile telemetry bar ends at y=104, below the 92 px top clamp.
-    (3) The desktop mission and expedition cards (y 74–326) are outside the pill clamp.
-    (4) Canvas pills request Nunito, which is not bundled.
-    (5) rightMargin 156 takes 40% of a 390 px phone.
+   Production findings (1)–(5) from the first validation (pill clamp vs Story card, mobile telemetry bar, side cards, Nunito, rightMargin strip)
+   were fixed in plans/fixed/pill-clamp-hud-clearance (merged 2026-12-03); this file was refreshed to the new clearance model the same day.
 -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DeepForagers — preview base</title>
 <style>
 @font-face{font-family:'Outfit';src:url('../../fonts/outfit-latin.woff2') format('woff2');font-weight:500 700}
+@font-face{font-family:'Nunito';src:url('../../fonts/nunito-latin.woff2') format('woff2');font-weight:600 800}
 html,body{margin:0;height:100%;background:#020617;overflow:hidden;font-family:Outfit,sans-serif}
 #stage{position:absolute;inset:0;margin:auto;box-shadow:0 0 0 1px #1e293b}
 #help{position:fixed;left:8px;bottom:6px;color:#94a3b8;font-size:11px;z-index:2}
@@ -35,7 +32,7 @@ html,body{margin:0;height:100%;background:#020617;overflow:hidden;font-family:Ou
 const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
 const S={ch:1,xray:false,xa:0,zones:false,mobile:false};
 const CH=['Chapter 1 — Placeholder','Chapter 2 — Placeholder','Chapter 3 — Placeholder','Chapter 4 — Placeholder'];
-const CARD_W=128,RIGHT_MARGIN=CARD_W+28,TOP=92,BOT=134;
+let CARD_W=128;const PAD=8,PILL_H=18;
 let W=0,H=0;
 function size(){const m=S.mobile;W=m?390:innerWidth;H=m?Math.min(844,innerHeight):innerHeight;const d=devicePixelRatio||1;
  cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);}
@@ -85,32 +82,42 @@ function fish(x,y,L,dir,pitch,t,tier,xa){ // neutral placeholder fish; tier A = 
   ctx.strokeStyle='#4ade80';ctx.beginPath();ctx.ellipse(.05,.04,.07,.035,0,0,7);ctx.stroke();ctx.globalAlpha=1;}
  const m=ctx.getTransform(),d=devicePixelRatio||1,pt=(u,v)=>({x:(m.a*u+m.c*v+m.e)/d,y:(m.b*u+m.d*v+m.f)/d});ctx.restore();
  return {heart:pt(.24,.05),gills:pt(.28,.03),brain:pt(.4,-.03),gut:pt(.05,.04),spine:pt(-.2,-.02)};}
-function pills(list,xa){ // port of layoutXrayOrganPills + drawXrayOrganPills
+function rects(){ // live DOM rects measured 2026-12-03 (Ch1 text): .top-bar, #mobile-telemetry-bar, .zone-pill, .hud-right cards, .story-card, .gemini-fab
+ const m=W<700,sw=m?W-78:Math.min(1024,W-256);
+ return m?{bar:[[10,14,56,34],[W-180,14,170,34],[12,62,W-24,42]],side:[],story:[39,H-326,W-78,316],fab:[W-58,H-58,46,46]}
+  :{bar:[[16,14,266,47],[290,23,101,30],[W/2-157,22,314,32],[W-210,19,194,38]],side:[[16,74,248,252],[W-284,74,268,163]],story:[(W-sw)/2,H-167,sw,153],fab:[W-70,H-70,52,52]};}
+function cardRect(){const R=rects();return [W-CARD_W-16,R.side.length?264:120,CARD_W,150];} // episode Tier 4 canvas card → rect exclusion (not a full-height strip)
+function hudLayout(){const R=rects();return {top:Math.max(...R.bar.map(r=>r[1]+r[3])),bottom:H-R.story[1],obs:[...R.side,R.fab,cardRect()]};} // mirrors HudLayout (ts/render/hudLayout.ts)
+function place(items){ // port of layoutXrayOrganPills (ts/render/hudLayout.ts): live band, obstacle push-out (+8 px), ≥22 px relaxation; never under HUD
+ const L=hudLayout(),minY=L.top+PAD+PILL_H/2,maxY=H-L.bottom-PAD-PILL_H/2;if(!items.length||maxY<minY)return [];
+ const cx=(p,x)=>Math.max(10+p.bw/2,Math.min(W-10-p.bw/2,x)),cy=y=>Math.max(minY,Math.min(maxY,y));
+ const hit=(p,x,y,o)=>x+p.bw/2>o[0]-PAD&&x-p.bw/2<o[0]+o[2]+PAD&&y+PILL_H/2>o[1]-PAD&&y-PILL_H/2<o[1]+o[3]+PAD;
+ const res=p=>{for(let k=0;k<4;k++){const o=L.obs.find(o=>hit(p,p.lx,p.ly,o));if(!o)return;
+  const c=[[p.lx,o[1]+o[3]+PAD+PILL_H/2],[p.lx,o[1]-PAD-PILL_H/2],[o[0]-PAD-p.bw/2,p.ly],[o[0]+o[2]+PAD+p.bw/2,p.ly]].filter(([x,y])=>Math.abs(cx(p,x)-x)<.01&&y>=minY-.01&&y<=maxY+.01);
+  if(!c.length)return;const free=c.filter(([x,y])=>!L.obs.some(q=>hit(p,x,y,q))),pool=free.length?free:c,d=([x,y])=>Math.abs(x-p.lx)+Math.abs(y-p.ly);
+  const b=pool.reduce((a,q)=>d(q)<d(a)-1e-9?q:a);p.lx=b[0];p.ly=b[1];}};
+ items.forEach(p=>{p.lx=cx(p,p.lx);p.ly=cy(p.ly);res(p);});
+ for(let it=0;it<48;it++){let mv=false;for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(Math.abs(a.lx-b.lx)>=(a.bw+b.bw)/2+6)continue;
+   const dy=b.ly-a.ly;if(Math.abs(dy)<22){const tot=(22-Math.abs(dy))*1.04,s=dy>=0?1:-1,an=cy(a.ly-s*tot/2),am=Math.abs(an-a.ly),bn=cy(b.ly+s*(tot-am)),bm=Math.abs(bn-b.ly);a.ly=cy(an-s*Math.max(0,tot-am-bm));b.ly=bn;mv=true;}}
+  if(L.obs.length)items.forEach(res);if(!mv)break;}
+ return items;}
+function pills(list,xa){ // drawXrayOrganPills grammar
  if(xa<=.04)return;ctx.save();ctx.globalAlpha=xa;ctx.font='700 10.5px Nunito, sans-serif';ctx.textAlign='center';
- const P=list.map(p=>({...p,bw:ctx.measureText(p.text).width+12,lx:p.o.x+p.dx,ly:p.o.y+p.dy}));
- P.forEach(p=>{p.lx=Math.max(10+p.bw/2,Math.min(W-RIGHT_MARGIN-p.bw/2,p.lx));p.ly=Math.max(TOP,Math.min(H-BOT,p.ly));});
- for(let it=0;it<12;it++)for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if(Math.abs(a.lx-b.lx)>=(a.bw+b.bw)/2+6)continue;
-  const dy=b.ly-a.ly;if(Math.abs(dy)<22){const push=(22-Math.abs(dy))*.52,s=dy>=0?1:-1;a.ly=Math.max(TOP,Math.min(H-BOT,a.ly-s*push));b.ly=Math.max(TOP,Math.min(H-BOT,b.ly+s*push));}}
+ const P=place(list.map(p=>({...p,bw:ctx.measureText(p.text).width+12,lx:p.o.x+p.dx,ly:p.o.y+p.dy})));
  for(const p of P){ctx.strokeStyle=p.c+'99';ctx.lineWidth=1.15;ctx.setLineDash([3,3.5]);ctx.beginPath();ctx.moveTo(p.o.x,p.o.y);ctx.lineTo(p.lx,p.ly);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.o.x,p.o.y,2.5,0,7);ctx.fill();ctx.fillStyle='rgba(4,12,28,.84)';ctx.strokeStyle=p.c;ctx.lineWidth=1;
   ctx.beginPath();ctx.roundRect(p.lx-p.bw/2,p.ly-9,p.bw,18,9);ctx.fill();ctx.stroke();ctx.fillStyle='#f8fbff';ctx.fillText(p.text,p.lx,p.ly+3.5);}
  ctx.restore();}
-function rects(){ // live DOM rects measured 2026-12-03 (?episode=cuttlefish_hypnosis, Ch1 text): .top-bar, .hud-right, .story-dock, #mobile-telemetry-bar (mobile)
- const m=W<700,sw=m?W-78:Math.min(1024,W-256);
- return m?{bar:[[10,14,56,34],[W-180,14,170,34],[12,62,W-24,42]],side:[],story:[39,H-326,W-78,316]}
-  :{bar:[[16,14,266,47],[290,23,101,30],[W/2-140,22,280,32],[W-210,19,194,38]],side:[[16,74,248,252],[W-284,74,268,173]],story:[(W-sw)/2,H-167,sw,153]};}
 const card=(r,f,rad)=>{ctx.fillStyle=f;ctx.beginPath();ctx.roundRect(r[0],r[1],r[2],r[3],rad);ctx.fill();};
-function hud(){const R=rects();ctx.save();
- R.bar.forEach(r=>card(r,'rgba(5,14,28,.7)',Math.min(14,r[3]/2)));R.side.forEach(r=>card(r,'rgba(5,14,28,.7)',16)); // top bar + mission/expedition cards
- card([W-CARD_W-16,R.side.length?264:TOP+8,CARD_W,150],'rgba(4,12,28,.78)',14); // episode Tier 4 card (canvas)
- card(R.story,'rgba(7,18,36,.86)',18);ctx.fillStyle='#f8fafc';ctx.font='600 13px Outfit, sans-serif';ctx.textAlign='left';ctx.fillText(CH[S.ch-1],R.story[0]+20,R.story[1]+30);
- ctx.fillStyle='#94a3b8';ctx.font='600 11px Outfit, sans-serif';ctx.fillText('Tier 4 card '+CARD_W+'px',W-CARD_W-6,(R.side.length?264:TOP+8)+20);ctx.restore();}
-function zones(){const R=rects();ctx.save();ctx.fillStyle='rgba(244,63,94,.22)';ctx.fillRect(0,0,W,TOP);ctx.fillRect(0,H-BOT,W,BOT); // code clamp bands
- ctx.fillStyle='rgba(250,204,21,.16)';ctx.fillRect(W-RIGHT_MARGIN,TOP,RIGHT_MARGIN,H-TOP-BOT);
- ctx.strokeStyle='#fbbf24';ctx.setLineDash([5,4]);[...R.bar,...R.side,R.story].forEach(r=>ctx.strokeRect(r[0],r[1],r[2],r[3]));ctx.setLineDash([]);
- const gapTop=R.story[1],gap=H-BOT-gapTop; if(gap>0){ctx.fillStyle='rgba(217,70,239,.30)';ctx.fillRect(R.story[0],gapTop,R.story[2],gap);} // clamp allows pills here, DOM covers it
- ctx.fillStyle='#fff';ctx.font='700 11px Outfit, sans-serif';ctx.textAlign='left';ctx.fillText('y < 92: top bar — no pills',10,TOP-8);ctx.fillText('y > h−134: code clamp',10,H-BOT+14);
- if(gap>0)ctx.fillText('Story card covers '+Math.round(gap)+' px above the clamp',R.story[0]+8,gapTop+14);ctx.fillText('rightMargin '+RIGHT_MARGIN,W-RIGHT_MARGIN+6,H-BOT-8);ctx.restore();}
+function hud(){const R=rects(),C=cardRect();ctx.save();
+ R.bar.forEach(r=>card(r,'rgba(5,14,28,.7)',Math.min(14,r[3]/2)));R.side.forEach(r=>card(r,'rgba(5,14,28,.7)',16));card(R.fab,'rgba(245,185,66,.35)',R.fab[2]/2); // top chrome, side cards, Gemini FAB
+ card(C,'rgba(4,12,28,.78)',14);card(R.story,'rgba(7,18,36,.86)',18);ctx.fillStyle='#f8fafc';ctx.font='600 13px Outfit, sans-serif';ctx.textAlign='left';ctx.fillText(CH[S.ch-1],R.story[0]+20,R.story[1]+30);
+ hudText(R,C);ctx.restore();}
+function zones(){const R=rects(),L=hudLayout();ctx.save();ctx.fillStyle='rgba(244,63,94,.22)';ctx.fillRect(0,0,W,L.top+PAD);ctx.fillRect(0,H-L.bottom-PAD,W,L.bottom+PAD); // live top/bottom insets + 8 px pad
+ ctx.fillStyle='rgba(250,204,21,.18)';ctx.strokeStyle='#fbbf24';ctx.setLineDash([5,4]);L.obs.forEach(o=>{ctx.fillRect(o[0]-PAD,o[1]-PAD,o[2]+2*PAD,o[3]+2*PAD);ctx.strokeRect(o[0],o[1],o[2],o[3]);});ctx.setLineDash([]); // obstacles (+8 px)
+ ctx.fillStyle='#fff';ctx.font='700 11px Outfit, sans-serif';ctx.textAlign='left';ctx.fillText('top inset '+L.top+' + 8: no pills',10,L.top+PAD-4);ctx.fillText('Story card inset '+L.bottom+' + 8: no pills',10,H-L.bottom-PAD+13);
+ ctx.fillText('Tier 4 card: rect exclusion',cardRect()[0]-4-ctx.measureText('Tier 4 card: rect exclusion').width,cardRect()[1]+12);ctx.restore();}
+function hudText(R,C){ctx.fillStyle='#94a3b8';ctx.font='600 11px Outfit, sans-serif';ctx.fillText('Tier 4 card '+CARD_W+'px',C[0]+10,C[1]+20);}
 const POSE=[[.32,.42,0],[.42,.5,-.12],[.5,.46,.1],[.38,.56,0]]; // per-chapter placeholder keyframes (x, y, pitch)
 let last=performance.now(),t=0;
 function frame(now){t+=(now-last)/1000;last=now;S.xa+=((S.xray?1:0)-S.xa)*.12;ctx.clearRect(0,0,W,H);scene(t);
