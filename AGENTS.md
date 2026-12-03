@@ -27,6 +27,10 @@ For any new **Hero Diver**, **Rare Ocean Episode**, or **major visual/platform f
 
 Fixes and targeted platform improvements follow a separate lifecycle from `FUTURE_EPISODES/` releases:
 - **Active Fix Spec:** Create the design and requirements spec under `plans/fixes/<id>/DESIGN.md` (with `Status: Exploring` during design review). Do not modify production code until the spec is approved.
+- **State & Edge-Case Checklist (Required in `DESIGN.md`):** Before coding, every fix spec must explicitly address:
+  1. **Omitted vs. Explicit Inputs (Tri-State):** When an optional flag/parameter is omitted (`null`), preserve existing user state (`localStorage`, active toggles) rather than overwriting it with a default `false`.
+  2. **Idempotency & Re-Entry:** When an action, route, or `popstate` fires for the *already active* experience, preserve in-flight state (chapter, simulation progress) instead of resetting.
+  3. **History & Focus Hygiene:** Overlay/subsidiary transitions must avoid flooding browser history and clear focus from newly hidden elements.
 - **No Auto-Archival:** Once implemented, keep the folder in `plans/fixes/<id>/` while post-implementation testing and validation take place.
 - **Explicit Archival Gate:** Move `plans/fixes/<id>/` to `plans/fixed/<id>/` **only** after post-implementation testing and validation are complete and the user and agent explicitly agree to archive it.
 
@@ -49,3 +53,4 @@ Before designing, implementing, or modifying any **Hero Diver**, **Rare Ocean Ep
 
 ## Mandatory Pre-Ship Verification
 - Run `npm run typecheck && npm run build && npm test` and verify all suites pass (including `tests/narration.test.ts` headroom & voice-fluidity checks and `tests/simulation.test.ts` continuity & pill-layout invariants).
+- **Browser-Level Verification (UI / Routing / State Changes):** Whenever a change touches DOM wiring, routing, `localStorage`, `popstate`, or keyboard navigation, run a live browser check (or E2E smoke script) verifying deep links, `Esc` hierarchy, Back/Forward state preservation, and zero console/page errors before review or archival.
