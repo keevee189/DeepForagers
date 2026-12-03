@@ -1,7 +1,7 @@
 # Design & Requirements: Unique Routes to Experiences
 
 - **ID:** `unique_routes_to_experiences`
-- **Status:** `Implemented` (pending post-implementation testing & validation before archival)
+- **Status:** `Implemented` (archived)
 
 ---
 
