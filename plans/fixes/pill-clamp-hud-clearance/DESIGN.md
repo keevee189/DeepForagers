@@ -1,7 +1,7 @@
 # Fix Spec: X-Ray Pill Clamp vs. Live HUD Clearance
 
 - **ID:** `pill-clamp-hud-clearance`
-- **Status:** `Exploring` (design review — no production code changes until the user signs off with **"Fix spec approved"**)
+- **Status:** `Implemented` — approved 2026-12-03 ("Fix spec approved"); kept in `plans/fixes/` for post-implementation validation (no auto-archival). Nunito bundling (§4.6) still pending.
 - **Governing standard:** [`rules/standards/canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2 (Viewport Safe-Zone & Collision Contract) and §3.1 (Bundled Fonts Only)
 - **Related:** [`rules/standards/x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) (Layer 5 upright pills), [`plans/FUTURE_EPISODES/preview-base.html`](../../FUTURE_EPISODES/preview-base.html) (`rects()` mirrors the HUD for Stage 1 storyboards)
 - **Measured:** 2026-12-03, live app on `localhost:8123`, DOM rects via `getBoundingClientRect()`
@@ -384,3 +384,23 @@ check in §6.
 3. **Follow-up (separate fix):** the mobile Story card takes 244–379 px (29–45 % of
    an 844 px phone). A compact/collapsible mobile dock would give X-Ray far more room;
    out of scope here.
+
+---
+
+## 10. Implementation Notes (2026-12-03)
+
+- **Shared layout:** `ts/render/hudLayout.ts` holds `HudRect`, `HudLayout`, the fallback constants and the pure `layoutXrayOrganPills()` (re-exported from `ts/render/episodes.ts`). Relaxation now gives the full push to a pill's partner when one pill is pinned at a band edge (needed for the tall mobile Story card) and runs up to 48 passes.
+- **Measurement:** `measureHudLayout()` + `HudLayoutObserver` in `ts/ui/controllers.ts`, connected once in `ts/app.ts`. A class change on `#app` triggers a strict measurement (opacity ignored, unioned with the previous layout) and a settled exact measurement 420 ms later.
+- **Renderer:** `OceanRenderer.setHudLayout()` / `hudLayout`; both render contexts expose `hudLayout`.
+- **Hero Divers:** `renderLabelPills()` now uses the shared layout (gains anti-overlap and side-column clearance).
+- **Tier 4 rect helpers:** `iguanaThermometerRect`, `swordfishTempPanelRect`, `gannetTelemetryCardRect`, `cuttlefishTelemetryCardRect`, `mantisTelemetryCardRect`, `mantaTelemetryCardRect`, `electricRayTelemetryCardRect`, `hammerheadTelemetryCardRect`, `hammerheadTopDownInsetRect` — used by both the card drawers and the pill `exclusions`. All hand-tuned `rightMargin` values were removed except orca's `28`.
+- **Standards:** `canvas-callouts-spec.md` §1/§2/§4, `x-ray-spec.md` §4 pill margins and `high-speed-replay-spec.md` replay-pill clamp now point at the live-HUD contract.
+- **PWA:** `/dist/render/hudLayout.js` added to `SHELL_PRECACHE_URLS`, shell cache bumped `v95 → v96` (`ts/pwa.ts`).
+- **Tests:** three old-contract tests updated; 8 new tests in `X-Ray pill HUD clearance` (`tests/simulation.test.ts`). `npm run typecheck && npm run build && npm test`: 197 pass, 0 fail.
+- **Browser check** (worktree build on port 8131, X-Ray on, pill boxes captured from `fillText` vs. visible HUD DOM rects): 0 overlaps for 7 episodes × 4 chapters at 1280×800, 4 Hero Divers at 1280×800, 3 episodes × 4 chapters at 390×844, 2 episodes × 4 chapters at 768×1024; 0 overlaps mid-fade when leaving cinema mode; 0 console errors.
+
+### Still open
+
+1. **Nunito font** — not on this machine; bundling `fonts/nunito-latin.woff2` needs a download approval. Pills still fall back to the OS sans-serif until then.
+2. **`plans/FUTURE_EPISODES/preview-base.html`** lives in the main checkout (owned by the session building it): its `zones()` should draw the new band from `rects()` with worst-case Story card heights (190 desktop / 379 mobile) and show Tier 4 cards as rects.
+3. **Follow-ups (out of scope):** on phones the episode actor and some Tier 4 canvas cards themselves sit under the 244–379 px Story card (e.g. the electric ray at y≈589 on 390×844); several Tier 3 badges still clamp to a fixed `y ≥ 92`; Tier 4 cards are not checked against the HTML side cards (e.g. a desktop card at `y = 96` vs. the globe card at y 74–247).

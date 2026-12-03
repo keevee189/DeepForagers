@@ -11,6 +11,7 @@
  * and hero organs in rotated local diver space (projected via `_projectDiverPoint`).
  */
 
+import type { HudLayout } from './render/hudLayout.js';
 import {
   PREY_CATALOG,
   THERMOCLINE_CENTER_DEPTH_M,
@@ -850,6 +851,8 @@ export class OceanRenderer {
   private readonly diverRenderCtx: DiverRenderContext;
   private readonly creatureRenderCtx: CreatureRenderContext;
   private readonly episodeRenderCtx: EpisodeRenderContext;
+  /** Live HUD clearance for X-Ray pills, pushed by the UI layer via `setHudLayout()`. */
+  private _hudLayout: HudLayout | null = null;
 
   /** Acquires the 2D canvas context, initializes ambient particle layers, and sizes the viewport. */
   constructor(canvas: HTMLCanvasElement) {
@@ -883,6 +886,9 @@ export class OceanRenderer {
       get xrayPillOpacity(): number {
         return self.activeXrayPillOpacity;
       },
+      get hudLayout(): HudLayout | null {
+        return self._hudLayout;
+      },
       zoomStroke: (baseWidth) => self._zoomStroke(baseWidth),
       getCachedGradient: (key, factory) => self._getCachedGradient(key, factory),
       drawGlowSprite: (ctx, x, y, rx, ry, key, r, g, b, alpha) =>
@@ -897,6 +903,9 @@ export class OceanRenderer {
         self._drawGlowSprite(ctx, x, y, rx, ry, key, r, g, b, alpha),
     };
     this.episodeRenderCtx = {
+      get hudLayout(): HudLayout | null {
+        return self._hudLayout;
+      },
       depthToY: (d, camD, pxPerM) => self.depthToY(d, camD, pxPerM),
       drawGlowSprite: (ctx, x, y, rx, ry, key, r, g, b, alpha) =>
         self._drawGlowSprite(ctx, x, y, rx, ry, key, r, g, b, alpha),
@@ -941,6 +950,16 @@ export class OceanRenderer {
     }));
 
     this.resize();
+  }
+
+  /** Current HUD clearance layout (`null` until the UI layer has measured the HUD). */
+  public get hudLayout(): HudLayout | null {
+    return this._hudLayout;
+  }
+
+  /** Stores the measured HUD clearance used to keep X-Ray pills off HUD chrome. */
+  public setHudLayout(layout: HudLayout | null): void {
+    this._hudLayout = layout;
   }
 
   /** Resizes the backing canvas to match CSS viewport dimensions scaled by `devicePixelRatio` (capped at 2). */

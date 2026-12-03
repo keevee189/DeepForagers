@@ -35,6 +35,14 @@ import {
   SWORDFISH_HIT_SEC,
 } from '../episodes.js';
 import type { SwordfishLayout } from '../episodes.js';
+import {
+  layoutXrayOrganPills,
+  type HudLayout,
+  type HudRect,
+  type XrayOrganPillInput,
+  type XrayOrganPillLayoutOpts,
+  type XrayOrganPillPlaced,
+} from './hudLayout.js';
 import type {
   BarreleyeState,
   BlueWhaleGulpState,
@@ -83,6 +91,8 @@ export interface EpisodeRenderContext {
     h: number,
     r: number
   ): void;
+  /** Live HUD clearance measured by the UI layer (`null` until the first measurement). */
+  readonly hudLayout?: HudLayout | null;
 }
 
 /**
@@ -119,89 +129,8 @@ function drawDottedCalloutLeader(
   ctx.restore();
 }
 
-export interface XrayOrganPillInput {
-  readonly organ: { readonly x: number; readonly y: number };
-  readonly slot: { readonly x: number; readonly y: number };
-  readonly text: string;
-  readonly color: string;
-}
-
-export interface XrayOrganPillLayoutOpts {
-  readonly topMargin?: number;
-  readonly bottomMargin?: number;
-  readonly leftMargin?: number;
-  readonly rightMargin?: number;
-  readonly minVerticalGap?: number;
-}
-
-export interface XrayOrganPillPlaced {
-  readonly organ: { readonly x: number; readonly y: number };
-  readonly lx: number;
-  readonly ly: number;
-  readonly bw: number;
-  readonly bh: number;
-  readonly text: string;
-  readonly color: string;
-}
-
-/**
- * Pure deterministic layout for Hero-Diver-style X-Ray organ callout pills:
- * clamps every pill inside safe HUD margins (including optional right-edge telemetry panels)
- * and runs a pairwise vertical relaxation pass so pills never overlap on steep dives or lunges.
- */
-export function layoutXrayOrganPills(
-  pills: ReadonlyArray<XrayOrganPillInput & { readonly bw: number }>,
-  viewportWidth: number,
-  viewportHeight: number,
-  opts: XrayOrganPillLayoutOpts = {}
-): XrayOrganPillPlaced[] {
-  const topMargin = opts.topMargin ?? 92;
-  const bottomMargin = opts.bottomMargin ?? 134;
-  const leftMargin = opts.leftMargin ?? 10;
-  const rightMargin = opts.rightMargin ?? 10;
-  const minGapY = opts.minVerticalGap ?? 22;
-  const bh = 18;
-  const minY = topMargin;
-  const maxY = Math.max(minY, viewportHeight - bottomMargin);
-
-  const placed = pills.map((p) => {
-    const minX = leftMargin + p.bw / 2;
-    const maxX = Math.max(minX, viewportWidth - rightMargin - p.bw / 2);
-    return {
-      organ: p.organ,
-      lx: Math.max(minX, Math.min(maxX, p.slot.x)),
-      ly: Math.max(minY, Math.min(maxY, p.slot.y)),
-      bw: p.bw,
-      bh,
-      text: p.text,
-      color: p.color,
-    };
-  });
-
-  // Pairwise vertical relaxation for pills whose horizontal spans overlap
-  for (let iter = 0; iter < 12; iter++) {
-    let moved = false;
-    for (let i = 0; i < placed.length; i++) {
-      for (let j = i + 1; j < placed.length; j++) {
-        const a = placed[i]!;
-        const b = placed[j]!;
-        const overlapX = Math.abs(a.lx - b.lx) < (a.bw + b.bw) * 0.5 + 6;
-        if (!overlapX) continue;
-        const dy = b.ly - a.ly;
-        if (Math.abs(dy) < minGapY) {
-          const push = (minGapY - Math.abs(dy)) * 0.52;
-          const sign = dy >= 0 ? 1 : -1;
-          a.ly = Math.max(minY, Math.min(maxY, a.ly - sign * push));
-          b.ly = Math.max(minY, Math.min(maxY, b.ly + sign * push));
-          moved = true;
-        }
-      }
-    }
-    if (!moved) break;
-  }
-
-  return placed;
-}
+export { layoutXrayOrganPills };
+export type { XrayOrganPillInput, XrayOrganPillLayoutOpts, XrayOrganPillPlaced };
 
 /**
  * Renders canonical DeepForagers Hero-Diver-style upright X-Ray organ callout pills
@@ -228,7 +157,7 @@ function drawXrayOrganPills(
     ...p,
     bw: ctx.measureText(p.text).width + 12,
   }));
-  const placed = layoutXrayOrganPills(measured, width, height, opts);
+  const placed = layoutXrayOrganPills(measured, width, height, { hud: rctx.hudLayout, ...opts });
 
   for (const p of placed) {
     ctx.strokeStyle = `${p.color}99`;
@@ -7314,7 +7243,7 @@ export function drawIguanaColdDiveEpisode(
       });
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
-      rightMargin: width < 640 ? 102 : 124,
+      exclusions: [iguanaThermometerRect(width, height)],
     });
   }
 
@@ -7346,6 +7275,19 @@ export function drawIguanaColdDiveEpisode(
 }
 
 /** Vertical body-heat thermometer (20–38°C) with the 27°C "turn back" line and the 17°C water note. */
+/** Screen rect of the Iguana Body Heat thermometer (Tier 4), shared by the card and pill exclusions. */
+export function iguanaThermometerRect(width: number, height: number): HudRect {
+  const compact = width < 640;
+  const w = compact ? 78 : 96;
+  const tubeH = compact ? 96 : Math.max(120, Math.min(180, height * 0.22));
+  const h = tubeH + 92;
+  // Right edge, below the Expedition card and clear of the mission panel on the left
+  const x = width - w - 16;
+  // Phones: up in the sky under the top HUD bar (the story card covers the lower half there)
+  const y = compact ? 118 : Math.max(250, Math.min(height - h - 150, height * 0.34));
+  return { x, y, w, h };
+}
+
 function igDrawThermometer(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -7356,13 +7298,8 @@ function igDrawThermometer(
   const T_MIN = 20;
   const T_MAX = 38;
   const compact = width < 640;
-  const boxW = compact ? 78 : 96;
-  const tubeH = compact ? 96 : Math.max(120, Math.min(180, height * 0.22));
-  const boxH = tubeH + 92;
-  // Right edge, below the Expedition card and clear of the mission panel on the left
-  const bx = width - boxW - 16;
-  // Phones: up in the sky under the top HUD bar (the story card covers the lower half there)
-  const by = compact ? 118 : Math.max(250, Math.min(height - boxH - 150, height * 0.34));
+  const { x: bx, y: by, w: boxW, h: boxH } = iguanaThermometerRect(width, height);
+  const tubeH = boxH - 92;
   ctx.save();
   ctx.fillStyle = 'rgba(4, 26, 24, 0.82)';
   rctx.roundRect(ctx, bx, by, boxW, boxH, 14);
@@ -8376,7 +8313,7 @@ export function drawSwordfishBulletTimeEpisode(
       });
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
-      rightMargin: width < 640 ? 122 : 156,
+      exclusions: [swordfishTempPanelRect(width, height)],
     });
   }
 
@@ -8413,6 +8350,18 @@ export function drawSwordfishBulletTimeEpisode(
 }
 
 /** Two-tube Water vs Eye thermometer (5–30°C) with the "+N°C" bracket and the vision / snapshot readout. */
+/** Screen rect of the Swordfish Water-vs-Eye temperature panel (Tier 4). */
+export function swordfishTempPanelRect(width: number, height: number): HudRect {
+  const compact = width < 640;
+  const w = compact ? 104 : 128;
+  const tubeH = compact ? 56 : Math.max(110, Math.min(160, height * 0.2));
+  const h = tubeH + 118;
+  const x = width - w - (compact ? 10 : 16);
+  // Phones: tucked under the top HUD bar (the story card covers the lower half there)
+  const y = compact ? 100 : Math.max(250, Math.min(height - h - 150, height * 0.34));
+  return { x, y, w, h };
+}
+
 function sfDrawTempPanel(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -8423,12 +8372,8 @@ function sfDrawTempPanel(
   const T_MIN = 5;
   const T_MAX = 30;
   const compact = width < 640;
-  const boxW = compact ? 104 : 128;
-  const tubeH = compact ? 56 : Math.max(110, Math.min(160, height * 0.2));
-  const boxH = tubeH + 118;
-  const bx = width - boxW - (compact ? 10 : 16);
-  // Phones: tucked under the top HUD bar (the story card covers the lower half there)
-  const by = compact ? 100 : Math.max(250, Math.min(height - boxH - 150, height * 0.34));
+  const { x: bx, y: by, w: boxW, h: boxH } = swordfishTempPanelRect(width, height);
+  const tubeH = boxH - 118;
   ctx.save();
   ctx.fillStyle = 'rgba(8, 8, 28, 0.84)';
   rctx.roundRect(ctx, bx, by, boxW, boxH, 14);
@@ -9230,7 +9175,9 @@ export function drawGannetPlungeEpisode(
         color: '#4ade80',
       });
     }
-    drawXrayOrganPills(ctx, rctx, pills, width, height, xa, { rightMargin });
+    drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
+      exclusions: [gannetTelemetryCardRect(width, height)],
+    });
   }
 
   // 7. Documentary Forensic Replay Vignette, Rewind Flash, Top-Center Pills & Stacked Badges
@@ -9312,7 +9259,7 @@ export function drawGannetPlungeEpisode(
   }
 
   // 8. Tier 4 Right-Edge Ballistic Telemetry Card
-  gnDrawBallisticTelemetryCard(ctx, rctx, ep, width, height, cardW, compact);
+  gnDrawBallisticTelemetryCard(ctx, rctx, ep, width, height);
 
   // 9. Interactive Hover Highlight Ring
   if (hoveredTarget?.kind === 'episode_feature') {
@@ -9341,19 +9288,25 @@ export function drawGannetPlungeEpisode(
   ctx.restore();
 }
 
+/** Screen rect of the Gannet Ballistic Telemetry card (Tier 4). */
+export function gannetTelemetryCardRect(width: number, height: number): HudRect {
+  const compact = width < 640;
+  const w = compact ? 112 : 140;
+  const h = (compact ? 58 : 96) + 122;
+  const x = width - w - (compact ? 10 : 16);
+  const y = compact ? 100 : Math.max(230, Math.min(height - h - 148, height * 0.34));
+  return { x, y, w, h };
+}
+
 function gnDrawBallisticTelemetryCard(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
   ep: GannetPlungeState,
   width: number,
-  height: number,
-  boxW: number,
-  compact: boolean
+  height: number
 ): void {
-  const trackH = compact ? 58 : 96;
-  const boxH = trackH + 122;
-  const bx = width - boxW - (compact ? 10 : 16);
-  const by = compact ? 100 : Math.max(230, Math.min(height - boxH - 148, height * 0.34));
+  const { x: bx, y: by, w: boxW, h: boxH } = gannetTelemetryCardRect(width, height);
+  const trackH = boxH - 122;
 
   ctx.save();
   ctx.fillStyle = 'rgba(4, 12, 28, 0.82)';
@@ -9548,6 +9501,13 @@ function drawCuttlefishHeartShape(
   ctx.restore();
 }
 
+/** Screen rect of the Cuttlefish Skin & Buoyancy card (Tier 4). */
+export function cuttlefishTelemetryCardRect(w: number, h: number): HudRect {
+  const boxW = 148;
+  const boxH = 196;
+  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5)), w: boxW, h: boxH };
+}
+
 function drawCuttlefishTelemetryCard(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -9556,10 +9516,7 @@ function drawCuttlefishTelemetryCard(
   w: number,
   h: number
 ): void {
-  const boxW = 148;
-  const boxH = 196;
-  const bx = w - boxW - 14;
-  const by = Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
+  const { x: bx, y: by, w: boxW, h: boxH } = cuttlefishTelemetryCardRect(w, h);
 
   ctx.save();
   ctx.fillStyle = 'rgba(4, 14, 28, 0.80)';
@@ -10559,7 +10516,7 @@ export function drawCuttlefishHypnosisEpisode(
   // Foreground kelp silhouettes
   drawCuttlefishKelpLayer(ctx, w, h, t, false);
 
-  // Layer 5: Museum-diagram X-Ray Organ Pills (rightMargin = 174 px clears 148 px Tier 4 card)
+  // Layer 5: Museum-diagram X-Ray Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
     const pills: XrayOrganPillInput[] = [
       {
@@ -10593,7 +10550,7 @@ export function drawCuttlefishHypnosisEpisode(
         text: ep.inkSacFill < 0.5 ? 'Ink Sac • Decoy Fired!' : 'Ink Sac • Pseudomorph Ready',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { rightMargin: 174 });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [cuttlefishTelemetryCardRect(w, h)] });
   }
 
   // Subtle dark slow-mo vignette during Beat 3c 50x Slow-Mo Replay
@@ -10772,6 +10729,13 @@ function drawMantisSeaFans(
   ctx.restore();
 }
 
+/** Screen rect of the Mantis Strike & Strain card (Tier 4). */
+export function mantisTelemetryCardRect(w: number, h: number): HudRect {
+  const boxW = 152;
+  const boxH = 204;
+  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5)), w: boxW, h: boxH };
+}
+
 function drawMantisTelemetryCard(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -10780,10 +10744,7 @@ function drawMantisTelemetryCard(
   w: number,
   h: number
 ): void {
-  const boxW = 152;
-  const boxH = 204;
-  const bx = w - boxW - 14;
-  const by = Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
+  const { x: bx, y: by, w: boxW, h: boxH } = mantisTelemetryCardRect(w, h);
 
   ctx.save();
   ctx.fillStyle = 'rgba(4, 14, 28, 0.80)';
@@ -11966,7 +11927,7 @@ export function drawMantisShrimpStrikeEpisode(
 
   drawMantisSeaFans(ctx, w, h, t, false);
 
-  // Layer 5: Upright Museum-Diagram Organ Pills (rightMargin = 178 px clears 152 px card)
+  // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
     const sadWorld = toScreen((merusJointX + elbowX) * 0.5, (merusJointY + elbowY) * 0.5);
     const clubWorld = toScreen(clubTipX, clubTipY);
@@ -12012,7 +11973,7 @@ export function drawMantisShrimpStrikeEpisode(
         text: 'Pleopod Gills • 26°C',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { rightMargin: 178 });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantisTelemetryCardRect(w, h)] });
   }
 
   // Subtle cinematic edge vignette during 500x Slow-Mo Instant Replay
@@ -12614,6 +12575,13 @@ function drawMantaRicochetLens(
   ctx.restore();
 }
 
+/** Screen rect of the Manta Hanifaru telemetry card (Tier 4). */
+export function mantaTelemetryCardRect(w: number, h: number): HudRect {
+  const cardW = 152;
+  const cardH = 224;
+  return { x: w - cardW - 14, y: Math.max(324, Math.min(h - cardH - 144, h * 0.46)), w: cardW, h: cardH };
+}
+
 function drawMantaTelemetryCard(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -12621,10 +12589,7 @@ function drawMantaTelemetryCard(
   w: number,
   h: number
 ): void {
-  const cardW = 152;
-  const cardH = 224;
-  const x = w - cardW - 14;
-  const y = Math.max(324, Math.min(h - cardH - 144, h * 0.46));
+  const { x, y, w: cardW, h: cardH } = mantaTelemetryCardRect(w, h);
 
   ctx.save();
   rctx.roundRect(ctx, x, y, cardW, cardH, 14);
@@ -12913,7 +12878,7 @@ export function drawMantaRicochetEpisode(
         color: '#4ade80',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { rightMargin: 178 });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantaTelemetryCardRect(w, h)] });
   }
 
   // 7. Tier 4 Right-Edge Hanifaru Telemetry Card
@@ -12944,6 +12909,13 @@ const RAY_ROSETTE_SPOTS: ReadonlyArray<{ x: number; y: number; r: number }> = [
   { x: -0.01, y: 0.058, r: 0.027 },
 ];
 
+/** Screen rect of the Electric Ray Bioelectric Scope card (Tier 4). */
+export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
+  const boxW = 154;
+  const boxH = 222;
+  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.48 - boxH * 0.5)), w: boxW, h: boxH };
+}
+
 function drawElectricRayTelemetryCard(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -12952,10 +12924,7 @@ function drawElectricRayTelemetryCard(
   w: number,
   h: number
 ): void {
-  const boxW = 154;
-  const boxH = 222;
-  const bx = w - boxW - 14;
-  const by = Math.max(96, Math.min(h - 142 - boxH, h * 0.48 - boxH * 0.5));
+  const { x: bx, y: by, w: boxW, h: boxH } = electricRayTelemetryCardRect(w, h);
 
   ctx.save();
   rctx.roundRect(ctx, bx, by, boxW, boxH, 14);
@@ -13687,7 +13656,7 @@ export function drawElectricRayBatteryEpisode(
 
   ctx.restore(); // end camera zoom wrapper
 
-  // Layer 5: Upright Museum-Diagram Organ Pills (rightMargin = 180 px clears 154 px card)
+  // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
     const cosP = Math.cos(ep.pitchRad);
     const sinP = Math.sin(ep.pitchRad);
@@ -13736,7 +13705,7 @@ export function drawElectricRayBatteryEpisode(
         text: `Stomach • ${Math.round(ep.stomachFill * 100)}%`,
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { rightMargin: 180 });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [electricRayTelemetryCardRect(w, h)] });
   }
 
   // Subtle radial vignette during 25x Slow-Mo Instant Replay
@@ -13867,17 +13836,31 @@ export function drawElectricRayBatteryEpisode(
 // Episode 19: Scalloped Hammerhead — "The Breath-Holding Shark"
 // ============================================================================
 
+/** Screen rect of the Hammerhead Thermos card (Tier 4), or `null` when the viewport hides it. */
+export function hammerheadTelemetryCardRect(w: number, h: number): HudRect | null {
+  if (w < 540 || h < 420) return null;
+  const cw = 144;
+  const chH = 228;
+  return { x: w - cw - 14, y: Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44))), w: cw, h: chH };
+}
+
+/** Screen rect of the Hammerhead top-down dorsal inset (Tier 4), or `null` when hidden. */
+export function hammerheadTopDownInsetRect(w: number, h: number): HudRect | null {
+  if (w < 700 || h < 620) return null;
+  const cw = 138;
+  const chH = 178;
+  return { x: w - 144 - 14 - 8 - cw, y: Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44))), w: cw, h: chH };
+}
+
 function drawHammerheadTelemetryCard(
   ctx: CanvasRenderingContext2D,
   ep: HammerheadBreathHoldState,
   w: number,
   h: number
 ): void {
-  if (w < 540 || h < 420) return;
-  const cw = 144;
-  const chH = 228;
-  const x = w - cw - 14;
-  const y = Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44)));
+  const rect = hammerheadTelemetryCardRect(w, h);
+  if (!rect) return;
+  const { x, y, w: cw, h: chH } = rect;
   const isSealed = ep.gillOpenAmount < 0.35;
   const isChill = ep.chillDip > 0.25;
 
@@ -13981,11 +13964,9 @@ function drawHammerheadTopDownInset(
   w: number,
   h: number
 ): void {
-  if (w < 700 || h < 620) return;
-  const cw = 138;
-  const chH = 178;
-  const x = w - 144 - 14 - 8 - cw;
-  const y = Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44)));
+  const rect = hammerheadTopDownInsetRect(w, h);
+  if (!rect) return;
+  const { x, y, w: cw, h: chH } = rect;
   const sway = Math.sin(time * 2.8) * 0.045;
   const isSealed = ep.gillOpenAmount < 0.35;
   const isChill = ep.chillDip > 0.25;
@@ -14656,7 +14637,7 @@ export function drawHammerheadBreathHoldEpisode(
     ctx.restore();
   }
 
-  // Layer 5: Upright Museum-Diagram Organ Pills (HUD-clamped, rightMargin = 168)
+  // Layer 5: Upright Museum-Diagram Organ Pills (HUD-clamped; Tier 4 column passed as rect exclusions)
   if (xrayAlpha > 0.04) {
     const cos = Math.cos(ep.pitchRad);
     const sin = Math.sin(ep.pitchRad);
@@ -14691,7 +14672,11 @@ export function drawHammerheadBreathHoldEpisode(
       w,
       h,
       xrayAlpha,
-      { rightMargin: w >= 700 && h >= 620 ? 314 : w >= 540 ? 168 : 10 }
+      {
+        exclusions: [hammerheadTelemetryCardRect(w, h), hammerheadTopDownInsetRect(w, h)].filter(
+          (r): r is HudRect => r !== null
+        ),
+      }
     );
   }
 

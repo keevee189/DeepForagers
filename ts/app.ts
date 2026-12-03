@@ -85,6 +85,7 @@ import { ClickTrailBuffer, type ClickTrailEntry } from './hitHistory.js';
 import {
   ExpeditionAtlasController,
   HudController,
+  HudLayoutObserver,
   OverlaysController,
   type DomRefs,
 } from './ui/controllers.js';
@@ -323,6 +324,11 @@ export class DeepForagersApp {
     this._syncSettingsBadge();
     this.overlays.initGeminiFontSize();
     this._bindEvents();
+    // Live HUD clearance for X-Ray pills (fix spec plans/fixes/pill-clamp-hud-clearance).
+    new HudLayoutObserver(this.dom.appRoot, (layout) => {
+      this.renderer.setHudLayout(layout);
+      this._markDirty(false);
+    }).connect();
     this._applyDiverUI('whale');
     this._syncProfileLabels();
     this.overlays.renderFieldGuide('prey');

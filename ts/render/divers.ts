@@ -7,12 +7,15 @@
 
 import { computeMyoglobinState } from '../data.js';
 import type { DiverSpecies, HeroState, SpotlightHeroPart } from '../types.js';
+import { layoutXrayOrganPills, type HudLayout } from './hudLayout.js';
 
 export interface DiverRenderContext {
   readonly width: number;
   readonly height: number;
   readonly xrayAlpha: number;
   readonly xrayPillOpacity?: number;
+  /** Live HUD clearance measured by the UI layer (`null` until the first measurement). */
+  readonly hudLayout?: HudLayout | null;
   zoomStroke(baseWidth: number): number;
   getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient;
   drawGlowSprite(
@@ -129,21 +132,20 @@ function renderLabelPills(
   ctx.globalAlpha *= Math.max(0, Math.min(1, rctx.xrayPillOpacity ?? 1));
   ctx.font = '700 10.5px Nunito, sans-serif';
   ctx.textAlign = 'center';
-  for (const lbl of labels) {
-    const rawX =
-      anchorX !== undefined
-        ? anchorX + (lbl.slot.x - anchorX) * spreadX
-        : lbl.slot.x;
-    const rawY =
-      anchorY !== undefined
-        ? anchorY + (lbl.slot.y - anchorY) * spreadY
-        : lbl.slot.y;
-    const tw = ctx.measureText(lbl.text).width;
-    const bw = tw + 12;
-    const bh = 18;
-    // Clamp inside safe viewport margins (clear of top nav pill bar and bottom story dock).
-    const lx = Math.max(bw / 2 + 10, Math.min(rctx.width - bw / 2 - 10, rawX));
-    const ly = Math.max(92, Math.min(rctx.height - 134, rawY));
+  const measured = labels.map((lbl) => ({
+    organ: lbl.organ,
+    slot: {
+      x: anchorX !== undefined ? anchorX + (lbl.slot.x - anchorX) * spreadX : lbl.slot.x,
+      y: anchorY !== undefined ? anchorY + (lbl.slot.y - anchorY) * spreadY : lbl.slot.y,
+    },
+    text: lbl.text,
+    color: lbl.color,
+    bw: ctx.measureText(lbl.text).width + 12,
+  }));
+  // Shared HUD-aware clamp + anti-overlap (rules/standards/canvas-callouts-spec.md §2).
+  const placed = layoutXrayOrganPills(measured, rctx.width, rctx.height, { hud: rctx.hudLayout });
+  for (const lbl of placed) {
+    const { lx, ly, bw, bh } = lbl;
 
     ctx.strokeStyle = `${lbl.color}99`;
     ctx.lineWidth = 1.15;

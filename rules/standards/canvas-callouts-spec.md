@@ -17,29 +17,38 @@ Every on-canvas message MUST belong to one of the **4 canonical tiers** below �
 | **1. Organ / X-Ray Pills** | Live anatomical & physiological readouts (`♥ 32 bpm`, `Lungs 24%`, `Eye Heater • 22°C`) | `renderLabelPills()` (`divers.ts`) / `drawXrayOrganPills()` (`episodes.ts`) | `700 10.5px Nunito, sans-serif`, `18 px` dark-navy pill (`rgba(4, 12, 28, 0.84)`), `9 px` radius, `1 px` organ-color border, `#f8fbff` text | Required: `1.15 px` `[3, 3.5]` dashed leader (`${color}99`) + `2.5 px` pinpoint dot directly on the organ |
 | **2. Environmental / Physics Callouts** | Labeling non-organ scene features (halocline, brine rim, bow wave, krill swarm) | `drawDottedCalloutLeader()` (`episodes.ts`) | Same dark-navy pill / `Nunito` typography anchored in quiet water margins | Required: dotted leader (`[3, 4]`) + `3.2 px` anchor dot so text never covers live actors |
 | **3. Kinetic Story-Beat Badges** | Brief dramatic visual cues (`LOCKED`, `ACHOO!`, `WARM EYE: 10× FASTER`) | Dedicated badge / pop renderer | `800 11–13px Nunito / Outfit`, high-contrast pill or comic stroke, `≤ 4–5 words`, transient (`< 4 s`) | Anchored near action or upper safe zone; never overlaps Tier 1 organ pills |
-| **4. Persistent Telemetry Cards** | Episode-specific live story clocks (Body Heat Thermometer, Eye vs. Water Temperature) | Dedicated side-card renderer | Rounded glass card (`14 px` radius, `rgba(4, 12, 28, 0.78)`), `Outfit` / `Nunito` labels | Docked cleanly on the right edge (`rightMargin` reserved); never floats over the hero |
+| **4. Persistent Telemetry Cards** | Episode-specific live story clocks (Body Heat Thermometer, Eye vs. Water Temperature) | Dedicated side-card renderer | Rounded glass card (`14 px` radius, `rgba(4, 12, 28, 0.78)`), `Outfit` / `Nunito` labels | Docked cleanly on the right edge (card rect passed as a pill `exclusions` entry); never floats over the hero or under HTML HUD cards |
 
 ---
 
 ## 2. Viewport Safe-Zone & Collision Contract
 
+The canvas is full-viewport and the HTML HUD floats on top of it. Its size is **not constant**: the Story card's height changes per chapter and per viewport (measured 2026-12-03: `141–190 px` tall at `1280×800`, `244–379 px` at `390×844`, `205 px` at `768×1024`), the mobile telemetry bar ends at `y = 104`, and the mission / expedition cards (rare episodes) or left/right telemetry columns (Hero Divers) cover only part of the height. Pills are therefore clamped against the **live HUD**, not fixed constants.
+
 ```mermaid
 flowchart TB
-    TOP["Top Nav Bar Exclusion Zone\ny < 92 px — NEVER place pills here"]
-    STAGE["Active Canvas Safe Zone\ny ∈ [92, height - 134]\nx ∈ [10 + bw/2, width - rightMargin - bw/2]"]
-    RIGHT["Right-Edge Telemetry Zone (Optional)\nwidth - rightMargin .. width\n(e.g., 124 px Iguana Thermometer, 156 px Swordfish Panel)"]
-    BOT["Bottom Story Dock Exclusion Zone\ny > height - 134 px — NEVER place pills here"]
+    TOP["Top Chrome Inset (live)\n.top-bar / #mobile-telemetry-bar / .zone-pill bottom edge"]
+    STAGE["Pill Safe Band\nbox y ∈ [topInset + 8, H − bottomInset − 8]\nx ∈ [10 + bw/2, W − rightMargin − bw/2]"]
+    OBST["Partial-Height Obstacles (live + Tier 4)\n.hud-left / .hud-right cards, .gemini-fab,\nepisode Tier 4 card rects — pills pushed out by ≥ 8 px"]
+    BOT["Story Card Inset (live)\nH − .story-card top edge"]
 
     TOP --- STAGE
-    STAGE --- RIGHT
+    STAGE --- OBST
     STAGE --- BOT
 ```
 
+### Live HUD layout
+
+- The UI layer (`measureHudLayout()` / `HudLayoutObserver` in `ts/ui/controllers.ts`, wired in `ts/app.ts`) measures the **visible** HUD into a plain `HudLayout` (`topInset`, `bottomInset`, `obstacles`, `viewportW/H`; see `ts/render/hudLayout.ts`) on resize, HUD element resize, `#app` state-class changes (cinema, Gemini drawer, rare episode, onboarding) and once HUD fades settle. Elements faded to `opacity ≤ 0.05` (cinema mode) no longer count.
+- The renderer exposes it as `rctx.hudLayout` on both the Diver and Episode render contexts; no DOM is read in the 60 FPS loop.
+- **Fallback** (no layout yet, or measured at a different viewport size): `topInset = 104`, `bottomInset = 190` when `W > 768`, `380` when `W ≤ 768`.
+
 ### Mandatory Layout Rules
-1. **HUD Exclusion Clamping:** Every Tier 1–3 pill MUST be clamped to `y ∈ [92, viewportHeight - 134]` and `x ∈ [10 + bw / 2, viewportWidth - rightMargin - bw / 2]`.
-2. **Right-Edge Telemetry Clearance:** Whenever an episode draws a Tier 4 side card (e.g., Iguana's `96 px` Body Heat thermometer or Swordfish's `128 px` Temperature panel), pass `rightMargin = cardWidth + 24..28 px` into `drawXrayOrganPills()` so no pill or leader ever touches the card.
-3. **Deterministic Vertical Anti-Overlap:** Use `layoutXrayOrganPills()` (pairwise vertical relaxation enforcing `≥ 22 px` center-to-center spacing whenever horizontal pill spans overlap) so steep dives, vertical lunges, or narrow mobile viewports never stack two pills on top of each other.
-4. **Always Upright:** Organ pills MUST remain horizontal (`0°` rotation) in viewport space even when the animal pitches vertically or flips direction (`facing < 0` / `dirScale < 0`).
+1. **HUD Exclusion Clamping:** Every Tier 1 pill MUST go through the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) — directly via `drawXrayOrganPills()` (`episodes.ts`) or via `renderLabelPills()` (`divers.ts`). The pill **box** stays inside `[topInset + 8, H − bottomInset − 8]` and `x ∈ [10 + bw / 2, W − rightMargin − bw / 2]`, and is pushed out of every obstacle rect by `≥ 8 px` (shortest in-band move; ties: below, above, left, right). Tier 2–3 callouts and badges MUST also stay clear of the same live HUD.
+2. **Tier 4 Card Clearance by Rect, not Strip:** An episode that draws a Tier 4 side card exports a pure `<episode>…Rect(w, h)` geometry helper used both to draw the card and as `exclusions: [rect]` for `drawXrayOrganPills()`. Do **not** reserve a full-height `rightMargin` strip for a card (on a `390 px` phone a `156 px` strip takes 40 % of the width). `rightMargin` remains only for true full-height right-edge content.
+3. **Deterministic Vertical Anti-Overlap (all pills):** `layoutXrayOrganPills()` enforces `≥ 22 px` centre-to-centre spacing whenever horizontal spans overlap — including Hero Diver pills. When one pill is pinned at a band edge its partner takes the whole push; HUD clearance is re-applied after every pass.
+4. **Never Under HUD:** If the safe band collapses (`H − bottomInset − topInset` too small, e.g. a short landscape phone), no pills are drawn. Pills are never drawn under HUD chrome as a fallback.
+5. **Always Upright:** Organ pills MUST remain horizontal (`0°` rotation) in viewport space even when the animal pitches vertically or flips direction (`facing < 0` / `dirScale < 0`).
 
 ---
 
@@ -62,5 +71,6 @@ Before shipping any new Hero Diver or Rare Ocean Episode, verify:
 - [ ] **Shared helper used:** All X-Ray organ labels render through `renderLabelPills()` (`divers.ts`) or `drawXrayOrganPills()` (`episodes.ts`).
 - [ ] **Zero ad-hoc X-Ray banners:** No unbordered `system-ui` floating boxes or unboxed floating vitals (`♥ bpm`) next to the creature.
 - [ ] **Zero Story Dock duplication:** On-canvas pills stay concise (`≤ 32` chars) and complement rather than repeat the bottom caption.
-- [ ] **Safe margins verified:** Tested at both desktop (`1280×800`) and narrow/mobile (`390×844`) widths — pills clear the top bar, bottom dock, and any right-edge telemetry card with zero vertical overlap.
+- [ ] **Safe margins verified:** Tested at desktop (`1280×800`), tablet (`768×1024`) and mobile (`390×844`), **in every chapter** (the Story card height changes with the text) — pills clear the top chrome, the Story card, the mission/expedition cards or Hero Diver side columns, and any Tier 4 card, with zero overlap.
+- [ ] **Tier 4 rect helper:** Any new side card exports a `…Rect(w, h)` helper and passes it as `exclusions` (no full-height `rightMargin`).
 - [ ] **Unit-tested layout invariants:** Pure pill-layout invariants remain green in `tests/simulation.test.ts`.

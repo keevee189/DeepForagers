@@ -15,8 +15,20 @@ import {
   projectDiverPoint,
 } from '../ts/render/divers.js';
 import {
+  electricRayTelemetryCardRect,
+  hammerheadTelemetryCardRect,
+  hammerheadTopDownInsetRect,
   layoutXrayOrganPills,
+  swordfishTempPanelRect,
 } from '../ts/render/episodes.js';
+import {
+  HUD_FALLBACK_TOP_INSET,
+  HUD_PILL_PAD,
+  hudFallbackBottomInset,
+  pillHitsRect,
+  type HudLayout,
+  type XrayOrganPillPlaced,
+} from '../ts/render/hudLayout.js';
 import {
   EPISODE_SPOTLIGHT_COOLDOWN_SEC,
   MAX_PHYSIOLOGY_SPOTLIGHTS_PER_PHASE,
@@ -5863,12 +5875,12 @@ describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)',
       { rightMargin: 156 }
     );
     assert.equal(placed.length, 2);
-    // Right edge of first pill stays strictly left of 1280 - 156 = 1124, and below top margin 92
+    // Legacy right strip still honoured: right edge of first pill stays left of 1280 - 156 = 1124
     assert.ok(placed[0]!.lx + placed[0]!.bw / 2 <= 1280 - 156 + 0.01);
-    assert.ok(placed[0]!.ly >= 92);
-    // Left edge of second pill stays >= 10, and above bottom dock 800 - 134 = 666
+    // No live HUD → worst-case fallback band: pill boxes clear top chrome (104) and Story card (190) by the pad
+    assert.ok(placed[0]!.ly - 9 >= HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD - 0.01);
     assert.ok(placed[1]!.lx - placed[1]!.bw / 2 >= 10 - 0.01);
-    assert.ok(placed[1]!.ly <= 800 - 134 + 0.01);
+    assert.ok(placed[1]!.ly + 9 <= 800 - hudFallbackBottomInset(1280) - HUD_PILL_PAD + 0.01);
   });
 
   it('separates overlapping organ pills vertically during steep dives or lunges', () => {
@@ -5889,6 +5901,142 @@ describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)',
         );
       }
     }
+  });
+});
+
+describe('X-Ray pill HUD clearance (plans/fixes/pill-clamp-hud-clearance)', () => {
+  // Live DOM rects measured 2026-12-03 (see the fix spec §1.1).
+  const DESKTOP_RARE: HudLayout = {
+    topInset: 61,
+    bottomInset: 190,
+    obstacles: [
+      { x: 16, y: 74, w: 248, h: 252 },
+      { x: 996, y: 74, w: 268, h: 173 },
+      { x: 1210, y: 730, w: 52, h: 52 },
+    ],
+    viewportW: 1280,
+    viewportH: 800,
+  };
+  const DESKTOP_HERO: HudLayout = {
+    topInset: 61,
+    bottomInset: 141,
+    obstacles: [
+      { x: 16, y: 74, w: 216, h: 604 },
+      { x: 1016, y: 74, w: 248, h: 186 },
+      { x: 1016, y: 268, w: 248, h: 163 },
+    ],
+    viewportW: 1280,
+    viewportH: 800,
+  };
+  const MOBILE: HudLayout = { topInset: 104, bottomInset: 379, obstacles: [], viewportW: 390, viewportH: 844 };
+
+  const spread = (w: number, h: number) => [
+    { organ: { x: w * 0.5, y: h * 0.5 }, slot: { x: 20, y: 20 }, text: 'Top-left', color: '#ff5c7c', bw: 120 },
+    { organ: { x: w * 0.5, y: h * 0.5 }, slot: { x: w - 20, y: 20 }, text: 'Top-right', color: '#ff9ab6', bw: 120 },
+    { organ: { x: w * 0.5, y: h * 0.5 }, slot: { x: 30, y: h * 0.35 }, text: 'Left-mid', color: '#fde047', bw: 110 },
+    { organ: { x: w * 0.5, y: h * 0.5 }, slot: { x: w - 30, y: h * 0.3 }, text: 'Right-mid', color: '#38bdf8', bw: 110 },
+    { organ: { x: w * 0.5, y: h * 0.5 }, slot: { x: w * 0.5, y: h - 10 }, text: 'Bottom', color: '#4ade80', bw: 130 },
+  ];
+
+  const assertClear = (placed: XrayOrganPillPlaced[], hud: HudLayout, extra: ReadonlyArray<{ x: number; y: number; w: number; h: number }> = []) => {
+    for (const p of placed) {
+      assert.ok(p.ly - p.bh / 2 >= hud.topInset + HUD_PILL_PAD - 0.01, `${p.text} under top chrome: ${p.ly}`);
+      assert.ok(p.ly + p.bh / 2 <= hud.viewportH - hud.bottomInset - HUD_PILL_PAD + 0.01, `${p.text} under Story card: ${p.ly}`);
+      for (const r of [...hud.obstacles, ...extra]) {
+        assert.ok(!pillHitsRect(p.lx, p.ly, p.bw, p.bh, r, HUD_PILL_PAD - 0.01), `${p.text} hits HUD rect ${JSON.stringify(r)}`);
+      }
+    }
+  };
+
+  it('desktop rare-episode HUD: pills clear top bar, mission/globe cards and the tallest Story card', () => {
+    const placed = layoutXrayOrganPills(spread(1280, 800), 1280, 800, { hud: DESKTOP_RARE });
+    assert.equal(placed.length, 5);
+    assertClear(placed, DESKTOP_RARE);
+  });
+
+  it('mobile HUD: pills stay between the telemetry bar and a 379 px Story card', () => {
+    const placed = layoutXrayOrganPills(spread(390, 844), 390, 844, { hud: MOBILE });
+    assert.equal(placed.length, 5);
+    assertClear(placed, MOBILE);
+    assert.ok(placed.every((p) => p.ly >= 104 + 8 + 9 - 0.01 && p.ly <= 844 - 379 - 8 - 9 + 0.01));
+  });
+
+  it('Hero Diver HUD: pills clear both side columns and keep >= 22 px separation', () => {
+    const pills = [
+      { organ: { x: 300, y: 400 }, slot: { x: 120, y: 300 }, text: 'Lungs 24%', color: '#ff9ab6', bw: 120 },
+      { organ: { x: 310, y: 410 }, slot: { x: 126, y: 304 }, text: '♥ 8 bpm • Heart', color: '#ff5c7c', bw: 130 },
+      { organ: { x: 900, y: 300 }, slot: { x: 1150, y: 200 }, text: 'Rete Mirabile', color: '#fb923c', bw: 110 },
+    ];
+    const placed = layoutXrayOrganPills(pills, 1280, 800, { hud: DESKTOP_HERO });
+    assertClear(placed, DESKTOP_HERO);
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i]!;
+        const b = placed[j]!;
+        if (Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 + 6) {
+          assert.ok(Math.abs(a.ly - b.ly) >= 21.5, `${a.text} vs ${b.text} overlap`);
+        }
+      }
+    }
+  });
+
+  it('Tier 4 card exclusion only reserves the card rect, not a full-height strip', () => {
+    const hud: HudLayout = { ...MOBILE, obstacles: [] };
+    const card = swordfishTempPanelRect(390, 844);
+    const above = layoutXrayOrganPills(
+      [{ organ: { x: 200, y: 400 }, slot: { x: 380, y: 420 }, text: 'Eye Heater • 22°C', color: '#fde047', bw: 110 }],
+      390,
+      844,
+      { hud, exclusions: [card] }
+    );
+    // Below the card's y-range the pill may run to the right margin (no 40%-of-phone strip).
+    assert.ok(above[0]!.lx + above[0]!.bw / 2 > card.x, 'pill should be allowed beside/under the card column');
+    assertClear(above, hud, [card]);
+    const inside = layoutXrayOrganPills(
+      [{ organ: { x: 200, y: 300 }, slot: { x: card.x + card.w / 2, y: card.y + card.h / 2 }, text: 'Eye Heater', color: '#fde047', bw: 90 }],
+      390,
+      844,
+      { hud, exclusions: [card] }
+    );
+    assertClear(inside, hud, [card]);
+  });
+
+  it('falls back to worst-case insets when the HUD is omitted, null, or measured at another size', () => {
+    for (const [w, h] of [
+      [1280, 800],
+      [390, 844],
+    ] as const) {
+      const slot = [{ organ: { x: 10, y: 10 }, slot: { x: w / 2, y: 0 }, text: 'Top', color: '#fff', bw: 60 }];
+      const low = [{ organ: { x: 10, y: 10 }, slot: { x: w / 2, y: h }, text: 'Low', color: '#fff', bw: 60 }];
+      for (const hud of [undefined, null, { ...DESKTOP_RARE, viewportW: w + 1 }]) {
+        const top = layoutXrayOrganPills(slot, w, h, { hud })[0]!;
+        const bottom = layoutXrayOrganPills(low, w, h, { hud })[0]!;
+        assert.equal(top.ly, HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD + 9);
+        assert.equal(bottom.ly, h - hudFallbackBottomInset(w) - HUD_PILL_PAD - 9);
+      }
+    }
+    assert.equal(hudFallbackBottomInset(1280), 190);
+    assert.equal(hudFallbackBottomInset(768), 380);
+  });
+
+  it('returns no pills when the safe band collapses (short landscape phone)', () => {
+    const hud: HudLayout = { topInset: 104, bottomInset: 300, obstacles: [], viewportW: 844, viewportH: 390 };
+    const placed = layoutXrayOrganPills(spread(844, 390), 844, 390, { hud });
+    assert.deepEqual(placed, []);
+  });
+
+  it('is deterministic for identical inputs', () => {
+    const a = layoutXrayOrganPills(spread(1280, 800), 1280, 800, { hud: DESKTOP_RARE });
+    const b = layoutXrayOrganPills(spread(1280, 800), 1280, 800, { hud: DESKTOP_RARE });
+    assert.deepEqual(a, b);
+  });
+
+  it('cinema mode (HUD faded out) lets pills use the whole canvas minus the pad', () => {
+    const hud: HudLayout = { topInset: 0, bottomInset: 0, obstacles: [], viewportW: 1280, viewportH: 800 };
+    const placed = layoutXrayOrganPills(spread(1280, 800), 1280, 800, { hud });
+    assert.ok(placed.some((p) => p.ly - p.bh / 2 < 61), 'a pill may now sit where the top bar was');
+    assert.ok(placed.some((p) => p.ly + p.bh / 2 > 800 - 141), 'a pill may now sit where the Story card was');
+    assertClear(placed, hud);
   });
 });
 
@@ -6441,13 +6589,16 @@ describe('Episode 18 — Marbled Electric Ray ("The 200-Volt Living Battery")', 
         ],
         w,
         h,
-        { rightMargin: 180 }
+        { exclusions: [electricRayTelemetryCardRect(w, h)] }
       );
+      const card = electricRayTelemetryCardRect(w, h);
       for (const p of pills) {
-        assert.ok(p.ly >= 92 && p.ly <= h - 134, `pill ${p.text} outside vertical safe zone on ${w}x${h}: ${p.ly}`);
-        if (w >= 640) {
-          assert.ok(p.lx + p.bw / 2 <= w - 180 + 1, `pill ${p.text} intrudes into rightMargin=180 on ${w}x${h}`);
-        }
+        assert.ok(
+          p.ly - p.bh / 2 >= HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD - 0.01 &&
+            p.ly + p.bh / 2 <= h - hudFallbackBottomInset(w) - HUD_PILL_PAD + 0.01,
+          `pill ${p.text} outside vertical safe zone on ${w}x${h}: ${p.ly}`
+        );
+        assert.ok(!pillHitsRect(p.lx, p.ly, p.bw, p.bh, card, HUD_PILL_PAD - 0.01), `pill ${p.text} hits Tier 4 card on ${w}x${h}`);
       }
       for (let i = 0; i < pills.length; i++) {
         for (let j = i + 1; j < pills.length; j++) {
@@ -6562,11 +6713,16 @@ describe('Episode 19: Scalloped Hammerhead — The Breath-Holding Shark', () => 
       ],
       1280,
       800,
-      { rightMargin: 314 }
+      { exclusions: [hammerheadTelemetryCardRect(1280, 800)!, hammerheadTopDownInsetRect(1280, 800)!] }
     );
     for (const p of pills) {
-      assert.ok(p.ly >= 92 && p.ly <= 800 - 134, `pill ${p.text} inside vertical safe zone`);
-      assert.ok(p.lx + p.bw / 2 <= 1280 - 314 + 1, `pill ${p.text} clears rightMargin=314`);
+      assert.ok(
+        p.ly - p.bh / 2 >= HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD - 0.01 && p.ly + p.bh / 2 <= 800 - 190 - HUD_PILL_PAD + 0.01,
+        `pill ${p.text} inside vertical safe zone`
+      );
+      for (const r of [hammerheadTelemetryCardRect(1280, 800)!, hammerheadTopDownInsetRect(1280, 800)!]) {
+        assert.ok(!pillHitsRect(p.lx, p.ly, p.bw, p.bh, r, HUD_PILL_PAD - 0.01), `pill ${p.text} clears Tier 4 column`);
+      }
     }
   });
 });
