@@ -14,6 +14,15 @@
   src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
 }
 
+/* Canvas pill / readout face (rules/standards/canvas-callouts-spec.md §3.1). SIL OFL 1.1, latin subset. */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url('/fonts/nunito-latin.woff2') format('woff2');
+}
+
 :root {
   --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;

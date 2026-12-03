@@ -329,6 +329,13 @@ export class DeepForagersApp {
       this.renderer.setHudLayout(layout);
       this._markDirty(false);
     }).connect();
+    // Canvas text never triggers a webfont download on its own: load Nunito for X-Ray pills up front
+    // so `measureText` widths and glyphs match the standard from the first X-Ray frame.
+    if (typeof document.fonts?.load === 'function') {
+      void Promise.all([document.fonts.load('700 10.5px Nunito'), document.fonts.load('800 11px Nunito')])
+        .then(() => this._markDirty(false))
+        .catch(() => undefined);
+    }
     this._applyDiverUI('whale');
     this._syncProfileLabels();
     this.overlays.renderFieldGuide('prey');

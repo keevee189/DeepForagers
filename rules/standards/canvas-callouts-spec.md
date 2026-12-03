@@ -54,7 +54,7 @@ flowchart TB
 
 ## 3. Copy & Typography Rules
 
-1. **Bundled Fonts Only:** Always use **`Nunito`** (pills, readouts, body labels) or **`Outfit`** (headers, telemetry titles, map labels) — never raw `system-ui` or generic sans-serif stacks for canvas pills.
+1. **Bundled Fonts Only:** Always use **`Nunito`** (pills, readouts, body labels; `fonts/nunito-latin.woff2`, preloaded at boot because canvas text never triggers a webfont download) or **`Outfit`** (headers, telemetry titles, map labels) — never raw `system-ui` or generic sans-serif stacks for canvas pills.
 2. **Brevity (`≤ 32` characters per pill):**
    - ✅ Good: `♥ 32 bpm`, `Vessels: Constricted • Saving Heat`, `Eye Heater • 22°C (+15°C)`
    - ❌ Avoid: `"Diving into colder water • eye heater switching on"` (belongs in the Story Dock narration, not floating on the canvas!).

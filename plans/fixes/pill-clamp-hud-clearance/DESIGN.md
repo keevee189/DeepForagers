@@ -1,7 +1,7 @@
 # Fix Spec: X-Ray Pill Clamp vs. Live HUD Clearance
 
 - **ID:** `pill-clamp-hud-clearance`
-- **Status:** `Implemented` — approved 2026-12-03 ("Fix spec approved"); kept in `plans/fixes/` for post-implementation validation (no auto-archival). Nunito bundling (§4.6) still pending.
+- **Status:** `Implemented` — approved 2026-12-03 ("Fix spec approved"); kept in `plans/fixes/` for post-implementation validation (no auto-archival). Nunito bundled 2026-12-03.
 - **Governing standard:** [`rules/standards/canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2 (Viewport Safe-Zone & Collision Contract) and §3.1 (Bundled Fonts Only)
 - **Related:** [`rules/standards/x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) (Layer 5 upright pills), [`plans/FUTURE_EPISODES/preview-base.html`](../../FUTURE_EPISODES/preview-base.html) (`rects()` mirrors the HUD for Stage 1 storyboards)
 - **Measured:** 2026-12-03, live app on `localhost:8123`, DOM rects via `getBoundingClientRect()`
@@ -399,8 +399,9 @@ check in §6.
 - **Tests:** three old-contract tests updated; 8 new tests in `X-Ray pill HUD clearance` (`tests/simulation.test.ts`). `npm run typecheck && npm run build && npm test`: 197 pass, 0 fail.
 - **Browser check** (worktree build on port 8131, X-Ray on, pill boxes captured from `fillText` vs. visible HUD DOM rects): 0 overlaps for 7 episodes × 4 chapters at 1280×800, 4 Hero Divers at 1280×800, 3 episodes × 4 chapters at 390×844, 2 episodes × 4 chapters at 768×1024; 0 overlaps mid-fade when leaving cinema mode; 0 console errors.
 
+- **Nunito (§4.6):** user approved the download; `fonts/nunito-latin.woff2` (Google Fonts latin subset, weights 600–800, 39 KB, SIL OFL 1.1) + `@font-face` in `styles.css` (`?v=60`), preloaded with `document.fonts.load()` at boot in `ts/app.ts`, precached in `ts/pwa.ts` (shell `v97`). Verified in the browser: face status `loaded`, canvas `measureText` differs from the sans-serif fallback. Note: `♥` (U+2665) is outside the latin subset and still renders from the fallback font.
+
 ### Still open
 
-1. **Nunito font** — not on this machine; bundling `fonts/nunito-latin.woff2` needs a download approval. Pills still fall back to the OS sans-serif until then.
-2. **`plans/FUTURE_EPISODES/preview-base.html`** lives in the main checkout (owned by the session building it): its `zones()` should draw the new band from `rects()` with worst-case Story card heights (190 desktop / 379 mobile) and show Tier 4 cards as rects.
-3. **Follow-ups (out of scope):** on phones the episode actor and some Tier 4 canvas cards themselves sit under the 244–379 px Story card (e.g. the electric ray at y≈589 on 390×844); several Tier 3 badges still clamp to a fixed `y ≥ 92`; Tier 4 cards are not checked against the HTML side cards (e.g. a desktop card at `y = 96` vs. the globe card at y 74–247).
+1. **`plans/FUTURE_EPISODES/preview-base.html`** lives in the main checkout (owned by the session building it): its `zones()` should draw the new band from `rects()` with worst-case Story card heights (190 desktop / 379 mobile) and show Tier 4 cards as rects.
+2. **Follow-ups (out of scope):** on phones the episode actor and some Tier 4 canvas cards themselves sit under the 244–379 px Story card (e.g. the electric ray at y≈589 on 390×844); several Tier 3 badges still clamp to a fixed `y ≥ 92`; Tier 4 cards are not checked against the HTML side cards (e.g. a desktop card at `y = 96` vs. the globe card at y 74–247).

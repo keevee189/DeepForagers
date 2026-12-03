@@ -175,7 +175,7 @@ DeepForagers/
 │   ├── Claude_code_review_feedback_1.md
 │   └── Carbon_meta_critique_of_claude_code_feedback.md
 ├── icons/                # SVG, PNG, maskable, and Apple touch app icons
-├── fonts/                # Locally bundled Outfit & Plus Jakarta Sans .woff2 fonts
+├── fonts/                # Locally bundled Outfit, Plus Jakarta Sans & Nunito .woff2 fonts
 ├── audio/                # Pre-generated Gemini TTS documentary narration (.wav)
 ├── ts/                   # TypeScript source files
 │   ├── types.ts          # Shared interfaces, phase unions, and telemetry types
