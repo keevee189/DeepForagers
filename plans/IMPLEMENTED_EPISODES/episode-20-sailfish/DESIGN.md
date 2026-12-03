@@ -14,9 +14,9 @@
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-03 | "Storyboard approved" | `preview-base.html` approved ("Base approved"); `preview.html` with top-view slash inset, LEFTY/RIGHTY pop-ups, phone framing |
 | 1c — Production Spec | **Approved** | User, 2026-12-03 | "Spec approved" | Implementation go-ahead confirmed ("implement episode 20 - the sailfish saga") |
 | Stage 2 — Implemented | **Implemented** | Agent, 2026-12-03 | "implement episode 20 - the sailfish saga" | Implemented across `ts/`, `tests/`, `audio/narration/`; awaiting post-implementation review & archival |
-| Archival | Pending | | | |
+| Archival | **Archived** | User, 2026-12-03 | "Verified, archive it" | Both reviews re-run on a clean tree with no open Must-Fix; deferred polish in `nice-to-have-fixes.md`; folder moved to `plans/IMPLEMENTED_EPISODES/` |
 
-- **Slug:** `episode-20-sailfish` (renamed from `indo-pacific-sailfish` per Q1, then to the `episode-<NN>-<name>` scheme on 2026-12-03) · **Branch:** `20261203`
+- **Slug:** `episode-20-sailfish` (renamed from `indo-pacific-sailfish` per Q1, then to the `episode-<NN>-<name>` scheme on 2026-12-03) · **Branch:** `20261203-episode-20-sailfish` (cut from `20261203`)
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b) · `nice-to-have-fixes.md` (deferred post-review polish, 2026-12-03)
 
 ## Decision Log
@@ -331,15 +331,15 @@ Any standard added to `rules/standards/` after this template was last updated mu
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
 
-_Stage 2 implemented 2026-12-03; post-implementation review fixes in progress (§13)._
+_Stage 2 implemented 2026-12-03; post-implementation review fixes complete; archived 2026-12-03 ("Verified, archive it")._
 
 ## 12. Verification Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | **Passed** (204/204) | 2026-12-03 | Includes `tests/narration.test.ts` (≥ 3.0 s headroom on all 4 WAVs), `tests/simulation.test.ts`, & `tests/standards-sync.test.ts` |
+| `npm run typecheck && npm run build && npm test` | **Passed** (210/210 after review fixes; 204/204 at Stage 2) | 2026-12-03 | Includes `tests/narration.test.ts` (≥ 3.0 s headroom on all 4 WAVs), `tests/simulation.test.ts`, & `tests/standards-sync.test.ts` |
 | Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | **Passed** | 2026-12-03 | Verified `1280×800` & `390×844`, Ch 1–4, `X` X-Ray pills, fact card & `Esc`, zero console/page errors |
-| `/audit-me plans/FUTURE_EPISODES/episode-20-sailfish 20261203 http://localhost:8123` | **Run — findings open** | 2026-12-03 | Live at 1280×800 & 390×844, Ch 1–4, X-Ray, completion modal, `Esc`. Findings in §13; Must-Fix items fixed, re-run on a clean tree before archival |
-| `/grill-this 20261203` | **Run — findings open** | 2026-12-03 | Findings in §13; re-run on a clean tree before archival |
+| `/audit-me plans/FUTURE_EPISODES/episode-20-sailfish 20261203 http://localhost:8123` | **Passed — no open Must-Fix** | 2026-12-03 | Round 1: 6 Must-Fix (fixed in `7fee339`). Re-run on a clean tree at `5f9c016`: live at 1280×800 & 390×844, Ch 1–4, X-Ray, completion modal, `Esc` hierarchy, Back/Forward — no Must-Fix; Nice-to-Haves deferred to `nice-to-have-fixes.md` |
+| `/grill-this 20261203` | **Passed — no open Must-Fix** | 2026-12-03 | Round 1 findings fixed in `7fee339`. Re-run on a clean tree at `97006c8`: 1 new Must-Fix (short-window inset) fixed in `5f9c016`; rest deferred to `nice-to-have-fixes.md` |
 | Shipped narration/callouts/telemetry match §4 claims table | **Verified** | 2026-12-03 | Matches §4 & §10 verbatim |
 | All §11 checkboxes ticked (or `N/A` with reason) | **Done** | 2026-12-03 | §11.1–11.6 ticked; §11.6 verified live at 1280×800 & 390×844 (natural + X-Ray) after adding rim light, near pectoral, back→front sardine layering, and facing-independent eye specular |
 

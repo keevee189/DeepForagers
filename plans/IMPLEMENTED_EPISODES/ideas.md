@@ -4,6 +4,11 @@ This archive holds platform and AI experience ideas graduated from [plans/FUTURE
 
 ---
 
+### Episode 20: Sailfish (*Istiophorus platypterus*) — *The Invisible Sword* (`0–5 m`, `~134 s`) · `[Implemented]`
+- **Design Package**: [DESIGN.md](./episode-20-sailfish/DESIGN.md) • [Interactive Preview (`preview.html`)](./episode-20-sailfish/preview.html) • [Storyboard (`storyboard.svg`)](./episode-20-sailfish/storyboard.svg) • Deferred polish: [nice-to-have-fixes.md](./episode-20-sailfish/nice-to-have-fixes.md)
+- **Phenomenon & Story**: Off Isla Mujeres, Mexican Caribbean (`21.6°N, 86.6°W` • Gulf of Mexico & Florida Straits cluster). Busts the "110 km/h" speed myth (top speed nearer `30 km/h`) and shows the real superpowers: a needle-thin bill that slips inside a sardine school unnoticed, a sideways slash whose tip reaches `~6 m/s • ~13 g`, and a pack of 6 that takes turns—lefties and righties—so each slash wounds sardines for the next hunter (`~1 in 4` attacks catch).
+- **Signature Stage**: Sunlit surface baitball with a 4-beat forensic replay (`1.0× Real Speed → ↺ Rewind → ↺ 70× Slow-Mo → Live Settle`) plus an adaptive synchronized **Top-View Inset** of the `±40°` slash, `LEFTY`/`RIGHTY` turn-taking badges, Tier 4 Hunt Card, and a 5-layer Radiographic X-Ray (one-side-worn rostrum micro-teeth, sail fin rays + erector muscles, gills, heart, filling stomach). Every on-screen claim traces to the Science Claims Table (C1–C17).
+
 ### Episode 19: Scalloped Hammerhead Shark (*Sphyrna lewini*) — *The Breath-Holding Shark* (`18–800 m`, `~116 s`) · `[Implemented]`
 - **Design Package**: [DESIGN.md](./episode-19-scalloped-hammerhead/DESIGN.md) • [Interactive Preview (`preview.html`)](./episode-19-scalloped-hammerhead/preview.html)
 - **Dual-View Synchronized Stage**: True side-profile main stage paired 1:1 with a stacked right-edge **Top-Down Dorsal Inset** (`144 × 150 px`) beneath `THERMAL THERMOS`, showcasing the scalloped T-bar cephalofoil sweep, `~42°` forward binocular cone, `< 1 m` Ampullae of Lorenzini electro-lock on a bioluminescent jewel squid, and bilateral 5-gill banks sealing at `> 90 m` and chilling `-2.8°C` at `~290 m` on ascent.
