@@ -20,7 +20,7 @@ When an animation slows down *before* a fast strike happens, viewers never exper
 
 | Category | Rule | Examples |
 | :--- | :--- | :--- |
-| **Mandatory (`< ~0.5 s` Ballistic / Impulsive Act)** | MUST show `1.0×` Real Speed first, followed by `↺ Rewind` and `↺ Slow-Mo Replay`. | Thresher Shark `94 km/h` tail-whip (`~0.4 s`), Mantis Shrimp `2.7 ms` cavitation punch, Cuttlefish `25 ms` ballistic tentacles, Cape Gannet `98 km/h` plunge impact, Sailfish `110 km/h` bill-slash. |
+| **Mandatory (`< ~0.5 s` Ballistic / Impulsive Act)** | MUST show `1.0×` Real Speed first, followed by `↺ Rewind` and `↺ Slow-Mo Replay`. | Thresher Shark `94 km/h` tail-whip (`~0.4 s`), Mantis Shrimp `2.7 ms` cavitation punch, Cuttlefish `25 ms` ballistic tentacles, Cape Gannet `98 km/h` plunge impact, Sailfish bill-slash into a sardine bait ball (the popular `110 km/h` sailfish speed is an unsupported myth: never cite it as fact). |
 | **Exempt (Perceptual / Slow-Scale Acts)** | Do **not** force a rewind; use direct contrast or natural-pace close-ups. | Swordfish (`Cold-Eye Blur` vs. `Warm-Eye Bullet-Time` teaches perception speed, not a hidden strike), Blue Whale lunge-gulp (multi-second macro hydrodynamics). |
 
 ---
