@@ -164,6 +164,18 @@ How the design meets it (list the actual content):
 - [ ] 12 spotlights (3 per chapter) with finite, visible world positions.
 - [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
 
+### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
+How the design meets it (list every actor with its tier):
+- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
+- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
+- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
+- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
+- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [ ] One consistent light source for all highlights and shafts.
+- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+
 ### 11.x New standards
 Any standard added to `rules/standards/` after this template was last updated must be added here as its own subsection before 1c sign-off.
 
