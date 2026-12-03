@@ -11,9 +11,9 @@
 | Gate | Status | Signed off by / date | User's words | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | Exploring | | | |
-| 1b — Storyboard Preview | Pending | | | |
-| 1c — Production Spec | Pending | | | |
-| Stage 2 — Implemented | Pending | | | Commit / branch: |
+| 1b — Storyboard Preview | Pending | | | Commit: |
+| 1c — Production Spec (Phase 1 complete) | Pending | | | Commit: |
+| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
 - **Slug:** `<slug>` · **Branch:** `<branch>`
@@ -78,7 +78,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 # Part B — Storyboard Preview (Stage 1b)
 
 ## 7. Preview Notes
-- [`preview.html`](./preview.html) — started from `plans/FUTURE_EPISODES/preview-base.html`; keys `1–4` chapters, `X` X-Ray, `Z` exclusion-zone overlay, `M` mobile frame.
+- [`preview.html`](./preview.html) — started from `plans/FUTURE_EPISODES/preview-base.html`; keys `1–4` chapters, `D` depth zone (`sunlit` / `twilight` / `abyssal`), `X` X-Ray, `Z` exclusion-zone overlay, `M` mobile frame.
 - What the preview demonstrates, and what it intentionally does not (motion, timing, physics).
 - Feedback received and changes made.
 
@@ -189,8 +189,8 @@ Any standard added to `rules/standards/` after this template was last updated mu
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | | | |
-| `/audit-feature plans/FUTURE_EPISODES/<slug> <url>` | | | Must-fix items resolved? |
-| `/grill-me` | | | |
+| `/audit-me plans/FUTURE_EPISODES/<slug> <base-branch> <url>` | | | Clean git tree; Must-fix items resolved? |
+| `/grill-this <base-branch>` | | | Clean git tree; Must-fix items resolved? |
 | Shipped narration/callouts/telemetry match §4 claims table | | | |
 | All §11 checkboxes ticked (or `N/A` with reason) | | | |
 

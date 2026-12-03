@@ -1,22 +1,18 @@
 <!DOCTYPE html>
 <!--
   DeepForagers — preview-base.html (neutral starter preview for Stage 1b; see AGENTS.md).
-  Copy to plans/FUTURE_EPISODES/<slug>/preview.html, then add species content. Do not use other episodes' previews.
-  Keys: 1–4 chapter · X X-Ray · Z exclusion zones · M mobile frame (390×844).
+  Copy to plans/FUTURE_EPISODES/<slug>/preview.html, then set ZONES per chapter and add species content. Do not use other episodes' previews.
+  Keys: 1–4 chapter · D depth zone (sunlit / twilight / abyssal) · X X-Ray · Z exclusion zones · M mobile frame (390×844).
   Values extracted once from production (2026-12-03):
-   - Sky / back wave / water / Snell band / light shafts / shimmer / meniscus: ts/render/episodes.ts (cuttlefish sunlit reef stage, ~L9719–9850)
+   - Sunlit sky / back wave / water / Snell band / light shafts / meniscus: ts/render/episodes.ts (cuttlefish sunlit reef stage, ~L9719–9850)
+   - Twilight (~200–400 m) & Abyssal (≥900 m) water gradients + depth vignette (no fake sun; ambient marine snow): ts/renderer.ts computeOceanColors & computeVignetteAlpha (L149–172), rules/standards/dimensional-rendering-spec.md §3
    - Pill clearance (updated 2026-12-03 after fix plans/fixed/pill-clamp-hud-clearance): live HUD band [topInset+8, H−bottomInset−8], obstacles (side cards, Gemini FAB, Tier 4 card rect) pushed out by ≥8 px, ≥22 px anti-overlap, no pills when the band collapses: ts/render/hudLayout.ts layoutXrayOrganPills; pill 18 px / r9 / rgba(4,12,28,.84) / 700 10.5px Nunito: ts/render/episodes.ts drawXrayOrganPills
    - Tier 4 card = rect exclusion (no full-height rightMargin strip): rules/standards/canvas-callouts-spec.md §2 rule 2; card glass 14 px r / rgba(4,12,28,.78)
    - Skin fade 1−0.74·xa, rim rgba(138,232,255,.78), bone rgba(226,244,255,.6), organ colors: rules/standards/x-ray-spec.md
    - HUD DOM rects (top chrome, mobile telemetry bar, mission/expedition cards, Story card, Gemini FAB): measured in the live app at 1280×800 and 390×844 (see rects()); the live app re-measures them every layout change.
    - Fonts: styles.css bundles Outfit, Plus Jakarta Sans and Nunito (canvas pills).
    - Depth tiers A/B/C: rules/standards/dimensional-rendering-spec.md
-  Validation: see "VALIDATION" line at the bottom of this comment.
-  VALIDATION 2026-12-03: compared side by side with live ?episode=cuttlefish_hypnosis at 1280×800 and 390×844 (mobile via the M frame).
-   Match: sky, back wave, water gradient, Snell band, light shafts and meniscus (same code values); HUD cards at the measured DOM rects.
-   Intentionally omitted: production kelp, reef, creatures and card contents.
-   Production findings (1)–(5) from the first validation (pill clamp vs Story card, mobile telemetry bar, side cards, Nunito, rightMargin strip)
-   were fixed in plans/fixed/pill-clamp-hud-clearance (merged 2026-12-03); this file was refreshed to the new clearance model the same day.
+  VALIDATION 2026-12-03: compared side by side with live ?episode=cuttlefish_hypnosis at 1280×800 and 390×844 (mobile via the M frame); twilight/abyssal stops extracted from ts/renderer.ts computeOceanColors (L149–172).
 -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DeepForagers — preview base</title>
@@ -27,19 +23,26 @@ html,body{margin:0;height:100%;background:#020617;overflow:hidden;font-family:Ou
 #stage{position:absolute;inset:0;margin:auto;box-shadow:0 0 0 1px #1e293b}
 #help{position:fixed;left:8px;bottom:6px;color:#94a3b8;font-size:11px;z-index:2}
 </style></head><body>
-<canvas id="stage"></canvas><div id="help">1–4 chapter · X X-Ray · Z zones · M mobile</div>
+<canvas id="stage"></canvas><div id="help">1–4 chapter · D depth zone · X X-Ray · Z zones · M mobile</div>
 <script>
 const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
-const S={ch:1,xray:false,xa:0,zones:false,mobile:false};
+const ZN=['sunlit','twilight','abyssal'],ZONES=['sunlit','sunlit','sunlit','sunlit']; // set per-chapter zones here in episode copies
+const S={ch:1,zo:null,xray:false,xa:0,zones:false,mobile:false},zone=()=>S.zo||ZONES[S.ch-1];
 const CH=['Chapter 1 — Placeholder','Chapter 2 — Placeholder','Chapter 3 — Placeholder','Chapter 4 — Placeholder'];
 let CARD_W=128;const PAD=8,PILL_H=18;
 let W=0,H=0;
 function size(){const m=S.mobile;W=m?390:innerWidth;H=m?Math.min(844,innerHeight):innerHeight;const d=devicePixelRatio||1;
  cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);}
 addEventListener('resize',size);size();
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if('1234'.includes(k))S.ch=+k;if(k==='x')S.xray=!S.xray;if(k==='z')S.zones=!S.zones;if(k==='m'){S.mobile=!S.mobile;size();}});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if('1234'.includes(k)){S.ch=+k;S.zo=null;}if(k==='d')S.zo=ZN[(ZN.indexOf(zone())+1)%3];if(k==='x')S.xray=!S.xray;if(k==='z')S.zones=!S.zones;if(k==='m'){S.mobile=!S.mobile;size();}});
 const lg=(y0,y1,st)=>{const g=ctx.createLinearGradient(0,y0,0,y1);st.forEach(([o,c])=>g.addColorStop(o,c));return g;};
-function scene(t){ // production sky/water grammar (episodes.ts cuttlefish stage)
+function scene(t,zn){ // sunlit (episodes.ts cuttlefish stage) vs twilight/abyssal (renderer.ts computeOceanColors L149–172; no fake sun)
+ if(zn!=='sunlit'){const ab=zn==='abyssal';
+  ctx.fillStyle=lg(0,H,ab?[[0,'#030917'],[.45,'#01040c'],[1,'#000000']]:[[0,'#0a224c'],[.48,'#061533'],[1,'#020817']]);ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=ab?'rgba(148,163,184,.22)':'rgba(186,230,253,.28)';
+  for(let i=0;i<22;i++){const sx=((i*137+Math.sin(t*.4+i)*18)%W+W)%W,sy=((i*89+t*(ab?7:11))%H+H)%H;ctx.fillRect(sx,sy,i%3?1.5:2.2,i%3?1.5:2.2);}
+  const vg=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.22,W/2,H/2,Math.max(W,H)*.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${ab?.52:.26})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);return 0;}
  const sY=Math.max(58,H*0.12),wv=x=>sY+Math.sin(x*.011+t*1.35)*6+Math.sin(x*.024-t*.95)*3+Math.cos(x*.006+t*.55)*2.2,
   bw=x=>sY-4+Math.sin(x*.009-t*.85+1.4)*4.8+Math.cos(x*.02+t*.65)*2.2;
  ctx.fillStyle=lg(0,sY+18,[[0,'#4986b0'],[.42,'#82c1de'],[.78,'#cfeaf4'],[1,'#efeede']]);ctx.fillRect(0,0,W,sY+28);
@@ -56,15 +59,15 @@ function scene(t){ // production sky/water grammar (episodes.ts cuttlefish stage
   ctx.beginPath();ctx.moveTo(bx-b*.42,top);ctx.lineTo(bx+b*.58,top);ctx.lineTo(bx+b*1.25-74,H*.88);ctx.lineTo(bx-b*.9-74,H*.88);ctx.fill();}
  ctx.restore();ctx.strokeStyle='rgba(240,253,255,.78)';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=W+24;x+=24)ctx.lineTo(x,wv(x));ctx.stroke();
  return sY;}
-function fish(x,y,L,dir,pitch,t,tier,xa){ // neutral placeholder fish; tier A = full dimensional cues
- ctx.save();ctx.translate(x,y);ctx.rotate(pitch);ctx.scale(dir*L,L);const px=1/L,sw=Math.sin(t*6)*.05;
+function fish(x,y,L,dir,pitch,t,tier,xa,zn){ // neutral placeholder fish; tier A = full dimensional cues
+ ctx.save();ctx.translate(x,y);ctx.rotate(pitch);ctx.scale(dir*L,L);const px=1/L,sw=Math.sin(t*6)*.05,dk=zn!=='sunlit';
  const skin=1-.74*xa;ctx.globalAlpha=skin;
  if(tier==='A'){ctx.fillStyle='#0f172a';ctx.beginPath();ctx.moveTo(.05,.06);ctx.lineTo(-.06,.2);ctx.lineTo(.1,.07);ctx.fill();} // far pectoral
- ctx.fillStyle=tier==='C'?'#334155':tier==='B'?'#e2e8f0':lg(-.12,.12,[[0,'#1e293b'],[.45,'#64748b'],[.6,'#cbd5e1'],[.88,'#f1f5f9'],[1,'#94a3b8']]);
+ ctx.fillStyle=tier==='C'?(dk?'#1e293b':'#334155'):tier==='B'?(dk?'#94a3b8':'#e2e8f0'):lg(-.12,.12,dk?[[0,'#1e293b'],[.48,'#475569'],[.75,'#cbd5e1'],[1,'#64748b']]:[[0,'#1e293b'],[.45,'#64748b'],[.6,'#cbd5e1'],[.88,'#f1f5f9'],[1,'#94a3b8']]);
  ctx.beginPath();ctx.moveTo(.5,0);ctx.bezierCurveTo(.3,-.15,-.3,-.13,-.42,0);ctx.bezierCurveTo(-.3,.13,.3,.15,.5,0);ctx.fill(); // body
  ctx.beginPath();ctx.moveTo(-.4,0);ctx.lineTo(-.58,-.14+sw);ctx.lineTo(-.53,0);ctx.lineTo(-.58,.14+sw);ctx.fill(); // tail
  if(tier==='B'){ctx.strokeStyle='#334155';ctx.lineWidth=1.4*px;ctx.beginPath();ctx.moveTo(-.35,-.05);ctx.quadraticCurveTo(0,-.13,.45,-.03);ctx.stroke();} // Tier B: cheap two-tone + dark back
- if(tier==='A'){ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2*px;ctx.beginPath();ctx.moveTo(-.25,-.07);ctx.quadraticCurveTo(.1,-.11,.4,-.04);ctx.stroke();
+ if(tier==='A'){ctx.strokeStyle=dk?'rgba(125,211,252,.5)':'rgba(255,255,255,.45)';ctx.lineWidth=2*px;ctx.beginPath();ctx.moveTo(-.25,-.07);ctx.quadraticCurveTo(.1,-.11,.4,-.04);ctx.stroke();
   ctx.strokeStyle='#64748b';ctx.lineWidth=1.4*px;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*.1,-.1);ctx.quadraticCurveTo(i*.1+.025,0,i*.1,.1);ctx.stroke();}
   ctx.fillStyle='#e2e8f0';ctx.beginPath();ctx.moveTo(.12,.05);ctx.lineTo(.02,.17);ctx.lineTo(.18,.06);ctx.fill(); // near pectoral
   ctx.fillStyle='#020617';ctx.beginPath();ctx.arc(.38,-.02,.025,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(.385,-.027,.008,0,7);ctx.fill();}
@@ -111,7 +114,7 @@ function pills(list,xa){ // drawXrayOrganPills grammar
 const card=(r,f,rad)=>{ctx.fillStyle=f;ctx.beginPath();ctx.roundRect(r[0],r[1],r[2],r[3],rad);ctx.fill();};
 function hud(){const R=rects(),C=cardRect();ctx.save();
  R.bar.forEach(r=>card(r,'rgba(5,14,28,.7)',Math.min(14,r[3]/2)));R.side.forEach(r=>card(r,'rgba(5,14,28,.7)',16));card(R.fab,'rgba(245,185,66,.35)',R.fab[2]/2); // top chrome, side cards, Gemini FAB
- card(C,'rgba(4,12,28,.78)',14);card(R.story,'rgba(7,18,36,.86)',18);ctx.fillStyle='#f8fafc';ctx.font='600 13px Outfit, sans-serif';ctx.textAlign='left';ctx.fillText(CH[S.ch-1],R.story[0]+20,R.story[1]+30);
+ card(C,'rgba(4,12,28,.78)',14);card(R.story,'rgba(7,18,36,.86)',18);ctx.fillStyle='#f8fafc';ctx.font='600 13px Outfit, sans-serif';ctx.textAlign='left';ctx.fillText(CH[S.ch-1]+' · '+zone(),R.story[0]+20,R.story[1]+30);
  hudText(R,C);ctx.restore();}
 function zones(){const R=rects(),L=hudLayout();ctx.save();ctx.fillStyle='rgba(244,63,94,.22)';ctx.fillRect(0,0,W,L.top+PAD);ctx.fillRect(0,H-L.bottom-PAD,W,L.bottom+PAD); // live top/bottom insets + 8 px pad
  ctx.fillStyle='rgba(250,204,21,.18)';ctx.strokeStyle='#fbbf24';ctx.setLineDash([5,4]);L.obs.forEach(o=>{ctx.fillRect(o[0]-PAD,o[1]-PAD,o[2]+2*PAD,o[3]+2*PAD);ctx.strokeRect(o[0],o[1],o[2],o[3]);});ctx.setLineDash([]); // obstacles (+8 px)
@@ -120,11 +123,11 @@ function zones(){const R=rects(),L=hudLayout();ctx.save();ctx.fillStyle='rgba(24
 function hudText(R,C){ctx.fillStyle='#94a3b8';ctx.font='600 11px Outfit, sans-serif';ctx.fillText('Tier 4 card '+CARD_W+'px',C[0]+10,C[1]+20);}
 const POSE=[[.32,.42,0],[.42,.5,-.12],[.5,.46,.1],[.38,.56,0]]; // per-chapter placeholder keyframes (x, y, pitch)
 let last=performance.now(),t=0;
-function frame(now){t+=(now-last)/1000;last=now;S.xa+=((S.xray?1:0)-S.xa)*.12;ctx.clearRect(0,0,W,H);scene(t);
- for(let i=0;i<5;i++)ctx.globalAlpha=.45,fish(((i*.23+t*.012)%1.1)*W,H*(.3+i*.09),W*.06,1,0,t+i,'C',0); ctx.globalAlpha=1; // Tier C haze
+function frame(now){t+=(now-last)/1000;last=now;S.xa+=((S.xray?1:0)-S.xa)*.12;const zn=zone();ctx.clearRect(0,0,W,H);scene(t,zn);
+ for(let i=0;i<5;i++)ctx.globalAlpha=.45,fish(((i*.23+t*.012)%1.1)*W,H*(.3+i*.09),W*.06,1,0,t+i,'C',0,zn); ctx.globalAlpha=1; // Tier C haze
  const [px,py,pp]=POSE[S.ch-1],bx=W*.72,by=H*.5; // Tier B group: dim back layer + crisp front layer
- for(let i=0;i<40;i++){const a=i*2.4+t*.4,r=(i%7)*7+10,back=i%2===0;ctx.globalAlpha=back?.45:1;fish(bx+Math.cos(a)*r*(back?1.1:1),by+Math.sin(a)*r*.7,back?10:14,Math.cos(a)>0?-1:1,0,t+i,'B',0);} ctx.globalAlpha=1;
- const o=fish(W*px,H*py+Math.sin(t*1.2)*6,Math.min(W*.34,260),1,pp,t,'A',S.xa); // Tier A hero
+ for(let i=0;i<40;i++){const a=i*2.4+t*.4,r=(i%7)*7+10,back=i%2===0;ctx.globalAlpha=back?.45:1;fish(bx+Math.cos(a)*r*(back?1.1:1),by+Math.sin(a)*r*.7,back?10:14,Math.cos(a)>0?-1:1,0,t+i,'B',0,zn);} ctx.globalAlpha=1;
+ const o=fish(W*px,H*py+Math.sin(t*1.2)*6,Math.min(W*.34,260),1,pp,t,'A',S.xa,zn); // Tier A hero
  pills([{o:o.heart,dx:-40,dy:70,c:'#ff5c7c',text:'♥ 62 bpm'},{o:o.gills,dx:30,dy:-70,c:'#fb7185',text:'Gills • 24°C'},{o:o.brain,dx:60,dy:-40,c:'#f472b6',text:'Brain'},{o:o.gut,dx:-20,dy:80,c:'#4ade80',text:'Stomach 40%'},{o:o.spine,dx:-60,dy:-60,c:'#e2f4ff',text:'Spine'}],S.xa);
  hud();if(S.zones)zones();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

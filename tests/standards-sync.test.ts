@@ -1,0 +1,135 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+describe('Process & technical standards stay in sync', () => {
+  const standardsDir = path.join(REPO_ROOT, 'rules', 'standards');
+  const standardFiles = fs
+    .readdirSync(standardsDir)
+    .filter((f) => f.endsWith('.md'))
+    .sort();
+
+  const agentsMd = fs.readFileSync(path.join(REPO_ROOT, 'AGENTS.md'), 'utf8');
+  const templatePath = path.join(REPO_ROOT, 'plans', 'FUTURE_EPISODES', 'DESIGN_TEMPLATE.md');
+  const templateMd = fs.readFileSync(templatePath, 'utf8');
+
+  it('lists every active rules/standards/*.md file in AGENTS.md and DESIGN_TEMPLATE.md', () => {
+    assert.ok(standardFiles.length > 0, 'expected at least one standard in rules/standards/');
+    for (const file of standardFiles) {
+      assert.ok(
+        agentsMd.includes(`rules/standards/${file}`),
+        `AGENTS.md is missing a reference to rules/standards/${file}`,
+      );
+      assert.ok(
+        templateMd.includes(`rules/standards/${file}`),
+        `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md is missing a §11 mirror for rules/standards/${file}`,
+      );
+    }
+  });
+
+  it('resolves every rules/standards link in DESIGN_TEMPLATE.md and provides checkboxes', () => {
+    const linked = [...templateMd.matchAll(/rules\/standards\/([a-z0-9-]+\.md)/g)].map((m) => m[1]);
+    assert.ok(linked.length >= standardFiles.length, 'DESIGN_TEMPLATE.md should link all standards');
+    for (const file of linked) {
+      assert.ok(
+        standardFiles.includes(file),
+        `DESIGN_TEMPLATE.md links non-existent rules/standards/${file}`,
+      );
+    }
+
+    const sections = templateMd.split(/^### 11\.\d+\s+/m).slice(1);
+    assert.equal(
+      sections.length,
+      standardFiles.length,
+      `expected one ### 11.<n> subsection per standard (${standardFiles.length}), found ${sections.length}`,
+    );
+    for (const sec of sections) {
+      const heading = sec.split('\n', 1)[0];
+      assert.match(
+        sec,
+        /^- \[[ x]\] /m,
+        `DESIGN_TEMPLATE.md subsection "${heading}" must include at least one checklist item`,
+      );
+    }
+  });
+
+  it('keeps template-era FUTURE_EPISODES/*/DESIGN.md specs aligned with active standards and APIs', () => {
+    const futureDir = path.join(REPO_ROOT, 'plans', 'FUTURE_EPISODES');
+    const slugs = fs
+      .readdirSync(futureDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort();
+
+    for (const slug of slugs) {
+      const designFile = path.join(futureDir, slug, 'DESIGN.md');
+      if (!fs.existsSync(designFile)) continue;
+      const md = fs.readFileSync(designFile, 'utf8');
+
+      // Dormant pre-template folders migrate when resumed; enforce on template-era specs only.
+      const isTemplateEra = md.includes('## Status & Sign-Off Log') || md.includes('# Part A — Concept & Science');
+      if (!isTemplateEra) continue;
+
+      // Guard against retired pill-layout API options drifting back into active specs.
+      assert.doesNotMatch(
+        md,
+        /\b(?:draw|layout)XrayOrganPills\([^)\n]*\brightMargin\b/,
+        `${slug}/DESIGN.md still passes retired { rightMargin } to X-Ray pill helpers (use { exclusions })`,
+      );
+
+      // Once Part C §11 is populated (no longer marked _Pending (1c)_), every active standard must be covered.
+      const partCPopulated = md.includes('## 11. Standards Compliance') && !/## 11\. Standards Compliance[\s\S]*?_Pending \(1c\)_/.test(md);
+      if (partCPopulated) {
+        for (const file of standardFiles) {
+          assert.ok(
+            md.includes(`rules/standards/${file}`),
+            `${slug}/DESIGN.md §11 is missing active standard rules/standards/${file}`,
+          );
+        }
+      }
+    }
+  });
+
+  it('keeps workspace review skills (.agents/skills) in sync with AGENTS.md and DESIGN_TEMPLATE.md', () => {
+    for (const skillName of ['audit-me', 'grill-this']) {
+      const skillFile = path.join(REPO_ROOT, '.agents', 'skills', skillName, 'SKILL.md');
+      assert.ok(fs.existsSync(skillFile), `missing workspace skill .agents/skills/${skillName}/SKILL.md`);
+      const skillMd = fs.readFileSync(skillFile, 'utf8');
+      assert.match(
+        skillMd,
+        new RegExp(`^name:\\s*${skillName}\\s*$`, 'm'),
+        `.agents/skills/${skillName}/SKILL.md frontmatter name must equal "${skillName}"`,
+      );
+      assert.ok(agentsMd.includes(skillName), `AGENTS.md must reference the "${skillName}" skill`);
+      assert.ok(templateMd.includes(`/${skillName}`), `DESIGN_TEMPLATE.md must reference "/${skillName}"`);
+    }
+    assert.doesNotMatch(agentsMd, /\baudit-feature\b/, 'AGENTS.md still references retired "audit-feature" name');
+    assert.doesNotMatch(templateMd, /\baudit-feature\b/, 'DESIGN_TEMPLATE.md still references retired "audit-feature" name');
+  });
+
+  it('verifies pinned Stage 1 exemplar DESIGN.md folders exist in plans/', () => {
+    for (const slug of ['episode-20-sailfish', 'episode-19-scalloped-hammerhead', 'episode-15-giant-cuttlefish']) {
+      assert.ok(agentsMd.includes(slug), `AGENTS.md should reference pinned exemplar "${slug}"`);
+      const inImplemented = fs.existsSync(path.join(REPO_ROOT, 'plans', 'IMPLEMENTED_EPISODES', slug, 'DESIGN.md'));
+      const inFuture = fs.existsSync(path.join(REPO_ROOT, 'plans', 'FUTURE_EPISODES', slug, 'DESIGN.md'));
+      assert.ok(
+        inImplemented || inFuture,
+        `pinned exemplar "${slug}/DESIGN.md" not found in IMPLEMENTED_EPISODES or FUTURE_EPISODES`,
+      );
+    }
+  });
+
+  it('keeps plans/fixes/FIX_TEMPLATE.md aligned with AGENTS.md and review skills', () => {
+    const fixTemplatePath = path.join(REPO_ROOT, 'plans', 'fixes', 'FIX_TEMPLATE.md');
+    assert.ok(fs.existsSync(fixTemplatePath), 'expected plans/fixes/FIX_TEMPLATE.md to exist');
+    assert.ok(agentsMd.includes('plans/fixes/FIX_TEMPLATE.md'), 'AGENTS.md should link plans/fixes/FIX_TEMPLATE.md');
+    const fixTemplateMd = fs.readFileSync(fixTemplatePath, 'utf8');
+    assert.ok(fixTemplateMd.includes('Track A'), 'FIX_TEMPLATE.md should define Track A (UI / Routing / State)');
+    assert.ok(fixTemplateMd.includes('Track B'), 'FIX_TEMPLATE.md should define Track B (Visual / Simulation / Retrofit)');
+    assert.ok(fixTemplateMd.includes('/grill-this'), 'FIX_TEMPLATE.md should include /grill-this in verification');
+  });
+});

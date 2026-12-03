@@ -1,0 +1,39 @@
+# Fix Spec: <Title> (`<id>`)
+
+> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | | |
+| Implemented | Pending | | Commit (`fix(<id>): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track A — UI / Routing / State` · `Track B — Visual / Simulation / Retrofit` · `Both` *(keep applicable)*
+- **Governing standards (if Track B):** e.g., [`dimensional-rendering-spec.md`](../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md)
+
+## 1. Problem & Root Cause
+What is broken or out of spec, where (file:line / measured behavior), and why.
+
+## 2. Proposed Fix & Files Touched
+Concise plan and exact files to modify.
+
+## 3. Track Checklists
+Complete the active track(s) before coding; mark an unused track `N/A — <reason>`.
+
+### Track A — UI, Routing & State Edge Cases
+- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`.
+- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress).
+- [ ] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity, `≥ 3.0 s` narration headroom, `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade).
+- [ ] **Factual claims & telemetry:** Any new/changed copy or numbers are backed by verified sources (matching the episode's Science Claims Table if present).
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
+| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
