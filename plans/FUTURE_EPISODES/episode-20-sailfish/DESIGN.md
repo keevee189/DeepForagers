@@ -1,4 +1,4 @@
-# Rare Ocean Episode: Sailfish (*Istiophorus platypterus*) — "The Invisible Sword"
+# Episode 20: Sailfish (*Istiophorus platypterus*) — "The Invisible Sword"
 
 > **How to use this template:** Copy to `plans/FUTURE_EPISODES/<slug>/DESIGN.md` at the start of Stage 1a. This file is the **single source of truth** for the feature: Stage 2 implements exactly what it specifies, verification checks against it, and archival requires it to be complete. Fill each Part only during its own sub-step (see `AGENTS.md`); leave later Parts as `_Pending (1b)_` / `_Pending (1c)_`.
 >
@@ -16,7 +16,7 @@
 | Stage 2 — Implemented | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
-- **Slug:** `sailfish` (renamed from `indo-pacific-sailfish` per Q1) · **Branch:** `20261203`
+- **Slug:** `episode-20-sailfish` (renamed from `indo-pacific-sailfish` per Q1, then to the `episode-<NN>-<name>` scheme on 2026-12-03) · **Branch:** `20261203`
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b)
 
 ## Decision Log
@@ -37,6 +37,7 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-03 | 1b (user) | L/R = Tier 3 pop-up badge (`LEFTY`/`RIGHTY`) on the active attacker only, < 4 s | Persistent L/R labels on every hunter (fits no callout tier) | Callouts standard; user approved |
 | 2026-12-03 | 1b (user) | Phone framing: action placed higher/left; Tier 4 card 96 px on phones | Same framing as desktop (action hidden by Story card and Tier 4 card) | User took the recommendation |
 | 2026-12-03 | 1c (post-fix update) | Adopt the merged live-HUD clearance model: Hunt Card and Ch 3 top-view inset become rect `exclusions`; previews refreshed | Old fixed 92 / h−134 band + `rightMargin` 156/124 strip | Fix `plans/fixed/pill-clamp-hud-clearance` merged into `20261203`; the user asked to build on top of it. Wording/mechanism only; no design change |
+| 2026-12-03 | Process (user) | Rename folder to `episode-20-sailfish` (Episode 20, next free number after Ep 19) | `sailfish` | Match the `episode-<NN>-<name>` folder scheme |
 | 2026-12-03 | Process (user) | New binding standard `rules/standards/dimensional-rendering-spec.md` (3D treatment tiers A/B/C); mirrored as §11.6 here and in the template | 3D only as a per-episode style choice | User: "Wherever possible our heroes or even other participants should receive a 3D treatment than 2D. 2D only where an object may not be that important and is far from action." Approved: "Yes, write it" |
 | 2026-12-03 | 1a (Q1, user) | Name the episode **"Sailfish"** and pin it ~30–70 km off Isla Mujeres / Cancún (Mexican Caribbean); slug renamed to `sailfish` | "Indo-Pacific Sailfish" at Baja (behaviors borrowed from Atlantic studies); "Atlantic Sailfish" (takes a side in the species debate) | Matches where the behavior was filmed; avoids the one-vs-two-species debate (C15). Atlas: nearest pins are Swordfish (25.4°N, 79.6°W) and Brine Pool (27.7°N, 91.3°W), each ~6–7° away; cluster check in 1c |
 
