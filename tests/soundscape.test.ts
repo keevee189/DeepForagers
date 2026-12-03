@@ -1,5 +1,5 @@
 /**
- * Enforces `rules/standards/episode-soundscape-spec.md` (fix: plans/fixes/episode-soundscape-richness, §2.7):
+ * Enforces `rules/standards/episode-soundscape-spec.md` (fix: plans/fixed/episode-soundscape-richness, §2.7):
  * registry completeness, habitat gap limits, boundary-hold continuity, cue ownership, quiet completion,
  * determinism, mix budget (bed + incidental peaks via a fake AudioContext), the incidental voice cap,
  * and the completion-chime behaviour (P3).

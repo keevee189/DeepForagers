@@ -12,8 +12,8 @@
 | Decision (Q1) | Agreed in direction | 2026-12-03 | User: *"we need to create a standards rule in our standards … We have missed it in probably about 10-12 episodes because it was not codified."* Agreed: a new binding `rules/standards/episode-soundscape-spec.md` with **test-enforced** invariants. Its text is drafted in §2 and the file is created only after "Fix spec approved" (Living Directory updates go in the same change). Audit confirms 11 episodes (Ep 9, 13–19 fully; Ep 1, 10–11 partly) lack a habitat layer |
 | Fix Spec | **Approved** | 2026-12-03 | User: *"Fix spec approved"* |
 | Implementation deviations | Recorded | 2026-12-03 | See §2.8. Main one: replay **Beat C (slow-mo) plays incidental cues at half gain instead of hushing**, because the approved spec contradicted itself (slow-mo windows run 11–22 s, but a hush window may last at most 12 s) |
-| Implemented | Implemented (pending review) | 2026-12-03 | Commit (`fix(episode-soundscape-richness): implemented`): see `git log` |
-| Archived | Pending | | |
+| Implemented | **Implemented** | 2026-12-03 | Commit `acf3e4c` (`fix(episode-soundscape-richness): implemented`); review record `f396d1c` |
+| Archived | **Archived** | 2026-12-03 | User: *"Verified, archive it"* (listening pass done by the user). Moved `plans/fixes/` → `plans/fixed/` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (audio is part of the living scene). Track A only if new audio controls/settings are added.
 - **Governing standards (Track B):** [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md) (living motion on `state.time`, fluid with/without voice → applies to ambient audio and narration ducking), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (controls parity, completion chime), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md) (Beat A/B/C SFX separation). **No audio/soundscape standard exists yet** — see Open Question Q1.
@@ -32,7 +32,7 @@ The Hero Diver dives (e.g. the sperm whale) feel alive: a constant bed of small 
 ### 1.3 Audit (completed 2026-12-03)
 
 **Method.** The audit measures the code; nobody listened (the in-app browser pane cannot play audio to the agent). Three sources:
-1. **Headless event timeline:** [`audit/sound-audit.mjs`](./audit/sound-audit.mjs) runs every episode, plus 3 seeded sperm-whale `deep` dives, through the real `stepSimulation` at `dt = 1/30 s` with a fixed seed. It records every `sound` / `sound_sonar_click` / `sound_coda_click` / `sound_narwhal_click` event. Raw output: [`audit/sound-audit-results-2026-12-03.json`](./audit/sound-audit-results-2026-12-03.json). Re-run with `npm run build:tests && node plans/fixes/episode-soundscape-richness/audit/sound-audit.mjs "$PWD"`.
+1. **Headless event timeline:** [`audit/sound-audit.mjs`](./audit/sound-audit.mjs) runs every episode, plus 3 seeded sperm-whale `deep` dives, through the real `stepSimulation` at `dt = 1/30 s` with a fixed seed. It records every `sound` / `sound_sonar_click` / `sound_coda_click` / `sound_narwhal_click` event. Raw output: [`audit/sound-audit-results-2026-12-03.json`](./audit/sound-audit-results-2026-12-03.json). Re-run with `npm run build:tests && node plans/fixed/episode-soundscape-richness/audit/sound-audit.mjs "$PWD"`.
 2. **App-side cues outside the sim stream:** the opening sound in `_startEpisodeTrip` (`ts/app.ts` ~L1586–1621) and the chapter stingers in `_announceEpisodeChapter` (`ts/app.ts` ~L1766–2400). For episodes 1–8 the script adds these as best case: one opening sound plus one stinger on every chapter change.
 3. **Dispatch map:** the `SimSoundId` → `OceanAudio.play*()` switch (`ts/app.ts` ~L3163–3400).
 
