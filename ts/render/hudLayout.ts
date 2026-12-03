@@ -1,6 +1,6 @@
 /**
  * Live HUD clearance contract for on-canvas Tier 1–3 pills
- * (`rules/standards/canvas-callouts-spec.md` §2, fix spec `plans/fixes/pill-clamp-hud-clearance`).
+ * (`rules/standards/canvas-callouts-spec.md` §2, fix spec `plans/fixed/pill-clamp-hud-clearance`).
  *
  * The HTML HUD floats over the full-viewport canvas. The UI layer measures the visible HUD
  * elements (see `measureHudLayout()` in `ts/ui/controllers.ts`) and hands the renderer a plain

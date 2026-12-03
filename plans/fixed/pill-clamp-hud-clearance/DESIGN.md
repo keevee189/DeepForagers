@@ -1,7 +1,7 @@
 # Fix Spec: X-Ray Pill Clamp vs. Live HUD Clearance
 
 - **ID:** `pill-clamp-hud-clearance`
-- **Status:** `Implemented` — approved 2026-12-03 ("Fix spec approved"); kept in `plans/fixes/` for post-implementation validation (no auto-archival). Nunito bundled 2026-12-03.
+- **Status:** `Implemented` (archived 2026-12-03 to `plans/fixed/` with user agreement after validation; Nunito bundled)
 - **Governing standard:** [`rules/standards/canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) §2 (Viewport Safe-Zone & Collision Contract) and §3.1 (Bundled Fonts Only)
 - **Related:** [`rules/standards/x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) (Layer 5 upright pills), [`plans/FUTURE_EPISODES/preview-base.html`](../../FUTURE_EPISODES/preview-base.html) (`rects()` mirrors the HUD for Stage 1 storyboards)
 - **Measured:** 2026-12-03, live app on `localhost:8123`, DOM rects via `getBoundingClientRect()`

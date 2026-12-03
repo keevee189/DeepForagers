@@ -5904,7 +5904,7 @@ describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)',
   });
 });
 
-describe('X-Ray pill HUD clearance (plans/fixes/pill-clamp-hud-clearance)', () => {
+describe('X-Ray pill HUD clearance (plans/fixed/pill-clamp-hud-clearance)', () => {
   // Live DOM rects measured 2026-12-03 (see the fix spec §1.1).
   const DESKTOP_RARE: HudLayout = {
     topInset: 61,

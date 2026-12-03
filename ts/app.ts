@@ -324,7 +324,7 @@ export class DeepForagersApp {
     this._syncSettingsBadge();
     this.overlays.initGeminiFontSize();
     this._bindEvents();
-    // Live HUD clearance for X-Ray pills (fix spec plans/fixes/pill-clamp-hud-clearance).
+    // Live HUD clearance for X-Ray pills (fix spec plans/fixed/pill-clamp-hud-clearance).
     new HudLayoutObserver(this.dom.appRoot, (layout) => {
       this.renderer.setHudLayout(layout);
       this._markDirty(false);
