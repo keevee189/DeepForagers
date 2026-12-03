@@ -828,9 +828,9 @@ describe('Audio Resilience Outside Browser DOM', () => {
     });
   });
 
-  it('reuses a single cached 2-second noise buffer across ambient audio and all 6 filtered-noise SFX', () => {
+  it('reuses a single cached 2-second noise buffer across the habitat bed and all 6 filtered-noise SFX', () => {
     let createBufferCalls = 0;
-    const bufferSources: Array<{ loop: boolean; startArgs: number[] }> = [];
+    const bufferSources: Array<{ loop: boolean; startArgs: number[]; buffer: unknown }> = [];
     const noopParam = {
       value: 0,
       setValueAtTime: () => {},
@@ -868,10 +868,15 @@ describe('Audio Resilience Outside Browser DOM', () => {
         };
       };
       public createBufferSource = () => {
-        const record = { loop: false, startArgs: [] as number[] };
+        const record = { loop: false, startArgs: [] as number[], buffer: null as unknown };
         bufferSources.push(record);
         return {
-          buffer: null,
+          get buffer() {
+            return record.buffer;
+          },
+          set buffer(v: unknown) {
+            record.buffer = v;
+          },
           get loop() {
             return record.loop;
           },
@@ -902,13 +907,18 @@ describe('Audio Resilience Outside Browser DOM', () => {
       audio.playVentRumble();
       audio.playGlideEngage();
 
-      assert.equal(createBufferCalls, 1);
-      assert.equal(bufferSources.length, 7);
-      assert.equal(bufferSources[0]!.loop, true);
+      // Bed: 3 looped noise layers (rumble, slosh, hiss) share the cached noise buffer; 3 crackle loops use their own buffers.
+      const BED_SOURCES = 6;
+      assert.equal(createBufferCalls, 4, '1 shared 2-s noise buffer + 3 crackle buffers');
+      assert.equal(bufferSources.length, BED_SOURCES + 6);
+      const noiseBuffer = bufferSources[0]!.buffer;
+      for (let i = 0; i < BED_SOURCES; i++) assert.equal(bufferSources[i]!.loop, true);
+      for (let i = 0; i < 3; i++) assert.equal(bufferSources[i]!.buffer, noiseBuffer);
 
       const expectedDurations = [0.75, 0.9, 0.34, 0.24, 0.9, 0.65];
       for (let i = 0; i < expectedDurations.length; i++) {
-        const args = bufferSources[i + 1]!.startArgs;
+        assert.equal(bufferSources[BED_SOURCES + i]!.buffer, noiseBuffer, 'SFX reuse the cached noise buffer');
+        const args = bufferSources[BED_SOURCES + i]!.startArgs;
         assert.equal(args.length, 3);
         assert.ok(args[1]! >= 0 && args[1]! <= 2 - expectedDurations[i]! + 1e-6);
         assert.equal(args[2], expectedDurations[i]);

@@ -97,6 +97,11 @@ import {
 } from './episodes.js';
 import { getHuntCueId, getReturnCueId } from './narrator.js';
 import { applyMarineCollisionAvoidance, applyOrthogonalStartleImpulse } from './steering.js';
+import {
+  resetIncidentalRuntime,
+  stepEpisodeIncidentalSounds,
+  type IncidentalRuntime,
+} from './soundscape.js';
 import type {
   CreatureInstance,
   DiveMode,
@@ -151,9 +156,10 @@ export function selectTripPhysiologySpotlights(
   return new Set(pool.slice(0, Math.max(1, Math.min(pool.length, count))));
 }
 
-export interface SimRuntime {
+export interface SimRuntime extends IncidentalRuntime {
   traceSampleTimer: number;
-  episodeAudioTimer: number;
+  /** Ep 12 cold-eye "shutter" tick cadence (story effect, not incidental). */
+  swordfishColdTickTimer: number;
   wakeSpawnTimer: number;
   heroVx: number;
   heroVDepth: number;
@@ -173,80 +179,101 @@ export interface SimEnv {
 }
 
 export type SimSoundId =
+  // Shared generics (`ts/soundscape.ts` SOUND_CUES owner: 'shared')
   | 'splash'
-  | 'spout'
   | 'victory'
   | 'glide_engage'
+  | 'biolum_pulse'
+  | 'school_swish'
+  | 'bubble_stream'
+  | 'ice_creak'
+  | 'deep_tick'
+  | 'distant_plunge'
+  | 'deep_rumble'
+  | 'dive_entry'
+  | 'replay_rewind'
+  | 'replay_slowmo_onset'
+  | 'fish_swallow'
+  // Hero Divers
+  | 'spout'
   | 'tusk_tap'
   | 'bubble_flush'
   | 'weddell_trill'
+  | 'micro_bubble_boost'
+  // Ep 1–8
+  | 'ice_crack'
+  | 'frost_shimmer'
+  | 'brinicle_brine_trickle'
   | 'vent_rumble'
+  | 'vent_bubble_tick'
   | 'mineral_shimmer'
-  | 'biolum_pulse'
   | 'humpback_trumpet'
   | 'bubble_net_chorus'
   | 'orca_call'
   | 'wave_wash'
-  | 'ice_crack'
   | 'brine_seep'
   | 'brine_bounce'
   | 'brine_recoil'
-  | 'micro_bubble_boost'
   | 'twilight_shimmer'
   | 'barreleye_snatch'
   | 'nematocyst_deflect'
+  // Ep 9–19
   | 'thresher_whip_crack'
   | 'thresher_slowmo_boom'
+  | 'thresher_tail_sweep'
   | 'bluewhale_lunge_whoosh'
   | 'bluewhale_gulp'
   | 'bluewhale_heartbeat'
   | 'bluewhale_spout'
+  | 'bluewhale_call'
   | 'iguana_splash'
   | 'iguana_surge'
   | 'iguana_turn_back'
   | 'iguana_sneeze'
+  | 'iguana_surf_break'
   | 'swordfish_dive'
   | 'swordfish_heater_hum'
   | 'swordfish_cold_tick'
-  | 'swordfish_slowmo'
   | 'swordfish_lock'
   | 'swordfish_slash'
-  | 'swordfish_gulp'
   | 'gannet_plunge_rush'
   | 'gannet_real_splash'
   | 'gannet_rewind'
   | 'gannet_slowmo_boom'
-  | 'gannet_splash_impact'
   | 'gannet_underwater_flight'
   | 'cuttlefish_passing_cloud'
   | 'cuttlefish_real_snap'
   | 'cuttlefish_rewind'
   | 'cuttlefish_slowmo_pulse'
-  | 'cuttlefish_harpoon_snap'
   | 'cuttlefish_siphon_jet'
+  | 'cuttlefish_fin_ripple'
   | 'mantis_saddle_creak'
   | 'mantis_real_speed_snap'
   | 'mantis_rewind'
   | 'mantis_hit1_thwack'
   | 'mantis_hit2_cavitation'
   | 'mantis_meral_flare'
+  | 'mantis_rubble_tick'
   | 'manta_lobe_unfurl'
   | 'manta_barrel_whoosh'
   | 'manta_ricochet_shimmer'
   | 'manta_cyclone_swell'
+  | 'manta_wing_swoosh'
   | 'electric_ray_lorenzini_ping'
   | 'electric_ray_charge_hum'
   | 'electric_ray_real_shock'
   | 'electric_ray_rewind'
   | 'electric_ray_slowmo_volley'
   | 'electric_ray_sand_settle'
+  | 'electric_ray_sand_shift'
   | 'hammerhead_gill_seal'
   | 'hammerhead_electro_lock'
   | 'hammerhead_ascent_chill'
+  | 'hammerhead_tail_sweep'
   | 'sailfish_real_slash'
-  | 'sailfish_rewind'
   | 'sailfish_slowmo_slash'
-  | 'sailfish_hero_catch';
+  | 'sailfish_hero_catch'
+;
 
 export type SimEvent =
   | {
@@ -261,7 +288,14 @@ export type SimEvent =
   | { kind: 'spotlight_sync' }
   | { kind: 'spotlight_expired'; restoreMainStory: boolean }
   | { kind: 'narrate'; cueId: NarrationCueId }
-  | { kind: 'sound'; sound: SimSoundId }
+  | {
+      kind: 'sound';
+      sound: SimSoundId;
+      /** True for `stepEpisodeIncidentalSounds` habitat/species cues (not story beats). */
+      incidental?: boolean;
+      /** Gain scale (default 1) so incidental cues stay inside the mix budget. */
+      gain?: number;
+    }
   | { kind: 'sound_narwhal_click'; isBuzz: boolean }
   | { kind: 'sound_sonar_click'; isBuzz: boolean; proximity: number }
   | { kind: 'sound_coda_click'; isReply: boolean; beatIndex: number }
@@ -275,7 +309,10 @@ export type SimEvent =
 export function createSimRuntime(tripNumber = 0, rng?: () => number): SimRuntime {
   return {
     traceSampleTimer: 0,
-    episodeAudioTimer: 0,
+    swordfishColdTickTimer: 0,
+    incidentalNextAt: null,
+    incidentalLastTime: null,
+    chimePlayedAt: null,
     wakeSpawnTimer: 0,
     heroVx: 0,
     heroVDepth: 0,
@@ -295,7 +332,8 @@ export function resetSimRuntime(
   rng?: () => number
 ): void {
   runtime.traceSampleTimer = 0;
-  runtime.episodeAudioTimer = 0;
+  runtime.swordfishColdTickTimer = 0;
+  resetIncidentalRuntime(runtime);
   runtime.wakeSpawnTimer = 0;
   runtime.heroVx = 0;
   runtime.heroVDepth = 0;
@@ -1837,13 +1875,6 @@ function updateEpisode(
       }
     }
 
-    // Periodic cooperative chorus resonance during spiral bubble laying
-    runtime.episodeAudioTimer += dt;
-    if ((ep.chapter === 1 || ep.chapter === 2) && runtime.episodeAudioTimer >= 9.5) {
-      runtime.episodeAudioTimer = 0;
-      events.push({ kind: 'sound', sound: 'bubble_net_chorus' });
-    }
-
     // 120 dB acoustic trumpet call pulse at start of Ch 2 Vertical Lunge
     if (res.trumpetTriggered) {
       s.sonarWaves.push({
@@ -2015,12 +2046,6 @@ function updateEpisode(
     w.angle = 0;
     w.swimFreq = 1.6;
 
-    runtime.episodeAudioTimer -= dt;
-    if (runtime.episodeAudioTimer <= 0) {
-      events.push({ kind: 'sound', sound: 'brine_seep' });
-      runtime.episodeAudioTimer = 5.2 + rng() * 2.2;
-    }
-
     if (res.bounceEvent) {
       events.push({ kind: 'sound', sound: 'brine_bounce' });
       const f = ep.floaters.find((fl) => fl.bounced && fl.ripplePulse > 0.8);
@@ -2074,12 +2099,6 @@ function updateEpisode(
     w.depth = ep.fishDepthM;
     w.angle = 0;
     w.swimFreq = 1.4;
-
-    runtime.episodeAudioTimer -= dt;
-    if (runtime.episodeAudioTimer <= 0) {
-      events.push({ kind: 'sound', sound: 'twilight_shimmer' });
-      runtime.episodeAudioTimer = 9.0 + rng() * 3.0;
-    }
 
     if (res.snareEvent) {
       events.push({ kind: 'sound', sound: 'twilight_shimmer' });
@@ -2330,12 +2349,6 @@ function updateEpisode(
     w.oxygen = ep.chapter < 3 ? 96 : Math.max(42, w.oxygen - dt * 0.22);
     s.sonarLabel = ep.chapter === 0 ? 'Pod Vigil' : ep.timeLapseLabel;
 
-    runtime.episodeAudioTimer += dt;
-    if (ep.chapter >= 1 && runtime.episodeAudioTimer >= 11) {
-      runtime.episodeAudioTimer = 0;
-      events.push({ kind: 'sound', sound: 'mineral_shimmer' });
-    }
-
     if (res.settledNow) {
       emitSparkles(s, pxPerMeter, ep.anchorX, ep.seafloorDepth - 4, '#cbd5e1', 20, rng);
     }
@@ -2447,13 +2460,6 @@ function updateEpisode(
 
     const worldD = (depthM: number): number => iguanaSceneDepthToWorld(depthM, pxPerMeter, ep.scenePxPerM);
 
-    // Gentle surge washes over the reef every ~8 s while the iguana is in the water
-    runtime.episodeAudioTimer += dt;
-    if (ep.submerged && runtime.episodeAudioTimer >= 8) {
-      runtime.episodeAudioTimer = 0;
-      events.push({ kind: 'sound', sound: 'iguana_surge' });
-    }
-
     if (res.splashEvent) {
       events.push({ kind: 'sound', sound: 'iguana_splash' });
       emitSplash(s, pxPerMeter, ep.iguanaX, 0.2, 16, rng);
@@ -2495,13 +2501,10 @@ function updateEpisode(
 
     const worldD = (depthM: number): number => swordfishSceneDepthToWorld(depthM, ep.cameraDepthM, pxPerMeter, ep.scenePxPerM);
 
-    // Low heater hum while the X-Ray story of the heater plays (Ch 2); soft "shutter" ticks in the cold-eye view
-    runtime.episodeAudioTimer += dt;
-    if (ep.chapter === 1 && runtime.episodeAudioTimer >= 6) {
-      runtime.episodeAudioTimer = 0;
-      events.push({ kind: 'sound', sound: 'swordfish_heater_hum' });
-    } else if (ep.visionMode === 'cold_eye' && runtime.episodeAudioTimer >= 0.5) {
-      runtime.episodeAudioTimer = 0;
+    // Soft "shutter" ticks in the cold-eye view (story effect; heater hum lives in EPISODE_SOUNDSCAPE)
+    runtime.swordfishColdTickTimer += dt;
+    if (ep.visionMode === 'cold_eye' && runtime.swordfishColdTickTimer >= 0.5) {
+      runtime.swordfishColdTickTimer = 0;
       events.push({ kind: 'sound', sound: 'swordfish_cold_tick' });
     }
 
@@ -2509,12 +2512,12 @@ function updateEpisode(
     if (res.coldEyeEvent) {
       addPopup(s, ep.schoolX, worldD(ep.schoolDepthM) - 60, 'IF ITS EYES WERE COLD… ❄️', '#93c5fd');
     }
-    if (res.bulletEvent) events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+    if (res.bulletEvent) events.push({ kind: 'sound', sound: 'replay_slowmo_onset' });
     if (res.lockEvent) {
       events.push({ kind: 'sound', sound: 'swordfish_lock' });
     }
     if (res.slashEvent) events.push({ kind: 'sound', sound: 'swordfish_slash' });
-    if (res.gulpEvent) events.push({ kind: 'sound', sound: 'swordfish_gulp' });
+    if (res.gulpEvent) events.push({ kind: 'sound', sound: 'fish_swallow' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -2547,13 +2550,13 @@ function updateEpisode(
       clearActiveSpotlight(s, runtime, events, false);
       events.push({ kind: 'sound', sound: 'gannet_rewind' });
     }
-    if (res.slowMoStarted) events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+    if (res.slowMoStarted) events.push({ kind: 'sound', sound: 'replay_slowmo_onset' });
     if (res.splashHit) {
       events.push({ kind: 'sound', sound: 'gannet_slowmo_boom' });
       addPopup(s, ep.anchorX + ep.birdOffsetX, birdWorldDepth - 18, '19 G IMPACT • AIRBAGS CUSHION! 🛡️', '#fde047');
     }
     if (res.underwaterFlightStarted) events.push({ kind: 'sound', sound: 'gannet_underwater_flight' });
-    if (res.gulpStarted) events.push({ kind: 'sound', sound: 'swordfish_gulp' });
+    if (res.gulpStarted) events.push({ kind: 'sound', sound: 'fish_swallow' });
     if (res.skyLaunchStarted) events.push({ kind: 'sound', sound: 'splash' });
 
     s.sonarLabel = ep.phaseLabel;
@@ -2587,7 +2590,7 @@ function updateEpisode(
       events.push({ kind: 'sound', sound: 'cuttlefish_rewind' });
     }
     if (res.slowMoStarted) {
-      events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+      events.push({ kind: 'sound', sound: 'replay_slowmo_onset' });
       events.push({ kind: 'sound', sound: 'cuttlefish_slowmo_pulse' });
     }
     if (res.siphonInkFired) events.push({ kind: 'sound', sound: 'cuttlefish_siphon_jet' });
@@ -2622,7 +2625,7 @@ function updateEpisode(
       events.push({ kind: 'sound', sound: 'mantis_rewind' });
     }
     if (res.hit1ImpactFired) {
-      events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+      events.push({ kind: 'sound', sound: 'replay_slowmo_onset' });
       events.push({ kind: 'sound', sound: 'mantis_hit1_thwack' });
     }
     if (res.hit2CavitationFired) events.push({ kind: 'sound', sound: 'mantis_hit2_cavitation' });
@@ -2687,7 +2690,7 @@ function updateEpisode(
       events.push({ kind: 'sound', sound: 'electric_ray_rewind' });
     }
     if (res.slowMoVolleyFired) {
-      events.push({ kind: 'sound', sound: 'swordfish_slowmo' });
+      events.push({ kind: 'sound', sound: 'replay_slowmo_onset' });
       events.push({ kind: 'sound', sound: 'electric_ray_slowmo_volley' });
     }
     if (res.sandBuryStarted) events.push({ kind: 'sound', sound: 'electric_ray_sand_settle' });
@@ -2745,7 +2748,7 @@ function updateEpisode(
     w.swimFreq = 1.8;
 
     if (res.realSpeedSlashFired) events.push({ kind: 'sound', sound: 'sailfish_real_slash' });
-    if (res.rewindFired) events.push({ kind: 'sound', sound: 'sailfish_rewind' });
+    if (res.rewindFired) events.push({ kind: 'sound', sound: 'replay_rewind' });
     if (res.slowMoSlashFired) events.push({ kind: 'sound', sound: 'sailfish_slowmo_slash' });
     if (res.heroCatchFired) events.push({ kind: 'sound', sound: 'sailfish_hero_catch' });
 
@@ -2782,12 +2785,6 @@ function updateEpisode(
 
   const boil = computeWaterBoilingPoint(ep.pressureAtm);
   s.sonarLabel = boil.isSupercritical ? 'No Boil (241 atm)' : 'Vent Scan';
-
-  runtime.episodeAudioTimer += dt;
-  if (runtime.episodeAudioTimer >= 9.5) {
-    runtime.episodeAudioTimer = 0;
-    events.push({ kind: 'sound', sound: 'vent_rumble' });
-  }
 
   if (res.chapterChanged) {
     clearActiveSpotlight(s, runtime, events, false);
@@ -5721,6 +5718,10 @@ export function stepSimulation(
     updateSurfacing(state, dt, centerX, env.pxPerMeter, events, rng);
   } else if (state.phase === 'COMPLETE') {
     clearActiveSpotlight(state, runtime, events, false);
+  }
+
+  if (state.episode) {
+    stepEpisodeIncidentalSounds(state, runtime, events, rng);
   }
 
   if (state.diver === 'penguin' && state.episode === null) {

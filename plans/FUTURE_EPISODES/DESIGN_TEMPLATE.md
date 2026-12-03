@@ -177,6 +177,15 @@ How the design meets it (list every actor with its tier):
 - [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
 - [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
 
+### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
+How the design meets it (habitat preset per chapter, opening cue, incidental pool, replay sound mode):
+- [ ] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
+- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
+- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
+- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
+- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
+- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
+
 ### 11.x New standards
 Any standard added to `rules/standards/` after this template was last updated must be added here as its own subsection before 1c sign-off.
 

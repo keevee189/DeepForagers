@@ -1,8 +1,11 @@
 /**
  * @fileoverview Procedural Web Audio API synthesizer for Living Ocean Atlas.
- * Generates ambient polar ocean rumble, blowhole spouts, breaches, echolocation clicks, whale
- * codas, hydrothermal vents, and UI chimes completely offline—with automatic ducking during narration.
+ * Generates the 4-layer habitat soundscape bed (`setSoundscape`), blowhole spouts, breaches, echolocation clicks,
+ * whale codas, hydrothermal vents, species cues, and UI chimes completely offline—with automatic ducking during narration.
+ * Cue routing, ownership, and the bed depth law live in `ts/soundscape.ts` (`rules/standards/episode-soundscape-spec.md`).
  */
+
+import { computeBedMix, type BedMix, type HabitatPreset, type SoundMethod } from './soundscape.js';
 
 interface WebkitWindow extends Window {
   webkitAudioContext?: typeof AudioContext;
@@ -26,7 +29,21 @@ export class OceanAudio {
   public enabled = true;
   public isDucked = false;
   private sfxBus: GainNode | null = null;
-  private ambientGain: GainNode | null = null;
+  private bed: {
+    master: GainNode;
+    rumble: GainNode;
+    slosh: GainNode;
+    hiss: GainNode;
+    hissFilter: BiquadFilterNode;
+    crackleDense: GainNode;
+    crackleSparse: GainNode;
+    crackleTicks: GainNode;
+  } | null = null;
+  private bedMix: BedMix = computeBedMix('open_pelagic', 0);
+  /** Temporary per-cue gain-scale node (`playCue`); synths connect through `_outputNode()`. */
+  private outputOverride: GainNode | null = null;
+  /** End times (ctx seconds) of active incidental voices, for the 4-voice cap. */
+  private incidentalVoices: number[] = [];
   private noiseBuffer: AudioBuffer | null = null;
   private noiseBufferCtx: AudioContext | null = null;
 
@@ -46,7 +63,7 @@ export class OceanAudio {
     this.sfxBus = this.ctx.createGain();
     this.sfxBus.gain.value = this.isDucked ? 0.38 : 1.0;
     this.sfxBus.connect(this.ctx.destination);
-    this._setupAmbient();
+    this._setupBed();
   }
 
   /** Exposes the active `AudioContext` so `DocumentaryNarrator` can decode and play studio `.wav` clips. */
@@ -66,15 +83,75 @@ export class OceanAudio {
 
   /** Returns the shared ducking master gain node (or direct destination if not yet wired). */
   private _outputNode(): AudioNode {
-    return this.sfxBus ?? this.ctx!.destination;
+    return this.outputOverride ?? this.sfxBus ?? this.ctx!.destination;
+  }
+
+  /** Maximum simultaneous incidental voices (spec rule 7); extra cues are dropped, not queued. */
+  public static readonly MAX_INCIDENTAL_VOICES = 4;
+  /** Assumed lifetime (s) of one incidental voice for the voice cap. */
+  private static readonly INCIDENTAL_VOICE_SEC = 2.5;
+
+  /**
+   * Plays a `SOUND_CUES` synth by name, optionally through a temporary gain-scale node so incidental cues stay
+   * inside the mix budget. Incidental cues obey the 4-voice cap; story-beat cues always play.
+   */
+  public playCue(method: SoundMethod, gain = 1, incidental = false): void {
+    if (!this.enabled || !this.ctx) return;
+    if (incidental) {
+      const now = this.ctx.currentTime;
+      this.incidentalVoices = this.incidentalVoices.filter((end) => end > now);
+      if (this.incidentalVoices.length >= OceanAudio.MAX_INCIDENTAL_VOICES) return;
+      this.incidentalVoices.push(now + OceanAudio.INCIDENTAL_VOICE_SEC);
+    }
+    const play = this[method] as () => void;
+    if (gain === 1) {
+      play.call(this);
+      return;
+    }
+    const scale = this.ctx.createGain();
+    scale.gain.value = gain;
+    scale.connect(this._outputNode());
+    this.outputOverride = scale;
+    try {
+      play.call(this);
+    } finally {
+      this.outputOverride = null;
+    }
+    if (typeof setTimeout === 'function') {
+      setTimeout(() => scale.disconnect(), 6000);
+    }
   }
 
   /** Toggles all procedural ocean SFX and ambient rumble on or off cleanly. */
   public setEnabled(flag: boolean): void {
     this.enabled = flag;
-    if (this.ambientGain && this.ctx) {
-      this.ambientGain.gain.setTargetAtTime(flag ? 0.035 : 0, this.ctx.currentTime, 0.15);
+    if (this.bed && this.ctx) {
+      this.bed.master.gain.setTargetAtTime(flag ? 1 : 0, this.ctx.currentTime, 0.15);
     }
+  }
+
+  /**
+   * Glides the 4-layer bed toward a habitat preset at a depth (call ≤ 10 Hz). Slosh fades within a few metres,
+   * the pelagic hiss darkens and softens with depth, the rumble grows (`computeBedMix`).
+   */
+  public setSoundscape(preset: HabitatPreset, depthM: number, calm = false): void {
+    this.bedMix = computeBedMix(preset, depthM, calm);
+    if (!this.bed || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const tau = 1.2;
+    const m = this.bedMix;
+    this.bed.rumble.gain.setTargetAtTime(m.rumble, now, tau);
+    this.bed.slosh.gain.setTargetAtTime(m.slosh, now, tau);
+    this.bed.hiss.gain.setTargetAtTime(m.hiss, now, tau);
+    this.bed.hissFilter.frequency.setTargetAtTime(m.hissCutoffHz, now, tau);
+    this.bed.crackleDense.gain.setTargetAtTime(m.crackleDense, now, tau);
+    this.bed.crackleSparse.gain.setTargetAtTime(m.crackleSparse, now, tau);
+    this.bed.crackleTicks.gain.setTargetAtTime(m.crackleTicks, now, tau);
+  }
+
+  /** Current bed mix target (for diagnostics and tests). */
+  public getBedMix(): BedMix {
+    return this.bedMix;
   }
 
   /** Pre-generates a mono white-noise `AudioBuffer` used for surf, spouts, splashes, and vent plumes. */
@@ -143,24 +220,106 @@ export class OceanAudio {
     }
   }
 
-  /** Starts the continuous low-pass filtered deep-ocean ambient rumble loop. */
-  private _setupAmbient(): void {
+  /** Renders a looped crackle buffer of short decaying impulses (snapping-shrimp style) at `perSec` impulses/s. */
+  private _createCrackleBuffer(perSec: number, seconds = 4): AudioBuffer {
+    const ctx = this.ctx!;
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    const count = Math.max(1, Math.round(perSec * seconds));
+    const burst = Math.max(8, Math.floor(ctx.sampleRate * 0.002));
+    for (let k = 0; k < count; k++) {
+      const at = Math.floor(Math.random() * Math.max(1, len - burst));
+      const amp = 0.35 + Math.random() * 0.65;
+      for (let i = 0; i < burst; i++) {
+        data[at + i] = (data[at + i] ?? 0) + (Math.random() * 2 - 1) * amp * Math.exp(-i / (burst * 0.25));
+      }
+    }
+    return buffer;
+  }
+
+  /**
+   * Builds the fixed 4-layer habitat bed once (no per-frame node churn): L1 low rumble, L2 surface slosh with a slow
+   * swell, L3 pelagic hiss with a depth-driven low-pass, L4 crackle (dense / sparse / ticks). Fades in over ~2 s.
+   */
+  private _setupBed(): void {
     if (!this.ctx) return;
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = this._getNoiseBuffer();
-    noise.loop = true;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const noise = this._getNoiseBuffer();
+    const m = this.bedMix;
 
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 140;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0, now);
+    master.gain.linearRampToValueAtTime(this.enabled ? 1 : 0, now + 2);
+    master.connect(this._outputNode());
 
-    this.ambientGain = this.ctx.createGain();
-    this.ambientGain.gain.value = this.enabled ? 0.035 : 0;
+    const loop = (buffer: AudioBuffer, offset: number): AudioBufferSourceNode => {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      src.start(now, offset % Math.max(0.01, buffer.duration));
+      return src;
+    };
+    const level = (value: number): GainNode => {
+      const g = ctx.createGain();
+      g.gain.value = value;
+      g.connect(master);
+      return g;
+    };
 
-    noise.connect(filter);
-    filter.connect(this.ambientGain);
-    this.ambientGain.connect(this._outputNode());
-    noise.start();
+    // L1 low rumble
+    const rumble = level(m.rumble);
+    const rumbleFilter = ctx.createBiquadFilter();
+    rumbleFilter.type = 'lowpass';
+    rumbleFilter.frequency.value = 140;
+    loop(noise, 0).connect(rumbleFilter);
+    rumbleFilter.connect(rumble);
+
+    // L2 surface slosh with a slow ~0.11 Hz swell
+    const slosh = level(m.slosh);
+    const sloshFilter = ctx.createBiquadFilter();
+    sloshFilter.type = 'bandpass';
+    sloshFilter.frequency.value = 700;
+    sloshFilter.Q.value = 0.7;
+    const swell = ctx.createGain();
+    swell.gain.value = 0.65;
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.11;
+    const lfoDepth = ctx.createGain();
+    lfoDepth.gain.value = 0.35;
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(swell.gain);
+    lfo.start(now);
+    loop(noise, 0.7).connect(sloshFilter);
+    sloshFilter.connect(swell);
+    swell.connect(slosh);
+
+    // L3 pelagic hiss, darker with depth
+    const hiss = level(m.hiss);
+    const hissFilter = ctx.createBiquadFilter();
+    hissFilter.type = 'lowpass';
+    hissFilter.frequency.value = m.hissCutoffHz;
+    loop(noise, 1.3).connect(hissFilter);
+    hissFilter.connect(hiss);
+
+    // L4 crackle: dense (coral reef), sparse (temperate reef), ticks (ice / deep)
+    const crackleHp = (gain: GainNode): BiquadFilterNode => {
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2000;
+      hp.connect(gain);
+      return hp;
+    };
+    const crackleDense = level(m.crackleDense);
+    const crackleSparse = level(m.crackleSparse);
+    const crackleTicks = level(m.crackleTicks);
+    loop(this._createCrackleBuffer(45), 0).connect(crackleHp(crackleDense));
+    loop(this._createCrackleBuffer(12), 0).connect(crackleHp(crackleSparse));
+    loop(this._createCrackleBuffer(2.5), 0).connect(crackleHp(crackleTicks));
+
+    this.bed = { master, rumble, slosh, hiss, hissFilter, crackleDense, crackleSparse, crackleTicks };
   }
 
   /** Synthesizes a pressurized cetacean blowhole exhale spout using band-pass filtered noise. */
@@ -1087,8 +1246,8 @@ export class OceanAudio {
     });
   }
 
-  /** Synthesizes the bullet-time switch: a whoosh whose pitch drops as time slows down (Episode 13). */
-  public playSwordfishSlowMo(): void {
+  /** Shared replay slow-mo onset: a whoosh whose pitch drops as time slows down (Ep 12 bullet-time, Ep 13–17 Beat C). */
+  public playReplaySlowMoOnset(): void {
     this._playFilteredNoise({
       duration: 1.6,
       filterType: 'bandpass',
@@ -1124,8 +1283,8 @@ export class OceanAudio {
     });
   }
 
-  /** Synthesizes a soft underwater gulp as the stunned squid is swallowed whole (Episode 13). */
-  public playSwordfishGulp(): void {
+  /** Shared soft underwater swallow (Ep 12 swordfish squid, Ep 13 gannet sardine). */
+  public playFishSwallow(): void {
     this._playSweepTone({ type: 'sine', startFreq: 210, endFreq: 70, peakGain: 0.1, attackSec: 0.02, durationSec: 0.35 });
   }
 
@@ -1144,21 +1303,6 @@ export class OceanAudio {
     });
   }
 
-  /** Synthesizes the high-speed spear water entry: sharp splash crack + deep cavity thump (Episode 14). */
-  public playGannetSplashImpact(): void {
-    this._playFilteredNoise({
-      duration: 0.75,
-      filterType: 'bandpass',
-      startFreq: 1800,
-      endFreq: 340,
-      freqRamp: 'exponential',
-      q: 0.9,
-      peakGain: 0.22,
-      attackSec: 0.015,
-      releaseSec: 0.55,
-    });
-    this._playSweepTone({ type: 'sine', startFreq: 150, endFreq: 46, peakGain: 0.14, attackSec: 0.01, durationSec: 0.42 });
-  }
 
   /** Synthesizes the punchy 1.0x real-speed 98 km/h plunge splash crack (Episode 14 Beat 2a). */
   public playGannetRealSplash(): void {
@@ -1243,28 +1387,6 @@ export class OceanAudio {
     });
   }
 
-  /** Synthesizes the crisp 25 ms hydrodynamic snap of ballistic feeding tentacles (Episode 15). */
-  public playCuttlefishHarpoonSnap(): void {
-    this._playFilteredNoise({
-      duration: 0.24,
-      filterType: 'bandpass',
-      startFreq: 1900,
-      endFreq: 480,
-      freqRamp: 'exponential',
-      q: 2.2,
-      peakGain: 0.16,
-      attackSec: 0.008,
-      releaseSec: 0.18,
-    });
-    this._playSweepTone({
-      type: 'sine',
-      startFreq: 340,
-      endFreq: 95,
-      peakGain: 0.1,
-      attackSec: 0.006,
-      durationSec: 0.18,
-    });
-  }
 
   /** Synthesizes the sharp wet hydraulic pop of Beat 3a's 1.0x real-speed tentacle snap (Episode 15). */
   public playCuttlefishSnap(): void {
@@ -1701,5 +1823,197 @@ export class OceanAudio {
       attackSec: 0.18,
       releaseSec: 0.52,
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // Soundscape fix (episode-soundscape-richness): shared incidental generics
+  // Incidental cues peak ≤ 0.06 (spec rule 7); story-beat cues may be louder.
+  // -------------------------------------------------------------------------
+
+  /** Shared: water moving as a school of fish turns past (atmosphere, not a call). */
+  public playSchoolSwish(): void {
+    this._playFilteredNoise({
+      duration: 0.9,
+      filterType: 'bandpass',
+      startFreq: 500,
+      midFreq: { value: 1400, at: 0.35 },
+      endFreq: 600,
+      q: 1.2,
+      peakGain: 0.045,
+      attackSec: 0.25,
+    });
+  }
+
+  /** Shared: a short stream of rising bubble "bloops". */
+  public playBubbleStream(): void {
+    const n = 5 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      const f = 600 + Math.random() * 900;
+      this._playSweepTone({
+        type: 'sine',
+        startFreq: f,
+        endFreq: f * 1.6,
+        peakGain: 0.03,
+        attackSec: 0.008,
+        durationSec: 0.06,
+        offsetSec: i * 0.07 + Math.random() * 0.03,
+      });
+    }
+  }
+
+  /** Shared: low stuttering sea-ice creak. */
+  public playIceCreak(): void {
+    const base = 200 + Math.random() * 60;
+    for (let i = 0; i < 7; i++) {
+      this._playSweepTone({
+        type: 'triangle',
+        startFreq: base + i * 6,
+        endFreq: base * 0.8,
+        peakGain: 0.03,
+        attackSec: 0.006,
+        durationSec: 0.045,
+        offsetSec: i * 0.055,
+      });
+    }
+    this._playFilteredNoise({ duration: 0.5, filterType: 'bandpass', startFreq: 1800, endFreq: 1500, q: 6, peakGain: 0.018, attackSec: 0.05 });
+  }
+
+  /** Shared: one to three sparse, unattributed deep-water ticks. */
+  public playDeepTick(): void {
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const f = 2400 + Math.random() * 800;
+      this._playSweepTone({ type: 'sine', startFreq: f, endFreq: f * 0.9, peakGain: 0.025, attackSec: 0.002, durationSec: 0.02, offsetSec: i * (0.09 + Math.random() * 0.12) });
+    }
+  }
+
+  /** Shared: another diver hitting the water somewhere nearby (e.g. a gannet flock). */
+  public playDistantPlunge(): void {
+    this._playFilteredNoise({ duration: 0.45, filterType: 'lowpass', startFreq: 2200, endFreq: 400, peakGain: 0.05, attackSec: 0.01 });
+    this._playSweepTone({ type: 'sine', startFreq: 120, endFreq: 60, peakGain: 0.03, attackSec: 0.01, durationSec: 0.3 });
+  }
+
+  /** Shared: slow, very low deep-water rumble swell. */
+  public playDeepRumble(): void {
+    this._playFilteredNoise({ duration: 1.6, filterType: 'lowpass', startFreq: 110, endFreq: 60, freqRamp: 'linear', peakGain: 0.055, attackSec: 0.5 });
+  }
+
+  /** Shared opening cue: bubble burst as the camera slips under the surface. */
+  public playDiveEntry(): void {
+    this._playFilteredNoise({ duration: 0.8, filterType: 'bandpass', startFreq: 1200, endFreq: 3200, q: 1.5, peakGain: 0.07, attackSec: 0.03, releaseSec: 0.7 });
+    this.playBubbleStream();
+  }
+
+  /** Shared replay rewind: a soft reverse sweep (high-speed-replay-spec Beat B). */
+  public playReplayRewind(): void {
+    this._playFilteredNoise({ duration: 0.7, filterType: 'bandpass', startFreq: 3000, endFreq: 600, q: 1.6, peakGain: 0.07, attackSec: 0.4, releaseSec: 0.7 });
+    this._playSweepTone({ type: 'sine', startFreq: 900, endFreq: 300, peakGain: 0.03, attackSec: 0.3, durationSec: 0.65 });
+  }
+
+  // -------------------------------------------------------------------------
+  // Species / habitat incidental cues
+  // -------------------------------------------------------------------------
+
+  /** Ep 1: thin crystalline brine trickle beneath the sea ice. */
+  public playBrinicleBrineTrickle(): void {
+    this._playFilteredNoise({ duration: 1.1, filterType: 'bandpass', startFreq: 4200, endFreq: 3600, q: 8, peakGain: 0.022, attackSec: 0.2 });
+    for (let i = 0; i < 3; i++) {
+      this._playSweepTone({ type: 'sine', startFreq: 1800 - i * 120, endFreq: 1500 - i * 120, peakGain: 0.02, attackSec: 0.005, durationSec: 0.12, offsetSec: 0.15 + i * 0.22 });
+    }
+  }
+
+  /** Ep 2: vent bubbles popping out of a black-smoker chimney with a faint hiss. */
+  public playVentBubbleTick(): void {
+    for (let i = 0; i < 4; i++) {
+      const f = 400 + Math.random() * 300;
+      this._playSweepTone({ type: 'sine', startFreq: f, endFreq: f * 1.4, peakGain: 0.035, attackSec: 0.006, durationSec: 0.05, offsetSec: i * 0.11 + Math.random() * 0.05 });
+    }
+    this._playFilteredNoise({ duration: 0.4, filterType: 'bandpass', startFreq: 2500, endFreq: 2200, q: 3, peakGain: 0.015, attackSec: 0.05 });
+  }
+
+  /** Ep 9: the thresher's long tail sweeping through the water while cruising. */
+  public playThresherTailSweep(): void {
+    this._playFilteredNoise({ duration: 1.0, filterType: 'bandpass', startFreq: 300, midFreq: { value: 900, at: 0.4 }, endFreq: 350, q: 1.4, peakGain: 0.05, attackSec: 0.35 });
+  }
+
+  /** Ep 10: distant blue whale moan, pitched up into the audible range (claims row 4: atmosphere, not a reproduction). */
+  public playBlueWhaleCall(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 140, endFreq: 110, peakGain: 0.045, attackSec: 0.6, durationSec: 2.6 });
+    this._playSweepTone({ type: 'sine', startFreq: 280, endFreq: 220, peakGain: 0.015, attackSec: 0.6, durationSec: 2.4 });
+  }
+
+  /** Ep 11: Pacific surf breaking on Fernandina's lava shore. */
+  public playIguanaSurfBreak(): void {
+    this._playFilteredNoise({ duration: 1.4, filterType: 'lowpass', startFreq: 2600, endFreq: 500, peakGain: 0.055, attackSec: 0.35 });
+  }
+
+  /** Ep 14: rippling fin skirt of a hovering cuttlefish. */
+  public playCuttlefishFinRipple(): void {
+    this._playFilteredNoise({ duration: 0.6, filterType: 'bandpass', startFreq: 900, endFreq: 1500, q: 2, peakGain: 0.035, attackSec: 0.2 });
+  }
+
+  /** Ep 15: coral rubble shifting near the mantis shrimp's burrow. */
+  public playMantisRubbleTick(): void {
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const f = 1800 + Math.random() * 800;
+      this._playSweepTone({ type: 'triangle', startFreq: f, endFreq: f * 0.7, peakGain: 0.04, attackSec: 0.002, durationSec: 0.015, offsetSec: i * (0.06 + Math.random() * 0.08) });
+    }
+  }
+
+  /** Ep 16: slow, soft wingbeat of a passing reef manta. */
+  public playMantaWingSwoosh(): void {
+    this._playFilteredNoise({ duration: 1.3, filterType: 'lowpass', startFreq: 700, endFreq: 300, peakGain: 0.05, attackSec: 0.5 });
+  }
+
+  /** Ep 17: sand grains shifting over the buried ray (movement only; claims row 6: no ray click). */
+  public playElectricRaySandShift(): void {
+    this._playFilteredNoise({ duration: 0.5, filterType: 'bandpass', startFreq: 2200, endFreq: 1800, q: 1, peakGain: 0.035, attackSec: 0.1 });
+    this._playSweepTone({ type: 'sine', startFreq: 200, endFreq: 120, peakGain: 0.02, attackSec: 0.02, durationSec: 0.2 });
+  }
+
+  /** Ep 18: a hammerhead's broad, slow tail sweep (lower and slower than the thresher's). */
+  public playHammerheadTailSweep(): void {
+    this._playFilteredNoise({ duration: 1.1, filterType: 'lowpass', startFreq: 600, endFreq: 250, peakGain: 0.05, attackSec: 0.4 });
+  }
+
+  // -------------------------------------------------------------------------
+  // Ep 18 Hammerhead & Ep 19 Sailfish signature cues (replacing borrowed synths)
+  // -------------------------------------------------------------------------
+
+  /** Ep 18: muffled fleshy press as the hammerhead seals its mouth and gill slits for the breath-hold. */
+  public playHammerheadGillSeal(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 160, endFreq: 70, peakGain: 0.11, attackSec: 0.01, durationSec: 0.25 });
+    this._playFilteredNoise({ duration: 0.35, filterType: 'lowpass', startFreq: 900, endFreq: 200, peakGain: 0.06, attackSec: 0.01 });
+  }
+
+  /** Ep 18: rising two-tone sensory "lock" as the cephalofoil's electroreceptors find buried prey (story cue). */
+  public playHammerheadElectroLock(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 520, endFreq: 780, peakGain: 0.07, attackSec: 0.01, durationSec: 0.16 });
+    this._playSweepTone({ type: 'sine', startFreq: 780, endFreq: 1170, peakGain: 0.07, attackSec: 0.01, durationSec: 0.26, offsetSec: 0.11 });
+  }
+
+  /** Ep 18: rising pressure swell as the hammerhead climbs out of the cold deep. */
+  public playHammerheadAscentChill(): void {
+    this._playFilteredNoise({ duration: 1.6, filterType: 'bandpass', startFreq: 200, endFreq: 900, q: 1.2, peakGain: 0.08, attackSec: 0.7 });
+    this._playSweepTone({ type: 'sine', startFreq: 220, endFreq: 440, peakGain: 0.03, attackSec: 0.6, durationSec: 1.5 });
+  }
+
+  /** Ep 19 Beat A: the slender bill's light, high swish (unlike the swordfish's heavy slash). */
+  public playSailfishRealSlash(): void {
+    this._playFilteredNoise({ duration: 0.22, filterType: 'bandpass', startFreq: 5200, endFreq: 2000, q: 2.5, peakGain: 0.14, attackSec: 0.008, releaseSec: 0.2 });
+    this._playSweepTone({ type: 'sine', startFreq: 3000, endFreq: 1800, peakGain: 0.05, attackSec: 0.002, durationSec: 0.03 });
+  }
+
+  /** Ep 19 Beat C: the same swish time-stretched for the slow-mo replay. */
+  public playSailfishSlowMoSlash(): void {
+    this._playFilteredNoise({ duration: 1.4, filterType: 'bandpass', startFreq: 3200, endFreq: 900, q: 2, peakGain: 0.12, attackSec: 0.25, releaseSec: 1.35 });
+    this._playSweepTone({ type: 'sine', startFreq: 520, endFreq: 240, peakGain: 0.04, attackSec: 0.2, durationSec: 1.4 });
+  }
+
+  /** Ep 19: small snap and swallow as the hero sailfish takes its sardine. */
+  public playSailfishCatch(): void {
+    this._playSweepTone({ type: 'triangle', startFreq: 900, endFreq: 400, peakGain: 0.09, attackSec: 0.003, durationSec: 0.06 });
+    this._playFilteredNoise({ duration: 0.3, filterType: 'lowpass', startFreq: 800, endFreq: 200, peakGain: 0.06, attackSec: 0.02 });
   }
 }

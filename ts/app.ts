@@ -78,6 +78,13 @@ import {
   type SimRuntime,
 } from './simEngine.js';
 import {
+  SOUND_CUES,
+  diverHabitat,
+  episodeChapterCues,
+  episodeHabitat,
+  episodeOpeningCue,
+} from './soundscape.js';
+import {
   findClearSpawnPosition,
   getHeroEnvelope,
 } from './steering.js';
@@ -164,6 +171,8 @@ export class DeepForagersApp {
   private completeChimePending = false;
   private completeChimeQuietSec = 0;
   private episodeBoundaryHoldSec = 0;
+  /** Countdown to the next habitat-bed sync (≤ 10 Hz). */
+  private soundscapeSyncSec = 0;
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
   private renderDirty = true;
@@ -1583,42 +1592,7 @@ export class DeepForagersApp {
     this.episodeBoundaryHoldSec = 0;
     this.canvas.classList.remove('can-click');
 
-    switch (episodeId) {
-      case 'brinicle':
-      case 'whalefall':
-        this.audio.playSplash();
-        break;
-      case 'dvm':
-        this.audio.playMineralShimmer();
-        break;
-      case 'bubble_net':
-        this.audio.playBubbleNetChorus();
-        break;
-      case 'orca_wave_wash':
-        this.audio.playOrcaCall();
-        break;
-      case 'brine_pool':
-        this.audio.playBrineSeep();
-        break;
-      case 'barreleye_thief':
-        this.audio.playTwilightShimmer();
-        break;
-      case 'hydrothermal':
-        this.audio.playVentRumble();
-        break;
-      case 'thresher_whip':
-      case 'blue_whale_gulp':
-      case 'iguana_cold_dive':
-      case 'swordfish_bullet_time':
-      case 'gannet_plunge_dive':
-      case 'cuttlefish_hypnosis':
-      case 'mantis_shrimp_strike':
-      case 'manta_ricochet':
-      case 'electric_ray_battery':
-      case 'hammerhead_breath_hold':
-      case 'sailfish_invisible_sword':
-        break;
-    }
+    this.audio.playCue(SOUND_CUES[episodeOpeningCue(episodeId)].audioMethod);
 
     if (isSurprise) {
       this._addPopup(
@@ -1773,6 +1747,9 @@ export class DeepForagersApp {
         ? 'orca_wave_wash_ch3_capture'
         : (`${ep.kind}_ch${chapter}` as NarrationCueId);
     this._narrate(epCue);
+    for (const cue of episodeChapterCues(ep, chapter)) {
+      this.audio.playCue(SOUND_CUES[cue].audioMethod);
+    }
 
     if (ep.kind === 'brinicle') {
       if (chapter === 0) {
@@ -1783,7 +1760,6 @@ export class DeepForagersApp {
           'When polar air at -22°C freezes the sea surface, pure ice crystals push out all salt! The concentrated salty water stays liquid past -6°C—just like salt melting winter roads—and sinks heavily downward.'
         );
       } else if (chapter === 1) {
-        this.audio.playIceCrack();
         this.hud.setStory(
           '❄️',
           'BRINICLE CH 2/4 • HOLLOW ICE CHIMNEY GROWS',
@@ -1791,8 +1767,6 @@ export class DeepForagersApp {
           'As dense -6.2°C liquid brine plunges down the water column, it freezes surrounding -1.9°C seawater around its edges into a fragile hollow ice chimney—while agile icefish peel sideways out of its path!'
         );
       } else if (chapter === 2) {
-        this.audio.playIceCrack();
-        this.audio.playFrostShimmer();
         this._emitSparkles(ep.anchorX, ep.shelfDepth - 2, '#74f2ff', 24);
         this._addPopup(ep.anchorX, ep.shelfDepth - 14, 'SEABED TOUCHDOWN! 🧊', '#74f2ff');
         this.hud.setStory(
@@ -1802,7 +1776,6 @@ export class DeepForagersApp {
           'Because sinking brine is denser than seawater, it hugs the rocky bottom and spreads outward like an icy fog—creating an underwater "icicle of death" frost web across the shelf!'
         );
       } else {
-        this.audio.playFrostShimmer();
         this.hud.setStory(
           '⭐',
           'BRINICLE CH 4/4 • FROST WEB & SCIENCE HOOK',
@@ -1819,7 +1792,6 @@ export class DeepForagersApp {
           'In real polar oceans, Sperm Whales—alongside Orcas and Pilot Whales—exhibit epimeletic ("caregiving") behavior—gently supporting a failing pod member at the surface before letting it slip peacefully toward the abyss.'
         );
       } else if (chapter === 1) {
-        this.audio.playVentRumble();
         this._addPopup(ep.anchorX, ep.seafloorDepth - 28, 'WEEKS 1–6 • 2,000 YEARS OF FOOD! 🦈', '#fbcfe8');
         this.hud.setStory(
           '🦈',
@@ -1828,7 +1800,6 @@ export class DeepForagersApp {
           'Resting at 2,200 m (221 atm), scent ribbons drift down-current—drawing Sleeper Sharks, knot-tying Hagfish, Rattail Fish, and Giant Deep-Sea Isopods across miles of pitch-black seabed!'
         );
       } else if (chapter === 2) {
-        this.audio.playMineralShimmer();
         this._emitSparkles(ep.anchorX, ep.seafloorDepth - 10, '#f43f5e', 20);
         this._addPopup(ep.anchorX, ep.seafloorDepth - 30, 'MONTHS 2–12 • OSEDAX BONE-EATERS! 🌺', '#fda4af');
         this.hud.setStory(
@@ -1838,7 +1809,6 @@ export class DeepForagersApp {
           'Once the articulated ivory skeleton is bare, feathery red Osedax worms sprout across the ribs and spine—sending acid-secreting green roots and symbiotic bacteria deep into bone lipids!'
         );
       } else {
-        this.audio.playMineralShimmer();
         this._emitSparkles(ep.anchorX, ep.seafloorDepth - 12, '#fde047', 22);
         this._addPopup(ep.anchorX, ep.seafloorDepth - 32, 'YEAR 5+ • SULFOPHILIC REEF! ✨', '#fef08a');
         this.hud.setStory(
@@ -1857,7 +1827,6 @@ export class DeepForagersApp {
           'As the polar equinox sun dips behind the ice, visual daytime predators like penguins and leopard seals settle in to snooze. Down at 580 m, the dim comfort-light band (isolume) starts climbing!'
         );
       } else if (chapter === 1) {
-        this.audio.playMineralShimmer();
         this._addPopup(ep.anchorX, ep.isolumeDepthM - 16, '540 m LIVING ELEVATOR RISING! 🌌', '#818cf8');
         this.hud.setStory(
           '🌌',
@@ -1866,7 +1835,6 @@ export class DeepForagersApp {
           'Billions of krill, lanternfish, glass squids, and comb jellies ride the rising twilight contour together—hundreds of meters upward to feast under the cover of darkness!'
         );
       } else if (chapter === 2) {
-        this.audio.playSonarClick(false);
         this._addPopup(ep.anchorX, ep.isolumeDepthM - 14, 'PHANTOM SEAFLOOR • WWII SONAR MYSTERY! 📡', '#38e8ff');
         this.hud.setStory(
           '📡',
@@ -1875,7 +1843,6 @@ export class DeepForagersApp {
           'Under starlight, lanternfish match the sky with glowing belly photophores while penguins, leopard seals, and vertical-bobbing Sperm Whales snooze above! Their packed swim bladders bounce sonar back like solid rock!'
         );
       } else {
-        this.audio.playFrostShimmer();
         this._addPopup(ep.anchorX, ep.isolumeDepthM - 12, 'POLAR DAWN • BACK TO THE DARK! ☀️', '#fde047');
         this.hud.setStory(
           '🌅',
@@ -1893,7 +1860,6 @@ export class DeepForagersApp {
           'Off the Antarctic Peninsula, a three-whale pod dives in a tightening downward spiral around scattered krill—setting up a three-dimensional acoustic trap in open water.'
         );
       } else if (chapter === 1) {
-        this.audio.playBubbleNetChorus();
         this._addPopup(ep.anchorX, ep.baitballDepthM - 6, 'BOYLE’S LAW • 6× VOLUME EXPANSION! 🫧', '#38bdf8');
         this.hud.setStory(
           '🌀',
@@ -1902,7 +1868,6 @@ export class DeepForagersApp {
           'The lead whale exhales a rising ring of air at 52 m. As falling pressure lifts every bubble skyward, it expands roughly 6× in volume—forming a glittering wall krill refuse to cross!'
         );
       } else if (chapter === 2) {
-        this.audio.playHumpbackTrumpet();
         this._addPopup(ep.anchorX, 24, '120 dB TRUMPET CALL + 80° SCOOP LUNGE! 🎺', '#7dd3fc');
         this.hud.setStory(
           '🎺',
@@ -1911,7 +1876,6 @@ export class DeepForagersApp {
           'A 120-decibel blast pins the krill inside the net floor guarded by pod mates—while the lead humpback rockets upward with an 80° gaping jaw and accordion pleats to engulf the entire swarm!'
         );
       } else {
-        this.audio.playSplash();
         this._addPopup(ep.anchorX, 18, 'SUBMERGED FILTER • 15,000 GAL OUT, KRILL TRAPPED! 🐋', '#fef08a');
         this.hud.setStory(
           '🧬',
@@ -1929,7 +1893,6 @@ export class DeepForagersApp {
           'Viewed from above, a Type B1 killer whale rises vertically to spot a Weddell seal resting on a turquoise-rimmed ice floe, pulsing underwater calls to align its pod!'
         );
       } else if (chapter === 1) {
-        this.audio.playOrcaCall();
         this._addPopup(ep.anchorX - 110, 0, '4-ABREAST CONSTRUCTIVE WAVE! 🌊', '#22d3ee');
         this.hud.setStory(
           '🌊',
@@ -1938,7 +1901,6 @@ export class DeepForagersApp {
           `Swimming side-by-side at matching speed, the pod merges 4 V-shaped Kelvin wakes into one tall wave crest—cracking the floe smaller across ${ep.totalPasses} coordinated passes!`
         );
       } else if (chapter === 2) {
-        this.audio.playWaveWash();
         this._addPopup(ep.anchorX + ep.floeX, 0, 'FLOE SHRINKING • SEAL WASHED OFF! 🧊', '#7dd3fc');
         this.hud.setStory(
           '🧊',
@@ -1947,8 +1909,6 @@ export class DeepForagersApp {
           'The orcas dive straight underneath the ice while their wave rolls across the snow, fracturing chunks away until the shrunken floe tilts and washes the seal into the lead!'
         );
       } else if (ep.outcome === 'capture') {
-        this.audio.playBubbleFlush();
-        this.audio.playOrcaCall();
         this._addPopup(ep.anchorX + ep.floeX + ep.floeHalfW + 86, 0, 'POD CAPTURE • SHARED FEAST! 🐋', '#f87171');
         this.hud.setStory(
           '🐋',
@@ -1957,7 +1917,6 @@ export class DeepForagersApp {
           'Underwater fluke-slap bubble rings disorient the Weddell seal before it can reach the coast. The four Type B1 orcas close in together, turning the lead crimson as the family circles to share their catch!'
         );
       } else {
-        this.audio.playBubbleFlush();
         this._addPopup(ep.anchorX + ep.fastIceEdgeX, 0, 'BUBBLE BURSTS • FAST-ICE ESCAPE! 🦭', '#5bf5c8');
         this.hud.setStory(
           '🦭',
@@ -1975,7 +1934,6 @@ export class DeepForagersApp {
           'At 1,800 m (181 atm), dissolved ancient salt beds form a hypersaline lake with slow-motion ripples and a razor-sharp frontier where two completely different liquids meet.'
         );
       } else if (chapter === 1) {
-        this.audio.playBrineBounce();
         this._addPopup(ep.anchorX, ep.haloclineDepthM - 2, '165 PSU • SALT BEATS HEAT! 🧪', '#34d399');
         this.hud.setStory(
           '🧪',
@@ -1984,7 +1942,6 @@ export class DeepForagersApp {
           'Nearly 5× saltier than seawater (1,137 vs. 1,036 kg/m³), dense brine stays trapped on the seafloor—so sinking carcasses physically bounce and float right on the invisible halocline!'
         );
       } else if (chapter === 2) {
-        this.audio.playBrineRecoil();
         this._addPopup(ep.anchorX - 18, ep.haloclineDepthM + 1, 'ANOXIC BRINE • TOXIC RECOIL! 🐍', '#f87171');
         this.hud.setStory(
           '🐍',
@@ -1993,7 +1950,6 @@ export class DeepForagersApp {
           'Darting into the oxygen-free, sulfide-rich brine for pickled food triggers instant osmotic shock—twisting the eel into a tight spasm before it violently recoils into breathable ocean water!'
         );
       } else {
-        this.audio.playBrineSeep();
         this._addPopup(ep.anchorX - ep.poolHalfWidthPx - 44, ep.haloclineDepthM - 3, 'METHANE MUSSEL OASIS! 🦪', '#6ee7b7');
         this.hud.setStory(
           '🦪',
@@ -2004,7 +1960,6 @@ export class DeepForagersApp {
       }
     } else if (ep.kind === 'barreleye_thief') {
       if (chapter === 0) {
-        this.audio.playTwilightShimmer();
         this.hud.setStory(
           '🔮',
           'BARRELEYE CH 1/4 • GHOST OF THE TWILIGHT',
@@ -2012,7 +1967,6 @@ export class DeepForagersApp {
           'Hovering motionless at 700 m (71 atm), Macropinna’s real glowing emerald eyes sit sealed inside a crystal-clear fluid dome—spotted intact only after MBARI ROVs filmed it beneath drifting 10 m siphonophores!'
         );
       } else if (chapter === 1) {
-        this.audio.playTwilightShimmer();
         this._addPopup(ep.preyX, ep.preyDepthM - 4, 'GREEN-LENS 475 nm FILTER! 🟢', '#34d399');
         this.hud.setStory(
           '🟢',
@@ -2021,7 +1975,6 @@ export class DeepForagersApp {
           'A copepod blunders into a ghostly filament, firing a violet snare ripple. Looking straight up at 90°, the barreleye’s green-tinted lenses block dim 475 nm blue glare so trapped prey snaps into sharp contrast!'
         );
       } else if (chapter === 2) {
-        this.audio.playBarreleyeSnatch();
         this._addPopup(ep.fishX + 26, ep.fishDepthM - 8, 'GIMBAL LOCK 90° → 0°! 👁️', '#38e8ff');
         this.hud.setStory(
           '⚡',
@@ -2030,7 +1983,6 @@ export class DeepForagersApp {
           'Pitching nose-up, the barreleye rotates its tubular eyes like a camera gimbal, slips between parting filaments to snatch the copepod, and deflects stinging nematocyst sparks harmlessly off its fluid dome!'
         );
       } else {
-        this.audio.playTwilightShimmer();
         this.hud.setStory(
           '🌌',
           'BARRELEYE CH 4/4 • LIVING OPTICAL INSTRUMENT',
@@ -2377,7 +2329,6 @@ export class DeepForagersApp {
           'In total pitch blackness at 2,400 m (241 atm weight!), deep-diving Elephant Seals and Sperm Whales pass superheated cracks in the Earth’s crust oozing mineral-rich warmth into 1.1°C water.'
         );
       } else if (chapter === 1) {
-        this.audio.playVentRumble();
         this._addPopup(ep.anchorX, ep.seafloorDepth - 48, '380°C • Too High-Pressure to Boil! 🌋', '#f5b942');
         this.hud.setStory(
           '🔥',
@@ -2386,7 +2337,6 @@ export class DeepForagersApp {
           'Crushing 241-atmosphere ocean pressure raises water’s critical point so high that 380°C black mineral plumes blast out as dense supercritical water—cooling quickly as dark iron-sulfide smoke rises and flattens!'
         );
       } else if (chapter === 2) {
-        this.audio.playMineralShimmer();
         this._addPopup(ep.anchorX - 95, ep.seafloorDepth - 14, 'Yeti Crabs Farming Bacteria! 🦀', '#fde68a');
         this.hud.setStory(
           '🦀',
@@ -2395,7 +2345,6 @@ export class DeepForagersApp {
           'Hundreds of fluffy white Yeti Crabs crowd into the ~20°C Goldilocks zone around the chimneys—waving hairy claws in mineral streams to cultivate bacteria using chemical energy instead of sunlight!'
         );
       } else {
-        this.audio.playMineralShimmer();
         this.hud.setStory(
           '🪐',
           'HYDROTHERMAL CH 4/4 • EARTH TO EUROPA & ENCELADUS',
@@ -2939,6 +2888,20 @@ export class DeepForagersApp {
 
   // ==================== MAIN ANIMATION LOOP & PHASE STATE MACHINE ====================
 
+  /** Glides the habitat bed (≤ 10 Hz) to the episode's habitat or the diver's dive preset at the hero's depth. */
+  private _syncSoundscape(rawDt: number): void {
+    this.soundscapeSyncSec -= rawDt;
+    if (this.soundscapeSyncSec > 0) return;
+    this.soundscapeSyncSec = 0.1;
+    const depth = Math.max(0, this.state.whale.depth);
+    const ep = this.state.episode;
+    if (ep) {
+      this.audio.setSoundscape(episodeHabitat(ep, depth), depth);
+    } else {
+      this.audio.setSoundscape(diverHabitat(this.state.diver), depth, this.state.isSleepDive);
+    }
+  }
+
   /** `requestAnimationFrame` driver that advances physics when unpaused and sleeps when paused and settled. */
   private _loop(now: number): void {
     const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
@@ -2947,6 +2910,7 @@ export class DeepForagersApp {
     if (!this.paused) {
       const dt = rawDt * (this.started ? this.speedMultiplier : 1);
       this._update(dt, rawDt);
+      this._syncSoundscape(rawDt);
       const spEvents = stepSpotlight(this.state, rawDt, this.simRuntime, {
         viewportWidth: this.renderer.width,
         viewportHeight: this.renderer.height,
@@ -2968,6 +2932,7 @@ export class DeepForagersApp {
         this.completeChimeQuietSec = chimeStep.quietSec;
         if (chimeStep.shouldPlay) {
           this.audio.playCompleteTripleChime();
+          this.simRuntime.chimePlayedAt = this.state.time;
           if (
             this.dom.welcomeOverlay.classList.contains('hidden') &&
             !this.overlays.isGuideOpen() &&
@@ -3161,230 +3126,7 @@ export class DeepForagersApp {
           this._narrate(ev.cueId);
           break;
         case 'sound':
-          switch (ev.sound) {
-            case 'splash':
-              this.audio.playSplash();
-              break;
-            case 'spout':
-              this.audio.playSpout();
-              break;
-            case 'victory':
-              this.audio.playVictory();
-              break;
-            case 'glide_engage':
-              this.audio.playGlideEngage();
-              break;
-            case 'tusk_tap':
-              this.audio.playTuskTap();
-              break;
-            case 'bubble_flush':
-              this.audio.playBubbleFlush();
-              break;
-            case 'weddell_trill':
-              this.audio.playWeddellTrill();
-              break;
-            case 'vent_rumble':
-              this.audio.playVentRumble();
-              break;
-            case 'mineral_shimmer':
-              this.audio.playMineralShimmer();
-              break;
-            case 'biolum_pulse':
-              this.audio.playBiolumPulse();
-              break;
-            case 'humpback_trumpet':
-              this.audio.playHumpbackTrumpet();
-              break;
-            case 'bubble_net_chorus':
-              this.audio.playBubbleNetChorus();
-              break;
-            case 'orca_call':
-              this.audio.playOrcaCall();
-              break;
-            case 'wave_wash':
-              this.audio.playWaveWash();
-              break;
-            case 'ice_crack':
-              this.audio.playIceCrack();
-              break;
-            case 'brine_seep':
-              this.audio.playBrineSeep();
-              break;
-            case 'brine_bounce':
-              this.audio.playBrineBounce();
-              break;
-            case 'brine_recoil':
-              this.audio.playBrineRecoil();
-              break;
-            case 'micro_bubble_boost':
-              this.audio.playMicroBubbleBoost();
-              break;
-            case 'twilight_shimmer':
-              this.audio.playTwilightShimmer();
-              break;
-            case 'barreleye_snatch':
-              this.audio.playBarreleyeSnatch();
-              break;
-            case 'nematocyst_deflect':
-              this.audio.playNematocystDeflect();
-              break;
-            case 'thresher_whip_crack':
-              this.audio.playThresherWhipCrack();
-              break;
-            case 'thresher_slowmo_boom':
-              this.audio.playThresherSlowMoBoom();
-              break;
-            case 'bluewhale_lunge_whoosh':
-              this.audio.playBlueWhaleLungeWhoosh();
-              break;
-            case 'bluewhale_gulp':
-              this.audio.playBlueWhaleGulp();
-              break;
-            case 'bluewhale_heartbeat':
-              this.audio.playBlueWhaleHeartbeat();
-              break;
-            case 'bluewhale_spout':
-              this.audio.playBlueWhaleSpout();
-              break;
-            case 'iguana_splash':
-              this.audio.playIguanaSplash();
-              break;
-            case 'iguana_surge':
-              this.audio.playIguanaSurge();
-              break;
-            case 'iguana_turn_back':
-              this.audio.playIguanaTurnBack();
-              break;
-            case 'iguana_sneeze':
-              this.audio.playIguanaSneeze();
-              break;
-            case 'swordfish_dive':
-              this.audio.playSwordfishDive();
-              break;
-            case 'swordfish_heater_hum':
-              this.audio.playSwordfishHeaterHum();
-              break;
-            case 'swordfish_cold_tick':
-              this.audio.playSwordfishColdTick();
-              break;
-            case 'swordfish_slowmo':
-              this.audio.playSwordfishSlowMo();
-              break;
-            case 'swordfish_lock':
-              this.audio.playSwordfishLock();
-              break;
-            case 'swordfish_slash':
-              this.audio.playSwordfishSlash();
-              break;
-            case 'swordfish_gulp':
-              this.audio.playSwordfishGulp();
-              break;
-            case 'gannet_plunge_rush':
-              this.audio.playGannetPlungeRush();
-              break;
-            case 'gannet_real_splash':
-              this.audio.playGannetRealSplash();
-              break;
-            case 'gannet_rewind':
-              this.audio.playGannetRewindWhoosh();
-              break;
-            case 'gannet_slowmo_boom':
-              this.audio.playGannetSlowMoBoom();
-              break;
-            case 'gannet_splash_impact':
-              this.audio.playGannetSplashImpact();
-              break;
-            case 'gannet_underwater_flight':
-              this.audio.playGannetUnderwaterFlight();
-              break;
-            case 'cuttlefish_passing_cloud':
-              this.audio.playCuttlefishPassingCloud();
-              break;
-            case 'cuttlefish_real_snap':
-              this.audio.playCuttlefishSnap();
-              break;
-            case 'cuttlefish_rewind':
-              this.audio.playCuttlefishRewindWhoosh();
-              break;
-            case 'cuttlefish_slowmo_pulse':
-              this.audio.playCuttlefishSlowMoPulse();
-              break;
-            case 'cuttlefish_harpoon_snap':
-              this.audio.playCuttlefishHarpoonSnap();
-              break;
-            case 'cuttlefish_siphon_jet':
-              this.audio.playCuttlefishSiphonJet();
-              break;
-            case 'mantis_saddle_creak':
-              this.audio.playMantisSaddleCreak();
-              break;
-            case 'mantis_real_speed_snap':
-              this.audio.playMantisRealSpeedSnap();
-              break;
-            case 'mantis_rewind':
-              this.audio.playMantisRewindWhoosh();
-              break;
-            case 'mantis_hit1_thwack':
-              this.audio.playMantisHit1Thwack();
-              break;
-            case 'mantis_hit2_cavitation':
-              this.audio.playMantisHit2Cavitation();
-              break;
-            case 'mantis_meral_flare':
-              this.audio.playMantisMeralFlare();
-              break;
-            case 'manta_lobe_unfurl':
-              this.audio.playMantaLobeUnfurl();
-              break;
-            case 'manta_barrel_whoosh':
-              this.audio.playMantaBarrelWhoosh();
-              break;
-            case 'manta_ricochet_shimmer':
-              this.audio.playMantaRicochetShimmer();
-              break;
-            case 'manta_cyclone_swell':
-              this.audio.playMantaCycloneSwell();
-              break;
-            case 'electric_ray_lorenzini_ping':
-              this.audio.playElectricRayLorenziniPing();
-              break;
-            case 'electric_ray_charge_hum':
-              this.audio.playElectricRayChargeHum();
-              break;
-            case 'electric_ray_real_shock':
-              this.audio.playElectricRayRealSpeedShock();
-              break;
-            case 'electric_ray_rewind':
-              this.audio.playElectricRayRewindWhoosh();
-              break;
-            case 'electric_ray_slowmo_volley':
-              this.audio.playElectricRaySlowMoVolley();
-              break;
-            case 'electric_ray_sand_settle':
-              this.audio.playElectricRaySandSettle();
-              break;
-            case 'hammerhead_gill_seal':
-              this.audio.playMantaLobeUnfurl();
-              break;
-            case 'hammerhead_electro_lock':
-              this.audio.playElectricRayLorenziniPing();
-              break;
-            case 'hammerhead_ascent_chill':
-              this.audio.playMantaBarrelWhoosh();
-              break;
-            case 'sailfish_real_slash':
-              this.audio.playSwordfishSlash();
-              break;
-            case 'sailfish_rewind':
-              this.audio.playElectricRayRewindWhoosh();
-              break;
-            case 'sailfish_slowmo_slash':
-              this.audio.playThresherSlowMoBoom();
-              break;
-            case 'sailfish_hero_catch':
-              this.audio.playMantaLobeUnfurl();
-              break;
-          }
+          this.audio.playCue(SOUND_CUES[ev.sound].audioMethod, ev.gain ?? 1, ev.incidental ?? false);
           break;
         case 'sound_narwhal_click':
           this.audio.playNarwhalClick(ev.isBuzz);

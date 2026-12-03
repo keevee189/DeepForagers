@@ -1,0 +1,396 @@
+[
+ {
+  "id": "brinicle",
+  "durationSec": 82,
+  "totalSfx": 4,
+  "sfxPerMin": 2.9,
+  "distinct": 2,
+  "maxGapSec": 26,
+  "maxGapAt": 18,
+  "gapsOver5s": 4,
+  "pctSilent": 100,
+  "counts": {
+   "APP_entry_sting": 1,
+   "APP_chapter_stinger": 3
+  }
+ },
+ {
+  "id": "hydrothermal",
+  "durationSec": 87,
+  "totalSfx": 13,
+  "sfxPerMin": 9,
+  "distinct": 3,
+  "maxGapSec": 9.5,
+  "maxGapAt": 19.1,
+  "gapsOver5s": 9,
+  "pctSilent": 95,
+  "counts": {
+   "APP_entry_sting": 1,
+   "vent_rumble": 9,
+   "APP_chapter_stinger": 3
+  }
+ },
+ {
+  "id": "whalefall",
+  "durationSec": 96,
+  "totalSfx": 11,
+  "sfxPerMin": 6.9,
+  "distinct": 3,
+  "maxGapSec": 24,
+  "maxGapAt": 0,
+  "gapsOver5s": 8,
+  "pctSilent": 94,
+  "counts": {
+   "APP_entry_sting": 1,
+   "mineral_shimmer": 7,
+   "APP_chapter_stinger": 3
+  }
+ },
+ {
+  "id": "dvm",
+  "durationSec": 100,
+  "totalSfx": 9,
+  "sfxPerMin": 5.4,
+  "distinct": 3,
+  "maxGapSec": 28,
+  "maxGapAt": 22,
+  "gapsOver5s": 7,
+  "pctSilent": 94,
+  "counts": {
+   "APP_entry_sting": 1,
+   "APP_chapter_stinger": 3,
+   "sonar_click": 5
+  }
+ },
+ {
+  "id": "bubble_net",
+  "durationSec": 94,
+  "totalSfx": 14,
+  "sfxPerMin": 8.9,
+  "distinct": 5,
+  "maxGapSec": 22,
+  "maxGapAt": 0,
+  "gapsOver5s": 6,
+  "pctSilent": 81,
+  "counts": {
+   "APP_entry_sting": 1,
+   "bubble_net_chorus": 6,
+   "APP_chapter_stinger": 3,
+   "humpback_trumpet": 3,
+   "splash": 1
+  }
+ },
+ {
+  "id": "orca_wave_wash",
+  "durationSec": 115,
+  "totalSfx": 18,
+  "sfxPerMin": 9.4,
+  "distinct": 7,
+  "maxGapSec": 19.7,
+  "maxGapAt": 59.7,
+  "gapsOver5s": 8,
+  "pctSilent": 78,
+  "counts": {
+   "APP_entry_sting": 1,
+   "orca_call": 3,
+   "APP_chapter_stinger": 3,
+   "wave_wash": 3,
+   "ice_crack": 3,
+   "splash": 2,
+   "bubble_flush": 3
+  }
+ },
+ {
+  "id": "brine_pool",
+  "durationSec": 96,
+  "totalSfx": 27,
+  "sfxPerMin": 16.9,
+  "distinct": 5,
+  "maxGapSec": 6.9,
+  "maxGapAt": 78.2,
+  "gapsOver5s": 6,
+  "pctSilent": 39,
+  "counts": {
+   "APP_entry_sting": 1,
+   "brine_seep": 15,
+   "brine_recoil": 5,
+   "APP_chapter_stinger": 3,
+   "brine_bounce": 3
+  }
+ },
+ {
+  "id": "barreleye_thief",
+  "durationSec": 101,
+  "totalSfx": 17,
+  "sfxPerMin": 10.1,
+  "distinct": 5,
+  "maxGapSec": 11.7,
+  "maxGapAt": 32.4,
+  "gapsOver5s": 10,
+  "pctSilent": 83,
+  "counts": {
+   "APP_entry_sting": 1,
+   "twilight_shimmer": 11,
+   "APP_chapter_stinger": 3,
+   "barreleye_snatch": 1,
+   "nematocyst_deflect": 1
+  }
+ },
+ {
+  "id": "thresher_whip",
+  "durationSec": 90,
+  "totalSfx": 2,
+  "sfxPerMin": 1.3,
+  "distinct": 2,
+  "maxGapSec": 43.9,
+  "maxGapAt": 0,
+  "gapsOver5s": 3,
+  "pctSilent": 100,
+  "counts": {
+   "thresher_whip_crack": 1,
+   "thresher_slowmo_boom": 1
+  }
+ },
+ {
+  "id": "blue_whale_gulp",
+  "durationSec": 101,
+  "totalSfx": 12,
+  "sfxPerMin": 7.1,
+  "distinct": 4,
+  "maxGapSec": 21.9,
+  "maxGapAt": 71.4,
+  "gapsOver5s": 7,
+  "pctSilent": 91,
+  "counts": {
+   "bluewhale_heartbeat": 9,
+   "bluewhale_lunge_whoosh": 1,
+   "bluewhale_gulp": 1,
+   "bluewhale_spout": 1
+  }
+ },
+ {
+  "id": "iguana_cold_dive",
+  "durationSec": 102,
+  "totalSfx": 11,
+  "sfxPerMin": 6.5,
+  "distinct": 5,
+  "maxGapSec": 25.7,
+  "maxGapAt": 0,
+  "gapsOver5s": 8,
+  "pctSilent": 87,
+  "counts": {
+   "iguana_splash": 1,
+   "iguana_surge": 7,
+   "iguana_turn_back": 1,
+   "splash": 1,
+   "iguana_sneeze": 1
+  }
+ },
+ {
+  "id": "swordfish_bullet_time",
+  "durationSec": 108,
+  "totalSfx": 29,
+  "sfxPerMin": 16.1,
+  "distinct": 7,
+  "maxGapSec": 26.2,
+  "maxGapAt": 3.8,
+  "gapsOver5s": 7,
+  "pctSilent": 76,
+  "counts": {
+   "swordfish_dive": 1,
+   "swordfish_heater_hum": 5,
+   "swordfish_cold_tick": 19,
+   "swordfish_slowmo": 1,
+   "swordfish_lock": 1,
+   "swordfish_slash": 1,
+   "swordfish_gulp": 1
+  }
+ },
+ {
+  "id": "gannet_plunge_dive",
+  "durationSec": 106,
+  "totalSfx": 8,
+  "sfxPerMin": 4.5,
+  "distinct": 8,
+  "maxGapSec": 28.2,
+  "maxGapAt": 0,
+  "gapsOver5s": 7,
+  "pctSilent": 96,
+  "counts": {
+   "gannet_plunge_rush": 1,
+   "gannet_real_splash": 1,
+   "gannet_rewind": 1,
+   "swordfish_slowmo": 1,
+   "gannet_slowmo_boom": 1,
+   "gannet_underwater_flight": 1,
+   "swordfish_gulp": 1,
+   "splash": 1
+  }
+ },
+ {
+  "id": "cuttlefish_hypnosis",
+  "durationSec": 116,
+  "totalSfx": 6,
+  "sfxPerMin": 3.1,
+  "distinct": 6,
+  "maxGapSec": 34.4,
+  "maxGapAt": 0,
+  "gapsOver5s": 4,
+  "pctSilent": 96,
+  "counts": {
+   "cuttlefish_passing_cloud": 1,
+   "cuttlefish_real_snap": 1,
+   "cuttlefish_rewind": 1,
+   "swordfish_slowmo": 1,
+   "cuttlefish_slowmo_pulse": 1,
+   "cuttlefish_siphon_jet": 1
+  }
+ },
+ {
+  "id": "mantis_shrimp_strike",
+  "durationSec": 126,
+  "totalSfx": 7,
+  "sfxPerMin": 3.3,
+  "distinct": 7,
+  "maxGapSec": 38,
+  "maxGapAt": 0,
+  "gapsOver5s": 6,
+  "pctSilent": 97,
+  "counts": {
+   "mantis_saddle_creak": 1,
+   "mantis_real_speed_snap": 1,
+   "mantis_rewind": 1,
+   "swordfish_slowmo": 1,
+   "mantis_hit1_thwack": 1,
+   "mantis_hit2_cavitation": 1,
+   "mantis_meral_flare": 1
+  }
+ },
+ {
+  "id": "manta_ricochet",
+  "durationSec": 129,
+  "totalSfx": 4,
+  "sfxPerMin": 1.9,
+  "distinct": 4,
+  "maxGapSec": 32.6,
+  "maxGapAt": 96.4,
+  "gapsOver5s": 5,
+  "pctSilent": 100,
+  "counts": {
+   "manta_lobe_unfurl": 1,
+   "manta_barrel_whoosh": 1,
+   "manta_ricochet_shimmer": 1,
+   "manta_cyclone_swell": 1
+  }
+ },
+ {
+  "id": "electric_ray_battery",
+  "durationSec": 132,
+  "totalSfx": 7,
+  "sfxPerMin": 3.2,
+  "distinct": 7,
+  "maxGapSec": 36.8,
+  "maxGapAt": 77.6,
+  "gapsOver5s": 6,
+  "pctSilent": 97,
+  "counts": {
+   "electric_ray_lorenzini_ping": 1,
+   "electric_ray_charge_hum": 1,
+   "electric_ray_real_shock": 1,
+   "electric_ray_rewind": 1,
+   "swordfish_slowmo": 1,
+   "electric_ray_slowmo_volley": 1,
+   "electric_ray_sand_settle": 1
+  }
+ },
+ {
+  "id": "hammerhead_breath_hold",
+  "durationSec": 116,
+  "totalSfx": 3,
+  "sfxPerMin": 1.6,
+  "distinct": 3,
+  "maxGapSec": 35.2,
+  "maxGapAt": 34.2,
+  "gapsOver5s": 4,
+  "pctSilent": 100,
+  "counts": {
+   "hammerhead_gill_seal": 1,
+   "hammerhead_electro_lock": 1,
+   "hammerhead_ascent_chill": 1
+  }
+ },
+ {
+  "id": "sailfish_invisible_sword",
+  "durationSec": 134,
+  "totalSfx": 4,
+  "sfxPerMin": 1.8,
+  "distinct": 4,
+  "maxGapSec": 60.8,
+  "maxGapAt": 0,
+  "gapsOver5s": 4,
+  "pctSilent": 98,
+  "counts": {
+   "sailfish_real_slash": 1,
+   "sailfish_rewind": 1,
+   "sailfish_slowmo_slash": 1,
+   "sailfish_hero_catch": 1
+  }
+ },
+ {
+  "id": "REF whale deep seed1",
+  "durationSec": 117.4,
+  "totalSfx": 211,
+  "sfxPerMin": 107.9,
+  "distinct": 6,
+  "maxGapSec": 8.6,
+  "maxGapAt": 104.9,
+  "gapsOver5s": 2,
+  "pctSilent": 13,
+  "counts": {
+   "splash": 2,
+   "spout": 5,
+   "glide_engage": 1,
+   "sonar_click": 86,
+   "sonar_buzz": 113,
+   "victory": 4
+  }
+ },
+ {
+  "id": "REF whale deep seed2",
+  "durationSec": 134.4,
+  "totalSfx": 207,
+  "sfxPerMin": 92.4,
+  "distinct": 6,
+  "maxGapSec": 17.4,
+  "maxGapAt": 113.2,
+  "gapsOver5s": 2,
+  "pctSilent": 18,
+  "counts": {
+   "splash": 2,
+   "spout": 5,
+   "glide_engage": 1,
+   "sonar_click": 95,
+   "sonar_buzz": 100,
+   "victory": 4
+  }
+ },
+ {
+  "id": "REF whale deep seed3",
+  "durationSec": 128.4,
+  "totalSfx": 212,
+  "sfxPerMin": 99.1,
+  "distinct": 6,
+  "maxGapSec": 11.7,
+  "maxGapAt": 112.9,
+  "gapsOver5s": 2,
+  "pctSilent": 14,
+  "counts": {
+   "splash": 2,
+   "spout": 5,
+   "glide_engage": 1,
+   "sonar_click": 91,
+   "sonar_buzz": 109,
+   "victory": 4
+  }
+ }
+]
