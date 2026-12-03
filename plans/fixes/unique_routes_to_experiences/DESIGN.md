@@ -22,15 +22,16 @@ DeepForagers currently has no URL routing: [app.ts](../../../ts/app.ts) boots in
 2. **Zoomed Atlas Region (`/?atlas=<regionId>`):** Subsidiary view on the Welcome/Atlas screen when zoomed into a geographic region (e.g., `peninsula_scotia`, `ross_sea`, `california_current`, `gulf_florida`, etc. from [atlasMap.ts](../../../ts/atlasMap.ts)).
 3. **Hero Diver Experience (`/?diver=<DiverSpecies>&mode=<HeroMode>`):**
    - `DiverSpecies`: `whale | seal | weddell | narwhal | penguin`
-   - `HeroMode`: `typical | deep | sleep | random` (defaults to `typical` if omitted)
+   - `HeroMode`: `typical | deep | sleep` (defaults/normalizes to `typical` if omitted or legacy `random`)
 4. **Rare Ocean Episode (`/?episode=<RareEpisodeId>`):**
    - All 18 `RareEpisodeId` values from [types.ts](../../../ts/types.ts): `brinicle`, `hydrothermal`, `whalefall`, `dvm`, `bubble_net`, `orca_wave_wash`, `brine_pool`, `barreleye_thief`, `thresher_whip`, `blue_whale_gulp`, `iguana_cold_dive`, `swordfish_bullet_time`, `gannet_plunge_dive`, `cuttlefish_hypnosis`, `mantis_shrimp_strike`, `manta_ricochet`, `electric_ray_battery`, `hammerhead_breath_hold`.
 5. **Field Guide Subsidiary Page (`view=guide` + optional `tab=<GuideTab>`):**
    - `GuideTab`: `prey | neighbors | adaptations`
    - Can be opened standalone from Landing (`/?view=guide&tab=prey`) or layered over an active experience (`/?episode=thresher_whip&view=guide&tab=adaptations`) without resetting the underlying dive.
-6. **Optional Test / Deep-Link State Flags (Non-Destructive):**
-   - `xray=1` — boots with Radiographic X-Ray enabled.
+6. **Optional Test / Deep-Link State Flags (One-Shot, Non-Destructive):**
+   - `xray=1` (or `xray=0`) — explicitly sets Radiographic X-Ray on load; when omitted (`null`), the user's saved X-Ray preference is preserved.
    - `chapter=1..4` — jumps directly to a specific episode chapter on load (for deterministic visual/snapshot testing).
+   - Both `xray` and `chapter` are one-shot load flags and are stripped from the canonical URL after initial hydration so normal browsing URLs stay clean.
 
 ### Out of Scope (Not Routed)
 - **Click-triggered text/fact modals** (`factPopup` / hotspot tooltips), **Settings/Shortcuts popovers**, **Gemini drawer**, and **Cinema Mode** remain ephemeral UI overlays and do **not** alter the URL.
@@ -43,7 +44,7 @@ Use **query-parameter routing** (`URLSearchParams`) on `/` rather than path segm
 
 - **Zero server rewrite fragility:** Static servers, relative asset paths (`styles.css`, `dist/app.js`, `audio/narration/*.wav`), and the service worker in [sw.ts](../../../ts/sw.ts) continue working without path-resolution changes.
 - **Composable subsidiary state:** Layering `view=guide&tab=adaptations` on top of `?episode=thresher_whip` is trivial and preserves the parent experience URL cleanly.
-- **Canonical normalization:** Unknown or invalid query values (`?episode=nonexistent`) are ignored and gracefully fall back to the default Landing view (`/`) using `history.replaceState`.
+- **Canonical normalization:** Unknown or invalid query params (including unrecognized parameters such as `utm_*`) are stripped and fall back gracefully to the canonical route using `history.replaceState`.
 
 ---
 

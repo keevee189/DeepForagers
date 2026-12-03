@@ -55,7 +55,10 @@ import {
 } from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import {
+  coerceHeroRouteMode,
+  isSameRouteExperience,
   parseAppRoute,
+  resolveAppliedXray,
   serializeAppRoute,
   type AppRoute,
   type HeroRouteMode,
@@ -300,20 +303,14 @@ export class DeepForagersApp {
     });
     this.atlas = new ExpeditionAtlasController(this.dom, {
       onLaunchDiver: (diver) => {
-        this.audio.init();
-        this.selectedDiver = diver;
-        this._applyDiverUI(diver);
-        this._closeExperienceModals();
-        this.started = true;
-        const mode =
-          this.selectedMode === 'deep' || this.selectedMode === 'sleep' ? this.selectedMode : 'typical';
-        this.startNewTrip(mode);
+        this._launchExperience({
+          kind: 'diver',
+          diver,
+          mode: coerceHeroRouteMode(this.selectedMode),
+        });
       },
       onLaunchEpisode: (ep) => {
-        this.audio.init();
-        this._closeExperienceModals();
-        this.started = true;
-        this.startNewTrip(ep);
+        this._launchExperience({ kind: 'episode', episode: ep });
       },
       onClusterChange: () => {
         this._syncUrl('push');
@@ -859,13 +856,13 @@ export class DeepForagersApp {
       this.pausedByHeroHover = false;
       this._setPaused(true);
       this.overlays.openFieldGuide();
-      this._syncUrl('push');
+      this._syncUrl('replace');
     });
 
     this.dom.btnCloseGuide.addEventListener('click', () => {
       this.overlays.closeFieldGuide();
       this._setPaused(false);
-      this._syncUrl('push');
+      this._syncUrl('replace');
     });
 
     const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
@@ -1128,8 +1125,7 @@ export class DeepForagersApp {
     this.audio.init();
     this._closeExperienceModals();
     this.started = true;
-    const diveProfile =
-      this.selectedMode === 'deep' || this.selectedMode === 'sleep' ? this.selectedMode : 'typical';
+    const diveProfile = coerceHeroRouteMode(this.selectedMode);
     const { mode } = resolveReplayMode(this.state.episode?.kind ?? null, diveProfile);
     this.startNewTrip(mode);
   }
@@ -1255,8 +1251,7 @@ export class DeepForagersApp {
 
   /** Synchronizes the compact live top-bar Dive Profile strip (`Typical | Deep | Sleep 💤`) and species tooltips. */
   private _syncProfileLabels(): void {
-    const mode =
-      this.selectedMode === 'deep' || this.selectedMode === 'sleep' ? this.selectedMode : 'typical';
+    const mode = coerceHeroRouteMode(this.selectedMode);
     const labels = getDiverSpec(this.selectedDiver).modeLabels;
     this.dom.liveProfileBtns.forEach((btn) => {
       const btnMode = (btn.dataset.mode as 'typical' | 'deep' | 'sleep' | undefined) ?? 'typical';
@@ -3501,22 +3496,38 @@ export class DeepForagersApp {
         kind: 'episode',
         episode: this.state.episode.kind,
         guideTab,
-        xray: false,
+        xray: null,
         chapter: null,
       };
     }
-    const mode: HeroRouteMode =
-      this.selectedMode === 'deep' || this.selectedMode === 'sleep' || this.selectedMode === 'random'
-        ? this.selectedMode
-        : 'typical';
+    const mode = coerceHeroRouteMode(this.selectedMode);
     return {
       kind: 'diver',
       diver: this.selectedDiver,
       mode,
       guideTab,
-      xray: false,
+      xray: null,
       chapter: null,
     };
+  }
+
+  /** Launches a Hero Diver or Rare Ocean Episode cleanly from the Atlas or URL router. */
+  private _launchExperience(
+    target:
+      | { kind: 'diver'; diver: DiverSpecies; mode: HeroRouteMode }
+      | { kind: 'episode'; episode: RareEpisodeId }
+  ): void {
+    this.audio.init();
+    this._closeExperienceModals();
+    this.started = true;
+    if (target.kind === 'diver') {
+      this.selectedDiver = target.diver;
+      this.selectedMode = target.mode;
+      this._applyDiverUI(target.diver);
+      this.startNewTrip(target.mode);
+    } else {
+      this.startNewTrip(target.episode);
+    }
   }
 
   /** Syncs `window.location` with the current route without causing a reload or feedback loop. */
@@ -3541,6 +3552,8 @@ export class DeepForagersApp {
         activeEl.blur();
       }
 
+      const sameExperience = isSameRouteExperience(this._buildCurrentRoute(), route);
+
       if (route.kind === 'landing') {
         if (this.started) {
           this._returnToLandingHome();
@@ -3550,28 +3563,17 @@ export class DeepForagersApp {
         } else {
           this.atlas.zoomToWorld(true, false);
         }
-      } else if (route.kind === 'diver') {
-        this.audio.init();
-        this.selectedDiver = route.diver;
-        this.selectedMode = route.mode;
-        this._applyDiverUI(route.diver);
-        this._closeExperienceModals();
-        this.started = true;
-        this.startNewTrip(route.mode);
-        if (route.xray !== this.state.xrayMode) {
-          this.state.xrayMode = route.xray;
-          this._syncXrayButton();
-        }
-        if (route.chapter !== null) {
-          this._seekExperienceStep((route.chapter - 1) as 0 | 1 | 2 | 3);
-        }
       } else {
-        this.audio.init();
-        this._closeExperienceModals();
-        this.started = true;
-        this.startNewTrip(route.episode);
-        if (route.xray !== this.state.xrayMode) {
-          this.state.xrayMode = route.xray;
+        if (!sameExperience) {
+          this._launchExperience(
+            route.kind === 'diver'
+              ? { kind: 'diver', diver: route.diver, mode: route.mode }
+              : { kind: 'episode', episode: route.episode }
+          );
+        }
+        const targetXray = resolveAppliedXray(this.state.xrayMode, route.xray);
+        if (targetXray !== this.state.xrayMode) {
+          this.state.xrayMode = targetXray;
           this._syncXrayButton();
         }
         if (route.chapter !== null) {

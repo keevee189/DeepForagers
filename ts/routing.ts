@@ -8,7 +8,7 @@
 import type { AtlasClusterId } from './atlasMap.js';
 import type { DiverSpecies, GuideTab, RareEpisodeId } from './types.js';
 
-export type HeroRouteMode = 'typical' | 'deep' | 'sleep' | 'random';
+export type HeroRouteMode = 'typical' | 'deep' | 'sleep';
 export type RouteChapter = 1 | 2 | 3 | 4;
 
 export type AppRoute =
@@ -22,14 +22,14 @@ export type AppRoute =
       readonly diver: DiverSpecies;
       readonly mode: HeroRouteMode;
       readonly guideTab: GuideTab | null;
-      readonly xray: boolean;
+      readonly xray: boolean | null;
       readonly chapter: RouteChapter | null;
     }
   | {
       readonly kind: 'episode';
       readonly episode: RareEpisodeId;
       readonly guideTab: GuideTab | null;
-      readonly xray: boolean;
+      readonly xray: boolean | null;
       readonly chapter: RouteChapter | null;
     };
 
@@ -45,8 +45,12 @@ const VALID_HERO_MODES: Readonly<Record<HeroRouteMode, true>> = {
   typical: true,
   deep: true,
   sleep: true,
-  random: true,
 };
+
+/** Coerces any dive mode string (including legacy `'random'`) to a valid UI `HeroRouteMode`. */
+export function coerceHeroRouteMode(mode: string | null | undefined): HeroRouteMode {
+  return mode === 'deep' || mode === 'sleep' ? mode : 'typical';
+}
 
 const VALID_EPISODES: Readonly<Record<RareEpisodeId, true>> = {
   brinicle: true,
@@ -93,6 +97,12 @@ function parseChapter(raw: string | null): RouteChapter | null {
   return null;
 }
 
+function parseXray(raw: string | null): boolean | null {
+  if (raw === '1' || raw === 'true') return true;
+  if (raw === '0' || raw === 'false') return false;
+  return null;
+}
+
 function parseGuideTab(params: URLSearchParams): GuideTab | null {
   if (params.get('view') !== 'guide') {
     return null;
@@ -108,7 +118,7 @@ function parseGuideTab(params: URLSearchParams): GuideTab | null {
 export function parseAppRoute(search: string): AppRoute {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const guideTab = parseGuideTab(params);
-  const xray = params.get('xray') === '1' || params.get('xray') === 'true';
+  const xray = parseXray(params.get('xray'));
   const chapter = parseChapter(params.get('chapter'));
 
   const episodeParam = params.get('episode');
@@ -153,14 +163,14 @@ export function serializeAppRoute(route: AppRoute): string {
 
   if (route.kind === 'episode') {
     params.set('episode', route.episode);
-    if (route.xray) params.set('xray', '1');
+    if (route.xray !== null) params.set('xray', route.xray ? '1' : '0');
     if (route.chapter !== null) params.set('chapter', String(route.chapter));
   } else if (route.kind === 'diver') {
     params.set('diver', route.diver);
     if (route.mode !== 'typical') {
       params.set('mode', route.mode);
     }
-    if (route.xray) params.set('xray', '1');
+    if (route.xray !== null) params.set('xray', route.xray ? '1' : '0');
     if (route.chapter !== null) params.set('chapter', String(route.chapter));
   } else if (route.atlas !== null) {
     params.set('atlas', route.atlas);
@@ -175,4 +185,28 @@ export function serializeAppRoute(route: AppRoute): string {
 
   const qs = params.toString();
   return qs.length > 0 ? `/?${qs}` : '/';
+}
+
+/**
+ * Returns true when `target` represents the same active experience as `current`
+ * (ignoring subsidiary `guideTab`, `xray`, and `chapter` flags), so `popstate`
+ * toggling the Field Guide does not restart an active dive.
+ */
+export function isSameRouteExperience(current: AppRoute, target: AppRoute): boolean {
+  if (current.kind !== target.kind) return false;
+  if (current.kind === 'episode' && target.kind === 'episode') {
+    return current.episode === target.episode;
+  }
+  if (current.kind === 'diver' && target.kind === 'diver') {
+    return current.diver === target.diver && current.mode === target.mode;
+  }
+  return true;
+}
+
+/**
+ * Resolves the effective X-Ray state for a route: preserves `savedXray` when
+ * `routeXray` is `null` (omitted from URL), and overrides only when explicit.
+ */
+export function resolveAppliedXray(savedXray: boolean, routeXray: boolean | null): boolean {
+  return routeXray === null ? savedXray : routeXray;
 }

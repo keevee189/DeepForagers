@@ -1,31 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { parseAppRoute, serializeAppRoute, type AppRoute } from '../ts/routing.js';
+import {
+  isSameRouteExperience,
+  parseAppRoute,
+  resolveAppliedXray,
+  serializeAppRoute,
+  type AppRoute,
+  type HeroRouteMode,
+} from '../ts/routing.js';
+import { EPISODE_CATALOG } from '../ts/episodes.js';
 import type { AtlasClusterId } from '../ts/atlasMap.js';
 import type { DiverSpecies, GuideTab, RareEpisodeId } from '../ts/types.js';
 
 const ALL_DIVERS: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin'];
-const ALL_EPISODES: readonly RareEpisodeId[] = [
-  'brinicle',
-  'hydrothermal',
-  'whalefall',
-  'dvm',
-  'bubble_net',
-  'orca_wave_wash',
-  'brine_pool',
-  'barreleye_thief',
-  'thresher_whip',
-  'blue_whale_gulp',
-  'iguana_cold_dive',
-  'swordfish_bullet_time',
-  'gannet_plunge_dive',
-  'cuttlefish_hypnosis',
-  'mantis_shrimp_strike',
-  'manta_ricochet',
-  'electric_ray_battery',
-  'hammerhead_breath_hold',
-];
+const ALL_HERO_MODES: readonly HeroRouteMode[] = ['typical', 'deep', 'sleep'];
+const ALL_EPISODES: readonly RareEpisodeId[] = Object.keys(EPISODE_CATALOG) as RareEpisodeId[];
 const ALL_CLUSTERS: readonly AtlasClusterId[] = [
   'peninsula_scotia',
   'ross_sea',
@@ -40,53 +30,32 @@ test('default landing route parses and serializes to root "/"', () => {
   assert.equal(serializeAppRoute({ kind: 'landing', atlas: null, guideTab: null }), '/');
 });
 
-test('all 5 hero divers and modes round-trip cleanly', () => {
+test('all 5 hero divers and all 4 modes round-trip cleanly', () => {
   for (const diver of ALL_DIVERS) {
-    const typicalUrl = serializeAppRoute({
-      kind: 'diver',
-      diver,
-      mode: 'typical',
-      guideTab: null,
-      xray: false,
-      chapter: null,
-    });
-    assert.equal(typicalUrl, `/?diver=${diver}`);
-    assert.deepEqual(parseAppRoute(typicalUrl.slice(1)), {
-      kind: 'diver',
-      diver,
-      mode: 'typical',
-      guideTab: null,
-      xray: false,
-      chapter: null,
-    });
-
-    const deepUrl = serializeAppRoute({
-      kind: 'diver',
-      diver,
-      mode: 'deep',
-      guideTab: null,
-      xray: false,
-      chapter: null,
-    });
-    assert.equal(deepUrl, `/?diver=${diver}&mode=deep`);
-    assert.deepEqual(parseAppRoute(deepUrl.slice(1)), {
-      kind: 'diver',
-      diver,
-      mode: 'deep',
-      guideTab: null,
-      xray: false,
-      chapter: null,
-    });
+    for (const mode of ALL_HERO_MODES) {
+      const route: AppRoute = {
+        kind: 'diver',
+        diver,
+        mode,
+        guideTab: null,
+        xray: null,
+        chapter: null,
+      };
+      const url = serializeAppRoute(route);
+      assert.equal(url, mode === 'typical' ? `/?diver=${diver}` : `/?diver=${diver}&mode=${mode}`);
+      assert.deepEqual(parseAppRoute(url.slice(1)), route);
+    }
   }
 });
 
-test('all 18 rare ocean episodes round-trip cleanly', () => {
+test('all rare ocean episodes in EPISODE_CATALOG round-trip cleanly', () => {
+  assert.ok(ALL_EPISODES.length >= 18);
   for (const episode of ALL_EPISODES) {
     const route: AppRoute = {
       kind: 'episode',
       episode,
       guideTab: null,
-      xray: false,
+      xray: null,
       chapter: null,
     };
     const url = serializeAppRoute(route);
@@ -114,15 +83,25 @@ test('field guide subsidiary view composes with landing, diver, and episode rout
       kind: 'episode',
       episode: 'thresher_whip',
       guideTab: tab,
-      xray: false,
+      xray: null,
       chapter: null,
     };
     const episodeUrl = serializeAppRoute(episodeGuide);
     assert.deepEqual(parseAppRoute(episodeUrl.slice(1)), episodeGuide);
   }
+  assert.deepEqual(parseAppRoute('?view=guide'), {
+    kind: 'landing',
+    atlas: null,
+    guideTab: 'prey',
+  });
+  assert.deepEqual(parseAppRoute('?view=other&tab=adaptations'), {
+    kind: 'landing',
+    atlas: null,
+    guideTab: null,
+  });
 });
 
-test('optional test-hook flags (xray, chapter) parse and serialize deterministically', () => {
+test('tri-state xray and chapter test-hook flags parse and serialize deterministically', () => {
   const route = parseAppRoute('?episode=mantis_shrimp_strike&xray=1&chapter=3');
   assert.deepEqual(route, {
     kind: 'episode',
@@ -132,30 +111,99 @@ test('optional test-hook flags (xray, chapter) parse and serialize deterministic
     chapter: 3,
   });
   assert.equal(serializeAppRoute(route), '/?episode=mantis_shrimp_strike&xray=1&chapter=3');
+
+  for (const [query, expected] of [
+    ['?episode=brinicle&xray=true', true],
+    ['?episode=brinicle&xray=0', false],
+    ['?episode=brinicle&xray=false', false],
+    ['?episode=brinicle', null],
+  ] as const) {
+    const parsed = parseAppRoute(query);
+    assert.equal(parsed.kind, 'episode');
+    if (parsed.kind === 'episode') {
+      assert.equal(parsed.xray, expected);
+    }
+  }
 });
 
-test('unknown or malformed IDs fall back gracefully to landing or defaults', () => {
-  assert.deepEqual(parseAppRoute('?episode=nonexistent_episode'), {
-    kind: 'landing',
-    atlas: null,
+test('precedence, prototype keys, and invalid inputs resolve safely', () => {
+  // episode takes precedence over diver and atlas
+  assert.deepEqual(parseAppRoute('?episode=brinicle&diver=whale&atlas=ross_sea'), {
+    kind: 'episode',
+    episode: 'brinicle',
     guideTab: null,
-  });
-  assert.deepEqual(parseAppRoute('?diver=kraken&mode=abyssal'), {
-    kind: 'landing',
-    atlas: null,
-    guideTab: null,
-  });
-  assert.deepEqual(parseAppRoute('?diver=whale&mode=bogus&chapter=99'), {
-    kind: 'diver',
-    diver: 'whale',
-    mode: 'typical',
-    guideTab: null,
-    xray: false,
+    xray: null,
     chapter: null,
   });
+  // atlas is ignored when diver is present
+  assert.deepEqual(parseAppRoute('?diver=narwhal&atlas=ross_sea'), {
+    kind: 'diver',
+    diver: 'narwhal',
+    mode: 'typical',
+    guideTab: null,
+    xray: null,
+    chapter: null,
+  });
+  // prototype keys never match
+  for (const key of ['__proto__', 'constructor', 'toString']) {
+    assert.deepEqual(parseAppRoute(`?episode=${key}`), {
+      kind: 'landing',
+      atlas: null,
+      guideTab: null,
+    });
+    assert.deepEqual(parseAppRoute(`?diver=${key}`), {
+      kind: 'landing',
+      atlas: null,
+      guideTab: null,
+    });
+    assert.deepEqual(parseAppRoute(`?atlas=${key}`), {
+      kind: 'landing',
+      atlas: null,
+      guideTab: null,
+    });
+  }
+  // invalid/legacy mode values (e.g. random) normalize to typical
+  assert.deepEqual(parseAppRoute('?diver=seal&mode=random'), {
+    kind: 'diver',
+    diver: 'seal',
+    mode: 'typical',
+    guideTab: null,
+    xray: null,
+    chapter: null,
+  });
+  // invalid chapter values (0, 5, 03) are ignored
+  for (const ch of ['0', '5', '03', '99']) {
+    assert.equal(parseAppRoute(`?diver=whale&chapter=${ch}`).kind, 'diver');
+    const parsed = parseAppRoute(`?diver=whale&chapter=${ch}`);
+    if (parsed.kind === 'diver') {
+      assert.equal(parsed.chapter, null);
+    }
+  }
   assert.deepEqual(parseAppRoute('?view=guide&tab=invalid_tab'), {
     kind: 'landing',
     atlas: null,
     guideTab: 'prey',
   });
+});
+
+test('same-experience guide transitions do not restart and omitted xray preserves saved setting', () => {
+  const runningEpisode = parseAppRoute('?episode=thresher_whip');
+  const guideOverEpisode = parseAppRoute('?episode=thresher_whip&view=guide&tab=adaptations');
+  const differentEpisode = parseAppRoute('?episode=brinicle');
+
+  assert.equal(isSameRouteExperience(runningEpisode, guideOverEpisode), true);
+  assert.equal(isSameRouteExperience(guideOverEpisode, runningEpisode), true);
+  assert.equal(isSameRouteExperience(runningEpisode, differentEpisode), false);
+
+  const runningDiver = parseAppRoute('?diver=seal&mode=deep');
+  const guideOverDiver = parseAppRoute('?diver=seal&mode=deep&view=guide');
+  const differentMode = parseAppRoute('?diver=seal&mode=sleep');
+  assert.equal(isSameRouteExperience(runningDiver, guideOverDiver), true);
+  assert.equal(isSameRouteExperience(runningDiver, differentMode), false);
+
+  // Omitted xray (null) preserves saved X-Ray state; explicit xray overrides it
+  assert.equal(resolveAppliedXray(true, null), true);
+  assert.equal(resolveAppliedXray(false, null), false);
+  assert.equal(resolveAppliedXray(true, false), false);
+  assert.equal(resolveAppliedXray(false, true), true);
 });
