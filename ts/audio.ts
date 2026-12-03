@@ -256,7 +256,17 @@ export class OceanAudio {
 
   /** Plays a warm, unmistakable three-strike ascending triple chime once an episode or expedition finishes. */
   public playCompleteTripleChime(): void {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled) return;
+    if (!this.ctx) {
+      this.init();
+    }
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    if (this.isDucked) {
+      this.setDucking(false);
+    }
     const now = this.ctx.currentTime;
     const strikes: ReadonlyArray<{
       delay: number;
@@ -265,12 +275,12 @@ export class OceanAudio {
       peak: number;
       dur: number;
     }> = [
-      { delay: 0.0, freq: 523.25, type: 'sine', peak: 0.105, dur: 0.45 },
-      { delay: 0.0, freq: 783.99, type: 'triangle', peak: 0.05, dur: 0.36 },
-      { delay: 0.28, freq: 659.25, type: 'sine', peak: 0.105, dur: 0.48 },
-      { delay: 0.28, freq: 987.77, type: 'triangle', peak: 0.05, dur: 0.38 },
-      { delay: 0.56, freq: 783.99, type: 'sine', peak: 0.1, dur: 0.78 },
-      { delay: 0.56, freq: 1046.5, type: 'sine', peak: 0.11, dur: 0.95 },
+      { delay: 0.0, freq: 523.25, type: 'sine', peak: 0.18, dur: 0.48 },
+      { delay: 0.0, freq: 783.99, type: 'triangle', peak: 0.09, dur: 0.38 },
+      { delay: 0.28, freq: 659.25, type: 'sine', peak: 0.18, dur: 0.50 },
+      { delay: 0.28, freq: 987.77, type: 'triangle', peak: 0.09, dur: 0.40 },
+      { delay: 0.56, freq: 783.99, type: 'sine', peak: 0.17, dur: 0.80 },
+      { delay: 0.56, freq: 1046.5, type: 'sine', peak: 0.19, dur: 0.98 },
     ];
     for (const s of strikes) {
       const start = now + s.delay;

@@ -1386,7 +1386,8 @@ export class DeepForagersApp {
       effectiveMode === 'mantis_shrimp_strike' ||
       effectiveMode === 'manta_ricochet' ||
       effectiveMode === 'electric_ray_battery' ||
-      effectiveMode === 'hammerhead_breath_hold'
+      effectiveMode === 'hammerhead_breath_hold' ||
+      effectiveMode === 'sailfish_invisible_sword'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1615,6 +1616,7 @@ export class DeepForagersApp {
       case 'manta_ricochet':
       case 'electric_ray_battery':
       case 'hammerhead_breath_hold':
+      case 'sailfish_invisible_sword':
         break;
     }
 
@@ -1736,7 +1738,8 @@ export class DeepForagersApp {
       episodeId === 'mantis_shrimp_strike' ||
       episodeId === 'manta_ricochet' ||
       episodeId === 'electric_ray_battery' ||
-      episodeId === 'hammerhead_breath_hold'
+      episodeId === 'hammerhead_breath_hold' ||
+      episodeId === 'sailfish_invisible_sword'
     ) {
       return [];
     } else {
@@ -2335,6 +2338,36 @@ export class DeepForagersApp {
           'At ~290 m on the ascent, falling oxygen forces the shark to open its gills in 11.5°C water—chilling its core by 2.8°C on the way UP before reaching the 26°C sunlit shallows to warm back up!'
         );
       }
+    } else if (ep.kind === 'sailfish_invisible_sword') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '⛵',
+          'SAILFISH CH 1/4 • RAISE THE SAILS',
+          'Yucatán Surface Pack Herds Sardines to 0–5 m!',
+          'In winter off Mexico’s Yucatán coast, a pack of 6 sailfish cuts a small group of sardines away from the big school and pins them against the sunlit surface—flaring their tall dorsal sails and pelvic fins.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🗡️',
+          'SAILFISH CH 2/4 • THE INVISIBLE SWORD',
+          'Thin Bill Inside a Calm School — Zero Flinch!',
+          'The needle-thin bill can slip into the school and wait ~0.28 s without a single sardine panicking. Scientists think the raised sail may steady the bill, while divers see sailfish flash darker before an attack.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '⚡',
+          'SAILFISH CH 3/4 • BLINK — SLASH!',
+          '1.0× Real Speed → ↺ Rewind → 70× Slow-Mo (~13 g Tip)!',
+          'Blink and you missed it! Let’s rewind and watch from above too: the bill tip whips sideways at ~6 m/s and ~13 g, clipping at least two sardines and peeling off silver scales—wounding rather than killing.'
+        );
+      } else {
+        this.hud.setStory(
+          '🔄',
+          'SAILFISH CH 4/4 • LEFTIES & RIGHTIES',
+          'Turn-Taking Mixed Pack & the 110 km/h Myth-Bust!',
+          'Only ~1 in 4 attacks catches a fish, so lefties and righties take turns (toggle X-Ray to see bill teeth worn on the hero’s left side!). And 110 km/h? Probably a fishing-reel myth—top speed is nearer 30 km/h.'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2636,6 +2669,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'sailfish_invisible_sword') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.chapter === 2 ? '~13 g Tip' : ep.chapter === 3 ? `${ep.catchesCount}/${Math.max(1, ep.attacksCount)} Catch` : '0–5 m'}`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2719,7 +2758,9 @@ export class DeepForagersApp {
                                         ? 'electric_ray_organs'
                                         : s.episode.kind === 'hammerhead_breath_hold'
                                           ? 'hammerhead_hero'
-                                          : 'black_smoker';
+                                          : s.episode.kind === 'sailfish_invisible_sword'
+                                            ? 'sailfish_bill'
+                                            : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3331,6 +3372,18 @@ export class DeepForagersApp {
             case 'hammerhead_ascent_chill':
               this.audio.playMantaBarrelWhoosh();
               break;
+            case 'sailfish_real_slash':
+              this.audio.playSwordfishSlash();
+              break;
+            case 'sailfish_rewind':
+              this.audio.playElectricRayRewindWhoosh();
+              break;
+            case 'sailfish_slowmo_slash':
+              this.audio.playThresherSlowMoBoom();
+              break;
+            case 'sailfish_hero_catch':
+              this.audio.playMantaLobeUnfurl();
+              break;
           }
           break;
         case 'sound_narwhal_click':
@@ -3690,7 +3743,9 @@ export class DeepForagersApp {
                                       ? '8–20 m Sand'
                                       : ep.kind === 'hammerhead_breath_hold'
                                         ? '18–800 m'
-                                        : `${ep.seafloorDepth.toLocaleString()} m`;
+                                        : ep.kind === 'sailfish_invisible_sword'
+                                          ? '0–5 m'
+                                          : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3728,7 +3783,9 @@ export class DeepForagersApp {
                                         ? '200 V • 500-Cell Battery'
                                         : ep.kind === 'hammerhead_breath_hold'
                                           ? '+20.5°C Thermos • 290 m Chill'
-                                          : '380°C • 241 atm';
+                                          : ep.kind === 'sailfish_invisible_sword'
+                                            ? 'Round sardinella (sardines)'
+                                            : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

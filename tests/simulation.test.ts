@@ -69,6 +69,11 @@ import {
   computeElectricRayKinematics,
   createElectricRayBatteryState,
   evaluateElectricRayDischarge,
+  computeSailfishActorScreenCoords,
+  evaluateSailfishSlash,
+  evaluateSailfishState,
+  sailfishHuntCardRect,
+  sailfishTopViewRect,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
   getEpisodeTelemetry,
@@ -4014,7 +4019,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 216);
+    assert.equal(totalKeys, 228);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -4036,6 +4041,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'mantis_shrimp_strike',
       'electric_ray_battery',
       'hammerhead_breath_hold',
+      'sailfish_invisible_sword',
     ];
 
     for (const epId of episodeIds) {
@@ -5128,7 +5134,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 18);
+    assert.equal(episodeEntries.length, 19);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5374,7 +5380,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 23);
+    assert.equal(allPins.length, 24);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5394,7 +5400,11 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     const cal = world.clusters.find((c) => c.id === 'california_current');
     const gulf = world.clusters.find((c) => c.id === 'gulf_florida');
     assert.ok(pen && ross && cal && gulf);
-    assert.deepEqual([...gulf.memberIds].sort(), ['episode:brine_pool', 'episode:swordfish_bullet_time']);
+    assert.deepEqual([...gulf.memberIds].sort(), [
+      'episode:brine_pool',
+      'episode:sailfish_invisible_sword',
+      'episode:swordfish_bullet_time',
+    ]);
     assert.equal(pen.memberIds.length, 7);
     assert.equal(ross.memberIds.length, 3);
     assert.deepEqual([...cal.memberIds].sort(), ['episode:barreleye_thief', 'episode:blue_whale_gulp']);
@@ -5435,7 +5445,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       );
       assert.equal(layout.mode, 'cluster');
       assert.equal(layout.clusters.length, 0);
-      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' || clusterId === 'gulf_florida' ? 2 : 3);
+      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 2 : 3);
 
       for (let i = 0; i < layout.pins.length; i++) {
         for (let j = i + 1; j < layout.pins.length; j++) {
@@ -6722,6 +6732,82 @@ describe('Episode 19: Scalloped Hammerhead — The Breath-Holding Shark', () => 
       );
       for (const r of [hammerheadTelemetryCardRect(1280, 800)!, hammerheadTopDownInsetRect(1280, 800)!]) {
         assert.ok(!pillHitsRect(p.lx, p.ly, p.bw, p.bh, r, HUD_PILL_PAD - 0.01), `pill ${p.text} clears Tier 4 column`);
+      }
+    }
+  });
+});
+
+describe('Episode 20: Sailfish — The Invisible Sword', () => {
+  it('registers catalog metadata, 4 sub-feature facts, and 12 chapter spotlights', () => {
+    const meta = EPISODE_CATALOG.sailfish_invisible_sword;
+    assert.equal(meta.id, 'sailfish_invisible_sword');
+    assert.equal(meta.chapters.length, 4);
+    assert.deepEqual(meta.chapterBoundariesSec, [25, 60, 94]);
+    assert.equal(meta.location.name, 'Off Isla Mujeres');
+    assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), 'gulf_florida');
+    assert.ok(getEpisodeFeatureFact('sailfish_invisible_sword', 'sailfish_sail').desc.includes('stabiliz'));
+    assert.ok(getEpisodeFeatureFact('sailfish_invisible_sword', 'sailfish_bill').desc.includes('13 g'));
+    assert.ok(getEpisodeFeatureFact('sailfish_invisible_sword', 'sailfish_pack').desc.includes('1 attack in 4'));
+    assert.ok(getEpisodeFeatureFact('sailfish_invisible_sword', 'sailfish_sardines').name.includes('Sardinella'));
+    assert.equal(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.sailfish_invisible_sword.length, 12);
+  });
+
+  it('evaluates evaluateSailfishSlash(strikeU) deterministically across ±40° with 2 contacts', () => {
+    const s0 = evaluateSailfishSlash(0);
+    const s1 = evaluateSailfishSlash(1);
+    assert.ok(s0.billYawRad < -0.68 && s1.billYawRad > 0.68, 'sweeps ±40°');
+    assert.equal(s0.hitCount, 0);
+    assert.equal(s1.hitCount, 2);
+    assert.equal(s1.contact1, true);
+    assert.equal(s1.contact2, true);
+  });
+
+  it('maintains C0 continuity across all chapter boundaries and resolves 12 spotlights', () => {
+    for (const seam of [25, 60, 94]) {
+      const a = evaluateSailfishState(seam - 0.02);
+      const b = evaluateSailfishState(seam + 0.02);
+      assert.ok(Math.abs(a.depthM - b.depthM) < 0.05, `depthM C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.heroX - b.heroX) < 0.01, `heroX C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.heroY - b.heroY) < 0.01, `heroY C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.heroPitchRad - b.heroPitchRad) < 0.02, `heroPitchRad C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.heroZoom - b.heroZoom) < 0.03, `heroZoom C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.sailRaise - b.sailRaise) < 0.02, `sailRaise C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.darkFlash - b.darkFlash) < 0.02, `darkFlash C0 at seam ${seam}`);
+      assert.ok(Math.abs(a.billYawRad - b.billYawRad) < 0.03, `billYawRad C0 at seam ${seam}`);
+    }
+
+    const simState = createEpisodeTripState('sailfish_invisible_sword', 'seal', { viewportWidth: 1280 });
+    for (const key of EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.sailfish_invisible_sword) {
+      const pos = resolveEpisodeFeatureWorldPos(simState, 'sailfish_invisible_sword', key);
+      assert.equal(pos.visible, true, `spotlight ${key} should be visible`);
+    }
+  });
+
+  it('clamps all 5 X-Ray pills clear of sailfishHuntCardRect and sailfishTopViewRect on desktop and mobile', () => {
+    const simState = createEpisodeTripState('sailfish_invisible_sword', 'seal', { viewportWidth: 1280 });
+    const ep = simState.episode!;
+    assert.equal(ep.kind, 'sailfish_invisible_sword');
+
+    for (const [vw, vh] of [[1280, 800], [390, 844]] as const) {
+      const layout = computeSailfishActorScreenCoords(ep, vw, vh);
+      const huntRect = sailfishHuntCardRect(vw, vh);
+      const topViewRect = sailfishTopViewRect(vw, vh);
+      const pills = layoutXrayOrganPills(
+        [
+          { organ: { x: layout.sailX, y: layout.sailY }, slot: { x: layout.sailX - 30, y: layout.sailY - 54 }, bw: 152, text: 'Sail • may steady the bill', color: '#e2f4ff' },
+          { organ: { x: layout.teethX, y: layout.teethY }, slot: { x: layout.teethX + 36, y: layout.teethY - 52 }, bw: 148, text: 'Bill teeth • worn on left', color: '#e2f4ff' },
+          { organ: { x: layout.heartX, y: layout.heartY }, slot: { x: layout.heartX + 28, y: layout.heartY + 62 }, bw: 66, text: '♥ Heart', color: '#ff5c7c' },
+          { organ: { x: layout.gillsX, y: layout.gillsY }, slot: { x: layout.gillsX + 68, y: layout.gillsY + 38 }, bw: 120, text: 'Gills • warm water', color: '#fb7185' },
+          { organ: { x: layout.stomachX, y: layout.stomachY }, slot: { x: layout.stomachX - 48, y: layout.stomachY + 66 }, bw: 136, text: 'Stomach • 0 sardines', color: '#4ade80' },
+        ],
+        vw,
+        vh,
+        { exclusions: [huntRect, topViewRect] }
+      );
+      assert.equal(pills.length, 5, `5 pills placed at ${vw}x${vh}`);
+      for (const p of pills) {
+        assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, huntRect, HUD_PILL_PAD - 0.01), false, `pill "${p.text}" clears Hunt Card at ${vw}x${vh}`);
+        assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, topViewRect, HUD_PILL_PAD - 0.01), false, `pill "${p.text}" clears Top-View Inset at ${vw}x${vh}`);
       }
     }
   });

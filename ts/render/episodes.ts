@@ -19,10 +19,12 @@ import {
   computeElectricRayActorScreenCoords,
   computeHaloclineWaveOffsetPx,
   computeHammerheadActorScreenCoords,
+  computeSailfishActorScreenCoords,
   computeIguanaGroundDepthM,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
   evaluateHammerheadState,
+  evaluateSailfishSlash,
   evaluateSwordfishSquid,
   gannetAltToWorldDepth,
   generateOrganicIcePolygon,
@@ -30,6 +32,8 @@ import {
   HAMMERHEAD_DURATION_SEC,
   IGUANA_SHORE_XF,
   projectAerialToScreen,
+  sailfishHuntCardRect,
+  sailfishTopViewRect,
   swordfishBillTipLocal,
   SWORDFISH_BULLET_SEC,
   SWORDFISH_HIT_SEC,
@@ -63,6 +67,7 @@ import type {
   MantaRicochetState,
   OrcaAgentState,
   OrcaWaveWashState,
+  SailfishInvisibleSwordState,
   SwordfishBulletTimeState,
   SwordfishSquidSample,
   ThresherWhipState,
@@ -14693,4 +14698,1024 @@ export function drawHammerheadBreathHoldEpisode(
   // Tier 4 Stacked Right-Edge Column (Thermos + Synchronized Top-Down Dorsal Inset)
   drawHammerheadTelemetryCard(ctx, ep, w, h);
   drawHammerheadTopDownInset(ctx, ep, time, xrayAlpha, w, h);
+}
+
+// ============================================================================
+// Episode 20: Sailfish — "The Invisible Sword"
+// ============================================================================
+
+let _cachedSardineSprite: HTMLCanvasElement | null = null;
+
+function getSailfishSardineSprite(): HTMLCanvasElement | null {
+  if (_cachedSardineSprite) return _cachedSardineSprite;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 28;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.translate(32, 14);
+  const grad = g.createLinearGradient(0, -8, 0, 8);
+  grad.addColorStop(0, '#334155');
+  grad.addColorStop(0.35, '#94a3b8');
+  grad.addColorStop(0.65, '#f8fafc');
+  grad.addColorStop(1, '#cbd5e1');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(22, 0);
+  g.bezierCurveTo(12, -7, -12, -6, -18, 0);
+  g.bezierCurveTo(-12, 6, 12, 7, 22, 0);
+  g.fill();
+  // Tail fork
+  g.fillStyle = '#475569';
+  g.beginPath();
+  g.moveTo(-17, 0);
+  g.lineTo(-26, -7);
+  g.lineTo(-23, 0);
+  g.lineTo(-26, 7);
+  g.closePath();
+  g.fill();
+  // Dark dorsal edge + eye specular
+  g.strokeStyle = '#1e293b';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(-15, -2.5);
+  g.quadraticCurveTo(0, -6.5, 19, -1.5);
+  g.stroke();
+  g.fillStyle = '#020617';
+  g.beginPath();
+  g.arc(16, -1.2, 1.7, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.arc(16.5, -1.7, 0.6, 0, Math.PI * 2);
+  g.fill();
+  _cachedSardineSprite = c;
+  return _cachedSardineSprite;
+}
+
+interface SailfishPaths {
+  farPec: Path2D;
+  tail: Path2D;
+  sail: Path2D;
+  body: Path2D;
+  rays: Path2D;
+  hi: Path2D;
+  bars: Path2D;
+  pelv: Path2D;
+  sailRim: Path2D;
+}
+
+let _sfPaths: SailfishPaths | null = null;
+
+function getSailfishPaths(): SailfishPaths {
+  if (_sfPaths) return _sfPaths;
+  _sfPaths = {
+    farPec: new Path2D('M10 6 L-2 16 L14 7 Z'),
+    tail: new Path2D('M-50 0 L-64 -15 L-58 0 L-64 15 Z'),
+    sail: new Path2D('M-22 -5 C-14 -36 28 -38 46 -5 Z'),
+    body: new Path2D(
+      'M-52 0 C-40 -5 -30 -9 -16 -10 C10 -11 40 -8 62 -1 L62 1 C40 8 10 10 -16 9 C-30 8 -40 5 -52 0 Z'
+    ),
+    rays: new Path2D(
+      'M-14 -5 L-10 -24 M-4 -5 L0 -29 M6 -5 L10 -31 M16 -5 L20 -30 M26 -5 L30 -25 M36 -5 L38 -15 M-18 -5 L-15 -18 M2 -5 L5 -30 M11 -5 L15 -31 M21 -5 L25 -28 M31 -5 L34 -21 M40 -5 L42 -11'
+    ),
+    hi: new Path2D('M-30 -6 C-6 -9 26 -8 54 -3'),
+    bars: new Path2D(
+      'M-28 -6 q2 5 0 11 M-16 -8 q2.5 7 0 15 M-4 -9 q3 8 0 17 M8 -9 q3 8 0 17 M20 -8 q2.5 7 0 15 M32 -6 q2 5 0 11'
+    ),
+    pelv: new Path2D('M18 3 L30 14 L24 3 Z'),
+    sailRim: new Path2D('M-22 -5 C-14 -36 28 -38 46 -5'),
+  };
+  return _sfPaths;
+}
+
+interface SailfishDrawOpts {
+  dark?: number;
+  sail?: number;
+  yaw?: number;
+  xa?: number;
+  phase?: number;
+  stomachFill?: number;
+  heartPhase?: number;
+  motionBlur?: number;
+}
+
+function drawSailfishActor(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  L: number,
+  dir: 1 | -1,
+  pitch: number,
+  time: number,
+  opts: SailfishDrawOpts = {}
+): {
+  sail: { x: number; y: number };
+  teeth: { x: number; y: number };
+  heart: { x: number; y: number };
+  gills: { x: number; y: number };
+  stomach: { x: number; y: number };
+  tip: { x: number; y: number };
+} {
+  const sf = getSailfishPaths();
+  const k = L / 166;
+  const px = 1 / k;
+  const dark = Math.max(0, Math.min(1, opts.dark ?? 0));
+  const sail = Math.max(0, Math.min(1, opts.sail ?? 1));
+  const yaw = opts.yaw ?? 0;
+  const xa = Math.max(0, Math.min(1, opts.xa ?? 0));
+  const ph = opts.phase ?? 0;
+  const stomachFill = Math.max(0, Math.min(1, opts.stomachFill ?? 0));
+  const heartPhase = opts.heartPhase ?? time * 7;
+  const motionBlur = opts.motionBlur ?? 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(pitch);
+  ctx.scale(dir * k, k);
+  ctx.lineCap = 'round';
+
+  const baseAlpha = ctx.globalAlpha;
+  const skinAlpha = baseAlpha * (1 - 0.74 * xa);
+  ctx.globalAlpha = skinAlpha;
+
+  // Far pectoral (behind, darker — Tier A/B near/far cue)
+  ctx.fillStyle = dark > 0.5 ? '#020617' : '#0b1220';
+  ctx.fill(sf.farPec);
+
+  // Tail beat driven by state.time
+  ctx.save();
+  ctx.translate(-50, 0);
+  ctx.rotate(Math.sin(time * 5.2 + ph) * 0.12);
+  ctx.translate(50, 0);
+  ctx.fillStyle = dark > 0.5 ? '#020617' : '#0b1220';
+  ctx.fill(sf.tail);
+  ctx.restore();
+
+  // Backlit translucent dorsal sail (Layer 1 natural)
+  ctx.save();
+  ctx.translate(0, -5);
+  ctx.scale(1, 0.25 + 0.75 * sail);
+  ctx.translate(0, 5);
+  const sg = ctx.createLinearGradient(0, -5, 0, -36);
+  sg.addColorStop(0, '#0b1220');
+  sg.addColorStop(0.7, '#1e3a8a');
+  sg.addColorStop(1, '#3b5bab');
+  ctx.globalAlpha = skinAlpha * 0.93;
+  ctx.fillStyle = sg;
+  ctx.fill(sf.sail);
+  ctx.globalAlpha = skinAlpha;
+  ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke(sf.rays);
+  ctx.strokeStyle = '#bfdbfe';
+  ctx.lineWidth = 1.2;
+  ctx.stroke(sf.sailRim);
+  ctx.fillStyle = '#020617';
+  for (const [sx, sy] of [[-2, -17], [12, -21], [26, -17]] as const) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Countershaded body gradient (blends smoothly into dark attack flash, C4)
+  const bg = ctx.createLinearGradient(0, -10, 0, 10);
+  if (dark > 0.45) {
+    bg.addColorStop(0, '#020617');
+    bg.addColorStop(0.5, '#111827');
+    bg.addColorStop(0.85, '#334155');
+    bg.addColorStop(1, '#1e293b');
+  } else {
+    bg.addColorStop(0, '#0b1220');
+    bg.addColorStop(0.32, '#1e293b');
+    bg.addColorStop(0.46, '#94a3b8');
+    bg.addColorStop(0.62, '#e2e8f0');
+    bg.addColorStop(0.85, '#f8fafc');
+    bg.addColorStop(1, '#94a3b8');
+  }
+  ctx.fillStyle = bg;
+  ctx.fill(sf.body);
+
+  // Sun highlight & wrapping flank bars
+  ctx.strokeStyle = dark > 0.45 ? 'rgba(147, 197, 253, 0.45)' : 'rgba(255, 255, 255, 0.4)';
+  ctx.lineWidth = 1.3;
+  ctx.stroke(sf.hi);
+  ctx.strokeStyle = '#60a5fa';
+  ctx.lineWidth = dark > 0.45 ? 1.6 : 1.3;
+  ctx.setLineDash(dark > 0.45 ? [] : [1.6, 1.6]);
+  ctx.stroke(sf.bars);
+  ctx.setLineDash([]);
+
+  // C4 attack orange spots
+  if (dark > 0.2) {
+    ctx.globalAlpha = skinAlpha * dark;
+    ctx.fillStyle = '#fb923c';
+    for (const [ox, oy] of [[-22, 2], [-10, -1], [2, 2], [14, -1]] as const) {
+      ctx.beginPath();
+      ctx.arc(ox, oy, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = skinAlpha;
+  }
+
+  // Near pelvic fin
+  ctx.fillStyle = dark > 0.45 ? '#334155' : '#cbd5e1';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 0.5;
+  ctx.fill(sf.pelv);
+  ctx.stroke(sf.pelv);
+
+  // Bill (sideways slash foreshortens horizontally and traces flattened ellipse vertically)
+  const bl = 40 * Math.cos(yaw);
+  const by = 7 * Math.sin(yaw);
+  if (motionBlur > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = skinAlpha * motionBlur * 0.45;
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(62, 0);
+    ctx.lineTo(62 + bl, by - 4);
+    ctx.moveTo(62, 0);
+    ctx.lineTo(62 + bl, by + 4);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.strokeStyle = dark > 0.45 ? '#020617' : '#0b1220';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  ctx.moveTo(62, 0);
+  ctx.lineTo(62 + bl, by);
+  ctx.stroke();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(64, -0.6);
+  ctx.lineTo(60 + bl, by - 0.6);
+  ctx.stroke();
+
+  // Eye + specular dot
+  ctx.fillStyle = dark > 0.45 ? '#fde047' : '#020617';
+  ctx.beginPath();
+  ctx.arc(54, -2, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(54.8, -2.8, 0.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 5-Layer Radiographic X-Ray (x-ray-spec.md)
+  if (xa > 0.02) {
+    ctx.globalAlpha = baseAlpha * xa;
+    // Layer 1: Glass hull + cyan rim
+    ctx.fillStyle = 'rgba(92, 132, 172, 0.26)';
+    ctx.fill(sf.body);
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = 2 * px;
+    ctx.stroke(sf.body);
+
+    ctx.save();
+    ctx.translate(0, -5);
+    ctx.scale(1, 0.25 + 0.75 * sail);
+    ctx.translate(0, 5);
+    ctx.fillStyle = 'rgba(66, 114, 158, 0.40)';
+    ctx.fill(sf.sail);
+    ctx.stroke(sf.sailRim);
+    // Layer 3: Sail fin rays
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
+    ctx.lineWidth = 1.2 * px;
+    ctx.stroke(sf.rays);
+    ctx.restore();
+
+    // Layer 4: Sail erector-muscle & dorsal red-muscle bands
+    ctx.strokeStyle = 'rgba(159, 18, 57, 0.75)';
+    ctx.lineWidth = 2.4 * px;
+    ctx.beginPath();
+    ctx.moveTo(-20, -6);
+    ctx.lineTo(44, -6);
+    ctx.stroke();
+    ctx.lineWidth = 2.0 * px;
+    ctx.beginPath();
+    ctx.moveTo(-36, -3);
+    ctx.lineTo(28, -4);
+    ctx.stroke();
+
+    // Layer 3: Segmented spine, 7 ribs, skull, pelvic rays, rostrum + one-side-worn micro-teeth
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.60)';
+    ctx.lineWidth = 1.9 * px;
+    ctx.setLineDash([3 * px, 1.5 * px]);
+    ctx.beginPath();
+    ctx.moveTo(50, -1);
+    ctx.quadraticCurveTo(0, -3, -52, Math.sin(time * 5.2 + ph) * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.lineWidth = 1.4 * px;
+    for (let i = 0; i < 7; i++) {
+      const rx = 34 - i * 7;
+      ctx.beginPath();
+      ctx.moveTo(rx, -2);
+      ctx.quadraticCurveTo(rx - 3, 3, rx - 2, 7);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(53, -1, 7, 5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.50)';
+    ctx.stroke(sf.pelv);
+
+    // Rostrum (brighter bone) + micro-teeth (full on right/top, worn shorter on left/bottom for lefty hero)
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.82)';
+    ctx.lineWidth = 1.6 * px;
+    ctx.beginPath();
+    ctx.moveTo(60, 0);
+    ctx.lineTo(62 + bl, by);
+    ctx.stroke();
+    for (let q = 4; q < bl - 2; q += 3.2) {
+      const bx = 62 + q;
+      const byy = (by * q) / Math.max(1, bl);
+      ctx.beginPath();
+      ctx.moveTo(bx, byy - 0.6);
+      ctx.lineTo(bx + 0.6, byy - 2.2);
+      ctx.moveTo(bx, byy + 0.6);
+      ctx.lineTo(bx + 0.3, byy + 1.0);
+      ctx.stroke();
+    }
+
+    // Layer 4: Gills (warm coral #fb7185), aorta, iconic beating heart, brain, stomach
+    ctx.strokeStyle = '#fb7185';
+    ctx.lineWidth = 1.3 * px;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(46 - i * 1.8, 2, 4.5, 1.1, 2.7);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.82)';
+    ctx.lineWidth = 1.8 * px;
+    ctx.beginPath();
+    ctx.moveTo(38, 4);
+    ctx.quadraticCurveTo(30, -2, -40, -2);
+    ctx.stroke();
+
+    const beat = 0.5 + 0.5 * Math.sin(heartPhase);
+    ctx.fillStyle = `rgba(255, 59, 92, ${0.35 + beat * 0.3})`;
+    ctx.beginPath();
+    ctx.arc(38, 4, 4 + beat, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ff3b5c';
+    ctx.beginPath();
+    ctx.moveTo(38, 6.5);
+    ctx.bezierCurveTo(34, 3, 35.5, 0.8, 38, 2.6);
+    ctx.bezierCurveTo(40.5, 0.8, 42, 3, 38, 6.5);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 130, 160, 0.85)';
+    ctx.beginPath();
+    ctx.arc(54, -4, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.2 * px;
+    ctx.beginPath();
+    ctx.ellipse(18, 3, 7, 3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (stomachFill > 0.04) {
+      ctx.fillStyle = `rgba(74, 222, 128, ${0.35 * stomachFill})`;
+      ctx.beginPath();
+      ctx.ellipse(18, 3, 6.5 * stomachFill, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+
+  const cos = Math.cos(pitch);
+  const sin = Math.sin(pitch);
+  const toScreen = (u: number, v: number) => ({
+    x: x + dir * (u * cos - v * sin) * k,
+    y: y + (dir * u * sin + v * cos) * k,
+  });
+
+  return {
+    sail: toScreen(10, -5 - 26 * (0.25 + 0.75 * sail)),
+    teeth: toScreen(62 + bl * 0.6, by * 0.6),
+    heart: toScreen(38, 4),
+    gills: toScreen(45, 2),
+    stomach: toScreen(18, 3),
+    tip: toScreen(62 + bl, by),
+  };
+}
+
+function drawSailfishSardineBall(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  count: number,
+  time: number,
+  opts: { calm?: boolean; woundFrac?: number; haze?: number } = {}
+): void {
+  const sprite = getSailfishSardineSprite();
+  const haze = opts.haze ?? 1;
+  const speed = opts.calm ? 0.12 : 0.45;
+  const woundStep = opts.woundFrac && opts.woundFrac > 0 ? Math.max(2, Math.round(1 / opts.woundFrac)) : 0;
+
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.399 + time * speed;
+    const rr = r * Math.sqrt((i + 0.5) / count);
+    const sx = cx + Math.cos(a) * rr;
+    const sy = cy + Math.sin(a) * rr * 0.72;
+    const back = i % 2 === 0;
+    ctx.globalAlpha = (back ? 0.45 : 1) * haze;
+    const s = back ? r * 0.18 : r * 0.26;
+    const dir = Math.sin(a) > 0 ? 1 : -1;
+    if (sprite) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(dir, 1);
+      ctx.drawImage(sprite, -s * 0.5, -s * 0.22, s, s * 0.44);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = back ? '#64748b' : '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, s * 0.45, s * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (!back && woundStep > 0 && i % woundStep === 1) {
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, s * 0.14, s * 0.06, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawSailfishTopViewInset(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: SailfishInvisibleSwordState,
+  w: number,
+  h: number
+): void {
+  if (ep.topViewAlpha <= 0.04) return;
+  const rect = sailfishTopViewRect(w, h);
+  const slash = evaluateSailfishSlash(ep.strikeU);
+  const px = rect.x + rect.w * 0.36;
+  const py = rect.y + rect.h * 0.5;
+  const bl = rect.w * 0.3;
+  const a = slash.topViewAngleRad * 0.62;
+
+  ctx.save();
+  ctx.globalAlpha *= ep.topViewAlpha;
+  const panelGrad = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+  panelGrad.addColorStop(0, '#136075');
+  panelGrad.addColorStop(1, '#092f42');
+  ctx.fillStyle = panelGrad;
+  ctx.strokeStyle = 'rgba(138, 232, 255, 0.62)';
+  ctx.lineWidth = 1.4;
+  rctx.roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.save();
+  ctx.beginPath();
+  rctx.roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 14);
+  ctx.clip();
+
+  // Subtle inner rim highlight
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+  ctx.lineWidth = 1;
+  rctx.roundRect(ctx, rect.x + 1.5, rect.y + 1.5, rect.w - 3, rect.h - 3, 12.5);
+  ctx.stroke();
+
+  // Sardines from above (two hit sardines turn pink #fb7185 on slash contact)
+  const cx = px + bl * 0.95;
+  const cy = py;
+  for (let i = 0; i < 26; i++) {
+    const q = i * 2.399;
+    const rr = rect.h * 0.3 * Math.sqrt((i + 0.5) / 26);
+    const sx = cx + Math.cos(q) * rr;
+    const sy = cy + Math.sin(q) * rr;
+    const hit1 = i === 3 && slash.contact1;
+    const hit2 = i === 14 && slash.contact2;
+    ctx.fillStyle = hit1 || hit2 ? '#fb7185' : '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 3.4, 1.2, q, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Sweep arc + 6 motion ghosts
+  ctx.strokeStyle = 'rgba(254, 249, 195, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.arc(px, py, bl, -0.72, 0.72);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  for (let g = 6; g >= 1; g--) {
+    ctx.strokeStyle = `rgba(248, 250, 252, ${0.09 * (7 - g)})`;
+    ctx.lineWidth = 2;
+    const ga = a - g * 0.07;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px + Math.cos(ga) * bl, py + Math.sin(ga) * bl);
+    ctx.stroke();
+  }
+
+  // Dorsal sailfish body + folded sail edge-on + tail + pectorals + sweeping bill
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.ellipse(px - rect.w * 0.17, py, rect.w * 0.18, rect.h * 0.055, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(px - rect.w * 0.3, py);
+  ctx.lineTo(px - rect.w * 0.04, py);
+  ctx.stroke();
+  ctx.fillStyle = '#0b1220';
+  ctx.beginPath();
+  ctx.moveTo(px - rect.w * 0.33, py);
+  ctx.lineTo(px - rect.w * 0.4, py - rect.h * 0.1);
+  ctx.lineTo(px - rect.w * 0.37, py);
+  ctx.lineTo(px - rect.w * 0.4, py + rect.h * 0.1);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(px - rect.w * 0.08, py - rect.h * 0.03);
+  ctx.lineTo(px - rect.w * 0.13, py - rect.h * 0.12);
+  ctx.lineTo(px - rect.w * 0.1, py - rect.h * 0.03);
+  ctx.moveTo(px - rect.w * 0.08, py + rect.h * 0.03);
+  ctx.lineTo(px - rect.w * 0.13, py + rect.h * 0.12);
+  ctx.lineTo(px - rect.w * 0.1, py + rect.h * 0.03);
+  ctx.fill();
+
+  ctx.strokeStyle = '#020617';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(px + Math.cos(a) * bl, py + Math.sin(a) * bl);
+  ctx.stroke();
+
+  // Polished header pill inside Top-View Inset
+  const hdrLabel = w < 700 ? 'TOP VIEW' : 'TOP VIEW • ±40° SLASH';
+  ctx.font = '800 9.5px Nunito, Outfit, sans-serif';
+  const hdrW = ctx.measureText(hdrLabel).width + 14;
+  ctx.fillStyle = 'rgba(4, 12, 28, 0.78)';
+  ctx.strokeStyle = 'rgba(92, 225, 255, 0.55)';
+  ctx.lineWidth = 1;
+  rctx.roundRect(ctx, rect.x + 8, rect.y + 8, hdrW, 18, 9);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#8ae8ff';
+  ctx.textAlign = 'left';
+  ctx.fillText(hdrLabel, rect.x + 15, rect.y + 20);
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawSailfishHuntCard(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: SailfishInvisibleSwordState,
+  w: number,
+  h: number
+): void {
+  const rect = sailfishHuntCardRect(w, h);
+  const { x, y, w: cw, h: ch } = rect;
+  const compact = w < 700;
+
+  ctx.save();
+  const cardGrad = ctx.createLinearGradient(x, y, x, y + ch);
+  cardGrad.addColorStop(0, 'rgba(7, 20, 42, 0.88)');
+  cardGrad.addColorStop(1, 'rgba(4, 12, 28, 0.84)');
+  ctx.fillStyle = cardGrad;
+  ctx.strokeStyle = 'rgba(138, 232, 255, 0.36)';
+  ctx.lineWidth = 1.2;
+  rctx.roundRect(ctx, x, y, cw, ch, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Accent header strip
+  const accent =
+    ep.chapter === 0 ? '#5ce1ff' : ep.chapter === 1 ? '#fde047' : ep.chapter === 2 ? '#fb7185' : '#4ade80';
+  ctx.fillStyle = accent;
+  rctx.roundRect(ctx, x + 10, y + 8, cw - 20, 2.5, 1.25);
+  ctx.fill();
+
+  const pad = compact ? 8 : 11;
+  const header =
+    ep.chapter === 0 ? 'PACK HUNT' : ep.chapter === 1 ? 'STEALTH BILL' : ep.chapter === 2 ? 'BILL TIP' : 'TEAM HUNT';
+  const primary =
+    ep.chapter === 0
+      ? '6 Hunters'
+      : ep.chapter === 1
+        ? '0 Flinch'
+        : ep.chapter === 2
+          ? '~6 m/s'
+          : `${ep.attacksCount} Attacks`;
+  const secondary =
+    ep.chapter === 0
+      ? '0–5 m Surface'
+      : ep.chapter === 1
+        ? 'Inside School'
+        : ep.chapter === 2
+          ? '~13 g (peak)'
+          : `${ep.catchesCount} Catch (~1/4)`;
+  const badgeText =
+    ep.chapter === 0
+      ? 'SAILS UP'
+      : ep.chapter === 1
+        ? 'NO PANIC'
+        : ep.chapter === 2
+          ? '±40° SLASH'
+          : ep.mythBadgeAlpha > 0.4
+            ? 'MYTH: 110'
+            : 'TURN-TAKING';
+
+  ctx.fillStyle = '#8ae8ff';
+  ctx.font = compact ? '800 9px Outfit, sans-serif' : '800 10px Outfit, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(header, x + pad, y + 24);
+
+  ctx.fillStyle = '#f8fbff';
+  ctx.font = compact ? '800 12px Nunito, sans-serif' : '800 14px Nunito, sans-serif';
+  ctx.fillText(primary, x + pad, y + (compact ? 42 : 46));
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = compact ? '700 10px Nunito, sans-serif' : '700 11px Nunito, sans-serif';
+  ctx.fillText(secondary, x + pad, y + (compact ? 57 : 64));
+
+  // Status pill badge
+  const pillY = y + (compact ? 66 : 74);
+  const pillH = compact ? 18 : 21;
+  ctx.fillStyle = `${accent}26`;
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1;
+  rctx.roundRect(ctx, x + pad, pillY, cw - pad * 2, pillH, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f8fbff';
+  ctx.font = compact ? '800 8.5px Nunito, sans-serif' : '800 9.5px Nunito, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(badgeText, x + cw / 2, pillY + (compact ? 12 : 14));
+
+  // Bottom visual indicator (pack dots / stealth bar / acceleration bar / 1-in-4 catch dots)
+  const meterY = y + (compact ? 94 : 112);
+  if (ep.chapter === 0) {
+    const count = 6;
+    const gap = (cw - pad * 2) / count;
+    for (let i = 0; i < count; i++) {
+      ctx.fillStyle = i === 0 ? '#fde047' : '#5ce1ff';
+      ctx.beginPath();
+      ctx.arc(x + pad + gap * (i + 0.5), meterY + 4, compact ? 3 : 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (ep.chapter === 3) {
+    const slots = 4;
+    const gap = (cw - pad * 2) / slots;
+    for (let i = 0; i < slots; i++) {
+      const done = i < ep.attacksCount;
+      const caught = i === 3 && ep.catchesCount >= 1;
+      ctx.fillStyle = caught ? '#4ade80' : done ? '#fb7185' : 'rgba(148, 163, 184, 0.28)';
+      ctx.beginPath();
+      ctx.arc(x + pad + gap * (i + 0.5), meterY + 4, compact ? 3.5 : 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    const fillFrac = ep.chapter === 1 ? 0.12 : 0.92;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    rctx.roundRect(ctx, x + pad, meterY, cw - pad * 2, 7, 3.5);
+    ctx.fill();
+    ctx.fillStyle = accent;
+    rctx.roundRect(ctx, x + pad, meterY, (cw - pad * 2) * fillFrac, 7, 3.5);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Renders Episode 20: Sailfish — "The Invisible Sword"
+ * (Mexican Caribbean sunlit surface stage, 6-hunter pack, cached Tier B sardine ball,
+ * 4-beat forensic slash replay + Top-View Inset, Lefties & Righties, 5-layer X-Ray).
+ */
+export function drawSailfishInvisibleSwordEpisode(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: SailfishInvisibleSwordState,
+  w: number,
+  h: number,
+  time: number,
+  xrayAlpha: number,
+  hoveredFeature: string | null
+): void {
+  const sY = Math.max(58, h * 0.12);
+  const wv = (x: number) =>
+    sY + Math.sin(x * 0.011 + time * 1.35) * 6 + Math.sin(x * 0.024 - time * 0.95) * 3 + Math.cos(x * 0.006 + time * 0.55) * 2.2;
+  const bw = (x: number) =>
+    sY - 4 + Math.sin(x * 0.009 - time * 0.85 + 1.4) * 4.8 + Math.cos(x * 0.02 + time * 0.65) * 2.2;
+
+  // Approved v6 sky & waterline reflection band
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, sY + 18);
+  skyGrad.addColorStop(0, '#4986b0');
+  skyGrad.addColorStop(0.42, '#82c1de');
+  skyGrad.addColorStop(0.78, '#cfeaf4');
+  skyGrad.addColorStop(1, '#efeede');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, w, sY + 28);
+
+  const traceWave = (fn: (x: number) => number) => {
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w + 24; x += 24) ctx.lineTo(x, fn(x));
+    ctx.lineTo(w, h);
+    ctx.closePath();
+  };
+  ctx.fillStyle = 'rgba(14, 120, 142, 0.56)';
+  traceWave(bw);
+  ctx.fill();
+
+  ctx.save();
+  traceWave(wv);
+  ctx.clip();
+  const waterGrad = ctx.createLinearGradient(0, sY - 10, 0, h);
+  waterGrad.addColorStop(0, '#38a3b6');
+  waterGrad.addColorStop(0.06, '#2695a8');
+  waterGrad.addColorStop(0.14, '#1c8ca0');
+  waterGrad.addColorStop(0.45, '#1a7d93');
+  waterGrad.addColorStop(0.75, '#16697e');
+  waterGrad.addColorStop(1, '#14556b');
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, sY - 20, w, h);
+
+  // Snell waterline reflection band
+  ctx.fillStyle = 'rgba(178, 244, 252, 0.20)';
+  ctx.beginPath();
+  for (let x = 0; x <= w + 24; x += 24) ctx.lineTo(x, wv(x));
+  for (let x = w + 24; x >= 0; x -= 24) ctx.lineTo(x, wv(x) + 17 + Math.sin(x * 0.018 - time * 1.6) * 5);
+  ctx.fill();
+
+  // Production sun shafts (driven by state.time)
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 9; i++) {
+    const bx = w * (0.04 + i * 0.115) + Math.sin(time * 0.55 + i * 1.6) * 22;
+    const top = wv(bx);
+    const b = 42 + (i % 3) * 26;
+    const k = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 0.42 + i * 1.9));
+    const warm = i % 3 === 1;
+    const g = ctx.createLinearGradient(bx, top, bx - 68, h * 0.88);
+    g.addColorStop(0, warm ? `rgba(254, 243, 199, ${0.22 * k})` : `rgba(154, 242, 244, ${0.24 * k})`);
+    g.addColorStop(0.55, warm ? `rgba(253, 224, 71, ${0.06 * k})` : `rgba(56, 210, 220, ${0.08 * k})`);
+    g.addColorStop(1, 'rgba(56, 210, 220, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(bx - b * 0.42, top);
+    ctx.lineTo(bx + b * 0.58, top);
+    ctx.lineTo(bx + b * 1.25 - 74, h * 0.88);
+    ctx.lineTo(bx - b * 0.9 - 74, h * 0.88);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Surface meniscus
+  ctx.strokeStyle = 'rgba(240, 253, 255, 0.78)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= w + 24; x += 24) ctx.lineTo(x, wv(x));
+  ctx.stroke();
+
+  // Tier C Frigatebirds circling above (never dive or float, C16)
+  ctx.save();
+  ctx.globalAlpha = 0.7;
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    const fx = w * (0.3 + i * 0.2) + Math.sin(time * 0.3 + i * 2) * w * 0.06;
+    const fy = sY - 14 - i * 5 + Math.sin(time * 0.8 + i) * 3;
+    const fs = 7 - i;
+    ctx.beginPath();
+    ctx.moveTo(fx - 2 * fs, fy);
+    ctx.quadraticCurveTo(fx - fs, fy - fs, fx, fy);
+    ctx.quadraticCurveTo(fx + fs, fy - fs, fx + 2 * fs, fy);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const layout = computeSailfishActorScreenCoords(ep, w, h);
+  const L = layout.L;
+  const ballR = layout.ballR;
+
+  // Ch 1: Tier C hazed parent school + 5 pack hunters
+  if (ep.chapter === 0) {
+    drawSailfishSardineBall(ctx, layout.ballX + ballR * 3.2, layout.ballY + ballR * 3.4, ballR * 1.45, 28, time * 0.7, { haze: 0.35 });
+    const packList = [
+      { x: layout.ballX - ballR * 4.4, y: layout.ballY + ballR * 1.6, l: L * 0.45, dir: 1 as const, haze: 0.5, p: 0, ph: 1 },
+      { x: layout.ballX + ballR * 4.2, y: layout.ballY + ballR * 1.8, l: L * 0.45, dir: -1 as const, haze: 0.5, p: 0, ph: 2 },
+      { x: layout.ballX - ballR * 1.5, y: layout.ballY + ballR * 2.3, l: L * 0.62, dir: 1 as const, p: -0.28, haze: 0.75, ph: 3 },
+      { x: layout.ballX + ballR * 1.9, y: layout.ballY + ballR * 2.4, l: L * 0.62, dir: -1 as const, p: 0.28, haze: 0.75, ph: 4 },
+      { x: layout.packX, y: layout.packY, l: L * 0.85, dir: -1 as const, p: 0, haze: 0.9, ph: 5 },
+    ];
+    for (const f of packList) {
+      ctx.save();
+      ctx.globalAlpha = f.haze;
+      drawSailfishActor(ctx, f.x, f.y, f.l, f.dir, f.p, time, { sail: ep.sailRaise, phase: f.ph });
+      ctx.restore();
+    }
+  } else if (ep.chapter === 1) {
+    // Distant hazed partner
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    drawSailfishActor(ctx, w * 0.66, h * 0.38, L * 0.28, -1, 0, time, { sail: 1, phase: 2 });
+    ctx.restore();
+  }
+
+  // Herded Tier B sardine ball
+  const ballCount = ep.chapter === 0 ? 44 : ep.chapter === 1 ? 66 : ep.chapter === 2 ? 56 : 26;
+  const woundFrac = ep.chapter === 2 ? (ep.strikeU > 0.36 ? 0.15 : 0) : ep.chapter === 3 ? 0.3 : 0;
+  drawSailfishSardineBall(ctx, layout.ballX, layout.ballY, ballR, ballCount, time, {
+    calm: ep.chapter === 1,
+    woundFrac,
+  });
+
+  // Ch 4 pack rotation & wounded straggler
+  if (ep.chapter === 3) {
+    // Wounded straggler
+    const sprite = getSailfishSardineSprite();
+    if (sprite) {
+      ctx.drawImage(sprite, layout.stragglerX - ballR * 0.16, layout.stragglerY - ballR * 0.08, ballR * 0.32, ballR * 0.15);
+    }
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.arc(layout.stragglerX, layout.stragglerY, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    const ch4Hunters = [
+      { x: layout.ballX + ballR * 5.0, y: layout.ballY - ballR * 0.4, dir: -1 as const, side: 'R' as const, p: 0, idx: 1 },
+      { x: layout.ballX - ballR * 3.0, y: layout.ballY + ballR * 4.0, dir: 1 as const, side: 'R' as const, p: -0.22, idx: 2 },
+      { x: layout.ballX + ballR * 3.4, y: layout.ballY + ballR * 4.2, dir: -1 as const, side: 'L' as const, p: 0.22, idx: 3 },
+    ];
+    for (const f of ch4Hunters) {
+      const act = ep.activeAttackerIndex === f.idx;
+      const hx = f.x + (act ? f.dir * ballR * 1.1 : 0);
+      drawSailfishActor(ctx, hx, f.y, L * (f.p ? 0.78 : 0.95), f.dir, f.p, time, {
+        dark: act ? 0.9 : 0,
+        sail: 1,
+        phase: f.idx,
+      });
+      if (act && ep.attackerBadgeAlpha > 0.04) {
+        ctx.save();
+        ctx.globalAlpha = ep.attackerBadgeAlpha;
+        drawCuttlefishKineticBadge(
+          ctx,
+          rctx,
+          hx,
+          f.y - L * 0.28,
+          f.side === 'L' ? 'LEFTY' : 'RIGHTY',
+          f.side === 'L' ? '#fde047' : '#5ce1ff',
+          w,
+          h
+        );
+        ctx.restore();
+      }
+    }
+  }
+
+  // Tier A Hero Sailfish (Lefty)
+  const heroMotionBlur = ep.ch3Beat === 'real_speed' && ep.strikeU > 0.05 && ep.strikeU < 0.95 ? 1 : 0;
+  const heroOrgans = drawSailfishActor(ctx, layout.heroX, layout.heroY, L, 1, ep.heroPitchRad, time, {
+    dark: ep.darkFlash,
+    sail: ep.sailRaise,
+    yaw: ep.billYawRad,
+    xa: xrayAlpha,
+    stomachFill: ep.stomachFill,
+    heartPhase: ep.heartPhase,
+    motionBlur: heroMotionBlur,
+  });
+
+  if (ep.chapter === 3 && ep.activeAttackerIndex === 0 && ep.attackerBadgeAlpha > 0.04) {
+    ctx.save();
+    ctx.globalAlpha = ep.attackerBadgeAlpha;
+    drawCuttlefishKineticBadge(ctx, rctx, layout.heroX, layout.heroY - L * 0.28, 'LEFTY', '#fde047', w, h);
+    ctx.restore();
+  }
+
+  // Ch 3 slash arc, scale spray, slow-mo vignette, and rewind flash
+  if (ep.chapter === 2) {
+    if (ep.ch3Beat === 'slow_mo' || ep.ch3Beat === 'real_speed') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      const k = L / 166;
+      ctx.beginPath();
+      ctx.ellipse(layout.heroX + 62 * k, layout.heroY, 40 * k, 7 * k, 0, -1.2, 1.2);
+      ctx.stroke();
+      ctx.restore();
+
+      const slash = evaluateSailfishSlash(ep.strikeU);
+      if (slash.scaleSprayAmp > 0.04) {
+        ctx.save();
+        for (let i = 0; i < 14; i++) {
+          const a = i * 1.7 + time * 0.3;
+          const d = ((time * 18 + i * 9) % 40) * slash.scaleSprayAmp;
+          ctx.fillStyle = i % 3 ? '#f8fafc' : '#fde047';
+          ctx.globalAlpha = (1 - d / 40) * slash.scaleSprayAmp;
+          ctx.beginPath();
+          ctx.arc(heroOrgans.tip.x + Math.cos(a) * d, heroOrgans.tip.y + Math.sin(a) * d * 0.6, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    if (ep.slowMoBlend > 0.02) {
+      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+      vg.addColorStop(0, 'rgba(2, 6, 23, 0)');
+      vg.addColorStop(1, `rgba(2, 6, 23, ${0.48 * ep.slowMoBlend})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (ep.rewindFlash > 0.02) {
+      ctx.fillStyle = `rgba(56, 232, 255, ${0.18 * ep.rewindFlash})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
+  // Hover highlights for the 4 clickable targets
+  const drawHoverRing = (hx: number, hy: number, rad: number, color: string) => {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(hx, hy, rad, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  };
+  if (hoveredFeature === 'sailfish_sail') drawHoverRing(layout.sailX, layout.sailY, Math.max(24, L * 0.16), '#60a5fa');
+  if (hoveredFeature === 'sailfish_bill') drawHoverRing(layout.billTipX, layout.billTipY, Math.max(22, L * 0.12), '#fde047');
+  if (hoveredFeature === 'sailfish_pack') drawHoverRing(layout.packX, layout.packY, Math.max(28, L * 0.18), '#5ce1ff');
+  if (hoveredFeature === 'sailfish_sardines') drawHoverRing(layout.ballX, layout.ballY, Math.max(26, ballR * 1.05), '#f8fafc');
+
+  // Tier 2 Environmental Callouts (HUD-safe margin leaders)
+  if (ep.chapter === 0) {
+    drawDottedCalloutLeader(ctx, Math.max(96, layout.ballX - ballR * 2.1), Math.max(120, layout.ballY - ballR * 1.4), layout.ballX, layout.ballY, '#5ce1ff99', '#5ce1ff');
+  } else if (ep.chapter === 1) {
+    drawDottedCalloutLeader(ctx, heroOrgans.tip.x, Math.max(120, heroOrgans.tip.y - ballR - 22), heroOrgans.tip.x, heroOrgans.tip.y, '#fde04799', '#fde047');
+    drawCuttlefishKineticBadge(ctx, rctx, heroOrgans.tip.x, heroOrgans.tip.y - ballR - 26, 'NO FLINCH', '#fde047', w, h);
+  } else if (ep.chapter === 3) {
+    drawDottedCalloutLeader(ctx, layout.stragglerX + 54, layout.stragglerY + 26, layout.stragglerX, layout.stragglerY, '#fb718599', '#fb7185');
+  }
+
+  // Tier 3 Replay & Myth-Bust Badges
+  const topBadgeY = w < 700 ? 122 : 106;
+  const centerX = Math.min(w * 0.48, (w - (w >= 700 ? 156 : 112)) * 0.52);
+  if (ep.chapter === 2) {
+    if (ep.ch3Beat === 'real_speed' && ep.strikeU > 0.5) {
+      drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '1.0× REAL SPEED • SLASH', '#fde047', w, h);
+    } else if (ep.ch3Beat === 'rewind') {
+      drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '↺ REWIND', '#38e8ff', w, h);
+    } else if (ep.ch3Beat === 'slow_mo') {
+      drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '↺  SLOW-MO REPLAY', '#5ce1ff', w, h);
+      if (evaluateSailfishSlash(ep.strikeU).hitCount >= 2) {
+        drawCuttlefishKineticBadge(ctx, rctx, heroOrgans.tip.x, Math.max(140, topBadgeY + 34), 'HIT ×2', '#fb7185', w, h);
+      }
+    }
+  } else if (ep.chapter === 3 && ep.mythBadgeAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = ep.mythBadgeAlpha;
+    drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '110 km/h? MYTH', '#fb923c', w, h);
+    ctx.restore();
+  }
+
+  // Tier 4 Hunt Card & Ch 3 Top-View Inset (passed as exclusions to layoutXrayOrganPills)
+  drawSailfishHuntCard(ctx, rctx, ep, w, h);
+  drawSailfishTopViewInset(ctx, rctx, ep, w, h);
+
+  // Layer 5: 5 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
+  if (xrayAlpha > 0.04) {
+    const exclusions: HudRect[] = [sailfishHuntCardRect(w, h)];
+    if (ep.topViewAlpha > 0.05) {
+      exclusions.push(sailfishTopViewRect(w, h));
+    }
+    const stomachText = ep.stomachFill >= 0.5 ? 'Stomach • 1 sardine' : 'Stomach • 0 sardines';
+    drawXrayOrganPills(
+      ctx,
+      rctx,
+      [
+        { organ: heroOrgans.sail, slot: { x: heroOrgans.sail.x - 30, y: heroOrgans.sail.y - 54 }, text: 'Sail • may steady the bill', color: '#e2f4ff' },
+        { organ: heroOrgans.teeth, slot: { x: heroOrgans.teeth.x + 36, y: heroOrgans.teeth.y - 52 }, text: 'Bill teeth • worn on left', color: '#e2f4ff' },
+        { organ: heroOrgans.heart, slot: { x: heroOrgans.heart.x + 28, y: heroOrgans.heart.y + 62 }, text: '♥ Heart', color: '#ff5c7c' },
+        { organ: heroOrgans.gills, slot: { x: heroOrgans.gills.x + 68, y: heroOrgans.gills.y + 38 }, text: 'Gills • warm water', color: '#fb7185' },
+        { organ: heroOrgans.stomach, slot: { x: heroOrgans.stomach.x - 48, y: heroOrgans.stomach.y + 66 }, text: stomachText, color: '#4ade80' },
+      ],
+      w,
+      h,
+      xrayAlpha,
+      { exclusions }
+    );
+  }
 }

@@ -24,7 +24,7 @@ The 9 active candidates below (5 Rare Ocean Episodes and 4 Hero Divers, expandin
 
 ### Tier 1 — Showstoppers (Peak Animated Spectacle & WOW Factor)
 
-#### 1. Episode 20: Sailfish — "The Invisible Sword" *(Mexican Caribbean / Isla Mujeres • Episode; renamed from "Indo-Pacific Sailfish — The 110 km/h Fencing Match", whose speed is a myth)* · `[Exploring]` — [DESIGN.md](episode-20-sailfish/DESIGN.md)
+#### 1. Episode 20: Sailfish — "The Invisible Sword" *(Mexican Caribbean / Isla Mujeres • Episode; renamed from "Indo-Pacific Sailfish — The 110 km/h Fencing Match", whose speed is a myth)* · `[Implemented]` — [DESIGN.md](episode-20-sailfish/DESIGN.md)
 - **WOW & Animation Rationale**: Maximum kinetic drama—iridescent cobalt-and-gold color flashes, flaring dorsal sail, morphing silver sardine baitball, and a natural **4-beat Forensic High-Speed Replay** (`1.0× → ↺ Rewind → ↺ Slow-Mo`) of precision rapier bill slashes.
 - **Phenomenon & Physics**: Flares its iridescent dorsal sail to herd baitballs, then uses its serrated bill like a rapier—tapping and slashing individual sardines faster than the school's escape reflex.
 - **Visual Hook**: Electric cobalt-and-gold color shifts, dramatic sail flare, morphing silver sardine baitball, and crisp high-speed bill-slash trails.

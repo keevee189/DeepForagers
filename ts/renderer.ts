@@ -28,6 +28,7 @@ import {
   AERIAL_TILT_Y_SCALE,
   computeElectricRayActorScreenCoords,
   computeHammerheadActorScreenCoords,
+  computeSailfishActorScreenCoords,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
   iguanaSceneDepthToWorld,
@@ -64,6 +65,7 @@ import {
   drawCuttlefishHypnosisEpisode,
   drawElectricRayBatteryEpisode,
   drawHammerheadBreathHoldEpisode,
+  drawSailfishInvisibleSwordEpisode,
   drawMantaRicochetEpisode,
   drawMantisShrimpStrikeEpisode,
   drawSwordfishBulletTimeEpisode,
@@ -782,6 +784,28 @@ export function hitTestScene(
     if (Math.hypot((cx - layout.sharkX) / (L * 0.52), (cy - layout.sharkY) / (L * 0.22)) <= 1) {
       return { kind: 'episode_feature', featureId: 'hammerhead_hero' };
     }
+  } else if (state.episode?.kind === 'sailfish_invisible_sword') {
+    const ep = state.episode;
+    const layout = computeSailfishActorScreenCoords(ep, viewportWidth, viewportHeight);
+    const L = layout.L;
+    if (Math.hypot(cx - layout.billTipX, cy - layout.billTipY) <= Math.max(26, L * 0.14)) {
+      return { kind: 'episode_feature', featureId: 'sailfish_bill' };
+    }
+    if (Math.hypot(cx - layout.sailX, cy - layout.sailY) <= Math.max(28, L * 0.18)) {
+      return { kind: 'episode_feature', featureId: 'sailfish_sail' };
+    }
+    if (Math.hypot(cx - layout.ballX, cy - layout.ballY) <= Math.max(28, layout.ballR * 1.15)) {
+      return { kind: 'episode_feature', featureId: 'sailfish_sardines' };
+    }
+    if (
+      (ep.chapter === 0 || ep.chapter === 3) &&
+      Math.hypot(cx - layout.packX, cy - layout.packY) <= Math.max(32, L * 0.22)
+    ) {
+      return { kind: 'episode_feature', featureId: 'sailfish_pack' };
+    }
+    if (Math.hypot((cx - layout.heroX) / (L * 0.52), (cy - layout.heroY) / (L * 0.22)) <= 1) {
+      return { kind: 'episode_feature', featureId: 'sailfish_pack' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -1246,6 +1270,27 @@ export class OceanRenderer {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
       drawHammerheadBreathHoldEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        width,
+        height,
+        time,
+        this.xrayAlpha,
+        hoveredFeature
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 22);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated Mexican Caribbean sunlit surface stage for Episode 20 (Sailfish)
+    if (state.episode?.kind === 'sailfish_invisible_sword') {
+      const hoveredFeature =
+        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+      drawSailfishInvisibleSwordEpisode(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -4046,6 +4091,42 @@ export class OceanRenderer {
       ctx.lineTo(cssW * 0.32, cssH * 0.67);
       ctx.closePath();
       ctx.fill();
+    } else if (
+      target.featureId === 'sailfish_sail' ||
+      target.featureId === 'sailfish_bill' ||
+      target.featureId === 'sailfish_pack' ||
+      target.featureId === 'sailfish_sardines'
+    ) {
+      // Sailfish miniature Caribbean surface portrait
+      const bg = ctx.createLinearGradient(0, 0, 0, cssH);
+      bg.addColorStop(0, '#4986b0');
+      bg.addColorStop(0.26, '#38a3b6');
+      bg.addColorStop(1, '#14556b');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Tall backlit sail
+      ctx.fillStyle = '#1e3a8a';
+      ctx.strokeStyle = '#bfdbfe';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.25, cssH * 0.56);
+      ctx.bezierCurveTo(cssW * 0.30, cssH * 0.22, cssW * 0.52, cssH * 0.20, cssW * 0.62, cssH * 0.56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Sleek countershaded body & long needle bill
+      ctx.fillStyle = '#0b1220';
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.44, cssH * 0.60, cssW * 0.24, cssH * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cssW * 0.66, cssH * 0.60);
+      ctx.lineTo(cssW * 0.88, cssH * 0.60);
+      ctx.stroke();
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

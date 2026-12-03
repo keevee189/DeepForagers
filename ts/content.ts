@@ -1590,6 +1590,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Now comes the strangest twist: at two hundred ninety meters on the way back up, falling oxygen forces the shark to open its gills in eleven-degree water. Cold blood rushes inward—chilling its core sharpest on the ascent before sunlit shallows warm it back up.',
     clipPath: 'audio/narration/hammerhead_breath_hold_ch3.wav',
   },
+  sailfish_invisible_sword_ch0: {
+    id: 'sailfish_invisible_sword_ch0',
+    priority: 'major',
+    text: 'Winter, off Mexico’s Yucatán coast, a team of sailfish hunts sardines near the surface. They cut a small group away from the big school. Up go the sails!',
+    clipPath: 'audio/narration/sailfish_invisible_sword_ch0.wav',
+  },
+  sailfish_invisible_sword_ch1: {
+    id: 'sailfish_invisible_sword_ch1',
+    priority: 'major',
+    text: 'The thin bill can slip right into the school, and the sardines don’t seem to notice it. Scientists think the raised sail may help keep the sailfish steady. Divers have seen sailfish flash darker before an attack. Nobody knows why yet.',
+    clipPath: 'audio/narration/sailfish_invisible_sword_ch1.wav',
+  },
+  sailfish_invisible_sword_ch2: {
+    id: 'sailfish_invisible_sword_ch2',
+    priority: 'major',
+    text: 'Slash! Blink and you missed it. Let’s rewind and slow it down. The bill tip whips sideways at about 13 g, one of the fastest accelerations measured in a water animal. Each slash usually wounds at least two sardines.',
+    clipPath: 'audio/narration/sailfish_invisible_sword_ch2.wav',
+  },
+  sailfish_invisible_sword_ch3: {
+    id: 'sailfish_invisible_sword_ch3',
+    priority: 'major',
+    text: 'Sailfish mostly take turns, and many have a favorite side. Only about 1 attack in 4 ends with a catch, but wounded sardines are slower, so scientists think teamwork helps everyone. And 110 kilometers per hour? Probably a fishing-reel myth. Scientists think sailfish top out nearer 30.',
+    clipPath: 'audio/narration/sailfish_invisible_sword_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

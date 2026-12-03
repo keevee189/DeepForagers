@@ -551,7 +551,9 @@ export class HudController {
                                         ? 'Bioelectric Physics'
                                         : ep.kind === 'hammerhead_breath_hold'
                                           ? 'Thermal Thermos'
-                                          : 'Vent Physics';
+                                          : ep.kind === 'sailfish_invisible_sword'
+                                            ? 'Bill Stealth & Pack'
+                                            : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -587,6 +589,8 @@ export class HudController {
                                         ? `${ep.phaseLabel} • ${Math.round(ep.voltageV)} V • ${Math.round(ep.chargePct)}% Chg`
                                         : ep.kind === 'hammerhead_breath_hold'
                                           ? `${ep.phaseLabel} • Core ${ep.coreTempC.toFixed(1)}°C • ${ep.gillOpenAmount < 0.35 ? 'Gills SEALED' : 'Gills OPEN'}`
+                                          : ep.kind === 'sailfish_invisible_sword'
+                                            ? ep.phaseLabel
                             : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);

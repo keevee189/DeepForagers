@@ -146,6 +146,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'manta_ricochet',
   'electric_ray_battery',
   'hammerhead_breath_hold',
+  'sailfish_invisible_sword',
 ]);
 
 /**
@@ -230,7 +231,9 @@ export function buildSystemInstruction(
                                       ? 'Marbled Electric Ray — The 200-Volt Living Battery'
                                       : snapshot.episodeKind === 'hammerhead_breath_hold'
                                         ? 'Scalloped Hammerhead — The Breath-Holding Shark'
-                                        : 'Black Smokers & Yeti Crabs';
+                                        : snapshot.episodeKind === 'sailfish_invisible_sword'
+                                          ? 'Sailfish — The Invisible Sword'
+                                          : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -696,7 +699,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'sailfish_sail') {
+    return [
+      'How might a raised dorsal sail help a sailfish’s bill hit more accurately?',
+      'How tall is a sailfish’s first dorsal fin compared to its body?',
+      'Why do sailfish also flare their pelvic fins before an attack?',
+    ];
+  }
+
+  if (snapshot.entityId === 'sailfish_bill') {
+    return [
+      'Why don’t sardines panic when a sailfish’s thin bill slips inside the school?',
+      'What is the difference between a sailfish tap and a slash?',
+      'Why are the tiny teeth on a sailfish’s bill worn down more on one side?',
+    ];
+  }
+
+  if (snapshot.entityId === 'sailfish_pack') {
+    return [
+      'Why do sailfish take turns attacking a sardine ball instead of rushing all at once?',
+      'How does having both lefty and righty hunters help a sailfish pack?',
+      'Why do divers see sailfish flash darker just before they attack?',
+    ];
+  }
+
+  if (snapshot.entityId === 'sailfish_sardines') {
+    return [
+      'Why do sailfish slashes wound sardines instead of killing them right away?',
+      'How many attacks out of four actually end in a catch for a sailfish?',
+      'What happens to wounded sardines that lag behind the baitball?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'sailfish_invisible_sword') {
+      return [
+        'Is the 110 km/h sailfish speed real?',
+        'Why don’t sardines see the sailfish’s bill?',
+        'Why do sailfish take turns hunting?',
+      ];
+    }
     if (snapshot.episodeKind === 'hammerhead_breath_hold') {
       return [
         'Why would a shark hold its breath underwater instead of breathing through its gills?',

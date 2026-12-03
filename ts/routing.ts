@@ -71,6 +71,7 @@ const VALID_EPISODES: Readonly<Record<RareEpisodeId, true>> = {
   manta_ricochet: true,
   electric_ray_battery: true,
   hammerhead_breath_hold: true,
+  sailfish_invisible_sword: true,
 };
 
 const VALID_ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, true>> = {

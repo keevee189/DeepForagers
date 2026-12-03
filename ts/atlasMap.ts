@@ -240,7 +240,7 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     id: 'gulf_florida',
     title: 'Gulf of Mexico & Florida Straits',
     shortLabel: 'Gulf & Florida',
-    subtitle: 'Seafloor brine lakes & the Gulf Stream twilight zone',
+    subtitle: 'Brine lakes, the Gulf Stream twilight zone & Caribbean sailfish',
     centerLat: 26.6,
     centerLon: -85.5,
     zoomLat: 26.6,

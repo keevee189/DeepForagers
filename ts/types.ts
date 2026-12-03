@@ -90,6 +90,10 @@ export type NarrationCueId =
   | 'hammerhead_breath_hold_ch1'
   | 'hammerhead_breath_hold_ch2'
   | 'hammerhead_breath_hold_ch3'
+  | 'sailfish_invisible_sword_ch0'
+  | 'sailfish_invisible_sword_ch1'
+  | 'sailfish_invisible_sword_ch2'
+  | 'sailfish_invisible_sword_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -188,7 +192,11 @@ export type EpisodeFeatureId =
   | 'hammerhead_hero'
   | 'hammerhead_cephalofoil'
   | 'hammerhead_gills'
-  | 'hammerhead_squid';
+  | 'hammerhead_squid'
+  | 'sailfish_sail'
+  | 'sailfish_bill'
+  | 'sailfish_pack'
+  | 'sailfish_sardines';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -214,7 +222,8 @@ export type RareEpisodeId =
   | 'mantis_shrimp_strike'
   | 'manta_ricochet'
   | 'electric_ray_battery'
-  | 'hammerhead_breath_hold';
+  | 'hammerhead_breath_hold'
+  | 'sailfish_invisible_sword';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1636,6 +1645,66 @@ export interface HammerheadBreathHoldState {
   phaseLabel: string;
 }
 
+export type SailfishCh3Beat = 'none' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_settle';
+
+export interface SailfishInvisibleSwordState {
+  kind: 'sailfish_invisible_sword';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Depth (m; 0.8..3.8 m) and hydrostatic pressure (atm). */
+  depthM: number;
+  pressureAtm: number;
+  /** Caribbean winter surface water temp (°C; 25.5°C). */
+  localTempC: number;
+  /** Hero sailfish normalized stage position (0..1) and pitch (rad). */
+  heroX: number;
+  heroY: number;
+  heroPitchRad: number;
+  /** Hero sailfish scale multiplier (smoothly zooms in for Ch 2–3, back out for Ch 4). */
+  heroZoom: number;
+  /** 0..1 sail & pelvic fin flare. */
+  sailRaise: number;
+  /** 0..1 flank darkening + orange spots (C4). */
+  darkFlash: number;
+  /** Bill slash yaw angle (rad; -0.698..+0.698 = ±40°). */
+  billYawRad: number;
+  /** Active Ch 3 forensic beat (1.0x real speed -> rewind -> 70x slow-mo -> live settle). */
+  ch3Beat: SailfishCh3Beat;
+  /** Parametric slash progress (0..1) shared by Beat A and Beat C via evaluateSailfishSlash(). */
+  strikeU: number;
+  /** 0..1 translucent cyan rewind wash during Beat B. */
+  rewindFlash: number;
+  /** 0..1 top-view dorsal inset visibility during Ch 3 Beats B–D. */
+  topViewAlpha: number;
+  /** 0..1 slow-mo edge vignette & replay pill blend. */
+  slowMoBlend: number;
+  /** 0..1 stomach fill after hero's Ch 4 catch. */
+  stomachFill: number;
+  /** Ch 4 team hunt counter (ends at 4 attacks / 1 catch ≈ 1 in 4, C10). */
+  attacksCount: number;
+  catchesCount: number;
+  /** Ch 4 active attacker index (0..5), side preference, and Tier 3 badge alpha. */
+  activeAttackerIndex: number;
+  activeAttackerSide: 'L' | 'R';
+  attackerBadgeAlpha: number;
+  /** Ch 4 closing myth-bust badge ("110 km/h? MYTH", C13) alpha. */
+  mythBadgeAlpha: number;
+  /** Continuous heartbeat phase (rad) driven by dt. */
+  heartPhase: number;
+  /** One-shot audio trigger flags. */
+  realSpeedSlashTriggered: boolean;
+  rewindTriggered: boolean;
+  slowMoSlashTriggered: boolean;
+  heroCatchTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1654,7 +1723,8 @@ export type EpisodeState =
   | MantisShrimpStrikeState
   | MantaRicochetState
   | ElectricRayBatteryState
-  | HammerheadBreathHoldState;
+  | HammerheadBreathHoldState
+  | SailfishInvisibleSwordState;
 
 export interface SonarWave {
   x: number;
@@ -1928,7 +1998,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'hammerhead_ampullae_lock'
   | 'hammerhead_ascent_chill'
   | 'hammerhead_290m_gills_open'
-  | 'hammerhead_surface_recharge';
+  | 'hammerhead_surface_recharge'
+  // 20. Sailfish — The Invisible Sword (12)
+  | 'sailfish_pack_spot'
+  | 'sailfish_small_school'
+  | 'sailfish_sails_up'
+  | 'sailfish_bill_tip'
+  | 'sailfish_calm_school'
+  | 'sailfish_dark_flash'
+  | 'sailfish_slash_arc'
+  | 'sailfish_top_view'
+  | 'sailfish_scale_spray'
+  | 'sailfish_active_attacker'
+  | 'sailfish_wounded_straggler'
+  | 'sailfish_myth_badge';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

@@ -61,6 +61,7 @@ import {
   createMantaRicochetState,
   createElectricRayBatteryState,
   createHammerheadBreathHoldState,
+  createSailfishInvisibleSwordState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -80,6 +81,7 @@ import {
   stepMantaRicochetEpisode,
   stepElectricRayBatteryEpisode,
   stepHammerheadBreathHoldEpisode,
+  stepSailfishInvisibleSwordEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -240,7 +242,11 @@ export type SimSoundId =
   | 'electric_ray_sand_settle'
   | 'hammerhead_gill_seal'
   | 'hammerhead_electro_lock'
-  | 'hammerhead_ascent_chill';
+  | 'hammerhead_ascent_chill'
+  | 'sailfish_real_slash'
+  | 'sailfish_rewind'
+  | 'sailfish_slowmo_slash'
+  | 'sailfish_hero_catch';
 
 export type SimEvent =
   | {
@@ -1089,6 +1095,23 @@ export function createEpisodeTripState(
         bpm: 44,
       });
       break;
+    case 'sailfish_invisible_sword':
+      seafloorDepth = null;
+      targetDepth = 3;
+      episode = createSailfishInvisibleSwordState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [1, 5];
+      cameraDepth = 2;
+      sonarLabel = 'Isla Mujeres • 25.5°C';
+      hero = makeHero({
+        x: -360,
+        depth: 3,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.8,
+        lungVolume: 0.95,
+        oxygen: 100,
+        bpm: 48,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1672,6 +1695,19 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'hammerhead_breath_hold', chapter: 3, minElapsedSec: 76.0, featureKey: 'hammerhead_ascent_chill', badgeText: 'Rapid Ascent • O₂ 24%', accent: '#38bdf8', radiusPx: 86 },
   { episode: 'hammerhead_breath_hold', chapter: 3, minElapsedSec: 82.0, featureKey: 'hammerhead_290m_gills_open', badgeText: '290 m: Gills Open • -2.8°C Chill!', xrayOffBadgeText: 'Ascent Chill • Press X', accent: '#38bdf8', radiusPx: 92 },
   { episode: 'hammerhead_breath_hold', chapter: 3, minElapsedSec: 90.0, featureKey: 'hammerhead_surface_recharge', badgeText: '26°C Sunlit Warm Recharge', accent: '#ffd166', radiusPx: 90 },
+  // 20. Sailfish — The Invisible Sword (12)
+  { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 1.5, featureKey: 'sailfish_pack_spot', badgeText: 'Yucatán Pack • 6 Hunters', accent: '#38e8ff', radiusPx: 96 },
+  { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 9.0, featureKey: 'sailfish_small_school', badgeText: 'Small School Split Off', accent: '#fde047', radiusPx: 86 },
+  { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 17.5, featureKey: 'sailfish_sails_up', badgeText: 'Dorsal Sails Flared Open', xrayOffBadgeText: 'Sail Rays • Press X', accent: '#60a5fa', radiusPx: 82 },
+  { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 27.5, featureKey: 'sailfish_bill_tip', badgeText: 'Thin Bill • ~0.28 s Stealth', accent: '#fde047', radiusPx: 72 },
+  { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 36.5, featureKey: 'sailfish_calm_school', badgeText: 'No Flinch • Calm School', accent: '#38e8ff', radiusPx: 92 },
+  { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 47.5, featureKey: 'sailfish_dark_flash', badgeText: 'Dark Flank Flash (C4)', accent: '#fb923c', radiusPx: 84 },
+  { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 65.5, featureKey: 'sailfish_slash_arc', badgeText: 'Bill Tip ~6 m/s • ~13 g', xrayOffBadgeText: 'Rostrum Teeth • Press X', accent: '#fde047', radiusPx: 82 },
+  { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 71.5, featureKey: 'sailfish_top_view', badgeText: 'Top-View ±40° Slash', accent: '#5ce1ff', radiusPx: 96 },
+  { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 82.0, featureKey: 'sailfish_scale_spray', badgeText: '≥ 2 Sardines Clipped', accent: '#fb7185', radiusPx: 84 },
+  { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 96.5, featureKey: 'sailfish_active_attacker', badgeText: 'Lefties & Righties Take Turns', accent: '#fde047', radiusPx: 92 },
+  { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 118.0, featureKey: 'sailfish_wounded_straggler', badgeText: '~1 in 4 Attacks Catch', xrayOffBadgeText: 'Stomach Fills • Press X', accent: '#4ade80', radiusPx: 78 },
+  { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 124.0, featureKey: 'sailfish_myth_badge', badgeText: '110 km/h Myth • ~30 km/h', accent: '#fb923c', radiusPx: 92 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2683,6 +2719,35 @@ function updateEpisode(
     if (res.gillSealFired) events.push({ kind: 'sound', sound: 'hammerhead_gill_seal' });
     if (res.electroLockFired) events.push({ kind: 'sound', sound: 'hammerhead_electro_lock' });
     if (res.ascentChillFired) events.push({ kind: 'sound', sound: 'hammerhead_ascent_chill' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (!wasCompleted && ep.completed) {
+      clearActiveSpotlight(s, runtime, events, false);
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'sailfish_invisible_sword') {
+    const wasCompleted = ep.completed;
+    const res = stepSailfishInvisibleSwordEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = ep.heroPitchRad;
+    w.swimFreq = 1.8;
+
+    if (res.realSpeedSlashFired) events.push({ kind: 'sound', sound: 'sailfish_real_slash' });
+    if (res.rewindFired) events.push({ kind: 'sound', sound: 'sailfish_rewind' });
+    if (res.slowMoSlashFired) events.push({ kind: 'sound', sound: 'sailfish_slowmo_slash' });
+    if (res.heroCatchFired) events.push({ kind: 'sound', sound: 'sailfish_hero_catch' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5323,6 +5388,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return 12;
     case 'hammerhead_breath_hold':
       return ep.kind === 'hammerhead_breath_hold' ? ep.depthM : 18;
+    case 'sailfish_invisible_sword':
+      return ep.kind === 'sailfish_invisible_sword' ? ep.depthM : 3;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

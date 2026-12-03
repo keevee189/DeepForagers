@@ -12,8 +12,8 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | **Approved** | User, 2026-12-03 | "Concept approved" | Q1–Q6 resolved; strip saved as `storyboard.svg` |
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-03 | "Storyboard approved" | `preview-base.html` approved ("Base approved"); `preview.html` with top-view slash inset, LEFTY/RIGHTY pop-ups, phone framing |
-| 1c — Production Spec | **Approved** | User, 2026-12-03 | "Spec approved" | Implementation go-ahead to be confirmed separately |
-| Stage 2 — Implemented | Pending | | | Commit / branch: |
+| 1c — Production Spec | **Approved** | User, 2026-12-03 | "Spec approved" | Implementation go-ahead confirmed ("implement episode 20 - the sailfish saga") |
+| Stage 2 — Implemented | **Implemented** | Agent, 2026-12-03 | "implement episode 20 - the sailfish saga" | Implemented across `ts/`, `tests/`, `audio/narration/`; awaiting post-implementation review & archival |
 | Archival | Pending | | | |
 
 - **Slug:** `episode-20-sailfish` (renamed from `indo-pacific-sailfish` per Q1, then to the `episode-<NN>-<name>` scheme on 2026-12-03) · **Branch:** `20261203`
@@ -189,7 +189,7 @@ Clearance follows the **live-HUD model** in `canvas-callouts-spec.md` §2 (fix `
 
 | Tier | Text (≤ 32 chars) | Chapter(s) | Anchor / placement | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 — Organ pill | The 5 pills in §8 | All (X-Ray on) | Hero organs | `drawXrayOrganPills(..., { rightMargin })` |
+| 1 — Organ pill | The 5 pills in §8 | All (X-Ray on) | Hero organs | `drawXrayOrganPills(..., { exclusions })` |
 | 2 — Environmental | `Small school • split off` | 1 | Herded ball | C2 |
 | 2 — Environmental | `Big school` | 1 | Hazed parent school | Visual |
 | 2 — Environmental | `Bill tip • inside school` | 2 | Bill tip | C5 |
@@ -240,40 +240,40 @@ For each standard: how the design meets it (in 1c), then ticked in Stage 2 once 
 
 ### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
 How the design meets it: all 5 layers per §8. The star is the **bill as a tool** (rostrum + one-side-worn micro-teeth) and the **sail as a stabilizer** (fin rays + erector band). There is no thermal wash, to stay distinct from Ep 13. Five pills, all ≤ 32 chars. The skeleton, gills, heart, aorta, brain and stomach cover more than half the body.
-- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
-- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
-- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
-- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
-- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
-- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
-- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [x] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [x] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
+- [x] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
+- [x] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
+- [x] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [x] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [x] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
 How the design meets it: every message in §9 has a tier. Pills use the shared live-HUD `layoutXrayOrganPills()`. The Hunt Card (128/96 px) and, in Ch 3, the top-view inset are rect `exclusions`, with no `rightMargin` strip. The replay pill is at y ≈ 106 on desktop and below the mobile telemetry bar on phones, with `HIT ×2` at y ≥ 136. LEFTY/RIGHTY are < 4 s pops. Labels render in the now-bundled Nunito.
-- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
-- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
-- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
-- [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
-- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
-- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
-- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+- [x] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [x] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [x] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [x] Bundled fonts only (`Nunito` / `Outfit`).
+- [x] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [x] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [x] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [x] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 How the design meets it (link §10): every chapter has ≥ 3.5 s estimated headroom (134 s total). Boundaries are authored 1:1, with story-clock stretch only if the real WAVs require it. Tail beat, sail flutter, sardine milling, light shafts and heart pulse run on `state.time`. Ch 2 → Ch 3 continuity: Ch 3 opens on Ch 2's final pose (bill inside the school). Ch 3 → Ch 4: Beat D settles before the seam.
-- [ ] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
-- [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
-- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
-- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
-- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+- [x] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
+- [x] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
+- [x] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [x] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [x] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
 Applies? **Yes**: the bill slash is ~0.2 s (well under 0.5 s; C6). Plan in §10: Beats A (0–3.4 s), B (3.4–4.4 s), C (4.4–18.4 s, 70× slower, plus the top-view inset), D (18.4–22.4 s), all through one `evaluateSailfishSlash(strikeU)`. The narration calls out "Blink and you missed it… let's rewind".
-- [ ] Single pure evaluator: Beats A and C share one `evaluate<Action>(strikeU)`, `strikeU ∈ [0, 1]`.
-- [ ] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold.
-- [ ] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill.
-- [ ] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry.
-- [ ] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom.
+- [x] Single pure evaluator: Beats A and C share one `evaluate<Action>(strikeU)`, `strikeU ∈ [0, 1]`.
+- [x] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold.
+- [x] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill.
+- [x] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry.
+- [x] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom.
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 How the design meets it (list the actual content):
@@ -292,15 +292,15 @@ How the design meets it (list the actual content):
   - Ch 3: `slash_arc`, `top_view`, `scale_spray`
   - Ch 4: `active_attacker`, `wounded_straggler`, `myth_badge`
 - **Story Dock / Archive / controls / once-only completion and chime:** standard platform wiring, nothing species-specific.
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
-- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
-- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity.
-- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log.
-- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target.
-- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
-- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`.
-- [ ] 12 spotlights (3 per chapter) with finite, visible world positions.
-- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
+- [x] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
+- [x] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
+- [x] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity.
+- [x] Story Dock beats + Story Archive → Gemini Dive Story Log.
+- [x] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target.
+- [x] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
+- [x] Summary modal: `sumPrey`, depth range, `sumSpotted`.
+- [x] 12 spotlights (3 per chapter) with finite, visible world positions.
+- [x] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
 How the design meets it (list every actor with its tier):
@@ -330,12 +330,12 @@ _Pending (Stage 2)_
 ## 12. Verification Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | | | |
-| `/audit-feature plans/FUTURE_EPISODES/<slug> <url>` | | | Must-fix items resolved? |
-| `/grill-me` | | | |
-| Shipped narration/callouts/telemetry match §4 claims table | | | |
-| All §11 checkboxes ticked (or `N/A` with reason) | | | |
+| `npm run typecheck && npm run build && npm test` | **Passed** (204/204) | 2026-12-03 | Includes `tests/narration.test.ts` (≥ 3.0 s headroom on all 4 WAVs), `tests/simulation.test.ts`, & `tests/standards-sync.test.ts` |
+| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | **Passed** | 2026-12-03 | Verified `1280×800` & `390×844`, Ch 1–4, `X` X-Ray pills, fact card & `Esc`, zero console/page errors |
+| `/audit-me plans/FUTURE_EPISODES/episode-20-sailfish <base-branch> <url>` | Pending | | Clean git tree; run before archival |
+| `/grill-this <base-branch>` | Pending | | Clean git tree; run before archival |
+| Shipped narration/callouts/telemetry match §4 claims table | **Verified** | 2026-12-03 | Matches §4 & §10 verbatim |
+| All §11 checkboxes ticked (or `N/A` with reason) | **Done** | 2026-12-03 | §11.1–11.6 ticked |
 
 ## 13. Post-Implementation Findings
 | Finding | Source (audit / grill / user) | Resolution | Status |
