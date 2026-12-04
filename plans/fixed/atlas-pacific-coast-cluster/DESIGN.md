@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | **Approved** | 2026-12-04 | User: "should these standalone pins be clustered into the big pin based around california" → "Draft the fix spec" → "Fix spec approved" (open questions 1–3 accepted as recommended: name "Pacific Coast of North America" / "Pacific Coast", episodes join the cluster, orb label checked at 390×844 with fallback "Pacific") |
-| Implemented | **Implemented** | 2026-12-04 | Commit `fix(atlas-pacific-coast-cluster): implemented` (local, not pushed). Awaiting `/grill-this` + `/audit-me` and "Verified, archive the fix" |
-| Archived | Pending | | |
+| Implemented | **Implemented** | 2026-12-04 | Commits `8da26c0` (implemented) + `6f31da0` (review fixes), local, not pushed |
+| Archived | **Done** | 2026-12-04 | User: *"Verified, archive the fix"*. Moved `plans/fixes/atlas-pacific-coast-cluster/` → `plans/fixed/atlas-pacific-coast-cluster/` on branch `20261204-atlas-pacific-coast-cluster` (after review fixes `6f31da0`); not yet merged into day branch `20261204` |
 
 - **Track:** `Both`. Track A because `?atlas=california_current` deep links and cluster zoom state must keep working. Track B because this is a visual layout change, plus new on-screen geographic labels.
 - **Governing standards (if Track B):** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (real-world Atlas geo-pin for every episode). No episode renderer, X-Ray, callout, pacing, replay, dimensional-rendering or soundscape code is touched.
