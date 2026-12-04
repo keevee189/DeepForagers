@@ -1,65 +1,121 @@
-# Fix Spec: Hero X-Ray Inspect Zoom (2×) Missing (`hero-inspect-zoom`)
+# Fix Spec: 2× X-Ray Inspect Zoom Missing for Episode Heroes (`hero-inspect-zoom`)
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until it's signed off (*"Fix spec approved"*). Keep it in `plans/fixes/<id>/` after implementation until it's verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-> **Logged 2026-12-03 for evaluation on 2026-12-04.** Not yet investigated: only the code pointers below have been found.
+> **Logged, diagnosed and approved 2026-12-03.** Status: Approved — Batch 1 in implementation.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-03 | User: *"In the foraging experience, when we zoom in on the hero, we zoomed him/her 2x so that their internals can be seen clearly. That went missing all together."* Logged as a work item for tomorrow: *"add it as a work item in our fixes directory for evaluation for tomorrow"* |
+| Fix Spec | Approved | 2026-12-03 | User: *"Fix spec approved"* (2026-12-03, after the 5 design questions were settled). Implementation starts with Batch 1. Earlier: | Logged: *"In the foraging experience, when we zoom in on the hero, we zoomed him/her 2x so that their internals can be seen clearly. That went missing all together."* Scope clarified: *"the 2x magnification of our heroes (sperm whales, elephant seals). But our later heroes do not get the same treatment … kids can see deep inside their bodies in more detail. Can we investigate what happened here and create a list of heros, who need that 2x magnification."* |
 | Implemented | Pending | | Commit (`fix(hero-inspect-zoom): implemented`): |
 | Archived | Pending | | |
 
-- **Track:** `Both` *(to confirm)*. Track A for the pause, hover and latch state that triggers the zoom; Track B for the rendering (X-Ray spec, callout pill clearance at 2×).
-- **Governing standards (Track B):** [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md).
+- **Track:** `Both`. Track A for pause, hover, latch and fact-popup state that triggers the zoom; Track B for rendering (X-Ray spec, callout pill clearance at 2×, replay interplay).
+- **Governing standards:** [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md).
 
 ## 1. Problem & Root Cause
-**What the user sees:** in Hero Diver (foraging) dives, inspecting the hero used to ease the hero to **2× magnification**, so the X-Ray internals were clearly visible. It no longer happens at all.
 
-**Expected behavior (from code):** the zoom triggers when the dive is **paused**, **X-Ray is on**, and the hero is **hovered or the inspect is latched**.
+**What the user sees:** the 5 Hero Divers zoom to 2× when inspected in X-Ray. The heroes of the Rare Ocean Episodes (blue whale, sailfish, hammerhead, cuttlefish and others) never do, so kids can't look closely at their insides.
 
-**Code pointers (not yet diagnosed):**
-- `ts/data.ts:1480` `computeHeroInspectTargetZoom(paused, xrayMode, hoveredKind, inspectLatched)` returns `2.0` only if `paused && xrayMode && (hoveredKind === 'hero' || inspectLatched)`.
-- `ts/data.ts:1495` `stepHeroInspectZoom()` eases between 1 and 2.
-- `ts/app.ts:2949–2960`: the per-frame call in `_loop`, outside the `!paused` block. It sets `state.heroInspectZoom`.
-- Resets to 1: `ts/app.ts:1370` (`startNewTrip`) and `ts/app.ts:3245`.
-- Rendering:
-  - `ts/renderer.ts:236` and `:823` (hero scale × zoom);
-  - `:834` and `:1018` (inverse-scaled strokes);
-  - `:1620` (inspect zoom for pills).
+**Diagnosis: not a regression, a feature that was never carried over.** The Hero Diver code path is intact. Episode heroes were never wired in.
 
-**Hypotheses to check first (cheapest first):**
-1. One of the trigger inputs no longer reaches the function: `state.hoveredTarget.kind` is never `'hero'` while paused, `heroInspectLatched` is never set, or the hover-pause path (`pausedByHeroHover`) changed.
-2. The zoom value is computed but the renderer no longer applies it, for example because hero scale is now taken from another path.
-3. Today's changes are possible regressors:
-   - X-Ray pill clamp against live HUD rects (`9ed16b7`, `d13d735`);
-   - the Sailfish Stage 2 renderer work (`d7ea924` onward);
-   - the soundscape fix's `_loop` edit (`acf3e4c`, which added `_syncSoundscape` inside the `!paused` block; unlikely).
+| Date | Commit | What happened |
+| :--- | :--- | :--- |
+| 2026-11-24 | `9d58a69` | 2× X-Ray Inspect Zoom added. It is built entirely around the single `state.whale` hero object (the "diver"): `computeHeroInspectTargetZoom` in `ts/data.ts:1480` fires only for `hoveredKind === 'hero'` or a latch; `ts/renderer.ts:1618` scales `whale.scale`. Documented in `REQUIREMENTS.md:161` as a Hero Diver feature. |
+| 2026-11-27 | `8c30837` | During Rare Ocean Episodes the Hero Diver is hidden and its hit-test returns `null` (`hideHeroForEpisode`, `ts/renderer.ts:1612`). `zoomT` is forced to `0` while an episode runs. That was correct, since the diver isn't on stage, but nothing replaced it for the episode's own star. |
+| 2026-11-27 → today | Episodes 6–20 | Each episode draws its star in its own renderer (`ts/render/episodes.ts`) with its own X-Ray layer. Hovering it gives `{ kind: 'episode_feature' }`, never `'hero'`. The fact popup gives `entityKind !== 'diver'` (`ts/ui/controllers.ts:1135`), which **clears** the latch. So the zoom cannot trigger. |
 
-   `git log -S heroInspect` and a `git bisect` across recent day branches would narrow this down quickly.
+**Why it slipped through:** no standard and no template asks for it. `rules/standards/x-ray-spec.md`, `episode-platform-and-ux-spec.md` and `DESIGN_TEMPLATE.md` never mention inspect zoom, so the episode checklists never caught it. The only tests (`tests/simulation.test.ts:3086`, `:3299`, `:3533`) cover the easing math and stroke width, not "every hero can be inspected at 2×".
 
-**Missing guard:** no test seems to cover the end-to-end trigger (pause + X-Ray + hover → zoom → 2× render). Whatever the root cause, the fix should add one.
+**Trigger points (today):**
+- Hover: `ts/app.ts:944–977` (`hit?.kind === 'hero'` → pause + latch).
+- Manual pause: `ts/app.ts:1338–1345` (latch if the hero was hovered within 2.5 s).
+- Fact popup: `ts/ui/controllers.ts:1135–1140` (latch only for `entityKind === 'diver'`).
+- Per-frame ease: `ts/app.ts:2949–2960`. Resets: `ts/app.ts:1370`, `:3245`.
+- Rendering: `ts/renderer.ts:236` (position clamp), `:1612–1695` (scrim, scaled hero, badge `X-RAY INSPECT • 2×`), `:831` (inverse stroke width), `ts/render/divers.ts` (`renderLabelPills(..., inspectZoom, ...)` for all 5 divers).
 
-## 2. Proposed Fix & Files Touched
-*To be written after diagnosis (2026-12-04).*
+## 1b. Hero Inventory: Who Has the 2× Zoom, Who Needs It
+
+**Already working (Hero Divers, `ts/render/divers.ts`):** Sperm Whale, Southern Elephant Seal, Weddell Seal, Arctic Narwhal, Emperor Penguin. All five receive `inspectZoom`. *Code read only; live check pending (§4).*
+
+**Need the 2× zoom (episode heroes with an X-Ray body; star feature IDs from `EpisodeFeatureId` in `ts/types.ts`):**
+
+| # | Episode (`RareEpisodeId`) | Hero | Hero feature ID(s) | Notes for the fix |
+| :-- | :--- | :--- | :--- | :--- |
+| 1 | `bubble_net` | Humpback whale | `bubble_net_pod` | Pod of several: zoom the one hovered (or the lead whale). |
+| 2 | `orca_wave_wash` | Orca (pod) and Weddell seal on the floe | `orca_wave_pod`, `orca_wave_seal` | Two heroes; aerial view plus side-profile inset. Needs a call. |
+| 3 | `brine_pool` | Cutthroat eel | `brine_eel` | |
+| 4 | `barreleye_thief` | Barreleye fish | `barreleye_dome`, `barreleye_eyes` | Transparent head is the whole point: a high-value zoom. |
+| 5 | `thresher_whip` | Thresher shark | `thresher_tail`, `thresher_pectorals` | Already shown through a close-up lens (`plans/fixed/thresher-closeup-scale`): 2× on top may overflow the frame. |
+| 6 | `blue_whale_gulp` | Blue whale | `bluewhale_pouch`, `bluewhale_baleen`, `bluewhale_heart` | Body far larger than the viewport: 2× of the whole whale won't fit. Needs a call. |
+| 7 | `iguana_cold_dive` | Marine iguana | `iguana_body`, `iguana_claws`, `iguana_salt_gland` | |
+| 8 | `swordfish_bullet_time` | Swordfish | `swordfish_heater`, `swordfish_eye`, `swordfish_bill` | Has a forensic replay. |
+| 9 | `gannet_plunge_dive` | Cape gannet | `gannet_airbags`, `gannet_beak_skull`, `gannet_wings` | Squadron of birds; sky and sea split. Has a replay. |
+| 10 | `cuttlefish_hypnosis` | Giant cuttlefish | `cuttlefish_skin`, `cuttlefish_cuttlebone`, `cuttlefish_tentacles` | |
+| 11 | `mantis_shrimp_strike` | Peacock mantis shrimp | `mantis_saddle_spring`, `mantis_dactyl_club`, `mantis_trinocular_eyes` | Small animal: the zoom helps most here. Has a replay. |
+| 12 | `manta_ricochet` | Manta ray | `manta_cephalic_lobes`, `manta_pectoral_wings` | |
+| 13 | `electric_ray_battery` | Marbled electric ray | `electric_ray_organs`, `electric_ray_lorenzini`, `electric_ray_spiracles` | Has a replay. |
+| 14 | `hammerhead_breath_hold` | Scalloped hammerhead | `hammerhead_hero`, `hammerhead_cephalofoil`, `hammerhead_gills` | Has a top-down inset: the zoom must not cover it. |
+| 15 | `sailfish_invisible_sword` | Sailfish | `sailfish_sail`, `sailfish_bill` | Pack of 6: zoom the hero sailfish. Has a replay and a top-view inset. |
+
+**No hero to zoom (out of scope):** `brinicle`, `hydrothermal` (black smoker), `whalefall` (reef time-lapse), `dvm` (the living wave). They have no single X-Ray animal body. *To confirm by the user.*
+
+## 2. Proposed Fix & Files Touched (draft: open questions first)
+
+**Direction (recommended):** one shared "inspect zoom" for every hero, not 15 one-off copies.
+1. **Hero registry:** each episode declares which feature IDs count as its hero (the table above) and exposes the hero's screen anchor for the current frame.
+2. **Trigger:** generalize `computeHeroInspectTargetZoom` so a hovered or latched `episode_feature` whose ID is a hero ID counts like `'hero'`. Apply the same in the hover handler, the manual-pause latch and the fact-popup latch.
+3. **Render:** each episode's hero draw call is wrapped in a shared `ctx` scale around the hero anchor (2×, eased), with the same scrim, badge, viewport-edge clamp and inverse stroke width as the divers. X-Ray pills go through the shared `layoutXrayOrganPills()` with zoomed anchors so they keep clear of the live HUD.
+4. **Guard:** a test that walks **every** `RareEpisodeId` that has a hero and asserts the target zoom reaches 2× on pause + X-Ray + hover of a hero feature. Add a line to `x-ray-spec.md` and the `DESIGN_TEMPLATE.md` checklist so future episodes can't skip it again.
+
+**Files likely touched:** `ts/data.ts`, `ts/app.ts`, `ts/ui/controllers.ts`, `ts/renderer.ts`, `ts/render/episodes.ts` (one wrap per hero), `ts/types.ts`, `tests/simulation.test.ts`, `rules/standards/x-ray-spec.md`, `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md` (and active template-era `DESIGN.md`s, per the Living Directory Rule), `REQUIREMENTS.md:161`.
+
+**Design decisions (settled 2026-12-03, see Decision Log):**
+1. **Zoom pivot = the point you inspected.** The 2× zoom is centred on the hovered or tapped point of the hero (for example the blue whale's heart or baleen). Body parts beyond the frame slide off-screen. The pivot is **locked when the zoom starts** and does not follow later cursor moves, so the image doesn't swim. A fact-card latch (touch, no hover) uses the tapped point. The same viewport-edge clamp as the divers (`computeHeroScreenPosition`, `ts/renderer.ts:236`) keeps the pivot clear of the HUD.
+2. **Groups: designated hero only.** Only the one animal that carries the X-Ray organs and labels zooms (lead sailfish, hero gannet, lead humpback, hero orca and the Weddell seal). Hovering other group members behaves as today.
+3. **Replays: zoom is allowed on a paused replay frame.** Zoom never runs while a replay plays. `evaluate<Action>(strikeU)` and the replay beats are untouched; the zoom is purely a draw-time transform on the frozen frame.
+4. **Insets and close-ups: fade the insets, still zoom.** While `zoomT > 0`, the hammerhead top-down inset and the sailfish top-view inset fade with `1 − zoomT` and return on un-zoom. The thresher still gets 2× on top of its close-up lens, clamped so its tail stays on screen (as in `plans/fixed/thresher-closeup-scale`).
+5. **Rollout in two batches under this fix id:**
+   - **Batch 1:** shared core (hero registry, triggers, render wrapper, guard test, standards and template line) plus **mantis shrimp, barreleye, marbled electric ray, giant cuttlefish, marine iguana**.
+   - **Batch 2:** the other 10 (humpback, orca and Weddell seal, cutthroat eel, thresher, blue whale, swordfish, gannet, manta, hammerhead, sailfish).
+   - Each batch gets its own `fix(hero-inspect-zoom): batch N implemented` commit and its own `/grill-this` and `/audit-me` pass. The guard test lists Batch 2 heroes as expected-pending until Batch 2 lands, then requires all 15.
+
+**Still open (to settle at the start of Batch 1, from code):** the exact hero anchor and pivot API each episode exposes, and whether the shared wrapper lives in `ts/renderer.ts` or `ts/render/episodes.ts`.
+
+## Decision Log
+| Date | Gate | Decision | Rejected alternatives | Why |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-03 | Fix Spec | Out of scope: brinicle, hydrothermal, whalefall, DVM (no single X-Ray hero). | Zoom the feature itself. | No animal body to look inside. *Assumed; user did not object.* |
+| 2026-12-03 | Fix Spec | Zoom centred on the inspected point, locked at zoom start. | Round magnifier lens; skip giant heroes. | Works for giants and small heroes alike; kids land on what they pointed at. |
+| 2026-12-03 | Fix Spec | Groups: designated X-Ray hero only. | Any hovered member. | Only the hero has X-Ray anatomy and labels. |
+| 2026-12-03 | Fix Spec | Zoom allowed on a paused replay frame. | Live chapters only. | The frozen strike is the most interesting moment to inspect; the replay stays untouched. |
+| 2026-12-03 | Fix Spec | Insets fade while zoomed; thresher still zooms. | Insets on top; skip close-up episodes. | Full space for the zoom; matches how the dark backdrop already focuses attention on the divers. |
+| 2026-12-03 | Fix Spec | Two batches: shared core + 5 small heroes, then the other 10. | All 15 at once; three batches of 5. | Smaller reviews; proves the core where 2× helps most. |
 
 ## 3. Track Checklists
-*To be completed before coding.*
+*Ticked in implementation only once verified.*
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. explicit inputs (tri-state):**
-- [ ] **Idempotency & re-entry:**
-- [ ] **History & focus hygiene:**
+- [ ] **Omitted vs. explicit inputs (tri-state):** an episode hero without a declared anchor stays at 1× (no guessed pivot). The X-Ray toggle and pause state the user chose are never overwritten by the zoom.
+- [ ] **Idempotency & re-entry:** re-hovering the same hero while zoomed keeps the locked pivot and doesn't restart the ease. Chapter jumps (`1`–`4`), `R`, `E`, replay start and `startNewTrip` reset the zoom to 1× and clear the latch and pivot.
+- [ ] **History & focus hygiene:** opening the fact card of an episode hero latches the zoom (as `entityKind === 'diver'` does today); a non-hero card or closing it unlatches. No history entries added.
+- [ ] **Pause ownership:** hover-pause during an episode respects `overlays.hasPauseOwnership()` and the replay's own pause handling.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** X-Ray 5-layer look at 2×; pill clearance and anti-overlap at 2×.
-- [ ] **Factual claims & telemetry:** N/A, unless copy changes.
+- [ ] **`x-ray-spec.md`:** 5-layer glass look stays crisp at 2× (inverse stroke width, as `computeInspectStrokeWidth`). Add the "every X-Ray hero supports 2× inspect" rule.
+- [ ] **`canvas-callouts-spec.md`:** pills laid out by `layoutXrayOrganPills()` with zoomed anchors, clear of live-HUD rects, with anti-overlap at 2× on `1280×800` and `390×844`.
+- [ ] **`high-speed-replay-spec.md`:** replay evaluators and beats untouched; zoom only on a paused frame.
+- [ ] **`episode-pacing-and-continuity-spec.md`:** zoom is draw-time only (no sim state change), so there's no C⁰ blip; ambient `state.time` motion continues while zoomed and paused, as with the divers today.
+- [ ] **`episode-platform-and-ux-spec.md`:** the hover halo, fact-card click and spotlights still work on zoomed heroes; spotlight pills dim as for divers.
+- [ ] **`dimensional-rendering-spec.md`:** Tier A shading and rim light scale with the hero; the dark backdrop doesn't flatten the depth gradient outside it.
+- [ ] **`episode-soundscape-spec.md`:** N/A — no audio change.
+- [ ] **Factual claims & telemetry:** N/A — no copy changes (the badge text is reused).
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; pause + X-Ray + hover hero → 2× zoom; un-hover/unpause → 1×) | | | |
+| Live browser check (`1280×800` & `390×844`; for each of the 5 divers and the 15 episode heroes: pause + X-Ray + hover → 2×; un-hover/unpause → 1×) | | | Also confirm the 5 divers still work today (baseline, not yet checked live). |
 | Local checkpoint commit (`fix(hero-inspect-zoom): implemented`) | | | Clean git tree before review |
-| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
+| `/grill-this <base-branch>` (plus `/audit-me`, since UX/visuals change) | | | Must-fix items resolved? |
