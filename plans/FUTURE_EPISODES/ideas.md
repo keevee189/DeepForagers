@@ -20,6 +20,8 @@ This document stores curated future episode ideas designed to plug directly into
 
 The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding beyond our 5 implemented Hero Divers `whale`, `seal`, `weddell`, `narwhal`, `penguin`) are ordered by visual spectacle, silhouette/palette freshness, narrated multi-beat choreography, and Radiographic X-Ray (`X`) payoff.
 
+- **Platform Feature — Screensaver Mode ("Ocean Reel")** (`V` hotkey / Atlas toolbar pill • Platform UX) · `[Exploring]` — [DESIGN.md](file:///home/antigravity/keevee189/DeepForagers/plans/FUTURE_EPISODES/screensaver-mode/DESIGN.md): Shuffles 10 of the 20 Rare Ocean Episodes, playing curated 7–9 s natural and X-Ray highlight clips with `0.6 s` deep-blue crossfades, ambient `EPISODE_SOUNDSCAPE` audio (narration muted), minimal corner pill (`Now playing + Open Episode`), and `Esc` back to Atlas World View.
+
 ---
 
 ### Tier 1 — Showstoppers (Peak Animated Spectacle & WOW Factor)
