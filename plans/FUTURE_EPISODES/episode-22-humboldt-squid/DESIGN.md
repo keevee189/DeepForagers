@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | **Auto-advanced (pending user review)** | Agent, 2026-12-04, under user delegation | Delegation: "for anything where you need my input, can you please choose the one that you would have recommended as default … finish all the way up to step 1C and wait for me" | **Not a user sign-off.** Q1–Q5 decided by agent defaults (Decision Log); strip saved as `storyboard.svg` (provisional) |
 | 1b — Storyboard Preview | **Auto-advanced (pending user review)** | Agent, 2026-12-04, under user delegation | (same delegation as 1a) | **Not a user sign-off.** `preview.html` verified in the browser (desktop + `M` phone frame, all 4 chapters, X-Ray, zero console errors). Commit: see `episode-22-humboldt-squid: 1b approved` |
-| 1c — Production Spec (Phase 1 complete) | Pending | | | Commit: |
+| 1c — Production Spec (Phase 1 complete) | **Auto-advanced (pending user review)** | Agent, 2026-12-04, under user delegation | (same delegation as 1a) | **Not a user sign-off.** Part C complete; commit `episode-22-humboldt-squid: 1c approved`. Stage 2 must not start until the user approves 1a–1c |
 | Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
@@ -36,6 +36,9 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-04 | 1a (Q5, agent default) | Tentacle-strike replay **duration stylized** (no number on screen) | Show "20–40 ms" | Strike kinematics are measured in a related squid, not *Dosidicus* (C11) |
 | 2026-12-04 | 1a (adversarial) | Apply verdicts: C6, C7, C14, C15 hedged; C4/C12 citations fixed; C17 pill "copper blood"; Ch4 low-oxygen as a gradient, tuna lingers (no wall) | Keep "turn signals", "mostly shy", "boundary" wording | Reviewer: weakened, none refuted |
 | 2026-12-04 | 1b (agent) | Ch3 flashing neighbours placed beside the action (desktop) and higher on phones; Tier 4 "Squid Card" = qualitative O₂ trend + depth band + catch count | Neighbours under the Tier 4 / Story card | Found in the browser check (Tier 4 card and phone Story card covered them) |
+| 2026-12-04 | 1c (agent) | Episode id `humboldt_squid_double_life`; story clock `[0,32,58,94,126]`; standalone Atlas pin at 27.3°N, 112.2°W; `recommendedDiver: 'whale'` | Pin inside a cluster; 24 s chapters | Narration needs ≥ 3 s headroom; registry lookups showed no cluster covers the Gulf of California |
+| 2026-12-04 | 1c (agent) | X-Ray vessels use the spec's violet-blue variant, with saturation tied to O₂ (pale when deoxygenated) | Canonical crimson aorta | Hemocyanin is blue only when oxygenated (C17); stays within x-ray-spec colour semantics |
+| 2026-12-04 | 1c (agent) | Added C19 (sperm whale clicks) for the Ch4 whale sound | Silent whale | Soundscape spec: animal calls need a claims row |
 
 ---
 
@@ -90,6 +93,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 | C16 | Sperm whales in the Gulf of California dive mostly to 200–500 m, matching the squid's daytime depths, consistent with feeding on them there | Ch4 narration + whale silhouette | Davis et al. 2007, *MEPS* 333:291–302 ([ScienceDaily](https://www.sciencedaily.com/releases/2007/03/070308220550.htm)) — 5 whales, 3 squid tagged | M | Holds with caveat (5 whales, 3 squid; depth overlap, not observed feeding; diet studies support squid as main prey) | Hedge | "Sperm whales here dive to the same depths where the squid spend the day. Scientists think that's where they hunt them." |
 | C17 | Three hearts (two pump blood through the gills, one to the body) and blue, copper-based blood (hemocyanin) | X-Ray pills, fact card | General cephalopod anatomy (textbook; e.g., Wells 1983) | H | Holds (blood is blue only when carrying oxygen) | Use | "It has three hearts and copper-based blood that turns blue when it carries oxygen." Pill: `3 hearts • copper blood`. |
 | C18 | A giant nerve fibre (giant axon) fires the fast escape jet | X-Ray pill | Squid giant-axon system (Hodgkin & Huxley; Gilly lab work on *Dosidicus*, [SciAm blog](https://www.scientificamerican.com/blog/expeditions/squid-studies-escape-and-impairment/)) | H (squid) / M (*Dosidicus* detail) | Holds | Use | "Giant nerve fibres fire its fastest escape jets." |
+| C19 | Sperm whales make regular echolocation clicks while searching for prey at depth | Ch4 sound only | Watwood et al. 2006, *J Anim Ecol* 75:814 | H | Spot-checked in 1c (added after the 1a adversarial pass) | Use | No narration; regular clicks only (no "creak" unless a hunt is shown) |
 
 - **Rules:** `To verify` blocks sign-off · Low confidence = hedged narration only, never telemetry/HUD numbers · Myths only as explicit myth-busting.
 - **Adversarial check record:** 2026-12-04. Independent skeptical reviewer subagent with web research, told to refute every row; read Burford & Robison 2020 in full (PMC), others via abstracts and secondary sources (int-res blocked; Rosen 2015 and Markaida 2003 full texts not opened). **No claim refuted.** **Changed:** C4 and C12 citations corrected (wrong PDF; "suckerin" naming paper); C6 weakened (California Current, backlighting proposed not filmed, no "turn signals") → hedged; C7, C14, C15 weakened → hedged; C13 causal wording softened; C17 "blue only when oxygenated" → pill reads "copper blood". **Outline fixes:** Ch1 neighbours' glow narrated as "scientists think", deep layer also shown as a feeding place; Ch2 "rise at the same time", not "together", stars only above the waterline; Ch4 low-oxygen shown as a gradient with the tuna lingering higher, not a wall; no "bright red" at depth. **Open check for Stage 2:** Rosen 2015's day/night split for flashing; Ch3 stays "night, upper water" since feeding near the surface at night is C3-supported, and flashing was recorded in the upper ~70 m.
@@ -126,7 +130,140 @@ All decided by agent default under the user's delegation (see Decision Log); lis
 
 # Part C — Production Spec (Stage 1c, the Stage 2 contract)
 
-_Pending (1c)_
+**Registry identifiers (verified 2026-12-04 by targeted lookup):** `RareEpisodeId` gains `'humboldt_squid_double_life'` (`ts/types.ts` L215 union); `VALID_EPISODE_KINDS` in `ts/chatContext.ts` (L130); `EPISODE_CATALOG` entry in `ts/episodes.ts` (shape as `sailfish_invisible_sword`, L685: `title`, `shortTitle`, `emoji`, `depthLabel`, `durationLabel`, `accentColor`, `recommendedDiver`, `location`); `EPISODE_STORY_CLOCKS` (`ts/episodes.ts` L5193); `EPISODE_INSPECT_HEROES` (`ts/data.ts` L1499); `EPISODE_SOUNDSCAPE` + `SOUND_CUES` (`ts/soundscape.ts` L310 / L149); `layoutXrayOrganPills(pills, W, H, opts)` with `HudLayout` (`ts/render/hudLayout.ts` L17 / L132); routing flag in `ts/routing.ts` (L74 pattern).
+
+- **Catalog entry:** `title: 'Humboldt Squid — The Red Devil's Double Life'`, `shortTitle: 'Humboldt Squid'`, `emoji: '🦑'`, `depthLabel: '0–~400 m'`, `durationLabel: '~126 s'`, `accentColor: '#f87171'`, `recommendedDiver: 'whale'` (the sperm whale hunts them — C16).
+- **Atlas pin (`GeoLocation`):** `name: 'Off Santa Rosalía'`, `region: 'Gulf of California, Mexico'`, `lat: 27.3`, `lon: -112.2`, `targetZoom: 3.4`, `whyHere: 'By day these squid hide in a deep low-oxygen layer here; by night they rise to hunt lanternfish near the surface.'` **Cluster impact:** `classifyAtlasCluster(27.3, -112.2)` → `null` (outside `california_current` lat 30–40 and `gulf_florida` lon −98…−76) → **standalone pin**. Nearest pins: Blue Whale, Santa Barbara Channel (34.1°N, 119.8°W, ~10° away); Brine Pool (27.7°N, 91.3°W, ~21° away) — no spiderfy needed. Add the pin to the Atlas parity test.
+- **Feature ids (`EpisodeFeatureId`):** `humboldt_squid` (hero), `humboldt_beak` (hero part), `humboldt_lanternfish`, `humboldt_sperm_whale`. `EPISODE_INSPECT_HEROES.humboldt_squid_double_life = ['humboldt_squid', 'humboldt_beak']`.
+- **Narration ids:** `humboldt_squid_double_life_ch0…ch3` (`ts/content.ts`, `audio/narration/humboldt_squid_double_life_ch{0–3}.wav`).
+
+## 8. X-Ray Plan
+- **"Skeleton" (invertebrate — follows the Ep 15 cuttlefish precedent):** no bones; the structural layer is the **gladius (pen)** along the dorsal mantle (bends with the mantle pulse), the **cartilage cranium** ring around the brain, and the **beak** (opens with `beakGape`). Arm and tentacle centrelines drawn as faint rods that follow live arm kinematics and the Ch3 `tentacleExt`.
+- **Organs (Layer 4) with canonical colors:**
+  - **Systemic heart** `#ff3b5c` with glow (iconic), wired to the **vessel** toward head and mantle.
+  - **Two gill (branchial) hearts** `#fb7185`, one at each gill base.
+  - **Gills** `#fb7185` feather pair.
+  - **Vessels:** the spec's "chilled violet-blue" variant `rgba(129,140,248,0.85)`, **saturation tied to oxygen:** pale/near-colourless at low O₂ (Ch1, Ch4 deep), vivid violet-blue when oxygenated (Ch2–3) — truthful to hemocyanin (C17) and consistent with the crimson → blue semantics (blue = saving O₂).
+  - **Brain** `#f472b6` (ring around the esophagus).
+  - **Stomach** `#4ade80` (fills after the Ch3 catch).
+  - **Species-unique:** **giant nerve fibres** `#facc15` (stellate ganglion → mantle; flash bright on each jet pulse), **photophores** `#fda4af` dots through the mantle muscle (pulse softly in Ch1).
+- **Organ pills (4, ≤ 32 chars):**
+  1. `3 hearts • copper blood` → systemic heart (C17)
+  2. `Beak • hard tip, soft base` → beak (C13)
+  3. `Giant nerve • jet trigger` → stellate ganglion (C18)
+  4. `Light organs • glowing skin` → photophore cluster (C6, hedged — "glowing", not "signals")
+- **Thermal wash:** none (no thermal story). Optional **O₂ wash** inside the glass: `rgba(129,140,248, 0.10–0.22)` tracking the O₂ trend, α ≤ 0.28, behind anatomy.
+
+## 9. Callouts & Telemetry Plan
+| Tier | Text (≤ 32 chars) | Chapter(s) | Anchor / placement | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 — Organ pill | the 4 pills in §8 | all (X-Ray) | `layoutXrayOrganPills` with live `HudLayout` + Squid Card rect in `exclusions` | upright, ≥ 22 px anti-overlap |
+| 2 — Environmental | `LESS OXYGEN ↓` | Ch1, Ch4 | left edge, at the top of the low-O₂ gradient; clears live HUD | gradient, never a hard line (C15) |
+| 2 — Environmental | `Lanternfish rising` | Ch2 | beside the lanternfish column | C8 wording ("rising", not "together") |
+| 3 — Story-beat badge | `Red-white flash!` | Ch3 | top-centre band, `y ≥ 136`, < 4 s | C5 |
+| 3 — Story-beat badge | `REAL SPEED` / `↺ REWIND` / `↺ SLOW-MO REPLAY` | Ch3 | top-centre, `y ≥ 136` | replay grammar |
+| 3 — Story-beat badge | `Air-breather!` | Ch4 | near the whale, < 4 s | C16 |
+| 4 — Telemetry card ("Squid Card") | `OXYGEN (trend)` bar High / Rising / Low / Very low · `DEPTH` band (`~300 m`, `300 → 40 m`, `~20 m`, `40 → 300 m`) · `LANTERNFISH 0/1` | all | Right edge, width `128 px` desktop / `96 px` phone; pure `humboldtCardRect(w, h)` passed as `exclusions` (no `rightMargin` strip) | no % or mg/L (C4); depth bands only (C3) |
+
+- **Fact cards (clickable targets, approved wording only):**
+  - **Humboldt squid** — C1 + C2 + C3 ("Big adults can grow over a metre long… Most live only about a year… By day it mostly stays deeper than 250 metres…") + "Ask Gemini…".
+  - **Lanternfish** — C8 ("In the Gulf of California, its main food is small glowing lanternfish.") + lanternfish rise at night (C8).
+  - **Sperm whale** — C16 + "It breathes air, so low oxygen in the water doesn't stop it." (first-principles, C16 hedge).
+  - **Beak** (hero part) — C13 + C12 (suckerin rings).
+- **Closing fact card (Ch4, after narration):** C14 approved myth-bust wording.
+
+## 10. On-Paper Narration Timing
+`Est. clip = words ÷ 1.3 words/s` (conservative rate measured from shipped clips). Target headroom `≥ 3.0 s` per chapter.
+
+| Ch | Narration text | Words | Est. clip (s) | Planned chapter (s) | Est. headroom (s) | Claims used (C#) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | "Daytime, three hundred metres down off Mexico. There's very little oxygen here, so few big fish stay. A Humboldt squid waits, its energy turned way down. Scientists think tiny light organs make its skin patterns glow." | 36 | 27.7 | 32 | **4.3** | C3, C15, C4, C6 |
+| 2 | "Sunset. The squid rises like a jet, squeezing water out of a tube while its fins steer. Lanternfish, its main food here, rise at the same time." | 27 | 20.8 | 26 | **5.2** | C3, C10, C8 |
+| 3 | "Night, near the surface. Beside other squid, it flashes red-white-red. Then — snap! Two tentacles shoot out. Blink and you missed it, so let's rewind. Toothed suckers grip, and the arms pass the fish to a super-hard beak." | 38 | 29.2 | 36 | **6.8** | C5, C11, C12, C13 |
+| 4 | "Dawn. The squid sinks back into the low-oxygen dark, where a tuna won't follow far. But a sperm whale breathes air, and scientists think it hunts squid down here. The squid dims, and slips away." | 35 | 26.9 | 32 | **5.1** | C3, C15, C16 |
+
+- **Wording checks:** Ch1 "few big fish stay" = C15 hedge; "energy turned way down" is C4's qualitative finding (numbers stay on the fact card with "in lab tests"); "Scientists think" carries C6. Ch3 states the flash, not its meaning (C5 function only on the fact card). Ch4 "scientists think" carries C16; "won't follow far" = C15 (lingers, doesn't hit a wall).
+- **`EPISODE_STORY_CLOCKS` plan:** `humboldt_squid_double_life: { elapsedKnots: [0, 32, 58, 94, 126], storyKnots: [0, 24, 48, 72, 96] }` → 126 s real. Ch3 is stretched most (36 s) to hold the full replay plus 6.8 s headroom.
+- **High-speed replay plan:** action = **tentacle shot** at one lanternfish (real duration stylized as a ~0.12 s snap, no number on screen; C11). Pure evaluator `evaluateTentacleStrike(strikeU)` → `{ tentacleExt, clubGrip, preyX, preyCaught, beakGape }`, `strikeU ∈ [0,1]`. Ch3 storyboard beats (story clock s within the chapter): approach + flash 0–6 · **Beat A** 6–10 (real-speed snap at 7.0, motion-blur streak, `humboldt_real_snap`, ≥ 2.0 s aftermath hold) · **Beat B** 10–11.5 (`u: 1 → 0`, cyan `rewindFlash`, `↺ REWIND`, shared `replay_rewind`) · **Beat C** 11.5–20 (`↺ SLOW-MO REPLAY`, vignette, suckers + beak hand-off, `humboldt_slowmo_grip`) · **Beat D** 20–24 ($C^0$ settle, swallow `fish_swallow`). Narration's "Blink and you missed it, so let's rewind" lands in Beat B.
+
+- **Science claim added in 1c:** **C19** — sperm whales make regular echolocation clicks while searching for prey at depth (Watwood et al. 2006, *J Anim Ecol* 75:814) · Ch4 sound only · H · Spot-checked in 1c (not in the 1a adversarial pass) · Use · no narration; clicks only (no "creak" unless a hunt is shown).
+
+## 11. Standards Compliance
+For each standard: how the design meets it (in 1c), then ticked in Stage 2 once verified.
+
+### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
+How the design meets it: mantle/head/arms fade with `1 - 0.74 * xa` into a glass hull with the cyan rim; structural layer = gladius + cartilage cranium + beak + arm/tentacle rods moving with live kinematics (invertebrate, Ep 15 precedent); systemic heart `#ff3b5c` wired to the violet-blue vessel, gill hearts + gills, brain, stomach, giant nerves and photophores fill the mantle (well under 50 % blank); 4 pills via the shared layout; Inspect Zoom heroes `humboldt_squid`, `humboldt_beak` drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
+- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
+- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
+- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+
+### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
+How the design meets it: the §9 table assigns every message to a tier; pills go through `drawXrayOrganPills()` / `layoutXrayOrganPills()` with the live `HudLayout`; the Squid Card exports `humboldtCardRect(w, h)`, passed as `exclusions`; replay badges top-centre at `y ≥ 136`; Nunito pills / Outfit text; check all 4 chapters at `1280×800`, `768×1024`, `390×844` (the preview showed the Ch3 neighbours need phone-specific placement).
+- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [ ] Bundled fonts only (`Nunito` / `Outfit`).
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+
+### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
+How the design meets it (link §10): headroom 4.3 / 5.2 / 6.8 / 5.1 s on paper; story clock `[0,32,58,94,126]` ↔ `[0,24,48,72,96]`; mantle pulse, arm wave, marine snow, lanternfish twinkle and flashing run on `state.time`; the hero pose (x, y, pitch) is one continuous path through the dusk rise and dawn sink with seam-matched keyframes (Ch1 end pitch 0 → Ch2 start pitch 0, easing to −0.62; Ch3 end at the surface → Ch4 starts at the same point, pitch easing to +1.05).
+- [ ] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
+- [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
+- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+
+### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
+Applies? **Yes** — the tentacle shot is ballistic and well under 0.5 s (C11). Evaluator `evaluateTentacleStrike(strikeU)`; beats per §10.
+- [ ] Single pure evaluator: Beats A and C share one `evaluate<Action>(strikeU)`, `strikeU ∈ [0, 1]`.
+- [ ] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold.
+- [ ] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill.
+- [ ] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry.
+- [ ] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom.
+
+### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
+How the design meets it (actual content): 4-step stepper "Basement · Rise · Flash & Strike · Dawn Dive"; Atlas pin per the Part C header (standalone); summary modal `sumPrey: "1 lanternfish"`, depth range `0–~400 m`, `sumSpotted: "Gulf of California, Mexico"`; Gemini scene chips: "Why does it hide where there's so little oxygen?", "How do squid talk with light?", "Who hunts the Humboldt squid?"; 3 chips per target (e.g. beak: "How can a beak be hard and soft?", "What is suckerin?", "Could engineers copy it?"); 12 spotlights — Ch1 hero mantle · neighbour glow · O₂ gradient; Ch2 jet funnel · lanternfish column · rising depth meter; Ch3 flashing neighbour · tentacle clubs · beak; Ch4 tuna · sperm whale · fading hero; 4 clickable targets (§9 fact cards).
+- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
+- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
+- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity.
+- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log.
+- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target.
+- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
+- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`.
+- [ ] 12 spotlights (3 per chapter) with finite, visible world positions.
+- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
+
+### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
+How the design meets it (tier map): **A** — hero Humboldt squid (lit-back / shadowed-belly mantle, highlight, wrapping chromatophore speckle, near/far fins and arms, eye specular, translucent fin edges); **B** — neighbour squid (shaded, back/front layered), lanternfish group (two layers, belly photophores), tuna (shaded, Ch4); **C** — distant squid shoal, sperm whale silhouette, marine snow (hazed toward the water colour). Scene: twilight gradient (Ch1); dusk/dawn sunlit geometry with weak low-sun shafts and the waterline band (Ch2, Ch4); night surface with no shafts, stars only above the waterline and a moonlit meniscus (Ch3); one light source per chapter, from above; the lanternfish crowd (> 20) uses a cached sprite.
+- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
+- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
+- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
+- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
+- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [ ] One consistent light source for all highlights and shafts.
+- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+
+### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
+How the design meets it: `EPISODE_SOUNDSCAPE.humboldt_squid_double_life = { habitat: ['twilight', 'open_pelagic', 'surface_waves', 'twilight'], openingCue: 'deep_rumble', incidental: [biolum_pulse ×3 (Ch1–2), humboldt_jet_pulse ×3 (all), school_swish ×2 (Ch2–3), humboldt_whale_click ×2 (Ch4 only)], incidentalMode: replayMode(ch3Beat, ['real_speed', 'rewind'], 'slow_mo') }`. New owned cues with their own synths: `humboldt_jet_pulse`, `humboldt_real_snap`, `humboldt_slowmo_grip`, `humboldt_whale_click`. Squid have no known calls → movement/water sounds only; the whale clicks are backed by C19. Twilight chapters keep gaps ≤ 8 s, surface ≤ 6 s; no hush windows needed.
+- [ ] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
+- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
+- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
+- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
+- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
+- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
+
+### 11.x New standards
+None: all 7 files in `rules/standards/` (checked 2026-12-04) are mirrored above.
 
 ---
 
