@@ -3937,6 +3937,9 @@ export interface ThresherScreenLayout {
   sharkY: number;
   tipX: number;
   tipY: number;
+  /** Middle of the scythe tail (segment 5 of 9): a spotlight anchor that stays on screen. */
+  midTailX: number;
+  midTailY: number;
   bubbleX: number;
   bubbleY: number;
   strikeX: number;
@@ -3976,6 +3979,8 @@ export function computeThresherScreenLayout(
   const tail = computeThresherTailLocalPoints(ep.coil, ep.whipProgress, swimSway);
   const tipLocal = tail[tail.length - 1]!;
   const tip = thresherLocalToStage(tipLocal[0], tipLocal[1], ep.sharkXM, ep.sharkYM, ep.sharkPitchRad, ep.sharkFacing);
+  const midLocal = tail[Math.floor(tail.length / 2)]!;
+  const mid = thresherLocalToStage(midLocal[0], midLocal[1], ep.sharkXM, ep.sharkYM, ep.sharkPitchRad, ep.sharkFacing);
   return {
     lens,
     sharkScale: (THRESHER_SHARK_TL_M * P) / THRESHER_SHARK_LOCAL_TL,
@@ -3983,6 +3988,8 @@ export function computeThresherScreenLayout(
     sharkY: toY(ep.sharkYM),
     tipX: toX(tip.xM),
     tipY: toY(tip.yM),
+    midTailX: toX(mid.xM),
+    midTailY: toY(mid.yM),
     bubbleX: toX(ep.bubbleXM),
     bubbleY: toY(ep.bubbleYM),
     strikeX: toX(ep.strikeZoneXM),
@@ -4151,6 +4158,10 @@ export function computeThresherStrikeTipStageM(u: number): { xM: number; yM: num
   const tip = tail[tail.length - 1]!;
   return thresherLocalToStage(tip[0], tip[1], THRESHER_STRIKE_XM, THRESHER_STRIKE_YM, k.pitchRad, 1);
 }
+
+/** Bubble plume (top of the arc, peak speed) and strike zone (tip enters the ball): fixed, since the shark is parked. */
+const THRESHER_BUBBLE_STAGE_M = computeThresherStrikeTipStageM(0.38);
+const THRESHER_STRIKE_ZONE_STAGE_M = computeThresherStrikeTipStageM(0.46);
 
 /** Fixed bait-ball home on the stage (m) and its compressed radius after Ch 1. */
 export const THRESHER_BALL_STAGE_M = { xM: THRESHER_BALL_XM, yM: THRESHER_BALL_YM, compressedRadiusM: 0.8 };
@@ -4361,12 +4372,10 @@ export function stepThresherWhipEpisode(
   ep.pressureAtm = Number((1 + ep.sharkDepthM / 10).toFixed(1));
 
   // Bubble plume at the top of the tail's arc (peak speed) and the strike zone where the tip enters the ball
-  const bubble = computeThresherStrikeTipStageM(0.38);
-  const strike = computeThresherStrikeTipStageM(0.46);
-  ep.bubbleXM = bubble.xM;
-  ep.bubbleYM = bubble.yM;
-  ep.strikeZoneXM = strike.xM;
-  ep.strikeZoneYM = strike.yM;
+  ep.bubbleXM = THRESHER_BUBBLE_STAGE_M.xM;
+  ep.bubbleYM = THRESHER_BUBBLE_STAGE_M.yM;
+  ep.strikeZoneXM = THRESHER_STRIKE_ZONE_STAGE_M.xM;
+  ep.strikeZoneYM = THRESHER_STRIKE_ZONE_STAGE_M.yM;
 
   return {
     chapterChanged,
@@ -9867,6 +9876,7 @@ export function resolveEpisodeFeatureWorldPos(
     const L = layout.sharkScale;
     switch (featureKey) {
       case 'thresher_scythe_tail':
+        return toWorld(layout.midTailX, layout.midTailY);
       case 'thresher_fullspeed_crack':
         return toWorld(layout.tipX, layout.tipY);
       case 'thresher_baitball_herd':

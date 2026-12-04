@@ -1,5 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ClickTrailBuffer, pointToSegmentDistance } from '../ts/hitHistory.js';
 import {
   OCEAN_ZONES as CONTENT_ZONES,
@@ -4713,6 +4716,48 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
         `Refuted claim in: ${text}`
       );
     }
+  });
+
+  it('keeps refuted thresher claims out of every source file that feeds on-screen copy', () => {
+    // Story cards (app.ts), chat starters (chatContext.ts), popups & badges (simEngine.ts), narration (content.ts),
+    // fact cards (episodes.ts) and canvas labels (render/episodes.ts) are scanned as source text.
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const files = ['ts/app.ts', 'ts/chatContext.ts', 'ts/simEngine.ts', 'ts/content.ts', 'ts/episodes.ts', 'ts/render/episodes.ts'];
+    const refuted = /94 km\/h|>\s?90 km\/h|past 90 km|ninety kilometers|~26 m\/s|without (even )?touching|without direct contact|cavitation shockwave|herding 60\+|60\+ (silver )?sardines/i;
+    for (const rel of files) {
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      const m = src.match(refuted);
+      assert.equal(m, null, `Refuted thresher claim "${m?.[0]}" found in ${rel}`);
+    }
+  });
+
+  it('hit-tests the thresher tail, pectoral fin, bubble plume and bait ball through the close-up lens', () => {
+    const VW = 1280;
+    const VH = 800;
+    const state = createEpisodeTripState('thresher_whip', 'seal', { viewportWidth: VW });
+    const ep = state.episode;
+    assert.ok(ep && ep.kind === 'thresher_whip');
+    ep.sceneWidthPx = VW;
+    ep.sceneHeightPx = VH;
+
+    // Ch 1 (t = 5 s): tail tip, pectoral fin, ball
+    stepThresherWhipEpisode(ep, 5);
+    let lay = computeThresherScreenLayout(ep);
+    const L = lay.sharkScale;
+    assert.deepEqual(hitTestScene(state, lay.tipX, lay.tipY, VW, VH), { kind: 'episode_feature', featureId: 'thresher_tail' });
+    assert.deepEqual(
+      hitTestScene(state, lay.sharkX + 10 * L * ep.sharkFacing, lay.sharkY + 30 * L, VW, VH),
+      { kind: 'episode_feature', featureId: 'thresher_pectorals' }
+    );
+    assert.deepEqual(hitTestScene(state, lay.ballX, lay.ballY, VW, VH), { kind: 'episode_feature', featureId: 'thresher_baitball' });
+    // The bubble plume is not clickable before the strike
+    assert.notDeepEqual(hitTestScene(state, lay.bubbleX, lay.bubbleY, VW, VH), { kind: 'episode_feature', featureId: 'thresher_cavitation' });
+
+    // Ch 3 slow-mo (u ≈ 0.6): bubble plume is live and clickable
+    stepThresherWhipEpisode(ep, 57.7 - ep.elapsed);
+    assert.ok(ep.cavitationAlpha > 0.05);
+    lay = computeThresherScreenLayout(ep);
+    assert.deepEqual(hitTestScene(state, lay.bubbleX, lay.bubbleY, VW, VH), { kind: 'episode_feature', featureId: 'thresher_cavitation' });
   });
 });
 

@@ -4996,6 +4996,9 @@ const THRESHER_STUNNED = Array.from({ length: 6 }, (_, i) => ({
   homeIdx: 3 + i * 31,
 }));
 
+/** School slots handed over to the stunned sardines (skipped in the ball once they are stunned). */
+const THRESHER_STUNNED_HOME = new Set(THRESHER_STUNNED.map((s) => s.homeIdx));
+
 /** Loose scales: offsets as a fraction of the ball radius. */
 const THRESHER_SCALES = Array.from({ length: 28 }, (_, i) => ({
   ox: Math.sin(i * 7.3) * 0.8,
@@ -5126,7 +5129,6 @@ export function drawThresherWhipEpisode(
   const spriteScale = fishLen / 46;
   const radialPush = 1 + ep.scatterAmt * 1.55;
   const stunnedActive = ep.stunnedCount > 0;
-  const stunnedHome = new Set(THRESHER_STUNNED.map((s) => s.homeIdx));
   const drawSprite = (
     sprite: HTMLCanvasElement | null,
     x: number,
@@ -5165,7 +5167,7 @@ export function drawThresherWhipEpisode(
     for (let i = 0; i < THRESHER_SARDINES.length; i++) {
       const f = THRESHER_SARDINES[i]!;
       if (f.front !== front) continue;
-      if (stunnedActive && stunnedHome.has(i)) continue;
+      if (stunnedActive && THRESHER_STUNNED_HOME.has(i)) continue;
       const p = fishPos(i);
       const fade = ep.chapter === 3 ? Math.max(0.25, 1 - ((ep.elapsed - 68) / 22) * 0.7) : 1;
       drawSprite(f.flash ? flash : silver, p.x, p.y, p.rot, (front ? 1 : 0.72) * fade, '#dbeafe');

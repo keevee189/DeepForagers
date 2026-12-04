@@ -1995,7 +1995,7 @@ export class DeepForagersApp {
         this.hud.setStory(
           '🦈',
           'THRESHER CH 1/4 • CIRCLING THE BAITBALL',
-          'A Scythe Tail as Long as Its Entire Body!',
+          'A Scythe Tail as Long as the Rest of Its Body!',
           'At 22 m (3.2 atm), in the 10–25 m water column where Oliver et al. (2013) filmed them, a pelagic thresher circles a dense ball of finger-length sardines, lining up for a strike.'
         );
       } else if (chapter === 1) {
