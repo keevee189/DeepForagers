@@ -261,6 +261,8 @@ export interface OverlaysHost {
   getDiscoveredWildlife(): ReadonlySet<string>;
   isHeroInspectLatched(): boolean;
   setHeroInspectLatched(latched: boolean): void;
+  /** Touch-only screens: keep the pause and the 2× hero zoom after the user closes a hero's card. */
+  holdHeroInspectAfterCard(): boolean;
   markDirty(hud?: boolean): void;
   stopNarrator(): void;
   isNarratorSpeaking(): boolean;
@@ -1149,11 +1151,17 @@ export class OverlaysController {
   }
 
   /** Hides the Fact Card and resumes the simulation if it was paused solely for reading. */
-  public closeFactPopup(): void {
+  /**
+   * Hides the fact card. `userDismissed` (✕, `Esc`, tap outside) lets a touch-only screen keep the hero at
+   * 2× instead of resuming; programmatic closes (chapter jump, new trip, home) always resume.
+   */
+  public closeFactPopup(userDismissed = false): void {
     this.dom.factPopup.classList.add('hidden');
     if (this.pausedByFactPopup) {
       this.pausedByFactPopup = false;
-      this.host.setPaused(false);
+      if (!(userDismissed && this.host.holdHeroInspectAfterCard())) {
+        this.host.setPaused(false);
+      }
     }
   }
 

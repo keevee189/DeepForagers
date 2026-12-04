@@ -1532,6 +1532,20 @@ export function isInspectHeroTarget(
   return isEpisodeInspectHeroFeature(episodeKind, target.featureId);
 }
 
+/**
+ * Touch-only screens can't hover, so a hero's fact card is the only way in, and it covers the zoomed hero.
+ * When the user closes that card, hold the pause and the 2× zoom so the hero can be seen until the next tap
+ * or Play (`plans/fixes/hero-inspect-zoom`, Review D1).
+ */
+export function shouldHoldInspectAfterCard(
+  touchOnly: boolean,
+  inspectLatched: boolean,
+  xrayMode: boolean,
+  paused: boolean
+): boolean {
+  return touchOnly && inspectLatched && xrayMode && paused;
+}
+
 /** True when `featureId` is part of the active episode hero's own body (see `EPISODE_INSPECT_HEROES`). */
 export function isEpisodeInspectHeroFeature(episodeKind: RareEpisodeId | null, featureId: string): boolean {
   if (episodeKind === null) return false;

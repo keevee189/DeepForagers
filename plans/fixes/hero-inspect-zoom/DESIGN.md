@@ -105,6 +105,7 @@
 | 2026-12-03 | Batch 1 | Screen-space `beginHeroInspect`/`endHeroInspect` wrapper in `ts/render/episodes.ts`; pivot = inspected point. | Per-episode anchor API; whole-scene camera zoom. | Two lines per episode; composes with existing camera zoom/shake; keeps pills and cards unscaled. |
 | 2026-12-03 | Batch 1 | Strokes magnify proportionally. | Inverse stroke widths per renderer. | Large retrofit cost for little visible gain. |
 | 2026-12-03 | Batch 1 | Episode safe band from the live HUD insets; badge flips above / dodges side cards. | Hero Diver constants. | Live check showed the seabed ray and the badge disappearing under the Story Dock and mission card. |
+| 2026-12-03 | Review D1 | On touch-only screens (`hover: none`), closing a hero's fact card (✕, `Esc` or tapping outside) keeps the dive paused and the hero at 2×; the next canvas tap or Play/Space resumes at 1×. Applies to Hero Divers and episode heroes. Programmatic closes (chapter jump, new trip, return home) still resume. | Leave as is; zoom on first tap without the card. | User: *"Keep zoom after card"*. Otherwise phone users never see the zoom, because the card covers it and closing it resumes play. |
 
 ## 3. Track Checklists
 *Ticked in implementation only once verified.*
@@ -133,7 +134,8 @@
 | Live browser check (`390×844`) | Not done | 2026-12-03 | Mantis shrimp sits mostly under the Story Dock at 1× on phones (existing layout), so tap-to-zoom couldn't be exercised in the pane. Still to check. |
 | Not yet verified live | — | | Zoom on a paused slow-mo replay frame; chapter jump while zoomed; spotlight pills over a zoomed episode hero. |
 | Local checkpoint commit (`fix(hero-inspect-zoom): batch 1 implemented`) | `dd500a3` | 2026-12-03 | Only untracked file: `plans/fixes/review-skills-rename/` (not part of this fix); user OK'd reviewing with it present. |
-| Live browser check (`390×844`) | Partial | 2026-12-03 | Barreleye tap → fact card → 2× works, no errors, but the card covers the zoomed hero and closing it resumes at 1× (see deferred D1). Mantis shrimp and cuttlefish sit under the Story Dock on phones at 1× (existing layout). |
+| Live browser check (`390×844`) after Review D1 | Pass | 2026-12-03 | Barreleye: tap → card → ✕ → stays paused at 2× with "Tap or Play to Resume" badge → next tap resumes at 1×. Desktop (`1280×800`): electric ray card → `Esc` still resumes at 1×. 275/275 tests. No console errors. |
+| Live browser check (`390×844`), first pass | Partial | 2026-12-03 | Barreleye tap → fact card → 2× works, no errors, but the card covers the zoomed hero and closing it resumes at 1× (see deferred D1). Mantis shrimp and cuttlefish sit under the Story Dock on phones at 1× (existing layout). |
 | `/grill-this 20261203` + `/audit-me plans/fixes/hero-inspect-zoom 20261203 http://localhost:8124` | **Pass after fixes** | 2026-12-03 | Commit reviewed: `dd500a3`. Findings and resolutions below. 274/274 tests after fixes; mantis zoom re-checked live. |
 
 ### Batch 1 review findings (`dd500a3`)
@@ -144,7 +146,7 @@
 | S2 | Should-Fix | `lastHeroHoverPt` / `lastHeroHoverMs` survived `startNewTrip` and chapter jumps. | Fixed: cleared in `startNewTrip` and `_seekExperienceStep` (pivot too). |
 | S3 | Should-Fix | `tests/hero-inspect-zoom.test.ts` magnified-point check was conditional and could pass silently. | Fixed: deterministic off-pivot check for every Batch 1 hero, asserting the same feature is hit. |
 | S4 | Nice-to-Have | Per-frame allocation in `computeEpisodeHeroInspectTransform` at 1×. | Fixed: early return before any allocation. |
-| D1 | Deferred — **user decision** | On phones a fact-card tap starts the zoom *behind* the fact card, and closing the card resumes play at 1×, so the zoom is never seen. The Hero Divers already behave this way on phones. | Options for Batch 2: keep the zoom latched after the card closes until the next tap or Play, or skip the card and zoom on first tap. |
+| D1 | Decided → fixed | On phones a fact-card tap starts the zoom *behind* the fact card, and closing the card resumes play at 1×, so the zoom is never seen. The Hero Divers already behave this way on phones. | Fixed after the review: see Decision Log (Review D1). |
 | D2 | Deferred | Strokes magnify 2× (documented deviation 1). | Accepted. |
 | D3 | Deferred | Iguana hover outline crosses its pills at 2×; the cuttlefish badge can touch the "Ink Sac" pill (badge not in the pill exclusions). | Cosmetic; revisit with Batch 2. |
 | D4 | Deferred | Safe-band constants (250/165/190) are duplicated between `computeHeroScreenPosition` (divers) and `computeHeroInspectTransform`. | Fold together when Batch 2 touches the divers' clamp. |

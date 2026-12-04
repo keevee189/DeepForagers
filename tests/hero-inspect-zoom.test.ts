@@ -13,6 +13,7 @@ import {
   invertHeroInspect,
   isEpisodeInspectHeroFeature,
   isInspectHeroTarget,
+  shouldHoldInspectAfterCard,
   stepHeroInspectZoom,
 } from '../ts/data.js';
 import { EPISODE_CATALOG, getEpisodeFeatureFact } from '../ts/episodes.js';
@@ -181,6 +182,14 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
     assert.equal(bx, 10 + 260 + 8 + 150);
     // Below the card → untouched.
     assert.equal(computeInspectBadgeX(400, 400, 300, 22, VW, [missionCard]), 400);
+  });
+
+  it('holds the 2× zoom after a hero card closes only on touch-only screens (Review D1)', () => {
+    assert.equal(shouldHoldInspectAfterCard(true, true, true, true), true);
+    assert.equal(shouldHoldInspectAfterCard(false, true, true, true), false, 'mouse screens resume as before');
+    assert.equal(shouldHoldInspectAfterCard(true, false, true, true), false, 'not a hero card / not latched');
+    assert.equal(shouldHoldInspectAfterCard(true, true, false, true), false, 'X-Ray off');
+    assert.equal(shouldHoldInspectAfterCard(true, true, true, false), false, 'already playing');
   });
 
   it('never applies the episode transform to Hero Divers or pending episodes', () => {

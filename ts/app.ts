@@ -12,6 +12,7 @@ import {
   computeForagingDuration,
   computeHeroInspectTargetZoom,
   isInspectHeroTarget,
+  shouldHoldInspectAfterCard,
   computeHuntDuration,
   computeHydrostaticPressure,
   getZoneForDepth,
@@ -178,6 +179,8 @@ export class DeepForagersApp {
   private lastHeroHoverMs = -Infinity;
   /** Last screen point over the inspectable hero; becomes the 2× Inspect Zoom pivot when the zoom starts. */
   private lastHeroHoverPt: { x: number; y: number } | null = null;
+  /** Touch-only: the hero stays paused at 2× after its card closed, until the next canvas tap or Play. */
+  private inspectHeldAfterCard = false;
   private renderDirty = true;
   private hudDirty = true;
   private speedMultiplier = 1;
@@ -306,6 +309,15 @@ export class DeepForagersApp {
       isHeroInspectLatched: () => this.heroInspectLatched,
       setHeroInspectLatched: (latched) => {
         this.heroInspectLatched = latched;
+      },
+      holdHeroInspectAfterCard: () => {
+        const touchOnly =
+          typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
+        if (!shouldHoldInspectAfterCard(touchOnly, this.heroInspectLatched, this.state.xrayMode, this.paused)) {
+          return false;
+        }
+        this.inspectHeldAfterCard = true;
+        return true;
       },
       markDirty: (hud) => this._markDirty(hud),
       stopNarrator: () => this.narrator.stop(),
@@ -905,7 +917,7 @@ export class DeepForagersApp {
     });
 
     this.dom.btnCloseFact.addEventListener('click', () => {
-      this.overlays.closeFactPopup();
+      this.overlays.closeFactPopup(true);
     });
 
     this.dom.factAskForm.addEventListener('submit', (e: SubmitEvent) => {
@@ -1030,7 +1042,7 @@ export class DeepForagersApp {
         } else if (this.overlays.isGeminiOpen()) {
           this.overlays.closeGeminiDrawer(true);
         } else if (this.overlays.isFactOpen()) {
-          this.overlays.closeFactPopup();
+          this.overlays.closeFactPopup(true);
         } else if (this.cinemaMode) {
           this._setCinemaMode(false);
         } else if (this.started) {
@@ -1359,6 +1371,7 @@ export class DeepForagersApp {
     } else {
       this.heroInspectLatched = false;
       this.pausedByHeroHover = false;
+      this.inspectHeldAfterCard = false;
     }
     this.dom.playPauseIcon.innerHTML = iconHtml(flag ? 'play' : 'pause');
     this.dom.btnPlayPause.setAttribute('aria-label', flag ? 'Play simulation' : 'Pause simulation');
@@ -2818,6 +2831,12 @@ export class DeepForagersApp {
   /** Resolves a canvas click via live hit-testing, falling back to the 1-second `ClickTrailBuffer` before dismissing popups. */
   private _handleCanvasClick(cx: number, cy: number): void {
     const s = this.state;
+    if (this.inspectHeldAfterCard) {
+      // The tap after a held 2× inspect just releases it: resume at 1×.
+      this.inspectHeldAfterCard = false;
+      this._setPaused(false);
+      return;
+    }
     const hit = this._hitTestCanvas(cx, cy);
     if (isInspectHeroTarget(s.episode?.kind ?? null, hit)) {
       // Taps never hover first: the tapped point becomes the Inspect Zoom pivot.
@@ -2832,7 +2851,7 @@ export class DeepForagersApp {
           this.overlays.closeGeminiDrawer(true);
         }
         if (popupOpen) {
-          this.overlays.closeFactPopup();
+          this.overlays.closeFactPopup(true);
         }
         return;
       }

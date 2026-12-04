@@ -956,6 +956,8 @@ export class OceanRenderer {
   private activeXrayPillOpacity = 1;
   private cinemaMode = false;
   private readonly prefersReducedMotion: boolean;
+  /** Touch-only screen (`hover: none`): the inspect badge says "Tap" instead of "Move Away". */
+  private readonly touchOnly: boolean;
   private readonly glowSpriteCache = new Map<string, HTMLCanvasElement>();
   private readonly localGradCache = new Map<string, CanvasGradient>();
   private readonly parsedRgbCache = new Map<string, readonly [number, number, number]>();
@@ -989,6 +991,10 @@ export class OceanRenderer {
     this.prefersReducedMotion =
       typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : false;
+    this.touchOnly =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(hover: none)').matches
         : false;
 
     const self = this;
@@ -3173,7 +3179,10 @@ export class OceanRenderer {
   ): void {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (zoomT - 0.25) / 0.55);
-    const badgeText = 'X-RAY INSPECT • 2× • Move Away or Play to Resume';
+    // Touch-only screens can't "move away": the next tap (or Play) resumes there.
+    const badgeText = this.touchOnly
+      ? 'X-RAY INSPECT • 2× • Tap or Play to Resume'
+      : 'X-RAY INSPECT • 2× • Move Away or Play to Resume';
     ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';
     const bw = ctx.measureText(badgeText).width + 22;
     const bh = 22;
