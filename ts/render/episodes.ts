@@ -16240,7 +16240,7 @@ function drawHumboldtSquidActor(
   });
 
   const strike = evaluateTentacleStrike(options.strikeU);
-  const squeeze = 1 - 0.16 * mantlePulse;
+  const squeeze = 1 - 0.22 * mantlePulse;
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -16342,6 +16342,45 @@ function drawHumboldtSquidActor(
     ctx.lineTo(-4, 16);
     ctx.closePath();
     ctx.fill();
+
+    // Intake ("suck") water streamlines into the mantle collar when mantle expands
+    if (options.isHero && mantlePulse < -0.06) {
+      const intakeA = Math.min(1, (-mantlePulse - 0.06) / 0.3) * 0.55;
+      ctx.save();
+      ctx.strokeStyle = `rgba(125, 211, 252, ${intakeA.toFixed(2)})`;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(-26, side * 28);
+        ctx.quadraticCurveTo(-18, side * 24, -10, side * 16 * squeeze);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Squirt ("spit") jet plume & vortex ring shooting out of the funnel
+    if (options.isHero && mantlePulse > 0.35) {
+      const jetA = Math.min(1, (mantlePulse - 0.35) / 0.65);
+      ctx.save();
+      const jg = ctx.createLinearGradient(-18, 17, -64, 34);
+      jg.addColorStop(0, `rgba(186, 230, 253, ${(0.55 * jetA).toFixed(2)})`);
+      jg.addColorStop(1, 'rgba(56, 232, 255, 0)');
+      ctx.fillStyle = jg;
+      ctx.beginPath();
+      ctx.moveTo(-16, 15);
+      ctx.lineTo(-64 - 22 * jetA, 28 + 8 * jetA);
+      ctx.lineTo(-56 - 20 * jetA, 40 + 10 * jetA);
+      ctx.lineTo(-14, 19);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = `rgba(186, 230, 253, ${(0.45 * jetA).toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(-44 - 16 * jetA, 29 + 5 * jetA, 4, 8, 0.35, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Near fin (translucent outer rim)
     ctx.fillStyle = isWhiteFlash ? 'rgba(254,202,202,0.85)' : 'rgba(185,28,28,0.88)';
@@ -16679,14 +16718,28 @@ export function drawHumboldtSquidEpisode(
     ctx.restore();
   }
 
-  // Ambient marine snow (driven by state.time so boundary holds never freeze)
-  ctx.fillStyle = 'rgba(203, 213, 225, 0.28)';
-  for (let i = 0; i < 36; i++) {
-    const sx = ((i * 137 + time * (4 + (i % 5))) % (w + 40)) - 20;
-    const sy = ((i * 89 + time * (6 + (i % 4))) % (h - waterTopY)) + waterTopY;
-    ctx.beginPath();
-    ctx.arc(sx, sy, 1.2 + (i % 2) * 0.7, 0, Math.PI * 2);
-    ctx.fill();
+  // Ambient marine snow + Ch2 fast downward water-rush parallax (driven by state.time)
+  if (ep.chapter === 1) {
+    const rushSpeed = 165 + 160 * Math.max(0, ep.mantlePulse);
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.24)';
+    ctx.lineWidth = 1.3;
+    for (let i = 0; i < 32; i++) {
+      const sx = ((i * 151) % (w - 40)) + 20;
+      const sy = ((i * 97 + time * rushSpeed) % (h - waterTopY)) + waterTopY;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx, Math.min(h, sy + 18 + 14 * Math.max(0, ep.mantlePulse)));
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.28)';
+    for (let i = 0; i < 36; i++) {
+      const sx = ((i * 137 + time * (4 + (i % 5))) % (w + 40)) - 20;
+      const sy = ((i * 89 + time * (6 + (i % 4))) % (h - waterTopY)) + waterTopY;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1.2 + (i % 2) * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // Tier C: distant hazed squid shoal

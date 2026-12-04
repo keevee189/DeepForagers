@@ -9752,16 +9752,25 @@ function evaluateHumboldtState(storyT: number): HumboldtEval {
   } else if (chapter === 1) {
     const u = (t - 24) / 24;
     const s = hbSmooth(u);
+    const climbEnv = Math.sin(u * Math.PI);
+    // 8 Suck -> Squirt -> Surge jet cycles over the ascent
+    const cyc = (u * 8) % 1;
+    const pulseWave =
+      cyc < 0.42
+        ? -0.38 * Math.sin((cyc / 0.42) * Math.PI * 0.5) // Suck: mantle expands wide
+        : cyc < 0.70
+          ? -0.38 + 1.38 * hbSmooth((cyc - 0.42) / 0.28) // Squirt: rapid squeeze
+          : 1.0 - hbSmooth((cyc - 0.70) / 0.30); // Coast: relax
     depthM = 295 - 270 * s;
     localTempC = 10.0 + 14.0 * s;
     oxygenLevel = 0.12 + 0.83 * s;
     oxygenLabel = s < 0.72 ? 'Rising' : 'High';
     heroX = 0.42 + 0.14 * s;
-    heroY = 0.50 - 0.02 * s;
-    // Bell-shaped upward pitch: 0 at seam 24, -0.62 mid-rise, 0 at seam 48 (C0)
-    heroPitchRad = -0.62 * Math.sin(u * Math.PI);
+    mantlePulse = 0.14 + (pulseWave - 0.14) * climbEnv;
+    // Steep vertical climb (mantle-tip up ~76°), easing smoothly from/to 0 at both seams (C0)
+    heroPitchRad = -1.32 * climbEnv;
+    heroY = 0.50 - 0.02 * s - 0.045 * Math.max(0, pulseWave) * climbEnv;
     heroZoom = 1.0 + 0.12 * s;
-    mantlePulse = 0.25 + 0.70 * Math.pow(Math.max(0, Math.sin(u * Math.PI * 10)), 2);
     phaseLabel = 'Ch 2/4 · Dusk Jet Ascent';
   } else if (chapter === 2) {
     const c = t - 48; // 0..24
