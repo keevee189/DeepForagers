@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-03 | *"Fix spec approved"* (2026-12-03). Earlier: User (on a Ch 1 screenshot): *"i have a feeling this shark is too small. and there is too much water. Would the animation look cool if the shark and the sardine ball is a bit bigger. Also scientifically the size presented here is it accurate?"*, then *"Draft fix spec"*. Scope widened with *"Fold it in here"*: the tail-speed and cavitation claims correction (§2.5) is part of this fix |
 | Implemented | Done | 2026-12-03 | Branch `20261203-thresher-closeup-scale`; commit (`fix(thresher-closeup-scale): implemented`): see git log |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-03 | User: *"Verified, archive it"*. Moved `plans/fixes/thresher-closeup-scale/` → `plans/fixed/thresher-closeup-scale/` after merging into day branch `20261203` (merge `5db1712`) |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`. Track A is N/A: routing, `localStorage` and history are not touched.
 - **Governing standards (Track B):**
@@ -182,7 +182,7 @@ Instead, the thresher gets its own **close-up lens**:
 *Not edited:* the archived [`episode-09-thresher-shark/DESIGN.md`](../../IMPLEMENTED_EPISODES/episode-09-thresher-shark/DESIGN.md) stays a historical record. This spec supersedes its strike numbers.
 
 ### 2.6 Sequencing note
-[`plans/fixes/hero-inspect-zoom/`](../hero-inspect-zoom/DESIGN.md) also touches `ts/renderer.ts`. Implement the two fixes one after the other on their own `20261203-<slug>` branches, not in parallel.
+[`plans/fixes/hero-inspect-zoom/`](../../fixes/hero-inspect-zoom/DESIGN.md) also touches `ts/renderer.ts`. Implement the two fixes one after the other on their own `20261203-<slug>` branches, not in parallel.
 
 ## 3. Track Checklists
 
