@@ -14,7 +14,7 @@
 | 1b — Storyboard Preview | **Approved (Amendment 1)** | User, 2026-12-04 | "Yes, all approved" | Originally approved ("Lets go to 1C. I approve 1B.", commit `03766a9`); preview + storyboard captions updated |
 | 1c — Production Spec (Phase 1 complete) | **Approved (Amendment 1)** | User, 2026-12-04 | "Yes, all approved" | Originally approved (commit `8501549`); §8–§12 rebuilt. Commit: `diver-a-leatherback-turtle: 1c approved (amendment 1)`. Stage 2 awaits "Implement `diver-a-leatherback-turtle`" |
 | Stage 2 — Implemented (Phase 2) | **Implemented** | Agent, 2026-12-04 | "Ok. lets start the implementation :)" | 281/281 tests green; branch `20261204-diver-a-leatherback-turtle_impl` |
-| Archival | Pending | | | |
+| Archival | **Archived** | User, 2026-12-04 | "Verified , acrhive it please" | Archived to `plans/IMPLEMENTED_EPISODES/diver-a-leatherback-turtle/` (282/282 tests green; live browser verified at `1280×800` & `390×844`) |
 
 - **Slug:** `diver-a-leatherback-turtle` · **Diver ID (`DiverSpecies`):** `'leatherback'` · **Branch:** `20261204-diver-a-leatherback-turtle`
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (1a, captions refreshed in Amendment 1) · `preview.html` (1b, from `preview-base.html`)

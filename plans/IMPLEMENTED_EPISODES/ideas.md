@@ -4,6 +4,11 @@ This archive holds platform and AI experience ideas graduated from [plans/FUTURE
 
 ---
 
+### Hero Diver: Leatherback Sea Turtle (*Dermochelys coriacea*) — *The Jelly Paradox* (`0–1,200 m`, `121 atm`) · `[Implemented]`
+- **Design Package**: [DESIGN.md](./diver-a-leatherback-turtle/DESIGN.md) • [Interactive Preview (`preview.html`)](./diver-a-leatherback-turtle/preview.html) • [Storyboard (`storyboard.svg`)](./diver-a-leatherback-turtle/storyboard.svg)
+- **Phenomenon & Story**: Off Nova Scotia, Canada (`43.5°N, 64.5°W` • Atlantic Canada cluster). The largest sea turtle on Earth pairs `+18°C` gigantothermy and countercurrent flipper-base heat exchangers with a flexible, ribless 7-ridge carapace and backward-pointing throat spikes to hunt Lion's Mane jellies, Moon jellies, and deep bioluminescent pyrosomes down to `1,200 m` across Normal, Deep, and Calm Pelagic Rest modes.
+- **Signature Stage**: Figure-8 wing-flight swimming with viewport-aware centerpiece zoom (`1.55×` desktop / `1.15×` mobile `< 640 px`), 5-layer Radiographic X-Ray (articulated dermal carapace + flipper kinematics, two-lobed heart, flipper heat exchangers, flattening windpipe, barely-filling stomach, and spiky throat ratchet with cyan water jet), 7 narration WAVs, and 4 adaptation cards.
+
 ### Episode 20: Sailfish (*Istiophorus platypterus*) — *The Invisible Sword* (`0–5 m`, `~134 s`) · `[Implemented]`
 - **Design Package**: [DESIGN.md](./episode-20-sailfish/DESIGN.md) • [Interactive Preview (`preview.html`)](./episode-20-sailfish/preview.html) • [Storyboard (`storyboard.svg`)](./episode-20-sailfish/storyboard.svg) • Deferred polish: [nice-to-have-fixes.md](./episode-20-sailfish/nice-to-have-fixes.md)
 - **Phenomenon & Story**: Off Isla Mujeres, Mexican Caribbean (`21.6°N, 86.6°W` • Gulf of Mexico & Florida Straits cluster). Busts the "110 km/h" speed myth (top speed nearer `30 km/h`) and shows the real superpowers: a needle-thin bill that slips inside a sardine school unnoticed, a sideways slash whose tip reaches `~6 m/s • ~13 g`, and a pack of 6 that takes turns—lefties and righties—so each slash wounds sardines for the next hunter (`~1 in 4` attacks catch).
