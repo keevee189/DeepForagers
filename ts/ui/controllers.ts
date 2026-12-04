@@ -238,7 +238,6 @@ export interface DomRefs {
   screensaverPill: HTMLElement;
   screensaverPillTitle: HTMLElement;
   btnScreensaverOpen: HTMLButtonElement;
-  btnScreensaverExit: HTMLButtonElement;
   screensaverIdleRow: HTMLElement;
   btnScreensaverIdle: HTMLButtonElement;
 }

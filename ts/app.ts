@@ -616,7 +616,6 @@ export class DeepForagersApp {
       screensaverPill: requireElement('screensaver-pill'),
       screensaverPillTitle: requireElement('screensaver-pill-title'),
       btnScreensaverOpen: requireElement<HTMLButtonElement>('btn-screensaver-open'),
-      btnScreensaverExit: requireElement<HTMLButtonElement>('btn-screensaver-exit'),
       screensaverIdleRow: requireElement('screensaver-idle-row'),
       btnScreensaverIdle: requireElement<HTMLButtonElement>('btn-screensaver-idle'),
     };
@@ -985,11 +984,6 @@ export class DeepForagersApp {
 
     this.dom.btnScreensaver.addEventListener('click', () => {
       this._startScreensaver(false);
-    });
-
-    this.dom.btnScreensaverExit.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      this._exitScreensaverViaHistory();
     });
 
     this.dom.btnScreensaverOpen.addEventListener('click', (e: MouseEvent) => {
