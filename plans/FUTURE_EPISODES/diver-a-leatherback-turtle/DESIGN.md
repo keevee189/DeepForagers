@@ -1,4 +1,4 @@
-# Hero Diver: Leatherback Sea Turtle (*Dermochelys coriacea*) — "Warm-Blooded Reptile of the Twilight Zone"
+# Hero Diver: Leatherback Sea Turtle (*Dermochelys coriacea*) — "The Jelly Paradox"
 
 > **How to use this template:** Copy to `plans/FUTURE_EPISODES/<slug>/DESIGN.md` at the start of Stage 1a. This file is the **single source of truth** for the feature: Stage 2 implements exactly what it specifies, verification checks against it, and archival requires it to be complete. Fill each Part only during its own sub-step (see `AGENTS.md`); leave later Parts as `_Pending (1b)_` / `_Pending (1c)_`.
 >
@@ -10,144 +10,171 @@
 
 | Gate | Status | Signed off by / date | User's words | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| 1a — Concept & Science | **Approved** | User, 2026-12-04 | "Yes, if you are good from your perspective, lets hop on to the next stage (1b)" | Q1–Q3 resolved; strip saved as `storyboard.svg` |
-| 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "Lets go to 1C. I approve 1B." | `preview.html` built from `preview-base.html` (`Normal`/`Deep`/`Sleep` modes) |
-| 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved. Please commit all the changes. Please do not start the implementatoin" | Phase 1 complete; locked contract for Stage 2 |
+| 1a — Concept & Science | **Approved (Amendment 1)** | User, 2026-12-04 | "Yes, all approved" (after "Accept all defaults" for Q3–Q6) | Originally approved 2026-12-04 ("Yes, if you are good from your perspective, lets hop on to the next stage (1b)"); Amendment 1 story spine + science fixes + re-check |
+| 1b — Storyboard Preview | **Approved (Amendment 1)** | User, 2026-12-04 | "Yes, all approved" | Originally approved ("Lets go to 1C. I approve 1B.", commit `03766a9`); preview + storyboard captions updated |
+| 1c — Production Spec (Phase 1 complete) | **Approved (Amendment 1)** | User, 2026-12-04 | "Yes, all approved" | Originally approved (commit `8501549`); §8–§12 rebuilt. Commit: `diver-a-leatherback-turtle: 1c approved (amendment 1)`. Stage 2 awaits "Implement `diver-a-leatherback-turtle`" |
 | Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
 - **Slug:** `diver-a-leatherback-turtle` · **Diver ID (`DiverSpecies`):** `'leatherback'` · **Branch:** `20261204-diver-a-leatherback-turtle`
-- **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b; pre-template draft to be replaced from `preview-base.html` in 1b)
+- **Files in this folder:** `DESIGN.md` · `storyboard.svg` (1a, captions refreshed in Amendment 1) · `preview.html` (1b, from `preview-base.html`)
 
 ## Decision Log
 Read this first when resuming. One line per decision. A logged decision is reopened only if the user reopens it, or if new evidence (e.g., an adversarial verdict) contradicts it — then flag it to the user; never change it silently.
 
 | Date | Gate | Decision | Rejected alternatives | Why |
 | :--- | :--- | :--- | :--- | :--- |
-| Pre-2026-12-04 | Pre-template | Core Hero Diver concept: figure-8 wing flight, `+18°C` gigantothermy + *retia mirabilia* flipper heat exchangers, compressible 7-ridge leathery carapace (`1,200 m`), esophageal papillae jellyfish ratchet, and shallow pelagic Sleep Mode (`15–35 m`) | Deep upside-down REM sleep spiral like elephant seal | Preserved from pre-template `DESIGN.md`; leatherbacks do not perform deep seal-style sleep spirals |
-| 2026-12-04 | 1a (migration) | Build all 3 Hero Diver experiences (`normal` Typical Foraging `40–250 m`, `deep` Epic Deep Dive `600–1,200 m`, `sleep` Shallow Pelagic Rest `15–35 m`) | Single-mode Rare Ocean Episode | User explicitly requested all 3 Hero Diver modes (`normal`, `deep`, `sleep`) |
-| 2026-12-04 | 1a (Q1, user) | Atlas pin: **Off Nova Scotia, Canada (`43.5°N, 64.5°W`)** | Monterey Bay / California coast | Too many stories already off California; Nova Scotia showcases classic Lion's Mane foraging & cold-water thermal contrast |
-| 2026-12-04 | 1a (Q2, user) | Sleep Mode (`15–35 m`) framed as **"Calm Pelagic Rest"**, with ambient North Atlantic background noises/chirps | Deep seal-style REM spiral; silent rest | Open-ocean leatherbacks rarely stop swimming for long; local ambient soundscape keeps rest mode alive |
-| 2026-12-04 | 1a (Q3, user) | `normal` (`40–250 m`) prey: Lion's Mane & Moon Jellies; `deep` (`600–1,200 m`) prey: Bioluminescent Deep Siphonophores & Crown/Helmet Jellies | Same shallow prey in deep mode | Visually distinct twilight/midnight bioluminescent targets for Deep Dive mode |
+| Pre-2026-12-04 | Pre-template | Core Hero Diver concept: figure-8 wing flight, `+18°C` gigantothermy + countercurrent flipper heat exchangers, compressible leathery carapace, esophageal papillae jellyfish ratchet, shallow pelagic rest mode | Deep upside-down REM sleep spiral like elephant seal | Leatherbacks do not perform deep seal-style sleep spirals |
+| 2026-12-04 | 1a (migration) | Build all 3 Hero Diver experiences (`normal`, `deep`, `sleep`) | Single-mode Rare Ocean Episode | User explicitly requested all 3 Hero Diver modes |
+| 2026-12-04 | 1a (Q1, user) | Atlas pin: **Off Nova Scotia, Canada (`43.5°N, 64.5°W`)** | Monterey Bay / California coast | Too many stories already off California; classic lion's mane foraging & cold-water contrast |
+| 2026-12-04 | 1a (Q2, user) | Rest mode framed as **"Calm Pelagic Rest"** | Deep seal-style REM spiral; silent rest | Open-ocean leatherbacks rarely stop swimming for long |
+| 2026-12-04 | 1a (Q3, user) | Distinct deep-mode prey from normal-mode prey | Same shallow prey in deep mode | Visually distinct glowing targets for Deep mode |
+| 2026-12-04 | Amendment 1 (user request: "Yes, draft them") | **Story spine = "The Jelly Paradox"**: a ~600 kg reptile crosses an ocean to live on food that is mostly water; the throat ratchet is the signature moment and a jelly tally (`n of ~200 today`) carries the story | Generic Surface → Descent → Hunt → Ascent loop with no signature beat | Review found no signature moment; the paradox is already backed by C5/C9 and is unique among shipped divers |
+| 2026-12-04 | Amendment 1 (new evidence, flags Q3/Q1) | **Normal mode = Nova Scotia shelf, `~10–100 m`** (was `40–250 m`); **Deep mode = open Atlantic on migration, `600–1,200 m`**, Tier 2 label `Open Atlantic • on migration` | Deep dives set on the Nova Scotia shelf | Shelf is `< 200 m`; shelf foraging dives are usually shallower than `~50 m` (C10); `> 300 m` dives happen mostly in transit and stop on foraging grounds (C1); the record was off Cape Verde (C1) |
+| 2026-12-04 | Amendment 1 (new evidence, reopens Q3) | Deep-mode prey **siphonophores & crown/helmet jellies → glowing pyrosomes** (hedged, C11) | Siphonophores (no source); keeping a bell-jelly shape for them | Pyrosomes are a documented leatherback food and are glowing, vertically migrating colonies; siphonophores had no claims row, and the preview drew them as bell jellies (wrong body plan) |
+| 2026-12-04 | Amendment 1 (adversarial C2/C3 contradiction) | Warmth credited to **size, fat and swimming (C2)**; exchangers only **recycle** heat (C3). Heart pill loses `+18°C`; `+18°C` moves to a Tier 2 pill | `♥ ~17 bpm • +18°C` pill; narration "flipper heat exchangers keep its core 18 degrees warmer" | Old wording repeated the exact misattribution the 1a adversarial pass separated |
+| 2026-12-04 | Amendment 1 (C7 scope) | Heart-rate numbers on the fact card only (with "measured near nesting beaches"); **no bpm in narration or pills** (HUD tightened by the re-check, next row) | `17 → 25 bpm` in ascent narration | C7 was measured on internesting females in warm tropical water, not cold-water foragers |
+| 2026-12-04 | Amendment 1 (C8 scope) | Rest badge `Resting drift`, **no `z z z`**; rest soundscape = neutral water ambience only | `z z z` sleep badge; "North Atlantic chirps" | Evidence supports calm drifting, not sleep; soundscape standard forbids unbacked animal calls |
+| 2026-12-04 | Amendment 1 | Cut: lungs `100% → ~12%` (HUD lung volume derives from pressure instead), "hundreds of" spikes, surface sun-basking warm-up | Keep as flavour | No claims rows / weak evidence |
+| 2026-12-04 | Amendment 1 (1c wiring) | Narration rebuilt on the real `DIVER_SPECS.narration` shape (`launchCue`, `sleepCue`, `returnCue`, `huntCue.pelagic/benthic`, depth-keyed `milestoneCues`); timing gate = minimum depth gap between cue triggers at the planned descent speed | Per-phase "windows" (`~18–22 s`) and `tests/narration.test.ts` coverage | Hero Diver cues fire on depth/events, not chapters; `tests/narration.test.ts` checks episode chapters only |
+| 2026-12-04 | Amendment 1 (adversarial re-check) | HUD heart rate = trend word, no bpm; `95 %` water cut; deep narration says "chasing jellies that sink deep by day" | Live bpm from C7 in HUD; "perhaps hunting for glowing prey" | Re-check: C7 has no cold-water data; no source for `95 %`; C12 hypothesis says nothing about glow |
+| 2026-12-04 | Amendment 1 (Q3–Q6, user) | Pyrosome deep prey; Deep mode as labelled migration side-trip; on-screen `n of ~200` tally; pink-spot fact-card line (hedged) | Siphonophores; dropping Deep mode; tally only in narration/summary; leaving C14 out | User: "Accept all defaults" |
+| 2026-12-04 | Amendment 1 sign-off | Amended 1a, 1b and 1c approved together | Re-approving gate by gate | User: "Yes, all approved" |
+| 2026-12-04 | Amendment 1 (preview) | Preview's extra "Thermal card" removed; Tier 4 = standard Mission HUD only | Custom thermal card | Spec says standard Mission HUD; the card was an unspecified exclusion rect |
 
 ---
 
 # Part A — Concept & Science (Stage 1a)
 
 ## 1. Hook & Logline
-- **Scientific hook (1–2 sentences):** The leatherback sea turtle is a reptile that thrives in icy northern waters and dives to `1,280 m` (`~129 atm`) by generating swimming heat, trapping it with **countercurrent blood-vessel bundles** at its flipper bases, flexing a ribless leathery shell, and swallowing slippery jellyfish through a throat lined with backward-pointing keratin spikes.
-- **Logline:** *"A warm-blooded-style reptile with a flexible wetsuit shell and a spiky one-way throat that dives over a kilometer deep to feast on jellyfish."*
-- **Location & depth band:** Northwest Atlantic foraging grounds off Nova Scotia, Canada (`~43.5°N, 64.5°W`) · `0–1,200 m` (`1–121 atm`; record `1,280 m`) across 3 Hero Diver modes:
-  - **Normal (`typical`):** `40–250 m` foraging on Lion's Mane Jellyfish (*Cyanea capillata*) and Moon Jellies.
-  - **Deep (`deep`):** `600–1,200 m` infrequent epic dive into the Twilight/Midnight Zone for deep bioluminescent siphonophores & medusae.
-  - **Sleep (`sleep`):** `15–35 m` calm shallow pelagic resting drift (zero foraging), after surface solar basking.
+- **Scientific hook (1–2 sentences):** A ~600 kg reptile crosses an ocean to feed on animals that are mostly water — so off Nova Scotia it may swallow around **200 jellyfish a day** (C5). It pulls this off in cold water by staying up to `18°C` warmer than the sea (C2), recycling heat at its flipper bases (C3), and gripping every slippery jelly with a throat lined with backward-pointing spikes (C6).
+- **Logline:** *"The Jelly Paradox: a warm-running reptile that swims thousands of kilometres to eat food that is mostly water — two hundred bites at a time."*
+- **Location & depth band:** Atlas pin off Nova Scotia, Canada (`~43.5°N, 64.5°W`), continental shelf `< 200 m`.
+  - **Normal (`typical`):** Nova Scotia shelf, `~10–100 m` (shelf foraging dives usually shallower than `~50 m`, C10), hunting lion's mane and moon jellies in daylight.
+  - **Deep (`deep`):** Open Atlantic **on migration**, `600–1,200 m` (record `1,280 m`, C1) — a rare deep plunge, perhaps searching for jelly prey that sinks deep by day, such as glowing pyrosomes (C11, C12). Labelled on screen so it never reads as the Nova Scotia shelf.
+  - **Sleep (`sleep`, shown as "Rest"):** Calm resting drift at `15–35 m` (C8, hedged).
 
-## 2. Four-Chapter / Four-Phase Outline (Covering All 3 Hero Diver Modes)
-Hero Divers use the 4-step expedition arc (`1. Surface Breath` → `2. Winged Descent` → `3. Hunt / Sleep Mode` → `4. Buoyant Ascent & Recovery`):
+## 2. Four-Phase Outline (Covering All 3 Hero Diver Modes)
+Hero Divers use the 4-step stepper (`Surface — Descent — Hunt/Rest — Ascent`); the story titles below ride on top of it.
 
-| Phase | Title | What happens on screen | What the viewer learns | Signature visual |
+| Phase | Story title | What happens on screen | What the viewer learns | Signature visual |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Surface Breath** | Leatherback logs at the cool North Atlantic surface (`0 m`), lifting its dark pink-spotted head to breathe, then pitches downward with sweeping figure-8 front-flipper strokes. | Unlike mammals, it has no blowhole—it breathes at the surface and stores extra oxygen in blood and pectoral muscle myoglobin (C4, C7). | Sweeping wing-like front flippers and 7-ridged leathery carapace breaking the surface |
-| **2** | **Winged Descent** | Glides into the blue-to-indigo column (`40–250 m` Normal; `600–1,200 m` Deep). Heart slows modestly (`~25 → 17 bpm`). **X-Ray (`X`)** reveals flexible dermal carapace, flattening interlocking trachea + compressing lungs, and glowing red countercurrent flipper-base blood-vessel bundles keeping the core warm (`+18°C` delta). | Flexible shell + flattening trachea prevent squeeze, while lung compression limits nitrogen uptake; countercurrent flipper bundles recycle heat from swimming muscles (C2, C3, C4, C7). | X-Ray crimson-to-cyan countercurrent heat loops at the flipper shoulders |
-| **3** | **Twilight Jelly Hunt / Pelagic Rest** | **Normal:** Hunts pulsing amber-crimson Lion's Mane Jellyfish (`40–250 m`). **Deep:** Hunts glowing cyan-violet deep siphonophores (`600–1,200 m`). **X-Ray** illuminates the **esophageal papillae**—backward-pointing keratin spikes that trap jelly while expelling seawater. **Sleep Mode:** Drifts calmly at `15–35 m` near neutral buoyancy (`Resting` badge, `z z z`). | Jellyfish are `~95%` water, so leatherbacks eat huge volumes using a spiky one-way throat ratchet + thick protective lining; in the open ocean they rarely pause long, resting calmly near neutral buoyancy (C5, C6, C8). | X-Ray spiky esophageal papillae locking a jellyfish in place |
-| **4** | **Buoyant Ascent & Recovery** | Ascends steadily through the water column, capturing any silhouetted jellyfish on the way up, and surfaces to recharge oxygen and bask in surface sunlight on its dark shell. | Re-expands lungs safely, restores heart rate, and warms up at the surface before the next foraging bout (C1, C8, C9). | Dark ridged carapace catching surface sunbeams at recovery |
+| **1** | **A Long Way for Lunch** | Leatherback surfaces off Nova Scotia, breathes, and pitches down with long figure-8 front-flipper strokes. A faint migration line on the Tier 2 label (`From tropical beaches ↗`). | It migrated thousands of km from tropical nesting beaches for one food: jellyfish (C9). | Huge wing-like front flippers clearly wider than the shell |
+| **2** | **Warm Reptile, Cold Sea** | Descends through cool green-blue shelf water (Normal) or the indigo open ocean (Deep, `Open Atlantic • on migration`). **X-Ray:** warm core wash, crimson-out / cyan-back heat loops at the flipper bases, flexing shell, windpipe folding flat. Tier 2 `Core up to +18°C vs sea`. | Size, fat and swimming keep it warm (C2); flipper-base exchangers stop that heat leaking out of the flippers (C3); shell flexes and windpipe folds instead of being crushed (C4). | Heat loops at the shoulders + flat-folding windpipe |
+| **3** | **The Spiky Throat** *(signature moment)* | **Normal:** closes on an orange lion's mane, gulps; **X-Ray close-up** shows the jelly gripped by backward spikes while a cyan jet of seawater squirts out the mouth. Tier 3 `Spiky throat locks it!`. Jelly tally ticks `1 of ~200`. **Deep:** the same gulp on a glowing pyrosome tube. **Rest:** slow drift, `Resting drift` badge. | Spikes grip, water leaves (C6); jellies are mostly water (C5). | X-Ray throat with prey held and water jet escaping |
+| **4** | **Hundreds More to Go** | Ascends to breathe; stomach (X-Ray `#4ade80`) has barely filled. Tally pill `3 of ~200 today`; the turtle turns straight back toward the next jelly. | One jelly barely counts: scientists estimate ~200 a day here, and one summer of this can cover much of a year's energy (C5). | The almost-empty stomach next to the `of ~200` tally |
 
 ## 3. Differentiation
-Closest existing episodes/divers (1–3): **Hero Diver: Bull Southern Elephant Seal**, **Episode 12: Galápagos Marine Iguana**, **Episode 19: Scalloped Hammerhead**.
+Closest existing / in-flight features (1–3): **Hero Diver: Sperm Whale**, **Episode 19: Scalloped Hammerhead**, **Episode 22: Humboldt Squid** (in flight).
 
-| Dimension | This feature (Leatherback Sea Turtle) | Closest: Elephant Seal (Hero Diver) | Closest: Ep 12 Marine Iguana | Closest: Ep 19 Hammerhead |
+| Dimension | This feature (Leatherback) | Sperm Whale (Hero Diver) | Ep 19 Hammerhead | Ep 22 Humboldt Squid |
 | :--- | :--- | :--- | :--- | :--- |
-| Core behavior / phenomenon | **Reptilian gigantothermy + gelatinous foraging**: countercurrent flipper heat loops, compressible leathery shell, spiky esophageal ratchet | Mammalian extreme bradycardia (`6 bpm`), whisker wake-sensing, deep `300 m` REM sleep spiral | Ectotherm solar basking on lava + cold-water grazing race + salt sneeze | Ectotherm gill-clamping "living thermos" + `< 1 m` electro-sweep |
-| Habitat & depth band | Temperate/subpolar North Atlantic (`0–1,200 m`, `normal`/`deep`/`sleep`) | Antarctic pack ice (`0–2,388 m`) | Galápagos surf zone (`0–5 m`) | Oahu tropical seamount (`0–800 m`) |
-| X-Ray story (star organs/structures) | **Flipper countercurrent bundles** + **esophageal papillae** ratchet + ribless dermal carapace & flattening trachea | Collapsing lungs, peripheral vasoconstriction, pulsing `6 bpm` heart | Thermal body-heat gradient + nasal salt gland | Sealed vs open 5-gill banks + `290 m` ascent chill |
-| Signature on-screen moment | Wing-like figure-8 underwater flight + X-Ray spiky throat expelling water while trapping a glowing jellyfish | Upside-down falling-leaf REM sleep spiral | Salt sneeze (`ACHOO!`) on black lava | Opening gills at `290 m` causing a `-2.8°C` chill on ascent |
-| High-speed replay use | **N/A** (multi-minute thermoregulation, pelagic flight & jellyfish handling; no sub-`0.5 s` ballistic strike) | N/A | N/A | N/A (exempt) |
+| Core behavior / phenomenon | **Volume feeding on near-water prey** (the jelly paradox) + reptile staying warm in cold water | Deep breath-hold squid hunting with sonar | Cold deep dives on a held breath of warmth (gill clamping) | Daily vertical migration + low-oxygen refuge + whale escape |
+| Habitat & depth band | Cold continental shelf `~10–100 m` (Normal); open-ocean `600–1,200 m` only on migration (Deep) | Open ocean, surface to `> 1,000 m` | Tropical seamount `0–800 m` | Gulf of California `0–~400 m` |
+| X-Ray story (star organs) | **Spiky throat ratchet** + stomach that barely fills; flipper heat loops as support | Collapsing lungs, spermaceti, sonar | Sealed vs open gill banks, thermal toll | 3 hearts, copper blood, giant nerves, beak |
+| Signature on-screen moment | X-Ray gulp: jelly gripped while water squirts out; tally `1 of ~200` | Deep squid hunt in the dark | Opening gills → ascent chill | Tentacle-strike replay; dawn escape from the whale |
+| High-speed replay use | **N/A** (gulp is slow, seconds-long) | N/A | N/A (exempt) | Yes (tentacle strike) |
 
-**Verdict:** Clearly distinct from all shipped Hero Divers and episodes—it is our first **pelagic reptilian Hero Diver** with 3 full dive modes, wing-propelled figure-8 locomotion, countercurrent flipper heat loops, and a spiky esophageal papillae ratchet.
+**Verdict:** Distinct. Thermal X-Ray overlaps the hammerhead, so heat is the **supporting** layer here; the star is the throat + tally, which no shipped diver has. Deep mode overlaps the sperm whale and Ep 22 (glowing deep prey) — kept as a short, clearly labelled migration side-trip rather than the headline.
 
 ## 4. Science Claims Table
 Every factual claim that reaches the screen (narration, callouts, fact cards, on-screen numbers).
 
 | # | Claim | Where used | Source (author, year, venue / URL) | Confidence (H/M/L) | Adversarial verdict (Holds / Weakened / Refuted) | Decision (Use / Hedge / Cut) | Approved wording |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C1 | Recorded maximum dive is `1,280 m` (`~129 atm`), deepest of any living reptile; in North Atlantic foraging/migratory tracks, `99.6%` of dives are `< 300 m` (mean `~53 m`, typical `10–20 min`) | Descent narration, Deep mode depth (`1,200 m`), Fact Card | Houghton et al. (2008), *J. Exp. Biol.* 211:2566–2575; López-Mendilaharsu et al. (2009), *Mar. Biodivers. Rec.* (`1,186 m` / `86.5 min`) | H (max) / M (typical % in N. Atlantic) | **Weakened** (don't over-generalize N. Atlantic `< 300 m` % globally) | **Hedge** | "Recorded down to 1,280 meters—deepest of any reptile—though most North Atlantic dives stay shallower than 300 meters." |
-| C2 | Adult leatherbacks maintain core temperatures up to `+18°C` warmer than cold water (e.g. `25.5°C` in `7.5°C` water) via large mass, subdermal fat, and continuous swimming muscle heat (gigantothermy) | Descent narration, X-Ray thermal wash, HUD Temp | Frair, Ackman & Mrosovsky (1972), *Science* 177:791; Paladino et al. (1990), *Nature* 344:858; Bostrom et al. (2010), *PLoS ONE* PMC2978089 | H | **Holds** | **Use** | "Powered by giant size, insulating fat, and nonstop swimming muscles, its core stays up to 18°C warmer than chilly northern seas." |
-| C3 | Countercurrent blood-vessel bundles at the flipper bases transfer heat from warm outgoing arterial blood to cool returning venous blood | X-Ray flipper pill, Descent narration, Fact Card | Greer, Lazell & Wright (1973), *Science* 182:181 | M–H | **Weakened** (avoid loose "*retia mirabilia*" label; fix Davenport 2009 misattribution) | **Hedge** | "Countercurrent blood-vessel bundles in the flipper bases recycle heat from warm outgoing blood back into the core." Pill: `Flipper Heat Exchanger` |
-| C4 | Flexible leathery carapace (mosaic of small dermal bones, 7 longitudinal ridges, no fused rigid scutes); adult interlocking cartilaginous trachea flattens smoothly to prevent squeeze, while lung compression at depth limits nitrogen uptake | Descent narration, X-Ray carapace/trachea/lungs | Davenport et al. (2009), *J. Exp. Biol.* 212:2753–2759; Davenport et al. (2012), *J. Exp. Biol.* 215:3064 | H | **Weakened** (separate tracheal flattening from alveolar/lung compression for N₂) | **Hedge** | "A ribless leathery shell flexes under pressure, a flat-folding windpipe prevents squeeze, and compressing lungs help keep nitrogen out of the blood." |
-| C5 | Obligate predator of gelatinous zooplankton (`~95%` water); estimated to eat `~50–73%` of body mass per day in northern foraging blooms (`~330 kg/day`) | Hunting narration, Prey Fact Card | Davenport (1998); Heaslip et al. (2012), *PLoS ONE* 7:e33259 | H | **Holds** (frame `50–73%` as peak foraging estimate) | **Use** | "Jellyfish are about 95% water—so in rich summer blooms, a leatherback may gulp down more than half its body weight a day!" |
-| C6 | Esophagus lined with backward-pointing keratinized spines (papillae) that trap slippery jellyfish while expelling seawater; thick keratinized lining and mucus protect against stings | Hunting narration, X-Ray throat pill, Fact Card | Davenport & Balazs (1991); Eckert et al. (2012), *NOAA/WIDECAST Synopsis* | H (ratchet) / M (sting lining) | **Weakened** (credit thick keratinized lining & mucus for sting protection, not spines alone) | **Hedge** | "Hundreds of backward-pointing throat spikes trap slippery jellyfish while seawater squirts out, and thick mucus-coated lining shields against stings." Pill: `Spiky Throat Ratchet` |
-| C7 | Modest diving bradycardia compared to seals: heart rate drops from `~25 bpm` at surface to `~17 bpm` during routine dives (lower on prolonged resting dives) | HUD Heart Rate, X-Ray heart pill | Southwood et al. (1999), *J. Exp. Biol.* 202:1115–1125 (measured in internesting females) | H | **Holds** (note representative routine values) | **Use** | "Its heart slows gently—from about 25 beats a minute at the surface to around 17 on a routine dive." |
-| C8 | Open-ocean leatherbacks swim almost continuously; Sleep Mode models calm shallow pelagic drift (`15–35 m`) near neutral buoyancy, distinct from surface solar basking (`0 m`) | Sleep Mode narration, Surface recovery | Hays et al. (2004); James et al. (2005), *Proc. R. Soc. B* 272:1547; Houghton et al. (2008) | M | **Weakened** (distinguish `0 m` solar basking from `15–35 m` subsurface drift) | **Hedge** | "Open-ocean leatherbacks rarely stop swimming for long—when they do rest, they drift calmly in shallow water near neutral buoyancy." |
-| C9 | Off Nova Scotia (`~43.5°N, 64.5°W`), leatherbacks migrate thousands of km from tropical nesting beaches to forage on Lion's Mane Jellyfish (*Cyanea capillata*) | Atlas Pin, Surface/Hunt narration | James et al. (2005), *Proc. R. Soc. B* 272:1547; Heaslip et al. (2012), *PLoS ONE* 7:e33259 | H | **Holds** | **Use** | "Migrating thousands of kilometers from tropical beaches, leatherbacks feast on giant lion's mane jellyfish off Nova Scotia." |
+| C1 | Deepest recorded leatherback dive `1,280 m` (deepest reptile dive), made **southwest of Cape Verde during migration**; dives `> 300 m` are rare (95 of 26,146 dives, `0.4 %`, in 13 tracked turtles), occur mostly in transit and stop on foraging grounds | `adapt_leatherback_deep` narration, Deep mode Tier 2, fact card | Doyle et al. (2008), *Endang. Species Res.* 4:23–31; Houghton et al. (2008), *J. Exp. Biol.* 211:2566–2575 | H | **Holds** (Amendment 1: dataset was 13 turtles, not Grenada only; no date on screen) | **Use** | "On migration it sometimes plunges far deeper. One leatherback reached 1,280 metres, a reptile record." |
+| C2 | Core up to `~18°C` warmer than surrounding water (e.g. `25.5°C` in `7.5°C` water) from large size, insulating fat and muscle heat (gigantothermy) | `adapt_leatherback_warmth` narration, X-Ray core wash, Tier 2 `Core up to +18°C vs sea` | Frair, Ackman & Mrosovsky (1972), *Science* 177:791; Paladino et al. (1990), *Nature* 344:858 | H | Holds (1a); Amendment 1: one 417 kg turtle measured after capture, place unconfirmed, so never name a place | **Use** | "A giant body, thick fat and nonstop swimming keep its core up to eighteen degrees warmer than the sea." |
+| C3 | Countercurrent blood-vessel bundles at the flipper bases pass heat from outgoing to returning blood, so less heat is lost through the flippers | X-Ray heat loops + pill, fact card | Greer, Lazell & Wright (1973), *Science* 182:181 | M–H | Weakened (1a) | **Hedge** | Fact card: "Blood-vessel bundles in the flipper bases hand heat back to the body instead of losing it." Pill: `Flipper Heat Exchanger` |
+| C4 | Flexible leathery carapace (small dermal bones, 7 ridges, no rigid scutes); cartilaginous trachea flattens under pressure | `adapt_leatherback_shell` narration, X-Ray shell + trachea | Davenport et al. (2009), *J. Exp. Biol.* 212:2753; Davenport et al. (2012), *J. Exp. Biol.* 215:3064 | H | Weakened (1a; airway vs lung split) | **Hedge** | "Its leathery shell has no rigid plates, so it flexes under pressure, and its windpipe folds flat instead of being crushed." |
+| C5 | Jellyfish are mostly water; off Nova Scotia, video-based estimates put daytime intake at `~228 ± 112` jellyfish (`~209 kg`) per day (daytime only, 14 h; individuals ~50 to ~500); one summer there may cover `~59 %` of a non-breeding turtle's yearly energy | `return_leatherback` narration, Tier 2 tally `n of ~200`, closing fact card | Wallace, Zolkewitz & James (2018), *Sci. Rep.* 8:11017 ([link](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6054646/)); Heaslip et al. (2012), *PLoS ONE* 7:e33259 | M (wide spread) | **Holds** (Amendment 1: Wallace, Zolkewitz & James 2018 confirmed; Heaslip 2012 is higher, ~261/day, so never mix the two studies' numbers; `95 %` water has no source here, so it is cut) | **Hedge** | "Scientists estimate a leatherback here may eat around two hundred in a day." Tally text `~200`; fact card "One summer here may power most of its year." |
+| C6 | Esophagus lined with backward-pointing keratinized papillae that grip prey while water is expelled; thick keratinized, mucus-coated lining helps against stings | `hunt_leatherback_pelagic` narration, X-Ray throat + pill, Tier 3 badge | Davenport & Balazs (1991); Eckert et al. (2012), NOAA/WIDECAST synopsis | H (grip) / M (stings) | Weakened (1a) | **Hedge** | "Backward-pointing spikes line its throat. They grip the slippery jelly while the seawater squirts back out." |
+| C7 | Heart rate `~25 bpm` at the surface, `~17 bpm` on routine dives — **measured in 6 nesting females at Playa Grande, Costa Rica (warm water)**; no data for cold-water foragers | Fact card only; HUD heart rate shows a trend word, not bpm | Southwood et al. (1999), *J. Exp. Biol.* 202:1115 | H (as measured) / L (cold-water foraging) | **Holds, narrow scope** (Amendment 1: never live HUD bpm in the Nova Scotia scene) | **Hedge** | Fact card: "Near tropical nesting beaches, its heart slows from about 25 to 17 beats a minute on dives." No bpm in narration, pills or HUD |
+| C8 | Open-ocean leatherbacks swim almost continuously; resting is modelled as calm shallow drift near neutral buoyancy (not sleep) | `sleep_leatherback` narration, `Resting drift` badge | Hays et al. (2004); James et al. (2005), *Proc. R. Soc. B* 272:1547 | M | Weakened (1a) | **Hedge** | "Leatherbacks rarely stop swimming for long. When they do rest, scientists think they drift quietly in shallow water." |
+| C9 | Leatherbacks migrate thousands of km from tropical nesting beaches to forage off Nova Scotia; lion's mane is the main prey (83–100 % of prey seen on video), moon jellies also eaten | `launch_leatherback` narration, Atlas pin, prey targets | James et al. (2005), *Proc. R. Soc. B* 272:1547; Heaslip et al. (2012), *PLoS ONE* 7:e33259 | H | Holds (1a) | **Use** | "It swam here from tropical beaches thousands of kilometres away, all for one food: jellyfish." |
+| C10 | On the Nova Scotia shelf (`< 200 m`), foraging dives are shallow (usually shallower than `~50 m`; means `~24–36 m` across studies); turtles forage through daylight hours | Normal-mode depth band, Tier 2 `Nova Scotia shelf` | "High-resolution diving data collected from foraging area reveal that leatherback turtles dive faster to forage longer" (Migneault, Bennison, Doyle & James (2023), *Ecosphere* 14:e4576); Wallace, Zolkewitz & James (2015), *Front. Ecol. Evol.* 3:15 (mean `36.3 m`) | M | **Holds** (Amendment 1: mean depends on study, so say "usually shallower than ~50 m") | **Use** (no on-screen number) | No narration; sets Normal band `~10–100 m` |
+| C11 | Leatherbacks eat pyrosomes — glowing colonial tunicates that migrate up and down daily | Deep-mode prey visual + fact card | Davenport & Balazs (1991), "Fiery bodies — are pyrosomas an important component of the diet of leatherback turtles?", *Brit. Herpetol. Soc. Bull.* 37 (pages unconfirmed) | M | **Holds** (Amendment 1) | **Hedge** | Fact card: "Leatherbacks are known to eat pyrosomes, glowing tube-shaped colonies of tiny animals." |
+| C12 | Why leatherbacks dive deep is uncertain; the leading idea is surveying for jelly prey that sinks deeper by day (predator escape not supported; cooling weak) | `adapt_leatherback_deep` narration ("perhaps") | Houghton et al. (2008), *J. Exp. Biol.* 211:2566 | L–M | **Weakened** (Amendment 1: the hypothesis says nothing about prey glowing) | **Hedge** | "…perhaps chasing jellies that sink deep by day." "Glowing" only on the pyrosome fact card (C11) |
+| C13 | Leatherbacks forage by day and find jellies by sight (video shows targeted approaches in daylight) | HUD `Sense: 👁️ Sight` | Heaslip et al. (2012); Wallace et al. (2015) | M | **Holds** (Amendment 1: Wallace 2015 "supports visual prey detection"; night feeding not ruled out) | **Hedge** | HUD label `Sense: 👁️ Sight` (no "Jelly Sight") |
+| C14 | A pink spot on the head sits over a thin skull patch above the pineal gland; scientists think it may help sense day length to time migrations | Hero fact card only (optional) | Davenport et al. (2014), *J. Exp. Mar. Biol. Ecol.* 461:1–6 (4 dead turtles) | L–M (hypothesis) | **Holds as hypothesis** (Amendment 1) | **Hedge** | "Scientists think a pink 'skylight' spot on its head may help it sense the seasons." |
+| C15 | Summer Nova Scotia shelf water: a warm surface layer (`~30–40 m`) over a cold intermediate layer (`≤ ~4 °C`); tagged turtles experienced `~5–25 °C` (mean `~17 °C`) | HUD Water Temp | Wallace, Zolkewitz & James (2015), *Front. Ecol. Evol.* 3:15; DFO Scotian Shelf oceanography descriptions | M | **Weakened** (Amendment 1: no single depth-by-depth figure found) | **Hedge** | HUD water temp follows a smooth warm-layer → cold-layer profile within these ranges; no temperature number in narration or Tier 2 |
 
 - **Rules:** `To verify` blocks sign-off · Low confidence = hedged narration only, never telemetry/HUD numbers · Myths only as explicit myth-busting.
-- **Adversarial check record:** 2026-12-04. Independent skeptical `research` subagent instructed to refute C1–C9. **Changed:** C1 narrowed `99.6% < 300 m` to North Atlantic tracks and fixed citation to Houghton et al. (2008); C3 replaced "*retia mirabilia*" with "countercurrent blood-vessel bundles" and removed misattributed Davenport 2009; C4 cleanly separated tracheal flattening (airway squeeze) from lung compression (N₂ uptake); C5 framed `50–73%` as peak foraging estimate; C6 credited thick keratinized lining & mucus for sting protection; C8 distinguished `0 m` solar basking from `15–35 m` shallow pelagic resting drift.
+- **Cut in Amendment 1:** `Nova Scotia • ~10–14°C` (unverified, wrong at depth), lungs `100% → ~12%` (HUD lung volume derives from pressure), "hundreds of" spikes, surface sun-basking warm-up, siphonophore / crown / helmet jelly prey, `95% Water Prey!` badge (replaced by the tally).
+- **Adversarial check record:** 1a pass 2026-12-04 (C1–C9; see original wording in git `8501549`). **Amendment 1 re-check:** 2026-12-04, independent skeptical research subagent told to refute C1, C2, C5, C7, C10–C15. **Changed:** C1 dataset wording; C5 cut the unsourced `95 %`, one study per number; C7 bpm removed from the HUD (trend word only); C10 "usually shallower than ~50 m"; C12 narration no longer says prey glows; C15 sourced as a hedged profile; C2 never names a capture place.
 
 ## 5. Storyboard Thumbnails
-- Signed-off 4-panel strip saved as [`storyboard.svg`](./storyboard.svg) (approved 2026-12-04).
-- Palette: Cool North Atlantic water `#1a7d93` → `#062442` → `#020712`; leatherback dark slate-blue `#1e293b` with pale speckles `#cbd5e1` and 7 longitudinal ridges; Lion's Mane Jellyfish `#f97316` / `#fb7185`; deep siphonophores `#38e8ff` / `#a78bfa`; X-Ray heat loops `#ff3b5c` → `#38e8ff`.
+- Signed-off 4-panel strip [`storyboard.svg`](./storyboard.svg) (2026-12-04). Captions refreshed for Amendment 1 (2026-12-04): P1 "A Long Way for Lunch", P2 "Warm Reptile, Cold Sea" (drop `~17 bpm`), P3 "The Spiky Throat (signature)", P4 "Hundreds More to Go" (drop "solar warm-up").
+- Palette: North Atlantic shelf water `#1a7d93` → `#062442`; open-ocean deep `#020712`; leatherback slate `#1e293b`, pale speckles `#cbd5e1`, pink head spot `#f9a8d4`; lion's mane `#f97316` / `#fb7185`; moon jelly `#e0f2fe`; pyrosome glow `#7dd3fc` / `#38e8ff`; X-Ray heat loops `#ff3b5c` → `#38e8ff`; throat spikes `#ffd166`.
 
 ## 6. Open Questions
-- [x] **Q1 — Atlas Pin Location:** *Resolved 2026-12-04: **Off Nova Scotia (`43.5°N, 64.5°W`)**.*
-- [x] **Q2 — Sleep Mode Framing:** *Resolved 2026-12-04: **"Calm Pelagic Rest" (`15–35 m`)**, noting open-ocean leatherbacks rarely stop swimming for long, paired with ambient North Atlantic ocean noises/chirps.*
-- [x] **Q3 — Deep Mode Prey:** *Resolved 2026-12-04: **Bioluminescent Deep Siphonophores & Crown/Helmet Jellies** in `deep` mode (`600–1,200 m`), distinct from `normal` mode's Lion's Mane & Moon Jellies.*
+- [x] **Q1 — Atlas Pin Location:** Off Nova Scotia (`43.5°N, 64.5°W`). Amendment 1 keeps it for Normal/Rest; Deep mode carries its own `Open Atlantic • on migration` label.
+- [x] **Q2 — Rest Mode Framing:** "Calm Pelagic Rest" (`15–35 m`); Amendment 1 drops `z z z` and animal chirps.
+- [x] **Q3 (reopened) — Deep Mode Prey:** *Resolved 2026-12-04 (user: "Accept all defaults"): pyrosomes.* Amendment 1 proposes **glowing pyrosomes** (sourced) instead of siphonophores & crown/helmet jellies (unsourced). *Default: pyrosomes.*
+- [x] **Q4 — Deep mode geography:** *Resolved 2026-12-04: labelled migration side-trip.* Keep Deep mode as a labelled migration side-trip (default), or drop Deep mode so every mode matches the Nova Scotia pin?
+- [x] **Q5 — Jelly tally:** *Resolved 2026-12-04: Tier 2 pill on screen.* Show the `n of ~200 today` tally as a Tier 2 pill (default), or keep it to narration + summary modal only?
+- [x] **Q6 — Pink "skylight" spot (C14):** *Resolved 2026-12-04: included, hedged, hero fact card only.* Include as an optional hero fact-card line (default: yes, hedged), or leave out?
 
 ---
 
 # Part B — Storyboard Preview (Stage 1b)
 
 ## 7. Preview Notes
-- [`preview.html`](./preview.html) (153 lines) — started strictly from `plans/FUTURE_EPISODES/preview-base.html`; keys `1–4` phase, `V` dive mode (`normal` / `deep` / `sleep`), `D` depth zone (`sunlit` / `twilight` / `abyssal`), `X` X-Ray, `Z` exclusion-zone overlay, `M` mobile frame (`390×844`).
-- **Demonstrates:** Composition, North Atlantic palette across sunlit/twilight/abyssal zones, all 3 Hero Diver modes (`Normal` with Lion's Mane Jellyfish, `Deep` with bioluminescent siphonophores, `Sleep` with calm neutral-buoyancy drift & `z z z`), Tier A countershaded 7-ridge Leatherback with figure-8 front flippers, Tier B/C jellyfish, 5-layer Radiographic X-Ray (glass shell, warm core wash, flattening trachea & compressing lungs, `#ff3b5c` heart, countercurrent flipper-base heat loops, spiky esophageal papillae ratchet), and live-HUD pill clearance (`1280×800` & `390×844`).
-- **Intentionally omits:** Production dive-loop state machine, physics/oxygen burn math, clickable target modals, and Web Audio soundscape (Stage 2).
+- [`preview.html`](./preview.html) — started from `plans/FUTURE_EPISODES/preview-base.html`; keys `1–4` phase, `V` mode (`normal` / `deep` / `rest`), `D` depth zone, `X` X-Ray, `Z` exclusion overlay, `M` mobile frame (`390×844`).
+- **Amendment 1 changes:** Deep prey drawn as glowing **pyrosome tubes** (not bell jellies); larger, clearly visible near/far front flippers; Phase 1 hero lowered clear of the top-left side card; `Resting drift` badge replaces `z z z`; the unspecified "Thermal card" removed (standard Mission HUD only); phase/story titles, mode labels and pills updated; jelly tally pill (Q5).
+- **Intentionally omits:** Production dive-loop state machine, physics/oxygen math, clickable target modals, Web Audio soundscape (Stage 2).
 
 ---
 
 # Part C — Production Spec (Stage 1c, the Stage 2 contract)
 
 ## 8. X-Ray Plan
-- **Skeleton (Layer 3):** Articulated skull/jaw, segmented vertebral column flexing with pitch, **7-ridge mosaic dermal carapace** (no rigid fused ribs), **interlocking ellipsoidal cartilaginous trachea** flattening smoothly under pressure, compressing lungs (`100% → ~12%`), and articulated fore/hind flipper bones.
+- **Skeleton (Layer 3):** Skull/jaw, segmented spine flexing with pitch, **7-ridge mosaic dermal carapace** (no rigid scutes), **cartilaginous trachea** that flattens with depth, lungs that shrink with pressure (Boyle's law from the live depth, no hand-picked %), fore/hind flipper bones.
 - **Organs (Layer 4) with canonical colors:**
-  - **Heart (`#ff3b5c` + glow):** Pulsing silhouette wired into dorsal/ventral aorta (`rgba(244, 63, 94, 0.82)`), slowing modestly (`~25 bpm` surface → `~17 bpm` routine dive).
-  - **Countercurrent Flipper-Base Bundles (`#ff3b5c` / `#38e8ff`):** Warm outgoing arterial loops paired with cool returning venous loops at the foreflipper shoulders.
-  - **Esophageal Papillae Ratchet (`#ffd166`):** Backward-pointing keratin spikes lining the esophagus, highlighting during jellyfish swallowing (`HUNTING`) while seawater is expelled.
-  - **Lungs & Trachea (`#38e8ff`):** Compressing lungs + flat-folding interlocking trachea.
-  - **Stomach (`#4ade80`) & Brain (`#f472b6`):** Stomach fills during jellyfish captures; brain sits behind the skull orbit.
-- **Organ pills (5 pills, `≤ 32 chars` each, via shared `layoutXrayOrganPills()`):**
-  1. `♥ ~17 bpm • +18°C` (heart)
-  2. `Flipper Heat Exchanger` (countercurrent flipper-base bundles)
-  3. `Spiky Throat Ratchet` (esophageal papillae)
-  4. `Flattening Trachea` (interlocking trachea / lungs)
-  5. `7-Ridge Flexible Shell` (dermal carapace)
-- **Thermal wash (Layer 2):** Low-alpha (`rgba(255, 59, 92, 0.22)`, `α ≤ 0.28`) warm core wash behind anatomy, cooling toward flipper tips.
+  - **Heart (`#ff3b5c` + glow)** wired into the aorta; beat visibly slows on dives (no bpm shown, C7).
+  - **Countercurrent flipper-base bundles (`#ff3b5c` out / `#38e8ff` back)** at the front-flipper shoulders.
+  - **Esophageal papillae ratchet (`#ffd166`)** — the star: highlights on every gulp; the swallowed prey sits held between the spikes while a cyan water jet leaves the mouth.
+  - **Lungs & trachea (`#38e8ff`).**
+  - **Stomach (`#4ade80`)** fills only a sliver per jelly (the paradox, made visible). **Brain (`#f472b6`)** behind the orbit.
+- **Organ pills (5, `≤ 32` chars, shared `layoutXrayOrganPills()`):**
+  1. `♥ Heart • slows on dives` (heart)
+  2. `Flipper Heat Exchanger` (flipper-base bundles)
+  3. `Spiky Throat Ratchet` (papillae)
+  4. `Windpipe folds flat` (trachea)
+  5. `Stomach • barely filling` (stomach, Phases 3–4) — replaces `7-Ridge Flexible Shell`, which moves to the shell milestone narration and the hero fact card
+- **Thermal wash (Layer 2):** low-alpha (`rgba(255, 59, 92, 0.22)`, `α ≤ 0.28`) core wash, cooling toward flipper tips.
 
 ## 9. Callouts & Telemetry Plan
 | Tier | Text (≤ 32 chars) | Phase / Mode | Anchor / placement | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 — Organ pills | `♥ ~17 bpm • +18°C`, `Flipper Heat Exchanger`, `Spiky Throat Ratchet`, `Flattening Trachea`, `7-Ridge Flexible Shell` | All phases (X-Ray ON) | Shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) | Upright `10.5px Nunito`, `≥ 22 px` anti-overlap, pushed `≥ 8 px` out of HUD rects |
-| 2 — Environmental | `Nova Scotia • ~10–14°C`, `121 atm • 1,200 m Deep`, `95% Water Prey!` | Descent / Hunt (`Normal` & `Deep`) | World-space near depth markers / prey | Clamped clear of top/bottom HUD insets |
-| 3 — Story-beat badge | `Trachea Flattens • Safe`, `Spiky Ratchet Locked!`, `Calm Pelagic Rest` | Descent / Hunt / Sleep (`< 4 s`) | Centered clear of HUD | Transient `≤ 5 words` milestone badge |
-| 4 — Telemetry | Standard Hero Diver **Mission HUD** (`Oxygen`, `Heart Rate`, `Lung Volume`, `Pressure`, `Water Temp`, `Sense: 👁️ Jelly Sight`, `Locomotion: Wing-Flight / Gliding / Resting`) | All phases | Existing DOM Mission HUD + Depth Ruler | `HudLayout` measures DOM rects automatically (`ts/render/hudLayout.ts`) |
+| 1 — Organ pills | the 5 pills in §8 | All phases (X-Ray ON) | Shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) | Upright `10.5px Nunito`, `≥ 22 px` anti-overlap |
+| 2 — Environmental | `Nova Scotia shelf` · `Open Atlantic • on migration` · `Core up to +18°C vs sea` · `Jellies today: n of ~200` | Normal / Deep / Descent / Hunt–Ascent | World-space near the depth ruler; tally near the hero | Clamped clear of HUD insets; tally per Q5 (C5 hedge) |
+| 3 — Story-beat badge | `Spiky throat locks it!` · `Windpipe folds flat` · `Resting drift` | Hunt / Descent / Rest (`< 4 s`) | Centered clear of HUD | `≤ 5` words |
+| 4 — Telemetry | Standard Hero Diver **Mission HUD**: `Oxygen`, `Heart Rate` as a trend word (`steady` / `slowing`, C7), `Lung Volume` (from pressure), `Pressure`, `Water Temp` (C15 hedged profile), `Sense: 👁️ Sight` (C13), `Locomotion: Wing-Flight / Gliding / Resting` | All phases | Existing DOM Mission HUD + Depth Ruler | No extra card; `HudLayout` measures DOM rects |
+
+- **Fact cards (clickable targets):** Leatherback (C9 + C2 + C14 optional) · Lion's mane jellyfish (C9, C5 "mostly water") · Moon jellyfish (C9) · Pyrosome (C11, Deep only). Closing card: C5 "one summer here may power most of its year".
 
 ## 10. On-Paper Narration Timing
-`Est. clip = words ÷ 1.3 words/s` (conservative rate). Hero Divers trigger narration cues at phase transitions (`DIVER_SPECS['leatherback'].narration`), with `≥ 3.0 s` headroom inside each phase's minimum duration:
+Hero Diver cues are wired through `DIVER_SPECS['leatherback'].narration` (`ts/divers.ts`: `launchCue`, `sleepCue`, `returnCue`, `huntCue.{pelagic,benthic}`, depth-keyed `milestoneCues`). They fire on events and depth crossings, not chapters, so the gate is: **the time between one cue's trigger and the next must be ≥ clip + 3.0 s** at the planned kinematics. `Est. clip = words ÷ 1.3 words/s`.
 
-| Phase / Cue | Narration text | Words | Est. clip (s) | Planned phase window (s) | Est. headroom (s) | Claims used |
+| Cue id (trigger) | Narration text | Words | Est. clip (s) | Needed gap (s) | Kinematic constraint for Stage 2 | Claims |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `launch` (Surface) | "Off Nova Scotia, a giant leatherback sea turtle takes a deep breath and dives with wing-like flippers." | 17 | 13.1 | `~18 s` (Breach/Breath + Fluking) | `+4.9 s` | C9 |
-| `descent_warmth` (Descent) | "Powered by giant size and nonstop swimming, flipper heat exchangers keep its core up to 18 degrees warmer than cold seas." | 21 | 16.2 | `~20 s` (Descent) | `+3.8 s` | C2, C3 |
-| `descent_shell` (Deep / Milestone) | "Its ribless leathery shell flexes under pressure, while a flat-folding windpipe and compressing lungs help protect it down to 1,280 meters." | 22 | 16.9 | `~20 s` (Deep Descent) | `+3.1 s` | C1, C4 |
-| `hunt_papillae` (Hunt) | "Jellyfish are 95% water, so backward-pointing throat spikes trap slippery prey while seawater squirts right back out!" | 17 | 13.1 | `~18 s` (Foraging + Hunt) | `+4.9 s` | C5, C6 |
-| `sleep_drift` (Sleep Mode) | "Open-ocean leatherbacks rarely stop swimming for long—when they do rest, they drift calmly in shallow water near neutral buoyancy." | 20 | 15.4 | `~22 s` (Sleep Drift) | `+6.6 s` | C8 |
-| `ascent_surface` (Ascent) | "Heart rate climbs gently from 17 to 25 beats a minute as the leatherback surfaces to breathe and warm up in the sun." | 22 | 16.9 | `~20 s` (Ascent + Recovery) | `+3.1 s` | C7, C8 |
+| `launch_leatherback` (surface, before dive) | "Off Nova Scotia, a leatherback surfaces for air. It swam here from tropical beaches thousands of kilometres away, all for one food: jellyfish." | 23 | 17.7 | 20.7 | Surface breathing + first descent to 10 m ≥ 20.7 s | C9 |
+| `adapt_leatherback_warmth` (milestone 10 m) | "Most reptiles would be sluggish here. But a giant body, thick fat and nonstop swimming keep it up to eighteen degrees warmer than the sea." | 25 | 19.2 | 22.2 | 10 → 35 m takes ≥ 22.2 s (mean descent ≤ 1.1 m/s sim) | C2 |
+| `adapt_leatherback_shell` (milestone 35 m) | "Its leathery shell has no rigid plates, so it flexes under pressure, and its windpipe folds flat instead of being crushed." | 21 | 16.2 | 19.2 | First prey contact ≥ 19.2 s after crossing 35 m | C4 |
+| `adapt_leatherback_deep` (milestone 400 m, Deep only) | "On migration it sometimes plunges far deeper. One leatherback reached 1,280 metres, a reptile record, perhaps chasing jellies that sink deep by day." | 23 | 17.7 | 20.7 | 400 m → first pyrosome contact ≥ 20.7 s | C1, C12 |
+| `hunt_leatherback_pelagic` (first gulp) | "Got one! Backward-pointing spikes line its throat. They grip the slippery jelly while the seawater squirts back out." | 18 | 13.8 | 16.8 | Hunt phase holds ≥ 16.8 s before ascent cue can fire | C6 |
+| `return_leatherback` (ascent start) | "But jellyfish are mostly water, so one barely counts. Scientists estimate a leatherback here may eat around two hundred in a day." | 22 | 16.9 | 19.9 | Ascent to surface ≥ 19.9 s | C5 |
+| `sleep_leatherback` (rest start) | "Leatherbacks rarely stop swimming for long. When they do rest, scientists think they drift quietly in shallow water." | 18 | 13.8 | 16.8 | Rest drift holds ≥ 16.8 s | C8 |
 
-- **`EPISODE_STORY_CLOCKS` plan:** `N/A — Hero Diver` (uses `DIVER_SPECS['leatherback'].kinematics` phase durations, not `EPISODE_STORY_CLOCKS`; `tests/narration.test.ts` verifies cue pacing).
-- **High-speed replay plan:** `N/A — multi-minute thermoregulation, pelagic flight, and jellyfish handling; no sub-0.5 s ballistic strike.`
+- `huntCue.benthic` reuses `hunt_leatherback_pelagic` (leatherbacks feed in mid-water; no benthic hunt).
+- **Test coverage:** `tests/narration.test.ts` checks episode chapters only; Stage 2 adds a leatherback trajectory check in `tests/simulation.test.ts` (or `tests/trajectory.test.ts`) asserting each gap above with real WAV durations.
+- **`EPISODE_STORY_CLOCKS` plan:** `N/A — Hero Diver` (uses `DIVER_SPECS['leatherback'].kinematics`).
+- **High-speed replay plan:** `N/A — the gulp is a seconds-long swallow; no sub-0.5 s ballistic strike.`
 
 ## 11. Standards Compliance
 
 ### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
-How the design meets it: Uses the 5-layer Radiographic Glass Stack (`1 - 0.74 * xa` skin fade, `rgba(138, 232, 255, 0.78)` rim, `+18°C` low-α core thermal wash, articulated skull/spine/7-ridge dermal carapace/flattening trachea, `#ff3b5c` heart + countercurrent flipper bundles + `#ffd166` spiky throat ratchet + `#4ade80` stomach, and `layoutXrayOrganPills()`), plus 2× Inspect Zoom via Hero Diver hover/card pause.
+How the design meets it: 5-layer glass stack (`1 - 0.74 * xa` skin fade, `rgba(138, 232, 255, 0.78)` rim, low-α core wash, skull/spine/dermal carapace/flattening trachea, `#ff3b5c` heart + flipper heat loops + `#ffd166` throat ratchet + `#4ade80` stomach), 5 pills via `layoutXrayOrganPills()`, 2× Inspect Zoom on the throat during the gulp.
 - [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
 - [ ] Articulated skeleton: skull/jaw, segmented spine, ribs/dermal mosaic, limb bones present and moving with live kinematics.
 - [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs/trachea present; species-unique organs (flipper heat exchanger, spiky esophageal papillae) highlighted.
@@ -158,7 +185,7 @@ How the design meets it: Uses the 5-layer Radiographic Glass Stack (`1 - 0.74 * 
 - [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point (standard Hero Diver 2× zoom).
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
-How the design meets it: All on-canvas pills use the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) with bundled `Nunito`/`Outfit` fonts and live-HUD DOM rect exclusions.
+How the design meets it: Every message is in the §9 tier table; pills use the shared `layoutXrayOrganPills()` with bundled `Nunito`/`Outfit` and live-HUD DOM rect exclusions; no custom Tier 4 card (the preview's "Thermal card" is removed).
 - [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
 - [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
 - [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
@@ -169,7 +196,7 @@ How the design meets it: All on-canvas pills use the shared `layoutXrayOrganPill
 - [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
-How the design meets it: All 6 narration cues have `≥ 3.1 s` estimated headroom (§10); figure-8 flipper strokes, jellyfish bell pulsing, and marine snow are driven by `state.time`; phase transitions use continuous `simEngine.ts` pitch/depth interpolation.
+How the design meets it: §10 gives each cue's needed gap (clip + 3.0 s) and the kinematic constraint Stage 2 must satisfy; flipper strokes, jelly pulsing, pyrosome glow and marine snow run on `state.time`; phase transitions use continuous `simEngine.ts` interpolation.
 - [ ] Headroom: every phase/cue `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
 - [ ] Story clock: `N/A — Hero Diver` (uses `DIVER_SPECS['leatherback'].kinematics` + 4-step `seekDiverToStep`).
 - [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
@@ -177,7 +204,7 @@ How the design meets it: All 6 narration cues have `≥ 3.1 s` estimated headroo
 - [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every phase seam (`tests/simulation.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
-Applies? `N/A — multi-minute thermoregulation, pelagic flight, and jellyfish handling; no sub-0.5 s ballistic strike.`
+Applies? `N/A — the gulp is a seconds-long swallow; pelagic flight and thermoregulation are multi-minute; no sub-0.5 s ballistic strike.`
 - [ ] Single pure evaluator: `N/A`
 - [ ] Beat A: `N/A`
 - [ ] Beat B: `N/A`
@@ -185,7 +212,7 @@ Applies? `N/A — multi-minute thermoregulation, pelagic flight, and jellyfish h
 - [ ] Beat D: `N/A`
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
-How the design meets it: Registered in `DiverSpecies` (`'leatherback'`), `DIVER_ORDER`, `DIVER_SPECS` (`ts/divers.ts`), with all 3 modes (`normal`, `deep`, `sleep`), 4-step Hero Diver stepper (`Surface — Descent — Hunt/Sleep — Ascent`), standalone Atlas pin off Nova Scotia (`43.5°N, 64.5°W`, `> 10°` from `gulf_florida` — no new cluster needed), Gemini context + 3 starter chips (`ts/chatContext.ts`), Field Guide entries, and clickable jellyfish prey (`lions_mane_jelly`, `moon_jelly`, `deep_siphonophore`).
+How the design meets it: Registered in `DiverSpecies` (`'leatherback'`), `DIVER_ORDER`, `DIVER_SPECS` (`ts/divers.ts`) with all 3 modes; 4-step stepper (`Surface — Descent — Hunt/Rest — Ascent`); standalone Atlas pin off Nova Scotia (`43.5°N, 64.5°W`, no cluster); Gemini context + 3 starter chips ("Why eat food that's mostly water?", "How does a reptile stay warm here?", "What do the throat spikes do?"); clickable prey `lions_mane_jelly`, `moon_jelly`, `pyrosome`; summary modal `sumPrey` shows the jelly tally.
 - [ ] Progress rail with 3 phase ticks; 4-step phase stepper with click and `1`–`4` phase jumping.
 - [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
 - [ ] Atlas pin: `GeoLocation` (`name: 'Off Nova Scotia'`, `region: 'Northwest Atlantic'`, `lat: 43.5`, `lon: -64.5`, `targetZoom: 2.6`, `whyHere`) registered in `DIVER_SPECS['leatherback']` & `ts/atlasMap.ts` (standalone pin, no new cluster), with test parity.
@@ -194,11 +221,11 @@ How the design meets it: Registered in `DiverSpecies` (`'leatherback'`), `DIVER_
 - [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
 - [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`.
 - [ ] 12 spotlights: `N/A — Hero Diver` (uses Hero Diver descent milestones + discovery popups).
-- [ ] Clickable targets with fact cards, mini-portraits, and "Ask Gemini…" (Hero Bio Card + Lion's Mane Jellyfish, Moon Jellyfish, Deep Siphonophore).
+- [ ] Clickable targets with fact cards, mini-portraits, and "Ask Gemini…" (Hero Bio Card + Lion's Mane Jellyfish, Moon Jellyfish, Pyrosome).
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
-How the design meets it: Tier A Leatherback (countershaded 7-ridge carapace, upper rim highlight, near/far wing-like front flippers, eye specular, translucent backlit flipper edges); Tier B Lion's Mane & Deep Siphonophores (translucent shaded bells + layered tentacles); Tier C hazed distant jellies; North Atlantic sunlit/twilight/abyssal water column with light shafts in sunlit surface only.
-- [ ] Tier map: Leatherback (Tier A Hero), Lion's Mane / Moon / Deep Siphonophore prey (Tier B Supporting), distant jellies & plankton motes (Tier C Background).
+How the design meets it: Tier A leatherback (countershaded ridged carapace, rim highlight, large near/far front flippers wider than the shell, eye specular, pink head spot, translucent flipper edges); Tier B lion's mane / moon jellies (shaded bells, back/front tentacle layers) and pyrosomes (glowing tubes, self-lit); Tier C hazed distant jellies and marine snow; shelf water (sunlit/green-blue) with shafts near the surface, open-ocean deep with bioluminescence only.
+- [ ] Tier map: Leatherback (Tier A Hero), Lion's Mane / Moon / Pyrosome prey (Tier B Supporting), distant jellies & plankton motes (Tier C Background).
 - [ ] Tier A hero: form shading (countershading), highlight/rim light, 7-ridge markings, near/far flippers, eye specular, translucent edges.
 - [ ] Tier B supporting actors: body shading plus back/front tentacle layering; clearly readable against twilight/abyssal water.
 - [ ] Tier C background: depth haze (smaller, lower contrast, fading toward water color).
@@ -209,7 +236,7 @@ How the design meets it: Tier A Leatherback (countershaded 7-ridge carapace, upp
 - [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
-How the design meets it: Uses Hero Diver `OceanAudio.setSoundscape` (`open_pelagic` / `surface_waves` gliding smoothly to `twilight` / `abyssal` with depth), plus quiet North Atlantic ambient background noises/chirps in Sleep & Dive modes (per Q2).
+How the design meets it: Hero Diver `OceanAudio.setSoundscape` (`surface_waves` → `open_pelagic` on the shelf; gliding to `twilight` / `abyssal` in Deep); owned cues `leatherback_flipper_stroke` (slow water whoosh), `leatherback_gulp` (swallow + water squirt), `leatherback_surface_splash` (neutral water splash on surfacing; no breath or vocal sound, so no claims row needed). **No animal chirps**: rest mode uses neutral water ambience only.
 - [ ] `EPISODE_SOUNDSCAPE` / Hero Diver soundscape entry with depth-gliding habitat bed.
 - [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal).
 - [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density.
@@ -218,12 +245,12 @@ How the design meets it: Uses Hero Diver `OceanAudio.setSoundscape` (`open_pelag
 - [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap).
 
 ## 12. Planned Stage 2 File Mapping (Not Touched in Stage 1)
-- `ts/types.ts`: Add `'leatherback'` to `DiverSpecies`, `'north_atlantic'` to `DiverSpec.region`, and leatherback prey IDs (`'lions_mane_jelly'`, `'moon_jelly'`, `'deep_siphonophore'`).
-- `ts/divers.ts`: Add `'leatherback'` to `DIVER_ORDER` and `DIVER_SPECS` (all 3 modes: `normal` `40–250 m`, `deep` `600–1,200 m`, `sleep` `15–35 m`; `oxygenStores`, `computeTargetBpm`, `narration` cues, Nova Scotia `GeoLocation`).
-- `ts/data.ts` & `ts/render/creatures.ts`: Add Lion's Mane Jellyfish, Moon Jellyfish, and Deep Siphonophore prey items & rendering.
-- `ts/render/divers.ts`: Tier A 7-ridge Leatherback + figure-8 wing-flipper kinematics + 5-layer X-Ray (countercurrent flipper bundles, flattening trachea, compressing lungs, spiky esophageal papillae ratchet).
-- `ts/audio.ts`, `ts/narrator.ts`, `ts/chatContext.ts`, `ts/content.ts`, `REQUIREMENTS.md`: North Atlantic ambient soundscape, 6 narration WAVs, Gemini context & starter chips, Field Guide & Atlas parity.
-- `tests/simulation.test.ts` & `tests/narration.test.ts`: $C^0$ continuity, pill-layout clearance, 3-mode trajectory tests (`normal`, `deep`, `sleep`), and `≥ 3.0 s` narration headroom.
+- `ts/types.ts`: `'leatherback'` in `DiverSpecies`, `'north_atlantic'` in `DiverSpec.region`, prey ids `'lions_mane_jelly'`, `'moon_jelly'`, `'pyrosome'`.
+- `ts/divers.ts`: `DIVER_ORDER` + `DIVER_SPECS['leatherback']` (modes: `normal` `~10–100 m`, `deep` `600–1,200 m`, `sleep` `15–35 m`; `narration` per §10 with `milestoneCues: { 10, 35, 400 }`; kinematics meeting §10's gaps; Nova Scotia `GeoLocation`).
+- `ts/data.ts` & `ts/render/creatures.ts`: lion's mane, moon jelly, pyrosome prey + rendering.
+- `ts/render/divers.ts`: Tier A leatherback, figure-8 flipper kinematics, 5-layer X-Ray (throat ratchet with held prey + water jet, stomach fill).
+- `ts/audio.ts` / `ts/soundscape.ts`, `ts/narrator.ts`, `ts/chatContext.ts`, `ts/content.ts`, `REQUIREMENTS.md`: soundscape, 7 narration WAVs, Gemini context & chips, Field Guide & Atlas parity.
+- `tests/simulation.test.ts` / `tests/trajectory.test.ts`: C⁰ continuity, pill clearance, 3-mode trajectories, §10 cue-gap checks.
 
 ---
 
