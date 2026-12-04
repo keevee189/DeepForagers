@@ -429,7 +429,8 @@ html, body {
   pointer-events: auto;
 }
 
-#app.screensaver-active .cinema-restore-btn {
+#app.screensaver-active .cinema-restore-btn,
+#app.screensaver-active .gemini-fab {
   display: none;
 }
 
