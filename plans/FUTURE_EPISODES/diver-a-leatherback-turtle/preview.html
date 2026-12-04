@@ -1,125 +1,176 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hero Forager A Design Preview — Leatherback Sea Turtle</title>
-  <style>
-    :root { --bg: #020a18; --glass: rgba(6,16,34,.84); --border: rgba(176,224,255,.18); --amber: #f97316; --cyan: #38e8ff; --text: #f0f7ff; --muted: #93b4d0; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
-    .hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap; }
-    .card { pointer-events: auto; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 14px 18px; max-width: 440px; }
-    .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); font-weight: 700; }
-    h1 { font-size: 19px; margin: 4px 0 6px; }
-    p { font-size: 13px; line-height: 1.5; color: var(--muted); }
-    .controls { pointer-events: auto; display: flex; gap: 8px; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 999px; padding: 6px; }
-    button { border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
-    button.active { background: rgba(249,115,22,.22); border-color: rgba(249,115,22,.55); color: #ffedd5; }
-  </style>
-</head>
-<body>
-  <canvas id="c"></canvas>
-  <div class="hud">
-    <div class="card">
-      <div class="eyebrow">Hero Forager A Preview • 1,200 m • 121 atm • +18°C Core</div>
-      <h1>Leatherback Sea Turtle — Warm-Blooded Reptile</h1>
-      <p>Toggle <strong>X-Ray (X)</strong> to illuminate the countercurrent flipper heat exchangers (crimson arteries ↔ cyan veins) and the backward-pointing keratin papillae ratchet trapping jellyfish!</p>
-    </div>
-    <div class="controls">
-      <button id="btn-xray" class="active">X-Ray: ON (X)</button>
-    </div>
-  </div>
-  <script>
-    const canvas = document.getElementById('c');
-    const ctx = canvas.getContext('2d');
-    let xray = true, t = 0;
-    function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
-    addEventListener('resize', resize); resize();
-    const btnX = document.getElementById('btn-xray');
-    const toggleX = () => { xray = !xray; btnX.classList.toggle('active', xray); btnX.textContent = `X-Ray: ${xray ? 'ON' : 'OFF'} (X)`; };
-    btnX.onclick = toggleX;
-    addEventListener('keydown', e => { if (e.key.toLowerCase() === 'x') toggleX(); });
-
-    function draw() {
-      t += 0.022;
-      const w = canvas.width, h = canvas.height;
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#051a33'); bg.addColorStop(1, '#020814');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-
-      // Glowing twilight jellyfish ahead
-      const jx = w * 0.68, jy = h * 0.50 + Math.sin(t * 1.4) * 14;
-      const jg = ctx.createRadialGradient(jx, jy, 4, jx, jy, 58);
-      jg.addColorStop(0, 'rgba(244,114,182,0.55)'); jg.addColorStop(1, 'rgba(244,114,182,0)');
-      ctx.fillStyle = jg; ctx.beginPath(); ctx.arc(jx, jy, 58, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(249,168,212,0.55)';
-      ctx.beginPath(); ctx.arc(jx, jy, 24, Math.PI, 0); ctx.fill();
-      for (let i = -3; i <= 3; i++) {
-        ctx.strokeStyle = 'rgba(244,114,182,0.45)'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(jx + i * 6, jy);
-        ctx.quadraticCurveTo(jx + i * 10 + Math.sin(t * 2 + i) * 12, jy + 38, jx + i * 7, jy + 78);
-        ctx.stroke();
-      }
-
-      // Leatherback Turtle flying through twilight zone
-      const tx = w * 0.42, ty = h * 0.52 + Math.sin(t * 1.1) * 10;
-      const flap = Math.sin(t * 2.1);
-      ctx.save();
-      ctx.translate(tx, ty);
-
-      // Huge wing-like front flipper (figure-8 stroke)
-      ctx.save();
-      ctx.translate(22, 10);
-      ctx.rotate(flap * 0.45 + 0.2);
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-18, 65, -52, 102); ctx.quadraticCurveTo(-5, 58, 22, 6); ctx.closePath(); ctx.fill();
-      if (xray) {
-        // Countercurrent heat-exchanger loops (warm red -> cool cyan)
-        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(2, 4); ctx.quadraticCurveTo(-8, 36, -24, 62); ctx.stroke();
-        ctx.strokeStyle = '#38e8ff'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(8, 6); ctx.quadraticCurveTo(-2, 38, -18, 64); ctx.stroke();
-      }
-      ctx.restore();
-
-      // Flexible 7-ridge leathery carapace
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.ellipse(-18, 0, 88, 42, -0.05, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(-98, -6); ctx.quadraticCurveTo(-18, -28, 62, -4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-94, 8); ctx.quadraticCurveTo(-18, -6, 62, 10); ctx.stroke();
-
-      // Head & neck
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.ellipse(78, -2, 26, 17, 0.05, 0, Math.PI * 2); ctx.fill();
-
-      if (xray) {
-        // Warm gigantothermy core glow
-        const core = ctx.createRadialGradient(-16, 0, 8, -16, 0, 56);
-        core.addColorStop(0, 'rgba(249,115,22,0.55)'); core.addColorStop(1, 'rgba(249,115,22,0)');
-        ctx.fillStyle = core; ctx.beginPath(); ctx.ellipse(-16, 0, 56, 28, 0, 0, Math.PI * 2); ctx.fill();
-        // Spiky backward-pointing esophageal papillae ratchet
-        ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.8;
-        for (let i = 0; i < 6; i++) {
-          const px = 26 + i * 8;
-          ctx.beginPath(); ctx.moveTo(px, -7); ctx.lineTo(px - 6, -1); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(px, 7); ctx.lineTo(px - 6, 1); ctx.stroke();
-        }
-        ctx.fillStyle = '#fdba74'; ctx.font = '700 11px system-ui';
-        ctx.fillText('GIGANTOTHERMY CORE (+18°C vs 2°C WATER)', -110, -56);
-        ctx.fillStyle = '#fde68a';
-        ctx.fillText('KERATIN PAPILLAE ONE-WAY RATCHET', 34, -34);
-        ctx.fillStyle = '#38e8ff';
-        ctx.fillText('COUNTERCURRENT FLIPPER HEAT EXCHANGER', -95, 118);
-      }
-      ctx.restore();
-      requestAnimationFrame(draw);
-    }
-    draw();
-  </script>
-</body>
-</html>
+<!--
+  DeepForagers — Leatherback Sea Turtle (Dermochelys coriacea) Stage 1b Preview.
+  Started strictly from plans/FUTURE_EPISODES/preview-base.html.
+  Keys: 1–4 phase · V dive mode (normal / deep / sleep) · D depth zone · X X-Ray · Z zones · M mobile (390×844).
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeepForagers — Leatherback Sea Turtle Preview</title>
+<style>
+@font-face{font-family:'Outfit';src:url('../../fonts/outfit-latin.woff2') format('woff2');font-weight:500 700}
+@font-face{font-family:'Nunito';src:url('../../fonts/nunito-latin.woff2') format('woff2');font-weight:600 800}
+html,body{margin:0;height:100%;background:#020617;overflow:hidden;font-family:Outfit,sans-serif}
+#stage{position:absolute;inset:0;margin:auto;box-shadow:0 0 0 1px #1e293b}
+#help{position:fixed;left:8px;bottom:6px;color:#94a3b8;font-size:11px;z-index:2}
+</style></head><body>
+<canvas id="stage"></canvas><div id="help">1–4 phase · V mode (Normal/Deep/Sleep) · D depth zone · X X-Ray · Z zones · M mobile</div>
+<script>
+const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
+const ZN=['sunlit','twilight','abyssal'],MD=['normal','deep','sleep'];
+const MODE_ZONES={normal:['sunlit','twilight','twilight','sunlit'],deep:['sunlit','twilight','abyssal','sunlit'],sleep:['sunlit','sunlit','sunlit','sunlit']};
+const S={ch:1,mode:'normal',zo:null,xray:false,xa:0,zones:false,mobile:false};
+const zone=()=>S.zo||MODE_ZONES[S.mode][S.ch-1];
+const CH=['1. Surface Breath','2. Winged Descent','3. Jelly Hunt / Rest','4. Ascent & Recovery'];
+let CARD_W=144;const PAD=8,PILL_H=18;
+let W=0,H=0;
+function size(){const m=S.mobile;W=m?390:innerWidth;H=m?Math.min(844,innerHeight):innerHeight;const d=devicePixelRatio||1;
+ cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',size);size();
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+ if('1234'.includes(k)){S.ch=+k;S.zo=null;}
+ if(k==='v'){S.mode=MD[(MD.indexOf(S.mode)+1)%3];S.zo=null;}
+ if(k==='d')S.zo=ZN[(ZN.indexOf(zone())+1)%3];
+ if(k==='x')S.xray=!S.xray;
+ if(k==='z')S.zones=!S.zones;
+ if(k==='m'){S.mobile=!S.mobile;size();}});
+const lg=(y0,y1,st)=>{const g=ctx.createLinearGradient(0,y0,0,y1);st.forEach(([o,c])=>g.addColorStop(o,c));return g;};
+function scene(t,zn){
+ if(zn!=='sunlit'){const ab=zn==='abyssal';
+  ctx.fillStyle=lg(0,H,ab?[[0,'#030917'],[.45,'#01040c'],[1,'#000000']]:[[0,'#0a224c'],[.48,'#061533'],[1,'#020817']]);ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=ab?'rgba(148,163,184,.22)':'rgba(186,230,253,.28)';
+  for(let i=0;i<22;i++){const sx=((i*137+Math.sin(t*.4+i)*18)%W+W)%W,sy=((i*89+t*(ab?7:11))%H+H)%H;ctx.fillRect(sx,sy,i%3?1.5:2.2,i%3?1.5:2.2);}
+  const vg=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.22,W/2,H/2,Math.max(W,H)*.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${ab?.52:.26})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);return 0;}
+ const sY=Math.max(58,H*0.14),wv=x=>sY+Math.sin(x*.011+t*1.35)*6+Math.sin(x*.024-t*.95)*3+Math.cos(x*.006+t*.55)*2.2,
+  bw=x=>sY-4+Math.sin(x*.009-t*.85+1.4)*4.8+Math.cos(x*.02+t*.65)*2.2;
+ ctx.fillStyle=lg(0,sY+18,[[0,'#4986b0'],[.42,'#82c1de'],[.78,'#cfeaf4'],[1,'#efeede']]);ctx.fillRect(0,0,W,sY+28);
+ const path=(f,off=0)=>{ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+24;x+=24)ctx.lineTo(x,f(x)+off);ctx.lineTo(W,H);ctx.closePath();};
+ ctx.fillStyle='rgba(14,120,142,.56)';path(bw);ctx.fill();
+ ctx.save();path(wv);ctx.clip();
+ ctx.fillStyle=lg(sY-10,H,[[0,'#1696ab'],[.28,'#0c566d'],[.68,'#062b40'],[1,'#031522']]);ctx.fillRect(0,sY-20,W,H);
+ ctx.fillStyle='rgba(178,244,252,.20)';ctx.beginPath();for(let x=0;x<=W+24;x+=24)ctx.lineTo(x,wv(x));
+ for(let x=W+24;x>=0;x-=24)ctx.lineTo(x,wv(x)+17+Math.sin(x*.018-t*1.6)*5);ctx.fill();
+ ctx.globalCompositeOperation='screen';
+ for(let i=0;i<9;i++){const bx=W*(.04+i*.115)+Math.sin(t*.55+i*1.6)*22,top=wv(bx),b=42+(i%3)*26,k=.35+.65*(.5+.5*Math.sin(t*.42+i*1.9)),warm=i%3===1;
+  const g=ctx.createLinearGradient(bx,top,bx-68,H*.88);g.addColorStop(0,warm?`rgba(254,243,199,${.22*k})`:`rgba(154,242,244,${.24*k})`);
+  g.addColorStop(.55,warm?`rgba(253,224,71,${.06*k})`:`rgba(56,210,220,${.08*k})`);g.addColorStop(1,'rgba(56,210,220,0)');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(bx-b*.42,top);ctx.lineTo(bx+b*.58,top);ctx.lineTo(bx+b*1.25-74,H*.88);ctx.lineTo(bx-b*.9-74,H*.88);ctx.fill();}
+ ctx.restore();ctx.strokeStyle='rgba(240,253,255,.78)';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=W+24;x+=24)ctx.lineTo(x,wv(x));ctx.stroke();
+ return sY;}
+function jelly(x,y,r,t,deep,tier){ // Tier B/C gelatinous prey (Lion's Mane vs Deep Siphonophore)
+ ctx.save();ctx.translate(x,y+Math.sin(t*1.8+x)*5);if(tier==='C')ctx.globalAlpha=.35;
+ const pulse=1+.08*Math.sin(t*3.2+x),bell=deep?'#a78bfa':'#f97316',tent=deep?'#38e8ff':'#fb7185';
+ ctx.fillStyle=deep?'rgba(167,139,250,.48)':'rgba(249,115,22,.56)';ctx.strokeStyle=bell;ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.arc(0,0,r*pulse,Math.PI,0);ctx.quadraticCurveTo(0,r*.2, -r*pulse,0);ctx.fill();ctx.stroke();
+ ctx.strokeStyle=tent;ctx.lineWidth=1.3;
+ for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*r*.26,0);ctx.bezierCurveTo(i*r*.35,r*.9,i*r*.15,r*1.7,i*r*.28+Math.sin(t*2.5+i)*4,r*2.4);ctx.stroke();}
+ if(deep&&tier==='B'){ctx.fillStyle='rgba(56,232,255,.85)';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc((i-1)*r*.35,-r*.28,2.2,0,7);ctx.fill();}}
+ ctx.restore();}
+function turtle(x,y,L,pitch,t,xa,zn,mode,ch){ // Tier A Leatherback Sea Turtle + 5-layer X-Ray
+ ctx.save();ctx.translate(x,y);ctx.rotate(pitch);ctx.scale(L,L);const px=1/L,dk=zn!=='sunlit';
+ const sleep=mode==='sleep'&&ch===3,flap=sleep?Math.sin(t*.9)*.08:Math.sin(t*2.6)*.34;
+ const skin=1-.74*xa;ctx.globalAlpha=skin;
+ // Far front flipper (behind carapace)
+ ctx.save();ctx.translate(.14,.02);ctx.rotate(-.35-flap*.7);
+ ctx.fillStyle='#0f172a';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-.18,-.26,-.36,-.2);ctx.quadraticCurveTo(-.16,-.04,0,.05);ctx.fill();ctx.restore();
+ // Rear rudder flipper
+ ctx.fillStyle='#1e293b';ctx.beginPath();ctx.moveTo(-.38,.03);ctx.lineTo(-.52,.11);ctx.lineTo(-.44,.01);ctx.fill();
+ // 7-ridge countershaded leathery carapace + pale belly
+ ctx.fillStyle=lg(-.16,.14,dk?[[0,'#0f172a'],[.48,'#1e293b'],[.78,'#475569'],[1,'#94a3b8']]:[[0,'#0f172a'],[.45,'#334155'],[.76,'#64748b'],[1,'#cbd5e1']]);
+ ctx.beginPath();ctx.moveTo(.36,.01);ctx.bezierCurveTo(.22,-.17,-.24,-.15,-.42,.02);ctx.bezierCurveTo(-.22,.14,.2,.14,.36,.01);ctx.fill();
+ // Dorsal ridges + pale star speckles + upper rim highlight
+ ctx.strokeStyle='#64748b';ctx.lineWidth=1.4*px;
+ for(let r=-1;r<=1;r++){ctx.beginPath();ctx.moveTo(-.34,r*.045);ctx.quadraticCurveTo(0,r*.045-.03,.3,r*.03);ctx.stroke();}
+ ctx.fillStyle='rgba(226,232,240,.45)';[[-.18,-.06],[-.04,-.09],[.1,-.07],[.2,-.03],[-.1,.02]].forEach(([sx,sy])=>{ctx.beginPath();ctx.arc(sx,sy,.012,0,7);ctx.fill();});
+ ctx.strokeStyle=dk?'rgba(125,211,252,.45)':'rgba(255,255,255,.4)';ctx.lineWidth=1.8*px;ctx.beginPath();ctx.moveTo(-.28,-.09);ctx.quadraticCurveTo(.04,-.14,.32,-.02);ctx.stroke();
+ // Head & beak
+ ctx.fillStyle='#1e293b';ctx.beginPath();ctx.ellipse(.44,-.02,.11,.068,-.08,0,7);ctx.fill();
+ ctx.fillStyle='#020617';ctx.beginPath();ctx.arc(.48,-.035,.018,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(.484,-.04,.006,0,7);ctx.fill();
+ // Near wing-like front flipper (figure-8 stroke)
+ ctx.save();ctx.translate(.14,.05);ctx.rotate(.3+flap);
+ ctx.fillStyle=lg(0,.34,[[0,'#334155'],[.6,'#1e293b'],[1,'#0f172a']]);
+ ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-.1,.24,-.32,.32);ctx.quadraticCurveTo(-.08,.12,.06,.02);ctx.fill();
+ ctx.strokeStyle='rgba(203,213,225,.35)';ctx.lineWidth=1.2*px;ctx.stroke();ctx.restore();
+ ctx.globalAlpha=1;
+ // 5-Layer Radiographic X-Ray (x-ray-spec.md)
+ if(xa>.02){ctx.globalAlpha=xa;
+  // L1: Glass shell + cyan rim
+  ctx.fillStyle='rgba(74,126,168,.24)';ctx.beginPath();ctx.moveTo(.36,.01);ctx.bezierCurveTo(.22,-.17,-.24,-.15,-.42,.02);ctx.bezierCurveTo(-.22,.14,.2,.14,.36,.01);ctx.fill();
+  ctx.strokeStyle='rgba(138,232,255,.78)';ctx.lineWidth=2*px;ctx.stroke();
+  // L2: Low-alpha core thermal wash (+18°C gigantothermy)
+  ctx.fillStyle='rgba(255,59,92,.22)';ctx.beginPath();ctx.ellipse(-.02,0,.26,.09,0,0,7);ctx.fill();
+  // L3: Skull, flattening trachea, spine, compressing lungs
+  ctx.strokeStyle='rgba(226,244,255,.62)';ctx.lineWidth=1.6*px;ctx.beginPath();ctx.ellipse(.44,-.02,.085,.05,-.08,0,7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(.36,-.02);ctx.quadraticCurveTo(0,-.04,-.38,.01);ctx.stroke();
+  const comp=mode==='deep'&&ch>=2?.45:.9;
+  ctx.fillStyle='rgba(56,232,255,.28)';ctx.strokeStyle='#38e8ff';ctx.lineWidth=1.2*px;
+  ctx.beginPath();ctx.ellipse(-.06,-.035,.15,.042*comp,0,0,7);ctx.fill();ctx.stroke(); // lungs
+  ctx.beginPath();ctx.moveTo(.36,-.02);ctx.lineTo(.14,-.03);ctx.stroke(); // interlocking trachea
+  // L4: Spiky esophageal papillae ratchet + pulsing heart + countercurrent flipper bundles + stomach
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=1.4*px;ctx.beginPath();ctx.moveTo(.38,-.005);ctx.lineTo(.14,.01);ctx.stroke();
+  for(let s=0;s<5;s++){const sx=.34-s*.042;ctx.beginPath();ctx.moveTo(sx,-.02);ctx.lineTo(sx-.018,0);ctx.lineTo(sx,.02);ctx.stroke();}
+  const beat=.5+.5*Math.sin(t*(ch===1?4.2:2.8));
+  ctx.fillStyle=`rgba(255,59,92,${.42+beat*.3})`;ctx.beginPath();ctx.arc(.17,.04,.032+beat*.007,0,7);ctx.fill();
+  ctx.fillStyle='#ff3b5c';ctx.beginPath();ctx.arc(.17,.04,.02,0,7);ctx.fill();
+  // Countercurrent flipper-base blood-vessel bundles (warm crimson out, cool cyan back)
+  ctx.strokeStyle='#ff3b5c';ctx.lineWidth=1.6*px;ctx.beginPath();ctx.moveTo(.17,.04);ctx.quadraticCurveTo(.08,.16,-.06,.22);ctx.stroke();
+  ctx.strokeStyle='#38e8ff';ctx.setLineDash([3*px,2*px]);ctx.beginPath();ctx.moveTo(-.06,.22);ctx.quadraticCurveTo(.12,.14,.17,.04);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#4ade80';ctx.lineWidth=1.4*px;ctx.beginPath();ctx.ellipse(-.06,.05,.09,.035,0,0,7);ctx.stroke();
+  ctx.globalAlpha=1;}
+ const m=ctx.getTransform(),d=devicePixelRatio||1,pt=(u,v)=>({x:(m.a*u+m.c*v+m.e)/d,y:(m.b*u+m.d*v+m.f)/d});ctx.restore();
+ return {heart:pt(.17,.04),flipper:pt(.04,.16),throat:pt(.28,0),lungs:pt(-.06,-.04),shell:pt(-.18,-.09)};}
+function rects(){
+ const m=W<700,sw=m?W-78:Math.min(1024,W-256);
+ return m?{bar:[[10,14,56,34],[W-180,14,170,34],[12,62,W-24,42]],side:[],story:[39,H-326,W-78,316],fab:[W-58,H-58,46,46]}
+  :{bar:[[16,14,266,47],[290,23,101,30],[W/2-157,22,314,32],[W-210,19,194,38]],side:[[16,74,248,252],[W-284,74,268,163]],story:[(W-sw)/2,H-167,sw,153],fab:[W-70,H-70,52,52]};}
+function cardRect(){const R=rects();return [W-CARD_W-16,R.side.length?264:120,CARD_W,136];}
+function hudLayout(){const R=rects();return {top:Math.max(...R.bar.map(r=>r[1]+r[3])),bottom:H-R.story[1],obs:[...R.side,R.fab,cardRect()]};}
+function place(items){
+ const L=hudLayout(),minY=L.top+PAD+PILL_H/2,maxY=H-L.bottom-PAD-PILL_H/2;if(!items.length||maxY<minY)return [];
+ const cx=(p,x)=>Math.max(10+p.bw/2,Math.min(W-10-p.bw/2,x)),cy=y=>Math.max(minY,Math.min(maxY,y));
+ const hit=(p,x,y,o)=>x+p.bw/2>o[0]-PAD&&x-p.bw/2<o[0]+o[2]+PAD&&y+PILL_H/2>o[1]-PAD&&y-PILL_H/2<o[1]+o[3]+PAD;
+ const res=p=>{for(let k=0;k<4;k++){const o=L.obs.find(o=>hit(p,p.lx,p.ly,o));if(!o)return;
+  const c=[[p.lx,o[1]+o[3]+PAD+PILL_H/2],[p.lx,o[1]-PAD-PILL_H/2],[o[0]-PAD-p.bw/2,p.ly],[o[0]+o[2]+PAD+p.bw/2,p.ly]].filter(([x,y])=>Math.abs(cx(p,x)-x)<.01&&y>=minY-.01&&y<=maxY+.01);
+  if(!c.length)return;const free=c.filter(([x,y])=>!L.obs.some(q=>hit(p,x,y,q))),pool=free.length?free:c,d=([x,y])=>Math.abs(x-p.lx)+Math.abs(y-p.ly);
+  const b=pool.reduce((a,q)=>d(q)<d(a)-1e-9?q:a);p.lx=b[0];p.ly=b[1];}};
+ items.forEach(p=>{p.lx=cx(p,p.lx);p.ly=cy(p.ly);res(p);});
+ for(let it=0;it<48;it++){let mv=false;for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(Math.abs(a.lx-b.lx)>=(a.bw+b.bw)/2+6)continue;
+   const dy=b.ly-a.ly;if(Math.abs(dy)<22){const tot=(22-Math.abs(dy))*1.04,s=dy>=0?1:-1,an=cy(a.ly-s*tot/2),am=Math.abs(an-a.ly),bn=cy(b.ly+s*(tot-am)),bm=Math.abs(bn-b.ly);a.ly=cy(an-s*Math.max(0,tot-am-bm));b.ly=bn;mv=true;}}
+  if(L.obs.length)items.forEach(res);if(!mv)break;}
+ return items;}
+function pills(list,xa){
+ if(xa<=.04)return;ctx.save();ctx.globalAlpha=xa;ctx.font='700 10.5px Nunito, sans-serif';ctx.textAlign='center';
+ const P=place(list.map(p=>({...p,bw:ctx.measureText(p.text).width+12,lx:p.o.x+p.dx,ly:p.o.y+p.dy})));
+ for(const p of P){ctx.strokeStyle=p.c+'99';ctx.lineWidth=1.15;ctx.setLineDash([3,3.5]);ctx.beginPath();ctx.moveTo(p.o.x,p.o.y);ctx.lineTo(p.lx,p.ly);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.o.x,p.o.y,2.5,0,7);ctx.fill();ctx.fillStyle='rgba(4,12,28,.84)';ctx.strokeStyle=p.c;ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(p.lx-p.bw/2,p.ly-9,p.bw,18,9);ctx.fill();ctx.stroke();ctx.fillStyle='#f8fbff';ctx.fillText(p.text,p.lx,p.ly+3.5);}
+ ctx.restore();}
+const card=(r,f,rad)=>{ctx.fillStyle=f;ctx.beginPath();ctx.roundRect(r[0],r[1],r[2],r[3],rad);ctx.fill();};
+function hud(){const R=rects(),C=cardRect();ctx.save();
+ R.bar.forEach(r=>card(r,'rgba(5,14,28,.7)',Math.min(14,r[3]/2)));R.side.forEach(r=>card(r,'rgba(5,14,28,.7)',16));card(R.fab,'rgba(245,185,66,.35)',R.fab[2]/2);
+ card(C,'rgba(4,12,28,.78)',14);card(R.story,'rgba(7,18,36,.86)',18);ctx.fillStyle='#f8fafc';ctx.font='600 13px Outfit, sans-serif';ctx.textAlign='left';
+ const mLbl=S.mode==='normal'?'Normal (40–250 m)':S.mode==='deep'?'Deep (600–1,200 m)':'Sleep (15–35 m)';
+ ctx.fillText(`Leatherback · ${CH[S.ch-1]} · ${mLbl} · ${zone()}`,R.story[0]+20,R.story[1]+30);
+ ctx.fillStyle='#94a3b8';ctx.font='600 11px Outfit, sans-serif';
+ ctx.fillText('NOVA SCOTIA · 43.5°N',C[0]+10,C[1]+20);ctx.fillStyle='#f8fafc';ctx.font='700 13px Outfit, sans-serif';
+ ctx.fillText(S.mode==='deep'?'1,200 m • 121 atm':S.mode==='sleep'?'25 m • Rest Drift':'160 m • 17 atm',C[0]+10,C[1]+44);
+ ctx.fillStyle='#fb7185';ctx.fillText('Core +18°C Delta',C[0]+10,C[1]+68);
+ ctx.fillStyle='#38bdf8';ctx.fillText(S.ch===1?'♥ ~25 bpm':'♥ ~17 bpm',C[0]+10,C[1]+90);ctx.restore();}
+function zones(){const L=hudLayout();ctx.save();ctx.fillStyle='rgba(244,63,94,.22)';ctx.fillRect(0,0,W,L.top+PAD);ctx.fillRect(0,H-L.bottom-PAD,W,L.bottom+PAD);
+ ctx.fillStyle='rgba(250,204,21,.18)';ctx.strokeStyle='#fbbf24';ctx.setLineDash([5,4]);L.obs.forEach(o=>{ctx.fillRect(o[0]-PAD,o[1]-PAD,o[2]+2*PAD,o[3]+2*PAD);ctx.strokeRect(o[0],o[1],o[2],o[3]);});ctx.setLineDash([]);
+ ctx.fillStyle='#fff';ctx.font='700 11px Outfit, sans-serif';ctx.textAlign='left';ctx.fillText('top inset '+L.top+' + 8: no pills',10,L.top+PAD-4);ctx.fillText('Story card inset '+L.bottom+' + 8: no pills',10,H-L.bottom-PAD+13);
+ ctx.fillText('Thermal card: rect exclusion',cardRect()[0]-4-ctx.measureText('Thermal card: rect exclusion').width,cardRect()[1]+12);ctx.restore();}
+const POSE=[[.34,.22,.16],[.42,.48,.42],[.46,.48,-.05],[.44,.36,-.34]];
+let last=performance.now(),t=0;
+function frame(now){t+=(now-last)/1000;last=now;S.xa+=((S.xray?1:0)-S.xa)*.12;const zn=zone();ctx.clearRect(0,0,W,H);scene(t,zn);
+ if(S.mode!=='sleep'){
+  for(let i=0;i<3;i++)jelly(W*(.2+i*.3),H*(.35+i*.12),14,t+i,S.mode==='deep','C');
+  jelly(W*.72,H*.48,S.mode==='deep'?22:26,t,S.mode==='deep','B');
+ }else if(S.ch===3){ctx.fillStyle='rgba(203,213,225,.75)';ctx.font='700 14px Outfit, sans-serif';ctx.fillText('z  z  z',W*.56,H*.4-Math.sin(t*1.2)*6);}
+ const [px,py,pp]=POSE[S.ch-1];
+ const o=turtle(W*px,H*py+Math.sin(t*1.2)*6,Math.min(W*.34,260),pp,t,S.xa,zn,S.mode,S.ch);
+ pills([{o:o.heart,dx:-45,dy:70,c:'#ff5c7c',text:S.ch===1?'♥ ~25 bpm':'♥ ~17 bpm'},{o:o.flipper,dx:20,dy:82,c:'#fb7185',text:'Flipper Heat Exchanger'},{o:o.throat,dx:70,dy:-45,c:'#ffd166',text:'Spiky Throat Ratchet'},{o:o.lungs,dx:-40,dy:-68,c:'#38e8ff',text:'Flattening Trachea'},{o:o.shell,dx:-85,dy:-40,c:'#e2f4ff',text:'7-Ridge Flexible Shell'}],S.xa);
+ hud();if(S.zones)zones();requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+</script></body></html>
