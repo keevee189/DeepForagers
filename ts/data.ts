@@ -1502,24 +1502,44 @@ export const EPISODE_INSPECT_HEROES: Readonly<Partial<Record<RareEpisodeId, read
   electric_ray_battery: ['electric_ray_organs', 'electric_ray_lorenzini', 'electric_ray_spiracles', 'electric_ray_dipole'],
   cuttlefish_hypnosis: ['cuttlefish_skin', 'cuttlefish_cuttlebone', 'cuttlefish_tentacles'],
   iguana_cold_dive: ['iguana_body', 'iguana_claws', 'iguana_salt_gland'],
+  // Batch 2
+  bubble_net: ['bubble_net_pod'],
+  orca_wave_wash: ['orca_wave_pod', 'orca_wave_seal'],
+  brine_pool: ['brine_eel'],
+  thresher_whip: ['thresher_tail', 'thresher_pectorals'],
+  blue_whale_gulp: ['bluewhale_pouch', 'bluewhale_baleen', 'bluewhale_heart'],
+  swordfish_bullet_time: ['swordfish_heater', 'swordfish_eye', 'swordfish_bill'],
+  gannet_plunge_dive: ['gannet_airbags', 'gannet_beak_skull', 'gannet_wings'],
+  manta_ricochet: ['manta_cephalic_lobes', 'manta_pectoral_wings'],
+  hammerhead_breath_hold: ['hammerhead_hero', 'hammerhead_cephalofoil', 'hammerhead_gills'],
+  sailfish_invisible_sword: ['sailfish_sail', 'sailfish_bill'],
 };
 
 /**
- * Episode heroes still awaiting the 2× Inspect Zoom (Batch 2 of `hero-inspect-zoom`).
- * The guard test requires every X-Ray hero episode to be in exactly one of the two lists.
+ * Episodes with more than one hero animal: each inner list is one animal. Only the animal that was inspected
+ * zooms (orca pod vs. the Weddell seal on the floe). Episodes not listed have a single hero.
  */
-export const EPISODE_INSPECT_HEROES_PENDING: readonly RareEpisodeId[] = [
-  'bubble_net',
-  'orca_wave_wash',
-  'brine_pool',
-  'thresher_whip',
-  'blue_whale_gulp',
-  'swordfish_bullet_time',
-  'gannet_plunge_dive',
-  'manta_ricochet',
-  'hammerhead_breath_hold',
-  'sailfish_invisible_sword',
-];
+export const EPISODE_INSPECT_GROUPS: Readonly<
+  Partial<Record<RareEpisodeId, ReadonlyArray<readonly EpisodeFeatureId[]>>>
+> = {
+  orca_wave_wash: [['orca_wave_pod'], ['orca_wave_seal']],
+};
+
+/**
+ * True when hero features `a` and `b` belong to the same hero animal of `episodeKind`. An unknown feature
+ * (`undefined`, e.g. a pivot locked without a hover) matches every animal.
+ */
+export function sameInspectHeroGroup(
+  episodeKind: RareEpisodeId | null,
+  a: string | undefined,
+  b: string | undefined
+): boolean {
+  if (a === undefined || b === undefined || episodeKind === null) return true;
+  const groups = EPISODE_INSPECT_GROUPS[episodeKind];
+  if (!groups) return true;
+  const group = groups.find((g) => g.some((id) => id === a));
+  return group ? group.some((id) => id === b) : true;
+}
 
 /** True when `target` is the inspectable hero: the Hero Diver, or a hero-body feature of the active episode. */
 export function isInspectHeroTarget(
@@ -1528,7 +1548,7 @@ export function isInspectHeroTarget(
 ): boolean {
   if (!target) return false;
   if (target.kind === 'hero') return episodeKind === null;
-  if (target.kind !== 'episode_feature') return false;
+  if (target.kind !== 'episode_feature' || target.groupMember) return false;
   return isEpisodeInspectHeroFeature(episodeKind, target.featureId);
 }
 
@@ -1564,6 +1584,8 @@ export interface HeroInspectTransform {
   readonly py: number;
   readonly dx: number;
   readonly dy: number;
+  /** Hero feature the zoom was started on (episodes only), so only that hero animal is magnified. */
+  readonly featureId?: string;
 }
 
 /** Clear band kept between the inspected point and the measured top chrome / Story Dock. */
@@ -1606,6 +1628,30 @@ export function computeHeroInspectTransform(
     dx: pivot.x + (safeX - pivot.x) * t,
     dy: pivot.y + (safeY - pivot.y) * t,
   };
+}
+
+/**
+ * Slides the zoom's destination so the unzoomed scene point `pt` stays inside the safe rectangle under the
+ * zoom (e.g. the thresher's tail tip, `plans/fixed/thresher-closeup-scale`), without pushing the inspected
+ * point itself out of that rectangle. Returns `xf` unchanged when `pt` is already inside.
+ */
+export function keepHeroInspectPointOnScreen(
+  xf: HeroInspectTransform,
+  pt: { readonly x: number; readonly y: number },
+  safe: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
+): HeroInspectTransform {
+  const shiftFor = (q: number, dest: number, lo: number, hi: number): number => {
+    let shift = 0;
+    if (q < lo) shift = lo - q;
+    else if (q > hi) shift = hi - q;
+    // Keep the inspected point inside [lo, hi] too.
+    return Math.max(lo - dest, Math.min(hi - dest, shift));
+  };
+  const q = applyHeroInspect(xf, pt.x, pt.y);
+  const sx = shiftFor(q.x, xf.dx, safe.left, safe.right);
+  const sy = shiftFor(q.y, xf.dy, safe.top, safe.bottom);
+  if (sx === 0 && sy === 0) return xf;
+  return { ...xf, dx: xf.dx + sx, dy: xf.dy + sy };
 }
 
 /** Maps an unzoomed screen point to where it appears under the inspect zoom (identity when `xf` is null). */

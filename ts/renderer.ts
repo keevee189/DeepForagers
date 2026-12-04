@@ -26,6 +26,8 @@ import {
   depthToScreenY,
   invertHeroInspect,
   isInspectHeroTarget,
+  keepHeroInspectPointOnScreen,
+  sameInspectHeroGroup,
 } from './data.js';
 import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
@@ -61,6 +63,7 @@ import {
   type CreatureRenderContext,
 } from './render/creatures.js';
 import {
+  isOnBubbleNetLead,
   drawBarreleyeEpisode,
   drawBlueWhaleGulpEpisode,
   drawBrinePoolEpisode,
@@ -256,6 +259,8 @@ export function computeHeroScreenPosition(
   return { x: diverX, y: diverY, surfaceY };
 }
 
+const INSPECT_BADGE_FONT = '700 10.5px "Outfit", system-ui, sans-serif';
+
 /** Active 2× X-Ray Inspect Zoom transform for an episode hero, or `null` (Hero Divers zoom via `heroInspectZoom` scale). */
 export function computeEpisodeHeroInspectTransform(
   state: SimulationState,
@@ -271,13 +276,20 @@ export function computeEpisodeHeroInspectTransform(
   const insets = hud
     ? { top: hud.topInset, bottom: hud.bottomInset }
     : { top: HUD_FALLBACK_TOP_INSET, bottom: hudFallbackBottomInset(viewportWidth) };
-  return computeHeroInspectTransform(
-    state.heroInspectZoom ?? 1,
-    state.heroInspectPivot,
-    viewportWidth,
-    viewportHeight,
-    insets
-  );
+  const pivot = state.heroInspectPivot;
+  const xf = computeHeroInspectTransform(state.heroInspectZoom ?? 1, pivot, viewportWidth, viewportHeight, insets);
+  if (!xf) return null;
+  const tagged: HeroInspectTransform = pivot.featureId ? { ...xf, featureId: pivot.featureId } : xf;
+  if (state.episode?.kind === 'thresher_whip') {
+    // The thresher's scythe tail is the star: keep its tip in frame while zoomed into the close-up lens.
+    const layout = computeThresherScreenLayout(state.episode);
+    return keepHeroInspectPointOnScreen(
+      tagged,
+      { x: layout.tipX, y: layout.tipY },
+      { left: 24, top: insets.top + 24, right: viewportWidth - 24, bottom: viewportHeight - insets.bottom - 24 }
+    );
+  }
+  return tagged;
 }
 
 /**
@@ -296,11 +308,16 @@ export function hitTestScene(
   const xf = computeEpisodeHeroInspectTransform(state, viewportWidth, viewportHeight, hudLayout);
   if (!xf) return hitTestSceneUnzoomed(state, cx, cy, viewportWidth, viewportHeight);
   const kind = state.episode?.kind ?? null;
+  // Only the zoomed hero animal moves; a second hero (the orca episode's seal) keeps its unzoomed hitbox.
+  const isZoomedHero = (hit: HoveredTarget | null): boolean =>
+    isInspectHeroTarget(kind, hit) &&
+    hit?.kind === 'episode_feature' &&
+    sameInspectHeroGroup(kind, xf.featureId, hit.featureId);
   const p = invertHeroInspect(xf, cx, cy);
   const zoomedHit = hitTestSceneUnzoomed(state, p.x, p.y, viewportWidth, viewportHeight);
-  if (isInspectHeroTarget(kind, zoomedHit)) return zoomedHit;
+  if (isZoomedHero(zoomedHit)) return zoomedHit;
   const rawHit = hitTestSceneUnzoomed(state, cx, cy, viewportWidth, viewportHeight);
-  return isInspectHeroTarget(kind, rawHit) ? null : rawHit;
+  return isZoomedHero(rawHit) ? null : rawHit;
 }
 
 function hitTestSceneUnzoomed(
@@ -378,8 +395,13 @@ function hitTestSceneUnzoomed(
     const maxY =
       depthToScreenY(Math.max(ep.leadWhaleDepthM, ep.flankerDepthM), cameraDepth, pxPerMeter, viewportHeight) +
       52;
-    if (Math.abs(worldX - ep.anchorX) <= 156 && cy >= minY && cy <= maxY) {
+    // The lead humpback is the X-Ray hero; the rest of the pod opens the same card but never zooms.
+    const leadY = depthToScreenY(ep.leadWhaleDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    if (isOnBubbleNetLead(ep, ep.anchorX - state.cameraX, leadY, cx, cy)) {
       return { kind: 'episode_feature', featureId: 'bubble_net_pod' };
+    }
+    if (Math.abs(worldX - ep.anchorX) <= 156 && cy >= minY && cy <= maxY) {
+      return { kind: 'episode_feature', featureId: 'bubble_net_pod', groupMember: true };
     }
   } else if (state.episode?.kind === 'orca_wave_wash') {
     const ep = state.episode;
@@ -406,13 +428,16 @@ function hitTestSceneUnzoomed(
     for (const orca of ep.pod) {
       const op = proj(orca.x, orca.y, orca.z);
       const odx = cx - op.x;
+      // Only the lead orca (it carries the X-Ray pill) is the inspect hero; the others share its card.
       const ody = cy - op.y;
       const cos = Math.cos(-orca.headingRad);
       const sin = Math.sin(-orca.headingRad);
       const lx = odx * cos - ody * sin;
       const ly = odx * sin + ody * cos;
       if ((lx * lx) / (66 * 66) + (ly * ly) / (28 * 28) <= 1) {
-        return { kind: 'episode_feature', featureId: 'orca_wave_pod' };
+        return orca === ep.pod[0]
+          ? { kind: 'episode_feature', featureId: 'orca_wave_pod' }
+          : { kind: 'episode_feature', featureId: 'orca_wave_pod', groupMember: true };
       }
     }
 
@@ -976,6 +1001,8 @@ export class OceanRenderer {
   private _hudLayout: HudLayout | null = null;
   /** This frame's episode-hero 2× Inspect Zoom transform (`null` at 1× or outside zoomable episodes). */
   private _episodeInspect: HeroInspectTransform | null = null;
+  /** Where this frame's episode 2× badge goes (pills avoid it), or `null` while it is hidden. */
+  private _episodeInspectBadge: HudRect | null = null;
 
   /** Acquires the 2D canvas context, initializes ambient particle layers, and sizes the viewport. */
   constructor(canvas: HTMLCanvasElement) {
@@ -1035,6 +1062,9 @@ export class OceanRenderer {
       },
       get heroInspect(): HeroInspectTransform | null {
         return self._episodeInspect;
+      },
+      get heroInspectBadge(): HudRect | null {
+        return self._episodeInspectBadge;
       },
       get dpr(): number {
         return self.dpr;
@@ -1240,20 +1270,27 @@ export class OceanRenderer {
   /** Renders one complete animation frame of the polar ocean, creatures, hero diver, and HUD overlays. */
   public render(state: SimulationState): void {
     this._episodeInspect = computeEpisodeHeroInspectTransform(state, this.width, this.height, this._hudLayout);
-    this._renderFrame(state);
     const xf = this._episodeInspect;
+    const hud = xf ? usableHudLayout(this._hudLayout, this.width, this.height) : null;
+    const obstacles = hud ? hud.obstacles : [];
+    let badgeY = 0;
+    this._episodeInspectBadge = null;
     if (xf && xf.t > 0.25) {
-      this.ctx.save();
-      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      const hud = usableHudLayout(this._hudLayout, this.width, this.height);
-      const by = computeEpisodeInspectBadgeY(
+      badgeY = computeEpisodeInspectBadgeY(
         xf.dy,
         xf.t,
         this.height,
         hud ? hud.topInset : HUD_FALLBACK_TOP_INSET,
         hud ? hud.bottomInset : hudFallbackBottomInset(this.width)
       );
-      this._drawInspectBadge(this.ctx, xf.dx, by, xf.t, this.width, hud ? hud.obstacles : []);
+      // Known before the episode draws, so its X-Ray pills can keep clear of the badge.
+      this._episodeInspectBadge = this._inspectBadgeRect(this.ctx, xf.dx, badgeY, this.width, obstacles);
+    }
+    this._renderFrame(state);
+    if (xf && this._episodeInspectBadge) {
+      this.ctx.save();
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this._drawInspectBadge(this.ctx, xf.dx, badgeY, xf.t, this.width, obstacles);
       this.ctx.restore();
     }
   }
@@ -3169,6 +3206,30 @@ export class OceanRenderer {
 
   /** Draws a pulsing dashed aqua selection halo around whichever creature, prey, or diver is hovered. */
   /** Draws the `X-RAY INSPECT • 2×` badge near the inspected hero (Hero Divers and episode heroes). */
+  /** Touch-only screens can't "move away": the next tap (or Play) resumes there. */
+  private _inspectBadgeText(): string {
+    return this.touchOnly
+      ? 'X-RAY INSPECT • 2× • Tap or Play to Resume'
+      : 'X-RAY INSPECT • 2× • Move Away or Play to Resume';
+  }
+
+  /** Screen rect of the 2× Inspect badge centred near `anchorX` at `by` (shared by drawing and pill exclusion). */
+  private _inspectBadgeRect(
+    ctx: CanvasRenderingContext2D,
+    anchorX: number,
+    by: number,
+    width: number,
+    obstacles: ReadonlyArray<HudRect>
+  ): HudRect {
+    ctx.save();
+    ctx.font = INSPECT_BADGE_FONT;
+    const bw = ctx.measureText(this._inspectBadgeText()).width + 22;
+    ctx.restore();
+    const bh = 22;
+    const bx = computeInspectBadgeX(anchorX, by, bw, bh, width, obstacles);
+    return { x: bx - bw * 0.5, y: by - bh * 0.5, w: bw, h: bh };
+  }
+
   private _drawInspectBadge(
     ctx: CanvasRenderingContext2D,
     anchorX: number,
@@ -3179,14 +3240,10 @@ export class OceanRenderer {
   ): void {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (zoomT - 0.25) / 0.55);
-    // Touch-only screens can't "move away": the next tap (or Play) resumes there.
-    const badgeText = this.touchOnly
-      ? 'X-RAY INSPECT • 2× • Tap or Play to Resume'
-      : 'X-RAY INSPECT • 2× • Move Away or Play to Resume';
-    ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';
-    const bw = ctx.measureText(badgeText).width + 22;
-    const bh = 22;
-    const bx = computeInspectBadgeX(anchorX, by, bw, bh, width, obstacles);
+    const badgeText = this._inspectBadgeText();
+    ctx.font = INSPECT_BADGE_FONT;
+    const { x: left, w: bw, h: bh } = this._inspectBadgeRect(ctx, anchorX, by, width, obstacles);
+    const bx = left + bw * 0.5;
     ctx.fillStyle = 'rgba(4, 15, 34, 0.86)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
     ctx.lineWidth = 1.2;

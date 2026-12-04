@@ -202,7 +202,15 @@ export type HoveredTarget =
   | { kind: 'hero' }
   | { kind: 'prey' }
   | { kind: 'creature'; creatureId: string }
-  | { kind: 'episode_feature'; featureId: EpisodeFeatureId };
+  | {
+      kind: 'episode_feature';
+      featureId: EpisodeFeatureId;
+      /**
+       * Set on a pod/school member that shares the hero's feature (same fact card) but is not the designated
+       * hero individual, so it never triggers the 2× X-Ray Inspect Zoom (`plans/fixes/hero-inspect-zoom`).
+       */
+      groupMember?: true;
+    };
 
 export type RareEpisodeId =
   | 'brinicle'
@@ -2131,8 +2139,11 @@ export interface SimulationState {
   diveTraceDepths: number[];
   hoveredTarget: HoveredTarget | null;
   heroInspectZoom?: number;
-  /** Screen point the user inspected, locked when the 2× Inspect Zoom starts (`null` at 1×). */
-  heroInspectPivot?: { x: number; y: number } | null;
+  /**
+   * Screen point the user inspected, locked when the 2× Inspect Zoom starts (`null` at 1×). `featureId` is the
+   * hero feature under it, so episodes with two heroes (orca pod vs. Weddell seal) zoom only the inspected one.
+   */
+  heroInspectPivot?: { x: number; y: number; featureId?: EpisodeFeatureId } | null;
   isSleepDive: boolean;
   sleepDepth: number;
   episode: EpisodeState | null;

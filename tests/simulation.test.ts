@@ -3406,7 +3406,8 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
     });
     assert.deepEqual(
       hitTestScene(bubbleState, 900, depthToScreenY(18, 24, 4.5, VH), VW, VH),
-      { kind: 'episode_feature', featureId: 'bubble_net_pod' }
+      // The net's centre opens the pod card; only the lead humpback itself is the inspect-zoom hero.
+      { kind: 'episode_feature', featureId: 'bubble_net_pod', groupMember: true }
     );
 
     // Episode 6 (aerial) independent hit targets: seal, pod, crest, floe, and null open water

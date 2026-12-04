@@ -4,15 +4,20 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
+  EPISODE_INSPECT_GROUPS,
   EPISODE_INSPECT_HEROES,
-  EPISODE_INSPECT_HEROES_PENDING,
   applyHeroInspect,
   computeHeroInspectTargetZoom,
   computeHeroInspectTransform,
   invertHeroInspect,
   isEpisodeInspectHeroFeature,
   isInspectHeroTarget,
+  keepHeroInspectPointOnScreen,
+  sameInspectHeroGroup,
   shouldHoldInspectAfterCard,
   stepHeroInspectZoom,
 } from '../ts/data.js';
@@ -21,11 +26,14 @@ import {
   computeEpisodeHeroInspectTransform,
   computeEpisodeInspectBadgeY,
   computeInspectBadgeX,
+  depthToScreenY,
   hitTestScene,
 } from '../ts/renderer.js';
+import { computeBubbleNetLeadPose } from '../ts/render/episodes.js';
 import { createEpisodeTripState, createSimRuntime, seekEpisodeToChapter } from '../ts/simEngine.js';
 import type { HoveredTarget, RareEpisodeId, SimulationState } from '../ts/types.js';
 
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VW = 1280;
 const VH = 800;
 
@@ -48,16 +56,51 @@ function findHeroPoint(state: SimulationState): { x: number; y: number; hit: Hov
 }
 
 describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
-  it('accounts for every Rare Ocean Episode: zoomable, pending (Batch 2), or no X-Ray hero', () => {
+  it('gives every Rare Ocean Episode with an X-Ray hero the zoom (all 15)', () => {
     for (const id of ALL_EPISODES) {
-      const buckets = [
-        ZOOMABLE.includes(id),
-        EPISODE_INSPECT_HEROES_PENDING.includes(id),
-        NO_INSPECT_HERO.includes(id),
-      ].filter(Boolean).length;
-      assert.equal(buckets, 1, `${id} must be in exactly one inspect-zoom bucket`);
+      assert.notEqual(ZOOMABLE.includes(id), NO_INSPECT_HERO.includes(id), `${id}: zoomable xor no X-Ray hero`);
     }
-    assert.equal(ZOOMABLE.length + EPISODE_INSPECT_HEROES_PENDING.length, 15, '15 episode X-Ray heroes in total');
+    assert.equal(ZOOMABLE.length, 15, '15 episode X-Ray heroes');
+  });
+
+  it('wraps each registered hero renderer in the shared inspect zoom (registry/renderer drift guard)', () => {
+    const src = fs.readFileSync(path.join(REPO_ROOT, 'ts', 'render', 'episodes.ts'), 'utf8');
+    const RENDERERS: Record<RareEpisodeId, string> = {
+      brinicle: 'drawBrinicleEpisode',
+      hydrothermal: 'drawHydrothermalEpisode',
+      whalefall: 'drawWhaleFallEpisode',
+      dvm: 'drawDvmEpisode',
+      bubble_net: 'drawBubbleNetEpisode',
+      orca_wave_wash: 'drawOrcaWaveWashEpisode',
+      brine_pool: 'drawBrinePoolEpisode',
+      barreleye_thief: 'drawBarreleyeEpisode',
+      thresher_whip: 'drawThresherWhipEpisode',
+      blue_whale_gulp: 'drawBlueWhaleGulpEpisode',
+      iguana_cold_dive: 'drawIguanaColdDiveEpisode',
+      swordfish_bullet_time: 'drawSwordfishBulletTimeEpisode',
+      gannet_plunge_dive: 'drawGannetPlungeEpisode',
+      cuttlefish_hypnosis: 'drawCuttlefishHypnosisEpisode',
+      mantis_shrimp_strike: 'drawMantisShrimpStrikeEpisode',
+      manta_ricochet: 'drawMantaRicochetEpisode',
+      electric_ray_battery: 'drawElectricRayBatteryEpisode',
+      hammerhead_breath_hold: 'drawHammerheadBreathHoldEpisode',
+      sailfish_invisible_sword: 'drawSailfishInvisibleSwordEpisode',
+    };
+    for (const id of ALL_EPISODES) {
+      const name = RENDERERS[id];
+      const start = src.indexOf(`export function ${name}(`);
+      assert.ok(start >= 0, `${id}: renderer ${name} exists`);
+      const next = src.indexOf('\nexport function ', start + 1);
+      const body = src.slice(start, next < 0 ? undefined : next);
+      const wraps = (body.match(/beginHeroInspect\(/g) ?? []).length;
+      const ends = (body.match(/endHeroInspect\(/g) ?? []).length;
+      if (ZOOMABLE.includes(id)) {
+        assert.ok(wraps > 0, `${id}: ${name} draws its hero inside beginHeroInspect`);
+        assert.equal(wraps, ends, `${id}: every beginHeroInspect has an endHeroInspect`);
+      } else {
+        assert.equal(wraps, 0, `${id}: no X-Ray hero, no inspect zoom`);
+      }
+    }
   });
 
   it('registers only real clickable features of each hero', () => {
@@ -192,9 +235,63 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
     assert.equal(shouldHoldInspectAfterCard(true, true, true, false), false, 'already playing');
   });
 
-  it('never applies the episode transform to Hero Divers or pending episodes', () => {
-    const pending = EPISODE_INSPECT_HEROES_PENDING[0]!;
-    const s = createEpisodeTripState(pending, 'whale', { viewportWidth: VW });
+  it('zooms only the inspected hero animal in two-hero and group episodes', () => {
+    // Orca episode: the lead orca and the Weddell seal are separate heroes.
+    assert.ok(EPISODE_INSPECT_GROUPS.orca_wave_wash);
+    assert.equal(sameInspectHeroGroup('orca_wave_wash', 'orca_wave_pod', 'orca_wave_seal'), false);
+    assert.equal(sameInspectHeroGroup('orca_wave_wash', 'orca_wave_seal', 'orca_wave_seal'), true);
+    assert.equal(sameInspectHeroGroup('orca_wave_wash', undefined, 'orca_wave_seal'), true);
+    assert.equal(sameInspectHeroGroup('sailfish_invisible_sword', 'sailfish_bill', 'sailfish_sail'), true);
+    // Other pod members open the same card but never trigger the zoom.
+    const member = { kind: 'episode_feature', featureId: 'orca_wave_pod', groupMember: true } as const;
+    assert.equal(isInspectHeroTarget('orca_wave_wash', member), false);
+    assert.equal(isInspectHeroTarget('orca_wave_wash', { kind: 'episode_feature', featureId: 'orca_wave_pod' }), true);
+
+    // While the seal is zoomed, the lead orca keeps its unzoomed hitbox (and vice versa).
+    const state = createEpisodeTripState('orca_wave_wash', 'whale', { viewportWidth: VW, xrayMode: true });
+    const found = findHeroPoint(state);
+    assert.ok(found);
+    const other = found.hit.kind === 'episode_feature' && found.hit.featureId === 'orca_wave_seal' ? 'orca_wave_pod' : 'orca_wave_seal';
+    const zoomedOther = {
+      ...state,
+      heroInspectZoom: 2,
+      heroInspectPivot: { x: 200, y: 200, featureId: other },
+    } as SimulationState;
+    assert.deepEqual(hitTestScene(zoomedOther, found.x, found.y, VW, VH), found.hit, 'the other hero is not zoomed');
+  });
+
+  it('tells the lead humpback apart from the rest of the bubble-net pod', () => {
+    const state = createEpisodeTripState('bubble_net', 'whale', { viewportWidth: VW, xrayMode: true });
+    const ep = state.episode;
+    assert.ok(ep && ep.kind === 'bubble_net');
+    const anchorSx = ep.anchorX - state.cameraX;
+    const leadY = depthToScreenY(ep.leadWhaleDepthM, state.cameraDepth, state.pxPerMeter, VH);
+    const pose = computeBubbleNetLeadPose(ep, anchorSx, leadY);
+    assert.deepEqual(hitTestScene(state, pose.wx, pose.wy, VW, VH), { kind: 'episode_feature', featureId: 'bubble_net_pod' });
+    // A point of the pod box well away from the lead whale is a non-hero pod member.
+    const farX = pose.wx > anchorSx ? anchorSx - 150 : anchorSx + 150;
+    const minY = depthToScreenY(Math.min(ep.baitballDepthM, ep.leadWhaleDepthM), state.cameraDepth, state.pxPerMeter, VH) - 40;
+    const hit = hitTestScene(state, farX, minY, VW, VH);
+    assert.deepEqual(hit, { kind: 'episode_feature', featureId: 'bubble_net_pod', groupMember: true });
+  });
+
+  it('keeps the thresher tail tip in frame under the zoom without losing the inspected point', () => {
+    const xf = computeHeroInspectTransform(2, { x: 640, y: 400 }, VW, VH);
+    assert.ok(xf);
+    const safe = { left: 24, top: 104, right: VW - 24, bottom: VH - 164 };
+    // Tip 400 px left of the pivot would land at x = −160; it slides right as far as the pivot allows.
+    const kept = keepHeroInspectPointOnScreen(xf, { x: 240, y: 400 }, safe);
+    assert.equal(applyHeroInspect(kept, 240, 400).x, 24);
+    assert.ok(kept.dx >= safe.left && kept.dx <= safe.right);
+    // Already inside → unchanged.
+    assert.equal(keepHeroInspectPointOnScreen(xf, { x: 600, y: 400 }, safe), xf);
+    // Too far to fit: the pivot stays on screen and the tip gets as close as possible.
+    const far = keepHeroInspectPointOnScreen(xf, { x: -800, y: 400 }, safe);
+    assert.equal(far.dx, safe.right);
+  });
+
+  it('never applies the episode transform to Hero Divers or episodes without an X-Ray hero', () => {
+    const s = createEpisodeTripState('whalefall', 'whale', { viewportWidth: VW });
     assert.equal(
       computeEpisodeHeroInspectTransform({ ...s, heroInspectZoom: 2, heroInspectPivot: { x: 640, y: 400 } }, VW, VH),
       null

@@ -12,6 +12,7 @@ import {
   computeForagingDuration,
   computeHeroInspectTargetZoom,
   isInspectHeroTarget,
+  sameInspectHeroGroup,
   shouldHoldInspectAfterCard,
   computeHuntDuration,
   computeHydrostaticPressure,
@@ -101,6 +102,7 @@ import {
 import type {
   CreatureInstance,
   DiveMode,
+  EpisodeFeatureId,
   DiverSpecies,
   GuideTab,
   HoveredTarget,
@@ -130,12 +132,23 @@ function requireElement<T extends Element>(id: string): T {
   return el as unknown as T;
 }
 
+/** Inspect Zoom pivot for a hero hit: the point plus the hero feature, so two-hero episodes zoom the right one. */
+function heroInspectPoint(
+  x: number,
+  y: number,
+  hit: HoveredTarget | null
+): { x: number; y: number; featureId?: EpisodeFeatureId } {
+  return hit?.kind === 'episode_feature' ? { x, y, featureId: hit.featureId } : { x, y };
+}
+
 /** Returns true when two optional canvas hover targets refer to the same entity. */
 function sameHoveredTarget(a: HoveredTarget | null, b: HoveredTarget | null): boolean {
   if (a === b) return true;
   if (!a || !b || a.kind !== b.kind) return false;
   if (a.kind === 'creature' && b.kind === 'creature') return a.creatureId === b.creatureId;
-  if (a.kind === 'episode_feature' && b.kind === 'episode_feature') return a.featureId === b.featureId;
+  if (a.kind === 'episode_feature' && b.kind === 'episode_feature') {
+    return a.featureId === b.featureId && a.groupMember === b.groupMember;
+  }
   return true;
 }
 
@@ -178,7 +191,7 @@ export class DeepForagersApp {
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
   /** Last screen point over the inspectable hero; becomes the 2× Inspect Zoom pivot when the zoom starts. */
-  private lastHeroHoverPt: { x: number; y: number } | null = null;
+  private lastHeroHoverPt: { x: number; y: number; featureId?: EpisodeFeatureId } | null = null;
   /** Touch-only: the hero stays paused at 2× after its card closed, until the next canvas tap or Play. */
   private inspectHeldAfterCard = false;
   private renderDirty = true;
@@ -966,7 +979,7 @@ export class DeepForagersApp {
       this.state.hoveredTarget = hit;
       if (isInspectHeroTarget(this.state.episode?.kind ?? null, hit)) {
         this.lastHeroHoverMs = performance.now();
-        this.lastHeroHoverPt = { x: hx, y: hy };
+        this.lastHeroHoverPt = heroInspectPoint(hx, hy, hit);
         const canHoverInspect =
           this.started &&
           this.state.xrayMode &&
@@ -2840,7 +2853,7 @@ export class DeepForagersApp {
     const hit = this._hitTestCanvas(cx, cy);
     if (isInspectHeroTarget(s.episode?.kind ?? null, hit)) {
       // Taps never hover first: the tapped point becomes the Inspect Zoom pivot.
-      this.lastHeroHoverPt = { x: cx, y: cy };
+      this.lastHeroHoverPt = heroInspectPoint(cx, cy, hit);
       this.lastHeroHoverMs = performance.now();
     }
     if (!hit) {
@@ -2986,13 +2999,24 @@ export class DeepForagersApp {
       this._markDirty(true);
     }
 
-    const inspectHovered = isInspectHeroTarget(this.state.episode?.kind ?? null, this.state.hoveredTarget);
-    const targetInspectZoom = computeHeroInspectTargetZoom(
-      this.paused,
-      this.state.xrayMode,
-      inspectHovered ? 'hero' : null,
-      this.heroInspectLatched
-    );
+    const inspectKind = this.state.episode?.kind ?? null;
+    const hovered = this.state.hoveredTarget;
+    const inspectHovered = isInspectHeroTarget(inspectKind, hovered);
+    // Moving to the other hero of a two-hero episode (orca pod ↔ Weddell seal) mid-zoom: ease the current one
+    // back to 1× first; the pivot then releases and the newly inspected hero zooms in from its own point.
+    const pivotFeature = this.state.heroInspectPivot?.featureId;
+    const switchingHero =
+      inspectHovered &&
+      hovered?.kind === 'episode_feature' &&
+      !sameInspectHeroGroup(inspectKind, pivotFeature, hovered.featureId);
+    const targetInspectZoom = switchingHero
+      ? 1
+      : computeHeroInspectTargetZoom(
+          this.paused,
+          this.state.xrayMode,
+          inspectHovered ? 'hero' : null,
+          this.heroInspectLatched
+        );
     const prevInspectZoom = this.state.heroInspectZoom ?? 1;
     const nextInspectZoom = stepHeroInspectZoom(prevInspectZoom, targetInspectZoom, rawDt);
     this.state.heroInspectZoom = nextInspectZoom;
