@@ -542,6 +542,14 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ---
 
+### Episode 22: Humboldt Squid (*Dosidicus gigas*) — "The Red Devil's Double Life" (`0–~400 m`, Gulf of California, Mexico, ~133 s)
+
+- **Design Package**: [DESIGN.md](episode-22-humboldt-squid/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-22-humboldt-squid/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-22-humboldt-squid/preview.html)
+- **Location**: Off Santa Rosalía, Gulf of California, Mexico (`27.3°N, 112.2°W` • standalone Expedition Atlas pin).
+- **Implemented In**: [`ts/types.ts`](../../ts/types.ts), [`ts/episodes.ts`](../../ts/episodes.ts), [`ts/simEngine.ts`](../../ts/simEngine.ts), [`ts/render/episodes.ts`](../../ts/render/episodes.ts), [`ts/renderer.ts`](../../ts/renderer.ts), [`ts/soundscape.ts`](../../ts/soundscape.ts), [`ts/audio.ts`](../../ts/audio.ts), [`ts/content.ts`](../../ts/content.ts), [`ts/chatContext.ts`](../../ts/chatContext.ts), [`ts/app.ts`](../../ts/app.ts), [`ts/ui/controllers.ts`](../../ts/ui/controllers.ts), [`ts/routing.ts`](../../ts/routing.ts), `audio/narration/humboldt_squid_double_life_ch0..ch3.wav`, and automated tests.
+
+---
+
 ### Episode 17: Reef Manta Ray — "The Ricochet Cyclone" (`6–14 m` bay, Hanifaru Bay, Maldives, ~129 s)
 
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-17-reef-manta-ray/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-17-reef-manta-ray/preview.html)
@@ -556,4 +564,12 @@ Every chat request includes a structured snapshot of what is happening on screen
 - Hanifaru Bay stage renderer, Micro Cross-Section Ricochet Lens, 5-layer cartilaginous X-Ray, Hanifaru Telemetry card, hit-testing & mini-portraits: [`ts/render/episodes.ts`](file:///home/antigravity_users/work/DeepForagers/ts/render/episodes.ts) (`drawMantaRicochetEpisode`), [`ts/renderer.ts`](file:///home/antigravity_users/work/DeepForagers/ts/renderer.ts)
 - Procedural Web Audio SFX, 4 studio narration clips (`audio/narration/manta_ricochet_ch0..ch3.wav`), HUD & Gemini grounding: [`ts/audio.ts`](file:///home/antigravity_users/work/DeepForagers/ts/audio.ts), [`ts/content.ts`](file:///home/antigravity_users/work/DeepForagers/ts/content.ts), [`ts/app.ts`](file:///home/antigravity_users/work/DeepForagers/ts/app.ts), [`ts/ui/controllers.ts`](file:///home/antigravity_users/work/DeepForagers/ts/ui/controllers.ts), [`ts/chatContext.ts`](file:///home/antigravity_users/work/DeepForagers/ts/chatContext.ts)
 - Automated tests (`tests/narration.test.ts`, `tests/simulation.test.ts`, `tests/trajectory.test.ts`).
+
+---
+
+### Episode 22: Humboldt Squid (*Dosidicus gigas*) — "The Red Devil's Double Life" (`0–~400 m`, Gulf of California, Mexico, ~133 s)
+
+- **Design Package**: [DESIGN.md](episode-22-humboldt-squid/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-22-humboldt-squid/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-22-humboldt-squid/preview.html)
+- **Location**: Off Santa Rosalía, Gulf of California, Mexico (`27.3°N, 112.2°W` • standalone Expedition Atlas pin).
+- **Implemented In**: [`ts/types.ts`](../../ts/types.ts), [`ts/episodes.ts`](../../ts/episodes.ts), [`ts/simEngine.ts`](../../ts/simEngine.ts), [`ts/render/episodes.ts`](../../ts/render/episodes.ts), [`ts/renderer.ts`](../../ts/renderer.ts), [`ts/soundscape.ts`](../../ts/soundscape.ts), [`ts/audio.ts`](../../ts/audio.ts), [`ts/content.ts`](../../ts/content.ts), [`ts/chatContext.ts`](../../ts/chatContext.ts), [`ts/app.ts`](../../ts/app.ts), [`ts/ui/controllers.ts`](../../ts/ui/controllers.ts), [`ts/routing.ts`](../../ts/routing.ts), `audio/narration/humboldt_squid_double_life_ch0..ch3.wav`, and automated tests.
 

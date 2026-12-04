@@ -14,7 +14,7 @@
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "Spec approved" (same reply, covering 1a–1c) | User viewed `preview.html` in the Browser pane; commit `d9f8bfc` (draft) + `8a8b0a2` (Ch4 escape) |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved" | Phase 1 complete. Stage 2 starts only on an explicit go-ahead ("Implement `episode-22-humboldt-squid`") |
 | Stage 2 — Implemented (Phase 2) | **Implemented** | Agent, 2026-12-04 | "Implementation can begin!" | Implemented on branch `20261204-episode-22-humboldt-squid` |
-| Archival | Pending | | | |
+| Archival | **Archived** | User, 2026-12-04 | "lets archive and push everthing to origin" | Archived to `plans/IMPLEMENTED_EPISODES/episode-22-humboldt-squid/` |
 
 - **Slug:** `episode-22-humboldt-squid` · **Branch:** `20261204-episode-22-humboldt-squid` (cut from `20261204`, built in worktree `.claude/worktrees/ep22-humboldt` so the parallel Episode 21 octopus draft is untouched)
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b)
