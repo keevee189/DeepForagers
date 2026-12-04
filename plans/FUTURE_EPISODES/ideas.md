@@ -34,9 +34,9 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 - **Phenomenon & Physics**: Synchronized across `2,300 km` by **blue-light lunar cryptochrome photoreceptors**, warm seasonal water (`>26°C`), and slack neap tides; millions of coral polyps release buoyant, lipid-packed egg-sperm bundles that rise upward together like an underwater blizzard in reverse.
 - **Visual Hook**: Moonlit reef silhouettes erupting into a luminous rose-and-gold rising snowstorm, with **X-Ray (`X`)** showing moonlight cueing polyp release and lipid-droplet buoyancy physics.
 
-#### 2a. Episode 21: Giant Pacific Octopus — "The Hunter Who Stopped Eating" *(Salish Sea / Puget Sound, Washington • Episode)* · `[Exploring]`
+#### 2a. Episode 21: Giant Pacific Octopus — "The Hunter Who Stopped Eating" *(Salish Sea / Puget Sound, Washington • Episode)* · `[Approved]`
 - **Story:** A master forager stops hunting forever to guard tens of thousands of eggs in her den for 5–10 months, then her babies rise to the light. Factual, told gently.
-- **Design Package**: [DESIGN.md](./episode-21-giant-pacific-octopus/DESIGN.md) • [storyboard.svg](./episode-21-giant-pacific-octopus/storyboard.svg) (1a approved 2026-12-04; next: 1b preview)
+- **Design Package**: [DESIGN.md](./episode-21-giant-pacific-octopus/DESIGN.md) • [storyboard.svg](./episode-21-giant-pacific-octopus/storyboard.svg) • [preview.html](./episode-21-giant-pacific-octopus/preview.html) (Phase 1 complete 2026-12-04: 1a/1b/1c approved; ready for Stage 2)
 
 ---
 
