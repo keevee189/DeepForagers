@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1260 250" font-family="Outfit, Nunito, sans-serif">
-  <!-- Episode 22 Humboldt Squid — storyboard strip v1 (2026-12-04). Provisional: saved under the user's delegation, not user-approved. -->
+  <!-- Episode 22 Humboldt Squid — storyboard strip v1 (2026-12-04). Approved by the user 2026-12-04 ("Spec approved"). -->
   <defs>
     <!-- squid, swimming fins-first to the right; body colour = currentColor, shading overlay on top -->
     <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">

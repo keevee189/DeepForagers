@@ -10,9 +10,9 @@
 
 | Gate | Status | Signed off by / date | User's words | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| 1a — Concept & Science | **Auto-advanced (pending user review)** | Agent, 2026-12-04, under user delegation | Delegation: "for anything where you need my input, can you please choose the one that you would have recommended as default … finish all the way up to step 1C and wait for me" | **Not a user sign-off.** Q1–Q5 decided by agent defaults (Decision Log); strip saved as `storyboard.svg` (provisional). **Reopened 2026-12-04 by the user for the Ch4 escape (Q6)**; reworked, still pending review |
-| 1b — Storyboard Preview | **Auto-advanced (pending user review)** | Agent, 2026-12-04, under user delegation | (same delegation as 1a) | **Not a user sign-off.** `preview.html` verified in the browser (desktop + `M` phone frame, all 4 chapters, X-Ray, zero console errors). Commit: see `episode-22-humboldt-squid: 1b approved` |
-| 1c — Production Spec (Phase 1 complete) | **Auto-advanced (pending user review)** | Agent, 2026-12-04, under user delegation | (same delegation as 1a) | **Not a user sign-off.** Part C complete; commit `episode-22-humboldt-squid: 1c approved`. Stage 2 must not start until the user approves 1a–1c |
+| 1a — Concept & Science | **Approved** | User, 2026-12-04 | "Spec approved" (in reply to "Do the 1a–1c drafts, including the new escape, get your approval?") | Drafted under delegation, then reviewed by the user; Ch4 escape added at the user's request (Q6); `storyboard.svg` approved |
+| 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "Spec approved" (same reply, covering 1a–1c) | User viewed `preview.html` in the Browser pane; commit `d9f8bfc` (draft) + `8a8b0a2` (Ch4 escape) |
+| 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved" | Phase 1 complete. Stage 2 starts only on an explicit go-ahead ("Implement `episode-22-humboldt-squid`") |
 | Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
@@ -42,6 +42,7 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-04 | 1a reopened (user) | Rework Ch4 into **"Dawn Dive — The Escape"**: the squid escapes a sperm whale (feels the water push at the last moment → ink that doesn't fool sonar → one huge jet and turn → miss). Escape at **real speed only** (no second replay). Supersedes "whale shown, no hunt" | Add a 5th chapter; escape in Ch1; a second slow-mo replay; long-range sensing of the whale's clicks | User: "may be we should also design a chapter where our hero fortunately escapes from a bull by out smarting/out sensing him?" → agreed plan; "Yes please". The platform standard needs exactly 4 chapters; squid probably can't hear sperm whale clicks (C21) |
 | 2026-12-04 | 1a (adversarial, escape) | Warning = last-second near-field water push; glow visual only; "one huge jet" not "fastest"; escape hedged ("scientists think some squid escape like this") | Long build-up of sensing; "out-sensing" by hearing; numbers for warning range or jet speed | Second reviewer: C20, C21, C24, C25 weakened, none refuted |
 | 2026-12-04 | 1c (rework) | Ch4 grows to 39 s; story clock `[0,32,58,94,133]`; Tier 3 badges `Water push!` / `Ink + jet!` / `Missed!`; the sperm whale moves from Tier C to **Tier B** (it is now part of the action) | Keep 32 s Ch4 | New narration is 46 words (est. 35.4 s); keeps ≥ 3 s headroom |
+| 2026-12-04 | Sign-off (user) | 1a, 1b and 1c approved together ("Spec approved"), replacing the earlier "auto-advanced" status | Separate sign-off per gate | The user was asked to approve the 1a–1c drafts as one set and answered "Spec approved" |
 
 ---
 
@@ -109,7 +110,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 - **Adversarial check record:** 2026-12-04. Independent skeptical reviewer subagent with web research, told to refute every row; read Burford & Robison 2020 in full (PMC), others via abstracts and secondary sources (int-res blocked; Rosen 2015 and Markaida 2003 full texts not opened). **No claim refuted.** **Changed:** C4 and C12 citations corrected (wrong PDF; "suckerin" naming paper); C6 weakened (California Current, backlighting proposed not filmed, no "turn signals") → hedged; C7, C14, C15 weakened → hedged; C13 causal wording softened; C17 "blue only when oxygenated" → pill reads "copper blood". **Outline fixes:** Ch1 neighbours' glow narrated as "scientists think", deep layer also shown as a feeding place; Ch2 "rise at the same time", not "together", stars only above the waterline; Ch4 low-oxygen shown as a gradient with the tuna lingering higher, not a wall; no "bright red" at depth. **Open check for Stage 2:** Rosen 2015's day/night split for flashing; Ch3 stays "night, upper water" since feeding near the surface at night is C3-supported, and flashing was recorded in the upper ~70 m.
 
 ## 5. Storyboard Thumbnails
-- Inline SVG strip drafted 2026-12-04 (v1); saved as [`storyboard.svg`](./storyboard.svg) **provisionally** under the user's delegation (not user-approved).
+- Inline SVG strip drafted 2026-12-04 (v1); saved as [`storyboard.svg`](./storyboard.svg); approved by the user 2026-12-04 ("Spec approved").
 - Palette:
   - Ch1 twilight deep: water `#0f2a3d` → `#0a1e2e` → `#06121d`; marine snow `#cbd5e1` @ 25–40% α; squid body `#7f1d1d` / `#b91c1c` dimmed; backlit glow `#fda4af` @ ~30% α
   - Ch2 dusk: house sunlit sky dimmed to dusk `#334e68` → `#e2a76f` horizon; water `#123b52` → `#0a2236`; lanternfish photophores `#7dd3fc` / `#e0f2fe`
