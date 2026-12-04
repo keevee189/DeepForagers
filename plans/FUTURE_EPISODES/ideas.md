@@ -24,6 +24,10 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 
 ### In Flight
 
+#### Episode 21: Giant Pacific Octopus — "The Hunter Who Stopped Eating" *(Salish Sea / Puget Sound, Washington • Episode)* · `[Approved]`
+- **Story:** A master forager stops hunting forever to guard tens of thousands of eggs in her den for 5–10 months, then her babies rise to the light. Factual, told gently.
+- **Design Package**: [DESIGN.md](./episode-21-giant-pacific-octopus/DESIGN.md) • [storyboard.svg](./episode-21-giant-pacific-octopus/storyboard.svg) • [preview.html](./episode-21-giant-pacific-octopus/preview.html) (Phase 1 complete 2026-12-04: 1a/1b/1c approved; ready for Stage 2)
+
 #### Episode 22: Humboldt Squid (*Dosidicus gigas*) — "The Red Devil's Double Life" *(Gulf of California, off Santa Rosalía • `0–~400 m` • Episode)* · `[Approved]`
 - **WOW & Animation Rationale**: A two-world daily loop — a breathless low-oxygen basement by day, a dusk rise beside the lanternfish, red-white flashing and a tentacle-strike replay at night, and a dawn dive where an air-breathing sperm whale follows it into the low-oxygen dark and the squid escapes at the last second (water push, ink that can't fool sonar, one huge jet).
 - **Design Package**: [DESIGN.md](episode-22-humboldt-squid/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-22-humboldt-squid/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-22-humboldt-squid/preview.html)
@@ -42,10 +46,6 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 - **WOW & Animation Rationale**: Instant "wait, it's snowing *upward*?!" visual poetry that lights up the Coral Sea on the Expedition Atlas—moonlit indigo reef silhouettes erupting into thousands of glowing rose-and-gold rising egg-sperm bundles with a crisp lunar/buoyancy X-Ray reveal.
 - **Phenomenon & Physics**: Synchronized across `2,300 km` by **blue-light lunar cryptochrome photoreceptors**, warm seasonal water (`>26°C`), and slack neap tides; millions of coral polyps release buoyant, lipid-packed egg-sperm bundles that rise upward together like an underwater blizzard in reverse.
 - **Visual Hook**: Moonlit reef silhouettes erupting into a luminous rose-and-gold rising snowstorm, with **X-Ray (`X`)** showing moonlight cueing polyp release and lipid-droplet buoyancy physics.
-
-#### 2a. Episode 21: Giant Pacific Octopus — "The Hunter Who Stopped Eating" *(Salish Sea / Puget Sound, Washington • Episode)* · `[Approved]`
-- **Story:** A master forager stops hunting forever to guard tens of thousands of eggs in her den for 5–10 months, then her babies rise to the light. Factual, told gently.
-- **Design Package**: [DESIGN.md](./episode-21-giant-pacific-octopus/DESIGN.md) • [storyboard.svg](./episode-21-giant-pacific-octopus/storyboard.svg) • [preview.html](./episode-21-giant-pacific-octopus/preview.html) (Phase 1 complete 2026-12-04: 1a/1b/1c approved; ready for Stage 2)
 
 ---
 
