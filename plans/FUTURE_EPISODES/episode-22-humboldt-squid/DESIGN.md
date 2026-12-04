@@ -265,6 +265,7 @@ How the design meets it (tier map): **A** — hero Humboldt squid (lit-back / sh
 - [ ] One consistent light source for all highlights and shafts.
 - [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
 - [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [ ] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it: `EPISODE_SOUNDSCAPE.humboldt_squid_double_life = { habitat: ['twilight', 'open_pelagic', 'surface_waves', 'twilight'], openingCue: 'deep_rumble', incidental: [biolum_pulse ×3 (Ch1–2), humboldt_jet_pulse ×3 (all), school_swish ×2 (Ch2–3), humboldt_whale_click ×2 (Ch4 only)]; Ch4 event cues `humboldt_ink_puff`, `humboldt_escape_jet`, `humboldt_whale_jaw_miss` (one-shot, not incidental), incidentalMode: replayMode(ch3Beat, ['real_speed', 'rewind'], 'slow_mo') }`. New owned cues with their own synths: `humboldt_jet_pulse`, `humboldt_real_snap`, `humboldt_slowmo_grip`, `humboldt_whale_click`, `humboldt_ink_puff`, `humboldt_escape_jet`, `humboldt_whale_jaw_miss`. Squid have no known calls → movement/water sounds only; the whale clicks are backed by C19. Twilight chapters keep gaps ≤ 8 s, surface ≤ 6 s; no hush windows needed.
