@@ -3204,8 +3204,6 @@ export class OceanRenderer {
     ctx.restore();
   }
 
-  /** Draws a pulsing dashed aqua selection halo around whichever creature, prey, or diver is hovered. */
-  /** Draws the `X-RAY INSPECT • 2×` badge near the inspected hero (Hero Divers and episode heroes). */
   /** Touch-only screens can't "move away": the next tap (or Play) resumes there. */
   private _inspectBadgeText(): string {
     return this.touchOnly
@@ -3230,6 +3228,7 @@ export class OceanRenderer {
     return { x: bx - bw * 0.5, y: by - bh * 0.5, w: bw, h: bh };
   }
 
+  /** Draws the `X-RAY INSPECT • 2×` badge near the inspected hero (Hero Divers and episode heroes). */
   private _drawInspectBadge(
     ctx: CanvasRenderingContext2D,
     anchorX: number,
@@ -3256,6 +3255,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
+  /** Draws a pulsing dashed aqua selection halo around whichever creature, prey, or diver is hovered. */
   private _drawHoverHalo(
     ctx: CanvasRenderingContext2D,
     x: number,

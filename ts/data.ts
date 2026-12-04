@@ -1566,6 +1566,21 @@ export function shouldHoldInspectAfterCard(
   return touchOnly && inspectLatched && xrayMode && paused;
 }
 
+/**
+ * True when a fact card latches the 2× Inspect Zoom: a Hero Diver card, or an episode hero card opened from the
+ * hero itself. A pod member that only shares the hero's card (`groupMember` hit) never latches, because no
+ * pivot was recorded on the hero (Batch 2 review M1).
+ */
+export function isHeroInspectCard(
+  entityKind: string,
+  entityId: string,
+  openedFromHero: boolean | undefined,
+  episodeKind: RareEpisodeId | null
+): boolean {
+  if (entityKind === 'diver') return true;
+  return entityKind === 'episode_feature' && openedFromHero === true && isEpisodeInspectHeroFeature(episodeKind, entityId);
+}
+
 /** True when `featureId` is part of the active episode hero's own body (see `EPISODE_INSPECT_HEROES`). */
 export function isEpisodeInspectHeroFeature(episodeKind: RareEpisodeId | null, featureId: string): boolean {
   if (episodeKind === null) return false;

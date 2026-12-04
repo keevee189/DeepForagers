@@ -28,7 +28,7 @@ import {
   computeOceanTemperature,
   computeSpotlightEnvelope,
   getNegativeBuoyancyThreshold,
-  isEpisodeInspectHeroFeature,
+  isHeroInspectCard,
   getPreyCatalogForDiver,
   getZoneForDepth,
 } from '../data.js';
@@ -244,6 +244,11 @@ export interface FactPopupData {
   interaction: string;
   huntFact?: string;
   portraitTarget: PortraitTarget;
+  /**
+   * The card was opened from the inspectable episode hero itself (not a pod member sharing its card), so it
+   * latches the 2× X-Ray Inspect Zoom around the tapped point (`plans/fixes/hero-inspect-zoom`).
+   */
+  inspectHero?: boolean;
 }
 
 export interface OverlaysHost {
@@ -1136,10 +1141,7 @@ export class OverlaysController {
       this.pausedByFactPopup = true;
     }
     const prevLatched = this.host.isHeroInspectLatched();
-    const isHeroCard =
-      data.entityKind === 'diver' ||
-      (data.entityKind === 'episode_feature' &&
-        isEpisodeInspectHeroFeature(s.episode?.kind ?? null, data.entityId));
+    const isHeroCard = isHeroInspectCard(data.entityKind, data.entityId, data.inspectHero, s.episode?.kind ?? null);
     if (isHeroCard && s.xrayMode) {
       this.host.setHeroInspectLatched(true);
     } else if (!isHeroCard) {

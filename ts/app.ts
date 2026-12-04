@@ -2919,6 +2919,7 @@ export class DeepForagersApp {
         desc: feat.desc,
         interaction: feat.interaction,
         portraitTarget: { kind: 'episode_feature', featureId: hit.featureId },
+        inspectHero: isInspectHeroTarget(s.episode.kind, hit),
       });
       this.audio.playChime();
       return;

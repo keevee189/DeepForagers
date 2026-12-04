@@ -15,6 +15,7 @@ import {
   computeHeroInspectTransform,
   invertHeroInspect,
   isEpisodeInspectHeroFeature,
+  isHeroInspectCard,
   isInspectHeroTarget,
   keepHeroInspectPointOnScreen,
   sameInspectHeroGroup,
@@ -258,6 +259,14 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
       heroInspectPivot: { x: 200, y: 200, featureId: other },
     } as SimulationState;
     assert.deepEqual(hitTestScene(zoomedOther, found.x, found.y, VW, VH), found.hit, 'the other hero is not zoomed');
+  });
+
+  it('latches the zoom only for cards opened from the hero itself (Batch 2 review M1)', () => {
+    assert.equal(isHeroInspectCard('diver', 'whale', undefined, null), true);
+    assert.equal(isHeroInspectCard('episode_feature', 'bubble_net_pod', true, 'bubble_net'), true);
+    assert.equal(isHeroInspectCard('episode_feature', 'bubble_net_pod', false, 'bubble_net'), false, 'pod member');
+    assert.equal(isHeroInspectCard('episode_feature', 'bubble_net_pod', undefined, 'bubble_net'), false);
+    assert.equal(isHeroInspectCard('episode_feature', 'gannet_baitball', true, 'gannet_plunge_dive'), false);
   });
 
   it('tells the lead humpback apart from the rest of the bubble-net pod', () => {

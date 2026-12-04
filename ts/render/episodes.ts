@@ -6428,8 +6428,10 @@ export function drawBlueWhaleGulpEpisode(
   }
 
   // 6. Ch 1 scale bar: 25 m ≈ 2 school buses
-  if (ep.chapter === 0 && ep.elapsed > 8) {
-    const a = bwClamp01((ep.elapsed - 8) / 2) * (1 - bwClamp01((ep.elapsed - 20) / 2));
+  // Hidden while the whale is magnified: a 1× ruler beside a 2× whale would misstate its length.
+  if (ep.chapter === 0 && ep.elapsed > 8 && heroInspectT(rctx) < 0.98) {
+    const a =
+      bwClamp01((ep.elapsed - 8) / 2) * (1 - bwClamp01((ep.elapsed - 20) / 2)) * (1 - heroInspectT(rctx));
     const b0 = bwToScreen(wx, wy, L, ep.pitchRad, -0.5, 0.13);
     const b1 = bwToScreen(wx, wy, L, ep.pitchRad, 0.5, 0.13);
     ctx.save();
@@ -8452,7 +8454,9 @@ export function drawSwordfishBulletTimeEpisode(
   // 8. Bullet-time gaze line + reticle lock on the target squid
   const target = ep.squid[0];
   if (ep.bulletAmt > 0 && target && !target.eaten) {
-    const eye = sfLocalToScreen(ep, fx, fy, 0.165, -0.018);
+    const eyeLocal = sfLocalToScreen(ep, fx, fy, 0.165, -0.018);
+    // The gaze starts at the eye where it is drawn, also under the 2× Inspect Zoom.
+    const eye = applyHeroInspect(heroInspectFor(rctx), eyeLocal.x, eyeLocal.y);
     const qx = target.x - cameraX;
     const qy = sceneY(target.depthM);
     ctx.save();

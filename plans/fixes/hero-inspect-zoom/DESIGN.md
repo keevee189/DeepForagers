@@ -2,7 +2,7 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until it's signed off (*"Fix spec approved"*). Keep it in `plans/fixes/<id>/` after implementation until it's verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-> **Logged, diagnosed and approved 2026-12-03.** Status: Approved — Batch 1 reviewed; Batch 2 implemented, in review.
+> **Logged, diagnosed and approved 2026-12-03.** Status: Approved — Batches 1 and 2 implemented and reviewed; awaiting validation and archival.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -152,6 +152,24 @@
 | `npm run typecheck && npm run build && npm test`, Batch 2 | Pass — 279/279 (14 in `tests/hero-inspect-zoom.test.ts`, all 15 heroes required) | 2026-12-03 | One old assertion in `tests/simulation.test.ts` updated: the bubble-net centre is now a non-hero pod hit (`groupMember: true`). |
 | Live browser check, Batch 2 (`1280×800`) | Pass | 2026-12-03 | Humpback (lead only, flankers 1×), orca and seal (each alone; switching eases out first; side inset fades), cutthroat eel, thresher (tail tip held in frame), blue whale heart, swordfish eye heater, gannet (paused replay), manta (lens fades), hammerhead (top-down inset fades; heart pill clears the badge), sailfish (paused rewind beat; top view fades). Chapter jump while zoomed → 1×. Zero console errors. |
 | Live browser check, Batch 2 (`375×812`) | Pass | 2026-12-03 | Blue whale: tap heart → fact card (zoom behind it) → ✕ → stays paused at 2×, badge "Tap or Play to Resume", pills follow. Other Batch 2 heroes on phones not individually checked. |
+
+| Local checkpoint commit (`fix(hero-inspect-zoom): batch 2 implemented`) | `cde2a7b` | 2026-12-03 | Clean tree. |
+| `/grill-this 20261203` + `/audit-me plans/fixes/hero-inspect-zoom 20261203 http://localhost:8124`, Batch 2 | **Pass after fixes** | 2026-12-03 | Commit reviewed: `cde2a7b`. Findings and resolutions below. 280/280 tests after fixes; M1 re-checked live (flanker click → card, no zoom; lead click → card + 2× around the tap). |
+
+### Batch 2 review findings (`cde2a7b`)
+| # | Severity | Finding | Resolution |
+| :-- | :--- | :--- | :--- |
+| M1 | Must-Fix | Clicking a non-hero pod member (bubble-net flanker or net centre, a non-lead orca) opened the shared pod card, which latched the zoom with no pivot recorded on the hero: the lead whale zoomed around the screen centre (reproduced live). | Fixed: the card carries `inspectHero` from the hit; `isHeroInspectCard` (`ts/data.ts`, tested) latches only Hero Diver cards and episode cards opened from the hero itself. |
+| S1 | Should-Fix | Swordfish bullet-time gaze line started at the unzoomed eye, in empty water at 2×. | Fixed: starts at the eye's zoomed position. |
+| S2 | Should-Fix | Blue whale "25 m ≈ 2 school buses" ruler stayed 1× next to a 2× whale, misstating its length. | Fixed: fades out with `1 − zoomT`. |
+| N3 | Nit | Orphaned doc comments in `ts/renderer.ts` after the badge helpers were added. | Fixed. |
+| N1 | Deferred | Brine pool: the zoomed hit test can match another (unzoomed) eel near the inverse point, so the hover can stick over empty water. | Rare (eels must overlap); revisit if seen. |
+| N2 | Deferred | Hero pills still avoid the faded sailfish / hammerhead inset rects while zoomed. | Cosmetic. |
+| N4 | Deferred | `keepHeroInspectPointOnScreen` can nudge the zoom when the destination itself sits outside the safe rect early in the ease. | Harmless; tail stays in frame. |
+| N5 | Deferred | Hero switching (`app.ts`) and card latch wiring have no DOM-level test; covered by live checks and the pure helpers' tests. | Needs a DOM harness. |
+| A2 | Deferred | Zoomed heroes near the side (lead orca, ch 2) can pass under the left mission card: the safe band only uses top/bottom insets. | Same as the Hero Divers; the badge already dodges side cards. |
+| A3 | Accepted | In vertical poses (humpback lunge, gannet dive) the magnified head reaches under the top bar. | Inherent to zooming around the inspected point (Decision 1). |
+| — | Not reproduced | Chapter 1 bubble net: the krill swarm sits over the lead whale and wins the hit test, so the lead can only be inspected where it's clear of the swarm. | Existing hit priority; unchanged. |
 
 ### Batch 1 review findings (`dd500a3`)
 | # | Severity | Finding | Resolution |
