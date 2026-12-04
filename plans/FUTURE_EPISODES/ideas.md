@@ -24,10 +24,10 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 
 ### In Flight
 
-#### Episode 22: Humboldt Squid (*Dosidicus gigas*) — "The Red Devil's Double Life" *(Gulf of California, off Santa Rosalía • `0–~400 m` • Episode)* · `[Approved]`
+#### Episode 22: Humboldt Squid (*Dosidicus gigas*) — "The Red Devil's Double Life" *(Gulf of California, off Santa Rosalía • `0–~400 m` • Episode)* · `[Implemented]`
 - **WOW & Animation Rationale**: A two-world daily loop — a breathless low-oxygen basement by day, a dusk rise beside the lanternfish, red-white flashing and a tentacle-strike replay at night, and a dawn dive where an air-breathing sperm whale follows it into the low-oxygen dark and the squid escapes at the last second (water push, ink that can't fool sonar, one huge jet).
 - **Design Package**: [DESIGN.md](episode-22-humboldt-squid/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-22-humboldt-squid/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-22-humboldt-squid/preview.html)
-- **Status note (2026-12-04):** Phase 1 (1a–1c) approved by the user ("Spec approved"); ready for Stage 2 on an explicit go-ahead.
+- **Status note (2026-12-04):** Stage 2 implemented on branch `20261204-episode-22-humboldt-squid`; awaiting post-implementation review and archival gate.
 
 ---
 

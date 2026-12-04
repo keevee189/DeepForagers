@@ -46,6 +46,7 @@ const STRICT_HEADROOM_SEC: Partial<Record<RareEpisodeId, number>> = {
   electric_ray_battery: 3.0,
   hammerhead_breath_hold: 3.0,
   sailfish_invisible_sword: 3.0,
+  humboldt_squid_double_life: 3.0,
 };
 
 describe('Episode narration fits its chapter', () => {

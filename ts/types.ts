@@ -94,6 +94,10 @@ export type NarrationCueId =
   | 'sailfish_invisible_sword_ch1'
   | 'sailfish_invisible_sword_ch2'
   | 'sailfish_invisible_sword_ch3'
+  | 'humboldt_squid_double_life_ch0'
+  | 'humboldt_squid_double_life_ch1'
+  | 'humboldt_squid_double_life_ch2'
+  | 'humboldt_squid_double_life_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -203,7 +207,11 @@ export type EpisodeFeatureId =
   | 'sailfish_sail'
   | 'sailfish_bill'
   | 'sailfish_pack'
-  | 'sailfish_sardines';
+  | 'sailfish_sardines'
+  | 'humboldt_squid'
+  | 'humboldt_beak'
+  | 'humboldt_lanternfish'
+  | 'humboldt_sperm_whale';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -238,7 +246,8 @@ export type RareEpisodeId =
   | 'manta_ricochet'
   | 'electric_ray_battery'
   | 'hammerhead_breath_hold'
-  | 'sailfish_invisible_sword';
+  | 'sailfish_invisible_sword'
+  | 'humboldt_squid_double_life';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1732,6 +1741,66 @@ export interface SailfishInvisibleSwordState {
   phaseLabel: string;
 }
 
+export type HumboldtCh3Beat = 'none' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_settle';
+
+export interface HumboldtSquidState {
+  kind: 'humboldt_squid_double_life';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Depth (m; ~20..300 m) and hydrostatic pressure (atm). */
+  depthM: number;
+  pressureAtm: number;
+  /** Gulf of California water temp (°C; ~24°C surface to ~10°C at 300 m). */
+  localTempC: number;
+  /** Qualitative oxygen trend (0..1) and label (no % on HUD, C4). */
+  oxygenLevel: number;
+  oxygenLabel: 'Very low' | 'Low' | 'Rising' | 'High';
+  /** Hero squid normalized stage position (0..1) and pitch (rad). */
+  heroX: number;
+  heroY: number;
+  heroPitchRad: number;
+  heroZoom: number;
+  /** 0..1 mantle jet squeeze pulse. */
+  mantlePulse: number;
+  /** 0..1 beak gape during Ch3 hand-off. */
+  beakGape: number;
+  /** Active Ch 3 forensic beat (1.0x real speed -> rewind -> slow-mo -> live settle). */
+  ch3Beat: HumboldtCh3Beat;
+  /** Parametric tentacle strike progress (0..1) shared by Beat A and Beat C via evaluateTentacleStrike(). */
+  strikeU: number;
+  /** 0..1 translucent cyan rewind wash during Beat B. */
+  rewindFlash: number;
+  /** 0..1 slow-mo edge vignette & replay pill blend. */
+  slowMoBlend: number;
+  /** Lanternfish catch count (0..1) and stomach fill (0..1). */
+  catchesCount: number;
+  stomachFill: number;
+  /** Ch 4 escape sequence state (story-clock driven). */
+  whaleApproach: number;
+  waterPushAlpha: number;
+  inkAlpha: number;
+  inkX: number;
+  inkY: number;
+  escapeJetAlpha: number;
+  missedBadgeAlpha: number;
+  /** Continuous heartbeat phase (rad) driven by dt. */
+  heartPhase: number;
+  /** One-shot audio trigger flags. */
+  realSnapTriggered: boolean;
+  rewindTriggered: boolean;
+  slowMoGripTriggered: boolean;
+  inkPuffTriggered: boolean;
+  escapeJetTriggered: boolean;
+  whaleJawMissTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1751,7 +1820,8 @@ export type EpisodeState =
   | MantaRicochetState
   | ElectricRayBatteryState
   | HammerheadBreathHoldState
-  | SailfishInvisibleSwordState;
+  | SailfishInvisibleSwordState
+  | HumboldtSquidState;
 
 export interface SonarWave {
   x: number;
@@ -2038,7 +2108,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'sailfish_scale_spray'
   | 'sailfish_active_attacker'
   | 'sailfish_wounded_straggler'
-  | 'sailfish_myth_badge';
+  | 'sailfish_myth_badge'
+  // 22. Humboldt Squid — The Red Devil's Double Life (12)
+  | 'humboldt_hero_mantle'
+  | 'humboldt_neighbour_glow'
+  | 'humboldt_o2_gradient'
+  | 'humboldt_jet_funnel'
+  | 'humboldt_lanternfish_col'
+  | 'humboldt_depth_climb'
+  | 'humboldt_flash_signal'
+  | 'humboldt_tentacle_clubs'
+  | 'humboldt_beak_handoff'
+  | 'humboldt_water_push'
+  | 'humboldt_ink_cloud'
+  | 'humboldt_whale_jaw';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

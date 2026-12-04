@@ -257,6 +257,14 @@ export const SOUND_CUES: Record<SimSoundId, SoundCue> = {
   sailfish_real_slash: { owner: ['sailfish_invisible_sword'], audioMethod: 'playSailfishRealSlash' },
   sailfish_slowmo_slash: { owner: ['sailfish_invisible_sword'], audioMethod: 'playSailfishSlowMoSlash' },
   sailfish_hero_catch: { owner: ['sailfish_invisible_sword'], audioMethod: 'playSailfishCatch' },
+  // Ep 22 Humboldt Squid
+  humboldt_jet_pulse: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtJetPulse' },
+  humboldt_real_snap: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtRealSnap' },
+  humboldt_slowmo_grip: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtSlowMoGrip' },
+  humboldt_whale_click: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtWhaleClick' },
+  humboldt_ink_puff: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtInkPuff' },
+  humboldt_escape_jet: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtEscapeJet' },
+  humboldt_whale_jaw_miss: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtWhaleJawMiss' },
 };
 
 /** True when `who` may emit `sound` (it owns the cue, or the cue is shared). */
@@ -504,6 +512,17 @@ export const EPISODE_SOUNDSCAPE: EpisodeSoundscapeRegistry = {
     incidental: [
       { id: 'school_swish', weight: 4 },
       { id: 'bubble_stream', weight: 2 },
+    ],
+    incidentalMode: (ep) => replayMode(ep.ch3Beat, ['real_speed', 'rewind'], 'slow_mo'),
+  },
+  humboldt_squid_double_life: {
+    habitat: ['twilight', 'open_pelagic', 'surface_waves', 'twilight'],
+    openingCue: 'deep_rumble',
+    incidental: [
+      { id: 'biolum_pulse', weight: 3, chapters: [0, 1] },
+      { id: 'humboldt_jet_pulse', weight: 3 },
+      { id: 'school_swish', weight: 2, chapters: [1, 2] },
+      { id: 'humboldt_whale_click', weight: 2, chapters: [3] },
     ],
     incidentalMode: (ep) => replayMode(ep.ch3Beat, ['real_speed', 'rewind'], 'slow_mo'),
   },

@@ -2075,4 +2075,45 @@ export class OceanAudio {
     this._playSweepTone({ type: 'triangle', startFreq: 900, endFreq: 400, peakGain: 0.09, attackSec: 0.003, durationSec: 0.06 });
     this._playFilteredNoise({ duration: 0.3, filterType: 'lowpass', startFreq: 800, endFreq: 200, peakGain: 0.06, attackSec: 0.02 });
   }
+
+  /** Ep 22: soft mantle jet pulse in open water. */
+  public playHumboldtJetPulse(): void {
+    this._playFilteredNoise({ duration: 0.36, filterType: 'lowpass', startFreq: 420, endFreq: 160, peakGain: 0.045, attackSec: 0.04, releaseSec: 0.28 });
+    this._playSweepTone({ type: 'sine', startFreq: 130, endFreq: 75, peakGain: 0.028, attackSec: 0.03, durationSec: 0.28 });
+  }
+
+  /** Ep 22 Beat A: crisp sub-half-second tentacle snap at real speed. */
+  public playHumboldtRealSnap(): void {
+    this._playFilteredNoise({ duration: 0.16, filterType: 'bandpass', startFreq: 3800, endFreq: 1400, q: 2.2, peakGain: 0.12, attackSec: 0.005, releaseSec: 0.14 });
+    this._playSweepTone({ type: 'triangle', startFreq: 1600, endFreq: 550, peakGain: 0.05, attackSec: 0.002, durationSec: 0.045 });
+  }
+
+  /** Ep 22 Beat C: time-stretched tentacle grip & beak hand-off in slow-mo. */
+  public playHumboldtSlowMoGrip(): void {
+    this._playFilteredNoise({ duration: 1.2, filterType: 'bandpass', startFreq: 2200, endFreq: 680, q: 2.0, peakGain: 0.09, attackSec: 0.2, releaseSec: 1.1 });
+    this._playSweepTone({ type: 'sine', startFreq: 360, endFreq: 150, peakGain: 0.035, attackSec: 0.15, durationSec: 1.2 });
+  }
+
+  /** Ep 22 Ch 4: regular sperm whale search click in the twilight dark (C19). */
+  public playHumboldtWhaleClick(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 2400, endFreq: 1200, peakGain: 0.042, attackSec: 0.001, durationSec: 0.025 });
+    this._playFilteredNoise({ duration: 0.03, filterType: 'bandpass', startFreq: 2800, endFreq: 1600, q: 3.0, peakGain: 0.035, attackSec: 0.001, releaseSec: 0.025 });
+  }
+
+  /** Ep 22 Ch 4: muffled ink-cloud puff in water. */
+  public playHumboldtInkPuff(): void {
+    this._playFilteredNoise({ duration: 0.45, filterType: 'lowpass', startFreq: 520, endFreq: 140, peakGain: 0.08, attackSec: 0.02, releaseSec: 0.4 });
+  }
+
+  /** Ep 22 Ch 4: powerful giant-nerve escape jet surge. */
+  public playHumboldtEscapeJet(): void {
+    this._playFilteredNoise({ duration: 0.55, filterType: 'bandpass', startFreq: 900, endFreq: 240, q: 1.4, peakGain: 0.13, attackSec: 0.015, releaseSec: 0.5 });
+    this._playSweepTone({ type: 'sine', startFreq: 220, endFreq: 85, peakGain: 0.06, attackSec: 0.01, durationSec: 0.45 });
+  }
+
+  /** Ep 22 Ch 4: hollow jaw snap closing on empty ink. */
+  public playHumboldtWhaleJawMiss(): void {
+    this._playSweepTone({ type: 'triangle', startFreq: 260, endFreq: 68, peakGain: 0.11, attackSec: 0.004, durationSec: 0.14 });
+    this._playFilteredNoise({ duration: 0.24, filterType: 'lowpass', startFreq: 480, endFreq: 120, peakGain: 0.07, attackSec: 0.01, releaseSec: 0.22 });
+  }
 }

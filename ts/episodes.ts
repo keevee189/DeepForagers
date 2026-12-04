@@ -32,6 +32,8 @@ import type {
   GannetPlungeState,
   GeoLocation,
   HammerheadBreathHoldState,
+  HumboldtCh3Beat,
+  HumboldtSquidState,
   HydrothermalState,
   IguanaColdDiveState,
   MantisCh3Beat,
@@ -718,6 +720,37 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Click the Dorsal Sail, Serrated Bill, Hunting Pack, or Sardine Ball—or toggle X-Ray (X) to inspect the one-side-worn bill micro-teeth, sail erector muscles, and filling stomach!',
     },
   },
+  humboldt_squid_double_life: {
+    id: 'humboldt_squid_double_life',
+    title: 'Humboldt Squid — The Red Devil’s Double Life',
+    shortTitle: 'Humboldt Squid',
+    emoji: '🦑',
+    depthLabel: '0–~400 m',
+    durationLabel: '~133 s',
+    accentColor: '#f87171',
+    recommendedDiver: 'whale',
+    location: {
+      name: 'Off Santa Rosalía',
+      region: 'Gulf of California, Mexico',
+      lat: 27.3,
+      lon: -112.2,
+      targetZoom: 3.2,
+      whyHere:
+        'By day these squid hide in a deep low-oxygen layer here; by night they rise to hunt lanternfish near the surface.',
+    },
+    chapters: ['Basement', 'Rise', 'Flash & Strike', 'Dawn Dive'],
+    chapterBoundariesSec: [32, 58, 94],
+    scienceHook:
+      'By day it hides where the ocean runs out of air; by night it lights itself up and hunts at the surface — the squid that lives two lives.',
+    featureFact: {
+      emoji: '🦑',
+      name: 'Humboldt Squid (Dosidicus gigas)',
+      depthLabel: 'Off Santa Rosalía, Gulf of California • 0–~400 m',
+      desc: 'Big adults can grow over a metre long (body only, not counting arms) and weigh about as much as a 10-year-old child. Most live only about a year; the biggest may reach two. By day it mostly stays deeper than 250 metres, where there is very little oxygen, and rises toward the surface after sunset.',
+      interaction:
+        'Click the Humboldt Squid, Beak & Suckers, Lanternfish, or Sperm Whale—or toggle X-Ray (X) to inspect its 3 hearts, copper blood, giant nerve fibres, and glowing photophores!',
+    },
+  },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
@@ -1145,6 +1178,38 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     desc: 'A pack of sailfish cuts a small group of round sardinella away from the big school and pins them against the bright surface. Each slash usually hits at least two sardines and knocks off scales—wounding them rather than killing them outright.',
     interaction:
       'Watch wounded sardines with pink scale scars lag behind the ball in Chapter 4 as the hero finally catches one!',
+  },
+  humboldt_squid: {
+    emoji: '🦑',
+    name: 'Humboldt Squid (Dosidicus gigas)',
+    depthLabel: 'Gulf of California • 0–~400 m',
+    desc: 'Big adults can grow over a metre long (body only, not counting arms) and weigh about as much as a 10-year-old child. Most live only about a year; the biggest may reach two. By day it mostly stays deeper than 250 metres, where there is very little oxygen, and rises toward the surface after sunset. Myth: “man-eating red devil.” Truth: no evidence they hunt people, and many divers find them cautious—though they’re strong and grab at gear, so scientists dive with care.',
+    interaction:
+      'Toggle X-Ray (X) to see its 3 hearts, copper blood, giant nerve fibres, and tiny light organs inside the mantle!',
+  },
+  humboldt_beak: {
+    emoji: '🦜',
+    name: 'Hard-to-Soft Beak & Suckerin Rings',
+    depthLabel: 'Chitin-Protein Gradient • Toothed Suckers',
+    desc: 'The beak tip is super hard, but it gets about 100 times softer toward the base, which helps it sit safely in soft flesh. Its suckers have rings of tiny sharp teeth, made of a tough protein called suckerin.',
+    interaction:
+      'Watch Chapter 3’s Slow-Mo Replay to see the two tentacles grip a lanternfish and pass it to the beak!',
+  },
+  humboldt_lanternfish: {
+    emoji: '🐟',
+    name: 'Lanternfish (Myctophidae)',
+    depthLabel: 'Gulf of California • Diel Vertical Migrators',
+    desc: 'In the Gulf of California, its main food is small glowing lanternfish. Lanternfish rise toward the surface at the same time each evening, carrying rows of tiny belly light organs.',
+    interaction:
+      'Watch them rise alongside the squid in Chapter 2 and become the target of the Chapter 3 tentacle strike!',
+  },
+  humboldt_sperm_whale: {
+    emoji: '🐋',
+    name: 'Sperm Whale (Physeter macrocephalus)',
+    depthLabel: 'Gulf of California • 200–500 m Hunts',
+    desc: 'Sperm whales here dive to the same depths where the squid spend the day. Scientists think that’s where they hunt them. It breathes air, so low oxygen in the water doesn’t stop it. Most of the whale’s clicking is too high-pitched for squid, so they probably can’t hear it coming.',
+    interaction:
+      'Watch Chapter 4: the squid only senses the whale’s last-second water push, fires ink, and escapes with one huge jet!',
   },
 };
 
@@ -2796,7 +2861,8 @@ export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
     ep.kind === 'manta_ricochet' ||
     ep.kind === 'electric_ray_battery' ||
     ep.kind === 'hammerhead_breath_hold' ||
-    ep.kind === 'sailfish_invisible_sword'
+    ep.kind === 'sailfish_invisible_sword' ||
+    ep.kind === 'humboldt_squid_double_life'
   ) {
     return null;
   }
@@ -5204,6 +5270,7 @@ export const EPISODE_STORY_CLOCKS: Partial<Record<RareEpisodeId, EpisodeStoryClo
   manta_ricochet: { elapsedKnots: [0, 31, 62, 95, 129], storyKnots: [0, 24, 48, 72, 96] },
   electric_ray_battery: { elapsedKnots: [0, 32, 66, 100, 132], storyKnots: [0, 24, 48, 72, 96] },
   hammerhead_breath_hold: { elapsedKnots: [0, 30, 59, 87, 116], storyKnots: [0, 24, 48, 72, 96] },
+  humboldt_squid_double_life: { elapsedKnots: [0, 32, 58, 94, 133], storyKnots: [0, 24, 48, 72, 96] },
 };
 
 /** Real duration (s) of a story-clocked episode: the last real knot. */
@@ -5957,6 +6024,20 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'sailfish_active_attacker',
     'sailfish_wounded_straggler',
     'sailfish_myth_badge',
+  ],
+  humboldt_squid_double_life: [
+    'humboldt_hero_mantle',
+    'humboldt_neighbour_glow',
+    'humboldt_o2_gradient',
+    'humboldt_jet_funnel',
+    'humboldt_lanternfish_col',
+    'humboldt_depth_climb',
+    'humboldt_flash_signal',
+    'humboldt_tentacle_clubs',
+    'humboldt_beak_handoff',
+    'humboldt_water_push',
+    'humboldt_ink_cloud',
+    'humboldt_whale_jaw',
   ],
 };
 
@@ -9324,7 +9405,11 @@ export function getEpisodeCanvasExclusions(
   w: number,
   h: number
 ): { x: number; y: number; w: number; h: number }[] {
-  if (!ep || ep.kind !== 'sailfish_invisible_sword') return [];
+  if (!ep) return [];
+  if (ep.kind === 'humboldt_squid_double_life') {
+    return [humboldtCardRect(w, h)];
+  }
+  if (ep.kind !== 'sailfish_invisible_sword') return [];
   const rects: { x: number; y: number; w: number; h: number }[] = [];
   if (sailfishHuntCardAlpha(ep.topViewAlpha, w, h) > 0.05) rects.push(sailfishHuntCardRect(w, h));
   if (ep.topViewAlpha > 0.05) rects.push(sailfishTopViewRect(w, h));
@@ -9526,6 +9611,519 @@ export function stepSailfishInvisibleSwordEpisode(
     rewindFired,
     slowMoSlashFired,
     heroCatchFired,
+  };
+}
+
+// ============================================================================
+// Episode 22: Humboldt Squid — "The Red Devil's Double Life"
+// ============================================================================
+
+export const HUMBOLDT_DURATION_SEC = 133;
+
+export interface TentacleStrikeEval {
+  /** 0..1 tentacle extension from resting head to target lanternfish. */
+  tentacleExt: number;
+  /** 0..1 club sucker-ring grip engagement. */
+  clubGrip: number;
+  /** 0..1 pull-back of prey toward the beak (0 = at target, 1 = at beak). */
+  preyPull: number;
+  /** True once prey is caught by the clubs. */
+  preyCaught: boolean;
+  /** 0..1 beak opening for the hand-off. */
+  beakGape: number;
+}
+
+/**
+ * Pure parametric evaluator for Chapter 3's tentacle strike (shared by Beat A
+ * real-speed snap and Beat C slow-mo replay, per high-speed-replay-spec.md).
+ */
+export function evaluateTentacleStrike(strikeU: number): TentacleStrikeEval {
+  const u = Math.max(0, Math.min(1, strikeU));
+  // 0.00..0.32: rapid tentacle shoot-out
+  // 0.32..0.48: club grip & suckerin lock
+  // 0.48..0.88: arms pull lanternfish to the beak
+  // 0.72..1.00: beak opens for hand-off
+  const tentacleExt =
+    u < 0.32
+      ? 1 - Math.pow(1 - u / 0.32, 3)
+      : u < 0.48
+        ? 1
+        : Math.max(0.15, 1 - ((u - 0.48) / 0.52) * 0.85);
+  const clubGrip = u < 0.28 ? 0 : u < 0.44 ? (u - 0.28) / 0.16 : 1;
+  const preyCaught = u >= 0.36;
+  const preyPull = u < 0.48 ? 0 : Math.min(1, (u - 0.48) / 0.42);
+  const beakGape =
+    u < 0.68
+      ? 0
+      : u < 0.86
+        ? Math.sin(((u - 0.68) / 0.18) * Math.PI * 0.5)
+        : Math.max(0, 1 - (u - 0.86) / 0.14);
+  return { tentacleExt, clubGrip, preyPull, preyCaught, beakGape };
+}
+
+/** Pure Tier 4 Squid Card rect for Episode 22, shared by rendering and `layoutXrayOrganPills` exclusions. */
+export function humboldtCardRect(
+  w: number,
+  _h: number
+): { x: number; y: number; w: number; h: number } {
+  const mob = w < 700;
+  const cw = mob ? 96 : 128;
+  return {
+    x: w - cw - (mob ? 12 : 16),
+    y: mob ? 116 : 264,
+    w: cw,
+    h: mob ? 114 : 144,
+  };
+}
+
+interface HumboldtEval {
+  chapter: 0 | 1 | 2 | 3;
+  depthM: number;
+  localTempC: number;
+  oxygenLevel: number;
+  oxygenLabel: 'Very low' | 'Low' | 'Rising' | 'High';
+  heroX: number;
+  heroY: number;
+  heroPitchRad: number;
+  heroZoom: number;
+  mantlePulse: number;
+  beakGape: number;
+  ch3Beat: HumboldtCh3Beat;
+  strikeU: number;
+  rewindFlash: number;
+  slowMoBlend: number;
+  catchesCount: number;
+  stomachFill: number;
+  whaleApproach: number;
+  waterPushAlpha: number;
+  inkAlpha: number;
+  inkX: number;
+  inkY: number;
+  escapeJetAlpha: number;
+  missedBadgeAlpha: number;
+  phaseLabel: string;
+}
+
+function hbSmooth(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+function evaluateHumboldtState(storyT: number): HumboldtEval {
+  const t = Math.max(0, Math.min(96, storyT));
+  const chapter: 0 | 1 | 2 | 3 = t < 24 ? 0 : t < 48 ? 1 : t < 72 ? 2 : 3;
+
+  let depthM = 300;
+  let localTempC = 10.0;
+  let oxygenLevel = 0.12;
+  let oxygenLabel: 'Very low' | 'Low' | 'Rising' | 'High' = 'Very low';
+  let heroX = 0.42;
+  let heroY = 0.50;
+  let heroPitchRad = 0;
+  let heroZoom = 1.0;
+  let mantlePulse = 0.14;
+  let beakGape = 0;
+  let ch3Beat: HumboldtCh3Beat = 'none';
+  let strikeU = 0;
+  let rewindFlash = 0;
+  let slowMoBlend = 0;
+  let catchesCount = 0;
+  let stomachFill = 0;
+  let whaleApproach = 0;
+  let waterPushAlpha = 0;
+  let inkAlpha = 0;
+  const inkX = 0.50;
+  const inkY = 0.48;
+  let escapeJetAlpha = 0;
+  let missedBadgeAlpha = 0;
+  let phaseLabel = 'Ch 1/4 · Low-O₂ Refuge (~300 m)';
+
+  if (chapter === 0) {
+    const u = t / 24;
+    depthM = 300 - 5 * hbSmooth(u);
+    localTempC = 10.0;
+    oxygenLevel = 0.12;
+    oxygenLabel = 'Very low';
+    heroX = 0.42;
+    heroY = 0.50;
+    heroPitchRad = 0;
+    heroZoom = 1.0;
+    mantlePulse = 0.14 + 0.04 * Math.sin(u * Math.PI * 2);
+  } else if (chapter === 1) {
+    const u = (t - 24) / 24;
+    const s = hbSmooth(u);
+    depthM = 295 - 270 * s;
+    localTempC = 10.0 + 14.0 * s;
+    oxygenLevel = 0.12 + 0.83 * s;
+    oxygenLabel = s < 0.72 ? 'Rising' : 'High';
+    heroX = 0.42 + 0.14 * s;
+    heroY = 0.50 - 0.02 * s;
+    // Bell-shaped upward pitch: 0 at seam 24, -0.62 mid-rise, 0 at seam 48 (C0)
+    heroPitchRad = -0.62 * Math.sin(u * Math.PI);
+    heroZoom = 1.0 + 0.12 * s;
+    mantlePulse = 0.25 + 0.70 * Math.pow(Math.max(0, Math.sin(u * Math.PI * 10)), 2);
+    phaseLabel = 'Ch 2/4 · Dusk Jet Ascent';
+  } else if (chapter === 2) {
+    const c = t - 48; // 0..24
+    const approach = hbSmooth(Math.min(1, c / 5));
+    const exit = c > 21 ? hbSmooth((c - 21) / 3) : 0;
+    depthM = 25 - 5 * approach;
+    localTempC = 24.0;
+    oxygenLevel = 0.95;
+    oxygenLabel = 'High';
+    heroX = 0.56 + 0.04 * approach - 0.10 * exit;
+    heroY = 0.48 - 0.02 * approach - 0.02 * exit;
+    heroPitchRad = 0;
+    heroZoom = 1.12 - 0.12 * exit;
+    mantlePulse = 0.18;
+    phaseLabel = 'Ch 3/4 · Flash & Strike';
+
+    if (c < 6) {
+      ch3Beat = 'none';
+      strikeU = 0;
+    } else if (c < 10) {
+      ch3Beat = 'real_speed';
+      strikeU = Math.max(0, Math.min(1, (c - 7.0) / 0.18));
+    } else if (c < 11.5) {
+      ch3Beat = 'rewind';
+      const rw = (c - 10) / 1.5;
+      strikeU = 1 - hbSmooth(rw);
+      rewindFlash = Math.sin(rw * Math.PI);
+    } else if (c < 20) {
+      ch3Beat = 'slow_mo';
+      strikeU = Math.max(0, Math.min(1, (c - 12.0) / 6.5));
+      const fadeIn = hbSmooth((c - 11.5) / 0.6);
+      const fadeOut = hbSmooth((20 - c) / 0.6);
+      slowMoBlend = Math.min(fadeIn, fadeOut);
+    } else {
+      ch3Beat = 'live_settle';
+      strikeU = 1;
+      catchesCount = c >= 20.4 ? 1 : 0;
+      stomachFill = hbSmooth((c - 20.4) / 2.2);
+    }
+    beakGape = evaluateTentacleStrike(strikeU).beakGape;
+  } else {
+    const c = t - 72; // 0..24
+    const sink = hbSmooth(Math.min(1, c / 7));
+    depthM = 20 + 280 * sink;
+    localTempC = 24.0 - 14.0 * sink;
+    oxygenLevel = 0.95 - 0.83 * sink;
+    oxygenLabel = sink < 0.45 ? 'Low' : 'Very low';
+    catchesCount = 1;
+    stomachFill = 1;
+    heroZoom = 1.0;
+
+    // 0..7 sink; 7..12 whale closes; 12..13.5 water push; 13.5 ink; 14..15 jet+turn; 15.5..18 jaw miss; 17..24 fade
+    const pitchDown = hbSmooth(Math.min(1, c / 4)) * (1 - (c > 13.5 ? hbSmooth(Math.min(1, (c - 13.5) / 1.2)) : 0));
+    const turnAway = c > 13.8 ? hbSmooth(Math.min(1, (c - 13.8) / 1.0)) : 0;
+    heroPitchRad = 0.95 * pitchDown - 0.45 * turnAway;
+
+    const jetSlide = c > 14.0 ? hbSmooth(Math.min(1, (c - 14.0) / 1.8)) : 0;
+    heroX = 0.50 - 0.26 * jetSlide;
+    heroY = 0.44 + 0.04 * sink - 0.14 * jetSlide;
+    mantlePulse = c >= 14.0 && c <= 15.6 ? 1.0 : 0.16;
+
+    whaleApproach = c < 7 ? 0 : hbSmooth(Math.min(1, (c - 7) / 9));
+    waterPushAlpha =
+      c >= 12.0 && c <= 14.0 ? Math.sin(((c - 12.0) / 2.0) * Math.PI) : 0;
+    inkAlpha =
+      c < 13.5
+        ? 0
+        : c < 15.0
+          ? hbSmooth((c - 13.5) / 0.5)
+          : Math.max(0, 1 - (c - 15.0) / 5.5);
+    escapeJetAlpha =
+      c >= 14.0 && c <= 15.5 ? Math.sin(((c - 14.0) / 1.5) * Math.PI) : 0;
+    missedBadgeAlpha =
+      c >= 15.5 && c <= 18.5 ? Math.sin(((c - 15.5) / 3.0) * Math.PI) : 0;
+    phaseLabel = 'Ch 4/4 · Dawn Dive — Escape';
+  }
+
+  return {
+    chapter,
+    depthM,
+    localTempC,
+    oxygenLevel,
+    oxygenLabel,
+    heroX,
+    heroY,
+    heroPitchRad,
+    heroZoom,
+    mantlePulse,
+    beakGape,
+    ch3Beat,
+    strikeU,
+    rewindFlash,
+    slowMoBlend,
+    catchesCount,
+    stomachFill,
+    whaleApproach,
+    waterPushAlpha,
+    inkAlpha,
+    inkX,
+    inkY,
+    escapeJetAlpha,
+    missedBadgeAlpha,
+    phaseLabel,
+  };
+}
+
+export interface HumboldtActorScreenCoords {
+  L: number;
+  heroX: number;
+  heroY: number;
+  mantleX: number;
+  mantleY: number;
+  funnelX: number;
+  funnelY: number;
+  beakX: number;
+  beakY: number;
+  heartX: number;
+  heartY: number;
+  gillsX: number;
+  gillsY: number;
+  nerveX: number;
+  nerveY: number;
+  photophoreX: number;
+  photophoreY: number;
+  neighbourX: number;
+  neighbourY: number;
+  lanternfishX: number;
+  lanternfishY: number;
+  whaleX: number;
+  whaleY: number;
+  whaleJawX: number;
+  whaleJawY: number;
+  inkX: number;
+  inkY: number;
+}
+
+export function computeHumboldtActorScreenCoords(
+  ep: Pick<
+    HumboldtSquidState,
+    'chapter' | 'heroX' | 'heroY' | 'heroPitchRad' | 'heroZoom' | 'strikeU' | 'whaleApproach' | 'inkX' | 'inkY'
+  >,
+  w: number,
+  h: number
+): HumboldtActorScreenCoords {
+  const safeW = Math.max(320, w);
+  const safeH = Math.max(320, h);
+  const mob = safeW < 700;
+  const baseL = Math.min(safeW * 0.24, mob ? 175 : 225);
+  const L = baseL * ep.heroZoom;
+  const k = L / 180;
+
+  const heroX = safeW * ep.heroX;
+  const heroY = safeH * (mob ? ep.heroY * 0.80 : ep.heroY);
+  const cos = Math.cos(ep.heroPitchRad);
+  const sin = Math.sin(ep.heroPitchRad);
+  // Squid faces left (arms on -u, mantle/fins on +u)
+  const pt = (u: number, v: number) => ({
+    x: heroX + (u * cos - v * sin) * k,
+    y: heroY + (u * sin + v * cos) * k,
+  });
+
+  const mantlePt = pt(24, 0);
+  const funnelPt = pt(-8, 16);
+  const beakPt = pt(-34, 0);
+  const heartPt = pt(16, 2);
+  const gillsPt = pt(8, -6);
+  const nervePt = pt(26, -7);
+  const photophorePt = pt(38, 4);
+
+  const neighbourX = mob ? safeW * 0.72 : safeW * 0.74;
+  const neighbourY = mob ? safeH * 0.30 : safeH * 0.42;
+
+  const strike = evaluateTentacleStrike(ep.strikeU);
+  const baseFishX = heroX - L * 0.62;
+  const baseFishY = heroY;
+  const lanternfishX =
+    ep.chapter === 2
+      ? baseFishX + (beakPt.x - baseFishX) * strike.preyPull
+      : ep.chapter === 1
+        ? safeW * 0.30
+        : safeW * 0.70;
+  const lanternfishY =
+    ep.chapter === 2
+      ? baseFishY + (beakPt.y - baseFishY) * strike.preyPull
+      : ep.chapter === 1
+        ? safeH * 0.38
+        : safeH * 0.56;
+
+  const whaleX = safeW * (0.94 - 0.34 * ep.whaleApproach);
+  const whaleY = safeH * (mob ? 0.40 : 0.50);
+  const whaleJawX = whaleX - (mob ? 62 : 95);
+  const whaleJawY = whaleY + 6;
+
+  return {
+    L,
+    heroX,
+    heroY,
+    mantleX: mantlePt.x,
+    mantleY: mantlePt.y,
+    funnelX: funnelPt.x,
+    funnelY: funnelPt.y,
+    beakX: beakPt.x,
+    beakY: beakPt.y,
+    heartX: heartPt.x,
+    heartY: heartPt.y,
+    gillsX: gillsPt.x,
+    gillsY: gillsPt.y,
+    nerveX: nervePt.x,
+    nerveY: nervePt.y,
+    photophoreX: photophorePt.x,
+    photophoreY: photophorePt.y,
+    neighbourX,
+    neighbourY,
+    lanternfishX,
+    lanternfishY,
+    whaleX,
+    whaleY,
+    whaleJawX,
+    whaleJawY,
+    inkX: safeW * ep.inkX,
+    inkY: safeH * (mob ? ep.inkY * 0.80 : ep.inkY),
+  };
+}
+
+export function createHumboldtSquidState(
+  anchorX: number,
+  sceneWidthPx = 1280,
+  sceneHeightPx = 800
+): HumboldtSquidState {
+  const k = evaluateHumboldtState(0);
+  return {
+    kind: 'humboldt_squid_double_life',
+    elapsed: 0,
+    duration: storyClockDuration('humboldt_squid_double_life', HUMBOLDT_DURATION_SEC),
+    chapter: 0,
+    completed: false,
+    anchorX,
+    lastChapterAnnounced: -1,
+    sceneWidthPx: Math.max(320, sceneWidthPx),
+    sceneHeightPx: Math.max(320, sceneHeightPx),
+    depthM: k.depthM,
+    pressureAtm: 1 + k.depthM / 10,
+    localTempC: k.localTempC,
+    oxygenLevel: k.oxygenLevel,
+    oxygenLabel: k.oxygenLabel,
+    heroX: k.heroX,
+    heroY: k.heroY,
+    heroPitchRad: k.heroPitchRad,
+    heroZoom: k.heroZoom,
+    mantlePulse: k.mantlePulse,
+    beakGape: k.beakGape,
+    ch3Beat: k.ch3Beat,
+    strikeU: k.strikeU,
+    rewindFlash: k.rewindFlash,
+    slowMoBlend: k.slowMoBlend,
+    catchesCount: k.catchesCount,
+    stomachFill: k.stomachFill,
+    whaleApproach: k.whaleApproach,
+    waterPushAlpha: k.waterPushAlpha,
+    inkAlpha: k.inkAlpha,
+    inkX: k.inkX,
+    inkY: k.inkY,
+    escapeJetAlpha: k.escapeJetAlpha,
+    missedBadgeAlpha: k.missedBadgeAlpha,
+    heartPhase: 0,
+    realSnapTriggered: false,
+    rewindTriggered: false,
+    slowMoGripTriggered: false,
+    inkPuffTriggered: false,
+    escapeJetTriggered: false,
+    whaleJawMissTriggered: false,
+    phaseLabel: k.phaseLabel,
+  };
+}
+
+export interface HumboldtStepResult {
+  chapterChanged: boolean;
+  realSnapFired: boolean;
+  rewindFired: boolean;
+  slowMoGripFired: boolean;
+  inkPuffFired: boolean;
+  escapeJetFired: boolean;
+  whaleJawMissFired: boolean;
+}
+
+export function stepHumboldtSquidEpisode(
+  ep: HumboldtSquidState,
+  dt: number
+): HumboldtStepResult {
+  const prevChapter = ep.chapter;
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + Math.max(0, dt));
+  const storyT = getEpisodeStoryTime(ep);
+  const k = evaluateHumboldtState(storyT);
+
+  ep.chapter = k.chapter;
+  ep.depthM = k.depthM;
+  ep.pressureAtm = 1 + k.depthM / 10;
+  ep.localTempC = k.localTempC;
+  ep.oxygenLevel = k.oxygenLevel;
+  ep.oxygenLabel = k.oxygenLabel;
+  ep.heroX = k.heroX;
+  ep.heroY = k.heroY;
+  ep.heroPitchRad = k.heroPitchRad;
+  ep.heroZoom = k.heroZoom;
+  ep.mantlePulse = k.mantlePulse;
+  ep.beakGape = k.beakGape;
+  ep.ch3Beat = k.ch3Beat;
+  ep.strikeU = k.strikeU;
+  ep.rewindFlash = k.rewindFlash;
+  ep.slowMoBlend = k.slowMoBlend;
+  ep.catchesCount = k.catchesCount;
+  ep.stomachFill = k.stomachFill;
+  ep.whaleApproach = k.whaleApproach;
+  ep.waterPushAlpha = k.waterPushAlpha;
+  ep.inkAlpha = k.inkAlpha;
+  ep.inkX = k.inkX;
+  ep.inkY = k.inkY;
+  ep.escapeJetAlpha = k.escapeJetAlpha;
+  ep.missedBadgeAlpha = k.missedBadgeAlpha;
+  ep.phaseLabel = k.phaseLabel;
+  ep.heartPhase += Math.max(0, dt) * (0.45 + 0.75 * ep.oxygenLevel) * Math.PI * 2;
+  ep.completed = ep.elapsed >= ep.duration;
+
+  let realSnapFired = false;
+  if (!ep.realSnapTriggered && storyT >= 55.0) {
+    ep.realSnapTriggered = true;
+    realSnapFired = true;
+  }
+  let rewindFired = false;
+  if (!ep.rewindTriggered && storyT >= 58.0) {
+    ep.rewindTriggered = true;
+    rewindFired = true;
+  }
+  let slowMoGripFired = false;
+  if (!ep.slowMoGripTriggered && storyT >= 60.0) {
+    ep.slowMoGripTriggered = true;
+    slowMoGripFired = true;
+  }
+  let inkPuffFired = false;
+  if (!ep.inkPuffTriggered && storyT >= 85.5) {
+    ep.inkPuffTriggered = true;
+    inkPuffFired = true;
+  }
+  let escapeJetFired = false;
+  if (!ep.escapeJetTriggered && storyT >= 86.0) {
+    ep.escapeJetTriggered = true;
+    escapeJetFired = true;
+  }
+  let whaleJawMissFired = false;
+  if (!ep.whaleJawMissTriggered && storyT >= 87.5) {
+    ep.whaleJawMissTriggered = true;
+    whaleJawMissFired = true;
+  }
+
+  return {
+    chapterChanged: ep.chapter !== prevChapter,
+    realSnapFired,
+    rewindFired,
+    slowMoGripFired,
+    inkPuffFired,
+    escapeJetFired,
+    whaleJawMissFired,
   };
 }
 
@@ -10247,6 +10845,42 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'humboldt_squid_double_life') {
+    const w = Math.max(320, ep.sceneWidthPx);
+    const h = Math.max(320, ep.sceneHeightPx);
+    const ppm = Math.max(1, state.pxPerMeter);
+    const layout = computeHumboldtActorScreenCoords(ep, w, h);
+    const screenToWorld = (sx: number, sy: number) => ({
+      x: state.cameraX + sx,
+      depth: state.cameraDepth + (sy - h * 0.44) / ppm,
+      visible: true,
+    });
+    switch (featureKey) {
+      case 'humboldt_hero_mantle':
+      case 'humboldt_depth_climb':
+        return screenToWorld(layout.mantleX, layout.mantleY);
+      case 'humboldt_neighbour_glow':
+      case 'humboldt_flash_signal':
+        return screenToWorld(layout.neighbourX, layout.neighbourY);
+      case 'humboldt_o2_gradient':
+        return screenToWorld(w * 0.16, h * 0.56);
+      case 'humboldt_jet_funnel':
+        return screenToWorld(layout.funnelX, layout.funnelY);
+      case 'humboldt_lanternfish_col':
+        return screenToWorld(layout.lanternfishX, layout.lanternfishY);
+      case 'humboldt_tentacle_clubs':
+        return screenToWorld(layout.beakX - layout.L * 0.26, layout.beakY);
+      case 'humboldt_beak_handoff':
+        return screenToWorld(layout.beakX, layout.beakY);
+      case 'humboldt_water_push':
+        return screenToWorld(layout.heroX + layout.L * 0.22, layout.heroY);
+      case 'humboldt_ink_cloud':
+        return screenToWorld(layout.inkX, layout.inkY);
+      case 'humboldt_whale_jaw':
+        return screenToWorld(layout.whaleJawX, layout.whaleJawY);
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -10321,6 +10955,9 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'sailfish_invisible_sword':
       depthM = Math.max(0, Math.round(ep.depthM * 10) / 10);
       break;
+    case 'humboldt_squid_double_life':
+      depthM = Math.max(0, Math.round(ep.depthM));
+      break;
   }
 
   const pressureAtm =
@@ -10338,7 +10975,8 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
           ep.kind === 'thresher_whip' ||
           ep.kind === 'blue_whale_gulp' ||
           ep.kind === 'swordfish_bullet_time' ||
-          ep.kind === 'hammerhead_breath_hold'
+          ep.kind === 'hammerhead_breath_hold' ||
+          ep.kind === 'humboldt_squid_double_life'
         ? Math.max(1, Math.round(ep.pressureAtm))
       : Math.max(1, Math.round(1 + depthM / 10));
 

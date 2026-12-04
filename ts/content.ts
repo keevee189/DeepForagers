@@ -1714,6 +1714,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Sailfish mostly take turns, and many have a favorite side. Only about 1 attack in 4 ends with a catch, but wounded sardines are slower, so scientists think teamwork helps everyone. And 110 kilometers per hour? Probably a fishing-reel myth. Scientists think sailfish top out nearer 30.',
     clipPath: 'audio/narration/sailfish_invisible_sword_ch3.wav',
   },
+  humboldt_squid_double_life_ch0: {
+    id: 'humboldt_squid_double_life_ch0',
+    priority: 'major',
+    text: 'Daytime, three hundred metres down off Mexico. There’s very little oxygen here, so few big fish stay. A Humboldt squid waits, its energy turned way down. Scientists think tiny light organs make its skin patterns glow.',
+    clipPath: 'audio/narration/humboldt_squid_double_life_ch0.wav',
+  },
+  humboldt_squid_double_life_ch1: {
+    id: 'humboldt_squid_double_life_ch1',
+    priority: 'major',
+    text: 'Sunset. The squid rises like a jet, squeezing water out of a tube while its fins steer. Lanternfish, its main food here, rise at the same time.',
+    clipPath: 'audio/narration/humboldt_squid_double_life_ch1.wav',
+  },
+  humboldt_squid_double_life_ch2: {
+    id: 'humboldt_squid_double_life_ch2',
+    priority: 'major',
+    text: 'Night, near the surface. Beside other squid, it flashes red-white-red. Then — snap! Two tentacles shoot out. Blink and you missed it, so let’s rewind. Toothed suckers grip, and the arms pass the fish to a super-hard beak.',
+    clipPath: 'audio/narration/humboldt_squid_double_life_ch2.wav',
+  },
+  humboldt_squid_double_life_ch3: {
+    id: 'humboldt_squid_double_life_ch3',
+    priority: 'major',
+    text: 'Dawn. The squid sinks back into the low-oxygen dark. But a sperm whale breathes air, so it can follow. A last-second push of water warns the squid. Ink probably can’t fool sonar. One huge jet, a sharp turn. Missed! Scientists think some squid escape like this.',
+    clipPath: 'audio/narration/humboldt_squid_double_life_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

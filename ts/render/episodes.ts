@@ -19,6 +19,7 @@ import {
   computeElectricRayActorScreenCoords,
   computeHaloclineWaveOffsetPx,
   computeHammerheadActorScreenCoords,
+  computeHumboldtActorScreenCoords,
   computeSailfishActorScreenCoords,
   computeThresherScreenLayout,
   computeThresherTailLocalPoints,
@@ -28,10 +29,12 @@ import {
   evaluateHammerheadState,
   evaluateSailfishSlash,
   evaluateSwordfishSquid,
+  evaluateTentacleStrike,
   gannetAltToWorldDepth,
   generateOrganicIcePolygon,
   getEpisodeStoryTime,
   HAMMERHEAD_DURATION_SEC,
+  humboldtCardRect,
   IGUANA_SHORE_XF,
   projectAerialToScreen,
   SAILFISH_PACK_SIDES,
@@ -69,6 +72,7 @@ import type {
   GannetPlungeState,
   HammerheadBreathHoldState,
   HoveredTarget,
+  HumboldtSquidState,
   HydrothermalState,
   IguanaColdDiveState,
   MantisShrimpStrikeState,
@@ -16140,6 +16144,785 @@ export function drawSailfishInvisibleSwordEpisode(
         { organ: heroOrgans.heart, slot: { x: heroOrgans.heart.x + 28, y: heroOrgans.heart.y + 62 }, text: '♥ Heart', color: '#ff5c7c' },
         { organ: heroOrgans.gills, slot: { x: heroOrgans.gills.x + 68, y: heroOrgans.gills.y + 38 }, text: 'Gills • warm water', color: '#fb7185' },
         { organ: heroOrgans.stomach, slot: { x: heroOrgans.stomach.x - 48, y: heroOrgans.stomach.y + 66 }, text: stomachText, color: '#4ade80' },
+      ],
+      w,
+      h,
+      xrayAlpha,
+      { exclusions, onHero: true }
+    );
+  }
+}
+
+// ============================================================================
+// Episode 22: Humboldt Squid — "The Red Devil's Double Life"
+// ============================================================================
+
+let _lanternfishSprite: HTMLCanvasElement | null = null;
+function getLanternfishSprite(): HTMLCanvasElement | null {
+  if (_lanternfishSprite || typeof document === 'undefined') return _lanternfishSprite;
+  const c = document.createElement('canvas');
+  c.width = 48;
+  c.height = 24;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  // Shaded body (lit top / darker belly)
+  const bg = g.createLinearGradient(0, 5, 0, 19);
+  bg.addColorStop(0, '#64748b');
+  bg.addColorStop(1, '#1e293b');
+  g.fillStyle = bg;
+  g.beginPath();
+  g.ellipse(22, 12, 14, 5.5, 0, 0, Math.PI * 2);
+  g.fill();
+  // Tail fork
+  g.beginPath();
+  g.moveTo(35, 12);
+  g.lineTo(44, 6);
+  g.lineTo(41, 12);
+  g.lineTo(44, 18);
+  g.closePath();
+  g.fill();
+  // Eye + specular
+  g.fillStyle = '#0f172a';
+  g.beginPath();
+  g.arc(13, 11, 2.2, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#e0f2fe';
+  g.beginPath();
+  g.arc(12.4, 10.4, 0.7, 0, Math.PI * 2);
+  g.fill();
+  // Belly photophores
+  g.fillStyle = '#7dd3fc';
+  for (let i = 0; i < 4; i++) {
+    g.beginPath();
+    g.arc(15 + i * 4.5, 16, 1.1, 0, Math.PI * 2);
+    g.fill();
+  }
+  _lanternfishSprite = c;
+  return _lanternfishSprite;
+}
+
+function drawHumboldtSquidActor(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  cx: number,
+  cy: number,
+  L: number,
+  pitchRad: number,
+  time: number,
+  mantlePulse: number,
+  xrayAlpha: number,
+  options: {
+    isHero: boolean;
+    backlitGlow: number;
+    flicker: number;
+    flashRedWhite: number;
+    oxygenLevel: number;
+    stomachFill: number;
+    strikeU: number;
+    beakGape: number;
+    alpha?: number;
+    hovered?: boolean;
+  }
+): {
+  heart: { x: number; y: number };
+  beak: { x: number; y: number };
+  nerve: { x: number; y: number };
+  photophores: { x: number; y: number };
+} {
+  const k = L / 180;
+  const xa = Math.max(0, Math.min(1, xrayAlpha));
+  const skinAlpha = (1 - 0.74 * xa) * (options.alpha ?? 1);
+  const cos = Math.cos(pitchRad);
+  const sin = Math.sin(pitchRad);
+  const toScreen = (u: number, v: number) => ({
+    x: cx + (u * cos - v * sin) * k,
+    y: cy + (u * sin + v * cos) * k,
+  });
+
+  const strike = evaluateTentacleStrike(options.strikeU);
+  const squeeze = 1 - 0.16 * mantlePulse;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(pitchRad);
+  ctx.scale(k, k);
+
+  if (options.hovered) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(248, 113, 113, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(10, 0, 78, 30, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Far fin & far arms (Tier A near/far appendages)
+  ctx.save();
+  ctx.globalAlpha = skinAlpha * 0.72;
+  ctx.fillStyle = '#7f1d1d';
+  ctx.beginPath();
+  ctx.moveTo(46, -6 * squeeze);
+  ctx.quadraticCurveTo(72, -34, 86, -4);
+  ctx.closePath();
+  ctx.fill();
+  for (let i = 0; i < 4; i++) {
+    const wy = -8 + i * 5;
+    const wave = Math.sin(time * 2.4 + i * 1.1) * 4;
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-28, wy);
+    ctx.quadraticCurveTo(-56, wy + wave, -82, wy - wave * 0.7);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Natural skin body (mantle + head)
+  if (skinAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = skinAlpha;
+
+    // Backlit deep glow (Ch1)
+    if (options.backlitGlow > 0.05) {
+      rctx.drawGlowSprite(ctx, 22, 0, 68, 28, 'humboldt_backlit', 253, 164, 175, 0.28 * options.backlitGlow);
+    }
+
+    // Flashing red-white-red (Ch3) or crimson countershading
+    const isWhiteFlash = options.flashRedWhite > 0.5 && Math.sin(time * 18) > 0;
+    const mGrad = ctx.createLinearGradient(0, -24 * squeeze, 0, 24 * squeeze);
+    if (isWhiteFlash) {
+      mGrad.addColorStop(0, '#fde8e8');
+      mGrad.addColorStop(0.55, '#fca5a5');
+      mGrad.addColorStop(1, '#fecaca');
+    } else {
+      mGrad.addColorStop(0, '#dc2626');
+      mGrad.addColorStop(0.5, '#991b1b');
+      mGrad.addColorStop(1, '#450a0a');
+    }
+
+    // Torpedo mantle
+    ctx.fillStyle = mGrad;
+    ctx.beginPath();
+    ctx.moveTo(-14, -18 * squeeze);
+    ctx.quadraticCurveTo(36, -24 * squeeze, 84, 0);
+    ctx.quadraticCurveTo(36, 24 * squeeze, -14, 18 * squeeze);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dorsal rim highlight (consistent top-down light)
+    ctx.strokeStyle = 'rgba(254, 202, 202, 0.45)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-10, -16 * squeeze);
+    ctx.quadraticCurveTo(34, -21 * squeeze, 78, -2);
+    ctx.stroke();
+
+    // Wrapping chromatophore speckle / Ch2 flicker waves
+    ctx.fillStyle = isWhiteFlash ? 'rgba(220,38,38,0.35)' : 'rgba(254,226,226,0.22)';
+    for (let i = 0; i < 8; i++) {
+      const sx = -2 + i * 9;
+      const sy = Math.sin(i * 1.9 + time * (options.flicker > 0.1 ? 6 : 0)) * 10 * squeeze;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 2.2, 1.3, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Head & funnel
+    ctx.fillStyle = isWhiteFlash ? '#fca5a5' : '#991b1b';
+    ctx.beginPath();
+    ctx.ellipse(-24, 0, 14, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Funnel tube
+    ctx.fillStyle = '#7f1d1d';
+    ctx.beginPath();
+    ctx.moveTo(-12, 11);
+    ctx.lineTo(-22, 18);
+    ctx.lineTo(-4, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Near fin (translucent outer rim)
+    ctx.fillStyle = isWhiteFlash ? 'rgba(254,202,202,0.85)' : 'rgba(185,28,28,0.88)';
+    ctx.beginPath();
+    ctx.moveTo(46, 5 * squeeze);
+    ctx.quadraticCurveTo(72, 34, 86, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eye + specular
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.arc(-24, -4, 4.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.arc(-25.5, -5.5, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Near arms
+    for (let i = 0; i < 4; i++) {
+      const wy = -7 + i * 4.8;
+      const wave = Math.sin(time * 2.8 + i * 0.9) * 4.5;
+      ctx.strokeStyle = isWhiteFlash ? '#fecaca' : '#b91c1c';
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-34, wy);
+      ctx.quadraticCurveTo(-60, wy + wave, -86, wy + wave * 0.6);
+      ctx.stroke();
+    }
+
+    // Shooting tentacles (Ch3 replay)
+    if (strike.tentacleExt > 0.02) {
+      const reach = -34 - 76 * strike.tentacleExt;
+      for (const ty of [-3, 3]) {
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-34, ty);
+        ctx.lineTo(reach, ty * (1 - 0.5 * strike.clubGrip));
+        ctx.stroke();
+        // Club + toothed suckerin rings
+        ctx.fillStyle = '#fecaca';
+        ctx.beginPath();
+        ctx.ellipse(reach, ty * (1 - 0.5 * strike.clubGrip), 7, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (options.isHero && strike.clubGrip > 0.2) {
+          ctx.fillStyle = '#fde047';
+          for (let s = -4; s <= 4; s += 4) {
+            ctx.beginPath();
+            ctx.arc(reach + s, ty * (1 - 0.5 * strike.clubGrip), 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // Layers 2–4: 5-Layer Radiographic Glass X-Ray
+  if (options.isHero && xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = xa;
+
+    // Optional O2 wash inside glass (<= 0.28)
+    ctx.fillStyle = `rgba(129, 140, 248, ${(0.10 + 0.12 * options.oxygenLevel).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.moveTo(-14, -18 * squeeze);
+    ctx.quadraticCurveTo(36, -24 * squeeze, 84, 0);
+    ctx.quadraticCurveTo(36, 24 * squeeze, -14, 18 * squeeze);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glass shell cyan rim
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Structural layer (gladius pen + cartilage cranium + beak + arm rods)
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.72)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, -10 * squeeze);
+    ctx.quadraticCurveTo(34, -12 * squeeze, 78, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-24, 0, 9.5, 0, Math.PI * 2);
+    ctx.stroke();
+    // Hard-to-soft beak
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(-33, -2 - 3 * options.beakGape);
+    ctx.lineTo(-40, 0);
+    ctx.lineTo(-33, 2 + 3 * options.beakGape);
+    ctx.closePath();
+    ctx.fill();
+
+    // Violet-blue hemocyanin vessels (saturation tied to O2, C17)
+    const vAlpha = 0.28 + 0.58 * options.oxygenLevel;
+    ctx.strokeStyle = `rgba(129, 140, 248, ${vAlpha.toFixed(2)})`;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(16, 2);
+    ctx.lineTo(-18, 0);
+    ctx.moveTo(16, 2);
+    ctx.lineTo(54, 0);
+    ctx.stroke();
+
+    // Gills & 2 branchial hearts (#fb7185)
+    ctx.fillStyle = '#fb7185';
+    for (const gy of [-7, 7]) {
+      ctx.beginPath();
+      ctx.ellipse(8, gy, 8, 3, gy > 0 ? 0.25 : -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(13, gy * 0.7, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Systemic heart (#ff3b5c + glow)
+    const hb = 1 + 0.14 * Math.sin(time * 5);
+    rctx.drawGlowSprite(ctx, 18, 2, 14 * hb, 12 * hb, 'hb_heart', 255, 59, 92, 0.45);
+    ctx.fillStyle = '#ff3b5c';
+    ctx.beginPath();
+    ctx.arc(18, 2, 4.2 * hb, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brain (#f472b6)
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath();
+    ctx.ellipse(-24, 0, 4.5, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stomach (#4ade80, fills after Ch3 catch)
+    ctx.fillStyle = options.stomachFill > 0.3 ? '#4ade80' : 'rgba(74, 222, 128, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(38, 4, 8 + 4 * options.stomachFill, 4.2 + 2 * options.stomachFill, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Giant nerve fibres (#facc15, flash on jet pulse)
+    const nerveGlow = 0.55 + 0.45 * mantlePulse;
+    ctx.strokeStyle = `rgba(250, 204, 21, ${nerveGlow.toFixed(2)})`;
+    ctx.lineWidth = 1.6 + 1.2 * mantlePulse;
+    ctx.beginPath();
+    ctx.moveTo(-18, -2);
+    ctx.lineTo(14, -7 * squeeze);
+    ctx.lineTo(54, -4 * squeeze);
+    ctx.stroke();
+
+    // Photophores (#fda4af)
+    ctx.fillStyle = '#fda4af';
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.arc(12 + i * 10, (i % 2 === 0 ? -5 : 6) * squeeze, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+  return {
+    heart: toScreen(18, 2),
+    beak: toScreen(-35, 0),
+    nerve: toScreen(24, -7),
+    photophores: toScreen(42, 4),
+  };
+}
+
+function drawHumboldtSquidCard(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: HumboldtSquidState,
+  w: number,
+  h: number
+): void {
+  const rect = humboldtCardRect(w, h);
+  ctx.save();
+  ctx.fillStyle = 'rgba(8, 22, 38, 0.78)';
+  ctx.strokeStyle = 'rgba(248, 113, 113, 0.38)';
+  ctx.lineWidth = 1;
+  rctx.roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  const pad = 10;
+  ctx.font = '700 9.5px "Outfit", sans-serif';
+  ctx.fillStyle = '#fda4af';
+  ctx.fillText('OXYGEN (TREND)', rect.x + pad, rect.y + 18);
+
+  // Qualitative trend bar (no %, C4)
+  const barW = rect.w - pad * 2;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  rctx.roundRect(ctx, rect.x + pad, rect.y + 24, barW, 7, 3.5);
+  ctx.fill();
+  ctx.fillStyle = ep.oxygenLevel < 0.35 ? '#818cf8' : '#38e8ff';
+  rctx.roundRect(ctx, rect.x + pad, rect.y + 24, Math.max(6, barW * ep.oxygenLevel), 7, 3.5);
+  ctx.fill();
+
+  ctx.font = '600 10px "Nunito", sans-serif';
+  ctx.fillStyle = '#e2f4ff';
+  ctx.fillText(ep.oxygenLabel, rect.x + pad, rect.y + 44);
+
+  ctx.font = '700 9.5px "Outfit", sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('DEPTH BAND', rect.x + pad, rect.y + 64);
+  ctx.font = '700 12px "Outfit", sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  const depthBand =
+    ep.chapter === 0
+      ? '~300 m'
+      : ep.chapter === 1
+        ? '300 → 25 m'
+        : ep.chapter === 2
+          ? '~20 m'
+          : '20 → 300 m';
+  ctx.fillText(depthBand, rect.x + pad, rect.y + 80);
+
+  ctx.font = '700 9.5px "Outfit", sans-serif';
+  ctx.fillStyle = '#7dd3fc';
+  ctx.fillText('LANTERNFISH', rect.x + pad, rect.y + 100);
+  ctx.font = '700 13px "Outfit", sans-serif';
+  ctx.fillStyle = '#e0f2fe';
+  ctx.fillText(`${ep.catchesCount} / 1`, rect.x + pad, rect.y + 116);
+  ctx.restore();
+}
+
+export function drawHumboldtSquidEpisode(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: HumboldtSquidState,
+  w: number,
+  h: number,
+  time: number,
+  xrayAlpha: number,
+  hoveredFeature: EpisodeFeatureId | null
+): void {
+  const coords = computeHumboldtActorScreenCoords(ep, w, h);
+  const surfaceShows = ep.chapter === 1 || ep.chapter === 2 || ep.chapter === 3;
+  const waterTopY = surfaceShows ? Math.max(58, h * 0.14) : 0;
+
+  // 1. Sky + Water column (depth gradient, light shafts / night stars, waterline meniscus)
+  if (surfaceShows) {
+    const sky = ctx.createLinearGradient(0, 0, 0, waterTopY);
+    if (ep.chapter === 1) {
+      sky.addColorStop(0, '#1e293b');
+      sky.addColorStop(1, '#d97706');
+    } else if (ep.chapter === 2) {
+      sky.addColorStop(0, '#070b14');
+      sky.addColorStop(1, '#0b1220');
+    } else {
+      sky.addColorStop(0, '#64748b');
+      sky.addColorStop(1, '#f3d9b1');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, waterTopY);
+
+    // Stars above waterline in night chapter (Ch3)
+    if (ep.chapter === 2) {
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
+      for (let i = 0; i < 24; i++) {
+        const sx = ((i * 193) % 97) * 0.01 * w;
+        const sy = ((i * 71) % 85) * 0.01 * (waterTopY - 6);
+        ctx.fillRect(sx, sy, 1.5, 1.5);
+      }
+    }
+  }
+
+  const wg = ctx.createLinearGradient(0, waterTopY, 0, h);
+  if (ep.chapter === 0) {
+    wg.addColorStop(0, '#0f2a3d');
+    wg.addColorStop(0.55, '#0a1e2e');
+    wg.addColorStop(1, '#06121d');
+  } else if (ep.chapter === 1) {
+    wg.addColorStop(0, '#123b52');
+    wg.addColorStop(1, '#0a2236');
+  } else if (ep.chapter === 2) {
+    wg.addColorStop(0, '#071a2b');
+    wg.addColorStop(1, '#030c16');
+  } else {
+    wg.addColorStop(0, '#1a5d78');
+    wg.addColorStop(0.5, '#0f2a3d');
+    wg.addColorStop(1, '#06121d');
+  }
+  ctx.fillStyle = wg;
+  ctx.fillRect(0, waterTopY, w, h - waterTopY);
+
+  // Waterline reflection band + weak dusk/dawn shafts (no shafts in Ch1 or Ch3 night)
+  if (surfaceShows) {
+    ctx.strokeStyle = ep.chapter === 2 ? 'rgba(56, 232, 255, 0.35)' : 'rgba(253, 224, 171, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, waterTopY);
+    for (let x = 0; x <= w; x += 24) {
+      ctx.lineTo(x, waterTopY + Math.sin(x * 0.03 + time * 1.8) * 2.5);
+    }
+    ctx.stroke();
+
+    if (ep.chapter === 1 || ep.chapter === 3) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(253, 224, 171, 0.045)';
+      for (let i = 0; i < 4; i++) {
+        const sx = w * (0.18 + i * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(sx, waterTopY);
+        ctx.lineTo(sx + 60, waterTopY);
+        ctx.lineTo(sx - 20, h);
+        ctx.lineTo(sx - 110, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Low-O2 gradient band in Ch1 & Ch4 (gradient, never a hard line, C15)
+  const envLabelRects: HudRect[] = [];
+  if (ep.chapter === 0 || ep.chapter === 3) {
+    const o2Top = h * 0.50;
+    const o2Grad = ctx.createLinearGradient(0, o2Top, 0, h);
+    o2Grad.addColorStop(0, 'rgba(100, 116, 139, 0)');
+    o2Grad.addColorStop(0.45, 'rgba(100, 116, 139, 0.14)');
+    o2Grad.addColorStop(1, 'rgba(15, 23, 42, 0.26)');
+    ctx.fillStyle = o2Grad;
+    ctx.fillRect(0, o2Top, w, h - o2Top);
+
+    ctx.save();
+    ctx.font = '700 10.5px "Outfit", sans-serif';
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+    const lx = 18;
+    const ly = o2Top + 14;
+    ctx.fillText('LESS OXYGEN ↓', lx, ly);
+    envLabelRects.push({ x: lx - 4, y: ly - 14, w: 112, h: 20 });
+    ctx.restore();
+  }
+
+  // Ambient marine snow (driven by state.time so boundary holds never freeze)
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.28)';
+  for (let i = 0; i < 36; i++) {
+    const sx = ((i * 137 + time * (4 + (i % 5))) % (w + 40)) - 20;
+    const sy = ((i * 89 + time * (6 + (i % 4))) % (h - waterTopY)) + waterTopY;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 1.2 + (i % 2) * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Tier C: distant hazed squid shoal
+  ctx.save();
+  ctx.globalAlpha = 0.24;
+  for (let i = 0; i < 4; i++) {
+    const bx = w * (0.14 + i * 0.19) + Math.sin(time * 0.7 + i) * 14;
+    const by = h * (0.28 + (i % 2) * 0.14);
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 26, 7, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Tier B: Neighbour squid (Ch1 backlit glow, Ch3 red-white-red flashing)
+  if (ep.chapter === 0 || ep.chapter === 2) {
+    drawHumboldtSquidActor(ctx, rctx, coords.neighbourX, coords.neighbourY, coords.L * 0.62, 0.08, time + 1.2, 0.18, 0, {
+      isHero: false,
+      backlitGlow: ep.chapter === 0 ? 1 : 0,
+      flicker: 0,
+      flashRedWhite: ep.chapter === 2 ? 1 : 0,
+      oxygenLevel: ep.oxygenLevel,
+      stomachFill: 0,
+      strikeU: 0,
+      beakGape: 0,
+      alpha: 0.88,
+    });
+  }
+
+  // Tier B: Lanternfish column (> 20 cached sprites in Ch2; target in Ch3)
+  const lfSprite = getLanternfishSprite();
+  if (ep.chapter === 1 && lfSprite) {
+    for (let i = 0; i < 24; i++) {
+      const fx = w * 0.16 + (i % 5) * 34 + Math.sin(time * 1.6 + i) * 8;
+      const fy = h * 0.72 - ((i * 22 + time * 26) % (h * 0.48));
+      ctx.drawImage(lfSprite, fx - 24, fy - 12);
+    }
+    ctx.save();
+    ctx.font = '600 11px "Nunito", sans-serif';
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillText('Lanternfish rising', w * 0.14, h * 0.28);
+    ctx.restore();
+  } else if (ep.chapter === 2 && lfSprite && ep.catchesCount === 0) {
+    ctx.save();
+    if (hoveredFeature === 'humboldt_lanternfish') {
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(coords.lanternfishX, coords.lanternfishY, 24, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.drawImage(lfSprite, coords.lanternfishX - 24, coords.lanternfishY - 12);
+    ctx.restore();
+  }
+
+  // Ch4: Tuna lingering higher (Tier B) + Sperm whale (Tier B) + escape effects
+  if (ep.chapter === 3) {
+    // Tuna higher up
+    ctx.save();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(w * 0.24, h * 0.28, 36, 11, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(w * 0.24, h * 0.28 + 4, 28, 4, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Sperm whale (Tier B)
+    if (ep.whaleApproach > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, ep.whaleApproach * 1.6);
+      const wx = coords.whaleX;
+      const wy = coords.whaleY;
+      const wgWhale = ctx.createLinearGradient(wx, wy - 36, wx, wy + 36);
+      wgWhale.addColorStop(0, '#475569');
+      wgWhale.addColorStop(1, '#1e293b');
+      ctx.fillStyle = wgWhale;
+      ctx.beginPath();
+      ctx.moveTo(wx - 110, wy - 28);
+      ctx.quadraticCurveTo(wx, wy - 36, wx + 135, wy - 12);
+      ctx.lineTo(wx + 135, wy + 12);
+      ctx.quadraticCurveTo(wx, wy + 34, wx - 110, wy + 22);
+      ctx.closePath();
+      ctx.fill();
+      // Lower jaw opening near missed ink
+      const jawOpen = ep.missedBadgeAlpha > 0.1 ? 0.28 : 0.06;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(wx - 45, wy + 16);
+      ctx.lineTo(wx - 102, wy + 18 + 26 * jawOpen);
+      ctx.stroke();
+      // Whale eye + specular
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(wx - 58, wy + 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(wx - 59, wy + 1, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      // Plankton sparkles around whale head (C24, visual only)
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.65)';
+      for (let i = 0; i < 8; i++) {
+        const px = wx - 116 + Math.sin(time * 5 + i) * 14;
+        const py = wy - 24 + i * 7;
+        ctx.fillRect(px, py, 2, 2);
+      }
+      if (hoveredFeature === 'humboldt_sperm_whale') {
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(wx - 120, wy - 42, 260, 84);
+      }
+      ctx.restore();
+    }
+
+    // Water-push ripple rings (C20, near-field only)
+    if (ep.waterPushAlpha > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 232, 255, ${(0.65 * ep.waterPushAlpha).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      for (let r = 0; r < 3; r++) {
+        ctx.beginPath();
+        ctx.arc(coords.heroX + 26, coords.heroY, 22 + r * 18 + (1 - ep.waterPushAlpha) * 20, -0.8, 0.8);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Ink cloud (C22)
+    if (ep.inkAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = ep.inkAlpha * 0.82;
+      ctx.fillStyle = '#090d16';
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc(
+          coords.inkX + Math.sin(i * 1.7) * 24,
+          coords.inkY + Math.cos(i * 2.1) * 16,
+          24 + (i % 3) * 10,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Tier A Hero Humboldt Squid (with 2x Inspect Zoom)
+  const heroGroupInspected = beginHeroInspect(ctx, rctx);
+  const heroOrgans = drawHumboldtSquidActor(
+    ctx,
+    rctx,
+    coords.heroX,
+    coords.heroY,
+    coords.L,
+    ep.heroPitchRad,
+    time,
+    ep.mantlePulse,
+    xrayAlpha,
+    {
+      isHero: true,
+      backlitGlow: ep.chapter === 0 ? 1 : 0,
+      flicker: ep.chapter === 1 ? 1 : 0,
+      flashRedWhite: ep.chapter === 2 ? 1 : 0,
+      oxygenLevel: ep.oxygenLevel,
+      stomachFill: ep.stomachFill,
+      strikeU: ep.chapter === 2 ? ep.strikeU : 0,
+      beakGape: ep.beakGape,
+      hovered: hoveredFeature === 'humboldt_squid' || hoveredFeature === 'humboldt_beak',
+    }
+  );
+  endHeroInspect(ctx, heroGroupInspected);
+
+  // Ch3 Rewind cyan flash & Slow-Mo vignette
+  if (ep.rewindFlash > 0.02) {
+    ctx.save();
+    ctx.fillStyle = `rgba(56, 232, 255, ${(0.18 * ep.rewindFlash).toFixed(2)})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+  if (ep.slowMoBlend > 0.02) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(56, 232, 255, ${(0.28 * ep.slowMoBlend).toFixed(2)})`;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.restore();
+  }
+
+  // Tier 3 Story-beat badges (top-centre band, y >= 136)
+  let tier3Text: string | null = null;
+  if (ep.chapter === 2) {
+    if (ep.ch3Beat === 'real_speed') tier3Text = 'REAL SPEED';
+    else if (ep.ch3Beat === 'rewind') tier3Text = '↺ REWIND';
+    else if (ep.ch3Beat === 'slow_mo') tier3Text = '↺ SLOW-MO REPLAY';
+  } else if (ep.chapter === 3) {
+    if (ep.waterPushAlpha > 0.2) tier3Text = 'Water push!';
+    else if (ep.escapeJetAlpha > 0.2) tier3Text = 'Ink + jet!';
+    else if (ep.missedBadgeAlpha > 0.2) tier3Text = 'Missed!';
+  }
+  if (tier3Text) {
+    ctx.save();
+    ctx.font = '800 12px "Outfit", sans-serif';
+    const tw = ctx.measureText(tier3Text).width + 26;
+    const bx = (w - tw) / 2;
+    const by = 140;
+    ctx.fillStyle = 'rgba(8, 22, 38, 0.86)';
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+    ctx.lineWidth = 1.4;
+    rctx.roundRect(ctx, bx, by, tw, 28, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.textAlign = 'center';
+    ctx.fillText(tier3Text, w / 2, by + 18);
+    ctx.restore();
+  }
+
+  // Tier 4 Squid Card (right edge)
+  drawHumboldtSquidCard(ctx, rctx, ep, w, h);
+
+  // Layer 5: 4 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
+  if (xrayAlpha > 0.04) {
+    const exclusions: HudRect[] = [...getEpisodeCanvasExclusions(ep, w, h), ...envLabelRects];
+    drawXrayOrganPills(
+      ctx,
+      rctx,
+      [
+        { organ: heroOrgans.heart, slot: { x: heroOrgans.heart.x + 28, y: heroOrgans.heart.y + 60 }, text: '3 hearts • copper blood', color: '#ff5c7c' },
+        { organ: heroOrgans.beak, slot: { x: heroOrgans.beak.x - 42, y: heroOrgans.beak.y + 58 }, text: 'Beak • hard tip, soft base', color: '#e2f4ff' },
+        { organ: heroOrgans.nerve, slot: { x: heroOrgans.nerve.x + 22, y: heroOrgans.nerve.y - 56 }, text: 'Giant nerve • jet trigger', color: '#facc15' },
+        { organ: heroOrgans.photophores, slot: { x: heroOrgans.photophores.x + 48, y: heroOrgans.photophores.y - 44 }, text: 'Light organs • glowing skin', color: '#fda4af' },
       ],
       w,
       h,

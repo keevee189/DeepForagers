@@ -1571,6 +1571,7 @@ export const EPISODE_INSPECT_HEROES: Readonly<Partial<Record<RareEpisodeId, read
   manta_ricochet: ['manta_cephalic_lobes', 'manta_pectoral_wings'],
   hammerhead_breath_hold: ['hammerhead_hero', 'hammerhead_cephalofoil', 'hammerhead_gills'],
   sailfish_invisible_sword: ['sailfish_sail', 'sailfish_bill'],
+  humboldt_squid_double_life: ['humboldt_squid', 'humboldt_beak'],
 };
 
 /**

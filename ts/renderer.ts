@@ -38,6 +38,7 @@ import {
   computeHammerheadActorScreenCoords,
   computeThresherScreenLayout,
   computeSailfishActorScreenCoords,
+  computeHumboldtActorScreenCoords,
   getEpisodeCanvasExclusions,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
@@ -78,6 +79,7 @@ import {
   drawElectricRayBatteryEpisode,
   drawHammerheadBreathHoldEpisode,
   drawSailfishInvisibleSwordEpisode,
+  drawHumboldtSquidEpisode,
   drawMantaRicochetEpisode,
   drawMantisShrimpStrikeEpisode,
   drawSwordfishBulletTimeEpisode,
@@ -881,6 +883,22 @@ function hitTestSceneUnzoomed(
     if (Math.hypot((cx - layout.heroX) / (L * 0.52), (cy - layout.heroY) / (L * 0.22)) <= 1) {
       return { kind: 'episode_feature', featureId: 'sailfish_pack' };
     }
+  } else if (state.episode?.kind === 'humboldt_squid_double_life') {
+    const ep = state.episode;
+    const layout = computeHumboldtActorScreenCoords(ep, viewportWidth, viewportHeight);
+    const L = layout.L;
+    if (Math.hypot(cx - layout.beakX, cy - layout.beakY) <= Math.max(24, L * 0.14)) {
+      return { kind: 'episode_feature', featureId: 'humboldt_beak' };
+    }
+    if (ep.chapter === 2 && ep.catchesCount === 0 && Math.hypot(cx - layout.lanternfishX, cy - layout.lanternfishY) <= 30) {
+      return { kind: 'episode_feature', featureId: 'humboldt_lanternfish' };
+    }
+    if (ep.chapter === 3 && ep.whaleApproach > 0.1 && Math.hypot((cx - layout.whaleX) / 130, (cy - layout.whaleY) / 42) <= 1) {
+      return { kind: 'episode_feature', featureId: 'humboldt_sperm_whale' };
+    }
+    if (Math.hypot((cx - layout.heroX) / (L * 0.56), (cy - layout.heroY) / (L * 0.24)) <= 1) {
+      return { kind: 'episode_feature', featureId: 'humboldt_squid' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -1480,6 +1498,27 @@ export class OceanRenderer {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
       drawSailfishInvisibleSwordEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        width,
+        height,
+        time,
+        this.xrayAlpha,
+        hoveredFeature
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 22);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated Gulf of California two-world stage for Episode 22 (Humboldt Squid)
+    if (state.episode?.kind === 'humboldt_squid_double_life') {
+      const hoveredFeature =
+        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+      drawHumboldtSquidEpisode(
         ctx,
         this.episodeRenderCtx,
         state.episode,

@@ -147,6 +147,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'electric_ray_battery',
   'hammerhead_breath_hold',
   'sailfish_invisible_sword',
+  'humboldt_squid_double_life',
 ]);
 
 /**
@@ -233,7 +234,9 @@ export function buildSystemInstruction(
                                         ? 'Scalloped Hammerhead — The Breath-Holding Shark'
                                         : snapshot.episodeKind === 'sailfish_invisible_sword'
                                           ? 'Sailfish — The Invisible Sword'
-                                          : 'Black Smokers & Yeti Crabs';
+                                          : snapshot.episodeKind === 'humboldt_squid_double_life'
+                                            ? 'Humboldt Squid — The Red Devil’s Double Life'
+                                            : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -735,7 +738,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'humboldt_squid') {
+    return [
+      'How does a Humboldt squid turn its energy use down in low oxygen?',
+      'Why does it have three hearts and blue copper blood?',
+      'How does a giant nerve fibre fire its escape jet?',
+    ];
+  }
+
+  if (snapshot.entityId === 'humboldt_beak') {
+    return [
+      'How can a beak be hard at the tip and soft at the base?',
+      'What is suckerin?',
+      'Could engineers copy the squid’s beak gradient?',
+    ];
+  }
+
+  if (snapshot.entityId === 'humboldt_lanternfish') {
+    return [
+      'Why do lanternfish rise toward the surface at sunset?',
+      'How do lanternfish make light along their bellies?',
+      'Why are lanternfish the Humboldt squid’s main food in the Gulf?',
+    ];
+  }
+
+  if (snapshot.entityId === 'humboldt_sperm_whale') {
+    return [
+      'Why doesn’t the low-oxygen layer stop a sperm whale?',
+      'Why can’t squid hear most sperm whale clicks?',
+      'Why doesn’t squid ink fool a sperm whale’s sonar?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'humboldt_squid_double_life') {
+      return [
+        'Why does it hide where there’s so little oxygen?',
+        'How do squid talk with light?',
+        'Who hunts the Humboldt squid?',
+      ];
+    }
     if (snapshot.episodeKind === 'sailfish_invisible_sword') {
       return [
         'Is the 110 km/h sailfish speed real?',

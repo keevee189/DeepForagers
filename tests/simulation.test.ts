@@ -56,6 +56,7 @@ import {
 } from '../ts/simEngine.js';
 import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
+  evaluateTentacleStrike,
   computeGannetPlungeKinematics,
   createGannetPlungeState,
   evaluateGannetImpact,
@@ -4047,7 +4048,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 228);
+    assert.equal(totalKeys, 240);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -4070,6 +4071,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       'electric_ray_battery',
       'hammerhead_breath_hold',
       'sailfish_invisible_sword',
+      'humboldt_squid_double_life',
     ];
 
     for (const epId of episodeIds) {
@@ -5267,7 +5269,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 6);
-    assert.equal(episodeEntries.length, 19);
+    assert.equal(episodeEntries.length, 20);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5513,7 +5515,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 25);
+    assert.equal(allPins.length, 26);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5523,8 +5525,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      10,
-      'World view should have 10 standalone markers (narwhal, leatherback, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
+      11,
+      'World view should have 11 standalone markers (narwhal, leatherback, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead, Santa Rosalía Humboldt Squid)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
@@ -7027,5 +7029,48 @@ describe('Episode 20: Sailfish — The Invisible Sword', () => {
     assert.ok(Math.abs(getViewportHeroScale(lbSpec, 390, lbSpec.baseScale, 2) - 2.3) < 1e-6);
     assert.ok(Math.abs(getViewportHeroScale(whaleSpec, 1280, whaleSpec.baseScale, 1) - whaleSpec.baseScale) < 1e-6);
     assert.ok(Math.abs(getViewportHeroScale(whaleSpec, 390, whaleSpec.baseScale, 1) - whaleSpec.baseScale) < 1e-6);
+  });
+});
+
+describe('Episode 22: Humboldt Squid — The Red Devil’s Double Life', () => {
+  it('registers catalog, Atlas pin, 12 spotlights, and 4 clickable fact cards', () => {
+    const meta = EPISODE_CATALOG.humboldt_squid_double_life;
+    assert.equal(meta.id, 'humboldt_squid_double_life');
+    assert.equal(meta.recommendedDiver, 'whale');
+    assert.deepEqual(meta.chapterBoundariesSec, [32, 58, 94]);
+    assert.equal(meta.location.lat, 27.3);
+    assert.equal(meta.location.lon, -112.2);
+    assert.equal(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.humboldt_squid_double_life.length, 12);
+    assert.ok(getEpisodeFeatureFact('humboldt_squid_double_life', 'humboldt_squid').desc.includes('250 metres'));
+    assert.ok(getEpisodeFeatureFact('humboldt_squid_double_life', 'humboldt_beak').desc.includes('suckerin'));
+    assert.ok(getEpisodeFeatureFact('humboldt_squid_double_life', 'humboldt_lanternfish').desc.includes('lanternfish'));
+    assert.ok(getEpisodeFeatureFact('humboldt_squid_double_life', 'humboldt_sperm_whale').desc.includes('clicking'));
+  });
+
+  it('maintains C0 continuity across chapter seams and valid tentacle strike evaluation', () => {
+    const s = createEpisodeTripState('humboldt_squid_double_life', 'whale', { viewportWidth: 1280 });
+    const rt = createSimRuntime(1);
+    let prev = s.episode!;
+    assert.equal(prev.kind, 'humboldt_squid_double_life');
+    let prevDepth = prev.depthM;
+    let prevPitch = prev.heroPitchRad;
+
+    for (let i = 0; i < 550; i++) {
+      stepSimulation(s, 0.25, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, rt);
+      const cur = s.episode!;
+      if (cur.kind !== 'humboldt_squid_double_life') break;
+      assert.ok(Math.abs(cur.depthM - prevDepth) < 25, `smooth depth at ${cur.elapsed.toFixed(1)}s`);
+      assert.ok(Math.abs(cur.heroPitchRad - prevPitch) < 0.45, `smooth pitch at ${cur.elapsed.toFixed(1)}s`);
+      prevDepth = cur.depthM;
+      prevPitch = cur.heroPitchRad;
+    }
+
+    const startStrike = evaluateTentacleStrike(0);
+    const midStrike = evaluateTentacleStrike(0.4);
+    const endStrike = evaluateTentacleStrike(0.8);
+    assert.equal(startStrike.preyCaught, false);
+    assert.equal(midStrike.tentacleExt, 1);
+    assert.equal(midStrike.preyCaught, true);
+    assert.ok(endStrike.beakGape > 0.2);
   });
 });

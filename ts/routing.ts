@@ -73,6 +73,7 @@ const VALID_EPISODES: Readonly<Record<RareEpisodeId, true>> = {
   electric_ray_battery: true,
   hammerhead_breath_hold: true,
   sailfish_invisible_sword: true,
+  humboldt_squid_double_life: true,
 };
 
 const VALID_ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, true>> = {

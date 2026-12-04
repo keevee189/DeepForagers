@@ -62,6 +62,7 @@ import {
   createElectricRayBatteryState,
   createHammerheadBreathHoldState,
   createSailfishInvisibleSwordState,
+  createHumboldtSquidState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -84,6 +85,7 @@ import {
   stepElectricRayBatteryEpisode,
   stepHammerheadBreathHoldEpisode,
   stepSailfishInvisibleSwordEpisode,
+  stepHumboldtSquidEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -278,6 +280,13 @@ export type SimSoundId =
   | 'sailfish_real_slash'
   | 'sailfish_slowmo_slash'
   | 'sailfish_hero_catch'
+  | 'humboldt_jet_pulse'
+  | 'humboldt_real_snap'
+  | 'humboldt_slowmo_grip'
+  | 'humboldt_whale_click'
+  | 'humboldt_ink_puff'
+  | 'humboldt_escape_jet'
+  | 'humboldt_whale_jaw_miss'
 ;
 
 export type SimEvent =
@@ -1155,6 +1164,23 @@ export function createEpisodeTripState(
         bpm: 48,
       });
       break;
+    case 'humboldt_squid_double_life':
+      seafloorDepth = null;
+      targetDepth = 300;
+      episode = createHumboldtSquidState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [20, 300];
+      cameraDepth = 300;
+      sonarLabel = 'Gulf of California • ~10°C';
+      hero = makeHero({
+        x: -360,
+        depth: 300,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.4,
+        lungVolume: 0.95,
+        oxygen: 100,
+        bpm: 44,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1751,6 +1777,19 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 96.5, featureKey: 'sailfish_active_attacker', badgeText: 'Lefties & Righties Take Turns', accent: '#fde047', radiusPx: 92 },
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 118.0, featureKey: 'sailfish_wounded_straggler', badgeText: '~1 in 4 Attacks Catch', xrayOffBadgeText: 'Stomach Fills • Press X', accent: '#4ade80', radiusPx: 78 },
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 124.0, featureKey: 'sailfish_myth_badge', badgeText: '110 km/h Myth • ~30 km/h', accent: '#fb923c', radiusPx: 92 },
+  // 22. Humboldt Squid — The Red Devil's Double Life (12, storyboard seconds 0..24..48..72..96)
+  { episode: 'humboldt_squid_double_life', chapter: 0, minElapsedSec: 1.5, featureKey: 'humboldt_hero_mantle', badgeText: 'Energy Turned Way Down', xrayOffBadgeText: '3 Hearts • Press X', accent: '#f87171', radiusPx: 88 },
+  { episode: 'humboldt_squid_double_life', chapter: 0, minElapsedSec: 9.5, featureKey: 'humboldt_neighbour_glow', badgeText: 'Backlit Skin Patterns', accent: '#fda4af', radiusPx: 84 },
+  { episode: 'humboldt_squid_double_life', chapter: 0, minElapsedSec: 17.5, featureKey: 'humboldt_o2_gradient', badgeText: '~300 m Low-O₂ Refuge', accent: '#818cf8', radiusPx: 92 },
+  { episode: 'humboldt_squid_double_life', chapter: 1, minElapsedSec: 25.5, featureKey: 'humboldt_jet_funnel', badgeText: 'Mantle Jet & Fin Steer', accent: '#38e8ff', radiusPx: 76 },
+  { episode: 'humboldt_squid_double_life', chapter: 1, minElapsedSec: 33.5, featureKey: 'humboldt_lanternfish_col', badgeText: 'Lanternfish Rising', accent: '#7dd3fc', radiusPx: 88 },
+  { episode: 'humboldt_squid_double_life', chapter: 1, minElapsedSec: 41.5, featureKey: 'humboldt_depth_climb', badgeText: 'Dusk Ascent to ~20 m', accent: '#f59e0b', radiusPx: 86 },
+  { episode: 'humboldt_squid_double_life', chapter: 2, minElapsedSec: 49.5, featureKey: 'humboldt_flash_signal', badgeText: 'Red-White-Red Flashing', accent: '#f87171', radiusPx: 84 },
+  { episode: 'humboldt_squid_double_life', chapter: 2, minElapsedSec: 57.5, featureKey: 'humboldt_tentacle_clubs', badgeText: 'Suckerin Tooth Rings', accent: '#fde047', radiusPx: 80 },
+  { episode: 'humboldt_squid_double_life', chapter: 2, minElapsedSec: 65.5, featureKey: 'humboldt_beak_handoff', badgeText: 'Hard Tip • Soft Base', xrayOffBadgeText: 'Beak Gradient • Press X', accent: '#fb7185', radiusPx: 74 },
+  { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 73.5, featureKey: 'humboldt_water_push', badgeText: 'Near-Field Water Push', accent: '#38e8ff', radiusPx: 84 },
+  { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 81.5, featureKey: 'humboldt_ink_cloud', badgeText: 'Ink Can’t Fool Sonar', accent: '#94a3b8', radiusPx: 86 },
+  { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 89.5, featureKey: 'humboldt_whale_jaw', badgeText: 'Giant-Nerve Jet • Missed!', xrayOffBadgeText: 'Giant Nerve • Press X', accent: '#facc15', radiusPx: 90 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2733,6 +2772,37 @@ function updateEpisode(
     if (res.gillSealFired) events.push({ kind: 'sound', sound: 'hammerhead_gill_seal' });
     if (res.electroLockFired) events.push({ kind: 'sound', sound: 'hammerhead_electro_lock' });
     if (res.ascentChillFired) events.push({ kind: 'sound', sound: 'hammerhead_ascent_chill' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (!wasCompleted && ep.completed) {
+      clearActiveSpotlight(s, runtime, events, false);
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'humboldt_squid_double_life') {
+    const wasCompleted = ep.completed;
+    const res = stepHumboldtSquidEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = ep.heroPitchRad;
+    w.swimFreq = 1.4;
+
+    if (res.realSnapFired) events.push({ kind: 'sound', sound: 'humboldt_real_snap' });
+    if (res.rewindFired) events.push({ kind: 'sound', sound: 'replay_rewind' });
+    if (res.slowMoGripFired) events.push({ kind: 'sound', sound: 'humboldt_slowmo_grip' });
+    if (res.inkPuffFired) events.push({ kind: 'sound', sound: 'humboldt_ink_puff' });
+    if (res.escapeJetFired) events.push({ kind: 'sound', sound: 'humboldt_escape_jet' });
+    if (res.whaleJawMissFired) events.push({ kind: 'sound', sound: 'humboldt_whale_jaw_miss' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5462,6 +5532,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return ep.kind === 'hammerhead_breath_hold' ? ep.depthM : 18;
     case 'sailfish_invisible_sword':
       return ep.kind === 'sailfish_invisible_sword' ? ep.depthM : 3;
+    case 'humboldt_squid_double_life':
+      return ep.kind === 'humboldt_squid_double_life' ? ep.depthM : 300;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

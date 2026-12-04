@@ -1438,7 +1438,8 @@ export class DeepForagersApp {
       effectiveMode === 'manta_ricochet' ||
       effectiveMode === 'electric_ray_battery' ||
       effectiveMode === 'hammerhead_breath_hold' ||
-      effectiveMode === 'sailfish_invisible_sword'
+      effectiveMode === 'sailfish_invisible_sword' ||
+      effectiveMode === 'humboldt_squid_double_life'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1755,7 +1756,8 @@ export class DeepForagersApp {
       episodeId === 'manta_ricochet' ||
       episodeId === 'electric_ray_battery' ||
       episodeId === 'hammerhead_breath_hold' ||
-      episodeId === 'sailfish_invisible_sword'
+      episodeId === 'sailfish_invisible_sword' ||
+      episodeId === 'humboldt_squid_double_life'
     ) {
       return [];
     } else {
@@ -2332,6 +2334,36 @@ export class DeepForagersApp {
           'At ~290 m on the ascent, falling oxygen forces the shark to open its gills in 11.5°C water—chilling its core by 2.8°C on the way UP before reaching the 26°C sunlit shallows to warm back up!'
         );
       }
+    } else if (ep.kind === 'humboldt_squid_double_life') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🦑',
+          'HUMBOLDT SQUID CH 1/4 • THE BREATHLESS BASEMENT',
+          '~300 m Low-Oxygen Refuge — Energy Turned Way Down!',
+          'Daytime off Santa Rosalía in the Gulf of California. At ~300 m, oxygen runs very low so few big hunting fish stay. The Humboldt squid turns its energy use down, while tiny light organs under its skin may backlight patterns for nearby squid in the dark.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🚀',
+          'HUMBOLDT SQUID CH 2/4 • THE RISE',
+          'Dusk Jet Ascent Alongside Rising Lanternfish!',
+          'At sunset, the squid jets upward in pulses—squeezing water out through its funnel while its fins steer—as glowing lanternfish rise toward the surface at the same time.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '⚡',
+          'HUMBOLDT SQUID CH 3/4 • FLASH & STRIKE',
+          'Red-White-Red Flashing & Slow-Mo Tentacle Snap!',
+          'Near the surface at night, it flashes red-white-red beside other squid—then shoots two long tentacles in a split second! Watch the rewind and slow-mo replay of its toothed suckerin rings and hard-to-soft beak.'
+        );
+      } else {
+        this.hud.setStory(
+          '🐋',
+          'HUMBOLDT SQUID CH 4/4 • DAWN DIVE — THE ESCAPE',
+          'Sperm Whale Ambush — Water Push, Ink & Giant-Nerve Jet!',
+          'At dawn it sinks back into the low-oxygen dark—sheltered from tuna, but not from an air-breathing sperm whale. A last-second push of water warns the squid; ink cannot fool sonar, so it fires one huge jet and turns sharply. Missed!'
+        );
+      }
     } else if (ep.kind === 'sailfish_invisible_sword') {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2666,6 +2698,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'humboldt_squid_double_life') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · O₂ ${ep.oxygenLabel}`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2751,7 +2789,9 @@ export class DeepForagersApp {
                                           ? 'hammerhead_hero'
                                           : s.episode.kind === 'sailfish_invisible_sword'
                                             ? 'sailfish_bill'
-                                            : 'black_smoker';
+                                            : s.episode.kind === 'humboldt_squid_double_life'
+                                              ? 'humboldt_squid'
+                                              : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3566,7 +3606,9 @@ export class DeepForagersApp {
                                         ? '18–800 m'
                                         : ep.kind === 'sailfish_invisible_sword'
                                           ? '0–5 m'
-                                          : `${ep.seafloorDepth.toLocaleString()} m`;
+                                          : ep.kind === 'humboldt_squid_double_life'
+                                            ? '0–~400 m'
+                                            : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3606,7 +3648,9 @@ export class DeepForagersApp {
                                           ? '+20.5°C Thermos • 290 m Chill'
                                           : ep.kind === 'sailfish_invisible_sword'
                                             ? 'Round sardinella (sardines)'
-                                            : '380°C • 241 atm';
+                                            : ep.kind === 'humboldt_squid_double_life'
+                                              ? '1 lanternfish'
+                                              : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();
