@@ -251,6 +251,11 @@ export const SOUND_CUES: Record<SimSoundId, SoundCue> = {
   sailfish_real_slash: { owner: ['sailfish_invisible_sword'], audioMethod: 'playSailfishRealSlash' },
   sailfish_slowmo_slash: { owner: ['sailfish_invisible_sword'], audioMethod: 'playSailfishSlowMoSlash' },
   sailfish_hero_catch: { owner: ['sailfish_invisible_sword'], audioMethod: 'playSailfishCatch' },
+  // Ep 21 Giant Pacific Octopus (water and movement only: octopuses make no calls)
+  octopus_siphon_whoosh: { owner: ['octopus_long_watch'], audioMethod: 'playOctopusSiphonWhoosh' },
+  octopus_crab_scuttle: { owner: ['octopus_long_watch'], audioMethod: 'playOctopusCrabScuttle' },
+  pebble_settle: { owner: ['octopus_long_watch'], audioMethod: 'playPebbleSettle' },
+  hatch_shimmer: { owner: ['octopus_long_watch'], audioMethod: 'playHatchShimmer' },
 };
 
 /** True when `who` may emit `sound` (it owns the cue, or the cue is shared). */
@@ -500,6 +505,17 @@ export const EPISODE_SOUNDSCAPE: EpisodeSoundscapeRegistry = {
       { id: 'bubble_stream', weight: 2 },
     ],
     incidentalMode: (ep) => replayMode(ep.ch3Beat, ['real_speed', 'rewind'], 'slow_mo'),
+  },
+  octopus_long_watch: {
+    habitat: ['temperate_reef', 'temperate_reef', 'temperate_reef', 'temperate_reef'],
+    openingCue: 'dive_entry',
+    chapterCues: stingers([[], ['pebble_settle'], [], ['hatch_shimmer']]),
+    incidental: [
+      { id: 'octopus_siphon_whoosh', weight: 3 },
+      { id: 'bubble_stream', weight: 2 },
+      { id: 'octopus_crab_scuttle', weight: 1, chapters: [0, 2] },
+      { id: 'school_swish', weight: 1, chapters: [0] },
+    ],
   },
 };
 

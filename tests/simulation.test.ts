@@ -84,6 +84,13 @@ import {
   sailfishHuntCardRect,
   sailfishTopViewLayout,
   sailfishTopViewRect,
+  computeOctopusActorScreenCoords,
+  evaluateOctopusState,
+  octopusBroodCardRect,
+  OCTOPUS_DURATION_SEC,
+  OCTOPUS_EGG_STRING_COUNT,
+  OCTOPUS_HUD_DEPTH_TEXT,
+  stepOctopusLongWatchEpisode,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
   getEpisodeTelemetry,
@@ -4046,7 +4053,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 228);
+    assert.equal(totalKeys, 240);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -5266,7 +5273,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 5);
-    assert.equal(episodeEntries.length, 19);
+    assert.equal(episodeEntries.length, 20);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5512,7 +5519,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 24);
+    assert.equal(allPins.length, 25);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5522,8 +5529,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      9,
-      'World view should have 9 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
+      10,
+      'World view should have 10 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead, Puget Sound Giant Pacific Octopus)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
@@ -7015,6 +7022,195 @@ describe('Episode 20: Sailfish — The Invisible Sword', () => {
       const sy = depthToScreenY(wp.depth, s.cameraDepth, s.pxPerMeter, vh);
       assert.ok(Math.abs(sx - layout.stragglerX) < 0.5, `spotlight x on the straggler at ${vw}x${vh} (Δ ${(sx - layout.stragglerX).toFixed(1)})`);
       assert.ok(Math.abs(sy - layout.stragglerY) < 0.5, `spotlight y on the straggler at ${vw}x${vh} (Δ ${(sy - layout.stragglerY).toFixed(1)})`);
+    }
+  });
+});
+
+describe('Episode 21: Giant Pacific Octopus — The Hunter Who Stopped Eating', () => {
+  const SEAMS = [33, 65, 103] as const;
+  const MORPHS = [
+    'webSpread',
+    'crabCaught',
+    'stomachFill',
+    'eggStrings',
+    'denSealed',
+    'broodProgress',
+    'fade',
+    'thiefApproach',
+    'embryoEyes',
+    'siphonJet',
+    'opticGlow',
+    'hatch',
+    'heartRate',
+  ] as const;
+
+  it('registers catalog metadata, a standalone Puget Sound pin, 4 hedged fact cards and 12 spotlights', () => {
+    const meta = EPISODE_CATALOG.octopus_long_watch;
+    assert.equal(meta.id, 'octopus_long_watch');
+    assert.deepEqual(meta.chapters, ['Master Forager', 'The Chandelier', 'The Long Watch', 'The Release']);
+    assert.deepEqual(meta.chapterBoundariesSec, [33, 65, 103]);
+    assert.equal(meta.depthLabel, 'Shallow rocky den');
+    assert.doesNotMatch(meta.depthLabel, /\d/, 'no invented den depth (C24)');
+    assert.equal(meta.location.name, 'Puget Sound, Washington');
+    assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), null, 'standalone Atlas pin (Q5)');
+    const glands = getEpisodeFeatureFact('octopus_long_watch', 'octopus_optic_glands').desc;
+    assert.ok(glands.includes('In a small Caribbean octopus'), 'C16 hedged to the studied species');
+    assert.doesNotMatch(glands, /her (optic )?gland/i, 'never "her gland" (C16)');
+    assert.ok(getEpisodeFeatureFact('octopus_long_watch', 'octopus_egg_strings').desc.includes('more than four years'), 'C20 wording');
+    assert.ok(getEpisodeFeatureFact('octopus_long_watch', 'octopus_mother').desc.includes('In an aquarium'), 'C5 aquarium only');
+    assert.ok(getEpisodeFeatureFact('octopus_long_watch', 'octopus_hatchlings').name.includes('Paralarvae'));
+    assert.equal(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.octopus_long_watch.length, 12);
+    const ep = createEpisodeTripState('octopus_long_watch', 'seal').episode!;
+    assert.equal(ep.duration, OCTOPUS_DURATION_SEC);
+  });
+
+  it('narrates exactly the approved DESIGN.md §10 script', () => {
+    assert.equal(NARRATION_CUES.octopus_long_watch_ch0.text, 'Night on a cold Puget Sound reef. One of the biggest octopuses on Earth is hunting. She throws her arm web over a crab, and she can drill right through a shell. She has babies only once.');
+    assert.equal(NARRATION_CUES.octopus_long_watch_ch1.text, 'She squeezes into a rocky den and lays tens of thousands of eggs, each the size of a grain of rice. She braids them into strings and hangs them from the ceiling. Then she stops hunting.');
+    assert.equal(NARRATION_CUES.octopus_long_watch_ch2.text, 'For five to ten months she never leaves, and never eats. She blows fresh water over her eggs and chases away hungry egg thieves. She grows thinner and paler. In octopuses, scientists found two tiny glands behind the eyes that switch on this last stage.');
+    assert.equal(NARRATION_CUES.octopus_long_watch_ch3.text, 'Tonight her babies hatch and swim up toward the light. Only a few will grow up, so a mother makes many. Soon her long watch ends. Far below, one deep-sea mother guarded her eggs for more than four years.');
+  });
+
+  it('keeps every morph value C0-continuous across all chapter seams, and the den identical at the Ch 2/3 seam', () => {
+    for (const seam of SEAMS) {
+      const a = evaluateOctopusState(seam - 0.02);
+      const b = evaluateOctopusState(seam + 0.02);
+      for (const key of MORPHS) {
+        const tol = key === 'eggStrings' ? 0.05 : 0.01;
+        assert.ok(Math.abs(a[key] - b[key]) < tol, `${key} C0 at seam ${seam} (${a[key]} vs ${b[key]})`);
+      }
+    }
+    for (const [vw, vh] of [[1280, 800], [390, 844]] as const) {
+      const a = computeOctopusActorScreenCoords({ ...evaluateOctopusState(64.98), scene: 'den' }, vw, vh);
+      const b = computeOctopusActorScreenCoords({ ...evaluateOctopusState(65.02), scene: 'den' }, vw, vh);
+      assert.ok(Math.abs(a.heroX - b.heroX) < 1e-9 && Math.abs(a.heroY - b.heroY) < 1e-9 && Math.abs(a.s - b.s) < 1e-9, `den hero C0 at ${vw}x${vh}`);
+    }
+  });
+
+  it('follows the story: crab caught, stomach fills then empties, chandelier, months pass, eyes, hatching', () => {
+    assert.ok(evaluateOctopusState(30).stomachFill > 0.95, 'full after the crab (Ch 1)');
+    assert.ok(evaluateOctopusState(64).stomachFill < 0.01, 'empty by the end of Ch 2 (C9)');
+    for (let t = 65; t <= OCTOPUS_DURATION_SEC; t += 0.5) assert.equal(evaluateOctopusState(t).stomachFill, 0, `no meals at ${t} s`);
+    assert.ok(Math.abs(evaluateOctopusState(64.9).eggStrings - OCTOPUS_EGG_STRING_COUNT) < 1e-6, 'all strings hung by the end of Ch 2');
+    assert.equal(evaluateOctopusState(65).broodProgress, 0);
+    assert.equal(evaluateOctopusState(102.5).broodProgress, 1, 'calendar ring full by the end of Ch 3');
+    assert.equal(evaluateOctopusState(85).embryoEyes, 0, 'eyes only late in the brood (C25)');
+    assert.ok(evaluateOctopusState(100).embryoEyes > 0.99);
+    assert.equal(evaluateOctopusState(103).hatch, 0);
+    assert.ok(evaluateOctopusState(OCTOPUS_DURATION_SEC).hatch > 0.99);
+    // C12: she only ever grows paler
+    let prev = -1;
+    for (let t = 0; t <= OCTOPUS_DURATION_SEC; t += 0.25) {
+      const f = evaluateOctopusState(t).fade;
+      assert.ok(f >= prev - 1e-12, `fade never reverses at ${t} s`);
+      prev = f;
+    }
+    // Tier 3 badges are transient (< 4 s each)
+    for (const key of ['pounceBadgeAlpha', 'huntingStopsBadgeAlpha', 'thiefBadgeAlpha', 'hatchBadgeAlpha'] as const) {
+      let on = 0;
+      for (let t = 0; t <= OCTOPUS_DURATION_SEC; t += 0.05) if (evaluateOctopusState(t)[key] > 0.03) on += 0.05;
+      assert.ok(on > 1 && on < 4, `${key} shows for ${on.toFixed(2)} s`);
+    }
+  });
+
+  it('fires the pounce and thief one-shots once and completes once', () => {
+    const ep = createEpisodeTripState('octopus_long_watch', 'seal').episode!;
+    assert.equal(ep.kind, 'octopus_long_watch');
+    let pounces = 0;
+    let thieves = 0;
+    let chapters = 0;
+    while (!ep.completed) {
+      const r = stepOctopusLongWatchEpisode(ep, 0.25);
+      if (r.pounceFired) pounces++;
+      if (r.thiefChasedFired) thieves++;
+      if (r.chapterChanged) chapters++;
+    }
+    assert.equal(pounces, 1);
+    assert.equal(thieves, 1);
+    assert.equal(chapters, 3);
+  });
+
+  it('shows "Shallow den" instead of metres on the Mission HUD (C24)', () => {
+    const ep = createEpisodeTripState('octopus_long_watch', 'seal').episode!;
+    const tel = getEpisodeTelemetry(ep);
+    assert.equal(tel.depthText, OCTOPUS_HUD_DEPTH_TEXT);
+    assert.equal(tel.depthText, 'Shallow den');
+    assert.equal(tel.pressureText, '—');
+    assert.equal(tel.tempText, '~10°C');
+    assert.equal(tel.showEnvStrip, true);
+    // Other episodes keep numeric telemetry
+    assert.equal(getEpisodeTelemetry(createEpisodeTripState('sailfish_invisible_sword', 'seal').episode!).depthText, undefined);
+  });
+
+  it('keeps the den, hero and Brood Card inside the live-HUD band at desktop, tablet and phone sizes', () => {
+    for (const [vw, vh] of [[1280, 800], [768, 1024], [390, 844]] as const) {
+      const card = octopusBroodCardRect(vw, vh);
+      assert.ok(card.x + card.w <= vw - 10 && card.y >= 104, `card on screen below the top chrome at ${vw}x${vh}`);
+      const bottomInset = vw > 768 ? 190 : 380;
+      assert.ok(card.y + card.h <= vh - bottomInset, `card above the Story card at ${vw}x${vh}`);
+      for (const t of [5, 40, 80, 120]) {
+        const k = evaluateOctopusState(t);
+        const lay = computeOctopusActorScreenCoords(k, vw, vh);
+        assert.ok(lay.heroX > 0 && lay.heroX < vw && lay.heroY > 104 && lay.heroY < vh - bottomInset, `hero in band at ${t} s ${vw}x${vh}`);
+        if (k.scene === 'den') {
+          assert.ok(lay.denCy - lay.denRy >= 104 && lay.denCy + lay.denRy <= vh - bottomInset, `den between chrome and Story card at ${vw}x${vh}`);
+          assert.ok(lay.denCx + lay.denRx <= card.x - 8, `den left of the Brood Card at ${vw}x${vh}`);
+        }
+      }
+    }
+  });
+
+  it('clamps every chapter\'s X-Ray pills clear of octopusBroodCardRect on desktop, tablet and phone', () => {
+    const texts = [
+      ['Stomach • filling', 'Beak • shell driller', 'Brain', '3 hearts • blue blood'],
+      ['Stomach • emptying', 'Optic glands', 'Siphon • fresh water'],
+      ['Stomach • empty', 'Optic glands', 'Arm nerves • cleaning'],
+      ['Optic glands', 'Stomach • empty'],
+    ];
+    const times = [20, 50, 90, 120];
+    for (const [vw, vh] of [[1280, 800], [768, 1024], [390, 844]] as const) {
+      const card = octopusBroodCardRect(vw, vh);
+      times.forEach((t, ch) => {
+        const lay = computeOctopusActorScreenCoords(evaluateOctopusState(t), vw, vh);
+        const organ = { x: lay.opticX, y: lay.opticY };
+        const pills = layoutXrayOrganPills(
+          texts[ch]!.map((text, i) => ({
+            organ,
+            slot: { x: organ.x + (i % 2 ? 110 : -110), y: organ.y - 40 + i * 30 },
+            bw: text.length * 6 + 12,
+            text,
+            color: '#fbbf24',
+          })),
+          vw,
+          vh,
+          { exclusions: [card] }
+        );
+        assert.equal(pills.length, texts[ch]!.length, `all pills placed in Ch ${ch + 1} at ${vw}x${vh}`);
+        for (const p of pills) {
+          assert.ok(p.text.length <= 32);
+          assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, card, HUD_PILL_PAD - 0.01), false, `"${p.text}" clears the Brood Card at ${vw}x${vh}`);
+        }
+      });
+    }
+  });
+
+  it('resolves all 12 spotlights to finite on-screen anchors in their own chapter', () => {
+    const cues: Record<string, number> = {
+      octopus_web_pounce: 11, octopus_shell_drill: 19.5, octopus_midden: 26,
+      octopus_den_squeeze: 35, octopus_egg_strings: 46, octopus_hunting_stops: 57,
+      octopus_siphon_jets: 68, octopus_egg_thief: 79, octopus_embryo_eyes: 92,
+      octopus_hatchling_rise: 107.5, octopus_moon_light: 116, octopus_last_watch: 124,
+    };
+    for (const key of EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.octopus_long_watch) {
+      const s = createEpisodeTripState('octopus_long_watch', 'seal', { viewportWidth: 1280 });
+      const ep = s.episode!;
+      assert.equal(ep.kind, 'octopus_long_watch');
+      stepOctopusLongWatchEpisode(ep, cues[key]!);
+      const pos = resolveEpisodeFeatureWorldPos(s, 'octopus_long_watch', key);
+      assert.equal(pos.visible, true, key);
+      assert.ok(Number.isFinite(pos.x) && Number.isFinite(pos.depth), key);
+      const sx = pos.x - s.cameraX;
+      assert.ok(sx > 0 && sx < ep.sceneWidthPx, `${key} on screen horizontally (${sx.toFixed(0)})`);
     }
   });
 });

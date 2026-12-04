@@ -1438,7 +1438,8 @@ export class DeepForagersApp {
       effectiveMode === 'manta_ricochet' ||
       effectiveMode === 'electric_ray_battery' ||
       effectiveMode === 'hammerhead_breath_hold' ||
-      effectiveMode === 'sailfish_invisible_sword'
+      effectiveMode === 'sailfish_invisible_sword' ||
+      effectiveMode === 'octopus_long_watch'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1755,7 +1756,8 @@ export class DeepForagersApp {
       episodeId === 'manta_ricochet' ||
       episodeId === 'electric_ray_battery' ||
       episodeId === 'hammerhead_breath_hold' ||
-      episodeId === 'sailfish_invisible_sword'
+      episodeId === 'sailfish_invisible_sword' ||
+      episodeId === 'octopus_long_watch'
     ) {
       return [];
     } else {
@@ -2362,6 +2364,37 @@ export class DeepForagersApp {
           'Sailfish mostly take turns, and many favor one side—lefties and righties (toggle X-Ray to see bill teeth worn on the hero’s left side!). Only ~1 in 4 attacks ends in a catch, but wounded sardines are slower, so scientists think teamwork helps everyone. And 110 km/h? Probably a fishing-reel myth—top speed is nearer 30 km/h.'
         );
       }
+    } else if (ep.kind === 'octopus_long_watch') {
+      // Story Dock text uses only DESIGN.md §4 claims marked Use / Hedge, with their approved wording.
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🐙',
+          'OCTOPUS CH 1/4 • MASTER FORAGER',
+          'Night Hunt on a Cold Puget Sound Reef',
+          'One of the biggest octopuses on Earth hunts crabs, clams and more, often at night. She throws her arm web over a crab like a parachute, and she can drill a tiny hole right through a shell. She lives only a few years, and has babies just once.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🥚',
+          'OCTOPUS CH 2/4 • THE CHANDELIER',
+          'Tens of Thousands of Rice-Grain Eggs',
+          'She squeezes into a rocky den and lays tens of thousands of eggs — fifty thousand or more, each about the size of a grain of rice. She braids them into strings of a few hundred and hangs them from the ceiling. Then she stops hunting.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '🌙',
+          'OCTOPUS CH 3/4 • THE LONG WATCH',
+          'Months Pass: She Never Leaves, Never Eats',
+          'For five to ten months she never leaves, and never eats. She blows fresh water over her eggs, strokes them clean, and chases away hungry egg thieves. She grows thinner and paler. In octopuses, scientists found two tiny glands behind the eyes that switch on this last stage (toggle X-Ray to see them).'
+        );
+      } else {
+        this.hud.setStory(
+          '✨',
+          'OCTOPUS CH 4/4 • THE RELEASE',
+          'Hatching Night: Babies Swim to the Light',
+          'Tonight her babies hatch and swim up toward the light, to drift in the plankton for months. Only a few will grow up, so a mother makes many. Soon her long watch ends. Far below, one deep-sea mother guarded her eggs for more than four years.'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2666,6 +2699,10 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'octopus_long_watch') {
+        // No depthMeters: the den depth is not sourced (C24), so the Story Log never prints metres.
+        return { timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}` };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -2751,14 +2788,20 @@ export class DeepForagersApp {
                                           ? 'hammerhead_hero'
                                           : s.episode.kind === 'sailfish_invisible_sword'
                                             ? 'sailfish_bill'
-                                            : 'black_smoker';
+                                            : s.episode.kind === 'octopus_long_watch'
+                                              ? 'octopus_mother'
+                                              : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
         emoji: epMeta.emoji,
         name: epMeta.title,
-        depthLabel: `${zone.name} • ${depthM} m`,
-        desc: `Right now we're watching ${epMeta.title} (${chTitle}) at ${depthM} m in the ${zone.name} with our ${spec.bioCard.name}. Ask any question about what's happening on screen!`,
+        depthLabel:
+          s.episode.kind === 'octopus_long_watch' ? `${epMeta.location.name} • ${epMeta.depthLabel}` : `${zone.name} • ${depthM} m`,
+        desc:
+          s.episode.kind === 'octopus_long_watch'
+            ? `Right now we're watching ${epMeta.title} (${chTitle}) in a ${epMeta.depthLabel.toLowerCase()} in ${epMeta.location.name}. Ask any question about what's happening on screen!`
+            : `Right now we're watching ${epMeta.title} (${chTitle}) at ${depthM} m in the ${zone.name} with our ${spec.bioCard.name}. Ask any question about what's happening on screen!`,
         interaction: epMeta.featureFact.interaction,
         portraitTarget: { kind: 'episode_feature', featureId },
       };
@@ -3527,7 +3570,9 @@ export class DeepForagersApp {
       this.dom.completeSummary.textContent =
         ep.kind === 'orca_wave_wash' && ep.outcome === 'capture'
           ? 'The coordinated Type B1 pod synced their bow wakes, fractured the ice floe across repeated passes, and closed a bubble pincer to share their Weddell seal catch.'
-          : meta.scienceHook;
+          : ep.kind === 'octopus_long_watch'
+            ? `${meta.scienceHook} Her whole body was built for one great gift.`
+            : meta.scienceHook;
       this.dom.sumLabel1.textContent = 'Depth';
       this.dom.sumLabel2.textContent = 'Key Phenomenon';
       this.dom.sumLabel3.textContent = 'Location';
@@ -3566,7 +3611,9 @@ export class DeepForagersApp {
                                         ? '18–800 m'
                                         : ep.kind === 'sailfish_invisible_sword'
                                           ? '0–5 m'
-                                          : `${ep.seafloorDepth.toLocaleString()} m`;
+                                          : ep.kind === 'octopus_long_watch'
+                                            ? 'Shallow rocky den'
+                                            : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3606,7 +3653,9 @@ export class DeepForagersApp {
                                           ? '+20.5°C Thermos • 290 m Chill'
                                           : ep.kind === 'sailfish_invisible_sword'
                                             ? 'Round sardinella (sardines)'
-                                            : '380°C • 241 atm';
+                                            : ep.kind === 'octopus_long_watch'
+                                              ? '1 crab — then nothing for months'
+                                              : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

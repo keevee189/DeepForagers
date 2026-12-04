@@ -1614,6 +1614,30 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Sailfish mostly take turns, and many have a favorite side. Only about 1 attack in 4 ends with a catch, but wounded sardines are slower, so scientists think teamwork helps everyone. And 110 kilometers per hour? Probably a fishing-reel myth. Scientists think sailfish top out nearer 30.',
     clipPath: 'audio/narration/sailfish_invisible_sword_ch3.wav',
   },
+  octopus_long_watch_ch0: {
+    id: 'octopus_long_watch_ch0',
+    priority: 'major',
+    text: 'Night on a cold Puget Sound reef. One of the biggest octopuses on Earth is hunting. She throws her arm web over a crab, and she can drill right through a shell. She has babies only once.',
+    clipPath: 'audio/narration/octopus_long_watch_ch0.wav',
+  },
+  octopus_long_watch_ch1: {
+    id: 'octopus_long_watch_ch1',
+    priority: 'major',
+    text: 'She squeezes into a rocky den and lays tens of thousands of eggs, each the size of a grain of rice. She braids them into strings and hangs them from the ceiling. Then she stops hunting.',
+    clipPath: 'audio/narration/octopus_long_watch_ch1.wav',
+  },
+  octopus_long_watch_ch2: {
+    id: 'octopus_long_watch_ch2',
+    priority: 'major',
+    text: 'For five to ten months she never leaves, and never eats. She blows fresh water over her eggs and chases away hungry egg thieves. She grows thinner and paler. In octopuses, scientists found two tiny glands behind the eyes that switch on this last stage.',
+    clipPath: 'audio/narration/octopus_long_watch_ch2.wav',
+  },
+  octopus_long_watch_ch3: {
+    id: 'octopus_long_watch_ch3',
+    priority: 'major',
+    text: 'Tonight her babies hatch and swim up toward the light. Only a few will grow up, so a mother makes many. Soon her long watch ends. Far below, one deep-sea mother guarded her eggs for more than four years.',
+    clipPath: 'audio/narration/octopus_long_watch_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

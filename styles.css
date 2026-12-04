@@ -1439,6 +1439,16 @@ html, body {
   color: var(--muted);
 }
 
+/* Episodes with no sourced depth (Ep 21 octopus den, C24) show a text label instead of metres. */
+.depth-number.is-text {
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+.depth-number.is-text + .depth-unit {
+  display: none;
+}
+
 .depth-sparkline-wrap {
   min-width: 58px;
   height: 100%;

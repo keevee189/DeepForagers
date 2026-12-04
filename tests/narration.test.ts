@@ -46,6 +46,7 @@ const STRICT_HEADROOM_SEC: Partial<Record<RareEpisodeId, number>> = {
   electric_ray_battery: 3.0,
   hammerhead_breath_hold: 3.0,
   sailfish_invisible_sword: 3.0,
+  octopus_long_watch: 3.0,
 };
 
 describe('Episode narration fits its chapter', () => {
@@ -142,6 +143,10 @@ describe('Episode narration fits its chapter', () => {
         prev = st;
       }
     }
+  });
+
+  it('Octopus (Episode 21) narration clips are all present', () => {
+    for (const r of rows.filter((row) => row.id === 'octopus_long_watch')) assert.ok(fs.existsSync(r.file), r.cue);
   });
 
   it('Swordfish narration clips are all present', () => {

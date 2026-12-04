@@ -11,7 +11,7 @@
 | 1a — Concept & Science | **Approved** | User, 2026-12-04 | "Concept approved" | Strip v1 saved as `storyboard.svg`; Q1–Q3 settled on the recommended options; Q4–Q5 carried to 1b |
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "Storyboard approved" | `preview.html` approved as built; Q4–Q5 carried to 1c. Commit: `episode-21-giant-pacific-octopus: 1b approved` |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved" | Q4/Q5 proposals accepted; Phase 1 closed. Commit: `episode-21-giant-pacific-octopus: 1c approved` |
-| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
+| Stage 2 — Implemented (Phase 2) | **In progress** | User, 2026-12-04 | "Implement episode-21-giant-pacific-octopus" (go-ahead confirmed in the Stage 2 session) | Commit / branch: `20261204-episode-21-giant-pacific-octopus` |
 | Archival | Pending | | | |
 
 - **Slug:** `episode-21-giant-pacific-octopus` · **Branch:** `20261204-episode-21-giant-pacific-octopus` (cut from `20261204`)
@@ -40,6 +40,7 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-04 | 1c (approved) | C20 narration says "more than four years" | "four and a half years" | 53 months = 4.4 years; exact and shorter |
 | 2026-12-04 | 1a (adversarial) | Applied reviewer verdicts: generic egg thieves (C11), siphon launch visual-only (C22), no exact HUD depth (C24), no percentages / hatchling size / neuron count on screen | Keep named crabs/sea stars, narrated siphon launch, `15–25 m` HUD depth | No species-specific sources; Low/Weakened claims stay off HUD per AGENTS.md |
 | 2026-12-04 | 1a (proposed) | High-speed replay **N/A**: no central act under ~0.5 s | Make the Ch 1 crab pounce a replay | The pounce is not ballistic; the episode's time scale is months, not milliseconds |
+| 2026-12-04 | Stage 2 (user) | Mission HUD uses a **text override** for this episode: depth slots read `Shallow den`, pressure reads `—`, temp `~10 °C`; the depth-ruler marker sits near the top with no number. Added as optional `depthText` / `pressureText` on `getEpisodeTelemetry()`; other episodes unchanged | Show a hedged number (`~20 m` / `3 atm`); pressure `Low` | The live HUD always printed numeric depth and derived pressure; C24 forbids invented metres. User chose "Text override (Recommended)" |
 
 ---
 
@@ -311,3 +312,46 @@ None: `rules/standards/` holds the same 7 files the template mirrors (checked 20
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
 
 _Pending (Stage 2)_
+
+## Resume Notes (WIP checkpoint, 2026-12-04)
+
+**State:** `npm run typecheck` **passes**. `npm run build` passes. The last `npm test` run gave 291/292; the one failure is in the new `Episode 21` describe block in `tests/simulation.test.ts`. Which assertion fails has not been diagnosed yet: that run was stopped for this checkpoint.
+
+**Done (by file):**
+- `ts/types.ts`: the `octopus_long_watch` id, `OctopusLongWatchState`, 4 feature ids, 12 spotlight keys and 4 narration cue ids.
+- `ts/episodes.ts`:
+  - the pure `evaluateOctopusState`, with seams at 33/65/103 s and 138 s in total;
+  - `computeOctopusActorScreenCoords`, `octopusBroodCardRect`, and the create/step functions;
+  - the catalog entry (Puget Sound pin), 4 hedged fact cards, and the resolver cases for all 12 spotlights;
+  - the telemetry `depthText: 'Shallow den'` / `pressureText: '—'` (C24 HUD override).
+- `ts/render/episodes.ts` and `ts/renderer.ts`: the full renderer (Tier A hero, invertebrate X-Ray, reef/den/release stages, Brood Card, pills), the hit-test, dispatch and mini-portrait.
+- Registries:
+  - `ts/simEngine.ts`: 12 spotlights; the Ch 2 badge now reads "She Stops Hunting".
+  - `ts/soundscape.ts` and `ts/audio.ts`: 4 owned synth cues.
+  - `ts/content.ts`, `ts/data.ts`, `ts/routing.ts`, `ts/chatContext.ts` and `ts/app.ts`.
+  - `ts/ui/controllers.ts` and `styles.css`: the text depth slot.
+- `audio/narration/octopus_long_watch_ch0..3.wav` are generated. Their lengths are 18.6, 18.8, 26.3 and 20.8 s. Against chapters of 33, 32, 38 and 35 s, that leaves about 14.4, 13.2, 11.7 and 14.2 s of headroom, all at or above 3.0 s.
+- Tests:
+  - `tests/hero-inspect-zoom.test.ts` and `tests/narration.test.ts` (3.0 s strict headroom, plus a clips-present test).
+  - `tests/simulation.test.ts`: count bumps, plus the new Episode 21 describe block.
+
+**Left (by file):**
+- `tests/simulation.test.ts`: diagnose and fix the one failing Ep 21 assertion. If it is a test-expectation error, fix the test. If it is a real evaluator or layout bug, fix `ts/episodes.ts`.
+- Run the full `npm run typecheck && npm run build && npm test` until green. Watch soundscape, standards-sync and chapter-spotlight.
+- Live browser check (`.claude/launch.json` preview):
+  - the deep link `octopus_long_watch`, Esc, Back/Forward, chapters 1–4 and X-Ray;
+  - 1280×800 and 390×844;
+  - zero console errors;
+  - the HUD reads "Shallow den".
+- `REQUIREMENTS.md`: add the Episode 21 catalog entry.
+- `plans/FUTURE_EPISODES/ideas.md`: mark it `[Implemented]`.
+- This file:
+  - tick §11 where verified;
+  - add three deviation notes:
+    - `sumSpotted` keeps `location.region` (the platform standard's "Location" label);
+    - the pounce and thief-chased beats reuse the `octopus_siphon_whoosh` cue;
+    - the Ch 2 spotlight badge changed to "She Stops Hunting", because sealing the den with stones is not in the claims table, so it stays visual only;
+  - fill in this Part D record, and set the Stage 2 sign-off row to Implemented.
+- Commit `episode-21-giant-pacific-octopus: stage 2 implemented`. Do not push, do not run the review skills, do not archive, and do not merge into the day branch.
+
+**Exact next step:** run `npm test 2>&1 | grep -A30 "not ok"` to read the failing Episode 21 assertion, and fix it.

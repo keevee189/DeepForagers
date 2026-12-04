@@ -2016,4 +2016,36 @@ export class OceanAudio {
     this._playSweepTone({ type: 'triangle', startFreq: 900, endFreq: 400, peakGain: 0.09, attackSec: 0.003, durationSec: 0.06 });
     this._playFilteredNoise({ duration: 0.3, filterType: 'lowpass', startFreq: 800, endFreq: 200, peakGain: 0.06, attackSec: 0.02 });
   }
+
+  // -------------------------------------------------------------------------
+  // Ep 21 Giant Pacific Octopus (water, movement and texture only: octopuses make no calls)
+  // -------------------------------------------------------------------------
+
+  /** Ep 21: a soft siphon jet pushing water (over the eggs, or a pounce). Slower and breathier than the cuttlefish jet. */
+  public playOctopusSiphonWhoosh(): void {
+    this._playFilteredNoise({ duration: 0.9, filterType: 'bandpass', startFreq: 520, endFreq: 260, q: 0.9, peakGain: 0.05, attackSec: 0.25, releaseSec: 0.6 });
+  }
+
+  /** Ep 21: a small crab or scavenger scuttling over rock (quick, dry, quiet ticks). */
+  public playOctopusCrabScuttle(): void {
+    for (let i = 0; i < 4; i++) {
+      const f = 2600 + Math.random() * 900;
+      this._playSweepTone({ type: 'triangle', startFreq: f, endFreq: f * 0.8, peakGain: 0.035, attackSec: 0.002, durationSec: 0.02, offsetSec: i * (0.05 + Math.random() * 0.05) });
+    }
+  }
+
+  /** Ep 21 Ch 2 stinger: stones settling as she closes the den entrance. */
+  public playPebbleSettle(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 210, endFreq: 140, peakGain: 0.07, attackSec: 0.004, durationSec: 0.12 });
+    this._playSweepTone({ type: 'sine', startFreq: 260, endFreq: 170, peakGain: 0.05, attackSec: 0.004, durationSec: 0.1, offsetSec: 0.16 });
+    this._playFilteredNoise({ duration: 0.4, filterType: 'lowpass', startFreq: 900, endFreq: 300, peakGain: 0.03, attackSec: 0.01 });
+  }
+
+  /** Ep 21 Ch 4 stinger: a soft, high, airy shimmer for hatching night (a texture, not a call). */
+  public playHatchShimmer(): void {
+    for (let i = 0; i < 5; i++) {
+      const f = 1800 + i * 260;
+      this._playSweepTone({ type: 'sine', startFreq: f, endFreq: f * 1.06, peakGain: 0.025, attackSec: 0.15, durationSec: 0.9, offsetSec: i * 0.18 });
+    }
+  }
 }

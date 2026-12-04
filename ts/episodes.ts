@@ -44,6 +44,8 @@ import type {
   RareEpisodeId,
   SailfishCh3Beat,
   SailfishInvisibleSwordState,
+  OctopusLongWatchState,
+  OctopusScene,
   SimulationState,
   ThresherWhipState,
   WaveWashOutcome,
@@ -717,11 +719,72 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
       interaction:
         'Click the Dorsal Sail, Serrated Bill, Hunting Pack, or Sardine Ball—or toggle X-Ray (X) to inspect the one-side-worn bill micro-teeth, sail erector muscles, and filling stomach!',
     },
+  },  octopus_long_watch: {
+    id: 'octopus_long_watch',
+    title: 'Giant Pacific Octopus — The Hunter Who Stopped Eating',
+    shortTitle: 'Octopus Mother',
+    emoji: '🐙',
+    depthLabel: 'Shallow rocky den',
+    durationLabel: '~138 s',
+    accentColor: '#e9805f',
+    recommendedDiver: 'seal',
+    location: {
+      name: 'Puget Sound, Washington',
+      region: 'Salish Sea, Northeast Pacific',
+      lat: 47.6,
+      lon: -122.5,
+      targetZoom: 3.2,
+      whyHere:
+        'Divers in Puget Sound find giant Pacific octopus mothers guarding eggs in rocky dens, and have filmed the babies hatching.',
+    },
+    chapters: ['Master Forager', 'The Chandelier', 'The Long Watch', 'The Release'],
+    chapterBoundariesSec: [33, 65, 103],
+    scienceHook:
+      'One of the biggest octopuses on Earth is a clever hunter that can drill right through a shell. But she has babies just once: she hangs tens of thousands of eggs in a rocky den, then never leaves and never eats, blowing fresh water over them for five to ten months until they hatch.',
+    featureFact: {
+      emoji: '🐙',
+      name: 'Giant Pacific Octopus (Enteroctopus dofleini)',
+      depthLabel: 'Puget Sound, Washington • Shallow rocky den • ~10°C',
+      desc: 'One of the biggest octopuses on Earth, usually about as heavy as a big dog. It hunts crabs, clams and more, often at night, and lives only a few years. A mother has babies just once, and guards her eggs until they hatch.',
+      interaction:
+        'Click the Octopus Mother, her Optic Glands, the Egg Strings, or the Hatchlings—or toggle X-Ray (X) to watch her stomach empty while tiny eyes appear inside the eggs!',
+    },
   },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
 export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
+  octopus_mother: {
+    emoji: '🐙',
+    name: 'Giant Pacific Octopus Mother',
+    depthLabel: 'Salish Sea rocky reef • ~10°C',
+    desc: 'One of the biggest octopuses on Earth, usually about as heavy as a big dog. She lives only a few years and has babies just once. She hunts crabs, clams and more, often at night, and can drill a tiny hole right through a shell. In an aquarium, one even caught a small shark!',
+    interaction:
+      'Pause with X-Ray (X) on and hover her to zoom in 2×: see her three hearts, her blue blood, and her stomach emptying as the months pass.',
+  },
+  octopus_optic_glands: {
+    emoji: '🟡',
+    name: 'Optic Glands — The Last-Stage Switch',
+    depthLabel: 'Two tiny glands behind the eyes',
+    desc: 'In a small Caribbean octopus, scientists removed two tiny glands behind the eyes (the optic glands). The mothers stopped brooding, ate again and lived longer. In octopuses, these glands also change how the body makes cholesterol-based hormones after breeding. These studies were done on other octopus species.',
+    interaction:
+      'Toggle X-Ray (X): the two golden dots between her eyes glow steady at first, then pulse slowly during the long watch.',
+  },
+  octopus_egg_strings: {
+    emoji: '🥚',
+    name: 'The Chandelier: Egg Strings',
+    depthLabel: 'Den ceiling • Tens of thousands of eggs',
+    desc: 'She lays tens of thousands of eggs — fifty thousand or more. Each egg is about the size of a grain of rice, and she braids them into strings of a few hundred that hang from the ceiling. Late in the brood, tiny eyes appear inside the eggs. Far below, one deep-sea mother guarded her eggs for more than four years, the longest brooding known. At the Octopus Garden, 3,200 m deep off California, thousands of pearl octopus mothers brood near warm seeps, cutting the wait to about 1.8 years.',
+    interaction:
+      'Watch the strings appear one by one in Chapter 2, then look for tiny dark eyes inside the eggs late in Chapter 3 (stronger in X-Ray).',
+  },
+  octopus_hatchlings: {
+    emoji: '✨',
+    name: 'Paralarvae — Tiny Drifting Babies',
+    depthLabel: 'Rising toward the moonlit surface',
+    desc: 'Tiny babies swim up toward the light and drift away in the plankton for months. Only a few will grow up — so a mother makes many.',
+    interaction: 'Follow the glowing spiral of hatchlings as it rises from the den to the surface in Chapter 4.',
+  },
   orca_wave_pod: {
     emoji: '🐋',
     name: 'Type B1 Antarctic Pack-Ice Orca Pod',
@@ -2796,7 +2859,8 @@ export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
     ep.kind === 'manta_ricochet' ||
     ep.kind === 'electric_ray_battery' ||
     ep.kind === 'hammerhead_breath_hold' ||
-    ep.kind === 'sailfish_invisible_sword'
+    ep.kind === 'sailfish_invisible_sword' ||
+    ep.kind === 'octopus_long_watch'
   ) {
     return null;
   }
@@ -5957,6 +6021,20 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'sailfish_active_attacker',
     'sailfish_wounded_straggler',
     'sailfish_myth_badge',
+  ],
+  octopus_long_watch: [
+    'octopus_web_pounce',
+    'octopus_shell_drill',
+    'octopus_midden',
+    'octopus_den_squeeze',
+    'octopus_egg_strings',
+    'octopus_hunting_stops',
+    'octopus_siphon_jets',
+    'octopus_egg_thief',
+    'octopus_embryo_eyes',
+    'octopus_hatchling_rise',
+    'octopus_moon_light',
+    'octopus_last_watch',
   ],
 };
 
@@ -9324,6 +9402,7 @@ export function getEpisodeCanvasExclusions(
   w: number,
   h: number
 ): { x: number; y: number; w: number; h: number }[] {
+  if (ep?.kind === 'octopus_long_watch') return [octopusBroodCardRect(w, h)];
   if (!ep || ep.kind !== 'sailfish_invisible_sword') return [];
   const rects: { x: number; y: number; w: number; h: number }[] = [];
   if (sailfishHuntCardAlpha(ep.topViewAlpha, w, h) > 0.05) rects.push(sailfishHuntCardRect(w, h));
@@ -9527,6 +9606,421 @@ export function stepSailfishInvisibleSwordEpisode(
     slowMoSlashFired,
     heroCatchFired,
   };
+}
+
+// ============================================================================
+// Episode 21: Giant Pacific Octopus — "The Hunter Who Stopped Eating"
+// ============================================================================
+
+export const OCTOPUS_DURATION_SEC = 138;
+
+export interface OctopusStateEval {
+  chapter: 0 | 1 | 2 | 3;
+  scene: OctopusScene;
+  webSpread: number;
+  crabCaught: number;
+  stomachFill: number;
+  eggStrings: number;
+  denSealed: number;
+  broodProgress: number;
+  fade: number;
+  thiefApproach: number;
+  embryoEyes: number;
+  siphonJet: number;
+  opticGlow: number;
+  hatch: number;
+  heartRate: number;
+  pounceBadgeAlpha: number;
+  huntingStopsBadgeAlpha: number;
+  thiefBadgeAlpha: number;
+  hatchBadgeAlpha: number;
+  phaseLabel: string;
+}
+
+/** Number of egg strings in the finished chandelier (back + front layers, DESIGN.md §11.6). */
+export const OCTOPUS_EGG_STRING_COUNT = 14;
+
+/** Story time (s) of the Ch 1 web pounce (crab captured, Tier 3 badge, SFX). */
+export const OCTOPUS_POUNCE_SEC = 11.5;
+/** Story time (s) at which the Ch 3 egg thief is pushed away (Tier 3 badge, SFX). */
+export const OCTOPUS_THIEF_CHASED_SEC = 82.5;
+
+/** Short Tier 3 badge envelope: fades in over 0.4 s, holds, fades out by `start + len` (len < 4 s). */
+function ocBadge(t: number, start: number, len: number): number {
+  return sfSmooth(start, start + 0.4, t) * (1 - sfSmooth(start + len - 0.5, start + len, t));
+}
+
+/**
+ * Deterministic, C0-continuous storyboard evaluator for Episode 21 (Giant Pacific Octopus).
+ * Chapter boundaries: [33, 65, 103], end 138 s (1:1 with DESIGN.md §10). Ch 1 → 2 (reef → den) and
+ * Ch 3 → 4 (den → night water column) are scene cuts; every morph value below is continuous across all
+ * seams, and the den geometry is identical at the Ch 2/3 seam.
+ */
+export function evaluateOctopusState(storyT: number): OctopusStateEval {
+  const t = sfClamp(storyT, 0, OCTOPUS_DURATION_SEC);
+  const chapter: 0 | 1 | 2 | 3 = t < 33 ? 0 : t < 65 ? 1 : t < 103 ? 2 : 3;
+  const scene: OctopusScene = t < 33 ? 'reef' : t < 103 ? 'den' : 'release';
+
+  // Ch 1: the web billows over the crab (C3 visual), then relaxes back to a walking pose before the cut.
+  const webSpread =
+    sfSmooth(8, OCTOPUS_POUNCE_SEC, t) * (1 - 0.75 * sfSmooth(17, 24, t)) * (1 - sfSmooth(29, 32.5, t));
+  const crabCaught = sfSmooth(10.5, 15, t);
+  // Stomach (C9): fills after the crab, drains through Ch 2 while she lays, empty from Ch 3 on.
+  const stomachFill = sfSmooth(14, 26, t) * (1 - sfSmooth(38, 62, t));
+  // Ch 2 chandelier (C7): strings appear one by one, then she closes the entrance with stones.
+  const eggStrings = OCTOPUS_EGG_STRING_COUNT * sfSmooth(34, 52, t);
+  const denSealed = sfSmooth(52, 60, t);
+  // Ch 3 calendar ring (Q4: no month numbers) runs across the whole chapter and stays full after.
+  const broodProgress = sfClamp((t - 65) / 37, 0, 1);
+  // C12: thinner and paler over the brood; continuous across Ch 3 → 4.
+  const fade = 0.08 * sfSmooth(33, 65, t) + 0.77 * broodProgress + 0.07 * sfSmooth(103, 120, t);
+  // C11: one unnamed scavenger creeps in and is pushed away.
+  const thiefApproach = sfSmooth(73, 80, t) * (1 - sfSmooth(OCTOPUS_THIEF_CHASED_SEC, 88, t));
+  // C25: tiny eyes appear late in the brood and stay until the eggs hatch.
+  const hatch = sfClamp((t - 103.5) / 30, 0, 1);
+  const embryoEyes = sfSmooth(86, 92, t) * (1 - sfSmooth(104, 112, t));
+  // C10 siphon jets over the eggs from Ch 2; in Ch 4 only a soft puff in the first seconds (C22 visual only).
+  const siphonJet = sfSmooth(38, 44, t) * (1 - sfSmooth(105, 108, t));
+  // C16 (hedged): optic glands steady in Ch 1–2, slow pulse from Ch 3.
+  const opticGlow = sfSmooth(64, 68, t);
+  // Visual-only heart slowdown from Ch 1 to Ch 3 (no number shown).
+  const heartRate = 1 - 0.45 * sfSmooth(33, 100, t);
+
+  const pounceBadgeAlpha = ocBadge(t, OCTOPUS_POUNCE_SEC - 0.3, 3.4);
+  const huntingStopsBadgeAlpha = ocBadge(t, 56, 3.5);
+  const thiefBadgeAlpha = ocBadge(t, OCTOPUS_THIEF_CHASED_SEC, 3.5);
+  const hatchBadgeAlpha = ocBadge(t, 104, 3.5);
+
+  const phaseLabel =
+    chapter === 0
+      ? t < 8
+        ? 'Night Hunt • Reef'
+        : t < 18
+          ? 'Web Pounce • Crab'
+          : 'Shell Drill • Midden'
+      : chapter === 1
+        ? eggStrings < OCTOPUS_EGG_STRING_COUNT - 0.5
+          ? 'Laying Egg Strings'
+          : 'Hunting Stops'
+        : chapter === 2
+          ? 'Months Pass • No Meals'
+          : 'Hatching Night';
+
+  return {
+    chapter,
+    scene,
+    webSpread,
+    crabCaught,
+    stomachFill,
+    eggStrings,
+    denSealed,
+    broodProgress,
+    fade,
+    thiefApproach,
+    embryoEyes,
+    siphonJet,
+    opticGlow,
+    hatch,
+    heartRate,
+    pounceBadgeAlpha,
+    huntingStopsBadgeAlpha,
+    thiefBadgeAlpha,
+    hatchBadgeAlpha,
+    phaseLabel,
+  };
+}
+
+export interface OctopusRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Pure Tier 4 Brood Card rect for Episode 21, shared by rendering, `layoutXrayOrganPills` exclusions and
+ * spotlight badges (no full-height `rightMargin` strip; canvas-callouts-spec.md §2 rule 2).
+ */
+export function octopusBroodCardRect(w: number, _h: number): OctopusRect {
+  const mob = w < 700;
+  const cw = mob ? 104 : 136;
+  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 150 };
+}
+
+/** Fallback HUD insets (canvas-callouts-spec.md §2) used by the pure layout so sim, hit tests and renderer agree. */
+function octopusStageInsets(w: number): { top: number; bottom: number } {
+  return { top: 104, bottom: w > 768 ? 190 : 380 };
+}
+
+export interface OctopusActorScreenCoords {
+  /** Hero size unit (px): the mantle is ~1.1·s tall, arms reach ~2.3·s. */
+  s: number;
+  heroX: number;
+  heroY: number;
+  /** Mantle tilt (rad) for the current pose. */
+  tilt: number;
+  mantleX: number;
+  mantleY: number;
+  opticX: number;
+  opticY: number;
+  siphonX: number;
+  siphonY: number;
+  /** Ch 1 reef: crab and shell midden; seabed line. */
+  crabX: number;
+  crabY: number;
+  middenX: number;
+  middenY: number;
+  floorY: number;
+  /** Ch 2–3 den cutaway (ellipse) and the egg chandelier anchor. */
+  denCx: number;
+  denCy: number;
+  denRx: number;
+  denRy: number;
+  eggsX: number;
+  eggsY: number;
+  /** Longest (front) egg string anchor for the Tier 2 callout. */
+  frontStringX: number;
+  frontStringY: number;
+  /** Ch 3 egg thief. */
+  thiefX: number;
+  thiefY: number;
+  /** Ch 4 night water column: surface line, den mouth, hatchling spiral centre, moon shaft. */
+  surfaceY: number;
+  denMouthX: number;
+  denMouthY: number;
+  spiralX: number;
+  spiralY: number;
+  moonX: number;
+  moonY: number;
+}
+
+/** Ch 1 hunt pose tilt and the brooding pose tilt (radians, before the `state.time` sway). */
+export const OCTOPUS_HUNT_TILT = -0.35;
+export const OCTOPUS_BROOD_TILT = -0.12;
+
+/**
+ * Pure screen-space layout for Episode 21 (shared by the renderer, hit tests, spotlights and tests).
+ * The den fits between the top chrome and the Story card and stays left of the Brood Card.
+ */
+export function computeOctopusActorScreenCoords(
+  ep: Pick<OctopusLongWatchState, 'scene' | 'crabCaught' | 'thiefApproach' | 'hatch'>,
+  w: number,
+  h: number
+): OctopusActorScreenCoords {
+  const W = Math.max(320, w);
+  const H = Math.max(320, h);
+  const mob = W < 700;
+  const ins = octopusStageInsets(W);
+  const card = octopusBroodCardRect(W, H);
+  const bandTop = ins.top;
+  const bandBot = H - ins.bottom;
+  const baseS = Math.max(34, Math.min(W * (mob ? 0.13 : 0.11), H * 0.13, 150));
+
+  // Den cutaway geometry (Ch 2–3; Ch 4 reuses the den floor line)
+  const left = 12;
+  const right = card.x - 12;
+  const rxWanted = Math.min(W * 0.34, 420);
+  let denRx = rxWanted;
+  let denCx = W * 0.5;
+  if (right - left < 2 * rxWanted) {
+    denRx = (right - left) / 2;
+    denCx = (left + right) / 2;
+  } else {
+    denCx = Math.max(left + rxWanted, Math.min(right - rxWanted, denCx));
+  }
+  const denRy = Math.max(60, Math.min((bandBot - bandTop) / 2 - 10, denRx * (mob ? 1.15 : 0.72)));
+  const denCy = (bandTop + bandBot) / 2;
+
+  let s = baseS;
+  let heroX: number;
+  let heroY: number;
+  let tilt: number;
+  if (ep.scene === 'reef') {
+    heroX = W * (mob ? 0.46 : 0.42);
+    heroY = mob ? Math.min(H * 0.4, bandBot - s * 2.4) : Math.min(H * 0.44, bandBot - s * 2.35);
+    tilt = OCTOPUS_HUNT_TILT;
+  } else if (ep.scene === 'den') {
+    s = Math.min(baseS * 1.05, denRy * 0.62);
+    heroX = denCx;
+    heroY = denCy + denRy * 0.55;
+    tilt = OCTOPUS_BROOD_TILT;
+  } else {
+    s = baseS * 0.7;
+    heroX = W * (mob ? 0.42 : 0.5);
+    heroY = bandBot - 14 - s * 0.55;
+    tilt = OCTOPUS_BROOD_TILT;
+  }
+
+  const local = (u: number, v: number) => {
+    const c = Math.cos(tilt);
+    const sn = Math.sin(tilt);
+    return { x: heroX + (u * c - v * sn) * s, y: heroY + (u * sn + v * c) * s };
+  };
+  const mantle = local(0, -0.72);
+  const optic = local(0.09, -0.24);
+  const siphon = local(0.32, -0.27);
+
+  // Ch 1 reef: crab starts beside her and is pulled under the web (C3); seabed sits just above the Story card.
+  const floorY = bandBot - 4;
+  const crabX = heroX + s * (0.4 + 0.9 * (1 - ep.crabCaught));
+  const crabY = heroY + s * 1.05 + s * 0.15 * (1 - ep.crabCaught);
+  const middenX = Math.min(card.x - 30, heroX + s * (mob ? 1.6 : 2.4));
+  const middenY = floorY - 8;
+
+  // Ch 2–3: chandelier anchor under the den ceiling; front string = middle of the front layer.
+  const eggsX = denCx;
+  const eggsY = denCy - denRy * 0.55;
+  const frontStringX = denCx - denRx * 0.62 + 7 * ((denRx * 1.24) / 13);
+  const ceil = denCy - denRy * Math.sqrt(Math.max(0, 1 - ((frontStringX - denCx) / denRx) ** 2));
+  const frontStringY = ceil + 8 + denRy * 0.18;
+  const thiefK = ep.thiefApproach;
+  const thiefX = denCx - denRx * (1.05 - 0.5 * thiefK);
+  const thiefY = denCy + denRy * 0.75;
+
+  // Ch 4: night water column above the den
+  const surfaceY = Math.max(70, H * 0.14);
+  const denMouthX = heroX;
+  const denMouthY = heroY - s * 0.6;
+  const spiralX = heroX;
+  const spiralY = denMouthY + (surfaceY + 30 - denMouthY) * (0.35 + 0.25 * ep.hatch);
+  const moonX = W * 0.8;
+  const moonY = surfaceY + (bandBot - surfaceY) * 0.3;
+
+  return {
+    s,
+    heroX,
+    heroY,
+    tilt,
+    mantleX: mantle.x,
+    mantleY: mantle.y,
+    opticX: optic.x,
+    opticY: optic.y,
+    siphonX: siphon.x,
+    siphonY: siphon.y,
+    crabX,
+    crabY,
+    middenX,
+    middenY,
+    floorY,
+    denCx,
+    denCy,
+    denRx,
+    denRy,
+    eggsX,
+    eggsY,
+    frontStringX,
+    frontStringY,
+    thiefX,
+    thiefY,
+    surfaceY,
+    denMouthX,
+    denMouthY,
+    spiralX,
+    spiralY,
+    moonX,
+    moonY,
+  };
+}
+
+export function createOctopusLongWatchState(
+  anchorX: number,
+  sceneWidthPx = 1280,
+  sceneHeightPx = 800
+): OctopusLongWatchState {
+  const k = evaluateOctopusState(0);
+  return {
+    kind: 'octopus_long_watch',
+    elapsed: 0,
+    duration: storyClockDuration('octopus_long_watch', OCTOPUS_DURATION_SEC),
+    chapter: 0,
+    completed: false,
+    anchorX,
+    lastChapterAnnounced: -1,
+    sceneWidthPx: Math.max(320, sceneWidthPx),
+    sceneHeightPx: Math.max(320, sceneHeightPx),
+    depthM: OCTOPUS_CAMERA_DEPTH_M,
+    pressureAtm: 1 + OCTOPUS_CAMERA_DEPTH_M / 10,
+    localTempC: 10,
+    scene: k.scene,
+    webSpread: k.webSpread,
+    crabCaught: k.crabCaught,
+    stomachFill: k.stomachFill,
+    eggStrings: k.eggStrings,
+    denSealed: k.denSealed,
+    broodProgress: k.broodProgress,
+    fade: k.fade,
+    thiefApproach: k.thiefApproach,
+    embryoEyes: k.embryoEyes,
+    siphonJet: k.siphonJet,
+    opticGlow: k.opticGlow,
+    hatch: k.hatch,
+    heartRate: k.heartRate,
+    heartPhase: 0,
+    pounceBadgeAlpha: k.pounceBadgeAlpha,
+    huntingStopsBadgeAlpha: k.huntingStopsBadgeAlpha,
+    thiefBadgeAlpha: k.thiefBadgeAlpha,
+    hatchBadgeAlpha: k.hatchBadgeAlpha,
+    pounceTriggered: false,
+    thiefTriggered: false,
+    phaseLabel: k.phaseLabel,
+  };
+}
+
+/**
+ * Internal camera depth (m) for the sim only (placing the stage, zone colour). Never printed: the HUD
+ * shows `Shallow den` instead (C24 Weakened: no sourced den depth; DESIGN.md Decision Log 2026-12-04).
+ */
+export const OCTOPUS_CAMERA_DEPTH_M = 12;
+
+/** Mission HUD depth text for Episode 21 (C24; DESIGN.md §9). */
+export const OCTOPUS_HUD_DEPTH_TEXT = 'Shallow den';
+
+export interface OctopusStepResult {
+  chapterChanged: boolean;
+  pounceFired: boolean;
+  thiefChasedFired: boolean;
+}
+
+export function stepOctopusLongWatchEpisode(ep: OctopusLongWatchState, dt: number): OctopusStepResult {
+  const prevChapter = ep.chapter;
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + Math.max(0, dt));
+  const storyT = getEpisodeStoryTime(ep);
+  const k = evaluateOctopusState(storyT);
+
+  ep.chapter = k.chapter;
+  ep.scene = k.scene;
+  ep.webSpread = k.webSpread;
+  ep.crabCaught = k.crabCaught;
+  ep.stomachFill = k.stomachFill;
+  ep.eggStrings = k.eggStrings;
+  ep.denSealed = k.denSealed;
+  ep.broodProgress = k.broodProgress;
+  ep.fade = k.fade;
+  ep.thiefApproach = k.thiefApproach;
+  ep.embryoEyes = k.embryoEyes;
+  ep.siphonJet = k.siphonJet;
+  ep.opticGlow = k.opticGlow;
+  ep.hatch = k.hatch;
+  ep.heartRate = k.heartRate;
+  ep.pounceBadgeAlpha = k.pounceBadgeAlpha;
+  ep.huntingStopsBadgeAlpha = k.huntingStopsBadgeAlpha;
+  ep.thiefBadgeAlpha = k.thiefBadgeAlpha;
+  ep.hatchBadgeAlpha = k.hatchBadgeAlpha;
+  ep.phaseLabel = k.phaseLabel;
+  ep.heartPhase += Math.max(0, dt) * 0.9 * k.heartRate * Math.PI * 2;
+  ep.completed = ep.elapsed >= ep.duration;
+
+  let pounceFired = false;
+  if (!ep.pounceTriggered && storyT >= OCTOPUS_POUNCE_SEC) {
+    ep.pounceTriggered = true;
+    pounceFired = true;
+  }
+  let thiefChasedFired = false;
+  if (!ep.thiefTriggered && storyT >= OCTOPUS_THIEF_CHASED_SEC) {
+    ep.thiefTriggered = true;
+    thiefChasedFired = true;
+  }
+  return { chapterChanged: ep.chapter !== prevChapter, pounceFired, thiefChasedFired };
 }
 
 /**
@@ -10247,6 +10741,43 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'octopus_long_watch') {
+    const w = Math.max(320, ep.sceneWidthPx);
+    const h = Math.max(320, ep.sceneHeightPx);
+    const ppm = Math.max(1, state.pxPerMeter);
+    const layout = computeOctopusActorScreenCoords(ep, w, h);
+    // Screen-space stage: invert the renderer's exact world->screen mapping (see the sailfish resolver).
+    const screenToWorld = (sx: number, sy: number) => ({
+      x: state.cameraX + sx,
+      depth: state.cameraDepth + (sy - h * 0.44) / ppm,
+      visible: true,
+    });
+    switch (featureKey) {
+      case 'octopus_web_pounce':
+        return screenToWorld(layout.crabX, layout.crabY);
+      case 'octopus_shell_drill':
+        return screenToWorld(layout.heroX, layout.heroY);
+      case 'octopus_midden':
+        return screenToWorld(layout.middenX, layout.middenY);
+      case 'octopus_den_squeeze':
+      case 'octopus_last_watch':
+        return screenToWorld(layout.mantleX, layout.mantleY);
+      case 'octopus_egg_strings':
+      case 'octopus_embryo_eyes':
+        return screenToWorld(layout.frontStringX, layout.frontStringY);
+      case 'octopus_hunting_stops':
+        return screenToWorld(layout.denCx - layout.denRx * 0.82, layout.denCy + layout.denRy * 0.35);
+      case 'octopus_siphon_jets':
+        return screenToWorld(layout.siphonX, layout.siphonY);
+      case 'octopus_egg_thief':
+        return screenToWorld(layout.thiefX, layout.thiefY);
+      case 'octopus_hatchling_rise':
+        return screenToWorld(layout.spiralX, layout.spiralY);
+      case 'octopus_moon_light':
+        return screenToWorld(layout.moonX, layout.moonY);
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -10255,6 +10786,13 @@ export interface EpisodeTelemetrySnapshot {
   pressureAtm: number;
   tempText: string;
   showEnvStrip: boolean;
+  /**
+   * Optional text shown instead of the numeric depth (`N m`) wherever the HUD prints depth, for episodes
+   * whose depth is not sourced (Ep 21: `Shallow den`, C24). `depthM` then only places the ruler marker.
+   */
+  depthText?: string;
+  /** Optional text shown instead of `N atm` when pressure would be derived from an unsourced depth. */
+  pressureText?: string;
 }
 
 /**
@@ -10321,6 +10859,9 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'sailfish_invisible_sword':
       depthM = Math.max(0, Math.round(ep.depthM * 10) / 10);
       break;
+    case 'octopus_long_watch':
+      depthM = Math.max(0, Math.round(ep.depthM));
+      break;
   }
 
   const pressureAtm =
@@ -10341,6 +10882,18 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
           ep.kind === 'hammerhead_breath_hold'
         ? Math.max(1, Math.round(ep.pressureAtm))
       : Math.max(1, Math.round(1 + depthM / 10));
+
+  if (ep.kind === 'octopus_long_watch') {
+    // C24: no sourced den depth, so the HUD shows text, never metres or a derived pressure.
+    return {
+      depthM,
+      pressureAtm: Math.max(1, Math.round(ep.pressureAtm)),
+      tempText: '~10°C',
+      showEnvStrip: true,
+      depthText: OCTOPUS_HUD_DEPTH_TEXT,
+      pressureText: '—',
+    };
+  }
 
   const tempText =
     ep.localTempC >= 100
