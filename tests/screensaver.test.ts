@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 
 import {
   SCREENSAVER_CLIPS,
+  SCREENSAVER_DIVER_CLIPS,
   createScreensaverBag,
+  type ScreensaverClipId,
 } from '../ts/screensaver.js';
 import { EPISODE_CATALOG } from '../ts/episodes.js';
+import { DIVER_ORDER } from '../ts/divers.js';
 import {
   createEpisodeTripState,
   createSimRuntime,
@@ -14,7 +17,7 @@ import {
 } from '../ts/simEngine.js';
 import { parseAppRoute } from '../ts/routing.js';
 import { parseUserSettings } from '../ts/chatContext.js';
-import type { RareEpisodeId } from '../ts/types.js';
+import type { DiverSpecies, RareEpisodeId } from '../ts/types.js';
 
 const REPLAY_EPISODES = new Set<RareEpisodeId>([
   'thresher_whip',
@@ -60,8 +63,23 @@ test('SCREENSAVER_CLIPS covers every RareEpisodeId with valid non-completing win
   }
 });
 
-test('createScreensaverBag shuffles all episodes, avoids repeat at boundary, and is deterministic', () => {
-  const allIds = Object.keys(SCREENSAVER_CLIPS) as RareEpisodeId[];
+test('SCREENSAVER_DIVER_CLIPS covers all 6 Hero Foragers with valid durations', () => {
+  const diverIds = [...DIVER_ORDER];
+  const clipIds = Object.keys(SCREENSAVER_DIVER_CLIPS) as DiverSpecies[];
+  assert.equal(clipIds.length, diverIds.length);
+  for (const id of diverIds) {
+    const clip = SCREENSAVER_DIVER_CLIPS[id];
+    assert.ok(clip, `Missing diver clip for ${id}`);
+    assert.equal(clip.diver, id);
+    assert.ok(clip.durationSec >= 7 && clip.durationSec <= 9);
+  }
+});
+
+test('createScreensaverBag shuffles all 27 clips (episodes + divers), avoids repeat at boundary, and is deterministic', () => {
+  const allIds: ScreensaverClipId[] = [
+    ...(Object.keys(SCREENSAVER_CLIPS) as RareEpisodeId[]),
+    ...(Object.keys(SCREENSAVER_DIVER_CLIPS) as DiverSpecies[]),
+  ];
   const bagA = createScreensaverBag(makeSeededRng(42), null);
   const bagB = createScreensaverBag(makeSeededRng(42), null);
   assert.deepEqual(bagA, bagB);

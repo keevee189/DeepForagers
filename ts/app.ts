@@ -68,12 +68,16 @@ import {
 } from './routing.js';
 import {
   SCREENSAVER_CLIPS,
+  SCREENSAVER_DIVER_CLIPS,
   SCREENSAVER_IDLE_TIMEOUT_MS,
   SCREENSAVER_PILL_VISIBLE_MS,
   createScreensaverBag,
+  isScreensaverDiver,
+  type ScreensaverClipId,
 } from './screensaver.js';
 import {
   addPopup,
+  createDiveTripState,
   createEpisodeTripState,
   createSimRuntime,
   emitSparkles,
@@ -191,9 +195,9 @@ export class DeepForagersApp {
   private lastMainStory: { icon: string; phase: string; title: string; text: string } | null = null;
   private screensaverActive = false;
   private screensaverOwnsFullscreen = false;
-  private screensaverBag: RareEpisodeId[] = [];
-  private screensaverCurrentEpisode: RareEpisodeId | null = null;
-  private screensaverLastBagEpisode: RareEpisodeId | null = null;
+  private screensaverBag: ScreensaverClipId[] = [];
+  private screensaverCurrentClip: ScreensaverClipId | null = null;
+  private screensaverLastBagClip: ScreensaverClipId | null = null;
   private screensaverClipElapsedSec = 0;
   private screensaverClipDurationSec = 8;
   private screensaverFadePhase: 'none' | 'out' | 'in' = 'none';
@@ -4091,14 +4095,12 @@ export class DeepForagersApp {
 
   private _loadNextScreensaverClip(): void {
     if (this.screensaverBag.length === 0) {
-      this.screensaverBag = createScreensaverBag(Math.random, this.screensaverLastBagEpisode);
+      this.screensaverBag = createScreensaverBag(Math.random, this.screensaverLastBagClip);
     }
-    const epId = this.screensaverBag.shift()!;
-    this.screensaverLastBagEpisode = epId;
-    this.screensaverCurrentEpisode = epId;
-    const spec = SCREENSAVER_CLIPS[epId];
+    const clipId = this.screensaverBag.shift()!;
+    this.screensaverLastBagClip = clipId;
+    this.screensaverCurrentClip = clipId;
     this.screensaverClipElapsedSec = 0;
-    this.screensaverClipDurationSec = spec.durationSec;
     this.screensaverFadePhase = 'none';
     this.screensaverFadeSec = 0;
 
@@ -4106,18 +4108,52 @@ export class DeepForagersApp {
     this.state.heroInspectZoom = 1;
     this.state.heroInspectPivot = null;
 
-    const anchorX = Math.max(260, this.renderer.width * 0.56);
-    const creatures = this._spawnEpisodeWildlife(epId, anchorX);
-    seekEpisodeToSec(
-      this.state,
-      epId,
-      spec.startSec,
-      { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter, rng: Math.random },
-      this.simRuntime,
-      { xray: spec.xray, creatures }
-    );
+    if (isScreensaverDiver(clipId)) {
+      const spec = SCREENSAVER_DIVER_CLIPS[clipId];
+      this.screensaverClipDurationSec = spec.durationSec;
+      const fresh = createDiveTripState(clipId, spec.mode, {
+        viewportWidth: this.renderer.width,
+        pxPerMeter: this.pxPerMeter,
+        xrayMode: spec.xray,
+      });
+      Object.assign(this.state, fresh);
+      const s = this.state;
+      const maxWildlifeDepth = s.isSleepDive
+        ? Math.max(s.sleepDepth + 80, 400)
+        : Math.max(s.targetDepth, ...s.foragingStops.map((st) => st.depth));
+      const anyBenthicStop = s.foragingStops.find((st) => st.preyData.habitat === 'benthic');
+      const wildlifeSeafloor =
+        s.seafloorDepth ?? (anyBenthicStop ? anyBenthicStop.depth + 14 : null);
+      const creatures = this._spawnWildlife(maxWildlifeDepth, wildlifeSeafloor);
+      seekDiverToStep(
+        s,
+        spec.stepIndex,
+        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter, rng: Math.random },
+        this.simRuntime,
+        { creatures }
+      );
+      s.popups = [];
+      s.activeSpotlight = null;
+      this.simRuntime.pendingSpotlight = null;
+      this.dom.screensaverPillTitle.textContent = `Now playing: ${getDiverSpec(clipId).shortLabel}`;
+      this.dom.btnScreensaverOpen.textContent = 'Open Dive';
+    } else {
+      const spec = SCREENSAVER_CLIPS[clipId];
+      this.screensaverClipDurationSec = spec.durationSec;
+      const anchorX = Math.max(260, this.renderer.width * 0.56);
+      const creatures = this._spawnEpisodeWildlife(clipId, anchorX);
+      seekEpisodeToSec(
+        this.state,
+        clipId,
+        spec.startSec,
+        { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter, rng: Math.random },
+        this.simRuntime,
+        { xray: spec.xray, creatures }
+      );
+      this.dom.screensaverPillTitle.textContent = `Now playing: ${EPISODE_CATALOG[clipId].shortTitle}`;
+      this.dom.btnScreensaverOpen.textContent = 'Open Episode';
+    }
 
-    this.dom.screensaverPillTitle.textContent = `Now playing: ${EPISODE_CATALOG[epId].shortTitle}`;
     this._measureScreensaverPillRect();
     this.renderer.setHudLayout({
       topInset: 12,
@@ -4198,8 +4234,8 @@ export class DeepForagersApp {
   }
 
   private _openActiveScreensaverEpisode(): void {
-    const epId = this.screensaverCurrentEpisode;
-    if (!epId) {
+    const clipId = this.screensaverCurrentClip;
+    if (!clipId) {
       this._exitScreensaverViaHistory();
       return;
     }
@@ -4208,15 +4244,32 @@ export class DeepForagersApp {
     this.audio.init();
     this.audio.setBedMuted(false);
     this.started = true;
-    const epUrl = serializeAppRoute({
-      kind: 'episode',
-      episode: epId,
-      guideTab: null,
-      xray: null,
-      chapter: null,
-    });
-    window.history.replaceState(null, '', epUrl);
-    this._startEpisodeTrip(epId, false);
+    if (isScreensaverDiver(clipId)) {
+      const mode = SCREENSAVER_DIVER_CLIPS[clipId].mode;
+      const diverUrl = serializeAppRoute({
+        kind: 'diver',
+        diver: clipId,
+        mode,
+        guideTab: null,
+        xray: null,
+        chapter: null,
+      });
+      window.history.replaceState(null, '', diverUrl);
+      this.selectedDiver = clipId;
+      this.selectedMode = mode;
+      this._applyDiverUI(clipId);
+      this.startNewTrip(mode);
+    } else {
+      const epUrl = serializeAppRoute({
+        kind: 'episode',
+        episode: clipId,
+        guideTab: null,
+        xray: null,
+        chapter: null,
+      });
+      window.history.replaceState(null, '', epUrl);
+      this._startEpisodeTrip(clipId, false);
+    }
   }
 
 }

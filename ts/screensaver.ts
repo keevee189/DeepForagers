@@ -1,8 +1,10 @@
-import type { RareEpisodeId } from './types.js';
+import type { DiverSpecies, RareEpisodeId } from './types.js';
 
 export const SCREENSAVER_IDLE_TIMEOUT_MS = 60_000;
 export const SCREENSAVER_PILL_VISIBLE_MS = 3_000;
 export const SCREENSAVER_CROSSFADE_SEC = 0.6;
+
+export type ScreensaverClipId = RareEpisodeId | DiverSpecies;
 
 /** Curated highlight clip window for one Rare Ocean Episode in Ocean Reel screensaver mode. */
 export interface ScreensaverClipSpec {
@@ -14,6 +16,16 @@ export interface ScreensaverClipSpec {
   /** Whether Radiographic X-Ray is auto-enabled for this anatomy-star clip. */
   readonly xray: boolean;
   /** Short internal highlight tag (debug / tests only; never shown on canvas). */
+  readonly label: string;
+}
+
+/** Curated highlight clip spec for one Hero Forager dive in Ocean Reel screensaver mode. */
+export interface ScreensaverDiverClipSpec {
+  readonly diver: DiverSpecies;
+  readonly mode: 'typical' | 'deep';
+  readonly stepIndex: 0 | 1 | 2 | 3;
+  readonly durationSec: number;
+  readonly xray: boolean;
   readonly label: string;
 }
 
@@ -171,15 +183,74 @@ export const SCREENSAVER_CLIPS: Readonly<Record<RareEpisodeId, ScreensaverClipSp
   },
 };
 
+/** Curated highlight registry for all 5 Hero Foragers. */
+export const SCREENSAVER_DIVER_CLIPS: Readonly<Record<DiverSpecies, ScreensaverDiverClipSpec>> = {
+  whale: {
+    diver: 'whale',
+    mode: 'deep',
+    stepIndex: 2,
+    durationSec: 8,
+    xray: false,
+    label: 'Sperm Whale — abyssal giant-squid hunt',
+  },
+  seal: {
+    diver: 'seal',
+    mode: 'deep',
+    stepIndex: 2,
+    durationSec: 8,
+    xray: true,
+    label: 'Elephant Seal — deep-dive spleen & bradycardia X-Ray',
+  },
+  weddell: {
+    diver: 'weddell',
+    mode: 'typical',
+    stepIndex: 2,
+    durationSec: 8,
+    xray: false,
+    label: 'Weddell Seal — under-ice foraging',
+  },
+  narwhal: {
+    diver: 'narwhal',
+    mode: 'typical',
+    stepIndex: 2,
+    durationSec: 8,
+    xray: false,
+    label: 'Arctic Narwhal — pack-ice tusk & sonar hunt',
+  },
+  penguin: {
+    diver: 'penguin',
+    mode: 'typical',
+    stepIndex: 2,
+    durationSec: 8,
+    xray: false,
+    label: 'Emperor Penguin — micro-bubble speed chase',
+  },
+  leatherback: {
+    diver: 'leatherback',
+    mode: 'deep',
+    stepIndex: 2,
+    durationSec: 8,
+    xray: false,
+    label: 'Leatherback Sea Turtle — twilight-zone jellyfish hunt',
+  },
+};
+
+export function isScreensaverDiver(id: ScreensaverClipId): id is DiverSpecies {
+  return Object.prototype.hasOwnProperty.call(SCREENSAVER_DIVER_CLIPS, id);
+}
+
 /**
- * Pure Fisher–Yates shuffle-bag of all `SCREENSAVER_CLIPS` keys.
+ * Pure Fisher–Yates shuffle-bag of all 27 screensaver clips (21 Rare Ocean Episodes + 6 Hero Foragers).
  * Guarantees the first entry is never `avoidFirst` so consecutive bags never back-to-back repeat.
  */
 export function createScreensaverBag(
   rng: () => number,
-  avoidFirst: RareEpisodeId | null
-): RareEpisodeId[] {
-  const keys = Object.keys(SCREENSAVER_CLIPS) as RareEpisodeId[];
+  avoidFirst: ScreensaverClipId | null
+): ScreensaverClipId[] {
+  const keys: ScreensaverClipId[] = [
+    ...(Object.keys(SCREENSAVER_CLIPS) as RareEpisodeId[]),
+    ...(Object.keys(SCREENSAVER_DIVER_CLIPS) as DiverSpecies[]),
+  ];
   for (let i = keys.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     const tmp = keys[i]!;
