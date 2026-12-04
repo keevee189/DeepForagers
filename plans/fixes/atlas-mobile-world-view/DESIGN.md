@@ -8,6 +8,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-04 | User (with a phone screenshot of the World Ocean View): *"can you add an issue for future for me. It should be of "fix" type. we need to redo the mobile map view. I have a feeling we should build groupings based on both how proximal the pins are to each other and viewport width :)"* |
+| Idea refined | Exploring | 2026-12-04 | User: *"we can go on continent by continent basis grouping on mobile if we want an easy cop out"* · *"Or ocean by ocean"* → compared with the real pin locations; continents chosen as the leading option (D, §2). User: *"Add it"* |
 | Implemented | Pending | | Commit (`fix(atlas-mobile-world-view): implemented`): |
 | Archived | Pending | | |
 
@@ -53,7 +54,37 @@ The phone disc overlaps, in px between centres:
 **Candidate approaches (to compare in Stage 1):**
 - **A. Grouping by on-screen distance (fully on the fly).** Greedily merge markers whose name-tag boxes overlap at the current map size, then name each group from its members' regions. It adapts to any width, but titles and deep links get hard to keep stable.
 - **B. A fixed tree of groups, chosen by width** *(leaning)*. Hand-name groups at two or three levels, for example "Pacific Coast" → "Eastern Pacific" (adding Hammerhead, Iguana), or "Indo-Pacific reefs" (Cuttlefish, Mantis Shrimp, Manta, Thresher). At each width, use the finest level whose markers don't collide. Names stay curated, existing `?atlas=` ids keep working, and the layout can be tested at fixed widths.
+- **D. Continents as the phone's top level, today's clusters as the second level** *(leading; see "Continents vs. oceans" below)*. On narrow maps the world view shows one group per continent. Zooming into a continent shows its pins, or today's sub-clusters (Pacific Coast, Gulf & Florida) where it is still crowded. This is B with continents as the coarsest level.
 - **C. Phone fallback.** Below about 480 px, open the "All" list by default, or use smaller discs with names only on hover or tap. This is the cheapest, but the map loses its value on phones.
+
+**Continents vs. oceans** (user's two candidates, checked against all 27 pin locations on 2026-12-04):
+- **Ocean by ocean doesn't work on this map.**
+  - The Atlas uses Equal Earth centred on 0° longitude, so the two biggest groups are cut in two by the map's left and right edges.
+  - The **Pacific** (8 stories) has Hawaii and the American coast on the far left and the Philippines and the Great Barrier Reef on the far right. One "Pacific" orb has no sensible place, and zooming into it means showing the whole map width, which is the crowded world view again.
+  - The **Southern Ocean** (10 stories) has the same flaw: the Antarctic Peninsula (60° W) and the Ross Sea (166° E) sit at opposite ends. That is why it is already two clusters.
+  - Ocean borders are also unclear where the pins sit, so labels would have to settle debatable calls:
+    - Spencer Gulf: Indian Ocean (IHO) or Southern Ocean (Australian usage)?
+    - The Mediterranean counts as part of the Atlantic.
+    - Baffin Bay is borderline Arctic.
+- **Continent by continent works:** each group is a compact area that can be zoomed into, which is what clears the phone. The draft grouping:
+
+  | Phone group | Stories |
+  | :--- | :--- |
+  | North America (Pacific Coast, Gulf & Florida, Nova Scotia, Nunavut narwhal, + Hawaii) | 10 |
+  | Antarctic Peninsula & Scotia Sea | 7 |
+  | Ross Sea | 3 |
+  | Asia (Maldives, Philippines) | 2 |
+  | Australia (Spencer Gulf, Lizard Island) | 2 |
+  | South America (Galápagos) | 1 |
+  | Europe (Sicily) | 1 |
+  | Africa (Wild Coast) | 1 |
+
+  - That is 8 markers against a phone capacity of about 5–7. A 330 × 290 map is about 96,000 px², roughly 70 % of which is the map shape. One marker with its name tag needs about 7,000 px², and real pins bunch together.
+  - To get under the cap, show the single-story regions as plain pins, or merge "Europe & Africa".
+- **Watch-outs:**
+  - Hawaii is on no continent, so the label must say so (for example "North America & Hawaii").
+  - North America (10 stories) needs the existing sub-clusters as a second level when zoomed in.
+  - Name each group by its coasts or seas ("Coasts of Australia"), so the app still reads as an ocean atlas, and check every name against its members (Track B).
 
 **Likely files:**
 - `ts/atlasMap.ts`: the classifier and layout, and possibly a group tree;
@@ -83,7 +114,7 @@ The phone disc overlaps, in px between centres:
 | `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
 
 ## 5. Open Questions
-1. **Approach:** A (on the fly), B (fixed tree chosen by width) or C (phone list fallback), or B with C as the very-narrow fallback?
+1. **Approach:** D (continents on top, today's clusters below) is leading. Still open: the width at which the phone level takes over; and whether single-story regions show as plain pins or regions merge ("Europe & Africa") to stay within about 5–7 markers.
 2. **What collides:** must name tags clear each other too, or only discs, with names shown on tap?
 3. **Group ids:** should new width-only groups be deep-linkable, or only the four existing regions?
 4. **Smallest width supported:** is a 320 px wide phone in scope?
