@@ -11,7 +11,7 @@
 | Idea refined | Exploring | 2026-12-04 | User: *"we can go on continent by continent basis grouping on mobile if we want an easy cop out"* · *"Or ocean by ocean"* → compared with the real pin locations; continents chosen as the leading option (D, §2). User: *"Add it"* |
 | Open questions settled | Approved | 2026-12-04 | User: *"fix spec approved"* |
 | Implemented | Done | 2026-12-04 | Commit (`fix(atlas-mobile-world-view): implemented`): `7e3b71f` (+ post-review fixes) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-04 | User: *"verified, archive it"* |
 
 - **Track:** `Both`. Track A because macro-region deep links (`?atlas=<id>`), Back/Forward, `← World View` / step-up navigation, and `Esc` must keep working. Track B because this is a visual layout and marker-sizing change.
 - **Governing standards (if Track B):** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (every episode keeps a real-world Atlas geo-pin).
