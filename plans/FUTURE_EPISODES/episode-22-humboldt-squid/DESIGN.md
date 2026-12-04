@@ -223,7 +223,7 @@ How the design meets it: the §9 table assigns every message to a tier; pills go
 - [x] Bundled fonts only (`Nunito` / `Outfit`).
 - [x] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
 - [x] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
-- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [x] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
 - [x] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
@@ -287,11 +287,11 @@ None: all 7 files in `rules/standards/` (checked 2026-12-04) are mirrored above.
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | **PASS (286/286)** | 2026-12-04 | All 44 suites green (narration WAV headroom 9.8–13.7 s, soundscape, hero-inspect-zoom, simulation, standards-sync) |
-| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | Pending (browser subagent stuck/canceled) | 2026-12-04 | Server running on `http://localhost:8123/?episode=humboldt_squid_double_life`; ready for user visual check |
-| `/audit-me plans/FUTURE_EPISODES/<slug> <base-branch> <url>` | Pending | | Run after live browser check |
-| `/grill-this <base-branch>` | Pending | | Run on clean committed tree |
+| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | **PASS** (user-verified) | 2026-12-04 | Verified on `http://localhost:8123/?episode=humboldt_squid_double_life`; Ch2 vertical climb & scenery progression confirmed |
+| `/audit-me plans/FUTURE_EPISODES/<slug> <base-branch> <url>` | **PASS** | 2026-12-04 | Audited commit `3874880` vs `20261204`; 2 Must-Fix + 1 Nice-to-Have resolved |
+| `/grill-this <base-branch>` | **PASS** (commit `3874880` → clean) | 2026-12-04 | Verdict: **PASS** (Must-Fix: added `layoutXrayOrganPills` + `humboldtCardRect` test at 3 viewports + review row; Nice-to-Have: added Ch4 `17–24 s` hero fade; Deferred: none) |
 | Shipped narration/callouts/telemetry match §4 claims table | **PASS** | 2026-12-04 | Exact §10 approved wording, qualitative O₂ bar, no ms/speed/% numbers |
-| All §11 checkboxes ticked (or `N/A` with reason) | **PASS** (except live viewport check) | 2026-12-04 | Viewport safe margins pending live browser check |
+| All §11 checkboxes ticked (or `N/A` with reason) | **PASS** | 2026-12-04 | All 7 standards ticked |
 
 ## 13. Post-Implementation Findings
 | Finding | Source (audit / grill / user) | Resolution | Status |

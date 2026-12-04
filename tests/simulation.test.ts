@@ -56,7 +56,10 @@ import {
 } from '../ts/simEngine.js';
 import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
+  computeHumboldtActorScreenCoords,
   evaluateTentacleStrike,
+  getEpisodeCanvasExclusions,
+  humboldtCardRect,
   computeGannetPlungeKinematics,
   createGannetPlungeState,
   evaluateGannetImpact,
@@ -7072,5 +7075,33 @@ describe('Episode 22: Humboldt Squid — The Red Devil’s Double Life', () => {
     assert.equal(midStrike.tentacleExt, 1);
     assert.equal(midStrike.preyCaught, true);
     assert.ok(endStrike.beakGape > 0.2);
+  });
+
+  it('keeps all 4 X-Ray organ pills clear of HUD and Squid Card at 1280x800, 768x1024, and 390x844', () => {
+    const s = createEpisodeTripState('humboldt_squid_double_life', 'whale', { viewportWidth: 1280 });
+    const ep = s.episode!;
+    assert.equal(ep.kind, 'humboldt_squid_double_life');
+    if (ep.kind !== 'humboldt_squid_double_life') return;
+
+    for (const [vw, vh] of [[1280, 800], [768, 1024], [390, 844]] as const) {
+      const layout = computeHumboldtActorScreenCoords(ep, vw, vh);
+      const cardRect = humboldtCardRect(vw, vh);
+      assert.deepEqual(getEpisodeCanvasExclusions(ep, vw, vh), [cardRect]);
+      const pills = layoutXrayOrganPills(
+        [
+          { organ: { x: layout.heartX, y: layout.heartY }, slot: { x: layout.heartX + 28, y: layout.heartY + 60 }, bw: 152, text: '3 hearts • copper blood', color: '#ff5c7c' },
+          { organ: { x: layout.beakX, y: layout.beakY }, slot: { x: layout.beakX - 42, y: layout.beakY + 58 }, bw: 164, text: 'Beak • hard tip, soft base', color: '#e2f4ff' },
+          { organ: { x: layout.nerveX, y: layout.nerveY }, slot: { x: layout.nerveX + 22, y: layout.nerveY - 56 }, bw: 148, text: 'Giant nerve • jet trigger', color: '#facc15' },
+          { organ: { x: layout.photophoreX, y: layout.photophoreY }, slot: { x: layout.photophoreX + 48, y: layout.photophoreY - 44 }, bw: 164, text: 'Light organs • glowing skin', color: '#fda4af' },
+        ],
+        vw,
+        vh,
+        { exclusions: [cardRect] }
+      );
+      assert.equal(pills.length, 4, `4 pills placed at ${vw}x${vh}`);
+      for (const p of pills) {
+        assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, cardRect, HUD_PILL_PAD - 0.01), false, `pill "${p.text}" clears Squid Card at ${vw}x${vh}`);
+      }
+    }
   });
 });

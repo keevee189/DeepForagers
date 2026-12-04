@@ -16927,7 +16927,9 @@ export function drawHumboldtSquidEpisode(
     }
   }
 
-  // Tier A Hero Humboldt Squid (with 2x Inspect Zoom)
+  // Tier A Hero Humboldt Squid (with 2x Inspect Zoom; Ch4 dims & fades 17-24 s)
+  const ch4Fade =
+    ep.chapter === 3 ? Math.max(0.18, 1 - Math.max(0, getEpisodeStoryTime(ep) - 89) / 7) : 1;
   const heroGroupInspected = beginHeroInspect(ctx, rctx);
   const heroOrgans = drawHumboldtSquidActor(
     ctx,
@@ -16948,6 +16950,7 @@ export function drawHumboldtSquidEpisode(
       stomachFill: ep.stomachFill,
       strikeU: ep.chapter === 2 ? ep.strikeU : 0,
       beakGape: ep.beakGape,
+      alpha: ch4Fade,
       hovered: hoveredFeature === 'humboldt_squid' || hoveredFeature === 'humboldt_beak',
     }
   );
