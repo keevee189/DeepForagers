@@ -1,5 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ClickTrailBuffer, pointToSegmentDistance } from '../ts/hitHistory.js';
 import {
   OCEAN_ZONES as CONTENT_ZONES,
@@ -37,6 +40,7 @@ import {
   computeSpotlightEnvelope,
 } from '../ts/data.js';
 import {
+  EPISODE_SPOTLIGHT_BEATS,
   PHYSIOLOGY_SPOTLIGHT_IDS,
   createDiveTripState,
   createEpisodeTripState,
@@ -239,7 +243,13 @@ import {
   computeBlueAttenuation,
   computeBrineDensityKgM3,
   computeBubbleExpansionRadius,
-  computeCavitationPressureDropAtm,
+  computeTipDynamicPressureAtm,
+  computeThresherLens,
+  computeThresherScreenLayout,
+  computeThresherStrikeTipStageM,
+  THRESHER_BALL_STAGE_M,
+  THRESHER_SHARK_TL_M,
+  THRESHER_SARDINE_LEN_M,
   computeConstructiveWaveHeight,
   computeDiveProgress,
   computeDvmCounterIllumination,
@@ -4584,24 +4594,27 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(ep.bodyPitchDeg, 0, 'Expected Ch 4 body pitch to level back to 0°');
   });
 
-  it('models Episode 9 Pelagic Thresher Shark 22 m cavitation physics, 1.0× full-speed whip, and 0.25× parametric slow-mo replay', () => {
-    // 1. At 26 m/s (~94 km/h), effective tip-vortex pressure drop exceeds 3.2 atm ambient at 22 m
-    const dropSlow = computeCavitationPressureDropAtm(5);
-    const dropPeak = computeCavitationPressureDropAtm(26);
-    assert.ok(dropSlow < 0.5 && dropPeak > 3.2, `Expected cavitation ΔP > 3.2 atm at 26 m/s, got ${dropPeak}`);
+  it('models Episode 9 Pelagic Thresher Shark with field-measured tail speed (Oliver et al. 2013), 1.0× full-speed whip, and 0.25× parametric slow-mo replay', () => {
+    // 1. Plain dynamic pressure at the fastest filmed slap (21.8 m/s) is ~2.4 atm, below 3.2 atm ambient at 22 m
+    assert.ok(Math.abs(computeTipDynamicPressureAtm(21.8) - 2.4) <= 0.1, `q at 21.8 m/s, got ${computeTipDynamicPressureAtm(21.8)}`);
+    assert.ok(computeTipDynamicPressureAtm(5) < 0.2);
 
-    // 2. Parametric strike evaluator is pure and peaks above 90 km/h with cavitation bloom
+    // 2. Parametric strike evaluator peaks at the fastest filmed slap (21.8 m/s ≈ 78 km/h), never the old 26 m/s figure
     const sMid = evaluateThresherStrike(0.38);
     const sPost = evaluateThresherStrike(0.65);
-    assert.ok(sMid.tipSpeedKmh >= 90, `Expected peak tip speed >= 90 km/h, got ${sMid.tipSpeedKmh}`);
+    assert.ok(sMid.tipSpeedMps >= 20 && sMid.tipSpeedMps <= 22.5, `Expected peak 20–22.5 m/s, got ${sMid.tipSpeedMps}`);
+    assert.ok(sMid.tipSpeedKmh <= 81, `Expected peak ≤ 81 km/h, got ${sMid.tipSpeedKmh}`);
     assert.ok(sPost.cavitationAlpha > 0.5 && sPost.scatterAmt > 0.8);
+    for (let u = 0; u <= 1.0001; u += 0.01) {
+      assert.ok(evaluateThresherStrike(u).tipSpeedMps <= 21.8 + 1e-9, `tip speed above 21.8 m/s at u=${u.toFixed(2)}`);
+    }
 
     // 3. Step through full 90 s episode verifying Ch 3a full-speed crack -> rewind -> Ch 3b 0.25× slow-mo boom -> Ch 4 harvest
     const ep = createThresherWhipState(700, 22);
     assert.equal(EPISODE_CATALOG.thresher_whip.id, 'thresher_whip');
     assert.equal(ep.baseDepthM, 22);
     assert.ok(getEpisodeFeatureFact('thresher_whip', 'thresher_tail').name.includes('Scythe'));
-    assert.ok(getEpisodeFeatureFact('thresher_whip', 'thresher_cavitation').name.includes('Cavitation'));
+    assert.ok(getEpisodeFeatureFact('thresher_whip', 'thresher_cavitation').name.includes('Bubble'));
 
     let sawCrack = false;
     let sawRewindStarted = false;
@@ -4610,9 +4623,13 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     let sawRewind = false;
     let maxTipKmh = 0;
     const snapshots = new Map<number, { x: number; depth: number; pitch: number }>();
+    let minDepth = Infinity;
+    let maxDepth = -Infinity;
 
     for (let i = 0; i < 900; i++) {
       const res = stepThresherWhipEpisode(ep, 0.1);
+      minDepth = Math.min(minDepth, ep.sharkDepthM);
+      maxDepth = Math.max(maxDepth, ep.sharkDepthM);
       if (res.fullSpeedCrackEvent) sawCrack = true;
       if (res.rewindStarted) sawRewindStarted = true;
       if (res.slowMoBoomEvent) sawSlowMoBoom = true;
@@ -4620,7 +4637,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       if (ep.ch3Beat === 'rewind') sawRewind = true;
       maxTipKmh = Math.max(maxTipKmh, ep.tipSpeedKmh);
       snapshots.set(Math.round(ep.elapsed * 10), {
-        x: ep.sharkX,
+        x: ep.sharkXM,
         depth: ep.sharkDepthM,
         pitch: ep.sharkPitchRad,
       });
@@ -4630,8 +4647,8 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     for (const boundaryTenths of [200, 420, 680]) {
       const before = snapshots.get(boundaryTenths - 1)!;
       const after = snapshots.get(boundaryTenths + 1)!;
-      assert.ok(Math.abs(after.x - before.x) < 8, `Expected smooth sharkX across t=${boundaryTenths / 10}s`);
-      assert.ok(Math.abs(after.depth - before.depth) < 1.5, `Expected smooth depth across t=${boundaryTenths / 10}s`);
+      assert.ok(Math.abs(after.x - before.x) < 0.08, `Expected smooth sharkXM across t=${boundaryTenths / 10}s`);
+      assert.ok(Math.abs(after.depth - before.depth) < 0.08, `Expected smooth depth across t=${boundaryTenths / 10}s`);
       assert.ok(Math.abs(after.pitch - before.pitch) < 0.08, `Expected smooth pitch across t=${boundaryTenths / 10}s`);
     }
 
@@ -4641,8 +4658,106 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     assert.equal(sawRewindStarted, true, 'Expected rewindStarted transition signal');
     assert.equal(sawSlowMoReplay, true, 'Expected Ch 3b 0.25× slow-mo replay active window');
     assert.equal(sawSlowMoBoom, true, 'Expected Ch 3b slow-mo sub-bass boom event');
-    assert.ok(maxTipKmh >= 90, `Expected max tip speed >= 90 km/h, got ${maxTipKmh}`);
+    assert.ok(maxTipKmh >= 75 && maxTipKmh <= 81, `Expected max tip speed ≈ 78 km/h, got ${maxTipKmh}`);
     assert.equal(ep.harvestedCount, 6, 'Expected all 6 stunned sardines harvested by Ch 4 end');
+    // True depth stays inside the 10–25 m filming band and close to the 22 m stage (no ±7.5 m pixel artefact)
+    assert.ok(minDepth >= 21 && maxDepth <= 23, `Expected shark depth within 21–23 m, got ${minDepth}–${maxDepth}`);
+  });
+
+  it('draws Episode 9 at true scale through the close-up lens', () => {
+    // Shark : sardine ≈ 3.1 m : 11.6 cm ≈ 27 (Oliver et al. 2013)
+    const ratio = THRESHER_SHARK_TL_M / THRESHER_SARDINE_LEN_M;
+    assert.ok(ratio >= 24 && ratio <= 30, `Expected shark/sardine ≈ 27, got ${ratio.toFixed(1)}`);
+
+    // Desktop: shark ≈ 38% of the viewport width; mobile: ≤ 55% and the stage still fits
+    const desk = computeThresherLens(1280, 800);
+    assert.ok(Math.abs((THRESHER_SHARK_TL_M * desk.pxPerM) / 1280 - 0.38) < 0.005, 'desktop shark ≈ 38% of width');
+    const mob = computeThresherLens(390, 844);
+    const mobFrac = (THRESHER_SHARK_TL_M * mob.pxPerM) / 390;
+    assert.ok(mobFrac <= 0.55 && mobFrac >= 0.35, `mobile shark fraction ${mobFrac.toFixed(2)}`);
+
+    // Shark, tail tip (with the renderer's ±0.12 rad ambient sway) and ball stay on screen for the whole 90 s
+    for (const [w, h] of [[1280, 800], [390, 844], [768, 1024], [1920, 1080]] as const) {
+      const ep = createThresherWhipState(w * 0.56, 22, w, h);
+      for (let i = 0; i < 900; i++) {
+        stepThresherWhipEpisode(ep, 0.1);
+        for (const sway of [-0.12, 0, 0.12]) {
+          const lay = computeThresherScreenLayout(ep, sway);
+          const at = `${w}×${h}, t=${ep.elapsed.toFixed(1)} s, sway=${sway}`;
+          assert.ok(lay.tipX >= 0 && lay.tipX <= w, `tail tip x=${lay.tipX.toFixed(0)} off screen at ${at}`);
+          assert.ok(lay.tipY >= 0 && lay.tipY <= h, `tail tip y=${lay.tipY.toFixed(0)} off screen at ${at}`);
+          assert.ok(lay.sharkX >= 0 && lay.sharkX <= w && lay.sharkY >= 0 && lay.sharkY <= h, `shark off screen at ${at}`);
+          assert.ok(lay.ballX - lay.ballRadiusPx >= -1 && lay.ballX + lay.ballRadiusPx <= w + 1, `ball off screen at ${at}`);
+        }
+      }
+    }
+
+    // The strike visibly reaches the stunned fish: the tip ends its whip inside the ball
+    const strike = computeThresherStrikeTipStageM(0.46);
+    const dist = Math.hypot(strike.xM - THRESHER_BALL_STAGE_M.xM, strike.yM - THRESHER_BALL_STAGE_M.yM);
+    assert.ok(dist <= THRESHER_BALL_STAGE_M.compressedRadiusM, `strike zone ${dist.toFixed(2)} m from ball centre`);
+  });
+
+  it('keeps refuted thresher claims out of every on-screen string', () => {
+    const strings: string[] = [
+      EPISODE_CATALOG.thresher_whip.scienceHook,
+      EPISODE_CATALOG.thresher_whip.featureFact.desc,
+      ...(['thresher_tail', 'thresher_cavitation', 'thresher_pectorals', 'thresher_baitball'] as const).flatMap((k) => {
+        const f = getEpisodeFeatureFact('thresher_whip', k);
+        return [f.name, f.depthLabel, f.desc, f.interaction];
+      }),
+      NARRATION_CUES.thresher_whip_ch0.text,
+      NARRATION_CUES.thresher_whip_ch2.text,
+      ...EPISODE_SPOTLIGHT_BEATS.filter((b) => b.episode === 'thresher_whip').flatMap((b) => [b.badgeText, b.xrayOffBadgeText ?? '']),
+    ];
+    for (const text of strings) {
+      assert.ok(
+        !/94 km\/h|>\s?90 km|past 90|ninety|26 m\/s|without (even )?touching|without direct contact|60\+/i.test(text),
+        `Refuted claim in: ${text}`
+      );
+    }
+  });
+
+  it('keeps refuted thresher claims out of every source file that feeds on-screen copy', () => {
+    // Story cards (app.ts), chat starters (chatContext.ts), popups & badges (simEngine.ts), narration (content.ts),
+    // fact cards (episodes.ts) and canvas labels (render/episodes.ts) are scanned as source text.
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const files = ['ts/app.ts', 'ts/chatContext.ts', 'ts/simEngine.ts', 'ts/content.ts', 'ts/episodes.ts', 'ts/render/episodes.ts'];
+    const refuted = /94 km\/h|>\s?90 km\/h|past 90 km|ninety kilometers|~26 m\/s|without (even )?touching|without direct contact|cavitation shockwave|herding 60\+|60\+ (silver )?sardines/i;
+    for (const rel of files) {
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      const m = src.match(refuted);
+      assert.equal(m, null, `Refuted thresher claim "${m?.[0]}" found in ${rel}`);
+    }
+  });
+
+  it('hit-tests the thresher tail, pectoral fin, bubble plume and bait ball through the close-up lens', () => {
+    const VW = 1280;
+    const VH = 800;
+    const state = createEpisodeTripState('thresher_whip', 'seal', { viewportWidth: VW });
+    const ep = state.episode;
+    assert.ok(ep && ep.kind === 'thresher_whip');
+    ep.sceneWidthPx = VW;
+    ep.sceneHeightPx = VH;
+
+    // Ch 1 (t = 5 s): tail tip, pectoral fin, ball
+    stepThresherWhipEpisode(ep, 5);
+    let lay = computeThresherScreenLayout(ep);
+    const L = lay.sharkScale;
+    assert.deepEqual(hitTestScene(state, lay.tipX, lay.tipY, VW, VH), { kind: 'episode_feature', featureId: 'thresher_tail' });
+    assert.deepEqual(
+      hitTestScene(state, lay.sharkX + 10 * L * ep.sharkFacing, lay.sharkY + 30 * L, VW, VH),
+      { kind: 'episode_feature', featureId: 'thresher_pectorals' }
+    );
+    assert.deepEqual(hitTestScene(state, lay.ballX, lay.ballY, VW, VH), { kind: 'episode_feature', featureId: 'thresher_baitball' });
+    // The bubble plume is not clickable before the strike
+    assert.notDeepEqual(hitTestScene(state, lay.bubbleX, lay.bubbleY, VW, VH), { kind: 'episode_feature', featureId: 'thresher_cavitation' });
+
+    // Ch 3 slow-mo (u ≈ 0.6): bubble plume is live and clickable
+    stepThresherWhipEpisode(ep, 57.7 - ep.elapsed);
+    assert.ok(ep.cavitationAlpha > 0.05);
+    lay = computeThresherScreenLayout(ep);
+    assert.deepEqual(hitTestScene(state, lay.bubbleX, lay.bubbleY, VW, VH), { kind: 'episode_feature', featureId: 'thresher_cavitation' });
   });
 });
 

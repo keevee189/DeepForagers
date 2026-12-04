@@ -1994,23 +1994,23 @@ export class DeepForagersApp {
       if (chapter === 0) {
         this.hud.setStory(
           '🦈',
-          'THRESHER CH 1/4 • HERDING THE BAITBALL',
-          'A Scythe Tail as Long as Its Entire Body!',
-          'At 22 m (3.2 atm) in sunlit pelagic water—the exact depth filmed by Oliver et al. (2013)—a pelagic thresher sweeps tightening arcs around 60+ silver sardines to pack them into a dense target sphere.'
+          'THRESHER CH 1/4 • CIRCLING THE BAITBALL',
+          'A Scythe Tail as Long as the Rest of Its Body!',
+          'At 22 m (3.2 atm), in the 10–25 m water column where Oliver et al. (2013) filmed them, a pelagic thresher circles a dense ball of finger-length sardines, lining up for a strike.'
         );
       } else if (chapter === 1) {
         this.hud.setStory(
           '🛑',
           'THRESHER CH 2/4 • THE PECTORAL BRAKE',
-          'Air-Brakes Flared, Nose Pitched Down, Spine Coiled!',
-          'Lunging straight at the baitball flank, the shark flares its broad pectoral fins to stop dead in the water and pitches nose-down—loading elastic tension along its dorsal spine like a catapult!'
+          'Lunge Stalled, Nose Pitched Down, Spine Coiled!',
+          'Lunging straight at the baitball flank, the shark swings its broad pectoral fins to stall like air-brakes and pitches nose-down—loading elastic tension along its dorsal spine like a catapult!'
         );
       } else if (chapter === 2) {
         this.hud.setStory(
           '⚡',
           'THRESHER CH 3/4 • SONIC WHIP & SLOW-MO REPLAY',
-          '94 km/h Full-Speed Snap — Then 0.25× Instant Replay!',
-          'First watch the blinding ~0.5 s overhead whip-crack at 1.0× real speed, then watch the 0.25× slow-mo replay as the tip rips open a white cavitation-bubble crescent and shockwave that stuns sardines without touching them!'
+          '~80 km/h Full-Speed Snap — Then 0.25× Instant Replay!',
+          'First watch the blinding ~0.4 s overhead whip-crack at 1.0× real speed, then watch the 0.25× slow-mo replay as bubbles burst from the tail tip and the blow leaves several sardines stunned!'
         );
       } else {
         this.hud.setStory(
@@ -3506,7 +3506,7 @@ export class DeepForagersApp {
                     : ep.kind === 'barreleye_thief'
                       ? '475 nm Filter • Dome Shield'
                       : ep.kind === 'thresher_whip'
-                        ? '94 km/h Whip • Cavitation'
+                        ? '~80 km/h Whip • Bubbles'
                         : ep.kind === 'blue_whale_gulp'
                           ? '~80 t Gulp • Krill Kept'
                           : ep.kind === 'iguana_cold_dive'

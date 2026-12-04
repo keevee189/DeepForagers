@@ -28,6 +28,7 @@ import {
   AERIAL_TILT_Y_SCALE,
   computeElectricRayActorScreenCoords,
   computeHammerheadActorScreenCoords,
+  computeThresherScreenLayout,
   computeSailfishActorScreenCoords,
   getEpisodeCanvasExclusions,
   computeMantaActorScreenCoords,
@@ -482,33 +483,28 @@ export function hitTestScene(
     }
   } else if (state.episode?.kind === 'thresher_whip') {
     const ep = state.episode;
-    const sharkSx = ep.sharkX - state.cameraX;
-    const sharkSy = depthToScreenY(ep.sharkDepthM, cameraDepth, pxPerMeter, viewportHeight);
-    const tipSx = ep.tailTipX - state.cameraX;
-    const tipSy = depthToScreenY(ep.tailTipDepthM, cameraDepth, pxPerMeter, viewportHeight);
-    const cavSx = ep.cavitationCenterX - state.cameraX;
-    const cavSy = depthToScreenY(ep.cavitationCenterDepthM, cameraDepth, pxPerMeter, viewportHeight);
-    const baitSx = ep.baitballX - state.cameraX;
-    const baitSy = depthToScreenY(ep.baitballDepthM, cameraDepth, pxPerMeter, viewportHeight);
+    // Close-up lens layout shared with the renderer (true 3.1 m shark, 11.6 cm sardines)
+    const layout = computeThresherScreenLayout(ep);
+    const L = layout.sharkScale;
 
     // 1. Scythe Caudal Whip Tip (highest priority)
-    if (Math.hypot(cx - tipSx, cy - tipSy) <= 42) {
+    if (Math.hypot(cx - layout.tipX, cy - layout.tipY) <= Math.max(36, 30 * L)) {
       return { kind: 'episode_feature', featureId: 'thresher_tail' };
     }
-    // 2. Hydrodynamic Braking Pectoral Fins
-    if (Math.hypot(cx - (sharkSx + 10 * ep.sharkFacing), cy - (sharkSy + 22)) <= 36) {
+    // 2. Pectoral fins (stall the lunge)
+    if (Math.hypot(cx - (layout.sharkX + 10 * L * ep.sharkFacing), cy - (layout.sharkY + 30 * L)) <= Math.max(30, 28 * L)) {
       return { kind: 'episode_feature', featureId: 'thresher_pectorals' };
     }
-    // 3. Cavitation Bubble Crescent (during active strike / slow-mo replay)
-    if (ep.cavitationAlpha > 0.05 && Math.hypot(cx - cavSx, cy - cavSy) <= 74) {
+    // 3. Tail-tip bubble plume (during active strike / slow-mo replay)
+    if (ep.cavitationAlpha > 0.05 && Math.hypot(cx - layout.bubbleX, cy - layout.bubbleY) <= Math.max(48, 0.45 * layout.lens.pxPerM)) {
       return { kind: 'episode_feature', featureId: 'thresher_cavitation' };
     }
     // 4. Pelagic Sardine Baitball
-    if (Math.hypot(cx - baitSx, cy - baitSy) <= Math.max(54, ep.baitballRadiusPx)) {
+    if (Math.hypot(cx - layout.ballX, cy - layout.ballY) <= Math.max(54, layout.ballRadiusPx)) {
       return { kind: 'episode_feature', featureId: 'thresher_baitball' };
     }
     // 5. Fallback click on shark body -> scythe tail fact card
-    if (Math.hypot(cx - sharkSx, cy - sharkSy) <= 76) {
+    if (Math.hypot(cx - layout.sharkX, cy - layout.sharkY) <= Math.max(60, 70 * L)) {
       return { kind: 'episode_feature', featureId: 'thresher_tail' };
     }
   } else if (state.episode?.kind === 'blue_whale_gulp') {
@@ -1390,7 +1386,8 @@ export class OceanRenderer {
             chapter: state.episode.chapter,
           }
         : undefined;
-    if (surfaceY > -220) {
+    // The thresher's close-up lens puts the real surface ~3,400 px above frame, so no sky is drawn.
+    if (surfaceY > -220 && state.episode?.kind !== 'thresher_whip') {
       this._drawSkyAndSurface(
         ctx,
         width,
@@ -1398,7 +1395,7 @@ export class OceanRenderer {
         time,
         diverSpec.hasAuroraSky,
         dvmTwilight,
-        state.episode?.kind === 'thresher_whip' || state.episode?.kind === 'blue_whale_gulp'
+        state.episode?.kind === 'blue_whale_gulp'
       );
     }
 
@@ -1542,9 +1539,6 @@ export class OceanRenderer {
         this.episodeRenderCtx,
         state.episode,
         state.hoveredTarget,
-        cameraX,
-        cameraDepth,
-        pxPerMeter,
         time,
         width,
         height,
@@ -1717,7 +1711,8 @@ export class OceanRenderer {
     }
 
     // 10. Animated Water Surface Wave Crest (plus Frozen Fast-Ice Ceiling / Arctic Ice Lead)
-    if (surfaceY > -60 && surfaceY < height + 60) {
+    // The thresher's close-up lens puts the real surface far above frame: no waterline.
+    if (surfaceY > -60 && surfaceY < height + 60 && state.episode?.kind !== 'thresher_whip') {
       this._drawSurfaceWaves(ctx, width, surfaceY, time);
     }
     if ((diverSpec.hasFastIceCeiling || state.episode?.kind === 'brinicle') && surfaceY > -220 && surfaceY < height + 120) {

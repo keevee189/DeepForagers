@@ -1365,7 +1365,7 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   thresher_whip_ch2: {
     id: 'thresher_whip_ch2',
     priority: 'major',
-    text: 'In less than half a second, the scythe tail catapults overhead past ninety kilometers an hour! Watch again in quarter-speed slow motion as the tip rips open a white cavitation-bubble crescent and shockwave that stuns sardines without even touching them.',
+    text: 'In about four-tenths of a second, the scythe tail whips overhead at nearly eighty kilometers an hour! Watch again in quarter-speed slow motion: bubbles burst from the tail tip, and the blow leaves several sardines stunned and easy to catch.',
     clipPath: 'audio/narration/thresher_whip_ch2.wav',
   },
   thresher_whip_ch3: {
