@@ -28,6 +28,7 @@ import {
   computeOceanTemperature,
   computeSpotlightEnvelope,
   getNegativeBuoyancyThreshold,
+  isEpisodeInspectHeroFeature,
   getPreyCatalogForDiver,
   getZoneForDepth,
 } from '../data.js';
@@ -1133,9 +1134,13 @@ export class OverlaysController {
       this.pausedByFactPopup = true;
     }
     const prevLatched = this.host.isHeroInspectLatched();
-    if (data.entityKind === 'diver' && s.xrayMode) {
+    const isHeroCard =
+      data.entityKind === 'diver' ||
+      (data.entityKind === 'episode_feature' &&
+        isEpisodeInspectHeroFeature(s.episode?.kind ?? null, data.entityId));
+    if (isHeroCard && s.xrayMode) {
       this.host.setHeroInspectLatched(true);
-    } else if (data.entityKind !== 'diver') {
+    } else if (!isHeroCard) {
       this.host.setHeroInspectLatched(false);
     }
     if (prevLatched !== this.host.isHeroInspectLatched()) {

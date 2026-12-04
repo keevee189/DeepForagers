@@ -2131,6 +2131,8 @@ export interface SimulationState {
   diveTraceDepths: number[];
   hoveredTarget: HoveredTarget | null;
   heroInspectZoom?: number;
+  /** Screen point the user inspected, locked when the 2× Inspect Zoom starts (`null` at 1×). */
+  heroInspectPivot?: { x: number; y: number } | null;
   isSleepDive: boolean;
   sleepDepth: number;
   episode: EpisodeState | null;

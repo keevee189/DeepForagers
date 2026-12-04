@@ -44,6 +44,8 @@ import {
   SWORDFISH_HIT_SEC,
 } from '../episodes.js';
 import type { SwordfishLayout } from '../episodes.js';
+import { applyHeroInspect } from '../data.js';
+import type { HeroInspectTransform } from '../data.js';
 import {
   layoutXrayOrganPills,
   type HudLayout,
@@ -103,6 +105,45 @@ export interface EpisodeRenderContext {
   ): void;
   /** Live HUD clearance measured by the UI layer (`null` until the first measurement). */
   readonly hudLayout?: HudLayout | null;
+  /** Active 2× X-Ray Inspect Zoom of this episode's hero (`null` at 1×), per `plans/fixes/hero-inspect-zoom`. */
+  readonly heroInspect?: HeroInspectTransform | null;
+  /** Canvas device-pixel ratio, needed to apply the screen-space inspect zoom on top of local transforms. */
+  readonly dpr?: number;
+}
+
+/**
+ * Starts drawing the episode hero under the 2× X-Ray Inspect Zoom: dims the scene behind the hero with the
+ * same spotlight scrim as the Hero Divers, then pre-multiplies a screen-space `dest + s·(p − pivot)` map onto
+ * whatever local transform is current (camera zoom, shake). Returns `true` when it pushed a `ctx.save()`,
+ * to be passed to `endHeroInspect`.
+ */
+function beginHeroInspect(ctx: CanvasRenderingContext2D, rctx: EpisodeRenderContext, scrim = true): boolean {
+  const xf = rctx.heroInspect;
+  if (!xf) return false;
+  const dpr = rctx.dpr ?? 1;
+  ctx.save();
+  if (scrim) {
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const spot = ctx.createRadialGradient(xf.dx, xf.dy, 36, xf.dx, xf.dy, 340);
+    spot.addColorStop(0, `rgba(2, 12, 28, ${0.56 * xf.t})`);
+    spot.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * xf.t})`);
+    spot.addColorStop(1, 'rgba(2, 10, 24, 0)');
+    ctx.fillStyle = spot;
+    ctx.beginPath();
+    ctx.arc(xf.dx, xf.dy, 340, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const local = ctx.getTransform();
+  const zoom = new DOMMatrix([xf.s, 0, 0, xf.s, dpr * (xf.dx - xf.s * xf.px), dpr * (xf.dy - xf.s * xf.py)]);
+  ctx.setTransform(zoom.multiply(local));
+  return true;
+}
+
+/** Ends a `beginHeroInspect` block. */
+function endHeroInspect(ctx: CanvasRenderingContext2D, pushed: boolean): void {
+  if (pushed) ctx.restore();
 }
 
 /**
@@ -154,9 +195,24 @@ function drawXrayOrganPills(
   width: number,
   height: number,
   xrayAlpha: number,
-  opts: XrayOrganPillLayoutOpts = {}
+  opts: XrayOrganPillLayoutOpts & {
+    /** Pills anchor on the episode hero: follow its 2× Inspect Zoom (slot offsets stay unscaled). */
+    readonly onHero?: boolean;
+  } = {}
 ): void {
   if (xrayAlpha <= 0.04 || pills.length === 0) return;
+  const { onHero, ...layoutOpts } = opts;
+  const xf = onHero ? rctx.heroInspect ?? null : null;
+  if (xf) {
+    pills = pills.map((p) => {
+      const organ = applyHeroInspect(xf, p.organ.x, p.organ.y);
+      return {
+        ...p,
+        organ,
+        slot: { x: organ.x + (p.slot.x - p.organ.x), y: organ.y + (p.slot.y - p.organ.y) },
+      };
+    });
+  }
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, xrayAlpha));
   ctx.font = '700 10.5px Nunito, sans-serif';
@@ -167,7 +223,7 @@ function drawXrayOrganPills(
     ...p,
     bw: ctx.measureText(p.text).width + 12,
   }));
-  const placed = layoutXrayOrganPills(measured, width, height, { hud: rctx.hudLayout, ...opts });
+  const placed = layoutXrayOrganPills(measured, width, height, { hud: rctx.hudLayout, ...layoutOpts });
 
   for (const p of placed) {
     ctx.strokeStyle = `${p.color}99`;
@@ -4652,7 +4708,9 @@ export function drawBarreleyeEpisode(
     }
   }
 
-  // 4. Macropinna microstoma (Barreleye Fish at 1.25x scale so eye pivot aligns with (30, -10))
+  // 4. Macropinna microstoma (Barreleye Fish at 1.25x scale so eye pivot aligns with (30, -10)),
+  // magnified under the 2× X-Ray Inspect Zoom
+  const barreleyeInspect = beginHeroInspect(ctx, rctx);
   const fishScale = 1.25;
   ctx.save();
   ctx.translate(fishSx, fishSy);
@@ -4838,24 +4896,29 @@ export function drawBarreleyeEpisode(
   }
 
   if (xrayAlpha > 0.1) {
+    // Under the 2× Inspect Zoom these labels keep their on-screen text size and hug the magnified dome.
+    const inv = 1 / (rctx.heroInspect?.s ?? 1);
+    const domeLabelY = -62 - 2 * inv;
+    const pitchLabelY = 24 + 36 * inv;
     ctx.save();
     ctx.globalAlpha *= xrayAlpha;
-    ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
+    ctx.font = `700 ${12 * inv}px "Outfit", "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.strokeStyle = 'rgba(4, 12, 28, 0.92)';
-    ctx.lineWidth = 3.6;
-    ctx.strokeText('FLUID SHIELD DOME', 18, -64);
+    ctx.lineWidth = 3.6 * inv;
+    ctx.strokeText('FLUID SHIELD DOME', 18, domeLabelY);
     ctx.fillStyle = '#e0faff';
-    ctx.fillText('FLUID SHIELD DOME', 18, -64);
+    ctx.fillText('FLUID SHIELD DOME', 18, domeLabelY);
 
     const pitchLabel = `EYE PITCH: ${ep.eyePitchDeg}° • 475nm FILTER`;
-    ctx.strokeText(pitchLabel, 18, 60);
+    ctx.strokeText(pitchLabel, 18, pitchLabelY);
     ctx.fillStyle = '#a7f3d0';
-    ctx.fillText(pitchLabel, 18, 60);
+    ctx.fillText(pitchLabel, 18, pitchLabelY);
     ctx.restore();
   }
 
   ctx.restore();
+  endHeroInspect(ctx, barreleyeInspect);
 
   // 5. X-Ray Circular "Through the Emerald Lens" Split PiP Inset (Upper-Right cleanly below Expedition Mini-Globe)
   if (xrayAlpha > 0.05) {
@@ -4865,7 +4928,8 @@ export function drawBarreleyeEpisode(
     const cy = Math.min(viewportHeight - 175, Math.max(globeClearCy, Math.min(viewportHeight * 0.44, 336)));
 
     ctx.save();
-    ctx.globalAlpha *= xrayAlpha;
+    // The PiP inset steps aside while the hero is under the 2× X-Ray Inspect Zoom.
+    ctx.globalAlpha *= xrayAlpha * (1 - (rctx.heroInspect?.t ?? 0));
     ctx.fillStyle = 'rgba(3, 14, 32, 0.92)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.78)';
     ctx.lineWidth = 2;
@@ -4945,8 +5009,11 @@ export function drawBarreleyeEpisode(
     ctx.restore();
   }
 
-  // 6. Hover Highlight Rings for the 4 Clickable Barreleye Targets
+  // 6. Hover Highlight Rings for the 4 Clickable Barreleye Targets (hero rings follow the inspect zoom)
   if (hoveredTarget?.kind === 'episode_feature') {
+    const ringInspect =
+      (hoveredTarget.featureId === 'barreleye_eyes' || hoveredTarget.featureId === 'barreleye_dome') &&
+      beginHeroInspect(ctx, rctx, false);
     ctx.save();
     ctx.strokeStyle = 'rgba(110, 231, 183, 0.92)';
     ctx.lineWidth = 2;
@@ -4974,6 +5041,7 @@ export function drawBarreleyeEpisode(
     }
     ctx.setLineDash([]);
     ctx.restore();
+    endHeroInspect(ctx, ringInspect);
   }
 
   ctx.restore();
@@ -7170,7 +7238,8 @@ export function drawIguanaColdDiveEpisode(
     }
   }
 
-  // 5. Iguana (+ thermal X-Ray crossfade and heat-flow arrows)
+  // 5. Iguana (+ thermal X-Ray crossfade and heat-flow arrows), magnified under the 2× X-Ray Inspect Zoom
+  const iguanaInspect = beginHeroInspect(ctx, rctx);
   const ix = ep.iguanaX - cameraX;
   const iy = sceneY(ep.iguanaDepthM);
   const xa = igClamp01(xrayAlpha);
@@ -7223,6 +7292,7 @@ export function drawIguanaColdDiveEpisode(
       ctx.stroke();
     }
   }
+  endHeroInspect(ctx, iguanaInspect);
 
   // 6. Plunge splash rings & droplets (deterministic on elapsed)
   if (t > 24.4 && t < 27.5) {
@@ -7276,7 +7346,8 @@ export function drawIguanaColdDiveEpisode(
     ctx.fill();
   }
 
-  // 8. Salt sneeze spray, mist puff and the "ACHOO!" pop
+  // 8. Salt sneeze spray, mist puff and the "ACHOO!" pop (leaves the nose, so it follows the inspect zoom)
+  const sneezeInspect = beginHeroInspect(ctx, rctx, false);
   if (ep.sneezeAgeSec >= 0 && ep.sneezeAgeSec < 2.3) {
     const tau = ep.sneezeAgeSec;
     const nose = igLocalToScreen(ep, ix, iy, 0.33, -0.03);
@@ -7312,6 +7383,7 @@ export function drawIguanaColdDiveEpisode(
     ctx.fillText('ACHOO!', 0, 0);
     ctx.restore();
   }
+  endHeroInspect(ctx, sneezeInspect);
 
   // 9. Hero-Diver-style X-Ray organ callout pills (clamped clear of right-side Body Heat thermometer)
   if (xa > 0.05) {
@@ -7361,6 +7433,7 @@ export function drawIguanaColdDiveEpisode(
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
       exclusions: [iguanaThermometerRect(width, height)],
+      onHero: true,
     });
   }
 
@@ -7369,6 +7442,7 @@ export function drawIguanaColdDiveEpisode(
 
   // 11. Hover halos for the 4 clickable features
   if (hoveredTarget?.kind === 'episode_feature') {
+    const haloInspect = hoveredTarget.featureId !== 'iguana_algae' && beginHeroInspect(ctx, rctx, false);
     ctx.save();
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 2;
@@ -7386,6 +7460,7 @@ export function drawIguanaColdDiveEpisode(
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
+    endHeroInspect(ctx, haloInspect);
   }
 
   ctx.restore();
@@ -10147,6 +10222,8 @@ export function drawCuttlefishHypnosisEpisode(
   }
 
   // 4. Giant Australian Cuttlefish Hero + 5-Layer Invertebrate X-Ray
+  // (magnified as one unit under the 2× X-Ray Inspect Zoom)
+  const cuttleInspect = beginHeroInspect(ctx, rctx);
   const cx = ep.cx * w;
   const cy = ep.cy * h;
   const L = Math.min(w, h) * 0.32;
@@ -10554,6 +10631,7 @@ export function drawCuttlefishHypnosisEpisode(
   }
 
   ctx.restore(); // end cuttlefish transform
+  endHeroInspect(ctx, cuttleInspect);
 
   // Beat 3a real-speed water-wake shockwave & sand-puff ripples around crab grab
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.45 && storyT <= 51.4) {
@@ -10667,7 +10745,7 @@ export function drawCuttlefishHypnosisEpisode(
         text: ep.inkSacFill < 0.5 ? 'Ink Sac • Decoy Fired!' : 'Ink Sac • Pseudomorph Ready',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [cuttlefishTelemetryCardRect(w, h)] });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [cuttlefishTelemetryCardRect(w, h)], onHero: true });
   }
 
   // Subtle dark slow-mo vignette during Beat 3c 50x Slow-Mo Replay
@@ -11410,6 +11488,8 @@ export function drawMantisShrimpStrikeEpisode(
   }
 
   // 3. Peacock Mantis Shrimp Hero — Arched Boxer Stance + Chunky Boxing Gloves + 5-Layer X-Ray
+  // (hero + its strike effects magnify together under the 2× X-Ray Inspect Zoom)
+  const mantisInspect = beginHeroInspect(ctx, rctx);
   const mx = layout.shrimpX;
   const my = layout.shrimpY;
 
@@ -11980,6 +12060,7 @@ export function drawMantisShrimpStrikeEpisode(
     ctx.stroke();
     ctx.restore();
   }
+  endHeroInspect(ctx, mantisInspect);
 
   // 5. Picasso Triggerfish Cameo (Ch 4)
   if (ep.fishActive && ep.fishX <= 1.14) {
@@ -12090,7 +12171,7 @@ export function drawMantisShrimpStrikeEpisode(
         text: 'Pleopod Gills • 26°C',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantisTelemetryCardRect(w, h)] });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantisTelemetryCardRect(w, h)], onHero: true });
   }
 
   // Subtle cinematic edge vignette during 500x Slow-Mo Instant Replay
@@ -13301,6 +13382,8 @@ export function drawElectricRayBatteryEpisode(
   }
 
   // 5. Marbled Electric Ray (Torpedo marmorata) — Natural + 5-Layer Radiographic X-Ray
+  // (ray, sand plume and its dipole field magnify together under the 2× X-Ray Inspect Zoom)
+  const rayInspect = beginHeroInspect(ctx, rctx);
   const rx = layout.rayX;
   const ry = layout.rayY;
   const tailWag = Math.sin(time * 2.5) * 0.024 * (1 - ep.sandCloak * 0.75);
@@ -13680,6 +13763,7 @@ export function drawElectricRayBatteryEpisode(
     ctx.fillText('−', dipX, dipY + L * 0.15);
     ctx.restore();
   }
+  endHeroInspect(ctx, rayInspect);
 
   // 8. Red Mullet Prey (Mullus barbatus) — swims, gets stunned rigid, swallowed whole in Ch 4
   if (ep.mulletSwallowed < 0.96) {
@@ -13822,7 +13906,7 @@ export function drawElectricRayBatteryEpisode(
         text: `Stomach • ${Math.round(ep.stomachFill * 100)}%`,
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [electricRayTelemetryCardRect(w, h)] });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [electricRayTelemetryCardRect(w, h)], onHero: true });
   }
 
   // Subtle radial vignette during 25x Slow-Mo Instant Replay

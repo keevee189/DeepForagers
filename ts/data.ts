@@ -23,6 +23,7 @@ import type {
   DivePhase,
   DiverSpecies,
   EcholocationMetrics,
+  EpisodeFeatureId,
   GlideState,
   HoveredTarget,
   HuntStop,
@@ -30,6 +31,7 @@ import type {
   OceanZone,
   PreyGuild,
   PreyItem,
+  RareEpisodeId,
   SpermWhaleCodaPattern,
   SpotlightEnvelope,
   SquidJetState,
@@ -1487,6 +1489,129 @@ export function computeHeroInspectTargetZoom(
     return 2.0;
   }
   return 1.0;
+}
+
+/**
+ * Rare Ocean Episode heroes that support the 2× X-Ray Inspect Zoom, keyed by episode, listing the
+ * clickable feature IDs that belong to the hero's own body (`plans/fixes/hero-inspect-zoom`).
+ * Hovering or opening the fact card of one of these features counts exactly like hovering a Hero Diver.
+ */
+export const EPISODE_INSPECT_HEROES: Readonly<Partial<Record<RareEpisodeId, readonly EpisodeFeatureId[]>>> = {
+  mantis_shrimp_strike: ['mantis_saddle_spring', 'mantis_dactyl_club', 'mantis_trinocular_eyes'],
+  barreleye_thief: ['barreleye_dome', 'barreleye_eyes'],
+  electric_ray_battery: ['electric_ray_organs', 'electric_ray_lorenzini', 'electric_ray_spiracles', 'electric_ray_dipole'],
+  cuttlefish_hypnosis: ['cuttlefish_skin', 'cuttlefish_cuttlebone', 'cuttlefish_tentacles'],
+  iguana_cold_dive: ['iguana_body', 'iguana_claws', 'iguana_salt_gland'],
+};
+
+/**
+ * Episode heroes still awaiting the 2× Inspect Zoom (Batch 2 of `hero-inspect-zoom`).
+ * The guard test requires every X-Ray hero episode to be in exactly one of the two lists.
+ */
+export const EPISODE_INSPECT_HEROES_PENDING: readonly RareEpisodeId[] = [
+  'bubble_net',
+  'orca_wave_wash',
+  'brine_pool',
+  'thresher_whip',
+  'blue_whale_gulp',
+  'swordfish_bullet_time',
+  'gannet_plunge_dive',
+  'manta_ricochet',
+  'hammerhead_breath_hold',
+  'sailfish_invisible_sword',
+];
+
+/** True when `target` is the inspectable hero: the Hero Diver, or a hero-body feature of the active episode. */
+export function isInspectHeroTarget(
+  episodeKind: RareEpisodeId | null,
+  target: HoveredTarget | null
+): boolean {
+  if (!target) return false;
+  if (target.kind === 'hero') return episodeKind === null;
+  if (target.kind !== 'episode_feature') return false;
+  return isEpisodeInspectHeroFeature(episodeKind, target.featureId);
+}
+
+/** True when `featureId` is part of the active episode hero's own body (see `EPISODE_INSPECT_HEROES`). */
+export function isEpisodeInspectHeroFeature(episodeKind: RareEpisodeId | null, featureId: string): boolean {
+  if (episodeKind === null) return false;
+  return EPISODE_INSPECT_HEROES[episodeKind]?.some((id) => id === featureId) ?? false;
+}
+
+/**
+ * Screen-space affine map of the 2× Inspect Zoom: `p' = dest + s · (p − pivot)`.
+ * `pivot` is the point the user inspected (locked when the zoom starts); `dest` eases from the pivot
+ * toward a HUD-safe point so the magnified part never lands under the top bar or Story Dock.
+ */
+export interface HeroInspectTransform {
+  readonly s: number;
+  readonly t: number;
+  readonly px: number;
+  readonly py: number;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+/** Clear band kept between the inspected point and the measured top chrome / Story Dock. */
+export const HERO_INSPECT_TOP_CLEARANCE = 120;
+export const HERO_INSPECT_BOTTOM_CLEARANCE = 140;
+
+/**
+ * Returns the inspect transform for an eased `zoom` around `pivot`, or `null` at (near) 1×.
+ * With measured HUD `insets` the safe band is `top + 120 … height − bottom − 140`, so a hero lying low
+ * (e.g. on the seabed) is lifted clear of the Story Dock; without them the Hero Diver constants apply.
+ */
+export function computeHeroInspectTransform(
+  zoom: number,
+  pivot: { readonly x: number; readonly y: number } | null | undefined,
+  viewportWidth: number,
+  viewportHeight: number,
+  insets?: { readonly top: number; readonly bottom: number } | null
+): HeroInspectTransform | null {
+  const s = Math.max(1, Math.min(2, zoom));
+  if (!pivot || s <= 1.001 || viewportWidth <= 0 || viewportHeight <= 0) return null;
+  const t = Math.min(1, s - 1);
+  const minX = Math.min(viewportWidth * 0.5, 250);
+  const maxX = Math.max(viewportWidth * 0.5, viewportWidth - 250);
+  let minY = Math.min(viewportHeight * 0.5, 165);
+  let maxY = Math.max(viewportHeight * 0.5, viewportHeight - 190);
+  if (insets) {
+    minY = insets.top + HERO_INSPECT_TOP_CLEARANCE;
+    maxY = viewportHeight - insets.bottom - HERO_INSPECT_BOTTOM_CLEARANCE;
+    if (minY > maxY) {
+      minY = maxY = (minY + maxY) * 0.5;
+    }
+  }
+  const safeX = Math.max(minX, Math.min(maxX, pivot.x));
+  const safeY = Math.max(minY, Math.min(maxY, pivot.y));
+  return {
+    s,
+    t,
+    px: pivot.x,
+    py: pivot.y,
+    dx: pivot.x + (safeX - pivot.x) * t,
+    dy: pivot.y + (safeY - pivot.y) * t,
+  };
+}
+
+/** Maps an unzoomed screen point to where it appears under the inspect zoom (identity when `xf` is null). */
+export function applyHeroInspect(
+  xf: HeroInspectTransform | null,
+  x: number,
+  y: number
+): { x: number; y: number } {
+  if (!xf) return { x, y };
+  return { x: xf.dx + (x - xf.px) * xf.s, y: xf.dy + (y - xf.py) * xf.s };
+}
+
+/** Inverse of `applyHeroInspect`: maps a screen point under the zoom back to unzoomed scene coordinates. */
+export function invertHeroInspect(
+  xf: HeroInspectTransform | null,
+  x: number,
+  y: number
+): { x: number; y: number } {
+  if (!xf) return { x, y };
+  return { x: xf.px + (x - xf.dx) / xf.s, y: xf.py + (y - xf.dy) / xf.s };
 }
 
 /**

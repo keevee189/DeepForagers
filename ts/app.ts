@@ -11,6 +11,7 @@ import {
   WILDLIFE_CATALOG,
   computeForagingDuration,
   computeHeroInspectTargetZoom,
+  isInspectHeroTarget,
   computeHuntDuration,
   computeHydrostaticPressure,
   getZoneForDepth,
@@ -175,6 +176,8 @@ export class DeepForagersApp {
   private soundscapeSyncSec = 0;
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
+  /** Last screen point over the inspectable hero; becomes the 2× Inspect Zoom pivot when the zoom starts. */
+  private lastHeroHoverPt: { x: number; y: number } | null = null;
   private renderDirty = true;
   private hudDirty = true;
   private speedMultiplier = 1;
@@ -943,12 +946,15 @@ export class DeepForagersApp {
 
     this.canvas.addEventListener('mousemove', (e: MouseEvent) => {
       const rect = this.canvas.getBoundingClientRect();
-      const hit = this._hitTestCanvas(e.clientX - rect.left, e.clientY - rect.top);
+      const hx = e.clientX - rect.left;
+      const hy = e.clientY - rect.top;
+      const hit = this._hitTestCanvas(hx, hy);
       const prevHover = this.state.hoveredTarget;
       const prevLatched = this.heroInspectLatched;
       this.state.hoveredTarget = hit;
-      if (hit?.kind === 'hero') {
+      if (isInspectHeroTarget(this.state.episode?.kind ?? null, hit)) {
         this.lastHeroHoverMs = performance.now();
+        this.lastHeroHoverPt = { x: hx, y: hy };
         const canHoverInspect =
           this.started &&
           this.state.xrayMode &&
@@ -1105,6 +1111,10 @@ export class DeepForagersApp {
     if (this.overlays.isFactOpen()) {
       this.overlays.closeFactPopup();
     }
+    // The hero moves to a new chapter pose: drop any 2× Inspect Zoom rather than magnify a stale pivot.
+    this.heroInspectLatched = false;
+    this.state.heroInspectZoom = 1;
+    this.state.heroInspectPivot = null;
 
     const ep = this.state.episode;
     let events: SimEvent[];
@@ -1338,7 +1348,7 @@ export class DeepForagersApp {
     if (flag) {
       if (
         this.state.xrayMode &&
-        (this.state.hoveredTarget?.kind === 'hero' ||
+        (isInspectHeroTarget(this.state.episode?.kind ?? null, this.state.hoveredTarget) ||
           performance.now() - this.lastHeroHoverMs <= 2500)
       ) {
         this.heroInspectLatched = true;
@@ -2428,7 +2438,7 @@ export class DeepForagersApp {
 
   /** Tests viewport pixel `(cx, cy)` against live prey, wildlife, episode features, and the rotated hero diver. */
   private _hitTestCanvas(cx: number, cy: number): HoveredTarget | null {
-    return hitTestScene(this.state, cx, cy, this.renderer.width, this.renderer.height);
+    return hitTestScene(this.state, cx, cy, this.renderer.width, this.renderer.height, this.renderer.hudLayout);
   }
 
   /** Returns a stable WeakMap-backed string key identifying a specific prey or creature instance in `clickTrail`. */
@@ -2803,6 +2813,11 @@ export class DeepForagersApp {
   private _handleCanvasClick(cx: number, cy: number): void {
     const s = this.state;
     const hit = this._hitTestCanvas(cx, cy);
+    if (isInspectHeroTarget(s.episode?.kind ?? null, hit)) {
+      // Taps never hover first: the tapped point becomes the Inspect Zoom pivot.
+      this.lastHeroHoverPt = { x: cx, y: cy };
+      this.lastHeroHoverMs = performance.now();
+    }
     if (!hit) {
       const drawerOpen = this.overlays.isGeminiOpen();
       const popupOpen = this.overlays.isFactOpen();
@@ -2946,15 +2961,26 @@ export class DeepForagersApp {
       this._markDirty(true);
     }
 
+    const inspectHovered = isInspectHeroTarget(this.state.episode?.kind ?? null, this.state.hoveredTarget);
     const targetInspectZoom = computeHeroInspectTargetZoom(
       this.paused,
       this.state.xrayMode,
-      this.state.hoveredTarget?.kind ?? null,
+      inspectHovered ? 'hero' : null,
       this.heroInspectLatched
     );
     const prevInspectZoom = this.state.heroInspectZoom ?? 1;
     const nextInspectZoom = stepHeroInspectZoom(prevInspectZoom, targetInspectZoom, rawDt);
     this.state.heroInspectZoom = nextInspectZoom;
+    // Lock the pivot when a zoom starts from 1× (re-latching mid-ease keeps it, so the view never jumps);
+    // release it once the zoom has fully settled back to 1×.
+    if (targetInspectZoom > 1 && this.state.heroInspectPivot == null) {
+      this.state.heroInspectPivot = this.lastHeroHoverPt ?? {
+        x: this.renderer.width * 0.5,
+        y: this.renderer.height * 0.5,
+      };
+    } else if (targetInspectZoom <= 1 && nextInspectZoom <= 1.001) {
+      this.state.heroInspectPivot = null;
+    }
     if (Math.abs(nextInspectZoom - prevInspectZoom) > 1e-4) {
       this.renderDirty = true;
     }
@@ -3243,6 +3269,7 @@ export class DeepForagersApp {
     s.activeSpotlight = null;
     s.hoveredTarget = null;
     s.heroInspectZoom = 1;
+    s.heroInspectPivot = null;
     s.diveElapsedMinutes = 0;
     s.sonarTimer = 0;
     s.sonarLabel = 'Quiet';

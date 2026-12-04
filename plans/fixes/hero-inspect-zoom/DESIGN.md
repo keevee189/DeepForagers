@@ -81,7 +81,17 @@
    - **Batch 2:** the other 10 (humpback, orca and Weddell seal, cutthroat eel, thresher, blue whale, swordfish, gannet, manta, hammerhead, sailfish).
    - Each batch gets its own `fix(hero-inspect-zoom): batch N implemented` commit and its own `/grill-this` and `/audit-me` pass. The guard test lists Batch 2 heroes as expected-pending until Batch 2 lands, then requires all 15.
 
-**Still open (to settle at the start of Batch 1, from code):** the exact hero anchor and pivot API each episode exposes, and whether the shared wrapper lives in `ts/renderer.ts` or `ts/render/episodes.ts`.
+**Settled in Batch 1 (from code):**
+- **No per-episode anchor API.** The pivot is the inspected screen point (`state.heroInspectPivot`, locked in `app.ts` when the target zoom rises from 1×; released once back at 1×). The pure map `computeHeroInspectTransform` / `applyHeroInspect` / `invertHeroInspect` lives in `ts/data.ts`.
+- **Wrapper lives in `ts/render/episodes.ts`:** `beginHeroInspect(ctx, rctx, scrim?)` / `endHeroInspect()` pre-multiply the screen-space zoom onto whatever local transform is current (the episodes' own camera zoom and shake), so each episode adds two lines around its hero block. `drawXrayOrganPills(..., { onHero: true })` moves pill anchors with the zoom and keeps slot offsets unscaled. The renderer passes the transform via `EpisodeRenderContext.heroInspect` and draws the badge.
+- **Hit-testing** (`hitTestScene`) tests hero features at their magnified position and everything else unzoomed, using the same transform and live HUD layout as rendering.
+
+**Implementation notes and deviations (Batch 1):**
+1. **Strokes scale with the zoom** (a true loupe look) instead of inverse stroke widths. Retrofitting every `lineWidth` in five hero renderers would cost far more than it adds, and the zoomed outlines stay crisp. *Deviation from the Track B wording; flagged to the user.*
+2. **HUD-aware safe band for episode heroes:** the inspected point eases into `top + 120 … height − StoryDock − 140` from the live HUD layout, so heroes lying low (the electric ray on the seabed) lift clear of the Story Dock. Hero Divers keep their original constants.
+3. **Badge** sits below the hero like the divers, flips above when the Story Dock would cover it, and slides out from under side cards (`computeEpisodeInspectBadgeY`, `computeInspectBadgeX`).
+4. **Attached effects zoom with the hero:** mantis strike shockwaves and cavitation, the ray's sand plume and dipole field, and the iguana's heat arrows and salt sneeze. Prey and scenery stay at 1×.
+5. **Barreleye:** its in-body "FLUID SHIELD DOME" / "EYE PITCH" labels keep their on-screen text size and hug the magnified dome; the "Through the Emerald Lens" PiP fades with `1 − zoomT` (Decision 4 applied to Batch 1).
 
 ## Decision Log
 | Date | Gate | Decision | Rejected alternatives | Why |
@@ -92,30 +102,35 @@
 | 2026-12-03 | Fix Spec | Zoom allowed on a paused replay frame. | Live chapters only. | The frozen strike is the most interesting moment to inspect; the replay stays untouched. |
 | 2026-12-03 | Fix Spec | Insets fade while zoomed; thresher still zooms. | Insets on top; skip close-up episodes. | Full space for the zoom; matches how the dark backdrop already focuses attention on the divers. |
 | 2026-12-03 | Fix Spec | Two batches: shared core + 5 small heroes, then the other 10. | All 15 at once; three batches of 5. | Smaller reviews; proves the core where 2× helps most. |
+| 2026-12-03 | Batch 1 | Screen-space `beginHeroInspect`/`endHeroInspect` wrapper in `ts/render/episodes.ts`; pivot = inspected point. | Per-episode anchor API; whole-scene camera zoom. | Two lines per episode; composes with existing camera zoom/shake; keeps pills and cards unscaled. |
+| 2026-12-03 | Batch 1 | Strokes magnify proportionally. | Inverse stroke widths per renderer. | Large retrofit cost for little visible gain. |
+| 2026-12-03 | Batch 1 | Episode safe band from the live HUD insets; badge flips above / dodges side cards. | Hero Diver constants. | Live check showed the seabed ray and the badge disappearing under the Story Dock and mission card. |
 
 ## 3. Track Checklists
 *Ticked in implementation only once verified.*
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. explicit inputs (tri-state):** an episode hero without a declared anchor stays at 1× (no guessed pivot). The X-Ray toggle and pause state the user chose are never overwritten by the zoom.
+- [x] **Omitted vs. explicit inputs (tri-state):** an episode hero without a declared anchor stays at 1× (no guessed pivot). The X-Ray toggle and pause state the user chose are never overwritten by the zoom.
 - [ ] **Idempotency & re-entry:** re-hovering the same hero while zoomed keeps the locked pivot and doesn't restart the ease. Chapter jumps (`1`–`4`), `R`, `E`, replay start and `startNewTrip` reset the zoom to 1× and clear the latch and pivot.
-- [ ] **History & focus hygiene:** opening the fact card of an episode hero latches the zoom (as `entityKind === 'diver'` does today); a non-hero card or closing it unlatches. No history entries added.
+- [x] **History & focus hygiene:** opening the fact card of an episode hero latches the zoom (as `entityKind === 'diver'` does today); a non-hero card or closing it unlatches. No history entries added.
 - [ ] **Pause ownership:** hover-pause during an episode respects `overlays.hasPauseOwnership()` and the replay's own pause handling.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 - [ ] **`x-ray-spec.md`:** 5-layer glass look stays crisp at 2× (inverse stroke width, as `computeInspectStrokeWidth`). Add the "every X-Ray hero supports 2× inspect" rule.
 - [ ] **`canvas-callouts-spec.md`:** pills laid out by `layoutXrayOrganPills()` with zoomed anchors, clear of live-HUD rects, with anti-overlap at 2× on `1280×800` and `390×844`.
 - [ ] **`high-speed-replay-spec.md`:** replay evaluators and beats untouched; zoom only on a paused frame.
-- [ ] **`episode-pacing-and-continuity-spec.md`:** zoom is draw-time only (no sim state change), so there's no C⁰ blip; ambient `state.time` motion continues while zoomed and paused, as with the divers today.
+- [x] **`episode-pacing-and-continuity-spec.md`:** zoom is draw-time only (no sim state change), so there's no C⁰ blip; ambient `state.time` motion continues while zoomed and paused, as with the divers today.
 - [ ] **`episode-platform-and-ux-spec.md`:** the hover halo, fact-card click and spotlights still work on zoomed heroes; spotlight pills dim as for divers.
 - [ ] **`dimensional-rendering-spec.md`:** Tier A shading and rim light scale with the hero; the dark backdrop doesn't flatten the depth gradient outside it.
-- [ ] **`episode-soundscape-spec.md`:** N/A — no audio change.
-- [ ] **Factual claims & telemetry:** N/A — no copy changes (the badge text is reused).
+- [x] **`episode-soundscape-spec.md`:** N/A — no audio change.
+- [x] **Factual claims & telemetry:** N/A — no copy changes (the badge text is reused).
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; for each of the 5 divers and the 15 episode heroes: pause + X-Ray + hover → 2×; un-hover/unpause → 1×) | | | Also confirm the 5 divers still work today (baseline, not yet checked live). |
-| Local checkpoint commit (`fix(hero-inspect-zoom): implemented`) | | | Clean git tree before review |
+| `npm run typecheck && npm run build && npm test` | Pass — 274/274 (9 new in `tests/hero-inspect-zoom.test.ts`) | 2026-12-03 | Batch 1 |
+| Live browser check, Batch 1 (`1280×800`) | Pass | 2026-12-03 | Mantis shrimp, cuttlefish, electric ray, barreleye, iguana: X-Ray + hover → auto-pause, 2× around the inspected point, pills/halo follow, badge visible; move away → resumes at 1×. Ray: click → fact card → 2×; `Esc` → 1×. Elephant seal (Hero Diver) still zooms. Zero console errors. |
+| Live browser check (`390×844`) | Not done | 2026-12-03 | Mantis shrimp sits mostly under the Story Dock at 1× on phones (existing layout), so tap-to-zoom couldn't be exercised in the pane. Still to check. |
+| Not yet verified live | — | | Zoom on a paused slow-mo replay frame; chapter jump while zoomed; spotlight pills over a zoomed episode hero. |
+| Local checkpoint commit (`fix(hero-inspect-zoom): batch 1 implemented`) | | | Clean git tree before review |
 | `/grill-this <base-branch>` (plus `/audit-me`, since UX/visuals change) | | | Must-fix items resolved? |
