@@ -44,6 +44,8 @@ import {
   SWORDFISH_HIT_SEC,
 } from '../episodes.js';
 import type { SwordfishLayout } from '../episodes.js';
+import { applyHeroInspect } from '../data.js';
+import type { HeroInspectTransform } from '../data.js';
 import {
   layoutXrayOrganPills,
   type HudLayout,
@@ -53,6 +55,7 @@ import {
   type XrayOrganPillPlaced,
 } from './hudLayout.js';
 import type {
+  EpisodeFeatureId,
   BarreleyeState,
   BlueWhaleGulpState,
   BrineEelAgent,
@@ -103,6 +106,71 @@ export interface EpisodeRenderContext {
   ): void;
   /** Live HUD clearance measured by the UI layer (`null` until the first measurement). */
   readonly hudLayout?: HudLayout | null;
+  /** Active 2× X-Ray Inspect Zoom of this episode's hero (`null` at 1×), per `plans/fixes/hero-inspect-zoom`. */
+  readonly heroInspect?: HeroInspectTransform | null;
+  /** Canvas device-pixel ratio, needed to apply the screen-space inspect zoom on top of local transforms. */
+  readonly dpr?: number;
+  /** Screen rect of the 2× Inspect badge while it shows; hero pills treat it as an exclusion. */
+  readonly heroInspectBadge?: HudRect | null;
+}
+
+/**
+ * Starts drawing the episode hero under the 2× X-Ray Inspect Zoom: dims the scene behind the hero with the
+ * same spotlight scrim as the Hero Divers, then pre-multiplies a screen-space `dest + s·(p − pivot)` map onto
+ * whatever local transform is current (camera zoom, shake). Returns `true` when it pushed a `ctx.save()`,
+ * to be passed to `endHeroInspect`.
+ */
+function beginHeroInspect(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  scrim = true,
+  heroFeatures?: readonly EpisodeFeatureId[]
+): boolean {
+  const xf = heroInspectFor(rctx, heroFeatures);
+  if (!xf) return false;
+  const dpr = rctx.dpr ?? 1;
+  ctx.save();
+  if (scrim) {
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const spot = ctx.createRadialGradient(xf.dx, xf.dy, 36, xf.dx, xf.dy, 340);
+    spot.addColorStop(0, `rgba(2, 12, 28, ${0.56 * xf.t})`);
+    spot.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * xf.t})`);
+    spot.addColorStop(1, 'rgba(2, 10, 24, 0)');
+    ctx.fillStyle = spot;
+    ctx.beginPath();
+    ctx.arc(xf.dx, xf.dy, 340, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const local = ctx.getTransform();
+  const zoom = new DOMMatrix([xf.s, 0, 0, xf.s, dpr * (xf.dx - xf.s * xf.px), dpr * (xf.dy - xf.s * xf.py)]);
+  ctx.setTransform(zoom.multiply(local));
+  return true;
+}
+
+/**
+ * The active inspect transform when it applies to the hero animal owning `heroFeatures` (all heroes when
+ * omitted). Two-hero episodes (orca pod vs. the Weddell seal) pass each animal's features so only the
+ * inspected one is magnified.
+ */
+function heroInspectFor(
+  rctx: EpisodeRenderContext,
+  heroFeatures?: readonly EpisodeFeatureId[]
+): HeroInspectTransform | null {
+  const xf = rctx.heroInspect ?? null;
+  if (!xf || !heroFeatures || xf.featureId === undefined) return xf;
+  return heroFeatures.some((id) => id === xf.featureId) ? xf : null;
+}
+
+/** Inspect zoom progress `0…1` (used to fade fixed insets while the hero is magnified, Decision 4). */
+function heroInspectT(rctx: EpisodeRenderContext): number {
+  return rctx.heroInspect?.t ?? 0;
+}
+
+/** Ends a `beginHeroInspect` block. */
+function endHeroInspect(ctx: CanvasRenderingContext2D, pushed: boolean): void {
+  if (pushed) ctx.restore();
 }
 
 /**
@@ -154,9 +222,29 @@ function drawXrayOrganPills(
   width: number,
   height: number,
   xrayAlpha: number,
-  opts: XrayOrganPillLayoutOpts = {}
+  opts: XrayOrganPillLayoutOpts & {
+    /**
+     * Pills anchor on the episode hero: follow its 2× Inspect Zoom (slot offsets stay unscaled). Pass the
+     * hero features per pill (`null` = not on a hero) when one call labels two heroes and the scenery.
+     */
+    readonly onHero?: boolean | ReadonlyArray<readonly EpisodeFeatureId[] | null>;
+  } = {}
 ): void {
   if (xrayAlpha <= 0.04 || pills.length === 0) return;
+  const { onHero, ...layoutOpts } = opts;
+  if (onHero && rctx.heroInspect) {
+    pills = pills.map((p, i) => {
+      const xf =
+        onHero === true ? rctx.heroInspect ?? null : onHero[i] ? heroInspectFor(rctx, onHero[i] ?? undefined) : null;
+      if (!xf) return p;
+      const organ = applyHeroInspect(xf, p.organ.x, p.organ.y);
+      return {
+        ...p,
+        organ,
+        slot: { x: organ.x + (p.slot.x - p.organ.x), y: organ.y + (p.slot.y - p.organ.y) },
+      };
+    });
+  }
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, xrayAlpha));
   ctx.font = '700 10.5px Nunito, sans-serif';
@@ -167,7 +255,12 @@ function drawXrayOrganPills(
     ...p,
     bw: ctx.measureText(p.text).width + 12,
   }));
-  const placed = layoutXrayOrganPills(measured, width, height, { hud: rctx.hudLayout, ...opts });
+  const badge = onHero ? rctx.heroInspectBadge ?? null : null;
+  const placed = layoutXrayOrganPills(measured, width, height, {
+    hud: rctx.hudLayout,
+    ...layoutOpts,
+    ...(badge ? { exclusions: [...(layoutOpts.exclusions ?? []), badge] } : {}),
+  });
 
   for (const p of placed) {
     ctx.strokeStyle = `${p.color}99`;
@@ -1796,6 +1889,52 @@ function drawHumpbackWhale(
   ctx.restore();
 }
 
+/** Screen pose of the lead humpback (the bubble-net hero), shared by the renderer and hit-testing. */
+export interface BubbleNetLeadPose {
+  readonly wx: number;
+  readonly wy: number;
+  readonly angle: number;
+  readonly facing: 1 | -1;
+  readonly scale: number;
+}
+
+export function computeBubbleNetLeadPose(ep: BubbleNetState, anchorSx: number, leadY: number): BubbleNetLeadPose {
+  // Foreground hero whale scale-up (1.0x spiral -> 1.42x foreground close-up during Ch 2 lunge & Ch 3 filtration)
+  const heroZoom = ep.chapter >= 2 ? Math.min(1, Math.max(0, (ep.storyTimeSec - 50) / 5.5)) : 0;
+  const foregroundScale = 1.0 + 0.42 * heroZoom;
+  const leadSin = Math.sin(ep.spiralAngleRad);
+  if (ep.chapter === 0 || ep.chapter === 1) {
+    return {
+      wx: anchorSx + Math.cos(ep.spiralAngleRad) * ep.spiralRadiusPx,
+      wy: leadY + leadSin * 14,
+      angle: leadSin < 0 ? 0.06 : -0.06,
+      facing: leadSin >= 0 ? -1 : 1,
+      scale: leadSin >= 0 ? 1.0 : 0.84,
+    };
+  }
+  if (ep.chapter === 2) {
+    const pitch = ep.lungeProgress > 0.04 ? -Math.PI * 0.47 : -Math.PI * 0.25;
+    const swayX = (1 - ep.lungeProgress) * Math.cos(ep.spiralAngleRad) * 14;
+    return { wx: anchorSx + swayX, wy: leadY, angle: pitch, facing: 1, scale: foregroundScale };
+  }
+  // Chapter 3: settle smoothly into a horizontal underwater close-up at ~20 m for baleen filtration
+  const pitch = ep.lungeProgress > 0.02 ? -Math.PI * 0.46 * ep.lungeProgress + 0.04 * (1 - ep.lungeProgress) : 0.04;
+  return { wx: anchorSx - 28 * (1 - ep.lungeProgress), wy: leadY, angle: pitch, facing: 1, scale: foregroundScale };
+}
+
+/** True when screen point (`x`, `y`) lies on the lead humpback's body (local art spans x −108…78). */
+export function isOnBubbleNetLead(ep: BubbleNetState, anchorSx: number, leadY: number, x: number, y: number): boolean {
+  const pose = computeBubbleNetLeadPose(ep, anchorSx, leadY);
+  const c = Math.cos(-pose.angle);
+  const sn = Math.sin(-pose.angle);
+  const dx = x - pose.wx;
+  const dy = y - pose.wy;
+  const lx = ((dx * c - dy * sn) / pose.scale) * pose.facing;
+  const ly = (dx * sn + dy * c) / pose.scale;
+  const halfH = 34 + 36 * Math.max(ep.jawGape, ep.throatExpansion);
+  return ((lx + 15) / 100) ** 2 + ((ly - 6) / halfH) ** 2 <= 1;
+}
+
 /**
  * Renders Episode 5: Cooperative Humpback Whale Bubble-Net Feeding (`0–60 m`).
  * Features a 3-whale coordinated pod, depth-sorted spiral & rising Boyle's-Law
@@ -1872,58 +2011,12 @@ export function drawBubbleNetEpisode(
   // 1. Back half of Boyle's-Law spiral bubble curtain
   drawCurtainHalf(false);
 
-  // Foreground hero whale scale-up (1.0x spiral -> 1.42x foreground close-up during Ch 2 lunge & Ch 3 filtration)
-  const heroZoom =
-    ep.chapter >= 2 ? Math.min(1, Math.max(0, (ep.storyTimeSec - 50) / 5.5)) : 0;
-  const foregroundScale = 1.0 + 0.42 * heroZoom;
-
   const isLunging = ep.chapter >= 2 && ep.lungeProgress > 0.01;
-  const leadSin = Math.sin(ep.spiralAngleRad);
-  const leadBehindBaitball = !isLunging && ep.chapter < 2 && leadSin < 0;
-  const leadSpiralX = anchorSx + Math.cos(ep.spiralAngleRad) * ep.spiralRadiusPx;
-  const leadSpiralY = leadY + leadSin * 14;
-  const leadSpiralFacing: 1 | -1 = leadSin >= 0 ? -1 : 1;
-
-  const computeWhalePose = (): {
-    wx: number;
-    wy: number;
-    angle: number;
-    facing: 1 | -1;
-    scale: number;
-  } => {
-    if (ep.chapter === 0 || ep.chapter === 1) {
-      return {
-        wx: leadSpiralX,
-        wy: leadSpiralY,
-        angle: leadSin < 0 ? 0.06 : -0.06,
-        facing: leadSpiralFacing,
-        scale: leadSin >= 0 ? 1.0 : 0.84,
-      };
-    }
-    if (ep.chapter === 2) {
-      const pitch = ep.lungeProgress > 0.04 ? -Math.PI * 0.47 : -Math.PI * 0.25;
-      const swayX = (1 - ep.lungeProgress) * Math.cos(ep.spiralAngleRad) * 14;
-      return {
-        wx: anchorSx + swayX,
-        wy: leadY,
-        angle: pitch,
-        facing: 1,
-        scale: foregroundScale,
-      };
-    }
-    // Chapter 3: settle smoothly into a horizontal underwater close-up at ~20 m for baleen filtration
-    const pitch = ep.lungeProgress > 0.02 ? -Math.PI * 0.46 * ep.lungeProgress + 0.04 * (1 - ep.lungeProgress) : 0.04;
-    return {
-      wx: anchorSx - 28 * (1 - ep.lungeProgress),
-      wy: leadY,
-      angle: pitch,
-      facing: 1,
-      scale: foregroundScale,
-    };
-  };
-
-  const leadPose = computeWhalePose();
+  const leadBehindBaitball = !isLunging && ep.chapter < 2 && Math.sin(ep.spiralAngleRad) < 0;
+  const leadPose = computeBubbleNetLeadPose(ep, anchorSx, leadY);
   if (leadBehindBaitball) {
+    // 2× X-Ray Inspect Zoom: only the lead humpback (the X-Ray hero) is magnified, not the flankers.
+    const leadInspect = beginHeroInspect(ctx, rctx);
     drawHumpbackWhale(
       ctx,
       leadPose.wx,
@@ -1940,6 +2033,7 @@ export function drawBubbleNetEpisode(
       xrayAlpha,
       true
     );
+    endHeroInspect(ctx, leadInspect);
   }
 
   // 2. Swirling Antarctic Krill Baitball — physically streams into the gaping scoop jaw & vanishes when engulfed!
@@ -2009,6 +2103,8 @@ export function drawBubbleNetEpisode(
 
   // 5. Front Lead Humpback (scaled larger in foreground during Lunge & Submerged Baleen Filter)
   if (!leadBehindBaitball) {
+    // 2× X-Ray Inspect Zoom: only the lead humpback (the X-Ray hero) is magnified, not the flankers.
+    const leadInspect = beginHeroInspect(ctx, rctx);
     drawHumpbackWhale(
       ctx,
       leadPose.wx,
@@ -2025,6 +2121,7 @@ export function drawBubbleNetEpisode(
       xrayAlpha,
       true
     );
+    endHeroInspect(ctx, leadInspect);
   }
 
   // 6. 120 dB Acoustic Trumpet Wall Rings (Ch 2)
@@ -2058,12 +2155,13 @@ export function drawBubbleNetEpisode(
     const cw = ctx.measureText(callout).width + 18;
     const boxLeft = Math.max(16, Math.min(viewportWidth - cw - 16, anchorSx + 176));
     const cy = Math.max(84, Math.min(leadPose.wy - 72, 195));
+    const leadMark = applyHeroInspect(heroInspectFor(rctx), leadPose.wx + 16, leadPose.wy - 4);
     drawDottedCalloutLeader(
       ctx,
       boxLeft,
       cy,
-      leadPose.wx + 16,
-      leadPose.wy - 4,
+      leadMark.x,
+      leadMark.y,
       'rgba(253, 230, 138, 0.78)',
       '#fde68a'
     );
@@ -2614,13 +2712,14 @@ function drawSideProfileWaveInset(
   viewportHeight: number,
   xrayAlpha: number
 ): void {
+  const baseAlpha = ctx.globalAlpha; // callers fade insets during the 2× Inspect Zoom
   const insetW = 248;
   const insetH = 118;
   const x = 16;
   const y = Math.min(302, Math.max(250, viewportHeight - 280));
 
   ctx.save();
-  ctx.globalAlpha = 0.96;
+  ctx.globalAlpha = baseAlpha * 0.96;
 
   ctx.fillStyle = 'rgba(4, 15, 34, 0.88)';
   ctx.strokeStyle = xrayAlpha > 0.12 ? 'rgba(56, 232, 255, 0.78)' : 'rgba(125, 226, 248, 0.45)';
@@ -3006,6 +3105,10 @@ function drawOrganicAntarcticCoast(
   }
 }
 
+/** The orca episode's two inspect heroes (`EPISODE_INSPECT_GROUPS`): the lead orca and the Weddell seal. */
+const ORCA_POD_HERO: readonly EpisodeFeatureId[] = ['orca_wave_pod'];
+const ORCA_SEAL_HERO: readonly EpisodeFeatureId[] = ['orca_wave_seal'];
+
 /**
  * Renders Episode 6: Antarctic Orca Wave-Washing from a ~75° tilted aerial drone perspective.
  */
@@ -3140,7 +3243,9 @@ export function drawOrcaWaveWashEpisode(
   for (const orca of ep.pod) {
     if (orca.underIce || orca.z < -2.2) {
       const op = proj(orca.x, orca.y, orca.z);
+      const leadInspect = orca === ep.pod[0] && beginHeroInspect(ctx, rctx, true, ORCA_POD_HERO);
       drawAerialOrca(ctx, orca, op.x, op.y, time, { xrayAlpha });
+      endHeroInspect(ctx, leadInspect);
     }
   }
 
@@ -3337,10 +3442,12 @@ export function drawOrcaWaveWashEpisode(
   for (const orca of ep.pod) {
     if (!orca.underIce && orca.z >= -2.2) {
       const op = proj(orca.x, orca.y, orca.z);
+      const leadInspect = orca === ep.pod[0] && beginHeroInspect(ctx, rctx, true, ORCA_POD_HERO);
       drawAerialOrca(ctx, orca, op.x, op.y, time, {
         xrayAlpha,
         callPulse: orca.id === 0 ? ep.callPulse : 0,
       });
+      endHeroInspect(ctx, leadInspect);
     }
   }
 
@@ -3430,7 +3537,9 @@ export function drawOrcaWaveWashEpisode(
 
   // 9. Weddell Seal (on floe, washed off, weaving through brash ice, or safe on fast ice)
   const sealPos = proj(ep.sealX, ep.sealY, ep.sealZ);
+  const sealInspect = beginHeroInspect(ctx, rctx, true, ORCA_SEAL_HERO);
   drawAerialWeddellSeal(ctx, ep, sealPos.x, sealPos.y, time, xrayAlpha);
+  endHeroInspect(ctx, sealInspect);
 
   // Subtle gliding Antarctic Petrel overhead with soft cast shadow (aerial scale cue)
   {
@@ -3486,7 +3595,9 @@ export function drawOrcaWaveWashEpisode(
     for (const orca of ep.pod) {
       if (orca.underIce) {
         const op = proj(orca.x, orca.y, orca.z);
+        const leadInspect = orca === ep.pod[0] && beginHeroInspect(ctx, rctx, false, ORCA_POD_HERO);
         drawAerialOrca(ctx, orca, op.x, op.y, time, { xraySubIce: true });
+        endHeroInspect(ctx, leadInspect);
       }
     }
 
@@ -3523,6 +3634,7 @@ export function drawOrcaWaveWashEpisode(
     // Layer 5 Upright Museum-Diagram Pills (canvas-callouts-spec.md)
     if (!cinemaMode) {
       const pills: XrayOrganPillInput[] = [];
+      const pillHeroes: Array<readonly EpisodeFeatureId[] | null> = [];
       const lead = ep.pod[0];
       if (lead) {
         const lp = proj(lead.x, lead.y, lead.z);
@@ -3532,6 +3644,7 @@ export function drawOrcaWaveWashEpisode(
           text: `Type B1 Pod • ${Math.round(ep.syncFactor * 100)}% Sync`,
           color: '#38e8ff',
         });
+        pillHeroes.push(ORCA_POD_HERO);
       }
       if (ep.sealState !== 'captured') {
         const sealBpm = ep.sealState === 'swimming' ? 84 : ep.sealState === 'escaped' ? 62 : 38;
@@ -3541,6 +3654,7 @@ export function drawOrcaWaveWashEpisode(
           text: `Weddell Seal • ♥ ${sealBpm} bpm`,
           color: '#ff5c7c',
         });
+        pillHeroes.push(ORCA_SEAL_HERO);
       }
       if (ep.waveActive && ep.waveAmplitudeM > 0.35) {
         const wp = proj(ep.waveCrestX, -20, ep.waveAmplitudeM);
@@ -3557,15 +3671,22 @@ export function drawOrcaWaveWashEpisode(
         text: `Ice Floe • ${Math.round(ep.floeRemainingPct)}% Area`,
         color: '#7dd3fc',
       });
+      while (pillHeroes.length < pills.length) pillHeroes.push(null);
       drawXrayOrganPills(ctx, rctx, pills, viewportWidth, viewportHeight, xrayAlpha, {
         rightMargin: 28,
+        onHero: pillHeroes,
       });
     }
   }
 
   // 10b. Left-docked Side-Profile Wave-Lift Inset (always visible during Ch 2–3 passes, enhanced in X-Ray)
-  if ((ep.chapter === 1 || ep.chapter === 2) && viewportWidth >= 720 && !cinemaMode) {
+  // Fades while a hero is magnified (Decision 4) so the 2× view has the whole frame.
+  const insetFade = 1 - heroInspectT(rctx);
+  if ((ep.chapter === 1 || ep.chapter === 2) && viewportWidth >= 720 && !cinemaMode && insetFade > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= insetFade;
     drawSideProfileWaveInset(ctx, rctx, ep, viewportWidth, viewportHeight, xrayAlpha);
+    ctx.restore();
   }
 
   // 11. Hover Outlines for all 4 Independent Clickable Targets
@@ -3575,15 +3696,19 @@ export function drawOrcaWaveWashEpisode(
     ctx.lineWidth = 2.2;
     ctx.setLineDash([7, 5]);
     if (hoveredTarget.featureId === 'orca_wave_seal' && ep.sealState !== 'captured') {
+      const ringInspect = beginHeroInspect(ctx, rctx, false, ORCA_SEAL_HERO);
       ctx.beginPath();
       ctx.ellipse(sealPos.x, sealPos.y, 38, 24, 0, 0, Math.PI * 2);
       ctx.stroke();
+      endHeroInspect(ctx, ringInspect);
     } else if (hoveredTarget.featureId === 'orca_wave_pod') {
       for (const orca of ep.pod) {
         const op = proj(orca.x, orca.y, orca.z);
+        const ringInspect = orca === ep.pod[0] && beginHeroInspect(ctx, rctx, false, ORCA_POD_HERO);
         ctx.beginPath();
         ctx.ellipse(op.x, op.y, 64, 30, orca.headingRad, 0, Math.PI * 2);
         ctx.stroke();
+        endHeroInspect(ctx, ringInspect);
       }
     } else if (hoveredTarget.featureId === 'orca_wave_crest' && ep.waveActive) {
       const cp = proj(ep.waveCrestX, 0, ep.waveAmplitudeM);
@@ -3865,13 +3990,30 @@ export function drawBrinePoolEpisode(
     ctx.restore();
   }
 
+  // 2× X-Ray Inspect Zoom: every eel shows the same X-Ray, so the eel the user inspected is magnified.
+  const inspectXf = heroInspectFor(rctx);
+  let inspectEel: BrineEelAgent | null = null;
+  if (inspectXf) {
+    let best = Infinity;
+    for (const eel of ep.eels) {
+      const d = Math.hypot(centerX + eel.x - inspectXf.px, rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter) - inspectXf.py);
+      if (d < best) {
+        best = d;
+        inspectEel = eel;
+      }
+    }
+  }
+  const drawEel = (eel: BrineEelAgent): void => {
+    const ex = centerX + eel.x;
+    const ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
+    const eelInspect = eel === inspectEel && beginHeroInspect(ctx, rctx);
+    drawCutthroatEel(ctx, ex, ey, eel, xrayAlpha, time);
+    endHeroInspect(ctx, eelInspect);
+  };
+
   // 3d. Submerged Cutthroat Eels (rendered inside brine clip if below halocline)
   for (const eel of ep.eels) {
-    if (eel.depthM > ep.haloclineDepthM - 0.2) {
-      const ex = centerX + eel.x;
-      const ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
-      drawCutthroatEel(ctx, ex, ey, eel, xrayAlpha, time);
-    }
+    if (eel.depthM > ep.haloclineDepthM - 0.2) drawEel(eel);
   }
   ctx.restore();
 
@@ -4099,11 +4241,7 @@ export function drawBrinePoolEpisode(
 
   // 9. Cutthroat Eels swimming above the halocline frontier
   for (const eel of ep.eels) {
-    if (eel.depthM <= ep.haloclineDepthM - 0.2) {
-      const ex = centerX + eel.x;
-      const ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
-      drawCutthroatEel(ctx, ex, ey, eel, xrayAlpha, time);
-    }
+    if (eel.depthM <= ep.haloclineDepthM - 0.2) drawEel(eel);
   }
 
   // 9.5 Visiting Abyssal "Big Boys" (Sixgill/Sleeper Shark & "Head-Foot" Deep-Sea Squid)
@@ -4429,13 +4567,15 @@ export function drawBrinePoolEpisode(
       rctx.roundRect(ctx, leftShoreX + 6, haloclineY - 18, halfW * 2 - 12, 36, 16);
       ctx.stroke();
     } else if (hoveredTarget.featureId === 'brine_eel') {
-      const e = ep.eels[0];
+      const e = inspectEel ?? ep.eels[0];
       if (e) {
         const ex = centerX + e.x;
         const ey = rctx.depthToY(e.depthM, cameraDepth, pxPerMeter);
+        const ringInspect = e === inspectEel && beginHeroInspect(ctx, rctx, false);
         ctx.beginPath();
         ctx.arc(ex, ey, 34, 0, Math.PI * 2);
         ctx.stroke();
+        endHeroInspect(ctx, ringInspect);
       }
     } else if (hoveredTarget.featureId === 'brine_mussels') {
       rctx.roundRect(ctx, leftShoreX - 135, haloclineY - 56, 130, 56, 14);
@@ -4652,7 +4792,9 @@ export function drawBarreleyeEpisode(
     }
   }
 
-  // 4. Macropinna microstoma (Barreleye Fish at 1.25x scale so eye pivot aligns with (30, -10))
+  // 4. Macropinna microstoma (Barreleye Fish at 1.25x scale so eye pivot aligns with (30, -10)),
+  // magnified under the 2× X-Ray Inspect Zoom
+  const barreleyeInspect = beginHeroInspect(ctx, rctx);
   const fishScale = 1.25;
   ctx.save();
   ctx.translate(fishSx, fishSy);
@@ -4838,24 +4980,29 @@ export function drawBarreleyeEpisode(
   }
 
   if (xrayAlpha > 0.1) {
+    // Under the 2× Inspect Zoom these labels keep their on-screen text size and hug the magnified dome.
+    const inv = 1 / (rctx.heroInspect?.s ?? 1);
+    const domeLabelY = -62 - 2 * inv;
+    const pitchLabelY = 24 + 36 * inv;
     ctx.save();
     ctx.globalAlpha *= xrayAlpha;
-    ctx.font = '700 12px "Outfit", "Plus Jakarta Sans", sans-serif';
+    ctx.font = `700 ${12 * inv}px "Outfit", "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.strokeStyle = 'rgba(4, 12, 28, 0.92)';
-    ctx.lineWidth = 3.6;
-    ctx.strokeText('FLUID SHIELD DOME', 18, -64);
+    ctx.lineWidth = 3.6 * inv;
+    ctx.strokeText('FLUID SHIELD DOME', 18, domeLabelY);
     ctx.fillStyle = '#e0faff';
-    ctx.fillText('FLUID SHIELD DOME', 18, -64);
+    ctx.fillText('FLUID SHIELD DOME', 18, domeLabelY);
 
     const pitchLabel = `EYE PITCH: ${ep.eyePitchDeg}° • 475nm FILTER`;
-    ctx.strokeText(pitchLabel, 18, 60);
+    ctx.strokeText(pitchLabel, 18, pitchLabelY);
     ctx.fillStyle = '#a7f3d0';
-    ctx.fillText(pitchLabel, 18, 60);
+    ctx.fillText(pitchLabel, 18, pitchLabelY);
     ctx.restore();
   }
 
   ctx.restore();
+  endHeroInspect(ctx, barreleyeInspect);
 
   // 5. X-Ray Circular "Through the Emerald Lens" Split PiP Inset (Upper-Right cleanly below Expedition Mini-Globe)
   if (xrayAlpha > 0.05) {
@@ -4865,7 +5012,8 @@ export function drawBarreleyeEpisode(
     const cy = Math.min(viewportHeight - 175, Math.max(globeClearCy, Math.min(viewportHeight * 0.44, 336)));
 
     ctx.save();
-    ctx.globalAlpha *= xrayAlpha;
+    // The PiP inset steps aside while the hero is under the 2× X-Ray Inspect Zoom.
+    ctx.globalAlpha *= xrayAlpha * (1 - (rctx.heroInspect?.t ?? 0));
     ctx.fillStyle = 'rgba(3, 14, 32, 0.92)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.78)';
     ctx.lineWidth = 2;
@@ -4945,8 +5093,11 @@ export function drawBarreleyeEpisode(
     ctx.restore();
   }
 
-  // 6. Hover Highlight Rings for the 4 Clickable Barreleye Targets
+  // 6. Hover Highlight Rings for the 4 Clickable Barreleye Targets (hero rings follow the inspect zoom)
   if (hoveredTarget?.kind === 'episode_feature') {
+    const ringInspect =
+      (hoveredTarget.featureId === 'barreleye_eyes' || hoveredTarget.featureId === 'barreleye_dome') &&
+      beginHeroInspect(ctx, rctx, false);
     ctx.save();
     ctx.strokeStyle = 'rgba(110, 231, 183, 0.92)';
     ctx.lineWidth = 2;
@@ -4974,6 +5125,7 @@ export function drawBarreleyeEpisode(
     }
     ctx.setLineDash([]);
     ctx.restore();
+    endHeroInspect(ctx, ringInspect);
   }
 
   ctx.restore();
@@ -5225,6 +5377,7 @@ export function drawThresherWhipEpisode(
   }
 
   // 4. Pelagic thresher (Tier A) — local art is ~300 units long, scaled to a true 3.1 m
+  const thresherInspect = beginHeroInspect(ctx, rctx);
   ctx.save();
   ctx.translate(layout.sharkX, layout.sharkY);
   ctx.scale(L * ep.sharkFacing, L);
@@ -5353,10 +5506,13 @@ export function drawThresherWhipEpisode(
   pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
   ctx.stroke();
   ctx.restore();
+  endHeroInspect(ctx, thresherInspect);
 
   drawSchool(true);
 
   // 5. Tail-tip bubble plume (seen in some strikes) + faint water ripple where the tip enters the ball
+  // (attached to the tail tip, so it follows the 2× Inspect Zoom; the readout text stays 1×)
+  const plumeInspect = beginHeroInspect(ctx, rctx, false);
   if (ep.cavitationAlpha > 0.02) {
     ctx.save();
     const rise = ep.cavitationAlpha;
@@ -5381,11 +5537,13 @@ export function drawThresherWhipEpisode(
     ctx.arc(layout.strikeX, layout.strikeY, (0.15 + ep.shockwaveProgress * 1.2) * P, 0, Math.PI * 2);
     ctx.stroke();
   }
+  endHeroInspect(ctx, plumeInspect);
 
   // X-Ray: low-pressure pocket at the tail tip + measured peak-speed readout (no pressure figure)
   if (xrayAlpha > 0.05 && ep.cavitationAlpha > 0.02) {
     ctx.save();
     ctx.globalAlpha = xrayAlpha;
+    const pocketInspect = beginHeroInspect(ctx, rctx, false);
     for (let r = 1; r <= 2; r++) {
       ctx.strokeStyle = `rgba(56, 232, 255, ${0.5 / r})`;
       ctx.setLineDash([6, 5]);
@@ -5402,6 +5560,7 @@ export function drawThresherWhipEpisode(
     ctx.beginPath();
     ctx.arc(layout.tipX, layout.tipY, 0.28 * P, 0, Math.PI * 2);
     ctx.fill();
+    endHeroInspect(ctx, pocketInspect);
 
     // Readout sits beside the plume (left of it) so it never crowds the top HUD or replay pill
     ctx.fillStyle = '#38e8ff';
@@ -5500,6 +5659,9 @@ export function drawThresherWhipEpisode(
     ctx.strokeStyle = '#38e8ff';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
+    const haloInspect =
+      (hoveredTarget.featureId === 'thresher_tail' || hoveredTarget.featureId === 'thresher_pectorals') &&
+      beginHeroInspect(ctx, rctx, false);
     ctx.beginPath();
     if (hoveredTarget.featureId === 'thresher_tail') {
       ctx.arc(layout.tipX, layout.tipY, Math.max(30, 26 * L), 0, Math.PI * 2);
@@ -5511,6 +5673,7 @@ export function drawThresherWhipEpisode(
       ctx.arc(layout.ballX, layout.ballY, Math.max(48, R), 0, Math.PI * 2);
     }
     ctx.stroke();
+    endHeroInspect(ctx, haloInspect);
     ctx.setLineDash([]);
     ctx.restore();
   }
@@ -6078,7 +6241,7 @@ function drawBlueWhaleOrganPills(
     pills.push({ organ: P(0.4, 0.02), slot: P(0.64, -0.08), text: 'Baleen & Tongue: Water Out', color: '#bae6fd' });
   }
 
-  drawXrayOrganPills(ctx, rctx, pills, width, height, xrayAlpha);
+  drawXrayOrganPills(ctx, rctx, pills, width, height, xrayAlpha, { onHero: true });
 }
 
 /**
@@ -6184,7 +6347,8 @@ export function drawBlueWhaleGulpEpisode(
     ctx.stroke(dark);
   }
 
-  // 3. The whale
+  // 3. The whale (sections 3–4 and the drag arrow follow the 2× X-Ray Inspect Zoom around the inspected point)
+  const whaleInspect = beginHeroInspect(ctx, rctx);
   drawBlueWhaleBody(ctx, ep, wx, wy, time, xrayAlpha);
 
   // 3b. Bow wave: arcs of higher pressure pushed ahead of the open mouth (warm = positive pressure)
@@ -6247,23 +6411,27 @@ export function drawBlueWhaleGulpEpisode(
     }
   }
 
+  // Parachute drag arrow trails behind the flukes, pulling against the lunge (X-Ray)
+  const drag = Math.max(ep.gape, ep.pouchInflation);
+  if (xrayAlpha > 0.05 && ep.chapter >= 1 && ep.chapter <= 2 && drag > 0.35) {
+    const t0 = bwToScreen(wx, wy, L, ep.pitchRad, -0.56, 0.02);
+    ctx.save();
+    ctx.globalAlpha = xrayAlpha;
+    bwArrow(ctx, t0.x, t0.y, t0.x - 130 * drag, t0.y, 'rgba(245, 185, 66, 0.92)', 4);
+    ctx.restore();
+  }
+  endHeroInspect(ctx, whaleInspect);
+
   // 5. X-Ray organ pills (same museum-diagram style as the Hero Divers)
   if (xrayAlpha > 0.05) {
-    // Parachute drag arrow trails behind the flukes, pulling against the lunge
-    const drag = Math.max(ep.gape, ep.pouchInflation);
-    if (ep.chapter >= 1 && ep.chapter <= 2 && drag > 0.35) {
-      const t0 = bwToScreen(wx, wy, L, ep.pitchRad, -0.56, 0.02);
-      ctx.save();
-      ctx.globalAlpha = xrayAlpha;
-      bwArrow(ctx, t0.x, t0.y, t0.x - 130 * drag, t0.y, 'rgba(245, 185, 66, 0.92)', 4);
-      ctx.restore();
-    }
     drawBlueWhaleOrganPills(ctx, rctx, ep, wx, wy, width, height, xrayAlpha);
   }
 
   // 6. Ch 1 scale bar: 25 m ≈ 2 school buses
-  if (ep.chapter === 0 && ep.elapsed > 8) {
-    const a = bwClamp01((ep.elapsed - 8) / 2) * (1 - bwClamp01((ep.elapsed - 20) / 2));
+  // Hidden while the whale is magnified: a 1× ruler beside a 2× whale would misstate its length.
+  if (ep.chapter === 0 && ep.elapsed > 8 && heroInspectT(rctx) < 0.98) {
+    const a =
+      bwClamp01((ep.elapsed - 8) / 2) * (1 - bwClamp01((ep.elapsed - 20) / 2)) * (1 - heroInspectT(rctx));
     const b0 = bwToScreen(wx, wy, L, ep.pitchRad, -0.5, 0.13);
     const b1 = bwToScreen(wx, wy, L, ep.pitchRad, 0.5, 0.13);
     ctx.save();
@@ -6329,6 +6497,7 @@ export function drawBlueWhaleGulpEpisode(
     ctx.strokeStyle = '#60a5fa';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
+    const haloInspect = hoveredTarget.featureId !== 'bluewhale_krill' && beginHeroInspect(ctx, rctx, false);
     ctx.beginPath();
     if (hoveredTarget.featureId === 'bluewhale_pouch') {
       ctx.arc(ep.pouchX - cameraX, rctx.depthToY(ep.pouchDepthM, cameraDepth, pxPerMeter), Math.max(46, L * 0.12), 0, Math.PI * 2);
@@ -6340,6 +6509,7 @@ export function drawBlueWhaleGulpEpisode(
       ctx.arc(ep.heartX - cameraX, rctx.depthToY(ep.heartDepthM, cameraDepth, pxPerMeter), 34, 0, Math.PI * 2);
     }
     ctx.stroke();
+    endHeroInspect(ctx, haloInspect);
     ctx.setLineDash([]);
     ctx.restore();
   }
@@ -7170,7 +7340,8 @@ export function drawIguanaColdDiveEpisode(
     }
   }
 
-  // 5. Iguana (+ thermal X-Ray crossfade and heat-flow arrows)
+  // 5. Iguana (+ thermal X-Ray crossfade and heat-flow arrows), magnified under the 2× X-Ray Inspect Zoom
+  const iguanaInspect = beginHeroInspect(ctx, rctx);
   const ix = ep.iguanaX - cameraX;
   const iy = sceneY(ep.iguanaDepthM);
   const xa = igClamp01(xrayAlpha);
@@ -7223,6 +7394,7 @@ export function drawIguanaColdDiveEpisode(
       ctx.stroke();
     }
   }
+  endHeroInspect(ctx, iguanaInspect);
 
   // 6. Plunge splash rings & droplets (deterministic on elapsed)
   if (t > 24.4 && t < 27.5) {
@@ -7276,7 +7448,8 @@ export function drawIguanaColdDiveEpisode(
     ctx.fill();
   }
 
-  // 8. Salt sneeze spray, mist puff and the "ACHOO!" pop
+  // 8. Salt sneeze spray, mist puff and the "ACHOO!" pop (leaves the nose, so it follows the inspect zoom)
+  const sneezeInspect = beginHeroInspect(ctx, rctx, false);
   if (ep.sneezeAgeSec >= 0 && ep.sneezeAgeSec < 2.3) {
     const tau = ep.sneezeAgeSec;
     const nose = igLocalToScreen(ep, ix, iy, 0.33, -0.03);
@@ -7312,6 +7485,7 @@ export function drawIguanaColdDiveEpisode(
     ctx.fillText('ACHOO!', 0, 0);
     ctx.restore();
   }
+  endHeroInspect(ctx, sneezeInspect);
 
   // 9. Hero-Diver-style X-Ray organ callout pills (clamped clear of right-side Body Heat thermometer)
   if (xa > 0.05) {
@@ -7361,6 +7535,7 @@ export function drawIguanaColdDiveEpisode(
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
       exclusions: [iguanaThermometerRect(width, height)],
+      onHero: true,
     });
   }
 
@@ -7369,6 +7544,7 @@ export function drawIguanaColdDiveEpisode(
 
   // 11. Hover halos for the 4 clickable features
   if (hoveredTarget?.kind === 'episode_feature') {
+    const haloInspect = hoveredTarget.featureId !== 'iguana_algae' && beginHeroInspect(ctx, rctx, false);
     ctx.save();
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 2;
@@ -7386,6 +7562,7 @@ export function drawIguanaColdDiveEpisode(
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
+    endHeroInspect(ctx, haloInspect);
   }
 
   ctx.restore();
@@ -8270,12 +8447,16 @@ export function drawSwordfishBulletTimeEpisode(
   const fx = ep.fishX - cameraX;
   const fy = sceneY(ep.fishDepthM);
   const xa = sfClamp01(xrayAlpha);
+  const swordfishInspect = beginHeroInspect(ctx, rctx);
   sfDrawSwordfish(ctx, ep, fx, fy, xa, dim, amb);
+  endHeroInspect(ctx, swordfishInspect);
 
   // 8. Bullet-time gaze line + reticle lock on the target squid
   const target = ep.squid[0];
   if (ep.bulletAmt > 0 && target && !target.eaten) {
-    const eye = sfLocalToScreen(ep, fx, fy, 0.165, -0.018);
+    const eyeLocal = sfLocalToScreen(ep, fx, fy, 0.165, -0.018);
+    // The gaze starts at the eye where it is drawn, also under the 2× Inspect Zoom.
+    const eye = applyHeroInspect(heroInspectFor(rctx), eyeLocal.x, eyeLocal.y);
     const qx = target.x - cameraX;
     const qy = sceneY(target.depthM);
     ctx.save();
@@ -8307,6 +8488,7 @@ export function drawSwordfishBulletTimeEpisode(
   // 9. Slash arc (tip path of the foreshortened sideways swing), spark burst and "SWISH!"
   if (t > 75.35 && t < 76.3) {
     const fade = 1 - sfSmooth(75.8, 76.3, t);
+    const arcInspect = beginHeroInspect(ctx, rctx, false);
     ctx.lineCap = 'round';
     for (let j = 0; j < 14; j++) {
       const p0 = swordfishBillTipLocal(sfLerp(-0.9, ep.bladeYawRad, j / 14));
@@ -8320,6 +8502,7 @@ export function drawSwordfishBulletTimeEpisode(
       ctx.lineTo(a1.x, a1.y);
       ctx.stroke();
     }
+    endHeroInspect(ctx, arcInspect);
   }
   if (ep.slashAgeSec >= 0 && ep.slashAgeSec < 1.6) {
     const tau = ep.slashAgeSec;
@@ -8431,6 +8614,7 @@ export function drawSwordfishBulletTimeEpisode(
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
       exclusions: [swordfishTempPanelRect(width, height)],
+      onHero: true,
     });
   }
 
@@ -8443,6 +8627,7 @@ export function drawSwordfishBulletTimeEpisode(
     ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
+    const haloInspect = hoveredTarget.featureId !== 'swordfish_squid' && beginHeroInspect(ctx, rctx, false);
     ctx.beginPath();
     if (hoveredTarget.featureId === 'swordfish_eye') {
       ctx.arc(ep.eyeX - cameraX, sceneY(ep.eyeDepthM), Math.max(14, L * 0.03), 0, Math.PI * 2);
@@ -8459,6 +8644,7 @@ export function drawSwordfishBulletTimeEpisode(
       ctx.ellipse(ep.schoolX - cameraX, sceneY(ep.schoolDepthM), width * 0.12, PXM * 7, 0, 0, Math.PI * 2);
     }
     ctx.stroke();
+    endHeroInspect(ctx, haloInspect);
     ctx.setLineDash([]);
     ctx.restore();
   }
@@ -8972,7 +9158,8 @@ export function drawGannetPlungeEpisode(
     ctx.restore();
   }
 
-  // 5. Hero Cape Gannet (+ 5-Layer Radiographic X-Ray Stack)
+  // 5. Hero Cape Gannet (+ 5-Layer Radiographic X-Ray Stack), under the 2× X-Ray Inspect Zoom when inspected
+  const gannetInspect = beginHeroInspect(ctx, rctx);
   const L = Math.max(88, Math.min(138, width * 0.11));
   const px = 1 / L;
   const beat = Math.sin(liveT * (ep.bpm / 60) * Math.PI * 2);
@@ -9237,6 +9424,7 @@ export function drawGannetPlungeEpisode(
     ctx.restore();
   }
   ctx.restore();
+  endHeroInspect(ctx, gannetInspect);
 
   ctx.restore(); // end world-stage micro-shake wrapper
 
@@ -9294,6 +9482,7 @@ export function drawGannetPlungeEpisode(
     }
     drawXrayOrganPills(ctx, rctx, pills, width, height, xa, {
       exclusions: [gannetTelemetryCardRect(width, height)],
+      onHero: true,
     });
   }
 
@@ -9384,6 +9573,7 @@ export function drawGannetPlungeEpisode(
     ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 4]);
+    const haloInspect = hoveredTarget.featureId !== 'gannet_baitball' && beginHeroInspect(ctx, rctx, false);
     ctx.beginPath();
     if (hoveredTarget.featureId === 'gannet_beak_skull') {
       const p = toScreen(0.66, -0.01);
@@ -9398,6 +9588,7 @@ export function drawGannetPlungeEpisode(
       ctx.ellipse(ballX, ballY, 155, 78, 0, 0, Math.PI * 2);
     }
     ctx.stroke();
+    endHeroInspect(ctx, haloInspect);
     ctx.setLineDash([]);
     ctx.restore();
   }
@@ -10147,6 +10338,8 @@ export function drawCuttlefishHypnosisEpisode(
   }
 
   // 4. Giant Australian Cuttlefish Hero + 5-Layer Invertebrate X-Ray
+  // (magnified as one unit under the 2× X-Ray Inspect Zoom)
+  const cuttleInspect = beginHeroInspect(ctx, rctx);
   const cx = ep.cx * w;
   const cy = ep.cy * h;
   const L = Math.min(w, h) * 0.32;
@@ -10554,6 +10747,7 @@ export function drawCuttlefishHypnosisEpisode(
   }
 
   ctx.restore(); // end cuttlefish transform
+  endHeroInspect(ctx, cuttleInspect);
 
   // Beat 3a real-speed water-wake shockwave & sand-puff ripples around crab grab
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.45 && storyT <= 51.4) {
@@ -10667,7 +10861,7 @@ export function drawCuttlefishHypnosisEpisode(
         text: ep.inkSacFill < 0.5 ? 'Ink Sac • Decoy Fired!' : 'Ink Sac • Pseudomorph Ready',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [cuttlefishTelemetryCardRect(w, h)] });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [cuttlefishTelemetryCardRect(w, h)], onHero: true });
   }
 
   // Subtle dark slow-mo vignette during Beat 3c 50x Slow-Mo Replay
@@ -11410,6 +11604,8 @@ export function drawMantisShrimpStrikeEpisode(
   }
 
   // 3. Peacock Mantis Shrimp Hero — Arched Boxer Stance + Chunky Boxing Gloves + 5-Layer X-Ray
+  // (hero + its strike effects magnify together under the 2× X-Ray Inspect Zoom)
+  const mantisInspect = beginHeroInspect(ctx, rctx);
   const mx = layout.shrimpX;
   const my = layout.shrimpY;
 
@@ -11980,6 +12176,7 @@ export function drawMantisShrimpStrikeEpisode(
     ctx.stroke();
     ctx.restore();
   }
+  endHeroInspect(ctx, mantisInspect);
 
   // 5. Picasso Triggerfish Cameo (Ch 4)
   if (ep.fishActive && ep.fishX <= 1.14) {
@@ -12090,7 +12287,7 @@ export function drawMantisShrimpStrikeEpisode(
         text: 'Pleopod Gills • 26°C',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantisTelemetryCardRect(w, h)] });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantisTelemetryCardRect(w, h)], onHero: true });
   }
 
   // Subtle cinematic edge vignette during 500x Slow-Mo Instant Replay
@@ -12576,6 +12773,7 @@ function drawMantaRicochetLens(
   w: number,
   h: number
 ): void {
+  const baseAlpha = ctx.globalAlpha; // callers fade insets during the 2× Inspect Zoom
   if (ep.ricochetLensAlpha <= 0.02) return;
   const a = ep.ricochetLensAlpha;
   const boxW = Math.min(340, Math.max(248, w * 0.32));
@@ -12584,7 +12782,7 @@ function drawMantaRicochetLens(
   const ly = Math.max(356, Math.min(h - boxH - 144, h * 0.48));
 
   ctx.save();
-  ctx.globalAlpha = a;
+  ctx.globalAlpha = baseAlpha * a;
 
   // Dotted zoom leader from manta mouth to cutaway inset
   ctx.strokeStyle = 'rgba(255, 209, 102, 0.6)';
@@ -12927,6 +13125,7 @@ export function drawMantaRicochetEpisode(
   // 4. Hero Reef Manta Ray
   const layout = computeMantaActorScreenCoords(ep, w, h);
   const heartPhase = time * (ep.bpm / 60) * Math.PI * 2;
+  const mantaInspect = beginHeroInspect(ctx, rctx);
   drawReefMantaActor(ctx, {
     cx: layout.cx,
     cy: layout.cy,
@@ -12945,9 +13144,16 @@ export function drawMantaRicochetEpisode(
     isHero: true,
     hoveredFeature,
   });
+  endHeroInspect(ctx, mantaInspect);
 
-  // 5. Chapter 3 Micro-Scale Ricochet Cross-Section Lens
-  drawMantaRicochetLens(ctx, rctx, ep, layout.mouthX, layout.mouthY, time, w, h);
+  // 5. Chapter 3 Micro-Scale Ricochet Cross-Section Lens (an inset: fades while the hero is magnified)
+  const lensFade = 1 - heroInspectT(rctx);
+  if (lensFade > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= lensFade;
+    drawMantaRicochetLens(ctx, rctx, ep, layout.mouthX, layout.mouthY, time, w, h);
+    ctx.restore();
+  }
 
   // 6. Tier 1 Upright Museum-Diagram Organ Pills (X-Ray ON)
   if (xa > 0.04) {
@@ -12995,7 +13201,7 @@ export function drawMantaRicochetEpisode(
         color: '#4ade80',
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantaTelemetryCardRect(w, h)] });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [mantaTelemetryCardRect(w, h)], onHero: true });
   }
 
   // 7. Tier 4 Right-Edge Hanifaru Telemetry Card
@@ -13301,6 +13507,8 @@ export function drawElectricRayBatteryEpisode(
   }
 
   // 5. Marbled Electric Ray (Torpedo marmorata) — Natural + 5-Layer Radiographic X-Ray
+  // (ray, sand plume and its dipole field magnify together under the 2× X-Ray Inspect Zoom)
+  const rayInspect = beginHeroInspect(ctx, rctx);
   const rx = layout.rayX;
   const ry = layout.rayY;
   const tailWag = Math.sin(time * 2.5) * 0.024 * (1 - ep.sandCloak * 0.75);
@@ -13680,6 +13888,7 @@ export function drawElectricRayBatteryEpisode(
     ctx.fillText('−', dipX, dipY + L * 0.15);
     ctx.restore();
   }
+  endHeroInspect(ctx, rayInspect);
 
   // 8. Red Mullet Prey (Mullus barbatus) — swims, gets stunned rigid, swallowed whole in Ch 4
   if (ep.mulletSwallowed < 0.96) {
@@ -13822,7 +14031,7 @@ export function drawElectricRayBatteryEpisode(
         text: `Stomach • ${Math.round(ep.stomachFill * 100)}%`,
       },
     ];
-    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [electricRayTelemetryCardRect(w, h)] });
+    drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [electricRayTelemetryCardRect(w, h)], onHero: true });
   }
 
   // Subtle radial vignette during 25x Slow-Mo Instant Replay
@@ -14081,6 +14290,7 @@ function drawHammerheadTopDownInset(
   w: number,
   h: number
 ): void {
+  const baseAlpha = ctx.globalAlpha; // callers fade insets during the 2× Inspect Zoom
   const rect = hammerheadTopDownInsetRect(w, h);
   if (!rect) return;
   const { x, y, w: cw, h: chH } = rect;
@@ -14131,7 +14341,7 @@ function drawHammerheadTopDownInset(
   // ~42 deg forward binocular cone & <1 m electro-lock in Ch 3
   if (ep.squidBiolum > 0.05) {
     ctx.save();
-    ctx.globalAlpha = ep.squidBiolum;
+    ctx.globalAlpha = baseAlpha * ep.squidBiolum;
     ctx.fillStyle = 'rgba(56, 232, 255, 0.12)';
     ctx.beginPath();
     ctx.moveTo(L * 0.42, 0);
@@ -14160,7 +14370,7 @@ function drawHammerheadTopDownInset(
   }
 
   ctx.save();
-  ctx.globalAlpha = 1 - xrayAlpha * 0.74;
+  ctx.globalAlpha = baseAlpha * (1 - xrayAlpha * 0.74);
   traceDorsal();
   ctx.fillStyle = '#627374';
   ctx.fill();
@@ -14173,7 +14383,7 @@ function drawHammerheadTopDownInset(
 
   if (xrayAlpha > 0.02) {
     ctx.save();
-    ctx.globalAlpha = xrayAlpha;
+    ctx.globalAlpha = baseAlpha * xrayAlpha;
     traceDorsal();
     ctx.fillStyle = 'rgba(72, 124, 166, 0.24)';
     ctx.fill();
@@ -14464,7 +14674,8 @@ export function drawHammerheadBreathHoldEpisode(
     }
   }
 
-  // 2. Hero Scalloped Hammerhead — True Side Profile
+  // 2. Hero Scalloped Hammerhead — True Side Profile (2× X-Ray Inspect Zoom through its hover rings)
+  const hammerheadInspect = beginHeroInspect(ctx, rctx);
   ctx.save();
   ctx.translate(layout.sharkX, sharkCy);
   ctx.rotate(sharkAngle);
@@ -14753,6 +14964,7 @@ export function drawHammerheadBreathHoldEpisode(
     ctx.stroke();
     ctx.restore();
   }
+  endHeroInspect(ctx, hammerheadInspect);
 
   // Layer 5: Upright Museum-Diagram Organ Pills (HUD-clamped; Tier 4 column passed as rect exclusions)
   if (xrayAlpha > 0.04) {
@@ -14793,6 +15005,7 @@ export function drawHammerheadBreathHoldEpisode(
         exclusions: [hammerheadTelemetryCardRect(w, h), hammerheadTopDownInsetRect(w, h)].filter(
           (r): r is HudRect => r !== null
         ),
+        onHero: true,
       }
     );
   }
@@ -14809,7 +15022,14 @@ export function drawHammerheadBreathHoldEpisode(
 
   // Tier 4 Stacked Right-Edge Column (Thermos + Synchronized Top-Down Dorsal Inset)
   drawHammerheadTelemetryCard(ctx, ep, w, h);
-  drawHammerheadTopDownInset(ctx, ep, time, xrayAlpha, w, h);
+  // The top-down inset fades while the hero is magnified (Decision 4).
+  const insetFade = 1 - heroInspectT(rctx);
+  if (insetFade > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= insetFade;
+    drawHammerheadTopDownInset(ctx, ep, time, xrayAlpha, w, h);
+    ctx.restore();
+  }
 }
 
 // ============================================================================
@@ -15773,6 +15993,7 @@ export function drawSailfishInvisibleSwordEpisode(
   const heroMotionBlur = ep.ch3Beat === 'real_speed' && ep.strikeU > 0.05 && ep.strikeU < 0.95 ? 1 : 0;
   // Ch 4: the hero is the 4th attacker; it flashes dark like the other attackers, fading as it feeds.
   const heroAttackDark = ep.chapter === 3 && ep.activeAttackerIndex === 0 ? 0.9 * (1 - ep.stomachFill) : 0;
+  const sailfishInspect = beginHeroInspect(ctx, rctx);
   const heroOrgans = drawSailfishActor(ctx, layout.heroX, layout.heroY, L, 1, ep.heroPitchRad, time, {
     dark: Math.max(ep.darkFlash, heroAttackDark),
     sail: ep.sailRaise,
@@ -15782,6 +16003,9 @@ export function drawSailfishInvisibleSwordEpisode(
     heartPhase: ep.heartPhase,
     motionBlur: heroMotionBlur,
   });
+  endHeroInspect(ctx, sailfishInspect);
+  // Labels pointing at the bill tip follow it under the 2× zoom (the labels themselves stay 1×).
+  const heroTip = applyHeroInspect(heroInspectFor(rctx), heroOrgans.tip.x, heroOrgans.tip.y);
 
   if (ep.chapter === 3 && ep.activeAttackerIndex === 0 && ep.attackerBadgeAlpha > 0.04) {
     ctx.save();
@@ -15793,6 +16017,7 @@ export function drawSailfishInvisibleSwordEpisode(
   // Ch 3 slash arc, scale spray, slow-mo vignette, and rewind flash
   if (ep.chapter === 2) {
     if (ep.ch3Beat === 'slow_mo' || ep.ch3Beat === 'real_speed') {
+      const slashInspect = beginHeroInspect(ctx, rctx, false);
       ctx.save();
       ctx.strokeStyle = 'rgba(254, 249, 195, 0.85)';
       ctx.lineWidth = 2;
@@ -15817,6 +16042,7 @@ export function drawSailfishInvisibleSwordEpisode(
         }
         ctx.restore();
       }
+      endHeroInspect(ctx, slashInspect);
     }
     if (ep.slowMoBlend > 0.02) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
@@ -15842,8 +16068,12 @@ export function drawSailfishInvisibleSwordEpisode(
     ctx.stroke();
     ctx.restore();
   };
-  if (hoveredFeature === 'sailfish_sail') drawHoverRing(layout.sailX, layout.sailY, Math.max(24, L * 0.16), '#60a5fa');
-  if (hoveredFeature === 'sailfish_bill') drawHoverRing(layout.billTipX, layout.billTipY, Math.max(22, L * 0.12), '#fde047');
+  if (hoveredFeature === 'sailfish_sail' || hoveredFeature === 'sailfish_bill') {
+    const ringInspect = beginHeroInspect(ctx, rctx, false);
+    if (hoveredFeature === 'sailfish_sail') drawHoverRing(layout.sailX, layout.sailY, Math.max(24, L * 0.16), '#60a5fa');
+    else drawHoverRing(layout.billTipX, layout.billTipY, Math.max(22, L * 0.12), '#fde047');
+    endHeroInspect(ctx, ringInspect);
+  }
   if (hoveredFeature === 'sailfish_pack') drawHoverRing(layout.packX, layout.packY, Math.max(28, L * 0.18), '#5ce1ff');
   if (hoveredFeature === 'sailfish_sardines') drawHoverRing(layout.ballX, layout.ballY, Math.max(26, ballR * 1.05), '#f8fafc');
 
@@ -15858,9 +16088,9 @@ export function drawSailfishInvisibleSwordEpisode(
     const bigY = layout.ballY + ballR * 3.4;
     envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, bigX + ballR * 1.9, bigY + ballR * 1.6, bigX + ballR * 0.9, bigY + ballR * 0.8, 'Big school', '#94a3b8', w, h, calloutExclusions));
   } else if (ep.chapter === 1) {
-    drawDottedCalloutLeader(ctx, heroOrgans.tip.x, Math.max(120, heroOrgans.tip.y - ballR - 22), heroOrgans.tip.x, heroOrgans.tip.y, '#fde04799', '#fde047');
-    drawCuttlefishKineticBadge(ctx, rctx, heroOrgans.tip.x, heroOrgans.tip.y - ballR - 26, 'NO FLINCH', '#fde047', w, h);
-    envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, heroOrgans.tip.x - ballR * 0.4, heroOrgans.tip.y + ballR + 24, heroOrgans.tip.x, heroOrgans.tip.y + 4, 'Bill tip • inside school', '#fde047', w, h, calloutExclusions));
+    drawDottedCalloutLeader(ctx, heroTip.x, Math.max(120, heroTip.y - ballR - 22), heroTip.x, heroTip.y, '#fde04799', '#fde047');
+    drawCuttlefishKineticBadge(ctx, rctx, heroTip.x, heroTip.y - ballR - 26, 'NO FLINCH', '#fde047', w, h);
+    envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, heroTip.x - ballR * 0.4, heroTip.y + ballR + 24, heroTip.x, heroTip.y + 4, 'Bill tip • inside school', '#fde047', w, h, calloutExclusions));
   } else if (ep.chapter === 3) {
     envLabelRects.push(drawSailfishEnvLabel(ctx, rctx, layout.stragglerX + 70, layout.stragglerY + 30, layout.stragglerX, layout.stragglerY, 'Wounded sardine', '#fb7185', w, h, calloutExclusions));
   }
@@ -15876,7 +16106,7 @@ export function drawSailfishInvisibleSwordEpisode(
     } else if (ep.ch3Beat === 'slow_mo') {
       drawCuttlefishKineticBadge(ctx, rctx, centerX, topBadgeY, '↺  SLOW-MO REPLAY', '#5ce1ff', w, h);
       if (evaluateSailfishSlash(ep.strikeU).hitCount >= 2) {
-        drawCuttlefishKineticBadge(ctx, rctx, heroOrgans.tip.x, Math.max(140, topBadgeY + 34), 'HIT ×2', '#fb7185', w, h);
+        drawCuttlefishKineticBadge(ctx, rctx, heroTip.x, Math.max(140, topBadgeY + 34), 'HIT ×2', '#fb7185', w, h);
       }
     }
   } else if (ep.chapter === 3 && ep.mythBadgeAlpha > 0.05) {
@@ -15888,7 +16118,14 @@ export function drawSailfishInvisibleSwordEpisode(
 
   // Tier 4 Hunt Card & Ch 3 Top-View Inset (passed as exclusions to layoutXrayOrganPills)
   drawSailfishHuntCard(ctx, rctx, ep, w, h);
-  drawSailfishTopViewInset(ctx, rctx, ep, w, h);
+  // The top-view inset fades while the hero is magnified (Decision 4).
+  const insetFade = 1 - heroInspectT(rctx);
+  if (insetFade > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= insetFade;
+    drawSailfishTopViewInset(ctx, rctx, ep, w, h);
+    ctx.restore();
+  }
 
   // Layer 5: 5 Upright Museum-Diagram Organ Pills (<= 32 chars, HUD-safe via layoutXrayOrganPills)
   if (xrayAlpha > 0.04) {
@@ -15907,7 +16144,7 @@ export function drawSailfishInvisibleSwordEpisode(
       w,
       h,
       xrayAlpha,
-      { exclusions }
+      { exclusions, onHero: true }
     );
   }
 }

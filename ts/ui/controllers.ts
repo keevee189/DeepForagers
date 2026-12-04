@@ -28,6 +28,7 @@ import {
   computeOceanTemperature,
   computeSpotlightEnvelope,
   getNegativeBuoyancyThreshold,
+  isHeroInspectCard,
   getPreyCatalogForDiver,
   getZoneForDepth,
 } from '../data.js';
@@ -243,6 +244,11 @@ export interface FactPopupData {
   interaction: string;
   huntFact?: string;
   portraitTarget: PortraitTarget;
+  /**
+   * The card was opened from the inspectable episode hero itself (not a pod member sharing its card), so it
+   * latches the 2× X-Ray Inspect Zoom around the tapped point (`plans/fixes/hero-inspect-zoom`).
+   */
+  inspectHero?: boolean;
 }
 
 export interface OverlaysHost {
@@ -260,6 +266,8 @@ export interface OverlaysHost {
   getDiscoveredWildlife(): ReadonlySet<string>;
   isHeroInspectLatched(): boolean;
   setHeroInspectLatched(latched: boolean): void;
+  /** Touch-only screens: keep the pause and the 2× hero zoom after the user closes a hero's card. */
+  holdHeroInspectAfterCard(): boolean;
   markDirty(hud?: boolean): void;
   stopNarrator(): void;
   isNarratorSpeaking(): boolean;
@@ -1133,9 +1141,10 @@ export class OverlaysController {
       this.pausedByFactPopup = true;
     }
     const prevLatched = this.host.isHeroInspectLatched();
-    if (data.entityKind === 'diver' && s.xrayMode) {
+    const isHeroCard = isHeroInspectCard(data.entityKind, data.entityId, data.inspectHero, s.episode?.kind ?? null);
+    if (isHeroCard && s.xrayMode) {
       this.host.setHeroInspectLatched(true);
-    } else if (data.entityKind !== 'diver') {
+    } else if (!isHeroCard) {
       this.host.setHeroInspectLatched(false);
     }
     if (prevLatched !== this.host.isHeroInspectLatched()) {
@@ -1144,11 +1153,17 @@ export class OverlaysController {
   }
 
   /** Hides the Fact Card and resumes the simulation if it was paused solely for reading. */
-  public closeFactPopup(): void {
+  /**
+   * Hides the fact card. `userDismissed` (✕, `Esc`, tap outside) lets a touch-only screen keep the hero at
+   * 2× instead of resuming; programmatic closes (chapter jump, new trip, home) always resume.
+   */
+  public closeFactPopup(userDismissed = false): void {
     this.dom.factPopup.classList.add('hidden');
     if (this.pausedByFactPopup) {
       this.pausedByFactPopup = false;
-      this.host.setPaused(false);
+      if (!(userDismissed && this.host.holdHeroInspectAfterCard())) {
+        this.host.setPaused(false);
+      }
     }
   }
 

@@ -92,6 +92,7 @@ All X-Ray organ labels MUST render upright in viewport space using the shared pi
 1. **Smooth Crossfade (`xrayAlpha ∈ [0, 1]`):** Every radiographic layer (glass shell, skeleton, organs, pills) scales cleanly with `xrayAlpha`. When `xrayAlpha <= 0.02`, zero X-Ray geometry is drawn and natural exterior rendering is 100% untouched.
 2. **Resolution-Independent Stroke Widths:** When drawing in normalized body-length coordinates (`ctx.scale(L, L)`), always express line widths via `px = 1 / L` (e.g., `2 * px`) so cyan rims, ribs, and spines stay crisp across desktop and mobile viewports.
 3. **Biological Completeness:** Never leave >50% of a vertebrate's body blank in X-Ray. Even when an episode's headline organ is localized (e.g., Swordfish eye heater), draw the surrounding spine, ribs, gills/lungs, heart, and dorsal vessel so kids see the *whole* organism working together.
+4. **2× X-Ray Inspect Zoom (every hero):** Pausing with X-Ray on and hovering (or opening the fact card of) the hero must ease it to `2×` so kids can look deep inside. Hero Divers scale via `heroInspectZoom`; a Rare Ocean Episode hero registers its own-body feature IDs in `EPISODE_INSPECT_HEROES` (`ts/data.ts`) and draws its body inside `beginHeroInspect()` / `endHeroInspect()` (`ts/render/episodes.ts`), with its organ pills passed `onHero: true` so they follow the zoom while staying upright and clear of the live HUD. Enforced by `tests/hero-inspect-zoom.test.ts`.
 
 ---
 
@@ -105,4 +106,5 @@ Before marking any new Hero Diver or Rare Ocean Episode ready for review, verify
 - [ ] **Consistent color semantics:** Vasoconstriction/cold shifts crimson → icy blue; thermal washes stay low-alpha (`≤ 0.28`) behind organs.
 - [ ] **Museum-diagram organ pills:** Uses `10.5px Nunito` dark-navy pills with colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, and vertical anti-overlap.
 - [ ] **Natural view unaffected:** Toggling X-Ray OFF restores the exact natural creature with zero visual artifacts.
+- [ ] **2× Inspect Zoom:** Paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; episode heroes are registered in `EPISODE_INSPECT_HEROES`.
 - [ ] **Tests & build green:** `npm run typecheck && npm run build && npm test` pass with zero errors.

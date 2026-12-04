@@ -11,6 +11,9 @@ import {
   WILDLIFE_CATALOG,
   computeForagingDuration,
   computeHeroInspectTargetZoom,
+  isInspectHeroTarget,
+  sameInspectHeroGroup,
+  shouldHoldInspectAfterCard,
   computeHuntDuration,
   computeHydrostaticPressure,
   getZoneForDepth,
@@ -99,6 +102,7 @@ import {
 import type {
   CreatureInstance,
   DiveMode,
+  EpisodeFeatureId,
   DiverSpecies,
   GuideTab,
   HoveredTarget,
@@ -128,12 +132,23 @@ function requireElement<T extends Element>(id: string): T {
   return el as unknown as T;
 }
 
+/** Inspect Zoom pivot for a hero hit: the point plus the hero feature, so two-hero episodes zoom the right one. */
+function heroInspectPoint(
+  x: number,
+  y: number,
+  hit: HoveredTarget | null
+): { x: number; y: number; featureId?: EpisodeFeatureId } {
+  return hit?.kind === 'episode_feature' ? { x, y, featureId: hit.featureId } : { x, y };
+}
+
 /** Returns true when two optional canvas hover targets refer to the same entity. */
 function sameHoveredTarget(a: HoveredTarget | null, b: HoveredTarget | null): boolean {
   if (a === b) return true;
   if (!a || !b || a.kind !== b.kind) return false;
   if (a.kind === 'creature' && b.kind === 'creature') return a.creatureId === b.creatureId;
-  if (a.kind === 'episode_feature' && b.kind === 'episode_feature') return a.featureId === b.featureId;
+  if (a.kind === 'episode_feature' && b.kind === 'episode_feature') {
+    return a.featureId === b.featureId && a.groupMember === b.groupMember;
+  }
   return true;
 }
 
@@ -175,6 +190,10 @@ export class DeepForagersApp {
   private soundscapeSyncSec = 0;
   private heroInspectLatched = false;
   private lastHeroHoverMs = -Infinity;
+  /** Last screen point over the inspectable hero; becomes the 2× Inspect Zoom pivot when the zoom starts. */
+  private lastHeroHoverPt: { x: number; y: number; featureId?: EpisodeFeatureId } | null = null;
+  /** Touch-only: the hero stays paused at 2× after its card closed, until the next canvas tap or Play. */
+  private inspectHeldAfterCard = false;
   private renderDirty = true;
   private hudDirty = true;
   private speedMultiplier = 1;
@@ -303,6 +322,15 @@ export class DeepForagersApp {
       isHeroInspectLatched: () => this.heroInspectLatched,
       setHeroInspectLatched: (latched) => {
         this.heroInspectLatched = latched;
+      },
+      holdHeroInspectAfterCard: () => {
+        const touchOnly =
+          typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
+        if (!shouldHoldInspectAfterCard(touchOnly, this.heroInspectLatched, this.state.xrayMode, this.paused)) {
+          return false;
+        }
+        this.inspectHeldAfterCard = true;
+        return true;
       },
       markDirty: (hud) => this._markDirty(hud),
       stopNarrator: () => this.narrator.stop(),
@@ -902,7 +930,7 @@ export class DeepForagersApp {
     });
 
     this.dom.btnCloseFact.addEventListener('click', () => {
-      this.overlays.closeFactPopup();
+      this.overlays.closeFactPopup(true);
     });
 
     this.dom.factAskForm.addEventListener('submit', (e: SubmitEvent) => {
@@ -943,12 +971,15 @@ export class DeepForagersApp {
 
     this.canvas.addEventListener('mousemove', (e: MouseEvent) => {
       const rect = this.canvas.getBoundingClientRect();
-      const hit = this._hitTestCanvas(e.clientX - rect.left, e.clientY - rect.top);
+      const hx = e.clientX - rect.left;
+      const hy = e.clientY - rect.top;
+      const hit = this._hitTestCanvas(hx, hy);
       const prevHover = this.state.hoveredTarget;
       const prevLatched = this.heroInspectLatched;
       this.state.hoveredTarget = hit;
-      if (hit?.kind === 'hero') {
+      if (isInspectHeroTarget(this.state.episode?.kind ?? null, hit)) {
         this.lastHeroHoverMs = performance.now();
+        this.lastHeroHoverPt = heroInspectPoint(hx, hy, hit);
         const canHoverInspect =
           this.started &&
           this.state.xrayMode &&
@@ -1024,7 +1055,7 @@ export class DeepForagersApp {
         } else if (this.overlays.isGeminiOpen()) {
           this.overlays.closeGeminiDrawer(true);
         } else if (this.overlays.isFactOpen()) {
-          this.overlays.closeFactPopup();
+          this.overlays.closeFactPopup(true);
         } else if (this.cinemaMode) {
           this._setCinemaMode(false);
         } else if (this.started) {
@@ -1105,6 +1136,11 @@ export class DeepForagersApp {
     if (this.overlays.isFactOpen()) {
       this.overlays.closeFactPopup();
     }
+    // The hero moves to a new chapter pose: drop any 2× Inspect Zoom rather than magnify a stale pivot.
+    this.heroInspectLatched = false;
+    this.state.heroInspectZoom = 1;
+    this.state.heroInspectPivot = null;
+    this.lastHeroHoverPt = null;
 
     const ep = this.state.episode;
     let events: SimEvent[];
@@ -1338,14 +1374,17 @@ export class DeepForagersApp {
     if (flag) {
       if (
         this.state.xrayMode &&
-        (this.state.hoveredTarget?.kind === 'hero' ||
-          performance.now() - this.lastHeroHoverMs <= 2500)
+        (isInspectHeroTarget(this.state.episode?.kind ?? null, this.state.hoveredTarget) ||
+          // The 2.5 s grace is for Hero Divers only: an episode hero keeps moving, so a stale hover
+          // point would lock the inspect pivot onto empty water.
+          (this.state.episode === null && performance.now() - this.lastHeroHoverMs <= 2500))
       ) {
         this.heroInspectLatched = true;
       }
     } else {
       this.heroInspectLatched = false;
       this.pausedByHeroHover = false;
+      this.inspectHeldAfterCard = false;
     }
     this.dom.playPauseIcon.innerHTML = iconHtml(flag ? 'play' : 'pause');
     this.dom.btnPlayPause.setAttribute('aria-label', flag ? 'Play simulation' : 'Pause simulation');
@@ -1368,6 +1407,9 @@ export class DeepForagersApp {
     resetSimRuntime(this.simRuntime, this.tripNumber, Math.random);
     this.heroInspectLatched = false;
     this.state.heroInspectZoom = 1;
+    this.state.heroInspectPivot = null;
+    this.lastHeroHoverPt = null;
+    this.lastHeroHoverMs = -Infinity;
     this.overlays.clearPauseOwnership();
     this.pausedByHeroHover = false;
     this.overlays.closeGeminiDrawer(false);
@@ -2428,7 +2470,7 @@ export class DeepForagersApp {
 
   /** Tests viewport pixel `(cx, cy)` against live prey, wildlife, episode features, and the rotated hero diver. */
   private _hitTestCanvas(cx: number, cy: number): HoveredTarget | null {
-    return hitTestScene(this.state, cx, cy, this.renderer.width, this.renderer.height);
+    return hitTestScene(this.state, cx, cy, this.renderer.width, this.renderer.height, this.renderer.hudLayout);
   }
 
   /** Returns a stable WeakMap-backed string key identifying a specific prey or creature instance in `clickTrail`. */
@@ -2802,7 +2844,18 @@ export class DeepForagersApp {
   /** Resolves a canvas click via live hit-testing, falling back to the 1-second `ClickTrailBuffer` before dismissing popups. */
   private _handleCanvasClick(cx: number, cy: number): void {
     const s = this.state;
+    if (this.inspectHeldAfterCard) {
+      // The tap after a held 2× inspect just releases it: resume at 1×.
+      this.inspectHeldAfterCard = false;
+      this._setPaused(false);
+      return;
+    }
     const hit = this._hitTestCanvas(cx, cy);
+    if (isInspectHeroTarget(s.episode?.kind ?? null, hit)) {
+      // Taps never hover first: the tapped point becomes the Inspect Zoom pivot.
+      this.lastHeroHoverPt = heroInspectPoint(cx, cy, hit);
+      this.lastHeroHoverMs = performance.now();
+    }
     if (!hit) {
       const drawerOpen = this.overlays.isGeminiOpen();
       const popupOpen = this.overlays.isFactOpen();
@@ -2811,7 +2864,7 @@ export class DeepForagersApp {
           this.overlays.closeGeminiDrawer(true);
         }
         if (popupOpen) {
-          this.overlays.closeFactPopup();
+          this.overlays.closeFactPopup(true);
         }
         return;
       }
@@ -2866,6 +2919,7 @@ export class DeepForagersApp {
         desc: feat.desc,
         interaction: feat.interaction,
         portraitTarget: { kind: 'episode_feature', featureId: hit.featureId },
+        inspectHero: isInspectHeroTarget(s.episode.kind, hit),
       });
       this.audio.playChime();
       return;
@@ -2946,15 +3000,37 @@ export class DeepForagersApp {
       this._markDirty(true);
     }
 
-    const targetInspectZoom = computeHeroInspectTargetZoom(
-      this.paused,
-      this.state.xrayMode,
-      this.state.hoveredTarget?.kind ?? null,
-      this.heroInspectLatched
-    );
+    const inspectKind = this.state.episode?.kind ?? null;
+    const hovered = this.state.hoveredTarget;
+    const inspectHovered = isInspectHeroTarget(inspectKind, hovered);
+    // Moving to the other hero of a two-hero episode (orca pod ↔ Weddell seal) mid-zoom: ease the current one
+    // back to 1× first; the pivot then releases and the newly inspected hero zooms in from its own point.
+    const pivotFeature = this.state.heroInspectPivot?.featureId;
+    const switchingHero =
+      inspectHovered &&
+      hovered?.kind === 'episode_feature' &&
+      !sameInspectHeroGroup(inspectKind, pivotFeature, hovered.featureId);
+    const targetInspectZoom = switchingHero
+      ? 1
+      : computeHeroInspectTargetZoom(
+          this.paused,
+          this.state.xrayMode,
+          inspectHovered ? 'hero' : null,
+          this.heroInspectLatched
+        );
     const prevInspectZoom = this.state.heroInspectZoom ?? 1;
     const nextInspectZoom = stepHeroInspectZoom(prevInspectZoom, targetInspectZoom, rawDt);
     this.state.heroInspectZoom = nextInspectZoom;
+    // Lock the pivot when a zoom starts from 1× (re-latching mid-ease keeps it, so the view never jumps);
+    // release it once the zoom has fully settled back to 1×.
+    if (targetInspectZoom > 1 && this.state.heroInspectPivot == null) {
+      this.state.heroInspectPivot = this.lastHeroHoverPt ?? {
+        x: this.renderer.width * 0.5,
+        y: this.renderer.height * 0.5,
+      };
+    } else if (targetInspectZoom <= 1 && nextInspectZoom <= 1.001) {
+      this.state.heroInspectPivot = null;
+    }
     if (Math.abs(nextInspectZoom - prevInspectZoom) > 1e-4) {
       this.renderDirty = true;
     }
@@ -3243,6 +3319,9 @@ export class DeepForagersApp {
     s.activeSpotlight = null;
     s.hoveredTarget = null;
     s.heroInspectZoom = 1;
+    s.heroInspectPivot = null;
+    this.lastHeroHoverPt = null;
+    this.lastHeroHoverMs = -Infinity;
     s.diveElapsedMinutes = 0;
     s.sonarTimer = 0;
     s.sonarLabel = 'Quiet';
