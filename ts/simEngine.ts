@@ -62,6 +62,7 @@ import {
   createElectricRayBatteryState,
   createHammerheadBreathHoldState,
   createSailfishInvisibleSwordState,
+  createOctopusLongWatchState,
   createHumboldtSquidState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
@@ -85,6 +86,7 @@ import {
   stepElectricRayBatteryEpisode,
   stepHammerheadBreathHoldEpisode,
   stepSailfishInvisibleSwordEpisode,
+  stepOctopusLongWatchEpisode,
   stepHumboldtSquidEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
@@ -280,6 +282,10 @@ export type SimSoundId =
   | 'sailfish_real_slash'
   | 'sailfish_slowmo_slash'
   | 'sailfish_hero_catch'
+  | 'octopus_siphon_whoosh'
+  | 'octopus_crab_scuttle'
+  | 'pebble_settle'
+  | 'hatch_shimmer'
   | 'humboldt_jet_pulse'
   | 'humboldt_real_snap'
   | 'humboldt_slowmo_grip'
@@ -1164,6 +1170,23 @@ export function createEpisodeTripState(
         bpm: 48,
       });
       break;
+    case 'octopus_long_watch':
+      seafloorDepth = null;
+      targetDepth = 12;
+      episode = createOctopusLongWatchState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [10, 14];
+      cameraDepth = 12;
+      sonarLabel = 'Puget Sound • ~10°C';
+      hero = makeHero({
+        x: -360,
+        depth: 12,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.2,
+        lungVolume: 0.95,
+        oxygen: 100,
+        bpm: 48,
+      });
+      break;
     case 'humboldt_squid_double_life':
       seafloorDepth = null;
       targetDepth = 300;
@@ -1777,6 +1800,19 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 96.5, featureKey: 'sailfish_active_attacker', badgeText: 'Lefties & Righties Take Turns', accent: '#fde047', radiusPx: 92 },
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 118.0, featureKey: 'sailfish_wounded_straggler', badgeText: '~1 in 4 Attacks Catch', xrayOffBadgeText: 'Stomach Fills • Press X', accent: '#4ade80', radiusPx: 78 },
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 124.0, featureKey: 'sailfish_myth_badge', badgeText: '110 km/h Myth • ~30 km/h', accent: '#fb923c', radiusPx: 92 },
+  // 21. Giant Pacific Octopus — The Hunter Who Stopped Eating (12; claims C1–C26, DESIGN.md §4)
+  { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 11.0, featureKey: 'octopus_web_pounce', badgeText: 'Arm Web Over a Crab', accent: '#e9805f', radiusPx: 84 },
+  { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 19.5, featureKey: 'octopus_shell_drill', badgeText: 'Drills Right Through a Shell', xrayOffBadgeText: 'Beak & Stomach • Press X', accent: '#e2f4ff', radiusPx: 92 },
+  { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 26.0, featureKey: 'octopus_midden', badgeText: 'Shell Midden by the Den', accent: '#e7dccb', radiusPx: 70 },
+  { episode: 'octopus_long_watch', chapter: 1, minElapsedSec: 35.0, featureKey: 'octopus_den_squeeze', badgeText: 'Squeezed Into a Rocky Den', accent: '#e9805f', radiusPx: 86 },
+  { episode: 'octopus_long_watch', chapter: 1, minElapsedSec: 46.0, featureKey: 'octopus_egg_strings', badgeText: 'Rice-Grain Eggs on Strings', accent: '#f4efe2', radiusPx: 78 },
+  { episode: 'octopus_long_watch', chapter: 1, minElapsedSec: 57.0, featureKey: 'octopus_hunting_stops', badgeText: 'She Stops Hunting', xrayOffBadgeText: 'Stomach Empties • Press X', accent: '#fbbf24', radiusPx: 74 },
+  { episode: 'octopus_long_watch', chapter: 2, minElapsedSec: 68.0, featureKey: 'octopus_siphon_jets', badgeText: 'Fresh Water Over the Eggs', accent: '#7dd3fc', radiusPx: 72 },
+  { episode: 'octopus_long_watch', chapter: 2, minElapsedSec: 79.0, featureKey: 'octopus_egg_thief', badgeText: 'Egg Thief Creeps In', accent: '#fb7185', radiusPx: 66 },
+  { episode: 'octopus_long_watch', chapter: 2, minElapsedSec: 92.0, featureKey: 'octopus_embryo_eyes', badgeText: 'Tiny Eyes Inside the Eggs', xrayOffBadgeText: 'Embryo Eyes • Press X', accent: '#f4efe2', radiusPx: 78 },
+  { episode: 'octopus_long_watch', chapter: 3, minElapsedSec: 107.5, featureKey: 'octopus_hatchling_rise', badgeText: 'Paralarvae Rise', accent: '#ffe9b8', radiusPx: 96 },
+  { episode: 'octopus_long_watch', chapter: 3, minElapsedSec: 116.0, featureKey: 'octopus_moon_light', badgeText: 'Moonlit Water Above', accent: '#cfe3e2', radiusPx: 86 },
+  { episode: 'octopus_long_watch', chapter: 3, minElapsedSec: 124.0, featureKey: 'octopus_last_watch', badgeText: 'Her Long Watch Ends', xrayOffBadgeText: 'Empty Stomach • Press X', accent: '#e9805f', radiusPx: 70 },
   // 22. Humboldt Squid — The Red Devil's Double Life (12, storyboard seconds 0..24..48..72..96)
   { episode: 'humboldt_squid_double_life', chapter: 0, minElapsedSec: 1.5, featureKey: 'humboldt_hero_mantle', badgeText: 'Energy Turned Way Down', xrayOffBadgeText: '3 Hearts • Press X', accent: '#f87171', radiusPx: 88 },
   { episode: 'humboldt_squid_double_life', chapter: 0, minElapsedSec: 9.5, featureKey: 'humboldt_neighbour_glow', badgeText: 'Backlit Skin Patterns', accent: '#fda4af', radiusPx: 84 },
@@ -2832,6 +2868,33 @@ function updateEpisode(
     if (res.rewindFired) events.push({ kind: 'sound', sound: 'replay_rewind' });
     if (res.slowMoSlashFired) events.push({ kind: 'sound', sound: 'sailfish_slowmo_slash' });
     if (res.heroCatchFired) events.push({ kind: 'sound', sound: 'sailfish_hero_catch' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (!wasCompleted && ep.completed) {
+      clearActiveSpotlight(s, runtime, events, false);
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'octopus_long_watch') {
+    const wasCompleted = ep.completed;
+    const res = stepOctopusLongWatchEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = 0;
+    w.swimFreq = 1.2;
+
+    if (res.pounceFired) events.push({ kind: 'sound', sound: 'octopus_siphon_whoosh' });
+    if (res.thiefChasedFired) events.push({ kind: 'sound', sound: 'octopus_siphon_whoosh' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5532,6 +5595,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return ep.kind === 'hammerhead_breath_hold' ? ep.depthM : 18;
     case 'sailfish_invisible_sword':
       return ep.kind === 'sailfish_invisible_sword' ? ep.depthM : 3;
+    case 'octopus_long_watch':
+      return 12;
     case 'humboldt_squid_double_life':
       return ep.kind === 'humboldt_squid_double_life' ? ep.depthM : 300;
     case 'hydrothermal':

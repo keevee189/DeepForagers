@@ -147,6 +147,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'electric_ray_battery',
   'hammerhead_breath_hold',
   'sailfish_invisible_sword',
+  'octopus_long_watch',
   'humboldt_squid_double_life',
 ]);
 
@@ -192,7 +193,10 @@ export function buildSystemInstruction(
     'LIVE DIVE TELEMETRY RIGHT NOW:',
     `- Active Diver: ${diverName}`,
     `- Current Dive Phase: ${snapshot.phase}`,
-    `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${snapshot.tempC.toFixed(1)}°C`,
+    // Ep 21 has no sourced den depth (C24): never hand the guide the internal camera depth/pressure as numbers.
+    snapshot.episodeKind === 'octopus_long_watch'
+      ? '- Depth: shallow rocky den (exact depth unknown) | Water Temp: ~10°C'
+      : `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${snapshot.tempC.toFixed(1)}°C`,
     `- X-Ray Physiology View: ${snapshot.xrayMode ? 'ON (internal organs visible)' : 'OFF'}`
   );
 
@@ -234,12 +238,17 @@ export function buildSystemInstruction(
                                         ? 'Scalloped Hammerhead — The Breath-Holding Shark'
                                         : snapshot.episodeKind === 'sailfish_invisible_sword'
                                           ? 'Sailfish — The Invisible Sword'
+                                          : snapshot.episodeKind === 'octopus_long_watch'
+                                            ? 'Giant Pacific Octopus — The Hunter Who Stopped Eating'
                                           : snapshot.episodeKind === 'humboldt_squid_double_life'
                                             ? 'Humboldt Squid — The Red Devil’s Double Life'
                                             : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
+    if (snapshot.episodeKind === 'octopus_long_watch') {
+      lines.push(...OCTOPUS_GUIDE_NOTES);
+    }
   }
 
   if (snapshot.xrayMode && diverSpec) {
@@ -294,6 +303,24 @@ export function buildSystemInstruction(
 
   return lines.join('\n');
 }
+
+/**
+ * Episode 21 science guardrails for the Gemini guide: the approved wordings of the DESIGN.md §4 Science
+ * Claims Table (Use / Hedge rows only), so the chat never overstates what the episode shows.
+ */
+export const OCTOPUS_GUIDE_NOTES: readonly string[] = [
+  '- Episode Science Notes (giant Pacific octopus, Enteroctopus dofleini; keep to these facts and hedges):',
+  '  • One of the biggest octopuses on Earth, usually about as heavy as a big dog (~15 kg). Do not quote arm-span records.',
+  '  • Lives only a few years (about 3–5) and has babies just once. Hunts crabs, clams and more, often at night (it also hunts by day). It can drill a tiny hole through a shell and inject saliva.',
+  '  • In an aquarium, one even caught a small shark (spiny dogfish); do not claim this happens in the wild.',
+  '  • A mother lays tens of thousands of eggs (fifty thousand or more), each about the size of a grain of rice, in strings of a few hundred hung from the den ceiling.',
+  '  • She broods for about 5–10 months (longer in colder water), never leaves, never eats, blows fresh water over the eggs and strokes them clean, and chases away egg thieves. She grows thinner and paler, and dies soon after the babies hatch. Tell this gently.',
+  '  • Optic glands: in a small Caribbean octopus (Octopus hummelincki, Wodinsky 1977) removing the two optic glands made mothers stop brooding, eat again and live longer; in the California two-spot octopus (Wang et al. 2022) the glands change cholesterol-based steroid hormones after breeding. Always say "in octopuses" or name those species; never claim it was measured in this species.',
+  '  • In octopuses, most nerve cells live in the arms (studied in the common octopus). Three hearts and copper-based blue blood.',
+  '  • Hatchlings are tiny paralarvae that swim up toward the light and drift in the plankton for months; only a few grow up. Do not give a hatchling size or a survival percentage.',
+  '  • Deep-sea record: one Graneledone boreopacifica mother brooded for 53 months (more than four years) at ~1,400 m in Monterey Canyon (Robison et al. 2014). At the Octopus Garden (~3,200 m, Davidson Seamount) pearl octopus mothers brood near warm seeps, cutting brooding to ~1.8 years (Barry et al. 2023).',
+  '  • Setting: a shallow rocky den in cold (~10 °C) Puget Sound water. The exact den depth is not known: never state a depth in metres or a pressure in atm for her den.',
+];
 
 /**
  * Returns 3 tailored one-tap starter questions for the clicked creature, diver, prey, or episode phenomenon.
@@ -738,6 +765,38 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'octopus_mother') {
+    return [
+      'How can such a big octopus squeeze into a small rocky den?',
+      'How does an octopus drill a hole through a crab shell?',
+      'Why does a giant Pacific octopus have babies only once?',
+    ];
+  }
+
+  if (snapshot.entityId === 'octopus_optic_glands') {
+    return [
+      'What do the optic glands behind an octopus’s eyes do?',
+      'What happened when scientists removed the optic glands in another octopus?',
+      'Why would an octopus mother stop eating while she guards her eggs?',
+    ];
+  }
+
+  if (snapshot.entityId === 'octopus_egg_strings') {
+    return [
+      'How does an octopus mother hang her eggs from the den ceiling?',
+      'Why does she blow water over her eggs all the time?',
+      'Which octopus mother guarded her eggs for more than four years?',
+    ];
+  }
+
+  if (snapshot.entityId === 'octopus_hatchlings') {
+    return [
+      'Why do baby octopuses swim up toward the light?',
+      'Why do only a few baby octopuses grow up?',
+      'How long do the tiny babies drift in the plankton?',
+    ];
+  }
+
   if (snapshot.entityId === 'humboldt_squid') {
     return [
       'How does a Humboldt squid turn its energy use down in low oxygen?',
@@ -771,6 +830,13 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   }
 
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'octopus_long_watch') {
+      return [
+        'Why does she stop eating?',
+        'How many babies survive?',
+        'Do other octopuses do this?',
+      ];
+    }
     if (snapshot.episodeKind === 'humboldt_squid_double_life') {
       return [
         'Why does it hide where there’s so little oxygen?',

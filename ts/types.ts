@@ -94,6 +94,10 @@ export type NarrationCueId =
   | 'sailfish_invisible_sword_ch1'
   | 'sailfish_invisible_sword_ch2'
   | 'sailfish_invisible_sword_ch3'
+  | 'octopus_long_watch_ch0'
+  | 'octopus_long_watch_ch1'
+  | 'octopus_long_watch_ch2'
+  | 'octopus_long_watch_ch3'
   | 'humboldt_squid_double_life_ch0'
   | 'humboldt_squid_double_life_ch1'
   | 'humboldt_squid_double_life_ch2'
@@ -208,6 +212,10 @@ export type EpisodeFeatureId =
   | 'sailfish_bill'
   | 'sailfish_pack'
   | 'sailfish_sardines'
+  | 'octopus_mother'
+  | 'octopus_optic_glands'
+  | 'octopus_egg_strings'
+  | 'octopus_hatchlings'
   | 'humboldt_squid'
   | 'humboldt_beak'
   | 'humboldt_lanternfish'
@@ -247,6 +255,7 @@ export type RareEpisodeId =
   | 'electric_ray_battery'
   | 'hammerhead_breath_hold'
   | 'sailfish_invisible_sword'
+  | 'octopus_long_watch'
   | 'humboldt_squid_double_life';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
@@ -1741,6 +1750,67 @@ export interface SailfishInvisibleSwordState {
   phaseLabel: string;
 }
 
+/** Ep 21 scene per chapter: Ch 1 night reef, Ch 2–3 den cutaway, Ch 4 moonlit water column above the den. */
+export type OctopusScene = 'reef' | 'den' | 'release';
+
+export interface OctopusLongWatchState {
+  kind: 'octopus_long_watch';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /**
+   * Internal camera depth (m) used only to place the scene; never shown as a number (C24: no sourced den
+   * depth). The Mission HUD shows the text `Shallow den` via `getEpisodeTelemetry().depthText`.
+   */
+  depthM: number;
+  pressureAtm: number;
+  /** Cold Salish Sea water (~10 °C band, C24). */
+  localTempC: number;
+  scene: OctopusScene;
+  /** 0..1 arm web spread over the crab (Ch 1 pounce, C3). */
+  webSpread: number;
+  /** 0..1 crab pulled in under the web (Ch 1). */
+  crabCaught: number;
+  /** 0..1 stomach fill (Ch 1 rises after the crab, Ch 2 drains, Ch 3–4 empty; C9). */
+  stomachFill: number;
+  /** Egg strings hung from the den ceiling (0..14; Ch 2 builds them, C7). */
+  eggStrings: number;
+  /** 0..1 entrance stones closing the den (end of Ch 2). */
+  denSealed: number;
+  /** 0..1 calendar ring fill inside the Brood Card (Ch 3, no month numbers, Q4). */
+  broodProgress: number;
+  /** 0..1 fade: she grows thinner and paler over the brood (C12). */
+  fade: number;
+  /** 0..1 egg-thief approach (Ch 3, unnamed scavenger, C11) and 0..1 pushed-away retreat. */
+  thiefApproach: number;
+  /** 0..1 visibility of the tiny eyes inside the eggs (late Ch 3 onwards, C25). */
+  embryoEyes: number;
+  /** 0..1 siphon jet strength over the eggs (C10). */
+  siphonJet: number;
+  /** 0..1 optic-gland pulse envelope (steady before Ch 3, pulsing from Ch 3; C16 hedged). */
+  opticGlow: number;
+  /** 0..1 hatching progress (Ch 4): eggs empty and babies rise toward the moonlit surface (C14). */
+  hatch: number;
+  /** Heart rate scale (visual only, slows from Ch 1 to Ch 3; no number shown). */
+  heartRate: number;
+  /** Continuous heartbeat phase (rad) driven by dt. */
+  heartPhase: number;
+  /** Tier 3 story-beat badge alphas (< 4 s each). */
+  pounceBadgeAlpha: number;
+  huntingStopsBadgeAlpha: number;
+  thiefBadgeAlpha: number;
+  hatchBadgeAlpha: number;
+  /** One-shot sound trigger flags. */
+  pounceTriggered: boolean;
+  thiefTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type HumboldtCh3Beat = 'none' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_settle';
 
 export interface HumboldtSquidState {
@@ -1821,6 +1891,7 @@ export type EpisodeState =
   | ElectricRayBatteryState
   | HammerheadBreathHoldState
   | SailfishInvisibleSwordState
+  | OctopusLongWatchState
   | HumboldtSquidState;
 
 export interface SonarWave {
@@ -2109,6 +2180,19 @@ export type EpisodeSpotlightFeatureKey =
   | 'sailfish_active_attacker'
   | 'sailfish_wounded_straggler'
   | 'sailfish_myth_badge'
+  // 21. Giant Pacific Octopus — The Hunter Who Stopped Eating (12)
+  | 'octopus_web_pounce'
+  | 'octopus_shell_drill'
+  | 'octopus_midden'
+  | 'octopus_den_squeeze'
+  | 'octopus_egg_strings'
+  | 'octopus_hunting_stops'
+  | 'octopus_siphon_jets'
+  | 'octopus_egg_thief'
+  | 'octopus_embryo_eyes'
+  | 'octopus_hatchling_rise'
+  | 'octopus_moon_light'
+  | 'octopus_last_watch'
   // 22. Humboldt Squid — The Red Devil's Double Life (12)
   | 'humboldt_hero_mantle'
   | 'humboldt_neighbour_glow'

@@ -1,0 +1,128 @@
+<svg width="1360" height="940" viewBox="0 0 680 470" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Episode 21 thumbnail strip, v1</title>
+<desc>Four storyboard frames: a red octopus hunting a crab on a dusk reef; a den hung with egg strings; months later a pale mother guarding eggs with growing embryos; hatchlings spiralling up to a moonlit surface.</desc>
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f93ad"/><stop offset="1" stop-color="#d9c7b0"/></linearGradient>
+<linearGradient id="sea1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f9aa0"/><stop offset=".35" stop-color="#2f7a80"/><stop offset=".7" stop-color="#1f5a62"/><stop offset="1" stop-color="#143f47"/></linearGradient>
+<linearGradient id="den" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3a40"/><stop offset="1" stop-color="#0c2027"/></linearGradient>
+<radialGradient id="cave" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#2a4c50"/><stop offset=".7" stop-color="#132c33"/><stop offset="1" stop-color="#0a1a20"/></radialGradient>
+<linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a66"/><stop offset=".12" stop-color="#8fb3c4"/><stop offset=".16" stop-color="#3f7681"/><stop offset=".5" stop-color="#1c4650"/><stop offset="1" stop-color="#0a1e26"/></linearGradient>
+<radialGradient id="mantle" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ef8a66"/><stop offset=".55" stop-color="#c2462f"/><stop offset="1" stop-color="#7a2618"/></radialGradient>
+<radialGradient id="mantlePale" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#f1d2c2"/><stop offset=".6" stop-color="#cf9f8c"/><stop offset="1" stop-color="#8f6a5e"/></radialGradient>
+<radialGradient id="egg" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f4efe2"/><stop offset="1" stop-color="#bdb5a0"/></radialGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff4cf"/><stop offset=".5" stop-color="#ffe9b8" stop-opacity=".7"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></radialGradient>
+<radialGradient id="crab" cx=".4" cy=".3" r=".7"><stop offset="0" stop-color="#e9a15a"/><stop offset="1" stop-color="#8a4a22"/></radialGradient>
+<clipPath id="p1"><rect x="10" y="10" width="325" height="200" rx="6"/></clipPath>
+<clipPath id="p2"><rect x="345" y="10" width="325" height="200" rx="6"/></clipPath>
+<clipPath id="p3"><rect x="10" y="240" width="325" height="200" rx="6"/></clipPath>
+<clipPath id="p4"><rect x="345" y="240" width="325" height="200" rx="6"/></clipPath>
+</defs>
+
+<g clip-path="url(#p1)">
+<rect x="10" y="10" width="325" height="30" fill="url(#sky)"/>
+<rect x="10" y="40" width="325" height="170" fill="url(#sea1)"/>
+<rect x="10" y="39" width="325" height="2" fill="#f3efe6" opacity=".9"/>
+<rect x="10" y="41" width="325" height="5" fill="#8cbfc2" opacity=".7"/>
+<rect x="10" y="46" width="325" height="3" fill="#cfe3e2" opacity=".5"/>
+<polygon points="60,41 90,41 150,210 80,210" fill="#e9f3e8" opacity=".10"/>
+<polygon points="140,41 160,41 230,210 175,210" fill="#e9f3e8" opacity=".08"/>
+<polygon points="230,41 248,41 310,210 262,210" fill="#e9f3e8" opacity=".07"/>
+<path d="M30 210 C26 160 40 120 34 70" stroke="#3f5a3a" stroke-width="5" fill="none" opacity=".45"/>
+<path d="M48 210 C55 170 42 130 52 90" stroke="#3f5a3a" stroke-width="4" fill="none" opacity=".4"/>
+<path d="M300 210 C292 170 310 130 302 80" stroke="#3f5a3a" stroke-width="5" fill="none" opacity=".4"/>
+<path d="M10 210 L10 178 C50 168 70 180 110 172 C150 165 180 182 220 176 C260 170 300 180 335 172 L335 210 Z" fill="#3a4a4c"/>
+<path d="M10 210 L10 190 C60 184 90 196 140 190 C190 184 240 198 335 190 L335 210 Z" fill="#283536"/>
+<ellipse cx="95" cy="174" rx="34" ry="12" fill="#4b5c5c"/>
+<ellipse cx="88" cy="169" rx="20" ry="5" fill="#6a7c7a" opacity=".6"/>
+<g fill="#e7dccb"><ellipse cx="250" cy="190" rx="6" ry="3"/><ellipse cx="262" cy="193" rx="5" ry="3"/><ellipse cx="243" cy="195" rx="4" ry="2"/></g>
+<ellipse cx="200" cy="172" rx="16" ry="9" fill="url(#crab)"/>
+<path d="M186 170 l-9 -7 M214 170 l9 -7 M188 178 l-8 4 M212 178 l8 4" stroke="#8a4a22" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M120 150 C150 108 190 100 236 128 C250 150 240 170 225 176 C205 186 180 186 170 178 C150 172 130 168 120 150 Z" fill="#b4412c" opacity=".45"/>
+<g stroke-linecap="round" fill="none">
+<path d="M160 120 C140 140 128 160 120 150" stroke="#7a2618" stroke-width="6"/>
+<path d="M170 122 C200 104 230 110 236 128" stroke="#7a2618" stroke-width="6"/>
+<path d="M166 126 C160 150 172 172 172 178" stroke="#a63a26" stroke-width="7"/>
+<path d="M172 124 C200 140 226 160 225 176" stroke="#c2462f" stroke-width="7"/>
+</g>
+<ellipse cx="168" cy="98" rx="24" ry="18" transform="rotate(-25 168 98)" fill="url(#mantle)"/>
+<circle cx="174" cy="112" r="4" fill="#f2c94c"/><rect x="172" y="111" width="4" height="1.6" fill="#1a1a1a"/>
+<circle cx="174" cy="111" r="1" fill="#fff"/>
+<g fill="#f1c1a8" opacity=".55"><circle cx="160" cy="92" r="2"/><circle cx="170" cy="86" r="1.6"/><circle cx="178" cy="96" r="1.8"/><circle cx="155" cy="102" r="1.5"/></g>
+</g>
+<rect x="10" y="10" width="325" height="200" rx="6" fill="none" stroke="#5c6f72" stroke-width=".5"/>
+<text font-family="Nunito, sans-serif" font-size="12" fill="#3d4f52" x="14" y="226">1 · Master forager: the web pounce</text>
+
+<g clip-path="url(#p2)">
+<rect x="345" y="10" width="325" height="200" fill="url(#den)"/>
+<path d="M345 10 L670 10 L670 210 L345 210 Z M380 190 C370 120 400 50 500 40 C600 34 650 100 640 190 Z" fill="#26383a" fill-rule="evenodd"/>
+<path d="M380 190 C370 120 400 50 500 40 C600 34 650 100 640 190 Z" fill="url(#cave)"/>
+<path d="M400 52 C460 40 560 38 620 70" stroke="#3a5254" stroke-width="5" fill="none"/>
+<g fill="url(#egg)">
+<g><ellipse cx="440" cy="66" rx="3" ry="4.5"/><ellipse cx="442" cy="76" rx="3" ry="4.5"/><ellipse cx="439" cy="86" rx="3" ry="4.5"/><ellipse cx="441" cy="96" rx="3" ry="4.5"/><ellipse cx="440" cy="106" rx="3" ry="4.5"/></g>
+<g><ellipse cx="465" cy="58" rx="3" ry="4.5"/><ellipse cx="467" cy="68" rx="3" ry="4.5"/><ellipse cx="464" cy="78" rx="3" ry="4.5"/><ellipse cx="466" cy="88" rx="3" ry="4.5"/><ellipse cx="465" cy="98" rx="3" ry="4.5"/><ellipse cx="467" cy="108" rx="3" ry="4.5"/><ellipse cx="465" cy="118" rx="3" ry="4.5"/></g>
+<g><ellipse cx="492" cy="54" rx="3" ry="4.5"/><ellipse cx="494" cy="64" rx="3" ry="4.5"/><ellipse cx="491" cy="74" rx="3" ry="4.5"/><ellipse cx="493" cy="84" rx="3" ry="4.5"/><ellipse cx="492" cy="94" rx="3" ry="4.5"/><ellipse cx="494" cy="104" rx="3" ry="4.5"/><ellipse cx="492" cy="114" rx="3" ry="4.5"/><ellipse cx="493" cy="124" rx="3" ry="4.5"/></g>
+<g><ellipse cx="520" cy="54" rx="3" ry="4.5"/><ellipse cx="522" cy="64" rx="3" ry="4.5"/><ellipse cx="519" cy="74" rx="3" ry="4.5"/><ellipse cx="521" cy="84" rx="3" ry="4.5"/><ellipse cx="520" cy="94" rx="3" ry="4.5"/><ellipse cx="522" cy="104" rx="3" ry="4.5"/><ellipse cx="520" cy="114" rx="3" ry="4.5"/></g>
+<g><ellipse cx="548" cy="58" rx="3" ry="4.5"/><ellipse cx="550" cy="68" rx="3" ry="4.5"/><ellipse cx="547" cy="78" rx="3" ry="4.5"/><ellipse cx="549" cy="88" rx="3" ry="4.5"/><ellipse cx="548" cy="98" rx="3" ry="4.5"/><ellipse cx="550" cy="108" rx="3" ry="4.5"/></g>
+<g><ellipse cx="575" cy="64" rx="3" ry="4.5"/><ellipse cx="577" cy="74" rx="3" ry="4.5"/><ellipse cx="574" cy="84" rx="3" ry="4.5"/><ellipse cx="576" cy="94" rx="3" ry="4.5"/></g>
+</g>
+<g stroke-linecap="round" fill="none">
+<path d="M480 170 C450 160 430 140 436 118" stroke="#7a2618" stroke-width="6"/>
+<path d="M540 168 C570 158 590 130 578 104" stroke="#7a2618" stroke-width="6"/>
+<path d="M470 182 C430 186 410 180 398 190" stroke="#a63a26" stroke-width="7"/>
+<path d="M548 182 C590 186 612 178 626 188" stroke="#c2462f" stroke-width="7"/>
+</g>
+<ellipse cx="510" cy="168" rx="34" ry="20" fill="url(#mantle)"/>
+<circle cx="494" cy="176" r="4" fill="#f2c94c"/><rect x="492" y="175" width="4" height="1.6" fill="#1a1a1a"/>
+<circle cx="526" cy="176" r="4" fill="#f2c94c"/><rect x="524" y="175" width="4" height="1.6" fill="#1a1a1a"/>
+<g fill="#7a858a"><ellipse cx="372" cy="196" rx="12" ry="7"/><ellipse cx="650" cy="196" rx="12" ry="8"/></g>
+</g>
+<rect x="345" y="10" width="325" height="200" rx="6" fill="none" stroke="#5c6f72" stroke-width=".5"/>
+<text font-family="Nunito, sans-serif" font-size="12" fill="#3d4f52" x="349" y="226">2 · The chandelier: egg strings in the den</text>
+
+<g clip-path="url(#p3)">
+<rect x="10" y="240" width="325" height="200" fill="url(#den)"/>
+<path d="M10 240 L335 240 L335 440 L10 440 Z M45 420 C35 350 65 280 165 270 C265 264 315 330 305 420 Z" fill="#22322f" fill-rule="evenodd"/>
+<path d="M45 420 C35 350 65 280 165 270 C265 264 315 330 305 420 Z" fill="url(#cave)"/>
+<g fill="url(#egg)">
+<g><ellipse cx="110" cy="296" rx="3.4" ry="5"/><ellipse cx="112" cy="307" rx="3.4" ry="5"/><ellipse cx="109" cy="318" rx="3.4" ry="5"/><ellipse cx="111" cy="329" rx="3.4" ry="5"/></g>
+<g><ellipse cx="140" cy="288" rx="3.4" ry="5"/><ellipse cx="142" cy="299" rx="3.4" ry="5"/><ellipse cx="139" cy="310" rx="3.4" ry="5"/><ellipse cx="141" cy="321" rx="3.4" ry="5"/><ellipse cx="140" cy="332" rx="3.4" ry="5"/></g>
+<g><ellipse cx="170" cy="286" rx="3.4" ry="5"/><ellipse cx="172" cy="297" rx="3.4" ry="5"/><ellipse cx="169" cy="308" rx="3.4" ry="5"/><ellipse cx="171" cy="319" rx="3.4" ry="5"/><ellipse cx="170" cy="330" rx="3.4" ry="5"/></g>
+<g><ellipse cx="200" cy="288" rx="3.4" ry="5"/><ellipse cx="202" cy="299" rx="3.4" ry="5"/><ellipse cx="199" cy="310" rx="3.4" ry="5"/><ellipse cx="201" cy="321" rx="3.4" ry="5"/></g>
+<g><ellipse cx="230" cy="294" rx="3.4" ry="5"/><ellipse cx="232" cy="305" rx="3.4" ry="5"/><ellipse cx="229" cy="316" rx="3.4" ry="5"/></g>
+</g>
+<g fill="#2a2a2a"><circle cx="111" cy="306" r="1"/><circle cx="141" cy="309" r="1"/><circle cx="171" cy="318" r="1"/><circle cx="201" cy="298" r="1"/><circle cx="231" cy="315" r="1"/><circle cx="140" cy="320" r="1"/><circle cx="170" cy="296" r="1"/></g>
+<g stroke="#bfe6ea" stroke-width="1" fill="none" opacity=".7"><path d="M150 372 C150 356 158 346 166 340"/><path d="M160 374 C166 358 176 350 184 344"/><path d="M140 372 C134 358 132 350 128 344"/></g>
+<g stroke-linecap="round" fill="none">
+<path d="M130 400 C100 390 90 370 104 340" stroke="#8f6a5e" stroke-width="5"/>
+<path d="M200 398 C232 386 240 362 228 330" stroke="#8f6a5e" stroke-width="5"/>
+<path d="M200 412 C240 412 268 402 290 392" stroke="#cf9f8c" stroke-width="6"/>
+<path d="M120 414 C90 416 70 410 52 418" stroke="#b58978" stroke-width="6"/>
+</g>
+<ellipse cx="165" cy="398" rx="32" ry="18" fill="url(#mantlePale)"/>
+<circle cx="150" cy="406" r="3.6" fill="#d8c48a"/><rect x="148" y="405" width="4" height="1.4" fill="#333"/>
+<circle cx="180" cy="406" r="3.6" fill="#d8c48a"/><rect x="178" y="405" width="4" height="1.4" fill="#333"/>
+<g transform="translate(300 400)"><path d="M0 -9 L3 -3 L9 -2 L4 2 L6 9 L0 5 L-6 9 L-4 2 L-9 -2 L-3 -3 Z" fill="#d06a3a"/></g>
+<circle cx="48" cy="272" r="20" fill="none" stroke="#5f7f82" stroke-width="3"/>
+<path d="M48 252 A20 20 0 1 1 30.7 282" fill="none" stroke="#e8d9a8" stroke-width="3"/>
+</g>
+<rect x="10" y="240" width="325" height="200" rx="6" fill="none" stroke="#5c6f72" stroke-width=".5"/>
+<text font-family="Nunito, sans-serif" font-size="12" fill="#3d4f52" x="14" y="456">3 · The long watch: months pass, she fades</text>
+
+<g clip-path="url(#p4)">
+<rect x="345" y="240" width="325" height="200" fill="url(#night)"/>
+<circle cx="610" cy="256" r="9" fill="#f4f0dc"/>
+<rect x="345" y="264" width="325" height="1.5" fill="#e9eef0" opacity=".8"/>
+<rect x="345" y="266" width="325" height="4" fill="#9fc6c9" opacity=".35"/>
+<polygon points="596,266 622,266 650,440 570,440" fill="#e8f0f2" opacity=".07"/>
+<path d="M345 440 L345 414 C400 404 440 420 490 412 C540 404 600 420 670 410 L670 440 Z" fill="#1a2b2c"/>
+<path d="M470 440 C468 418 486 404 508 404 C530 404 548 418 546 440 Z" fill="#0c1618"/>
+<path d="M498 432 C504 424 514 424 520 430" stroke="#b58978" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g fill="url(#glow)">
+<circle cx="508" cy="398" r="5"/><circle cx="520" cy="386" r="5"/><circle cx="500" cy="378" r="5"/><circle cx="530" cy="368" r="5"/><circle cx="512" cy="360" r="5"/><circle cx="488" cy="352" r="5"/><circle cx="540" cy="344" r="5"/><circle cx="520" cy="334" r="5"/><circle cx="496" cy="326" r="5"/><circle cx="552" cy="318" r="5"/><circle cx="530" cy="306" r="5"/><circle cx="480" cy="304" r="5"/><circle cx="560" cy="294" r="5"/><circle cx="508" cy="290" r="5"/><circle cx="582" cy="282" r="5"/><circle cx="540" cy="280" r="5"/><circle cx="470" cy="284" r="5"/><circle cx="600" cy="276" r="5"/>
+</g>
+<g fill="#fff4cf"><circle cx="508" cy="398" r="1.2"/><circle cx="520" cy="386" r="1.2"/><circle cx="530" cy="368" r="1.2"/><circle cx="488" cy="352" r="1.2"/><circle cx="520" cy="334" r="1.2"/><circle cx="552" cy="318" r="1.2"/><circle cx="480" cy="304" r="1.2"/><circle cx="508" cy="290" r="1.2"/><circle cx="582" cy="282" r="1.2"/><circle cx="470" cy="284" r="1.2"/></g>
+<path d="M508 400 C470 380 560 350 510 320 C470 296 560 290 600 276" stroke="#ffe9b8" stroke-width=".8" fill="none" opacity=".35" stroke-dasharray="3 4"/>
+</g>
+<rect x="345" y="240" width="325" height="200" rx="6" fill="none" stroke="#5c6f72" stroke-width=".5"/>
+<text font-family="Nunito, sans-serif" font-size="12" fill="#3d4f52" x="349" y="456">4 · The release: babies rise to the moonlight</text>
+</svg>

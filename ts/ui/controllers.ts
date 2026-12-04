@@ -561,6 +561,8 @@ export class HudController {
                                           ? 'Thermal Thermos'
                                           : ep.kind === 'sailfish_invisible_sword'
                                             ? 'Bill Stealth & Pack'
+                                            : ep.kind === 'octopus_long_watch'
+                                              ? 'Brood Watch'
                                             : ep.kind === 'humboldt_squid_double_life'
                                               ? 'Two-World Loop'
                                               : 'Vent Physics';
@@ -599,7 +601,7 @@ export class HudController {
                                         ? `${ep.phaseLabel} • ${Math.round(ep.voltageV)} V • ${Math.round(ep.chargePct)}% Chg`
                                         : ep.kind === 'hammerhead_breath_hold'
                                           ? `${ep.phaseLabel} • Core ${ep.coreTempC.toFixed(1)}°C • ${ep.gillOpenAmount < 0.35 ? 'Gills SEALED' : 'Gills OPEN'}`
-                                          : ep.kind === 'sailfish_invisible_sword'
+                                          : ep.kind === 'sailfish_invisible_sword' || ep.kind === 'octopus_long_watch'
                                             ? ep.phaseLabel
                                             : ep.kind === 'humboldt_squid_double_life'
                                               ? `${ep.phaseLabel} • O₂ ${ep.oxygenLabel}`
@@ -610,7 +612,7 @@ export class HudController {
       this.dom.missionCaughtRow.classList.add('hidden');
       const targetD = epTel.depthM;
       this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (targetD / 2400) * 100))}%`;
-      this.dom.targetMarker.title = `${meta.shortTitle} (${targetD} m)`;
+      this.dom.targetMarker.title = `${meta.shortTitle} (${epTel.depthText ?? `${targetD} m`})`;
       return;
     }
 
@@ -670,7 +672,10 @@ export class HudController {
     const rawDepth = epTel ? epTel.depthM : w.depth;
     const depth = Math.max(0, Math.round(rawDepth));
 
-    this._setTextIfChanged('depthValue', this.dom.depthValue, depth.toLocaleString());
+    // Episodes without a sourced depth (Ep 21, C24) show text instead of metres everywhere depth is printed.
+    const depthText = epTel?.depthText ?? null;
+    this._setTextIfChanged('depthValue', this.dom.depthValue, depthText ?? depth.toLocaleString());
+    this._toggleClassIfChanged('depthValueText', this.dom.depthValue, 'is-text', depthText !== null);
     const zone = getZoneForDepth(depth);
     const zoneName = zone.id === 'surface' ? spec.surfaceZoneName : zone.name;
     this._setTextIfChanged('zoneName', this.dom.zoneName, zoneName);
@@ -775,7 +780,8 @@ export class HudController {
     }
 
     const pressure = epTel ? epTel.pressureAtm : computeHydrostaticPressure(depth);
-    this._setTextIfChanged('valPressure', this.dom.valPressure, `${pressure} atm`);
+    const pressureText = epTel?.pressureText ?? `${pressure} atm`;
+    this._setTextIfChanged('valPressure', this.dom.valPressure, pressureText);
     this._setStyleIfChanged('barPressureWidth', this.dom.barPressure, 'width', `${Math.min(100, (pressure / 240) * 100)}%`);
 
     const tempC = spec.computeWaterTemp ? spec.computeWaterTemp(depth) : computeOceanTemperature(depth);
@@ -783,8 +789,8 @@ export class HudController {
     this._setTextIfChanged('valTemp', this.dom.valTemp, tempText);
 
     if (epTel?.showEnvStrip) {
-      this._setTextIfChanged('missionEnvDepth', this.dom.missionEnvDepth, `${depth.toLocaleString()} m`);
-      this._setTextIfChanged('missionEnvPressure', this.dom.missionEnvPressure, `${pressure} atm`);
+      this._setTextIfChanged('missionEnvDepth', this.dom.missionEnvDepth, depthText ?? `${depth.toLocaleString()} m`);
+      this._setTextIfChanged('missionEnvPressure', this.dom.missionEnvPressure, pressureText);
       this._setTextIfChanged('missionEnvTemp', this.dom.missionEnvTemp, tempText);
     }
 
@@ -812,9 +818,9 @@ export class HudController {
       this._setTextIfChanged('mobZone', this.dom.mobZone, tempText);
     } else if (s.episode) {
       this._setTextIfChanged('mobLabel1', this.dom.mobLabel1, 'Depth');
-      this._setTextIfChanged('mobDepth', this.dom.mobDepth, `${depth.toLocaleString()} m`);
+      this._setTextIfChanged('mobDepth', this.dom.mobDepth, depthText ?? `${depth.toLocaleString()} m`);
       this._setTextIfChanged('mobLabel2', this.dom.mobLabel2, 'Press');
-      this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, `${pressure} atm`);
+      this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, pressureText);
       this._setTextIfChanged('mobLabel3', this.dom.mobLabel3, 'Temp');
       this._setTextIfChanged('mobBpm', this.dom.mobBpm, tempText);
       this._setTextIfChanged('mobLabel4', this.dom.mobLabel4, 'Zone');

@@ -73,6 +73,7 @@ const VALID_EPISODES: Readonly<Record<RareEpisodeId, true>> = {
   electric_ray_battery: true,
   hammerhead_breath_hold: true,
   sailfish_invisible_sword: true,
+  octopus_long_watch: true,
   humboldt_squid_double_life: true,
 };
 

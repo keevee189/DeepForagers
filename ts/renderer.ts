@@ -38,6 +38,7 @@ import {
   computeHammerheadActorScreenCoords,
   computeThresherScreenLayout,
   computeSailfishActorScreenCoords,
+  computeOctopusActorScreenCoords,
   computeHumboldtActorScreenCoords,
   getEpisodeCanvasExclusions,
   computeMantaActorScreenCoords,
@@ -79,6 +80,7 @@ import {
   drawElectricRayBatteryEpisode,
   drawHammerheadBreathHoldEpisode,
   drawSailfishInvisibleSwordEpisode,
+  drawOctopusLongWatchEpisode,
   drawHumboldtSquidEpisode,
   drawMantaRicochetEpisode,
   drawMantisShrimpStrikeEpisode,
@@ -883,6 +885,27 @@ function hitTestSceneUnzoomed(
     if (Math.hypot((cx - layout.heroX) / (L * 0.52), (cy - layout.heroY) / (L * 0.22)) <= 1) {
       return { kind: 'episode_feature', featureId: 'sailfish_pack' };
     }
+  } else if (state.episode?.kind === 'octopus_long_watch') {
+    const ep = state.episode;
+    const layout = computeOctopusActorScreenCoords(ep, viewportWidth, viewportHeight);
+    const s = layout.s;
+    if (Math.hypot(cx - layout.opticX, cy - layout.opticY) <= Math.max(16, s * 0.14)) {
+      return { kind: 'episode_feature', featureId: 'octopus_optic_glands' };
+    }
+    if (ep.scene === 'release' && ep.hatch > 0.05 && Math.hypot(cx - layout.spiralX, cy - layout.spiralY) <= Math.max(40, s * 1.4)) {
+      return { kind: 'episode_feature', featureId: 'octopus_hatchlings' };
+    }
+    if (
+      ep.scene === 'den' &&
+      ep.eggStrings > 1 &&
+      Math.abs(cx - layout.eggsX) <= layout.denRx * 0.66 &&
+      cy >= layout.denCy - layout.denRy && cy <= layout.eggsY + layout.denRy * 0.35
+    ) {
+      return { kind: 'episode_feature', featureId: 'octopus_egg_strings' };
+    }
+    if (Math.hypot((cx - layout.mantleX) / (s * 0.5), (cy - (layout.mantleY + layout.heroY) / 2) / (s * 0.95)) <= 1) {
+      return { kind: 'episode_feature', featureId: 'octopus_mother' };
+    }
   } else if (state.episode?.kind === 'humboldt_squid_double_life') {
     const ep = state.episode;
     const layout = computeHumboldtActorScreenCoords(ep, viewportWidth, viewportHeight);
@@ -1477,6 +1500,27 @@ export class OceanRenderer {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
       drawHammerheadBreathHoldEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        width,
+        height,
+        time,
+        this.xrayAlpha,
+        hoveredFeature
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 22);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated Salish Sea reef / den / moonlit stage for Episode 21 (Giant Pacific Octopus)
+    if (state.episode?.kind === 'octopus_long_watch') {
+      const hoveredFeature =
+        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+      drawOctopusLongWatchEpisode(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -4472,6 +4516,54 @@ export class OceanRenderer {
       ctx.moveTo(cssW * 0.66, cssH * 0.60);
       ctx.lineTo(cssW * 0.88, cssH * 0.60);
       ctx.stroke();
+    } else if (
+      target.featureId === 'octopus_mother' ||
+      target.featureId === 'octopus_optic_glands' ||
+      target.featureId === 'octopus_egg_strings' ||
+      target.featureId === 'octopus_hatchlings'
+    ) {
+      // Octopus miniature: cold teal den with a red octopus mother and pearl egg strings
+      const bg = ctx.createLinearGradient(0, 0, 0, cssH);
+      bg.addColorStop(0, '#2f6f73');
+      bg.addColorStop(0.5, '#1d4f57');
+      bg.addColorStop(1, '#0a1f27');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.fillStyle = '#f4efe2';
+      for (let i = 0; i < 6; i++) {
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          ctx.ellipse(cssW * (0.18 + i * 0.13), cssH * (0.1 + k * 0.08), 2.2, 3.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.strokeStyle = '#9c3522';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 8; i++) {
+        const a = 0.25 + (i / 7) * 2.6;
+        ctx.beginPath();
+        ctx.moveTo(cssW * 0.5, cssH * 0.66);
+        ctx.quadraticCurveTo(
+          cssW * 0.5 + Math.cos(a) * cssW * 0.18,
+          cssH * 0.66 + Math.sin(a) * cssH * 0.18,
+          cssW * 0.5 + Math.cos(a + 0.5) * cssW * 0.3,
+          cssH * 0.66 + Math.sin(a + 0.5) * cssH * 0.26
+        );
+        ctx.stroke();
+      }
+      const mg = ctx.createRadialGradient(cssW * 0.46, cssH * 0.38, 2, cssW * 0.5, cssH * 0.5, cssW * 0.16);
+      mg.addColorStop(0, '#ef8a66');
+      mg.addColorStop(1, '#7a2618');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.ellipse(cssW * 0.5, cssH * 0.48, cssW * 0.12, cssH * 0.17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(cssW * 0.46, cssH * 0.6, 2.4, 0, Math.PI * 2);
+      ctx.arc(cssW * 0.54, cssH * 0.6, 2.4, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';

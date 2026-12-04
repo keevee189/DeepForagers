@@ -61,7 +61,7 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
     for (const id of ALL_EPISODES) {
       assert.notEqual(ZOOMABLE.includes(id), NO_INSPECT_HERO.includes(id), `${id}: zoomable xor no X-Ray hero`);
     }
-    assert.equal(ZOOMABLE.length, 16, '16 episode X-Ray heroes');
+    assert.equal(ZOOMABLE.length, 17, '17 episode X-Ray heroes');
   });
 
   it('wraps each registered hero renderer in the shared inspect zoom (registry/renderer drift guard)', () => {
@@ -86,6 +86,7 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
       electric_ray_battery: 'drawElectricRayBatteryEpisode',
       hammerhead_breath_hold: 'drawHammerheadBreathHoldEpisode',
       sailfish_invisible_sword: 'drawSailfishInvisibleSwordEpisode',
+      octopus_long_watch: 'drawOctopusLongWatchEpisode',
       humboldt_squid_double_life: 'drawHumboldtSquidEpisode',
     };
     for (const id of ALL_EPISODES) {
@@ -244,6 +245,7 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
     assert.equal(sameInspectHeroGroup('orca_wave_wash', 'orca_wave_seal', 'orca_wave_seal'), true);
     assert.equal(sameInspectHeroGroup('orca_wave_wash', undefined, 'orca_wave_seal'), true);
     assert.equal(sameInspectHeroGroup('sailfish_invisible_sword', 'sailfish_bill', 'sailfish_sail'), true);
+    assert.equal(sameInspectHeroGroup('octopus_long_watch', 'octopus_mother', 'octopus_optic_glands'), true);
     assert.equal(sameInspectHeroGroup('humboldt_squid_double_life', 'humboldt_squid', 'humboldt_beak'), true);
     // Other pod members open the same card but never trigger the zoom.
     const member = { kind: 'episode_feature', featureId: 'orca_wave_pod', groupMember: true } as const;
