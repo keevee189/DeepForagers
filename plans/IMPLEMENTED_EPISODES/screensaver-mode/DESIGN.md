@@ -14,7 +14,7 @@
 | 1b — Storyboard Preview | Approved | User / 2026-12-04 | "Storyboard approved" | Commit: `c8db70d` (`preview.html`) |
 | 1c — Production Spec (Phase 1 complete) | Approved | User / 2026-12-04 (re-sign-off) | "Spec approved" | First sign-off "spec approved!"; reopened the same day for a design-gap review (Claude), decisions D6–D17; re-approved. Phase 1 locked. |
 | Stage 2 — Implemented (Phase 2) | Implemented | User / 2026-12-04 | "Implement screensaver-mode." | Branch: `20261204_screensaver` |
-| Archival | Pending | | | |
+| Archival | Archived | User / 2026-12-04 | "verfied , archive it" | Moved to `plans/IMPLEMENTED_EPISODES/screensaver-mode/` |
 
 - **Slug:** `screensaver-mode` · **Branch:** `20261204-screensaver-mode` (per the `<YYYYMMDD>-<slug>` convention; not yet created)
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b)

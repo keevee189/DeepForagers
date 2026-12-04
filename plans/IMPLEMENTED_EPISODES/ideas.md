@@ -4,6 +4,10 @@ This archive holds platform and AI experience ideas graduated from [plans/FUTURE
 
 ---
 
+### Platform Feature: Screensaver Mode — "Ocean Reel" (`V` / `✦ Screensaver` / `60 s` Idle) · `[Implemented]`
+- **Design Package**: [DESIGN.md](./screensaver-mode/DESIGN.md) • [Interactive Preview (`preview.html`)](./screensaver-mode/preview.html) • [Storyboard (`storyboard.svg`)](./screensaver-mode/storyboard.svg)
+- **Experience**: Plays all 21 Rare Ocean Episodes + 6 Hero Foragers (`27` clips total) in a non-repeating shuffle-bag (`ts/screensaver.ts`) as a non-interactive Cinema Mode highlight reel with `0.6 s` `#040c18` crossfades, auto-enabled X-Ray on curated anatomy-star clips, muted narration, and ambient `EPISODE_SOUNDSCAPE` audio that shuts off on exit back to the Atlas. Manual launch (`V` / `✦ Screensaver`) enters full-screen; `60 s` idle auto-start runs in-page with a persisted `idleReel` switch in the auto-hiding, highly transparent `#screensaver-pill` (`▶ <Title>`, `Open`, `Exit Esc`).
+
 ### Episode 21: Giant Pacific Octopus (*Enteroctopus dofleini*) — *The Hunter Who Stopped Eating* (shallow rocky den, `~138 s`) · `[Implemented]`
 - **Design Package**: [DESIGN.md](./episode-21-giant-pacific-octopus/DESIGN.md) • [Interactive Preview (`preview.html`)](./episode-21-giant-pacific-octopus/preview.html) • [Storyboard (`storyboard.svg`)](./episode-21-giant-pacific-octopus/storyboard.svg)
 - **Phenomenon & Story**: Puget Sound, Washington (`47.6°N, 122.5°W` • standalone Salish Sea pin). A master forager (web pounce, shell drilling, midden) lays tens of thousands of rice-grain eggs in braided strings, then never leaves and never eats through a 5–10-month brood. She grows thinner and paler until her paralarvae swim up toward the moonlit water. The episode closes on the 53-month deep-sea brood record. No den depth in metres anywhere (C24: the HUD reads `Shallow den`).
