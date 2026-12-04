@@ -4,6 +4,11 @@ This archive holds platform and AI experience ideas graduated from [plans/FUTURE
 
 ---
 
+### Episode 21: Giant Pacific Octopus (*Enteroctopus dofleini*) — *The Hunter Who Stopped Eating* (shallow rocky den, `~138 s`) · `[Implemented]`
+- **Design Package**: [DESIGN.md](./episode-21-giant-pacific-octopus/DESIGN.md) • [Interactive Preview (`preview.html`)](./episode-21-giant-pacific-octopus/preview.html) • [Storyboard (`storyboard.svg`)](./episode-21-giant-pacific-octopus/storyboard.svg)
+- **Phenomenon & Story**: Puget Sound, Washington (`47.6°N, 122.5°W` • standalone Salish Sea pin). A master forager (web pounce, shell drilling, midden) lays tens of thousands of rice-grain eggs in braided strings, then never leaves and never eats through a 5–10-month brood. She grows thinner and paler until her paralarvae swim up toward the moonlit water. The episode closes on the 53-month deep-sea brood record. No den depth in metres anywhere (C24: the HUD reads `Shallow den`).
+- **Signature Stage**: Reef → den → night water column, with a Tier 4 Brood Card (a calendar ring with no month numbers) and an invertebrate 5-layer Radiographic X-Ray. The stars are the pulsing optic glands (hedged to octopuses / the studied species), a stomach that fills then empties, arm nerve cords, embryo eyes, and three hearts with blue blood. Every on-screen claim traces to the Science Claims Table (C1–C26).
+
 ### Episode 20: Sailfish (*Istiophorus platypterus*) — *The Invisible Sword* (`0–5 m`, `~134 s`) · `[Implemented]`
 - **Design Package**: [DESIGN.md](./episode-20-sailfish/DESIGN.md) • [Interactive Preview (`preview.html`)](./episode-20-sailfish/preview.html) • [Storyboard (`storyboard.svg`)](./episode-20-sailfish/storyboard.svg) • Deferred polish: [nice-to-have-fixes.md](./episode-20-sailfish/nice-to-have-fixes.md)
 - **Phenomenon & Story**: Off Isla Mujeres, Mexican Caribbean (`21.6°N, 86.6°W` • Gulf of Mexico & Florida Straits cluster). Busts the "110 km/h" speed myth (top speed nearer `30 km/h`) and shows the real superpowers: a needle-thin bill that slips inside a sardine school unnoticed, a sideways slash whose tip reaches `~6 m/s • ~13 g`, and a pack of 6 that takes turns—lefties and righties—so each slash wounds sardines for the next hunter (`~1 in 4` attacks catch).

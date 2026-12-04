@@ -1,6 +1,6 @@
 # Episode 21: Giant Pacific Octopus (*Enteroctopus dofleini*) — "The Hunter Who Stopped Eating"
 
-> Copied from [`DESIGN_TEMPLATE.md`](../DESIGN_TEMPLATE.md). This file is the **single source of truth** for the feature: Stage 2 implements exactly what it specifies, verification checks against it, and archival requires it to be complete. Later Parts stay `_Pending (1b)_` / `_Pending (1c)_` until their sub-step.
+> Copied from [`DESIGN_TEMPLATE.md`](../../FUTURE_EPISODES/DESIGN_TEMPLATE.md). This file is the **single source of truth** for the feature: Stage 2 implements exactly what it specifies, verification checks against it, and archival requires it to be complete. Later Parts stay `_Pending (1b)_` / `_Pending (1c)_` until their sub-step.
 >
 > **Standards mirror rule:** Part C §11 repeats the checklists of every file in `rules/standards/`. The standard files are authoritative.
 
@@ -12,7 +12,7 @@
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "Storyboard approved" | `preview.html` approved as built; Q4–Q5 carried to 1c. Commit: `episode-21-giant-pacific-octopus: 1b approved` |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved" | Q4/Q5 proposals accepted; Phase 1 closed. Commit: `episode-21-giant-pacific-octopus: 1c approved` |
 | Stage 2 — Implemented (Phase 2) | **Implemented** | User, 2026-12-04 | "Implement episode-21-giant-pacific-octopus" (go-ahead confirmed in the Stage 2 session) | Commit: `episode-21-giant-pacific-octopus: stage 2 implemented` on `20261204-episode-21-giant-pacific-octopus` (WIP checkpoint `09b0dae` before it) |
-| Archival | Pending | | | |
+| Archival | **Archived** | User, 2026-12-04 | "Verified, archive it" | Moved to `plans/IMPLEMENTED_EPISODES/episode-21-giant-pacific-octopus/`; entry moved to `plans/IMPLEMENTED_EPISODES/ideas.md` |
 
 - **Slug:** `episode-21-giant-pacific-octopus` · **Branch:** `20261204-episode-21-giant-pacific-octopus` (cut from `20261204`)
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a sign-off) · `preview.html` (after 1b)
