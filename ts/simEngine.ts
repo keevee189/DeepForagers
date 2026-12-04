@@ -202,6 +202,9 @@ export type SimSoundId =
   | 'bubble_flush'
   | 'weddell_trill'
   | 'micro_bubble_boost'
+  | 'leatherback_flipper_stroke'
+  | 'leatherback_gulp'
+  | 'leatherback_surface_splash'
   // Ep 1–8
   | 'ice_crack'
   | 'frost_shimmer'
@@ -2931,6 +2934,19 @@ function updateBreathing(
           '#5bf5c8'
         );
       }
+    } else if (s.diver === 'leatherback') {
+      const nextBreathAt = 1.2 + s.breathCount * 3.0;
+      if (s.breathCount < 2 && s.phaseTimer >= nextBreathAt) {
+        s.breathCount += 1;
+        emitBubbles(s, w.x + 62, 0.5, 4, rng);
+        addPopup(
+          s,
+          w.x + 85,
+          -14,
+          s.breathCount === 2 ? 'Airway Clear • Diving' : 'Surface Breath',
+          '#5bf5c8'
+        );
+      }
     } else {
       const maxSpouts = isCalmSleep ? 2 : 3;
       const nextSpoutAt = 0.7 + s.breathCount * 1.4;
@@ -3012,7 +3028,7 @@ function updateFluking(
   }
 
   w.angle = p * 1.16;
-  w.depth = 1.2 + p * p * 26;
+  w.depth = 1.2 + p * p * (s.diver === 'leatherback' ? 5 : 26);
   w.swimFreq = spec.kinematics.flukingSwimFreq;
   if (p > 0.35 && rng() < 0.32) {
     emitSplash(s, pxPerMeter, w.x - spec.kinematics.flukingSplashOffsetPx, 0, 2, rng);
@@ -3422,11 +3438,18 @@ function updateDescending(
   const isWeddellSleep = s.isSleepDive && s.diver === 'weddell';
   const isNarwhalSleep = s.isSleepDive && s.diver === 'narwhal';
   const isPenguinSleep = s.isSleepDive && s.diver === 'penguin';
-  const isDeep = !s.isSleepDive && (s.diver === 'penguin' ? s.targetDepth >= 450 : s.targetDepth > 1000);
+  const isLeatherbackSleep = s.isSleepDive && s.diver === 'leatherback';
+  const isDeep = !s.isSleepDive && spec.isDeepBout(s.targetDepth);
   const rateTier = s.isSleepDive ? 'sleep' : isDeep ? 'deep' : 'typical';
-  const descentRate = spec.kinematics.descentRate[rateTier];
+  const descentRate =
+    s.diver === 'leatherback' && rateTier === 'deep' && w.depth < 35
+      ? spec.kinematics.descentRate.typical
+      : spec.kinematics.descentRate[rateTier];
   if (!isPenguinSleep) {
     w.depth += descentRate * dt;
+  }
+  if (s.diver === 'leatherback') {
+    w.tracheaFlatten = Math.min(1, w.depth / 80);
   }
   if (s.diver === 'penguin' && !isPenguinSleep) {
     w.penguinPose = 'swim';
@@ -3591,6 +3614,8 @@ function updateDescending(
     w.whiskerGlow = sense.active ? 0.55 + sense.proximity * 0.45 : 0;
   } else if (s.diver === 'penguin') {
     s.sonarLabel = isPenguinSleep ? '4s Microsleep 💤' : 'Corneal Vision 👁️';
+  } else if (s.diver === 'leatherback') {
+    s.sonarLabel = isLeatherbackSleep ? 'Resting drift' : 'Sight';
   } else {
     const targetCool = !s.isSleepDive && w.depth > 150 ? 1 : 0;
     w.spermacetiCool += (targetCool - w.spermacetiCool) * Math.min(1, dt * 1.4);
@@ -3931,6 +3956,12 @@ function updateSleeping(
         title: 'Emperor Penguins Take 4-Second Microsleeps on Sea Ice!',
         text: 'Never sleeping underwater, Emperor penguins rest atop the snow shelf in rapid 4-second microsleeps—blinking awake to watch the Leopard seal below.',
       },
+      leatherback: {
+        badge: 'Resting drift',
+        accent: '#a5f3fc',
+        title: 'Calm Pelagic Rest in Shallow Shelf Water',
+        text: 'Leatherbacks rarely stop swimming for long. When they do rest, scientists think they drift quietly in shallow water near neutral buoyancy.',
+      },
     };
     const meta = sleepMeta[s.diver];
     triggerPhenomenonSpotlight(s, runtime, events, {
@@ -3941,7 +3972,7 @@ function updateSleeping(
       anchor: { kind: 'hero_part', part: 'body' },
       priority: 'high',
       category: 'behavior',
-      storyIcon: '💤',
+      storyIcon: s.diver === 'leatherback' ? '🌊' : '💤',
       storyPhase: `SLEEP ADAPTATION • ${spec.bioCard.name.toUpperCase()}`,
       storyTitle: meta.title,
       storyText: meta.text,
@@ -4009,6 +4040,18 @@ function updateSleeping(
     if (rng() < 0.08) {
       addPopup(s, w.x + (rng() - 0.5) * 40, w.depth - 8, '💤', '#a5f3fc');
     }
+  } else if (s.diver === 'leatherback') {
+    w.upsideDown = false;
+    w.facing = 1;
+    w.x += (centerX - w.x) * Math.min(1, dt * 1.5);
+    const swellBob = s.sleepDepth + Math.sin(s.time * 0.45) * 0.65;
+    w.depth += (swellBob - w.depth) * Math.min(1, dt * 2.0);
+    const gentleRestTilt = -0.05 + Math.sin(s.time * 0.4) * 0.04;
+    w.angle += (gentleRestTilt - w.angle) * Math.min(1, dt * 3.0);
+    w.swimFreq = 0.55;
+    w.bpm += (spec.computeTargetBpm(w.depth, { sleeping: true }) - w.bpm) * Math.min(1, dt * 2.2);
+    w.oxygen = Math.max(22, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, 'leatherback', true, false));
+    s.sonarLabel = 'Resting drift';
   } else {
     w.upsideDown = false;
     w.facing = 1;
@@ -4149,6 +4192,8 @@ function updateHunting(
     if (!prey.caught && rng() < 0.28) {
       emitBubbles(s, w.x - 36, w.depth, 1, rng);
     }
+  } else if (s.diver === 'leatherback') {
+    s.sonarLabel = 'Sight';
   } else {
     const buzz = computeHuntingBuzz(
       prey.x,
@@ -4451,7 +4496,11 @@ function updateHunting(
     events.push({ kind: 'discover_prey', preyId: s.targetPreyData.id });
     events.push({ kind: 'sync_mission_hud' });
     emitSparkles(s, pxPerMeter, w.x + mouthOffset, w.depth, '#ffd166', 32, rng);
-    events.push({ kind: 'sound', sound: 'victory' });
+    events.push({ kind: 'sound', sound: s.diver === 'leatherback' ? 'leatherback_gulp' : 'victory' });
+    if (s.diver === 'leatherback') {
+      w.gulpProgress = 1;
+      w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.08);
+    }
     const caughtSoFar = s.caughtPreyThisTrip.length;
     const totalStops = Math.max(1, s.foragingStops.length);
     addPopup(
@@ -4579,6 +4628,9 @@ function updateHunting(
 
     s.phase = 'ASCENDING';
     s.phaseTimer = 0;
+    if (s.diver === 'leatherback') {
+      events.push({ kind: 'narrate', cueId: getReturnCueId(s.diver, false) });
+    }
     const ascentBanner = spec.story.ascentStart;
     events.push({
       kind: 'story',
@@ -4737,7 +4789,11 @@ function updateAscending(
   const isWhaleSleep = s.isSleepDive && s.diver === 'whale';
   const isPenguinSleep = s.isSleepDive && s.diver === 'penguin';
   const isCalmSleep = s.isSleepDive && spec.calmSleepStart;
-  const isDeep = !s.isSleepDive && (s.diver === 'penguin' ? s.targetDepth >= 450 : s.targetDepth > 1000);
+  const isDeep = !s.isSleepDive && spec.isDeepBout(s.targetDepth);
+  if (s.diver === 'leatherback') {
+    w.tracheaFlatten = Math.min(1, w.depth / 80);
+    w.gulpProgress = Math.max(0, (w.gulpProgress ?? 0) - dt * 0.72);
+  }
   const baseAscentRate = s.isSleepDive
     ? spec.kinematics.ascentRate.sleep
     : isDeep
@@ -4850,7 +4906,10 @@ function updateAscending(
     w.spermacetiCool = 0;
     if (!isCalmSleep) {
       emitSplash(s, pxPerMeter, w.x, 0, spec.exhalesBeforeDive ? 18 : 28, rng);
-      events.push({ kind: 'sound', sound: 'splash' });
+      events.push({
+        kind: 'sound',
+        sound: s.diver === 'leatherback' ? 'leatherback_surface_splash' : 'splash',
+      });
     }
     if (s.diver === 'penguin') {
       addPopup(s, w.x + 30, -24, 'ROCKET +2 m LAUNCH! 🚀', '#38e8ff');
@@ -4863,6 +4922,9 @@ function updateAscending(
         s.isSleepDive ? 'Calm Surface Breath! 💨' : 'BIG RECOVERY BREATH! 💨',
         '#5bf5c8'
       );
+    } else if (s.diver === 'leatherback') {
+      emitBubbles(s, w.x + 60, 0.5, 5, rng);
+      addPopup(s, w.x + 70, -14, s.isSleepDive ? 'Resting drift complete' : 'Surfacing for Air', '#5bf5c8');
     } else {
       emitSpout(s, pxPerMeter, w, events, rng);
       addPopup(
@@ -4891,7 +4953,9 @@ function updateAscending(
       title: surfBanner.title,
       text: surfBanner.text,
     });
-    events.push({ kind: 'narrate', cueId: getReturnCueId(s.diver, s.isSleepDive) });
+    if (!(s.diver === 'leatherback' && !s.isSleepDive)) {
+      events.push({ kind: 'narrate', cueId: getReturnCueId(s.diver, s.isSleepDive) });
+    }
   }
 }
 
@@ -4990,6 +5054,9 @@ function updateSurfacing(
     s.secondRecoverySpout = true;
     if (spec.exhalesBeforeDive) {
       emitSealBreath(s, pxPerMeter, w, events, rng);
+    } else if (s.diver === 'leatherback') {
+      emitBubbles(s, w.x + 60, 0.5, 5, rng);
+      addPopup(s, w.x + 70, -14, s.isSleepDive ? 'Resting drift complete' : 'Surfacing for Air', '#5bf5c8');
     } else {
       emitSpout(s, pxPerMeter, w, events, rng);
     }
@@ -5647,6 +5714,21 @@ export function stepSimulation(
   } else if (state.diver === 'seal') {
     const targetVaso = computeSealVasoconstriction(w.depth);
     w.vasoconstriction += (targetVaso - w.vasoconstriction) * Math.min(1, dt * 2.4);
+  } else if (state.diver === 'leatherback') {
+    w.tracheaFlatten = Math.min(1, w.depth / 80);
+    if ((w.gulpProgress ?? 0) > 0) {
+      w.gulpProgress = Math.max(0, (w.gulpProgress ?? 0) - dt * 0.72);
+    }
+    if (
+      ['DESCENDING', 'FORAGING', 'HUNTING', 'REPOSITIONING', 'ASCENDING'].includes(state.phase) &&
+      (w.glideFactor ?? 0) < 0.5
+    ) {
+      state.sonarTimer -= dt;
+      if (state.sonarTimer <= 0) {
+        state.sonarTimer = 3.6;
+        events.push({ kind: 'sound', sound: 'leatherback_flipper_stroke' });
+      }
+    }
   }
 
   if (state.phase === 'IDLE') {

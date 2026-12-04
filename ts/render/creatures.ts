@@ -367,6 +367,129 @@ export function drawPrey(
       ctx.fill();
       ctx.restore();
     });
+  } else if (id === 'lions_mane_jelly') {
+    const pulse = Math.sin(time * 2.6) * 0.12;
+    const bellR = 24 * (1 + pulse * 0.35);
+    const bellH = 14 * (1 - pulse * 0.4);
+    // Back tentacle layer (Tier B depth layering)
+    ctx.strokeStyle = 'rgba(251, 113, 133, 0.42)';
+    ctx.lineWidth = 1.6;
+    for (let i = -3; i <= 3; i++) {
+      const ox = i * 5.2;
+      ctx.beginPath();
+      ctx.moveTo(ox, 2);
+      ctx.bezierCurveTo(
+        ox - 6 + Math.sin(time * 2.2 + i) * 5,
+        18,
+        ox + 7 + Math.cos(time * 1.9 + i) * 6,
+        34,
+        ox - 2 + Math.sin(time * 2.4 + i) * 7,
+        48
+      );
+      ctx.stroke();
+    }
+    // Shaded bell
+    const bellGrad = ctx.createRadialGradient(-4, -bellH * 0.55, 2, 0, -2, bellR);
+    bellGrad.addColorStop(0, '#fed7aa');
+    bellGrad.addColorStop(0.45, '#f97316');
+    bellGrad.addColorStop(1, 'rgba(194, 65, 12, 0.78)');
+    ctx.fillStyle = bellGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -2, bellR, bellH, 0, Math.PI, 0);
+    ctx.quadraticCurveTo(bellR * 0.5, 4, 0, 2);
+    ctx.quadraticCurveTo(-bellR * 0.5, 4, -bellR, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 237, 213, 0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // Front oral arms
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+    ctx.lineWidth = 2.1;
+    for (let i = -1; i <= 1; i++) {
+      const ox = i * 6;
+      ctx.beginPath();
+      ctx.moveTo(ox, 2);
+      ctx.quadraticCurveTo(ox + Math.sin(time * 2.8 + i) * 6, 18, ox + Math.cos(time * 2.3 + i) * 5, 34);
+      ctx.stroke();
+    }
+  } else if (id === 'moon_jelly') {
+    const pulse = Math.sin(time * 3.0 + 0.8) * 0.13;
+    const bellR = 20 * (1 + pulse * 0.35);
+    const bellH = 12 * (1 - pulse * 0.4);
+    // Back fine fringe
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.38)';
+    ctx.lineWidth = 1;
+    for (let i = -4; i <= 4; i++) {
+      const ox = i * 4.2;
+      ctx.beginPath();
+      ctx.moveTo(ox, 1);
+      ctx.quadraticCurveTo(ox + Math.sin(time * 3.1 + i) * 3, 10, ox + Math.cos(time * 2.4 + i) * 4, 19);
+      ctx.stroke();
+    }
+    // Translucent dome
+    const moonGrad = ctx.createRadialGradient(-3, -bellH * 0.5, 2, 0, -2, bellR);
+    moonGrad.addColorStop(0, 'rgba(240, 249, 255, 0.88)');
+    moonGrad.addColorStop(0.6, 'rgba(147, 197, 253, 0.55)');
+    moonGrad.addColorStop(1, 'rgba(56, 189, 248, 0.32)');
+    ctx.fillStyle = moonGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -2, bellR, bellH, 0, Math.PI, 0);
+    ctx.quadraticCurveTo(0, 3, -bellR, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // 4-leaf-clover horseshoe gonads
+    ctx.strokeStyle = 'rgba(249, 168, 212, 0.78)';
+    ctx.lineWidth = 1.5;
+    for (const [gx, gy] of [[-5, -5], [5, -5], [-3, -2], [3, -2]] as const) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, 2.4, 0.3, Math.PI * 1.7);
+      ctx.stroke();
+    }
+  } else if (id === 'pyrosome') {
+    const bob = Math.sin(time * 1.8) * 2.5;
+    ctx.save();
+    ctx.translate(0, bob);
+    ctx.rotate(-0.18);
+    // Self-lit bioluminescent halo
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 38);
+    glow.addColorStop(0, 'rgba(56, 232, 255, 0.42)');
+    glow.addColorStop(0.55, 'rgba(125, 211, 252, 0.16)');
+    glow.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 38, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Colonial tube body (distinct cylindrical tunicate, never a bell jelly)
+    const tubeGrad = ctx.createLinearGradient(0, -8, 0, 8);
+    tubeGrad.addColorStop(0, 'rgba(224, 242, 254, 0.9)');
+    tubeGrad.addColorStop(0.5, 'rgba(56, 232, 255, 0.65)');
+    tubeGrad.addColorStop(1, 'rgba(14, 116, 144, 0.72)');
+    ctx.fillStyle = tubeGrad;
+    ctx.beginPath();
+    ctx.moveTo(-26, -6);
+    ctx.lineTo(20, -7.5);
+    ctx.quadraticCurveTo(28, 0, 20, 7.5);
+    ctx.lineTo(-26, 6);
+    ctx.ellipse(-26, 0, 3.2, 6, 0, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // Zooid rings along colony wall
+    ctx.fillStyle = '#e0f2fe';
+    for (let x = -20; x <= 16; x += 6) {
+      for (const y of [-3.2, 0, 3.2]) {
+        ctx.beginPath();
+        ctx.arc(x + (y === 0 ? 3 : 0), y, 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   } else if (id === 'grenadier') {
     const offsets: ReadonlyArray<readonly [number, number]> = [
       [0, 0],

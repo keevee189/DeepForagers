@@ -24,6 +24,15 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 
 ---
 
+### In Flight
+
+#### Episode 22: Humboldt Squid (*Dosidicus gigas*) — "The Red Devil's Double Life" *(Gulf of California, off Santa Rosalía • `0–~400 m` • Episode)* · `[Approved]`
+- **WOW & Animation Rationale**: A two-world daily loop — a breathless low-oxygen basement by day, a dusk rise beside the lanternfish, red-white flashing and a tentacle-strike replay at night, and a dawn dive where an air-breathing sperm whale follows it into the low-oxygen dark and the squid escapes at the last second (water push, ink that can't fool sonar, one huge jet).
+- **Design Package**: [DESIGN.md](episode-22-humboldt-squid/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-22-humboldt-squid/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-22-humboldt-squid/preview.html)
+- **Status note (2026-12-04):** Phase 1 (1a–1c) approved by the user ("Spec approved"); ready for Stage 2 on an explicit go-ahead.
+
+---
+
 ### Tier 1 — Showstoppers (Peak Animated Spectacle & WOW Factor)
 
 #### 1. Bottlenose Dolphin — "Mud-Ring Feeding" *(Warm Arid Coasts / Florida Bay & Shallow Carbonate Banks • Episode)* · `[Backlog]`
@@ -53,18 +62,7 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
   4. *Ch 4 — Sinking Carbon Elevator*: The discarded palace collapses into a dense sinker plummeting toward the abyssal plain, driving Earth's biological carbon pump (**X-Ray (`X`)** reveals laminar flow vectors and carbon flux).
 - **Planned Architecture Hook**: Add `'giant_larvacean'` to `RareEpisodeId` (`ts/types.ts`), dual-mesh filtration rate + sinker drag/carbon-flux math in `ts/episodes.ts`, multi-chamber translucent mucus + flow-streamline renderer in `ts/render/episodes.ts`, and soft rhythmic pumping acoustics in `ts/audio.ts`.
 
-#### 4. Hero Diver Candidate A: Leatherback Sea Turtle (*Dermochelys coriacea*) — "Warm-Blooded Reptile of the Twilight Zone" (`0–1,200 m`, `121 atm` • Hero Diver) · `[Exploring]`
-- **WOW & Animation Rationale**: Strongest Hero Diver for graphic & X-Ray WOW—wing-like underwater flight through bioluminescent jellyfish/siphonophores paired with glowing red countercurrent flipper heat exchangers and the backward-spiked esophageal papillae ratchet.
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-a-leatherback-turtle/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-a-leatherback-turtle/preview.html)
-- **Foraging & Physiology Highlights**:
-  - **Gigantothermy & Countercurrent Flipper Heat Exchangers**: Maintains body core up to `18°C` warmer than `0–4°C` subpolar water.
-  - **Compressible Leathery Carapace**: Lacks rigid fused ribs so the shell flexes safely under `121 atm`.
-  - **Venomous Jellyfish Foraging & Papillae Ratchet**: Hunts deep bioluminescent siphonophores and lion's mane jellyfish using an esophagus lined with backward-pointing keratin spikes that expel seawater while trapping slippery prey.
-  - **X-Ray (`X`) Showcase**: Glowing red countercurrent heat-exchange loops in the flippers + one-way esophageal papillae ratchet.
-  - **Sleep Mode Note**: Models calm shallow pelagic resting rather than a deep seal-style sleep spiral.
-- **Planned Architecture Hook**: Add `'leatherback'` to `DiverSpecies` (`ts/types.ts`) and `DIVER_SPECS` (`ts/divers.ts`), flapping underwater-flight kinematics + X-Ray heat-exchanger/papillae overlay in `ts/render/divers.ts`, and jellyfish/siphonophore prey interactions in `ts/data.ts`.
-
-#### 5. Bryde's Whale — "Tread-Water Trap Feeding" *(Gulf of Thailand / Tropical & Arid-Coast Shallows • Episode)* · `[Backlog]`
+#### 4. Bryde's Whale — "Tread-Water Trap Feeding" *(Gulf of Thailand / Tropical & Arid-Coast Shallows • Episode)* · `[Backlog]`
 - **WOW & Animation Rationale**: Surreal, unforgettable centerpiece—a whale hanging vertically at the sunlit surface like a living whirlpool before a splash-snap finale; ranked below Tier 1 because its arc centers on one signature pose and follows two already-shipped baleen whale episodes (Humpback & Blue Whale).
 - **Phenomenon & Physics**: Hangs vertically at the surface with its lower jaw just below the waterline, letting gentle surface waves and inflow eddies pull fleeing anchovies straight into its open mouth like a living whirlpool before snapping shut.
 - **Visual Hook**: Surreal vertical silhouette at the sunlit surface with inflow streamlines and a dramatic splash-snap finale (visually distinct from Humpback bubble-netting).

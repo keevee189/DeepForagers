@@ -40,6 +40,8 @@ An actor's tier can change over time: a background fish that swims into the acti
 3. **X-Ray compatibility:** all natural-view shading, highlights, and markings fade with the skin (`globalAlpha = 1 - 0.74 * xa`, [x-ray-spec.md](./x-ray-spec.md)) and never compete with the radiographic glass shell. With X-Ray off, the natural view is restored exactly.
 4. **Performance:** creatures that appear in large numbers (`> ~20`, e.g., bait balls, krill swarms) use **cached, pre-rendered sprites or shared gradients**, never a new gradient per individual per frame.
 5. **Motion-driven light:** where the hero turns, rolls, or flexes, its highlight and shading follow the body's orientation, driven by `state.time` / kinematics so nothing freezes on boundary holds.
+6. **Hero framing & viewport-aware zoom:** size and frame the hero subject as the unmistakable centerpiece around which the story unfolds — zooming in closer on the ocean if needed, without distorting biological proportions relative to nearby prey or props. If a desktop centerpiece zoom would crowd or clip a narrow mobile viewport (`width < 640 px`) — including under `2×` X-Ray inspect zoom — define two distinct zoom values based on viewport width (`baseScale` for desktop/tablet, `mobileScale` for narrow viewports).
+7. **Vivid & accurate feeding / signature-action animation:** the moment an animal captures, manipulates, or consumes its prey (or performs its signature foraging act) is a centerpiece of the story and must be animated vividly and true to the species' real biomechanics — never reduced to a generic lunge or instant prey vanish. Show the articulated anatomical sequence (e.g., jaw kinematics, throat/pouch expansion, suction streamlines, appendage grip, or engulfment) clearly in both natural view and X-Ray (`X`), scaled so the action reads unmistakably at `1280×800` and `390×844`.
 
 ---
 
@@ -54,3 +56,5 @@ An actor's tier can change over time: a background fish that swims into the acti
 - [ ] **One light source:** all highlights and shafts agree.
 - [ ] **X-Ray compatible:** shading fades with the skin; X-Ray off restores the exact natural view.
 - [ ] **Performance:** many-individual actors use cached sprites or shared gradients.
+- [ ] **Hero framing & viewport-aware zoom:** hero is framed as the unmistakable centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom is too large for mobile.
+- [ ] **Vivid & accurate feeding / signature-action animation:** prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.

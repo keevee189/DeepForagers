@@ -551,6 +551,65 @@ export class OceanAudio {
     osc.stop(now + 0.042);
   }
 
+  /** Synthesizes a slow, muffled hydrofoil flipper whoosh for a leatherback turtle's wing-flight stroke. */
+  public playLeatherbackFlipperStroke(): void {
+    if (!this.enabled || !this.ctx) return;
+    this._playFilteredNoise({
+      duration: 0.55,
+      filterType: 'bandpass',
+      startFreq: 180,
+      endFreq: 95,
+      q: 1.4,
+      peakGain: 0.038,
+      attackSec: 0.12,
+      releaseSec: 0.28,
+    });
+  }
+
+  /** Synthesizes a leatherback's esophageal swallow thump + expelled seawater squirt. */
+  public playLeatherbackGulp(): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const thump = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(145, now);
+    thump.frequency.exponentialRampToValueAtTime(62, now + 0.18);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.04, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    thump.connect(gain);
+    gain.connect(this._outputNode());
+    thump.start(now);
+    thump.stop(now + 0.25);
+
+    this._playFilteredNoise({
+      duration: 0.36,
+      filterType: 'bandpass',
+      startFreq: 900,
+      endFreq: 420,
+      q: 2.0,
+      peakGain: 0.045,
+      attackSec: 0.04,
+      releaseSec: 0.22,
+    });
+  }
+
+  /** Synthesizes a neutral surface water splash when a leatherback surfaces off Nova Scotia. */
+  public playLeatherbackSurfaceSplash(): void {
+    if (!this.enabled || !this.ctx) return;
+    this._playFilteredNoise({
+      duration: 0.45,
+      filterType: 'bandpass',
+      startFreq: 340,
+      endFreq: 140,
+      q: 1.1,
+      peakGain: 0.048,
+      attackSec: 0.05,
+      releaseSec: 0.26,
+    });
+  }
+
   /** Synthesizes the percussive underwater Tusk-Tap stun cue when a Narwhal taps Arctic prey. */
   public playTuskTap(): void {
     if (!this.enabled || !this.ctx) return;

@@ -221,6 +221,7 @@ import {
   computeSubmergedWhaleY,
   computeVignetteAlpha,
   depthToScreenY,
+  getViewportHeroScale,
   hitTestScene,
   lerp,
   lerpColor,
@@ -761,9 +762,9 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
   });
 
   it('has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
-    assert.equal(PREY_CATALOG.length, 12);
+    assert.equal(PREY_CATALOG.length, 15);
     assert.equal(WILDLIFE_CATALOG.length, 29);
-    assert.equal(WHALE_ADAPTATIONS.length, 31);
+    assert.equal(WHALE_ADAPTATIONS.length, 35);
     assert.equal(DESCENT_MILESTONES.length, 7);
     assert.equal(SEAL_DESCENT_MILESTONES.length, 6);
     assert.equal(WEDDELL_DESCENT_MILESTONES.length, 4);
@@ -3548,7 +3549,7 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
 
 describe('DiverSpec Registry (ts/divers.ts)', () => {
   it('defines exhaustive specs for every diver in DIVER_ORDER with valid envelopes and narration cues', () => {
-    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal', 'penguin']);
+    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback']);
     assert.equal(VALID_DIVER_SPECIES.size, DIVER_ORDER.length);
 
     for (const id of DIVER_ORDER) {
@@ -5265,7 +5266,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
   it('defines valid location coordinates and targetZoom across all divers and episodes', () => {
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
-    assert.equal(diverEntries.length, 5);
+    assert.equal(diverEntries.length, 6);
     assert.equal(episodeEntries.length, 19);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
@@ -5512,7 +5513,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 24);
+    assert.equal(allPins.length, 25);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5522,8 +5523,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      9,
-      'World view should have 9 standalone markers (narwhal, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
+      10,
+      'World view should have 10 standalone markers (narwhal, leatherback, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
 
@@ -7016,5 +7017,15 @@ describe('Episode 20: Sailfish — The Invisible Sword', () => {
       assert.ok(Math.abs(sx - layout.stragglerX) < 0.5, `spotlight x on the straggler at ${vw}x${vh} (Δ ${(sx - layout.stragglerX).toFixed(1)})`);
       assert.ok(Math.abs(sy - layout.stragglerY) < 0.5, `spotlight y on the straggler at ${vw}x${vh} (Δ ${(sy - layout.stragglerY).toFixed(1)})`);
     }
+  });
+
+  it('applies two-tier viewport-width zoom for leatherback hero diver (1.55 desktop / 1.15 mobile)', () => {
+    const lbSpec = DIVER_SPECS.leatherback;
+    const whaleSpec = DIVER_SPECS.whale;
+    assert.ok(Math.abs(getViewportHeroScale(lbSpec, 1280, lbSpec.baseScale, 1) - 1.55) < 1e-6);
+    assert.ok(Math.abs(getViewportHeroScale(lbSpec, 390, lbSpec.baseScale, 1) - 1.15) < 1e-6);
+    assert.ok(Math.abs(getViewportHeroScale(lbSpec, 390, lbSpec.baseScale, 2) - 2.3) < 1e-6);
+    assert.ok(Math.abs(getViewportHeroScale(whaleSpec, 1280, whaleSpec.baseScale, 1) - whaleSpec.baseScale) < 1e-6);
+    assert.ok(Math.abs(getViewportHeroScale(whaleSpec, 390, whaleSpec.baseScale, 1) - whaleSpec.baseScale) < 1e-6);
   });
 });

@@ -31,7 +31,7 @@ import {
 } from './data.js';
 import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
-import { DIVER_SPECS } from './divers.js';
+import { DIVER_SPECS, type DiverSpec } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
   computeElectricRayActorScreenCoords,
@@ -50,6 +50,7 @@ import {
 import {
   drawElephantSeal,
   drawEmperorPenguin,
+  drawLeatherbackTurtle,
   drawNarwhal,
   drawSpermWhale,
   drawWeddellSeal,
@@ -893,7 +894,12 @@ function hitTestSceneUnzoomed(
   const sin = Math.sin(-state.whale.angle);
   const lx = dx * cos - dy * sin;
   const ly = dx * sin + dy * cos;
-  const scale = (state.whale.scale || 1) * Math.max(1, state.heroInspectZoom ?? 1);
+  const scale = getViewportHeroScale(
+    DIVER_SPECS[state.diver],
+    viewportWidth,
+    state.whale.scale || 1,
+    state.heroInspectZoom ?? 1
+  );
   const { rx: baseRx, ry: baseRy } = DIVER_SPECS[state.diver].hitTestEnvelope;
   const rx = baseRx * scale;
   const ry = baseRy * scale;
@@ -902,6 +908,23 @@ function hitTestSceneUnzoomed(
   }
 
   return null;
+}
+
+/**
+ * Computes effective hero render scale, applying `spec.mobileScale` on narrow viewports (`< 640 px`)
+ * and `inspectZoom` when X-Ray inspect zoom is active.
+ */
+export function getViewportHeroScale(
+  spec: DiverSpec,
+  viewportWidth: number,
+  whaleScale: number,
+  inspectZoom = 1
+): number {
+  const mobileFactor =
+    viewportWidth > 0 && viewportWidth < 640 && spec.mobileScale !== undefined
+      ? spec.mobileScale / spec.baseScale
+      : 1;
+  return (whaleScale || 1) * mobileFactor * Math.max(1, inspectZoom);
 }
 
 /** Inverse-scales stroke widths under `heroInspectZoom` so 2× X-Ray contours stay crisp. */
@@ -1782,9 +1805,11 @@ export class OceanRenderer {
     const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
     const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
     const zoomT = hideHeroForEpisode ? 0 : Math.min(1, inspectZoom - 1);
-    // Avoid cloning the hero object on normal frames; only project enlarged inspect scale while zoomed.
+    const baseWhaleScale = whale.scale || 1;
+    const renderHeroScale = getViewportHeroScale(diverSpec, width, baseWhaleScale, inspectZoom);
+    // Avoid cloning the hero object unless viewport mobileScale or inspect zoom changes the scale.
     const drawHero: HeroState =
-      inspectZoom > 1.001 ? { ...whale, scale: (whale.scale || 1) * inspectZoom } : whale;
+      Math.abs(renderHeroScale - baseWhaleScale) > 0.001 ? { ...whale, scale: renderHeroScale } : whale;
 
     if (!hideHeroForEpisode) {
       if (
@@ -1839,6 +1864,11 @@ export class OceanRenderer {
         this.activeInspectZoom = inspectZoom;
         drawEmperorPenguin(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
         this.activeInspectZoom = 1;
+      } else if (state.diver === 'leatherback') {
+        this.activeInspectZoom = inspectZoom;
+        drawLeatherbackTurtle(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        this.activeInspectZoom = 1;
+        this._drawLeatherbackHudCallouts(ctx, state, width, height);
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
         const inSleepColumn =
@@ -2437,6 +2467,72 @@ export class OceanRenderer {
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+  }
+
+  /** Razor-narrow (~5°) surgical cyan laser-beam echolocation cone for the Arctic Narwhal. */
+  private _drawLeatherbackHudCallouts(
+    ctx: CanvasRenderingContext2D,
+    state: SimulationState,
+    width: number,
+    height: number
+  ): void {
+    const hud = usableHudLayout(this._hudLayout, width, height);
+    const topInset = hud?.topInset ?? HUD_FALLBACK_TOP_INSET;
+    const bottomInset = hud?.bottomInset ?? hudFallbackBottomInset(width);
+    const obstacles = hud?.obstacles ?? [];
+    const drawPill = (cx: number, cy: number, text: string, accent: string, bold = false): void => {
+      ctx.save();
+      ctx.font = `${bold ? 800 : 700} 11px Nunito, sans-serif`;
+      const bw = ctx.measureText(text).width + 18;
+      const bh = 22;
+      let clampedX = Math.max(bw * 0.5 + 12, Math.min(width - bw * 0.5 - 12, cx));
+      let clampedY = Math.max(topInset + bh * 0.5 + 8, Math.min(height - bottomInset - bh * 0.5 - 8, cy));
+      for (const obs of obstacles) {
+        const left = clampedX - bw * 0.5;
+        const right = clampedX + bw * 0.5;
+        const top = clampedY - bh * 0.5;
+        const bottom = clampedY + bh * 0.5;
+        if (right > obs.x - 8 && left < obs.x + obs.w + 8 && bottom > obs.y - 8 && top < obs.y + obs.h + 8) {
+          clampedY = Math.min(height - bottomInset - bh * 0.5 - 8, obs.y + obs.h + bh * 0.5 + 8);
+        }
+      }
+      ctx.fillStyle = 'rgba(4, 14, 32, 0.84)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(clampedX - bw * 0.5, clampedY - bh * 0.5, bw, bh, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e8f6ff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, clampedX, clampedY + 0.5);
+      ctx.restore();
+    };
+
+    const isDeep = !state.isSleepDive && state.targetDepth >= 500;
+    const regionLabel = isDeep ? 'Open Atlantic • on migration' : 'Nova Scotia shelf';
+    const hasThermalPill = state.whale.depth >= 10 && !state.isSleepDive;
+    const hasBeatBadge = (state.whale.gulpProgress ?? 0) > 0.1 || state.phase === 'SLEEPING';
+    const caughtCount = state.caughtPreyThisTrip.length;
+
+    // Top-center lane clears both side HUD cards and Tier 1 X-Ray organ pills
+    let nextTopY = topInset + 18;
+    if (hasBeatBadge) {
+      const beatText = state.phase === 'SLEEPING' ? 'Resting drift' : 'Spiky throat locks it!';
+      const beatColor = state.phase === 'SLEEPING' ? '#a5f3fc' : '#ffd166';
+      drawPill(width * 0.5, nextTopY, beatText, beatColor, true);
+      nextTopY += 26;
+    }
+    drawPill(width * 0.5, nextTopY, regionLabel, '#38e8ff');
+    nextTopY += 26;
+    if (hasThermalPill) {
+      drawPill(width * 0.5, nextTopY, 'Core up to +18°C vs sea', '#fb7185');
+      nextTopY += 26;
+    }
+    if (!state.isSleepDive && caughtCount > 0) {
+      drawPill(width * 0.5, nextTopY, `Jellies today: ${caughtCount} of ~200`, '#ffd166');
+    }
   }
 
   /** Razor-narrow (~5°) surgical cyan laser-beam echolocation cone for the Arctic Narwhal. */
@@ -3392,6 +3488,9 @@ export class OceanRenderer {
           hero.scale = 0.48;
           hero.penguinPose = 'swim';
           drawEmperorPenguin(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
+        } else if (target.diver === 'leatherback') {
+          hero.scale = 0.46;
+          drawLeatherbackTurtle(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
         } else {
           hero.scale = 0.43;
           drawElephantSeal(ctx, this.diverRenderCtx, hero, cssW * 0.54, cssH * 0.54, time, false, false);

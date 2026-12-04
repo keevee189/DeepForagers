@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   PREY_CATALOG,
   WILDLIFE_CATALOG,
@@ -445,5 +446,57 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
     assert.equal(sawColossalRoll, true, 'Expected brief upside-down jaw-alignment roll on Colossal Squid');
     assert.equal(sawFadeInPartial && sawFadeInFull, true, 'Expected prey revealAlpha fade-in from partial to full');
     assert.ok(maxColossalOffset >= 15, `Expected Colossal Squid vertical evasion >= 15m, got ${maxColossalOffset.toFixed(1)}m`);
+  });
+
+  it('satisfies Leatherback §10 narration cue-gap >= WAV + 3.0s across normal, deep, and sleep modes', () => {
+    const wavDurationSec = (cueId: string): number => {
+      const buf = readFileSync(`audio/narration/${cueId}.wav`);
+      const byteRate = buf.readUInt32LE(28);
+      const dataSize = buf.readUInt32LE(40);
+      return dataSize / byteRate;
+    };
+
+    for (const mode of ['typical', 'deep', 'sleep'] as const) {
+      const rng = createSeededRng(mode === 'typical' ? 101 : mode === 'deep' ? 202 : 303);
+      const state = createDiveTripState('leatherback', mode, {
+        tripPlan: pickRandomTrip(mode, 'leatherback', rng),
+      });
+      const runtime = createSimRuntime(7);
+      const dt = 1 / 60;
+      const cueLog: Array<{ cueId: string; t: number }> = [];
+      const seenCues = new Set<string>();
+      let simT = 0;
+
+      for (let i = 0; i < 60 * 180 && state.phase !== 'COMPLETE'; i++) {
+        const evs = stepSimulation(state, dt, { viewportWidth: 1280, pxPerMeter: 4.5, rng }, runtime);
+        simT += dt;
+        for (const ev of evs) {
+          if (ev.kind === 'narrate' && ev.cueId.includes('leatherback') && !seenCues.has(ev.cueId)) {
+            seenCues.add(ev.cueId);
+            cueLog.push({ cueId: ev.cueId, t: simT });
+          }
+        }
+      }
+
+      assert.equal(state.phase, 'COMPLETE', `Expected leatherback/${mode} to reach COMPLETE`);
+      assert.ok(cueLog.length >= 2, `Expected >= 2 narration cues in leatherback/${mode}`);
+      for (let i = 0; i < cueLog.length - 1; i++) {
+        const cur = cueLog[i]!;
+        const next = cueLog[i + 1]!;
+        const dur = wavDurationSec(cur.cueId);
+        const gap = next.t - cur.t;
+        assert.ok(
+          gap >= dur + 3.0,
+          `leatherback/${mode} cue ${cur.cueId} (${dur.toFixed(2)}s) -> ${next.cueId} gap=${gap.toFixed(2)}s < ${(dur + 3.0).toFixed(2)}s`
+        );
+      }
+      // Last cue must also finish + 3.0s headroom before COMPLETE
+      const last = cueLog[cueLog.length - 1]!;
+      const lastDur = wavDurationSec(last.cueId);
+      assert.ok(
+        simT - last.t >= lastDur + 3.0,
+        `leatherback/${mode} final cue ${last.cueId} (${lastDur.toFixed(2)}s) -> COMPLETE gap=${(simT - last.t).toFixed(2)}s < ${(lastDur + 3.0).toFixed(2)}s`
+      );
+    }
   });
 });
