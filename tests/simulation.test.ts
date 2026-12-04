@@ -5669,6 +5669,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('zooms cleanly into narrow macro-regions at 320 px phone width without losing pins or overlapping discs', () => {
     const allPins = buildAllAtlasPins();
+    const NARROW_PIN_D = 36;
+    const NARROW_PIN_ORB_D = 40; // 18 px pin radius + 22 px orb radius
     for (const clusterId of ['americas_hawaii', 'euro_africa', 'indo_pacific'] as const) {
       const def = ATLAS_CLUSTERS[clusterId];
       const layout = computeAtlasClusterLayout(
@@ -5684,6 +5686,19 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       }
       for (const c of layout.clusters) {
         assert.ok(c.x >= 20 && c.x <= 276 && c.y >= 20 && c.y <= 280, `${clusterId}: sub-cluster ${c.id} inside 296x300`);
+      }
+      for (let i = 0; i < layout.pins.length; i++) {
+        for (let j = i + 1; j < layout.pins.length; j++) {
+          const a = layout.pins[i]!;
+          const b = layout.pins[j]!;
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          assert.ok(d >= NARROW_PIN_D, `${clusterId}: ${a.id} and ${b.id} are ${d.toFixed(0)} px apart (needs ${NARROW_PIN_D})`);
+        }
+        for (const c of layout.clusters) {
+          const a = layout.pins[i]!;
+          const d = Math.hypot(a.x - c.x, a.y - c.y);
+          assert.ok(d >= NARROW_PIN_ORB_D, `${clusterId}: ${a.id} and ${c.id} orb are ${d.toFixed(0)} px apart (needs ${NARROW_PIN_ORB_D})`);
+        }
       }
     }
   });

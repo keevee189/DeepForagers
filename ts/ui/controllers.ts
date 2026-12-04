@@ -2385,7 +2385,7 @@ export class ExpeditionAtlasController {
       );
     } else {
       this.dom.atlasSectorLabel.textContent =
-        'World Ocean View • Hover any marker to preview or click a polar cluster to zoom in';
+        'World Ocean View • Hover or tap any marker to preview, or select a region cluster to zoom in';
     }
   }
 

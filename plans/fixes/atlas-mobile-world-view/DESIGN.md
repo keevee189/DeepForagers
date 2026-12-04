@@ -10,7 +10,7 @@
 | Fix Spec | Exploring | 2026-12-04 | User (with a phone screenshot of the World Ocean View): *"can you add an issue for future for me. It should be of "fix" type. we need to redo the mobile map view. I have a feeling we should build groupings based on both how proximal the pins are to each other and viewport width :)"* |
 | Idea refined | Exploring | 2026-12-04 | User: *"we can go on continent by continent basis grouping on mobile if we want an easy cop out"* · *"Or ocean by ocean"* → compared with the real pin locations; continents chosen as the leading option (D, §2). User: *"Add it"* |
 | Open questions settled | Approved | 2026-12-04 | User: *"fix spec approved"* |
-| Implemented | Pending | | Commit (`fix(atlas-mobile-world-view): implemented`): |
+| Implemented | Done | 2026-12-04 | Commit (`fix(atlas-mobile-world-view): implemented`): `7e3b71f` (+ post-review fixes) |
 | Archived | Pending | | |
 
 - **Track:** `Both`. Track A because macro-region deep links (`?atlas=<id>`), Back/Forward, `← World View` / step-up navigation, and `Esc` must keep working. Track B because this is a visual layout and marker-sizing change.
@@ -105,8 +105,8 @@ The phone disc overlaps, in px between centres:
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | Pass (310/310) | 2026-12-04 | World-view disc + name-tag clearance asserted at `296×300`, `330×300`, `646×415`, and `1180×560`, plus macro-region zoom & routing tests |
 | Live browser check (`1280×800`, `390×844`, `320×568`; routing/`Esc`/Back) | Pass | 2026-12-04 | Zero console/page errors; zero overlaps on `390×844` World View & `320×568` `americas_hawaii`; drill-down & `← Americas & HI` / `Esc` verified |
-| Local checkpoint commit (`fix(atlas-mobile-world-view): implemented`) | | | Clean git tree before review |
-| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
+| Local checkpoint commit (`fix(atlas-mobile-world-view): implemented`) | `7e3b71f` | 2026-12-04 | Clean git tree before review |
+| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | Pass (0 Must-Fix remaining) | 2026-12-04 | Reviewed `7e3b71f` against `20261204` (`46ce694`): synced `REQUIREMENTS.md` §Atlas, updated World-View hint copy, and added zoomed pairwise disc-clearance assertions |
 
 ## 5. Decision Log
 - **2026-12-04 (Threshold):** `< 700 px` map width (`NARROW_ATLAS_WIDTH_PX = 700`), covering both phones and narrow side-panes where desktop markers already collide.
