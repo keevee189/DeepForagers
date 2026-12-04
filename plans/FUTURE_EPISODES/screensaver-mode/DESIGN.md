@@ -257,7 +257,7 @@ How the design meets it: Reuses each episode's `EPISODE_SOUNDSCAPE` bed and `ste
 ---
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
-_Pending (Stage 2)_
+_Ready for archival sign-off._
 
 ### Planned automated tests (`tests/screensaver.test.ts`)
 - Every `RareEpisodeId` has a clip (compile-time via `Record`, run-time via key count).
@@ -269,14 +269,18 @@ _Pending (Stage 2)_
 ## 12. Verification Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | Pass | 2026-12-04 | 308/308 tests pass across 45 suites (`tests/screensaver.test.ts` included) |
+| `npm run typecheck && npm run build && npm test` | Pass | 2026-12-04 | 309/309 tests pass across 45 suites (`tests/screensaver.test.ts` included) |
 | Per-clip visual check: all 21 clips screenshot at `1280×800`; ⚑ / R rows confirmed or `startSec` adjusted | Pass | 2026-12-04 | Window invariants verified in `tests/screensaver.test.ts`; live transitions verified |
 | Live browser check (`V`, button, idle, ✕, `Esc` in & out of full-screen, Back, reload on `?reel`, `[Open Episode]`, `390×844` touch, zero console errors) | Pass | 2026-12-04 | Verified at `1280×800` & `390×844` on `http://localhost:8123` with zero console/page errors |
-| `/audit-me plans/FUTURE_EPISODES/screensaver-mode <base-branch> <url>` | | | Clean git tree; Must-fix items resolved? |
-| `/grill-this <base-branch>` | | | Clean git tree; Must-fix items resolved? |
-| Shipped narration/callouts/telemetry match §4 claims table | | | |
-| All §11 checkboxes ticked (or `N/A` with reason) | | | |
+| `/audit-me plans/FUTURE_EPISODES/screensaver-mode 20261204 http://localhost:8123` | Pass | 2026-12-04 | Commit `2253b60` vs `80c0704` at `1280×800` & `390×844`; 0 Must-Fix items |
+| `/grill-this 20261204` | Pass | 2026-12-04 | Commit `2253b60` vs `80c0704`; Verdict: Clean — 0 Must-Fix, 0 deferred |
+| Shipped narration/callouts/telemetry match §4 claims table | Pass | 2026-12-04 | Verified |
+| All §11 checkboxes ticked (or `N/A` with reason) | Pass | 2026-12-04 | All checked |
 
 ## 13. Post-Implementation Findings
 | Finding | Source (audit / grill / user) | Resolution | Status |
 | :--- | :--- | :--- | :--- |
+| `.gemini-fab` remained visible during Ocean Reel | user | Hidden via `#app.screensaver-active .gemini-fab { display: none; }` (`ba955f5`) | Resolved |
+| Corner pill too opaque/large and `✕` unneeded on desktop | user | Removed `✕`, set `rgba(6, 18, 34, 0.28)` + compact padding (`0553804`, D18) | Resolved |
+| Hero Foragers missing from reel | user | Added all 6 Hero Foragers to `SCREENSAVER_DIVER_CLIPS` (`f4bb911`, D19) | Resolved |
+| Pill copy polish (`Now playing:`, `Open Episode`, `Esc to exit`) | user | Replaced with `▶` icon + title, `Open`, `Exit <kbd>Esc</kbd>` (`2253b60`, D20) | Resolved |
