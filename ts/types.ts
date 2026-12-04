@@ -917,29 +917,36 @@ export interface ThresherWhipState {
   whipProgress: number;
   /** Pectoral braking fin flare (0..1). */
   pectoralFlare: number;
-  /** Luminous cavitation bubble crescent intensity (0..1). */
+  /** Tail-tip bubble plume intensity (0..1). */
   cavitationAlpha: number;
-  /** Expanding hydrodynamic shockwave ring progress (0..1). */
+  /** Expanding water-disturbance ripple progress (0..1); purely visual, stuns nothing by itself. */
   shockwaveProgress: number;
   /** Baitball radial scatter intensity (0..1). */
   scatterAmt: number;
-  /** Live caudal tip speed (m/s & km/h) and dynamic pressure drop (atm). */
+  /** Live caudal tip speed (m/s & km/h); peaks at 21.8 m/s, the fastest slap Oliver et al. (2013) filmed. */
   tipSpeedMps: number;
   tipSpeedKmh: number;
-  cavitationDropAtm: number;
-  /** Shark world position, orientation, and tail tip coordinates. */
-  sharkX: number;
+  /** Viewport size the close-up lens is fitted to (refreshed by the renderer each frame). */
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /**
+   * Shark pose in stage metres around the lens focus (+y = deeper); see `computeThresherLens`.
+   * `sharkDepthM` is the true depth (base depth + `sharkYM`) used for telemetry.
+   */
+  sharkXM: number;
+  sharkYM: number;
   sharkDepthM: number;
   sharkPitchRad: number;
   sharkFacing: 1 | -1;
-  tailTipX: number;
-  tailTipDepthM: number;
-  /** Cavitation crescent center & sardine baitball world anchor. */
-  cavitationCenterX: number;
-  cavitationCenterDepthM: number;
-  baitballX: number;
-  baitballDepthM: number;
-  baitballRadiusPx: number;
+  /** Tail-tip bubble plume (top of the arc, peak speed) and strike zone (tip enters the ball), stage metres. */
+  bubbleXM: number;
+  bubbleYM: number;
+  strikeZoneXM: number;
+  strikeZoneYM: number;
+  /** Sardine bait ball centre and radius (stage metres). */
+  baitballXM: number;
+  baitballYM: number;
+  baitballRadiusM: number;
   stunnedCount: number;
   harvestedCount: number;
   /** One-shot audio trigger flags for Beat 3a (crack), Beat 3b (rewind), and Beat 3c (slow-mo boom). */

@@ -532,7 +532,7 @@ export class HudController {
                     : ep.kind === 'barreleye_thief'
                       ? 'Optical Physics'
                       : ep.kind === 'thresher_whip'
-                        ? 'Cavitation Physics'
+                        ? 'Tail-Slap Physics'
                         : ep.kind === 'blue_whale_gulp'
                           ? 'Gulp Physics'
                           : ep.kind === 'iguana_cold_dive'

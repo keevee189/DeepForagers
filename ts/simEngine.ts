@@ -67,6 +67,8 @@ import {
   createHydrothermalEpisodeState,
   createOrcaWaveWashEpisodeState,
   createThresherWhipState,
+  computeThresherScreenLayout,
+  thresherScreenToWorld,
   createWhaleFallEpisodeState,
   getEpisodeChapterStartSec,
   getEpisodeHazard,
@@ -964,10 +966,10 @@ export function createEpisodeTripState(
     case 'thresher_whip':
       seafloorDepth = null;
       targetDepth = 25;
-      episode = createThresherWhipState(anchorX, 22);
+      episode = createThresherWhipState(anchorX, 22, viewportWidth);
       diveTraceDepths = [18, 25];
       cameraDepth = 22;
-      sonarLabel = 'Herding Baitball • 22 m';
+      sonarLabel = 'Circling the Bait Ball • 22 m';
       hero = makeHero({
         x: -360,
         depth: 22,
@@ -1494,7 +1496,7 @@ interface EpisodeSpotlightBeat {
   radiusPx: number;
 }
 
-const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
+export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   // 1. Antarctic Brinicle (12 highlights — 3 per chapter)
   { episode: 'brinicle', chapter: 0, minElapsedSec: 0.5, featureKey: 'brinicle_sea_ice_rejection', badgeText: '-22°C Ice Rejects Salt', accent: '#74f2ff', radiusPx: 76 },
   { episode: 'brinicle', chapter: 0, minElapsedSec: 7.0, featureKey: 'brinicle_supercooled_brine', badgeText: '-6.2°C Supercooled Brine', accent: '#74f2ff', radiusPx: 78 },
@@ -1605,16 +1607,16 @@ const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'barreleye_thief', chapter: 3, minElapsedSec: 85.2, featureKey: 'barreleye_optical_instrument', badgeText: 'Living Optical Instrument', xrayOffBadgeText: 'Emerald Lens Inset • Press X', accent: '#34d399', radiusPx: 90 },
   // Episode 9: Pelagic Thresher Shark (12)
   { episode: 'thresher_whip', chapter: 0, minElapsedSec: 2.0, featureKey: 'thresher_scythe_tail', badgeText: 'Scythe Tail = 50% Body Length', accent: '#38e8ff', radiusPx: 86 },
-  { episode: 'thresher_whip', chapter: 0, minElapsedSec: 8.5, featureKey: 'thresher_baitball_herd', badgeText: 'Herding 60+ Sardines Tight', accent: '#cbd5e1', radiusPx: 96 },
+  { episode: 'thresher_whip', chapter: 0, minElapsedSec: 8.5, featureKey: 'thresher_baitball_herd', badgeText: 'Circling a Dense Sardine Ball', accent: '#cbd5e1', radiusPx: 140 },
   { episode: 'thresher_whip', chapter: 0, minElapsedSec: 14.5, featureKey: 'thresher_pelagic_depth', badgeText: '22 m Pelagic Stage (3.2 atm)', accent: '#7dd3fc', radiusPx: 82 },
-  { episode: 'thresher_whip', chapter: 1, minElapsedSec: 22.0, featureKey: 'thresher_pectoral_brake', badgeText: 'Pectoral Fins Flare as Air-Brakes', accent: '#38e8ff', radiusPx: 84 },
+  { episode: 'thresher_whip', chapter: 1, minElapsedSec: 22.0, featureKey: 'thresher_pectoral_brake', badgeText: 'Pectoral Fins Stall the Lunge', accent: '#38e8ff', radiusPx: 84 },
   { episode: 'thresher_whip', chapter: 1, minElapsedSec: 29.5, featureKey: 'thresher_nose_pitch', badgeText: 'Abrupt Halt & Nose-Down Pitch', accent: '#7dd3fc', radiusPx: 82 },
   { episode: 'thresher_whip', chapter: 1, minElapsedSec: 36.0, featureKey: 'thresher_spine_coil', badgeText: 'Elastic Dorsal Spine Coiled!', xrayOffBadgeText: 'Elastic Spine Coil • Press X', accent: '#f5b942', radiusPx: 86 },
-  { episode: 'thresher_whip', chapter: 2, minElapsedSec: 44.5, featureKey: 'thresher_fullspeed_crack', badgeText: '94 km/h Overhead Whip-Crack!', accent: '#ecfeff', radiusPx: 96 },
+  { episode: 'thresher_whip', chapter: 2, minElapsedSec: 44.5, featureKey: 'thresher_fullspeed_crack', badgeText: '~80 km/h Overhead Whip!', accent: '#ecfeff', radiusPx: 96 },
   { episode: 'thresher_whip', chapter: 2, minElapsedSec: 51.5, featureKey: 'thresher_slowmo_replay', badgeText: '↺ Slow-Mo Replay • 0.25×', accent: '#f5b942', radiusPx: 96 },
-  { episode: 'thresher_whip', chapter: 2, minElapsedSec: 57.5, featureKey: 'thresher_cavitation_arc', badgeText: 'Cavitation Shockwave Stuns Prey!', xrayOffBadgeText: 'Cavitation Shockwave • Press X', accent: '#38e8ff', radiusPx: 100 },
-  { episode: 'thresher_whip', chapter: 3, minElapsedSec: 70.0, featureKey: 'thresher_loose_scales', badgeText: 'Glittering Detached Sardine Scales', accent: '#f8fafc', radiusPx: 90 },
-  { episode: 'thresher_whip', chapter: 3, minElapsedSec: 76.5, featureKey: 'thresher_stunned_drift', badgeText: 'Stunned Without Direct Contact', accent: '#fde68a', radiusPx: 88 },
+  { episode: 'thresher_whip', chapter: 2, minElapsedSec: 57.5, featureKey: 'thresher_cavitation_arc', badgeText: 'Bubbles Burst at the Tail Tip', xrayOffBadgeText: 'Tail-Tip Bubbles • Press X', accent: '#38e8ff', radiusPx: 44 },
+  { episode: 'thresher_whip', chapter: 3, minElapsedSec: 70.0, featureKey: 'thresher_loose_scales', badgeText: 'Glittering Detached Sardine Scales', accent: '#f8fafc', radiusPx: 110 },
+  { episode: 'thresher_whip', chapter: 3, minElapsedSec: 76.5, featureKey: 'thresher_stunned_drift', badgeText: 'Stunned Sardines Sink Slowly', accent: '#fde68a', radiusPx: 88 },
   { episode: 'thresher_whip', chapter: 3, minElapsedSec: 83.0, featureKey: 'thresher_calm_harvest', badgeText: 'Effortless Pelagic Harvest', accent: '#38e8ff', radiusPx: 84 },
   // 11. Blue Whale — The Biggest Gulp on Earth (12)
   { episode: 'blue_whale_gulp', chapter: 0, minElapsedSec: 2.5, featureKey: 'bluewhale_krill_swarm', badgeText: 'Krill Swarm • 2 cm Each', accent: '#fb7185', radiusPx: 110 },
@@ -2138,19 +2140,25 @@ function updateEpisode(
     w.depth = ep.sharkDepthM;
     w.angle = 0;
     w.swimFreq = 1.6;
+    const thresherBubbleWorld = () => {
+      const layout = computeThresherScreenLayout(ep);
+      return thresherScreenToWorld(layout.bubbleX, layout.bubbleY, { cameraX: s.cameraX, cameraDepth: s.cameraDepth, pxPerMeter }, ep.sceneHeightPx);
+    };
 
     if (res.fullSpeedCrackEvent) {
       events.push({ kind: 'sound', sound: 'thresher_whip_crack' });
-      emitSparkles(s, pxPerMeter, ep.cavitationCenterX, ep.cavitationCenterDepthM, '#ecfeff', 22, rng);
-      addPopup(s, ep.cavitationCenterX, ep.cavitationCenterDepthM - 5, '94 km/h WHIP-CRACK! ⚡🫧', '#38e8ff');
+      const bubble = thresherBubbleWorld();
+      emitSparkles(s, pxPerMeter, bubble.x, bubble.depth, '#ecfeff', 22, rng);
+      addPopup(s, bubble.x, bubble.depth - 5, '~80 km/h WHIP-CRACK! ⚡🫧', '#38e8ff');
     }
     if (res.rewindStarted) {
       clearActiveSpotlight(s, runtime, events, false);
     }
     if (res.slowMoBoomEvent) {
       events.push({ kind: 'sound', sound: 'thresher_slowmo_boom' });
-      emitSparkles(s, pxPerMeter, ep.cavitationCenterX, ep.cavitationCenterDepthM, '#f5b942', 18, rng);
-      addPopup(s, ep.cavitationCenterX, ep.cavitationCenterDepthM - 5, 'CAVITATION SHOCKWAVE • 0.25× 🫧', '#f5b942');
+      const bubble = thresherBubbleWorld();
+      emitSparkles(s, pxPerMeter, bubble.x, bubble.depth, '#f5b942', 18, rng);
+      addPopup(s, bubble.x, bubble.depth - 5, 'TAIL-TIP BUBBLES • 0.25× 🫧', '#f5b942');
     }
 
     s.sonarLabel = ep.phaseLabel;

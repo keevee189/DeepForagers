@@ -421,15 +421,15 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
 
   if (snapshot.entityId === 'thresher_cavitation') {
     return [
-      'How can a tail whip make bubbles appear out of solid water?',
-      'How do cavitation shockwaves stun sardines without touching them?',
+      'What is cavitation, and could a tail slap cause it?',
+      'Why do bubbles sometimes appear at a thresher’s tail tip?',
       'Why does cavitation happen easier at 22 m than down deep?',
     ];
   }
 
   if (snapshot.entityId === 'thresher_pectorals') {
     return [
-      'Why does the thresher slam on its pectoral brakes before whipping?',
+      'Why does the thresher stall on its pectoral fins before whipping?',
       'How does pitching nose-down store elastic energy in its spine?',
       'How quickly can the whole overhead tail strike finish?',
     ];
@@ -860,8 +860,8 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     }
     if (snapshot.episodeKind === 'thresher_whip') {
       return [
-        'How does a thresher shark whip its tail over its head past 90 km/h?',
-        'How can cavitation bubbles stun sardines without touching them?',
+        'How does a thresher shark whip its tail over its head at nearly 80 km/h?',
+        'How many sardines can one tail-slap stun?',
         'Why does this hunting strike work best around 18–25 m depth?',
       ];
     }
