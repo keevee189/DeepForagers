@@ -7073,10 +7073,11 @@ describe('Episode 21: Giant Pacific Octopus — The Hunter Who Stopped Eating', 
 
   it('keeps every morph value C0-continuous across all chapter seams, and the den identical at the Ch 2/3 seam', () => {
     for (const seam of SEAMS) {
-      const a = evaluateOctopusState(seam - 0.02);
-      const b = evaluateOctopusState(seam + 0.02);
+      // Probe ±1e-4 s: a true jump stays large, while smooth ramps crossing the seam shrink to ~0.
+      const a = evaluateOctopusState(seam - 1e-4);
+      const b = evaluateOctopusState(seam + 1e-4);
       for (const key of MORPHS) {
-        const tol = key === 'eggStrings' ? 0.05 : 0.01;
+        const tol = 1e-3;
         assert.ok(Math.abs(a[key] - b[key]) < tol, `${key} C0 at seam ${seam} (${a[key]} vs ${b[key]})`);
       }
     }

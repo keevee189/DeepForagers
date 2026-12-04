@@ -11,7 +11,7 @@
 | 1a — Concept & Science | **Approved** | User, 2026-12-04 | "Concept approved" | Strip v1 saved as `storyboard.svg`; Q1–Q3 settled on the recommended options; Q4–Q5 carried to 1b |
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "Storyboard approved" | `preview.html` approved as built; Q4–Q5 carried to 1c. Commit: `episode-21-giant-pacific-octopus: 1b approved` |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved" | Q4/Q5 proposals accepted; Phase 1 closed. Commit: `episode-21-giant-pacific-octopus: 1c approved` |
-| Stage 2 — Implemented (Phase 2) | **In progress** | User, 2026-12-04 | "Implement episode-21-giant-pacific-octopus" (go-ahead confirmed in the Stage 2 session) | Commit / branch: `20261204-episode-21-giant-pacific-octopus` |
+| Stage 2 — Implemented (Phase 2) | **Implemented** | User, 2026-12-04 | "Implement episode-21-giant-pacific-octopus" (go-ahead confirmed in the Stage 2 session) | Commit: `episode-21-giant-pacific-octopus: stage 2 implemented` on `20261204-episode-21-giant-pacific-octopus` (WIP checkpoint `09b0dae` before it) |
 | Archival | Pending | | | |
 
 - **Slug:** `episode-21-giant-pacific-octopus` · **Branch:** `20261204-episode-21-giant-pacific-octopus` (cut from `20261204`)
@@ -219,58 +219,64 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 - **Summary modal:** `sumPrey` = `1 crab — then nothing for months`; depth range = `Shallow rocky den`; `sumSpotted` = crab, egg thief, egg strings, hatchlings.
 - **Closing line (Q2):** the summary modal subtitle may carry *"Her whole body was built for one great gift."* (no new claim; tone only).
 
+### Stage 2 deviations (2026-12-04, recorded during implementation)
+- **`sumSpotted` = location region** (`Salish Sea, Northeast Pacific`), not "crab, egg thief, egg strings, hatchlings". The platform standard and the modal's "Location" label require the region; the animals are named in `sumPrey` and the Story Archive instead.
+- **One owned siphon cue for two beats:** the Ch 1 web pounce and the Ch 3 thief-chased beat both play `octopus_siphon_whoosh` (both are siphon jets), so no extra cue was added.
+- **Spotlight badge wording:** the Ch 2 `octopus_hunting_stops` badge reads "She Stops Hunting" (not "Den Closed • Hunting Stops"). Sealing the den with stones is not in the claims table, so it stays visual only. The Ch 4 `octopus_hatchling_rise` badge reads "Paralarvae Rise" so it doesn't repeat the Tier 2 label "Babies swim to the light".
+- **Mission HUD text override (C24):** depth `Shallow den`, pressure `—`, temp `~10°C` via optional `depthText` / `pressureText` on `getEpisodeTelemetry()` (see Decision Log).
+
 ## 11. Standards Compliance
 For each standard: how the design meets it (in 1c), then ticked in Stage 2 once verified.
 
 ### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
 How the design meets it: §8 — glass mantle/head/arms with cyan rim; the octopus has no skeleton, so the structural layer is cartilage cranium + beak + arm nerve cords (truthful anatomy, as Ep 15 used the cuttlebone); canonical organ colours; optic glands and stomach as stars; 2× Inspect Zoom registered.
-- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
-- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics. — **Invertebrate equivalent:** cartilage cranium, beak and arm nerve cords move with the arms.
-- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
-- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
-- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
-- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
-- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
-- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+- [x] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [x] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics. — **Invertebrate equivalent:** cartilage cranium, beak and arm nerve cords move with the arms.
+- [x] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
+- [x] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs. — No thermal story, so no wash; canonical `#ff3b5c` systemic heart, blue-blood vessels for hemocyanin.
+- [x] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [x] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [x] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [x] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
 How the design meets it: §9 — every message is one of the 4 tiers; Brood Card is a rect exclusion via `octopusBroodCardRect(w, h)`; the Ch 3 calendar ring lives inside the card; preview verified the den and Ch 4 floor stay clear of the Story card.
-- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
-- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
-- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
-- [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
-- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
-- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
-- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+- [x] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [x] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [x] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [x] Bundled fonts only (`Nunito` / `Outfit`).
+- [x] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [x] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [x] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter. — Tests at all three sizes; live check at 1280×800 and 390×844. Deferred (platform-wide): the transient Tier 3 spotlight badge, drawn by `renderer.ts` after the episode, does not avoid X-Ray pills in any episode (seen briefly on the phone in Ch 4).
+- [x] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 How the design meets it (link §10): on-paper headroom 4.5 / 4.3 / 3.4 / 5.0 s. Arms, mantle breathing, egg sway, siphon jets and hatchlings all run on `state.time`. Seams: the hero's den position is shared by Ch 2→3; Ch 1→2 and Ch 3→4 are scene cuts (reef → den, den → night water column), so position/pitch continuity is checked within each continuous scene, with the den position identical at the Ch 2/3 seam and the mother's fade value continuous across Ch 3→4.
-- [ ] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
-- [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
-- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
-- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
-- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+- [x] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
+- [x] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
+- [x] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [x] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [x] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
 Applies? **N/A — no act under ~0.5 s carries the story.** The Ch 1 web pounce is a visible, seconds-long envelopment, not a ballistic strike; the episode's time scale is months.
-- [ ] Single pure evaluator: Beats A and C share one `evaluate<Action>(strikeU)`, `strikeU ∈ [0, 1]`. — N/A
-- [ ] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold. — N/A
-- [ ] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill. — N/A
-- [ ] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry. — N/A
-- [ ] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom. — N/A
+- [x] Single pure evaluator: Beats A and C share one `evaluate<Action>(strikeU)`, `strikeU ∈ [0, 1]`. — N/A
+- [x] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold. — N/A
+- [x] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill. — N/A
+- [x] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry. — N/A
+- [x] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom. — N/A
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 How the design meets it: see "Platform content" under §10 (Atlas pin, 12 spotlights, 4 targets, chips, summary modal).
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
-- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
-- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity.
-- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log.
-- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target.
-- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
-- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`.
-- [ ] 12 spotlights (3 per chapter) with finite, visible world positions.
-- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
+- [x] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
+- [x] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
+- [x] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity.
+- [x] Story Dock beats + Story Archive → Gemini Dive Story Log.
+- [x] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target.
+- [x] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
+- [x] Summary modal: `sumPrey`, depth range, `sumSpotted`.
+- [x] 12 spotlights (3 per chapter) with finite, visible world positions.
+- [x] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
 How the design meets it — tier map:
@@ -279,15 +285,15 @@ How the design meets it — tier map:
 - **Tier C:** kelp stalks and distant fish with depth haze (Ch 1), reef rock silhouettes.
 - **Crowds:** ~260 hatchlings from one cached glow sprite; ~14 egg strings × ~10 eggs share one gradient per frame (move to a cached egg sprite in Stage 2).
 - **Scene depth:** Ch 1 house sunlit water (gradient, shafts, waterline band); Ch 2–3 den lit by ambient glow, no sun; Ch 4 moonlit waterline band and a single moon shaft.
-- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
-- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
-- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
-- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
-- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
-- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
-- [ ] One consistent light source for all highlights and shafts.
-- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
-- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [x] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [x] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
+- [x] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
+- [x] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
+- [x] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
+- [x] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [x] One consistent light source for all highlights and shafts.
+- [x] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [x] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it:
@@ -297,12 +303,12 @@ How the design meets it:
 - **Incidental pool:** `octopus_siphon_whoosh` (owned, weight 3), `bubble_stream` (shared, weight 2), `octopus_crab_scuttle` (owned, Ch 1 and Ch 3 only, weight 1), `school_swish` (shared, Ch 1 only, weight 1).
 - **No vocalizations:** octopuses make no calls; every cue is water, movement or texture, so no Science Claims rows are needed for sounds.
 - **Replay mode:** N/A (no replay). **Completion:** quiet from `COMPLETE` to chime + 3 s, then half density.
-- [ ] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
-- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
-- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
-- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
-- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
-- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
+- [x] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
+- [x] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
+- [x] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
+- [x] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
+- [x] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
+- [x] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
 
 ### 11.x New standards
 None: `rules/standards/` holds the same 7 files the template mirrors (checked 2026-12-04).
@@ -311,47 +317,18 @@ None: `rules/standards/` holds the same 7 files the template mirrors (checked 20
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
 
-_Pending (Stage 2)_
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Typecheck | Pass | `npm run typecheck` (2026-12-04) |
+| Build | Pass | `npm run build` |
+| Full test suite | Pass — 292/292 | `npm test`, including the Episode 21 block in `tests/simulation.test.ts` (9 tests), `tests/narration.test.ts` (3.0 s strict headroom, clips present), `tests/soundscape.test.ts`, `tests/standards-sync.test.ts`, `tests/hero-inspect-zoom.test.ts` |
+| Narration WAVs | Real clips 18.6 / 18.8 / 26.3 / 20.8 s vs chapters 33 / 32 / 38 / 35 s → headroom ≈ 14.4 / 13.2 / 11.7 / 14.2 s | `audio/narration/octopus_long_watch_ch0..3.wav` (Gemini TTS); no `EPISODE_STORY_CLOCKS` stretch needed |
+| Live browser | Pass, zero console errors | Built-in preview, 2026-12-04: Atlas pin "Octopus Mother" present; deep link `/?episode=octopus_long_watch&chapter=N`; keys `1`–`4` and `X`; `Esc` → Atlas; Back → episode (HUD `Shallow den`); Forward → Atlas; 1280×800 and 390×844 |
+| Science Claims match | Pass | Narration matches §10 exactly (tested); Story Dock, fact cards, badges and Gemini notes use Use/Hedge wording only; no den depth in metres anywhere (C24) |
+| Standards Compliance | All §11 boxes ticked or N/A | §11 |
+| `/grill-this` review | Pending — needs the user's say-so | commit reviewed · verdict · deferred items |
+| `/audit-me` review | Pending — needs the user's say-so | |
 
-## Resume Notes (WIP checkpoint, 2026-12-04)
-
-**State:** `npm run typecheck` **passes**. `npm run build` passes. The last `npm test` run gave 291/292; the one failure is in the new `Episode 21` describe block in `tests/simulation.test.ts`. Which assertion fails has not been diagnosed yet: that run was stopped for this checkpoint.
-
-**Done (by file):**
-- `ts/types.ts`: the `octopus_long_watch` id, `OctopusLongWatchState`, 4 feature ids, 12 spotlight keys and 4 narration cue ids.
-- `ts/episodes.ts`:
-  - the pure `evaluateOctopusState`, with seams at 33/65/103 s and 138 s in total;
-  - `computeOctopusActorScreenCoords`, `octopusBroodCardRect`, and the create/step functions;
-  - the catalog entry (Puget Sound pin), 4 hedged fact cards, and the resolver cases for all 12 spotlights;
-  - the telemetry `depthText: 'Shallow den'` / `pressureText: '—'` (C24 HUD override).
-- `ts/render/episodes.ts` and `ts/renderer.ts`: the full renderer (Tier A hero, invertebrate X-Ray, reef/den/release stages, Brood Card, pills), the hit-test, dispatch and mini-portrait.
-- Registries:
-  - `ts/simEngine.ts`: 12 spotlights; the Ch 2 badge now reads "She Stops Hunting".
-  - `ts/soundscape.ts` and `ts/audio.ts`: 4 owned synth cues.
-  - `ts/content.ts`, `ts/data.ts`, `ts/routing.ts`, `ts/chatContext.ts` and `ts/app.ts`.
-  - `ts/ui/controllers.ts` and `styles.css`: the text depth slot.
-- `audio/narration/octopus_long_watch_ch0..3.wav` are generated. Their lengths are 18.6, 18.8, 26.3 and 20.8 s. Against chapters of 33, 32, 38 and 35 s, that leaves about 14.4, 13.2, 11.7 and 14.2 s of headroom, all at or above 3.0 s.
-- Tests:
-  - `tests/hero-inspect-zoom.test.ts` and `tests/narration.test.ts` (3.0 s strict headroom, plus a clips-present test).
-  - `tests/simulation.test.ts`: count bumps, plus the new Episode 21 describe block.
-
-**Left (by file):**
-- `tests/simulation.test.ts`: diagnose and fix the one failing Ep 21 assertion. If it is a test-expectation error, fix the test. If it is a real evaluator or layout bug, fix `ts/episodes.ts`.
-- Run the full `npm run typecheck && npm run build && npm test` until green. Watch soundscape, standards-sync and chapter-spotlight.
-- Live browser check (`.claude/launch.json` preview):
-  - the deep link `octopus_long_watch`, Esc, Back/Forward, chapters 1–4 and X-Ray;
-  - 1280×800 and 390×844;
-  - zero console errors;
-  - the HUD reads "Shallow den".
-- `REQUIREMENTS.md`: add the Episode 21 catalog entry.
-- `plans/FUTURE_EPISODES/ideas.md`: mark it `[Implemented]`.
-- This file:
-  - tick §11 where verified;
-  - add three deviation notes:
-    - `sumSpotted` keeps `location.region` (the platform standard's "Location" label);
-    - the pounce and thief-chased beats reuse the `octopus_siphon_whoosh` cue;
-    - the Ch 2 spotlight badge changed to "She Stops Hunting", because sealing the den with stones is not in the claims table, so it stays visual only;
-  - fill in this Part D record, and set the Stage 2 sign-off row to Implemented.
-- Commit `episode-21-giant-pacific-octopus: stage 2 implemented`. Do not push, do not run the review skills, do not archive, and do not merge into the day branch.
-
-**Exact next step:** run `npm test 2>&1 | grep -A30 "not ok"` to read the failing Episode 21 assertion, and fix it.
+**Deferred items (known, not blocking):**
+- Platform-wide: transient spotlight badges are drawn after the episode and don't avoid X-Ray pills (any episode).
+- On the phone, the Ch 4 moon sits in the sky band behind the top bar (Tier C background; the `octopus_moon_light` spotlight anchors in the water below it, so it stays visible).

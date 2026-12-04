@@ -1781,7 +1781,7 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'octopus_long_watch', chapter: 2, minElapsedSec: 68.0, featureKey: 'octopus_siphon_jets', badgeText: 'Fresh Water Over the Eggs', accent: '#7dd3fc', radiusPx: 72 },
   { episode: 'octopus_long_watch', chapter: 2, minElapsedSec: 79.0, featureKey: 'octopus_egg_thief', badgeText: 'Egg Thief Creeps In', accent: '#fb7185', radiusPx: 66 },
   { episode: 'octopus_long_watch', chapter: 2, minElapsedSec: 92.0, featureKey: 'octopus_embryo_eyes', badgeText: 'Tiny Eyes Inside the Eggs', xrayOffBadgeText: 'Embryo Eyes • Press X', accent: '#f4efe2', radiusPx: 78 },
-  { episode: 'octopus_long_watch', chapter: 3, minElapsedSec: 107.5, featureKey: 'octopus_hatchling_rise', badgeText: 'Babies Swim to the Light', accent: '#ffe9b8', radiusPx: 96 },
+  { episode: 'octopus_long_watch', chapter: 3, minElapsedSec: 107.5, featureKey: 'octopus_hatchling_rise', badgeText: 'Paralarvae Rise', accent: '#ffe9b8', radiusPx: 96 },
   { episode: 'octopus_long_watch', chapter: 3, minElapsedSec: 116.0, featureKey: 'octopus_moon_light', badgeText: 'Moonlit Water Above', accent: '#cfe3e2', radiusPx: 86 },
   { episode: 'octopus_long_watch', chapter: 3, minElapsedSec: 124.0, featureKey: 'octopus_last_watch', badgeText: 'Her Long Watch Ends', xrayOffBadgeText: 'Empty Stomach • Press X', accent: '#e9805f', radiusPx: 70 },
 ];
