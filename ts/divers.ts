@@ -50,6 +50,8 @@ export interface DiverSpec {
     interaction: string;
   };
   baseScale: number;
+  /** Optional scale override for narrow mobile viewports (`width < 640 px`) when desktop centerpiece zoom would crowd or clip. */
+  mobileScale?: number;
   steeringEnvelope: { baseRx: number; baseRy: number };
   hitTestEnvelope: { rx: number; ry: number };
   hoverHalo: { rx: number; ry: number };
@@ -1508,21 +1510,22 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       interaction:
         'Swims thousands of kilometres from tropical nesting beaches for jellyfish—gripping slippery prey with backward-pointing throat spikes while seawater squirts back out. Near tropical nesting beaches, its heart slows from about 25 to 17 beats a minute on dives.',
     },
-    baseScale: 1.0,
-    steeringEnvelope: { baseRx: 78, baseRy: 30 },
+    baseScale: 1.55,
+    mobileScale: 1.15,
+    steeringEnvelope: { baseRx: 120, baseRy: 46 },
     hitTestEnvelope: { rx: 80, ry: 36 },
     hoverHalo: { rx: 82, ry: 34 },
     minSafeCeilingDepth: 8,
-    bellyClearancePx: 22,
+    bellyClearancePx: 34,
     benthic: {
-      halfLen: 68,
+      halfLen: 105,
       cruiseMargin: 2.2,
       lungeMargin: 0.9,
       idealAbovePrey: 1.4,
       lungePitchDown: 0.12,
     },
-    mouthOffsetPx: 66,
-    noseOffsetPx: 72,
+    mouthOffsetPx: 102,
+    noseOffsetPx: 112,
     surfaceBpm: 25,
     maxHudBpm: 30,
     oxygenBaseRate: 0.52,

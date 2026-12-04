@@ -40,6 +40,7 @@ An actor's tier can change over time: a background fish that swims into the acti
 3. **X-Ray compatibility:** all natural-view shading, highlights, and markings fade with the skin (`globalAlpha = 1 - 0.74 * xa`, [x-ray-spec.md](./x-ray-spec.md)) and never compete with the radiographic glass shell. With X-Ray off, the natural view is restored exactly.
 4. **Performance:** creatures that appear in large numbers (`> ~20`, e.g., bait balls, krill swarms) use **cached, pre-rendered sprites or shared gradients**, never a new gradient per individual per frame.
 5. **Motion-driven light:** where the hero turns, rolls, or flexes, its highlight and shading follow the body's orientation, driven by `state.time` / kinematics so nothing freezes on boundary holds.
+6. **Hero framing & viewport-aware zoom:** size and frame the hero subject as the unmistakable centerpiece around which the story unfolds — zooming in closer on the ocean if needed, without distorting biological proportions relative to nearby prey or props. If a desktop centerpiece zoom would crowd or clip a narrow mobile viewport (`width < 640 px`) — including under `2×` X-Ray inspect zoom — define two distinct zoom values based on viewport width (`baseScale` for desktop/tablet, `mobileScale` for narrow viewports).
 
 ---
 
@@ -54,3 +55,4 @@ An actor's tier can change over time: a background fish that swims into the acti
 - [ ] **One light source:** all highlights and shafts agree.
 - [ ] **X-Ray compatible:** shading fades with the skin; X-Ray off restores the exact natural view.
 - [ ] **Performance:** many-individual actors use cached sprites or shared gradients.
+- [ ] **Hero framing & viewport-aware zoom:** hero is framed as the unmistakable centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom is too large for mobile.

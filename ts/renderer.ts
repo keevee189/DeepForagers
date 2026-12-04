@@ -31,7 +31,7 @@ import {
 } from './data.js';
 import type { HeroInspectTransform } from './data.js';
 export { depthToScreenY } from './data.js';
-import { DIVER_SPECS } from './divers.js';
+import { DIVER_SPECS, type DiverSpec } from './divers.js';
 import {
   AERIAL_TILT_Y_SCALE,
   computeElectricRayActorScreenCoords,
@@ -894,7 +894,12 @@ function hitTestSceneUnzoomed(
   const sin = Math.sin(-state.whale.angle);
   const lx = dx * cos - dy * sin;
   const ly = dx * sin + dy * cos;
-  const scale = (state.whale.scale || 1) * Math.max(1, state.heroInspectZoom ?? 1);
+  const scale = getViewportHeroScale(
+    DIVER_SPECS[state.diver],
+    viewportWidth,
+    state.whale.scale || 1,
+    state.heroInspectZoom ?? 1
+  );
   const { rx: baseRx, ry: baseRy } = DIVER_SPECS[state.diver].hitTestEnvelope;
   const rx = baseRx * scale;
   const ry = baseRy * scale;
@@ -903,6 +908,23 @@ function hitTestSceneUnzoomed(
   }
 
   return null;
+}
+
+/**
+ * Computes effective hero render scale, applying `spec.mobileScale` on narrow viewports (`< 640 px`)
+ * and `inspectZoom` when X-Ray inspect zoom is active.
+ */
+export function getViewportHeroScale(
+  spec: DiverSpec,
+  viewportWidth: number,
+  whaleScale: number,
+  inspectZoom = 1
+): number {
+  const mobileFactor =
+    viewportWidth > 0 && viewportWidth < 640 && spec.mobileScale !== undefined
+      ? spec.mobileScale / spec.baseScale
+      : 1;
+  return (whaleScale || 1) * mobileFactor * Math.max(1, inspectZoom);
 }
 
 /** Inverse-scales stroke widths under `heroInspectZoom` so 2× X-Ray contours stay crisp. */
@@ -1783,9 +1805,11 @@ export class OceanRenderer {
     const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
     const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
     const zoomT = hideHeroForEpisode ? 0 : Math.min(1, inspectZoom - 1);
-    // Avoid cloning the hero object on normal frames; only project enlarged inspect scale while zoomed.
+    const baseWhaleScale = whale.scale || 1;
+    const renderHeroScale = getViewportHeroScale(diverSpec, width, baseWhaleScale, inspectZoom);
+    // Avoid cloning the hero object unless viewport mobileScale or inspect zoom changes the scale.
     const drawHero: HeroState =
-      inspectZoom > 1.001 ? { ...whale, scale: (whale.scale || 1) * inspectZoom } : whale;
+      Math.abs(renderHeroScale - baseWhaleScale) > 0.001 ? { ...whale, scale: renderHeroScale } : whale;
 
     if (!hideHeroForEpisode) {
       if (

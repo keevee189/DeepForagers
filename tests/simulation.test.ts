@@ -221,6 +221,7 @@ import {
   computeSubmergedWhaleY,
   computeVignetteAlpha,
   depthToScreenY,
+  getViewportHeroScale,
   hitTestScene,
   lerp,
   lerpColor,
@@ -7016,5 +7017,15 @@ describe('Episode 20: Sailfish — The Invisible Sword', () => {
       assert.ok(Math.abs(sx - layout.stragglerX) < 0.5, `spotlight x on the straggler at ${vw}x${vh} (Δ ${(sx - layout.stragglerX).toFixed(1)})`);
       assert.ok(Math.abs(sy - layout.stragglerY) < 0.5, `spotlight y on the straggler at ${vw}x${vh} (Δ ${(sy - layout.stragglerY).toFixed(1)})`);
     }
+  });
+
+  it('applies two-tier viewport-width zoom for leatherback hero diver (1.55 desktop / 1.15 mobile)', () => {
+    const lbSpec = DIVER_SPECS.leatherback;
+    const whaleSpec = DIVER_SPECS.whale;
+    assert.ok(Math.abs(getViewportHeroScale(lbSpec, 1280, lbSpec.baseScale, 1) - 1.55) < 1e-6);
+    assert.ok(Math.abs(getViewportHeroScale(lbSpec, 390, lbSpec.baseScale, 1) - 1.15) < 1e-6);
+    assert.ok(Math.abs(getViewportHeroScale(lbSpec, 390, lbSpec.baseScale, 2) - 2.3) < 1e-6);
+    assert.ok(Math.abs(getViewportHeroScale(whaleSpec, 1280, whaleSpec.baseScale, 1) - whaleSpec.baseScale) < 1e-6);
+    assert.ok(Math.abs(getViewportHeroScale(whaleSpec, 390, whaleSpec.baseScale, 1) - whaleSpec.baseScale) < 1e-6);
   });
 });

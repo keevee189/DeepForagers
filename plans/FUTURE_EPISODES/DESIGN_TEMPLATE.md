@@ -177,6 +177,7 @@ How the design meets it (list every actor with its tier):
 - [ ] One consistent light source for all highlights and shafts.
 - [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
 - [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [ ] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it (habitat preset per chapter, opening cue, incidental pool, replay sound mode):

@@ -224,7 +224,7 @@ How the design meets it: Registered in `DiverSpecies` (`'leatherback'`), `DIVER_
 - [x] Clickable targets with fact cards, mini-portraits, and "Ask Gemini…" (Hero Bio Card + Lion's Mane Jellyfish, Moon Jellyfish, Pyrosome).
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
-How the design meets it: Tier A leatherback (countershaded ridged carapace, rim highlight, large near/far front flippers wider than the shell, eye specular, pink head spot, translucent flipper edges); Tier B lion's mane / moon jellies (shaded bells, back/front tentacle layers) and pyrosomes (glowing tubes, self-lit); Tier C hazed distant jellies and marine snow; shelf water (sunlit/green-blue) with shafts near the surface, open-ocean deep with bioluminescence only.
+How the design meets it: Tier A leatherback (countershaded ridged carapace, rim highlight, large near/far front flippers wider than the shell, eye specular, pink head spot, translucent flipper edges; viewport-aware centerpiece zoom `1.55×` desktop / `1.15×` mobile `< 640 px`); Tier B lion's mane / moon jellies (shaded bells, back/front tentacle layers) and pyrosomes (glowing tubes, self-lit); Tier C hazed distant jellies and marine snow; shelf water (sunlit/green-blue) with shafts near the surface, open-ocean deep with bioluminescence only.
 - [x] Tier map: Leatherback (Tier A Hero), Lion's Mane / Moon / Pyrosome prey (Tier B Supporting), distant jellies & plankton motes (Tier C Background).
 - [x] Tier A hero: form shading (countershading), highlight/rim light, 7-ridge markings, near/far flippers, eye specular, translucent edges.
 - [x] Tier B supporting actors: body shading plus back/front tentacle layering; clearly readable against twilight/abyssal water.
@@ -234,6 +234,7 @@ How the design meets it: Tier A leatherback (countershaded ridged carapace, rim 
 - [x] One consistent light source for all highlights and shafts.
 - [x] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
 - [x] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [x] Hero framing & viewport-aware zoom: centerpiece zoom `1.55×` on desktop (`≥ 640 px`) and `1.15×` on mobile (`< 640 px`), preserving prey proportions and `2×` X-Ray inspect fit.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it: Hero Diver `OceanAudio.setSoundscape` (`surface_waves` → `open_pelagic` on the shelf; gliding to `twilight` / `abyssal` in Deep); owned cues `leatherback_flipper_stroke` (slow water whoosh), `leatherback_gulp` (swallow + water squirt), `leatherback_surface_splash` (neutral water splash on surfacing; no breath or vocal sound, so no claims row needed). **No animal chirps**: rest mode uses neutral water ambience only.
