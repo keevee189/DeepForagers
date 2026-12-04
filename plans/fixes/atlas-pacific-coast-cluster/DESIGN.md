@@ -52,11 +52,13 @@
    | `centerLat`, `centerLon` (orb) | `37.0, −129.0` | **`40.0, −134.0`** (still offshore, a little further north-west) |
    | `zoomLat`, `zoomLon` | `35.4, −121.0` | **`37.5, −118.0`** |
    | `targetZoom` | `5.0` | **`4.0`** |
-3. **`ts/atlasMap.ts` ~721 — regional sea labels** for this cluster:
-   - replace `CALIFORNIA` with `CALIFORNIA (39.0, −116.5)`, `WASHINGTON (~47.0, −119.5)` and `GULF OF CALIFORNIA (~26.0, −110.6)`;
-   - keep `PACIFIC OCEAN`, moved if it clashes.
-   - Final positions are tuned in the live check.
-4. **`ts/ui/controllers.ts:2307`:** comment wording only.
+3. **`ts/atlasMap.ts` — regional sea labels** for this cluster (*revised after review, 2026-12-04*): `PACIFIC OCEAN (33.0, −128.5)`, `UNITED STATES (40.5, −111.5, Utah)` and `MEXICO (25.5, −100.5, Coahuila / Nuevo León)`.
+   - The first plan (state and gulf names) could not be placed truthfully: each pin's ~110 × 66 px disc + pill sits on its own state or sea, so `WASHINGTON` ended up over Idaho/Montana, `CALIFORNIA` over Nevada and `GULF OF CALIFORNIA` in the open Pacific. Country and ocean names fit inside their real areas, clear of the pins at every width (tested). The Salish Sea and the Gulf of California are named in the cluster subtitle.
+4. **Narrow maps zoom in further (*added after review*):** new optional `AtlasClusterDef.compactBelowWidth` and pure `regionalZoomForWidth(def, mapWidth)` in `ts/atlasMap.ts`.
+   - Below `646 px` map width the coast cluster's zoom grows to `4.0 × 646 / width` (capped at `2×`, so about `7.8` on a phone).
+   - Without it, at `≤ 560 px` all four pins fell into one spiderfy group, so the octopus was drawn off central California.
+   - `ts/ui/controllers.ts`: `zoomToCluster()` uses it, and `syncLayout()` re-applies it when the map is resized while zoomed in.
+   - The other three clusters don't set the field, so they are unchanged.
 5. **Tests (`tests/simulation.test.ts`):**
    - Update the counts:
      - world-view standalone markers `12 → 10` (message lists the remaining pins);
@@ -68,7 +70,11 @@
      - no standalone pin centre within `54 px` of any cluster orb centre;
      - no two orbs within `64 px`.
      - Pin ↔ pin clearance is asserted at `1180×560` only (the pre-existing Cuttlefish ↔ Mantis Shrimp overlap, 42 px at 646, is out of scope; see §5).
-   - **Regional fit:** at `targetZoom 4.0`, all 4 coast pins project inside the map with a `30 px` margin at `1180×560` and `345×300`.
+   - **Regional fit (*strengthened after review*):** using the real placed (spiderfied) layout at `regionalZoomForWidth`, for six map widths from `1180` down to `330`:
+     - all 4 coast pins stay inside the map with a `30 px` margin;
+     - the octopus, Barreleye and Humboldt pins stay in their real north-to-south order;
+     - the octopus and Humboldt pins move at most `30 px` from their true spot.
+   - **Labels:** at five map sizes, all three labels sit on the map and clear of every pin.
 6. **`REQUIREMENTS.md`:**
    - the Atlas cluster description, plus the Ep 21 and Ep 22 catalog lines ("standalone pin" → "Pacific Coast of North America cluster");
    - the Blue Whale / Barreleye lines if they name the "California Current cluster".
@@ -113,10 +119,10 @@ stateDiagram-v2
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | **Pass 303/303** | 2026-12-04 | Includes the 3 new tests: whole-coast classifier, world-view pin↔orb/orb↔orb clearance (1180×560, 646×415), regional fit (1180×560, 345×300) |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | **Pass** | 2026-12-04 | 1280: world view has no coast overlaps, "Pacific Coast" orb; regional view shows all 4 pins + WASHINGTON / CALIFORNIA / GULF OF CALIFORNIA / PACIFIC OCEAN labels clear of pins. ~700 px: no coast overlaps. 390×844: regional view good; the world view is still crowded elsewhere (out of scope, §5). `?atlas=california_current` deep link, `Esc` → World, Back → cluster OK. Fix build (port 8124): zero console errors, SW active. A stale older server on 8123 logs a SW script-fetch error unrelated to this change. Real DOM at 639×412 also shows the pre-existing Leatherback ↔ Gulf orb 53 px (< 54) and Cuttlefish ↔ Mantis 42 px, both folded into the §5 phone follow-up. | Also a ~700 px wide window. `?atlas=california_current` deep link, Back/Forward, `Esc`, all 4 coast pins reachable. Service worker: reload twice after a rebuild |
+| `npm run typecheck && npm run build && npm test` | **Pass 304/304** (after review fixes; 303/303 at 8da26c0) | 2026-12-04 | Includes the 3 new tests: whole-coast classifier, world-view pin↔orb/orb↔orb clearance (1180×560, 646×415), regional fit (1180×560, 345×300) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | **Pass** | 2026-12-04 | 1280: world view has no coast overlaps, "Pacific Coast" orb; regional view shows all 4 pins + WASHINGTON / CALIFORNIA / GULF OF CALIFORNIA / PACIFIC OCEAN labels clear of pins. ~700 px: no coast overlaps. 390×844: the regional view at 8da26c0 was **not** good (the audit found that the pins fanned out and the octopus was drawn off central California); after the review fixes it is good: true coast order, all labels clear. The world view is still crowded elsewhere (out of scope, §5). `?atlas=california_current` deep link, `Esc` → World, Back → cluster OK. Fix build (port 8124): zero console errors, SW active. A stale older server on 8123 logs a SW script-fetch error unrelated to this change. Real DOM at 639×412 also shows the pre-existing Leatherback ↔ Gulf orb 53 px (< 54) and Cuttlefish ↔ Mantis 42 px, both folded into the §5 phone follow-up. | Also a ~700 px wide window. `?atlas=california_current` deep link, Back/Forward, `Esc`, all 4 coast pins reachable. Service worker: reload twice after a rebuild |
 | Local checkpoint commit (`fix(atlas-pacific-coast-cluster): implemented`) | | | Clean git tree before review |
-| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
+| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | **Changes requested → resolved** | 2026-12-04 | Reviewed commit `8da26c0` against `20261204` (`/grill-this 20261204` + `/audit-me … http://localhost:8124/?atlas=california_current`). Must-Fix M1: the phone regional view scrambled the coast → width-aware regional zoom. M2: the fit test used raw projections → now uses the placed layout and checks the real order. Should-fix S1: labels in the wrong states/sea → ocean + country labels. All resolved in the review-fix commit; 304/304; live check at 1280×800 and 375×812, no console errors. Deferred: world-view Leatherback ↔ Gulf orb 53 px at a 639 px map and the phone world-map crowding (§5); the coast box stops at 50° N (a future northern BC site would need the box widened). |
 
 ## 5. Open Questions & Out of Scope
 

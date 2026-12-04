@@ -115,6 +115,7 @@ import {
   computeAtlasPreviewCardPosition,
   projectEqualEarth,
   projectEqualEarthToScreen,
+  regionalZoomForWidth,
   type AtlasPinInput,
 } from '../ts/atlasMap.js';
 import {
@@ -5627,15 +5628,57 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
-  it('fits all 4 Pacific Coast pins inside the regional view on desktop and phone', () => {
+  it('keeps all 4 Pacific Coast pins on the map, in true north-to-south order, at every map width', () => {
     const def = ATLAS_CLUSTERS.california_current;
-    for (const [width, height] of [[1180, 560], [345, 300]] as const) {
-      for (const id of ['octopus_long_watch', 'barreleye_thief', 'blue_whale_gulp', 'humboldt_squid_double_life'] as const) {
-        const { lat, lon } = EPISODE_CATALOG[id].location;
-        const p = projectEqualEarthToScreen(lat, lon, { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: def.targetZoom });
-        assert.ok(p.x > 30 && p.x < width - 30 && p.y > 30 && p.y < height - 30, `${id} inside the ${width}x${height} regional view (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
+    const allPins = buildAllAtlasPins();
+    const north = ['episode:octopus_long_watch', 'episode:barreleye_thief', 'episode:humboldt_squid_double_life'];
+    for (const [width, height] of [[1180, 560], [646, 415], [560, 360], [480, 330], [345, 300], [330, 290]] as const) {
+      const zoom = regionalZoomForWidth(def, width);
+      const layout = computeAtlasClusterLayout(allPins, { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom }, 'california_current', 54);
+      assert.equal(layout.pins.length, 4);
+      for (const p of layout.pins) {
+        assert.ok(p.x > 30 && p.x < width - 30 && p.y > 30 && p.y < height - 30, `${p.id} inside the ${width}x${height} regional view (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
+      }
+      // Placed (spiderfied) pins keep the coast's real order: Puget Sound above Monterey above the Gulf of California
+      const y = (id: string) => layout.pins.find((p) => p.id === id)!.y;
+      assert.ok(y(north[0]!) < y(north[1]!) && y(north[1]!) < y(north[2]!), `${width}x${height}: octopus, barreleye, Humboldt stay north → south`);
+      // Puget Sound and the Gulf of California are never pulled off their real spot (only the Monterey pair fans out)
+      for (const id of ['episode:octopus_long_watch', 'episode:humboldt_squid_double_life']) {
+        const p = layout.pins.find((q) => q.id === id)!;
+        assert.ok(Math.hypot(p.x - p.anchorX, p.y - p.anchorY) <= 30, `${width}x${height}: ${id} moved ${Math.hypot(p.x - p.anchorX, p.y - p.anchorY).toFixed(0)} px`);
       }
     }
+    assert.equal(regionalZoomForWidth(def, 1180), def.targetZoom);
+    assert.equal(regionalZoomForWidth(def, 200), def.targetZoom * 2, 'capped at 2×');
+    assert.equal(regionalZoomForWidth(ATLAS_CLUSTERS.ross_sea, 345), ATLAS_CLUSTERS.ross_sea.targetZoom, 'other clusters unchanged');
+  });
+
+  it('shows the Pacific Coast ocean and country labels on the map and clear of every pin at every map width', () => {
+    // A placed pin is a 44 px disc + label pill centred on its point (styles.css .atlas-pin): about 110 × 66 px
+    const atlasLabelHitsPin = (text: string, x: number, y: number, fontPx: number, pins: readonly { x: number; y: number }[]): boolean => {
+      const halfW = (text.length * fontPx * 0.62) / 2 + 4;
+      const halfH = fontPx / 2 + 3;
+      return pins.some((p) => Math.abs(p.x - x) < halfW + 55 && Math.abs(p.y - y) < halfH + 33);
+    };
+    const def = ATLAS_CLUSTERS.california_current;
+    const allPins = buildAllAtlasPins();
+    const labels = [
+      { text: 'PACIFIC OCEAN', lat: 33.0, lon: -128.5 },
+      { text: 'UNITED STATES', lat: 40.5, lon: -111.5 },
+      { text: 'MEXICO', lat: 25.5, lon: -100.5 },
+    ];
+    for (const [width, height] of [[1180, 560], [1162, 480], [646, 415], [345, 300], [330, 290]] as const) {
+      const view = { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: regionalZoomForWidth(def, width) };
+      const layout = computeAtlasClusterLayout(allPins, view, 'california_current', 54);
+      const fontPx = Math.max(10, Math.min(12, width * 0.011));
+      for (const l of labels) {
+        const pt = projectEqualEarthToScreen(l.lat, l.lon, view);
+        assert.equal(atlasLabelHitsPin(l.text, pt.x, pt.y, fontPx, layout.pins), false, `${width}x${height}: ${l.text} clear of pins`);
+        assert.ok(pt.x > 40 && pt.x < width - 40 && pt.y > 24 && pt.y < height - 24, `${width}x${height}: ${l.text} on the map`);
+      }
+    }
+    // The helper itself flags a label sitting on a pin
+    assert.equal(atlasLabelHitsPin('CALIFORNIA', 100, 100, 12, [{ x: 110, y: 120 }]), true);
   });
 
   it('auto-spiderfies co-located regional pins with deterministic >= 48 px clearance', () => {

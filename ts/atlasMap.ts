@@ -44,6 +44,17 @@ export interface AtlasClusterDef {
   readonly zoomLat: number;
   readonly zoomLon: number;
   readonly targetZoom: number;
+  /**
+   * Optional: below this map width (CSS px) the regional zoom grows as `targetZoom × compactBelowWidth / width`
+   * (capped at 2×), so pins keep their real geographic order on narrow maps instead of fanning out around one point.
+   */
+  readonly compactBelowWidth?: number;
+}
+
+/** Regional camera zoom for `def` on a map `mapWidth` CSS px wide (see `AtlasClusterDef.compactBelowWidth`). */
+export function regionalZoomForWidth(def: AtlasClusterDef, mapWidth: number): number {
+  if (!def.compactBelowWidth || mapWidth <= 0 || mapWidth >= def.compactBelowWidth) return def.targetZoom;
+  return def.targetZoom * Math.min(2, def.compactBelowWidth / mapWidth);
 }
 
 export interface AtlasPlacedPin {
@@ -238,6 +249,8 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     zoomLat: 37.5,
     zoomLon: -118.0,
     targetZoom: 4.0,
+    // Narrow maps zoom in further (up to 8.0 on a phone) so Puget Sound stays north and the Gulf of California south
+    compactBelowWidth: 646,
   },
   gulf_florida: {
     id: 'gulf_florida',
@@ -724,10 +737,11 @@ export function renderExpeditionAtlas(
           ]
       : layout.activeCluster?.id === 'california_current'
         ? [
+            // Each pin sits on its own state or sea, so the labels name the ocean and the two countries,
+            // placed inside them (Utah; Coahuila / Nuevo León) and clear of the pins.
             { text: 'PACIFIC OCEAN', lat: 33.0, lon: -128.5 },
-            { text: 'WASHINGTON', lat: 47.4, lon: -111.0 },
-            { text: 'CALIFORNIA', lat: 39.0, lon: -116.5 },
-            { text: 'GULF OF CALIFORNIA', lat: 19.6, lon: -106.0 },
+            { text: 'UNITED STATES', lat: 40.5, lon: -111.5 },
+            { text: 'MEXICO', lat: 25.5, lon: -100.5 },
           ]
         : layout.activeCluster?.id === 'peninsula_scotia'
         ? [
