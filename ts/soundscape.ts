@@ -90,6 +90,9 @@ const BASE_MIX: Record<HabitatPreset, Omit<BedMix, 'hissCutoffHz'>> = {
   abyssal: { rumble: 0.032, slosh: 0, hiss: 0.004, crackleDense: 0, crackleSparse: 0, crackleTicks: 0.004 },
 };
 
+/** Master trim on the continuous habitat bed so ocean noise stays subtle behind narration and cues. */
+export const BED_GAIN_TRIM = 0.5;
+
 /**
  * Pure bed mix for a habitat at a depth (claims table rows 1–2): near-surface slosh fades within a few metres,
  * the pelagic hiss persists but gets quieter and lower-pitched, the low rumble grows, reef crackle fades away from the reef.
@@ -106,13 +109,13 @@ export function computeBedMix(preset: HabitatPreset, depthM: number, calm = fals
   const calmK = calm ? 0.55 : 1;
   const depthT = Math.min(1, d / 1500);
   return {
-    rumble: base.rumble * rumbleK,
-    slosh: base.slosh * sloshK * calmK,
-    hiss: base.hiss * hissK * calmK,
+    rumble: base.rumble * rumbleK * BED_GAIN_TRIM,
+    slosh: base.slosh * sloshK * calmK * BED_GAIN_TRIM,
+    hiss: base.hiss * hissK * calmK * BED_GAIN_TRIM,
     hissCutoffHz: 6000 * Math.pow(1500 / 6000, depthT),
-    crackleDense: base.crackleDense * reefK,
-    crackleSparse: base.crackleSparse * reefK,
-    crackleTicks: base.crackleTicks,
+    crackleDense: base.crackleDense * reefK * BED_GAIN_TRIM,
+    crackleSparse: base.crackleSparse * reefK * BED_GAIN_TRIM,
+    crackleTicks: base.crackleTicks * BED_GAIN_TRIM,
   };
 }
 
