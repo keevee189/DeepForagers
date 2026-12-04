@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | **Approved** | User, 2026-12-04 | "Yes, if you are good from your perspective, lets hop on to the next stage (1b)" | Q1–Q3 resolved; strip saved as `storyboard.svg` |
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "Lets go to 1C. I approve 1B." | `preview.html` built from `preview-base.html` (`Normal`/`Deep`/`Sleep` modes) |
-| 1c — Production Spec (Phase 1 complete) | Exploring | | | Commit: |
+| 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved. Please commit all the changes. Please do not start the implementatoin" | Phase 1 complete; locked contract for Stage 2 |
 | Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
@@ -104,7 +104,126 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 ---
 
 # Part C — Production Spec (Stage 1c, the Stage 2 contract)
-_Pending (1c)_
+
+## 8. X-Ray Plan
+- **Skeleton (Layer 3):** Articulated skull/jaw, segmented vertebral column flexing with pitch, **7-ridge mosaic dermal carapace** (no rigid fused ribs), **interlocking ellipsoidal cartilaginous trachea** flattening smoothly under pressure, compressing lungs (`100% → ~12%`), and articulated fore/hind flipper bones.
+- **Organs (Layer 4) with canonical colors:**
+  - **Heart (`#ff3b5c` + glow):** Pulsing silhouette wired into dorsal/ventral aorta (`rgba(244, 63, 94, 0.82)`), slowing modestly (`~25 bpm` surface → `~17 bpm` routine dive).
+  - **Countercurrent Flipper-Base Bundles (`#ff3b5c` / `#38e8ff`):** Warm outgoing arterial loops paired with cool returning venous loops at the foreflipper shoulders.
+  - **Esophageal Papillae Ratchet (`#ffd166`):** Backward-pointing keratin spikes lining the esophagus, highlighting during jellyfish swallowing (`HUNTING`) while seawater is expelled.
+  - **Lungs & Trachea (`#38e8ff`):** Compressing lungs + flat-folding interlocking trachea.
+  - **Stomach (`#4ade80`) & Brain (`#f472b6`):** Stomach fills during jellyfish captures; brain sits behind the skull orbit.
+- **Organ pills (5 pills, `≤ 32 chars` each, via shared `layoutXrayOrganPills()`):**
+  1. `♥ ~17 bpm • +18°C` (heart)
+  2. `Flipper Heat Exchanger` (countercurrent flipper-base bundles)
+  3. `Spiky Throat Ratchet` (esophageal papillae)
+  4. `Flattening Trachea` (interlocking trachea / lungs)
+  5. `7-Ridge Flexible Shell` (dermal carapace)
+- **Thermal wash (Layer 2):** Low-alpha (`rgba(255, 59, 92, 0.22)`, `α ≤ 0.28`) warm core wash behind anatomy, cooling toward flipper tips.
+
+## 9. Callouts & Telemetry Plan
+| Tier | Text (≤ 32 chars) | Phase / Mode | Anchor / placement | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 — Organ pills | `♥ ~17 bpm • +18°C`, `Flipper Heat Exchanger`, `Spiky Throat Ratchet`, `Flattening Trachea`, `7-Ridge Flexible Shell` | All phases (X-Ray ON) | Shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) | Upright `10.5px Nunito`, `≥ 22 px` anti-overlap, pushed `≥ 8 px` out of HUD rects |
+| 2 — Environmental | `Nova Scotia • ~10–14°C`, `121 atm • 1,200 m Deep`, `95% Water Prey!` | Descent / Hunt (`Normal` & `Deep`) | World-space near depth markers / prey | Clamped clear of top/bottom HUD insets |
+| 3 — Story-beat badge | `Trachea Flattens • Safe`, `Spiky Ratchet Locked!`, `Calm Pelagic Rest` | Descent / Hunt / Sleep (`< 4 s`) | Centered clear of HUD | Transient `≤ 5 words` milestone badge |
+| 4 — Telemetry | Standard Hero Diver **Mission HUD** (`Oxygen`, `Heart Rate`, `Lung Volume`, `Pressure`, `Water Temp`, `Sense: 👁️ Jelly Sight`, `Locomotion: Wing-Flight / Gliding / Resting`) | All phases | Existing DOM Mission HUD + Depth Ruler | `HudLayout` measures DOM rects automatically (`ts/render/hudLayout.ts`) |
+
+## 10. On-Paper Narration Timing
+`Est. clip = words ÷ 1.3 words/s` (conservative rate). Hero Divers trigger narration cues at phase transitions (`DIVER_SPECS['leatherback'].narration`), with `≥ 3.0 s` headroom inside each phase's minimum duration:
+
+| Phase / Cue | Narration text | Words | Est. clip (s) | Planned phase window (s) | Est. headroom (s) | Claims used |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `launch` (Surface) | "Off Nova Scotia, a giant leatherback sea turtle takes a deep breath and dives with wing-like flippers." | 17 | 13.1 | `~18 s` (Breach/Breath + Fluking) | `+4.9 s` | C9 |
+| `descent_warmth` (Descent) | "Powered by giant size and nonstop swimming, flipper heat exchangers keep its core up to 18 degrees warmer than cold seas." | 21 | 16.2 | `~20 s` (Descent) | `+3.8 s` | C2, C3 |
+| `descent_shell` (Deep / Milestone) | "Its ribless leathery shell flexes under pressure, while a flat-folding windpipe and compressing lungs help protect it down to 1,280 meters." | 22 | 16.9 | `~20 s` (Deep Descent) | `+3.1 s` | C1, C4 |
+| `hunt_papillae` (Hunt) | "Jellyfish are 95% water, so backward-pointing throat spikes trap slippery prey while seawater squirts right back out!" | 17 | 13.1 | `~18 s` (Foraging + Hunt) | `+4.9 s` | C5, C6 |
+| `sleep_drift` (Sleep Mode) | "Open-ocean leatherbacks rarely stop swimming for long—when they do rest, they drift calmly in shallow water near neutral buoyancy." | 20 | 15.4 | `~22 s` (Sleep Drift) | `+6.6 s` | C8 |
+| `ascent_surface` (Ascent) | "Heart rate climbs gently from 17 to 25 beats a minute as the leatherback surfaces to breathe and warm up in the sun." | 22 | 16.9 | `~20 s` (Ascent + Recovery) | `+3.1 s` | C7, C8 |
+
+- **`EPISODE_STORY_CLOCKS` plan:** `N/A — Hero Diver` (uses `DIVER_SPECS['leatherback'].kinematics` phase durations, not `EPISODE_STORY_CLOCKS`; `tests/narration.test.ts` verifies cue pacing).
+- **High-speed replay plan:** `N/A — multi-minute thermoregulation, pelagic flight, and jellyfish handling; no sub-0.5 s ballistic strike.`
+
+## 11. Standards Compliance
+
+### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
+How the design meets it: Uses the 5-layer Radiographic Glass Stack (`1 - 0.74 * xa` skin fade, `rgba(138, 232, 255, 0.78)` rim, `+18°C` low-α core thermal wash, articulated skull/spine/7-ridge dermal carapace/flattening trachea, `#ff3b5c` heart + countercurrent flipper bundles + `#ffd166` spiky throat ratchet + `#4ade80` stomach, and `layoutXrayOrganPills()`), plus 2× Inspect Zoom via Hero Diver hover/card pause.
+- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs/dermal mosaic, limb bones present and moving with live kinematics.
+- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs/trachea present; species-unique organs (flipper heat exchanger, spiky esophageal papillae) highlighted.
+- [ ] Consistent color semantics: crimson → icy blue for cold/countercurrent return; thermal washes low-alpha (`≤ 0.28`) behind organs.
+- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point (standard Hero Diver 2× zoom).
+
+### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
+How the design meets it: All on-canvas pills use the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) with bundled `Nunito`/`Outfit` fonts and live-HUD DOM rect exclusions.
+- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [ ] Bundled fonts only (`Nunito` / `Outfit`).
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [ ] Tier 4 rect helper: `N/A — uses standard Hero Diver DOM Mission HUD` (already measured by `HudLayout`).
+- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every phase.
+- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+
+### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
+How the design meets it: All 6 narration cues have `≥ 3.1 s` estimated headroom (§10); figure-8 flipper strokes, jellyfish bell pulsing, and marine snow are driven by `state.time`; phase transitions use continuous `simEngine.ts` pitch/depth interpolation.
+- [ ] Headroom: every phase/cue `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
+- [ ] Story clock: `N/A — Hero Diver` (uses `DIVER_SPECS['leatherback'].kinematics` + 4-step `seekDiverToStep`).
+- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every phase seam (`tests/simulation.test.ts`).
+
+### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
+Applies? `N/A — multi-minute thermoregulation, pelagic flight, and jellyfish handling; no sub-0.5 s ballistic strike.`
+- [ ] Single pure evaluator: `N/A`
+- [ ] Beat A: `N/A`
+- [ ] Beat B: `N/A`
+- [ ] Beat C: `N/A`
+- [ ] Beat D: `N/A`
+
+### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
+How the design meets it: Registered in `DiverSpecies` (`'leatherback'`), `DIVER_ORDER`, `DIVER_SPECS` (`ts/divers.ts`), with all 3 modes (`normal`, `deep`, `sleep`), 4-step Hero Diver stepper (`Surface — Descent — Hunt/Sleep — Ascent`), standalone Atlas pin off Nova Scotia (`43.5°N, 64.5°W`, `> 10°` from `gulf_florida` — no new cluster needed), Gemini context + 3 starter chips (`ts/chatContext.ts`), Field Guide entries, and clickable jellyfish prey (`lions_mane_jelly`, `moon_jelly`, `deep_siphonophore`).
+- [ ] Progress rail with 3 phase ticks; 4-step phase stepper with click and `1`–`4` phase jumping.
+- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
+- [ ] Atlas pin: `GeoLocation` (`name: 'Off Nova Scotia'`, `region: 'Northwest Atlantic'`, `lat: 43.5`, `lon: -64.5`, `targetZoom: 2.6`, `whyHere`) registered in `DIVER_SPECS['leatherback']` & `ts/atlasMap.ts` (standalone pin, no new cluster), with test parity.
+- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log.
+- [ ] Gemini: registered in `VALID_DIVER_SPECIES`, diver-aware system instruction, 3 starter chips for Leatherback and each prey species.
+- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
+- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`.
+- [ ] 12 spotlights: `N/A — Hero Diver` (uses Hero Diver descent milestones + discovery popups).
+- [ ] Clickable targets with fact cards, mini-portraits, and "Ask Gemini…" (Hero Bio Card + Lion's Mane Jellyfish, Moon Jellyfish, Deep Siphonophore).
+
+### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
+How the design meets it: Tier A Leatherback (countershaded 7-ridge carapace, upper rim highlight, near/far wing-like front flippers, eye specular, translucent backlit flipper edges); Tier B Lion's Mane & Deep Siphonophores (translucent shaded bells + layered tentacles); Tier C hazed distant jellies; North Atlantic sunlit/twilight/abyssal water column with light shafts in sunlit surface only.
+- [ ] Tier map: Leatherback (Tier A Hero), Lion's Mane / Moon / Deep Siphonophore prey (Tier B Supporting), distant jellies & plankton motes (Tier C Background).
+- [ ] Tier A hero: form shading (countershading), highlight/rim light, 7-ridge markings, near/far flippers, eye specular, translucent edges.
+- [ ] Tier B supporting actors: body shading plus back/front tentacle layering; clearly readable against twilight/abyssal water.
+- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward water color).
+- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; twilight/abyssal use ambient/bioluminescent light, not fake sun.
+- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [ ] One consistent light source for all highlights and shafts.
+- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+
+### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
+How the design meets it: Uses Hero Diver `OceanAudio.setSoundscape` (`open_pelagic` / `surface_waves` gliding smoothly to `twilight` / `abyssal` with depth), plus quiet North Atlantic ambient background noises/chirps in Sleep & Dive modes (per Q2).
+- [ ] `EPISODE_SOUNDSCAPE` / Hero Diver soundscape entry with depth-gliding habitat bed.
+- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal).
+- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density.
+- [ ] Ownership test green (no borrowed species sounds).
+- [ ] Animal-call / ambient sounds backed by Science Claims Table rows or neutral water/ocean ambience.
+- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap).
+
+## 12. Planned Stage 2 File Mapping (Not Touched in Stage 1)
+- `ts/types.ts`: Add `'leatherback'` to `DiverSpecies`, `'north_atlantic'` to `DiverSpec.region`, and leatherback prey IDs (`'lions_mane_jelly'`, `'moon_jelly'`, `'deep_siphonophore'`).
+- `ts/divers.ts`: Add `'leatherback'` to `DIVER_ORDER` and `DIVER_SPECS` (all 3 modes: `normal` `40–250 m`, `deep` `600–1,200 m`, `sleep` `15–35 m`; `oxygenStores`, `computeTargetBpm`, `narration` cues, Nova Scotia `GeoLocation`).
+- `ts/data.ts` & `ts/render/creatures.ts`: Add Lion's Mane Jellyfish, Moon Jellyfish, and Deep Siphonophore prey items & rendering.
+- `ts/render/divers.ts`: Tier A 7-ridge Leatherback + figure-8 wing-flipper kinematics + 5-layer X-Ray (countercurrent flipper bundles, flattening trachea, compressing lungs, spiky esophageal papillae ratchet).
+- `ts/audio.ts`, `ts/narrator.ts`, `ts/chatContext.ts`, `ts/content.ts`, `REQUIREMENTS.md`: North Atlantic ambient soundscape, 6 narration WAVs, Gemini context & starter chips, Field Guide & Atlas parity.
+- `tests/simulation.test.ts` & `tests/narration.test.ts`: $C^0$ continuity, pill-layout clearance, 3-mode trajectory tests (`normal`, `deep`, `sleep`), and `≥ 3.0 s` narration headroom.
 
 ---
 
