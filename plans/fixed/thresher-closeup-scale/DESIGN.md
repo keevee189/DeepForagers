@@ -182,7 +182,7 @@ Instead, the thresher gets its own **close-up lens**:
 *Not edited:* the archived [`episode-09-thresher-shark/DESIGN.md`](../../IMPLEMENTED_EPISODES/episode-09-thresher-shark/DESIGN.md) stays a historical record. This spec supersedes its strike numbers.
 
 ### 2.6 Sequencing note
-[`plans/fixes/hero-inspect-zoom/`](../../fixes/hero-inspect-zoom/DESIGN.md) also touches `ts/renderer.ts`. Implement the two fixes one after the other on their own `20261203-<slug>` branches, not in parallel.
+[`plans/fixed/hero-inspect-zoom/`](../hero-inspect-zoom/DESIGN.md) also touches `ts/renderer.ts`. Implement the two fixes one after the other on their own `20261203-<slug>` branches, not in parallel.
 
 ## 3. Track Checklists
 

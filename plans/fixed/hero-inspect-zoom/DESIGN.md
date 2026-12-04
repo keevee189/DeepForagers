@@ -2,14 +2,14 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until it's signed off (*"Fix spec approved"*). Keep it in `plans/fixes/<id>/` after implementation until it's verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-> **Logged, diagnosed and approved 2026-12-03.** Status: Approved — Batches 1 and 2 implemented and reviewed; awaiting validation and archival.
+> **Logged, diagnosed and approved 2026-12-03.** Status: Archived — Batches 1 and 2 implemented, reviewed and verified (2026-12-03).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-03 | User: *"Fix spec approved"* (2026-12-03, after the 5 design questions were settled). Implementation starts with Batch 1. Earlier: | Logged: *"In the foraging experience, when we zoom in on the hero, we zoomed him/her 2x so that their internals can be seen clearly. That went missing all together."* Scope clarified: *"the 2x magnification of our heroes (sperm whales, elephant seals). But our later heroes do not get the same treatment … kids can see deep inside their bodies in more detail. Can we investigate what happened here and create a list of heros, who need that 2x magnification."* |
-| Implemented | Pending | | Commit (`fix(hero-inspect-zoom): implemented`): |
-| Archived | Pending | | |
+| Implemented | Done | 2026-12-03 | Commits: `dd500a3` (batch 1), `855b304` + `838bef2` (batch 1 review, D1), `cde2a7b` (batch 2), `7edb914` (batch 2 review). |
+| Archived | Done | 2026-12-03 | User: *"Verified, archive it"*. Moved `plans/fixes/hero-inspect-zoom/` → `plans/fixed/hero-inspect-zoom/` on branch `20261203-hero-inspect-zoom` (not yet merged into day branch `20261203`). |
 
 - **Track:** `Both`. Track A for pause, hover, latch and fact-popup state that triggers the zoom; Track B for rendering (X-Ray spec, callout pill clearance at 2×, replay interplay).
 - **Governing standards:** [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md).
@@ -125,15 +125,15 @@
 - [x] **Omitted vs. explicit inputs (tri-state):** an episode hero without a declared anchor stays at 1× (no guessed pivot). The X-Ray toggle and pause state the user chose are never overwritten by the zoom.
 - [x] **Idempotency & re-entry:** re-hovering the same hero while zoomed keeps the locked pivot and doesn't restart the ease. Chapter jumps (`1`–`4`), `R`, `E`, replay start and `startNewTrip` reset the zoom to 1× and clear the latch and pivot.
 - [x] **History & focus hygiene:** opening the fact card of an episode hero latches the zoom (as `entityKind === 'diver'` does today); a non-hero card or closing it unlatches. No history entries added.
-- [ ] **Pause ownership:** hover-pause during an episode respects `overlays.hasPauseOwnership()` and the replay's own pause handling.
+- [x] **Pause ownership:** hover-pause during an episode respects `overlays.hasPauseOwnership()` and the replay's own pause handling. *Verified: hover-resume checks `hasPauseOwnership()`; zoom on paused replay frames (gannet, sailfish) leaves the replay beats untouched.*
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **`x-ray-spec.md`:** 5-layer glass look stays crisp at 2× (inverse stroke width, as `computeInspectStrokeWidth`). Add the "every X-Ray hero supports 2× inspect" rule.
-- [ ] **`canvas-callouts-spec.md`:** pills laid out by `layoutXrayOrganPills()` with zoomed anchors, clear of live-HUD rects, with anti-overlap at 2× on `1280×800` and `390×844`.
+- [x] **`x-ray-spec.md`:** 5-layer glass look stays crisp at 2× (inverse stroke width, as `computeInspectStrokeWidth`). Add the "every X-Ray hero supports 2× inspect" rule. *Rule added (§5 item 4). Strokes magnify proportionally instead (deviation 1, D2 accepted).*
+- [x] **`canvas-callouts-spec.md`:** pills laid out by `layoutXrayOrganPills()` with zoomed anchors, clear of live-HUD rects, with anti-overlap at 2× on `1280×800` and `390×844`. *Verified live for all 15 heroes at `1280×800`; phone checks: barreleye (Batch 1), blue whale (Batch 2). The 2× badge is a pill exclusion.*
 - [x] **`high-speed-replay-spec.md`:** replay evaluators and beats untouched; zoom only on a paused frame.
 - [x] **`episode-pacing-and-continuity-spec.md`:** zoom is draw-time only (no sim state change), so there's no C⁰ blip; ambient `state.time` motion continues while zoomed and paused, as with the divers today.
-- [ ] **`episode-platform-and-ux-spec.md`:** the hover halo, fact-card click and spotlights still work on zoomed heroes; spotlight pills dim as for divers.
-- [ ] **`dimensional-rendering-spec.md`:** Tier A shading and rim light scale with the hero; the dark backdrop doesn't flatten the depth gradient outside it.
+- [x] **`episode-platform-and-ux-spec.md`:** the hover halo, fact-card click and spotlights still work on zoomed heroes; spotlight pills dim as for divers. *Verified (Batch 1 M1, Batch 2 M1).*
+- [x] **`dimensional-rendering-spec.md`:** Tier A shading and rim light scale with the hero; the dark backdrop doesn't flatten the depth gradient outside it. *Verified live: the hero is drawn whole under the zoom; the scrim is a radial spot (radius 340) around the hero only.*
 - [x] **`episode-soundscape-spec.md`:** N/A — no audio change.
 - [x] **Factual claims & telemetry:** N/A — no copy changes (the badge text is reused).
 
