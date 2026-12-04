@@ -4,7 +4,8 @@
   Started from plans/FUTURE_EPISODES/preview-base.html (frame, HUD rects, pill layout, X-Ray grammar kept as-is; see its header for sources).
   Episode content: per-chapter ZONES + light mode (dusk / night / dawn tints of the house surface scene, no fake sun at night),
   Tier A squid hero, Tier B lanternfish group + neighbour squid, Tier C hazed squid / tuna / sperm whale, qualitative O₂ trend card (Tier 4),
-  Ch3 tentacle strike looping Beat A (real speed) → B (rewind) → C (slow-mo). Geometry is a storyboard, not production kinematics.
+  Ch3 tentacle strike looping Beat A (real speed) → B (rewind) → C (slow-mo); Ch4 escape from a sperm whale looping (16 s, real speed).
+  Geometry is a storyboard, not production kinematics.
   Keys: 1–4 chapter · D depth zone · X X-Ray · Z exclusion zones · M mobile frame (390×844).
 -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,7 +23,7 @@ const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
 const ZN=['sunlit','twilight','abyssal'],ZONES=['twilight','sunlit','sunlit','sunlit'];
 const LIGHT=['deep','dusk','night','dawn']; // per-chapter light mode for the surface scene
 const S={ch:1,zo:null,xray:false,xa:0,zones:false,mobile:false,t0:0},zone=()=>S.zo||ZONES[S.ch-1];
-const CH=['1 · The Breathless Basement — day, ~300 m','2 · The Rise — dusk','3 · Flash & Strike — night, near the surface','4 · Dawn Dive — back to the deep'];
+const CH=['1 · The Breathless Basement — day, ~300 m','2 · The Rise — dusk','3 · Flash & Strike — night, near the surface','4 · Dawn Dive — The Escape'];
 const O2=[.1,.75,1,.3],DEPTH=['~300 m','300 → 40 m','~20 m','40 → 300 m'];
 let CARD_W=128;const PAD=8,PILL_H=18;
 let W=0,H=0,t=0;
@@ -112,7 +113,7 @@ function lanternfish(x,y,L,dir,t,alpha){ctx.save();ctx.translate(x,y);ctx.scale(
 function tuna(x,y,L,dir,t){ctx.save();ctx.translate(x,y);ctx.scale(dir*L,L);ctx.globalAlpha=.75;const sw=Math.sin(t*7)*.06;
  ctx.fillStyle=lg(-.15,.15,[[0,'#0f172a'],[.5,'#334155'],[.7,'#cbd5e1'],[1,'#94a3b8']]);ctx.beginPath();ctx.moveTo(.5,0);ctx.bezierCurveTo(.3,-.18,-.25,-.15,-.38,0);ctx.bezierCurveTo(-.25,.15,.3,.18,.5,0);ctx.fill();
  ctx.fillStyle='#0f172a';ctx.beginPath();ctx.moveTo(-.36,0);ctx.lineTo(-.55,-.2+sw);ctx.lineTo(-.48,0);ctx.lineTo(-.55,.2+sw);ctx.fill();ctx.restore();ctx.globalAlpha=1;}
-function whale(x,y,L,t){ctx.save();ctx.translate(x,y);ctx.scale(L,L);ctx.globalAlpha=.32;ctx.fillStyle='#334155';const f=Math.sin(t*.9)*.03; // Tier C, hazed
+function whale(x,y,L,t,a=.32){ctx.save();ctx.translate(x,y);ctx.scale(L,L);ctx.globalAlpha=a;ctx.fillStyle=a>.5?lg(-.13,.08,[[0,'#64748b'],[.5,'#334155'],[1,'#1e293b']]):'#334155';const f=Math.sin(t*.9)*.03; // Tier C hazed (a ≤ .32) or Tier B shaded (Ch4 escape)
  ctx.beginPath();ctx.moveTo(-.5,-.05);ctx.bezierCurveTo(-.5,-.13,-.1,-.13,.2,-.08);ctx.bezierCurveTo(.35,-.05,.42,-.01,.44,0);ctx.lineTo(.52,-.06+f);ctx.lineTo(.5,0);ctx.lineTo(.53,.06+f);ctx.lineTo(.44,.02);
  ctx.bezierCurveTo(.2,.07,-.3,.08,-.5,.04);ctx.closePath();ctx.fill();ctx.restore();ctx.globalAlpha=1;}
 // ---------- Ch3 replay clock: Beat A real speed (0–3 s), B rewind (3–4.5 s), C slow-mo (4.5–10 s), D settle (10–11 s) ----------
@@ -190,12 +191,23 @@ function frame(now){t+=(now-last)/1000;last=now;S.xa+=((S.xray?1:0)-S.xa)*.12;o2
   const R=rects(),by=Math.max(136,Math.max(...R.bar.map(r=>r[1]+r[3]))+24);
   badge(st.beat==='A'?'REAL SPEED':st.beat==='B'?'↺ REWIND':st.beat==='C'?'↺ SLOW-MO REPLAY':'BACK TO LIVE',W/2,by,'#a5f3fc');
  }else{ // dawn dive: oxygen fades gradually with depth (a gradient, not a wall); tuna lingers higher; sperm whale (air-breather) passes below
-  const edge=H*.48,hz=ctx.createLinearGradient(0,edge-40,0,edge+90);hz.addColorStop(0,'rgba(100,116,139,0)');hz.addColorStop(1,'rgba(71,85,105,.28)');ctx.fillStyle=hz;ctx.fillRect(0,edge-40,W,H-edge+40);
+  const edge=H*(mob?.3:.48),hz=ctx.createLinearGradient(0,edge-40,0,edge+90);hz.addColorStop(0,'rgba(100,116,139,0)');hz.addColorStop(1,'rgba(71,85,105,.28)');ctx.fillStyle=hz;ctx.fillRect(0,edge-40,W,H-edge+40);
   ctx.fillStyle='rgba(203,213,225,.7)';ctx.font='700 10px Outfit, sans-serif';ctx.textAlign='left';ctx.fillText('LESS OXYGEN ↓',16,edge+6);
-  const tp=(tc*.12)%1,turn=tp>.5;tuna(W*(.2+(turn?1-tp:tp)*.5),edge-34-Math.sin(tp*Math.PI)*12,mob?70:110,turn?-1:1,t);
-  whale(W*(1.1-(tc*.03)%1.5),H*.7,mob?220:360,t);
-  o=squid(W*(mob?.5:.52),H*.62+Math.sin(t*.5)*6,L*.9,1,1.05,t*.6,{tier:'A',xa:S.xa,col:'#8b1a1a'});
-  ctx.fillStyle='rgba(226,232,240,.5)';ctx.font='600 11px Outfit, sans-serif';ctx.fillText(Math.sin(t*3)>.6?'click':'',W*.2,H*.78);
+  // escape loop (16 s): 0–5 sink, whale nears · 5–7 water push felt · 7–8 ink · 8–9 jet + sharp turn · 9–11 whale's mouth closes on ink · 11–16 squid fades into the dark
+  const e=tc%16,tp=(tc*.12)%1,turn=tp>.5;tuna(W*(.2+(turn?1-tp:tp)*.5),edge-34-Math.sin(tp*Math.PI)*12,mob?70:110,turn?-1:1,t);
+  const sqx0=W*(mob?.55:.48),sqy0=H*(mob?.46:.64),jet=Math.min(1,Math.max(0,(e-8)/1)),away=Math.max(0,e-9)/7;
+  const sx=sqx0-jet*W*.16-away*W*.08,sy=sqy0+jet*H*(mob?.04:.08)+away*H*(mob?.02:.04),pitch=1.05+jet*1.2;
+  const wx=W*(1.25-Math.min(e,11)*.07-Math.max(0,e-11)*.05),wy=H*(mob?.48:.66),wl=mob?260:420;
+  for(let i=0;i<14;i++){const a=i*2.1+t,r=wl*(.1+.06*(i%4));ctx.fillStyle=`rgba(125,211,252,${(.25+.35*Math.sin(t*5+i))*Math.min(1,e/3)})`;ctx.beginPath();ctx.arc(wx-wl*.42+Math.cos(a)*r*.4,wy+Math.sin(a)*r*.25,1.6,0,7);ctx.fill();} // plankton glow stirred by the whale
+  whale(wx,wy,wl,t,.72);ctx.globalAlpha=1;ctx.fillStyle='#0b0f19';ctx.beginPath();ctx.arc(wx-wl*.36,wy-wl*.02,wl*.008,0,7);ctx.fill(); // eye
+  const gape=e>9&&e<11?Math.sin((e-9)/2*Math.PI):0;ctx.strokeStyle=`rgba(148,163,184,${.5*gape})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(wx-wl*.5,wy+wl*.02);ctx.lineTo(wx-wl*.3,wy+wl*(.02+.05*gape));ctx.stroke(); // jaw
+  if(e>6.3&&e<7.6)for(let k=0;k<3;k++){const rr=((e-6.3)*60+k*26)%90;/* last-second, near-field only (C20); never drawn from the clicks (C21) */ctx.strokeStyle=`rgba(186,230,253,${.5*(1-rr/90)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sqx0+30,sqy0,rr+10,-1.2,1.2);ctx.stroke();} // water push reaching the squid
+  if(e>7){const ia=Math.max(0,1-(e-7)/7);ctx.fillStyle=`rgba(10,10,18,${.75*ia})`;for(let k=0;k<6;k++){ctx.beginPath();ctx.arc(sqx0-10+Math.sin(k*1.7)*18,sqy0-8+Math.cos(k*2.3)*14,14+(e-7)*6,0,7);ctx.fill();}} // ink cloud (useless against sonar)
+  if(e>8&&e<9.2){ctx.strokeStyle='rgba(248,113,113,.45)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sqx0,sqy0);ctx.lineTo(sx,sy);ctx.stroke();} // jet streak
+  o=squid(sx,sy+Math.sin(t*.5)*4,L*.9,1,pitch,e>8?t*2:t*.6,{tier:'A',xa:S.xa,col:e>11?'#5f1414':'#8b1a1a'});
+  ctx.fillStyle='rgba(226,232,240,.55)';ctx.font='600 11px Outfit, sans-serif';ctx.textAlign='left';if(Math.sin(t*6)>.3&&e<11)ctx.fillText('click',wx-wl*.55,wy-wl*.08);
+  const R=rects(),by=Math.max(136,Math.max(...R.bar.map(r=>r[1]+r[3]))+24);
+  if(e>6.3&&e<7.5)badge('Water push!',W/2,by,'#bae6fd');else if(e>=7.5&&e<9)badge('Ink + jet!',W/2,by,'#fca5a5');else if(e>=9.5&&e<12)badge('Missed!',W/2,by,'#86efac');
  }
  pills([{o:o.heart,dx:-30,dy:70,c:'#ff5c7c',text:'3 hearts • copper blood'},{o:o.beak,dx:-70,dy:-40,c:'#e2f4ff',text:'Beak • hard tip, soft base'},
   {o:o.nerve,dx:40,dy:70,c:'#facc15',text:'Giant nerve • jet trigger'},{o:o.photo,dx:50,dy:-60,c:'#fda4af',text:'Light organs • glow skin'}],S.xa);

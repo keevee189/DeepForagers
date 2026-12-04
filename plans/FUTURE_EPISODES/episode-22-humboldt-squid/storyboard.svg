@@ -125,12 +125,17 @@
     <linearGradient id="o2fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64748b" stop-opacity="0"/><stop offset="1" stop-color="#475569" stop-opacity=".35"/></linearGradient>
     <rect x="940" y="110" width="300" height="110" fill="url(#o2fade)"/>
     <text x="1232" y="133" fill="#cbd5e1" font-size="8" text-anchor="end" opacity=".8">LESS OXYGEN ↓</text>
-    <!-- sperm whale silhouette, hazed (Tier C) -->
-    <path d="M960,190 C990,170 1060,168 1110,178 C1140,184 1160,192 1172,196 L1190,186 L1186,200 L1192,212 L1170,204 C1120,212 1020,214 960,200 Z" fill="#334155" opacity=".45"/>
-    <!-- hero sinking, dimmed -->
-    <use href="#sq" x="1050" y="135" width="110" height="30" color="#7f1d1d" transform="rotate(62 1105 150)"/>
-    <text x="960" y="182" fill="#94a3b8" font-size="8" opacity=".8">click · click</text>
+    <!-- sperm whale (Tier B, part of the action), plankton sparkle at its head, jaw closing on ink -->
+    <g fill="#7dd3fc" opacity=".6"><circle cx="978" cy="176" r="1.2"/><circle cx="990" cy="168" r="1"/><circle cx="972" cy="188" r="1.1"/><circle cx="996" cy="190" r="1"/></g>
+    <path d="M985,180 C1010,164 1070,162 1120,172 C1150,178 1170,186 1182,190 L1200,180 L1196,194 L1202,206 L1180,198 C1130,206 1030,208 985,194 Z" fill="#475569" opacity=".85"/>
+    <path d="M985,194 L1030,198" stroke="#94a3b8" stroke-width="1.5"/><circle cx="1008" cy="178" r="1.6" fill="#0b0f19"/>
+    <g fill="#0a0a12" opacity=".8"><circle cx="1012" cy="160" r="11"/><circle cx="1024" cy="152" r="9"/><circle cx="1004" cy="150" r="8"/></g>
+    <!-- hero jetting away down-left after the miss -->
+    <path d="M1040,150 L1080,128" stroke="#f87171" stroke-width="3" opacity=".45"/>
+    <use href="#sq" x="1050" y="122" width="100" height="28" color="#8b1a1a" transform="rotate(-150 1100 136)"/>
+    <rect x="1040" y="70" width="58" height="16" rx="8" fill="rgba(4,12,28,.84)" stroke="#86efac"/>
+    <text x="1069" y="82" fill="#86efac" font-size="9" font-weight="700" text-anchor="middle">Missed!</text>
   </g>
-  <text x="944" y="22" fill="#e2e8f0" font-size="13" font-weight="700">4 · Dawn Dive</text>
-  <text x="944" y="238" fill="#94a3b8" font-size="10">Tuna linger higher · sperm whale (air!) still comes</text>
+  <text x="944" y="22" fill="#e2e8f0" font-size="13" font-weight="700">4 · Dawn Dive — The Escape</text>
+  <text x="944" y="238" fill="#94a3b8" font-size="10">Whale closes in · water push · ink · jet · missed!</text>
 </svg>
