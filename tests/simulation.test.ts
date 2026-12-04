@@ -4673,14 +4673,19 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     const mobFrac = (THRESHER_SHARK_TL_M * mob.pxPerM) / 390;
     assert.ok(mobFrac <= 0.55 && mobFrac >= 0.35, `mobile shark fraction ${mobFrac.toFixed(2)}`);
 
-    // The resting tail tip and the ball stay on screen at both sizes during Ch 1
-    for (const [w, h] of [[1280, 800], [390, 844]] as const) {
+    // Shark, tail tip (with the renderer's ±0.12 rad ambient sway) and ball stay on screen for the whole 90 s
+    for (const [w, h] of [[1280, 800], [390, 844], [768, 1024], [1920, 1080]] as const) {
       const ep = createThresherWhipState(w * 0.56, 22, w, h);
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 900; i++) {
         stepThresherWhipEpisode(ep, 0.1);
-        const lay = computeThresherScreenLayout(ep);
-        assert.ok(lay.tipX >= 0 && lay.tipX <= w, `tail tip on screen at ${w}px, t=${ep.elapsed.toFixed(1)}`);
-        assert.ok(lay.ballX + lay.ballRadiusPx <= w + 1, `ball on screen at ${w}px`);
+        for (const sway of [-0.12, 0, 0.12]) {
+          const lay = computeThresherScreenLayout(ep, sway);
+          const at = `${w}×${h}, t=${ep.elapsed.toFixed(1)} s, sway=${sway}`;
+          assert.ok(lay.tipX >= 0 && lay.tipX <= w, `tail tip x=${lay.tipX.toFixed(0)} off screen at ${at}`);
+          assert.ok(lay.tipY >= 0 && lay.tipY <= h, `tail tip y=${lay.tipY.toFixed(0)} off screen at ${at}`);
+          assert.ok(lay.sharkX >= 0 && lay.sharkX <= w && lay.sharkY >= 0 && lay.sharkY <= h, `shark off screen at ${at}`);
+          assert.ok(lay.ballX - lay.ballRadiusPx >= -1 && lay.ballX + lay.ballRadiusPx <= w + 1, `ball off screen at ${at}`);
+        }
       }
     }
 

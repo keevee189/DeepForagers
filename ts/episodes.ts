@@ -3852,9 +3852,12 @@ const THRESHER_BALL_XM = 1.3;
 const THRESHER_BALL_YM = 0.2;
 const THRESHER_STRIKE_XM = 0.0;
 const THRESHER_STRIKE_YM = 0.45;
-/** Horizontal stage extent the lens must fit: resting tail tip (−4.4 m) → far edge of the Ch 1 ball (+2.4 m). */
+/**
+ * Horizontal stage extent the lens must fit, measured over the whole episode: the Ch 1 tail tip
+ * (≈ −4.3 m) → the Ch 4 tail tip when the shark turns back to face left (≈ +2.9 m).
+ */
 const THRESHER_STAGE_MIN_XM = -4.4;
-const THRESHER_STAGE_MAX_XM = 2.4;
+const THRESHER_STAGE_MAX_XM = 2.95;
 const THRESHER_TAIL_SEG_LEN = 17.5;
 const THRESHER_TAIL_SEGS = 9;
 const THRESHER_CAUDAL_BASE_LOCAL_X = -66;
