@@ -11,8 +11,8 @@
 | Gate | Status | Signed off by / date | User's words | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | Approved | User / 2026-12-04 | "Concept approved" | Saved `storyboard.svg` |
-| 1b — Storyboard Preview | Approved | User / 2026-12-04 | "Storyboard approved" | Saved `preview.html` |
-| 1c — Production Spec (Phase 1 complete) | Exploring | | | Commit: |
+| 1b — Storyboard Preview | Approved | User / 2026-12-04 | "Storyboard approved" | Commit: `c8db70d` (`preview.html`) |
+| 1c — Production Spec (Phase 1 complete) | Approved | User / 2026-12-04 | "spec approved!" | Phase 1 locked |
 | Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
@@ -66,7 +66,7 @@ Closest existing features (1–3): **Cinema Mode (`H`)**, **Expedition Atlas Lan
 
 | # | Claim | Where used | Source (author, year, venue / URL) | Confidence (H/M/L) | Adversarial verdict (Holds / Weakened / Refuted) | Decision (Use / Hedge / Cut) | Approved wording |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C1 | DeepForagers includes 20 Rare Ocean Episodes, and Screensaver Mode shuffles 10 of them per loop | Tooltip, `DESIGN.md`, corner pill | Codebase ground truth: `EPISODE_CATALOG` in `ts/data.ts` (20 `RareEpisodeId` entries) | H | Holds (verified in repo) | Use | `10-episode Ocean Reel` |
+| C1 | DeepForagers includes 19 shipped Rare Ocean Episodes, and Screensaver Mode shuffles 10 of them per loop | Tooltip, `DESIGN.md`, corner pill | Codebase ground truth: `EPISODE_CATALOG` in `ts/episodes.ts` (19 `RareEpisodeId` entries) | H | Holds (verified in repo) | Use | `10-episode Ocean Reel` |
 | C2 | Every species visual, X-Ray organ, and ambient habitat soundscape matches its shipped episode's verified science | All 10 clips | Inherited 1:1 from each shipped episode's `DESIGN.md` Science Claims Table & `ts/soundscape.ts` | H | Holds (pure `createEpisodeTripState` + `EPISODE_SOUNDSCAPE`) | Use | *(No extra telemetry/callouts added by Screensaver Mode)* |
 
 - **Adversarial check record:** Verified on 2026-12-04 against `ts/data.ts`, `ts/app.ts`, and `ts/soundscape.ts`. Note: `All 25` on the landing toggle counts `20` Rare Ocean Episodes + `5` Hero Divers; Screensaver Mode draws from the `20` Rare Ocean Episodes, so copy must not say "all 25 episodes".
@@ -99,13 +99,75 @@ Closest existing features (1–3): **Cinema Mode (`H`)**, **Expedition Atlas Lan
 ---
 
 # Part C — Production Spec (Stage 1c, the Stage 2 contract)
-_Pending (1c)_
+
+## 8. Architecture & Curated Highlight Registry (`SCREENSAVER_CLIPS`)
+
+### 8.1 Core Types & Pure Helpers (`ts/screensaver.ts`)
+- **`ScreensaverClipSpec`:**
+  ```ts
+  export interface ScreensaverClipSpec {
+    readonly episodeId: RareEpisodeId;
+    readonly startSec: number;      // elapsed seconds to fast-step to
+    readonly durationSec: number;   // 7–9 s highlight window
+    readonly xray: boolean;         // true for curated anatomy-star clips
+    readonly label: string;         // short highlight tag for corner pill / debug
+  }
+  ```
+- **`SCREENSAVER_CLIPS: Record<RareEpisodeId, ScreensaverClipSpec>`** — typed against `RareEpisodeId` (`ts/types.ts`) so TypeScript enforces 100% coverage whenever a new episode is added.
+- **`buildScreensaverPlaylist(rng, count = 10): ScreensaverClipSpec[]`** — Fisher–Yates shuffles all `Object.values(SCREENSAVER_CLIPS)` and slices `count` (`10`) entries per loop; reshuffles at the end of each 10-clip cycle without repeating the last clip first.
+- **`seekEpisodeToSec(state, episodeId, targetSec, env, runtime)`** (in `ts/simEngine.ts`, generalizing `seekEpisodeToChapter` at `L5407`): creates a fresh `createEpisodeTripState(episodeId, ...)` with `xrayMode: clip.xray`, resets `SimRuntime`, fast-steps `stepSimulation(state, 0.25, env, runtime)` up to `targetSec`, clears `state.popups` and `state.activeSpotlight`, and snaps `state.cameraDepth`.
+
+### 8.2 Curated 19-Episode Highlight Table
+| # | `RareEpisodeId` | `startSec` | `durationSec` | `xray` | Signature moment |
+| :-: | :--- | :-: | :-: | :-: | :--- |
+| 1 | `brinicle` | `22` | `8` | `false` | Sinking brine icicle freezing sea stars |
+| 2 | `hydrothermal` | `21` | `8` | `false` | 380 °C black smoker plume & vent shrimp |
+| 3 | `whalefall` | `26` | `8` | `false` | Deep-sea scavengers on abyssal whale fall |
+| 4 | `dvm` | `24` | `8` | `false` | Twilight-zone vertical migration swarm |
+| 5 | `bubble_net` | `52` | `8` | `false` | Humpback spiral bubble-net lunge |
+| 6 | `orca_wave_wash` | `53` | `8` | `false` | Pod synchronized wave-wash off ice floe |
+| 7 | `brine_pool` | `26` | `8` | `false` | Underwater brine-lake shoreline & eel |
+| 8 | `barreleye_thief` | `28` | `8` | **`true`** | Rotating green tubular eyes in glass dome |
+| 9 | `thresher_whip` | `42` | `9` | `false` | Overhead tail-whip & cavitation stun |
+| 10 | `blue_whale_gulp` | `51` | `8` | `false` | Ventral-pleat lunge gulp through krill |
+| 11 | `iguana_cold_dive` | `27` | `8` | `false` | Underwater kelp grazing in cold surge |
+| 12 | `swordfish_bullet_time` | `58` | `9` | **`true`** | Heated-eye brain/orbit X-Ray hunt |
+| 13 | `gannet_plunge_dive` | `56` | `8` | `false` | High-speed plunge dive into sardine ball |
+| 14 | `cuttlefish_hypnosis` | `34` | `8` | `false` | Travelling chromatophore hypnosis bands |
+| 15 | `mantis_shrimp_strike` | `63` | `9` | **`true`** | Saddle-spring latch & cavitation punch |
+| 16 | `manta_ricochet` | `33` | `8` | `false` | Cyclone filter-feeding spiral |
+| 17 | `electric_ray_battery` | `34` | `8` | **`true`** | 200 V electroplax column discharge |
+| 18 | `hammerhead_breath_hold` | `61` | `8` | **`true`** | Cold-water gill vasoconstriction X-Ray |
+| 19 | `sailfish_invisible_sword` | `60` | `9` | `false` | High-speed bill slash through baitball |
+
+## 9. UI, Hotkeys & HUD Clearance Plan
+- **Landing Toolbar (`index.html` `.atlas-toolbar`):** Add `<button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start 10-episode Ocean Reel (V)">✦ Screensaver</button>` immediately left of `.atlas-view-toggle` (`Atlas | All 25`), spaced by `10px`.
+- **Shortcuts Popover (`#shortcuts-popover`):** Add `V` — `Start Ocean Reel screensaver` and document `Esc` — `Exit screensaver to World View`.
+- **Active Screensaver HUD:**
+  - Hide dive chrome (`#hud-top`, `#story-card`, `#btn-gemini-fab`, `.hud-left`, `.hud-right`, `#mobile-telemetry-bar`) via a `.screensaver-active` body/shell class.
+  - Show `#screensaver-pill` in bottom-left (`left: 16px; bottom: 16px`, `Outfit` + `Nunito`):
+    - Line 1: `Now playing: <EPISODE_CATALOG[id].shortTitle>` + `(Clip i/10)`
+    - Line 2: `[Open Episode]` button + `Esc to exit` hint.
+  - **Live-HUD Exclusion (`ts/render/hudLayout.ts`):** When Screensaver Mode is active, `DeepForagersApp` measures `#screensaver-pill.getBoundingClientRect()` and passes it as a `HudRect` in `hudLayout.obstacles` (with `topInset = 12`, `bottomInset = 12`) so `layoutXrayOrganPills()` pushes all X-Ray organ pills `≥ 8 px` clear of the corner pill.
+
+## 10. Transitions, Audio & State Hygiene
+- **Crossfade (`0.6 s`):** At `clipElapsed >= clip.durationSec - 0.6`, fade a full-screen `#040c18` overlay `0 → 1` over `0.3 s`, swap/seek to the next clip while opaque, then fade `1 → 0` over `0.3 s`.
+- **Audio:**
+  - `narrator.stop()` on entry; suppress all `narrator.speak(...)` calls while `screensaverActive === true`.
+  - Keep `EPISODE_SOUNDSCAPE` bed + `stepEpisodeIncidentalSounds` running at gentle ambient gain (respecting the user's global `M` mute state), ducking smoothly during the `0.6 s` crossfade.
+- **Zero State Contamination:**
+  - Do **not** call `pushState` / `replaceState` for clip swaps.
+  - Do **not** mark episodes completed in `localStorage`, fire completion chimes/modals, or append to the Gemini Dive Story Log.
+  - **Exit paths:**
+    - `Esc` (or clicking exit): clears `screensaverActive`, stops soundscape/crossfade, clears `heroInspect`, returns to `#welcome-overlay`, and calls `this.atlas.zoomToWorld()` so the user lands cleanly in **Atlas World View**.
+    - `[Open Episode]`: clears `screensaverActive`, launches the currently playing `episodeId` cleanly from Chapter 1 (`_startEpisodeTrip(episodeId)` with normal HUD/narration/history).
+- **On-Paper Narration Timing:** `N/A — Screensaver Mode mutes all narration and adds zero WAV clips.`
 
 ## 11. Standards Compliance
-*(Populated in 1c; checklist mirrors `rules/standards/*.md`.)*
+*(Checked against `rules/standards/*.md`; boxes are ticked in Stage 2 once verified.)*
 
 ### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
-_Pending (1c)_
+How the design meets it: Uses each episode's existing 5-layer Radiographic X-Ray renderer (`xrayMode: true` on the 5 curated anatomy-star clips) with `#screensaver-pill` passed as a `HudRect` obstacle to `layoutXrayOrganPills()`.
 - [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
 - [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
 - [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
@@ -113,67 +175,48 @@ _Pending (1c)_
 - [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
 - [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
 - [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
-- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+- [ ] 2× Inspect Zoom: `clearHeroInspect()` runs on clip switch and exit so zoom state never leaks between clips or back to the Atlas.
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
-_Pending (1c)_
+How the design meets it: `#screensaver-pill` is a measured DOM obstacle (`HudRect`) fed into `layoutXrayOrganPills()` via `exclusions` / `obstacles`; no ad-hoc canvas banners are added.
 - [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
 - [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
 - [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
 - [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
-- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
-- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of `#screensaver-pill`, `≥ 22 px` anti-overlap, never drawn under HUD; pills always upright.
+- [ ] Tier 4 rect helper: existing episode side cards continue using `…Rect(w, h)` passed as `exclusions` (no `rightMargin` strip).
+- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844` in Screensaver Mode.
 - [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
-_Pending (1c)_
-- [ ] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
-- [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
-- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
-- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
-- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+How the design meets it: Adds no narration WAVs; `seekEpisodeToSec` steps `0.25 s` ticks cleanly so `state.time` ambient motion and $C^0$ continuity remain intact during each 7–9 s clip.
+- [ ] Headroom: `N/A — Screensaver Mode mutes narration and adds no WAV clips`; existing `tests/narration.test.ts` remains green.
+- [ ] Story clock: `EPISODE_STORY_CLOCKS` unchanged; `seekEpisodeToSec` uses `elapsed` seconds directly.
+- [ ] Fluid with and without voice: completes clips cleanly with narration muted (`narratorBusy` ignored in screensaver).
+- [ ] Living motion driven by `state.time`, never frozen during clips.
+- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps within any clip (`tests/simulation.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
-_Pending (1c)_
-- [ ] Single pure evaluator: Beats A and C share one `evaluate<Action>(strikeU)`, `strikeU ∈ [0, 1]`.
-- [ ] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold.
-- [ ] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill.
-- [ ] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry.
-- [ ] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom.
+Applies? `N/A — Screensaver Mode introduces no new ballistic skill or replay; clips 9, 12, 15, and 19 play the existing shipped replay/strike sequences.`
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
-_Pending (1c)_
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
-- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
-- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity.
-- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log.
-- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target.
-- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
-- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`.
-- [ ] 12 spotlights (3 per chapter) with finite, visible world positions.
-- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
+How the design meets it: Adds the `✦ Screensaver` toolbar button, `V` hotkey, `Esc → World View` exit, `[Open Episode]` handoff, and `?` shortcuts entry with zero completion/history side-effects.
+- [ ] Toolbar button `✦ Screensaver` left of `Atlas | All 25` and `V` hotkey launch the 10-clip reel.
+- [ ] `Esc` exits screensaver cleanly to Atlas World View (`atlas.zoomToWorld()`).
+- [ ] `[Open Episode]` launches the active clip's episode from Chapter 1 with full HUD and narration.
+- [ ] Zero state contamination (`localStorage` completions, `pushState` history, Gemini Dive Story Log untouched).
+- [ ] Keyboard parity documented in `#shortcuts-popover` (`V` and `Esc`).
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
-_Pending (1c)_
-- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
-- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
-- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
-- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
-- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
-- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
-- [ ] One consistent light source for all highlights and shafts.
-- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
-- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+How the design meets it: Renders the exact Tier A/B/C scene of each shipped episode without altering its lighting, depth gradient, or cached crowd sprites.
+- [ ] All 19 clips render their shipped Tier A/B/C ocean stage cleanly at `1280×800` and `390×844`.
+- [ ] `0.6 s` `#040c18` crossfade overlay cleanly separates mismatched depth zones (e.g. sunlit → abyssal).
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
-_Pending (1c)_
-- [ ] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
-- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
-- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
-- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
-- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
-- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
+How the design meets it: Reuses each episode's `EPISODE_SOUNDSCAPE` bed and `stepEpisodeIncidentalSounds` at ambient volume, ducked during the `0.6 s` crossfade, and stopped cleanly on `Esc`.
+- [ ] Existing `EPISODE_SOUNDSCAPE` registry and `tests/soundscape.test.ts` remain green.
+- [ ] Narration muted; ambient bed + incidental SFX respect global `M` mute toggle and duck during crossfade.
+- [ ] Soundscape stops cleanly on `Esc` back to Atlas World View.
 
 ---
 
