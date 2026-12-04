@@ -22,6 +22,15 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 
 ---
 
+### In Flight
+
+#### Episode 22: Humboldt Squid (*Dosidicus gigas*) — "The Red Devil's Double Life" *(Gulf of California, off Santa Rosalía • `0–~400 m` • Episode)* · `[Exploring]`
+- **WOW & Animation Rationale**: A two-world daily loop — a breathless low-oxygen basement by day, a dusk rise beside the lanternfish, red-white flashing and a tentacle-strike replay at night, and a dawn dive where tuna linger above while an air-breathing sperm whale still follows.
+- **Design Package**: [DESIGN.md](episode-22-humboldt-squid/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-22-humboldt-squid/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-22-humboldt-squid/preview.html)
+- **Status note (2026-12-04):** Stage 1a–1c drafted under the user's delegation; every gate is pending the user's review.
+
+---
+
 ### Tier 1 — Showstoppers (Peak Animated Spectacle & WOW Factor)
 
 #### 1. Bottlenose Dolphin — "Mud-Ring Feeding" *(Warm Arid Coasts / Florida Bay & Shallow Carbonate Banks • Episode)* · `[Backlog]`
