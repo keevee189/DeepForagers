@@ -43,6 +43,7 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-04 | 1a (adversarial, escape) | Warning = last-second near-field water push; glow visual only; "one huge jet" not "fastest"; escape hedged ("scientists think some squid escape like this") | Long build-up of sensing; "out-sensing" by hearing; numbers for warning range or jet speed | Second reviewer: C20, C21, C24, C25 weakened, none refuted |
 | 2026-12-04 | 1c (rework) | Ch4 grows to 39 s; story clock `[0,32,58,94,133]`; Tier 3 badges `Water push!` / `Ink + jet!` / `Missed!`; the sperm whale moves from Tier C to **Tier B** (it is now part of the action) | Keep 32 s Ch4 | New narration is 46 words (est. 35.4 s); keeps ≥ 3 s headroom |
 | 2026-12-04 | Sign-off (user) | 1a, 1b and 1c approved together ("Spec approved"), replacing the earlier "auto-advanced" status | Separate sign-off per gate | The user was asked to approve the 1a–1c drafts as one set and answered "Spec approved" |
+| 2026-12-04 | Post-archive fix (user) | **Reopens the 1c pin decision:** the Santa Rosalía pin joins the Atlas **Pacific Coast of North America** cluster (id `california_current`) instead of staying standalone. Coordinates are unchanged. See [`plans/fixes/atlas-pacific-coast-cluster/DESIGN.md`](../../fixed/atlas-pacific-coast-cluster/DESIGN.md) | Standalone pin; collision-avoidance nudging | Measured: the pin sat under the California orb (42 px apart at desktop, 26 px at mid width; needs ≥ 54 px). User approved the fix ("Fix spec approved") |
 
 ---
 

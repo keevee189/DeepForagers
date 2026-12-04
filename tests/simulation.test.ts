@@ -115,6 +115,7 @@ import {
   computeAtlasPreviewCardPosition,
   projectEqualEarth,
   projectEqualEarthToScreen,
+  regionalZoomForWidth,
   type AtlasPinInput,
 } from '../ts/atlasMap.js';
 import {
@@ -5535,10 +5536,10 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      12,
-      'World view should have 12 standalone markers (narwhal, leatherback, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead, Santa Rosalía Humboldt Squid, Puget Sound Giant Pacific Octopus)'
+      10,
+      'World view should have 10 standalone markers (narwhal, leatherback, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
     );
-    assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the California Current + the Gulf & Florida');
+    assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the Pacific Coast of North America + the Gulf & Florida');
 
     const pen = world.clusters.find((c) => c.id === 'peninsula_scotia');
     const ross = world.clusters.find((c) => c.id === 'ross_sea');
@@ -5552,7 +5553,12 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     ]);
     assert.equal(pen.memberIds.length, 7);
     assert.equal(ross.memberIds.length, 3);
-    assert.deepEqual([...cal.memberIds].sort(), ['episode:barreleye_thief', 'episode:blue_whale_gulp']);
+    assert.deepEqual([...cal.memberIds].sort(), [
+      'episode:barreleye_thief',
+      'episode:blue_whale_gulp',
+      'episode:humboldt_squid_double_life',
+      'episode:octopus_long_watch',
+    ]);
 
     const accounted = new Set<string>([
       ...world.pins.map((p) => p.id),
@@ -5569,6 +5575,110 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(classifyAtlasCluster(DIVER_SPECS.narwhal.location.lat, DIVER_SPECS.narwhal.location.lon), null);
     assert.equal(classifyAtlasCluster(DIVER_SPECS.weddell.location.lat, DIVER_SPECS.weddell.location.lon), 'ross_sea');
     assert.equal(classifyAtlasCluster(DIVER_SPECS.whale.location.lat, DIVER_SPECS.whale.location.lon), 'peninsula_scotia');
+  });
+
+  it('groups the whole Pacific coast of North America into one cluster, without Hawaii or the Galápagos', () => {
+    const at = (id: keyof typeof EPISODE_CATALOG) => classifyAtlasCluster(EPISODE_CATALOG[id].location.lat, EPISODE_CATALOG[id].location.lon);
+    assert.equal(at('octopus_long_watch'), 'california_current', 'Puget Sound (Salish Sea)');
+    assert.equal(at('barreleye_thief'), 'california_current', 'Monterey Canyon');
+    assert.equal(at('blue_whale_gulp'), 'california_current', 'Santa Barbara Channel');
+    assert.equal(at('humboldt_squid_double_life'), 'california_current', 'Gulf of California');
+    assert.equal(at('hammerhead_breath_hold'), null, 'Hawaii stays standalone');
+    assert.equal(at('iguana_cold_dive'), null, 'Galápagos stays standalone');
+    assert.equal(at('brine_pool'), 'gulf_florida', 'Gulf of Mexico unchanged');
+    assert.equal(classifyAtlasCluster(DIVER_SPECS.leatherback.location.lat, DIVER_SPECS.leatherback.location.lon), null);
+    // Labels never call Puget Sound or the Gulf of California "California Current"; the id stays for deep links.
+    const def = ATLAS_CLUSTERS.california_current;
+    assert.equal(def.title, 'Pacific Coast of North America');
+    assert.equal(def.shortLabel, 'Pacific Coast');
+    assert.doesNotMatch(`${def.title} ${def.shortLabel} ${def.subtitle}`, /California Current/);
+  });
+
+  it('never hides a standalone pin or cluster orb under another marker at desktop and mid widths (world view)', () => {
+    const allPins = buildAllAtlasPins();
+    const PIN_R = 22; // 44 px pin disc (styles.css .atlas-pin-disc)
+    const ORB_R = 32; // 64 px cluster orb (styles.css .atlas-cluster-orb)
+    for (const [width, height] of [[1180, 560], [646, 415]] as const) {
+      const world = computeAtlasClusterLayout(allPins, { width, height, centerLat: 0, centerLon: 0, zoom: 1 }, null);
+      for (const pin of world.pins) {
+        for (const orb of world.clusters) {
+          const d = Math.hypot(pin.x - orb.x, pin.y - orb.y);
+          assert.ok(d >= PIN_R + ORB_R, `${width}x${height}: ${pin.id} is ${d.toFixed(0)} px from the ${orb.id} orb (needs ${PIN_R + ORB_R})`);
+        }
+      }
+      for (let i = 0; i < world.clusters.length; i++) {
+        for (let j = i + 1; j < world.clusters.length; j++) {
+          const a = world.clusters[i]!;
+          const b = world.clusters[j]!;
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          assert.ok(d >= 2 * ORB_R, `${width}x${height}: ${a.id} and ${b.id} orbs are ${d.toFixed(0)} px apart`);
+        }
+      }
+      // Pin-to-pin clearance at desktop only: Cuttlefish / Mantis Shrimp (42 px at 646 wide) is a known phone/mid-width follow-up.
+      if (width === 1180) {
+        for (let i = 0; i < world.pins.length; i++) {
+          for (let j = i + 1; j < world.pins.length; j++) {
+            const a = world.pins[i]!;
+            const b = world.pins[j]!;
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            assert.ok(d >= 2 * PIN_R, `${width}x${height}: ${a.id} and ${b.id} pins are ${d.toFixed(0)} px apart`);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps all 4 Pacific Coast pins on the map, in true north-to-south order, at every map width', () => {
+    const def = ATLAS_CLUSTERS.california_current;
+    const allPins = buildAllAtlasPins();
+    const north = ['episode:octopus_long_watch', 'episode:barreleye_thief', 'episode:humboldt_squid_double_life'];
+    for (const [width, height] of [[1180, 560], [646, 415], [560, 360], [480, 330], [345, 300], [330, 290]] as const) {
+      const zoom = regionalZoomForWidth(def, width);
+      const layout = computeAtlasClusterLayout(allPins, { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom }, 'california_current', 54);
+      assert.equal(layout.pins.length, 4);
+      for (const p of layout.pins) {
+        assert.ok(p.x > 30 && p.x < width - 30 && p.y > 30 && p.y < height - 30, `${p.id} inside the ${width}x${height} regional view (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
+      }
+      // Placed (spiderfied) pins keep the coast's real order: Puget Sound above Monterey above the Gulf of California
+      const y = (id: string) => layout.pins.find((p) => p.id === id)!.y;
+      assert.ok(y(north[0]!) < y(north[1]!) && y(north[1]!) < y(north[2]!), `${width}x${height}: octopus, barreleye, Humboldt stay north → south`);
+      // Puget Sound and the Gulf of California are never pulled off their real spot (only the Monterey pair fans out)
+      for (const id of ['episode:octopus_long_watch', 'episode:humboldt_squid_double_life']) {
+        const p = layout.pins.find((q) => q.id === id)!;
+        assert.ok(Math.hypot(p.x - p.anchorX, p.y - p.anchorY) <= 30, `${width}x${height}: ${id} moved ${Math.hypot(p.x - p.anchorX, p.y - p.anchorY).toFixed(0)} px`);
+      }
+    }
+    assert.equal(regionalZoomForWidth(def, 1180), def.targetZoom);
+    assert.equal(regionalZoomForWidth(def, 200), def.targetZoom * 2, 'capped at 2×');
+    assert.equal(regionalZoomForWidth(ATLAS_CLUSTERS.ross_sea, 345), ATLAS_CLUSTERS.ross_sea.targetZoom, 'other clusters unchanged');
+  });
+
+  it('shows the Pacific Coast ocean and country labels on the map and clear of every pin at every map width', () => {
+    // A placed pin is a 44 px disc + label pill centred on its point (styles.css .atlas-pin): about 110 × 66 px
+    const atlasLabelHitsPin = (text: string, x: number, y: number, fontPx: number, pins: readonly { x: number; y: number }[]): boolean => {
+      const halfW = (text.length * fontPx * 0.62) / 2 + 4;
+      const halfH = fontPx / 2 + 3;
+      return pins.some((p) => Math.abs(p.x - x) < halfW + 55 && Math.abs(p.y - y) < halfH + 33);
+    };
+    const def = ATLAS_CLUSTERS.california_current;
+    const allPins = buildAllAtlasPins();
+    const labels = [
+      { text: 'PACIFIC OCEAN', lat: 33.0, lon: -128.5 },
+      { text: 'UNITED STATES', lat: 40.5, lon: -111.5 },
+      { text: 'MEXICO', lat: 25.5, lon: -100.5 },
+    ];
+    for (const [width, height] of [[1180, 560], [1162, 480], [646, 415], [345, 300], [330, 290]] as const) {
+      const view = { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: regionalZoomForWidth(def, width) };
+      const layout = computeAtlasClusterLayout(allPins, view, 'california_current', 54);
+      const fontPx = Math.max(10, Math.min(12, width * 0.011));
+      for (const l of labels) {
+        const pt = projectEqualEarthToScreen(l.lat, l.lon, view);
+        assert.equal(atlasLabelHitsPin(l.text, pt.x, pt.y, fontPx, layout.pins), false, `${width}x${height}: ${l.text} clear of pins`);
+        assert.ok(pt.x > 40 && pt.x < width - 40 && pt.y > 24 && pt.y < height - 24, `${width}x${height}: ${l.text} on the map`);
+      }
+    }
+    // The helper itself flags a label sitting on a pin
+    assert.equal(atlasLabelHitsPin('CALIFORNIA', 100, 100, 12, [{ x: 110, y: 120 }]), true);
   });
 
   it('auto-spiderfies co-located regional pins with deterministic >= 48 px clearance', () => {
@@ -5590,7 +5700,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       );
       assert.equal(layout.mode, 'cluster');
       assert.equal(layout.clusters.length, 0);
-      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 2 : 3);
+      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 4 : 3);
 
       for (let i = 0; i < layout.pins.length; i++) {
         for (let j = i + 1; j < layout.pins.length; j++) {
@@ -5675,7 +5785,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       );
     }
 
-    // 2. All 4 regional zoomed clusters (including California Current: Blue Whale & Barreleye)
+    // 2. All 4 regional zoomed clusters (including the Pacific Coast: Octopus, Barreleye, Blue Whale & Humboldt Squid)
     for (const clusterId of ['peninsula_scotia', 'ross_sea', 'california_current', 'gulf_florida'] as const) {
       const def = ATLAS_CLUSTERS[clusterId];
       const layout = computeAtlasClusterLayout(
@@ -5716,7 +5826,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
           `Cluster ${clusterId} pin ${pin.id} preview card must not overlap the pin`
         );
 
-        // In 2-pin California Current (Blue Whale & Barreleye), the card must also avoid the sibling pin
+        // In the 4-pin Pacific Coast cluster, the card must also avoid the sibling pins
         if (clusterId === 'california_current') {
           for (const sib of siblings) {
             assert.equal(
@@ -7131,7 +7241,7 @@ describe('Episode 21: Giant Pacific Octopus — The Hunter Who Stopped Eating', 
     'heartRate',
   ] as const;
 
-  it('registers catalog metadata, a standalone Puget Sound pin, 4 hedged fact cards and 12 spotlights', () => {
+  it('registers catalog metadata, a Puget Sound pin in the Pacific Coast cluster, 4 hedged fact cards and 12 spotlights', () => {
     const meta = EPISODE_CATALOG.octopus_long_watch;
     assert.equal(meta.id, 'octopus_long_watch');
     assert.deepEqual(meta.chapters, ['Master Forager', 'The Chandelier', 'The Long Watch', 'The Release']);
@@ -7139,7 +7249,7 @@ describe('Episode 21: Giant Pacific Octopus — The Hunter Who Stopped Eating', 
     assert.equal(meta.depthLabel, 'Shallow rocky den');
     assert.doesNotMatch(meta.depthLabel, /\d/, 'no invented den depth (C24)');
     assert.equal(meta.location.name, 'Puget Sound, Washington');
-    assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), null, 'standalone Atlas pin (Q5)');
+    assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), 'california_current', 'Pacific Coast cluster (fix atlas-pacific-coast-cluster reopens Q5)');
     const glands = getEpisodeFeatureFact('octopus_long_watch', 'octopus_optic_glands').desc;
     assert.ok(glands.includes('In a small Caribbean octopus'), 'C16 hedged to the studied species');
     assert.doesNotMatch(glands, /her (optic )?gland/i, 'never "her gland" (C16)');

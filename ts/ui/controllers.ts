@@ -45,6 +45,7 @@ import {
   ATLAS_CLUSTERS,
   computeAtlasClusterLayout,
   computeAtlasPreviewCardPosition,
+  regionalZoomForWidth,
   renderExpeditionAtlas,
   type AtlasClusterId,
   type AtlasLayoutResult,
@@ -2304,17 +2305,22 @@ export class ExpeditionAtlasController {
     }
   }
 
-  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia`, `ross_sea`, `california_current`, or `gulf_florida`). */
+  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia`, `ross_sea`, `california_current` (Pacific Coast of North America), or `gulf_florida`). */
   public zoomToCluster(clusterId: AtlasClusterId, immediate = false, notify = true): void {
     const def = ATLAS_CLUSTERS[clusterId];
     const changed = this.activeClusterId !== clusterId;
     this.activeClusterId = clusterId;
     this.hidePreview();
-    this._startCameraTransition(def.zoomLat, def.zoomLon, def.targetZoom, immediate || this.callbacks.isReducedMotion());
+    this._startCameraTransition(def.zoomLat, def.zoomLon, regionalZoomForWidth(def, this._mapCssWidth()), immediate || this.callbacks.isReducedMotion());
     this._syncToolbarState();
     if (notify && changed) {
       this.callbacks.onClusterChange?.(clusterId);
     }
+  }
+
+  /** Current Atlas map width in CSS px (last laid-out width, else measured). */
+  private _mapCssWidth(): number {
+    return this.lastCssWidth > 0 ? this.lastCssWidth : Math.round(this.dom.atlasMapWrap.getBoundingClientRect().width);
   }
 
   private _startCameraTransition(lat: number, lon: number, zoom: number, immediate: boolean): void {
@@ -2398,6 +2404,14 @@ export class ExpeditionAtlasController {
       this.lastCssHeight = cssH;
       this.dom.atlasCanvas.width = Math.round(cssW * dpr);
       this.dom.atlasCanvas.height = Math.round(cssH * dpr);
+      // Keep a width-dependent regional zoom (compactBelowWidth) right when the map is resized while zoomed in
+      if (this.activeClusterId) {
+        const zoom = regionalZoomForWidth(ATLAS_CLUSTERS[this.activeClusterId], cssW);
+        if (zoom !== this.toZoom) {
+          if (this.animT >= 1) this.camZoom = zoom;
+          this.toZoom = zoom;
+        }
+      }
     }
 
     const view: AtlasViewport = {
