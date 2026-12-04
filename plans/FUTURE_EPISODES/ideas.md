@@ -20,7 +20,7 @@ This document stores curated future episode ideas designed to plug directly into
 
 The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding beyond our 5 implemented Hero Divers `whale`, `seal`, `weddell`, `narwhal`, `penguin`) are ordered by visual spectacle, silhouette/palette freshness, narrated multi-beat choreography, and Radiographic X-Ray (`X`) payoff.
 
-- **Platform Feature — Screensaver Mode ("Ocean Reel")** (`V` hotkey / Atlas toolbar pill • Platform UX) · `[Approved]` (Phase 1 complete 2026-12-04; Stage 2 awaits go-ahead) — [DESIGN.md](screensaver-mode/DESIGN.md): Plays all 21 Rare Ocean Episodes in a random order as a non-interactive Cinema Mode reel of curated natural and X-Ray highlight clips — full-screen when started by hand, `60 s` idle auto-start on the Atlas — with `0.6 s` deep-blue crossfades, ambient `EPISODE_SOUNDSCAPE` audio (narration muted), an auto-hiding corner pill (`Now playing`, `Open Episode`, ✕), and exit back to the Atlas as the visitor left it.
+- **Platform Feature — Screensaver Mode ("Ocean Reel")** (`V` hotkey / Atlas toolbar pill • Platform UX) · `[Implemented]` (2026-12-04 on `20261204_screensaver`) — [DESIGN.md](screensaver-mode/DESIGN.md): Plays all 21 Rare Ocean Episodes in a random order as a non-interactive Cinema Mode reel of curated natural and X-Ray highlight clips — full-screen when started by hand, `60 s` idle auto-start on the Atlas — with `0.6 s` deep-blue crossfades, ambient `EPISODE_SOUNDSCAPE` audio (narration muted), an auto-hiding corner pill (`Now playing`, `Open Episode`, ✕), and exit back to the Atlas as the visitor left it.
 
 ---
 

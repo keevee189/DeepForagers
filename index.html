@@ -214,8 +214,9 @@
         <div class="shortcut-row"><kbd>G</kbd><span>Ask Gemini (Live Scene)</span></div>
         <div class="shortcut-row"><kbd>R</kbd><span>Replay Episode / New Dive</span></div>
         <div class="shortcut-row"><kbd>1</kbd>–<kbd>4</kbd> / <kbd>[</kbd> <kbd>]</kbd><span>Jump Chapters / Dive Phases</span></div>
+        <div class="shortcut-row"><kbd>V</kbd><span>Ocean Reel screensaver (Atlas)</span></div>
         <div class="shortcut-row"><kbd>?</kbd><span>Toggle This Reference</span></div>
-        <div class="shortcut-row"><kbd>Esc</kbd><span>Close Panel / Exit Cinema / Global Map</span></div>
+        <div class="shortcut-row"><kbd>Esc</kbd><span>Close Panel / Exit Cinema / Exit Ocean Reel / Global Map</span></div>
       </div>
     </div>
 
@@ -510,15 +511,18 @@
               </div>
             </div>
 
-            <div class="atlas-view-toggle" role="group" aria-label="Atlas view mode">
-              <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
-                <span aria-hidden="true">🗺️</span>
-                <span>Atlas</span>
-              </button>
-              <button type="button" class="atlas-toggle-btn" id="btn-view-list" data-view="list" aria-pressed="false">
-                <span aria-hidden="true">☰</span>
-                <span id="atlas-list-count">All</span>
-              </button>
+            <div class="atlas-toolbar-right">
+              <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Ocean Reel (V)">✦ Screensaver</button>
+              <div class="atlas-view-toggle" role="group" aria-label="Atlas view mode">
+                <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
+                  <span aria-hidden="true">🗺️</span>
+                  <span>Atlas</span>
+                </button>
+                <button type="button" class="atlas-toggle-btn" id="btn-view-list" data-view="list" aria-pressed="false">
+                  <span aria-hidden="true">☰</span>
+                  <span id="atlas-list-count">All</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -728,6 +732,35 @@
         </div>
 
         <div class="guide-content" id="guide-content"></div>
+      </div>
+    </div>
+
+    <!-- Ocean Reel Screensaver Crossfade & Controls Pill -->
+    <div class="screensaver-crossfade" id="screensaver-crossfade" aria-hidden="true"></div>
+    <div class="screensaver-pill hidden" id="screensaver-pill" role="region" aria-label="Ocean Reel controls">
+      <div class="screensaver-pill-header">
+        <div class="screensaver-pill-title" id="screensaver-pill-title">Now playing</div>
+        <button
+          type="button"
+          class="screensaver-close-btn"
+          id="btn-screensaver-exit"
+          aria-label="Exit Ocean Reel"
+          title="Exit (Esc)"
+        >✕</button>
+      </div>
+      <div class="screensaver-pill-actions">
+        <button type="button" class="screensaver-open-btn" id="btn-screensaver-open">Open Episode</button>
+        <span class="screensaver-esc-hint">Esc to exit</span>
+      </div>
+      <div class="screensaver-idle-row hidden" id="screensaver-idle-row">
+        <span class="screensaver-idle-label">Auto-start when idle</span>
+        <button
+          type="button"
+          class="screensaver-idle-switch"
+          id="btn-screensaver-idle"
+          role="switch"
+          aria-checked="true"
+        >On</button>
       </div>
     </div>
   </div>

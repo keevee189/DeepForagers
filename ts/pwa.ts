@@ -40,6 +40,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/render/hudLayout.js',
   '/dist/renderer.js',
   '/dist/routing.js',
+  '/dist/screensaver.js',
   '/dist/simEngine.js',
   '/dist/soundscape.js',
   '/dist/steering.js',

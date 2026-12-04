@@ -67,6 +67,12 @@ import {
   type HeroRouteMode,
 } from './routing.js';
 import {
+  SCREENSAVER_CLIPS,
+  SCREENSAVER_IDLE_TIMEOUT_MS,
+  SCREENSAVER_PILL_VISIBLE_MS,
+  createScreensaverBag,
+} from './screensaver.js';
+import {
   addPopup,
   createEpisodeTripState,
   createSimRuntime,
@@ -75,6 +81,7 @@ import {
   resetSimRuntime,
   seekDiverToStep,
   seekEpisodeToChapter,
+  seekEpisodeToSec,
   stepSimulation,
   stepSpotlight,
   type SimEvent,
@@ -182,6 +189,23 @@ export class DeepForagersApp {
   private nextCreatureUid = 1;
   private readonly simRuntime: SimRuntime = createSimRuntime(0);
   private lastMainStory: { icon: string; phase: string; title: string; text: string } | null = null;
+  private screensaverActive = false;
+  private screensaverOwnsFullscreen = false;
+  private screensaverBag: RareEpisodeId[] = [];
+  private screensaverCurrentEpisode: RareEpisodeId | null = null;
+  private screensaverLastBagEpisode: RareEpisodeId | null = null;
+  private screensaverClipElapsedSec = 0;
+  private screensaverClipDurationSec = 8;
+  private screensaverFadePhase: 'none' | 'out' | 'in' = 'none';
+  private screensaverFadeSec = 0;
+  private screensaverPillTimer: number | null = null;
+  private screensaverIdleTimer: number | null = null;
+  private screensaverSavedAtlasView: 'atlas' | 'list' = 'atlas';
+  private screensaverSavedSpeed: 0.5 | 1 | 1.5 | 2 = 1;
+  private screensaverSavedXray = true;
+  private idleReelEnabled = true;
+  private screensaverPillRect: { x: number; y: number; w: number; h: number } | null = null;
+  private screensaverStartToken = 0;
   private storyRevertTimer = 0;
   private completeChimePending = false;
   private completeChimeQuietSec = 0;
@@ -363,7 +387,18 @@ export class DeepForagersApp {
     this._bindEvents();
     // Live HUD clearance for X-Ray pills (fix spec plans/fixed/pill-clamp-hud-clearance).
     new HudLayoutObserver(this.dom.appRoot, (layout) => {
-      this.renderer.setHudLayout(layout);
+      if (this.screensaverActive) {
+        this._measureScreensaverPillRect();
+        this.renderer.setHudLayout({
+          topInset: 12,
+          bottomInset: 12,
+          obstacles: this.screensaverPillRect ? [this.screensaverPillRect] : [],
+          viewportW: layout.viewportW,
+          viewportH: layout.viewportH,
+        });
+      } else {
+        this.renderer.setHudLayout(layout);
+      }
       this._markDirty(false);
     }).connect();
     // Canvas text never triggers a webfont download on its own: load Nunito for X-Ray pills up front
@@ -386,7 +421,11 @@ export class DeepForagersApp {
     ) {
       this._applyRoute(initialRoute, true);
     }
+    if (!this.started) {
+      this.audio.setBedMuted(true);
+    }
     this._syncUrl('replace');
+    this._resetScreensaverIdleTimer();
 
     this._initPwa();
     this._refreshGeminiAvailability();
@@ -572,6 +611,14 @@ export class DeepForagersApp {
       atlasSectorLabel: requireElement('atlas-sector-label'),
       btnViewAtlas: requireElement<HTMLButtonElement>('btn-view-atlas'),
       btnViewList: requireElement<HTMLButtonElement>('btn-view-list'),
+      btnScreensaver: requireElement<HTMLButtonElement>('btn-screensaver'),
+      screensaverCrossfade: requireElement('screensaver-crossfade'),
+      screensaverPill: requireElement('screensaver-pill'),
+      screensaverPillTitle: requireElement('screensaver-pill-title'),
+      btnScreensaverOpen: requireElement<HTMLButtonElement>('btn-screensaver-open'),
+      btnScreensaverExit: requireElement<HTMLButtonElement>('btn-screensaver-exit'),
+      screensaverIdleRow: requireElement('screensaver-idle-row'),
+      btnScreensaverIdle: requireElement<HTMLButtonElement>('btn-screensaver-idle'),
     };
   }
 
@@ -926,7 +973,73 @@ export class DeepForagersApp {
     });
 
     window.addEventListener('popstate', () => {
+      const wasScreensaver = this.screensaverActive;
+      if (wasScreensaver) {
+        this._stopScreensaver('popstate');
+      }
       this._applyRoute(parseAppRoute(window.location.search), false);
+      if (wasScreensaver && this.screensaverSavedAtlasView === 'list') {
+        this.atlas.setViewMode('list');
+      }
+    });
+
+    this.dom.btnScreensaver.addEventListener('click', () => {
+      this._startScreensaver(false);
+    });
+
+    this.dom.btnScreensaverExit.addEventListener('click', (e: MouseEvent) => {
+      e.stopPropagation();
+      this._exitScreensaverViaHistory();
+    });
+
+    this.dom.btnScreensaverOpen.addEventListener('click', (e: MouseEvent) => {
+      e.stopPropagation();
+      this._openActiveScreensaverEpisode();
+    });
+
+    this.dom.btnScreensaverIdle.addEventListener('click', (e: MouseEvent) => {
+      e.stopPropagation();
+      this.idleReelEnabled = !this.idleReelEnabled;
+      this._syncScreensaverIdleSwitch();
+      this._persistUserSettings();
+      this._revealScreensaverPill();
+    });
+
+    this.dom.screensaverPill.addEventListener('focusin', () => {
+      if (this.screensaverActive) {
+        this._clearScreensaverPillTimer();
+        this.dom.screensaverPill.classList.remove('is-faded');
+      }
+    });
+
+    this.dom.screensaverPill.addEventListener('focusout', () => {
+      if (this.screensaverActive) {
+        this._scheduleScreensaverPillHide();
+      }
+    });
+
+    const onScreensaverActivity = (): void => {
+      if (this.screensaverActive) {
+        this._revealScreensaverPill();
+      } else {
+        this._resetScreensaverIdleTimer();
+      }
+    };
+    for (const evtName of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const) {
+      window.addEventListener(evtName, onScreensaverActivity, { passive: true });
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        this._resetScreensaverIdleTimer();
+      } else {
+        this._clearScreensaverIdleTimer();
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (this.screensaverActive && this.screensaverOwnsFullscreen && !document.fullscreenElement) {
+        this.screensaverOwnsFullscreen = false;
+        this._exitScreensaverViaHistory();
+      }
     });
 
     this.dom.btnCloseFact.addEventListener('click', () => {
@@ -970,6 +1083,10 @@ export class DeepForagersApp {
     });
 
     this.canvas.addEventListener('mousemove', (e: MouseEvent) => {
+      if (this.screensaverActive) {
+        this._revealScreensaverPill();
+        return;
+      }
       const rect = this.canvas.getBoundingClientRect();
       const hx = e.clientX - rect.left;
       const hy = e.clientY - rect.top;
@@ -1023,11 +1140,29 @@ export class DeepForagersApp {
     });
 
     this.canvas.addEventListener('click', (e: MouseEvent) => {
+      if (this.screensaverActive) {
+        this._revealScreensaverPill();
+        return;
+      }
       const rect = this.canvas.getBoundingClientRect();
       this._handleCanvasClick(e.clientX - rect.left, e.clientY - rect.top);
     });
 
     window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (this.screensaverActive) {
+        if (e.key === 'Escape') {
+          if (e.repeat || performance.now() < this.escLockUntilMs) return;
+          this.escLockUntilMs = performance.now() + 380;
+          e.preventDefault();
+          this._exitScreensaverViaHistory();
+          return;
+        }
+        this._revealScreensaverPill();
+        if (e.key !== 'Tab') {
+          e.preventDefault();
+        }
+        return;
+      }
       if (!this.dom.welcomeOverlay.classList.contains('hidden')) {
         if (e.key === 'Escape') {
           if (e.repeat || performance.now() < this.escLockUntilMs) return;
@@ -1037,6 +1172,21 @@ export class DeepForagersApp {
           } else if (this.atlas.isZoomedIn()) {
             this.escLockUntilMs = performance.now() + 380;
             this.atlas.zoomToWorld();
+          }
+        } else if (
+          e.key.toLowerCase() === 'v' &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          !this.overlays.isGuideOpen() &&
+          !this.overlays.isGeminiOpen() &&
+          this.dom.settingsPopover.classList.contains('hidden') &&
+          this.dom.shortcutsPopover.classList.contains('hidden')
+        ) {
+          const target = e.target as HTMLElement | null;
+          if (!target || !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+            e.preventDefault();
+            this._startScreensaver(false);
           }
         }
         return;
@@ -1212,6 +1362,8 @@ export class DeepForagersApp {
     this._applySoundEnabled(saved.sound, false);
     this._applyNarratorEnabled(saved.narrator, false);
     this.state.xrayMode = saved.xray;
+    this.idleReelEnabled = saved.idleReel;
+    this._syncScreensaverIdleSwitch();
   }
 
   /** Persists current playback speed, audio, narrator, and X-Ray preferences to `localStorage`. */
@@ -1224,6 +1376,7 @@ export class DeepForagersApp {
           sound: this.audio.enabled,
           narrator: this.narrator.enabled,
           xray: this.state.xrayMode,
+          idleReel: this.idleReelEnabled,
         })
       );
     } catch {
@@ -1394,6 +1547,7 @@ export class DeepForagersApp {
 
   /** Dispatches a documentary voiceover cue through `DocumentaryNarrator` respecting pause and speed gates. */
   private _narrate(cueId: NarrationCueId): void {
+    if (this.screensaverActive) return;
     this.narrator.speak(cueId, this.paused, this.speedMultiplier, { deferIfBusy: true });
   }
 
@@ -3045,37 +3199,41 @@ export class DeepForagersApp {
     this.lastFrame = now;
 
     if (!this.paused) {
-      const dt = rawDt * (this.started ? this.speedMultiplier : 1);
+      const dt = rawDt * (this.started && !this.screensaverActive ? this.speedMultiplier : 1);
       this._update(dt, rawDt);
       this._syncSoundscape(rawDt);
-      const spEvents = stepSpotlight(this.state, rawDt, this.simRuntime, {
-        viewportWidth: this.renderer.width,
-        viewportHeight: this.renderer.height,
-        pxPerMeter: this.pxPerMeter,
-      });
-      this._handleSimEvents(spEvents);
-      if (this.completeChimePending) {
-        const chimeStep = stepCompleteChimeWait({
-          pending: this.completeChimePending,
-          quietSec: this.completeChimeQuietSec,
-          realDt: rawDt,
-          isComplete: this.state.phase === 'COMPLETE',
-          narratorBusy: this.narrator.isBusy,
-          hasSpotlight: this.state.activeSpotlight !== null,
-          hasPopups: this.state.popups.length > 0,
-          hasSonarWaves: this.state.sonarWaves.length > 0,
+      if (this.screensaverActive) {
+        this._stepScreensaver(rawDt);
+      } else {
+        const spEvents = stepSpotlight(this.state, rawDt, this.simRuntime, {
+          viewportWidth: this.renderer.width,
+          viewportHeight: this.renderer.height,
+          pxPerMeter: this.pxPerMeter,
         });
-        this.completeChimePending = chimeStep.pending;
-        this.completeChimeQuietSec = chimeStep.quietSec;
-        if (chimeStep.shouldPlay) {
-          this.audio.playCompleteTripleChime();
-          this.simRuntime.chimePlayedAt = this.state.time;
-          if (
-            this.dom.welcomeOverlay.classList.contains('hidden') &&
-            !this.overlays.isGuideOpen() &&
-            !this.overlays.isGeminiOpen()
-          ) {
-            this._showCompleteModal();
+        this._handleSimEvents(spEvents);
+        if (this.completeChimePending) {
+          const chimeStep = stepCompleteChimeWait({
+            pending: this.completeChimePending,
+            quietSec: this.completeChimeQuietSec,
+            realDt: rawDt,
+            isComplete: this.state.phase === 'COMPLETE',
+            narratorBusy: this.narrator.isBusy,
+            hasSpotlight: this.state.activeSpotlight !== null,
+            hasPopups: this.state.popups.length > 0,
+            hasSonarWaves: this.state.sonarWaves.length > 0,
+          });
+          this.completeChimePending = chimeStep.pending;
+          this.completeChimeQuietSec = chimeStep.quietSec;
+          if (chimeStep.shouldPlay) {
+            this.audio.playCompleteTripleChime();
+            this.simRuntime.chimePlayedAt = this.state.time;
+            if (
+              this.dom.welcomeOverlay.classList.contains('hidden') &&
+              !this.overlays.isGuideOpen() &&
+              !this.overlays.isGeminiOpen()
+            ) {
+              this._showCompleteModal();
+            }
           }
         }
       }
@@ -3241,12 +3399,34 @@ export class DeepForagersApp {
       { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter },
       this.simRuntime
     );
+    if (this.screensaverActive) {
+      this.state.popups = [];
+      this.state.activeSpotlight = null;
+      this.simRuntime.pendingSpotlight = null;
+    }
     this._handleSimEvents(events);
   }
 
   /** Dispatches pure `stepSimulation()` side-effect events to DOM story banners, audio, narration, and Field Guide state. */
   private _handleSimEvents(events: readonly SimEvent[]): void {
     for (const ev of events) {
+      if (this.screensaverActive) {
+        switch (ev.kind) {
+          case 'sound':
+            this.audio.playCue(SOUND_CUES[ev.sound].audioMethod, ev.gain ?? 1, ev.incidental ?? false);
+            break;
+          case 'sound_narwhal_click':
+            this.audio.playNarwhalClick(ev.isBuzz);
+            break;
+          case 'sound_sonar_click':
+            this.audio.playSonarClick(ev.isBuzz, ev.proximity);
+            break;
+          case 'sound_coda_click':
+            this.audio.playCodaClick(ev.isReply, ev.beatIndex);
+            break;
+        }
+        continue;
+      }
       switch (ev.kind) {
         case 'story':
           if (ev.spotlightAccent) {
@@ -3349,6 +3529,7 @@ export class DeepForagersApp {
     this.narrator.resetTrip();
     this.episodeBoundaryHoldSec = 0;
     this.audio.setDucking(false);
+    this.audio.setBedMuted(true);
 
     this._setSettingsOpen(false);
     this._setShortcutsOpen(false);
@@ -3488,6 +3669,7 @@ export class DeepForagersApp {
       | { kind: 'episode'; episode: RareEpisodeId }
   ): void {
     this.audio.init();
+    this.audio.setBedMuted(false);
     this._closeExperienceModals();
     this.started = true;
     if (target.kind === 'diver') {
@@ -3750,6 +3932,297 @@ export class DeepForagersApp {
   private _markDirty(hud = true): void {
     this.renderDirty = true;
     if (hud) this.hudDirty = true;
+  }
+
+  // ==================== OCEAN REEL SCREENSAVER ====================
+
+  private _syncScreensaverIdleSwitch(): void {
+    this.dom.btnScreensaverIdle.setAttribute('aria-checked', String(this.idleReelEnabled));
+    this.dom.btnScreensaverIdle.textContent = this.idleReelEnabled ? 'On' : 'Off';
+  }
+
+  private _clearScreensaverIdleTimer(): void {
+    if (this.screensaverIdleTimer !== null) {
+      window.clearTimeout(this.screensaverIdleTimer);
+      this.screensaverIdleTimer = null;
+    }
+  }
+
+  private _resetScreensaverIdleTimer(): void {
+    this._clearScreensaverIdleTimer();
+    if (
+      !this.idleReelEnabled ||
+      this.screensaverActive ||
+      this.started ||
+      document.visibilityState !== 'visible'
+    ) {
+      return;
+    }
+    this.screensaverIdleTimer = window.setTimeout(() => {
+      this.screensaverIdleTimer = null;
+      if (
+        this.idleReelEnabled &&
+        !this.screensaverActive &&
+        !this.started &&
+        document.visibilityState === 'visible' &&
+        !this.overlays.isGuideOpen() &&
+        !this.overlays.isGeminiOpen() &&
+        this.dom.settingsPopover.classList.contains('hidden') &&
+        this.dom.shortcutsPopover.classList.contains('hidden')
+      ) {
+        this._startScreensaver(true);
+      }
+    }, SCREENSAVER_IDLE_TIMEOUT_MS);
+  }
+
+  private _clearScreensaverPillTimer(): void {
+    if (this.screensaverPillTimer !== null) {
+      window.clearTimeout(this.screensaverPillTimer);
+      this.screensaverPillTimer = null;
+    }
+  }
+
+  private _scheduleScreensaverPillHide(): void {
+    this._clearScreensaverPillTimer();
+    this.screensaverPillTimer = window.setTimeout(() => {
+      this.screensaverPillTimer = null;
+      if (this.screensaverActive && !this.dom.screensaverPill.contains(document.activeElement)) {
+        this.dom.screensaverPill.classList.add('is-faded');
+      }
+    }, SCREENSAVER_PILL_VISIBLE_MS);
+  }
+
+  private _revealScreensaverPill(): void {
+    if (!this.screensaverActive) return;
+    this.dom.screensaverPill.classList.remove('is-faded');
+    this._scheduleScreensaverPillHide();
+  }
+
+  private _measureScreensaverPillRect(): void {
+    if (this.dom.screensaverPill.classList.contains('hidden')) {
+      this.screensaverPillRect = null;
+      return;
+    }
+    const r = this.dom.screensaverPill.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      this.screensaverPillRect = {
+        x: Math.floor(r.left),
+        y: Math.floor(r.top),
+        w: Math.ceil(r.width),
+        h: Math.ceil(r.height),
+      };
+    }
+  }
+
+  private _startScreensaver(isIdle: boolean): void {
+    if (this.screensaverActive || this.started) return;
+    this._clearScreensaverIdleTimer();
+
+    this.screensaverSavedAtlasView = this.atlas.getViewMode();
+    this.screensaverSavedSpeed = this.speedMultiplier as 0.5 | 1 | 1.5 | 2;
+    this.screensaverSavedXray = this.state.xrayMode;
+    this.screensaverActive = true;
+    this.screensaverOwnsFullscreen = false;
+    this.screensaverStartToken += 1;
+    const token = this.screensaverStartToken;
+
+    if (!isIdle) {
+      this.audio.init();
+      this.audio.setBedMuted(false);
+    } else if (this.audio.getContext()?.state === 'running') {
+      this.audio.setBedMuted(false);
+    }
+
+    let requestedFullscreen = false;
+    if (!isIdle && typeof this.dom.appRoot.requestFullscreen === 'function') {
+      requestedFullscreen = true;
+      try {
+        const p = this.dom.appRoot.requestFullscreen();
+        if (p && typeof p.then === 'function') {
+          void p
+            .then(() => {
+              if (this.screensaverActive && this.screensaverStartToken === token) {
+                this.screensaverOwnsFullscreen = true;
+              }
+            })
+            .catch(() => {
+              this.screensaverOwnsFullscreen = false;
+            });
+        }
+      } catch {
+        requestedFullscreen = false;
+      }
+    }
+
+    const reelUrl = new URL(window.location.href);
+    reelUrl.searchParams.set('reel', '1');
+    window.history.pushState(null, '', `${reelUrl.pathname}${reelUrl.search}`);
+
+    this.narrator.stop();
+    this._closeExperienceModals();
+    this.dom.appRoot.classList.add('screensaver-active');
+    this._setCinemaMode(true);
+    this.started = true;
+    this.paused = false;
+    this.heroInspectLatched = false;
+    this.state.heroInspectZoom = 1;
+    this.state.heroInspectPivot = null;
+
+    this.dom.screensaverPill.classList.remove('hidden', 'is-faded');
+    this.dom.screensaverIdleRow.classList.toggle('hidden', !isIdle);
+    this._syncScreensaverIdleSwitch();
+    this.dom.screensaverCrossfade.classList.add('active');
+
+    const beginFirstClip = (): void => {
+      if (!this.screensaverActive || this.screensaverStartToken !== token) return;
+      this._loadNextScreensaverClip();
+      this.dom.screensaverCrossfade.classList.remove('active');
+    };
+
+    if (requestedFullscreen) {
+      let settled = false;
+      const finish = (): void => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener('fullscreenchange', onFsChange);
+        beginFirstClip();
+      };
+      const onFsChange = (): void => finish();
+      document.addEventListener('fullscreenchange', onFsChange, { once: true });
+      window.setTimeout(finish, 300);
+    } else {
+      beginFirstClip();
+    }
+  }
+
+  private _loadNextScreensaverClip(): void {
+    if (this.screensaverBag.length === 0) {
+      this.screensaverBag = createScreensaverBag(Math.random, this.screensaverLastBagEpisode);
+    }
+    const epId = this.screensaverBag.shift()!;
+    this.screensaverLastBagEpisode = epId;
+    this.screensaverCurrentEpisode = epId;
+    const spec = SCREENSAVER_CLIPS[epId];
+    this.screensaverClipElapsedSec = 0;
+    this.screensaverClipDurationSec = spec.durationSec;
+    this.screensaverFadePhase = 'none';
+    this.screensaverFadeSec = 0;
+
+    this.heroInspectLatched = false;
+    this.state.heroInspectZoom = 1;
+    this.state.heroInspectPivot = null;
+
+    const anchorX = Math.max(260, this.renderer.width * 0.56);
+    const creatures = this._spawnEpisodeWildlife(epId, anchorX);
+    seekEpisodeToSec(
+      this.state,
+      epId,
+      spec.startSec,
+      { viewportWidth: this.renderer.width, pxPerMeter: this.pxPerMeter, rng: Math.random },
+      this.simRuntime,
+      { xray: spec.xray, creatures }
+    );
+
+    this.dom.screensaverPillTitle.textContent = `Now playing: ${EPISODE_CATALOG[epId].shortTitle}`;
+    this._measureScreensaverPillRect();
+    this.renderer.setHudLayout({
+      topInset: 12,
+      bottomInset: 12,
+      obstacles: this.screensaverPillRect ? [this.screensaverPillRect] : [],
+      viewportW: this.renderer.width,
+      viewportH: this.renderer.height,
+    });
+    this._revealScreensaverPill();
+    this._markDirty(true);
+  }
+
+  private _stepScreensaver(rawDt: number): void {
+    this.screensaverClipElapsedSec += rawDt;
+    if (
+      this.screensaverFadePhase === 'none' &&
+      this.screensaverClipElapsedSec >= this.screensaverClipDurationSec - 0.3
+    ) {
+      this.screensaverFadePhase = 'out';
+      this.screensaverFadeSec = 0;
+      this.dom.screensaverCrossfade.classList.add('active');
+      this.audio.setDucking(true);
+    } else if (this.screensaverFadePhase === 'out') {
+      this.screensaverFadeSec += rawDt;
+      if (this.screensaverFadeSec >= 0.3) {
+        this._loadNextScreensaverClip();
+        this.screensaverFadePhase = 'in';
+        this.screensaverFadeSec = 0;
+        this.dom.screensaverCrossfade.classList.remove('active');
+        this.audio.setDucking(false);
+      }
+    } else if (this.screensaverFadePhase === 'in') {
+      this.screensaverFadeSec += rawDt;
+      if (this.screensaverFadeSec >= 0.3) {
+        this.screensaverFadePhase = 'none';
+      }
+    }
+  }
+
+  private _stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void {
+    if (!this.screensaverActive) return;
+    this.screensaverActive = false;
+    this.screensaverStartToken += 1;
+    this._clearScreensaverPillTimer();
+    this.dom.screensaverCrossfade.classList.remove('active');
+    this.dom.screensaverPill.classList.add('hidden');
+    this.dom.screensaverPill.classList.remove('is-faded');
+    this.dom.appRoot.classList.remove('screensaver-active');
+    this.screensaverPillRect = null;
+    this.audio.setDucking(false);
+    this.audio.setBedMuted(true);
+
+    this.state.xrayMode = this.screensaverSavedXray;
+    this._syncXrayButton();
+    this._setSpeed(this.screensaverSavedSpeed, false);
+
+    if (this.screensaverOwnsFullscreen) {
+      this.screensaverOwnsFullscreen = false;
+      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+    }
+
+    this._returnToLandingHome();
+    if (reason === 'exit' && this.screensaverSavedAtlasView === 'list') {
+      this.atlas.setViewMode('list');
+    }
+    this._resetScreensaverIdleTimer();
+  }
+
+  private _exitScreensaverViaHistory(): void {
+    if (!this.screensaverActive) return;
+    if (window.location.search.includes('reel')) {
+      window.history.back();
+    } else {
+      this._stopScreensaver('exit');
+    }
+  }
+
+  private _openActiveScreensaverEpisode(): void {
+    const epId = this.screensaverCurrentEpisode;
+    if (!epId) {
+      this._exitScreensaverViaHistory();
+      return;
+    }
+    this._stopScreensaver('open_episode');
+    this._closeExperienceModals();
+    this.audio.init();
+    this.audio.setBedMuted(false);
+    this.started = true;
+    const epUrl = serializeAppRoute({
+      kind: 'episode',
+      episode: epId,
+      guideTab: null,
+      xray: null,
+      chapter: null,
+    });
+    window.history.replaceState(null, '', epUrl);
+    this._startEpisodeTrip(epId, false);
   }
 
 }

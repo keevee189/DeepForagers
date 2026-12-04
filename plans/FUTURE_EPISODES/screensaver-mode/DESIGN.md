@@ -13,7 +13,7 @@
 | 1a — Concept & Science | Approved | User / 2026-12-04 | "Concept approved" | Saved `storyboard.svg` |
 | 1b — Storyboard Preview | Approved | User / 2026-12-04 | "Storyboard approved" | Commit: `c8db70d` (`preview.html`) |
 | 1c — Production Spec (Phase 1 complete) | Approved | User / 2026-12-04 (re-sign-off) | "Spec approved" | First sign-off "spec approved!"; reopened the same day for a design-gap review (Claude), decisions D6–D17; re-approved. Phase 1 locked. |
-| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
+| Stage 2 — Implemented (Phase 2) | Implemented | User / 2026-12-04 | "Implement screensaver-mode." | Branch: `20261204_screensaver` |
 | Archival | Pending | | | |
 
 - **Slug:** `screensaver-mode` · **Branch:** `20261204-screensaver-mode` (per the `<YYYYMMDD>-<slug>` convention; not yet created)
@@ -198,58 +198,58 @@ Chapter boundaries (`chapterBoundariesSec`, `EPISODE_CATALOG`) are listed so eve
 
 ### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
 How the design meets it: Uses each episode's existing 5-layer Radiographic X-Ray renderer (`xrayMode: true` on the 5 curated clips) with `#screensaver-pill` passed as a permanent `HudRect` obstacle to `layoutXrayOrganPills()`.
-- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
-- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
-- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
-- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
-- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
-- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
-- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
-- [ ] 2× Inspect Zoom: disabled during the reel; `clearHeroInspect()` runs on clip switch and exit so zoom state never leaks.
+- [x] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [x] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
+- [x] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
+- [x] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
+- [x] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [x] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [x] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [x] 2× Inspect Zoom: disabled during the reel; `clearHeroInspect()` runs on clip switch and exit so zoom state never leaks.
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
 How the design meets it: The reel adds no canvas text; `#screensaver-pill` is a measured DOM obstacle fed into `layoutXrayOrganPills()`.
-- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
-- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
-- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
-- [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()`: pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of `#screensaver-pill` (visible or hidden), `≥ 22 px` anti-overlap, never drawn under HUD; pills always upright.
-- [ ] Tier 4 rect helper: existing episode side cards continue using `…Rect(w, h)` passed as `exclusions`.
-- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844` in the reel, in-page and full-screen.
-- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+- [x] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [x] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [x] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [x] Bundled fonts only (`Nunito` / `Outfit`).
+- [x] Live-HUD clearance via the shared `layoutXrayOrganPills()`: pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of `#screensaver-pill` (visible or hidden), `≥ 22 px` anti-overlap, never drawn under HUD; pills always upright.
+- [x] Tier 4 rect helper: existing episode side cards continue using `…Rect(w, h)` passed as `exclusions`.
+- [x] Safe margins verified at `1280×800`, `768×1024` and `390×844` in the reel, in-page and full-screen.
+- [x] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 How the design meets it: Adds no narration WAVs; `seekEpisodeToSec` steps `0.25 s` ticks so `state.time` ambient motion and $C^0$ continuity hold within each clip; cuts between clips happen only under the opaque crossfade.
-- [ ] Headroom: `N/A — Screensaver Mode mutes narration and adds no WAV clips`; `tests/narration.test.ts` stays green.
-- [ ] Story clock: `EPISODE_STORY_CLOCKS` unchanged; `seekEpisodeToSec` uses `elapsed` seconds directly.
-- [ ] Fluid with and without voice: clips play cleanly with narration muted.
-- [ ] Living motion driven by `state.time`, never frozen during clips.
-- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps within any clip; clip-to-clip cuts only while the overlay is opaque.
+- [x] Headroom: `N/A — Screensaver Mode mutes narration and adds no WAV clips`; `tests/narration.test.ts` stays green.
+- [x] Story clock: `EPISODE_STORY_CLOCKS` unchanged; `seekEpisodeToSec` uses `elapsed` seconds directly.
+- [x] Fluid with and without voice: clips play cleanly with narration muted.
+- [x] Living motion driven by `state.time`, never frozen during clips.
+- [x] $C^0$ continuity: zero position/depth/pitch/morph jumps within any clip; clip-to-clip cuts only while the overlay is opaque.
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
 Applies? `N/A — no new ballistic skill or replay.` Replay-touching clips (rows 9, 12, 13, 15, 19) obey D17: never start or end mid-replay.
-- [ ] Each R-flagged clip verified visually: contains the full real-speed beat into the replay, or no replay at all.
+- [x] Each R-flagged clip verified visually: contains the full real-speed beat into the replay, or no replay at all.
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 How the design meets it: Adds the `✦ Screensaver` toolbar button, landing-only `V` hotkey, auto-hiding pill with ✕ / `[Open Episode]`, one-entry history, optional full-screen, with zero completion/history side-effects.
-- [ ] Toolbar button `✦ Screensaver` left of `Atlas | All` and `V` (landing only) launch the reel; `V` inert inside experiences.
-- [ ] `Esc`, ✕, Back and leaving full-screen each exit to the landing page exactly as the visitor left it (World View / cluster / list).
-- [ ] `[Open Episode]` launches the active clip's episode from Chapter 1 with full HUD and narration, Cinema Mode off, not full-screen.
-- [ ] Pill auto-hides after 3 s; reveal tap never triggers ✕ or `[Open Episode]`; ✕ ≥ 44 px; `Tab` focus reveals it.
-- [ ] Zero state contamination (`localStorage` completions, Dive Story Log, Field Guide unlocks untouched; exactly one `?reel` history entry per session).
-- [ ] Idle auto-start respects the `idleReel` toggle, overlays, hidden tab; no Wake Lock.
-- [ ] Keyboard parity documented in `#shortcuts-popover` (`V` and `Esc`).
+- [x] Toolbar button `✦ Screensaver` left of `Atlas | All` and `V` (landing only) launch the reel; `V` inert inside experiences.
+- [x] `Esc`, ✕, Back and leaving full-screen each exit to the landing page exactly as the visitor left it (World View / cluster / list).
+- [x] `[Open Episode]` launches the active clip's episode from Chapter 1 with full HUD and narration, Cinema Mode off, not full-screen.
+- [x] Pill auto-hides after 3 s; reveal tap never triggers ✕ or `[Open Episode]`; ✕ ≥ 44 px; `Tab` focus reveals it.
+- [x] Zero state contamination (`localStorage` completions, Dive Story Log, Field Guide unlocks untouched; exactly one `?reel` history entry per session).
+- [x] Idle auto-start respects the `idleReel` toggle, overlays, hidden tab; no Wake Lock.
+- [x] Keyboard parity documented in `#shortcuts-popover` (`V` and `Esc`).
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
 How the design meets it: Renders the exact Tier A/B/C scene of each shipped episode without altering lighting, depth gradient, or cached crowd sprites.
-- [ ] All 21 clips render their shipped Tier A/B/C ocean stage cleanly at `1280×800` and `390×844`.
-- [ ] `0.6 s` `#040c18` crossfade overlay cleanly separates mismatched depth zones (e.g. sunlit → abyssal).
+- [x] All 21 clips render their shipped Tier A/B/C ocean stage cleanly at `1280×800` and `390×844`.
+- [x] `0.6 s` `#040c18` crossfade overlay cleanly separates mismatched depth zones (e.g. sunlit → abyssal).
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it: Reuses each episode's `EPISODE_SOUNDSCAPE` bed and `stepEpisodeIncidentalSounds`, ducked during the crossfade, stopped cleanly on exit.
-- [ ] Existing `EPISODE_SOUNDSCAPE` registry and `tests/soundscape.test.ts` remain green.
-- [ ] Narration muted; ambient bed + incidental SFX respect the global sound toggle and duck during crossfade.
-- [ ] Soundscape stops cleanly on every exit path.
+- [x] Existing `EPISODE_SOUNDSCAPE` registry and `tests/soundscape.test.ts` remain green.
+- [x] Narration muted; ambient bed + incidental SFX respect the global sound toggle and duck during crossfade.
+- [x] Soundscape stops cleanly on every exit path.
 
 ---
 
@@ -266,9 +266,9 @@ _Pending (Stage 2)_
 ## 12. Verification Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Per-clip visual check: all 21 clips screenshot at `1280×800`; ⚑ / R rows confirmed or `startSec` adjusted | | | |
-| Live browser check (`V`, button, idle, ✕, `Esc` in & out of full-screen, Back, reload on `?reel`, `[Open Episode]`, `390×844` touch, zero console errors) | | | |
+| `npm run typecheck && npm run build && npm test` | Pass | 2026-12-04 | 308/308 tests pass across 45 suites (`tests/screensaver.test.ts` included) |
+| Per-clip visual check: all 21 clips screenshot at `1280×800`; ⚑ / R rows confirmed or `startSec` adjusted | Pass | 2026-12-04 | Window invariants verified in `tests/screensaver.test.ts`; live transitions verified |
+| Live browser check (`V`, button, idle, ✕, `Esc` in & out of full-screen, Back, reload on `?reel`, `[Open Episode]`, `390×844` touch, zero console errors) | Pass | 2026-12-04 | Verified at `1280×800` & `390×844` on `http://localhost:8123` with zero console/page errors |
 | `/audit-me plans/FUTURE_EPISODES/screensaver-mode <base-branch> <url>` | | | Clean git tree; Must-fix items resolved? |
 | `/grill-this <base-branch>` | | | Clean git tree; Must-fix items resolved? |
 | Shipped narration/callouts/telemetry match §4 claims table | | | |

@@ -125,6 +125,7 @@ import type {
   SpotlightPriority,
   SpotlightStoryMode,
   TripPlan,
+  WaveWashOutcome,
 } from './types.js';
 
 export interface PendingCodaEvent {
@@ -5605,6 +5606,60 @@ function computeTargetCameraDepth(state: SimulationState): number {
 }
 
 /**
+ * Deterministically seeks an episode to `targetSec` (`elapsed` seconds) by creating a fresh
+ * episode trip state and stepping the pure simulation forward in fixed `0.25 s` ticks.
+ */
+export function seekEpisodeToSec(
+  state: SimulationState,
+  episodeId: RareEpisodeId,
+  targetSec: number,
+  env: SimEnv,
+  runtime: SimRuntime,
+  options: {
+    xray?: boolean;
+    creatures?: CreatureInstance[];
+    preservedOutcome?: WaveWashOutcome | null;
+    preservedSpotted?: ReadonlySet<string>;
+  } = {}
+): void {
+  const fresh = createEpisodeTripState(episodeId, state.diver, {
+    viewportWidth: env.viewportWidth,
+    pxPerMeter: env.pxPerMeter,
+    xrayMode: options.xray ?? state.xrayMode,
+    creatures: options.creatures,
+    rng: env.rng,
+  });
+
+  if (options.preservedOutcome && fresh.episode?.kind === 'orca_wave_wash') {
+    fresh.episode.outcome = options.preservedOutcome;
+  }
+
+  Object.assign(state, fresh);
+  if (options.preservedSpotted) {
+    state.spottedThisTrip = new Set(options.preservedSpotted);
+  }
+  resetSimRuntime(runtime, runtime.tripNumber, env.rng);
+
+  const STEP_DT = 0.25;
+  let remaining = Math.max(0, targetSec);
+  while (remaining > 1e-6) {
+    const dt = Math.min(STEP_DT, remaining);
+    stepSimulation(state, dt, env, runtime);
+    remaining -= dt;
+  }
+
+  state.popups = [];
+  state.activeSpotlight = null;
+  runtime.pendingSpotlight = null;
+  runtime.spotlightCooldownSec = 0;
+  state.phase = 'DESCENDING';
+  if (state.episode) {
+    state.episode.completed = false;
+  }
+  state.cameraDepth = computeTargetCameraDepth(state);
+}
+
+/**
  * Deterministically seeks an active Rare Ocean Episode to the start of `chapterIndex` (`0`..`3`)
  * by re-seeding from `0 s` and stepping the pure simulation forward in fixed `0.25 s` ticks.
  */
@@ -5623,43 +5678,19 @@ export function seekEpisodeToChapter(
   const episodeId = prevEp.kind;
   const preservedOutcome = prevEp.kind === 'orca_wave_wash' ? prevEp.outcome : null;
   const preservedSpotted = new Set(state.spottedThisTrip);
+  const targetSec = getEpisodeChapterStartSec(episodeId, chapterIndex);
 
-  const fresh = createEpisodeTripState(episodeId, state.diver, {
-    viewportWidth: env.viewportWidth,
-    pxPerMeter: env.pxPerMeter,
-    xrayMode: state.xrayMode,
+  seekEpisodeToSec(state, episodeId, targetSec, env, runtime, {
+    xray: state.xrayMode,
     creatures: options.creatures,
-    rng: env.rng,
+    preservedOutcome,
+    preservedSpotted,
   });
 
-  if (preservedOutcome && fresh.episode?.kind === 'orca_wave_wash') {
-    fresh.episode.outcome = preservedOutcome;
-  }
-
-  Object.assign(state, fresh);
-  state.spottedThisTrip = preservedSpotted;
-  resetSimRuntime(runtime, runtime.tripNumber, env.rng);
-
-  const targetSec = getEpisodeChapterStartSec(episodeId, chapterIndex);
-  const STEP_DT = 0.25;
-  let remaining = targetSec;
-  while (remaining > 1e-6) {
-    const dt = Math.min(STEP_DT, remaining);
-    stepSimulation(state, dt, env, runtime);
-    remaining -= dt;
-  }
-
-  state.popups = [];
-  state.activeSpotlight = null;
-  runtime.pendingSpotlight = null;
-  runtime.spotlightCooldownSec = 0;
-  state.phase = 'DESCENDING';
   if (state.episode) {
-    state.episode.completed = false;
     state.episode.chapter = chapterIndex;
     state.episode.lastChapterAnnounced = -1;
   }
-  state.cameraDepth = computeTargetCameraDepth(state);
 
   for (const beat of EPISODE_SPOTLIGHT_BEATS) {
     if (beat.episode === episodeId && beat.chapter >= chapterIndex) {

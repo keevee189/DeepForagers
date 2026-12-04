@@ -28,6 +28,7 @@ export class OceanAudio {
   private ctx: AudioContext | null = null;
   public enabled = true;
   public isDucked = false;
+  private bedMuted = false;
   private sfxBus: GainNode | null = null;
   private bed: {
     master: GainNode;
@@ -126,7 +127,15 @@ export class OceanAudio {
   public setEnabled(flag: boolean): void {
     this.enabled = flag;
     if (this.bed && this.ctx) {
-      this.bed.master.gain.setTargetAtTime(flag ? 1 : 0, this.ctx.currentTime, 0.15);
+      this.bed.master.gain.setTargetAtTime(flag && !this.bedMuted ? 1 : 0, this.ctx.currentTime, 0.15);
+    }
+  }
+
+  /** Silences or restores only the continuous habitat bed (e.g., muted on the Atlas landing page). */
+  public setBedMuted(muted: boolean): void {
+    this.bedMuted = muted;
+    if (this.bed && this.ctx) {
+      this.bed.master.gain.setTargetAtTime(this.enabled && !muted ? 1 : 0, this.ctx.currentTime, 0.15);
     }
   }
 
@@ -251,7 +260,7 @@ export class OceanAudio {
 
     const master = ctx.createGain();
     master.gain.setValueAtTime(0, now);
-    master.gain.linearRampToValueAtTime(this.enabled ? 1 : 0, now + 2);
+    master.gain.linearRampToValueAtTime(this.enabled && !this.bedMuted ? 1 : 0, now + 2);
     master.connect(this._outputNode());
 
     const loop = (buffer: AudioBuffer, offset: number): AudioBufferSourceNode => {
