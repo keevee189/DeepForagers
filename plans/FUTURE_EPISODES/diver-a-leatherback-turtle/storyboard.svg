@@ -1,0 +1,73 @@
+<svg viewBox="0 0 960 185" xmlns="http://www.w3.org/2000/svg" style="background:#041225;font-family:system-ui,sans-serif">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#77abca"/><stop offset="100%" stop-color="#c8e4f1"/></linearGradient>
+    <linearGradient id="sunlit" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a7d93"/><stop offset="100%" stop-color="#0f4c64"/></linearGradient>
+    <linearGradient id="twilight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b3554"/><stop offset="100%" stop-color="#04162b"/></linearGradient>
+    <linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#051c33"/><stop offset="100%" stop-color="#020712"/></linearGradient>
+  </defs>
+
+  <!-- Panel 1: Surface Breath -->
+  <g transform="translate(8,8)">
+    <rect width="228" height="169" rx="8" fill="url(#sunlit)"/>
+    <rect width="228" height="48" rx="8" fill="url(#sky)"/>
+    <path d="M0,48 Q57,42 114,48 T228,48 L228,56 L0,56 Z" fill="#7cc6d2" opacity="0.65"/>
+    <g transform="translate(115,54) rotate(12)">
+      <ellipse cx="0" cy="0" rx="44" ry="16" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
+      <path d="M-35,-4 L32,-4 M-32,2 L28,2" stroke="#475569" stroke-width="1.2"/>
+      <ellipse cx="46" cy="-4" rx="12" ry="8" fill="#1e293b"/>
+      <circle cx="50" cy="-6" r="1.8" fill="#f8fafc"/>
+      <path d="M12,8 Q-6,36 -28,28 Q-12,14 2,6 Z" fill="#0f172a" stroke="#64748b" stroke-width="0.8"/>
+    </g>
+    <text x="10" y="20" fill="#0f172a" font-size="11" font-weight="700">1. Surface Breath (0 m)</text>
+    <text x="10" y="156" fill="#cbd5e1" font-size="9.5">Breathes at surface • 7-ridge shell</text>
+  </g>
+
+  <!-- Panel 2: Winged Descent (X-Ray Heat Loops) -->
+  <g transform="translate(246,8)">
+    <rect width="228" height="169" rx="8" fill="url(#twilight)"/>
+    <g transform="translate(116,84) rotate(28)">
+      <ellipse cx="0" cy="0" rx="46" ry="17" fill="rgba(56,189,248,0.16)" stroke="rgba(138,232,255,0.8)" stroke-width="1.5"/>
+      <ellipse cx="-2" cy="0" rx="30" ry="10" fill="rgba(255,59,92,0.26)"/>
+      <path d="M36,-2 L10,-2" stroke="#38e8ff" stroke-width="3" stroke-dasharray="3,2"/>
+      <ellipse cx="-4" cy="-2" rx="14" ry="5" fill="rgba(56,232,255,0.35)" stroke="#38e8ff" stroke-width="1"/>
+      <circle cx="14" cy="3" r="4.5" fill="#ff3b5c"/>
+      <path d="M14,3 Q12,24 -10,30 M18,3 Q16,22 -6,28" fill="none" stroke="#ff3b5c" stroke-width="1.6"/>
+      <path d="M-10,30 Q10,20 12,4" fill="none" stroke="#38e8ff" stroke-width="1.4" stroke-dasharray="2,2"/>
+      <path d="M14,8 Q-8,42 -30,30 Q-12,14 4,6 Z" fill="rgba(56,189,248,0.14)" stroke="rgba(138,232,255,0.75)" stroke-width="1"/>
+    </g>
+    <text x="10" y="20" fill="#e2e8f0" font-size="11" font-weight="700">2. Winged Descent (X-Ray)</text>
+    <text x="10" y="156" fill="#93c5fd" font-size="9.5">Flipper heat loops (+18°C) • ~17 bpm</text>
+  </g>
+
+  <!-- Panel 3: Hunt (Normal / Deep) & Sleep Mode -->
+  <g transform="translate(484,8)">
+    <rect width="228" height="169" rx="8" fill="url(#deep)"/>
+    <g transform="translate(172,72)">
+      <path d="M-16,0 Q0,-22 16,0 Z" fill="rgba(249,115,22,0.7)" stroke="#fb923c" stroke-width="1.2"/>
+      <path d="M-10,0 Q-14,24 -6,42 M0,0 Q3,28 -2,46 M10,0 Q14,22 8,40" stroke="#fb7185" stroke-width="1.2" fill="none" opacity="0.8"/>
+    </g>
+    <g transform="translate(88,82) rotate(-6)">
+      <ellipse cx="0" cy="0" rx="42" ry="15" fill="rgba(56,189,248,0.15)" stroke="rgba(138,232,255,0.8)" stroke-width="1.4"/>
+      <ellipse cx="44" cy="-2" rx="11" ry="7" fill="rgba(56,189,248,0.18)" stroke="rgba(138,232,255,0.8)" stroke-width="1.2"/>
+      <path d="M36,-2 L10,-1 M32,-5 L28,-2 L24,-5 M28,2 L24,-1 L20,2" stroke="#ffd166" stroke-width="1.3" fill="none"/>
+      <path d="M12,7 Q-8,34 -26,24" fill="none" stroke="rgba(138,232,255,0.75)" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <text x="10" y="20" fill="#e2e8f0" font-size="11" font-weight="700">3. Jelly Hunt / Sleep (15–1200 m)</text>
+    <text x="10" y="156" fill="#fde047" font-size="9.5">Spiky throat ratchet • Sleep: calm drift</text>
+  </g>
+
+  <!-- Panel 4: Ascent & Solar Recovery -->
+  <g transform="translate(722,8)">
+    <rect width="228" height="169" rx="8" fill="url(#sunlit)"/>
+    <rect width="228" height="44" rx="8" fill="url(#sky)"/>
+    <polygon points="40,44 70,44 105,169 65,169" fill="rgba(255,255,255,0.12)"/>
+    <polygon points="120,44 155,44 195,169 150,169" fill="rgba(255,255,255,0.10)"/>
+    <g transform="translate(110,82) rotate(-22)">
+      <ellipse cx="0" cy="0" rx="44" ry="15" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
+      <ellipse cx="46" cy="-3" rx="11" ry="7" fill="#1e293b"/>
+      <path d="M10,7 Q-8,32 -26,22 Q-10,12 2,5 Z" fill="#0f172a" stroke="#64748b" stroke-width="0.8"/>
+    </g>
+    <text x="10" y="20" fill="#0f172a" font-size="11" font-weight="700">4. Ascent &amp; Solar Recovery</text>
+    <text x="10" y="156" fill="#e2e8f0" font-size="9.5">Lungs re-expand • Surface solar warm-up</text>
+  </g>
+</svg>
