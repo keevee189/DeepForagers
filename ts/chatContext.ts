@@ -244,7 +244,11 @@ export function buildSystemInstruction(
     lines.push(
       `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% ${snapshot.activeDiver === 'penguin' ? 'Rigid Lungs & Air Sacs' : 'Lungs'}`
     );
-    if (snapshot.activeDiver === 'penguin') {
+    if (snapshot.activeDiver === 'leatherback') {
+      lines.push(
+        `- Leatherback Reptile Physics: ~600 kg gigantothermy (+18°C core vs cold Nova Scotia water from size, thick fat, and nonstop wing-flight swimming); countercurrent flipper-base heat exchangers; flexible 7-ridge dermal shell & folding windpipe; backward-pointing esophageal papillae throat ratchet gripping jellyfish while seawater squirts out.`
+      );
+    } else if (snapshot.activeDiver === 'penguin') {
       lines.push(
         `- Avian Deep-Diving Physics: Inhales before plunging; compressible air sacs + rigid lungs (45% O₂), crimson pectoral flight keel (25% O₂), flattened-cornea underwater vision, ~15 bpm bradycardia down to ~12 mmHg O₂, 4-second ice-shelf micro-naps, and a compressed plumage air-coat flushed into drag-cutting micro-bubbles at ~45 m to outrun Leopard seals and rocket +2 m onto fast ice.`
       );
@@ -896,6 +900,27 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   const id = snapshot.entityId.toLowerCase();
 
   if (snapshot.entityKind === 'prey') {
+    if (id === 'lions_mane_jelly') {
+      return [
+        'Why do leatherbacks eat ~200 jellyfish a day?',
+        'How do throat spikes grip a slippery jellyfish?',
+        'Do lion’s mane stings hurt a leatherback?',
+      ];
+    }
+    if (id === 'moon_jelly') {
+      return [
+        'How much nutrition is in a single moon jelly?',
+        'How does a leatherback expel the seawater it gulps?',
+        'Why migrate thousands of kilometres to Nova Scotia?',
+      ];
+    }
+    if (id === 'pyrosome') {
+      return [
+        'What is a glowing pyrosome colony?',
+        'Why did one leatherback dive to 1,280 metres?',
+        'How does its windpipe handle deep-ocean pressure?',
+      ];
+    }
     if (id === 'antarctic_krill') {
       return [
         'Why is Antarctic krill called the super-fuel of the Southern Ocean?',

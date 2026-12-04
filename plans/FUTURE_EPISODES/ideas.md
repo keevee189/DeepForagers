@@ -60,7 +60,7 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
   4. *Ch 4 — Sinking Carbon Elevator*: The discarded palace collapses into a dense sinker plummeting toward the abyssal plain, driving Earth's biological carbon pump (**X-Ray (`X`)** reveals laminar flow vectors and carbon flux).
 - **Planned Architecture Hook**: Add `'giant_larvacean'` to `RareEpisodeId` (`ts/types.ts`), dual-mesh filtration rate + sinker drag/carbon-flux math in `ts/episodes.ts`, multi-chamber translucent mucus + flow-streamline renderer in `ts/render/episodes.ts`, and soft rhythmic pumping acoustics in `ts/audio.ts`.
 
-#### 4. Hero Diver Candidate A: Leatherback Sea Turtle (*Dermochelys coriacea*) — "Warm-Blooded Reptile of the Twilight Zone" (`0–1,200 m`, `121 atm` • Hero Diver) · `[Exploring]`
+#### 4. Hero Diver Candidate A: Leatherback Sea Turtle (*Dermochelys coriacea*) — "The Jelly Paradox" (`0–1,200 m`, `121 atm` • Hero Diver) · `[Implemented]`
 - **WOW & Animation Rationale**: Strongest Hero Diver for graphic & X-Ray WOW—wing-like underwater flight through bioluminescent jellyfish/siphonophores paired with glowing red countercurrent flipper heat exchangers and the backward-spiked esophageal papillae ratchet.
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-a-leatherback-turtle/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-a-leatherback-turtle/preview.html)
 - **Foraging & Physiology Highlights**:

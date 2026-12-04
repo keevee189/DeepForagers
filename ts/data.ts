@@ -172,6 +172,7 @@ export const HERO_BIO_CARDS: Record<
   weddell: DIVER_SPECS.weddell.bioCard,
   narwhal: DIVER_SPECS.narwhal.bioCard,
   penguin: DIVER_SPECS.penguin.bioCard,
+  leatherback: DIVER_SPECS.leatherback.bioCard,
 };
 
 /**
@@ -611,20 +612,25 @@ export function getDiverInteraction(
     weddellInteraction?: string;
     narwhalInteraction?: string;
     penguinInteraction?: string;
+    leatherbackInteraction?: string;
   },
   diver: DiverSpecies
 ): string {
+  if (diver === 'leatherback') return item.leatherbackInteraction ?? item.whaleInteraction;
   if (diver === 'narwhal') return item.narwhalInteraction ?? item.whaleInteraction;
   if (diver === 'weddell') return item.weddellInteraction ?? item.sealInteraction;
   if (diver === 'penguin') return item.penguinInteraction ?? item.weddellInteraction ?? item.sealInteraction;
   return diver === 'seal' ? item.sealInteraction : item.whaleInteraction;
 }
 
-/** Returns true if a wildlife neighbor belongs in the active diver's polar ocean (Arctic vs. Antarctic). */
+/** Returns true if a wildlife neighbor belongs in the active diver's ocean region. */
 export function isWildlifeInDiverRegion(item: WildlifeItem, diver: DiverSpecies): boolean {
-  const isArctic = DIVER_SPECS[diver].region === 'arctic';
+  const diverRegion = DIVER_SPECS[diver].region;
+  const isArctic = diverRegion === 'arctic';
+  const isNorthAtlantic = diverRegion === 'north_atlantic';
+  if (item.region === 'north_atlantic') return isNorthAtlantic;
   if (item.region === 'arctic') return isArctic;
-  if (item.region === 'antarctic') return !isArctic;
+  if (item.region === 'antarctic') return !isArctic && !isNorthAtlantic;
   // Backward-compatible classification for Antarctic-endemic species without explicit region tag
   const antarcticOnlyKinds = new Set([
     'penguin',
@@ -636,12 +642,17 @@ export function isWildlifeInDiverRegion(item: WildlifeItem, diver: DiverSpecies)
     'bottlenose_whale',
     'sperm_whale',
   ]);
-  if (isArctic && antarcticOnlyKinds.has(item.kind)) return false;
+  if ((isArctic || isNorthAtlantic) && antarcticOnlyKinds.has(item.kind)) return false;
+  if (isNorthAtlantic && item.kind === 'orca') return false;
   return true;
 }
 
 /** Returns only prey items realistic for the given diver species. */
 export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[] {
+  if (diver === 'leatherback') {
+    const leatherbackIds = new Set(['lions_mane_jelly', 'moon_jelly', 'pyrosome']);
+    return PREY_CATALOG.filter((p) => leatherbackIds.has(p.id));
+  }
   if (diver === 'narwhal') {
     const narwhalIds = new Set(['halibut', 'arctic_cod', 'glass_squid', 'deep_octopus']);
     return PREY_CATALOG.filter((p) => narwhalIds.has(p.id));
@@ -655,9 +666,9 @@ export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[]
     return PREY_CATALOG.filter((p) => penguinIds.has(p.id));
   }
   if (diver === 'seal') {
-    return PREY_CATALOG.filter((p) => p.id !== 'colossal_squid' && p.region !== 'arctic');
+    return PREY_CATALOG.filter((p) => p.id !== 'colossal_squid' && p.region !== 'arctic' && p.region !== 'north_atlantic');
   }
-  return PREY_CATALOG.filter((p) => p.region !== 'arctic');
+  return PREY_CATALOG.filter((p) => p.region !== 'arctic' && p.region !== 'north_atlantic');
 }
 
 /** Select a randomized trip plan (foraging dives have 3–4 distinct prey catches at varied depths; sleep dives have 0 hunts). */
@@ -666,7 +677,9 @@ export function pickRandomTrip(
   diver: DiverSpecies = 'whale',
   rng: () => number = Math.random
 ): TripPlan {
-  const typicalPrey = PREY_CATALOG.filter((p) => p.type === 'typical' && p.region !== 'arctic');
+  const typicalPrey = PREY_CATALOG.filter(
+    (p) => p.type === 'typical' && p.region !== 'arctic' && p.region !== 'north_atlantic'
+  );
   const colossalPrey = PREY_CATALOG.find((p) => p.type === 'colossal');
   if (!colossalPrey || typicalPrey.length < 4) {
     throw new Error('Prey catalog is missing required entries.');
@@ -688,13 +701,15 @@ export function pickRandomTrip(
 
   const huntCount = Math.min(4, 3 + Math.floor(rng() * 2));
   const diverTypical =
-    diver === 'narwhal'
-      ? [...getPreyCatalogForDiver('narwhal')]
-      : diver === 'weddell'
-        ? [...getPreyCatalogForDiver('weddell')]
-        : diver === 'penguin'
-          ? [...getPreyCatalogForDiver('penguin')]
-          : [...typicalPrey.filter((p) => (p.id !== 'silverfish' && p.id !== 'antarctic_krill' && p.id !== 'antarctic_lanternfish') || diver === 'seal')];
+    diver === 'leatherback'
+      ? [...getPreyCatalogForDiver('leatherback')]
+      : diver === 'narwhal'
+        ? [...getPreyCatalogForDiver('narwhal')]
+        : diver === 'weddell'
+          ? [...getPreyCatalogForDiver('weddell')]
+          : diver === 'penguin'
+            ? [...getPreyCatalogForDiver('penguin')]
+            : [...typicalPrey.filter((p) => (p.id !== 'silverfish' && p.id !== 'antarctic_krill' && p.id !== 'antarctic_lanternfish') || diver === 'seal')];
   const shuffledTypical = [...diverTypical];
   for (let i = shuffledTypical.length - 1; i > 0; i--) {
     const j = Math.min(i, Math.floor(rng() * (i + 1)));
@@ -703,7 +718,48 @@ export function pickRandomTrip(
 
   const stops: HuntStop[] = [];
 
-  if (diver === 'narwhal') {
+  if (diver === 'leatherback') {
+    const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.34);
+    const lionsMane = shuffledTypical.find((p) => p.id === 'lions_mane_jelly') ?? shuffledTypical[0]!;
+    const moonJelly = shuffledTypical.find((p) => p.id === 'moon_jelly') ?? lionsMane;
+    const pyrosome = shuffledTypical.find((p) => p.id === 'pyrosome') ?? lionsMane;
+
+    if (isDeep) {
+      // Open Atlantic migration plunge (600–1,200 m): 3 pyrosome stops with >= 20.7s from 400 m to first contact
+      const deepStops = [
+        Math.round(740 + rng() * 140),
+        Math.round(610 + rng() * 100),
+        Math.round(920 + rng() * 220),
+      ];
+      for (let i = 0; i < deepStops.length; i++) {
+        stops.push({
+          preyData: pyrosome,
+          depth: deepStops[i]!,
+          huntDuration: computeHuntDuration(rng, pyrosome),
+          foragingDuration: computeForagingDuration(i, rng),
+          climbCloserDepth: null,
+        });
+      }
+    } else {
+      // Nova Scotia shelf (~10–100 m): 3 jelly stops, first >= 68 m so 35 m -> first contact >= 19.2 s
+      const shelfPrey = [lionsMane, moonJelly, lionsMane];
+      const shelfDepths = [
+        Math.round(68 + rng() * 18),
+        Math.round(42 + rng() * 16),
+        Math.round(74 + rng() * 18),
+      ];
+      for (let i = 0; i < shelfPrey.length; i++) {
+        const p = shelfPrey[i]!;
+        stops.push({
+          preyData: p,
+          depth: shelfDepths[i]!,
+          huntDuration: computeHuntDuration(rng, p),
+          foragingDuration: computeForagingDuration(i, rng),
+          climbCloserDepth: null,
+        });
+      }
+    }
+  } else if (diver === 'narwhal') {
     const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.38);
     const halibut = shuffledTypical.find((p) => p.id === 'halibut') ?? shuffledTypical[0];
     const cod = shuffledTypical.find((p) => p.id === 'arctic_cod') ?? shuffledTypical[0];
@@ -951,25 +1007,27 @@ export function pickRandomTrip(
 
   // Add scenic upward excursions toward sunlit water between stops without breaking shelf glides
   let hasShallowerOrClimb = stops.some((st, idx) => idx > 0 && st.depth < stops[idx - 1]!.depth);
-  for (let i = 1; i < stops.length; i++) {
-    const prevStop = stops[i - 1]!;
-    const curStop = stops[i]!;
-    const bothBenthic =
-      prevStop.preyData.habitat === 'benthic' && curStop.preyData.habitat === 'benthic';
-    const needsForcedClimb = i === stops.length - 1 && !hasShallowerOrClimb;
-    if (
-      (!bothBenthic || needsForcedClimb) &&
-      curStop.depth >= prevStop.depth - 100 &&
-      (needsForcedClimb || rng() < 0.65)
-    ) {
-      const upperBound = Math.max(40, Math.min(prevStop.depth, curStop.depth) - 160);
-      const maxWaypoint = Math.min(285, upperBound);
-      const minWaypoint = Math.min(maxWaypoint, Math.max(30, Math.round(maxWaypoint * 0.55)));
-      stops[i] = {
-        ...curStop,
-        climbCloserDepth: Math.round(minWaypoint + rng() * (maxWaypoint - minWaypoint)),
-      };
-      hasShallowerOrClimb = true;
+  if (diver !== 'leatherback') {
+    for (let i = 1; i < stops.length; i++) {
+      const prevStop = stops[i - 1]!;
+      const curStop = stops[i]!;
+      const bothBenthic =
+        prevStop.preyData.habitat === 'benthic' && curStop.preyData.habitat === 'benthic';
+      const needsForcedClimb = i === stops.length - 1 && !hasShallowerOrClimb;
+      if (
+        (!bothBenthic || needsForcedClimb) &&
+        curStop.depth >= prevStop.depth - 100 &&
+        (needsForcedClimb || rng() < 0.65)
+      ) {
+        const upperBound = Math.max(40, Math.min(prevStop.depth, curStop.depth) - 160);
+        const maxWaypoint = Math.min(285, upperBound);
+        const minWaypoint = Math.min(maxWaypoint, Math.max(30, Math.round(maxWaypoint * 0.55)));
+        stops[i] = {
+          ...curStop,
+          climbCloserDepth: Math.round(minWaypoint + rng() * (maxWaypoint - minWaypoint)),
+        };
+        hasShallowerOrClimb = true;
+      }
     }
   }
 

@@ -6,7 +6,7 @@
 
 import type { DescentMilestone, DiverSpecies, GeoLocation, NarrationCueId, PreyItem } from './types.js';
 
-export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin'];
+export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback'];
 
 export const VALID_DIVER_SPECIES: ReadonlySet<string> = new Set(DIVER_ORDER);
 
@@ -25,7 +25,7 @@ export interface DiverBpmOptions {
 
 export interface DiverSpec {
   id: DiverSpecies;
-  region: 'antarctic' | 'arctic';
+  region: 'antarctic' | 'arctic' | 'north_atlantic';
   location: GeoLocation;
   hasFastIceCeiling: boolean;
   hasAuroraSky: boolean;
@@ -37,6 +37,9 @@ export interface DiverSpec {
   surfaceZoneName: string;
   interactionLabel: string;
   senseLabel: { icon: 'sonar' | 'whiskers' | 'vision'; text: string };
+  heartRateMode?: 'bpm' | 'trend';
+  locomotionLabel?: string;
+  computeWaterTemp?: (depthMeters: number) => number;
   modeLabels: { typical: string; deep: string; sleep: string };
   starterChips: readonly [string, string, string];
   bioCard: {
@@ -1447,6 +1450,273 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
             : `${caughtCount}-Prey Under-Ice Penguin Hunt Complete!`,
         huntSummary: ({ maxDepth, pressureAtm, caughtCount, caughtListText }) =>
           `Unforgettable polar flight! Your Emperor penguin plunged off the snow shelf, hunted ${caughtCount} prey (${caughtListText}) down to ${maxDepth.toLocaleString()} m (${pressureAtm} atm) on 45% air-sac oxygen, flushed micro-bubbles at 45 m to outrun an ambushing Leopard seal, and rocketed +2 m into a triumphant belly-slide!`,
+      },
+    },
+  },
+
+  leatherback: {
+    id: 'leatherback',
+    region: 'north_atlantic',
+    location: {
+      name: 'Off Nova Scotia',
+      region: 'Northwest Atlantic',
+      lat: 43.5,
+      lon: -64.5,
+      targetZoom: 2.6,
+      whyHere:
+        'Cool continental shelf waters (< 200 m) where leatherbacks migrate thousands of kilometres from tropical nesting beaches to feed on lion’s mane and moon jellyfish.',
+    },
+    hasFastIceCeiling: false,
+    hasAuroraSky: false,
+    shortLabel: 'Leatherback',
+    chatLabel: 'Leatherback Turtle',
+    storyNoun: 'Leatherback turtle',
+    repositionNoun: 'Leatherback turtle',
+    brandSubtitle: 'Leatherback Sea Turtle • Nova Scotia Shelf',
+    surfaceZoneName: 'Nova Scotia Shelf',
+    interactionLabel: 'Leatherback Interaction:',
+    senseLabel: { icon: 'vision', text: 'Sight' },
+    heartRateMode: 'trend',
+    locomotionLabel: 'Wing-Flight',
+    computeWaterTemp: (depthMeters) => {
+      // C15 hedged summer Nova Scotia shelf profile: warm surface layer (~18°C, ~30–40 m) over cold intermediate layer (≤ ~4°C).
+      const d = Math.max(0, depthMeters);
+      if (d <= 25) return Number((18.0 - (d / 25) * 3.0).toFixed(1));
+      if (d <= 55) {
+        const t = (d - 25) / 30;
+        const smooth = t * t * (3 - 2 * t);
+        return Number((15.0 - smooth * 11.4).toFixed(1));
+      }
+      return Number(Math.max(3.4, 3.6 - Math.min(1, (d - 55) / 1000) * 0.2).toFixed(1));
+    },
+    modeLabels: {
+      typical: 'Nova Scotia Shelf (~10–100m)',
+      deep: 'Open Atlantic • Migration (600–1,200m)',
+      sleep: 'Calm Pelagic Rest (15–35m)',
+    },
+    starterChips: [
+      'Why eat food that’s mostly water?',
+      'How does a reptile stay warm here?',
+      'What do the throat spikes do?',
+    ],
+    bioCard: {
+      emoji: '🐢',
+      name: 'Leatherback Sea Turtle (Dermochelys coriacea)',
+      subtitle: '~2 m • ~600 kg • 1,280 m Reptile Dive Record',
+      description:
+        'The largest sea turtle on Earth! A giant body, thick fat, and nonstop swimming keep its core up to 18°C warmer than cold Nova Scotia water, while blood-vessel bundles in the flipper bases hand heat back to the body instead of losing it. Scientists think a pink “skylight” spot on its head may help it sense the seasons.',
+      interaction:
+        'Swims thousands of kilometres from tropical nesting beaches for jellyfish—gripping slippery prey with backward-pointing throat spikes while seawater squirts back out. Near tropical nesting beaches, its heart slows from about 25 to 17 beats a minute on dives.',
+    },
+    baseScale: 1.0,
+    steeringEnvelope: { baseRx: 78, baseRy: 30 },
+    hitTestEnvelope: { rx: 80, ry: 36 },
+    hoverHalo: { rx: 82, ry: 34 },
+    minSafeCeilingDepth: 8,
+    bellyClearancePx: 22,
+    benthic: {
+      halfLen: 68,
+      cruiseMargin: 2.2,
+      lungeMargin: 0.9,
+      idealAbovePrey: 1.4,
+      lungePitchDown: 0.12,
+    },
+    mouthOffsetPx: 66,
+    noseOffsetPx: 72,
+    surfaceBpm: 25,
+    maxHudBpm: 30,
+    oxygenBaseRate: 0.52,
+    negativeBuoyancyThresholdM: 45,
+    exhalesBeforeDive: false,
+    breathExhaleCutoffSec: 6.0,
+    breachesAtStart: false,
+    calmSleepStart: true,
+    isDeepBout: (maxDepth) => maxDepth >= 500,
+    computeTargetBpm: (depthMeters, opts) => {
+      if (opts?.sleeping) return 17;
+      const depthRatio = Math.min(1, Math.max(0, depthMeters) / 120);
+      const base = 25 - depthRatio * 8;
+      return opts?.chasing ? Math.min(24, base + 3) : base;
+    },
+    computeLungVolume: (depthMeters) => {
+      // Boyle's law compression P0 / P with residual airway/trachea floor
+      const atm = 1 + Math.max(0, depthMeters) / 10;
+      return Math.max(0.08, 1 / atm);
+    },
+    repositionRates: { upMin: 22, upMax: 30, downMin: 20, downMax: 28 },
+    kinematics: {
+      breachDurationSec: 0,
+      breathingDurationSec: 9.0,
+      calmSleepBreathingDurationSec: 6.0,
+      flukingDurationSec: 4.0,
+      flukingSwimFreq: 2.2,
+      flukingSplashOffsetPx: 0,
+      sleepDurationSec: 20.0,
+      sleepDepthRange: { min: 24, span: 10 },
+      descentRate: { typical: 1.0, deep: 22.0, sleep: 0.75 },
+      descentSwimFreq: 2.6,
+      repositionSwimFreq: 2.8,
+      huntSwimFreq: 3.4,
+      ascentRate: { typical: 2.5, deep: 34.0, sleep: 1.2 },
+      ascentSwimFreq: 3.0,
+      elapsedMinutesRate: { active: 0.42, sleep: 0.5 },
+      initialState: {
+        depth: 0,
+        angle: 0,
+        swimFreq: 1.4,
+        lungVolume: 1.0,
+        oxygen: 92,
+        bpm: 25,
+        defaultSonarLabel: 'Sight',
+      },
+      calmSleepInitialState: {
+        depth: 0,
+        angle: 0,
+        swimFreq: 0.9,
+        oxygen: 96,
+      },
+    },
+    oxygenStores: {
+      musclePct: 32,
+      bloodPct: 48,
+      lungPct: 20,
+      pillLabel: 'Blood 48% • Muscle 32%',
+    },
+    narration: {
+      launchCue: 'launch_leatherback',
+      sleepCue: 'sleep_leatherback',
+      returnCue: 'return_leatherback',
+      huntCue: { pelagic: 'hunt_leatherback_pelagic', benthic: 'hunt_leatherback_pelagic' },
+      milestoneCues: {
+        10: 'adapt_leatherback_warmth',
+        35: 'adapt_leatherback_shell',
+        400: 'adapt_leatherback_deep',
+      },
+    },
+    descentMilestones: [
+      {
+        depth: 10,
+        phase: 'GIGANTOTHERMY • 10M',
+        icon: '🔥',
+        title: 'Core Up to +18°C Warmer Than the Sea',
+        text: 'A giant body, thick fat, and nonstop swimming keep its core up to 18°C warmer than cold Nova Scotia water, while flipper-base heat exchangers recycle warmth.',
+      },
+      {
+        depth: 35,
+        phase: 'PRESSURE FLEX • 35M',
+        icon: '🛡️',
+        title: '7-Ridge Leathery Shell & Folding Windpipe',
+        text: 'With no rigid scutes, its leathery dermal carapace flexes under pressure, and its cartilaginous windpipe folds flat instead of being crushed.',
+      },
+      {
+        depth: 60,
+        phase: 'SHELF FORAGING • 60M',
+        icon: '🎐',
+        title: 'Nova Scotia Shelf Foraging Band',
+        text: 'On the Nova Scotia shelf (< 200 m), foraging dives are usually shallower than ~50 m, sweeping daylight waters for Lion’s mane and Moon jellyfish.',
+      },
+      {
+        depth: 400,
+        phase: 'OPEN ATLANTIC • 400M+',
+        icon: '🌊',
+        title: 'On Migration: Rare Deep Plunge (Record 1,280 m)',
+        text: 'Dives past 300 m happen mostly during ocean crossings—one tracked leatherback reached 1,280 m, perhaps chasing jellies that sink deep by day.',
+      },
+    ],
+    story: {
+      launch: {
+        icon: '🐢',
+        phase: 'NOVA SCOTIA SHELF • 0M',
+        title: 'A Long Way for Lunch',
+        text: 'Off Nova Scotia, a leatherback surfaces for air after migrating thousands of kilometres from tropical nesting beaches—all for one food: jellyfish.',
+      },
+      calmSleepLaunch: {
+        icon: '🐢',
+        phase: 'NOVA SCOTIA SHELF • 0M',
+        title: 'Settling Into Calm Pelagic Rest',
+        text: 'Open-ocean leatherbacks rarely stop swimming for long. Our turtle takes a quiet breath before drifting gently in shallow shelf water.',
+      },
+      firstBreathPopup: 'Airway Clear • Diving',
+      diveStart: {
+        icon: '🐢',
+        phase: 'WING-FLIGHT DESCENT • DIVING',
+        title: 'Sweeping Figure-8 Wing-Flight Into Cold Shelf Water',
+        text: 'Broad front flippers wider than its shell drive smooth figure-8 strokes downward into the cool green-blue Nova Scotia shelf.',
+      },
+      sleepDiveStart: {
+        icon: '🌊',
+        phase: 'SHALLOW PELAGIC DRIFT • DESCENDING',
+        title: 'Easing Down to Shallow Neutral Drift',
+        text: 'Gliding down to 15–35 m where buoyancy settles calmly, our leatherback slows its strokes into a quiet pelagic rest.',
+      },
+      sleepMission: {
+        badgeTag: 'RESTING DRIFT',
+        title: (sleepDepth) => `Calm Pelagic Rest (${sleepDepth}m)`,
+        preyName: 'Calm Pelagic Drift',
+        completePreyLabel: 'Calm Pelagic Rest',
+      },
+      sleepStart: {
+        popupText: 'Resting drift',
+        popupColor: '#a5f3fc',
+        banner: (depthMeters) => ({
+          icon: '🌊',
+          phase: `CALM PELAGIC REST • ${Math.round(depthMeters)}M`,
+          title: 'Resting Drift in Shallow Water',
+          text: 'Leatherbacks rarely stop swimming for long. When they do rest, scientists think they drift quietly in shallow water near neutral buoyancy.',
+        }),
+      },
+      sleepWake: {
+        popupText: 'Resuming wing-flight',
+        popupColor: '#5bf5c8',
+        banner: () => ({
+          icon: '🐢',
+          phase: 'DRIFT COMPLETE • RISING TO SURFACE',
+          title: 'Slow Flipper Beats Back Toward Air',
+          text: 'After a calm shallow drift, our leatherback resumes steady figure-8 wing strokes back to the Nova Scotia surface.',
+        }),
+      },
+      huntStart: (stepNum, total, targetDepth, prey) => ({
+        icon: prey.emoji,
+        phase: `THE SPIKY THROAT ${stepNum}/${total} • ${targetDepth}M`,
+        title: `Closing on ${prey.name}`,
+        text: `Spotted by sight at ${targetDepth} m—our leatherback opens its mouth and locks onto ${prey.name} with backward-pointing throat spikes while seawater squirts back out.`,
+      }),
+      catchComplete: (hasMoreStops) =>
+        hasMoreStops
+          ? 'Spiky throat locks it! Seawater squirts back out while the stomach barely fills—hundreds more to go today!'
+          : 'Swallowed whole! With each jelly mostly water, our leatherback turns back toward the next meal on its way to air.',
+      ascentStart: {
+        icon: '⬆️',
+        phase: 'HUNDREDS MORE TO GO • ASCENDING',
+        title: 'Stomach Barely Filling — Rising for Air',
+        text: 'Jellyfish are mostly water, so one barely counts. Scientists estimate a leatherback off Nova Scotia may eat around 200 in a day.',
+      },
+      ascentLight: {
+        icon: '🌤️',
+        phase: 'WARM SURFACE LAYER • 30M',
+        title: 'Sunlit Shelf Waters Above',
+        text: 'Passing back through the ~30–40 m thermocline into sunlit Nova Scotia surface water, its windpipe and lungs re-expand smoothly.',
+      },
+      surfacing: ({ isSleepDive, sleepDepth, caughtCount, caughtNames, maxDepthReached }) => ({
+        icon: isSleepDive ? '🌊' : '🐢',
+        phase: 'BACK AT THE SURFACE • 0M',
+        title: isSleepDive ? 'Rested After Calm Pelagic Drift' : 'Back at the Surface — Hundreds More to Go',
+        text: isSleepDive
+          ? `After a quiet pelagic drift at ${sleepDepth} m, our leatherback surfaces gently off Nova Scotia.`
+          : `Surfacing off Nova Scotia after swallowing ${Math.max(1, caughtCount)} prey (${caughtNames}) down to ${maxDepthReached.toLocaleString()} m—just a fraction of ~200 jellies a day!`,
+      }),
+      complete: {
+        sleepTitle: (minutes) => `Calm Pelagic Rest Complete (~${Math.round(minutes)} min)`,
+        sleepSummary: ({ minutes, sleepDepth }) =>
+          `Quiet shallow drift! Your leatherback settled at ${sleepDepth} m for ~${Math.round(minutes)} minutes of calm pelagic rest before resuming figure-8 wing-flight back to the surface.`,
+        huntTitle: ({ isDeep, maxDepth, caughtCount }) =>
+          isDeep
+            ? `Open Atlantic Migration Plunge (${maxDepth.toLocaleString()} m)`
+            : `${caughtCount} Jellies Down — Hundreds More to Go!`,
+        huntSummary: ({ isDeep, minutes, maxDepth, pressureAtm, caughtCount, caughtListText }) =>
+          isDeep
+            ? `Rare migration plunge! On an open-Atlantic crossing, your leatherback dove to ${maxDepth.toLocaleString()} m (${pressureAtm} atm) for ~${Math.round(minutes)} minutes and swallowed ${caughtCount} prey (${caughtListText})—chasing jellies that sink deep by day.`
+            : `The Jelly Paradox in action! Off Nova Scotia, your leatherback stayed up to +18°C warmer than the sea, dove to ${maxDepth.toLocaleString()} m (${pressureAtm} atm), and gripped ${caughtCount} prey (${caughtListText}) with its spiky throat ratchet. Scientists estimate ~200 jellies a day—one summer here may power most of its year!`,
       },
     },
   },

@@ -168,6 +168,9 @@ export const SOUND_CUES: Record<SimSoundId, SoundCue> = {
   bubble_flush: { owner: ['weddell', 'orca_wave_wash'], audioMethod: 'playBubbleFlush' },
   weddell_trill: { owner: ['weddell', 'brinicle'], audioMethod: 'playWeddellTrill' },
   micro_bubble_boost: { owner: ['penguin'], audioMethod: 'playMicroBubbleBoost' },
+  leatherback_flipper_stroke: { owner: ['leatherback'], audioMethod: 'playLeatherbackFlipperStroke' },
+  leatherback_gulp: { owner: ['leatherback'], audioMethod: 'playLeatherbackGulp' },
+  leatherback_surface_splash: { owner: ['leatherback'], audioMethod: 'playLeatherbackSurfaceSplash' },
   // Ep 1–8
   ice_crack: { owner: ['brinicle', 'orca_wave_wash'], audioMethod: 'playIceCrack' },
   frost_shimmer: { owner: ['brinicle'], audioMethod: 'playFrostShimmer' },

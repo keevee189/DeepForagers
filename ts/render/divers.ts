@@ -81,6 +81,13 @@ const DIVER_PART_LOCAL_OFFSETS: Record<
     tail: { lx: -56, ly: 2 },
     dorsal: { lx: -10, ly: -12 },
   },
+  leatherback: {
+    body: { lx: 0, ly: 0 },
+    chest: { lx: 18, ly: -2 },
+    head: { lx: 56, ly: -4 },
+    tail: { lx: -56, ly: 4 },
+    dorsal: { lx: -6, ly: -20 },
+  },
 };
 
 /** Returns the local diver-space `(lx, ly)` offset for a named anatomical spotlight part. */
@@ -2168,5 +2175,401 @@ export function drawEmperorPenguin(
     ctx.globalAlpha = rctx.xrayAlpha;
     drawPenguinOrganLabels(ctx, rctx, whale, x, y, standing, isSleeping, inspectZoom);
     ctx.restore();
+  }
+}
+
+function drawLeatherbackOrgans(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  time: number,
+  isSleeping: boolean
+): void {
+  const flatten = Math.max(0, Math.min(1, whale.tracheaFlatten ?? 0));
+  const gulp = Math.max(0, Math.min(1, whale.gulpProgress ?? 0));
+  const stomachFill = Math.max(0.04, Math.min(0.28, whale.stomachFill ?? 0.05));
+  const lungScale = Math.max(0.32, Math.sqrt(Math.max(0.08, whale.lungVolume)));
+
+  // Layer 2: Low-alpha core thermal wash (gigantothermy), cooling toward flipper tips
+  const thermalGrad = ctx.createRadialGradient(8, -2, 6, 6, 0, 52);
+  thermalGrad.addColorStop(0, 'rgba(255, 59, 92, 0.22)');
+  thermalGrad.addColorStop(0.65, 'rgba(251, 113, 133, 0.12)');
+  thermalGrad.addColorStop(1, 'rgba(56, 232, 255, 0.03)');
+  ctx.fillStyle = thermalGrad;
+  ctx.beginPath();
+  ctx.ellipse(4, -2, 46, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Layer 3: Articulated skeleton (dermal carapace mosaic, spine, skull, flipper bones)
+  ctx.strokeStyle = 'rgba(205, 240, 255, 0.42)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  // 7-ridge mosaic dermal carapace outline
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-48, i * 4.2);
+    ctx.quadraticCurveTo(0, -18 + i * 5.4, 38, i * 3.2);
+    ctx.stroke();
+  }
+  // Segmented spine
+  for (let vx = -44; vx <= 38; vx += 7) {
+    ctx.fillStyle = 'rgba(224, 247, 255, 0.56)';
+    ctx.beginPath();
+    ctx.ellipse(vx, -5 + Math.sin(vx * 0.04) * 2, 2.6, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Skull & jaw bones
+  ctx.strokeStyle = 'rgba(224, 247, 255, 0.65)';
+  ctx.lineWidth = rctx.zoomStroke(1.4);
+  ctx.beginPath();
+  ctx.ellipse(54, -4, 12, 7.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Layer 4: Organs (canonical colors)
+  // Brain (#f472b6)
+  ctx.fillStyle = '#f472b6';
+  ctx.beginPath();
+  ctx.ellipse(53, -6.5, 4.2, 2.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cartilaginous trachea (#38e8ff) that flattens with depth + lungs (Boyle's law)
+  const tracheaHalfH = 3.6 * (1 - flatten * 0.72);
+  ctx.fillStyle = 'rgba(56, 232, 255, 0.48)';
+  ctx.strokeStyle = '#38e8ff';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.beginPath();
+  ctx.rect(14, -3 - tracheaHalfH, 32, Math.max(1.8, tracheaHalfH * 2));
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(56, 232, 255, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(-6, -3, 22 * lungScale, 10 * lungScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Stomach (#4ade80): fills only a tiny sliver per jelly (the Jelly Paradox)
+  ctx.strokeStyle = 'rgba(74, 222, 128, 0.68)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.beginPath();
+  ctx.ellipse(-18, 6, 15, 7.5, -0.08, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(74, 222, 128, 0.62)';
+  ctx.beginPath();
+  ctx.ellipse(-20, 8, 12 * stomachFill * 2.5, 4.8 * stomachFill * 2.5, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Countercurrent flipper-base heat exchanger bundles (#ff3b5c out / #38e8ff back)
+  ctx.lineWidth = rctx.zoomStroke(1.6);
+  for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = '#ff3b5c';
+    ctx.beginPath();
+    ctx.moveTo(22, 2);
+    ctx.quadraticCurveTo(19, 10 + i * 2, 14, 18 + i * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#38e8ff';
+    ctx.beginPath();
+    ctx.moveTo(17, 18 + i * 2);
+    ctx.quadraticCurveTo(22, 10 + i * 2, 25, 2);
+    ctx.stroke();
+  }
+
+  // Heart (#ff3b5c + glow) wired into aorta
+  const heartPulse = 1 + Math.max(0, Math.sin(whale.heartPhase)) * (isSleeping ? 0.1 : 0.2);
+  ctx.strokeStyle = '#ff3b5c';
+  ctx.lineWidth = rctx.zoomStroke(1.5);
+  ctx.beginPath();
+  ctx.moveTo(18, 2);
+  ctx.quadraticCurveTo(8, -1, -24, 1);
+  ctx.stroke();
+  const hGlow = ctx.createRadialGradient(18, 2, 1, 18, 2, 13 * heartPulse);
+  hGlow.addColorStop(0, 'rgba(255, 59, 92, 0.85)');
+  hGlow.addColorStop(1, 'rgba(255, 59, 92, 0)');
+  ctx.fillStyle = hGlow;
+  ctx.beginPath();
+  ctx.arc(18, 2, 13 * heartPulse, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.arc(18, 2, 4.8 * heartPulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Esophageal papillae ratchet (#ffd166) — the star organ!
+  ctx.fillStyle = gulp > 0.05 ? '#fde047' : '#ffd166';
+  for (let sx = 22; sx <= 44; sx += 4.5) {
+    // Top spikes pointing backward
+    ctx.beginPath();
+    ctx.moveTo(sx, -2.5);
+    ctx.lineTo(sx - 3.2, 0.5);
+    ctx.lineTo(sx + 1.4, -2.5);
+    ctx.closePath();
+    ctx.fill();
+    // Bottom spikes pointing backward
+    ctx.beginPath();
+    ctx.moveTo(sx, 4.5);
+    ctx.lineTo(sx - 3.2, 1.5);
+    ctx.lineTo(sx + 1.4, 4.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Held prey + expelled cyan seawater jet during gulp
+  if (gulp > 0.05) {
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1, gulp * 1.4);
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(34 - (1 - gulp) * 14, 1, 6.5, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Cyan seawater jet leaving the mouth
+    ctx.strokeStyle = '#38e8ff';
+    ctx.lineWidth = rctx.zoomStroke(1.8);
+    for (const dy of [-2.2, 0, 2.2]) {
+      ctx.beginPath();
+      ctx.moveTo(64, dy);
+      ctx.quadraticCurveTo(76 + Math.sin(time * 14 + dy) * 3, dy * 2.2, 86, dy * 3.1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawLeatherbackOrganLabels(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  inspectZoom = 1
+): void {
+  const heartPos = projectDiverPoint(whale, x, y, 18, 2);
+  const exchangerPos = projectDiverPoint(whale, x, y, 18, 16);
+  const throatPos = projectDiverPoint(whale, x, y, 34, 1);
+  const tracheaPos = projectDiverPoint(whale, x, y, 28, -4);
+  const stomachPos = projectDiverPoint(whale, x, y, -18, 6);
+
+  const labels = [
+    {
+      organ: heartPos,
+      slot: { x: heartPos.x + 28, y: heartPos.y + 62 },
+      text: '♥ Heart • slows on dives',
+      color: '#ff3b5c',
+    },
+    {
+      organ: exchangerPos,
+      slot: { x: exchangerPos.x - 10, y: exchangerPos.y + 84 },
+      text: 'Flipper Heat Exchanger',
+      color: '#fb7185',
+    },
+    {
+      organ: throatPos,
+      slot: { x: throatPos.x + 74, y: throatPos.y - 54 },
+      text: 'Spiky Throat Ratchet',
+      color: '#ffd166',
+    },
+    {
+      organ: tracheaPos,
+      slot: { x: tracheaPos.x - 16, y: tracheaPos.y - 72 },
+      text: 'Windpipe folds flat',
+      color: '#38e8ff',
+    },
+    {
+      organ: stomachPos,
+      slot: { x: stomachPos.x - 84, y: stomachPos.y + 52 },
+      text: 'Stomach • barely filling',
+      color: '#4ade80',
+    },
+  ];
+  renderLabelPills(ctx, rctx, labels, inspectZoom, x, y);
+}
+
+/**
+ * Draws the Tier A Leatherback Sea Turtle (`Dermochelys coriacea`) with figure-8 wing-flight
+ * front flippers, 7-ridge countershaded dermal carapace, and 5-layer Radiographic Glass X-Ray.
+ */
+export function drawLeatherbackTurtle(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  time: number,
+  xrayMode: boolean,
+  isSleeping: boolean,
+  inspectZoom = 1
+): void {
+  const xa = rctx.xrayAlpha;
+  const skinAlpha = 1 - 0.74 * xa;
+  const phase = whale.swimPhase ?? time * (whale.swimFreq || 2.0);
+  const amp = isSleeping ? 0.32 : 1.0 - (whale.glideFactor ?? 0) * 0.55;
+  // Figure-8 wing-flight stroke (vertical sweep + subtle fore-aft feathering)
+  const flapY = Math.sin(phase) * 28 * amp;
+  const flapX = Math.cos(phase) * 9 * amp;
+  const gulp = Math.max(0, Math.min(1, whale.gulpProgress ?? 0));
+  const jawDrop = Math.max(whale.jawOpen * 6.5, Math.sin(gulp * Math.PI) * 7.5);
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(whale.angle);
+  ctx.scale((whale.facing || 1) * (whale.scale || 1), (whale.upsideDown ? -1 : 1) * (whale.scale || 1));
+
+  // Far front wing-flipper (wider than shell!)
+  ctx.save();
+  ctx.globalAlpha *= skinAlpha * 0.86;
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.moveTo(24, -10);
+  ctx.quadraticCurveTo(10 + flapX * 0.6, -44 - flapY * 0.85, -18 + flapX, -58 - flapY);
+  ctx.quadraticCurveTo(-22 + flapX * 0.5, -34 - flapY * 0.5, 4, -11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Hind paddle flippers
+  ctx.save();
+  ctx.globalAlpha *= skinAlpha * 0.9;
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(-44, 4);
+  ctx.quadraticCurveTo(-64, 15 + Math.sin(phase + 1.2) * 3, -72, 10 + Math.sin(phase + 1.2) * 3);
+  ctx.quadraticCurveTo(-58, 2, -44, -1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Main teardrop carapace (Tier A countershading + 7 ridges + pale speckles)
+  ctx.save();
+  ctx.globalAlpha *= skinAlpha;
+  const shellGrad = ctx.createLinearGradient(0, -24, 0, 18);
+  shellGrad.addColorStop(0, '#475569');
+  shellGrad.addColorStop(0.35, '#1e293b');
+  shellGrad.addColorStop(0.82, '#0f172a');
+  shellGrad.addColorStop(1, '#334155');
+  ctx.fillStyle = shellGrad;
+  ctx.beginPath();
+  ctx.moveTo(42, -3);
+  ctx.bezierCurveTo(28, -24, -14, -23, -52, -3);
+  ctx.quadraticCurveTo(-56, 3, -48, 8);
+  ctx.bezierCurveTo(-14, 18, 24, 16, 42, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Top rim light (single top-left light source)
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+  ctx.lineWidth = rctx.zoomStroke(1.3);
+  ctx.beginPath();
+  ctx.moveTo(40, -4);
+  ctx.bezierCurveTo(26, -23, -14, -22, -50, -3);
+  ctx.stroke();
+
+  // 7 longitudinal carapace ridges (3 visible lateral + dorsal)
+  ctx.strokeStyle = 'rgba(203, 213, 225, 0.34)';
+  ctx.lineWidth = rctx.zoomStroke(1.1);
+  for (const ry of [-14, -6, 2]) {
+    ctx.beginPath();
+    ctx.moveTo(-46, ry * 0.45);
+    ctx.quadraticCurveTo(0, ry - 4, 36, ry * 0.35);
+    ctx.stroke();
+  }
+
+  // Pale dorsal speckles
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+  for (const [sx, sy, sr] of [
+    [-22, -10, 1.4],
+    [-8, -12, 1.6],
+    [8, -11, 1.5],
+    [20, -8, 1.3],
+    [-14, -2, 1.3],
+    [12, -2, 1.5],
+    [-30, -4, 1.2],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Head & jaw + pink pineal "skylight" spot (#f9a8d4)
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(38, -7);
+  ctx.quadraticCurveTo(58, -14, 68, -2);
+  ctx.lineTo(54, 1 + jawDrop * 0.2);
+  ctx.lineTo(38, 4);
+  ctx.closePath();
+  ctx.fill();
+  // Lower jaw
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(40, 3);
+  ctx.lineTo(64, 1 + jawDrop);
+  ctx.quadraticCurveTo(54, 8 + jawDrop, 38, 7);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pink pineal spot on crown (C14)
+  ctx.fillStyle = '#f9a8d4';
+  ctx.beginPath();
+  ctx.ellipse(53, -8.5, 2.8, 1.4, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eye + specular
+  ctx.fillStyle = '#020617';
+  ctx.beginPath();
+  ctx.arc(57, -3.5, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(57.8, -4.2, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Near front wing-flipper (sweeping figure-8 hydrofoil, wider than shell)
+  ctx.save();
+  ctx.globalAlpha *= skinAlpha;
+  const nearGrad = ctx.createLinearGradient(16, 4, -14, 58 + flapY);
+  nearGrad.addColorStop(0, '#334155');
+  nearGrad.addColorStop(0.6, '#1e293b');
+  nearGrad.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
+  ctx.fillStyle = nearGrad;
+  ctx.beginPath();
+  ctx.moveTo(26, 6);
+  ctx.quadraticCurveTo(14 + flapX * 0.7, 46 + flapY * 0.9, -16 + flapX, 62 + flapY);
+  ctx.quadraticCurveTo(-24 + flapX * 0.5, 36 + flapY * 0.5, 2, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+  ctx.lineWidth = rctx.zoomStroke(1.1);
+  ctx.stroke();
+  ctx.restore();
+
+  // Layer 1: Radiographic Glass Shell & Cyan Rim
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = rctx.zoomStroke(1.5);
+    ctx.beginPath();
+    ctx.moveTo(42, -3);
+    ctx.bezierCurveTo(28, -24, -14, -23, -52, -3);
+    ctx.quadraticCurveTo(-56, 3, -48, 8);
+    ctx.bezierCurveTo(-14, 18, 24, 16, 42, 4);
+    ctx.closePath();
+    ctx.stroke();
+    drawLeatherbackOrgans(ctx, rctx, whale, time, isSleeping);
+    ctx.restore();
+  }
+
+  if (!isSleeping && (whale.glideFactor ?? 0) > 0.35) {
+    drawGlideSlipstream(ctx, rctx, 68, 26, whale.glideFactor!, time);
+  }
+
+  ctx.restore();
+
+  if (xrayMode || xa > 0.05) {
+    if (xa > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = xa;
+      drawLeatherbackOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
+      ctx.restore();
+    }
   }
 }

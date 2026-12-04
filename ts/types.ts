@@ -4,8 +4,8 @@
  * states, contiguous bathymetry nodes, particle/coda effects, and the root `SimulationState`.
  */
 
-export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin';
-export type PolarRegion = 'antarctic' | 'arctic' | 'both';
+export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' | 'leatherback';
+export type PolarRegion = 'antarctic' | 'arctic' | 'both' | 'north_atlantic';
 
 export interface GeoLocation {
   name: string;
@@ -99,6 +99,7 @@ export type NarrationCueId =
   | 'launch_weddell'
   | 'launch_narwhal'
   | 'launch_penguin'
+  | 'launch_leatherback'
   | 'adapt_whale_lungs'
   | 'adapt_whale_spermaceti'
   | 'adapt_whale_midnight'
@@ -112,11 +113,15 @@ export type NarrationCueId =
   | 'adapt_penguin_vision'
   | 'adapt_penguin_airsacs'
   | 'adapt_penguin_hypoxia'
+  | 'adapt_leatherback_warmth'
+  | 'adapt_leatherback_shell'
+  | 'adapt_leatherback_deep'
   | 'sleep_whale'
   | 'sleep_seal'
   | 'sleep_weddell'
   | 'sleep_narwhal'
   | 'sleep_penguin'
+  | 'sleep_leatherback'
   | 'hunt_colossal'
   | 'hunt_whale_pelagic'
   | 'hunt_whale_benthic'
@@ -126,12 +131,14 @@ export type NarrationCueId =
   | 'hunt_narwhal_trench'
   | 'hunt_penguin_silverfish'
   | 'hunt_penguin_deep'
+  | 'hunt_leatherback_pelagic'
   | 'dodge_penguin_leopard'
   | 'return_whale'
   | 'return_seal'
   | 'return_weddell'
   | 'return_narwhal'
   | 'return_penguin'
+  | 'return_leatherback'
   | 'return_sleep';
 
 export type EpisodeFeatureId =
@@ -286,6 +293,7 @@ export interface PreyItem {
   weddellInteraction?: string;
   narwhalInteraction?: string;
   penguinInteraction?: string;
+  leatherbackInteraction?: string;
   region?: PolarRegion;
 }
 
@@ -338,6 +346,7 @@ export interface WildlifeItem {
   weddellInteraction?: string;
   narwhalInteraction?: string;
   penguinInteraction?: string;
+  leatherbackInteraction?: string;
   region?: PolarRegion;
   episodeOnly?: RareEpisodeId;
 }
@@ -392,6 +401,9 @@ export interface HeroState {
   penguinPose?: 'stand' | 'plunge' | 'swim' | 'slide';
   penguinAirLiftPx?: number;
   penguinEyesClosed?: boolean;
+  gulpProgress?: number;
+  stomachFill?: number;
+  tracheaFlatten?: number;
   lungVolume: number;
   heartPhase: number;
   sonarFlash: number;

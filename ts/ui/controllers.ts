@@ -694,7 +694,13 @@ export class HudController {
     this._setStyleIfChanged('barOxygenWidth', this.dom.barOxygen, 'width', `${oxy}%`);
 
     const bpm = Math.round(w.bpm);
-    this._setTextIfChanged('valBpm', this.dom.valBpm, `${bpm} bpm`);
+    const hrDisplay =
+      spec.heartRateMode === 'trend'
+        ? s.phase === 'SLEEPING' || (s.phase === 'DESCENDING' && depth >= 10) || s.phase === 'FORAGING' || s.phase === 'HUNTING'
+          ? 'slowing'
+          : 'steady'
+        : `${bpm} bpm`;
+    this._setTextIfChanged('valBpm', this.dom.valBpm, hrDisplay);
     const maxBpm = spec.maxHudBpm;
     this._setStyleIfChanged('barBpmWidth', this.dom.barBpm, 'width', `${Math.min(100, (bpm / maxBpm) * 100)}%`);
 
@@ -747,7 +753,7 @@ export class HudController {
           'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.'
         );
       } else {
-        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Stroking');
+        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, spec.locomotionLabel ?? 'Stroking');
         this._setTextIfChanged(
           'glideTooltipTitle',
           this.dom.glideTooltipTitle,
@@ -765,7 +771,8 @@ export class HudController {
     this._setTextIfChanged('valPressure', this.dom.valPressure, `${pressure} atm`);
     this._setStyleIfChanged('barPressureWidth', this.dom.barPressure, 'width', `${Math.min(100, (pressure / 240) * 100)}%`);
 
-    const tempText = epTel ? epTel.tempText : `${computeOceanTemperature(depth).toFixed(1)}°C`;
+    const tempC = spec.computeWaterTemp ? spec.computeWaterTemp(depth) : computeOceanTemperature(depth);
+    const tempText = epTel ? epTel.tempText : `${tempC.toFixed(1)}°C`;
     this._setTextIfChanged('valTemp', this.dom.valTemp, tempText);
 
     if (epTel?.showEnvStrip) {
@@ -811,7 +818,7 @@ export class HudController {
       this._setTextIfChanged('mobLabel2', this.dom.mobLabel2, 'O₂');
       this._setTextIfChanged('mobOxygen', this.dom.mobOxygen, `${oxy}%`);
       this._setTextIfChanged('mobLabel3', this.dom.mobLabel3, 'HR');
-      this._setTextIfChanged('mobBpm', this.dom.mobBpm, `${bpm} bpm`);
+      this._setTextIfChanged('mobBpm', this.dom.mobBpm, hrDisplay);
       this._setTextIfChanged('mobLabel4', this.dom.mobLabel4, 'Zone');
       this._setTextIfChanged('mobZone', this.dom.mobZone, shortZone);
     }

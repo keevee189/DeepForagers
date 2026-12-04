@@ -50,6 +50,7 @@ import {
 import {
   drawElephantSeal,
   drawEmperorPenguin,
+  drawLeatherbackTurtle,
   drawNarwhal,
   drawSpermWhale,
   drawWeddellSeal,
@@ -1839,6 +1840,11 @@ export class OceanRenderer {
         this.activeInspectZoom = inspectZoom;
         drawEmperorPenguin(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
         this.activeInspectZoom = 1;
+      } else if (state.diver === 'leatherback') {
+        this.activeInspectZoom = inspectZoom;
+        drawLeatherbackTurtle(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        this.activeInspectZoom = 1;
+        this._drawLeatherbackHudCallouts(ctx, state, diverX, diverY, width, height);
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
         const inSleepColumn =
@@ -2440,6 +2446,62 @@ export class OceanRenderer {
   }
 
   /** Razor-narrow (~5°) surgical cyan laser-beam echolocation cone for the Arctic Narwhal. */
+  private _drawLeatherbackHudCallouts(
+    ctx: CanvasRenderingContext2D,
+    state: SimulationState,
+    diverX: number,
+    diverY: number,
+    width: number,
+    height: number
+  ): void {
+    const hud = usableHudLayout(this._hudLayout, width, height);
+    const topInset = hud?.topInset ?? HUD_FALLBACK_TOP_INSET;
+    const bottomInset = hud?.bottomInset ?? hudFallbackBottomInset(width);
+    const drawPill = (cx: number, cy: number, text: string, accent: string, bold = false): void => {
+      ctx.save();
+      ctx.font = `${bold ? 800 : 700} 11px Nunito, sans-serif`;
+      const bw = ctx.measureText(text).width + 18;
+      const bh = 22;
+      const clampedX = Math.max(bw * 0.5 + 12, Math.min(width - bw * 0.5 - 12, cx));
+      const clampedY = Math.max(topInset + bh * 0.5 + 8, Math.min(height - bottomInset - bh * 0.5 - 8, cy));
+      ctx.fillStyle = 'rgba(4, 14, 32, 0.84)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(clampedX - bw * 0.5, clampedY - bh * 0.5, bw, bh, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e8f6ff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, clampedX, clampedY + 0.5);
+      ctx.restore();
+    };
+
+    const isDeep = !state.isSleepDive && state.targetDepth >= 500;
+    const regionLabel = isDeep ? 'Open Atlantic • on migration' : 'Nova Scotia shelf';
+    const hasThermalPill = state.whale.depth >= 10 && !state.isSleepDive;
+    const hasBeatBadge = (state.whale.gulpProgress ?? 0) > 0.1 || state.phase === 'SLEEPING';
+
+    // Top-center lane clears both top-left side cards and top-right Mission HUD / Mini-Globe
+    let nextTopY = topInset + 18;
+    if (hasBeatBadge) {
+      const beatText = state.phase === 'SLEEPING' ? 'Resting drift' : 'Spiky throat locks it!';
+      const beatColor = state.phase === 'SLEEPING' ? '#a5f3fc' : '#ffd166';
+      drawPill(width * 0.5, nextTopY, beatText, beatColor, true);
+      nextTopY += 26;
+    }
+    drawPill(width * 0.5, nextTopY, regionLabel, '#38e8ff');
+    if (hasThermalPill) {
+      drawPill(width * 0.5, nextTopY + 26, 'Core up to +18°C vs sea', '#fb7185');
+    }
+
+    const caughtCount = state.caughtPreyThisTrip.length;
+    if (!state.isSleepDive && caughtCount > 0) {
+      drawPill(diverX, diverY + 66, `Jellies today: ${caughtCount} of ~200`, '#ffd166');
+    }
+  }
+
   private _drawNarwhalLaserCone(
     ctx: CanvasRenderingContext2D,
     whale: HeroState,
@@ -3392,6 +3454,9 @@ export class OceanRenderer {
           hero.scale = 0.48;
           hero.penguinPose = 'swim';
           drawEmperorPenguin(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
+        } else if (target.diver === 'leatherback') {
+          hero.scale = 0.46;
+          drawLeatherbackTurtle(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
         } else {
           hero.scale = 0.43;
           drawElephantSeal(ctx, this.diverRenderCtx, hero, cssW * 0.54, cssH * 0.54, time, false, false);

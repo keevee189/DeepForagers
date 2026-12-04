@@ -253,6 +253,78 @@ export const PREY_CATALOG: readonly PreyItem[] = [
       'A 565-meter Twilight Record feast! Our Emperor Penguin tracks their faint glowing photophores in dim blue water powered by 45% air-sac oxygen!',
   },
   {
+    id: 'lions_mane_jelly',
+    name: 'Lion’s Mane Jellyfish',
+    emoji: '🎐',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 15,
+    maxDepth: 95,
+    color: '#f97316',
+    accent: '#fb7185',
+    size: 0.98,
+    region: 'north_atlantic',
+    description:
+      'Trailing amber-crimson tentacles in cool Northwest Atlantic shelf water, Lion’s mane jellyfish (*Cyanea capillata*) are mostly water—yet make up the bulk of a leatherback’s summer diet off Nova Scotia.',
+    huntFact:
+      'Leatherbacks approach Lion’s mane jellyfish by sight in daylight—gripping the slippery bell and tentacles with backward-pointing throat spikes while seawater squirts out!',
+    whaleInteraction:
+      'Sperm whales hunt deep-sea squid far below the Nova Scotia shelf.',
+    sealInteraction:
+      'Elephant seals forage in the Southern Ocean rather than Northwest Atlantic jellyfish blooms.',
+    leatherbackInteraction:
+      'The #1 summer prize off Nova Scotia! Because jellyfish are mostly water, scientists estimate a leatherback here may eat around 200 in a day—and one summer here may power most of its year.',
+  },
+  {
+    id: 'moon_jelly',
+    name: 'Moon Jellyfish',
+    emoji: '🫧',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 12,
+    maxDepth: 85,
+    color: '#e0f2fe',
+    accent: '#93c5fd',
+    size: 0.88,
+    region: 'north_atlantic',
+    description:
+      'Translucent, four-leaf-clover-patterned jellyfish (*Aurelia aurita*) drifting in sunlit Northwest Atlantic shelf waters—mostly water with very little energy per bite.',
+    huntFact:
+      'Because a single Moon jelly holds almost no calories, leatherbacks must swallow dozens per hour, using keratinized throat spikes to keep every slippery bell from sliding back out.',
+    whaleInteraction:
+      'Too small and watery for a 45-ton sperm whale.',
+    sealInteraction:
+      'Drifts in northern temperate shelf waters far from sub-Antarctic elephant seal foraging grounds.',
+    leatherbackInteraction:
+      'Swallowed whole on the Nova Scotia shelf! Backward-pointing throat papillae lock the soft bell in place while seawater is expelled.',
+  },
+  {
+    id: 'pyrosome',
+    name: 'Pelagic Pyrosome',
+    emoji: '✨',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 520,
+    maxDepth: 1150,
+    color: '#38e8ff',
+    accent: '#7dd3fc',
+    size: 0.94,
+    region: 'north_atlantic',
+    description:
+      'Leatherbacks are known to eat pyrosomes—glowing, tube-shaped colonies of tiny animals that migrate up and down in the open ocean.',
+    huntFact:
+      'On rare deep dives during ocean migration—up to the 1,280 m reptile record—a leatherback may be chasing gelatinous prey that sinks deep by day.',
+    whaleInteraction:
+      'Drifts quietly through open-ocean twilight and midnight waters far above deep squid canyons.',
+    sealInteraction:
+      'Found in temperate and tropical open-ocean water columns.',
+    leatherbackInteraction:
+      'Gripped by backward-pointing throat spikes during rare open-Atlantic migration plunges, perhaps as leatherbacks follow vertically migrating jelly prey.',
+  },
+  {
     id: 'starry_skate',
     name: 'Antarctic Starry Skate',
     emoji: '🪁',
@@ -1131,6 +1203,34 @@ export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
     depth: '0 m (Snow Shelf)',
     text: 'Emperor penguins never sleep underwater—instead they take thousands of 4-second microsleeps right atop the fast-ice shelf, blinking open every few seconds to watch for patrolling Leopard seals below!',
   },
+  {
+    diver: 'leatherback',
+    emoji: '🔥',
+    title: 'Gigantothermy (+18°C Core)',
+    depth: '10 m+',
+    text: 'A giant ~600 kg body, thick insulating fat, and nonstop wing-flight swimming keep a leatherback’s core up to 18°C warmer than cold Nova Scotia water.',
+  },
+  {
+    diver: 'leatherback',
+    emoji: '🔁',
+    title: 'Flipper-Base Heat Exchangers',
+    depth: '10 m+',
+    text: 'Blood-vessel bundles in the flipper bases hand heat from warm outgoing blood back to cold returning blood instead of losing it to the sea.',
+  },
+  {
+    diver: 'leatherback',
+    emoji: '🛡️',
+    title: '7-Ridge Flexible Shell & Flat Windpipe',
+    depth: '35 m+',
+    text: 'Unlike hard-shelled sea turtles, a leatherback’s leathery carapace has no rigid plates so it flexes under pressure, while its cartilaginous windpipe folds flat instead of being crushed.',
+  },
+  {
+    diver: 'leatherback',
+    emoji: '🦷',
+    title: 'Spiky Esophageal Ratchet',
+    depth: 'All Depths',
+    text: 'Backward-pointing keratinized spikes line its throat—gripping slippery jellyfish and pyrosomes while excess seawater squirts back out the mouth.',
+  },
 ];
 
 export const SPERM_WHALE_CODA_PATTERNS: readonly SpermWhaleCodaPattern[] = [
@@ -1646,6 +1746,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Poised on the Antarctic fast-ice shelf, an Emperor penguin inhales into rigid lungs and air sacs, seals a compressed air-coat in its feathers, and plunges head-first into the glowing ice opening.',
     clipPath: 'audio/narration/launch_penguin.wav',
   },
+  launch_leatherback: {
+    id: 'launch_leatherback',
+    priority: 'major',
+    text: 'Off Nova Scotia, a leatherback surfaces for air. It swam here from tropical beaches thousands of kilometres away, all for one food: jellyfish.',
+    clipPath: 'audio/narration/launch_leatherback.wav',
+  },
 
   // Signature X-Ray & Depth Adaptation Milestones
   adapt_whale_lungs: {
@@ -1726,6 +1832,24 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Approaching five hundred meters and fifty atmospheres, his heart slows toward fifteen beats per minute—tolerating extreme low oxygen levels that would knock out any land animal.',
     clipPath: 'audio/narration/adapt_penguin_hypoxia.wav',
   },
+  adapt_leatherback_warmth: {
+    id: 'adapt_leatherback_warmth',
+    priority: 'standard',
+    text: 'Most reptiles would be sluggish here. But a giant body, thick fat and nonstop swimming keep it up to eighteen degrees warmer than the sea.',
+    clipPath: 'audio/narration/adapt_leatherback_warmth.wav',
+  },
+  adapt_leatherback_shell: {
+    id: 'adapt_leatherback_shell',
+    priority: 'standard',
+    text: 'Its leathery shell has no rigid plates, so it flexes under pressure, and its windpipe folds flat instead of being crushed.',
+    clipPath: 'audio/narration/adapt_leatherback_shell.wav',
+  },
+  adapt_leatherback_deep: {
+    id: 'adapt_leatherback_deep',
+    priority: 'standard',
+    text: 'On migration it sometimes plunges far deeper. One leatherback reached 1,280 metres, a reptile record, perhaps chasing jellies that sink deep by day.',
+    clipPath: 'audio/narration/adapt_leatherback_deep.wav',
+  },
 
   // Sleep Reveals
   sleep_whale: {
@@ -1757,6 +1881,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'major',
     text: 'Emperor penguins never sleep underwater—resting atop the snow shelf in four-second micro-naps while keeping one eye sharp for patrolling leopard seals below.',
     clipPath: 'audio/narration/sleep_penguin.wav',
+  },
+  sleep_leatherback: {
+    id: 'sleep_leatherback',
+    priority: 'major',
+    text: 'Leatherbacks rarely stop swimming for long. When they do rest, scientists think they drift quietly in shallow water.',
+    clipPath: 'audio/narration/sleep_leatherback.wav',
   },
 
   // Species- & Prey-Specific Hunt Reveals
@@ -1814,6 +1944,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Five hundred meters down in the twilight zone, ultra-high-affinity blood fuels one last deep pursuit of glowing lanternfish and crystal-clear glass squid.',
     clipPath: 'audio/narration/hunt_penguin_deep.wav',
   },
+  hunt_leatherback_pelagic: {
+    id: 'hunt_leatherback_pelagic',
+    priority: 'standard',
+    text: 'Got one! Backward-pointing spikes line its throat. They grip the slippery jelly while the seawater squirts back out.',
+    clipPath: 'audio/narration/hunt_leatherback_pelagic.wav',
+  },
   dodge_penguin_leopard: {
     id: 'dodge_penguin_leopard',
     priority: 'major',
@@ -1851,6 +1987,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'standard',
     text: 'Riding twin ribbons of micro-bubbles, the Emperor penguin rockets two meters clear of the sea ice—skidding into a triumphant belly-toboggan slide before popping upright on the snow.',
     clipPath: 'audio/narration/return_penguin.wav',
+  },
+  return_leatherback: {
+    id: 'return_leatherback',
+    priority: 'standard',
+    text: 'But jellyfish are mostly water, so one barely counts. Scientists estimate a leatherback here may eat around two hundred in a day.',
+    clipPath: 'audio/narration/return_leatherback.wav',
   },
   return_sleep: {
     id: 'return_sleep',
