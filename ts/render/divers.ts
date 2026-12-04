@@ -2183,7 +2183,10 @@ function drawLeatherbackOrgans(
   rctx: DiverRenderContext,
   whale: HeroState,
   time: number,
-  isSleeping: boolean
+  isSleeping: boolean,
+  flapX: number,
+  flapY: number,
+  phase: number
 ): void {
   const flatten = Math.max(0, Math.min(1, whale.tracheaFlatten ?? 0));
   const gulp = Math.max(0, Math.min(1, whale.gulpProgress ?? 0));
@@ -2200,7 +2203,7 @@ function drawLeatherbackOrgans(
   ctx.ellipse(4, -2, 46, 20, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Layer 3: Articulated skeleton (dermal carapace mosaic, spine, skull, flipper bones)
+  // Layer 3: Articulated skeleton (dermal carapace mosaic, spine, skull/jaw, fore/hind flipper bones)
   ctx.strokeStyle = 'rgba(205, 240, 255, 0.42)';
   ctx.lineWidth = rctx.zoomStroke(1.2);
   // 7-ridge mosaic dermal carapace outline
@@ -2222,6 +2225,37 @@ function drawLeatherbackOrgans(
   ctx.lineWidth = rctx.zoomStroke(1.4);
   ctx.beginPath();
   ctx.ellipse(54, -4, 12, 7.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // Fore flipper bones (humerus -> radius/ulna -> elongated phalanges) following live figure-8 stroke
+  ctx.strokeStyle = 'rgba(205, 240, 255, 0.62)';
+  ctx.lineWidth = rctx.zoomStroke(1.5);
+  // Near front flipper bones
+  ctx.beginPath();
+  ctx.moveTo(18, 7);
+  ctx.lineTo(12 + flapX * 0.4, 24 + flapY * 0.45);
+  ctx.lineTo(-2 + flapX * 0.75, 42 + flapY * 0.75);
+  ctx.lineTo(-14 + flapX * 0.95, 56 + flapY * 0.92);
+  ctx.stroke();
+  for (const [dx, dy] of [[4, -2], [-3, 1]] as const) {
+    ctx.beginPath();
+    ctx.moveTo(12 + flapX * 0.4, 24 + flapY * 0.45);
+    ctx.lineTo(-8 + dx + flapX * 0.85, 50 + dy + flapY * 0.85);
+    ctx.stroke();
+  }
+  // Far front flipper bones
+  ctx.strokeStyle = 'rgba(205, 240, 255, 0.36)';
+  ctx.beginPath();
+  ctx.moveTo(16, -9);
+  ctx.lineTo(8 + flapX * 0.4, -26 - flapY * 0.45);
+  ctx.lineTo(-12 + flapX * 0.85, -50 - flapY * 0.85);
+  ctx.stroke();
+  // Hind flipper bones
+  ctx.strokeStyle = 'rgba(205, 240, 255, 0.5)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.beginPath();
+  ctx.moveTo(-45, 3);
+  ctx.lineTo(-60, 10 + Math.sin(phase + 1.2) * 2.5);
+  ctx.lineTo(-68, 9 + Math.sin(phase + 1.2) * 2.5);
   ctx.stroke();
 
   // Layer 4: Organs (canonical colors)
@@ -2273,7 +2307,7 @@ function drawLeatherbackOrgans(
     ctx.stroke();
   }
 
-  // Heart (#ff3b5c + glow) wired into aorta
+  // Heart (#ff3b5c iconic silhouette + glow) wired into aorta
   const heartPulse = 1 + Math.max(0, Math.sin(whale.heartPhase)) * (isSleeping ? 0.1 : 0.2);
   ctx.strokeStyle = '#ff3b5c';
   ctx.lineWidth = rctx.zoomStroke(1.5);
@@ -2288,9 +2322,13 @@ function drawLeatherbackOrgans(
   ctx.beginPath();
   ctx.arc(18, 2, 13 * heartPulse, 0, Math.PI * 2);
   ctx.fill();
+  const hs = 4.6 * heartPulse;
   ctx.fillStyle = '#ff3b5c';
   ctx.beginPath();
-  ctx.arc(18, 2, 4.8 * heartPulse, 0, Math.PI * 2);
+  ctx.moveTo(18, 2 + hs * 0.85);
+  ctx.bezierCurveTo(18 - hs * 1.1, 2 + hs * 0.15, 18 - hs * 0.95, 2 - hs * 0.9, 18, 2 - hs * 0.3);
+  ctx.bezierCurveTo(18 + hs * 0.95, 2 - hs * 0.9, 18 + hs * 1.1, 2 + hs * 0.15, 18, 2 + hs * 0.85);
+  ctx.closePath();
   ctx.fill();
 
   // Esophageal papillae ratchet (#ffd166) — the star organ!
@@ -2393,7 +2431,7 @@ export function drawLeatherbackTurtle(
   x: number,
   y: number,
   time: number,
-  xrayMode: boolean,
+  _xrayMode: boolean,
   isSleeping: boolean,
   inspectZoom = 1
 ): void {
@@ -2541,10 +2579,11 @@ export function drawLeatherbackTurtle(
   ctx.stroke();
   ctx.restore();
 
-  // Layer 1: Radiographic Glass Shell & Cyan Rim
+  // Layer 1: Radiographic Glass Shell Fill & Cyan Rim
   if (xa > 0.02) {
     ctx.save();
     ctx.globalAlpha *= xa;
+    ctx.fillStyle = 'rgba(14, 52, 92, 0.28)';
     ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
     ctx.lineWidth = rctx.zoomStroke(1.5);
     ctx.beginPath();
@@ -2553,8 +2592,9 @@ export function drawLeatherbackTurtle(
     ctx.quadraticCurveTo(-56, 3, -48, 8);
     ctx.bezierCurveTo(-14, 18, 24, 16, 42, 4);
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
-    drawLeatherbackOrgans(ctx, rctx, whale, time, isSleeping);
+    drawLeatherbackOrgans(ctx, rctx, whale, time, isSleeping, flapX, flapY, phase);
     ctx.restore();
   }
 
@@ -2564,12 +2604,10 @@ export function drawLeatherbackTurtle(
 
   ctx.restore();
 
-  if (xrayMode || xa > 0.05) {
-    if (xa > 0.05) {
-      ctx.save();
-      ctx.globalAlpha = xa;
-      drawLeatherbackOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
-      ctx.restore();
-    }
+  if (xa > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = xa;
+    drawLeatherbackOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
+    ctx.restore();
   }
 }

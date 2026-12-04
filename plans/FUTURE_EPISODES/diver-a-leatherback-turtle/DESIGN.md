@@ -256,9 +256,9 @@ How the design meets it: Hero Diver `OceanAudio.setSoundscape` (`surface_waves` 
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
 - **Typecheck / Build / Tests:** `npm run typecheck && npm run build && npm test` — **281/281 tests passing across 43 suites** (2026-12-04).
-- **Review Gate:** Pending local checkpoint commit and `/grill-this` + `/audit-me` review.
+- **Review Gate:** Completed `/grill-this 20261204` and live browser `/audit-me` across `1280×800` and `390×844` (Normal, Deep, Sleep, Atlas); all Must-Fix findings resolved and re-verified.
 
 | Review skill | Commit reviewed | Verdict | Deferred items |
 | :--- | :--- | :--- | :--- |
-| `/grill-this` | _Pending_ | _Pending_ | _Pending_ |
-| `/audit-me` | _Pending_ | _Pending_ | _Pending_ |
+| `/grill-this` | `41a8304` (fixes applied in follow-up commit) | **Approved (Must-Fix resolved)** | None — all 3 Must-Fix (Tier 2 tally pill clearance vs Tier 1 & HUD obstacles, X-Ray flipper bones + iconic heart + glass hull fill, `leatherback_flipper_stroke` emission) and 3 Nice-to-Have items resolved |
+| `/audit-me` | `41a8304` + post-fix rebuild at `http://localhost:8123` | **Approved (0 console errors)** | Minor cosmetic note: Atlas landing-page `Leatherback` label sits close to `Gulf & Florida` / `Narwhal` markers (`43.5°N, 64.5°W`); transient `Muscle Myoglobin O₂ Bank` spotlight badge can briefly touch X-Ray pills during active spotlight |

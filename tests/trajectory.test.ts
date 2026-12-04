@@ -457,9 +457,11 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
     };
 
     for (const mode of ['typical', 'deep', 'sleep'] as const) {
-      const state = createDiveTripState('leatherback', mode);
-      const runtime = createSimRuntime(7);
       const rng = createSeededRng(mode === 'typical' ? 101 : mode === 'deep' ? 202 : 303);
+      const state = createDiveTripState('leatherback', mode, {
+        tripPlan: pickRandomTrip(mode, 'leatherback', rng),
+      });
+      const runtime = createSimRuntime(7);
       const dt = 1 / 60;
       const cueLog: Array<{ cueId: string; t: number }> = [];
       const seenCues = new Set<string>();

@@ -5719,6 +5719,16 @@ export function stepSimulation(
     if ((w.gulpProgress ?? 0) > 0) {
       w.gulpProgress = Math.max(0, (w.gulpProgress ?? 0) - dt * 0.72);
     }
+    if (
+      ['DESCENDING', 'FORAGING', 'HUNTING', 'REPOSITIONING', 'ASCENDING'].includes(state.phase) &&
+      (w.glideFactor ?? 0) < 0.5
+    ) {
+      state.sonarTimer -= dt;
+      if (state.sonarTimer <= 0) {
+        state.sonarTimer = 3.6;
+        events.push({ kind: 'sound', sound: 'leatherback_flipper_stroke' });
+      }
+    }
   }
 
   if (state.phase === 'IDLE') {

@@ -1844,7 +1844,7 @@ export class OceanRenderer {
         this.activeInspectZoom = inspectZoom;
         drawLeatherbackTurtle(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
         this.activeInspectZoom = 1;
-        this._drawLeatherbackHudCallouts(ctx, state, diverX, diverY, width, height);
+        this._drawLeatherbackHudCallouts(ctx, state, width, height);
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
         const inSleepColumn =
@@ -2449,21 +2449,29 @@ export class OceanRenderer {
   private _drawLeatherbackHudCallouts(
     ctx: CanvasRenderingContext2D,
     state: SimulationState,
-    diverX: number,
-    diverY: number,
     width: number,
     height: number
   ): void {
     const hud = usableHudLayout(this._hudLayout, width, height);
     const topInset = hud?.topInset ?? HUD_FALLBACK_TOP_INSET;
     const bottomInset = hud?.bottomInset ?? hudFallbackBottomInset(width);
+    const obstacles = hud?.obstacles ?? [];
     const drawPill = (cx: number, cy: number, text: string, accent: string, bold = false): void => {
       ctx.save();
       ctx.font = `${bold ? 800 : 700} 11px Nunito, sans-serif`;
       const bw = ctx.measureText(text).width + 18;
       const bh = 22;
-      const clampedX = Math.max(bw * 0.5 + 12, Math.min(width - bw * 0.5 - 12, cx));
-      const clampedY = Math.max(topInset + bh * 0.5 + 8, Math.min(height - bottomInset - bh * 0.5 - 8, cy));
+      let clampedX = Math.max(bw * 0.5 + 12, Math.min(width - bw * 0.5 - 12, cx));
+      let clampedY = Math.max(topInset + bh * 0.5 + 8, Math.min(height - bottomInset - bh * 0.5 - 8, cy));
+      for (const obs of obstacles) {
+        const left = clampedX - bw * 0.5;
+        const right = clampedX + bw * 0.5;
+        const top = clampedY - bh * 0.5;
+        const bottom = clampedY + bh * 0.5;
+        if (right > obs.x - 8 && left < obs.x + obs.w + 8 && bottom > obs.y - 8 && top < obs.y + obs.h + 8) {
+          clampedY = Math.min(height - bottomInset - bh * 0.5 - 8, obs.y + obs.h + bh * 0.5 + 8);
+        }
+      }
       ctx.fillStyle = 'rgba(4, 14, 32, 0.84)';
       ctx.strokeStyle = accent;
       ctx.lineWidth = 1.2;
@@ -2482,8 +2490,9 @@ export class OceanRenderer {
     const regionLabel = isDeep ? 'Open Atlantic • on migration' : 'Nova Scotia shelf';
     const hasThermalPill = state.whale.depth >= 10 && !state.isSleepDive;
     const hasBeatBadge = (state.whale.gulpProgress ?? 0) > 0.1 || state.phase === 'SLEEPING';
+    const caughtCount = state.caughtPreyThisTrip.length;
 
-    // Top-center lane clears both top-left side cards and top-right Mission HUD / Mini-Globe
+    // Top-center lane clears both side HUD cards and Tier 1 X-Ray organ pills
     let nextTopY = topInset + 18;
     if (hasBeatBadge) {
       const beatText = state.phase === 'SLEEPING' ? 'Resting drift' : 'Spiky throat locks it!';
@@ -2492,16 +2501,17 @@ export class OceanRenderer {
       nextTopY += 26;
     }
     drawPill(width * 0.5, nextTopY, regionLabel, '#38e8ff');
+    nextTopY += 26;
     if (hasThermalPill) {
-      drawPill(width * 0.5, nextTopY + 26, 'Core up to +18°C vs sea', '#fb7185');
+      drawPill(width * 0.5, nextTopY, 'Core up to +18°C vs sea', '#fb7185');
+      nextTopY += 26;
     }
-
-    const caughtCount = state.caughtPreyThisTrip.length;
     if (!state.isSleepDive && caughtCount > 0) {
-      drawPill(diverX, diverY + 66, `Jellies today: ${caughtCount} of ~200`, '#ffd166');
+      drawPill(width * 0.5, nextTopY, `Jellies today: ${caughtCount} of ~200`, '#ffd166');
     }
   }
 
+  /** Razor-narrow (~5°) surgical cyan laser-beam echolocation cone for the Arctic Narwhal. */
   private _drawNarwhalLaserCone(
     ctx: CanvasRenderingContext2D,
     whale: HeroState,

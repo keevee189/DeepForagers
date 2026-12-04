@@ -696,7 +696,10 @@ export class HudController {
     const bpm = Math.round(w.bpm);
     const hrDisplay =
       spec.heartRateMode === 'trend'
-        ? s.phase === 'SLEEPING' || (s.phase === 'DESCENDING' && depth >= 10) || s.phase === 'FORAGING' || s.phase === 'HUNTING'
+        ? s.phase === 'SLEEPING' ||
+          ((s.phase === 'DESCENDING' || s.phase === 'REPOSITIONING') && depth >= 10) ||
+          s.phase === 'FORAGING' ||
+          s.phase === 'HUNTING'
           ? 'slowing'
           : 'steady'
         : `${bpm} bpm`;
