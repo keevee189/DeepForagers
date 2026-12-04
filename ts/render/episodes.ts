@@ -17092,6 +17092,11 @@ export function drawOctopusLongWatchEpisode(
   const s = layout.s;
   const storyT = getEpisodeStoryTime(ep);
   const exclusions: HudRect[] = [octopusBroodCardRect(w, h)];
+  if (ep.scene === 'reef') {
+    // Ch 1: keep labels, badges and X-Ray pills off the crab so the web pounce stays visible (esp. on phones).
+    const cr = s * 0.26;
+    exclusions.push({ x: layout.crabX - cr * 1.7, y: layout.crabY - cr * 1.2, w: cr * 3.4, h: cr * 2.4 });
+  }
   const labelRects: HudRect[] = [];
 
   if (ep.scene === 'reef') drawOctopusReefStage(ctx, layout, w, h, time);

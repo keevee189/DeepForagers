@@ -317,18 +317,25 @@ None: `rules/standards/` holds the same 7 files the template mirrors (checked 20
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
 
-| Check | Result | Evidence |
-| :--- | :--- | :--- |
-| Typecheck | Pass | `npm run typecheck` (2026-12-04) |
-| Build | Pass | `npm run build` |
-| Full test suite | Pass — 292/292 | `npm test`, including the Episode 21 block in `tests/simulation.test.ts` (9 tests), `tests/narration.test.ts` (3.0 s strict headroom, clips present), `tests/soundscape.test.ts`, `tests/standards-sync.test.ts`, `tests/hero-inspect-zoom.test.ts` |
-| Narration WAVs | Real clips 18.6 / 18.8 / 26.3 / 20.8 s vs chapters 33 / 32 / 38 / 35 s → headroom ≈ 14.4 / 13.2 / 11.7 / 14.2 s | `audio/narration/octopus_long_watch_ch0..3.wav` (Gemini TTS); no `EPISODE_STORY_CLOCKS` stretch needed |
-| Live browser | Pass, zero console errors | Built-in preview, 2026-12-04: Atlas pin "Octopus Mother" present; deep link `/?episode=octopus_long_watch&chapter=N`; keys `1`–`4` and `X`; `Esc` → Atlas; Back → episode (HUD `Shallow den`); Forward → Atlas; 1280×800 and 390×844 |
-| Science Claims match | Pass | Narration matches §10 exactly (tested); Story Dock, fact cards, badges and Gemini notes use Use/Hedge wording only; no den depth in metres anywhere (C24) |
-| Standards Compliance | All §11 boxes ticked or N/A | §11 |
-| `/grill-this` review | Pending — needs the user's say-so | commit reviewed · verdict · deferred items |
-| `/audit-me` review | Pending — needs the user's say-so | |
+## 12. Verification Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | Pass — 293/293 | 2026-12-04 | Re-run after the review fixes. Includes the Episode 21 block in `tests/simulation.test.ts` (9 tests), the C24 chat test in `tests/chat.test.ts`, `tests/narration.test.ts` (3.0 s strict headroom, clips present), `tests/soundscape.test.ts`, `tests/standards-sync.test.ts` and `tests/hero-inspect-zoom.test.ts` |
+| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | Pass | 2026-12-04 | Built-in preview: Atlas pin "Octopus Mother"; `/?episode=octopus_long_watch&chapter=N`; keys `1`–`4` and `X`; `Esc` → Atlas; Back → episode (HUD `Shallow den`); Forward → Atlas; completion modal; 1280×800 and 390×844; zero console errors |
+| `/audit-me plans/FUTURE_EPISODES/episode-21-giant-pacific-octopus 20261204 http://localhost:8124/?episode=octopus_long_watch` | Pass after fixes — 0 Must-Fix, 1 Should-Fix (fixed) | 2026-12-04 | Clean tree at `6db74ea`. Should-Fix S1 fixed (see §13); Nice-to-Haves deferred |
+| `/grill-this 20261204` | Pass after fixes — 1 Must-Fix (fixed) | 2026-12-04 | Commit reviewed: `6db74ea` (clean tree). Verdict: shippable once M1 was fixed. Deferred: see §13 |
+| Shipped narration/callouts/telemetry match §4 claims table | Pass | 2026-12-04 | Narration matches §10 exactly (tested). Story Dock, fact cards, badges and Gemini notes use Use/Hedge wording only. No den depth in metres on screen or in the Gemini context (C24) |
+| All §11 checkboxes ticked (or `N/A` with reason) | Pass | 2026-12-04 | §11 |
 
-**Deferred items (known, not blocking):**
-- Platform-wide: transient spotlight badges are drawn after the episode and don't avoid X-Ray pills (any episode).
-- On the phone, the Ch 4 moon sits in the sky band behind the top bar (Tier C background; the `octopus_moon_light` spotlight anchors in the water below it, so it stays visible).
+**Narration WAVs:** the real clips run 18.6 / 18.8 / 26.3 / 20.8 s against chapters of 33 / 32 / 38 / 35 s. That leaves headroom of about 14.4 / 13.2 / 11.7 / 14.2 s, so no `EPISODE_STORY_CLOCKS` stretch is needed.
+
+## 13. Post-Implementation Findings
+| Finding | Source (audit / grill / user) | Resolution | Status |
+| :--- | :--- | :--- | :--- |
+| M1 — The Gemini telemetry line sent the internal camera depth/pressure (`Depth: 12 m \| Pressure: 2.2 atm`), against C24, and prompt rule 4 told the model to rely on it | grill | `ts/chatContext.ts`: the octopus now sends `Depth: shallow rocky den (exact depth unknown) \| Water Temp: ~10°C`; regression test in `tests/chat.test.ts` | Fixed |
+| S1 — On the phone, Ch 1 X-Ray pills and the "Shell midden" label covered the crab, hiding the web pounce | audit | `ts/render/episodes.ts`: crab rect added to the reef-scene exclusions (labels, badges, pills); checked at 390×844 and 1280×800 | Fixed |
+| The zone chip reads "Sunlight Zone • 0–200 m • Bright Blue" in the night and den chapters | audit | Not a den depth; platform zone chip | Deferred |
+| The Ep 21 pill test uses synthetic slots, not the renderer's pill list; the spotlight test checks only the horizontal position | grill | Test hardening | Deferred |
+| The egg thief's leg-wiggle phase jumps at 82.5 s (`time * 1.6` switch) | grill | Cosmetic | Deferred |
+| "Like a parachute" simile in the Ch 1 Story Dock is not in the approved wording (no factual claim) | grill | Tone only | Deferred |
+| Platform-wide: spotlight badges don't avoid X-Ray pills; the Atlas card shows "km from N. America" for a North American pin; on the phone, the Ch 4 moon sits behind the top bar | audit | Out of scope (shared platform code) | Deferred |

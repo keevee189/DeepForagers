@@ -192,7 +192,10 @@ export function buildSystemInstruction(
     'LIVE DIVE TELEMETRY RIGHT NOW:',
     `- Active Diver: ${diverName}`,
     `- Current Dive Phase: ${snapshot.phase}`,
-    `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${snapshot.tempC.toFixed(1)}°C`,
+    // Ep 21 has no sourced den depth (C24): never hand the guide the internal camera depth/pressure as numbers.
+    snapshot.episodeKind === 'octopus_long_watch'
+      ? '- Depth: shallow rocky den (exact depth unknown) | Water Temp: ~10°C'
+      : `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${snapshot.tempC.toFixed(1)}°C`,
     `- X-Ray Physiology View: ${snapshot.xrayMode ? 'ON (internal organs visible)' : 'OFF'}`
   );
 
@@ -309,7 +312,7 @@ export const OCTOPUS_GUIDE_NOTES: readonly string[] = [
   '  • In octopuses, most nerve cells live in the arms (studied in the common octopus). Three hearts and copper-based blue blood.',
   '  • Hatchlings are tiny paralarvae that swim up toward the light and drift in the plankton for months; only a few grow up. Do not give a hatchling size or a survival percentage.',
   '  • Deep-sea record: one Graneledone boreopacifica mother brooded for 53 months (more than four years) at ~1,400 m in Monterey Canyon (Robison et al. 2014). At the Octopus Garden (~3,200 m, Davidson Seamount) pearl octopus mothers brood near warm seeps, cutting brooding to ~1.8 years (Barry et al. 2023).',
-  '  • Setting: a shallow rocky den in cold (~10 °C) Puget Sound water. The exact den depth is not known: never state a depth in metres, and ignore the internal depth/pressure numbers in the telemetry above.',
+  '  • Setting: a shallow rocky den in cold (~10 °C) Puget Sound water. The exact den depth is not known: never state a depth in metres or a pressure in atm for her den.',
 ];
 
 /**

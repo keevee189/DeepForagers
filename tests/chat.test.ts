@@ -764,4 +764,25 @@ describe('Turn-by-Turn Dive Story Archive & Debrief (Idea 10)', () => {
       { speed: 1, sound: true, narrator: false, xray: true }
     );
   });
+
+  it('never sends the Episode 21 octopus guide a den depth or pressure number (C24)', () => {
+    const prompt = buildSystemInstruction(
+      makeSnapshot({
+        entityKind: 'scene',
+        entityId: 'scene_octopus_long_watch',
+        name: 'Giant Pacific Octopus — The Hunter Who Stopped Eating',
+        episodeKind: 'octopus_long_watch',
+        episodeChapter: 'The Long Watch',
+        currentDepthMeters: 12,
+        pressureAtm: 2.2,
+        tempC: 10,
+      })
+    );
+    assert.ok(prompt.includes('Depth: shallow rocky den (exact depth unknown)'));
+    assert.ok(prompt.includes('~10°C'));
+    assert.doesNotMatch(prompt, /Depth: \d/);
+    assert.ok(!prompt.includes('12 m'));
+    assert.ok(!prompt.includes('2.2 atm'));
+    assert.ok(prompt.includes('never state a depth in metres'));
+  });
 });
