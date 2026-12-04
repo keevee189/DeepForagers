@@ -224,17 +224,20 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     zoomLon: 164.0,
     targetZoom: 4.2,
   },
+  // Id kept as `california_current` so `?atlas=california_current` deep links keep working; the cluster now
+  // spans the whole Pacific coast of North America (fix atlas-pacific-coast-cluster). Puget Sound and the
+  // Gulf of California are not part of the California Current, so the labels never call it that.
   california_current: {
     id: 'california_current',
-    title: 'California Current',
-    shortLabel: 'California',
-    subtitle: 'Monterey Canyon & the Channel Islands upwelling',
-    // Orb sits just offshore so its label clears the Gulf of Mexico (Brine Pool) pin at narrow widths
-    centerLat: 37.0,
-    centerLon: -129.0,
-    zoomLat: 35.4,
-    zoomLon: -121.0,
-    targetZoom: 5.0,
+    title: 'Pacific Coast of North America',
+    shortLabel: 'Pacific Coast',
+    subtitle: 'Salish Sea, Monterey Canyon & the Gulf of California',
+    // Orb sits offshore, north-west of the coast pins, so it covers none of them and clears the Gulf & Florida orb
+    centerLat: 40.0,
+    centerLon: -134.0,
+    zoomLat: 37.5,
+    zoomLon: -118.0,
+    targetZoom: 4.0,
   },
   gulf_florida: {
     id: 'gulf_florida',
@@ -259,7 +262,8 @@ export function classifyAtlasCluster(lat: number, lon: number): AtlasClusterId |
   if (lat < -65 && lon >= 140 && lon <= 180) {
     return 'ross_sea';
   }
-  if (lat >= 30 && lat <= 40 && lon >= -126 && lon <= -116) {
+  // Pacific coast of North America: Salish Sea (Puget Sound) down to the Gulf of California; excludes Hawaii.
+  if (lat >= 22 && lat <= 50 && lon >= -132 && lon <= -105) {
     return 'california_current';
   }
   if (lat >= 20 && lat <= 31 && lon >= -98 && lon <= -76) {
@@ -720,8 +724,10 @@ export function renderExpeditionAtlas(
           ]
       : layout.activeCluster?.id === 'california_current'
         ? [
-            { text: 'PACIFIC OCEAN', lat: 31.0, lon: -128.5 },
+            { text: 'PACIFIC OCEAN', lat: 33.0, lon: -128.5 },
+            { text: 'WASHINGTON', lat: 47.4, lon: -111.0 },
             { text: 'CALIFORNIA', lat: 39.0, lon: -116.5 },
+            { text: 'GULF OF CALIFORNIA', lat: 19.6, lon: -106.0 },
           ]
         : layout.activeCluster?.id === 'peninsula_scotia'
         ? [

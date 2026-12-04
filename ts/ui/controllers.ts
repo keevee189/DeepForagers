@@ -2304,7 +2304,7 @@ export class ExpeditionAtlasController {
     }
   }
 
-  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia`, `ross_sea`, `california_current`, or `gulf_florida`). */
+  /** Smoothly zooms into a regional habitat cluster (`peninsula_scotia`, `ross_sea`, `california_current` (Pacific Coast of North America), or `gulf_florida`). */
   public zoomToCluster(clusterId: AtlasClusterId, immediate = false, notify = true): void {
     const def = ATLAS_CLUSTERS[clusterId];
     const changed = this.activeClusterId !== clusterId;
