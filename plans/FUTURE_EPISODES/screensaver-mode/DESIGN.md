@@ -28,22 +28,23 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-04 | 1a | Mix natural view with curated X-Ray on 4–5 anatomy-star clips (Barreleye, Mantis Shrimp, Electric Ray, Swordfish) | Natural-only; manual X-Ray toggle only | Showcases DeepForagers' signature Radiographic X-Ray language automatically in the reel |
 | 2026-12-04 | 1a | `V` hotkey starts screensaver everywhere; `Esc` exits to Atlas World View | `S` landing-only; `Shift+S` | `S` is already Speed (`1×/2×/4×`) during dives; `V` is conflict-free across the whole app |
 | 2026-12-04 | 1a | Mute narration, keep gentle `EPISODE_SOUNDSCAPE` bed + SFX, 0.6 s fade-to-deep-blue transitions, minimal corner pill (`Now playing + Open Episode + Esc to exit`) | Silent reel; zero HUD pill | Ambient ocean audio + minimal corner pill makes the reel feel like a living museum exhibit and lets viewers jump straight into any episode |
+| 2026-12-04 | 1c (reopened) | Auto-trigger screensaver after `60 s` of inactivity on the landing page (silent if `AudioContext` is locked; suppressed when overlays are open or tab is hidden); keep intentional `Esc`/pill exit | Mouse-move exit; no idle trigger | True desktop/kiosk screensaver behavior without accidental trackpad-bump exits or browser autoplay errors |
 
 ---
 
 # Part A — Concept & Science (Stage 1a)
 
 ## 1. Hook & Logline
-- **Feature hook (1–2 sentences):** One click (or pressing `V`) turns the Expedition Atlas landing page into a living ocean aquarium—shuffling 10 of the 20 Rare Ocean Episodes and playing their most breathtaking 7–9 second natural and X-Ray moments in a continuous loop with ambient habitat sound.
-- **Logline:** Press `V` or click Screensaver to turn DeepForagers into a looping 10-clip ocean highlight reel with ambient sound—and jump into any episode with one click.
-- **Scope & timing:** All 20 Rare Ocean Episodes (`0–4,000 m` across sunlit, twilight, and abyssal zones) · 10 shuffled clips × `7–9 s` + `0.6 s` deep-blue crossfades (`~80–90 s` per shuffled loop, repeating endlessly until exited).
+- **Feature hook (1–2 sentences):** One click, pressing `V`, or `60 s` of idle time on the landing page turns the Expedition Atlas into a living ocean aquarium—shuffling 10 of the 19 Rare Ocean Episodes and playing their most breathtaking 7–9 second natural and X-Ray moments in a continuous loop with ambient habitat sound.
+- **Logline:** Press `V`, click Screensaver, or leave the Atlas idle for 60 s to turn DeepForagers into a looping 10-clip ocean highlight reel—and jump into any episode with one click.
+- **Scope & timing:** All 19 shipped Rare Ocean Episodes (`0–4,000 m` across sunlit, twilight, and abyssal zones) · 10 shuffled clips × `7–9 s` + `0.6 s` deep-blue crossfades (`~80–90 s` per shuffled loop, repeating endlessly until exited).
 
 ## 2. Four-State Progression Outline (Storyboard Frames)
 *(Adapted for a platform/UX feature: the 4 frames show the end-to-end user journey.)*
 
 | Frame | Title | What happens on screen | What the user experiences | Signature visual |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | Launch from Atlas Toolbar | In `.atlas-toolbar`, a distinct `✦ Screensaver` pill sits to the left of the `Atlas \| All 25` segmented toggle; pressing `V` or clicking it launches the reel. | Instant, zero-friction entry into ambient mode without disturbing Atlas cluster state. | Landing toolbar with `✦ Screensaver` pill highlighted left of `Atlas \| All 25`. |
+| 1 | Launch from Atlas Toolbar (or 60 s Idle) | In `.atlas-toolbar`, a distinct `✦ Screensaver` pill sits to the left of the `Atlas \| All 25` segmented toggle; pressing `V`, clicking it, or leaving the landing page idle for `60 s` launches the reel. | Instant, zero-friction entry (or automatic desktop-style attract mode) without disturbing Atlas cluster state. | Landing toolbar with `✦ Screensaver` pill highlighted left of `Atlas \| All 25`. |
 | 2 | Natural Highlight Clip + Corner Pill | Heavy dive HUD (Story Dock, telemetry, spotlights, Gemini FAB) stays hidden; a curated sunlit/pelagic highlight (e.g., Sailfish Ch 3 slash or Humpback bubble net) plays with gentle `EPISODE_SOUNDSCAPE` audio. | Uncluttered living-ocean spectacle; a translucent bottom-left corner pill shows `"Now playing: <Title>"`, `[Open Episode]`, and `Esc to exit`. | Full-bleed sunlit ocean scene with clean minimal corner pill. |
 | 3 | Deep-Blue Crossfade → X-Ray Highlight | A `0.6 s` fade-to-deep-blue (`#040c18`) + soundscape dip smoothly bridges habitats into an X-Ray anatomy-star clip (e.g., Barreleye rotating eyes or Mantis Shrimp saddle spring) in Radiographic Glass X-Ray. | Seamless depth/biome transitions with zero visual snap, showcasing DeepForagers' signature X-Ray craft. | `0.6 s` deep-blue crossfade into glowing cyan-glass X-Ray barreleye/mantis shrimp. |
 | 4 | Jump In or `Esc` to World View | Clicking `[Open Episode]` launches that episode cleanly from Chapter 1 with full HUD/narration; pressing `Esc` (or clicking exit) stops the reel, resets audio/X-Ray, and returns to Atlas **World View**. | Zero state contamination: no fake completions, no history spam, and deterministic return to World View. | Clean return to Equal-Earth World View (or full episode launch). |
@@ -161,6 +162,12 @@ Closest existing features (1–3): **Cinema Mode (`H`)**, **Expedition Atlas Lan
   - **Exit paths:**
     - `Esc` (or clicking exit): clears `screensaverActive`, stops soundscape/crossfade, clears `heroInspect`, returns to `#welcome-overlay`, and calls `this.atlas.zoomToWorld()` so the user lands cleanly in **Atlas World View**.
     - `[Open Episode]`: clears `screensaverActive`, launches the currently playing `episodeId` cleanly from Chapter 1 (`_startEpisodeTrip(episodeId)` with normal HUD/narration/history).
+- **Idle Auto-Trigger (`60 s` on Landing Page):**
+  - `SCREENSAVER_IDLE_TIMEOUT_MS = 60_000`.
+  - Runs only while `#welcome-overlay` is visible (`!this.started`), `document.visibilityState === 'visible'`, and no subsidiary overlay is open (Field Guide `#guide-overlay`, Settings popover, Shortcuts popover).
+  - Any user activity (`pointermove`, `pointerdown`, `keydown`, `wheel`, `touchstart`, `scroll`) resets the `60 s` timer.
+  - **Autoplay guard:** If `AudioContext` is not yet unlocked/running when the idle timer fires, start the screensaver silently (no autoplay errors); if already unlocked by prior interaction on the page, play ambient `EPISODE_SOUNDSCAPE` normally.
+  - **Intentional exit:** Exiting via `Esc` or the corner pill returns to Atlas World View and restarts the `60 s` idle timer.
 - **On-Paper Narration Timing:** `N/A — Screensaver Mode mutes all narration and adds zero WAV clips.`
 
 ## 11. Standards Compliance
