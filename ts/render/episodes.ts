@@ -16620,11 +16620,23 @@ export function drawHumboldtSquidEpisode(
   hoveredFeature: EpisodeFeatureId | null
 ): void {
   const coords = computeHumboldtActorScreenCoords(ep, w, h);
-  const surfaceShows = ep.chapter === 1 || ep.chapter === 2 || ep.chapter === 3;
-  const waterTopY = surfaceShows ? Math.max(58, h * 0.14) : 0;
+  const climbProgress = ep.chapter === 1 ? Math.max(0, Math.min(1, (295 - ep.depthM) / 270)) : 1;
+  const targetSurfaceY = Math.max(58, h * 0.14);
+  let waterTopY = 0;
+  let surfaceShows = false;
+  if (ep.chapter === 1) {
+    if (climbProgress > 0.72) {
+      surfaceShows = true;
+      const u = (climbProgress - 0.72) / 0.28;
+      waterTopY = targetSurfaceY * (u * u * (3 - 2 * u));
+    }
+  } else if (ep.chapter === 2 || ep.chapter === 3) {
+    surfaceShows = true;
+    waterTopY = targetSurfaceY;
+  }
 
   // 1. Sky + Water column (depth gradient, light shafts / night stars, waterline meniscus)
-  if (surfaceShows) {
+  if (surfaceShows && waterTopY > 1) {
     const sky = ctx.createLinearGradient(0, 0, 0, waterTopY);
     if (ep.chapter === 1) {
       sky.addColorStop(0, '#1e293b');
@@ -16656,8 +16668,9 @@ export function drawHumboldtSquidEpisode(
     wg.addColorStop(0.55, '#0a1e2e');
     wg.addColorStop(1, '#06121d');
   } else if (ep.chapter === 1) {
-    wg.addColorStop(0, '#123b52');
-    wg.addColorStop(1, '#0a2236');
+    const lerp = (a: number, b: number) => Math.round(a + (b - a) * climbProgress);
+    wg.addColorStop(0, `rgb(${lerp(15, 22)}, ${lerp(42, 74)}, ${lerp(61, 102)})`);
+    wg.addColorStop(1, `rgb(${lerp(6, 10)}, ${lerp(18, 34)}, ${lerp(29, 54)})`);
   } else if (ep.chapter === 2) {
     wg.addColorStop(0, '#071a2b');
     wg.addColorStop(1, '#030c16');
@@ -16669,8 +16682,8 @@ export function drawHumboldtSquidEpisode(
   ctx.fillStyle = wg;
   ctx.fillRect(0, waterTopY, w, h - waterTopY);
 
-  // Waterline reflection band + weak dusk/dawn shafts (no shafts in Ch1 or Ch3 night)
-  if (surfaceShows) {
+  // Waterline reflection band + weak dusk/dawn shafts (Ch2 shafts fade in as squid nears surface)
+  if (surfaceShows && waterTopY > 2) {
     ctx.strokeStyle = ep.chapter === 2 ? 'rgba(56, 232, 255, 0.35)' : 'rgba(253, 224, 171, 0.45)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -16679,22 +16692,44 @@ export function drawHumboldtSquidEpisode(
       ctx.lineTo(x, waterTopY + Math.sin(x * 0.03 + time * 1.8) * 2.5);
     }
     ctx.stroke();
+  }
 
-    if (ep.chapter === 1 || ep.chapter === 3) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(253, 224, 171, 0.045)';
-      for (let i = 0; i < 4; i++) {
-        const sx = w * (0.18 + i * 0.22);
-        ctx.beginPath();
-        ctx.moveTo(sx, waterTopY);
-        ctx.lineTo(sx + 60, waterTopY);
-        ctx.lineTo(sx - 20, h);
-        ctx.lineTo(sx - 110, h);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
+  if ((ep.chapter === 1 && climbProgress > 0.45) || ep.chapter === 3) {
+    const shaftA = ep.chapter === 1 ? Math.min(1, (climbProgress - 0.45) / 0.4) * 0.06 : 0.045;
+    ctx.save();
+    ctx.fillStyle = `rgba(253, 224, 171, ${shaftA.toFixed(3)})`;
+    for (let i = 0; i < 4; i++) {
+      const sx = w * (0.18 + i * 0.22);
+      ctx.beginPath();
+      ctx.moveTo(sx, waterTopY);
+      ctx.lineTo(sx + 60, waterTopY);
+      ctx.lineTo(sx - 20, h);
+      ctx.lineTo(sx - 110, h);
+      ctx.closePath();
+      ctx.fill();
     }
+    ctx.restore();
+  }
+
+  // Ch2 scrolling depth ticks (250 m -> 50 m) sweeping downward at true climb speed
+  if (ep.chapter === 1) {
+    ctx.save();
+    ctx.font = '600 10.5px "Outfit", sans-serif';
+    for (const d of [250, 200, 150, 100, 50]) {
+      const dy = h * 0.5 + (d - ep.depthM) * 4.5;
+      if (dy > waterTopY + 12 && dy < h - 24) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.moveTo(20, dy);
+        ctx.lineTo(w - 20, dy);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.fillText(`${d} m`, 22, dy - 5);
+      }
+    }
+    ctx.restore();
   }
 
   // Low-O2 gradient band in Ch1 & Ch4 (gradient, never a hard line, C15)
@@ -16775,13 +16810,13 @@ export function drawHumboldtSquidEpisode(
   if (ep.chapter === 1 && lfSprite) {
     for (let i = 0; i < 24; i++) {
       const fx = w * 0.16 + (i % 5) * 34 + Math.sin(time * 1.6 + i) * 8;
-      const fy = h * 0.72 - ((i * 22 + time * 26) % (h * 0.48));
+      const fy = waterTopY + 60 + ((i * 22 + time * 18) % Math.max(120, h * 0.56));
       ctx.drawImage(lfSprite, fx - 24, fy - 12);
     }
     ctx.save();
     ctx.font = '600 11px "Nunito", sans-serif';
     ctx.fillStyle = '#7dd3fc';
-    ctx.fillText('Lanternfish rising', w * 0.14, h * 0.28);
+    ctx.fillText('Lanternfish rising', w * 0.14, Math.max(waterTopY + 38, h * 0.28));
     ctx.restore();
   } else if (ep.chapter === 2 && lfSprite && ep.catchesCount === 0) {
     ctx.save();
