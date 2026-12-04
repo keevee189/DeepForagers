@@ -4135,8 +4135,7 @@ export class DeepForagersApp {
       s.popups = [];
       s.activeSpotlight = null;
       this.simRuntime.pendingSpotlight = null;
-      this.dom.screensaverPillTitle.textContent = `Now playing: ${getDiverSpec(clipId).shortLabel}`;
-      this.dom.btnScreensaverOpen.textContent = 'Open Dive';
+      this.dom.screensaverPillTitle.textContent = getDiverSpec(clipId).shortLabel;
     } else {
       const spec = SCREENSAVER_CLIPS[clipId];
       this.screensaverClipDurationSec = spec.durationSec;
@@ -4150,8 +4149,7 @@ export class DeepForagersApp {
         this.simRuntime,
         { xray: spec.xray, creatures }
       );
-      this.dom.screensaverPillTitle.textContent = `Now playing: ${EPISODE_CATALOG[clipId].shortTitle}`;
-      this.dom.btnScreensaverOpen.textContent = 'Open Episode';
+      this.dom.screensaverPillTitle.textContent = EPISODE_CATALOG[clipId].shortTitle;
     }
 
     this._measureScreensaverPillRect();

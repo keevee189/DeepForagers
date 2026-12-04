@@ -43,6 +43,7 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | D17 | 2026-12-04 | 1c-reopen | Clip windows that touch a High-Speed Replay never start or end mid-replay: they either contain the real-speed strike running into the slow-mo replay, or avoid the replay entirely. Replay clips may run up to `12 s`. | Hard `7–9 s` cap everywhere | A context-free `↺ Rewind` flash reads as a glitch |
 | D18 | 2026-12-04 | Stage 2 polish | Remove `✕` button from `#screensaver-pill` (exit via `Esc` or Back), use a highly transparent background (`rgba(6, 18, 34, 0.28)`), and tighten pill padding/spacing. | Always-shown `✕` and opaque navy card | User feedback during live review: lighter, less intrusive corner pill |
 | D19 | 2026-12-04 | Stage 2 polish | Include all 6 Hero Foragers (`whale`, `seal`, `weddell`, `narwhal`, `penguin`, `leatherback`) alongside the 21 Rare Ocean Episodes (`27` total clips in `createScreensaverBag`). | Episodes-only reel (D1) | User feedback: wants to see Hero Foragers (especially Sperm Whale & Elephant Seal) in the reel too |
+| D20 | 2026-12-04 | Stage 2 polish | Replace `Now playing:` text with a play icon, shorten `Open Episode` → `Open`, and style `Esc to exit` as `Exit <kbd>Esc</kbd>`. | Verbose text labels | Matches `#shortcuts-popover` / top-bar `<kbd>` pattern and makes the corner pill even cleaner |
 
 ---
 

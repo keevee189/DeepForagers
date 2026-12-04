@@ -738,10 +738,13 @@
     <!-- Ocean Reel Screensaver Crossfade & Controls Pill -->
     <div class="screensaver-crossfade" id="screensaver-crossfade" aria-hidden="true"></div>
     <div class="screensaver-pill hidden" id="screensaver-pill" role="region" aria-label="Ocean Reel controls">
-      <div class="screensaver-pill-title" id="screensaver-pill-title">Now playing</div>
+      <div class="screensaver-pill-title-row">
+        <svg class="screensaver-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+        <span class="screensaver-pill-title" id="screensaver-pill-title">Ocean Reel</span>
+      </div>
       <div class="screensaver-pill-actions">
-        <button type="button" class="screensaver-open-btn" id="btn-screensaver-open">Open Episode</button>
-        <span class="screensaver-esc-hint">Esc to exit</span>
+        <button type="button" class="screensaver-open-btn" id="btn-screensaver-open">Open</button>
+        <span class="screensaver-esc-hint">Exit <kbd>Esc</kbd></span>
       </div>
       <div class="screensaver-idle-row hidden" id="screensaver-idle-row">
         <span class="screensaver-idle-label">Auto-start when idle</span>
