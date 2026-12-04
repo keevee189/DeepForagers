@@ -148,16 +148,18 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
       const atPivot = applyHeroInspect(xf, found.x, found.y);
       assert.deepEqual(hitTestScene(state, atPivot.x, atPivot.y, VW, VH), found.hit, `${id}: pivot still hits the hero`);
 
-      // A hero point next to the pivot is found at its magnified screen position.
-      const near = { x: found.x + 6, y: found.y };
-      const unzoomedNear = hitTestScene({ ...state, heroInspectZoom: 1, heroInspectPivot: null }, near.x, near.y, VW, VH);
-      if (isInspectHeroTarget(id, unzoomedNear)) {
-        const zoomedNear = applyHeroInspect(xf, near.x, near.y);
-        assert.ok(
-          isInspectHeroTarget(id, hitTestScene(state, zoomedNear.x, zoomedNear.y, VW, VH)),
-          `${id}: magnified hero point hits the hero`
-        );
-      }
+      // With the pivot 12 px away, the hero point is drawn (and must hit) at its magnified position,
+      // while its old unzoomed position no longer counts as the hero unless the magnified body covers it.
+      const offPivot = { ...state, heroInspectPivot: { x: found.x + 12, y: found.y } };
+      const xf2 = computeEpisodeHeroInspectTransform(offPivot, VW, VH);
+      assert.ok(xf2);
+      const moved = applyHeroInspect(xf2, found.x, found.y);
+      assert.ok(Math.hypot(moved.x - found.x, moved.y - found.y) > 1, `${id}: the point moves under the zoom`);
+      assert.deepEqual(
+        hitTestScene(offPivot, moved.x, moved.y, VW, VH),
+        found.hit,
+        `${id}: magnified hero point hits the same hero feature`
+      );
     }
   });
 

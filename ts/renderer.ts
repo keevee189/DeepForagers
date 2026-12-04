@@ -265,6 +265,8 @@ export function computeEpisodeHeroInspectTransform(
 ): HeroInspectTransform | null {
   const kind = state.episode?.kind ?? null;
   if (kind === null || !EPISODE_INSPECT_HEROES[kind]) return null;
+  // Cheap exit on the common 1× frame, before any allocation.
+  if ((state.heroInspectZoom ?? 1) <= 1.001 || !state.heroInspectPivot) return null;
   const hud = usableHudLayout(hudLayout, viewportWidth, viewportHeight);
   const insets = hud
     ? { top: hud.topInset, bottom: hud.bottomInset }
@@ -1294,7 +1296,7 @@ export class OceanRenderer {
       this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
       this._drawAtmosphericVignette(ctx, width, height, 40);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1316,7 +1318,7 @@ export class OceanRenderer {
       );
       this._drawAtmosphericVignette(ctx, width, height, 28);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1338,7 +1340,7 @@ export class OceanRenderer {
       );
       this._drawAtmosphericVignette(ctx, width, height, 24);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1360,7 +1362,7 @@ export class OceanRenderer {
       );
       this._drawAtmosphericVignette(ctx, width, height, 20);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1381,7 +1383,7 @@ export class OceanRenderer {
       );
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1402,7 +1404,7 @@ export class OceanRenderer {
       );
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1423,7 +1425,7 @@ export class OceanRenderer {
       );
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1445,7 +1447,7 @@ export class OceanRenderer {
       );
       this._drawAtmosphericVignette(ctx, width, height, 32);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1467,7 +1469,7 @@ export class OceanRenderer {
       );
       this._drawAtmosphericVignette(ctx, width, height, 40);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1490,7 +1492,7 @@ export class OceanRenderer {
       this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
       this._drawAtmosphericVignette(ctx, width, height, 40);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
-      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, 0, time);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
       this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
       return;
     }
@@ -1834,7 +1836,8 @@ export class OceanRenderer {
     this._drawAtmosphericVignette(ctx, width, height, cameraDepth);
 
     // 11.75 Synchronized Phenomenon Spotlight Balloon (Canvas Focus Halo + Corner Badge)
-    this._drawPhenomenonSpotlight(ctx, state, diverX, diverY, zoomT, time);
+    // Hero Diver zoom or episode-hero zoom: spotlights step aside past zoomT 0.35 either way.
+    this._drawPhenomenonSpotlight(ctx, state, diverX, diverY, Math.max(zoomT, this._episodeInspect?.t ?? 0), time);
 
     // 12. Floating Interaction Callouts
     this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);

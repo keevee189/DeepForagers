@@ -1115,6 +1115,7 @@ export class DeepForagersApp {
     this.heroInspectLatched = false;
     this.state.heroInspectZoom = 1;
     this.state.heroInspectPivot = null;
+    this.lastHeroHoverPt = null;
 
     const ep = this.state.episode;
     let events: SimEvent[];
@@ -1349,7 +1350,9 @@ export class DeepForagersApp {
       if (
         this.state.xrayMode &&
         (isInspectHeroTarget(this.state.episode?.kind ?? null, this.state.hoveredTarget) ||
-          performance.now() - this.lastHeroHoverMs <= 2500)
+          // The 2.5 s grace is for Hero Divers only: an episode hero keeps moving, so a stale hover
+          // point would lock the inspect pivot onto empty water.
+          (this.state.episode === null && performance.now() - this.lastHeroHoverMs <= 2500))
       ) {
         this.heroInspectLatched = true;
       }
@@ -1378,6 +1381,9 @@ export class DeepForagersApp {
     resetSimRuntime(this.simRuntime, this.tripNumber, Math.random);
     this.heroInspectLatched = false;
     this.state.heroInspectZoom = 1;
+    this.state.heroInspectPivot = null;
+    this.lastHeroHoverPt = null;
+    this.lastHeroHoverMs = -Infinity;
     this.overlays.clearPauseOwnership();
     this.pausedByHeroHover = false;
     this.overlays.closeGeminiDrawer(false);
@@ -3270,6 +3276,8 @@ export class DeepForagersApp {
     s.hoveredTarget = null;
     s.heroInspectZoom = 1;
     s.heroInspectPivot = null;
+    this.lastHeroHoverPt = null;
+    this.lastHeroHoverMs = -Infinity;
     s.diveElapsedMinutes = 0;
     s.sonarTimer = 0;
     s.sonarLabel = 'Quiet';

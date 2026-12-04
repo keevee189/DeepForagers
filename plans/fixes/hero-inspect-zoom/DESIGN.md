@@ -132,5 +132,21 @@
 | Live browser check, Batch 1 (`1280×800`) | Pass | 2026-12-03 | Mantis shrimp, cuttlefish, electric ray, barreleye, iguana: X-Ray + hover → auto-pause, 2× around the inspected point, pills/halo follow, badge visible; move away → resumes at 1×. Ray: click → fact card → 2×; `Esc` → 1×. Elephant seal (Hero Diver) still zooms. Zero console errors. |
 | Live browser check (`390×844`) | Not done | 2026-12-03 | Mantis shrimp sits mostly under the Story Dock at 1× on phones (existing layout), so tap-to-zoom couldn't be exercised in the pane. Still to check. |
 | Not yet verified live | — | | Zoom on a paused slow-mo replay frame; chapter jump while zoomed; spotlight pills over a zoomed episode hero. |
-| Local checkpoint commit (`fix(hero-inspect-zoom): batch 1 implemented`) | | | Clean git tree before review |
-| `/grill-this <base-branch>` (plus `/audit-me`, since UX/visuals change) | | | Must-fix items resolved? |
+| Local checkpoint commit (`fix(hero-inspect-zoom): batch 1 implemented`) | `dd500a3` | 2026-12-03 | Only untracked file: `plans/fixes/review-skills-rename/` (not part of this fix); user OK'd reviewing with it present. |
+| Live browser check (`390×844`) | Partial | 2026-12-03 | Barreleye tap → fact card → 2× works, no errors, but the card covers the zoomed hero and closing it resumes at 1× (see deferred D1). Mantis shrimp and cuttlefish sit under the Story Dock on phones at 1× (existing layout). |
+| `/grill-this 20261203` + `/audit-me plans/fixes/hero-inspect-zoom 20261203 http://localhost:8124` | **Pass after fixes** | 2026-12-03 | Commit reviewed: `dd500a3`. Findings and resolutions below. 274/274 tests after fixes; mantis zoom re-checked live. |
+
+### Batch 1 review findings (`dd500a3`)
+| # | Severity | Finding | Resolution |
+| :-- | :--- | :--- | :--- |
+| M1 | Must-Fix | Episode chapter spotlights were drawn with `zoomT = 0` (`ts/renderer.ts` episode branches + main path), so a spotlight ring anchored on a hero feature sat at the unzoomed spot over the magnified hero while paused. | Fixed: episode branches pass the episode inspect `t`; the main path uses `max(diver zoomT, episode t)`, so spotlights step aside past 0.35 exactly as for divers. |
+| S1 | Should-Fix | The manual-pause latch's 2.5 s hover grace (`ts/app.ts`) let an episode lock the pivot on a stale hover point after the hero swam on. | Fixed: grace applies to Hero Divers only; episodes require a current hero hover. |
+| S2 | Should-Fix | `lastHeroHoverPt` / `lastHeroHoverMs` survived `startNewTrip` and chapter jumps. | Fixed: cleared in `startNewTrip` and `_seekExperienceStep` (pivot too). |
+| S3 | Should-Fix | `tests/hero-inspect-zoom.test.ts` magnified-point check was conditional and could pass silently. | Fixed: deterministic off-pivot check for every Batch 1 hero, asserting the same feature is hit. |
+| S4 | Nice-to-Have | Per-frame allocation in `computeEpisodeHeroInspectTransform` at 1×. | Fixed: early return before any allocation. |
+| D1 | Deferred — **user decision** | On phones a fact-card tap starts the zoom *behind* the fact card, and closing the card resumes play at 1×, so the zoom is never seen. The Hero Divers already behave this way on phones. | Options for Batch 2: keep the zoom latched after the card closes until the next tap or Play, or skip the card and zoom on first tap. |
+| D2 | Deferred | Strokes magnify 2× (documented deviation 1). | Accepted. |
+| D3 | Deferred | Iguana hover outline crosses its pills at 2×; the cuttlefish badge can touch the "Ink Sac" pill (badge not in the pill exclusions). | Cosmetic; revisit with Batch 2. |
+| D4 | Deferred | Safe-band constants (250/165/190) are duplicated between `computeHeroScreenPosition` (divers) and `computeHeroInspectTransform`. | Fold together when Batch 2 touches the divers' clamp. |
+| D5 | Deferred | `app.ts` latch/pivot wiring has no automated test (no DOM harness); covered by the live check. A source-scan test that every registered episode renderer calls `beginHeroInspect` would catch registry/renderer drift. | Add with Batch 2. |
+| D6 | Not verified | Zoom on a paused slow-mo replay frame; chapter jump while zoomed (code resets to 1×). | Check live in Batch 2. |
