@@ -2,17 +2,18 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-> **Logged 2026-12-04 for the future.** Ideation only. Picks up the follow-up deferred by [`atlas-pacific-coast-cluster`](../../fixed/atlas-pacific-coast-cluster/DESIGN.md) §5.
+> **Picks up** the follow-up deferred by [`atlas-pacific-coast-cluster`](../../fixed/atlas-pacific-coast-cluster/DESIGN.md) §5.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-04 | User (with a phone screenshot of the World Ocean View): *"can you add an issue for future for me. It should be of "fix" type. we need to redo the mobile map view. I have a feeling we should build groupings based on both how proximal the pins are to each other and viewport width :)"* |
 | Idea refined | Exploring | 2026-12-04 | User: *"we can go on continent by continent basis grouping on mobile if we want an easy cop out"* · *"Or ocean by ocean"* → compared with the real pin locations; continents chosen as the leading option (D, §2). User: *"Add it"* |
+| Open questions settled | Approved | 2026-12-04 | User: *"fix spec approved"* |
 | Implemented | Pending | | Commit (`fix(atlas-mobile-world-view): implemented`): |
 | Archived | Pending | | |
 
-- **Track:** `Both`. Track A because cluster deep links (`?atlas=<id>`), Back/Forward and `Esc` must keep working. Track B because this is a visual layout change.
+- **Track:** `Both`. Track A because macro-region deep links (`?atlas=<id>`), Back/Forward, `← World View` / step-up navigation, and `Esc` must keep working. Track B because this is a visual layout and marker-sizing change.
 - **Governing standards (if Track B):** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (every episode keeps a real-world Atlas geo-pin).
 
 ## 1. Problem & Root Cause
@@ -42,79 +43,73 @@ The phone disc overlaps, in px between centres:
 3. Only the zoomed-in cluster view spreads crowded pins apart; the world view never does.
 4. Name tags (about 110 px wide) take far more room than discs (44 px), and nothing checks them.
 
-## 2. Proposed Fix & Files Touched *(direction only, to be designed)*
+## 2. Proposed Fix & Files Touched
 
-**User's idea:** build the groups from **both** how close pins are to each other **and** the viewport width.
+### Design Summary (Approach D — Two-Level Narrow-Map Hierarchy)
 
-**First-principles note:** these are really one quantity. A pin's on-screen distance is its distance in degrees × a map scale that grows with the width. So "group pins closer than *N* px on screen" already depends on the width: the same two pins group on a phone and stay apart on desktop. The real design questions are:
-1. **What counts as "too close":** disc only (54 px) or disc plus name tag (about 110 × 66 px)? The phone numbers above show that name tags matter most.
-2. **What the groups are called:** a group made on the fly has no curated title (today: "Pacific Coast", "Gulf & Florida").
-3. **Keeping it stable:** dragging the window a few px should not reshuffle the groups.
+1. **Width Threshold (`NARROW_ATLAS_WIDTH_PX = 700`):**
+   - For `view.width >= 700` (desktop / wide tablet), World View behaves identically to today: the 4 regional clusters (`peninsula_scotia`, `ross_sea`, `california_current`, `gulf_florida`) + 10 standalone pins.
+   - For `view.width < 700` (narrow side-panes and phones down to `320 px` viewport / `~296 × 300` map), World View switches to **5 coarse macro-region orbs** (zero loose standalone pins on World View).
+   - **Why 5 macro-regions:** On a `296 × 300` map, `availW ≈ 252 px` for the whole 360° globe (~0.7 px/deg). Keeping Galápagos (`-0.27° S, -91.44° W`) as a separate standalone pin places it `33 px` below North America (`dy = 33 px`), colliding with its orb and label. Grouping it into **Americas & Hawaii** leaves 5 well-separated orbs that clear both discs and labels even at `296 × 300`:
 
-**Candidate approaches (to compare in Stage 1):**
-- **A. Grouping by on-screen distance (fully on the fly).** Greedily merge markers whose name-tag boxes overlap at the current map size, then name each group from its members' regions. It adapts to any width, but titles and deep links get hard to keep stable.
-- **B. A fixed tree of groups, chosen by width** *(leaning)*. Hand-name groups at two or three levels, for example "Pacific Coast" → "Eastern Pacific" (adding Hammerhead, Iguana), or "Indo-Pacific reefs" (Cuttlefish, Mantis Shrimp, Manta, Thresher). At each width, use the finest level whose markers don't collide. Names stay curated, existing `?atlas=` ids keep working, and the layout can be tested at fixed widths.
-- **D. Continents as the phone's top level, today's clusters as the second level** *(leading; see "Continents vs. oceans" below)*. On narrow maps the world view shows one group per continent. Zooming into a continent shows its pins, or today's sub-clusters (Pacific Coast, Gulf & Florida) where it is still crowded. This is B with continents as the coarsest level.
-- **C. Phone fallback.** Below about 480 px, open the "All" list by default, or use smaller discs with names only on hover or tap. This is the cheapest, but the map loses its value on phones.
+   | Macro-Region ID | Short Label (narrow) | Full Title | Members (27 total) | Sub-clusters when zoomed |
+   | :--- | :--- | :--- | :--- | :--- |
+   | `americas_hawaii` | `Americas & HI` | `Americas & Hawaii` | 11 (Pacific Coast 3, Gulf & Florida 3, Narwhal, Great White, Hawaii, Galápagos, + any future Americas pins) | `california_current`, `gulf_florida` orbs + remaining standalone pins |
+   | `euro_africa` | `Euro-Africa` | `Europe & Africa` | 2 (Sicily / Mediterranean, Wild Coast / South Africa) | Direct pins (auto-spiderfied if `< minClearancePx`) |
+   | `indo_pacific` | `Indo-Pacific` | `Indo-Pacific & Australia` | 4 (Maldives, Philippines, Great Barrier Reef, Spencer Gulf) | Direct pins (auto-spiderfied if `< minClearancePx`) |
+   | `peninsula_scotia` | `Scotia Sea` | `Antarctic Peninsula & Scotia Sea` | 7 (existing cluster) | Direct pins (same as today) |
+   | `ross_sea` | `Ross Sea` | `Ross Sea & McMurdo` | 3 (existing cluster) | Direct pins (same as today) |
 
-**Continents vs. oceans** (user's two candidates, checked against all 27 pin locations on 2026-12-04):
-- **Ocean by ocean doesn't work on this map.**
-  - The Atlas uses Equal Earth centred on 0° longitude, so the two biggest groups are cut in two by the map's left and right edges.
-  - The **Pacific** (8 stories) has Hawaii and the American coast on the far left and the Philippines and the Great Barrier Reef on the far right. One "Pacific" orb has no sensible place, and zooming into it means showing the whole map width, which is the crowded world view again.
-  - The **Southern Ocean** (10 stories) has the same flaw: the Antarctic Peninsula (60° W) and the Ross Sea (166° E) sit at opposite ends. That is why it is already two clusters.
-  - Ocean borders are also unclear where the pins sit, so labels would have to settle debatable calls:
-    - Spencer Gulf: Indian Ocean (IHO) or Southern Ocean (Australian usage)?
-    - The Mediterranean counts as part of the Atlantic.
-    - Baffin Bay is borderline Arctic.
-- **Continent by continent works:** each group is a compact area that can be zoomed into, which is what clears the phone. The draft grouping:
+   *(Note: `peninsula_scotia` and `ross_sea` reuse their existing IDs so they remain 1-step zooms at all widths.)*
 
-  | Phone group | Stories |
-  | :--- | :--- |
-  | North America (Pacific Coast, Gulf & Florida, Nova Scotia, Nunavut narwhal, + Hawaii) | 10 |
-  | Antarctic Peninsula & Scotia Sea | 7 |
-  | Ross Sea | 3 |
-  | Asia (Maldives, Philippines) | 2 |
-  | Australia (Spencer Gulf, Lizard Island) | 2 |
-  | South America (Galápagos) | 1 |
-  | Europe (Sicily) | 1 |
-  | Africa (Wild Coast) | 1 |
+2. **Zoom Hierarchy & Navigation (`ts/atlasMap.ts`, `ts/ui/controllers.ts`):**
+   - `AtlasClusterId` expands to include `'americas_hawaii' | 'euro_africa' | 'indo_pacific'` alongside the 4 existing IDs.
+   - Zooming into `americas_hawaii` shows its 2 regional sub-cluster orbs (`california_current`, `gulf_florida`) plus its standalone pins (`narwhal`, `white_shark`, `hawaii_...`, `galapagos_...`), with `parentClusterId: 'americas_hawaii'` on those 2 sub-clusters.
+   - Clicking `← Back` (or `Esc` when zoomed in):
+     - From a sub-cluster (`california_current` or `gulf_florida`) when `mapWidth < 700`: steps back to `americas_hawaii` (or World View if entered directly via `?atlas=california_current`? No — stepping back to `americas_hawaii` on narrow viewports or World View is consistent; specifically, if `parentClusterId` exists and `mapWidth < 700`, `← Back` returns to `parentClusterId`, and a second `← Back` returns to World View).
+     - From any top-level macro-region (`americas_hawaii`, `euro_africa`, `indo_pacific`, `peninsula_scotia`, `ross_sea`): returns to World View (`activeClusterId = null`).
+   - If the user resizes from `< 700` to `>= 700` while viewing `americas_hawaii`, `euro_africa`, or `indo_pacific`, the zoomed-in view remains valid and usable (all its members still render cleanly); `← Back` returns to World View.
 
-  - That is 8 markers against a phone capacity of about 5–7. A 330 × 290 map is about 96,000 px², roughly 70 % of which is the map shape. One marker with its name tag needs about 7,000 px², and real pins bunch together.
-  - To get under the cap, show the single-story regions as plain pins, or merge "Europe & Africa".
-- **Watch-outs:**
-  - Hawaii is on no continent, so the label must say so (for example "North America & Hawaii").
-  - North America (10 stories) needs the existing sub-clusters as a second level when zoomed in.
-  - Name each group by its coasts or seas ("Coasts of Australia"), so the app still reads as an ocean atlas, and check every name against its members (Track B).
+3. **Compact Narrow-Screen Marker Sizing & Label Clearance (`styles.css`, `ts/atlasMap.ts`):**
+   - At `@media (max-width: 700px)` (or `.atlas-map-wrap.is-narrow` driven by `cssW < 700` so narrow desktop side-panes get the exact same styling as phones):
+     - `.atlas-cluster-orb`: `44 px × 44 px` (down from `64 px`), `.atlas-cluster-glyph`: `1.2rem`, `.atlas-cluster-count`: `20 px` badge.
+     - `.atlas-cluster-label` & `.atlas-pin-label`: `0.62rem`, `padding: 1px 6px`, max label width `~72 px` on World View so all 5 macro-region orbs + labels clear each other with zero overlap at `296 × 300`, `330 × 300`, and `646 × 415`.
+     - `.atlas-pin-disc`: `38 px × 38 px` (down from `44 px`) inside zoomed views on narrow maps, with `minClearancePx` adjusted cleanly for spiderfying.
+   - `computeAtlasClusterLayout` also accepts/uses `view.width` so `World View` orb positions (`centerLat`, `centerLon`) and label text (`shortLabel` vs `narrowLabel`) are deterministic and testable in pure Node tests (`tests/simulation.test.ts`).
 
-**Likely files:**
-- `ts/atlasMap.ts`: the classifier and layout, and possibly a group tree;
-- `ts/ui/controllers.ts`: world-view markers, orb labels, the resize hook (the pattern `regionalZoomForWidth` already uses);
-- `ts/routing.ts`: if new group ids become deep-linkable;
-- `styles.css`: the phone marker size;
-- `tests/simulation.test.ts`: the world-view clearance test (`never hides a standalone pin or cluster orb…`), extended to phone sizes and to name tags;
-- `REQUIREMENTS.md`.
+4. **Deep Linking & Routing (`ts/routing.ts`):**
+   - Add `'americas_hawaii'`, `'euro_africa'`, `'indo_pacific'` to `VALID_ATLAS_CLUSTERS` in `ts/routing.ts` so `?atlas=americas_hawaii`, `?atlas=euro_africa`, `?atlas=indo_pacific` deep-link directly into those regions at any width, and Back/Forward + `Esc` work seamlessly.
+
+### Files Touched
+- `ts/atlasMap.ts` — expand `AtlasClusterId`, add macro-region definitions (`americas_hawaii`, `euro_africa`, `indo_pacific`), `NARROW_ATLAS_WIDTH_PX = 700`, width-aware World View & Level-2 sub-cluster layout in `computeAtlasClusterLayout`.
+- `ts/routing.ts` — add new IDs to `VALID_ATLAS_CLUSTERS`.
+- `ts/ui/controllers.ts` — handle `.is-narrow` class on `atlasMapWrap`, narrow labels, step-up `← Back` navigation (`parentClusterId`), and resize regrouping without losing zoomed region/preview/history.
+- `styles.css` — compact orb, disc, and label sizing under `.atlas-map-wrap.is-narrow` / `@media (max-width: 700px)`.
+- `tests/simulation.test.ts` — extend World-View clearance tests to `296×300` (320 px phone), `330×300` (375 px phone), `646×415` (side-pane), and `1162×480` (desktop), asserting **zero disc AND name-tag bounding-box overlaps**.
+- `tests/routing.test.ts` (if applicable) — verify `?atlas=americas_hawaii` / `euro_africa` / `indo_pacific` round-trip.
+- `REQUIREMENTS.md` — document the narrow-viewport two-level Atlas hierarchy.
 
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** `?atlas=` omitted opens the World View. Every existing id (`peninsula_scotia`, `ross_sea`, `california_current`, `gulf_florida`) keeps opening the same region at every width, even if the world view groups differently.
-- [ ] **Idempotency & Re-Entry:** resizing (rotating the phone, dragging a side pane) regroups without losing the zoomed-in region, the open preview card, or focus.
-- [ ] **History & Focus Hygiene:** regrouping on resize never pushes history entries. Focus leaves markers that disappear into a group.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** `?atlas=` omitted opens the World View. Every existing id (`peninsula_scotia`, `ross_sea`, `california_current`, `gulf_florida`) keeps opening the same region at every width, and the 3 new macro-region ids (`americas_hawaii`, `euro_africa`, `indo_pacific`) also deep-link cleanly at any width.
+- [x] **Idempotency & Re-Entry:** resizing (rotating the phone, dragging a side pane across 700 px) regroups without losing the zoomed-in region, the open preview card, or focus.
+- [x] **History & Focus Hygiene:** regrouping on resize never pushes history entries. Focus leaves markers that disappear into a group.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** every episode keeps its real geo-pin coordinates. Grouping and labels change only how pins are shown.
-- [ ] **Factual claims & telemetry:** group names are plain geography. Check each name against its members, as the Pacific Coast fix did (never call a place part of a region it isn't).
+- [x] **Applicable `rules/standards/*.md` invariants:** every episode keeps its real geo-pin coordinates. Grouping and labels change only how pins are shown.
+- [x] **Factual claims & telemetry:** group names are plain geography (`Americas & Hawaii`, `Europe & Africa`, `Indo-Pacific & Australia`, `Antarctic Peninsula & Scotia Sea`, `Ross Sea & McMurdo`). Every name matches all of its members.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | World-view clearance asserted at `330×290`, `646×415` and desktop, counting name tags |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Plus a resize sweep from desktop down to phone width while zoomed in and while zoomed out |
+| `npm run typecheck && npm run build && npm test` | Pass (310/310) | 2026-12-04 | World-view disc + name-tag clearance asserted at `296×300`, `330×300`, `646×415`, and `1180×560`, plus macro-region zoom & routing tests |
+| Live browser check (`1280×800`, `390×844`, `320×568`; routing/`Esc`/Back) | Pass | 2026-12-04 | Zero console/page errors; zero overlaps on `390×844` World View & `320×568` `americas_hawaii`; drill-down & `← Americas & HI` / `Esc` verified |
 | Local checkpoint commit (`fix(atlas-mobile-world-view): implemented`) | | | Clean git tree before review |
 | `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
 
-## 5. Open Questions
-1. **Approach:** D (continents on top, today's clusters below) is leading. Still open: the width at which the phone level takes over; and whether single-story regions show as plain pins or regions merge ("Europe & Africa") to stay within about 5–7 markers.
-2. **What collides:** must name tags clear each other too, or only discs, with names shown on tap?
-3. **Group ids:** should new width-only groups be deep-linkable, or only the four existing regions?
-4. **Smallest width supported:** is a 320 px wide phone in scope?
+## 5. Decision Log
+- **2026-12-04 (Threshold):** `< 700 px` map width (`NARROW_ATLAS_WIDTH_PX = 700`), covering both phones and narrow side-panes where desktop markers already collide.
+- **2026-12-04 (Clearance):** Both discs and name tags must clear each other on World View (compact narrow orbs/labels rather than hiding names until tap).
+- **2026-12-04 (Americas grouping):** Folded Galápagos into `americas_hawaii` (instead of keeping it standalone on World View) because at `296 × 300` (320 px phone) it sits only `33 px` below North America and collides with its orb/label.
+- **2026-12-04 (Deep links & Scope):** Macro-region IDs (`americas_hawaii`, `euro_africa`, `indo_pacific`) are deep-linkable via `?atlas=<id>`; `320 px` phone (`~296 × 300` map) is explicitly in scope.

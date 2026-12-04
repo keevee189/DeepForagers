@@ -5690,6 +5690,45 @@ html, body {
   }
 }
 
+/* Compact marker & orb sizing whenever the Atlas map itself is < 700 px wide (phones & narrow side-panes) */
+.atlas-map-wrap.is-narrow .atlas-cluster-orb {
+  width: 44px;
+  height: 44px;
+}
+
+.atlas-map-wrap.is-narrow .atlas-cluster-orb::before {
+  inset: -4px;
+}
+
+.atlas-map-wrap.is-narrow .atlas-cluster-glyph {
+  font-size: 1.15rem;
+}
+
+.atlas-map-wrap.is-narrow .atlas-cluster-count {
+  top: -3px;
+  right: -4px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  font-size: 0.66rem;
+}
+
+.atlas-map-wrap.is-narrow .atlas-cluster-label,
+.atlas-map-wrap.is-narrow .atlas-pin-label {
+  font-size: 0.62rem;
+  padding: 1px 5px;
+}
+
+.atlas-map-wrap.is-narrow .atlas-pin-disc {
+  width: 36px;
+  height: 36px;
+  font-size: 1.05rem;
+}
+
+.atlas-map-wrap.is-narrow .atlas-pin-disc svg {
+  width: 21px;
+}
+
 @media (max-width: 600px) {
   .atlas-list-grid {
     grid-template-columns: 1fr;

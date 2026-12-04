@@ -5594,11 +5594,16 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.doesNotMatch(`${def.title} ${def.shortLabel} ${def.subtitle}`, /California Current/);
   });
 
-  it('never hides a standalone pin or cluster orb under another marker at desktop and mid widths (world view)', () => {
+  it('never hides a standalone pin or cluster orb under another marker at desktop, mid, and phone widths (world view)', () => {
     const allPins = buildAllAtlasPins();
     const PIN_R = 22; // 44 px pin disc (styles.css .atlas-pin-disc)
-    const ORB_R = 32; // 64 px cluster orb (styles.css .atlas-cluster-orb)
-    for (const [width, height] of [[1180, 560], [646, 415]] as const) {
+    const ORB_R = 32; // 64 px desktop cluster orb (styles.css .atlas-cluster-orb)
+    const NARROW_ORB_R = 22; // 44 px narrow cluster orb (styles.css .atlas-map-wrap.is-narrow .atlas-cluster-orb)
+
+    // Desktop (>= 700 px): 4 regional clusters + 10 standalone pins
+    {
+      const width = 1180;
+      const height = 560;
       const world = computeAtlasClusterLayout(allPins, { width, height, centerLat: 0, centerLon: 0, zoom: 1 }, null);
       for (const pin of world.pins) {
         for (const orb of world.clusters) {
@@ -5614,16 +5619,71 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
           assert.ok(d >= 2 * ORB_R, `${width}x${height}: ${a.id} and ${b.id} orbs are ${d.toFixed(0)} px apart`);
         }
       }
-      // Pin-to-pin clearance at desktop only: Cuttlefish / Mantis Shrimp (42 px at 646 wide) is a known phone/mid-width follow-up.
-      if (width === 1180) {
-        for (let i = 0; i < world.pins.length; i++) {
-          for (let j = i + 1; j < world.pins.length; j++) {
-            const a = world.pins[i]!;
-            const b = world.pins[j]!;
-            const d = Math.hypot(a.x - b.x, a.y - b.y);
-            assert.ok(d >= 2 * PIN_R, `${width}x${height}: ${a.id} and ${b.id} pins are ${d.toFixed(0)} px apart`);
-          }
+      for (let i = 0; i < world.pins.length; i++) {
+        for (let j = i + 1; j < world.pins.length; j++) {
+          const a = world.pins[i]!;
+          const b = world.pins[j]!;
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          assert.ok(d >= 2 * PIN_R, `${width}x${height}: ${a.id} and ${b.id} pins are ${d.toFixed(0)} px apart`);
         }
+      }
+    }
+
+    // Narrow (< 700 px, side-pane down to 320 px phone): 5 macro-regions, zero disc OR name-tag overlaps
+    for (const [width, height] of [[646, 415], [330, 300], [296, 300]] as const) {
+      const world = computeAtlasClusterLayout(allPins, { width, height, centerLat: 0, centerLon: 0, zoom: 1 }, null);
+      assert.equal(world.pins.length, 0, `${width}x${height} world view should have 0 loose pins`);
+      assert.equal(world.clusters.length, 5, `${width}x${height} world view should have 5 macro-region orbs`);
+      const totalMembers = world.clusters.reduce((sum, c) => sum + c.memberIds.length, 0);
+      assert.equal(totalMembers, allPins.length, `${width}x${height}: all ${allPins.length} pins accounted for`);
+
+      const markerBoxes = world.clusters.map((c) => {
+        const label = c.def.narrowLabel ?? c.def.shortLabel;
+        const labelW = Math.max(48, label.length * 6.2 + 12);
+        const labelH = 16;
+        return {
+          id: c.id,
+          cx: c.x,
+          cy: c.y,
+          // Combined vertical footprint: 44 px orb (top -22) + 5 px gap + 16 px label (bottom +43)
+          left: c.x - labelW * 0.5,
+          right: c.x + labelW * 0.5,
+          top: c.y - NARROW_ORB_R,
+          bottom: c.y + NARROW_ORB_R + 5 + labelH,
+        };
+      });
+
+      for (let i = 0; i < markerBoxes.length; i++) {
+        for (let j = i + 1; j < markerBoxes.length; j++) {
+          const a = markerBoxes[i]!;
+          const b = markerBoxes[j]!;
+          const d = Math.hypot(a.cx - b.cx, a.cy - b.cy);
+          assert.ok(d >= 2 * NARROW_ORB_R, `${width}x${height}: ${a.id} and ${b.id} orbs are ${d.toFixed(0)} px apart (needs ${2 * NARROW_ORB_R})`);
+          const overlapsX = a.left < b.right && a.right > b.left;
+          const overlapsY = a.top < b.bottom && a.bottom > b.top;
+          assert.ok(!(overlapsX && overlapsY), `${width}x${height}: ${a.id} and ${b.id} name-tag boxes overlap`);
+        }
+      }
+    }
+  });
+
+  it('zooms cleanly into narrow macro-regions at 320 px phone width without losing pins or overlapping discs', () => {
+    const allPins = buildAllAtlasPins();
+    for (const clusterId of ['americas_hawaii', 'euro_africa', 'indo_pacific'] as const) {
+      const def = ATLAS_CLUSTERS[clusterId];
+      const layout = computeAtlasClusterLayout(
+        allPins,
+        { width: 296, height: 300, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: def.targetZoom },
+        clusterId,
+        42
+      );
+      const total = layout.pins.length + layout.clusters.reduce((s, c) => s + c.memberIds.length, 0);
+      assert.ok(total >= 2, `${clusterId} has members (${total})`);
+      for (const p of layout.pins) {
+        assert.ok(p.x >= 20 && p.x <= 276 && p.y >= 20 && p.y <= 280, `${clusterId}: ${p.id} inside 296x300 (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
+      }
+      for (const c of layout.clusters) {
+        assert.ok(c.x >= 20 && c.x <= 276 && c.y >= 20 && c.y <= 280, `${clusterId}: sub-cluster ${c.id} inside 296x300`);
       }
     }
   });

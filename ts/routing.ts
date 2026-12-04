@@ -82,6 +82,9 @@ const VALID_ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, true>> = {
   ross_sea: true,
   california_current: true,
   gulf_florida: true,
+  americas_hawaii: true,
+  euro_africa: true,
+  indo_pacific: true,
 };
 
 const VALID_GUIDE_TABS: Readonly<Record<GuideTab, true>> = {

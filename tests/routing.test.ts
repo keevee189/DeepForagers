@@ -21,6 +21,9 @@ const ALL_CLUSTERS: readonly AtlasClusterId[] = [
   'ross_sea',
   'california_current',
   'gulf_florida',
+  'americas_hawaii',
+  'euro_africa',
+  'indo_pacific',
 ];
 const ALL_GUIDE_TABS: readonly GuideTab[] = ['prey', 'neighbors', 'adaptations'];
 

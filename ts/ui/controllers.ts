@@ -43,6 +43,7 @@ import {
 } from '../episodes.js';
 import {
   ATLAS_CLUSTERS,
+  NARROW_ATLAS_WIDTH_PX,
   computeAtlasClusterLayout,
   computeAtlasPreviewCardPosition,
   regionalZoomForWidth,
@@ -2212,7 +2213,7 @@ export class ExpeditionAtlasController {
   private _bindEvents(): void {
     this.dom.btnViewAtlas.addEventListener('click', () => this.setViewMode('atlas'));
     this.dom.btnViewList.addEventListener('click', () => this.setViewMode('list'));
-    this.dom.btnAtlasBack.addEventListener('click', () => this.zoomToWorld());
+    this.dom.btnAtlasBack.addEventListener('click', () => this.stepOutCluster());
 
     // Clicking open ocean inside the map zooms back out (when zoomed in) or dismisses a tapped preview card
     this.dom.atlasCanvas.addEventListener('click', () => {
@@ -2221,7 +2222,7 @@ export class ExpeditionAtlasController {
         return;
       }
       if (this.activeClusterId !== null) {
-        this.zoomToWorld();
+        this.stepOutCluster();
       }
     });
 
@@ -2305,6 +2306,18 @@ export class ExpeditionAtlasController {
     return this.activeClusterId;
   }
 
+  /** Steps back one level (to parent macro-region on narrow maps if any, else to World View). */
+  public stepOutCluster(): void {
+    if (this.activeClusterId && this._mapCssWidth() < NARROW_ATLAS_WIDTH_PX) {
+      const parentId = ATLAS_CLUSTERS[this.activeClusterId].parentClusterId;
+      if (parentId) {
+        this.zoomToCluster(parentId);
+        return;
+      }
+    }
+    this.zoomToWorld();
+  }
+
   /** Resets the Atlas cleanly back to World View (e.g. when returning from a live dive or pressing Esc). */
   public zoomToWorld(immediate = false, notify = true): void {
     const changed = this.activeClusterId !== null;
@@ -2363,6 +2376,13 @@ export class ExpeditionAtlasController {
     if (this.activeClusterId) {
       const def = ATLAS_CLUSTERS[this.activeClusterId];
       this.dom.atlasSectorLabel.textContent = `${def.title} • ${def.subtitle}`;
+      const isNarrow = this._mapCssWidth() < NARROW_ATLAS_WIDTH_PX;
+      const parentDef = isNarrow && def.parentClusterId ? ATLAS_CLUSTERS[def.parentClusterId] : null;
+      this.dom.btnAtlasBack.textContent = parentDef ? `← ${parentDef.narrowLabel ?? parentDef.shortLabel}` : '← World View';
+      this.dom.btnAtlasBack.setAttribute(
+        'aria-label',
+        parentDef ? `Zoom back out to ${parentDef.title}` : 'Zoom back out to World Atlas'
+      );
     } else {
       this.dom.atlasSectorLabel.textContent =
         'World Ocean View • Hover any marker to preview or click a polar cluster to zoom in';
@@ -2416,6 +2436,8 @@ export class ExpeditionAtlasController {
       this.lastCssHeight = cssH;
       this.dom.atlasCanvas.width = Math.round(cssW * dpr);
       this.dom.atlasCanvas.height = Math.round(cssH * dpr);
+      this.dom.atlasMapWrap.classList.toggle('is-narrow', cssW < NARROW_ATLAS_WIDTH_PX);
+      this._syncToolbarState();
       // Keep a width-dependent regional zoom (compactBelowWidth) right when the map is resized while zoomed in
       if (this.activeClusterId) {
         const zoom = regionalZoomForWidth(ATLAS_CLUSTERS[this.activeClusterId], cssW);
@@ -2434,7 +2456,8 @@ export class ExpeditionAtlasController {
       zoom: this.camZoom,
     };
 
-    const layout = computeAtlasClusterLayout(this.pinInputs, view, this.activeClusterId, 54);
+    const minClearance = cssW < NARROW_ATLAS_WIDTH_PX ? 42 : 54;
+    const layout = computeAtlasClusterLayout(this.pinInputs, view, this.activeClusterId, minClearance);
     this.currentLayout = layout;
 
     if (this.ctx) {
@@ -2455,7 +2478,12 @@ export class ExpeditionAtlasController {
   }
 
   private _renderMarkers(layout: AtlasLayoutResult): void {
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (activeEl && this.dom.atlasMarkerLayer.contains(activeEl)) {
+      activeEl.blur();
+    }
     this.dom.atlasMarkerLayer.textContent = '';
+    const isNarrow = this._mapCssWidth() < NARROW_ATLAS_WIDTH_PX;
 
     for (const pin of layout.pins) {
       const entry = this.entryMap.get(pin.id);
@@ -2550,7 +2578,7 @@ export class ExpeditionAtlasController {
 
       const label = document.createElement('span');
       label.className = 'atlas-cluster-label';
-      label.textContent = cluster.def.shortLabel;
+      label.textContent = isNarrow ? (cluster.def.narrowLabel ?? cluster.def.shortLabel) : cluster.def.shortLabel;
 
       btn.appendChild(orb);
       btn.appendChild(label);
@@ -2597,7 +2625,7 @@ export class ExpeditionAtlasController {
   }
 
   private _updateClusterGlyphs(): void {
-    if (!this.currentLayout || this.currentLayout.mode !== 'world') return;
+    if (!this.currentLayout || this.currentLayout.clusters.length === 0) return;
     for (const cluster of this.currentLayout.clusters) {
       const el = this.dom.atlasMarkerLayer.querySelector<HTMLElement>(
         `.atlas-cluster[data-cluster-id="${cluster.id}"] .atlas-cluster-glyph`
@@ -2760,12 +2788,16 @@ export class ExpeditionAtlasController {
       const cluster = this.currentLayout.clusters.find((c) => c.id === clusterId);
       if (cluster) {
         this._positionPreviewCard(cluster.x, cluster.y, 'cluster', this.previewTargetId);
+      } else {
+        this.hidePreview();
       }
       return;
     }
     const pin = this.currentLayout.pins.find((p) => p.id === this.previewTargetId);
     if (pin) {
       this._positionPreviewCard(pin.x, pin.y, 'pin', this.previewTargetId);
+    } else {
+      this.hidePreview();
     }
   }
 

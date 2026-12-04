@@ -1169,7 +1169,7 @@ export class DeepForagersApp {
             this.dom.btnCloseGuide.click();
           } else if (this.atlas.isZoomedIn()) {
             this.escLockUntilMs = performance.now() + 380;
-            this.atlas.zoomToWorld();
+            this.atlas.stepOutCluster();
           }
         } else if (
           e.key.toLowerCase() === 'v' &&

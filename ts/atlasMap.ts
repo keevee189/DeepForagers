@@ -9,7 +9,17 @@
 
 import { LAND_POLYGONS, type LandPolygon } from './geoMap.js';
 
-export type AtlasClusterId = 'peninsula_scotia' | 'ross_sea' | 'california_current' | 'gulf_florida';
+export type AtlasClusterId =
+  | 'peninsula_scotia'
+  | 'ross_sea'
+  | 'california_current'
+  | 'gulf_florida'
+  | 'americas_hawaii'
+  | 'euro_africa'
+  | 'indo_pacific';
+
+/** Map width (CSS px) below which World View switches to 5 coarse macro-region orbs. */
+export const NARROW_ATLAS_WIDTH_PX = 700;
 
 export interface AtlasPoint2D {
   readonly x: number;
@@ -38,6 +48,10 @@ export interface AtlasClusterDef {
   readonly title: string;
   /** Compact label shown under the World-View cluster orb. */
   readonly shortLabel: string;
+  /** Ultra-compact label used on narrow (< 700 px) maps so orbs + labels never collide. */
+  readonly narrowLabel?: string;
+  /** Optional parent macro-region when stepped into from the narrow World View. */
+  readonly parentClusterId?: AtlasClusterId;
   readonly subtitle: string;
   readonly centerLat: number;
   readonly centerLon: number;
@@ -217,6 +231,7 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     id: 'peninsula_scotia',
     title: 'Antarctic Peninsula & Scotia Sea',
     shortLabel: 'Antarctic Peninsula & Scotia',
+    narrowLabel: 'Scotia Sea',
     subtitle: 'Krill fjords, pack-ice leads & abyssal rifts',
     centerLat: -60.1,
     centerLon: -48.2,
@@ -228,6 +243,7 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     id: 'ross_sea',
     title: 'Ross Sea & McMurdo Sound',
     shortLabel: 'Ross Sea & McMurdo',
+    narrowLabel: 'Ross Sea',
     subtitle: 'Fast-ice shelves, brinicles & penguin colonies',
     centerLat: -76.6,
     centerLon: 166.1,
@@ -242,6 +258,8 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     id: 'california_current',
     title: 'Pacific Coast of North America',
     shortLabel: 'Pacific Coast',
+    narrowLabel: 'Pacific Coast',
+    parentClusterId: 'americas_hawaii',
     subtitle: 'Salish Sea, Monterey Canyon & the Gulf of California',
     // Orb sits offshore, north-west of the coast pins, so it covers none of them and clears the Gulf & Florida orb
     centerLat: 40.0,
@@ -256,6 +274,8 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     id: 'gulf_florida',
     title: 'Gulf of Mexico & Florida Straits',
     shortLabel: 'Gulf & Florida',
+    narrowLabel: 'Gulf & FL',
+    parentClusterId: 'americas_hawaii',
     subtitle: 'Brine lakes, the Gulf Stream twilight zone & Caribbean sailfish',
     centerLat: 26.6,
     centerLon: -85.5,
@@ -263,9 +283,52 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     zoomLon: -85.5,
     targetZoom: 5.0,
   },
+  americas_hawaii: {
+    id: 'americas_hawaii',
+    title: 'Americas & Hawaii',
+    shortLabel: 'Americas & Hawaii',
+    narrowLabel: 'Americas & HI',
+    subtitle: 'Arctic pack ice, Pacific & Gulf coasts, Hawaii & Galápagos',
+    centerLat: 36.0,
+    centerLon: -112.0,
+    zoomLat: 36.0,
+    zoomLon: -104.0,
+    targetZoom: 2.2,
+  },
+  euro_africa: {
+    id: 'euro_africa',
+    title: 'Europe & Africa',
+    shortLabel: 'Europe & Africa',
+    narrowLabel: 'Euro-Africa',
+    subtitle: 'Mediterranean volcanic coasts & the Wild Coast sardine run',
+    centerLat: 16.0,
+    centerLon: 20.0,
+    zoomLat: 4.0,
+    zoomLon: 22.0,
+    targetZoom: 2.4,
+  },
+  indo_pacific: {
+    id: 'indo_pacific',
+    title: 'Indo-Pacific & Australia',
+    shortLabel: 'Indo-Pacific & Australia',
+    narrowLabel: 'Indo-Pacific',
+    subtitle: 'Maldives atolls, Philippine reefs, Great Barrier Reef & Spencer Gulf',
+    centerLat: 0.0,
+    centerLon: 128.0,
+    zoomLat: -10.0,
+    zoomLon: 114.0,
+    targetZoom: 2.6,
+  },
 };
 
 export const ATLAS_CLUSTER_ORDER: readonly AtlasClusterId[] = ['peninsula_scotia', 'ross_sea', 'california_current', 'gulf_florida'];
+export const ATLAS_NARROW_WORLD_ORDER: readonly AtlasClusterId[] = [
+  'americas_hawaii',
+  'euro_africa',
+  'indo_pacific',
+  'peninsula_scotia',
+  'ross_sea',
+];
 
 /** Classifies a geographic coordinate into its regional World-View cluster, or `null` if standalone. */
 export function classifyAtlasCluster(lat: number, lon: number): AtlasClusterId | null {
@@ -285,6 +348,23 @@ export function classifyAtlasCluster(lat: number, lon: number): AtlasClusterId |
   return null;
 }
 
+/** Classifies any geographic coordinate into its narrow-viewport macro-region. */
+export function classifyAtlasMacroRegion(lat: number, lon: number): AtlasClusterId {
+  if (lat < -50 && lon >= -80 && lon <= -15) {
+    return 'peninsula_scotia';
+  }
+  if (lat < -65 && lon >= 140 && lon <= 180) {
+    return 'ross_sea';
+  }
+  if (lon < -30) {
+    return 'americas_hawaii';
+  }
+  if (lon <= 55) {
+    return 'euro_africa';
+  }
+  return 'indo_pacific';
+}
+
 /**
  * Computes deterministic World-View or Regional-Zoom marker placement.
  * At World View (`activeClusterId === null`), groups dense Antarctic sectors into living habitat clusters.
@@ -298,16 +378,20 @@ export function computeAtlasClusterLayout(
   minClearancePx = 52
 ): AtlasLayoutResult {
   if (activeClusterId === null) {
+    const isNarrow = view.width < NARROW_ATLAS_WIDTH_PX;
     const clusterMembers: Record<AtlasClusterId, AtlasPinInput[]> = {
       peninsula_scotia: [],
       ross_sea: [],
       california_current: [],
       gulf_florida: [],
+      americas_hawaii: [],
+      euro_africa: [],
+      indo_pacific: [],
     };
     const standalone: AtlasPlacedPin[] = [];
 
     for (const entry of entries) {
-      const cid = classifyAtlasCluster(entry.lat, entry.lon);
+      const cid = isNarrow ? classifyAtlasMacroRegion(entry.lat, entry.lon) : classifyAtlasCluster(entry.lat, entry.lon);
       if (cid) {
         clusterMembers[cid].push(entry);
       } else {
@@ -326,15 +410,29 @@ export function computeAtlasClusterLayout(
       }
     }
 
-    const clusters: AtlasPlacedCluster[] = [];
-    for (const cid of ATLAS_CLUSTER_ORDER) {
+    const order = isNarrow ? ATLAS_NARROW_WORLD_ORDER : ATLAS_CLUSTER_ORDER;
+    const padX = isNarrow ? 46 : 76;
+    const padTop = isNarrow ? 34 : 46;
+    const padBottom = isNarrow ? 48 : 58;
+    const placed: {
+      id: AtlasClusterId;
+      title: string;
+      subtitle: string;
+      x: number;
+      y: number;
+      memberIds: string[];
+      def: AtlasClusterDef;
+      halfW: number;
+    }[] = [];
+    for (const cid of order) {
       const members = clusterMembers[cid];
       if (members.length === 0) continue;
       const def = ATLAS_CLUSTERS[cid];
       const pt = projectEqualEarthToScreen(def.centerLat, def.centerLon, view);
-      const clampedY = Math.max(46, Math.min(view.height - 58, pt.y));
-      const clampedX = Math.max(76, Math.min(view.width - 76, pt.x));
-      clusters.push({
+      const clampedY = Math.max(padTop, Math.min(view.height - padBottom, pt.y));
+      const clampedX = Math.max(padX, Math.min(view.width - padX, pt.x));
+      const lbl = isNarrow ? (def.narrowLabel ?? def.shortLabel) : def.shortLabel;
+      placed.push({
         id: cid,
         title: def.title,
         subtitle: def.subtitle,
@@ -342,8 +440,49 @@ export function computeAtlasClusterLayout(
         y: clampedY,
         memberIds: members.map((m) => m.id),
         def,
+        halfW: Math.max(26, (lbl.length * 6.2 + 14) * 0.5),
       });
     }
+
+    // On ultra-narrow phones (e.g. 296x300), nudge macro-region orbs so neither discs nor name tags overlap
+    if (isNarrow) {
+      const halfTop = 22;
+      const halfBottom = 44; // 22 px orb + 5 px gap + 16 px label + 1 px margin
+      for (let iter = 0; iter < 30; iter++) {
+        let moved = false;
+        for (let i = 0; i < placed.length; i++) {
+          for (let j = i + 1; j < placed.length; j++) {
+            const a = placed[i]!;
+            const b = placed[j]!;
+            const reqX = a.halfW + b.halfW + 4;
+            const reqY = halfTop + halfBottom + 2;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const overlapX = reqX - Math.abs(dx);
+            const overlapY = reqY - Math.abs(dy);
+            if (overlapX > 0 && overlapY > 0) {
+              if (overlapX < overlapY) {
+                const push = (overlapX * 0.55) * (dx >= 0 ? 1 : -1);
+                a.x -= push;
+                b.x += push;
+              } else {
+                const push = (overlapY * 0.55) * (dy >= 0 ? 1 : -1);
+                a.y -= push;
+                b.y += push;
+              }
+              moved = true;
+            }
+          }
+        }
+        for (const item of placed) {
+          item.x = Math.max(padX, Math.min(view.width - padX, item.x));
+          item.y = Math.max(padTop, Math.min(view.height - padBottom, item.y));
+        }
+        if (!moved) break;
+      }
+    }
+
+    const clusters: AtlasPlacedCluster[] = placed.map(({ halfW: _hw, ...rest }) => rest);
 
     return {
       mode: 'world',
@@ -354,7 +493,46 @@ export function computeAtlasClusterLayout(
   }
 
   const def = ATLAS_CLUSTERS[activeClusterId];
-  const members = entries.filter((e) => classifyAtlasCluster(e.lat, e.lon) === activeClusterId);
+  const isMacro = activeClusterId === 'americas_hawaii' || activeClusterId === 'euro_africa' || activeClusterId === 'indo_pacific';
+  const regionMembers = entries.filter((e) =>
+    isMacro ? classifyAtlasMacroRegion(e.lat, e.lon) === activeClusterId : classifyAtlasCluster(e.lat, e.lon) === activeClusterId
+  );
+
+  // Macro-region `americas_hawaii` shows its 2 regional sub-clusters as orbs plus remaining standalone pins
+  const subClusters: AtlasPlacedCluster[] = [];
+  const members: AtlasPinInput[] = [];
+  if (activeClusterId === 'americas_hawaii') {
+    const subMembers: Record<'california_current' | 'gulf_florida', AtlasPinInput[]> = {
+      california_current: [],
+      gulf_florida: [],
+    };
+    for (const entry of regionMembers) {
+      const subCid = classifyAtlasCluster(entry.lat, entry.lon);
+      if (subCid === 'california_current' || subCid === 'gulf_florida') {
+        subMembers[subCid].push(entry);
+      } else {
+        members.push(entry);
+      }
+    }
+    for (const subCid of ['california_current', 'gulf_florida'] as const) {
+      const list = subMembers[subCid];
+      if (list.length === 0) continue;
+      const subDef = ATLAS_CLUSTERS[subCid];
+      const pt = projectEqualEarthToScreen(subDef.centerLat, subDef.centerLon, view);
+      subClusters.push({
+        id: subCid,
+        title: subDef.title,
+        subtitle: subDef.subtitle,
+        x: Math.max(46, Math.min(view.width - 46, pt.x)),
+        y: Math.max(34, Math.min(view.height - 44, pt.y)),
+        memberIds: list.map((m) => m.id),
+        def: subDef,
+      });
+    }
+  } else {
+    members.push(...regionMembers);
+  }
+
   const raw = members.map((m) => {
     const pt = projectEqualEarthToScreen(m.lat, m.lon, view);
     return {
@@ -410,14 +588,15 @@ export function computeAtlasClusterLayout(
   }
 
   // 2. Deterministic elliptical/box-aware pairwise relaxation pass so pin discs AND their label pills never overlap
-  const padX = Math.min(72, Math.max(44, view.width * 0.08));
-  const padY = Math.min(52, Math.max(36, view.height * 0.1));
+  const isCompactMacro = isMacro && view.width < 480;
+  const padX = isCompactMacro ? 42 : Math.min(72, Math.max(44, view.width * 0.08));
+  const padY = isCompactMacro ? 34 : Math.min(52, Math.max(36, view.height * 0.1));
   const minX = padX;
   const maxX = Math.max(padX + 1, view.width - padX);
   const minY = padY;
   const maxY = Math.max(padY + 1, view.height - padY - 12);
-  const sepX = Math.max(minClearancePx, 118);
-  const sepY = Math.max(minClearancePx, 78);
+  const sepX = isCompactMacro ? Math.max(minClearancePx, 78) : Math.max(minClearancePx, 118);
+  const sepY = isCompactMacro ? Math.max(minClearancePx, 58) : Math.max(minClearancePx, 78);
 
   for (let iter = 0; iter < 42; iter++) {
     let moved = false;
@@ -446,6 +625,26 @@ export function computeAtlasClusterLayout(
           moved = true;
         }
       }
+      // Also push pins clear of any sub-cluster orbs (e.g. inside `americas_hawaii`)
+      for (const orb of subClusters) {
+        const a = raw[i]!;
+        let dx = a.x - orb.x;
+        let dy = a.y - orb.y;
+        const nx = dx / sepX;
+        const ny = dy / sepY;
+        const normDist = Math.hypot(nx, ny);
+        if (normDist < 1) {
+          if (normDist < 0.001) {
+            dx = 1;
+            dy = 0;
+          }
+          const angle = Math.atan2(dy / sepY, dx / sepX);
+          const overlap = (1 - normDist) * 0.72;
+          a.x += Math.cos(angle) * sepX * overlap;
+          a.y += Math.sin(angle) * sepY * overlap;
+          moved = true;
+        }
+      }
     }
     for (const item of raw) {
       item.x = Math.max(minX, Math.min(maxX, item.x));
@@ -470,7 +669,7 @@ export function computeAtlasClusterLayout(
     mode: 'cluster',
     activeCluster: def,
     pins,
-    clusters: [],
+    clusters: subClusters,
   };
 }
 
