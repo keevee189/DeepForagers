@@ -8,7 +8,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | Approved | User / 2026-12-05 | "concept approved." | `storyboard.svg` saved |
 | 1b — Storyboard Preview | Approved | User / 2026-12-05 | "Storyboard approved." | |
-| 1c — Production Spec (Phase 1 complete) | Exploring | | | Commit: |
+| 1c — Production Spec (Phase 1 complete) | Approved | User / 2026-12-05 | "Spec approved." | Phase 1 locked |
 | Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
@@ -98,7 +98,127 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 
 # Part C — Production Spec (Stage 1c, the Stage 2 contract)
 
-_Pending (1c)_
+- **Episode ID:** `coral_spawning` (`RareEpisodeId` in `ts/types.ts`, `VALID_EPISODE_KINDS` in `ts/chatContext.ts`)
+- **Narration Cue IDs:** `coral_spawning_ch0`, `coral_spawning_ch1`, `coral_spawning_ch2`, `coral_spawning_ch3`
+- **Clickable Targets (`EpisodeFeatureId`, 4):** `coral_polyp_colony` (hero, `EPISODE_INSPECT_HEROES`), `coral_cryptochrome` (hero, `EPISODE_INSPECT_HEROES`), `coral_egg_bundle`, `coral_planula`
+- **Atlas Pin & Cluster Impact:** `Orpheus Island, Great Barrier Reef` (`18.6°S, 146.5°E`, region `Coral Sea, Australia`, `targetZoom: 4.5`) — grouped into the `indo_pacific` macro-region on narrow (`< 700 px`) maps in `ts/atlasMap.ts`, and cleanly separated from Episode 16 (`18.3°S, 147.7°E`) on desktop.
+
+## 8. X-Ray Plan
+- **Skeleton (Layer 3):** Calcium-carbonate **aragonite corallite cup** & septa (`rgba(226, 244, 255, 0.65)`), axial branch canal (`[4, 4]` dashed `rgba(226, 244, 255, 0.55)`), and in Ch 4 the settling planula's **first basal plate** (`#e2f4ff`) anchoring to coralline rock.
+- **Organs / Structures (Layer 4) with canonical colors:**
+  - **Cryptochrome blue-light sensor ring:** `#38bdf8` pulsing cyan-blue halo in the oral disc / polyp tissue.
+  - **Gastrovascular cavity & mesenteries:** `#4ade80` translucent green cavity.
+  - **Egg–sperm bundle:** `#fb7185` rose-pink oocytes + `#ffd166` amber-gold wax-ester lipid droplets.
+  - **Planula cilia & symbiont tint (Ch 4):** `#38bdf8` ciliated rim + `#ffd166` zooxanthellae tint.
+- **Organ pills (3–5, `≤ 32` chars each):**
+  1. `Cryptochrome Sensor` (`#38bdf8`) → polyp oral-disc sensor ring
+  2. `Lipid Buoyancy ↑` (`#ffd166`) → rising / setting bundle lipid droplet
+  3. `Egg–Sperm Bundle` (`#fb7185`) → hermaphroditic gamete bundle
+  4. `Aragonite Cup` (`#e2f4ff`) → corallite skeletal cup
+  5. `Planula Larva` (`#4ade80`, Ch 4 only) → settling ciliated larva
+- **Thermal wash:** None (`N/A` — ectothermic tropical reef coral in `~27°C` water; no internal thermal differential).
+
+## 9. Callouts & Telemetry Plan
+| Tier | Text (`≤ 32` chars) | Chapter(s) | Anchor / placement | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 — Organ pill | `Cryptochrome Sensor` | 1–4 | Polyp oral disc (`drawXrayOrganPills`) | `#38bdf8`, `onHero: true` |
+| 1 — Organ pill | `Lipid Buoyancy ↑` | 1–4 | Lipid core of bundle (`drawXrayOrganPills`) | `#ffd166`, `onHero: true` |
+| 1 — Organ pill | `Egg–Sperm Bundle` | 1–4 | Polyp mouth / rising bundle (`drawXrayOrganPills`) | `#fb7185` |
+| 1 — Organ pill | `Aragonite Cup` | 1–4 | Corallite cup base (`drawXrayOrganPills`) | `#e2f4ff`, `onHero: true` |
+| 1 — Organ pill | `Planula Larva` | 4 | Settling planula (`drawXrayOrganPills`) | `#4ade80` |
+| 2 — Environmental | `Moonlight: 475 nm Blue` | 1 | Upper-left quiet water (`drawDottedCalloutLeader`) | Points to moonlight shaft |
+| 2 — Environmental | `Setting: Polyp Mouth` | 2 | Hero branch tip (`drawDottedCalloutLeader`) | Points to staged bundle |
+| 2 — Environmental | `F_buoy > F_grav (~0.5 cm/s)` | 3 | Midwater rising bundle (`drawDottedCalloutLeader`) | Buoyancy physics cue |
+| 2 — Environmental | `Surface Slick • Cross-Mix` | 4 | Surface slick (`drawDottedCalloutLeader`) | Calm `0–1 m` surface |
+| 3 — Story-beat badge (`≤ 5` words, `< 4 s`) | `LUNAR CUE` / `BUNDLES SET` / `UPWARD SNOW!` / `NEW REEF` | 1 / 2 / 3 / 4 | Upper-safe zone (`y ≥ topInset + 16`), transient `< 3.5 s` | Never overlaps Tier 1 pills |
+| 4 — Telemetry card | `Lunar & Spawn` (`~27°C`, `~0.5 cm/s`, `Nights 1–6`, phase) | 1–4 | Right edge, width `136 px`; pure `coralSpawningCardRect(w, h)` passed as `exclusions` (no `rightMargin` strip) | HUD-safe rect |
+
+## 10. On-Paper Narration Timing
+`Est. clip = words ÷ 1.3 words/s` (conservative rate measured from shipped clips). Target headroom `≥ 3.0 s` per chapter.
+
+| Ch | Narration text | Words | Est. clip (s) | Planned chapter (s) | Est. headroom (s) | Claims used (C#) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | "Across the 2,300-kilometre Great Barrier Reef, warming spring waters around 27°C pace coral growth. Nights after the full moon, as currents ease, cryptochrome proteins sense blue moonlight." | 28 | 21.5 | 28.0 | 6.5 | C1, C3, C4, C5 |
+| 2 | "In most broadcast-spawning corals like Acropora, each polyp packs eggs and sperm into one tiny bundle. For roughly fifteen to thirty minutes, glowing pearls bulge ready at every polyp mouth." | 30 | 23.1 | 28.0 | 4.9 | C6 |
+| 3 | "Suddenly, polyps across the reef contract together and erupt—sending billions of bundles drifting upward like an inverted snowstorm. Packed with buoyant lipids, they float at half a centimetre per second, overwhelming hungry fish." | 34 | 26.2 | 34.0 | 7.8 | C2, C7, C8 |
+| 4 | "At the calm surface, bundles break open into a pink slick so different colonies can cross-fertilize. Days later, swimming planula larvae follow coralline algae cues to settle and start a new reef." | 32 | 24.6 | 32.0 | 7.4 | C9, C10 |
+
+- **`EPISODE_STORY_CLOCKS` plan:** `chapterBoundariesSec: [28, 56, 90, 122]`, `elapsedKnots: [0, 28, 56, 90, 122]`, `storyKnots: [0, 28, 56, 90, 122]` (total `122.0 s`, every chapter `4.9–7.8 s` above conservative WAV estimate).
+- **High-speed replay plan:** `N/A` — bundle setting (`~15–30 min`) and buoyant upward ascent (`~0.5 cm/s`) are gradual, well above the `< ~0.5 s` ballistic threshold.
+
+## 11. Standards Compliance
+
+### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
+How the design meets it: Cnidarian polyp, staghorn branch, and planula use translucent cyan glass (`1 - 0.74 * xa` fade + `rgba(138, 232, 255, 0.78)` rim), aragonite corallite cup + axial canal skeleton, `#38bdf8` cryptochrome ring, `#4ade80` gastrovascular cavity, `#fb7185` / `#ffd166` lipid-buoyant bundles, upright `10.5px Nunito` museum pills, and `EPISODE_INSPECT_HEROES` `2×` zoom.
+- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics *(aragonite corallite cups, septa, axial canal, and planula basal plate)*.
+- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted *(cnidarian species-unique anatomy: cryptochrome ring, gastrovascular cavity, and egg–sperm bundles)*.
+- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
+- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+
+### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
+How the design meets it: All on-canvas text belongs to Tiers 1–4, uses bundled `Nunito` / `Outfit`, and routes Tier 1 pills through `drawXrayOrganPills()` with `exclusions: [coralSpawningCardRect(w, h)]` via `layoutXrayOrganPills()`.
+- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [ ] Bundled fonts only (`Nunito` / `Outfit`).
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+
+### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
+How the design meets it (link §10): `chapterBoundariesSec: [28, 56, 90, 122]` gives `4.9–7.8 s` estimated headroom per chapter; all wave, polyp tentacle, moonlight, and rising-bundle motion is driven by `state.time`; and chapter morphs use `smoothstep` for $C^0$ continuity.
+- [ ] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
+- [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
+- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+
+### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
+Applies? `N/A — bundle setting takes ~15–30 min and buoyant ascent is ~0.5 cm/s, well above the < ~0.5 s ballistic threshold.`
+
+### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
+How the design meets it: Registered across `EPISODE_CATALOG`, `ts/atlasMap.ts`, `VALID_EPISODE_KINDS` (`ts/chatContext.ts`), `SCREENSAVER_CLIPS['coral_spawning']` (`startSec: 60`, `durationSec: 8`, `xray: false` capturing the Ch 3 Inverted Snowstorm), 12 spotlights (3 per chapter), and 4 clickable targets.
+- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
+- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
+- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
+- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
+- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
+- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
+- [ ] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
+- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*
+- [ ] Ocean Reel clip: `SCREENSAVER_CLIPS[id]` set to the signature moment (`startSec`, `durationSec`, `xray`), ending before completion. *Code: tests. UI: start the reel (`V`) and watch the clip play.*
+
+### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
+How the design meets it:
+- **Tier A (Hero):** *Acropora* staghorn colony + zoomed polyps + settling planula (moonlit countershading, top-right rim light, near/far branches, transmitted tentacle glow).
+- **Tier B (Supporting):** Neighboring reef mounds, back/front-layered rising egg–sperm bundles (using cached radial glow sprites for `> 20` bundles), nocturnal cardinalfish with two-tone shading.
+- **Tier C (Background):** Distant reef silhouettes with depth haze (`0.35–0.45` opacity).
+- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
+- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
+- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
+- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
+- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [ ] One consistent light source for all highlights and shafts.
+- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [ ] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
+- [ ] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
+
+### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
+How the design meets it: `coral_reef` habitat preset across all 4 chapters (`L4` dense reef crackle + gentle `L2` surface slosh); opening cue `coral_moonlight_chime` (gentle underwater shimmer); owned incidental pool (`coral_polyp_pulse`, `coral_bundle_pop`, `coral_bubble_rise`, `coral_slick_lap`) with `≤ 6.0 s` gaps, zero made-up animal vocalizations (water/movement/reef crackle only), and mix budget (`incidental ≤ 0.06`, `bed ≤ 0.07`, 4-voice cap).
+- [ ] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
+- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
+- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
+- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
+- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
+- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
 
 ---
 
