@@ -19298,14 +19298,14 @@ export function drawCoralSpawningEpisode(
     const pills: { organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }[] = [
       { organ: { x: L.polypX, y: L.polypY - 2 }, slot: { x: L.polypX - 135, y: L.polypY - 68 }, text: 'Cryptochrome Sensor', color: '#38bdf8' },
       { organ: { x: L.bundleX - 2, y: L.bundleY - 2 }, slot: { x: L.bundleX - 140, y: L.bundleY + 14 }, text: 'Lipid Buoyancy ↑', color: '#ffd166' },
-      { organ: { x: L.bundleX + 2, y: L.bundleY + 2 }, slot: { x: L.bundleX + 108, y: L.bundleY - 72 }, text: 'Egg–Sperm Bundle', color: '#fb7185' },
-      { organ: { x: L.polypX, y: L.polypY + 12 }, slot: { x: L.polypX + 115, y: L.polypY + 28 }, text: 'Aragonite Cup', color: '#e2f4ff' },
+      { organ: { x: L.bundleX + 2, y: L.bundleY + 2 }, slot: { x: L.bundleX + 112, y: L.bundleY + 8 }, text: 'Egg–Sperm Bundle', color: '#fb7185' },
+      { organ: { x: L.polypX, y: L.polypY + 12 }, slot: { x: L.polypX - 120, y: L.polypY + 46 }, text: 'Aragonite Cup', color: '#e2f4ff' },
     ];
     const onHeroFlags: (readonly EpisodeFeatureId[] | null)[] = [heroF, null, null, heroF];
     if (ep.chapter === 3 && ep.planulaSettle > 0.15) {
       pills.push({
         organ: { x: L.planulaX, y: L.planulaY },
-        slot: { x: L.planulaX + 95, y: L.planulaY - 48 },
+        slot: { x: L.planulaX + 125, y: L.planulaY + 14 },
         text: 'Planula Larva',
         color: '#4ade80',
       });

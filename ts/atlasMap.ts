@@ -773,22 +773,22 @@ export function computeAtlasClusterLayout(
           }
         }
       }
-      // Also separate any standalone pin that lands too close (< 42 px disc or < 76×58 label box) to an earlier standalone pin
-      const MIN_STANDALONE_DIST = 78;
+      // Also separate any standalone pin that lands too close (< 104×58 label box) to an earlier standalone pin
+      const MIN_STANDALONE_DIST = 108;
       const hitsPinBox = (px: number, py: number, qx: number, qy: number): boolean =>
-        Math.abs(px - qx) < 76 && Math.abs(py - qy) < 58;
+        Math.abs(px - qx) < 104 && Math.abs(py - qy) < 58;
       const hitsWideOrb = (px: number, py: number, ox: number, oy: number): boolean =>
         Math.abs(px - ox) < 110 && Math.abs(py - oy) < 64;
       for (let i = 1; i < standalone.length; i++) {
         const p = standalone[i]!;
         const hitEarlier = standalone.slice(0, i).find((q) => hitsPinBox(p.x, p.y, q.x, q.y));
         if (!hitEarlier) continue;
-        const offsets = [0, -0.55, -1.2, 0.35, 0.95, 2.3, -2.3, Math.PI];
+        const offsets = [-0.65, 0, -1.2, 0.45, 0.95, 2.3, -2.3, Math.PI];
         for (const ang of offsets) {
           const cx = Math.max(padX, Math.min(view.width - padX, hitEarlier.x + Math.cos(ang) * MIN_STANDALONE_DIST));
           const cy = Math.max(padTop, Math.min(view.height - padBottom, hitEarlier.y + Math.sin(ang) * MIN_STANDALONE_DIST));
           const clearOrbs = placed.every((o) => !hitsWideOrb(cx, cy, o.x, o.y));
-          const clearPins = standalone.every((q, j) => j === i || !hitsPinBox(cx, cy, q.x, q.y));
+          const clearPins = standalone.slice(0, i).every((q) => !hitsPinBox(cx, cy, q.x, q.y));
           if (clearOrbs && clearPins) {
             standalone[i] = { ...p, x: cx, y: cy, spiderfied: true };
             break;
