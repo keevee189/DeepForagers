@@ -22,27 +22,16 @@ The two post-implementation review skills are named for a tone, not a scope:
 Today the names don't say this, and the two scopes overlap: `audit-me` also reads the git diff, so it isn't a truly outside view.
 
 ## 2. Proposed Fix & Files Touched (draft: to settle tomorrow)
-**Names (proposal):** `grill-this` → **`inspect-code`**, `audit-me` → **`inspect-ui`**. Alternatives: `code-review-inside` / `ui-review-outside`. Avoid plain `code-review`, which clashes with the built-in skill.
+**Names (settled 2026-12-04):** `grill-this` → **`check-code`**, `audit-me` → **`check-ui`** (see the Decision Log below).
 
-**Redefinitions (proposal):**
-- **`inspect-code` (inside):** input is the base branch and diff, plus `DESIGN.md`, `REQUIREMENTS.md` and `rules/standards/`. It checks:
-  - logic bugs and state edge cases (pause, resize, re-entry, boundaries);
-  - binding standard invariants;
-  - missing or weak tests;
-  - needless complexity.
-- **`inspect-ui` (outside):** input is the live URL plus `DESIGN.md` and `REQUIREMENTS.md` only, **no diff** (a tester who never saw the code). It checks:
-  - matches the spec at `1280×800` and `390×844`;
-  - HUD clearance and overlaps;
-  - smooth frame rate, no jank;
-  - zero console errors;
-  - keyboard and touch parity;
-  - the visual standards (X-Ray, callouts, dimensional rendering, soundscape audible behavior);
-  - on-screen science claims against the Science Claims Table (a gap today).
-- Both keep the **Must-Fix / Should-Fix / Nice-to-have** verdict format, so "resolve every Must-Fix" stays unchanged.
+**Redefinitions:** the full text lives in the skills themselves (`/home/antigravity_users/agents/skills/check-code/SKILL.md`, `check-ui/SKILL.md`, created 2026-12-04). In short:
+- **`check-code` (inside):** `/check-code <base-branch> [feature-folder]`. Reads the diff against `DESIGN.md`, `REQUIREMENTS.md`, `AGENTS.md` and all standards. 7 checks: correctness, spec fidelity (incl. science claims in code), standards (working checklist, quoted clauses), code-level performance, tests (coverage), complexity, security & data (when touched).
+- **`check-ui` (outside):** `/check-ui <feature-folder> <base-branch> <live-url>`. Diff-blind (names-only pre-flight, fresh build). At `1280×800` and `390×844`, 8 checks: built to spec, layout & rendering, 60 Hz smoothness (graded table), errors, controls parity, metered audio (+ listen list), on-screen science, regression smoke pass. Findings are repro reports.
+- **Shared:** Must-Fix / Should-Fix / Nice-to-have; verdict `PASS` / `PASS AFTER FIXES` / `FAIL`; paste-ready review row; re-check mode.
 
 **Files touched:**
 - Shared skills (one copy, also used by Antigravity): `/home/antigravity_users/agents/skills/grill-this/`, `/home/antigravity_users/agents/skills/audit-me/` (rename the folders and update the `SKILL.md` name, description and body); `scaffold-project` templates that mention them.
-- `~/.claude/CLAUDE.md` §8 (review gate).
+- The shared global rules `/home/antigravity_users/agents/AGENTS.md` §8 (review gate). `~/.claude/CLAUDE.md` and `~/.gemini/config/AGENTS.md` are both symlinks to it, so one edit covers Claude and Antigravity; that folder is its own git repo.
 - This repo:
   - `AGENTS.md` (archival gate, fixes workflow, review row);
   - `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md`;
@@ -53,11 +42,34 @@ Today the names don't say this, and the two scopes overlap: `audit-me` also read
 
 **Risk:** `tests/standards-sync.test.ts` checks the "`/grill-this` review row" in every folder archived from 2026-12-03 on. It must accept **both** names (old for already-archived folders, new from now on), or the suite goes red. Don't rewrite archived `DESIGN.md` files.
 
-**Open questions for tomorrow:**
-1. Final names: `inspect-code` / `inspect-ui`, or another pair?
-2. Should `inspect-ui` really be diff-blind, or allowed to glance at the file list only?
-3. Do science-claim checks move into `inspect-ui`, or stay a separate step?
-4. Keep the old names as thin aliases for a while, or do a clean cut?
+**Decision Log (ideation, 2026-12-04):**
+- **Names:** `check-code` (inside) / `check-ui` (outside). Rejected: `inspect-code` / `inspect-ui` ("Inspect Zoom" is already an app feature, and the last fix was `hero-inspect-zoom`), `*-review-inside/outside` (long), plain `code-review` (clashes with the built-in skill). Why: the user's own words were "check the code" and "check the UI".
+- **Rollout:** create the two as **new** skills next to `grill-this` / `audit-me` first and trial them; switch the gate docs, templates, `CLAUDE.md` §8 and `standards-sync` later, then retire the old skills. User: *"Let's create them as two new skills first."* Done 2026-12-04 in `/home/antigravity_users/agents/skills/check-code/` and `check-ui/`. Antigravity sees them through the `~/.gemini/config/skills` symlink to the same folder (open question on Antigravity loading closed).
+- **Science claims:** both skills check. `check-code` checks every claim string and number in the diff, including ones the UI rarely or never shows, and flags claims with no row. `check-ui` checks what reaches the screen, including rare states and text assembled at display time. Source verification stays in 1a. User: *"We should verify wherever we can."*
+- **Tests:** coverage is the goal. A missing test for a risky logic/state path that a unit test can reach is **Must-Fix** (the review proposes the test). Visual, audio and feel gaps are **Should-Fix**, handed to `check-ui`. Rejected: all missing tests Must-Fix (pushes hollow tests).
+- **Verdicts:** `PASS` / `PASS AFTER FIXES` / `FAIL`, shared by both. `PASS AFTER FIXES` is not a pass: archival stays blocked until a **re-check** of only the Must-Fix items plus what changed since the reviewed commit (`check-ui`: repros plus smoke pass) upgrades the row to PASS with both commits ("Reviewed abc123, fixes verified at def456"). `FAIL` needs a full re-review. Rejected: always re-run in full (slow); trust fixes without a re-check (too loose).
+- **Standards reading:** read all of `rules/standards/` in full once per run, build a working checklist from each standard's checklist section plus the feature's DESIGN.md Standards Compliance section, review against it, and quote the full text for every finding. No stored summary file (it would drift silently). Rejected: reading only standards the diff touches (misses indirect breaks).
+- **`check-ui` is diff-blind:** live URL plus `DESIGN.md`, `REQUIREMENTS.md` and `rules/standards/` only. Findings are repro reports (viewport, state, steps, expected vs actual, screenshot), not `file:line`, and a short regression smoke pass always runs.
+
+- **Security & data (Q5):** `check-code` gets a 7th check that applies only when the diff touches the server/proxy, service worker, chat/LLM, stored data, URL parsing or HTML insertion: secrets stay server-side, LLM/untrusted text rendered as text, URL params validated, stored data falls back cleanly, proxy input limits, versioned SW cache. A leaked secret or injection is Must-Fix. A dedicated security review (e.g. Claude Code's `/security-review`) is only *suggested*, never required. User: *"Lets make /security-review a suggestion as it may only be available on Claude."*
+- **Agent-neutral:** the skills and the process must work the same in Claude and Antigravity. User: *"I also want these skills and process to be generic across Claude and Antigravity."* So: no agent-specific tools are required (`check-ui` uses whatever browser automation the agent has, and stops if there is none); agent-only features are suggestions only; the skills, the global rules and the repo's `AGENTS.md` each exist once and are shared by both agents.
+
+- **`check-ui` pre-flight:** takes the base branch (`/check-ui <feature-folder> <base-branch> <live-url>`). Before testing it proves, by **names only**, that the branch matches the feature (the folder's `DESIGN.md` changed, the slug is in commit subjects, something outside `plans/` changed), then runs the project's build and hard-reloads, recording "built from <sha>". User: *"it can do a brief git diff to see if the changes done in the current branch correspond to the feature spec"*. Rejected: reading diff content (anchors the tester on the changed area and breaks the blind review).
+
+- **DESIGN.md code references in `check-ui`:** read DESIGN.md for behaviour; skip file/function names and file mappings and never open those files. Rejected: a separate code-free spec (two spec files would drift). File names alone are a small bias.
+
+- **Smoothness in `check-ui`:** absolute 60 Hz target. Per chapter, ~10 s of rAF frame times with no tool actions; score = share of *time* in frames ≤ 17 ms. `≥ 99 %` Excellent, `90–99 %` OK (Should-Fix below 95 %), `< 90 %` Poor = Must-Fix; any stall `> 100 ms` is Must-Fix regardless. A comparison sample on an unrelated episode rules out a throttled rig ("not measurable here"). Reported as a per-chapter table. User: *"60 hz rendering … 50% of the time, it is really bad, if it is 90% ok, not bad. 99% it is fantastic."* Rejected: thresholds relative to another episode only (no absolute bar).
+
+- **Audio in `check-ui`:** metered, not heard. An injected script wraps the standard audio APIs (analyser on the destination, narration clip events) and samples ~10×/s, giving a per-chapter audio table that flags silent gaps, clipping, loudness jumps and a too-loud bed, narration cut-off or overlap, sound that won't stop (pause, exit, after the chime) and audio that never starts. What needs ears goes into a "Listen checks for you" list that never counts as passed. Checked against past audio bugs in git history: sparse soundscape gaps, bed too loud (`a483c83`), narration cut short by chapter clocks (`34ae53f`), narration across pause/2× (`6e56756`), cue preemption (`8fe787a`), quiet-gated chime (`1d0aed5`), stale cached audio (`528e867`, via failed/odd requests). All but "sounds right" are meter-detectable. Rejected: audio as listen-only (user: *"We had quite a few of them in our episodes"*).
+
+- **When the reviews run:** once at the end of every Phase 2 (episode Stage 2 or fix implementation), after the final build and checkpoint commit. `check-code` always; `check-ui` whenever shipped files changed (its pre-flight decides by file names and reports "N/A — nothing shipped changed" otherwise). Then a re-check after fixes. Not during design stages and not after every development step. User: *"Yes exactly after the final build."* Rejected: `audit-me`'s "whenever UI changed" (misses shared-code breaks); running after every Phase 2 activity (too slow, re-tests half-built work).
+
+- **Merge mode (`check-ui --merge <base-branch> <live-url>`):** the rule is *every sign-off build, not every build*. Feature mode runs at the end of Phase 2; merge mode runs on the clean build of any merge about to be approved (the §9 day-branch merge gate, or a fix merged straight into a branch): smoke pass plus a short walk of each merged feature (found by names only from changed `DESIGN.md` paths) with errors, smoothness and audio, looking hardest where features meet. Row goes to the project's merge record (e.g. the day worklog). User: *"a code merge counts as a change in code that will trigger builds for testing and a logical place for us to run the check-ui"*, then *"i like your recommendation better, lets go with it"*. Rejected: running on every `npm run build` (dozens per feature, and a build cannot trigger a skill).
+
+- **Platform & UX checklist (done 2026-12-04, uncommitted):** `episode-platform-and-ux-spec.md` gains §2 Pre-Ship Platform & UX Checklist (9 items, one per §1.1–1.9), so all 7 standards now own a checklist. Each item names how it is verified (*Code* = `check-code` + tests, *UI* = `check-ui`). `DESIGN_TEMPLATE.md` §11.5 already had the same 9 items; it gained the same hints and a note that it mirrors §2. `standards-sync` passes (7/7). User: *"pls go ahead"*.
+
+**Open items:**
+1. Trial both on a real change **in both Claude and Antigravity**, then decide the gate switch (clean cut vs aliases) and its timing. The switch also adds `check-ui --merge` to the §9 day-branch merge gate in the shared global rules. It must land after the Ep 22 Humboldt worktree and `atlas-narrow-zoom-label-clearance` merge, since both name `/grill-this` and touch `AGENTS.md`. `standards-sync` must then accept either name in the review row.
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
@@ -73,4 +85,4 @@ N/A — no rendering or simulation changes. The only repo code touched is `tests
 | Skills load under the new names (Claude and Antigravity) | | | Old names removed or aliased per Q4 |
 | `grep` finds no stale `grill-this` / `audit-me` outside archived folders | | | |
 | Local checkpoint commit (`fix(review-skills-rename): implemented`) | | | Clean git tree before review |
-| Review with the renamed skill (`/inspect-code <base-branch>`) | | | Must-fix items resolved? |
+| Review with the renamed skill (`/check-code <base-branch>`) | | | Must-fix items resolved? |
