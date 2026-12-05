@@ -803,13 +803,13 @@ describe('Episode 10 chat temperature (C19)', () => {
         name: 'Giant Larvacean — The 1-Meter Mucus Palace',
         episodeKind: 'larvacean_mucus_palace',
         episodeChapter: 'Sinking Carbon Elevator',
-        currentDepthMeters: 1000,
+        currentDepthMeters: 1001,
         pressureAtm: 100,
         tempC: 9,
       })
     );
     assert.ok(prompt.includes('Depth: canyon floor (1,000+ m; exact depth not shown) | Pressure: 100+ atm'));
-    assert.doesNotMatch(prompt, /Depth: 1000 m/);
+    assert.doesNotMatch(prompt, /Depth: 100\d m/);
     assert.doesNotMatch(prompt, /Pressure: 100 atm/);
   });
 });

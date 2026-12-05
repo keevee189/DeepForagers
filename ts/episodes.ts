@@ -11698,7 +11698,9 @@ export const LARVACEAN_DURATION_SEC = 132;
 export const LARVACEAN_GETAWAY_SEC = 86;
 /** Hero depth (m) in Ch 1–3 (B. mcnutti mostly 90–120 m, C17) and the floor depth shown at landing (Ch 4). */
 export const LARVACEAN_HERO_DEPTH_M = 100;
-export const LARVACEAN_FLOOR_DEPTH_M = 1000;
+// Just past the shared 1,000 m twilight/midnight boundary, so the zone pill reads Midnight on the floor
+// (1,000–3,600 m, C13). Never shown as a number: the landing reads LARVACEAN_FLOOR_DEPTH_TEXT.
+export const LARVACEAN_FLOOR_DEPTH_M = 1001;
 /** The canyon floor is `1,000–3,600 m` (C13), so the landing never shows a bare floor depth (DESIGN.md §9). */
 export const LARVACEAN_FLOOR_DEPTH_TEXT = '1,000+ m';
 export const LARVACEAN_FLOOR_PRESSURE_TEXT = '100+ atm';

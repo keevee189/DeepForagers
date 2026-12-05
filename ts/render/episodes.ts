@@ -18616,7 +18616,9 @@ function drawLarvaceanCard(ctx: CanvasRenderingContext2D, rctx: EpisodeRenderCon
   ctx.fillStyle = '#e2e8f0';
   ctx.font = compact ? '800 9px Outfit, sans-serif' : '800 10.5px Outfit, sans-serif';
   ctx.fillText(sinker ? 'SINKER' : 'HOUSE & FLOW', x + pad, y + 24);
-  const flowText = ep.chapter === 0 ? '—' : ep.chapter === 2 ? 'slowing…' : '~43 L/h · best ~76';
+  // C6 readout: `typical ~43 L/h` with `best measured ~76 L/h` under it (never a steady 76).
+  const flowText = ep.chapter === 0 ? '—' : ep.chapter === 2 ? 'slowing…' : 'typical ~43 L/h';
+  const flowSub = ep.chapter === 1 ? 'best measured ~76 L/h' : null;
   const rows: [string, string][] = sinker
     ? [['Sinks', 'can reach ~800 m/day'], ['Trip', '~100 m → canyon floor'], ['Clock', 'time-lapse: days']]
     : [['Depth', '~100 m · ~11 atm'], ['Water', '~9 °C'], ['Flow', flowText]];
@@ -18629,6 +18631,11 @@ function drawLarvaceanCard(ctx: CanvasRenderingContext2D, rctx: EpisodeRenderCon
     ctx.fillStyle = '#f8fafc';
     ctx.font = compact ? '800 9px Nunito, sans-serif' : '800 11.5px Nunito, sans-serif';
     ctx.fillText(value, x + pad, ry + (compact ? 12 : 14), cw - pad * 2);
+    if (label === 'Flow' && flowSub) {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = compact ? '700 8px Nunito, sans-serif' : '700 9.5px Nunito, sans-serif';
+      ctx.fillText(flowSub, x + pad, ry + (compact ? 23 : 27), cw - pad * 2);
+    }
     ry += step;
   }
   ctx.restore();

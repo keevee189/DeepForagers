@@ -7718,7 +7718,9 @@ describe('Episode 10: Giant Larvacean — The 1-Meter Mucus Palace', () => {
     assert.equal(evaluateLarvaceanState(93).collapse, 0, 'the house only starts to slump once the hero has left');
     assert.ok(evaluateLarvaceanState(101).collapse > 0.99);
     assert.equal(evaluateLarvaceanState(30).depthM, 100, 'hero at ~100 m (C17)');
-    assert.equal(evaluateLarvaceanState(LARVACEAN_DURATION_SEC).depthM, 1000, 'sinker reaches the canyon floor');
+    const floorM = evaluateLarvaceanState(LARVACEAN_DURATION_SEC).depthM;
+    assert.ok(floorM > 1000 && floorM < 1010, `sinker reaches the canyon floor, just inside the Midnight Zone (${floorM})`);
+    assert.equal(getZoneForDepth(floorM).id, 'midnight', 'zone pill reads Midnight on the floor (1,000+ m)');
     let prev = -1;
     for (let t = 0; t <= LARVACEAN_DURATION_SEC; t += 0.25) {
       const d = evaluateLarvaceanState(t).depthM;
