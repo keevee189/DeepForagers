@@ -1289,6 +1289,24 @@ export class DeepForagersApp {
         return;
       }
 
+      if (
+        e.key === 'Tab' &&
+        !e.shiftKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        this.overlays.isGeminiOpen() &&
+        !this.dom.geminiChatForm.classList.contains('hidden') &&
+        !this.dom.geminiChatInput.disabled
+      ) {
+        const activeEl = document.activeElement;
+        if (activeEl === this.dom.btnGeminiSend || !this.dom.geminiDrawer.contains(activeEl)) {
+          e.preventDefault();
+          this.dom.geminiChatInput.focus();
+          return;
+        }
+      }
+
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       const key = e.key.toLowerCase();
@@ -1320,6 +1338,11 @@ export class DeepForagersApp {
         } else if (!this.dom.btnGeminiFab.classList.contains('hidden')) {
           e.preventDefault();
           this.dom.btnGeminiFab.click();
+        }
+      } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (this.overlays.isGeminiOpen()) {
+          e.preventDefault();
+          this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
         }
       } else if (key === 'r') {
         this._replayCurrentExperience();

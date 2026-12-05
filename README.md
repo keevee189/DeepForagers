@@ -131,6 +131,8 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`H`** | Toggle **Cinema Mode** (hide/show all HUD panels for an unobstructed ocean view) |
 | **`F`** | Open / Close the **Polar Field Guide** |
 | **`G`** | Open / Close **Ask Gemini** (Live Scene Marine Guide) |
+| **`T`** | Expand / Restore the **Gemini** drawer window (when open) |
+| **`Tab`** | Focus the **Gemini** prompt and cycle **`input` ↔ `Send`** (when open) |
 | **`R`** | Replay active episode or launch a fresh dive |
 | **`1`**–**`4`** | Jump directly to **Chapter 1–4** (Rare Episodes) or **Surface / Descent / Hunt\|Sleep / Ascent** (Hero Divers) |
 | **`[`** / **`]`** | Step backward / forward one chapter or dive phase |

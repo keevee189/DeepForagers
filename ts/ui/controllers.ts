@@ -1351,7 +1351,6 @@ export class OverlaysController {
       hint.textContent =
         'Tap one of the quick questions above, or ask anything about what is happening in the ocean right now!';
       this.dom.geminiMessages.appendChild(hint);
-      this.dom.geminiChatInput.focus();
     }
   }
 
@@ -1480,7 +1479,6 @@ export class OverlaysController {
       hint.textContent =
         'The entire turn-by-turn story above is now part of this conversation—ask Gemini anything about what happened!';
       this.dom.geminiMessages.appendChild(hint);
-      this.dom.geminiChatInput.focus();
     } else {
       const offlineNote = document.createElement('div');
       offlineNote.className = 'gemini-empty-hint story-log-chat-hint';
@@ -1499,6 +1497,12 @@ export class OverlaysController {
     this.stopGeminiSpeech();
     this._setChatStreaming(false);
     this.setGeminiExpanded(false);
+    if (
+      document.activeElement instanceof HTMLElement &&
+      this.dom.geminiDrawer.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
+    }
     this.dom.geminiDrawer.classList.add('hidden');
     this.dom.geminiDrawer.classList.remove('is-story-log');
     this.dom.geminiStarterChips.classList.remove('hidden');
