@@ -40,3 +40,19 @@
 
 ### 1.9 Clickable Interactive Targets, Fact Cards & Mini-Portraits
 - Every episode MUST define `3–4` distinct hit-tested canvas targets (`EpisodeFeatureId` in `ts/types.ts`, hit-tested in `ts/renderer.ts`) with `EPISODE_SUB_FEATURE_FACTS` entries, mini-portrait rendering, and **"Ask Gemini…"** integration.
+
+---
+
+## 2. Pre-Ship Platform & UX Checklist (For `DESIGN.md` & Reviews)
+
+Each item names how it is verified: **Code** = `check-code` and the automated tests; **UI** = `check-ui` on the live app.
+
+- [ ] **Progress rail & chapter stepper (§1.1):** live `0 → 100%` rail with 3 chapter ticks; 4-step stepper with titles, active and completed states; deterministic jumping by click and `1`–`4`. *Code: tests. UI: jump to each chapter.*
+- [ ] **Completes once (§1.2):** `experience_complete` fires on the `!wasCompleted && ep.completed` edge only; triple chime after `2.0 s` of quiet; summary modal revealed. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
+- [ ] **Atlas pin (§1.3):** full `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) at the real observation site, registered in `EPISODE_CATALOG` and `ts/atlasMap.ts` with cluster/standalone test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
+- [ ] **Story Dock → Story Archive → Gemini Dive Story Log (§1.4):** every beat shows in the Story Dock; replaced beats archive with the ghost-pill glide; the archive opens the full chronological log in the Gemini drawer. *UI: watch beats archive; open the log and check it is complete.*
+- [ ] **Gemini (§1.5):** registered in `VALID_EPISODE_KINDS`; episode-aware system instruction (title, chapter, depth, zone, `storyLog`); 3 starter chips for the scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
+- [ ] **Controls parity (§1.6):** `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, and live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [ ] **Summary modal (§1.7):** `sumPrey`, depth range and `sumSpotted` (`location.region`) filled in. *UI: read the modal at completion.*
+- [ ] **12 chapter-synced spotlights (§1.8):** 3 cues per chapter; every key resolves to a finite, visible world position. *Code: tests. UI: each spotlight appears on screen.*
+- [ ] **3–4 clickable targets (§1.9):** hit-tested targets with fact cards, mini-portraits and "Ask Gemini…". *UI: click each target.*

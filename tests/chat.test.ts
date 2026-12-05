@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import {
+  chatWaterTempText,
   DEFAULT_FALLBACK_GEMINI_MODEL,
   DEFAULT_GEMINI_MODEL,
   DEFAULT_USER_SETTINGS,
@@ -784,5 +785,31 @@ describe('Turn-by-Turn Dive Story Archive & Debrief (Idea 10)', () => {
     assert.ok(!prompt.includes('12 m'));
     assert.ok(!prompt.includes('2.2 atm'));
     assert.ok(prompt.includes('never state a depth in metres'));
+  });
+});
+
+describe('Episode 10 chat temperature (C19)', () => {
+  it('gives the guide ~9 °C only near 100 m, and no number for the falling sinker', () => {
+    assert.equal(chatWaterTempText({ episodeKind: 'larvacean_mucus_palace', currentDepthMeters: 100, tempC: 9 }), '9.0°C');
+    assert.equal(chatWaterTempText({ episodeKind: 'larvacean_mucus_palace', currentDepthMeters: 400, tempC: 9 }), null);
+    assert.equal(chatWaterTempText({ episodeKind: 'brinicle', currentDepthMeters: 400, tempC: -1.9 }), '-1.9°C');
+  });
+
+  it('never hands the guide a bare canyon-floor depth or pressure once the sinker lands (C13)', () => {
+    const prompt = buildSystemInstruction(
+      makeSnapshot({
+        entityKind: 'scene',
+        entityId: 'scene_larvacean_mucus_palace',
+        name: 'Giant Larvacean — The 1-Meter Mucus Palace',
+        episodeKind: 'larvacean_mucus_palace',
+        episodeChapter: 'Sinking Carbon Elevator',
+        currentDepthMeters: 1001,
+        pressureAtm: 100,
+        tempC: 9,
+      })
+    );
+    assert.ok(prompt.includes('Depth: canyon floor (1,000+ m; exact depth not shown) | Pressure: 100+ atm'));
+    assert.doesNotMatch(prompt, /Depth: 100\d m/);
+    assert.doesNotMatch(prompt, /Pressure: 100 atm/);
   });
 });

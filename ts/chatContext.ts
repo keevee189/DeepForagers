@@ -5,6 +5,7 @@
  */
 
 import { DIVER_SPECS, VALID_DIVER_SPECIES } from './divers.js';
+import { LARVACEAN_FLOOR_DEPTH_M, LARVACEAN_FLOOR_DEPTH_TEXT, LARVACEAN_FLOOR_PRESSURE_TEXT } from './episodes.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
 export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature' | 'scene' | 'story_log';
@@ -38,6 +39,15 @@ export interface ChatEntitySnapshot {
   xrayMode: boolean;
   glideActive?: boolean;
   flukeEffortPct?: number;
+}
+
+/**
+ * Water temperature as shown to the guide and in the chat header, or `null` where no sourced value exists:
+ * Ep 10's only sourced temperature is ~9 °C at ~100 m (C19), so the falling sinker gets none (like the HUD).
+ */
+export function chatWaterTempText(snapshot: Pick<ChatEntitySnapshot, 'episodeKind' | 'currentDepthMeters' | 'tempC'>): string | null {
+  if (snapshot.episodeKind === 'larvacean_mucus_palace' && snapshot.currentDepthMeters > 120) return null;
+  return `${snapshot.tempC.toFixed(1)}°C`;
 }
 
 export type ChatScreenshotMimeType = 'image/jpeg' | 'image/webp' | 'image/png';
@@ -149,6 +159,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'sailfish_invisible_sword',
   'octopus_long_watch',
   'humboldt_squid_double_life',
+  'larvacean_mucus_palace',
 ]);
 
 /**
@@ -196,7 +207,10 @@ export function buildSystemInstruction(
     // Ep 21 has no sourced den depth (C24): never hand the guide the internal camera depth/pressure as numbers.
     snapshot.episodeKind === 'octopus_long_watch'
       ? '- Depth: shallow rocky den (exact depth unknown) | Water Temp: ~10°C'
-      : `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${snapshot.tempC.toFixed(1)}°C`,
+      : // Ep 10 landing: the canyon floor is 1,000–3,600 m (C13), so never hand the guide a bare floor depth.
+        snapshot.episodeKind === 'larvacean_mucus_palace' && snapshot.currentDepthMeters >= LARVACEAN_FLOOR_DEPTH_M
+        ? `- Depth: canyon floor (${LARVACEAN_FLOOR_DEPTH_TEXT}; exact depth not shown) | Pressure: ${LARVACEAN_FLOOR_PRESSURE_TEXT} | Water Temp: no exact value shown`
+        : `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${chatWaterTempText(snapshot) ?? 'colder with depth (no exact value shown)'}`,
     `- X-Ray Physiology View: ${snapshot.xrayMode ? 'ON (internal organs visible)' : 'OFF'}`
   );
 
@@ -242,12 +256,17 @@ export function buildSystemInstruction(
                                             ? 'Giant Pacific Octopus — The Hunter Who Stopped Eating'
                                           : snapshot.episodeKind === 'humboldt_squid_double_life'
                                             ? 'Humboldt Squid — The Red Devil’s Double Life'
-                                            : 'Black Smokers & Yeti Crabs';
+                                            : snapshot.episodeKind === 'larvacean_mucus_palace'
+                                              ? 'Giant Larvacean — The 1-Meter Mucus Palace'
+                                              : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
     if (snapshot.episodeKind === 'octopus_long_watch') {
       lines.push(...OCTOPUS_GUIDE_NOTES);
+    }
+    if (snapshot.episodeKind === 'larvacean_mucus_palace') {
+      lines.push(...LARVACEAN_GUIDE_NOTES);
     }
   }
 
@@ -308,6 +327,21 @@ export function buildSystemInstruction(
  * Episode 21 science guardrails for the Gemini guide: the approved wordings of the DESIGN.md §4 Science
  * Claims Table (Use / Hedge rows only), so the chat never overstates what the episode shows.
  */
+/** Ep 10 guide notes: only DESIGN.md §4 claims marked Use / Hedge, with their hedges. */
+export const LARVACEAN_GUIDE_NOTES: readonly string[] = [
+  '- Episode Science Notes (blue-tailed giant larvacean, Bathochordaeus mcnutti; keep to these facts and hedges):',
+  '  • Adults are about 3–10 cm long including the tail ("about the size of your finger"). The house of mucus can grow more than a metre across, more than ten times the animal’s length.',
+  '  • Larvaceans are tunicates: they keep a notochord (a stiff rod, like an early backbone) in the tail as adults. Tunicates are among our closest relatives without a backbone.',
+  '  • B. mcnutti was named in 2017 by MBARI scientists after Marcia McNutt; it has a shimmering blue tail margin (natural colour, not bioluminescence). It lives mostly at 90–120 m; the genus lives in the upper ~400 m.',
+  '  • The tail beats slowly (about one beat a second) to pump water. A coarse outer wall keeps big bits out; a finer inner filter, roughly fist-sized, gathers bacteria and tiny specks of food for the mouth.',
+  '  • Katija et al. 2017: about 43 L/h is typical for large animals; the best measured was about 76 L/h, from one big B. mcnutti, which beat the previous record for any zooplankton filter feeder (salps). Do not call it a trait of the whole species or "the fastest animal".',
+  '  • At their busiest, giant larvaceans could filter their whole layer of Monterey Bay in about two weeks (about 500 days at average rates).',
+  '  • Scientists think each house lasts about a day (inferred, not measured). When the filters clog, it wriggles out and swims free; there is no known escape door in giant larvaceans. A new house starts as a folded start on its trunk, made by a special house-making skin.',
+  '  • The empty house ("sinker") collapses and can sink about 800 m a day; many midwater and seafloor animals feed on it. In Monterey Bay sinkers may carry up to a third of the carbon reaching the deep floor (regional, not ocean-wide).',
+  '  • In tests they swallowed microplastic particles and packed them into fecal pellets. Scientists think the outer house may also act as a shield (hypothesis).',
+  '  • Setting: ~100 m in outer Monterey Bay, ~9 °C, ~11 atm. MBARI studies them with ROVs and a laser instrument (DeepPIV) because the houses are too fragile to collect.',
+];
+
 export const OCTOPUS_GUIDE_NOTES: readonly string[] = [
   '- Episode Science Notes (giant Pacific octopus, Enteroctopus dofleini; keep to these facts and hedges):',
   '  • One of the biggest octopuses on Earth, usually about as heavy as a big dog (~15 kg). Do not quote arm-span records.',
@@ -797,6 +831,18 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'larvacean_hero') {
+    return ['Why is its tail blue?', 'Is it related to us?', 'How big does it get?'];
+  }
+
+  if (snapshot.entityId === 'larvacean_house') {
+    return ['How does the filter work?', 'How big is the house?', 'Why build it outside its body?'];
+  }
+
+  if (snapshot.entityId === 'larvacean_sinker') {
+    return ['How fast does it sink?', 'Who eats it?', 'Why does it matter for carbon?'];
+  }
+
   if (snapshot.entityId === 'humboldt_squid') {
     return [
       'How does a Humboldt squid turn its energy use down in low oxygen?',
@@ -836,6 +882,9 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'How many babies survive?',
         'Do other octopuses do this?',
       ];
+    }
+    if (snapshot.episodeKind === 'larvacean_mucus_palace') {
+      return ['How does a mucus house work?', 'Why does it leave its house?', 'Where do the old houses go?'];
     }
     if (snapshot.episodeKind === 'humboldt_squid_double_life') {
       return [

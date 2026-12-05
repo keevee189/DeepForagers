@@ -155,16 +155,16 @@ Applies? `Yes / N/A — <reason>` (mandatory for acts `< ~0.5 s`).
 - [ ] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom.
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
-How the design meets it (list the actual content):
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
-- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
-- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity.
-- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log.
-- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target.
-- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
-- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`.
-- [ ] 12 spotlights (3 per chapter) with finite, visible world positions.
-- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
+How the design meets it (list the actual content). Mirrors the standard's §2 checklist; *Code* = `check-code` + tests, *UI* = `check-ui`.
+- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
+- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
+- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
+- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
+- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
+- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
+- [ ] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
+- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
 How the design meets it (list every actor with its tier):
@@ -201,8 +201,8 @@ Any standard added to `rules/standards/` after this template was last updated mu
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | | | |
-| `/audit-me plans/FUTURE_EPISODES/<slug> <base-branch> <url>` | | | Clean git tree; Must-fix items resolved? |
-| `/grill-this <base-branch>` | | | Clean git tree; Must-fix items resolved? |
+| `/check-code <base-branch>` | | | Clean git tree; reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/FUTURE_EPISODES/<slug> <base-branch> <url>` | | | Clean git tree, fresh build; Must-Fix resolved and re-checked to `PASS`; smoothness + audio tables attached |
 | Shipped narration/callouts/telemetry match §4 claims table | | | |
 | All §11 checkboxes ticked (or `N/A` with reason) | | | |
 

@@ -270,9 +270,11 @@ export const ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, AtlasClusterDef>> =
     centerLon: -134.0,
     zoomLat: 37.5,
     zoomLon: -118.0,
-    targetZoom: 4.0,
-    // Narrow maps zoom in further (up to 8.0 on a phone) so Puget Sound stays north and the Gulf of California south
-    compactBelowWidth: 646,
+    // 4.8 / 720 (were 4.0 / 646) since Ep 10 added a 2nd Monterey Canyon pin: the Monterey + Santa Barbara group
+    // fans out to 3 pins, so the view zooms in a little more to keep every pin, label and preview card clear
+    targetZoom: 4.8,
+    // Narrow maps zoom in further (up to 9.6 on a phone) so Puget Sound stays north and the Gulf of California south
+    compactBelowWidth: 720,
   },
   gulf_florida: {
     id: 'gulf_florida',
@@ -445,7 +447,7 @@ export function atlasBasinLabels(activeClusterId: AtlasClusterId | null): readon
       // Each pin sits on its own state or sea, so the labels name the ocean and the two countries,
       // placed inside them (Utah; Coahuila / Nuevo León) and clear of the pins.
       return [
-        { text: 'PACIFIC OCEAN', lat: 33.0, lon: -128.5 },
+        { text: 'PACIFIC OCEAN', lat: 28.5, lon: -128.5 },
         { text: 'UNITED STATES', lat: 40.5, lon: -111.5 },
         { text: 'MEXICO', lat: 25.5, lon: -100.5 },
       ];

@@ -33,6 +33,8 @@ import {
 import {
   EPISODE_CATALOG,
   getEpisodeFeatureFact,
+  LARVACEAN_FLOOR_DEPTH_TEXT,
+  larvaceanOnFloor,
   resolveReplayMode,
 } from './episodes.js';
 import {
@@ -1667,7 +1669,8 @@ export class DeepForagersApp {
       effectiveMode === 'hammerhead_breath_hold' ||
       effectiveMode === 'sailfish_invisible_sword' ||
       effectiveMode === 'octopus_long_watch' ||
-      effectiveMode === 'humboldt_squid_double_life'
+      effectiveMode === 'humboldt_squid_double_life' ||
+      effectiveMode === 'larvacean_mucus_palace'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1986,7 +1989,8 @@ export class DeepForagersApp {
       episodeId === 'hammerhead_breath_hold' ||
       episodeId === 'sailfish_invisible_sword' ||
       episodeId === 'octopus_long_watch' ||
-      episodeId === 'humboldt_squid_double_life'
+      episodeId === 'humboldt_squid_double_life' ||
+      episodeId === 'larvacean_mucus_palace'
     ) {
       return [];
     } else {
@@ -2654,6 +2658,37 @@ export class DeepForagersApp {
           'Tonight her babies hatch and swim up toward the light, to drift in the plankton for months. Only a few will grow up, so a mother makes many. Soon her long watch ends. Far below, one deep-sea mother guarded her eggs for more than four years.'
         );
       }
+    } else if (ep.kind === 'larvacean_mucus_palace') {
+      // Story Dock text uses only DESIGN.md §4 claims marked Use / Hedge, with their approved wording.
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🫧',
+          'LARVACEAN CH 1/4 • PALACE IN THE BLUE',
+          'A See-Through Palace Made of Mucus',
+          'A hundred metres down in Monterey Bay, the light turns dim blue. A giant larvacean about the size of your finger has built a house of mucus that can grow more than a metre across, more than ten times its own length. Its tail glints blue as it beats.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🌀',
+          'LARVACEAN CH 2/4 • THE PUMP',
+          'Its Tail Is a Pump',
+          'Coarse screens keep big bits out; a finer inner filter sieves out bacteria and tiny specks of food and sends them to the mouth. A big one was measured filtering about 76 litres of water an hour, more than any other plankton filter-feeder on record.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '🌨️',
+          'LARVACEAN CH 3/4 • CLOG & GETAWAY',
+          'Clogged Screens: It Wriggles Out!',
+          'Marine snow piles up and the filters clog. Scientists think each house lasts about a day. So the larvacean wriggles out and swims free. It already wears the start of a new house, and builds again.'
+        );
+      } else {
+        this.hud.setStory(
+          '⬇️',
+          'LARVACEAN CH 4/4 • SINKING CARBON ELEVATOR',
+          'The Empty House Sinks to Feed the Deep',
+          'The empty house collapses and can sink about 800 metres a day (time-lapse: days). Many animals, in midwater and on the seafloor, feed on it. In this bay, falling houses may carry up to a third of the food that reaches the deep floor.'
+        );
+      }
     } else {
       if (chapter === 0) {
         this.hud.setStory(
@@ -2962,6 +2997,14 @@ export class DeepForagersApp {
         // No depthMeters: the den depth is not sourced (C24), so the Story Log never prints metres.
         return { timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}` };
       }
+      if (ep.kind === 'larvacean_mucus_palace') {
+        // On the canyon floor (1,000–3,600 m, C13) the log names the floor instead of printing a bare depth.
+        if (larvaceanOnFloor(ep)) return { timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel} (${LARVACEAN_FLOOR_DEPTH_TEXT})` };
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       if (ep.kind === 'humboldt_squid_double_life') {
         return {
           timeLabel: `Ch ${chNum}/4 · O₂ ${ep.oxygenLabel}`,
@@ -3057,7 +3100,9 @@ export class DeepForagersApp {
                                               ? 'octopus_mother'
                                             : s.episode.kind === 'humboldt_squid_double_life'
                                               ? 'humboldt_squid'
-                                              : 'black_smoker';
+                                              : s.episode.kind === 'larvacean_mucus_palace'
+                                                ? 'larvacean_hero'
+                                                : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3920,7 +3965,9 @@ export class DeepForagersApp {
                                             ? 'Shallow rocky den'
                                           : ep.kind === 'humboldt_squid_double_life'
                                             ? '0–~400 m'
-                                            : `${ep.seafloorDepth.toLocaleString()} m`;
+                                            : ep.kind === 'larvacean_mucus_palace'
+                                              ? '~100 m → canyon floor'
+                                              : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -3964,7 +4011,9 @@ export class DeepForagersApp {
                                               ? '1 crab — then nothing for months'
                                             : ep.kind === 'humboldt_squid_double_life'
                                               ? '1 lanternfish'
-                                              : '380°C • 241 atm';
+                                              : ep.kind === 'larvacean_mucus_palace'
+                                                ? 'Bacteria & tiny food specks'
+                                                : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

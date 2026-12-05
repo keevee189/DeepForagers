@@ -185,6 +185,13 @@ export const SCREENSAVER_CLIPS: Readonly<Record<RareEpisodeId, ScreensaverClipSp
     xray: false,
     label: 'Flash & Strike — red-white flashing hunt',
   },
+  larvacean_mucus_palace: {
+    episodeId: 'larvacean_mucus_palace',
+    startSec: 40,
+    durationSec: 8,
+    xray: false,
+    label: 'The Pump — water through a mucus palace',
+  },
 };
 
 /** Curated highlight registry for all 6 Hero Foragers. */

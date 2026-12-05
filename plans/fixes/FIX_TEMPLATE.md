@@ -36,4 +36,5 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
 | Local checkpoint commit (`fix(<id>): implemented`) | | | Clean git tree before review |
-| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
+| `/check-code <base-branch> plans/fixes/<id>` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/fixes/<id> <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

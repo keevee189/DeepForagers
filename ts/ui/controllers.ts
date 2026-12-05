@@ -8,6 +8,7 @@
 
 import { streamChatQuestion } from '../chatClient.js';
 import {
+  chatWaterTempText,
   formatStoryEntryMeta,
   getStarterChips,
   normalizeGeminiFontSize,
@@ -584,7 +585,9 @@ export class HudController {
                                               ? 'Brood Watch'
                                             : ep.kind === 'humboldt_squid_double_life'
                                               ? 'Two-World Loop'
-                                              : 'Vent Physics';
+                                              : ep.kind === 'larvacean_mucus_palace'
+                                                ? 'Mucus House Pump'
+                                                : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -624,6 +627,8 @@ export class HudController {
                                             ? ep.phaseLabel
                                             : ep.kind === 'humboldt_squid_double_life'
                                               ? `${ep.phaseLabel} • O₂ ${ep.oxygenLabel}`
+                                              : ep.kind === 'larvacean_mucus_palace'
+                                                ? ep.phaseLabel
                             : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
       this.dom.missionEnvStrip.classList.toggle('hidden', !epTel.showEnvStrip);
@@ -1292,7 +1297,8 @@ export class OverlaysController {
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
     this.dom.geminiEntityName.textContent = data.name;
-    this.dom.geminiEntityMeta.textContent = `${snapshot.currentDepthMeters.toLocaleString()} m • ${snapshot.pressureAtm} atm • ${snapshot.tempC.toFixed(1)}°C${this.activeChatScreenshot ? ' • Live frame attached' : ''}`;
+    const tempText = chatWaterTempText(snapshot);
+    this.dom.geminiEntityMeta.textContent = `${snapshot.currentDepthMeters.toLocaleString()} m • ${snapshot.pressureAtm} atm${tempText ? ` • ${tempText}` : ''}${this.activeChatScreenshot ? ' • Live frame attached' : ''}`;
     this.dom.geminiFactSummary.textContent = data.desc;
 
     const chips = getStarterChips(snapshot);

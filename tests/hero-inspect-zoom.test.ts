@@ -57,11 +57,11 @@ function findHeroPoint(state: SimulationState): { x: number; y: number; hit: Hov
 }
 
 describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
-  it('gives every Rare Ocean Episode with an X-Ray hero the zoom (all 16)', () => {
+  it('gives every Rare Ocean Episode with an X-Ray hero the zoom (all 18)', () => {
     for (const id of ALL_EPISODES) {
       assert.notEqual(ZOOMABLE.includes(id), NO_INSPECT_HERO.includes(id), `${id}: zoomable xor no X-Ray hero`);
     }
-    assert.equal(ZOOMABLE.length, 17, '17 episode X-Ray heroes');
+    assert.equal(ZOOMABLE.length, 18, '18 episode X-Ray heroes');
   });
 
   it('wraps each registered hero renderer in the shared inspect zoom (registry/renderer drift guard)', () => {
@@ -88,6 +88,7 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
       sailfish_invisible_sword: 'drawSailfishInvisibleSwordEpisode',
       octopus_long_watch: 'drawOctopusLongWatchEpisode',
       humboldt_squid_double_life: 'drawHumboldtSquidEpisode',
+      larvacean_mucus_palace: 'drawLarvaceanEpisode',
     };
     for (const id of ALL_EPISODES) {
       const name = RENDERERS[id];

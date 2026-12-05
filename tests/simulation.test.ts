@@ -88,6 +88,15 @@ import {
   sailfishHuntCardRect,
   sailfishTopViewLayout,
   sailfishTopViewRect,
+  computeLarvaceanActorScreenCoords,
+  larvaceanFlowPhase,
+  larvaceanOnFloor,
+  larvaceanSnowDrift,
+  evaluateLarvaceanState,
+  larvaceanCardRect,
+  LARVACEAN_DURATION_SEC,
+  LARVACEAN_GETAWAY_SEC,
+  stepLarvaceanEpisode,
   computeOctopusActorScreenCoords,
   evaluateOctopusState,
   octopusBroodCardRect,
@@ -4048,7 +4057,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 168 Rare Episode feature anchors', () => {
+  it('resolves finite visible world coordinates for all 264 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -4068,7 +4077,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 252);
+    assert.equal(totalKeys, 264);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -5289,7 +5298,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 6);
-    assert.equal(episodeEntries.length, 21);
+    assert.equal(episodeEntries.length, 22);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5537,7 +5546,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 27);
+    assert.equal(allPins.length, 28);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5568,6 +5577,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       'episode:barreleye_thief',
       'episode:blue_whale_gulp',
       'episode:humboldt_squid_double_life',
+      'episode:larvacean_mucus_palace',
       'episode:octopus_long_watch',
     ]);
 
@@ -5814,7 +5824,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@912.6,296.2 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
       peninsula_scotia: 'diver:whale@497.9,199.2 diver:seal@688,149 episode:hydrothermal@754.4,234.9 episode:whalefall@638.6,219.8 episode:dvm@478,333 episode:bubble_net@549.5,270.9 episode:orca_wave_wash@423.3,259.7',
       ross_sea: 'diver:weddell@644.4,268.4 diver:penguin@584,198.2 episode:brinicle@525.2,267.6',
-      california_current: 'episode:barreleye_thief@502.9,230.9 episode:blue_whale_gulp@586.7,285.8 episode:octopus_long_watch@610.4,134.3 episode:humboldt_squid_double_life@580.1,365.1',
+      // Re-snapshotted for Ep 10 (5th pin; cluster zoom 4.0 → 4.8); every other layout is unchanged
+      california_current: 'episode:barreleye_thief@536.5,214.8 episode:blue_whale_gulp@596.3,285.5 episode:octopus_long_watch@616.3,113.1 episode:humboldt_squid_double_life@580.9,378.4 episode:larvacean_mucus_palace@477.1,285.2',
       gulf_florida: 'episode:brine_pool@522.1,224 episode:swordfish_bullet_time@641.3,257.6 episode:sailfish_invisible_sword@551.8,313.8',
       americas_hawaii: 'diver:narwhal@807,59.1 diver:leatherback@776,195.7 episode:iguana_cold_dive@595.9,420 episode:hammerhead_breath_hold@286.4,332.7 california_current@457.5,216 gulf_florida@648,298.9',
       euro_africa: 'episode:gannet_plunge_dive@611.4,420 episode:electric_ray_battery@535.2,48',
@@ -5835,21 +5846,21 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
-  it('keeps all 4 Pacific Coast pins on the map, in true north-to-south order, at every map width', () => {
+  it('keeps all 5 Pacific Coast pins on the map, in true north-to-south order, at every map width', () => {
     const def = ATLAS_CLUSTERS.california_current;
     const allPins = buildAllAtlasPins();
     const north = ['episode:octopus_long_watch', 'episode:barreleye_thief', 'episode:humboldt_squid_double_life'];
-    for (const [width, height] of [[1180, 560], [646, 415], [560, 360], [480, 330], [345, 300], [330, 290]] as const) {
+    for (const [width, height] of [[1180, 560], [710, 430], [646, 415], [560, 360], [480, 330], [345, 300], [330, 290]] as const) {
       const zoom = regionalZoomForWidth(def, width);
       const layout = computeAtlasClusterLayout(allPins, { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom }, 'california_current', 54);
-      assert.equal(layout.pins.length, 4);
+      assert.equal(layout.pins.length, 5);
       for (const p of layout.pins) {
         assert.ok(p.x > 30 && p.x < width - 30 && p.y > 30 && p.y < height - 30, `${p.id} inside the ${width}x${height} regional view (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
       }
       // Placed (spiderfied) pins keep the coast's real order: Puget Sound above Monterey above the Gulf of California
       const y = (id: string) => layout.pins.find((p) => p.id === id)!.y;
       assert.ok(y(north[0]!) < y(north[1]!) && y(north[1]!) < y(north[2]!), `${width}x${height}: octopus, barreleye, Humboldt stay north → south`);
-      // Puget Sound and the Gulf of California are never pulled off their real spot (only the Monterey pair fans out)
+      // Puget Sound and the Gulf of California are never pulled off their real spot (only the Monterey and Santa Barbara pins fan out)
       for (const id of ['episode:octopus_long_watch', 'episode:humboldt_squid_double_life']) {
         const p = layout.pins.find((q) => q.id === id)!;
         assert.ok(Math.hypot(p.x - p.anchorX, p.y - p.anchorY) <= 30, `${width}x${height}: ${id} moved ${Math.hypot(p.x - p.anchorX, p.y - p.anchorY).toFixed(0)} px`);
@@ -5870,11 +5881,11 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     const def = ATLAS_CLUSTERS.california_current;
     const allPins = buildAllAtlasPins();
     const labels = [
-      { text: 'PACIFIC OCEAN', lat: 33.0, lon: -128.5 },
+      { text: 'PACIFIC OCEAN', lat: 28.5, lon: -128.5 },
       { text: 'UNITED STATES', lat: 40.5, lon: -111.5 },
       { text: 'MEXICO', lat: 25.5, lon: -100.5 },
     ];
-    for (const [width, height] of [[1180, 560], [1162, 480], [646, 415], [345, 300], [330, 290]] as const) {
+    for (const [width, height] of [[1180, 560], [1162, 480], [710, 430], [646, 415], [345, 300], [330, 290]] as const) {
       const view = { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: regionalZoomForWidth(def, width) };
       const layout = computeAtlasClusterLayout(allPins, view, 'california_current', atlasMinClearancePx(width));
       const fontPx = Math.max(10, Math.min(12, width * 0.011));
@@ -5917,7 +5928,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       );
       assert.equal(layout.mode, 'cluster');
       assert.equal(layout.clusters.length, 0);
-      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 4 : 3);
+      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 5 : 3);
 
       for (let i = 0; i < layout.pins.length; i++) {
         for (let j = i + 1; j < layout.pins.length; j++) {
@@ -6002,7 +6013,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       );
     }
 
-    // 2. All 4 regional zoomed clusters (including the Pacific Coast: Octopus, Barreleye, Blue Whale & Humboldt Squid)
+    // 2. All 4 regional zoomed clusters (including the Pacific Coast: Octopus, Barreleye, Larvacean, Blue Whale & Humboldt Squid)
     for (const clusterId of ['peninsula_scotia', 'ross_sea', 'california_current', 'gulf_florida'] as const) {
       const def = ATLAS_CLUSTERS[clusterId];
       const layout = computeAtlasClusterLayout(
@@ -6043,7 +6054,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
           `Cluster ${clusterId} pin ${pin.id} preview card must not overlap the pin`
         );
 
-        // In the 4-pin Pacific Coast cluster, the card must also avoid the sibling pins
+        // In the 5-pin Pacific Coast cluster, the card must also avoid the sibling pins
         if (clusterId === 'california_current') {
           for (const sib of siblings) {
             assert.equal(
@@ -7622,6 +7633,249 @@ describe('Episode 21: Giant Pacific Octopus — The Hunter Who Stopped Eating', 
       assert.equal(ep.kind, 'octopus_long_watch');
       stepOctopusLongWatchEpisode(ep, cues[key]!);
       const pos = resolveEpisodeFeatureWorldPos(s, 'octopus_long_watch', key);
+      assert.equal(pos.visible, true, key);
+      assert.ok(Number.isFinite(pos.x) && Number.isFinite(pos.depth), key);
+      const sx = pos.x - s.cameraX;
+      assert.ok(sx > 0 && sx < ep.sceneWidthPx, `${key} on screen horizontally (${sx.toFixed(0)})`);
+    }
+  });
+});
+
+describe('Episode 10: Giant Larvacean — The 1-Meter Mucus Palace', () => {
+  const SEAMS = [33, 68, 96] as const;
+  const MORPHS = [
+    'depthM',
+    'houseZoom',
+    'flow',
+    'clog',
+    'stomachFill',
+    'exit',
+    'bud',
+    'collapse',
+    'fall',
+    'darkness',
+    'diverPass',
+    'floorRise',
+    'cucumberApproach',
+    'palaceBadgeAlpha',
+    'pumpBadgeAlpha',
+    'wriggleBadgeAlpha',
+    'timeLapseAlpha',
+  ] as const;
+  const VIEWPORTS = [[1280, 800], [768, 1024], [390, 844]] as const;
+
+  it('registers catalog metadata, an Outer Monterey Bay pin in the Pacific Coast cluster, 3 fact cards and 12 spotlights', () => {
+    const meta = EPISODE_CATALOG.larvacean_mucus_palace;
+    assert.equal(meta.id, 'larvacean_mucus_palace');
+    assert.deepEqual(meta.chapters, ['Palace in the Blue', 'The Pump', 'Clog & Getaway', 'Sinking Carbon Elevator']);
+    assert.deepEqual(meta.chapterBoundariesSec, [...SEAMS]);
+    assert.equal(meta.location.name, 'Outer Monterey Bay (MBARI midwater site)');
+    assert.equal(classifyAtlasCluster(meta.location.lat, meta.location.lon), 'california_current');
+    // C11 cut: no escape door anywhere on screen
+    for (const key of ['larvacean_hero', 'larvacean_house', 'larvacean_sinker'] as const) {
+      const fact = getEpisodeFeatureFact('larvacean_mucus_palace', key);
+      assert.ok(fact.desc.length > 40, key);
+      assert.doesNotMatch(fact.desc, /escape (door|hatch)/i, `${key}: C11 cut`);
+    }
+    assert.ok(getEpisodeFeatureFact('larvacean_mucus_palace', 'larvacean_sinker').desc.includes('may carry up to a third'), 'C14 hedged');
+    assert.equal(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.larvacean_mucus_palace.length, 12);
+    const ep = createEpisodeTripState('larvacean_mucus_palace', 'whale').episode!;
+    assert.equal(ep.duration, LARVACEAN_DURATION_SEC);
+  });
+
+  it('narrates exactly the approved DESIGN.md §10 script', () => {
+    assert.equal(NARRATION_CUES.larvacean_mucus_palace_ch0.text, 'A hundred metres down, the light turns blue. This see-through palace is a house made of mucus, and it can grow more than a metre across. Its builder, a giant larvacean, is about the size of your finger.');
+    assert.equal(NARRATION_CUES.larvacean_mucus_palace_ch1.text, 'Its tail is a pump. Coarse screens keep big bits out; a finer inner filter sieves out tiny specks of food. A big one was measured filtering about seventy-six litres an hour, more than any other plankton filter-feeder on record.');
+    assert.equal(NARRATION_CUES.larvacean_mucus_palace_ch2.text, 'But the filters clog. Scientists think each house lasts about a day. So it wriggles out and swims free. It already wears the start of a new house, and builds again.');
+    assert.equal(NARRATION_CUES.larvacean_mucus_palace_ch3.text, 'The empty house collapses. It can sink about eight hundred metres a day. Many animals, in midwater and on the seafloor, feed on it. In this bay, falling houses may carry up to a third of the food reaching the deep floor.');
+  });
+
+  it('keeps every morph value C0-continuous across all chapter seams', () => {
+    for (const seam of SEAMS) {
+      const a = evaluateLarvaceanState(seam - 1e-4);
+      const b = evaluateLarvaceanState(seam + 1e-4);
+      for (const key of MORPHS) {
+        assert.ok(Math.abs(a[key] - b[key]) < 1e-3, `${key} C0 at seam ${seam} (${a[key]} vs ${b[key]})`);
+      }
+      for (const [vw, vh] of VIEWPORTS) {
+        const la = computeLarvaceanActorScreenCoords(a, vw, vh);
+        const lb = computeLarvaceanActorScreenCoords(b, vw, vh);
+        for (const k of ['houseCx', 'houseCy', 'houseRx', 'heroX', 'heroY', 'sinkerY', 'floorY', 'diverY', 'cucumberX'] as const) {
+          assert.ok(Math.abs(la[k] - lb[k]) < 0.05, `${k} C0 at seam ${seam} ${vw}x${vh} (${la[k]} vs ${lb[k]})`);
+        }
+      }
+    }
+  });
+
+  it('follows the story: pump on, stomach fills, screens clog, it swims out, the house collapses and sinks to the floor', () => {
+    assert.ok(evaluateLarvaceanState(50).flow > 0.9, 'pump running in Ch 2');
+    assert.ok(evaluateLarvaceanState(66).stomachFill > 0.95, 'full of specks by the end of Ch 2');
+    assert.equal(evaluateLarvaceanState(68).clog, 0);
+    assert.ok(evaluateLarvaceanState(90).clog > 0.99, 'clogged before the getaway completes');
+    assert.equal(evaluateLarvaceanState(80).exit, 0);
+    assert.ok(evaluateLarvaceanState(95.9).exit > 0.99, 'hero out of the house before the Ch 3 → 4 seam');
+    assert.ok(evaluateLarvaceanState(88).bud > 0.99, 'wears the start of a new house as it leaves (C12)');
+    assert.equal(evaluateLarvaceanState(93).collapse, 0, 'the house only starts to slump once the hero has left');
+    assert.ok(evaluateLarvaceanState(101).collapse > 0.99);
+    assert.equal(evaluateLarvaceanState(30).depthM, 100, 'hero at ~100 m (C17)');
+    const floorM = evaluateLarvaceanState(LARVACEAN_DURATION_SEC).depthM;
+    assert.ok(floorM > 1000 && floorM < 1010, `sinker reaches the canyon floor, just inside the Midnight Zone (${floorM})`);
+    assert.equal(getZoneForDepth(floorM).id, 'midnight', 'zone pill reads Midnight on the floor (1,000+ m)');
+    let prev = -1;
+    for (let t = 0; t <= LARVACEAN_DURATION_SEC; t += 0.25) {
+      const d = evaluateLarvaceanState(t).depthM;
+      assert.ok(d >= prev - 1e-9, `the sinker never rises (${t} s)`);
+      prev = d;
+    }
+    for (const key of ['palaceBadgeAlpha', 'pumpBadgeAlpha', 'wriggleBadgeAlpha'] as const) {
+      let on = 0;
+      for (let t = 0; t <= LARVACEAN_DURATION_SEC; t += 0.05) if (evaluateLarvaceanState(t)[key] > 0.03) on += 0.05;
+      assert.ok(on > 1 && on < 4, `${key} shows for ${on.toFixed(2)} s`);
+    }
+    assert.ok(evaluateLarvaceanState(110).timeLapseAlpha > 0.99, 'Ch 4 is labelled as a time-lapse');
+    assert.equal(evaluateLarvaceanState(90).timeLapseAlpha, 0);
+  });
+
+  it('fires the getaway one-shot once at the right moment and completes once', () => {
+    const ep = createEpisodeTripState('larvacean_mucus_palace', 'whale').episode!;
+    assert.equal(ep.kind, 'larvacean_mucus_palace');
+    let getaways = 0;
+    let chapters = 0;
+    let firedAt = -1;
+    while (!ep.completed) {
+      const r = stepLarvaceanEpisode(ep, 0.25);
+      if (r.getawayFired) {
+        getaways++;
+        firedAt = ep.elapsed;
+      }
+      if (r.chapterChanged) chapters++;
+    }
+    assert.equal(getaways, 1);
+    assert.ok(firedAt >= LARVACEAN_GETAWAY_SEC && firedAt < LARVACEAN_GETAWAY_SEC + 0.5);
+    assert.equal(chapters, 3);
+    assert.equal(stepLarvaceanEpisode(ep, 1).getawayFired, false);
+  });
+
+  it('keeps the house, hero and card inside the live-HUD band at desktop, tablet and phone sizes', () => {
+    for (const [vw, vh] of VIEWPORTS) {
+      const card = larvaceanCardRect(vw, vh);
+      assert.ok(card.x >= 0 && card.x + card.w <= vw - 10 && card.y >= 104, `card on screen below the top chrome at ${vw}x${vh}`);
+      const bottomInset = vw > 768 ? 190 : 380;
+      assert.ok(card.y + card.h <= vh - bottomInset, `card above the Story card at ${vw}x${vh}`);
+      for (const t of [5, 30, 50, 75]) {
+        const lay = computeLarvaceanActorScreenCoords(evaluateLarvaceanState(t), vw, vh);
+        assert.ok(lay.houseCy - lay.houseRy >= 104 - 1e-9 && lay.houseCy + lay.houseRy <= vh - bottomInset + 1e-9, `house in band at ${t} s ${vw}x${vh}`);
+        assert.ok(lay.heroX > 0 && lay.heroX < card.x, `hero left of the card at ${t} s ${vw}x${vh}`);
+        assert.ok(lay.houseRx / lay.heroL > 2.5, `house many times the hero's length (C3) at ${vw}x${vh}`);
+      }
+    }
+  });
+
+  it('clamps every chapter\'s X-Ray pills clear of larvaceanCardRect on desktop, tablet and phone', () => {
+    const texts = [
+      ['Notochord • early backbone', 'Heart', 'Stomach • full of specks', 'House-making skin', 'Inner filter • fine sieve'],
+      ['Notochord • early backbone', 'Heart', 'Stomach • full of specks', 'House-making skin', 'Inner filter • fine sieve'],
+      ['Notochord • early backbone', 'Heart', 'Stomach • full of specks', 'House-making skin'],
+      ['Sinker • food for the deep'],
+    ];
+    const times = [20, 50, 80, 115];
+    for (const [vw, vh] of VIEWPORTS) {
+      const card = larvaceanCardRect(vw, vh);
+      times.forEach((t, ch) => {
+        const lay = computeLarvaceanActorScreenCoords(evaluateLarvaceanState(t), vw, vh);
+        const organ = ch === 3 ? { x: lay.sinkerX + lay.sinkerRx, y: lay.sinkerY } : { x: lay.heroX, y: lay.heroY };
+        const pills = layoutXrayOrganPills(
+          texts[ch]!.map((text, i) => ({
+            organ,
+            slot: { x: organ.x + (i % 2 ? 90 : -90), y: organ.y - 50 + i * 28 },
+            bw: text.length * 6 + 12,
+            text,
+            color: '#67e8f9',
+          })),
+          vw,
+          vh,
+          { exclusions: [card] }
+        );
+        assert.equal(pills.length, texts[ch]!.length, `all pills placed in Ch ${ch + 1} at ${vw}x${vh}`);
+        for (const p of pills) {
+          assert.ok(p.text.length <= 32);
+          assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, card, HUD_PILL_PAD - 0.01), false, `"${p.text}" clears the card at ${vw}x${vh}`);
+        }
+      });
+    }
+  });
+
+  it('shows 100 m / 11 atm / ~9 °C in Ch 1–3 and only 1,000+ m / 100+ atm once landed (C13, C19)', () => {
+    const ep = createEpisodeTripState('larvacean_mucus_palace', 'whale').episode!;
+    assert.equal(ep.kind, 'larvacean_mucus_palace');
+    for (const t of [10, 50, 80, 95]) {
+      stepLarvaceanEpisode(ep, t - ep.elapsed);
+      const tel = getEpisodeTelemetry(ep);
+      assert.equal(tel.depthM, 100, `t=${t}`);
+      assert.equal(tel.depthText, undefined, `t=${t}`);
+      assert.equal(larvaceanOnFloor(ep), false, `t=${t}`);
+    }
+    stepLarvaceanEpisode(ep, LARVACEAN_DURATION_SEC - ep.elapsed);
+    const end = getEpisodeTelemetry(ep);
+    assert.equal(larvaceanOnFloor(ep), true);
+    assert.equal(end.depthText, '1,000+ m');
+    assert.equal(end.pressureText, '100+ atm');
+  });
+
+  it('keeps the flow phase moving forward and the marine-snow drift continuous through the fall', () => {
+    let prev = -Infinity;
+    for (let t = 0; t <= 400; t += 0.05) {
+      const ph = larvaceanFlowPhase(t);
+      assert.ok(ph >= prev, `phase never runs backwards (t=${t.toFixed(2)})`);
+      prev = ph;
+    }
+    for (const front of [false, true]) {
+      for (const time of [0, 99, 124, 300]) {
+        for (const f of [0, 0.5, 1]) {
+          const jump = Math.abs(larvaceanSnowDrift(time, f + 1e-4, 800, front) - larvaceanSnowDrift(time, f, 800, front));
+          assert.ok(jump < 1, `no snow teleport at fall=${f}, time=${time}`);
+        }
+      }
+      // A frame step in story time moves the snow by under ~10 px even mid-fall.
+      const ep = createEpisodeTripState('larvacean_mucus_palace', 'whale').episode!;
+      assert.equal(ep.kind, 'larvacean_mucus_palace');
+      stepLarvaceanEpisode(ep, 110);
+      const a = larvaceanSnowDrift(110, ep.fall, 800, front);
+      stepLarvaceanEpisode(ep, 1 / 60);
+      const b = larvaceanSnowDrift(110 + 1 / 60, ep.fall, 800, front);
+      assert.ok(Math.abs(b - a) < 10, `per-frame drift ${Math.abs(b - a).toFixed(2)} px`);
+    }
+  });
+
+  it('picks the house in Ch 2 and the sinker in Ch 4 on the house wall', () => {
+    for (const [t, want] of [[50, 'larvacean_house'], [120, 'larvacean_sinker']] as const) {
+      const s = createEpisodeTripState('larvacean_mucus_palace', 'whale', { viewportWidth: 1280 });
+      const ep = s.episode!;
+      assert.equal(ep.kind, 'larvacean_mucus_palace');
+      stepLarvaceanEpisode(ep, t);
+      const L = computeLarvaceanActorScreenCoords(ep, 1280, 800);
+      // Probe the house wall, clear of the hero at its centre (the hero wins there in Ch 1–3).
+      const px = L.sinkerX + L.houseRx * 0.75;
+      assert.ok(Math.hypot((px - L.heroX) / Math.max(18, L.heroL * 0.5), 0) > 1, 'probe is off the hero');
+      const hit = hitTestScene(s, px, L.sinkerY, 1280, 800);
+      assert.equal(hit?.kind, 'episode_feature', `t=${t}`);
+      assert.equal(hit?.kind === 'episode_feature' ? hit.featureId : null, want, `t=${t}`);
+    }
+  });
+
+  it('resolves all 12 spotlights to finite on-screen anchors in their own chapter', () => {
+    const cues: Record<string, number> = {
+      larvacean_outer_house: 2.5, larvacean_architect: 12, larvacean_inner_filter: 22,
+      larvacean_tail_pump: 38, larvacean_coarse_screens: 48, larvacean_food_stream: 58,
+      larvacean_clogged_screen: 74, larvacean_new_house: 80, larvacean_getaway: 86.5,
+      larvacean_sinker_fall: 101, larvacean_midwater_diner: 109, larvacean_seafloor_diner: 126.5,
+    };
+    for (const key of EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.larvacean_mucus_palace) {
+      const s = createEpisodeTripState('larvacean_mucus_palace', 'whale', { viewportWidth: 1280 });
+      const ep = s.episode!;
+      assert.equal(ep.kind, 'larvacean_mucus_palace');
+      stepLarvaceanEpisode(ep, cues[key]!);
+      const pos = resolveEpisodeFeatureWorldPos(s, 'larvacean_mucus_palace', key);
       assert.equal(pos.visible, true, key);
       assert.ok(Number.isFinite(pos.x) && Number.isFinite(pos.depth), key);
       const sx = pos.x - s.cameraX;

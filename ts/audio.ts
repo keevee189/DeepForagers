@@ -2156,4 +2156,16 @@ export class OceanAudio {
     this._playSweepTone({ type: 'triangle', startFreq: 260, endFreq: 68, peakGain: 0.11, attackSec: 0.004, durationSec: 0.14 });
     this._playFilteredNoise({ duration: 0.24, filterType: 'lowpass', startFreq: 480, endFreq: 120, peakGain: 0.07, attackSec: 0.01, releaseSec: 0.22 });
   }
+
+  /** Ep 10: soft rhythmic push of water through the mucus house (tail pump; no animal call, larvaceans make none). */
+  public playLarvaceanTailPump(): void {
+    this._playFilteredNoise({ duration: 0.9, filterType: 'lowpass', startFreq: 260, endFreq: 120, peakGain: 0.04, attackSec: 0.3, releaseSec: 0.55 });
+    this._playSweepTone({ type: 'sine', startFreq: 70, endFreq: 55, peakGain: 0.018, attackSec: 0.25, durationSec: 0.7 });
+  }
+
+  /** Ep 10 Ch 4: soft deflating slump as the empty house collapses into a sinker. */
+  public playLarvaceanHouseSlump(): void {
+    this._playFilteredNoise({ duration: 1.3, filterType: 'lowpass', startFreq: 380, endFreq: 90, peakGain: 0.05, attackSec: 0.08, releaseSec: 1.15 });
+    this._playSweepTone({ type: 'sine', startFreq: 110, endFreq: 48, peakGain: 0.03, attackSec: 0.06, durationSec: 1.1 });
+  }
 }

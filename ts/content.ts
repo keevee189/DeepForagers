@@ -1762,6 +1762,31 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Dawn. The squid sinks back into the low-oxygen dark. But a sperm whale breathes air, so it can follow. A last-second push of water warns the squid. Ink probably can’t fool sonar. One huge jet, a sharp turn. Missed! Scientists think some squid escape like this.',
     clipPath: 'audio/narration/humboldt_squid_double_life_ch3.wav',
   },
+  // Ep 10 Giant Larvacean: DESIGN.md §10 lines (revised after the 1c adversarial check)
+  larvacean_mucus_palace_ch0: {
+    id: 'larvacean_mucus_palace_ch0',
+    priority: 'major',
+    text: 'A hundred metres down, the light turns blue. This see-through palace is a house made of mucus, and it can grow more than a metre across. Its builder, a giant larvacean, is about the size of your finger.',
+    clipPath: 'audio/narration/larvacean_mucus_palace_ch0.wav',
+  },
+  larvacean_mucus_palace_ch1: {
+    id: 'larvacean_mucus_palace_ch1',
+    priority: 'major',
+    text: 'Its tail is a pump. Coarse screens keep big bits out; a finer inner filter sieves out tiny specks of food. A big one was measured filtering about seventy-six litres an hour, more than any other plankton filter-feeder on record.',
+    clipPath: 'audio/narration/larvacean_mucus_palace_ch1.wav',
+  },
+  larvacean_mucus_palace_ch2: {
+    id: 'larvacean_mucus_palace_ch2',
+    priority: 'major',
+    text: 'But the filters clog. Scientists think each house lasts about a day. So it wriggles out and swims free. It already wears the start of a new house, and builds again.',
+    clipPath: 'audio/narration/larvacean_mucus_palace_ch2.wav',
+  },
+  larvacean_mucus_palace_ch3: {
+    id: 'larvacean_mucus_palace_ch3',
+    priority: 'major',
+    text: 'The empty house collapses. It can sink about eight hundred metres a day. Many animals, in midwater and on the seafloor, feed on it. In this bay, falling houses may carry up to a third of the food reaching the deep floor.',
+    clipPath: 'audio/narration/larvacean_mucus_palace_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {
