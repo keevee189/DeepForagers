@@ -18317,13 +18317,15 @@ function drawLarvaceanHouse(
     const endX = L.mouthX;
     for (let k = 0; k < 46; k++) {
       // Constant-speed phase (never runs backwards as flow ramps); strength shows as count and brightness.
-      if (lvHash(k + 60) > 0.25 + 0.75 * ep.flow) continue;
+      // Each particle fades in over a short band of `flow`, so none pops on or off.
+      const show = Math.min(1, Math.max(0, (0.25 + 0.75 * ep.flow - lvHash(k + 60)) / 0.15));
+      if (show <= 0) continue;
       const u = (larvaceanFlowPhase(time) + lvHash(k)) % 1;
       const lane = (lvHash(k + 3) - 0.5) * 1.6;
       const gold = u > 0.55;
       const sx = startX + u * (endX - startX);
       const sy = cy + lane * ry * 0.76 * (1 - u * 0.85) + (L.mouthY - cy) * u;
-      ctx.fillStyle = gold ? `rgba(251, 191, 36, ${0.9 * ep.flow})` : `rgba(96, 165, 250, ${0.75 * ep.flow})`;
+      ctx.fillStyle = gold ? `rgba(251, 191, 36, ${0.9 * ep.flow * show})` : `rgba(96, 165, 250, ${0.75 * ep.flow * show})`;
       ctx.beginPath();
       ctx.arc(sx, sy, gold ? 2.2 : 1.7, 0, Math.PI * 2);
       ctx.fill();
