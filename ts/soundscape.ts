@@ -276,6 +276,12 @@ export const SOUND_CUES: Record<SimSoundId, SoundCue> = {
   // Ep 10 Giant Larvacean (water and movement sounds only: no known animal calls)
   larvacean_tail_pump: { owner: ['larvacean_mucus_palace'], audioMethod: 'playLarvaceanTailPump' },
   larvacean_house_slump: { owner: ['larvacean_mucus_palace'], audioMethod: 'playLarvaceanHouseSlump' },
+  // Ep 23 Great Barrier Reef Mass Coral Spawning (water/movement/reef sounds only)
+  coral_moonlight_chime: { owner: ['coral_spawning'], audioMethod: 'playCoralMoonlightChime' },
+  coral_polyp_pulse: { owner: ['coral_spawning'], audioMethod: 'playCoralPolypPulse' },
+  coral_bundle_pop: { owner: ['coral_spawning'], audioMethod: 'playCoralBundlePop' },
+  coral_bubble_rise: { owner: ['coral_spawning'], audioMethod: 'playCoralBubbleRise' },
+  coral_slick_lap: { owner: ['coral_spawning'], audioMethod: 'playCoralSlickLap' },
 };
 
 /** True when `who` may emit `sound` (it owns the cue, or the cue is shared). */
@@ -555,6 +561,16 @@ export const EPISODE_SOUNDSCAPE: EpisodeSoundscapeRegistry = {
     incidental: [
       { id: 'larvacean_tail_pump', weight: 3, chapters: [0, 1, 2] },
       { id: 'deep_tick', weight: 2 },
+    ],
+  },
+  coral_spawning: {
+    habitat: ['coral_reef', 'coral_reef', 'coral_reef', 'coral_reef'],
+    openingCue: 'coral_moonlight_chime',
+    incidental: [
+      { id: 'coral_polyp_pulse', weight: 3, chapters: [0, 1] },
+      { id: 'coral_bundle_pop', weight: 3, chapters: [1, 2] },
+      { id: 'coral_bubble_rise', weight: 3, chapters: [2, 3] },
+      { id: 'coral_slick_lap', weight: 2, chapters: [3] },
     ],
   },
 };

@@ -1615,6 +1615,7 @@ export const EPISODE_INSPECT_HEROES: Readonly<Partial<Record<RareEpisodeId, read
   octopus_long_watch: ['octopus_mother', 'octopus_optic_glands'],
   humboldt_squid_double_life: ['humboldt_squid', 'humboldt_beak'],
   larvacean_mucus_palace: ['larvacean_hero'],
+  coral_spawning: ['coral_polyp_colony', 'coral_cryptochrome'],
 };
 
 /**

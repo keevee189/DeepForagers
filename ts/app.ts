@@ -1670,7 +1670,8 @@ export class DeepForagersApp {
       effectiveMode === 'sailfish_invisible_sword' ||
       effectiveMode === 'octopus_long_watch' ||
       effectiveMode === 'humboldt_squid_double_life' ||
-      effectiveMode === 'larvacean_mucus_palace'
+      effectiveMode === 'larvacean_mucus_palace' ||
+      effectiveMode === 'coral_spawning'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -1990,7 +1991,8 @@ export class DeepForagersApp {
       episodeId === 'sailfish_invisible_sword' ||
       episodeId === 'octopus_long_watch' ||
       episodeId === 'humboldt_squid_double_life' ||
-      episodeId === 'larvacean_mucus_palace'
+      episodeId === 'larvacean_mucus_palace' ||
+      episodeId === 'coral_spawning'
     ) {
       return [];
     } else {
@@ -2597,6 +2599,36 @@ export class DeepForagersApp {
           'At dawn it sinks back into the low-oxygen dark—sheltered from tuna, but not from an air-breathing sperm whale. A last-second push of water warns the squid; ink cannot fool sonar, so it fires one huge jet and turns sharply. Missed!'
         );
       }
+    } else if (ep.kind === 'coral_spawning') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🌙',
+          'CORAL SPAWNING CH 1/4 • THE LUNAR CLOCK',
+          'Warming Spring Waters (~27°C) & 475 nm Blue Moonlight!',
+          'Across the 2,300-kilometre Great Barrier Reef, warming spring water paces coral maturation. Nights after the late-spring full moon, as currents ease, cryptochrome light-sensing proteins register the blue glow of moonlight.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🫧',
+          'CORAL SPAWNING CH 2/4 • THE SETTING',
+          'Glowing Egg–Sperm Bundles Stage at Every Polyp Mouth!',
+          'In most broadcast-spawning corals like Acropora, each polyp packs eggs and sperm into one ~1 mm lipid-rich bundle and holds it ready at its mouth for roughly 15 to 30 minutes before release.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '❄️',
+          'CORAL SPAWNING CH 3/4 • THE INVERTED SNOWSTORM',
+          'Billions of Buoyant Bundles Snow Upward at ~0.5 cm/s!',
+          'Polyps across the reef contract together and erupt—sending billions of rose-gold bundles drifting upward like an inverted snowstorm, overwhelming hungry reef fish with sheer numbers.'
+        );
+      } else {
+        this.hud.setStory(
+          '🪸',
+          'CORAL SPAWNING CH 4/4 • SURFACE SLICK & NEW REEF',
+          'Cross-Fertilization at the Surface & Planula Settlement!',
+          'Bundles break open at the calm surface into a shimmering pink slick for cross-fertilization. Days later, ciliated planula larvae follow chemical cues from coralline algae to settle and bud a new colony.'
+        );
+      }
     } else if (ep.kind === 'sailfish_invisible_sword') {
       if (chapter === 0) {
         this.hud.setStory(
@@ -3011,6 +3043,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'coral_spawning') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}`,
+          depthMeters: Math.max(0, Math.round(ep.depthM)),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -3102,7 +3140,9 @@ export class DeepForagersApp {
                                               ? 'humboldt_squid'
                                               : s.episode.kind === 'larvacean_mucus_palace'
                                                 ? 'larvacean_hero'
-                                                : 'black_smoker';
+                                                : s.episode.kind === 'coral_spawning'
+                                                  ? 'coral_polyp_colony'
+                                                  : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -3967,7 +4007,9 @@ export class DeepForagersApp {
                                             ? '0–~400 m'
                                             : ep.kind === 'larvacean_mucus_palace'
                                               ? '~100 m → canyon floor'
-                                              : `${ep.seafloorDepth.toLocaleString()} m`;
+                                              : ep.kind === 'coral_spawning'
+                                                ? '0–12 m Reef'
+                                                : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -4013,7 +4055,9 @@ export class DeepForagersApp {
                                               ? '1 lanternfish'
                                               : ep.kind === 'larvacean_mucus_palace'
                                                 ? 'Bacteria & tiny food specks'
-                                                : '380°C • 241 atm';
+                                                : ep.kind === 'coral_spawning'
+                                                  ? 'Buoyant Egg–Sperm Bundles'
+                                                  : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this.dom.completeOverlay.classList.remove('hidden');
       this._syncBrandToggleState();

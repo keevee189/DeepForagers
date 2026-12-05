@@ -17,6 +17,7 @@ import type {
   BrineRimCrab,
   BrinicleState,
   BubbleNetState,
+  CoralSpawningState,
   CuttlefishCh3Beat,
   CuttlefishHypnosisState,
   DiveMode,
@@ -815,10 +816,74 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Click the Giant Larvacean, its Mucus House, or the Sinker—or toggle X-Ray (X) to see its heart, its stomach filling with food specks, and the water flowing through the house!',
     },
   },
+  coral_spawning: {
+    id: 'coral_spawning',
+    title: 'Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm',
+    shortTitle: 'Coral Spawning',
+    emoji: '🪸',
+    depthLabel: '0–12 m Reef',
+    durationLabel: '~122 s',
+    accentColor: '#fb7185',
+    recommendedDiver: 'whale',
+    location: {
+      name: 'Orpheus Island, Great Barrier Reef',
+      region: 'Coral Sea, Australia',
+      lat: -18.6,
+      lon: 146.5,
+      targetZoom: 3.2,
+      whyHere:
+        'In the central Great Barrier Reef, late-spring full moons and warming water synchronize over a hundred coral species in an upward snowstorm of egg–sperm bundles.',
+    },
+    chapters: ['The Lunar Clock', 'The Setting', 'The Inverted Snowstorm', 'Surface Slick & New Reef'],
+    chapterBoundariesSec: [28, 56, 90],
+    scienceHook:
+      'Following late-spring full moons, over 100 coral species on the Great Barrier Reef synchronize—cued by seasonal warming and blue-light sensors—to release millions of buoyant egg–sperm bundles that snow upward to the surface.',
+    featureFact: {
+      emoji: '🪸',
+      name: 'Staghorn Coral (Acropora millepora)',
+      depthLabel: 'Orpheus Island, Great Barrier Reef • 0–12 m • ~27°C',
+      desc: 'Over a hundred coral species on the Great Barrier Reef spawn in synchronized bursts over a few nights following late-spring full moons, turning the dark reef into an upward snowstorm of glowing pink-and-gold bundles.',
+      interaction:
+        'Click the Coral Colony, Cryptochrome Sensor, Egg–Sperm Bundle, or Planula Larva—or toggle X-Ray (X) to see the aragonite cup, blue-light sensor ring, and buoyant lipid droplets!',
+    },
+  },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
 export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
+  // Ep 23 Great Barrier Reef Mass Coral Spawning: wording from DESIGN.md §4 (Use / Hedge rows only)
+  coral_polyp_colony: {
+    emoji: '🪸',
+    name: 'Acropora Staghorn Colony',
+    depthLabel: 'Central Great Barrier Reef • 2–12 m • ~27°C',
+    desc: 'Across the 2,300-kilometre Great Barrier Reef, over a hundred coral species spawn in synchronized bursts over a few nights after late-spring full moons. Each branching colony is built of thousands of tiny polyps sitting in calcium-carbonate aragonite cups.',
+    interaction:
+      'Pause with X-Ray (X) on and hover the colony to zoom in 2×: see the aragonite corallite cups, gastrovascular cavities, and setting bundles!',
+  },
+  coral_cryptochrome: {
+    emoji: '🌙',
+    name: 'Cryptochrome Blue-Light Sensor',
+    depthLabel: '475 nm Moonlight Cue • ~27°C Spring Water',
+    desc: 'Light-sensing proteins including cryptochromes—studied in staghorn corals like Acropora—help detect the blue glow of moonlight. Combined with rapidly warming spring water and sunset timing, they help polyps sync up across regional reefs.',
+    interaction:
+      'Toggle X-Ray (X) in Chapter 1 to see the cyan-blue cryptochrome sensor ring glowing inside the polyp’s oral disc!',
+  },
+  coral_egg_bundle: {
+    emoji: '🫧',
+    name: 'Lipid-Buoyant Egg–Sperm Bundle',
+    depthLabel: '~1 mm Bundle • ~0.5 cm/s Upward Ascent',
+    desc: 'In most broadcast-spawning corals like Acropora, each polyp packs eggs and sperm into one ~1 mm bundle and holds it ready at its mouth for roughly 15 to 30 minutes. Rich in buoyant lipids, released bundles float upward at roughly half a centimetre per second, overwhelming hungry fish.',
+    interaction:
+      'Watch Chapter 2 (“setting”) and Chapter 3 (the upward snowstorm), then click to inspect the lipid droplets inside!',
+  },
+  coral_planula: {
+    emoji: '✨',
+    name: 'Ciliated Planula Larva',
+    depthLabel: '0–1 m Surface Slick → Reef Settlement',
+    desc: 'At the calm surface, bundles break open so eggs and sperm from different colonies can mix and cross-fertilize within a few peak hours. Days later, swimming planula larvae follow chemical cues from coralline algae to settle onto reef rock and grow into a new polyp.',
+    interaction:
+      'Watch Chapter 4’s days-later time-lapse as the tiny glowing planula swims down to settle and bud a new aragonite basal plate!',
+  },
   // Ep 10 Giant Larvacean: wording from DESIGN.md §4 (Use / Hedge rows only)
   larvacean_hero: {
     emoji: '🫧',
@@ -2983,7 +3048,8 @@ export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
     ep.kind === 'sailfish_invisible_sword' ||
     ep.kind === 'octopus_long_watch' ||
     ep.kind === 'humboldt_squid_double_life' ||
-    ep.kind === 'larvacean_mucus_palace'
+    ep.kind === 'larvacean_mucus_palace' ||
+    ep.kind === 'coral_spawning'
   ) {
     return null;
   }
@@ -5392,6 +5458,7 @@ export const EPISODE_STORY_CLOCKS: Partial<Record<RareEpisodeId, EpisodeStoryClo
   electric_ray_battery: { elapsedKnots: [0, 32, 66, 100, 132], storyKnots: [0, 24, 48, 72, 96] },
   hammerhead_breath_hold: { elapsedKnots: [0, 30, 59, 87, 116], storyKnots: [0, 24, 48, 72, 96] },
   humboldt_squid_double_life: { elapsedKnots: [0, 32, 58, 94, 133], storyKnots: [0, 24, 48, 72, 96] },
+  coral_spawning: { elapsedKnots: [0, 28, 56, 90, 122], storyKnots: [0, 28, 56, 90, 122] },
 };
 
 /** Real duration (s) of a story-clocked episode: the last real knot. */
@@ -6187,6 +6254,20 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'larvacean_sinker_fall',
     'larvacean_midwater_diner',
     'larvacean_seafloor_diner',
+  ],
+  coral_spawning: [
+    'coral_moonlight_cue',
+    'coral_cryptochrome_ring',
+    'coral_spring_warmth',
+    'coral_bundle_setting',
+    'coral_lipid_droplets',
+    'coral_colony_sync',
+    'coral_polyp_erupt',
+    'coral_upward_snow',
+    'coral_predator_swamp',
+    'coral_surface_slick',
+    'coral_planula_swim',
+    'coral_algae_settle',
   ],
 };
 
@@ -9557,6 +9638,7 @@ export function getEpisodeCanvasExclusions(
   if (!ep) return [];
   if (ep.kind === 'octopus_long_watch') return [octopusBroodCardRect(w, h)];
   if (ep.kind === 'larvacean_mucus_palace') return [larvaceanCardRect(w, h)];
+  if (ep.kind === 'coral_spawning') return [coralSpawningCardRect(w, h)];
   if (ep.kind === 'humboldt_squid_double_life') {
     return [humboldtCardRect(w, h)];
   }
@@ -11528,6 +11610,39 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'coral_spawning') {
+    const w = Math.max(320, ep.sceneWidthPx);
+    const h = Math.max(320, ep.sceneHeightPx);
+    const ppm = Math.max(1, state.pxPerMeter);
+    const layout = computeCoralSpawningActorScreenCoords(ep, w, h);
+    const screenToWorld = (sx: number, sy: number) => ({
+      x: state.cameraX + sx,
+      depth: state.cameraDepth + (sy - h * 0.44) / ppm,
+      visible: true,
+    });
+    switch (featureKey) {
+      case 'coral_moonlight_cue':
+        return screenToWorld(layout.moonX, layout.moonY + 46);
+      case 'coral_cryptochrome_ring':
+      case 'coral_bundle_setting':
+      case 'coral_polyp_erupt':
+        return screenToWorld(layout.polypX, layout.polypY);
+      case 'coral_spring_warmth':
+      case 'coral_colony_sync':
+        return screenToWorld(layout.colonyX, layout.colonyY);
+      case 'coral_lipid_droplets':
+      case 'coral_upward_snow':
+        return screenToWorld(layout.bundleX, layout.bundleY);
+      case 'coral_predator_swamp':
+        return screenToWorld(layout.fishX, layout.fishY);
+      case 'coral_surface_slick':
+        return screenToWorld(layout.slickX, layout.slickY);
+      case 'coral_planula_swim':
+      case 'coral_algae_settle':
+        return screenToWorld(layout.planulaX, layout.planulaY);
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -11612,6 +11727,7 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'octopus_long_watch':
     case 'humboldt_squid_double_life':
     case 'larvacean_mucus_palace':
+    case 'coral_spawning':
       depthM = Math.max(0, Math.round(ep.depthM));
       break;
   }
@@ -11623,7 +11739,8 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     ep.kind === 'mantis_shrimp_strike' ||
     ep.kind === 'manta_ricochet' ||
     ep.kind === 'electric_ray_battery' ||
-    ep.kind === 'sailfish_invisible_sword'
+    ep.kind === 'sailfish_invisible_sword' ||
+    ep.kind === 'coral_spawning'
       ? Math.max(1, Math.round(ep.pressureAtm * 10) / 10)
       : ep.kind === 'hydrothermal' ||
           ep.kind === 'brine_pool' ||
@@ -12042,4 +12159,316 @@ export function stepLarvaceanEpisode(ep: LarvaceanState, dt: number): LarvaceanS
     getawayFired = true;
   }
   return { chapterChanged: ep.chapter !== prevChapter, getawayFired };
+}
+
+// ============================================================================
+// Episode 23: Great Barrier Reef Mass Coral Spawning — "The Inverted Lunar Snowstorm"
+// ============================================================================
+
+export const CORAL_SPAWNING_DURATION_SEC = 122;
+export const CORAL_ERUPT_SEC = 58.0;
+
+function csClamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function csLerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function csSmoothstep(a: number, b: number, x: number): number {
+  const t = csClamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+export interface CoralSpawningStateEval {
+  chapter: 0 | 1 | 2 | 3;
+  depthM: number;
+  moonGlow: number;
+  polypExtend: number;
+  bundleSet: number;
+  spawnSnow: number;
+  fishSweep: number;
+  surfaceSlick: number;
+  planulaSettle: number;
+  newPolypBud: number;
+  lunarCueBadgeAlpha: number;
+  bundlesSetBadgeAlpha: number;
+  upwardSnowBadgeAlpha: number;
+  newReefBadgeAlpha: number;
+  timeLapseAlpha: number;
+  phaseLabel: string;
+}
+
+/**
+ * Pure C^0 state evaluator for Episode 23 at story-clock time `storyT` (0..122 s).
+ * Chapters: Ch 0 [0..28), Ch 1 [28..56), Ch 2 [56..90), Ch 3 [90..122].
+ */
+export function evaluateCoralSpawningState(storyT: number): CoralSpawningStateEval {
+  const t = csClamp(storyT, 0, CORAL_SPAWNING_DURATION_SEC);
+  const chapter: 0 | 1 | 2 | 3 = t < 28 ? 0 : t < 56 ? 1 : t < 90 ? 2 : 3;
+
+  const moonGlow = csSmoothstep(0.5, 9.0, t);
+  const polypExtend = csLerp(0.18, 1.0, csSmoothstep(2.0, 14.0, t));
+  const bundleSet =
+    csSmoothstep(28.0, 44.0, t) * (1 - 0.85 * csSmoothstep(57.0, 68.0, t));
+  const spawnSnow =
+    csSmoothstep(56.5, 65.0, t) * (1 - 0.88 * csSmoothstep(92.0, 102.0, t));
+  const fishSweep =
+    csSmoothstep(68.0, 74.0, t) * (1 - csSmoothstep(84.0, 89.5, t));
+  const surfaceSlick =
+    csSmoothstep(88.0, 96.0, t) * (1 - 0.6 * csSmoothstep(106.0, 118.0, t));
+  const timeLapseAlpha = csSmoothstep(98.0, 102.0, t);
+  const planulaSettle = csSmoothstep(100.0, 113.0, t);
+  const newPolypBud = csSmoothstep(112.0, 120.0, t);
+
+  // Depth telemetry (0–12 m shallow reef): follows camera focus smoothly across chapters.
+  let depthM = 8;
+  if (t < 28) {
+    depthM = csLerp(8, 7.5, csSmoothstep(0, 28, t));
+  } else if (t < 56) {
+    depthM = csLerp(7.5, 7, csSmoothstep(28, 56, t));
+  } else if (t < 90) {
+    depthM = csLerp(7, 2, csSmoothstep(58, 88, t));
+  } else if (t < 103) {
+    depthM = csLerp(2, 1, csSmoothstep(90, 98, t));
+  } else {
+    depthM = csLerp(1, 6, csSmoothstep(103, 115, t));
+  }
+
+  // Tier 3 transient story-beat badges (< 3.5 s each)
+  const lunarCueBadgeAlpha = csSmoothstep(2.0, 2.5, t) * (1 - csSmoothstep(4.8, 5.4, t));
+  const bundlesSetBadgeAlpha = csSmoothstep(30.0, 30.5, t) * (1 - csSmoothstep(32.8, 33.4, t));
+  const upwardSnowBadgeAlpha = csSmoothstep(58.0, 58.5, t) * (1 - csSmoothstep(60.8, 61.4, t));
+  const newReefBadgeAlpha = csSmoothstep(113.0, 113.5, t) * (1 - csSmoothstep(115.8, 116.4, t));
+
+  const phaseLabel =
+    chapter === 0
+      ? 'Lunar Cue • 475 nm'
+      : chapter === 1
+        ? 'Setting • ~15–30 min'
+        : chapter === 2
+          ? 'Upward Snow • ~0.5 cm/s'
+          : planulaSettle > 0.35
+            ? 'Planula Settlement'
+            : 'Surface Pink Slick';
+
+  return {
+    chapter,
+    depthM,
+    moonGlow,
+    polypExtend,
+    bundleSet,
+    spawnSnow,
+    fishSweep,
+    surfaceSlick,
+    planulaSettle,
+    newPolypBud,
+    lunarCueBadgeAlpha,
+    bundlesSetBadgeAlpha,
+    upwardSnowBadgeAlpha,
+    newReefBadgeAlpha,
+    timeLapseAlpha,
+    phaseLabel,
+  };
+}
+
+export interface CoralSpawningRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Pure Tier 4 card rect for Episode 23 (`Lunar & Spawn`, 136 px on desktop), shared by
+ * rendering, `layoutXrayOrganPills` exclusions, and spotlight clearance.
+ */
+export function coralSpawningCardRect(w: number, _h: number): CoralSpawningRect {
+  const mob = w < 700;
+  const cw = mob ? 104 : 136;
+  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 128 : 146 };
+}
+
+export interface CoralSpawningActorScreenCoords {
+  mob: boolean;
+  waterlineY: number;
+  moonX: number;
+  moonY: number;
+  colonyX: number;
+  colonyY: number;
+  colonyRx: number;
+  colonyRy: number;
+  polypX: number;
+  polypY: number;
+  bundleX: number;
+  bundleY: number;
+  fishX: number;
+  fishY: number;
+  slickX: number;
+  slickY: number;
+  planulaX: number;
+  planulaY: number;
+  basalPlateX: number;
+  basalPlateY: number;
+}
+
+/**
+ * Pure screen-space layout for Episode 23 (shared by renderer, hit-testing, spotlights, and tests).
+ */
+export function computeCoralSpawningActorScreenCoords(
+  ep: Pick<CoralSpawningState, 'chapter' | 'spawnSnow' | 'fishSweep' | 'planulaSettle'>,
+  w: number,
+  h: number
+): CoralSpawningActorScreenCoords {
+  const W = Math.max(320, w);
+  const H = Math.max(320, h);
+  const mob = W < 640;
+  const card = coralSpawningCardRect(W, H);
+  const topInset = 104;
+  const bottomInset = W > 768 ? 190 : 380;
+  const bandBot = Math.max(topInset + 140, H - bottomInset);
+
+  const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.14);
+  const moonX = Math.round(W * (mob ? 0.56 : 0.78));
+  const moonY = Math.round(Math.max(54, waterlineY - 48));
+
+  const colonyX = Math.round(mob ? W * 0.42 : Math.min(W * 0.46, card.x - 180));
+  const colonyY = Math.round(bandBot - (mob ? 34 : 44));
+  const colonyRx = Math.round(Math.min(W * 0.34, mob ? 135 : 220));
+  const colonyRy = Math.round(mob ? 66 : 92);
+
+  // Hero close-up polyp perched on the upper-center staghorn tip
+  const polypX = colonyX + Math.round(colonyRx * 0.14);
+  const polypY = colonyY - Math.round(colonyRy * 0.86);
+
+  // Featured rising egg-sperm bundle (moves up cleanly in Ch 3)
+  const bundleX = polypX - Math.round(colonyRx * 0.16);
+  const bundleY = Math.round(
+    csLerp(polypY - 12, waterlineY + (polypY - waterlineY) * 0.36, ep.spawnSnow)
+  );
+
+  // Nocturnal reef fish (cardinalfish) darting in during Ch 3
+  const fishX = Math.round(
+    csLerp(card.x - 42, colonyX + colonyRx * 0.55, ep.fishSweep)
+  );
+  const fishY = Math.round(csLerp(polypY - 38, waterlineY + 62, 0.45));
+
+  // Surface pink slick (Ch 4)
+  const slickX = colonyX;
+  const slickY = waterlineY + 6;
+
+  // Settling ciliated planula larva (Ch 4)
+  const basalPlateX = Math.round(colonyX + colonyRx * 0.52);
+  const basalPlateY = Math.round(bandBot - 16);
+  const planulaX = Math.round(csLerp(colonyX + colonyRx * 0.28, basalPlateX, ep.planulaSettle));
+  const planulaY = Math.round(
+    csLerp(waterlineY + 26, basalPlateY - 14, ep.planulaSettle)
+  );
+
+  return {
+    mob,
+    waterlineY,
+    moonX,
+    moonY,
+    colonyX,
+    colonyY,
+    colonyRx,
+    colonyRy,
+    polypX,
+    polypY,
+    bundleX,
+    bundleY,
+    fishX,
+    fishY,
+    slickX,
+    slickY,
+    planulaX,
+    planulaY,
+    basalPlateX,
+    basalPlateY,
+  };
+}
+
+function applyCoralSpawningEval(ep: CoralSpawningState, k: CoralSpawningStateEval): void {
+  ep.chapter = k.chapter;
+  ep.depthM = k.depthM;
+  ep.pressureAtm = 1 + k.depthM / 10;
+  ep.moonGlow = k.moonGlow;
+  ep.polypExtend = k.polypExtend;
+  ep.bundleSet = k.bundleSet;
+  ep.spawnSnow = k.spawnSnow;
+  ep.fishSweep = k.fishSweep;
+  ep.surfaceSlick = k.surfaceSlick;
+  ep.planulaSettle = k.planulaSettle;
+  ep.newPolypBud = k.newPolypBud;
+  ep.lunarCueBadgeAlpha = k.lunarCueBadgeAlpha;
+  ep.bundlesSetBadgeAlpha = k.bundlesSetBadgeAlpha;
+  ep.upwardSnowBadgeAlpha = k.upwardSnowBadgeAlpha;
+  ep.newReefBadgeAlpha = k.newReefBadgeAlpha;
+  ep.timeLapseAlpha = k.timeLapseAlpha;
+  ep.phaseLabel = k.phaseLabel;
+}
+
+export function createCoralSpawningState(
+  anchorX: number,
+  sceneWidthPx = 1280,
+  sceneHeightPx = 800
+): CoralSpawningState {
+  const ep: CoralSpawningState = {
+    kind: 'coral_spawning',
+    elapsed: 0,
+    duration: storyClockDuration('coral_spawning', CORAL_SPAWNING_DURATION_SEC),
+    chapter: 0,
+    completed: false,
+    anchorX,
+    lastChapterAnnounced: -1,
+    sceneWidthPx: Math.max(320, sceneWidthPx),
+    sceneHeightPx: Math.max(320, sceneHeightPx),
+    depthM: 8,
+    pressureAtm: 1.8,
+    localTempC: 27,
+    moonGlow: 0,
+    polypExtend: 0.18,
+    bundleSet: 0,
+    spawnSnow: 0,
+    fishSweep: 0,
+    surfaceSlick: 0,
+    planulaSettle: 0,
+    newPolypBud: 0,
+    lunarCueBadgeAlpha: 0,
+    bundlesSetBadgeAlpha: 0,
+    upwardSnowBadgeAlpha: 0,
+    newReefBadgeAlpha: 0,
+    timeLapseAlpha: 0,
+    polypPhase: 0,
+    eruptTriggered: false,
+    phaseLabel: '',
+  };
+  applyCoralSpawningEval(ep, evaluateCoralSpawningState(0));
+  return ep;
+}
+
+export interface CoralSpawningStepResult {
+  chapterChanged: boolean;
+  eruptFired: boolean;
+}
+
+export function stepCoralSpawningEpisode(
+  ep: CoralSpawningState,
+  dt: number
+): CoralSpawningStepResult {
+  const prevChapter = ep.chapter;
+  const step = Math.max(0, dt);
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + step);
+  const storyT = getEpisodeStoryTime(ep);
+  applyCoralSpawningEval(ep, evaluateCoralSpawningState(storyT));
+  ep.polypPhase += step * 1.4;
+  ep.completed = ep.elapsed >= ep.duration;
+  let eruptFired = false;
+  if (!ep.eruptTriggered && storyT >= CORAL_ERUPT_SEC) {
+    ep.eruptTriggered = true;
+    eruptFired = true;
+  }
+  return { chapterChanged: ep.chapter !== prevChapter, eruptFired };
 }

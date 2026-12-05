@@ -160,6 +160,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'octopus_long_watch',
   'humboldt_squid_double_life',
   'larvacean_mucus_palace',
+  'coral_spawning',
 ]);
 
 /**
@@ -258,7 +259,9 @@ export function buildSystemInstruction(
                                             ? 'Humboldt Squid — The Red Devil’s Double Life'
                                             : snapshot.episodeKind === 'larvacean_mucus_palace'
                                               ? 'Giant Larvacean — The 1-Meter Mucus Palace'
-                                              : 'Black Smokers & Yeti Crabs';
+                                              : snapshot.episodeKind === 'coral_spawning'
+                                                ? 'Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm'
+                                                : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -875,7 +878,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'coral_polyp_colony') {
+    return [
+      'How do millions of coral polyps spawn on the same nights across the reef?',
+      'What is an aragonite corallite cup?',
+      'Why does mass spawning overwhelm hungry reef fish?',
+    ];
+  }
+
+  if (snapshot.entityId === 'coral_cryptochrome') {
+    return [
+      'How do cryptochrome proteins help corals detect blue moonlight?',
+      'Why does rapid spring warming help pace coral spawning?',
+      'Do corals only use moonlight, or sunset timing too?',
+    ];
+  }
+
+  if (snapshot.entityId === 'coral_egg_bundle') {
+    return [
+      'Why do coral egg–sperm bundles float upward instead of sinking?',
+      'What happens when bundles break open at the sea surface?',
+      'Why do polyps hold bundles at their mouths before release?',
+    ];
+  }
+
+  if (snapshot.entityId === 'coral_planula') {
+    return [
+      'How do swimming planula larvae find a good reef spot to settle?',
+      'Why do planulae follow chemical cues from coralline algae?',
+      'How does one settled polyp grow into a branching coral colony?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'coral_spawning') {
+      return [
+        'Why does coral spawning look like an inverted snowstorm?',
+        'How does the full moon help corals spawn together?',
+        'What happens to the pink slick after spawning night?',
+      ];
+    }
     if (snapshot.episodeKind === 'octopus_long_watch') {
       return [
         'Why does she stop eating?',

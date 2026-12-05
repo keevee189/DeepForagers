@@ -49,6 +49,7 @@ const STRICT_HEADROOM_SEC: Partial<Record<RareEpisodeId, number>> = {
   octopus_long_watch: 3.0,
   larvacean_mucus_palace: 3.0,
   humboldt_squid_double_life: 3.0,
+  coral_spawning: 3.0,
 };
 
 describe('Episode narration fits its chapter', () => {

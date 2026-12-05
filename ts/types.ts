@@ -106,6 +106,10 @@ export type NarrationCueId =
   | 'larvacean_mucus_palace_ch1'
   | 'larvacean_mucus_palace_ch2'
   | 'larvacean_mucus_palace_ch3'
+  | 'coral_spawning_ch0'
+  | 'coral_spawning_ch1'
+  | 'coral_spawning_ch2'
+  | 'coral_spawning_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -233,7 +237,11 @@ export type EpisodeFeatureId =
   | 'humboldt_sperm_whale'
   | 'larvacean_hero'
   | 'larvacean_house'
-  | 'larvacean_sinker';
+  | 'larvacean_sinker'
+  | 'coral_polyp_colony'
+  | 'coral_cryptochrome'
+  | 'coral_egg_bundle'
+  | 'coral_planula';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -271,7 +279,8 @@ export type RareEpisodeId =
   | 'sailfish_invisible_sword'
   | 'octopus_long_watch'
   | 'humboldt_squid_double_life'
-  | 'larvacean_mucus_palace';
+  | 'larvacean_mucus_palace'
+  | 'coral_spawning';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1943,6 +1952,50 @@ export interface HumboldtSquidState {
   phaseLabel: string;
 }
 
+export interface CoralSpawningState {
+  kind: 'coral_spawning';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Depth (m; 0..10 m) and hydrostatic pressure (atm). */
+  depthM: number;
+  pressureAtm: number;
+  /** Local Central GBR November water temp (°C; ~27°C). */
+  localTempC: number;
+  /** 0..1 moonlight cue intensity & cryptochrome glow. */
+  moonGlow: number;
+  /** 0..1 polyp tentacle extension. */
+  polypExtend: number;
+  /** 0..1 bundle "setting" bulge at polyp mouths (Ch 2). */
+  bundleSet: number;
+  /** 0..1 synchronized upward snowstorm eruption (Ch 3). */
+  spawnSnow: number;
+  /** 0..1 cardinalfish darting / overwhelmed predator cue (Ch 3). */
+  fishSweep: number;
+  /** 0..1 calm surface pink slick & cross-fertilization (Ch 4). */
+  surfaceSlick: number;
+  /** 0..1 days-later planula descent & settlement onto coralline rock (Ch 4). */
+  planulaSettle: number;
+  /** 0..1 primary polyp basal-plate bud growth (Ch 4). */
+  newPolypBud: number;
+  /** Tier 3 transient story-beat badge alphas (< 3.5 s each) + Ch 4 time-lapse pill. */
+  lunarCueBadgeAlpha: number;
+  bundlesSetBadgeAlpha: number;
+  upwardSnowBadgeAlpha: number;
+  newReefBadgeAlpha: number;
+  timeLapseAlpha: number;
+  /** Continuous phase for subtle polyp/cilia/water motion (rad). */
+  polypPhase: number;
+  /** One-shot audio trigger flag for Ch 3 reef eruption. */
+  eruptTriggered: boolean;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -1965,7 +2018,8 @@ export type EpisodeState =
   | SailfishInvisibleSwordState
   | OctopusLongWatchState
   | HumboldtSquidState
-  | LarvaceanState;
+  | LarvaceanState
+  | CoralSpawningState;
 
 export interface SonarWave {
   x: number;
@@ -2291,7 +2345,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'larvacean_new_house'
   | 'larvacean_sinker_fall'
   | 'larvacean_midwater_diner'
-  | 'larvacean_seafloor_diner';
+  | 'larvacean_seafloor_diner'
+  // 23. Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm (12)
+  | 'coral_moonlight_cue'
+  | 'coral_cryptochrome_ring'
+  | 'coral_spring_warmth'
+  | 'coral_bundle_setting'
+  | 'coral_lipid_droplets'
+  | 'coral_colony_sync'
+  | 'coral_polyp_erupt'
+  | 'coral_upward_snow'
+  | 'coral_predator_swamp'
+  | 'coral_surface_slick'
+  | 'coral_planula_swim'
+  | 'coral_algae_settle';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

@@ -35,7 +35,7 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 - **Phenomenon & Physics**: A lead dolphin beats its fluke along shallow carbonate mud to raise a circular turbidity curtain; trapped mullet leap *above* the waterline over the silt wall straight into the waiting pod's mouths.
 - **Visual Hook**: Bright sunlit turquoise shallows, billowing golden-white silt curtain, and synchronized silver mullet arcs above the surface.
 
-#### 2. Great Barrier Reef Mass Coral Spawning — "The Inverted Lunar Snowstorm" *(Great Barrier Reef, Australia • `18.6°S, 146.5°E` • Coral Sea • Episode)* · `[Approved]`
+#### 2. Great Barrier Reef Mass Coral Spawning — "The Inverted Lunar Snowstorm" *(Great Barrier Reef, Australia • `18.6°S, 146.5°E` • Coral Sea • Episode)* · `[Implemented]`
 - **Design Package**: [DESIGN.md](file:///home/antigravity/keevee189/DeepForagers/plans/FUTURE_EPISODES/episode-23-coral-spawning/DESIGN.md)
 - **WOW & Animation Rationale**: Instant "wait, it's snowing *upward*?!" visual poetry that lights up the Coral Sea on the Expedition Atlas—moonlit indigo reef silhouettes erupting into thousands of glowing rose-and-gold rising egg-sperm bundles with a crisp lunar/buoyancy X-Ray reveal.
 - **Phenomenon & Physics**: Synchronized across `2,300 km` by **blue-light lunar cryptochrome photoreceptors**, warm seasonal water (`>26°C`), and slack neap tides; millions of coral polyps release buoyant, lipid-packed egg-sperm bundles that rise upward together like an underwater blizzard in reverse.

@@ -89,6 +89,8 @@ import {
   sailfishTopViewLayout,
   sailfishTopViewRect,
   computeLarvaceanActorScreenCoords,
+  computeCoralSpawningActorScreenCoords,
+  coralSpawningCardRect,
   larvaceanFlowPhase,
   larvaceanOnFloor,
   larvaceanSnowDrift,
@@ -4058,7 +4060,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 264 Rare Episode feature anchors', () => {
+  it('resolves finite visible world coordinates for all 276 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -4078,7 +4080,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 264);
+    assert.equal(totalKeys, 276);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -5299,7 +5301,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 7);
-    assert.equal(episodeEntries.length, 22);
+    assert.equal(episodeEntries.length, 23);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5547,7 +5549,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 29);
+    assert.equal(allPins.length, 30);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5557,8 +5559,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      11,
-      'World view should have 11 standalone markers (narwhal, leatherback, beaked_whale, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
+      12,
+      'World view should have 12 standalone markers (narwhal, leatherback, beaked_whale, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead, Orpheus Island Coral Spawning)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the Pacific Coast of North America + the Gulf & Florida');
 
@@ -5823,7 +5825,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
   it('keeps the desktop (>= 700 px) Atlas layouts exactly as before the narrow-map fix', () => {
     // Snapshot taken from the 20261204 build (77ec0cc) before `atlas-narrow-zoom-label-clearance`, 0.1 px rounding
     const expected: Readonly<Record<string, string>> = {
-      world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 diver:beaked_whale@483.3,172.6 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@912.6,296.2 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
+      world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 diver:beaked_whale@483.3,172.6 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@918.5,402.7 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 episode:coral_spawning@918.5,275.8 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
       peninsula_scotia: 'diver:whale@497.9,199.2 diver:seal@688,149 episode:hydrothermal@754.4,234.9 episode:whalefall@638.6,219.8 episode:dvm@478,333 episode:bubble_net@549.5,270.9 episode:orca_wave_wash@423.3,259.7',
       ross_sea: 'diver:weddell@644.4,268.4 diver:penguin@584,198.2 episode:brinicle@525.2,267.6',
       // Re-snapshotted for Ep 10 (5th pin; cluster zoom 4.0 → 4.8); every other layout is unchanged
@@ -5831,7 +5833,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       gulf_florida: 'episode:brine_pool@522.1,224 episode:swordfish_bullet_time@641.3,257.6 episode:sailfish_invisible_sword@551.8,313.8',
       americas_hawaii: 'diver:narwhal@807,59.1 diver:leatherback@798.3,178.7 diver:beaked_whale@719.6,236.9 episode:iguana_cold_dive@595.9,420 episode:hammerhead_breath_hold@286.4,332.7 california_current@457.5,216 gulf_florida@648,298.9',
       euro_africa: 'episode:gannet_plunge_dive@611.4,420 episode:electric_ray_battery@535.2,48',
-      indo_pacific: 'episode:thresher_whip@636.3,80 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@766.2,305.8 episode:manta_ricochet@340.7,118',
+      indo_pacific: 'episode:thresher_whip@636.3,80 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@803.8,339.3 episode:manta_ricochet@340.7,118 episode:coral_spawning@720.8,274.7',
     };
     const allPins = buildAllAtlasPins();
     const W = 1162;
@@ -7448,6 +7450,71 @@ describe('Episode 22: Humboldt Squid — The Red Devil’s Double Life', () => {
       assert.equal(pills.length, 4, `4 pills placed at ${vw}x${vh}`);
       for (const p of pills) {
         assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, cardRect, HUD_PILL_PAD - 0.01), false, `pill "${p.text}" clears Squid Card at ${vw}x${vh}`);
+      }
+    }
+  });
+});
+
+describe('Episode 23: Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm', () => {
+  it('registers catalog, Orpheus Island Atlas pin, 12 spotlights, and 4 clickable fact cards', () => {
+    const meta = EPISODE_CATALOG.coral_spawning;
+    assert.equal(meta.id, 'coral_spawning');
+    assert.equal(meta.recommendedDiver, 'whale');
+    assert.deepEqual(meta.chapterBoundariesSec, [28, 56, 90]);
+    assert.equal(meta.location.lat, -18.6);
+    assert.equal(meta.location.lon, 146.5);
+    assert.equal(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.coral_spawning.length, 12);
+    assert.ok(getEpisodeFeatureFact('coral_spawning', 'coral_polyp_colony').desc.includes('2,300-kilometre'));
+    assert.ok(getEpisodeFeatureFact('coral_spawning', 'coral_cryptochrome').desc.includes('cryptochromes'));
+    assert.ok(getEpisodeFeatureFact('coral_spawning', 'coral_egg_bundle').desc.includes('buoyant lipids'));
+    assert.ok(getEpisodeFeatureFact('coral_spawning', 'coral_planula').desc.includes('coralline algae'));
+  });
+
+  it('maintains C0 continuity across chapter seams [28, 56, 90] and reaches completion', () => {
+    const s = createEpisodeTripState('coral_spawning', 'whale', { viewportWidth: 1280 });
+    const rt = createSimRuntime(1);
+    const prev = s.episode!;
+    assert.equal(prev.kind, 'coral_spawning');
+    let prevDepth = prev.depthM;
+    let prevSnow = prev.spawnSnow;
+
+    for (let i = 0; i < 520; i++) {
+      stepSimulation(s, 0.25, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, rt);
+      const cur = s.episode!;
+      if (cur.kind !== 'coral_spawning') break;
+      assert.ok(Math.abs(cur.depthM - prevDepth) < 1.5, `smooth depth at ${cur.elapsed.toFixed(1)}s`);
+      assert.ok(Math.abs(cur.spawnSnow - prevSnow) < 0.2, `smooth spawnSnow at ${cur.elapsed.toFixed(1)}s`);
+      prevDepth = cur.depthM;
+      prevSnow = cur.spawnSnow;
+      if (cur.completed) break;
+    }
+    assert.equal(s.episode?.completed, true);
+  });
+
+  it('keeps all X-Ray organ pills clear of HUD and Lunar & Spawn Card at 1280x800, 768x1024, and 390x844', () => {
+    const s = createEpisodeTripState('coral_spawning', 'whale', { viewportWidth: 1280 });
+    const ep = s.episode!;
+    assert.equal(ep.kind, 'coral_spawning');
+    if (ep.kind !== 'coral_spawning') return;
+
+    for (const [vw, vh] of [[1280, 800], [768, 1024], [390, 844]] as const) {
+      const layout = computeCoralSpawningActorScreenCoords(ep, vw, vh);
+      const cardRect = coralSpawningCardRect(vw, vh);
+      assert.deepEqual(getEpisodeCanvasExclusions(ep, vw, vh), [cardRect]);
+      const pills = layoutXrayOrganPills(
+        [
+          { organ: { x: layout.polypX, y: layout.polypY - 2 }, slot: { x: layout.polypX - 95, y: layout.polypY - 58 }, bw: 138, text: 'Cryptochrome Sensor', color: '#38bdf8' },
+          { organ: { x: layout.bundleX - 2, y: layout.bundleY - 2 }, slot: { x: layout.bundleX - 110, y: layout.bundleY - 26 }, bw: 128, text: 'Lipid Buoyancy ↑', color: '#ffd166' },
+          { organ: { x: layout.bundleX + 2, y: layout.bundleY + 2 }, slot: { x: layout.bundleX + 82, y: layout.bundleY - 24 }, bw: 132, text: 'Egg–Sperm Bundle', color: '#fb7185' },
+          { organ: { x: layout.polypX, y: layout.polypY + 12 }, slot: { x: layout.polypX + 90, y: layout.polypY + 26 }, bw: 112, text: 'Aragonite Cup', color: '#e2f4ff' },
+        ],
+        vw,
+        vh,
+        { exclusions: [cardRect] }
+      );
+      assert.equal(pills.length, 4, `4 pills placed at ${vw}x${vh}`);
+      for (const p of pills) {
+        assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, cardRect, HUD_PILL_PAD - 0.01), false, `pill "${p.text}" clears card at ${vw}x${vh}`);
       }
     }
   });

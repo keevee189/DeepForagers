@@ -77,6 +77,7 @@ const VALID_EPISODES: Readonly<Record<RareEpisodeId, true>> = {
   octopus_long_watch: true,
   humboldt_squid_double_life: true,
   larvacean_mucus_palace: true,
+  coral_spawning: true,
 };
 
 const VALID_ATLAS_CLUSTERS: Readonly<Record<AtlasClusterId, true>> = {

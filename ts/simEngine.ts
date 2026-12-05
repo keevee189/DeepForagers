@@ -65,6 +65,7 @@ import {
   createOctopusLongWatchState,
   createLarvaceanState,
   createHumboldtSquidState,
+  createCoralSpawningState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -90,6 +91,7 @@ import {
   stepOctopusLongWatchEpisode,
   stepLarvaceanEpisode,
   stepHumboldtSquidEpisode,
+  stepCoralSpawningEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -301,7 +303,11 @@ export type SimSoundId =
   | 'humboldt_whale_jaw_miss'
   | 'larvacean_tail_pump'
   | 'larvacean_house_slump'
-;
+  | 'coral_moonlight_chime'
+  | 'coral_polyp_pulse'
+  | 'coral_bundle_pop'
+  | 'coral_bubble_rise'
+  | 'coral_slick_lap';
 
 export type SimEvent =
   | {
@@ -1229,6 +1235,23 @@ export function createEpisodeTripState(
         bpm: 44,
       });
       break;
+    case 'coral_spawning':
+      seafloorDepth = 12;
+      targetDepth = 8;
+      episode = createCoralSpawningState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [1, 12];
+      cameraDepth = 6;
+      sonarLabel = 'Orpheus Island • ~27°C';
+      hero = makeHero({
+        x: -360,
+        depth: 8,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.0,
+        lungVolume: 0.95,
+        oxygen: 100,
+        bpm: 44,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1868,6 +1891,18 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 73.5, featureKey: 'humboldt_water_push', badgeText: 'Near-Field Water Push', accent: '#38e8ff', radiusPx: 84 },
   { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 81.5, featureKey: 'humboldt_ink_cloud', badgeText: 'Ink Can’t Fool Sonar', accent: '#94a3b8', radiusPx: 86 },
   { episode: 'humboldt_squid_double_life', chapter: 3, minElapsedSec: 89.5, featureKey: 'humboldt_whale_jaw', badgeText: 'Giant-Nerve Jet • Missed!', xrayOffBadgeText: 'Giant Nerve • Press X', accent: '#facc15', radiusPx: 90 },
+  { episode: 'coral_spawning', chapter: 0, minElapsedSec: 1.5, featureKey: 'coral_moonlight_cue', badgeText: '475 nm Moonlight Cue', accent: '#38bdf8', radiusPx: 88 },
+  { episode: 'coral_spawning', chapter: 0, minElapsedSec: 9.5, featureKey: 'coral_cryptochrome_ring', badgeText: 'Cryptochrome Blue Sensor', xrayOffBadgeText: 'Moonlight Sensor • Press X', accent: '#38bdf8', radiusPx: 80 },
+  { episode: 'coral_spawning', chapter: 0, minElapsedSec: 17.5, featureKey: 'coral_spring_warmth', badgeText: '~27°C Spring Warming', accent: '#f59e0b', radiusPx: 96 },
+  { episode: 'coral_spawning', chapter: 1, minElapsedSec: 29.5, featureKey: 'coral_bundle_setting', badgeText: 'Bundles Setting at Mouth', accent: '#fb7185', radiusPx: 78 },
+  { episode: 'coral_spawning', chapter: 1, minElapsedSec: 37.5, featureKey: 'coral_lipid_droplets', badgeText: 'Buoyant Wax-Ester Lipids', xrayOffBadgeText: 'Lipid Buoyancy • Press X', accent: '#ffd166', radiusPx: 76 },
+  { episode: 'coral_spawning', chapter: 1, minElapsedSec: 45.5, featureKey: 'coral_colony_sync', badgeText: 'Colonies Sync in the Dark', accent: '#fda4af', radiusPx: 98 },
+  { episode: 'coral_spawning', chapter: 2, minElapsedSec: 57.5, featureKey: 'coral_polyp_erupt', badgeText: 'Synchronized Reef Eruption', accent: '#fb7185', radiusPx: 88 },
+  { episode: 'coral_spawning', chapter: 2, minElapsedSec: 67.5, featureKey: 'coral_upward_snow', badgeText: '~0.5 cm/s Upward Snow', accent: '#ffd166', radiusPx: 84 },
+  { episode: 'coral_spawning', chapter: 2, minElapsedSec: 77.5, featureKey: 'coral_predator_swamp', badgeText: 'Safety in Numbers', accent: '#94a3b8', radiusPx: 86 },
+  { episode: 'coral_spawning', chapter: 3, minElapsedSec: 91.5, featureKey: 'coral_surface_slick', badgeText: 'Pink Surface Slick', accent: '#fda4af', radiusPx: 96 },
+  { episode: 'coral_spawning', chapter: 3, minElapsedSec: 100.5, featureKey: 'coral_planula_swim', badgeText: 'Ciliated Planula Larva', accent: '#4ade80', radiusPx: 78 },
+  { episode: 'coral_spawning', chapter: 3, minElapsedSec: 110.5, featureKey: 'coral_algae_settle', badgeText: 'Coralline Algae Settlement', xrayOffBadgeText: 'Basal Plate • Press X', accent: '#e2f4ff', radiusPx: 84 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2850,6 +2885,32 @@ function updateEpisode(
     if (res.gillSealFired) events.push({ kind: 'sound', sound: 'hammerhead_gill_seal' });
     if (res.electroLockFired) events.push({ kind: 'sound', sound: 'hammerhead_electro_lock' });
     if (res.ascentChillFired) events.push({ kind: 'sound', sound: 'hammerhead_ascent_chill' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (!wasCompleted && ep.completed) {
+      clearActiveSpotlight(s, runtime, events, false);
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'coral_spawning') {
+    const wasCompleted = ep.completed;
+    const res = stepCoralSpawningEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = 0;
+    w.swimFreq = 1.0;
+
+    if (res.eruptFired) events.push({ kind: 'sound', sound: 'coral_bundle_pop' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5760,6 +5821,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return ep.kind === 'larvacean_mucus_palace' ? ep.depthM : 100;
     case 'humboldt_squid_double_life':
       return ep.kind === 'humboldt_squid_double_life' ? ep.depthM : 300;
+    case 'coral_spawning':
+      return ep.kind === 'coral_spawning' ? ep.depthM : 8;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

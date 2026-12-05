@@ -2184,4 +2184,29 @@ export class OceanAudio {
     this._playFilteredNoise({ duration: 0.65, filterType: 'bandpass', startFreq: 680, endFreq: 210, q: 1.6, peakGain: 0.052, attackSec: 0.08, releaseSec: 0.5 });
     this._playSweepTone({ type: 'sine', startFreq: 145, endFreq: 62, peakGain: 0.03, attackSec: 0.06, durationSec: 0.55 });
   }
+
+  /** Ep 23: gentle underwater moonlight shimmer opening cue. */
+  public playCoralMoonlightChime(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 520, endFreq: 680, peakGain: 0.038, attackSec: 0.06, durationSec: 0.45 });
+  }
+
+  /** Ep 23: soft water-swell pulse as coral polyps extend tentacles (no animal call). */
+  public playCoralPolypPulse(): void {
+    this._playFilteredNoise({ duration: 0.42, filterType: 'lowpass', startFreq: 320, endFreq: 140, peakGain: 0.036, attackSec: 0.08, releaseSec: 0.3 });
+  }
+
+  /** Ep 23: delicate buoyant droplet release pop as bundles erupt. */
+  public playCoralBundlePop(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 420, endFreq: 760, peakGain: 0.04, attackSec: 0.01, durationSec: 0.14 });
+  }
+
+  /** Ep 23: soft rising bubble-snow shimmer. */
+  public playCoralBubbleRise(): void {
+    this._playFilteredNoise({ duration: 0.36, filterType: 'bandpass', startFreq: 1200, endFreq: 1850, q: 2.4, peakGain: 0.038, attackSec: 0.04, releaseSec: 0.28 });
+  }
+
+  /** Ep 23: calm surface slick water lap in Ch 4. */
+  public playCoralSlickLap(): void {
+    this._playFilteredNoise({ duration: 0.55, filterType: 'lowpass', startFreq: 460, endFreq: 180, peakGain: 0.04, attackSec: 0.1, releaseSec: 0.4 });
+  }
 }

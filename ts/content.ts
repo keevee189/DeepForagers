@@ -1863,6 +1863,31 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'The empty house collapses. It can sink about eight hundred metres a day. Many animals, in midwater and on the seafloor, feed on it. In this bay, falling houses may carry up to a third of the food reaching the deep floor.',
     clipPath: 'audio/narration/larvacean_mucus_palace_ch3.wav',
   },
+  // Ep 23 Great Barrier Reef Mass Coral Spawning: DESIGN.md §10 lines
+  coral_spawning_ch0: {
+    id: 'coral_spawning_ch0',
+    priority: 'major',
+    text: 'Across the 2,300-kilometre Great Barrier Reef, warming spring waters around 27°C pace coral growth. Nights after the full moon, as currents ease, cryptochrome proteins sense blue moonlight.',
+    clipPath: 'audio/narration/coral_spawning_ch0.wav',
+  },
+  coral_spawning_ch1: {
+    id: 'coral_spawning_ch1',
+    priority: 'major',
+    text: 'In most broadcast-spawning corals like Acropora, each polyp packs eggs and sperm into one tiny bundle. For roughly fifteen to thirty minutes, glowing pearls bulge ready at every polyp mouth.',
+    clipPath: 'audio/narration/coral_spawning_ch1.wav',
+  },
+  coral_spawning_ch2: {
+    id: 'coral_spawning_ch2',
+    priority: 'major',
+    text: 'Suddenly, polyps across the reef contract together and erupt—sending billions of bundles drifting upward like an inverted snowstorm. Packed with buoyant lipids, they float at half a centimetre per second, overwhelming hungry fish.',
+    clipPath: 'audio/narration/coral_spawning_ch2.wav',
+  },
+  coral_spawning_ch3: {
+    id: 'coral_spawning_ch3',
+    priority: 'major',
+    text: 'At the calm surface, bundles break open into a pink slick so different colonies can cross-fertilize. Days later, swimming planula larvae follow coralline algae cues to settle and start a new reef.',
+    clipPath: 'audio/narration/coral_spawning_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

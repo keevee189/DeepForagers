@@ -41,6 +41,7 @@ import {
   computeOctopusActorScreenCoords,
   computeLarvaceanActorScreenCoords,
   computeHumboldtActorScreenCoords,
+  computeCoralSpawningActorScreenCoords,
   getEpisodeCanvasExclusions,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
@@ -85,6 +86,7 @@ import {
   drawOctopusLongWatchEpisode,
   drawLarvaceanEpisode,
   drawHumboldtSquidEpisode,
+  drawCoralSpawningEpisode,
   drawMantaRicochetEpisode,
   drawMantisShrimpStrikeEpisode,
   drawSwordfishBulletTimeEpisode,
@@ -934,6 +936,26 @@ function hitTestSceneUnzoomed(
     if (Math.hypot((cx - layout.heroX) / (L * 0.56), (cy - layout.heroY) / (L * 0.24)) <= 1) {
       return { kind: 'episode_feature', featureId: 'humboldt_squid' };
     }
+  } else if (state.episode?.kind === 'coral_spawning') {
+    const ep = state.episode;
+    const layout = computeCoralSpawningActorScreenCoords(ep, viewportWidth, viewportHeight);
+    if (Math.hypot(cx - layout.polypX, cy - layout.polypY) <= 28) {
+      return { kind: 'episode_feature', featureId: 'coral_cryptochrome' };
+    }
+    if ((ep.bundleSet > 0.1 || ep.spawnSnow > 0.1) && Math.hypot(cx - layout.bundleX, cy - layout.bundleY) <= 26) {
+      return { kind: 'episode_feature', featureId: 'coral_egg_bundle' };
+    }
+    if (ep.planulaSettle > 0.05 && Math.hypot(cx - layout.planulaX, cy - layout.planulaY) <= 26) {
+      return { kind: 'episode_feature', featureId: 'coral_planula' };
+    }
+    if (
+      Math.hypot(
+        (cx - layout.colonyX) / Math.max(40, layout.colonyRx * 0.85),
+        (cy - (layout.colonyY - layout.colonyRy * 0.35)) / Math.max(36, layout.colonyRy * 0.72)
+      ) <= 1
+    ) {
+      return { kind: 'episode_feature', featureId: 'coral_polyp_colony' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -1587,6 +1609,27 @@ export class OceanRenderer {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
       drawHumboldtSquidEpisode(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        width,
+        height,
+        time,
+        this.xrayAlpha,
+        hoveredFeature
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 22);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated Great Barrier Reef moonlit stage for Episode 23 (Coral Spawning)
+    if (state.episode?.kind === 'coral_spawning') {
+      const hoveredFeature =
+        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+      drawCoralSpawningEpisode(
         ctx,
         this.episodeRenderCtx,
         state.episode,
