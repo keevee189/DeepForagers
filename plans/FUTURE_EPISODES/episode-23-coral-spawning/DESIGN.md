@@ -9,7 +9,7 @@
 | 1a — Concept & Science | Approved | User / 2026-12-05 | "concept approved." | `storyboard.svg` saved |
 | 1b — Storyboard Preview | Approved | User / 2026-12-05 | "Storyboard approved." | |
 | 1c — Production Spec (Phase 1 complete) | Approved | User / 2026-12-05 | "Spec approved." | Phase 1 locked |
-| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
+| Stage 2 — Implemented (Phase 2) | Implemented | User / 2026-12-05 | "Yes lets do the implementation" | Commit `21048f6` on `20261205-episode-23-coral-spawning` |
 | Archival | Pending | | | |
 
 - **Slug:** `episode-23-coral-spawning` · **Branch:** `20261205-episode-23-coral-spawning`
@@ -231,5 +231,5 @@ How the design meets it: `coral_reef` habitat preset across all 4 chapters (`L4`
 
 | Review | Commit reviewed | Verdict | Deferred items |
 | :--- | :--- | :--- | :--- |
-| `/check-code` | _Pending checkpoint commit_ | _Pending_ | |
-| `/check-ui` | _Pending checkpoint commit_ | _Pending_ | |
+| `/check-code 20261205` | `14589cf` → `21048f6` (2026-12-05) | PASS | None |
+| `/check-ui` | `14589cf` → `21048f6` (2026-12-05) | PASS | Pre-existing global app chrome (`Bull Sperm Whale` brand subtitle, `Polar Field Guide`, mobile `Ask Gemini` FAB position); `rAF` 60 Hz frame sampling unmeasured in sandboxed webview |
