@@ -46,7 +46,8 @@ import {
   NARROW_ATLAS_WIDTH_PX,
   computeAtlasClusterLayout,
   computeAtlasPreviewCardPosition,
-  regionalZoomForWidth,
+  atlasMinClearancePx,
+  atlasRegionZoom,
   renderExpeditionAtlas,
   type AtlasClusterId,
   type AtlasLayoutResult,
@@ -2165,6 +2166,7 @@ export class ExpeditionAtlasController {
       kind: e.kind,
       lat: e.lat,
       lon: e.lon,
+      label: e.shortLabel,
     }));
 
     this._syncTotalCountLabels();
@@ -2345,7 +2347,7 @@ export class ExpeditionAtlasController {
     const changed = this.activeClusterId !== clusterId;
     this.activeClusterId = clusterId;
     this.hidePreview();
-    this._startCameraTransition(def.zoomLat, def.zoomLon, regionalZoomForWidth(def, this._mapCssWidth()), immediate || this.callbacks.isReducedMotion());
+    this._startCameraTransition(def.zoomLat, def.zoomLon, atlasRegionZoom(def, this.pinInputs, this._mapCssWidth(), this._mapCssHeight()), immediate || this.callbacks.isReducedMotion());
     this._syncToolbarState();
     if (notify && changed) {
       this.callbacks.onClusterChange?.(clusterId);
@@ -2355,6 +2357,10 @@ export class ExpeditionAtlasController {
   /** Current Atlas map width in CSS px (last laid-out width, else measured). */
   private _mapCssWidth(): number {
     return this.lastCssWidth > 0 ? this.lastCssWidth : Math.round(this.dom.atlasMapWrap.getBoundingClientRect().width);
+  }
+
+  private _mapCssHeight(): number {
+    return this.lastCssHeight > 0 ? this.lastCssHeight : Math.round(this.dom.atlasMapWrap.getBoundingClientRect().height);
   }
 
   private _startCameraTransition(lat: number, lon: number, zoom: number, immediate: boolean): void {
@@ -2449,7 +2455,7 @@ export class ExpeditionAtlasController {
       this._syncToolbarState();
       // Keep a width-dependent regional zoom (compactBelowWidth) right when the map is resized while zoomed in
       if (this.activeClusterId) {
-        const zoom = regionalZoomForWidth(ATLAS_CLUSTERS[this.activeClusterId], cssW);
+        const zoom = atlasRegionZoom(ATLAS_CLUSTERS[this.activeClusterId], this.pinInputs, cssW, cssH);
         if (zoom !== this.toZoom) {
           if (this.animT >= 1) this.camZoom = zoom;
           this.toZoom = zoom;
@@ -2465,8 +2471,7 @@ export class ExpeditionAtlasController {
       zoom: this.camZoom,
     };
 
-    const minClearance = cssW < NARROW_ATLAS_WIDTH_PX ? 42 : 54;
-    const layout = computeAtlasClusterLayout(this.pinInputs, view, this.activeClusterId, minClearance);
+    const layout = computeAtlasClusterLayout(this.pinInputs, view, this.activeClusterId, atlasMinClearancePx(cssW));
     this.currentLayout = layout;
 
     if (this.ctx) {

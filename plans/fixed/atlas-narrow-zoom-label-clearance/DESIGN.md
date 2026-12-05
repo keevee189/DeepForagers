@@ -8,8 +8,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-04 | Claude's review of `atlas-mobile-world-view` measured name tags touching or covering markers in the phone region views (§1). User: *"Yes, spec the fix"* |
-| Implemented | Pending | | Commit (`fix(atlas-narrow-zoom-label-clearance): implemented`): |
-| Archived | Pending | | |
+| Fix spec approved | Approved | 2026-12-04 | User: *"Fix spec approved"* |
+| Implemented | Done | 2026-12-04 | Commit (`fix(atlas-narrow-zoom-label-clearance): implemented`): see §4 |
+| Archived | Done | 2026-12-04 | User: *"Verified, archive the fix"* |
 
 - **Track:** `Both`. Track B is the main work: how markers are laid out. Track A is only a check that zooming, Back and `Esc` behave as they do now.
 - **Governing standards (if Track B):** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (every episode keeps a real-world Atlas geo-pin).
@@ -64,33 +65,44 @@
    - **Checks on the helper itself:** a quick test that it is an upper bound on the sizes measured in §1.
    - **Desktop unchanged:** a snapshot test pins the wide (`1162 × 480`) layouts.
 
+### Changes from the plan during implementation (2026-12-04)
+- **Narrow-only helper:** `atlasNarrowMarkerFootprint(kind, label)` has no `narrow` flag. Desktop keeps its existing oval spreading byte-for-byte, so it needs no footprint.
+- **Label width by character class, not `6.6 × length + 14`:** the linear estimate overshot long names by up to 38 px, so Scotia Sea could not fit at `278 px`. `atlasNarrowLabelWidth` now adds 7.4 px for wide glyphs (`m w M W H &`), 3.1 for narrow ones (`i l j t f r` space `. , ' - | ! I`), 4.9 for other capitals and 5.8 for other lowercase, plus 19 px. Checked against all 34 live tags: always 1–9 px wider than the real tag.
+- **Basin names (map text such as `PACIFIC OCEAN`):** the box spreading first pushed a Pacific Coast pin onto `PACIFIC OCEAN` at `646 px`. Two changes:
+  - basin names are now fixed obstacles the spreading steers pins around (`atlasBasinLabels`, shared with the renderer);
+  - inside a region on a narrow map, a name a marker would still cover is not drawn (`atlasDrawnBasinLabels`). World View keeps all its ocean names as before. Every region keeps at least one name (tested), and the Pacific Coast keeps all three (tested).
+  - At `330 px`, Scotia Sea drops `DRAKE PASSAGE` and `ANTARCTIC PENINSULA` and keeps `SCOTIA SEA`.
+- **Solver:** if the map edge or another basin name blocks the cheaper push, the pair separates along the other axis instead.
+- **The zoom-out safety net** (`atlasRegionZoom`, `0.85×`) exists and is wired into the controller. The tests prove it is never needed at `278`, `296`, `330` or `639 px`.
+
 ### Out of Scope (noted in the review, separate if wanted)
 - Stepping out of a region adds a browser-history entry, so the browser Back button replays zoom-ins. This is the same pattern as the existing `← World View` button.
 - Opening a region with the keyboard leaves focus on the page body.
 
 ### Files Touched
-- `ts/atlasMap.ts`: footprint helper, box-based spreading for narrow zoomed-in views, movable sub-region orbs, World View nudge using the helper, one-time zoom fallback.
+- `ts/atlasMap.ts`: footprint helper, box-based spreading for narrow zoomed-in views, movable sub-region orbs, World View nudge using the helper, one-time zoom fallback, shared basin-name list and narrow name hiding.
+- `ts/ui/controllers.ts`: passes pin name tags into the layout and uses `atlasRegionZoom` / `atlasMinClearancePx`.
 - `tests/simulation.test.ts`: footprint-overlap tests at real phone widths, plus the desktop snapshot test.
 - `REQUIREMENTS.md` §Atlas: one line saying that name tags also clear every marker inside regions on phones.
 
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** no routing or stored state changes. `?atlas=<id>` opens the same region at every width as today.
-- [ ] **Idempotency & Re-Entry:** layout stays a pure function of `(pins, view, activeClusterId)`. Re-entering a region or resizing gives the same layout, and the zoom fallback is fixed per map width, so it can't flicker.
-- [ ] **History & Focus Hygiene:** no history or focus changes (out of scope, §2).
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** no routing or stored state changes. `?atlas=<id>` opens the same region at every width as today.
+- [x] **Idempotency & Re-Entry:** layout stays a pure function of `(pins, view, activeClusterId)`. Re-entering a region or resizing gives the same layout, and the zoom fallback is fixed per map width, so it can't flicker.
+- [x] **History & Focus Hygiene:** no history or focus changes (out of scope, §2).
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** every episode keeps its real geo-pin coordinates. Only where markers are *drawn* moves, and every pin stays inside its region.
-- [ ] **Factual claims & telemetry:** N/A, no copy or numbers change.
+- [x] **Applicable `rules/standards/*.md` invariants:** every episode keeps its real geo-pin coordinates. Only where markers are *drawn* moves, and every pin stays inside its region.
+- [x] **Factual claims & telemetry:** N/A, no copy or numbers change.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `375×812`, `320×568`, `700×800`; Back/`Esc` into and out of every region) | | | Re-run the DOM box measurement from §1: zero pairs under 4 px at every narrow size |
-| Local checkpoint commit (`fix(atlas-narrow-zoom-label-clearance): implemented`) | | | Clean git tree before review |
-| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
+| `npm run typecheck && npm run build && npm test` | Pass (315/315) | 2026-12-04 | Clean rebuild (build folders deleted first); new: footprint clearance at 4 sizes × World View + 7 regions, measured-width bounds, desktop snapshot |
+| Live browser check (`1280×800`, `375×812`, `320×568`, `700×800`; Back/`Esc` into and out of every region) | Pass | 2026-12-04 | DOM box measurement from §1, after clearing the service worker: zero pairs under 4 px in World View + all 7 regions at `278`, `330` and `639 px` maps (smallest gaps 4.5 / 4.1 / 6 px); nothing outside the map; desktop unchanged (14 markers); no new console errors |
+| Local checkpoint commit (`fix(atlas-narrow-zoom-label-clearance): implemented`) | `b1f4ae1` | 2026-12-04 | Clean git tree before review (an unrelated `review-skills-rename` edit was taken back out of this commit) |
+| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | PASS | 2026-12-04 | Run as `/check-code 20261204` (the renamed `grill-this`). Reviewed `b1f4ae1`: 1 Must-Fix (the `0.85×` zoom-out fallback had no test), fixed and verified at `5ca6a60` (317/317). Deferred: basin names can pop in and out during the zoom animation; two near-identical marker-body builders in `ts/atlasMap.ts`. `/check-ui` not run separately: live DOM measurement recorded above |
 
 ## 5. Decision Log
 - **2026-12-04 (Scope):** narrow maps only (`< 700 px`). Desktop layouts stay byte-identical and are guarded by a snapshot test.

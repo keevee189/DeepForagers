@@ -41,6 +41,8 @@ export interface AtlasPinInput {
   readonly kind: 'diver' | 'episode';
   readonly lat: number;
   readonly lon: number;
+  /** Name tag shown under the pin; sizes its footprint on narrow maps. */
+  readonly label?: string;
 }
 
 export interface AtlasClusterDef {
@@ -81,6 +83,8 @@ export interface AtlasPlacedPin {
   readonly x: number;
   readonly y: number;
   readonly spiderfied: boolean;
+  /** Name tag shown under the pin (from `AtlasPinInput.label`); sizes its footprint on narrow maps. */
+  readonly label?: string;
 }
 
 export interface AtlasPlacedCluster {
@@ -365,6 +369,284 @@ export function classifyAtlasMacroRegion(lat: number, lon: number): AtlasCluster
   return 'indo_pacific';
 }
 
+/** Smallest gap (CSS px) between two different markers' boxes on a narrow (< 700 px) map. */
+export const ATLAS_MARKER_GAP_PX = 4;
+
+/** Pin clearance used for co-located spiderfying: tighter on narrow maps, where markers are smaller. */
+export function atlasMinClearancePx(mapWidth: number): number {
+  return mapWidth < NARROW_ATLAS_WIDTH_PX ? 42 : 54;
+}
+
+/** Box a marker covers around its centre, in CSS px (`left` / `top` are negative). */
+export interface AtlasMarkerFootprint {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+const ATLAS_NARROW_GLYPHS = new Set("iljtfr .,'-|!I");
+const ATLAS_WIDE_GLYPHS = new Set('mwMWH&');
+
+/**
+ * Upper bound on a narrow-map name tag's width (`0.62rem` Nunito, `1px 5px` padding), by character class.
+ * Fitted to all 34 live tags measured on 2026-12-04 (41–94 px): always 1–9 px wider than the real tag.
+ */
+export function atlasNarrowLabelWidth(label: string): number {
+  let w = 19;
+  for (const ch of label) {
+    if (ATLAS_WIDE_GLYPHS.has(ch)) w += 7.4;
+    else if (ATLAS_NARROW_GLYPHS.has(ch)) w += 3.1;
+    else if (ch !== ch.toLowerCase()) w += 4.9;
+    else w += 5.8;
+  }
+  return w;
+}
+
+/**
+ * Whole box of one marker on a narrow (< 700 px) map, from the measured `.is-narrow` styles:
+ * - pin: 36 px disc, then a 17 px name tag 6.7 px below it → `-18 … +42`;
+ * - orb: 44 px orb whose count badge overhangs 3 px up and 4 px right, then a 17 px tag 5 px below → `-25 … +44`.
+ */
+export function atlasNarrowMarkerFootprint(kind: 'pin' | 'orb', label: string): AtlasMarkerFootprint {
+  const half = atlasNarrowLabelWidth(label) / 2;
+  if (kind === 'pin') {
+    const r = 18;
+    const h = Math.max(r, half);
+    return { left: -h, right: h, top: -r, bottom: r + 7 + 17 };
+  }
+  const r = 22;
+  return { left: -Math.max(r, half), right: Math.max(r + 4, half), top: -(r + 3), bottom: r + 5 + 17 };
+}
+
+export interface AtlasBasinLabel {
+  readonly text: string;
+  readonly lat: number;
+  readonly lon: number;
+}
+
+/** Faint ocean / country names drawn on the map canvas for World View (`null`) or one region. */
+export function atlasBasinLabels(activeClusterId: AtlasClusterId | null): readonly AtlasBasinLabel[] {
+  switch (activeClusterId) {
+    case null:
+      return [
+        { text: 'ARCTIC OCEAN', lat: 79, lon: 15 },
+        { text: 'PACIFIC OCEAN', lat: -8, lon: -145 },
+        { text: 'ATLANTIC OCEAN', lat: 14, lon: -38 },
+        { text: 'INDIAN OCEAN', lat: -22, lon: 78 },
+        { text: 'SOUTHERN OCEAN', lat: -62, lon: 48 },
+      ];
+    case 'gulf_florida':
+      return [
+        { text: 'GULF OF MEXICO', lat: 24.2, lon: -90.0 },
+        { text: 'ATLANTIC OCEAN', lat: 30.5, lon: -73.5 },
+      ];
+    case 'california_current':
+      // Each pin sits on its own state or sea, so the labels name the ocean and the two countries,
+      // placed inside them (Utah; Coahuila / Nuevo León) and clear of the pins.
+      return [
+        { text: 'PACIFIC OCEAN', lat: 33.0, lon: -128.5 },
+        { text: 'UNITED STATES', lat: 40.5, lon: -111.5 },
+        { text: 'MEXICO', lat: 25.5, lon: -100.5 },
+      ];
+    case 'peninsula_scotia':
+      return [
+        { text: 'DRAKE PASSAGE', lat: -58.5, lon: -66.0 },
+        { text: 'SCOTIA SEA', lat: -56.5, lon: -44.0 },
+        { text: 'ANTARCTIC PENINSULA', lat: -68.0, lon: -63.0 },
+      ];
+    case 'ross_sea':
+      return [
+        { text: 'ROSS SEA', lat: -73.0, lon: 175.0 },
+        { text: 'McMURDO SOUND', lat: -78.4, lon: 165.0 },
+        { text: 'VICTORIA LAND', lat: -74.0, lon: 156.0 },
+      ];
+    default:
+      // Macro-regions (`americas_hawaii`, `euro_africa`, `indo_pacific`) draw no basin names
+      return [];
+  }
+}
+
+/** Basin labels are drawn only when their point sits this far inside the map. */
+export function atlasBasinLabelVisible(pt: AtlasPoint2D, width: number, height: number): boolean {
+  return pt.x > 40 && pt.x < width - 40 && pt.y > 24 && pt.y < height - 24;
+}
+
+/** Canvas font size (px) of the basin labels on a map `width` px wide. */
+export function atlasBasinLabelFontPx(width: number): number {
+  return Math.max(10, Math.min(12, width * 0.011));
+}
+
+/** Box of a basin label around its point, matching the renderer's centred `600` Outfit text, plus 4 px of air. */
+export function atlasBasinLabelFootprint(text: string, width: number): AtlasMarkerFootprint {
+  const fontPx = atlasBasinLabelFontPx(width);
+  const halfW = (text.length * fontPx * 0.62) / 2 + 4;
+  const halfH = fontPx / 2 + 3;
+  return { left: -halfW, right: halfW, top: -halfH, bottom: halfH };
+}
+
+/**
+ * Basin names the map actually draws for `layout`: those whose point is inside the map and, inside a region
+ * on a narrow (< 700 px) map, whose box no marker covers (the faint name gives way to the marker, never the
+ * reverse). World View keeps every ocean name, drawn faintly under the orbs as before.
+ */
+export function atlasDrawnBasinLabels(
+  layout: AtlasLayoutResult,
+  view: AtlasViewport
+): { readonly text: string; readonly x: number; readonly y: number }[] {
+  const narrow = view.width < NARROW_ATLAS_WIDTH_PX && layout.mode === 'cluster';
+  const markers: FootprintBody[] = narrow ? narrowMarkerBodies(layout) : [];
+  const out: { text: string; x: number; y: number }[] = [];
+  for (const lbl of atlasBasinLabels(layout.mode === 'world' ? null : (layout.activeCluster?.id ?? null))) {
+    const pt = projectEqualEarthToScreen(lbl.lat, lbl.lon, view);
+    if (!atlasBasinLabelVisible(pt, view.width, view.height)) continue;
+    if (narrow) {
+      const body: FootprintBody = { x: pt.x, y: pt.y, fp: atlasBasinLabelFootprint(lbl.text, view.width), mobility: 0 };
+      if (markers.some((m) => {
+        const { ox, oy } = footprintOverlap(m, body, ATLAS_MARKER_GAP_PX);
+        return ox > 0.05 && oy > 0.05;
+      })) continue;
+    }
+    out.push({ text: lbl.text, x: pt.x, y: pt.y });
+  }
+  return out;
+}
+
+function narrowMarkerBodies(layout: AtlasLayoutResult): (FootprintBody & { id: string })[] {
+  return [
+    ...layout.pins.map((p) => ({ id: p.id, x: p.x, y: p.y, fp: atlasNarrowMarkerFootprint('pin', p.label ?? ''), mobility: 1 })),
+    ...layout.clusters.map((c) => ({
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      fp: atlasNarrowMarkerFootprint('orb', c.def.narrowLabel ?? c.def.shortLabel),
+      mobility: 1,
+    })),
+  ];
+}
+
+interface FootprintBody {
+  x: number;
+  y: number;
+  readonly fp: AtlasMarkerFootprint;
+  /** Share of each push this body takes (pins 1, sub-region orbs less so they stay near their real spot, basin labels 0). */
+  readonly mobility: number;
+}
+
+function footprintOverlap(a: FootprintBody, b: FootprintBody, gap: number): { ox: number; oy: number } {
+  const ox = Math.min(a.x + a.fp.right, b.x + b.fp.right) - Math.max(a.x + a.fp.left, b.x + b.fp.left) + gap;
+  const oy = Math.min(a.y + a.fp.bottom, b.y + b.fp.bottom) - Math.max(a.y + a.fp.top, b.y + b.fp.top) + gap;
+  return { ox, oy };
+}
+
+function clampBodyToMap(b: FootprintBody, width: number, height: number, margin: number): void {
+  if (b.mobility <= 0) return; // fixed obstacles (basin labels) stay where the map draws them
+  const minX = margin - b.fp.left;
+  const maxX = width - margin - b.fp.right;
+  const minY = margin - b.fp.top;
+  const maxY = height - margin - b.fp.bottom;
+  b.x = minX <= maxX ? Math.max(minX, Math.min(maxX, b.x)) : width / 2;
+  b.y = minY <= maxY ? Math.max(minY, Math.min(maxY, b.y)) : height / 2;
+}
+
+/**
+ * Deterministic pairwise box separation for narrow maps: pushes each overlapping pair apart along the axis
+ * that needs less movement (split by mobility), then keeps every box inside the map.
+ */
+function separateNarrowFootprints(bodies: FootprintBody[], width: number, height: number, margin = 6): void {
+  const obstacles = bodies.filter((b) => b.mobility <= 0);
+  const hits = (p: FootprintBody, q: FootprintBody): boolean => {
+    const { ox, oy } = footprintOverlap(p, q, ATLAS_MARKER_GAP_PX);
+    return ox > 0 && oy > 0;
+  };
+  for (const b of bodies) clampBodyToMap(b, width, height, margin);
+  for (let iter = 0; iter < 60; iter++) {
+    let moved = false;
+    for (let i = 0; i < bodies.length; i++) {
+      for (let j = i + 1; j < bodies.length; j++) {
+        const a = bodies[i]!;
+        const b = bodies[j]!;
+        const { ox, oy } = footprintOverlap(a, b, ATLAS_MARKER_GAP_PX);
+        if (ox <= 0 || oy <= 0) continue;
+        const total = a.mobility + b.mobility;
+        if (total <= 0) continue;
+        const sa = a.mobility / total;
+        const sb = b.mobility / total;
+        const pushAlong = (axis: 'x' | 'y', overlap: number): void => {
+          const ca = axis === 'x' ? a.x + (a.fp.left + a.fp.right) / 2 : a.y + (a.fp.top + a.fp.bottom) / 2;
+          const cb = axis === 'x' ? b.x + (b.fp.left + b.fp.right) / 2 : b.y + (b.fp.top + b.fp.bottom) / 2;
+          const dir = cb - ca >= 0 ? 1 : -1;
+          const push = overlap + 0.01;
+          a[axis] -= dir * push * sa;
+          b[axis] += dir * push * sb;
+          clampBodyToMap(a, width, height, margin);
+          clampBodyToMap(b, width, height, margin);
+        };
+        const cheap: 'x' | 'y' = ox <= oy ? 'x' : 'y';
+        const other: 'x' | 'y' = cheap === 'x' ? 'y' : 'x';
+        if (sa === 0 || sb === 0) {
+          // A marker against a fixed map label: take the cheaper axis unless that lands it on another label
+          // (e.g. squeezed between two basin names), then go round the other way.
+          const mover = sa === 0 ? b : a;
+          const sx = mover.x;
+          const sy = mover.y;
+          pushAlong(cheap, cheap === 'x' ? ox : oy);
+          if (obstacles.some((o) => o !== a && o !== b && hits(mover, o))) {
+            mover.x = sx;
+            mover.y = sy;
+            pushAlong(other, other === 'x' ? ox : oy);
+          }
+          moved = true;
+          continue;
+        }
+        // Push along the cheaper axis; if the map edge blocks it, separate along the other axis instead
+        pushAlong(cheap, Math.min(ox, oy));
+        const after = footprintOverlap(a, b, ATLAS_MARKER_GAP_PX);
+        if (after.ox > 0 && after.oy > 0) {
+          pushAlong(other, other === 'x' ? after.ox : after.oy);
+        }
+        moved = true;
+      }
+    }
+    for (const b of bodies) clampBodyToMap(b, width, height, margin);
+    if (!moved) break;
+  }
+}
+
+/**
+ * Lists every pair of different markers in a narrow-map layout whose boxes come closer than `gapPx`
+ * (empty = clean). Pin tags come from the placed pin's `label`; orb tags from `narrowLabel`.
+ */
+export function findAtlasNarrowOverlaps(layout: AtlasLayoutResult, gapPx = ATLAS_MARKER_GAP_PX): string[] {
+  const bodies = narrowMarkerBodies(layout);
+  const out: string[] = [];
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const { ox, oy } = footprintOverlap(bodies[i]!, bodies[j]!, gapPx);
+      // 0.05 px tolerance for floating-point rounding after an exact separation
+      if (ox > 0.05 && oy > 0.05) out.push(`${bodies[i]!.id} ↔ ${bodies[j]!.id}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * Regional camera zoom, with a one-step safety net on narrow maps: if the region's markers still crowd
+ * at the normal zoom, zoom out to `0.85×` so more of them fit. Decided per map size, never per frame.
+ */
+export function atlasRegionZoom(
+  def: AtlasClusterDef,
+  entries: readonly AtlasPinInput[],
+  mapWidth: number,
+  mapHeight: number
+): number {
+  const base = regionalZoomForWidth(def, mapWidth);
+  if (mapWidth >= NARROW_ATLAS_WIDTH_PX || mapWidth <= 0 || mapHeight <= 0) return base;
+  const view: AtlasViewport = { width: mapWidth, height: mapHeight, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: base };
+  const layout = computeAtlasClusterLayout(entries, view, def.id, atlasMinClearancePx(mapWidth));
+  return findAtlasNarrowOverlaps(layout).length === 0 ? base : base * 0.85;
+}
+
 /**
  * Computes deterministic World-View or Regional-Zoom marker placement.
  * At World View (`activeClusterId === null`), groups dense Antarctic sectors into living habitat clusters.
@@ -406,6 +688,7 @@ export function computeAtlasClusterLayout(
           x: pt.x,
           y: pt.y,
           spiderfied: false,
+          label: entry.label,
         });
       }
     }
@@ -422,7 +705,6 @@ export function computeAtlasClusterLayout(
       y: number;
       memberIds: string[];
       def: AtlasClusterDef;
-      halfW: number;
     }[] = [];
     for (const cid of order) {
       const members = clusterMembers[cid];
@@ -431,7 +713,6 @@ export function computeAtlasClusterLayout(
       const pt = projectEqualEarthToScreen(def.centerLat, def.centerLon, view);
       const clampedY = Math.max(padTop, Math.min(view.height - padBottom, pt.y));
       const clampedX = Math.max(padX, Math.min(view.width - padX, pt.x));
-      const lbl = isNarrow ? (def.narrowLabel ?? def.shortLabel) : def.shortLabel;
       placed.push({
         id: cid,
         title: def.title,
@@ -440,49 +721,25 @@ export function computeAtlasClusterLayout(
         y: clampedY,
         memberIds: members.map((m) => m.id),
         def,
-        halfW: Math.max(26, (lbl.length * 6.2 + 14) * 0.5),
       });
     }
 
-    // On ultra-narrow phones (e.g. 296x300), nudge macro-region orbs so neither discs nor name tags overlap
+    // Narrow maps: push macro-region orbs apart until no orb, badge or name tag comes within 4 px of another
     if (isNarrow) {
-      const halfTop = 22;
-      const halfBottom = 44; // 22 px orb + 5 px gap + 16 px label + 1 px margin
-      for (let iter = 0; iter < 30; iter++) {
-        let moved = false;
-        for (let i = 0; i < placed.length; i++) {
-          for (let j = i + 1; j < placed.length; j++) {
-            const a = placed[i]!;
-            const b = placed[j]!;
-            const reqX = a.halfW + b.halfW + 4;
-            const reqY = halfTop + halfBottom + 2;
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const overlapX = reqX - Math.abs(dx);
-            const overlapY = reqY - Math.abs(dy);
-            if (overlapX > 0 && overlapY > 0) {
-              if (overlapX < overlapY) {
-                const push = (overlapX * 0.55) * (dx >= 0 ? 1 : -1);
-                a.x -= push;
-                b.x += push;
-              } else {
-                const push = (overlapY * 0.55) * (dy >= 0 ? 1 : -1);
-                a.y -= push;
-                b.y += push;
-              }
-              moved = true;
-            }
-          }
-        }
-        for (const item of placed) {
-          item.x = Math.max(padX, Math.min(view.width - padX, item.x));
-          item.y = Math.max(padTop, Math.min(view.height - padBottom, item.y));
-        }
-        if (!moved) break;
-      }
+      const bodies: FootprintBody[] = placed.map((p) => ({
+        x: p.x,
+        y: p.y,
+        fp: atlasNarrowMarkerFootprint('orb', p.def.narrowLabel ?? p.def.shortLabel),
+        mobility: 1,
+      }));
+      separateNarrowFootprints(bodies, view.width, view.height);
+      placed.forEach((p, i) => {
+        p.x = bodies[i]!.x;
+        p.y = bodies[i]!.y;
+      });
     }
 
-    const clusters: AtlasPlacedCluster[] = placed.map(({ halfW: _hw, ...rest }) => rest);
+    const clusters: AtlasPlacedCluster[] = placed;
 
     return {
       mode: 'world',
@@ -587,70 +844,101 @@ export function computeAtlasClusterLayout(
     }
   }
 
-  // 2. Deterministic elliptical/box-aware pairwise relaxation pass so pin discs AND their label pills never overlap
-  const isCompactMacro = isMacro && view.width < 480;
-  const padX = isCompactMacro ? 42 : Math.min(72, Math.max(44, view.width * 0.08));
-  const padY = isCompactMacro ? 34 : Math.min(52, Math.max(36, view.height * 0.1));
-  const minX = padX;
-  const maxX = Math.max(padX + 1, view.width - padX);
-  const minY = padY;
-  const maxY = Math.max(padY + 1, view.height - padY - 12);
-  const sepX = isCompactMacro ? Math.max(minClearancePx, 78) : Math.max(minClearancePx, 118);
-  const sepY = isCompactMacro ? Math.max(minClearancePx, 58) : Math.max(minClearancePx, 78);
+  if (view.width < NARROW_ATLAS_WIDTH_PX) {
+    // 2a. Narrow maps: box-based separation of whole markers (disc/orb, count badge, name tag) so no tag lands on
+    //     another marker; sub-region orbs move too, but less than pins, so they stay near their real spot.
+    const pinBodies: FootprintBody[] = raw.map((item) => ({
+      x: item.x,
+      y: item.y,
+      fp: atlasNarrowMarkerFootprint('pin', item.entry.label ?? ''),
+      mobility: 1,
+    }));
+    const orbBodies: FootprintBody[] = subClusters.map((c) => ({
+      x: c.x,
+      y: c.y,
+      fp: atlasNarrowMarkerFootprint('orb', c.def.narrowLabel ?? c.def.shortLabel),
+      mobility: 0.4,
+    }));
+    const labelBodies: FootprintBody[] = [];
+    for (const lbl of atlasBasinLabels(activeClusterId)) {
+      const pt = projectEqualEarthToScreen(lbl.lat, lbl.lon, view);
+      if (atlasBasinLabelVisible(pt, view.width, view.height)) {
+        labelBodies.push({ x: pt.x, y: pt.y, fp: atlasBasinLabelFootprint(lbl.text, view.width), mobility: 0 });
+      }
+    }
+    separateNarrowFootprints([...pinBodies, ...orbBodies, ...labelBodies], view.width, view.height);
+    raw.forEach((item, i) => {
+      item.x = pinBodies[i]!.x;
+      item.y = pinBodies[i]!.y;
+    });
+    subClusters.forEach((c, i) => {
+      subClusters[i] = { ...c, x: orbBodies[i]!.x, y: orbBodies[i]!.y };
+    });
+  } else {
+    // 2b. Wide maps: deterministic elliptical/box-aware pairwise relaxation pass so pin discs AND their label pills never overlap
+    const padX = Math.min(72, Math.max(44, view.width * 0.08));
+    const padY = Math.min(52, Math.max(36, view.height * 0.1));
+    const minX = padX;
+    const maxX = Math.max(padX + 1, view.width - padX);
+    const minY = padY;
+    const maxY = Math.max(padY + 1, view.height - padY - 12);
+    const sepX = Math.max(minClearancePx, 118);
+    const sepY = Math.max(minClearancePx, 78);
 
-  for (let iter = 0; iter < 42; iter++) {
-    let moved = false;
-    for (let i = 0; i < raw.length; i++) {
-      for (let j = i + 1; j < raw.length; j++) {
-        const a = raw[i]!;
-        const b = raw[j]!;
-        let dx = b.x - a.x;
-        let dy = b.y - a.y;
-        const nx = dx / sepX;
-        const ny = dy / sepY;
-        const normDist = Math.hypot(nx, ny);
-        if (normDist < 1) {
-          if (normDist < 0.001) {
-            dx = 1;
-            dy = 0;
+    for (let iter = 0; iter < 42; iter++) {
+      let moved = false;
+      for (let i = 0; i < raw.length; i++) {
+        for (let j = i + 1; j < raw.length; j++) {
+          const a = raw[i]!;
+          const b = raw[j]!;
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          const nx = dx / sepX;
+          const ny = dy / sepY;
+          const normDist = Math.hypot(nx, ny);
+          if (normDist < 1) {
+            if (normDist < 0.001) {
+              dx = 1;
+              dy = 0;
+            }
+            const angle = Math.atan2(dy / sepY, dx / sepX);
+            const overlap = (1 - normDist) * 0.54;
+            const pushX = Math.cos(angle) * sepX * overlap;
+            const pushY = Math.sin(angle) * sepY * overlap;
+            a.x -= pushX;
+            a.y -= pushY;
+            b.x += pushX;
+            b.y += pushY;
+            moved = true;
           }
-          const angle = Math.atan2(dy / sepY, dx / sepX);
-          const overlap = (1 - normDist) * 0.54;
-          const pushX = Math.cos(angle) * sepX * overlap;
-          const pushY = Math.sin(angle) * sepY * overlap;
-          a.x -= pushX;
-          a.y -= pushY;
-          b.x += pushX;
-          b.y += pushY;
-          moved = true;
+        }
+        // Also push pins clear of any sub-cluster orbs (e.g. inside `americas_hawaii`)
+        for (const orb of subClusters) {
+          const a = raw[i]!;
+          let dx = a.x - orb.x;
+          let dy = a.y - orb.y;
+          const nx = dx / sepX;
+          const ny = dy / sepY;
+          const normDist = Math.hypot(nx, ny);
+          if (normDist < 1) {
+            if (normDist < 0.001) {
+              dx = 1;
+              dy = 0;
+            }
+            const angle = Math.atan2(dy / sepY, dx / sepX);
+            const overlap = (1 - normDist) * 0.72;
+            a.x += Math.cos(angle) * sepX * overlap;
+            a.y += Math.sin(angle) * sepY * overlap;
+            moved = true;
+          }
         }
       }
-      // Also push pins clear of any sub-cluster orbs (e.g. inside `americas_hawaii`)
-      for (const orb of subClusters) {
-        const a = raw[i]!;
-        let dx = a.x - orb.x;
-        let dy = a.y - orb.y;
-        const nx = dx / sepX;
-        const ny = dy / sepY;
-        const normDist = Math.hypot(nx, ny);
-        if (normDist < 1) {
-          if (normDist < 0.001) {
-            dx = 1;
-            dy = 0;
-          }
-          const angle = Math.atan2(dy / sepY, dx / sepX);
-          const overlap = (1 - normDist) * 0.72;
-          a.x += Math.cos(angle) * sepX * overlap;
-          a.y += Math.sin(angle) * sepY * overlap;
-          moved = true;
-        }
+      for (const item of raw) {
+        item.x = Math.max(minX, Math.min(maxX, item.x));
+        item.y = Math.max(minY, Math.min(maxY, item.y));
       }
+      if (!moved) break;
     }
-    for (const item of raw) {
-      item.x = Math.max(minX, Math.min(maxX, item.x));
-      item.y = Math.max(minY, Math.min(maxY, item.y));
-    }
-    if (!moved) break;
   }
 
   const pins: AtlasPlacedPin[] = raw.map((item) => ({
@@ -663,6 +951,7 @@ export function computeAtlasClusterLayout(
     x: item.x,
     y: item.y,
     spiderfied: Math.hypot(item.x - item.anchorX, item.y - item.anchorY) > 4,
+    label: item.entry.label,
   }));
 
   return {
@@ -918,47 +1207,10 @@ export function renderExpeditionAtlas(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(154, 220, 255, 0.24)';
-  ctx.font = `600 ${Math.max(10, Math.min(12, width * 0.011))}px "Outfit", system-ui, sans-serif`;
+  ctx.font = `600 ${atlasBasinLabelFontPx(width)}px "Outfit", system-ui, sans-serif`;
 
-  const labels: readonly { text: string; lat: number; lon: number }[] =
-    layout.mode === 'world'
-      ? [
-          { text: 'ARCTIC OCEAN', lat: 79, lon: 15 },
-          { text: 'PACIFIC OCEAN', lat: -8, lon: -145 },
-          { text: 'ATLANTIC OCEAN', lat: 14, lon: -38 },
-          { text: 'INDIAN OCEAN', lat: -22, lon: 78 },
-          { text: 'SOUTHERN OCEAN', lat: -62, lon: 48 },
-        ]
-      : layout.activeCluster?.id === 'gulf_florida'
-        ? [
-            { text: 'GULF OF MEXICO', lat: 24.2, lon: -90.0 },
-            { text: 'ATLANTIC OCEAN', lat: 30.5, lon: -73.5 },
-          ]
-      : layout.activeCluster?.id === 'california_current'
-        ? [
-            // Each pin sits on its own state or sea, so the labels name the ocean and the two countries,
-            // placed inside them (Utah; Coahuila / Nuevo León) and clear of the pins.
-            { text: 'PACIFIC OCEAN', lat: 33.0, lon: -128.5 },
-            { text: 'UNITED STATES', lat: 40.5, lon: -111.5 },
-            { text: 'MEXICO', lat: 25.5, lon: -100.5 },
-          ]
-        : layout.activeCluster?.id === 'peninsula_scotia'
-        ? [
-            { text: 'DRAKE PASSAGE', lat: -58.5, lon: -66.0 },
-            { text: 'SCOTIA SEA', lat: -56.5, lon: -44.0 },
-            { text: 'ANTARCTIC PENINSULA', lat: -68.0, lon: -63.0 },
-          ]
-        : [
-            { text: 'ROSS SEA', lat: -73.0, lon: 175.0 },
-            { text: 'McMURDO SOUND', lat: -78.4, lon: 165.0 },
-            { text: 'VICTORIA LAND', lat: -74.0, lon: 156.0 },
-          ];
-
-  for (const lbl of labels) {
-    const pt = projectEqualEarthToScreen(lbl.lat, lbl.lon, view);
-    if (pt.x > 40 && pt.x < width - 40 && pt.y > 24 && pt.y < height - 24) {
-      ctx.fillText(lbl.text, pt.x, pt.y);
-    }
+  for (const lbl of atlasDrawnBasinLabels(layout, view)) {
+    ctx.fillText(lbl.text, lbl.x, lbl.y);
   }
   ctx.restore();
 
