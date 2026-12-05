@@ -10,7 +10,7 @@
 | 1b — Storyboard Preview | Approved | User / 2026-12-05 | "Storyboard approved." | |
 | 1c — Production Spec (Phase 1 complete) | Approved | User / 2026-12-05 | "Spec approved." | Phase 1 locked |
 | Stage 2 — Implemented (Phase 2) | Implemented | User / 2026-12-05 | "Yes lets do the implementation" | Commit `21048f6` on `20261205-episode-23-coral-spawning` |
-| Archival | Pending | | | |
+| Archival | Implemented | User / 2026-12-05 | "verfied. archive it." | Archived to `plans/IMPLEMENTED_EPISODES/episode-23-coral-spawning/` |
 
 - **Slug:** `episode-23-coral-spawning` · **Branch:** `20261205-episode-23-coral-spawning`
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b)
