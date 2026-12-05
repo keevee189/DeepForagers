@@ -5710,6 +5710,55 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     }
   });
 
+  it('zooms a crowded narrow region out once (0.85×) and leaves wide maps and roomy regions alone', () => {
+    const def = ATLAS_CLUSTERS.euro_africa;
+    // 14 pins piled on one Mediterranean spot cannot all fit a 278 × 300 map at the normal zoom
+    const crowded: AtlasPinInput[] = Array.from({ length: 14 }, (_, i) => ({
+      id: `episode:crowd_${i}`,
+      kind: 'episode' as const,
+      lat: 37.5,
+      lon: 15.1,
+      label: `Crowded Pin ${i}`,
+    }));
+    const base = regionalZoomForWidth(def, 278);
+    const crowdedLayout = computeAtlasClusterLayout(
+      crowded,
+      { width: 278, height: 300, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: base },
+      'euro_africa',
+      atlasMinClearancePx(278)
+    );
+    assert.ok(findAtlasNarrowOverlaps(crowdedLayout).length > 0, 'the fixture really is too crowded at the normal zoom');
+    assert.equal(atlasRegionZoom(def, crowded, 278, 300), base * 0.85);
+    // Same crowd on a wide map: the desktop zoom is never changed
+    assert.equal(atlasRegionZoom(def, crowded, 1162, 480), regionalZoomForWidth(def, 1162));
+    // Unmeasured map (0 × 0, before first layout): plain zoom, no layout attempted
+    assert.equal(atlasRegionZoom(def, crowded, 0, 0), regionalZoomForWidth(def, 0));
+    // The real 2 Euro-Africa pins fit: no fallback
+    assert.equal(atlasRegionZoom(def, buildAllAtlasPins(), 278, 300), base);
+  });
+
+  it('keeps every ocean name on the narrow World View and hides names only inside regions', () => {
+    const allPins = buildAllAtlasPins();
+    for (const [width, height] of [[278, 300], [330, 300], [639, 412]] as const) {
+      const view = { width, height, centerLat: 0, centerLon: 0, zoom: 1 };
+      const world = computeAtlasClusterLayout(allPins, view, null, atlasMinClearancePx(width));
+      const onMap = atlasBasinLabels(null).filter((l) =>
+        atlasBasinLabelVisible(projectEqualEarthToScreen(l.lat, l.lon, view), width, height)
+      );
+      assert.deepEqual(
+        atlasDrawnBasinLabels(world, view).map((l) => l.text),
+        onMap.map((l) => l.text),
+        `${width}x${height}: World View draws every ocean name it has room for`
+      );
+    }
+    // Inside a narrow region, a name a marker covers gives way (Scotia Sea at a 375 px phone keeps SCOTIA SEA)
+    const def = ATLAS_CLUSTERS.peninsula_scotia;
+    const view = { width: 330, height: 300, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: regionalZoomForWidth(def, 330) };
+    const scotia = computeAtlasClusterLayout(allPins, view, 'peninsula_scotia', atlasMinClearancePx(330));
+    const drawn = atlasDrawnBasinLabels(scotia, view).map((l) => l.text);
+    assert.ok(drawn.includes('SCOTIA SEA'), `Scotia Sea keeps its own name (drew ${drawn.join(', ')})`);
+  });
+
   it('sizes narrow marker footprints at or above the measured live sizes', () => {
     // Measured in the live app at 0.62rem (2026-12-04): every pin and orb name-tag width in px
     const measured: readonly (readonly [string, number])[] = [
