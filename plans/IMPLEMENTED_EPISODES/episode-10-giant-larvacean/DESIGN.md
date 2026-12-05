@@ -1,6 +1,6 @@
 # Episode 10: Blue-Tailed Giant Larvacean (*Bathochordaeus mcnutti*) — "The 1-Meter Mucus Palace"
 
-> **Template:** migrated 2026-12-04 onto [`DESIGN_TEMPLATE.md`](../DESIGN_TEMPLATE.md) from the dormant pre-template package (`Exploring`, written before the template existed). Every idea from the old package is kept in the Decision Log or in Part A, or is listed there as corrected or cut.
+> **Template:** migrated 2026-12-04 onto [`DESIGN_TEMPLATE.md`](../../FUTURE_EPISODES/DESIGN_TEMPLATE.md) from the dormant pre-template package (`Exploring`, written before the template existed). Every idea from the old package is kept in the Decision Log or in Part A, or is listed there as corrected or cut.
 >
 > **Also a process trial:** this episode is the first end-to-end run of the new `check-code` / `check-ui` review skills (see [`plans/fixes/review-skills-rename/DESIGN.md`](../../fixes/review-skills-rename/DESIGN.md)). Any gap the run exposes in the process or the skills is logged there too.
 
@@ -11,8 +11,8 @@
 | 1a — Concept & Science | Approved | User, 2026-12-04 | *"concept approved"* | Hero *B. mcnutti* (Claude's pick at the user's request); strip saved as `storyboard.svg` |
 | 1b — Storyboard Preview | Approved | User, 2026-12-04 | *"storyboard approved"* | Commit: `episode-10-giant-larvacean: 1b approved`; two mobile/X-Ray nits carried to 1c (§7) |
 | 1c — Production Spec (Phase 1 complete) | Approved | User, 2026-12-05 | *"spec approved"* | Commit: `episode-10-giant-larvacean: 1c approved` |
-| Stage 2 — Implemented (Phase 2) | Implemented | Claude, 2026-12-05 | *"implement episode"* (go-ahead) | Commit: `episode-10-giant-larvacean: stage 2 implemented` on `20261204-episode-10-giant-larvacean`; reviews pending (§12) |
-| Archival | Pending | | | |
+| Stage 2 — Implemented (Phase 2) | Implemented | Claude, 2026-12-05 | *"implement episode"* (go-ahead) | Commit: `episode-10-giant-larvacean: stage 2 implemented` on `20261204-episode-10-giant-larvacean`; `/check-code` and `/check-ui` both PASS (§12) |
+| Archival | Archived | User, 2026-12-05 | *"verified, archive it."* | Moved to `plans/IMPLEMENTED_EPISODES/episode-10-giant-larvacean/`; first episode archived under the `check-code` / `check-ui` gate |
 
 - **Slug:** `episode-10-giant-larvacean` · **Branch:** `20261204-episode-10-giant-larvacean` (cut from `20261204-review-skills-rename`)
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b; rebuilt from `preview-base.html` on 2026-12-04, replacing the pre-template prototype)
