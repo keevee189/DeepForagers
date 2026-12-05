@@ -4073,7 +4073,6 @@ export class DeepForagersApp {
       if (this.screensaverFadePhase !== 'out') {
         this.audio.setDucking(false);
       }
-      this.lastFrame = performance.now();
       this._revealScreensaverPill();
     }
   }
@@ -4364,6 +4363,8 @@ export class DeepForagersApp {
     if (!this.screensaverActive) return;
     this._closeReelPrompt(false);
     this.screensaverActive = false;
+    // A later session must never show or open this session's clip before its own first clip loads.
+    this.screensaverCurrentClip = null;
     this.screensaverStartToken += 1;
     this._clearScreensaverPillTimer();
     this.dom.screensaverCrossfade.classList.remove('active');
