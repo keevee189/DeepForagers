@@ -10,7 +10,7 @@
 | Fix Spec | Exploring | 2026-12-04 | Claude's review of `atlas-mobile-world-view` measured name tags touching or covering markers in the phone region views (§1). User: *"Yes, spec the fix"* |
 | Fix spec approved | Approved | 2026-12-04 | User: *"Fix spec approved"* |
 | Implemented | Done | 2026-12-04 | Commit (`fix(atlas-narrow-zoom-label-clearance): implemented`): see §4 |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-04 | User: *"Verified, archive the fix"* |
 
 - **Track:** `Both`. Track B is the main work: how markers are laid out. Track A is only a check that zooming, Back and `Esc` behave as they do now.
 - **Governing standards (if Track B):** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (every episode keeps a real-world Atlas geo-pin).
