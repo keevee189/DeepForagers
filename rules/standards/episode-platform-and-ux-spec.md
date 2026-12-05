@@ -41,6 +41,10 @@
 ### 1.9 Clickable Interactive Targets, Fact Cards & Mini-Portraits
 - Every episode MUST define `3–4` distinct hit-tested canvas targets (`EpisodeFeatureId` in `ts/types.ts`, hit-tested in `ts/renderer.ts`) with `EPISODE_SUB_FEATURE_FACTS` entries, mini-portrait rendering, and **"Ask Gemini…"** integration.
 
+### 1.10 Ocean Reel Screensaver Clip (`SCREENSAVER_CLIPS[id]`)
+- Every episode MUST define a curated highlight clip in `SCREENSAVER_CLIPS` (`ts/screensaver.ts`): `startSec`, `durationSec` (`7–9 s`; up to `12 s` for replay-touching clips), `xray` and an internal `label`, with the window ending before the episode finishes. The registry is typed `Record<RareEpisodeId, …>` and checked by `tests/screensaver.test.ts`, so a new episode without a clip fails the build; the reel's shuffle-bag then includes it automatically. Hero Divers likewise need a `SCREENSAVER_DIVER_CLIPS` entry.
+- Pick the episode's signature moment (in the 1c spec), not its opening seconds, and turn on `xray` only when the anatomy is the star.
+
 ---
 
 ## 2. Pre-Ship Platform & UX Checklist (For `DESIGN.md` & Reviews)
@@ -56,3 +60,4 @@ Each item names how it is verified: **Code** = `check-code` and the automated te
 - [ ] **Summary modal (§1.7):** `sumPrey`, depth range and `sumSpotted` (`location.region`) filled in. *UI: read the modal at completion.*
 - [ ] **12 chapter-synced spotlights (§1.8):** 3 cues per chapter; every key resolves to a finite, visible world position. *Code: tests. UI: each spotlight appears on screen.*
 - [ ] **3–4 clickable targets (§1.9):** hit-tested targets with fact cards, mini-portraits and "Ask Gemini…". *UI: click each target.*
+- [ ] **Ocean Reel clip (§1.10):** `SCREENSAVER_CLIPS[id]` set to the signature moment (`startSec`, `durationSec`, `xray`), ending before completion. *Code: tests. UI: start the reel (`V`) and watch the clip play.*
