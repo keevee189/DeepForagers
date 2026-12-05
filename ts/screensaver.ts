@@ -34,7 +34,7 @@ export interface ScreensaverDiverClipSpec {
 }
 
 /**
- * Curated highlight registry for all 21 Rare Ocean Episodes.
+ * Curated highlight registry for every Rare Ocean Episode.
  * Typed against `RareEpisodeId` so TypeScript enforces coverage for every shipped episode.
  */
 export const SCREENSAVER_CLIPS: Readonly<Record<RareEpisodeId, ScreensaverClipSpec>> = {
@@ -194,7 +194,7 @@ export const SCREENSAVER_CLIPS: Readonly<Record<RareEpisodeId, ScreensaverClipSp
   },
 };
 
-/** Curated highlight registry for all 6 Hero Foragers. */
+/** Curated highlight registry for every Hero Forager (typed against `DiverSpecies`, so a new diver needs a clip). */
 export const SCREENSAVER_DIVER_CLIPS: Readonly<Record<DiverSpecies, ScreensaverDiverClipSpec>> = {
   whale: {
     diver: 'whale',
@@ -251,7 +251,7 @@ export function isScreensaverDiver(id: ScreensaverClipId): id is DiverSpecies {
 }
 
 /**
- * Pure Fisher–Yates shuffle-bag of all 27 screensaver clips (21 Rare Ocean Episodes + 6 Hero Foragers).
+ * Pure Fisher–Yates shuffle-bag of every screensaver clip (all Rare Ocean Episodes + all Hero Foragers).
  * Guarantees the first entry is never `avoidFirst` so consecutive bags never back-to-back repeat.
  */
 export function createScreensaverBag(

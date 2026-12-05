@@ -70,7 +70,7 @@ test('SCREENSAVER_CLIPS covers every RareEpisodeId with valid non-completing win
   }
 });
 
-test('SCREENSAVER_DIVER_CLIPS covers all 6 Hero Foragers with valid durations', () => {
+test('SCREENSAVER_DIVER_CLIPS covers every Hero Forager with valid durations', () => {
   const diverIds = [...DIVER_ORDER];
   const clipIds = Object.keys(SCREENSAVER_DIVER_CLIPS) as DiverSpecies[];
   assert.equal(clipIds.length, diverIds.length);
@@ -82,7 +82,7 @@ test('SCREENSAVER_DIVER_CLIPS covers all 6 Hero Foragers with valid durations', 
   }
 });
 
-test('createScreensaverBag shuffles all 27 clips (episodes + divers), avoids repeat at boundary, and is deterministic', () => {
+test('createScreensaverBag shuffles every clip (episodes + divers), avoids repeat at boundary, and is deterministic', () => {
   const allIds: ScreensaverClipId[] = [
     ...(Object.keys(SCREENSAVER_CLIPS) as RareEpisodeId[]),
     ...(Object.keys(SCREENSAVER_DIVER_CLIPS) as DiverSpecies[]),
