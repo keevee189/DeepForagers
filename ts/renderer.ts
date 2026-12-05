@@ -39,6 +39,7 @@ import {
   computeThresherScreenLayout,
   computeSailfishActorScreenCoords,
   computeOctopusActorScreenCoords,
+  computeLarvaceanActorScreenCoords,
   computeHumboldtActorScreenCoords,
   getEpisodeCanvasExclusions,
   computeMantaActorScreenCoords,
@@ -81,6 +82,7 @@ import {
   drawHammerheadBreathHoldEpisode,
   drawSailfishInvisibleSwordEpisode,
   drawOctopusLongWatchEpisode,
+  drawLarvaceanEpisode,
   drawHumboldtSquidEpisode,
   drawMantaRicochetEpisode,
   drawMantisShrimpStrikeEpisode,
@@ -885,6 +887,15 @@ function hitTestSceneUnzoomed(
     if (Math.hypot((cx - layout.heroX) / (L * 0.52), (cy - layout.heroY) / (L * 0.22)) <= 1) {
       return { kind: 'episode_feature', featureId: 'sailfish_pack' };
     }
+  } else if (state.episode?.kind === 'larvacean_mucus_palace') {
+    const ep = state.episode;
+    const L = computeLarvaceanActorScreenCoords(ep, viewportWidth, viewportHeight);
+    if (ep.chapter < 3 && L.heroX - L.heroL < viewportWidth && Math.hypot((cx - L.heroX) / Math.max(18, L.heroL * 0.5), (cy - L.heroY) / Math.max(12, L.heroL * 0.22)) <= 1) {
+      return { kind: 'episode_feature', featureId: 'larvacean_hero' };
+    }
+    if (Math.hypot((cx - L.sinkerX) / Math.max(20, L.houseRx), (cy - L.sinkerY) / Math.max(14, L.houseRy)) <= 1) {
+      return { kind: 'episode_feature', featureId: ep.chapter === 3 ? 'larvacean_sinker' : 'larvacean_house' };
+    }
   } else if (state.episode?.kind === 'octopus_long_watch') {
     const ep = state.episode;
     const layout = computeOctopusActorScreenCoords(ep, viewportWidth, viewportHeight);
@@ -1509,6 +1520,18 @@ export class OceanRenderer {
         this.xrayAlpha,
         hoveredFeature
       );
+      this._drawAtmosphericVignette(ctx, width, height, 22);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
+      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      return;
+    }
+
+    // Dedicated Monterey Bay midwater stage for Episode 10 (Giant Larvacean)
+    if (state.episode?.kind === 'larvacean_mucus_palace') {
+      const hoveredFeature =
+        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+      drawLarvaceanEpisode(ctx, this.episodeRenderCtx, state.episode, width, height, time, this.xrayAlpha, hoveredFeature);
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);

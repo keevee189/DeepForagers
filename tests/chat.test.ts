@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import {
+  chatWaterTempText,
   DEFAULT_FALLBACK_GEMINI_MODEL,
   DEFAULT_GEMINI_MODEL,
   DEFAULT_USER_SETTINGS,
@@ -784,5 +785,13 @@ describe('Turn-by-Turn Dive Story Archive & Debrief (Idea 10)', () => {
     assert.ok(!prompt.includes('12 m'));
     assert.ok(!prompt.includes('2.2 atm'));
     assert.ok(prompt.includes('never state a depth in metres'));
+  });
+});
+
+describe('Episode 10 chat temperature (C19)', () => {
+  it('gives the guide ~9 °C only near 100 m, and no number for the falling sinker', () => {
+    assert.equal(chatWaterTempText({ episodeKind: 'larvacean_mucus_palace', currentDepthMeters: 100, tempC: 9 }), '9.0°C');
+    assert.equal(chatWaterTempText({ episodeKind: 'larvacean_mucus_palace', currentDepthMeters: 400, tempC: 9 }), null);
+    assert.equal(chatWaterTempText({ episodeKind: 'brinicle', currentDepthMeters: 400, tempC: -1.9 }), '-1.9°C');
   });
 });

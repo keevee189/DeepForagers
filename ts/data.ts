@@ -1573,6 +1573,7 @@ export const EPISODE_INSPECT_HEROES: Readonly<Partial<Record<RareEpisodeId, read
   sailfish_invisible_sword: ['sailfish_sail', 'sailfish_bill'],
   octopus_long_watch: ['octopus_mother', 'octopus_optic_glands'],
   humboldt_squid_double_life: ['humboldt_squid', 'humboldt_beak'],
+  larvacean_mucus_palace: ['larvacean_hero'],
 };
 
 /**

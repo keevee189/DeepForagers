@@ -47,6 +47,7 @@ const STRICT_HEADROOM_SEC: Partial<Record<RareEpisodeId, number>> = {
   hammerhead_breath_hold: 3.0,
   sailfish_invisible_sword: 3.0,
   octopus_long_watch: 3.0,
+  larvacean_mucus_palace: 3.0,
   humboldt_squid_double_life: 3.0,
 };
 

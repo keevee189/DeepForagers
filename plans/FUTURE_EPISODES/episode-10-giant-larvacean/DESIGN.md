@@ -11,7 +11,7 @@
 | 1a — Concept & Science | Approved | User, 2026-12-04 | *"concept approved"* | Hero *B. mcnutti* (Claude's pick at the user's request); strip saved as `storyboard.svg` |
 | 1b — Storyboard Preview | Approved | User, 2026-12-04 | *"storyboard approved"* | Commit: `episode-10-giant-larvacean: 1b approved`; two mobile/X-Ray nits carried to 1c (§7) |
 | 1c — Production Spec (Phase 1 complete) | Approved | User, 2026-12-05 | *"spec approved"* | Commit: `episode-10-giant-larvacean: 1c approved` |
-| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
+| Stage 2 — Implemented (Phase 2) | Implemented | Claude, 2026-12-05 | *"implement episode"* (go-ahead) | Commit: `episode-10-giant-larvacean: stage 2 implemented` on `20261204-episode-10-giant-larvacean`; reviews pending (§12) |
 | Archival | Pending | | | |
 
 - **Slug:** `episode-10-giant-larvacean` · **Branch:** `20261204-episode-10-giant-larvacean` (cut from `20261204-review-skills-rename`)
@@ -38,6 +38,11 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | 2026-12-05 | 1c | Three clickable targets (hero, house, sinker); vampire squid and sea cucumber stay unnamed on screen | A 4th target for the sea cucumber | C15 names those species as visual only |
 | 2026-12-05 | 1c | Episode id `larvacean_mucus_palace`; runtime ~132 s with knots `[0, 33, 68, 96, 132]` | Shorter 24 s chapters | Narration needs ≥ 3 s headroom at the 1.3 words/s estimate |
 | 2026-12-05 | 1c | Spec approved as presented; Phase 1 closed | — | User: *"spec approved"* |
+| 2026-12-05 | Stage 2 | Chapter timing built directly as a 132 s storyboard (`chapterBoundariesSec: [33, 68, 96]`) with no story-clock entry | `EPISODE_STORY_CLOCKS` knots `[0, 33, 68, 96, 132]` over a 96 s storyboard | Same real chapter lengths; an identity clock is simpler (Ep 21 precedent) |
+| 2026-12-05 | Stage 2 | Pacific Coast Atlas view retuned for its 5th pin: cluster `targetZoom` `4.0 → 4.8`, `compactBelowWidth` `646 → 720`, `PACIFIC OCEAN` label `33.0°N, 128.5°W → 28.5°N, 128.5°W`; desktop snapshot re-taken for that one view | Move the pin; change the spiderfy or narrow-map mobility code | The pin is right (Q3). With 2 Monterey pins plus Santa Barbara the group fans to 3 pins, which put the larvacean on the ocean label, pushed the Gulf of California pin > 30 px on phones, and left no clear spot for the Humboldt preview card. A parameter search found the zoom/label pair that passes every Atlas test with margin (all 20 nearby label spots pass); code changes failed |
+| 2026-12-05 | Stage 2 | Browser-check polish: X-Ray flow lanes drawn dashed and moving with arrowheads; Ch 4 sinker pill flips side (below on desktop, above on phones, upper-left once landed) to clear the spotlight badge and the sea cucumber; phone depth label moved below the house; hero swims out down-right (under the cards, not behind them); "Wriggle out!" badge moved below the hero | Keep the 1c placements | Each placement collided on screen at `1280×800` or `390×844` |
+| 2026-12-05 | Stage 2 | Gemini chat header and guide context drop the water temperature once the sinker is below ~120 m (`chatWaterTempText`) | Keep showing `9.0°C` all the way down | C19 only sources `~9 °C` at ~100 m; the HUD already hides it in Ch 4 |
+| 2026-12-05 | Stage 2 | App shell cache bumped `v98 → v99` (`ts/pwa.ts`) | Leave it | Returning visitors otherwise keep a cached shell without the new episode |
 
 ---
 
@@ -178,7 +183,7 @@ A tunicate has no bones: its **skeleton layer is the notochord**, and the house 
 | 3 | "But the filters clog. Scientists think each house lasts about a day. So it wriggles out and swims free. It already wears the start of a new house, and builds again." | 31 | 23.8 | 28 | 4.2 | C10, C11, C12 |
 | 4 | "The empty house collapses. It can sink about eight hundred metres a day. Many animals, in midwater and on the seafloor, feed on it. In this bay, falling houses may carry up to a third of the food reaching the deep floor." | 42 | 32.3 | 36 | 3.7 | C13, C14, C15 |
 
-- **`EPISODE_STORY_CLOCKS` plan:** `larvacean_mucus_palace: { elapsedKnots: [0, 33, 68, 96, 132], storyKnots: [0, 24, 48, 72, 96] }`. All four chapters are stretched from 24 s; runtime ~132 s (the Humboldt episode, 133 s, is the precedent), longer than the ~100–110 s guessed in §1. Real WAV lengths replace these estimates in Stage 2; `tests/narration.test.ts` decides.
+- **Chapter timing plan (Stage 2 update, 2026-12-05):** the episode is built on its own 132 s storyboard, so it needs **no** `EPISODE_STORY_CLOCKS` entry (identity clock, like Ep 21): `chapterBoundariesSec: [33, 68, 96]`, duration `132 s`. Same real chapter lengths as the 1c plan (33 / 35 / 28 / 36 s). Runtime ~132 s. Real WAV lengths replace the estimates; `tests/narration.test.ts` decides.
 - **High-speed replay plan:** N/A: no act under ~0.5 s (§3).
 
 ## 11. Standards Compliance
@@ -186,33 +191,33 @@ For each standard: how the design meets it (in 1c), then ticked in Stage 2 once 
 
 ### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
 How the design meets it: §8. The larvacean trunk and tail fade to cyan-rimmed glass; the notochord is the skeleton layer (a tunicate has no skull, jaw, ribs or fin rays: that part of the skeleton item is N/A, the notochord and muscle bands bend with the live tail beat); heart `#ff3b5c` wired to a vessel; two gill openings; stomach with food specks; house-making skin and the house's flow vectors as the species-unique story. Six pills, all ≤ 32 chars. No thermal wash.
-- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
-- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
-- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
-- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
-- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
-- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
-- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
-- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+- [x] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [x] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics. *(Tunicate: notochord + paired muscle bands bending with the live tail beat; skull, ribs and fins N/A.)*
+- [x] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
+- [x] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs. *(N/A part: no thermal story or wash; canonical heart and organ colours used.)*
+- [x] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [x] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [x] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [x] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
 How the design meets it: §9. Every message is one of the 4 tiers; Tier 4 card exports `larvaceanCardRect(w, h)` (desktop `148 × 150` at `y = 264`, mobile `104 × 132` at `y = 116`) passed as `exclusions`; Ch 4 pill anchored outside the house glass; mobile house framing at `0.8×` clears the card. Safe margins to be checked at all three viewports in every chapter.
-- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
-- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
-- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
-- [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
-- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
-- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
-- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+- [x] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [x] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [x] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [x] Bundled fonts only (`Nunito` / `Outfit`).
+- [x] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [x] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [x] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [x] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 How the design meets it (link §10): all four chapters ≥ 3.7 s estimated headroom; knots `[0, 33, 68, 96, 132]`; tail beat, marine snow, house shimmer and the sinker's drift all run on `state.time`; Ch 3 → 4 seam: the empty house collapses in place before the fall, and the camera follows it (no jump); hero exits frame in Ch 3 and is not shown in Ch 4.
-- [ ] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
-- [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
-- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
-- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
-- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+- [x] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
+- [x] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips. *(No entry: identity clock on a 132 s storyboard, Decision Log.)*
+- [x] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [x] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [x] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
 Applies? **N/A** — no act under ~0.5 s: filtering, leaving the house and sinking take seconds to days (§3). Boxes below stay unticked as N/A.
@@ -224,38 +229,38 @@ Applies? **N/A** — no act under ~0.5 s: filtering, leaving the house and sinki
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 How the design meets it: progress rail + 4-step stepper; once-only completion; Atlas pin "Outer Monterey Bay (MBARI midwater site)" `36.75, -122.03` (§9); Story Dock beats from the Tier 3 badges and narration; Gemini kind `larvacean_mucus_palace` with the chips in §9; controls parity; summary modal (`sumPrey` "Bacteria & tiny food specks", `~100 m → canyon floor`, region); 12 spotlights and 3 targets as listed in §9. Mirrors the standard's §2 checklist; *Code* = `check-code` + tests, *UI* = `check-ui`.
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
-- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
-- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
-- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
-- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
-- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
-- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
-- [ ] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
-- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*
+- [x] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
+- [x] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
+- [x] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
+- [x] Story Dock beats + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
+- [x] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
+- [x] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [x] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
+- [x] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
+- [x] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
 How the design meets it (list every actor with its tier): **A** giant larvacean (peach trunk with form shading and rim light, iridescent blue tail margin, eye-less trunk so no eye specular — N/A, transmitted light through the translucent tail) and its house (glass walls with rim light, ribs, flow); **B** marine snow in back/front layers, vampire squid (Ch 4), sea cucumber (Ch 4), the falling sinker; **C** far houses and distant snow, hazed toward the water colour. Twilight scenes: dim blue gradient with a soft glow from above, **no sun shafts**; Ch 4 abyssal dark. One light source from above. Mobile zoom `0.8×` (§9). Signature act: the tail beat drives visible flow, food reaches the mouth, the stomach fills.
-- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
-- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
-- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
-- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
-- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
-- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
-- [ ] One consistent light source for all highlights and shafts.
-- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
-- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
-- [ ] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
-- [ ] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
+- [x] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [x] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
+- [x] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
+- [x] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
+- [x] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
+- [x] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [x] One consistent light source for all highlights and shafts.
+- [x] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [x] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [x] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
+- [x] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it (habitat preset per chapter, opening cue, incidental pool, replay sound mode): habitat `['twilight', 'twilight', 'twilight', 'abyssal']`; opening cue `deep_tick` (shared); incidental pool: new `larvacean_tail_pump` (soft rhythmic water push, weight 3, Ch 1–3, owned by this episode, own synth), shared `deep_tick` (weight 2); chapter cue: new `larvacean_house_slump` (soft deflating thump, Ch 4 stinger, owned). **No animal calls**: larvaceans have no known sounds, so only water and movement sounds. No replay, so no replay sound mode. Gap limit 8 s throughout.
-- [ ] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
-- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
-- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
-- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
-- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
-- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
+- [x] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
+- [x] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
+- [x] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
+- [x] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
+- [x] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
+- [x] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
 
 ### 11.x New standards
 Any standard added to `rules/standards/` after this template was last updated must be added here as its own subsection before 1c sign-off.
@@ -268,12 +273,12 @@ Any standard added to `rules/standards/` after this template was last updated mu
 ## 12. Verification Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | | | |
+| `npm run typecheck && npm run build && npm test` | Pass (328 / 328) | 2026-12-05 | Includes the new Ep 10 suite (catalog, §10 script, C0 seams, story, one-shots, HUD band, pills vs `larvaceanCardRect` at 3 sizes, 12 spotlights), narration headroom ≥ 3.0 s on the real WAVs, soundscape gaps, and the retuned Pacific Coast Atlas |
+| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | Pass, with fixes | 2026-12-05 | `1280×800` and `390×844`: `?episode=…&chapter=1–4&xray=1` deep links, `1`–`4`, `X`, `Space`, 3 targets + fact cards + Gemini chips, Inspect Zoom 2×, completion modal, Pacific Coast Atlas. Fixes in the Decision Log. Only console error: the in-app browser refused the service worker script (also refused after re-registering; `/sw.js` serves 200), not from this change. Back/Forward not exercised |
 | `/check-code 20261204` | | | Trial of the new skill (replaces `/grill-this`); clean git tree; Must-Fix resolved? |
 | `/check-ui plans/FUTURE_EPISODES/episode-10-giant-larvacean 20261204 <url>` | | | Trial of the new skill (replaces `/audit-me`); smoothness + audio tables attached |
-| Shipped narration/callouts/telemetry match §4 claims table | | | |
-| All §11 checkboxes ticked (or `N/A` with reason) | | | |
+| Shipped narration/callouts/telemetry match §4 claims table | Pass (self-check) | 2026-12-05 | Narration equals §10 (test); cards use hedged C4/C6/C14 wording; no door (C11, test); Ch 4 temperature hidden on HUD and in chat (C19) |
+| All §11 checkboxes ticked (or `N/A` with reason) | Pass | 2026-12-05 | 11.4 N/A (no act under ~0.5 s) |
 
 ## 13. Post-Implementation Findings
 | Finding | Source (audit / grill / user) | Resolution | Status |

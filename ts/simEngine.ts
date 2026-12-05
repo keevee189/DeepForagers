@@ -63,6 +63,7 @@ import {
   createHammerheadBreathHoldState,
   createSailfishInvisibleSwordState,
   createOctopusLongWatchState,
+  createLarvaceanState,
   createHumboldtSquidState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
@@ -87,6 +88,7 @@ import {
   stepHammerheadBreathHoldEpisode,
   stepSailfishInvisibleSwordEpisode,
   stepOctopusLongWatchEpisode,
+  stepLarvaceanEpisode,
   stepHumboldtSquidEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
@@ -294,6 +296,8 @@ export type SimSoundId =
   | 'humboldt_ink_puff'
   | 'humboldt_escape_jet'
   | 'humboldt_whale_jaw_miss'
+  | 'larvacean_tail_pump'
+  | 'larvacean_house_slump'
 ;
 
 export type SimEvent =
@@ -1188,6 +1192,23 @@ export function createEpisodeTripState(
         bpm: 48,
       });
       break;
+    case 'larvacean_mucus_palace':
+      seafloorDepth = null;
+      targetDepth = 100;
+      episode = createLarvaceanState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [100, 1000];
+      cameraDepth = 100;
+      sonarLabel = 'Monterey Bay • ~100 m';
+      hero = makeHero({
+        x: -360,
+        depth: 100,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.2,
+        lungVolume: 0.95,
+        oxygen: 100,
+        bpm: 44,
+      });
+      break;
     case 'humboldt_squid_double_life':
       seafloorDepth = null;
       targetDepth = 300;
@@ -1802,6 +1823,19 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 118.0, featureKey: 'sailfish_wounded_straggler', badgeText: '~1 in 4 Attacks Catch', xrayOffBadgeText: 'Stomach Fills • Press X', accent: '#4ade80', radiusPx: 78 },
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 124.0, featureKey: 'sailfish_myth_badge', badgeText: '110 km/h Myth • ~30 km/h', accent: '#fb923c', radiusPx: 92 },
   // 21. Giant Pacific Octopus — The Hunter Who Stopped Eating (12; claims C1–C26, DESIGN.md §4)
+  // 10. Giant Larvacean — The 1-Meter Mucus Palace (12, storyboard seconds 0..33..68..96..132)
+  { episode: 'larvacean_mucus_palace', chapter: 0, minElapsedSec: 2.5, featureKey: 'larvacean_outer_house', badgeText: 'A House of Mucus', accent: '#67e8f9', radiusPx: 96 },
+  { episode: 'larvacean_mucus_palace', chapter: 0, minElapsedSec: 12.0, featureKey: 'larvacean_architect', badgeText: 'The Finger-Sized Builder', xrayOffBadgeText: 'Early Backbone • Press X', accent: '#38bdf8', radiusPx: 70 },
+  { episode: 'larvacean_mucus_palace', chapter: 0, minElapsedSec: 22.0, featureKey: 'larvacean_inner_filter', badgeText: 'Fine Inner Filter', accent: '#5eead4', radiusPx: 80 },
+  { episode: 'larvacean_mucus_palace', chapter: 1, minElapsedSec: 38.0, featureKey: 'larvacean_tail_pump', badgeText: 'Its Tail Is a Pump', accent: '#38bdf8', radiusPx: 74 },
+  { episode: 'larvacean_mucus_palace', chapter: 1, minElapsedSec: 48.0, featureKey: 'larvacean_coarse_screens', badgeText: 'Coarse Screens Keep Big Bits Out', accent: '#a78bfa', radiusPx: 88 },
+  { episode: 'larvacean_mucus_palace', chapter: 1, minElapsedSec: 58.0, featureKey: 'larvacean_food_stream', badgeText: 'Gold Specks to the Mouth', xrayOffBadgeText: 'Stomach Filling • Press X', accent: '#fbbf24', radiusPx: 70 },
+  { episode: 'larvacean_mucus_palace', chapter: 2, minElapsedSec: 74.0, featureKey: 'larvacean_clogged_screen', badgeText: 'Screens Clogging', accent: '#e2e8f0', radiusPx: 90 },
+  { episode: 'larvacean_mucus_palace', chapter: 2, minElapsedSec: 80.0, featureKey: 'larvacean_new_house', badgeText: 'Start of a New House', xrayOffBadgeText: 'House-Making Skin • Press X', accent: '#67e8f9', radiusPx: 66 },
+  { episode: 'larvacean_mucus_palace', chapter: 2, minElapsedSec: 86.5, featureKey: 'larvacean_getaway', badgeText: 'Wriggles Out & Swims Free', accent: '#38bdf8', radiusPx: 74 },
+  { episode: 'larvacean_mucus_palace', chapter: 3, minElapsedSec: 101.0, featureKey: 'larvacean_sinker_fall', badgeText: 'The Empty House Sinks', accent: '#a78bfa', radiusPx: 84 },
+  { episode: 'larvacean_mucus_palace', chapter: 3, minElapsedSec: 109.0, featureKey: 'larvacean_midwater_diner', badgeText: 'A Midwater Visitor', accent: '#f87171', radiusPx: 70 },
+  { episode: 'larvacean_mucus_palace', chapter: 3, minElapsedSec: 126.5, featureKey: 'larvacean_seafloor_diner', badgeText: 'Food for the Seafloor', accent: '#f9a8d4', radiusPx: 72 },
   { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 11.0, featureKey: 'octopus_web_pounce', badgeText: 'Arm Web Over a Crab', accent: '#e9805f', radiusPx: 84 },
   { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 19.5, featureKey: 'octopus_shell_drill', badgeText: 'Drills Right Through a Shell', xrayOffBadgeText: 'Beak & Stomach • Press X', accent: '#e2f4ff', radiusPx: 92 },
   { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 26.0, featureKey: 'octopus_midden', badgeText: 'Shell Midden by the Den', accent: '#e7dccb', radiusPx: 70 },
@@ -2869,6 +2903,32 @@ function updateEpisode(
     if (res.rewindFired) events.push({ kind: 'sound', sound: 'replay_rewind' });
     if (res.slowMoSlashFired) events.push({ kind: 'sound', sound: 'sailfish_slowmo_slash' });
     if (res.heroCatchFired) events.push({ kind: 'sound', sound: 'sailfish_hero_catch' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (!wasCompleted && ep.completed) {
+      clearActiveSpotlight(s, runtime, events, false);
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'larvacean_mucus_palace') {
+    const wasCompleted = ep.completed;
+    const res = stepLarvaceanEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = 0;
+    w.swimFreq = 1.2;
+
+    if (res.getawayFired) events.push({ kind: 'sound', sound: 'larvacean_tail_pump' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5598,6 +5658,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return ep.kind === 'sailfish_invisible_sword' ? ep.depthM : 3;
     case 'octopus_long_watch':
       return 12;
+    case 'larvacean_mucus_palace':
+      return ep.kind === 'larvacean_mucus_palace' ? ep.depthM : 100;
     case 'humboldt_squid_double_life':
       return ep.kind === 'humboldt_squid_double_life' ? ep.depthM : 300;
     case 'hydrothermal':

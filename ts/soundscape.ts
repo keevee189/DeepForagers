@@ -270,6 +270,9 @@ export const SOUND_CUES: Record<SimSoundId, SoundCue> = {
   humboldt_ink_puff: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtInkPuff' },
   humboldt_escape_jet: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtEscapeJet' },
   humboldt_whale_jaw_miss: { owner: ['humboldt_squid_double_life'], audioMethod: 'playHumboldtWhaleJawMiss' },
+  // Ep 10 Giant Larvacean (water and movement sounds only: no known animal calls)
+  larvacean_tail_pump: { owner: ['larvacean_mucus_palace'], audioMethod: 'playLarvaceanTailPump' },
+  larvacean_house_slump: { owner: ['larvacean_mucus_palace'], audioMethod: 'playLarvaceanHouseSlump' },
 };
 
 /** True when `who` may emit `sound` (it owns the cue, or the cue is shared). */
@@ -541,6 +544,15 @@ export const EPISODE_SOUNDSCAPE: EpisodeSoundscapeRegistry = {
       { id: 'humboldt_whale_click', weight: 2, chapters: [3] },
     ],
     incidentalMode: (ep) => replayMode(ep.ch3Beat, ['real_speed', 'rewind'], 'slow_mo'),
+  },
+  larvacean_mucus_palace: {
+    habitat: ['twilight', 'twilight', 'twilight', 'abyssal'],
+    openingCue: 'deep_tick',
+    chapterCues: stingers([[], [], [], ['larvacean_house_slump']]),
+    incidental: [
+      { id: 'larvacean_tail_pump', weight: 3, chapters: [0, 1, 2] },
+      { id: 'deep_tick', weight: 2 },
+    ],
   },
 };
 

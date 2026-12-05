@@ -102,6 +102,10 @@ export type NarrationCueId =
   | 'humboldt_squid_double_life_ch1'
   | 'humboldt_squid_double_life_ch2'
   | 'humboldt_squid_double_life_ch3'
+  | 'larvacean_mucus_palace_ch0'
+  | 'larvacean_mucus_palace_ch1'
+  | 'larvacean_mucus_palace_ch2'
+  | 'larvacean_mucus_palace_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -219,7 +223,10 @@ export type EpisodeFeatureId =
   | 'humboldt_squid'
   | 'humboldt_beak'
   | 'humboldt_lanternfish'
-  | 'humboldt_sperm_whale';
+  | 'humboldt_sperm_whale'
+  | 'larvacean_hero'
+  | 'larvacean_house'
+  | 'larvacean_sinker';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -256,7 +263,8 @@ export type RareEpisodeId =
   | 'hammerhead_breath_hold'
   | 'sailfish_invisible_sword'
   | 'octopus_long_watch'
-  | 'humboldt_squid_double_life';
+  | 'humboldt_squid_double_life'
+  | 'larvacean_mucus_palace';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -1813,6 +1821,58 @@ export interface OctopusLongWatchState {
 
 export type HumboldtCh3Beat = 'none' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_settle';
 
+/** Ep 10 Giant Larvacean (DESIGN.md §2, §9): one 132 s storyboard, no story clock. */
+export interface LarvaceanState {
+  kind: 'larvacean_mucus_palace';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Depth (m): the hero at ~100 m (C17) in Ch 1–3, then the falling sinker (time-lapsed, Ch 4). */
+  depthM: number;
+  pressureAtm: number;
+  /** ~9 °C at ~100 m (C19); not shown in Ch 4 (no sourced floor value). */
+  localTempC: number;
+  /** 0..1 camera framing of the house (push-in in Ch 1, closer in Ch 2, wider in Ch 3). */
+  houseZoom: number;
+  /** 0..1 water flow through the house (tail pump, C5); drops as the screens clog (Ch 3). */
+  flow: number;
+  /** 0..1 marine snow caked on the outer screens (C10). */
+  clog: number;
+  /** 0..1 food packed in the stomach (C8, visual only). */
+  stomachFill: number;
+  /** 0..1 the animal wriggling out of the house and swimming free (C11; no door). */
+  exit: number;
+  /** 0..1 the start of a new house showing on the trunk (C12). */
+  bud: number;
+  /** 0..1 the empty house collapsing into a sinker (C13). */
+  collapse: number;
+  /** 0..1 progress of the time-lapsed fall (Ch 4). */
+  fall: number;
+  /** 0..1 abyssal darkening of the water (Ch 4). */
+  darkness: number;
+  /** 0..1 vampire squid passing the sinker (Ch 4, unnamed, C15). */
+  diverPass: number;
+  /** 0..1 seafloor rising into view, and 0..1 sea cucumber moving in (Ch 4, unnamed, C15). */
+  floorRise: number;
+  cucumberApproach: number;
+  /** Tier 3 story-beat badge alphas (< 4 s each), and the Ch 4 time-lapse pill. */
+  palaceBadgeAlpha: number;
+  pumpBadgeAlpha: number;
+  wriggleBadgeAlpha: number;
+  timeLapseAlpha: number;
+  /** Continuous tail-beat phase (rad, ~0.8 beats/s, C9) and heartbeat phase. */
+  tailPhase: number;
+  heartPhase: number;
+  /** One-shot sound trigger flag for the getaway. */
+  getawayTriggered: boolean;
+  phaseLabel: string;
+}
+
 export interface HumboldtSquidState {
   kind: 'humboldt_squid_double_life';
   elapsed: number;
@@ -1892,7 +1952,8 @@ export type EpisodeState =
   | HammerheadBreathHoldState
   | SailfishInvisibleSwordState
   | OctopusLongWatchState
-  | HumboldtSquidState;
+  | HumboldtSquidState
+  | LarvaceanState;
 
 export interface SonarWave {
   x: number;
@@ -2205,7 +2266,20 @@ export type EpisodeSpotlightFeatureKey =
   | 'humboldt_beak_handoff'
   | 'humboldt_water_push'
   | 'humboldt_ink_cloud'
-  | 'humboldt_whale_jaw';
+  | 'humboldt_whale_jaw'
+  // 10. Giant Larvacean — The 1-Meter Mucus Palace (12)
+  | 'larvacean_outer_house'
+  | 'larvacean_architect'
+  | 'larvacean_inner_filter'
+  | 'larvacean_tail_pump'
+  | 'larvacean_coarse_screens'
+  | 'larvacean_food_stream'
+  | 'larvacean_clogged_screen'
+  | 'larvacean_getaway'
+  | 'larvacean_new_house'
+  | 'larvacean_sinker_fall'
+  | 'larvacean_midwater_diner'
+  | 'larvacean_seafloor_diner';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

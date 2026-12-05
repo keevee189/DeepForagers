@@ -44,7 +44,7 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 
 ### Tier 2 — High Visual Elegance & Signature X-Ray Payoff
 
-#### 3. Episode 10: Blue-Tailed Giant Larvacean — "The 1-Meter Mucus Palace" (`~100 m → canyon floor`, ~132 s • Episode) · `[Approved]`
+#### 3. Episode 10: Blue-Tailed Giant Larvacean — "The 1-Meter Mucus Palace" (`~100 m → canyon floor`, ~132 s • Episode) · `[Implemented]`
 - **Phase 1 complete (1c approved 2026-12-05).** A finger-sized, blue-tailed *Bathochordaeus mcnutti* builds a mucus house more than a metre across, pumps water through it, wriggles out when it clogs, and the empty house sinks to feed the deep. Chapters: Palace in the Blue · The Pump · Clog & Getaway · Sinking Carbon Elevator. Also the first end-to-end trial of the `check-code` / `check-ui` review skills.
 - **Design Package**: [DESIGN.md](./episode-10-giant-larvacean/DESIGN.md) (spec, science claims, Decision Log) • [storyboard.svg](./episode-10-giant-larvacean/storyboard.svg) • [preview.html](./episode-10-giant-larvacean/preview.html)
 
