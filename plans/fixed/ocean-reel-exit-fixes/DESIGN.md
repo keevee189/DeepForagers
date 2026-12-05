@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | **Approved** | 2026-12-04 | Raised by the Claude `/audit-me` review of the shipped Ocean Reel (commit `1176205` vs `80c0704`). User proposed the touch "Exit?" modal for M3 → Claude suggested 5 adjustments → User: *"Ok. yes please."* (adjustments accepted, see Decision Log) → User: *"Fix spec approved"* |
-| Implemented | Pending | | Commit (`fix(ocean-reel-exit-fixes): implemented`): |
-| Archived | Pending | | |
+| Implemented | Done | 2026-12-04 | Commit (`fix(ocean-reel-exit-fixes): implemented`): `3fb5e91`; review fixes `294fe11`, audit row `45a6798` |
+| Archived | Done | 2026-12-04 | User, after checking full-screen `Exit reel` in desktop Chrome: *"Verified, archive the fix"* → moved to `plans/fixed/ocean-reel-exit-fixes/` |
 
 - **Track:** `Both`. Track A because exit paths, `history`, `popstate`, focus and the full-screen hand-off change. Track B (light) because a new on-screen modal is drawn over the reel.
 - **Governing standards (if Track B):** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (exit hierarchy, keyboard parity, touch targets). No episode renderer, X-Ray, callout, pacing, replay, dimensional-rendering or soundscape code changes; the soundscape is only ducked while the modal is open (already allowed by the reel's crossfade rule).
@@ -144,13 +144,13 @@ export function classifyReelTap(input: {
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** The `idleReel` setting is only written when the user flips the switch (pill or modal); a missing field still reads as `true`. Speed / X-Ray / sound saved settings are untouched by the modal.
-- [ ] **Idempotency & Re-Entry:** Opening the modal twice is impossible (`classifyReelTap` returns `ignore` while open); `_stopScreensaver` stays idempotent; a `popstate` while the modal is open closes it once and stops the reel once.
-- [ ] **History & Focus Hygiene:** Exactly one `?reel` entry per reel session; the modal adds none; Exit/Esc/Back return to the exact prior landing URL (`/`, `?atlas=<id>`, list view); Dive in replaces `?reel`; focus is trapped in the modal and released to `body` on close; `inert` on pill and canvas while open.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** The `idleReel` setting is only written when the user flips the switch (pill or modal); a missing field still reads as `true`. Speed / X-Ray / sound saved settings are untouched by the modal.
+- [x] **Idempotency & Re-Entry:** Opening the modal twice is impossible (`classifyReelTap` returns `ignore` while open); `_stopScreensaver` stays idempotent; a `popstate` while the modal is open closes it once and stops the reel once.
+- [x] **History & Focus Hygiene:** Exactly one `?reel` entry per reel session; the modal adds none; Exit/Esc/Back return to the exact prior landing URL (`/`, `?atlas=<id>`, list view); Dive in replaces `?reel`; focus is trapped in the modal and released to `body` on close; `inert` on pill and canvas while open.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** `episode-platform-and-ux-spec.md` — `Esc` hierarchy (modal first, then reel), touch targets `≥ 44 px`, keyboard parity documented in `#shortcuts-popover` and `README.md`. The freeze stops `state.time` only while the modal is open (a deliberate user pause, like the app's existing pause), so the ambient-motion rule does not apply.
-- [ ] **Factual claims & telemetry:** N/A — the modal shows only UI copy and existing `shortTitle` / diver `shortLabel` strings.
+- [x] **Applicable `rules/standards/*.md` invariants:** `episode-platform-and-ux-spec.md` — `Esc` hierarchy (modal first, then reel), touch targets `≥ 44 px`, keyboard parity documented in `#shortcuts-popover` and `README.md`. The freeze stops `state.time` only while the modal is open (a deliberate user pause, like the app's existing pause), so the ambient-motion rule does not apply.
+- [x] **Factual claims & telemetry:** N/A — the modal shows only UI copy and existing `shortTitle` / diver `shortLabel` strings.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
