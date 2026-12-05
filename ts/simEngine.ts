@@ -1822,7 +1822,6 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 96.5, featureKey: 'sailfish_active_attacker', badgeText: 'Lefties & Righties Take Turns', accent: '#fde047', radiusPx: 92 },
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 118.0, featureKey: 'sailfish_wounded_straggler', badgeText: '~1 in 4 Attacks Catch', xrayOffBadgeText: 'Stomach Fills • Press X', accent: '#4ade80', radiusPx: 78 },
   { episode: 'sailfish_invisible_sword', chapter: 3, minElapsedSec: 124.0, featureKey: 'sailfish_myth_badge', badgeText: '110 km/h Myth • ~30 km/h', accent: '#fb923c', radiusPx: 92 },
-  // 21. Giant Pacific Octopus — The Hunter Who Stopped Eating (12; claims C1–C26, DESIGN.md §4)
   // 10. Giant Larvacean — The 1-Meter Mucus Palace (12, storyboard seconds 0..33..68..96..132)
   { episode: 'larvacean_mucus_palace', chapter: 0, minElapsedSec: 2.5, featureKey: 'larvacean_outer_house', badgeText: 'A House of Mucus', accent: '#67e8f9', radiusPx: 96 },
   { episode: 'larvacean_mucus_palace', chapter: 0, minElapsedSec: 12.0, featureKey: 'larvacean_architect', badgeText: 'The Finger-Sized Builder', xrayOffBadgeText: 'Early Backbone • Press X', accent: '#38bdf8', radiusPx: 70 },
@@ -1836,6 +1835,7 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'larvacean_mucus_palace', chapter: 3, minElapsedSec: 101.0, featureKey: 'larvacean_sinker_fall', badgeText: 'The Empty House Sinks', accent: '#a78bfa', radiusPx: 84 },
   { episode: 'larvacean_mucus_palace', chapter: 3, minElapsedSec: 109.0, featureKey: 'larvacean_midwater_diner', badgeText: 'A Midwater Visitor', accent: '#f87171', radiusPx: 70 },
   { episode: 'larvacean_mucus_palace', chapter: 3, minElapsedSec: 126.5, featureKey: 'larvacean_seafloor_diner', badgeText: 'Food for the Seafloor', accent: '#f9a8d4', radiusPx: 72 },
+  // 21. Giant Pacific Octopus — The Hunter Who Stopped Eating (12; claims C1–C26, DESIGN.md §4)
   { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 11.0, featureKey: 'octopus_web_pounce', badgeText: 'Arm Web Over a Crab', accent: '#e9805f', radiusPx: 84 },
   { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 19.5, featureKey: 'octopus_shell_drill', badgeText: 'Drills Right Through a Shell', xrayOffBadgeText: 'Beak & Stomach • Press X', accent: '#e2f4ff', radiusPx: 92 },
   { episode: 'octopus_long_watch', chapter: 0, minElapsedSec: 26.0, featureKey: 'octopus_midden', badgeText: 'Shell Midden by the Den', accent: '#e7dccb', radiusPx: 70 },

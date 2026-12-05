@@ -33,6 +33,8 @@ import {
 import {
   EPISODE_CATALOG,
   getEpisodeFeatureFact,
+  LARVACEAN_FLOOR_DEPTH_TEXT,
+  larvaceanOnFloor,
   resolveReplayMode,
 } from './episodes.js';
 import {
@@ -2996,6 +2998,8 @@ export class DeepForagersApp {
         return { timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}` };
       }
       if (ep.kind === 'larvacean_mucus_palace') {
+        // On the canyon floor (1,000–3,600 m, C13) the log names the floor instead of printing a bare depth.
+        if (larvaceanOnFloor(ep)) return { timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel} (${LARVACEAN_FLOOR_DEPTH_TEXT})` };
         return {
           timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),

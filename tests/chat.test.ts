@@ -794,4 +794,22 @@ describe('Episode 10 chat temperature (C19)', () => {
     assert.equal(chatWaterTempText({ episodeKind: 'larvacean_mucus_palace', currentDepthMeters: 400, tempC: 9 }), null);
     assert.equal(chatWaterTempText({ episodeKind: 'brinicle', currentDepthMeters: 400, tempC: -1.9 }), '-1.9°C');
   });
+
+  it('never hands the guide a bare canyon-floor depth or pressure once the sinker lands (C13)', () => {
+    const prompt = buildSystemInstruction(
+      makeSnapshot({
+        entityKind: 'scene',
+        entityId: 'scene_larvacean_mucus_palace',
+        name: 'Giant Larvacean — The 1-Meter Mucus Palace',
+        episodeKind: 'larvacean_mucus_palace',
+        episodeChapter: 'Sinking Carbon Elevator',
+        currentDepthMeters: 1000,
+        pressureAtm: 100,
+        tempC: 9,
+      })
+    );
+    assert.ok(prompt.includes('Depth: canyon floor (1,000+ m; exact depth not shown) | Pressure: 100+ atm'));
+    assert.doesNotMatch(prompt, /Depth: 1000 m/);
+    assert.doesNotMatch(prompt, /Pressure: 100 atm/);
+  });
 });

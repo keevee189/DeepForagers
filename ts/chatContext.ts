@@ -5,6 +5,7 @@
  */
 
 import { DIVER_SPECS, VALID_DIVER_SPECIES } from './divers.js';
+import { LARVACEAN_FLOOR_DEPTH_M, LARVACEAN_FLOOR_DEPTH_TEXT, LARVACEAN_FLOOR_PRESSURE_TEXT } from './episodes.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
 export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature' | 'scene' | 'story_log';
@@ -206,7 +207,10 @@ export function buildSystemInstruction(
     // Ep 21 has no sourced den depth (C24): never hand the guide the internal camera depth/pressure as numbers.
     snapshot.episodeKind === 'octopus_long_watch'
       ? '- Depth: shallow rocky den (exact depth unknown) | Water Temp: ~10°C'
-      : `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${chatWaterTempText(snapshot) ?? 'colder with depth (no exact value shown)'}`,
+      : // Ep 10 landing: the canyon floor is 1,000–3,600 m (C13), so never hand the guide a bare floor depth.
+        snapshot.episodeKind === 'larvacean_mucus_palace' && snapshot.currentDepthMeters >= LARVACEAN_FLOOR_DEPTH_M
+        ? `- Depth: canyon floor (${LARVACEAN_FLOOR_DEPTH_TEXT}; exact depth not shown) | Pressure: ${LARVACEAN_FLOOR_PRESSURE_TEXT} | Water Temp: no exact value shown`
+        : `- Depth: ${snapshot.currentDepthMeters} m | Pressure: ${snapshot.pressureAtm} atm | Water Temp: ${chatWaterTempText(snapshot) ?? 'colder with depth (no exact value shown)'}`,
     `- X-Ray Physiology View: ${snapshot.xrayMode ? 'ON (internal organs visible)' : 'OFF'}`
   );
 
@@ -334,7 +338,7 @@ export const LARVACEAN_GUIDE_NOTES: readonly string[] = [
   '  • At their busiest, giant larvaceans could filter their whole layer of Monterey Bay in about two weeks (about 500 days at average rates).',
   '  • Scientists think each house lasts about a day (inferred, not measured). When the filters clog, it wriggles out and swims free; there is no known escape door in giant larvaceans. A new house starts as a folded start on its trunk, made by a special house-making skin.',
   '  • The empty house ("sinker") collapses and can sink about 800 m a day; many midwater and seafloor animals feed on it. In Monterey Bay sinkers may carry up to a third of the carbon reaching the deep floor (regional, not ocean-wide).',
-  '  • In tests they swallowed microplastic particles and packed them into fecal pellets. Scientists think the outer house may also act as a shield (hypothesis). Larvaceans make no known sounds.',
+  '  • In tests they swallowed microplastic particles and packed them into fecal pellets. Scientists think the outer house may also act as a shield (hypothesis).',
   '  • Setting: ~100 m in outer Monterey Bay, ~9 °C, ~11 atm. MBARI studies them with ROVs and a laser instrument (DeepPIV) because the houses are too fragile to collect.',
 ];
 

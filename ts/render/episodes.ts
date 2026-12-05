@@ -25,6 +25,8 @@ import {
   octopusBroodCardRect,
   computeLarvaceanActorScreenCoords,
   larvaceanCardRect,
+  larvaceanFlowPhase,
+  larvaceanSnowDrift,
   OCTOPUS_EGG_STRING_COUNT,
   OCTOPUS_THIEF_CHASED_SEC,
   computeThresherScreenLayout,
@@ -18219,14 +18221,14 @@ function drawLarvaceanFarHouses(ctx: CanvasRenderingContext2D, ep: LarvaceanStat
 }
 
 /** Tier B: drifting marine snow in a dim back layer and a crisp front layer (one flat colour each; no gradients). */
-function drawLarvaceanSnow(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, front: boolean, rise: number): void {
+function drawLarvaceanSnow(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, front: boolean, fall: number): void {
   ctx.save();
   ctx.fillStyle = front ? 'rgba(226, 232, 240, 0.72)' : 'rgba(186, 230, 253, 0.28)';
   for (let k = 0; k < 40; k++) {
     if ((k % 2 === 0) !== front) continue;
     const x = ((lvHash(k) * w + time * (front ? 9 : 5) * (0.5 + lvHash(k + 1))) % (w + 40)) - 20;
-    // Snow sinks in Ch 1–3; during the fall the camera outruns it, so it streams upward (`rise`).
-    const drift = time * (front ? 6 : 3) * (1 - rise) - time * 90 * rise;
+    // Snow sinks in Ch 1–3; during the fall the camera outruns it, so it streams upward with the fall's progress.
+    const drift = larvaceanSnowDrift(time, fall, h, front);
     const y = (((lvHash(k + 2) * h + drift) % h) + h) % h;
     ctx.beginPath();
     ctx.ellipse(x, y, front ? 3 : 2, front ? 2 : 1.4, lvHash(k) * 3, 0, Math.PI * 2);
@@ -18314,7 +18316,9 @@ function drawLarvaceanHouse(
     const startX = cx - rx - 40;
     const endX = L.mouthX;
     for (let k = 0; k < 46; k++) {
-      const u = (time * 0.18 * (0.4 + ep.flow) + lvHash(k)) % 1;
+      // Constant-speed phase (never runs backwards as flow ramps); strength shows as count and brightness.
+      if (lvHash(k + 60) > 0.25 + 0.75 * ep.flow) continue;
+      const u = (larvaceanFlowPhase(time) + lvHash(k)) % 1;
       const lane = (lvHash(k + 3) - 0.5) * 1.6;
       const gold = u > 0.55;
       const sx = startX + u * (endX - startX);
@@ -18336,11 +18340,11 @@ function drawLarvaceanHouse(
   // X-Ray: laminar flow vectors (blue in → gold filtered → clean water out)
   if (xa > 0.02 && ep.collapse < 0.5) {
     // Dashed lanes that march on state.time with an arrowhead, so they read as moving water, not stray lines.
-    ctx.globalAlpha = xa * 0.7 * (1 - ep.collapse * 2);
+    ctx.globalAlpha = xa * (0.3 + 0.4 * ep.flow) * (1 - ep.collapse * 2);
     ctx.lineWidth = 1.8;
     ctx.lineCap = 'round';
     ctx.setLineDash([7, 7]);
-    ctx.lineDashOffset = -time * 22 * (0.3 + ep.flow);
+    ctx.lineDashOffset = -larvaceanFlowPhase(time) * 140;
     const lanes: [string, number][] = [['#60a5fa', 0], ['#fbbf24', 1], ['#93c5fd', 2]];
     for (const [col, q] of lanes) {
       const x0 = cx - rx * 0.9;
@@ -18648,11 +18652,10 @@ export function drawLarvaceanEpisode(
   const L = computeLarvaceanActorScreenCoords(ep, w, h);
   const exclusions: HudRect[] = [larvaceanCardRect(w, h)];
   const labelRects: HudRect[] = [];
-  const rise = ep.fall > 0 && ep.fall < 1 ? 1 : 0;
 
   drawLarvaceanWater(ctx, ep, w, h, time);
   drawLarvaceanFarHouses(ctx, ep, w, h, time);
-  drawLarvaceanSnow(ctx, w, h, time, false, rise);
+  drawLarvaceanSnow(ctx, w, h, time, false, ep.fall);
   drawLarvaceanSeafloor(ctx, L, w, h, time, ep.floorRise, ep.cucumberApproach);
   drawLarvaceanHouse(ctx, L, ep, time, xa);
   if (ep.diverPass > 0 && ep.diverPass < 1) {
@@ -18667,7 +18670,7 @@ export function drawLarvaceanEpisode(
     organs = drawLarvaceanHero(ctx, L.heroX, L.heroY + Math.sin(time * 1.3) * 3, L.heroL, ep, xa);
     endHeroInspect(ctx, inspect);
   }
-  drawLarvaceanSnow(ctx, w, h, time, true, rise);
+  drawLarvaceanSnow(ctx, w, h, time, true, ep.fall);
 
   // Hover rings for the 3 clickable targets
   const ring = (px: number, py: number, rad: number, color: string) => {

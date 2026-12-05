@@ -11638,11 +11638,14 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
 
   if (ep.kind === 'larvacean_mucus_palace') {
     // C18/C19: ~11 atm and ~9 °C at ~100 m; no sourced temperature for the Ch 4 fall, so it shows a dash.
+    // C13: the floor is 1,000–3,600 m, so the landing reads `1,000+ m` / `100+ atm`, never a bare number.
+    const onFloor = larvaceanOnFloor(ep);
     return {
       depthM,
       pressureAtm: Math.max(1, Math.round(ep.pressureAtm)),
       tempText: ep.chapter === 3 ? '—' : '~9°C',
       showEnvStrip: true,
+      ...(onFloor ? { depthText: LARVACEAN_FLOOR_DEPTH_TEXT, pressureText: LARVACEAN_FLOOR_PRESSURE_TEXT } : {}),
     };
   }
 
@@ -11696,6 +11699,27 @@ export const LARVACEAN_GETAWAY_SEC = 86;
 /** Hero depth (m) in Ch 1–3 (B. mcnutti mostly 90–120 m, C17) and the floor depth shown at landing (Ch 4). */
 export const LARVACEAN_HERO_DEPTH_M = 100;
 export const LARVACEAN_FLOOR_DEPTH_M = 1000;
+/** The canyon floor is `1,000–3,600 m` (C13), so the landing never shows a bare floor depth (DESIGN.md §9). */
+export const LARVACEAN_FLOOR_DEPTH_TEXT = '1,000+ m';
+export const LARVACEAN_FLOOR_PRESSURE_TEXT = '100+ atm';
+
+/** True once the sinker has reached the canyon floor (end of the Ch 4 fall). */
+export function larvaceanOnFloor(ep: Pick<LarvaceanState, 'fall'>): boolean {
+  return ep.fall >= 0.999;
+}
+
+/** Ch 4 marine-snow drift (px): slow sinking on `state.time`, plus a continuous upward stream while the camera falls. */
+export function larvaceanSnowDrift(time: number, fall: number, h: number, front: boolean): number {
+  return time * (front ? 6 : 3) - fall * h * (front ? 9 : 6);
+}
+
+/**
+ * Phase (cycles) of the flow particles and X-Ray flow lanes: a constant speed on `state.time`, so the water
+ * never runs backwards while `flow` ramps; pump strength shows through brightness and particle count instead.
+ */
+export function larvaceanFlowPhase(time: number): number {
+  return time * 0.16;
+}
 
 export interface LarvaceanStateEval {
   chapter: 0 | 1 | 2 | 3;

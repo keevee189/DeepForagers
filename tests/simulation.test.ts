@@ -89,6 +89,9 @@ import {
   sailfishTopViewLayout,
   sailfishTopViewRect,
   computeLarvaceanActorScreenCoords,
+  larvaceanFlowPhase,
+  larvaceanOnFloor,
+  larvaceanSnowDrift,
   evaluateLarvaceanState,
   larvaceanCardRect,
   LARVACEAN_DURATION_SEC,
@@ -7797,6 +7800,64 @@ describe('Episode 10: Giant Larvacean — The 1-Meter Mucus Palace', () => {
           assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, card, HUD_PILL_PAD - 0.01), false, `"${p.text}" clears the card at ${vw}x${vh}`);
         }
       });
+    }
+  });
+
+  it('shows 100 m / 11 atm / ~9 °C in Ch 1–3 and only 1,000+ m / 100+ atm once landed (C13, C19)', () => {
+    const ep = createEpisodeTripState('larvacean_mucus_palace', 'whale').episode!;
+    assert.equal(ep.kind, 'larvacean_mucus_palace');
+    for (const t of [10, 50, 80, 95]) {
+      stepLarvaceanEpisode(ep, t - ep.elapsed);
+      const tel = getEpisodeTelemetry(ep);
+      assert.equal(tel.depthM, 100, `t=${t}`);
+      assert.equal(tel.depthText, undefined, `t=${t}`);
+      assert.equal(larvaceanOnFloor(ep), false, `t=${t}`);
+    }
+    stepLarvaceanEpisode(ep, LARVACEAN_DURATION_SEC - ep.elapsed);
+    const end = getEpisodeTelemetry(ep);
+    assert.equal(larvaceanOnFloor(ep), true);
+    assert.equal(end.depthText, '1,000+ m');
+    assert.equal(end.pressureText, '100+ atm');
+  });
+
+  it('keeps the flow phase moving forward and the marine-snow drift continuous through the fall', () => {
+    let prev = -Infinity;
+    for (let t = 0; t <= 400; t += 0.05) {
+      const ph = larvaceanFlowPhase(t);
+      assert.ok(ph >= prev, `phase never runs backwards (t=${t.toFixed(2)})`);
+      prev = ph;
+    }
+    for (const front of [false, true]) {
+      for (const time of [0, 99, 124, 300]) {
+        for (const f of [0, 0.5, 1]) {
+          const jump = Math.abs(larvaceanSnowDrift(time, f + 1e-4, 800, front) - larvaceanSnowDrift(time, f, 800, front));
+          assert.ok(jump < 1, `no snow teleport at fall=${f}, time=${time}`);
+        }
+      }
+      // A frame step in story time moves the snow by under ~10 px even mid-fall.
+      const ep = createEpisodeTripState('larvacean_mucus_palace', 'whale').episode!;
+      assert.equal(ep.kind, 'larvacean_mucus_palace');
+      stepLarvaceanEpisode(ep, 110);
+      const a = larvaceanSnowDrift(110, ep.fall, 800, front);
+      stepLarvaceanEpisode(ep, 1 / 60);
+      const b = larvaceanSnowDrift(110 + 1 / 60, ep.fall, 800, front);
+      assert.ok(Math.abs(b - a) < 10, `per-frame drift ${Math.abs(b - a).toFixed(2)} px`);
+    }
+  });
+
+  it('picks the house in Ch 2 and the sinker in Ch 4 on the house wall', () => {
+    for (const [t, want] of [[50, 'larvacean_house'], [120, 'larvacean_sinker']] as const) {
+      const s = createEpisodeTripState('larvacean_mucus_palace', 'whale', { viewportWidth: 1280 });
+      const ep = s.episode!;
+      assert.equal(ep.kind, 'larvacean_mucus_palace');
+      stepLarvaceanEpisode(ep, t);
+      const L = computeLarvaceanActorScreenCoords(ep, 1280, 800);
+      // Probe the house wall, clear of the hero at its centre (the hero wins there in Ch 1–3).
+      const px = L.sinkerX + L.houseRx * 0.75;
+      assert.ok(Math.hypot((px - L.heroX) / Math.max(18, L.heroL * 0.5), 0) > 1, 'probe is off the hero');
+      const hit = hitTestScene(s, px, L.sinkerY, 1280, 800);
+      assert.equal(hit?.kind, 'episode_feature', `t=${t}`);
+      assert.equal(hit?.kind === 'episode_feature' ? hit.featureId : null, want, `t=${t}`);
     }
   });
 
