@@ -44,18 +44,9 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 
 ### Tier 2 — High Visual Elegance & Signature X-Ray Payoff
 
-#### 3. Episode 10: Giant Deep-Sea Larvacean — "The 1-Meter Mucus Palace" (`200–600 m`, `21–61 atm`, ~96 s • Episode) · `[Exploring]`
-- **WOW & Animation Rationale**: Alien, cathedral-like bioluminescent beauty in the midnight zone—glowing laminar streamlines pulsing through a translucent 1 m double-mesh palace, an escape-hatch jailbreak, and a dramatic collapse into an abyssal carbon elevator.
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-10-giant-larvacean/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/episode-10-giant-larvacean/preview.html)
-- **Phenomenon & Marine Physics**:
-  - **Dual-Mesh Hydrodynamic Filtration**: A finger-sized (`~9 cm`) *Bathochordaeus* secretes an intricate, translucent `1 m`-wide two-chambered mucus house around itself daily; rhythmic tail beats (`~1.5 Hz`) pump `40–80 liters/hour` of seawater through a coarse outer pre-filter and an ultra-fine inner bacterial/marine-snow mesh.
-  - **Abandonment & Biological Carbon Pump**: When the mesh clogs after `~24 hours`, the tiny architect darts out an escape hatch; the abandoned palace collapses into a dense, fast-sinking carbon "sinker" that feeds abyssal scavengers and locks carbon on the seafloor.
-- **4-Chapter Arc**:
-  1. *Ch 1 — Architecture in the Dark*: Reveal the glowing, cathedral-like translucent mucus palace pulsing around the tiny tail-beating tadpole.
-  2. *Ch 2 — Dual-Mesh Pump*: Laminar water streams flow through outer and inner filters, separating coarse debris from micron-scale food particles.
-  3. *Ch 3 — Clog & Escape Hatch*: Outer mesh clogs with marine snow; the larvacean slips out the escape hatch and begins secreting a fresh bud.
-  4. *Ch 4 — Sinking Carbon Elevator*: The discarded palace collapses into a dense sinker plummeting toward the abyssal plain, driving Earth's biological carbon pump (**X-Ray (`X`)** reveals laminar flow vectors and carbon flux).
-- **Planned Architecture Hook**: Add `'giant_larvacean'` to `RareEpisodeId` (`ts/types.ts`), dual-mesh filtration rate + sinker drag/carbon-flux math in `ts/episodes.ts`, multi-chamber translucent mucus + flow-streamline renderer in `ts/render/episodes.ts`, and soft rhythmic pumping acoustics in `ts/audio.ts`.
+#### 3. Episode 10: Blue-Tailed Giant Larvacean — "The 1-Meter Mucus Palace" (`~100 m → canyon floor`, ~132 s • Episode) · `[Approved]`
+- **Phase 1 complete (1c approved 2026-12-05).** A finger-sized, blue-tailed *Bathochordaeus mcnutti* builds a mucus house more than a metre across, pumps water through it, wriggles out when it clogs, and the empty house sinks to feed the deep. Chapters: Palace in the Blue · The Pump · Clog & Getaway · Sinking Carbon Elevator. Also the first end-to-end trial of the `check-code` / `check-ui` review skills.
+- **Design Package**: [DESIGN.md](./episode-10-giant-larvacean/DESIGN.md) (spec, science claims, Decision Log) • [storyboard.svg](./episode-10-giant-larvacean/storyboard.svg) • [preview.html](./episode-10-giant-larvacean/preview.html)
 
 #### 4. Bryde's Whale — "Tread-Water Trap Feeding" *(Gulf of Thailand / Tropical & Arid-Coast Shallows • Episode)* · `[Backlog]`
 - **WOW & Animation Rationale**: Surreal, unforgettable centerpiece—a whale hanging vertically at the sunlit surface like a living whirlpool before a splash-snap finale; ranked below Tier 1 because its arc centers on one signature pose and follows two already-shipped baleen whale episodes (Humpback & Blue Whale).
