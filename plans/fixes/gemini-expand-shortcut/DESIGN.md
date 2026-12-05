@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-05 | "sounds good. lets do it" |
-| Implemented | Pending | | Commit (`fix(gemini-expand-shortcut): implemented`): |
+| Implemented | Done | 2026-12-05 | Commit (`fix(gemini-expand-shortcut): implemented`): `6363afe`, review fixes at `bed4410` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -50,6 +50,6 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (341/341) | 2026-12-05 | 49 suites, 0 failures |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-05 | Verified `G` → `T` → `Tab` ↔ `Send` → `Shift+Tab` → `Esc`, `?` popover, `390×844` mobile expand/restore, 0 console/page errors |
-| Local checkpoint commit (`fix(gemini-expand-shortcut): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/gemini-expand-shortcut` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/gemini-expand-shortcut <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(gemini-expand-shortcut): implemented`) | Done | 2026-12-05 | `6363afe` + review fixes `bed4410` |
+| `/check-code 1bc451b plans/fixes/gemini-expand-shortcut` | PASS | 2026-12-05 | Reviewed `6363afe`, fixes verified at `bed4410`; deferred: none |
+| `/check-ui plans/fixes/gemini-expand-shortcut 1bc451b http://localhost:8123` | PASS | 2026-12-05 | Reviewed `6363afe`, fixes verified at `bed4410` (`1280×800`, `390×844`); Must-Fix: 0; deferred: pre-existing `390×844` Gemini FAB / Story Archive 4px overlap & Atlas `Gulf & Florida` / `Leatherback` label overlap |
