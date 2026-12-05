@@ -2,7 +2,7 @@
 
 > **Template:** migrated 2026-12-04 onto [`DESIGN_TEMPLATE.md`](../../FUTURE_EPISODES/DESIGN_TEMPLATE.md) from the dormant pre-template package (`Exploring`, written before the template existed). Every idea from the old package is kept in the Decision Log or in Part A, or is listed there as corrected or cut.
 >
-> **Also a process trial:** this episode is the first end-to-end run of the new `check-code` / `check-ui` review skills (see [`plans/fixes/review-skills-rename/DESIGN.md`](../../fixes/review-skills-rename/DESIGN.md)). Any gap the run exposes in the process or the skills is logged there too.
+> **Also a process trial:** this episode is the first end-to-end run of the new `check-code` / `check-ui` review skills (see [`plans/fixed/review-skills-rename/DESIGN.md`](../../fixed/review-skills-rename/DESIGN.md)). Any gap the run exposes in the process or the skills is logged there too.
 
 ## Status & Sign-Off Log
 

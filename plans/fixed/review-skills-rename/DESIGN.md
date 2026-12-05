@@ -8,8 +8,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-03 | User: *"i do not like the name grill-this and audit-me … grill-this → check the code and at the code level make sure there are no mistakes; audit-me → check the UI and make sure UI is built to spec and has no issues (performance, rendering etc). … look at it from the inside as well as from completely outside."* Then: *"create a fix or a work item … We can work on that tomorrow"* |
-| Implemented | Pending | | Commit (`fix(review-skills-rename): implemented`): |
-| Archived | Pending | | |
+| Implemented | Implemented | 2026-12-05 | Gate switch on *"lets change it here. whole point is to make the whole process work with the new skills"*; checkpoint `fix(review-skills-rename): implemented` (`5cad4c9`) |
+| Archived | Archived | 2026-12-05 | User: *"Archive fixes/review-skills-rename issue"*. Moved to `plans/fixed/review-skills-rename/` |
 
 - **Track:** Neither A nor B: this is process and tooling (shared skills, gate docs, one sync test). Both track checklists are `N/A` (§3).
 - **Governing standards:** none directly. `tests/standards-sync.test.ts` enforces the review-row rule that names the skill.
@@ -87,13 +87,13 @@ Today the names don't say this, and the two scopes overlap: `audit-me` also read
 N/A — no app code changes.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-N/A — no rendering or simulation changes. The only repo code touched is `tests/standards-sync.test.ts`.
+N/A — no rendering or simulation changes. The only repo code touched is `tests/standards-sync.test.ts`. One standard gained a section without changing any rule: `episode-platform-and-ux-spec.md` §2 adds a pre-ship checklist, mirrored in `DESIGN_TEMPLATE.md` §11.5 (Living Directory Rule).
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | `standards-sync` passes with old and new review-row names |
-| Skills load under the new names (Claude and Antigravity) | | | Old names removed or aliased per Q4 |
-| `grep` finds no stale `grill-this` / `audit-me` outside archived folders | | | |
-| Local checkpoint commit (`fix(review-skills-rename): implemented`) | | | Clean git tree before review |
-| Review with the renamed skill (`/check-code <base-branch>`) | | | Must-fix items resolved? |
+| `npm run typecheck && npm run build && npm test` | Pass (332 / 332) | 2026-12-05 | At `5cad4c9`. `standards-sync` accepts `/grill-this` rows only on the 12 folders archived before the switch, and needs a final-`PASS` `/check-code` row on every later archive. A mutation check (Ep 10 row set to `PASS AFTER FIXES`) fails as expected |
+| Skills load under the new names (Claude and Antigravity) | Pass | 2026-12-05 | Claude ran both on Ep 10; Antigravity reads the same folder through `~/.gemini/config/skills`. The old `grill-this` / `audit-me` folders were deleted (clean cut, no aliases) |
+| `grep` finds no stale `grill-this` / `audit-me` outside archived folders | Pass | 2026-12-05 | Only `standards-sync`'s retired-name checks and pre-switch list remain here; the global rules and scaffold templates are switched too (agents repo, committed by the user). The `ep22-humboldt` worktree still has the old text |
+| Local checkpoint commit (`fix(review-skills-rename): implemented`) | Done | 2026-12-05 | `5cad4c9`, clean tree |
+| `/check-code 20261204 plans/fixes/review-skills-rename` | PASS | 2026-12-05 | Reviewed the fix's own commits (`d5c5aa2`, `900dccb`, `68b71fe`, `d521208`), scoped by hand per T3. 2 Must-Fix found in the archive-row test and fixed before the checkpoint: a `/grill-this` row was accepted on any future archive, and the final-`PASS` check was case-sensitive. Verified at `5cad4c9`. `/check-ui`: N/A — nothing shipped changed. Deferred: T3 (`--since` scoping) and T6–T7 (audio rig and solo frame sampling guidance) for the skill text |
