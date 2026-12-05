@@ -101,8 +101,8 @@
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | Pass (315/315) | 2026-12-04 | Clean rebuild (build folders deleted first); new: footprint clearance at 4 sizes × World View + 7 regions, measured-width bounds, desktop snapshot |
 | Live browser check (`1280×800`, `375×812`, `320×568`, `700×800`; Back/`Esc` into and out of every region) | Pass | 2026-12-04 | DOM box measurement from §1, after clearing the service worker: zero pairs under 4 px in World View + all 7 regions at `278`, `330` and `639 px` maps (smallest gaps 4.5 / 4.1 / 6 px); nothing outside the map; desktop unchanged (14 markers); no new console errors |
-| Local checkpoint commit (`fix(atlas-narrow-zoom-label-clearance): implemented`) | | | Clean git tree before review |
-| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | | | Must-fix items resolved? |
+| Local checkpoint commit (`fix(atlas-narrow-zoom-label-clearance): implemented`) | `b1f4ae1` | 2026-12-04 | Clean git tree before review (an unrelated `review-skills-rename` edit was taken back out of this commit) |
+| `/grill-this <base-branch>` (plus `/audit-me` if UX/visuals changed significantly) | PASS | 2026-12-04 | Run as `/check-code 20261204` (the renamed `grill-this`). Reviewed `b1f4ae1`: 1 Must-Fix (the `0.85×` zoom-out fallback had no test), fixed and verified at `5ca6a60` (317/317). Deferred: basin names can pop in and out during the zoom animation; two near-identical marker-body builders in `ts/atlasMap.ts`. `/check-ui` not run separately: live DOM measurement recorded above |
 
 ## 5. Decision Log
 - **2026-12-04 (Scope):** narrow maps only (`< 700 px`). Desktop layouts stay byte-identical and are guarded by a snapshot test.
