@@ -51,6 +51,7 @@ import {
   resolveEpisodeFeatureWorldPos,
 } from './episodes.js';
 import {
+  drawBeakedWhale,
   drawElephantSeal,
   drawEmperorPenguin,
   drawLeatherbackTurtle,
@@ -1975,6 +1976,10 @@ export class OceanRenderer {
         drawLeatherbackTurtle(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
         this.activeInspectZoom = 1;
         this._drawLeatherbackHudCallouts(ctx, state, width, height);
+      } else if (state.diver === 'beaked_whale') {
+        this.activeInspectZoom = inspectZoom;
+        drawBeakedWhale(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        this.activeInspectZoom = 1;
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
         const inSleepColumn =
@@ -3597,6 +3602,9 @@ export class OceanRenderer {
         } else if (target.diver === 'leatherback') {
           hero.scale = 0.46;
           drawLeatherbackTurtle(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
+        } else if (target.diver === 'beaked_whale') {
+          hero.scale = 0.36;
+          drawBeakedWhale(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
         } else {
           hero.scale = 0.43;
           drawElephantSeal(ctx, this.diverRenderCtx, hero, cssW * 0.54, cssH * 0.54, time, false, false);

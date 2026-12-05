@@ -4,7 +4,7 @@
  * states, contiguous bathymetry nodes, particle/coda effects, and the root `SimulationState`.
  */
 
-export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' | 'leatherback';
+export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' | 'leatherback' | 'beaked_whale';
 export type PolarRegion = 'antarctic' | 'arctic' | 'both' | 'north_atlantic';
 
 export interface GeoLocation {
@@ -112,6 +112,7 @@ export type NarrationCueId =
   | 'launch_narwhal'
   | 'launch_penguin'
   | 'launch_leatherback'
+  | 'launch_beaked_whale'
   | 'adapt_whale_lungs'
   | 'adapt_whale_spermaceti'
   | 'adapt_whale_midnight'
@@ -128,12 +129,16 @@ export type NarrationCueId =
   | 'adapt_leatherback_warmth'
   | 'adapt_leatherback_shell'
   | 'adapt_leatherback_deep'
+  | 'adapt_beaked_lungs'
+  | 'adapt_beaked_sonar'
+  | 'adapt_beaked_deep'
   | 'sleep_whale'
   | 'sleep_seal'
   | 'sleep_weddell'
   | 'sleep_narwhal'
   | 'sleep_penguin'
   | 'sleep_leatherback'
+  | 'sleep_beaked_whale'
   | 'hunt_colossal'
   | 'hunt_whale_pelagic'
   | 'hunt_whale_benthic'
@@ -144,6 +149,7 @@ export type NarrationCueId =
   | 'hunt_penguin_silverfish'
   | 'hunt_penguin_deep'
   | 'hunt_leatherback_pelagic'
+  | 'hunt_beaked_pelagic'
   | 'dodge_penguin_leopard'
   | 'return_whale'
   | 'return_seal'
@@ -151,6 +157,7 @@ export type NarrationCueId =
   | 'return_narwhal'
   | 'return_penguin'
   | 'return_leatherback'
+  | 'return_beaked_whale'
   | 'return_sleep';
 
 export type EpisodeFeatureId =
@@ -320,6 +327,7 @@ export interface PreyItem {
   narwhalInteraction?: string;
   penguinInteraction?: string;
   leatherbackInteraction?: string;
+  beakedWhaleInteraction?: string;
   region?: PolarRegion;
 }
 
@@ -373,6 +381,7 @@ export interface WildlifeItem {
   narwhalInteraction?: string;
   penguinInteraction?: string;
   leatherbackInteraction?: string;
+  beakedWhaleInteraction?: string;
   region?: PolarRegion;
   episodeOnly?: RareEpisodeId;
 }
@@ -430,6 +439,9 @@ export interface HeroState {
   gulpProgress?: number;
   stomachFill?: number;
   tracheaFlatten?: number;
+  flipperTuck?: number;
+  suctionProgress?: number;
+  sonarActive?: boolean;
   lungVolume: number;
   heartPhase: number;
   sonarFlash: number;

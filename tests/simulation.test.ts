@@ -792,9 +792,9 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
   });
 
   it('has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
-    assert.equal(PREY_CATALOG.length, 15);
+    assert.equal(PREY_CATALOG.length, 17);
     assert.equal(WILDLIFE_CATALOG.length, 29);
-    assert.equal(WHALE_ADAPTATIONS.length, 35);
+    assert.equal(WHALE_ADAPTATIONS.length, 39);
     assert.equal(DESCENT_MILESTONES.length, 7);
     assert.equal(SEAL_DESCENT_MILESTONES.length, 6);
     assert.equal(WEDDELL_DESCENT_MILESTONES.length, 4);
@@ -3579,7 +3579,7 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
 
 describe('DiverSpec Registry (ts/divers.ts)', () => {
   it('defines exhaustive specs for every diver in DIVER_ORDER with valid envelopes and narration cues', () => {
-    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback']);
+    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback', 'beaked_whale']);
     assert.equal(VALID_DIVER_SPECIES.size, DIVER_ORDER.length);
 
     for (const id of DIVER_ORDER) {
@@ -5297,7 +5297,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
   it('defines valid location coordinates and targetZoom across all divers and episodes', () => {
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
-    assert.equal(diverEntries.length, 6);
+    assert.equal(diverEntries.length, 7);
     assert.equal(episodeEntries.length, 22);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
@@ -5546,7 +5546,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 28);
+    assert.equal(allPins.length, 29);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5556,8 +5556,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      10,
-      'World view should have 10 standalone markers (narwhal, leatherback, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
+      11,
+      'World view should have 11 standalone markers (narwhal, leatherback, beaked_whale, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the Pacific Coast of North America + the Gulf & Florida');
 
@@ -5608,6 +5608,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(at('iguana_cold_dive'), null, 'Galápagos stays standalone');
     assert.equal(at('brine_pool'), 'gulf_florida', 'Gulf of Mexico unchanged');
     assert.equal(classifyAtlasCluster(DIVER_SPECS.leatherback.location.lat, DIVER_SPECS.leatherback.location.lon), null);
+    assert.equal(classifyAtlasCluster(DIVER_SPECS.beaked_whale.location.lat, DIVER_SPECS.beaked_whale.location.lon), null);
     // Labels never call Puget Sound or the Gulf of California "California Current"; the id stays for deep links.
     const def = ATLAS_CLUSTERS.california_current;
     assert.equal(def.title, 'Pacific Coast of North America');
@@ -5821,13 +5822,13 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
   it('keeps the desktop (>= 700 px) Atlas layouts exactly as before the narrow-map fix', () => {
     // Snapshot taken from the 20261204 build (77ec0cc) before `atlas-narrow-zoom-label-clearance`, 0.1 px rounding
     const expected: Readonly<Record<string, string>> = {
-      world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@912.6,296.2 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
+      world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 diver:beaked_whale@483.3,172.6 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@912.6,296.2 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
       peninsula_scotia: 'diver:whale@497.9,199.2 diver:seal@688,149 episode:hydrothermal@754.4,234.9 episode:whalefall@638.6,219.8 episode:dvm@478,333 episode:bubble_net@549.5,270.9 episode:orca_wave_wash@423.3,259.7',
       ross_sea: 'diver:weddell@644.4,268.4 diver:penguin@584,198.2 episode:brinicle@525.2,267.6',
       // Re-snapshotted for Ep 10 (5th pin; cluster zoom 4.0 → 4.8); every other layout is unchanged
       california_current: 'episode:barreleye_thief@536.5,214.8 episode:blue_whale_gulp@596.3,285.5 episode:octopus_long_watch@616.3,113.1 episode:humboldt_squid_double_life@580.9,378.4 episode:larvacean_mucus_palace@477.1,285.2',
       gulf_florida: 'episode:brine_pool@522.1,224 episode:swordfish_bullet_time@641.3,257.6 episode:sailfish_invisible_sword@551.8,313.8',
-      americas_hawaii: 'diver:narwhal@807,59.1 diver:leatherback@776,195.7 episode:iguana_cold_dive@595.9,420 episode:hammerhead_breath_hold@286.4,332.7 california_current@457.5,216 gulf_florida@648,298.9',
+      americas_hawaii: 'diver:narwhal@807,59.1 diver:leatherback@798.3,178.7 diver:beaked_whale@719.6,236.9 episode:iguana_cold_dive@595.9,420 episode:hammerhead_breath_hold@286.4,332.7 california_current@457.5,216 gulf_florida@648,298.9',
       euro_africa: 'episode:gannet_plunge_dive@611.4,420 episode:electric_ray_battery@535.2,48',
       indo_pacific: 'episode:thresher_whip@636.3,80 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@766.2,305.8 episode:manta_ricochet@340.7,118',
     };

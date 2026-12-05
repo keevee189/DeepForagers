@@ -173,7 +173,13 @@ export const HERO_BIO_CARDS: Record<
   narwhal: DIVER_SPECS.narwhal.bioCard,
   penguin: DIVER_SPECS.penguin.bioCard,
   leatherback: DIVER_SPECS.leatherback.bioCard,
+  beaked_whale: DIVER_SPECS.beaked_whale.bioCard,
 };
+
+/** Returns the depth-ruler maximum scale in metres (3,000 m for Cuvier's beaked whale; 2,400 m otherwise). */
+export function getDiverMaxDepthScaleM(diver: DiverSpecies, isEpisode = false): number {
+  return !isEpisode && diver === 'beaked_whale' ? 3000 : 2400;
+}
 
 /**
  * Formats recorded dive depths (meters) into SVG polyline points for the Depth Ruler sparkline
@@ -613,9 +619,11 @@ export function getDiverInteraction(
     narwhalInteraction?: string;
     penguinInteraction?: string;
     leatherbackInteraction?: string;
+    beakedWhaleInteraction?: string;
   },
   diver: DiverSpecies
 ): string {
+  if (diver === 'beaked_whale') return item.beakedWhaleInteraction ?? item.whaleInteraction;
   if (diver === 'leatherback') return item.leatherbackInteraction ?? item.whaleInteraction;
   if (diver === 'narwhal') return item.narwhalInteraction ?? item.whaleInteraction;
   if (diver === 'weddell') return item.weddellInteraction ?? item.sealInteraction;
@@ -649,6 +657,10 @@ export function isWildlifeInDiverRegion(item: WildlifeItem, diver: DiverSpecies)
 
 /** Returns only prey items realistic for the given diver species. */
 export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[] {
+  if (diver === 'beaked_whale') {
+    const beakedIds = new Set(['hatteras_squid', 'abyssal_grenadier']);
+    return PREY_CATALOG.filter((p) => beakedIds.has(p.id));
+  }
   if (diver === 'leatherback') {
     const leatherbackIds = new Set(['lions_mane_jelly', 'moon_jelly', 'pyrosome']);
     return PREY_CATALOG.filter((p) => leatherbackIds.has(p.id));
@@ -701,8 +713,10 @@ export function pickRandomTrip(
 
   const huntCount = Math.min(4, 3 + Math.floor(rng() * 2));
   const diverTypical =
-    diver === 'leatherback'
-      ? [...getPreyCatalogForDiver('leatherback')]
+    diver === 'beaked_whale'
+      ? [...getPreyCatalogForDiver('beaked_whale')]
+      : diver === 'leatherback'
+        ? [...getPreyCatalogForDiver('leatherback')]
       : diver === 'narwhal'
         ? [...getPreyCatalogForDiver('narwhal')]
         : diver === 'weddell'
@@ -718,7 +732,33 @@ export function pickRandomTrip(
 
   const stops: HuntStop[] = [];
 
-  if (diver === 'leatherback') {
+  if (diver === 'beaked_whale') {
+    const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.34);
+    const squid = shuffledTypical.find((p) => p.id === 'hatteras_squid') ?? shuffledTypical[0]!;
+    const fish = shuffledTypical.find((p) => p.id === 'abyssal_grenadier') ?? squid;
+    const stopPrey = [squid, fish, squid];
+    const stopDepths = isDeep
+      ? [
+          Math.round(2120 + rng() * 140),
+          Math.round(2480 + rng() * 160),
+          2992,
+        ]
+      : [
+          Math.round(1260 + rng() * 120),
+          Math.round(1456 + rng() * 80),
+          Math.round(1340 + rng() * 110),
+        ];
+    for (let i = 0; i < stopPrey.length; i++) {
+      const p = stopPrey[i]!;
+      stops.push({
+        preyData: p,
+        depth: stopDepths[i]!,
+        huntDuration: computeHuntDuration(rng, p),
+        foragingDuration: computeForagingDuration(i, rng),
+        climbCloserDepth: null,
+      });
+    }
+  } else if (diver === 'leatherback') {
     const isDeep = mode === 'deep' || (mode === 'random' && rng() < 0.34);
     const lionsMane = shuffledTypical.find((p) => p.id === 'lions_mane_jelly') ?? shuffledTypical[0]!;
     const moonJelly = shuffledTypical.find((p) => p.id === 'moon_jelly') ?? lionsMane;
@@ -1007,7 +1047,7 @@ export function pickRandomTrip(
 
   // Add scenic upward excursions toward sunlit water between stops without breaking shelf glides
   let hasShallowerOrClimb = stops.some((st, idx) => idx > 0 && st.depth < stops[idx - 1]!.depth);
-  if (diver !== 'leatherback') {
+  if (diver !== 'leatherback' && diver !== 'beaked_whale') {
     for (let i = 1; i < stops.length; i++) {
       const prevStop = stops[i - 1]!;
       const curStop = stops[i]!;

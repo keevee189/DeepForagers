@@ -28,6 +28,7 @@ import {
   computeHydrostaticPressure,
   computeOceanTemperature,
   computeSpotlightEnvelope,
+  getDiverMaxDepthScaleM,
   getNegativeBuoyancyThreshold,
   isHeroInspectCard,
   getPreyCatalogForDiver,
@@ -330,6 +331,8 @@ export class HudController {
   private cachedTraceRef: readonly number[] | null = null;
   private cachedTraceLen = -1;
   private cachedTraceLast = Number.NaN;
+  private cachedTraceMaxScaleM = 2400;
+  private cachedDepthTicksScaleM = 2400;
   private cachedTracePoints = '0,100 100,100';
   // High-water mark guarantees monotonic HUD progress so depth oscillations never pull the bar backward.
   private tripMaxProgressPct = 0;
@@ -643,6 +646,7 @@ export class HudController {
     this.dom.missionEnvStrip.classList.add('hidden');
     this.dom.missionTipText.textContent = 'Click any diver, prey, or neighbor to inspect';
 
+    const maxScaleM = getDiverMaxDepthScaleM(s.diver, s.episode !== null);
     if (s.isSleepDive) {
       const sleepMission = spec.story.sleepMission;
       this.dom.missionBadge.textContent = `Trip #${tripNumber} • ${sleepMission.badgeTag}`;
@@ -651,7 +655,7 @@ export class HudController {
       this.dom.missionPreyLabel.textContent = 'Sleep Bout';
       this.dom.missionPreyName.textContent = sleepMission.preyName;
       this.dom.missionCaughtRow.classList.add('hidden');
-      this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (s.sleepDepth / 2400) * 100))}%`;
+      this.dom.targetMarker.style.top = `${Math.min(98, Math.max(4, (s.sleepDepth / maxScaleM) * 100))}%`;
       return;
     }
 
@@ -679,7 +683,7 @@ export class HudController {
     }
 
     const markerDepth = s.repositionWaypoint !== null ? s.repositionWaypoint : s.targetDepth;
-    const markerPct = Math.min(98, Math.max(4, (markerDepth / 2400) * 100));
+    const markerPct = Math.min(98, Math.max(4, (markerDepth / maxScaleM) * 100));
     this.dom.targetMarker.style.top = `${markerPct}%`;
     if (s.repositionWaypoint !== null) {
       this.dom.targetMarker.title = `Shallow Excursion Waypoint (~${s.repositionWaypoint} m)`;
@@ -713,14 +717,24 @@ export class HudController {
     this._setStyleIfChanged('zoneDotShadow', this.dom.zoneDot, 'boxShadow', `0 0 10px ${zone.dotColor}`);
     this._setStyleIfChanged('zonePillBorder', this.dom.zonePill, 'borderColor', `${zone.dotColor}55`);
 
-    const pct = Math.min(100, Math.max(0, (depth / 2400) * 100));
+    const maxScaleM = getDiverMaxDepthScaleM(s.diver, s.episode !== null);
+    const pct = Math.min(100, Math.max(0, (depth / maxScaleM) * 100));
     this._setStyleIfChanged('whaleMarkerTop', this.dom.whaleMarker, 'top', `${pct}%`);
     this._setAttrIfChanged(
       'sparklinePoints',
       this.dom.depthSparklineLine,
       'points',
-      this._getCachedDiveProfilePoints(s.diveTraceDepths)
+      this._getCachedDiveProfilePoints(s.diveTraceDepths, maxScaleM)
     );
+    const ticksEl = this.dom.depthValue.closest('.depth-ruler-card')?.querySelector('.depth-ticks');
+    if (ticksEl && this.cachedDepthTicksScaleM !== maxScaleM) {
+      this.cachedDepthTicksScaleM = maxScaleM;
+      const step = Math.round(maxScaleM / 4);
+      const spans = ticksEl.querySelectorAll('span');
+      spans.forEach((span, idx) => {
+        span.textContent = `${idx * step}m`;
+      });
+    }
 
     const oxy = Math.round(w.oxygen);
     this._setTextIfChanged('valOxygen', this.dom.valOxygen, `${oxy}%`);
@@ -912,18 +926,20 @@ export class HudController {
     el.classList.toggle(cls, force);
   }
 
-  private _getCachedDiveProfilePoints(depths: readonly number[]): string {
+  private _getCachedDiveProfilePoints(depths: readonly number[], maxDepthMeters = 2400): string {
     const len = depths.length;
     const last = len > 0 ? depths[len - 1]! : Number.NaN;
     if (
       depths !== this.cachedTraceRef ||
       len !== this.cachedTraceLen ||
-      last !== this.cachedTraceLast
+      last !== this.cachedTraceLast ||
+      maxDepthMeters !== this.cachedTraceMaxScaleM
     ) {
       this.cachedTraceRef = depths;
       this.cachedTraceLen = len;
       this.cachedTraceLast = last;
-      this.cachedTracePoints = buildDiveProfilePoints(depths);
+      this.cachedTraceMaxScaleM = maxDepthMeters;
+      this.cachedTracePoints = buildDiveProfilePoints(depths, maxDepthMeters);
     }
     return this.cachedTracePoints;
   }

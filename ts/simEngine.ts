@@ -212,6 +212,9 @@ export type SimSoundId =
   | 'leatherback_flipper_stroke'
   | 'leatherback_gulp'
   | 'leatherback_surface_splash'
+  | 'beaked_spout'
+  | 'beaked_sonar_click'
+  | 'beaked_suction'
   // Ep 1–8
   | 'ice_crack'
   | 'frost_shimmer'
@@ -1321,7 +1324,7 @@ function emitSpout(
       glow: false,
     });
   }
-  events.push({ kind: 'sound', sound: 'spout' });
+  events.push({ kind: 'sound', sound: state.diver === 'beaked_whale' ? 'beaked_spout' : 'spout' });
 }
 
 function emitSealBreath(
@@ -1492,7 +1495,11 @@ function emitSonar(
     speed: isBuzz ? 410 : 280 + proximity * 90,
     isBuzz,
   });
-  events.push({ kind: 'sound_sonar_click', isBuzz, proximity });
+  if (state.diver === 'beaked_whale') {
+    events.push({ kind: 'sound', sound: 'beaked_sonar_click' });
+  } else {
+    events.push({ kind: 'sound_sonar_click', isBuzz, proximity });
+  }
 }
 
 function emitCodaWave(
@@ -3141,6 +3148,19 @@ function updateBreathing(
           '#5bf5c8'
         );
       }
+    } else if (s.diver === 'beaked_whale') {
+      const nextBreathAt = 1.1 + s.breathCount * 3.4;
+      if (s.breathCount < 2 && s.phaseTimer >= nextBreathAt) {
+        s.breathCount += 1;
+        emitSpout(s, pxPerMeter, w, events, rng);
+        addPopup(
+          s,
+          w.x + 85,
+          -14,
+          s.breathCount === 2 ? 'Flippers tucked!' : 'Brief Surface Breath',
+          '#5bf5c8'
+        );
+      }
     } else {
       const maxSpouts = isCalmSleep ? 2 : 3;
       const nextSpoutAt = 0.7 + s.breathCount * 1.4;
@@ -3633,14 +3653,21 @@ function updateDescending(
   const isNarwhalSleep = s.isSleepDive && s.diver === 'narwhal';
   const isPenguinSleep = s.isSleepDive && s.diver === 'penguin';
   const isLeatherbackSleep = s.isSleepDive && s.diver === 'leatherback';
+  const isBeakedSleep = s.isSleepDive && s.diver === 'beaked_whale';
   const isDeep = !s.isSleepDive && spec.isDeepBout(s.targetDepth);
   const rateTier = s.isSleepDive ? 'sleep' : isDeep ? 'deep' : 'typical';
   const descentRate =
     s.diver === 'leatherback' && rateTier === 'deep' && w.depth < 35
       ? spec.kinematics.descentRate.typical
-      : spec.kinematics.descentRate[rateTier];
+      : s.diver === 'beaked_whale' && !s.isSleepDive && w.depth < 475
+        ? 18.0
+        : spec.kinematics.descentRate[rateTier];
   if (!isPenguinSleep) {
     w.depth += descentRate * dt;
+  }
+  if (s.diver === 'beaked_whale') {
+    w.flipperTuck = Math.min(1, (w.flipperTuck ?? 0) + dt * 1.8);
+    w.sonarActive = !s.isSleepDive && w.depth >= 475;
   }
   if (s.diver === 'leatherback') {
     w.tracheaFlatten = Math.min(1, w.depth / 80);
@@ -3810,6 +3837,26 @@ function updateDescending(
     s.sonarLabel = isPenguinSleep ? '4s Microsleep 💤' : 'Corneal Vision 👁️';
   } else if (s.diver === 'leatherback') {
     s.sonarLabel = isLeatherbackSleep ? 'Resting drift' : 'Sight';
+  } else if (s.diver === 'beaked_whale') {
+    if (isBeakedSleep) {
+      s.sonarLabel = 'Silent Recovery';
+      w.sonarActive = false;
+    } else if (w.depth < 475) {
+      s.sonarLabel = 'Radio Silence (< ~475 m)';
+      w.sonarActive = false;
+    } else {
+      s.sonarLabel = 'Echolocation';
+      w.sonarActive = true;
+      s.sonarTimer -= dt;
+      if (s.sonarTimer <= 0) {
+        s.sonarTimer = 0.65;
+        emitSonar(s, pxPerMeter, w, false, Math.min(1, (w.depth - 475) / 1000), events);
+      }
+      if (!s.triggeredMilestones.has('beaked_sonar_on_popup')) {
+        s.triggeredMilestones.add('beaked_sonar_on_popup');
+        addPopup(s, w.x + 80, w.depth - 12, 'Sonar ON (~475 m)', '#38e8ff');
+      }
+    }
   } else {
     const targetCool = !s.isSleepDive && w.depth > 150 ? 1 : 0;
     w.spermacetiCool += (targetCool - w.spermacetiCool) * Math.min(1, dt * 1.4);
@@ -4156,6 +4203,12 @@ function updateSleeping(
         title: 'Calm Pelagic Rest in Shallow Shelf Water',
         text: 'Leatherbacks rarely stop swimming for long. When they do rest, scientists think they drift quietly in shallow water near neutral buoyancy.',
       },
+      beaked_whale: {
+        badge: 'Shallow recovery dive',
+        accent: '#a5f3fc',
+        title: 'Silent Shallow Recovery & Night Rest',
+        text: 'Between deep dives, whales perform silent shallow dives (50–800 m, median ~280 m) whose exact role remains debated, and rest more near the surface at night.',
+      },
     };
     const meta = sleepMeta[s.diver];
     triggerPhenomenonSpotlight(s, runtime, events, {
@@ -4388,6 +4441,20 @@ function updateHunting(
     }
   } else if (s.diver === 'leatherback') {
     s.sonarLabel = 'Sight';
+  } else if (s.diver === 'beaked_whale') {
+    s.sonarLabel = 'Echolocation';
+    w.sonarActive = true;
+    w.flipperTuck = 1;
+    const distPx = Math.hypot(prey.x - noseX, (prey.depth - w.depth) * pxPerMeter);
+    if (!prey.caught && distPx < 160) {
+      w.suctionProgress = Math.min(1, (w.suctionProgress ?? 0) + dt * 1.45);
+      w.jawOpen = Math.max(w.jawOpen, 0.82);
+    }
+    s.sonarTimer -= dt;
+    if (s.sonarTimer <= 0 && !prey.caught) {
+      s.sonarTimer = distPx < 180 ? 0.28 : 0.55;
+      emitSonar(s, pxPerMeter, w, distPx < 180, distPx < 180 ? 0.85 : 0.45, events);
+    }
   } else {
     const buzz = computeHuntingBuzz(
       prey.x,
@@ -4690,10 +4757,22 @@ function updateHunting(
     events.push({ kind: 'discover_prey', preyId: s.targetPreyData.id });
     events.push({ kind: 'sync_mission_hud' });
     emitSparkles(s, pxPerMeter, w.x + mouthOffset, w.depth, '#ffd166', 32, rng);
-    events.push({ kind: 'sound', sound: s.diver === 'leatherback' ? 'leatherback_gulp' : 'victory' });
+    events.push({
+      kind: 'sound',
+      sound:
+        s.diver === 'leatherback'
+          ? 'leatherback_gulp'
+          : s.diver === 'beaked_whale'
+            ? 'beaked_suction'
+            : 'victory',
+    });
     if (s.diver === 'leatherback') {
       w.gulpProgress = 1;
       w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.08);
+    } else if (s.diver === 'beaked_whale') {
+      w.suctionProgress = 1;
+      w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
+      addPopup(s, w.x + 76, w.depth - 28, 'Piston-tongue suction!', '#38e8ff');
     }
     const caughtSoFar = s.caughtPreyThisTrip.length;
     const totalStops = Math.max(1, s.foragingStops.length);
@@ -4822,7 +4901,7 @@ function updateHunting(
 
     s.phase = 'ASCENDING';
     s.phaseTimer = 0;
-    if (s.diver === 'leatherback') {
+    if (s.diver === 'leatherback' || s.diver === 'beaked_whale') {
       events.push({ kind: 'narrate', cueId: getReturnCueId(s.diver, false) });
     }
     const ascentBanner = spec.story.ascentStart;
@@ -5044,6 +5123,19 @@ function updateAscending(
     const targetAngle = -1.48 * (1 - climbFrac) - 0.14 * climbFrac;
     w.angle += (targetAngle - w.angle) * Math.min(1, dt * 4);
     w.swimFreq = 2.4;
+  } else if (s.diver === 'beaked_whale') {
+    // Shallow silent diagonal ascent (C5): clicks cut off above ~760 m
+    w.angle += ((s.isSleepDive ? -0.22 : -0.34) - w.angle) * Math.min(1, dt * 3);
+    w.swimFreq = spec.kinematics.ascentSwimFreq;
+    w.flipperTuck = 1;
+    w.sonarActive = !s.isSleepDive && w.depth > 760;
+    if (w.sonarActive) {
+      s.sonarTimer -= dt;
+      if (s.sonarTimer <= 0) {
+        s.sonarTimer = 0.85;
+        emitSonar(s, pxPerMeter, w, false, 0.3, events);
+      }
+    }
   } else {
     w.angle += (-0.95 - w.angle) * Math.min(1, dt * 3);
     w.swimFreq =
@@ -5054,9 +5146,13 @@ function updateAscending(
 
   w.spermacetiCool += (0 - w.spermacetiCool) * Math.min(1, dt * 1.4);
   s.sonarLabel =
-    s.diver === 'penguin' && (w.microBubbleBoost ?? 0) > 0
-      ? '2× Micro-Bubble Boost! 🫧'
-      : spec.kinematics.initialState.defaultSonarLabel;
+    s.diver === 'beaked_whale'
+      ? w.sonarActive
+        ? 'Echolocation'
+        : 'Radio Silence'
+      : s.diver === 'penguin' && (w.microBubbleBoost ?? 0) > 0
+        ? '2× Micro-Bubble Boost! 🫧'
+        : spec.kinematics.initialState.defaultSonarLabel;
 
   const targetBpm = spec.computeTargetBpm(w.depth);
   w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.5);
@@ -5147,7 +5243,7 @@ function updateAscending(
       title: surfBanner.title,
       text: surfBanner.text,
     });
-    if (!(s.diver === 'leatherback' && !s.isSleepDive)) {
+    if (!((s.diver === 'leatherback' || s.diver === 'beaked_whale') && !s.isSleepDive)) {
       events.push({ kind: 'narrate', cueId: getReturnCueId(s.diver, s.isSleepDive) });
     }
   }
@@ -5958,6 +6054,14 @@ export function stepSimulation(
         state.sonarTimer = 3.6;
         events.push({ kind: 'sound', sound: 'leatherback_flipper_stroke' });
       }
+    }
+  } else if (state.diver === 'beaked_whale') {
+    if ((w.suctionProgress ?? 0) > 0 && state.phase !== 'HUNTING') {
+      w.suctionProgress = Math.max(0, (w.suctionProgress ?? 0) - dt * 0.85);
+    }
+    if (state.phase === 'BREATHING' || state.phase === 'SURFACING' || state.phase === 'COMPLETE' || state.phase === 'IDLE') {
+      w.flipperTuck = Math.max(0, (w.flipperTuck ?? 0) - dt * 1.5);
+      w.sonarActive = false;
     }
   }
 
