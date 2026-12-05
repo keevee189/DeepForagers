@@ -1887,10 +1887,42 @@ export class OceanRenderer {
       }
     }
 
+    // 8 & 9. Target Prey + Active Diver (with optional ~2.5s eased suction close-up on Beaked Whale head/mouth)
+    const hideHeroForEpisode = state.episode !== null;
+    const { x: rawDiverX, y: rawDiverY } = this.getHeroScreenPosition(state);
+    const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
+    const zoomT = hideHeroForEpisode ? 0 : Math.min(1, inspectZoom - 1);
+    const baseWhaleScale = whale.scale || 1;
+    const renderHeroScale = getViewportHeroScale(diverSpec, width, baseWhaleScale, inspectZoom);
+    const baseDrawHero: HeroState =
+      Math.abs(renderHeroScale - baseWhaleScale) > 0.001 ? { ...whale, scale: renderHeroScale } : whale;
+
+    const suctionRaw =
+      state.diver === 'beaked_whale' && !hideHeroForEpisode && inspectZoom <= 1.01
+        ? Math.max(0, Math.min(1, whale.suctionProgress ?? 0))
+        : 0;
+    const suctionEase = suctionRaw * suctionRaw * (3 - 2 * suctionRaw);
+    const suctionZoom = 1 + suctionEase * 1.05;
+    let diverX = rawDiverX;
+    let diverY = rawDiverY;
+    let drawHero = baseDrawHero;
+    let suctionPivotX = rawDiverX;
+    let suctionPivotY = rawDiverY;
+    if (suctionZoom > 1.005) {
+      const mouthPt = projectDiverPoint(baseDrawHero, rawDiverX, rawDiverY, 76, 4);
+      suctionPivotX = Math.max(width * 0.34, Math.min(width * 0.68, mouthPt.x));
+      suctionPivotY = Math.max(height * 0.24, Math.min(height * 0.68, mouthPt.y));
+      diverX = suctionPivotX + (rawDiverX - suctionPivotX) * suctionZoom;
+      diverY = suctionPivotY + (rawDiverY - suctionPivotY) * suctionZoom;
+      drawHero = { ...baseDrawHero, scale: baseDrawHero.scale * suctionZoom };
+    }
+
     // 8. Target Prey (when spawned and not yet eaten)
     if (prey && prey.visible) {
-      const px = prey.x - cameraX;
-      const py = this.depthToY(prey.depth, cameraDepth, pxPerMeter);
+      const rawPx = prey.x - cameraX;
+      const rawPy = this.depthToY(prey.depth, cameraDepth, pxPerMeter);
+      const px = suctionZoom > 1.005 ? suctionPivotX + (rawPx - suctionPivotX) * suctionZoom : rawPx;
+      const py = suctionZoom > 1.005 ? suctionPivotY + (rawPy - suctionPivotY) * suctionZoom : rawPy;
       const revealAlpha = prey.revealAlpha ?? 1;
       if (py > -180 && py < height + 180 && revealAlpha > 0.01) {
         ctx.save();
@@ -1898,25 +1930,21 @@ export class OceanRenderer {
           ctx.globalAlpha = Math.max(0, Math.min(1, revealAlpha));
         }
         if (state.hoveredTarget?.kind === 'prey') {
-          const r = 52 * prey.data.size;
+          const r = 52 * prey.data.size * suctionZoom;
           this._drawHoverHalo(ctx, px, py, r, r * 0.72, 0, time);
+        }
+        if (suctionZoom > 1.005) {
+          ctx.translate(px, py);
+          ctx.scale(suctionZoom, suctionZoom);
+          ctx.translate(-px, -py);
         }
         drawPrey(ctx, this.creatureRenderCtx, prey, px, py, time);
         ctx.restore();
       }
     }
 
-    // 9. Active Diver (Sperm Whale, Elephant Seal, Weddell Seal, or Arctic Narwhal)
+    // 9. Active Diver (Sperm Whale, Elephant Seal, Weddell Seal, Arctic Narwhal, Emperor Penguin, Leatherback, or Cuvier's Beaked Whale)
     // Hide the X-Ray Hero Diver during Rare Ocean Episodes so each rare phenomenon owns the full viewport cleanly!
-    const hideHeroForEpisode = state.episode !== null;
-    const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
-    const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
-    const zoomT = hideHeroForEpisode ? 0 : Math.min(1, inspectZoom - 1);
-    const baseWhaleScale = whale.scale || 1;
-    const renderHeroScale = getViewportHeroScale(diverSpec, width, baseWhaleScale, inspectZoom);
-    // Avoid cloning the hero object unless viewport mobileScale or inspect zoom changes the scale.
-    const drawHero: HeroState =
-      Math.abs(renderHeroScale - baseWhaleScale) > 0.001 ? { ...whale, scale: renderHeroScale } : whale;
 
     if (!hideHeroForEpisode) {
       if (

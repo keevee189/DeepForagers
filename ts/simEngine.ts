@@ -4446,9 +4446,11 @@ function updateHunting(
     w.sonarActive = true;
     w.flipperTuck = 1;
     const distPx = Math.hypot(prey.x - noseX, (prey.depth - w.depth) * pxPerMeter);
-    if (!prey.caught && distPx < 160) {
+    if (!prey.caught && distPx < 190) {
       w.suctionProgress = Math.min(1, (w.suctionProgress ?? 0) + dt * 1.45);
       w.jawOpen = Math.max(w.jawOpen, 0.82);
+    } else if (prey.caught && (w.suctionProgress ?? 0) > 0) {
+      w.suctionProgress = Math.max(0, (w.suctionProgress ?? 0) - dt * 0.85);
     }
     s.sonarTimer -= dt;
     if (s.sonarTimer <= 0 && !prey.caught) {
