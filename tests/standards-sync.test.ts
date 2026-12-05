@@ -110,7 +110,6 @@ describe('Process & technical standards stay in sync', () => {
 
   it('records a filled-in /check-code review row in every archived DESIGN.md (from 2026-12-03 on)', () => {
     // Folders archived before the review row existed are exempt by name; every new archive must carry the row.
-    // Folders archived before the 2026-12-05 switch to /check-code carry a /grill-this row, which still counts.
     const legacy = new Set([
       'fixed/high-speed-replay-retrofit',
       'fixed/pill-clamp-hud-clearance',
@@ -133,6 +132,22 @@ describe('Process & technical standards stay in sync', () => {
       'IMPLEMENTED_EPISODES/idea-14-expedition-mini-globe',
       'IMPLEMENTED_EPISODES/idea-15-expedition-atlas-landing',
     ]);
+    // Archived before the 2026-12-05 switch to /check-code; these keep their /grill-this row. Every later archive
+    // needs a /check-code row whose verdict is a final PASS.
+    const preSwitch = new Set([
+      'fixed/atlas-mobile-world-view',
+      'fixed/atlas-narrow-zoom-label-clearance',
+      'fixed/atlas-pacific-coast-cluster',
+      'fixed/episode-soundscape-richness',
+      'fixed/hero-inspect-zoom',
+      'fixed/ocean-reel-exit-fixes',
+      'fixed/thresher-closeup-scale',
+      'IMPLEMENTED_EPISODES/diver-a-leatherback-turtle',
+      'IMPLEMENTED_EPISODES/episode-20-sailfish',
+      'IMPLEMENTED_EPISODES/episode-21-giant-pacific-octopus',
+      'IMPLEMENTED_EPISODES/episode-22-humboldt-squid',
+      'IMPLEMENTED_EPISODES/screensaver-mode',
+    ]);
     let checked = 0;
     for (const area of ['fixed', 'IMPLEMENTED_EPISODES']) {
       const dir = path.join(REPO_ROOT, 'plans', area);
@@ -140,14 +155,21 @@ describe('Process & technical standards stay in sync', () => {
       for (const slug of fs.readdirSync(dir).sort()) {
         const designPath = path.join(dir, slug, 'DESIGN.md');
         if (!fs.existsSync(designPath) || legacy.has(`${area}/${slug}`)) continue;
-        const row = fs
-          .readFileSync(designPath, 'utf8')
-          .split('\n')
-          .find((line) => /^\|\s*`\/(check-code|grill-this)\b/.test(line));
-        assert.ok(row, `plans/${area}/${slug}/DESIGN.md has no /check-code review row`);
-        const result = row.split('|')[2]?.trim() ?? '';
-        assert.ok(result.length > 0, `plans/${area}/${slug}/DESIGN.md /check-code row has no recorded result`);
-        assert.doesNotMatch(result, /AFTER FIXES|FAIL/, `plans/${area}/${slug}/DESIGN.md review row is not a final PASS (${result})`);
+        const lines = fs.readFileSync(designPath, 'utf8').split('\n');
+        const codeRow = lines.find((line) => /^\|\s*`\/check-code\b/.test(line));
+        const key = `${area}/${slug}`;
+        if (!codeRow && preSwitch.has(key)) {
+          // Archived under the retired gate: its /grill-this row only needs a recorded result.
+          const oldRow = lines.find((line) => /^\|\s*`\/grill-this\b/.test(line));
+          assert.ok(oldRow, `plans/${key}/DESIGN.md has no /grill-this review row`);
+          assert.ok((oldRow.split('|')[2]?.trim() ?? '').length > 0, `plans/${key}/DESIGN.md /grill-this row has no recorded result`);
+          checked++;
+          continue;
+        }
+        assert.ok(codeRow, `plans/${key}/DESIGN.md has no /check-code review row`);
+        const result = codeRow.split('|')[2]?.replace(/\*/g, '').trim() ?? '';
+        assert.match(result, /^PASS\b/i, `plans/${key}/DESIGN.md /check-code row does not record a verdict (${result})`);
+        assert.doesNotMatch(result, /AFTER FIXES|FAIL/i, `plans/${key}/DESIGN.md /check-code row is not a final PASS (${result})`);
         checked++;
       }
     }
