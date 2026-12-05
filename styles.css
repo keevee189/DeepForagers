@@ -555,6 +555,210 @@ html, body {
   .screensaver-esc-hint {
     display: none;
   }
+
+  .screensaver-open-btn {
+    min-height: 44px;
+    min-width: 64px;
+    padding: 6px 16px;
+    font-size: 0.84rem;
+  }
+}
+
+/* Ocean Reel touch prompt — "Leave the Ocean Reel?" (fix ocean-reel-exit-fixes) */
+.reel-prompt {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+}
+
+.reel-prompt.hidden {
+  display: none;
+}
+
+.reel-prompt-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 8, 18, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: reel-prompt-fade 200ms ease both;
+}
+
+.reel-prompt-card {
+  position: relative;
+  width: min(360px, calc(100vw - 40px));
+  padding: 24px 22px 20px;
+  border-radius: 22px;
+  background: var(--glass-bg-modal);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow), 0 0 0 1px rgba(56, 232, 255, 0.05);
+  color: #e6f4ff;
+  text-align: center;
+  font-family: var(--font-body);
+  animation: reel-prompt-rise 220ms ease both;
+}
+
+.reel-prompt-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 90px;
+  border-radius: 22px 22px 0 0;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(56, 232, 255, 0.16), transparent 70%);
+  pointer-events: none;
+}
+
+.reel-prompt-kicker {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.reel-prompt-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f0f9ff;
+}
+
+.reel-prompt-sub {
+  margin: 6px 0 18px;
+  font-size: 0.9rem;
+  color: rgba(210, 236, 255, 0.8);
+}
+
+.reel-prompt-sub strong {
+  color: #fff;
+}
+
+.reel-prompt button {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 16px;
+  font-family: var(--font-display);
+  cursor: pointer;
+}
+
+.reel-prompt button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.reel-prompt .reel-prompt-dive {
+  min-height: 56px;
+  border: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #04202e;
+  background: linear-gradient(135deg, #38e8ff, #0ea5e9);
+  box-shadow: 0 6px 22px rgba(56, 232, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.reel-prompt .reel-prompt-dive:active {
+  transform: translateY(1px);
+}
+
+.reel-prompt-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.reel-prompt .reel-prompt-keep {
+  position: relative;
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #e6fcff;
+  background: rgba(56, 232, 255, 0.1);
+  border: 1px solid rgba(56, 232, 255, 0.42);
+}
+
+.reel-prompt-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--cyan);
+  transform-origin: left;
+  animation: reel-prompt-drain 10s linear forwards;
+}
+
+.reel-prompt .reel-prompt-exit {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgba(210, 236, 255, 0.75);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.reel-prompt .reel-prompt-exit:active,
+.reel-prompt .reel-prompt-exit:focus-visible {
+  color: #ff8a7a;
+  border-color: rgba(255, 138, 122, 0.35);
+}
+
+.reel-prompt-idle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(176, 224, 255, 0.1);
+  font-size: 0.8rem;
+  color: rgba(210, 236, 255, 0.75);
+}
+
+.reel-prompt-idle.hidden {
+  display: none;
+}
+
+.reel-prompt .reel-prompt-switch {
+  width: auto;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #04202e;
+  background: var(--cyan);
+}
+
+.reel-prompt .reel-prompt-switch[aria-checked='false'] {
+  color: #e6f4ff;
+  background: rgba(176, 224, 255, 0.14);
+}
+
+@keyframes reel-prompt-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes reel-prompt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes reel-prompt-drain {
+  to {
+    transform: scaleX(0);
+  }
 }
 
 .screensaver-idle-row {

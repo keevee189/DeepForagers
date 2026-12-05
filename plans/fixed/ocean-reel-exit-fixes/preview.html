@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Ocean Reel touch "Leave?" modal (ocean-reel-exit-fixes)</title>
+<!--
+  Standalone design preview for plans/fixes/ocean-reel-exit-fixes/DESIGN.md §2.2.
+  Tokens copied from styles.css :root (--glass-*, --cyan, fonts) and the shipped
+  .screensaver-pill. Scene is a neutral placeholder, not a real clip.
+  Controls: click/tap the ocean = touch tap (opens the modal) · P = phone / T = tablet / D = desktop frame
+  · I = toggle idle-started reel (shows the Auto-start switch).
+-->
+<style>
+@font-face { font-family: 'Outfit'; src: url('../../../fonts/outfit-latin.woff2') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('../../../fonts/plus-jakarta-sans-latin.woff2') format('woff2'); font-weight: 200 800; }
+:root {
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --glass-bg-modal: rgba(6, 16, 34, 0.94);
+  --glass-border: rgba(176, 224, 255, 0.16);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 12px 32px rgba(1, 7, 18, 0.48);
+  --cyan: #38e8ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #01060d; color: #e6f4ff; font-family: var(--font-body);
+  display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px; }
+.bar { display: flex; gap: 8px; align-items: center; font-size: 13px; color: rgba(210,236,255,.75); flex-wrap: wrap; justify-content: center; }
+.bar button { font: 600 12px var(--font-body); color: #e6f4ff; background: rgba(56,232,255,.1); border: 1px solid rgba(56,232,255,.3);
+  border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.bar button.on { background: rgba(56,232,255,.28); }
+#frame { position: relative; overflow: hidden; border-radius: 26px; border: 1px solid rgba(176,224,255,.18);
+  box-shadow: 0 20px 60px rgba(0,0,0,.6); transition: width .25s, height .25s; }
+#frame.phone { width: 390px; height: 844px; }
+#frame.tablet { width: 768px; height: 1024px; max-height: 86vh; }
+#frame.desktop { width: 1280px; height: 800px; max-width: 94vw; max-height: 80vh; border-radius: 10px; }
+canvas { display: block; width: 100%; height: 100%; }
+
+/* Shipped pill (styles.css .screensaver-pill) */
+.pill { position: absolute; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; display: flex; flex-direction: column; gap: 5px;
+  padding: 8px 11px; border-radius: 12px; background: rgba(6,18,34,.28); border: 1px solid rgba(138,232,255,.16);
+  backdrop-filter: blur(6px); box-shadow: 0 4px 16px rgba(0,0,0,.22); text-shadow: 0 1px 3px rgba(0,0,0,.55); transition: opacity .3s; }
+.pill.faded { opacity: 0; pointer-events: none; }
+.pill .t { font: 700 .84rem var(--font-display); display: flex; gap: 6px; align-items: center; }
+.pill .t i { color: var(--cyan); font-style: normal; font-size: 10px; }
+.pill .open { font: 700 .74rem var(--font-display); color: #e6fcff; background: rgba(56,189,248,.14); border: 1px solid rgba(56,189,248,.42);
+  border-radius: 999px; padding: 4px 10px; width: fit-content; }
+
+/* NEW: touch prompt (DESIGN.md §2.2) */
+.reel-prompt { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
+.reel-prompt.hidden { display: none; }
+.reel-prompt-backdrop { position: absolute; inset: 0; background: rgba(2,8,18,.55); backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px); animation: fade .2s ease both; }
+.reel-prompt-card { position: relative; width: min(360px, calc(100% - 40px)); padding: 24px 22px 20px; border-radius: 22px;
+  background: var(--glass-bg-modal); border: 1px solid var(--glass-border); box-shadow: var(--glass-highlight), var(--glass-shadow), 0 0 0 1px rgba(56,232,255,.05);
+  text-align: center; animation: rise .22s ease both; }
+.reel-prompt-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 90px; border-radius: 22px 22px 0 0;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(56,232,255,.16), transparent 70%); pointer-events: none; }
+.reel-prompt-kicker { margin: 0 0 6px; font: 700 .72rem var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+.reel-prompt-title { margin: 0; font: 700 1.35rem/1.2 var(--font-display); color: #f0f9ff; }
+.reel-prompt-sub { margin: 6px 0 18px; font-size: .9rem; color: rgba(210,236,255,.8); }
+.reel-prompt-sub strong { color: #fff; }
+.reel-prompt button { font-family: var(--font-display); cursor: pointer; border-radius: 16px; min-height: 48px; width: 100%; }
+.reel-prompt button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.reel-prompt-dive { min-height: 56px !important; border: 0; font-weight: 800; font-size: 1.02rem; color: #04202e;
+  background: linear-gradient(135deg, #38e8ff, #0ea5e9); box-shadow: 0 6px 22px rgba(56,232,255,.32), inset 0 1px 0 rgba(255,255,255,.45); }
+.reel-prompt-dive:active { transform: translateY(1px); }
+.reel-prompt-row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin-top: 10px; }
+.reel-prompt-keep { position: relative; overflow: hidden; font-weight: 700; font-size: .92rem; color: #e6fcff;
+  background: rgba(56,232,255,.1); border: 1px solid rgba(56,232,255,.42); }
+.reel-prompt-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--cyan);
+  transform-origin: left; animation: drain 10s linear forwards; }
+.reel-prompt-exit { font-weight: 600; font-size: .92rem; color: rgba(210,236,255,.75); background: transparent; border: 1px solid transparent; }
+.reel-prompt-exit:active, .reel-prompt-exit:focus-visible { color: #ff8a7a; border-color: rgba(255,138,122,.35); }
+.reel-prompt-idle { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid rgba(176,224,255,.1); font-size: .8rem; color: rgba(210,236,255,.75); }
+.reel-prompt-idle.hidden { display: none; }
+.switch { width: auto !important; min-height: 44px !important; padding: 0 14px; font: 700 .78rem var(--font-display);
+  color: #04202e; background: var(--cyan); border: 0; border-radius: 999px !important; }
+.switch[aria-checked="false"] { color: #e6f4ff; background: rgba(176,224,255,.14); }
+.toast { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 70; font: 600 .8rem var(--font-body);
+  background: rgba(6,16,34,.9); border: 1px solid var(--glass-border); padding: 8px 14px; border-radius: 999px; opacity: 0; transition: opacity .3s; }
+.toast.show { opacity: 1; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes drain { to { transform: scaleX(0); } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button data-f="phone" class="on">P · Phone 390×844</button><button data-f="tablet">T · Tablet 768×1024</button><button data-f="desktop">D · Desktop</button>
+  <button id="idleBtn">I · Idle-started: off</button>
+  <span>Tap the ocean to simulate a touch tap</span>
+</div>
+<div id="frame" class="phone">
+  <canvas id="c"></canvas>
+  <div class="pill" id="pill"><div class="t"><i>▶</i><span id="pillTitle">Thresher</span></div><button class="open">Open</button></div>
+  <div class="reel-prompt hidden" id="prompt" role="dialog" aria-modal="true" aria-labelledby="pt">
+    <div class="reel-prompt-backdrop" id="backdrop"></div>
+    <div class="reel-prompt-card">
+      <p class="reel-prompt-kicker">Ocean Reel paused</p>
+      <h2 class="reel-prompt-title" id="pt">Leave the Ocean Reel?</h2>
+      <p class="reel-prompt-sub">Paused on <strong id="clipName">Thresher</strong></p>
+      <button class="reel-prompt-dive" id="dive">▶ Dive in: <span id="diveName">Thresher</span></button>
+      <div class="reel-prompt-row">
+        <button class="reel-prompt-keep" id="keep">Keep watching<span class="reel-prompt-timer" id="timer"></span></button>
+        <button class="reel-prompt-exit" id="exit">Exit reel</button>
+      </div>
+      <div class="reel-prompt-idle hidden" id="idleRow"><span>Auto-start when idle</span>
+        <button class="switch" role="switch" aria-checked="true" id="sw">On</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const frame = $('frame'), cv = $('c'), ctx = cv.getContext('2d');
+const CLIPS = ['Thresher', 'Barreleye', 'Bubble Net', 'Sperm Whale', 'Cuttlefish'];
+let clip = 0, clipT = 0, t = 0, frozen = false, idleStarted = false, armedAt = 0, pillTimer = 0, resumeTimer = 0;
+const fish = Array.from({ length: 26 }, (_, i) => ({ x: Math.random(), y: 0.35 + Math.random() * 0.55, s: 0.6 + Math.random() * 0.8, p: i }));
+
+function size() { const r = frame.getBoundingClientRect(); cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio; }
+function draw() {
+  const W = cv.width, H = cv.height; ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b4f7a'); g.addColorStop(.18, '#0a3a5e'); g.addColorStop(.6, '#06203a'); g.addColorStop(1, '#030d1c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(180,230,255,.10)'; ctx.fillRect(0, H * .1, W, 2 * devicePixelRatio);
+  const sg = ctx.createLinearGradient(0, H * .1, 0, H * .75); sg.addColorStop(0, 'rgba(150,220,255,.07)'); sg.addColorStop(1, 'rgba(150,220,255,0)');
+  for (let i = 0; i < 4; i++) { const x = W * (.15 + i * .24) + Math.sin(t * .3 + i) * 20; ctx.beginPath(); ctx.moveTo(x - 30, H * .1); ctx.lineTo(x + 30, H * .1);
+    ctx.lineTo(x + 140, H * .75); ctx.lineTo(x - 40, H * .75); ctx.fillStyle = sg; ctx.fill(); }
+  for (const f of fish) { const x = ((f.x + t * .015 * f.s) % 1.1 - .05) * W, y = (f.y + Math.sin(t * .8 + f.p) * .01) * H, k = 9 * f.s * devicePixelRatio;
+    ctx.fillStyle = `rgba(190,225,245,${.35 + .3 * (f.s - .6)})`; ctx.beginPath(); ctx.ellipse(x, y, k * 1.6, k * .55, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - k * 1.4, y); ctx.lineTo(x - k * 2.3, y - k * .6); ctx.lineTo(x - k * 2.3, y + k * .6); ctx.fill(); }
+  const hx = W * .5 + Math.sin(t * .4) * W * .12, hy = H * .5 + Math.cos(t * .5) * H * .04, k = Math.min(W, H) * .07;  /* neutral hero */
+  ctx.fillStyle = '#5b7d99'; ctx.beginPath(); ctx.ellipse(hx, hy, k * 2, k * .6, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(hx - k * 1.8, hy); ctx.quadraticCurveTo(hx - k * 3.4, hy - k * (1.2 + Math.sin(t * 3) * .4), hx - k * 4.6, hy - k * .3); ctx.lineTo(hx - k * 1.8, hy + k * .1); ctx.fill();
+  ctx.fillStyle = '#0b1b2a'; ctx.beginPath(); ctx.arc(hx + k * 1.4, hy - k * .12, k * .12, 0, 7); ctx.fill();
+}
+let last = performance.now();
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!frozen) { t += dt; clipT += dt; if (clipT > 8) { clipT = 0; clip = (clip + 1) % CLIPS.length; $('pillTitle').textContent = CLIPS[clip]; revealPill(); } }
+  draw(); requestAnimationFrame(loop); }
+function revealPill() { $('pill').classList.remove('faded'); clearTimeout(pillTimer); pillTimer = setTimeout(() => $('pill').classList.add('faded'), 3000); }
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 1600); }
+function openPrompt() {
+  frozen = true; armedAt = performance.now(); $('pill').classList.add('faded');
+  $('clipName').textContent = $('diveName').textContent = CLIPS[clip];
+  $('idleRow').classList.toggle('hidden', !idleStarted);
+  const tm = $('timer'); tm.style.animation = 'none'; void tm.offsetWidth; tm.style.animation = '';
+  $('prompt').classList.remove('hidden'); $('keep').focus({ preventScroll: true });
+  clearTimeout(resumeTimer); resumeTimer = setTimeout(() => closePrompt('Auto-resumed after 10 s'), 10000);
+}
+function closePrompt(msg) { clearTimeout(resumeTimer); $('prompt').classList.add('hidden'); frozen = false; document.activeElement.blur(); revealPill(); if (msg) toast(msg); }
+const armed = () => performance.now() - armedAt > 300;
+cv.addEventListener('pointerup', () => { if (!frozen) openPrompt(); });
+$('backdrop').addEventListener('click', () => armed() && closePrompt('Keep watching'));
+$('keep').addEventListener('click', () => armed() && closePrompt('Keep watching'));
+$('dive').addEventListener('click', () => { if (armed()) { closePrompt(); toast('Would open: ' + CLIPS[clip]); } });
+$('exit').addEventListener('click', () => { if (armed()) { closePrompt(); toast('Would exit to the Atlas (history.back)'); } });
+$('sw').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-checked') !== 'true';
+  e.currentTarget.setAttribute('aria-checked', on); e.currentTarget.textContent = on ? 'On' : 'Off'; });
+$('prompt').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closePrompt('Keep watching');
+  if (e.key === 'Tab') { const b = [...$('prompt').querySelectorAll('button')].filter((x) => x.offsetParent); const i = b.indexOf(document.activeElement);
+    e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } });
+function setFrame(f) { frame.className = f; document.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', b.dataset.f === f)); setTimeout(size, 280); }
+document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => setFrame(b.dataset.f)));
+$('idleBtn').addEventListener('click', () => { idleStarted = !idleStarted; $('idleBtn').textContent = 'I · Idle-started: ' + (idleStarted ? 'on' : 'off'); });
+addEventListener('keydown', (e) => { if (!$('prompt').classList.contains('hidden')) return; const k = e.key.toLowerCase();
+  if (k === 'p') setFrame('phone'); if (k === 't') setFrame('tablet'); if (k === 'd') setFrame('desktop'); if (k === 'i') $('idleBtn').click(); });
+addEventListener('resize', size); size(); revealPill(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

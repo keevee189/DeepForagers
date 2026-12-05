@@ -3,6 +3,10 @@ import type { DiverSpecies, RareEpisodeId } from './types.js';
 export const SCREENSAVER_IDLE_TIMEOUT_MS = 60_000;
 export const SCREENSAVER_PILL_VISIBLE_MS = 3_000;
 export const SCREENSAVER_CROSSFADE_SEC = 0.6;
+/** Touch prompt auto-resumes the reel after this long with no answer (kiosk-safe). */
+export const SCREENSAVER_TOUCH_PROMPT_MS = 10_000;
+/** Prompt buttons ignore activations this soon after opening, so the opening tap cannot press one. */
+export const SCREENSAVER_TOUCH_PROMPT_ARM_MS = 300;
 
 export type ScreensaverClipId = RareEpisodeId | DiverSpecies;
 
@@ -183,7 +187,7 @@ export const SCREENSAVER_CLIPS: Readonly<Record<RareEpisodeId, ScreensaverClipSp
   },
 };
 
-/** Curated highlight registry for all 5 Hero Foragers. */
+/** Curated highlight registry for all 6 Hero Foragers. */
 export const SCREENSAVER_DIVER_CLIPS: Readonly<Record<DiverSpecies, ScreensaverDiverClipSpec>> = {
   whale: {
     diver: 'whale',
@@ -264,4 +268,21 @@ export function createScreensaverBag(
     keys[swapIdx] = tmp;
   }
   return keys;
+}
+
+export type ReelTapAction = 'ignore' | 'reveal_pill' | 'open_prompt';
+
+/**
+ * Decides what a pointer release on the running reel does.
+ * Mouse keeps the desktop behaviour (reveal the pill); a touch or pen tap off the pill's buttons opens the
+ * "Leave the Ocean Reel?" prompt; taps on a pill button are left to that button; nothing reacts while the prompt is open.
+ */
+export function classifyReelTap(input: {
+  readonly pointerType: string;
+  readonly onPillControl: boolean;
+  readonly promptOpen: boolean;
+}): ReelTapAction {
+  if (input.promptOpen) return 'ignore';
+  if (input.pointerType !== 'touch' && input.pointerType !== 'pen') return 'reveal_pill';
+  return input.onPillControl ? 'ignore' : 'open_prompt';
 }

@@ -4,16 +4,23 @@ import assert from 'node:assert/strict';
 import {
   SCREENSAVER_CLIPS,
   SCREENSAVER_DIVER_CLIPS,
+  SCREENSAVER_TOUCH_PROMPT_ARM_MS,
+  SCREENSAVER_TOUCH_PROMPT_MS,
+  classifyReelTap,
   createScreensaverBag,
   type ScreensaverClipId,
 } from '../ts/screensaver.js';
 import { EPISODE_CATALOG } from '../ts/episodes.js';
 import { DIVER_ORDER } from '../ts/divers.js';
 import {
+  createDiveTripState,
   createEpisodeTripState,
   createSimRuntime,
+  getDiverPhaseStepIndex,
+  seekDiverToStep,
   seekEpisodeToChapter,
   seekEpisodeToSec,
+  stepSimulation,
 } from '../ts/simEngine.js';
 import { parseAppRoute } from '../ts/routing.js';
 import { parseUserSettings } from '../ts/chatContext.js';
@@ -137,4 +144,48 @@ test('parseAppRoute treats ?reel as landing and parseUserSettings defaults idleR
 
   const disabled = parseUserSettings(JSON.stringify({ idleReel: false }));
   assert.equal(disabled.idleReel, false);
+});
+
+test('every Hero Forager reel clip seeks to its step and plays its window without completing the dive', () => {
+  for (const diver of DIVER_ORDER) {
+    const clip = SCREENSAVER_DIVER_CLIPS[diver];
+    const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng: makeSeededRng(5) };
+    const state = createDiveTripState(diver, clip.mode, {
+      viewportWidth: env.viewportWidth,
+      pxPerMeter: env.pxPerMeter,
+      xrayMode: clip.xray,
+    });
+    const runtime = createSimRuntime(1, makeSeededRng(5));
+    seekDiverToStep(state, clip.stepIndex, env, runtime);
+    assert.equal(
+      getDiverPhaseStepIndex(state.phase),
+      clip.stepIndex,
+      `${diver}: seek landed on phase ${state.phase}, expected step ${clip.stepIndex}`
+    );
+    for (let t = 0; t < clip.durationSec; t += 0.1) {
+      stepSimulation(state, 0.1, env, runtime);
+      assert.notEqual(state.phase, 'COMPLETE', `${diver}: dive completed ${t.toFixed(1)} s into its reel clip`);
+    }
+  }
+});
+
+test('classifyReelTap: mouse reveals the pill, touch/pen off the pill opens the prompt, nothing reacts while it is open', () => {
+  for (const pointerType of ['mouse', '']) {
+    assert.equal(classifyReelTap({ pointerType, onPillControl: false, promptOpen: false }), 'reveal_pill');
+    assert.equal(classifyReelTap({ pointerType, onPillControl: true, promptOpen: false }), 'reveal_pill');
+  }
+  for (const pointerType of ['touch', 'pen']) {
+    assert.equal(classifyReelTap({ pointerType, onPillControl: false, promptOpen: false }), 'open_prompt');
+    assert.equal(classifyReelTap({ pointerType, onPillControl: true, promptOpen: false }), 'ignore');
+  }
+  for (const pointerType of ['mouse', 'touch', 'pen']) {
+    for (const onPillControl of [false, true]) {
+      assert.equal(classifyReelTap({ pointerType, onPillControl, promptOpen: true }), 'ignore');
+    }
+  }
+});
+
+test('touch prompt timing constants match the approved fix spec (10 s auto-resume, 300 ms arm delay)', () => {
+  assert.equal(SCREENSAVER_TOUCH_PROMPT_MS, 10_000);
+  assert.equal(SCREENSAVER_TOUCH_PROMPT_ARM_MS, 300);
 });
