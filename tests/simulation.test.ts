@@ -116,6 +116,15 @@ import {
   projectEqualEarth,
   projectEqualEarthToScreen,
   regionalZoomForWidth,
+  atlasMinClearancePx,
+  atlasNarrowLabelWidth,
+  atlasNarrowMarkerFootprint,
+  atlasRegionZoom,
+  findAtlasNarrowOverlaps,
+  atlasBasinLabels,
+  atlasBasinLabelVisible,
+  atlasDrawnBasinLabels,
+  type AtlasClusterId,
   type AtlasPinInput,
 } from '../ts/atlasMap.js';
 import {
@@ -5457,12 +5466,14 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       kind: 'diver' as const,
       lat: DIVER_SPECS[id].location.lat,
       lon: DIVER_SPECS[id].location.lon,
+      label: DIVER_SPECS[id].shortLabel,
     })),
     ...Object.values(EPISODE_CATALOG).map((ep) => ({
       id: `episode:${ep.id}`,
       kind: 'episode' as const,
       lat: ep.location.lat,
       lon: ep.location.lon,
+      label: ep.shortTitle,
     })),
   ];
 
@@ -5598,7 +5609,6 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     const allPins = buildAllAtlasPins();
     const PIN_R = 22; // 44 px pin disc (styles.css .atlas-pin-disc)
     const ORB_R = 32; // 64 px desktop cluster orb (styles.css .atlas-cluster-orb)
-    const NARROW_ORB_R = 22; // 44 px narrow cluster orb (styles.css .atlas-map-wrap.is-narrow .atlas-cluster-orb)
 
     // Desktop (>= 700 px): 4 regional clusters + 10 standalone pins
     {
@@ -5629,77 +5639,150 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       }
     }
 
-    // Narrow (< 700 px, side-pane down to 320 px phone): 5 macro-regions, zero disc OR name-tag overlaps
-    for (const [width, height] of [[646, 415], [330, 300], [296, 300]] as const) {
+    // Narrow (< 700 px) World View: 5 macro-regions (orb, badge and name-tag clearance is checked in the next test)
+    for (const [width, height] of [[639, 412], [330, 300], [278, 300]] as const) {
       const world = computeAtlasClusterLayout(allPins, { width, height, centerLat: 0, centerLon: 0, zoom: 1 }, null);
       assert.equal(world.pins.length, 0, `${width}x${height} world view should have 0 loose pins`);
       assert.equal(world.clusters.length, 5, `${width}x${height} world view should have 5 macro-region orbs`);
       const totalMembers = world.clusters.reduce((sum, c) => sum + c.memberIds.length, 0);
       assert.equal(totalMembers, allPins.length, `${width}x${height}: all ${allPins.length} pins accounted for`);
+    }
+  });
 
-      const markerBoxes = world.clusters.map((c) => {
-        const label = c.def.narrowLabel ?? c.def.shortLabel;
-        const labelW = Math.max(48, label.length * 6.2 + 12);
-        const labelH = 16;
-        return {
-          id: c.id,
-          cx: c.x,
-          cy: c.y,
-          // Combined vertical footprint: 44 px orb (top -22) + 5 px gap + 16 px label (bottom +43)
-          left: c.x - labelW * 0.5,
-          right: c.x + labelW * 0.5,
-          top: c.y - NARROW_ORB_R,
-          bottom: c.y + NARROW_ORB_R + 5 + labelH,
-        };
-      });
+  it('keeps every marker box (disc/orb, count badge, name tag) 4 px clear of every other on narrow maps, World View and all regions', () => {
+    const allPins = buildAllAtlasPins();
+    // Real map sizes: 320 px phone → 278 × 300, 375 px phone → 330 × 300, 700 px window → 639 × 412 (296 × 300 kept as a margin case)
+    const sizes = [[278, 300], [296, 300], [330, 300], [639, 412]] as const;
+    const regions: readonly AtlasClusterId[] = [
+      'americas_hawaii',
+      'euro_africa',
+      'indo_pacific',
+      'peninsula_scotia',
+      'ross_sea',
+      'california_current',
+      'gulf_florida',
+    ];
+    for (const [width, height] of sizes) {
+      const world = computeAtlasClusterLayout(allPins, { width, height, centerLat: 0, centerLon: 0, zoom: 1 }, null, atlasMinClearancePx(width));
+      assert.deepEqual(findAtlasNarrowOverlaps(world), [], `${width}x${height} World View`);
 
-      for (let i = 0; i < markerBoxes.length; i++) {
-        for (let j = i + 1; j < markerBoxes.length; j++) {
-          const a = markerBoxes[i]!;
-          const b = markerBoxes[j]!;
-          const d = Math.hypot(a.cx - b.cx, a.cy - b.cy);
-          assert.ok(d >= 2 * NARROW_ORB_R, `${width}x${height}: ${a.id} and ${b.id} orbs are ${d.toFixed(0)} px apart (needs ${2 * NARROW_ORB_R})`);
-          const overlapsX = a.left < b.right && a.right > b.left;
-          const overlapsY = a.top < b.bottom && a.bottom > b.top;
-          assert.ok(!(overlapsX && overlapsY), `${width}x${height}: ${a.id} and ${b.id} name-tag boxes overlap`);
+      for (const clusterId of regions) {
+        const def = ATLAS_CLUSTERS[clusterId];
+        const zoom = regionalZoomForWidth(def, width);
+        // The 0.85× zoom-out safety net must never be needed at real phone and window sizes
+        assert.equal(atlasRegionZoom(def, allPins, width, height), zoom, `${width}x${height} ${clusterId} needed the zoom-out fallback`);
+        const view = { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom };
+        const layout = computeAtlasClusterLayout(allPins, view, clusterId, atlasMinClearancePx(width));
+        assert.deepEqual(findAtlasNarrowOverlaps(layout), [], `${width}x${height} ${clusterId}`);
+        // Faint basin names give way to markers inside narrow regions (the solver steers pins round them first),
+        // but every region that has names on screen keeps at least one of them
+        const onMap = atlasBasinLabels(clusterId).filter((l) =>
+          atlasBasinLabelVisible(projectEqualEarthToScreen(l.lat, l.lon, view), width, height)
+        );
+        if (onMap.length > 0) {
+          assert.ok(atlasDrawnBasinLabels(layout, view).length >= 1, `${width}x${height} ${clusterId}: every basin name dropped`);
+        }
+
+        // No pin lost: every member of the region is shown, as a pin or inside a sub-region orb
+        const expected =
+          clusterId === 'california_current' || clusterId === 'gulf_florida'
+            ? allPins.filter((p) => classifyAtlasCluster(p.lat, p.lon) === clusterId).length
+            : world.clusters.find((c) => c.id === clusterId)!.memberIds.length;
+        const shown = layout.pins.length + layout.clusters.reduce((sum, c) => sum + c.memberIds.length, 0);
+        assert.equal(shown, expected, `${width}x${height} ${clusterId}: ${shown} of ${expected} pins shown`);
+
+        // Every whole marker box stays inside the map
+        for (const p of layout.pins) {
+          const fp = atlasNarrowMarkerFootprint('pin', allPins.find((q) => q.id === p.id)!.label ?? '');
+          assert.ok(
+            p.x + fp.left >= 0 && p.x + fp.right <= width && p.y + fp.top >= 0 && p.y + fp.bottom <= height,
+            `${width}x${height} ${clusterId}: ${p.id} box leaves the map (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`
+          );
+        }
+        for (const c of layout.clusters) {
+          const fp = atlasNarrowMarkerFootprint('orb', c.def.narrowLabel ?? c.def.shortLabel);
+          assert.ok(
+            c.x + fp.left >= 0 && c.x + fp.right <= width && c.y + fp.top >= 0 && c.y + fp.bottom <= height,
+            `${width}x${height} ${clusterId}: ${c.id} orb box leaves the map`
+          );
         }
       }
     }
   });
 
-  it('zooms cleanly into narrow macro-regions at 320 px phone width without losing pins or overlapping discs', () => {
+  it('sizes narrow marker footprints at or above the measured live sizes', () => {
+    // Measured in the live app at 0.62rem (2026-12-04): every pin and orb name-tag width in px
+    const measured: readonly (readonly [string, number])[] = [
+      ['Hammerhead', 75],
+      ['Wave Wash', 65.1],
+      ['Whale', 41.5],
+      ['Narwhal', 51.3],
+      ['Cape Gannet', 72.1],
+      ['Octopus Mother', 85.6],
+      ['Leatherback', 70.1],
+      ['Reef Manta', 64.9],
+      ['Humboldt Squid', 84.6],
+      ['Weddell', 49.1],
+      ['Black Smokers', 78.5],
+      ['Thresher', 53.5],
+      ['Penguin', 48.5],
+      ['Blue Whale', 63.1],
+      ['Marine Iguana', 77.7],
+      ['Mantis Shrimp', 77.8],
+      ['Elephant', 53.1],
+      ['Swordfish', 57.6],
+      ['Bubble Net', 62],
+      ['Americas & HI', 75.7],
+      ['Euro-Africa', 66.2],
+      ['Ross Sea', 51.9],
+      ['Barreleye', 56.4],
+      ['Whale Fall', 60.2],
+      ['Scotia Sea', 59.5],
+      ['Indo-Pacific', 67.6],
+      ['Vertical Migration', 94.3],
+      ['Brine Pool', 58.2],
+      ['Pacific Coast', 71.4],
+      ['Gulf & FL', 53.7],
+      ['Giant Cuttlefish', 83.3],
+      ['Electric Ray', 65.9],
+      ['Antarctic Brinicle', 91.2],
+      ['Sailfish', 45.4],
+    ];
+    for (const [label, px] of measured) {
+      assert.ok(atlasNarrowLabelWidth(label) >= px, `${label}: estimate ${atlasNarrowLabelWidth(label)} < measured ${px}`);
+      assert.ok(atlasNarrowLabelWidth(label) <= px + 12, `${label}: estimate ${atlasNarrowLabelWidth(label)} far wider than measured ${px}`);
+    }
+    // Pin: 36 px disc + 6.7 px gap + 17 px tag; orb: 44 px orb, badge 3 px up / 4 px right, 5 px gap + 17 px tag
+    const pin = atlasNarrowMarkerFootprint('pin', '');
+    assert.ok(pin.top <= -18 && pin.bottom >= 18 + 6.7 + 17 && pin.left <= -18 && pin.right >= 18);
+    const orb = atlasNarrowMarkerFootprint('orb', '');
+    assert.ok(orb.top <= -25 && orb.bottom >= 22 + 5 + 17 && orb.left <= -22 && orb.right >= 26);
+  });
+
+  it('keeps the desktop (>= 700 px) Atlas layouts exactly as before the narrow-map fix', () => {
+    // Snapshot taken from the 20261204 build (77ec0cc) before `atlas-narrow-zoom-label-clearance`, 0.1 px rounding
+    const expected: Readonly<Record<string, string>> = {
+      world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@912.6,296.2 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
+      peninsula_scotia: 'diver:whale@497.9,199.2 diver:seal@688,149 episode:hydrothermal@754.4,234.9 episode:whalefall@638.6,219.8 episode:dvm@478,333 episode:bubble_net@549.5,270.9 episode:orca_wave_wash@423.3,259.7',
+      ross_sea: 'diver:weddell@644.4,268.4 diver:penguin@584,198.2 episode:brinicle@525.2,267.6',
+      california_current: 'episode:barreleye_thief@502.9,230.9 episode:blue_whale_gulp@586.7,285.8 episode:octopus_long_watch@610.4,134.3 episode:humboldt_squid_double_life@580.1,365.1',
+      gulf_florida: 'episode:brine_pool@522.1,224 episode:swordfish_bullet_time@641.3,257.6 episode:sailfish_invisible_sword@551.8,313.8',
+      americas_hawaii: 'diver:narwhal@807,59.1 diver:leatherback@776,195.7 episode:iguana_cold_dive@595.9,420 episode:hammerhead_breath_hold@286.4,332.7 california_current@457.5,216 gulf_florida@648,298.9',
+      euro_africa: 'episode:gannet_plunge_dive@611.4,420 episode:electric_ray_battery@535.2,48',
+      indo_pacific: 'episode:thresher_whip@636.3,80 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@766.2,305.8 episode:manta_ricochet@340.7,118',
+    };
     const allPins = buildAllAtlasPins();
-    const NARROW_PIN_D = 36;
-    const NARROW_PIN_ORB_D = 40; // 18 px pin radius + 22 px orb radius
-    for (const clusterId of ['americas_hawaii', 'euro_africa', 'indo_pacific'] as const) {
-      const def = ATLAS_CLUSTERS[clusterId];
-      const layout = computeAtlasClusterLayout(
-        allPins,
-        { width: 296, height: 300, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: def.targetZoom },
-        clusterId,
-        42
-      );
-      const total = layout.pins.length + layout.clusters.reduce((s, c) => s + c.memberIds.length, 0);
-      assert.ok(total >= 2, `${clusterId} has members (${total})`);
-      for (const p of layout.pins) {
-        assert.ok(p.x >= 20 && p.x <= 276 && p.y >= 20 && p.y <= 280, `${clusterId}: ${p.id} inside 296x300 (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
-      }
-      for (const c of layout.clusters) {
-        assert.ok(c.x >= 20 && c.x <= 276 && c.y >= 20 && c.y <= 280, `${clusterId}: sub-cluster ${c.id} inside 296x300`);
-      }
-      for (let i = 0; i < layout.pins.length; i++) {
-        for (let j = i + 1; j < layout.pins.length; j++) {
-          const a = layout.pins[i]!;
-          const b = layout.pins[j]!;
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          assert.ok(d >= NARROW_PIN_D, `${clusterId}: ${a.id} and ${b.id} are ${d.toFixed(0)} px apart (needs ${NARROW_PIN_D})`);
-        }
-        for (const c of layout.clusters) {
-          const a = layout.pins[i]!;
-          const d = Math.hypot(a.x - c.x, a.y - c.y);
-          assert.ok(d >= NARROW_PIN_ORB_D, `${clusterId}: ${a.id} and ${c.id} orb are ${d.toFixed(0)} px apart (needs ${NARROW_PIN_ORB_D})`);
-        }
-      }
+    const W = 1162;
+    const H = 480;
+    const r = (n: number): number => Math.round(n * 10) / 10;
+    for (const cid of [null, ...(Object.keys(ATLAS_CLUSTERS) as AtlasClusterId[])]) {
+      const def = cid ? ATLAS_CLUSTERS[cid] : null;
+      const view = def
+        ? { width: W, height: H, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: atlasRegionZoom(def, allPins, W, H) }
+        : { width: W, height: H, centerLat: 0, centerLon: 0, zoom: 1 };
+      const layout = computeAtlasClusterLayout(allPins, view, cid, atlasMinClearancePx(W));
+      const got = [...layout.pins.map((p) => `${p.id}@${r(p.x)},${r(p.y)}`), ...layout.clusters.map((c) => `${c.id}@${r(c.x)},${r(c.y)}`)].join(' ');
+      assert.equal(got, expected[cid ?? 'world'], `desktop ${cid ?? 'world'} layout changed`);
     }
   });
 
@@ -5744,11 +5827,21 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     ];
     for (const [width, height] of [[1180, 560], [1162, 480], [646, 415], [345, 300], [330, 290]] as const) {
       const view = { width, height, centerLat: def.zoomLat, centerLon: def.zoomLon, zoom: regionalZoomForWidth(def, width) };
-      const layout = computeAtlasClusterLayout(allPins, view, 'california_current', 54);
+      const layout = computeAtlasClusterLayout(allPins, view, 'california_current', atlasMinClearancePx(width));
       const fontPx = Math.max(10, Math.min(12, width * 0.011));
+      if (width < 700) {
+        // Narrow maps use the smaller measured narrow markers: all 3 names are still drawn, so none sits under a pin
+        assert.deepEqual(
+          atlasDrawnBasinLabels(layout, view).map((l) => l.text),
+          labels.map((l) => l.text),
+          `${width}x${height}: every Pacific Coast name drawn clear of the pins`
+        );
+      }
       for (const l of labels) {
         const pt = projectEqualEarthToScreen(l.lat, l.lon, view);
-        assert.equal(atlasLabelHitsPin(l.text, pt.x, pt.y, fontPx, layout.pins), false, `${width}x${height}: ${l.text} clear of pins`);
+        if (width >= 700) {
+          assert.equal(atlasLabelHitsPin(l.text, pt.x, pt.y, fontPx, layout.pins), false, `${width}x${height}: ${l.text} clear of pins`);
+        }
         assert.ok(pt.x > 40 && pt.x < width - 40 && pt.y > 24 && pt.y < height - 24, `${width}x${height}: ${l.text} on the map`);
       }
     }
