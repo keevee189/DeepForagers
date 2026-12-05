@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-05 | "sounds good. lets do it" |
 | Implemented | Done | 2026-12-05 | Commit (`fix(gemini-expand-shortcut): implemented`): `6363afe`, review fixes at `bed4410` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-05 | "verified, archive it." |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** `N/A — Track A UI & keyboard focus fix only`
