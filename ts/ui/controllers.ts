@@ -241,6 +241,15 @@ export interface DomRefs {
   btnScreensaverOpen: HTMLButtonElement;
   screensaverIdleRow: HTMLElement;
   btnScreensaverIdle: HTMLButtonElement;
+  reelPrompt: HTMLElement;
+  reelPromptBackdrop: HTMLElement;
+  reelPromptClip: HTMLElement;
+  reelPromptDiveName: HTMLElement;
+  btnReelDive: HTMLButtonElement;
+  btnReelKeep: HTMLButtonElement;
+  btnReelExit: HTMLButtonElement;
+  reelPromptIdle: HTMLElement;
+  btnReelPromptIdle: HTMLButtonElement;
 }
 
 export interface FactPopupData {

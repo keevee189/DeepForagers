@@ -135,6 +135,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`1`**–**`4`** | Jump directly to **Chapter 1–4** (Rare Episodes) or **Surface / Descent / Hunt\|Sleep / Ascent** (Hero Divers) |
 | **`[`** / **`]`** | Step backward / forward one chapter or dive phase |
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
+| **`V`** | Start the **Ocean Reel** screensaver (Atlas landing page only; full-screen) |
 | **`Esc`** | Step back one layer: close any open modal/drawer/fact card, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
 
 ### Mouse / Touch Interactions
@@ -146,6 +147,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 - **Expedition Mini-Globe ("Where on Earth?")**: Consistently docked on the **right side** across all experiences (top-right during Rare Ocean Episodes and directly beneath the Mission Card during Hero Diver dives) to show where on Earth each diver or episode takes place on an offline 3D orthographic globe—single-click the globe (or zoom pill) to toggle between **Zoomed Region** and **Full Earth (`1.00×`)**, and double-click or click **`↺`** to replay the fly-to animation from North America.
 - **Bottom Story Dock & Chapter / Phase Jumper**: Displays the active chapter or dive phase, narrative beat, and turn-by-turn **Story Archive** button. On both **Hero Diver** expeditions and **Rare Ocean Episodes**, click any of the 4 steps in the Story Card header (or press `1`–`4` / `[` `]`) to jump directly to that phase or chapter without restarting from the beginning.
 - **Cinema Mode (`H`)**: Hides all HUD panels for an unobstructed ocean view, leaving only a compact icon-only eye button in the top-right corner (`Show HUD · H` on hover) to restore the HUD.
+- **Ocean Reel screensaver (`V` / `✦ Screensaver`)**: On the Atlas landing page, press `V` or click **`✦ Screensaver`** for an endless full-screen highlight reel of every episode and Hero Forager (it also starts by itself after 60 s idle, in-page). Moving the mouse shows a small corner pill with **Open** (jump into the clip's episode); `Esc` or Back returns you to the Atlas exactly as you left it. **On phones and tablets**, tap anywhere to pause the reel and choose **▶ Dive in**, **Keep watching** or **Exit reel** (it resumes by itself after 10 s).
 
 ---
 

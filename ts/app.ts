@@ -71,6 +71,9 @@ import {
   SCREENSAVER_DIVER_CLIPS,
   SCREENSAVER_IDLE_TIMEOUT_MS,
   SCREENSAVER_PILL_VISIBLE_MS,
+  SCREENSAVER_TOUCH_PROMPT_ARM_MS,
+  SCREENSAVER_TOUCH_PROMPT_MS,
+  classifyReelTap,
   createScreensaverBag,
   isScreensaverDiver,
   type ScreensaverClipId,
@@ -210,6 +213,12 @@ export class DeepForagersApp {
   private idleReelEnabled = true;
   private screensaverPillRect: { x: number; y: number; w: number; h: number } | null = null;
   private screensaverStartToken = 0;
+  private screensaverIdleStarted = false;
+  /** Touch "Leave the Ocean Reel?" prompt: open flag, the clip it froze on, its arm time and auto-resume timer. */
+  private reelPromptOpen = false;
+  private reelPromptClip: ScreensaverClipId | null = null;
+  private reelPromptOpenedMs = 0;
+  private reelPromptTimer: number | null = null;
   private storyRevertTimer = 0;
   private completeChimePending = false;
   private completeChimeQuietSec = 0;
@@ -622,6 +631,15 @@ export class DeepForagersApp {
       btnScreensaverOpen: requireElement<HTMLButtonElement>('btn-screensaver-open'),
       screensaverIdleRow: requireElement('screensaver-idle-row'),
       btnScreensaverIdle: requireElement<HTMLButtonElement>('btn-screensaver-idle'),
+      reelPrompt: requireElement('reel-prompt'),
+      reelPromptBackdrop: requireElement('reel-prompt-backdrop'),
+      reelPromptClip: requireElement('reel-prompt-clip'),
+      reelPromptDiveName: requireElement('reel-prompt-dive-name'),
+      btnReelDive: requireElement<HTMLButtonElement>('btn-reel-dive'),
+      btnReelKeep: requireElement<HTMLButtonElement>('btn-reel-keep'),
+      btnReelExit: requireElement<HTMLButtonElement>('btn-reel-exit'),
+      reelPromptIdle: requireElement('reel-prompt-idle'),
+      btnReelPromptIdle: requireElement<HTMLButtonElement>('btn-reel-prompt-idle'),
     };
   }
 
@@ -992,15 +1010,58 @@ export class DeepForagersApp {
 
     this.dom.btnScreensaverOpen.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
+      // During the fade-out the next clip is about to replace the one on screen; ignore rather than open the wrong one.
+      if (this.screensaverFadePhase === 'out') return;
       this._openActiveScreensaverEpisode();
     });
 
-    this.dom.btnScreensaverIdle.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
+    const toggleIdleReel = (): void => {
       this.idleReelEnabled = !this.idleReelEnabled;
       this._syncScreensaverIdleSwitch();
       this._persistUserSettings();
+    };
+    this.dom.btnScreensaverIdle.addEventListener('click', (e: MouseEvent) => {
+      e.stopPropagation();
+      toggleIdleReel();
       this._revealScreensaverPill();
+    });
+
+    // Touch "Leave the Ocean Reel?" prompt (fix ocean-reel-exit-fixes, F1–F5).
+    window.addEventListener('pointerup', (e: PointerEvent) => {
+      if (!this.screensaverActive) return;
+      const target = e.target instanceof Element ? e.target : null;
+      const action = classifyReelTap({
+        pointerType: e.pointerType,
+        onPillControl: target?.closest('#screensaver-pill button') != null,
+        promptOpen: this.reelPromptOpen,
+      });
+      if (action === 'open_prompt') {
+        this._openReelPrompt();
+      }
+    });
+    const promptArmed = (): boolean =>
+      this.reelPromptOpen && performance.now() - this.reelPromptOpenedMs >= SCREENSAVER_TOUCH_PROMPT_ARM_MS;
+    this.dom.btnReelDive.addEventListener('click', () => {
+      if (!promptArmed()) return;
+      const clipId = this.reelPromptClip;
+      this._closeReelPrompt(false);
+      this._openActiveScreensaverEpisode(clipId);
+    });
+    this.dom.btnReelKeep.addEventListener('click', () => {
+      if (promptArmed()) this._closeReelPrompt();
+    });
+    this.dom.reelPromptBackdrop.addEventListener('click', () => {
+      if (promptArmed()) this._closeReelPrompt();
+    });
+    this.dom.btnReelExit.addEventListener('click', () => {
+      if (!promptArmed()) return;
+      this._closeReelPrompt(false);
+      this._exitScreensaverViaHistory();
+    });
+    this.dom.btnReelPromptIdle.addEventListener('click', () => {
+      if (!promptArmed()) return;
+      toggleIdleReel();
+      this._restartReelPromptTimer();
     });
 
     this.dom.screensaverPill.addEventListener('focusin', () => {
@@ -1148,6 +1209,18 @@ export class DeepForagersApp {
 
     window.addEventListener('keydown', (e: KeyboardEvent) => {
       if (this.screensaverActive) {
+        if (this.reelPromptOpen) {
+          if (e.key === 'Escape') {
+            if (e.repeat || performance.now() < this.escLockUntilMs) return;
+            this.escLockUntilMs = performance.now() + 380;
+            e.preventDefault();
+            this._closeReelPrompt();
+          } else if (e.key === 'Tab') {
+            e.preventDefault();
+            this._cycleReelPromptFocus(e.shiftKey);
+          }
+          return;
+        }
         if (e.key === 'Escape') {
           if (e.repeat || performance.now() < this.escLockUntilMs) return;
           this.escLockUntilMs = performance.now() + 380;
@@ -1156,7 +1229,9 @@ export class DeepForagersApp {
           return;
         }
         this._revealScreensaverPill();
-        if (e.key !== 'Tab') {
+        // Swallow only the app's own hotkeys (letters, digits, Space, arrows); let F5, F11 and Ctrl/Meta combos through.
+        const isAppHotkey = !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key.startsWith('Arrow'));
+        if (isAppHotkey) {
           e.preventDefault();
         }
         return;
@@ -3196,7 +3271,8 @@ export class DeepForagersApp {
     const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
 
-    if (!this.paused) {
+    // The touch "Leave the Ocean Reel?" prompt freezes the reel without `_setPaused()` (no narrator resume).
+    if (!this.paused && !this.reelPromptOpen) {
       const dt = rawDt * (this.started && !this.screensaverActive ? this.speedMultiplier : 1);
       this._update(dt, rawDt);
       this._syncSoundscape(rawDt);
@@ -3523,6 +3599,18 @@ export class DeepForagersApp {
 
   /** Stops active narration/overlays, resets simulation to the calm surface ocean, and opens Landing Home. */
   private _returnToLandingHome(): void {
+    this._resetToLandingState();
+    this.dom.welcomeOverlay.scrollTop = 0;
+    this.atlas.zoomToWorld(true, false);
+    this._syncUrl('push');
+    this._markDirty(true);
+  }
+
+  /**
+   * Shared Landing Home teardown. Leaves the Atlas view (cluster zoom, list mode, scroll) and browser history
+   * untouched, so the Ocean Reel can hand back the landing page exactly as the visitor left it.
+   */
+  private _resetToLandingState(): void {
     this.narrator.stop();
     this.narrator.resetTrip();
     this.episodeBoundaryHoldSec = 0;
@@ -3622,11 +3710,8 @@ export class DeepForagersApp {
 
     this.dom.appRoot.classList.add('is-onboarding');
     this.dom.welcomeOverlay.classList.remove('hidden');
-    this.dom.welcomeOverlay.scrollTop = 0;
-    this.atlas.zoomToWorld(true, false);
     this._syncProfileLabels();
     this._syncBrandToggleState();
-    this._syncUrl('push');
     this._markDirty(true);
   }
 
@@ -3935,8 +4020,90 @@ export class DeepForagersApp {
   // ==================== OCEAN REEL SCREENSAVER ====================
 
   private _syncScreensaverIdleSwitch(): void {
-    this.dom.btnScreensaverIdle.setAttribute('aria-checked', String(this.idleReelEnabled));
-    this.dom.btnScreensaverIdle.textContent = this.idleReelEnabled ? 'On' : 'Off';
+    for (const btn of [this.dom.btnScreensaverIdle, this.dom.btnReelPromptIdle]) {
+      btn.setAttribute('aria-checked', String(this.idleReelEnabled));
+      btn.textContent = this.idleReelEnabled ? 'On' : 'Off';
+    }
+  }
+
+  /** Touch tap on the running reel: freeze it and ask "Leave the Ocean Reel?" (fix ocean-reel-exit-fixes). */
+  private _openReelPrompt(): void {
+    if (!this.screensaverActive || this.reelPromptOpen) return;
+    const clipId = this.screensaverCurrentClip;
+    if (!clipId) return;
+    this.reelPromptOpen = true;
+    this.reelPromptClip = clipId;
+    this.reelPromptOpenedMs = performance.now();
+
+    const title = this.dom.screensaverPillTitle.textContent ?? '';
+    this.dom.reelPromptClip.textContent = title;
+    this.dom.reelPromptDiveName.textContent = title;
+    this.dom.btnReelDive.setAttribute('aria-label', `Dive in: open ${title}`);
+    this.dom.reelPromptIdle.classList.toggle('hidden', !this.screensaverIdleStarted);
+    this._syncScreensaverIdleSwitch();
+
+    this._clearScreensaverPillTimer();
+    this.dom.screensaverPill.classList.add('is-faded');
+    this.dom.screensaverPill.inert = true;
+    this.canvas.inert = true;
+    this.audio.setDucking(true);
+
+    this.dom.reelPrompt.classList.remove('hidden');
+    this._restartReelPromptTimer();
+    this.dom.btnReelKeep.focus({ preventScroll: true });
+  }
+
+  /** Closes the touch prompt; `resume` (Keep watching / backdrop / Esc / timeout) un-freezes the reel and shows the pill. */
+  private _closeReelPrompt(resume = true): void {
+    if (!this.reelPromptOpen) return;
+    this.reelPromptOpen = false;
+    if (this.reelPromptTimer !== null) {
+      window.clearTimeout(this.reelPromptTimer);
+      this.reelPromptTimer = null;
+    }
+    this.dom.reelPrompt.classList.add('hidden');
+    this.dom.screensaverPill.inert = false;
+    this.canvas.inert = false;
+    const activeEl = document.activeElement;
+    if (activeEl instanceof HTMLElement && this.dom.reelPrompt.contains(activeEl)) {
+      activeEl.blur();
+    }
+    if (resume && this.screensaverActive) {
+      // Mid-crossfade the overlay is still dark; keep the sound ducked until the swap un-ducks it.
+      if (this.screensaverFadePhase !== 'out') {
+        this.audio.setDucking(false);
+      }
+      this.lastFrame = performance.now();
+      this._revealScreensaverPill();
+    }
+  }
+
+  /** (Re)starts the 10 s auto-resume timer and its draining bar on Keep watching. */
+  private _restartReelPromptTimer(): void {
+    if (this.reelPromptTimer !== null) {
+      window.clearTimeout(this.reelPromptTimer);
+    }
+    this.reelPromptTimer = window.setTimeout(() => {
+      this.reelPromptTimer = null;
+      this._closeReelPrompt();
+    }, SCREENSAVER_TOUCH_PROMPT_MS);
+    const bar = this.dom.btnReelKeep.querySelector<HTMLElement>('.reel-prompt-timer');
+    if (bar) {
+      bar.style.animation = 'none';
+      void bar.offsetWidth;
+      bar.style.animation = '';
+    }
+  }
+
+  /** Keeps keyboard focus inside the prompt card (Tab / Shift+Tab). */
+  private _cycleReelPromptFocus(backwards: boolean): void {
+    const buttons = Array.from(this.dom.reelPrompt.querySelectorAll<HTMLButtonElement>('button')).filter(
+      (b) => b.offsetParent !== null
+    );
+    if (buttons.length === 0) return;
+    const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = idx < 0 ? 0 : (idx + (backwards ? buttons.length - 1 : 1)) % buttons.length;
+    buttons[next]!.focus();
   }
 
   private _clearScreensaverIdleTimer(): void {
@@ -3991,7 +4158,7 @@ export class DeepForagersApp {
   }
 
   private _revealScreensaverPill(): void {
-    if (!this.screensaverActive) return;
+    if (!this.screensaverActive || this.reelPromptOpen) return;
     this.dom.screensaverPill.classList.remove('is-faded');
     this._scheduleScreensaverPillHide();
   }
@@ -4020,6 +4187,7 @@ export class DeepForagersApp {
     this.screensaverSavedSpeed = this.speedMultiplier as 0.5 | 1 | 1.5 | 2;
     this.screensaverSavedXray = this.state.xrayMode;
     this.screensaverActive = true;
+    this.screensaverIdleStarted = isIdle;
     this.screensaverOwnsFullscreen = false;
     this.screensaverStartToken += 1;
     const token = this.screensaverStartToken;
@@ -4152,6 +4320,7 @@ export class DeepForagersApp {
       this.dom.screensaverPillTitle.textContent = EPISODE_CATALOG[clipId].shortTitle;
     }
 
+    this.dom.btnScreensaverOpen.setAttribute('aria-label', `Open ${this.dom.screensaverPillTitle.textContent ?? ''}`);
     this._measureScreensaverPillRect();
     this.renderer.setHudLayout({
       topInset: 12,
@@ -4193,6 +4362,7 @@ export class DeepForagersApp {
 
   private _stopScreensaver(reason: 'popstate' | 'open_episode' | 'exit'): void {
     if (!this.screensaverActive) return;
+    this._closeReelPrompt(false);
     this.screensaverActive = false;
     this.screensaverStartToken += 1;
     this._clearScreensaverPillTimer();
@@ -4215,7 +4385,8 @@ export class DeepForagersApp {
       }
     }
 
-    this._returnToLandingHome();
+    // Not `_returnToLandingHome()`: that zooms the Atlas to World View and pushes a history entry (D8, D15).
+    this._resetToLandingState();
     if (reason === 'exit' && this.screensaverSavedAtlasView === 'list') {
       this.atlas.setViewMode('list');
     }
@@ -4224,15 +4395,15 @@ export class DeepForagersApp {
 
   private _exitScreensaverViaHistory(): void {
     if (!this.screensaverActive) return;
-    if (window.location.search.includes('reel')) {
+    if (new URLSearchParams(window.location.search).has('reel')) {
       window.history.back();
     } else {
       this._stopScreensaver('exit');
     }
   }
 
-  private _openActiveScreensaverEpisode(): void {
-    const clipId = this.screensaverCurrentClip;
+  private _openActiveScreensaverEpisode(clipOverride: ScreensaverClipId | null = null): void {
+    const clipId = clipOverride ?? this.screensaverCurrentClip;
     if (!clipId) {
       this._exitScreensaverViaHistory();
       return;

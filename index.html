@@ -757,6 +757,42 @@
         >On</button>
       </div>
     </div>
+
+    <!-- Ocean Reel touch prompt: a touch tap pauses the reel and asks before leaving -->
+    <div
+      class="reel-prompt hidden"
+      id="reel-prompt"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reel-prompt-title"
+      aria-describedby="reel-prompt-sub"
+    >
+      <div class="reel-prompt-backdrop" id="reel-prompt-backdrop"></div>
+      <div class="reel-prompt-card">
+        <p class="reel-prompt-kicker">Ocean Reel paused</p>
+        <h2 class="reel-prompt-title" id="reel-prompt-title">Leave the Ocean Reel?</h2>
+        <p class="reel-prompt-sub" id="reel-prompt-sub">Paused on <strong id="reel-prompt-clip">Ocean Reel</strong></p>
+        <button type="button" class="reel-prompt-dive" id="btn-reel-dive">
+          <span aria-hidden="true">▶</span> Dive in: <span id="reel-prompt-dive-name">Ocean Reel</span>
+        </button>
+        <div class="reel-prompt-row">
+          <button type="button" class="reel-prompt-keep" id="btn-reel-keep">
+            Keep watching<span class="reel-prompt-timer" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="reel-prompt-exit" id="btn-reel-exit">Exit reel</button>
+        </div>
+        <div class="reel-prompt-idle hidden" id="reel-prompt-idle">
+          <span>Auto-start when idle</span>
+          <button
+            type="button"
+            class="reel-prompt-switch"
+            id="btn-reel-prompt-idle"
+            role="switch"
+            aria-checked="true"
+          >On</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="dist/app.js?v=81"></script>

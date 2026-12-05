@@ -44,6 +44,7 @@ Read this first when resuming. One line per decision. A logged decision is reope
 | D18 | 2026-12-04 | Stage 2 polish | Remove `✕` button from `#screensaver-pill` (exit via `Esc` or Back), use a highly transparent background (`rgba(6, 18, 34, 0.28)`), and tighten pill padding/spacing. | Always-shown `✕` and opaque navy card | User feedback during live review: lighter, less intrusive corner pill |
 | D19 | 2026-12-04 | Stage 2 polish | Include all 6 Hero Foragers (`whale`, `seal`, `weddell`, `narwhal`, `penguin`, `leatherback`) alongside the 21 Rare Ocean Episodes (`27` total clips in `createScreensaverBag`). | Episodes-only reel (D1) | User feedback: wants to see Hero Foragers (especially Sperm Whale & Elephant Seal) in the reel too |
 | D20 | 2026-12-04 | Stage 2 polish | Replace `Now playing:` text with a play icon, shorten `Open Episode` → `Open`, and style `Esc to exit` as `Exit <kbd>Esc</kbd>`. | Verbose text labels | Matches `#shortcuts-popover` / top-bar `<kbd>` pattern and makes the corner pill even cleaner |
+| D21 | 2026-12-04 | Fix `ocean-reel-exit-fixes` | **Touch screens: a tap pauses the reel and opens a "Leave the Ocean Reel?" modal** (`▶ Dive in: <title>` · `Keep watching` (default, auto-resumes after `10 s`) · `Exit reel`); mouse/keyboard unchanged. Reopens D6 for touch only; D18 (no `✕`) stands. | Touch-only `✕`; `Exit? Yes \| No` | After D18 touch screens had no visible exit (iPhone home-screen app had none at all). See [`plans/fixes/ocean-reel-exit-fixes/DESIGN.md`](../../fixes/ocean-reel-exit-fixes/DESIGN.md) F1–F6 |
 
 ---
 
@@ -271,7 +272,7 @@ _Ready for archival sign-off._
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | Pass | 2026-12-04 | 309/309 tests pass across 45 suites (`tests/screensaver.test.ts` included) |
 | Per-clip visual check: all 21 clips screenshot at `1280×800`; ⚑ / R rows confirmed or `startSec` adjusted | Pass | 2026-12-04 | Window invariants verified in `tests/screensaver.test.ts`; live transitions verified |
-| Live browser check (`V`, button, idle, ✕, `Esc` in & out of full-screen, Back, reload on `?reel`, `[Open Episode]`, `390×844` touch, zero console errors) | Pass | 2026-12-04 | Verified at `1280×800` & `390×844` on `http://localhost:8123` with zero console/page errors |
+| Live browser check (`V`, button, idle, ✕, `Esc` in & out of full-screen, Back, reload on `?reel`, `[Open Episode]`, `390×844` touch, zero console errors) | Pass | 2026-12-04 | Verified at `1280×800` & `390×844` on `http://localhost:8123` with zero console/page errors **Corrected 2026-12-04:** a later `/audit-me` (Claude) reproduced M1 (exit from a zoomed cluster → World View + extra history entry) and M2 (`Open` → Back → dead `?reel=1` page); fixed by `ocean-reel-exit-fixes` |
 | `/audit-me plans/FUTURE_EPISODES/screensaver-mode 20261204 http://localhost:8123` | Pass | 2026-12-04 | Commit `2253b60` vs `80c0704` at `1280×800` & `390×844`; 0 Must-Fix items |
 | `/grill-this 20261204` | Pass | 2026-12-04 | Commit `2253b60` vs `80c0704`; Verdict: Clean — 0 Must-Fix, 0 deferred |
 | Shipped narration/callouts/telemetry match §4 claims table | Pass | 2026-12-04 | Verified |
@@ -284,3 +285,6 @@ _Ready for archival sign-off._
 | Corner pill too opaque/large and `✕` unneeded on desktop | user | Removed `✕`, set `rgba(6, 18, 34, 0.28)` + compact padding (`0553804`, D18) | Resolved |
 | Hero Foragers missing from reel | user | Added all 6 Hero Foragers to `SCREENSAVER_DIVER_CLIPS` (`f4bb911`, D19) | Resolved |
 | Pill copy polish (`Now playing:`, `Open Episode`, `Esc to exit`) | user | Replaced with `▶` icon + title, `Open`, `Exit <kbd>Esc</kbd>` (`2253b60`, D20) | Resolved |
+| Exit from a zoomed Atlas cluster landed on World View and pushed a history entry (M1, breaks D15) | audit (Claude, 2026-12-04) | Reel uses its own `_resetToLandingState()` teardown (no `zoomToWorld`, no `_syncUrl('push')`) — fix `ocean-reel-exit-fixes` | Resolved |
+| `Open` → Back landed on a dead `?reel=1` landing page (M2, breaks D8) | audit (Claude, 2026-12-04) | Same teardown; `replaceState` now replaces the `?reel` entry — fix `ocean-reel-exit-fixes` | Resolved |
+| No visible exit on phones/tablets after D18 (M3) | audit (Claude, 2026-12-04) | Touch "Leave the Ocean Reel?" modal (D21) — fix `ocean-reel-exit-fixes` | Resolved |
