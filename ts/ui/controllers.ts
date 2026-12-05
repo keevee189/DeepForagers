@@ -1874,7 +1874,12 @@ export class OverlaysController {
     const s = this.host.getState();
     const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : s.whale.depth;
     const depth = Math.max(0, Math.round(rawDepth));
-    const temp = s.episode ? s.episode.localTempC : computeOceanTemperature(depth);
+    const diverSpec = getDiverSpec(s.diver);
+    const temp = s.episode
+      ? s.episode.localTempC
+      : diverSpec.computeWaterTemp
+        ? diverSpec.computeWaterTemp(depth)
+        : computeOceanTemperature(depth);
     const episodeChapter = s.episode
       ? EPISODE_CATALOG[s.episode.kind].chapters[s.episode.chapter] ?? null
       : null;
