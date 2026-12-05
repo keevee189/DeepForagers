@@ -2715,7 +2715,7 @@ function drawBeakedWhaleOrgans(
   ctx.stroke();
   ctx.restore();
 
-  // Heart (#ff3b5c + glow) + aorta
+  // Heart (#ff3b5c + cached radial glow) + aorta — iconic two-lobed silhouette (x-ray-spec.md §3.3)
   const pulse = 1 + Math.sin(whale.heartPhase) * 0.14;
   ctx.save();
   ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
@@ -2725,11 +2725,17 @@ function drawBeakedWhaleOrgans(
   ctx.quadraticCurveTo(8, -4, -36, -1);
   ctx.stroke();
 
-  ctx.shadowColor = '#ff3b5c';
-  ctx.shadowBlur = 10;
+  rctx.drawGlowSprite(ctx, 32, 4, 22 * pulse, 22 * pulse, 'beaked_heart', 255, 59, 92, 0.5);
+  ctx.translate(32, 4);
+  ctx.scale(pulse, pulse);
   ctx.fillStyle = '#ff3b5c';
   ctx.beginPath();
-  ctx.ellipse(32, 4, 6.2 * pulse, 4.8 * pulse, 0.2, 0, Math.PI * 2);
+  ctx.moveTo(0, 5.2);
+  ctx.bezierCurveTo(-5.8, 1.4, -7.0, -3.8, -3.2, -5.2);
+  ctx.bezierCurveTo(-1.2, -6.0, 0, -4.4, 0, -2.8);
+  ctx.bezierCurveTo(0, -4.4, 1.2, -6.0, 3.2, -5.2);
+  ctx.bezierCurveTo(7.0, -3.8, 5.8, 1.4, 0, 5.2);
+  ctx.closePath();
   ctx.fill();
   ctx.restore();
 

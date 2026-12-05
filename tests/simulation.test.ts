@@ -219,6 +219,7 @@ import {
   getCatchCompleteStoryText,
   getDiverBellyClearanceMeters,
   getDiverMouthOffset,
+  getDiverMaxDepthScaleM,
   getNegativeBuoyancyThreshold,
   getSpermWhaleCodaPattern,
   SPERM_WHALE_CODA_PATTERNS,
@@ -7882,5 +7883,71 @@ describe('Episode 10: Giant Larvacean — The 1-Meter Mucus Palace', () => {
       const sx = pos.x - s.cameraX;
       assert.ok(sx > 0 && sx < ep.sceneWidthPx, `${key} on screen horizontally (${sx.toFixed(0)})`);
     }
+  });
+});
+
+describe('Hero Diver C: Cuvier’s Beaked Whale (beaked_whale)', () => {
+  it('uses a 3,000 m depth ruler scale for beaked_whale and 2,400 m otherwise', () => {
+    assert.equal(getDiverMaxDepthScaleM('beaked_whale', false), 3000);
+    assert.equal(getDiverMaxDepthScaleM('beaked_whale', true), 2400);
+    assert.equal(getDiverMaxDepthScaleM('whale', false), 2400);
+    assert.equal(getDiverMaxDepthScaleM('leatherback', false), 2400);
+  });
+
+  it('enforces radio silence (< 475 m descent, <= 760 m ascent), flipper tuck, and suction progress', () => {
+    const rng = () => 0.42;
+    const state = createDiveTripState('beaked_whale', 'deep', {
+      tripPlan: pickRandomTrip('deep', 'beaked_whale', rng),
+    });
+    const runtime = createSimRuntime(77);
+    const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng };
+
+    let sawSilentDescent = false;
+    let sawActiveSonar = false;
+    let sawSuction = false;
+    let sawAscentCutoff = false;
+
+    for (let i = 0; i < 60 * 240 && state.phase !== 'COMPLETE'; i++) {
+      stepSimulation(state, 1 / 60, env, runtime);
+      if (state.phase === 'DESCENDING' && state.whale.depth > 40 && state.whale.depth < 475) {
+        assert.equal(state.whale.sonarActive, false, `Expected radio silence at ${state.whale.depth.toFixed(1)} m`);
+        assert.ok((state.whale.flipperTuck ?? 0) > 0.2, 'Expected flippers tucked during descent');
+        sawSilentDescent = true;
+      }
+      if (state.phase === 'DESCENDING' && state.whale.depth >= 485) {
+        assert.equal(state.whale.sonarActive, true, `Expected active sonar at ${state.whale.depth.toFixed(1)} m`);
+        sawActiveSonar = true;
+      }
+      if (state.phase === 'HUNTING' && (state.whale.suctionProgress ?? 0) > 0.5) {
+        sawSuction = true;
+      }
+      if (state.phase === 'ASCENDING' && state.whale.depth <= 750 && state.whale.depth > 10) {
+        assert.equal(state.whale.sonarActive, false, `Expected ascent click cutoff at ${state.whale.depth.toFixed(1)} m`);
+        sawAscentCutoff = true;
+      }
+    }
+
+    assert.equal(state.phase, 'COMPLETE');
+    assert.ok(sawSilentDescent, 'Expected silent upper-ocean descent');
+    assert.ok(sawActiveSonar, 'Expected echolocation ON below 475 m');
+    assert.ok(sawSuction, 'Expected piston-tongue suctionProgress > 0.5 during Phase 3');
+    assert.ok(sawAscentCutoff, 'Expected silent ascent cutoff <= 760 m');
+  });
+
+  it('supports seekDiverToStep across steps 0..3 for beaked_whale without invalid state', () => {
+    const rng = () => 0.42;
+    const state = createDiveTripState('beaked_whale', 'deep', {
+      tripPlan: pickRandomTrip('deep', 'beaked_whale', rng),
+    });
+    const runtime = createSimRuntime(88);
+    const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng };
+
+    for (const stepIdx of [0, 1, 2, 3] as const) {
+      const evs = seekDiverToStep(state, stepIdx, env, runtime);
+      assert.ok(Array.isArray(evs));
+      assert.ok(Number.isFinite(state.whale.depth) && state.whale.depth >= 0);
+      assert.ok(Number.isFinite(state.whale.angle));
+    }
+    assert.equal(state.phase, 'ASCENDING');
   });
 });

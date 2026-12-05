@@ -131,7 +131,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 | Tier | Text (≤ 32 chars) | Phase / Mode | Anchor / placement | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 — Organ pills | the 5 pills in §8 | All phases (X-Ray ON) | Shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) | Upright `10.5px Nunito`, `≥ 22 px` anti-overlap |
-| 2 — Environmental | `Cape Hatteras Slope` · `Radio Silence (< ~475 m)` · `~300 atm (2,992 m)` | Surface / Descent / Deep | World-space near depth ruler | Clamped clear of HUD insets |
+| 2 — Environmental | `Cape Hatteras Slope` · `Radio Silence (< ~475 m)` · `~300 atm (2,992 m)` | Surface / Descent / Deep | DOM HUD (`surfaceZoneName`, `sonarLabel`, depth/pressure readout) + depth ruler | Clamped clear of HUD insets |
 | 3 — Story-beat badge | `Flippers tucked!` · `Sonar ON (~475 m)` · `Piston-tongue suction!` · `Silent diagonal ascent` · `Shallow recovery dive` | Phases 1–4 / Rest (`< 4 s`) | Centered clear of HUD | `≤ 5` words |
 | 4 — Telemetry | Standard Hero Diver **Mission HUD** (`Oxygen`, `Heart Rate` trend word, `Lung Volume` from pressure, `Pressure`, `Water Temp`, `Sense: 🔊 Echolocation`, `Locomotion: Fluking / Gliding / Resting`) + `3,000 m` Depth Ruler | All phases | Existing DOM Mission HUD + Depth Ruler | No extra card; `HudLayout` measures DOM rects |
 

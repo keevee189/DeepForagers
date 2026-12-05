@@ -3155,8 +3155,8 @@ function updateBreathing(
         emitSpout(s, pxPerMeter, w, events, rng);
         addPopup(
           s,
-          w.x + 85,
-          -14,
+          w.x + 125,
+          -34,
           s.breathCount === 2 ? 'Flippers tucked!' : 'Brief Surface Breath',
           '#5bf5c8'
         );
@@ -4774,7 +4774,7 @@ function updateHunting(
     } else if (s.diver === 'beaked_whale') {
       w.suctionProgress = 1;
       w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
-      addPopup(s, w.x + 76, w.depth - 28, 'Piston-tongue suction!', '#38e8ff');
+      addPopup(s, w.x + 95, w.depth - 42, 'Piston-tongue suction!', '#38e8ff');
     }
     const caughtSoFar = s.caughtPreyThisTrip.length;
     const totalStops = Math.max(1, s.foragingStops.length);

@@ -1127,7 +1127,9 @@ html, body {
   font-family: var(--font-display);
   font-size: 0.84rem;
   white-space: nowrap;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
   transition: border-color 0.35s ease;
 }
 
@@ -5076,8 +5078,26 @@ html, body {
   .brand-copy {
     display: none;
   }
+  .brand-cluster {
+    gap: 4px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .live-profile-btn {
+    padding: 5px 6px;
+    font-size: 0.72rem;
+  }
+  .live-replay-btn {
+    padding: 0 7px;
+    height: 30px;
+  }
+  .live-replay-btn span:not(.live-replay-icon),
+  .live-replay-btn kbd {
+    display: none;
+  }
   .controls {
     gap: 4px;
+    flex-shrink: 0;
   }
   .controls .ctrl-btn {
     min-width: 34px;

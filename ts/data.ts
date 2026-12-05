@@ -649,6 +649,7 @@ export function isWildlifeInDiverRegion(item: WildlifeItem, diver: DiverSpecies)
     'icefish',
     'bottlenose_whale',
     'sperm_whale',
+    'dumbo',
   ]);
   if ((isArctic || isNorthAtlantic) && antarcticOnlyKinds.has(item.kind)) return false;
   if (isNorthAtlantic && item.kind === 'orca') return false;

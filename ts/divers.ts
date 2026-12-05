@@ -1847,7 +1847,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       musclePct: 48,
       bloodPct: 42,
       lungPct: 10,
-      pillLabel: 'Myoglobin 48% • Blood 42%',
+      pillLabel: 'Myoglobin-Rich O₂ Store',
     },
     narration: {
       launchCue: 'launch_beaked_whale',

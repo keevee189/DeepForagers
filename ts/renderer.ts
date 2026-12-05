@@ -1694,7 +1694,7 @@ export class OceanRenderer {
         time,
         diverSpec.hasAuroraSky,
         dvmTwilight,
-        state.episode?.kind === 'blue_whale_gulp'
+        state.episode?.kind === 'blue_whale_gulp' || diverSpec.region === 'north_atlantic'
       );
     }
 
@@ -1709,10 +1709,12 @@ export class OceanRenderer {
     }
 
     // 4. Subtle Depth Milestone Lines in background
-    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter);
+    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.diver);
 
-    // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary)
-    this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
+    // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary; polar waters only)
+    if (diverSpec.region !== 'north_atlantic') {
+      this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
+    }
 
     // 5. Marine Snow & Bioluminescent Plankton
     this._drawMarineSnow(ctx, width, height, cameraX, cameraDepth, pxPerMeter, surfaceY, time);
@@ -2005,8 +2007,9 @@ export class OceanRenderer {
         this.activeInspectZoom = 1;
         this._drawLeatherbackHudCallouts(ctx, state, width, height);
       } else if (state.diver === 'beaked_whale') {
-        this.activeInspectZoom = inspectZoom;
-        drawBeakedWhale(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        const labelZoom = suctionZoom > 1.005 ? Math.max(inspectZoom, suctionZoom) : inspectZoom;
+        this.activeInspectZoom = labelZoom;
+        drawBeakedWhale(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', labelZoom);
         this.activeInspectZoom = 1;
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
@@ -2466,15 +2469,25 @@ export class OceanRenderer {
     width: number,
     height: number,
     cameraDepth: number,
-    pxPerMeter: number
+    pxPerMeter: number,
+    diver: DiverSpecies = 'whale'
   ): void {
-    const markers = [
-      { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
-      { depth: 500, label: '500 m — Typical Sperm Whale Hunting Grounds' },
-      { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
-      { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
-      { depth: 2000, label: '2,000 m+ — Abyssal Zone (Seal Record: 2,388 m)' },
-    ];
+    const markers =
+      diver === 'beaked_whale'
+        ? [
+            { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+            { depth: 500, label: '500 m — Echolocation ON (~475 m)' },
+            { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+            { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+            { depth: 2000, label: '2,000 m+ — Abyssal Zone (Beaked Whale Record: 2,992 m)' },
+          ]
+        : [
+            { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+            { depth: 500, label: '500 m — Typical Sperm Whale Hunting Grounds' },
+            { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+            { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+            { depth: 2000, label: '2,000 m+ — Abyssal Zone (Seal Record: 2,388 m)' },
+          ];
 
     ctx.save();
     ctx.font = '600 12.5px "Outfit", "Plus Jakarta Sans", sans-serif';

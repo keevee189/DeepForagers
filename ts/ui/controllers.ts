@@ -708,10 +708,15 @@ export class HudController {
     const zoneName = zone.id === 'surface' ? spec.surfaceZoneName : zone.name;
     this._setTextIfChanged('zoneName', this.dom.zoneName, zoneName);
     this._setTextIfChanged('zoneRange', this.dom.zoneRange, zone.range);
+    const rawLightLabel = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    const cleanLightLabel =
+      spec.region === 'north_atlantic' && zone.id === 'surface'
+        ? rawLightLabel.replace(/^Polar\s+/i, '')
+        : rawLightLabel;
     this._setTextIfChanged(
       'zoneLightLabel',
       this.dom.zoneLightLabel,
-      zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim()
+      cleanLightLabel
     );
     this._setStyleIfChanged('zoneDotBg', this.dom.zoneDot, 'background', zone.dotColor);
     this._setStyleIfChanged('zoneDotShadow', this.dom.zoneDot, 'boxShadow', `0 0 10px ${zone.dotColor}`);
