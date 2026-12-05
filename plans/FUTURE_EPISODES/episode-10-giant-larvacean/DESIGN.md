@@ -1,66 +1,241 @@
-# Design Document — Episode 10: Giant Deep-Sea Larvacean ("The 1-Meter Mucus Palace")
+# Episode 10: Blue-Tailed Giant Larvacean (*Bathochordaeus mcnutti*) — "The 1-Meter Mucus Palace"
 
-> **Idea ID:** `episode-10-giant-larvacean`  
-> **Status:** `Exploring` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
-> **Category:** Rare Ocean Episode (Wave 2 — Midwater Filter Architecture & Biological Carbon Pump)  
-> **Interactive Visual Storyboard:** [preview.html](./preview.html)  
-> **Backlog Reference:** [ideas.md — Episode 10](../ideas.md)
+> **Template:** migrated 2026-12-04 onto [`DESIGN_TEMPLATE.md`](../DESIGN_TEMPLATE.md) from the dormant pre-template package (`Exploring`, written before the template existed). Every idea from the old package is kept in the Decision Log or in Part A, or is listed there as corrected or cut.
+>
+> **Also a process trial:** this episode is the first end-to-end run of the new `check-code` / `check-ui` review skills (see [`plans/fixes/review-skills-rename/DESIGN.md`](../../fixes/review-skills-rename/DESIGN.md)). Any gap the run exposes in the process or the skills is logged there too.
+
+## Status & Sign-Off Log
+
+| Gate | Status | Signed off by / date | User's words | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| 1a — Concept & Science | Approved | User, 2026-12-04 | *"concept approved"* | Hero *B. mcnutti* (Claude's pick at the user's request); strip saved as `storyboard.svg` |
+| 1b — Storyboard Preview | Approved | User, 2026-12-04 | *"storyboard approved"* | Commit: `episode-10-giant-larvacean: 1b approved`; two mobile/X-Ray nits carried to 1c (§7) |
+| 1c — Production Spec (Phase 1 complete) | Exploring | | | Commit: |
+| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
+| Archival | Pending | | | |
+
+- **Slug:** `episode-10-giant-larvacean` · **Branch:** `20261204-episode-10-giant-larvacean` (cut from `20261204-review-skills-rename`)
+- **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b; rebuilt from `preview-base.html` on 2026-12-04, replacing the pre-template prototype)
+
+## Decision Log
+Read this first when resuming. One line per decision. A logged decision is reopened only if the user reopens it, or if new evidence (e.g., an adversarial verdict) contradicts it — then flag it to the user; never change it silently.
+
+| Date | Gate | Decision | Rejected alternatives | Why |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-04 | 1a | Next episode = Giant Larvacean, as the end-to-end trial of the new review skills | Mud-Ring Dolphin (overlaps Ep 14's air/water split), Bryde's Whale (third baleen whale) | User's pick |
+| 2026-12-04 | 1a | Keep the original arc: Ch 1–2 the forager (building and filtering), Ch 3–4 the deep-sea story (clog, escape, sinking house feeding the deep) | Re-spine around feeding in all 4 chapters (the sinker as someone else's meal) | User: *"lets go with the original take on it (half forager, half deep sea)"*. Ch 4 having no forager on screen is a deliberate break from the series pattern (§3) |
+| 2026-12-04 | 1a | Migrated onto the template; old package ideas kept: title, 4 chapter names, palette (§5), 4 clickable targets, 12-spotlight idea, X-Ray flow-lines + carbon idea | — | AGENTS.md: dormant folders migrate on resume |
+| 2026-12-04 | 1a | Corrected old numbers: depth `200–600 m` → `100–400 m` (C17); body `9 cm` → `3–10 cm` (C1); `40–80 L/h` → mean `~43`, max `~76 L/h` (C6); tail `1.5 Hz` → no number on screen (C9) | Keep old figures | Primary sources disagree with them |
+| 2026-12-04 | 1a | Adversarial check applied: escape hatch cut (C11); "fastest" and "daily" hedged (C7, C10); seafloor eaters from Choy 2019 (C15); temperature from WOA23 (C19); Ch 4 labelled time-lapse (C13) | Keep "escape hatch" (old package and press) | Adversary: the door is documented only in *Oikopleura* |
+| 2026-12-04 | 1a | Ch 3 renamed "Clog & Escape Hatch" → "Clog & Getaway" | Keep the old name | The hatch was cut (C11); a title should not promise it |
+| 2026-12-04 | 1a | Hero = blue-tailed *B. mcnutti* at ~100 m (`~9 °C`); palette lifted to dim blue (still no sun shafts), with the iridescent blue tail as the hero's signature colour | *B. stygius* at ~250 m (darker, most filtration data) | User: *"Choose one for me … they need to be great heros and their story has to be FUN and colorful"*. The blue tail and brighter water give colour; it also owns the record pumping rate (C7, hedged) and a fun naming story (C25). Reverses Claude's earlier recommendation of *B. stygius* |
+| 2026-12-04 | 1a | Ch 1 renamed "Architecture in the Dark" → "Palace in the Blue" | Keep the old name | At ~100 m the water is dim blue, not dark |
+| 2026-12-04 | 1a | Cut from the old package: "every single day!" as fact, `6.5 °C`, "locks carbon away for centuries", brittle stars / sea cucumbers as named sinker eaters | — | Unsourced; see §4 rows marked Cut and §6 |
+| 2026-12-04 | 1b | Preview approved as built; mobile Tier 4 card over the house (Ch1–2) and the faint Ch4 sinker pill go to 1c | Fix them in the preview first | User approved without changes; both are placement details the 1c callout plan owns |
 
 ---
 
-## 1. Scientific & First-Principles Audit
-- **Depth & Pressure**: `200–600 m` (`21–61 atm`, mesopelagic twilight zone), ambient temperature `6.5°C`.
-- **Scale Miracle (`~11×` Body-Length Architecture)**:
-  - *Bathochordaeus* is a tiny tadpole-like tunicate (`~9 cm` long) that secretes an intricate, translucent **1-meter-wide two-chambered mucus filtration house** around itself—every single day!
-- **Dual-Mesh Low-Reynolds-Number Hydrodynamics**:
-  - Rhythmic tail beats (`~1.5 Hz`) inside the inner chamber pump **`40–80 liters/hour`** of seawater through two nested filters:
-    1. **Outer Coarse Filter Screen**: Rejects large, clogging marine-snow aggregates.
-    2. **Inner Ultra-Fine Mesh**: Traps micron-scale bacteria, picoplankton, and organic detritus, funneling concentrated food straight to the larvacean's mouth.
-- **Climate & Abyssal Impact (The Biological Carbon Pump)**:
-  - Once the outer screen clogs after `~24 hours`, the larvacean slips out an **escape hatch**, leaving the abandoned house behind. The sticky mucus collapses into a dense, fast-sinking **"sinker"** (`~800 m/day`) that delivers a massive fraction of surface carbon straight to the abyssal floor—feeding deep-sea brittle stars, sea cucumbers, and locking atmospheric carbon away for centuries!
+# Part A — Concept & Science (Stage 1a)
+
+## 1. Hook & Logline
+- **Scientific hook:** A blue-tailed, tadpole-shaped animal no longer than a finger builds a see-through house of mucus **up to a metre across**, more than ten times its own length, and beats its tail to pump seawater through it, more water than any other plankton yet measured. When the filters clog (scientists think after about a day), it **wriggles out, abandons the house and starts again**. The empty house collapses and **sinks fast to the deep seafloor**, carrying food and carbon down with it.
+- **Logline:** *"A finger-sized architect builds a palace of snot, eats until the filters clog, wriggles out — and its leftover house becomes dinner for the deep."*
+- **Location & depth band:** Monterey Bay, California, where MBARI's ROVs study them · hero at ~`100 m` (*B. mcnutti* lives mostly at `90–120 m`; Q1), dim blue water below the sunlit zone; Ch 4 follows the sinker down to the canyon floor, `1,000+ m` · estimated runtime `~100–110 s` (set by the narration in 1c).
+
+## 2. Four-Chapter Outline
+| Ch | Title | What happens on screen | What the viewer learns | Signature visual |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | **Palace in the Blue** | Dim blue water at ~100 m with drifting marine snow. A faint glowing shape resolves into a huge, layered, see-through house. The camera pushes in past the outer walls to the fist-sized inner house and the tiny tadpole at its heart, tail beating. | A finger-sized animal (C1–C2) builds a mucus house up to a metre across (C3), with a coarse outer house and a fine inner filter (C4). | The 1 m translucent palace with a tiny glowing architect at its centre (scale contrast) |
+| 2 | **The Pump** | Tail beats drive streams of water and particles in through the outer screens; big flakes bounce off, tiny particles flow into the inner house and up to the mouth. A litres-per-hour readout shows a typical rate (~43 L/h) and the best ever measured (~76 L/h). | The tail is a pump (C5); a big one can filter up to ~76 L an hour, more than any other plankton yet measured (C6–C7), straining out bacteria and tiny bits of food (C8). | Streamlines: blue water in, gold food funnelled to the mouth |
+| 3 | **Clog & Getaway** | Marine snow builds up on the screens; the flow slows and the counter falls. The tadpole wriggles out of the inner house and swims free (no door drawn: C11); on its trunk, a folded new house starts to unfold. | Filters clog; scientists think a house lasts about a day (C10); it leaves (C11) and builds a new one (C12). | The empty palace behind, the tiny architect swimming out of frame with a fresh bud |
+| 4 | **Sinking Carbon Elevator** | The abandoned house deflates "like a punctured balloon" and drops, labelled **time-lapse: days**. Depth readout races down past a vampire squid; the sinker lands on the dark canyon floor and a sea cucumber moves in. | Sinkers can fall about 800 m a day (C13), feed midwater and seafloor animals (C15), and may carry up to a third of the food reaching the deep floor here (C14): a steady rain of small houses, not one big fall like a whale. | A collapsing house plunging through the dark to a waiting seafloor |
+
+## 3. Differentiation
+Closest existing episodes: **Episode 8 — Barreleye Fish** (same bay, twilight zone, gelatinous deep-sea life), **Episode 17 — Reef Manta Ray** (filter feeding), **Episode 5 — Abyssal Whale Fall** (a food fall feeding the seafloor).
+
+| Dimension | This feature (Giant Larvacean) | Closest: Ep 8 Barreleye | Closest: Ep 17 Reef Manta | Closest: Ep 5 Whale Fall |
+| :--- | :--- | :--- | :--- | :--- |
+| Core behavior / phenomenon | **Building a filter**: the animal makes an external feeding machine, then throws it away | Stealing prey from a siphonophore using tube eyes | Somersault filter feeding in a tidal trap | Ecological succession on a dead whale over years |
+| Habitat & depth band | Monterey Bay midwater, `100–400 m`, then a fall to the seafloor | Monterey Canyon, `600–800 m` | Sunlit Maldives bay, `6–14 m` | Surface to `2,200 m` abyss |
+| X-Ray story (star organs/structures) | **The house, not the body**: flow lines through outer and inner filters; tail notochord; gut packed with food | Transparent head dome and rotating tube eyes | Gill-raker filter lobes and cross-flow | Bone-eating worms and chemosynthesis |
+| Signature on-screen moment | A 1 m see-through palace around a 6 cm animal; the **walk-out** from the clogged house | Eyes rotating up through the clear dome | The feeding cyclone | A whale skeleton turning into a reef over time |
+| High-speed replay use | **Exempt**: filtering, exiting and sinking are slow (seconds to hours), no sub-0.5 s act | Exempt | Exempt | Exempt |
+
+**Verdict:** Not a reskin. No shipped episode is about an animal that **builds** its feeding tool, and the hero's structure is outside its body. Two overlaps to manage: (1) **location**, since Ep 8 already pins Monterey Bay Canyon (§6 Q3); (2) **Ch 4's food-fall payoff** echoes Ep 5's whale fall, but it is a daily rain of small houses in the midwater, not one huge carcass over years; narration should make that contrast. Ch 4 also has **no forager on screen**, a deliberate break from the series pattern chosen by the user (Decision Log).
+
+## 4. Science Claims Table
+Every factual claim that reaches the screen (narration, callouts, fact cards, on-screen numbers).
+
+Sources used: **[K17]** Katija, Sherlock, Sherman & Robison 2017, *Science Advances* 3:e1602374, "New technology reveals the role of giant larvaceans in oceanic carbon cycling" ([PMC5415331](https://pmc.ncbi.nlm.nih.gov/articles/PMC5415331)). **[K17m]** Katija, Choy, Sherlock, Sherman & Robison 2017, *Science Advances* 3:e1700715, microplastics ([PMC5559207](https://pmc.ncbi.nlm.nih.gov/articles/PMC5559207)). **[R05]** Robison, Reisenbichler & Sherlock 2005, *Science* 308:1609, "Giant larvacean houses: rapid carbon transport to the deep sea floor" (via [MBARI release](https://www.mbari.org/sinkers-provide-missing-piece-in-deep-sea-puzzle/)). **[K20]** Katija et al. 2020, *Nature* 583:78, "Revealing enigmatic mucus structures in the deep sea using DeepPIV" ([doi:10.1038/s41586-020-2345-2](https://doi.org/10.1038/s41586-020-2345-2); via [Science News](https://www.sciencenews.org/article/larvaceans-underwater-snot-palaces-boast-elaborate-plumbing), [Smithsonian](https://www.smithsonianmag.com/smart-news/scientists-tour-snot-palaces-deep-180975057/)). **[M17]** [MBARI release, 2017](https://www.mbari.org/lasers-shed-light-on-the-inner-workings-of-the-giant-larvacean/). **[HR92]** Hamner & Robison 1992, *Deep-Sea Research* 39:1299 (house size; cited by [Sherlock et al. 2016](https://link.springer.com/10.1186/s41200-016-0075-9)). **Sherlock et al. 2017**, *Marine Biology* 164:20 ([PMC5159439](https://pmc.ncbi.nlm.nih.gov/articles/PMC5159439/)), describes *B. mcnutti* and species depth ranges. **Choy et al. 2019**, *Scientific Reports* 9:7843 ([link](https://www.nature.com/articles/s41598-019-44117-2)), sinkers, their eaters and microplastics.
+
+| # | Claim | Where used | Source (author, year, venue / URL) | Confidence (H/M/L) | Adversarial verdict (Holds / Weakened / Refuted) | Decision (Use / Hedge / Cut) | Approved wording |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| C1 | Adult giant larvaceans are 3–10 cm long including the tail; the trunk of measured animals was 0.9–2.7 cm | Ch1 narration, hero scale, fact card | K17 ("3- to 10-cm total length as adults"; trunk "0.9 to 2.7 cm") | H | Holds (Sherlock 2017 agrees: 3–10 cm) | Use | "No longer than your finger." Hero staged at ~6–7 cm total. |
+| C2 | Larvaceans are tunicates: chordates that keep a notochord (a stiff rod) in the tail as adults. Tunicates are the closest living relatives of vertebrates among animals without a backbone | Fact card, X-Ray pill on tail | Standard zoology ([Larvacea](https://en.wikipedia.org/wiki/Larvacea)); Delsuc et al. 2006, *Nature* 439:965 (tunicates as vertebrates' sister group) | H | Holds (adversary: original "distant cousin" undersold it) | Use | "One of our closest relatives without a backbone: it keeps a stiff rod, like an early backbone, in its tail." Pill: `Notochord • early backbone` |
+| C3 | The house (with its outer filters) can exceed 1 m across, an order of magnitude larger than the animal | Ch1 narration (core claim), fact card | K17 ("reach diameters greater than 1 m"); R05/MBARI ("up to one meter across"); HR92 | H | Holds (Sherlock 2017: can exceed 1 m) | Use | "Its house can grow more than a metre across." |
+| C4 | The house has a coarse outer filter that keeps large particles out and a denser inner house that concentrates food particles for the mouth; the inner house is roughly fist-sized | Ch1–2 narration, X-Ray, clickable targets | R05/MBARI (outer screen, inner filter "slightly more dense"); K20 via Smithsonian ("fist-sized inner sanctum") | H (two layers) / M (size) | Weakened (size only: one press summary; K17 inlet chamber ~2–3 cm) | Use (layers) / Hedge (size) | "A coarse outer wall keeps big bits out; a finer inner filter, roughly fist-sized, gathers the food." Size never on the HUD. |
+| C5 | The animal beats its tail to pump water through the house | Ch2 narration, animation | K17; R05/MBARI | H | Holds | Use | "Its tail is a pump." |
+| C6 | Measured filtration: ~43 L/h (42.9) on average for animals with trunk > 1.5 cm; the highest, ~76 L/h (76.2 ± 22.8, mean of 5 measurements), came from one large *B. mcnutti* (trunk 2.7 cm). Filtration was tabulated for 9–10 animals (24 had flow measurements) | Ch2 readout, narration | K17 (text + Table 1) | H | Holds (adversary corrected the source detail: the max is one animal) | Use | Readout: `typical ~43 L/h · best measured ~76 L/h`; narration "a big one can filter up to about 76 litres of water an hour". Never "80", never a steady 76. |
+| C7 | The top giant-larvacean rate (>20 ml/s) beat the previous highest reported for any zooplankton filter feeder (salps, 15.3 ml/s). This is per animal, not per body size, and the record animals were also the biggest | Ch2 narration | K17 | M | Weakened (not a species trait; confounded with size; K17 does not say "fastest") | Hedge | "It pumps more water than any other plankton yet measured; the record-holder was a big blue-tailed giant like this one." Never as a trait of the whole species. |
+| C8 | They strain out bacteria and other tiny food particles; the outer filter keeps out pieces too big to eat | Ch2 narration, Tier 2 callout | K20 via Science News ("bacteria and other suitable food particles"); R05/MBARI | H | Holds | Use | "It sieves out bacteria and tiny specks of food." |
+| C9 | Tail-beat rate is slow: about 0.6–1.3 beats per second in adults (0.40 in a small 0.9 cm animal) | Animation only | K17 Table 1 (BS1–BS7 1.26, 1.13, 0.70, 0.72, 1.01, 0.97, 0.40; BM1–BM3 0.59, 0.68, 1.04 s⁻¹), checked by the adversary | H | Holds | Use (animation only) | **No number on screen.** Animate ~0.7–1 beat per second. Old `1.5 Hz` cut. |
+| C10 | Filters clog, and each house is thought to last about a day before it is replaced (inferred for giant larvaceans, not measured) | Ch3 narration | K17 ("replacement intervals can be daily", citing *Oikopleura* lab work + R05); Sherlock et al. 2017 *Mar Biol* 164:20 ([PMC5159439](https://pmc.ncbi.nlm.nih.gov/articles/PMC5159439/)) ("approximately one house per day", citing Silver et al. 1998, R05); MBARI | M | Weakened (inference, not a measurement) | Hedge | "Scientists think each house lasts about a day." Never "every single day". |
+| C11 | The animal leaves the clogged house and swims free | Ch3 signature moment | R05/MBARI ("the animal swims free"); Barham 1979 *Science* ("evacuates the house") | H (leaves) | Escape door/hatch: unverified for giant larvaceans (documented in *Oikopleura* only), close to Refuted as first worded | Use (leaves) / Cut (door or hatch) | "It wriggles out and swims free." No door drawn or named. |
+| C12 | A new house starts as a folded rudiment on the trunk, made by a special skin layer, and is inflated into a working house; captured giant larvaceans start a new house very soon | Ch3 visual + narration | Sherlock et al. 2017 (*Bathochordaeus* "will begin to make a house very soon after capture"; region "can be obscured by the house-rudiment"); *Oikopleura* ([PMC9617304](https://pmc.ncbi.nlm.nih.gov/articles/PMC9617304)) | H | Holds (upgraded: primary source for the genus) | Use | "It already carries a folded spare and starts building again." **No build time on screen** ("~45 min" seen only in press, unverified). |
+| C13 | Discarded houses ("sinkers") collapse and can sink about 800 m per day; the trip to the canyon floor (`1,000–3,600 m`; sinkers collected as deep as `2,967 m`) takes days | Ch4 narration, depth readout | R05 (as cited by K17m: "about 800 m day⁻¹"; measured vs estimated not confirmed); MBARI ("deflates like a punctured balloon"); Choy et al. 2019 *Sci Rep* 9:7843 ([link](https://www.nature.com/articles/s41598-019-44117-2)) | M | Holds (indirect source) | Hedge | "It can fall about 800 metres a day." Ch 4 labelled `time-lapse: days`. |
+| C14 | In Monterey Bay, sinkers deliver almost as much carbon to the deep floor as the particles caught in sediment traps (10-year record); regionally up to about a third of the carbon flux | Ch4 narration (core claim) | R05/MBARI; K17 ("as much as one-third") | M | Holds as hedged (regional, not ocean-wide) | Hedge | "In this bay, these falling houses may carry up to a third of the food that reaches the deep floor." |
+| C15 | Sinkers and larvaceans are eaten by a broad range of midwater and seafloor animals during and after the fall; ROV-observed associates include a sea cucumber (*Peniagone* sp.) and the vampire squid (*Vampyroteuthis infernalis*) | Ch4 visual + narration | Choy et al. 2019 *Sci Rep* 9:7843 (Fig. 3E; does not say which ate sinkers vs live larvaceans); K17m | H (general) / M (named species) | Holds (adversary moved the source from K17m to Choy 2019) | Use (general) / Hedge (species, visual only) | "Animals all the way down feed on it." Show a *Peniagone* sea cucumber at the floor and a vampire squid in midwater, unnamed in narration. |
+| C16 | Together they could filter their whole 100–300 m layer of the bay in as little as 13 days (at peak numbers and top rate; ~500 days at average rates) | Ch2 bonus fact / fact card | K17; M17 | M | Holds | Hedge | "At their busiest, they could filter their whole layer of the bay in about two weeks." Never without "at their busiest". |
+| C17 | Giant larvaceans live in the upper 400 m, mostly 100–300 m; by species, *B. mcnutti* is mostly at 90–120 m and *B. stygius* mostly at 200–330 m | Depth HUD, Atlas card | K17; Sherlock et al. 2017 (64% of *B. mcnutti* at 90–120 m; 68% of *B. stygius* at 200–330 m) | H | Holds for the genus; species differ (drives Q1) | Use | Hero at `~100 m`; Atlas/summary depth label `~100 m → seafloor`. |
+| C18 | Pressure at ~100 m is about 11 atm (absolute) | Depth/pressure HUD | Physics: 1 + 100 × 1025 × 9.81 ÷ 101325 ≈ 10.9 atm | H | Holds (method checked by the adversary at 250 m) | Use | `~11 atm` |
+| C19 | Annual-mean water temperature off Monterey Bay: ~9.0 °C at 100 m, ~8.3 °C at 200 m, ~7.8–7.9 °C at 250 m (seasonal upwelling shifts it) | Mission HUD TEMP tile | NOAA World Ocean Atlas 2023 annual climatology (0.25° cells 36.6–36.9°N, 122.1–122.4°W; `woa23_decav_t00_04.nc` via NCEI THREDDS), read by the adversarial reviewer | M (climatology, one read) | Resolved (old NOAA page link dead; removed) | Use | `~9 °C` at ~100 m (hero *B. mcnutti*, Q1). Old `6.5 °C` cut. |
+| C20 | They are studied in Monterey Bay with ROVs and a laser instrument (DeepPIV), because their houses are too fragile to collect | Atlas `whyHere`, fact card | K17 ("cannot be collected intact by any available means"); M17 | H | Holds | Use | "Their houses are too fragile to collect, so scientists study them with lasers from underwater robots." |
+| C21 | They swallow microplastic particles (10–600 µm in tests) and pack them into fecal pellets; plastic also sticks to their houses | Optional fact card | K17m | H (ingestion) / M (that sinkers carry plastic down: assumed, not measured) | Holds (Choy 2019 later found 3–17 microplastic particles per collected sinker) | Hedge | Optional: "In tests, they swallowed tiny plastic bits and packed them into their droppings." No claim that sinkers carry plastic down. |
+| C22 | The outer house may protect the animal from stinging animals | Optional fact card | K20 (proposed by the authors, via Science News) | L | Holds as hypothesis | Hedge or Cut | Only as "Scientists think the outer house may also act as a shield." |
+| C23 | The house is more than ten times the animal's length (1 m house vs a 6–10 cm animal: ~10–16×) | Hook, Ch1 narration | Derived from C1 + C3 | H | Holds (derived; added by the adversary) | Use | "More than ten times its own length." |
+| C24 | Monterey Bay's deep floor receives about four sinkers per square metre per day | Optional Ch4 contrast with Ep 5 ("a steady rain") | R05 via MBARI press release only | L (primary not read) | Not verified from the primary paper | Hedge (fact card only) or Cut | Only if verified in 1c: "Like a slow, steady snowfall of houses." No number until then. |
+| C25 | *B. mcnutti* has a bright, iridescent blue margin on its tail; it was described as a new species in 2016–2017 by MBARI scientists and named after Marcia McNutt | Hero colouring, fact card | Sherlock, Walz, Schlining & Robison 2017, *Mar Biol* 164:20 ([PMC5159439](https://pmc.ncbi.nlm.nih.gov/articles/PMC5159439/)); K17 ("a bright blue tail margin") | H | Holds (adversary confirmed description, naming and blue margin) | Use | Fact card: "Scientists only named this species in 2017, and it's the one with the shimmering blue tail." Tail glints blue as it beats (natural colour, not bioluminescence). |
+
+- **Rules:** `To verify` blocks sign-off · Low confidence = hedged narration only, never telemetry/HUD numbers · Myths only as explicit myth-busting.
+- **Adversarial check record:** 2026-12-04, an independent reviewer subagent told to refute every claim. It read K17 Table 1, Sherlock et al. 2017, K17m and Choy et al. 2019 directly and queried World Ocean Atlas 2023; R05, K20 and Hamner & Robison 1992 were paywalled. Changes: C11 escape door **cut** (only documented in *Oikopleura*); C7 and C10 **weakened** to hedges; C4 size hedged; C6 source detail corrected (max = one animal); C12 upgraded with a genus-level primary source; C15 re-sourced to Choy 2019 with named species; C19 resolved from WOA23 (old link dead); C17 split by species, which created Q1's depth conflict; C23 and C24 added. No claim marked Use is Refuted.
+
+## 5. Storyboard Thumbnails
+- Inline SVG strip iterated in chat; the signed-off version is saved as [`storyboard.svg`](./storyboard.svg).
+- **Palette (kept from the old package, lifted for ~100 m):** dim-blue water `#0e3a66 → #072447 → #031226` (brighter than the old twilight values, still no sun shafts); hero tail margin iridescent blue `#38bdf8 → #818cf8`; outer house cyan-violet `#67e8f9` / `#a78bfa` at `0.14–0.28` alpha; inner filter golden-aqua `#5eead4`; architect peach-gold `#fdba74`; food streams gold `#fbbf24`; seafloor slate `#1e293b`.
+- **Composition:** Ch 1 wide shot, palace centred and filling ~70 % of the frame, tiny architect at its heart. Ch 2 closer, flow streamlines left to right into the inner house. Ch 3 clogged, dimmer palace on the left, architect exiting right with a folded bud. Ch 4 vertical fall: collapsing sinker top, depth streaks, dark seafloor and scavengers at the bottom. Twilight and deep zones: no sun shafts (dimensional-rendering standard).
+
+## 6. Open Questions
+- [x] **Q1 — Hero species and depth:** *B. mcnutti*, the blue-tailed giant, at ~100 m (`~9 °C`, `~11 atm`). User asked Claude to choose for a hero that is great, fun and colourful (Decision Log).
+- [x] **Q2 — Temperature (C19):** resolved from WOA23 (`~8 °C` at 250 m, `~9 °C` at 100 m).
+- [ ] **Q3 — Atlas pin:** Ep 8 already pins "Monterey Bay Canyon, California" (`36.7°N, 122.2°W`). Use a distinct midwater point and name (e.g. "Monterey Bay midwater, off Moss Landing") or share the pin? Decided in 1c with `ts/atlasMap.ts`.
+- [x] **Q4 — Seafloor eaters (C15):** *Peniagone* sea cucumber at the floor, vampire squid in midwater, unnamed in narration (Choy et al. 2019).
+- [x] **Q5 — Exit (C11):** no door or hatch: it wriggles out and swims free.
 
 ---
 
-## 2. Visual System & Atmosphere
-| Element | Color / Shader Style | Visual Purpose |
-| :--- | :--- | :--- |
-| **Mesopelagic Twilight** | `#041126` → `#020714` with drifting marine-snow flecks | Calm, cathedral-like deep-water stage |
-| **Outer Mucus Dome** | Ethereal translucent cyan-violet `#67e8f9` / `#a78bfa` (`0.14–0.28` alpha) | Delicate 1-meter architectural sculpture |
-| **Inner Filtration Chamber** | Luminous golden-aqua mesh ribs `#5eead4` pulsing softly with tail beats | Reveals nested dual-filter geometry |
-| **Tadpole Architect** | Warm translucent peach-gold `#fdba74` undulating at center | Dramatic `9 cm` vs. `100 cm` scale contrast |
-| **X-Ray (`X`) Overlay** | Laminar flow streamlines (blue in → gold filtered → clean out) + carbon-flux counter (`mg C / day`) | Visualizes invisible fluid pumping & climate pump |
+# Part B — Storyboard Preview (Stage 1b)
+
+## 7. Preview Notes
+- [`preview.html`](./preview.html) (209 lines) — started from `plans/FUTURE_EPISODES/preview-base.html`; keys `1–4` chapters, `D` depth zone (`sunlit` / `twilight` / `abyssal`), `X` X-Ray, `Z` exclusion-zone overlay, `M` mobile frame. Chapter zones: `twilight, twilight, twilight, abyssal`. At ~100 m the twilight grade is lifted to dim blue with a soft glow from above and **no sun shafts**.
+- **What it shows, per chapter:**
+  1. *Palace in the Blue* — the 1 m outer house (Tier A glass screen with ribs) around the fluted inner filter, the peach tadpole with its shimmering blue tail beating at its heart; far houses hazed in the background (Tier C); marine snow in back/front layers (Tier B).
+  2. *The Pump* — camera closer; blue flow particles enter the outer screen, turn gold in the inner filter and reach the mouth. Tier 4 card **HOUSE & FLOW**: Depth ~100 m · ~11 atm, Water ~9 °C, Flow ~43 L/h · best ~76.
+  3. *Clog & Getaway* — marine snow builds up on the outer screen, the flow slows (card: *slowing…*), the tadpole wriggles out and swims free with its folded spare house bud showing (no "escape hatch": cut in 1a).
+  4. *Sinking Carbon Elevator* — abyssal grade; the dropped house collapses and falls past a vampire squid (Tier B) with depth streaks, a "⏩ time-lapse: days" pill, and lands on the seafloor by a *Peniagone* sea cucumber. Tier 4 card **SINKER**: ~800 m/day, 100 m → floor, time-lapse: days.
+- **X-Ray (`X`):** glass shell + cyan rim on the tadpole and house; notochord, gill openings, heart, stomach with food specks, ganglion; house flow vectors. Upright pills: *Notochord • early backbone*, *Heart*, *Stomach • full of specks*, *House-making skin*, *Inner filter • fine sieve*; Ch4: *Sinker • food for the deep*.
+- **What it does not do:** real filtration physics, flow rates, house-building animation, timing to narration, sound, hotspots or fact cards. Numbers on the card are the 1a Science Claims values as placeholders; 1c fixes wording and placement.
+- **Browser check (2026-12-04, Claude):** all four chapters, `X`, `Z`, `D` and `M` at 1280×800 and the 390×844 frame; no console errors. Pills keep clear of the top inset, the Story Dock and the Tier 4 card.
+- **Carried to 1c:** on the 390×844 frame the Tier 4 card sits over the top-right of the house in Ch1–2 (decide mobile card placement or a smaller house framing); the Ch4 sinker pill is faint against the inner-filter glass (raise its contrast); the base's unused `fish()` helper is still in the file (harmless; preview only).
+- Feedback received and changes made: approved as built (2026-12-04, *"storyboard approved"*); no changes requested.
 
 ---
 
-## 3. 4-Chapter Story Arc (`~96 s`, `400 m`, `41 atm`)
+# Part C — Production Spec (Stage 1c, the Stage 2 contract)
 
-| Chapter | Window | Title | Visual & Behavioral Beats |
+## 8. X-Ray Plan
+_Pending (1c)_
+
+## 9. Callouts & Telemetry Plan
+_Pending (1c)_
+
+## 10. On-Paper Narration Timing
+_Pending (1c)_
+
+## 11. Standards Compliance
+_Pending (1c)_ — the per-standard checklists below are the template mirror, filled in 1c and ticked in Stage 2.
+
+For each standard: how the design meets it (in 1c), then ticked in Stage 2 once verified. Mark a whole standard `N/A — <reason>` only if its scope genuinely excludes this feature.
+
+### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
+How the design meets it:
+- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
+- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
+- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
+- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+
+### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
+How the design meets it:
+- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [ ] Bundled fonts only (`Nunito` / `Outfit`).
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+
+### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
+How the design meets it (link §10):
+- [ ] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
+- [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
+- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+
+### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
+Applies? `Yes / N/A — <reason>` (mandatory for acts `< ~0.5 s`).
+- [ ] Single pure evaluator: Beats A and C share one `evaluate<Action>(strikeU)`, `strikeU ∈ [0, 1]`.
+- [ ] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold.
+- [ ] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill.
+- [ ] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry.
+- [ ] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom.
+
+### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
+How the design meets it (list the actual content). Mirrors the standard's §2 checklist; *Code* = `check-code` + tests, *UI* = `check-ui`.
+- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
+- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
+- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
+- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
+- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
+- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
+- [ ] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
+- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*
+
+### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
+How the design meets it (list every actor with its tier):
+- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
+- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
+- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
+- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
+- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [ ] One consistent light source for all highlights and shafts.
+- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [ ] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
+- [ ] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
+
+### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
+How the design meets it (habitat preset per chapter, opening cue, incidental pool, replay sound mode):
+- [ ] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
+- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
+- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
+- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
+- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
+- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
+
+### 11.x New standards
+Any standard added to `rules/standards/` after this template was last updated must be added here as its own subsection before 1c sign-off.
+
+---
+
+# Part D — Verification & Archival Record (Stage 2 → Archival Gate)
+
+## 12. Verification Record
+| Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| **Ch 1** | `0–24 s` | **Architecture in the Dark** | Camera frames the glowing, 1-meter translucent mucus cathedral suspended in midwater, zooming attention to the tiny 9 cm tail-beating tadpole inside. |
-| **Ch 2** | `24–48 s` | **Dual-Mesh Pump** | Rhythmic tail beats draw shimmering streams of marine snow through the coarse outer dome while micron particles funnel through the fine inner chamber to the mouth. |
-| **Ch 3** | `48–72 s` | **Clog & Escape Hatch** | Coarse marine snow gradually coats and clogs the outer dome; the tiny larvacean slips cleanly out the escape hatch and begins inflating a fresh miniature mucus bud. |
-| **Ch 4** | `72–96 s` | **Sinking Carbon Elevator** | The abandoned 1-meter palace collapses into a dense carbon-rich sinker plummeting into the abyss, feeding benthic scavengers and powering Earth's biological carbon pump. |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | | | |
+| `/check-code 20261204` | | | Trial of the new skill (replaces `/grill-this`); clean git tree; Must-Fix resolved? |
+| `/check-ui plans/FUTURE_EPISODES/episode-10-giant-larvacean 20261204 <url>` | | | Trial of the new skill (replaces `/audit-me`); smoothness + audio tables attached |
+| Shipped narration/callouts/telemetry match §4 claims table | | | |
+| All §11 checkboxes ticked (or `N/A` with reason) | | | |
 
----
-
-## 4. State Flow & Interactivity
-
-```mermaid
-stateDiagram-v2
-    [*] --> Ch1_CathedralReveal: 0s (1m Dual-Mesh House)
-    Ch1_CathedralReveal --> Ch2_LaminarPump: 24s (40-80 L/hr Filtration)
-    Ch2_LaminarPump --> Ch3_ClogAndEscape: 48s (Outer Screen Clogs -> Escape Hatch)
-    Ch3_ClogAndEscape --> Ch4_CarbonSinker: 72s (House Collapses -> 800 m/day Sink)
-    Ch4_CarbonSinker --> [*]: 96s (Complete)
-```
-
-- **4 Clickable Targets**: `larvacean_architect` (9 cm *Bathochordaeus* Tadpole), `larvacean_outer_dome` (Coarse Outer Pre-Filter), `larvacean_inner_mesh` (Ultra-Fine Inner Mesh), `larvacean_sinker` (Collapsing Carbon Sinker).
-- **12 Chapter-Synced Spotlights**: 3 per chapter, including X-Ray hints (`Laminar Flow • Press X`, `Micron Sieve • Press X`, `Carbon Pump • Press X`).
-
----
-
-## 5. Planned Architecture Hook
-- `ts/types.ts`: Add `'giant_larvacean'` to `RareEpisodeId`, `LarvaceanState`, and 12 `larvacean_*` spotlight keys.
-- `ts/episodes.ts`: Pure `computeFiltrationRateLph(tailFreqHz, clogFraction)` + house inflation/collapse & sinker terminal-velocity physics.
-- `ts/render/episodes.ts`: Multi-layer Bezier mucus cathedral renderer, laminar flow particle streamlines, escape-hatch animation, and X-Ray flow/carbon overlay.
-- `ts/audio.ts`: Soft rhythmic `1.5 Hz` harmonic pumping pulse + gentle abyssal drift ambience.
+## 13. Post-Implementation Findings
+| Finding | Source (audit / grill / user) | Resolution | Status |
+| :--- | :--- | :--- | :--- |

@@ -71,6 +71,10 @@ Today the names don't say this, and the two scopes overlap: `audit-me` also read
 **Open items:**
 1. Trial both on a real change **in both Claude and Antigravity**, then decide the gate switch (clean cut vs aliases) and its timing. The switch also adds `check-ui --merge` to the §9 day-branch merge gate in the shared global rules. It must land after the Ep 22 Humboldt worktree and `atlas-narrow-zoom-label-clearance` merge, since both name `/grill-this` and touch `AGENTS.md`. `standards-sync` must then accept either name in the review row.
 
+**Trial findings (Episode 10 Giant Larvacean run, branch `20261204-episode-10-giant-larvacean`):**
+- T1 (1a): `DESIGN_TEMPLATE.md` §12 Verification Record still names `/audit-me` and `/grill-this`. The trial episode's own §12 was switched by hand to `/check-code` and `/check-ui`; the template changes with the gate switch.
+- T2 (1a): `tests/standards-sync.test.ts` requires a `` `/grill-this `` review row in every folder archived from 2026-12-03. The trial episode will carry a `` `/check-code `` row instead, so the test must accept either name **before** this episode is archived, even if the full gate switch waits.
+
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
 N/A — no app code changes.
