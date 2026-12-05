@@ -229,7 +229,7 @@ How the design meets it: `coral_reef` habitat preset across all 4 chapters (`L4`
 - **Narration WAVs:** `coral_spawning_ch0.wav` (~23.0 s, `5.0 s` headroom), `coral_spawning_ch1.wav` (~20.6 s, `7.4 s` headroom), `coral_spawning_ch2.wav` (~22.5 s, `11.5 s` headroom), `coral_spawning_ch3.wav` (~19.2 s, `12.8 s` headroom).
 - **Browser check:** Verified `http://localhost:8123/` and `http://localhost:8123/?episode=coral_spawning` across `1280×800` and `390×844` (0 console/page errors, 50/50 network OK).
 
-| Review | Commit reviewed | Verdict | Deferred items |
+| Review | Verdict | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `/check-code 20261205` | `14589cf` → `21048f6` (2026-12-05) | PASS | None |
-| `/check-ui` | `14589cf` → `21048f6` (2026-12-05) | PASS | Pre-existing global app chrome (`Bull Sperm Whale` brand subtitle, `Polar Field Guide`, mobile `Ask Gemini` FAB position); `rAF` 60 Hz frame sampling unmeasured in sandboxed webview |
+| `/check-code 20261205` | PASS | 2026-12-05 | Reviewed `14589cf`, fixes verified at `21048f6`; deferred: none |
+| `/check-ui` | PASS | 2026-12-05 | Reviewed `14589cf`, fixes verified at `21048f6`; deferred: pre-existing global app chrome (`Bull Sperm Whale` brand subtitle, `Polar Field Guide`, mobile `Ask Gemini` FAB position); `rAF` 60 Hz frame sampling unmeasured in sandboxed webview |
