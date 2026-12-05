@@ -2168,4 +2168,20 @@ export class OceanAudio {
     this._playFilteredNoise({ duration: 1.3, filterType: 'lowpass', startFreq: 380, endFreq: 90, peakGain: 0.05, attackSec: 0.08, releaseSec: 1.15 });
     this._playSweepTone({ type: 'sine', startFreq: 110, endFreq: 48, peakGain: 0.03, attackSec: 0.06, durationSec: 1.1 });
   }
+
+  /** Hero Diver C (Cuvier's Beaked Whale): brief surface breath before vanishing downward. */
+  public playBeakedSpout(): void {
+    this._playFilteredNoise({ duration: 0.42, filterType: 'bandpass', startFreq: 1100, endFreq: 420, q: 1.3, peakGain: 0.05, attackSec: 0.04, releaseSec: 0.34 });
+  }
+
+  /** Hero Diver C (Cuvier's Beaked Whale): focused cyan echolocation click below ~475 m (C4). */
+  public playBeakedSonarClick(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 3100, endFreq: 1650, peakGain: 0.042, attackSec: 0.001, durationSec: 0.022 });
+  }
+
+  /** Hero Diver C (Cuvier's Beaked Whale): quiet piston-tongue suction water rush in Phase 3 (C7). */
+  public playBeakedSuction(): void {
+    this._playFilteredNoise({ duration: 0.65, filterType: 'bandpass', startFreq: 680, endFreq: 210, q: 1.6, peakGain: 0.052, attackSec: 0.08, releaseSec: 0.5 });
+    this._playSweepTone({ type: 'sine', startFreq: 145, endFreq: 62, peakGain: 0.03, attackSec: 0.06, durationSec: 0.55 });
+  }
 }

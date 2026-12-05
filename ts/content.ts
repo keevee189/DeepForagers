@@ -325,6 +325,54 @@ export const PREY_CATALOG: readonly PreyItem[] = [
       'Gripped by backward-pointing throat spikes during rare open-Atlantic migration plunges, perhaps as leatherbacks follow vertically migrating jelly prey.',
   },
   {
+    id: 'hatteras_squid',
+    name: 'Deep-Sea Squid',
+    emoji: '🦑',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'medium',
+    minDepth: 520,
+    maxDepth: 2992,
+    color: '#fb7185',
+    accent: '#fda4af',
+    size: 0.96,
+    region: 'north_atlantic',
+    description:
+      'Mesopelagic and bathypelagic squids (such as histioteuthids and cranchiids) hovering in the dark scattering layers along the Cape Hatteras continental slope.',
+    huntFact:
+      'Functionally toothless, Cuvier’s beaked whale flares V-shaped throat grooves and pulls its muscular tongue back like a piston to vacuum deep-sea squid whole.',
+    whaleInteraction:
+      'Hunted in deep ocean canyons around 1,000–2,000 m.',
+    sealInteraction:
+      'Related deep-sea squids form a key part of elephant seal midnight foraging.',
+    beakedWhaleInteraction:
+      'Target #1 off Cape Hatteras! Cuvier’s beaked whale flares its V-throat grooves and retracts its piston-like tongue to draw the squid straight into its mouth without chewing.',
+  },
+  {
+    id: 'abyssal_grenadier',
+    name: 'Deep-Sea Fish',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 620,
+    maxDepth: 2992,
+    color: '#94a3b8',
+    accent: '#cbd5e1',
+    size: 0.92,
+    region: 'north_atlantic',
+    description:
+      'Slow-cruising deep-sea fishes along the continental slope that supplement a Cuvier’s beaked whale’s squid-rich diet in the midnight and abyssal zones.',
+    huntFact:
+      'Rapid intra-oral negative pressure from the piston tongue pulls water and deep-sea fish straight into the throat—no grasping teeth required.',
+    whaleInteraction:
+      'Occasionally taken alongside deep-sea squid in continental slope canyons.',
+    sealInteraction:
+      'Deep-slope fishes occupy the same bathypelagic layer as deep-diving pinnipeds.',
+    beakedWhaleInteraction:
+      'Vacuumed whole by piston-tongue suction when Cuvier’s beaked whale encounters deep-slope fish below 500 m.',
+  },
+  {
     id: 'starry_skate',
     name: 'Antarctic Starry Skate',
     emoji: '🪁',
@@ -1231,6 +1279,34 @@ export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
     depth: 'All Depths',
     text: 'Backward-pointing keratinized spikes line its throat—gripping slippery jellyfish and pyrosomes while excess seawater squirts back out the mouth.',
   },
+  {
+    diver: 'beaked_whale',
+    emoji: '🔇',
+    title: 'Radio Silence & Diagonal Ascent',
+    depth: '0–760 m',
+    text: 'Descends in vocal silence until ~450–525 m, stops clicking around ~760 m on the climb, and glides diagonally ~1 km away—a stealth tactic modeled to cut killer whale ambush risk.',
+  },
+  {
+    diver: 'beaked_whale',
+    emoji: '🫁',
+    title: 'Progressive Lung Collapse & Myoglobin',
+    depth: '100 m+',
+    text: 'Progressive alveolar collapse below ~50–100 m sharply limits nitrogen uptake at depth, while myoglobin-packed muscles store extra oxygen for hour-long plunges.',
+  },
+  {
+    diver: 'beaked_whale',
+    emoji: '🫧',
+    title: 'Recessed Flipper Pockets',
+    depth: 'All Depths',
+    text: 'Shallow flank pockets let the small pectoral flippers tuck flush against the torso, streamlining the body for long, energy-saving glides.',
+  },
+  {
+    diver: 'beaked_whale',
+    emoji: '🦑',
+    title: 'Piston-Tongue Suction Vacuum',
+    depth: '500–2,992 m',
+    text: 'Functionally toothless, it flares V-shaped throat grooves and retracts its muscular tongue like a piston to vacuum deep-sea squid and fish whole.',
+  },
 ];
 
 export const SPERM_WHALE_CODA_PATTERNS: readonly SpermWhaleCodaPattern[] = [
@@ -1825,6 +1901,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Off Nova Scotia, a leatherback surfaces for air. It swam here from tropical beaches thousands of kilometres away, all for one food: jellyfish.',
     clipPath: 'audio/narration/launch_leatherback.wav',
   },
+  launch_beaked_whale: {
+    id: 'launch_beaked_whale',
+    priority: 'major',
+    text: 'Off Cape Hatteras, a Cuvier’s beaked whale takes a brief breath, tucks its flippers into body pockets, and vanishes downward in total silence.',
+    clipPath: 'audio/narration/launch_beaked_whale.wav',
+  },
 
   // Signature X-Ray & Depth Adaptation Milestones
   adapt_whale_lungs: {
@@ -1923,6 +2005,24 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'On migration it sometimes plunges far deeper. One leatherback reached 1,280 metres, a reptile record, perhaps chasing jellies that sink deep by day.',
     clipPath: 'audio/narration/adapt_leatherback_deep.wav',
   },
+  adapt_beaked_lungs: {
+    id: 'adapt_beaked_lungs',
+    priority: 'standard',
+    text: 'Its lungs compress under pressure, sharply limiting nitrogen uptake, while myoglobin-packed muscles hold extra oxygen for the long dark plunge.',
+    clipPath: 'audio/narration/adapt_beaked_lungs.wav',
+  },
+  adapt_beaked_sonar: {
+    id: 'adapt_beaked_sonar',
+    priority: 'standard',
+    text: 'Past roughly 475 meters, radio silence ends. Focused echolocation clicks switch on to scan the twilight for deep-sea squid.',
+    clipPath: 'audio/narration/adapt_beaked_sonar.wav',
+  },
+  adapt_beaked_deep: {
+    id: 'adapt_beaked_deep',
+    priority: 'standard',
+    text: 'A tagged whale once reached 2,992 meters—nearly 300 atmospheres of pressure—and another held its breath for 3 hours and 42 minutes.',
+    clipPath: 'audio/narration/adapt_beaked_deep.wav',
+  },
 
   // Sleep Reveals
   sleep_whale: {
@@ -1960,6 +2060,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'major',
     text: 'Leatherbacks rarely stop swimming for long. When they do rest, scientists think they drift quietly in shallow water.',
     clipPath: 'audio/narration/sleep_leatherback.wav',
+  },
+  sleep_beaked_whale: {
+    id: 'sleep_beaked_whale',
+    priority: 'major',
+    text: 'Between deep plunges, it performs silent shallow dives whose exact role is still debated—and spends more time resting near the surface at night.',
+    clipPath: 'audio/narration/sleep_beaked_whale.wav',
   },
 
   // Species- & Prey-Specific Hunt Reveals
@@ -2023,6 +2129,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Got one! Backward-pointing spikes line its throat. They grip the slippery jelly while the seawater squirts back out.',
     clipPath: 'audio/narration/hunt_leatherback_pelagic.wav',
   },
+  hunt_beaked_pelagic: {
+    id: 'hunt_beaked_pelagic',
+    priority: 'standard',
+    text: 'No chewing teeth needed: its throat grooves flare and a muscular tongue pulls back like a piston, vacuuming the squid whole.',
+    clipPath: 'audio/narration/hunt_beaked_pelagic.wav',
+  },
   dodge_penguin_leopard: {
     id: 'dodge_penguin_leopard',
     priority: 'major',
@@ -2066,6 +2178,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'standard',
     text: 'But jellyfish are mostly water, so one barely counts. Scientists estimate a leatherback here may eat around two hundred in a day.',
     clipPath: 'audio/narration/return_leatherback.wav',
+  },
+  return_beaked_whale: {
+    id: 'return_beaked_whale',
+    priority: 'standard',
+    text: 'Clicks cut off early on the climb. Gliding up a shallow diagonal path surfaces it roughly a kilometer away—hiding from killer whales.',
+    clipPath: 'audio/narration/return_beaked_whale.wav',
   },
   return_sleep: {
     id: 'return_sleep',

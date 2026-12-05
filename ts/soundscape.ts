@@ -174,6 +174,9 @@ export const SOUND_CUES: Record<SimSoundId, SoundCue> = {
   leatherback_flipper_stroke: { owner: ['leatherback'], audioMethod: 'playLeatherbackFlipperStroke' },
   leatherback_gulp: { owner: ['leatherback'], audioMethod: 'playLeatherbackGulp' },
   leatherback_surface_splash: { owner: ['leatherback'], audioMethod: 'playLeatherbackSurfaceSplash' },
+  beaked_spout: { owner: ['beaked_whale'], audioMethod: 'playBeakedSpout' },
+  beaked_sonar_click: { owner: ['beaked_whale'], audioMethod: 'playBeakedSonarClick' },
+  beaked_suction: { owner: ['beaked_whale'], audioMethod: 'playBeakedSuction' },
   // Ep 1–8
   ice_crack: { owner: ['brinicle', 'orca_wave_wash'], audioMethod: 'playIceCrack' },
   frost_shimmer: { owner: ['brinicle'], audioMethod: 'playFrostShimmer' },

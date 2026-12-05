@@ -741,6 +741,40 @@ export function computeAtlasClusterLayout(
       });
     }
 
+    // Desktop world view: nudge any standalone pin that overlaps a cluster orb (including label footprint)
+    // into open clearance while leaving non-colliding pins at their exact geographic coordinates.
+    if (!isNarrow) {
+      const ORB_R_PX = 54;
+      const LABEL_CLEAR_X = 82;
+      const LABEL_CLEAR_Y = 54;
+      const PIN_CLEAR_X = 68;
+      const PIN_CLEAR_Y = 48;
+      const ORB_PUSH_R = 90;
+      const hitsOrbDisc = (px: number, py: number, ox: number, oy: number): boolean =>
+        Math.hypot(px - ox, py - oy) < ORB_R_PX;
+      const hitsOrbLabel = (px: number, py: number, ox: number, oy: number): boolean =>
+        Math.abs(px - ox) < LABEL_CLEAR_X && Math.abs(py - oy) < LABEL_CLEAR_Y;
+      const hitsPin = (px: number, py: number, qx: number, qy: number): boolean =>
+        Math.abs(px - qx) < PIN_CLEAR_X && Math.abs(py - qy) < PIN_CLEAR_Y;
+      for (let i = 0; i < standalone.length; i++) {
+        const p = standalone[i]!;
+        const hitOrb = placed.find((o) => hitsOrbDisc(p.x, p.y, o.x, o.y));
+        if (!hitOrb) continue;
+        // Prefer east/southeast (+x, +y) so Cape Hatteras stays south of Nova Scotia and clear of Gulf & Florida
+        const offsets = [0.15, 0.35, 0.55, -0.15, 0.85, -0.45, 1.2, -0.85, Math.PI];
+        for (const ang of offsets) {
+          const cx = Math.max(padX, Math.min(view.width - padX, hitOrb.x + Math.cos(ang) * ORB_PUSH_R));
+          const cy = Math.max(padTop, Math.min(view.height - padBottom, hitOrb.y + Math.sin(ang) * ORB_PUSH_R));
+          const clearOrbs = placed.every((o) => !hitsOrbLabel(cx, cy, o.x, o.y));
+          const clearPins = standalone.every((q, j) => j === i || !hitsPin(cx, cy, q.x, q.y));
+          if (clearOrbs && clearPins) {
+            standalone[i] = { ...p, x: cx, y: cy };
+            break;
+          }
+        }
+      }
+    }
+
     const clusters: AtlasPlacedCluster[] = placed;
 
     return {

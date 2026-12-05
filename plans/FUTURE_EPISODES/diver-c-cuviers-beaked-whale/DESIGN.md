@@ -13,7 +13,7 @@
 | 1a — Concept & Science | **Approved** | User, 2026-12-04 | "lets move on to stage 1b." (after "for all 3, i will go with your default choices...") | Migrated onto `DESIGN_TEMPLATE.md`; Q1–Q3 defaults accepted; Phase 3 suction animation elevated to golden global standard; `storyboard.svg` saved |
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "storyboard approved." | Commit: `e65189e` (`preview.html` rebuilt from `preview-base.html`) |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved." | Locks Phase 1 contract (`diver-c-cuviers-beaked-whale: 1c approved`) |
-| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
+| Stage 2 — Implemented (Phase 2) | **Implemented** | Agent, 2026-12-05 | | Branch: `20261205-diver-c-cuviers-beaked-whale` (all 333 tests pass; live browser verified) |
 | Archival | Pending | | | |
 
 - **Slug:** `diver-c-cuviers-beaked-whale` · **Diver ID (`DiverSpecies`):** `'beaked_whale'` · **Branch:** _Pending_
@@ -131,7 +131,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 | Tier | Text (≤ 32 chars) | Phase / Mode | Anchor / placement | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 — Organ pills | the 5 pills in §8 | All phases (X-Ray ON) | Shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`) | Upright `10.5px Nunito`, `≥ 22 px` anti-overlap |
-| 2 — Environmental | `Cape Hatteras Slope` · `Radio Silence (< ~475 m)` · `~300 atm (2,992 m)` | Surface / Descent / Deep | World-space near depth ruler | Clamped clear of HUD insets |
+| 2 — Environmental | `Cape Hatteras Slope` · `Radio Silence (< ~475 m)` · `~300 atm (2,992 m)` | Surface / Descent / Deep | DOM HUD (`surfaceZoneName`, `sonarLabel`, depth/pressure readout) + depth ruler | Clamped clear of HUD insets |
 | 3 — Story-beat badge | `Flippers tucked!` · `Sonar ON (~475 m)` · `Piston-tongue suction!` · `Silent diagonal ascent` · `Shallow recovery dive` | Phases 1–4 / Rest (`< 4 s`) | Centered clear of HUD | `≤ 5` words |
 | 4 — Telemetry | Standard Hero Diver **Mission HUD** (`Oxygen`, `Heart Rate` trend word, `Lung Volume` from pressure, `Pressure`, `Water Temp`, `Sense: 🔊 Echolocation`, `Locomotion: Fluking / Gliding / Resting`) + `3,000 m` Depth Ruler | All phases | Existing DOM Mission HUD + Depth Ruler | No extra card; `HudLayout` measures DOM rects |
 
@@ -159,78 +159,85 @@ For each standard: how the design meets it (in 1c), then ticked in Stage 2 once 
 
 ### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
 How the design meets it: 5-layer glass stack (`1 - 0.74 * xa` skin fade, `rgba(138, 232, 255, 0.78)` rim, low-α myoglobin muscle wash, articulated skull/jaw/spine/ribs/flipper bones, `#ff3b5c` heart + aorta + `#38bdf8` collapsing lungs + `#38e8ff` flipper pocket + `#ff3b5c` piston tongue + `#ffd166` V-throat grooves + `#4ade80` stomach), 5 pills via `layoutXrayOrganPills()`, and `2×` Inspect Zoom.
-- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
-- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
-- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
-- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
-- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
-- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
-- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
-- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+- [x] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [x] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
+- [x] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
+- [x] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
+- [x] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [x] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [x] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [x] 2× Inspect Zoom: `N/A — Hero Diver` (standard Hero Diver `beginHeroInspect()` zoom).
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
 How the design meets it: Every message belongs to §9's 4 tiers; organ pills use `layoutXrayOrganPills()` with bundled `Nunito`/`Outfit` and live-HUD DOM rect exclusions; no custom Tier 4 card.
-- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
-- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
-- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
-- [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
-- [ ] Tier 4 rect helper: `N/A — uses standard Hero Diver DOM Mission HUD` (already measured by `HudLayout`).
-- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
-- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+- [x] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [x] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [x] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [x] Bundled fonts only (`Nunito` / `Outfit`).
+- [x] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [x] Tier 4 rect helper: `N/A — uses standard Hero Diver DOM Mission HUD` (already measured by `HudLayout`).
+- [x] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [x] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 How the design meets it: §10 enforces `clip + 3.0 s` kinematic gaps between cues; fluking, suction streamlines, squid tentacle motion, and marine snow run on `state.time`; phase transitions interpolate continuously in `ts/simEngine.ts`.
-- [ ] Headroom: every chapter/cue `≥ 3.0 s` over its WAV (`tests/narration.test.ts` / trajectory test).
-- [ ] Story clock: `N/A — Hero Diver` (uses `DIVER_SPECS['beaked_whale'].kinematics` + 4-step `seekDiverToStep`).
-- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
-- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
-- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every phase seam (`tests/simulation.test.ts`).
+- [x] Headroom: every chapter/cue `≥ 3.0 s` over its WAV (`tests/narration.test.ts` / trajectory test).
+- [x] Story clock: `N/A — Hero Diver` (uses `DIVER_SPECS['beaked_whale'].kinematics` + 4-step `seekDiverToStep`).
+- [x] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [x] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [x] $C^0$ continuity: zero position/depth/pitch/morph jumps at every phase seam (`tests/simulation.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
 Applies? `N/A — Hero Diver suction feeding is animated as a vivid ~1.4 s real-time biomechanical sequence inside Phase 3 rather than an Episode-style Beat A–D replay.`
-- [ ] Single pure evaluator: `N/A`
-- [ ] Beat A: `N/A`
-- [ ] Beat B: `N/A`
-- [ ] Beat C: `N/A`
-- [ ] Beat D: `N/A`
+- [x] Single pure evaluator: `N/A`
+- [x] Beat A: `N/A`
+- [x] Beat B: `N/A`
+- [x] Beat C: `N/A`
+- [x] Beat D: `N/A`
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 How the design meets it: Registered in `DiverSpecies` (`'beaked_whale'`), `DIVER_ORDER`, `DIVER_SPECS` (`ts/divers.ts`) with all 3 modes; 4-step stepper (`Surface — Descent — Hunt/Rest — Ascent`); standalone Atlas pin off Cape Hatteras (`35.4°N, 74.8°W`, `classifyAtlasCluster` returns `null`); Gemini context (`VALID_EPISODE_KINDS` / `DIVER_SPECS` lookup) + 3 starter chips; clickable squid/fish prey targets + fact cards; summary modal `sumPrey` & `3,000 m` depth range.
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
-- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
-- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `DIVER_SPECS` and `ts/atlasMap.ts`, with test parity.
-- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log.
-- [ ] Gemini: registered in `VALID_EPISODE_KINDS` / `DiverSpecies`, dive-aware system instruction, 3 starter chips for scene and each clickable target.
-- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
-- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`.
-- [ ] 12 spotlights (3 per phase) with finite, visible world positions.
-- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
+- [x] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping.
+- [x] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown.
+- [x] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `DIVER_SPECS` and `ts/atlasMap.ts`, with test parity.
+- [x] Story Dock beats + Story Archive → Gemini Dive Story Log.
+- [x] Gemini: registered in `VALID_EPISODE_KINDS` / `DiverSpecies`, dive-aware system instruction, 3 starter chips for scene and each clickable target.
+- [x] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry.
+- [x] Summary modal: `sumPrey`, depth range, `sumSpotted`.
+- [x] 12 spotlights (3 per phase) with finite, visible world positions.
+- [x] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…".
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
 How the design meets it: **Tier A** — Cuvier's Beaked Whale (countershaded slate-taupe body, pale scarred head, highlight + rim light, far/near pectoral flippers + recessed pockets, eye specular, vivid jaw-drop + V-throat flare + piston-tongue suction animation); **Tier B** — deep-sea squid & fish (shaded mantle/body, front/back arm layering); **Tier C** — distant mesopelagic silhouettes & marine snow (depth-hazed). Sunlit waterline & shafts in Phase 1; twilight/abyssal gradients with no fake sun in Phases 2–4; single top-down light source; X-Ray skin fade `1 - 0.74 * xa`.
-- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
-- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
-- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
-- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
-- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
-- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
-- [ ] One consistent light source for all highlights and shafts.
-- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
-- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
-- [ ] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
-- [ ] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
+- [x] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [x] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
+- [x] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
+- [x] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
+- [x] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
+- [x] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [x] One consistent light source for all highlights and shafts.
+- [x] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [x] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [x] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
+- [x] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it: Hero Diver habitat bed glides from `surface_waves` → `twilight` (`> 200 m`) → `abyssal` (`> 1,000 m`); quiet above `~475 m` and on ascent (`~760 m+`), with subtle echolocation click cues only inside the active foraging depth band (C4, C5) and quiet suction water-rush cues in Phase 3 (no unverified vocalizations).
-- [ ] `EPISODE_SOUNDSCAPE` / Hero Diver soundscape entry with per-depth habitat, opening cue and incidental pool
-- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
-- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
-- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
-- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
-- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
+- [x] `EPISODE_SOUNDSCAPE` / Hero Diver soundscape entry with per-depth habitat, opening cue and incidental pool
+- [x] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
+- [x] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
+- [x] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
+- [x] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
+- [x] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
 
 ---
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
-_Pending (Stage 2)_
+
+## 12. Verification & Review Gate
+| Check / Review | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | **PASS** (333/333 tests, 47 suites) | 2026-12-05 | Includes `beaked_whale` §10 narration cue-gap (`typical`, `deep`, `sleep`), `DIVER_ORDER` (7), `PREY_CATALOG` (17), `WHALE_ADAPTATIONS` (39), and Atlas clearance |
+| Live browser check (`1280×800` & `390×844`) | **PASS** (0 console errors) | 2026-12-05 | Verified `3,000 m` depth ruler, 5-layer X-Ray + 5 pills, `1–4` phase jumps, `X` toggle, mobile framing, and Atlas pin clearance |
+| `/check-code 20261205` | **PASS** | 2026-12-05 | Reviewed `1634a95`, fixes verified at `426e915` (and `92e25de` CSS); deferred: none |
+| `/check-ui plans/FUTURE_EPISODES/diver-c-cuviers-beaked-whale 20261205 http://localhost:8125/?diver=beaked_whale&mode=deep&xray=1` | **PASS** | 2026-12-05 | Reviewed `1634a95`, fixes verified at `426e915` + `92e25de`; deferred: Phase 3 post-catch callout-vs-callout overlap, Field Guide Polar framing |

@@ -1040,9 +1040,12 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'How does extreme water pressure affect its lungs?',
       ];
     }
+    const isNorthAtlantic = DIVER_SPECS[snapshot.activeDiver].region === 'north_atlantic';
     return [
       `What is happening to the ${DIVER_SPECS[snapshot.activeDiver].chatLabel} right now?`,
-      'How do polar divers handle crushing deep-sea pressure?',
+      isNorthAtlantic
+        ? 'How do deep-diving marine animals handle crushing pressure?'
+        : 'How do polar divers handle crushing deep-sea pressure?',
       'Why does ocean temperature change with depth here?',
     ];
   }
@@ -1076,6 +1079,20 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'What is a glowing pyrosome colony?',
         'Why did one leatherback dive to 1,280 metres?',
         'How does its windpipe handle deep-ocean pressure?',
+      ];
+    }
+    if (id === 'hatteras_squid') {
+      return [
+        'How does Cuvier’s beaked whale catch squid without teeth?',
+        'Why does it wait until ~475 m to start clicking?',
+        'How deep do deep-sea squids live off Cape Hatteras?',
+      ];
+    }
+    if (id === 'abyssal_grenadier') {
+      return [
+        'How does piston-tongue suction pull in a deep-sea fish?',
+        'How deep can Cuvier’s beaked whale dive to hunt?',
+        'Why does it stop clicking early on the climb back up?',
       ];
     }
     if (id === 'antarctic_krill') {

@@ -51,6 +51,7 @@ import {
   resolveEpisodeFeatureWorldPos,
 } from './episodes.js';
 import {
+  drawBeakedWhale,
   drawElephantSeal,
   drawEmperorPenguin,
   drawLeatherbackTurtle,
@@ -1693,7 +1694,7 @@ export class OceanRenderer {
         time,
         diverSpec.hasAuroraSky,
         dvmTwilight,
-        state.episode?.kind === 'blue_whale_gulp'
+        state.episode?.kind === 'blue_whale_gulp' || diverSpec.region === 'north_atlantic'
       );
     }
 
@@ -1708,10 +1709,12 @@ export class OceanRenderer {
     }
 
     // 4. Subtle Depth Milestone Lines in background
-    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter);
+    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.diver);
 
-    // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary)
-    this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
+    // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary; polar waters only)
+    if (diverSpec.region !== 'north_atlantic') {
+      this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
+    }
 
     // 5. Marine Snow & Bioluminescent Plankton
     this._drawMarineSnow(ctx, width, height, cameraX, cameraDepth, pxPerMeter, surfaceY, time);
@@ -1886,10 +1889,42 @@ export class OceanRenderer {
       }
     }
 
+    // 8 & 9. Target Prey + Active Diver (with optional ~2.5s eased suction close-up on Beaked Whale head/mouth)
+    const hideHeroForEpisode = state.episode !== null;
+    const { x: rawDiverX, y: rawDiverY } = this.getHeroScreenPosition(state);
+    const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
+    const zoomT = hideHeroForEpisode ? 0 : Math.min(1, inspectZoom - 1);
+    const baseWhaleScale = whale.scale || 1;
+    const renderHeroScale = getViewportHeroScale(diverSpec, width, baseWhaleScale, inspectZoom);
+    const baseDrawHero: HeroState =
+      Math.abs(renderHeroScale - baseWhaleScale) > 0.001 ? { ...whale, scale: renderHeroScale } : whale;
+
+    const suctionRaw =
+      state.diver === 'beaked_whale' && !hideHeroForEpisode && inspectZoom <= 1.01
+        ? Math.max(0, Math.min(1, whale.suctionProgress ?? 0))
+        : 0;
+    const suctionEase = suctionRaw * suctionRaw * (3 - 2 * suctionRaw);
+    const suctionZoom = 1 + suctionEase * 1.05;
+    let diverX = rawDiverX;
+    let diverY = rawDiverY;
+    let drawHero = baseDrawHero;
+    let suctionPivotX = rawDiverX;
+    let suctionPivotY = rawDiverY;
+    if (suctionZoom > 1.005) {
+      const mouthPt = projectDiverPoint(baseDrawHero, rawDiverX, rawDiverY, 76, 4);
+      suctionPivotX = Math.max(width * 0.34, Math.min(width * 0.68, mouthPt.x));
+      suctionPivotY = Math.max(height * 0.24, Math.min(height * 0.68, mouthPt.y));
+      diverX = suctionPivotX + (rawDiverX - suctionPivotX) * suctionZoom;
+      diverY = suctionPivotY + (rawDiverY - suctionPivotY) * suctionZoom;
+      drawHero = { ...baseDrawHero, scale: baseDrawHero.scale * suctionZoom };
+    }
+
     // 8. Target Prey (when spawned and not yet eaten)
     if (prey && prey.visible) {
-      const px = prey.x - cameraX;
-      const py = this.depthToY(prey.depth, cameraDepth, pxPerMeter);
+      const rawPx = prey.x - cameraX;
+      const rawPy = this.depthToY(prey.depth, cameraDepth, pxPerMeter);
+      const px = suctionZoom > 1.005 ? suctionPivotX + (rawPx - suctionPivotX) * suctionZoom : rawPx;
+      const py = suctionZoom > 1.005 ? suctionPivotY + (rawPy - suctionPivotY) * suctionZoom : rawPy;
       const revealAlpha = prey.revealAlpha ?? 1;
       if (py > -180 && py < height + 180 && revealAlpha > 0.01) {
         ctx.save();
@@ -1897,25 +1932,21 @@ export class OceanRenderer {
           ctx.globalAlpha = Math.max(0, Math.min(1, revealAlpha));
         }
         if (state.hoveredTarget?.kind === 'prey') {
-          const r = 52 * prey.data.size;
+          const r = 52 * prey.data.size * suctionZoom;
           this._drawHoverHalo(ctx, px, py, r, r * 0.72, 0, time);
+        }
+        if (suctionZoom > 1.005) {
+          ctx.translate(px, py);
+          ctx.scale(suctionZoom, suctionZoom);
+          ctx.translate(-px, -py);
         }
         drawPrey(ctx, this.creatureRenderCtx, prey, px, py, time);
         ctx.restore();
       }
     }
 
-    // 9. Active Diver (Sperm Whale, Elephant Seal, Weddell Seal, or Arctic Narwhal)
+    // 9. Active Diver (Sperm Whale, Elephant Seal, Weddell Seal, Arctic Narwhal, Emperor Penguin, Leatherback, or Cuvier's Beaked Whale)
     // Hide the X-Ray Hero Diver during Rare Ocean Episodes so each rare phenomenon owns the full viewport cleanly!
-    const hideHeroForEpisode = state.episode !== null;
-    const { x: diverX, y: diverY } = this.getHeroScreenPosition(state);
-    const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
-    const zoomT = hideHeroForEpisode ? 0 : Math.min(1, inspectZoom - 1);
-    const baseWhaleScale = whale.scale || 1;
-    const renderHeroScale = getViewportHeroScale(diverSpec, width, baseWhaleScale, inspectZoom);
-    // Avoid cloning the hero object unless viewport mobileScale or inspect zoom changes the scale.
-    const drawHero: HeroState =
-      Math.abs(renderHeroScale - baseWhaleScale) > 0.001 ? { ...whale, scale: renderHeroScale } : whale;
 
     if (!hideHeroForEpisode) {
       if (
@@ -1975,6 +2006,11 @@ export class OceanRenderer {
         drawLeatherbackTurtle(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
         this.activeInspectZoom = 1;
         this._drawLeatherbackHudCallouts(ctx, state, width, height);
+      } else if (state.diver === 'beaked_whale') {
+        const labelZoom = suctionZoom > 1.005 ? Math.max(inspectZoom, suctionZoom) : inspectZoom;
+        this.activeInspectZoom = labelZoom;
+        drawBeakedWhale(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', labelZoom);
+        this.activeInspectZoom = 1;
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
         const inSleepColumn =
@@ -2433,15 +2469,25 @@ export class OceanRenderer {
     width: number,
     height: number,
     cameraDepth: number,
-    pxPerMeter: number
+    pxPerMeter: number,
+    diver: DiverSpecies = 'whale'
   ): void {
-    const markers = [
-      { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
-      { depth: 500, label: '500 m — Typical Sperm Whale Hunting Grounds' },
-      { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
-      { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
-      { depth: 2000, label: '2,000 m+ — Abyssal Zone (Seal Record: 2,388 m)' },
-    ];
+    const markers =
+      diver === 'beaked_whale'
+        ? [
+            { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+            { depth: 500, label: '500 m — Echolocation ON (~475 m)' },
+            { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+            { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+            { depth: 2000, label: '2,000 m+ — Abyssal Zone (Beaked Whale Record: 2,992 m)' },
+          ]
+        : [
+            { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+            { depth: 500, label: '500 m — Typical Sperm Whale Hunting Grounds' },
+            { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+            { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+            { depth: 2000, label: '2,000 m+ — Abyssal Zone (Seal Record: 2,388 m)' },
+          ];
 
     ctx.save();
     ctx.font = '600 12.5px "Outfit", "Plus Jakarta Sans", sans-serif';
@@ -3597,6 +3643,9 @@ export class OceanRenderer {
         } else if (target.diver === 'leatherback') {
           hero.scale = 0.46;
           drawLeatherbackTurtle(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
+        } else if (target.diver === 'beaked_whale') {
+          hero.scale = 0.36;
+          drawBeakedWhale(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
         } else {
           hero.scale = 0.43;
           drawElephantSeal(ctx, this.diverRenderCtx, hero, cssW * 0.54, cssH * 0.54, time, false, false);

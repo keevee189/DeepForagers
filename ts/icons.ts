@@ -100,6 +100,13 @@ export function iconHtml(name: IconName, className = 'icon'): string {
 
 /** Custom sleek museum silhouette SVG for Sperm Whale, Elephant Seal, Weddell Seal, Arctic Narwhal, or Emperor Penguin. */
 export function diverSilhouetteSvg(diver: DiverSpecies, className = 'diver-svg'): string {
+  if (diver === 'beaked_whale') {
+    // Sleek Cuvier's Beaked Whale silhouette (goose-beaked rostrum, far-back falcate dorsal fin, tucked flipper)
+    return `<svg class="${className}" viewBox="0 0 46 22" fill="currentColor" aria-hidden="true">
+      <path d="M36.5 9.2c2.8.5 5.4 1.3 7.2 2.2.5.3.4.9-.2 1.1-2.1.6-4.7.9-7.1 1-3.8 1.5-8.6 2.2-14.2 2.1-5.1-.1-10.1-1.3-13.8-2.9-2.6.8-5.1 2-7.3 2.1-.6 0-.9-.5-.4-1 1-.9 2.1-1.8 3.2-2.4-1.1-.6-2.2-1.4-3.1-2.2-.4-.4-.1-1 .5-1 2.1.1 4.6 1.1 7.1 2 3.3-1.5 7.4-2.6 11.7-2.9-.3-.9-.9-1.7-1.7-2.3-.4-.3-.1-.8.4-.7 1.7.3 3.2 1.4 3.9 2.9 4.5.1 9 .9 12.8 2.1z"/>
+      <path d="M27.2 14.3c-1.4 1.4-3.1 2.5-4.7 2.8-.4.1-.7-.3-.4-.7.8-1 1.5-1.9 1.8-2.6z" opacity="0.82"/>
+    </svg>`;
+  }
   if (diver === 'leatherback') {
     // Sleek Leatherback Sea Turtle silhouette (teardrop 7-ridge carapace, sweeping wing-like front flippers, small hind flippers)
     return `<svg class="${className}" viewBox="0 0 46 22" fill="currentColor" aria-hidden="true">

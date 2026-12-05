@@ -6,7 +6,7 @@
 
 import type { DescentMilestone, DiverSpecies, GeoLocation, NarrationCueId, PreyItem } from './types.js';
 
-export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback'];
+export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback', 'beaked_whale'];
 
 export const VALID_DIVER_SPECIES: ReadonlySet<string> = new Set(DIVER_ORDER);
 
@@ -1720,6 +1720,270 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
           isDeep
             ? `Rare migration plunge! On an open-Atlantic crossing, your leatherback dove to ${maxDepth.toLocaleString()} m (${pressureAtm} atm) for ~${Math.round(minutes)} minutes and swallowed ${caughtCount} prey (${caughtListText})—chasing jellies that sink deep by day.`
             : `The Jelly Paradox in action! Off Nova Scotia, your leatherback stayed up to +18°C warmer than the sea, dove to ${maxDepth.toLocaleString()} m (${pressureAtm} atm), and gripped ${caughtCount} prey (${caughtListText}) with its spiky throat ratchet. Scientists estimate ~200 jellies a day—one summer here may power most of its year!`,
+      },
+    },
+  },
+
+  beaked_whale: {
+    id: 'beaked_whale',
+    region: 'north_atlantic',
+    location: {
+      name: 'Cape Hatteras Slope',
+      region: 'Northwest Atlantic',
+      lat: 35.4,
+      lon: -74.8,
+      targetZoom: 2.6,
+      whyHere:
+        'Steep continental slope waters off Cape Hatteras where Cuvier’s beaked whales routinely dive ~1,456 m (and set the 222-minute mammalian breath-hold record) to hunt deep-sea squid.',
+    },
+    hasFastIceCeiling: false,
+    hasAuroraSky: false,
+    shortLabel: 'Beaked Whale',
+    chatLabel: 'Cuvier’s Beaked Whale',
+    storyNoun: 'Cuvier’s beaked whale',
+    repositionNoun: 'Cuvier’s beaked whale',
+    brandSubtitle: 'Cuvier’s Beaked Whale • Cape Hatteras Slope',
+    surfaceZoneName: 'Cape Hatteras Slope',
+    interactionLabel: 'Beaked Whale Interaction:',
+    senseLabel: { icon: 'sonar', text: 'Echolocation' },
+    heartRateMode: 'trend',
+    locomotionLabel: 'Fluking',
+    computeWaterTemp: (depthMeters) => {
+      // Cape Hatteras continental slope profile: warm Gulf Stream edge surface (~22°C) cooling to ~2.8°C at 3,000 m.
+      const d = Math.max(0, depthMeters);
+      if (d <= 200) return Number((22.0 - (d / 200) * 10.0).toFixed(1));
+      if (d <= 1000) return Number((12.0 - ((d - 200) / 800) * 7.5).toFixed(1));
+      return Number(Math.max(2.6, 4.5 - Math.min(1, (d - 1000) / 2000) * 1.9).toFixed(1));
+    },
+    modeLabels: {
+      typical: 'Cape Hatteras • Typical (~1,456m)',
+      deep: 'Extreme Plunge • Record (2,992m)',
+      sleep: 'Shallow Recovery & Night Rest (50–280m)',
+    },
+    starterChips: [
+      'Why stay silent until ~475 meters?',
+      'How does piston-tongue suction work?',
+      'How deep and long can it dive?',
+    ],
+    bioCard: {
+      emoji: '🐋',
+      name: 'Cuvier’s Beaked Whale (Ziphius cavirostris)',
+      subtitle: '~6 m • 2,992 m Depth & 222 min Breath-Hold Records',
+      description:
+        'The deepest- and longest-diving mammal on Earth! Off Southern California a tagged whale reached 2,992 m (~300 atm), and off Cape Hatteras another held its breath for 222 minutes (3 h 42 min). It tucks its small flippers into recessed flank pockets and descends in vocal silence to evade killer whales.',
+      interaction:
+        'Functionally toothless, it flares V-shaped throat grooves and retracts its muscular tongue like a piston to vacuum deep-sea squid and fish whole—then stops clicking early and glides up a shallow diagonal path.',
+    },
+    baseScale: 1.38,
+    mobileScale: 1.08,
+    steeringEnvelope: { baseRx: 126, baseRy: 44 },
+    hitTestEnvelope: { rx: 86, ry: 34 },
+    hoverHalo: { rx: 88, ry: 32 },
+    minSafeCeilingDepth: 10,
+    bellyClearancePx: 34,
+    benthic: {
+      halfLen: 112,
+      cruiseMargin: 2.2,
+      lungeMargin: 0.9,
+      idealAbovePrey: 1.4,
+      lungePitchDown: 0.14,
+    },
+    mouthOffsetPx: 106,
+    noseOffsetPx: 118,
+    surfaceBpm: 58,
+    maxHudBpm: 65,
+    oxygenBaseRate: 0.34,
+    negativeBuoyancyThresholdM: 75,
+    exhalesBeforeDive: false,
+    breathExhaleCutoffSec: 6.0,
+    breachesAtStart: false,
+    calmSleepStart: true,
+    isDeepBout: (maxDepth) => maxDepth >= 2000,
+    computeTargetBpm: (depthMeters, opts) => {
+      if (opts?.sleeping) return 28;
+      const depthRatio = Math.min(1, Math.max(0, depthMeters) / 600);
+      const base = 58 - depthRatio * 42;
+      return opts?.chasing ? Math.min(40, base + 6) : base;
+    },
+    computeLungVolume: (depthMeters) => {
+      // Progressive alveolar collapse below ~50–100 m (C8)
+      const atm = 1 + Math.max(0, depthMeters) / 10;
+      return Math.max(0.03, 1 / atm);
+    },
+    repositionRates: { upMin: 34, upMax: 48, downMin: 34, downMax: 48 },
+    kinematics: {
+      breachDurationSec: 0,
+      breathingDurationSec: 12.0,
+      calmSleepBreathingDurationSec: 7.0,
+      flukingDurationSec: 4.5,
+      flukingSwimFreq: 2.1,
+      flukingSplashOffsetPx: 0,
+      sleepDurationSec: 23.0,
+      sleepDepthRange: { min: 140, span: 140 },
+      descentRate: { typical: 32.0, deep: 55.0, sleep: 10.0 },
+      descentSwimFreq: 1.8,
+      repositionSwimFreq: 2.0,
+      huntSwimFreq: 2.2,
+      ascentRate: { typical: 58.0, deep: 110.0, sleep: 14.0 },
+      ascentSwimFreq: 1.5,
+      elapsedMinutesRate: { active: 1.35, sleep: 0.65 },
+      initialState: {
+        depth: 0,
+        angle: 0,
+        swimFreq: 1.2,
+        lungVolume: 1.0,
+        oxygen: 94,
+        bpm: 58,
+        defaultSonarLabel: 'Radio Silence',
+      },
+      calmSleepInitialState: {
+        depth: 0,
+        angle: 0,
+        swimFreq: 0.9,
+        oxygen: 96,
+      },
+    },
+    oxygenStores: {
+      musclePct: 48,
+      bloodPct: 42,
+      lungPct: 10,
+      pillLabel: 'Myoglobin-Rich O₂ Store',
+    },
+    narration: {
+      launchCue: 'launch_beaked_whale',
+      sleepCue: 'sleep_beaked_whale',
+      returnCue: 'return_beaked_whale',
+      huntCue: { pelagic: 'hunt_beaked_pelagic', benthic: 'hunt_beaked_pelagic' },
+      milestoneCues: {
+        100: 'adapt_beaked_lungs',
+        475: 'adapt_beaked_sonar',
+        1800: 'adapt_beaked_deep',
+      },
+    },
+    descentMilestones: [
+      {
+        depth: 100,
+        phase: 'LUNG COLLAPSE • 100M',
+        icon: '🫁',
+        title: 'Progressive Alveolar Collapse & Myoglobin',
+        text: 'Progressive lung collapse below ~50–100 m sharply limits further nitrogen uptake at depth, while myoglobin-packed muscles hold extra oxygen.',
+      },
+      {
+        depth: 475,
+        phase: 'SONAR GATE • ~475M',
+        icon: '🔊',
+        title: 'Radio Silence Ends — Echolocation ON',
+        text: 'Past ~450–525 m, Cuvier’s beaked whale switches on focused cyan echolocation clicks to scan the twilight for deep-sea squid.',
+      },
+      {
+        depth: 1456,
+        phase: 'CAPE HATTERAS MEDIAN • 1,456M',
+        icon: '🦑',
+        title: 'Routine Deep Foraging Band',
+        text: 'Typical deep foraging dives off Cape Hatteras average ~1,456 m and ~59 minutes—descending silently, hunting squid, and climbing diagonally.',
+      },
+      {
+        depth: 1800,
+        phase: 'EXTREME PLUNGE • 2,992M RECORD',
+        icon: '🌊',
+        title: '2,992 m (~300 atm) & 222-Min Records',
+        text: 'A tagged whale off Southern California reached 2,992 m (~300 atm), and another off Cape Hatteras held its breath for 222 minutes (3 h 42 min).',
+      },
+    ],
+    story: {
+      launch: {
+        icon: '🐋',
+        phase: 'CAPE HATTERAS SLOPE • 0M',
+        title: 'Brief Breath at the Slope',
+        text: 'Off Cape Hatteras, a Cuvier’s beaked whale takes a brief breath, tucks its small flippers into recessed flank pockets, and pitches down steeply.',
+      },
+      calmSleepLaunch: {
+        icon: '🐋',
+        phase: 'CAPE HATTERAS SLOPE • 0M',
+        title: 'Shallow Recovery & Night Rest',
+        text: 'Between deep plunges, Cuvier’s beaked whales perform silent shallow dives whose exact role is still debated—and spend more time resting near the surface at night.',
+      },
+      firstBreathPopup: 'Flippers tucked!',
+      diveStart: {
+        icon: '🔇',
+        phase: 'RADIO SILENCE • DESCENDING',
+        title: 'Vanishing Downward in Total Silence',
+        text: 'Above ~450–525 m, it emits zero echolocation clicks—staying acoustically invisible to killer whales listening near the surface.',
+      },
+      sleepDiveStart: {
+        icon: '🌙',
+        phase: 'SHALLOW RECOVERY • DESCENDING',
+        title: 'Silent Shallow Recovery Dive',
+        text: 'Gliding silently into ~50–280 m water between deep foraging bouts—no echolocation clicks, minimal fluke effort.',
+      },
+      sleepMission: {
+        badgeTag: 'SHALLOW RECOVERY',
+        title: (sleepDepth) => `Shallow Recovery Dive (${sleepDepth}m)`,
+        preyName: 'Silent Shallow Recovery',
+        completePreyLabel: 'Shallow Recovery & Night Rest',
+      },
+      sleepStart: {
+        popupText: 'Shallow recovery dive',
+        popupColor: '#a5f3fc',
+        banner: (depthMeters) => ({
+          icon: '🌙',
+          phase: `SHALLOW RECOVERY • ${Math.round(depthMeters)}M`,
+          title: 'Silent Shallow Recovery & Night Rest',
+          text: 'Between deep dives, whales perform silent shallow dives (50–800 m, median ~280 m) whose exact role remains debated, and rest more near the surface at night.',
+        }),
+      },
+      sleepWake: {
+        popupText: 'Silent ascent',
+        popupColor: '#5bf5c8',
+        banner: () => ({
+          icon: '🐋',
+          phase: 'RECOVERY COMPLETE • RISING',
+          title: 'Rising Quietly Toward the Slope Surface',
+          text: 'Maintaining vocal silence, the whale glides gently back toward the Cape Hatteras surface.',
+        }),
+      },
+      huntStart: (stepNum, total, targetDepth, prey) => ({
+        icon: prey.emoji,
+        phase: `PISTON-TONGUE VACUUM ${stepNum}/${total} • ${targetDepth}M`,
+        title: `Locking Onto ${prey.name}`,
+        text: `Sonar pinpoints ${prey.name} at ${targetDepth.toLocaleString()} m—jaw drops, V-throat grooves flare, and the muscular tongue retracts like a piston to vacuum it whole.`,
+      }),
+      catchComplete: (hasMoreStops) =>
+        hasMoreStops
+          ? 'Vacuumed whole! V-throat grooves snap back as the whale scans for the next deep-sea target.'
+          : 'Suction capture complete! Turning upward for a silent diagonal ascent.',
+      ascentStart: {
+        icon: '⬆️',
+        phase: 'THE SILENT DIAGONAL GHOST • ASCENDING',
+        title: 'Clicks Cut Off Early (~760 m) — Diagonal Glide',
+        text: 'Stopping echolocation early on ascent and gliding up along a shallow diagonal path surfaces it ~1 km away—hiding from killer whales.',
+      },
+      ascentLight: {
+        icon: '🌤️',
+        phase: 'TWILIGHT TO SURFACE • ~200M',
+        title: 'Silent Glide Through the Upper Column',
+        text: 'Still in radio silence, its collapsed lungs re-expand smoothly as it approaches the sunlit Cape Hatteras slope.',
+      },
+      surfacing: ({ isSleepDive, sleepDepth, caughtCount, caughtNames, maxDepthReached }) => ({
+        icon: isSleepDive ? '🌙' : '🐋',
+        phase: 'BACK AT THE SURFACE • 0M',
+        title: isSleepDive ? 'Rested After Silent Shallow Recovery' : 'Surfaced ~1 km From the Dive Column',
+        text: isSleepDive
+          ? `After a silent shallow recovery dive to ${sleepDepth} m, our Cuvier’s beaked whale surfaces quietly off Cape Hatteras.`
+          : `Surfaced in stealth after suction-capturing ${Math.max(1, caughtCount)} prey (${caughtNames}) down to ${maxDepthReached.toLocaleString()} m!`,
+      }),
+      complete: {
+        sleepTitle: (minutes) => `Shallow Recovery Complete (~${Math.round(minutes)} min)`,
+        sleepSummary: ({ minutes, sleepDepth }) =>
+          `Silent shallow recovery! Your Cuvier’s beaked whale glided quietly to ${sleepDepth} m for ~${Math.round(minutes)} minutes before surfacing off Cape Hatteras.`,
+        huntTitle: ({ isDeep, maxDepth, caughtCount }) =>
+          isDeep
+            ? `Extreme 300-atm Plunge (${maxDepth.toLocaleString()} m)!`
+            : `Silent Deep Hunt Complete (${caughtCount} Prey • ${maxDepth.toLocaleString()} m)`,
+        huntSummary: ({ isDeep, minutes, maxDepth, pressureAtm, caughtCount, caughtListText }) =>
+          isDeep
+            ? `Record-breaking depth zone! Your Cuvier’s beaked whale dove to ${maxDepth.toLocaleString()} m (${pressureAtm} atm) for ~${Math.round(minutes)} minutes, vacuumed ${caughtCount} prey (${caughtListText}) with its piston tongue, and glided up a silent diagonal path.`
+            : `Stealth master of Cape Hatteras! Diving in radio silence until ~475 m, your Cuvier’s beaked whale reached ${maxDepth.toLocaleString()} m (${pressureAtm} atm), suction-fed on ${caughtCount} prey (${caughtListText}), and surfaced ~1 km away via a silent diagonal ascent.`,
       },
     },
   },

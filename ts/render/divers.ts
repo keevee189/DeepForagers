@@ -88,6 +88,13 @@ const DIVER_PART_LOCAL_OFFSETS: Record<
     tail: { lx: -56, ly: 4 },
     dorsal: { lx: -6, ly: -20 },
   },
+  beaked_whale: {
+    body: { lx: 0, ly: 0 },
+    chest: { lx: 24, ly: 4 },
+    head: { lx: 78, ly: -3 },
+    tail: { lx: -96, ly: 2 },
+    dorsal: { lx: -32, ly: -19 },
+  },
 };
 
 /** Returns the local diver-space `(lx, ly)` offset for a named anatomical spotlight part. */
@@ -2608,6 +2615,434 @@ export function drawLeatherbackTurtle(
     ctx.save();
     ctx.globalAlpha = xa;
     drawLeatherbackOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
+    ctx.restore();
+  }
+}
+
+function drawBeakedWhaleOrgans(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  suction: number,
+  tuck: number,
+  tailFlex: number
+): void {
+  const xa = rctx.xrayAlpha;
+  if (xa <= 0.02) return;
+
+  // Layer 2: Low-alpha myoglobin muscle wash (C9, alpha <= 0.28)
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 59, 92, 0.20)';
+  ctx.beginPath();
+  ctx.ellipse(-28, -2, 54, 13, 0.03, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Layer 3: Articulated Skeleton (skull + hinged lower jaw + tusk tip + spine + compressing ribs + tucked flipper bones)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(203, 244, 255, 0.72)';
+  ctx.lineWidth = rctx.zoomStroke(1.5);
+  // Spine
+  ctx.beginPath();
+  ctx.moveTo(68, -5);
+  ctx.quadraticCurveTo(10, -8, -42, -3 + tailFlex * 0.35);
+  ctx.lineTo(-96, 1 + tailFlex * 0.9);
+  ctx.stroke();
+
+  // Skull & goose-beak rostrum
+  ctx.beginPath();
+  ctx.moveTo(64, -12);
+  ctx.quadraticCurveTo(88, -11, 108, -2);
+  ctx.lineTo(74, 2);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Hinged lower jaw + small adult male apical tusk tip
+  const jawDrop = Math.max(whale.jawOpen, suction) * 14;
+  ctx.beginPath();
+  ctx.moveTo(68, 2);
+  ctx.lineTo(106, 2 + jawDrop);
+  ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.moveTo(103, 1 + jawDrop);
+  ctx.lineTo(108, -2 + jawDrop * 0.85);
+  ctx.lineTo(101, 3 + jawDrop);
+  ctx.closePath();
+  ctx.fill();
+
+  // Compressing rib cage
+  const ribScale = 0.55 + Math.min(1, whale.lungVolume) * 0.45;
+  ctx.lineWidth = rctx.zoomStroke(1.1);
+  for (let i = 0; i < 6; i++) {
+    const rx = 38 - i * 8.5;
+    ctx.beginPath();
+    ctx.moveTo(rx, -8);
+    ctx.quadraticCurveTo(rx + 2, 4 * ribScale, rx - 3, 14 * ribScale);
+    ctx.stroke();
+  }
+
+  // Tucked pectoral flipper bones
+  const flipAngle = tuck * -0.58;
+  ctx.save();
+  ctx.translate(40, 10);
+  ctx.rotate(flipAngle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-10, 14);
+  ctx.moveTo(-4, 6);
+  ctx.lineTo(-14, 12);
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+
+  // Layer 4: Connected Organs
+  // Brain
+  ctx.fillStyle = '#f472b6';
+  ctx.beginPath();
+  ctx.ellipse(66, -7, 7, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Collapsing Lungs (#38bdf8)
+  const lungScale = 0.32 + Math.min(1, whale.lungVolume) * 0.68;
+  ctx.save();
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+  ctx.strokeStyle = '#7dd3fc';
+  ctx.lineWidth = rctx.zoomStroke(1.1);
+  ctx.beginPath();
+  ctx.ellipse(14, -2, 19 * lungScale, 8 * lungScale, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Heart (#ff3b5c + cached radial glow) + aorta — iconic two-lobed silhouette (x-ray-spec.md §3.3)
+  const pulse = 1 + Math.sin(whale.heartPhase) * 0.14;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
+  ctx.lineWidth = rctx.zoomStroke(1.8);
+  ctx.beginPath();
+  ctx.moveTo(32, 4);
+  ctx.quadraticCurveTo(8, -4, -36, -1);
+  ctx.stroke();
+
+  rctx.drawGlowSprite(ctx, 32, 4, 22 * pulse, 22 * pulse, 'beaked_heart', 255, 59, 92, 0.5);
+  ctx.translate(32, 4);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.moveTo(0, 5.2);
+  ctx.bezierCurveTo(-5.8, 1.4, -7.0, -3.8, -3.2, -5.2);
+  ctx.bezierCurveTo(-1.2, -6.0, 0, -4.4, 0, -2.8);
+  ctx.bezierCurveTo(0, -4.4, 1.2, -6.0, 3.2, -5.2);
+  ctx.bezierCurveTo(7.0, -3.8, 5.8, 1.4, 0, 5.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Recessed Flipper Pocket (#38e8ff dashed slot)
+  ctx.save();
+  ctx.strokeStyle = '#38e8ff';
+  ctx.lineWidth = rctx.zoomStroke(1.3);
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.roundRect(24, 8, 22, 9, 4);
+  ctx.stroke();
+  ctx.restore();
+
+  // Piston Tongue (#ff3b5c) + V-Throat Grooves (#ffd166)
+  const retract = suction * 18;
+  const throatFlare = suction * 7;
+  ctx.save();
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = rctx.zoomStroke(1.6);
+  ctx.beginPath();
+  ctx.moveTo(96, 4 + jawDrop * 0.65);
+  ctx.quadraticCurveTo(76, 12 + throatFlare, 54, 10 + throatFlare * 0.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(90, 5 + jawDrop * 0.5);
+  ctx.quadraticCurveTo(72, 15 + throatFlare * 1.1, 56, 12 + throatFlare * 0.5);
+  ctx.stroke();
+
+  // Muscular piston tongue retracting backward
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.ellipse(82 - retract, 3 + jawDrop * 0.35, 13, 4.6, 0.08, 0, Math.PI * 2);
+  ctx.fill();
+  if (suction > 0.15) {
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.78)';
+    ctx.lineWidth = rctx.zoomStroke(1.3);
+    for (let k = -1; k <= 1; k++) {
+      const sy = k * 5;
+      ctx.beginPath();
+      ctx.moveTo(126, sy + 2);
+      ctx.quadraticCurveTo(106, sy * 0.6 + 2, 84 - retract * 0.4, 3 + jawDrop * 0.25);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Stomach (#4ade80)
+  const fill = whale.stomachFill ?? 0.08;
+  ctx.fillStyle = `rgba(74, 222, 128, ${0.45 + fill})`;
+  ctx.beginPath();
+  ctx.ellipse(-14, 7, 13 + fill * 18, 6.5 + fill * 10, 0.05, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawBeakedWhaleOrganLabels(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  inspectZoom = 1
+): void {
+  const heartPos = projectDiverPoint(whale, x, y, 32, 4);
+  const lungPos = projectDiverPoint(whale, x, y, 14, -2);
+  const pocketPos = projectDiverPoint(whale, x, y, 34, 12);
+  const tonguePos = projectDiverPoint(whale, x, y, 76, 3);
+  const throatPos = projectDiverPoint(whale, x, y, 68, 13);
+
+  const labels = [
+    {
+      organ: heartPos,
+      slot: { x: heartPos.x + 12, y: heartPos.y - 68 },
+      text: 'Heart (bradycardia)',
+      color: '#ff5c7c',
+    },
+    {
+      organ: lungPos,
+      slot: { x: lungPos.x - 76, y: lungPos.y - 64 },
+      text: 'Collapsing Lungs',
+      color: '#38bdf8',
+    },
+    {
+      organ: pocketPos,
+      slot: { x: pocketPos.x - 42, y: pocketPos.y + 68 },
+      text: 'Flipper Pocket',
+      color: '#38e8ff',
+    },
+    {
+      organ: tonguePos,
+      slot: { x: tonguePos.x + 76, y: tonguePos.y - 54 },
+      text: 'Piston Tongue',
+      color: '#ff5c7c',
+    },
+    {
+      organ: throatPos,
+      slot: { x: throatPos.x + 54, y: throatPos.y + 62 },
+      text: 'V-Throat Grooves',
+      color: '#ffd166',
+    },
+  ];
+  renderLabelPills(ctx, rctx, labels, inspectZoom, x, y);
+}
+
+/**
+ * Draws the Tier A Cuvier's Beaked Whale (`Ziphius cavirostris`) with recessed flipper pockets,
+ * radio-silence vs. echolocation indicator, Phase 3 piston-tongue suction animation, and 5-layer X-Ray.
+ */
+export function drawBeakedWhale(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  time: number,
+  _xrayMode: boolean,
+  isSleeping: boolean,
+  inspectZoom = 1
+): void {
+  const xa = rctx.xrayAlpha;
+  const skinAlpha = 1 - 0.74 * xa;
+  const phase = whale.swimPhase ?? time * whale.swimFreq;
+  const tailFlex = Math.sin(phase) * (isSleeping ? 3 : 8 * (1 - (whale.glideFactor ?? 0) * 0.72));
+  const tuck = whale.flipperTuck ?? 0.5;
+  const suction = whale.suctionProgress ?? 0;
+  const jawDrop = Math.max(whale.jawOpen, suction) * 14;
+  const throatFlare = suction * 7;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(whale.angle);
+  if (whale.facing < 0) ctx.scale(-1, 1);
+  if (whale.upsideDown) ctx.scale(1, -1);
+  ctx.scale(whale.scale, whale.scale);
+
+  // Far pectoral flipper (Tier A near/far layering)
+  ctx.save();
+  ctx.globalAlpha *= skinAlpha * 0.85;
+  ctx.translate(40, 10);
+  ctx.rotate(tuck * -0.58);
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-8, 14, -18, 18);
+  ctx.quadraticCurveTo(-14, 6, -4, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Main body silhouette with countershading (slate-taupe back -> pale belly) & scarred pale head
+  ctx.save();
+  ctx.globalAlpha *= skinAlpha;
+  const bodyGrad = ctx.createLinearGradient(0, -24, 0, 22);
+  bodyGrad.addColorStop(0, '#334155');
+  bodyGrad.addColorStop(0.55, '#475569');
+  bodyGrad.addColorStop(1, '#94a3b8');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-98, 2 + tailFlex);
+  // Tail flukes
+  ctx.lineTo(-116, -13 + tailFlex * 1.15);
+  ctx.quadraticCurveTo(-106, 0 + tailFlex, -116, 15 + tailFlex * 1.15);
+  ctx.lineTo(-98, 4 + tailFlex);
+  // Dorsal contour + falcate dorsal fin far back
+  ctx.bezierCurveTo(-72, -8 + tailFlex * 0.4, -48, -14, -36, -15);
+  ctx.quadraticCurveTo(-34, -27, -42, -29);
+  ctx.quadraticCurveTo(-24, -22, -20, -16);
+  // Forebody + goose-beaked melon
+  ctx.bezierCurveTo(18, -22, 62, -19, 86, -11);
+  ctx.quadraticCurveTo(104, -7, 112, -1);
+  // Upper jaw edge
+  ctx.lineTo(74, 2);
+  // Lower jaw + V-throat flare
+  ctx.lineTo(108, 2 + jawDrop);
+  ctx.quadraticCurveTo(84, 14 + throatFlare + jawDrop * 0.4, 50, 14 + throatFlare * 0.4);
+  ctx.bezierCurveTo(10, 20, -52, 14, -98, 4 + tailFlex);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pale scarred head & linear tooth-rake scars (older Cuvier's beaked whales)
+  const headGrad = ctx.createLinearGradient(58, -16, 112, 4);
+  headGrad.addColorStop(0, 'rgba(203, 213, 225, 0)');
+  headGrad.addColorStop(0.55, 'rgba(203, 213, 225, 0.58)');
+  headGrad.addColorStop(1, 'rgba(226, 232, 240, 0.78)');
+  ctx.fillStyle = headGrad;
+  ctx.beginPath();
+  ctx.ellipse(86, -5, 25, 10, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.36)';
+  ctx.lineWidth = rctx.zoomStroke(1.0);
+  for (let sIdx = 0; sIdx < 4; sIdx++) {
+    const sx = 24 - sIdx * 16;
+    const sy = -6 + (sIdx % 2) * 5;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx - 12, sy + 4);
+    ctx.stroke();
+  }
+
+  // Top-down rim highlight
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.34)';
+  ctx.lineWidth = rctx.zoomStroke(1.1);
+  ctx.beginPath();
+  ctx.moveTo(-20, -16);
+  ctx.bezierCurveTo(18, -22, 62, -19, 86, -11);
+  ctx.stroke();
+
+  // Recessed flank flipper pocket + near pectoral flipper
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+  ctx.lineWidth = rctx.zoomStroke(1.0);
+  ctx.beginPath();
+  ctx.roundRect(24, 8, 22, 8, 4);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(42, 10);
+  ctx.rotate(tuck * -0.58);
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-6, 15, -19, 18);
+  ctx.quadraticCurveTo(-15, 6, -3, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Eye + specular
+  ctx.fillStyle = '#020617';
+  ctx.beginPath();
+  ctx.arc(82, -4, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(82.8, -4.7, 0.85, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Natural-view inward cyan suction streamlines during Phase 3 suction
+  if (suction > 0.12 && xa < 0.5) {
+    ctx.save();
+    ctx.globalAlpha *= (1 - xa) * Math.min(1, suction * 1.2);
+    ctx.strokeStyle = '#38e8ff';
+    ctx.lineWidth = rctx.zoomStroke(1.4);
+    for (let i = -1; i <= 1; i++) {
+      const offset = ((time * 42) % 18);
+      ctx.beginPath();
+      ctx.moveTo(132 - offset * 0.6, i * 6 + 2);
+      ctx.quadraticCurveTo(112, i * 3 + 2, 92, 2 + jawDrop * 0.35);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Radio-silence dotted aura (< ~475 m) vs. Sonar ON melon glow
+  if (!isSleeping && whale.depth > 5) {
+    if (whale.sonarActive) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 232, 255, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(96, -5, 10, 6, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (xa < 0.5) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+      ctx.lineWidth = rctx.zoomStroke(1.0);
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.arc(94, -4, 16, -0.7, 0.7);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Layer 1: Radiographic Glass Shell + Cyan Rim
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.fillStyle = 'rgba(14, 52, 92, 0.28)';
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = rctx.zoomStroke(1.5);
+    ctx.beginPath();
+    ctx.moveTo(-98, 2 + tailFlex);
+    ctx.bezierCurveTo(-52, -14, 18, -22, 86, -11);
+    ctx.quadraticCurveTo(104, -7, 112, -1);
+    ctx.lineTo(74, 2);
+    ctx.lineTo(108, 2 + jawDrop);
+    ctx.quadraticCurveTo(84, 14 + throatFlare + jawDrop * 0.4, 50, 14 + throatFlare * 0.4);
+    ctx.bezierCurveTo(10, 20, -52, 14, -98, 4 + tailFlex);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    drawBeakedWhaleOrgans(ctx, rctx, whale, suction, tuck, tailFlex);
+    ctx.restore();
+  }
+
+  if (!isSleeping && (whale.glideFactor ?? 0) > 0.35) {
+    drawGlideSlipstream(ctx, rctx, 90, 26, whale.glideFactor!, time);
+  }
+
+  ctx.restore();
+
+  if (xa > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = xa;
+    drawBeakedWhaleOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
     ctx.restore();
   }
 }

@@ -499,4 +499,55 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
       );
     }
   });
+
+  it('satisfies Cuvier’s Beaked Whale §10 narration cue-gap >= WAV + 3.0s across typical, deep, and sleep modes', () => {
+    const wavDurationSec = (cueId: string): number => {
+      const buf = readFileSync(`audio/narration/${cueId}.wav`);
+      const byteRate = buf.readUInt32LE(28);
+      const dataSize = buf.readUInt32LE(40);
+      return dataSize / byteRate;
+    };
+
+    for (const mode of ['typical', 'deep', 'sleep'] as const) {
+      const rng = createSeededRng(mode === 'typical' ? 401 : mode === 'deep' ? 502 : 603);
+      const state = createDiveTripState('beaked_whale', mode, {
+        tripPlan: pickRandomTrip(mode, 'beaked_whale', rng),
+      });
+      const runtime = createSimRuntime(11);
+      const dt = 1 / 60;
+      const cueLog: Array<{ cueId: string; t: number }> = [];
+      const seenCues = new Set<string>();
+      let simT = 0;
+
+      for (let i = 0; i < 60 * 240 && state.phase !== 'COMPLETE'; i++) {
+        const evs = stepSimulation(state, dt, { viewportWidth: 1280, pxPerMeter: 4.5, rng }, runtime);
+        simT += dt;
+        for (const ev of evs) {
+          if (ev.kind === 'narrate' && ev.cueId.includes('beaked') && !seenCues.has(ev.cueId)) {
+            seenCues.add(ev.cueId);
+            cueLog.push({ cueId: ev.cueId, t: simT });
+          }
+        }
+      }
+
+      assert.equal(state.phase, 'COMPLETE', `Expected beaked_whale/${mode} to reach COMPLETE`);
+      assert.ok(cueLog.length >= 2, `Expected >= 2 narration cues in beaked_whale/${mode}`);
+      for (let i = 0; i < cueLog.length - 1; i++) {
+        const cur = cueLog[i]!;
+        const next = cueLog[i + 1]!;
+        const dur = wavDurationSec(cur.cueId);
+        const gap = next.t - cur.t;
+        assert.ok(
+          gap >= dur + 3.0,
+          `beaked_whale/${mode} cue ${cur.cueId} (${dur.toFixed(2)}s) -> ${next.cueId} gap=${gap.toFixed(2)}s < ${(dur + 3.0).toFixed(2)}s`
+        );
+      }
+      const last = cueLog[cueLog.length - 1]!;
+      const lastDur = wavDurationSec(last.cueId);
+      assert.ok(
+        simT - last.t >= lastDur + 3.0,
+        `beaked_whale/${mode} final cue ${last.cueId} (${lastDur.toFixed(2)}s) -> COMPLETE gap=${(simT - last.t).toFixed(2)}s < ${(lastDur + 3.0).toFixed(2)}s`
+      );
+    }
+  });
 });

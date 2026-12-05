@@ -244,6 +244,14 @@ export const SCREENSAVER_DIVER_CLIPS: Readonly<Record<DiverSpecies, ScreensaverD
     xray: false,
     label: 'Leatherback Sea Turtle — twilight-zone jellyfish hunt',
   },
+  beaked_whale: {
+    diver: 'beaked_whale',
+    mode: 'deep',
+    stepIndex: 2,
+    durationSec: 8,
+    xray: true,
+    label: 'Cuvier’s Beaked Whale — 3,000 m piston-tongue suction',
+  },
 };
 
 export function isScreensaverDiver(id: ScreensaverClipId): id is DiverSpecies {
