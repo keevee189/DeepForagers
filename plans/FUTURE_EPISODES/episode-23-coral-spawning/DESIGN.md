@@ -101,7 +101,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 - **Episode ID:** `coral_spawning` (`RareEpisodeId` in `ts/types.ts`, `VALID_EPISODE_KINDS` in `ts/chatContext.ts`)
 - **Narration Cue IDs:** `coral_spawning_ch0`, `coral_spawning_ch1`, `coral_spawning_ch2`, `coral_spawning_ch3`
 - **Clickable Targets (`EpisodeFeatureId`, 4):** `coral_polyp_colony` (hero, `EPISODE_INSPECT_HEROES`), `coral_cryptochrome` (hero, `EPISODE_INSPECT_HEROES`), `coral_egg_bundle`, `coral_planula`
-- **Atlas Pin & Cluster Impact:** `Orpheus Island, Great Barrier Reef` (`18.6°S, 146.5°E`, region `Coral Sea, Australia`, `targetZoom: 4.5`) — grouped into the `indo_pacific` macro-region on narrow (`< 700 px`) maps in `ts/atlasMap.ts`, and cleanly separated from Episode 16 (`18.3°S, 147.7°E`) on desktop.
+- **Atlas Pin & Cluster Impact:** `Orpheus Island, Great Barrier Reef` (`18.6°S, 146.5°E`, region `Coral Sea, Australia`, `targetZoom: 3.2`) — grouped into the `indo_pacific` macro-region on narrow (`< 700 px`) maps in `ts/atlasMap.ts`, and cleanly separated from Episode 16 (`18.3°S, 147.7°E`) on desktop.
 
 ## 8. X-Ray Plan
 - **Skeleton (Layer 3):** Calcium-carbonate **aragonite corallite cup** & septa (`rgba(226, 244, 255, 0.65)`), axial branch canal (`[4, 4]` dashed `rgba(226, 244, 255, 0.55)`), and in Ch 4 the settling planula's **first basal plate** (`#e2f4ff`) anchoring to coralline rock.
@@ -122,7 +122,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 | Tier | Text (`≤ 32` chars) | Chapter(s) | Anchor / placement | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 — Organ pill | `Cryptochrome Sensor` | 1–4 | Polyp oral disc (`drawXrayOrganPills`) | `#38bdf8`, `onHero: true` |
-| 1 — Organ pill | `Lipid Buoyancy ↑` | 1–4 | Lipid core of bundle (`drawXrayOrganPills`) | `#ffd166`, `onHero: true` |
+| 1 — Organ pill | `Lipid Buoyancy ↑` | 1–4 | Lipid core of bundle (`drawXrayOrganPills`) | `#ffd166`, `onHero: false` (unzoomed bundle) |
 | 1 — Organ pill | `Egg–Sperm Bundle` | 1–4 | Polyp mouth / rising bundle (`drawXrayOrganPills`) | `#fb7185` |
 | 1 — Organ pill | `Aragonite Cup` | 1–4 | Corallite cup base (`drawXrayOrganPills`) | `#e2f4ff`, `onHero: true` |
 | 1 — Organ pill | `Planula Larva` | 4 | Settling planula (`drawXrayOrganPills`) | `#4ade80` |

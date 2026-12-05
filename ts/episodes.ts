@@ -12330,7 +12330,7 @@ export function computeCoralSpawningActorScreenCoords(
   const bandBot = Math.max(topInset + 140, H - bottomInset);
 
   const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.14);
-  const moonX = Math.round(W * (mob ? 0.56 : 0.78));
+  const moonX = Math.round(W * (mob ? 0.54 : 0.62));
   const moonY = Math.round(Math.max(54, waterlineY - 48));
 
   const colonyX = Math.round(mob ? W * 0.42 : Math.min(W * 0.46, card.x - 180));

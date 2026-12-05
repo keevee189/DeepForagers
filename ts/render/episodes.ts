@@ -19000,8 +19000,8 @@ export function drawCoralSpawningEpisode(
       ctx.restore();
     }
 
-    // Small colony polyps along tips + setting pearls in Ch 2
-    const sway = Math.sin(ep.polypPhase + i * 1.1) * 2.5 * ep.polypExtend;
+    // Small colony polyps along tips + setting pearls in Ch 2 (driven by state.time so holds never freeze)
+    const sway = Math.sin(time * 1.4 + i * 1.1) * 2.5 * ep.polypExtend;
     ctx.fillStyle = `rgba(253, 164, 175, ${0.65 * skinAlpha})`;
     ctx.beginPath();
     ctx.arc(x1 + sway, y1, 4.5, 0, Math.PI * 2);
@@ -19023,10 +19023,10 @@ export function drawCoralSpawningEpisode(
   for (let t = 0; t < 8; t++) {
     const ang = -Math.PI + (t / 7) * Math.PI;
     const len = (10 + 11 * ep.polypExtend) * (L.mob ? 0.85 : 1);
-    const sw = Math.sin(ep.polypPhase * 1.3 + t * 0.8) * 3.5;
+    const sw = Math.sin(time * 1.82 + t * 0.8) * 3.5;
     const tx = px + Math.cos(ang) * (cupR * 0.7) + sw;
     const ty = py + Math.sin(ang) * len - 6;
-    ctx.strokeStyle = xa > 0.2 ? `rgba(138, 232, 255, ${0.55 + 0.35 * xa})` : 'rgba(253, 164, 175, 0.85)';
+    ctx.strokeStyle = `rgba(${Math.round(253 + (138 - 253) * xa)}, ${Math.round(164 + (232 - 164) * xa)}, ${Math.round(175 + (255 - 175) * xa)}, ${0.85 - 0.1 * xa})`;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(px + Math.cos(ang) * (cupR * 0.45), py - 4);
@@ -19118,15 +19118,23 @@ export function drawCoralSpawningEpisode(
     ctx.restore();
   }
 
-  // Nocturnal reef cardinalfish (Ch 3)
+  // Nocturnal reef cardinalfish (Ch 3, Tier B two-tone shading + dark dorsal edge)
   if (ep.fishSweep > 0.03) {
     ctx.save();
     ctx.globalAlpha = ep.fishSweep;
     ctx.translate(L.fishX, L.fishY);
-    ctx.fillStyle = '#475569';
+    const fishGrad = ctx.createLinearGradient(0, -9, 0, 9);
+    fishGrad.addColorStop(0, '#334155');
+    fishGrad.addColorStop(0.55, '#64748b');
+    fishGrad.addColorStop(1, '#94a3b8');
+    ctx.fillStyle = fishGrad;
     ctx.beginPath();
     ctx.ellipse(0, 0, 20, 9, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = '#475569';
     ctx.beginPath();
     ctx.moveTo(18, 0);
     ctx.lineTo(28, -7);
@@ -19156,8 +19164,8 @@ export function drawCoralSpawningEpisode(
 
   if (ep.planulaSettle > 0.03) {
     ctx.save();
-    // Planula body
-    ctx.fillStyle = xa > 0.2 ? `rgba(74, 222, 128, ${0.82})` : '#fda4af';
+    // Planula body (smoothly crossfades with X-Ray)
+    ctx.fillStyle = `rgba(${Math.round(253 + (74 - 253) * xa)}, ${Math.round(164 + (222 - 164) * xa)}, ${Math.round(175 + (128 - 175) * xa)}, ${0.9 - 0.08 * xa})`;
     ctx.beginPath();
     ctx.ellipse(L.planulaX, L.planulaY, 9, 5, Math.PI * 0.45, 0, Math.PI * 2);
     ctx.fill();
@@ -19171,7 +19179,7 @@ export function drawCoralSpawningEpisode(
     ctx.setLineDash([]);
     // Basal plate + primary polyp bud in X-Ray / late Ch 4
     if (ep.newPolypBud > 0.05) {
-      ctx.fillStyle = xa > 0.1 ? '#e2f4ff' : '#fb7185';
+      ctx.fillStyle = `rgba(${Math.round(251 + (226 - 251) * xa)}, ${Math.round(113 + (244 - 113) * xa)}, ${Math.round(133 + (255 - 133) * xa)}, 0.92)`;
       ctx.beginPath();
       ctx.roundRect(L.basalPlateX - 10, L.basalPlateY - 4, 20, 6, 3);
       ctx.fill();
@@ -19288,16 +19296,16 @@ export function drawCoralSpawningEpisode(
   if (xa > 0.04) {
     const heroF = ['coral_polyp_colony', 'coral_cryptochrome'] as const;
     const pills: { organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }[] = [
-      { organ: { x: L.polypX, y: L.polypY - 2 }, slot: { x: L.polypX - 95, y: L.polypY - 58 }, text: 'Cryptochrome Sensor', color: '#38bdf8' },
-      { organ: { x: L.bundleX - 2, y: L.bundleY - 2 }, slot: { x: L.bundleX - 110, y: L.bundleY - 26 }, text: 'Lipid Buoyancy ↑', color: '#ffd166' },
-      { organ: { x: L.bundleX + 2, y: L.bundleY + 2 }, slot: { x: L.bundleX + 82, y: L.bundleY - 24 }, text: 'Egg–Sperm Bundle', color: '#fb7185' },
-      { organ: { x: L.polypX, y: L.polypY + 12 }, slot: { x: L.polypX + 90, y: L.polypY + 26 }, text: 'Aragonite Cup', color: '#e2f4ff' },
+      { organ: { x: L.polypX, y: L.polypY - 2 }, slot: { x: L.polypX - 135, y: L.polypY - 68 }, text: 'Cryptochrome Sensor', color: '#38bdf8' },
+      { organ: { x: L.bundleX - 2, y: L.bundleY - 2 }, slot: { x: L.bundleX - 140, y: L.bundleY + 14 }, text: 'Lipid Buoyancy ↑', color: '#ffd166' },
+      { organ: { x: L.bundleX + 2, y: L.bundleY + 2 }, slot: { x: L.bundleX + 108, y: L.bundleY - 72 }, text: 'Egg–Sperm Bundle', color: '#fb7185' },
+      { organ: { x: L.polypX, y: L.polypY + 12 }, slot: { x: L.polypX + 115, y: L.polypY + 28 }, text: 'Aragonite Cup', color: '#e2f4ff' },
     ];
-    const onHeroFlags: (readonly EpisodeFeatureId[] | null)[] = [heroF, heroF, null, heroF];
+    const onHeroFlags: (readonly EpisodeFeatureId[] | null)[] = [heroF, null, null, heroF];
     if (ep.chapter === 3 && ep.planulaSettle > 0.15) {
       pills.push({
         organ: { x: L.planulaX, y: L.planulaY },
-        slot: { x: L.planulaX - 88, y: L.planulaY - 46 },
+        slot: { x: L.planulaX + 95, y: L.planulaY - 48 },
         text: 'Planula Larva',
         color: '#4ade80',
       });

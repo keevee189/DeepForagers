@@ -4679,6 +4679,74 @@ export class OceanRenderer {
       ctx.arc(cssW * 0.46, cssH * 0.6, 2.4, 0, Math.PI * 2);
       ctx.arc(cssW * 0.54, cssH * 0.6, 2.4, 0, Math.PI * 2);
       ctx.fill();
+    } else if (
+      target.kind === 'episode_feature' &&
+      (target.featureId === 'coral_polyp_colony' ||
+        target.featureId === 'coral_cryptochrome' ||
+        target.featureId === 'coral_egg_bundle' ||
+        target.featureId === 'coral_planula')
+    ) {
+      // Moonlit Great Barrier Reef backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, cssH);
+      bg.addColorStop(0, '#0a224c');
+      bg.addColorStop(1, '#040d21');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+      // Full moon glow
+      ctx.fillStyle = '#dbeafe';
+      ctx.beginPath();
+      ctx.arc(cssW * 0.78, cssH * 0.22, 7, 0, Math.PI * 2);
+      ctx.fill();
+      if (target.featureId === 'coral_egg_bundle') {
+        // Rising rose-gold egg–sperm bundles
+        for (const [bx, by, r] of [[0.35, 0.66, 6], [0.52, 0.46, 9], [0.66, 0.28, 5]] as const) {
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath();
+          ctx.arc(cssW * bx, cssH * by, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath();
+          ctx.arc(cssW * bx - r * 0.25, cssH * by - r * 0.25, r * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (target.featureId === 'coral_planula') {
+        // Ciliated planula larva settling toward coralline rock
+        ctx.fillStyle = '#3b1c47';
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.5, cssH * 0.86, cssW * 0.34, 8, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.5, cssH * 0.48, 12, 7, Math.PI * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.5, cssH * 0.48, 16, 10, Math.PI * 0.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        // Acropora branches + glowing polyp / cryptochrome ring
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#682248';
+        ctx.lineWidth = 7;
+        for (const [x1, y1] of [[0.28, 0.38], [0.5, 0.28], [0.72, 0.42]] as const) {
+          ctx.beginPath();
+          ctx.moveTo(cssW * 0.5, cssH * 0.88);
+          ctx.quadraticCurveTo(cssW * ((0.5 + x1) * 0.5), cssH * 0.65, cssW * x1, cssH * y1);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.5, cssH * 0.3, 10, 4.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(cssW * 0.5, cssH * 0.24, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else {
       // Volcanic seabed, basalt chimney, glowing 380°C throat, dark mineral plume
       ctx.fillStyle = '#18141c';
