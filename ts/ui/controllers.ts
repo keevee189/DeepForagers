@@ -1351,6 +1351,12 @@ export class OverlaysController {
       hint.textContent =
         'Tap one of the quick questions above, or ask anything about what is happening in the ocean right now!';
       this.dom.geminiMessages.appendChild(hint);
+      if (
+        document.activeElement instanceof HTMLElement &&
+        this.dom.geminiDrawer.contains(document.activeElement)
+      ) {
+        document.activeElement.blur();
+      }
     }
   }
 
@@ -1479,6 +1485,12 @@ export class OverlaysController {
       hint.textContent =
         'The entire turn-by-turn story above is now part of this conversation—ask Gemini anything about what happened!';
       this.dom.geminiMessages.appendChild(hint);
+      if (
+        document.activeElement instanceof HTMLElement &&
+        this.dom.geminiDrawer.contains(document.activeElement)
+      ) {
+        document.activeElement.blur();
+      }
     } else {
       const offlineNote = document.createElement('div');
       offlineNote.className = 'gemini-empty-hint story-log-chat-hint';
