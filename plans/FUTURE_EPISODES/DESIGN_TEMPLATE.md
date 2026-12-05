@@ -201,8 +201,8 @@ Any standard added to `rules/standards/` after this template was last updated mu
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | | | |
-| `/audit-me plans/FUTURE_EPISODES/<slug> <base-branch> <url>` | | | Clean git tree; Must-fix items resolved? |
-| `/grill-this <base-branch>` | | | Clean git tree; Must-fix items resolved? |
+| `/check-code <base-branch>` | | | Clean git tree; reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/FUTURE_EPISODES/<slug> <base-branch> <url>` | | | Clean git tree, fresh build; Must-Fix resolved and re-checked to `PASS`; smoothness + audio tables attached |
 | Shipped narration/callouts/telemetry match §4 claims table | | | |
 | All §11 checkboxes ticked (or `N/A` with reason) | | | |
 

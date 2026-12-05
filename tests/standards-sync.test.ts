@@ -94,19 +94,23 @@ describe('Process & technical standards stay in sync', () => {
     }
   });
 
-  it('references the global review skills (/grill-this, /audit-me) in AGENTS.md and DESIGN_TEMPLATE.md', () => {
+  it('references the global review skills (/check-code, /check-ui) in AGENTS.md and both templates', () => {
     // The skills live outside the repo (/home/antigravity_users/agents/skills, shared by Claude and Antigravity),
     // so this test checks the process text, never the skill files themselves.
-    for (const skillName of ['audit-me', 'grill-this']) {
-      assert.ok(agentsMd.includes(skillName), `AGENTS.md must reference the "${skillName}" skill`);
+    for (const skillName of ['check-code', 'check-ui']) {
+      assert.ok(agentsMd.includes(`/${skillName}`), `AGENTS.md must reference "/${skillName}"`);
       assert.ok(templateMd.includes(`/${skillName}`), `DESIGN_TEMPLATE.md must reference "/${skillName}"`);
     }
-    assert.doesNotMatch(agentsMd, /\baudit-feature\b/, 'AGENTS.md still references retired "audit-feature" name');
-    assert.doesNotMatch(templateMd, /\baudit-feature\b/, 'DESIGN_TEMPLATE.md still references retired "audit-feature" name');
+    // grill-this / audit-me were replaced by check-code / check-ui (2026-12-05); audit-feature is older still.
+    for (const retired of ['grill-this', 'audit-me', 'audit-feature']) {
+      assert.doesNotMatch(agentsMd, new RegExp(`\\b${retired}\\b`), `AGENTS.md still references retired "${retired}"`);
+      assert.doesNotMatch(templateMd, new RegExp(`\\b${retired}\\b`), `DESIGN_TEMPLATE.md still references retired "${retired}"`);
+    }
   });
 
-  it('records a filled-in /grill-this review row in every archived DESIGN.md (from 2026-12-03 on)', () => {
+  it('records a filled-in /check-code review row in every archived DESIGN.md (from 2026-12-03 on)', () => {
     // Folders archived before the review row existed are exempt by name; every new archive must carry the row.
+    // Folders archived before the 2026-12-05 switch to /check-code carry a /grill-this row, which still counts.
     const legacy = new Set([
       'fixed/high-speed-replay-retrofit',
       'fixed/pill-clamp-hud-clearance',
@@ -139,10 +143,11 @@ describe('Process & technical standards stay in sync', () => {
         const row = fs
           .readFileSync(designPath, 'utf8')
           .split('\n')
-          .find((line) => /^\|\s*`\/grill-this\b/.test(line));
-        assert.ok(row, `plans/${area}/${slug}/DESIGN.md has no /grill-this review row`);
+          .find((line) => /^\|\s*`\/(check-code|grill-this)\b/.test(line));
+        assert.ok(row, `plans/${area}/${slug}/DESIGN.md has no /check-code review row`);
         const result = row.split('|')[2]?.trim() ?? '';
-        assert.ok(result.length > 0, `plans/${area}/${slug}/DESIGN.md /grill-this row has no recorded result`);
+        assert.ok(result.length > 0, `plans/${area}/${slug}/DESIGN.md /check-code row has no recorded result`);
+        assert.doesNotMatch(result, /AFTER FIXES|FAIL/, `plans/${area}/${slug}/DESIGN.md review row is not a final PASS (${result})`);
         checked++;
       }
     }
@@ -168,6 +173,9 @@ describe('Process & technical standards stay in sync', () => {
     const fixTemplateMd = fs.readFileSync(fixTemplatePath, 'utf8');
     assert.ok(fixTemplateMd.includes('Track A'), 'FIX_TEMPLATE.md should define Track A (UI / Routing / State)');
     assert.ok(fixTemplateMd.includes('Track B'), 'FIX_TEMPLATE.md should define Track B (Visual / Simulation / Retrofit)');
-    assert.ok(fixTemplateMd.includes('/grill-this'), 'FIX_TEMPLATE.md should include /grill-this in verification');
+    for (const skillName of ['check-code', 'check-ui']) {
+      assert.ok(fixTemplateMd.includes(`/${skillName}`), `FIX_TEMPLATE.md should include /${skillName} in verification`);
+    }
+    assert.doesNotMatch(fixTemplateMd, /\b(grill-this|audit-me)\b/, 'FIX_TEMPLATE.md still references a retired review skill');
   });
 });
