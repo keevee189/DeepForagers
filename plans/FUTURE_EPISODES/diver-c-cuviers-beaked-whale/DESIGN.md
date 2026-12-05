@@ -239,5 +239,5 @@ How the design meets it: Hero Diver habitat bed glides from `surface_waves` → 
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | **PASS** (333/333 tests, 47 suites) | 2026-12-05 | Includes `beaked_whale` §10 narration cue-gap (`typical`, `deep`, `sleep`), `DIVER_ORDER` (7), `PREY_CATALOG` (17), `WHALE_ADAPTATIONS` (39), and Atlas clearance |
 | Live browser check (`1280×800` & `390×844`) | **PASS** (0 console errors) | 2026-12-05 | Verified `3,000 m` depth ruler, 5-layer X-Ray + 5 pills, `1–4` phase jumps, `X` toggle, mobile framing, and Atlas pin clearance |
-| `/check-code 20261205` | Pending | | Run on clean committed tree |
-| `/check-ui plans/FUTURE_EPISODES/diver-c-cuviers-beaked-whale 20261205 http://localhost:8125/?diver=beaked_whale&mode=deep&xray=1` | Pending | | Run on clean committed tree |
+| `/check-code 20261205` | **PASS** | 2026-12-05 | Reviewed `1634a95`, fixes verified at `426e915` (and `92e25de` CSS); deferred: none |
+| `/check-ui plans/FUTURE_EPISODES/diver-c-cuviers-beaked-whale 20261205 http://localhost:8125/?diver=beaked_whale&mode=deep&xray=1` | **PASS** | 2026-12-05 | Reviewed `1634a95`, fixes verified at `426e915` + `92e25de`; deferred: Phase 3 post-catch callout-vs-callout overlap, Field Guide Polar framing |
