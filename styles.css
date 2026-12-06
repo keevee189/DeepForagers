@@ -1470,6 +1470,9 @@ html, body {
   top: 64px;
   right: 16px;
   margin: 0;
+  color: inherit;
+  max-width: none;
+  max-height: none;
   width: min(304px, calc(100vw - 32px));
   background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
@@ -1663,6 +1666,9 @@ html, body {
   top: 64px;
   right: 16px;
   margin: 0;
+  color: inherit;
+  max-width: none;
+  max-height: none;
   width: min(296px, calc(100vw - 32px));
   background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
@@ -5975,6 +5981,12 @@ dialog.overlay.complete-overlay:not([open]) {
 @media (max-width: 600px) {
   .atlas-list-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
   }
 }
 
