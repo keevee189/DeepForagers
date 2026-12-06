@@ -261,6 +261,7 @@ export class DeepForagersApp {
   constructor() {
     this.canvas = requireElement<HTMLCanvasElement>('ocean-canvas');
     this.renderer = new OceanRenderer(this.canvas);
+    this.renderer.setOnEpisodeChunkLoaded(() => this._markDirty(false));
     this.audio = new OceanAudio();
     this.narrator = new DocumentaryNarrator({
       getAudioContext: () => this.audio.getContext(),

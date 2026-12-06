@@ -1,0 +1,541 @@
+/**
+ * @fileoverview Shared helpers, context types, and pure geometry/thermal utilities for episode renderers.
+ */
+
+import { applyHeroInspect } from "../data.js";
+import type { HeroInspectTransform } from "../data.js";
+import {
+  layoutXrayOrganPills,
+  type HudLayout,
+  type HudRect,
+  type XrayOrganPillInput,
+  type XrayOrganPillLayoutOpts,
+  type XrayOrganPillPlaced,
+} from "./hudLayout.js";
+import type {
+  EpisodeFeatureId,
+  BubbleNetState,
+} from "../types.js";
+
+
+
+export interface EpisodeRenderContext {
+  depthToY(depthMeters: number, cameraDepth: number, pxPerMeter: number): number;
+  drawGlowSprite(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    radiusX: number,
+    radiusY: number,
+    colorKey: string,
+    r: number,
+    g: number,
+    b: number,
+    alpha?: number
+  ): void;
+  roundRect(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number
+  ): void;
+  getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient;
+  /** Live HUD clearance measured by the UI layer (`null` until the first measurement). */
+  readonly hudLayout?: HudLayout | null;
+  /** Active 2× X-Ray Inspect Zoom of this episode's hero (`null` at 1×), per `plans/fixes/hero-inspect-zoom`. */
+  readonly heroInspect?: HeroInspectTransform | null;
+  /** Canvas device-pixel ratio, needed to apply the screen-space inspect zoom on top of local transforms. */
+  readonly dpr?: number;
+  /** Screen rect of the 2× Inspect badge while it shows; hero pills treat it as an exclusion. */
+  readonly heroInspectBadge?: HudRect | null;
+}
+
+
+/**
+ * Starts drawing the episode hero under the 2× X-Ray Inspect Zoom: dims the scene behind the hero with the
+ * same spotlight scrim as the Hero Divers, then pre-multiplies a screen-space `dest + s·(p − pivot)` map onto
+ * whatever local transform is current (camera zoom, shake). Returns `true` when it pushed a `ctx.save()`,
+ * to be passed to `endHeroInspect`.
+ */
+export function beginHeroInspect(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  scrim = true,
+  heroFeatures?: readonly EpisodeFeatureId[]
+): boolean {
+  const xf = heroInspectFor(rctx, heroFeatures);
+  if (!xf) return false;
+  const dpr = rctx.dpr ?? 1;
+  ctx.save();
+  if (scrim) {
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const spot = ctx.createRadialGradient(xf.dx, xf.dy, 36, xf.dx, xf.dy, 340);
+    spot.addColorStop(0, `rgba(2, 12, 28, ${0.56 * xf.t})`);
+    spot.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * xf.t})`);
+    spot.addColorStop(1, 'rgba(2, 10, 24, 0)');
+    ctx.fillStyle = spot;
+    ctx.beginPath();
+    ctx.arc(xf.dx, xf.dy, 340, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const local = ctx.getTransform();
+  const zoom = new DOMMatrix([xf.s, 0, 0, xf.s, dpr * (xf.dx - xf.s * xf.px), dpr * (xf.dy - xf.s * xf.py)]);
+  ctx.setTransform(zoom.multiply(local));
+  return true;
+}
+
+
+/**
+ * The active inspect transform when it applies to the hero animal owning `heroFeatures` (all heroes when
+ * omitted). Two-hero episodes (orca pod vs. the Weddell seal) pass each animal's features so only the
+ * inspected one is magnified.
+ */
+export function heroInspectFor(
+  rctx: EpisodeRenderContext,
+  heroFeatures?: readonly EpisodeFeatureId[]
+): HeroInspectTransform | null {
+  const xf = rctx.heroInspect ?? null;
+  if (!xf || !heroFeatures || xf.featureId === undefined) return xf;
+  return heroFeatures.some((id) => id === xf.featureId) ? xf : null;
+}
+
+
+/** Inspect zoom progress `0…1` (used to fade fixed insets while the hero is magnified, Decision 4). */
+export function heroInspectT(rctx: EpisodeRenderContext): number {
+  return rctx.heroInspect?.t ?? 0;
+}
+
+
+/** Ends a `beginHeroInspect` block. */
+export function endHeroInspect(ctx: CanvasRenderingContext2D, pushed: boolean): void {
+  if (pushed) ctx.restore();
+}
+
+
+/**
+ * Draws a crisp museum-diagram dotted leader line with a glowing pinpoint anchor dot,
+ * allowing explanatory text pills to sit in quiet margins without covering live actors.
+ */
+export function drawDottedCalloutLeader(
+  ctx: CanvasRenderingContext2D,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  strokeColor: string,
+  dotColor: string
+): void {
+  ctx.save();
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath();
+  ctx.moveTo(fromX, fromY);
+  const midX = fromX + (toX - fromX) * 0.42;
+  ctx.lineTo(midX, fromY);
+  ctx.lineTo(toX, toY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = dotColor;
+  ctx.beginPath();
+  ctx.arc(toX, toY, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+
+export { layoutXrayOrganPills };
+
+export type { XrayOrganPillInput, XrayOrganPillLayoutOpts, XrayOrganPillPlaced };
+
+
+/**
+ * Renders canonical DeepForagers Hero-Diver-style upright X-Ray organ callout pills
+ * (10.5px Nunito, dark navy pill, 1px organ-matched border, dotted leader, pinpoint dot)
+ * per `rules/standards/x-ray-spec.md`.
+ */
+export function drawXrayOrganPills(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  pills: ReadonlyArray<XrayOrganPillInput>,
+  width: number,
+  height: number,
+  xrayAlpha: number,
+  opts: XrayOrganPillLayoutOpts & {
+    /**
+     * Pills anchor on the episode hero: follow its 2× Inspect Zoom (slot offsets stay unscaled). Pass the
+     * hero features per pill (`null` = not on a hero) when one call labels two heroes and the scenery.
+     */
+    readonly onHero?: boolean | ReadonlyArray<readonly EpisodeFeatureId[] | null>;
+  } = {}
+): void {
+  if (xrayAlpha <= 0.04 || pills.length === 0) return;
+  const { onHero, ...layoutOpts } = opts;
+  if (onHero && rctx.heroInspect) {
+    pills = pills.map((p, i) => {
+      const xf =
+        onHero === true ? rctx.heroInspect ?? null : onHero[i] ? heroInspectFor(rctx, onHero[i] ?? undefined) : null;
+      if (!xf) return p;
+      const organ = applyHeroInspect(xf, p.organ.x, p.organ.y);
+      return {
+        ...p,
+        organ,
+        slot: { x: organ.x + (p.slot.x - p.organ.x), y: organ.y + (p.slot.y - p.organ.y) },
+      };
+    });
+  }
+  ctx.save();
+  ctx.globalAlpha *= Math.max(0, Math.min(1, xrayAlpha));
+  ctx.font = '700 10.5px Nunito, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const measured = pills.map((p) => ({
+    ...p,
+    bw: ctx.measureText(p.text).width + 12,
+  }));
+  const badge = onHero ? rctx.heroInspectBadge ?? null : null;
+  const placed = layoutXrayOrganPills(measured, width, height, {
+    hud: rctx.hudLayout,
+    ...layoutOpts,
+    ...(badge ? { exclusions: [...(layoutOpts.exclusions ?? []), badge] } : {}),
+  });
+
+  for (const p of placed) {
+    ctx.strokeStyle = `${p.color}99`;
+    ctx.lineWidth = 1.15;
+    ctx.setLineDash([3, 3.5]);
+    ctx.beginPath();
+    ctx.moveTo(p.organ.x, p.organ.y);
+    ctx.lineTo(p.lx, p.ly);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.organ.x, p.organ.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(4, 12, 28, 0.84)';
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 1;
+    rctx.roundRect(ctx, p.lx - p.bw / 2, p.ly - p.bh / 2, p.bw, p.bh, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fbff';
+    ctx.fillText(p.text, p.lx, p.ly + 3.5);
+  }
+  ctx.restore();
+}
+
+
+/**
+ * Draws the canonical DeepForagers X-Ray beating heart silhouette (`#ff3b5c` + soft systolic glow)
+ * in the current transform coordinate space.
+ */
+export function drawIconicXrayHeart(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  beatPulse: number,
+  px = 0
+): void {
+  const hs = radius * (1 + beatPulse * 0.3);
+  ctx.save();
+  ctx.translate(x, y);
+  const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, hs * 2.5);
+  hg.addColorStop(0, `rgba(255, 59, 92, ${0.52 + beatPulse * 0.3})`);
+  hg.addColorStop(1, 'rgba(255, 59, 92, 0)');
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.arc(0, 0, hs * 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath();
+  ctx.moveTo(0, hs);
+  ctx.bezierCurveTo(-hs * 1.4, hs * 0.2, -hs * 1.4, -hs * 1.2, 0, -hs * 0.6);
+  ctx.bezierCurveTo(hs * 1.4, -hs * 1.2, hs * 1.4, hs * 0.2, 0, hs);
+  ctx.closePath();
+  ctx.fill();
+  if (px > 0) {
+    ctx.strokeStyle = 'rgba(255, 228, 236, 0.72)';
+    ctx.lineWidth = 0.9 * px;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+
+/** Screen pose of the lead humpback (the bubble-net hero), shared by the renderer and hit-testing. */
+export interface BubbleNetLeadPose {
+  readonly wx: number;
+  readonly wy: number;
+  readonly angle: number;
+  readonly facing: 1 | -1;
+  readonly scale: number;
+}
+
+
+export function computeBubbleNetLeadPose(ep: BubbleNetState, anchorSx: number, leadY: number): BubbleNetLeadPose {
+  // Foreground hero whale scale-up (1.0x spiral -> 1.42x foreground close-up during Ch 2 lunge & Ch 3 filtration)
+  const heroZoom = ep.chapter >= 2 ? Math.min(1, Math.max(0, (ep.storyTimeSec - 50) / 5.5)) : 0;
+  const foregroundScale = 1.0 + 0.42 * heroZoom;
+  const leadSin = Math.sin(ep.spiralAngleRad);
+  if (ep.chapter === 0 || ep.chapter === 1) {
+    return {
+      wx: anchorSx + Math.cos(ep.spiralAngleRad) * ep.spiralRadiusPx,
+      wy: leadY + leadSin * 14,
+      angle: leadSin < 0 ? 0.06 : -0.06,
+      facing: leadSin >= 0 ? -1 : 1,
+      scale: leadSin >= 0 ? 1.0 : 0.84,
+    };
+  }
+  if (ep.chapter === 2) {
+    const pitch = ep.lungeProgress > 0.04 ? -Math.PI * 0.47 : -Math.PI * 0.25;
+    const swayX = (1 - ep.lungeProgress) * Math.cos(ep.spiralAngleRad) * 14;
+    return { wx: anchorSx + swayX, wy: leadY, angle: pitch, facing: 1, scale: foregroundScale };
+  }
+  // Chapter 3: settle smoothly into a horizontal underwater close-up at ~20 m for baleen filtration
+  const pitch = ep.lungeProgress > 0.02 ? -Math.PI * 0.46 * ep.lungeProgress + 0.04 * (1 - ep.lungeProgress) : 0.04;
+  return { wx: anchorSx - 28 * (1 - ep.lungeProgress), wy: leadY, angle: pitch, facing: 1, scale: foregroundScale };
+}
+
+
+/** True when screen point (`x`, `y`) lies on the lead humpback's body (local art spans x −108…78). */
+export function isOnBubbleNetLead(ep: BubbleNetState, anchorSx: number, leadY: number, x: number, y: number): boolean {
+  const pose = computeBubbleNetLeadPose(ep, anchorSx, leadY);
+  const c = Math.cos(-pose.angle);
+  const sn = Math.sin(-pose.angle);
+  const dx = x - pose.wx;
+  const dy = y - pose.wy;
+  const lx = ((dx * c - dy * sn) / pose.scale) * pose.facing;
+  const ly = (dx * sn + dy * c) / pose.scale;
+  const halfH = 34 + 36 * Math.max(ep.jawGape, ep.throatExpansion);
+  return ((lx + 15) / 100) ** 2 + ((ly - 6) / halfH) ** 2 <= 1;
+}
+
+
+// ---------------------------------------------------------------------------
+// 12. Galápagos Marine Iguana — "The Sun-Powered Cold-Current Diver"
+// Fixed split-waterline close-up: sky, sun & Fernandina's volcano above; black lava shore, emerald
+// Cromwell Current, red algae garden and the iguana below. Scene depths are real metres drawn at
+// `ep.scenePxPerM`, with the waterline at the global camera's surface line.
+// ---------------------------------------------------------------------------
+
+export function igHash(i: number, k: number): number {
+  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+export function igLerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+export function igClamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+
+export const IG_THERMAL_STOPS: readonly (readonly [number, readonly [number, number, number]])[] = [
+  [20, [30, 58, 138]],
+  [25, [14, 165, 233]],
+  [29, [168, 85, 247]],
+  [33, [249, 115, 22]],
+  [37, [253, 224, 71]],
+];
+
+
+/** Thermal-camera colour for a body temperature (°C): deep blue → sky → violet → orange → yellow. */
+export function iguanaThermalRgb(tempC: number): [number, number, number] {
+  const stops = IG_THERMAL_STOPS;
+  const first = stops[0]!;
+  if (tempC <= first[0]) return [first[1][0], first[1][1], first[1][2]];
+  for (let i = 1; i < stops.length; i++) {
+    const [t1, c1] = stops[i]!;
+    if (tempC <= t1) {
+      const [t0, c0] = stops[i - 1]!;
+      const u = (tempC - t0) / (t1 - t0);
+      return [
+        Math.round(igLerp(c0[0], c1[0], u)),
+        Math.round(igLerp(c0[1], c1[1], u)),
+        Math.round(igLerp(c0[2], c1[2], u)),
+      ];
+    }
+  }
+  const last = stops[stops.length - 1]!;
+  return [last[1][0], last[1][1], last[1][2]];
+}
+
+
+/** Vertical body-heat thermometer (20–38°C) with the 27°C "turn back" line and the 17°C water note. */
+/** Screen rect of the Iguana Body Heat thermometer (Tier 4), shared by the card and pill exclusions. */
+export function iguanaThermometerRect(width: number, height: number): HudRect {
+  const compact = width < 640;
+  const w = compact ? 78 : 96;
+  const tubeH = compact ? 96 : Math.max(120, Math.min(180, height * 0.22));
+  const h = tubeH + 92;
+  // Right edge, below the Expedition card and clear of the mission panel on the left
+  const x = width - w - 16;
+  // Phones: up in the sky under the top HUD bar (the story card covers the lower half there)
+  const y = compact ? 118 : Math.max(250, Math.min(height - h - 150, height * 0.34));
+  return { x, y, w, h };
+}
+
+export function sfLerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+export function sfClamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+
+export const SF_THERMAL_STOPS: readonly (readonly [number, readonly [number, number, number]])[] = [
+  [5, [30, 58, 138]],
+  [10, [14, 165, 233]],
+  [15, [168, 85, 247]],
+  [20, [249, 115, 22]],
+  [26, [253, 224, 71]],
+];
+
+
+export function sfRamp(stops: typeof SF_THERMAL_STOPS, v: number): [number, number, number] {
+  const first = stops[0]!;
+  if (v <= first[0]) return [first[1][0], first[1][1], first[1][2]];
+  for (let i = 1; i < stops.length; i++) {
+    const [v1, c1] = stops[i]!;
+    if (v <= v1) {
+      const [v0, c0] = stops[i - 1]!;
+      const u = (v - v0) / (v1 - v0);
+      return [Math.round(sfLerp(c0[0], c1[0], u)), Math.round(sfLerp(c0[1], c1[1], u)), Math.round(sfLerp(c0[2], c1[2], u))];
+    }
+  }
+  const last = stops[stops.length - 1]!;
+  return [last[1][0], last[1][1], last[1][2]];
+}
+
+
+/** Thermal-camera colour for a temperature (°C), tuned for the 5–28°C range of the swordfish dive. */
+export function swordfishThermalRgb(tempC: number): [number, number, number] {
+  return sfRamp(SF_THERMAL_STOPS, tempC);
+}
+
+
+/** Two-tube Water vs Eye thermometer (5–30°C) with the "+N°C" bracket and the vision / snapshot readout. */
+/** Screen rect of the Swordfish Water-vs-Eye temperature panel (Tier 4). */
+export function swordfishTempPanelRect(width: number, height: number): HudRect {
+  const compact = width < 640;
+  const w = compact ? 104 : 128;
+  const tubeH = compact ? 56 : Math.max(110, Math.min(160, height * 0.2));
+  const h = tubeH + 118;
+  const x = width - w - (compact ? 10 : 16);
+  // Phones: tucked under the top HUD bar (the story card covers the lower half there)
+  const y = compact ? 100 : Math.max(250, Math.min(height - h - 150, height * 0.34));
+  return { x, y, w, h };
+}
+
+
+/** Screen rect of the Gannet Ballistic Telemetry card (Tier 4). */
+export function gannetTelemetryCardRect(width: number, height: number): HudRect {
+  const compact = width < 640;
+  const w = compact ? 112 : 140;
+  const h = (compact ? 58 : 96) + 122;
+  const x = width - w - (compact ? 10 : 16);
+  const y = compact ? 100 : Math.max(230, Math.min(height - h - 148, height * 0.34));
+  return { x, y, w, h };
+}
+
+
+/** Screen rect of the Cuttlefish Skin & Buoyancy card (Tier 4). */
+export function cuttlefishTelemetryCardRect(w: number, h: number): HudRect {
+  const boxW = 148;
+  const boxH = 196;
+  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5)), w: boxW, h: boxH };
+}
+
+
+export function drawCuttlefishKineticBadge(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  x: number,
+  y: number,
+  text: string,
+  color: string,
+  w: number,
+  h: number
+): void {
+  ctx.save();
+  ctx.font = '800 11.5px Nunito, sans-serif';
+  const tw = ctx.measureText(text).width;
+  const bw = tw + 18;
+  const bh = 22;
+  const bx = Math.max(bw / 2 + 14, Math.min(w - 176 - bw / 2, x));
+  const by = Math.max(96, Math.min(h - 138, y));
+  ctx.fillStyle = 'rgba(4, 12, 26, 0.86)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  rctx.roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 11);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx, by + 0.5);
+  ctx.restore();
+}
+
+
+/** Screen rect of the Mantis Strike & Strain card (Tier 4). */
+export function mantisTelemetryCardRect(w: number, h: number): HudRect {
+  const boxW = 152;
+  const boxH = 204;
+  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5)), w: boxW, h: boxH };
+}
+
+
+/** Screen rect of the Manta Hanifaru telemetry card (Tier 4). */
+export function mantaTelemetryCardRect(w: number, h: number): HudRect {
+  const cardW = 152;
+  const cardH = 224;
+  return { x: w - cardW - 14, y: Math.max(324, Math.min(h - cardH - 144, h * 0.46)), w: cardW, h: cardH };
+}
+
+
+/** Screen rect of the Electric Ray Bioelectric Scope card (Tier 4). */
+export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
+  const boxW = 154;
+  const boxH = 222;
+  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.48 - boxH * 0.5)), w: boxW, h: boxH };
+}
+
+
+// ============================================================================
+// Episode 19: Scalloped Hammerhead — "The Breath-Holding Shark"
+// ============================================================================
+
+/** Screen rect of the Hammerhead Thermos card (Tier 4), or `null` when the viewport hides it. */
+export function hammerheadTelemetryCardRect(w: number, h: number): HudRect | null {
+  if (w < 540 || h < 420) return null;
+  const cw = 144;
+  const chH = 228;
+  return { x: w - cw - 14, y: Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44))), w: cw, h: chH };
+}
+
+
+/** Screen rect of the Hammerhead top-down dorsal inset (Tier 4), or `null` when hidden. */
+export function hammerheadTopDownInsetRect(w: number, h: number): HudRect | null {
+  if (w < 700 || h < 620) return null;
+  const cw = 138;
+  const chH = 178;
+  return { x: w - 144 - 14 - 8 - cw, y: Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44))), w: cw, h: chH };
+}

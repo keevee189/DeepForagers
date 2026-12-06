@@ -69,30 +69,9 @@ import {
   type CreatureRenderContext,
 } from './render/creatures.js';
 import {
+  episodeDrawers,
+  ensureEpisodeChunk,
   isOnBubbleNetLead,
-  drawBarreleyeEpisode,
-  drawBlueWhaleGulpEpisode,
-  drawBrinePoolEpisode,
-  drawBrinicleEpisode,
-  drawBubbleNetEpisode,
-  drawDvmEpisode,
-  drawHydrothermalEpisode,
-  drawIguanaColdDiveEpisode,
-  drawGannetPlungeEpisode,
-  drawCuttlefishHypnosisEpisode,
-  drawElectricRayBatteryEpisode,
-  drawHammerheadBreathHoldEpisode,
-  drawSailfishInvisibleSwordEpisode,
-  drawOctopusLongWatchEpisode,
-  drawLarvaceanEpisode,
-  drawHumboldtSquidEpisode,
-  drawCoralSpawningEpisode,
-  drawMantaRicochetEpisode,
-  drawMantisShrimpStrikeEpisode,
-  drawSwordfishBulletTimeEpisode,
-  drawOrcaWaveWashEpisode,
-  drawThresherWhipEpisode,
-  drawWhaleFallEpisode,
   type EpisodeRenderContext,
 } from './render/episodes.js';
 import type {
@@ -1101,6 +1080,12 @@ export class OceanRenderer {
   private _episodeInspect: HeroInspectTransform | null = null;
   /** Where this frame's episode 2× badge goes (pills avoid it), or `null` while it is hidden. */
   private _episodeInspectBadge: HudRect | null = null;
+  private onEpisodeChunkLoaded: (() => void) | null = null;
+
+  /** Registers a callback invoked when a lazy-loaded episode renderer chunk finishes loading. */
+  public setOnEpisodeChunkLoaded(cb: (() => void) | null): void {
+    this.onEpisodeChunkLoaded = cb;
+  }
 
   /** Updates the cached reduced-motion preference when the OS setting changes mid-session. */
   public setPrefersReducedMotion(reduced: boolean): void {
@@ -1429,9 +1414,13 @@ export class OceanRenderer {
       this.xrayAlpha = xrayTarget;
     }
 
+    if (state.episode) {
+      ensureEpisodeChunk(state.episode.kind, () => this.onEpisodeChunkLoaded?.());
+    }
+
     // Dedicated ~75° tilted aerial camera pipeline for Episode 6 (Antarctic Orca Wave-Washing)
     if (state.episode?.kind === 'orca_wave_wash') {
-      drawOrcaWaveWashEpisode(
+      episodeDrawers.drawOrcaWaveWashEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1453,7 +1442,7 @@ export class OceanRenderer {
 
     // Dedicated close-up reef pipeline for Episode 15 (Giant Australian Cuttlefish)
     if (state.episode?.kind === 'cuttlefish_hypnosis') {
-      drawCuttlefishHypnosisEpisode(
+      episodeDrawers.drawCuttlefishHypnosisEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1475,7 +1464,7 @@ export class OceanRenderer {
 
     // Dedicated close-up Coral Sea stage pipeline for Episode 16 (Peacock Mantis Shrimp)
     if (state.episode?.kind === 'mantis_shrimp_strike') {
-      drawMantisShrimpStrikeEpisode(
+      episodeDrawers.drawMantisShrimpStrikeEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1497,7 +1486,7 @@ export class OceanRenderer {
 
     // Dedicated Tropical Indian Ocean stage pipeline for Episode 17 (Reef Manta Ray — Hanifaru Bay)
     if (state.episode?.kind === 'manta_ricochet') {
-      drawMantaRicochetEpisode(
+      episodeDrawers.drawMantaRicochetEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1521,7 +1510,7 @@ export class OceanRenderer {
     if (state.episode?.kind === 'electric_ray_battery') {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      drawElectricRayBatteryEpisode(
+      episodeDrawers.drawElectricRayBatteryEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1542,7 +1531,7 @@ export class OceanRenderer {
     if (state.episode?.kind === 'hammerhead_breath_hold') {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      drawHammerheadBreathHoldEpisode(
+      episodeDrawers.drawHammerheadBreathHoldEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1563,7 +1552,7 @@ export class OceanRenderer {
     if (state.episode?.kind === 'larvacean_mucus_palace') {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      drawLarvaceanEpisode(ctx, this.episodeRenderCtx, state.episode, width, height, time, this.xrayAlpha, hoveredFeature);
+      episodeDrawers.drawLarvaceanEpisode?.(ctx, this.episodeRenderCtx, state.episode, width, height, time, this.xrayAlpha, hoveredFeature);
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
@@ -1575,7 +1564,7 @@ export class OceanRenderer {
     if (state.episode?.kind === 'octopus_long_watch') {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      drawOctopusLongWatchEpisode(
+      episodeDrawers.drawOctopusLongWatchEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1596,7 +1585,7 @@ export class OceanRenderer {
     if (state.episode?.kind === 'sailfish_invisible_sword') {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      drawSailfishInvisibleSwordEpisode(
+      episodeDrawers.drawSailfishInvisibleSwordEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1617,7 +1606,7 @@ export class OceanRenderer {
     if (state.episode?.kind === 'humboldt_squid_double_life') {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      drawHumboldtSquidEpisode(
+      episodeDrawers.drawHumboldtSquidEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1638,7 +1627,7 @@ export class OceanRenderer {
     if (state.episode?.kind === 'coral_spawning') {
       const hoveredFeature =
         state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
-      drawCoralSpawningEpisode(
+      episodeDrawers.drawCoralSpawningEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1657,7 +1646,7 @@ export class OceanRenderer {
 
     // Dedicated vertical-tracking close-up pipeline for Episode 14 (Cape Gannet — 100 km/h Plunge-Dive)
     if (state.episode?.kind === 'gannet_plunge_dive') {
-      drawGannetPlungeEpisode(
+      episodeDrawers.drawGannetPlungeEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1679,7 +1668,7 @@ export class OceanRenderer {
 
     // Dedicated vertical-tracking close-up pipeline for Episode 13 (Swordfish — Bullet-Time at Midnight)
     if (state.episode?.kind === 'swordfish_bullet_time') {
-      drawSwordfishBulletTimeEpisode(
+      episodeDrawers.drawSwordfishBulletTimeEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1701,7 +1690,7 @@ export class OceanRenderer {
 
     // Dedicated split-waterline close-up pipeline for Episode 12 (Galápagos Marine Iguana)
     if (state.episode?.kind === 'iguana_cold_dive') {
-      drawIguanaColdDiveEpisode(
+      episodeDrawers.drawIguanaColdDiveEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1801,7 +1790,7 @@ export class OceanRenderer {
 
     // 6.75 Rare Ocean Phenomenon Staging (Brinicle Ice Chimney, Black Smokers, or Abyssal Whale Fall)
     if (state.episode?.kind === 'brinicle') {
-      drawBrinicleEpisode(
+      episodeDrawers.drawBrinicleEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1812,7 +1801,7 @@ export class OceanRenderer {
         time
       );
     } else if (state.episode?.kind === 'hydrothermal') {
-      drawHydrothermalEpisode(
+      episodeDrawers.drawHydrothermalEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1823,7 +1812,7 @@ export class OceanRenderer {
         time
       );
     } else if (state.episode?.kind === 'whalefall') {
-      drawWhaleFallEpisode(
+      episodeDrawers.drawWhaleFallEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1834,7 +1823,7 @@ export class OceanRenderer {
         time
       );
     } else if (state.episode?.kind === 'dvm') {
-      drawDvmEpisode(
+      episodeDrawers.drawDvmEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1846,7 +1835,7 @@ export class OceanRenderer {
         width
       );
     } else if (state.episode?.kind === 'bubble_net') {
-      drawBubbleNetEpisode(
+      episodeDrawers.drawBubbleNetEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1859,7 +1848,7 @@ export class OceanRenderer {
         this.xrayAlpha
       );
     } else if (state.episode?.kind === 'brine_pool') {
-      drawBrinePoolEpisode(
+      episodeDrawers.drawBrinePoolEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1873,7 +1862,7 @@ export class OceanRenderer {
         this.xrayAlpha
       );
     } else if (state.episode?.kind === 'barreleye_thief') {
-      drawBarreleyeEpisode(
+      episodeDrawers.drawBarreleyeEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1887,7 +1876,7 @@ export class OceanRenderer {
         this.xrayAlpha
       );
     } else if (state.episode?.kind === 'thresher_whip') {
-      drawThresherWhipEpisode(
+      episodeDrawers.drawThresherWhipEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
@@ -1898,7 +1887,7 @@ export class OceanRenderer {
         this.xrayAlpha
       );
     } else if (state.episode?.kind === 'blue_whale_gulp') {
-      drawBlueWhaleGulpEpisode(
+      episodeDrawers.drawBlueWhaleGulpEpisode?.(
         ctx,
         this.episodeRenderCtx,
         state.episode,
