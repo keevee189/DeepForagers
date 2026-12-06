@@ -1438,7 +1438,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 40);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1460,7 +1467,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 28);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1482,7 +1496,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 24);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1504,7 +1525,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 20);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1525,7 +1553,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1546,7 +1581,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1558,7 +1600,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1579,7 +1628,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1600,7 +1656,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1621,7 +1684,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1642,7 +1712,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 22);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1664,7 +1741,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 32);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1686,7 +1770,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 40);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -1709,7 +1800,14 @@ export class OceanRenderer {
       this._drawAtmosphericVignette(ctx, width, height, 40);
       const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
       this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
-      this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+      this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
       return;
     }
 
@@ -2113,7 +2211,14 @@ export class OceanRenderer {
     this._drawPhenomenonSpotlight(ctx, state, diverX, diverY, Math.max(zoomT, this._episodeInspect?.t ?? 0), time);
 
     // 12. Floating Interaction Callouts
-    this._drawPopups(ctx, popups, cameraX, cameraDepth, pxPerMeter);
+    this._drawPopups(
+      ctx,
+      popups,
+      cameraX,
+      cameraDepth,
+      pxPerMeter,
+      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+    );
   }
 
   // ==================== BACKDROP, SKY, ICE & ATMOSPHERE ====================
@@ -3360,15 +3465,17 @@ export class OceanRenderer {
     popups: readonly PopupCallout[],
     cameraX: number,
     cameraDepth: number,
-    pxPerMeter: number
+    pxPerMeter: number,
+    avoidRect?: HudRect
   ): void {
+    const hud = usableHudLayout(this._hudLayout, this.width, this.height);
+    const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
     ctx.save();
     ctx.font = '700 13px Fredoka, sans-serif';
     ctx.textAlign = 'center';
     for (const pop of popups) {
       const rawPx = pop.x - cameraX;
       const rawPy = this.depthToY(pop.depth, cameraDepth, pxPerMeter);
-      const py = Math.max(98, Math.min(this.height - 142, rawPy));
       const alpha = Math.min(1, pop.life / 0.6);
       ctx.globalAlpha = Math.max(0, alpha);
 
@@ -3376,7 +3483,36 @@ export class OceanRenderer {
       const padX = 10;
       const boxW = textWidth + padX * 2;
       const boxH = 26;
-      const px = Math.max(boxW / 2 + 12, Math.min(this.width - boxW / 2 - 12, rawPx));
+      const minPy = Math.max(98, (hud?.topInset ?? 88) + boxH / 2 + 8);
+      const maxPy = Math.min(this.height - 142, this.height - (hud?.bottomInset ?? 124) - boxH / 2 - 8);
+      let py = Math.max(minPy, Math.min(maxPy, rawPy));
+      let px = Math.max(boxW / 2 + 12, Math.min(this.width - boxW / 2 - 12, rawPx));
+
+      if (avoidRect) {
+        const overlapsAvoid =
+          px + boxW / 2 > avoidRect.x - 6 &&
+          px - boxW / 2 < avoidRect.x + avoidRect.w + 6 &&
+          py + boxH / 2 > avoidRect.y - 6 &&
+          py - boxH / 2 < avoidRect.y + avoidRect.h + 6;
+        if (overlapsAvoid) {
+          const shiftedX = avoidRect.x - boxW / 2 - 8;
+          if (shiftedX >= boxW / 2 + 8) {
+            px = shiftedX;
+          } else {
+            py = Math.min(maxPy, avoidRect.y + avoidRect.h + boxH / 2 + 8);
+          }
+        }
+      }
+
+      for (const prev of placed) {
+        const overlapX = Math.abs(px - prev.x) < (boxW + prev.w) / 2 + 6;
+        const overlapY = Math.abs(py - prev.y) < (boxH + prev.h) / 2 + 4;
+        if (overlapX && overlapY) {
+          const downY = prev.y + (boxH + prev.h) / 2 + 6;
+          py = downY <= maxPy ? downY : Math.max(minPy, prev.y - (boxH + prev.h) / 2 - 6);
+        }
+      }
+      placed.push({ x: px, y: py, w: boxW, h: boxH });
 
       ctx.fillStyle = 'rgba(8, 22, 48, 0.85)';
       ctx.strokeStyle = pop.color || '#38e8ff';

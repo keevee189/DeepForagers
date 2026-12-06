@@ -3090,13 +3090,17 @@ export class HudLayoutObserver {
   public connect(): void {
     if (this.resizeObserver) return;
     this.resizeObserver = new ResizeObserver(() => this.schedule(false));
-    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock']) {
+    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup']) {
       this.root.querySelectorAll(sel).forEach((el) => this.resizeObserver!.observe(el));
     }
     // State classes (cinema-mode, gemini-open, is-rare-episode, is-onboarding) move/fade HUD chrome:
     // measure strictly now, then again once the fade has settled.
     this.mutationObserver = new MutationObserver(() => this.schedule(true));
     this.mutationObserver.observe(this.root, { attributes: true, attributeFilter: ['class'] });
+    const factPopupEl = this.root.querySelector('#fact-popup');
+    if (factPopupEl) {
+      this.mutationObserver.observe(factPopupEl, { attributes: true, attributeFilter: ['class'] });
+    }
     this.root.addEventListener('transitionend', this.onTransitionEnd);
     window.addEventListener('resize', this.onResize);
     this.schedule(false);
