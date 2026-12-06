@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-05 | Created from post-Dive-D `/check-ui` retrospective |
-| Implemented | Pending | | Commit (`fix(callout-and-species-guards): implemented`): |
+| Implemented | Done | 2026-12-05 | Commit (`fix(callout-and-species-guards): implemented`): `606197c`, review fixes `401b1d0` |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -45,7 +45,7 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (`351/351`) | 2026-12-05 | All 52 suites / 351 tests pass |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`fix(callout-and-species-guards): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/callout-and-species-guards` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/callout-and-species-guards <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-05 | Verified `bluefin_tuna` deep/typical & Atlas smoke pass; `0` console/network errors |
+| Local checkpoint commit (`fix(callout-and-species-guards): implemented`) | PASS | 2026-12-05 | `606197c` (initial), `401b1d0` (review fixes) |
+| `/check-code <base-branch> plans/fixes/callout-and-species-guards` | PASS | 2026-12-06 | Reviewed `606197c`, fixes verified at `401b1d0`; deferred: none |
+| `/check-ui plans/fixes/callout-and-species-guards <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | PASS | 2026-12-06 | Reviewed `606197c`, fixes verified at `401b1d0` (`390×844` Story Dock clearance fixed); deferred: mobile popup vs. X-ray label touch & Archive button vs. Story Dock corner/FAB |
