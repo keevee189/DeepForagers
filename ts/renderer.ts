@@ -1078,6 +1078,7 @@ export class OceanRenderer {
   private readonly episodeRenderCtx: EpisodeRenderContext;
   /** Live HUD clearance for X-Ray pills, pushed by the UI layer via `setHudLayout()`. */
   private _hudLayout: HudLayout | null = null;
+  private _lastSpotlightRect: HudRect | null = null;
   /** This frame's episode-hero 2× Inspect Zoom transform (`null` at 1× or outside zoomable episodes). */
   private _episodeInspect: HeroInspectTransform | null = null;
   /** Where this frame's episode 2× badge goes (pills avoid it), or `null` while it is hidden. */
@@ -1444,7 +1445,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1473,7 +1477,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1502,7 +1509,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1531,7 +1541,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1559,7 +1572,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1587,7 +1603,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1606,7 +1625,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1634,7 +1656,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1662,7 +1687,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1690,7 +1718,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1718,7 +1749,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1747,7 +1781,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1776,7 +1813,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -1806,7 +1846,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
       return;
     }
@@ -2217,7 +2260,10 @@ export class OceanRenderer {
       cameraX,
       cameraDepth,
       pxPerMeter,
-      state.diver === 'bluefin_tuna' ? bluefinEngineCardRect(width, height, this._hudLayout) : undefined
+      [
+        ...(state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+      ]
     );
   }
 
@@ -3298,6 +3344,7 @@ export class OceanRenderer {
     zoomT: number,
     time: number
   ): void {
+    this._lastSpotlightRect = null;
     const sp = state.activeSpotlight;
     if (
       !sp ||
@@ -3382,13 +3429,17 @@ export class OceanRenderer {
     const textW = ctx.measureText(sp.badgeText).width;
     const badgeW = textW + 20;
     const badgeH = 24;
+    const hud = usableHudLayout(this._hudLayout, width, height);
     const leftSafe = width >= 768 ? 276 : 14;
     const rightSafe = width - 14;
-    const topSafe = 94;
-    const botSafe = height - 154;
+    const topSafe = Math.max(94, (hud?.topInset ?? 88) + 14);
+    const botSafe = Math.min(height - 154, height - (hud?.bottomInset ?? 124) - 14);
     const diagDist = radius + 24;
     const cos45 = Math.SQRT1_2;
-    const spotlightExclusions = getEpisodeCanvasExclusions(state.episode, width, height);
+    const spotlightExclusions = [
+      ...getEpisodeCanvasExclusions(state.episode, width, height),
+      ...(!state.episode && state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+    ];
 
     const quadrants: ReadonlyArray<readonly [number, number]> = [
       [1, -1],
@@ -3431,6 +3482,7 @@ export class OceanRenderer {
     const maxCy = Math.max(minCy, botSafe - badgeH * 0.5);
     const badgeCy = Math.max(minCy, Math.min(maxCy, elbowY));
     const badgeEdgeX = badgeCx - bestDir[0] * (badgeW * 0.5);
+    this._lastSpotlightRect = { x: badgeCx - badgeW * 0.5, y: badgeCy - badgeH * 0.5, w: badgeW, h: badgeH };
 
     ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.85)`;
     ctx.lineWidth = 1.5;
@@ -3466,8 +3518,13 @@ export class OceanRenderer {
     cameraX: number,
     cameraDepth: number,
     pxPerMeter: number,
-    avoidRect?: HudRect
+    avoidRectOrList?: HudRect | readonly HudRect[]
   ): void {
+    const avoidRects: readonly HudRect[] = !avoidRectOrList
+      ? []
+      : Array.isArray(avoidRectOrList)
+        ? avoidRectOrList
+        : [avoidRectOrList];
     const hud = usableHudLayout(this._hudLayout, this.width, this.height);
     const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
     ctx.save();
@@ -3488,7 +3545,7 @@ export class OceanRenderer {
       let py = Math.max(minPy, Math.min(maxPy, rawPy));
       let px = Math.max(boxW / 2 + 12, Math.min(this.width - boxW / 2 - 12, rawPx));
 
-      if (avoidRect) {
+      for (const avoidRect of avoidRects) {
         const overlapsAvoid =
           px + boxW / 2 > avoidRect.x - 6 &&
           px - boxW / 2 < avoidRect.x + avoidRect.w + 6 &&
@@ -3499,7 +3556,8 @@ export class OceanRenderer {
           if (shiftedX >= boxW / 2 + 8) {
             px = shiftedX;
           } else {
-            py = Math.min(maxPy, avoidRect.y + avoidRect.h + boxH / 2 + 8);
+            const downY = avoidRect.y + avoidRect.h + boxH / 2 + 8;
+            py = downY <= maxPy ? downY : Math.max(minPy, avoidRect.y - boxH / 2 - 8);
           }
         }
       }
