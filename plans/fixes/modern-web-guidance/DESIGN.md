@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-05 | "Fix spec approved" — 5 commits on `20261205_modern_web_guidance` |
-| Implemented | Pending | | Commits (5 planned, 1 per finding): |
+| Implemented | Done | 2026-12-05 | 5 commits (`199c9dd`, `d9dcfac`, `02b8015`, `15304f7`, `de83723`) + review fixes (`2c0c3b9`) |
 | Archived | Pending | | |
 
 - **Track:** `Both` (`Track A — UI / Routing / State` and `Track B — Visual / Simulation / Retrofit`)
@@ -59,25 +59,25 @@ Executed as **5 separate commits** (in priority order below) on branch `20261205
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false` (verified across `prefers-reduced-motion` live updates and `<dialog>`/`[popover]` state).
-- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress), including when episode render chunks are dynamically imported or overlays open/close.
-- [ ] **History & Focus Hygiene:** `<dialog>` / `[popover]` transitions avoid flooding browser history, preserve the existing `Esc` dismissal hierarchy, and cleanly restore focus when closed.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false` (verified across `prefers-reduced-motion` live updates and `<dialog>`/`[popover]` state).
+- [x] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress), including when episode render chunks are dynamically imported or overlays open/close.
+- [x] **History & Focus Hygiene:** `<dialog>` / `[popover]` transitions avoid flooding browser history, preserve the existing `Esc` dismissal hierarchy, and cleanly restore focus when closed.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:**
+- [x] **Applicable `rules/standards/*.md` invariants:**
   - `canvas-callouts-spec.md`: Pill widths re-measured on `document.fonts.ready`; live-HUD exclusions and vertical anti-overlap unchanged.
   - `dimensional-rendering-spec.md`: Cached gradients and `drawGlowSprite` preserve exact visual shading, rim light, depth haze, and `1 - 0.74 * xa` X-Ray fade.
   - `episode-pacing-and-continuity-spec.md`: Reduced-motion suppression does not freeze `state.time`, break $C^0$ chapter continuity, or alter narration headroom.
   - `episode-platform-and-ux-spec.md`: Lazy-loaded episode chunks preserve progress rail, `1–4` stepping, clickable targets, and Ocean Reel screensaver clips.
-- [ ] **Factual claims & telemetry:** N/A — no narration text, callout copy, or telemetry numbers are added or modified.
+- [x] **Factual claims & telemetry:** N/A — no narration text, callout copy, or telemetry numbers are added or modified.
 
 ---
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | Run after each of the 5 commits |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Targeted smoke check per commit + full pass at end |
-| Local checkpoint commits (5 commits) | | | Clean git tree before review |
-| `/check-code 20261205 plans/fixes/modern-web-guidance` | | | Run once after Commit 5; Must-Fix resolved to `PASS` |
-| `/check-ui plans/fixes/modern-web-guidance 20261205 http://localhost:8123/` | | | Run once after Commit 5; Must-Fix resolved to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-05 | 342/342 tests across 50 suites (`tests/episodes-chunk-loader.test.ts` included) at `2c0c3b9` |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (partial in sandbox) | 2026-12-05 | Zero console/network errors, fonts/chunks/X-Ray/`Esc`/Back verified; `rAF` & `emulateMedia` unsupported in `webview_browser` |
+| Local checkpoint commits (5 commits + fixes) | PASS | 2026-12-05 | Clean tree on `20261205_modern_web_guidance` (`199c9dd`..`2c0c3b9`) |
+| `/check-code 20261205` | PASS | 2026-12-05 | Reviewed `de83723`, fixes verified at `2c0c3b9`; deferred: per-episode reduced-motion & ~174 episode gradients |
+| `/check-ui plans/fixes/modern-web-guidance 20261205 http://localhost:8123/` | PASS (fixes verified; partial rAF) | 2026-12-05 | Reviewed `de83723`, fixes verified at `2c0c3b9`; `#btn-settings` 1st-click open/close/re-open & popover opacity verified; sandbox cannot run `rAF` or `emulateMedia` |
