@@ -5993,17 +5993,23 @@ dialog.overlay.complete-overlay:not([open]) {
   }
 }
 
-/* Unified reduced-motion policy: preserve readable layout/state transitions at ~0ms
-   while suppressing decorative keyframe pulses and smooth scrolling. */
+/* Targeted reduced-motion policy: disable smooth scrolling and decorative/spatial keyframe
+   animations case-by-case while keeping non-motion color/background transitions enabled. */
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto !important;
+    scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .brand-pill.is-complete-ready,
+  .narrator-eq span,
+  .story-archive-box.is-pulsing,
+  .gemini-speak-btn.is-speaking,
+  .gemini-cursor,
+  .settings-popover,
+  .shortcuts-popover,
+  .fact-popup,
+  .gemini-drawer,
+  .reel-prompt-card,
+  .reel-prompt-scrim {
+    animation: none;
   }
 }

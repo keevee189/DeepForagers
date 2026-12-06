@@ -6,7 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-05 | "Fix spec approved" — 5 commits on `20261205_modern_web_guidance` |
-| Implemented | Done | 2026-12-05 | 5 commits (`199c9dd`, `d9dcfac`, `02b8015`, `15304f7`, `de83723`) + review fixes (`2c0c3b9`) |
+| Fix Spec (Round 2: A1–A5) | Approved | 2026-12-05 | "Fix spec approved" — Commits 6–10 on `20261205_modern_web_guidance` |
+| Implemented | Done (Round 1) | 2026-12-05 | Round 1: `199c9dd`, `d9dcfac`, `02b8015`, `15304f7`, `de83723`, `2c0c3b9`, `5953100` |
 | Archived | Pending | | |
 
 - **Track:** `Both` (`Track A — UI / Routing / State` and `Track B — Visual / Simulation / Retrofit`)
@@ -53,6 +54,13 @@ Executed as **5 separate commits** (in priority order below) on branch `20261205
   - Migrate `#settings-popover` and `#shortcuts-popover` to native `popover="auto"` with `popovertarget` invokers on `#btn-settings` / `#btn-shortcuts` and `toggle` event state sync (eliminating manual outside-click listeners).
   - Migrate `#complete-overlay` to native `<dialog>` (non-modal `.show()` / `.close()` so the top bar remains directly clickable).
   - *Note:* `#fact-popup`, `#gemini-drawer`, `#atlas-preview-card`, and `#welcome-overlay` remain `<div>`s in this fix because they participate in `HudLayoutObserver` or canvas click-through.
+
+### Round 2 (Adversarial Follow-Up: Commits 6–10, A1–A5)
+- **Commit 6 — A1 (Remove global `0.01ms` rule):** Remove the global `*, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }` block in `styles.css`, keeping `html { scroll-behavior: auto; }` and scoping spatial/pulsing animations case-by-case (`@media (prefers-reduced-motion: no-preference)` or targeted overrides) while preserving non-motion color/background transitions.
+- **Commit 7 — A2 (Cache remaining Canvas2D gradients):** Cache `beginHeroInspect` radial spotlight in `ts/render/episodesShared.ts` via `rctx.getCachedGradient` and migrate static/local-space & quantized gradients across `ts/renderer.ts` and the 5 `ts/render/episodes/*.ts` chunks to `getCachedGradient`.
+- **Commit 8 — A3 (`[popover]` fallback & `<dialog>` semantics):** Add `@supports not selector(:popover-open)` hiding rule in `styles.css` for pre-Baseline 2025 browsers; convert `#settings-popover` and `#shortcuts-popover` from `<div popover="auto" role="dialog">` to `<dialog popover="auto">` (removing redundant `role="dialog"`) and update `ts/app.ts` / `ts/ui/controllers.ts` types (`HTMLDialogElement`).
+- **Commit 9 — A4 (Desktop `backdrop-filter` trim):** Reduce stacked desktop `backdrop-filter` rules in `styles.css` (replacing secondary/nested surfaces like `.gemini-drawer`, `.complete-card`, `.expedition-card` with high-opacity `--glass-bg-modal` / `contain: layout paint` while keeping primary HUD pills clean).
+- **Commit 10 — A5 (Canvas reduced-motion scope & `@starting-style`):** Dampen ambient `bobPx` / particle bursts in `Renderer` and episode renderers when `prefersReducedMotion` is true (keeping `state.time` & $C^0$ continuity intact), and add `@starting-style` + `transition-behavior: allow-discrete` entry/exit on `[popover]` under `@media (prefers-reduced-motion: no-preference)`.
 
 ---
 
