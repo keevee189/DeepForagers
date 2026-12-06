@@ -3307,7 +3307,7 @@ function drawBluefinTunaOrganLabels(
     },
     {
       organ: gillPos,
-      slot: { x: gillPos.x + (isInspect ? 22 : 76), y: gillPos.y - (isInspect ? 46 : 58) },
+      slot: { x: gillPos.x + (isInspect ? -18 : 76), y: gillPos.y - (isInspect ? 46 : 58) },
       text: 'Ram Gills (24/7 swim)',
       color: '#fb7185',
     },
