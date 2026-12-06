@@ -124,6 +124,7 @@ export interface EpisodeRenderContext {
     h: number,
     r: number
   ): void;
+  getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient;
   /** Live HUD clearance measured by the UI layer (`null` until the first measurement). */
   readonly hudLayout?: HudLayout | null;
   /** Active 2× X-Ray Inspect Zoom of this episode's hero (`null` at 1×), per `plans/fixes/hero-inspect-zoom`. */
@@ -13810,9 +13811,8 @@ export function drawElectricRayBatteryEpisode(
     ctx.save();
     ctx.translate(0.065, 0.008);
     ctx.scale(heartPulse, heartPulse);
+    rctx.drawGlowSprite(ctx, 0, 0, 0.032, 0.032, 'heart_glow_rose', 255, 59, 92, 0.45);
     ctx.fillStyle = '#ff3b5c';
-    ctx.shadowColor = 'rgba(255, 59, 92, 0.65)';
-    ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.moveTo(0, 0.014);
     ctx.bezierCurveTo(-0.018, 0.002, -0.02, -0.014, -0.006, -0.014);
@@ -14889,8 +14889,7 @@ export function drawHammerheadBreathHoldEpisode(
     const hy = L * 0.035;
     const hs = L * 0.024 * hb;
     ctx.save();
-    ctx.shadowColor = 'rgba(255, 59, 92, 0.8)';
-    ctx.shadowBlur = 10 * hb;
+    rctx.drawGlowSprite(ctx, hx, hy, hs * 1.9, hs * 1.9, 'heart_glow_rose', 255, 59, 92, 0.55);
     ctx.fillStyle = '#ff3b5c';
     ctx.beginPath();
     ctx.moveTo(hx, hy + hs * 0.85);

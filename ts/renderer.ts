@@ -1176,6 +1176,7 @@ export class OceanRenderer {
       drawGlowSprite: (ctx, x, y, rx, ry, key, r, g, b, alpha) =>
         self._drawGlowSprite(ctx, x, y, rx, ry, key, r, g, b, alpha),
       roundRect: (ctx, x, y, w, h, r) => self._roundRect(ctx, x, y, w, h, r),
+      getCachedGradient: (key, factory) => self._getCachedGradient(key, factory),
     };
 
     this.snowflakes = Array.from({ length: 55 }, () => ({
@@ -1250,6 +1251,9 @@ export class OceanRenderer {
   private _getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient {
     let grad = this.localGradCache.get(key);
     if (!grad) {
+      if (this.localGradCache.size >= 512) {
+        this.localGradCache.clear();
+      }
       grad = factory();
       this.localGradCache.set(key, grad);
     }
@@ -2012,14 +2016,20 @@ export class OceanRenderer {
       }
 
       if (zoomT > 0.02) {
+        const zoomStep = Math.round(zoomT * 20);
+        const spotAlpha = zoomStep / 20;
         ctx.save();
-        const spot = ctx.createRadialGradient(diverX, diverY, 36, diverX, diverY, 340);
-        spot.addColorStop(0, `rgba(2, 12, 28, ${0.56 * zoomT})`);
-        spot.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * zoomT})`);
-        spot.addColorStop(1, 'rgba(2, 10, 24, 0)');
+        ctx.translate(diverX, diverY);
+        const spot = this._getCachedGradient(`zoom_spot_${zoomStep}`, () => {
+          const g = ctx.createRadialGradient(0, 0, 36, 0, 0, 340);
+          g.addColorStop(0, `rgba(2, 12, 28, ${0.56 * spotAlpha})`);
+          g.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * spotAlpha})`);
+          g.addColorStop(1, 'rgba(2, 10, 24, 0)');
+          return g;
+        });
         ctx.fillStyle = spot;
         ctx.beginPath();
-        ctx.arc(diverX, diverY, 340, 0, Math.PI * 2);
+        ctx.arc(0, 0, 340, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -3165,14 +3175,21 @@ export class OceanRenderer {
     );
 
     // 2. Crisp "magnifying lens" radial tint (~8-10% center thickening toward the rim)
-    const lensGrad = ctx.createRadialGradient(pos.x, pos.y, radius * 0.08, pos.x, pos.y, radius);
-    lensGrad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, 0.08)`);
-    lensGrad.addColorStop(0.68, `rgba(${cr}, ${cg}, ${cb}, 0.11)`);
-    lensGrad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0.21)`);
+    const qRadius = Math.max(36, Math.round(radius / 4) * 4);
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    const lensGrad = this._getCachedGradient(`spotlight_lens_${sp.accent}_${qRadius}`, () => {
+      const g = ctx.createRadialGradient(0, 0, qRadius * 0.08, 0, 0, qRadius);
+      g.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, 0.08)`);
+      g.addColorStop(0.68, `rgba(${cr}, ${cg}, ${cb}, 0.11)`);
+      g.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0.21)`);
+      return g;
+    });
     ctx.fillStyle = lensGrad;
     ctx.beginPath();
-    ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     // 3. Slowly rotating dashed outer focus ring
     ctx.save();
