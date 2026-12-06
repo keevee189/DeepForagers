@@ -1481,7 +1481,6 @@ html, body {
   border-radius: 16px;
   padding: 13px 15px 14px;
   z-index: 46;
-  animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .settings-popover.hidden {
@@ -1677,7 +1676,6 @@ html, body {
   border-radius: 16px;
   padding: 13px 15px 14px;
   z-index: 45;
-  animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .shortcuts-popover.hidden {
@@ -5998,6 +5996,30 @@ dialog.overlay.complete-overlay:not([open]) {
     -webkit-backdrop-filter: none;
     background: var(--glass-bg-modal);
     contain: layout paint;
+  }
+}
+
+/* Smooth compositor-only top-layer entry/exit for popovers when motion is allowed */
+@media (prefers-reduced-motion: no-preference) {
+  .settings-popover,
+  .shortcuts-popover {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    transition:
+      opacity 0.16s ease-out,
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      display 0.16s,
+      overlay 0.16s;
+    transition-behavior: allow-discrete;
+  }
+  .settings-popover:popover-open,
+  .shortcuts-popover:popover-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+    }
   }
 }
 

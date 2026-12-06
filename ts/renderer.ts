@@ -3486,11 +3486,12 @@ export class OceanRenderer {
       { dx: 195, dDepth: 3.5, scale: 0.68, phase: 2.3, tilt: -1.53, clearance: 42, alpha: 0.42 },
       { dx: -335, dDepth: 4.5, scale: 0.56, phase: 4.1, tilt: -1.41, clearance: 52, alpha: 0.30 },
     ];
+    const motionScale = this.prefersReducedMotion ? 0 : 1;
     ctx.save();
     for (const o of offsets) {
       const cx = hero.x + o.dx - cameraX;
-      const bobPx = Math.sin(time * 0.45 + o.phase) * 3.5;
-      const compAngle = o.tilt + Math.sin(time * 0.35 + o.phase) * 0.04;
+      const bobPx = Math.sin(time * 0.45 + o.phase) * 3.5 * motionScale;
+      const compAngle = o.tilt + Math.sin(time * 0.35 + o.phase) * 0.04 * motionScale;
       const rawCy = heroVisualY + o.dDepth * pxPerMeter + bobPx;
       const cy = computeSubmergedWhaleY(rawCy, surfaceY, compAngle, o.scale, o.clearance);
       ctx.save();
