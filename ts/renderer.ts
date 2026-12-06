@@ -3502,11 +3502,12 @@ export class OceanRenderer {
     });
     const placedPopups = placePopupCallouts(layoutInputs, this.width, this.height, {
       hud: this._hudLayout,
-      exclusions: avoidRects,
+      exclusions: this._lastSpotlightRect ? [...avoidRects, this._lastSpotlightRect] : avoidRects,
     });
     for (let i = 0; i < popups.length; i++) {
       const pop = popups[i]!;
-      const placed = placedPopups[i]!;
+      const placed = placedPopups[i];
+      if (!placed) continue;
       const alpha = Math.min(1, pop.life / 0.6);
       ctx.globalAlpha = Math.max(0, alpha);
 

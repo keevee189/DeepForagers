@@ -14,19 +14,22 @@
 
 ## 1. Problem & Root Cause
 During Hero Diver D (`bluefin_tuna`) verification, multiple `/check-ui` re-runs were needed to catch issues that are cheap and deterministic to verify in unit tests:
-1. **Inline spotlight & popup placement math in `ts/renderer.ts`:** `_drawPhenomenonSpotlight` (lines 3430–3499) and `_drawPopups` (lines 3542–3588) compute bounding boxes, HUD safe insets, and exclusion-rect avoidance inline against `CanvasRenderingContext2D`, so `npm test` cannot assert zero overlap against HUD cards, FABs, or Tier 4 canvas cards (such as `bluefinEngineCardRect`) at desktop (`1280×800`) and mobile (`390×844`).
-2. **Unchecked species-copy & motion-invariant regressions:** Wrong-species terminology (e.g., marine-mammal breathing/fluking copy in a gill-breathing diver's UI/narration/spotlight text) and obligate-ram swimming invariants (never stationary, never breaching above `0 m`) were only caught visually during `/check-ui` instead of by `tests/simulation.test.ts` / `tests/narration.test.ts`.
+1. **Inline spotlight & popup placement math in `ts/renderer.ts`:** `_drawPhenomenonSpotlight` and `_drawPopups` computed bounding boxes, HUD safe insets, and exclusion-rect avoidance inline against `CanvasRenderingContext2D` (using non-standard `88`/`124` fallbacks and `6 px` padding rather than `HUD_FALLBACK_TOP_INSET`, `hudFallbackBottomInset`, and `HUD_PILL_PAD`), so `npm test` could not assert zero overlap against HUD cards, FABs, or Tier 4 canvas cards at desktop (`1280×800`) and mobile (`390×844`).
+2. **Single-frame `HUNTING` capture stall in `ts/simEngine.ts`:** On the exact transition frame where `prey.caught` flips `true` in `updateHunting`, `w.x` was not advanced (`w.x += 75 * dt` only ran on subsequent frames), causing a 1-frame velocity drop to `0` for obligate ram-swimmers (`bluefin_tuna`).
+3. **Unchecked species-copy & motion-invariant regressions:** Wrong-species terminology (e.g., marine-mammal breathing/fluking copy in a gill-breathing diver's UI/fact-card/narration text) and obligate-ram swimming invariants (never stationary, never breaching above `0 m`) were only caught visually during `/check-ui` instead of by `tests/simulation.test.ts`.
 
 ## 2. Proposed Fix & Files Touched
 1. **Extract pure layout helpers in `ts/render/hudLayout.ts`:**
-   - `placeSpotlightBadge(input)` — pure, DOM-free quadrant selection, safe-inset clamping, and `hud.obstacles` + `exclusions` avoidance returning `{ badgeCx, badgeCy, startX, startY, elbowX, elbowY, badgeEdgeX, rect }`.
-   - `placePopupCallouts(popups, viewport, opts)` — pure, DOM-free HUD inset clamping, `hud.obstacles` + `exclusions` avoidance, and vertical anti-overlap stacking returning placed `HudRect`s + screen coordinates.
+   - `placeSpotlightBadge(input)` — pure, DOM-free quadrant selection, safe-inset clamping (`HUD_FALLBACK_TOP_INSET` / `hudFallbackBottomInset`), and `hud.obstacles` + `exclusions` avoidance (`HUD_PILL_PAD = 8 px`) returning `{ badgeCx, badgeCy, startX, startY, elbowX, elbowY, badgeEdgeX, rect }`.
+   - `placePopupCallouts(popups, viewport, opts)` — pure, DOM-free HUD inset clamping (`HUD_FALLBACK_TOP_INSET` / `hudFallbackBottomInset`), `hud.obstacles` + `exclusions` avoidance (`HUD_PILL_PAD = 8 px`, shortest in-band move), and sibling anti-overlap stacking returning placed `HudRect`s + screen coordinates (or `null` if the vertical band collapses).
 2. **Wire `ts/renderer.ts` to the pure helpers:**
-   - Replace inline geometry in `_drawPhenomenonSpotlight` and `_drawPopups` with calls to `placeSpotlightBadge` and `placePopupCallouts` (passing `hud.obstacles` alongside `exclusions` so live HUD cards/FABs are avoided too).
-3. **Add deterministic unit-test guards in `tests/simulation.test.ts`:**
-   - **Layout clearance tests:** Assert `placeSpotlightBadge` and `placePopupCallouts` produce rects inside safe HUD bounds and with zero overlap against `hud.obstacles`, `exclusions` (including `bluefinEngineCardRect`), and sibling popups at both `1280×800` and `390×844`.
-   - **Obligate-ram & subsurface invariants:** Assert `bluefin_tuna` maintains non-zero forward velocity (`vx` / speed `> 0`) across `IDLE`, `BREATHING`, `DESCENDING`, `FORAGING`, `HUNTING`, `SLEEPING`, `ASCENDING`, and `SURFACING`, and stays subsurface (`depth >= 2 m`) during `BREATHING` and `SURFACING`.
-   - **Species-copy hygiene guard:** Assert gill-breathing divers (`bluefin_tuna`) do not contain marine-mammal breath/fluking/blowhole strings in `DIVER_SPECS` mode descriptions, `facts`, `spotlights`, or `NARRATION_CLIPS` cue text.
+   - Replace inline geometry in `_drawPhenomenonSpotlight` and `_drawPopups` with calls to `placeSpotlightBadge` and `placePopupCallouts` (passing `hud.obstacles` alongside `exclusions` and `this._lastSpotlightRect` for popups).
+3. **Fix single-frame `HUNTING` capture stall in `ts/simEngine.ts`:**
+   - Advance `w.x += 75 * dt` and `s.cameraX` on the `!prey.caught` capture-completion transition frame in `updateHunting` so obligate ram-swimmers never drop to zero speed.
+4. **Add deterministic unit-test guards in `tests/simulation.test.ts`:**
+   - **Layout clearance tests:** Assert `placeSpotlightBadge` and `placePopupCallouts` produce rects inside safe HUD bounds and with zero overlap against `hud.obstacles`, `exclusions` (including `bluefinEngineCardRect`), and sibling popups at `1280×800` and `390×844` (including `hud: null` fallback).
+   - **Obligate-ram & subsurface invariants:** Assert `bluefin_tuna` maintains non-zero forward velocity (`horizSpeed > 5` and `swimFreq > 0.5`) across all dive, sleep, and surface phases, and stays subsurface (`depth >= 2 m`).
+   - **Species-copy hygiene guard:** Assert gill-breathing `bluefin_tuna` does not contain marine-mammal breath/fluking/blowhole strings in `DIVER_SPECS` (`bioCard`, `story`, `modeLabels`, `descentMilestones`), `WHALE_ADAPTATIONS`, or `NARRATION_CUES` (`launchCue`, `sleepCue`, `returnCue`, `huntCue`, `milestoneCues`).
 
 ## 3. Track Checklists
 Complete the active track(s) before coding; mark an unused track `N/A — <reason>`.

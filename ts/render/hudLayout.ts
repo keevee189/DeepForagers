@@ -266,8 +266,10 @@ export function placeSpotlightBadge(input: SpotlightBadgeInput): SpotlightBadgeP
   const hud = usableHudLayout(input.hud, viewportWidth, viewportHeight);
   const leftSafe = viewportWidth >= 768 ? 276 : 14;
   const rightSafe = viewportWidth - 14;
-  const topSafe = Math.max(94, (hud?.topInset ?? 88) + 14);
-  const botSafe = Math.min(viewportHeight - 154, viewportHeight - (hud?.bottomInset ?? 124) - 14);
+  const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
+  const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth);
+  const topSafe = Math.max(94, topInset + 14);
+  const botSafe = Math.min(viewportHeight - 154, viewportHeight - bottomInset - 14);
   const diagDist = radius + 24;
   const cos45 = Math.SQRT1_2;
   const pad = HUD_PILL_PAD;
@@ -388,49 +390,66 @@ export function placePopupCallouts(
   viewportWidth: number,
   viewportHeight: number,
   opts: PopupCalloutLayoutOpts = {}
-): PopupCalloutPlaced[] {
+): Array<PopupCalloutPlaced | null> {
   const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
   const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
-  const pad = 6;
-  const placed: PopupCalloutPlaced[] = [];
+  const pad = HUD_PILL_PAD;
+  const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
+  const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth);
+  const placed: Array<PopupCalloutPlaced | null> = [];
+  const placedRects: HudRect[] = [];
 
   for (const pop of popups) {
     const boxW = pop.boxW;
     const boxH = pop.boxH ?? 26;
     const minPx = Math.min(viewportWidth - boxW / 2 - 12, boxW / 2 + 12);
     const maxPx = Math.max(minPx, viewportWidth - boxW / 2 - 12);
-    const minPy = Math.max(98, (hud?.topInset ?? 88) + boxH / 2 + 8);
-    const maxPy = Math.max(minPy, Math.min(viewportHeight - 142, viewportHeight - (hud?.bottomInset ?? 124) - boxH / 2 - 8));
+    const minPy = Math.max(98, topInset + boxH / 2 + pad);
+    const maxPy = Math.min(viewportHeight - 142, viewportHeight - bottomInset - boxH / 2 - pad);
+    if (maxPy < minPy) {
+      placed.push(null);
+      continue;
+    }
     let px = Math.max(minPx, Math.min(maxPx, pop.rawX));
     let py = Math.max(minPy, Math.min(maxPy, pop.rawY));
 
     const allAvoid: HudRect[] = [
       ...obstacles,
-      ...placed.map((p) => p.rect),
+      ...placedRects,
     ];
     for (let pass = 0; pass < 4; pass++) {
       const hit = allAvoid.find((r) => pillHitsRect(px, py, boxW, boxH, r, pad));
       if (!hit) break;
       const candidates = [
-        { x: hit.x - boxW / 2 - 8, y: py },
-        { x: px, y: hit.y + hit.h + boxH / 2 + 8 },
-        { x: px, y: hit.y - boxH / 2 - 8 },
-        { x: hit.x + hit.w + boxW / 2 + 8, y: py },
+        { x: px, y: hit.y + hit.h + boxH / 2 + pad },
+        { x: px, y: hit.y - boxH / 2 - pad },
+        { x: hit.x - boxW / 2 - pad, y: py },
+        { x: hit.x + hit.w + boxW / 2 + pad, y: py },
       ].filter((c) => c.x >= minPx - 0.01 && c.x <= maxPx + 0.01 && c.y >= minPy - 0.01 && c.y <= maxPy + 0.01);
       if (candidates.length === 0) break;
       const clear = candidates.filter((c) => !allAvoid.some((r) => pillHitsRect(c.x, c.y, boxW, boxH, r, pad)));
       const pool = clear.length > 0 ? clear : candidates;
-      const best = pool[0]!;
+      let best = pool[0]!;
+      let bestDist = Math.abs(best.x - px) + Math.abs(best.y - py);
+      for (const c of pool) {
+        const d = Math.abs(c.x - px) + Math.abs(c.y - py);
+        if (d < bestDist - 1e-9) {
+          bestDist = d;
+          best = c;
+        }
+      }
       px = Math.max(minPx, Math.min(maxPx, best.x));
       py = Math.max(minPy, Math.min(maxPy, best.y));
     }
 
+    const rect: HudRect = { x: px - boxW / 2, y: py - boxH / 2, w: boxW, h: boxH };
+    placedRects.push(rect);
     placed.push({
       cx: px,
       cy: py,
       w: boxW,
       h: boxH,
-      rect: { x: px - boxW / 2, y: py - boxH / 2, w: boxW, h: boxH },
+      rect,
     });
   }
 

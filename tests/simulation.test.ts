@@ -8210,43 +8210,76 @@ describe('Callout Layout & Species Guards', () => {
     }
   });
 
-  it('placePopupCallouts avoids HUD obstacles, Tier 4 cards, and sibling popups', () => {
-    const hud: HudLayout = {
-      topInset: 92,
-      bottomInset: 136,
-      obstacles: [{ x: 1040, y: 108, w: 224, h: 140 }],
-      viewportW: 1280,
-      viewportH: 800,
-    };
-    const card = bluefinEngineCardRect(1280, 800, hud);
-    const placed = placePopupCallouts(
-      [
-        { rawX: card.x + card.w * 0.5, rawY: card.y + card.h * 0.5, boxW: 140, boxH: 26 },
-        { rawX: card.x + card.w * 0.5, rawY: card.y + card.h * 0.5, boxW: 150, boxH: 26 },
-        { rawX: 1120, rawY: 160, boxW: 130, boxH: 26 },
-      ],
-      1280,
-      800,
-      { hud, exclusions: [card] }
-    );
-    assert.equal(placed.length, 3);
-    const allObstacles = [...hud.obstacles, card];
-    for (let i = 0; i < placed.length; i++) {
-      const a = placed[i]!;
-      for (const obs of allObstacles) {
-        assert.equal(
-          pillHitsRect(a.cx, a.cy, a.w, a.h, obs, 2),
-          false,
-          `popup ${i} must not overlap HUD/card obstacle`
+  it('placePopupCallouts avoids HUD insets, obstacles, Tier 4 cards, and sibling popups on desktop & mobile', () => {
+    const viewports = [
+      {
+        w: 1280,
+        h: 800,
+        hud: {
+          topInset: 92,
+          bottomInset: 136,
+          obstacles: [{ x: 1040, y: 108, w: 224, h: 140 }],
+          viewportW: 1280,
+          viewportH: 800,
+        } satisfies HudLayout,
+      },
+      {
+        w: 390,
+        h: 844,
+        hud: {
+          topInset: 104,
+          bottomInset: 170,
+          obstacles: [{ x: 326, y: 604, w: 48, h: 48 }],
+          viewportW: 390,
+          viewportH: 844,
+        } satisfies HudLayout,
+      },
+      {
+        w: 390,
+        h: 844,
+        hud: null,
+      },
+    ];
+
+    for (const vp of viewports) {
+      const card = bluefinEngineCardRect(vp.w, vp.h, vp.hud);
+      const placed = placePopupCallouts(
+        [
+          { rawX: card.x + card.w * 0.5, rawY: card.y + card.h * 0.5, boxW: 140, boxH: 26 },
+          { rawX: card.x + card.w * 0.5, rawY: card.y + card.h * 0.5, boxW: 150, boxH: 26 },
+          { rawX: vp.w * 0.85, rawY: vp.h - 40, boxW: 130, boxH: 26 },
+        ],
+        vp.w,
+        vp.h,
+        { hud: vp.hud, exclusions: [card] }
+      );
+      assert.equal(placed.length, 3);
+      const topInset = vp.hud ? vp.hud.topInset : HUD_FALLBACK_TOP_INSET;
+      const bottomInset = vp.hud ? vp.hud.bottomInset : hudFallbackBottomInset(vp.w);
+      const allObstacles = [...(vp.hud ? vp.hud.obstacles : []), card];
+      for (let i = 0; i < placed.length; i++) {
+        const a = placed[i]!;
+        assert.ok(a !== null, `popup ${i} placed at ${vp.w}x${vp.h}`);
+        assert.ok(a.rect.x >= 12 && a.rect.x + a.rect.w <= vp.w - 12, `popup ${i} inside horizontal bounds at ${vp.w}x${vp.h}`);
+        assert.ok(
+          a.rect.y >= topInset + HUD_PILL_PAD && a.rect.y + a.rect.h <= vp.h - bottomInset - HUD_PILL_PAD,
+          `popup ${i} inside vertical safe band at ${vp.w}x${vp.h} (y=${a.rect.y}..${a.rect.y + a.rect.h}, band=${topInset + HUD_PILL_PAD}..${vp.h - bottomInset - HUD_PILL_PAD})`
         );
-      }
-      for (let j = i + 1; j < placed.length; j++) {
-        const b = placed[j]!;
-        assert.equal(
-          pillHitsRect(a.cx, a.cy, a.w, a.h, b.rect, 2),
-          false,
-          `popup ${i} and ${j} must not overlap each other`
-        );
+        for (const obs of allObstacles) {
+          assert.equal(
+            pillHitsRect(a.cx, a.cy, a.w, a.h, obs, HUD_PILL_PAD - 1),
+            false,
+            `popup ${i} must not overlap HUD/card obstacle at ${vp.w}x${vp.h}`
+          );
+        }
+        for (let j = i + 1; j < placed.length; j++) {
+          const b = placed[j]!;
+          assert.equal(
+            pillHitsRect(a.cx, a.cy, a.w, a.h, b.rect, HUD_PILL_PAD - 1),
+            false,
+            `popup ${i} and ${j} must not overlap each other at ${vp.w}x${vp.h}`
+          );
+        }
       }
     }
   });
@@ -8275,7 +8308,7 @@ describe('Callout Layout & Species Guards', () => {
     }
   });
 
-  it('prevents marine-mammal breathing/fluking copy in gill-breathing bluefin_tuna metadata and narration', () => {
+  it('prevents marine-mammal breathing/fluking copy in gill-breathing bluefin_tuna metadata, fact cards, milestones, and narration', () => {
     const spec = DIVER_SPECS.bluefin_tuna;
     const forbidden = /\b(blowhole|surface breath|surfacing to breathe|fluking|fluke stroke|lung collapse|echolocat)/i;
     const texts: Array<{ label: string; text: string }> = [
@@ -8284,12 +8317,28 @@ describe('Callout Layout & Species Guards', () => {
       { label: 'story.launch', text: `${spec.story.launch.title} ${spec.story.launch.text}` },
       { label: 'story.diveStart', text: `${spec.story.diveStart.title} ${spec.story.diveStart.text}` },
       { label: 'story.sleepDiveStart', text: `${spec.story.sleepDiveStart.title} ${spec.story.sleepDiveStart.text}` },
+      { label: 'story.sleepMission', text: `${spec.story.sleepMission.badgeTag} ${spec.story.sleepMission.title(25)} ${spec.story.sleepMission.completePreyLabel}` },
+      { label: 'story.catchComplete.more', text: spec.story.catchComplete(true) },
+      { label: 'story.catchComplete.final', text: spec.story.catchComplete(false) },
       ...Object.entries(spec.modeLabels).map(([k, label]) => ({ label: `modeLabels.${k}`, text: label })),
+      ...spec.descentMilestones.map((m, idx) => ({ label: `milestone.${idx}`, text: `${m.title} ${m.text}` })),
+      ...WHALE_ADAPTATIONS.filter((a) => a.diver === 'bluefin_tuna').map((a, idx) => ({
+        label: `adaptation.${idx}`,
+        text: `${a.title} ${a.depth} ${a.text}`,
+      })),
     ];
     if (spec.story.breathing) {
       texts.push({ label: 'story.breathing', text: `${spec.story.breathing.title} ${spec.story.breathing.text}` });
     }
-    for (const cueKey of [spec.narration.launchCue, spec.narration.sleepCue, spec.narration.returnCue]) {
+    const cueIds = [
+      spec.narration.launchCue,
+      spec.narration.sleepCue,
+      spec.narration.returnCue,
+      spec.narration.huntCue.pelagic,
+      spec.narration.huntCue.benthic,
+      ...Object.values(spec.narration.milestoneCues),
+    ];
+    for (const cueKey of cueIds) {
       const cue = CONTENT_CUES[cueKey];
       if (cue) texts.push({ label: `narration.${cueKey}`, text: cue.text });
     }
