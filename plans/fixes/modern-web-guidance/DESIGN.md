@@ -1,0 +1,84 @@
+# Fix Spec: Modern Web Guidance Audit Remediation (`modern-web-guidance`)
+
+> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Approved | 2026-12-05 | "Fix spec approved" — 5 commits on `20261205_modern_web_guidance` |
+| Implemented | Pending | | Commits (5 planned, 1 per finding): |
+| Archived | Pending | | |
+
+- **Track:** `Both` (`Track A — UI / Routing / State` and `Track B — Visual / Simulation / Retrofit`)
+- **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
+
+---
+
+## 1. Problem & Root Cause
+
+Audit findings recorded in [`plans/code_reviews/20261205_modern_web_guidance/findings.md`](../../code_reviews/20261205_modern_web_guidance/findings.md) identified five performance, accessibility, and platform modernization gaps against `/modern-web-guidance` (`motion` and `performance` guides):
+
+1. **Webfont preloading & canvas font readiness (Medium):** `index.html:1–16` has no `<link rel="preload" as="font" type="font/woff2" crossorigin>` for the three local `.woff2` fonts (`outfit-latin.woff2`, `plus-jakarta-sans-latin.woff2`, `nunito-latin.woff2`), delaying discovery until `styles.css?v=60` is parsed and risking frame-1 canvas pill width measurement against fallback font metrics.
+2. **`prefers-reduced-motion` consistency & live updates (Medium):** `ts/renderer.ts` reads `matchMedia('(prefers-reduced-motion: reduce)').matches` only once in the constructor (`prefersReducedMotion`), ignoring mid-session OS changes; `ts/app.ts:344` stores `this.reducedMotionQuery` without a `'change'` listener; `ts/ui/controllers.ts:446` checks `.matches` ad hoc; and `styles.css` spreads reduced-motion rules across 5 separate `@media` blocks rather than a unified policy.
+3. **Per-frame Canvas2D gradients, `shadowBlur`, and DOM `backdrop-filter` (High):** `ts/render/episodes.ts` has 174 `createLinearGradient`/`createRadialGradient` calls and 2 `shadowBlur` calls (lines `13812`, `14890`), and `ts/renderer.ts` has 41 gradient calls—allocating per-frame gradients inside the 60 Hz loop despite `Renderer` already having `localGradCache` and `drawGlowSprite`. Meanwhile, `styles.css` uses 38 `backdrop-filter` declarations over the full-screen 60 FPS `<canvas>`.
+4. **Monolithic episode renderer bundle (Medium):** `dist/render/episodes.js` is `682K` (`ts/render/episodes.ts` is 18,755 lines) and is statically imported upfront even though users view one episode at a time.
+5. **Hand-rolled modal/popover overlays vs. native `<dialog>` / `[popover]` (Low–Medium):** `index.html` implements 7 overlays/popovers as `<div class="... hidden" role="dialog">` (`#settings-popover`, `#shortcuts-popover`, `#atlas-preview-card`, `#complete-overlay`, `#fact-popup`, `#gemini-drawer`, and the onboarding/field-guide dialog), requiring manual `hidden` toggling, `Esc` stacking, backdrop handling, and focus restoration in `ts/ui/controllers.ts`.
+
+---
+
+## 2. Proposed Fix & Files Touched
+
+Executed as **5 separate commits** (in priority order below) on branch `20261205_modern_web_guidance`, with `npm run typecheck && npm run build && npm test` plus a targeted browser smoke check after each commit, and a single combined `/check-code` + `/check-ui` pass at the end.
+
+### Commit 1 — Webfont Preloading & Canvas Font Readiness (Finding #3)
+- **`index.html`:** Add `<link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />`, `plus-jakarta-sans-latin.woff2`, and `nunito-latin.woff2` in `<head>` before `styles.css?v=60`.
+- **`ts/renderer.ts` / `ts/render/hudLayout.ts` (as needed):** Ensure canvas text/pill measurement invalidates or re-measures once `document.fonts.ready` resolves so frame-1 fallback metrics never stick.
+
+### Commit 2 — `prefers-reduced-motion` Live Updates & Unified Policy (Finding #2)
+- **`ts/app.ts` & `ts/renderer.ts`:** Subscribe to `this.reducedMotionQuery.addEventListener('change', ...)` in `App` and propagate via a `setPrefersReducedMotion(reduced: boolean)` method on `Renderer` (and `OverlaysController` if needed) so mid-session OS changes apply immediately.
+- **`ts/renderer.ts` / `ts/render/episodes.ts`:** In reduced-motion mode, keep scientific storytelling readable (`state.time` progression & $C^0$ continuity intact) while suppressing non-essential camera shake/bob, ambient parallax, and high-frequency particle bursts.
+- **`styles.css`:** Consolidate/strengthen `@media (prefers-reduced-motion: reduce)` with a unified global policy (`scroll-behavior: auto`, shortened/disabled decorative transitions and keyframe pulses).
+
+### Commit 3 — Per-Frame Canvas2D Gradients, `shadowBlur`, & `backdrop-filter` (Finding #1)
+- **`ts/render/episodes.ts` & `ts/renderer.ts`:**
+  - Replace the two `ctx.shadowBlur` calls at `ts/render/episodes.ts:13812` and `14890` with `drawGlowSprite` (already in `ts/renderer.ts`).
+  - Cache static/viewport-keyed gradients in `Renderer` and a shared episode gradient-cache helper (keyed by quantized dimensions/palette, cleared/invalidated on resize) to eliminate per-frame gradient allocations in the hot 60 Hz paths.
+- **`styles.css`:** Audit the 38 `backdrop-filter` rules; retain live blur only on primary translucent HUD chrome and switch nested/secondary overlays and `@media (hover: none)` mobile surfaces to solid/high-opacity `--glass-bg-elevated` / `--glass-bg-modal` fallbacks with `contain: layout paint` where appropriate.
+
+### Commit 4 — Code-Splitting `ts/render/episodes.ts` (Finding #4)
+- **`ts/render/episodes.ts` → `ts/render/episodes/` + shared helpers:** Split monolithic `episodes.ts` into a small shared module plus per-episode (or grouped) lazy modules loaded via dynamic `import()` when an episode is selected or previewed (keeping `Renderer` synchronous on frame 1 with a graceful fallback/preload hook).
+- **`ts/pwa.ts` & `ts/sw.ts`:** Update `SHELL_PRECACHE_URLS` (and/or runtime caching rules in `sw.ts`) and `tests/` so offline PWA precaching/caching covers all split `/dist/render/episodes/*.js` chunks cleanly.
+
+### Commit 5 — Native `<dialog>` & `[popover]` Migration (Finding #5)
+- **`index.html`, `ts/ui/controllers.ts`, `styles.css`:**
+  - Migrate transient popovers (`#settings-popover`, `#shortcuts-popover`, `#fact-popup`, etc., as compatible with positioning/anchor behavior) to native `popover="auto"`.
+  - Migrate modal/drawer overlays (`#complete-overlay`, `#gemini-drawer`, onboarding dialog) to native `<dialog>` (`showModal()` / `show()`), leveraging top-layer promotion and native `::backdrop`.
+  - Preserve DeepForagers' existing `Esc` hierarchy, URL-routing / `popstate` state preservation, and focus restoration behavior.
+
+---
+
+## 3. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false` (verified across `prefers-reduced-motion` live updates and `<dialog>`/`[popover]` state).
+- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress), including when episode render chunks are dynamically imported or overlays open/close.
+- [ ] **History & Focus Hygiene:** `<dialog>` / `[popover]` transitions avoid flooding browser history, preserve the existing `Esc` dismissal hierarchy, and cleanly restore focus when closed.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **Applicable `rules/standards/*.md` invariants:**
+  - `canvas-callouts-spec.md`: Pill widths re-measured on `document.fonts.ready`; live-HUD exclusions and vertical anti-overlap unchanged.
+  - `dimensional-rendering-spec.md`: Cached gradients and `drawGlowSprite` preserve exact visual shading, rim light, depth haze, and `1 - 0.74 * xa` X-Ray fade.
+  - `episode-pacing-and-continuity-spec.md`: Reduced-motion suppression does not freeze `state.time`, break $C^0$ chapter continuity, or alter narration headroom.
+  - `episode-platform-and-ux-spec.md`: Lazy-loaded episode chunks preserve progress rail, `1–4` stepping, clickable targets, and Ocean Reel screensaver clips.
+- [ ] **Factual claims & telemetry:** N/A — no narration text, callout copy, or telemetry numbers are added or modified.
+
+---
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | Run after each of the 5 commits |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Targeted smoke check per commit + full pass at end |
+| Local checkpoint commits (5 commits) | | | Clean git tree before review |
+| `/check-code 20261205 plans/fixes/modern-web-guidance` | | | Run once after Commit 5; Must-Fix resolved to `PASS` |
+| `/check-ui plans/fixes/modern-web-guidance 20261205 http://localhost:8123/` | | | Run once after Commit 5; Must-Fix resolved to `PASS` |

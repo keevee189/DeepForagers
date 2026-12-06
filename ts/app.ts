@@ -423,6 +423,11 @@ export class DeepForagersApp {
         .then(() => this._markDirty(false))
         .catch(() => undefined);
     }
+    if (document.fonts?.ready) {
+      void document.fonts.ready
+        .then(() => this._markDirty(false))
+        .catch(() => undefined);
+    }
     this._applyDiverUI('whale');
     this._syncProfileLabels();
     this.overlays.renderFieldGuide('prey');
