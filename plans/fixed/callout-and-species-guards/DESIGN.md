@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-05 | Created from post-Dive-D `/check-ui` retrospective |
 | Implemented | Done | 2026-12-05 | Commit (`fix(callout-and-species-guards): implemented`): `606197c`, review fixes `401b1d0` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-05 | User: "verified archive the fix" |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../rules/standards/episode-pacing-and-continuity-spec.md)
