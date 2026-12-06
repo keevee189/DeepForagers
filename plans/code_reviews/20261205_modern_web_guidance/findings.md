@@ -90,3 +90,35 @@
 ## Suggested Next Step (If Pursuing Implementation)
 
 Per `AGENTS.md`, convert any chosen item above into a tracked fix spec under `plans/fixes/<id>/DESIGN.md` (starting from `plans/fixes/FIX_TEMPLATE.md`) and get explicit `"Fix spec approved"` sign-off before modifying `ts/`, `styles.css`, `index.html`, or `tests/`.
+
+---
+
+## Follow-Up Adversarial Audit (Post-Fix Verification)
+
+- **Date:** 2026-12-05
+- **Audited Commit:** `5953100` (on `20261205_modern_web_guidance`)
+- **Guidance Source:** `/modern-web-guidance` (`performance`, `motion`, `dialog`, `declarative-dialog-popover-control`)
+
+### Verified Improvements
+- **Zero `shadowBlur` calls:** Both `shadowBlur` assignments in episode renderers were replaced with `rctx.drawGlowSprite`.
+- **Episode renderer code-splitting:** `dist/render/episodes.js` reduced from `682K` to `3.5K` (+ `16K` `episodesShared.js`) across 5 lazy-loaded chunks (`77K`–`214K`), with a 3s retry cooldown, updated `SHELL_CACHE` (`deepforagers-shell-v100`) & `SHELL_PRECACHE_URLS` in `ts/pwa.ts`, and 23/23 episode coverage in `tests/episodes-chunk-loader.test.ts`.
+- **Webfont preloading & canvas readiness:** All 3 local `.woff2` fonts are preloaded in `index.html` (`crossorigin`) before `styles.css?v=60`, and `document.fonts.ready` triggers canvas redraw in `ts/app.ts`.
+- **Live reduced-motion listener:** `reducedMotionQuery` `'change'` events propagate to `Renderer.setPrefersReducedMotion()`.
+- **Native popover/dialog wiring:** `#btn-settings` and `#btn-shortcuts` use `popovertarget` + `toggle` sync; `#complete-overlay` uses `<dialog>`.
+
+### New & Remaining Adversarial Findings
+
+| # | Area | Severity / Impact | Primary Files |
+|---|------|-------------------|---------------|
+| A1 | Global `animation-duration: 0.01ms !important` violates `motion` guide | **High** (Motion accessibility & jarring UI) | `styles.css` |
+| A2 | Remaining per-frame Canvas2D gradients (`223` calls across `renderer.ts`, `episodesShared.ts`, `episodes/*.ts`) | **Medium** (60 FPS GC & rasterization) | `ts/renderer.ts`, `ts/render/episodesShared.ts`, `ts/render/episodes/*.ts` |
+| A3 | `[popover]` pre-Baseline hiding fallback & `<dialog>` semantics (`role="dialog"` on `div[popover]`, 4 remaining `div` overlays) | **Medium** (Compatibility & ARIA semantics) | `index.html`, `styles.css` |
+| A4 | Desktop stacked `backdrop-filter` (`34` declarations remaining) | **Medium** (GPU compositing over 60 Hz canvas) | `styles.css` |
+| A5 | Canvas reduced-motion scope (`bobPx`/particles/episodes) & `@starting-style` top-layer entry/exit | **Low–Medium** (Motion polish & accessibility) | `ts/renderer.ts`, `ts/render/episodes/*.ts`, `styles.css` |
+
+#### Details
+- **A1 (`styles.css:5994–6007`):** The global `@media (prefers-reduced-motion: reduce)` rule applies `animation-duration: 0.01ms !important; transition-duration: 0.01ms !important;` to `*, *::before, *::after`. The `motion` guide explicitly warns: *"DO NOT globally apply `animation-duration: 0.01ms;` as it can cause certain animations to become more jarring"*, and recommends keeping non-motion transitions (`color`, `background-color`) enabled while scoping spatial/pulsing animations case-by-case.
+- **A2 (`ts/renderer.ts`, `ts/render/episodesShared.ts`, `ts/render/episodes/*.ts`):** While `rctx.getCachedGradient` is wired up, `42` gradient calls remain in `ts/renderer.ts`, `2` in `ts/render/episodesShared.ts` (including `beginHeroInspect`), and `179` across `ts/render/episodes/*.ts` (`sensoryReef.ts`: 56, `deepTinyLife.ts`: 39, `cetaceanPack.ts`: 37, `pelagicHunters.ts`: 32, `polarAbyssal.ts`: 15).
+- **A3 (`index.html`, `styles.css`):** `#settings-popover` and `#shortcuts-popover` removed `.hidden` without a `@supports not selector(:popover-open)` hiding fallback, risking a visible flash on pre-Baseline 2025 browsers; they also retain `role="dialog"` on `<div popover="auto">` instead of using `<dialog popover="auto">` (without `role="dialog"`) or omitting `role="dialog"` on non-dialog popovers. Four overlays (`#fact-popup`, `#gemini-drawer`, `#atlas-preview-card`, `#welcome-overlay`) remain `<div>`s.
+- **A4 (`styles.css`):** `34` `backdrop-filter` declarations remain active on desktop over the 60 Hz `<canvas>` (`.story-dock`, `.gemini-drawer`, `.expedition-card`, `.complete-card`, HUD pills).
+- **A5 (`ts/renderer.ts`, `ts/render/episodes/*.ts`, `styles.css`):** `Renderer.prefersReducedMotion` currently gates only spotlight breath/rotation (leaving ambient `bobPx`, particles, and episode animations at full amplitude), and `[popover]` entry/exit could use `@starting-style` + `transition-behavior: allow-discrete` inside `@media (prefers-reduced-motion: no-preference)`.

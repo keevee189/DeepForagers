@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-05 | "Fix spec approved" — 5 commits on `20261205_modern_web_guidance` |
-| Fix Spec (Round 2: A1–A5) | Approved | 2026-12-05 | "Fix spec approved" — Commits 6–10 on `20261205_modern_web_guidance` |
-| Implemented | Done (Round 1) | 2026-12-05 | Round 1: `199c9dd`, `d9dcfac`, `02b8015`, `15304f7`, `de83723`, `2c0c3b9`, `5953100` |
+| Fix Spec (Round 2: A1–A5) | Approved | 2026-12-05 | "Fix spec approved" — Commits 6–10 (`42ddaa6`..`b44a6a1`) on `20261205_modern_web_guidance` |
+| Implemented | Done (Rounds 1 & 2) | 2026-12-05 | Round 1: `199c9dd`..`5953100`; Round 2: `42ddaa6`, `d581ab4`, `7c60049`, `73245ba`, `b44a6a1` |
 | Archived | Pending | | |
 
 - **Track:** `Both` (`Track A — UI / Routing / State` and `Track B — Visual / Simulation / Retrofit`)
@@ -84,8 +84,8 @@ Executed as **5 separate commits** (in priority order below) on branch `20261205
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-05 | 342/342 tests across 50 suites (`tests/episodes-chunk-loader.test.ts` included) at `2c0c3b9` |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (partial in sandbox) | 2026-12-05 | Zero console/network errors, fonts/chunks/X-Ray/`Esc`/Back verified; `rAF` & `emulateMedia` unsupported in `webview_browser` |
-| Local checkpoint commits (5 commits + fixes) | PASS | 2026-12-05 | Clean tree on `20261205_modern_web_guidance` (`199c9dd`..`2c0c3b9`) |
-| `/check-code 20261205` | PASS | 2026-12-05 | Reviewed `de83723`, fixes verified at `2c0c3b9`; deferred: per-episode reduced-motion & ~174 episode gradients |
-| `/check-ui plans/fixes/modern-web-guidance 20261205 http://localhost:8123/` | PASS (fixes verified; partial rAF) | 2026-12-05 | Reviewed `de83723`, fixes verified at `2c0c3b9`; `#btn-settings` 1st-click open/close/re-open & popover opacity verified; sandbox cannot run `rAF` or `emulateMedia` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-05 | 342/342 tests across 50 suites (`tests/episodes-chunk-loader.test.ts` included) at `b44a6a1` |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (partial in sandbox) | 2026-12-05 | Zero console/network errors across `/`, `?diver=whale` (+ Gemini drawer & Hero Inspect Zoom), `?episode=thresher_whip` (+ Back), `?episode=brinicle`; `rAF` & `emulateMedia` unsupported in `webview_browser` |
+| Local checkpoint commits (10 commits + review/docs) | PASS | 2026-12-05 | Clean tree on `20261205_modern_web_guidance` (`199c9dd`..`b44a6a1`) |
+| `/check-code 20261205` | PASS | 2026-12-05 | Reviewed `de83723`, Round 1 verified at `2c0c3b9`, Round 2 verified at `b44a6a1`; deferred: dynamic/color-interpolated episode gradients |
+| `/check-ui plans/fixes/modern-web-guidance 20261205 http://localhost:8123/` | PASS (Round 2 verified; partial rAF) | 2026-12-05 | Reviewed `de83723`, Round 1 verified at `2c0c3b9`, Round 2 verified at `b44a6a1`; `<dialog popover="auto">` 1st-click open/close/re-open & crisp backdrop verified |
