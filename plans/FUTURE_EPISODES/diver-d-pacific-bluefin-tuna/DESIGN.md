@@ -11,8 +11,8 @@
 | Gate | Status | Signed off by / date | User's words | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | **Approved** | User, 2026-12-05 | "1. yes... 2. Yes. Concept approved." | `storyboard.svg` saved; Mode 3 `Steady Ram-Cruise` will explicitly explain swimming-while-resting ram ventilation; Deep mode `300–800 m` |
-| 1b — Storyboard Preview | **Approved** | User, 2026-12-05 | "storyboard approved" | `preview.html` approved as-is |
-| 1c — Production Spec (Phase 1 complete) | Exploring | | | Commit: |
+| 1b — Storyboard Preview | **Approved** | User, 2026-12-05 | "storyboard approved" | Commit: `219d356` (`preview.html` approved as-is) |
+| 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-05 | "spec approved. Lets commit the design changes" | Locks Phase 1 contract (`diver-d-pacific-bluefin-tuna: 1c approved`) |
 | Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
@@ -104,9 +104,135 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 ---
 
 # Part C — Production Spec (Stage 1c, the Stage 2 contract)
-_Pending (1c)_
+
+## 8. X-Ray Plan
+- **Skin Fade & Shell (Layer 1):** Natural metallic-navy/silver skin fades (`1 - 0.74 * xa`) into translucent glass (`rgba(74, 126, 168, 0.24)`) with `rgba(138, 232, 255, 0.78)` radiographic rim around the fusiform torso, lunate caudal fin, finlets, and retracted/erected fins. Nothing drawn at `xrayAlpha <= 0.02`.
+- **Thermal Wash (Layer 2):** Low-alpha (`α ≤ 0.24`) radial warm amber-coral wash (`rgba(255, 107, 53, 0.24)`) confined strictly inside the deep red-muscle core, behind the skeleton and organs.
+- **Articulated Skeleton (Layer 3):** Ice-white (`rgba(226, 244, 255, 0.60)`) cranium + parted ram-ventilation jaw, flexing segmented vertebral column coupled to live tail-beat phase, rib arches, fin radials, and dashed cyan groove markers (`rgba(138, 232, 255, 0.65)`) where the 1st dorsal and pectoral fins fold flush during bursts/dives.
+- **Organs (Layer 4) with canonical colors:**
+  - **Deep Red Muscle + *Rete Mirabile* (`#ff6b35` / `#ff3b5c`):** Glowing lateral propulsion core kept up to `+10–20°C` warmer than ambient cold water in large adults (C3).
+  - **Gill-Fed Heart + Ventral/Dorsal Aorta (`rgba(244, 63, 94, 0.82)`):** Sits immediately downstream of the gills at ambient water temperature — glows `#38bdf8` icy blue with slow beat when chilled below the thermocline, shifting back to `#ff3b5c` crimson with faster beat on bounce-dive rewarming (C4).
+  - **Ram-Ventilation Gills (`#fb7185`):** 4 paired gill arches with animated cyan water-flow streamlines entering the parted mouth 24/7 (C7).
+  - **Lymphatic Hydraulic Fin Sinuses (`#38e8ff`):** Vascular sinuses at the base of the **2nd dorsal and anal fins**, brightening and pressurizing during high-G turns while 1st dorsal/pectorals fold into grooves (C5).
+  - **Stomach (`#4ade80`):** Fills incrementally as Kuroshio anchovies, sardines, mackerel, and flying squid are captured.
+- **Organ pills (5 pills, `≤ 32 chars` each, `drawXrayOrganPills()` + `layoutXrayOrganPills()`):**
+  1. `Rete (+10–20°C)` — points to *rete mirabile* / red-muscle core
+  2. `Heart (ambient cold)` / `Heart (rewarming)` / `Heart (ram-fed)` — points to gill-fed heart
+  3. `Hydraulic 2nd Dorsal` — points to 2nd dorsal lymphatic sinus
+  4. `Ram Gills (24/7 swim)` — points to gill arches
+  5. `Stomach` — points to stomach
+
+## 9. Callouts & Telemetry Plan
+| Tier | Text (≤ 32 chars) | Phase / Mode | Anchor / placement | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 — Organ pill | `Rete (+10–20°C)` / `Heart (ambient cold)` / `Hydraulic 2nd Dorsal` / `Ram Gills (24/7 swim)` / `Stomach` | All modes (X-Ray `X`) | `drawXrayOrganPills()` via `layoutXrayOrganPills(pills, W, H, { hud, exclusions })` | `10.5px Nunito`, `18 px` pill height, `≥ 22 px` vertical anti-overlap |
+| 2 — Environmental | `Thermocline ~200 m` · `Kuroshio Front • 18–22°C` · `Cavitation limit ~54 km/h` | Typical & Deep | `renderLabelPills()` in HUD-safe band `[topInset + 8, H − bottomInset − 8]` | Never overlaps Mission HUD or Story card |
+| 3 — Story-beat badge (`≤ 5 words, < 4 s`) | `24/7 RAM VENTILATION` · `HEART CHILLING — BOUNCE UP` · `HYDRAULIC FIN LOCK` · `HEART REWARMING` | Phase triggers | Top-center HUD-safe (`y ≥ 100 px`, `< 4 s` fade) | Concise visual beat cues |
+| 4 — Telemetry / Engine card | `THERMAL ENGINE` (`Muscle +10–20°C`, `Heart: steady/chilling/rewarming`, `2nd Dorsal: LOCKED/CRUISE`, `Swim: 24/7 Ram`) | All modes | Right edge, `144 px` wide; pure `bluefinEngineCardRect(w, h)` passed as `exclusions` | `heartRateMode: 'trend'` in `DIVER_SPECS` (no unverified live bpm); `locomotionLabel: '24/7 Ram Swim'` |
+
+## 10. On-Paper Narration Timing
+Hero Divers trigger spoken-cadence naturalist cues (`DIVER_SPECS['bluefin_tuna'].narrationCues`) across launch, descent, X-Ray, hunt, steady ram-cruise, and bounce-dive surfacing. `Est. clip = words ÷ 1.3 words/s`. Every phase window (`~12–20 s` typical diver phase) provides `≥ 3.0 s` headroom over its cue.
+
+| Cue / Phase | Narration text | Words | Est. clip (s) | Phase window (s) | Est. headroom (s) | Claims used (C#) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Launch (`launch`)** | Off Japan's Kuroshio Current, this Pacific bluefin tuna never stops swimming—its parted mouth forces water over its gills twenty-four hours a day. | 22 | 16.9 | ~22 s | ~5.1 s | C1, C7 |
+| **Descent / Deep (`deep`)** | Below the thermocline, heat exchangers keep its swimming muscles warm—while its gill-fed heart chills to match the cold water. | 20 | 15.4 | ~20 s | ~4.6 s | C2, C3, C4 |
+| **Hunt / Hydraulics (`hunt`)** | It tucks its front fins into body grooves, pumps lymphatic fluid to lock its rear turning fins, and bursts within physical speed limits. | 23 | 17.7 | ~22 s | ~4.3 s | C5, C6 |
+| **Steady Ram-Cruise (`sleep` mode)** | Even while resting on autopilot, a bluefin keeps gliding forward—slowing its pace without ever stopping, or it could not breathe. | 21 | 16.2 | ~22 s | ~5.8 s | C7 |
+| **Bounce-Dive Surface (`surface`)** | Shooting back into warm Kuroshio surface water rewarms its chilled heart, fueling migrations of over seven thousand kilometers across the Pacific. | 21 | 16.2 | ~22 s | ~5.8 s | C4, C8 |
+
+- **`EPISODE_STORY_CLOCKS` plan:** `N/A — Hero Diver` (uses `DIVER_SPECS['bluefin_tuna']` kinematics and `narrationCues` rather than fixed-clock Rare Ocean Episode chapters).
+- **High-speed replay plan:** `N/A — Hero Diver continuous foraging loop` (not a `< 0.5 s` single-strike episode).
+
+## 11. Standards Compliance
+For each standard: how the design meets it (in 1c), then ticked in Stage 2 once verified.
+
+### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
+How the design meets it: 5-layer radiographic glass shell (`1 - 0.74 * xa`, cyan rim), `≤ 0.24 α` warm *rete mirabile* / red-muscle wash behind organs, articulated cranium/spine/ribs/fin radials, connected `#ff3b5c`↔`#38bdf8` gill-fed heart + aorta + ram gills + `#38e8ff` hydraulic fin sinuses + stomach, and 5 HUD-safe museum pills.
+- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
+- [ ] Connected organs: iconic `#ff3b5c` heart (shifting `#38bdf8` when chilled) + glow wired into a vessel/aorta; gills present; *rete mirabile* and hydraulic 2nd dorsal/anal sinuses highlighted.
+- [ ] Consistent color semantics: crimson → icy blue for cold-chilled heart; thermal washes low-alpha (`≤ 0.24`) behind organs.
+- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [ ] 2× Inspect Zoom: paused + X-Ray + hover eases hero to `2×` around inspected point (Hero Diver inspect / `hoverHalo` + `hitTestEnvelope`).
+
+### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
+How the design meets it: All on-canvas text uses the 4 tiers via `drawXrayOrganPills()` / `renderLabelPills()`, `Nunito`/`Outfit` fonts, `layoutXrayOrganPills()` with measured `HudLayout` + `bluefinEngineCardRect(w, h)` as `exclusions` (no full-height `rightMargin` strip).
+- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [ ] Bundled fonts only (`Nunito` / `Outfit`).
+- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [ ] Tier 4 rect helper: `bluefinEngineCardRect(w, h)` passed as `exclusions` (no full-height `rightMargin`).
+- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every phase.
+- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+
+### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
+How the design meets it: Hero Diver `narrationCues` have `≥ 4.3 s` estimated headroom (§10); continuous `state.time`-driven tail beat, ram-ventilation gill shimmer, baitball swirl, and bounce-dive kinematics ensure zero stalls with or without voice and $C^0$ continuity across all state transitions.
+- [ ] Headroom: every narration cue `≥ 3.0 s` within its phase window (`tests/narration.test.ts`).
+- [ ] Story clock: `N/A — Hero Diver` (uses `DIVER_SPECS['bluefin_tuna']` kinematics rather than `EPISODE_STORY_CLOCKS`).
+- [ ] Fluid with and without voice: completes dive cycles with `narratorBusy` false/true with zero stalls at `1×`.
+- [ ] Living motion driven by `state.time` (no frozen ocean on holds).
+- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every phase transition (`tests/simulation.test.ts`).
+
+### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
+Applies? `N/A — Hero Diver continuous foraging loop (no sub-0.5 s single-strike episode beat).`
+
+### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
+How the design meets it (Hero Diver platform parity):
+- **Registry & Types:** Add `'bluefin_tuna'` to `DiverSpecies` (`ts/types.ts`), extend `DiverSpec.region` to include `'north_pacific'`, and register `DIVER_SPECS['bluefin_tuna']` in `DIVER_ORDER` / `VALID_DIVER_SPECIES` (`ts/divers.ts`).
+- **Atlas Pin & Clusters:** `GeoLocation`: `name: 'Kuroshio Current, Off Japan'`, `region: 'Northwest Pacific'`, `lat: 34.0`, `lon: 140.0`, `targetZoom: 2.8`, `whyHere: '...'`. In `ts/atlasMap.ts`, `classifyAtlasCluster(34.0, 140.0)` returns `null` (standalone World-View pin off Japan) and `classifyAtlasMacroRegion(34.0, 140.0)` returns `'indo_pacific'` (narrow viewport).
+- **3 Mode Labels:** `typical: 'Kuroshio Hunt'`, `deep: 'Cold-Heart Bounce'`, `sleep: 'Steady Ram-Cruise'`.
+- **Gemini Context (`ts/chatContext.ts`):** Automatic Hero Diver context via `VALID_DIVER_SPECIES` + `DIVER_SPECS['bluefin_tuna']` + 3 starter chips (`Why does its heart get cold?`, `How do hydraulic fins work?`, `Why can't a tuna stop swimming?`).
+- **Ocean Reel:** Add Hero Diver showcase clip in `SCREENSAVER_CLIPS` (or Hero Diver reel entry) featuring the X-Ray bounce-dive & hydraulic turn.
+- [ ] Diver registered in `DiverSpecies`, `DIVER_ORDER`, `VALID_DIVER_SPECIES`, and `DIVER_SPECS`. *Code: tests.*
+- [ ] Atlas pin (`34.0°N, 140.0°E`, Kuroshio Current, Off Japan) registered and tested (`classifyAtlasCluster` standalone / `classifyAtlasMacroRegion` `'indo_pacific'`). *Code: tests. UI: pin appears and fly-to lands on it.*
+- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log.*
+- [ ] Gemini: `VALID_DIVER_SPECIES` + 3 starter chips + bioCard. *Code. UI: chips shown.*
+- [ ] Controls parity: `Space`, `R`, `X`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry (`heartRateMode: 'trend'`, `locomotionLabel: '24/7 Ram Swim'`). *UI: keys and touch.*
+- [ ] Prey species & clickable fact cards: Japanese Anchovy, Japanese Sardine, Chub/Jack Mackerel, Japanese Flying Squid. *UI: click targets.*
+- [ ] Ocean Reel clip registered and plays cleanly. *Code: tests. UI: `V` reel.*
+
+### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
+How the design meets it:
+- **Tier A Hero (`bluefin_tuna`):** Metallic-navy dorsal (`#1e3a5f`) → steel-cobalt flank (`#3b6998`) → silver belly (`#dbeafe`) countershading, top-down rim highlight, golden-yellow finlets (`#facc15`), near/far pectoral fins (folding into grooves), eye specular, parted ram-ventilation mouth, and cyan-highlighted hydraulic 2nd dorsal/anal fins. `baseScale` + `mobileScale` (`< 640 px`) to prevent mobile clipping.
+- **Tier B Supporting:** Japanese anchovy/sardine baitball (back layer `0.45 α` + front layer `1.0 α` with cached sprites for `> 20` fish) and mesopelagic Japanese flying squid.
+- **Tier C Background:** Depth-hazed distant pelagic silhouettes.
+- **Scene Depth:** Kuroshio sunlit water column with shafts + waterline reflection band; smooth transition into twilight (`300–800 m`) with marine snow and thermocline shimmer (no fake sun in dark zones).
+- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [ ] Tier A hero: form shading, highlight/rim light, finlets/markings, near/far pectorals, eye specular.
+- [ ] Tier B supporting actors: body shading plus back/front layering for baitball; individuals visible against water.
+- [ ] Tier C background: depth haze.
+- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band; twilight uses ambient/marine snow.
+- [ ] Readability: clear silhouettes at `1280×800` and `390×844`.
+- [ ] One consistent light source for all highlights and shafts.
+- [ ] X-Ray compatible: shading fades (`1 - 0.74 * xa`); X-Ray off restores exact natural view.
+- [ ] Performance: baitball (`> 20` fish) uses cached sprites / shared gradients.
+- [ ] Hero framing & viewport-aware zoom: `baseScale` + `mobileScale` (`< 640 px`).
+- [ ] Vivid & accurate feeding animation: banked hydraulic-fin turn into baitball with jaw opening and prey capture.
+
+### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
+How the design meets it: Hero Diver soundscape uses `surface_waves` / `open_pelagic` habitat bed gliding smoothly into `twilight` below `200 m`, plus subtle hydrodynamic surge/burst water cues (no made-up fish vocalizations, per Science Claims Table).
+- [ ] Habitat bed glides smoothly with depth (`surface_waves` / `open_pelagic` → `twilight`).
+- [ ] Gap & mix budget respected (quiet ambient/movement cues only; no made-up fish calls).
 
 ---
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
-_Pending (Stage 2)_
+
+## 12. Verification Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | | | |
+| `/check-code <base-branch>` | | | Clean git tree; reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/FUTURE_EPISODES/diver-d-pacific-bluefin-tuna <base-branch> <url>` | | | Clean git tree, fresh build; Must-Fix resolved and re-checked to `PASS`; smoothness + audio tables attached |
+| Shipped narration/callouts/telemetry match §4 claims table | | | |
+| All §11 checkboxes ticked (or `N/A` with reason) | | | |
+
+## 13. Post-Implementation Findings
+| Finding | Source (audit / grill / user) | Resolution | Status |
+| :--- | :--- | :--- | :--- |
+| | | | |
