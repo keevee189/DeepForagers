@@ -8040,8 +8040,13 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     let sawHydraulicLock = false;
 
     for (let i = 0; i < 60 * 240 && state.phase !== 'COMPLETE'; i++) {
+      const prevX = state.whale.x;
       stepSimulation(state, 1 / 60, env, runtime);
       assert.ok(state.whale.swimFreq > 0, 'Obligate ram ventilator must never stop swimming');
+      assert.ok(state.whale.depth >= 12, `Gill-breathing bluefin tuna should stay subsurface (got ${state.whale.depth.toFixed(1)} m)`);
+      if (state.phase === 'BREATHING' || state.phase === 'DESCENDING' || state.phase === 'SURFACING') {
+        assert.ok(state.whale.x > prevX, `Bluefin tuna must keep moving forward in ${state.phase}`);
+      }
       if (state.phase === 'DESCENDING' && state.whale.depth > 50) {
         if ((state.whale.grooveFold ?? 0) > 0.3) sawGrooveFold = true;
       }

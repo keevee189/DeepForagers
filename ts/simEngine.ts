@@ -3158,6 +3158,30 @@ function updateBreathing(
       s.breathCount = 2;
       addPopup(s, w.x + 28, -14, 'Plumage Air-Coat Sealed! 🫧', '#38e8ff');
     }
+  } else if (s.diver === 'bluefin_tuna') {
+    w.depth += (18.0 - w.depth) * Math.min(1, dt * 3.5);
+    w.angle += (0 - w.angle) * Math.min(1, dt * 4);
+    w.x += 135 * dt;
+    s.cameraX = Math.max(0, w.x - centerX);
+    w.swimFreq = 2.6;
+    w.oxygen = Math.min(100, w.oxygen + dt * 8.5);
+    w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 2.5);
+    w.jawOpen = 0.22;
+    w.grooveFold = Math.max(0, (w.grooveFold ?? 0) - dt * 1.5);
+    w.finLockProgress = Math.max(0, (w.finLockProgress ?? 0) - dt * 1.5);
+    w.heartTempC = spec.computeWaterTemp?.(w.depth) ?? 20;
+    w.muscleTempC = 25;
+    const nextCueAt = 0.9 + s.breathCount * 2.2;
+    if (s.breathCount < 2 && s.phaseTimer >= nextCueAt) {
+      s.breathCount += 1;
+      addPopup(
+        s,
+        w.x - 20,
+        w.depth - 22,
+        s.breathCount === 2 ? '1st Dorsal Folding • Diving' : '24/7 Ram Ventilation',
+        '#5bf5c8'
+      );
+    }
   } else {
     w.depth += (1.4 - w.depth) * Math.min(1, dt * 4);
     w.angle += (0 - w.angle) * Math.min(1, dt * 4);
@@ -3210,24 +3234,6 @@ function updateBreathing(
           '#5bf5c8'
         );
       }
-    } else if (s.diver === 'bluefin_tuna') {
-      w.depth += (6.0 - w.depth) * Math.min(1, dt * 3.5);
-      w.jawOpen = 0.22;
-      w.grooveFold = Math.max(0, (w.grooveFold ?? 0) - dt * 1.5);
-      w.finLockProgress = Math.max(0, (w.finLockProgress ?? 0) - dt * 1.5);
-      w.heartTempC = spec.computeWaterTemp?.(w.depth) ?? 21;
-      w.muscleTempC = 25;
-      const nextCueAt = 1.2 + s.breathCount * 4.0;
-      if (s.breathCount < 2 && s.phaseTimer >= nextCueAt) {
-        s.breathCount += 1;
-        addPopup(
-          s,
-          w.x - 20,
-          w.depth - 22,
-          s.breathCount === 2 ? '1st Dorsal Folding • Diving' : '24/7 Ram Ventilation',
-          '#5bf5c8'
-        );
-      }
     } else if (s.diver === 'beaked_whale') {
       const nextBreathAt = 1.1 + s.breathCount * 3.4;
       if (s.breathCount < 2 && s.phaseTimer >= nextBreathAt) {
@@ -3262,7 +3268,7 @@ function updateBreathing(
 
   if (s.phaseTimer >= dur) {
     w.oxygen = 100;
-    const skipFluking = s.isSleepDive && spec.calmSleepStart;
+    const skipFluking = s.diver === 'bluefin_tuna' || (s.isSleepDive && spec.calmSleepStart);
     s.phase = skipFluking ? 'DESCENDING' : 'FLUKING';
     s.phaseTimer = 0;
     const nextBanner = s.isSleepDive ? spec.story.sleepDiveStart : spec.story.diveStart;
@@ -3749,6 +3755,8 @@ function updateDescending(
     w.depth += descentRate * dt;
   }
   if (s.diver === 'bluefin_tuna') {
+    w.x += 120 * dt;
+    s.cameraX = Math.max(0, w.x - centerX);
     w.grooveFold = isBluefinSleep ? 0.25 : Math.min(1, (w.grooveFold ?? 0) + dt * 1.4);
     w.finLockProgress = Math.max(0, (w.finLockProgress ?? 0) - dt * 1.2);
     w.jawOpen = Math.max(w.jawOpen, 0.22);
@@ -3794,7 +3802,7 @@ function updateDescending(
       w.x += flare.cruiseSpeedPx * dt;
       const targetCamX = Math.max(0, w.x - centerX);
       s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
-    } else {
+    } else if (s.diver !== 'bluefin_tuna') {
       w.x = centerX + Math.sin(s.time * 0.7) * (s.isSleepDive ? 28 : 48);
     }
     let targetDescPitch = flare.targetPitchRad;
@@ -4421,12 +4429,12 @@ function updateSleeping(
     // Obligate ram ventilator: continuous forward swimming (~3-6 km/h) with mouth parted, never stopping motionless
     w.upsideDown = false;
     w.facing = 1;
-    const targetCruiseX = centerX + Math.sin(s.time * 0.55) * 44;
-    w.x += (targetCruiseX - w.x) * Math.min(1, dt * 1.4);
+    w.x += 95 * dt;
+    s.cameraX = Math.max(0, w.x - centerX);
     const bob = s.sleepDepth + Math.sin(s.time * 0.7) * 1.2;
     w.depth += (bob - w.depth) * Math.min(1, dt * 1.8);
     w.angle += (Math.cos(s.time * 0.7) * 0.05 - w.angle) * Math.min(1, dt * 2.5);
-    w.swimFreq = 1.5;
+    w.swimFreq = 1.6;
     w.jawOpen = 0.22;
     w.grooveFold = 0.25;
     w.finLockProgress = 0;
@@ -5280,11 +5288,16 @@ function updateAscending(
   const boostMult = s.diver === 'penguin' && (w.microBubbleBoost ?? 0) > 0 ? 1.85 : 1.0;
   const ascentRate = baseAscentRate * boostMult;
   w.depth = Math.max(0, w.depth - ascentRate * dt);
-  const targetAscentX =
-    s.diver === 'penguin'
-      ? s.cameraX + centerX
-      : s.cameraX + centerX + Math.sin(s.time * 0.8) * (s.isSleepDive ? 18 : 50);
-  w.x += (targetAscentX - w.x) * Math.min(1, dt * (s.diver === 'penguin' ? 3.4 : 1.8));
+  if (s.diver === 'bluefin_tuna') {
+    w.x += 125 * dt;
+    s.cameraX = Math.max(0, w.x - centerX);
+  } else {
+    const targetAscentX =
+      s.diver === 'penguin'
+        ? s.cameraX + centerX
+        : s.cameraX + centerX + Math.sin(s.time * 0.8) * (s.isSleepDive ? 18 : 50);
+    w.x += (targetAscentX - w.x) * Math.min(1, dt * (s.diver === 'penguin' ? 3.4 : 1.8));
+  }
 
   if (isWhaleSleep) {
     const climbFrac = Math.min(1, Math.max(0, 1 - (w.depth - 2) / Math.max(1, s.sleepDepth - 2)));
@@ -5372,19 +5385,21 @@ function updateAscending(
     });
   }
 
-  if (w.depth <= 2) {
+  if (w.depth <= (s.diver === 'bluefin_tuna' ? 15 : 2)) {
     clearActiveSpotlight(s, runtime, events, false);
     s.phase = 'SURFACING';
     s.phaseTimer = 0;
     w.spermacetiCool = 0;
-    if (!isCalmSleep) {
+    if (!isCalmSleep && s.diver !== 'bluefin_tuna') {
       emitSplash(s, pxPerMeter, w.x, 0, spec.exhalesBeforeDive ? 18 : 28, rng);
       events.push({
         kind: 'sound',
         sound: s.diver === 'leatherback' ? 'leatherback_surface_splash' : 'splash',
       });
     }
-    if (s.diver === 'penguin') {
+    if (s.diver === 'bluefin_tuna') {
+      addPopup(s, w.x - 40, w.depth - 20, s.isSleepDive ? 'Steady Ram-Cruise' : 'Heart Rewarmed (Kuroshio)', '#5bf5c8');
+    } else if (s.diver === 'penguin') {
       addPopup(s, w.x + 30, -24, 'ROCKET +2 m LAUNCH! 🚀', '#38e8ff');
     } else if (spec.exhalesBeforeDive) {
       emitSealBreath(s, pxPerMeter, w, events, rng);
@@ -5513,25 +5528,35 @@ function updateSurfacing(
 
   const dur = s.isSleepDive ? 2.6 : 3.8;
   const secondSpoutAt = s.isSleepDive ? 1.1 : 1.8;
-  w.depth += (1.2 - w.depth) * Math.min(1, dt * 4);
-  w.angle += (0 - w.angle) * Math.min(1, dt * 3.5);
-  w.oxygen = Math.min(100, w.oxygen + dt * 26);
-  w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 3);
-  w.swimFreq = s.isSleepDive ? 1.6 : 2.4;
+  if (s.diver === 'bluefin_tuna') {
+    w.depth += (15.0 - w.depth) * Math.min(1, dt * 3.0);
+    w.x += 130 * dt;
+    s.cameraX = Math.max(0, w.x - centerX);
+    w.angle += (0 - w.angle) * Math.min(1, dt * 3.5);
+    w.oxygen = Math.min(100, w.oxygen + dt * 26);
+    w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 3);
+    w.swimFreq = s.isSleepDive ? 1.8 : 2.6;
+  } else {
+    w.depth += (1.2 - w.depth) * Math.min(1, dt * 4);
+    w.angle += (0 - w.angle) * Math.min(1, dt * 3.5);
+    w.oxygen = Math.min(100, w.oxygen + dt * 26);
+    w.bpm += (spec.surfaceBpm - w.bpm) * Math.min(1, dt * 3);
+    w.swimFreq = s.isSleepDive ? 1.6 : 2.4;
 
-  if (w.depth > 2.2 && rng() < 0.28) {
-    emitBubbles(s, w.x + spec.noseOffsetPx * 0.55, w.depth, 2, rng);
-  }
+    if (w.depth > 2.2 && rng() < 0.28) {
+      emitBubbles(s, w.x + spec.noseOffsetPx * 0.55, w.depth, 2, rng);
+    }
 
-  if (s.phaseTimer > secondSpoutAt && !s.secondRecoverySpout) {
-    s.secondRecoverySpout = true;
-    if (spec.exhalesBeforeDive) {
-      emitSealBreath(s, pxPerMeter, w, events, rng);
-    } else if (s.diver === 'leatherback') {
-      emitBubbles(s, w.x + 60, 0.5, 5, rng);
-      addPopup(s, w.x + 70, -14, s.isSleepDive ? 'Resting drift complete' : 'Surfacing for Air', '#5bf5c8');
-    } else {
-      emitSpout(s, pxPerMeter, w, events, rng);
+    if (s.phaseTimer > secondSpoutAt && !s.secondRecoverySpout) {
+      s.secondRecoverySpout = true;
+      if (spec.exhalesBeforeDive) {
+        emitSealBreath(s, pxPerMeter, w, events, rng);
+      } else if (s.diver === 'leatherback') {
+        emitBubbles(s, w.x + 60, 0.5, 5, rng);
+        addPopup(s, w.x + 70, -14, s.isSleepDive ? 'Resting drift complete' : 'Surfacing for Air', '#5bf5c8');
+      } else {
+        emitSpout(s, pxPerMeter, w, events, rng);
+      }
     }
   }
 
@@ -6262,6 +6287,17 @@ export function stepSimulation(
 
   if (state.phase === 'IDLE') {
     clearActiveSpotlight(state, runtime, events, false);
+    if (state.diver === 'bluefin_tuna') {
+      w.x += 120 * dt;
+      state.cameraX = Math.max(0, w.x - env.viewportWidth * 0.5);
+      w.depth += (18 + Math.sin(state.time * 1.1) * 1.5 - w.depth) * Math.min(1, dt * 2.5);
+      w.angle = Math.cos(state.time * 1.1) * 0.04;
+      w.swimFreq = 2.4;
+      state.cameraDepth = 0;
+      runtime.heroVx = 120;
+      runtime.heroVDepth = 0;
+      return events;
+    }
     w.x = env.viewportWidth * 0.5 + Math.sin(state.time * 0.5) * 30;
     w.depth = 3 + Math.sin(state.time * 1.4) * 1.8;
     w.angle = Math.cos(state.time * 1.4) * 0.05;
@@ -6337,6 +6373,13 @@ export function stepSimulation(
     updateSurfacing(state, dt, centerX, env.pxPerMeter, events, rng);
   } else if (state.phase === 'COMPLETE') {
     clearActiveSpotlight(state, runtime, events, false);
+    if (state.diver === 'bluefin_tuna') {
+      w.x += 125 * dt;
+      state.cameraX = Math.max(0, w.x - centerX);
+      w.depth += (15 + Math.sin(state.time * 1.0) * 1.5 - w.depth) * Math.min(1, dt * 2.2);
+      w.angle = Math.cos(state.time * 1.0) * 0.04;
+      w.swimFreq = 2.4;
+    }
   }
 
   if (state.episode) {
@@ -6352,7 +6395,7 @@ export function stepSimulation(
   if (state.episode !== null || (state.phase !== 'DESCENDING' && state.phase !== 'REPOSITIONING')) {
     const nextGlide = Math.max(0, (w.glideFactor ?? 0) - dt * 3.2);
     w.glideFactor = nextGlide < 0.008 ? 0 : nextGlide;
-    w.flukeEffortPct = state.phase === 'SLEEPING' ? 0 : Math.round((1 - w.glideFactor) * 100);
+    w.flukeEffortPct = state.phase === 'SLEEPING' && state.diver !== 'bluefin_tuna' ? 0 : Math.round((1 - w.glideFactor) * 100);
   }
 
   if (
