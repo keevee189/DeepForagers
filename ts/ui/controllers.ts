@@ -136,7 +136,7 @@ export interface DomRefs {
   storyArchiveCount: HTMLElement;
   spottedCount: HTMLElement;
   welcomeOverlay: HTMLElement;
-  completeOverlay: HTMLElement;
+  completeOverlay: HTMLDialogElement;
   completeHero: HTMLElement;
   completeTitle: HTMLElement;
   completeSummary: HTMLElement;

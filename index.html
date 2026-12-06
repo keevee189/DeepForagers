@@ -128,7 +128,7 @@
     </div>
 
     <!-- Settings & Controls Popover -->
-    <div class="settings-popover hidden" id="settings-popover" role="dialog" aria-label="Settings &amp; Controls">
+    <div class="settings-popover" id="settings-popover" popover="auto" role="dialog" aria-label="Settings &amp; Controls">
       <div class="shortcuts-header">
         <span>Settings &amp; Controls</span>
         <button class="close-btn-xs" id="btn-close-settings" aria-label="Close settings">
@@ -199,7 +199,7 @@
     </div>
 
     <!-- Keyboard Shortcuts Popover (?) -->
-    <div class="shortcuts-popover hidden" id="shortcuts-popover" role="dialog" aria-label="Keyboard Shortcuts">
+    <div class="shortcuts-popover" id="shortcuts-popover" popover="auto" role="dialog" aria-label="Keyboard Shortcuts">
       <div class="shortcuts-header">
         <span>Keyboard Shortcuts</span>
         <button class="close-btn-xs" id="btn-close-shortcuts" aria-label="Close shortcuts">
@@ -544,7 +544,7 @@
     </main>
 
     <!-- Streamlined Translucent Expedition Complete Summary Overlay -->
-    <div class="overlay complete-overlay hidden" id="complete-overlay" role="dialog" aria-modal="false" aria-labelledby="complete-title">
+    <dialog class="overlay complete-overlay" id="complete-overlay" aria-labelledby="complete-title">
       <div class="welcome-card complete-card">
         <button type="button" class="close-btn" id="btn-close-complete" aria-label="Close expedition summary">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -569,7 +569,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- Creature Fact Popup -->
     <div class="fact-popup hidden" id="fact-popup" role="dialog" aria-modal="false">

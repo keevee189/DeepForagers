@@ -1466,8 +1466,10 @@ html, body {
 /* ==================== SETTINGS & CONTROLS POPOVER ==================== */
 .settings-popover {
   position: fixed;
+  inset: auto;
   top: 64px;
   right: 16px;
+  margin: 0;
   width: min(304px, calc(100vw - 32px));
   background: var(--glass-bg-modal);
   border: 1px solid rgba(176, 224, 255, 0.24);
@@ -1657,8 +1659,10 @@ html, body {
 /* ==================== KEYBOARD SHORTCUTS POPOVER ==================== */
 .shortcuts-popover {
   position: fixed;
+  inset: auto;
   top: 64px;
   right: 16px;
+  margin: 0;
   width: min(296px, calc(100vw - 32px));
   background: var(--glass-bg-modal);
   border: 1px solid rgba(176, 224, 255, 0.24);
@@ -3027,10 +3031,22 @@ html, body {
 /* Translucent floating summary slate at episode/dive end (keeps top bar directly clickable) */
 .overlay.complete-overlay {
   top: 72px;
+  margin: 0;
+  border: none;
+  padding: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  color: inherit;
   z-index: 18;
   background: rgba(2, 10, 24, 0.22);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+}
+
+dialog.overlay.complete-overlay:not([open]) {
+  display: none;
 }
 
 .complete-overlay .complete-card {

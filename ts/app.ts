@@ -888,8 +888,17 @@ export class DeepForagersApp {
 
     this.dom.btnSettings.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
-      const isHidden = this.dom.settingsPopover.classList.contains('hidden');
-      this._setSettingsOpen(isHidden);
+      this._setSettingsOpen(!this._isSettingsOpen());
+    });
+
+    this.dom.settingsPopover.addEventListener('toggle', (e: Event) => {
+      const open = (e as ToggleEvent).newState === 'open';
+      this.dom.btnSettings.classList.toggle('active-toggle', open);
+      this.dom.btnSettings.setAttribute('aria-expanded', String(open));
+      this.dom.appRoot.classList.toggle('settings-open', open);
+      if (!open) {
+        this.escLockUntilMs = performance.now() + 380;
+      }
     });
 
     this.dom.btnCloseSettings.addEventListener('click', () => {
@@ -941,8 +950,16 @@ export class DeepForagersApp {
 
     this.dom.btnShortcuts.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
-      const isHidden = this.dom.shortcutsPopover.classList.contains('hidden');
-      this._setShortcutsOpen(isHidden);
+      this._setShortcutsOpen(!this._isShortcutsOpen());
+    });
+
+    this.dom.shortcutsPopover.addEventListener('toggle', (e: Event) => {
+      const open = (e as ToggleEvent).newState === 'open';
+      this.dom.btnShortcuts.classList.toggle('active-toggle', open);
+      this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
+      if (!open) {
+        this.escLockUntilMs = performance.now() + 380;
+      }
     });
 
     this.dom.btnCloseShortcuts.addEventListener('click', () => {
@@ -967,7 +984,7 @@ export class DeepForagersApp {
       const target = e.target as Node | null;
       if (
         target &&
-        !this.dom.settingsPopover.classList.contains('hidden') &&
+        this._isSettingsOpen() &&
         !this.dom.settingsPopover.contains(target) &&
         !this.dom.btnSettings.contains(target)
       ) {
@@ -975,7 +992,7 @@ export class DeepForagersApp {
       }
       if (
         target &&
-        !this.dom.shortcutsPopover.classList.contains('hidden') &&
+        this._isShortcutsOpen() &&
         !this.dom.shortcutsPopover.contains(target) &&
         !this.dom.btnShortcuts.contains(target)
       ) {
@@ -1267,8 +1284,8 @@ export class DeepForagersApp {
           !e.altKey &&
           !this.overlays.isGuideOpen() &&
           !this.overlays.isGeminiOpen() &&
-          this.dom.settingsPopover.classList.contains('hidden') &&
-          this.dom.shortcutsPopover.classList.contains('hidden')
+          !this._isSettingsOpen() &&
+          !this._isShortcutsOpen()
         ) {
           const target = e.target as HTMLElement | null;
           if (!target || !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
@@ -1281,13 +1298,13 @@ export class DeepForagersApp {
       if (e.key === 'Escape') {
         if (e.repeat || performance.now() < this.escLockUntilMs) return;
         this.escLockUntilMs = performance.now() + 380;
-        if (!this.dom.settingsPopover.classList.contains('hidden')) {
+        if (this._isSettingsOpen()) {
           this._setSettingsOpen(false);
-        } else if (!this.dom.shortcutsPopover.classList.contains('hidden')) {
+        } else if (this._isShortcutsOpen()) {
           this._setShortcutsOpen(false);
         } else if (this.overlays.isGuideOpen()) {
           this.dom.btnCloseGuide.click();
-        } else if (!this.dom.completeOverlay.classList.contains('hidden')) {
+        } else if (this._isCompleteOpen()) {
           this._closeExperienceModals();
         } else if (this.overlays.isGeminiOpen()) {
           this.overlays.closeGeminiDrawer(true);
@@ -1308,10 +1325,10 @@ export class DeepForagersApp {
         !e.metaKey &&
         !e.altKey &&
         this.overlays.isGeminiOpen() &&
-        this.dom.settingsPopover.classList.contains('hidden') &&
-        this.dom.shortcutsPopover.classList.contains('hidden') &&
+        !this._isSettingsOpen() &&
+        !this._isShortcutsOpen() &&
         !this.overlays.isGuideOpen() &&
-        this.dom.completeOverlay.classList.contains('hidden') &&
+        !this._isCompleteOpen() &&
         !this.dom.geminiChatForm.classList.contains('hidden') &&
         !this.dom.geminiChatInput.disabled
       ) {
@@ -1358,10 +1375,10 @@ export class DeepForagersApp {
       } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (
           this.overlays.isGeminiOpen() &&
-          this.dom.settingsPopover.classList.contains('hidden') &&
-          this.dom.shortcutsPopover.classList.contains('hidden') &&
+          !this._isSettingsOpen() &&
+          !this._isShortcutsOpen() &&
           !this.overlays.isGuideOpen() &&
-          this.dom.completeOverlay.classList.contains('hidden')
+          !this._isCompleteOpen()
         ) {
           e.preventDefault();
           this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
@@ -1374,8 +1391,7 @@ export class DeepForagersApp {
         this._setShortcutsOpen(false);
         this._setCinemaMode(!this.cinemaMode);
       } else if (e.key === '?') {
-        const isHidden = this.dom.shortcutsPopover.classList.contains('hidden');
-        this._setShortcutsOpen(isHidden);
+        this._setShortcutsOpen(!this._isShortcutsOpen());
       } else if (this.started && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const currentIdx = this.state.episode
           ? this.state.episode.chapter
@@ -1458,12 +1474,60 @@ export class DeepForagersApp {
     this.startNewTrip(mode);
   }
 
+  private _isPopoverOpen(el: HTMLElement): boolean {
+    if (typeof el.matches === 'function') {
+      try {
+        return el.matches(':popover-open');
+      } catch {
+        // Fallback when `:popover-open` selector is unsupported
+      }
+    }
+    return !el.classList.contains('hidden');
+  }
+
+  private _isSettingsOpen(): boolean {
+    return this._isPopoverOpen(this.dom.settingsPopover);
+  }
+
+  private _isShortcutsOpen(): boolean {
+    return this._isPopoverOpen(this.dom.shortcutsPopover);
+  }
+
+  private _isCompleteOpen(): boolean {
+    return this.dom.completeOverlay.open === true;
+  }
+
+  private _setCompleteOpen(open: boolean): void {
+    const dlg = this.dom.completeOverlay;
+    if (open) {
+      if (!dlg.open) {
+        if (typeof dlg.show === 'function') dlg.show();
+        else dlg.setAttribute('open', '');
+      }
+    } else if (dlg.open) {
+      if (typeof dlg.close === 'function') dlg.close();
+      else dlg.removeAttribute('open');
+    }
+  }
+
+  private _setPopoverOpen(el: HTMLElement, open: boolean): void {
+    const currentlyOpen = this._isPopoverOpen(el);
+    if (open === currentlyOpen) return;
+    if (open && typeof el.showPopover === 'function') {
+      el.showPopover();
+    } else if (!open && typeof el.hidePopover === 'function') {
+      el.hidePopover();
+    } else {
+      el.classList.toggle('hidden', !open);
+    }
+  }
+
   /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
   private _setSettingsOpen(open: boolean): void {
     if (open) {
       this._setShortcutsOpen(false);
     }
-    this.dom.settingsPopover.classList.toggle('hidden', !open);
+    this._setPopoverOpen(this.dom.settingsPopover, open);
     this.dom.btnSettings.classList.toggle('active-toggle', open);
     this.dom.btnSettings.setAttribute('aria-expanded', String(open));
     this.dom.appRoot.classList.toggle('settings-open', open);
@@ -1565,7 +1629,7 @@ export class DeepForagersApp {
     if (open) {
       this._setSettingsOpen(false);
     }
-    this.dom.shortcutsPopover.classList.toggle('hidden', !open);
+    this._setPopoverOpen(this.dom.shortcutsPopover, open);
     this.dom.btnShortcuts.classList.toggle('active-toggle', open);
     this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
   }
@@ -3705,14 +3769,14 @@ export class DeepForagersApp {
   private _syncBrandToggleState(): void {
     const isModalOpen =
       !this.dom.welcomeOverlay.classList.contains('hidden') ||
-      !this.dom.completeOverlay.classList.contains('hidden');
+      this._isCompleteOpen();
     this.dom.btnBrand.setAttribute('aria-expanded', String(isModalOpen));
   }
 
   /** Hides any open experience modal (`welcome` or `complete`), dropping back cleanly to the live scene underneath. */
   private _closeExperienceModals(): void {
     this.dom.welcomeOverlay.classList.add('hidden');
-    this.dom.completeOverlay.classList.add('hidden');
+    this._setCompleteOpen(false);
     this.dom.appRoot.classList.remove('is-onboarding');
     this._syncBrandToggleState();
   }
@@ -3754,7 +3818,7 @@ export class DeepForagersApp {
     }
     this.overlays.closeGeminiDrawer(false);
     this.overlays.closeFactPopup();
-    this.dom.completeOverlay.classList.add('hidden');
+    this._setCompleteOpen(false);
 
     if (this.cinemaMode) {
       this._setCinemaMode(false);
@@ -4104,7 +4168,7 @@ export class DeepForagersApp {
                                                   ? 'Buoyant Egg–Sperm Bundles'
                                                   : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
-      this.dom.completeOverlay.classList.remove('hidden');
+      this._setCompleteOpen(true);
       this._syncBrandToggleState();
       return;
     }
@@ -4145,7 +4209,7 @@ export class DeepForagersApp {
     }
     this.dom.sumSpotted.textContent = `${s.spottedThisTrip.size} species`;
 
-    this.dom.completeOverlay.classList.remove('hidden');
+    this._setCompleteOpen(true);
     this._syncBrandToggleState();
   }
 
@@ -4269,8 +4333,8 @@ export class DeepForagersApp {
         document.visibilityState === 'visible' &&
         !this.overlays.isGuideOpen() &&
         !this.overlays.isGeminiOpen() &&
-        this.dom.settingsPopover.classList.contains('hidden') &&
-        this.dom.shortcutsPopover.classList.contains('hidden')
+        !this._isSettingsOpen() &&
+        !this._isShortcutsOpen()
       ) {
         this._startScreensaver(true);
       }
