@@ -1883,13 +1883,11 @@ export class OverlaysController {
           </div>
         </div>
       `;
-      container.appendChild(comparison);
+      if (filter === 'all') {
+        container.appendChild(comparison);
+      }
 
-      const filtered = WHALE_ADAPTATIONS.filter((a) =>
-        filter === 'whale' || filter === 'seal' || filter === 'weddell' || filter === 'narwhal' || filter === 'penguin'
-          ? a.diver === filter
-          : true
-      );
+      const filtered = WHALE_ADAPTATIONS.filter((a) => (filter !== 'all' ? a.diver === filter : true));
       const sorted = [...filtered].sort((a, b) => {
         if (a.diver === s.diver && b.diver !== s.diver) return -1;
         if (a.diver !== s.diver && b.diver === s.diver) return 1;

@@ -3391,7 +3391,9 @@ function beginForagingCurrentStop(
           ? `Flaring horizontally at ${Math.round(s.targetDepth)} m, our narwhal sweeps its razor-narrow 5° sonar beam across the pitch-black Arctic layer.`
           : s.diver === 'penguin'
             ? `Banking smoothly at ${Math.round(s.targetDepth)} m on stiff hydrofoil wings, our Emperor penguin scans the dim polar water with flattened-cornea vision.`
-            : `Leveling out near ${Math.round(s.targetDepth)} m, our sperm whale glides horizontally in slow foraging wiggles, sweeping echolocation clicks across the dark scattering layer.`;
+            : s.diver === 'bluefin_tuna'
+              ? `Cruising horizontally near ${Math.round(s.targetDepth)} m, our Pacific bluefin tuna scans the Kuroshio layer with sharp vision while keeping ram ventilation flowing.`
+              : `Leveling out near ${Math.round(s.targetDepth)} m, our sperm whale glides horizontally in slow foraging wiggles, sweeping echolocation clicks across the dark scattering layer.`;
 
   events.push({
     kind: 'story',
@@ -4929,14 +4931,14 @@ function updateHunting(
     } else if (s.diver === 'bluefin_tuna') {
       w.finLockProgress = 1;
       w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
-      addPopup(s, w.x - 40, w.depth - 44, 'Hydraulic 2nd Dorsal Lock!', '#38e8ff');
+      addPopup(s, w.x - 95, w.depth - 52, 'Hydraulic 2nd Dorsal Lock!', '#38e8ff');
     }
     const caughtSoFar = s.caughtPreyThisTrip.length;
     const totalStops = Math.max(1, s.foragingStops.length);
     addPopup(
       s,
-      w.x + 70,
-      w.depth - 12,
+      s.diver === 'bluefin_tuna' ? w.x - 45 : w.x + 70,
+      s.diver === 'bluefin_tuna' ? w.depth + 48 : w.depth - 12,
       `Caught ${s.targetPreyData.name} (${caughtSoFar}/${totalStops})! 🎉`,
       '#5bf5c8'
     );
@@ -5050,7 +5052,10 @@ function updateHunting(
           icon: '⬇️',
           phase: `DIVING TO NEW LAYER • CATCH ${stepNum}/${total}`,
           title: `Diving Deeper to ${nextStop.depth} m!`,
-          text: `Following echoes and water wakes deeper from ${prevDepth} m down to ${nextStop.depth} m to stalk ${nextArt} ${nextStop.preyData.name}!`,
+          text:
+            s.diver === 'bluefin_tuna'
+              ? `Diving deeper from ${prevDepth} m down to ${nextStop.depth} m in pursuit of ${nextArt} ${nextStop.preyData.name}!`
+              : `Following echoes and water wakes deeper from ${prevDepth} m down to ${nextStop.depth} m to stalk ${nextArt} ${nextStop.preyData.name}!`,
         });
       }
       return;

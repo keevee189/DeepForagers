@@ -3285,34 +3285,35 @@ function drawBluefinTunaOrganLabels(
   const heartLabel =
     heartTemp < 14 ? 'Heart (ambient cold)' : whale.depth < 140 ? 'Heart (rewarming)' : 'Heart (ram-fed)';
 
+  const isInspect = inspectZoom > 1.05;
   const labels = [
     {
       organ: retePos,
-      slot: { x: retePos.x - 42, y: retePos.y - 68 },
+      slot: { x: retePos.x - 42, y: retePos.y - (isInspect ? 52 : 68) },
       text: 'Rete (+10–20°C)',
       color: '#ff6b35',
     },
     {
       organ: heartPos,
-      slot: { x: heartPos.x + 28, y: heartPos.y + 66 },
+      slot: { x: heartPos.x + (isInspect ? 10 : 28), y: heartPos.y + (isInspect ? 38 : 66) },
       text: heartLabel,
       color: heartTemp < 14 ? '#38bdf8' : '#ff5c7c',
     },
     {
       organ: hydraulicPos,
-      slot: { x: hydraulicPos.x - 84, y: hydraulicPos.y - 54 },
+      slot: { x: hydraulicPos.x - 84, y: hydraulicPos.y - (isInspect ? 42 : 54) },
       text: 'Hydraulic 2nd Dorsal',
       color: '#38e8ff',
     },
     {
       organ: gillPos,
-      slot: { x: gillPos.x + 76, y: gillPos.y - 58 },
+      slot: { x: gillPos.x + (isInspect ? 22 : 76), y: gillPos.y - (isInspect ? 46 : 58) },
       text: 'Ram Gills (24/7 swim)',
       color: '#fb7185',
     },
     {
       organ: stomachPos,
-      slot: { x: stomachPos.x - 44, y: stomachPos.y + 68 },
+      slot: { x: stomachPos.x - 44, y: stomachPos.y + (isInspect ? 38 : 68) },
       text: 'Stomach',
       color: '#4ade80',
     },
