@@ -373,6 +373,94 @@ export const PREY_CATALOG: readonly PreyItem[] = [
       'Vacuumed whole by piston-tongue suction when Cuvier’s beaked whale encounters deep-slope fish below 500 m.',
   },
   {
+    id: 'japanese_anchovy',
+    name: 'Japanese Anchovy',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 15,
+    maxDepth: 180,
+    color: '#93c5fd',
+    accent: '#e0f2fe',
+    size: 0.72,
+    region: 'north_pacific',
+    description:
+      'Dense, shimmering schools of Engraulis japonicus that gather along warm Kuroshio Current thermal fronts off Japan.',
+    huntFact:
+      'Pacific bluefin fold their 1st dorsal and pectoral fins into grooves, lock their 2nd dorsal and anal fins via lymphatic hydraulics, and carve tight turns through anchovy schools.',
+    whaleInteraction: 'Small epipelagic schooling fish typical of temperate coastal fronts.',
+    sealInteraction: 'Similar schooling clupeids are pursued in temperate shelf waters.',
+    bluefinTunaInteraction:
+      'Primary Kuroshio forage! Bluefin accelerate in tight banked turns with hydraulically stiffened rear fins to engulf Japanese anchovies.',
+  },
+  {
+    id: 'japanese_sardine',
+    name: 'Japanese Sardine',
+    emoji: '🐟',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 25,
+    maxDepth: 220,
+    color: '#60a5fa',
+    accent: '#bae6fd',
+    size: 0.78,
+    region: 'north_pacific',
+    description:
+      'Oil-rich Sardinops melanostictus that migrate along Japan’s Pacific coast and concentrate at Kuroshio eddies.',
+    huntFact:
+      'High-calorie sardines fuel the enormous metabolic cost of continuous 24/7 ram-ventilation swimming and trans-Pacific migrations.',
+    whaleInteraction: 'Mid-sized schooling forage fish in productive boundary currents.',
+    sealInteraction: 'Rich in lipids needed by wide-ranging marine predators.',
+    bluefinTunaInteraction:
+      'High-energy Kuroshio staple! Bluefin burst within the ~36–54 km/h cavitation-free limit to intercept darting sardine schools.',
+  },
+  {
+    id: 'chub_mackerel',
+    name: 'Chub Mackerel',
+    emoji: '🐠',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'medium',
+    minDepth: 40,
+    maxDepth: 250,
+    color: '#38bdf8',
+    accent: '#fde047',
+    size: 0.88,
+    region: 'north_pacific',
+    description:
+      'Fast-swimming Scomber japonicus patrolling the Kuroshio thermocline edge from epipelagic to upper mesopelagic waters.',
+    huntFact:
+      'Even against agile mackerel, a bluefin’s warm red-muscle core keeps power output high across cool thermocline water.',
+    whaleInteraction: 'Agile scombrid swimmer of temperate pelagic waters.',
+    sealInteraction: 'Swift schooling fish chased in midwater fronts.',
+    bluefinTunaInteraction:
+      'Fast thermocline quarry! Warmed by retia mirabilia, the bluefin’s deep red muscle powers sustained pursuit across temperature fronts.',
+  },
+  {
+    id: 'japanese_flying_squid',
+    name: 'Japanese Flying Squid',
+    emoji: '🦑',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'medium',
+    minDepth: 300,
+    maxDepth: 760,
+    color: '#fb7185',
+    accent: '#fecdd3',
+    size: 0.96,
+    region: 'north_pacific',
+    description:
+      'Todarodes pacificus descending below the Kuroshio thermocline by day into cool 300–750 m twilight waters.',
+    huntFact:
+      'Chasing flying squid below the thermocline chills the bluefin’s gill-fed heart, forcing dramatic vertical bounce dives back to warm surface water.',
+    whaleInteraction: 'Muscular ommastrephid squid performing strong diel vertical migrations.',
+    sealInteraction: 'Deep twilight squid targeted by oceanic predators.',
+    bluefinTunaInteraction:
+      'Deep twilight target! Diving to 300–750 m chills the bluefin’s ambient-temperature heart, triggering a bounce dive back to the warm Kuroshio surface.',
+  },
+  {
     id: 'starry_skate',
     name: 'Antarctic Starry Skate',
     emoji: '🪁',
@@ -1307,6 +1395,34 @@ export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
     depth: '500–2,992 m',
     text: 'Functionally toothless, it flares V-shaped throat grooves and retracts its muscular tongue like a piston to vacuum deep-sea squid and fish whole.',
   },
+  {
+    diver: 'bluefin_tuna',
+    emoji: '🔥',
+    title: 'Hot Engine, Cold Gill-Fed Heart',
+    depth: '0–800 m',
+    text: 'Countercurrent retia mirabilia keep deep red swimming muscle up to 10–20°C warmer than cold water in large adults, while the gill-fed heart chills to ocean temperature—driving vertical bounce dives to rewarm.',
+  },
+  {
+    diver: 'bluefin_tuna',
+    emoji: '⚙️',
+    title: 'Lymphatic Hydraulic Turning Fins',
+    depth: 'All Depths',
+    text: 'Skeletal muscles pump lymphatic fluid into vascular sinuses at the base of the 2nd dorsal and anal fins to stiffen them for sharp turns, while the 1st dorsal and pectorals fold into body grooves.',
+  },
+  {
+    diver: 'bluefin_tuna',
+    emoji: '🌊',
+    title: '24/7 Obligate Ram Ventilation',
+    depth: 'All Depths',
+    text: 'Without effective buccal pumping, Pacific bluefin must swim continuously with mouth slightly parted—even at night they keep gliding or hunting in the dark.',
+  },
+  {
+    diver: 'bluefin_tuna',
+    emoji: '⚡',
+    title: 'Cavitation Speed Limit (~36–54 km/h)',
+    depth: '0–50 m',
+    text: 'Bluefin cruise steadily around 3–6 km/h; near the surface, cavitation physics limits burst speeds to roughly 36–54 km/h—busting the 70+ km/h myth.',
+  },
 ];
 
 export const SPERM_WHALE_CODA_PATTERNS: readonly SpermWhaleCodaPattern[] = [
@@ -1932,6 +2048,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Off Cape Hatteras, a Cuvier’s beaked whale takes a brief breath, tucks its flippers into body pockets, and vanishes downward in total silence.',
     clipPath: 'audio/narration/launch_beaked_whale.wav',
   },
+  launch_bluefin_tuna: {
+    id: 'launch_bluefin_tuna',
+    priority: 'major',
+    text: 'Off Japan’s Kuroshio Current, this Pacific bluefin tuna never stops swimming—its parted mouth forces water over its gills twenty-four hours a day.',
+    clipPath: 'audio/narration/launch_bluefin_tuna.wav',
+  },
 
   // Signature X-Ray & Depth Adaptation Milestones
   adapt_whale_lungs: {
@@ -2048,6 +2170,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'A tagged whale once reached 2,992 meters—nearly 300 atmospheres of pressure—and another held its breath for 3 hours and 42 minutes.',
     clipPath: 'audio/narration/adapt_beaked_deep.wav',
   },
+  adapt_bluefin_rete: {
+    id: 'adapt_bluefin_rete',
+    priority: 'standard',
+    text: 'Below the thermocline, heat exchangers keep its swimming muscles warm—while its gill-fed heart chills to match the cold water.',
+    clipPath: 'audio/narration/adapt_bluefin_rete.wav',
+  },
 
   // Sleep Reveals
   sleep_whale: {
@@ -2091,6 +2219,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'major',
     text: 'Between deep plunges, it performs silent shallow dives whose exact role is still debated—and spends more time resting near the surface at night.',
     clipPath: 'audio/narration/sleep_beaked_whale.wav',
+  },
+  sleep_bluefin_tuna: {
+    id: 'sleep_bluefin_tuna',
+    priority: 'major',
+    text: 'Even while resting on autopilot, a bluefin keeps gliding forward—slowing its pace without ever stopping, or it could not breathe.',
+    clipPath: 'audio/narration/sleep_bluefin_tuna.wav',
   },
 
   // Species- & Prey-Specific Hunt Reveals
@@ -2160,6 +2294,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'No chewing teeth needed: its throat grooves flare and a muscular tongue pulls back like a piston, vacuuming the squid whole.',
     clipPath: 'audio/narration/hunt_beaked_pelagic.wav',
   },
+  hunt_bluefin_pelagic: {
+    id: 'hunt_bluefin_pelagic',
+    priority: 'standard',
+    text: 'It tucks its front fins into body grooves, pumps lymphatic fluid to lock its rear turning fins, and bursts within physical speed limits.',
+    clipPath: 'audio/narration/hunt_bluefin_pelagic.wav',
+  },
   dodge_penguin_leopard: {
     id: 'dodge_penguin_leopard',
     priority: 'major',
@@ -2209,6 +2349,12 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     priority: 'standard',
     text: 'Clicks cut off early on the climb. Gliding up a shallow diagonal path surfaces it roughly a kilometer away—hiding from killer whales.',
     clipPath: 'audio/narration/return_beaked_whale.wav',
+  },
+  return_bluefin_tuna: {
+    id: 'return_bluefin_tuna',
+    priority: 'standard',
+    text: 'Shooting back into warm Kuroshio surface water rewarms its chilled heart, fueling migrations of over seven thousand kilometers across the Pacific.',
+    clipPath: 'audio/narration/return_bluefin_tuna.wav',
   },
   return_sleep: {
     id: 'return_sleep',

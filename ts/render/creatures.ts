@@ -95,7 +95,13 @@ export function drawPrey(
   const s = prey.data.size;
   ctx.scale(s, s);
 
-  if (id === 'colossal_squid' || id === 'warty_squid' || id === 'glass_squid' || id === 'hatteras_squid') {
+  if (
+    id === 'colossal_squid' ||
+    id === 'warty_squid' ||
+    id === 'glass_squid' ||
+    id === 'hatteras_squid' ||
+    id === 'japanese_flying_squid'
+  ) {
     const isColossal = id === 'colossal_squid';
     const isGlass = id === 'glass_squid';
     const swell = 0.88 + (prey.mantleExpand ?? 0.5) * 0.3;
@@ -262,7 +268,14 @@ export function drawPrey(
     ctx.arc(20, -4, 2.2, 0, Math.PI * 2);
     ctx.arc(16, -7, 1.8, 0, Math.PI * 2);
     ctx.fill();
-  } else if (id === 'arctic_cod' || id === 'silverfish' || id === 'abyssal_grenadier') {
+  } else if (
+    id === 'arctic_cod' ||
+    id === 'silverfish' ||
+    id === 'abyssal_grenadier' ||
+    id === 'japanese_anchovy' ||
+    id === 'japanese_sardine' ||
+    id === 'chub_mackerel'
+  ) {
     const offsets: ReadonlyArray<readonly [number, number]> = [
       [0, 0],
       [-20, -14],

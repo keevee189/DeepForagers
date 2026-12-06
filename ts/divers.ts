@@ -6,7 +6,7 @@
 
 import type { DescentMilestone, DiverSpecies, GeoLocation, NarrationCueId, PreyItem } from './types.js';
 
-export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback', 'beaked_whale'];
+export const DIVER_ORDER: readonly DiverSpecies[] = ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback', 'beaked_whale', 'bluefin_tuna'];
 
 export const VALID_DIVER_SPECIES: ReadonlySet<string> = new Set(DIVER_ORDER);
 
@@ -25,7 +25,7 @@ export interface DiverBpmOptions {
 
 export interface DiverSpec {
   id: DiverSpecies;
-  region: 'antarctic' | 'arctic' | 'north_atlantic';
+  region: 'antarctic' | 'arctic' | 'north_atlantic' | 'north_pacific';
   location: GeoLocation;
   hasFastIceCeiling: boolean;
   hasAuroraSky: boolean;
@@ -1984,6 +1984,262 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
           isDeep
             ? `Record-breaking depth zone! Your Cuvier’s beaked whale dove to ${maxDepth.toLocaleString()} m (${pressureAtm} atm) for ~${Math.round(minutes)} minutes, vacuumed ${caughtCount} prey (${caughtListText}) with its piston tongue, and glided up a silent diagonal path.`
             : `Stealth master of Cape Hatteras! Diving in radio silence until ~475 m, your Cuvier’s beaked whale reached ${maxDepth.toLocaleString()} m (${pressureAtm} atm), suction-fed on ${caughtCount} prey (${caughtListText}), and surfaced ~1 km away via a silent diagonal ascent.`,
+      },
+    },
+  },
+  bluefin_tuna: {
+    id: 'bluefin_tuna',
+    region: 'north_pacific',
+    location: {
+      name: 'Kuroshio Current, Off Japan',
+      region: 'Northwest Pacific',
+      lat: 34.0,
+      lon: 140.0,
+      targetZoom: 2.6,
+      whyHere:
+        'Warm Kuroshio Current fronts off Japan aggregate anchovies, sardines, mackerel, and flying squid—the core foraging and migratory corridor of Pacific bluefin tuna (Thunnus orientalis).',
+    },
+    hasFastIceCeiling: false,
+    hasAuroraSky: false,
+    shortLabel: 'Bluefin Tuna',
+    chatLabel: 'Pacific Bluefin Tuna',
+    storyNoun: 'Pacific bluefin tuna',
+    repositionNoun: 'Pacific bluefin tuna',
+    brandSubtitle: 'Pacific Bluefin Tuna • Kuroshio Current',
+    surfaceZoneName: 'Kuroshio Front',
+    interactionLabel: 'Bluefin Tuna Interaction:',
+    senseLabel: { icon: 'vision', text: 'Sharp Vision' },
+    heartRateMode: 'trend',
+    locomotionLabel: '24/7 Ram Swim',
+    computeWaterTemp: (depthMeters) => {
+      // Kuroshio Current thermal profile: ~21°C warm surface front cooling sharply across the ~200 m thermocline to ~4.5°C at 800 m.
+      const d = Math.max(0, depthMeters);
+      if (d <= 200) return Number((21.0 - (d / 200) * 9.5).toFixed(1));
+      return Number(Math.max(4.2, 11.5 - Math.min(1, (d - 200) / 600) * 7.3).toFixed(1));
+    },
+    modeLabels: {
+      typical: 'Kuroshio Hunt (0–250m)',
+      deep: 'Cold-Heart Bounce (300–800m)',
+      sleep: 'Steady Ram-Cruise (15–40m)',
+    },
+    starterChips: [
+      'Why must bluefin never stop swimming?',
+      'Why does its heart chill while its muscles stay warm?',
+      'How do hydraulic fins help it turn?',
+    ],
+    bioCard: {
+      emoji: '🐟',
+      name: 'Pacific Bluefin Tuna (Thunnus orientalis)',
+      subtitle: '~2.5 m • Warm-Muscle Torpedo & 7,600+ km Migrator',
+      description:
+        'An obligate ram ventilator that swims 24/7 with its mouth slightly parted to force water over its gills. Countercurrent heat exchangers (retia mirabilia) keep deep red swimming muscle up to 10–20°C warmer than cold water in large adults, while its gill-fed heart stays at ambient water temperature.',
+      interaction:
+        'During high-G turns, skeletal muscles pump lymphatic fluid to erect and stiffen the 2nd dorsal and anal fins like hydraulics while the 1st dorsal and pectorals fold flush into body grooves—bursting within the ~36–54 km/h cavitation limit.',
+    },
+    baseScale: 1.42,
+    mobileScale: 1.08,
+    steeringEnvelope: { baseRx: 118, baseRy: 42 },
+    hitTestEnvelope: { rx: 84, ry: 34 },
+    hoverHalo: { rx: 86, ry: 32 },
+    minSafeCeilingDepth: 6,
+    bellyClearancePx: 30,
+    benthic: {
+      halfLen: 104,
+      cruiseMargin: 2.0,
+      lungeMargin: 0.9,
+      idealAbovePrey: 1.2,
+      lungePitchDown: 0.12,
+    },
+    mouthOffsetPx: 100,
+    noseOffsetPx: 112,
+    surfaceBpm: 72,
+    maxHudBpm: 90,
+    oxygenBaseRate: 0.28,
+    negativeBuoyancyThresholdM: 900,
+    exhalesBeforeDive: false,
+    breathExhaleCutoffSec: 4.0,
+    breachesAtStart: false,
+    calmSleepStart: true,
+    isDeepBout: (maxDepth) => maxDepth >= 300,
+    computeTargetBpm: (depthMeters, opts) => {
+      if (opts?.sleeping) return 44;
+      const depthRatio = Math.min(1, Math.max(0, depthMeters - 100) / 600);
+      const base = 72 - depthRatio * 34;
+      return opts?.chasing ? Math.min(82, base + 12) : base;
+    },
+    computeLungVolume: () => 1.0,
+    repositionRates: { upMin: 28, upMax: 42, downMin: 28, downMax: 42 },
+    kinematics: {
+      breachDurationSec: 0,
+      breathingDurationSec: 18.0,
+      calmSleepBreathingDurationSec: 8.0,
+      flukingDurationSec: 4.0,
+      flukingSwimFreq: 2.6,
+      flukingSplashOffsetPx: 0,
+      sleepDurationSec: 23.0,
+      sleepDepthRange: { min: 15, span: 25 },
+      descentRate: { typical: 14.0, deep: 16.0, sleep: 6.0 },
+      descentSwimFreq: 2.4,
+      repositionSwimFreq: 2.6,
+      huntSwimFreq: 3.4,
+      ascentRate: { typical: 10.5, deep: 24.0, sleep: 8.0 },
+      ascentSwimFreq: 2.5,
+      elapsedMinutesRate: { active: 0.65, sleep: 0.45 },
+      initialState: {
+        depth: 6,
+        angle: 0,
+        swimFreq: 2.2,
+        lungVolume: 1.0,
+        oxygen: 98,
+        bpm: 72,
+        defaultSonarLabel: '24/7 Ram Flow',
+      },
+      calmSleepInitialState: {
+        depth: 6,
+        angle: 0,
+        swimFreq: 1.5,
+        oxygen: 98,
+      },
+    },
+    oxygenStores: {
+      musclePct: 52,
+      bloodPct: 48,
+      lungPct: 0,
+      pillLabel: '24/7 Ram Gill O₂',
+    },
+    narration: {
+      launchCue: 'launch_bluefin_tuna',
+      sleepCue: 'sleep_bluefin_tuna',
+      returnCue: 'return_bluefin_tuna',
+      huntCue: { pelagic: 'hunt_bluefin_pelagic', benthic: 'hunt_bluefin_pelagic' },
+      milestoneCues: {
+        220: 'adapt_bluefin_rete',
+      },
+    },
+    descentMilestones: [
+      {
+        depth: 80,
+        phase: 'GROOVE FOLD • 80M',
+        icon: '⚙️',
+        title: '1st Dorsal & Pectorals Folded Flush',
+        text: 'Tucking its 1st dorsal and pectoral fins into recessed body grooves cuts drag while keeping ram ventilation flowing 24/7.',
+      },
+      {
+        depth: 220,
+        phase: 'THERMOCLINE • ~200M',
+        icon: '🌡️',
+        title: 'Hot Engine, Cold Gill-Fed Heart',
+        text: 'Below the ~200 m thermocline, retia mirabilia keep deep red muscle warm while the gill-fed heart chills to match the cold water.',
+      },
+      {
+        depth: 400,
+        phase: 'DEEP FORAGING • 300–550M',
+        icon: '🦑',
+        title: 'Sub-Thermocline Pursuit',
+        text: 'Pacific bluefin routinely dive to 300–550 m (with occasional deeper plunges past 600 m) before bouncing back up to rewarm the heart.',
+      },
+      {
+        depth: 520,
+        phase: 'COLD-HEART BOUNCE • 500M+',
+        icon: '⬆️',
+        title: 'Bounce-Dive Thermal Reset Trigger',
+        text: 'Steep cold-induced slowing of the ambient-temperature heart triggers a vertical bounce dive back to warm Kuroshio surface water.',
+      },
+    ],
+    story: {
+      launch: {
+        icon: '🐟',
+        phase: 'KUROSHIO CURRENT • 24/7 RAM SWIM',
+        title: 'The Never-Stopping Torpedo',
+        text: 'Off Japan’s Kuroshio Current, a Pacific bluefin tuna cruises with its mouth slightly parted—forcing oxygenated water over its gills 24/7.',
+      },
+      calmSleepLaunch: {
+        icon: '🌙',
+        phase: 'STEADY RAM-CRUISE • 24/7 FLOW',
+        title: 'Gliding on Autopilot Without Stopping',
+        text: 'Obligate ram ventilators never stop motionless—even at night they keep swimming forward or hunting deep-scattering-layer prey.',
+      },
+      firstBreathPopup: '24/7 Ram Ventilation',
+      diveStart: {
+        icon: '🌡️',
+        phase: 'KUROSHIO THERMOCLINE • DESCENDING',
+        title: '1st Dorsal & Pectorals Folded Flush',
+        text: 'Tucking its first dorsal and pectoral fins into recessed body grooves, the bluefin slices downward toward prey-rich fronts.',
+      },
+      sleepDiveStart: {
+        icon: '🌙',
+        phase: 'STEADY RAM-CRUISE • 15–40M',
+        title: 'Slowing Pace — Never Stopping',
+        text: 'Dropping into a gentle 15–40 m glide, its tail keeps beating steadily so oxygen-rich Kuroshio water never stops flowing over the gills.',
+      },
+      sleepMission: {
+        badgeTag: 'STEADY RAM-CRUISE',
+        title: (sleepDepth) => `Steady Ram-Cruise (${sleepDepth}m)`,
+        preyName: 'Continuous Ram-Cruise',
+        completePreyLabel: 'Steady Ram-Cruise (24/7 Swim)',
+      },
+      sleepStart: {
+        popupText: '24/7 Ram-Cruise',
+        popupColor: '#a5f3fc',
+        banner: (depthMeters) => ({
+          icon: '🌙',
+          phase: `STEADY RAM-CRUISE • ${Math.round(depthMeters)}M`,
+          title: 'Continuous Autopilot Swim',
+          text: 'At ~3–6 km/h, steady tail beats maintain continuous ram ventilation over the gills—because stopping motionless would halt breathing.',
+        }),
+      },
+      sleepWake: {
+        popupText: 'Rising in Kuroshio',
+        popupColor: '#5bf5c8',
+        banner: () => ({
+          icon: '🐟',
+          phase: 'CRUISE COMPLETE • RISING',
+          title: 'Gliding Toward Warm Surface Fronts',
+          text: 'Accelerating smoothly back into the sunlit Kuroshio front with uninterrupted gill flow.',
+        }),
+      },
+      huntStart: (stepNum, total, targetDepth, prey) => ({
+        icon: prey.emoji,
+        phase: `HYDRAULIC TURN ${stepNum}/${total} • ${targetDepth}M`,
+        title: `Locking 2nd Dorsal on ${prey.name}`,
+        text: `Lymphatic fluid pressurizes the 2nd dorsal and anal fins stiff for a sharp turn at ${targetDepth.toLocaleString()} m, bursting within the ~36–54 km/h cavitation limit.`,
+      }),
+      catchComplete: (hasMoreStops) =>
+        hasMoreStops
+          ? 'Captured! Folding front fins back into grooves as it banks toward the next Kuroshio school.'
+          : 'Target caught! Pitching upward in a warm-up bounce dive toward the Kuroshio surface.',
+      ascentStart: {
+        icon: '⬆️',
+        phase: 'BOUNCE-DIVE REWARM • ASCENDING',
+        title: 'Climbing to Rewarm the Chilled Heart',
+        text: 'After cold deep pursuit chills its gill-fed heart, the bluefin shoots back toward warm surface water to rewarm cardiac output.',
+      },
+      ascentLight: {
+        icon: '☀️',
+        phase: 'KUROSHIO SURFACE • ~120M',
+        title: 'Heart Rewarming in Sunlit Water',
+        text: 'Warm Kuroshio water floods the gills and immediately warms the heart, fueling trans-Pacific migrations of 7,600+ km.',
+      },
+      surfacing: ({ isSleepDive, sleepDepth, caughtCount, caughtNames, maxDepthReached }) => ({
+        icon: isSleepDive ? '🌙' : '🐟',
+        phase: 'KUROSHIO FRONT • SURFACE',
+        title: isSleepDive ? 'Continuous Ram-Cruise Complete' : 'Heart Rewarmed at the Kuroshio Front',
+        text: isSleepDive
+          ? `Maintaining 24/7 ram ventilation at ${sleepDepth} m, our Pacific bluefin tuna glides back into sunlit Kuroshio waters.`
+          : `Rewarmed at the surface after capturing ${Math.max(1, caughtCount)} prey (${caughtNames}) down to ${maxDepthReached.toLocaleString()} m!`,
+      }),
+      complete: {
+        sleepTitle: (minutes) => `Steady Ram-Cruise Complete (~${Math.round(minutes)} min)`,
+        sleepSummary: ({ minutes, sleepDepth }) =>
+          `Never-stopping ram ventilator! Your Pacific bluefin tuna maintained continuous forward swimming at ${sleepDepth} m for ~${Math.round(minutes)} minutes off Japan.`,
+        huntTitle: ({ isDeep, maxDepth, caughtCount }) =>
+          isDeep
+            ? `Cold-Heart Bounce Complete (${maxDepth.toLocaleString()} m)!`
+            : `Kuroshio Hunt Complete (${caughtCount} Prey • ${maxDepth.toLocaleString()} m)`,
+        huntSummary: ({ isDeep, minutes, maxDepth, pressureAtm, caughtCount, caughtListText }) =>
+          isDeep
+            ? `Thermal engineering in action! Diving to ${maxDepth.toLocaleString()} m (${pressureAtm} atm) for ~${Math.round(minutes)} minutes, your bluefin kept its red muscle warm via retia mirabilia, locked its hydraulic fins to catch ${caughtCount} prey (${caughtListText}), and bounced back up to rewarm its chilled heart.`
+            : `Kuroshio predator! Your Pacific bluefin tuna tucked its front fins into grooves, used lymphatic hydraulics to stiffen its 2nd dorsal & anal fins, caught ${caughtCount} prey (${caughtListText}) down to ${maxDepth.toLocaleString()} m, and rewarmed at the surface.`,
       },
     },
   },

@@ -712,7 +712,7 @@ export class HudController {
     this._setTextIfChanged('zoneRange', this.dom.zoneRange, zone.range);
     const rawLightLabel = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
     const cleanLightLabel =
-      spec.region === 'north_atlantic' && zone.id === 'surface'
+      (spec.region === 'north_atlantic' || spec.region === 'north_pacific') && zone.id === 'surface'
         ? rawLightLabel.replace(/^Polar\s+/i, '')
         : rawLightLabel;
     this._setTextIfChanged(
@@ -763,11 +763,13 @@ export class HudController {
 
     const lungPct = Math.round((w.lungVolume ?? 1) * 100);
     const lungText =
-      lungPct <= 22
-        ? `${lungPct}% • No Bends`
-        : spec.exhalesBeforeDive && lungPct <= 48
-          ? `${lungPct}% Exhaled`
-          : `${lungPct}% Full`;
+      s.diver === 'bluefin_tuna'
+        ? 'Gills • 24/7 Ram'
+        : lungPct <= 22
+          ? `${lungPct}% • No Bends`
+          : spec.exhalesBeforeDive && lungPct <= 48
+            ? `${lungPct}% Exhaled`
+            : `${lungPct}% Full`;
     this._setTextIfChanged('valLungs', this.dom.valLungs, lungText);
     this._setStyleIfChanged('barLungsWidth', this.dom.barLungs, 'width', `${lungPct}%`);
 

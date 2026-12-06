@@ -177,6 +177,7 @@ export const SOUND_CUES: Record<SimSoundId, SoundCue> = {
   beaked_spout: { owner: ['beaked_whale'], audioMethod: 'playBeakedSpout' },
   beaked_sonar_click: { owner: ['beaked_whale'], audioMethod: 'playBeakedSonarClick' },
   beaked_suction: { owner: ['beaked_whale'], audioMethod: 'playBeakedSuction' },
+  bluefin_hydraulic_burst: { owner: ['bluefin_tuna'], audioMethod: 'playBluefinHydraulicBurst' },
   // Ep 1–8
   ice_crack: { owner: ['brinicle', 'orca_wave_wash'], audioMethod: 'playIceCrack' },
   frost_shimmer: { owner: ['brinicle'], audioMethod: 'playFrostShimmer' },

@@ -550,4 +550,55 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
       );
     }
   });
+
+  it('maintains >= 3.0s narration headroom across all 3 modes for bluefin_tuna', () => {
+    const wavDurationSec = (cueId: string): number => {
+      const buf = readFileSync(`audio/narration/${cueId}.wav`);
+      const byteRate = buf.readUInt32LE(28);
+      const dataSize = buf.readUInt32LE(40);
+      return dataSize / byteRate;
+    };
+
+    for (const mode of ['typical', 'deep', 'sleep'] as const) {
+      const rng = createSeededRng(mode === 'typical' ? 701 : mode === 'deep' ? 802 : 903);
+      const state = createDiveTripState('bluefin_tuna', mode, {
+        tripPlan: pickRandomTrip(mode, 'bluefin_tuna', rng),
+      });
+      const runtime = createSimRuntime(13);
+      const dt = 1 / 60;
+      const cueLog: Array<{ cueId: string; t: number }> = [];
+      const seenCues = new Set<string>();
+      let simT = 0;
+
+      for (let i = 0; i < 60 * 240 && state.phase !== 'COMPLETE'; i++) {
+        const evs = stepSimulation(state, dt, { viewportWidth: 1280, pxPerMeter: 4.5, rng }, runtime);
+        simT += dt;
+        for (const ev of evs) {
+          if (ev.kind === 'narrate' && (ev.cueId.includes('bluefin') || ev.cueId === 'return_sleep') && !seenCues.has(ev.cueId)) {
+            seenCues.add(ev.cueId);
+            cueLog.push({ cueId: ev.cueId, t: simT });
+          }
+        }
+      }
+
+      assert.equal(state.phase, 'COMPLETE', `Expected bluefin_tuna/${mode} to reach COMPLETE`);
+      assert.ok(cueLog.length >= (mode === 'sleep' ? 1 : 2), `Expected narration cues in bluefin_tuna/${mode}`);
+      for (let i = 0; i < cueLog.length - 1; i++) {
+        const cur = cueLog[i]!;
+        const next = cueLog[i + 1]!;
+        const dur = wavDurationSec(cur.cueId);
+        const gap = next.t - cur.t;
+        assert.ok(
+          gap >= dur + 3.0,
+          `bluefin_tuna/${mode} cue ${cur.cueId} (${dur.toFixed(2)}s) -> ${next.cueId} gap=${gap.toFixed(2)}s < ${(dur + 3.0).toFixed(2)}s`
+        );
+      }
+      const last = cueLog[cueLog.length - 1]!;
+      const lastDur = wavDurationSec(last.cueId);
+      assert.ok(
+        simT - last.t >= lastDur + 3.0,
+        `bluefin_tuna/${mode} final cue ${last.cueId} (${lastDur.toFixed(2)}s) -> COMPLETE gap=${(simT - last.t).toFixed(2)}s < ${(lastDur + 3.0).toFixed(2)}s`
+      );
+    }
+  });
 });

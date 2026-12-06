@@ -41,6 +41,7 @@ const VALID_DIVERS: Readonly<Record<DiverSpecies, true>> = {
   penguin: true,
   leatherback: true,
   beaked_whale: true,
+  bluefin_tuna: true,
 };
 
 const VALID_HERO_MODES: Readonly<Record<HeroRouteMode, true>> = {

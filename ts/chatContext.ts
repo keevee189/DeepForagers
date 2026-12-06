@@ -1082,10 +1082,12 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
         'How does extreme water pressure affect its lungs?',
       ];
     }
-    const isNorthAtlantic = DIVER_SPECS[snapshot.activeDiver].region === 'north_atlantic';
+    const isTemperate =
+      DIVER_SPECS[snapshot.activeDiver].region === 'north_atlantic' ||
+      DIVER_SPECS[snapshot.activeDiver].region === 'north_pacific';
     return [
       `What is happening to the ${DIVER_SPECS[snapshot.activeDiver].chatLabel} right now?`,
-      isNorthAtlantic
+      isTemperate
         ? 'How do deep-diving marine animals handle crushing pressure?'
         : 'How do polar divers handle crushing deep-sea pressure?',
       'Why does ocean temperature change with depth here?',

@@ -4,8 +4,8 @@
  * states, contiguous bathymetry nodes, particle/coda effects, and the root `SimulationState`.
  */
 
-export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' | 'leatherback' | 'beaked_whale';
-export type PolarRegion = 'antarctic' | 'arctic' | 'both' | 'north_atlantic';
+export type DiverSpecies = 'whale' | 'seal' | 'weddell' | 'narwhal' | 'penguin' | 'leatherback' | 'beaked_whale' | 'bluefin_tuna';
+export type PolarRegion = 'antarctic' | 'arctic' | 'both' | 'north_atlantic' | 'north_pacific';
 
 export interface GeoLocation {
   name: string;
@@ -117,6 +117,7 @@ export type NarrationCueId =
   | 'launch_penguin'
   | 'launch_leatherback'
   | 'launch_beaked_whale'
+  | 'launch_bluefin_tuna'
   | 'adapt_whale_lungs'
   | 'adapt_whale_spermaceti'
   | 'adapt_whale_midnight'
@@ -136,6 +137,7 @@ export type NarrationCueId =
   | 'adapt_beaked_lungs'
   | 'adapt_beaked_sonar'
   | 'adapt_beaked_deep'
+  | 'adapt_bluefin_rete'
   | 'sleep_whale'
   | 'sleep_seal'
   | 'sleep_weddell'
@@ -143,6 +145,7 @@ export type NarrationCueId =
   | 'sleep_penguin'
   | 'sleep_leatherback'
   | 'sleep_beaked_whale'
+  | 'sleep_bluefin_tuna'
   | 'hunt_colossal'
   | 'hunt_whale_pelagic'
   | 'hunt_whale_benthic'
@@ -154,6 +157,7 @@ export type NarrationCueId =
   | 'hunt_penguin_deep'
   | 'hunt_leatherback_pelagic'
   | 'hunt_beaked_pelagic'
+  | 'hunt_bluefin_pelagic'
   | 'dodge_penguin_leopard'
   | 'return_whale'
   | 'return_seal'
@@ -162,6 +166,7 @@ export type NarrationCueId =
   | 'return_penguin'
   | 'return_leatherback'
   | 'return_beaked_whale'
+  | 'return_bluefin_tuna'
   | 'return_sleep';
 
 export type EpisodeFeatureId =
@@ -337,6 +342,7 @@ export interface PreyItem {
   penguinInteraction?: string;
   leatherbackInteraction?: string;
   beakedWhaleInteraction?: string;
+  bluefinTunaInteraction?: string;
   region?: PolarRegion;
 }
 
@@ -391,6 +397,7 @@ export interface WildlifeItem {
   penguinInteraction?: string;
   leatherbackInteraction?: string;
   beakedWhaleInteraction?: string;
+  bluefinTunaInteraction?: string;
   region?: PolarRegion;
   episodeOnly?: RareEpisodeId;
 }
@@ -450,6 +457,10 @@ export interface HeroState {
   tracheaFlatten?: number;
   flipperTuck?: number;
   suctionProgress?: number;
+  finLockProgress?: number;
+  grooveFold?: number;
+  heartTempC?: number;
+  muscleTempC?: number;
   sonarActive?: boolean;
   lungVolume: number;
   heartPhase: number;

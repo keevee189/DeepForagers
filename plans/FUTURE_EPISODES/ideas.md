@@ -48,7 +48,7 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 
 ### Tier 3 — Great Science, Higher Visual Overlap with Shipped Content
 
-#### 6. Pacific Bluefin Tuna (*Thunnus orientalis*) — "The Warm-Blooded Torpedo" (`0–800 m`, Kuroshio Current, Off Japan • Hero Diver) · `[Exploring]`
+#### 6. Pacific Bluefin Tuna (*Thunnus orientalis*) — "The Warm-Blooded Torpedo" (`0–800 m`, Kuroshio Current, Off Japan • Hero Diver) · `[Implemented]`
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/diver-d-pacific-bluefin-tuna/DESIGN.md)
 - **WOW & Animation Rationale**: Crisp fighter-jet fin-retraction grooves, lymphatic-hydraulic 2nd dorsal & anal fin stiffening for high-G turns, and a dual-temperature X-Ray (**hot amber-crimson *rete mirabile* muscle engine** next to an **icy-blue chilling heart** that drives vertical bounce dives).
 - **Foraging & Physiology Highlights**: Folds 1st dorsal & pectoral fins into body grooves while pumping lymphatic fluid to stiffen 2nd dorsal & anal fins; keeps deep red muscle up to `+10–20°C` warmer than cold water in adults while its gill-fed heart chills at ambient temperature; swims 24/7 as an obligate ram ventilator (within the `~36–54 km/h` near-surface cavitation limit).

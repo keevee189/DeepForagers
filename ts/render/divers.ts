@@ -7,7 +7,7 @@
 
 import { computeMyoglobinState } from '../data.js';
 import type { DiverSpecies, HeroState, SpotlightHeroPart } from '../types.js';
-import { layoutXrayOrganPills, type HudLayout } from './hudLayout.js';
+import { layoutXrayOrganPills, type HudLayout, type HudRect } from './hudLayout.js';
 
 export interface DiverRenderContext {
   readonly width: number;
@@ -95,6 +95,13 @@ const DIVER_PART_LOCAL_OFFSETS: Record<
     tail: { lx: -96, ly: 2 },
     dorsal: { lx: -32, ly: -19 },
   },
+  bluefin_tuna: {
+    body: { lx: 0, ly: 0 },
+    chest: { lx: 42, ly: 7 },
+    head: { lx: 78, ly: -4 },
+    tail: { lx: -96, ly: 0 },
+    dorsal: { lx: -24, ly: -24 },
+  },
 };
 
 /** Returns the local diver-space `(lx, ly)` offset for a named anatomical spotlight part. */
@@ -135,7 +142,8 @@ function renderLabelPills(
   labels: ReadonlyArray<{ organ: { x: number; y: number }; slot: { x: number; y: number }; text: string; color: string }>,
   inspectZoom = 1,
   anchorX?: number,
-  anchorY?: number
+  anchorY?: number,
+  exclusions?: readonly HudRect[]
 ): void {
   const zoomT = Math.max(0, Math.min(1, Math.max(1, inspectZoom) - 1));
   // Airy museum-diagram ring at 1x zoom so pitching snouts/flukes never touch pills,
@@ -157,7 +165,7 @@ function renderLabelPills(
     bw: ctx.measureText(lbl.text).width + 12,
   }));
   // Shared HUD-aware clamp + anti-overlap (rules/standards/canvas-callouts-spec.md §2).
-  const placed = layoutXrayOrganPills(measured, rctx.width, rctx.height, { hud: rctx.hudLayout });
+  const placed = layoutXrayOrganPills(measured, rctx.width, rctx.height, { hud: rctx.hudLayout, exclusions });
   for (const lbl of placed) {
     const { lx, ly, bw, bh } = lbl;
 
@@ -3043,6 +3051,420 @@ export function drawBeakedWhale(
     ctx.save();
     ctx.globalAlpha = xa;
     drawBeakedWhaleOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
+    ctx.restore();
+  }
+}
+
+/** Shared screen-space rect for the Tier 4 Bluefin Thermal Engine card so X-Ray pills and HUD panels never overlap it. */
+export function bluefinEngineCardRect(width: number, height: number, hudLayout?: HudLayout | null): HudRect {
+  const cardW = width < 560 ? 128 : 144;
+  const cardH = 98;
+  const x = Math.max(12, width - cardW - 12);
+  let y = Math.max(94, Math.round(height * 0.15));
+  if (hudLayout) {
+    for (const obs of hudLayout.obstacles) {
+      const horizOverlap = x < obs.x + obs.w + 8 && x + cardW > obs.x - 8;
+      if (horizOverlap && y < obs.y + obs.h + 10 && y + cardH > obs.y - 8) {
+        y = Math.max(y, obs.y + obs.h + 10);
+      }
+    }
+    const maxSafeY = Math.max(94, height - hudLayout.bottomInset - cardH - 10);
+    y = Math.min(y, maxSafeY);
+  } else if (width >= 900) {
+    y = Math.max(94, Math.min(height - cardH - 130, 444));
+  }
+  return { x, y, w: cardW, h: cardH };
+}
+
+function drawBluefinTunaOrgans(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  tailFlex: number,
+  finLock: number,
+  grooveFold: number,
+  time: number
+): void {
+  const jawOpen = Math.max(0.22, whale.jawOpen) * 7;
+  const heartTemp = whale.heartTempC ?? 18;
+  const isChilled = heartTemp < 14;
+  const heartPulse = 1 + Math.sin(whale.heartPhase) * (isChilled ? 0.08 : 0.16);
+
+  // Layer 2: Low-alpha thermal wash confined inside the deep red-muscle core
+  ctx.save();
+  const thermalGrad = ctx.createRadialGradient(-2, 0, 4, -2, 0, 52);
+  thermalGrad.addColorStop(0, 'rgba(255, 107, 53, 0.24)');
+  thermalGrad.addColorStop(0.7, 'rgba(255, 59, 92, 0.12)');
+  thermalGrad.addColorStop(1, 'rgba(255, 59, 92, 0)');
+  ctx.fillStyle = thermalGrad;
+  ctx.beginPath();
+  ctx.ellipse(-2, 0, 52, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Layer 3: Articulated ice-white skeleton (cranium, parted jaw, segmented spine, ribs, groove markers)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
+  ctx.lineWidth = rctx.zoomStroke(1.6);
+  ctx.beginPath();
+  ctx.moveTo(76, -4);
+  ctx.lineTo(106, -1);
+  ctx.moveTo(74, 4);
+  ctx.lineTo(103, 3 + jawOpen);
+  ctx.stroke();
+
+  // Segmented vertebral column coupled to tailFlex
+  ctx.beginPath();
+  ctx.moveTo(74, -2);
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    const vx = 74 - t * 168;
+    const vy = -2 + tailFlex * t * t * 0.95;
+    ctx.lineTo(vx, vy);
+  }
+  ctx.stroke();
+
+  // Rib arches
+  ctx.lineWidth = rctx.zoomStroke(1.0);
+  for (let i = 0; i < 8; i++) {
+    const rx = 38 - i * 9;
+    ctx.beginPath();
+    ctx.moveTo(rx, -2);
+    ctx.quadraticCurveTo(rx - 4, 9, rx - 8, 16 - i * 0.7);
+    ctx.stroke();
+  }
+
+  // Dashed cyan groove markers where 1st dorsal and pectoral fins fold flush
+  ctx.strokeStyle = `rgba(138, 232, 255, ${0.42 + grooveFold * 0.35})`;
+  ctx.lineWidth = rctx.zoomStroke(1.1);
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(4, -21);
+  ctx.lineTo(36, -18);
+  ctx.moveTo(22, 10);
+  ctx.lineTo(48, 8);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Layer 4a: Deep Red Muscle + Rete Mirabile (#ff6b35 / #ff3b5c)
+  ctx.save();
+  const reteGrad = ctx.createLinearGradient(-46, 0, 32, 0);
+  reteGrad.addColorStop(0, 'rgba(255, 107, 53, 0.42)');
+  reteGrad.addColorStop(0.5, 'rgba(255, 59, 92, 0.76)');
+  reteGrad.addColorStop(1, 'rgba(255, 107, 53, 0.46)');
+  ctx.fillStyle = reteGrad;
+  ctx.beginPath();
+  ctx.ellipse(-4, 0, 42, 10.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 170, 120, 0.72)';
+  ctx.lineWidth = rctx.zoomStroke(0.9);
+  for (let s = -2; s <= 2; s++) {
+    ctx.beginPath();
+    ctx.moveTo(-36, s * 3.2);
+    ctx.lineTo(24, s * 2.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Layer 4b: Gill-Fed Heart (ambient cold #38bdf8 below thermocline vs warm #ff5c7c)
+  ctx.save();
+  const heartColor = isChilled ? '#38bdf8' : '#ff5c7c';
+  ctx.fillStyle = heartColor;
+  ctx.beginPath();
+  ctx.ellipse(42, 8, 6.2 * heartPulse, 4.8 * heartPulse, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = isChilled ? 'rgba(56, 189, 248, 0.65)' : 'rgba(244, 63, 94, 0.78)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.beginPath();
+  ctx.moveTo(46, 7);
+  ctx.lineTo(56, 4);
+  ctx.stroke();
+  ctx.restore();
+
+  // Layer 4c: Ram-Ventilation Gills (#fb7185) + 24/7 water-flow streamlines
+  ctx.save();
+  ctx.strokeStyle = '#fb7185';
+  ctx.lineWidth = rctx.zoomStroke(1.7);
+  for (let g = 0; g < 4; g++) {
+    const gx = 54 + g * 4.2;
+    ctx.beginPath();
+    ctx.arc(gx, 2, 9.5 - g * 0.7, -0.55, 0.65);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(56, 232, 255, 0.68)';
+  ctx.lineWidth = rctx.zoomStroke(1.1);
+  const flowShift = (time * 36) % 14;
+  for (let f = -1; f <= 1; f++) {
+    ctx.beginPath();
+    ctx.moveTo(116 - flowShift * 0.4, f * 4 + 1);
+    ctx.quadraticCurveTo(90, f * 2.5 + 1, 62, f * 3 + 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Layer 4d: Lymphatic Hydraulic Fin Sinuses (#38e8ff) at 2nd dorsal & anal fin bases
+  ctx.save();
+  const sinusAlpha = 0.48 + finLock * 0.48;
+  ctx.fillStyle = `rgba(56, 232, 255, ${sinusAlpha})`;
+  ctx.beginPath();
+  ctx.ellipse(-24, -18, 9 + finLock * 3, 3.6 + finLock * 1.4, -0.1, 0, Math.PI * 2);
+  ctx.ellipse(-24, 17, 8 + finLock * 3, 3.4 + finLock * 1.2, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Layer 4e: Stomach (#4ade80)
+  const fill = whale.stomachFill ?? 0.08;
+  ctx.fillStyle = `rgba(74, 222, 128, ${0.46 + fill})`;
+  ctx.beginPath();
+  ctx.ellipse(8, 8, 12 + fill * 16, 5.5 + fill * 8, 0.04, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawBluefinTunaOrganLabels(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  inspectZoom = 1
+): void {
+  const retePos = projectDiverPoint(whale, x, y, -2, 0);
+  const heartPos = projectDiverPoint(whale, x, y, 42, 8);
+  const hydraulicPos = projectDiverPoint(whale, x, y, -24, -18);
+  const gillPos = projectDiverPoint(whale, x, y, 60, 2);
+  const stomachPos = projectDiverPoint(whale, x, y, 8, 9);
+
+  const heartTemp = whale.heartTempC ?? 18;
+  const heartLabel =
+    heartTemp < 14 ? 'Heart (ambient cold)' : whale.depth < 140 ? 'Heart (rewarming)' : 'Heart (ram-fed)';
+
+  const labels = [
+    {
+      organ: retePos,
+      slot: { x: retePos.x - 42, y: retePos.y - 68 },
+      text: 'Rete (+10–20°C)',
+      color: '#ff6b35',
+    },
+    {
+      organ: heartPos,
+      slot: { x: heartPos.x + 28, y: heartPos.y + 66 },
+      text: heartLabel,
+      color: heartTemp < 14 ? '#38bdf8' : '#ff5c7c',
+    },
+    {
+      organ: hydraulicPos,
+      slot: { x: hydraulicPos.x - 84, y: hydraulicPos.y - 54 },
+      text: 'Hydraulic 2nd Dorsal',
+      color: '#38e8ff',
+    },
+    {
+      organ: gillPos,
+      slot: { x: gillPos.x + 76, y: gillPos.y - 58 },
+      text: 'Ram Gills (24/7 swim)',
+      color: '#fb7185',
+    },
+    {
+      organ: stomachPos,
+      slot: { x: stomachPos.x - 44, y: stomachPos.y + 68 },
+      text: 'Stomach',
+      color: '#4ade80',
+    },
+  ];
+  renderLabelPills(ctx, rctx, labels, inspectZoom, x, y, [
+    bluefinEngineCardRect(rctx.width, rctx.height, rctx.hudLayout),
+  ]);
+}
+
+/**
+ * Draws the Tier A Pacific Bluefin Tuna (`Thunnus orientalis`) with metallic countershading,
+ * golden finlets, groove-folding 1st dorsal/pectorals, lymphatic-hydraulic 2nd dorsal/anal fins,
+ * parted ram-ventilation jaw, and 5-layer Radiographic X-Ray.
+ */
+export function drawBluefinTuna(
+  ctx: CanvasRenderingContext2D,
+  rctx: DiverRenderContext,
+  whale: HeroState,
+  x: number,
+  y: number,
+  time: number,
+  _xrayMode: boolean,
+  isSleeping: boolean,
+  inspectZoom = 1
+): void {
+  const xa = rctx.xrayAlpha;
+  const skinAlpha = 1 - 0.74 * xa;
+  const phase = whale.swimPhase ?? time * whale.swimFreq;
+  const tailFlex = Math.sin(phase) * (isSleeping ? 4.5 : 8.5);
+  const grooveFold = Math.max(0, Math.min(1, whale.grooveFold ?? 0.35));
+  const finLock = Math.max(0, Math.min(1, whale.finLockProgress ?? 0));
+  const jawOpen = Math.max(0.22, whale.jawOpen) * 7;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(whale.angle);
+  if (whale.facing < 0) ctx.scale(-1, 1);
+  if (whale.upsideDown) ctx.scale(1, -1);
+  ctx.scale(whale.scale, whale.scale);
+
+  // Far pectoral fin (Tier A near/far layering)
+  ctx.save();
+  ctx.globalAlpha *= skinAlpha * 0.82;
+  ctx.translate(42, 7);
+  ctx.rotate(-0.18 - grooveFold * 0.36);
+  ctx.fillStyle = '#1e3a5f';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-12, 12, -26, 14);
+  ctx.quadraticCurveTo(-14, 3, -3, -1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Main fusiform body with metallic navy -> steel-cobalt -> silver countershading
+  ctx.save();
+  ctx.globalAlpha *= skinAlpha;
+
+  // 1st dorsal fin (folds flush into dorsal groove as grooveFold -> 1)
+  const dorsalLift = 1 - grooveFold * 0.85;
+  ctx.fillStyle = '#1e3a5f';
+  ctx.beginPath();
+  ctx.moveTo(34, -18);
+  ctx.quadraticCurveTo(22, -18 - 20 * dorsalLift, 4, -20 - 3 * dorsalLift);
+  ctx.lineTo(2, -17);
+  ctx.closePath();
+  ctx.fill();
+
+  // 2nd dorsal & anal fins (hydraulic lock extension)
+  const erect = 1 + finLock * 0.28;
+  ctx.fillStyle = finLock > 0.35 ? '#38bdf8' : '#2c5282';
+  ctx.beginPath();
+  ctx.moveTo(-18, -17);
+  ctx.quadraticCurveTo(-24, -17 - 20 * erect, -31, -29 * erect);
+  ctx.quadraticCurveTo(-26, -18, -28, -15);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-18, 16);
+  ctx.quadraticCurveTo(-24, 16 + 18 * erect, -31, 27 * erect);
+  ctx.quadraticCurveTo(-26, 16, -28, 14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Golden-yellow finlets (#facc15) along caudal peduncle
+  ctx.fillStyle = '#facc15';
+  for (let i = 0; i < 6; i++) {
+    const fx = -38 - i * 8.2;
+    const fTail = tailFlex * ((i + 1) / 7) * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(fx, -12 + fTail);
+    ctx.lineTo(fx - 4, -17 + fTail);
+    ctx.lineTo(fx - 6, -11 + fTail);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(fx, 11 + fTail);
+    ctx.lineTo(fx - 4, 16 + fTail);
+    ctx.lineTo(fx - 6, 10 + fTail);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Fusiform body + lunate caudal fin
+  const bodyGrad = ctx.createLinearGradient(0, -24, 0, 22);
+  bodyGrad.addColorStop(0, '#1e3a5f');
+  bodyGrad.addColorStop(0.42, '#3b6998');
+  bodyGrad.addColorStop(0.72, '#93c5fd');
+  bodyGrad.addColorStop(1, '#dbeafe');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-92, -2 + tailFlex);
+  ctx.lineTo(-114, -27 + tailFlex * 1.15);
+  ctx.quadraticCurveTo(-99, -2 + tailFlex, -114, 27 + tailFlex * 1.15);
+  ctx.lineTo(-92, 3 + tailFlex);
+  ctx.bezierCurveTo(-56, 16, -10, 22, 46, 18);
+  ctx.quadraticCurveTo(78, 15, 104, 3 + jawOpen);
+  ctx.lineTo(78, 1);
+  ctx.lineTo(106, -1);
+  ctx.quadraticCurveTo(84, -15, 46, -21);
+  ctx.bezierCurveTo(-8, -24, -56, -15, -92, -2 + tailFlex);
+  ctx.closePath();
+  ctx.fill();
+
+  // Dorsal specular rim light
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.38)';
+  ctx.lineWidth = rctx.zoomStroke(1.2);
+  ctx.beginPath();
+  ctx.moveTo(96, -5);
+  ctx.quadraticCurveTo(40, -22, -46, -13);
+  ctx.stroke();
+
+  // Eye + crisp specular highlight
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(82, -5, 4.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(83.5, -6.3, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Gill operculum line
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+  ctx.lineWidth = rctx.zoomStroke(1.1);
+  ctx.beginPath();
+  ctx.arc(58, 1, 13, -0.65, 0.68);
+  ctx.stroke();
+
+  // Near pectoral fin (folds into body groove when grooveFold -> 1)
+  ctx.save();
+  ctx.translate(46, 5);
+  ctx.rotate(-0.15 - grooveFold * 0.42);
+  ctx.fillStyle = '#2c5282';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-14, 15, -30, 17);
+  ctx.quadraticCurveTo(-16, 4, -3, -1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+
+  // Layer 1: Radiographic Glass Shell + Cyan Rim
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xa;
+    ctx.fillStyle = 'rgba(14, 52, 92, 0.24)';
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = rctx.zoomStroke(1.5);
+    ctx.beginPath();
+    ctx.moveTo(-92, -2 + tailFlex);
+    ctx.lineTo(-114, -27 + tailFlex * 1.15);
+    ctx.quadraticCurveTo(-99, -2 + tailFlex, -114, 27 + tailFlex * 1.15);
+    ctx.lineTo(-92, 3 + tailFlex);
+    ctx.bezierCurveTo(-56, 16, -10, 22, 46, 18);
+    ctx.quadraticCurveTo(78, 15, 104, 3 + jawOpen);
+    ctx.lineTo(78, 1);
+    ctx.lineTo(106, -1);
+    ctx.quadraticCurveTo(84, -15, 46, -21);
+    ctx.bezierCurveTo(-8, -24, -56, -15, -92, -2 + tailFlex);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    drawBluefinTunaOrgans(ctx, rctx, whale, tailFlex, finLock, grooveFold, time);
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  if (xa > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = xa;
+    drawBluefinTunaOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
     ctx.restore();
   }
 }

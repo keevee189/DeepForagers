@@ -2185,6 +2185,11 @@ export class OceanAudio {
     this._playSweepTone({ type: 'sine', startFreq: 145, endFreq: 62, peakGain: 0.03, attackSec: 0.06, durationSec: 0.55 });
   }
 
+  /** Hero Diver D (Pacific Bluefin Tuna): crisp hydrodynamic water rush on hydraulic-fin burst turn. */
+  public playBluefinHydraulicBurst(): void {
+    this._playFilteredNoise({ duration: 0.45, filterType: 'bandpass', startFreq: 920, endFreq: 280, q: 1.4, peakGain: 0.05, attackSec: 0.03, releaseSec: 0.36 });
+  }
+
   /** Ep 23: gentle underwater moonlight shimmer opening cue. */
   public playCoralMoonlightChime(): void {
     this._playSweepTone({ type: 'sine', startFreq: 520, endFreq: 680, peakGain: 0.038, attackSec: 0.06, durationSec: 0.45 });

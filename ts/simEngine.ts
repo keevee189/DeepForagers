@@ -217,6 +217,7 @@ export type SimSoundId =
   | 'beaked_spout'
   | 'beaked_sonar_click'
   | 'beaked_suction'
+  | 'bluefin_hydraulic_burst'
   // Ep 1–8
   | 'ice_crack'
   | 'frost_shimmer'
@@ -3209,6 +3210,24 @@ function updateBreathing(
           '#5bf5c8'
         );
       }
+    } else if (s.diver === 'bluefin_tuna') {
+      w.depth += (6.0 - w.depth) * Math.min(1, dt * 3.5);
+      w.jawOpen = 0.22;
+      w.grooveFold = Math.max(0, (w.grooveFold ?? 0) - dt * 1.5);
+      w.finLockProgress = Math.max(0, (w.finLockProgress ?? 0) - dt * 1.5);
+      w.heartTempC = spec.computeWaterTemp?.(w.depth) ?? 21;
+      w.muscleTempC = 25;
+      const nextCueAt = 1.2 + s.breathCount * 4.0;
+      if (s.breathCount < 2 && s.phaseTimer >= nextCueAt) {
+        s.breathCount += 1;
+        addPopup(
+          s,
+          w.x - 20,
+          w.depth - 22,
+          s.breathCount === 2 ? '1st Dorsal Folding • Diving' : '24/7 Ram Ventilation',
+          '#5bf5c8'
+        );
+      }
     } else if (s.diver === 'beaked_whale') {
       const nextBreathAt = 1.1 + s.breathCount * 3.4;
       if (s.breathCount < 2 && s.phaseTimer >= nextBreathAt) {
@@ -3715,6 +3734,7 @@ function updateDescending(
   const isPenguinSleep = s.isSleepDive && s.diver === 'penguin';
   const isLeatherbackSleep = s.isSleepDive && s.diver === 'leatherback';
   const isBeakedSleep = s.isSleepDive && s.diver === 'beaked_whale';
+  const isBluefinSleep = s.isSleepDive && s.diver === 'bluefin_tuna';
   const isDeep = !s.isSleepDive && spec.isDeepBout(s.targetDepth);
   const rateTier = s.isSleepDive ? 'sleep' : isDeep ? 'deep' : 'typical';
   const descentRate =
@@ -3725,6 +3745,14 @@ function updateDescending(
         : spec.kinematics.descentRate[rateTier];
   if (!isPenguinSleep) {
     w.depth += descentRate * dt;
+  }
+  if (s.diver === 'bluefin_tuna') {
+    w.grooveFold = isBluefinSleep ? 0.25 : Math.min(1, (w.grooveFold ?? 0) + dt * 1.4);
+    w.finLockProgress = Math.max(0, (w.finLockProgress ?? 0) - dt * 1.2);
+    w.jawOpen = Math.max(w.jawOpen, 0.22);
+    const ambient = spec.computeWaterTemp?.(w.depth) ?? 15;
+    w.heartTempC = ambient;
+    w.muscleTempC = Math.max(ambient + 6, 21 - Math.max(0, w.depth - 200) * 0.004);
   }
   if (s.diver === 'beaked_whale') {
     w.flipperTuck = Math.min(1, (w.flipperTuck ?? 0) + dt * 1.8);
@@ -3898,6 +3926,18 @@ function updateDescending(
     s.sonarLabel = isPenguinSleep ? '4s Microsleep 💤' : 'Corneal Vision 👁️';
   } else if (s.diver === 'leatherback') {
     s.sonarLabel = isLeatherbackSleep ? 'Resting drift' : 'Sight';
+  } else if (s.diver === 'bluefin_tuna') {
+    if (isBluefinSleep) {
+      s.sonarLabel = 'Steady Ram-Cruise';
+    } else if (w.depth >= 200) {
+      s.sonarLabel = 'Thermocline • Heart Chilling';
+      if (!s.triggeredMilestones.has('bluefin_heart_chill_popup')) {
+        s.triggeredMilestones.add('bluefin_heart_chill_popup');
+        addPopup(s, w.x + 85, w.depth - 14, 'Heart chilling (ambient)!', '#38bdf8');
+      }
+    } else {
+      s.sonarLabel = '24/7 Ram Flow';
+    }
   } else if (s.diver === 'beaked_whale') {
     if (isBeakedSleep) {
       s.sonarLabel = 'Silent Recovery';
@@ -4163,6 +4203,13 @@ function updateRepositioning(
     const sense = computeWhiskerTracking(w.depth, goalDepth, null, false);
     s.sonarLabel = goingUp ? 'Shallow Recon 👁️' : sense.label;
     w.whiskerGlow = sense.active ? 0.5 : 0;
+  } else if (s.diver === 'bluefin_tuna') {
+    s.sonarLabel = '24/7 Ram Flow';
+    w.grooveFold = 1;
+    w.jawOpen = 0.22;
+    const ambient = spec.computeWaterTemp?.(w.depth) ?? 15;
+    w.heartTempC = ambient;
+    w.muscleTempC = Math.max(ambient + 6, 22);
   } else {
     const targetCool = w.depth > 150 ? 1 : 0;
     w.spermacetiCool += (targetCool - w.spermacetiCool) * Math.min(1, dt * 1.4);
@@ -4270,6 +4317,12 @@ function updateSleeping(
         title: 'Silent Shallow Recovery & Night Rest',
         text: 'Between deep dives, whales perform silent shallow dives (50–800 m, median ~280 m) whose exact role remains debated, and rest more near the surface at night.',
       },
+      bluefin_tuna: {
+        badge: 'Steady Ram-Cruise',
+        accent: '#7dd3fc',
+        title: '24/7 Obligate Ram Ventilation',
+        text: 'As obligate ram ventilators, bluefin never stop swimming—even at night they keep gliding or hunting in the dark to keep water flowing over their gills.',
+      },
     };
     const meta = sleepMeta[s.diver];
     triggerPhenomenonSpotlight(s, runtime, events, {
@@ -4360,6 +4413,25 @@ function updateSleeping(
     w.bpm += (spec.computeTargetBpm(w.depth, { sleeping: true }) - w.bpm) * Math.min(1, dt * 2.2);
     w.oxygen = Math.max(22, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, 'leatherback', true, false));
     s.sonarLabel = 'Resting drift';
+  } else if (s.diver === 'bluefin_tuna') {
+    // Obligate ram ventilator: continuous forward swimming (~3-6 km/h) with mouth parted, never stopping motionless
+    w.upsideDown = false;
+    w.facing = 1;
+    const targetCruiseX = centerX + Math.sin(s.time * 0.55) * 44;
+    w.x += (targetCruiseX - w.x) * Math.min(1, dt * 1.4);
+    const bob = s.sleepDepth + Math.sin(s.time * 0.7) * 1.2;
+    w.depth += (bob - w.depth) * Math.min(1, dt * 1.8);
+    w.angle += (Math.cos(s.time * 0.7) * 0.05 - w.angle) * Math.min(1, dt * 2.5);
+    w.swimFreq = 1.5;
+    w.jawOpen = 0.22;
+    w.grooveFold = 0.25;
+    w.finLockProgress = 0;
+    const ambient = spec.computeWaterTemp?.(w.depth) ?? 19;
+    w.heartTempC = ambient;
+    w.muscleTempC = Math.max(ambient + 5, 23);
+    w.bpm += (spec.computeTargetBpm(w.depth, { sleeping: true }) - w.bpm) * Math.min(1, dt * 2.2);
+    w.oxygen = Math.max(20, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, 'bluefin_tuna', true, false));
+    s.sonarLabel = 'Steady Ram-Cruise';
   } else {
     w.upsideDown = false;
     w.facing = 1;
@@ -4502,6 +4574,20 @@ function updateHunting(
     }
   } else if (s.diver === 'leatherback') {
     s.sonarLabel = 'Sight';
+  } else if (s.diver === 'bluefin_tuna') {
+    w.grooveFold = 1;
+    w.jawOpen = Math.max(w.jawOpen, 0.28);
+    const ambient = spec.computeWaterTemp?.(w.depth) ?? 15;
+    w.heartTempC = ambient;
+    w.muscleTempC = Math.max(ambient + 6, 22);
+    const distPx = Math.hypot(prey.x - noseX, (prey.depth - w.depth) * pxPerMeter);
+    if (!prey.caught && distPx < 220) {
+      w.finLockProgress = Math.min(1, (w.finLockProgress ?? 0) + dt * 2.4);
+      s.sonarLabel = 'Hydraulic 2nd Dorsal Lock';
+    } else {
+      w.finLockProgress = Math.max(0, (w.finLockProgress ?? 0) - dt * 1.4);
+      s.sonarLabel = prey.caught ? 'Target Captured!' : 'Sharp Vision';
+    }
   } else if (s.diver === 'beaked_whale') {
     s.sonarLabel = 'Echolocation';
     w.sonarActive = true;
@@ -4827,7 +4913,9 @@ function updateHunting(
           ? 'leatherback_gulp'
           : s.diver === 'beaked_whale'
             ? 'beaked_suction'
-            : 'victory',
+            : s.diver === 'bluefin_tuna'
+              ? 'bluefin_hydraulic_burst'
+              : 'victory',
     });
     if (s.diver === 'leatherback') {
       w.gulpProgress = 1;
@@ -4836,6 +4924,10 @@ function updateHunting(
       w.suctionProgress = 1;
       w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
       addPopup(s, w.x + 95, w.depth - 42, 'Piston-tongue suction!', '#38e8ff');
+    } else if (s.diver === 'bluefin_tuna') {
+      w.finLockProgress = 1;
+      w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
+      addPopup(s, w.x + 95, w.depth - 40, 'Hydraulic 2nd Dorsal Lock!', '#38e8ff');
     }
     const caughtSoFar = s.caughtPreyThisTrip.length;
     const totalStops = Math.max(1, s.foragingStops.length);
@@ -4964,7 +5056,7 @@ function updateHunting(
 
     s.phase = 'ASCENDING';
     s.phaseTimer = 0;
-    if (s.diver === 'leatherback' || s.diver === 'beaked_whale') {
+    if (s.diver === 'leatherback' || s.diver === 'beaked_whale' || s.diver === 'bluefin_tuna') {
       events.push({ kind: 'narrate', cueId: getReturnCueId(s.diver, false) });
     }
     const ascentBanner = spec.story.ascentStart;
@@ -5186,6 +5278,15 @@ function updateAscending(
     const targetAngle = -1.48 * (1 - climbFrac) - 0.14 * climbFrac;
     w.angle += (targetAngle - w.angle) * Math.min(1, dt * 4);
     w.swimFreq = 2.4;
+  } else if (s.diver === 'bluefin_tuna') {
+    w.angle += ((s.isSleepDive ? -0.18 : -0.46) - w.angle) * Math.min(1, dt * 3);
+    w.swimFreq = spec.kinematics.ascentSwimFreq;
+    w.finLockProgress = Math.max(0, (w.finLockProgress ?? 0) - dt * 1.4);
+    w.grooveFold = Math.max(0.25, (w.grooveFold ?? 0) - dt * 0.6);
+    w.jawOpen = 0.22;
+    const ambient = spec.computeWaterTemp?.(w.depth) ?? 18;
+    w.heartTempC = ambient;
+    w.muscleTempC = Math.max(ambient + 6, 22);
   } else if (s.diver === 'beaked_whale') {
     // Shallow silent diagonal ascent (C5): clicks cut off above ~760 m
     w.angle += ((s.isSleepDive ? -0.22 : -0.34) - w.angle) * Math.min(1, dt * 3);
@@ -5209,7 +5310,13 @@ function updateAscending(
 
   w.spermacetiCool += (0 - w.spermacetiCool) * Math.min(1, dt * 1.4);
   s.sonarLabel =
-    s.diver === 'beaked_whale'
+    s.diver === 'bluefin_tuna'
+      ? s.isSleepDive
+        ? 'Steady Ram-Cruise'
+        : w.depth < 200
+          ? 'Heart Rewarming!'
+          : 'Bounce-Dive Ascent'
+      : s.diver === 'beaked_whale'
       ? w.sonarActive
         ? 'Echolocation'
         : 'Radio Silence'
@@ -5221,7 +5328,7 @@ function updateAscending(
   w.bpm += (targetBpm - w.bpm) * Math.min(1, dt * 2.5);
   w.oxygen = Math.max(12, w.oxygen - dt * computeOxygenDrainPerSec(w.bpm, s.diver, false, false));
 
-  if (!s.isSleepDive && s.diver !== 'penguin' && w.depth <= 55 && w.depth >= 22 && !s.triggeredMilestones.has('boyle_ascent_release')) {
+  if (!s.isSleepDive && s.diver !== 'penguin' && s.diver !== 'bluefin_tuna' && w.depth <= 55 && w.depth >= 22 && !s.triggeredMilestones.has('boyle_ascent_release')) {
     s.triggeredMilestones.add('boyle_ascent_release');
     emitBubbles(s, w.x + spec.noseOffsetPx * 0.55, w.depth, 5, rng);
     triggerPhenomenonSpotlight(s, runtime, events, {
@@ -5306,7 +5413,7 @@ function updateAscending(
       title: surfBanner.title,
       text: surfBanner.text,
     });
-    if (!((s.diver === 'leatherback' || s.diver === 'beaked_whale') && !s.isSleepDive)) {
+    if (s.diver !== 'bluefin_tuna' && !((s.diver === 'leatherback' || s.diver === 'beaked_whale') && !s.isSleepDive)) {
       events.push({ kind: 'narrate', cueId: getReturnCueId(s.diver, s.isSleepDive) });
     }
   }
@@ -6127,6 +6234,14 @@ export function stepSimulation(
     if (state.phase === 'BREATHING' || state.phase === 'SURFACING' || state.phase === 'COMPLETE' || state.phase === 'IDLE') {
       w.flipperTuck = Math.max(0, (w.flipperTuck ?? 0) - dt * 1.5);
       w.sonarActive = false;
+    }
+  } else if (state.diver === 'bluefin_tuna') {
+    if ((w.finLockProgress ?? 0) > 0 && state.phase !== 'HUNTING') {
+      w.finLockProgress = Math.max(0, (w.finLockProgress ?? 0) - dt * 1.2);
+    }
+    if (state.phase === 'SURFACING' || state.phase === 'COMPLETE' || state.phase === 'IDLE') {
+      w.grooveFold = Math.max(0, (w.grooveFold ?? 0) - dt * 1.2);
+      w.jawOpen = 0.22;
     }
   }
 

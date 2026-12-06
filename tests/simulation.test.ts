@@ -122,6 +122,7 @@ import {
   EQUAL_EARTH_BOUNDS,
   FLAT_LAND_POLYGONS,
   classifyAtlasCluster,
+  classifyAtlasMacroRegion,
   computeAtlasClusterLayout,
   computeAtlasPreviewCardPosition,
   projectEqualEarth,
@@ -795,9 +796,9 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
   });
 
   it('has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
-    assert.equal(PREY_CATALOG.length, 17);
+    assert.equal(PREY_CATALOG.length, 21);
     assert.equal(WILDLIFE_CATALOG.length, 29);
-    assert.equal(WHALE_ADAPTATIONS.length, 39);
+    assert.equal(WHALE_ADAPTATIONS.length, 43);
     assert.equal(DESCENT_MILESTONES.length, 7);
     assert.equal(SEAL_DESCENT_MILESTONES.length, 6);
     assert.equal(WEDDELL_DESCENT_MILESTONES.length, 4);
@@ -3582,7 +3583,7 @@ describe('Scene Hit-Test Parity (2x X-Ray Zoom & Vertical Sleep)', () => {
 
 describe('DiverSpec Registry (ts/divers.ts)', () => {
   it('defines exhaustive specs for every diver in DIVER_ORDER with valid envelopes and narration cues', () => {
-    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback', 'beaked_whale']);
+    assert.deepEqual(DIVER_ORDER, ['whale', 'seal', 'weddell', 'narwhal', 'penguin', 'leatherback', 'beaked_whale', 'bluefin_tuna']);
     assert.equal(VALID_DIVER_SPECIES.size, DIVER_ORDER.length);
 
     for (const id of DIVER_ORDER) {
@@ -5300,7 +5301,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
   it('defines valid location coordinates and targetZoom across all divers and episodes', () => {
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
-    assert.equal(diverEntries.length, 7);
+    assert.equal(diverEntries.length, 8);
     assert.equal(episodeEntries.length, 23);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
@@ -5549,7 +5550,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 30);
+    assert.equal(allPins.length, 31);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5559,8 +5560,8 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.equal(world.mode, 'world');
     assert.equal(
       world.pins.length,
-      12,
-      'World view should have 12 standalone markers (narwhal, leatherback, beaked_whale, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead, Orpheus Island Coral Spawning)'
+      13,
+      'World view should have 13 standalone markers (narwhal, leatherback, beaked_whale, bluefin_tuna, thresher, Galápagos iguana, Wild Coast Cape Gannet, Spencer Gulf Cuttlefish, Great Barrier Reef Mantis Shrimp, Hanifaru Bay Reef Manta Ray, Sicily Marbled Electric Ray, Oahu Scalloped Hammerhead, Orpheus Island Coral Spawning)'
     );
     assert.equal(world.clusters.length, 4, 'World view should have 2 Antarctic clusters + the Pacific Coast of North America + the Gulf & Florida');
 
@@ -5825,7 +5826,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
   it('keeps the desktop (>= 700 px) Atlas layouts exactly as before the narrow-map fix', () => {
     // Snapshot taken from the 20261204 build (77ec0cc) before `atlas-narrow-zoom-label-clearance`, 0.1 px rounding
     const expected: Readonly<Record<string, string>> = {
-      world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 diver:beaked_whale@483.3,172.6 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@959.1,273.9 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 episode:coral_spawning@981.2,339.3 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
+      world: 'diver:narwhal@466.6,50.1 diver:leatherback@452.4,112.2 diver:beaked_whale@483.3,172.6 diver:bluefin_tuna@876.5,137.9 episode:thresher_whip@862.7,209.4 episode:iguana_cold_dive@370.6,240.8 episode:gannet_plunge_dive@644.2,335.3 episode:cuttlefish_hypnosis@873.2,339.3 episode:mantis_shrimp_strike@959.1,273.9 episode:manta_ricochet@749,224 episode:electric_ray_battery@612.5,128.2 episode:hammerhead_breath_hold@229.9,174.5 episode:coral_spawning@981.2,339.3 peninsula_scotia@497.5,406.8 ross_sea@823.7,422 california_current@307.7,121.5 gulf_florida@394.3,159.1',
       peninsula_scotia: 'diver:whale@497.9,199.2 diver:seal@688,149 episode:hydrothermal@754.4,234.9 episode:whalefall@638.6,219.8 episode:dvm@478,333 episode:bubble_net@549.5,270.9 episode:orca_wave_wash@423.3,259.7',
       ross_sea: 'diver:weddell@644.4,268.4 diver:penguin@584,198.2 episode:brinicle@525.2,267.6',
       // Re-snapshotted for Ep 10 (5th pin; cluster zoom 4.0 → 4.8); every other layout is unchanged
@@ -5833,7 +5834,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       gulf_florida: 'episode:brine_pool@522.1,224 episode:swordfish_bullet_time@641.3,257.6 episode:sailfish_invisible_sword@551.8,313.8',
       americas_hawaii: 'diver:narwhal@807,59.1 diver:leatherback@798.3,178.7 diver:beaked_whale@719.6,236.9 episode:iguana_cold_dive@595.9,420 episode:hammerhead_breath_hold@286.4,332.7 california_current@457.5,216 gulf_florida@648,298.9',
       euro_africa: 'episode:gannet_plunge_dive@611.4,420 episode:electric_ray_battery@535.2,48',
-      indo_pacific: 'episode:thresher_whip@636.3,80 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@803.8,339.3 episode:manta_ricochet@340.7,118 episode:coral_spawning@720.8,274.7',
+      indo_pacific: 'diver:bluefin_tuna@672.2,48 episode:thresher_whip@636.3,80 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@803.8,339.3 episode:manta_ricochet@340.7,118 episode:coral_spawning@720.8,274.7',
     };
     const allPins = buildAllAtlasPins();
     const W = 1162;
@@ -8016,5 +8017,73 @@ describe('Hero Diver C: Cuvier’s Beaked Whale (beaked_whale)', () => {
       assert.ok(Number.isFinite(state.whale.angle));
     }
     assert.equal(state.phase, 'ASCENDING');
+  });
+});
+
+describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
+  it('places Kuroshio Current standalone pin in indo_pacific macro-region', () => {
+    assert.equal(classifyAtlasCluster(DIVER_SPECS.bluefin_tuna.location.lat, DIVER_SPECS.bluefin_tuna.location.lon), null);
+    assert.equal(classifyAtlasMacroRegion(DIVER_SPECS.bluefin_tuna.location.lat, DIVER_SPECS.bluefin_tuna.location.lon), 'indo_pacific');
+  });
+
+  it('maintains 24/7 ram-ventilation swimming, chills heart below thermocline, and locks hydraulic fins during hunts', () => {
+    const rng = () => 0.42;
+    const state = createDiveTripState('bluefin_tuna', 'deep', {
+      tripPlan: pickRandomTrip('deep', 'bluefin_tuna', rng),
+    });
+    const runtime = createSimRuntime(91);
+    const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng };
+
+    let sawGrooveFold = false;
+    let sawChilledHeart = false;
+    let sawHydraulicLock = false;
+
+    for (let i = 0; i < 60 * 240 && state.phase !== 'COMPLETE'; i++) {
+      stepSimulation(state, 1 / 60, env, runtime);
+      assert.ok(state.whale.swimFreq > 0, 'Obligate ram ventilator must never stop swimming');
+      if (state.phase === 'DESCENDING' && state.whale.depth > 50) {
+        if ((state.whale.grooveFold ?? 0) > 0.3) sawGrooveFold = true;
+      }
+      if (state.whale.depth >= 250 && (state.whale.heartTempC ?? 20) < 14) {
+        sawChilledHeart = true;
+      }
+      if (state.phase === 'HUNTING' && (state.whale.finLockProgress ?? 0) > 0.35) {
+        sawHydraulicLock = true;
+      }
+    }
+
+    assert.equal(state.phase, 'COMPLETE');
+    assert.ok(sawGrooveFold, 'Expected 1st dorsal/pectorals folded into grooves during descent');
+    assert.ok(sawChilledHeart, 'Expected ambient heart chilling below Kuroshio thermocline');
+    assert.ok(sawHydraulicLock, 'Expected lymphatic hydraulic fin lock during hunt');
+  });
+
+  it('keeps swimming continuously in Steady Ram-Cruise (sleep) mode and supports seekDiverToStep 0..3', () => {
+    const rng = () => 0.42;
+    const sleepState = createDiveTripState('bluefin_tuna', 'sleep', {
+      tripPlan: pickRandomTrip('sleep', 'bluefin_tuna', rng),
+    });
+    const runtime = createSimRuntime(92);
+    const env = { viewportWidth: 1280, pxPerMeter: 4.5, rng };
+
+    let sawSleepingCruise = false;
+    for (let i = 0; i < 60 * 180 && sleepState.phase !== 'COMPLETE'; i++) {
+      stepSimulation(sleepState, 1 / 60, env, runtime);
+      if (sleepState.phase === 'SLEEPING') {
+        sawSleepingCruise = true;
+        assert.ok(sleepState.whale.swimFreq >= 1.2, 'Steady Ram-Cruise must maintain continuous tail beats');
+      }
+    }
+    assert.equal(sleepState.phase, 'COMPLETE');
+    assert.ok(sawSleepingCruise, 'Expected Steady Ram-Cruise SLEEPING phase');
+
+    const activeState = createDiveTripState('bluefin_tuna', 'deep', {
+      tripPlan: pickRandomTrip('deep', 'bluefin_tuna', rng),
+    });
+    for (const stepIdx of [0, 1, 2, 3] as const) {
+      const evs = seekDiverToStep(activeState, stepIdx, env, runtime);
+      assert.ok(Array.isArray(evs));
+      assert.ok(Number.isFinite(activeState.whale.depth) && activeState.whale.depth >= 0);
+    }
   });
 });

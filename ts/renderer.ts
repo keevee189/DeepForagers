@@ -52,7 +52,9 @@ import {
   resolveEpisodeFeatureWorldPos,
 } from './episodes.js';
 import {
+  bluefinEngineCardRect,
   drawBeakedWhale,
+  drawBluefinTuna,
   drawElephantSeal,
   drawEmperorPenguin,
   drawLeatherbackTurtle,
@@ -1735,7 +1737,9 @@ export class OceanRenderer {
         time,
         diverSpec.hasAuroraSky,
         dvmTwilight,
-        state.episode?.kind === 'blue_whale_gulp' || diverSpec.region === 'north_atlantic'
+        state.episode?.kind === 'blue_whale_gulp' ||
+        diverSpec.region === 'north_atlantic' ||
+        diverSpec.region === 'north_pacific'
       );
     }
 
@@ -1753,7 +1757,7 @@ export class OceanRenderer {
     this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.diver);
 
     // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary; polar waters only)
-    if (diverSpec.region !== 'north_atlantic') {
+    if (diverSpec.region !== 'north_atlantic' && diverSpec.region !== 'north_pacific') {
       this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
     }
 
@@ -2058,6 +2062,11 @@ export class OceanRenderer {
         this.activeInspectZoom = labelZoom;
         drawBeakedWhale(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', labelZoom);
         this.activeInspectZoom = 1;
+      } else if (state.diver === 'bluefin_tuna') {
+        this.activeInspectZoom = inspectZoom;
+        drawBluefinTuna(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
+        this.activeInspectZoom = 1;
+        this._drawBluefinThermalEngineCard(ctx, state, width, height);
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
         const inSleepColumn =
@@ -2520,7 +2529,14 @@ export class OceanRenderer {
     diver: DiverSpecies = 'whale'
   ): void {
     const markers =
-      diver === 'beaked_whale'
+      diver === 'bluefin_tuna'
+        ? [
+            { depth: 200, label: '200 m — Kuroshio Thermocline (~200 m)' },
+            { depth: 350, label: '350 m — Sub-Thermocline Foraging (300–550 m)' },
+            { depth: 600, label: '600 m — Deep Cold-Heart Plunge' },
+            { depth: 1000, label: '1,000 m — Midnight Zone Begins' },
+          ]
+        : diver === 'beaked_whale'
         ? [
             { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
             { depth: 500, label: '500 m — Echolocation ON (~475 m)' },
@@ -2732,6 +2748,52 @@ export class OceanRenderer {
     if (!state.isSleepDive && caughtCount > 0) {
       drawPill(width * 0.5, nextTopY, `Jellies today: ${caughtCount} of ~200`, '#ffd166');
     }
+  }
+
+  /** Tier 4 right-edge Thermal Engine telemetry card for Pacific Bluefin Tuna (matches `bluefinEngineCardRect`). */
+  private _drawBluefinThermalEngineCard(
+    ctx: CanvasRenderingContext2D,
+    state: SimulationState,
+    width: number,
+    height: number
+  ): void {
+    const rect = bluefinEngineCardRect(width, height, this._hudLayout);
+    const w = state.whale;
+    const heartTemp = w.heartTempC ?? 18;
+    const isChilled = heartTemp < 14;
+    const isRewarming = !isChilled && state.phase === 'ASCENDING';
+    const heartStatus = isChilled ? 'chilling' : isRewarming ? 'rewarming' : 'steady';
+    const heartColor = isChilled ? '#38bdf8' : isRewarming ? '#fbbf24' : '#5bf5c8';
+    const finLocked = (w.finLockProgress ?? 0) > 0.35;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 14, 32, 0.84)';
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.38)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '800 9.5px Outfit, sans-serif';
+    ctx.fillStyle = '#8ae8ff';
+    ctx.fillText('THERMAL ENGINE', rect.x + 10, rect.y + 9);
+
+    ctx.font = '700 10.5px Nunito, sans-serif';
+    ctx.fillStyle = '#ff6b35';
+    ctx.fillText('Muscle: +10–20°C', rect.x + 10, rect.y + 27);
+
+    ctx.fillStyle = heartColor;
+    ctx.fillText(`Heart: ${heartStatus}`, rect.x + 10, rect.y + 44);
+
+    ctx.fillStyle = finLocked ? '#38e8ff' : '#cbd5e1';
+    ctx.fillText(`2nd Dorsal: ${finLocked ? 'LOCKED' : 'CRUISE'}`, rect.x + 10, rect.y + 61);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('Swim: 24/7 Ram', rect.x + 10, rect.y + 78);
+    ctx.restore();
   }
 
   /** Razor-narrow (~5°) surgical cyan laser-beam echolocation cone for the Arctic Narwhal. */
@@ -3714,6 +3776,9 @@ export class OceanRenderer {
         } else if (target.diver === 'beaked_whale') {
           hero.scale = 0.36;
           drawBeakedWhale(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
+        } else if (target.diver === 'bluefin_tuna') {
+          hero.scale = 0.44;
+          drawBluefinTuna(ctx, this.diverRenderCtx, hero, cssW * 0.5, cssH * 0.54, time, false, false);
         } else {
           hero.scale = 0.43;
           drawElephantSeal(ctx, this.diverRenderCtx, hero, cssW * 0.54, cssH * 0.54, time, false, false);

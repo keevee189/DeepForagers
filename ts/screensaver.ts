@@ -259,6 +259,14 @@ export const SCREENSAVER_DIVER_CLIPS: Readonly<Record<DiverSpecies, ScreensaverD
     xray: true,
     label: 'Cuvier’s Beaked Whale — 3,000 m piston-tongue suction',
   },
+  bluefin_tuna: {
+    diver: 'bluefin_tuna',
+    mode: 'deep',
+    stepIndex: 2,
+    durationSec: 8,
+    xray: true,
+    label: 'Pacific Bluefin Tuna — hot muscle engine & cold heart',
+  },
 };
 
 export function isScreensaverDiver(id: ScreensaverClipId): id is DiverSpecies {
