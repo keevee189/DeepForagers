@@ -227,8 +227,8 @@ How the design meets it: Hero Diver soundscape uses `surface_waves` / `open_pela
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | **PASS** (347/347, 0 fail) | 2026-12-05 | All 51 suites green including `narration.test.ts`, `trajectory.test.ts`, `soundscape.test.ts`, `standards-sync.test.ts` |
 | Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | **PASS** | 2026-12-05 | Verified at `http://localhost:8123` (`1280×800` & `390×844`); `THERMAL ENGINE` card clears right-side HUD & mobile popups; zero console/network errors |
-| `/check-code 20261205` | **PASS** | 2026-12-05 | Reviewed `8b2f3f1..ce85476`; Must-Fix: 0 (all re-checks resolved at `ce85476`); deferred: none |
-| `/check-ui plans/FUTURE_EPISODES/diver-d-pacific-bluefin-tuna 20261205 http://localhost:8123/?diver=bluefin_tuna&mode=deep&xray=1` | **PASS** | 2026-12-05 | Reviewed `8b2f3f1..ce85476` (`1280×800` & `390×844` + `/` smoke); 0 console/network errors; Must-Fix: 0; deferred: minor non-blocking touch between transient catch/spotlight pills and anatomy pills |
+| `/check-code 20261205` | **PASS** | 2026-12-05 | Reviewed `8b2f3f1..e428cdd`; Must-Fix: 0 (re-check verified continuous subsurface swimming at `e428cdd`); deferred: none |
+| `/check-ui plans/FUTURE_EPISODES/diver-d-pacific-bluefin-tuna 20261205 http://localhost:8123/?diver=bluefin_tuna&mode=deep&xray=1` | **PASS** | 2026-12-05 | Reviewed `8b2f3f1..e428cdd` (`1280×800` & `390×844`, `deep` & `sleep`); 0 console/network errors; Must-Fix: 0 (subsurface `18 m` start, continuous forward swim, `14–16 m` rewarm completion without surfacing/splashing) |
 | Shipped narration/callouts/telemetry match §4 claims table | **PASS** | 2026-12-05 | C1–C8 wording, cavitation limit (`36–54 km/h`), thermocline (`~200 m`), and 24/7 ram-cruise match §4 |
 | All §11 checkboxes ticked (or `N/A` with reason) | **PASS** | 2026-12-05 | All applicable §11.1–11.7 items verified and ticked |
 
