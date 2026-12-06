@@ -14,7 +14,7 @@
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-05 | "storyboard approved" | Commit: `219d356` (`preview.html` approved as-is) |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-05 | "spec approved. Lets commit the design changes" | Locks Phase 1 contract (`diver-d-pacific-bluefin-tuna: 1c approved`) |
 | Stage 2 — Implemented (Phase 2) | **Implemented** | Agent, 2026-12-05 | "vamos a implementar!" | Branch `20261205-diver-d-pacific-bluefin-tuna` (local checkpoint commit) |
-| Archival | Pending | | | |
+| Archival | **Archived** | User, 2026-12-05 | "verified , archive it" | Moved to `plans/IMPLEMENTED_EPISODES/diver-d-pacific-bluefin-tuna/` and `plans/IMPLEMENTED_EPISODES/ideas.md` |
 
 - **Slug:** `diver-d-pacific-bluefin-tuna` · **Diver ID (`DiverSpecies`):** `'bluefin_tuna'` · **Branch:** `20261205-diver-d-pacific-bluefin-tuna`
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b)
