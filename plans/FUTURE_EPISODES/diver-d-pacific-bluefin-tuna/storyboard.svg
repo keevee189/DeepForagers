@@ -1,0 +1,76 @@
+<svg viewBox="0 0 960 220" width="960" height="220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pacific Bluefin Tuna 4-phase storyboard strip">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d6e8a"/><stop offset="100%" stop-color="#073b5c"/></linearGradient>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#083b5c"/><stop offset="100%" stop-color="#020814"/></linearGradient>
+    <linearGradient id="bg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0a5273"/><stop offset="100%" stop-color="#04192e"/></linearGradient>
+    <linearGradient id="bg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d6e8a"/><stop offset="60%" stop-color="#062844"/><stop offset="100%" stop-color="#020814"/></linearGradient>
+    <linearGradient id="tunaNat" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e3a5f"/><stop offset="55%" stop-color="#3b6998"/><stop offset="100%" stop-color="#dbeafe"/></linearGradient>
+  </defs>
+
+  <!-- Panel 1: Never-Stopping Torpedo -->
+  <g transform="translate(8,8)">
+    <rect width="224" height="204" rx="10" fill="url(#bg1)" stroke="#38bdf8" stroke-opacity="0.35"/>
+    <path d="M0,26 Q56,20 112,26 T224,26" fill="none" stroke="#bae6fd" stroke-width="1.5" opacity="0.6"/>
+    <polygon points="36,26 70,26 95,180 48,180" fill="#bae6fd" opacity="0.09"/>
+    <polygon points="118,26 154,26 176,180 132,180" fill="#bae6fd" opacity="0.07"/>
+    <g transform="translate(115,108)">
+      <path d="M-66,0 C-48,-24 8,-28 46,-10 L76,-22 L64,0 L76,22 L46,10 C8,28 -48,24 -66,0 Z" fill="url(#tunaNat)"/>
+      <path d="M-24,-22 L-4,-34 L4,-18 Z" fill="#1e3a5f"/>
+      <path d="M16,-16 L24,-28 L30,-13 Z" fill="#facc15"/>
+      <path d="M16,16 L24,28 L30,13 Z" fill="#facc15"/>
+      <circle cx="-46" cy="-4" r="3.5" fill="#0f172a"/><circle cx="-47" cy="-5" r="1.2" fill="#fff"/>
+      <path d="M-92,-3 Q-76,-3 -64,0 M-92,4 Q-74,4 -60,2" stroke="#7dd3fc" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+      <path d="M-36,-2 Q-26,-5 -22,6" stroke="#fb7185" stroke-width="2" fill="none"/>
+    </g>
+    <text x="12" y="180" fill="#e0f2fe" font-family="sans-serif" font-size="11" font-weight="700">1. Never-Stopping Torpedo</text>
+    <text x="12" y="195" fill="#93c5fd" font-family="sans-serif" font-size="9.5">Kuroshio 0–250 m · Ram ventilation</text>
+  </g>
+
+  <!-- Panel 2: Hot Engine, Cold Heart (X-Ray) -->
+  <g transform="translate(248,8)">
+    <rect width="224" height="204" rx="10" fill="url(#bg2)" stroke="#38bdf8" stroke-opacity="0.35"/>
+    <path d="M0,56 Q112,64 224,56" stroke="#38bdf8" stroke-width="1" stroke-dasharray="5 4" fill="none" opacity="0.5"/>
+    <g transform="translate(115,112) rotate(22)">
+      <path d="M-64,0 C-46,-23 8,-27 44,-10 L74,-21 L62,0 L74,21 L44,10 C8,27 -46,23 -64,0 Z" fill="rgba(74,126,168,0.22)" stroke="#8ae8ff" stroke-width="1.5"/>
+      <ellipse cx="4" cy="0" rx="30" ry="12" fill="#ff6b35" opacity="0.72"/>
+      <ellipse cx="6" cy="0" rx="22" ry="7" fill="#ff3b5c" opacity="0.85"/>
+      <circle cx="-30" cy="4" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.2"/>
+      <path d="M-23,4 L-8,2" stroke="#60a5fa" stroke-width="2"/>
+    </g>
+    <text x="12" y="180" fill="#e0f2fe" font-family="sans-serif" font-size="11" font-weight="700">2. Hot Engine, Cold Heart</text>
+    <text x="12" y="195" fill="#93c5fd" font-family="sans-serif" font-size="9.5">Rete (+10–20°C) vs chilled heart</text>
+  </g>
+
+  <!-- Panel 3: Hydraulic Turn & Baitball -->
+  <g transform="translate(488,8)">
+    <rect width="224" height="204" rx="10" fill="url(#bg3)" stroke="#38bdf8" stroke-opacity="0.35"/>
+    <g fill="#cbd5e1" opacity="0.85">
+      <ellipse cx="166" cy="64" rx="8" ry="2.5"/><ellipse cx="182" cy="72" rx="8" ry="2.5"/>
+      <ellipse cx="172" cy="84" rx="8" ry="2.5"/><ellipse cx="192" cy="80" rx="8" ry="2.5"/>
+      <ellipse cx="184" cy="96" rx="8" ry="2.5"/><ellipse cx="164" cy="98" rx="8" ry="2.5"/>
+    </g>
+    <g transform="translate(104,114) rotate(-18)">
+      <path d="M-62,0 C-44,-22 8,-26 42,-9 L72,-20 L60,0 L72,20 L42,9 C8,26 -44,22 -62,0 Z" fill="url(#tunaNat)"/>
+      <path d="M12,-15 L22,-32 L30,-11 Z" fill="#38e8ff" stroke="#e0f2fe" stroke-width="1.2"/>
+      <path d="M12,15 L22,32 L30,11 Z" fill="#38e8ff" stroke="#e0f2fe" stroke-width="1.2"/>
+      <line x1="-26" y1="-19" x2="-4" y2="-19" stroke="#8ae8ff" stroke-width="2" stroke-dasharray="3 2"/>
+      <circle cx="-44" cy="-3" r="3" fill="#0f172a"/>
+    </g>
+    <text x="12" y="180" fill="#e0f2fe" font-family="sans-serif" font-size="11" font-weight="700">3. Hydraulic Turn &amp; Burst</text>
+    <text x="12" y="195" fill="#93c5fd" font-family="sans-serif" font-size="9.5">Lymphatic 2nd dorsal/anal lock</text>
+  </g>
+
+  <!-- Panel 4: Bounce-Dive Recharge -->
+  <g transform="translate(728,8)">
+    <rect width="224" height="204" rx="10" fill="url(#bg4)" stroke="#38bdf8" stroke-opacity="0.35"/>
+    <path d="M0,34 Q56,28 112,34 T224,34" fill="none" stroke="#bae6fd" stroke-width="1.5" opacity="0.6"/>
+    <path d="M26,158 Q94,152 132,76" stroke="#38e8ff" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+    <g transform="translate(132,76) rotate(-38)">
+      <path d="M-48,0 C-34,-17 6,-20 34,-7 L56,-16 L46,0 L56,16 L34,7 C6,20 -34,17 -48,0 Z" fill="rgba(74,126,168,0.28)" stroke="#8ae8ff" stroke-width="1.4"/>
+      <ellipse cx="4" cy="0" rx="22" ry="9" fill="#ff6b35" opacity="0.7"/>
+      <circle cx="-22" cy="3" r="6" fill="#ff3b5c" stroke="#ffe4e6" stroke-width="1.2"/>
+    </g>
+    <text x="12" y="180" fill="#e0f2fe" font-family="sans-serif" font-size="11" font-weight="700">4. Bounce-Dive Recharge</text>
+    <text x="12" y="195" fill="#93c5fd" font-family="sans-serif" font-size="9.5">Heart rewarms · 7,600+ km range</text>
+  </g>
+</svg>
