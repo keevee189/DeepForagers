@@ -4958,6 +4958,9 @@ function updateHunting(
       title: `Got the ${s.targetPreyData.name}!`,
       text: spec.story.catchComplete(hasMoreStops),
     });
+    w.x += 75 * dt;
+    const targetCamX = Math.max(0, w.x - centerX);
+    s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4);
   } else {
     if (s.targetPreyData.habitat === 'benthic' && s.seafloorDepth !== null) {
       const cruiseGuard = computeBenthicDiverTarget(

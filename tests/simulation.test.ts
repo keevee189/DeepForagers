@@ -29,6 +29,8 @@ import {
   HUD_PILL_PAD,
   hudFallbackBottomInset,
   pillHitsRect,
+  placePopupCallouts,
+  placeSpotlightBadge,
   type HudLayout,
   type XrayOrganPillPlaced,
 } from '../ts/render/hudLayout.js';
@@ -8146,6 +8148,157 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
           }
         }
       }
+    }
+  });
+});
+
+describe('Callout Layout & Species Guards', () => {
+  it('placeSpotlightBadge avoids HUD insets, obstacles, and Tier 4 exclusions on desktop & mobile', () => {
+    const viewports = [
+      {
+        w: 1280,
+        h: 800,
+        hud: {
+          topInset: 92,
+          bottomInset: 136,
+          obstacles: [
+            { x: 16, y: 108, w: 248, h: 220 },
+            { x: 1040, y: 108, w: 224, h: 140 },
+          ],
+          viewportW: 1280,
+          viewportH: 800,
+        } satisfies HudLayout,
+      },
+      {
+        w: 390,
+        h: 844,
+        hud: {
+          topInset: 104,
+          bottomInset: 170,
+          obstacles: [{ x: 326, y: 604, w: 48, h: 48 }],
+          viewportW: 390,
+          viewportH: 844,
+        } satisfies HudLayout,
+      },
+    ];
+
+    for (const vp of viewports) {
+      const card = bluefinEngineCardRect(vp.w, vp.h, vp.hud);
+      const placed = placeSpotlightBadge({
+        anchorX: card.x + card.w * 0.5,
+        anchorY: card.y + card.h * 0.5,
+        radius: 56,
+        badgeW: 168,
+        badgeH: 24,
+        viewportWidth: vp.w,
+        viewportHeight: vp.h,
+        hud: vp.hud,
+        exclusions: [card],
+      });
+      const r = placed.rect;
+      assert.ok(r.x >= 14 && r.x + r.w <= vp.w - 14, `spotlight badge inside horizontal bounds at ${vp.w}x${vp.h}`);
+      assert.ok(r.y >= vp.hud.topInset + 14 && r.y + r.h <= vp.h - vp.hud.bottomInset - 14, `spotlight badge inside vertical safe band at ${vp.w}x${vp.h}`);
+      const allObstacles = [...vp.hud.obstacles, card];
+      for (const obs of allObstacles) {
+        const overlaps =
+          r.x + r.w > obs.x - 4 &&
+          r.x < obs.x + obs.w + 4 &&
+          r.y + r.h > obs.y - 4 &&
+          r.y < obs.y + obs.h + 4;
+        assert.equal(overlaps, false, `spotlight badge must not overlap obstacle/card at ${vp.w}x${vp.h}`);
+      }
+    }
+  });
+
+  it('placePopupCallouts avoids HUD obstacles, Tier 4 cards, and sibling popups', () => {
+    const hud: HudLayout = {
+      topInset: 92,
+      bottomInset: 136,
+      obstacles: [{ x: 1040, y: 108, w: 224, h: 140 }],
+      viewportW: 1280,
+      viewportH: 800,
+    };
+    const card = bluefinEngineCardRect(1280, 800, hud);
+    const placed = placePopupCallouts(
+      [
+        { rawX: card.x + card.w * 0.5, rawY: card.y + card.h * 0.5, boxW: 140, boxH: 26 },
+        { rawX: card.x + card.w * 0.5, rawY: card.y + card.h * 0.5, boxW: 150, boxH: 26 },
+        { rawX: 1120, rawY: 160, boxW: 130, boxH: 26 },
+      ],
+      1280,
+      800,
+      { hud, exclusions: [card] }
+    );
+    assert.equal(placed.length, 3);
+    const allObstacles = [...hud.obstacles, card];
+    for (let i = 0; i < placed.length; i++) {
+      const a = placed[i]!;
+      for (const obs of allObstacles) {
+        assert.equal(
+          pillHitsRect(a.cx, a.cy, a.w, a.h, obs, 2),
+          false,
+          `popup ${i} must not overlap HUD/card obstacle`
+        );
+      }
+      for (let j = i + 1; j < placed.length; j++) {
+        const b = placed[j]!;
+        assert.equal(
+          pillHitsRect(a.cx, a.cy, a.w, a.h, b.rect, 2),
+          false,
+          `popup ${i} and ${j} must not overlap each other`
+        );
+      }
+    }
+  });
+
+  it('keeps bluefin_tuna continuously swimming subsurface across all dive, sleep, and surface phases', () => {
+    for (const mode of ['typical', 'deep', 'sleep'] as const) {
+      const state = createDiveTripState('bluefin_tuna', mode);
+      const runtime = createSimRuntime();
+      const observedPhases = new Set<string>();
+      const dt = 1 / 30;
+      for (let step = 0; step < 1800; step++) {
+        const prevX = state.whale.x;
+        stepSimulation(state, dt, { viewportWidth: 1280, pxPerMeter: 4.5 }, runtime);
+        observedPhases.add(state.phase);
+        const horizSpeed = Math.abs(state.whale.x - prevX) / dt;
+        assert.ok(
+          horizSpeed > 5 && state.whale.swimFreq > 0.5,
+          `bluefin_tuna (${mode}) must maintain continuous forward motion in phase ${state.phase}, got speed=${horizSpeed.toFixed(2)}, swimFreq=${state.whale.swimFreq}`
+        );
+        assert.ok(
+          state.whale.depth >= 2,
+          `bluefin_tuna (${mode}) must stay subsurface (>= 2 m) in phase ${state.phase}, got depth=${state.whale.depth}`
+        );
+      }
+      assert.ok(observedPhases.size >= 2, `expected bluefin_tuna (${mode}) to progress through multiple phases`);
+    }
+  });
+
+  it('prevents marine-mammal breathing/fluking copy in gill-breathing bluefin_tuna metadata and narration', () => {
+    const spec = DIVER_SPECS.bluefin_tuna;
+    const forbidden = /\b(blowhole|surface breath|surfacing to breathe|fluking|fluke stroke|lung collapse|echolocat)/i;
+    const texts: Array<{ label: string; text: string }> = [
+      { label: 'bioCard.description', text: spec.bioCard.description },
+      { label: 'bioCard.interaction', text: spec.bioCard.interaction },
+      { label: 'story.launch', text: `${spec.story.launch.title} ${spec.story.launch.text}` },
+      { label: 'story.diveStart', text: `${spec.story.diveStart.title} ${spec.story.diveStart.text}` },
+      { label: 'story.sleepDiveStart', text: `${spec.story.sleepDiveStart.title} ${spec.story.sleepDiveStart.text}` },
+      ...Object.entries(spec.modeLabels).map(([k, label]) => ({ label: `modeLabels.${k}`, text: label })),
+    ];
+    if (spec.story.breathing) {
+      texts.push({ label: 'story.breathing', text: `${spec.story.breathing.title} ${spec.story.breathing.text}` });
+    }
+    for (const cueKey of [spec.narration.launchCue, spec.narration.sleepCue, spec.narration.returnCue]) {
+      const cue = CONTENT_CUES[cueKey];
+      if (cue) texts.push({ label: `narration.${cueKey}`, text: cue.text });
+    }
+    for (const item of texts) {
+      assert.equal(
+        forbidden.test(item.text),
+        false,
+        `bluefin_tuna ${item.label} contains marine-mammal copy: "${item.text}"`
+      );
     }
   });
 });

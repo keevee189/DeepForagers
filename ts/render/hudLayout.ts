@@ -223,3 +223,216 @@ export function layoutXrayOrganPills(
 
   return placed;
 }
+
+export interface SpotlightBadgeInput {
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly radius: number;
+  readonly badgeW: number;
+  readonly badgeH?: number;
+  readonly viewportWidth: number;
+  readonly viewportHeight: number;
+  readonly hud?: HudLayout | null;
+  readonly exclusions?: ReadonlyArray<HudRect>;
+}
+
+export interface SpotlightBadgePlaced {
+  readonly startX: number;
+  readonly startY: number;
+  readonly elbowX: number;
+  readonly elbowY: number;
+  readonly badgeCx: number;
+  readonly badgeCy: number;
+  readonly badgeEdgeX: number;
+  readonly rect: HudRect;
+}
+
+/**
+ * Pure deterministic placement for a phenomenon spotlight's corner badge & 45-deg leader.
+ * Picks the quadrant with lowest HUD/exclusion overlap penalty and resolves any remaining
+ * intersection within the safe viewport band.
+ */
+export function placeSpotlightBadge(input: SpotlightBadgeInput): SpotlightBadgePlaced {
+  const {
+    anchorX,
+    anchorY,
+    radius,
+    badgeW,
+    badgeH = 24,
+    viewportWidth,
+    viewportHeight,
+    exclusions = [],
+  } = input;
+  const hud = usableHudLayout(input.hud, viewportWidth, viewportHeight);
+  const leftSafe = viewportWidth >= 768 ? 276 : 14;
+  const rightSafe = viewportWidth - 14;
+  const topSafe = Math.max(94, (hud?.topInset ?? 88) + 14);
+  const botSafe = Math.min(viewportHeight - 154, viewportHeight - (hud?.bottomInset ?? 124) - 14);
+  const diagDist = radius + 24;
+  const cos45 = Math.SQRT1_2;
+  const pad = HUD_PILL_PAD;
+  const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...exclusions];
+
+  const minCx = Math.min(rightSafe - badgeW * 0.5, leftSafe + badgeW * 0.5);
+  const maxCx = Math.max(minCx, rightSafe - badgeW * 0.5);
+  const minCy = Math.min(botSafe - badgeH * 0.5, topSafe + badgeH * 0.5);
+  const maxCy = Math.max(minCy, botSafe - badgeH * 0.5);
+  const clampCx = (x: number): number => Math.max(minCx, Math.min(maxCx, x));
+  const clampCy = (y: number): number => Math.max(minCy, Math.min(maxCy, y));
+
+  const quadrants: ReadonlyArray<readonly [number, number]> = [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ];
+  let bestDir: readonly [number, number] = quadrants[0]!;
+  let bestPenalty = Infinity;
+  for (const q of quadrants) {
+    const endX = anchorX + q[0] * diagDist * cos45;
+    const endY = anchorY + q[1] * diagDist * cos45;
+    const rawCx = endX + q[0] * (badgeW * 0.5 + 4);
+    const rawCy = endY;
+    const cx = clampCx(rawCx);
+    const cy = clampCy(rawCy);
+    const overL = Math.max(0, leftSafe + badgeW * 0.5 - rawCx);
+    const overR = Math.max(0, rawCx - (rightSafe - badgeW * 0.5));
+    const overT = Math.max(0, topSafe + badgeH * 0.5 - rawCy);
+    const overB = Math.max(0, rawCy - (botSafe - badgeH * 0.5));
+    let penalty = overL + overR + overT + overB;
+    for (const r of obstacles) {
+      const ox = Math.min(cx + badgeW * 0.5, r.x + r.w + pad) - Math.max(cx - badgeW * 0.5, r.x - pad);
+      const oy = Math.min(cy + badgeH * 0.5, r.y + r.h + pad) - Math.max(cy - badgeH * 0.5, r.y - pad);
+      if (ox > 0 && oy > 0) penalty += ox + oy + 400;
+    }
+    if (penalty < bestPenalty) {
+      bestPenalty = penalty;
+      bestDir = q;
+    }
+  }
+
+  const startX = anchorX + bestDir[0] * radius * cos45;
+  const startY = anchorY + bestDir[1] * radius * cos45;
+  const elbowX = anchorX + bestDir[0] * diagDist * cos45;
+  const elbowY = anchorY + bestDir[1] * diagDist * cos45;
+  let badgeCx = clampCx(elbowX + bestDir[0] * (badgeW * 0.5 + 4));
+  let badgeCy = clampCy(elbowY);
+
+  const hitsAny = (cx: number, cy: number): boolean =>
+    obstacles.some((r) => pillHitsRect(cx, cy, badgeW, badgeH, r, pad));
+  for (let pass = 0; pass < 4; pass++) {
+    const r = obstacles.find((o) => pillHitsRect(badgeCx, badgeCy, badgeW, badgeH, o, pad));
+    if (!r) break;
+    const candidates = [
+      { x: r.x - badgeW * 0.5 - pad, y: badgeCy },
+      { x: r.x + r.w + badgeW * 0.5 + pad, y: badgeCy },
+      { x: badgeCx, y: r.y + r.h + badgeH * 0.5 + pad },
+      { x: badgeCx, y: r.y - badgeH * 0.5 - pad },
+    ].filter((c) => c.x >= minCx - 0.01 && c.x <= maxCx + 0.01 && c.y >= minCy - 0.01 && c.y <= maxCy + 0.01);
+    if (candidates.length === 0) break;
+    const clear = candidates.filter((c) => !hitsAny(c.x, c.y));
+    const pool = clear.length > 0 ? clear : candidates;
+    let best = pool[0]!;
+    let bestDist = Math.abs(best.x - badgeCx) + Math.abs(best.y - badgeCy);
+    for (const c of pool) {
+      const d = Math.abs(c.x - badgeCx) + Math.abs(c.y - badgeCy);
+      if (d < bestDist - 1e-9) {
+        bestDist = d;
+        best = c;
+      }
+    }
+    badgeCx = clampCx(best.x);
+    badgeCy = clampCy(best.y);
+  }
+
+  const badgeEdgeX = badgeCx - bestDir[0] * (badgeW * 0.5);
+  return {
+    startX,
+    startY,
+    elbowX,
+    elbowY,
+    badgeCx,
+    badgeCy,
+    badgeEdgeX,
+    rect: { x: badgeCx - badgeW * 0.5, y: badgeCy - badgeH * 0.5, w: badgeW, h: badgeH },
+  };
+}
+
+export interface PopupCalloutLayoutInput {
+  readonly rawX: number;
+  readonly rawY: number;
+  readonly boxW: number;
+  readonly boxH?: number;
+}
+
+export interface PopupCalloutPlaced {
+  readonly cx: number;
+  readonly cy: number;
+  readonly w: number;
+  readonly h: number;
+  readonly rect: HudRect;
+}
+
+export interface PopupCalloutLayoutOpts {
+  readonly hud?: HudLayout | null;
+  readonly exclusions?: ReadonlyArray<HudRect>;
+}
+
+/**
+ * Pure deterministic placement for Tier 3 floating popup callouts:
+ * clamps inside safe HUD bounds, avoids `hud.obstacles` + `exclusions`, and stacks clear
+ * of earlier popups.
+ */
+export function placePopupCallouts(
+  popups: ReadonlyArray<PopupCalloutLayoutInput>,
+  viewportWidth: number,
+  viewportHeight: number,
+  opts: PopupCalloutLayoutOpts = {}
+): PopupCalloutPlaced[] {
+  const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
+  const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
+  const pad = 6;
+  const placed: PopupCalloutPlaced[] = [];
+
+  for (const pop of popups) {
+    const boxW = pop.boxW;
+    const boxH = pop.boxH ?? 26;
+    const minPx = Math.min(viewportWidth - boxW / 2 - 12, boxW / 2 + 12);
+    const maxPx = Math.max(minPx, viewportWidth - boxW / 2 - 12);
+    const minPy = Math.max(98, (hud?.topInset ?? 88) + boxH / 2 + 8);
+    const maxPy = Math.max(minPy, Math.min(viewportHeight - 142, viewportHeight - (hud?.bottomInset ?? 124) - boxH / 2 - 8));
+    let px = Math.max(minPx, Math.min(maxPx, pop.rawX));
+    let py = Math.max(minPy, Math.min(maxPy, pop.rawY));
+
+    const allAvoid: HudRect[] = [
+      ...obstacles,
+      ...placed.map((p) => p.rect),
+    ];
+    for (let pass = 0; pass < 4; pass++) {
+      const hit = allAvoid.find((r) => pillHitsRect(px, py, boxW, boxH, r, pad));
+      if (!hit) break;
+      const candidates = [
+        { x: hit.x - boxW / 2 - 8, y: py },
+        { x: px, y: hit.y + hit.h + boxH / 2 + 8 },
+        { x: px, y: hit.y - boxH / 2 - 8 },
+        { x: hit.x + hit.w + boxW / 2 + 8, y: py },
+      ].filter((c) => c.x >= minPx - 0.01 && c.x <= maxPx + 0.01 && c.y >= minPy - 0.01 && c.y <= maxPy + 0.01);
+      if (candidates.length === 0) break;
+      const clear = candidates.filter((c) => !allAvoid.some((r) => pillHitsRect(c.x, c.y, boxW, boxH, r, pad)));
+      const pool = clear.length > 0 ? clear : candidates;
+      const best = pool[0]!;
+      px = Math.max(minPx, Math.min(maxPx, best.x));
+      py = Math.max(minPy, Math.min(maxPy, best.y));
+    }
+
+    placed.push({
+      cx: px,
+      cy: py,
+      w: boxW,
+      h: boxH,
+      rect: { x: px - boxW / 2, y: py - boxH / 2, w: boxW, h: boxH },
+    });
+  }
+
+  return placed;
+}

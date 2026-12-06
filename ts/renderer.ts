@@ -12,7 +12,7 @@
  */
 
 import type { HudLayout, HudRect } from './render/hudLayout.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, usableHudLayout } from './render/hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
 import {
   PREY_CATALOG,
   THERMOCLINE_CENTER_DEPTH_M,
@@ -3429,74 +3429,23 @@ export class OceanRenderer {
     const textW = ctx.measureText(sp.badgeText).width;
     const badgeW = textW + 20;
     const badgeH = 24;
-    const hud = usableHudLayout(this._hudLayout, width, height);
-    const leftSafe = width >= 768 ? 276 : 14;
-    const rightSafe = width - 14;
-    const topSafe = Math.max(94, (hud?.topInset ?? 88) + 14);
-    const botSafe = Math.min(height - 154, height - (hud?.bottomInset ?? 124) - 14);
-    const diagDist = radius + 24;
-    const cos45 = Math.SQRT1_2;
     const spotlightExclusions = [
       ...getEpisodeCanvasExclusions(state.episode, width, height),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
     ];
-
-    const minCx = Math.min(rightSafe - badgeW * 0.5, leftSafe + badgeW * 0.5);
-    const maxCx = Math.max(minCx, rightSafe - badgeW * 0.5);
-    const minCy = Math.min(botSafe - badgeH * 0.5, topSafe + badgeH * 0.5);
-    const maxCy = Math.max(minCy, botSafe - badgeH * 0.5);
-
-    const quadrants: ReadonlyArray<readonly [number, number]> = [
-      [-1, -1],
-      [1, -1],
-      [-1, 1],
-      [1, 1],
-    ];
-    let bestDir: readonly [number, number] = quadrants[0]!;
-    let bestPenalty = Infinity;
-    for (const q of quadrants) {
-      const endX = pos.x + q[0] * diagDist * cos45;
-      const endY = pos.y + q[1] * diagDist * cos45;
-      const rawCx = endX + q[0] * (badgeW * 0.5 + 4);
-      const rawCy = endY;
-      const cx = Math.max(minCx, Math.min(maxCx, rawCx));
-      const cy = Math.max(minCy, Math.min(maxCy, rawCy));
-      const overL = Math.max(0, leftSafe + badgeW * 0.5 - rawCx);
-      const overR = Math.max(0, rawCx - (rightSafe - badgeW * 0.5));
-      const overT = Math.max(0, topSafe + badgeH * 0.5 - rawCy);
-      const overB = Math.max(0, rawCy - (botSafe - badgeH * 0.5));
-      let penalty = overL + overR + overT + overB;
-      for (const r of spotlightExclusions) {
-        const ox = Math.min(cx + badgeW * 0.5, r.x + r.w + 8) - Math.max(cx - badgeW * 0.5, r.x - 8);
-        const oy = Math.min(cy + badgeH * 0.5, r.y + r.h + 8) - Math.max(cy - badgeH * 0.5, r.y - 8);
-        if (ox > 0 && oy > 0) penalty += ox + oy + 400;
-      }
-      if (penalty < bestPenalty) {
-        bestPenalty = penalty;
-        bestDir = q;
-      }
-    }
-
-    const startX = pos.x + bestDir[0] * radius * cos45;
-    const startY = pos.y + bestDir[1] * radius * cos45;
-    const elbowX = pos.x + bestDir[0] * diagDist * cos45;
-    const elbowY = pos.y + bestDir[1] * diagDist * cos45;
-    let badgeCx = Math.max(minCx, Math.min(maxCx, elbowX + bestDir[0] * (badgeW * 0.5 + 4)));
-    let badgeCy = Math.max(minCy, Math.min(maxCy, elbowY));
-    for (const r of spotlightExclusions) {
-      const ox = Math.min(badgeCx + badgeW * 0.5, r.x + r.w + 8) - Math.max(badgeCx - badgeW * 0.5, r.x - 8);
-      const oy = Math.min(badgeCy + badgeH * 0.5, r.y + r.h + 8) - Math.max(badgeCy - badgeH * 0.5, r.y - 8);
-      if (ox > 0 && oy > 0) {
-        const pushLeft = r.x - badgeW * 0.5 - 8;
-        if (pushLeft >= minCx) {
-          badgeCx = pushLeft;
-        } else {
-          badgeCy = Math.min(maxCy, r.y + r.h + badgeH * 0.5 + 8);
-        }
-      }
-    }
-    const badgeEdgeX = badgeCx - bestDir[0] * (badgeW * 0.5);
-    this._lastSpotlightRect = { x: badgeCx - badgeW * 0.5, y: badgeCy - badgeH * 0.5, w: badgeW, h: badgeH };
+    const placed = placeSpotlightBadge({
+      anchorX: pos.x,
+      anchorY: pos.y,
+      radius,
+      badgeW,
+      badgeH,
+      viewportWidth: width,
+      viewportHeight: height,
+      hud: this._hudLayout,
+      exclusions: spotlightExclusions,
+    });
+    const { startX, startY, elbowX, badgeCx, badgeCy, badgeEdgeX } = placed;
+    this._lastSpotlightRect = placed.rect;
 
     ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, 0.85)`;
     ctx.lineWidth = 1.5;
@@ -3539,52 +3488,29 @@ export class OceanRenderer {
       : Array.isArray(avoidRectOrList)
         ? avoidRectOrList
         : [avoidRectOrList];
-    const hud = usableHudLayout(this._hudLayout, this.width, this.height);
-    const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
     ctx.save();
     ctx.font = '700 13px Fredoka, sans-serif';
     ctx.textAlign = 'center';
-    for (const pop of popups) {
-      const rawPx = pop.x - cameraX;
-      const rawPy = this.depthToY(pop.depth, cameraDepth, pxPerMeter);
+    const layoutInputs = popups.map((pop) => {
+      const textWidth = ctx.measureText(pop.text).width;
+      return {
+        rawX: pop.x - cameraX,
+        rawY: this.depthToY(pop.depth, cameraDepth, pxPerMeter),
+        boxW: textWidth + 20,
+        boxH: 26,
+      };
+    });
+    const placedPopups = placePopupCallouts(layoutInputs, this.width, this.height, {
+      hud: this._hudLayout,
+      exclusions: avoidRects,
+    });
+    for (let i = 0; i < popups.length; i++) {
+      const pop = popups[i]!;
+      const placed = placedPopups[i]!;
       const alpha = Math.min(1, pop.life / 0.6);
       ctx.globalAlpha = Math.max(0, alpha);
 
-      const textWidth = ctx.measureText(pop.text).width;
-      const padX = 10;
-      const boxW = textWidth + padX * 2;
-      const boxH = 26;
-      const minPy = Math.max(98, (hud?.topInset ?? 88) + boxH / 2 + 8);
-      const maxPy = Math.min(this.height - 142, this.height - (hud?.bottomInset ?? 124) - boxH / 2 - 8);
-      let py = Math.max(minPy, Math.min(maxPy, rawPy));
-      let px = Math.max(boxW / 2 + 12, Math.min(this.width - boxW / 2 - 12, rawPx));
-
-      for (const avoidRect of avoidRects) {
-        const overlapsAvoid =
-          px + boxW / 2 > avoidRect.x - 6 &&
-          px - boxW / 2 < avoidRect.x + avoidRect.w + 6 &&
-          py + boxH / 2 > avoidRect.y - 6 &&
-          py - boxH / 2 < avoidRect.y + avoidRect.h + 6;
-        if (overlapsAvoid) {
-          const shiftedX = avoidRect.x - boxW / 2 - 8;
-          if (shiftedX >= boxW / 2 + 8) {
-            px = shiftedX;
-          } else {
-            const downY = avoidRect.y + avoidRect.h + boxH / 2 + 8;
-            py = downY <= maxPy ? downY : Math.max(minPy, avoidRect.y - boxH / 2 - 8);
-          }
-        }
-      }
-
-      for (const prev of placed) {
-        const overlapX = Math.abs(px - prev.x) < (boxW + prev.w) / 2 + 6;
-        const overlapY = Math.abs(py - prev.y) < (boxH + prev.h) / 2 + 4;
-        if (overlapX && overlapY) {
-          const downY = prev.y + (boxH + prev.h) / 2 + 6;
-          py = downY <= maxPy ? downY : Math.max(minPy, prev.y - (boxH + prev.h) / 2 - 6);
-        }
-      }
-      placed.push({ x: px, y: py, w: boxW, h: boxH });
+      const { cx: px, cy: py, w: boxW, h: boxH } = placed;
 
       ctx.fillStyle = 'rgba(8, 22, 48, 0.85)';
       ctx.strokeStyle = pop.color || '#38e8ff';
