@@ -35,25 +35,24 @@ Executed as **5 separate commits** (in priority order below) on branch `20261205
 - **`ts/renderer.ts` / `ts/render/hudLayout.ts` (as needed):** Ensure canvas text/pill measurement invalidates or re-measures once `document.fonts.ready` resolves so frame-1 fallback metrics never stick.
 
 ### Commit 2 — `prefers-reduced-motion` Live Updates & Unified Policy (Finding #2)
-- **`ts/app.ts` & `ts/renderer.ts`:** Subscribe to `this.reducedMotionQuery.addEventListener('change', ...)` in `App` and propagate via a `setPrefersReducedMotion(reduced: boolean)` method on `Renderer` (and `OverlaysController` if needed) so mid-session OS changes apply immediately.
-- **`ts/renderer.ts` / `ts/render/episodes.ts`:** In reduced-motion mode, keep scientific storytelling readable (`state.time` progression & $C^0$ continuity intact) while suppressing non-essential camera shake/bob, ambient parallax, and high-frequency particle bursts.
-- **`styles.css`:** Consolidate/strengthen `@media (prefers-reduced-motion: reduce)` with a unified global policy (`scroll-behavior: auto`, shortened/disabled decorative transitions and keyframe pulses).
+- **`ts/app.ts` & `ts/renderer.ts`:** Subscribe to `this.reducedMotionQuery.addEventListener('change', ...)` in `App` and propagate via `setPrefersReducedMotion(reduced: boolean)` on `Renderer` so mid-session OS changes apply immediately (keeping `state.time` progression & $C^0$ continuity intact while suppressing spotlight breath/rotation in `Renderer`). *(Per-episode particle/bob suppression in `ts/render/episodes/*.ts` is deferred.)*
+- **`styles.css`:** Add a unified global `@media (prefers-reduced-motion: reduce)` policy (`scroll-behavior: auto !important`, `0.01ms` decorative animation/transition durations) alongside component overrides.
 
 ### Commit 3 — Per-Frame Canvas2D Gradients, `shadowBlur`, & `backdrop-filter` (Finding #1)
-- **`ts/render/episodes.ts` & `ts/renderer.ts`:**
-  - Replace the two `ctx.shadowBlur` calls at `ts/render/episodes.ts:13812` and `14890` with `drawGlowSprite` (already in `ts/renderer.ts`).
-  - Cache static/viewport-keyed gradients in `Renderer` and a shared episode gradient-cache helper (keyed by quantized dimensions/palette, cleared/invalidated on resize) to eliminate per-frame gradient allocations in the hot 60 Hz paths.
-- **`styles.css`:** Audit the 38 `backdrop-filter` rules; retain live blur only on primary translucent HUD chrome and switch nested/secondary overlays and `@media (hover: none)` mobile surfaces to solid/high-opacity `--glass-bg-elevated` / `--glass-bg-modal` fallbacks with `contain: layout paint` where appropriate.
+- **`ts/render/episodes/` & `ts/renderer.ts`:**
+  - Replace the two `ctx.shadowBlur` calls (`drawElectricRayBatteryEpisode` and `drawHammerheadBreathHoldEpisode`) with `rctx.drawGlowSprite(...)`.
+  - Expose `getCachedGradient` on `EpisodeRenderContext`, cap `localGradCache` at 512 entries, and cache the hot per-frame zoom spotlight and phenomenon spotlight lens gradients in `Renderer`. *(Bulk migration of the remaining ~174 per-episode gradients in `ts/render/episodes/*.ts` is deferred to a follow-up pass.)*
+- **`styles.css`:** Remove `backdrop-filter` from high-opacity/nested popovers and tooltips (`.settings-popover`, `.shortcuts-popover`, `.zone-tooltip`, `.fact-popup`) with `contain: layout paint`, and disable `backdrop-filter` on secondary overlays/cards under `@media (hover: none)`.
 
 ### Commit 4 — Code-Splitting `ts/render/episodes.ts` (Finding #4)
-- **`ts/render/episodes.ts` → `ts/render/episodes/` + shared helpers:** Split monolithic `episodes.ts` into a small shared module plus per-episode (or grouped) lazy modules loaded via dynamic `import()` when an episode is selected or previewed (keeping `Renderer` synchronous on frame 1 with a graceful fallback/preload hook).
-- **`ts/pwa.ts` & `ts/sw.ts`:** Update `SHELL_PRECACHE_URLS` (and/or runtime caching rules in `sw.ts`) and `tests/` so offline PWA precaching/caching covers all split `/dist/render/episodes/*.js` chunks cleanly.
+- **`ts/render/episodes.ts` → `ts/render/episodesShared.ts` + 5 chunks under `ts/render/episodes/`:** Split monolithic `episodes.ts` into `episodesShared.ts` plus 5 grouped lazy modules (`polarAbyssal`, `cetaceanPack`, `pelagicHunters`, `sensoryReef`, `deepTinyLife`) loaded via dynamic `import()` with a 3 s failure-retry cooldown (`ensureEpisodeChunk`) and `Renderer.setOnEpisodeChunkLoaded`.
+- **`ts/pwa.ts` & `tests/`:** Bump `SHELL_CACHE` (`deepforagers-shell-v100`), add `/dist/render/episodesShared.js` + the 5 `/dist/render/episodes/*.js` chunks to `SHELL_PRECACHE_URLS`, and add `tests/episodes-chunk-loader.test.ts`.
 
 ### Commit 5 — Native `<dialog>` & `[popover]` Migration (Finding #5)
-- **`index.html`, `ts/ui/controllers.ts`, `styles.css`:**
-  - Migrate transient popovers (`#settings-popover`, `#shortcuts-popover`, `#fact-popup`, etc., as compatible with positioning/anchor behavior) to native `popover="auto"`.
-  - Migrate modal/drawer overlays (`#complete-overlay`, `#gemini-drawer`, onboarding dialog) to native `<dialog>` (`showModal()` / `show()`), leveraging top-layer promotion and native `::backdrop`.
-  - Preserve DeepForagers' existing `Esc` hierarchy, URL-routing / `popstate` state preservation, and focus restoration behavior.
+- **`index.html`, `ts/ui/controllers.ts`, `ts/app.ts`, `styles.css`:**
+  - Migrate `#settings-popover` and `#shortcuts-popover` to native `popover="auto"` with `popovertarget` invokers on `#btn-settings` / `#btn-shortcuts` and `toggle` event state sync (eliminating manual outside-click listeners).
+  - Migrate `#complete-overlay` to native `<dialog>` (non-modal `.show()` / `.close()` so the top bar remains directly clickable).
+  - *Note:* `#fact-popup`, `#gemini-drawer`, `#atlas-preview-card`, and `#welcome-overlay` remain `<div>`s in this fix because they participate in `HudLayoutObserver` or canvas click-through.
 
 ---
 

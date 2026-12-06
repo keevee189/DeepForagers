@@ -98,8 +98,10 @@ const EPISODE_CHUNK_BY_KIND: Record<RareEpisodeId, ChunkKey> = {
   coral_spawning: 'deepTinyLife',
 };
 
+const CHUNK_RETRY_COOLDOWN_MS = 3000;
 const loadedChunks = new Set<ChunkKey>();
 const pendingChunks = new Map<ChunkKey, Promise<void>>();
+const failedChunks = new Map<ChunkKey, number>();
 
 async function loadChunk(key: ChunkKey): Promise<void> {
   if (loadedChunks.has(key)) return;
@@ -125,6 +127,7 @@ async function loadChunk(key: ChunkKey): Promise<void> {
         break;
     }
     loadedChunks.add(key);
+    failedChunks.delete(key);
   })().finally(() => {
     pendingChunks.delete(key);
   });
@@ -140,6 +143,14 @@ async function loadChunk(key: ChunkKey): Promise<void> {
 export function ensureEpisodeChunk(kind: RareEpisodeId, onLoaded?: () => void): boolean {
   const key = EPISODE_CHUNK_BY_KIND[kind];
   if (loadedChunks.has(key)) return true;
-  void loadChunk(key).then(() => onLoaded?.());
+  const lastFailedAt = failedChunks.get(key);
+  if (lastFailedAt !== undefined && Date.now() - lastFailedAt < CHUNK_RETRY_COOLDOWN_MS) {
+    return false;
+  }
+  void loadChunk(key)
+    .then(() => onLoaded?.())
+    .catch(() => {
+      failedChunks.set(key, Date.now());
+    });
   return false;
 }

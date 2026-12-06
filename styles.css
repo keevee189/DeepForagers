@@ -1471,7 +1471,7 @@ html, body {
   right: 16px;
   margin: 0;
   width: min(304px, calc(100vw - 32px));
-  background: var(--glass-bg-modal);
+  background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7), var(--glass-highlight);
   contain: layout paint;
@@ -1664,7 +1664,7 @@ html, body {
   right: 16px;
   margin: 0;
   width: min(296px, calc(100vw - 32px));
-  background: var(--glass-bg-modal);
+  background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7), var(--glass-highlight);
   contain: layout paint;
@@ -5983,6 +5983,7 @@ dialog.overlay.complete-overlay:not([open]) {
   .story-dock,
   .gemini-drawer,
   .atlas-preview-card,
+  .overlay.complete-overlay,
   .complete-card,
   .expedition-card {
     backdrop-filter: none;

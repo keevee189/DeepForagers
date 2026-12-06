@@ -886,11 +886,6 @@ export class DeepForagersApp {
       this._setPaused(!this.paused);
     });
 
-    this.dom.btnSettings.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      this._setSettingsOpen(!this._isSettingsOpen());
-    });
-
     this.dom.settingsPopover.addEventListener('toggle', (e: Event) => {
       const open = (e as ToggleEvent).newState === 'open';
       this.dom.btnSettings.classList.toggle('active-toggle', open);
@@ -948,11 +943,6 @@ export class DeepForagersApp {
       this._setCinemaMode(false);
     });
 
-    this.dom.btnShortcuts.addEventListener('click', (e: MouseEvent) => {
-      e.stopPropagation();
-      this._setShortcutsOpen(!this._isShortcutsOpen());
-    });
-
     this.dom.shortcutsPopover.addEventListener('toggle', (e: Event) => {
       const open = (e as ToggleEvent).newState === 'open';
       this.dom.btnShortcuts.classList.toggle('active-toggle', open);
@@ -978,26 +968,6 @@ export class DeepForagersApp {
         e.preventDefault();
         this._seekExperienceStep(stepIdx);
       });
-    });
-
-    document.addEventListener('click', (e: MouseEvent) => {
-      const target = e.target as Node | null;
-      if (
-        target &&
-        this._isSettingsOpen() &&
-        !this.dom.settingsPopover.contains(target) &&
-        !this.dom.btnSettings.contains(target)
-      ) {
-        this._setSettingsOpen(false);
-      }
-      if (
-        target &&
-        this._isShortcutsOpen() &&
-        !this.dom.shortcutsPopover.contains(target) &&
-        !this.dom.btnShortcuts.contains(target)
-      ) {
-        this._setShortcutsOpen(false);
-      }
     });
 
     this.dom.btnGuide.addEventListener('click', () => {
