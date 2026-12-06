@@ -1078,7 +1078,7 @@ export class OceanRenderer {
   private activeInspectZoom = 1;
   private activeXrayPillOpacity = 1;
   private cinemaMode = false;
-  private readonly prefersReducedMotion: boolean;
+  private prefersReducedMotion: boolean;
   /** Touch-only screen (`hover: none`): the inspect badge says "Tap" instead of "Move Away". */
   private readonly touchOnly: boolean;
   private readonly glowSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -1101,6 +1101,11 @@ export class OceanRenderer {
   private _episodeInspect: HeroInspectTransform | null = null;
   /** Where this frame's episode 2× badge goes (pills avoid it), or `null` while it is hidden. */
   private _episodeInspectBadge: HudRect | null = null;
+
+  /** Updates the cached reduced-motion preference when the OS setting changes mid-session. */
+  public setPrefersReducedMotion(reduced: boolean): void {
+    this.prefersReducedMotion = reduced;
+  }
 
   /** Acquires the 2D canvas context, initializes ambient particle layers, and sizes the viewport. */
   constructor(canvas: HTMLCanvasElement) {

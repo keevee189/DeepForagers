@@ -342,6 +342,12 @@ export class DeepForagersApp {
     this.dom = this._cacheDOM();
     this.globeCtx = this.dom.expeditionGlobeCanvas.getContext('2d');
     this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (typeof this.reducedMotionQuery.addEventListener === 'function') {
+      this.reducedMotionQuery.addEventListener('change', (e) => {
+        this.renderer.setPrefersReducedMotion(e.matches);
+        this._markDirty(false);
+      });
+    }
     this.hud = new HudController(this.dom, () => this._buildStoryBeatMeta());
     this.overlays = new OverlaysController(this.dom, {
       getState: () => this.state,

@@ -5962,3 +5962,18 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Unified reduced-motion policy: preserve readable layout/state transitions at ~0ms
+   while suppressing decorative keyframe pulses and smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
