@@ -1757,7 +1757,7 @@ export class OceanRenderer {
     this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.diver);
 
     // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary; polar waters only)
-    if (diverSpec.region !== 'north_atlantic' && diverSpec.region !== 'north_pacific') {
+    if (diverSpec.region !== 'north_atlantic') {
       this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
     }
 
@@ -2066,7 +2066,9 @@ export class OceanRenderer {
         this.activeInspectZoom = inspectZoom;
         drawBluefinTuna(ctx, this.diverRenderCtx, drawHero, diverX, diverY, time, state.xrayMode, state.phase === 'SLEEPING', inspectZoom);
         this.activeInspectZoom = 1;
-        this._drawBluefinThermalEngineCard(ctx, state, width, height);
+        if (inspectZoom <= 1.05) {
+          this._drawBluefinThermalEngineCard(ctx, state, width, height);
+        }
       } else {
         const isWhaleSleeping = state.phase === 'SLEEPING';
         const inSleepColumn =

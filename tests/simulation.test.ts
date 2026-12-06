@@ -117,6 +117,7 @@ import {
   stepMantaRicochetEpisode,
   stepElectricRayBatteryEpisode,
 } from '../ts/episodes.js';
+import { bluefinEngineCardRect } from '../ts/render/divers.js';
 import {
   ATLAS_CLUSTERS,
   EQUAL_EARTH_BOUNDS,
@@ -8084,6 +8085,62 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       const evs = seekDiverToStep(activeState, stepIdx, env, runtime);
       assert.ok(Array.isArray(evs));
       assert.ok(Number.isFinite(activeState.whale.depth) && activeState.whale.depth >= 0);
+    }
+  });
+
+  it('keeps bluefinEngineCardRect and all 5 X-Ray organ pills HUD-safe and non-overlapping across 1280x800, 768x1024, and 390x844', () => {
+    const viewports: ReadonlyArray<{ w: number; h: number; obstacles: ReadonlyArray<{ x: number; y: number; w: number; h: number }> }> = [
+      { w: 1280, h: 800, obstacles: [{ x: 1016, y: 74, w: 248, h: 357 }] },
+      { w: 768, h: 1024, obstacles: [{ x: 504, y: 74, w: 248, h: 357 }] },
+      { w: 390, h: 844, obstacles: [] },
+    ];
+
+    for (const vp of viewports) {
+      const hud = { viewportW: vp.w, viewportH: vp.h, topInset: 88, bottomInset: vp.w < 640 ? 156 : 124, obstacles: [...vp.obstacles] };
+      const card = bluefinEngineCardRect(vp.w, vp.h, hud);
+      assert.ok(card.x >= 0 && card.x + card.w <= vp.w, `card fits horizontally in ${vp.w}x${vp.h}`);
+      assert.ok(card.y >= 88 && card.y + card.h <= vp.h - hud.bottomInset, `card clears top/bottom HUD in ${vp.w}x${vp.h}`);
+      for (const obs of vp.obstacles) {
+        const overlapsObs =
+          card.x < obs.x + obs.w + 8 &&
+          card.x + card.w > obs.x - 8 &&
+          card.y < obs.y + obs.h + 8 &&
+          card.y + card.h > obs.y - 8;
+        assert.equal(overlapsObs, false, `card must not overlap HUD obstacle at ${vp.w}x${vp.h}`);
+      }
+
+      const cx = vp.w * 0.5;
+      const cy = vp.h * 0.45;
+      const rawPills = [
+        { organ: { x: cx - 2, y: cy }, slot: { x: cx - 42, y: cy - 68 }, text: 'Rete (+10–20°C)', color: '#ff6b35', bw: 112 },
+        { organ: { x: cx + 42, y: cy + 8 }, slot: { x: cx + 28, y: cy + 66 }, text: 'Heart (ambient cold)', color: '#38bdf8', bw: 132 },
+        { organ: { x: cx - 24, y: cy - 18 }, slot: { x: cx - 84, y: cy - 54 }, text: 'Hydraulic 2nd Dorsal', color: '#38e8ff', bw: 138 },
+        { organ: { x: cx + 60, y: cy + 2 }, slot: { x: cx + 76, y: cy - 58 }, text: 'Ram Gills (24/7 swim)', color: '#fb7185', bw: 136 },
+        { organ: { x: cx + 8, y: cy + 9 }, slot: { x: cx - 44, y: cy + 68 }, text: 'Stomach', color: '#4ade80', bw: 64 },
+      ];
+      const placed = layoutXrayOrganPills(rawPills, vp.w, vp.h, { hud, exclusions: [card] });
+      assert.equal(placed.length, 5);
+      for (const p of placed) {
+        const px0 = p.lx - p.bw / 2;
+        const px1 = p.lx + p.bw / 2;
+        const py0 = p.ly - p.bh / 2;
+        const py1 = p.ly + p.bh / 2;
+        assert.ok(px0 >= 8 && px1 <= vp.w - 8, `pill ${p.text} stays inside viewport width at ${vp.w}x${vp.h}`);
+        assert.ok(py0 >= hud.topInset + 6 && py1 <= vp.h - hud.bottomInset - 6, `pill ${p.text} stays in HUD-safe vertical band at ${vp.w}x${vp.h}`);
+        const overlapsCard =
+          px1 > card.x - 6 && px0 < card.x + card.w + 6 && py1 > card.y - 6 && py0 < card.y + card.h + 6;
+        assert.equal(overlapsCard, false, `pill ${p.text} must not overlap THERMAL ENGINE card at ${vp.w}x${vp.h}`);
+      }
+      for (let i = 0; i < placed.length; i++) {
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i]!;
+          const b = placed[j]!;
+          const xOverlap = Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 + 4;
+          if (xOverlap) {
+            assert.ok(Math.abs(a.ly - b.ly) >= 20, `pills ${a.text} & ${b.text} must maintain vertical separation at ${vp.w}x${vp.h}`);
+          }
+        }
+      }
     }
   });
 });

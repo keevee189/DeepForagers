@@ -3145,6 +3145,34 @@ function drawBluefinTunaOrgans(
   ctx.lineTo(48, 8);
   ctx.stroke();
   ctx.setLineDash([]);
+
+  // Fin radials / rays in 1st/2nd dorsal, anal, pectoral, and lunate caudal fins
+  ctx.strokeStyle = 'rgba(226, 244, 255, 0.48)';
+  ctx.lineWidth = rctx.zoomStroke(0.95);
+  for (let r = 0; r < 3; r++) {
+    ctx.beginPath();
+    ctx.moveTo(-21 - r * 3, -17);
+    ctx.lineTo(-27 - r * 2, -26);
+    ctx.moveTo(-21 - r * 3, 16);
+    ctx.lineTo(-27 - r * 2, 24);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(-92, -1 + tailFlex);
+  ctx.lineTo(-110, -23 + tailFlex * 1.12);
+  ctx.moveTo(-92, 2 + tailFlex);
+  ctx.lineTo(-110, 23 + tailFlex * 1.12);
+  ctx.moveTo(44, 5);
+  ctx.lineTo(22, 17);
+  ctx.stroke();
+  ctx.restore();
+
+  // Layer 4a-brain: Soft rose-pink Brain inside the cranium
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 130, 160, 0.85)';
+  ctx.beginPath();
+  ctx.ellipse(80, -7, 6.5, 3.8, -0.08, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 
   // Layer 4a: Deep Red Muscle + Rete Mirabile (#ff6b35 / #ff3b5c)
@@ -3167,19 +3195,37 @@ function drawBluefinTunaOrgans(
   }
   ctx.restore();
 
-  // Layer 4b: Gill-Fed Heart (ambient cold #38bdf8 below thermocline vs warm #ff5c7c)
+  // Layer 4b: Gill-Fed Heart (iconic two-lobed silhouette + glow; ambient cold #38bdf8 vs warm #ff3b5c) + continuous dorsal/cranial aorta
   ctx.save();
-  const heartColor = isChilled ? '#38bdf8' : '#ff5c7c';
+  const heartColor = isChilled ? '#38bdf8' : '#ff3b5c';
+  const heartGlow = isChilled ? 'rgba(56, 189, 248, 0.45)' : 'rgba(255, 59, 92, 0.50)';
+  // Continuous dorsal & cranial aorta connecting Heart -> Brain & Spine
+  ctx.strokeStyle = isChilled ? 'rgba(56, 189, 248, 0.72)' : 'rgba(244, 63, 94, 0.78)';
+  ctx.lineWidth = rctx.zoomStroke(1.45);
+  ctx.beginPath();
+  ctx.moveTo(42, 8);
+  ctx.lineTo(54, 1);
+  ctx.lineTo(76, -6);
+  ctx.moveTo(54, 1);
+  ctx.lineTo(-10, -2);
+  ctx.stroke();
+
+  ctx.fillStyle = heartGlow;
+  ctx.beginPath();
+  ctx.arc(42, 8, 9.5 * heartPulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(42, 8);
+  ctx.scale(heartPulse, heartPulse);
   ctx.fillStyle = heartColor;
   ctx.beginPath();
-  ctx.ellipse(42, 8, 6.2 * heartPulse, 4.8 * heartPulse, -0.2, 0, Math.PI * 2);
+  ctx.moveTo(0, 4.8);
+  ctx.bezierCurveTo(-5.8, 1.5, -6.2, -3.5, -2.5, -4.5);
+  ctx.bezierCurveTo(-0.8, -5.0, 0, -3.2, 0, -2.4);
+  ctx.bezierCurveTo(0, -3.2, 0.8, -5.0, 2.5, -4.5);
+  ctx.bezierCurveTo(6.2, -3.5, 5.8, 1.5, 0, 4.8);
+  ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = isChilled ? 'rgba(56, 189, 248, 0.65)' : 'rgba(244, 63, 94, 0.78)';
-  ctx.lineWidth = rctx.zoomStroke(1.2);
-  ctx.beginPath();
-  ctx.moveTo(46, 7);
-  ctx.lineTo(56, 4);
-  ctx.stroke();
   ctx.restore();
 
   // Layer 4c: Ram-Ventilation Gills (#fb7185) + 24/7 water-flow streamlines

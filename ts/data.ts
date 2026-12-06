@@ -751,7 +751,7 @@ export function pickRandomTrip(
     const mackerel = shuffledTypical.find((p) => p.id === 'chub_mackerel') ?? sardine;
     const flyingSquid = shuffledTypical.find((p) => p.id === 'japanese_flying_squid') ?? mackerel;
 
-    const stopPrey = isDeep ? [flyingSquid, mackerel, flyingSquid] : [anchovy, sardine, mackerel];
+    const stopPrey = isDeep ? [flyingSquid, flyingSquid, flyingSquid] : [anchovy, sardine, mackerel];
     const stopDepths = isDeep
       ? [
           Math.round(350 + rng() * 70),

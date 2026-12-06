@@ -772,6 +772,10 @@ export class HudController {
             : `${lungPct}% Full`;
     this._setTextIfChanged('valLungs', this.dom.valLungs, lungText);
     this._setStyleIfChanged('barLungsWidth', this.dom.barLungs, 'width', `${lungPct}%`);
+    const lungLabelEl = document.getElementById('label-lungs-text');
+    if (lungLabelEl) {
+      this._setTextIfChanged('labelLungsText', lungLabelEl, s.diver === 'bluefin_tuna' ? 'Gill Flow' : 'Lung Volume');
+    }
 
     const isEpisode = Boolean(s.episode);
     const isGliding = !isEpisode && (w.glideFactor ?? 0) >= 0.5;
@@ -800,17 +804,31 @@ export class HudController {
           `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`
         );
       } else if (isResting) {
-        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Resting');
-        this._setTextIfChanged(
-          'glideTooltipTitle',
-          this.dom.glideTooltipTitle,
-          'Sleep Mode • 0% Fluke Effort'
-        );
-        this._setTextIfChanged(
-          'glideTooltipBody',
-          this.dom.glideTooltipBody,
-          'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.'
-        );
+        if (s.diver === 'bluefin_tuna') {
+          this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, '24/7 Ram-Cruise');
+          this._setTextIfChanged(
+            'glideTooltipTitle',
+            this.dom.glideTooltipTitle,
+            'Steady Ram-Cruise • Continuous Swim'
+          );
+          this._setTextIfChanged(
+            'glideTooltipBody',
+            this.dom.glideTooltipBody,
+            'As obligate ram ventilators, bluefin never stop swimming—even at night they keep gliding forward to keep water flowing over their gills.'
+          );
+        } else {
+          this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Resting');
+          this._setTextIfChanged(
+            'glideTooltipTitle',
+            this.dom.glideTooltipTitle,
+            'Sleep Mode • 0% Fluke Effort'
+          );
+          this._setTextIfChanged(
+            'glideTooltipBody',
+            this.dom.glideTooltipBody,
+            'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.'
+          );
+        }
       } else {
         this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, spec.locomotionLabel ?? 'Stroking');
         this._setTextIfChanged(
@@ -2120,6 +2138,9 @@ export class OverlaysController {
         { id: 'weddell', label: 'Weddell Seal' },
         { id: 'narwhal', label: 'Narwhal' },
         { id: 'penguin', label: 'Emperor Penguin' },
+        { id: 'leatherback', label: 'Leatherback' },
+        { id: 'beaked_whale', label: 'Beaked Whale' },
+        { id: 'bluefin_tuna', label: 'Bluefin Tuna' },
       ],
     };
 

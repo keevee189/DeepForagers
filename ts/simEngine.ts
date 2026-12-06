@@ -4098,6 +4098,8 @@ function updateForaging(
     }
   } else if (s.diver === 'penguin') {
     s.sonarLabel = 'Corneal Vision 👁️';
+  } else if (s.diver === 'bluefin_tuna') {
+    s.sonarLabel = 'Sharp Vision';
   } else {
     s.sonarLabel = 'Foraging Scan 📡';
     s.sonarTimer -= dt;
@@ -4893,7 +4895,7 @@ function updateHunting(
       emitSiltCloud(s, pxPerMeter, prey.x, s.seafloorDepth, 3, rng);
     }
 
-    const targetCamX = Math.max(0, w.x + 40 - centerX);
+    const targetCamX = Math.max(0, w.x + (s.diver === 'bluefin_tuna' ? 0 : 40) - centerX);
     s.cameraX += (targetCamX - s.cameraX) * Math.min(1, dt * 4.5);
   } else if (!prey.caught) {
     prey.caught = true;
@@ -4927,7 +4929,7 @@ function updateHunting(
     } else if (s.diver === 'bluefin_tuna') {
       w.finLockProgress = 1;
       w.stomachFill = Math.min(0.28, (w.stomachFill ?? 0) + 0.09);
-      addPopup(s, w.x + 95, w.depth - 40, 'Hydraulic 2nd Dorsal Lock!', '#38e8ff');
+      addPopup(s, w.x - 40, w.depth - 44, 'Hydraulic 2nd Dorsal Lock!', '#38e8ff');
     }
     const caughtSoFar = s.caughtPreyThisTrip.length;
     const totalStops = Math.max(1, s.foragingStops.length);
@@ -5620,6 +5622,8 @@ function updateWildlife(
         if (s.diver === 'whale') {
           emitSonar(s, env.pxPerMeter, w, false, 0, events);
           addPopup(s, c.x, c.depth - 10, 'Bull whale clicks — Orca steers clear! 🐋', '#ffd166');
+        } else if (s.diver === 'bluefin_tuna') {
+          addPopup(s, c.x, c.depth - 10, 'Orca cruising nearby — Bluefin accelerates!', '#ffd166');
         } else {
           addPopup(s, c.x, c.depth - 10, 'DANGER! Seal dives away from Orcas! 🦭', '#fb7185');
         }
@@ -6375,7 +6379,9 @@ export function stepSimulation(
             storyPhase: 'PLANKTON SPOTLIGHT • LIQUID LIGHT',
             storyTitle: 'Microscopic Dinoflagellates Light Up!',
             storyText:
-              'Below 180 m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!',
+              state.diver === 'bluefin_tuna'
+                ? 'Below 180 m, sweeping tail strokes stir bioluminescent plankton into a glowing cyan wake!'
+                : 'Below 180 m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!',
           });
         }
       }
