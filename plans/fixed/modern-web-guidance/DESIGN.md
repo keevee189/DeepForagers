@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-05 | "Fix spec approved" — 5 commits on `20261205_modern_web_guidance` |
 | Fix Spec (Round 2: A1–A5) | Approved | 2026-12-05 | "Fix spec approved" — Commits 6–10 (`42ddaa6`..`b44a6a1`) on `20261205_modern_web_guidance` |
 | Implemented | Done (Rounds 1 & 2) | 2026-12-05 | Round 1: `199c9dd`..`5953100`; Round 2: `42ddaa6`, `d581ab4`, `7c60049`, `73245ba`, `b44a6a1` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-05 | "verfied, archive the fix" → moved to `plans/fixed/modern-web-guidance/` |
 
 - **Track:** `Both` (`Track A — UI / Routing / State` and `Track B — Visual / Simulation / Retrofit`)
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
