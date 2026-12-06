@@ -3441,29 +3441,35 @@ export class OceanRenderer {
       ...(!state.episode && state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
     ];
 
+    const minCx = Math.min(rightSafe - badgeW * 0.5, leftSafe + badgeW * 0.5);
+    const maxCx = Math.max(minCx, rightSafe - badgeW * 0.5);
+    const minCy = Math.min(botSafe - badgeH * 0.5, topSafe + badgeH * 0.5);
+    const maxCy = Math.max(minCy, botSafe - badgeH * 0.5);
+
     const quadrants: ReadonlyArray<readonly [number, number]> = [
-      [1, -1],
       [-1, -1],
-      [1, 1],
+      [1, -1],
       [-1, 1],
+      [1, 1],
     ];
     let bestDir: readonly [number, number] = quadrants[0]!;
     let bestPenalty = Infinity;
     for (const q of quadrants) {
       const endX = pos.x + q[0] * diagDist * cos45;
       const endY = pos.y + q[1] * diagDist * cos45;
-      const cx = endX + q[0] * (badgeW * 0.5 + 4);
-      const cy = endY;
-      const overL = Math.max(0, leftSafe + badgeW * 0.5 - cx);
-      const overR = Math.max(0, cx - (rightSafe - badgeW * 0.5));
-      const overT = Math.max(0, topSafe + badgeH * 0.5 - cy);
-      const overB = Math.max(0, cy - (botSafe - badgeH * 0.5));
+      const rawCx = endX + q[0] * (badgeW * 0.5 + 4);
+      const rawCy = endY;
+      const cx = Math.max(minCx, Math.min(maxCx, rawCx));
+      const cy = Math.max(minCy, Math.min(maxCy, rawCy));
+      const overL = Math.max(0, leftSafe + badgeW * 0.5 - rawCx);
+      const overR = Math.max(0, rawCx - (rightSafe - badgeW * 0.5));
+      const overT = Math.max(0, topSafe + badgeH * 0.5 - rawCy);
+      const overB = Math.max(0, rawCy - (botSafe - badgeH * 0.5));
       let penalty = overL + overR + overT + overB;
-      // Episode-owned canvas cards/insets (e.g. Sailfish Hunt Card, Top-View Inset): avoid covering them
       for (const r of spotlightExclusions) {
         const ox = Math.min(cx + badgeW * 0.5, r.x + r.w + 8) - Math.max(cx - badgeW * 0.5, r.x - 8);
         const oy = Math.min(cy + badgeH * 0.5, r.y + r.h + 8) - Math.max(cy - badgeH * 0.5, r.y - 8);
-        if (ox > 0 && oy > 0) penalty += ox + oy + 200;
+        if (ox > 0 && oy > 0) penalty += ox + oy + 400;
       }
       if (penalty < bestPenalty) {
         bestPenalty = penalty;
@@ -3475,12 +3481,20 @@ export class OceanRenderer {
     const startY = pos.y + bestDir[1] * radius * cos45;
     const elbowX = pos.x + bestDir[0] * diagDist * cos45;
     const elbowY = pos.y + bestDir[1] * diagDist * cos45;
-    const minCx = Math.min(rightSafe - badgeW * 0.5, leftSafe + badgeW * 0.5);
-    const maxCx = Math.max(minCx, rightSafe - badgeW * 0.5);
-    const badgeCx = Math.max(minCx, Math.min(maxCx, elbowX + bestDir[0] * (badgeW * 0.5 + 4)));
-    const minCy = Math.min(botSafe - badgeH * 0.5, topSafe + badgeH * 0.5);
-    const maxCy = Math.max(minCy, botSafe - badgeH * 0.5);
-    const badgeCy = Math.max(minCy, Math.min(maxCy, elbowY));
+    let badgeCx = Math.max(minCx, Math.min(maxCx, elbowX + bestDir[0] * (badgeW * 0.5 + 4)));
+    let badgeCy = Math.max(minCy, Math.min(maxCy, elbowY));
+    for (const r of spotlightExclusions) {
+      const ox = Math.min(badgeCx + badgeW * 0.5, r.x + r.w + 8) - Math.max(badgeCx - badgeW * 0.5, r.x - 8);
+      const oy = Math.min(badgeCy + badgeH * 0.5, r.y + r.h + 8) - Math.max(badgeCy - badgeH * 0.5, r.y - 8);
+      if (ox > 0 && oy > 0) {
+        const pushLeft = r.x - badgeW * 0.5 - 8;
+        if (pushLeft >= minCx) {
+          badgeCx = pushLeft;
+        } else {
+          badgeCy = Math.min(maxCy, r.y + r.h + badgeH * 0.5 + 8);
+        }
+      }
+    }
     const badgeEdgeX = badgeCx - bestDir[0] * (badgeW * 0.5);
     this._lastSpotlightRect = { x: badgeCx - badgeW * 0.5, y: badgeCy - badgeH * 0.5, w: badgeW, h: badgeH };
 
