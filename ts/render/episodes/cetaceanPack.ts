@@ -3494,10 +3494,13 @@ export function drawGannetPlungeEpisode(
   ctx.fill();
 
   // Main snow-white fuselage
-  const bodyGrad = ctx.createLinearGradient(0, -0.18, 0, 0.2);
-  bodyGrad.addColorStop(0, '#ffffff');
-  bodyGrad.addColorStop(0.65, '#f1f5f9');
-  bodyGrad.addColorStop(1, '#cbd5e1');
+  const bodyGrad = rctx.getCachedGradient('ep_cetaceanPack_3497_bodyGrad', () => {
+    const g = ctx.createLinearGradient(0, -0.18, 0, 0.2);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.65, '#f1f5f9');
+    g.addColorStop(1, '#cbd5e1');
+    return g;
+  });
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.moveTo(0.56, 0);
@@ -3520,10 +3523,13 @@ export function drawGannetPlungeEpisode(
   ctx.fill();
 
   // Saffron-gold crown & nape
-  const headGrad = ctx.createLinearGradient(0.28, -0.14, 0.62, 0.08);
-  headGrad.addColorStop(0, '#f59e0b');
-  headGrad.addColorStop(0.55, '#fde047');
-  headGrad.addColorStop(1, '#fef9c3');
+  const headGrad = rctx.getCachedGradient('ep_cetaceanPack_3523_headGrad', () => {
+    const g = ctx.createLinearGradient(0.28, -0.14, 0.62, 0.08);
+    g.addColorStop(0, '#f59e0b');
+    g.addColorStop(0.55, '#fde047');
+    g.addColorStop(1, '#fef9c3');
+    return g;
+  });
   ctx.fillStyle = headGrad;
   ctx.beginPath();
   ctx.ellipse(0.46, -0.015, 0.17, 0.115, -0.05, 0, Math.PI * 2);

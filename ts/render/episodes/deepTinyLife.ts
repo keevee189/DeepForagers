@@ -3038,10 +3038,13 @@ export function drawCoralSpawningEpisode(
     ctx.save();
     ctx.globalAlpha = ep.fishSweep;
     ctx.translate(L.fishX, L.fishY);
-    const fishGrad = ctx.createLinearGradient(0, -9, 0, 9);
-    fishGrad.addColorStop(0, '#334155');
-    fishGrad.addColorStop(0.55, '#64748b');
-    fishGrad.addColorStop(1, '#94a3b8');
+    const fishGrad = rctx.getCachedGradient('ep_deepTinyLife_3041_fishGrad', () => {
+      const g = ctx.createLinearGradient(0, -9, 0, 9);
+      g.addColorStop(0, '#334155');
+      g.addColorStop(0.55, '#64748b');
+      g.addColorStop(1, '#94a3b8');
+      return g;
+    });
     ctx.fillStyle = fishGrad;
     ctx.beginPath();
     ctx.ellipse(0, 0, 20, 9, 0, 0, Math.PI * 2);

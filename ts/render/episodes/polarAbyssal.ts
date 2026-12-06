@@ -1838,10 +1838,13 @@ export function drawBrinePoolEpisode(
       ctx.fill();
 
       // Main fusiform shark body
-      const bodyGrad = ctx.createLinearGradient(0, -12, 0, 12);
-      bodyGrad.addColorStop(0, '#475569');
-      bodyGrad.addColorStop(0.55, '#334155');
-      bodyGrad.addColorStop(1, '#64748b');
+      const bodyGrad = rctx.getCachedGradient('ep_polarAbyssal_1841_bodyGrad', () => {
+        const g = ctx.createLinearGradient(0, -12, 0, 12);
+        g.addColorStop(0, '#475569');
+        g.addColorStop(0.55, '#334155');
+        g.addColorStop(1, '#64748b');
+        return g;
+      });
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       ctx.moveTo(46, 1);

@@ -291,10 +291,13 @@ export function drawBarreleyeEpisode(
   ctx.closePath();
   ctx.fill();
 
-  const bodyGrad = ctx.createLinearGradient(-100, -24, 62, 24);
-  bodyGrad.addColorStop(0, '#0f172a');
-  bodyGrad.addColorStop(0.55, '#1e293b');
-  bodyGrad.addColorStop(1, '#334155');
+  const bodyGrad = rctx.getCachedGradient('ep_sensoryReef_294_bodyGrad', () => {
+    const g = ctx.createLinearGradient(-100, -24, 62, 24);
+    g.addColorStop(0, '#0f172a');
+    g.addColorStop(0.55, '#1e293b');
+    g.addColorStop(1, '#334155');
+    return g;
+  });
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.moveTo(-100, -3);
@@ -360,10 +363,13 @@ export function drawBarreleyeEpisode(
   ctx.lineWidth = 1;
   ctx.strokeRect(-6, -10, 20, 20);
 
-  const eg = ctx.createRadialGradient(14, 0, 2, 14, 0, 15);
-  eg.addColorStop(0, '#a7f3d0');
-  eg.addColorStop(0.55, '#10b981');
-  eg.addColorStop(1, 'rgba(16, 185, 129, 0)');
+  const eg = rctx.getCachedGradient('ep_sensoryReef_363_eg', () => {
+    const g = ctx.createRadialGradient(14, 0, 2, 14, 0, 15);
+    g.addColorStop(0, '#a7f3d0');
+    g.addColorStop(0.55, '#10b981');
+    g.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    return g;
+  });
   ctx.fillStyle = eg;
   ctx.beginPath();
   ctx.arc(14, 0, 15, 0, Math.PI * 2);
@@ -2384,10 +2390,13 @@ export function drawCuttlefishHypnosisEpisode(
     ctx.lineTo(x, baseBot + 0.042 + wave);
   }
   ctx.closePath();
-  const finGrad = ctx.createLinearGradient(-0.5, -0.25, 0.2, 0.24);
-  finGrad.addColorStop(0, ep.camoAmount > 0.5 ? 'rgba(92, 95, 76, 0.65)' : 'rgba(56, 214, 218, 0.45)');
-  finGrad.addColorStop(0.5, ep.camoAmount > 0.5 ? 'rgba(115, 110, 88, 0.52)' : 'rgba(198, 178, 146, 0.58)');
-  finGrad.addColorStop(1, 'rgba(34, 211, 238, 0.36)');
+  const finGrad = rctx.getCachedGradient('ep_sensoryReef_2387_finGrad', () => {
+    const g = ctx.createLinearGradient(-0.5, -0.25, 0.2, 0.24);
+    g.addColorStop(0, ep.camoAmount > 0.5 ? 'rgba(92, 95, 76, 0.65)' : 'rgba(56, 214, 218, 0.45)');
+    g.addColorStop(0.5, ep.camoAmount > 0.5 ? 'rgba(115, 110, 88, 0.52)' : 'rgba(198, 178, 146, 0.58)');
+    g.addColorStop(1, 'rgba(34, 211, 238, 0.36)');
+    return g;
+  });
   ctx.fillStyle = finGrad;
   ctx.fill();
   ctx.strokeStyle =
@@ -3675,10 +3684,13 @@ export function drawMantisShrimpStrikeEpisode(
   }
 
   traceBodyPath();
-  const bg = ctx.createLinearGradient(0, -0.15, 0, 0.08);
-  bg.addColorStop(0, '#34d399');
-  bg.addColorStop(0.45, '#059669');
-  bg.addColorStop(1, '#064e3b');
+  const bg = rctx.getCachedGradient('ep_sensoryReef_3678_bg', () => {
+    const g = ctx.createLinearGradient(0, -0.15, 0, 0.08);
+    g.addColorStop(0, '#34d399');
+    g.addColorStop(0.45, '#059669');
+    g.addColorStop(1, '#064e3b');
+    return g;
+  });
   ctx.fillStyle = bg;
   ctx.fill();
 
@@ -5496,10 +5508,13 @@ export function drawElectricRayBatteryEpisode(
   ctx.fill();
 
   traceRayBody();
-  const bodyGrad = ctx.createLinearGradient(0, -0.14, 0, 0.09);
-  bodyGrad.addColorStop(0, '#c8a368');
-  bodyGrad.addColorStop(0.55, '#9d7643');
-  bodyGrad.addColorStop(1, '#e8dcc4');
+  const bodyGrad = rctx.getCachedGradient('ep_sensoryReef_5499_bodyGrad', () => {
+    const g = ctx.createLinearGradient(0, -0.14, 0, 0.09);
+    g.addColorStop(0, '#c8a368');
+    g.addColorStop(0.55, '#9d7643');
+    g.addColorStop(1, '#e8dcc4');
+    return g;
+  });
   ctx.fillStyle = bodyGrad;
   ctx.fill();
   ctx.strokeStyle = '#6f4e28';

@@ -70,15 +70,21 @@ export function beginHeroInspect(
   const dpr = rctx.dpr ?? 1;
   ctx.save();
   if (scrim) {
+    const zoomStep = Math.round(xf.t * 20);
+    const spotAlpha = zoomStep / 20;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const spot = ctx.createRadialGradient(xf.dx, xf.dy, 36, xf.dx, xf.dy, 340);
-    spot.addColorStop(0, `rgba(2, 12, 28, ${0.56 * xf.t})`);
-    spot.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * xf.t})`);
-    spot.addColorStop(1, 'rgba(2, 10, 24, 0)');
+    ctx.translate(xf.dx, xf.dy);
+    const spot = rctx.getCachedGradient(`zoom_spot_${zoomStep}`, () => {
+      const g = ctx.createRadialGradient(0, 0, 36, 0, 0, 340);
+      g.addColorStop(0, `rgba(2, 12, 28, ${0.56 * spotAlpha})`);
+      g.addColorStop(0.65, `rgba(2, 10, 24, ${0.34 * spotAlpha})`);
+      g.addColorStop(1, 'rgba(2, 10, 24, 0)');
+      return g;
+    });
     ctx.fillStyle = spot;
     ctx.beginPath();
-    ctx.arc(xf.dx, xf.dy, 340, 0, Math.PI * 2);
+    ctx.arc(0, 0, 340, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

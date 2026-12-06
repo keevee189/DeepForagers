@@ -2926,13 +2926,19 @@ export class OceanRenderer {
     const bandH = Math.max(24, botY - topY);
 
     ctx.save();
-    const grad = ctx.createLinearGradient(0, topY, 0, botY);
-    grad.addColorStop(0, 'rgba(56, 232, 255, 0)');
-    grad.addColorStop(0.45, 'rgba(92, 225, 255, 0.08)');
-    grad.addColorStop(0.55, 'rgba(129, 140, 248, 0.09)');
-    grad.addColorStop(1, 'rgba(129, 140, 248, 0)');
+    const qBandH = Math.max(24, Math.round(bandH / 8) * 8);
+    ctx.translate(0, topY);
+    const grad = this._getCachedGradient(`thermocline_band_${qBandH}`, () => {
+      const g = ctx.createLinearGradient(0, 0, 0, qBandH);
+      g.addColorStop(0, 'rgba(56, 232, 255, 0)');
+      g.addColorStop(0.45, 'rgba(92, 225, 255, 0.08)');
+      g.addColorStop(0.55, 'rgba(129, 140, 248, 0.09)');
+      g.addColorStop(1, 'rgba(129, 140, 248, 0)');
+      return g;
+    });
     ctx.fillStyle = grad;
-    ctx.fillRect(0, topY, width, bandH);
+    ctx.fillRect(0, 0, width, bandH);
+    ctx.translate(0, -topY);
 
     // Subtle undulating density-shear filaments
     for (let layer = 0; layer < 2; layer++) {
@@ -3363,18 +3369,25 @@ export class OceanRenderer {
     ctx.closePath();
 
     const gradTopY = Math.min(minFloorY, floorY) - 18;
-    const bedGrad = ctx.createLinearGradient(0, gradTopY, 0, Math.max(gradTopY + 140, height));
-    if (isHydrothermal) {
-      bedGrad.addColorStop(0, '#201924');
-      bedGrad.addColorStop(0.3, '#130f18');
-      bedGrad.addColorStop(1, '#060509');
-    } else {
-      bedGrad.addColorStop(0, '#1e2c44');
-      bedGrad.addColorStop(0.28, '#141e30');
-      bedGrad.addColorStop(1, '#080e1a');
-    }
+    const gradH = Math.max(140, Math.round((Math.max(gradTopY + 140, height) - gradTopY) / 16) * 16);
+    ctx.save();
+    ctx.translate(0, gradTopY);
+    const bedGrad = this._getCachedGradient(`seafloor_bed_${isHydrothermal ? 'hydro' : 'std'}_${gradH}`, () => {
+      const g = ctx.createLinearGradient(0, 0, 0, gradH);
+      if (isHydrothermal) {
+        g.addColorStop(0, '#201924');
+        g.addColorStop(0.3, '#130f18');
+        g.addColorStop(1, '#060509');
+      } else {
+        g.addColorStop(0, '#1e2c44');
+        g.addColorStop(0.28, '#141e30');
+        g.addColorStop(1, '#080e1a');
+      }
+      return g;
+    });
     ctx.fillStyle = bedGrad;
     ctx.fill();
+    ctx.restore();
 
     // Soft pale rim light along shelf sediment
     ctx.strokeStyle = isHydrothermal ? 'rgba(251, 146, 60, 0.28)' : 'rgba(148, 197, 235, 0.26)';

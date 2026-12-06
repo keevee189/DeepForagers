@@ -324,10 +324,13 @@ export function drawThresherWhipEpisode(
   ctx.restore();
 
   // Torpedo body: countershaded (dark back, white belly) with a top highlight and rim light
-  const bodyGrad = ctx.createLinearGradient(0, -26, 0, 26);
-  bodyGrad.addColorStop(0, '#1e3a5f');
-  bodyGrad.addColorStop(0.55, '#334155');
-  bodyGrad.addColorStop(1, '#e2e8f0');
+  const bodyGrad = rctx.getCachedGradient('ep_pelagicHunters_327_bodyGrad', () => {
+    const g = ctx.createLinearGradient(0, -26, 0, 26);
+    g.addColorStop(0, '#1e3a5f');
+    g.addColorStop(0.55, '#334155');
+    g.addColorStop(1, '#e2e8f0');
+    return g;
+  });
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.moveTo(76, 0);
