@@ -4937,8 +4937,8 @@ function updateHunting(
     const totalStops = Math.max(1, s.foragingStops.length);
     addPopup(
       s,
-      s.diver === 'bluefin_tuna' ? w.x - 65 : w.x + 70,
-      s.diver === 'bluefin_tuna' ? w.depth - 24 : w.depth - 12,
+      s.diver === 'bluefin_tuna' ? w.x - 105 : w.x + 70,
+      s.diver === 'bluefin_tuna' ? w.depth - 52 : w.depth - 12,
       `Caught ${s.targetPreyData.name} (${caughtSoFar}/${totalStops})! 🎉`,
       '#5bf5c8'
     );
@@ -5049,7 +5049,7 @@ function updateHunting(
         addPopup(
           s,
           s.diver === 'bluefin_tuna' ? w.x - 65 : w.x + 65,
-          s.diver === 'bluefin_tuna' ? w.depth - 28 : w.depth + 10,
+          s.diver === 'bluefin_tuna' ? w.depth - 18 : w.depth + 10,
           `Diving to ${nextStop.depth}m! ⬇️`,
           '#ffd166'
         );

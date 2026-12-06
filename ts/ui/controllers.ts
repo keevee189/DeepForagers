@@ -3013,7 +3013,7 @@ export class ExpeditionAtlasController {
 /** Full-width top chrome whose bottom edge bounds the pill band from above. */
 const HUD_TOP_CHROME_SELECTORS = ['.top-bar', '#mobile-telemetry-bar', '.zone-pill'] as const;
 /** Partial-height HUD cards measured individually (containers can be full-width flex rows). */
-const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.gemini-fab'] as const;
+const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.gemini-fab', '#fact-popup'] as const;
 
 /**
  * True when `el` is rendered and (when `honorOpacity`) not faded out by itself or an ancestor.

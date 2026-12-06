@@ -3318,9 +3318,13 @@ function drawBluefinTunaOrganLabels(
       color: '#4ade80',
     },
   ];
-  renderLabelPills(ctx, rctx, labels, inspectZoom, x, y, [
-    bluefinEngineCardRect(rctx.width, rctx.height, rctx.hudLayout),
-  ]);
+  const exclusions: HudRect[] = [bluefinEngineCardRect(rctx.width, rctx.height, rctx.hudLayout)];
+  if (isInspect) {
+    const zoomT = Math.min(1, inspectZoom - 1);
+    const badgeY = Math.max(84, Math.min(rctx.height - 108, y + 148 * zoomT + 28));
+    exclusions.push({ x: x - 140, y: badgeY - 14, w: 280, h: 28 });
+  }
+  renderLabelPills(ctx, rctx, labels, inspectZoom, x, y, exclusions);
 }
 
 /**
