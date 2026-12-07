@@ -15,6 +15,7 @@
     "build:sw": "tsc -p tsconfig.sw.json",
     "build:tests": "tsc -p tsconfig.test.json",
     "test": "npm run build:tests && node --test dist-test/tests/*.test.js",
+    "test:ui": "npm run build && npm run build:tests && node --test dist-test/tests/ui/smoke.ui.js",
     "update:text-catalog": "npm run build:tests && UPDATE_TEXT_CATALOG=1 node --test dist-test/tests/runtime-text.test.js",
     "text-review": "npm run build:tests && node dist-test/tests/tools/text-review.js",
     "generate:narration": "npm run build && node --env-file-if-exists=.env scripts/generate-narration.mjs",
@@ -37,6 +38,7 @@
   "license": "Apache-2.0",
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "playwright": "^1.65.2",
     "typescript": "^5.9.3"
   },
   "dependencies": {

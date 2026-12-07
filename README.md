@@ -39,6 +39,15 @@ npm run build
 npm test
 ```
 
+### Run Automated UI Smoke Guard (`tests/ui/smoke.ui.ts`)
+```bash
+# One-time Chromium download per machine
+npx playwright install chromium
+
+# Headless Chromium smoke suite (isolated ephemeral server, ~30-90 s)
+npm run test:ui
+```
+
 ### Review On-Screen Text
 ```bash
 # Accept a change to what any experience shows on screen (then read the diff of tests/fixtures/runtime-text.catalog.txt)

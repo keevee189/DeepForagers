@@ -1,0 +1,910 @@
+/**
+ * @fileoverview Automated headless Chromium UI Smoke Guard for DeepForagers.
+ * Runs against an ephemeral in-process `createAppServer` instance with a deterministic
+ * offline Gemini stub, sweeping all Hero Divers + Rare Ocean Episodes alongside core
+ * hub, interaction, accessibility, layout, and PWA Service Worker invariants.
+ */
+
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import type http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  chromium,
+  type Browser,
+  type BrowserContext,
+  type ConsoleMessage,
+  type Page,
+  type Response,
+} from 'playwright';
+import { DIVER_SPECS } from '../../ts/divers.js';
+import { EPISODE_CATALOG } from '../../ts/episodes.js';
+import { SHELL_CACHE } from '../../ts/pwa.js';
+import { createAppServer, type InteractionStreamFn } from '../../ts/server.js';
+
+type SmokeTag = 'systemic' | 'crash' | 'interaction' | 'layout';
+
+interface SmokeFailure {
+  tag: SmokeTag;
+  name: string;
+  reason: string;
+}
+
+interface TrackedSession {
+  context: BrowserContext;
+  page: Page;
+  assertClean: (contextLabel: string) => void;
+}
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const WEIGHTS: Readonly<Record<SmokeTag, number>> = {
+  systemic: 5,
+  crash: 2,
+  interaction: 2,
+  layout: 1,
+};
+const CIRCUIT_BREAKER_THRESHOLD = 5;
+/** Safely exceeds `ts/app.ts`'s `380 ms` `escLockUntilMs` debounce plus async popover `toggle` event delay. */
+const ESC_WAIT_MS = 500;
+const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
+const DESKTOP_VIEWPORT = { width: 1280, height: 800 } as const;
+
+let server: http.Server | null = null;
+let browser: Browser | null = null;
+let baseUrl = '';
+let booted = false;
+
+let passedCount = 0;
+let failedCount = 0;
+const counts: Record<SmokeTag, number> = {
+  systemic: 0,
+  crash: 0,
+  interaction: 0,
+  layout: 0,
+};
+const failures: SmokeFailure[] = [];
+
+/** Formats any thrown value into a single-line human-readable failure reason. */
+function formatReason(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  const singleLine = raw.replace(/\s+/g, ' ').trim();
+  return singleLine.length > 220 ? `${singleLine.slice(0, 217)}...` : singleLine;
+}
+
+/**
+ * Executes a smoke check under its severity category, tracking counts for the
+ * `UI_SMOKE_SUMMARY` JSON line and rethrowing so `node:test` exits non-zero on failure.
+ */
+async function runSmokeCheck(
+  tag: SmokeTag,
+  name: string,
+  fn: () => Promise<void>
+): Promise<void> {
+  try {
+    await fn();
+    passedCount += 1;
+  } catch (err) {
+    failedCount += 1;
+    counts[tag] += 1;
+    failures.push({ tag, name, reason: formatReason(err) });
+    throw err;
+  }
+}
+
+/** Creates an isolated Playwright context/page with console, pageerror, and HTTP >= 400 tracking. */
+async function createTrackedSession(
+  viewport: { width: number; height: number } = DESKTOP_VIEWPORT
+): Promise<TrackedSession> {
+  assert.ok(browser, 'Chromium browser must be initialized');
+  const context = await browser.newContext({ viewport });
+  // Headless Chromium in network-isolated Linux sandboxes reports navigator.onLine=false even for localhost.
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+
+  page.on('console', (msg: ConsoleMessage) => {
+    if (msg.type() === 'error') {
+      errors.push(`console.error: ${msg.text()}`);
+    }
+  });
+  page.on('pageerror', (err: Error) => {
+    errors.push(`pageerror: ${err.message}`);
+  });
+  page.on('response', (res: Response) => {
+    if (res.status() >= 400) {
+      errors.push(`HTTP ${res.status()} on ${res.url()}`);
+    }
+  });
+
+  return {
+    context,
+    page,
+    assertClean: (contextLabel: string) => {
+      assert.deepEqual(
+        errors,
+        [],
+        `${contextLabel} had runtime/network errors: ${errors.join(' | ')}`
+      );
+    },
+  };
+}
+
+/**
+ * Verifies a `<canvas>` has valid non-zero dimensions and rendered pixels with RGB variance
+ * across a downsampled grid (accepting dark abyssal scenes while rejecting blank frames).
+ */
+async function assertNonBlankCanvas(page: Page, selector = '#ocean-canvas'): Promise<void> {
+  const stats = await page.evaluate(async (sel: string) => {
+    const nextFrame = (): Promise<void> =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+    await nextFrame();
+    await nextFrame();
+
+    const canvas = document.querySelector<HTMLCanvasElement>(sel);
+    if (!canvas) {
+      return { exists: false, width: 0, height: 0, hasOpaque: false, maxSpread: 0 };
+    }
+    const { width, height } = canvas;
+    if (width <= 0 || height <= 0) {
+      return { exists: true, width, height, hasOpaque: false, maxSpread: 0 };
+    }
+
+    const probe = document.createElement('canvas');
+    probe.width = 24;
+    probe.height = 16;
+    const ctx = probe.getContext('2d');
+    if (!ctx) {
+      return { exists: true, width, height, hasOpaque: false, maxSpread: 0 };
+    }
+    ctx.drawImage(canvas, 0, 0, probe.width, probe.height);
+    const data = ctx.getImageData(0, 0, probe.width, probe.height).data;
+
+    let minR = 255;
+    let maxR = 0;
+    let minG = 255;
+    let maxG = 0;
+    let minB = 255;
+    let maxB = 0;
+    let hasOpaque = false;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i]!;
+      const g = data[i + 1]!;
+      const b = data[i + 2]!;
+      const a = data[i + 3]!;
+      if (a > 0) hasOpaque = true;
+      if (r < minR) minR = r;
+      if (r > maxR) maxR = r;
+      if (g < minG) minG = g;
+      if (g > maxG) maxG = g;
+      if (b < minB) minB = b;
+      if (b > maxB) maxB = b;
+    }
+
+    const maxSpread = Math.max(maxR - minR, maxG - minG, maxB - minB);
+    return { exists: true, width, height, hasOpaque, maxSpread };
+  }, selector);
+
+  assert.equal(stats.exists, true, `Canvas ${selector} should exist`);
+  assert.ok(
+    stats.width > 0 && stats.height > 0,
+    `Canvas ${selector} must have positive dimensions, got ${stats.width}x${stats.height}`
+  );
+  assert.equal(stats.hasOpaque, true, `Canvas ${selector} had no opaque pixels`);
+  assert.ok(
+    stats.maxSpread > 4,
+    `Canvas ${selector} appeared uniform/blank (RGB spread=${stats.maxSpread})`
+  );
+}
+
+/** Sweeps central canvas coordinates until `#ocean-canvas` gains `.can-click`, returning that point. */
+async function findClickableCanvasPoint(page: Page): Promise<{ x: number; y: number }> {
+  for (let y = 140; y <= 540; y += 35) {
+    for (let x = 420; x <= 860; x += 35) {
+      await page.mouse.move(x, y);
+      const hit = await page.evaluate(() =>
+        document.getElementById('ocean-canvas')?.classList.contains('can-click') ?? false
+      );
+      if (hit) {
+        return { x, y };
+      }
+    }
+  }
+  throw new Error('Could not locate a clickable target on #ocean-canvas');
+}
+
+/** Checks horizontal overflow and viewport containment for visible fixed chrome and horizontal-only containers. */
+async function assertViewportLayout(
+  page: Page,
+  routeLabel: string,
+  viewportName: string,
+  fixedSelectors: readonly string[],
+  horizontalOnlySelectors: readonly string[]
+): Promise<void> {
+  const report = await page.evaluate(
+    ({ fixed, horiz }: { fixed: readonly string[]; horiz: readonly string[] }) => {
+      const innerWidth = window.innerWidth;
+      const innerHeight = window.innerHeight;
+      const scrollWidth = document.documentElement.scrollWidth;
+      const outOfBounds: string[] = [];
+
+      const checkList = (sels: readonly string[], checkVertical: boolean): void => {
+        for (const sel of sels) {
+          const el = document.querySelector<HTMLElement>(sel);
+          if (!el) continue;
+          const style = window.getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+            continue;
+          }
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) continue;
+          const horizFail = r.left < -1 || r.right > innerWidth + 1;
+          const vertFail = checkVertical && (r.top < -1 || r.bottom > innerHeight + 1);
+          if (horizFail || vertFail) {
+            outOfBounds.push(
+              `${sel} rect=(${r.left.toFixed(1)},${r.top.toFixed(1)},${r.right.toFixed(1)},${r.bottom.toFixed(1)}) vs ${innerWidth}x${innerHeight}`
+            );
+          }
+        }
+      };
+
+      checkList(fixed, true);
+      checkList(horiz, false);
+
+      return { innerWidth, scrollWidth, outOfBounds };
+    },
+    { fixed: [...fixedSelectors], horiz: [...horizontalOnlySelectors] }
+  );
+
+  assert.ok(
+    report.scrollWidth <= report.innerWidth,
+    `${routeLabel} (${viewportName}) horizontal overflow: scrollWidth=${report.scrollWidth} > innerWidth=${report.innerWidth}`
+  );
+  assert.deepEqual(
+    report.outOfBounds,
+    [],
+    `${routeLabel} (${viewportName}) chrome out of bounds: ${report.outOfBounds.join('; ')}`
+  );
+}
+
+describe('DeepForagers Automated UI Smoke Guard', () => {
+  before(async () => {
+    const mockInteractionStream: InteractionStreamFn = async function* () {
+      yield { type: 'delta', text: 'Smoke test offline Gemini reply.' };
+      yield { type: 'done', interactionId: 'smoke-test-1' };
+    };
+
+    server = createAppServer({
+      rootDir: REPO_ROOT,
+      createInteractionStream: mockInteractionStream,
+    });
+    await new Promise<void>((resolve) => {
+      server!.listen(0, '127.0.0.1', () => resolve());
+    });
+    const addr = server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    browser = await chromium.launch({ headless: true });
+    booted = true;
+  });
+
+  after(async () => {
+    try {
+      if (browser) {
+        await browser.close();
+        browser = null;
+      }
+    } finally {
+      if (server) {
+        server.closeAllConnections?.();
+        await new Promise<void>((resolve) => {
+          server!.close(() => resolve());
+        });
+        server = null;
+      }
+    }
+
+    if (booted) {
+      for (const f of failures) {
+        console.error(`FAIL [${f.tag}] ${f.name}: ${f.reason}`);
+      }
+      const score =
+        counts.systemic * WEIGHTS.systemic +
+        counts.crash * WEIGHTS.crash +
+        counts.interaction * WEIGHTS.interaction +
+        counts.layout * WEIGHTS.layout;
+      const summary = {
+        passed: passedCount,
+        failed: failedCount,
+        counts,
+        score,
+        threshold: CIRCUIT_BREAKER_THRESHOLD,
+        tripped: score >= CIRCUIT_BREAKER_THRESHOLD,
+      };
+      console.log(`UI_SMOKE_SUMMARY=${JSON.stringify(summary)}`);
+    }
+  });
+
+  it('[systemic] app boot, landing Atlas/list hubs, Story Archive, and global shortcuts', async () => {
+    await runSmokeCheck('systemic', 'boot-hubs-and-shortcuts', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#welcome-overlay').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => {
+          const c = document.querySelector<HTMLCanvasElement>('#atlas-canvas');
+          const markers = document.querySelectorAll('.atlas-cluster, .atlas-pin').length;
+          return Boolean(c && c.width > 0 && c.height > 0 && markers > 0);
+        });
+        await assertNonBlankCanvas(page, '#atlas-canvas');
+
+        await page.locator('#btn-view-list').click();
+        await page.waitForFunction(() => {
+          const list = document.getElementById('atlas-list-view');
+          return Boolean(list && !list.classList.contains('hidden') && list.children.length > 0);
+        });
+        await page.locator('#btn-view-atlas').click();
+        await page.waitForFunction(() =>
+          document.getElementById('atlas-list-view')?.classList.contains('hidden') ?? false
+        );
+
+        await page.goto(`${baseUrl}/?episode=brinicle`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() =>
+          document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
+        );
+        await page.waitForFunction(() => {
+          const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
+          return Boolean(btn && !btn.disabled);
+        });
+        await page.locator('#btn-story-archive').click();
+        await page.waitForFunction(() => {
+          const drawer = document.getElementById('gemini-drawer');
+          return Boolean(
+            drawer &&
+              !drawer.classList.contains('hidden') &&
+              drawer.classList.contains('is-story-log')
+          );
+        });
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
+        );
+
+        await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() =>
+          document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
+        );
+        await page.waitForFunction(() => {
+          const fab = document.getElementById('btn-gemini-fab');
+          return Boolean(fab && !fab.classList.contains('hidden'));
+        });
+
+        for (const step of ['1', '2', '3', '4'] as const) {
+          await page.keyboard.press(step);
+          const expectedStep = String(Number(step) - 1);
+          await page.waitForFunction((exp: string) => {
+            const active = document.querySelector('#phase-stepper .phase-step.active') as HTMLElement | null;
+            return active?.dataset.step === exp;
+          }, expectedStep);
+        }
+
+        const initialXray = await page.locator('#btn-xray').getAttribute('aria-pressed');
+        await page.keyboard.press('x');
+        const toggledXray = await page.locator('#btn-xray').getAttribute('aria-pressed');
+        assert.notEqual(toggledXray, initialXray, 'X shortcut should toggle X-Ray state');
+        await page.keyboard.press('x');
+        assert.equal(await page.locator('#btn-xray').getAttribute('aria-pressed'), initialXray);
+
+        await page.keyboard.press('g');
+        await page.waitForFunction(() =>
+          !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
+        );
+        await page.keyboard.press('t');
+        await page.waitForFunction(() =>
+          document.getElementById('gemini-drawer')?.classList.contains('is-expanded') ?? false
+        );
+        await page.keyboard.press('t');
+        await page.waitForFunction(() =>
+          !(document.getElementById('gemini-drawer')?.classList.contains('is-expanded') ?? true)
+        );
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
+        );
+
+        session.assertClean('[systemic] hub & shortcuts');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  describe('[crash] Full 32-experience sweep', { concurrency: 4 }, () => {
+    const targets: Array<{ kind: 'diver' | 'episode'; id: string; query: string }> = [
+      ...Object.keys(DIVER_SPECS).map((id) => ({
+        kind: 'diver' as const,
+        id,
+        query: `/?diver=${id}`,
+      })),
+      ...Object.keys(EPISODE_CATALOG).map((id) => ({
+        kind: 'episode' as const,
+        id,
+        query: `/?episode=${id}`,
+      })),
+    ];
+
+    for (const target of targets) {
+      it(`[crash] ${target.kind}:${target.id} loads cleanly with non-blank canvas`, async () => {
+        await runSmokeCheck('crash', `${target.kind}:${target.id}`, async () => {
+          const session = await createTrackedSession(DESKTOP_VIEWPORT);
+          try {
+            const { page } = session;
+            await page.goto(`${baseUrl}${target.query}`, { waitUntil: 'domcontentloaded' });
+            await page.waitForFunction(() =>
+              document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
+            );
+            await page.waitForTimeout(150);
+            await assertNonBlankCanvas(page, '#ocean-canvas');
+            session.assertClean(`${target.kind}:${target.id}`);
+          } finally {
+            await session.context.close();
+          }
+        });
+      });
+    }
+  });
+
+  it('[interaction] overlay mutual exclusion and stacked Esc unwinding', async () => {
+    await runSmokeCheck('interaction', 'overlay-stacking-and-esc', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => {
+          const welcome = document.getElementById('welcome-overlay');
+          const fab = document.getElementById('btn-gemini-fab');
+          return Boolean(
+            welcome?.classList.contains('hidden') && fab && !fab.classList.contains('hidden')
+          );
+        });
+
+        // Mutual exclusion: ? blocks G
+        await page.keyboard.press('?');
+        await page.waitForFunction(() =>
+          document.getElementById('shortcuts-popover')?.matches(':popover-open') ?? false
+        );
+        await page.keyboard.press('g');
+        assert.equal(
+          await page.evaluate(() =>
+            document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
+          ),
+          true,
+          'G should stay blocked while Shortcuts popover is open'
+        );
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          !(document.getElementById('shortcuts-popover')?.matches(':popover-open') ?? true)
+        );
+        await page.waitForTimeout(ESC_WAIT_MS);
+
+        // Mutual exclusion: F blocks G
+        await page.keyboard.press('f');
+        await page.waitForFunction(() =>
+          !(document.getElementById('guide-overlay')?.classList.contains('hidden') ?? true)
+        );
+        await page.keyboard.press('g');
+        assert.equal(
+          await page.evaluate(() =>
+            document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
+          ),
+          true,
+          'G should stay blocked while Field Guide is open'
+        );
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          document.getElementById('guide-overlay')?.classList.contains('hidden') ?? false
+        );
+        await page.waitForTimeout(ESC_WAIT_MS);
+
+        // Stacked unwinding: G -> ? -> Esc -> Esc
+        await page.keyboard.press('g');
+        await page.waitForFunction(() =>
+          !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
+        );
+        await page.keyboard.press('?');
+        await page.waitForFunction(() =>
+          document.getElementById('shortcuts-popover')?.matches(':popover-open') ?? false
+        );
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => {
+          const shortcutsOpen =
+            document.getElementById('shortcuts-popover')?.matches(':popover-open') ?? false;
+          const geminiHidden =
+            document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true;
+          return !shortcutsOpen && !geminiHidden;
+        });
+        await page.waitForTimeout(ESC_WAIT_MS);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
+        );
+        await page.waitForTimeout(ESC_WAIT_MS);
+
+        // Stacked unwinding: G -> F -> Esc -> Esc
+        await page.keyboard.press('g');
+        await page.waitForFunction(() =>
+          !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
+        );
+        await page.keyboard.press('f');
+        await page.waitForFunction(() =>
+          !(document.getElementById('guide-overlay')?.classList.contains('hidden') ?? true)
+        );
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => {
+          const guideHidden =
+            document.getElementById('guide-overlay')?.classList.contains('hidden') ?? false;
+          const geminiHidden =
+            document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true;
+          return guideHidden && !geminiHidden;
+        });
+        await page.waitForTimeout(ESC_WAIT_MS);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
+        );
+
+        session.assertClean('[interaction] overlay stacking');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[interaction] Tab order from page load and Gemini drawer non-trapping', async () => {
+    await runSmokeCheck('interaction', 'tab-order-and-gemini-focus', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#welcome-overlay').waitFor({ state: 'visible' });
+
+        await page.keyboard.press('Tab');
+        const firstStop = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el || el === document.body) return { valid: false, hiddenAncestor: false, width: 0, height: 0 };
+          const r = el.getBoundingClientRect();
+          const hiddenAncestor = Boolean(el.closest('.hidden'));
+          return { valid: true, hiddenAncestor, width: r.width, height: r.height };
+        });
+        assert.equal(firstStop.valid, true, 'First Tab from landing should focus an interactive element');
+        assert.equal(firstStop.hiddenAncestor, false, 'First Tab target must not sit inside .hidden');
+        assert.ok(firstStop.width > 0 && firstStop.height > 0, 'First Tab target must have visible geometry');
+
+        await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => {
+          const fab = document.getElementById('btn-gemini-fab');
+          return Boolean(fab && !fab.classList.contains('hidden'));
+        });
+        await page.keyboard.press('g');
+        await page.waitForFunction(() =>
+          !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
+        );
+
+        await page.locator('#btn-brand').focus();
+        await page.keyboard.press('Tab');
+        const externalTab = await page.evaluate(() => {
+          const active = document.activeElement;
+          const drawer = document.getElementById('gemini-drawer');
+          return {
+            tag: active?.tagName ?? '',
+            id: active?.id ?? '',
+            inDrawer: Boolean(active && drawer?.contains(active)),
+          };
+        });
+        assert.equal(
+          externalTab.inDrawer,
+          false,
+          'Tab from outside controls should not hijack focus into Gemini drawer'
+        );
+
+        await page.locator('#btn-gemini-send').focus();
+        await page.keyboard.press('Tab');
+        const wrappedId = await page.evaluate(() => document.activeElement?.id ?? '');
+        assert.equal(
+          wrappedId,
+          'gemini-chat-input',
+          'Tab from #btn-gemini-send should wrap cleanly to #gemini-chat-input'
+        );
+
+        await page.waitForTimeout(ESC_WAIT_MS);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
+        );
+
+        session.assertClean('[interaction] tab order');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[interaction] fact-card dialog opens with internal focus and exits cleanly on Esc', async () => {
+    await runSmokeCheck('interaction', 'fact-card-dialog-focus', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() =>
+          document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
+        );
+        await assertNonBlankCanvas(page, '#ocean-canvas');
+
+        const pt = await findClickableCanvasPoint(page);
+        await page.mouse.click(pt.x, pt.y);
+
+        await page.waitForFunction(() => {
+          const popup = document.getElementById('fact-popup');
+          return Boolean(popup && !popup.classList.contains('hidden'));
+        });
+        const focusInside = await page.evaluate(() => {
+          const popup = document.getElementById('fact-popup');
+          const role = popup?.getAttribute('role');
+          return {
+            role,
+            inside: Boolean(popup && document.activeElement && popup.contains(document.activeElement)),
+          };
+        });
+        assert.equal(focusInside.role, 'dialog');
+        assert.equal(focusInside.inside, true, 'Opening Fact Card should move focus inside the dialog');
+
+        await page.waitForTimeout(ESC_WAIT_MS);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => {
+          const popup = document.getElementById('fact-popup');
+          return Boolean(
+            popup &&
+              popup.classList.contains('hidden') &&
+              (!document.activeElement || !popup.contains(document.activeElement))
+          );
+        });
+
+        session.assertClean('[interaction] fact card');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[interaction] Atlas cluster zoom and pin click launches matching experience', async () => {
+    await runSmokeCheck('interaction', 'atlas-pin-launch', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() =>
+          document.querySelectorAll('.atlas-cluster, .atlas-pin').length > 0
+        );
+
+        const pinCount = await page.locator('.atlas-pin').count();
+        if (pinCount === 0) {
+          await page.locator('.atlas-cluster').first().click();
+          await page.waitForFunction(() => document.querySelectorAll('.atlas-pin').length > 0);
+        }
+
+        const firstPin = page.locator('.atlas-pin').first();
+        const pinId = await firstPin.getAttribute('data-pin-id');
+        assert.ok(pinId && pinId.length > 0, 'Atlas pin should carry data-pin-id');
+
+        await firstPin.click();
+        await page.waitForFunction(() =>
+          document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
+        );
+        const expectedQuery = pinId.replace(':', '=');
+        const search = await page.evaluate(() => window.location.search);
+        assert.ok(
+          search.includes(expectedQuery),
+          `Expected URL query to contain "${expectedQuery}" for Atlas pin "${pinId}", got "${search}"`
+        );
+
+        session.assertClean('[interaction] atlas pin launch');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[interaction] Ocean Reel enter, clip cycle, and Esc exit', async () => {
+    await runSmokeCheck('interaction', 'ocean-reel-cycle-and-exit', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#btn-screensaver').waitFor({ state: 'visible' });
+        await page.locator('#btn-screensaver').click();
+
+        await page.waitForFunction(() => {
+          const welcomeHidden =
+            document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false;
+          const title = document.getElementById('screensaver-pill-title')?.textContent?.trim() ?? '';
+          return welcomeHidden && title.length > 0 && title !== 'Ocean Reel';
+        });
+        await assertNonBlankCanvas(page, '#ocean-canvas');
+
+        const firstClipTitle = await page.locator('#screensaver-pill-title').innerText();
+        await page.waitForFunction(
+          (prev: string) => {
+            const title = document.getElementById('screensaver-pill-title')?.textContent?.trim() ?? '';
+            return title.length > 0 && title !== 'Ocean Reel' && title !== prev;
+          },
+          firstClipTitle,
+          { timeout: 16_000 }
+        );
+        await assertNonBlankCanvas(page, '#ocean-canvas');
+
+        await page.waitForTimeout(ESC_WAIT_MS);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          !(document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? true)
+        );
+
+        session.assertClean('[interaction] ocean reel');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[interaction] deep links, invalid param fallback, and Back/Forward history state', async () => {
+    await runSmokeCheck('interaction', 'deep-links-and-history', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+
+        await page.goto(`${baseUrl}/?diver=narwhal&chapter=2&xray=0`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page.waitForFunction(() =>
+          document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
+        );
+        const diverState = await page.evaluate(() => ({
+          subtitle: document.getElementById('brand-subtitle')?.textContent ?? '',
+          xrayPressed: document.getElementById('btn-xray')?.getAttribute('aria-pressed'),
+          activeStep: (
+            document.querySelector('#phase-stepper .phase-step.active') as HTMLElement | null
+          )?.dataset.step,
+        }));
+        assert.match(diverState.subtitle, /Narwhal/i);
+        assert.equal(diverState.xrayPressed, 'false');
+        assert.equal(diverState.activeStep, '1');
+
+        await page.goto(`${baseUrl}/?episode=brinicle&chapter=3`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page.waitForFunction(() => {
+          const welcomeHidden =
+            document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false;
+          const active = document.querySelector('#phase-stepper .phase-step.active') as HTMLElement | null;
+          return welcomeHidden && active?.dataset.step === '2';
+        });
+
+        await page.goto(`${baseUrl}/?episode=invalid_nonexistent_id`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page.locator('#welcome-overlay').waitFor({ state: 'visible' });
+
+        // SPA launch -> Back to Atlas -> Back restores experience -> Forward restores Atlas
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#btn-view-list').click();
+        await page.locator('#atlas-list-view .exp-card').first().click();
+        await page.waitForFunction(() =>
+          document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
+        );
+        const launchedSearch = await page.evaluate(() => window.location.search);
+        assert.ok(
+          launchedSearch.includes('diver=') || launchedSearch.includes('episode='),
+          `Expected experience query param after list card launch, got "${launchedSearch}"`
+        );
+
+        await page.locator('#btn-brand').click();
+        await page.locator('#welcome-overlay').waitFor({ state: 'visible' });
+
+        await page.goBack();
+        await page.waitForFunction(
+          (expected: string) =>
+            (document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false) &&
+            window.location.search === expected,
+          launchedSearch
+        );
+
+        await page.goForward();
+        await page.locator('#welcome-overlay').waitFor({ state: 'visible' });
+
+        session.assertClean('[interaction] deep links & history');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
+  it('[layout] zero horizontal overflow and visible chrome within bounds at 1280x800 and 390x844', async () => {
+    await runSmokeCheck('layout', 'viewport-bounds-and-overflow', async () => {
+      const fixedChromeSelectors = [
+        '.top-bar',
+        '#story-card',
+        '#mobile-telemetry-bar',
+        '.hud-left',
+        '.hud-right',
+      ] as const;
+      const horizontalScrollSelectors = ['.atlas-shell'] as const;
+
+      const viewports = [
+        { name: 'desktop', size: DESKTOP_VIEWPORT },
+        { name: 'mobile', size: MOBILE_VIEWPORT },
+      ] as const;
+      const routes = [
+        { name: 'landing', query: '/' },
+        { name: 'diver:whale', query: '/?diver=whale' },
+        { name: 'episode:cuttlefish_hypnosis', query: '/?episode=cuttlefish_hypnosis&chapter=2&xray=1' },
+      ] as const;
+
+      for (const vp of viewports) {
+        const session = await createTrackedSession(vp.size);
+        try {
+          const { page } = session;
+          for (const route of routes) {
+            await page.goto(`${baseUrl}${route.query}`, { waitUntil: 'domcontentloaded' });
+            if (route.query === '/') {
+              await page.locator('#welcome-overlay').waitFor({ state: 'visible' });
+            } else {
+              await page.waitForFunction(() =>
+                document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
+              );
+            }
+            await page.waitForTimeout(180);
+            await assertViewportLayout(
+              page,
+              route.name,
+              vp.name,
+              fixedChromeSelectors,
+              horizontalScrollSelectors
+            );
+          }
+          session.assertClean(`[layout] ${vp.name}`);
+        } finally {
+          await session.context.close();
+        }
+      }
+    });
+  });
+
+  it('[layout] Service Worker registers and caches expected SHELL_CACHE', async () => {
+    await runSmokeCheck('layout', 'service-worker-shell-cache', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
+        await page.waitForFunction(async () => {
+          if (!('serviceWorker' in navigator)) return false;
+          const reg = await navigator.serviceWorker.ready;
+          return Boolean(reg.active);
+        });
+        const cacheKeys = await page.evaluate(async () => caches.keys());
+        assert.ok(
+          cacheKeys.includes(SHELL_CACHE),
+          `Expected CacheStorage to include "${SHELL_CACHE}", found [${cacheKeys.join(', ')}]`
+        );
+        session.assertClean('[layout] service worker');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+});
