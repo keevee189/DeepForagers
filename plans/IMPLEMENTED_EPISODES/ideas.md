@@ -573,6 +573,14 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ---
 
+### Episode 24: Bottlenose Dolphin (*Tursiops truncatus*) — "The Mud-Ring Net" (`0.3–1.0 m` carbonate bank, Florida Bay, USA, ~156 s)
+
+- **Design Package**: [DESIGN.md](episode-24-bottlenose-dolphin/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-24-bottlenose-dolphin/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-24-bottlenose-dolphin/preview.html)
+- **Location**: Florida Bay, Everglades National Park, USA (`25.0°N, 80.7°W` • **Gulf & Florida** Expedition Atlas cluster).
+- **Implemented In**: [`ts/types.ts`](../../ts/types.ts), [`ts/episodes.ts`](../../ts/episodes.ts) (`evaluateDolphinSnap`, `evaluateDolphinMudRingState`, `dolphinHuntCardRect`, `computeDolphinMudRingActorScreenCoords`), [`ts/simEngine.ts`](../../ts/simEngine.ts), [`ts/render/episodes/cetaceanPack.ts`](../../ts/render/episodes/cetaceanPack.ts) (`drawDolphinMudRingEpisode`), [`ts/render/episodes.ts`](../../ts/render/episodes.ts), [`ts/renderer.ts`](../../ts/renderer.ts), [`ts/soundscape.ts`](../../ts/soundscape.ts), [`ts/audio.ts`](../../ts/audio.ts), [`ts/content.ts`](../../ts/content.ts), [`ts/chatContext.ts`](../../ts/chatContext.ts), [`ts/app.ts`](../../ts/app.ts), [`ts/ui/controllers.ts`](../../ts/ui/controllers.ts), [`ts/routing.ts`](../../ts/routing.ts), [`ts/screensaver.ts`](../../ts/screensaver.ts), `audio/narration/dolphin_mud_ring_ch0..ch3.wav`, and automated tests.
+
+---
+
 ### Episode 17: Reef Manta Ray — "The Ricochet Cyclone" (`6–14 m` bay, Hanifaru Bay, Maldives, ~129 s)
 
 - **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-17-reef-manta-ray/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/IMPLEMENTED_EPISODES/episode-17-reef-manta-ray/preview.html)
@@ -595,4 +603,12 @@ Every chat request includes a structured snapshot of what is happening on screen
 - **Design Package**: [DESIGN.md](episode-22-humboldt-squid/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-22-humboldt-squid/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-22-humboldt-squid/preview.html)
 - **Location**: Off Santa Rosalía, Gulf of California, Mexico (`27.3°N, 112.2°W` • standalone Expedition Atlas pin).
 - **Implemented In**: [`ts/types.ts`](../../ts/types.ts), [`ts/episodes.ts`](../../ts/episodes.ts), [`ts/simEngine.ts`](../../ts/simEngine.ts), [`ts/render/episodes.ts`](../../ts/render/episodes.ts), [`ts/renderer.ts`](../../ts/renderer.ts), [`ts/soundscape.ts`](../../ts/soundscape.ts), [`ts/audio.ts`](../../ts/audio.ts), [`ts/content.ts`](../../ts/content.ts), [`ts/chatContext.ts`](../../ts/chatContext.ts), [`ts/app.ts`](../../ts/app.ts), [`ts/ui/controllers.ts`](../../ts/ui/controllers.ts), [`ts/routing.ts`](../../ts/routing.ts), `audio/narration/humboldt_squid_double_life_ch0..ch3.wav`, and automated tests.
+
+---
+
+### Episode 24: Bottlenose Dolphin (*Tursiops truncatus*) — "The Mud-Ring Net" (`0.3–1.0 m` carbonate bank, Florida Bay, USA, ~156 s)
+
+- **Design Package**: [DESIGN.md](episode-24-bottlenose-dolphin/DESIGN.md) • [Storyboard (`storyboard.svg`)](episode-24-bottlenose-dolphin/storyboard.svg) • [Interactive Preview (`preview.html`)](episode-24-bottlenose-dolphin/preview.html)
+- **Location**: Florida Bay, Everglades National Park, USA (`25.0°N, 80.7°W` • **Gulf & Florida** Expedition Atlas cluster).
+- **Implemented In**: [`ts/types.ts`](../../ts/types.ts), [`ts/episodes.ts`](../../ts/episodes.ts) (`evaluateDolphinSnap`, `evaluateDolphinMudRingState`, `dolphinHuntCardRect`, `computeDolphinMudRingActorScreenCoords`), [`ts/simEngine.ts`](../../ts/simEngine.ts), [`ts/render/episodes/cetaceanPack.ts`](../../ts/render/episodes/cetaceanPack.ts) (`drawDolphinMudRingEpisode`), [`ts/render/episodes.ts`](../../ts/render/episodes.ts), [`ts/renderer.ts`](../../ts/renderer.ts), [`ts/soundscape.ts`](../../ts/soundscape.ts), [`ts/audio.ts`](../../ts/audio.ts), [`ts/content.ts`](../../ts/content.ts), [`ts/chatContext.ts`](../../ts/chatContext.ts), [`ts/app.ts`](../../ts/app.ts), [`ts/ui/controllers.ts`](../../ts/ui/controllers.ts), [`ts/routing.ts`](../../ts/routing.ts), [`ts/screensaver.ts`](../../ts/screensaver.ts), `audio/narration/dolphin_mud_ring_ch0..ch3.wav`, and automated tests.
 

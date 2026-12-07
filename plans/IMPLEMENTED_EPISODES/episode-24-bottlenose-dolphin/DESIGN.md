@@ -14,7 +14,7 @@
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-06 | "storyboard approved" | `preview.html` approved |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-06 | "spec approved" | Phase 1 complete; ready for Stage 2 upon explicit go-ahead |
 | Stage 2 — Implemented (Phase 2) | **Implemented** | 2026-12-06 | "Implement it" | Branch `episode-bottle-nose-dolphin` |
-| Archival | Pending | | | |
+| Archival | **Archived** | User, 2026-12-06 | "Looks good. verified. archive it" | Moved to `plans/IMPLEMENTED_EPISODES/episode-24-bottlenose-dolphin/` |
 
 - **Slug:** `episode-24-bottlenose-dolphin` · **Branch:** `episode-bottle-nose-dolphin` (cut from `20261206`)
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b)
