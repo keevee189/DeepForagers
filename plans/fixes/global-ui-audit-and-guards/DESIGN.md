@@ -12,7 +12,7 @@
 | Fix Spec | Approved | 2026-12-07 | First draft by Antigravity from [claude_review.md](../../code_reviews/20261206/claude_review.md); reworked by Claude after ideation with Vijay; signed off (*"fix spec approved"*) |
 | Revisit | Updated | 2026-12-07 | Reworked with Vijay: moved to `plans/weekly_checks/`, 45-min ceiling, Phase 0 `npm run test:ui` triage + weighted circuit breaker, generic `S + T + C` scoring, dropped duplicate "new this week" walks |
 | Revisit (2) | Updated | 2026-12-07 | Settled 6 refinements with Vijay: `ui-smoke-guard` prerequisite + required fail-closed `smoke_command` + two-beat Phase 2 smoke-test habit; scoped `T` + Global Churn banner; uncapped `S` + `min 1/group + 2 pooled + 1 rotating` fairness + tie-breakers/ledger rules; concrete `CONFIG.md` schema & spec lookup; clean-tree pre-flight + per-pick time-boxing + busiest-chapter audio/smoothness scoping; canonical `/home/antigravity_users/agents/skills/` path & user-neutral `SKILL.md` |
-| Implemented | Complete | 2026-12-07 | Commit (`fix(global-ui-audit-and-guards): implemented`): pending local commit below |
+| Implemented | Complete | 2026-12-07 | Commit (`fix(global-ui-audit-and-guards): implemented`): `b634aae` |
 | Archived | Pending | | |
 
 - **Track:** `Neither A nor B — process, skill, and config only (no shipped app code changes; both track checklists N/A)`
@@ -216,7 +216,7 @@ Add the **identity check** from Phase 1 to `/home/antigravity_users/agents/skill
 | Dry run: Phase 0 short-circuit path (simulated `score ≥ 5`) | PASS | 2026-12-07 | Verified `score = 5` trips circuit breaker (`tripped: true`) and produces `Short-circuited` ledger output |
 | Dry run: Phase 0 pick scoring (Run #1 baseline, uncapped `S`, scoped `T`, `min 1/group + 2 pooled + 1 rotating`, tie-breakers, `<last-run-commit>` skipping `Short-circuited` row) | PASS | 2026-12-07 | Run #1 picks verified (`beaked_whale`, `cuttlefish_hypnosis`, `dolphin_mud_ring`, `electric_ray_battery`, `barreleye_thief`); simulated Run #2 verified `Short-circuited` skip, `(deferred)` preservation of `S = 12`, scoped `T = +3` (`polarAbyssal.ts`), Global Churn (`app.ts`), and alphabetical tie-breakers |
 | Dry run: full `/check-weekly http://127.0.0.1:8123`, timed | PASS | 2026-12-07 | Completed in `9 min` total (`≤ 45 min` ceiling; max pick `60.4 s` vs `6 min` target / `7 min` hard stop); Phase 0 `npm run test:ui` `41/41` (`score = 0 / Open`), caught 4 real Must-Fix + 1 Should-Fix items, wrote `plans/weekly_checks/20261207/report.md` and `LEDGER.md` Row #1 |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | Pending final verification run below |
-| Local checkpoint commit (`fix(global-ui-audit-and-guards): implemented`) | Pending | 2026-12-07 | Staging only `AGENTS.md`, `plans/fixes/global-ui-audit-and-guards/DESIGN.md`, and `plans/weekly_checks/*` |
-| `/check-code 20261207 plans/fixes/global-ui-audit-and-guards` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 375/375 Node tests pass (~9.0 s), including `tests/standards-sync.test.ts`; only `AGENTS.md`, `DESIGN.md`, and `plans/weekly_checks/*` changed in repo |
+| Local checkpoint commit (`fix(global-ui-audit-and-guards): implemented`) | Done | 2026-12-07 | `b634aae` on clean git tree (`20261207-global-ui-audit-and-guards-imple`) |
+| `/check-code 20261207 plans/fixes/global-ui-audit-and-guards` | PASS | 2026-12-07 | Reviewed `b634aae` (plus `/home/antigravity_users/agents/skills/check-weekly/SKILL.md` & `check-ui/SKILL.md`); Must-Fix: 0; deferred: none |
 | `/check-ui …` | N/A | 2026-12-07 | `N/A — nothing shipped changed` |
