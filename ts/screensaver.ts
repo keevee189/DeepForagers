@@ -199,6 +199,13 @@ export const SCREENSAVER_CLIPS: Readonly<Record<RareEpisodeId, ScreensaverClipSp
     xray: false,
     label: 'The Inverted Snowstorm — upward rose-gold coral bundles',
   },
+  dolphin_mud_ring: {
+    episodeId: 'dolphin_mud_ring',
+    startSec: 94,
+    durationSec: 8,
+    xray: false,
+    label: 'Airborne Leap — silver mullet arcing over the mud ring',
+  },
 };
 
 /** Curated highlight registry for every Hero Forager (typed against `DiverSpecies`, so a new diver needs a clip). */

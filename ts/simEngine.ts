@@ -66,6 +66,7 @@ import {
   createLarvaceanState,
   createHumboldtSquidState,
   createCoralSpawningState,
+  createDolphinMudRingState,
   createBubbleNetEpisodeState,
   createDvmEpisodeState,
   createHydrothermalEpisodeState,
@@ -92,6 +93,7 @@ import {
   stepLarvaceanEpisode,
   stepHumboldtSquidEpisode,
   stepCoralSpawningEpisode,
+  stepDolphinMudRingEpisode,
   iguanaSceneDepthToWorld,
   swordfishSceneDepthToWorld,
   gannetAltToWorldDepth,
@@ -308,7 +310,14 @@ export type SimSoundId =
   | 'coral_polyp_pulse'
   | 'coral_bundle_pop'
   | 'coral_bubble_rise'
-  | 'coral_slick_lap';
+  | 'coral_slick_lap'
+  | 'dolphin_blowhole_breath'
+  | 'dolphin_fluke_thump'
+  | 'dolphin_silt_whoosh'
+  | 'dolphin_click_train'
+  | 'dolphin_snap_real'
+  | 'dolphin_snap_slow'
+  | 'dolphin_splash_catch';
 
 export type SimEvent =
   | {
@@ -1253,6 +1262,23 @@ export function createEpisodeTripState(
         bpm: 44,
       });
       break;
+    case 'dolphin_mud_ring':
+      seafloorDepth = 1.5;
+      targetDepth = 0.7;
+      episode = createDolphinMudRingState(anchorX, viewportWidth, 800);
+      diveTraceDepths = [0.2, 1.5];
+      cameraDepth = 0.5;
+      sonarLabel = 'Florida Bay • ~26°C';
+      hero = makeHero({
+        x: -360,
+        depth: 0.7,
+        scale: DIVER_SPECS[diver].baseScale,
+        swimFreq: 1.0,
+        lungVolume: 0.95,
+        oxygen: 100,
+        bpm: 44,
+      });
+      break;
     case 'hydrothermal':
       seafloorDepth = 2400;
       targetDepth = 2400;
@@ -1904,6 +1930,18 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'coral_spawning', chapter: 3, minElapsedSec: 91.5, featureKey: 'coral_surface_slick', badgeText: 'Pink Surface Slick', accent: '#fda4af', radiusPx: 96 },
   { episode: 'coral_spawning', chapter: 3, minElapsedSec: 100.5, featureKey: 'coral_planula_swim', badgeText: 'Ciliated Planula Larva', accent: '#4ade80', radiusPx: 78 },
   { episode: 'coral_spawning', chapter: 3, minElapsedSec: 110.5, featureKey: 'coral_algae_settle', badgeText: 'Coralline Algae Settlement', xrayOffBadgeText: 'Basal Plate • Press X', accent: '#e2f4ff', radiusPx: 84 },
+  { episode: 'dolphin_mud_ring', chapter: 0, minElapsedSec: 2.0, featureKey: 'dolphin_shallow_bank', badgeText: 'Carbonate Mud Bank (< 1 m)', accent: '#e7dcc6', radiusPx: 94 },
+  { episode: 'dolphin_mud_ring', chapter: 0, minElapsedSec: 14.0, featureKey: 'dolphin_blowhole_breath', badgeText: 'Voluntary Nasal Plug Seal', xrayOffBadgeText: 'Blowhole Breath • Press X', accent: '#a78bfa', radiusPx: 76 },
+  { episode: 'dolphin_mud_ring', chapter: 0, minElapsedSec: 26.0, featureKey: 'dolphin_mullet_school', badgeText: 'Silver Mullet School', accent: '#f8fafc', radiusPx: 82 },
+  { episode: 'dolphin_mud_ring', chapter: 1, minElapsedSec: 42.5, featureKey: 'dolphin_ring_maker_spin', badgeText: 'Ring-Maker Tight Circle', accent: '#38bdf8', radiusPx: 88 },
+  { episode: 'dolphin_mud_ring', chapter: 1, minElapsedSec: 54.0, featureKey: 'dolphin_silt_wall', badgeText: '~8 m Carbonate Silt Ring', accent: '#f3ebd9', radiusPx: 96 },
+  { episode: 'dolphin_mud_ring', chapter: 1, minElapsedSec: 66.0, featureKey: 'dolphin_melon_sonar', badgeText: 'Melon & Jaw-Fat Biosonar', xrayOffBadgeText: 'Biosonar Lens • Press X', accent: '#fbbf24', radiusPx: 78 },
+  { episode: 'dolphin_mud_ring', chapter: 2, minElapsedSec: 81.5, featureKey: 'dolphin_ring_closes', badgeText: 'Mud Curtain Closes', accent: '#d9c7a3', radiusPx: 92 },
+  { episode: 'dolphin_mud_ring', chapter: 2, minElapsedSec: 91.0, featureKey: 'dolphin_airborne_leap', badgeText: 'Airborne Mullet Leap', accent: '#38bdf8', radiusPx: 80 },
+  { episode: 'dolphin_mud_ring', chapter: 2, minElapsedSec: 103.0, featureKey: 'dolphin_pan_bone_jaw', badgeText: 'Conical Jaws & Pan Bone', xrayOffBadgeText: 'Mid-Air Catch • Press X', accent: '#38bdf8', radiusPx: 84 },
+  { episode: 'dolphin_mud_ring', chapter: 3, minElapsedSec: 121.0, featureKey: 'dolphin_share_catches', badgeText: 'Pod Perimeter Catches', accent: '#4ade80', radiusPx: 88 },
+  { episode: 'dolphin_mud_ring', chapter: 3, minElapsedSec: 134.0, featureKey: 'dolphin_mud_settles', badgeText: 'Silt Settles on Turtle Grass', accent: '#5b8c5a', radiusPx: 94 },
+  { episode: 'dolphin_mud_ring', chapter: 3, minElapsedSec: 145.0, featureKey: 'dolphin_rare_skill', badgeText: 'Rare Local Coastal Skill', accent: '#e2f4ff', radiusPx: 86 },
 ];
 
 function stepEpisodeChapterSpotlights(
@@ -2886,6 +2924,34 @@ function updateEpisode(
     if (res.gillSealFired) events.push({ kind: 'sound', sound: 'hammerhead_gill_seal' });
     if (res.electroLockFired) events.push({ kind: 'sound', sound: 'hammerhead_electro_lock' });
     if (res.ascentChillFired) events.push({ kind: 'sound', sound: 'hammerhead_ascent_chill' });
+
+    s.sonarLabel = ep.phaseLabel;
+    if (res.chapterChanged) {
+      clearActiveSpotlight(s, runtime, events, false);
+      events.push({ kind: 'announce_episode_chapter', chapter: ep.chapter });
+    }
+    stepEpisodeChapterSpotlights(s, runtime, events);
+    events.push({ kind: 'sync_mission_hud' });
+    if (!wasCompleted && ep.completed) {
+      clearActiveSpotlight(s, runtime, events, false);
+      s.phase = 'COMPLETE';
+      events.push({ kind: 'experience_complete' });
+    }
+    return;
+  }
+
+  if (ep.kind === 'dolphin_mud_ring') {
+    const wasCompleted = ep.completed;
+    const res = stepDolphinMudRingEpisode(ep, dt);
+
+    w.x = -360;
+    w.depth = ep.depthM;
+    w.angle = 0;
+    w.swimFreq = 1.0;
+
+    if (res.realSnapFired) events.push({ kind: 'sound', sound: 'dolphin_snap_real' });
+    if (res.slowSnapFired) events.push({ kind: 'sound', sound: 'dolphin_snap_slow' });
+    if (res.ch4CatchFired) events.push({ kind: 'sound', sound: 'dolphin_splash_catch' });
 
     s.sonarLabel = ep.phaseLabel;
     if (res.chapterChanged) {
@@ -5973,6 +6039,8 @@ function computeTargetCameraDepth(state: SimulationState): number {
       return ep.kind === 'humboldt_squid_double_life' ? ep.depthM : 300;
     case 'coral_spawning':
       return ep.kind === 'coral_spawning' ? ep.depthM : 8;
+    case 'dolphin_mud_ring':
+      return ep.kind === 'dolphin_mud_ring' ? ep.depthM : 0.7;
     case 'hydrothermal':
       return Math.min(2360, Math.max(2280, w.depth + 14));
   }

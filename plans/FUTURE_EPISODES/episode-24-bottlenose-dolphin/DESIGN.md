@@ -13,7 +13,7 @@
 | 1a — Concept & Science | **Approved** | User, 2026-12-06 | "Concept approved" | Q1–Q2 resolved; strip saved as `storyboard.svg` |
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-06 | "storyboard approved" | `preview.html` approved |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-06 | "spec approved" | Phase 1 complete; ready for Stage 2 upon explicit go-ahead |
-| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
+| Stage 2 — Implemented (Phase 2) | **Implemented** | 2026-12-06 | "Implement it" | Branch `episode-bottle-nose-dolphin` |
 | Archival | Pending | | | |
 
 - **Slug:** `episode-24-bottlenose-dolphin` · **Branch:** `episode-bottle-nose-dolphin` (cut from `20261206`)
@@ -154,54 +154,54 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 
 ### 11.1 Radiographic X-Ray — [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
 How the design meets it: 5-layer glass shell (`1 - 0.74 * xa`) with cyan rim, articulated cetacean skeleton (cranium, rostrum, teeth, flexing spine, ribs, pentadactyl flippers), `#ff3b5c` heart + aorta, lungs, fatty melon, mandibular jaw fats + pan bone, blowhole nasal plug, stomach, 5 upright museum pills, and `EPISODE_INSPECT_HEROES` registration inside `beginHeroInspect()` / `endHeroInspect()`.
-- [ ] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
-- [ ] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
-- [ ] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
-- [ ] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
-- [ ] Biological completeness: no more than 50% of the body left blank in X-Ray.
-- [ ] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
-- [ ] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
-- [ ] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
+- [x] Glass shell + cyan rim: skin fades (`1 - 0.74 * xa`) into translucent glass with `rgba(138, 232, 255, 0.78)` rim — no opaque FLIR skin.
+- [x] Articulated skeleton: skull/jaw, segmented spine, ribs, fin/limb bones present and moving with live kinematics.
+- [x] Connected organs: iconic `#ff3b5c` heart + glow wired into a vessel/aorta; lungs or gills present; species-unique organs highlighted.
+- [x] Consistent color semantics: crimson → icy blue for cold/vasoconstriction; thermal washes low-alpha (`≤ 0.28`) behind organs.
+- [x] Biological completeness: no more than 50% of the body left blank in X-Ray.
+- [x] Museum-diagram organ pills: `10.5px Nunito` dark-navy pills, colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, vertical anti-overlap.
+- [x] Natural view unaffected: X-Ray off restores the exact natural creature; nothing drawn at `xrayAlpha <= 0.02`.
+- [x] 2× Inspect Zoom: paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; hero features registered in `EPISODE_INSPECT_HEROES` and drawn inside `beginHeroInspect()` / `endHeroInspect()`.
 
 ### 11.2 On-Canvas Callouts — [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
 How the design meets it: All on-canvas text uses Tiers 1–4 only, `Nunito` / `Outfit` fonts, `drawXrayOrganPills()` + `layoutXrayOrganPills()`, and `dolphinHuntCardRect(w, h)` passed as `exclusions`.
-- [ ] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
-- [ ] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
-- [ ] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
-- [ ] Bundled fonts only (`Nunito` / `Outfit`).
-- [ ] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
-- [ ] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
-- [ ] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
-- [ ] Pill-layout invariants green in `tests/simulation.test.ts`.
+- [x] Every on-canvas message belongs to one of the 4 tiers (no ad-hoc prose banners).
+- [x] Shared helpers used: `renderLabelPills()` / `drawXrayOrganPills()`.
+- [x] Zero ad-hoc X-Ray banners or unboxed floating vitals; no Story Dock duplication; pills `≤ 32` chars.
+- [x] Bundled fonts only (`Nunito` / `Outfit`).
+- [x] Live-HUD clearance via the shared `layoutXrayOrganPills()` (`ts/render/hudLayout.ts`): pill box in `[topInset + 8, H − bottomInset − 8]`, pushed ≥ 8 px out of side cards / FAB / Tier 4 rects, `≥ 22 px` anti-overlap, never drawn under HUD; Tier 2–3 also clear the live HUD; pills always upright.
+- [x] Tier 4 rect helper: every side card exports a `…Rect(w, h)` helper passed as `exclusions` (no full-height `rightMargin`).
+- [x] Safe margins verified at `1280×800`, `768×1024` and `390×844`, in every chapter.
+- [x] Pill-layout invariants green in `tests/simulation.test.ts`.
 
 ### 11.3 Pacing & Continuity — [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
 How the design meets it: §10 gives `3.8–4.9 s` estimated headroom per chapter (`EPISODE_STORY_CLOCKS` `[0, 40, 80, 118, 156]`), all ambient motion (waterline, light shafts, seagrass sway, silt swirl, mullet cruise) runs on `state.time`, and all hero/pod positions interpolate $C^0$-continuously across chapter boundaries.
-- [ ] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
-- [ ] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
-- [ ] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
-- [ ] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
-- [ ] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
+- [x] Headroom: every chapter `≥ 3.0 s` over its WAV (`tests/narration.test.ts`).
+- [x] Story clock: `EPISODE_STORY_CLOCKS` matches `chapterBoundariesSec`, strictly increasing, round-trips.
+- [x] Fluid with and without voice: completes with `narratorBusy` false/true with zero stalls at `1×`.
+- [x] Living motion driven by `state.time`, never solely by `ep.elapsed` (no frozen ocean on boundary holds).
+- [x] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
 Applies? `Yes` — Ch 3 replays the `< 0.4 s` airborne mullet leap & mid-air catcher jaw snap via `evaluateDolphinSnap(strikeU)`.
-- [ ] Single pure evaluator: Beats A and C share one `evaluateDolphinSnap(strikeU)`, `strikeU ∈ [0, 1]`.
-- [ ] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold.
-- [ ] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill.
-- [ ] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry.
-- [ ] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom.
+- [x] Single pure evaluator: Beats A and C share one `evaluateDolphinSnap(strikeU)`, `strikeU ∈ [0, 1]`.
+- [x] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold.
+- [x] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill.
+- [x] Beat C: top-center `↺ SLOW-MO REPLAY` pill (HUD-safe; hit badges at `y ≥ 136`), vignette, separated SFX/telemetry.
+- [x] Beat D: clean $C^0$ settle back to live; narration calls out the rewind beat; `≥ 3.0 s` headroom.
 
 ### 11.5 Platform & UX — [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 How the design meets it: Registered in `RareEpisodeId` (`'dolphin_mud_ring'`), `EPISODE_CATALOG`, `ts/atlasMap.ts` (`25.0°N, 80.7°W`, `gulf_florida` cluster), `VALID_EPISODE_KINDS`, 12 chapter-synced spotlights (3 per chapter), 4 clickable targets (`Hero Ring-Maker Dolphin`, `Catcher Podmate`, `Leaping Mullet`, `Carbonate Mud Curtain`) with fact cards + 3 Gemini starter chips each, and `SCREENSAVER_CLIPS['dolphin_mud_ring']` set to Ch 3's slow-mo airborne leap & snap.
-- [ ] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
-- [ ] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
-- [ ] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
-- [ ] Story Dock beats + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
-- [ ] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
-- [ ] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
-- [ ] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
-- [ ] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
-- [ ] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*
-- [ ] Ocean Reel clip: `SCREENSAVER_CLIPS[id]` set to the signature moment (`startSec`, `durationSec`, `xray`), ending before completion. *Code: tests. UI: start the reel (`V`) and watch the clip play.*
+- [x] Progress rail with 3 chapter ticks; 4-step phase stepper with click and `1`–`4` chapter jumping. *Code: tests. UI: jump to each chapter.*
+- [x] Completes once (`experience_complete` on the edge only); triple chime after `2.0 s` quiet; summary modal shown. *Code: tests. UI: play to the end; the audio meter hears the chime once.*
+- [x] Atlas pin: `GeoLocation` (`name`, `region`, `lat`, `lon`, `targetZoom`, `whyHere`) registered in `EPISODE_CATALOG` and `ts/atlasMap.ts`, with test parity. *Code: tests. UI: the pin appears and fly-to lands on it.*
+- [x] Story Dock beats + Story Archive → Gemini Dive Story Log. *UI: watch beats archive; open the log and check it is complete.*
+- [x] Gemini: registered in `VALID_EPISODE_KINDS`, episode-aware system instruction, 3 starter chips for scene and each clickable target. *Code. UI: chips shown for the scene and each target.*
+- [x] Controls parity: `Space`, `R`, `X`, `1`–`4`, `1× / 1.5× / 2×`, `E`, live Mission HUD telemetry. *UI: each key and its touch equivalent.*
+- [x] Summary modal: `sumPrey`, depth range, `sumSpotted`. *UI: read the modal at completion.*
+- [x] 12 spotlights (3 per chapter) with finite, visible world positions. *Code: tests. UI: each spotlight appears on screen.*
+- [x] 3–4 clickable targets with fact cards, mini-portraits, and "Ask Gemini…". *UI: click each target.*
+- [x] Ocean Reel clip: `SCREENSAVER_CLIPS[id]` set to the signature moment (`startSec`, `durationSec`, `xray`), ending before completion. *Code: tests. UI: start the reel (`V`) and watch the clip play.*
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
 How the design meets it:
@@ -209,26 +209,26 @@ How the design meets it:
 - **Tier B (Supporting Actors):** 3 catcher podmates (two-tone countershaded + back/front depth), schooling mullet (back/front layer separation), billowing carbonate silt curtain + swaying turtle-grass blades.
 - **Tier C (Background):** Distant mangrove/bank silhouettes & far dolphins with depth haze.
 - **Scene Depth:** Sunlit Florida Bay turquoise gradient, volumetric light shafts, crisp waterline reflection band, and pale carbonate mud seafloor (`#f3ebd9 → #cbb893`).
-- [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
-- [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
-- [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
-- [ ] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
-- [ ] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
-- [ ] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
-- [ ] One consistent light source for all highlights and shafts.
-- [ ] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
-- [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
-- [ ] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
-- [ ] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
+- [x] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
+- [x] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
+- [x] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
+- [x] Tier C background: depth haze (smaller, lower contrast, fading toward the water color).
+- [x] Scene depth: water depth gradient, light shafts in sunlit scenes, waterline reflection band where the surface shows; dark scenes use ambient/bioluminescent light, not fake sun.
+- [x] Readability: every silhouette clear against the water at `1280×800` and `390×844`.
+- [x] One consistent light source for all highlights and shafts.
+- [x] X-Ray compatible: shading fades with the skin (`1 - 0.74 * xa`); X-Ray off restores the exact natural view.
+- [x] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
+- [x] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
+- [x] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it: `EPISODE_SOUNDSCAPE['dolphin_mud_ring']` uses `'surface_waves'` habitat bed across all 4 shallow chapters (`0–1.5 m`), opening surface-breath/splash cue, `state.time`-driven incidental pool (tail fluke thump, silt whoosh, mullet school swish, splash/snap, calm blowhole exhale — all non-vocal movement/water cues or verified dolphin clicks), replay Beat A + B free of incidental cues and Beat C soft, and quiet completion hush.
-- [ ] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
-- [ ] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
-- [ ] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
-- [ ] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
-- [ ] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
-- [ ] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
+- [x] `EPISODE_SOUNDSCAPE` entry with per-chapter habitat, opening cue and incidental pool
+- [x] Gap test green (`≤ 6.0 s` sunlit / `≤ 8.0 s` twilight & abyssal; hush windows `≤ 12 s` each, `≤ 20 %` total)
+- [x] Cues keep running through boundary holds; quiet from `COMPLETE` to chime + 3 s, then half density
+- [x] Ownership test green (every cue owned or shared; one synth per cue; no borrowed species sounds)
+- [x] Animal-call sounds backed by Science Claims Table rows; movement or water sounds for species with no known calls
+- [x] Mix budget respected (incidental peak `≤ 0.06`, bed `≤ 0.07`, 4-voice cap); replay Beat A + B free of incidental cues, Beat C soft
 
 ---
 

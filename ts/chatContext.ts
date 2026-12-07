@@ -161,6 +161,7 @@ const VALID_EPISODE_KINDS: ReadonlySet<string> = new Set([
   'humboldt_squid_double_life',
   'larvacean_mucus_palace',
   'coral_spawning',
+  'dolphin_mud_ring',
 ]);
 
 /**
@@ -261,7 +262,9 @@ export function buildSystemInstruction(
                                               ? 'Giant Larvacean — The 1-Meter Mucus Palace'
                                               : snapshot.episodeKind === 'coral_spawning'
                                                 ? 'Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm'
-                                                : 'Black Smokers & Yeti Crabs';
+                                                : snapshot.episodeKind === 'dolphin_mud_ring'
+                                                  ? 'Bottlenose Dolphin — The Mud-Ring Net'
+                                                  : 'Black Smokers & Yeti Crabs';
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -910,7 +913,46 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
     ];
   }
 
+  if (snapshot.entityId === 'dolphin_ring_maker') {
+    return [
+      'How does one dolphin whip up an ~8-meter mud ring in Florida Bay?',
+      'How do dolphins seal their blowhole underwater and choose every breath?',
+      'How does echolocation work through the melon and jaw pan bone?',
+    ];
+  }
+
+  if (snapshot.entityId === 'dolphin_catcher') {
+    return [
+      'How do the catcher dolphins coordinate around the mud ring?',
+      'Why do catchers wait outside the silt wall with open mouths?',
+      'Are mud-ring catches always successful, or do some mullet escape?',
+    ];
+  }
+
+  if (snapshot.entityId === 'dolphin_leaping_mullet') {
+    return [
+      'Why do mullet leap into the air instead of swimming through the mud wall?',
+      'How fast is the airborne mullet leap and mid-air snap?',
+      'What happens to the mullet school once the mud curtain settles?',
+    ];
+  }
+
+  if (snapshot.entityId === 'dolphin_mud_curtain') {
+    return [
+      'What is Florida Bay’s pale carbonate mud made of?',
+      'Why does thick suspended mud scatter dolphin echolocation clicks?',
+      'Why is mud-ring feeding seen mainly in Florida Bay and Belize?',
+    ];
+  }
+
   if (snapshot.entityKind === 'scene') {
+    if (snapshot.episodeKind === 'dolphin_mud_ring') {
+      return [
+        'Why do Florida Bay dolphins build a fishing net out of mud?',
+        'How does the pod split into a ring-maker and perimeter catchers?',
+        'Why is mud-ring feeding a rare, localized skill?',
+      ];
+    }
     if (snapshot.episodeKind === 'coral_spawning') {
       return [
         'Why does coral spawning look like an inverted snowstorm?',

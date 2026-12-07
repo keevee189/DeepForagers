@@ -42,6 +42,7 @@ import {
   computeLarvaceanActorScreenCoords,
   computeHumboldtActorScreenCoords,
   computeCoralSpawningActorScreenCoords,
+  computeDolphinMudRingActorScreenCoords,
   getEpisodeCanvasExclusions,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
@@ -937,6 +938,21 @@ function hitTestSceneUnzoomed(
     ) {
       return { kind: 'episode_feature', featureId: 'coral_polyp_colony' };
     }
+  } else if (state.episode?.kind === 'dolphin_mud_ring') {
+    const ep = state.episode;
+    const layout = computeDolphinMudRingActorScreenCoords(ep, viewportWidth, viewportHeight);
+    if (Math.hypot(cx - layout.mulletX, cy - layout.mulletY) <= 34) {
+      return { kind: 'episode_feature', featureId: 'dolphin_leaping_mullet' };
+    }
+    if (Math.hypot((cx - layout.heroX) / 68, (cy - layout.heroY) / 34) <= 1) {
+      return { kind: 'episode_feature', featureId: 'dolphin_ring_maker' };
+    }
+    if (Math.hypot((cx - layout.catcherX) / 56, (cy - layout.catcherY) / 36) <= 1) {
+      return { kind: 'episode_feature', featureId: 'dolphin_catcher' };
+    }
+    if (ep.siltWall > 0.08 && Math.hypot((cx - layout.siltX) / 70, (cy - layout.siltY) / 52) <= 1) {
+      return { kind: 'episode_feature', featureId: 'dolphin_mud_curtain' };
+    }
   }
 
   // Check active hero diver in rotated local body coordinates (hidden during Rare Ocean Episodes)
@@ -1754,6 +1770,36 @@ export class OceanRenderer {
         ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
       ]
     );
+      return;
+    }
+
+    // Dedicated Florida Bay carbonate mud-bank stage for Episode 24 (Bottlenose Dolphin)
+    if (state.episode?.kind === 'dolphin_mud_ring') {
+      const hoveredFeature =
+        state.hoveredTarget?.kind === 'episode_feature' ? state.hoveredTarget.featureId : null;
+      episodeDrawers.drawDolphinMudRingEpisode?.(
+        ctx,
+        this.episodeRenderCtx,
+        state.episode,
+        width,
+        height,
+        time,
+        this.xrayAlpha,
+        hoveredFeature
+      );
+      this._drawAtmosphericVignette(ctx, width, height, 18);
+      const { x: heroX, y: heroY } = this.getHeroScreenPosition(state);
+      this._drawPhenomenonSpotlight(ctx, state, heroX, heroY, this._episodeInspect?.t ?? 0, time);
+      this._drawPopups(
+        ctx,
+        popups,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        [
+          ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+        ]
+      );
       return;
     }
 
@@ -4906,6 +4952,39 @@ export class OceanRenderer {
       ctx.arc(cssW * 0.46, cssH * 0.6, 2.4, 0, Math.PI * 2);
       ctx.arc(cssW * 0.54, cssH * 0.6, 2.4, 0, Math.PI * 2);
       ctx.fill();
+    } else if (
+      target.kind === 'episode_feature' &&
+      (target.featureId === 'dolphin_ring_maker' ||
+        target.featureId === 'dolphin_catcher' ||
+        target.featureId === 'dolphin_leaping_mullet' ||
+        target.featureId === 'dolphin_mud_curtain')
+    ) {
+      const bg = ctx.createLinearGradient(0, 0, 0, cssH);
+      bg.addColorStop(0, '#38a3b6');
+      bg.addColorStop(0.75, '#16697e');
+      bg.addColorStop(1, '#e7dcc6');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+      if (target.featureId === 'dolphin_leaping_mullet') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.5, cssH * 0.45, cssW * 0.24, cssH * 0.1, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (target.featureId === 'dolphin_mud_curtain') {
+        ctx.fillStyle = 'rgba(243, 235, 217, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.5, cssH * 0.62, cssW * 0.34, cssH * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#3b4958';
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.48, cssH * 0.52, cssW * 0.28, cssH * 0.12, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#eef2f6';
+        ctx.beginPath();
+        ctx.ellipse(cssW * 0.5, cssH * 0.56, cssW * 0.22, cssH * 0.06, -0.1, 0, Math.PI);
+        ctx.fill();
+      }
     } else if (
       target.kind === 'episode_feature' &&
       (target.featureId === 'coral_polyp_colony' ||

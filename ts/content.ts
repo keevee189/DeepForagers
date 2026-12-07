@@ -2004,6 +2004,31 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'At the calm surface, bundles break open into a pink slick so different colonies can cross-fertilize. Days later, swimming planula larvae follow coralline algae cues to settle and start a new reef.',
     clipPath: 'audio/narration/coral_spawning_ch3.wav',
   },
+  // Ep 24 Bottlenose Dolphin — "The Mud-Ring Net": DESIGN.md §10 lines
+  dolphin_mud_ring_ch0: {
+    id: 'dolphin_mud_ring_ch0',
+    priority: 'major',
+    text: 'In the knee-deep turquoise shallows of Florida Bay, a pod of coastal bottlenose dolphins glides over pale carbonate mud made from crushed shells and chalky algae. Notice how each dolphin rises to breathe through its blowhole before diving back to scout a silver school of mullet.',
+    clipPath: 'audio/narration/dolphin_mud_ring_ch0.wav',
+  },
+  dolphin_mud_ring_ch1: {
+    id: 'dolphin_mud_ring_ch1',
+    priority: 'major',
+    text: 'Now the pod splits into roles. One ring-maker swims a tight circle, beating its tail against the mud to whip up a glowing silt curtain roughly eight meters wide, while catchers line up outside. Through the murky shallows, melon-focused clicks and jaw fats help track the school.',
+    clipPath: 'audio/narration/dolphin_mud_ring_ch1.wav',
+  },
+  dolphin_mud_ring_ch2: {
+    id: 'dolphin_mud_ring_ch2',
+    priority: 'major',
+    text: 'The mud wall closes! Startled mullet refuse to swim into the cloud and burst straight into the air. Blink and you missed that mid-air snap! Let’s rewind and watch in slow motion as a leaping mullet arcs right into waiting open jaws.',
+    clipPath: 'audio/narration/dolphin_mud_ring_ch2.wav',
+  },
+  dolphin_mud_ring_ch3: {
+    id: 'dolphin_mud_ring_ch3',
+    priority: 'major',
+    text: 'Two more mullet leap and get snatched as the powdery silt drifts back onto the turtle-grass bank. The pod surfaces together for synchronized breaths. Mud-ring feeding is a rare local skill—seen mainly in Florida Bay and Belize—not something all bottlenose dolphins know.',
+    clipPath: 'audio/narration/dolphin_mud_ring_ch3.wav',
+  },
 
   // Core Polar Deep Diver Launches
   launch_whale: {

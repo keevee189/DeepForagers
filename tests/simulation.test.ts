@@ -58,7 +58,10 @@ import {
 } from '../ts/simEngine.js';
 import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
+  computeDolphinMudRingActorScreenCoords,
   computeHumboldtActorScreenCoords,
+  dolphinHuntCardRect,
+  evaluateDolphinSnap,
   evaluateTentacleStrike,
   getEpisodeCanvasExclusions,
   humboldtCardRect,
@@ -4064,7 +4067,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
 });
 
 describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + Calm Pacing)', () => {
-  it('resolves finite visible world coordinates for all 276 Rare Episode feature anchors', () => {
+  it('resolves finite visible world coordinates for all 288 Rare Episode feature anchors', () => {
     const entries = Object.entries(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE) as Array<
       [RareEpisodeId, readonly (typeof EPISODE_SPOTLIGHT_KEYS_BY_EPISODE)[RareEpisodeId][number][]]
     >;
@@ -4084,7 +4087,7 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       assert.equal(resolveEpisodeFeatureWorldPos(s, wrongEp, keys[0]!).visible, false);
     }
 
-    assert.equal(totalKeys, 276);
+    assert.equal(totalKeys, 288);
   });
 
   it('triggers chapter-synced spotlights across all 15 Rare Ocean Episodes without overriding story text and supports X-Ray OFF hints', () => {
@@ -5305,7 +5308,7 @@ describe('Expedition Mini-Globe Cartography & Transition State Machine (ts/geoMa
     const diverEntries = Object.values(DIVER_SPECS);
     const episodeEntries = Object.values(EPISODE_CATALOG);
     assert.equal(diverEntries.length, 8);
-    assert.equal(episodeEntries.length, 23);
+    assert.equal(episodeEntries.length, 24);
 
     for (const entry of [...diverEntries, ...episodeEntries]) {
       const loc = entry.location;
@@ -5553,7 +5556,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
 
   it('maintains 100% cluster membership parity across all divers and episodes', () => {
     const allPins = buildAllAtlasPins();
-    assert.equal(allPins.length, 31);
+    assert.equal(allPins.length, 32);
 
     const world = computeAtlasClusterLayout(
       allPins,
@@ -5575,6 +5578,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
     assert.ok(pen && ross && cal && gulf);
     assert.deepEqual([...gulf.memberIds].sort(), [
       'episode:brine_pool',
+      'episode:dolphin_mud_ring',
       'episode:sailfish_invisible_sword',
       'episode:swordfish_bullet_time',
     ]);
@@ -5834,7 +5838,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       ross_sea: 'diver:weddell@644.4,268.4 diver:penguin@584,198.2 episode:brinicle@525.2,267.6',
       // Re-snapshotted for Ep 10 (5th pin; cluster zoom 4.0 → 4.8); every other layout is unchanged
       california_current: 'episode:barreleye_thief@536.5,214.8 episode:blue_whale_gulp@596.3,285.5 episode:octopus_long_watch@616.3,113.1 episode:humboldt_squid_double_life@580.9,378.4 episode:larvacean_mucus_palace@477.1,285.2',
-      gulf_florida: 'episode:brine_pool@522.1,224 episode:swordfish_bullet_time@641.3,257.6 episode:sailfish_invisible_sword@551.8,313.8',
+      gulf_florida: 'episode:brine_pool@497,222.5 episode:swordfish_bullet_time@677.9,294.8 episode:sailfish_invisible_sword@551.8,313.8 episode:dolphin_mud_ring@616.5,227.7',
       americas_hawaii: 'diver:narwhal@807,59.1 diver:leatherback@798.3,178.7 diver:beaked_whale@719.6,236.9 episode:iguana_cold_dive@595.9,420 episode:hammerhead_breath_hold@286.4,332.7 california_current@457.5,216 gulf_florida@648,298.9',
       euro_africa: 'episode:gannet_plunge_dive@611.4,420 episode:electric_ray_battery@535.2,48',
       indo_pacific: 'diver:bluefin_tuna@672.2,48 episode:thresher_whip@636.3,80 episode:cuttlefish_hypnosis@663.5,417.7 episode:mantis_shrimp_strike@803.8,339.3 episode:manta_ricochet@340.7,118 episode:coral_spawning@720.8,274.7',
@@ -5936,7 +5940,7 @@ describe('Living Ocean Expedition Atlas Cartography, Clustering & Auto-Spiderfy 
       );
       assert.equal(layout.mode, 'cluster');
       assert.equal(layout.clusters.length, 0);
-      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 5 : 3);
+      assert.equal(layout.pins.length, clusterId === 'peninsula_scotia' ? 7 : clusterId === 'california_current' ? 5 : clusterId === 'gulf_florida' ? 4 : 3);
 
       for (let i = 0; i < layout.pins.length; i++) {
         for (let j = i + 1; j < layout.pins.length; j++) {
@@ -8348,6 +8352,83 @@ describe('Callout Layout & Species Guards', () => {
         false,
         `bluefin_tuna ${item.label} contains marine-mammal copy: "${item.text}"`
       );
+    }
+  });
+});
+
+describe('Episode 24: Bottlenose Dolphin — The Mud-Ring Net', () => {
+  it('registers catalog, Florida Bay Atlas pin, 12 spotlights, and 4 clickable fact cards', () => {
+    const meta = EPISODE_CATALOG.dolphin_mud_ring;
+    assert.equal(meta.id, 'dolphin_mud_ring');
+    assert.equal(meta.recommendedDiver, 'whale');
+    assert.deepEqual(meta.chapterBoundariesSec, [40, 80, 118]);
+    assert.equal(meta.location.lat, 25.0);
+    assert.equal(meta.location.lon, -80.7);
+    assert.equal(EPISODE_SPOTLIGHT_KEYS_BY_EPISODE.dolphin_mud_ring.length, 12);
+    assert.ok(getEpisodeFeatureFact('dolphin_mud_ring', 'dolphin_ring_maker').desc.includes('3 to 14 meters'));
+    assert.ok(getEpisodeFeatureFact('dolphin_mud_ring', 'dolphin_catcher').desc.includes('open mouths'));
+    assert.ok(getEpisodeFeatureFact('dolphin_mud_ring', 'dolphin_leaping_mullet').desc.includes('leaping'));
+    assert.ok(getEpisodeFeatureFact('dolphin_mud_ring', 'dolphin_mud_curtain').desc.includes('carbonate mud'));
+  });
+
+  it('evaluates airborne mullet leap & mid-air catcher jaw snap via shared evaluateDolphinSnap', () => {
+    const s0 = evaluateDolphinSnap(0);
+    const sMid = evaluateDolphinSnap(0.5);
+    const sEnd = evaluateDolphinSnap(1);
+    assert.equal(s0.caught, false);
+    assert.ok(sMid.mulletArcY > 0.85, 'mullet arcs high above waterline at mid-leap');
+    assert.ok(sMid.jawOpen > 0.7, 'catcher jaws open wide before snap');
+    assert.equal(sEnd.caught, true);
+    assert.ok(sEnd.jawOpen < 0.15, 'catcher jaws snap shut on interception');
+  });
+
+  it('maintains C0 continuity across chapter seams [40, 80, 118] and reaches completion', () => {
+    const s = createEpisodeTripState('dolphin_mud_ring', 'whale', { viewportWidth: 1280 });
+    const rt = createSimRuntime(1);
+    const prev = s.episode!;
+    assert.equal(prev.kind, 'dolphin_mud_ring');
+    let prevDepth = prev.depthM;
+    let prevSilt = prev.siltWall;
+
+    for (let i = 0; i < 660; i++) {
+      stepSimulation(s, 0.25, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, rt);
+      const cur = s.episode!;
+      if (cur.kind !== 'dolphin_mud_ring') break;
+      assert.ok(Math.abs(cur.depthM - prevDepth) < 0.25, `smooth depth at ${cur.elapsed.toFixed(1)}s`);
+      assert.ok(Math.abs(cur.siltWall - prevSilt) < 0.25, `smooth siltWall at ${cur.elapsed.toFixed(1)}s`);
+      prevDepth = cur.depthM;
+      prevSilt = cur.siltWall;
+      if (cur.completed) break;
+    }
+    assert.equal(s.episode?.completed, true);
+  });
+
+  it('keeps all X-Ray organ pills clear of HUD and MUD-RING HUNT card at 1280x800, 768x1024, and 390x844', () => {
+    const s = createEpisodeTripState('dolphin_mud_ring', 'whale', { viewportWidth: 1280 });
+    const ep = s.episode!;
+    assert.equal(ep.kind, 'dolphin_mud_ring');
+    if (ep.kind !== 'dolphin_mud_ring') return;
+
+    for (const [vw, vh] of [[1280, 800], [768, 1024], [390, 844]] as const) {
+      const layout = computeDolphinMudRingActorScreenCoords(ep, vw, vh);
+      const cardRect = dolphinHuntCardRect(vw, vh);
+      assert.deepEqual(getEpisodeCanvasExclusions(ep, vw, vh), [cardRect]);
+      const pills = layoutXrayOrganPills(
+        [
+          { organ: { x: layout.heroX + 35, y: layout.heroY - 5 }, slot: { x: layout.heroX + 105, y: layout.heroY - 39 }, bw: 122, text: 'Melon • sound lens', color: '#fbbf24' },
+          { organ: { x: layout.heroX + 38, y: layout.heroY + 4 }, slot: { x: layout.heroX + 108, y: layout.heroY + 34 }, bw: 126, text: 'Pan Bone + Jaw Fats', color: '#38bdf8' },
+          { organ: { x: layout.heroX + 26, y: layout.heroY - 12 }, slot: { x: layout.heroX - 44, y: layout.heroY - 54 }, bw: 126, text: 'Blowhole Nasal Plug', color: '#a78bfa' },
+          { organ: { x: layout.heroX + 10, y: layout.heroY + 4 }, slot: { x: layout.heroX - 60, y: layout.heroY + 38 }, bw: 96, text: 'Heart • steady', color: '#ff3b5c' },
+          { organ: { x: layout.heroX + 3, y: layout.heroY - 2 }, slot: { x: layout.heroX - 67, y: layout.heroY - 14 }, bw: 128, text: 'Lungs • rapid breath', color: '#ff9ab6' },
+        ],
+        vw,
+        vh,
+        { exclusions: [cardRect] }
+      );
+      assert.equal(pills.length, 5, `5 pills placed at ${vw}x${vh}`);
+      for (const p of pills) {
+        assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, cardRect, HUD_PILL_PAD), false, `pill "${p.text}" clears MUD-RING HUNT card at ${vw}x${vh}`);
+      }
     }
   });
 });

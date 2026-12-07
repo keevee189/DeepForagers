@@ -110,6 +110,10 @@ export type NarrationCueId =
   | 'coral_spawning_ch1'
   | 'coral_spawning_ch2'
   | 'coral_spawning_ch3'
+  | 'dolphin_mud_ring_ch0'
+  | 'dolphin_mud_ring_ch1'
+  | 'dolphin_mud_ring_ch2'
+  | 'dolphin_mud_ring_ch3'
   | 'launch_whale'
   | 'launch_seal'
   | 'launch_weddell'
@@ -246,7 +250,11 @@ export type EpisodeFeatureId =
   | 'coral_polyp_colony'
   | 'coral_cryptochrome'
   | 'coral_egg_bundle'
-  | 'coral_planula';
+  | 'coral_planula'
+  | 'dolphin_ring_maker'
+  | 'dolphin_catcher'
+  | 'dolphin_leaping_mullet'
+  | 'dolphin_mud_curtain';
 
 export type HoveredTarget =
   | { kind: 'hero' }
@@ -285,7 +293,8 @@ export type RareEpisodeId =
   | 'octopus_long_watch'
   | 'humboldt_squid_double_life'
   | 'larvacean_mucus_palace'
-  | 'coral_spawning';
+  | 'coral_spawning'
+  | 'dolphin_mud_ring';
 export type DiveMode = 'random' | 'typical' | 'deep' | 'sleep' | RareEpisodeId;
 
 export type DivePhase =
@@ -2007,6 +2016,59 @@ export interface CoralSpawningState {
   phaseLabel: string;
 }
 
+export type DolphinMudRingCh3Beat = 'none' | 'real_speed' | 'rewind' | 'slow_mo' | 'live_settle';
+
+export interface DolphinMudRingState {
+  kind: 'dolphin_mud_ring';
+  elapsed: number;
+  duration: number;
+  chapter: 0 | 1 | 2 | 3;
+  completed: boolean;
+  anchorX: number;
+  lastChapterAnnounced: number;
+  sceneWidthPx: number;
+  sceneHeightPx: number;
+  /** Depth (m; 0.3..1.0 m Florida Bay carbonate bank) and hydrostatic pressure (atm). */
+  depthM: number;
+  pressureAtm: number;
+  /** Florida Bay baseline water temp (°C; ~26.0°C, seasonal ~15–34°C). */
+  localTempC: number;
+  /** 0..1 ring-maker circling & fluke-beat intensity. */
+  ringSpin: number;
+  /** 0..1 carbonate silt curtain height & density. */
+  siltWall: number;
+  /** Current ring diameter (m; 0..~8.0 m mean in Florida Bay). */
+  ringDiameterM: number;
+  /** 0..1 catcher podmate perimeter readiness & jaw gape outside Ch 3 replay. */
+  catcherReady: number;
+  /** Ch 3 High-Speed Replay beat & normalized strike progress (0..1). */
+  ch3Beat: DolphinMudRingCh3Beat;
+  strikeU: number;
+  rewindFlash: number;
+  slowMoBlend: number;
+  /** 0..1 silt ring settling & pod regrouping in Ch 4. */
+  settleProgress: number;
+  /** Mullet caught counter (0 -> 1 after Beat A/C -> 3 by Ch 4). */
+  mulletCaught: number;
+  /** Stomach fill (0..1) visible in X-Ray. */
+  stomachFill: number;
+  /** Active pod role label for MUD-RING HUNT card. */
+  podRoleLabel: string;
+  /** Ring stage label for MUD-RING HUNT card. */
+  ringStageLabel: string;
+  /** Tier 3 transient story-beat badge alphas (< 4 s each). */
+  ringMakerBadgeAlpha: number;
+  catcherReadyBadgeAlpha: number;
+  rareSkillBadgeAlpha: number;
+  /** Continuous phase for fluke beats, mullet cruise, and silt swirl (rad). */
+  swimPhase: number;
+  /** One-shot audio trigger flags for Ch 3 replay beats. */
+  realSnapTriggered: boolean;
+  slowSnapTriggered: boolean;
+  ch4CatchesTriggered: number;
+  phaseLabel: string;
+}
+
 export type EpisodeState =
   | BrinicleState
   | HydrothermalState
@@ -2030,7 +2092,8 @@ export type EpisodeState =
   | OctopusLongWatchState
   | HumboldtSquidState
   | LarvaceanState
-  | CoralSpawningState;
+  | CoralSpawningState
+  | DolphinMudRingState;
 
 export interface SonarWave {
   x: number;
@@ -2369,7 +2432,19 @@ export type EpisodeSpotlightFeatureKey =
   | 'coral_predator_swamp'
   | 'coral_surface_slick'
   | 'coral_planula_swim'
-  | 'coral_algae_settle';
+  | 'coral_algae_settle'
+  | 'dolphin_shallow_bank'
+  | 'dolphin_blowhole_breath'
+  | 'dolphin_mullet_school'
+  | 'dolphin_ring_maker_spin'
+  | 'dolphin_silt_wall'
+  | 'dolphin_melon_sonar'
+  | 'dolphin_ring_closes'
+  | 'dolphin_airborne_leap'
+  | 'dolphin_pan_bone_jaw'
+  | 'dolphin_share_catches'
+  | 'dolphin_mud_settles'
+  | 'dolphin_rare_skill';
 
 export type PhenomenonSpotlightId =
   | 'alveoli_sealed'

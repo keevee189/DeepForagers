@@ -2214,4 +2214,47 @@ export class OceanAudio {
   public playCoralSlickLap(): void {
     this._playFilteredNoise({ duration: 0.55, filterType: 'lowpass', startFreq: 460, endFreq: 180, peakGain: 0.04, attackSec: 0.1, releaseSec: 0.4 });
   }
+
+  // -------------------------------------------------------------------------
+  // Ep 24 Bottlenose Dolphin — "The Mud-Ring Net"
+  // -------------------------------------------------------------------------
+
+  /** Ep 24: crisp blowhole exhale / surface breath (C9). */
+  public playDolphinBlowholeBreath(): void {
+    this._playFilteredNoise({ duration: 0.34, filterType: 'bandpass', startFreq: 1400, endFreq: 680, q: 1.8, peakGain: 0.05, attackSec: 0.02, releaseSec: 0.25 });
+  }
+
+  /** Ep 24: low fluke-beat thump kicking up carbonate mud from the shallow bank. */
+  public playDolphinFlukeThump(): void {
+    this._playSweepTone({ type: 'sine', startFreq: 115, endFreq: 55, peakGain: 0.052, attackSec: 0.01, durationSec: 0.22 });
+  }
+
+  /** Ep 24: swirling carbonate silt curtain whoosh. */
+  public playDolphinSiltWhoosh(): void {
+    this._playFilteredNoise({ duration: 0.48, filterType: 'lowpass', startFreq: 520, endFreq: 210, peakGain: 0.044, attackSec: 0.08, releaseSec: 0.36 });
+  }
+
+  /** Ep 24: quiet melon-focused echolocation click train in turbid shallows (C6). */
+  public playDolphinClickTrain(): void {
+    for (let i = 0; i < 4; i++) {
+      this._playSweepTone({ type: 'sine', startFreq: 2400 + i * 180, endFreq: 1500, peakGain: 0.028, attackSec: 0.002, durationSec: 0.018 });
+    }
+  }
+
+  /** Ep 24 Beat A: blink-fast 1.0x airborne mullet splash & mid-air jaw snap. */
+  public playDolphinSnapReal(): void {
+    this._playFilteredNoise({ duration: 0.16, filterType: 'bandpass', startFreq: 2800, endFreq: 950, q: 1.6, peakGain: 0.058, attackSec: 0.005, releaseSec: 0.14 });
+    this._playSweepTone({ type: 'triangle', startFreq: 820, endFreq: 280, peakGain: 0.05, attackSec: 0.002, durationSec: 0.05 });
+  }
+
+  /** Ep 24 Beat C: time-stretched slow-mo splash & conical-jaw snap. */
+  public playDolphinSnapSlow(): void {
+    this._playFilteredNoise({ duration: 0.9, filterType: 'bandpass', startFreq: 1400, endFreq: 380, q: 1.4, peakGain: 0.048, attackSec: 0.14, releaseSec: 0.72 });
+    this._playSweepTone({ type: 'sine', startFreq: 360, endFreq: 140, peakGain: 0.036, attackSec: 0.08, durationSec: 0.65 });
+  }
+
+  /** Ep 24 Ch 3-4: surface splash as a leaping mullet is caught. */
+  public playDolphinSplashCatch(): void {
+    this._playFilteredNoise({ duration: 0.28, filterType: 'bandpass', startFreq: 1900, endFreq: 520, q: 1.3, peakGain: 0.045, attackSec: 0.01, releaseSec: 0.22 });
+  }
 }

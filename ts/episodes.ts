@@ -23,6 +23,8 @@ import type {
   DiveMode,
   DivePhase,
   DiverSpecies,
+  DolphinMudRingCh3Beat,
+  DolphinMudRingState,
   DvmState,
   ElectricRayBatteryState,
   ElectricRayCh3Beat,
@@ -847,10 +849,74 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
         'Click the Coral Colony, Cryptochrome Sensor, Egg–Sperm Bundle, or Planula Larva—or toggle X-Ray (X) to see the aragonite cup, blue-light sensor ring, and buoyant lipid droplets!',
     },
   },
+  dolphin_mud_ring: {
+    id: 'dolphin_mud_ring',
+    title: 'Bottlenose Dolphin — The Mud-Ring Net',
+    shortTitle: 'Mud-Ring Dolphin',
+    emoji: '🐬',
+    depthLabel: '0.3–1.0 m Mud Bank',
+    durationLabel: '~156 s',
+    accentColor: '#38bdf8',
+    recommendedDiver: 'whale',
+    location: {
+      name: 'Florida Bay, Everglades National Park',
+      region: 'Florida, USA',
+      lat: 25.0,
+      lon: -80.7,
+      targetZoom: 3.2,
+      whyHere:
+        'In Florida Bay’s knee-deep carbonate mud banks, coastal bottlenose dolphins whip circular silt curtains that drive startled mullet into the air—straight into waiting podmates’ jaws.',
+    },
+    chapters: ['The Chalky Shallows', 'Whip Up the Wall', 'Airborne Leap!', 'Share & Settle'],
+    chapterBoundariesSec: [40, 80, 118],
+    scienceHook:
+      'In Florida Bay’s < 1 m carbonate mud flats, one ring-maker dolphin whips its tail to raise an ~8 m circular silt curtain, driving trapped mullet to leap into the air where waiting podmates catch them in mid-air.',
+    featureFact: {
+      emoji: '🐬',
+      name: 'Coastal Bottlenose Dolphin (Tursiops truncatus)',
+      depthLabel: 'Florida Bay, Everglades • 0.3–1.0 m • ~26°C',
+      desc: 'Florida Bay’s coastal bottlenose dolphins (~2.2–2.7 m long) use a rare cooperative tactic: one ring-maker stirs a circular curtain of powdery carbonate mud while podmates line the perimeter to catch leaping mullet.',
+      interaction:
+        'Click the Ring-Maker Dolphin, Catcher Podmate, Leaping Mullet, or Mud Curtain—or toggle X-Ray (X) to see the fatty melon, mandibular pan bone, and blowhole nasal plug!',
+    },
+  },
 };
 
 /** Tailored Fact Card entries for independently clickable sub-features inside Rare Episodes. */
 export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
+  // Ep 24 Bottlenose Dolphin — "The Mud-Ring Net": wording from DESIGN.md §4 (Use / Hedge rows only)
+  dolphin_ring_maker: {
+    emoji: '🐬',
+    name: 'Ring-Maker Bottlenose Dolphin',
+    depthLabel: 'Florida Bay Carbonate Bank • 0.3–1.0 m',
+    desc: 'Florida Bay’s coastal bottlenose dolphins (~2.2–2.7 m long) are smaller than deep-water offshore dolphins. One ring-maker swims a tight circle, beating its flukes against the bottom to raise a circular mud curtain roughly 3 to 14 meters across.',
+    interaction:
+      'Pause with X-Ray (X) on and hover the ring-maker to zoom in 2×: see its fatty melon sound lens, mandibular jaw fats + pan bone, and voluntary blowhole nasal plug!',
+  },
+  dolphin_catcher: {
+    emoji: '🎯',
+    name: 'Perimeter Catcher Podmate',
+    depthLabel: 'Outside the Silt Curtain • 0–1 m',
+    desc: 'The pod hunts as a coordinated team: while one dolphin stirs up the mud ring, podmates line up around the outside with open mouths. When trapped mullet leap over the murky wall, catchers intercept them in mid-air.',
+    interaction:
+      'Watch Chapter 3’s Slow-Mo Replay to see the catcher surge above the waterline and snap its conical-toothed jaws shut on an airborne mullet!',
+  },
+  dolphin_leaping_mullet: {
+    emoji: '🐟',
+    name: 'Leaping Mullet (Mugil spp.)',
+    depthLabel: 'Florida Bay Shallows • Surface–1 m',
+    desc: 'Startled schooling mullet refuse to swim through the dense carbonate silt curtain and try to escape by leaping into the air over the muddy wall—where some land right in reach of waiting dolphins.',
+    interaction:
+      'Click during Chapter 3’s High-Speed Replay or press X to compare the mullet’s < 0.4 s airborne arc at 1.0× real speed and slow motion.',
+  },
+  dolphin_mud_curtain: {
+    emoji: '🌫️',
+    name: 'Carbonate Mud Curtain',
+    depthLabel: 'Florida Bay Seafloor • 0.3–1.0 m • Seasonal ~15–34°C',
+    desc: 'Florida Bay’s seafloor is blanketed in pale, powdery calcium-carbonate mud made from crushed shells and tiny chalky algae (Penicillus)—so fine that a single tail beat whips it into a thick curtain. Thick mud clouds can scatter high-frequency echolocation clicks.',
+    interaction:
+      'Watch the cream-gold silt wall spiral to the surface in Chapter 2 and slowly drift back onto the turtle-grass bank in Chapter 4.',
+  },
   // Ep 23 Great Barrier Reef Mass Coral Spawning: wording from DESIGN.md §4 (Use / Hedge rows only)
   coral_polyp_colony: {
     emoji: '🪸',
@@ -3049,7 +3115,8 @@ export function getEpisodeHazard(ep: EpisodeState): EpisodeHazard | null {
     ep.kind === 'octopus_long_watch' ||
     ep.kind === 'humboldt_squid_double_life' ||
     ep.kind === 'larvacean_mucus_palace' ||
-    ep.kind === 'coral_spawning'
+    ep.kind === 'coral_spawning' ||
+    ep.kind === 'dolphin_mud_ring'
   ) {
     return null;
   }
@@ -5459,6 +5526,7 @@ export const EPISODE_STORY_CLOCKS: Partial<Record<RareEpisodeId, EpisodeStoryClo
   hammerhead_breath_hold: { elapsedKnots: [0, 30, 59, 87, 116], storyKnots: [0, 24, 48, 72, 96] },
   humboldt_squid_double_life: { elapsedKnots: [0, 32, 58, 94, 133], storyKnots: [0, 24, 48, 72, 96] },
   coral_spawning: { elapsedKnots: [0, 28, 56, 90, 122], storyKnots: [0, 28, 56, 90, 122] },
+  dolphin_mud_ring: { elapsedKnots: [0, 40, 80, 118, 156], storyKnots: [0, 40, 80, 118, 156] },
 };
 
 /** Real duration (s) of a story-clocked episode: the last real knot. */
@@ -6268,6 +6336,20 @@ export const EPISODE_SPOTLIGHT_KEYS_BY_EPISODE: Record<
     'coral_surface_slick',
     'coral_planula_swim',
     'coral_algae_settle',
+  ],
+  dolphin_mud_ring: [
+    'dolphin_shallow_bank',
+    'dolphin_blowhole_breath',
+    'dolphin_mullet_school',
+    'dolphin_ring_maker_spin',
+    'dolphin_silt_wall',
+    'dolphin_melon_sonar',
+    'dolphin_ring_closes',
+    'dolphin_airborne_leap',
+    'dolphin_pan_bone_jaw',
+    'dolphin_share_catches',
+    'dolphin_mud_settles',
+    'dolphin_rare_skill',
   ],
 };
 
@@ -9639,6 +9721,7 @@ export function getEpisodeCanvasExclusions(
   if (ep.kind === 'octopus_long_watch') return [octopusBroodCardRect(w, h)];
   if (ep.kind === 'larvacean_mucus_palace') return [larvaceanCardRect(w, h)];
   if (ep.kind === 'coral_spawning') return [coralSpawningCardRect(w, h)];
+  if (ep.kind === 'dolphin_mud_ring') return [dolphinHuntCardRect(w, h)];
   if (ep.kind === 'humboldt_squid_double_life') {
     return [humboldtCardRect(w, h)];
   }
@@ -11643,6 +11726,37 @@ export function resolveEpisodeFeatureWorldPos(
     }
   }
 
+  if (ep.kind === 'dolphin_mud_ring') {
+    const w = Math.max(320, ep.sceneWidthPx);
+    const h = Math.max(320, ep.sceneHeightPx);
+    const ppm = Math.max(1, state.pxPerMeter);
+    const layout = computeDolphinMudRingActorScreenCoords(ep, w, h);
+    const screenToWorld = (sx: number, sy: number) => ({
+      x: state.cameraX + sx,
+      depth: state.cameraDepth + (sy - h * 0.44) / ppm,
+      visible: true,
+    });
+    switch (featureKey) {
+      case 'dolphin_shallow_bank':
+      case 'dolphin_mud_settles':
+        return screenToWorld(layout.siltX, layout.seafloorY - 22);
+      case 'dolphin_blowhole_breath':
+      case 'dolphin_ring_maker_spin':
+      case 'dolphin_melon_sonar':
+      case 'dolphin_rare_skill':
+        return screenToWorld(layout.heroX, layout.heroY);
+      case 'dolphin_mullet_school':
+      case 'dolphin_airborne_leap':
+        return screenToWorld(layout.mulletX, layout.mulletY);
+      case 'dolphin_silt_wall':
+      case 'dolphin_ring_closes':
+        return screenToWorld(layout.siltX, layout.siltY);
+      case 'dolphin_pan_bone_jaw':
+      case 'dolphin_share_catches':
+        return screenToWorld(layout.catcherX, layout.catcherY);
+    }
+  }
+
   return { x: 0, depth: 0, visible: false };
 }
 
@@ -11730,6 +11844,9 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     case 'coral_spawning':
       depthM = Math.max(0, Math.round(ep.depthM));
       break;
+    case 'dolphin_mud_ring':
+      depthM = Math.max(0, Math.round(ep.depthM * 10) / 10);
+      break;
   }
 
   const pressureAtm =
@@ -11740,7 +11857,8 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     ep.kind === 'manta_ricochet' ||
     ep.kind === 'electric_ray_battery' ||
     ep.kind === 'sailfish_invisible_sword' ||
-    ep.kind === 'coral_spawning'
+    ep.kind === 'coral_spawning' ||
+    ep.kind === 'dolphin_mud_ring'
       ? Math.max(1, Math.round(ep.pressureAtm * 10) / 10)
       : ep.kind === 'hydrothermal' ||
           ep.kind === 'brine_pool' ||
@@ -12471,4 +12589,477 @@ export function stepCoralSpawningEpisode(
     eruptFired = true;
   }
   return { chapterChanged: ep.chapter !== prevChapter, eruptFired };
+}
+
+// ============================================================================
+// Episode 24: Bottlenose Dolphin — "The Mud-Ring Net"
+// ============================================================================
+
+export const DOLPHIN_MUD_RING_DURATION_SEC = 156;
+export const DOLPHIN_REAL_LEAP_START_SEC = 82.0;
+export const DOLPHIN_REAL_LEAP_DURATION_SEC = 0.35;
+export const DOLPHIN_REWIND_START_SEC = 86.5;
+export const DOLPHIN_SLOWMO_START_SEC = 89.5;
+export const DOLPHIN_SLOWMO_END_SEC = 113.5;
+
+function dmClamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function dmLerp(a: number, b: number, t: number): number {
+  return a + (b - a) * dmClamp(t, 0, 1);
+}
+
+function dmSmooth(a: number, b: number, x: number): number {
+  const t = dmClamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+export interface DolphinSnapEval {
+  strikeU: number;
+  /** 0..1 horizontal progress across the silt curtain. */
+  mulletArcX: number;
+  /** 0..1 normalized parabolic height above the waterline (peaks at ~0.52). */
+  mulletArcY: number;
+  /** Mullet body pitch (rad; negative = climbing, positive = diving). */
+  mulletPitchRad: number;
+  /** 0..1 catcher surge above the surface. */
+  catcherSurge: number;
+  /** 0..1 catcher lower-jaw gape (opens wide then snaps shut at u ~0.78). */
+  jawOpen: number;
+  /** True once the mid-air snap has closed on the mullet (u >= 0.78). */
+  caught: boolean;
+  /** 0..1 surface-break splash intensity. */
+  splashAmp: number;
+}
+
+/**
+ * Pure zero-buffer parametric evaluator for the < 0.4 s airborne mullet leap & mid-air catcher jaw snap,
+ * shared identically by Ch 3 Beat A (1.0x Real Speed), Beat B (Rewind Scrub), and Beat C (Slow-Mo Replay).
+ */
+export function evaluateDolphinSnap(strikeU: number): DolphinSnapEval {
+  const u = dmClamp(strikeU, 0, 1);
+  const easedX = u * u * (3 - 2 * u);
+  const mulletArcX = dmClamp(easedX * 1.04, 0, 1);
+  // Parabolic arc above the waterline, intercepted at u = 0.78 by the catcher's jaws
+  const arcRaw = Math.max(0, 4 * u * (1 - u));
+  const mulletArcY = u < 0.78 ? arcRaw : dmLerp(arcRaw, 0.28, dmSmooth(0.78, 1.0, u));
+  const mulletPitchRad = dmLerp(-0.78, 0.56, u);
+
+  // Catcher surges up from outside the wall to meet the mullet at u = 0.78
+  const surgeUp = dmSmooth(0.18, 0.74, u);
+  const surgeBack = dmSmooth(0.84, 1.0, u);
+  const catcherSurge = dmClamp(surgeUp * (1 - 0.35 * surgeBack), 0, 1);
+
+  // Jaws open wide (0.95) on approach, then snap shut (0.95 -> 0.04) at u = 0.72..0.82
+  const openRamp = dmSmooth(0.10, 0.42, u) * 0.95;
+  const snapClose = dmSmooth(0.72, 0.82, u);
+  const jawOpen = dmClamp(openRamp * (1 - 0.96 * snapClose), 0.04, 0.95);
+
+  const exitSplash = Math.exp(-Math.pow((u - 0.14) / 0.09, 2));
+  const snapSplash = Math.exp(-Math.pow((u - 0.78) / 0.10, 2));
+  return {
+    strikeU: u,
+    mulletArcX,
+    mulletArcY,
+    mulletPitchRad,
+    catcherSurge,
+    jawOpen,
+    caught: u >= 0.78,
+    splashAmp: dmClamp(Math.max(exitSplash * 0.75, snapSplash), 0, 1),
+  };
+}
+
+export interface DolphinMudRingStateEval {
+  chapter: 0 | 1 | 2 | 3;
+  depthM: number;
+  ringSpin: number;
+  siltWall: number;
+  ringDiameterM: number;
+  catcherReady: number;
+  ch3Beat: DolphinMudRingCh3Beat;
+  strikeU: number;
+  rewindFlash: number;
+  slowMoBlend: number;
+  settleProgress: number;
+  mulletCaught: number;
+  stomachFill: number;
+  podRoleLabel: string;
+  ringStageLabel: string;
+  ringMakerBadgeAlpha: number;
+  catcherReadyBadgeAlpha: number;
+  rareSkillBadgeAlpha: number;
+  phaseLabel: string;
+}
+
+/**
+ * Deterministic C0-continuous storyboard evaluator for Episode 24 (Bottlenose Dolphin).
+ * Chapter boundaries: [40, 80, 118], end 156 s (1:1 with DESIGN.md §10).
+ */
+export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingStateEval {
+  const t = dmClamp(storyT, 0, DOLPHIN_MUD_RING_DURATION_SEC);
+  const chapter: 0 | 1 | 2 | 3 = t < 40 ? 0 : t < 80 ? 1 : t < 118 ? 2 : 3;
+
+  // Shallow Florida Bay carbonate bank depth: 0.7 m cruising -> 0.5 m circling/bank -> 0.6 m settle
+  const depthM = dmLerp(
+    dmLerp(0.7, 0.5, dmSmooth(36, 46, t)),
+    0.6,
+    dmSmooth(115, 126, t)
+  );
+
+  // Ch 2 ring-maker spin & rising silt wall (~8.0 m mean ring diameter)
+  const spinUp = dmSmooth(40.5, 48.0, t);
+  const spinDown = dmSmooth(80.0, 84.0, t);
+  const ringSpin = dmClamp(spinUp * (1 - spinDown), 0, 1);
+
+  const wallUp = dmSmooth(42.0, 74.0, t);
+  const wallSettle = dmSmooth(124.0, 154.0, t);
+  const siltWall = dmClamp(wallUp * (1 - 0.82 * wallSettle), 0, 1);
+  const ringDiameterM = dmClamp(wallUp * 8.0, 0, 8.0);
+
+  // Catcher readiness ramps at end of Ch 2 into Ch 3, eases in Ch 4
+  const catcherReady = dmClamp(
+    dmSmooth(64.0, 79.0, t) * (1 - dmSmooth(132.0, 146.0, t)),
+    0,
+    1
+  );
+
+  // Ch 3 High-Speed Replay (80..118 s)
+  let ch3Beat: DolphinMudRingCh3Beat = 'none';
+  let strikeU = 0;
+  let rewindFlash = 0;
+  let slowMoBlend = 0;
+
+  if (t >= 80 && t < 118) {
+    if (t < 82.0) {
+      ch3Beat = 'none';
+      strikeU = 0;
+    } else if (t < 82.35) {
+      // Beat A: 1.0x Real Speed (0.35 s)
+      ch3Beat = 'real_speed';
+      strikeU = dmClamp((t - 82.0) / 0.35, 0, 1);
+    } else if (t < 86.5) {
+      // Beat A aftermath hold (4.15 s >= 2.0 s)
+      ch3Beat = 'real_speed';
+      strikeU = 1;
+    } else if (t < 89.5) {
+      // Beat B: Smooth rewind scrub (u: 1 -> 0)
+      ch3Beat = 'rewind';
+      const rw = dmClamp((t - 86.5) / 3.0, 0, 1);
+      strikeU = 1 - rw;
+      rewindFlash = Math.sin(rw * Math.PI);
+    } else if (t < 113.5) {
+      // Beat C: Slow-Mo Replay (24.0 s)
+      ch3Beat = 'slow_mo';
+      strikeU = dmClamp((t - 89.5) / 24.0, 0, 1);
+      slowMoBlend = dmSmooth(89.5, 90.4, t);
+    } else {
+      // Beat D: Clean C0 live settle (113.5..118.0 s)
+      ch3Beat = 'live_settle';
+      strikeU = 1;
+      slowMoBlend = 1 - dmSmooth(113.5, 117.2, t);
+    }
+  } else if (t >= 118) {
+    strikeU = 1;
+  }
+
+  const settleProgress = dmSmooth(118.0, 152.0, t);
+
+  // Mullet caught count: 1 after Beat A/C snap, 2 more in Ch 4 -> total 3
+  let mulletCaught = 0;
+  if (t >= 82.27 && t < 86.5) mulletCaught = 1;
+  else if (t >= 86.5 && t < 89.5) mulletCaught = strikeU >= 0.78 ? 1 : 0;
+  else if (t >= 89.5 && t < 118) mulletCaught = strikeU >= 0.78 ? 1 : 0;
+  else if (t >= 118) {
+    mulletCaught = t >= 134 ? 3 : t >= 124 ? 2 : 1;
+  }
+
+  const stomachFill = dmClamp(mulletCaught / 3, 0, 1);
+
+  const podRoleLabel =
+    chapter === 0
+      ? 'Scouting Pod'
+      : chapter === 1
+        ? '1 Ring-Maker + 3 Catchers'
+        : chapter === 2
+          ? 'Perimeter Catchers'
+          : 'Pod Regrouping';
+
+  const ringStageLabel =
+    chapter === 0
+      ? 'Forming'
+      : chapter === 1
+        ? `Whipped (~${ringDiameterM.toFixed(1)} m)`
+        : chapter === 2
+          ? 'Closed (~8.0 m)'
+          : settleProgress > 0.55
+            ? 'Settling'
+            : 'Fading (~8.0 m)';
+
+  // Tier 3 transient badges (< 4 s each)
+  const badgeWindow = (start: number, end: number) =>
+    dmSmooth(start, start + 0.45, t) * (1 - dmSmooth(end - 0.55, end, t));
+
+  const ringMakerBadgeAlpha = badgeWindow(43.0, 46.6);
+  const catcherReadyBadgeAlpha = badgeWindow(75.5, 79.1);
+  const rareSkillBadgeAlpha = badgeWindow(142.0, 145.8);
+
+  const phaseLabel =
+    chapter === 0
+      ? '1 · The Chalky Shallows'
+      : chapter === 1
+        ? '2 · Whip Up the Wall'
+        : chapter === 2
+          ? ch3Beat === 'slow_mo'
+            ? '3 · Airborne Leap! (Slow-Mo)'
+            : '3 · Airborne Leap!'
+          : '4 · Share & Settle';
+
+  return {
+    chapter,
+    depthM,
+    ringSpin,
+    siltWall,
+    ringDiameterM,
+    catcherReady,
+    ch3Beat,
+    strikeU,
+    rewindFlash,
+    slowMoBlend,
+    settleProgress,
+    mulletCaught,
+    stomachFill,
+    podRoleLabel,
+    ringStageLabel,
+    ringMakerBadgeAlpha,
+    catcherReadyBadgeAlpha,
+    rareSkillBadgeAlpha,
+    phaseLabel,
+  };
+}
+
+export interface DolphinHuntRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Pure Tier 4 card rect for Episode 24 (`MUD-RING HUNT`, 148 px desktop / 108 px mobile),
+ * shared by rendering, `layoutXrayOrganPills` exclusions, and spotlight clearance.
+ */
+export function dolphinHuntCardRect(w: number, _h: number): DolphinHuntRect {
+  const mob = w < 700;
+  const cw = mob ? 108 : 148;
+  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 152 };
+}
+
+export interface DolphinMudRingActorScreenCoords {
+  mob: boolean;
+  waterlineY: number;
+  seafloorY: number;
+  ringX: number;
+  ringY: number;
+  ringRx: number;
+  ringRy: number;
+  heroX: number;
+  heroY: number;
+  catcherX: number;
+  catcherY: number;
+  mulletX: number;
+  mulletY: number;
+  siltX: number;
+  siltY: number;
+}
+
+/**
+ * Pure C0-continuous screen-space layout for Episode 24 (shared by renderer, hit-testing, spotlights, and tests).
+ */
+export function computeDolphinMudRingActorScreenCoords(
+  ep: Pick<DolphinMudRingState, 'chapter' | 'ringSpin' | 'siltWall' | 'ch3Beat' | 'strikeU' | 'slowMoBlend' | 'settleProgress'>,
+  w: number,
+  h: number
+): DolphinMudRingActorScreenCoords {
+  const W = Math.max(320, w);
+  const H = Math.max(320, h);
+  const mob = W < 640;
+  const card = dolphinHuntCardRect(W, H);
+  const topInset = 104;
+  const bottomInset = W > 768 ? 190 : 380;
+  const bandBot = Math.max(topInset + 160, H - bottomInset);
+
+  // Split-screen waterline sits high enough to show both sky leaps and knee-deep mud floor
+  const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.28);
+  const seafloorY = Math.round(bandBot - (mob ? 16 : 22));
+
+  const ringX = Math.round(mob ? W * 0.44 : Math.min(W * 0.46, card.x - 190));
+  const ringY = Math.round(dmLerp(waterlineY, seafloorY, 0.56));
+  const ringRx = Math.round(Math.min(W * 0.30, mob ? 108 : 184));
+  const ringRy = Math.round(mob ? 30 : 44);
+
+  // Hero Ring-Maker Dolphin: cruises left in Ch 1, circles the mud ring in Ch 2, regroups in Ch 4
+  const heroBaseX = ringX - Math.round(ringRx * 0.56);
+  const heroBaseY = Math.round(dmLerp(waterlineY, seafloorY, 0.54));
+  const heroReplayX = ringX - Math.round(ringRx * 0.72);
+  const heroReplayY = Math.round(dmLerp(waterlineY, seafloorY, 0.62));
+  const zoomT = ep.chapter === 2 ? 1 : ep.chapter === 3 ? 1 - ep.settleProgress : 0;
+  const heroX = Math.round(dmLerp(heroBaseX, heroReplayX, zoomT));
+  const heroY = Math.round(dmLerp(heroBaseY, heroReplayY, zoomT));
+
+  // Catcher Podmate: stationed on right perimeter, surges above waterline during Ch 3 replay
+  const snap = evaluateDolphinSnap(ep.strikeU);
+  const catcherBaseX = ringX + Math.round(ringRx * 0.74);
+  const catcherBaseY = Math.round(dmLerp(waterlineY, seafloorY, 0.38));
+  const catcherSnapY = waterlineY - Math.round(snap.catcherSurge * (mob ? 34 : 52));
+  const inReplay = ep.chapter === 2 && ep.ch3Beat !== 'none';
+  const catcherX = catcherBaseX;
+  const catcherY = Math.round(inReplay ? dmLerp(catcherBaseY, catcherSnapY, 1) : catcherBaseY);
+
+  // Leaping Mullet: inside the ring over the mud bank, arcing over the silt wall in Ch 3
+  const mulletStartX = ringX + Math.round(ringRx * 0.16);
+  const mulletEndX = catcherX - (mob ? 22 : 30);
+  const mulletStartY = Math.round(dmLerp(waterlineY, seafloorY, 0.44));
+  const mulletLeapPeak = mob ? 56 : 86;
+  const mulletX = Math.round(inReplay ? dmLerp(mulletStartX, mulletEndX, snap.mulletArcX) : mulletStartX);
+  const mulletY = Math.round(
+    inReplay
+      ? waterlineY - snap.mulletArcY * mulletLeapPeak + (1 - Math.min(1, snap.mulletArcY * 3)) * 14
+      : mulletStartY
+  );
+
+  // Carbonate Mud Curtain: rises between ring center and catcher
+  const siltX = ringX + Math.round(ringRx * 0.34);
+  const siltY = Math.round(dmLerp(seafloorY - 12, waterlineY + 18, Math.max(0.25, ep.siltWall)));
+
+  return {
+    mob,
+    waterlineY,
+    seafloorY,
+    ringX,
+    ringY,
+    ringRx,
+    ringRy,
+    heroX,
+    heroY,
+    catcherX,
+    catcherY,
+    mulletX,
+    mulletY,
+    siltX,
+    siltY,
+  };
+}
+
+function applyDolphinMudRingEval(ep: DolphinMudRingState, k: DolphinMudRingStateEval): void {
+  ep.chapter = k.chapter;
+  ep.depthM = k.depthM;
+  ep.pressureAtm = 1 + k.depthM / 10;
+  ep.ringSpin = k.ringSpin;
+  ep.siltWall = k.siltWall;
+  ep.ringDiameterM = k.ringDiameterM;
+  ep.catcherReady = k.catcherReady;
+  ep.ch3Beat = k.ch3Beat;
+  ep.strikeU = k.strikeU;
+  ep.rewindFlash = k.rewindFlash;
+  ep.slowMoBlend = k.slowMoBlend;
+  ep.settleProgress = k.settleProgress;
+  ep.mulletCaught = k.mulletCaught;
+  ep.stomachFill = k.stomachFill;
+  ep.podRoleLabel = k.podRoleLabel;
+  ep.ringStageLabel = k.ringStageLabel;
+  ep.ringMakerBadgeAlpha = k.ringMakerBadgeAlpha;
+  ep.catcherReadyBadgeAlpha = k.catcherReadyBadgeAlpha;
+  ep.rareSkillBadgeAlpha = k.rareSkillBadgeAlpha;
+  ep.phaseLabel = k.phaseLabel;
+}
+
+export function createDolphinMudRingState(
+  anchorX: number,
+  sceneWidthPx = 1280,
+  sceneHeightPx = 800
+): DolphinMudRingState {
+  const ep: DolphinMudRingState = {
+    kind: 'dolphin_mud_ring',
+    elapsed: 0,
+    duration: storyClockDuration('dolphin_mud_ring', DOLPHIN_MUD_RING_DURATION_SEC),
+    chapter: 0,
+    completed: false,
+    anchorX,
+    lastChapterAnnounced: -1,
+    sceneWidthPx: Math.max(320, sceneWidthPx),
+    sceneHeightPx: Math.max(320, sceneHeightPx),
+    depthM: 0.7,
+    pressureAtm: 1.07,
+    localTempC: 26.0,
+    ringSpin: 0,
+    siltWall: 0,
+    ringDiameterM: 0,
+    catcherReady: 0,
+    ch3Beat: 'none',
+    strikeU: 0,
+    rewindFlash: 0,
+    slowMoBlend: 0,
+    settleProgress: 0,
+    mulletCaught: 0,
+    stomachFill: 0,
+    podRoleLabel: 'Scouting Pod',
+    ringStageLabel: 'Forming',
+    ringMakerBadgeAlpha: 0,
+    catcherReadyBadgeAlpha: 0,
+    rareSkillBadgeAlpha: 0,
+    swimPhase: 0,
+    realSnapTriggered: false,
+    slowSnapTriggered: false,
+    ch4CatchesTriggered: 0,
+    phaseLabel: '',
+  };
+  applyDolphinMudRingEval(ep, evaluateDolphinMudRingState(0));
+  return ep;
+}
+
+export interface DolphinMudRingStepResult {
+  chapterChanged: boolean;
+  realSnapFired: boolean;
+  slowSnapFired: boolean;
+  ch4CatchFired: boolean;
+}
+
+export function stepDolphinMudRingEpisode(
+  ep: DolphinMudRingState,
+  dt: number
+): DolphinMudRingStepResult {
+  const prevChapter = ep.chapter;
+  const step = Math.max(0, dt);
+  ep.elapsed = Math.min(ep.duration, ep.elapsed + step);
+  const storyT = getEpisodeStoryTime(ep);
+  applyDolphinMudRingEval(ep, evaluateDolphinMudRingState(storyT));
+  ep.swimPhase += step * (2.6 + ep.ringSpin * 2.4);
+  ep.completed = ep.elapsed >= ep.duration;
+
+  let realSnapFired = false;
+  if (!ep.realSnapTriggered && ep.ch3Beat === 'real_speed' && ep.strikeU >= 0.78) {
+    ep.realSnapTriggered = true;
+    realSnapFired = true;
+  }
+  let slowSnapFired = false;
+  if (!ep.slowSnapTriggered && ep.ch3Beat === 'slow_mo' && ep.strikeU >= 0.78) {
+    ep.slowSnapTriggered = true;
+    slowSnapFired = true;
+  }
+  let ch4CatchFired = false;
+  if (ep.chapter === 3) {
+    const expectedCh4 = ep.mulletCaught > 1 ? ep.mulletCaught - 1 : 0;
+    if (expectedCh4 > ep.ch4CatchesTriggered) {
+      ep.ch4CatchesTriggered = expectedCh4;
+      ch4CatchFired = true;
+    }
+  }
+
+  return {
+    chapterChanged: ep.chapter !== prevChapter,
+    realSnapFired,
+    slowSnapFired,
+    ch4CatchFired,
+  };
 }

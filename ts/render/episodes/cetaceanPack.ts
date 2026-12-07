@@ -16,6 +16,9 @@ import {
   AERIAL_TILT_Y_SCALE,
   computeBlueWhaleJawGeometry,
   computeBubbleExpansionRadius,
+  computeDolphinMudRingActorScreenCoords,
+  dolphinHuntCardRect,
+  evaluateDolphinSnap,
   gannetAltToWorldDepth,
   generateOrganicIcePolygon,
   getEpisodeStoryTime,
@@ -23,6 +26,7 @@ import {
 } from "../../episodes.js";
 import { applyHeroInspect } from "../../data.js";
 import type {
+  DolphinMudRingState,
   EpisodeFeatureId,
   BlueWhaleGulpState,
   BubbleNetState,
@@ -3985,5 +3989,577 @@ function gnDrawBallisticTelemetryCard(
   ctx.fillStyle = hot ? '#fef3c7' : '#cffafe';
   ctx.font = '800 9.5px Nunito, sans-serif';
   ctx.fillText(badgeText, bx + boxW * 0.5, ry + 9.5);
+  ctx.restore();
+}
+
+// ============================================================================
+// Episode 24: Bottlenose Dolphin — "The Mud-Ring Net"
+// ============================================================================
+
+function drawBottlenoseDolphinActor(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  angle: number,
+  facing: 1 | -1,
+  time: number,
+  flukePhase: number,
+  jawOpen: number,
+  stomachFill: number,
+  xa: number,
+  isHero: boolean,
+  hovered: boolean,
+  outPills?: XrayOrganPillInput[]
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(facing * scale, scale);
+
+  const skinAlpha = 1 - 0.74 * xa;
+  const flukeY = Math.sin(flukePhase) * 9;
+  const gape = Math.max(0, Math.min(1, jawOpen));
+
+  // Far pectoral flipper (Tier A/B depth separation)
+  ctx.save();
+  ctx.globalAlpha = skinAlpha * 0.85;
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(14, 10);
+  ctx.quadraticCurveTo(4, 24, -4, 26);
+  ctx.quadraticCurveTo(-2, 16, 6, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Main body silhouette (countershaded slate-gray back -> lighter flank -> cream-white belly)
+  ctx.save();
+  ctx.globalAlpha = skinAlpha;
+  const bodyGrad = ctx.createLinearGradient(0, -24, 0, 22);
+  bodyGrad.addColorStop(0, '#3b4958');
+  bodyGrad.addColorStop(0.55, '#6b7c8d');
+  bodyGrad.addColorStop(1, '#eef2f6');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(64, 1); // rostrum tip
+  ctx.quadraticCurveTo(48, -4, 38, -11); // melon forehead
+  ctx.quadraticCurveTo(18, -22, -4, -18); // dorsal arch
+  // Falcate dorsal fin
+  ctx.quadraticCurveTo(-12, -38, -20, -35);
+  ctx.quadraticCurveTo(-14, -22, -16, -15);
+  ctx.quadraticCurveTo(-46, -10, -72, -3 + flukeY * 0.45);
+  // Tail flukes
+  ctx.quadraticCurveTo(-88, -15 + flukeY, -96, -18 + flukeY);
+  ctx.quadraticCurveTo(-86, -3 + flukeY * 0.6, -84, flukeY * 0.4);
+  ctx.quadraticCurveTo(-88, 6 + flukeY * 0.6, -94, 17 + flukeY);
+  ctx.quadraticCurveTo(-84, 12 + flukeY, -70, 3 + flukeY * 0.45);
+  // Ventral belly
+  ctx.quadraticCurveTo(-36, 13, 0, 16);
+  ctx.quadraticCurveTo(28, 16, 40, 8);
+  ctx.lineTo(62, 5 + gape * 12); // lower jaw tip
+  ctx.quadraticCurveTo(44, 4 + gape * 4, 38, 3);
+  ctx.lineTo(64, 1);
+  ctx.closePath();
+  ctx.fill();
+
+  // Upper-flank sunlit highlight
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.36)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(36, -10);
+  ctx.quadraticCurveTo(10, -18, -26, -12);
+  ctx.stroke();
+
+  // Eye + specular glint
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(36, -2, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(36.7, -2.7, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Conical teeth when mouth is open
+  if (gape > 0.08) {
+    ctx.fillStyle = '#f8fafc';
+    for (let i = 0; i < 6; i++) {
+      const tx = 43 + i * 3.1;
+      ctx.beginPath();
+      ctx.moveTo(tx, 2.5);
+      ctx.lineTo(tx + 1.2, 5.2);
+      ctx.lineTo(tx + 2.4, 2.5);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Near pectoral flipper
+  ctx.save();
+  ctx.globalAlpha = skinAlpha;
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(10, 10);
+  ctx.quadraticCurveTo(-2, 26, -11, 29);
+  ctx.quadraticCurveTo(-8, 16, 2, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  if (hovered) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(-6, 0, 76, 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 5-Layer Radiographic X-Ray (when xa > 0.02)
+  if (xa > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = xa;
+
+    // Layer 2: Cyan radiographic glass rim
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(64, 1);
+    ctx.quadraticCurveTo(48, -4, 38, -11);
+    ctx.quadraticCurveTo(18, -22, -4, -18);
+    ctx.quadraticCurveTo(-46, -10, -72, -3 + flukeY * 0.45);
+    ctx.quadraticCurveTo(-36, 13, 0, 16);
+    ctx.quadraticCurveTo(28, 16, 40, 8);
+    ctx.lineTo(62, 5 + gape * 12);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Layer 3: Articulated cetacean skeleton (skull, rostrum, flexing spine, ribs, flipper)
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.82)';
+    ctx.lineWidth = 1.5;
+    // Cranium & rostrum
+    ctx.beginPath();
+    ctx.ellipse(34, -3, 12, 8, 0, 0, Math.PI * 2);
+    ctx.moveTo(45, -1);
+    ctx.lineTo(62, 1);
+    ctx.moveTo(41, 4);
+    ctx.lineTo(60, 5 + gape * 10);
+    ctx.stroke();
+
+    // Segmented vertebral column
+    ctx.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const vx = 22 - i * 6.5;
+      const vy = -4 + Math.sin(i * 0.28) * 1.5 + (i / 14) * flukeY * 0.42;
+      if (i === 0) ctx.moveTo(vx, vy);
+      else ctx.lineTo(vx, vy);
+    }
+    ctx.stroke();
+
+    // Thoracic ribcage
+    ctx.lineWidth = 1.1;
+    for (let r = 0; r < 6; r++) {
+      const rx = 18 - r * 5.2;
+      ctx.beginPath();
+      ctx.moveTo(rx, -4);
+      ctx.quadraticCurveTo(rx - 2, 6, rx + 2, 11);
+      ctx.stroke();
+    }
+
+    // Pentadactyl flipper bones
+    ctx.beginPath();
+    ctx.moveTo(7, 11);
+    ctx.lineTo(-1, 20);
+    ctx.lineTo(-7, 25);
+    ctx.moveTo(-1, 20);
+    ctx.lineTo(-4, 26);
+    ctx.stroke();
+
+    // Layer 4: Canonical Organs
+    // Blowhole Nasal Plug (#a78bfa)
+    ctx.fillStyle = '#a78bfa';
+    ctx.beginPath();
+    ctx.ellipse(31, -13, 3.6, 2.2, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fatty Melon acoustic lens (#fbbf24)
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(42, -5.5, 6.8, 4.2, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mandibular Jaw Fats + Thin Pan Bone (#38bdf8)
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(35, 3.5);
+    ctx.lineTo(54, 4.5 + gape * 7);
+    ctx.stroke();
+
+    // Lungs (#ff9ab6)
+    ctx.fillStyle = 'rgba(255, 154, 182, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(6, -1.5, 12, 6.2, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dorsal aorta (#f43f5e) + Iconic Heart (#ff3b5c)
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(14, 3);
+    ctx.lineTo(-22, -2);
+    ctx.stroke();
+    drawIconicXrayHeart(ctx, 13, 4.5, 0.62, time, 68);
+
+    // Stomach (#4ade80) filling with caught mullet
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.4;
+    ctx.fillStyle = `rgba(74, 222, 128, ${0.22 + stomachFill * 0.58})`;
+    ctx.beginPath();
+    ctx.ellipse(-9, 5, 7.5, 4.5, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Record screen-space pill anchors for Hero Ring-Maker Dolphin
+    if (isHero && outPills) {
+      const mat = ctx.getTransform();
+      const pt = (lx: number, ly: number) => ({
+        x: mat.a * lx + mat.c * ly + mat.e,
+        y: mat.b * lx + mat.d * ly + mat.f,
+      });
+      const pMelon = pt(42, -5.5);
+      const pJaw = pt(45, 4.5 + gape * 5);
+      const pPlug = pt(31, -13);
+      const pHeart = pt(13, 4.5);
+      const pLungs = pt(4, -2);
+      outPills.push(
+        { organ: pMelon, slot: { x: pMelon.x + 70, y: pMelon.y - 34 }, text: 'Melon • sound lens', color: '#fbbf24' },
+        { organ: pJaw, slot: { x: pJaw.x + 70, y: pJaw.y + 30 }, text: 'Pan Bone + Jaw Fats', color: '#38bdf8' },
+        { organ: pPlug, slot: { x: pPlug.x - 70, y: pPlug.y - 42 }, text: 'Blowhole Nasal Plug', color: '#a78bfa' },
+        { organ: pHeart, slot: { x: pHeart.x - 70, y: pHeart.y + 34 }, text: 'Heart • steady', color: '#ff3b5c' },
+        { organ: pLungs, slot: { x: pLungs.x - 70, y: pLungs.y - 12 }, text: 'Lungs • rapid breath', color: '#ff9ab6' }
+      );
+    }
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+export function drawDolphinMudRingEpisode(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: DolphinMudRingState,
+  w: number,
+  h: number,
+  time: number,
+  xrayAlpha: number,
+  hoveredFeature: EpisodeFeatureId | null
+): void {
+  const layout = computeDolphinMudRingActorScreenCoords(ep, w, h);
+  const { waterlineY, seafloorY, ringX, ringY, ringRx, ringRy } = layout;
+  const xa = Math.max(0, Math.min(1, xrayAlpha));
+  const snap = evaluateDolphinSnap(ep.strikeU);
+
+  // 1. Florida Bay Sky & Sunlit Turquoise Shallows
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, waterlineY);
+  skyGrad.addColorStop(0, '#77abca');
+  skyGrad.addColorStop(0.65, '#c8e4f1');
+  skyGrad.addColorStop(1, '#dfeeed');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, w, waterlineY);
+
+  const waterGrad = ctx.createLinearGradient(0, waterlineY, 0, h);
+  waterGrad.addColorStop(0, '#38a3b6');
+  waterGrad.addColorStop(0.42, '#1c8ca0');
+  waterGrad.addColorStop(1, '#16697e');
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, waterlineY, w, h - waterlineY);
+
+  // Tier C distant mangrove / mud bank haze
+  ctx.fillStyle = 'rgba(22, 105, 126, 0.32)';
+  ctx.beginPath();
+  ctx.ellipse(w * 0.22, waterlineY - 4, 90, 12, 0, Math.PI, Math.PI * 2);
+  ctx.ellipse(w * 0.78, waterlineY - 3, 110, 10, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // Volumetric sunlit shafts (consistent top-left sun)
+  ctx.save();
+  for (let i = 0; i < 4; i++) {
+    const sx = w * (0.14 + i * 0.22) + Math.sin(time * 0.4 + i) * 12;
+    const shaft = ctx.createLinearGradient(sx, waterlineY, sx + 55, seafloorY);
+    shaft.addColorStop(0, 'rgba(224, 247, 250, 0.18)');
+    shaft.addColorStop(1, 'rgba(224, 247, 250, 0.0)');
+    ctx.fillStyle = shaft;
+    ctx.beginPath();
+    ctx.moveTo(sx, waterlineY);
+    ctx.lineTo(sx + 48, waterlineY);
+    ctx.lineTo(sx + 108, seafloorY);
+    ctx.lineTo(sx + 38, seafloorY);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Pale carbonate mud seafloor + swaying turtle-grass patches
+  const floorGrad = ctx.createLinearGradient(0, seafloorY - 12, 0, h);
+  floorGrad.addColorStop(0, '#f3ebd9');
+  floorGrad.addColorStop(0.45, '#e7dcc6');
+  floorGrad.addColorStop(1, '#cbb893');
+  ctx.fillStyle = floorGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, seafloorY);
+  ctx.quadraticCurveTo(w * 0.5, seafloorY - 10, w, seafloorY + 4);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Turtle grass blades driven by state.time
+  ctx.strokeStyle = '#5b8c5a';
+  ctx.lineWidth = 2.2;
+  for (let i = 0; i < 24; i++) {
+    const gx = (w * (0.04 + (i * 0.92) / 23));
+    if (Math.abs(gx - ringX) < ringRx * 0.55) continue;
+    const sway = Math.sin(time * 1.6 + i * 0.7) * 5;
+    ctx.beginPath();
+    ctx.moveTo(gx, seafloorY + 4);
+    ctx.quadraticCurveTo(gx + sway, seafloorY - 14, gx + sway * 1.4, seafloorY - 26);
+    ctx.stroke();
+  }
+
+  // Waterline reflection band
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let sx = 0; sx <= w; sx += 24) {
+    const wy = waterlineY + Math.sin(time * 2.1 + sx * 0.025) * 2.2;
+    if (sx === 0) ctx.moveTo(sx, wy);
+    else ctx.lineTo(sx, wy);
+  }
+  ctx.stroke();
+
+  // 2. Carbonate Silt Curtain (Back arc + Front billowing plumes)
+  if (ep.siltWall > 0.03) {
+    ctx.save();
+    const plumeCount = 14;
+    for (let i = 0; i < plumeCount; i++) {
+      const a = (i / plumeCount) * Math.PI * 2 + time * (0.12 + ep.ringSpin * 0.25);
+      const px = ringX + Math.cos(a) * ringRx;
+      const pyBase = ringY + Math.sin(a) * ringRy * 0.55;
+      const wallH = (seafloorY - waterlineY) * 0.86 * ep.siltWall;
+      const plumeGrad = ctx.createRadialGradient(px, pyBase - wallH * 0.3, 4, px, pyBase - wallH * 0.3, 42);
+      plumeGrad.addColorStop(0, `rgba(243, 235, 217, ${0.52 * ep.siltWall})`);
+      plumeGrad.addColorStop(1, 'rgba(217, 199, 163, 0)');
+      ctx.fillStyle = plumeGrad;
+      ctx.beginPath();
+      ctx.ellipse(px, pyBase - wallH * 0.35, 40, Math.max(18, wallH * 0.58), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (hoveredFeature === 'dolphin_mud_curtain') {
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(layout.siltX, layout.siltY, 64, 44, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 3. Schooling Mullet (Tier B inside ring + featured airborne leaping mullet in Ch 3)
+  for (let i = 0; i < 8; i++) {
+    const mx = ringX + Math.sin(time * 1.4 + i * 1.3) * (ringRx * 0.38);
+    const my = ringY + Math.cos(time * 1.9 + i * 0.9) * (ringRy * 0.35);
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.ellipse(0, -1.3, 9, 1.5, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Featured Leaping Mullet
+  ctx.save();
+  ctx.translate(layout.mulletX, layout.mulletY);
+  ctx.rotate(ep.chapter === 2 && ep.ch3Beat !== 'none' ? snap.mulletPitchRad : -0.06);
+  // Beat A motion-blur streak during 1.0x Real Speed
+  if (ep.ch3Beat === 'real_speed' && ep.strikeU > 0.05 && ep.strikeU < 0.92) {
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(-20, 4, 24, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 14, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.ellipse(0, -1.8, 13, 2, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(7, -1, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+  if (hoveredFeature === 'dolphin_leaping_mullet') {
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 4. Catcher Podmate (Tier B supporting dolphin on right perimeter)
+  const catcherJaw = ep.chapter === 2 && ep.ch3Beat !== 'none' ? snap.jawOpen : ep.catcherReady * 0.45;
+  const catcherPitch = ep.chapter === 2 && ep.ch3Beat !== 'none' ? -0.52 : -0.18;
+  drawBottlenoseDolphinActor(
+    ctx,
+    layout.catcherX,
+    layout.catcherY,
+    layout.mob ? 0.74 : 0.92,
+    catcherPitch,
+    -1,
+    time,
+    ep.swimPhase + 1.2,
+    catcherJaw,
+    ep.stomachFill,
+    xa * 0.45,
+    false,
+    hoveredFeature === 'dolphin_catcher'
+  );
+
+  // Splash droplets during Ch 3 leap/snap
+  if (ep.chapter === 2 && snap.splashAmp > 0.08) {
+    ctx.save();
+    ctx.fillStyle = `rgba(248, 250, 252, ${0.75 * snap.splashAmp})`;
+    for (let i = 0; i < 6; i++) {
+      const dx = (i - 2.5) * 9;
+      const dy = -Math.abs(Math.sin(i * 1.4 + time * 8)) * 22 * snap.splashAmp;
+      ctx.beginPath();
+      ctx.arc(layout.catcherX - 24 + dx, waterlineY + dy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 5. Tier A Hero Ring-Maker Dolphin (inside 2x Inspect Zoom block)
+  const pillInputs: XrayOrganPillInput[] = [];
+  const dScale = layout.mob ? 0.82 : 1.05;
+  const heroPitch = ep.ringSpin > 0.2 ? 0.14 : -0.05;
+  const inspectPushed = beginHeroInspect(ctx, rctx, true, ['dolphin_ring_maker']);
+  drawBottlenoseDolphinActor(
+    ctx,
+    layout.heroX,
+    layout.heroY,
+    dScale,
+    heroPitch,
+    1,
+    time,
+    ep.swimPhase,
+    0.05,
+    ep.stomachFill,
+    xa,
+    true,
+    hoveredFeature === 'dolphin_ring_maker',
+    pillInputs
+  );
+  endHeroInspect(ctx, inspectPushed);
+
+  // Rewind cyan flash in Beat B
+  if (ep.rewindFlash > 0.02) {
+    ctx.save();
+    ctx.fillStyle = `rgba(56, 232, 255, ${0.14 * ep.rewindFlash})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  // Tier 1 X-Ray Organ Pills
+  const cardRect = dolphinHuntCardRect(w, h);
+  if (xa > 0.08 && pillInputs.length > 0) {
+    drawXrayOrganPills(ctx, rctx, pillInputs, w, h, xa, {
+      onHero: true,
+      exclusions: [cardRect],
+    });
+  }
+
+  // Tier 2 Environmental Callouts
+  if (ep.chapter <= 1) {
+    const sx = ringX - ringRx * 0.45;
+    const lx = Math.max(105, sx);
+    const ly = seafloorY - 34;
+    drawDottedCalloutLeader(ctx, lx, ly + 9, sx, seafloorY - 6, 'rgba(243, 235, 217, 0.72)', '#f3ebd9');
+    drawCuttlefishKineticBadge(ctx, rctx, lx, ly, 'CARBONATE MUD BANK · 0.6 M', '#f3ebd9', w, h);
+  }
+  if (ep.chapter === 1 && ep.siltWall > 0.35) {
+    const ly = Math.max(waterlineY + 24, layout.siltY - 52);
+    drawDottedCalloutLeader(ctx, layout.siltX, ly + 9, layout.siltX, layout.siltY - 20, 'rgba(253, 230, 138, 0.72)', '#fde68a');
+    drawCuttlefishKineticBadge(ctx, rctx, layout.siltX, ly, '~8 M SILT RING', '#fde68a', w, h);
+  }
+
+  // Tier 3 Story-Beat Badges & Ch 3 Replay Header
+  const topSafeY = 114;
+  if (ep.ch3Beat === 'rewind') {
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, '↺ REWIND', '#38e8ff', w, h);
+  } else if (ep.ch3Beat === 'slow_mo') {
+    ctx.save();
+    ctx.globalAlpha = 0.5 + 0.5 * ep.slowMoBlend;
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, '↺ SLOW-MO REPLAY', '#38bdf8', w, h);
+    ctx.restore();
+  } else if (ep.ringMakerBadgeAlpha > 0.04) {
+    ctx.save();
+    ctx.globalAlpha = ep.ringMakerBadgeAlpha;
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, 'RING-MAKER CIRCLING', '#38bdf8', w, h);
+    ctx.restore();
+  } else if (ep.catcherReadyBadgeAlpha > 0.04) {
+    ctx.save();
+    ctx.globalAlpha = ep.catcherReadyBadgeAlpha;
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, 'CATCHER JAWS READY', '#fde047', w, h);
+    ctx.restore();
+  } else if (ep.rareSkillBadgeAlpha > 0.04) {
+    ctx.save();
+    ctx.globalAlpha = ep.rareSkillBadgeAlpha;
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, 'RARE LOCAL SKILL', '#e2f4ff', w, h);
+    ctx.restore();
+  }
+
+  // Tier 4 MUD-RING HUNT Telemetry Card
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 26, 46, 0.84)';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+  ctx.lineWidth = 1.2;
+  rctx.roundRect(ctx, cardRect.x, cardRect.y, cardRect.w, cardRect.h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '800 9.5px Outfit, sans-serif';
+  ctx.fillText('MUD-RING HUNT', cardRect.x + 10, cardRect.y + 18);
+
+  const tRows: [string, string][] = [
+    ['Bank Depth', `${ep.depthM.toFixed(1)} m`],
+    ['Ring Size', ep.ringStageLabel],
+    ['Pod Role', ep.podRoleLabel],
+    ['Mullet Caught', `${ep.mulletCaught}`],
+  ];
+  let ty = cardRect.y + 38;
+  for (const [k, v] of tRows) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 9px Nunito, sans-serif';
+    ctx.fillText(k, cardRect.x + 10, ty);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 10.5px Nunito, sans-serif';
+    ctx.fillText(v, cardRect.x + 10, ty + 13);
+    ty += 28;
+  }
   ctx.restore();
 }

@@ -45,6 +45,7 @@ export interface LoadedEpisodeDrawers {
   drawOrcaWaveWashEpisode: CetaceanPackMod['drawOrcaWaveWashEpisode'];
   drawBlueWhaleGulpEpisode: CetaceanPackMod['drawBlueWhaleGulpEpisode'];
   drawGannetPlungeEpisode: CetaceanPackMod['drawGannetPlungeEpisode'];
+  drawDolphinMudRingEpisode: CetaceanPackMod['drawDolphinMudRingEpisode'];
 
   drawThresherWhipEpisode: PelagicHuntersMod['drawThresherWhipEpisode'];
   drawSwordfishBulletTimeEpisode: PelagicHuntersMod['drawSwordfishBulletTimeEpisode'];
@@ -96,6 +97,7 @@ const EPISODE_CHUNK_BY_KIND: Record<RareEpisodeId, ChunkKey> = {
   humboldt_squid_double_life: 'deepTinyLife',
   larvacean_mucus_palace: 'deepTinyLife',
   coral_spawning: 'deepTinyLife',
+  dolphin_mud_ring: 'cetaceanPack',
 };
 
 const CHUNK_RETRY_COOLDOWN_MS = 3000;

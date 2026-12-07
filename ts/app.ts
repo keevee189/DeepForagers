@@ -1750,7 +1750,8 @@ export class DeepForagersApp {
       effectiveMode === 'octopus_long_watch' ||
       effectiveMode === 'humboldt_squid_double_life' ||
       effectiveMode === 'larvacean_mucus_palace' ||
-      effectiveMode === 'coral_spawning'
+      effectiveMode === 'coral_spawning' ||
+      effectiveMode === 'dolphin_mud_ring'
     ) {
       this._startEpisodeTrip(effectiveMode, false);
       return;
@@ -2071,7 +2072,8 @@ export class DeepForagersApp {
       episodeId === 'octopus_long_watch' ||
       episodeId === 'humboldt_squid_double_life' ||
       episodeId === 'larvacean_mucus_palace' ||
-      episodeId === 'coral_spawning'
+      episodeId === 'coral_spawning' ||
+      episodeId === 'dolphin_mud_ring'
     ) {
       return [];
     } else {
@@ -2708,6 +2710,36 @@ export class DeepForagersApp {
           'Bundles break open at the calm surface into a shimmering pink slick for cross-fertilization. Days later, ciliated planula larvae follow chemical cues from coralline algae to settle and bud a new colony.'
         );
       }
+    } else if (ep.kind === 'dolphin_mud_ring') {
+      if (chapter === 0) {
+        this.hud.setStory(
+          '🐬',
+          'MUD-RING CH 1/4 • THE CHALKY SHALLOWS',
+          'Florida Bay Carbonate Mud Banks (< 1 m Deep)!',
+          'In the knee-deep turquoise shallows of Florida Bay, coastal bottlenose dolphins glide over pale carbonate mud made from crushed shells and chalky algae, surfacing to breathe through sealed blowholes as they scout mullet.'
+        );
+      } else if (chapter === 1) {
+        this.hud.setStory(
+          '🌀',
+          'MUD-RING CH 2/4 • WHIP UP THE WALL',
+          'One Ring-Maker Whips an ~8 m Silt Curtain!',
+          'The pod splits into roles: one ring-maker swims a tight circle, beating its tail against the mud to raise a circular curtain roughly 3 to 14 meters across, while podmates line up outside and scan with melon-focused clicks.'
+        );
+      } else if (chapter === 2) {
+        this.hud.setStory(
+          '⚡',
+          'MUD-RING CH 3/4 • AIRBORNE LEAP!',
+          'Trapped Mullet Leap Over the Wall — Slow-Mo Jaw Snap!',
+          'The mud wall closes! Startled mullet refuse to swim through the dense silt cloud and burst straight into the air—where waiting catchers intercept them in mid-air with open conical-toothed jaws.'
+        );
+      } else {
+        this.hud.setStory(
+          '🌊',
+          'MUD-RING CH 4/4 • SHARE & SETTLE',
+          'Pod Regroups as the Powdery Silt Settles!',
+          'Two more mullet leap and get snatched as the powdery carbonate silt drifts back onto the turtle-grass bank. Mud-ring feeding is a rare local skill—seen mainly in Florida Bay and Belize—not something all bottlenose dolphins do.'
+        );
+      }
     } else if (ep.kind === 'sailfish_invisible_sword') {
       if (chapter === 0) {
         this.hud.setStory(
@@ -3128,6 +3160,12 @@ export class DeepForagersApp {
           depthMeters: Math.max(0, Math.round(ep.depthM)),
         };
       }
+      if (ep.kind === 'dolphin_mud_ring') {
+        return {
+          timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}`,
+          depthMeters: Math.max(0, Math.round(ep.depthM * 10) / 10),
+        };
+      }
       return {
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
@@ -3221,7 +3259,9 @@ export class DeepForagersApp {
                                                 ? 'larvacean_hero'
                                                 : s.episode.kind === 'coral_spawning'
                                                   ? 'coral_polyp_colony'
-                                                  : 'black_smoker';
+                                                  : s.episode.kind === 'dolphin_mud_ring'
+                                                    ? 'dolphin_ring_maker'
+                                                    : 'black_smoker';
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
@@ -4088,7 +4128,9 @@ export class DeepForagersApp {
                                               ? '~100 m → canyon floor'
                                               : ep.kind === 'coral_spawning'
                                                 ? '0–12 m Reef'
-                                                : `${ep.seafloorDepth.toLocaleString()} m`;
+                                                : ep.kind === 'dolphin_mud_ring'
+                                                  ? '0.3–1.0 m Mud Bank'
+                                                  : `${ep.seafloorDepth.toLocaleString()} m`;
       this.dom.sumPrey.textContent =
         ep.kind === 'brinicle'
           ? '-6.2°C Brine Icicle'
@@ -4136,7 +4178,9 @@ export class DeepForagersApp {
                                                 ? 'Bacteria & tiny food specks'
                                                 : ep.kind === 'coral_spawning'
                                                   ? 'Buoyant Egg–Sperm Bundles'
-                                                  : '380°C • 241 atm';
+                                                  : ep.kind === 'dolphin_mud_ring'
+                                                    ? `${ep.mulletCaught} Leaping Mullet`
+                                                    : '380°C • 241 atm';
       this.dom.sumSpotted.textContent = meta.location.region;
       this._setCompleteOpen(true);
       this._syncBrandToggleState();

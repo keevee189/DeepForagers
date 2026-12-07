@@ -283,6 +283,14 @@ export const SOUND_CUES: Record<SimSoundId, SoundCue> = {
   coral_bundle_pop: { owner: ['coral_spawning'], audioMethod: 'playCoralBundlePop' },
   coral_bubble_rise: { owner: ['coral_spawning'], audioMethod: 'playCoralBubbleRise' },
   coral_slick_lap: { owner: ['coral_spawning'], audioMethod: 'playCoralSlickLap' },
+  // Ep 24 Bottlenose Dolphin — "The Mud-Ring Net" (water/movement + verified echolocation clicks, C6/C9)
+  dolphin_blowhole_breath: { owner: ['dolphin_mud_ring'], audioMethod: 'playDolphinBlowholeBreath' },
+  dolphin_fluke_thump: { owner: ['dolphin_mud_ring'], audioMethod: 'playDolphinFlukeThump' },
+  dolphin_silt_whoosh: { owner: ['dolphin_mud_ring'], audioMethod: 'playDolphinSiltWhoosh' },
+  dolphin_click_train: { owner: ['dolphin_mud_ring'], audioMethod: 'playDolphinClickTrain' },
+  dolphin_snap_real: { owner: ['dolphin_mud_ring'], audioMethod: 'playDolphinSnapReal' },
+  dolphin_snap_slow: { owner: ['dolphin_mud_ring'], audioMethod: 'playDolphinSnapSlow' },
+  dolphin_splash_catch: { owner: ['dolphin_mud_ring'], audioMethod: 'playDolphinSplashCatch' },
 };
 
 /** True when `who` may emit `sound` (it owns the cue, or the cue is shared). */
@@ -573,6 +581,18 @@ export const EPISODE_SOUNDSCAPE: EpisodeSoundscapeRegistry = {
       { id: 'coral_bubble_rise', weight: 3, chapters: [2, 3] },
       { id: 'coral_slick_lap', weight: 2, chapters: [3] },
     ],
+  },
+  dolphin_mud_ring: {
+    habitat: ['surface_waves', 'surface_waves', 'surface_waves', 'surface_waves'],
+    openingCue: 'dolphin_blowhole_breath',
+    incidental: [
+      { id: 'dolphin_blowhole_breath', weight: 2, chapters: [0, 3] },
+      { id: 'dolphin_fluke_thump', weight: 3, chapters: [1, 2] },
+      { id: 'dolphin_silt_whoosh', weight: 3, chapters: [1, 2, 3] },
+      { id: 'dolphin_click_train', weight: 2, chapters: [0, 1, 2] },
+      { id: 'dolphin_splash_catch', weight: 2, chapters: [2, 3] },
+    ],
+    incidentalMode: (ep) => replayMode(ep.ch3Beat, ['real_speed', 'rewind'], 'slow_mo'),
   },
 };
 

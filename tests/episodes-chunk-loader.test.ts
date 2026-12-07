@@ -28,12 +28,13 @@ const EXPECTED_DRAWER_BY_EPISODE: Record<RareEpisodeId, keyof LoadedEpisodeDrawe
   humboldt_squid_double_life: 'drawHumboldtSquidEpisode',
   larvacean_mucus_palace: 'drawLarvaceanEpisode',
   coral_spawning: 'drawCoralSpawningEpisode',
+  dolphin_mud_ring: 'drawDolphinMudRingEpisode',
 };
 
 describe('Episode renderer code-splitting registry (ts/render/episodes.ts)', () => {
   it('loads the matching chunk and populates episodeDrawers for every RareEpisodeId', async () => {
     const allIds = Object.keys(EPISODE_CATALOG) as RareEpisodeId[];
-    assert.equal(allIds.length, 23);
+    assert.equal(allIds.length, 24);
 
     for (const kind of allIds) {
       await new Promise<void>((resolve) => {

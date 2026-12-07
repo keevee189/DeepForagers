@@ -592,7 +592,9 @@ export class HudController {
                                                 ? 'Mucus House Pump'
                                                 : ep.kind === 'coral_spawning'
                                                   ? 'Lunar Spawning'
-                                                  : 'Vent Physics';
+                                                  : ep.kind === 'dolphin_mud_ring'
+                                                    ? 'Mud-Ring Hunt'
+                                                    : 'Vent Physics';
       this.dom.missionPreyName.textContent =
         ep.kind === 'brinicle'
           ? `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`
@@ -632,7 +634,7 @@ export class HudController {
                                             ? ep.phaseLabel
                                             : ep.kind === 'humboldt_squid_double_life'
                                               ? `${ep.phaseLabel} • O₂ ${ep.oxygenLabel}`
-                                              : ep.kind === 'larvacean_mucus_palace' || ep.kind === 'coral_spawning'
+                                              : ep.kind === 'larvacean_mucus_palace' || ep.kind === 'coral_spawning' || ep.kind === 'dolphin_mud_ring'
                                                 ? ep.phaseLabel
                             : `${ep.orificeTempC}°C Vent • ${ep.pressureAtm} atm (No Boil)`;
       const epTel = getEpisodeTelemetry(ep);
