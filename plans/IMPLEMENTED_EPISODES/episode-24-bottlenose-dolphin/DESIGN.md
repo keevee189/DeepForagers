@@ -56,7 +56,7 @@ Closest existing episodes: **Episode 6 — Antarctic Orca Wave-Washing**, **Epis
 | Habitat & depth band | Subtropical **knee-deep carbonate mud banks** (`0.3–1.0 m`), Florida Bay; air-water split-screen | Polar glacial sea-ice lead (`0–40 m`), Gerlache Strait, oblique aerial view | Cold upwelling corridor (`+30 m` sky → `-12 m` sea), South Africa | Turquoise Caribbean surface (`0–5 m` over 30–40 m), Cancún |
 | X-Ray story (star organs/structures) | **Biosonar & breath-seal**: fatty **melon** lens, **pan bone + jaw fats**, blowhole nasal plug, fluke-drive spine | Sub-ice visibility through snow floe + heart/aorta | Air-sac airbags, braced neck vertebrae, sealed nostrils | One-side-worn bill teeth, stabilizing sail fin rays |
 | Signature on-screen moment | A billowing **golden-white carbonate mud ring** rising from the pale floor while silver mullet arc *above* the waterline into open dolphin jaws | 4 orcas creating a glowing turquoise soliton crest that fractures a snow floe | Wing-tuck needle entry and underwater silver bubble cone | Calm unbroken school with bill inside, plus `L`/`R` turn-taking |
-| High-speed replay use | **Yes**: `< 0.4 s` airborne mullet leap & mid-air catcher snap above the silt wall | No (macro-scale wave physics) | Yes: `100 km/h` water-entry impact | Yes: `< 0.5 s` sideways bill slash |
+| High-speed replay use | **Yes**: `< 0.5 s` airborne mullet leap & mid-air catcher snap above the silt wall | No (macro-scale wave physics) | Yes: `100 km/h` water-entry impact | Yes: `< 0.5 s` sideways bill slash |
 
 **Verdict:** Clearly distinct from all shipped episodes. No shipped episode takes place in `< 1 m` subtropical carbonate mud flats, uses a suspended-sediment barrier as a trap, or replays a fish leaping *out of the water* into a predator's jaws above the surface.
 
@@ -183,7 +183,7 @@ How the design meets it: §10 gives `3.8–4.9 s` estimated headroom per chapter
 - [x] $C^0$ continuity: zero position/depth/pitch/morph jumps at every chapter seam (`tests/simulation.test.ts`).
 
 ### 11.4 High-Speed Replay — [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md)
-Applies? `Yes` — Ch 3 replays the `< 0.4 s` airborne mullet leap & mid-air catcher jaw snap via `evaluateDolphinSnap(strikeU)`.
+Applies? `Yes` — Ch 3 replays the rapid (`< 0.5 s` replay window) airborne mullet leap & catcher jaw snap via `evaluateDolphinSnap(strikeU)`.
 - [x] Single pure evaluator: Beats A and C share one `evaluateDolphinSnap(strikeU)`, `strikeU ∈ [0, 1]`.
 - [x] Beat A: `1.0×` real speed with motion-blur streak, crisp SFX, `≥ 2.0 s` aftermath hold.
 - [x] Beat B: smooth `u: 1 → 0` rewind scrub with cyan `rewindFlash` and rewind pill.

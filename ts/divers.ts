@@ -2092,7 +2092,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         lungVolume: 1.0,
         oxygen: 98,
         bpm: 72,
-        defaultSonarLabel: '24/7 Ram Flow',
+        defaultSonarLabel: 'Sharp Vision',
       },
       calmSleepInitialState: {
         depth: 18,

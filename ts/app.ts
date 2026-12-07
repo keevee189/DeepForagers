@@ -3270,7 +3270,7 @@ export class DeepForagersApp {
           s.episode.kind === 'octopus_long_watch'
             ? `${epMeta.location.name} • ${epMeta.depthLabel}`
             : epTel.depthText
-              ? `${epMeta.location.name} • ${epTel.depthText}`
+              ? `${epMeta.location.name} • ${/^\d+(\.\d+)?$/.test(epTel.depthText) ? `${epTel.depthText} m` : epTel.depthText}`
               : `${epZoneName} • ${epDepthM} m`,
         desc:
           s.episode.kind === 'octopus_long_watch'

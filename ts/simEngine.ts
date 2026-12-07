@@ -3637,8 +3637,10 @@ function checkTelemetrySpotlights(
     return;
   }
 
+  const spec = getDiverSpec(state.diver);
   const w = state.whale;
   if (
+    (spec.region === 'antarctic' || spec.region === 'arctic') &&
     (state.phase === 'DESCENDING' || state.phase === 'REPOSITIONING') &&
     w.depth > prevWhaleDepth &&
     w.depth >= 215 &&
@@ -4892,7 +4894,7 @@ function updateHunting(
       if ((prey.data.id === 'glass_squid' || prey.data.id === 'warty_squid') && prey.depth > 220) {
         emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#22d3ee', 14, rng);
       }
-      if (struggleLevel === 'none') {
+      if (struggleLevel === 'none' && s.diver !== 'bluefin_tuna') {
         triggerSpotlightOrPopup(
           s,
           runtime,

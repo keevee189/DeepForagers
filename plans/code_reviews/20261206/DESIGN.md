@@ -33,7 +33,7 @@
    - Fix `evaluateDolphinSnap(u)` (`ts/episodes.ts`) so `catcherSurge` returns smoothly to `0` (waterline/subsurface) after the snap instead of hovering at `0.65` during the aftermath hold and rewind.
 3. **Fix 3 — Dolphin C4/C5 Wording, `< 0.4 s` Claim & Ch 3 WAV (Dolphin #4 & #5):**
    - Remove `"refuse to swim/cross"` and `"intercept them in mid-air"` from `ts/app.ts`, `ts/episodes.ts`, `ts/content.ts`, and `plans/IMPLEMENTED_EPISODES/episode-24-bottlenose-dolphin/DESIGN.md` (§2 & §10), and either source or remove `< 0.4 s` in `ts/episodes.ts` & `DESIGN.md`.
-   - Regenerate `audio/narration/dolphin_mud_ring_ch3.wav` and verify `tests/narration.test.ts` headroom.
+   - Regenerate `audio/narration/dolphin_mud_ring_ch2.wav` (0-indexed Ch 3) and verify `tests/narration.test.ts` headroom *(deferred: custom voice `voice_n2e77lfd8ruo` is scoped to the original `GEMINI_API_KEY` project — `404` on current key)*.
 4. **Fix 4 — Beaked Whale Must-Fix (Diver C #1, #2, #3):**
    - Replace `"No Bends"` with hedged nitrogen-uptake wording in `ts/ui/controllers.ts:771`, `ts/simEngine.ts:3590`, and `ts/chatContext.ts:294`.
    - Add a dedicated `beaked_whale` sonar/reposition branch in `ts/simEngine.ts` (~`42 kHz` sweeps, ~`0.38 s` cadence, no spermaceti cooling).
@@ -49,9 +49,9 @@
 7. **Fix 7 — Dolphin Polish & Attribution (Dolphin #6–#11):**
    - Fix Ch 3 replay header badge overlap (`1280×800`), Ch 1/Ch 2 mobile overlaps & card truncation (`390×844`), Ch 4 silt ring settling, X-Ray heart sizing, Ramos et al. 2022 vs. Florida Bay source check in `DESIGN.md`, and add Gemini guide notes for `dolphin_mud_ring` (`ts/chatContext.ts`).
 8. **Fix 8 — Diver C & Diver D Should-Fix (copy/HUD/Gemini):**
-   - Reconcile Bluefin heart labels (`Heart (rewarming)` / `Heart: steady` / `Heart Rate slowing`), fix `SHARP VISION` tile value, remove `0% Lungs` from Bluefin Gemini prompt (`ts/chatContext.ts:280`), calibrate Bluefin depth gauge (`0–800 m` / `17.4 atm` rounding), and fix Beaked Whale glide range/median wording (`ts/divers.ts:1917`), squid-ink claim, and Typical dive duration check.
-9. **Fix 9 — Ep 23 / Ep 10 & Accessibility / UI (`Tab`, `Esc`, Dialog, `Record`):**
-   - Fix Ep 23 `8 m` vs `7 m` mismatch, Ep 10 house/filter scale & Story Dock clearance, Gemini drawer `Tab` trap & `?`/`G`/`Esc` overlay stacking, fact popup focus + `aria-labelledby`, and convert `RareEpisodeId` ternary chains to `Record<RareEpisodeId, ...>`.
+   - Reconcile Bluefin heart labels (`Heart (chilled)` / `Heart (ambient)`), fix `SHARP VISION` tile value, remove `0% Lungs` from Bluefin Gemini prompt (`ts/chatContext.ts:280`), calibrate Bluefin depth gauge (`0–800 m`), and fix Beaked Whale glide range/median wording (`ts/divers.ts:1917`). *(Deferred: Bluefin `17.4 atm` seawater-density rounding, Beaked Whale squid-ink claim & Typical dive duration audit.)*
+9. **Fix 9 — Accessibility & UI (`Tab`, `Esc`, Dialog, `Record`):**
+   - Fix Gemini drawer `Tab` trap & `?`/`G`/`Esc` overlay stacking, fact popup focus + `aria-labelledby`, and convert `RareEpisodeId` ternary chains to `Record<RareEpisodeId, ...>`. *(Deferred: Ep 23 `8 m` vs `7 m` mismatch if any remains, Ep 10 house/filter scale & Story Dock clearance.)*
 
 ---
 

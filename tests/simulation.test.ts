@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ClickTrailBuffer, pointToSegmentDistance } from '../ts/hitHistory.js';
+import { buildSystemInstruction } from '../ts/chatContext.js';
 import {
   OCEAN_ZONES as CONTENT_ZONES,
   PREY_CATALOG as CONTENT_PREY,
@@ -8465,5 +8466,101 @@ describe('Episode 24: Bottlenose Dolphin — The Mud-Ring Net', () => {
         assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, cardRect, HUD_PILL_PAD), false, `pill "${p.text}" clears MUD-RING HUNT card at ${vw}x${vh}`);
       }
     }
+  });
+});
+
+describe('20261206 Review Guardrails (Ep 24, Diver C, Diver D)', () => {
+  it('decouples shallow/non-polar episodes from Polar Surface and Bull Sperm Whale Gemini identity', async () => {
+    const { getEpisodeSurfaceZoneName, isPolarEpisode } = await import('../ts/episodes.js');
+    assert.equal(getEpisodeSurfaceZoneName('dolphin_mud_ring'), 'Coastal Shallows');
+    assert.equal(getEpisodeSurfaceZoneName('coral_spawning'), 'Sunlit Reef Surface');
+    assert.equal(isPolarEpisode('brinicle'), true);
+    assert.equal(isPolarEpisode('dolphin_mud_ring'), false);
+    assert.equal(isPolarEpisode('coral_spawning'), false);
+
+    for (const kind of ['dolphin_mud_ring', 'coral_spawning', 'larvacean_mucus_palace'] as const) {
+      const prompt = buildSystemInstruction({
+        entityKind: 'scene',
+        entityId: `scene_${kind}`,
+        name: kind,
+        depthLabel: '1 m',
+        description: 'Live test scene',
+        interaction: 'Click features',
+        activeDiver: 'whale',
+        phase: 'FORAGING',
+        episodeKind: kind,
+        episodeChapter: 'Ch 1',
+        currentDepthMeters: 1,
+        pressureAtm: 1,
+        tempC: 26,
+        xrayMode: true,
+      });
+      assert.equal(prompt.includes('Bull Sperm Whale'), false, `${kind} prompt omits Bull Sperm Whale`);
+      assert.equal(prompt.includes('Oxygen Store Partitioning'), false, `${kind} prompt omits whale O2 stores`);
+      if (kind === 'dolphin_mud_ring') {
+        assert.ok(prompt.includes('do NOT aim'), 'dolphin prompt includes DOLPHIN_GUIDE_NOTES');
+      }
+    }
+  });
+
+  it('enforces Bluefin 800m gauge, 0 O2 drain, non-polar thermocline, and no 0% Lungs in Gemini', () => {
+    assert.equal(getDiverMaxDepthScaleM('bluefin_tuna', false), 800);
+    assert.equal(computeOxygenDrainPerSec(15, 'bluefin_tuna', false, false, 0), 0);
+    const bluefinPrompt = buildSystemInstruction({
+      entityKind: 'scene',
+      entityId: 'scene_bluefin_tuna',
+      name: 'Pacific Bluefin Tuna',
+      depthLabel: '200 m',
+      description: 'Kuroshio bounce dive',
+      interaction: 'Hydraulic turn',
+      activeDiver: 'bluefin_tuna',
+      phase: 'DESCENDING',
+      episodeKind: null,
+      currentDepthMeters: 200,
+      pressureAtm: 21,
+      tempC: 15,
+      xrayMode: true,
+    });
+    assert.equal(bluefinPrompt.includes('0% Lungs'), false, 'bluefin prompt omits 0% Lungs');
+    assert.ok(bluefinPrompt.includes('Obligate 24/7 ram ventilator'));
+  });
+
+  it('keeps Beaked Whale free of No Bends / -50% O2 and uses dedicated repositioning sonar', () => {
+    const beakedPrompt = buildSystemInstruction({
+      entityKind: 'scene',
+      entityId: 'scene_beaked_whale',
+      name: 'Cuvier’s Beaked Whale',
+      depthLabel: '600 m',
+      description: 'Deep foraging',
+      interaction: 'Echolocation',
+      activeDiver: 'beaked_whale',
+      phase: 'DESCENDING',
+      episodeKind: null,
+      currentDepthMeters: 600,
+      pressureAtm: 61,
+      tempC: 6,
+      xrayMode: true,
+      glideActive: true,
+      flukeEffortPct: 0,
+    });
+    assert.equal(beakedPrompt.includes('No Bends'), false);
+    assert.equal(beakedPrompt.includes('-50% O₂'), false);
+    assert.equal(beakedPrompt.includes('~50% O₂ savings'), false);
+
+    const s = createDiveTripState('beaked_whale', 'typical', { viewportWidth: 1280 });
+    const rt = createSimRuntime(42);
+    s.phase = 'REPOSITIONING';
+    s.targetDepth = 700;
+    s.whale.depth = 300;
+    s.whale.spermacetiCool = 0;
+    stepSimulation(s, 0.25, { viewportWidth: 1280, pxPerMeter: 4.5 }, rt);
+    assert.equal(s.sonarLabel, 'Radio Silence (< ~475 m)');
+    assert.equal(s.whale.spermacetiCool, 0);
+
+    s.whale.depth = 520;
+    s.sonarTimer = 0;
+    stepSimulation(s, 0.25, { viewportWidth: 1280, pxPerMeter: 4.5 }, rt);
+    assert.equal(s.sonarLabel, 'Echolocation');
+    assert.equal(s.whale.spermacetiCool, 0);
   });
 });

@@ -12728,7 +12728,7 @@ export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingState
   const ringSpin = dmClamp(spinUp * (1 - spinDown), 0, 1);
 
   const wallUp = dmSmooth(42.0, 74.0, t);
-  const wallSettle = dmSmooth(120.0, 142.0, t);
+  const wallSettle = dmSmooth(118.0, 134.0, t);
   const siltWall = dmClamp(wallUp * (1 - 0.96 * wallSettle), 0, 1);
   const ringDiameterM = dmClamp(wallUp * 8.0, 0, 8.0);
 
