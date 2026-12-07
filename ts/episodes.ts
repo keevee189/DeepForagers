@@ -12796,13 +12796,13 @@ export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingState
             ? 'Settling'
             : 'Fading (~8.0 m)';
 
-  // Tier 3 transient badges (< 4 s each)
+  // Tier 3 transient badges (< 4 s each) placed early in each chapter so chapter jumps see them
   const badgeWindow = (start: number, end: number) =>
     dmSmooth(start, start + 0.45, t) * (1 - dmSmooth(end - 0.55, end, t));
 
-  const ringMakerBadgeAlpha = badgeWindow(43.0, 46.6);
-  const catcherReadyBadgeAlpha = badgeWindow(75.5, 79.1);
-  const rareSkillBadgeAlpha = badgeWindow(142.0, 145.8);
+  const ringMakerBadgeAlpha = badgeWindow(40.5, 44.2);
+  const catcherReadyBadgeAlpha = badgeWindow(46.5, 50.2);
+  const rareSkillBadgeAlpha = badgeWindow(119.5, 123.3);
 
   const phaseLabel =
     chapter === 0
@@ -12851,8 +12851,8 @@ export interface DolphinHuntRect {
  */
 export function dolphinHuntCardRect(w: number, _h: number): DolphinHuntRect {
   const mob = w < 700;
-  const cw = mob ? 108 : 148;
-  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 152 };
+  const cw = mob ? 112 : 148;
+  return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 148 : 156 };
 }
 
 export interface DolphinMudRingActorScreenCoords {
@@ -12877,7 +12877,7 @@ export interface DolphinMudRingActorScreenCoords {
  * Pure C0-continuous screen-space layout for Episode 24 (shared by renderer, hit-testing, spotlights, and tests).
  */
 export function computeDolphinMudRingActorScreenCoords(
-  ep: Pick<DolphinMudRingState, 'chapter' | 'ringSpin' | 'siltWall' | 'ch3Beat' | 'strikeU' | 'slowMoBlend' | 'settleProgress'>,
+  ep: Pick<DolphinMudRingState, 'elapsed' | 'chapter' | 'ringSpin' | 'siltWall' | 'ch3Beat' | 'strikeU' | 'slowMoBlend' | 'settleProgress'>,
   w: number,
   h: number
 ): DolphinMudRingActorScreenCoords {
@@ -12903,30 +12903,35 @@ export function computeDolphinMudRingActorScreenCoords(
   const heroBaseY = Math.round(dmLerp(waterlineY, seafloorY, 0.54));
   const heroReplayX = ringX - Math.round(ringRx * 0.72);
   const heroReplayY = Math.round(dmLerp(waterlineY, seafloorY, 0.62));
-  const zoomT = ep.chapter === 2 ? 1 : ep.chapter === 3 ? 1 - ep.settleProgress : 0;
+  // Smooth C0 replayBlend (0 -> 1 over 80..82 s, 1 during 82..113.5 s, 1 -> 0 over 113.5..118 s)
+  const storyT = getEpisodeStoryTime({ kind: 'dolphin_mud_ring', elapsed: ep.elapsed });
+  const zoomT = dmClamp(dmSmooth(78.0, 80.5, storyT) * (1 - ep.settleProgress), 0, 1);
   const heroX = Math.round(dmLerp(heroBaseX, heroReplayX, zoomT));
   const heroY = Math.round(dmLerp(heroBaseY, heroReplayY, zoomT));
+  const replayBlend = dmClamp(
+    dmSmooth(80.0, 82.0, storyT) * (1 - dmSmooth(113.5, 118.0, storyT)),
+    0,
+    1
+  );
 
   // Catcher Podmate: stationed on right perimeter, surges above waterline during Ch 3 replay
   const snap = evaluateDolphinSnap(ep.strikeU);
   const catcherBaseX = ringX + Math.round(ringRx * 0.74);
   const catcherBaseY = Math.round(dmLerp(waterlineY, seafloorY, 0.38));
-  const catcherSnapY = waterlineY - Math.round(snap.catcherSurge * (mob ? 34 : 52));
-  const inReplay = ep.chapter === 2 && ep.ch3Beat !== 'none';
+  const catcherSnapY = waterlineY - snap.catcherSurge * (mob ? 34 : 52);
   const catcherX = catcherBaseX;
-  const catcherY = Math.round(inReplay ? dmLerp(catcherBaseY, catcherSnapY, 1) : catcherBaseY);
+  const catcherY = Math.round(dmLerp(catcherBaseY, catcherSnapY, replayBlend));
 
   // Leaping Mullet: inside the ring over the mud bank, arcing over the silt wall in Ch 3
   const mulletStartX = ringX + Math.round(ringRx * 0.16);
   const mulletEndX = catcherX - (mob ? 22 : 30);
   const mulletStartY = Math.round(dmLerp(waterlineY, seafloorY, 0.44));
   const mulletLeapPeak = mob ? 56 : 86;
-  const mulletX = Math.round(inReplay ? dmLerp(mulletStartX, mulletEndX, snap.mulletArcX) : mulletStartX);
-  const mulletY = Math.round(
-    inReplay
-      ? waterlineY - snap.mulletArcY * mulletLeapPeak + (1 - Math.min(1, snap.mulletArcY * 3)) * 14
-      : mulletStartY
-  );
+  const mulletReplayX = dmLerp(mulletStartX, mulletEndX, snap.mulletArcX);
+  const mulletReplayY =
+    waterlineY - snap.mulletArcY * mulletLeapPeak + (1 - Math.min(1, snap.mulletArcY * 3)) * 14;
+  const mulletX = Math.round(dmLerp(mulletStartX, mulletReplayX, replayBlend));
+  const mulletY = Math.round(dmLerp(mulletStartY, mulletReplayY, replayBlend));
 
   // Carbonate Mud Curtain: rises between ring center and catcher
   const siltX = ringX + Math.round(ringRx * 0.34);

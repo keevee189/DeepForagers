@@ -4122,7 +4122,8 @@ function drawBottlenoseDolphinActor(
     ctx.save();
     ctx.globalAlpha = xa;
 
-    // Layer 2: Cyan radiographic glass rim
+    // Layer 1 & 2: Translucent cyan-glass hull fill + cyan radiographic rim
+    ctx.fillStyle = 'rgba(86, 148, 178, 0.24)';
     ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -4134,6 +4135,7 @@ function drawBottlenoseDolphinActor(
     ctx.quadraticCurveTo(28, 16, 40, 8);
     ctx.lineTo(62, 5 + gape * 12);
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     // Layer 3: Articulated cetacean skeleton (skull, rostrum, flexing spine, ribs, flipper)
@@ -4222,13 +4224,18 @@ function drawBottlenoseDolphinActor(
     ctx.fill();
     ctx.stroke();
 
-    // Record screen-space pill anchors for Hero Ring-Maker Dolphin
+    // Record CSS screen-space pill anchors for Hero Ring-Maker Dolphin (never ctx.getTransform() which bakes DPR + 2x inspect)
     if (isHero && outPills) {
-      const mat = ctx.getTransform();
-      const pt = (lx: number, ly: number) => ({
-        x: mat.a * lx + mat.c * ly + mat.e,
-        y: mat.b * lx + mat.d * ly + mat.f,
-      });
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      const pt = (lx: number, ly: number) => {
+        const sx = lx * facing * scale;
+        const sy = ly * scale;
+        return {
+          x: x + sx * cosA - sy * sinA,
+          y: y + sx * sinA + sy * cosA,
+        };
+      };
       const pMelon = pt(42, -5.5);
       const pJaw = pt(45, 4.5 + gape * 5);
       const pPlug = pt(31, -13);
@@ -4342,21 +4349,23 @@ export function drawDolphinMudRingEpisode(
   }
   ctx.stroke();
 
-  // 2. Carbonate Silt Curtain (Back arc + Front billowing plumes)
+  // 2. Carbonate Silt Curtain (billowing cream-gold wall from seafloor to waterline)
   if (ep.siltWall > 0.03) {
     ctx.save();
-    const plumeCount = 14;
+    const wallH = (seafloorY - waterlineY) * Math.min(1, ep.siltWall * 1.15);
+    const plumeCount = 16;
     for (let i = 0; i < plumeCount; i++) {
-      const a = (i / plumeCount) * Math.PI * 2 + time * (0.12 + ep.ringSpin * 0.25);
+      const a = (i / plumeCount) * Math.PI * 2 + time * (0.14 + ep.ringSpin * 0.28);
       const px = ringX + Math.cos(a) * ringRx;
-      const pyBase = ringY + Math.sin(a) * ringRy * 0.55;
-      const wallH = (seafloorY - waterlineY) * 0.86 * ep.siltWall;
-      const plumeGrad = ctx.createRadialGradient(px, pyBase - wallH * 0.3, 4, px, pyBase - wallH * 0.3, 42);
-      plumeGrad.addColorStop(0, `rgba(243, 235, 217, ${0.52 * ep.siltWall})`);
-      plumeGrad.addColorStop(1, 'rgba(217, 199, 163, 0)');
-      ctx.fillStyle = plumeGrad;
+      const pyBase = seafloorY - 6 + Math.sin(a) * (ringRy * 0.32);
+      const pyCenter = pyBase - wallH * 0.45;
+      ctx.fillStyle = `rgba(243, 235, 217, ${0.42 * ep.siltWall})`;
       ctx.beginPath();
-      ctx.ellipse(px, pyBase - wallH * 0.35, 40, Math.max(18, wallH * 0.58), 0, 0, Math.PI * 2);
+      ctx.ellipse(px, pyCenter, 46, Math.max(22, wallH * 0.56), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(217, 199, 163, ${0.28 * ep.siltWall})`;
+      ctx.beginPath();
+      ctx.ellipse(px + 8, pyCenter + 6, 32, Math.max(16, wallH * 0.42), 0, 0, Math.PI * 2);
       ctx.fill();
     }
     if (hoveredFeature === 'dolphin_mud_curtain') {
@@ -4418,9 +4427,55 @@ export function drawDolphinMudRingEpisode(
   }
   ctx.restore();
 
-  // 4. Catcher Podmate (Tier B supporting dolphin on right perimeter)
-  const catcherJaw = ep.chapter === 2 && ep.ch3Beat !== 'none' ? snap.jawOpen : ep.catcherReady * 0.45;
-  const catcherPitch = ep.chapter === 2 && ep.ch3Beat !== 'none' ? -0.52 : -0.18;
+  // 4. Perimeter Catcher Podmates (2 supporting background catchers + 1 featured foreground catcher = 4-dolphin pod)
+  const flukePhase = time * (2.6 + ep.ringSpin * 2.4);
+  const storyT = getEpisodeStoryTime(ep);
+  const replayBlend = Math.max(
+    0,
+    Math.min(
+      1,
+      Math.min(Math.max(0, (storyT - 80) / 2), 1) *
+        (1 - Math.min(Math.max(0, (storyT - 113.5) / 4.5), 1))
+    )
+  );
+
+  // Two supporting perimeter catchers (Tier B depth layering)
+  ctx.save();
+  ctx.globalAlpha = 0.82;
+  drawBottlenoseDolphinActor(
+    ctx,
+    ringX + ringRx * 0.25,
+    waterlineY + (seafloorY - waterlineY) * 0.24,
+    layout.mob ? 0.56 : 0.68,
+    -0.08,
+    -1,
+    time,
+    flukePhase + 2.1,
+    ep.catcherReady * 0.35,
+    0,
+    xa * 0.25,
+    false,
+    false
+  );
+  drawBottlenoseDolphinActor(
+    ctx,
+    ringX - ringRx * 0.18,
+    waterlineY + (seafloorY - waterlineY) * 0.20,
+    layout.mob ? 0.52 : 0.64,
+    -0.05,
+    1,
+    time,
+    flukePhase + 4.0,
+    ep.catcherReady * 0.35,
+    0,
+    xa * 0.25,
+    false,
+    false
+  );
+  ctx.restore();
+
+  const catcherJaw = (ep.catcherReady * 0.45) * (1 - replayBlend) + snap.jawOpen * replayBlend;
+  const catcherPitch = -0.18 * (1 - replayBlend) + -0.52 * replayBlend;
   drawBottlenoseDolphinActor(
     ctx,
     layout.catcherX,
@@ -4429,7 +4484,7 @@ export function drawDolphinMudRingEpisode(
     catcherPitch,
     -1,
     time,
-    ep.swimPhase + 1.2,
+    flukePhase + 1.2,
     catcherJaw,
     ep.stomachFill,
     xa * 0.45,
@@ -4464,7 +4519,7 @@ export function drawDolphinMudRingEpisode(
     heroPitch,
     1,
     time,
-    ep.swimPhase,
+    flukePhase,
     0.05,
     ep.stomachFill,
     xa,
@@ -4473,6 +4528,17 @@ export function drawDolphinMudRingEpisode(
     pillInputs
   );
   endHeroInspect(ctx, inspectPushed);
+
+  // Beat C Slow-Mo subtle edge vignette
+  if (ep.ch3Beat === 'slow_mo' && ep.slowMoBlend > 0.04) {
+    ctx.save();
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(6, 20, 38, 0)');
+    vig.addColorStop(1, `rgba(6, 20, 38, ${0.36 * ep.slowMoBlend})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
 
   // Rewind cyan flash in Beat B
   if (ep.rewindFlash > 0.02) {
@@ -4491,23 +4557,42 @@ export function drawDolphinMudRingEpisode(
     });
   }
 
-  // Tier 2 Environmental Callouts
-  if (ep.chapter <= 1) {
+  // Tier 2 Environmental Callouts (700 10.5px Nunito, hidden when X-Ray pills are active on mobile to prevent overlap)
+  const drawTier2Pill = (lx: number, ly: number, text: string, color: string, alpha: number) => {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = '700 10.5px Nunito, sans-serif';
+    const bw = Math.ceil(ctx.measureText(text).width) + 18;
+    ctx.fillStyle = 'rgba(4, 12, 28, 0.78)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    rctx.roundRect(ctx, lx - bw / 2, ly - 9, bw, 18, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f8fbff';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, lx, ly + 3.5);
+    ctx.restore();
+  };
+
+  if (ep.chapter <= 1 && !(layout.mob && xa > 0.25)) {
     const sx = ringX - ringRx * 0.45;
-    const lx = Math.max(105, sx);
-    const ly = seafloorY - 34;
-    drawDottedCalloutLeader(ctx, lx, ly + 9, sx, seafloorY - 6, 'rgba(243, 235, 217, 0.72)', '#f3ebd9');
-    drawCuttlefishKineticBadge(ctx, rctx, lx, ly, 'CARBONATE MUD BANK · 0.6 M', '#f3ebd9', w, h);
+    const lx = Math.max(108, sx);
+    const ly = seafloorY - 24;
+    drawDottedCalloutLeader(ctx, lx, ly + 9, sx, seafloorY - 4, 'rgba(243, 235, 217, 0.72)', '#f3ebd9');
+    drawTier2Pill(lx, ly, 'CARBONATE MUD BANK · 0.6 M', '#f3ebd9', 0.92);
   }
-  if (ep.chapter === 1 && ep.siltWall > 0.35) {
-    const ly = Math.max(waterlineY + 24, layout.siltY - 52);
-    drawDottedCalloutLeader(ctx, layout.siltX, ly + 9, layout.siltX, layout.siltY - 20, 'rgba(253, 230, 138, 0.72)', '#fde68a');
-    drawCuttlefishKineticBadge(ctx, rctx, layout.siltX, ly, '~8 M SILT RING', '#fde68a', w, h);
+  if (ep.chapter === 1 && ep.siltWall > 0.2) {
+    const ly = Math.max(waterlineY + 26, layout.siltY - 48);
+    drawDottedCalloutLeader(ctx, layout.siltX, ly + 9, layout.siltX, layout.siltY - 16, 'rgba(253, 230, 138, 0.72)', '#fde68a');
+    drawTier2Pill(layout.siltX, ly, '~8 M SILT RING', '#fde68a', Math.min(1, ep.siltWall * 1.4));
   }
 
-  // Tier 3 Story-Beat Badges & Ch 3 Replay Header
-  const topSafeY = 114;
-  if (ep.ch3Beat === 'rewind') {
+  // Tier 3 Story-Beat Badges & Ch 3 Replay Header (strictly below topInset + 8)
+  const topSafeY = Math.max((rctx.hudLayout?.topInset ?? 104) + 20, 124);
+  if (ep.ch3Beat === 'real_speed') {
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, '1.0× REAL SPEED', '#f8fafc', w, h);
+  } else if (ep.ch3Beat === 'rewind') {
     drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, '↺ REWIND', '#38e8ff', w, h);
   } else if (ep.ch3Beat === 'slow_mo') {
     ctx.save();
@@ -4551,15 +4636,16 @@ export function drawDolphinMudRingEpisode(
     ['Pod Role', ep.podRoleLabel],
     ['Mullet Caught', `${ep.mulletCaught}`],
   ];
-  let ty = cardRect.y + 38;
+  const rowStep = layout.mob ? 26 : 28;
+  let ty = cardRect.y + (layout.mob ? 34 : 38);
   for (const [k, v] of tRows) {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '700 9px Nunito, sans-serif';
     ctx.fillText(k, cardRect.x + 10, ty);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '800 10.5px Nunito, sans-serif';
-    ctx.fillText(v, cardRect.x + 10, ty + 13);
-    ty += 28;
+    ctx.font = '800 10px Nunito, sans-serif';
+    ctx.fillText(v, cardRect.x + 10, ty + 12);
+    ty += rowStep;
   }
   ctx.restore();
 }

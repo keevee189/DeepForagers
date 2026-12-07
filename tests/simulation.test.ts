@@ -8389,18 +8389,45 @@ describe('Episode 24: Bottlenose Dolphin — The Mud-Ring Net', () => {
     assert.equal(prev.kind, 'dolphin_mud_ring');
     let prevDepth = prev.depthM;
     let prevSilt = prev.siltWall;
+    let prevCoords = computeDolphinMudRingActorScreenCoords(prev, 1280, 800);
 
     for (let i = 0; i < 660; i++) {
       stepSimulation(s, 0.25, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, rt);
       const cur = s.episode!;
       if (cur.kind !== 'dolphin_mud_ring') break;
+      const coords = computeDolphinMudRingActorScreenCoords(cur, 1280, 800);
       assert.ok(Math.abs(cur.depthM - prevDepth) < 0.25, `smooth depth at ${cur.elapsed.toFixed(1)}s`);
       assert.ok(Math.abs(cur.siltWall - prevSilt) < 0.25, `smooth siltWall at ${cur.elapsed.toFixed(1)}s`);
+      assert.ok(Math.abs(coords.heroX - prevCoords.heroX) <= 12, `C0 heroX at ${cur.elapsed.toFixed(2)}s`);
+      assert.ok(Math.abs(coords.heroY - prevCoords.heroY) <= 12, `C0 heroY at ${cur.elapsed.toFixed(2)}s`);
+      // Skip 1.0x real-speed 0.35 s leap window for catcherY/mulletX/Y speed, verify seams separately below
+      if (cur.ch3Beat !== 'real_speed') {
+        assert.ok(Math.abs(coords.catcherY - prevCoords.catcherY) <= 28, `C0 catcherY at ${cur.elapsed.toFixed(2)}s`);
+        assert.ok(Math.abs(coords.mulletX - prevCoords.mulletX) <= 28, `C0 mulletX at ${cur.elapsed.toFixed(2)}s`);
+        assert.ok(Math.abs(coords.mulletY - prevCoords.mulletY) <= 42, `C0 mulletY at ${cur.elapsed.toFixed(2)}s`);
+      }
       prevDepth = cur.depthM;
       prevSilt = cur.siltWall;
+      prevCoords = coords;
       if (cur.completed) break;
     }
     assert.equal(s.episode?.completed, true);
+
+    // Tight seam check at every chapter & replay boundary
+    for (const seam of [40, 80, 82, 86.5, 89.5, 113.5, 118]) {
+      const eps = seam === 82 ? 0.002 : 0.02;
+      const sBefore = createEpisodeTripState('dolphin_mud_ring', 'whale', { viewportWidth: 1280 });
+      const rtB = createSimRuntime(1);
+      stepSimulation(sBefore, seam - eps, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, rtB);
+      const sAfter = createEpisodeTripState('dolphin_mud_ring', 'whale', { viewportWidth: 1280 });
+      const rtA = createSimRuntime(1);
+      stepSimulation(sAfter, seam + eps, { viewportWidth: 1280, pxPerMeter: 4.5, rng: () => 0.5 }, rtA);
+      const cB = computeDolphinMudRingActorScreenCoords(sBefore.episode! as any, 1280, 800);
+      const cA = computeDolphinMudRingActorScreenCoords(sAfter.episode! as any, 1280, 800);
+      assert.ok(Math.abs(cA.catcherY - cB.catcherY) <= 10, `seam ${seam}s catcherY C0`);
+      assert.ok(Math.abs(cA.mulletX - cB.mulletX) <= 12, `seam ${seam}s mulletX C0`);
+      assert.ok(Math.abs(cA.mulletY - cB.mulletY) <= 12, `seam ${seam}s mulletY C0`);
+    }
   });
 
   it('keeps all X-Ray organ pills clear of HUD and MUD-RING HUNT card at 1280x800, 768x1024, and 390x844', () => {
