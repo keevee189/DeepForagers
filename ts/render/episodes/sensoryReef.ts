@@ -1794,26 +1794,28 @@ function drawCuttlefishTelemetryCard(
   w: number,
   h: number
 ): void {
+  const compact = w < 640;
   const { x: bx, y: by, w: boxW, h: boxH } = cuttlefishTelemetryCardRect(w, h);
+  const pad = compact ? 9 : 11;
 
   ctx.save();
   ctx.fillStyle = 'rgba(4, 14, 28, 0.80)';
   ctx.strokeStyle = 'rgba(110, 231, 224, 0.24)';
   ctx.lineWidth = 1;
-  rctx.roundRect(ctx, bx, by, boxW, boxH, 14);
+  rctx.roundRect(ctx, bx, by, boxW, boxH, compact ? 12 : 14);
   ctx.fill();
   ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#38e8ff';
-  ctx.font = '800 9.5px Outfit, Nunito, sans-serif';
-  ctx.fillText('SKIN & BUOYANCY', bx + boxW * 0.5, by + 17);
+  ctx.font = compact ? '800 8.8px Outfit, Nunito, sans-serif' : '800 9.5px Outfit, Nunito, sans-serif';
+  ctx.fillText('SKIN & BUOYANCY', bx + boxW * 0.5, by + (compact ? 15 : 17));
 
   // Live miniature Passing Cloud / Camo strip
-  const sx = bx + 11;
-  const sy = by + 25;
-  const sw = boxW - 22;
-  const sh = 34;
+  const sx = bx + pad;
+  const sy = by + (compact ? 22 : 25);
+  const sw = boxW - pad * 2;
+  const sh = compact ? 24 : 34;
   ctx.save();
   rctx.roundRect(ctx, sx, sy, sw, sh, 8);
   ctx.clip();
@@ -1850,9 +1852,9 @@ function drawCuttlefishTelemetryCard(
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(240, 249, 255, 0.92)';
-  ctx.font = '800 9px Nunito, sans-serif';
+  ctx.font = compact ? '800 8.5px Nunito, sans-serif' : '800 9px Nunito, sans-serif';
   const waveLbl = ep.cloudHz > 0.1 ? `${ep.cloudHz.toFixed(1)} Hz` : ep.camoAmount > 0.5 ? 'ROCK' : 'IDLE';
-  ctx.fillText(waveLbl, sx + sw - 5, sy + sh - 5);
+  ctx.fillText(waveLbl, sx + sw - 5, sy + sh - (compact ? 4 : 5));
 
   // Telemetry rows (Beat 3a aftermath holds golden PK readouts!)
   const papPct = Math.round(ep.papillaeAmount * 100);
@@ -1871,32 +1873,35 @@ function drawCuttlefishTelemetryCard(
           ['Depth', `${ep.depthM.toFixed(1)} m`, false],
           ['3 Hearts', `${Math.round(ep.bpm)} bpm`, false],
         ];
-  let ry = sy + sh + 18;
+  let ry = sy + sh + (compact ? 15 : 18);
+  const rowStep = compact ? 15 : 17;
   for (const [label, val, isPeak] of rows) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#9ec2dc';
-    ctx.font = '700 10px Nunito, sans-serif';
-    ctx.fillText(label, bx + 11, ry);
+    ctx.font = compact ? '700 9px Nunito, sans-serif' : '700 10px Nunito, sans-serif';
+    ctx.fillText(label, bx + pad, ry);
     ctx.textAlign = 'right';
     ctx.fillStyle = isPeak ? '#fde047' : '#f8fbff';
-    ctx.font = '800 11px Nunito, sans-serif';
-    ctx.fillText(val, bx + boxW - 11, ry);
-    ry += 17;
+    ctx.font = compact ? '800 9.8px Nunito, sans-serif' : '800 11px Nunito, sans-serif';
+    ctx.fillText(val, bx + boxW - pad, ry);
+    ry += rowStep;
   }
 
   // Papillae progress bar
-  const barY = ry - 6;
+  const barY = ry - (compact ? 7 : 6);
+  const barH = compact ? 4 : 5;
   ctx.fillStyle = 'rgba(255,255,255,0.10)';
-  rctx.roundRect(ctx, bx + 11, barY, boxW - 22, 5, 3);
+  rctx.roundRect(ctx, bx + pad, barY, boxW - pad * 2, barH, 3);
   ctx.fill();
   ctx.fillStyle = '#34d399';
-  rctx.roundRect(ctx, bx + 11, barY, Math.max(4, (boxW - 22) * ep.papillaeAmount), 5, 3);
+  rctx.roundRect(ctx, bx + pad, barY, Math.max(4, (boxW - pad * 2) * ep.papillaeAmount), barH, 3);
   ctx.fill();
 
   // Status badge
   const isHot = ep.inBulletTime || ep.cloudAmp > 0.35 || peakHold;
   const isAlert = ep.inkActive && ep.inkAge < 6;
-  const badgeY = barY + 13;
+  const badgeY = barY + (compact ? 11 : 13);
+  const badgeH = compact ? 20 : 22;
   ctx.fillStyle = isAlert
     ? 'rgba(167, 139, 250, 0.24)'
     : isHot
@@ -1907,13 +1912,13 @@ function drawCuttlefishTelemetryCard(
     : isHot
       ? 'rgba(251, 191, 36, 0.72)'
       : 'rgba(56, 232, 255, 0.35)';
-  rctx.roundRect(ctx, bx + 10, badgeY, boxW - 20, 22, 8);
+  rctx.roundRect(ctx, bx + (compact ? 8 : 10), badgeY, boxW - (compact ? 16 : 20), badgeH, compact ? 7 : 8);
   ctx.fill();
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = isAlert ? '#f5f3ff' : isHot ? '#fef3c7' : '#cffafe';
-  ctx.font = '800 9.2px Nunito, sans-serif';
-  ctx.fillText(ep.phaseLabel.toUpperCase(), bx + boxW * 0.5, badgeY + 14);
+  ctx.font = compact ? '800 8.5px Nunito, sans-serif' : '800 9.2px Nunito, sans-serif';
+  ctx.fillText(ep.phaseLabel.toUpperCase(), bx + boxW * 0.5, badgeY + (compact ? 13.5 : 14));
 
   ctx.restore();
 }

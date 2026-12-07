@@ -6,7 +6,7 @@
   Values extracted once from production (2026-12-03):
    - Sunlit sky / back wave / water / Snell band / light shafts / meniscus: ts/render/episodes.ts (cuttlefish sunlit reef stage, ~L9719–9850)
    - Twilight (~200–400 m) & Abyssal (≥900 m) water gradients + depth vignette (no fake sun; ambient marine snow): ts/renderer.ts computeOceanColors & computeVignetteAlpha (L149–172), rules/standards/dimensional-rendering-spec.md §3
-   - Pill clearance (updated 2026-12-03 after fix plans/fixed/pill-clamp-hud-clearance): live HUD band [topInset+8, H−bottomInset−8], obstacles (side cards, Gemini FAB, Tier 4 card rect) pushed out by ≥8 px, ≥22 px anti-overlap, no pills when the band collapses: ts/render/hudLayout.ts layoutXrayOrganPills; pill 18 px / r9 / rgba(4,12,28,.84) / 700 10.5px Nunito: ts/render/episodes.ts drawXrayOrganPills
+   - Pill clearance (updated 2026-12-07 after fix plans/fixes/xray-pill-legibility): live HUD band [topInset+8, H−bottomInset−8], obstacles (side cards, Gemini FAB, Tier 4 card rect) pushed out by ≥8 px, ≥26 px desktop / ≥24 px mobile anti-overlap, no pills when the band collapses: ts/render/hudLayout.ts layoutXrayOrganPills & xrayPillMetrics; pill 22 px / r11 / 700 12px Nunito (mobile W≤640: 20 px / r10 / 700 11.5px Nunito) / rgba(4,12,28,.84): ts/render/episodesShared.ts drawXrayOrganPills
    - Tier 4 card = rect exclusion (no full-height rightMargin strip): rules/standards/canvas-callouts-spec.md §2 rule 2; card glass 14 px r / rgba(4,12,28,.78)
    - Skin fade 1−0.74·xa, rim rgba(138,232,255,.78), bone rgba(226,244,255,.6), organ colors: rules/standards/x-ray-spec.md
    - HUD DOM rects (top chrome, mobile telemetry bar, mission/expedition cards, Story card, Gemini FAB): measured in the live app at 1280×800 and 390×844 (see rects()); the live app re-measures them every layout change.
@@ -29,7 +29,7 @@ const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
 const ZN=['sunlit','twilight','abyssal'],ZONES=['sunlit','sunlit','sunlit','sunlit']; // set per-chapter zones here in episode copies
 const S={ch:1,zo:null,xray:false,xa:0,zones:false,mobile:false},zone=()=>S.zo||ZONES[S.ch-1];
 const CH=['Chapter 1 — Placeholder','Chapter 2 — Placeholder','Chapter 3 — Placeholder','Chapter 4 — Placeholder'];
-let CARD_W=128;const PAD=8,PILL_H=18;
+let CARD_W=128;const PAD=8,pillSpec=()=>W<=640?{font:'700 11.5px Nunito, sans-serif',h:20,r:10,pad:12,base:3.8,gap:24}:{font:'700 12px Nunito, sans-serif',h:22,r:11,pad:14,base:4,gap:26};
 let W=0,H=0;
 function size(){const m=S.mobile;W=m?390:innerWidth;H=m?Math.min(844,innerHeight):innerHeight;const d=devicePixelRatio||1;
  cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);}
@@ -91,8 +91,8 @@ function rects(){ // live DOM rects measured 2026-12-03 (Ch1 text): .top-bar, #m
   :{bar:[[16,14,266,47],[290,23,101,30],[W/2-157,22,314,32],[W-210,19,194,38]],side:[[16,74,248,252],[W-284,74,268,163]],story:[(W-sw)/2,H-167,sw,153],fab:[W-70,H-70,52,52]};}
 function cardRect(){const R=rects();return [W-CARD_W-16,R.side.length?264:120,CARD_W,150];} // episode Tier 4 canvas card → rect exclusion (not a full-height strip)
 function hudLayout(){const R=rects();return {top:Math.max(...R.bar.map(r=>r[1]+r[3])),bottom:H-R.story[1],obs:[...R.side,R.fab,cardRect()]};} // mirrors HudLayout (ts/render/hudLayout.ts)
-function place(items){ // port of layoutXrayOrganPills (ts/render/hudLayout.ts): live band, obstacle push-out (+8 px), ≥22 px relaxation; never under HUD
- const L=hudLayout(),minY=L.top+PAD+PILL_H/2,maxY=H-L.bottom-PAD-PILL_H/2;if(!items.length||maxY<minY)return [];
+function place(items){ // port of layoutXrayOrganPills (ts/render/hudLayout.ts): live band, obstacle push-out (+8 px), ≥26/24 px relaxation; never under HUD
+ const M=pillSpec(),PILL_H=M.h,L=hudLayout(),minY=L.top+PAD+PILL_H/2,maxY=H-L.bottom-PAD-PILL_H/2;if(!items.length||maxY<minY)return [];
  const cx=(p,x)=>Math.max(10+p.bw/2,Math.min(W-10-p.bw/2,x)),cy=y=>Math.max(minY,Math.min(maxY,y));
  const hit=(p,x,y,o)=>x+p.bw/2>o[0]-PAD&&x-p.bw/2<o[0]+o[2]+PAD&&y+PILL_H/2>o[1]-PAD&&y-PILL_H/2<o[1]+o[3]+PAD;
  const res=p=>{for(let k=0;k<4;k++){const o=L.obs.find(o=>hit(p,p.lx,p.ly,o));if(!o)return;
@@ -101,15 +101,15 @@ function place(items){ // port of layoutXrayOrganPills (ts/render/hudLayout.ts):
   const b=pool.reduce((a,q)=>d(q)<d(a)-1e-9?q:a);p.lx=b[0];p.ly=b[1];}};
  items.forEach(p=>{p.lx=cx(p,p.lx);p.ly=cy(p.ly);res(p);});
  for(let it=0;it<48;it++){let mv=false;for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(Math.abs(a.lx-b.lx)>=(a.bw+b.bw)/2+6)continue;
-   const dy=b.ly-a.ly;if(Math.abs(dy)<22){const tot=(22-Math.abs(dy))*1.04,s=dy>=0?1:-1,an=cy(a.ly-s*tot/2),am=Math.abs(an-a.ly),bn=cy(b.ly+s*(tot-am)),bm=Math.abs(bn-b.ly);a.ly=cy(an-s*Math.max(0,tot-am-bm));b.ly=bn;mv=true;}}
+   const dy=b.ly-a.ly;if(Math.abs(dy)<M.gap){const tot=(M.gap-Math.abs(dy))*1.04,s=dy>=0?1:-1,an=cy(a.ly-s*tot/2),am=Math.abs(an-a.ly),bn=cy(b.ly+s*(tot-am)),bm=Math.abs(bn-b.ly);a.ly=cy(an-s*Math.max(0,tot-am-bm));b.ly=bn;mv=true;}}
   if(L.obs.length)items.forEach(res);if(!mv)break;}
  return items;}
-function pills(list,xa){ // drawXrayOrganPills grammar
- if(xa<=.04)return;ctx.save();ctx.globalAlpha=xa;ctx.font='700 10.5px Nunito, sans-serif';ctx.textAlign='center';
- const P=place(list.map(p=>({...p,bw:ctx.measureText(p.text).width+12,lx:p.o.x+p.dx,ly:p.o.y+p.dy})));
+function pills(list,xa){ // drawXrayOrganPills grammar (responsive 12px desktop / 11.5px mobile)
+ if(xa<=.04)return;const M=pillSpec();ctx.save();ctx.globalAlpha=xa;ctx.font=M.font;ctx.textAlign='center';
+ const P=place(list.map(p=>({...p,bw:ctx.measureText(p.text).width+M.pad,lx:p.o.x+p.dx,ly:p.o.y+p.dy})));
  for(const p of P){ctx.strokeStyle=p.c+'99';ctx.lineWidth=1.15;ctx.setLineDash([3,3.5]);ctx.beginPath();ctx.moveTo(p.o.x,p.o.y);ctx.lineTo(p.lx,p.ly);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.o.x,p.o.y,2.5,0,7);ctx.fill();ctx.fillStyle='rgba(4,12,28,.84)';ctx.strokeStyle=p.c;ctx.lineWidth=1;
-  ctx.beginPath();ctx.roundRect(p.lx-p.bw/2,p.ly-9,p.bw,18,9);ctx.fill();ctx.stroke();ctx.fillStyle='#f8fbff';ctx.fillText(p.text,p.lx,p.ly+3.5);}
+  ctx.beginPath();ctx.roundRect(p.lx-p.bw/2,p.ly-M.h/2,p.bw,M.h,M.r);ctx.fill();ctx.stroke();ctx.fillStyle='#f8fbff';ctx.fillText(p.text,p.lx,p.ly+M.base);}
  ctx.restore();}
 const card=(r,f,rad)=>{ctx.fillStyle=f;ctx.beginPath();ctx.roundRect(r[0],r[1],r[2],r[3],rad);ctx.fill();};
 function hud(){const R=rects(),C=cardRect();ctx.save();

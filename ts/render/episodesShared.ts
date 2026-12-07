@@ -469,9 +469,12 @@ export function gannetTelemetryCardRect(width: number, height: number): HudRect 
 
 /** Screen rect of the Cuttlefish Skin & Buoyancy card (Tier 4). */
 export function cuttlefishTelemetryCardRect(w: number, h: number): HudRect {
-  const boxW = 148;
-  const boxH = 196;
-  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5)), w: boxW, h: boxH };
+  const compact = w < 640;
+  const boxW = compact ? 128 : 148;
+  const boxH = compact ? 156 : 196;
+  const x = w - boxW - (compact ? 10 : 14);
+  const y = compact ? 112 : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
+  return { x, y, w: boxW, h: boxH };
 }
 
 

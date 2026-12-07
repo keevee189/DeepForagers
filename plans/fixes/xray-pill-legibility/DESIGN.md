@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | Vijay: *"ok now i have created a new branch 20261207-xray-pill-legibility. lets do the xray pill legibility fixes here."* |
-| Implemented | Pending | | Commit (`fix(xray-pill-legibility): implemented`): |
+| Implemented | Partial (Follow-ups Applied) | 2026-12-07 | Initial checkpoint `9e47f54`; follow-up fixes applied (pending `/check-code` and `/check-ui` re-checks) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` *(with UI/HUD pill-layout impact)*
@@ -28,7 +28,7 @@
 ## 2. Proposed Fix & Files Touched
 
 ### 2.1 Shared Responsive Tier 1 Pill Metrics (`ts/render/hudLayout.ts`)
-Add a pure `xrayPillMetrics(viewportWidth: number)` helper returning:
+Add a pure `xrayPillMetrics(viewportWidth: number)` helper returning two zero-allocation `Object.freeze` module-level constants:
 - **`W > 640` (desktop / tablet):** `{ font: '700 12px Nunito, sans-serif', height: 22, radius: 11, padX: 14, baselineOffset: 4, minVerticalGap: 26 }`
 - **`W ≤ 640` (mobile):** `{ font: '700 11.5px Nunito, sans-serif', height: 20, radius: 10, padX: 12, baselineOffset: 3.8, minVerticalGap: 24 }`
 
@@ -51,13 +51,15 @@ Shorten the 9 verbose Hero Diver strings while keeping every vital pill present 
 | `Lungs 15% • N₂ Limited` | 22 | `Lungs 15% • Low N₂` | 18 | `ts/render/divers.ts` |
 | `Plumage Air-Coat 100%` | 21 | `Air-Coat 100%` | 13 | `ts/render/divers.ts` |
 
-### 2.3 Episode Tier 1 Pills, Spotlight & Popup Avoidance (`ts/render/episodesShared.ts`, `ts/renderer.ts`)
+### 2.3 Episode Tier 1 Pills, Mobile Cuttlefish Clearance & Popup Avoidance (`ts/render/episodesShared.ts`, `ts/render/episodes/sensoryReef.ts`, `ts/renderer.ts`)
 - Update `drawXrayOrganPills()` (`ts/render/episodesShared.ts:170`) to use `xrayPillMetrics(width)` and append each placed pill rect to the frame's placed Tier 1 pill list.
+- Update `cuttlefishTelemetryCardRect(w, h)` (`ts/render/episodesShared.ts`) and `drawCuttlefishTelemetryCard()` (`ts/render/episodes/sensoryReef.ts`) to use a compact top-right mobile card (`128×156` at `x = w - 138`, `y = 112` for `w < 640`, freeing `y = 276..520` for all 5 X-Ray pills above the `314 px` mobile Story Dock while keeping `148×196` on desktop).
 - In `ts/renderer.ts` pass the frame's placed Tier 1 pill rects as exclusions into both `_drawPhenomenonSpotlight()` (`ts/renderer.ts:3486`) and `_drawPopups()` (`ts/renderer.ts:3551`) so spotlight corner badges and transient popups route cleanly around visible X-Ray organ pills.
 
-### 2.4 Standard & Tests (`rules/standards/canvas-callouts-spec.md`, `tests/simulation.test.ts`, `tests/fixtures/runtime-text.catalog.txt`)
-- Update `rules/standards/canvas-callouts-spec.md` §1 and §2 to document the responsive `12px` (`22 px`) / `11.5px` (`20 px`) Tier 1 metrics, `26 px` / `24 px` vertical spacing, and popup clearance against Tier 1 pills.
-- Update pill height/gap unit assertions in `tests/simulation.test.ts`, add a unit test verifying transient popups avoid Tier 1 pill rects, and regenerate `tests/fixtures/runtime-text.catalog.txt` via `npm run update:text-catalog` (checking the diff shows only the 9 shortened Hero Diver pill strings).
+### 2.4 Standards, Preview Base & Tests (`rules/standards/canvas-callouts-spec.md`, `rules/standards/x-ray-spec.md`, `plans/FUTURE_EPISODES/preview-base.html`, `tests/simulation.test.ts`, `tests/fixtures/runtime-text.catalog.txt`)
+- Update `rules/standards/canvas-callouts-spec.md` §1–§2 and `rules/standards/x-ray-spec.md` (§2, §4, §6) to document the responsive `12px` (`22 px`, `r11`, `+14`, `≥ 26 px`) desktop / `11.5px` (`20 px`, `r10`, `+12`, `≥ 24 px`) mobile Tier 1 metrics and popup/badge clearance against Tier 1 pills.
+- Sync `plans/FUTURE_EPISODES/preview-base.html` header comments and responsive `pillSpec()`/`place()`/`pills()` helpers to match `xrayPillMetrics(W)` (staying `≤ 150` lines).
+- Update pill height/gap unit assertions in `tests/simulation.test.ts`, add unit tests for transient popups/spotlights avoiding Tier 1 pill rects and Cuttlefish's 5 X-Ray pills clearing the compact telemetry card + `314 px` Story Dock at `390×844`, and regenerate `tests/fixtures/runtime-text.catalog.txt` via `npm run update:text-catalog` (checking the diff shows only the 9 shortened Hero Diver pill strings).
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
@@ -72,8 +74,8 @@ Shorten the 9 verbose Hero Diver strings while keeping every vital pill present 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 374/374 tests in 58 suites pass (0 failed, 0 skipped), including `xrayPillMetrics()`, popup-vs-pill, and spotlight-vs-pill exclusion tests |
-| Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-07 | 0 console/page/network errors. Verified Sperm Whale (Surface & Hunt spotlights clear of pills), Leatherback (desktop & mobile), and Giant Cuttlefish Ch2/Ch3 (desktop). Pre-existing note: Cuttlefish `SKIN & BUOYANCY` Tier 4 card (`cuttlefishTelemetryCardRect`) is not yet compact on `390×844` mobile. |
-| Local checkpoint commit (`fix(xray-pill-legibility): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/xray-pill-legibility` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui plans/fixes/xray-pill-legibility <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | Verified at `9e47f54` (374/374) and re-run on follow-up commit (`375/375` expected after compact mobile Cuttlefish test) |
+| Live browser check (`1280×800` & `390×844`) | PASS (`9e47f54`) / Re-check pending | 2026-12-07 | Verified Sperm Whale, Leatherback, and desktop Giant Cuttlefish Ch2/Ch3 at `9e47f54`. Mobile `390×844` Cuttlefish telemetry card compacted in follow-up; live mobile re-check runs next during `/check-ui`. |
+| Local checkpoint commit (`fix(xray-pill-legibility): implemented`) | `9e47f54` + follow-up | 2026-12-07 | Initial implementation committed at `9e47f54`; follow-up commit adds `x-ray-spec.md`, `preview-base.html`, zero-alloc `xrayPillMetrics`, and mobile Cuttlefish clearance |
+| `/check-code 6dffd26 plans/fixes/xray-pill-legibility` | `PASS AFTER FIXES` (`9e47f54`) — re-check pending | 2026-12-07 | Must-Fix 1 (`x-ray-spec.md`), Must-Fix 2 (`preview-base.html`), Should-Fix 1 (zero-alloc `xrayPillMetrics`) resolved in follow-up; final re-check on clean follow-up commit pending |
+| `/check-ui plans/fixes/xray-pill-legibility 6dffd26 http://127.0.0.1:8123` | `PASS AFTER FIXES` (`9e47f54`) — re-check pending | 2026-12-07 | Mobile `390×844` Giant Cuttlefish Ch2 clearance Must-Fix resolved in follow-up; final `/check-ui` re-check on fresh build pending |

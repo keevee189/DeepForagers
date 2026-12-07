@@ -26,7 +26,7 @@ flowchart TB
     L2["Layer 2: Soft Inner Thermal / Core Wash (Optional)\nLow-alpha thermal gradient (≤ 0.28 α) or localized heater radial glow\nbehind skeleton & organs so anatomy stays crisp"]
     L3["Layer 3: Articulated Radiographic Skeleton\nIce-white rgba(226, 244, 255, 0.52–0.65)\nSkull / Jaw / Segmented Spine / Flexing Ribs / Fin or Limb Bones"]
     L4["Layer 4: Functional Organ Systems\nIconic beating heart, lungs or gills, vasoconstricting vessels,\nmyoglobin / red muscle, brain, stomach, and species-unique organs"]
-    L5["Layer 5: Upright Museum-Diagram Organ Pills\n10.5px Nunito, dark navy pill, 1px organ border, dotted leader (3, 3.5),\n2.5px pinpoint organ dot, clamped clear of HUD & right-edge widgets"]
+    L5["Layer 5: Upright Museum-Diagram Organ Pills\n12px Nunito desktop (11.5px mobile), dark navy pill, 1px organ border,\ndotted leader (3, 3.5), 2.5px pinpoint organ dot, clamped clear of HUD & widgets"]
 
     L1 --> L2 --> L3 --> L4 --> L5
 ```
@@ -73,16 +73,16 @@ Use consistent biological color meanings across all species so kids build intuit
 
 > **Full Messaging & Safe-Zone Standard:** See [canvas-callouts-spec.md](./canvas-callouts-spec.md) for the complete 4-tier on-canvas messaging taxonomy, HUD exclusion margins, typography rules, and anti-overlap contract.
 
-All X-Ray organ labels MUST render upright in viewport space using the shared pill style (`renderLabelPills` in `ts/render/divers.ts`, `drawXrayOrganPills` in `ts/render/episodes.ts`):
+All X-Ray organ labels MUST render upright in viewport space using the shared pill style (`renderLabelPills` in `ts/render/divers.ts`, `drawXrayOrganPills` in `ts/render/episodesShared.ts`, driven by `xrayPillMetrics(viewportWidth)` in `ts/render/hudLayout.ts`):
 
-- **Font:** `700 10.5px Nunito, sans-serif` (never ad-hoc `13px system-ui` banners for organ labels).
-- **Pill Box:** Height `18 px`, horizontal padding `6 px` each side (`bw = textWidth + 12`), corner radius `9 px`, fill `rgba(4, 12, 28, 0.84)`, `1 px` stroke matching the target organ's canonical hex color, text `#f8fbff`.
+- **Font:** `700 12px Nunito, sans-serif` on desktop/tablet (`W > 640`), `700 11.5px Nunito, sans-serif` on narrow mobile viewports (`W ≤ 640`) — never ad-hoc `13px system-ui` banners for organ labels.
+- **Pill Box:** Desktop (`W > 640`): height `22 px`, horizontal padding `7 px` each side (`bw = textWidth + 14`), corner radius `11 px`. Mobile (`W ≤ 640`): height `20 px`, horizontal padding `6 px` each side (`bw = textWidth + 12`), corner radius `10 px`. Fill `rgba(4, 12, 28, 0.84)`, `1 px` stroke matching the target organ's canonical hex color, text `#f8fbff`.
 - **Leader Line:** `1.15 px` width, `${organColor}99`, `setLineDash([3, 3.5])`, drawn from exact screen-projected organ coordinate `(organ.x, organ.y)` to pill center `(lx, ly)`.
 - **Pinpoint Dot:** `2.5 px` solid circle in `organColor` right on `(organ.x, organ.y)`.
 - **Safe Margins & Collision Avoidance:**
   - Clamp against the **live HUD** per [canvas-callouts-spec.md §2](./canvas-callouts-spec.md#2-viewport-safe-zone--collision-contract): pill box inside `[topInset + 8, viewportHeight − bottomInset − 8]` (Story card height varies per chapter), pushed `≥ 8 px` clear of HUD side cards and Tier 4 card rects (`exclusions`), via the shared `layoutXrayOrganPills()`.
   - Horizontal clamp: `x ∈ [bw/2 + 10, viewportWidth - rightMargin - bw/2]`; Tier 4 widgets reserve their own rect, not a full-height strip.
-  - Deterministic vertical relaxation: when two pills overlap horizontally, nudge them apart to at least `22 px` vertical center-to-center separation so steep dives/lunges never stack pills on top of each other.
+  - Deterministic vertical relaxation: when two pills overlap horizontally, nudge them apart to at least `26 px` desktop (`W > 640`) / `24 px` mobile (`W ≤ 640`) vertical center-to-center separation so steep dives/lunges never stack pills on top of each other.
 - **Count & Brevity:** Show `3–5` concise, live-updating pills (`≤ 32` characters each, e.g., `♥ 32 bpm`, `Vessels: Constricted`, `Eye Heater • 22°C`). Avoid long prose banners duplicating the story dock.
 
 ---
@@ -104,7 +104,7 @@ Before marking any new Hero Diver or Rare Ocean Episode ready for review, verify
 - [ ] **Articulated skeleton:** Skull/jaw, segmented spine, ribs, and fin/limb bones are present and move with live kinematics.
 - [ ] **Connected organs:** Heart uses the iconic `#ff3b5c` silhouette + glow, wired into a vessel/aorta; lungs or gills are present; species-unique organs are clearly highlighted.
 - [ ] **Consistent color semantics:** Vasoconstriction/cold shifts crimson → icy blue; thermal washes stay low-alpha (`≤ 0.28`) behind organs.
-- [ ] **Museum-diagram organ pills:** Uses `10.5px Nunito` dark-navy pills with colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, and vertical anti-overlap.
+- [ ] **Museum-diagram organ pills:** Uses `12px` (`11.5px` mobile `W ≤ 640`) `Nunito` dark-navy pills with colored `1px` border, dotted leaders, pinpoint dots, safe HUD margins, and vertical anti-overlap (`≥ 26 px` / `≥ 24 px`).
 - [ ] **Natural view unaffected:** Toggling X-Ray OFF restores the exact natural creature with zero visual artifacts.
 - [ ] **2× Inspect Zoom:** Paused + X-Ray + hover (or the hero's fact card) eases the hero to `2×` around the inspected point; episode heroes are registered in `EPISODE_INSPECT_HEROES`.
 - [ ] **Tests & build green:** `npm run typecheck && npm run build && npm test` pass with zero errors.

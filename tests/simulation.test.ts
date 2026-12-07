@@ -19,6 +19,7 @@ import {
   projectDiverPoint,
 } from '../ts/render/divers.js';
 import {
+  cuttlefishTelemetryCardRect,
   electricRayTelemetryCardRect,
   hammerheadTelemetryCardRect,
   hammerheadTopDownInsetRect,
@@ -8162,6 +8163,49 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
           if (xOverlap) {
             assert.ok(Math.abs(a.ly - b.ly) >= 20, `pills ${a.text} & ${b.text} must maintain vertical separation at ${vp.w}x${vp.h}`);
           }
+        }
+      }
+    }
+  });
+
+  it('keeps Cuttlefish 5 X-Ray pills clear of the compact telemetry card and 314px Story Dock on 390x844 mobile', () => {
+    const w = 390;
+    const h = 844;
+    const hud: HudLayout = { viewportW: w, viewportH: h, topInset: 104, bottomInset: 314, obstacles: [] };
+    const card = cuttlefishTelemetryCardRect(w, h);
+    assert.ok(card.w <= 132 && card.h <= 160, `expected compact mobile card, got ${card.w}x${card.h}`);
+    assert.ok(card.y >= hud.topInset && card.y + card.h <= h - hud.bottomInset, 'compact card clears top chrome & 314px mobile Story Dock');
+
+    const cx = w * 0.42;
+    const cy = h * 0.46;
+    const L = Math.min(w, h) * 0.32;
+    const toScreen = (lx: number, ly: number) => ({ x: cx + lx * L, y: cy + ly * L });
+    const rawPills = [
+      { organ: toScreen(-0.12, -0.11), slot: toScreen(-0.22, -0.34), text: 'Cuttlebone • 78% Gas', color: '#e2f4ff', bw: 132 },
+      { organ: toScreen(0.12, -0.05), slot: toScreen(0.26, -0.34), text: 'Donut Brain & Nerve Grid', color: '#fde047', bw: 166 },
+      { organ: toScreen(-0.08, 0.042), slot: toScreen(-0.26, 0.34), text: '3 Hearts • 86 bpm (Blue Blood)', color: '#ff5c7c', bw: 172 },
+      { organ: toScreen(0.25, 0.065), slot: toScreen(0.32, 0.32), text: 'Coiled Cheek-Pouch Tentacles', color: '#38bdf8', bw: 170 },
+      { organ: toScreen(-0.18, 0.115), slot: toScreen(-0.02, 0.38), text: 'Ink Sac • Pseudomorph Ready', color: '#a78bfa', bw: 174 },
+    ];
+    const placed = layoutXrayOrganPills(rawPills, w, h, { hud, exclusions: [card] });
+    assert.equal(placed.length, 5);
+    for (const p of placed) {
+      const px0 = p.lx - p.bw / 2;
+      const px1 = p.lx + p.bw / 2;
+      const py0 = p.ly - p.bh / 2;
+      const py1 = p.ly + p.bh / 2;
+      assert.ok(px0 >= 8 && px1 <= w - 8, `pill ${p.text} fits inside 390px width`);
+      assert.ok(py0 >= hud.topInset + 6 && py1 <= h - hud.bottomInset - 6, `pill ${p.text} clears top bar & 314px Story Dock`);
+      const overlapsCard = px1 > card.x - 6 && px0 < card.x + card.w + 6 && py1 > card.y - 6 && py0 < card.y + card.h + 6;
+      assert.equal(overlapsCard, false, `pill ${p.text} clears compact SKIN & BUOYANCY card`);
+    }
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i]!;
+        const b = placed[j]!;
+        const xOverlap = Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 + 4;
+        if (xOverlap) {
+          assert.ok(Math.abs(a.ly - b.ly) >= a.bh - 0.5, `pills ${a.text} & ${b.text} must not vertically overlap on mobile`);
         }
       }
     }

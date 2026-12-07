@@ -42,29 +42,30 @@ export interface XrayPillMetrics {
   readonly minVerticalGap: number;
 }
 
+const MOBILE_XRAY_PILL_METRICS: XrayPillMetrics = Object.freeze({
+  font: '700 11.5px Nunito, sans-serif',
+  height: 20,
+  radius: 10,
+  padX: 12,
+  baselineOffset: 3.8,
+  minVerticalGap: 24,
+});
+
+const DESKTOP_XRAY_PILL_METRICS: XrayPillMetrics = Object.freeze({
+  font: '700 12px Nunito, sans-serif',
+  height: XRAY_PILL_HEIGHT,
+  radius: 11,
+  padX: 14,
+  baselineOffset: 4,
+  minVerticalGap: 26,
+});
+
 /**
  * Responsive Tier 1 X-Ray pill metrics: crisp 12px pills on desktop/tablet (`W > 640`),
  * slightly more compact 11.5px pills on narrow mobile viewports (`W ≤ 640`).
  */
 export function xrayPillMetrics(viewportWidth: number): XrayPillMetrics {
-  if (viewportWidth <= 640) {
-    return {
-      font: '700 11.5px Nunito, sans-serif',
-      height: 20,
-      radius: 10,
-      padX: 12,
-      baselineOffset: 3.8,
-      minVerticalGap: 24,
-    };
-  }
-  return {
-    font: '700 12px Nunito, sans-serif',
-    height: XRAY_PILL_HEIGHT,
-    radius: 11,
-    padX: 14,
-    baselineOffset: 4,
-    minVerticalGap: 26,
-  };
+  return viewportWidth <= 640 ? MOBILE_XRAY_PILL_METRICS : DESKTOP_XRAY_PILL_METRICS;
 }
 
 /** Worst-case Story card height from the viewport bottom when no live layout is available. */
