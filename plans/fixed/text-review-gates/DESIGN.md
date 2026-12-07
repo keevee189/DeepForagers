@@ -8,7 +8,7 @@
 | Fix Spec | Exploring | 2026-12-07 | Vijay: *"so two stage testing. 1. post 1c where most of the static text can be validated 2. post check-code, pre check-ui, we can do a quick generate text and make sure any edits refinements are needed and can use that final copy and let check-ui finish a more rigorous round"* |
 | Fix Spec | Approved | 2026-12-07 | Vijay: *"i agree on pass 2 before check-code. I did not think of it. fix spec approved"*. Open questions 2 and 3 taken as the suggested answers. |
 | Implemented | Done | 2026-12-07 | Commit (`fix(text-review-gates): implemented`): see git log on `20261207-text-review-gates` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-07 | Vijay: *"verfied. archive the fix"*. Moved `plans/fixes/` → `plans/fixed/` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (process and test tooling; no visible app change)
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) (callout text), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (spotlights, fact cards, Gemini chips)

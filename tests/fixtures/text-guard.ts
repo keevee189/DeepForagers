@@ -1,5 +1,5 @@
 /**
- * Hand-kept identity & claims table for `tests/runtime-text.test.ts` (`plans/fixes/runtime-text-guard`).
+ * Hand-kept identity & claims table for `tests/runtime-text.test.ts` (`plans/fixed/runtime-text-guard`).
  *
  * - IDENTITY_TOKENS: words tied to one kind of animal or place, with the experiences allowed to show them.
  * - BANNED_CLAIMS: each experience's Cut / Refuted wording from its DESIGN.md Science Claims Table. When a

@@ -24,7 +24,7 @@
 | 2026-12-06 | Keep a **ledger** of past runs, so each pick also weighs time since an experience was last checked, and rarely seen ones come up too | Picking only by shared-code reliance | Vijay: *"maintain a record of what episodes were tested in the past … also test the ones that are not so common, purely based on data"* |
 | 2026-12-06 | The candidate-picking step is **part of the skill's definition**, run at the start of every weekly check | Picking by hand each week | Vijay: *"this whole thing should be added to the definition of that skill"* |
 | 2026-12-06 | A **new global skill `check-weekly`**, not a `--sweep` mode on `check-ui` | `check-ui --sweep`; Antigravity's name `check-global-ui` | Picking candidates and tracing findings to `file:line` both need to read code, and `check-ui` is strictly code-blind. The walk itself stays code-blind (see §2.1 Phase 1). The name says when it runs. |
-| 2026-12-06 | Wrong-species and wrong-place **text** is caught by a test at every build ([runtime-text-guard](../runtime-text-guard/DESIGN.md)), not by the weekly walk | Relying on the weekly walk | A test catches it the day it's introduced. The walk is for what a test can't see. |
+| 2026-12-06 | Wrong-species and wrong-place **text** is caught by a test at every build ([runtime-text-guard](../../fixed/runtime-text-guard/DESIGN.md)), not by the weekly walk | Relying on the weekly walk | A test catches it the day it's introduced. The walk is for what a test can't see. |
 
 ## 1. Problem & Root Cause
 The Dec 5–6 adversarial review ([claude_review.md](../../code_reviews/20261206/claude_review.md)) found bugs that passed both `/check-code` and `/check-ui`. Both gates look only at the current feature, and these bugs lived in **shared code** that the feature reused:
@@ -99,7 +99,7 @@ One row per run:
 ### 2.4 Moved out of this spec
 - `Record<RareEpisodeId, …>` maps → Fix 9 on `20261206_claude_review_fixes` ([DESIGN.md](../../code_reviews/20261206/DESIGN.md)).
 - `SHELL_CACHE` bump and its test → Fix 6 on the same branch.
-- The cross-species and cross-place runtime **text** guard → [runtime-text-guard](../runtime-text-guard/DESIGN.md).
+- The cross-species and cross-place runtime **text** guard → [runtime-text-guard](../../fixed/runtime-text-guard/DESIGN.md).
 
 ### 2.5 Small `check-ui` tightening (global skill)
 Add the **identity check** from Phase 1 to `check-ui`'s feature walk (check 7, on-screen science). It takes about 10 seconds per walk and would have caught the Ep 24, Ep 23 and Ep 10 leaks.

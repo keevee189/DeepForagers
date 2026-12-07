@@ -1,5 +1,5 @@
 /**
- * Runtime text catalog & cross-species / cross-place guard (`plans/fixes/runtime-text-guard`).
+ * Runtime text catalog & cross-species / cross-place guard (`plans/fixed/runtime-text-guard`).
  *
  * Drives every Hero Diver and every Rare Ocean Episode through each step or chapter headlessly and collects
  * the text the app would show at that moment: Story Dock beats and spotlights, canvas popups, the visible HUD
@@ -59,7 +59,7 @@ function renderCatalog(stops: readonly TextStop[]): string {
 
 const STOPS = collectAll();
 
-describe('Runtime text catalog (plans/fixes/runtime-text-guard)', () => {
+describe('Runtime text catalog (plans/fixed/runtime-text-guard)', () => {
   it('matches tests/fixtures/runtime-text.catalog.txt (run `npm run update:text-catalog` to accept changes)', () => {
     const actual = renderCatalog(STOPS);
     if (process.env.UPDATE_TEXT_CATALOG === '1') {

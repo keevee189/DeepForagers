@@ -1,5 +1,5 @@
 /**
- * Per-episode text review (`plans/fixes/text-review-gates`, Pass 2).
+ * Per-episode text review (`plans/fixed/text-review-gates`, Pass 2).
  *
  * Compares the text one experience really shows (from `runtime-text-collect.ts`, raw numbers kept) with the
  * copy planned in its `DESIGN.md` (§8 X-Ray pills, §9 callouts, §10 narration, §10b Copy Deck) and renders

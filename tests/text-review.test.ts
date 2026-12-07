@@ -1,4 +1,4 @@
-/** Per-episode text review: planned-copy parsing and ✓ / NEW / MISSING marking (`plans/fixes/text-review-gates`). */
+/** Per-episode text review: planned-copy parsing and ✓ / NEW / MISSING marking (`plans/fixed/text-review-gates`). */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -36,7 +36,7 @@ const DESIGN = `# Episode X
 const stop = (experience: string, name: string, lines: string[]): TextStop =>
   ({ experience, stop: name, lines: new Set(lines) }) as TextStop;
 
-describe('Text review (plans/fixes/text-review-gates)', () => {
+describe('Text review (plans/fixed/text-review-gates)', () => {
   it('reads §8 pills, §9 callouts, §10 narration and §10b Copy Deck, and nothing after', () => {
     const p = parsePlannedCopy(DESIGN);
     assert.deepEqual(

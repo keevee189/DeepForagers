@@ -2,7 +2,7 @@
  * `npm run text-review -- <episode-id | diver-id> <design-folder> [<out-file>]`
  *
  * Writes `<design-folder>/text-review.md` (or `<out-file>`): every line the experience shows, from the running
- * code, checked against the copy planned in `<design-folder>/DESIGN.md` (`plans/fixes/text-review-gates`).
+ * code, checked against the copy planned in `<design-folder>/DESIGN.md` (`plans/fixed/text-review-gates`).
  * Run in Stage 2 after typecheck, build and tests pass, before the checkpoint commit.
  */
 import fs from 'node:fs';
