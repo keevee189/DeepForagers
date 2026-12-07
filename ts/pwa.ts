@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v101';
+export const SHELL_CACHE = 'deepforagers-shell-v102';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
@@ -52,6 +52,8 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/steering.js',
   '/dist/types.js',
   '/dist/ui/controllers.js',
+  '/dist/ui/hudText.js',
+  '/dist/ui/sceneText.js',
 ];
 
 export type SwRouteStrategy = 'bypass' | 'navigate' | 'audio' | 'shell';

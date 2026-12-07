@@ -7,13 +7,26 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-06 | Split out of [global-ui-audit-and-guards](../global-ui-audit-and-guards/DESIGN.md) during ideation. Vijay: *"Yes we definitely need more test coverage for such mishaps."* |
 | Revisit | Next up | 2026-12-07 | Vijay: *"lets just record these in our design documents and we can revisit them first thing tomorrow"*. Top priority on 2026-12-07, after the `20261206_claude_review_fixes` work. |
-| Implemented | Pending | | Commit (`fix(runtime-text-guard): implemented`): |
+| Fix Spec | Approved | 2026-12-07 | Vijay: *"fix spec approved"*, after accepting the suggested answers to the three open questions (one catalog file; time per chapter; narration left out). |
+| Implemented | Done | 2026-12-07 | Commit (`fix(runtime-text-guard): implemented`): see git log on `20261207-runtime-text-guard` |
 | Archived | Pending | | |
 
 - **Track:** `Both` (Track A for HUD formatter extraction; Track B for the claims guard)
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) (callout text), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (HUD, Gemini context)
 
-**Depends on:** Fixes 1, 4 and 5 on `20261206_claude_review_fixes`. Start this spec after they land, so the guard starts green instead of locking in the current leaks.
+**Depends on:** Fixes 1, 4 and 5 on `20261206_claude_review_fixes`. Start this spec after they land, so the guard starts green instead of locking in the current leaks. *(Met: merged into this branch via 248af9b.)*
+
+### Decision Log
+| Date | Decision | Rejected alternatives | Why |
+| :--- | :--- | :--- | :--- |
+| 2026-12-07 | One catalog file, grouped `## shared` → `## <experience> / all stops` → `## <experience> / <stop>` | One file per experience | Vijay accepted the suggestion. Hoisting repeated lines keeps it ~3,500 lines. |
+| 2026-12-07 | Sample each episode chapter **end to end** (every 0.5 s) and each dive step for 6 s, not 2 s per stop | 2 s per stop (the suggestion) | The whole run adds ~1.5 s to `npm test` (limit 5 s), and 2 s missed most of each chapter's spotlights. |
+| 2026-12-07 | Narration left out of the catalog | Including WAV script text | Vijay accepted; `NARRATION_CUES` checks already cover it. |
+| 2026-12-07 | Numbers masked as `#` in the catalog; the guard checks the raw text | Raw numbers in the catalog | Physics tweaks would otherwise churn hundreds of lines; wording changes still show. |
+| 2026-12-07 | Episodes read twice, entered with `whale` and with `seal` | One diver | `createEpisodeTripState` takes the hero from the visitor's last pick (`whale` / `seal`, else `seal`); `recommendedDiver` is unused. |
+| 2026-12-07 | Only text **visible in that mode** is collected (episodes hide `.hud-left` vitals) | Every HUD field | Avoids false leaks from hidden elements. |
+| 2026-12-07 | 71 leaks already shipping are listed line by line in `KNOWN_LEAKS`; a stale entry fails the test | Fixing them here; allow-listing whole experiences | Fixing them changes visible text and science wording, which needs its own fix spec. Line-level entries keep new leaks failing. |
+| 2026-12-07 | **Deviation:** also moved the live-scene fact data (`app.ts`) and Gemini chat snapshot (`controllers.ts`) into a pure `ts/ui/sceneText.ts`, and bumped `SHELL_CACHE` to v102 for the two new modules | Rebuilding the Gemini snapshot inside the test | A test-only copy could drift from the app. The move is verbatim. |
 
 ## 1. Problem & Root Cause
 Every Must-Fix leak in [claude_review.md](../../code_reviews/20261206/claude_review.md) was **text** that shared code wrote for the wrong animal or place: `Polar Surface`, `Bull Sperm Whale`, `No Bends` (marked Refuted in its own design), `1.7/s • 10 kHz` sperm-whale sonar on the beaked whale, `0% Lungs` for a fish, `-50% O₂` with no source.
@@ -46,12 +59,15 @@ HUD text is built inline in `ts/ui/controllers.ts` (about 90 `textContent` write
 
 ### Files touched
 - New: `tests/runtime-text.test.ts`, `tests/fixtures/runtime-text.catalog.txt`, `tests/fixtures/text-guard.ts`
-- `ts/ui/controllers.ts`: extract the identity formatters (§2.3)
+- New: `ts/ui/hudText.ts` (`buildHudIdentityText`, `buildBrandText`) and `ts/ui/sceneText.ts` (`buildLiveSceneFactData`, `buildChatSnapshot`, `FactPopupData`)
+- `ts/ui/controllers.ts`: extract the identity formatters (§2.3) and the chat snapshot builder
+- `ts/app.ts`: brand line and live-scene fact data now call the pure builders
+- `ts/pwa.ts`: precache the two new modules; `SHELL_CACHE` → v102
 - `package.json`: the `update:text-catalog` script
 - `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md`: one line on banned phrases
-- `tests/simulation.test.ts`: fold the bluefin-only species guard into the new test, or point it there
+- `tests/simulation.test.ts`: the bluefin static-table guard stays (it covers narration, which the catalog does not) and points to the new test
 
-### Open questions
+### Open questions (resolved 2026-12-07, see Decision Log)
 1. Should the catalog be one file, or one per experience? One file is easier to review; per experience keeps diffs local.
 2. Seconds of `stepSimulation` per chapter stop: enough to show the main spotlight, but short enough that `npm test` stays fast (target ≤ 5 s added).
 3. Should narration `.wav` script text also go into the catalog? It's already covered by `NARRATION_CUES` checks, so probably not.
@@ -69,9 +85,9 @@ HUD text is built inline in `ts/ui/controllers.ts` (about 90 `textContent` write
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Seeded-bug check: temporarily put back `No Bends` and the `whale` fallback for the dolphin; the test must fail with a clear message | | | Proves the guard catches the Dec 6 class |
-| `npm run typecheck && npm run build && npm test` | | | Report how much time the new test adds |
-| Live browser check (`1280×800` & `390×844`) | | | HUD text unchanged after the formatter extraction |
+| Seeded-bug check: temporarily put back `No Bends` and the `whale` fallback for the dolphin; the test must fail with a clear message | Pass | 2026-12-07 | Seeded `No Bends` on the beaked whale, `Polar Surface` in the dolphin zone pill and `Active Diver` in the dolphin Gemini prompt: catalog, identity and banned-claims tests all failed, naming `Sperm whale`, `Elephant seal`, `Polar` and `No Bends`. Reverted. |
+| `npm run typecheck && npm run build && npm test` | Pass | 2026-12-07 | 365/365. The new test file runs in ~1.5 s (incl. the determinism re-run). |
+| Live browser check (`1280×800` & `390×844`) | Pass | 2026-12-07 | 8 routes (4 heroes, 4 episodes) × 2 viewports on this branch vs. 248af9b: zone pill, light label, brand, sense, lungs label and value, sonar, HR, temp, pressure, glide chip identical (numbers masked); one timing-only sonar difference. No page errors. |
 | Local checkpoint commit (`fix(runtime-text-guard): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/runtime-text-guard` | | | |
 | `/check-ui plans/fixes/runtime-text-guard <base-branch> <url>` | | | Shipped file `controllers.ts` changed, so required |

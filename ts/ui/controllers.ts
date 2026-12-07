@@ -14,7 +14,6 @@ import {
   normalizeGeminiFontSize,
   shouldArchiveStoryBeat,
   splitSpeechChunks,
-  type ChatEntityKind,
   type ChatEntitySnapshot,
   type ChatScreenshot,
   type GeminiChatFontSize,
@@ -25,14 +24,10 @@ import {
   WILDLIFE_CATALOG,
   WHALE_ADAPTATIONS,
   buildDiveProfilePoints,
-  computeHydrostaticPressure,
-  computeOceanTemperature,
   computeSpotlightEnvelope,
   getDiverMaxDepthScaleM,
-  getNegativeBuoyancyThreshold,
   isHeroInspectCard,
   getPreyCatalogForDiver,
-  getZoneForDepth,
 } from '../data.js';
 import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from '../divers.js';
 import {
@@ -41,9 +36,7 @@ import {
   computeEpisodeProgress,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
-  getEpisodeSurfaceZoneName,
   getEpisodeTelemetry,
-  isPolarEpisode,
 } from '../episodes.js';
 import {
   ATLAS_CLUSTERS,
@@ -60,6 +53,8 @@ import {
   type AtlasViewport,
 } from '../atlasMap.js';
 import { formatGeoCoordinates } from '../geoMap.js';
+import { buildHudIdentityText } from './hudText.js';
+import { buildChatSnapshot, type FactPopupData } from './sceneText.js';
 import { diverSilhouetteSvg, iconHtml } from '../icons.js';
 import { pickNaturalistVoice } from '../narrator.js';
 import type { PortraitTarget } from '../renderer.js';
@@ -257,22 +252,7 @@ export interface DomRefs {
   btnReelPromptIdle: HTMLButtonElement;
 }
 
-export interface FactPopupData {
-  entityKind: ChatEntityKind;
-  entityId: string;
-  emoji: string;
-  name: string;
-  depthLabel: string;
-  desc: string;
-  interaction: string;
-  huntFact?: string;
-  portraitTarget: PortraitTarget;
-  /**
-   * The card was opened from the inspectable episode hero itself (not a pod member sharing its card), so it
-   * latches the 2× X-Ray Inspect Zoom around the tapped point (`plans/fixes/hero-inspect-zoom`).
-   */
-  inspectHero?: boolean;
-}
+export type { FactPopupData } from './sceneText.js';
 
 export interface OverlaysHost {
   getState(): SimulationState;
@@ -702,43 +682,16 @@ export class HudController {
   public updateHUD(s: SimulationState, started: boolean): void {
     const w = s.whale;
     const spec = getDiverSpec(s.diver);
-    const epTel = s.episode ? getEpisodeTelemetry(s.episode) : null;
-    const rawDepth = epTel ? epTel.depthM : w.depth;
-    const depth = Math.max(0, Math.round(rawDepth));
+    const t = buildHudIdentityText(s);
+    const depth = t.depthM;
+    const depthText = t.depthText;
+    const zone = t.zone;
 
-    // Episodes without a sourced depth (Ep 21, C24) show text instead of metres everywhere depth is printed.
-    const depthText = epTel?.depthText ?? null;
     this._setTextIfChanged('depthValue', this.dom.depthValue, depthText ?? depth.toLocaleString());
     this._toggleClassIfChanged('depthValueText', this.dom.depthValue, 'is-text', depthText !== null);
-    const zone = getZoneForDepth(depth);
-    const epPolar = s.episode ? isPolarEpisode(s.episode.kind) : false;
-    const zoneName =
-      zone.id === 'surface'
-        ? s.episode
-          ? getEpisodeSurfaceZoneName(s.episode.kind)
-          : spec.surfaceZoneName
-        : zone.name;
-    this._setTextIfChanged('zoneName', this.dom.zoneName, zoneName);
-    const zoneRange =
-      s.episode && zone.id === 'surface' && depthText
-        ? /^\d+(\.\d+)?$/.test(depthText)
-          ? `${depthText} m`
-          : depthText
-        : zone.range;
-    this._setTextIfChanged('zoneRange', this.dom.zoneRange, zoneRange);
-    const rawLightLabel = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
-    const shouldStripPolar = s.episode
-      ? !epPolar
-      : spec.region === 'north_atlantic' || spec.region === 'north_pacific';
-    const cleanLightLabel =
-      shouldStripPolar && zone.id === 'surface'
-        ? rawLightLabel.replace(/^Polar\s+/i, '')
-        : rawLightLabel;
-    this._setTextIfChanged(
-      'zoneLightLabel',
-      this.dom.zoneLightLabel,
-      cleanLightLabel
-    );
+    this._setTextIfChanged('zoneName', this.dom.zoneName, t.zoneName);
+    this._setTextIfChanged('zoneRange', this.dom.zoneRange, t.zoneRange);
+    this._setTextIfChanged('zoneLightLabel', this.dom.zoneLightLabel, t.zoneLightLabel);
     this._setStyleIfChanged('zoneDotBg', this.dom.zoneDot, 'background', zone.dotColor);
     this._setStyleIfChanged('zoneDotShadow', this.dom.zoneDot, 'boxShadow', `0 0 10px ${zone.dotColor}`);
     this._setStyleIfChanged('zonePillBorder', this.dom.zonePill, 'borderColor', `${zone.dotColor}55`);
@@ -767,33 +720,16 @@ export class HudController {
     this._setStyleIfChanged('barOxygenWidth', this.dom.barOxygen, 'width', `${oxy}%`);
 
     const bpm = Math.round(w.bpm);
-    const hrDisplay =
-      spec.heartRateMode === 'trend'
-        ? s.phase === 'SLEEPING' ||
-          ((s.phase === 'DESCENDING' || s.phase === 'REPOSITIONING') && depth >= 10) ||
-          s.phase === 'FORAGING' ||
-          s.phase === 'HUNTING'
-          ? 'slowing'
-          : 'steady'
-        : `${bpm} bpm`;
+    const hrDisplay = t.heartRate;
     this._setTextIfChanged('valBpm', this.dom.valBpm, hrDisplay);
     const maxBpm = spec.maxHudBpm;
     this._setStyleIfChanged('barBpmWidth', this.dom.barBpm, 'width', `${Math.min(100, (bpm / maxBpm) * 100)}%`);
 
-    const lungPct = Math.round((w.lungVolume ?? 1) * 100);
-    const lungText =
-      s.diver === 'bluefin_tuna'
-        ? 'Gills • 24/7 Ram'
-        : lungPct <= 22
-          ? `${lungPct}% • ${s.diver === 'beaked_whale' ? 'N₂ Limited' : 'No Bends'}`
-          : spec.exhalesBeforeDive && lungPct <= 48
-            ? `${lungPct}% Exhaled`
-            : `${lungPct}% Full`;
-    this._setTextIfChanged('valLungs', this.dom.valLungs, lungText);
-    this._setStyleIfChanged('barLungsWidth', this.dom.barLungs, 'width', `${lungPct}%`);
+    this._setTextIfChanged('valLungs', this.dom.valLungs, t.lungs);
+    this._setStyleIfChanged('barLungsWidth', this.dom.barLungs, 'width', `${t.lungPct}%`);
     const lungLabelEl = document.getElementById('label-lungs-text');
     if (lungLabelEl) {
-      this._setTextIfChanged('labelLungsText', lungLabelEl, s.diver === 'bluefin_tuna' ? 'Gill Flow' : 'Lung Volume');
+      this._setTextIfChanged('labelLungsText', lungLabelEl, t.lungsLabel);
     }
 
     const isEpisode = Boolean(s.episode);
@@ -807,92 +743,30 @@ export class HudController {
     this._toggleClassIfChanged('glideStroking', this.dom.glideIndicator, 'is-stroking', isStroking);
     this._toggleClassIfChanged('barOxygenGliding', this.dom.barOxygen, 'is-gliding', isGliding);
 
-    if (!isEpisode) {
-      const thresholdM = getNegativeBuoyancyThreshold(s.diver);
-      if (isGliding) {
-        const effortPct = w.flukeEffortPct ?? 0;
-        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Gliding (Freefall)');
-        this._setTextIfChanged(
-          'glideTooltipTitle',
-          this.dom.glideTooltipTitle,
-          s.diver === 'beaked_whale'
-            ? `Negative Buoyancy • ${effortPct}% Fluke Effort • Passive Glide`
-            : `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`
-        );
-        this._setTextIfChanged(
-          'glideTooltipBody',
-          this.dom.glideTooltipBody,
-          s.diver === 'beaked_whale'
-            ? `Past ${thresholdM} m, progressive lung compression makes the diver denser than seawater—coasting motionless in controlled freefall to conserve stroke energy.`
-            : `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`
-        );
-      } else if (isResting) {
-        if (s.diver === 'bluefin_tuna') {
-          this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, '24/7 Ram-Cruise');
-          this._setTextIfChanged(
-            'glideTooltipTitle',
-            this.dom.glideTooltipTitle,
-            'Steady Ram-Cruise • Continuous Swim'
-          );
-          this._setTextIfChanged(
-            'glideTooltipBody',
-            this.dom.glideTooltipBody,
-            'As obligate ram ventilators, bluefin never stop swimming—even at night they keep gliding forward to keep water flowing over their gills.'
-          );
-        } else {
-          this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, 'Resting');
-          this._setTextIfChanged(
-            'glideTooltipTitle',
-            this.dom.glideTooltipTitle,
-            'Sleep Mode • 0% Fluke Effort'
-          );
-          this._setTextIfChanged(
-            'glideTooltipBody',
-            this.dom.glideTooltipBody,
-            'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.'
-          );
-        }
-      } else {
-        this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, spec.locomotionLabel ?? 'Stroking');
-        this._setTextIfChanged(
-          'glideTooltipTitle',
-          this.dom.glideTooltipTitle,
-          `Active Swimming • ${w.flukeEffortPct ?? 100}% Fluke Effort`
-        );
-        this._setTextIfChanged(
-          'glideTooltipBody',
-          this.dom.glideTooltipBody,
-          `Above ${thresholdM} m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.`
-        );
-      }
+    if (t.glide) {
+      this._setTextIfChanged('glideEffortText', this.dom.glideEffortText, t.glide.effort);
+      this._setTextIfChanged('glideTooltipTitle', this.dom.glideTooltipTitle, t.glide.tooltipTitle);
+      this._setTextIfChanged('glideTooltipBody', this.dom.glideTooltipBody, t.glide.tooltipBody);
     }
 
-    const pressure = epTel ? epTel.pressureAtm : computeHydrostaticPressure(depth);
-    const pressureText = epTel?.pressureText ?? `${pressure} atm`;
+    const pressure = t.pressureAtm;
+    const pressureText = t.pressureText;
     this._setTextIfChanged('valPressure', this.dom.valPressure, pressureText);
     this._setStyleIfChanged('barPressureWidth', this.dom.barPressure, 'width', `${Math.min(100, (pressure / 240) * 100)}%`);
 
-    const tempC = spec.computeWaterTemp ? spec.computeWaterTemp(depth) : computeOceanTemperature(depth);
-    const tempText = epTel ? epTel.tempText : `${tempC.toFixed(1)}°C`;
+    const tempText = t.tempText;
     this._setTextIfChanged('valTemp', this.dom.valTemp, tempText);
 
-    if (epTel?.showEnvStrip) {
+    if (t.showEnvStrip) {
       this._setTextIfChanged('missionEnvDepth', this.dom.missionEnvDepth, depthText ?? `${depth.toLocaleString()} m`);
       this._setTextIfChanged('missionEnvPressure', this.dom.missionEnvPressure, pressureText);
       this._setTextIfChanged('missionEnvTemp', this.dom.missionEnvTemp, tempText);
     }
 
-    this._setTextIfChanged('valSonar', this.dom.valSonar, s.sonarLabel || 'Quiet');
+    this._setTextIfChanged('valSonar', this.dom.valSonar, t.sonar);
     this._setTextIfChanged('valDiveTime', this.dom.valDiveTime, `${Math.round(s.diveElapsedMinutes)} min`);
 
-    const shortZone =
-      zone.id === 'surface'
-        ? 'Surface'
-        : zone.id === 'sunlight'
-          ? 'Sunlight'
-          : zone.id === 'twilight'
-            ? 'Twilight'
-            : 'Midnight';
+    const shortZone = t.shortZone;
 
     if (s.episode?.kind === 'orca_wave_wash') {
       const ep = s.episode;
@@ -1936,38 +1810,7 @@ export class OverlaysController {
   }
 
   private _buildChatSnapshot(data: FactPopupData): ChatEntitySnapshot {
-    const s = this.host.getState();
-    const rawDepth = s.episode?.kind === 'whalefall' ? s.episode.carcassDepth : s.whale.depth;
-    const depth = Math.max(0, Math.round(rawDepth));
-    const diverSpec = getDiverSpec(s.diver);
-    const temp = s.episode
-      ? s.episode.localTempC
-      : diverSpec.computeWaterTemp
-        ? diverSpec.computeWaterTemp(depth)
-        : computeOceanTemperature(depth);
-    const episodeChapter = s.episode
-      ? EPISODE_CATALOG[s.episode.kind].chapters[s.episode.chapter] ?? null
-      : null;
-
-    return {
-      entityKind: data.entityKind,
-      entityId: data.entityId,
-      name: data.name,
-      depthLabel: data.depthLabel,
-      description: data.desc,
-      interaction: data.interaction,
-      huntFact: data.huntFact,
-      activeDiver: s.diver,
-      phase: s.phase,
-      episodeKind: s.episode?.kind ?? null,
-      episodeChapter,
-      currentDepthMeters: depth,
-      pressureAtm: computeHydrostaticPressure(depth),
-      tempC: temp,
-      xrayMode: s.xrayMode,
-      glideActive: !s.episode && (s.whale.glideFactor ?? 0) >= 0.5,
-      flukeEffortPct: s.whale.flukeEffortPct ?? 100,
-    };
+    return buildChatSnapshot(this.host.getState(), data);
   }
 
   private _setChatStreaming(streaming: boolean): void {

@@ -16,7 +16,6 @@ import {
   shouldHoldInspectAfterCard,
   computeHuntDuration,
   computeHydrostaticPressure,
-  getZoneForDepth,
   stepHeroInspectZoom,
   getDiverInteraction,
   isWildlifeInDiverRegion,
@@ -33,8 +32,6 @@ import {
 import {
   EPISODE_CATALOG,
   getEpisodeFeatureFact,
-  getEpisodeSurfaceZoneName,
-  getEpisodeTelemetry,
   LARVACEAN_FLOOR_DEPTH_TEXT,
   larvaceanOnFloor,
   resolveReplayMode,
@@ -61,6 +58,8 @@ import {
   type ChatScreenshot,
 } from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
+import { buildBrandText } from './ui/hudText.js';
+import { buildLiveSceneFactData, type FactPopupData } from './ui/sceneText.js';
 import {
   coerceHeroRouteMode,
   isSameRouteExperience,
@@ -1671,15 +1670,11 @@ export class DeepForagersApp {
     this.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
 
     this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
-    this.dom.brandTitle.textContent = 'Living Ocean Atlas';
-    if (episodeId) {
-      const epMeta = EPISODE_CATALOG[episodeId];
-      this.dom.brandSubtitle.textContent = `${epMeta.shortTitle} • ${epMeta.location.region}`;
-    } else {
-      this.dom.brandSubtitle.textContent = spec.brandSubtitle;
-    }
+    const brand = buildBrandText(diver, episodeId);
+    this.dom.brandTitle.textContent = brand.title;
+    this.dom.brandSubtitle.textContent = brand.subtitle;
     this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
-    this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${spec.senseLabel.text}`;
+    this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${brand.senseLabel}`;
     this._syncProfileLabels();
     this._syncXrayButton();
   }
@@ -3220,97 +3215,8 @@ export class DeepForagersApp {
   }
 
   /** Builds a live-scene `FactPopupData` snapshot for the bottom-right Gemini button. */
-  private _buildLiveSceneFactData(): import('./ui/controllers.js').FactPopupData {
-    const s = this.state;
-    const spec = getDiverSpec(s.diver);
-    const depthM = Math.max(0, Math.round(s.whale.depth));
-    const zone = getZoneForDepth(depthM);
-
-    if (s.episode) {
-      const epMeta = EPISODE_CATALOG[s.episode.kind];
-      const epTel = getEpisodeTelemetry(s.episode);
-      const epDepthM = Math.max(0, Math.round(epTel.depthM));
-      const epZone = getZoneForDepth(epDepthM);
-      const epZoneName =
-        epZone.id === 'surface' ? getEpisodeSurfaceZoneName(s.episode.kind) : epZone.name;
-      const chTitle = epMeta.chapters[s.episode.chapter] ?? 'Exploring';
-      const EPISODE_SCENE_FEATURE_ID: Record<RareEpisodeId, import('./types.js').EpisodeFeatureId> = {
-        brinicle: 'brinicle_chimney',
-        whalefall: 'whalefall_reef',
-        dvm: 'dvm_layer',
-        bubble_net: 'bubble_net_pod',
-        orca_wave_wash: 'orca_wave_pod',
-        brine_pool: 'brine_halocline',
-        barreleye_thief: 'barreleye_dome',
-        thresher_whip: 'thresher_tail',
-        blue_whale_gulp: 'bluewhale_pouch',
-        iguana_cold_dive: 'iguana_body',
-        swordfish_bullet_time: 'swordfish_eye',
-        gannet_plunge_dive: 'gannet_airbags',
-        cuttlefish_hypnosis: 'cuttlefish_skin',
-        mantis_shrimp_strike: 'mantis_saddle_spring',
-        manta_ricochet: 'manta_ricochet_lobes',
-        electric_ray_battery: 'electric_ray_organs',
-        hammerhead_breath_hold: 'hammerhead_hero',
-        sailfish_invisible_sword: 'sailfish_bill',
-        octopus_long_watch: 'octopus_mother',
-        humboldt_squid_double_life: 'humboldt_squid',
-        larvacean_mucus_palace: 'larvacean_hero',
-        coral_spawning: 'coral_polyp_colony',
-        dolphin_mud_ring: 'dolphin_ring_maker',
-        hydrothermal: 'black_smoker',
-      };
-      const featureId = EPISODE_SCENE_FEATURE_ID[s.episode.kind];
-      return {
-        entityKind: 'scene',
-        entityId: `scene_${s.episode.kind}`,
-        emoji: epMeta.emoji,
-        name: epMeta.title,
-        depthLabel:
-          s.episode.kind === 'octopus_long_watch'
-            ? `${epMeta.location.name} • ${epMeta.depthLabel}`
-            : epTel.depthText
-              ? `${epMeta.location.name} • ${/^\d+(\.\d+)?$/.test(epTel.depthText) ? `${epTel.depthText} m` : epTel.depthText}`
-              : `${epZoneName} • ${epDepthM} m`,
-        desc:
-          s.episode.kind === 'octopus_long_watch'
-            ? `Right now we're watching ${epMeta.title} (${chTitle}) in a ${epMeta.depthLabel.toLowerCase()} in ${epMeta.location.name}. Ask any question about what's happening on screen!`
-            : `Right now we're watching ${epMeta.title} (${chTitle}) at ${epDepthM} m in ${epMeta.location.name} (${epZoneName}). Ask any question about what's happening on screen!`,
-        interaction: epMeta.featureFact.interaction,
-        portraitTarget: { kind: 'episode_feature', featureId },
-      };
-    }
-
-    const totalStops = Math.max(1, s.foragingStops.length);
-    const stopNum = Math.min(totalStops, s.currentStopIndex + 1);
-    let momentText = `gliding through the ${zone.name} at ${depthM} m`;
-    if (s.isSleepDive) {
-      momentText =
-        s.phase === 'SLEEPING'
-          ? `resting in a deep-sea drift sleep at ${depthM} m`
-          : `heading toward a quiet sleep depth around ${s.sleepDepth} m`;
-    } else if (s.phase === 'FORAGING') {
-      momentText = `cruising horizontally in search wiggles at ${depthM} m, scanning for ${s.targetPreyData.name} (hunt ${stopNum} of ${totalStops})`;
-    } else if (s.phase === 'HUNTING') {
-      momentText = `chasing ${s.targetPreyData.name} at ${depthM} m (hunt ${stopNum} of ${totalStops})`;
-    } else if (s.phase === 'DESCENDING' || s.phase === 'FLUKING') {
-      momentText = `diving down through the ${zone.name} toward ${s.targetDepth} m`;
-    } else if (s.phase === 'REPOSITIONING') {
-      momentText = `repositioning to ${s.targetDepth} m for the next prey (${s.targetPreyData.name})`;
-    } else if (s.phase === 'ASCENDING' || s.phase === 'SURFACING') {
-      momentText = 'climbing back toward the polar surface for fresh air';
-    }
-
-    return {
-      entityKind: 'scene',
-      entityId: `scene_${s.diver}`,
-      emoji: spec.bioCard.emoji,
-      name: `Live Dive: ${spec.bioCard.name}`,
-      depthLabel: `${zone.name} • ${depthM} m`,
-      desc: `Our ${spec.bioCard.name} is currently ${momentText}. Ask anything about the dive, the ocean physics, or the creatures around you!`,
-      interaction: spec.bioCard.interaction,
-      portraitTarget: { kind: 'diver', diver: s.diver },
-    };
+  private _buildLiveSceneFactData(): FactPopupData {
+    return buildLiveSceneFactData(this.state);
   }
 
   /** Opens the Fact Card for `preyData`, logs it as discovered in the Field Guide, and plays a chime. */

@@ -65,6 +65,7 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 
 - **Rules:** `To verify` blocks sign-off · Low confidence = hedged narration only, never telemetry/HUD numbers · Myths only as explicit myth-busting.
 - **Adversarial check record:** Who/what ran it, date, and a summary of what was challenged and changed.
+- **Banned wording:** When a claim is marked Cut, or Refuted as first worded, add its phrase to `BANNED_CLAIMS` in `tests/fixtures/text-guard.ts` in the same change, so it can never reach the screen.
 
 ## 5. Storyboard Thumbnails
 - Inline SVG strip iterated in chat; the signed-off version is saved as [`storyboard.svg`](./storyboard.svg).

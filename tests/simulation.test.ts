@@ -8313,6 +8313,7 @@ describe('Callout Layout & Species Guards', () => {
     }
   });
 
+  // Static tables only (incl. narration). Runtime text for every experience is guarded in tests/runtime-text.test.ts.
   it('prevents marine-mammal breathing/fluking copy in gill-breathing bluefin_tuna metadata, fact cards, milestones, and narration', () => {
     const spec = DIVER_SPECS.bluefin_tuna;
     const forbidden = /\b(blowhole|surface breath|surfacing to breathe|fluking|fluke stroke|lung collapse|echolocat)/i;
