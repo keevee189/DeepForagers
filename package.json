@@ -39,5 +39,8 @@
   },
   "dependencies": {
     "@google/genai": "^3.6.1"
+  },
+  "allowScripts": {
+    "protobufjs@7.6.6": true
   }
 }
