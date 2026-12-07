@@ -75,11 +75,23 @@ export interface EpisodeMeta {
   durationLabel: string;
   accentColor: string;
   recommendedDiver: DiverSpecies;
+  surfaceZoneName?: string;
   location: GeoLocation;
   chapters: readonly [string, string, string, string];
   chapterBoundariesSec: readonly [number, number, number];
   scienceHook: string;
   featureFact: EpisodeFeatureFact;
+}
+
+export function isPolarEpisode(kind: RareEpisodeId): boolean {
+  const reg = EPISODE_CATALOG[kind].location.region;
+  return /antarctic|southern ocean|arctic|ross sea/i.test(reg);
+}
+
+export function getEpisodeSurfaceZoneName(kind: RareEpisodeId): string {
+  const meta = EPISODE_CATALOG[kind];
+  if (meta.surfaceZoneName) return meta.surfaceZoneName;
+  return isPolarEpisode(kind) ? 'Polar Surface' : 'Sunlit Surface';
 }
 
 export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
@@ -827,6 +839,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~122 s',
     accentColor: '#fb7185',
     recommendedDiver: 'whale',
+    surfaceZoneName: 'Sunlit Reef Surface',
     location: {
       name: 'Orpheus Island, Great Barrier Reef',
       region: 'Coral Sea, Australia',
@@ -858,6 +871,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~156 s',
     accentColor: '#38bdf8',
     recommendedDiver: 'whale',
+    surfaceZoneName: 'Coastal Shallows',
     location: {
       name: 'Florida Bay, Everglades National Park',
       region: 'Florida, USA',

@@ -33,6 +33,8 @@ import {
 import {
   EPISODE_CATALOG,
   getEpisodeFeatureFact,
+  getEpisodeSurfaceZoneName,
+  getEpisodeTelemetry,
   LARVACEAN_FLOOR_DEPTH_TEXT,
   larvaceanOnFloor,
   resolveReplayMode,
@@ -1655,14 +1657,19 @@ export class DeepForagersApp {
   }
 
   /** Synchronizes brand subtitle, depth ruler marker, profile tooltips, and sense labels for `diver`. */
-  private _applyDiverUI(diver: DiverSpecies): void {
+  private _applyDiverUI(diver: DiverSpecies, episodeId?: RareEpisodeId): void {
     const spec = getDiverSpec(diver);
     this.dom.btnLiveReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
     this.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
 
     this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
     this.dom.brandTitle.textContent = 'Living Ocean Atlas';
-    this.dom.brandSubtitle.textContent = spec.brandSubtitle;
+    if (episodeId) {
+      const epMeta = EPISODE_CATALOG[episodeId];
+      this.dom.brandSubtitle.textContent = `${epMeta.shortTitle} • ${epMeta.location.region}`;
+    } else {
+      this.dom.brandSubtitle.textContent = spec.brandSubtitle;
+    }
     this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
     this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${spec.senseLabel.text}`;
     this._syncProfileLabels();
@@ -1934,7 +1941,7 @@ export class DeepForagersApp {
     Object.assign(this.state, fresh);
 
     this.selectedDiver = this.state.diver;
-    this._applyDiverUI(this.state.diver);
+    this._applyDiverUI(this.state.diver, episodeId);
     this._syncTopSwitcher(episodeId);
     this._syncGlobeCanvasSize();
     flyGeoGlobeTo(this.geoGlobe, `episode:${episodeId}`, EPISODE_CATALOG[episodeId].location, {
@@ -3213,6 +3220,11 @@ export class DeepForagersApp {
 
     if (s.episode) {
       const epMeta = EPISODE_CATALOG[s.episode.kind];
+      const epTel = getEpisodeTelemetry(s.episode);
+      const epDepthM = Math.max(0, Math.round(epTel.depthM));
+      const epZone = getZoneForDepth(epDepthM);
+      const epZoneName =
+        epZone.id === 'surface' ? getEpisodeSurfaceZoneName(s.episode.kind) : epZone.name;
       const chTitle = epMeta.chapters[s.episode.chapter] ?? 'Exploring';
       const featureId =
         s.episode.kind === 'brinicle'
@@ -3268,11 +3280,15 @@ export class DeepForagersApp {
         emoji: epMeta.emoji,
         name: epMeta.title,
         depthLabel:
-          s.episode.kind === 'octopus_long_watch' ? `${epMeta.location.name} • ${epMeta.depthLabel}` : `${zone.name} • ${depthM} m`,
+          s.episode.kind === 'octopus_long_watch'
+            ? `${epMeta.location.name} • ${epMeta.depthLabel}`
+            : epTel.depthText
+              ? `${epMeta.location.name} • ${epTel.depthText}`
+              : `${epZoneName} • ${epDepthM} m`,
         desc:
           s.episode.kind === 'octopus_long_watch'
             ? `Right now we're watching ${epMeta.title} (${chTitle}) in a ${epMeta.depthLabel.toLowerCase()} in ${epMeta.location.name}. Ask any question about what's happening on screen!`
-            : `Right now we're watching ${epMeta.title} (${chTitle}) at ${depthM} m in the ${zone.name} with our ${spec.bioCard.name}. Ask any question about what's happening on screen!`,
+            : `Right now we're watching ${epMeta.title} (${chTitle}) at ${epDepthM} m in ${epMeta.location.name} (${epZoneName}). Ask any question about what's happening on screen!`,
         interaction: epMeta.featureFact.interaction,
         portraitTarget: { kind: 'episode_feature', featureId },
       };

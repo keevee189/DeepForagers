@@ -41,7 +41,9 @@ import {
   computeEpisodeProgress,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
+  getEpisodeSurfaceZoneName,
   getEpisodeTelemetry,
+  isPolarEpisode,
 } from '../episodes.js';
 import {
   ATLAS_CLUSTERS,
@@ -709,12 +711,21 @@ export class HudController {
     this._setTextIfChanged('depthValue', this.dom.depthValue, depthText ?? depth.toLocaleString());
     this._toggleClassIfChanged('depthValueText', this.dom.depthValue, 'is-text', depthText !== null);
     const zone = getZoneForDepth(depth);
-    const zoneName = zone.id === 'surface' ? spec.surfaceZoneName : zone.name;
+    const epPolar = s.episode ? isPolarEpisode(s.episode.kind) : false;
+    const zoneName =
+      zone.id === 'surface'
+        ? s.episode
+          ? getEpisodeSurfaceZoneName(s.episode.kind)
+          : spec.surfaceZoneName
+        : zone.name;
     this._setTextIfChanged('zoneName', this.dom.zoneName, zoneName);
     this._setTextIfChanged('zoneRange', this.dom.zoneRange, zone.range);
     const rawLightLabel = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    const shouldStripPolar = s.episode
+      ? !epPolar
+      : spec.region === 'north_atlantic' || spec.region === 'north_pacific';
     const cleanLightLabel =
-      (spec.region === 'north_atlantic' || spec.region === 'north_pacific') && zone.id === 'surface'
+      shouldStripPolar && zone.id === 'surface'
         ? rawLightLabel.replace(/^Polar\s+/i, '')
         : rawLightLabel;
     this._setTextIfChanged(

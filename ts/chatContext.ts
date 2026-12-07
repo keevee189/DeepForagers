@@ -5,7 +5,12 @@
  */
 
 import { DIVER_SPECS, VALID_DIVER_SPECIES } from './divers.js';
-import { LARVACEAN_FLOOR_DEPTH_M, LARVACEAN_FLOOR_DEPTH_TEXT, LARVACEAN_FLOOR_PRESSURE_TEXT } from './episodes.js';
+import {
+  EPISODE_CATALOG,
+  LARVACEAN_FLOOR_DEPTH_M,
+  LARVACEAN_FLOOR_DEPTH_TEXT,
+  LARVACEAN_FLOOR_PRESSURE_TEXT,
+} from './episodes.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
 export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature' | 'scene' | 'story_log';
@@ -201,10 +206,13 @@ export function buildSystemInstruction(
     lines.push(`- Hunting / Science Fact: ${snapshot.huntFact}`);
   }
 
+  const epMeta = snapshot.episodeKind ? EPISODE_CATALOG[snapshot.episodeKind] : null;
   lines.push(
     '',
     'LIVE DIVE TELEMETRY RIGHT NOW:',
-    `- Active Diver: ${diverName}`,
+    epMeta
+      ? `- Active Exhibit Subject: ${epMeta.featureFact.name} (${epMeta.location.name})`
+      : `- Active Diver: ${diverName}`,
     `- Current Dive Phase: ${snapshot.phase}`,
     // Ep 21 has no sourced den depth (C24): never hand the guide the internal camera depth/pressure as numbers.
     snapshot.episodeKind === 'octopus_long_watch'
@@ -276,7 +284,7 @@ export function buildSystemInstruction(
     }
   }
 
-  if (snapshot.xrayMode && diverSpec) {
+  if (snapshot.xrayMode && diverSpec && !snapshot.episodeKind) {
     const stores = diverSpec.oxygenStores;
     lines.push(
       `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% ${snapshot.activeDiver === 'penguin' ? 'Rigid Lungs & Air Sacs' : 'Lungs'}`

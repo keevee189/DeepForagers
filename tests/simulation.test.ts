@@ -8361,6 +8361,7 @@ describe('Episode 24: Bottlenose Dolphin — The Mud-Ring Net', () => {
     const meta = EPISODE_CATALOG.dolphin_mud_ring;
     assert.equal(meta.id, 'dolphin_mud_ring');
     assert.equal(meta.recommendedDiver, 'whale');
+    assert.equal(meta.surfaceZoneName, 'Coastal Shallows');
     assert.deepEqual(meta.chapterBoundariesSec, [40, 80, 118]);
     assert.equal(meta.location.lat, 25.0);
     assert.equal(meta.location.lon, -80.7);
