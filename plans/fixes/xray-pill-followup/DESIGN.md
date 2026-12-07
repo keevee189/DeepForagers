@@ -1,0 +1,85 @@
+# Fix Spec: X-Ray Pill Legibility Follow-Up (`xray-pill-followup`)
+
+> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-07 | Drafted from the critique of [`xray-pill-legibility`](../../fixed/xray-pill-legibility/DESIGN.md) on branch `20261207-xray-pill-legibility-review` (cut from `20261207` at `8b4765b`). Vijay: *"can you please build the 'fix' spec please"* |
+| Implemented | Pending | | Commit (`fix(xray-pill-followup): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track B — Visual / Simulation / Retrofit`
+- **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md) (C⁰ continuity of the lifted hero)
+
+### Decision Log
+| Date | Decision | Rejected alternatives | Why |
+| :--- | :--- | :--- | :--- |
+| 2026-12-07 | Keep Vijay's trade-off: shorter pill labels in exchange for the larger font. Every new label is the same length or shorter, except the N₂ house wording (+4 chars) | Restoring the long 10.5px-era labels | Vijay chose shorter labels so the bigger pills stay inside their bounds. |
+| 2026-12-07 | Lung pills go back to **"N₂ Limited"** | Keeping "Low N₂" | "N₂ Limited" is the house wording set the same day by [`no-bends-claim`](../../fixed/no-bends-claim/DESIGN.md), and it is still on screen in the HUD (`ts/ui/hudText.ts:100`) and badges (`ts/simEngine.ts:3593`). "Low N₂" can read as "the lungs hold little nitrogen", which is not the claim (collapse limits N₂ *uptake into blood*). |
+| 2026-12-07 | Keep `Spermaceti • Cooled` / `Warm` without "(Dense)" / "(Buoyant)" | Adding the density words back | The spermaceti buoyancy-control idea (Clarke 1970s) is still debated. The short label makes no claim it can't back up. |
+| 2026-12-07 | Lift the whole cuttlefish action layer on narrow viewports by a **constant per-viewport offset** computed from the fallback Story inset, not the live one | Using the live `bottomInset` (Story card height changes per chapter) | A live inset would move the hero at chapter boundaries (C⁰ break). A constant offset can't blip. |
+| 2026-12-07 | Drop the duplicate `Depth` row from the compact (phone) cuttlefish card instead of shrinking its fonts | Keeping 4 rows at 8.5–9.8px | Depth is already in the phone telemetry bar. Removing it gives back room for type no smaller than the desktop card's. |
+| 2026-12-07 | Out of scope here, moved to the canvas type-scale fix: hero pills dimming to 20% during spotlights (`ts/renderer.ts:2201`), best-effort spotlight-badge avoidance (4 tries, then overlap), per-frame badge re-placement jitter, Tier 2 environment labels drawn over pills | Fixing them here | They are shared, cross-episode behaviors that need the type scale and a layout-priority rule, not a patch. |
+
+## 1. Problem & Root Cause
+Found by reviewing `xray-pill-legibility` (commits `9e47f54`, `7d315bb`) live at `1280×800` and `390×844` (whale, seal, leatherback, cuttlefish Ch2/Ch3, sailfish Ch2; 0 console errors).
+
+1. **"Low N₂" undoes the No Bends house wording.** `ts/render/divers.ts:460` (whale), `:867` (seal), `:1195` (Weddell), `:1573` (narwhal) now show `Lungs NN% • Low N₂`. In the same frame the HUD shows `Lung Volume NN% • N₂ Limited`. The runtime-text guard misses it because canvas X-Ray pill text is not in `tests/fixtures/runtime-text.catalog.txt`.
+2. **Phone cuttlefish card text shrank.** In `drawCuttlefishTelemetryCard()` (`ts/render/episodes/sensoryReef.ts:1794`), the compact card (`w < 640`) uses `8.5–9.8px` type, smaller than the old `10.5px` pills. That defeats the point of a legibility fix.
+3. **On phones, the cuttlefish pills point at nothing.** The hero is placed at `ep.cy * h` with `cy ∈ [0.52, 0.72]` (`ts/episodes.ts:7059–7244`). At `390×844` that is `y ≈ 440–608`, behind a Story card that starts around `y ≈ 465–530`. The 5 pills are clamped above the card, so they stack as a floating list. Their leader lines run down through other pills into the card. The mobile test added by the last fix (`tests/simulation.test.ts`, "keeps Cuttlefish 5 X-Ray pills clear…") passes because it puts the hero at `h * 0.46` with hand-copied organ offsets, not where the real kinematics put it.
+4. **Three labels lost meaning when shortened.** `Full Circulation` / `Core Blood Only` (seal) no longer say they're about blood, and they differ in width, so the pill jumps when the state flips. `♥ Slow Dive Heart` (leatherback) is awkward English. `Myoglobin O₂ (~50%)` (whale, narwhal) leaves "50% of what?" unanswered. That label also shows as the diver tag in `ts/ui/controllers.ts:2136` and `ts/data.ts:114`.
+5. **Loose ends.** Three different phone cut-offs: `≤ 640` (pills), `< 640` (cuttlefish card), `≤ 768` (fallback inset). The compact card's `y = 112` is a magic number, equal to `HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD`.
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 Labels (`ts/render/divers.ts`, `ts/divers.ts`)
+| Where | Shipped | Chars | New | Chars |
+| :--- | :--- | :---: | :--- | :---: |
+| whale / seal / Weddell / narwhal lung pill | `Lungs NN% • Low N₂` | 18 | `Lungs NN% • N₂ Limited` | 22 |
+| seal blood pill (normal) | `Full Circulation` | 16 | `Blood: Full Flow` | 16 |
+| seal blood pill (dive) | `Core Blood Only` | 15 | `Blood: Core Only` | 16 |
+| leatherback heart pill | `♥ Slow Dive Heart` | 17 | `♥ Heart Slows` | 13 |
+| whale & narwhal `oxygenStores.pillLabel` | `Myoglobin O₂ (~50%)` | 19 | `~50% O₂ in Muscle` | 17 |
+
+Unchanged on purpose: `Spermaceti • Cooled` / `Warm`, `Stomach • Low Fill`, `Air Sacs + Lungs NN%`, `Air-Coat NN%`.
+
+### 2.2 Phone cuttlefish card (`ts/render/episodes/sensoryReef.ts`, `ts/render/episodesShared.ts`)
+- The compact card drops the `Depth` row in every chapter's row set. No compact font is smaller than its desktop counterpart: title `800 9.5px Outfit`, labels `700 10px Nunito`, values `800 11px Nunito`, status `800 9.2px Nunito`. Card stays `128 px` wide. Height is re-fit to its content and must stay `≤ 156 px`.
+- `cuttlefishTelemetryCardRect()` uses `HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD` instead of the literal `112`.
+
+### 2.3 Phone cuttlefish framing (`ts/render/episodes/sensoryReef.ts`, `ts/renderer.ts`, `ts/render/episodesShared.ts`)
+- Add a pure `cuttlefishStageLift(w, h): number` in `episodesShared.ts`. It returns `0` when `!isCompactCanvas(w)`. Otherwise it returns the constant upward shift that puts the hero's lowest keyframe (`cy = 0.72`) plus its body half-height (`~0.2 L`) at or above `h − hudFallbackBottomInset(w) − HUD_PILL_PAD`. It is a constant per viewport size, so chapter boundaries can't blip.
+- Apply the lift once to the whole cuttlefish action layer: hero, crab, ink, jet vortex, strike geometry, spotlight anchor (`getHeroScreenPosition`), and the hit-testing block (`ts/renderer.ts:728`). The background reef, sand and kelp stay put.
+- Pull the 5 pill inputs into a pure `cuttlefishXrayPillInputs(ep, w, h)` used by both the renderer and the test, so the test checks real geometry.
+
+### 2.4 One phone cut-off (`ts/render/hudLayout.ts`)
+- Export `isCompactCanvas(w) = w <= 640`. Use it in `xrayPillMetrics()` and the cuttlefish card and lift. The `≤ 768` fallback inset is about Story-card height, not pill size, so it stays and gets a comment saying so.
+
+### 2.5 Tests & standards (`tests/simulation.test.ts`, `tests/runtime-text.test.ts`, `rules/standards/canvas-callouts-spec.md`)
+- Replace the cuttlefish mobile test. Sample `computeCuttlefishHypnosisKinematics()` across all 4 chapters (every 0.25 s) at `390×844`. Assert: (a) the hero's organ anchors sit inside the live band above `h − hudFallbackBottomInset(390)`; (b) every placed pill clears the compact card and the band; (c) the hero's y-position changes by `< 2 px` per 1/60 s step across every chapter boundary (C⁰).
+- Add a test that every diver lung pill at low lung volume contains `N₂ Limited` and never `Low N₂`. Add `'Low N₂'` to `NO_BENDS_CLAIMS` in `tests/fixtures/text-guard.ts`, so any catalog-visible surface is caught too.
+- Add a test that the compact cuttlefish card uses no font smaller than the desktop card's.
+- `canvas-callouts-spec.md` §1: add one line saying Tier 4 card type on phones is never smaller than on desktop, and that compact layouts drop rows instead.
+
+## 3. Track Checklists
+### Track A — UI, Routing & State Edge Cases
+`N/A — no routing, localStorage, history or focus changes.`
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **Applicable `rules/standards/*.md` invariants:**
+  - `canvas-callouts-spec.md`: pills, card and lifted hero clear the live HUD at `1280×800`, `768×1024`, `390×844`. The card is still passed as a rect exclusion.
+  - `x-ray-spec.md`: on `390×844`, leaders run from visible organs to their pills. No leader crosses another pill box.
+  - `episode-pacing-and-continuity-spec.md`: the lift is constant per viewport, so the hero shows no position blip at any chapter boundary. Ambient motion is unchanged.
+  - Desktop (`> 640 px`) cuttlefish renders exactly as today: lift `= 0`, card unchanged except the named constant.
+- [ ] **Factual claims & telemetry:** `N₂ Limited` matches [`no-bends-claim`](../../fixed/no-bends-claim/DESIGN.md) (Moore & Early 2004; Hooker et al. 2012). `~50% O₂ in Muscle` keeps the existing `musclePct: 50` figure in `ts/divers.ts`. No new numbers.
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run test:ui` (only once the `ui-smoke-guard` fix has landed on the base branch; else `N/A`) | | | |
+| Live browser check (`1280×800` & `390×844`): cuttlefish Ch1–Ch4, whale, seal, Weddell, narwhal, leatherback | | | |
+| Local checkpoint commit (`fix(xray-pill-followup): implemented`) | | | Clean git tree before review |
+| `/check-code 20261207 plans/fixes/xray-pill-followup` | | | |
+| `/check-ui plans/fixes/xray-pill-followup 20261207 <url>` | | | |
