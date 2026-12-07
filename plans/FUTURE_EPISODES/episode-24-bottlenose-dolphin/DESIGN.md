@@ -233,4 +233,19 @@ How the design meets it: `EPISODE_SOUNDSCAPE['dolphin_mud_ring']` uses `'surface
 ---
 
 # Part D — Verification & Archival Record (Stage 2 → Archival Gate)
-_Pending (Stage 2)_
+
+## 12. Verification Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | **PASS** | 2026-12-06 | `357/357` tests passing across `53` suites (0 failures, 0 skipped) at `624fd52` |
+| Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | **PASS** | 2026-12-06 | Verified at `http://127.0.0.1:8123/?episode=dolphin_mud_ring` (`1280×800` & `390×844`): 0 console/page errors, 50/50 network requests OK |
+| `/check-code 20261206` | **PASS** | 2026-12-06 | Reviewed `a9211b8`, fixes verified at `624fd52`; Must-Fix: 0 remaining; deferred: none |
+| `/check-ui plans/FUTURE_EPISODES/episode-24-bottlenose-dolphin 20261206 http://127.0.0.1:8123` | **PASS** | 2026-12-06 | Reviewed `a9211b8`, fresh build verified at `624fd52`; Must-Fix: 0 remaining; deferred: shared Polar HUD copy, minor mobile `390×844` Ch 3/2× badge overlap |
+| Shipped narration/callouts/telemetry match §4 claims table | **PASS** | 2026-12-06 | Verified C1–C11 across `ts/content.ts`, `ts/app.ts`, `ts/episodes.ts`, `ts/simEngine.ts`, and live UI |
+| All §11 checkboxes ticked (or `N/A` with reason) | **PASS** | 2026-12-06 | All 11.1–11.7 checklists verified and ticked |
+
+## 13. Post-Implementation Findings
+| Finding | Source (audit / grill / user) | Resolution | Status |
+| :--- | :--- | :--- | :--- |
+| $C^0$ screen-coordinate jumps at replay seams + `swimPhase` freeze on boundary holds + Tier 3 `topSafeY` HUD clearance + missing $C^0$ screen-coord test | `/check-code` (`a9211b8`) | Added smooth `replayBlend` & `zoomT`, drove `flukePhase` from `state.time`, updated `topSafeY`, added seam & step tests (`624fd52`) | Resolved |
+| CSS-space X-Ray pill anchors, mobile `MUD-RING HUNT` card height, 4-dolphin pod + billowing Ch 2 silt curtain, Beat A `1.0×` badge + early Ch 2/4 badges | `/check-ui` (`a9211b8`) | Computed pill anchors in CSS space, sized mobile card `h: 148`, rendered 4-dolphin pod + full-height silt plumes + badges (`624fd52`) | Resolved |
