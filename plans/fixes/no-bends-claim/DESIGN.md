@@ -72,7 +72,7 @@ N/A — text only; no routing, state or storage changes.
 | Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-07 | Whale at 880 m with X-Ray: HUD `15% • N₂ Limited` and pill `Lungs 15% • N₂ Limited` fit, no overlap, at desktop and 390×844. Only console error is the browser pane's service-worker fetch, unrelated to text |
 | Local checkpoint commit (`fix(no-bends-claim): implemented`) | | | |
 | `/check-code 20261207 plans/fixes/no-bends-claim` | PASS | 2026-12-07 | Reviewed 2b45fe8; Must-Fix: 0; Should-Fix applied (narration + adaptation cards banned-claims test; proven to fail on the old whale line); deferred: rename "Alveoli Sealed" badge / "Alveolar Collapse Shield" (Nice-to-have, still suggest a full seal); hero narration clips have no duration test (pre-existing) |
-| `/check-ui plans/fixes/no-bends-claim 20261207 <url>` | | | |
+| `/check-ui plans/fixes/no-bends-claim 20261207 http://localhost:8123/` | PASS | 2026-12-07 | Reviewed 12eaf7d (built from 12eaf7d); Must-Fix: 0. Whale, elephant seal, Weddell, narwhal and leatherback HUD read `NN% • N₂ Limited`; whale and seal X-Ray pills fit at 1280-class and 390×844; story beat, alveoli story card and Field Guide card match rows 3, 5, 6 word for word; both regenerated clips played to their natural end (15.9 s, 15.6 s) with no overlap; smoothness whale hunt 99.3 %, sailfish comparison 99.0 %, longest frame 33 ms. Deferred: browser pane refuses service-worker registration on every page (`sw.js` serves 200 to curl; not touched by this fix); alveoli spotlight can surface late (655 m) behind queued spotlights while its text says "Below ~70 m" (pre-existing); listen check of the two new clips is Vijay's |
 
 ## Decision Log
 | Date | Gate | Decision | Rejected | Why |
