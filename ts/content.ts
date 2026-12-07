@@ -2020,7 +2020,7 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   dolphin_mud_ring_ch2: {
     id: 'dolphin_mud_ring_ch2',
     priority: 'major',
-    text: 'The mud wall closes! Startled mullet refuse to swim into the cloud and burst straight into the air. Blink and you missed that mid-air snap! Let’s rewind and watch in slow motion as a leaping mullet arcs right into waiting open jaws.',
+    text: 'The mud wall closes! Startled mullet leap into the air over the muddy wall. Blink and you missed that snap! Let’s rewind and watch in slow motion as a leaping mullet arcs in reach of waiting open jaws.',
     clipPath: 'audio/narration/dolphin_mud_ring_ch2.wav',
   },
   dolphin_mud_ring_ch3: {

@@ -75,11 +75,23 @@ export interface EpisodeMeta {
   durationLabel: string;
   accentColor: string;
   recommendedDiver: DiverSpecies;
+  surfaceZoneName?: string;
   location: GeoLocation;
   chapters: readonly [string, string, string, string];
   chapterBoundariesSec: readonly [number, number, number];
   scienceHook: string;
   featureFact: EpisodeFeatureFact;
+}
+
+export function isPolarEpisode(kind: RareEpisodeId): boolean {
+  const reg = EPISODE_CATALOG[kind].location.region;
+  return /antarctic|southern ocean|arctic|ross sea/i.test(reg);
+}
+
+export function getEpisodeSurfaceZoneName(kind: RareEpisodeId): string {
+  const meta = EPISODE_CATALOG[kind];
+  if (meta.surfaceZoneName) return meta.surfaceZoneName;
+  return isPolarEpisode(kind) ? 'Polar Surface' : 'Sunlit Surface';
 }
 
 export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
@@ -827,6 +839,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~122 s',
     accentColor: '#fb7185',
     recommendedDiver: 'whale',
+    surfaceZoneName: 'Sunlit Reef Surface',
     location: {
       name: 'Orpheus Island, Great Barrier Reef',
       region: 'Coral Sea, Australia',
@@ -858,6 +871,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     durationLabel: '~156 s',
     accentColor: '#38bdf8',
     recommendedDiver: 'whale',
+    surfaceZoneName: 'Coastal Shallows',
     location: {
       name: 'Florida Bay, Everglades National Park',
       region: 'Florida, USA',
@@ -870,7 +884,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     chapters: ['The Chalky Shallows', 'Whip Up the Wall', 'Airborne Leap!', 'Share & Settle'],
     chapterBoundariesSec: [40, 80, 118],
     scienceHook:
-      'In Florida Bay’s < 1 m carbonate mud flats, one ring-maker dolphin whips its tail to raise an ~8 m circular silt curtain, driving trapped mullet to leap into the air where waiting podmates catch them in mid-air.',
+      'In Florida Bay’s < 1 m carbonate mud flats, one ring-maker dolphin whips its tail to raise an ~8 m circular silt curtain, driving trapped mullet to leap into the air where some land right in reach of waiting podmates.',
     featureFact: {
       emoji: '🐬',
       name: 'Coastal Bottlenose Dolphin (Tursiops truncatus)',
@@ -897,7 +911,7 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     emoji: '🎯',
     name: 'Perimeter Catcher Podmate',
     depthLabel: 'Outside the Silt Curtain • 0–1 m',
-    desc: 'The pod hunts as a coordinated team: while one dolphin stirs up the mud ring, podmates line up around the outside with open mouths. When trapped mullet leap over the murky wall, catchers intercept them in mid-air.',
+    desc: 'The pod hunts as a coordinated team: while one dolphin stirs up the mud ring, podmates line up around the outside with open mouths. When trapped mullet leap over the murky wall, some land right in reach.',
     interaction:
       'Watch Chapter 3’s Slow-Mo Replay to see the catcher surge above the waterline and snap its conical-toothed jaws shut on an airborne mullet!',
   },
@@ -905,9 +919,9 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     emoji: '🐟',
     name: 'Leaping Mullet (Mugil spp.)',
     depthLabel: 'Florida Bay Shallows • Surface–1 m',
-    desc: 'Startled schooling mullet refuse to swim through the dense carbonate silt curtain and try to escape by leaping into the air over the muddy wall—where some land right in reach of waiting dolphins.',
+    desc: 'Startled schooling mullet try to escape by leaping into the air over the dense carbonate silt curtain—where some land right in reach of waiting dolphins.',
     interaction:
-      'Click during Chapter 3’s High-Speed Replay or press X to compare the mullet’s < 0.4 s airborne arc at 1.0× real speed and slow motion.',
+      'Click during Chapter 3’s High-Speed Replay or press X to compare the mullet’s rapid airborne leap and jaw snap at 1.0× real speed and slow motion.',
   },
   dolphin_mud_curtain: {
     emoji: '🌫️',
@@ -11906,6 +11920,7 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     pressureAtm,
     tempText,
     showEnvStrip: ep.kind !== 'orca_wave_wash',
+    ...(ep.kind === 'dolphin_mud_ring' ? { depthText: ep.depthM.toFixed(1) } : {}),
   };
 }
 
@@ -12646,10 +12661,10 @@ export function evaluateDolphinSnap(strikeU: number): DolphinSnapEval {
   const mulletArcY = u < 0.78 ? arcRaw : dmLerp(arcRaw, 0.28, dmSmooth(0.78, 1.0, u));
   const mulletPitchRad = dmLerp(-0.78, 0.56, u);
 
-  // Catcher surges up from outside the wall to meet the mullet at u = 0.78
+  // Catcher surges up from outside the wall to meet the mullet at u = 0.78, then drops cleanly back to waterline
   const surgeUp = dmSmooth(0.18, 0.74, u);
   const surgeBack = dmSmooth(0.84, 1.0, u);
-  const catcherSurge = dmClamp(surgeUp * (1 - 0.35 * surgeBack), 0, 1);
+  const catcherSurge = dmClamp(surgeUp * (1 - surgeBack), 0, 1);
 
   // Jaws open wide (0.95) on approach, then snap shut (0.95 -> 0.04) at u = 0.72..0.82
   const openRamp = dmSmooth(0.10, 0.42, u) * 0.95;
@@ -12713,8 +12728,8 @@ export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingState
   const ringSpin = dmClamp(spinUp * (1 - spinDown), 0, 1);
 
   const wallUp = dmSmooth(42.0, 74.0, t);
-  const wallSettle = dmSmooth(124.0, 154.0, t);
-  const siltWall = dmClamp(wallUp * (1 - 0.82 * wallSettle), 0, 1);
+  const wallSettle = dmSmooth(118.0, 134.0, t);
+  const siltWall = dmClamp(wallUp * (1 - 0.96 * wallSettle), 0, 1);
   const ringDiameterM = dmClamp(wallUp * 8.0, 0, 8.0);
 
   // Catcher readiness ramps at end of Ch 2 into Ch 3, eases in Ch 4
@@ -12780,7 +12795,7 @@ export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingState
     chapter === 0
       ? 'Scouting Pod'
       : chapter === 1
-        ? '1 Ring-Maker + 3 Catchers'
+        ? 'Ring-Maker + 3'
         : chapter === 2
           ? 'Perimeter Catchers'
           : 'Pod Regrouping';
@@ -12789,10 +12804,12 @@ export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingState
     chapter === 0
       ? 'Forming'
       : chapter === 1
-        ? `Whipped (~${ringDiameterM.toFixed(1)} m)`
+        ? ringDiameterM < 0.5
+          ? 'Forming...'
+          : `Whipped (~${ringDiameterM.toFixed(1)} m)`
         : chapter === 2
           ? 'Closed (~8.0 m)'
-          : settleProgress > 0.55
+          : settleProgress > 0.45
             ? 'Settling'
             : 'Fading (~8.0 m)';
 
@@ -12889,9 +12906,9 @@ export function computeDolphinMudRingActorScreenCoords(
   const bottomInset = W > 768 ? 190 : 380;
   const bandBot = Math.max(topInset + 160, H - bottomInset);
 
-  // Split-screen waterline sits high enough to show both sky leaps and knee-deep mud floor
-  const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.28);
-  const seafloorY = Math.round(bandBot - (mob ? 16 : 22));
+  // Split-screen waterline sits high enough for sky leaps while keeping the bank visually knee-deep (< 1 m)
+  const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.48);
+  const seafloorY = Math.round(Math.min(bandBot - (mob ? 14 : 18), waterlineY + (mob ? 72 : 96)));
 
   const ringX = Math.round(mob ? W * 0.44 : Math.min(W * 0.46, card.x - 190));
   const ringY = Math.round(dmLerp(waterlineY, seafloorY, 0.56));

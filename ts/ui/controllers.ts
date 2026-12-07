@@ -41,7 +41,9 @@ import {
   computeEpisodeProgress,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
+  getEpisodeSurfaceZoneName,
   getEpisodeTelemetry,
+  isPolarEpisode,
 } from '../episodes.js';
 import {
   ATLAS_CLUSTERS,
@@ -709,12 +711,27 @@ export class HudController {
     this._setTextIfChanged('depthValue', this.dom.depthValue, depthText ?? depth.toLocaleString());
     this._toggleClassIfChanged('depthValueText', this.dom.depthValue, 'is-text', depthText !== null);
     const zone = getZoneForDepth(depth);
-    const zoneName = zone.id === 'surface' ? spec.surfaceZoneName : zone.name;
+    const epPolar = s.episode ? isPolarEpisode(s.episode.kind) : false;
+    const zoneName =
+      zone.id === 'surface'
+        ? s.episode
+          ? getEpisodeSurfaceZoneName(s.episode.kind)
+          : spec.surfaceZoneName
+        : zone.name;
     this._setTextIfChanged('zoneName', this.dom.zoneName, zoneName);
-    this._setTextIfChanged('zoneRange', this.dom.zoneRange, zone.range);
+    const zoneRange =
+      s.episode && zone.id === 'surface' && depthText
+        ? /^\d+(\.\d+)?$/.test(depthText)
+          ? `${depthText} m`
+          : depthText
+        : zone.range;
+    this._setTextIfChanged('zoneRange', this.dom.zoneRange, zoneRange);
     const rawLightLabel = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    const shouldStripPolar = s.episode
+      ? !epPolar
+      : spec.region === 'north_atlantic' || spec.region === 'north_pacific';
     const cleanLightLabel =
-      (spec.region === 'north_atlantic' || spec.region === 'north_pacific') && zone.id === 'surface'
+      shouldStripPolar && zone.id === 'surface'
         ? rawLightLabel.replace(/^Polar\s+/i, '')
         : rawLightLabel;
     this._setTextIfChanged(
@@ -768,7 +785,7 @@ export class HudController {
       s.diver === 'bluefin_tuna'
         ? 'Gills • 24/7 Ram'
         : lungPct <= 22
-          ? `${lungPct}% • No Bends`
+          ? `${lungPct}% • ${s.diver === 'beaked_whale' ? 'N₂ Limited' : 'No Bends'}`
           : spec.exhalesBeforeDive && lungPct <= 48
             ? `${lungPct}% Exhaled`
             : `${lungPct}% Full`;
@@ -798,12 +815,16 @@ export class HudController {
         this._setTextIfChanged(
           'glideTooltipTitle',
           this.dom.glideTooltipTitle,
-          `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`
+          s.diver === 'beaked_whale'
+            ? `Negative Buoyancy • ${effortPct}% Fluke Effort • Passive Glide`
+            : `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`
         );
         this._setTextIfChanged(
           'glideTooltipBody',
           this.dom.glideTooltipBody,
-          `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`
+          s.diver === 'beaked_whale'
+            ? `Past ${thresholdM} m, progressive lung compression makes the diver denser than seawater—coasting motionless in controlled freefall to conserve stroke energy.`
+            : `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`
         );
       } else if (isResting) {
         if (s.diver === 'bluefin_tuna') {
@@ -1222,6 +1243,7 @@ export class OverlaysController {
       this.host.refreshGeminiAvailability();
     }
     this.dom.factPopup.classList.remove('hidden');
+    this.dom.btnCloseFact.focus();
     if (this.host.isPausedByHeroHover()) {
       this.pausedByFactPopup = true;
       this.host.setPausedByHeroHover(false);
@@ -1729,7 +1751,7 @@ export class OverlaysController {
   public updateSpottedBadge(): void {
     const total = this.host.getDiscoveredPrey().size + this.host.getDiscoveredWildlife().size;
     this.dom.spottedCount.textContent = String(total);
-    this.dom.btnGuide.setAttribute('aria-label', `Open Polar Field Guide (${total} discovered)`);
+    this.dom.btnGuide.setAttribute('aria-label', `Open Field Guide (${total} discovered)`);
   }
 
   /** Returns the currently selected Field Guide tab. */

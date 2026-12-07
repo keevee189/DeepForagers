@@ -5088,11 +5088,11 @@ dialog.overlay.complete-overlay:not([open]) {
     gap: 4px;
   }
   .brand {
-    padding: 5px 7px;
+    padding: 4px 6px;
   }
   .diver-svg-brand {
-    width: 26px;
-    height: 14px;
+    width: 24px;
+    height: 13px;
   }
   .brand-copy {
     display: none;
@@ -5102,13 +5102,18 @@ dialog.overlay.complete-overlay:not([open]) {
     flex-shrink: 1;
     min-width: 0;
   }
+  .live-profile-switcher {
+    padding: 2px;
+    gap: 1px;
+  }
   .live-profile-btn {
-    padding: 4px 5px;
-    font-size: 0.68rem;
+    padding: 3px 4px;
+    font-size: 0.63rem;
   }
   .live-replay-btn {
-    padding: 0 6px;
-    height: 30px;
+    padding: 0 5px;
+    height: 28px;
+    flex-shrink: 0;
   }
   .live-replay-btn span:not(.live-replay-icon),
   .live-replay-btn kbd {
@@ -5119,10 +5124,10 @@ dialog.overlay.complete-overlay:not([open]) {
     flex-shrink: 0;
   }
   .controls .ctrl-btn {
-    min-width: 30px;
-    height: 30px;
-    padding: 0 5px;
-    font-size: 0.72rem;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 4px;
+    font-size: 0.7rem;
   }
   .step-name {
     display: none;
@@ -5138,6 +5143,31 @@ dialog.overlay.complete-overlay:not([open]) {
     bottom: 10px;
     width: auto;
     max-height: calc(100vh - 78px);
+  }
+}
+
+@media (max-width: 420px) {
+  .brand {
+    padding: 4px 5px;
+  }
+  .diver-svg-brand {
+    width: 20px;
+    height: 11px;
+  }
+  .live-profile-btn {
+    padding: 3px 3px;
+    font-size: 0.59rem;
+  }
+  .live-replay-btn {
+    padding: 0 4px;
+    min-width: 26px;
+  }
+  .controls {
+    gap: 2px;
+  }
+  .controls .ctrl-btn {
+    min-width: 26px;
+    padding: 0 3px;
   }
 }
 

@@ -4213,7 +4213,7 @@ function drawBottlenoseDolphinActor(
     ctx.moveTo(14, 3);
     ctx.lineTo(-22, -2);
     ctx.stroke();
-    drawIconicXrayHeart(ctx, 13, 4.5, 0.62, time, 68);
+    drawIconicXrayHeart(ctx, 13, 4.5, 0.28, time, 68);
 
     // Stomach (#4ade80) filling with caught mullet
     ctx.strokeStyle = '#4ade80';
@@ -4548,12 +4548,13 @@ export function drawDolphinMudRingEpisode(
     ctx.restore();
   }
 
-  // Tier 1 X-Ray Organ Pills
+  // Tier 1 X-Ray Organ Pills (exclude HUD card + top-center spotlight/replay band so mobile/desktop never collide)
   const cardRect = dolphinHuntCardRect(w, h);
+  const topBadgeBand = { x: Math.round(w * 0.5 - 140), y: 96, w: 280, h: 72 };
   if (xa > 0.08 && pillInputs.length > 0) {
     drawXrayOrganPills(ctx, rctx, pillInputs, w, h, xa, {
       onHero: true,
-      exclusions: [cardRect],
+      exclusions: [cardRect, topBadgeBand],
     });
   }
 
@@ -4588,16 +4589,17 @@ export function drawDolphinMudRingEpisode(
     drawTier2Pill(layout.siltX, ly, '~8 M SILT RING', '#fde68a', Math.min(1, ep.siltWall * 1.4));
   }
 
-  // Tier 3 Story-Beat Badges & Ch 3 Replay Header (strictly below topInset + 8)
+  // Tier 3 Story-Beat Badges & Ch 3 Replay Header (replay header sits below spotlight badge band so they never overlap)
   const topSafeY = Math.max((rctx.hudLayout?.topInset ?? 104) + 20, 124);
+  const replayHeaderY = Math.max((rctx.hudLayout?.topInset ?? 104) + 52, 156);
   if (ep.ch3Beat === 'real_speed') {
-    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, '1.0× REAL SPEED', '#f8fafc', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, replayHeaderY, '1.0× REAL SPEED', '#f8fafc', w, h);
   } else if (ep.ch3Beat === 'rewind') {
-    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, '↺ REWIND', '#38e8ff', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, replayHeaderY, '↺ REWIND', '#38e8ff', w, h);
   } else if (ep.ch3Beat === 'slow_mo') {
     ctx.save();
     ctx.globalAlpha = 0.5 + 0.5 * ep.slowMoBlend;
-    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, topSafeY, '↺ SLOW-MO REPLAY', '#38bdf8', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, w * 0.5, replayHeaderY, '↺ SLOW-MO REPLAY', '#38bdf8', w, h);
     ctx.restore();
   } else if (ep.ringMakerBadgeAlpha > 0.04) {
     ctx.save();
@@ -4643,7 +4645,7 @@ export function drawDolphinMudRingEpisode(
     ctx.font = '700 9px Nunito, sans-serif';
     ctx.fillText(k, cardRect.x + 10, ty);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '800 10px Nunito, sans-serif';
+    ctx.font = layout.mob ? '800 9px Nunito, sans-serif' : '800 10px Nunito, sans-serif';
     ctx.fillText(v, cardRect.x + 10, ty + 12);
     ty += rowStep;
   }

@@ -3549,9 +3549,10 @@ function checkDescentPhysiologySpotlights(
       s.triggeredMilestones.add('glide_engage_sfx');
       events.push({ kind: 'sound', sound: 'glide_engage' });
     }
+    const isBeaked = s.diver === 'beaked_whale';
     triggerPhenomenonSpotlight(s, runtime, events, {
       id: 'glide_mode_engaged',
-      badgeText: 'Passive Glide • -50% O₂',
+      badgeText: isBeaked ? 'Passive Glide • Freefall' : 'Passive Glide • -50% O₂',
       accent: '#4cffdc',
       radiusPx: 86,
       anchor: { kind: 'hero_part', part: 'body' },
@@ -3559,7 +3560,9 @@ function checkDescentPhysiologySpotlights(
       category: 'physiology',
       storyIcon: '🌊',
       storyPhase: 'HYDRODYNAMICS • GLIDE MODE',
-      storyTitle: 'Negative-Buoyancy Freefall Saves ~50% O₂!',
+      storyTitle: isBeaked
+        ? 'Negative-Buoyancy Freefall Conserves Stroke Energy!'
+        : 'Negative-Buoyancy Freefall Saves ~50% O₂!',
       storyText:
         'As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.',
     });
@@ -3580,6 +3583,23 @@ function checkDescentPhysiologySpotlights(
         storyTitle: 'Compressible Air Sacs & Rigid Avian Lungs!',
         storyText:
           'Unlike mammalian alveoli that collapse flat, compressible air sacs cushion depth pressure while rigid parabronchial lungs feed ~45% of stored oxygen!',
+      });
+    } else if (s.diver === 'beaked_whale') {
+      const xrayHint = s.xrayMode
+        ? 'Notice the chest air-sac folded flat as air shunts into the rigid trachea!'
+        : 'Toggle X-Ray to peek inside as air shunts into the rigid trachea!';
+      triggerPhenomenonSpotlight(s, runtime, events, {
+        id: 'alveoli_sealed',
+        badgeText: 'Alveoli Collapsed • N₂ Limited',
+        accent: '#7dd3fc',
+        radiusPx: 68,
+        anchor: { kind: 'hero_part', part: 'chest' },
+        priority: 'normal',
+        category: 'physiology',
+        storyIcon: '🛡️',
+        storyPhase: 'PRESSURE ADAPTATION • N₂ LIMITED',
+        storyTitle: 'Progressive Lung Collapse Limits N₂ Uptake!',
+        storyText: `Below ~50–100 m, alveoli compress progressively to sharply limit further nitrogen uptake—though panicked ascents can still trigger gas bubbles. ${xrayHint}`,
       });
     } else {
       const xrayHint = s.xrayMode
@@ -3617,8 +3637,10 @@ function checkTelemetrySpotlights(
     return;
   }
 
+  const spec = getDiverSpec(state.diver);
   const w = state.whale;
   if (
+    (spec.region === 'antarctic' || spec.region === 'arctic') &&
     (state.phase === 'DESCENDING' || state.phase === 'REPOSITIONING') &&
     w.depth > prevWhaleDepth &&
     w.depth >= 215 &&
@@ -4012,7 +4034,7 @@ function updateDescending(
         addPopup(s, w.x + 85, w.depth - 14, 'Heart chilling (ambient)!', '#38bdf8');
       }
     } else {
-      s.sonarLabel = '24/7 Ram Flow';
+      s.sonarLabel = 'Sharp Vision';
     }
   } else if (s.diver === 'beaked_whale') {
     if (isBeakedSleep) {
@@ -4282,12 +4304,25 @@ function updateRepositioning(
     s.sonarLabel = goingUp ? 'Shallow Recon 👁️' : sense.label;
     w.whiskerGlow = sense.active ? 0.5 : 0;
   } else if (s.diver === 'bluefin_tuna') {
-    s.sonarLabel = '24/7 Ram Flow';
+    s.sonarLabel = 'Sharp Vision';
     w.grooveFold = 1;
     w.jawOpen = 0.22;
     const ambient = spec.computeWaterTemp?.(w.depth) ?? 15;
     w.heartTempC = ambient;
     w.muscleTempC = Math.max(ambient + 6, 22);
+  } else if (s.diver === 'beaked_whale') {
+    if (w.depth < 475) {
+      s.sonarLabel = 'Radio Silence (< ~475 m)';
+      w.sonarActive = false;
+    } else {
+      s.sonarLabel = 'Echolocation';
+      w.sonarActive = true;
+      s.sonarTimer -= dt;
+      if (s.sonarTimer <= 0) {
+        s.sonarTimer = 0.38;
+        emitSonar(s, pxPerMeter, w, false, Math.min(1, (w.depth - 475) / 1000), events);
+      }
+    }
   } else {
     const targetCool = w.depth > 150 ? 1 : 0;
     w.spermacetiCool += (targetCool - w.spermacetiCool) * Math.min(1, dt * 1.4);
@@ -4859,7 +4894,7 @@ function updateHunting(
       if ((prey.data.id === 'glass_squid' || prey.data.id === 'warty_squid') && prey.depth > 220) {
         emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#22d3ee', 14, rng);
       }
-      if (struggleLevel === 'none') {
+      if (struggleLevel === 'none' && s.diver !== 'bluefin_tuna') {
         triggerSpotlightOrPopup(
           s,
           runtime,

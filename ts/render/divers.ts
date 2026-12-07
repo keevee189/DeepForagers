@@ -3283,7 +3283,7 @@ function drawBluefinTunaOrganLabels(
 
   const heartTemp = whale.heartTempC ?? 18;
   const heartLabel =
-    heartTemp < 14 ? 'Heart (ambient cold)' : whale.depth < 140 ? 'Heart (rewarming)' : 'Heart (ram-fed)';
+    heartTemp < 14 ? 'Heart (chilled)' : 'Heart (ambient)';
 
   const isInspect = inspectZoom > 1.05;
   const labels = [

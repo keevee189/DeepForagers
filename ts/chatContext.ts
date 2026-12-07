@@ -5,7 +5,12 @@
  */
 
 import { DIVER_SPECS, VALID_DIVER_SPECIES } from './divers.js';
-import { LARVACEAN_FLOOR_DEPTH_M, LARVACEAN_FLOOR_DEPTH_TEXT, LARVACEAN_FLOOR_PRESSURE_TEXT } from './episodes.js';
+import {
+  EPISODE_CATALOG,
+  LARVACEAN_FLOOR_DEPTH_M,
+  LARVACEAN_FLOOR_DEPTH_TEXT,
+  LARVACEAN_FLOOR_PRESSURE_TEXT,
+} from './episodes.js';
 import type { DiverSpecies, RareEpisodeId } from './types.js';
 
 export type ChatEntityKind = 'diver' | 'prey' | 'creature' | 'episode_feature' | 'scene' | 'story_log';
@@ -201,10 +206,13 @@ export function buildSystemInstruction(
     lines.push(`- Hunting / Science Fact: ${snapshot.huntFact}`);
   }
 
+  const epMeta = snapshot.episodeKind ? EPISODE_CATALOG[snapshot.episodeKind] : null;
   lines.push(
     '',
     'LIVE DIVE TELEMETRY RIGHT NOW:',
-    `- Active Diver: ${diverName}`,
+    epMeta
+      ? `- Active Exhibit Subject: ${epMeta.featureFact.name} (${epMeta.location.name})`
+      : `- Active Diver: ${diverName}`,
     `- Current Dive Phase: ${snapshot.phase}`,
     // Ep 21 has no sourced den depth (C24): never hand the guide the internal camera depth/pressure as numbers.
     snapshot.episodeKind === 'octopus_long_watch'
@@ -216,55 +224,8 @@ export function buildSystemInstruction(
     `- X-Ray Physiology View: ${snapshot.xrayMode ? 'ON (internal organs visible)' : 'OFF'}`
   );
 
-  if (snapshot.episodeKind) {
-    const epTitle =
-      snapshot.episodeKind === 'brinicle'
-        ? 'The Antarctic Brinicle'
-        : snapshot.episodeKind === 'whalefall'
-          ? 'Abyssal Whale Fall'
-          : snapshot.episodeKind === 'dvm'
-            ? 'The Great Vertical Migration'
-            : snapshot.episodeKind === 'bubble_net'
-              ? 'Humpback Bubble-Net Feeding'
-              : snapshot.episodeKind === 'orca_wave_wash'
-                ? 'Antarctic Orca Wave-Washing'
-                : snapshot.episodeKind === 'brine_pool'
-                  ? 'Abyssal Brine Pool — The Underwater Lake'
-                  : snapshot.episodeKind === 'barreleye_thief'
-                    ? 'Deep-Sea Barreleye Fish — The Glass-Domed Thief'
-                    : snapshot.episodeKind === 'thresher_whip'
-                      ? 'Pelagic Thresher Shark — The Underwater Bullwhip'
-                      : snapshot.episodeKind === 'blue_whale_gulp'
-                        ? 'Blue Whale — The Biggest Gulp on Earth'
-                        : snapshot.episodeKind === 'iguana_cold_dive'
-                          ? 'Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver'
-                          : snapshot.episodeKind === 'swordfish_bullet_time'
-                            ? 'Swordfish — Bullet-Time at Midnight'
-                            : snapshot.episodeKind === 'gannet_plunge_dive'
-                              ? 'Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive'
-                              : snapshot.episodeKind === 'cuttlefish_hypnosis'
-                                ? 'Giant Australian Cuttlefish — The Living Hypnotic Billboard'
-                                : snapshot.episodeKind === 'mantis_shrimp_strike'
-                                  ? 'Peacock Mantis Shrimp — The Crossbow Cavitation Boxer'
-                                  : snapshot.episodeKind === 'manta_ricochet'
-                                    ? 'Reef Manta Ray — The Ricochet Cyclone'
-                                    : snapshot.episodeKind === 'electric_ray_battery'
-                                      ? 'Marbled Electric Ray — The 200-Volt Living Battery'
-                                      : snapshot.episodeKind === 'hammerhead_breath_hold'
-                                        ? 'Scalloped Hammerhead — The Breath-Holding Shark'
-                                        : snapshot.episodeKind === 'sailfish_invisible_sword'
-                                          ? 'Sailfish — The Invisible Sword'
-                                          : snapshot.episodeKind === 'octopus_long_watch'
-                                            ? 'Giant Pacific Octopus — The Hunter Who Stopped Eating'
-                                          : snapshot.episodeKind === 'humboldt_squid_double_life'
-                                            ? 'Humboldt Squid — The Red Devil’s Double Life'
-                                            : snapshot.episodeKind === 'larvacean_mucus_palace'
-                                              ? 'Giant Larvacean — The 1-Meter Mucus Palace'
-                                              : snapshot.episodeKind === 'coral_spawning'
-                                                ? 'Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm'
-                                                : snapshot.episodeKind === 'dolphin_mud_ring'
-                                                  ? 'Bottlenose Dolphin — The Mud-Ring Net'
-                                                  : 'Black Smokers & Yeti Crabs';
+  if (snapshot.episodeKind && epMeta) {
+    const epTitle = epMeta.title;
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );
@@ -274,13 +235,22 @@ export function buildSystemInstruction(
     if (snapshot.episodeKind === 'larvacean_mucus_palace') {
       lines.push(...LARVACEAN_GUIDE_NOTES);
     }
+    if (snapshot.episodeKind === 'dolphin_mud_ring') {
+      lines.push(...DOLPHIN_GUIDE_NOTES);
+    }
   }
 
-  if (snapshot.xrayMode && diverSpec) {
-    const stores = diverSpec.oxygenStores;
-    lines.push(
-      `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% ${snapshot.activeDiver === 'penguin' ? 'Rigid Lungs & Air Sacs' : 'Lungs'}`
-    );
+  if (snapshot.xrayMode && diverSpec && !snapshot.episodeKind) {
+    if (snapshot.activeDiver === 'bluefin_tuna') {
+      lines.push(
+        `- Ram-Ventilation & Regional Endothermy: Obligate 24/7 ram ventilator (continuous gill water flow, no breath-hold lung store); countercurrent retia mirabilia keep deep red swimming muscle up to +10–20°C warmer than ambient water while the gill-fed heart remains near ambient water temperature.`
+      );
+    } else {
+      const stores = diverSpec.oxygenStores;
+      lines.push(
+        `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% ${snapshot.activeDiver === 'penguin' ? 'Rigid Lungs & Air Sacs' : 'Lungs'}`
+      );
+    }
     if (snapshot.activeDiver === 'leatherback') {
       lines.push(
         `- Leatherback Reptile Physics: ~600 kg gigantothermy (+18°C core vs cold Nova Scotia water from size, thick fat, and nonstop wing-flight swimming); countercurrent flipper-base heat exchangers; flexible 7-ridge dermal shell & folding windpipe; backward-pointing esophageal papillae throat ratchet gripping jellyfish while seawater squirts out.`
@@ -291,14 +261,18 @@ export function buildSystemInstruction(
       );
     } else if (snapshot.currentDepthMeters >= diverSpec.negativeBuoyancyThresholdM) {
       lines.push(
-        `- Alveolar Collapse Shield: Alveoli collapsed flat past ${diverSpec.negativeBuoyancyThresholdM} m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)`
+        snapshot.activeDiver === 'beaked_whale'
+          ? `- Alveolar Collapse: Progressive alveolar compression below ${diverSpec.negativeBuoyancyThresholdM} m sharply limits further N₂ uptake at depth (though panicked ascents can still trigger gas-bubble emboli)`
+          : `- Alveolar Collapse Shield: Alveoli collapsed flat past ${diverSpec.negativeBuoyancyThresholdM} m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)`
       );
     }
   }
 
   if (snapshot.glideActive) {
     lines.push(
-      `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort • ~50% O₂ savings)`
+      snapshot.activeDiver === 'beaked_whale'
+        ? `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung compression • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort)`
+        : `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort • ~50% O₂ savings)`
     );
   }
 
@@ -346,6 +320,14 @@ export const LARVACEAN_GUIDE_NOTES: readonly string[] = [
   '  • The empty house ("sinker") collapses and can sink about 800 m a day; many midwater and seafloor animals feed on it. In Monterey Bay sinkers may carry up to a third of the carbon reaching the deep floor (regional, not ocean-wide).',
   '  • In tests they swallowed microplastic particles and packed them into fecal pellets. Scientists think the outer house may also act as a shield (hypothesis).',
   '  • Setting: ~100 m in outer Monterey Bay, ~9 °C, ~11 atm. MBARI studies them with ROVs and a laser instrument (DeepPIV) because the houses are too fragile to collect.',
+];
+
+export const DOLPHIN_GUIDE_NOTES: readonly string[] = [
+  '- Episode Science Notes (coastal bottlenose dolphin mud-ring feeding, Tursiops truncatus; keep to these facts and hedges):',
+  '  • Startled mullet leap into the air over the muddy curtain to escape; they do NOT aim for the dolphins’ mouths, and only some land within reach of waiting catchers.',
+  '  • One ring-maker dolphin beats its tail against pale carbonate mud (< 1 m mud banks in Florida Bay; 3.4–14.1 m, mean ~8.0 m ring trails measured by Ramos et al. 2022 in Chetumal–Corozal Bay) while podmates line the perimeter.',
+  '  • Dolphins focus clicks through the fatty melon and receive echoes via mandibular fats and the thin pan bone—but dense suspended mud clouds scatter high-frequency sound rather than letting sonar see cleanly through thick silt.',
+  '  • Mud-ring feeding is a rare localized coastal skill (documented mainly in Florida Bay and Chetumal–Corozal Bay), not a behavior all bottlenose dolphins perform.',
 ];
 
 export const OCTOPUS_GUIDE_NOTES: readonly string[] = [

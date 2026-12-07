@@ -93,7 +93,7 @@
         <button id="btn-xray" class="ctrl-btn icon-only active-toggle" aria-label="X-Ray Physiology: On" aria-pressed="true" data-tooltip="X-Ray: On · X">
           <span class="btn-icon" id="xray-icon"></span>
         </button>
-        <button id="btn-guide" class="ctrl-btn guide-btn guide-icon-btn tooltip-right" aria-label="Open Polar Field Guide (0 discovered)" data-tooltip="Field Guide · F">
+        <button id="btn-guide" class="ctrl-btn guide-btn guide-icon-btn tooltip-right" aria-label="Open Field Guide (0 discovered)" data-tooltip="Field Guide · F">
           <span class="btn-icon" id="guide-icon"></span>
           <span class="badge" id="spotted-count">0</span>
         </button>
@@ -572,7 +572,7 @@
     </dialog>
 
     <!-- Creature Fact Popup -->
-    <div class="fact-popup hidden" id="fact-popup" role="dialog" aria-modal="false">
+    <div class="fact-popup hidden" id="fact-popup" role="dialog" aria-modal="false" aria-labelledby="fact-name">
       <div class="fact-zone-bar" id="fact-zone-bar" aria-hidden="true"></div>
       <button class="close-btn" id="btn-close-fact" aria-label="Close fact card">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -709,7 +709,7 @@
         <div class="guide-header">
           <div class="guide-title-block">
             <div class="guide-eyebrow">SPECIES &amp; PHYSIOLOGY ARCHIVE</div>
-            <h2>Polar Field Guide</h2>
+            <h2>Field Guide</h2>
             <p class="guide-sub">Discover deep-sea prey, polar ocean neighbors, and extreme diving adaptations across both poles.</p>
           </div>
           <div class="guide-progress-wrap" aria-label="Species discovery progress">

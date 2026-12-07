@@ -33,6 +33,8 @@ import {
 import {
   EPISODE_CATALOG,
   getEpisodeFeatureFact,
+  getEpisodeSurfaceZoneName,
+  getEpisodeTelemetry,
   LARVACEAN_FLOOR_DEPTH_TEXT,
   larvaceanOnFloor,
   resolveReplayMode,
@@ -1303,7 +1305,7 @@ export class DeepForagersApp {
         !this.dom.geminiChatInput.disabled
       ) {
         const activeEl = document.activeElement;
-        if (activeEl === this.dom.btnGeminiSend || !this.dom.geminiDrawer.contains(activeEl)) {
+        if (activeEl === this.dom.btnGeminiSend) {
           e.preventDefault();
           this.dom.geminiChatInput.focus();
           return;
@@ -1334,7 +1336,15 @@ export class DeepForagersApp {
           this.dom.btnCloseGuide.click();
         }
       } else if (key === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!this.started) return;
+        if (
+          !this.started ||
+          this._isSettingsOpen() ||
+          this._isShortcutsOpen() ||
+          this.overlays.isGuideOpen() ||
+          this._isCompleteOpen()
+        ) {
+          return;
+        }
         if (this.overlays.isGeminiOpen()) {
           e.preventDefault();
           this.overlays.closeGeminiDrawer(true);
@@ -1655,14 +1665,19 @@ export class DeepForagersApp {
   }
 
   /** Synchronizes brand subtitle, depth ruler marker, profile tooltips, and sense labels for `diver`. */
-  private _applyDiverUI(diver: DiverSpecies): void {
+  private _applyDiverUI(diver: DiverSpecies, episodeId?: RareEpisodeId): void {
     const spec = getDiverSpec(diver);
     this.dom.btnLiveReplay.setAttribute('aria-label', `Start a new ${spec.shortLabel} dive (R)`);
     this.dom.btnLiveReplay.title = `Start a fresh ${spec.shortLabel} dive (R)`;
 
     this.dom.brandIcon.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-brand');
     this.dom.brandTitle.textContent = 'Living Ocean Atlas';
-    this.dom.brandSubtitle.textContent = spec.brandSubtitle;
+    if (episodeId) {
+      const epMeta = EPISODE_CATALOG[episodeId];
+      this.dom.brandSubtitle.textContent = `${epMeta.shortTitle} • ${epMeta.location.region}`;
+    } else {
+      this.dom.brandSubtitle.textContent = spec.brandSubtitle;
+    }
     this.dom.whaleMarker.innerHTML = diverSilhouetteSvg(diver, 'diver-svg-marker');
     this.dom.labelSense.innerHTML = `${iconHtml(spec.senseLabel.icon, 'icon-2xs')} ${spec.senseLabel.text}`;
     this._syncProfileLabels();
@@ -1934,7 +1949,7 @@ export class DeepForagersApp {
     Object.assign(this.state, fresh);
 
     this.selectedDiver = this.state.diver;
-    this._applyDiverUI(this.state.diver);
+    this._applyDiverUI(this.state.diver, episodeId);
     this._syncTopSwitcher(episodeId);
     this._syncGlobeCanvasSize();
     flyGeoGlobeTo(this.geoGlobe, `episode:${episodeId}`, EPISODE_CATALOG[episodeId].location, {
@@ -2730,7 +2745,7 @@ export class DeepForagersApp {
           '⚡',
           'MUD-RING CH 3/4 • AIRBORNE LEAP!',
           'Trapped Mullet Leap Over the Wall — Slow-Mo Jaw Snap!',
-          'The mud wall closes! Startled mullet refuse to swim through the dense silt cloud and burst straight into the air—where waiting catchers intercept them in mid-air with open conical-toothed jaws.'
+          'The mud wall closes! Startled mullet leap into the air over the dense silt cloud—where some land right in reach of waiting catchers with open conical-toothed jaws.'
         );
       } else {
         this.hud.setStory(
@@ -3213,66 +3228,54 @@ export class DeepForagersApp {
 
     if (s.episode) {
       const epMeta = EPISODE_CATALOG[s.episode.kind];
+      const epTel = getEpisodeTelemetry(s.episode);
+      const epDepthM = Math.max(0, Math.round(epTel.depthM));
+      const epZone = getZoneForDepth(epDepthM);
+      const epZoneName =
+        epZone.id === 'surface' ? getEpisodeSurfaceZoneName(s.episode.kind) : epZone.name;
       const chTitle = epMeta.chapters[s.episode.chapter] ?? 'Exploring';
-      const featureId =
-        s.episode.kind === 'brinicle'
-          ? 'brinicle_chimney'
-          : s.episode.kind === 'whalefall'
-            ? 'whalefall_reef'
-            : s.episode.kind === 'dvm'
-              ? 'dvm_layer'
-              : s.episode.kind === 'bubble_net'
-                ? 'bubble_net_pod'
-                : s.episode.kind === 'orca_wave_wash'
-                  ? 'orca_wave_pod'
-                  : s.episode.kind === 'brine_pool'
-                    ? 'brine_halocline'
-                    : s.episode.kind === 'barreleye_thief'
-                      ? 'barreleye_dome'
-                      : s.episode.kind === 'thresher_whip'
-                        ? 'thresher_tail'
-                        : s.episode.kind === 'blue_whale_gulp'
-                          ? 'bluewhale_pouch'
-                          : s.episode.kind === 'iguana_cold_dive'
-                            ? 'iguana_body'
-                            : s.episode.kind === 'swordfish_bullet_time'
-                              ? 'swordfish_eye'
-                              : s.episode.kind === 'gannet_plunge_dive'
-                                ? 'gannet_airbags'
-                                : s.episode.kind === 'cuttlefish_hypnosis'
-                                  ? 'cuttlefish_skin'
-                                  : s.episode.kind === 'mantis_shrimp_strike'
-                                    ? 'mantis_saddle_spring'
-                                    : s.episode.kind === 'manta_ricochet'
-                                      ? 'manta_ricochet_lobes'
-                                      : s.episode.kind === 'electric_ray_battery'
-                                        ? 'electric_ray_organs'
-                                        : s.episode.kind === 'hammerhead_breath_hold'
-                                          ? 'hammerhead_hero'
-                                          : s.episode.kind === 'sailfish_invisible_sword'
-                                            ? 'sailfish_bill'
-                                            : s.episode.kind === 'octopus_long_watch'
-                                              ? 'octopus_mother'
-                                            : s.episode.kind === 'humboldt_squid_double_life'
-                                              ? 'humboldt_squid'
-                                              : s.episode.kind === 'larvacean_mucus_palace'
-                                                ? 'larvacean_hero'
-                                                : s.episode.kind === 'coral_spawning'
-                                                  ? 'coral_polyp_colony'
-                                                  : s.episode.kind === 'dolphin_mud_ring'
-                                                    ? 'dolphin_ring_maker'
-                                                    : 'black_smoker';
+      const EPISODE_SCENE_FEATURE_ID: Record<RareEpisodeId, import('./types.js').EpisodeFeatureId> = {
+        brinicle: 'brinicle_chimney',
+        whalefall: 'whalefall_reef',
+        dvm: 'dvm_layer',
+        bubble_net: 'bubble_net_pod',
+        orca_wave_wash: 'orca_wave_pod',
+        brine_pool: 'brine_halocline',
+        barreleye_thief: 'barreleye_dome',
+        thresher_whip: 'thresher_tail',
+        blue_whale_gulp: 'bluewhale_pouch',
+        iguana_cold_dive: 'iguana_body',
+        swordfish_bullet_time: 'swordfish_eye',
+        gannet_plunge_dive: 'gannet_airbags',
+        cuttlefish_hypnosis: 'cuttlefish_skin',
+        mantis_shrimp_strike: 'mantis_saddle_spring',
+        manta_ricochet: 'manta_ricochet_lobes',
+        electric_ray_battery: 'electric_ray_organs',
+        hammerhead_breath_hold: 'hammerhead_hero',
+        sailfish_invisible_sword: 'sailfish_bill',
+        octopus_long_watch: 'octopus_mother',
+        humboldt_squid_double_life: 'humboldt_squid',
+        larvacean_mucus_palace: 'larvacean_hero',
+        coral_spawning: 'coral_polyp_colony',
+        dolphin_mud_ring: 'dolphin_ring_maker',
+        hydrothermal: 'black_smoker',
+      };
+      const featureId = EPISODE_SCENE_FEATURE_ID[s.episode.kind];
       return {
         entityKind: 'scene',
         entityId: `scene_${s.episode.kind}`,
         emoji: epMeta.emoji,
         name: epMeta.title,
         depthLabel:
-          s.episode.kind === 'octopus_long_watch' ? `${epMeta.location.name} • ${epMeta.depthLabel}` : `${zone.name} • ${depthM} m`,
+          s.episode.kind === 'octopus_long_watch'
+            ? `${epMeta.location.name} • ${epMeta.depthLabel}`
+            : epTel.depthText
+              ? `${epMeta.location.name} • ${/^\d+(\.\d+)?$/.test(epTel.depthText) ? `${epTel.depthText} m` : epTel.depthText}`
+              : `${epZoneName} • ${epDepthM} m`,
         desc:
           s.episode.kind === 'octopus_long_watch'
             ? `Right now we're watching ${epMeta.title} (${chTitle}) in a ${epMeta.depthLabel.toLowerCase()} in ${epMeta.location.name}. Ask any question about what's happening on screen!`
-            : `Right now we're watching ${epMeta.title} (${chTitle}) at ${depthM} m in the ${zone.name} with our ${spec.bioCard.name}. Ask any question about what's happening on screen!`,
+            : `Right now we're watching ${epMeta.title} (${chTitle}) at ${epDepthM} m in ${epMeta.location.name} (${epZoneName}). Ask any question about what's happening on screen!`,
         interaction: epMeta.featureFact.interaction,
         portraitTarget: { kind: 'episode_feature', featureId },
       };

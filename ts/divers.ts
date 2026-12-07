@@ -1914,7 +1914,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         icon: '🌙',
         phase: 'SHALLOW RECOVERY • DESCENDING',
         title: 'Silent Shallow Recovery Dive',
-        text: 'Gliding silently into ~50–280 m water between deep foraging bouts—no echolocation clicks, minimal fluke effort.',
+        text: 'Gliding silently on a shallow recovery dive (median ~280 m; range ~50–800 m)—no echolocation clicks, minimal fluke effort.',
       },
       sleepMission: {
         badgeTag: 'SHALLOW RECOVERY',
@@ -2034,7 +2034,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       description:
         'An obligate ram ventilator that swims 24/7 with its mouth slightly parted to force water over its gills. Countercurrent heat exchangers (retia mirabilia) keep deep red swimming muscle up to 10–20°C warmer than cold water in large adults, while its gill-fed heart stays at ambient water temperature.',
       interaction:
-        'During high-G turns, skeletal muscles pump lymphatic fluid to erect and stiffen the 2nd dorsal and anal fins like hydraulics while the 1st dorsal and pectorals fold flush into body grooves—bursting within the ~36–54 km/h cavitation limit.',
+        'During high-G turns, skeletal muscles pump lymphatic fluid to erect and stiffen the 2nd dorsal and anal fins like hydraulics while the 1st dorsal and pectorals fold flush into body grooves—bursting near the surface within the ~36–54 km/h cavitation limit.',
     },
     baseScale: 1.42,
     mobileScale: 1.08,
@@ -2092,7 +2092,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         lungVolume: 1.0,
         oxygen: 98,
         bpm: 72,
-        defaultSonarLabel: '24/7 Ram Flow',
+        defaultSonarLabel: 'Sharp Vision',
       },
       calmSleepInitialState: {
         depth: 18,
@@ -2202,7 +2202,10 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         icon: prey.emoji,
         phase: `HYDRAULIC TURN ${stepNum}/${total} • ${targetDepth}M`,
         title: `Locking 2nd Dorsal on ${prey.name}`,
-        text: `Lymphatic fluid pressurizes the 2nd dorsal and anal fins stiff for a sharp turn at ${targetDepth.toLocaleString()} m, bursting within the ~36–54 km/h cavitation limit.`,
+        text:
+          targetDepth <= 100
+            ? `Lymphatic fluid pressurizes the 2nd dorsal and anal fins stiff for a sharp turn at ${targetDepth.toLocaleString()} m, bursting within the ~36–54 km/h near-surface cavitation limit.`
+            : `Lymphatic fluid pressurizes the 2nd dorsal and anal fins stiff for a sharp turn at ${targetDepth.toLocaleString()} m, folding the 1st dorsal and pectorals flush into body grooves.`,
       }),
       catchComplete: (hasMoreStops) =>
         hasMoreStops
