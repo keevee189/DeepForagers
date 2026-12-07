@@ -190,10 +190,27 @@ export const INDEX_HTML_ALLOWED: readonly string[] = [
   'class="hero-copy"',
 ];
 
+/** Absolute "no bends" wording that `plans/fixes/no-bends-claim` replaced with "N₂ Limited" / "lowers the risk of the bends". */
+const NO_BENDS_CLAIMS: readonly string[] = [
+  'No Bends',
+  'prevents the bends',
+  'never gets "the bends"',
+  'never suffers the bends',
+  'preventing decompression sickness',
+  'cannot enter blood',
+  'prevent nitrogen bubbles',
+];
+
 /** Cut / Refuted wording per experience, from each DESIGN.md Science Claims Table (case-insensitive). */
 export const BANNED_CLAIMS: Partial<Record<ExperienceId, readonly string[]>> = {
   // diver-c-cuviers-beaked-whale C8 (Refuted: lung collapse does not prevent the bends); -50% O₂ has no source.
   [d('beaked_whale')]: ['No Bends', 'prevents the bends', '-50% O₂'],
+  // plans/fixes/no-bends-claim (Moore & Early 2004; Hooker et al. 2012): lung collapse lowers, but does not remove, bends risk.
+  [d('whale')]: NO_BENDS_CLAIMS,
+  [d('seal')]: NO_BENDS_CLAIMS,
+  [d('weddell')]: NO_BENDS_CLAIMS,
+  [d('narwhal')]: NO_BENDS_CLAIMS,
+  [d('leatherback')]: NO_BENDS_CLAIMS,
   // episode-24-bottlenose-dolphin C4 / C5 (Weakened → Hedge); 20261206 review Fix 3.
   [e('dolphin_mud_ring')]: ['refuse to swim', 'intercept them in mid-air', 'division of labor', 'panic', '< 0.4 s'],
   // episode-10-giant-larvacean C11 (Cut: no escape door or hatch).

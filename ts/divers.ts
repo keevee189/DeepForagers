@@ -323,7 +323,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         phase: 'PRESSURE ADAPTATION • 120M',
         icon: '🫁',
         title: 'Collapsible Lungs Activate!',
-        text: 'Water pressure is already 13× stronger than at the surface! His flexible ribcage lets his lungs fold flat safely, pushing air out so he won’t get "the bends."',
+        text: 'Water pressure is already 13× stronger than at the surface! His flexible ribcage lets his lungs fold flat safely, pushing air out of them to lower his risk of "the bends."',
       },
       {
         depth: 240,

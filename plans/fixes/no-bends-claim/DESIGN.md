@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-07 | Vijay: "lets do the whale fix first as it is quick" |
+| Fix Spec | Approved | 2026-12-07 | Vijay: "lets do the whale fix first as it is quick"; approved: "fix spec approved" |
 | Implemented | Pending | | Commit (`fix(no-bends-claim): implemented`): |
 | Archived | Pending | | |
 
@@ -32,6 +32,8 @@ Where it shows (33 catalog lines: 17 `hud.lungs`, 15 `gemini.prompt`, 1 `story.t
 | 8 | Seal narration/fact | `ts/content.ts:2069` | seal | "…prevent nitrogen bubbles at extreme depth." |
 | 9 | Code comments | `ts/data.ts:74`, `ts/render/divers.ts:236` | — | "N₂ cannot enter the bloodstream" / "(`No Bends`)" |
 
+Note: narration text is not in the runtime text catalog, so BANNED_CLAIMS cannot catch rows 7–8; they are fixed by hand.
+
 Fine as written (they say "lower" or "keep out of lungs", not "never"): `ts/content.ts:1212`, `ts/simEngine.ts:3282`, `ts/divers.ts:509`.
 
 ## 2. Proposed Fix & Files Touched
@@ -42,14 +44,14 @@ Use the beaked whale's wording as the house phrase: **"N₂ Limited"** on short 
 | 1 | `NN% • N₂ Limited` for every lung diver (drop the beaked-whale special case) |
 | 2 | `Lungs NN% • N₂ Limited` |
 | 3 | Badge `Alveoli Sealed • N₂ Limited`; phase `PRESSURE ADAPTATION • N₂ LIMITED`; title "Alveoli Collapse Flat to Limit Nitrogen!"; story "Below ~70 m, flexible alveoli fold flat and push air into the stiff windpipe, so far less nitrogen dissolves into blood—lowering the risk of the bends. {xrayHint}" |
-| 4 | "…air shunted into rigid cartilage trachea, sharply limiting N₂ uptake (lowers but does not remove bends risk; sperm whale bones show bends-like damage)" |
+| 4 | "…air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)" — the sperm whale bone clause was dropped because this line also reaches the seal, Weddell and narwhal prompts, where the text guard flags "sperm whale" as a cross-species leak |
 | 5 | "…This keeps most nitrogen out of its blood, lowering its risk of "the bends"!" |
 | 6 | "…pushing air out of them to lower his risk of "the bends."" |
 | 7 | "At one hundred meters—eleven atmospheres of pressure—flexible hinged ribs let his lungs collapse completely, keeping most nitrogen out of his blood to lower his risk of the bends." (26 → 30 words, about +2 s) |
-| 8 | "…emptying his lungs to cut buoyancy and lower the risk of nitrogen bubbles at extreme depth." |
+| 8 | "…emptying his lungs to cut buoyancy and lower the risk of nitrogen bubbles at extreme depth." This is the voiced `launch_seal` clip (`audio/narration/launch_seal.wav`), so Decision 1 covers it too. |
 | 9 | Comments match the new wording. |
 
-**Guard:** move "No Bends", "never gets \"the bends\"", "never suffers the bends", "preventing decompression sickness" and "cannot enter blood" into BANNED_CLAIMS for whale, seal, weddell, narwhal and leatherback (cite this spec), so the claim can't come back. Update `tests/fixtures/runtime-text.catalog.txt`; fix any test that asserts the old text; `REQUIREMENTS.md` wording where it repeats "No Bends".
+**Guard:** move "No Bends", "never gets \"the bends\"", "never suffers the bends", "preventing decompression sickness", "cannot enter blood" and "prevent nitrogen bubbles" into BANNED_CLAIMS for whale, seal, weddell, narwhal and leatherback (cite this spec), so the claim can't come back. Update `tests/fixtures/runtime-text.catalog.txt`; fix any test that asserts the old text; `REQUIREMENTS.md` wording where it repeats "No Bends".
 
 **Files:** `ts/ui/hudText.ts`, `ts/render/divers.ts`, `ts/simEngine.ts`, `ts/chatContext.ts`, `ts/content.ts`, `ts/divers.ts`, `ts/data.ts`, `tests/fixtures/text-guard.ts`, `tests/fixtures/runtime-text.catalog.txt`, affected tests, `REQUIREMENTS.md`, and (if Decision 1 = regenerate) `audio/narration/adapt_whale_lungs.wav`.
 
@@ -60,14 +62,14 @@ Use the beaked whale's wording as the house phrase: **"N₂ Limited"** on short 
 N/A — text only; no routing, state or storage changes.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable standards:** "N₂ Limited" (10 chars) is two characters longer than "No Bends"; check lung pill width and anti-overlap at `1280×800` and `390×844`; if the clip is regenerated, `tests/narration.test.ts` headroom must stay `≥ 1.5 s` (floor) with the real WAV.
-- [ ] **Factual claims:** every changed line says "limits/lowers", never "never/prevents", backed by Moore & Early 2004 and Hooker et al. 2012.
+- [x] **Applicable standards:** "N₂ Limited" (10 chars) is two characters longer than "No Bends"; check lung pill width and anti-overlap at `1280×800` and `390×844`; if the clip is regenerated, `tests/narration.test.ts` headroom must stay `≥ 1.5 s` (floor) with the real WAV.
+- [x] **Factual claims:** every changed line says "limits/lowers", never "never/prevents", backed by Moore & Early 2004 and Hooker et al. 2012.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (371/371) | 2026-12-07 | Includes `tests/narration.test.ts` with the two regenerated WAVs |
+| Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-07 | Whale at 880 m with X-Ray: HUD `15% • N₂ Limited` and pill `Lungs 15% • N₂ Limited` fit, no overlap, at desktop and 390×844. Only console error is the browser pane's service-worker fetch, unrelated to text |
 | Local checkpoint commit (`fix(no-bends-claim): implemented`) | | | |
 | `/check-code 20261207 plans/fixes/no-bends-claim` | | | |
 | `/check-ui plans/fixes/no-bends-claim 20261207 <url>` | | | |
@@ -76,3 +78,6 @@ N/A — text only; no routing, state or storage changes.
 | Date | Gate | Decision | Rejected | Why |
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-07 | Spec | Reuse beaked whale's "N₂ Limited" wording for all lung divers | Diver-specific labels | One phrase, already reviewed, keeps pills short |
+| 2026-12-07 | Build | Drop "sperm whale bones show bends-like damage" from the shared Gemini line (row 4) | Keep it, or make the line diver-specific | Shared line reaches seal/Weddell/narwhal; guard flagged the cross-species name |
+| 2026-12-07 | Decision 1 | Regenerate both `adapt_whale_lungs` (771 KB) and `launch_seal` (757 KB) with the new lines (default voice/model of `generate-narration.mjs`) | Keep old audio | Vijay: "Sure" (whale) and "Ok" (seal) |
+| 2026-12-07 | Build | Seal launch line (row 8) is a voiced clip; Decision 1 now covers both `adapt_whale_lungs` and `launch_seal` | — | Found during build |

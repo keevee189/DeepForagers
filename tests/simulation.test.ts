@@ -3733,7 +3733,7 @@ describe('Synchronized Phenomenon Spotlight Balloons (Idea 7)', () => {
       storyIcon: '🛡️',
       storyPhase: 'ALVEOLI',
       storyTitle: 'Alveoli Sealed',
-      storyText: 'No bends!',
+      storyText: 'N₂ limited!',
     });
     assert.equal(immediate, false);
     assert.equal(state.activeSpotlight, null);

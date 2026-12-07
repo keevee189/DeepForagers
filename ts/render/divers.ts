@@ -233,7 +233,7 @@ function drawGlideSlipstream(
   ctx.restore();
 }
 
-/** Renders the cartilage-ringed trachea that receives compressed air when alveoli collapse flat (`No Bends`). */
+/** Renders the cartilage-ringed trachea that receives compressed air when alveoli collapse flat (`N₂ Limited`). */
 function drawTracheaAirShunt(
   ctx: CanvasRenderingContext2D,
   rctx: DiverRenderContext,
@@ -453,7 +453,7 @@ function drawWhaleOrganLabels(
     {
       organ: projectDiverPoint(whale, wx, wy, 10, -5),
       slot: isVertical ? { x: wx - 114, y: wy - 14 } : { x: wx - 105, y: wy - 64 },
-      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' • No Bends' : ''}`,
+      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' • N₂ Limited' : ''}`,
       color: '#ff9ab6',
     },
     {
@@ -860,7 +860,7 @@ function drawSealOrganLabels(
     {
       organ: projectDiverPoint(seal, sx, sy, 4, -4),
       slot: { x: sx - 96, y: sy - 58 },
-      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' • No Bends' : ''}`,
+      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' • N₂ Limited' : ''}`,
       color: '#ff9ab6',
     },
     {
@@ -1188,7 +1188,7 @@ function drawWeddellOrganLabels(
       ? `Spleen Turbo (${spleenPct}% • +O₂ Surge)`
       : 'Spleen Reserve (Ready)';
   const lungText =
-    lungPct <= 22 ? `Lungs ${lungPct}% • No Bends` : `Lungs ${lungPct}% (Exhaled)`;
+    lungPct <= 22 ? `Lungs ${lungPct}% • N₂ Limited` : `Lungs ${lungPct}% (Exhaled)`;
   const myo = computeMyoglobinState(seal.oxygen, 'weddell');
   const myoPt = projectDiverPoint(seal, x, y, -24, -9);
 
@@ -1566,7 +1566,7 @@ function drawNarwhalOrganLabels(
       text: isSleeping
         ? `Half-Brain Sleep (${(whale.sleepHemisphere ?? 'left') === 'left' ? 'L' : 'R'} Resting)`
         : lungPct <= 22
-          ? `Lungs ${lungPct}% • No Bends`
+          ? `Lungs ${lungPct}% • N₂ Limited`
           : `Lungs ${lungPct}%`,
       color: isSleeping ? '#a5b4fc' : '#f8a5c2',
     },

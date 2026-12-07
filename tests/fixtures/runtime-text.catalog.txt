@@ -71,7 +71,7 @@ gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently diving down through the Twilight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
@@ -87,7 +87,7 @@ hud.glide.title: Negative Buoyancy • #% Fluke Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.sonar: #/s • Click
@@ -108,7 +108,7 @@ story.text: As water pressure compresses the lungs, buoyancy turns negative—so
 story.text: Lungs full, muscles charged! Our bull arches his back, lifts his giant triangular tail flukes high into the Antarctic air, and plunges straight down into the icy blue!
 story.text: Sunlight beams dance through the icy blue water (-#°C). Penguins and krill dart around the icebergs, while our bull’s thick blubber coat keeps him warm as toast!
 story.text: Sunlight is fading into deep indigo! Our whale draws icy water into his nose to cool the waxy spermaceti oil in his huge head—making him denser so he glides down with almost zero effort!
-story.text: Water pressure is already #× stronger than at the surface! His flexible ribcage lets his lungs fold flat safely, pushing air out so he won’t get "the bends."
+story.text: Water pressure is already #× stronger than at the surface! His flexible ribcage lets his lungs fold flat safely, pushing air out of them to lower his risk of "the bends."
 story.title: Collapsible Lungs Activate!
 story.title: Cooling the Spermaceti Submarine!
 story.title: Diving Beneath the Antarctic Ice!
@@ -121,7 +121,7 @@ gemini.chip: How does extreme water pressure affect its lungs?
 gemini.chip: Why do divers swim horizontally in wiggles down deep?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently chasing Colossal Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: HUNTING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently chasing Colossal Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -129,7 +129,7 @@ gemini.prompt: - Habitat / Zone: Midnight Zone • # m
 hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Midnight
 hud.sonar: # kHz Buzz!
 hud.sonar: Foraging Scan 📡
@@ -155,7 +155,7 @@ gemini.chip: What is happening to the Bull Sperm Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -163,7 +163,7 @@ gemini.prompt: - Habitat / Zone: Twilight Zone • # m
 hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Twilight
 hud.sonar: Quiet
 hud.temp: #°C
@@ -371,7 +371,7 @@ gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently diving down through the Twilight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
@@ -384,7 +384,7 @@ hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becom
 hud.glide.title: Negative Buoyancy • #% Flipper Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.lungs: Lung Volume: #% Exhaled
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.sonar: Eyes & Whiskers
@@ -418,12 +418,12 @@ gemini.chip: How does extreme water pressure affect its lungs?
 gemini.chip: Why do divers swim horizontally in wiggles down deep?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently chasing Antarctic Giant Warty Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: HUNTING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently chasing Antarctic Giant Warty Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Midnight Zone • # m
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Midnight
 hud.sonar: Wake Sense 〰️
 hud.sonar: Wake Tracking 〰️
@@ -448,14 +448,14 @@ gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.sonar: Eyes & Whiskers
@@ -515,7 +515,7 @@ gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -526,7 +526,7 @@ hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becom
 hud.glide.title: Negative Buoyancy • #% Flipper Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.lungs: Lung Volume: #% Exhaled
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.sonar: Eyes & Whiskers
@@ -564,7 +564,7 @@ gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
@@ -574,7 +574,7 @@ gemini.prompt: - Habitat / Zone: Twilight Zone • # m
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
 hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Twilight
 hud.sonar: Wake Sense 〰️
 hud.sonar: 💤 REM Drift Sleep
@@ -601,14 +601,14 @@ gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.sonar: Eyes & Whiskers
@@ -665,7 +665,7 @@ story.title: Slipping Beneath the Antarctic Fast Ice!
 ## diver:weddell / deep / descent
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -675,7 +675,7 @@ hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becom
 hud.glide.title: Negative Buoyancy • #% Flipper Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.lungs: Lung Volume: #% Exhaled
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Sunlight
 hud.sonar: Ice Vision
 hud.sonar: Sci-Fi Trill
@@ -704,14 +704,14 @@ gemini.chip: Why do divers swim horizontally in wiggles down deep?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently chasing Antarctic Toothfish at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently repositioning to # m for the next prey (Antarctic Silverfish). Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: HUNTING
 gemini.prompt: - Current Dive Phase: REPOSITIONING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently chasing Antarctic Toothfish at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently repositioning to # m for the next prey (Antarctic Silverfish). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Twilight
 hud.sonar: Bubble Flush!
 hud.sonar: Ice Recon
@@ -741,13 +741,13 @@ story.title: Spleen Scuba Tank Injects Extra O₂ Cells!
 ## diver:weddell / deep / ascent
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Twilight
 hud.sonar: Ice Vision
 hud.sonar: Quiet
@@ -963,7 +963,7 @@ gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Twilight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
@@ -979,7 +979,7 @@ hud.glide.title: Negative Buoyancy • #% Fluke Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.sonar: #° Laser Sonar
@@ -1015,7 +1015,7 @@ gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently chasing Greenland Halibut at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently repositioning to # m for the next prey (Glacial Glass Squid). Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: HUNTING
 gemini.prompt: - Current Dive Phase: REPOSITIONING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
@@ -1025,7 +1025,7 @@ gemini.prompt: - Habitat / Zone: Midnight Zone • # m
 hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Midnight
 hud.sonar: #° Foraging Scan 🎯
 hud.sonar: #° Laser Buzz!
@@ -1059,7 +1059,7 @@ gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
+gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Current Dive Phase: SURFACING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
@@ -1070,7 +1070,7 @@ hud.glide.body: Above # m (or while hunting and ascending), the diver actively b
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Sunlight
 hud.mobileZone: Surface
 hud.mobileZone: Twilight
@@ -1636,7 +1636,7 @@ hud.glide.body: Above # m (or while hunting and ascending), the diver actively b
 hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: slowing
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Twilight
 hud.sonar: Sight
 hud.zone: Twilight Zone • # – # m • Twilight Dark
@@ -1671,7 +1671,7 @@ hud.glide.body: Above # m (or while hunting and ascending), the diver actively b
 hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: steady
-hud.lungs: Lung Volume: #% • No Bends
+hud.lungs: Lung Volume: #% • N₂ Limited
 hud.mobileZone: Twilight
 hud.sonar: Sight
 hud.zone: Twilight Zone • # – # m • Twilight Dark

@@ -71,7 +71,7 @@ export interface AlveolarCollapseState {
 
 /**
  * Computes whether flexible alveoli have collapsed (`~75–110 m`), shunting remaining air
- * into the rigid cartilage-lined trachea so nitrogen (`N₂`) cannot enter the bloodstream.
+ * into the rigid cartilage-lined trachea so far less nitrogen (`N₂`) enters the bloodstream (lowers, not removes, bends risk).
  */
 export function computeAlveolarCollapseState(
   depthMeters: number,

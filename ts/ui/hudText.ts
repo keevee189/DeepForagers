@@ -97,7 +97,7 @@ export function buildHudIdentityText(s: SimulationState): HudIdentityText {
     s.diver === 'bluefin_tuna'
       ? 'Gills • 24/7 Ram'
       : lungPct <= 22
-        ? `${lungPct}% • ${s.diver === 'beaked_whale' ? 'N₂ Limited' : 'No Bends'}`
+        ? `${lungPct}% • N₂ Limited`
         : spec.exhalesBeforeDive && lungPct <= 48
           ? `${lungPct}% Exhaled`
           : `${lungPct}% Full`;

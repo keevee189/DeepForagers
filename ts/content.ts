@@ -1167,7 +1167,7 @@ export const WHALE_ADAPTATIONS: readonly WhaleAdaptation[] = [
     emoji: '🫁',
     title: 'Collapsible Lungs',
     depth: '100 – 200 m',
-    text: 'Its flexible, hinged ribcage lets its lungs safely fold flat under deep-sea pressure. This stops nitrogen bubbles from forming so it never gets "the bends"!',
+    text: 'Its flexible, hinged ribcage lets its lungs safely fold flat under deep-sea pressure. This keeps most nitrogen out of its blood, lowering its risk of "the bends"!',
   },
   {
     diver: 'whale',
@@ -2066,7 +2066,7 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   launch_seal: {
     id: 'launch_seal',
     priority: 'major',
-    text: 'Unlike whales, this three-ton Southern elephant seal exhales before diving—emptying his lungs to cut buoyancy and prevent nitrogen bubbles at extreme depth.',
+    text: 'Unlike whales, this three-ton Southern elephant seal exhales before diving—emptying his lungs to cut buoyancy and lower the risk of nitrogen bubbles at extreme depth.',
     clipPath: 'audio/narration/launch_seal.wav',
   },
   launch_weddell: {
@@ -2110,7 +2110,7 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
   adapt_whale_lungs: {
     id: 'adapt_whale_lungs',
     priority: 'standard',
-    text: 'At one hundred meters—eleven atmospheres of pressure—flexible hinged ribs let his lungs collapse completely, sealing nitrogen away so he never suffers the bends.',
+    text: 'At one hundred meters—eleven atmospheres of pressure—flexible hinged ribs let his lungs collapse completely, keeping most nitrogen out of his blood to lower his risk of the bends.',
     clipPath: 'audio/narration/adapt_whale_lungs.wav',
   },
   adapt_whale_spermaceti: {

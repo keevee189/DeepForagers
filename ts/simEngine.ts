@@ -3607,16 +3607,16 @@ function checkDescentPhysiologySpotlights(
         : 'Toggle X-Ray to peek inside as air shunts safely into the rigid trachea!';
       triggerPhenomenonSpotlight(s, runtime, events, {
         id: 'alveoli_sealed',
-        badgeText: 'Alveoli Sealed • No Bends',
+        badgeText: 'Alveoli Sealed • N₂ Limited',
         accent: '#7dd3fc',
         radiusPx: 68,
         anchor: { kind: 'hero_part', part: 'chest' },
         priority: 'normal',
         category: 'physiology',
         storyIcon: '🛡️',
-        storyPhase: 'PRESSURE ADAPTATION • NO BENDS',
-        storyTitle: 'Alveoli Collapse Flat to Block Nitrogen!',
-        storyText: `Below ~70 m, flexible alveoli seal shut before nitrogen gas can dissolve into blood—preventing decompression sickness. ${xrayHint}`,
+        storyPhase: 'PRESSURE ADAPTATION • N₂ LIMITED',
+        storyTitle: 'Alveoli Collapse Flat to Limit Nitrogen!',
+        storyText: `Below ~70 m, flexible alveoli fold flat and push air into the stiff windpipe, so far less nitrogen dissolves into blood—lowering the risk of the bends. ${xrayHint}`,
       });
     }
   }

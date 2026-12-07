@@ -263,7 +263,7 @@ export function buildSystemInstruction(
       lines.push(
         snapshot.activeDiver === 'beaked_whale'
           ? `- Alveolar Collapse: Progressive alveolar compression below ${diverSpec.negativeBuoyancyThresholdM} m sharply limits further N₂ uptake at depth (though panicked ascents can still trigger gas-bubble emboli)`
-          : `- Alveolar Collapse Shield: Alveoli collapsed flat past ${diverSpec.negativeBuoyancyThresholdM} m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)`
+          : `- Alveolar Collapse Shield: Alveoli collapsed flat past ${diverSpec.negativeBuoyancyThresholdM} m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)`
       );
     }
   }
