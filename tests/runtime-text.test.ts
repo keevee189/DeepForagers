@@ -175,7 +175,7 @@ describe('Cross-species / cross-place text guard (tests/fixtures/text-guard.ts)'
     assert.deepEqual(hits, [], `Banned claims on screen:\n${hits.join('\n')}`);
   });
 
-  it("never voices a Hero Diver's Cut or Refuted claims in its narration or adaptation cards (plans/fixes/no-bends-claim)", () => {
+  it("never voices a Hero Diver's Cut or Refuted claims in its narration or adaptation cards (plans/fixed/no-bends-claim)", () => {
     // The catalog cannot see narration clips or Field Guide adaptation cards, so check their source text directly.
     const hits: string[] = [];
     for (const [exp, claims] of Object.entries(BANNED_CLAIMS) as [ExperienceId, readonly string[]][]) {

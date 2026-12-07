@@ -190,7 +190,7 @@ export const INDEX_HTML_ALLOWED: readonly string[] = [
   'class="hero-copy"',
 ];
 
-/** Absolute "no bends" wording that `plans/fixes/no-bends-claim` replaced with "N₂ Limited" / "lowers the risk of the bends". */
+/** Absolute "no bends" wording that `plans/fixed/no-bends-claim` replaced with "N₂ Limited" / "lowers the risk of the bends". */
 const NO_BENDS_CLAIMS: readonly string[] = [
   'No Bends',
   'prevents the bends',
@@ -205,7 +205,7 @@ const NO_BENDS_CLAIMS: readonly string[] = [
 export const BANNED_CLAIMS: Partial<Record<ExperienceId, readonly string[]>> = {
   // diver-c-cuviers-beaked-whale C8 (Refuted: lung collapse does not prevent the bends); -50% O₂ has no source.
   [d('beaked_whale')]: ['No Bends', 'prevents the bends', '-50% O₂'],
-  // plans/fixes/no-bends-claim (Moore & Early 2004; Hooker et al. 2012): lung collapse lowers, but does not remove, bends risk.
+  // plans/fixed/no-bends-claim (Moore & Early 2004; Hooker et al. 2012): lung collapse lowers, but does not remove, bends risk.
   [d('whale')]: NO_BENDS_CLAIMS,
   [d('seal')]: NO_BENDS_CLAIMS,
   [d('weddell')]: NO_BENDS_CLAIMS,

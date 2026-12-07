@@ -1,13 +1,13 @@
 # Fix Spec: "No Bends" claim on the whale, seals, narwhal and turtle (`no-bends-claim`)
 
-> Copied from [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md). Do not modify production code until signed off (*"Fix spec approved"*).
+> Copied from [`FIX_TEMPLATE.md`](../../fixes/FIX_TEMPLATE.md). Archived 2026-12-07.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | Vijay: "lets do the whale fix first as it is quick"; approved: "fix spec approved" |
-| Implemented | Pending | | Commit (`fix(no-bends-claim): implemented`): |
-| Archived | Pending | | |
+| Implemented | Done | 2026-12-07 | Commit (`fix(no-bends-claim): implemented`): 2b45fe8 |
+| Archived | Done | 2026-12-07 | Vijay: "verified, archive the fix" |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) (pill and badge text), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md) (narration headroom, if the clip is regenerated), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) (lung pill).
@@ -70,7 +70,7 @@ N/A — text only; no routing, state or storage changes.
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (371/371) | 2026-12-07 | Includes `tests/narration.test.ts` with the two regenerated WAVs |
 | Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-07 | Whale at 880 m with X-Ray: HUD `15% • N₂ Limited` and pill `Lungs 15% • N₂ Limited` fit, no overlap, at desktop and 390×844. Only console error is the browser pane's service-worker fetch, unrelated to text |
-| Local checkpoint commit (`fix(no-bends-claim): implemented`) | | | |
+| Local checkpoint commit (`fix(no-bends-claim): implemented`) | Done | 2026-12-07 | 2b45fe8 |
 | `/check-code 20261207 plans/fixes/no-bends-claim` | PASS | 2026-12-07 | Reviewed 2b45fe8; Must-Fix: 0; Should-Fix applied (narration + adaptation cards banned-claims test; proven to fail on the old whale line); deferred: rename "Alveoli Sealed" badge / "Alveolar Collapse Shield" (Nice-to-have, still suggest a full seal); hero narration clips have no duration test (pre-existing) |
 | `/check-ui plans/fixes/no-bends-claim 20261207 http://localhost:8123/` | PASS | 2026-12-07 | Reviewed 12eaf7d (built from 12eaf7d); Must-Fix: 0. Whale, elephant seal, Weddell, narwhal and leatherback HUD read `NN% • N₂ Limited`; whale and seal X-Ray pills fit at 1280-class and 390×844; story beat, alveoli story card and Field Guide card match rows 3, 5, 6 word for word; both regenerated clips played to their natural end (15.9 s, 15.6 s) with no overlap; smoothness whale hunt 99.3 %, sailfish comparison 99.0 %, longest frame 33 ms. Deferred: browser pane refuses service-worker registration on every page (`sw.js` serves 200 to curl; not touched by this fix); alveoli spotlight can surface late (655 m) behind queued spotlights while its text says "Below ~70 m" (pre-existing); listen check of the two new clips is Vijay's |
 

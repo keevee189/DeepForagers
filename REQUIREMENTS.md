@@ -30,7 +30,7 @@ Every foraging trip must progress smoothly through the following sequential phas
    - The whale arches its back, pitches steeply nose-down, lifts its giant triangular tail flukes high out of the water, and plunges vertically into the ocean.
 4. **Descent & Deep-Sea Adaptations (`30 m → Target Depth`)**
    - The whale glides downward through the ocean zones while live narration and telemetry highlight key adaptations:
-     - **~100–200 m — Collapsible Lungs**: Flexible hinged ribcage lets the lungs safely collapse under rising pressure, keeping most nitrogen out of the blood and lowering (not removing) the risk of "the bends" (`plans/fixes/no-bends-claim`).
+     - **~100–200 m — Collapsible Lungs**: Flexible hinged ribcage lets the lungs safely collapse under rising pressure, keeping most nitrogen out of the blood and lowering (not removing) the risk of "the bends" (`plans/fixed/no-bends-claim`).
      - **~200–500 m — Spermaceti Buoyancy Control**: The whale draws icy Antarctic water into its nasal passages to cool the waxy **spermaceti oil** in its giant head, increasing density so it sinks with minimal swimming effort.
      - **~300–600 m — Bradycardia (Slow-Motion Heartbeat)**: Heart rate drops from ~58–60 bpm at the surface down to ~12–15 bpm to conserve oxygen for the brain, heart, and swimming muscles.
      - **~260 m+ — Progressive Echolocation**: Starts with slow search clicks (about once every 1–2 seconds) and progressively accelerates in click rate and frequency as the whale approaches its prey, culminating in a rapid **10–30 kHz terminal buzz** at close proximity!
