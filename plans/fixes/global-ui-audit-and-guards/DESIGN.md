@@ -2,9 +2,9 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 >
-> The folder id is kept from Antigravity's first draft (b41a24b) so existing links still work. The scope covers the global `check-weekly` skill, `plans/weekly_checks/` config/ledger, and a small `check-ui` identity tightening. The automated mechanical UI smoke suite lives in [`ui-smoke-guard`](../ui-smoke-guard/DESIGN.md); in-repo text/cache guards moved elsewhere (see §2.4).
+> The folder id is kept from Antigravity's first draft (b41a24b) so existing links still work. The scope covers the global `check-weekly` skill, `plans/weekly_checks/` config/ledger, and a small `check-ui` identity tightening. The automated mechanical UI smoke suite lives in [`ui-smoke-guard`](../../fixed/ui-smoke-guard/DESIGN.md); in-repo text/cache guards moved elsewhere (see §2.4).
 >
-> **Prerequisite:** Implement and verify [`ui-smoke-guard`](../ui-smoke-guard/DESIGN.md) first before implementing this spec.
+> **Prerequisite:** [`ui-smoke-guard`](../../fixed/ui-smoke-guard/DESIGN.md) — **implemented & archived** (`2026-12-07`, `358488b` / `93063f4`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -41,7 +41,7 @@
 ## 1. Problem & Root Cause
 The Dec 5–6 adversarial review ([claude_review.md](../../code_reviews/20261206/claude_review.md)) exposed regressions that slipped past per-feature `/check-code` and `/check-ui`: shared-code leaks into older experiences, visual physics mistakes (hovering dolphin, over-deep water), oversized X-Ray organs, label overlaps in busy chapters/mobile, frame-rate drops, and stale service-worker caches.
 
-In-repo guards (`runtime-text-guard`, `known-text-leaks`, `Record<RareEpisodeId, ...>`, and [`ui-smoke-guard`](../ui-smoke-guard/DESIGN.md)) close the deterministic text and mechanical UI gaps on every build/merge. What remains is **perceptual and visual/audio rot** across older experiences and shared hubs — things only an eye-and-ear walk catches — plus an economical weekly funnel that checks mechanical health locally first before spending 45 minutes of agent budget.
+In-repo guards (`runtime-text-guard`, `known-text-leaks`, `Record<RareEpisodeId, ...>`, and [`ui-smoke-guard`](../../fixed/ui-smoke-guard/DESIGN.md)) close the deterministic text and mechanical UI gaps on every build/merge. What remains is **perceptual and visual/audio rot** across older experiences and shared hubs — things only an eye-and-ear walk catches — plus an economical weekly funnel that checks mechanical health locally first before spending 45 minutes of agent budget.
 
 ## 2. Proposed Fix & Files Touched
 
@@ -185,7 +185,7 @@ One row per run:
 - **Usefulness review:** after 4 full walks, review `Escaped` and `test:ui` catch rates. If `Escaped` stays `0` across 4 full walks, shrink or retire the manual walk; if it keeps catching perceptual/visual regressions, keep it (and optionally schedule Phase 0).
 
 ### 2.4 Moved out of this spec
-- Automated headless browser mechanical UI guard (`npm run test:ui`) → [`ui-smoke-guard`](../ui-smoke-guard/DESIGN.md).
+- Automated headless browser mechanical UI guard (`npm run test:ui`) → [`ui-smoke-guard`](../../fixed/ui-smoke-guard/DESIGN.md).
 - `Record<RareEpisodeId, …>` maps → Fix 9 on `20261206_claude_review_fixes` ([DESIGN.md](../../code_reviews/20261206/DESIGN.md)).
 - `SHELL_CACHE` bump and its test → Fix 6 on the same branch.
 - Cross-species and cross-place runtime **text** guard → [runtime-text-guard](../../fixed/runtime-text-guard/DESIGN.md).
