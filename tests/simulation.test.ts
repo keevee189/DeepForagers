@@ -32,6 +32,7 @@ import {
   pillHitsRect,
   placePopupCallouts,
   placeSpotlightBadge,
+  xrayPillMetrics,
   type HudLayout,
   type XrayOrganPillPlaced,
 } from '../ts/render/hudLayout.js';
@@ -6388,10 +6389,12 @@ describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)',
     assert.equal(placed.length, 2);
     // Legacy right strip still honoured: right edge of first pill stays left of 1280 - 156 = 1124
     assert.ok(placed[0]!.lx + placed[0]!.bw / 2 <= 1280 - 156 + 0.01);
+    const halfH = xrayPillMetrics(1280).height / 2;
+    assert.equal(placed[0]!.bh, 22);
     // No live HUD → worst-case fallback band: pill boxes clear top chrome (104) and Story card (190) by the pad
-    assert.ok(placed[0]!.ly - 9 >= HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD - 0.01);
+    assert.ok(placed[0]!.ly - halfH >= HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD - 0.01);
     assert.ok(placed[1]!.lx - placed[1]!.bw / 2 >= 10 - 0.01);
-    assert.ok(placed[1]!.ly + 9 <= 800 - hudFallbackBottomInset(1280) - HUD_PILL_PAD + 0.01);
+    assert.ok(placed[1]!.ly + halfH <= 800 - hudFallbackBottomInset(1280) - HUD_PILL_PAD + 0.01);
   });
 
   it('separates overlapping organ pills vertically during steep dives or lunges', () => {
@@ -6407,8 +6410,8 @@ describe('Radiographic X-Ray Organ Pill Layout (rules/standards/x-ray-spec.md)',
     for (let i = 0; i < placed.length; i++) {
       for (let j = i + 1; j < placed.length; j++) {
         assert.ok(
-          Math.abs(placed[i]!.ly - placed[j]!.ly) >= 21.5,
-          `Expected >= 21.5px vertical separation, got ${Math.abs(placed[i]!.ly - placed[j]!.ly)}`
+          Math.abs(placed[i]!.ly - placed[j]!.ly) >= 25.5,
+          `Expected >= 25.5px vertical separation, got ${Math.abs(placed[i]!.ly - placed[j]!.ly)}`
         );
       }
     }
@@ -6468,11 +6471,13 @@ describe('X-Ray pill HUD clearance (plans/fixed/pill-clamp-hud-clearance)', () =
   it('mobile HUD: pills stay between the telemetry bar and a 379 px Story card', () => {
     const placed = layoutXrayOrganPills(spread(390, 844), 390, 844, { hud: MOBILE });
     assert.equal(placed.length, 5);
+    assert.ok(placed.every((p) => p.bh === 20));
     assertClear(placed, MOBILE);
-    assert.ok(placed.every((p) => p.ly >= 104 + 8 + 9 - 0.01 && p.ly <= 844 - 379 - 8 - 9 + 0.01));
+    const halfH = xrayPillMetrics(390).height / 2;
+    assert.ok(placed.every((p) => p.ly >= 104 + 8 + halfH - 0.01 && p.ly <= 844 - 379 - 8 - halfH + 0.01));
   });
 
-  it('Hero Diver HUD: pills clear both side columns and keep >= 22 px separation', () => {
+  it('Hero Diver HUD: pills clear both side columns and keep >= 26 px separation', () => {
     const pills = [
       { organ: { x: 300, y: 400 }, slot: { x: 120, y: 300 }, text: 'Lungs 24%', color: '#ff9ab6', bw: 120 },
       { organ: { x: 310, y: 410 }, slot: { x: 126, y: 304 }, text: '♥ 8 bpm • Heart', color: '#ff5c7c', bw: 130 },
@@ -6485,7 +6490,7 @@ describe('X-Ray pill HUD clearance (plans/fixed/pill-clamp-hud-clearance)', () =
         const a = placed[i]!;
         const b = placed[j]!;
         if (Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 + 6) {
-          assert.ok(Math.abs(a.ly - b.ly) >= 21.5, `${a.text} vs ${b.text} overlap`);
+          assert.ok(Math.abs(a.ly - b.ly) >= 25.5, `${a.text} vs ${b.text} overlap`);
         }
       }
     }
@@ -6519,11 +6524,12 @@ describe('X-Ray pill HUD clearance (plans/fixed/pill-clamp-hud-clearance)', () =
     ] as const) {
       const slot = [{ organ: { x: 10, y: 10 }, slot: { x: w / 2, y: 0 }, text: 'Top', color: '#fff', bw: 60 }];
       const low = [{ organ: { x: 10, y: 10 }, slot: { x: w / 2, y: h }, text: 'Low', color: '#fff', bw: 60 }];
+      const halfH = xrayPillMetrics(w).height / 2;
       for (const hud of [undefined, null, { ...DESKTOP_RARE, viewportW: w + 1 }]) {
         const top = layoutXrayOrganPills(slot, w, h, { hud })[0]!;
         const bottom = layoutXrayOrganPills(low, w, h, { hud })[0]!;
-        assert.equal(top.ly, HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD + 9);
-        assert.equal(bottom.ly, h - hudFallbackBottomInset(w) - HUD_PILL_PAD - 9);
+        assert.equal(top.ly, HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD + halfH);
+        assert.equal(bottom.ly, h - hudFallbackBottomInset(w) - HUD_PILL_PAD - halfH);
       }
     }
     assert.equal(hudFallbackBottomInset(1280), 190);
@@ -8292,6 +8298,57 @@ describe('Callout Layout & Species Guards', () => {
         }
       }
     }
+  });
+
+  it('placePopupCallouts routes transient popups clear of placed Tier 1 X-Ray pill rects', () => {
+    const hud: HudLayout = {
+      topInset: 61,
+      bottomInset: 141,
+      obstacles: [],
+      viewportW: 1280,
+      viewportH: 800,
+    };
+    const pillRect = { x: 650, y: 420, w: 96, h: xrayPillMetrics(1280).height };
+    const placed = placePopupCallouts(
+      [{ rawX: pillRect.x + pillRect.w * 0.5, rawY: pillRect.y + pillRect.h * 0.5, boxW: 240, boxH: 26 }],
+      1280,
+      800,
+      { hud, exclusions: [pillRect] }
+    );
+    const popup = placed[0]!;
+    assert.ok(popup !== null);
+    assert.equal(
+      pillHitsRect(popup.cx, popup.cy, popup.w, popup.h, pillRect, HUD_PILL_PAD - 1),
+      false,
+      'popup must clear placed Tier 1 organ pill rect'
+    );
+  });
+
+  it('placeSpotlightBadge routes spotlight corner badges clear of placed Tier 1 X-Ray pill rects', () => {
+    const hud: HudLayout = {
+      topInset: 61,
+      bottomInset: 141,
+      obstacles: [],
+      viewportW: 1280,
+      viewportH: 800,
+    };
+    const pillRect = { x: 460, y: 310, w: 140, h: xrayPillMetrics(1280).height };
+    const placed = placeSpotlightBadge({
+      anchorX: 640,
+      anchorY: 400,
+      radius: 72,
+      badgeW: 190,
+      badgeH: 24,
+      viewportWidth: 1280,
+      viewportHeight: 800,
+      hud,
+      exclusions: [pillRect],
+    });
+    assert.equal(
+      pillHitsRect(placed.badgeCx, placed.badgeCy, placed.rect.w, placed.rect.h, pillRect, HUD_PILL_PAD - 1),
+      false,
+      'spotlight badge must clear placed Tier 1 organ pill rect'
+    );
   });
 
   it('keeps bluefin_tuna continuously swimming subsurface across all dive, sleep, and surface phases', () => {

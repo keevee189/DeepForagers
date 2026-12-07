@@ -30,8 +30,42 @@ export interface HudLayout {
 export const HUD_FALLBACK_TOP_INSET = 104;
 /** Clearance kept between any pill box and any HUD element. */
 export const HUD_PILL_PAD = 8;
-/** Canonical Tier 1 pill height. */
-export const XRAY_PILL_HEIGHT = 18;
+/** Canonical desktop Tier 1 pill height. */
+export const XRAY_PILL_HEIGHT = 22;
+
+export interface XrayPillMetrics {
+  readonly font: string;
+  readonly height: number;
+  readonly radius: number;
+  readonly padX: number;
+  readonly baselineOffset: number;
+  readonly minVerticalGap: number;
+}
+
+/**
+ * Responsive Tier 1 X-Ray pill metrics: crisp 12px pills on desktop/tablet (`W > 640`),
+ * slightly more compact 11.5px pills on narrow mobile viewports (`W ≤ 640`).
+ */
+export function xrayPillMetrics(viewportWidth: number): XrayPillMetrics {
+  if (viewportWidth <= 640) {
+    return {
+      font: '700 11.5px Nunito, sans-serif',
+      height: 20,
+      radius: 10,
+      padX: 12,
+      baselineOffset: 3.8,
+      minVerticalGap: 24,
+    };
+  }
+  return {
+    font: '700 12px Nunito, sans-serif',
+    height: XRAY_PILL_HEIGHT,
+    radius: 11,
+    padX: 14,
+    baselineOffset: 4,
+    minVerticalGap: 26,
+  };
+}
 
 /** Worst-case Story card height from the viewport bottom when no live layout is available. */
 export function hudFallbackBottomInset(viewportWidth: number): number {
@@ -136,11 +170,12 @@ export function layoutXrayOrganPills(
   opts: XrayOrganPillLayoutOpts = {}
 ): XrayOrganPillPlaced[] {
   const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
+  const metrics = xrayPillMetrics(viewportWidth);
   const pad = opts.pad ?? HUD_PILL_PAD;
   const leftMargin = opts.leftMargin ?? 10;
   const rightMargin = opts.rightMargin ?? 10;
-  const minGapY = opts.minVerticalGap ?? 22;
-  const bh = XRAY_PILL_HEIGHT;
+  const minGapY = opts.minVerticalGap ?? metrics.minVerticalGap;
+  const bh = metrics.height;
   const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
   const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth);
   const minY = topInset + pad + bh / 2;

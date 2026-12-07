@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-07 | Drafted after visual review of Leatherback, Sperm Whale, and Giant Cuttlefish X-Ray screenshots with Vijay |
+| Fix Spec | Approved | 2026-12-07 | Vijay: *"ok now i have created a new branch 20261207-xray-pill-legibility. lets do the xray pill legibility fixes here."* |
 | Implemented | Pending | | Commit (`fix(xray-pill-legibility): implemented`): |
 | Archived | Pending | | |
 
@@ -51,9 +51,9 @@ Shorten the 9 verbose Hero Diver strings while keeping every vital pill present 
 | `Lungs 15% • N₂ Limited` | 22 | `Lungs 15% • Low N₂` | 18 | `ts/render/divers.ts` |
 | `Plumage Air-Coat 100%` | 21 | `Air-Coat 100%` | 13 | `ts/render/divers.ts` |
 
-### 2.3 Episode Tier 1 Pills & Popup Avoidance (`ts/render/episodesShared.ts`, `ts/renderer.ts`)
+### 2.3 Episode Tier 1 Pills, Spotlight & Popup Avoidance (`ts/render/episodesShared.ts`, `ts/renderer.ts`)
 - Update `drawXrayOrganPills()` (`ts/render/episodesShared.ts:170`) to use `xrayPillMetrics(width)` and append each placed pill rect to the frame's placed Tier 1 pill list.
-- In `ts/renderer.ts` (around line 3526), pass the frame's placed Tier 1 pill rects as exclusions to the popup layout pass so transient popups route cleanly around visible X-Ray organ pills.
+- In `ts/renderer.ts` pass the frame's placed Tier 1 pill rects as exclusions into both `_drawPhenomenonSpotlight()` (`ts/renderer.ts:3486`) and `_drawPopups()` (`ts/renderer.ts:3551`) so spotlight corner badges and transient popups route cleanly around visible X-Ray organ pills.
 
 ### 2.4 Standard & Tests (`rules/standards/canvas-callouts-spec.md`, `tests/simulation.test.ts`, `tests/fixtures/runtime-text.catalog.txt`)
 - Update `rules/standards/canvas-callouts-spec.md` §1 and §2 to document the responsive `12px` (`22 px`) / `11.5px` (`20 px`) Tier 1 metrics, `26 px` / `24 px` vertical spacing, and popup clearance against Tier 1 pills.
@@ -64,16 +64,16 @@ Shorten the 9 verbose Hero Diver strings while keeping every vital pill present 
 `N/A — no routing, localStorage, URL parameter, history, or DOM focus changes.`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:**
-  - `canvas-callouts-spec.md`: all Tier 1 pills render through `renderLabelPills()` / `drawXrayOrganPills()` using `xrayPillMetrics()`; `layoutXrayOrganPills()` clears live HUD insets, obstacles, and Tier 4 rects at `1280×800`, `768×1024`, and `390×844`; vertical anti-overlap enforces `≥ 26 px` desktop / `≥ 24 px` mobile spacing; transient popups clear Tier 1 pill rects.
+- [x] **Applicable `rules/standards/*.md` invariants:**
+  - `canvas-callouts-spec.md`: all Tier 1 pills render through `renderLabelPills()` / `drawXrayOrganPills()` using `xrayPillMetrics()`; `layoutXrayOrganPills()` clears live HUD insets, obstacles, and Tier 4 rects at `1280×800`, `768×1024`, and `390×844`; vertical anti-overlap enforces `≥ 26 px` desktop / `≥ 24 px` mobile spacing; spotlight badges and transient popups clear Tier 1 pill rects.
   - `x-ray-spec.md`: all 5 Radiographic Glass layers, upright `0°` pill orientation, pinpoint leader dots, and canonical organ colors preserved.
-- [ ] **Factual claims & telemetry:** Tightened Hero Diver strings preserve exact numeric figures (`15%`, `~50%`, `100%`) and hedged phrasing (`Low N₂`, never `No Bends`).
+- [x] **Factual claims & telemetry:** Tightened Hero Diver strings preserve exact numeric figures (`15%`, `~50%`, `100%`) and hedged phrasing (`Low N₂`, never `No Bends`).
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | `tests/simulation.test.ts` and `tests/runtime-text.test.ts` green after catalog update |
-| Live browser check (`1280×800` & `390×844`) | | | Verify Sperm Whale (including popup vs. `♥ bpm`), Leatherback, and Giant Cuttlefish X-Ray pills: crisp legibility, zero HUD/card/pill/popup overlaps |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 374/374 tests in 58 suites pass (0 failed, 0 skipped), including `xrayPillMetrics()`, popup-vs-pill, and spotlight-vs-pill exclusion tests |
+| Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-07 | 0 console/page/network errors. Verified Sperm Whale (Surface & Hunt spotlights clear of pills), Leatherback (desktop & mobile), and Giant Cuttlefish Ch2/Ch3 (desktop). Pre-existing note: Cuttlefish `SKIN & BUOYANCY` Tier 4 card (`cuttlefishTelemetryCardRect`) is not yet compact on `390×844` mobile. |
 | Local checkpoint commit (`fix(xray-pill-legibility): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/xray-pill-legibility` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
 | `/check-ui plans/fixes/xray-pill-legibility <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

@@ -1095,6 +1095,7 @@ export class OceanRenderer {
   /** Live HUD clearance for X-Ray pills, pushed by the UI layer via `setHudLayout()`. */
   private _hudLayout: HudLayout | null = null;
   private _lastSpotlightRect: HudRect | null = null;
+  private _placedXrayPillRects: HudRect[] = [];
   /** This frame's episode-hero 2× Inspect Zoom transform (`null` at 1× or outside zoomable episodes). */
   private _episodeInspect: HeroInspectTransform | null = null;
   /** Where this frame's episode 2× badge goes (pills avoid it), or `null` while it is hidden. */
@@ -1150,6 +1151,9 @@ export class OceanRenderer {
       get hudLayout(): HudLayout | null {
         return self._hudLayout;
       },
+      recordXrayPillRect: (rect) => {
+        self._placedXrayPillRects.push(rect);
+      },
       zoomStroke: (baseWidth) => self._zoomStroke(baseWidth),
       getCachedGradient: (key, factory) => self._getCachedGradient(key, factory),
       drawGlowSprite: (ctx, x, y, rx, ry, key, r, g, b, alpha) =>
@@ -1166,6 +1170,9 @@ export class OceanRenderer {
     this.episodeRenderCtx = {
       get hudLayout(): HudLayout | null {
         return self._hudLayout;
+      },
+      recordXrayPillRect: (rect) => {
+        self._placedXrayPillRects.push(rect);
       },
       get heroInspect(): HeroInspectTransform | null {
         return self._episodeInspect;
@@ -1422,6 +1429,7 @@ export class OceanRenderer {
     } = state;
 
     ctx.clearRect(0, 0, width, height);
+    this._placedXrayPillRects.length = 0;
 
     // Smooth X-Ray crossfade (~0.32 s transition)
     const nowMs = typeof performance !== 'undefined' ? performance.now() : time * 1000;
@@ -3478,6 +3486,7 @@ export class OceanRenderer {
     const spotlightExclusions = [
       ...getEpisodeCanvasExclusions(state.episode, width, height),
       ...(!state.episode && state.diver === 'bluefin_tuna' ? [bluefinEngineCardRect(width, height, this._hudLayout)] : []),
+      ...this._placedXrayPillRects,
     ];
     const placed = placeSpotlightBadge({
       anchorX: pos.x,
@@ -3548,7 +3557,11 @@ export class OceanRenderer {
     });
     const placedPopups = placePopupCallouts(layoutInputs, this.width, this.height, {
       hud: this._hudLayout,
-      exclusions: this._lastSpotlightRect ? [...avoidRects, this._lastSpotlightRect] : avoidRects,
+      exclusions: [
+        ...avoidRects,
+        ...(this._lastSpotlightRect ? [this._lastSpotlightRect] : []),
+        ...this._placedXrayPillRects,
+      ],
     });
     for (let i = 0; i < popups.length; i++) {
       const pop = popups[i]!;

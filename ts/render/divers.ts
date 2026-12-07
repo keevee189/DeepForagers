@@ -7,7 +7,7 @@
 
 import { computeMyoglobinState } from '../data.js';
 import type { DiverSpecies, HeroState, SpotlightHeroPart } from '../types.js';
-import { layoutXrayOrganPills, type HudLayout, type HudRect } from './hudLayout.js';
+import { layoutXrayOrganPills, xrayPillMetrics, type HudLayout, type HudRect } from './hudLayout.js';
 
 export interface DiverRenderContext {
   readonly width: number;
@@ -16,6 +16,8 @@ export interface DiverRenderContext {
   readonly xrayPillOpacity?: number;
   /** Live HUD clearance measured by the UI layer (`null` until the first measurement). */
   readonly hudLayout?: HudLayout | null;
+  /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
+  recordXrayPillRect?(rect: HudRect): void;
   zoomStroke(baseWidth: number): number;
   getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient;
   drawGlowSprite(
@@ -150,9 +152,10 @@ function renderLabelPills(
   // smoothly easing to 1.85x during 2x paused X-Ray inspect.
   const spreadX = 1.36 + zoomT * 0.49;
   const spreadY = 1.28 + zoomT * 0.57;
+  const metrics = xrayPillMetrics(rctx.width);
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, rctx.xrayPillOpacity ?? 1));
-  ctx.font = '700 10.5px Nunito, sans-serif';
+  ctx.font = metrics.font;
   ctx.textAlign = 'center';
   const measured = labels.map((lbl) => ({
     organ: lbl.organ,
@@ -162,12 +165,13 @@ function renderLabelPills(
     },
     text: lbl.text,
     color: lbl.color,
-    bw: ctx.measureText(lbl.text).width + 12,
+    bw: ctx.measureText(lbl.text).width + metrics.padX,
   }));
   // Shared HUD-aware clamp + anti-overlap (rules/standards/canvas-callouts-spec.md §2).
   const placed = layoutXrayOrganPills(measured, rctx.width, rctx.height, { hud: rctx.hudLayout, exclusions });
   for (const lbl of placed) {
     const { lx, ly, bw, bh } = lbl;
+    rctx.recordXrayPillRect?.({ x: lx - bw / 2, y: ly - bh / 2, w: bw, h: bh });
 
     ctx.strokeStyle = `${lbl.color}99`;
     ctx.lineWidth = 1.15;
@@ -187,12 +191,12 @@ function renderLabelPills(
     ctx.fillStyle = 'rgba(4, 12, 28, 0.84)';
     ctx.strokeStyle = lbl.color;
     ctx.lineWidth = 1;
-    rctx.roundRect(ctx, lx - bw / 2, ly - bh / 2, bw, bh, 9);
+    rctx.roundRect(ctx, lx - bw / 2, ly - bh / 2, bw, bh, metrics.radius);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#f8fbff';
-    ctx.fillText(lbl.text, lx, ly + 3.5);
+    ctx.fillText(lbl.text, lx, ly + metrics.baselineOffset);
   }
   ctx.restore();
 }
@@ -439,7 +443,7 @@ function drawWhaleOrganLabels(
   inspectZoom = 1
 ): void {
   const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
-  const coolState = (whale.spermacetiCool ?? 0) > 0.5 ? 'Cooled (Dense)' : 'Warm (Buoyant)';
+  const coolState = (whale.spermacetiCool ?? 0) > 0.5 ? 'Cooled' : 'Warm';
   const isVertical = Math.abs(Math.sin(whale.angle)) > 0.7;
   const myo = computeMyoglobinState(whale.oxygen, 'whale');
 
@@ -453,7 +457,7 @@ function drawWhaleOrganLabels(
     {
       organ: projectDiverPoint(whale, wx, wy, 10, -5),
       slot: isVertical ? { x: wx - 114, y: wy - 14 } : { x: wx - 105, y: wy - 64 },
-      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' • N₂ Limited' : ''}`,
+      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' • Low N₂' : ''}`,
       color: '#ff9ab6',
     },
     {
@@ -854,13 +858,13 @@ function drawSealOrganLabels(
     {
       organ: projectDiverPoint(seal, sx, sy, 44, -11),
       slot: { x: sx + 108, y: sy - 58 },
-      text: coreOnly ? 'Core Blood (Restricted)' : 'Blood: Full Circulation',
+      text: coreOnly ? 'Core Blood Only' : 'Full Circulation',
       color: coreOnly ? '#5ce1ff' : '#fb7185',
     },
     {
       organ: projectDiverPoint(seal, sx, sy, 4, -4),
       slot: { x: sx - 96, y: sy - 58 },
-      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' • N₂ Limited' : ''}`,
+      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' • Low N₂' : ''}`,
       color: '#ff9ab6',
     },
     {
@@ -1188,7 +1192,7 @@ function drawWeddellOrganLabels(
       ? `Spleen Turbo (${spleenPct}% • +O₂ Surge)`
       : 'Spleen Reserve (Ready)';
   const lungText =
-    lungPct <= 22 ? `Lungs ${lungPct}% • N₂ Limited` : `Lungs ${lungPct}% (Exhaled)`;
+    lungPct <= 22 ? `Lungs ${lungPct}% • Low N₂` : `Lungs ${lungPct}% (Exhaled)`;
   const myo = computeMyoglobinState(seal.oxygen, 'weddell');
   const myoPt = projectDiverPoint(seal, x, y, -24, -9);
 
@@ -1566,7 +1570,7 @@ function drawNarwhalOrganLabels(
       text: isSleeping
         ? `Half-Brain Sleep (${(whale.sleepHemisphere ?? 'left') === 'left' ? 'L' : 'R'} Resting)`
         : lungPct <= 22
-          ? `Lungs ${lungPct}% • N₂ Limited`
+          ? `Lungs ${lungPct}% • Low N₂`
           : `Lungs ${lungPct}%`,
       color: isSleeping ? '#a5b4fc' : '#f8a5c2',
     },
@@ -1933,13 +1937,13 @@ function drawPenguinOrganLabels(
     {
       organ: coatPt,
       slot: { x: x - 112, y: y - 56 },
-      text: (whale.microBubbleBoost ?? 0) > 0.2 ? `Air-Coat ${airCoatPct}% • 2× Boost!` : `Plumage Air-Coat ${airCoatPct}%`,
+      text: (whale.microBubbleBoost ?? 0) > 0.2 ? `Air-Coat ${airCoatPct}% • 2× Boost!` : `Air-Coat ${airCoatPct}%`,
       color: '#38e8ff',
     },
     {
       organ: sacPt,
       slot: { x: x - 108, y: y + 58 },
-      text: isSleeping ? '4s Shelf Micro-Naps' : `Air Sacs + Lungs ${lungPct}% (45% O₂)`,
+      text: isSleeping ? '4s Shelf Micro-Naps' : `Air Sacs + Lungs ${lungPct}%`,
       color: isSleeping ? '#fde68a' : '#7dd3fc',
     },
     {
@@ -2404,7 +2408,7 @@ function drawLeatherbackOrganLabels(
     {
       organ: heartPos,
       slot: { x: heartPos.x + 28, y: heartPos.y + 62 },
-      text: '♥ Heart • slows on dives',
+      text: '♥ Slow Dive Heart',
       color: '#ff3b5c',
     },
     {
@@ -2428,7 +2432,7 @@ function drawLeatherbackOrganLabels(
     {
       organ: stomachPos,
       slot: { x: stomachPos.x - 84, y: stomachPos.y + 52 },
-      text: 'Stomach • barely filling',
+      text: 'Stomach • Low Fill',
       color: '#4ade80',
     },
   ];

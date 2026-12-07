@@ -6,6 +6,7 @@ import { applyHeroInspect } from "../data.js";
 import type { HeroInspectTransform } from "../data.js";
 import {
   layoutXrayOrganPills,
+  xrayPillMetrics,
   type HudLayout,
   type HudRect,
   type XrayOrganPillInput,
@@ -50,6 +51,8 @@ export interface EpisodeRenderContext {
   readonly dpr?: number;
   /** Screen rect of the 2× Inspect badge while it shows; hero pills treat it as an exclusion. */
   readonly heroInspectBadge?: HudRect | null;
+  /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
+  recordXrayPillRect?(rect: HudRect): void;
 }
 
 
@@ -197,15 +200,16 @@ export function drawXrayOrganPills(
       };
     });
   }
+  const metrics = xrayPillMetrics(width);
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, xrayAlpha));
-  ctx.font = '700 10.5px Nunito, sans-serif';
+  ctx.font = metrics.font;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
   const measured = pills.map((p) => ({
     ...p,
-    bw: ctx.measureText(p.text).width + 12,
+    bw: ctx.measureText(p.text).width + metrics.padX,
   }));
   const badge = onHero ? rctx.heroInspectBadge ?? null : null;
   const placed = layoutXrayOrganPills(measured, width, height, {
@@ -215,6 +219,7 @@ export function drawXrayOrganPills(
   });
 
   for (const p of placed) {
+    rctx.recordXrayPillRect?.({ x: p.lx - p.bw / 2, y: p.ly - p.bh / 2, w: p.bw, h: p.bh });
     ctx.strokeStyle = `${p.color}99`;
     ctx.lineWidth = 1.15;
     ctx.setLineDash([3, 3.5]);
@@ -232,12 +237,12 @@ export function drawXrayOrganPills(
     ctx.fillStyle = 'rgba(4, 12, 28, 0.84)';
     ctx.strokeStyle = p.color;
     ctx.lineWidth = 1;
-    rctx.roundRect(ctx, p.lx - p.bw / 2, p.ly - p.bh / 2, p.bw, p.bh, 9);
+    rctx.roundRect(ctx, p.lx - p.bw / 2, p.ly - p.bh / 2, p.bw, p.bh, metrics.radius);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#f8fbff';
-    ctx.fillText(p.text, p.lx, p.ly + 3.5);
+    ctx.fillText(p.text, p.lx, p.ly + metrics.baselineOffset);
   }
   ctx.restore();
 }
