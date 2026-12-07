@@ -224,55 +224,8 @@ export function buildSystemInstruction(
     `- X-Ray Physiology View: ${snapshot.xrayMode ? 'ON (internal organs visible)' : 'OFF'}`
   );
 
-  if (snapshot.episodeKind) {
-    const epTitle =
-      snapshot.episodeKind === 'brinicle'
-        ? 'The Antarctic Brinicle'
-        : snapshot.episodeKind === 'whalefall'
-          ? 'Abyssal Whale Fall'
-          : snapshot.episodeKind === 'dvm'
-            ? 'The Great Vertical Migration'
-            : snapshot.episodeKind === 'bubble_net'
-              ? 'Humpback Bubble-Net Feeding'
-              : snapshot.episodeKind === 'orca_wave_wash'
-                ? 'Antarctic Orca Wave-Washing'
-                : snapshot.episodeKind === 'brine_pool'
-                  ? 'Abyssal Brine Pool — The Underwater Lake'
-                  : snapshot.episodeKind === 'barreleye_thief'
-                    ? 'Deep-Sea Barreleye Fish — The Glass-Domed Thief'
-                    : snapshot.episodeKind === 'thresher_whip'
-                      ? 'Pelagic Thresher Shark — The Underwater Bullwhip'
-                      : snapshot.episodeKind === 'blue_whale_gulp'
-                        ? 'Blue Whale — The Biggest Gulp on Earth'
-                        : snapshot.episodeKind === 'iguana_cold_dive'
-                          ? 'Galápagos Marine Iguana — The Sun-Powered Cold-Current Diver'
-                          : snapshot.episodeKind === 'swordfish_bullet_time'
-                            ? 'Swordfish — Bullet-Time at Midnight'
-                            : snapshot.episodeKind === 'gannet_plunge_dive'
-                              ? 'Cape Gannet & The Sardine Run — 100 km/h Plunge-Dive'
-                              : snapshot.episodeKind === 'cuttlefish_hypnosis'
-                                ? 'Giant Australian Cuttlefish — The Living Hypnotic Billboard'
-                                : snapshot.episodeKind === 'mantis_shrimp_strike'
-                                  ? 'Peacock Mantis Shrimp — The Crossbow Cavitation Boxer'
-                                  : snapshot.episodeKind === 'manta_ricochet'
-                                    ? 'Reef Manta Ray — The Ricochet Cyclone'
-                                    : snapshot.episodeKind === 'electric_ray_battery'
-                                      ? 'Marbled Electric Ray — The 200-Volt Living Battery'
-                                      : snapshot.episodeKind === 'hammerhead_breath_hold'
-                                        ? 'Scalloped Hammerhead — The Breath-Holding Shark'
-                                        : snapshot.episodeKind === 'sailfish_invisible_sword'
-                                          ? 'Sailfish — The Invisible Sword'
-                                          : snapshot.episodeKind === 'octopus_long_watch'
-                                            ? 'Giant Pacific Octopus — The Hunter Who Stopped Eating'
-                                          : snapshot.episodeKind === 'humboldt_squid_double_life'
-                                            ? 'Humboldt Squid — The Red Devil’s Double Life'
-                                            : snapshot.episodeKind === 'larvacean_mucus_palace'
-                                              ? 'Giant Larvacean — The 1-Meter Mucus Palace'
-                                              : snapshot.episodeKind === 'coral_spawning'
-                                                ? 'Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm'
-                                                : snapshot.episodeKind === 'dolphin_mud_ring'
-                                                  ? 'Bottlenose Dolphin — The Mud-Ring Net'
-                                                  : 'Black Smokers & Yeti Crabs';
+  if (snapshot.episodeKind && epMeta) {
+    const epTitle = epMeta.title;
     lines.push(
       `- Active Rare Episode: ${epTitle}${snapshot.episodeChapter ? ` — Chapter: ${snapshot.episodeChapter}` : ''}`
     );

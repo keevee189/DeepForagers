@@ -1237,6 +1237,7 @@ export class OverlaysController {
       this.host.refreshGeminiAvailability();
     }
     this.dom.factPopup.classList.remove('hidden');
+    this.dom.btnCloseFact.focus();
     if (this.host.isPausedByHeroHover()) {
       this.pausedByFactPopup = true;
       this.host.setPausedByHeroHover(false);
