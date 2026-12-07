@@ -8381,6 +8381,13 @@ describe('Episode 24: Bottlenose Dolphin — The Mud-Ring Net', () => {
     assert.ok(sMid.jawOpen > 0.7, 'catcher jaws open wide before snap');
     assert.equal(sEnd.caught, true);
     assert.ok(sEnd.jawOpen < 0.15, 'catcher jaws snap shut on interception');
+    assert.equal(sEnd.catcherSurge, 0, 'catcher returns to waterline instead of hovering at u = 1');
+    const coords = computeDolphinMudRingActorScreenCoords(
+      createEpisodeTripState('dolphin_mud_ring', 'whale', { viewportWidth: 1280 }).episode! as import('../ts/types.js').DolphinMudRingState,
+      1280,
+      800
+    );
+    assert.ok(coords.seafloorY - coords.waterlineY <= 110, 'water column reads visually knee-deep (< 1 m)');
   });
 
   it('maintains C0 continuity across chapter seams [40, 80, 118] and reaches completion', () => {

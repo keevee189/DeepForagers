@@ -11920,6 +11920,7 @@ export function getEpisodeTelemetry(ep: EpisodeState): EpisodeTelemetrySnapshot 
     pressureAtm,
     tempText,
     showEnvStrip: ep.kind !== 'orca_wave_wash',
+    ...(ep.kind === 'dolphin_mud_ring' ? { depthText: ep.depthM.toFixed(1) } : {}),
   };
 }
 
@@ -12660,10 +12661,10 @@ export function evaluateDolphinSnap(strikeU: number): DolphinSnapEval {
   const mulletArcY = u < 0.78 ? arcRaw : dmLerp(arcRaw, 0.28, dmSmooth(0.78, 1.0, u));
   const mulletPitchRad = dmLerp(-0.78, 0.56, u);
 
-  // Catcher surges up from outside the wall to meet the mullet at u = 0.78
+  // Catcher surges up from outside the wall to meet the mullet at u = 0.78, then drops cleanly back to waterline
   const surgeUp = dmSmooth(0.18, 0.74, u);
   const surgeBack = dmSmooth(0.84, 1.0, u);
-  const catcherSurge = dmClamp(surgeUp * (1 - 0.35 * surgeBack), 0, 1);
+  const catcherSurge = dmClamp(surgeUp * (1 - surgeBack), 0, 1);
 
   // Jaws open wide (0.95) on approach, then snap shut (0.95 -> 0.04) at u = 0.72..0.82
   const openRamp = dmSmooth(0.10, 0.42, u) * 0.95;
@@ -12903,9 +12904,9 @@ export function computeDolphinMudRingActorScreenCoords(
   const bottomInset = W > 768 ? 190 : 380;
   const bandBot = Math.max(topInset + 160, H - bottomInset);
 
-  // Split-screen waterline sits high enough to show both sky leaps and knee-deep mud floor
-  const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.28);
-  const seafloorY = Math.round(bandBot - (mob ? 16 : 22));
+  // Split-screen waterline sits high enough for sky leaps while keeping the bank visually knee-deep (< 1 m)
+  const waterlineY = Math.round(topInset + (bandBot - topInset) * 0.48);
+  const seafloorY = Math.round(Math.min(bandBot - (mob ? 14 : 18), waterlineY + (mob ? 72 : 96)));
 
   const ringX = Math.round(mob ? W * 0.44 : Math.min(W * 0.46, card.x - 190));
   const ringY = Math.round(dmLerp(waterlineY, seafloorY, 0.56));
