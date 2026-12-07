@@ -6,6 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-06 | Split out of [global-ui-audit-and-guards](../global-ui-audit-and-guards/DESIGN.md) during ideation. Vijay: *"Yes we definitely need more test coverage for such mishaps."* |
+| Revisit | Next up | 2026-12-07 | Vijay: *"lets just record these in our design documents and we can revisit them first thing tomorrow"*. Top priority on 2026-12-07, after the `20261206_claude_review_fixes` work. |
 | Implemented | Pending | | Commit (`fix(runtime-text-guard): implemented`): |
 | Archived | Pending | | |
 

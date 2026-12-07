@@ -8,6 +8,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-06 | First draft by Antigravity from [claude_review.md](../../code_reviews/20261206/claude_review.md); reworked by Claude after ideation with Vijay |
+| Revisit | Next up | 2026-12-07 | Vijay: *"lets just record these in our design documents and we can revisit them first thing tomorrow"*. Top priority on 2026-12-07, after the `20261206_claude_review_fixes` work. |
 | Implemented | Pending | | Commit (`fix(global-ui-audit-and-guards): implemented`): |
 | Archived | Pending | | |
 
