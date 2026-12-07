@@ -1,0 +1,78 @@
+# Fix Spec: "No Bends" claim on the whale, seals, narwhal and turtle (`no-bends-claim`)
+
+> Copied from [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md). Do not modify production code until signed off (*"Fix spec approved"*).
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-07 | Vijay: "lets do the whale fix first as it is quick" |
+| Implemented | Pending | | Commit (`fix(no-bends-claim): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Track B — Visual / Simulation / Retrofit`
+- **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) (pill and badge text), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md) (narration headroom, if the clip is regenerated), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) (lung pill).
+
+## 1. Problem & Root Cause
+The app tells kids that lung collapse means a diver "never gets the bends". The science says collapse **lowers** the risk but does not remove it:
+- **Moore & Early 2004** (*Science* 306:2215, "Cumulative sperm whale bone damage and the bends"; [WHOI release](https://www.whoi.edu/press-room/news-release/cumulative-sperm-whale-bone-damage-and-the-bends)): sperm whale skeletons show bends-like bone damage (dysbaric osteonecrosis) that grows with age and size.
+- **Hooker et al. 2012** (*Proc. R. Soc. B* 279:1041, "Deadly diving? Physiological and behavioural management of decompression stress in diving mammals"): diving mammals *manage* nitrogen risk with lung collapse, exhaling and behaviour; they are not immune.
+- The beaked whale already had this claim marked **Refuted** (diver-c-cuviers-beaked-whale C8) and fixed to "N₂ Limited". The other divers kept the old wording because the guard's BANNED_CLAIMS only lists the beaked whale.
+
+Where it shows (33 catalog lines: 17 `hud.lungs`, 15 `gemini.prompt`, 1 `story.text`, plus canvas text the catalog cannot see):
+
+| # | Where | File | Divers | Current text |
+| :-- | :-- | :-- | :-- | :-- |
+| 1 | HUD Lung Volume | `ts/ui/hudText.ts:100` | whale, seal, weddell, narwhal, leatherback | `NN% • No Bends` |
+| 2 | X-Ray lung pill | `ts/render/divers.ts:456, 863, 1191, 1569` | whale, seal, weddell, narwhal | `Lungs NN% • No Bends` |
+| 3 | Spotlight badge + Story card | `ts/simEngine.ts:3610–3619` | non-beaked lung divers | `Alveoli Sealed • No Bends` / `PRESSURE ADAPTATION • NO BENDS` / "…preventing decompression sickness." |
+| 4 | Gemini prompt | `ts/chatContext.ts:266` | same | "…so N₂ cannot enter blood (No Bends)" |
+| 5 | Whale fact | `ts/content.ts:1170` | whale | "…so it never gets "the bends"!" |
+| 6 | Whale story beat | `ts/divers.ts:326` | whale | "…so he won't get "the bends."" |
+| 7 | **Narration** (has a WAV) | `ts/content.ts:2113`, `audio/narration/adapt_whale_lungs.wav` (15.4 s) | whale | "…sealing nitrogen away so he never suffers the bends." |
+| 8 | Seal narration/fact | `ts/content.ts:2069` | seal | "…prevent nitrogen bubbles at extreme depth." |
+| 9 | Code comments | `ts/data.ts:74`, `ts/render/divers.ts:236` | — | "N₂ cannot enter the bloodstream" / "(`No Bends`)" |
+
+Fine as written (they say "lower" or "keep out of lungs", not "never"): `ts/content.ts:1212`, `ts/simEngine.ts:3282`, `ts/divers.ts:509`.
+
+## 2. Proposed Fix & Files Touched
+Use the beaked whale's wording as the house phrase: **"N₂ Limited"** on short labels, **"lowers the risk of the bends"** in sentences.
+
+| # | New text |
+| :-- | :-- |
+| 1 | `NN% • N₂ Limited` for every lung diver (drop the beaked-whale special case) |
+| 2 | `Lungs NN% • N₂ Limited` |
+| 3 | Badge `Alveoli Sealed • N₂ Limited`; phase `PRESSURE ADAPTATION • N₂ LIMITED`; title "Alveoli Collapse Flat to Limit Nitrogen!"; story "Below ~70 m, flexible alveoli fold flat and push air into the stiff windpipe, so far less nitrogen dissolves into blood—lowering the risk of the bends. {xrayHint}" |
+| 4 | "…air shunted into rigid cartilage trachea, sharply limiting N₂ uptake (lowers but does not remove bends risk; sperm whale bones show bends-like damage)" |
+| 5 | "…This keeps most nitrogen out of its blood, lowering its risk of "the bends"!" |
+| 6 | "…pushing air out of them to lower his risk of "the bends."" |
+| 7 | "At one hundred meters—eleven atmospheres of pressure—flexible hinged ribs let his lungs collapse completely, keeping most nitrogen out of his blood to lower his risk of the bends." (26 → 30 words, about +2 s) |
+| 8 | "…emptying his lungs to cut buoyancy and lower the risk of nitrogen bubbles at extreme depth." |
+| 9 | Comments match the new wording. |
+
+**Guard:** move "No Bends", "never gets \"the bends\"", "never suffers the bends", "preventing decompression sickness" and "cannot enter blood" into BANNED_CLAIMS for whale, seal, weddell, narwhal and leatherback (cite this spec), so the claim can't come back. Update `tests/fixtures/runtime-text.catalog.txt`; fix any test that asserts the old text; `REQUIREMENTS.md` wording where it repeats "No Bends".
+
+**Files:** `ts/ui/hudText.ts`, `ts/render/divers.ts`, `ts/simEngine.ts`, `ts/chatContext.ts`, `ts/content.ts`, `ts/divers.ts`, `ts/data.ts`, `tests/fixtures/text-guard.ts`, `tests/fixtures/runtime-text.catalog.txt`, affected tests, `REQUIREMENTS.md`, and (if Decision 1 = regenerate) `audio/narration/adapt_whale_lungs.wav`.
+
+**Open question for Vijay:** regenerate the `adapt_whale_lungs` narration with the new line (recommended: the voice is the loudest place the claim appears), or keep the old audio and change only the on-screen text (the voice would then still say "never suffers the bends").
+
+## 3. Track Checklists
+### Track A — UI, Routing & State Edge Cases
+N/A — text only; no routing, state or storage changes.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **Applicable standards:** "N₂ Limited" (10 chars) is two characters longer than "No Bends"; check lung pill width and anti-overlap at `1280×800` and `390×844`; if the clip is regenerated, `tests/narration.test.ts` headroom must stay `≥ 1.5 s` (floor) with the real WAV.
+- [ ] **Factual claims:** every changed line says "limits/lowers", never "never/prevents", backed by Moore & Early 2004 and Hooker et al. 2012.
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`) | | | |
+| Local checkpoint commit (`fix(no-bends-claim): implemented`) | | | |
+| `/check-code 20261207 plans/fixes/no-bends-claim` | | | |
+| `/check-ui plans/fixes/no-bends-claim 20261207 <url>` | | | |
+
+## Decision Log
+| Date | Gate | Decision | Rejected | Why |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-07 | Spec | Reuse beaked whale's "N₂ Limited" wording for all lung divers | Diver-specific labels | One phrase, already reviewed, keeps pills short |
