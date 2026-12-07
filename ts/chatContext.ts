@@ -299,14 +299,18 @@ export function buildSystemInstruction(
       );
     } else if (snapshot.currentDepthMeters >= diverSpec.negativeBuoyancyThresholdM) {
       lines.push(
-        `- Alveolar Collapse Shield: Alveoli collapsed flat past ${diverSpec.negativeBuoyancyThresholdM} m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)`
+        snapshot.activeDiver === 'beaked_whale'
+          ? `- Alveolar Collapse: Progressive alveolar compression below ${diverSpec.negativeBuoyancyThresholdM} m sharply limits further N₂ uptake at depth (though panicked ascents can still trigger gas-bubble emboli)`
+          : `- Alveolar Collapse Shield: Alveoli collapsed flat past ${diverSpec.negativeBuoyancyThresholdM} m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)`
       );
     }
   }
 
   if (snapshot.glideActive) {
     lines.push(
-      `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort • ~50% O₂ savings)`
+      snapshot.activeDiver === 'beaked_whale'
+        ? `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung compression • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort)`
+        : `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort • ~50% O₂ savings)`
     );
   }
 

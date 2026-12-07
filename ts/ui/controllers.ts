@@ -779,7 +779,7 @@ export class HudController {
       s.diver === 'bluefin_tuna'
         ? 'Gills • 24/7 Ram'
         : lungPct <= 22
-          ? `${lungPct}% • No Bends`
+          ? `${lungPct}% • ${s.diver === 'beaked_whale' ? 'N₂ Limited' : 'No Bends'}`
           : spec.exhalesBeforeDive && lungPct <= 48
             ? `${lungPct}% Exhaled`
             : `${lungPct}% Full`;
@@ -809,12 +809,16 @@ export class HudController {
         this._setTextIfChanged(
           'glideTooltipTitle',
           this.dom.glideTooltipTitle,
-          `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`
+          s.diver === 'beaked_whale'
+            ? `Negative Buoyancy • ${effortPct}% Fluke Effort • Passive Glide`
+            : `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`
         );
         this._setTextIfChanged(
           'glideTooltipBody',
           this.dom.glideTooltipBody,
-          `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`
+          s.diver === 'beaked_whale'
+            ? `Past ${thresholdM} m, progressive lung compression makes the diver denser than seawater—coasting motionless in controlled freefall to conserve stroke energy.`
+            : `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`
         );
       } else if (isResting) {
         if (s.diver === 'bluefin_tuna') {
