@@ -53,7 +53,7 @@ Unchanged on purpose: `Spermaceti • Cooled` / `Warm`, `Stomach • Low Fill`, 
 
 ### 2.3 Phone cuttlefish framing (`ts/render/episodes/sensoryReef.ts`, `ts/renderer.ts`, `ts/render/episodesShared.ts`)
 - Add a pure `cuttlefishStageLift(w, h): number` in `episodesShared.ts`. It returns `0` when `!isCompactCanvas(w)`. Otherwise it returns the constant upward shift that puts the hero's lowest keyframe (`cy = 0.72`) plus its body half-height (`~0.2 L`) at or above `h − hudFallbackBottomInset(w) − HUD_PILL_PAD`. It is a constant per viewport size, so chapter boundaries can't blip.
-- Apply the lift once to the whole cuttlefish action layer: hero, crab, ink, jet vortex, strike geometry, spotlight anchor (`getHeroScreenPosition`), and the hit-testing block (`ts/renderer.ts:728`). The background reef, sand and kelp stay put.
+- Apply the lift once to the whole cuttlefish action layer: hero, crab, ink, jet vortex, strike geometry, spotlight anchors (`resolveEpisodeFeatureWorldPos` in `ts/episodes.ts`), and the hit-testing block (`ts/renderer.ts:728`). The background reef, sand and kelp stay put.
 - Pull the 5 pill inputs into a pure `cuttlefishXrayPillInputs(ep, w, h)` (`sensoryReef.ts`) used by both the renderer and the test, so the test checks real geometry. On compact viewports its slots spread `1.9×` farther from the body so the pills don't hide the hero.
 - On compact viewports, draw the `CRAB HYPNOTIZED` kinetic badge under the crab instead of above it, so it doesn't land on the lower pills.
 - `cuttlefishStageLift` lives in `ts/render/hudLayout.ts` (pure, no DOM) so `ts/episodes.ts` (spotlight anchors) and `ts/renderer.ts` (hit-testing) share it. At `390×844` it is `225 px`; `0` at `> 640 px`.
@@ -86,5 +86,5 @@ Unchanged on purpose: `Spermaceti • Cooled` / `Warm`, `Stomach • Low Fill`, 
 | `npm run test:ui` (only once the `ui-smoke-guard` fix has landed on the base branch; else `N/A`) | N/A | 2026-12-07 | `test:ui` is not on `20261207` yet (`ui-smoke-guard` still in progress) |
 | Live browser check (`1280×800`, `768×1024` & `390×844`): cuttlefish Ch1–Ch4, whale, seal, leatherback | PASS | 2026-12-07 | Headless Chrome, 0 page errors. Phone cuttlefish: hero and crab above the Story card in all 4 chapters, pills above/below the body, crab badge clear of pills. Desktop and tablet cuttlefish unchanged. Seal shows `Lungs 10% • N₂ Limited` and `Blood: Core Only`. Pre-existing, not touched: desktop Ch2 `2.5 Hz Passing Cloud Strobe` spotlight badge overlaps `CRAB HYPNOTIZED`; phone Ch3 slow-mo banner tucks under the telemetry bar. |
 | Local checkpoint commit (`fix(xray-pill-followup): implemented`) | | | Clean git tree before review |
-| `/check-code 20261207 plans/fixes/xray-pill-followup` | | | |
+| `/check-code 20261207 plans/fixes/xray-pill-followup` | PASS AFTER FIXES | 2026-12-07 | Reviewed 795ff41; Must-Fix: 1 (no test for hit-test + spotlight anchors under the phone lift) |
 | `/check-ui plans/fixes/xray-pill-followup 20261207 <url>` | | | |

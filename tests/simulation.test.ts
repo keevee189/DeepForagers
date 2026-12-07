@@ -8218,6 +8218,33 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     assert.equal(chaptersSeen.size, 4, 'sampled all 4 chapters');
   });
 
+  it('taps and spotlights follow the lifted phone Cuttlefish stage (desktop unchanged)', () => {
+    // plans/fixes/xray-pill-followup §2.3: hit-testing (ts/renderer.ts) and spotlight anchors (ts/episodes.ts)
+    // must use the same constant lift as the drawing.
+    const heroIds = ['cuttlefish_skin', 'cuttlefish_cuttlebone', 'cuttlefish_tentacles'];
+    const isHero = (hit: ReturnType<typeof hitTestScene>): boolean =>
+      hit?.kind === 'episode_feature' && heroIds.includes(hit.featureId);
+    for (const [w, h] of [[390, 844], [1280, 800]] as const) {
+      const state = createEpisodeTripState('cuttlefish_hypnosis', 'whale', { viewportWidth: w });
+      const ep = state.episode;
+      assert.ok(ep && ep.kind === 'cuttlefish_hypnosis');
+      ep.sceneWidthPx = w;
+      ep.sceneHeightPx = h;
+      const lift = cuttlefishStageLift(w, h);
+      const drawnX = ep.cx * w;
+      const drawnY = ep.cy * h - lift;
+      assert.ok(isHero(hitTestScene(state, drawnX, drawnY, w, h)), `${w}x${h}: tapping the drawn hero hits it`);
+      if (lift > 0) {
+        assert.equal(isHero(hitTestScene(state, drawnX, ep.cy * h, w, h)), false, `${w}x${h}: the unlifted spot is empty`);
+      }
+      const wp = resolveEpisodeFeatureWorldPos(state, 'cuttlefish_hypnosis', 'cuttlefish_w_pupil');
+      const zoom = 1 + ep.bulletBlend * 0.13;
+      const expectedY = h * 0.68 + (ep.cy * h - h * 0.68) * zoom - lift;
+      const sy = depthToScreenY(wp.depth, state.cameraDepth, state.pxPerMeter, h);
+      assert.ok(Math.abs(sy - expectedY) < 1, `${w}x${h}: spotlight anchor y=${sy.toFixed(1)} vs drawn hero ${expectedY.toFixed(1)}`);
+    }
+  });
+
   it('keeps the phone Cuttlefish card type no smaller than desktop and fits 4 rows inside the card', () => {
     const px = (font: string): number => Number(/([0-9.]+)px/.exec(font)![1]);
     const desk = cuttlefishCardLayout(1280);

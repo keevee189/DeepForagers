@@ -85,7 +85,12 @@ export function hudFallbackBottomInset(viewportWidth: number): number {
   return viewportWidth > 768 ? 190 : 380;
 }
 
-/** Cuttlefish stage: lowest hero centre (`cy`) and the crab's resting line, as fractions of height (`ts/episodes.ts`). */
+/**
+ * Cuttlefish stage: lowest hero centre (`cy`) and the crab's resting line, as fractions of height, copied from
+ * `computeCuttlefishHypnosisKinematics` (`ts/episodes.ts`). Kept here (pure, no imports) so both the sim and the
+ * renderer can share the lift without a sim→render cycle; the all-chapter band test in tests/simulation.test.ts
+ * fails if the kinematics move outside them.
+ */
 const CUTTLEFISH_HERO_MAX_CY = 0.72;
 const CUTTLEFISH_HERO_MIN_CY = 0.52;
 const CUTTLEFISH_CRAB_CY = 0.785;
