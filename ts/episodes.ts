@@ -884,7 +884,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
     chapters: ['The Chalky Shallows', 'Whip Up the Wall', 'Airborne Leap!', 'Share & Settle'],
     chapterBoundariesSec: [40, 80, 118],
     scienceHook:
-      'In Florida Bay’s < 1 m carbonate mud flats, one ring-maker dolphin whips its tail to raise an ~8 m circular silt curtain, driving trapped mullet to leap into the air where waiting podmates catch them in mid-air.',
+      'In Florida Bay’s < 1 m carbonate mud flats, one ring-maker dolphin whips its tail to raise an ~8 m circular silt curtain, driving trapped mullet to leap into the air where some land right in reach of waiting podmates.',
     featureFact: {
       emoji: '🐬',
       name: 'Coastal Bottlenose Dolphin (Tursiops truncatus)',
@@ -911,7 +911,7 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     emoji: '🎯',
     name: 'Perimeter Catcher Podmate',
     depthLabel: 'Outside the Silt Curtain • 0–1 m',
-    desc: 'The pod hunts as a coordinated team: while one dolphin stirs up the mud ring, podmates line up around the outside with open mouths. When trapped mullet leap over the murky wall, catchers intercept them in mid-air.',
+    desc: 'The pod hunts as a coordinated team: while one dolphin stirs up the mud ring, podmates line up around the outside with open mouths. When trapped mullet leap over the murky wall, some land right in reach.',
     interaction:
       'Watch Chapter 3’s Slow-Mo Replay to see the catcher surge above the waterline and snap its conical-toothed jaws shut on an airborne mullet!',
   },
@@ -919,9 +919,9 @@ export const EPISODE_SUB_FEATURE_FACTS: Record<string, EpisodeFeatureFact> = {
     emoji: '🐟',
     name: 'Leaping Mullet (Mugil spp.)',
     depthLabel: 'Florida Bay Shallows • Surface–1 m',
-    desc: 'Startled schooling mullet refuse to swim through the dense carbonate silt curtain and try to escape by leaping into the air over the muddy wall—where some land right in reach of waiting dolphins.',
+    desc: 'Startled schooling mullet try to escape by leaping into the air over the dense carbonate silt curtain—where some land right in reach of waiting dolphins.',
     interaction:
-      'Click during Chapter 3’s High-Speed Replay or press X to compare the mullet’s < 0.4 s airborne arc at 1.0× real speed and slow motion.',
+      'Click during Chapter 3’s High-Speed Replay or press X to compare the mullet’s rapid airborne leap and jaw snap at 1.0× real speed and slow motion.',
   },
   dolphin_mud_curtain: {
     emoji: '🌫️',

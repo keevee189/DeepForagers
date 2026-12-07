@@ -2737,7 +2737,7 @@ export class DeepForagersApp {
           '⚡',
           'MUD-RING CH 3/4 • AIRBORNE LEAP!',
           'Trapped Mullet Leap Over the Wall — Slow-Mo Jaw Snap!',
-          'The mud wall closes! Startled mullet refuse to swim through the dense silt cloud and burst straight into the air—where waiting catchers intercept them in mid-air with open conical-toothed jaws.'
+          'The mud wall closes! Startled mullet leap into the air over the dense silt cloud—where some land right in reach of waiting catchers with open conical-toothed jaws.'
         );
       } else {
         this.hud.setStory(
