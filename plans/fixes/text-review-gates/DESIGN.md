@@ -81,5 +81,5 @@ On 2026-12-07 the new runtime text guard found 71 lines of wrong text already sh
 | `npm run typecheck && npm run build && npm test` | Pass | 2026-12-07 | 368/368 |
 | Trial run: `npm run text-review -- <a shipped episode>` gives a readable file with real numbers and correct `✓` / `NEW` / `MISSING` marks | Pass | 2026-12-07 | Sailfish (no Copy Deck, so all `NEW` as expected): 12 spotlight badges, Gemini chips and prompt, ranges like `2–3 m`. It surfaced a new leak: the badge `Dark Flank Flash (C4)` shows a claim ID on screen (for the leak-fix thread). Marking logic covered by `tests/text-review.test.ts`. ~13 s. |
 | Local checkpoint commit (`fix(text-review-gates): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/text-review-gates` | | | |
-| `/check-ui …` | | | `N/A — nothing shipped changed` expected |
+| `/check-code 20261207-runtime-text-guard plans/fixes/text-review-gates` | PASS | 2026-12-07 | Reviewed cf75535; Must-Fix: 0; Should-Fix fixed after review (negative-number ranges in `text-review.md`); deferred: update shared `check-ui` step 7 (agents repo, before archival); §8 backtick strings make the planned list noisy; ≥ 8-char substrings of narration count as `✓` |
+| `/check-ui …` | N/A | 2026-12-07 | Nothing shipped changed (tests, docs and tooling only) |

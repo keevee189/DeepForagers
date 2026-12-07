@@ -69,6 +69,15 @@ describe('Text review (plans/fixes/text-review-gates)', () => {
     // Lines every experience shows go to the shared section, with this episode's numbers collapsed to a range.
     assert.match(r.markdown, /<details>[\s\S]*`hud.env` 10–30 m[\s\S]*`shared` Same everywhere/);
     assert.equal(r.missing, 1);
+    const cold = buildTextReview(
+      exp as TextStop['experience'],
+      [stop(exp, 'ch1', ['hud.env: -1.9°C', 'popup: Ch 10-20']), stop(exp, 'ch2', ['hud.env: -1.8°C', 'popup: Ch 10-20'])],
+      { copyDeck: [], other: [] },
+      [],
+      'DESIGN.md'
+    );
+    assert.match(cold.markdown, /`hud.env` -1.9–-1.8°C/);
+    assert.match(cold.markdown, /`popup` Ch 10-20/);
     assert.equal(r.matched, 3);
     assert.equal(r.fresh, 1);
   });

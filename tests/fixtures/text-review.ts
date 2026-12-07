@@ -103,7 +103,8 @@ export function parsePlannedCopy(md: string): PlannedCopy {
 /** Copy Deck `Where` values whose text the runtime collector sees. */
 const COLLECTED_WHERE = /^\s*(spotlight|gemini)/i;
 
-const NUM = /\d[\d,]*(\.\d+)?/g;
+/** A number, with its minus sign unless it follows a word character (`10-20` stays two positives). */
+const NUM = /(?<!\w)-?\d[\d,]*(\.\d+)?|\d[\d,]*(\.\d+)?/g;
 
 /** Lines that differ only in their numbers become one template with each number shown as its range. */
 function collapseNumbers(lines: readonly string[]): string[] {
