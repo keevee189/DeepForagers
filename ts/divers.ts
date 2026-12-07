@@ -1914,7 +1914,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
         icon: '🌙',
         phase: 'SHALLOW RECOVERY • DESCENDING',
         title: 'Silent Shallow Recovery Dive',
-        text: 'Gliding silently into ~50–280 m water between deep foraging bouts—no echolocation clicks, minimal fluke effort.',
+        text: 'Gliding silently on a shallow recovery dive (median ~280 m; range ~50–800 m)—no echolocation clicks, minimal fluke effort.',
       },
       sleepMission: {
         badgeTag: 'SHALLOW RECOVERY',

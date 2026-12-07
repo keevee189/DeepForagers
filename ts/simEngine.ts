@@ -4032,7 +4032,7 @@ function updateDescending(
         addPopup(s, w.x + 85, w.depth - 14, 'Heart chilling (ambient)!', '#38bdf8');
       }
     } else {
-      s.sonarLabel = '24/7 Ram Flow';
+      s.sonarLabel = 'Sharp Vision';
     }
   } else if (s.diver === 'beaked_whale') {
     if (isBeakedSleep) {
@@ -4302,7 +4302,7 @@ function updateRepositioning(
     s.sonarLabel = goingUp ? 'Shallow Recon 👁️' : sense.label;
     w.whiskerGlow = sense.active ? 0.5 : 0;
   } else if (s.diver === 'bluefin_tuna') {
-    s.sonarLabel = '24/7 Ram Flow';
+    s.sonarLabel = 'Sharp Vision';
     w.grooveFold = 1;
     w.jawOpen = 0.22;
     const ambient = spec.computeWaterTemp?.(w.depth) ?? 15;

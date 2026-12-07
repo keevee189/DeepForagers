@@ -179,7 +179,9 @@ export const HERO_BIO_CARDS: Record<
 
 /** Returns the depth-ruler maximum scale in metres (3,000 m for Cuvier's beaked whale; 2,400 m otherwise). */
 export function getDiverMaxDepthScaleM(diver: DiverSpecies, isEpisode = false): number {
-  return !isEpisode && diver === 'beaked_whale' ? 3000 : 2400;
+  if (!isEpisode && diver === 'beaked_whale') return 3000;
+  if (!isEpisode && diver === 'bluefin_tuna') return 800;
+  return 2400;
 }
 
 /**

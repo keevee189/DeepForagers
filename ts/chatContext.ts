@@ -288,10 +288,16 @@ export function buildSystemInstruction(
   }
 
   if (snapshot.xrayMode && diverSpec && !snapshot.episodeKind) {
-    const stores = diverSpec.oxygenStores;
-    lines.push(
-      `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% ${snapshot.activeDiver === 'penguin' ? 'Rigid Lungs & Air Sacs' : 'Lungs'}`
-    );
+    if (snapshot.activeDiver === 'bluefin_tuna') {
+      lines.push(
+        `- Ram-Ventilation & Regional Endothermy: Obligate 24/7 ram ventilator (continuous gill water flow, no breath-hold lung store); countercurrent retia mirabilia keep deep red swimming muscle up to +10–20°C warmer than ambient water while the gill-fed heart remains near ambient water temperature.`
+      );
+    } else {
+      const stores = diverSpec.oxygenStores;
+      lines.push(
+        `- Oxygen Store Partitioning: ${stores.musclePct}% Muscle Myoglobin, ${stores.bloodPct}% Blood Hemoglobin, ${stores.lungPct}% ${snapshot.activeDiver === 'penguin' ? 'Rigid Lungs & Air Sacs' : 'Lungs'}`
+      );
+    }
     if (snapshot.activeDiver === 'leatherback') {
       lines.push(
         `- Leatherback Reptile Physics: ~600 kg gigantothermy (+18°C core vs cold Nova Scotia water from size, thick fat, and nonstop wing-flight swimming); countercurrent flipper-base heat exchangers; flexible 7-ridge dermal shell & folding windpipe; backward-pointing esophageal papillae throat ratchet gripping jellyfish while seawater squirts out.`
