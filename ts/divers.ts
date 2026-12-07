@@ -37,7 +37,7 @@ export interface DiverSpec {
   surfaceZoneName: string;
   /** Gemini scene-card ascent wording; defaults to the air-breather line ("climbing back toward the surface for fresh air"). */
   ascentText?: string;
-  /** What the hero swims with, for HUD and Gemini text: only whales have flukes (`plans/fixes/known-text-leaks` Group 4). */
+  /** What the hero swims with, for HUD and Gemini text: only whales have flukes (`plans/fixed/known-text-leaks` Group 4). */
   stroke: { effort: 'Fluke' | 'Flipper' | 'Tail'; limbs: string };
   interactionLabel: string;
   senseLabel: { icon: 'sonar' | 'whiskers' | 'vision'; text: string };

@@ -173,7 +173,7 @@ export const IDENTITY_TOKENS: readonly IdentityToken[] = [
 ];
 
 /**
- * `index.html` elements whose own text the guard skips (`plans/fixes/known-text-leaks` Group 7): placeholders the
+ * `index.html` elements whose own text the guard skips (`plans/fixed/known-text-leaks` Group 7): placeholders the
  * app overwrites for the active hero before anyone sees them, and the landing intro, which names the whole app's
  * range ("From sunlit polar ice shelves to pitch-black abyssal trenches…"). Everything else in `index.html` is shown
  * for every experience, so it may not carry any identity token.
@@ -205,6 +205,6 @@ export const BANNED_CLAIMS: Partial<Record<ExperienceId, readonly string[]>> = {
 /**
  * Leaks already shipping, each as `<experience> | <token label> | <masked line>`, so the guard can start green
  * without hiding new ones. Fix them under their own fix spec and delete the entries in the same change.
- * The 71 entries found on 2026-12-07 were all fixed by `plans/fixes/known-text-leaks`; keep it empty.
+ * The 71 entries found on 2026-12-07 were all fixed by `plans/fixed/known-text-leaks`; keep it empty.
  */
 export const KNOWN_LEAKS: readonly string[] = [];

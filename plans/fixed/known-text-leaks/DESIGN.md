@@ -1,17 +1,17 @@
 # Fix Spec: Wrong-animal and wrong-place text (`known-text-leaks`)
 
-> Copied from [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md). Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/known-text-leaks/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/known-text-leaks/`).
+> Copied from [`FIX_TEMPLATE.md`](../../fixes/FIX_TEMPLATE.md). Archived 2026-12-07.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | "Fix spec approved" (after all 7 groups were walked through one at a time, §2). |
 | Implemented | Done | 2026-12-07 | Commit (`fix(known-text-leaks): implemented`): b2d340d |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-07 | "verified, archive it" — moved to `plans/fixed/known-text-leaks/` |
 
 - **Branch:** `20261207-known-text-leaks`, cut from day branch `20261207` (4d03a21).
 - **Track:** `Track B — Visual / Simulation / Retrofit`
-- **Governing standards:** [`episode-platform-and-ux-spec.md`](../../rules/standards/episode-platform-and-ux-spec.md) (Gemini context, HUD), [`canvas-callouts-spec.md`](../../rules/standards/canvas-callouts-spec.md) (spotlight badges). Guard: [`tests/runtime-text.test.ts`](../../tests/runtime-text.test.ts) with [`tests/fixtures/text-guard.ts`](../../tests/fixtures/text-guard.ts).
+- **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (Gemini context, HUD), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) (spotlight badges). Guard: [`tests/runtime-text.test.ts`](../../../tests/runtime-text.test.ts) with [`tests/fixtures/text-guard.ts`](../../../tests/fixtures/text-guard.ts).
 
 ## Decision Log
 | Date | Group | Decision | Rejected alternatives | Why |

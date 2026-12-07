@@ -603,7 +603,7 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
   });
 });
 
-describe('Leatherback never echolocates (plans/fixes/known-text-leaks Group 5)', () => {
+describe('Leatherback never echolocates (plans/fixed/known-text-leaks Group 5)', () => {
   it('shows no click / kHz sense label, sonar rings or click sounds in any phase', () => {
     for (const mode of ['typical', 'deep'] as const) {
       for (const seed of [3, 11, 29]) {

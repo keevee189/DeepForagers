@@ -804,7 +804,7 @@ describe('Foraging Trip Randomization & Catalog Integrity', () => {
 
   it('has 100% authentic Antarctic & Arctic prey, benthic habitats, struggle tiers, and wildlife catalogs', () => {
     assert.equal(PREY_CATALOG.length, 22);
-    // Narwhals eat armhook squid, not Antarctic octopus (plans/fixes/known-text-leaks Group 6).
+    // Narwhals eat armhook squid, not Antarctic octopus (plans/fixed/known-text-leaks Group 6).
     const narwhalPrey = getPreyCatalogForDiver('narwhal').map((p) => p.id);
     assert.ok(narwhalPrey.includes('armhook_squid'));
     assert.ok(!narwhalPrey.includes('deep_octopus'));

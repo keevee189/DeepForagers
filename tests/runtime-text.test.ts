@@ -11,7 +11,7 @@
  * 2. Guard: identity tokens may appear only in the experiences on their allow list, and each experience's
  *    Cut / Refuted claims may never appear (`tests/fixtures/text-guard.ts`). This part blocks the build.
  * 3. Claim IDs (`(C4)`) never reach the screen, and the static `index.html` text that every experience shares
- *    names no single animal or place (`plans/fixes/known-text-leaks`).
+ *    names no single animal or place (`plans/fixed/known-text-leaks`).
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

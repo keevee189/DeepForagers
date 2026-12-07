@@ -4195,7 +4195,7 @@ function updateForaging(
       emitWakeTrailParticles(s, pxPerMeter, w.x, s.targetDepth + wiggle.targetDepthOffsetM * 0.35, rng);
     }
   } else if (s.diver === 'leatherback') {
-    // Turtles do not echolocate: search by sight, no sonar rings (plans/fixes/known-text-leaks Group 5).
+    // Turtles do not echolocate: search by sight, no sonar rings (plans/fixed/known-text-leaks Group 5).
     s.sonarLabel = 'Sight';
   } else if (s.diver === 'penguin') {
     s.sonarLabel = 'Corneal Vision 👁️';
@@ -4301,7 +4301,7 @@ function updateRepositioning(
     const trill = computeWeddellTrillStatus(w.depth, false, false);
     s.sonarLabel = goingUp ? 'Ice Recon' : trill.label;
   } else if (s.diver === 'leatherback') {
-    // Turtles do not echolocate: no clicks, sonar rings or spermaceti (plans/fixes/known-text-leaks Group 5).
+    // Turtles do not echolocate: no clicks, sonar rings or spermaceti (plans/fixed/known-text-leaks Group 5).
     s.sonarLabel = 'Sight';
     w.sonarActive = false;
   } else if (s.diver === 'penguin') {

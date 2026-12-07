@@ -113,7 +113,7 @@ export const PREY_CATALOG: readonly PreyItem[] = [
       'Watch closely! Our Narwhal swings his 3-meter sensory tusk sideways to tap and stun the darting Arctic cod, then vacuums them right in!',
   },
   {
-    // plans/fixes/known-text-leaks Group 6: the narwhal's top winter prey (Laidre & Heide-Jørgensen 2005,
+    // plans/fixed/known-text-leaks Group 6: the narwhal's top winter prey (Laidre & Heide-Jørgensen 2005,
     // Mar Ecol Prog Ser 296:265 — Gonatus fabricii in 73% of late-fall/winter stomachs; mean squid mass ~23 g).
     id: 'armhook_squid',
     name: 'Armhook Squid',
