@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | Split out from [global-ui-audit-and-guards](../global-ui-audit-and-guards/DESIGN.md); refined and signed off by Vijay (*"fix spec approved"*) |
-| Implemented | Complete | 2026-12-07 | Commit (`fix(ui-smoke-guard): implemented`): pending local commit below |
+| Implemented | Complete | 2026-12-07 | Commit (`fix(ui-smoke-guard): implemented`): `358488b` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` (test/tooling, `package.json`, and merge-gate docs only; no shipped app code changes unless a real bug surfaces during the dry run)
@@ -72,6 +72,6 @@ This lets `/check-weekly` Phase 0 parse the score and failing checks directly wi
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 375/375 Node unit tests pass (8.74 s); `tests/ui/smoke.ui.ts` typechecks cleanly |
 | `npm run test:ui` (full run, timed) | PASS (×2) | 2026-12-07 | Two consecutive runs: 41/41 pass (`~36.5 s` browser suite, `~62 s` incl. build; target `≤ 90 s`), 0 failures across all 8 divers + 24 episodes + shared UI; `UI_SMOKE_SUMMARY={"passed":41,"failed":0,"counts":{"systemic":0,"crash":0,"interaction":0,"layout":0},"score":0,"threshold":5,"tripped":false}` |
 | Dry run: injected failure test | PASS (reverted) | 2026-12-07 | Temporarily injected `[systemic]` assertion failure: exited `1`, printed `FAIL [systemic] boot-hubs-and-shortcuts: ...` and `UI_SMOKE_SUMMARY={"passed":40,"failed":1,"counts":{"systemic":1,"crash":0,"interaction":0,"layout":0},"score":5,"threshold":5,"tripped":true}`; cleanly reverted before commit |
-| Local checkpoint commit (`fix(ui-smoke-guard): implemented`) | Pending | 2026-12-07 | Creating local checkpoint commit on `20261207-global-ui-audit-and-guards-imple` |
-| `/check-code 20261207 plans/fixes/ui-smoke-guard` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| Local checkpoint commit (`fix(ui-smoke-guard): implemented`) | Done | 2026-12-07 | `358488b` on clean git tree (`20261207-global-ui-audit-and-guards-imple`) |
+| `/check-code 20261207 plans/fixes/ui-smoke-guard` | PASS | 2026-12-07 | Reviewed `358488b`; Must-Fix: 0; deferred: `smoke.ui.ts:741` `innerText()` → `textContent` uniformity (Nice-to-have) |
 | `/check-ui plans/fixes/ui-smoke-guard 20261207 <url>` | N/A | 2026-12-07 | `N/A — nothing shipped changed` (tests, package.json/package-lock.json, AGENTS.md, README.md, and fix spec only) |
