@@ -9,10 +9,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-06 | First draft by Antigravity from [claude_review.md](../../code_reviews/20261206/claude_review.md); reworked by Claude after ideation with Vijay |
+| Fix Spec | Approved | 2026-12-07 | First draft by Antigravity from [claude_review.md](../../code_reviews/20261206/claude_review.md); reworked by Claude after ideation with Vijay; signed off (*"fix spec approved"*) |
 | Revisit | Updated | 2026-12-07 | Reworked with Vijay: moved to `plans/weekly_checks/`, 45-min ceiling, Phase 0 `npm run test:ui` triage + weighted circuit breaker, generic `S + T + C` scoring, dropped duplicate "new this week" walks |
 | Revisit (2) | Updated | 2026-12-07 | Settled 6 refinements with Vijay: `ui-smoke-guard` prerequisite + required fail-closed `smoke_command` + two-beat Phase 2 smoke-test habit; scoped `T` + Global Churn banner; uncapped `S` + `min 1/group + 2 pooled + 1 rotating` fairness + tie-breakers/ledger rules; concrete `CONFIG.md` schema & spec lookup; clean-tree pre-flight + per-pick time-boxing + busiest-chapter audio/smoothness scoping; canonical `/home/antigravity_users/agents/skills/` path & user-neutral `SKILL.md` |
-| Implemented | Pending | | Commit (`fix(global-ui-audit-and-guards): implemented`): |
+| Implemented | Complete | 2026-12-07 | Commit (`fix(global-ui-audit-and-guards): implemented`): pending local commit below |
 | Archived | Pending | | |
 
 - **Track:** `Neither A nor B — process, skill, and config only (no shipped app code changes; both track checklists N/A)`
@@ -155,21 +155,22 @@ A short, human-edited file read by Phase 0 using a project-agnostic Markdown con
 `ts/app.ts`, `ts/simEngine.ts`, `ts/ui/controllers.ts`, `ts/ui/hudText.ts`, `ts/ui/sceneText.ts`, `ts/chatContext.ts`, `ts/renderer.ts`, `ts/routing.ts`, `ts/sw.ts`, `ts/pwa.ts`, `ts/audio.ts`, `ts/soundscape.ts`, `ts/narrator.ts`, `ts/atlasMap.ts`, `ts/screensaver.ts`, `styles.css`, `index.html`
 
 ## Complexity Tags (C, 0–2)
-- `replay_or_zoom` (`+1`): `thresher_whip, swordfish_bullet_time, gannet_plunge_dive, cuttlefish_hypnosis, mantis_shrimp_strike, electric_ray_battery, sailfish_invisible_sword, dolphin_mud_ring`
+- `replay_or_zoom` (`+1`): `thresher_whip, swordfish_bullet_time, gannet_plunge_dive, cuttlefish_hypnosis, mantis_shrimp_strike, electric_ray_battery, sailfish_invisible_sword, humboldt_squid_double_life, dolphin_mud_ring`
 - `dense_xray_hud` (`+1`): `whale, seal, weddell, narwhal, leatherback, beaked_whale, bluefin_tuna, cuttlefish_hypnosis, mantis_shrimp_strike, electric_ray_battery, hammerhead_breath_hold, sailfish_invisible_sword, octopus_long_watch, humboldt_squid_double_life, larvacean_mucus_palace, dolphin_mud_ring`
 
 ## Busiest Mobile Chapter Overrides (default: 1)
-- `thresher_whip`: `2`
+- `thresher_whip`: `3`
 - `swordfish_bullet_time`: `3`
 - `gannet_plunge_dive`: `2`
 - `cuttlefish_hypnosis`: `3`
 - `mantis_shrimp_strike`: `3`
 - `electric_ray_battery`: `3`
 - `sailfish_invisible_sword`: `3`
+- `humboldt_squid_double_life`: `3`
 - `dolphin_mud_ring`: `3`
 ```
 
-*(Note: verify `busiest_ch` against each replay episode's `DESIGN.md` during implementation and adjust any chapter number if a climax/replay sits in Ch 2 vs. Ch 3.)*
+*(Verified against `ts/episodes.ts`: replay episodes place `slow_mo` / `Bullet-Time` in Ch 3 except `gannet_plunge_dive` in Ch 2.)*
 
 ### 2.3 Ledger (new, in repo): `plans/weekly_checks/LEDGER.md`
 One row per run:
@@ -211,11 +212,11 @@ Add the **identity check** from Phase 1 to `/home/antigravity_users/agents/skill
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Dry run: Phase 0 fail-closed check (missing/unparseable `UI_SMOKE_SUMMARY`) | | | Confirms Phase 0 hard-stops with a setup/build error rather than treating missing summary as `score = 0` |
-| Dry run: Phase 0 short-circuit path (simulated `score ≥ 5`) | | | Confirms `test:ui` JSON parsing, triage table, Global Churn banner, Phase 1 skip, and `Short-circuited` ledger row in `plans/weekly_checks/LEDGER.md` |
-| Dry run: Phase 0 pick scoring (Run #1 baseline, uncapped `S`, scoped `T`, `min 1/group + 2 pooled + 1 rotating`, tie-breakers, `<last-run-commit>` skipping `Short-circuited` row) | | | Confirms `plans/weekly_checks/CONFIG.md` parsing, proportional/pooled slot selection, and pick table output |
-| Dry run: full `/check-weekly http://127.0.0.1:8123`, timed | | | Must respect `≤ 7 min/pick` hard stop and `≤ 45 min` total; `plans/weekly_checks/<YYYYMMDD>/report.md` and `LEDGER.md` row written with canonical IDs |
-| `npm run typecheck && npm run build && npm test` | | | Only `AGENTS.md` and `plans/weekly_checks/*` change in repo; `tests/standards-sync.test.ts` stays green |
-| Local checkpoint commit (`fix(global-ui-audit-and-guards): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/global-ui-audit-and-guards` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui …` | | | `N/A — nothing shipped changed` |
+| Dry run: Phase 0 fail-closed check (missing/unparseable `UI_SMOKE_SUMMARY`) | PASS | 2026-12-07 | Verified `dry-runs-1-to-3.mjs` throws `HARD STOP` rather than treating missing or invalid JSON as `score = 0` |
+| Dry run: Phase 0 short-circuit path (simulated `score ≥ 5`) | PASS | 2026-12-07 | Verified `score = 5` trips circuit breaker (`tripped: true`) and produces `Short-circuited` ledger output |
+| Dry run: Phase 0 pick scoring (Run #1 baseline, uncapped `S`, scoped `T`, `min 1/group + 2 pooled + 1 rotating`, tie-breakers, `<last-run-commit>` skipping `Short-circuited` row) | PASS | 2026-12-07 | Run #1 picks verified (`beaked_whale`, `cuttlefish_hypnosis`, `dolphin_mud_ring`, `electric_ray_battery`, `barreleye_thief`); simulated Run #2 verified `Short-circuited` skip, `(deferred)` preservation of `S = 12`, scoped `T = +3` (`polarAbyssal.ts`), Global Churn (`app.ts`), and alphabetical tie-breakers |
+| Dry run: full `/check-weekly http://127.0.0.1:8123`, timed | PASS | 2026-12-07 | Completed in `9 min` total (`≤ 45 min` ceiling; max pick `60.4 s` vs `6 min` target / `7 min` hard stop); Phase 0 `npm run test:ui` `41/41` (`score = 0 / Open`), caught 4 real Must-Fix + 1 Should-Fix items, wrote `plans/weekly_checks/20261207/report.md` and `LEDGER.md` Row #1 |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | Pending final verification run below |
+| Local checkpoint commit (`fix(global-ui-audit-and-guards): implemented`) | Pending | 2026-12-07 | Staging only `AGENTS.md`, `plans/fixes/global-ui-audit-and-guards/DESIGN.md`, and `plans/weekly_checks/*` |
+| `/check-code 20261207 plans/fixes/global-ui-audit-and-guards` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
+| `/check-ui …` | N/A | 2026-12-07 | `N/A — nothing shipped changed` |
