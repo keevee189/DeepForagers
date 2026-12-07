@@ -719,7 +719,13 @@ export class HudController {
           : spec.surfaceZoneName
         : zone.name;
     this._setTextIfChanged('zoneName', this.dom.zoneName, zoneName);
-    this._setTextIfChanged('zoneRange', this.dom.zoneRange, zone.range);
+    const zoneRange =
+      s.episode && zone.id === 'surface' && depthText
+        ? /^\d+(\.\d+)?$/.test(depthText)
+          ? `${depthText} m`
+          : depthText
+        : zone.range;
+    this._setTextIfChanged('zoneRange', this.dom.zoneRange, zoneRange);
     const rawLightLabel = zone.lightLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
     const shouldStripPolar = s.episode
       ? !epPolar
@@ -1745,7 +1751,7 @@ export class OverlaysController {
   public updateSpottedBadge(): void {
     const total = this.host.getDiscoveredPrey().size + this.host.getDiscoveredWildlife().size;
     this.dom.spottedCount.textContent = String(total);
-    this.dom.btnGuide.setAttribute('aria-label', `Open Polar Field Guide (${total} discovered)`);
+    this.dom.btnGuide.setAttribute('aria-label', `Open Field Guide (${total} discovered)`);
   }
 
   /** Returns the currently selected Field Guide tab. */
