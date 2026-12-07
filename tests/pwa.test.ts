@@ -60,6 +60,8 @@ describe('PWA Service Worker Routing & Cache Helpers (ts/pwa.ts)', () => {
 
   it('maintains valid cache identifiers and precache list without caching narration WAVs or API paths upfront', () => {
     assert.equal(isCurrentCacheName(SHELL_CACHE), true);
+    const verMatch = /^deepforagers-shell-v(\d+)$/.exec(SHELL_CACHE);
+    assert.ok(verMatch && Number(verMatch[1]) >= 101, 'SHELL_CACHE bumped past v100 for current release');
     assert.equal(isCurrentCacheName(AUDIO_CACHE), true);
     assert.equal(isCurrentCacheName('deepforagers-old-v0'), false);
     assert.ok(SHELL_PRECACHE_URLS.includes('/manifest.webmanifest'));
