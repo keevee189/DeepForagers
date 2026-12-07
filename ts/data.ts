@@ -381,6 +381,10 @@ export function computeOxygenDrainPerSec(
   isChasing: boolean,
   glideFactor = 0
 ): number {
+  if (diver === 'bluefin_tuna') {
+    // Obligate 24/7 ram ventilator: breathes continuously while swimming rather than holding breath.
+    return 0;
+  }
   const spec = DIVER_SPECS[diver];
   const metabRatio = Math.max(0.12, Math.min(1, bpm / spec.surfaceBpm));
   const activityBoost = isSleeping ? 0.32 : isChasing ? 1.45 : 1.0;

@@ -1944,7 +1944,7 @@ export class OceanRenderer {
     this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.diver);
 
     // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary; polar waters only)
-    if (diverSpec.region !== 'north_atlantic') {
+    if (diverSpec.region === 'antarctic' || diverSpec.region === 'arctic') {
       this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
     }
 
