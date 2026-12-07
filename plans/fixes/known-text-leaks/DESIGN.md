@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | "Fix spec approved" (after all 7 groups were walked through one at a time, §2). |
-| Implemented | Pending | | Commit (`fix(known-text-leaks): implemented`): |
+| Implemented | Done | 2026-12-07 | Commit (`fix(known-text-leaks): implemented`): b2d340d |
 | Archived | Pending | | |
 
 - **Branch:** `20261207-known-text-leaks`, cut from day branch `20261207` (4d03a21).
@@ -132,6 +132,6 @@ N/A — text-only changes; no routing, state or history changes.
 | `npm run typecheck && npm run build && npm test` | Pass | 2026-12-07 | 371/371. `KNOWN_LEAKS` is empty (all 71 gone); catalog rewritten and read; new tests: claim-ID guard, `index.html` guard, leatherback no-sonar, narwhal prey set |
 | `npm run text-review` on affected experiences | Pass | 2026-12-07 | Read for narwhal, leatherback, bluefin tuna, elephant seal, sailfish: no wrong-animal or wrong-place line left; Armhook Squid reaches narwhal trips (262 stops in 398 seeded trips, 453–969 m). Output files not kept |
 | Live browser check (`1280×800` & `390×844`) | Pass | 2026-12-07 | Leatherback: `Sight`, "100% Flipper Effort… beats its front flippers", neutral temp tooltip, "Nova Scotia Shelf"; elephant seal "hind flippers"; tuna "100% Tail Effort" at 390 px with no horizontal overflow; field guide "Prey 0/22" / "Neighbors" and neutral subtitle. Only console error is the browser pane's service-worker registration ("unknown error … fetching the script"), not touched by this fix |
-| Local checkpoint commit (`fix(known-text-leaks): implemented`) | | | Clean git tree before review |
+| Local checkpoint commit (`fix(known-text-leaks): implemented`) | Done | 2026-12-07 | b2d340d |
 | `/check-code 20261207 plans/fixes/known-text-leaks` | | | |
 | `/check-ui plans/fixes/known-text-leaks 20261207 <url>` | | | |
