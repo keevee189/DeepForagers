@@ -297,7 +297,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       musclePct: 50,
       bloodPct: 41,
       lungPct: 9,
-      pillLabel: 'Myoglobin O₂ (~50%)',
+      pillLabel: '~50% O₂ in Muscle',
     },
     narration: {
       launchCue: 'launch_whale',
@@ -1077,7 +1077,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       musclePct: 50,
       bloodPct: 41,
       lungPct: 9,
-      pillLabel: 'Myoglobin O₂ (~50%)',
+      pillLabel: '~50% O₂ in Muscle',
     },
     narration: {
       launchCue: 'launch_narwhal',

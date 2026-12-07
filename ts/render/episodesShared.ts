@@ -5,6 +5,9 @@
 import { applyHeroInspect } from "../data.js";
 import type { HeroInspectTransform } from "../data.js";
 import {
+  HUD_FALLBACK_TOP_INSET,
+  HUD_PILL_PAD,
+  isCompactCanvas,
   layoutXrayOrganPills,
   xrayPillMetrics,
   type HudLayout,
@@ -467,13 +470,65 @@ export function gannetTelemetryCardRect(width: number, height: number): HudRect 
 }
 
 
+/** Fonts and geometry of the Cuttlefish Skin & Buoyancy card (Tier 4). */
+export interface CuttlefishCardLayout {
+  readonly w: number;
+  readonly h: number;
+  readonly radius: number;
+  readonly pad: number;
+  readonly titleFont: string;
+  readonly titleY: number;
+  readonly stripY: number;
+  readonly stripH: number;
+  readonly waveFont: string;
+  readonly rowsGap: number;
+  readonly rowStep: number;
+  readonly labelFont: string;
+  readonly valueFont: string;
+  readonly barOffset: number;
+  readonly barH: number;
+  readonly badgeGap: number;
+  readonly badgeH: number;
+  readonly badgeInset: number;
+  readonly badgeFont: string;
+  readonly badgeTextY: number;
+  /** The compact card drops `Depth`: the phone telemetry bar already shows it. */
+  readonly showDepth: boolean;
+}
+
+const CUTTLEFISH_CARD_FONTS = {
+  titleFont: '800 9.5px Outfit, Nunito, sans-serif',
+  waveFont: '800 9px Nunito, sans-serif',
+  labelFont: '700 10px Nunito, sans-serif',
+  valueFont: '800 11px Nunito, sans-serif',
+  badgeFont: '800 9.2px Nunito, sans-serif',
+} as const;
+
+const CUTTLEFISH_CARD_DESKTOP: CuttlefishCardLayout = Object.freeze({
+  ...CUTTLEFISH_CARD_FONTS,
+  w: 148, h: 196, radius: 14, pad: 11, titleY: 17, stripY: 25, stripH: 34, rowsGap: 18, rowStep: 17,
+  barOffset: 6, barH: 5, badgeGap: 13, badgeH: 22, badgeInset: 10, badgeTextY: 14, showDepth: true,
+});
+
+/** Same type sizes as desktop (plans/fixes/xray-pill-followup): it saves height by a slimmer strip and one fewer row. */
+const CUTTLEFISH_CARD_COMPACT: CuttlefishCardLayout = Object.freeze({
+  ...CUTTLEFISH_CARD_FONTS,
+  w: 148, h: 156, radius: 14, pad: 11, titleY: 17, stripY: 24, stripH: 22, rowsGap: 17, rowStep: 16,
+  barOffset: 6, barH: 5, badgeGap: 11, badgeH: 22, badgeInset: 10, badgeTextY: 14, showDepth: false,
+});
+
+export function cuttlefishCardLayout(w: number): CuttlefishCardLayout {
+  return isCompactCanvas(w) ? CUTTLEFISH_CARD_COMPACT : CUTTLEFISH_CARD_DESKTOP;
+}
+
 /** Screen rect of the Cuttlefish Skin & Buoyancy card (Tier 4). */
 export function cuttlefishTelemetryCardRect(w: number, h: number): HudRect {
-  const compact = w < 640;
-  const boxW = compact ? 128 : 148;
-  const boxH = compact ? 156 : 196;
+  const compact = isCompactCanvas(w);
+  const { w: boxW, h: boxH } = cuttlefishCardLayout(w);
   const x = w - boxW - (compact ? 10 : 14);
-  const y = compact ? 112 : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
+  const y = compact
+    ? HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD
+    : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
   return { x, y, w: boxW, h: boxH };
 }
 

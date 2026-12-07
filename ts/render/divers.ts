@@ -457,7 +457,7 @@ function drawWhaleOrganLabels(
     {
       organ: projectDiverPoint(whale, wx, wy, 10, -5),
       slot: isVertical ? { x: wx - 114, y: wy - 14 } : { x: wx - 105, y: wy - 64 },
-      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' • Low N₂' : ''}`,
+      text: `Lungs ${lungPct}%${lungPct <= 25 ? ' • N₂ Limited' : ''}`,
       color: '#ff9ab6',
     },
     {
@@ -858,13 +858,13 @@ function drawSealOrganLabels(
     {
       organ: projectDiverPoint(seal, sx, sy, 44, -11),
       slot: { x: sx + 108, y: sy - 58 },
-      text: coreOnly ? 'Core Blood Only' : 'Full Circulation',
+      text: coreOnly ? 'Blood: Core Only' : 'Blood: Full Flow',
       color: coreOnly ? '#5ce1ff' : '#fb7185',
     },
     {
       organ: projectDiverPoint(seal, sx, sy, 4, -4),
       slot: { x: sx - 96, y: sy - 58 },
-      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' • Low N₂' : ''}`,
+      text: `Lungs ${lungPct}%${lungPct <= 20 ? ' • N₂ Limited' : ''}`,
       color: '#ff9ab6',
     },
     {
@@ -1192,7 +1192,7 @@ function drawWeddellOrganLabels(
       ? `Spleen Turbo (${spleenPct}% • +O₂ Surge)`
       : 'Spleen Reserve (Ready)';
   const lungText =
-    lungPct <= 22 ? `Lungs ${lungPct}% • Low N₂` : `Lungs ${lungPct}% (Exhaled)`;
+    lungPct <= 22 ? `Lungs ${lungPct}% • N₂ Limited` : `Lungs ${lungPct}% (Exhaled)`;
   const myo = computeMyoglobinState(seal.oxygen, 'weddell');
   const myoPt = projectDiverPoint(seal, x, y, -24, -9);
 
@@ -1570,7 +1570,7 @@ function drawNarwhalOrganLabels(
       text: isSleeping
         ? `Half-Brain Sleep (${(whale.sleepHemisphere ?? 'left') === 'left' ? 'L' : 'R'} Resting)`
         : lungPct <= 22
-          ? `Lungs ${lungPct}% • Low N₂`
+          ? `Lungs ${lungPct}% • N₂ Limited`
           : `Lungs ${lungPct}%`,
       color: isSleeping ? '#a5b4fc' : '#f8a5c2',
     },
@@ -2408,7 +2408,7 @@ function drawLeatherbackOrganLabels(
     {
       organ: heartPos,
       slot: { x: heartPos.x + 28, y: heartPos.y + 62 },
-      text: '♥ Slow Dive Heart',
+      text: '♥ Heart Slows',
       color: '#ff3b5c',
     },
     {

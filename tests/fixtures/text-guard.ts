@@ -199,6 +199,8 @@ const NO_BENDS_CLAIMS: readonly string[] = [
   'preventing decompression sickness',
   'cannot enter blood',
   'prevent nitrogen bubbles',
+  // plans/fixes/xray-pill-followup: the house short label is "N₂ Limited"; "Low N₂" reads as "little nitrogen in the lungs".
+  'Low N₂',
 ];
 
 /** Cut / Refuted wording per experience, from each DESIGN.md Science Claims Table (case-insensitive). */

@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-07 | Drafted from the critique of [`xray-pill-legibility`](../../fixed/xray-pill-legibility/DESIGN.md) on branch `20261207-xray-pill-legibility-review` (cut from `20261207` at `8b4765b`). Vijay: *"can you please build the 'fix' spec please"* |
+| Fix Spec | Approved | 2026-12-07 | Drafted from the critique of [`xray-pill-legibility`](../../fixed/xray-pill-legibility/DESIGN.md) on branch `20261207-xray-pill-legibility-review` (cut from `20261207` at `8b4765b`). Vijay: *"can you please build the 'fix' spec please"* → Vijay: *"fix spec approved"* |
 | Implemented | Pending | | Commit (`fix(xray-pill-followup): implemented`): |
 | Archived | Pending | | |
 
@@ -20,6 +20,9 @@
 | 2026-12-07 | Keep `Spermaceti • Cooled` / `Warm` without "(Dense)" / "(Buoyant)" | Adding the density words back | The spermaceti buoyancy-control idea (Clarke 1970s) is still debated. The short label makes no claim it can't back up. |
 | 2026-12-07 | Lift the whole cuttlefish action layer on narrow viewports by a **constant per-viewport offset** computed from the fallback Story inset, not the live one | Using the live `bottomInset` (Story card height changes per chapter) | A live inset would move the hero at chapter boundaries (C⁰ break). A constant offset can't blip. |
 | 2026-12-07 | Drop the duplicate `Depth` row from the compact (phone) cuttlefish card instead of shrinking its fonts | Keeping 4 rows at 8.5–9.8px | Depth is already in the phone telemetry bar. Removing it gives back room for type no smaller than the desktop card's. |
+| 2026-12-07 (build) | Compact cuttlefish card is **148 px** wide (same as desktop), not 128 px | Keeping 128 px | Measured in Chrome: at the desktop sizes, `Club Speed` (54 px) + `15.0 m/s PK` (62 px) need 116 px but a 128 px card leaves only 110 px. Same width as desktop, 156 px tall. |
+| 2026-12-07 (build) | On phones, pill slots sit 1.9× farther above/below the cuttlefish (`slotSpread`) | Desktop slot offsets | Once lifted into view, 5 phone pills at the desktop offsets stacked right over the 125 px hero and hid it. |
+| 2026-12-07 (build) | On phones, the `CRAB HYPNOTIZED` badge goes under the crab (`+34 px`) instead of above it (`−54 px`) | Leaving it above | Above the crab it landed on the lower X-Ray pills (Tier 3 must never cover Tier 1). |
 | 2026-12-07 | Out of scope here, moved to the canvas type-scale fix: hero pills dimming to 20% during spotlights (`ts/renderer.ts:2201`), best-effort spotlight-badge avoidance (4 tries, then overlap), per-frame badge re-placement jitter, Tier 2 environment labels drawn over pills | Fixing them here | They are shared, cross-episode behaviors that need the type scale and a layout-priority rule, not a patch. |
 
 ## 1. Problem & Root Cause
@@ -45,13 +48,15 @@ Found by reviewing `xray-pill-legibility` (commits `9e47f54`, `7d315bb`) live at
 Unchanged on purpose: `Spermaceti • Cooled` / `Warm`, `Stomach • Low Fill`, `Air Sacs + Lungs NN%`, `Air-Coat NN%`.
 
 ### 2.2 Phone cuttlefish card (`ts/render/episodes/sensoryReef.ts`, `ts/render/episodesShared.ts`)
-- The compact card drops the `Depth` row in every chapter's row set. No compact font is smaller than its desktop counterpart: title `800 9.5px Outfit`, labels `700 10px Nunito`, values `800 11px Nunito`, status `800 9.2px Nunito`. Card stays `128 px` wide. Height is re-fit to its content and must stay `≤ 156 px`.
+- The compact card drops the `Depth` row in every chapter's row set. No compact font is smaller than its desktop counterpart: title `800 9.5px Outfit`, labels `700 10px Nunito`, values `800 11px Nunito`, status `800 9.2px Nunito`. Card is `148 px` wide (as desktop) and `156 px` tall; the 4-row Ch 3 layout must fit inside it (see Decision Log, build).
 - `cuttlefishTelemetryCardRect()` uses `HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD` instead of the literal `112`.
 
 ### 2.3 Phone cuttlefish framing (`ts/render/episodes/sensoryReef.ts`, `ts/renderer.ts`, `ts/render/episodesShared.ts`)
 - Add a pure `cuttlefishStageLift(w, h): number` in `episodesShared.ts`. It returns `0` when `!isCompactCanvas(w)`. Otherwise it returns the constant upward shift that puts the hero's lowest keyframe (`cy = 0.72`) plus its body half-height (`~0.2 L`) at or above `h − hudFallbackBottomInset(w) − HUD_PILL_PAD`. It is a constant per viewport size, so chapter boundaries can't blip.
 - Apply the lift once to the whole cuttlefish action layer: hero, crab, ink, jet vortex, strike geometry, spotlight anchor (`getHeroScreenPosition`), and the hit-testing block (`ts/renderer.ts:728`). The background reef, sand and kelp stay put.
-- Pull the 5 pill inputs into a pure `cuttlefishXrayPillInputs(ep, w, h)` used by both the renderer and the test, so the test checks real geometry.
+- Pull the 5 pill inputs into a pure `cuttlefishXrayPillInputs(ep, w, h)` (`sensoryReef.ts`) used by both the renderer and the test, so the test checks real geometry. On compact viewports its slots spread `1.9×` farther from the body so the pills don't hide the hero.
+- On compact viewports, draw the `CRAB HYPNOTIZED` kinetic badge under the crab instead of above it, so it doesn't land on the lower pills.
+- `cuttlefishStageLift` lives in `ts/render/hudLayout.ts` (pure, no DOM) so `ts/episodes.ts` (spotlight anchors) and `ts/renderer.ts` (hit-testing) share it. At `390×844` it is `225 px`; `0` at `> 640 px`.
 
 ### 2.4 One phone cut-off (`ts/render/hudLayout.ts`)
 - Export `isCompactCanvas(w) = w <= 640`. Use it in `xrayPillMetrics()` and the cuttlefish card and lift. The `≤ 768` fallback inset is about Story-card height, not pill size, so it stays and gets a comment saying so.
@@ -77,9 +82,9 @@ Unchanged on purpose: `Spermaceti • Cooled` / `Warm`, `Stomach • Low Fill`, 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `npm run test:ui` (only once the `ui-smoke-guard` fix has landed on the base branch; else `N/A`) | | | |
-| Live browser check (`1280×800` & `390×844`): cuttlefish Ch1–Ch4, whale, seal, Weddell, narwhal, leatherback | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 377/377 tests in 58 suites |
+| `npm run test:ui` (only once the `ui-smoke-guard` fix has landed on the base branch; else `N/A`) | N/A | 2026-12-07 | `test:ui` is not on `20261207` yet (`ui-smoke-guard` still in progress) |
+| Live browser check (`1280×800`, `768×1024` & `390×844`): cuttlefish Ch1–Ch4, whale, seal, leatherback | PASS | 2026-12-07 | Headless Chrome, 0 page errors. Phone cuttlefish: hero and crab above the Story card in all 4 chapters, pills above/below the body, crab badge clear of pills. Desktop and tablet cuttlefish unchanged. Seal shows `Lungs 10% • N₂ Limited` and `Blood: Core Only`. Pre-existing, not touched: desktop Ch2 `2.5 Hz Passing Cloud Strobe` spotlight badge overlaps `CRAB HYPNOTIZED`; phone Ch3 slow-mo banner tucks under the telemetry bar. |
 | Local checkpoint commit (`fix(xray-pill-followup): implemented`) | | | Clean git tree before review |
 | `/check-code 20261207 plans/fixes/xray-pill-followup` | | | |
 | `/check-ui plans/fixes/xray-pill-followup 20261207 <url>` | | | |

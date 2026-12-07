@@ -16,6 +16,7 @@ export {
   swordfishTempPanelRect,
   gannetTelemetryCardRect,
   cuttlefishTelemetryCardRect,
+  cuttlefishCardLayout,
   mantisTelemetryCardRect,
   mantaTelemetryCardRect,
   electricRayTelemetryCardRect,

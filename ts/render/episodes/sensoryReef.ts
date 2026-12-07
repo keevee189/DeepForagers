@@ -12,6 +12,7 @@ import {
   igLerp,
   igHash,
   cuttlefishTelemetryCardRect,
+  cuttlefishCardLayout,
   mantisTelemetryCardRect,
   mantaTelemetryCardRect,
   electricRayTelemetryCardRect,
@@ -25,6 +26,7 @@ import {
   getEpisodeStoryTime,
   IGUANA_SHORE_XF,
 } from "../../episodes.js";
+import { cuttlefishStageLift, isCompactCanvas } from "../hudLayout.js";
 import type {
   BarreleyeState,
   CuttlefishHypnosisState,
@@ -1794,28 +1796,28 @@ function drawCuttlefishTelemetryCard(
   w: number,
   h: number
 ): void {
-  const compact = w < 640;
+  const C = cuttlefishCardLayout(w);
   const { x: bx, y: by, w: boxW, h: boxH } = cuttlefishTelemetryCardRect(w, h);
-  const pad = compact ? 9 : 11;
+  const pad = C.pad;
 
   ctx.save();
   ctx.fillStyle = 'rgba(4, 14, 28, 0.80)';
   ctx.strokeStyle = 'rgba(110, 231, 224, 0.24)';
   ctx.lineWidth = 1;
-  rctx.roundRect(ctx, bx, by, boxW, boxH, compact ? 12 : 14);
+  rctx.roundRect(ctx, bx, by, boxW, boxH, C.radius);
   ctx.fill();
   ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#38e8ff';
-  ctx.font = compact ? '800 8.8px Outfit, Nunito, sans-serif' : '800 9.5px Outfit, Nunito, sans-serif';
-  ctx.fillText('SKIN & BUOYANCY', bx + boxW * 0.5, by + (compact ? 15 : 17));
+  ctx.font = C.titleFont;
+  ctx.fillText('SKIN & BUOYANCY', bx + boxW * 0.5, by + C.titleY);
 
   // Live miniature Passing Cloud / Camo strip
   const sx = bx + pad;
-  const sy = by + (compact ? 22 : 25);
+  const sy = by + C.stripY;
   const sw = boxW - pad * 2;
-  const sh = compact ? 24 : 34;
+  const sh = C.stripH;
   ctx.save();
   rctx.roundRect(ctx, sx, sy, sw, sh, 8);
   ctx.clip();
@@ -1852,9 +1854,9 @@ function drawCuttlefishTelemetryCard(
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(240, 249, 255, 0.92)';
-  ctx.font = compact ? '800 8.5px Nunito, sans-serif' : '800 9px Nunito, sans-serif';
+  ctx.font = C.waveFont;
   const waveLbl = ep.cloudHz > 0.1 ? `${ep.cloudHz.toFixed(1)} Hz` : ep.camoAmount > 0.5 ? 'ROCK' : 'IDLE';
-  ctx.fillText(waveLbl, sx + sw - 5, sy + sh - (compact ? 4 : 5));
+  ctx.fillText(waveLbl, sx + sw - 5, sy + sh - 5);
 
   // Telemetry rows (Beat 3a aftermath holds golden PK readouts!)
   const papPct = Math.round(ep.papillaeAmount * 100);
@@ -1870,26 +1872,25 @@ function drawCuttlefishTelemetryCard(
       : [
           ['3D Papillae', `${papPct}%`, false],
           ['Cuttlebone', `${ep.cuttleboneGasPct}% Gas`, false],
-          ['Depth', `${ep.depthM.toFixed(1)} m`, false],
+          ...(C.showDepth ? [['Depth', `${ep.depthM.toFixed(1)} m`, false] as [string, string, boolean]] : []),
           ['3 Hearts', `${Math.round(ep.bpm)} bpm`, false],
         ];
-  let ry = sy + sh + (compact ? 15 : 18);
-  const rowStep = compact ? 15 : 17;
+  let ry = sy + sh + C.rowsGap;
   for (const [label, val, isPeak] of rows) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#9ec2dc';
-    ctx.font = compact ? '700 9px Nunito, sans-serif' : '700 10px Nunito, sans-serif';
+    ctx.font = C.labelFont;
     ctx.fillText(label, bx + pad, ry);
     ctx.textAlign = 'right';
     ctx.fillStyle = isPeak ? '#fde047' : '#f8fbff';
-    ctx.font = compact ? '800 9.8px Nunito, sans-serif' : '800 11px Nunito, sans-serif';
+    ctx.font = C.valueFont;
     ctx.fillText(val, bx + boxW - pad, ry);
-    ry += rowStep;
+    ry += C.rowStep;
   }
 
   // Papillae progress bar
-  const barY = ry - (compact ? 7 : 6);
-  const barH = compact ? 4 : 5;
+  const barY = ry - C.barOffset;
+  const barH = C.barH;
   ctx.fillStyle = 'rgba(255,255,255,0.10)';
   rctx.roundRect(ctx, bx + pad, barY, boxW - pad * 2, barH, 3);
   ctx.fill();
@@ -1900,8 +1901,8 @@ function drawCuttlefishTelemetryCard(
   // Status badge
   const isHot = ep.inBulletTime || ep.cloudAmp > 0.35 || peakHold;
   const isAlert = ep.inkActive && ep.inkAge < 6;
-  const badgeY = barY + (compact ? 11 : 13);
-  const badgeH = compact ? 20 : 22;
+  const badgeY = barY + C.badgeGap;
+  const badgeH = C.badgeH;
   ctx.fillStyle = isAlert
     ? 'rgba(167, 139, 250, 0.24)'
     : isHot
@@ -1912,15 +1913,83 @@ function drawCuttlefishTelemetryCard(
     : isHot
       ? 'rgba(251, 191, 36, 0.72)'
       : 'rgba(56, 232, 255, 0.35)';
-  rctx.roundRect(ctx, bx + (compact ? 8 : 10), badgeY, boxW - (compact ? 16 : 20), badgeH, compact ? 7 : 8);
+  rctx.roundRect(ctx, bx + C.badgeInset, badgeY, boxW - C.badgeInset * 2, badgeH, 8);
   ctx.fill();
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = isAlert ? '#f5f3ff' : isHot ? '#fef3c7' : '#cffafe';
-  ctx.font = compact ? '800 8.5px Nunito, sans-serif' : '800 9.2px Nunito, sans-serif';
-  ctx.fillText(ep.phaseLabel.toUpperCase(), bx + boxW * 0.5, badgeY + (compact ? 13.5 : 14));
+  ctx.font = C.badgeFont;
+  ctx.fillText(ep.phaseLabel.toUpperCase(), bx + boxW * 0.5, badgeY + C.badgeTextY);
 
   ctx.restore();
+}
+
+
+/**
+ * The 5 Layer-5 X-Ray pill inputs for the Giant Cuttlefish hero, in screen space: stage geometry, bullet-time
+ * camera zoom and micro-shake, then the compact stage lift. Shared by the renderer and the layout tests so
+ * the tests check real hero geometry (plans/fixes/xray-pill-followup §2.3).
+ */
+export function cuttlefishXrayPillInputs(
+  ep: CuttlefishHypnosisState,
+  w: number,
+  h: number,
+  shakeX = 0,
+  shakeY = 0
+): XrayOrganPillInput[] {
+  const cx = ep.cx * w;
+  const cy = ep.cy * h;
+  const L = Math.min(w, h) * 0.32;
+  const zoom = 1 + ep.bulletBlend * 0.13;
+  const zoomPivotX = w * 0.54;
+  const zoomPivotY = h * 0.68;
+  const lift = cuttlefishStageLift(w, h);
+  // Phone pills are as wide as the hero is long, so their slots sit farther above/below the body
+  // to keep the cuttlefish itself visible (plans/fixes/xray-pill-followup §2.3).
+  const slotSpread = isCompactCanvas(w) ? 1.9 : 1;
+  const slot = (lx: number, ly: number): { x: number; y: number } => toScreen(lx, ly * slotSpread);
+  const cos = Math.cos(ep.pitchRad);
+  const sin = Math.sin(ep.pitchRad);
+  const toScreen = (lx: number, ly: number): { x: number; y: number } => {
+    const sx = cx + (lx * cos - ly * sin) * L;
+    const sy = cy + (lx * sin + ly * cos) * L;
+    return {
+      x: zoomPivotX + (sx - zoomPivotX) * zoom + shakeX,
+      y: zoomPivotY + (sy - zoomPivotY) * zoom + shakeY - lift,
+    };
+  };
+  return [
+    {
+      organ: toScreen(-0.12, -0.11),
+      slot: slot(-0.22, -0.34),
+      color: '#e2f4ff',
+      text: `Cuttlebone • ${ep.cuttleboneGasPct}% Gas`,
+    },
+    {
+      organ: toScreen(0.12, -0.05),
+      slot: slot(0.26, -0.34),
+      color: '#fde047',
+      text: ep.cloudAmp > 0.1 ? 'Brain -> Skin Nerves • 2.5 Hz' : 'Donut Brain & Nerve Grid',
+    },
+    {
+      organ: toScreen(-0.08, 0.042),
+      slot: slot(-0.26, 0.34),
+      color: '#ff5c7c',
+      text: `3 Hearts • ${Math.round(ep.bpm)} bpm (Blue Blood)`,
+    },
+    {
+      organ: toScreen(0.25, 0.065),
+      slot: slot(0.32, 0.32),
+      color: '#38bdf8',
+      text: ep.tentacleExt > 0.2 ? 'Ballistic Tentacles • 25 ms' : 'Coiled Cheek-Pouch Tentacles',
+    },
+    {
+      organ: toScreen(-0.18, 0.115),
+      slot: slot(-0.02, 0.38),
+      color: '#a78bfa',
+      text: ep.inkSacFill < 0.5 ? 'Ink Sac • Decoy Fired!' : 'Ink Sac • Pseudomorph Ready',
+    },
+  ];
 }
 
 
@@ -1956,6 +2025,13 @@ export function drawCuttlefishHypnosisEpisode(
     shakeX = Math.sin((storyT - 49.42) * 90) * 3.5 * kS;
     shakeY = Math.cos((storyT - 49.42) * 115) * 2.5 * kS;
   }
+
+  // Compact (phone) stage lift: the whole reef stage moves up by one constant amount per viewport so the
+  // hero and crab sit above the phone Story Dock (plans/fixes/xray-pill-followup §2.3). Screen-space
+  // overlays (pills, replay badges, Tier 4 card) are drawn after the restore below.
+  const stageLift = cuttlefishStageLift(w, h);
+  ctx.save();
+  if (stageLift > 0) ctx.translate(0, -stageLift);
 
   // 1. Temperate Upper Spencer Gulf 2–8 m Kelp Reef Stage (Air Band + Waves + Light Gradient)
   const surfaceBaseY = Math.max(58, h * 0.12) - (zoom - 1) * h * 0.26;
@@ -2336,17 +2412,6 @@ export function drawCuttlefishHypnosisEpisode(
     }
     ctx.restore();
   }
-
-  const toScreen = (lx: number, ly: number): { x: number; y: number } => {
-    const cos = Math.cos(ep.pitchRad);
-    const sin = Math.sin(ep.pitchRad);
-    const sx = cx + (lx * cos - ly * sin) * L;
-    const sy = cy + (lx * sin + ly * cos) * L;
-    return {
-      x: zoomPivotX + (sx - zoomPivotX) * zoom + shakeX,
-      y: zoomPivotY + (sy - zoomPivotY) * zoom + shakeY,
-    };
-  };
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -2806,40 +2871,16 @@ export function drawCuttlefishHypnosisEpisode(
   // Foreground kelp silhouettes
   drawCuttlefishKelpLayer(ctx, w, h, t, false);
 
+  // Lifted stage ends here. Cover the strip the lift uncovers (behind the phone Story Dock) with seabed.
+  if (stageLift > 0) {
+    ctx.fillStyle = '#09151d';
+    ctx.fillRect(0, h - 1, w, stageLift + 1);
+  }
+  ctx.restore();
+
   // Layer 5: Museum-diagram X-Ray Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
-    const pills: XrayOrganPillInput[] = [
-      {
-        organ: toScreen(-0.12, -0.11),
-        slot: toScreen(-0.22, -0.34),
-        color: '#e2f4ff',
-        text: `Cuttlebone • ${ep.cuttleboneGasPct}% Gas`,
-      },
-      {
-        organ: toScreen(0.12, -0.05),
-        slot: toScreen(0.26, -0.34),
-        color: '#fde047',
-        text: ep.cloudAmp > 0.1 ? 'Brain -> Skin Nerves • 2.5 Hz' : 'Donut Brain & Nerve Grid',
-      },
-      {
-        organ: toScreen(-0.08, 0.042),
-        slot: toScreen(-0.26, 0.34),
-        color: '#ff5c7c',
-        text: `3 Hearts • ${Math.round(ep.bpm)} bpm (Blue Blood)`,
-      },
-      {
-        organ: toScreen(0.25, 0.065),
-        slot: toScreen(0.32, 0.32),
-        color: '#38bdf8',
-        text: ep.tentacleExt > 0.2 ? 'Ballistic Tentacles • 25 ms' : 'Coiled Cheek-Pouch Tentacles',
-      },
-      {
-        organ: toScreen(-0.18, 0.115),
-        slot: toScreen(-0.02, 0.38),
-        color: '#a78bfa',
-        text: ep.inkSacFill < 0.5 ? 'Ink Sac • Decoy Fired!' : 'Ink Sac • Pseudomorph Ready',
-      },
-    ];
+    const pills = cuttlefishXrayPillInputs(ep, w, h, shakeX, shakeY);
     drawXrayOrganPills(ctx, rctx, pills, w, h, xa, { exclusions: [cuttlefishTelemetryCardRect(w, h)], onHero: true });
   }
 
@@ -2922,9 +2963,10 @@ export function drawCuttlefishHypnosisEpisode(
   } else if (ep.replayActive && ep.strikeU >= 0.22 && ep.strikeU <= 0.52) {
     drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 138, 'SUCKER-PAD LOCK • 25 ms', '#fbbf24', w, h);
   } else if (ep.crabFrozen > 0.8 && storyT >= 34 && storyT < 44 && ep.crabX >= 0) {
-    drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, ep.crabY * h - 54, 'CRAB HYPNOTIZED', '#38e8ff', w, h);
+    // On phones the X-Ray pills sit above the crab, so the badge goes under it instead (Tier 3 never covers Tier 1).
+    drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, ep.crabY * h - stageLift + (stageLift > 0 ? 34 : -54), 'CRAB HYPNOTIZED', '#38e8ff', w, h);
   } else if (ep.inkActive && ep.inkAge < 4.2) {
-    drawCuttlefishKineticBadge(ctx, rctx, ep.inkX * w, ep.inkY * h - 58, 'INK PSEUDOMORPH DECOY', '#a78bfa', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, ep.inkX * w, ep.inkY * h - stageLift - 58, 'INK PSEUDOMORPH DECOY', '#a78bfa', w, h);
   }
 
   // Tier 4 Persistent Right-Edge Skin & Buoyancy Telemetry Card

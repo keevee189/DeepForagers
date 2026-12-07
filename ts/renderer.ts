@@ -12,7 +12,7 @@
  */
 
 import type { HudLayout, HudRect } from './render/hudLayout.js';
-import { HUD_FALLBACK_TOP_INSET, hudFallbackBottomInset, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
+import { HUD_FALLBACK_TOP_INSET, cuttlefishStageLift, hudFallbackBottomInset, placePopupCallouts, placeSpotlightBadge, usableHudLayout } from './render/hudLayout.js';
 import {
   PREY_CATALOG,
   THERMOCLINE_CENTER_DEPTH_M,
@@ -727,6 +727,8 @@ function hitTestSceneUnzoomed(
     }
   } else if (state.episode?.kind === 'cuttlefish_hypnosis') {
     const ep = state.episode;
+    // Test the pointer in unlifted stage coordinates (compact phone stage lift, plans/fixes/xray-pill-followup).
+    const py = cy + cuttlefishStageLift(viewportWidth, viewportHeight);
     const L = Math.min(viewportWidth, viewportHeight) * 0.32;
     const cutX = ep.cx * viewportWidth;
     const cutY = ep.cy * viewportHeight;
@@ -739,19 +741,19 @@ function hitTestSceneUnzoomed(
     if (ep.inkActive && ep.inkAlpha > 0.15) {
       const ix = ep.inkX * viewportWidth;
       const iy = ep.inkY * viewportHeight;
-      if (Math.hypot(cx - ix, cy - iy) <= Math.max(44, L * 0.34)) {
+      if (Math.hypot(cx - ix, py - iy) <= Math.max(44, L * 0.34)) {
         return { kind: 'episode_feature', featureId: 'cuttlefish_ink_decoy' };
       }
     }
     const tentacles = toScreen(0.42 + ep.tentacleExt * 0.25, 0.04);
-    if (Math.hypot(cx - tentacles.x, cy - tentacles.y) <= Math.max(30, L * 0.22)) {
+    if (Math.hypot(cx - tentacles.x, py - tentacles.y) <= Math.max(30, L * 0.22)) {
       return { kind: 'episode_feature', featureId: 'cuttlefish_tentacles' };
     }
     const cuttlebone = toScreen(-0.14, -0.1);
-    if (Math.hypot(cx - cuttlebone.x, cy - cuttlebone.y) <= Math.max(28, L * 0.2)) {
+    if (Math.hypot(cx - cuttlebone.x, py - cuttlebone.y) <= Math.max(28, L * 0.2)) {
       return { kind: 'episode_feature', featureId: 'cuttlefish_cuttlebone' };
     }
-    if (Math.hypot((cx - cutX) / (L * 0.56), (cy - cutY) / (L * 0.28)) <= 1) {
+    if (Math.hypot((cx - cutX) / (L * 0.56), (py - cutY) / (L * 0.28)) <= 1) {
       return { kind: 'episode_feature', featureId: 'cuttlefish_skin' };
     }
   } else if (state.episode?.kind === 'mantis_shrimp_strike') {

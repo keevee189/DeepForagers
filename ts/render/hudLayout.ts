@@ -65,12 +65,46 @@ const DESKTOP_XRAY_PILL_METRICS: XrayPillMetrics = Object.freeze({
  * slightly more compact 11.5px pills on narrow mobile viewports (`W ≤ 640`).
  */
 export function xrayPillMetrics(viewportWidth: number): XrayPillMetrics {
-  return viewportWidth <= 640 ? MOBILE_XRAY_PILL_METRICS : DESKTOP_XRAY_PILL_METRICS;
+  return isCompactCanvas(viewportWidth) ? MOBILE_XRAY_PILL_METRICS : DESKTOP_XRAY_PILL_METRICS;
 }
 
-/** Worst-case Story card height from the viewport bottom when no live layout is available. */
+/** Widest viewport that gets the compact (phone) canvas layout: smaller pills, compact Tier 4 cards. */
+export const COMPACT_CANVAS_MAX_WIDTH = 640;
+
+/** True on phone-width viewports (`W ≤ 640`), the one cut-off shared by every compact canvas layout. */
+export function isCompactCanvas(viewportWidth: number): boolean {
+  return viewportWidth <= COMPACT_CANVAS_MAX_WIDTH;
+}
+
+/**
+ * Worst-case Story card height from the viewport bottom when no live layout is available.
+ * Its `768` cut-off is about Story card height (tablet portrait also stacks the dock), not
+ * canvas text size, so it intentionally differs from `isCompactCanvas()`.
+ */
 export function hudFallbackBottomInset(viewportWidth: number): number {
   return viewportWidth > 768 ? 190 : 380;
+}
+
+/** Cuttlefish stage: lowest hero centre (`cy`) and the crab's resting line, as fractions of height (`ts/episodes.ts`). */
+const CUTTLEFISH_HERO_MAX_CY = 0.72;
+const CUTTLEFISH_HERO_MIN_CY = 0.52;
+const CUTTLEFISH_CRAB_CY = 0.785;
+
+/**
+ * Constant upward shift (px) of the whole Giant Cuttlefish reef stage on compact viewports, so the hero
+ * and crab sit above the phone Story Dock instead of behind it (plans/fixes/xray-pill-followup §2.3).
+ * Uses the fallback Story inset, never the live one, so the shift is fixed per viewport size and can't
+ * blip at chapter boundaries. `0` on wider viewports, where the stage already clears the dock.
+ */
+export function cuttlefishStageLift(viewportWidth: number, viewportHeight: number): number {
+  if (!isCompactCanvas(viewportWidth) || viewportHeight <= 0) return 0;
+  const L = Math.min(viewportWidth, viewportHeight) * 0.32;
+  const bandBottom = viewportHeight - hudFallbackBottomInset(viewportWidth) - HUD_PILL_PAD;
+  const lowest = Math.max(CUTTLEFISH_CRAB_CY * viewportHeight + 18, CUTTLEFISH_HERO_MAX_CY * viewportHeight + L * 0.22);
+  const want = Math.max(0, lowest - bandBottom);
+  // Never push the hero's highest pose up into the top chrome (short phones get the most that fits).
+  const maxLift = Math.max(0, CUTTLEFISH_HERO_MIN_CY * viewportHeight - L * 0.3 - (HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD));
+  return Math.round(Math.min(want, maxLift));
 }
 
 /** Returns `hud` only when it was measured for this exact viewport; otherwise `null` (use fallback). */

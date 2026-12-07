@@ -19,6 +19,7 @@ import {
   projectDiverPoint,
 } from '../ts/render/divers.js';
 import {
+  cuttlefishCardLayout,
   cuttlefishTelemetryCardRect,
   electricRayTelemetryCardRect,
   hammerheadTelemetryCardRect,
@@ -28,6 +29,7 @@ import {
 } from '../ts/render/episodes.js';
 import {
   HUD_FALLBACK_TOP_INSET,
+  cuttlefishStageLift,
   HUD_PILL_PAD,
   hudFallbackBottomInset,
   pillHitsRect,
@@ -126,6 +128,7 @@ import {
   stepElectricRayBatteryEpisode,
 } from '../ts/episodes.js';
 import { bluefinEngineCardRect } from '../ts/render/divers.js';
+import { cuttlefishXrayPillInputs } from '../ts/render/episodes/sensoryReef.js';
 import {
   ATLAS_CLUSTERS,
   EQUAL_EARTH_BOUNDS,
@@ -8168,47 +8171,69 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     }
   });
 
-  it('keeps Cuttlefish 5 X-Ray pills clear of the compact telemetry card and 314px Story Dock on 390x844 mobile', () => {
+  it('lifts the phone Cuttlefish stage so real hero pills sit above the Story Dock, clear of the card, in every chapter', () => {
+    // plans/fixes/xray-pill-followup §2.3 / §2.5: sample the real kinematics, not hand-placed organs.
     const w = 390;
     const h = 844;
-    const hud: HudLayout = { viewportW: w, viewportH: h, topInset: 104, bottomInset: 314, obstacles: [] };
+    const lift = cuttlefishStageLift(w, h);
+    assert.ok(lift > 0, 'compact viewport lifts the stage');
+    assert.equal(cuttlefishStageLift(1280, 800), 0, 'desktop stage is unchanged');
+    assert.equal(cuttlefishStageLift(768, 1024), 0, 'tablet stage is unchanged');
+    const bandTop = HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD;
+    const bandBottom = h - hudFallbackBottomInset(w) - HUD_PILL_PAD;
+    const hud: HudLayout = { viewportW: w, viewportH: h, topInset: HUD_FALLBACK_TOP_INSET, bottomInset: hudFallbackBottomInset(w), obstacles: [] };
     const card = cuttlefishTelemetryCardRect(w, h);
-    assert.ok(card.w <= 132 && card.h <= 160, `expected compact mobile card, got ${card.w}x${card.h}`);
-    assert.ok(card.y >= hud.topInset && card.y + card.h <= h - hud.bottomInset, 'compact card clears top chrome & 314px mobile Story Dock');
-
-    const cx = w * 0.42;
-    const cy = h * 0.46;
-    const L = Math.min(w, h) * 0.32;
-    const toScreen = (lx: number, ly: number) => ({ x: cx + lx * L, y: cy + ly * L });
-    const rawPills = [
-      { organ: toScreen(-0.12, -0.11), slot: toScreen(-0.22, -0.34), text: 'Cuttlebone • 78% Gas', color: '#e2f4ff', bw: 132 },
-      { organ: toScreen(0.12, -0.05), slot: toScreen(0.26, -0.34), text: 'Donut Brain & Nerve Grid', color: '#fde047', bw: 166 },
-      { organ: toScreen(-0.08, 0.042), slot: toScreen(-0.26, 0.34), text: '3 Hearts • 86 bpm (Blue Blood)', color: '#ff5c7c', bw: 172 },
-      { organ: toScreen(0.25, 0.065), slot: toScreen(0.32, 0.32), text: 'Coiled Cheek-Pouch Tentacles', color: '#38bdf8', bw: 170 },
-      { organ: toScreen(-0.18, 0.115), slot: toScreen(-0.02, 0.38), text: 'Ink Sac • Pseudomorph Ready', color: '#a78bfa', bw: 174 },
-    ];
-    const placed = layoutXrayOrganPills(rawPills, w, h, { hud, exclusions: [card] });
-    assert.equal(placed.length, 5);
-    for (const p of placed) {
-      const px0 = p.lx - p.bw / 2;
-      const px1 = p.lx + p.bw / 2;
-      const py0 = p.ly - p.bh / 2;
-      const py1 = p.ly + p.bh / 2;
-      assert.ok(px0 >= 8 && px1 <= w - 8, `pill ${p.text} fits inside 390px width`);
-      assert.ok(py0 >= hud.topInset + 6 && py1 <= h - hud.bottomInset - 6, `pill ${p.text} clears top bar & 314px Story Dock`);
-      const overlapsCard = px1 > card.x - 6 && px0 < card.x + card.w + 6 && py1 > card.y - 6 && py0 < card.y + card.h + 6;
-      assert.equal(overlapsCard, false, `pill ${p.text} clears compact SKIN & BUOYANCY card`);
-    }
-    for (let i = 0; i < placed.length; i++) {
-      for (let j = i + 1; j < placed.length; j++) {
-        const a = placed[i]!;
-        const b = placed[j]!;
-        const xOverlap = Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 + 4;
-        if (xOverlap) {
-          assert.ok(Math.abs(a.ly - b.ly) >= a.bh - 0.5, `pills ${a.text} & ${b.text} must not vertically overlap on mobile`);
-        }
+    const ep = createCuttlefishHypnosisState(640, w, h);
+    const dt = 1 / 60;
+    let prevY: number | null = null;
+    let prevChapter = ep.chapter;
+    const chaptersSeen = new Set<number>();
+    for (let step = 0; ep.elapsed < ep.duration - dt && step < 60 * 400; step++) {
+      stepCuttlefishHypnosisEpisode(ep, dt);
+      const heroY = ep.cy * h - lift;
+      if (prevY !== null && ep.chapter !== prevChapter) {
+        assert.ok(Math.abs(heroY - prevY) < 2, `hero y jumps ${Math.abs(heroY - prevY).toFixed(2)} px entering chapter ${ep.chapter + 1}`);
+      }
+      prevY = heroY;
+      prevChapter = ep.chapter;
+      if (step % 15 !== 0) continue;
+      chaptersSeen.add(ep.chapter);
+      const inputs = cuttlefishXrayPillInputs(ep, w, h);
+      assert.equal(inputs.length, 5);
+      for (const p of inputs) {
+        assert.ok(p.organ.y >= bandTop && p.organ.y <= bandBottom, `${p.text} organ at y=${p.organ.y.toFixed(0)} is outside the visible band (ch ${ep.chapter + 1})`);
+      }
+      const placed = layoutXrayOrganPills(
+        inputs.map((p) => ({ ...p, bw: p.text.length * 6.6 + xrayPillMetrics(w).padX })),
+        w,
+        h,
+        { hud, exclusions: [card] }
+      );
+      assert.equal(placed.length, 5);
+      for (const p of placed) {
+        assert.ok(p.ly - p.bh / 2 >= bandTop - 0.01 && p.ly + p.bh / 2 <= bandBottom + 0.01, `${p.text} pill leaves the band`);
+        assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, card, HUD_PILL_PAD - 0.5), false, `${p.text} pill hits the SKIN & BUOYANCY card`);
       }
     }
+    assert.equal(chaptersSeen.size, 4, 'sampled all 4 chapters');
+  });
+
+  it('keeps the phone Cuttlefish card type no smaller than desktop and fits 4 rows inside the card', () => {
+    const px = (font: string): number => Number(/([0-9.]+)px/.exec(font)![1]);
+    const desk = cuttlefishCardLayout(1280);
+    const phone = cuttlefishCardLayout(390);
+    for (const key of ['titleFont', 'waveFont', 'labelFont', 'valueFont', 'badgeFont'] as const) {
+      assert.ok(px(phone[key]) >= px(desk[key]), `${key}: phone ${phone[key]} smaller than desktop ${desk[key]}`);
+    }
+    assert.equal(phone.showDepth, false, 'phone card drops the duplicate Depth row');
+    for (const C of [desk, phone]) {
+      const rows = 4; // most rows either layout shows (Ch 3 on both; desktop with Depth elsewhere)
+      const badgeBottom = C.stripY + C.stripH + C.rowsGap + rows * C.rowStep - C.barOffset + C.badgeGap + C.badgeH;
+      assert.ok(badgeBottom <= C.h, `status badge ends at ${badgeBottom}, card is ${C.h} tall`);
+    }
+    const rect = cuttlefishTelemetryCardRect(390, 844);
+    assert.equal(rect.y, HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD);
+    assert.ok(rect.x >= 10, 'card fits on a 390 px phone');
   });
 });
 
@@ -8342,6 +8367,14 @@ describe('Callout Layout & Species Guards', () => {
         }
       }
     }
+  });
+
+  it('uses the No Bends house wording "N₂ Limited" on every collapsed-lung X-Ray pill (plans/fixes/xray-pill-followup)', () => {
+    // Canvas pill text is not in the runtime text catalog, so check the renderer source directly.
+    const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../ts/render/divers.ts'), 'utf8');
+    assert.equal(src.includes('Low N₂'), false, 'lung pills must not say "Low N₂"');
+    const lungPills = src.match(/Lungs \$\{lungPct\}%[^`]*N₂ Limited/g) ?? [];
+    assert.ok(lungPills.length >= 4, `expected whale, seal, Weddell and narwhal lung pills to say "N₂ Limited", found ${lungPills.length}`);
   });
 
   it('placePopupCallouts routes transient popups clear of placed Tier 1 X-Ray pill rects', () => {
