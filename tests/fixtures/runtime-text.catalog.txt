@@ -4,7 +4,7 @@
 ## shared (every experience, every stop)
 gemini.prompt: #. Anchor your explanation to the live telemetry and scene on screen right now (depth, pressure, temperature, dive phase, X-Ray physiology, or rare episode) whenever relevant. If a live canvas screenshot is attached, use it to identify visual features the user asks about (such as seafloor glass sponges, sonar arcs, X-Ray organs, or silhouettes), while relying on the telemetry below for exact numbers.
 gemini.prompt: #. Answer EVERY question in the user’s message: if the user asks # or more distinct sub-questions in one query, you may add a concise Paragraph # so every single sub-question is addressed thoroughly—avoid curt one-liners or long bulleted essays.
-gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.
+gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the animal or phenomenon on screen.
 gemini.prompt: #. Pack real marine biology, physiology, and deep-sea physics into your explanation (such as pressure in atmospheres, myoglobin, bradycardia, echolocation, or chemosynthesis), translating extreme numbers into vivid everyday comparisons without talking down to the reader.
 gemini.prompt: #. Structure the first reply in a conversation into # clear paragraphs separated by a blank line: Paragraph # (Brief Scene Intro — #–# sentences max) briefly grounds the live subject and moment on screen (depth, pressure, temp, diver, or dive phase) without burying the answer; Paragraph # (Direct, Information-Dense Answer) begins immediately after the blank line with a direct, science-rich answer using **bold** highlights for key scientific terms, numbers, or mechanisms. On follow-up turns in the same conversation, jump straight into the direct answer unless live telemetry directly adds to it.
 gemini.prompt: - X-Ray Physiology View: ON (internal organs visible)
@@ -27,18 +27,18 @@ hud.sense: Sonar
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Sperm Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Polar Surface • # m
 gemini.depthLabel: Sunlight Zone • # m
-gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently gliding through the Polar Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently gliding through the Sunlight Zone at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREACHING
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
-gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently gliding through the Polar Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently gliding through the Sunlight Zone at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Polar Surface • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
@@ -79,11 +79,11 @@ gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently diving down through the Twilight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • ~#% O₂ savings)
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!
+gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • saves oxygen: gliding cut Weddell seals' dive energy cost by roughly #–#%, depending on dive depth)
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
+hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to save oxygen.
 hud.glide.title: Active Swimming • #% Fluke Effort
-hud.glide.title: Negative Buoyancy • #% Fluke Effort • -#% O₂
+hud.glide.title: Negative Buoyancy • #% Fluke Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
@@ -96,9 +96,9 @@ hud.temp: #°C
 hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
-spotlight.badge: Passive Glide • -#% O₂
+spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
-spotlight.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.phase: FLUKING UP • DIVING!
 story.phase: HYDRODYNAMICS • GLIDE MODE
 story.phase: PRESSURE ADAPTATION • #M
@@ -112,7 +112,7 @@ story.text: Water pressure is already #× stronger than at the surface! His flex
 story.title: Collapsible Lungs Activate!
 story.title: Cooling the Spermaceti Submarine!
 story.title: Diving Beneath the Antarctic Ice!
-story.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+story.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.title: Tail Flukes High — Into the Deep!
 
 ## diver:whale / deep / hunt
@@ -126,7 +126,7 @@ gemini.prompt: - Current Dive Phase: HUNTING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently chasing Colossal Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Midnight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% • No Bends
@@ -154,13 +154,13 @@ gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Sperm Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Twilight Zone • # m
-gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
-gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% • No Bends
@@ -169,11 +169,11 @@ hud.sonar: Quiet
 hud.temp: #°C
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 spotlight.badge: Bioluminescent Wake ✨
-spotlight.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!
+spotlight.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake!
 spotlight.title: Microscopic Dinoflagellates Light Up!
 story.phase: ASCENDING TO THE SURFACE
 story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
-story.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!
+story.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake!
 story.text: Our whale pumps warm blood to his head to melt his waxy spermaceti oil—making him lighter and buoyant so he glides smoothly upward through the dark ocean!
 story.title: Microscopic Dinoflagellates Light Up!
 story.title: Warming Up & Floating Home!
@@ -182,16 +182,16 @@ story.title: Warming Up & Floating Home!
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Sperm Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Polar Surface • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Polar Surface • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
@@ -218,7 +218,7 @@ gemini.chip: How does a Bull Sperm Whale sleep underwater?
 gemini.chip: What is happening to the Bull Sperm Whale right now?
 gemini.chip: Why do marine mammals slow their hearts so much?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Polar Surface • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -227,9 +227,9 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Polar Surface • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide.title: Sleep Mode • #% Fluke Effort
@@ -291,16 +291,16 @@ story.title: Sperm Whales Bob Nose-Up in Vertical Sleep!
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Sperm Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Polar Surface • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Current Dive Phase: SURFACING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Polar Surface • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
@@ -326,8 +326,8 @@ gemini.prompt: - Active Diver: Bull Southern Elephant Seal
 gemini.prompt: - Diver Interaction: Hunts #–# benthic shelf fish & midwater squids using bumpy hydrodynamic whiskers, and performs dedicated ~#-minute upside-down REM Sleep Spirals around ~# m!
 gemini.prompt: - Name: Live Dive: Bull Southern Elephant Seal (Mirounga leonina) (scene, id=scene_seal)
 gemini.prompt: - Oxygen Store Partitioning: #% Muscle Myoglobin, #% Blood Hemoglobin, #% Lungs
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its hind flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Stroking
 hud.heartRate: # bpm
 hud.sense: Whiskers
@@ -336,13 +336,13 @@ hud.sense: Whiskers
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
-gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.depthLabel: Polar Surface • # m
+gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently gliding through the Polar Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREACHING
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
-gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently gliding through the Polar Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Habitat / Zone: Polar Surface • # m
 hud.lungs: Lung Volume: #% Full
 hud.mobileZone: Surface
 hud.sonar: Eyes & Whiskers
@@ -379,9 +379,9 @@ gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonin
 gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently diving down through the Twilight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • ~#% O₂ savings)
-hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!
-hud.glide.title: Negative Buoyancy • #% Fluke Effort • -#% O₂
+gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Flipper Effort • saves oxygen: gliding cut Weddell seals' dive energy cost by roughly #–#%, depending on dive depth)
+hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to save oxygen.
+hud.glide.title: Negative Buoyancy • #% Flipper Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.lungs: Lung Volume: #% Exhaled
 hud.lungs: Lung Volume: #% • No Bends
@@ -393,9 +393,9 @@ hud.temp: #°C
 hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
-spotlight.badge: Passive Glide • -#% O₂
+spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
-spotlight.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.phase: CORE-ONLY BLOOD FLOW • #M
 story.phase: FLIPPER PLUNGE • DIVING!
 story.phase: HYDRODYNAMICS • GLIDE MODE
@@ -409,7 +409,7 @@ story.text: With empty lungs and oxygen locked inside his super-rich blood, our 
 story.title: # Beats Per Minute & Giant Night-Eyes!
 story.title: Exhaled & Gliding Beneath the Ice!
 story.title: Exhaled & Sinking Into the Deep!
-story.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+story.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.title: Vasoconstriction & Lung Collapse!
 
 ## diver:seal / deep / hunt
@@ -447,12 +447,12 @@ gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
 gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
-gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
-gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
 hud.lungs: Lung Volume: #% • No Bends
@@ -465,13 +465,13 @@ hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 spotlight.badge: Bioluminescent Wake ✨
-spotlight.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!
+spotlight.text: Below # m, beating hind flippers stir bioluminescent plankton into a glowing cyan wake!
 spotlight.title: Microscopic Dinoflagellates Light Up!
 story.phase: ASCENDING TO THE SURFACE
 story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
 story.phase: RETURNING TO SUNLIGHT • #M
 story.text: Because elephant seals are slightly heavier than water, he actively kicks his rear flippers upward while warm blood slowly returns to his skin and flippers!
-story.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!
+story.text: Below # m, beating hind flippers stir bioluminescent plankton into a glowing cyan wake!
 story.text: Pressure drops rapidly, his collapsed lungs safely re-expand, and bright Antarctic turquoise light shines down from the icy surface above!
 story.title: Kicking Upward & Re-Warming!
 story.title: Microscopic Dinoflagellates Light Up!
@@ -481,13 +481,13 @@ story.title: Sunlight & Icebergs Ahead!
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Polar Surface • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREACHING
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Polar Surface • # m
 hud.lungs: Lung Volume: #% Full
 hud.mobileZone: Surface
 hud.sonar: Eyes & Whiskers
@@ -521,9 +521,9 @@ gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • ~#% O₂ savings)
-hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!
-hud.glide.title: Negative Buoyancy • #% Fluke Effort • -#% O₂
+gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Flipper Effort • saves oxygen: gliding cut Weddell seals' dive energy cost by roughly #–#%, depending on dive depth)
+hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to save oxygen.
+hud.glide.title: Negative Buoyancy • #% Flipper Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.lungs: Lung Volume: #% Exhaled
 hud.lungs: Lung Volume: #% • No Bends
@@ -535,9 +535,9 @@ hud.sonar: Wake Sense 〰️
 hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
-spotlight.badge: Passive Glide • -#% O₂
+spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
-spotlight.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.phase: CORE-ONLY BLOOD FLOW • #M
 story.phase: FLIPPER PLUNGE • DIVING!
 story.phase: HYDRODYNAMICS • GLIDE MODE
@@ -551,7 +551,7 @@ story.text: With empty lungs, our bull elephant seal glides calmly down toward q
 story.title: # Beats Per Minute & Giant Night-Eyes!
 story.title: Exhaled & Gliding Beneath the Ice!
 story.title: Exhaled & Sinking to Drift-Sleep!
-story.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+story.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.title: Vasoconstriction & Lung Collapse!
 
 ## diver:seal / sleep / sleep
@@ -572,7 +572,7 @@ gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonin
 gemini.prompt: - Exhibit Notes: Our Bull Southern Elephant Seal (Mirounga leonina) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
-hud.glide.title: Sleep Mode • #% Fluke Effort
+hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
 hud.lungs: Lung Volume: #% • No Bends
 hud.mobileZone: Twilight
@@ -631,22 +631,22 @@ gemini.prompt: - Active Diver: Weddell Seal
 gemini.prompt: - Diver Interaction: Blows streams of bubbles into icy crevices to flush out Antarctic silverfish and giant toothfish, sings sci-fi laser-beam underwater trills, and takes peaceful float naps right beneath glowing ice breathing holes!
 gemini.prompt: - Name: Live Dive: Weddell Seal (Leptonychotes weddellii) (scene, id=scene_weddell)
 gemini.prompt: - Oxygen Store Partitioning: #% Muscle Myoglobin, #% Blood Hemoglobin, #% Lungs
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its hind flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Stroking
 hud.heartRate: # bpm
 hud.sense: Acoustics
 
 ## diver:weddell / deep / surface
-gemini.depthLabel: Antarctic Surface • # m
-gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently diving down through the Antarctic Surface toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.depthLabel: Fast-Ice Breathing Hole • # m
+gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently diving down through the Fast-Ice Breathing Hole toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently gliding through the Fast-Ice Breathing Hole at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Current Dive Phase: FLUKING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
-gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently diving down through the Antarctic Surface toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently diving down through the Fast-Ice Breathing Hole toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently gliding through the Fast-Ice Breathing Hole at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Habitat / Zone: Fast-Ice Breathing Hole • # m
 hud.lungs: Lung Volume: #% Exhaled
 hud.lungs: Lung Volume: #% Full
 hud.mobileZone: Surface
@@ -670,9 +670,9 @@ gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • ~#% O₂ savings)
-hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!
-hud.glide.title: Negative Buoyancy • #% Fluke Effort • -#% O₂
+gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Flipper Effort • saves oxygen: gliding cut Weddell seals' dive energy cost by roughly #–#%, depending on dive depth)
+hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to save oxygen.
+hud.glide.title: Negative Buoyancy • #% Flipper Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.lungs: Lung Volume: #% Exhaled
 hud.lungs: Lung Volume: #% • No Bends
@@ -681,9 +681,9 @@ hud.sonar: Ice Vision
 hud.sonar: Sci-Fi Trill
 hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
-spotlight.badge: Passive Glide • -#% O₂
+spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
-spotlight.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.phase: BREATHING-HOLE PLUNGE • DIVING!
 story.phase: HYDRODYNAMICS • GLIDE MODE
 story.phase: SPLEEN OXYGEN TURBO • #M
@@ -692,7 +692,7 @@ story.text: After exhaling half his breath at the glowing turquoise breathing ho
 story.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
 story.text: Exhaled and spleen charged with red blood cells! Our Weddell seal glides straight down through his glowing ice hole to hunt Antarctic silverfish and toothfish!
 story.text: Watch the glowing crimson spleen in X-Ray view! It contracts like a sponge, pumping a surge of stored oxygen-rich red blood cells straight into his bloodstream!
-story.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+story.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.title: Slipping Beneath the Antarctic Fast Ice!
 story.title: Slipping Beneath the Frozen Ceiling!
 story.title: Spleen Contraction — Turbo Oxygen Boost!
@@ -740,12 +740,12 @@ story.title: Spleen Scuba Tank Injects Extra O₂ Cells!
 
 ## diver:weddell / deep / ascent
 gemini.depthLabel: Twilight Zone • # m
-gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
-gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
 hud.lungs: Lung Volume: #% • No Bends
 hud.mobileZone: Twilight
@@ -768,7 +768,7 @@ story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 gemini.chip: How do they avoid drowning while resting?
 gemini.chip: How does a Weddell Seal sleep underwater?
 gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Fast-Ice Breathing Hole • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -777,10 +777,10 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Fast-Ice Breathing Hole • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
-hud.glide.title: Sleep Mode • #% Fluke Effort
+hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
 hud.lungs: Lung Volume: #% Exhaled
 hud.lungs: Lung Volume: #% Full
@@ -814,7 +814,7 @@ story.title: Peaceful Rest Beneath the Fast Ice!
 gemini.chip: How do they avoid drowning while resting?
 gemini.chip: How does a Weddell Seal sleep underwater?
 gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Fast-Ice Breathing Hole • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -823,10 +823,10 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Fast-Ice Breathing Hole • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
-hud.glide.title: Sleep Mode • #% Fluke Effort
+hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
 hud.lungs: Lung Volume: #% Exhaled
 hud.mobileZone: Sunlight
@@ -866,7 +866,7 @@ gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is cu
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
-hud.glide.title: Sleep Mode • #% Fluke Effort
+hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
 hud.lungs: Lung Volume: #% Exhaled
 hud.mobileZone: Sunlight
@@ -889,14 +889,14 @@ story.title: Returning to the Glowing Breathing Hole!
 story.title: Weddell Seal Naps Just Beneath Its Breathing Hole!
 
 ## diver:weddell / sleep / ascent
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Fast-Ice Breathing Hole • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Fast-Ice Breathing Hole • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.lungs: Lung Volume: #% Exhaled
 hud.lungs: Lung Volume: #% Full
@@ -929,16 +929,16 @@ hud.sense: Laser Sonar
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Arctic Narwhal right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
-gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Antarctic Surface toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.depthLabel: Arctic Ice Lead • # m
+gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Arctic Ice Lead toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently gliding through the Arctic Ice Lead at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Current Dive Phase: FLUKING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
-gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Antarctic Surface toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Arctic Ice Lead toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently gliding through the Arctic Ice Lead at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Habitat / Zone: Arctic Ice Lead • # m
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
@@ -971,11 +971,11 @@ gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is curren
 gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Twilight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • ~#% O₂ savings)
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!
+gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • saves oxygen: gliding cut Weddell seals' dive energy cost by roughly #–#%, depending on dive depth)
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
+hud.glide.body: Past # m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to save oxygen.
 hud.glide.title: Active Swimming • #% Fluke Effort
-hud.glide.title: Negative Buoyancy • #% Fluke Effort • -#% O₂
+hud.glide.title: Negative Buoyancy • #% Fluke Effort • Passive Glide
 hud.glide: Gliding (Freefall)
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
@@ -989,9 +989,9 @@ hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 popup: #° Laser Sonar 🎯
-spotlight.badge: Passive Glide • -#% O₂
+spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
-spotlight.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.phase: #° LASER SONAR • #M
 story.phase: ARCTIC PACK-ICE DIVE • DIVING!
 story.phase: ARCTIC PACK-ICE LEAD • #M
@@ -1003,7 +1003,7 @@ story.text: With no dorsal fin to snag on jagged Arctic ice floes, our Narwhal d
 story.title: Gliding Beneath the Northern Lights!
 story.title: Into the Freezing Baffin Bay Deep!
 story.title: Narrowest Sonar Beam on Earth!
-story.title: Negative-Buoyancy Freefall Saves ~#% O₂!
+story.title: Negative-Buoyancy Freefall Saves Oxygen!
 
 ## diver:narwhal / deep / hunt
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
@@ -1014,15 +1014,15 @@ gemini.chip: Why do divers swim horizontally in wiggles down deep?
 gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently chasing Greenland Halibut at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently repositioning to # m for the next prey (Antarctic Deep-Sea Octopus). Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently repositioning to # m for the next prey (Glacial Glass Squid). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
 gemini.prompt: - Current Dive Phase: HUNTING
 gemini.prompt: - Current Dive Phase: REPOSITIONING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently chasing Greenland Halibut at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently repositioning to # m for the next prey (Antarctic Deep-Sea Octopus). Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently repositioning to # m for the next prey (Glacial Glass Squid). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Midnight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% • No Bends
@@ -1043,30 +1043,30 @@ story.phase: ARCTIC HUNT #/# • #M
 story.phase: CARDIAC PHYSIOLOGY • BRADYCARDIA
 story.phase: CATCH # OF # COMPLETE!
 story.phase: CLIMBING SHALLOWER • CATCH #/#
-story.text: Climbing upward from # m closer toward the surface, our Arctic Narwhal scans shallower waters for an Antarctic Deep-Sea Octopus!
+story.text: Climbing upward from # m closer toward the surface, our Arctic Narwhal scans shallower waters for a Glacial Glass Squid!
 story.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
 story.text: Locking on with his #° laser-beam sonar, our Narwhal closes in to deliver a quick lateral Tusk-Tap Stun before vacuum-suctioning the Greenland Halibut whole!
 story.text: Stunned with a tusk tap and vacuum-gulped! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!
 story.title: Got the Greenland Halibut!
 story.title: Heart Rate Slows to Just a Few Beats Per Minute!
-story.title: Rising to # m for Antarctic Deep-Sea Octopus!
+story.title: Rising to # m for Glacial Glass Squid!
 story.title: Tusk-Tap Ambush ##: Greenland Halibut!
 
 ## diver:narwhal / deep / ascent
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Arctic Narwhal right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Twilight Zone • # m
-gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea so N₂ cannot enter blood (No Bends)
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Current Dive Phase: SURFACING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
-gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Habitat / Zone: Arctic Ice Lead • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
@@ -1088,7 +1088,7 @@ story.phase: BACK AT THE ARCTIC ICE LEAD • #M
 story.phase: RETURNING TO ARCTIC ICE LEAD
 story.phase: RETURNING TO SUNLIGHT • #M
 story.phase: X-RAY PHYSIOLOGY • O₂ BATTERY
-story.text: Our agile Arctic Narwhal returns to the open Arctic ice lead for fresh air after catching # prey (Greenland Halibut, Antarctic Deep-Sea Octopus, Arctic Cod) down to # meters!
+story.text: Our agile Arctic Narwhal returns to the open Arctic ice lead for fresh air after catching # prey (Greenland Halibut, Glacial Glass Squid, Arctic Cod) down to # meters!
 story.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
 story.text: Pressure drops rapidly, his collapsed lungs re-expand, and the emerald glow of the Aurora Borealis shines through the open Arctic ice lead above!
 story.text: Scanning ahead with his #° laser sonar to thread the narrow gap in the Arctic pack ice, our Narwhal glides smoothly upward toward the open ice lead!
@@ -1104,7 +1104,7 @@ gemini.chip: How does a Arctic Narwhal sleep underwater?
 gemini.chip: What is happening to the Arctic Narwhal right now?
 gemini.chip: Why do marine mammals slow their hearts so much?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1113,9 +1113,9 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Arctic Ice Lead • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide.title: Sleep Mode • #% Fluke Effort
@@ -1156,7 +1156,7 @@ gemini.chip: How does a Arctic Narwhal sleep underwater?
 gemini.chip: What is happening to the Arctic Narwhal right now?
 gemini.chip: Why do marine mammals slow their hearts so much?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1165,9 +1165,9 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Arctic Ice Lead • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide.title: Sleep Mode • #% Fluke Effort
@@ -1231,16 +1231,16 @@ story.title: Unihemispheric Half-Brain Arctic Sleep!
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Arctic Narwhal right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Arctic Ice Lead • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Stroking
 hud.lungs: Lung Volume: #% Full
@@ -1275,19 +1275,19 @@ hud.sense: Vision
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Emperor Penguin right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently gliding through the Antarctic Fast-Ice Shelf at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Current Dive Phase: FLUKING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently gliding through the Antarctic Fast-Ice Shelf at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Habitat / Zone: Antarctic Fast-Ice Shelf • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Stroking
 hud.mobileZone: Sunlight
 hud.mobileZone: Surface
@@ -1318,8 +1318,8 @@ gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is cu
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently diving down through the Twilight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Stroking
 hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
@@ -1360,8 +1360,8 @@ gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently chasing Deep Antarctic Lanternfish at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently repositioning to # m for the next prey (Glacial Glass Squid). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Stroking
 hud.mobileZone: Twilight
 hud.sonar: Corneal Vision 👁️
@@ -1392,13 +1392,13 @@ gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Emperor Penguin right now?
 gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Twilight Zone • # m
-gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: #°C
-gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Stroking
 hud.mobileZone: Twilight
 hud.sonar: Corneal Vision
@@ -1406,11 +1406,11 @@ hud.sonar: Prey Caught! 🐧
 hud.temp: #°C
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 spotlight.badge: Bioluminescent Wake ✨
-spotlight.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!
+spotlight.text: Below # m, beating flippers stir bioluminescent plankton into a glowing cyan wake!
 spotlight.title: Microscopic Dinoflagellates Light Up!
 story.phase: CLIMBING TOWARD THE ICE OPENING
 story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
-story.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!
+story.text: Below # m, beating flippers stir bioluminescent plankton into a glowing cyan wake!
 story.text: Kicking upward with stiff hydrofoil wings toward the sunlit opening, our Emperor penguin keeps its plumage air-coat ready for an emergency turbo burst!
 story.title: Climbing Back Toward the Turquoise Ice Hole!
 story.title: Microscopic Dinoflagellates Light Up!
@@ -1422,7 +1422,7 @@ gemini.chip: How does a Emperor Penguin sleep underwater?
 gemini.chip: What is happening to the Emperor Penguin right now?
 gemini.chip: Why do marine mammals slow their hearts so much?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
@@ -1430,11 +1430,11 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+gemini.prompt: - Habitat / Zone: Antarctic Fast-Ice Shelf • # m
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flippers against buoyancy and gravity.
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
-hud.glide.title: Active Swimming • #% Fluke Effort
-hud.glide.title: Sleep Mode • #% Fluke Effort
+hud.glide.title: Active Swimming • #% Flipper Effort
+hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
 hud.glide: Stroking
 hud.mobileZone: Surface
@@ -1467,7 +1467,7 @@ gemini.chip: How does a Emperor Penguin sleep underwater?
 gemini.chip: What is happening to the Emperor Penguin right now?
 gemini.chip: Why do marine mammals slow their hearts so much?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: DESCENDING
@@ -1475,11 +1475,11 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+gemini.prompt: - Habitat / Zone: Antarctic Fast-Ice Shelf • # m
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flippers against buoyancy and gravity.
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
-hud.glide.title: Active Swimming • #% Fluke Effort
-hud.glide.title: Sleep Mode • #% Fluke Effort
+hud.glide.title: Active Swimming • #% Flipper Effort
+hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
 hud.glide: Stroking
 hud.mobileZone: Surface
@@ -1507,14 +1507,14 @@ story.title: Starting #-Second Ice-Shelf Micro-Naps!
 gemini.chip: How do they avoid drowning while resting?
 gemini.chip: How does a Emperor Penguin sleep underwater?
 gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Antarctic Fast-Ice Shelf • # m
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
-hud.glide.title: Sleep Mode • #% Fluke Effort
+hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
 hud.mobileZone: Surface
 hud.sonar: #s Microsleep 💤
@@ -1536,15 +1536,15 @@ story.title: Emperor Penguins Take #-Second Microsleeps on Sea Ice!
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Emperor Penguin right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
 gemini.prompt: - Exhibit Notes: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+gemini.prompt: - Habitat / Zone: Antarctic Fast-Ice Shelf • # m
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Stroking
 hud.mobileZone: Surface
 hud.sonar: #s Microsleep 💤
@@ -1573,13 +1573,13 @@ hud.temp: #°C
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Leatherback Turtle right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
-gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.depthLabel: Nova Scotia Shelf • # m
+gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently gliding through the Nova Scotia Shelf at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
-gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently gliding through the Nova Scotia Shelf at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Habitat / Zone: Nova Scotia Shelf • # m
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its front flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: steady
 hud.lungs: Lung Volume: #% Full
@@ -1601,8 +1601,8 @@ gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently divi
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its front flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: slowing
 hud.heartRate: steady
@@ -1632,14 +1632,12 @@ gemini.prompt: - Current Dive Phase: REPOSITIONING
 gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently chasing Pelagic Pyrosome at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently repositioning to # m for the next prey (Pelagic Pyrosome). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its front flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: slowing
 hud.lungs: Lung Volume: #% • No Bends
 hud.mobileZone: Twilight
-hud.sonar: #/s • # kHz
-hud.sonar: Foraging Scan 📡
 hud.sonar: Sight
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 popup: Caught Pelagic Pyrosome (#/#)! 🎉
@@ -1665,12 +1663,12 @@ gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Leatherback Turtle right now?
 gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Twilight Zone • # m
-gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
-gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its front flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: steady
 hud.lungs: Lung Volume: #% • No Bends
@@ -1691,13 +1689,13 @@ story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Leatherback Turtle right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Nova Scotia Shelf • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+gemini.prompt: - Habitat / Zone: Nova Scotia Shelf • # m
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its front flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: steady
 hud.lungs: Lung Volume: #% Full
@@ -1714,15 +1712,15 @@ story.title: Settling Into Calm Pelagic Rest
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Leatherback Turtle right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Nova Scotia Shelf • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Nova Scotia Shelf • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its front flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: steady
 hud.lungs: Lung Volume: #% Full
@@ -1746,7 +1744,7 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.glide.body: Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.
-hud.glide.title: Sleep Mode • #% Fluke Effort
+hud.glide.title: Sleep Mode • #% Flipper Effort
 hud.glide: Resting
 hud.heartRate: slowing
 hud.lungs: Lung Volume: #% Full
@@ -1771,8 +1769,8 @@ gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently head
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its front flippers against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Flipper Effort
 hud.glide: Wing-Flight
 hud.heartRate: steady
 hud.lungs: Lung Volume: #% Full
@@ -1799,12 +1797,12 @@ hud.temp: #°C
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
-gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.depthLabel: Cape Hatteras Slope • # m
+gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently gliding through the Cape Hatteras Slope at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
-gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently gliding through the Cape Hatteras Slope at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Habitat / Zone: Cape Hatteras Slope • # m
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Fluking
 hud.heartRate: steady
@@ -1829,7 +1827,7 @@ gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung compression • #% Fluke Effort)
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.body: Past # m, progressive lung compression makes the diver denser than seawater—coasting motionless in controlled freefall to conserve stroke energy.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide.title: Negative Buoyancy • #% Fluke Effort • Passive Glide
@@ -1871,7 +1869,7 @@ gemini.prompt: - Current Dive Phase: REPOSITIONING
 gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently chasing Deep-Sea Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently repositioning to # m for the next prey (Deep-Sea Fish). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Midnight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Fluking
 hud.heartRate: slowing
@@ -1904,12 +1902,12 @@ gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Midnight Zone • # m
-gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse: Progressive alveolar compression below # m sharply limits further N₂ uptake at depth (though panicked ascents can still trigger gas-bubble emboli)
 gemini.prompt: - Current Dive Phase: ASCENDING
-gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Midnight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Fluking
 hud.heartRate: steady
@@ -1925,12 +1923,12 @@ story.title: Clicks Cut Off Early (~# m) — Diagonal Glide
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Cape Hatteras Slope • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
 gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+gemini.prompt: - Habitat / Zone: Cape Hatteras Slope • # m
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Fluking
 hud.heartRate: steady
@@ -1948,14 +1946,14 @@ story.title: Shallow Recovery & Night Rest
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
-gemini.depthLabel: Antarctic Surface • # m
+gemini.depthLabel: Cape Hatteras Slope • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
-gemini.prompt: - Habitat / Zone: Antarctic Surface • # m
+gemini.prompt: - Habitat / Zone: Cape Hatteras Slope • # m
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Fluking
 hud.heartRate: slowing
@@ -2009,7 +2007,7 @@ gemini.prompt: - Alveolar Collapse: Progressive alveolar compression below # m s
 gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its flukes against buoyancy and gravity.
 hud.glide.title: Active Swimming • #% Fluke Effort
 hud.glide: Fluking
 hud.heartRate: steady
@@ -2046,8 +2044,8 @@ gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently gliding through the Sunlight Zone at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its tail against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Tail Effort
 hud.glide: #/# Ram Swim
 hud.heartRate: slowing
 hud.heartRate: steady
@@ -2072,8 +2070,8 @@ gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently diving d
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its tail against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Tail Effort
 hud.glide: #/# Ram Swim
 hud.heartRate: slowing
 hud.mobileZone: Sunlight
@@ -2100,8 +2098,8 @@ gemini.prompt: - Current Dive Phase: REPOSITIONING
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently chasing Japanese Flying Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently repositioning to # m for the next prey (Japanese Flying Squid). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its tail against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Tail Effort
 hud.glide: #/# Ram Swim
 hud.heartRate: slowing
 hud.mobileZone: Twilight
@@ -2133,12 +2131,12 @@ gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
 gemini.chip: Why does ocean temperature change with depth here?
 gemini.depthLabel: Twilight Zone • # m
-gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back up into warmer surface water. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
-gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
+gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back up into warmer surface water. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its tail against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Tail Effort
 hud.glide: #/# Ram Swim
 hud.heartRate: steady
 hud.mobileZone: Twilight
@@ -2164,9 +2162,9 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its tail against buoyancy and gravity.
 hud.glide.body: As obligate ram ventilators, bluefin never stop swimming—even at night they keep gliding forward to keep water flowing over their gills.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.title: Active Swimming • #% Tail Effort
 hud.glide.title: Steady Ram-Cruise • Continuous Swim
 hud.glide: #/# Ram Swim
 hud.glide: #/# Ram-Cruise
@@ -2204,9 +2202,9 @@ gemini.prompt: - Current Dive Phase: SLEEPING
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its tail against buoyancy and gravity.
 hud.glide.body: As obligate ram ventilators, bluefin never stop swimming—even at night they keep gliding forward to keep water flowing over their gills.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.title: Active Swimming • #% Tail Effort
 hud.glide.title: Steady Ram-Cruise • Continuous Swim
 hud.glide: #/# Ram Swim
 hud.glide: #/# Ram-Cruise
@@ -2265,8 +2263,8 @@ gemini.prompt: - Current Dive Phase: ASCENDING
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
-hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.
-hud.glide.title: Active Swimming • #% Fluke Effort
+hud.glide.body: Above # m (or while hunting and ascending), the diver actively beats its tail against buoyancy and gravity.
+hud.glide.title: Active Swimming • #% Tail Effort
 hud.glide: #/# Ram Swim
 hud.heartRate: steady
 hud.mobileZone: Sunlight
@@ -3335,7 +3333,7 @@ spotlight.badge: Yucatán Pack • # Hunters
 gemini.desc: Right now we're watching Sailfish — The Invisible Sword (The Invisible Sword) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Sailfish — The Invisible Sword — Chapter: The Invisible Sword
 gemini.prompt: - Exhibit Notes: Right now we're watching Sailfish — The Invisible Sword (The Invisible Sword) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
-spotlight.badge: Dark Flank Flash (C#)
+spotlight.badge: Dark Flank Flash • Before Attack
 spotlight.badge: No Flinch • Calm School
 spotlight.badge: Thin Bill • ~# s Stealth
 

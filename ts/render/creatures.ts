@@ -99,6 +99,7 @@ export function drawPrey(
     id === 'colossal_squid' ||
     id === 'warty_squid' ||
     id === 'glass_squid' ||
+    id === 'armhook_squid' ||
     id === 'hatteras_squid' ||
     id === 'japanese_flying_squid'
   ) {

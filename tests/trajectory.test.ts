@@ -602,3 +602,33 @@ describe('Full-Dive Trajectory Invariants (ts/simEngine.ts)', () => {
     }
   });
 });
+
+describe('Leatherback never echolocates (plans/fixes/known-text-leaks Group 5)', () => {
+  it('shows no click / kHz sense label, sonar rings or click sounds in any phase', () => {
+    for (const mode of ['typical', 'deep'] as const) {
+      for (const seed of [3, 11, 29]) {
+        const rng = createSeededRng(seed);
+        const state = createDiveTripState('leatherback', mode, {
+          viewportWidth: 1280,
+          pxPerMeter: 4.5,
+          tripPlan: pickRandomTrip(mode, 'leatherback', rng),
+          creatures: makeSampleCreatures('leatherback', rng),
+        });
+        const runtime = createSimRuntime(seed);
+        const phases = new Set<string>();
+        for (let step = 0; step < 60 * 600 && state.phase !== 'COMPLETE'; step++) {
+          const evs = stepSimulation(state, 1 / 60, { viewportWidth: 1280, pxPerMeter: 4.5, rng }, runtime);
+          phases.add(state.phase);
+          const where = `leatherback/${mode}/seed ${seed} t=${state.time.toFixed(1)}s ${state.phase}`;
+          assert.ok(!/kHz|Click|📡|Sonar|Echolocation/i.test(state.sonarLabel), `${where}: sense label "${state.sonarLabel}"`);
+          assert.equal(state.sonarWaves.length, 0, `${where}: sonar rings emitted`);
+          assert.ok(
+            !evs.some((e) => e.kind === 'sound_sonar_click' || (e.kind === 'sound' && /sonar|click/i.test(e.sound))),
+            `${where}: click sound emitted`
+          );
+        }
+        assert.ok(phases.has('FORAGING') && phases.has('REPOSITIONING'), `leatherback/${mode}/seed ${seed}: phases seen ${[...phases].join(',')}`);
+      }
+    }
+  });
+});

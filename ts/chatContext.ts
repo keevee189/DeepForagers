@@ -193,7 +193,7 @@ export function buildSystemInstruction(
     '2. Answer EVERY question in the user’s message: if the user asks 3 or more distinct sub-questions in one query, you may add a concise Paragraph 3 so every single sub-question is addressed thoroughly—avoid curt one-liners or long bulleted essays.',
     '3. Pack real marine biology, physiology, and deep-sea physics into your explanation (such as pressure in atmospheres, myoglobin, bradycardia, echolocation, or chemosynthesis), translating extreme numbers into vivid everyday comparisons without talking down to the reader.',
     '4. Anchor your explanation to the live telemetry and scene on screen right now (depth, pressure, temperature, dive phase, X-Ray physiology, or rare episode) whenever relevant. If a live canvas screenshot is attached, use it to identify visual features the user asks about (such as seafloor glass sponges, sonar arcs, X-Ray organs, or silhouettes), while relying on the telemetry below for exact numbers.',
-    '5. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.',
+    '5. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the animal or phenomenon on screen.',
     '',
     headerLabel,
     `- Name: ${snapshot.name} (${snapshot.entityKind}, id=${snapshot.entityId})`,
@@ -269,10 +269,11 @@ export function buildSystemInstruction(
   }
 
   if (snapshot.glideActive) {
+    const strokeEffort = diverSpec?.stroke.effort ?? 'Stroke';
     lines.push(
       snapshot.activeDiver === 'beaked_whale'
-        ? `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung compression • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort)`
-        : `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • ${snapshot.flukeEffortPct ?? 0}% Fluke Effort • ~50% O₂ savings)`
+        ? `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung compression • ${snapshot.flukeEffortPct ?? 0}% ${strokeEffort} Effort)`
+        : `- Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • ${snapshot.flukeEffortPct ?? 0}% ${strokeEffort} Effort • saves oxygen: gliding cut Weddell seals' dive energy cost by roughly 10–60%, depending on dive depth)`
     );
   }
 

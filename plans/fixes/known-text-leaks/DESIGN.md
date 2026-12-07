@@ -84,13 +84,14 @@ Order: widest reach and simplest fix first, then the ones that need a science or
   1. Cut "—which is why deep divers switch to silent Glide Mode to stay hidden!" for everyone (the sperm whale too). Gliding is documented as an energy saver (Williams et al. 2000, *Science* 288:133, [Cascadia Research](https://cascadiaresearch.org/publications/sink-or-swim-strategies-cost-efficient-diving-marine-mammals/)); hiding from predators by not lighting plankton has no source.
   2. Replace the hard `-50% O₂` / "cut oxygen burn in half" / "~50% O₂ savings" telemetry. Williams et al. 2000 measured **9.2–59.6 %** lower dive energy cost in Weddell seals, varying with dive depth, so one fixed 50 % is too precise. Title becomes `Negative Buoyancy • #% Flipper Effort • Passive Glide` (as the beaked whale already reads); body ends "…coasting motionless to save oxygen."; Gemini line becomes "…• saves energy (Weddell seals: ~10–60 % lower dive cost, Williams et al. 2000)". Beaked whale already bans `-50% O₂`.
 - **Narration check:** the wake beat is Story Dock text, not a narration clip; confirm in Stage 2 that no WAV reads it.
+- **Implementation note:** the same `-50% O₂` figure also sat in the glide spotlight (`ts/simEngine.ts` `glide_mode_engaged`: badge `Passive Glide • -50% O₂`, title "Negative-Buoyancy Freefall Saves ~50% O₂!"). Under decision B it now reads `Passive Glide • Freefall` / "Negative-Buoyancy Freefall Saves Oxygen!" for every hero. Body wording uses one verb for all: "the diver actively beats its {limbs}".
 - **Removes:** all 22 `| Flukes |` entries.
 - **Files:** `ts/divers.ts`, `ts/ui/hudText.ts`, `ts/chatContext.ts`, `ts/simEngine.ts`, `ts/data.ts` (doc comment), `tests/fixtures/text-guard.ts`.
 
 ### Group 5 — Leatherback sonar (1 line, plus visuals)
 - **Today:** while the leatherback is **foraging between hunts**, the HUD sense cell reads `#/s • # kHz` (sperm whale clicks). Root cause: the foraging step's per-diver chain (`ts/simEngine.ts:4294–4340`) has branches for the narwhal, Weddell seal, penguin, elephant seal, tuna and beaked whale but **none for the leatherback**, so it falls into the sperm whale's `else`. That branch also runs `emitSonar` (sonar rings from the turtle's head, and their click events) and cools the sperm whale's spermaceti organ. Descent (`:4025`) and hunting (`:4688`) already handle the leatherback and show `Sight`.
 - **Decided (2026-12-07):** add a leatherback branch to the foraging chain: sense cell `Sight` (the label it already shows on descent and in the hunt), no `emitSonar`, no spermaceti cooling. No new claim: the sense label stays as shipped.
-- **Stage 2 check:** in the browser, confirm no sonar rings or click sounds while the leatherback forages.
+- **Implementation note:** the earlier search-wiggle step (`ts/simEngine.ts` foraging chain before `updateRepositioning`) had the same gap and showed `Foraging Scan 📡` with sonar rings; it now shows `Sight` too. `tests/trajectory.test.ts` runs 6 leatherback dives (typical + deep, 3 seeds) and fails on any click/kHz/sonar label, sonar ring or click sound; it fails on the old code (`1.7/s • 10 kHz` while repositioning).
 - **Removes:** the `| Click sonar |` entry.
 - **Files:** `ts/simEngine.ts`, `tests/fixtures/text-guard.ts`; add a test that the leatherback's foraging step never sets a kHz label or sonar wave.
 
@@ -112,7 +113,8 @@ Order: widest reach and simplest fix first, then the ones that need a science or
   1. Temperature tooltip: "Water temperature at the diver's current depth." (neutral, no new claim; the number beside it is already per-hero via `computeWaterTemp`).
   2. Field guide: subtitle "Discover deep-sea prey, ocean neighbors, and extreme diving adaptations."; tabs "Prey" and "Neighbors".
   3. Story Dock placeholder: "Welcome to the Deep" / "Choose a deep-diving champion and plunge beneath the waves."
-  4. Guard: `tests/runtime-text.test.ts` reads `index.html`'s visible text and `title` attributes and fails on any identity token, except a short allow-list of the runtime-overwritten ids and the landing hero copy above.
+  4. Guard: `tests/runtime-text.test.ts` reads `index.html`'s visible text and `title` attributes and fails on any identity token or claim ID, except `INDEX_HTML_ALLOWED` (`tests/fixtures/text-guard.ts`): the runtime-overwritten ids above plus three more the guard found (`globe-tooltip-region`, `globe-tooltip-why`, `label-lungs-text`, all rewritten per hero in `ts/app.ts` / `ts/ui/controllers.ts`) and the landing hero copy.
+- **Browser note:** the Story Dock placeholder is replaced by the hero's opening beat as soon as a dive starts.
 - **Files:** `index.html`, `tests/runtime-text.test.ts`, `tests/fixtures/text-guard.ts`.
 
 ## 3. Track Checklists
@@ -121,15 +123,15 @@ Order: widest reach and simplest fix first, then the ones that need a science or
 N/A — text-only changes; no routing, state or history changes.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Changed badge and narration-free HUD/Gemini text only; no narration WAVs, timing, motion or layout change expected. Re-check if a group changes narrated story text (Group 4 penguin/seal story beat).
-- [ ] **Factual claims & telemetry:** Any new animal, prey or number (Groups 4, 6, 7) cites a verified source in this spec before coding.
+- [x] **Applicable `rules/standards/*.md` invariants:** Text-only changes to the badge, HUD, Gemini prompt, Story Dock wake beat and `index.html`, plus a leatherback foraging branch that only stops sonar output. No narration WAV, story clock, motion, layout or X-Ray change; the wake beat is Story Dock text with no narration clip (no WAV reads "beating flukes"). Narration and continuity suites pass unchanged.
+- [x] **Factual claims & telemetry:** Every new claim cites its source in §2: Laidre & Heide-Jørgensen 2005 (Armhook Squid, Group 6), Williams et al. 2000 (glide savings, Group 4), Kitagawa et al. 2022 and the 2025 skipjack study (tuna ascent wording, Group 3). The hard `-50% O₂` numbers are gone.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | `KNOWN_LEAKS` shrinks by every fixed line |
-| `npm run text-review` on affected experiences | | | |
-| Live browser check (`1280×800` & `390×844`) | | | |
+| `npm run typecheck && npm run build && npm test` | Pass | 2026-12-07 | 371/371. `KNOWN_LEAKS` is empty (all 71 gone); catalog rewritten and read; new tests: claim-ID guard, `index.html` guard, leatherback no-sonar, narwhal prey set |
+| `npm run text-review` on affected experiences | Pass | 2026-12-07 | Read for narwhal, leatherback, bluefin tuna, elephant seal, sailfish: no wrong-animal or wrong-place line left; Armhook Squid reaches narwhal trips (262 stops in 398 seeded trips, 453–969 m). Output files not kept |
+| Live browser check (`1280×800` & `390×844`) | Pass | 2026-12-07 | Leatherback: `Sight`, "100% Flipper Effort… beats its front flippers", neutral temp tooltip, "Nova Scotia Shelf"; elephant seal "hind flippers"; tuna "100% Tail Effort" at 390 px with no horizontal overflow; field guide "Prey 0/22" / "Neighbors" and neutral subtitle. Only console error is the browser pane's service-worker registration ("unknown error … fetching the script"), not touched by this fix |
 | Local checkpoint commit (`fix(known-text-leaks): implemented`) | | | Clean git tree before review |
 | `/check-code 20261207 plans/fixes/known-text-leaks` | | | |
 | `/check-ui plans/fixes/known-text-leaks 20261207 <url>` | | | |

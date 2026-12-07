@@ -35,6 +35,10 @@ export interface DiverSpec {
   repositionNoun: string;
   brandSubtitle: string;
   surfaceZoneName: string;
+  /** Gemini scene-card ascent wording; defaults to the air-breather line ("climbing back toward the surface for fresh air"). */
+  ascentText?: string;
+  /** What the hero swims with, for HUD and Gemini text: only whales have flukes (`plans/fixes/known-text-leaks` Group 4). */
+  stroke: { effort: 'Fluke' | 'Flipper' | 'Tail'; limbs: string };
   interactionLabel: string;
   senseLabel: { icon: 'sonar' | 'whiskers' | 'vision'; text: string };
   heartRateMode?: 'bpm' | 'trend';
@@ -201,6 +205,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
     repositionNoun: 'sperm whale',
     brandSubtitle: 'Bull Sperm Whale • Southern Ocean',
     surfaceZoneName: 'Polar Surface',
+    stroke: { effort: 'Fluke', limbs: 'flukes' },
     interactionLabel: 'Sperm Whale Interaction:',
     senseLabel: { icon: 'sonar', text: 'Sonar' },
     modeLabels: {
@@ -483,6 +488,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
     repositionNoun: 'elephant seal',
     brandSubtitle: 'Southern Elephant Seal • Southern Ocean',
     surfaceZoneName: 'Polar Surface',
+    stroke: { effort: 'Flipper', limbs: 'hind flippers' },
     interactionLabel: 'Elephant Seal Interaction:',
     senseLabel: { icon: 'whiskers', text: 'Whiskers' },
     modeLabels: {
@@ -745,6 +751,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
     repositionNoun: 'Weddell seal',
     brandSubtitle: 'Weddell Seal • Antarctic Fast Ice',
     surfaceZoneName: 'Fast-Ice Breathing Hole',
+    stroke: { effort: 'Flipper', limbs: 'hind flippers' },
     interactionLabel: 'Weddell Seal Interaction:',
     senseLabel: { icon: 'sonar', text: 'Acoustics' },
     modeLabels: {
@@ -985,6 +992,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
     repositionNoun: 'Arctic narwhal',
     brandSubtitle: 'Arctic Narwhal • Baffin Bay Pack Ice',
     surfaceZoneName: 'Arctic Ice Lead',
+    stroke: { effort: 'Fluke', limbs: 'flukes' },
     interactionLabel: 'Narwhal Interaction:',
     senseLabel: { icon: 'sonar', text: 'Laser Sonar' },
     modeLabels: {
@@ -1223,6 +1231,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
     repositionNoun: 'Emperor penguin',
     brandSubtitle: 'Emperor Penguin • Antarctic Fast Ice',
     surfaceZoneName: 'Antarctic Fast-Ice Shelf',
+    stroke: { effort: 'Flipper', limbs: 'flippers' },
     interactionLabel: 'Emperor Penguin Interaction:',
     senseLabel: { icon: 'vision', text: 'Vision' },
     modeLabels: {
@@ -1476,6 +1485,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
     repositionNoun: 'Leatherback turtle',
     brandSubtitle: 'Leatherback Sea Turtle • Nova Scotia Shelf',
     surfaceZoneName: 'Nova Scotia Shelf',
+    stroke: { effort: 'Flipper', limbs: 'front flippers' },
     interactionLabel: 'Leatherback Interaction:',
     senseLabel: { icon: 'vision', text: 'Sight' },
     heartRateMode: 'trend',
@@ -1744,6 +1754,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
     repositionNoun: 'Cuvier’s beaked whale',
     brandSubtitle: 'Cuvier’s Beaked Whale • Cape Hatteras Slope',
     surfaceZoneName: 'Cape Hatteras Slope',
+    stroke: { effort: 'Fluke', limbs: 'flukes' },
     interactionLabel: 'Beaked Whale Interaction:',
     senseLabel: { icon: 'sonar', text: 'Echolocation' },
     heartRateMode: 'trend',
@@ -2007,6 +2018,8 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
     repositionNoun: 'Pacific bluefin tuna',
     brandSubtitle: 'Pacific Bluefin Tuna • Kuroshio Current',
     surfaceZoneName: 'Kuroshio Front',
+    stroke: { effort: 'Tail', limbs: 'tail' },
+    ascentText: 'climbing back up into warmer surface water',
     interactionLabel: 'Bluefin Tuna Interaction:',
     senseLabel: { icon: 'vision', text: 'Sharp Vision' },
     heartRateMode: 'trend',

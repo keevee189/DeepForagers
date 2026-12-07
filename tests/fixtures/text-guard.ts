@@ -172,6 +172,24 @@ export const IDENTITY_TOKENS: readonly IdentityToken[] = [
   },
 ];
 
+/**
+ * `index.html` elements whose own text the guard skips (`plans/fixes/known-text-leaks` Group 7): placeholders the
+ * app overwrites for the active hero before anyone sees them, and the landing intro, which names the whole app's
+ * range ("From sunlit polar ice shelves to pitch-black abyssal trenches…"). Everything else in `index.html` is shown
+ * for every experience, so it may not carry any identity token.
+ */
+export const INDEX_HTML_ALLOWED: readonly string[] = [
+  'id="brand-subtitle"',
+  'id="zone-name"',
+  'id="glide-tooltip-title"',
+  'id="globe-place"',
+  'id="globe-tooltip-title"',
+  'id="globe-tooltip-region"',
+  'id="globe-tooltip-why"',
+  'id="label-lungs-text"',
+  'class="hero-copy"',
+];
+
 /** Cut / Refuted wording per experience, from each DESIGN.md Science Claims Table (case-insensitive). */
 export const BANNED_CLAIMS: Partial<Record<ExperienceId, readonly string[]>> = {
   // diver-c-cuviers-beaked-whale C8 (Refuted: lung collapse does not prevent the bends); -50% O₂ has no source.
@@ -185,86 +203,8 @@ export const BANNED_CLAIMS: Partial<Record<ExperienceId, readonly string[]>> = {
 };
 
 /**
- * Leaks already shipping on 2026-12-07, each as `<experience> | <token label> | <masked line>`, so the guard starts
- * green without hiding new ones. Fix them under their own fix spec and delete the entries in the same change.
- * Groups found on 2026-12-07:
- * - Gemini response rule 5 says "the polar ocean creature" for every experience (`ts/chatContext.ts`).
- * - The Gemini live-scene card names the surface zone "Antarctic Surface" (`OCEAN_ZONES[0]`) for every hero,
- *   and says "climbing back toward the polar surface for fresh air" on ascent, also for the bluefin tuna.
- * - The narwhal's prey list includes the Antarctic Deep-Sea Octopus.
- * - The glide tooltip says "Fluke Effort" / "strokes flukes or flippers" for seals, penguin, turtle and tuna.
- * - The leatherback's HUD sonar line shows the sperm whale's click rate and kHz.
+ * Leaks already shipping, each as `<experience> | <token label> | <masked line>`, so the guard can start green
+ * without hiding new ones. Fix them under their own fix spec and delete the entries in the same change.
+ * The 71 entries found on 2026-12-07 were all fixed by `plans/fixes/known-text-leaks`; keep it empty.
  */
-export const KNOWN_LEAKS: readonly string[] = [
-  "diver:beaked_whale | Antarctic | gemini.depthLabel: Antarctic Surface • # m",
-  "diver:beaked_whale | Antarctic | gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:beaked_whale | Antarctic | gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:beaked_whale | Antarctic | gemini.prompt: - Habitat / Zone: Antarctic Surface • # m",
-  "diver:beaked_whale | Polar | gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:beaked_whale | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "diver:beaked_whale | Polar | gemini.prompt: - Exhibit Notes: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:bluefin_tuna | Air breathing | gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:bluefin_tuna | Air breathing | gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:bluefin_tuna | Flukes | hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.",
-  "diver:bluefin_tuna | Flukes | hud.glide.title: Active Swimming • #% Fluke Effort",
-  "diver:bluefin_tuna | Polar | gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:bluefin_tuna | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "diver:bluefin_tuna | Polar | gemini.prompt: - Exhibit Notes: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:leatherback | Antarctic | gemini.depthLabel: Antarctic Surface • # m",
-  "diver:leatherback | Antarctic | gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:leatherback | Antarctic | gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:leatherback | Antarctic | gemini.prompt: - Habitat / Zone: Antarctic Surface • # m",
-  "diver:leatherback | Click sonar | hud.sonar: #/s • # kHz",
-  "diver:leatherback | Flukes | hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.",
-  "diver:leatherback | Flukes | hud.glide.title: Active Swimming • #% Fluke Effort",
-  "diver:leatherback | Flukes | hud.glide.title: Sleep Mode • #% Fluke Effort",
-  "diver:leatherback | Polar | gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:leatherback | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "diver:leatherback | Polar | gemini.prompt: - Exhibit Notes: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently climbing back toward the polar surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:narwhal | Antarctic | gemini.depthLabel: Antarctic Surface • # m",
-  "diver:narwhal | Antarctic | gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Antarctic Surface toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:narwhal | Antarctic | gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:narwhal | Antarctic | gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently repositioning to # m for the next prey (Antarctic Deep-Sea Octopus). Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:narwhal | Antarctic | gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Antarctic Surface toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:narwhal | Antarctic | gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently gliding through the Antarctic Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:narwhal | Antarctic | gemini.prompt: - Exhibit Notes: Our Arctic Narwhal (Monodon monoceros) is currently repositioning to # m for the next prey (Antarctic Deep-Sea Octopus). Ask anything about the dive, the ocean physics, or the creatures around you!",
-  "diver:narwhal | Antarctic | gemini.prompt: - Habitat / Zone: Antarctic Surface • # m",
-  "diver:narwhal | Antarctic | story.text: Climbing upward from # m closer toward the surface, our Arctic Narwhal scans shallower waters for an Antarctic Deep-Sea Octopus!",
-  "diver:narwhal | Antarctic | story.text: Our agile Arctic Narwhal returns to the open Arctic ice lead for fresh air after catching # prey (Greenland Halibut, Antarctic Deep-Sea Octopus, Arctic Cod) down to # meters!",
-  "diver:narwhal | Antarctic | story.title: Rising to # m for Antarctic Deep-Sea Octopus!",
-  "diver:penguin | Flukes | hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.",
-  "diver:penguin | Flukes | hud.glide.title: Active Swimming • #% Fluke Effort",
-  "diver:penguin | Flukes | hud.glide.title: Sleep Mode • #% Fluke Effort",
-  "diver:penguin | Flukes | spotlight.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!",
-  "diver:penguin | Flukes | story.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!",
-  "diver:seal | Flukes | gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • ~#% O₂ savings)",
-  "diver:seal | Flukes | hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.",
-  "diver:seal | Flukes | hud.glide.title: Active Swimming • #% Fluke Effort",
-  "diver:seal | Flukes | hud.glide.title: Negative Buoyancy • #% Fluke Effort • -#% O₂",
-  "diver:seal | Flukes | hud.glide.title: Sleep Mode • #% Fluke Effort",
-  "diver:seal | Flukes | spotlight.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!",
-  "diver:seal | Flukes | story.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!",
-  "diver:weddell | Flukes | gemini.prompt: - Locomotion: GLIDE MODE (negative-buoyancy freefall after lung collapse • #% Fluke Effort • ~#% O₂ savings)",
-  "diver:weddell | Flukes | hud.glide.body: Above # m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.",
-  "diver:weddell | Flukes | hud.glide.title: Active Swimming • #% Fluke Effort",
-  "diver:weddell | Flukes | hud.glide.title: Negative Buoyancy • #% Fluke Effort • -#% O₂",
-  "diver:weddell | Flukes | hud.glide.title: Sleep Mode • #% Fluke Effort",
-  "episode:barreleye_thief | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:blue_whale_gulp | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:brine_pool | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:coral_spawning | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:cuttlefish_hypnosis | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:dolphin_mud_ring | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:electric_ray_battery | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:gannet_plunge_dive | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:hammerhead_breath_hold | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:humboldt_squid_double_life | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:iguana_cold_dive | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:larvacean_mucus_palace | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:manta_ricochet | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:mantis_shrimp_strike | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:octopus_long_watch | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:sailfish_invisible_sword | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:swordfish_bullet_time | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-  "episode:thresher_whip | Polar | gemini.prompt: #. Never invent fake biology or marine physics; if asked something off-topic, warmly steer curiosity back to the polar ocean creature or phenomenon on screen.",
-];
+export const KNOWN_LEAKS: readonly string[] = [];

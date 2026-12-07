@@ -150,14 +150,11 @@ function buildGlideText(s: SimulationState): HudGlideText {
     const effortPct = w.flukeEffortPct ?? 0;
     return {
       effort: 'Gliding (Freefall)',
-      tooltipTitle:
-        s.diver === 'beaked_whale'
-          ? `Negative Buoyancy • ${effortPct}% Fluke Effort • Passive Glide`
-          : `Negative Buoyancy • ${effortPct}% Fluke Effort • -50% O₂`,
+      tooltipTitle: `Negative Buoyancy • ${effortPct}% ${spec.stroke.effort} Effort • Passive Glide`,
       tooltipBody:
         s.diver === 'beaked_whale'
           ? `Past ${thresholdM} m, progressive lung compression makes the diver denser than seawater—coasting motionless in controlled freefall to conserve stroke energy.`
-          : `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to cut oxygen burn in half!`,
+          : `Past ${thresholdM} m, water pressure folds the lungs flat so the diver becomes denser than seawater—coasting motionless in controlled freefall to save oxygen.`,
     };
   }
   if (isResting) {
@@ -171,14 +168,14 @@ function buildGlideText(s: SimulationState): HudGlideText {
     }
     return {
       effort: 'Resting',
-      tooltipTitle: 'Sleep Mode • 0% Fluke Effort',
+      tooltipTitle: `Sleep Mode • 0% ${spec.stroke.effort} Effort`,
       tooltipBody: 'Minimal heart rate and stillness stretch oxygen reserves during deep ocean rest.',
     };
   }
   return {
     effort: spec.locomotionLabel ?? 'Stroking',
-    tooltipTitle: `Active Swimming • ${w.flukeEffortPct ?? 100}% Fluke Effort`,
-    tooltipBody: `Above ${thresholdM} m (or while hunting and ascending), the diver actively strokes flukes or flippers against buoyancy and gravity.`,
+    tooltipTitle: `Active Swimming • ${w.flukeEffortPct ?? 100}% ${spec.stroke.effort} Effort`,
+    tooltipBody: `Above ${thresholdM} m (or while hunting and ascending), the diver actively beats its ${spec.stroke.limbs} against buoyancy and gravity.`,
   };
 }
 

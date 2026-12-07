@@ -118,7 +118,7 @@ export function computeMyoglobinState(oxygenPct: number, diver: DiverSpecies): M
 }
 
 /**
- * Computes bioluminescent plankton wake intensity (`0..1`) shed by beating flukes below `180 m`.
+ * Computes bioluminescent plankton wake intensity (`0..1`) shed by beating flukes, flippers or tails below `180 m`.
  * Suppressed to `0` during silent `Glide Mode` (`glideFactor > 0.5`) or sleep dives.
  */
 export function computeBiolumWakeIntensity(
@@ -682,7 +682,7 @@ export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[]
     return PREY_CATALOG.filter((p) => leatherbackIds.has(p.id));
   }
   if (diver === 'narwhal') {
-    const narwhalIds = new Set(['halibut', 'arctic_cod', 'glass_squid', 'deep_octopus']);
+    const narwhalIds = new Set(['halibut', 'arctic_cod', 'glass_squid', 'armhook_squid']);
     return PREY_CATALOG.filter((p) => narwhalIds.has(p.id));
   }
   if (diver === 'weddell') {

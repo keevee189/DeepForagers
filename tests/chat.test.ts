@@ -96,7 +96,9 @@ describe('Gemini Sidekick Context & Guardrails (ts/chatContext.ts)', () => {
       })
     );
     assert.ok(glidePrompt.includes('Locomotion: GLIDE MODE'));
-    assert.ok(glidePrompt.includes('0% Fluke Effort'));
+    // Seals swim with hind flippers, not flukes (plans/fixes/known-text-leaks Group 4).
+    assert.ok(glidePrompt.includes('0% Flipper Effort'));
+    assert.ok(!glidePrompt.includes('Fluke'));
   });
 
   it('returns 3 tailored starter chips across diver, prey, creature, brinicle, and hydrothermal snapshots', () => {

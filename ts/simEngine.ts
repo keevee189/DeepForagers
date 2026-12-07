@@ -1872,7 +1872,7 @@ export const EPISODE_SPOTLIGHT_BEATS: readonly EpisodeSpotlightBeat[] = [
   { episode: 'sailfish_invisible_sword', chapter: 0, minElapsedSec: 17.5, featureKey: 'sailfish_sails_up', badgeText: 'Dorsal Sails Flared Open', xrayOffBadgeText: 'Sail Rays • Press X', accent: '#60a5fa', radiusPx: 82 },
   { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 27.5, featureKey: 'sailfish_bill_tip', badgeText: 'Thin Bill • ~0.28 s Stealth', accent: '#fde047', radiusPx: 72 },
   { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 36.5, featureKey: 'sailfish_calm_school', badgeText: 'No Flinch • Calm School', accent: '#38e8ff', radiusPx: 92 },
-  { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 47.5, featureKey: 'sailfish_dark_flash', badgeText: 'Dark Flank Flash (C4)', accent: '#fb923c', radiusPx: 84 },
+  { episode: 'sailfish_invisible_sword', chapter: 1, minElapsedSec: 47.5, featureKey: 'sailfish_dark_flash', badgeText: 'Dark Flank Flash • Before Attack', accent: '#fb923c', radiusPx: 84 },
   { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 65.5, featureKey: 'sailfish_slash_arc', badgeText: 'Bill Tip ~6 m/s • ~13 g', xrayOffBadgeText: 'Rostrum Teeth • Press X', accent: '#fde047', radiusPx: 82 },
   { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 71.5, featureKey: 'sailfish_top_view', badgeText: 'Top-View ±40° Slash', accent: '#5ce1ff', radiusPx: 96 },
   { episode: 'sailfish_invisible_sword', chapter: 2, minElapsedSec: 82.0, featureKey: 'sailfish_scale_spray', badgeText: '≥ 2 Sardines Clipped', accent: '#fb7185', radiusPx: 84 },
@@ -3552,7 +3552,7 @@ function checkDescentPhysiologySpotlights(
     const isBeaked = s.diver === 'beaked_whale';
     triggerPhenomenonSpotlight(s, runtime, events, {
       id: 'glide_mode_engaged',
-      badgeText: isBeaked ? 'Passive Glide • Freefall' : 'Passive Glide • -50% O₂',
+      badgeText: 'Passive Glide • Freefall',
       accent: '#4cffdc',
       radiusPx: 86,
       anchor: { kind: 'hero_part', part: 'body' },
@@ -3562,7 +3562,7 @@ function checkDescentPhysiologySpotlights(
       storyPhase: 'HYDRODYNAMICS • GLIDE MODE',
       storyTitle: isBeaked
         ? 'Negative-Buoyancy Freefall Conserves Stroke Energy!'
-        : 'Negative-Buoyancy Freefall Saves ~50% O₂!',
+        : 'Negative-Buoyancy Freefall Saves Oxygen!',
       storyText:
         'As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.',
     });
@@ -4194,6 +4194,9 @@ function updateForaging(
       s.sonarTimer = 0.32;
       emitWakeTrailParticles(s, pxPerMeter, w.x, s.targetDepth + wiggle.targetDepthOffsetM * 0.35, rng);
     }
+  } else if (s.diver === 'leatherback') {
+    // Turtles do not echolocate: search by sight, no sonar rings (plans/fixes/known-text-leaks Group 5).
+    s.sonarLabel = 'Sight';
   } else if (s.diver === 'penguin') {
     s.sonarLabel = 'Corneal Vision 👁️';
   } else if (s.diver === 'bluefin_tuna') {
@@ -4297,6 +4300,10 @@ function updateRepositioning(
   } else if (s.diver === 'weddell') {
     const trill = computeWeddellTrillStatus(w.depth, false, false);
     s.sonarLabel = goingUp ? 'Ice Recon' : trill.label;
+  } else if (s.diver === 'leatherback') {
+    // Turtles do not echolocate: no clicks, sonar rings or spermaceti (plans/fixes/known-text-leaks Group 5).
+    s.sonarLabel = 'Sight';
+    w.sonarActive = false;
   } else if (s.diver === 'penguin') {
     s.sonarLabel = 'Corneal Vision 👁️';
   } else if (s.diver === 'seal') {
@@ -6541,7 +6548,7 @@ export function stepSimulation(
             storyText:
               state.diver === 'bluefin_tuna'
                 ? 'Below 180 m, sweeping tail strokes stir bioluminescent plankton into a glowing cyan wake!'
-                : 'Below 180 m, beating flukes stir bioluminescent plankton into a glowing cyan wake—which is why deep divers switch to silent Glide Mode to stay hidden!',
+                : `Below 180 m, beating ${getDiverSpec(state.diver).stroke.limbs} stir bioluminescent plankton into a glowing cyan wake!`,
           });
         }
       }

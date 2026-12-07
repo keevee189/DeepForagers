@@ -10,6 +10,8 @@
  *    Rewrite it with `npm run update:text-catalog` and read the diff before committing.
  * 2. Guard: identity tokens may appear only in the experiences on their allow list, and each experience's
  *    Cut / Refuted claims may never appear (`tests/fixtures/text-guard.ts`). This part blocks the build.
+ * 3. Claim IDs (`(C4)`) never reach the screen, and the static `index.html` text that every experience shares
+ *    names no single animal or place (`plans/fixes/known-text-leaks`).
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,10 +20,45 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { collectAll, type TextStop } from './fixtures/runtime-text-collect.js';
-import { BANNED_CLAIMS, IDENTITY_TOKENS, KNOWN_LEAKS, type ExperienceId } from './fixtures/text-guard.js';
+import {
+  BANNED_CLAIMS,
+  IDENTITY_TOKENS,
+  INDEX_HTML_ALLOWED,
+  KNOWN_LEAKS,
+  type ExperienceId,
+} from './fixtures/text-guard.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CATALOG_PATH = path.join(REPO_ROOT, 'tests', 'fixtures', 'runtime-text.catalog.txt');
+const INDEX_HTML_PATH = path.join(REPO_ROOT, 'index.html');
+
+/** A Science Claims Table row ID such as `(C4)` or `(C12, C14)`. */
+const CLAIM_ID = /\(\s*C\d+\b[^)]*\)/;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * The static text of `index.html` (element text and `title` tooltips), minus the direct text of elements in
+ * `INDEX_HTML_ALLOWED`. Scripts, styles and comments are dropped.
+ */
+function indexHtmlStaticText(html: string): string[] {
+  let h = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  for (const attr of INDEX_HTML_ALLOWED) {
+    h = h.replace(new RegExp(`(<[^>]*\\b${escapeRegExp(attr)}[^>]*>)[^<]*`, 'g'), '$1');
+  }
+  const out: string[] = [];
+  for (const m of h.matchAll(/\btitle="([^"]*)"/g)) out.push(`index.title: ${m[1]}`);
+  for (const m of h.matchAll(/>([^<]+)</g)) {
+    const text = m[1]!.replace(/\s+/g, ' ').trim();
+    if (text) out.push(`index.text: ${text}`);
+  }
+  return out;
+}
 
 /** Masks numbers so physics tweaks don't churn the catalog; wording changes still show. */
 function maskNumbers(line: string): string {
@@ -133,5 +170,30 @@ describe('Cross-species / cross-place text guard (tests/fixtures/text-guard.ts)'
       }
     }
     assert.deepEqual(hits, [], `Banned claims on screen:\n${hits.join('\n')}`);
+  });
+
+  it('never shows a Science Claims Table ID such as (C4)', () => {
+    const hits = [...byExperience]
+      .flatMap(([exp, lines]) => [...lines].filter((l) => CLAIM_ID.test(l)).map((l) => `${exp}: ${l}`))
+      .sort();
+    assert.deepEqual(hits, [], `Claim IDs on screen:\n${hits.join('\n')}`);
+  });
+
+  it('keeps the shared static index.html text free of any one animal or place', () => {
+    const lines = indexHtmlStaticText(fs.readFileSync(INDEX_HTML_PATH, 'utf8'));
+    assert.ok(lines.length > 50, `index.html text extraction looks broken (${lines.length} lines)`);
+    const hits: string[] = [];
+    for (const line of lines) {
+      const text = line.slice(line.indexOf(': ') + 2);
+      for (const tok of IDENTITY_TOKENS) {
+        if (tok.pattern.test(text)) hits.push(`${tok.label} | ${line}`);
+      }
+      if (CLAIM_ID.test(text)) hits.push(`Claim ID | ${line}`);
+    }
+    assert.deepEqual(
+      hits,
+      [],
+      `index.html is shown for every experience; reword these or add a runtime-overwritten id to INDEX_HTML_ALLOWED:\n${hits.join('\n')}`
+    );
   });
 });

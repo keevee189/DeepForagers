@@ -113,6 +113,32 @@ export const PREY_CATALOG: readonly PreyItem[] = [
       'Watch closely! Our Narwhal swings his 3-meter sensory tusk sideways to tap and stun the darting Arctic cod, then vacuums them right in!',
   },
   {
+    // plans/fixes/known-text-leaks Group 6: the narwhal's top winter prey (Laidre & Heide-Jørgensen 2005,
+    // Mar Ecol Prog Ser 296:265 — Gonatus fabricii in 73% of late-fall/winter stomachs; mean squid mass ~23 g).
+    id: 'armhook_squid',
+    name: 'Armhook Squid',
+    emoji: '🦑',
+    type: 'typical',
+    habitat: 'pelagic',
+    struggleLevel: 'none',
+    minDepth: 820,
+    maxDepth: 995,
+    color: '#c4614f',
+    accent: '#ffd2c2',
+    size: 0.7,
+    region: 'arctic',
+    description:
+      'The most common squid of the cold Arctic and North Atlantic. Tiny hooks on its arms help it grip slippery prey in the dark.',
+    huntFact:
+      'Scientists found armhook squid in nearly three out of four Narwhal stomachs collected in late fall and winter. The squid they eat are small, only about 23 g each!',
+    whaleInteraction:
+      'Lives in the Arctic and North Atlantic, at the opposite end of the planet from Antarctic sperm whales.',
+    sealInteraction:
+      'A northern squid, far from the Southern Ocean home of elephant seals.',
+    narwhalInteraction:
+      'A top winter meal in Baffin Bay! Our Narwhal homes in with its clicks and suction-swallows the small squid whole.',
+  },
+  {
     id: 'silverfish',
     name: 'Antarctic Silverfish',
     emoji: '🐟',

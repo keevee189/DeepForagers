@@ -89,9 +89,11 @@ export function buildLiveSceneFactData(s: SimulationState): FactPopupData {
     };
   }
 
+  // At 0–5 m each hero names its own surface (same as the HUD), never the shared polar default.
+  const zoneName = zone.id === 'surface' ? spec.surfaceZoneName : zone.name;
   const totalStops = Math.max(1, s.foragingStops.length);
   const stopNum = Math.min(totalStops, s.currentStopIndex + 1);
-  let momentText = `gliding through the ${zone.name} at ${depthM} m`;
+  let momentText = `gliding through the ${zoneName} at ${depthM} m`;
   if (s.isSleepDive) {
     momentText =
       s.phase === 'SLEEPING'
@@ -102,11 +104,11 @@ export function buildLiveSceneFactData(s: SimulationState): FactPopupData {
   } else if (s.phase === 'HUNTING') {
     momentText = `chasing ${s.targetPreyData.name} at ${depthM} m (hunt ${stopNum} of ${totalStops})`;
   } else if (s.phase === 'DESCENDING' || s.phase === 'FLUKING') {
-    momentText = `diving down through the ${zone.name} toward ${s.targetDepth} m`;
+    momentText = `diving down through the ${zoneName} toward ${s.targetDepth} m`;
   } else if (s.phase === 'REPOSITIONING') {
     momentText = `repositioning to ${s.targetDepth} m for the next prey (${s.targetPreyData.name})`;
   } else if (s.phase === 'ASCENDING' || s.phase === 'SURFACING') {
-    momentText = 'climbing back toward the polar surface for fresh air';
+    momentText = spec.ascentText ?? 'climbing back toward the surface for fresh air';
   }
 
   return {
@@ -114,7 +116,7 @@ export function buildLiveSceneFactData(s: SimulationState): FactPopupData {
     entityId: `scene_${s.diver}`,
     emoji: spec.bioCard.emoji,
     name: `Live Dive: ${spec.bioCard.name}`,
-    depthLabel: `${zone.name} • ${depthM} m`,
+    depthLabel: `${zoneName} • ${depthM} m`,
     desc: `Our ${spec.bioCard.name} is currently ${momentText}. Ask anything about the dive, the ocean physics, or the creatures around you!`,
     interaction: spec.bioCard.interaction,
     portraitTarget: { kind: 'diver', diver: s.diver },
