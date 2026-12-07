@@ -12728,8 +12728,8 @@ export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingState
   const ringSpin = dmClamp(spinUp * (1 - spinDown), 0, 1);
 
   const wallUp = dmSmooth(42.0, 74.0, t);
-  const wallSettle = dmSmooth(124.0, 154.0, t);
-  const siltWall = dmClamp(wallUp * (1 - 0.82 * wallSettle), 0, 1);
+  const wallSettle = dmSmooth(120.0, 142.0, t);
+  const siltWall = dmClamp(wallUp * (1 - 0.96 * wallSettle), 0, 1);
   const ringDiameterM = dmClamp(wallUp * 8.0, 0, 8.0);
 
   // Catcher readiness ramps at end of Ch 2 into Ch 3, eases in Ch 4
@@ -12795,7 +12795,7 @@ export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingState
     chapter === 0
       ? 'Scouting Pod'
       : chapter === 1
-        ? '1 Ring-Maker + 3 Catchers'
+        ? 'Ring-Maker + 3'
         : chapter === 2
           ? 'Perimeter Catchers'
           : 'Pod Regrouping';
@@ -12804,10 +12804,12 @@ export function evaluateDolphinMudRingState(storyT: number): DolphinMudRingState
     chapter === 0
       ? 'Forming'
       : chapter === 1
-        ? `Whipped (~${ringDiameterM.toFixed(1)} m)`
+        ? ringDiameterM < 0.5
+          ? 'Forming...'
+          : `Whipped (~${ringDiameterM.toFixed(1)} m)`
         : chapter === 2
           ? 'Closed (~8.0 m)'
-          : settleProgress > 0.55
+          : settleProgress > 0.45
             ? 'Settling'
             : 'Fading (~8.0 m)';
 

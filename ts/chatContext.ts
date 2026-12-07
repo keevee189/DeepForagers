@@ -282,6 +282,9 @@ export function buildSystemInstruction(
     if (snapshot.episodeKind === 'larvacean_mucus_palace') {
       lines.push(...LARVACEAN_GUIDE_NOTES);
     }
+    if (snapshot.episodeKind === 'dolphin_mud_ring') {
+      lines.push(...DOLPHIN_GUIDE_NOTES);
+    }
   }
 
   if (snapshot.xrayMode && diverSpec && !snapshot.episodeKind) {
@@ -358,6 +361,14 @@ export const LARVACEAN_GUIDE_NOTES: readonly string[] = [
   '  • The empty house ("sinker") collapses and can sink about 800 m a day; many midwater and seafloor animals feed on it. In Monterey Bay sinkers may carry up to a third of the carbon reaching the deep floor (regional, not ocean-wide).',
   '  • In tests they swallowed microplastic particles and packed them into fecal pellets. Scientists think the outer house may also act as a shield (hypothesis).',
   '  • Setting: ~100 m in outer Monterey Bay, ~9 °C, ~11 atm. MBARI studies them with ROVs and a laser instrument (DeepPIV) because the houses are too fragile to collect.',
+];
+
+export const DOLPHIN_GUIDE_NOTES: readonly string[] = [
+  '- Episode Science Notes (coastal bottlenose dolphin mud-ring feeding, Tursiops truncatus; keep to these facts and hedges):',
+  '  • Startled mullet leap into the air over the muddy curtain to escape; they do NOT aim for the dolphins’ mouths, and only some land within reach of waiting catchers.',
+  '  • One ring-maker dolphin beats its tail against pale carbonate mud (< 1 m mud banks in Florida Bay; 3.4–14.1 m, mean ~8.0 m ring trails measured by Ramos et al. 2022 in Chetumal–Corozal Bay) while podmates line the perimeter.',
+  '  • Dolphins focus clicks through the fatty melon and receive echoes via mandibular fats and the thin pan bone—but dense suspended mud clouds scatter high-frequency sound rather than letting sonar see cleanly through thick silt.',
+  '  • Mud-ring feeding is a rare localized coastal skill (documented mainly in Florida Bay and Chetumal–Corozal Bay), not a behavior all bottlenose dolphins perform.',
 ];
 
 export const OCTOPUS_GUIDE_NOTES: readonly string[] = [
