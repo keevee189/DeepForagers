@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | Vijay: *"ok now i have created a new branch 20261207-xray-pill-legibility. lets do the xray pill legibility fixes here."* |
-| Implemented | Partial (Follow-ups Applied) | 2026-12-07 | Initial checkpoint `9e47f54`; follow-up fixes applied (pending `/check-code` and `/check-ui` re-checks) |
+| Implemented | Implemented | 2026-12-07 | Commits `9e47f54` + `7d315bb`; `/check-code` & `/check-ui` `PASS` (awaiting *"Verified, archive the fix"*) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` *(with UI/HUD pill-layout impact)*
@@ -74,8 +74,8 @@ Shorten the 9 verbose Hero Diver strings while keeping every vital pill present 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | Verified at `9e47f54` (374/374) and re-run on follow-up commit (`375/375` expected after compact mobile Cuttlefish test) |
-| Live browser check (`1280×800` & `390×844`) | PASS (`9e47f54`) / Re-check pending | 2026-12-07 | Verified Sperm Whale, Leatherback, and desktop Giant Cuttlefish Ch2/Ch3 at `9e47f54`. Mobile `390×844` Cuttlefish telemetry card compacted in follow-up; live mobile re-check runs next during `/check-ui`. |
-| Local checkpoint commit (`fix(xray-pill-legibility): implemented`) | `9e47f54` + follow-up | 2026-12-07 | Initial implementation committed at `9e47f54`; follow-up commit adds `x-ray-spec.md`, `preview-base.html`, zero-alloc `xrayPillMetrics`, and mobile Cuttlefish clearance |
-| `/check-code 6dffd26 plans/fixes/xray-pill-legibility` | `PASS AFTER FIXES` (`9e47f54`) — re-check pending | 2026-12-07 | Must-Fix 1 (`x-ray-spec.md`), Must-Fix 2 (`preview-base.html`), Should-Fix 1 (zero-alloc `xrayPillMetrics`) resolved in follow-up; final re-check on clean follow-up commit pending |
-| `/check-ui plans/fixes/xray-pill-legibility 6dffd26 http://127.0.0.1:8123` | `PASS AFTER FIXES` (`9e47f54`) — re-check pending | 2026-12-07 | Mobile `390×844` Giant Cuttlefish Ch2 clearance Must-Fix resolved in follow-up; final `/check-ui` re-check on fresh build pending |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | Verified at `7d315bb`: 375/375 tests in 58 suites pass (0 failed, 0 skipped), including `xrayPillMetrics()`, popup/spotlight-vs-pill, and mobile Cuttlefish clearance tests |
+| Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-07 | Fresh build at `7d315bb`: 0 console/page/network errors. Verified mobile `390×844` Cuttlefish Ch1–Ch3 compact `SKIN & BUOYANCY` card + 5 non-overlapping X-Ray pills, desktop Cuttlefish Ch2, Bull Sperm Whale (`?diver=whale`) X-Ray, Atlas/Sailfish smoke pass, and Back navigation. |
+| Local checkpoint commit (`fix(xray-pill-legibility): implemented`) | `9e47f54` → `7d315bb` | 2026-12-07 | `9e47f54` initial implementation; `7d315bb` synced `x-ray-spec.md`, `preview-base.html`, zero-alloc `xrayPillMetrics()`, and mobile Cuttlefish clearance |
+| `/check-code 6dffd26 plans/fixes/xray-pill-legibility` | `PASS` | 2026-12-07 | Reviewed `9e47f54`, fixes verified at `7d315bb`; Must-Fix: 0 (after follow-up); deferred: none |
+| `/check-ui plans/fixes/xray-pill-legibility 6dffd26 http://127.0.0.1:8123` | `PASS` | 2026-12-07 | Reviewed `9e47f54`, fixes verified at `7d315bb` (built from `7d315bb`); Must-Fix: 0 (after follow-up); deferred (pre-existing / separate scope): desktop Elephant Seal `Whisker Lock #1` / `Thermocline` collisions, mobile Leatherback Surface `Nova Scotia shelf` HTML zone pill clipping, mobile `390×844` Cuttlefish Ch3 `↺ SLOW-MO REPLAY` top banner clipping under mobile telemetry bar / touching top-left of `SKIN & BUOYANCY` card |
