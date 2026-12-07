@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | Vijay: *"ok now i have created a new branch 20261207-xray-pill-legibility. lets do the xray pill legibility fixes here."* |
-| Implemented | Implemented | 2026-12-07 | Commits `9e47f54` + `7d315bb`; `/check-code` & `/check-ui` `PASS` (awaiting *"Verified, archive the fix"*) |
-| Archived | Pending | | |
+| Implemented | Implemented | 2026-12-07 | Commits `9e47f54` + `7d315bb` + `efd537a`; `/check-code` & `/check-ui` `PASS` |
+| Archived | Archived | 2026-12-07 | Vijay: *"lets archive it."* (moved from `plans/fixes/xray-pill-legibility/` to `plans/fixed/xray-pill-legibility/`) |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` *(with UI/HUD pill-layout impact)*
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md)
@@ -77,5 +77,5 @@ Shorten the 9 verbose Hero Diver strings while keeping every vital pill present 
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | Verified at `7d315bb`: 375/375 tests in 58 suites pass (0 failed, 0 skipped), including `xrayPillMetrics()`, popup/spotlight-vs-pill, and mobile Cuttlefish clearance tests |
 | Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-07 | Fresh build at `7d315bb`: 0 console/page/network errors. Verified mobile `390×844` Cuttlefish Ch1–Ch3 compact `SKIN & BUOYANCY` card + 5 non-overlapping X-Ray pills, desktop Cuttlefish Ch2, Bull Sperm Whale (`?diver=whale`) X-Ray, Atlas/Sailfish smoke pass, and Back navigation. |
 | Local checkpoint commit (`fix(xray-pill-legibility): implemented`) | `9e47f54` → `7d315bb` | 2026-12-07 | `9e47f54` initial implementation; `7d315bb` synced `x-ray-spec.md`, `preview-base.html`, zero-alloc `xrayPillMetrics()`, and mobile Cuttlefish clearance |
-| `/check-code 6dffd26 plans/fixes/xray-pill-legibility` | `PASS` | 2026-12-07 | Reviewed `9e47f54`, fixes verified at `7d315bb`; Must-Fix: 0 (after follow-up); deferred: none |
-| `/check-ui plans/fixes/xray-pill-legibility 6dffd26 http://127.0.0.1:8123` | `PASS` | 2026-12-07 | Reviewed `9e47f54`, fixes verified at `7d315bb` (built from `7d315bb`); Must-Fix: 0 (after follow-up); deferred (pre-existing / separate scope): desktop Elephant Seal `Whisker Lock #1` / `Thermocline` collisions, mobile Leatherback Surface `Nova Scotia shelf` HTML zone pill clipping, mobile `390×844` Cuttlefish Ch3 `↺ SLOW-MO REPLAY` top banner clipping under mobile telemetry bar / touching top-left of `SKIN & BUOYANCY` card |
+| `/check-code 6dffd26 plans/fixes/xray-pill-legibility` | PASS | 2026-12-07 | Reviewed `9e47f54`, fixes verified at `7d315bb`; Must-Fix: 0 (after follow-up); deferred: none |
+| `/check-ui plans/fixes/xray-pill-legibility 6dffd26 http://127.0.0.1:8123` | PASS | 2026-12-07 | Reviewed `9e47f54`, fixes verified at `7d315bb` (built from `7d315bb`); Must-Fix: 0 (after follow-up); deferred (pre-existing / separate scope): desktop Elephant Seal `Whisker Lock #1` / `Thermocline` collisions, mobile Leatherback Surface `Nova Scotia shelf` HTML zone pill clipping, mobile `390×844` Cuttlefish Ch3 `↺ SLOW-MO REPLAY` top banner clipping under mobile telemetry bar / touching top-left of `SKIN & BUOYANCY` card |
