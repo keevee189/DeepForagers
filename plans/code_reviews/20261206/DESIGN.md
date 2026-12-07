@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-06 | User: *"Lets do batch 1 first and then batch 2. Lets commit all fixes in between"* |
-| Implemented | Pending | | Final review commit on `20261206_claude_review_fixes`: |
-| Verified | Pending | | `/check-code` + `/check-ui` at end of all fixes |
+| Implemented | Done | 2026-12-06 | Commit `132ef77` on `20261206_claude_review_fixes` |
+| Verified | Done | 2026-12-06 | `/check-code` `PASS` (`132ef77`); `/check-ui` `Conditional Pass` (`http://127.0.0.1:8125`, `132ef77`) |
 
 - **Track:** `Both` (`Track A — UI / Routing / State` + `Track B — Visual / Simulation / Retrofit`)
 - **Governing standards (Track B):** [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
@@ -72,7 +72,7 @@ Complete active tracks before coding.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | Run after final fix commit |
-| Live browser check (`1280×800` & `390×844`) | | | Verify all fixed episodes/divers + overlays |
-| `/check-code 20261206 plans/code_reviews/20261206` | | | Must read `PASS` |
-| `/check-ui plans/code_reviews/20261206 20261206 http://127.0.0.1:8123` | | | Fresh build; must read `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS (`360/360`) | 2026-12-06 | 54 suites green at `132ef77` |
+| Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-06 | Fresh server at `http://127.0.0.1:8125` (`50/50` reqs OK, `0` console errors) |
+| `/check-code 20261206 plans/code_reviews/20261206` | PASS | 2026-12-06 | Reviewed `1d4d1f2`, fixes verified at `132ef77`; deferred: `dolphin_mud_ring_ch2.wav` (`voice_n2e77lfd8ruo` 404 on current key), Bluefin `17.4 atm` rounding, Beaked Whale squid-ink & dive-duration audit, Ep 23 8m/7m & Ep 10 scale/Story Dock clearance |
+| `/check-ui plans/code_reviews/20261206 20261206 http://127.0.0.1:8125` | Conditional Pass | 2026-12-06 | Verified `dolphin_mud_ring`, `beaked_whale`, `bluefin_tuna`, `coral_spawning`, and overlays (`1280×800` & `390×844`); minor notes: dolphin Zone pill `0 m` range, mobile `beaked_whale` Replay occlusion, `Polar Field Guide` aria-label, synthetic `?` key in Playwright |
