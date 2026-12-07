@@ -19,6 +19,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { NARRATION_CUES, WHALE_ADAPTATIONS } from '../ts/content.js';
+import { DIVER_SPECS } from '../ts/divers.js';
+import type { DiverSpecies } from '../ts/types.js';
 import { collectAll, type TextStop } from './fixtures/runtime-text-collect.js';
 import {
   BANNED_CLAIMS,
@@ -170,6 +173,27 @@ describe('Cross-species / cross-place text guard (tests/fixtures/text-guard.ts)'
       }
     }
     assert.deepEqual(hits, [], `Banned claims on screen:\n${hits.join('\n')}`);
+  });
+
+  it("never voices a Hero Diver's Cut or Refuted claims in its narration or adaptation cards (plans/fixes/no-bends-claim)", () => {
+    // The catalog cannot see narration clips or Field Guide adaptation cards, so check their source text directly.
+    const hits: string[] = [];
+    for (const [exp, claims] of Object.entries(BANNED_CLAIMS) as [ExperienceId, readonly string[]][]) {
+      if (!exp.startsWith('diver:')) continue;
+      const diver = exp.slice('diver:'.length) as DiverSpecies;
+      const n = DIVER_SPECS[diver].narration;
+      const cueIds = [n.launchCue, n.sleepCue, n.returnCue, n.huntCue.pelagic, n.huntCue.benthic, ...Object.values(n.milestoneCues)];
+      const texts = [
+        ...cueIds.map((id) => `narration ${id}: ${NARRATION_CUES[id].text}`),
+        ...WHALE_ADAPTATIONS.filter((a) => a.diver === diver).map((a) => `adaptation ${a.title}: ${a.text}`),
+      ];
+      assert.ok(texts.length >= 6, `${exp}: narration lookup looks broken (${texts.length} lines)`);
+      for (const claim of claims) {
+        const hit = texts.find((t) => t.toLowerCase().includes(claim.toLowerCase()));
+        if (hit) hits.push(`${exp}: banned "${claim}" in → ${hit.slice(0, 180)}`);
+      }
+    }
+    assert.deepEqual(hits, [], `Banned claims in narration or adaptation cards:\n${hits.join('\n')}`);
   });
 
   it('never shows a Science Claims Table ID such as (C4)', () => {
