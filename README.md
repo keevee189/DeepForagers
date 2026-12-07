@@ -39,6 +39,15 @@ npm run build
 npm test
 ```
 
+### Review On-Screen Text
+```bash
+# Accept a change to what any experience shows on screen (then read the diff of tests/fixtures/runtime-text.catalog.txt)
+npm run update:text-catalog
+
+# Write a text review for one episode or diver, checked against its DESIGN.md copy (Stage 2, before the checkpoint commit)
+npm run text-review -- <episode-id> plans/FUTURE_EPISODES/<slug>
+```
+
 ### Generate Documentary Narration Audio (Optional Gemini TTS)
 Living Ocean Atlas uses the project-scoped custom Australian naturalist voice **`voice_n2e77lfd8ruo`** (`en-AU`) by default in [scripts/generate-narration.mjs](file:///home/vijay/work/Antigravity/DeepForagers/scripts/generate-narration.mjs), loads `.env` automatically (via `--env-file-if-exists=.env`), and spaces TTS requests (`--delay=5500`) to stay under free-tier RPM limits. Custom `voice_<id>` handles are **scoped to the `GEMINI_API_KEY` project that created them** and persist for **1 year of inactivity** (optionally override via `GEMINI_TTS_VOICE` / `GEMINI_TTS_LANGUAGE` in `.env`).
 

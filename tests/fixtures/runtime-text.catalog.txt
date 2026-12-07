@@ -2307,18 +2307,24 @@ gemini.prompt: - Exhibit Notes: Right now we're watching The Antarctic Brinicle 
 gemini.prompt: - Habitat / Zone: Polar Surface • # m
 hud.mobileZone: Surface
 hud.zone: Polar Surface • # m • Polar Sunlight
+spotlight.badge: # PSU Dense Plume Sinks
 spotlight.badge: -#°C Ice Rejects Salt
+spotlight.badge: -#°C Supercooled Brine
 
 ## episode:brinicle / ch2 Ice Chimney
 gemini.desc: Right now we're watching The Antarctic Brinicle (Ice Chimney) at # m in McMurdo Sound (Little Razorback I.) (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: The Antarctic Brinicle — Chapter: Ice Chimney
 gemini.prompt: - Exhibit Notes: Right now we're watching The Antarctic Brinicle (Ice Chimney) at # m in McMurdo Sound (Little Razorback I.) (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Flash-Freezing Chimney Tip
 spotlight.badge: Hollow Ice Chimney Accretes
+spotlight.badge: Icefish Peel Out of Path
 
 ## episode:brinicle / ch3 Seabed Touch
 gemini.desc: Right now we're watching The Antarctic Brinicle (Seabed Touch) at # m in McMurdo Sound (Little Razorback I.) (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: The Antarctic Brinicle — Chapter: Seabed Touch
 gemini.prompt: - Exhibit Notes: Right now we're watching The Antarctic Brinicle (Seabed Touch) at # m in McMurdo Sound (Little Razorback I.) (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Anchor Ice Coats Benthos
+spotlight.badge: Creeping Seafloor Frost Web
 spotlight.badge: Seabed Touchdown • # m
 
 ## episode:brinicle / ch4 Frost Web
@@ -2326,6 +2332,8 @@ gemini.desc: Right now we're watching The Antarctic Brinicle (Frost Web) at # m 
 gemini.prompt: - Active Rare Episode: The Antarctic Brinicle — Chapter: Frost Web
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching The Antarctic Brinicle (Frost Web) at # m in McMurdo Sound (Little Razorback I.) (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Crystalline Sea-Star Halos
+spotlight.badge: Freezing-Point Depression
 spotlight.badge: Icefish Lateral Escape
 
 ## episode:hydrothermal / all stops
@@ -2349,25 +2357,33 @@ hud.zone: Midnight Zone • # – # m+ • Pitch Black
 gemini.desc: Right now we're watching Black Smokers & Yeti Crabs (Rift Descent) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Black Smokers & Yeti Crabs — Chapter: Rift Descent
 gemini.prompt: - Exhibit Notes: Right now we're watching Black Smokers & Yeti Crabs (Rift Descent) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
+spotlight.badge: # atm Crushing Weight
 spotlight.badge: # m Volcanic Rift Crack
+spotlight.badge: Polymetallic Sulfide Spire
 
 ## episode:hydrothermal / ch2 380°C Plume
 gemini.desc: Right now we're watching Black Smokers & Yeti Crabs (#°C Plume) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Black Smokers & Yeti Crabs — Chapter: #°C Plume
 gemini.prompt: - Exhibit Notes: Right now we're watching Black Smokers & Yeti Crabs (#°C Plume) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
+spotlight.badge: #°C Plume Meets #°C Sea
 spotlight.badge: #°C • # atm No-Boil
+spotlight.badge: Iron-Sulfide Smoke Precipitates
 
 ## episode:hydrothermal / ch3 Yeti Farm
 gemini.desc: Right now we're watching Black Smokers & Yeti Crabs (Yeti Farm) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Black Smokers & Yeti Crabs — Chapter: Yeti Farm
 gemini.prompt: - Exhibit Notes: Right now we're watching Black Smokers & Yeti Crabs (Yeti Farm) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Chemosynthetic Bacteria Mote
 spotlight.badge: Yeti Crab Claw Farming
+spotlight.badge: ~#°C Goldilocks Habitat Ring
 
 ## episode:hydrothermal / ch4 No-Sun Life
 gemini.desc: Right now we're watching Black Smokers & Yeti Crabs (No-Sun Life) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Black Smokers & Yeti Crabs — Chapter: No-Sun Life
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Black Smokers & Yeti Crabs (No-Sun Life) at # m in East Scotia Ridge (Vents E#/E#) (Midnight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Abyssal Vent Neighbors
+spotlight.badge: Blueprint for Europa & Enceladus
 spotlight.badge: Sunless Tube Worm Oasis
 
 ## episode:whalefall / all stops
@@ -2403,25 +2419,33 @@ hud.mobileZone: Twilight
 hud.zone: Polar Surface • # m • Polar Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: # m Abyssal Settlement
 spotlight.badge: Epimeletic Pod Vigil
+spotlight.badge: Final Surface Breath Mist
 
 ## episode:whalefall / ch2 Weeks: Feast
 gemini.desc: Right now we're watching Abyssal Whale Fall (Weeks: Feast) at # m in Kemp Caldera, South Sandwich Is. (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Abyssal Whale Fall — Chapter: Weeks: Feast
 gemini.prompt: - Exhibit Notes: Right now we're watching Abyssal Whale Fall (Weeks: Feast) at # m in Kemp Caldera, South Sandwich Is. (Midnight Zone). Ask any question about what's happening on screen!
 spotlight.badge: Down-Current Scent Plume
+spotlight.badge: Giant Isopods & Rattails
+spotlight.badge: Sleeper Sharks & Hagfish
 
 ## episode:whalefall / ch3 Months: Osedax
 gemini.desc: Right now we're watching Abyssal Whale Fall (Months: Osedax) at # m in Kemp Caldera, South Sandwich Is. (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Abyssal Whale Fall — Chapter: Months: Osedax
 gemini.prompt: - Exhibit Notes: Right now we're watching Abyssal Whale Fall (Months: Osedax) at # m in Kemp Caldera, South Sandwich Is. (Midnight Zone). Ask any question about what's happening on screen!
 spotlight.badge: Bare Articulated Skeleton
+spotlight.badge: Osedax Acid Bone Roots
+spotlight.badge: Symbiotic Bone-Lipid Digest
 
 ## episode:whalefall / ch4 Year 5: Reef
 gemini.desc: Right now we're watching Abyssal Whale Fall (Year #: Reef) at # m in Kemp Caldera, South Sandwich Is. (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Abyssal Whale Fall — Chapter: Year #: Reef
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Abyssal Whale Fall (Year #: Reef) at # m in Kemp Caldera, South Sandwich Is. (Midnight Zone). Ask any question about what's happening on screen!
+spotlight.badge: #-Year Food Island
+spotlight.badge: #-Year Sulfophilic Reef
 spotlight.badge: H₂S Microbial Mats Glow
 
 ## episode:dvm / all stops
@@ -2447,6 +2471,8 @@ gemini.prompt: - Habitat / Zone: Twilight Zone • # m
 hud.env: # m • # atm • #°C
 hud.mobileZone: Twilight
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: Isolume Light Elevator
+spotlight.badge: Krill Swarm Leads Ascent
 spotlight.badge: Polar Dusk Settling
 
 ## episode:dvm / ch2 The Rising Wave
@@ -2463,6 +2489,8 @@ hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: # m Daily Living Wave
+spotlight.badge: Glass Squids & Comb Jellies
 spotlight.badge: Ventral Counter-Illum
 
 ## episode:dvm / ch3 Phantom Seafloor
@@ -2474,7 +2502,9 @@ gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 popup: Phantom Seafloor Echo! 📡
+spotlight.badge: Gas Bladders Mimic Rock
 spotlight.badge: Phantom Seafloor Echo 📡
+spotlight.badge: Snoozing Top Predators 💤
 
 ## episode:dvm / ch4 Pre-Dawn Retreat
 gemini.depthLabel: Sunlight Zone • # m
@@ -2493,7 +2523,9 @@ hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: Biological Carbon Pump
 spotlight.badge: Polar Dawn Wakes Hunters
+spotlight.badge: Pre-Dawn Vertical Retreat
 
 ## episode:bubble_net / all stops
 brand: Bubble Net • Antarctica
@@ -2517,12 +2549,16 @@ gemini.desc: Right now we're watching Humpback Bubble-Net Feeding (Spiral Dive) 
 gemini.prompt: - Active Rare Episode: Humpback Bubble-Net Feeding — Chapter: Spiral Dive
 gemini.prompt: - Exhibit Notes: Right now we're watching Humpback Bubble-Net Feeding (Spiral Dive) at # m in Wilhelmina Bay, Antarctic Peninsula (Sunlight Zone). Ask any question about what's happening on screen!
 spotlight.badge: Cooperative Spiral Dive
+spotlight.badge: Krill Baitball Corralled
+spotlight.badge: Pod Mates Guard Net Floor
 
 ## episode:bubble_net / ch2 Bubble Curtain
 gemini.desc: Right now we're watching Humpback Bubble-Net Feeding (Bubble Curtain) at # m in Wilhelmina Bay, Antarctic Peninsula (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Humpback Bubble-Net Feeding — Chapter: Bubble Curtain
 gemini.prompt: - Exhibit Notes: Right now we're watching Humpback Bubble-Net Feeding (Bubble Curtain) at # m in Wilhelmina Bay, Antarctic Peninsula (Sunlight Zone). Ask any question about what's happening on screen!
 spotlight.badge: Boyle ~#× Bubble Curtain
+spotlight.badge: Glittering Air-Wall Trap
+spotlight.badge: Tightening Spiral Shrink
 
 ## episode:bubble_net / ch3 Vertical Lunge
 gemini.depthLabel: Polar Surface • # m
@@ -2536,6 +2572,8 @@ hud.mobileZone: Surface
 hud.zone: Polar Surface • # m • Polar Sunlight
 popup: # dB Trumpet Call! 🎺
 spotlight.badge: # dB Trumpet Call 🎺
+spotlight.badge: #° Articulated Scoop Jaw
+spotlight.badge: #° Jaw & #-Gal Lunge
 
 ## episode:bubble_net / ch4 Baleen Filter
 gemini.depthLabel: Polar Surface • # m
@@ -2549,6 +2587,8 @@ gemini.prompt: - Habitat / Zone: Polar Surface • # m
 hud.mobileZone: Surface
 hud.zone: Polar Surface • # m • Polar Sunlight
 spotlight.badge: #-Gal Throat Pleats
+spotlight.badge: Keratin Baleen Sieve
+spotlight.badge: Muscular Tongue Filtration
 
 ## episode:orca_wave_wash / all stops
 brand: Wave Wash • Antarctica
@@ -2570,6 +2610,8 @@ hud.zone: Polar Surface • # m • Polar Sunlight
 gemini.desc: Right now we're watching Antarctic Orca Wave-Washing (Pack-Ice Scout) at # m in Gerlache Strait, W. Antarctic Pen. (Polar Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Antarctic Orca Wave-Washing — Chapter: Pack-Ice Scout
 gemini.prompt: - Exhibit Notes: Right now we're watching Antarctic Orca Wave-Washing (Pack-Ice Scout) at # m in Gerlache Strait, W. Antarctic Pen. (Polar Surface). Ask any question about what's happening on screen!
+spotlight.badge: #% Underwater Ice Apron
+spotlight.badge: Pulsed Pod Coordination Calls
 spotlight.badge: Type B# Spy-Hop Scout
 
 ## episode:orca_wave_wash / ch2 Formation Surge
@@ -2579,6 +2621,8 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Antarctic Orca Wave-Was
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 spotlight.badge: #-Abreast Synchronized Line
+spotlight.badge: Constructive Wake Crest
+spotlight.badge: Flexural Ice Fracture!
 
 ## episode:orca_wave_wash / ch3 Wash & Fracture
 gemini.desc: Right now we're watching Antarctic Orca Wave-Washing (Wash & Fracture) at # m in Gerlache Strait, W. Antarctic Pen. (Polar Surface). Ask any question about what's happening on screen!
@@ -2586,14 +2630,18 @@ gemini.prompt: - Active Rare Episode: Antarctic Orca Wave-Washing — Chapter: W
 gemini.prompt: - Exhibit Notes: Right now we're watching Antarctic Orca Wave-Washing (Wash & Fracture) at # m in Gerlache Strait, W. Antarctic Pen. (Polar Surface). Ask any question about what's happening on screen!
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
+spotlight.badge: Pass-by-Pass Shrinking Floe
 spotlight.badge: Sub-Ice Pod Dive
+spotlight.badge: Tilted Crest Washes Seal!
 
 ## episode:orca_wave_wash / ch4 Bubble Escape
 gemini.desc: Right now we're watching Antarctic Orca Wave-Washing (Bubble Escape) at # m in Gerlache Strait, W. Antarctic Pen. (Polar Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Antarctic Orca Wave-Washing — Chapter: Bubble Escape
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Antarctic Orca Wave-Washing (Bubble Escape) at # m in Gerlache Strait, W. Antarctic Pen. (Polar Surface). Ask any question about what's happening on screen!
+spotlight.badge: Coordinated Pincer Capture!
 spotlight.badge: Fluke-Slap Bubble Burst
+spotlight.badge: Pod Feast • Cooperative Sharing
 
 ## episode:brine_pool / all stops
 brand: Brine Pool • Gulf of Mexico
@@ -2616,18 +2664,21 @@ hud.zone: Midnight Zone • # – # m+ • Pitch Black
 gemini.desc: Right now we're watching Abyssal Brine Pool — The Underwater Lake (Underwater Shore) at # m in Gulf of Mexico (Brine Pool NR-#) (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Abyssal Brine Pool — The Underwater Lake — Chapter: Underwater Shore
 gemini.prompt: - Exhibit Notes: Right now we're watching Abyssal Brine Pool — The Underwater Lake (Underwater Shore) at # m in Gulf of Mexico (Brine Pool NR-#) (Midnight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Buried Salt-Diapir Basin
 spotlight.badge: Two-Liquid Halocline Shore
 
 ## episode:brine_pool / ch2 Salt Beats Heat
 gemini.desc: Right now we're watching Abyssal Brine Pool — The Underwater Lake (Salt Beats Heat) at # m in Gulf of Mexico (Brine Pool NR-#) (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Abyssal Brine Pool — The Underwater Lake — Chapter: Salt Beats Heat
 gemini.prompt: - Exhibit Notes: Right now we're watching Abyssal Brine Pool — The Underwater Lake (Salt Beats Heat) at # m in Gulf of Mexico (Brine Pool NR-#) (Midnight Zone). Ask any question about what's happening on screen!
+spotlight.badge: # PSU Density Wall
 spotlight.badge: Carcass Bounces on Brine!
 
 ## episode:brine_pool / ch3 Toxic Plunge
 gemini.desc: Right now we're watching Abyssal Brine Pool — The Underwater Lake (Toxic Plunge) at # m in Gulf of Mexico (Brine Pool NR-#) (Midnight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Abyssal Brine Pool — The Underwater Lake — Chapter: Toxic Plunge
 gemini.prompt: - Exhibit Notes: Right now we're watching Abyssal Brine Pool — The Underwater Lake (Toxic Plunge) at # m in Gulf of Mexico (Brine Pool NR-#) (Midnight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Anoxic Osmotic Shock!
 spotlight.badge: Cutthroat Eel Brine Plunge
 
 ## episode:brine_pool / ch4 Methane Oasis
@@ -2636,6 +2687,8 @@ gemini.prompt: - Active Rare Episode: Abyssal Brine Pool — The Underwater Lake
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Abyssal Brine Pool — The Underwater Lake (Methane Oasis) at # m in Gulf of Mexico (Brine Pool NR-#) (Midnight Zone). Ask any question about what's happening on screen!
 spotlight.badge: Bathymodiolus Methane Reef
+spotlight.badge: Rim Crabs & Beggiatoa Mats
+spotlight.badge: Rising CH₄ Cold-Seep Plume
 
 ## episode:barreleye_thief / all stops
 brand: Barreleye • Eastern Pacific
@@ -2658,12 +2711,16 @@ hud.zone: Twilight Zone • # – # m • Twilight Dark
 gemini.desc: Right now we're watching Deep-Sea Barreleye Fish — The Glass-Domed Thief (Ghost of the Twilight) at # m in Monterey Bay Canyon, California (Twilight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Deep-Sea Barreleye Fish — The Glass-Domed Thief — Chapter: Ghost of the Twilight
 gemini.prompt: - Exhibit Notes: Right now we're watching Deep-Sea Barreleye Fish — The Glass-Domed Thief (Ghost of the Twilight) at # m in Monterey Bay Canyon, California (Twilight Zone). Ask any question about what's happening on screen!
+spotlight.badge: # m Siphonophore Chandelier
+spotlight.badge: Fluid-Filled Glass Skull Dome
 spotlight.badge: Nostrils (Not Eyes!)
 
 ## episode:barreleye_thief / ch2 Green-Lens Silhouette
 gemini.desc: Right now we're watching Deep-Sea Barreleye Fish — The Glass-Domed Thief (Green-Lens Silhouette) at # m in Monterey Bay Canyon, California (Twilight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Deep-Sea Barreleye Fish — The Glass-Domed Thief — Chapter: Green-Lens Silhouette
 gemini.prompt: - Exhibit Notes: Right now we're watching Deep-Sea Barreleye Fish — The Glass-Domed Thief (Green-Lens Silhouette) at # m in Monterey Bay Canyon, California (Twilight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Counter-Illumination Exposed!
+spotlight.badge: Emerald # nm Blue Filter
 spotlight.badge: Snared Copepod • Alarm Wave
 
 ## episode:barreleye_thief / ch3 The Tentacle Heist
@@ -2673,6 +2730,8 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Deep-Sea Barreleye Fish
 popup: NEMATOCYST STINGS DEFLECTED! 🛡️⚡
 popup: STOLEN COPEPOD! 🔮
 spotlight.badge: Gimbal Eye-Lock: #° → #°
+spotlight.badge: Heist Between Stinging Tentacles
+spotlight.badge: Nematocysts Deflected Off Dome!
 
 ## episode:barreleye_thief / ch4 Living Optical Instrument
 gemini.desc: Right now we're watching Deep-Sea Barreleye Fish — The Glass-Domed Thief (Living Optical Instrument) at # m in Monterey Bay Canyon, California (Twilight Zone). Ask any question about what's happening on screen!
@@ -2680,6 +2739,8 @@ gemini.prompt: - Active Rare Episode: Deep-Sea Barreleye Fish — The Glass-Dome
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Deep-Sea Barreleye Fish — The Glass-Domed Thief (Living Optical Instrument) at # m in Monterey Bay Canyon, California (Twilight Zone). Ask any question about what's happening on screen!
 spotlight.badge: Clean Getaway Below Curtain
+spotlight.badge: Eyes Reset to #° Upward Scan
+spotlight.badge: Living Optical Instrument
 
 ## episode:thresher_whip / all stops
 brand: Thresher • Visayan Sea, Philippines
@@ -2702,12 +2763,16 @@ hud.zone: Sunlight Zone • # – # m • Bright Blue
 gemini.desc: Right now we're watching Pelagic Thresher Shark — The Underwater Bullwhip (Circling the Baitball) at # m in Pescador Island, Philippines (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Pelagic Thresher Shark — The Underwater Bullwhip — Chapter: Circling the Baitball
 gemini.prompt: - Exhibit Notes: Right now we're watching Pelagic Thresher Shark — The Underwater Bullwhip (Circling the Baitball) at # m in Pescador Island, Philippines (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: # m Pelagic Stage (# atm)
+spotlight.badge: Circling a Dense Sardine Ball
 spotlight.badge: Scythe Tail = #% Body Length
 
 ## episode:thresher_whip / ch2 The Pectoral Brake
 gemini.desc: Right now we're watching Pelagic Thresher Shark — The Underwater Bullwhip (The Pectoral Brake) at # m in Pescador Island, Philippines (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Pelagic Thresher Shark — The Underwater Bullwhip — Chapter: The Pectoral Brake
 gemini.prompt: - Exhibit Notes: Right now we're watching Pelagic Thresher Shark — The Underwater Bullwhip (The Pectoral Brake) at # m in Pescador Island, Philippines (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Abrupt Halt & Nose-Down Pitch
+spotlight.badge: Elastic Dorsal Spine Coiled!
 spotlight.badge: Pectoral Fins Stall the Lunge
 
 ## episode:thresher_whip / ch3 Sonic Whip & Slow-Mo Replay
@@ -2716,6 +2781,7 @@ gemini.prompt: - Active Rare Episode: Pelagic Thresher Shark — The Underwater 
 gemini.prompt: - Exhibit Notes: Right now we're watching Pelagic Thresher Shark — The Underwater Bullwhip (Sonic Whip & Slow-Mo Replay) at # m in Pescador Island, Philippines (Sunlight Zone). Ask any question about what's happening on screen!
 popup: TAIL-TIP BUBBLES • #× 🫧
 popup: ~# km/h WHIP-CRACK! ⚡🫧
+spotlight.badge: Bubbles Burst at the Tail Tip
 spotlight.badge: ~# km/h Overhead Whip!
 spotlight.badge: ↺ Slow-Mo Replay • #×
 
@@ -2724,7 +2790,9 @@ gemini.desc: Right now we're watching Pelagic Thresher Shark — The Underwater 
 gemini.prompt: - Active Rare Episode: Pelagic Thresher Shark — The Underwater Bullwhip — Chapter: Calm Harvest
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Pelagic Thresher Shark — The Underwater Bullwhip (Calm Harvest) at # m in Pescador Island, Philippines (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Effortless Pelagic Harvest
 spotlight.badge: Glittering Detached Sardine Scales
+spotlight.badge: Stunned Sardines Sink Slowly
 
 ## episode:blue_whale_gulp / all stops
 brand: Blue Whale • California Current, Eastern Pacific
@@ -2747,6 +2815,8 @@ hud.zone: Sunlight Zone • # – # m • Bright Blue
 gemini.desc: Right now we're watching Blue Whale — The Biggest Gulp on Earth (A Giant Meets a Swarm) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Blue Whale — The Biggest Gulp on Earth — Chapter: A Giant Meets a Swarm
 gemini.prompt: - Exhibit Notes: Right now we're watching Blue Whale — The Biggest Gulp on Earth (A Giant Meets a Swarm) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: # m ≈ # School Buses
+spotlight.badge: Heart Slows on the Dive
 spotlight.badge: Krill Swarm • # cm Each
 
 ## episode:blue_whale_gulp / ch2 The Lunge
@@ -2754,12 +2824,16 @@ gemini.desc: Right now we're watching Blue Whale — The Biggest Gulp on Earth (
 gemini.prompt: - Active Rare Episode: Blue Whale — The Biggest Gulp on Earth — Chapter: The Lunge
 gemini.prompt: - Exhibit Notes: Right now we're watching Blue Whale — The Biggest Gulp on Earth (The Lunge) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
 spotlight.badge: Flukes Power to ~# m/s
+spotlight.badge: Jaw Drops ~#°!
+spotlight.badge: Rolling onto Its Side
 
 ## episode:blue_whale_gulp / ch3 The Biggest Gulp on Earth
 gemini.desc: Right now we're watching Blue Whale — The Biggest Gulp on Earth (The Biggest Gulp on Earth) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Blue Whale — The Biggest Gulp on Earth — Chapter: The Biggest Gulp on Earth
 gemini.prompt: - Exhibit Notes: Right now we're watching Blue Whale — The Biggest Gulp on Earth (The Biggest Gulp on Earth) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
 popup: GULP! ~# TONNES OF WATER 🐋
+spotlight.badge: Baleen Keeps the Krill
+spotlight.badge: Parachute Brake: # → <# m/s
 spotlight.badge: Ram, Not Suction: Pleats Balloon!
 
 ## episode:blue_whale_gulp / ch4 Heartbeat of a Giant
@@ -2769,6 +2843,8 @@ gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Blue Whale — The Biggest Gulp on Earth (Heartbeat of a Giant) at # m in Santa Barbara Channel, California (Sunlight Zone). Ask any question about what's happening on screen!
 popup: WHOOSH! # m SPOUT 💨
 spotlight.badge: # Beats a Minute!
+spotlight.badge: # m Spout!
+spotlight.badge: ~# Tonnes of Krill a Day
 
 ## episode:iguana_cold_dive / all stops
 brand: Marine Iguana • Galápagos Islands, Eastern Tropical Pacific
@@ -2791,6 +2867,8 @@ hud.zone: Sunlit Surface • # m • Sunlight
 gemini.desc: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (Charging Up on Black Lava) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Marine Iguana — The Sun-Powered Cold-Current Diver — Chapter: Charging Up on Black Lava
 gemini.prompt: - Exhibit Notes: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (Charging Up on Black Lava) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
+spotlight.badge: Black Skin = Solar Panel
+spotlight.badge: Charging to #°C
 spotlight.badge: The Only Sea-Going Lizard
 
 ## episode:iguana_cold_dive / ch2 The Plunge
@@ -2798,6 +2876,8 @@ gemini.desc: Right now we're watching Marine Iguana — The Sun-Powered Cold-Cur
 gemini.prompt: - Active Rare Episode: Marine Iguana — The Sun-Powered Cold-Current Diver — Chapter: The Plunge
 gemini.prompt: - Exhibit Notes: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (The Plunge) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
 spotlight.badge: #°C Cromwell Current
+spotlight.badge: Flat Tail Sweeps Side to Side
+spotlight.badge: Heart Slows Underwater
 
 ## episode:iguana_cold_dive / ch3 Lunch Against the Clock
 gemini.desc: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (Lunch Against the Clock) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
@@ -2805,12 +2885,16 @@ gemini.prompt: - Active Rare Episode: Marine Iguana — The Sun-Powered Cold-Cur
 gemini.prompt: - Exhibit Notes: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (Lunch Against the Clock) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
 popup: BRRR — #°C. TIME TO GO! 🥶
 spotlight.badge: Claws vs. Surge
+spotlight.badge: Three-Pointed Teeth Crop Algae
+spotlight.badge: Too Cold = Too Slow!
 
 ## episode:iguana_cold_dive / ch4 Warm-Up & Salt Sneeze
 gemini.desc: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (Warm-Up & Salt Sneeze) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Marine Iguana — The Sun-Powered Cold-Current Diver — Chapter: Warm-Up & Salt Sneeze
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Marine Iguana — The Sun-Powered Cold-Current Diver (Warm-Up & Salt Sneeze) at # m in Punta Espinoza, Fernandina Island (Sunlit Surface). Ask any question about what's happening on screen!
+spotlight.badge: ACHOO! Salt Sneeze
+spotlight.badge: The Salt Wig
 spotlight.badge: Warms #× Faster Than It Cooled
 
 ## episode:swordfish_bullet_time / all stops
@@ -2842,18 +2926,24 @@ hud.mobileZone: Sunlight
 hud.mobileZone: Surface
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Sunlit Surface • # m • Sunlight
+spotlight.badge: #°C → #°C Water
 spotlight.badge: Diving at Sunrise
+spotlight.badge: Following the Food Elevator
 
 ## episode:swordfish_bullet_time / ch2 The Heater Behind the Eyes
 gemini.desc: Right now we're watching Swordfish — Bullet-Time at Midnight (The Heater Behind the Eyes) at # m in Straits of Florida (Twilight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Swordfish — Bullet-Time at Midnight — Chapter: The Heater Behind the Eyes
 gemini.prompt: - Exhibit Notes: Right now we're watching Swordfish — Bullet-Time at Midnight (The Heater Behind the Eyes) at # m in Straits of Florida (Twilight Zone). Ask any question about what's happening on screen!
 spotlight.badge: A Muscle That Makes Heat
+spotlight.badge: Heat-Saving Blood Swap
+spotlight.badge: Warm Eyes, Cold Body
 
 ## episode:swordfish_bullet_time / ch3 Bullet-Time
 gemini.desc: Right now we're watching Swordfish — Bullet-Time at Midnight (Bullet-Time) at # m in Straits of Florida (Twilight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Swordfish — Bullet-Time at Midnight — Chapter: Bullet-Time
 gemini.prompt: - Exhibit Notes: Right now we're watching Swordfish — Bullet-Time at Midnight (Bullet-Time) at # m in Straits of Florida (Twilight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Bullet-Time Vision!
+spotlight.badge: Softball-Sized Eyes
 spotlight.badge: What a Cold Eye Sees
 
 ## episode:swordfish_bullet_time / ch4 The Sword Strike
@@ -2862,6 +2952,8 @@ gemini.prompt: - Active Rare Episode: Swordfish — Bullet-Time at Midnight — 
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Swordfish — Bullet-Time at Midnight (The Sword Strike) at # m in Straits of Florida (Twilight Zone). Ask any question about what's happening on screen!
 spotlight.badge: A Flat Sword, Not a Spear
+spotlight.badge: No Teeth: Swallowed Whole
+spotlight.badge: The Sideways Slash!
 
 ## episode:gannet_plunge_dive / all stops
 brand: Cape Gannet • Indian Ocean / Agulhas Current
@@ -2884,7 +2976,9 @@ hud.zone: Sunlit Surface • # m • Sunlight
 gemini.desc: Right now we're watching Cape Gannet — # km/h Plunge-Dive (The Cold Corridor & Baitball) at # m in Wild Coast (Port St Johns), South Africa (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Cape Gannet — # km/h Plunge-Dive — Chapter: The Cold Corridor & Baitball
 gemini.prompt: - Exhibit Notes: Right now we're watching Cape Gannet — # km/h Plunge-Dive (The Cold Corridor & Baitball) at # m in Wild Coast (Port St Johns), South Africa (Sunlit Surface). Ask any question about what's happening on screen!
+spotlight.badge: # m Binocular Target Lock
 spotlight.badge: Cold Coastal Corridor • #°C
+spotlight.badge: Dolphins Herd the Baitball
 
 ## episode:gannet_plunge_dive / ch2 The 100 km/h Living Dart
 gemini.desc: Right now we're watching Cape Gannet — # km/h Plunge-Dive (The # km/h Living Dart) at # m in Wild Coast (Port St Johns), South Africa (Sunlit Surface). Ask any question about what's happening on screen!
@@ -2893,6 +2987,7 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Cape Gannet — # km/h 
 popup: # G IMPACT • AIRBAGS CUSHION! 🛡️
 spotlight.badge: Chest Airbags Inflating!
 spotlight.badge: M-Shape Mid-Air Steering
+spotlight.badge: Replay: # km/h • # g Airbags
 
 ## episode:gannet_plunge_dive / ch3 Bubble Spear & Underwater Flight
 gemini.depthLabel: Sunlight Zone • # m
@@ -2904,7 +2999,9 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Cape Gannet — # km/h 
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
+spotlight.badge: Squadron Plunge Rain!
 spotlight.badge: Trailing Air-Cavity Cone
+spotlight.badge: Wings Become Flippers
 
 ## episode:gannet_plunge_dive / ch4 Underwater Gulp & Sky Launch
 gemini.depthLabel: Sunlight Zone • # m
@@ -2917,7 +3014,9 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Cape Gannet — # km/h 
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
+spotlight.badge: Diving Bradycardia • # bpm
 spotlight.badge: Swallowed Whole Underwater
+spotlight.badge: Trapped-Air Rocket Ascent
 
 ## episode:cuttlefish_hypnosis / all stops
 brand: Giant Cuttlefish • Southern Australia / Temperate Indo-Pacific
@@ -2946,12 +3045,16 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Giant Australian Cuttle
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
+spotlight.badge: #D Skin Papillae Flatten!
+spotlight.badge: Color-Blind W-Shaped Pupil
 spotlight.badge: Upper Spencer Gulf • #°C
 
 ## episode:cuttlefish_hypnosis / ch2 The Passing Cloud
 gemini.desc: Right now we're watching Giant Australian Cuttlefish — The Living Hypnotic Billboard (The Passing Cloud) at # m in Stony Point, Upper Spencer Gulf, South Australia (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Giant Australian Cuttlefish — The Living Hypnotic Billboard — Chapter: The Passing Cloud
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Australian Cuttlefish — The Living Hypnotic Billboard (The Passing Cloud) at # m in Stony Point, Upper Spencer Gulf, South Australia (Sunlit Surface). Ask any question about what's happening on screen!
+spotlight.badge: # Hz Passing Cloud Strobe
+spotlight.badge: Brain-to-Skin Nerve Waves!
 spotlight.badge: Undulating Ribbon-Skirt Hover
 
 ## episode:cuttlefish_hypnosis / ch3 The 20-Millisecond Harpoon
@@ -2959,6 +3062,7 @@ gemini.desc: Right now we're watching Giant Australian Cuttlefish — The Living
 gemini.prompt: - Active Rare Episode: Giant Australian Cuttlefish — The Living Hypnotic Billboard — Chapter: The #-Millisecond Harpoon
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Australian Cuttlefish — The Living Hypnotic Billboard (The #-Millisecond Harpoon) at # m in Stony Point, Upper Spencer Gulf, South Australia (Sunlit Surface). Ask any question about what's happening on screen!
 spotlight.badge: #-Arm Crown Flares Open
+spotlight.badge: Cuttlebone Neutral Trim
 spotlight.badge: Replay: # ms Ballistic Tentacles!
 
 ## episode:cuttlefish_hypnosis / ch4 Ink Decoy & Vanishing Act
@@ -2973,6 +3077,8 @@ gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 spotlight.badge: Bottlenose Dolphin Ambush!
+spotlight.badge: Sculpted Ink Decoy & Jet!
+spotlight.badge: Vanished Into Rock (< # s)
 
 ## episode:mantis_shrimp_strike / all stops
 brand: Mantis Shrimp • Great Barrier Reef, Australia
@@ -2995,12 +3101,16 @@ hud.zone: Sunlight Zone • # – # m • Bright Blue
 gemini.desc: Right now we're watching Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (#-Ch Scan) at # m in Outer Ribbon Reefs / Lizard Island (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Peacock Mantis Shrimp — The Crossbow Cavitation Boxer — Chapter: #-Ch Scan
 gemini.prompt: - Exhibit Notes: Right now we're watching Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (#-Ch Scan) at # m in Outer Ribbon Reefs / Lizard Island (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: #-Channel Circular-Polarized Eyes
 spotlight.badge: Great Barrier Reef • # m, #°C
+spotlight.badge: Single-Eye #-Pupil Lock!
 
 ## episode:mantis_shrimp_strike / ch2 Crossbow Load
 gemini.desc: Right now we're watching Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (Crossbow Load) at # m in Outer Ribbon Reefs / Lizard Island (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Peacock Mantis Shrimp — The Crossbow Cavitation Boxer — Chapter: Crossbow Load
 gemini.prompt: - Exhibit Notes: Right now we're watching Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (Crossbow Load) at # m in Outer Ribbon Reefs / Lizard Island (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Calcified Latch Locked!
+spotlight.badge: Pringle Saddle Compressing!
 spotlight.badge: Slow Muscle Crossbow Load
 
 ## episode:mantis_shrimp_strike / ch3 Double-Hit Flash
@@ -3009,12 +3119,15 @@ gemini.prompt: - Active Rare Episode: Peacock Mantis Shrimp — The Crossbow Cav
 gemini.prompt: - Exhibit Notes: Right now we're watching Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (Double-Hit Flash) at # m in Outer Ribbon Reefs / Lizard Island (Sunlight Zone). Ask any question about what's happening on screen!
 spotlight.badge: #× Real Speed • # ms!
 spotlight.badge: Replay Hit ##: # N & Bouligand
+spotlight.badge: Replay Hit ##: #°C Flash!
 
 ## episode:mantis_shrimp_strike / ch4 Burrow Victory
 gemini.desc: Right now we're watching Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (Burrow Victory) at # m in Outer Ribbon Reefs / Lizard Island (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Peacock Mantis Shrimp — The Crossbow Cavitation Boxer — Chapter: Burrow Victory
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Peacock Mantis Shrimp — The Crossbow Cavitation Boxer (Burrow Victory) at # m in Outer Ribbon Reefs / Lizard Island (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Dorsal Heart & Blue Hemocyanin
+spotlight.badge: Polarized Meral Threat Display!
 spotlight.badge: Spiral Armor: Zero Fractures!
 
 ## episode:manta_ricochet / all stops
@@ -3038,7 +3151,9 @@ hud.zone: Sunlight Zone • # – # m • Bright Blue
 gemini.desc: Right now we're watching Reef Manta Ray — The Ricochet Cyclone (Lunar Tidal Trap) at # m in Hanifaru Bay, Baa Atoll (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Reef Manta Ray — The Ricochet Cyclone — Chapter: Lunar Tidal Trap
 gemini.prompt: - Exhibit Notes: Right now we're watching Reef Manta Ray — The Ricochet Cyclone (Lunar Tidal Trap) at # m in Hanifaru Bay, Baa Atoll (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Cephalic Lobes Unfurl!
 spotlight.badge: Hanifaru Bay • # m, #°C
+spotlight.badge: Spring-Tide Plankton Trap
 
 ## episode:manta_ricochet / ch2 Barrel-Roll Somersaults
 gemini.desc: Right now we're watching Reef Manta Ray — The Ricochet Cyclone (Barrel-Roll Somersaults) at # m in Hanifaru Bay, Baa Atoll (Sunlight Zone). Ask any question about what's happening on screen!
@@ -3046,12 +3161,16 @@ gemini.prompt: - Active Rare Episode: Reef Manta Ray — The Ricochet Cyclone �
 gemini.prompt: - Exhibit Notes: Right now we're watching Reef Manta Ray — The Ricochet Cyclone (Barrel-Roll Somersaults) at # m in Hanifaru Bay, Baa Atoll (Sunlight Zone). Ask any question about what's happening on screen!
 hud.mobileZone: Surface
 hud.zone: Sunlit Surface • # m • Sunlight
+spotlight.badge: # Ventral Gill Slits • Ram Flow
 spotlight.badge: #° Barrel-Roll Somersaults
+spotlight.badge: Cartilaginous Wing Radials
 
 ## episode:manta_ricochet / ch3 Zero-Clog Ricochet Filter
 gemini.desc: Right now we're watching Reef Manta Ray — The Ricochet Cyclone (Zero-Clog Ricochet Filter) at # m in Hanifaru Bay, Baa Atoll (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Reef Manta Ray — The Ricochet Cyclone — Chapter: Zero-Clog Ricochet Filter
 gemini.prompt: - Exhibit Notes: Right now we're watching Reef Manta Ray — The Ricochet Cyclone (Zero-Clog Ricochet Filter) at # m in Hanifaru Bay, Baa Atoll (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: #% Clog • Catches # mm Prey!
+spotlight.badge: Inter-Lobe Micro-Vortices
 spotlight.badge: Pinball Ricochet Filtration!
 
 ## episode:manta_ricochet / ch4 Living Feeding Cyclone
@@ -3059,7 +3178,9 @@ gemini.desc: Right now we're watching Reef Manta Ray — The Ricochet Cyclone (L
 gemini.prompt: - Active Rare Episode: Reef Manta Ray — The Ricochet Cyclone — Chapter: Living Feeding Cyclone
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Reef Manta Ray — The Ricochet Cyclone (Living Feeding Cyclone) at # m in Hanifaru Bay, Baa Atoll (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Living Herding Cyclone Wall!
 spotlight.badge: Nose-to-Tail Drafting Chain
+spotlight.badge: Spiral-Valve Stomach Full!
 
 ## episode:electric_ray_battery / all stops
 brand: Electric Ray • Mediterranean Sea, Euro-African Atlantic
@@ -3082,12 +3203,16 @@ hud.zone: Sunlight Zone • # – # m • Bright Blue
 gemini.desc: Right now we're watching Marbled Electric Ray — The #-Volt Living Battery (Sand Cloak & # µV Sense) at # m in Aci Trezza & Cyclops Coast, Sicily (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Marbled Electric Ray — The #-Volt Living Battery — Chapter: Sand Cloak & # µV Sense
 gemini.prompt: - Exhibit Notes: Right now we're watching Marbled Electric Ray — The #-Volt Living Battery (Sand Cloak & # µV Sense) at # m in Aci Trezza & Cyclops Coast, Sicily (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: # µV Lorenzini Snout Lock!
+spotlight.badge: Sand-Cloak & Dorsal Spiracles
 spotlight.badge: Sicily Sand Flats • # m, #°C
 
 ## episode:electric_ray_battery / ch2 The 500-Cell Series Battery
 gemini.desc: Right now we're watching Marbled Electric Ray — The #-Volt Living Battery (The #-Cell Series Battery) at # m in Aci Trezza & Cyclops Coast, Sicily (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Marbled Electric Ray — The #-Volt Living Battery — Chapter: The #-Cell Series Battery
 gemini.prompt: - Exhibit Notes: Right now we're watching Marbled Electric Ray — The #-Volt Living Battery (The #-Cell Series Battery) at # m in Aci Trezza & Cyclops Coast, Sicily (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: # Columns × # Cells in Series
+spotlight.badge: Fatty Brain Insulation Shield
 spotlight.badge: Paired Kidney Electric Organs
 
 ## episode:electric_ray_battery / ch3 200-Volt Ambush & Replay
@@ -3095,6 +3220,7 @@ gemini.desc: Right now we're watching Marbled Electric Ray — The #-Volt Living
 gemini.prompt: - Active Rare Episode: Marbled Electric Ray — The #-Volt Living Battery — Chapter: #-Volt Ambush & Replay
 gemini.prompt: - Exhibit Notes: Right now we're watching Marbled Electric Ray — The #-Volt Living Battery (#-Volt Ambush & Replay) at # m in Aci Trezza & Cyclops Coast, Sicily (Sunlight Zone). Ask any question about what's happening on screen!
 spotlight.badge: #× Real Speed • # V Shock!
+spotlight.badge: Replay: # V • # Hz Dipole!
 spotlight.badge: Replay: Synchronous Nerve Firing
 
 ## episode:electric_ray_battery / ch4 Swallow, Recharge & Vanish
@@ -3102,6 +3228,8 @@ gemini.desc: Right now we're watching Marbled Electric Ray — The #-Volt Living
 gemini.prompt: - Active Rare Episode: Marbled Electric Ray — The #-Volt Living Battery — Chapter: Swallow, Recharge & Vanish
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Marbled Electric Ray — The #-Volt Living Battery (Swallow, Recharge & Vanish) at # m in Aci Trezza & Cyclops Coast, Sicily (Sunlight Zone). Ask any question about what's happening on screen!
+spotlight.badge: Ion Pumps Recharging to #%
+spotlight.badge: Sand Cloak Restored
 spotlight.badge: Whole-Prey Mullet Capture
 
 ## episode:hammerhead_breath_hold / all stops
@@ -3125,7 +3253,9 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Scalloped Hammerhead �
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
+spotlight.badge: Dusk Drop-Off Plunge
 spotlight.badge: Oahu Seamount • #°C
+spotlight.badge: Scalloped Cephalofoil Lift
 
 ## episode:hammerhead_breath_hold / ch2 The Living Thermos
 gemini.depthLabel: Sunlight Zone • # m
@@ -3141,6 +3271,8 @@ hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: # Gill Slits Clamped Shut!
+spotlight.badge: Core #°C (+#°C ΔT!)
 spotlight.badge: Tropical Thermocline • # → #°C
 
 ## episode:hammerhead_breath_hold / ch3 Midnight Electro-Sweep
@@ -3151,6 +3283,8 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Scalloped Hammerhead �
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
 hud.mobileZone: Twilight
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: # nV/cm Electro-Lock!
+spotlight.badge: Close-Range (<# m) Hammer Sweep
 spotlight.badge: Jewel Squid Bioluminescence
 
 ## episode:hammerhead_breath_hold / ch4 Ascent Chill & Recharge
@@ -3168,6 +3302,8 @@ hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: # m: Gills Open • -#°C Chill!
+spotlight.badge: #°C Sunlit Warm Recharge
 spotlight.badge: Rapid Ascent • O₂ #%
 
 ## episode:sailfish_invisible_sword / all stops
@@ -3191,12 +3327,16 @@ hud.zone: Sunlit Surface • # m • Sunlight
 gemini.desc: Right now we're watching Sailfish — The Invisible Sword (Raise the Sails) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Sailfish — The Invisible Sword — Chapter: Raise the Sails
 gemini.prompt: - Exhibit Notes: Right now we're watching Sailfish — The Invisible Sword (Raise the Sails) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
+spotlight.badge: Dorsal Sails Flared Open
+spotlight.badge: Small School Split Off
 spotlight.badge: Yucatán Pack • # Hunters
 
 ## episode:sailfish_invisible_sword / ch2 The Invisible Sword
 gemini.desc: Right now we're watching Sailfish — The Invisible Sword (The Invisible Sword) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Sailfish — The Invisible Sword — Chapter: The Invisible Sword
 gemini.prompt: - Exhibit Notes: Right now we're watching Sailfish — The Invisible Sword (The Invisible Sword) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
+spotlight.badge: Dark Flank Flash (C#)
+spotlight.badge: No Flinch • Calm School
 spotlight.badge: Thin Bill • ~# s Stealth
 
 ## episode:sailfish_invisible_sword / ch3 Blink — Slash!
@@ -3204,13 +3344,17 @@ gemini.desc: Right now we're watching Sailfish — The Invisible Sword (Blink �
 gemini.prompt: - Active Rare Episode: Sailfish — The Invisible Sword — Chapter: Blink — Slash!
 gemini.prompt: - Exhibit Notes: Right now we're watching Sailfish — The Invisible Sword (Blink — Slash!) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
 spotlight.badge: Bill Tip ~# m/s • ~# g
+spotlight.badge: Top-View ±#° Slash
+spotlight.badge: ≥ # Sardines Clipped
 
 ## episode:sailfish_invisible_sword / ch4 Lefties & Righties
 gemini.desc: Right now we're watching Sailfish — The Invisible Sword (Lefties & Righties) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Sailfish — The Invisible Sword — Chapter: Lefties & Righties
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Sailfish — The Invisible Sword (Lefties & Righties) at # m in Off Isla Mujeres (Sunlit Surface). Ask any question about what's happening on screen!
+spotlight.badge: # km/h Myth • ~# km/h
 spotlight.badge: Lefties & Righties Take Turns
+spotlight.badge: ~# in # Attacks Catch
 
 ## episode:octopus_long_watch / all stops
 brand: Octopus Mother • Salish Sea, Northeast Pacific
@@ -3245,24 +3389,32 @@ gemini.desc: Right now we're watching Giant Pacific Octopus — The Hunter Who S
 gemini.prompt: - Active Rare Episode: Giant Pacific Octopus — The Hunter Who Stopped Eating — Chapter: Master Forager
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Pacific Octopus — The Hunter Who Stopped Eating (Master Forager) in a shallow rocky den in Puget Sound, Washington. Ask any question about what's happening on screen!
 spotlight.badge: Arm Web Over a Crab
+spotlight.badge: Drills Right Through a Shell
+spotlight.badge: Shell Midden by the Den
 
 ## episode:octopus_long_watch / ch2 The Chandelier
 gemini.desc: Right now we're watching Giant Pacific Octopus — The Hunter Who Stopped Eating (The Chandelier) in a shallow rocky den in Puget Sound, Washington. Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Giant Pacific Octopus — The Hunter Who Stopped Eating — Chapter: The Chandelier
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Pacific Octopus — The Hunter Who Stopped Eating (The Chandelier) in a shallow rocky den in Puget Sound, Washington. Ask any question about what's happening on screen!
+spotlight.badge: Rice-Grain Eggs on Strings
+spotlight.badge: She Stops Hunting
 spotlight.badge: Squeezed Into a Rocky Den
 
 ## episode:octopus_long_watch / ch3 The Long Watch
 gemini.desc: Right now we're watching Giant Pacific Octopus — The Hunter Who Stopped Eating (The Long Watch) in a shallow rocky den in Puget Sound, Washington. Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Giant Pacific Octopus — The Hunter Who Stopped Eating — Chapter: The Long Watch
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Pacific Octopus — The Hunter Who Stopped Eating (The Long Watch) in a shallow rocky den in Puget Sound, Washington. Ask any question about what's happening on screen!
+spotlight.badge: Egg Thief Creeps In
 spotlight.badge: Fresh Water Over the Eggs
+spotlight.badge: Tiny Eyes Inside the Eggs
 
 ## episode:octopus_long_watch / ch4 The Release
 gemini.desc: Right now we're watching Giant Pacific Octopus — The Hunter Who Stopped Eating (The Release) in a shallow rocky den in Puget Sound, Washington. Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Giant Pacific Octopus — The Hunter Who Stopped Eating — Chapter: The Release
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Pacific Octopus — The Hunter Who Stopped Eating (The Release) in a shallow rocky den in Puget Sound, Washington. Ask any question about what's happening on screen!
+spotlight.badge: Her Long Watch Ends
+spotlight.badge: Moonlit Water Above
 spotlight.badge: Paralarvae Rise
 
 ## episode:humboldt_squid_double_life / all stops
@@ -3286,7 +3438,9 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Humboldt Squid — The 
 gemini.prompt: - Habitat / Zone: Twilight Zone • # m
 hud.mobileZone: Twilight
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: Backlit Skin Patterns
 spotlight.badge: Energy Turned Way Down
+spotlight.badge: ~# m Low-O₂ Refuge
 
 ## episode:humboldt_squid_double_life / ch2 Rise
 gemini.depthLabel: Sunlight Zone • # m
@@ -3302,6 +3456,8 @@ hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: Dusk Ascent to ~# m
+spotlight.badge: Lanternfish Rising
 spotlight.badge: Mantle Jet & Fin Steer
 
 ## episode:humboldt_squid_double_life / ch3 Flash & Strike
@@ -3312,7 +3468,9 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Humboldt Squid — The 
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 hud.mobileZone: Sunlight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
+spotlight.badge: Hard Tip • Soft Base
 spotlight.badge: Red-White-Red Flashing
+spotlight.badge: Suckerin Tooth Rings
 
 ## episode:humboldt_squid_double_life / ch4 Dawn Dive
 gemini.depthLabel: Sunlight Zone • # m
@@ -3329,6 +3487,8 @@ hud.mobileZone: Sunlight
 hud.mobileZone: Twilight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: Giant-Nerve Jet • Missed!
+spotlight.badge: Ink Can’t Fool Sonar
 spotlight.badge: Near-Field Water Push
 
 ## episode:larvacean_mucus_palace / all stops
@@ -3364,12 +3524,16 @@ gemini.prompt: - Active Rare Episode: Giant Larvacean — The #-Meter Mucus Pala
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Larvacean — The #-Meter Mucus Palace (Palace in the Blue) at # m in Outer Monterey Bay (MBARI midwater site) (Sunlight Zone). Ask any question about what's happening on screen!
 hud.env: # m • # atm • ~#°C
 spotlight.badge: A House of Mucus
+spotlight.badge: Fine Inner Filter
+spotlight.badge: The Finger-Sized Builder
 
 ## episode:larvacean_mucus_palace / ch2 The Pump
 gemini.desc: Right now we're watching Giant Larvacean — The #-Meter Mucus Palace (The Pump) at # m in Outer Monterey Bay (MBARI midwater site) (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Giant Larvacean — The #-Meter Mucus Palace — Chapter: The Pump
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Larvacean — The #-Meter Mucus Palace (The Pump) at # m in Outer Monterey Bay (MBARI midwater site) (Sunlight Zone). Ask any question about what's happening on screen!
 hud.env: # m • # atm • ~#°C
+spotlight.badge: Coarse Screens Keep Big Bits Out
+spotlight.badge: Gold Specks to the Mouth
 spotlight.badge: Its Tail Is a Pump
 
 ## episode:larvacean_mucus_palace / ch3 Clog & Getaway
@@ -3378,6 +3542,8 @@ gemini.prompt: - Active Rare Episode: Giant Larvacean — The #-Meter Mucus Pala
 gemini.prompt: - Exhibit Notes: Right now we're watching Giant Larvacean — The #-Meter Mucus Palace (Clog & Getaway) at # m in Outer Monterey Bay (MBARI midwater site) (Sunlight Zone). Ask any question about what's happening on screen!
 hud.env: # m • # atm • ~#°C
 spotlight.badge: Screens Clogging
+spotlight.badge: Start of a New House
+spotlight.badge: Wriggles Out & Swims Free
 
 ## episode:larvacean_mucus_palace / ch4 Sinking Carbon Elevator
 gemini.depthLabel: Outer Monterey Bay (MBARI midwater site) • #+ m
@@ -3395,6 +3561,8 @@ hud.mobileZone: Midnight
 hud.mobileZone: Twilight
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
 hud.zone: Twilight Zone • # – # m • Twilight Dark
+spotlight.badge: A Midwater Visitor
+spotlight.badge: Food for the Seafloor
 spotlight.badge: The Empty House Sinks
 
 ## episode:coral_spawning / all stops
@@ -3419,12 +3587,16 @@ gemini.desc: Right now we're watching Great Barrier Reef Mass Coral Spawning —
 gemini.prompt: - Active Rare Episode: Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm — Chapter: The Lunar Clock
 gemini.prompt: - Exhibit Notes: Right now we're watching Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm (The Lunar Clock) at # m in Orpheus Island, Great Barrier Reef (Sunlight Zone). Ask any question about what's happening on screen!
 spotlight.badge: # nm Moonlight Cue
+spotlight.badge: Cryptochrome Blue Sensor
+spotlight.badge: ~#°C Spring Warming
 
 ## episode:coral_spawning / ch2 The Setting
 gemini.desc: Right now we're watching Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm (The Setting) at # m in Orpheus Island, Great Barrier Reef (Sunlight Zone). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm — Chapter: The Setting
 gemini.prompt: - Exhibit Notes: Right now we're watching Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm (The Setting) at # m in Orpheus Island, Great Barrier Reef (Sunlight Zone). Ask any question about what's happening on screen!
 spotlight.badge: Bundles Setting at Mouth
+spotlight.badge: Buoyant Wax-Ester Lipids
+spotlight.badge: Colonies Sync in the Dark
 
 ## episode:coral_spawning / ch3 The Inverted Snowstorm
 gemini.depthLabel: Sunlit Reef Surface • # m
@@ -3436,7 +3608,9 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Great Barrier Reef Mass
 gemini.prompt: - Habitat / Zone: Sunlit Reef Surface • # m
 hud.mobileZone: Surface
 hud.zone: Sunlit Reef Surface • # m • Sunlight
+spotlight.badge: Safety in Numbers
 spotlight.badge: Synchronized Reef Eruption
+spotlight.badge: ~# cm/s Upward Snow
 
 ## episode:coral_spawning / ch4 Surface Slick & New Reef
 gemini.depthLabel: Sunlit Reef Surface • # m
@@ -3449,6 +3623,8 @@ gemini.prompt: - Exhibit Notes: Right now we're watching Great Barrier Reef Mass
 gemini.prompt: - Habitat / Zone: Sunlit Reef Surface • # m
 hud.mobileZone: Surface
 hud.zone: Sunlit Reef Surface • # m • Sunlight
+spotlight.badge: Ciliated Planula Larva
+spotlight.badge: Coralline Algae Settlement
 spotlight.badge: Pink Surface Slick
 
 ## episode:dolphin_mud_ring / all stops
@@ -3478,17 +3654,23 @@ gemini.desc: Right now we're watching Bottlenose Dolphin — The Mud-Ring Net (T
 gemini.prompt: - Active Rare Episode: Bottlenose Dolphin — The Mud-Ring Net — Chapter: The Chalky Shallows
 gemini.prompt: - Exhibit Notes: Right now we're watching Bottlenose Dolphin — The Mud-Ring Net (The Chalky Shallows) at # m in Florida Bay, Everglades National Park (Coastal Shallows). Ask any question about what's happening on screen!
 spotlight.badge: Carbonate Mud Bank (< # m)
+spotlight.badge: Silver Mullet School
+spotlight.badge: Voluntary Nasal Plug Seal
 
 ## episode:dolphin_mud_ring / ch2 Whip Up the Wall
 gemini.desc: Right now we're watching Bottlenose Dolphin — The Mud-Ring Net (Whip Up the Wall) at # m in Florida Bay, Everglades National Park (Coastal Shallows). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Bottlenose Dolphin — The Mud-Ring Net — Chapter: Whip Up the Wall
 gemini.prompt: - Exhibit Notes: Right now we're watching Bottlenose Dolphin — The Mud-Ring Net (Whip Up the Wall) at # m in Florida Bay, Everglades National Park (Coastal Shallows). Ask any question about what's happening on screen!
+spotlight.badge: Melon & Jaw-Fat Biosonar
 spotlight.badge: Ring-Maker Tight Circle
+spotlight.badge: ~# m Carbonate Silt Ring
 
 ## episode:dolphin_mud_ring / ch3 Airborne Leap!
 gemini.desc: Right now we're watching Bottlenose Dolphin — The Mud-Ring Net (Airborne Leap!) at # m in Florida Bay, Everglades National Park (Coastal Shallows). Ask any question about what's happening on screen!
 gemini.prompt: - Active Rare Episode: Bottlenose Dolphin — The Mud-Ring Net — Chapter: Airborne Leap!
 gemini.prompt: - Exhibit Notes: Right now we're watching Bottlenose Dolphin — The Mud-Ring Net (Airborne Leap!) at # m in Florida Bay, Everglades National Park (Coastal Shallows). Ask any question about what's happening on screen!
+spotlight.badge: Airborne Mullet Leap
+spotlight.badge: Conical Jaws & Pan Bone
 spotlight.badge: Mud Curtain Closes
 
 ## episode:dolphin_mud_ring / ch4 Share & Settle
@@ -3497,3 +3679,5 @@ gemini.prompt: - Active Rare Episode: Bottlenose Dolphin — The Mud-Ring Net �
 gemini.prompt: - Current Dive Phase: COMPLETE
 gemini.prompt: - Exhibit Notes: Right now we're watching Bottlenose Dolphin — The Mud-Ring Net (Share & Settle) at # m in Florida Bay, Everglades National Park (Coastal Shallows). Ask any question about what's happening on screen!
 spotlight.badge: Pod Perimeter Catches
+spotlight.badge: Rare Local Coastal Skill
+spotlight.badge: Silt Settles on Turtle Grass

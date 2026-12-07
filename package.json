@@ -16,6 +16,7 @@
     "build:tests": "tsc -p tsconfig.test.json",
     "test": "npm run build:tests && node --test dist-test/tests/*.test.js",
     "update:text-catalog": "npm run build:tests && UPDATE_TEXT_CATALOG=1 node --test dist-test/tests/runtime-text.test.js",
+    "text-review": "npm run build:tests && node dist-test/tests/tools/text-review.js",
     "generate:narration": "npm run build && node --env-file-if-exists=.env scripts/generate-narration.mjs",
     "start": "npm run build && node --env-file-if-exists=.env dist-server/server.js",
     "stop": "pkill -f '[d]ist-server/server.js' || pkill -f '[h]ttp.server 8123' || true"

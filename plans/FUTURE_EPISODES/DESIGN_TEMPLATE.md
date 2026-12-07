@@ -12,12 +12,12 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 1a — Concept & Science | Exploring | | | |
 | 1b — Storyboard Preview | Pending | | | Commit: |
-| 1c — Production Spec (Phase 1 complete) | Pending | | | Commit: |
+| 1c — Production Spec (Phase 1 complete) | Pending | | | Copy review (§8–§10b vs §4): · Commit: |
 | Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
 - **Slug:** `<slug>` · **Branch:** `<branch>`
-- **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b)
+- **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (after 1b) · `text-review.md` (Stage 2, generated)
 
 ## Decision Log
 Read this first when resuming. One line per decision. A logged decision is reopened only if the user reopens it, or if new evidence (e.g., an adversarial verdict) contradicts it — then flag it to the user; never change it silently.
@@ -114,6 +114,18 @@ Every factual claim that reaches the screen (narration, callouts, fact cards, on
 - **`EPISODE_STORY_CLOCKS` plan:** which chapters are stretched, and why.
 - **High-speed replay plan (if applicable):** action and real duration, `evaluate<Action>(strikeU)` name, Beat A/B/C/D timings, and the narration line calling out the *"blink and you missed it → rewind"* beat.
 
+## 10b. Copy Deck
+Every other line the episode shows, word for word: the 12 spotlight badges (3 per chapter), Story Dock beats (badge, title, text per chapter), each clickable target's fact card, the Gemini scene notes and starter chips (scene + each target), and any mission-card text. Narration (§10), pills (§8) and callouts (§9) already have their own tables. Stage 2 uses this text exactly; if the wording must change, update this table first. Start each `Where` with `Spotlight`, `Story Dock`, `Fact card`, `Gemini` or `Mission card`: `npm run text-review` checks the Spotlight and Gemini rows against the screen and lists the rest for `/check-ui`.
+
+| Where | Exact text | Claims used (C#) |
+| :--- | :--- | :--- |
+| Spotlight ch1 #1 | | |
+| Story Dock ch1 (badge / title / text) | | |
+| Fact card `<target>` | | |
+| Gemini chip (scene) | | |
+
+- **Copy review (before 1c sign-off):** read every line of §8, §9, §10 and §10b against §4. Every number and fact cites a `Use` or `Hedge` row with the same hedged wording; no other animal's or place's words (e.g. *Polar*, *flukes*, *lungs* on a fish); no claim IDs or notes on screen; tone and reading level fit a curious kid. Then a fresh-eyes reviewer (e.g. a subagent) hunts for the same. Record the result in the 1c Sign-Off row and the fixes in the Decision Log.
+
 ## 11. Standards Compliance
 For each standard: how the design meets it (in 1c), then ticked in Stage 2 once verified. Mark a whole standard `N/A — <reason>` only if its scope genuinely excludes this feature.
 
@@ -205,6 +217,7 @@ Any standard added to `rules/standards/` after this template was last updated mu
 | Live browser check (deep links, `Esc`, Back/Forward, zero console errors) | | | |
 | `/check-code <base-branch>` | | | Clean git tree; reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/FUTURE_EPISODES/<slug> <base-branch> <url>` | | | Clean git tree, fresh build; Must-Fix resolved and re-checked to `PASS`; smoothness + audio tables attached |
+| Text review: `npm run text-review -- <episode-id> plans/FUTURE_EPISODES/<slug>` → `text-review.md`, run after tests pass and **before** the Stage 2 checkpoint commit; every `NEW` line read and every `MISSING` row resolved; user happy with the final copy | | | `/check-ui` checks the screen against this final copy |
 | Shipped narration/callouts/telemetry match §4 claims table | | | |
 | All §11 checkboxes ticked (or `N/A` with reason) | | | |
 
