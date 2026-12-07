@@ -24,13 +24,13 @@ The 8 active candidates below (Rare Ocean Episodes and Hero Divers, expanding be
 
 ### In Flight
 
-- **Episode 24 — Bottlenose Dolphin ("The Mud-Ring Net")** · `[Exploring]` · [DESIGN.md](./episode-24-bottlenose-dolphin/DESIGN.md)
+- **Episode 24 — Bottlenose Dolphin ("The Mud-Ring Net")** · `[Approved]` · [DESIGN.md](./episode-24-bottlenose-dolphin/DESIGN.md)
 
 ---
 
 ### Tier 1 — Showstoppers (Peak Animated Spectacle & WOW Factor)
 
-#### 1. Bottlenose Dolphin — "Mud-Ring Feeding" *(Warm Arid Coasts / Florida Bay & Shallow Carbonate Banks • Episode 24)* · `[Exploring]`
+#### 1. Bottlenose Dolphin — "Mud-Ring Feeding" *(Warm Arid Coasts / Florida Bay & Shallow Carbonate Banks • Episode 24)* · `[Approved]`
 - **Design Package**: [DESIGN.md](./episode-24-bottlenose-dolphin/DESIGN.md)
 - **WOW & Animation Rationale**: Completely fresh sunlit turquoise-shallows palette and air/water split-screen choreography—a billowing golden-white carbonate silt curtain drives silver mullet airborne straight into waiting jaws.
 - **Phenomenon & Physics**: A lead dolphin beats its fluke along shallow carbonate mud to raise a circular turbidity curtain; trapped mullet leap *above* the waterline over the silt wall straight into the waiting pod's mouths.
