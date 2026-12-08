@@ -2060,7 +2060,7 @@ export interface ExpeditionAtlasCallbacks {
  * deterministic auto-spiderfy, viewport-clamped hover/tap preview cards, and the `All 15` list fallback.
  */
 export class ExpeditionAtlasController {
-  private static readonly KEYBOARD_PREVIEW_DWELL_MS = 450;
+  private static readonly KEYBOARD_PREVIEW_DWELL_MS = 1000;
 
   private readonly entries: readonly AtlasCatalogEntry[];
   private readonly entryMap = new Map<string, AtlasCatalogEntry>();
