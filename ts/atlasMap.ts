@@ -1368,7 +1368,7 @@ function scoreDirectionalCandidate(
 
 /**
  * Finds the next target in `direction` from `currentId` using a directional cone (`perp <= 1.15 * along`)
- * with half-plane fallback, plus horizontal globe wrapping when `wrapWidth > 0` for `'left'` / `'right'`.
+ * with a bounded fallback (`perp <= 2.5 * along`), plus horizontal globe wrapping when `wrapWidth > 0` for `'left'` / `'right'`.
  */
 export function findNextAtlasTarget(
   targets: readonly AtlasNavTarget[],
@@ -1393,7 +1393,9 @@ export function findNextAtlasTarget(
     const perp = direction === 'left' || direction === 'right' ? Math.abs(dy) : Math.abs(dx);
     if (along > 1) {
       const item = { id: t.id, along, perp };
-      halfPlane.push(item);
+      if (perp <= along * 2.5) {
+        halfPlane.push(item);
+      }
       if (perp <= along * 1.15) {
         cone.push(item);
       }

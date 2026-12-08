@@ -721,6 +721,85 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
     });
   });
 
+  it('[interaction] Atlas arrow navigation, cluster Enter/Esc focus restore, and list-view guard', async () => {
+    await runSmokeCheck('interaction', 'atlas-arrow-navigation', async () => {
+      const session = await createTrackedSession(DESKTOP_VIEWPORT);
+      try {
+        const { page } = session;
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() =>
+          document.querySelectorAll('.atlas-cluster, .atlas-pin').length > 0
+        );
+
+        const initialFocused = await page.evaluate(() => {
+          const focused = [...document.querySelectorAll<HTMLElement>('.atlas-cluster.is-focused, .atlas-pin.is-focused')];
+          const card = document.getElementById('atlas-preview-card');
+          return {
+            count: focused.length,
+            cardHidden: card?.classList.contains('hidden') ?? true,
+          };
+        });
+        assert.equal(initialFocused.count, 1, 'Expected exactly one .is-focused Atlas target on load');
+        assert.equal(initialFocused.cardHidden, true, 'Expected preview card hidden on initial halo-only load');
+
+        // ArrowRight moves focus and opens the preview card
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(() => {
+          const card = document.getElementById('atlas-preview-card');
+          return card !== null && !card.classList.contains('hidden');
+        });
+        assert.equal(
+          await page.locator('.atlas-cluster.is-focused, .atlas-pin.is-focused').count(),
+          1,
+          'Expected exactly one .is-focused target after ArrowRight'
+        );
+
+        // Hover/focus a cluster orb, Enter to zoom in, Esc to step out and restore that cluster orb
+        const firstCluster = page.locator('.atlas-cluster').first();
+        const clusterId = await firstCluster.getAttribute('data-cluster-id');
+        assert.ok(clusterId, 'Expected at least one Atlas cluster orb');
+        await firstCluster.hover();
+        await page.waitForFunction(
+          (id) =>
+            document.querySelector<HTMLElement>('.atlas-cluster.is-focused')?.dataset.clusterId === id,
+          clusterId
+        );
+
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelectorAll('.atlas-cluster').length === 0);
+        assert.equal(
+          await page.locator('.atlas-pin.is-focused').count(),
+          1,
+          'Expected exactly one focused pin inside zoomed cluster'
+        );
+
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(
+          (id) =>
+            document.querySelector<HTMLElement>('.atlas-cluster.is-focused')?.dataset.clusterId === id,
+          clusterId
+        );
+
+        // List view guard: ArrowRight must not change focused target when list view is active
+        await page.locator('#btn-view-list').click();
+        await page.waitForFunction(
+          () => !(document.getElementById('atlas-list-view')?.classList.contains('hidden') ?? true)
+        );
+        await page.keyboard.press('ArrowRight');
+        const stillSameCluster = await page.evaluate(
+          (id) =>
+            document.querySelector<HTMLElement>('.atlas-cluster.is-focused')?.dataset.clusterId === id,
+          clusterId
+        );
+        assert.equal(stillSameCluster, true, 'ArrowRight in list view must not change Atlas focus');
+
+        session.assertClean('[interaction] atlas arrow navigation');
+      } finally {
+        await session.context.close();
+      }
+    });
+  });
+
   it('[interaction] Ocean Reel enter, clip cycle, and Esc exit', async () => {
     await runSmokeCheck('interaction', 'ocean-reel-cycle-and-exit', async () => {
       const session = await createTrackedSession(DESKTOP_VIEWPORT);

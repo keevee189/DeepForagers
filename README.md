@@ -155,6 +155,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`1`**–**`4`** | Jump directly to **Chapter 1–4** (Rare Episodes) or **Surface / Descent / Hunt\|Sleep / Ascent** (Hero Divers) |
 | **`[`** / **`]`** | Step backward / forward one chapter or dive phase |
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
+| **`←`** **`→`** **`↑`** **`↓`** / **`Enter`** | Move the focus halo between **Expedition Atlas** markers (wrapping horizontally) / open the focused cluster or launch the focused expedition |
 | **`V`** | Start the **Ocean Reel** screensaver (Atlas landing page only; full-screen) |
 | **`Esc`** | Step back one layer: close any open modal/drawer/fact card, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
 

@@ -67,14 +67,29 @@ test('collectAtlasNavTargets includes both standalone pins and cluster orbs', ()
   assert.equal(clusterTargets.some((t) => t.id.startsWith('cluster:')), false);
 });
 
-test('findNextAtlasTarget handles unknown currentId, single-target, and half-plane fallback', () => {
+test('findNextAtlasTarget handles unknown currentId, single-target, bounded fallback, and sideways outlier rejection', () => {
   assert.equal(findNextAtlasTarget(SAMPLE_TARGETS, 'missing', 'right', 1000), 'west');
   assert.equal(findNextAtlasTarget([{ id: 'only', x: 100, y: 100 }], 'only', 'right', 1000), 'only');
 
-  const steepOnly: readonly AtlasNavTarget[] = [
+  const moderateFallback: readonly AtlasNavTarget[] = [
     { id: 'origin', x: 200, y: 300 },
-    // Outside +-49deg cone (along = 20, perp = 200), so half-plane fallback must still find it
-    { id: 'steep', x: 220, y: 100 },
+    // Outside +-49deg cone (along = 60, perp = 120) but within 2.5x fallback
+    { id: 'diagonal', x: 260, y: 180 },
   ];
-  assert.equal(findNextAtlasTarget(steepOnly, 'origin', 'right', 1000), 'steep');
+  assert.equal(findNextAtlasTarget(moderateFallback, 'origin', 'right', 1000), 'diagonal');
+
+  // Extreme sideways outlier (Bluefin -> Electric Ray geometry: 10px up, 264px left) must stop rather than jump sideways
+  const verticalOutlier: readonly AtlasNavTarget[] = [
+    { id: 'bluefin', x: 937, y: 471 },
+    { id: 'electric_ray', x: 673, y: 461 },
+  ];
+  assert.equal(findNextAtlasTarget(verticalOutlier, 'bluefin', 'up', 1280), 'bluefin');
+
+  // Steep vertical outlier ahead must not block horizontal globe wrap on ArrowRight
+  const wrapPastOutlier: readonly AtlasNavTarget[] = [
+    { id: 'far_left', x: 120, y: 300 },
+    { id: 'origin', x: 900, y: 300 },
+    { id: 'steep_outlier', x: 910, y: 80 },
+  ];
+  assert.equal(findNextAtlasTarget(wrapPastOutlier, 'origin', 'right', 1000), 'far_left');
 });

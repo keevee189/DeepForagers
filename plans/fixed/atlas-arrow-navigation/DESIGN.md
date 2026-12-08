@@ -18,8 +18,8 @@
   - On initial load, no pin or cluster orb is visibly marked as the active focus target.
 - **Desired behavior:**
   1. **Always one focused target:** Every Atlas map view (World View and every zoomed-in Cluster View) always has exactly one active focused target (`focusedTargetId`, either a standalone pin ID or `cluster:<clusterId>`).
-  2. **Center-first default:** On initial load (and whenever entering a view without a preserved target), focus defaults to the visible target closest to the viewport center (e.g., near Europe / Euro-Africa in World View, or the central pin inside a zoomed cluster).
-  3. **Obvious visual focus:** The focused pin or cluster orb displays an unmistakable glowing focus ring/halo (`.is-focused`) at all times, even before any key is pressed.
+  2. **Center-first default:** On initial load (and whenever entering a view without a preserved target), focus defaults to the visible target closest to the center of the Atlas map panel (e.g., near Europe / Euro-Africa in World View, or the central pin inside a zoomed cluster).
+  3. **Obvious visual focus:** The focused pin or cluster orb displays an unmistakable glowing focus ring/halo (`.is-focused`) at all times, even before any key is pressed (on phones, once the map is scrolled into view).
   4. **Halo-only initial load:** On initial load, only the focus halo is shown so `atlasPreviewCard` does not cover the center of the map; pressing any arrow key opens/glides the preview card to the newly focused target.
   5. **Spatial arrow navigation with horizontal globe wrapping:** `ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` move focus to the best-aligned visible target in that direction using a directional-cone / perpendicular-weighted score (preventing diagonal hijacks). `ArrowLeft` / `ArrowRight` wrap horizontally around the globe; `ArrowUp` / `ArrowDown` stop at the top/bottom edges.
   6. **`Return` (`Enter`) + `Escape` loop:**
@@ -34,7 +34,7 @@
      - `AtlasNavTarget`: `{ id: string; x: number; y: number }`.
      - `pickCenterAtlasTarget(targets, viewWidth, viewHeight)`: returns the target ID closest to `(viewWidth / 2, viewHeight / 2)` (deterministic tie-break by `id`).
      - `findNextAtlasTarget(targets, currentId, direction, wrapWidth)`: finds the next target for `'left' | 'right' | 'up' | 'down'`:
-       - Filters out `currentId`; for `'left'`/`'right'`, supports horizontal globe wrapping (`dx` wrapped modulo `wrapWidth` into `(-wrapWidth/2, wrapWidth/2]` when direct half-plane has no candidates, or evaluating wrapped candidates with a small wrap penalty? Wait: evaluate direct half-plane first inside a ±45° cone / `along + 2.5 * Math.abs(perp)`, then direct half-plane fallback, then wrapped horizontal half-plane if `direction` is `'left'` or `'right'` so pressing `ArrowRight` at the far right edge wraps smoothly to the leftmost target!).
+       - Filters out `currentId` (`along > 1`), evaluates the ±49° directional cone (`perp <= 1.15 * along`) scored by `along + 2.5 * perp`, falls back to a bounded diagonal band (`perp <= 2.5 * along`, updated from unbounded half-plane per S1 in `atlas-arrow-navigation-feature-check`), and wraps horizontally (`dx + wrapWidth` / `-dx + wrapWidth`) when `direction` is `'left'` or `'right'` and `wrapWidth > 0`.
        - For `'up'`/`'down'`, no vertical wrapping (stops at the pole/edge).
 2. **Atlas controller state & focus sync (`ts/ui/controllers.ts`):**
    - Track `focusedTargetId: string | null` on `ExpeditionAtlasController`.
@@ -71,3 +71,7 @@
 | Local checkpoint commit (`fix(atlas-arrow-navigation): implemented`) | PASS | 2026-12-07 | `61b68fb`, review fixes at `094edd6` |
 | `/check-code HEAD~1 plans/fixes/atlas-arrow-navigation` | PASS | 2026-12-07 | Reviewed `61b68fb`, fixes verified at `094edd6`; deferred: none |
 | `/check-ui plans/fixes/atlas-arrow-navigation HEAD~1 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `61b68fb`, fixes verified at `094edd6` (`1280×800`, 0 console/network errors; smoothness not measurable via `webview_browser`); deferred: none |
+
+## 5. Decision Log
+- **2026-12-07 | Fix Spec:** Cone-then-fallback directional scoring (`perp <= 1.15 * along`, `along + 2.5 * perp`), horizontal globe wrap only on `ArrowLeft`/`ArrowRight`, and halo-only initial load (no preview card until first arrow press).
+- **2026-12-08 | Post-Review (`atlas-arrow-navigation-feature-check`):** Bounded fallback to `perp <= 2.5 * along` (S1) to prevent sideways `↑`/`↓` teleports and unblock `←`/`→` wrapping; clarified map-panel center & phone scroll-into-view wording (S-A/S-B).
