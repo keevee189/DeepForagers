@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | *"1. fix spec approved. lets see how the hunt looks in all its glory / 2. Z-parallax on spermy is good as a first try. Or should we also have it around the prey too."* — Scoped to Spermy's dive (`diver === 'whale'`), with Z-parallax snow + foreground DOF spanning both Spermy and prey, plus 3D-layered Colossal Squid tentacles & bioluminescent bloom. |
 | Implemented | Done | 2026-12-08 | Commits `118b274`..`b8248f7` on `20261208-spermy-in-2.5D` (Spermy 2.5D + Colossal Squid + Z-layered wildlife + Tier B Antarctic fauna + sunlit 2.5D Vertical Logging Pod). |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixed/spermy-in-2.5d/`. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) · [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) · [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) · [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
