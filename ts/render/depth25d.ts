@@ -37,6 +37,13 @@ export interface RollForeshortening {
   readonly sinR: number;
 }
 
+export interface CreatureDepthPlacement {
+  readonly z: number;
+  readonly scale: number;
+  readonly alpha: number;
+  readonly foreground: boolean;
+}
+
 export interface DepthSnowPassOptions {
   readonly width: number;
   readonly height: number;
@@ -83,6 +90,87 @@ export function computeRollForeshortening(rollRad: number): RollForeshortening {
     cosR,
     sinR,
   };
+}
+
+const LARGE_WILDLIFE_KINDS: ReadonlySet<string> = new Set([
+  'orca',
+  'sperm_whale',
+  'bottlenose_whale',
+  'elephant_seal',
+  'leopard_seal',
+  'crabeater_seal',
+  'seal',
+  'shark',
+  'greenland_shark',
+  'beluga',
+]);
+
+/**
+ * Deterministic 3D depth-plane assignment for ambient wildlife creatures.
+ * Large predators/mammals stay in mid-to-far planes (`foreground = false`) so they never
+ * obscure the hero, while ~22% of small creatures (krill, lanternfish, jellies, etc.)
+ * drift slightly in front of the hero (`z < 0`, `foreground = true`).
+ */
+export function computeCreatureDepth(uid: number, size: number, kind: string): CreatureDepthPlacement {
+  const s = Math.sin(uid * 127.1 + 311.7) * 43758.5453;
+  const u = s - Math.floor(s);
+  const isLarge = size >= 34 || LARGE_WILDLIFE_KINDS.has(kind);
+
+  if (isLarge) {
+    const z = 0.04 + u * 0.78;
+    return {
+      z,
+      scale: projectZ(z),
+      alpha: depthHazeAlpha(z, 0.98, 0.58),
+      foreground: false,
+    };
+  }
+
+  if (u < 0.22) {
+    const t = u / 0.22;
+    const z = -0.18 + t * 0.12; // [-0.18, -0.06]
+    return {
+      z,
+      scale: projectZ(z),
+      alpha: 0.96,
+      foreground: true,
+    };
+  }
+
+  if (u < 0.60) {
+    const t = (u - 0.22) / 0.38;
+    const z = -0.02 + t * 0.20; // [-0.02, 0.18]
+    return {
+      z,
+      scale: projectZ(z),
+      alpha: 0.94 + (1 - t) * 0.06,
+      foreground: false,
+    };
+  }
+
+  const t = (u - 0.60) / 0.40;
+  const z = 0.34 + t * 0.70; // [0.34, 1.04]
+  return {
+    z,
+    scale: projectZ(z),
+    alpha: depthHazeAlpha(z, 0.84, 0.50),
+    foreground: false,
+  };
+}
+
+/**
+ * Projects a creature's horizontal screen X with subtle 2.5D perspective parallax
+ * around viewport center. Shared identically by renderer and click/hover hit-testing.
+ */
+export function projectCreatureScreenX(
+  worldX: number,
+  cameraX: number,
+  viewportWidth: number,
+  scale: number
+): number {
+  const baseX = worldX - cameraX;
+  const parallax = 0.72 + 0.28 * scale;
+  return viewportWidth * 0.5 + (baseX - viewportWidth * 0.5) * parallax;
 }
 
 /**

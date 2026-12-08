@@ -51,10 +51,12 @@ The **Bull Sperm Whale ("Spermy")** is DeepForagers' flagship Hero Diver, spanni
 3. **Scene 3 — Midnight Colossal Squid Hunt (`~1,600 m`):** Pitch-black abyss, 3D volumetric echolocation sonar cone lighting up drifting abyssal dust, Colossal Squid with depth-layered tentacles and glowing photophore bloom, and Spermy's 3D upside-down jaw-alignment roll with bioluminescent ink sparks layered behind and in front of the struggle.
 
 ### 2.4 Planned Files Touched (Stage 2 — Only After Approval)
-- `ts/render/depth25d.ts` *(new shared helper)* — cached bokeh/bloom sprite atlas, `(x, y, z)` perspective projection & depth-bucketed marine snow, procedural dorsal caustics helper, volumetric sonar cone helper.
+- `ts/render/depth25d.ts` *(new shared helper)* — cached bokeh/bloom sprite atlas, `(x, y, z)` perspective projection & depth-bucketed marine snow, ambient wildlife Z-depth placement (`computeCreatureDepth`) & synced parallax X (`projectCreatureScreenX`), procedural dorsal caustics helper, volumetric sonar cone helper.
 - `ts/render/divers.ts` — upgrade Sperm Whale natural renderer (cylindrical form shading, dorsal knuckles, curved scars, near/far flippers, caustic wrap, 3D roll foreshortening) while preserving `1 - 0.74 * xa` X-Ray fade and exact X-Ray anatomy.
-- `ts/renderer.ts` — wire multiplane Antarctic icebergs, 3D perspective marine snow (back + foreground DOF pass), and midnight volumetric sonar / bioluminescent bloom into the Sperm Whale dive column (opt-in or shared across divers as approved).
-- `tests/` — unit tests for pure `depth25d.ts` projection/bounds math + existing full test suite (`npm test`) + live browser check at `1280×800` and `390×844`.
+- `ts/render/creatures.ts` — upgrade Colossal Squid (back/front tentacles, cylindrical crimson mantle, rim light) and Antarctic ambient wildlife (`penguin`, `krill`, `seal`, `crabeater_seal`, `leopard_seal`, `orca`, `comb_jelly`, `lanternfish`, `dragonfish`, `dumbo`, `jellyfish`) to Tier B 2.5D form shading, back/front school layering, and translucent dome sheen.
+- `ts/renderer.ts` — wire multiplane Antarctic icebergs, 3D perspective marine snow (back + foreground DOF pass), 3D Z-sorted ambient wildlife (with synced click/hover hit-testing and foreground small-creature pass), and midnight volumetric sonar / Colossal Squid bioluminescent bloom into the Sperm Whale dive column.
+- `ts/pwa.ts` — register `/dist/render/depth25d.js` in `SHELL_PRECACHE_URLS` (`SHELL_CACHE = v103`).
+- `tests/depth25d.test.ts` — unit tests for pure `depth25d.ts` projection/bounds/wildlife-depth math + existing full test suite (`npm test`) + live browser check at `1280×800` and `390×844`.
 
 ---
 
@@ -76,7 +78,7 @@ The **Bull Sperm Whale ("Spermy")** is DeepForagers' flagship Hero Diver, spanni
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (388/388) | 2026-12-08 | Includes 5 new `tests/depth25d.test.ts` tests + PWA precache parity (`SHELL_CACHE = v103`). |
+| `npm run typecheck && npm run build && npm test` | PASS (390/390) | 2026-12-08 | Includes 7 `tests/depth25d.test.ts` tests (projection, haze, roll, wildlife Z-planes & synced parallax X) + PWA precache parity (`SHELL_CACHE = v103`). |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | Verified `http://localhost:8129/?diver=whale&mode=deep` across surface, twilight natural, midnight X-Ray, and `390×844` mobile; 0 console/page errors. |
 | Local checkpoint commit (`fix(spermy-in-2.5d): implemented`) | Pending | 2026-12-08 | Clean git tree before review |
 | `/check-code 20261208 plans/fixes/spermy-in-2.5d` | Pending | | |

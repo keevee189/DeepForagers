@@ -72,11 +72,13 @@ import {
   type CreatureRenderContext,
 } from './render/creatures.js';
 import {
+  computeCreatureDepth,
   createBioCloudParticles,
   createDepthSnowField,
   drawBioBloomLayer,
   drawDepthSnowPass,
   drawVolumetricSonarCone,
+  projectCreatureScreenX,
   type BioCloudParticle,
   type DepthSnowParticle,
 } from './render/depth25d.js';
@@ -338,9 +340,17 @@ function hitTestSceneUnzoomed(
     }
   }
 
+  const isSpermy25d = !state.episode && state.diver === 'whale';
   for (const c of state.creatures) {
     const sy = depthToScreenY(c.depth, cameraDepth, pxPerMeter, viewportHeight);
-    if (Math.hypot(worldX - c.x, cy - sy) < Math.max(40, c.data.size + 14)) {
+    if (isSpermy25d) {
+      const depthInfo = computeCreatureDepth(c.uid ?? Math.round(c.phase * 1000), c.data.size, c.data.kind);
+      const sx = projectCreatureScreenX(c.x, state.cameraX, viewportWidth, depthInfo.scale);
+      const hitR = Math.max(36, (c.data.size + 14) * depthInfo.scale);
+      if (Math.hypot(cx - sx, cy - sy) < hitR) {
+        return { kind: 'creature', creatureId: c.data.id };
+      }
+    } else if (Math.hypot(worldX - c.x, cy - sy) < Math.max(40, c.data.size + 14)) {
       return { kind: 'creature', creatureId: c.data.id };
     }
   }
@@ -2133,19 +2143,67 @@ export class OceanRenderer {
       );
     }
 
-    // 7. Wildlife Creatures
+    // 7. Wildlife Creatures (sorted 3D Z-planes with haze for Spermy; flat plane for other divers)
     const heroSx = whale.x - cameraX;
     const heroSy = this.depthToY(whale.depth, cameraDepth, pxPerMeter);
-    for (const c of creatures) {
-      const sx = c.x - cameraX;
-      const sy = this.depthToY(c.depth, cameraDepth, pxPerMeter);
-      if (sy < -120 || sy > height + 120 || sx < -120 || sx > width + 120) continue;
-      if (state.hoveredTarget?.kind === 'creature' && state.hoveredTarget.creatureId === c.data.id) {
-        const r = Math.max(28, c.data.size + 10);
-        this._drawHoverHalo(ctx, sx, sy, r, r * 0.72, 0, time);
+    const foregroundCreatures: Array<{
+      c: CreatureInstance;
+      sx: number;
+      sy: number;
+      scale: number;
+      alpha: number;
+      heroDistPx: number;
+    }> = [];
+
+    if (isSpermy25d) {
+      const bgCreatures: Array<{
+        c: CreatureInstance;
+        sx: number;
+        sy: number;
+        z: number;
+        scale: number;
+        alpha: number;
+        heroDistPx: number;
+      }> = [];
+
+      for (const c of creatures) {
+        const depthInfo = computeCreatureDepth(c.uid ?? Math.round(c.phase * 1000), c.data.size, c.data.kind);
+        const sx = projectCreatureScreenX(c.x, cameraX, width, depthInfo.scale);
+        const sy = this.depthToY(c.depth, cameraDepth, pxPerMeter);
+        if (sy < -120 || sy > height + 120 || sx < -140 || sx > width + 140) continue;
+        const heroDistPx = Math.hypot(sx - heroSx, sy - heroSy);
+        if (depthInfo.foreground) {
+          foregroundCreatures.push({ c, sx, sy, scale: depthInfo.scale, alpha: depthInfo.alpha, heroDistPx });
+        } else {
+          bgCreatures.push({ c, sx, sy, z: depthInfo.z, scale: depthInfo.scale, alpha: depthInfo.alpha, heroDistPx });
+        }
       }
-      const heroDistPx = Math.hypot(sx - heroSx, sy - heroSy);
-      drawCreature(ctx, this.creatureRenderCtx, c, sx, sy, time, pxPerMeter, state.xrayMode, heroDistPx);
+
+      bgCreatures.sort((a, b) => b.z - a.z);
+      for (const item of bgCreatures) {
+        if (state.hoveredTarget?.kind === 'creature' && state.hoveredTarget.creatureId === item.c.data.id) {
+          const r = Math.max(24, (item.c.data.size + 10) * item.scale);
+          this._drawHoverHalo(ctx, item.sx, item.sy, r, r * 0.72, 0, time);
+        }
+        ctx.save();
+        ctx.globalAlpha = item.alpha;
+        ctx.translate(item.sx, item.sy);
+        ctx.scale(item.scale, item.scale);
+        drawCreature(ctx, this.creatureRenderCtx, item.c, 0, 0, time, pxPerMeter, state.xrayMode, item.heroDistPx);
+        ctx.restore();
+      }
+    } else {
+      for (const c of creatures) {
+        const sx = c.x - cameraX;
+        const sy = this.depthToY(c.depth, cameraDepth, pxPerMeter);
+        if (sy < -120 || sy > height + 120 || sx < -120 || sx > width + 120) continue;
+        if (state.hoveredTarget?.kind === 'creature' && state.hoveredTarget.creatureId === c.data.id) {
+          const r = Math.max(28, c.data.size + 10);
+          this._drawHoverHalo(ctx, sx, sy, r, r * 0.72, 0, time);
+        }
+        const heroDistPx = Math.hypot(sx - heroSx, sy - heroSy);
+        drawCreature(ctx, this.creatureRenderCtx, c, sx, sy, time, pxPerMeter, state.xrayMode, heroDistPx);
+      }
     }
 
     // 7.5 Patrolling / Lunging Leopard Seal for Emperor Penguin Ascent Dodge & Shelf Micro-Naps
@@ -2340,8 +2398,21 @@ export class OceanRenderer {
     // 11. Particles (blowhole mist, bubbles, splashes, bioluminescent ink, sparkles)
     this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
 
-    // 11.25 Foreground Through-the-Lens Soft Bokeh (in front of both Spermy and prey)
+    // 11.2 Foreground Small Wildlife & Through-the-Lens Soft Bokeh (in front of both Spermy and prey)
     if (isSpermy25d) {
+      const fgCreatureFade = 1 - 0.45 * this.xrayAlpha;
+      for (const item of foregroundCreatures) {
+        if (state.hoveredTarget?.kind === 'creature' && state.hoveredTarget.creatureId === item.c.data.id) {
+          const r = Math.max(26, (item.c.data.size + 10) * item.scale);
+          this._drawHoverHalo(ctx, item.sx, item.sy, r, r * 0.72, 0, time);
+        }
+        ctx.save();
+        ctx.globalAlpha = item.alpha * fgCreatureFade;
+        ctx.translate(item.sx, item.sy);
+        ctx.scale(item.scale, item.scale);
+        drawCreature(ctx, this.creatureRenderCtx, item.c, 0, 0, time, pxPerMeter, state.xrayMode, item.heroDistPx);
+        ctx.restore();
+      }
       drawDepthSnowPass(ctx, this.depthSnow, {
         width,
         height,

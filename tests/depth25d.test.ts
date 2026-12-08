@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeCreatureDepth,
   computeRollForeshortening,
   createBioCloudParticles,
   createDepthSnowField,
   depthHazeAlpha,
+  projectCreatureScreenX,
   projectZ,
 } from '../ts/render/depth25d.js';
 
@@ -62,4 +64,34 @@ test('createBioCloudParticles: spans both back (zOff >= 0) and front (zOff < 0) 
   const back = cloud.filter((p) => p.zOff >= 0);
   assert.ok(front.length > 10, 'must have front bloom layer');
   assert.ok(back.length > 10, 'must have back bloom layer');
+});
+
+test('computeCreatureDepth: large wildlife never enters foreground; small wildlife spans far/mid/front', () => {
+  for (let uid = 1; uid <= 60; uid++) {
+    const orca = computeCreatureDepth(uid, 42, 'orca');
+    assert.equal(orca.foreground, false, 'orca must never block hero in foreground');
+    assert.ok(orca.z > 0 && orca.scale <= 1 && orca.alpha >= 0.55);
+  }
+
+  let fgCount = 0;
+  let farCount = 0;
+  for (let uid = 1; uid <= 120; uid++) {
+    const krill = computeCreatureDepth(uid, 16, 'krill');
+    if (krill.foreground) {
+      fgCount++;
+      assert.ok(krill.z < 0 && krill.scale > 1);
+    } else if (krill.z >= 0.34) {
+      farCount++;
+      assert.ok(krill.scale < 0.76 && krill.alpha <= 0.85);
+    }
+  }
+  assert.ok(fgCount > 10, 'some small wildlife should pass in front of hero');
+  assert.ok(farCount > 20, 'some small wildlife should recede into far haze');
+});
+
+test('projectCreatureScreenX: center is invariant and far creatures parallax less than near ones', () => {
+  assert.equal(projectCreatureScreenX(640, 0, 1280, 0.5), 640);
+  const farX = projectCreatureScreenX(900, 0, 1280, 0.55);
+  const nearX = projectCreatureScreenX(900, 0, 1280, 1.15);
+  assert.ok(farX < 900 && nearX > 900, 'far should compress toward center, near should expand outward');
 });
