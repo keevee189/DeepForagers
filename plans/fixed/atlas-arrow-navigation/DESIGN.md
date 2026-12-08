@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | "spec approved" |
 | Implemented | Done | 2026-12-07 | Commit (`fix(atlas-arrow-navigation): implemented`): `61b68fb`, review fixes at `094edd6` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-07 | "yes please" (verified & archived) |
 
 - **Track:** `Track A — UI / Routing / State`
 
