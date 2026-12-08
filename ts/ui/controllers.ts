@@ -2060,6 +2060,8 @@ export interface ExpeditionAtlasCallbacks {
  * deterministic auto-spiderfy, viewport-clamped hover/tap preview cards, and the `All 15` list fallback.
  */
 export class ExpeditionAtlasController {
+  private static readonly KEYBOARD_PREVIEW_DWELL_MS = 450;
+
   private readonly entries: readonly AtlasCatalogEntry[];
   private readonly entryMap = new Map<string, AtlasCatalogEntry>();
   private readonly pinInputs: readonly AtlasPinInput[];
@@ -2072,6 +2074,8 @@ export class ExpeditionAtlasController {
   private previewTargetId: string | null = null;
   private previewPinnedByTap = false;
   private hoverCloseTimer: number | null = null;
+  private keyboardPreviewTimer: number | null = null;
+  private suppressNextFocusPreview = false;
   private hoverSuppressedUntilMove = false;
   private lastPointerPos: { x: number; y: number } | null = null;
   private suppressUnlockAnchor: { x: number; y: number } | null = null;
@@ -2317,6 +2321,7 @@ export class ExpeditionAtlasController {
     this._ensureFocusedTarget(this.currentLayout, width, height);
 
     if (key === 'Enter') {
+      this._clearKeyboardPreviewTimer();
       if (!this.focusedTargetId) return false;
       if (this.focusedTargetId.startsWith('cluster:')) {
         const clusterId = this.focusedTargetId.slice('cluster:'.length) as AtlasClusterId;
@@ -2341,7 +2346,9 @@ export class ExpeditionAtlasController {
     if (!currentId) return false;
     const nextId = findNextAtlasTarget(targets, currentId, dirMap[key], width);
     if (!nextId) return false;
+    this.hidePreview();
     this._setFocusedTarget(nextId, true);
+    this._scheduleKeyboardPreview(nextId);
     return true;
   }
 
@@ -2536,33 +2543,23 @@ export class ExpeditionAtlasController {
     });
   }
 
-  private _setFocusedTarget(targetId: string, openPreview = false): void {
+  private _setFocusedTarget(targetId: string, focusDomQuietly = false): void {
     this.focusedTargetId = targetId;
     this._syncFocusedMarkerClass();
-    if (!openPreview) return;
+    if (!focusDomQuietly) return;
 
-    this.previewPinnedByTap = false;
-    if (targetId.startsWith('cluster:')) {
-      const clusterId = targetId.slice('cluster:'.length) as AtlasClusterId;
-      const btn = this.dom.atlasMarkerLayer.querySelector<HTMLElement>(`.atlas-cluster[data-cluster-id="${clusterId}"]`);
-      const wasActive = document.activeElement === btn;
-      btn?.focus({ preventScroll: true });
-      if (!btn || wasActive) {
-        this._showClusterPreview(clusterId);
+    const btn = targetId.startsWith('cluster:')
+      ? this.dom.atlasMarkerLayer.querySelector<HTMLElement>(
+          `.atlas-cluster[data-cluster-id="${targetId.slice('cluster:'.length)}"]`
+        )
+      : this.dom.atlasMarkerLayer.querySelector<HTMLElement>(`.atlas-pin[data-pin-id="${targetId}"]`);
+    if (btn && document.activeElement !== btn) {
+      this.suppressNextFocusPreview = true;
+      try {
+        btn.focus({ preventScroll: true });
+      } finally {
+        this.suppressNextFocusPreview = false;
       }
-    } else {
-      const btn = this.dom.atlasMarkerLayer.querySelector<HTMLElement>(`.atlas-pin[data-pin-id="${targetId}"]`);
-      const wasActive = document.activeElement === btn;
-      btn?.focus({ preventScroll: true });
-      if (!btn || wasActive) {
-        const entry = this.entryMap.get(targetId);
-        if (entry) {
-          this._showPinPreview(entry);
-        }
-      }
-    }
-    if (!this.dom.atlasPreviewCard.classList.contains('hidden')) {
-      this.dom.atlasPreviewCard.scrollIntoView({ block: 'nearest' });
     }
   }
 
@@ -2609,7 +2606,9 @@ export class ExpeditionAtlasController {
       });
       btn.addEventListener('focus', () => {
         this._setFocusedTarget(entry.id);
-        this._showPinPreview(entry);
+        if (!this.suppressNextFocusPreview) {
+          this._showPinPreview(entry);
+        }
       });
       btn.addEventListener('mouseleave', () => {
         if (!this.previewPinnedByTap) {
@@ -2683,7 +2682,9 @@ export class ExpeditionAtlasController {
       });
       btn.addEventListener('focus', () => {
         this._setFocusedTarget(`cluster:${cluster.id}`);
-        this._showClusterPreview(cluster.id);
+        if (!this.suppressNextFocusPreview) {
+          this._showClusterPreview(cluster.id);
+        }
       });
       btn.addEventListener('mouseleave', () => {
         if (!this.previewPinnedByTap) {
@@ -2734,18 +2735,47 @@ export class ExpeditionAtlasController {
   }
 
   private _schedulePreviewClose(): void {
+    if (this.dom.atlasPreviewCard.classList.contains('hidden')) return;
     if (this.hoverCloseTimer !== null) {
       window.clearTimeout(this.hoverCloseTimer);
     }
     this.hoverCloseTimer = window.setTimeout(() => {
       this.hoverCloseTimer = null;
-      if (!this.previewPinnedByTap) {
+      if (!this.previewPinnedByTap && !this.dom.atlasPreviewCard.classList.contains('hidden')) {
         this.hidePreview();
       }
     }, 180);
   }
 
+  private _clearKeyboardPreviewTimer(): void {
+    if (this.keyboardPreviewTimer !== null) {
+      window.clearTimeout(this.keyboardPreviewTimer);
+      this.keyboardPreviewTimer = null;
+    }
+  }
+
+  private _scheduleKeyboardPreview(targetId: string): void {
+    this._clearKeyboardPreviewTimer();
+    this.keyboardPreviewTimer = window.setTimeout(() => {
+      this.keyboardPreviewTimer = null;
+      if (this.viewMode !== 'atlas' || this.focusedTargetId !== targetId) return;
+      this.previewPinnedByTap = false;
+      if (targetId.startsWith('cluster:')) {
+        this._showClusterPreview(targetId.slice('cluster:'.length) as AtlasClusterId);
+      } else {
+        const entry = this.entryMap.get(targetId);
+        if (entry) {
+          this._showPinPreview(entry);
+        }
+      }
+      if (!this.dom.atlasPreviewCard.classList.contains('hidden')) {
+        this.dom.atlasPreviewCard.scrollIntoView({ block: 'nearest' });
+      }
+    }, ExpeditionAtlasController.KEYBOARD_PREVIEW_DWELL_MS);
+  }
+
   public hidePreview(): void {
+    this._clearKeyboardPreviewTimer();
     if (this.hoverCloseTimer !== null) {
       window.clearTimeout(this.hoverCloseTimer);
       this.hoverCloseTimer = null;
@@ -2772,6 +2802,7 @@ export class ExpeditionAtlasController {
   private _showPinPreview(entry: AtlasCatalogEntry): void {
     const pin = this.currentLayout?.pins.find((p) => p.id === entry.id);
     if (!pin) return;
+    this._clearKeyboardPreviewTimer();
     if (this.hoverCloseTimer !== null) {
       window.clearTimeout(this.hoverCloseTimer);
       this.hoverCloseTimer = null;
@@ -2827,6 +2858,7 @@ export class ExpeditionAtlasController {
   private _showClusterPreview(clusterId: AtlasClusterId): void {
     const cluster = this.currentLayout?.clusters.find((c) => c.id === clusterId);
     if (!cluster) return;
+    this._clearKeyboardPreviewTimer();
     if (this.hoverCloseTimer !== null) {
       window.clearTimeout(this.hoverCloseTimer);
       this.hoverCloseTimer = null;

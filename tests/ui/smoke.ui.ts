@@ -742,17 +742,19 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         assert.equal(initialFocused.count, 1, 'Expected exactly one .is-focused Atlas target on load');
         assert.equal(initialFocused.cardHidden, true, 'Expected preview card hidden on initial halo-only load');
 
-        // ArrowRight moves focus and opens the preview card
+        // ArrowRight moves focus immediately while keeping preview hidden until the ~450 ms dwell
         await page.keyboard.press('ArrowRight');
+        const duringDwell = await page.evaluate(() => ({
+          focusedCount: document.querySelectorAll('.atlas-cluster.is-focused, .atlas-pin.is-focused').length,
+          cardHidden: document.getElementById('atlas-preview-card')?.classList.contains('hidden') ?? true,
+        }));
+        assert.equal(duringDwell.focusedCount, 1, 'Expected exactly one .is-focused target after ArrowRight');
+        assert.equal(duringDwell.cardHidden, true, 'Expected preview card to stay hidden during arrow-key dwell');
+
         await page.waitForFunction(() => {
           const card = document.getElementById('atlas-preview-card');
           return card !== null && !card.classList.contains('hidden');
         });
-        assert.equal(
-          await page.locator('.atlas-cluster.is-focused, .atlas-pin.is-focused').count(),
-          1,
-          'Expected exactly one .is-focused target after ArrowRight'
-        );
 
         // Escape dismisses the preview card while keeping the .is-focused halo
         await page.keyboard.press('Escape');

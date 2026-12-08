@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Approved | 2026-12-08 | "fix spec approved" |
+| Fix Spec | Approved | 2026-12-08 | "fix spec approved" + Option A keyboard dwell ("final sign off on design for this project") |
 | Implemented | Done | 2026-12-08 | `4c0c4c0`, Must-Fix resolved at `88197c0` |
 | Archived | Pending | | |
 
@@ -13,7 +13,7 @@
 
 ## 1. Problem & Root Cause
 - **Current behavior (`styles.css:5534-5673`):** Resting Atlas pins already use a `2px` cyan/gold border (`0.78`–`0.84` alpha), a `16px` glow, and bob/pulse animations, while resting cluster orbs already render an expanding `::before` halo (`atlas-halo`). When a marker receives `.is-focused` (via arrow-key navigation, hover, or `Esc` restore), `.atlas-pin.is-focused .atlas-pin-disc` only scales to `1.16` with a white border and two low-alpha box-shadow rings (`0.34` and `0.14`), and `.atlas-pin-label` / `.atlas-cluster-label` do not change at all. Against the bright ocean map and neighboring markers, the highlighted pin is hard to spot at a glance.
-- **Desired behavior:** Make `.is-focused` unmistakably distinct from resting markers on both `.atlas-pin` (cyan diver & gold episode variants) and `.atlas-cluster` using higher-contrast double rings, a slightly larger focus scale, a pulsing outer beacon ring, and an emphasized label pill—while respecting `prefers-reduced-motion: reduce`.
+- **Desired behavior:** Make `.is-focused` unmistakably distinct from resting markers on both `.atlas-pin` (cyan diver & gold episode variants) and `.atlas-cluster` using higher-contrast double rings, a slightly larger focus scale, a pulsing outer beacon ring, and an emphasized label pill—while respecting `prefers-reduced-motion: reduce`. In addition, when navigating with keyboard arrow keys (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`), hide any open `#atlas-preview-card` immediately so the map stays unobstructed while hopping, and open the card after a `450 ms` dwell once navigation pauses on a marker.
 
 ## 2. Proposed Fix & Files Touched
 1. **`styles.css` (Atlas marker focus styles, lines ~5534–5713 & ~5960–5969):**
@@ -22,6 +22,11 @@
    - Strengthen `.is-focused` ring contrast: `3px solid #ffffff` border (`#fff6d6` for `.is-episode`), dark `2px` separation ring (`rgba(3, 12, 28, 0.92)`), crisp `5px` outer accent ring (`#38e8ff` at `0.95` alpha, or `#f5b942` for `.is-episode`), and stronger `0 0 28px` outer glow.
    - Add an expanding/pulsing outer beacon ring via `.atlas-pin.is-focused .atlas-pin-disc::after` and `.atlas-cluster.is-focused .atlas-cluster-orb::after` (`inset: -8px`, reusing `@keyframes atlas-halo` or a dedicated focus-halo keyframe), and include both `::after` rules in the `@media (prefers-reduced-motion: reduce)` block (`animation: none !important`).
    - Emphasize `.atlas-pin.is-focused .atlas-pin-label` and `.atlas-cluster.is-focused .atlas-cluster-label` with a `#38e8ff` border (`#f5b942` for `.is-episode`), brighter tinted background, crisp `#ffffff` text, and subtle accent glow.
+2. **`ts/ui/controllers.ts` (`ExpeditionAtlasController`, arrow-key preview dwell):**
+   - On `ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown` in `handleAtlasKey`, immediately call `hidePreview()` (clearing any pending dwell timer), update `.is-focused` and DOM focus without synchronously opening `#atlas-preview-card` (`suppressNextFocusPreview` guard around `btn.focus()`), and schedule a `450 ms` dwell timer (`KEYBOARD_PREVIEW_DWELL_MS = 450`) to open `#atlas-preview-card` for the resting `focusedTargetId`.
+   - Cancel the dwell timer in `hidePreview()`, `_showPinPreview()`, `_showClusterPreview()`, and `handleAtlasKey('Enter')` so `Enter`, `Escape`, mouse hover/tap, cluster zoom, or view switches never trigger a stale delayed card.
+3. **`tests/ui/smoke.ui.ts`:**
+   - Verify in `[interaction] Atlas arrow navigation, cluster Enter/Esc focus restore, and list-view guard` that `ArrowRight` initially keeps `#atlas-preview-card` hidden while moving `.is-focused`, then opens `#atlas-preview-card` after the `450 ms` dwell.
 
 ## 3. Track Checklists
 
