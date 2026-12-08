@@ -118,6 +118,7 @@ import {
   stepOctopusLongWatchEpisode,
   formatEpisodeTimestamp,
   getEpisodeChapterStartSec,
+  getEpisodeStoryTime,
   getEpisodeTelemetry,
   resolveEpisodeFeatureWorldPos,
   resolveReplayMode,
@@ -128,7 +129,7 @@ import {
   stepElectricRayBatteryEpisode,
 } from '../ts/episodes.js';
 import { bluefinEngineCardRect } from '../ts/render/divers.js';
-import { cuttlefishXrayPillInputs } from '../ts/render/episodes/sensoryReef.js';
+import { cuttlefishKineticBadgeY, cuttlefishXrayPillInputs } from '../ts/render/episodes/sensoryReef.js';
 import {
   ATLAS_CLUSTERS,
   EQUAL_EARTH_BOUNDS,
@@ -8171,8 +8172,41 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     }
   });
 
-  it('lifts the phone Cuttlefish stage so real hero pills sit above the Story Dock, clear of the card, in every chapter', () => {
+  it('lifts the phone Cuttlefish stage so real hero pills sit above the Story Dock, clear of the card, with zero leader crossings or badge overlaps in every chapter', () => {
     // plans/fixes/xray-pill-followup §2.3 / §2.5: sample the real kinematics, not hand-placed organs.
+    const segIntersectsRect = (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      rx0: number,
+      ry0: number,
+      rx1: number,
+      ry1: number
+    ): boolean => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      let t0 = 0;
+      let t1 = 1;
+      const p = [-dx, dx, -dy, dy];
+      const q = [x1 - rx0, rx1 - x1, y1 - ry0, ry1 - y1];
+      for (let i = 0; i < 4; i++) {
+        if (Math.abs(p[i]) < 1e-9) {
+          if (q[i] < 0) return false;
+        } else {
+          const r = q[i] / p[i];
+          if (p[i] < 0) {
+            if (r > t1) return false;
+            if (r > t0) t0 = r;
+          } else {
+            if (r < t0) return false;
+            if (r < t1) t1 = r;
+          }
+        }
+      }
+      return t0 <= t1;
+    };
+
     const w = 390;
     const h = 844;
     const lift = cuttlefishStageLift(w, h);
@@ -8188,6 +8222,8 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
     let prevY: number | null = null;
     let prevChapter = ep.chapter;
     const chaptersSeen = new Set<number>();
+    let crabBadgeChecked = 0;
+    let inkBadgeChecked = 0;
     for (let step = 0; ep.elapsed < ep.duration - dt && step < 60 * 400; step++) {
       stepCuttlefishHypnosisEpisode(ep, dt);
       const heroY = ep.cy * h - lift;
@@ -8198,24 +8234,72 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       prevChapter = ep.chapter;
       if (step % 15 !== 0) continue;
       chaptersSeen.add(ep.chapter);
+      const storyT = getEpisodeStoryTime(ep);
       const inputs = cuttlefishXrayPillInputs(ep, w, h);
       assert.equal(inputs.length, 5);
       for (const p of inputs) {
         assert.ok(p.organ.y >= bandTop && p.organ.y <= bandBottom, `${p.text} organ at y=${p.organ.y.toFixed(0)} is outside the visible band (ch ${ep.chapter + 1})`);
       }
-      const placed = layoutXrayOrganPills(
-        inputs.map((p) => ({ ...p, bw: p.text.length * 6.6 + xrayPillMetrics(w).padX })),
-        w,
-        h,
-        { hud, exclusions: [card] }
-      );
-      assert.equal(placed.length, 5);
-      for (const p of placed) {
-        assert.ok(p.ly - p.bh / 2 >= bandTop - 0.01 && p.ly + p.bh / 2 <= bandBottom + 0.01, `${p.text} pill leaves the band`);
-        assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, card, HUD_PILL_PAD - 0.5), false, `${p.text} pill hits the SKIN & BUOYANCY card`);
+      for (const charW of [6.6, 7.2]) {
+        const placed = layoutXrayOrganPills(
+          inputs.map((p) => ({ ...p, bw: p.text.length * charW + xrayPillMetrics(w).padX })),
+          w,
+          h,
+          { hud, exclusions: [card] }
+        );
+        assert.equal(placed.length, 5);
+        for (const p of placed) {
+          assert.ok(p.lx - p.bw / 2 >= 8 && p.lx + p.bw / 2 <= w - 8, `${p.text} exceeds horizontal bounds (charW=${charW})`);
+          assert.ok(p.ly - p.bh / 2 >= bandTop - 0.01 && p.ly + p.bh / 2 <= bandBottom + 0.01, `${p.text} pill leaves the band`);
+          assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, card, HUD_PILL_PAD - 0.5), false, `${p.text} pill hits the SKIN & BUOYANCY card`);
+        }
+        for (let i = 0; i < placed.length; i++) {
+          const a = placed[i]!;
+          for (let j = i + 1; j < placed.length; j++) {
+            const b = placed[j]!;
+            const boxOverlap = Math.abs(a.lx - b.lx) < (a.bw + b.bw) / 2 && Math.abs(a.ly - b.ly) < (a.bh + b.bh) / 2;
+            assert.equal(boxOverlap, false, `pills ${a.text} & ${b.text} overlap at ch ${ep.chapter + 1} (charW=${charW})`);
+          }
+          for (let j = 0; j < placed.length; j++) {
+            if (i === j) continue;
+            const b = placed[j]!;
+            const crosses = segIntersectsRect(
+              a.organ.x,
+              a.organ.y,
+              a.lx,
+              a.ly,
+              b.lx - b.bw / 2,
+              b.ly - b.bh / 2,
+              b.lx + b.bw / 2,
+              b.ly + b.bh / 2
+            );
+            assert.equal(crosses, false, `${a.text} leader crosses ${b.text} at ch ${ep.chapter + 1} t=${ep.elapsed.toFixed(1)} (charW=${charW})`);
+          }
+        }
+        if (ep.crabFrozen > 0.8 && storyT >= 34 && storyT < 44 && ep.crabX >= 0) {
+          crabBadgeChecked++;
+          const by = cuttlefishKineticBadgeY('crab', ep.crabY * h, w, h);
+          const bx = Math.max(80 + 14, Math.min(w - 176 - 80, ep.crabX * w));
+          const bRect = { x: bx - 80, y: by - 11, w: 160, h: 22 };
+          for (const p of placed) {
+            assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, bRect, 0), false, `CRAB HYPNOTIZED hits ${p.text} at ch ${ep.chapter + 1}`);
+          }
+        }
+        if (ep.inkActive && ep.inkAge < 4.2) {
+          inkBadgeChecked++;
+          const by = cuttlefishKineticBadgeY('ink', ep.inkY * h, w, h);
+          assert.ok(by - 11 >= bandTop - 0.01 && by + 11 <= bandBottom + 0.01, `INK PSEUDOMORPH DECOY y=${by} leaves band`);
+          const bx = Math.max(95 + 14, Math.min(w - 176 - 95, ep.inkX * w));
+          const bRect = { x: bx - 95, y: by - 11, w: 190, h: 22 };
+          for (const p of placed) {
+            assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, bRect, 0), false, `INK PSEUDOMORPH DECOY hits ${p.text} at ch ${ep.chapter + 1}`);
+          }
+        }
       }
     }
     assert.equal(chaptersSeen.size, 4, 'sampled all 4 chapters');
+    assert.ok(crabBadgeChecked > 0, 'checked CRAB HYPNOTIZED clearance');
+    assert.ok(inkBadgeChecked > 0, 'checked INK PSEUDOMORPH DECOY clearance');
   });
 
   it('taps and spotlights follow the lifted phone Cuttlefish stage (desktop unchanged)', () => {
@@ -8242,6 +8326,18 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
       const expectedY = h * 0.68 + (ep.cy * h - h * 0.68) * zoom - lift;
       const sy = depthToScreenY(wp.depth, state.cameraDepth, state.pxPerMeter, h);
       assert.ok(Math.abs(sy - expectedY) < 1, `${w}x${h}: spotlight anchor y=${sy.toFixed(1)} vs drawn hero ${expectedY.toFixed(1)}`);
+
+      // Ch 4 ink decoy hit-testing under the stage lift
+      ep.inkActive = true;
+      ep.inkAlpha = 0.9;
+      ep.inkX = 0.46;
+      ep.inkY = 0.61;
+      const inkHit = hitTestScene(state, ep.inkX * w, ep.inkY * h - lift, w, h);
+      assert.deepEqual(inkHit, { kind: 'episode_feature', featureId: 'cuttlefish_ink_decoy' }, `${w}x${h}: tapping lifted ink decoy hits it`);
+      if (lift > 0) {
+        const unliftedInkHit = hitTestScene(state, ep.inkX * w, ep.inkY * h, w, h);
+        assert.notEqual(unliftedInkHit?.kind === 'episode_feature' ? unliftedInkHit.featureId : null, 'cuttlefish_ink_decoy', `${w}x${h}: unlifted ink decoy spot misses`);
+      }
     }
   });
 

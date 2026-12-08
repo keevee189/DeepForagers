@@ -26,7 +26,13 @@ import {
   getEpisodeStoryTime,
   IGUANA_SHORE_XF,
 } from "../../episodes.js";
-import { cuttlefishStageLift, isCompactCanvas } from "../hudLayout.js";
+import {
+  HUD_FALLBACK_TOP_INSET,
+  HUD_PILL_PAD,
+  cuttlefishStageLift,
+  hudFallbackBottomInset,
+  isCompactCanvas,
+} from "../hudLayout.js";
 import type {
   BarreleyeState,
   CuttlefishHypnosisState,
@@ -1944,10 +1950,6 @@ export function cuttlefishXrayPillInputs(
   const zoomPivotX = w * 0.54;
   const zoomPivotY = h * 0.68;
   const lift = cuttlefishStageLift(w, h);
-  // Phone pills are as wide as the hero is long, so their slots sit farther above/below the body
-  // to keep the cuttlefish itself visible (plans/fixes/xray-pill-followup §2.3).
-  const slotSpread = isCompactCanvas(w) ? 1.9 : 1;
-  const slot = (lx: number, ly: number): { x: number; y: number } => toScreen(lx, ly * slotSpread);
   const cos = Math.cos(ep.pitchRad);
   const sin = Math.sin(ep.pitchRad);
   const toScreen = (lx: number, ly: number): { x: number; y: number } => {
@@ -1958,6 +1960,53 @@ export function cuttlefishXrayPillInputs(
       y: zoomPivotY + (sy - zoomPivotY) * zoom + shakeY - lift,
     };
   };
+
+  if (isCompactCanvas(w)) {
+    const card = cuttlefishTelemetryCardRect(w, h);
+    const bandTop = HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD;
+    const bandBottom = h - hudFallbackBottomInset(w) - HUD_PILL_PAD;
+    const o0 = toScreen(-0.12, -0.11); // Cuttlebone
+    const o1 = toScreen(0.12, -0.05); // Brain / nerves
+    const o2 = toScreen(-0.08, 0.042); // 3 Hearts
+    const o3 = toScreen(0.25, 0.065); // Tentacles
+    const o4 = toScreen(-0.18, 0.115); // Ink Sac
+    const rightY = Math.min(bandBottom - 118, Math.max(card.y + card.h + 18, o1.y - 36));
+    const lowerY = Math.min(bandBottom - 40, Math.max(o4.y + 44, o3.y + 92, rightY + 128));
+    return [
+      {
+        organ: o0,
+        slot: { x: Math.min(card.x - 82, Math.max(82, o0.x)), y: Math.max(bandTop + 14, o0.y - 62) },
+        color: '#e2f4ff',
+        text: `Cuttlebone • ${ep.cuttleboneGasPct}% Gas`,
+      },
+      {
+        organ: o1,
+        slot: { x: w - 68, y: rightY },
+        color: '#fde047',
+        text: ep.cloudAmp > 0.1 ? 'Skin Nerves 2.5 Hz' : 'Brain & Nerves',
+      },
+      {
+        organ: o2,
+        slot: { x: Math.round(w * 0.45), y: lowerY },
+        color: '#ff5c7c',
+        text: `3 Hearts ${Math.round(ep.bpm)} bpm`,
+      },
+      {
+        organ: o3,
+        slot: { x: w - 70, y: lowerY },
+        color: '#38bdf8',
+        text: ep.tentacleExt > 0.2 ? 'Tentacles 25 ms' : 'Coiled Tentacles',
+      },
+      {
+        organ: o4,
+        slot: { x: 54, y: lowerY },
+        color: '#a78bfa',
+        text: ep.inkSacFill < 0.5 ? 'Ink • Fired!' : 'Ink • Ready',
+      },
+    ];
+  }
+
+  const slot = (lx: number, ly: number): { x: number; y: number } => toScreen(lx, ly);
   return [
     {
       organ: toScreen(-0.12, -0.11),
@@ -1990,6 +2039,24 @@ export function cuttlefishXrayPillInputs(
       text: ep.inkSacFill < 0.5 ? 'Ink Sac • Decoy Fired!' : 'Ink Sac • Pseudomorph Ready',
     },
   ];
+}
+
+
+/** Screen-space Y center for Cuttlefish Ch 2 / Ch 4 Tier 3 kinetic badges, keeping Tier 1 pills clear on phones. */
+export function cuttlefishKineticBadgeY(
+  kind: 'crab' | 'ink',
+  anchorY: number,
+  w: number,
+  h: number
+): number {
+  const lift = cuttlefishStageLift(w, h);
+  if (kind === 'crab') {
+    return anchorY - lift + (lift > 0 ? 34 : -54);
+  }
+  if (lift > 0) {
+    return h - hudFallbackBottomInset(w) - HUD_PILL_PAD - 12;
+  }
+  return anchorY - 58;
 }
 
 
@@ -2964,9 +3031,9 @@ export function drawCuttlefishHypnosisEpisode(
     drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 138, 'SUCKER-PAD LOCK • 25 ms', '#fbbf24', w, h);
   } else if (ep.crabFrozen > 0.8 && storyT >= 34 && storyT < 44 && ep.crabX >= 0) {
     // On phones the X-Ray pills sit above the crab, so the badge goes under it instead (Tier 3 never covers Tier 1).
-    drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, ep.crabY * h - stageLift + (stageLift > 0 ? 34 : -54), 'CRAB HYPNOTIZED', '#38e8ff', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, ep.crabX * w, cuttlefishKineticBadgeY('crab', ep.crabY * h, w, h), 'CRAB HYPNOTIZED', '#38e8ff', w, h);
   } else if (ep.inkActive && ep.inkAge < 4.2) {
-    drawCuttlefishKineticBadge(ctx, rctx, ep.inkX * w, ep.inkY * h - stageLift - 58, 'INK PSEUDOMORPH DECOY', '#a78bfa', w, h);
+    drawCuttlefishKineticBadge(ctx, rctx, ep.inkX * w, cuttlefishKineticBadgeY('ink', ep.inkY * h, w, h), 'INK PSEUDOMORPH DECOY', '#a78bfa', w, h);
   }
 
   // Tier 4 Persistent Right-Edge Skin & Buoyancy Telemetry Card
