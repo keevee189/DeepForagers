@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | Drafted by Claude from Vijay's ask: *"a mixture of check-ui and check-code but that potentially happens much much later as an adversarial review"*; aligned with the check-code/check-ui/check-weekly skills; signed off (*"fix spec approved"*) |
-| Implemented | Pending | | Commit (`fix(check-feature-skill): implemented`): |
+| Implemented | Implemented | 2026-12-08 | Commit (`fix(check-feature-skill): implemented`): `6b91dee` on `20261208-check-feature-skill`; skill: agents repo `check-feature: new late adversarial feature review skill` (local, not pushed) |
 | Archived | Pending | | |
 
 - **Track:** `Neither A nor B — process and skill only (no shipped app code changes; both track checklists N/A)`
@@ -29,7 +29,7 @@
 ### 2.1 New global skill `check-feature`
 Lives only in `/home/antigravity_users/agents/skills/check-feature/SKILL.md` (the shared skills repo, never copied into this repo). Project-agnostic and user-neutral (*"the user"*), like `check-weekly`.
 
-**Frontmatter:** `name: check-feature` and a one-line `description` only (same as the other three), starting *"Late review. Re-checks a shipped feature against its DESIGN.md, from the outside and then the inside, with no base diff…"*.
+**Frontmatter:** `name: check-feature` and a one-line `description` only (same as the other three), as shipped: *"Late review. Re-checks one shipped feature against its DESIGN.md, from the outside and then the inside, when the original base branch and diff are gone. Adversarial, evidence-only, read-only. Writes a report under plans/code_reviews/."*
 
 **Invocation:** `/check-feature <feature-folder> <live-url> [--branch <ref>] [--minutes <M>]` (positional first, like `check-ui`; optional flags, like `check-weekly`)
 - `<feature-folder>`: the folder holding the feature's `DESIGN.md` (in `plans/IMPLEMENTED_EPISODES/`, `plans/fixed/`, or still active).
@@ -62,7 +62,7 @@ flowchart LR
 **Phase 1 — Blind UI walk (~15 min, code-blind, follows `check-ui` rules)**
 Uses `check-ui/SKILL.md` by reference (smoothness sample, metered audio, identity check, report tiers). Spec-aware but code-blind: no diff, source, tests or build files. Uses whatever browser automation the agent has; if none, stop. For each acceptance scene, on desktop and phone:
 - Play it the way a user would, then try to break it: Back/`Esc` mid-chapter, re-enter, toggle X-Ray and replay, resize and rotate, fast taps.
-- Screenshot each requirement it can see, saved to the report folder as `shots/R<n>-<desktop|phone>.png`.
+- Screenshot each requirement it can see, saved to the report folder as `shots/R<n>-<scene>-<desktop|phone>.png`.
 - Note what looks wrong **without** a requirement behind it. These feed Phase 3.
 
 **Phase 2 — Spec trace (~15 min, reads code, follows `check-code` rules)**
@@ -91,7 +91,7 @@ Every requirement becomes one row:
 
 ### 2.2 Docs
 - `AGENTS.md`: a short **"Late feature review (`/check-feature`)"** section next to the weekly check: when to use it (a shipped feature, weeks later, no diff), how it differs from `check-code`, `check-ui` and `check-weekly`, and where reports go.
-- Commit and push the skill in the shared skills repo so both machines stay in sync.
+- Commit and push the skill in the shared skills repo so both machines stay in sync. *(2026-12-08: committed locally in `/home/antigravity_users/agents`; the push waits for Vijay's OK.)*
 
 ### 2.3 Open points for the build
 - First real run: pick one archived feature with known chat-era decisions (a candidate is the X-Ray pill legibility fix). Reassess the budget after 2 runs.
@@ -109,6 +109,6 @@ Every requirement becomes one row:
 | Dry run on one archived feature, timed (≤ 45 min) | PASS | 2026-12-08 | `/check-feature plans/fixed/xray-pill-legibility http://127.0.0.1:8123 --minutes 20`: ≈ 6 min wall time. Confirm gate skipped (dry run; what it would show is recorded in the report). Feature verdict `PASS`, Must-Fix 0, 2 Nice-to-have, 2 proposed spec corrections. Report: [`20261208_xray-pill-legibility_feature_check/report.md`](../../code_reviews/20261208_xray-pill-legibility_feature_check/report.md). Unclear steps fixed in SKILL.md: finding later follow-up specs (`git grep '<slug>' -- plans/`), dropping the feature's own commits from "later commits", deep links from docs, test-rig notes (no Playwright Chromium on this machine; installed Chrome used) |
 | Footprint check: derived file list covers the feature's real commits | PASS | 2026-12-08 | DESIGN.md "Files Touched" named all 10 files the feature's commits changed (10/10). Extra: `tests/fixtures/runtime-text.catalog.txt`, which was correctly left untouched. Later commits: 3 (`xray-pill-followup`) |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests, 58 suites, 0 failed. In this repo, only `AGENTS.md`, this folder and the dry-run report change |
-| Local checkpoint commit (`fix(check-feature-skill): implemented`) | | | |
+| Local checkpoint commit (`fix(check-feature-skill): implemented`) | `6b91dee` | 2026-12-08 | Branch `20261208-check-feature-skill`, cut from `20261207-global-ui-audit-and-guards-imple` at `375aa70` |
 | `/check-code <base-branch> plans/fixes/check-feature-skill` | | | |
 | `/check-ui …` | | | `N/A — nothing shipped changed` |
