@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | Drafted by Claude from Vijay's ask: *"a mixture of check-ui and check-code but that potentially happens much much later as an adversarial review"*; aligned with the check-code/check-ui/check-weekly skills; signed off (*"fix spec approved"*) |
-| Implemented | Implemented | 2026-12-08 | Commit (`fix(check-feature-skill): implemented`): `6b91dee` on `20261208-check-feature-skill`; skill: agents repo `check-feature: new late adversarial feature review skill` (local, not pushed) |
+| Implemented | Implemented | 2026-12-08 | Commit (`fix(check-feature-skill): implemented`): `6b91dee` on `20261208-check-feature-skill`; skill: agents repo `2adabab` `check-feature: new late adversarial feature review skill` (local, not pushed) |
 | Archived | Pending | | |
 
 - **Track:** `Neither A nor B — process and skill only (no shipped app code changes; both track checklists N/A)`
@@ -107,6 +107,7 @@ Every requirement becomes one row:
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | Dry run on one archived feature, timed (≤ 45 min) | PASS | 2026-12-08 | `/check-feature plans/fixed/xray-pill-legibility http://127.0.0.1:8123 --minutes 20`: ≈ 6 min wall time. Confirm gate skipped (dry run; what it would show is recorded in the report). Feature verdict `PASS`, Must-Fix 0, 2 Nice-to-have, 2 proposed spec corrections. Report: [`20261208_xray-pill-legibility_feature_check/report.md`](../../code_reviews/20261208_xray-pill-legibility_feature_check/report.md). Unclear steps fixed in SKILL.md: finding later follow-up specs (`git grep '<slug>' -- plans/`), dropping the feature's own commits from "later commits", deep links from docs, test-rig notes (no Playwright Chromium on this machine; installed Chrome used) |
+| Dry run 2 (Vijay's pick): `atlas-arrow-navigation`, timed | PASS | 2026-12-08 | `/check-feature plans/fixed/atlas-arrow-navigation http://127.0.0.1:8123 --minutes 20`: ≈ 6 min wall time, confirm gate skipped. Verdict `PASS`: Must-Fix 0, Should-Fix 3 (`↑`/`↓` half-plane fallback moves sideways; README/REQUIREMENTS omit the Atlas arrow keys; no test for the controller's state paths), Nice-to-have 2, 3 proposed spec corrections. Footprint 5/5 files, 0 later commits. Report: [`20261208_atlas-arrow-navigation_feature_check/report.md`](../../code_reviews/20261208_atlas-arrow-navigation_feature_check/report.md). SKILL.md clarified: page probing is code-blind, "not walkable" requirements are traced in Phase 2, user-facing docs are checked, a missing Decision Log is noted |
 | Footprint check: derived file list covers the feature's real commits | PASS | 2026-12-08 | DESIGN.md "Files Touched" named all 10 files the feature's commits changed (10/10). Extra: `tests/fixtures/runtime-text.catalog.txt`, which was correctly left untouched. Later commits: 3 (`xray-pill-followup`) |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests, 58 suites, 0 failed. In this repo, only `AGENTS.md`, this folder and the dry-run report change |
 | Local checkpoint commit (`fix(check-feature-skill): implemented`) | `6b91dee` | 2026-12-08 | Branch `20261208-check-feature-skill`, cut from `20261207-global-ui-audit-and-guards-imple` at `375aa70` |
