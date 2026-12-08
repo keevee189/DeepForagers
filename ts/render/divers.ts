@@ -7,6 +7,7 @@
 
 import { computeMyoglobinState } from '../data.js';
 import type { DiverSpecies, HeroState, SpotlightHeroPart } from '../types.js';
+import { computeRollForeshortening, drawDorsalCaustics } from './depth25d.js';
 import { layoutXrayOrganPills, xrayPillMetrics, type HudLayout, type HudRect } from './hudLayout.js';
 
 export interface DiverRenderContext {
@@ -496,12 +497,16 @@ export function drawSpermWhale(
   if (whale.upsideDown) ctx.scale(1, -1);
 
   const scale = whale.scale || 1;
-  ctx.scale(scale, scale);
+  // Subtle 3D longitudinal roll foreshortening when rolling upside-down on a Colossal Squid
+  const rollRad = whale.upsideDown ? Math.sin(time * 2.1) * 0.42 : 0;
+  const roll = computeRollForeshortening(rollRad);
+  ctx.scale(scale, scale * roll.scaleY);
 
   const effort = isSleeping || whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (whale.glideFactor ?? 0));
   const phase = whale.swimPhase ?? time * whale.swimFreq;
   const tailWag = Math.sin(phase) * 14 * effort;
   const finWag = 0.05 + (Math.sin(phase + 1.2) * 0.16 - 0.05) * effort;
+  const skinAlpha = Math.max(0.26, 1 - 0.74 * rctx.xrayAlpha);
 
   if (whale.depth > 220) {
     rctx.drawGlowSprite(
@@ -516,6 +521,22 @@ export function drawSpermWhale(
       255,
       xrayMode ? 0.36 : 0.3
     );
+  }
+
+  // Far pectoral flipper (behind body, darker for 2.5D depth separation)
+  if (rctx.xrayAlpha < 0.92) {
+    ctx.save();
+    ctx.globalAlpha = skinAlpha * 0.9;
+    ctx.translate(22, 19);
+    ctx.rotate(0.62 + finWag * 0.75);
+    ctx.fillStyle = '#111d2f';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-7, 20, -21, 25);
+    ctx.quadraticCurveTo(-24, 11, -10, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   // Tail peduncle & mighty triangular flukes
@@ -570,42 +591,76 @@ export function drawSpermWhale(
   }
   ctx.restore();
 
-  // Main body & iconic boxy spermaceti head
-  const mainGrad = rctx.getCachedGradient(xrayMode ? 'whale_main_xray' : 'whale_main_ext', () => {
-    const g = ctx.createLinearGradient(-70, -40, 110, 36);
+  // Main body & iconic boxy spermaceti head (3D cylindrical countershading)
+  const mainGrad = rctx.getCachedGradient(xrayMode ? 'whale_main_xray' : 'whale_main_ext_25d', () => {
+    const g = ctx.createLinearGradient(0, -38, 0, 30);
     if (xrayMode) {
       g.addColorStop(0, 'rgba(68, 112, 160, 0.28)');
       g.addColorStop(0.45, 'rgba(92, 148, 200, 0.22)');
       g.addColorStop(0.85, 'rgba(66, 114, 162, 0.26)');
       g.addColorStop(1, 'rgba(48, 84, 128, 0.32)');
     } else {
-      g.addColorStop(0, '#374c69');
-      g.addColorStop(0.45, '#4b6384');
-      g.addColorStop(0.85, '#3b506e');
-      g.addColorStop(1, '#293952');
+      g.addColorStop(0, '#1e3452');
+      g.addColorStop(0.32, '#43648a');
+      g.addColorStop(0.72, '#2a415e');
+      g.addColorStop(1, '#142134');
     }
     return g;
   });
 
+  const traceMainBody = (): void => {
+    ctx.beginPath();
+    ctx.moveTo(106, -24);
+    ctx.quadraticCurveTo(96, -37, 68, -36);
+    ctx.quadraticCurveTo(14, -36, -18, -28);
+    ctx.quadraticCurveTo(-34, -36, -48, -24);
+    ctx.quadraticCurveTo(-60, -24, -72, -16);
+    ctx.lineTo(-72, 16);
+    ctx.quadraticCurveTo(-22, 29, 28, 26);
+    ctx.quadraticCurveTo(56, 22, 74, 14);
+    ctx.lineTo(104, 12);
+    ctx.quadraticCurveTo(114, 6, 112, -10);
+    ctx.quadraticCurveTo(112, -20, 106, -24);
+    ctx.closePath();
+  };
+
   ctx.fillStyle = mainGrad;
-  ctx.beginPath();
-  ctx.moveTo(106, -24);
-  ctx.quadraticCurveTo(96, -37, 68, -36);
-  ctx.quadraticCurveTo(14, -36, -18, -28);
-  ctx.quadraticCurveTo(-34, -36, -48, -24);
-  ctx.quadraticCurveTo(-60, -24, -72, -16);
-  ctx.lineTo(-72, 16);
-  ctx.quadraticCurveTo(-22, 29, 28, 26);
-  ctx.quadraticCurveTo(56, 22, 74, 14);
-  ctx.lineTo(104, 12);
-  ctx.quadraticCurveTo(114, 6, 112, -10);
-  ctx.quadraticCurveTo(112, -20, 106, -24);
-  ctx.closePath();
+  traceMainBody();
   ctx.fill();
+
+  // Sunlit dorsal caustics wrapping over Spermy's curved back near the surface (0–65 m)
+  if (!xrayMode && whale.depth < 65 && rctx.xrayAlpha < 0.92) {
+    const causticAlpha = Math.max(0, 1 - whale.depth / 65) * 0.36 * skinAlpha;
+    if (causticAlpha > 0.02) {
+      ctx.save();
+      traceMainBody();
+      ctx.clip();
+      drawDorsalCaustics(ctx, time, -72, 114, -38, 4, causticAlpha, rctx.zoomStroke(2.4));
+      ctx.restore();
+    }
+  }
+
+  // Dorsal rim light (sunlit highlight near surface, subtle cool cyan rim at depth)
+  if (rctx.xrayAlpha < 0.92) {
+    ctx.save();
+    ctx.globalAlpha = skinAlpha;
+    const isSunlit = whale.depth < 120;
+    ctx.strokeStyle = isSunlit ? 'rgba(186, 238, 255, 0.56)' : 'rgba(125, 211, 252, 0.34)';
+    ctx.lineWidth = rctx.zoomStroke(2.1);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(106, -22);
+    ctx.quadraticCurveTo(95, -35, 68, -34);
+    ctx.quadraticCurveTo(16, -34, -16, -26);
+    ctx.quadraticCurveTo(-33, -33, -47, -23);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   if (xrayMode) {
     ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
     ctx.lineWidth = rctx.zoomStroke(2);
+    traceMainBody();
     ctx.stroke();
   }
 
@@ -708,11 +763,11 @@ export function drawSpermWhale(
   ctx.ellipse(98, -28, 4.5, 2.2, -0.3, 0, Math.PI * 2);
   ctx.fill();
 
-  // Pectoral fin
+  // Near pectoral fin (lighter than far flipper, with subtle upper rim)
   ctx.save();
   ctx.translate(16, 17);
   ctx.rotate(0.45 + finWag);
-  ctx.fillStyle = xrayMode ? 'rgba(66, 114, 158, 0.45)' : '#2d405b';
+  ctx.fillStyle = xrayMode ? 'rgba(66, 114, 158, 0.45)' : '#3d587c';
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.quadraticCurveTo(-8, 22, -24, 28);
@@ -722,6 +777,10 @@ export function drawSpermWhale(
   if (xrayMode) {
     ctx.strokeStyle = 'rgba(138, 232, 255, 0.55)';
     ctx.lineWidth = rctx.zoomStroke(1.2);
+    ctx.stroke();
+  } else if (rctx.xrayAlpha < 0.92) {
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.34)';
+    ctx.lineWidth = rctx.zoomStroke(1.1);
     ctx.stroke();
   }
   ctx.restore();

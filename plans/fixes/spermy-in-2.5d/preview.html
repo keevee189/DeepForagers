@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<!--
+  DeepForagers — Spermy in 2.5D Interactive A/B Lab (plans/fixes/spermy-in-2.5d/preview.html)
+  Built on preview-base.html HUD, X-Ray, and pill-clearance grammar.
+  Keys:
+    1-3  Scenes (1: Surface Plunge 0-30m · 2: Twilight Descent 400m · 3: Midnight Squid Hunt 1600m)
+    A/B/S View mode (A: 2.5D Makeover · B: 2D Baseline · S: Split-Screen Wipe — drag divider!)
+    4-7  Toggle individual 2.5D layers (4: Z-Parallax · 5: Caustics/Volumetric Sonar · 6: Foreground DOF · 7: 3D Form/Roll)
+    X    Radiographic X-Ray (5-layer) · Z Exclusion zones · M Mobile frame (390×844)
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeepForagers — Spermy 2.5D A/B Lab</title>
+<style>
+@font-face{font-family:'Outfit';src:url('../../../fonts/outfit-latin.woff2') format('woff2');font-weight:500 700}
+@font-face{font-family:'Nunito';src:url('../../../fonts/nunito-latin.woff2') format('woff2');font-weight:600 800}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020617;overflow:hidden;font-family:Outfit,system-ui,sans-serif;color:#e2e8f0;user-select:none}
+#stage{position:absolute;inset:0;margin:auto;box-shadow:0 0 0 1px #1e293b;cursor:default}
+#lab{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  background:rgba(4,12,28,.86);border:1px solid rgba(125,211,252,.28);border-radius:999px;padding:5px 10px;
+  backdrop-filter:blur(8px);z-index:5;font-size:11.5px;max-width:96vw}
+#lab .sep{width:1px;height:16px;background:rgba(148,163,184,.28);margin:0 2px}
+#lab button{background:rgba(30,41,59,.75);color:#cbd5e1;border:1px solid rgba(148,163,184,.28);border-radius:999px;
+  padding:3px 9px;font:600 11px Outfit,sans-serif;cursor:pointer;transition:all .15s}
+#lab button:hover{border-color:#7dd3fc;color:#fff}
+#lab button.on{background:rgba(14,165,233,.28);border-color:#38bdf8;color:#f0f9ff}
+#lab button.xray-on{background:rgba(56,189,248,.32);border-color:#67e8f9;color:#ecfeff}
+#fps{font:700 11px Nunito,monospace;color:#4ade80;padding:0 4px;min-width:48px;text-align:right}
+#help{position:fixed;left:10px;bottom:6px;color:#94a3b8;font-size:11px;z-index:5;pointer-events:none}
+</style></head><body>
+<canvas id="stage"></canvas>
+<div id="lab">
+  <button id="b-s1" class="on" title="Key 1">1 Surface</button>
+  <button id="b-s2" title="Key 2">2 Twilight</button>
+  <button id="b-s3" title="Key 3">3 Midnight</button>
+  <span class="sep"></span>
+  <button id="b-m25" class="on" title="Key A">2.5D</button>
+  <button id="b-m2d" title="Key B">2D Base</button>
+  <button id="b-msp" title="Key S">Split Wipe</button>
+  <span class="sep"></span>
+  <button id="b-lpar" class="on" title="Key 4">Z-Parallax</button>
+  <button id="b-lopt" class="on" title="Key 5">Optics/Sonar</button>
+  <button id="b-ldof" class="on" title="Key 6">Lens DOF</button>
+  <button id="b-lfrm" class="on" title="Key 7">3D Form</button>
+  <span class="sep"></span>
+  <button id="b-xr" title="Key X">X-Ray</button>
+  <button id="b-zn" title="Key Z">Zones</button>
+  <button id="b-mb" title="Key M">Mobile</button>
+  <span id="fps">60 fps</span>
+</div>
+<div id="help">1–3 scene · A 2.5D · B 2D · S split wipe (drag) · 4–7 layers · X X-Ray · Z zones · M mobile</div>
+<script>
+const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
+const S={
+  sc:1, mode:'2.5d', split:0.5, drag:false,
+  lPar:true, lOpt:true, lDof:true, lFrm:true,
+  xray:false, xa:0, zones:false, mobile:false
+};
+const SCENES=[
+  {name:'Scene 1 — Sunlit Surface & Fluke-Up (0–30 m)', zone:'sunlit', depth:12, bpm:56, lung:0.94, wax:0.95},
+  {name:'Scene 2 — Twilight Descent (400 m)', zone:'twilight', depth:410, bpm:14, lung:0.18, wax:0.22},
+  {name:'Scene 3 — Midnight Colossal Squid Hunt (1,600 m)', zone:'abyssal', depth:1620, bpm:12, lung:0.08, wax:0.14}
+];
+let W=0,H=0,DPR=1;
+const PAD=8, pillSpec=()=>W<=640?{font:'700 11.5px Nunito, sans-serif',h:20,r:10,pad:12,base:3.8,gap:24}:{font:'700 12px Nunito, sans-serif',h:22,r:11,pad:14,base:4,gap:26};
+
+function size(){
+  const m=S.mobile; W=m?390:innerWidth; H=m?Math.min(844,innerHeight):innerHeight; DPR=devicePixelRatio||1;
+  cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize',size); size();
+
+// ---------- Cached offscreen soft bokeh & glow sprites (zero per-frame ctx.filter blur!) ----------
+function makeSoftSprite(sz, stops){
+  const c=document.createElement('canvas'); c.width=c.height=sz;
+  const g=c.getContext('2d'), r=sz/2, gr=g.createRadialGradient(r,r,0,r,r,r);
+  stops.forEach(([o,col])=>gr.addColorStop(o,col));
+  g.fillStyle=gr; g.fillRect(0,0,sz,sz); return c;
+}
+const SPR={
+  snowSoft: makeSoftSprite(48,[[0,'rgba(224,242,254,.55)'],[.4,'rgba(186,230,253,.22)'],[1,'rgba(186,230,253,0)']]),
+  bubbleSoft: makeSoftSprite(56,[[0,'rgba(224,249,255,.12)'],[.55,'rgba(165,243,252,.26)'],[.76,'rgba(240,253,255,.45)'],[.88,'rgba(125,211,252,.14)'],[1,'rgba(125,211,252,0)']]),
+  bioCyan: makeSoftSprite(64,[[0,'rgba(165,243,252,.92)'],[.28,'rgba(56,189,248,.48)'],[.65,'rgba(14,165,233,.14)'],[1,'rgba(14,165,233,0)']]),
+  bioAmber: makeSoftSprite(64,[[0,'rgba(254,240,138,.92)'],[.32,'rgba(251,146,60,.45)'],[.7,'rgba(244,63,94,.12)'],[1,'rgba(244,63,94,0)']])
+};
+
+// Deterministic 3D (x,y,z) particle field: z in [-0.45 (foreground lens), +2.2 (far background)]
+const FOCAL=1.0;
+const SNOW=Array.from({length:115},(_,i)=>{
+  const s1=Math.sin(i*12.9898)*43758.5453, r1=s1-Math.floor(s1);
+  const s2=Math.sin(i*78.233)*43758.5453, r2=s2-Math.floor(s2);
+  const s3=Math.sin(i*39.425)*43758.5453, r3=s3-Math.floor(s3);
+  const fg=i<18; // 18 foreground bokeh particles closer than hero
+  const z=fg ? (-0.42 + r3*0.32) : (0.1 + r3*2.1);
+  return {x:r1, y:r2, z, phase:r1*6.28, sz:fg?(14+r2*20):(1.4+r2*2.6), fg};
+});
+
+// 3D bioluminescent ink/photophore cloud around Colossal Squid
+const BIO=Array.from({length:46},(_,i)=>{
+  const a=i*2.39996, rad=0.18+(i%9)*0.11;
+  return {a, rad, zOff:Math.sin(i*1.7)*0.55, hue:i%3===0?'amber':'cyan', sz:10+(i%5)*7, spd:0.45+(i%4)*0.18};
+});
+
+const lg=(y0,y1,st)=>{const g=ctx.createLinearGradient(0,y0,0,y1);st.forEach(([o,c])=>g.addColorStop(o,c));return g;};
+
+// ---------- Multiplane Antarctic Icebergs (Scene 1) ----------
+function drawIcebergs(t, sY, enhanced){
+  const layers = enhanced ? [
+    {z:1.9, col:'rgba(186,220,242,.38)', keel:'rgba(14,116,144,.22)', yOff:-2, sc:0.55, spd:4, pts:[[.08,34],[.28,58],[.54,28],[.78,46]]},
+    {z:0.8, col:'rgba(219,239,252,.72)', keel:'rgba(20,144,174,.38)', yOff:0, sc:0.82, spd:10, pts:[[.16,52],[.64,74],[.88,42]]},
+    {z:0.15, col:'rgba(241,249,255,.94)', keel:'rgba(34,184,207,.48)', yOff:2, sc:1.0, spd:18, pts:[[.04,40],[.82,56]]}
+  ] : [
+    {z:0.5, col:'rgba(219,239,252,.78)', keel:'rgba(20,144,174,.25)', yOff:0, sc:0.8, spd:0, pts:[[.18,48],[.72,62]]}
+  ];
+  for(const L of layers){
+    for(const [rx,h] of L.pts){
+      const bx=((rx*W - t*L.spd)% (W+240) + W+240)%(W+240) - 120;
+      const bw=h*2.1*L.sc, bh=h*L.sc, base=sY+L.yOff;
+      // Above-water sunlit facet + shadow facet
+      ctx.fillStyle=L.col;
+      ctx.beginPath(); ctx.moveTo(bx-bw*.5,base); ctx.lineTo(bx-bw*.22,base-bh*.82);
+      ctx.lineTo(bx+bw*.08,base-bh); ctx.lineTo(bx+bw*.45,base-bh*.45); ctx.lineTo(bx+bw*.55,base); ctx.closePath(); ctx.fill();
+      if(enhanced){
+        ctx.fillStyle='rgba(71,126,168,.26)';
+        ctx.beginPath(); ctx.moveTo(bx+bw*.08,base-bh); ctx.lineTo(bx+bw*.45,base-bh*.45); ctx.lineTo(bx+bw*.55,base); ctx.lineTo(bx+bw*.02,base); ctx.closePath(); ctx.fill();
+      }
+      // Underwater turquoise ice keel (fading with depth)
+      ctx.fillStyle=L.keel;
+      ctx.beginPath(); ctx.moveTo(bx-bw*.48,base); ctx.lineTo(bx-bw*.32,base+bh*.85);
+      ctx.lineTo(bx+bw*.12,base+bh*1.15); ctx.lineTo(bx+bw*.5,base); ctx.closePath(); ctx.fill();
+    }
+  }
+}
+
+// ---------- Water column & background optics ----------
+function drawBackdrop(t, sc, enhanced){
+  const zn=sc.zone, useOpt=enhanced && S.lOpt, usePar=enhanced && S.lPar;
+  if(zn!=='sunlit'){
+    const ab=zn==='abyssal';
+    ctx.fillStyle=lg(0,H,ab?[[0,'#030917'],[.45,'#01040c'],[1,'#000000']]:[[0,'#0c2a5c'],[.48,'#061636'],[1,'#020817']]);
+    ctx.fillRect(0,0,W,H);
+    // Subtle deep-water volumetric radial scatter in twilight (no fake sun)
+    if(!ab && useOpt){
+      const g=ctx.createRadialGradient(W*.48,-H*.1,20,W*.48,H*.15,H*.75);
+      g.addColorStop(0,'rgba(56,189,248,.16)'); g.addColorStop(.55,'rgba(14,116,144,.05)'); g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    }
+    const vg=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.22,W/2,H/2,Math.max(W,H)*.74);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,`rgba(0,0,0,${ab?.58:.30})`);
+    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+    return 0;
+  }
+  const sY=Math.max(66,H*0.17);
+  const wv=x=>sY+Math.sin(x*.011+t*1.4)*6+Math.sin(x*.024-t*1.0)*3+Math.cos(x*.006+t*.6)*2.2;
+  const bw=x=>sY-5+Math.sin(x*.009-t*.85+1.4)*4.8+Math.cos(x*.02+t*.65)*2.2;
+  // Polar sky
+  ctx.fillStyle=lg(0,sY+22,[[0,'#3b78a6'],[.45,'#7cb8d8'],[.8,'#cde8f4'],[1,'#ecf6fa']]);
+  ctx.fillRect(0,0,W,sY+30);
+  drawIcebergs(t, sY, usePar);
+  // Back wave band
+  const path=f=>{ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+24;x+=24)ctx.lineTo(x,f(x));ctx.lineTo(W,H);ctx.closePath();};
+  ctx.fillStyle='rgba(14,120,148,.56)'; path(bw); ctx.fill();
+  // Clipped underwater column
+  ctx.save(); path(wv); ctx.clip();
+  ctx.fillStyle=lg(sY-10,H,[[0,'#179ab0'],[.28,'#0b5873'],[.66,'#062c44'],[1,'#031524']]);
+  ctx.fillRect(0,sY-20,W,H);
+  // Snell waterline reflection band
+  ctx.fillStyle='rgba(178,244,252,.22)';
+  ctx.beginPath(); for(let x=0;x<=W+24;x+=24)ctx.lineTo(x,wv(x));
+  for(let x=W+24;x>=0;x-=24)ctx.lineTo(x,wv(x)+18+Math.sin(x*.018-t*1.6)*5); ctx.fill();
+  // Volumetric light shafts
+  ctx.globalCompositeOperation='screen';
+  const nRays=useOpt?11:5;
+  for(let i=0;i<nRays;i++){
+    const bx=W*(.03+i*(.96/nRays))+Math.sin(t*.55+i*1.6)*24, top=wv(bx), b=38+(i%3)*26;
+    const k=.35+.65*(.5+.5*Math.sin(t*.42+i*1.9));
+    const g=ctx.createLinearGradient(bx,top,bx-78,H*.9);
+    g.addColorStop(0,`rgba(165,243,252,${(useOpt?.26:.13)*k})`);
+    g.addColorStop(.55,`rgba(56,210,224,${(useOpt?.09:.04)*k})`); g.addColorStop(1,'rgba(56,210,224,0)');
+    ctx.fillStyle=g; ctx.beginPath();
+    ctx.moveTo(bx-b*.4,top); ctx.lineTo(bx+b*.55,top); ctx.lineTo(bx+b*1.3-82,H*.9); ctx.lineTo(bx-b*.9-82,H*.9); ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle='rgba(240,253,255,.82)'; ctx.lineWidth=2;
+  ctx.beginPath(); for(let x=0;x<=W+24;x+=24)ctx.lineTo(x,wv(x)); ctx.stroke();
+  return sY;
+}
+
+// ---------- 3D Perspective Marine Snow / Bubbles (Back & Foreground DOF passes) ----------
+function drawSnowPass(t, sc, enhanced, pass, xa){
+  const ab=sc.zone==='abyssal', sun=sc.zone==='sunlit';
+  if(pass==='fg' && (!enhanced || !S.lDof)) return;
+  const fgFade=pass==='fg' ? (1 - 0.85*xa) : 1;
+  if(fgFade<=0.02) return;
+  const scrollY = sc.depth>100 ? -t*(ab?38:54) : t*14;
+  const scrollX = sc.depth>100 ? -t*18 : -t*26;
+  ctx.save();
+  for(const p of SNOW){
+    if(pass==='bg' && p.fg) continue;
+    if(pass==='fg' && !p.fg) continue;
+    const zEff = (enhanced && S.lPar) ? p.z : 0.7;
+    const scale = FOCAL / (FOCAL + zEff); // >1 for foreground, <1 for far background
+    const px = ((p.x*W + scrollX*scale + Math.sin(t*.7+p.phase)*12*scale)% (W+80) + W+80)%(W+80) - 40;
+    const py = ((p.y*H + scrollY*scale)% (H+80) + H+80)%(H+80) - 40;
+    if(sun && py < Math.max(66,H*0.17)+6) continue;
+    if(pass==='fg'){
+      const spr = sun ? SPR.bubbleSoft : SPR.snowSoft;
+      const d = p.sz * Math.min(2.2, scale);
+      ctx.globalAlpha = (sun ? 0.58 : ab ? 0.30 : 0.42) * fgFade;
+      ctx.drawImage(spr, px-d/2, py-d/2, d, d);
+    } else {
+      const haze = Math.max(0.14, Math.min(0.75, 0.75 - zEff*0.26));
+      const r = Math.max(0.8, p.sz * scale);
+      ctx.globalAlpha = haze * (ab ? 0.55 : 0.85);
+      ctx.fillStyle = sun ? '#e0f7ff' : ab ? '#94a3b8' : '#bae6fd';
+      ctx.beginPath(); ctx.arc(px, py, r, 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// ---------- 3D Volumetric Sonar Cone (Scene 3 Midnight Hunt) ----------
+function drawVolumetricSonar(t, x, y, pitch, enhanced, xa){
+  const useOpt = enhanced && S.lOpt;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(pitch);
+  ctx.globalAlpha = (1 - 0.55*xa);
+  ctx.globalCompositeOperation = 'screen';
+  if(useOpt){
+    // Soft volumetric beam illuminating abyssal dust
+    const len = Math.min(W*0.46, 420);
+    const g = ctx.createLinearGradient(0,0,len,0);
+    g.addColorStop(0,'rgba(56,189,248,.34)'); g.addColorStop(.45,'rgba(34,211,238,.12)'); g.addColorStop(1,'rgba(14,165,233,0)');
+    ctx.fillStyle=g;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(len,-len*.36); ctx.lineTo(len,len*.36); ctx.closePath(); ctx.fill();
+    // Perspective-foreshortened elliptical acoustic rings (3D cone feel!)
+    for(let i=0;i<6;i++){
+      const u = ((t*0.85 + i/6) % 1);
+      const dist = 28 + u*len;
+      const ry = 10 + u*len*0.33, rx = ry*0.26;
+      ctx.strokeStyle = `rgba(125,211,252,${(1-u)*0.72})`;
+      ctx.lineWidth = 2.2 - u*1.2;
+      ctx.beginPath(); ctx.ellipse(dist, 0, rx, ry, 0, -Math.PI*0.52, Math.PI*0.52); ctx.stroke();
+      // Faint back half of 3D ring for volumetric cylinder illusion
+      ctx.strokeStyle = `rgba(56,189,248,${(1-u)*0.22})`;
+      ctx.beginPath(); ctx.ellipse(dist, 0, rx, ry, 0, Math.PI*0.52, Math.PI*1.48); ctx.stroke();
+    }
+  } else {
+    // 2D Baseline: flat thin arcs
+    for(let i=0;i<4;i++){
+      const u=((t*0.85+i/4)%1), r=30+u*260;
+      ctx.strokeStyle=`rgba(125,211,252,${(1-u)*0.55})`; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(0,0,r,-0.4,0.4); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ---------- Colossal Squid + 3D Bioluminescent Ink/Photophore Bloom (Scene 3) ----------
+function drawBioCloud(t, cx, cy, enhanced, layer, xa){
+  if(!enhanced || !S.lOpt) return;
+  ctx.save(); ctx.globalCompositeOperation='screen'; ctx.globalAlpha=1-0.65*xa;
+  for(const b of BIO){
+    const front = b.zOff < 0;
+    if((layer==='front') !== front) continue;
+    const ang = b.a + t*b.spd, r = b.rad * Math.min(W,H)*0.24;
+    const sc = FOCAL / (FOCAL + b.zOff);
+    const bx = cx + Math.cos(ang)*r*sc*1.15, by = cy + Math.sin(ang)*r*sc*0.72;
+    const d = b.sz * sc * (0.85 + 0.25*Math.sin(t*3.2+b.a));
+    ctx.drawImage(b.hue==='amber'?SPR.bioAmber:SPR.bioCyan, bx-d/2, by-d/2, d, d);
+  }
+  ctx.restore();
+}
+
+function drawColossalSquid(t, x, y, L, enhanced, xa){
+  const useFrm = enhanced && S.lFrm;
+  drawBioCloud(t, x, y, enhanced, 'back', xa);
+  ctx.save(); ctx.translate(x, y); ctx.scale(L, L);
+  const px=1/L, jet=Math.sin(t*3.6), pulse=1+jet*0.08;
+  ctx.globalAlpha = 1 - 0.5*xa;
+  // Back tentacles (darker, receding)
+  ctx.strokeStyle = useFrm ? 'rgba(95,28,48,.72)' : '#991b1b';
+  ctx.lineWidth = 4.5*px; ctx.lineCap='round';
+  for(let i=-2;i<=2;i++){
+    const w=Math.sin(t*4.5+i*1.1)*0.07;
+    ctx.beginPath(); ctx.moveTo(-0.18, i*0.03);
+    ctx.bezierCurveTo(-0.42, i*0.08+w, -0.62, i*0.14-w, -0.82, i*0.18+w*1.4); ctx.stroke();
+  }
+  // Mantle (3D cylindrical crimson shading in 2.5D vs flat fill in 2D)
+  ctx.fillStyle = useFrm
+    ? lg(-0.14, 0.14, [[0,'#7f1d1d'],[.35,'#dc2626'],[.68,'#991b1b'],[1,'#3b0a14']])
+    : '#b91c1c';
+  ctx.beginPath();
+  ctx.moveTo(0.46, 0);
+  ctx.bezierCurveTo(0.28, -0.14*pulse, -0.08, -0.11*pulse, -0.22, -0.06);
+  ctx.lineTo(-0.22, 0.06);
+  ctx.bezierCurveTo(-0.08, 0.11*pulse, 0.28, 0.14*pulse, 0.46, 0); ctx.fill();
+  // Tail fins
+  ctx.fillStyle = useFrm ? 'rgba(220,38,38,.78)' : '#991b1b';
+  ctx.beginPath(); ctx.moveTo(0.46,0); ctx.lineTo(0.24,-0.19); ctx.lineTo(0.18,-0.08);
+  ctx.lineTo(0.18,0.08); ctx.lineTo(0.24,0.19); ctx.closePath(); ctx.fill();
+  // Rim highlight + glowing photophore spots
+  if(useFrm){
+    ctx.strokeStyle='rgba(253,164,175,.52)'; ctx.lineWidth=1.8*px;
+    ctx.beginPath(); ctx.moveTo(0.38,-0.06); ctx.quadraticCurveTo(0.08,-0.12,-0.18,-0.05); ctx.stroke();
+  }
+  // Front tentacles (brighter, overlapping)
+  ctx.strokeStyle = useFrm ? '#ef4444' : '#b91c1c'; ctx.lineWidth=5.2*px;
+  for(let i=-1;i<=1;i++){
+    const w=Math.cos(t*4.8+i*1.4)*0.08;
+    ctx.beginPath(); ctx.moveTo(-0.18, i*0.035);
+    ctx.bezierCurveTo(-0.38, i*0.06+w, -0.60, i*0.09-w, -0.78, i*0.12+w); ctx.stroke();
+  }
+  // Giant dinner-plate eye
+  ctx.fillStyle='#020617'; ctx.beginPath(); ctx.arc(-0.18,-0.025,0.044,0,6.283); ctx.fill();
+  ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.arc(-0.18,-0.025,0.026,0,6.283); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-0.19,-0.035,0.01,0,6.283); ctx.fill();
+  ctx.restore();
+  drawBioCloud(t, x, y, enhanced, 'front', xa);
+}
+
+// ---------- Bull Sperm Whale ("Spermy") — 2D Baseline vs 2.5D Sculpted + 3D Roll + 5-Layer X-Ray ----------
+function drawSpermy(t, x, y, L, pitch, rollRad, sc, enhanced, xa){
+  const useFrm = enhanced && S.lFrm, useOpt = enhanced && S.lOpt;
+  const sun = sc.zone==='sunlit', ab = sc.zone==='abyssal';
+  const stroke = Math.sin(t*2.4)*0.055;
+  // 3D longitudinal roll foreshortening: body compresses slightly vertically as flank turns toward camera
+  const cosR = useFrm ? Math.cos(rollRad) : 1;
+  const sinR = useFrm ? Math.sin(rollRad) : 0;
+  const rollScaleY = 0.84 + 0.16*Math.abs(cosR);
+  const flipSign = cosR < 0 ? -1 : 1;
+
+  ctx.save(); ctx.translate(x, y); ctx.rotate(pitch); ctx.scale(L, L);
+  const px = 1/L;
+  const skin = 1 - 0.74*xa;
+
+  function traceBody(){
+    ctx.beginPath();
+    // Iconic boxy spermaceti head (front ~1/3 of length)
+    ctx.moveTo(0.49, -0.05*rollScaleY);
+    ctx.bezierCurveTo(0.49, -0.155*rollScaleY, 0.36, -0.165*rollScaleY, 0.16, -0.145*rollScaleY);
+    // Dorsal hump & knuckles toward tail stock
+    ctx.bezierCurveTo(-0.04, -0.13*rollScaleY, -0.22, -0.08*rollScaleY, -0.39, -0.028+stroke*0.6);
+    ctx.lineTo(-0.39, 0.028+stroke*0.6);
+    // Tapered belly to narrow underslung jaw
+    ctx.bezierCurveTo(-0.20, 0.095*rollScaleY, 0.04, 0.135*rollScaleY, 0.24, 0.12*rollScaleY);
+    ctx.bezierCurveTo(0.32, 0.115*rollScaleY, 0.42, 0.09*rollScaleY, 0.45, 0.068*rollScaleY);
+    ctx.lineTo(0.47, 0.048*rollScaleY);
+    ctx.bezierCurveTo(0.495, 0.02*rollScaleY, 0.495, -0.02*rollScaleY, 0.49, -0.05*rollScaleY);
+    ctx.closePath();
+  }
+
+  // ---- NATURAL SKIN LAYER (fades smoothly with 1 - 0.74 * xa) ----
+  ctx.save(); ctx.globalAlpha = skin;
+
+  // 1. Far pectoral flipper (behind body, darker)
+  if(useFrm){
+    ctx.fillStyle='#0d1726';
+    ctx.beginPath(); ctx.moveTo(0.16, 0.08*rollScaleY);
+    ctx.bezierCurveTo(0.11, 0.19*rollScaleY, 0.04, 0.17*rollScaleY, 0.07, 0.07*rollScaleY); ctx.closePath(); ctx.fill();
+  }
+
+  // 2. Mighty triangular tail flukes (with perspective upper/lower depth shading)
+  const fY = stroke;
+  ctx.fillStyle = useFrm ? '#16243a' : '#263850';
+  ctx.beginPath(); ctx.moveTo(-0.37, fY*0.6);
+  ctx.lineTo(-0.56, -0.155 + fY*1.4); ctx.lineTo(-0.51, -0.01 + fY*1.1);
+  ctx.lineTo(-0.56, 0.145 + fY*1.4); ctx.closePath(); ctx.fill();
+
+  // 3. Main body fill (3D cylindrical countershading vs flat 2D)
+  traceBody();
+  if(useFrm){
+    const shift = sinR * 0.18;
+    const g = ctx.createLinearGradient(0, -0.16*rollScaleY, 0, 0.14*rollScaleY);
+    if(sun){
+      g.addColorStop(0,'#1e3a5c'); g.addColorStop(Math.max(0.08,0.30+shift),'#3e6388');
+      g.addColorStop(Math.min(0.86,0.68+shift),'#223752'); g.addColorStop(1,'#0d192a');
+    } else if(ab){
+      g.addColorStop(0,'#1e334d'); g.addColorStop(0.38,'#2c4666'); g.addColorStop(0.75,'#152338'); g.addColorStop(1,'#09111f');
+    } else {
+      g.addColorStop(0,'#1b314e'); g.addColorStop(0.35,'#355478'); g.addColorStop(0.72,'#1b2e47'); g.addColorStop(1,'#0b1524');
+    }
+    ctx.fillStyle = g;
+  } else {
+    ctx.fillStyle = '#2d4563';
+  }
+  ctx.fill();
+
+  // 4. 2.5D Surface Caustics clipped onto Spermy's curved dorsal back (Scene 1 Sunlit)
+  if(sun && useOpt){
+    ctx.save(); traceBody(); ctx.clip();
+    ctx.globalCompositeOperation='screen';
+    ctx.strokeStyle='rgba(165,243,252,.34)'; ctx.lineWidth=2.6*px;
+    for(let i=-4;i<=5;i++){
+      const cx = i*0.09 + ((t*0.14)%0.09);
+      ctx.beginPath();
+      ctx.moveTo(cx, -0.18);
+      ctx.bezierCurveTo(cx+0.03+Math.sin(t*2.1+i)*0.02, -0.08, cx-0.02+Math.cos(t*1.8+i)*0.02, 0.0, cx+0.01, 0.06);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 5. Sculpted 2.5D details: dorsal rim light, wrinkly skin ridges, sucker battle scars, near pectoral, eye specular
+  if(useFrm){
+    // Top rim light (moves subtly with roll)
+    ctx.strokeStyle = sun ? 'rgba(186,238,255,.62)' : ab ? 'rgba(96,185,240,.34)' : 'rgba(125,211,252,.44)';
+    ctx.lineWidth = 2.4*px;
+    ctx.beginPath(); ctx.moveTo(0.47, -0.10*rollScaleY);
+    ctx.bezierCurveTo(0.34, -0.16*rollScaleY, 0.08, -0.14*rollScaleY, -0.26, -0.065); ctx.stroke();
+
+    // Curved skin wrinkles & circular giant-squid sucker scars wrapping the boxy head
+    ctx.strokeStyle='rgba(203,225,245,.28)'; ctx.lineWidth=1.3*px;
+    for(let i=0;i<5;i++){
+      const wx = 0.08 - i*0.055;
+      ctx.beginPath(); ctx.moveTo(wx, -0.10*rollScaleY);
+      ctx.quadraticCurveTo(wx-0.015, 0, wx+0.005, 0.08*rollScaleY); ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(226,240,255,.42)'; ctx.lineWidth=1.2*px;
+    [[0.36,-0.03,0.018],[0.31,0.02,0.014],[0.41,0.01,0.012]].forEach(([sx,sy,sr])=>{
+      ctx.beginPath(); ctx.ellipse(sx, sy*rollScaleY, sr*0.75, sr*rollScaleY, 0.25, 0, 6.283); ctx.stroke();
+    });
+
+    // Near pectoral flipper (lighter, overlapping body)
+    ctx.fillStyle = sun ? '#486d94' : '#37557a';
+    ctx.beginPath(); ctx.moveTo(0.14, 0.06*rollScaleY);
+    ctx.bezierCurveTo(0.08, 0.175*rollScaleY, -0.01, 0.145*rollScaleY, 0.04, 0.045*rollScaleY); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='rgba(186,230,253,.35)'; ctx.lineWidth=1.2*px; ctx.stroke();
+  } else {
+    // 2D Baseline simple flipper
+    ctx.fillStyle='#1e3148';
+    ctx.beginPath(); ctx.moveTo(0.14,0.06); ctx.lineTo(0.05,0.16); ctx.lineTo(0.03,0.06); ctx.closePath(); ctx.fill();
+  }
+
+  // Underslung jaw seam & eye
+  ctx.strokeStyle='rgba(10,18,32,.75)'; ctx.lineWidth=1.5*px;
+  ctx.beginPath(); ctx.moveTo(0.45,0.068*rollScaleY); ctx.lineTo(0.24,0.085*rollScaleY); ctx.stroke();
+  ctx.fillStyle='#020617'; ctx.beginPath(); ctx.arc(0.26, 0.035*rollScaleY*flipSign, 0.013, 0, 6.283); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0.264, 0.031*rollScaleY*flipSign, 0.0045, 0, 6.283); ctx.fill();
+  ctx.restore(); // end natural skin
+
+  // ---- 5-LAYER RADIOGRAPHIC X-RAY (x-ray-spec.md) ----
+  if(xa > 0.02){
+    ctx.save(); ctx.globalAlpha = xa;
+    // Layer 1: Translucent Cyan Glass Shell + Rim
+    traceBody();
+    ctx.fillStyle='rgba(82,126,168,.26)'; ctx.fill();
+    ctx.strokeStyle='rgba(138,232,255,.78)'; ctx.lineWidth=2.1*px; ctx.stroke();
+
+    // Layer 3: Articulated Skeleton (Spine, Flexing Ribs, Skull/Jaw)
+    ctx.strokeStyle='rgba(226,244,255,.62)'; ctx.lineWidth=2.0*px; ctx.setLineDash([4*px,2.2*px]);
+    ctx.beginPath(); ctx.moveTo(0.24,-0.02); ctx.quadraticCurveTo(-0.06,-0.035,-0.50,fY*1.1); ctx.stroke(); ctx.setLineDash([]);
+    // Collapsible hinged ribcage (compresses with sc.lung)
+    const ribS = 0.55 + 0.45*sc.lung;
+    ctx.lineWidth=1.5*px;
+    for(let i=0;i<7;i++){
+      const rx = 0.16 - i*0.044;
+      ctx.beginPath(); ctx.moveTo(rx,-0.025); ctx.quadraticCurveTo(rx-0.015, 0.045*ribS, rx-0.005, 0.095*ribS); ctx.stroke();
+    }
+    // Jaw bone
+    ctx.strokeStyle='rgba(226,244,255,.72)'; ctx.lineWidth=1.7*px;
+    ctx.beginPath(); ctx.moveTo(0.24,0.06); ctx.lineTo(0.44,0.068); ctx.stroke();
+
+    // Layer 4: Functional Organs
+    // Spermaceti Oil Organ (warm amber #ffd166 at surface -> icy cyan #38e8ff at depth)
+    const waxCol = sc.wax > 0.5 ? 'rgba(255,209,102,.76)' : 'rgba(56,232,255,.74)';
+    ctx.fillStyle = waxCol; ctx.strokeStyle = sc.wax>0.5?'#fde047':'#67e8f9'; ctx.lineWidth=1.5*px;
+    ctx.beginPath(); ctx.roundRect(0.26, -0.125*rollScaleY, 0.195, 0.105*rollScaleY, 0.03); ctx.fill(); ctx.stroke();
+
+    // Brain (rose-pink)
+    ctx.fillStyle='rgba(255,130,160,.86)';
+    ctx.beginPath(); ctx.ellipse(0.22,-0.035,0.028,0.022,0,0,6.283); ctx.fill();
+
+    // Dorsal Aorta (crimson vessel connecting Heart -> Brain & Spine)
+    ctx.strokeStyle='rgba(244,63,94,.85)'; ctx.lineWidth=2.1*px;
+    ctx.beginPath(); ctx.moveTo(0.11,0.045); ctx.quadraticCurveTo(0.16,-0.015,0.22,-0.035);
+    ctx.moveTo(0.11,0.045); ctx.quadraticCurveTo(0.02,-0.01,-0.26,-0.01); ctx.stroke();
+
+    // Collapsible Lungs (pink sac compressing with depth)
+    const lRx = 0.068*(0.45+0.55*sc.lung), lRy = 0.042*(0.3+0.7*sc.lung);
+    ctx.fillStyle='rgba(255,154,182,.65)'; ctx.strokeStyle='rgba(255,228,236,.9)'; ctx.lineWidth=1.4*px;
+    ctx.beginPath(); ctx.ellipse(0.04,-0.015,lRx,lRy,-0.1,0,6.283); ctx.fill(); ctx.stroke();
+
+    // Iconic Beating Heart (live BPM rate)
+    const beat = Math.pow(0.5+0.5*Math.sin(t*(sc.bpm/60)*6.283), 4);
+    const hs = 0.026 + beat*0.007;
+    ctx.fillStyle=`rgba(255,59,92,${0.42+beat*0.35})`;
+    ctx.beginPath(); ctx.arc(0.11,0.045,hs*1.65,0,6.283); ctx.fill();
+    ctx.fillStyle='#ff3b5c';
+    ctx.beginPath(); ctx.arc(0.11,0.045,hs,0,6.283); ctx.fill();
+
+    ctx.restore();
+  }
+
+  const m=ctx.getTransform(), pt=(u,v)=>({x:(m.a*u+m.c*v+m.e)/DPR, y:(m.b*u+m.d*v+m.f)/DPR});
+  ctx.restore();
+  return {
+    spermaceti: pt(0.36, -0.07*rollScaleY),
+    lungs: pt(0.04, -0.015),
+    heart: pt(0.11, 0.045),
+    brain: pt(0.22, -0.035),
+    nose: pt(0.49, 0.0)
+  };
+}
+
+// ---------- HUD Layout & Museum Pill Clearance (exact mirror of preview-base.html) ----------
+function rects(){
+  const m=W<700, sw=m?W-78:Math.min(980,W-256);
+  return m?{bar:[[10,14,56,34],[W-180,14,170,34],[12,62,W-24,42]],side:[],story:[39,H-180,W-78,168],fab:[W-58,H-58,46,46]}
+   :{bar:[[16,14,240,44],[W-210,14,194,38]],side:[[16,74,232,218],[W-264,74,248,150]],story:[(W-sw)/2,H-124,sw,110],fab:[W-70,H-70,52,52]};
+}
+function hudLayout(){const R=rects();return {top:Math.max(...R.bar.map(r=>r[1]+r[3])),bottom:H-R.story[1],obs:[...R.side,R.fab]};}
+function place(items){
+  const M=pillSpec(), PILL_H=M.h, L=hudLayout(), minY=L.top+PAD+PILL_H/2, maxY=H-L.bottom-PAD-PILL_H/2;
+  if(!items.length||maxY<minY)return [];
+  const cx=(p,x)=>Math.max(10+p.bw/2,Math.min(W-10-p.bw/2,x)), cy=y=>Math.max(minY,Math.min(maxY,y));
+  const hit=(p,x,y,o)=>x+p.bw/2>o[0]-PAD&&x-p.bw/2<o[0]+o[2]+PAD&&y+PILL_H/2>o[1]-PAD&&y-PILL_H/2<o[1]+o[3]+PAD;
+  const res=p=>{for(let k=0;k<4;k++){const o=L.obs.find(o=>hit(p,p.lx,p.ly,o));if(!o)return;
+    const c=[[p.lx,o[1]+o[3]+PAD+PILL_H/2],[p.lx,o[1]-PAD-PILL_H/2],[o[0]-PAD-p.bw/2,p.ly],[o[0]+o[2]+PAD+p.bw/2,p.ly]]
+      .filter(([x,y])=>Math.abs(cx(p,x)-x)<.01&&y>=minY-.01&&y<=maxY+.01);
+    if(!c.length)return; const free=c.filter(([x,y])=>!L.obs.some(q=>hit(p,x,y,q))), pool=free.length?free:c;
+    const d=([x,y])=>Math.abs(x-p.lx)+Math.abs(y-p.ly); const b=pool.reduce((a,q)=>d(q)<d(a)-1e-9?q:a); p.lx=b[0]; p.ly=b[1];}};
+  items.forEach(p=>{p.lx=cx(p,p.lx);p.ly=cy(p.ly);res(p);});
+  for(let it=0;it<48;it++){let mv=false;for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];
+    if(Math.abs(a.lx-b.lx)>=(a.bw+b.bw)/2+6)continue; const dy=b.ly-a.ly;
+    if(Math.abs(dy)<M.gap){const tot=(M.gap-Math.abs(dy))*1.04,s=dy>=0?1:-1,an=cy(a.ly-s*tot/2),am=Math.abs(an-a.ly),bn=cy(b.ly+s*(tot-am)),bm=Math.abs(bn-b.ly);
+      a.ly=cy(an-s*Math.max(0,tot-am-bm));b.ly=bn;mv=true;}}
+    if(L.obs.length)items.forEach(res);if(!mv)break;}
+  return items;
+}
+function drawPills(list, xa){
+  if(xa<=0.04)return; const M=pillSpec(); ctx.save(); ctx.globalAlpha=xa; ctx.font=M.font; ctx.textAlign='center';
+  const P=place(list.map(p=>({...p,bw:ctx.measureText(p.text).width+M.pad,lx:p.o.x+p.dx,ly:p.o.y+p.dy})));
+  for(const p of P){
+    ctx.strokeStyle=p.c+'99'; ctx.lineWidth=1.15; ctx.setLineDash([3,3.5]);
+    ctx.beginPath(); ctx.moveTo(p.o.x,p.o.y); ctx.lineTo(p.lx,p.ly); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.o.x,p.o.y,2.5,0,6.283); ctx.fill();
+    ctx.fillStyle='rgba(4,12,28,.84)'; ctx.strokeStyle=p.c; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.roundRect(p.lx-p.bw/2,p.ly-M.h/2,p.bw,M.h,M.r); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#f8fbff'; ctx.fillText(p.text,p.lx,p.ly+M.base);
+  }
+  ctx.restore();
+}
+function drawZones(){
+  const L=hudLayout(); ctx.save();
+  ctx.fillStyle='rgba(244,63,94,.20)'; ctx.fillRect(0,0,W,L.top+PAD); ctx.fillRect(0,H-L.bottom-PAD,W,L.bottom+PAD);
+  ctx.fillStyle='rgba(250,204,21,.15)'; ctx.strokeStyle='#fbbf24'; ctx.setLineDash([5,4]);
+  L.obs.forEach(o=>{ctx.fillRect(o[0]-PAD,o[1]-PAD,o[2]+2*PAD,o[3]+2*PAD);ctx.strokeRect(o[0],o[1],o[2],o[3]);});
+  ctx.setLineDash([]); ctx.restore();
+}
+
+// ---------- Render one full world pass (either 2D Baseline or 2.5D Makeover) ----------
+function renderWorld(t, sc, enhanced){
+  drawBackdrop(t, sc, enhanced);
+  drawSnowPass(t, sc, enhanced, 'bg', S.xa);
+
+  const heroL = Math.min(W*(W<640?0.68:0.38), 380);
+  let wx=W*0.44, wy=H*0.48, pitch=0.12, roll=0;
+  if(S.sc===1){
+    wx = W*0.46; wy = Math.max(H*0.36, 220) + Math.sin(t*1.1)*10;
+    pitch = 0.24 + Math.sin(t*0.9)*0.08; roll = Math.sin(t*0.7)*0.15;
+  } else if(S.sc===2){
+    wx = W*0.48; wy = H*0.47 + Math.sin(t*1.2)*8;
+    pitch = 0.42 + Math.sin(t*0.6)*0.04; roll = Math.sin(t*0.5)*0.12;
+  } else {
+    wx = W*0.37; wy = H*0.48 + Math.sin(t*1.4)*10;
+    pitch = 0.06 + Math.sin(t*0.9)*0.07;
+    roll = Math.sin(t*0.65)*1.45; // smooth 3D jaw-alignment roll toward upside-down
+    const sqX = W*0.72 + Math.sin(t*1.8)*16, sqY = H*0.49 + Math.cos(t*1.3)*18;
+    drawColossalSquid(t, sqX, sqY, heroL*0.46, enhanced, S.xa);
+  }
+
+  const pts = drawSpermy(t, wx, wy, heroL, pitch, roll, sc, enhanced, S.xa);
+  if(S.sc===3) drawVolumetricSonar(t, pts.nose.x, pts.nose.y, pitch, enhanced, S.xa);
+  drawSnowPass(t, sc, enhanced, 'fg', S.xa);
+  return pts;
+}
+
+// ---------- Main Loop + Split-Screen Wipe + FPS ----------
+let last=performance.now(), t=0, fpsAcc=0, fpsN=0;
+const fpsEl=document.getElementById('fps');
+
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now; t+=dt;
+  fpsAcc+=1/Math.max(0.001,dt); fpsN++;
+  if(fpsN>=20){ fpsEl.textContent=Math.round(fpsAcc/fpsN)+' fps'; fpsAcc=0; fpsN=0; }
+  S.xa += ((S.xray?1:0)-S.xa)*0.14;
+  const sc=SCENES[S.sc-1];
+  ctx.clearRect(0,0,W,H);
+
+  let pts;
+  if(S.mode==='split'){
+    const sx = W*S.split;
+    ctx.save(); ctx.beginPath(); ctx.rect(0,0,sx,H); ctx.clip();
+    renderWorld(t, sc, false); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(sx,0,W-sx,H); ctx.clip();
+    pts = renderWorld(t, sc, true); ctx.restore();
+    // Divider line + labels
+    ctx.save(); ctx.strokeStyle='rgba(125,211,252,.9)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(sx,0); ctx.lineTo(sx,H); ctx.stroke();
+    ctx.fillStyle='rgba(4,12,28,.82)'; ctx.beginPath(); ctx.roundRect(sx-108,H-56,96,24,12); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(sx+12,H-56,104,24,12); ctx.fill();
+    ctx.fillStyle='#cbd5e1'; ctx.font='700 11px Outfit,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('2D Baseline',sx-60,H-40); ctx.fillStyle='#7dd3fc'; ctx.fillText('2.5D Makeover',sx+64,H-40);
+    ctx.restore();
+  } else {
+    pts = renderWorld(t, sc, S.mode==='2.5d');
+  }
+
+  // Upright Museum X-Ray Pills
+  if(pts){
+    drawPills([
+      {o:pts.spermaceti, dx:55, dy:-68, c:sc.wax>0.5?'#ffd166':'#38e8ff', text:sc.wax>0.5?'Spermaceti • Warm':'Spermaceti • Cooled'},
+      {o:pts.lungs, dx:-65, dy:-58, c:'#ff9ab6', text:`Lungs • ${Math.round(sc.lung*100)}% vol`},
+      {o:pts.heart, dx:-30, dy:72, c:'#ff5c7c', text:`♥ ${sc.bpm} bpm`},
+      {o:pts.brain, dx:65, dy:62, c:'#f472b6', text:'Brain • Protected'}
+    ], S.xa);
+  }
+
+  // Subtle scene caption at bottom-center (clear of Story Dock zone)
+  ctx.save();
+  ctx.fillStyle='rgba(4,12,28,.72)'; ctx.strokeStyle='rgba(125,211,252,.22)'; ctx.lineWidth=1;
+  const cap=`${sc.name}  •  ${S.mode==='2.5d'?'2.5D Makeover':S.mode==='2d'?'2D Baseline':'Split Wipe (drag)'}`;
+  ctx.font='600 12px Outfit,sans-serif'; const cw=ctx.measureText(cap).width+24;
+  ctx.beginPath(); ctx.roundRect(W/2-cw/2, H-32, cw, 24, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#e2e8f0'; ctx.textAlign='center'; ctx.fillText(cap, W/2, H-16);
+  ctx.restore();
+
+  if(S.zones) drawZones();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- Controls & Split-Wipe Pointer Drag ----------
+function syncUI(){
+  [1,2,3].forEach(i=>document.getElementById('b-s'+i).classList.toggle('on',S.sc===i));
+  document.getElementById('b-m25').classList.toggle('on',S.mode==='2.5d');
+  document.getElementById('b-m2d').classList.toggle('on',S.mode==='2d');
+  document.getElementById('b-msp').classList.toggle('on',S.mode==='split');
+  document.getElementById('b-lpar').classList.toggle('on',S.lPar);
+  document.getElementById('b-lopt').classList.toggle('on',S.lOpt);
+  document.getElementById('b-ldof').classList.toggle('on',S.lDof);
+  document.getElementById('b-lfrm').classList.toggle('on',S.lFrm);
+  document.getElementById('b-xr').classList.toggle('xray-on',S.xray);
+  document.getElementById('b-zn').classList.toggle('on',S.zones);
+  document.getElementById('b-mb').classList.toggle('on',S.mobile);
+}
+const bind=(id,fn)=>document.getElementById(id).addEventListener('click',()=>{fn();syncUI();});
+bind('b-s1',()=>S.sc=1); bind('b-s2',()=>S.sc=2); bind('b-s3',()=>S.sc=3);
+bind('b-m25',()=>S.mode='2.5d'); bind('b-m2d',()=>S.mode='2d'); bind('b-msp',()=>S.mode='split');
+bind('b-lpar',()=>S.lPar=!S.lPar); bind('b-lopt',()=>S.lOpt=!S.lOpt);
+bind('b-ldof',()=>S.lDof=!S.lDof); bind('b-lfrm',()=>S.lFrm=!S.lFrm);
+bind('b-xr',()=>S.xray=!S.xray); bind('b-zn',()=>S.zones=!S.zones); bind('b-mb',()=>{S.mobile=!S.mobile;size();});
+
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if('123'.includes(k)) S.sc=+k;
+  else if(k==='a') S.mode='2.5d';
+  else if(k==='b') S.mode='2d';
+  else if(k==='s') S.mode='split';
+  else if(k==='4') S.lPar=!S.lPar;
+  else if(k==='5') S.lOpt=!S.lOpt;
+  else if(k==='6') S.lDof=!S.lDof;
+  else if(k==='7') S.lFrm=!S.lFrm;
+  else if(k==='x') S.xray=!S.xray;
+  else if(k==='z') S.zones=!S.zones;
+  else if(k==='m'){S.mobile=!S.mobile;size();}
+  syncUI();
+});
+cv.addEventListener('pointerdown',e=>{if(S.mode==='split'){S.drag=true;const r=cv.getBoundingClientRect();S.split=Math.max(.08,Math.min(.92,(e.clientX-r.left)/W));}});
+addEventListener('pointermove',e=>{if(S.drag&&S.mode==='split'){const r=cv.getBoundingClientRect();S.split=Math.max(.08,Math.min(.92,(e.clientX-r.left)/W));}});
+addEventListener('pointerup',()=>S.drag=false);
+</script></body></html>

@@ -107,32 +107,44 @@ export function drawPrey(
     const isGlass = id === 'glass_squid';
     const swell = 0.88 + (prey.mantleExpand ?? 0.5) * 0.3;
 
-    ctx.strokeStyle = isGlass ? 'rgba(180, 252, 255, 0.72)' : prey.data.color;
+    // Back tentacles (darker, receding behind mantle for 2.5D volume on Colossal Squid)
     ctx.lineCap = 'round';
-    for (let i = 0; i < (isColossal ? 8 : 6); i++) {
-      const offset = (i - (isColossal ? 3.5 : 2.5)) * 2.5;
-      const isFeedingTentacle = isColossal && (i === 1 || i === 6);
-      const len = isFeedingTentacle ? 86 : isColossal ? 48 : 38;
-      ctx.lineWidth = isFeedingTentacle ? 2.1 : isColossal ? 2.5 : 2.0;
-      ctx.beginPath();
-      ctx.moveTo(-14, offset);
-      ctx.bezierCurveTo(
-        -14 - len * 0.4,
-        offset + Math.sin(time * 5 + i) * 9,
-        -14 - len * 0.75,
-        offset - Math.cos(time * 4.5 + i) * 11,
-        -14 - len,
-        offset + Math.sin(time * 6 + i * 1.3) * 8
-      );
-      ctx.stroke();
-
-      if (isFeedingTentacle) {
-        ctx.fillStyle = '#ffe066';
+    const drawTentacles = (pass: 'back' | 'front'): void => {
+      const total = isColossal ? 8 : 6;
+      for (let i = 0; i < total; i++) {
+        const isBack = isColossal ? i % 2 === 0 : pass === 'back';
+        if ((pass === 'back') !== isBack) continue;
+        const offset = (i - (isColossal ? 3.5 : 2.5)) * 2.5;
+        const isFeedingTentacle = isColossal && (i === 1 || i === 6);
+        const len = isFeedingTentacle ? 86 : isColossal ? 48 : 38;
+        ctx.strokeStyle = isGlass
+          ? 'rgba(180, 252, 255, 0.72)'
+          : isColossal && pass === 'back'
+            ? 'rgba(110, 24, 46, 0.78)'
+            : prey.data.color;
+        ctx.lineWidth = isFeedingTentacle ? 2.2 : isColossal ? (pass === 'back' ? 2.2 : 2.7) : 2.0;
         ctx.beginPath();
-        ctx.arc(-14 - len + 4, offset + Math.sin(time * 6 + i * 1.3) * 7, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(-14, offset);
+        ctx.bezierCurveTo(
+          -14 - len * 0.4,
+          offset + Math.sin(time * 5 + i) * 9,
+          -14 - len * 0.75,
+          offset - Math.cos(time * 4.5 + i) * 11,
+          -14 - len,
+          offset + Math.sin(time * 6 + i * 1.3) * 8
+        );
+        ctx.stroke();
+
+        if (isFeedingTentacle) {
+          ctx.fillStyle = '#ffe066';
+          ctx.beginPath();
+          ctx.arc(-14 - len + 4, offset + Math.sin(time * 6 + i * 1.3) * 7, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-    }
+    };
+
+    drawTentacles('back');
 
     ctx.fillStyle = isGlass ? 'rgba(130, 245, 255, 0.35)' : prey.data.accent;
     ctx.beginPath();
@@ -143,7 +155,17 @@ export function drawPrey(
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = isGlass ? 'rgba(150, 250, 255, 0.38)' : prey.data.color;
+    // 3D cylindrical crimson shading on Colossal Squid mantle
+    if (isColossal) {
+      const mGrad = ctx.createLinearGradient(0, -12 * swell, 0, 12 * swell);
+      mGrad.addColorStop(0, '#7f1d1d');
+      mGrad.addColorStop(0.34, '#e11d48');
+      mGrad.addColorStop(0.72, '#9f1239');
+      mGrad.addColorStop(1, '#450a18');
+      ctx.fillStyle = mGrad;
+    } else {
+      ctx.fillStyle = isGlass ? 'rgba(150, 250, 255, 0.38)' : prey.data.color;
+    }
     ctx.strokeStyle = isGlass ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.28)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -155,6 +177,17 @@ export function drawPrey(
     ctx.fill();
     ctx.stroke();
 
+    if (isColossal) {
+      // Dorsal rim highlight along rounded mantle
+      ctx.strokeStyle = 'rgba(253, 164, 175, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(34, -2);
+      ctx.quadraticCurveTo(14, -10.5 * swell, -10, -6.5 * swell);
+      ctx.stroke();
+      drawTentacles('front');
+    }
+
     const eyeR = isColossal ? 6.2 : 4.2;
     rctx.drawGlowSprite(ctx, -8, -2.5, isColossal ? 15 : 8.5, isColossal ? 15 : 8.5, 'sonar_gold', 255, 209, 102, 0.65);
     ctx.fillStyle = '#fff59d';
@@ -164,6 +197,10 @@ export function drawPrey(
     ctx.fillStyle = '#111827';
     ctx.beginPath();
     ctx.arc(-9, -2.5, eyeR * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-10.2, -3.7, eyeR * 0.18, 0, Math.PI * 2);
     ctx.fill();
   } else if (id === 'starry_skate') {
     const flap = Math.sin(time * 4.5) * 6;

@@ -72,6 +72,15 @@ import {
   type CreatureRenderContext,
 } from './render/creatures.js';
 import {
+  createBioCloudParticles,
+  createDepthSnowField,
+  drawBioBloomLayer,
+  drawDepthSnowPass,
+  drawVolumetricSonarCone,
+  type BioCloudParticle,
+  type DepthSnowParticle,
+} from './render/depth25d.js';
+import {
   episodeDrawers,
   ensureEpisodeChunk,
   isOnBubbleNetLead,
@@ -1070,6 +1079,8 @@ export class OceanRenderer {
 
   private readonly snowflakes: Snowflake[];
   private readonly marineSnow: MarineSnowParticle[];
+  private readonly depthSnow: DepthSnowParticle[];
+  private readonly bioCloud: BioCloudParticle[];
   private readonly icebergs: Iceberg[];
   private readonly birds: SkyBird[];
   private xrayAlpha = 1;
@@ -1214,6 +1225,9 @@ export class OceanRenderer {
         plane,
       };
     });
+
+    this.depthSnow = createDepthSnowField(115, 0.15);
+    this.bioCloud = createBioCloudParticles(38);
 
     this.icebergs = [
       { x: 0.12, width: 175, above: 72, below: 110, tint: '#d8f6ff' },
@@ -1958,15 +1972,31 @@ export class OceanRenderer {
       this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
     }
 
-    // 5. Marine Snow & Bioluminescent Plankton
-    this._drawMarineSnow(ctx, width, height, cameraX, cameraDepth, pxPerMeter, surfaceY, time);
+    // 5. Marine Snow & Bioluminescent Plankton (3D Z-parallax for Spermy's dive)
+    const isSpermy25d = !state.episode && state.diver === 'whale';
+    if (isSpermy25d) {
+      drawDepthSnowPass(ctx, this.depthSnow, {
+        width,
+        height,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        surfaceY,
+        thermoclineY: this.depthToY(THERMOCLINE_CENTER_DEPTH_M, cameraDepth, pxPerMeter),
+        time,
+        pass: 'bg',
+        xrayAlpha: this.xrayAlpha,
+      });
+    } else {
+      this._drawMarineSnow(ctx, width, height, cameraX, cameraDepth, pxPerMeter, surfaceY, time);
+    }
 
     // 6. Expanding Sonar Waves & Midnight Zone Acoustic / 5° Laser Cone
     this._drawSonarWaves(ctx, sonarWaves, cameraX, cameraDepth, pxPerMeter);
     if (!state.episode && state.diver === 'whale' && whale.depth > 240 && whale.sonarFlash > 0.02) {
       const heroPos = this.getHeroScreenPosition(state);
       const isBuzz = state.phase === 'HUNTING';
-      this._drawSonarCone(ctx, whale, heroPos.x, heroPos.y, isBuzz);
+      this._drawSonarCone(ctx, whale, heroPos.x, heroPos.y, isBuzz, time);
     } else if (!state.episode && state.diver === 'narwhal' && whale.depth > 140 && whale.sonarFlash > 0.02) {
       const heroPos = this.getHeroScreenPosition(state);
       const isBuzz = state.phase === 'HUNTING';
@@ -2182,7 +2212,15 @@ export class OceanRenderer {
           ctx.scale(suctionZoom, suctionZoom);
           ctx.translate(-px, -py);
         }
+        const isColossal25d = isSpermy25d && prey.data.id === 'colossal_squid';
+        const bioAlpha = isColossal25d ? revealAlpha * (1 - 0.55 * this.xrayAlpha) : 0;
+        if (isColossal25d && bioAlpha > 0.02) {
+          drawBioBloomLayer(ctx, this.bioCloud, px, py, 92 * prey.data.size, time, 'back', bioAlpha);
+        }
         drawPrey(ctx, this.creatureRenderCtx, prey, px, py, time);
+        if (isColossal25d && bioAlpha > 0.02) {
+          drawBioBloomLayer(ctx, this.bioCloud, px, py, 92 * prey.data.size, time, 'front', bioAlpha);
+        }
         ctx.restore();
       }
     }
@@ -2301,6 +2339,22 @@ export class OceanRenderer {
 
     // 11. Particles (blowhole mist, bubbles, splashes, bioluminescent ink, sparkles)
     this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
+
+    // 11.25 Foreground Through-the-Lens Soft Bokeh (in front of both Spermy and prey)
+    if (isSpermy25d) {
+      drawDepthSnowPass(ctx, this.depthSnow, {
+        width,
+        height,
+        cameraX,
+        cameraDepth,
+        pxPerMeter,
+        surfaceY,
+        thermoclineY: this.depthToY(THERMOCLINE_CENTER_DEPTH_M, cameraDepth, pxPerMeter),
+        time,
+        pass: 'fg',
+        xrayAlpha: this.xrayAlpha,
+      });
+    }
 
     // 11.5 Depth-Aware Documentary Lens Vignette
     this._drawAtmosphericVignette(ctx, width, height, cameraDepth);
@@ -2519,6 +2573,28 @@ export class OceanRenderer {
       ctx.lineTo(width, surfaceY);
       ctx.closePath();
       ctx.fill();
+
+      // Distant hazy multiplane iceberg silhouettes (Tier C atmospheric depth)
+      ctx.save();
+      ctx.fillStyle = 'rgba(196, 228, 248, 0.36)';
+      const farBergs: readonly (readonly [number, number, number])[] = [
+        [0.06, 95, 36],
+        [0.29, 130, 52],
+        [0.62, 115, 44],
+        [0.92, 105, 38],
+      ];
+      for (const [fx, fw, fh] of farBergs) {
+        const bx = fx * width + Math.sin(time * 0.22 + fx * 8) * 3;
+        ctx.beginPath();
+        ctx.moveTo(bx - fw * 0.5, surfaceY + 1);
+        ctx.lineTo(bx - fw * 0.24, surfaceY - fh * 0.78);
+        ctx.lineTo(bx + fw * 0.05, surfaceY - fh);
+        ctx.lineTo(bx + fw * 0.36, surfaceY - fh * 0.55);
+        ctx.lineTo(bx + fw * 0.5, surfaceY + 1);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Floating Icebergs (above & underwater glowing keel!)
       for (const berg of this.icebergs) {
@@ -2849,19 +2925,20 @@ export class OceanRenderer {
     ctx.restore();
   }
 
-  /** Draws the hero diver’s forward acoustic echolocation or narrow 5° Narwhal laser-sonar beam cone. */
+  /** Draws the hero diver’s forward 3D volumetric echolocation sonar cone. */
   private _drawSonarCone(
     ctx: CanvasRenderingContext2D,
     whale: HeroState,
     x: number,
     y: number,
-    isBuzz: boolean
+    isBuzz: boolean,
+    time: number
   ): void {
     const intensity = Math.min(1, whale.sonarFlash) * (isBuzz ? 0.22 : 0.15);
     if (intensity <= 0.005) return;
 
     const scale = whale.scale || 1;
-    const coneLen = (isBuzz ? 310 : 390) * scale;
+    const coneLen = (isBuzz ? 320 : 400) * scale;
     const halfSpread = isBuzz ? 0.34 : 0.46;
 
     ctx.save();
@@ -2870,26 +2947,7 @@ export class OceanRenderer {
     if (whale.facing < 0) ctx.scale(-1, 1);
     if (whale.upsideDown) ctx.scale(1, -1);
 
-    const originX = 104 * scale;
-    const originY = -6 * scale;
-    const grad = ctx.createRadialGradient(originX, originY, 8, originX, originY, coneLen);
-    if (isBuzz) {
-      grad.addColorStop(0, `rgba(245, 185, 66, ${intensity})`);
-      grad.addColorStop(0.55, `rgba(56, 232, 255, ${intensity * 0.35})`);
-      grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
-    } else {
-      grad.addColorStop(0, `rgba(56, 232, 255, ${intensity})`);
-      grad.addColorStop(0.55, `rgba(56, 232, 255, ${intensity * 0.32})`);
-      grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
-    }
-
-    ctx.globalCompositeOperation = 'screen';
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(originX, originY);
-    ctx.arc(originX, originY, coneLen, -halfSpread, halfSpread);
-    ctx.closePath();
-    ctx.fill();
+    drawVolumetricSonarCone(ctx, 104 * scale, -6 * scale, coneLen, halfSpread, time, intensity, isBuzz, this.xrayAlpha);
     ctx.restore();
   }
 
