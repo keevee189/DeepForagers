@@ -3896,27 +3896,34 @@ export function drawBluefinTuna(
   ctx.closePath();
   ctx.fill();
 
-  // Golden-yellow finlets (#facc15) along caudal peduncle with crisp glint
+  // Golden-yellow finlets (#facc15) seated flush along the tapering caudal peduncle
   ctx.fillStyle = '#facc15';
   ctx.strokeStyle = 'rgba(254, 249, 195, 0.52)';
   ctx.lineWidth = rctx.zoomStroke(0.75);
   for (let i = 0; i < 6; i++) {
     const fx = -38 - i * 8.2;
-    const fTail = tailFlex * ((i + 1) / 7) * 0.55;
+    const fTail = tailFlex * Math.pow((i + 1) / 7, 1.35) * 0.72;
+    // Match exact dorsal/ventral peduncle taper (~14.8 px at x=-38 -> ~5.0 px at x=-79),
+    // seating each finlet root 2.5 px inside the body so zero finlets ever float detached.
+    const edgeY = 14.8 - i * 1.95;
+    const rootY = Math.max(1.2, edgeY - 2.5);
+    const tipY = edgeY + (4.5 - i * 0.34);
+
     ctx.beginPath();
-    ctx.moveTo(fx, -12 + fTail);
-    ctx.lineTo(fx - 4, -17 + fTail);
-    ctx.lineTo(fx - 6, -11 + fTail);
+    ctx.moveTo(fx, -rootY + fTail);
+    ctx.lineTo(fx - 4.2, -tipY + fTail);
+    ctx.lineTo(fx - 6.2, -(rootY - 1.2) + fTail);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(fx, 11 + fTail);
-    ctx.lineTo(fx - 4, 16 + fTail);
-    ctx.lineTo(fx - 6, 10 + fTail);
+    ctx.moveTo(fx, rootY + fTail);
+    ctx.lineTo(fx - 4.2, tipY + fTail);
+    ctx.lineTo(fx - 6.2, (rootY - 1.2) + fTail);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
   }
 
   // Fusiform body + lunate caudal fin
