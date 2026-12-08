@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "Fix spec approved" — 2-phase execution: Pass A (accuracy/parity/bugfixes) → user playtest → Pass B (3/4 horizontal cetacean flukes, Bluefin Tier C background schoolmates, B1 surface/atmosphere, B2 #1 & #4) → user playtest → checkpoint commit + /check-code & /check-ui. |
 | Implemented | Done | 2026-12-08 | Checkpoint commit `df7bfc8` (`fix(heros-2.5d-polish-and-surface): implemented`), post-review fixes at `3010b6b`. |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-08 | "weverified, archive the fix" |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` *(plus minor copy/HUD bugfixes noted below)*
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`plans/2.5d-migration-blueprint.md`](../../2.5d-migration-blueprint.md)
