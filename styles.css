@@ -5525,7 +5525,8 @@ dialog.overlay.complete-overlay:not([open]) {
 
 .atlas-pin:hover,
 .atlas-pin:focus-visible,
-.atlas-pin.is-active {
+.atlas-pin.is-active,
+.atlas-pin.is-focused {
   z-index: 12;
   outline: none;
 }
@@ -5556,15 +5557,33 @@ dialog.overlay.complete-overlay:not([open]) {
 
 .atlas-pin:hover .atlas-pin-disc,
 .atlas-pin:focus-visible .atlas-pin-disc,
-.atlas-pin.is-active .atlas-pin-disc {
+.atlas-pin.is-active .atlas-pin-disc,
+.atlas-pin.is-focused .atlas-pin-disc {
   transform: scale(1.16);
   box-shadow: 0 8px 24px rgba(0, 10, 26, 0.72), 0 0 24px rgba(56, 232, 255, 0.56);
 }
 
+.atlas-pin.is-focused .atlas-pin-disc {
+  border-color: #ffffff;
+  box-shadow:
+    0 0 0 4px rgba(56, 232, 255, 0.34),
+    0 0 0 8px rgba(56, 232, 255, 0.14),
+    0 8px 26px rgba(0, 10, 26, 0.78);
+}
+
 .atlas-pin.is-episode:hover .atlas-pin-disc,
 .atlas-pin.is-episode:focus-visible .atlas-pin-disc,
-.atlas-pin.is-episode.is-active .atlas-pin-disc {
+.atlas-pin.is-episode.is-active .atlas-pin-disc,
+.atlas-pin.is-episode.is-focused .atlas-pin-disc {
   box-shadow: 0 8px 24px rgba(0, 10, 26, 0.72), 0 0 24px rgba(245, 185, 66, 0.62);
+}
+
+.atlas-pin.is-episode.is-focused .atlas-pin-disc {
+  border-color: #fff6d6;
+  box-shadow:
+    0 0 0 4px rgba(245, 185, 66, 0.40),
+    0 0 0 8px rgba(245, 185, 66, 0.16),
+    0 8px 26px rgba(0, 10, 26, 0.78);
 }
 
 .atlas-pin-disc svg {
@@ -5608,7 +5627,8 @@ dialog.overlay.complete-overlay:not([open]) {
 
 .atlas-cluster:hover,
 .atlas-cluster:focus-visible,
-.atlas-cluster.is-active {
+.atlas-cluster.is-active,
+.atlas-cluster.is-focused {
   z-index: 14;
   outline: none;
 }
@@ -5638,9 +5658,18 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .atlas-cluster:hover .atlas-cluster-orb,
-.atlas-cluster:focus-visible .atlas-cluster-orb {
+.atlas-cluster:focus-visible .atlas-cluster-orb,
+.atlas-cluster.is-focused .atlas-cluster-orb {
   transform: scale(1.1);
   box-shadow: 0 10px 28px rgba(0, 10, 28, 0.72), 0 0 30px rgba(56, 232, 255, 0.56);
+}
+
+.atlas-cluster.is-focused .atlas-cluster-orb {
+  border-color: #ffffff;
+  box-shadow:
+    0 0 0 4px rgba(56, 232, 255, 0.36),
+    0 0 0 9px rgba(56, 232, 255, 0.15),
+    0 10px 28px rgba(0, 10, 28, 0.8);
 }
 
 .atlas-cluster-glyph {

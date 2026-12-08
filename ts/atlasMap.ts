@@ -1306,3 +1306,115 @@ export function renderExpeditionAtlas(
   ctx.stroke();
   ctx.restore();
 }
+
+export type AtlasNavDirection = 'left' | 'right' | 'up' | 'down';
+
+export interface AtlasNavTarget {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Collects all currently visible pins and cluster orbs into one uniform navigation target list. */
+export function collectAtlasNavTargets(layout: AtlasLayoutResult): AtlasNavTarget[] {
+  const targets: AtlasNavTarget[] = [];
+  for (const pin of layout.pins) {
+    targets.push({ id: pin.id, x: pin.x, y: pin.y });
+  }
+  for (const cluster of layout.clusters) {
+    targets.push({ id: `cluster:${cluster.id}`, x: cluster.x, y: cluster.y });
+  }
+  return targets;
+}
+
+/** Picks the visible target closest to the viewport center (deterministic tie-break by id). */
+export function pickCenterAtlasTarget(
+  targets: readonly AtlasNavTarget[],
+  viewWidth: number,
+  viewHeight: number
+): string | null {
+  if (targets.length === 0) return null;
+  const cx = viewWidth / 2;
+  const cy = viewHeight / 2;
+  let best = targets[0];
+  let bestDist2 = (best.x - cx) ** 2 + (best.y - cy) ** 2;
+  for (let i = 1; i < targets.length; i++) {
+    const t = targets[i];
+    const d2 = (t.x - cx) ** 2 + (t.y - cy) ** 2;
+    if (d2 < bestDist2 || (d2 === bestDist2 && t.id < best.id)) {
+      best = t;
+      bestDist2 = d2;
+    }
+  }
+  return best.id;
+}
+
+function scoreDirectionalCandidate(
+  candidates: readonly { id: string; along: number; perp: number }[]
+): string | null {
+  if (candidates.length === 0) return null;
+  let best = candidates[0];
+  let bestScore = best.along + 2.5 * best.perp;
+  for (let i = 1; i < candidates.length; i++) {
+    const c = candidates[i];
+    const score = c.along + 2.5 * c.perp;
+    if (score < bestScore || (score === bestScore && c.id < best.id)) {
+      best = c;
+      bestScore = score;
+    }
+  }
+  return best.id;
+}
+
+/**
+ * Finds the next target in `direction` from `currentId` using a directional cone (`perp <= 1.15 * along`)
+ * with half-plane fallback, plus horizontal globe wrapping when `wrapWidth > 0` for `'left'` / `'right'`.
+ */
+export function findNextAtlasTarget(
+  targets: readonly AtlasNavTarget[],
+  currentId: string,
+  direction: AtlasNavDirection,
+  wrapWidth = 0
+): string | null {
+  if (targets.length === 0) return null;
+  const current = targets.find((t) => t.id === currentId);
+  if (!current) return targets[0].id;
+  if (targets.length === 1) return current.id;
+
+  const cone: { id: string; along: number; perp: number }[] = [];
+  const halfPlane: { id: string; along: number; perp: number }[] = [];
+
+  for (const t of targets) {
+    if (t.id === currentId) continue;
+    const dx = t.x - current.x;
+    const dy = t.y - current.y;
+    const along =
+      direction === 'right' ? dx : direction === 'left' ? -dx : direction === 'down' ? dy : -dy;
+    const perp = direction === 'left' || direction === 'right' ? Math.abs(dy) : Math.abs(dx);
+    if (along > 1) {
+      const item = { id: t.id, along, perp };
+      halfPlane.push(item);
+      if (perp <= along * 1.15) {
+        cone.push(item);
+      }
+    }
+  }
+
+  const direct = scoreDirectionalCandidate(cone) ?? scoreDirectionalCandidate(halfPlane);
+  if (direct) return direct;
+
+  if ((direction === 'left' || direction === 'right') && wrapWidth > 0) {
+    const wrapped: { id: string; along: number; perp: number }[] = [];
+    for (const t of targets) {
+      if (t.id === currentId) continue;
+      const dx = t.x - current.x;
+      const along = direction === 'right' ? dx + wrapWidth : -dx + wrapWidth;
+      if (along > 1) {
+        wrapped.push({ id: t.id, along, perp: Math.abs(t.y - current.y) });
+      }
+    }
+    return scoreDirectionalCandidate(wrapped) ?? current.id;
+  }
+
+  return current.id;
+}
