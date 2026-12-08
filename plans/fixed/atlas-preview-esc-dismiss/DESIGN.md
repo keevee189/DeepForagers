@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "i have checked it. lets go ahead with 1" |
 | Implemented | Done | 2026-12-08 | Commit (`fix(atlas-preview-esc-dismiss): implemented`): `5de4d87` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-08 | "yes please." (verified & archived) |
 
 - **Track:** `Track A — UI / Routing / State`
 
