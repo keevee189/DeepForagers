@@ -754,6 +754,18 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           'Expected exactly one .is-focused target after ArrowRight'
         );
 
+        // Escape dismisses the preview card while keeping the .is-focused halo
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => {
+          const card = document.getElementById('atlas-preview-card');
+          return card === null || card.classList.contains('hidden');
+        });
+        assert.equal(
+          await page.locator('.atlas-cluster.is-focused, .atlas-pin.is-focused').count(),
+          1,
+          'Expected .is-focused halo to remain after Escape dismisses preview card'
+        );
+
         // Hover/focus a cluster orb, Enter to zoom in, Esc to step out and restore that cluster orb
         const firstCluster = page.locator('.atlas-cluster').first();
         const clusterId = await firstCluster.getAttribute('data-cluster-id');
@@ -773,6 +785,25 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           'Expected exactly one focused pin inside zoomed cluster'
         );
 
+        // Wait past the 380ms Esc debounce, open preview via ArrowRight, verify 1st Esc closes card and 2nd Esc steps out
+        await page.waitForTimeout(420);
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(() => {
+          const card = document.getElementById('atlas-preview-card');
+          return card !== null && !card.classList.contains('hidden');
+        });
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => {
+          const card = document.getElementById('atlas-preview-card');
+          return card === null || card.classList.contains('hidden');
+        });
+        assert.equal(
+          await page.locator('.atlas-cluster').count(),
+          0,
+          'First Escape should dismiss preview card without stepping out of cluster'
+        );
+
+        await page.waitForTimeout(420);
         await page.keyboard.press('Escape');
         await page.waitForFunction(
           (id) =>

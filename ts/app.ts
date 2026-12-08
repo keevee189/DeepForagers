@@ -1244,6 +1244,8 @@ export class DeepForagersApp {
           if (this.overlays.isGuideOpen()) {
             this.escLockUntilMs = performance.now() + 380;
             this.dom.btnCloseGuide.click();
+          } else if (this.atlas.dismissPreview()) {
+            this.escLockUntilMs = performance.now() + 380;
           } else if (this.atlas.isZoomedIn()) {
             this.escLockUntilMs = performance.now() + 380;
             this.atlas.stepOutCluster();

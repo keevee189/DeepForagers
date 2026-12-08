@@ -2755,6 +2755,20 @@ export class ExpeditionAtlasController {
     this.dom.atlasPreviewCard.classList.add('hidden');
   }
 
+  /** Dismisses an open Atlas preview card in map mode, returning focus to the active marker if needed. */
+  public dismissPreview(): boolean {
+    if (this.viewMode !== 'atlas' || this.dom.atlasPreviewCard.classList.contains('hidden')) {
+      return false;
+    }
+    const activeEl = document.activeElement;
+    if (activeEl instanceof HTMLElement && this.dom.atlasPreviewCard.contains(activeEl)) {
+      const marker = this.dom.atlasMarkerLayer.querySelector<HTMLElement>('.atlas-pin.is-focused, .atlas-cluster.is-focused');
+      marker?.focus({ preventScroll: true });
+    }
+    this.hidePreview();
+    return true;
+  }
+
   private _showPinPreview(entry: AtlasCatalogEntry): void {
     const pin = this.currentLayout?.pins.find((p) => p.id === entry.id);
     if (!pin) return;

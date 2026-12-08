@@ -157,7 +157,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 | **`?`** | Open / Close the **Keyboard Shortcuts** popover |
 | **`←`** **`→`** **`↑`** **`↓`** / **`Enter`** | Move the focus halo between **Expedition Atlas** markers (wrapping horizontally) / open the focused cluster or launch the focused expedition |
 | **`V`** | Start the **Ocean Reel** screensaver (Atlas landing page only; full-screen) |
-| **`Esc`** | Step back one layer: close any open modal/drawer/fact card, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
+| **`Esc`** | Step back one layer: close any open modal/drawer/fact card/Atlas preview card, exit Cinema Mode, return from a live dive/episode to the **Global Expedition Atlas**, or zoom out from a regional Atlas cluster to **World View** |
 
 ### Mouse / Touch Interactions
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!
