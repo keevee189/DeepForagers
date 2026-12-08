@@ -5565,6 +5565,7 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .atlas-pin.is-focused .atlas-pin-disc {
+  animation: none;
   transform: scale(1.22);
   border-width: 3px;
   border-color: #ffffff;
