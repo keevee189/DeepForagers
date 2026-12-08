@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | *"1. fix spec approved. lets see how the hunt looks in all its glory / 2. Z-parallax on spermy is good as a first try. Or should we also have it around the prey too."* — Scoped to Spermy's dive (`diver === 'whale'`), with Z-parallax snow + foreground DOF spanning both Spermy and prey, plus 3D-layered Colossal Squid tentacles & bioluminescent bloom. |
-| Implemented | Done | 2026-12-08 | Commit (`fix(spermy-in-2.5d): implemented`): pending local commit |
+| Implemented | Done | 2026-12-08 | Commits `118b274`..`b8248f7` on `20261208-spermy-in-2.5D` (Spermy 2.5D + Colossal Squid + Z-layered wildlife + Tier B Antarctic fauna + sunlit 2.5D Vertical Logging Pod). |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -53,8 +53,8 @@ The **Bull Sperm Whale ("Spermy")** is DeepForagers' flagship Hero Diver, spanni
 ### 2.4 Planned Files Touched (Stage 2 — Only After Approval)
 - `ts/render/depth25d.ts` *(new shared helper)* — cached bokeh/bloom sprite atlas, `(x, y, z)` perspective projection & depth-bucketed marine snow, ambient wildlife Z-depth placement (`computeCreatureDepth`) & synced parallax X (`projectCreatureScreenX`), procedural dorsal caustics helper, volumetric sonar cone helper.
 - `ts/render/divers.ts` — upgrade Sperm Whale natural renderer (cylindrical form shading, dorsal knuckles, curved scars, near/far flippers, caustic wrap, 3D roll foreshortening) while preserving `1 - 0.74 * xa` X-Ray fade and exact X-Ray anatomy.
-- `ts/render/creatures.ts` — upgrade Colossal Squid (back/front tentacles, cylindrical crimson mantle, rim light) and Antarctic ambient wildlife (`penguin`, `krill`, `seal`, `crabeater_seal`, `leopard_seal`, `orca`, `comb_jelly`, `lanternfish`, `dragonfish`, `dumbo`, `jellyfish`) to Tier B 2.5D form shading, back/front school layering, and translucent dome sheen.
-- `ts/renderer.ts` — wire multiplane Antarctic icebergs, 3D perspective marine snow (back + foreground DOF pass), 3D Z-sorted ambient wildlife (with synced click/hover hit-testing and foreground small-creature pass), and midnight volumetric sonar / Colossal Squid bioluminescent bloom into the Sperm Whale dive column.
+- `ts/render/creatures.ts` — upgrade Colossal Squid (back/front tentacles, cylindrical crimson mantle, rim light) and Antarctic ambient wildlife (`penguin`, `krill`, `seal`, `crabeater_seal`, `leopard_seal`, `elephant_seal`, `orca`, `shark`, `bottlenose_whale`, `sperm_whale`, `comb_jelly`, `lanternfish`, `dragonfish`, `dumbo`, `jellyfish`) to Tier B 2.5D form shading, back/front school layering, and translucent dome sheen.
+- `ts/renderer.ts` — wire multiplane Antarctic icebergs, 3D perspective marine snow (back + foreground DOF pass), 3D Z-sorted ambient wildlife (with synced click/hover hit-testing and foreground small-creature pass), midnight volumetric sonar / Colossal Squid bioluminescent bloom, and sunlit 2.5D Vertical Logging Pod companions into the Sperm Whale dive column.
 - `ts/pwa.ts` — register `/dist/render/depth25d.js` in `SHELL_PRECACHE_URLS` (`SHELL_CACHE = v103`).
 - `tests/depth25d.test.ts` — unit tests for pure `depth25d.ts` projection/bounds/wildlife-depth math + existing full test suite (`npm test`) + live browser check at `1280×800` and `390×844`.
 
@@ -80,6 +80,6 @@ The **Bull Sperm Whale ("Spermy")** is DeepForagers' flagship Hero Diver, spanni
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (390/390) | 2026-12-08 | Includes 7 `tests/depth25d.test.ts` tests (projection, haze, roll, wildlife Z-planes & synced parallax X) + PWA precache parity (`SHELL_CACHE = v103`). |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | Verified `http://localhost:8129/?diver=whale&mode=deep` across surface, twilight natural, midnight X-Ray, and `390×844` mobile; 0 console/page errors. |
-| Local checkpoint commit (`fix(spermy-in-2.5d): implemented`) | Pending | 2026-12-08 | Clean git tree before review |
+| Local checkpoint commit (`fix(spermy-in-2.5d): implemented`) | PASS | 2026-12-08 | Clean git tree on `20261208-spermy-in-2.5D` (`118b274`..`b8248f7`) ready for `/check-code` and `/check-ui` |
 | `/check-code 20261208 plans/fixes/spermy-in-2.5d` | Pending | | |
 | `/check-ui plans/fixes/spermy-in-2.5d 20261208 <url>` | Pending | | |
