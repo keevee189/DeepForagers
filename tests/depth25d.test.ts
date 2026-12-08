@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   computeCreatureDepth,
   computeRollForeshortening,
+  computeSonarRingRadii,
+  computeUnderIceCrystalDepth,
   createBioCloudParticles,
   createDepthSnowField,
   depthHazeAlpha,
@@ -71,6 +73,14 @@ test('computeCreatureDepth: large wildlife never enters foreground; small wildli
     const orca = computeCreatureDepth(uid, 42, 'orca');
     assert.equal(orca.foreground, false, 'orca must never block hero in foreground');
     assert.ok(orca.z > 0 && orca.scale <= 1 && orca.alpha >= 0.55);
+
+    const ringedSeal = computeCreatureDepth(uid, 32, 'ringed_seal');
+    assert.equal(ringedSeal.foreground, false, 'ringed_seal must stay behind/mid plane');
+    assert.ok(ringedSeal.z > 0 && ringedSeal.scale <= 1);
+
+    const penguinNeighbor = computeCreatureDepth(uid, 28, 'penguin');
+    assert.equal(penguinNeighbor.foreground, false, 'penguin neighbor must stay behind/mid plane');
+    assert.ok(penguinNeighbor.z > 0 && penguinNeighbor.scale <= 1);
   }
 
   let fgCount = 0;
@@ -94,4 +104,31 @@ test('projectCreatureScreenX: center is invariant and far creatures parallax les
   const farX = projectCreatureScreenX(900, 0, 1280, 0.55);
   const nearX = projectCreatureScreenX(900, 0, 1280, 1.15);
   assert.ok(farX < 900 && nearX > 900, 'far should compress toward center, near should expand outward');
+});
+
+test('computeSonarRingRadii: keeps Narwhal 5-deg rings inscribed while wide cones scale proportionally', () => {
+  const narrowNear = computeSonarRingRadii(60, 0.085);
+  const narrowFar = computeSonarRingRadii(320, 0.085);
+  const wide = computeSonarRingRadii(320, 0.46);
+
+  assert.ok(narrowNear.ry < 60 * Math.tan(0.085), 'narrow ring stays inside 5-deg beam wall');
+  assert.ok(narrowFar.ry < 320 * Math.tan(0.085), 'far narrow ring stays inside 5-deg beam wall');
+  assert.ok(wide.ry > narrowFar.ry * 4, 'wide Sperm Whale sonar cone stays much wider than Narwhal laser beam');
+  assert.ok(narrowNear.rx >= 1.4 && narrowNear.ry >= 3.2);
+});
+
+test('computeUnderIceCrystalDepth: deterministic depth span across foreground bokeh and background crystals', () => {
+  assert.deepEqual(computeUnderIceCrystalDepth(7), computeUnderIceCrystalDepth(7));
+  let fg = 0;
+  let bg = 0;
+  for (let i = 0; i < 22; i++) {
+    const c = computeUnderIceCrystalDepth(i);
+    assert.ok(c.xFrac >= 0 && c.xFrac <= 1);
+    assert.ok(c.yOffsetPx >= 18 && c.yOffsetPx <= 165);
+    assert.ok(c.scale > 0.4 && c.scale < 1.35);
+    assert.ok(c.alpha > 0.1 && c.alpha <= 0.6);
+    if (c.z < 0) fg++;
+    else bg++;
+  }
+  assert.ok(fg >= 2 && bg >= 8, 'under-ice crystal field spans foreground bokeh and background crystals');
 });

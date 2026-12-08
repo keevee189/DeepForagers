@@ -107,22 +107,26 @@ export function drawPrey(
     const isGlass = id === 'glass_squid';
     const swell = 0.88 + (prey.mantleExpand ?? 0.5) * 0.3;
 
-    // Back tentacles (darker, receding behind mantle for 2.5D volume on Colossal Squid)
+    // Back/front tentacle separation for ALL squids (back layer darker/receding behind mantle)
     ctx.lineCap = 'round';
     const drawTentacles = (pass: 'back' | 'front'): void => {
       const total = isColossal ? 8 : 6;
       for (let i = 0; i < total; i++) {
-        const isBack = isColossal ? i % 2 === 0 : pass === 'back';
+        const isBack = i % 2 === 0;
         if ((pass === 'back') !== isBack) continue;
         const offset = (i - (isColossal ? 3.5 : 2.5)) * 2.5;
         const isFeedingTentacle = isColossal && (i === 1 || i === 6);
         const len = isFeedingTentacle ? 86 : isColossal ? 48 : 38;
         ctx.strokeStyle = isGlass
-          ? 'rgba(180, 252, 255, 0.72)'
-          : isColossal && pass === 'back'
-            ? 'rgba(110, 24, 46, 0.78)'
+          ? pass === 'back'
+            ? 'rgba(120, 210, 232, 0.42)'
+            : 'rgba(192, 252, 255, 0.82)'
+          : pass === 'back'
+            ? isColossal
+              ? 'rgba(110, 24, 46, 0.78)'
+              : 'rgba(30, 41, 59, 0.52)'
             : prey.data.color;
-        ctx.lineWidth = isFeedingTentacle ? 2.2 : isColossal ? (pass === 'back' ? 2.2 : 2.7) : 2.0;
+        ctx.lineWidth = isFeedingTentacle ? 2.2 : isColossal ? (pass === 'back' ? 2.2 : 2.7) : pass === 'back' ? 1.7 : 2.1;
         ctx.beginPath();
         ctx.moveTo(-14, offset);
         ctx.bezierCurveTo(
@@ -146,7 +150,16 @@ export function drawPrey(
 
     drawTentacles('back');
 
-    ctx.fillStyle = isGlass ? 'rgba(130, 245, 255, 0.35)' : prey.data.accent;
+    // Shaded lateral fins
+    const finGrad = ctx.createLinearGradient(14, -14 * swell, 42, 14 * swell);
+    if (isGlass) {
+      finGrad.addColorStop(0, 'rgba(175, 250, 255, 0.52)');
+      finGrad.addColorStop(1, 'rgba(92, 215, 240, 0.24)');
+    } else {
+      finGrad.addColorStop(0, prey.data.accent);
+      finGrad.addColorStop(1, 'rgba(15, 23, 42, 0.55)');
+    }
+    ctx.fillStyle = finGrad;
     ctx.beginPath();
     ctx.moveTo(14, 0);
     ctx.lineTo(34, -14 * swell);
@@ -155,7 +168,7 @@ export function drawPrey(
     ctx.closePath();
     ctx.fill();
 
-    // 3D cylindrical crimson shading on Colossal Squid mantle
+    // 3D cylindrical shading on ALL squid mantles
     if (isColossal) {
       const mGrad = ctx.createLinearGradient(0, -12 * swell, 0, 12 * swell);
       mGrad.addColorStop(0, '#7f1d1d');
@@ -163,10 +176,20 @@ export function drawPrey(
       mGrad.addColorStop(0.72, '#9f1239');
       mGrad.addColorStop(1, '#450a18');
       ctx.fillStyle = mGrad;
+    } else if (isGlass) {
+      const gGrad = ctx.createLinearGradient(0, -12 * swell, 0, 12 * swell);
+      gGrad.addColorStop(0, 'rgba(218, 252, 255, 0.58)');
+      gGrad.addColorStop(0.42, 'rgba(138, 238, 255, 0.26)');
+      gGrad.addColorStop(1, 'rgba(72, 184, 224, 0.44)');
+      ctx.fillStyle = gGrad;
     } else {
-      ctx.fillStyle = isGlass ? 'rgba(150, 250, 255, 0.38)' : prey.data.color;
+      const mGrad = ctx.createLinearGradient(0, -12 * swell, 0, 12 * swell);
+      mGrad.addColorStop(0, prey.data.accent);
+      mGrad.addColorStop(0.38, prey.data.color);
+      mGrad.addColorStop(1, '#1e1b2e');
+      ctx.fillStyle = mGrad;
     }
-    ctx.strokeStyle = isGlass ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.28)';
+    ctx.strokeStyle = isGlass ? 'rgba(232, 254, 255, 0.85)' : 'rgba(255, 255, 255, 0.30)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(40, 0);
@@ -177,16 +200,19 @@ export function drawPrey(
     ctx.fill();
     ctx.stroke();
 
-    if (isColossal) {
-      // Dorsal rim highlight along rounded mantle
-      ctx.strokeStyle = 'rgba(253, 164, 175, 0.55)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(34, -2);
-      ctx.quadraticCurveTo(14, -10.5 * swell, -10, -6.5 * swell);
-      ctx.stroke();
-      drawTentacles('front');
-    }
+    // Dorsal rim highlight along rounded mantle
+    ctx.strokeStyle = isColossal
+      ? 'rgba(253, 164, 175, 0.55)'
+      : isGlass
+        ? 'rgba(255, 255, 255, 0.65)'
+        : 'rgba(226, 232, 240, 0.44)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(34, -2);
+    ctx.quadraticCurveTo(14, -10.5 * swell, -10, -6.5 * swell);
+    ctx.stroke();
+
+    drawTentacles('front');
 
     const eyeR = isColossal ? 6.2 : 4.2;
     rctx.drawGlowSprite(ctx, -8, -2.5, isColossal ? 15 : 8.5, isColossal ? 15 : 8.5, 'sonar_gold', 255, 209, 102, 0.65);
@@ -204,7 +230,13 @@ export function drawPrey(
     ctx.fill();
   } else if (id === 'starry_skate') {
     const flap = Math.sin(time * 4.5) * 6;
-    ctx.fillStyle = prey.data.color;
+    // Cylindrical disc shading (darker far wing margin -> lit central ridge)
+    const skateGrad = ctx.createLinearGradient(0, -24 + flap, 0, 24 - flap);
+    skateGrad.addColorStop(0, '#303c4a');
+    skateGrad.addColorStop(0.38, '#6e7f91');
+    skateGrad.addColorStop(0.68, prey.data.color);
+    skateGrad.addColorStop(1, '#263240');
+    ctx.fillStyle = skateGrad;
     ctx.beginPath();
     ctx.moveTo(34, 0);
     ctx.quadraticCurveTo(6, -24 + flap, -16, -5);
@@ -213,7 +245,14 @@ export function drawPrey(
     ctx.quadraticCurveTo(6, 24 - flap, 34, 0);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = prey.data.accent;
+    // Dorsal ridge highlight
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.44)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(28, 0);
+    ctx.quadraticCurveTo(4, -3, -24, 0);
+    ctx.stroke();
+    // Raised star spots with specular centers
     const spots: ReadonlyArray<readonly [number, number]> = [
       [-4, -7],
       [8, -5],
@@ -222,16 +261,33 @@ export function drawPrey(
       [14, 0],
     ];
     for (const [sx, sy] of spots) {
+      ctx.fillStyle = prey.data.accent;
       ctx.beginPath();
-      ctx.arc(sx, sy, 2.0, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+      ctx.beginPath();
+      ctx.arc(sx - 0.5, sy - 0.6, 0.75, 0, Math.PI * 2);
       ctx.fill();
     }
+    // Eye/spiracle speculars
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(18, -3, 1.8, 0, Math.PI * 2);
+    ctx.arc(18, 3, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(18.6, -3.6, 0.65, 0, Math.PI * 2);
+    ctx.arc(18.6, 2.4, 0.65, 0, Math.PI * 2);
+    ctx.fill();
   } else if (id === 'deep_octopus') {
     if (prey.hopJetting) {
-      ctx.strokeStyle = prey.data.color;
-      ctx.lineWidth = 3.5;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) {
+      // Back-layer dimmer trailing arms
+      ctx.strokeStyle = 'rgba(131, 56, 86, 0.68)';
+      ctx.lineWidth = 3.0;
+      for (let i = 0; i < 6; i += 2) {
         const yOff = (i - 2.5) * 3.2;
         const wave = Math.sin(time * 9 + i * 0.9) * 5;
         ctx.beginPath();
@@ -239,10 +295,31 @@ export function drawPrey(
         ctx.quadraticCurveTo(-24, yOff + wave, -40, yOff * 1.1 - wave * 0.8);
         ctx.stroke();
       }
-      ctx.fillStyle = prey.data.color;
+      // Radial-shaded 3D mantle dome
+      const mGrad = ctx.createRadialGradient(8, -5, 2, 4, 0, 22);
+      mGrad.addColorStop(0, prey.data.accent);
+      mGrad.addColorStop(0.55, prey.data.color);
+      mGrad.addColorStop(1, '#4c1d33');
+      ctx.fillStyle = mGrad;
       ctx.beginPath();
       ctx.ellipse(4, 0, 21, 11.5, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 228, 236, 0.38)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(4, -1, 18, 9.2, 0, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+      // Front-layer brighter arms
+      ctx.strokeStyle = prey.data.color;
+      ctx.lineWidth = 3.5;
+      for (let i = 1; i < 6; i += 2) {
+        const yOff = (i - 2.5) * 3.2;
+        const wave = Math.sin(time * 9 + i * 0.9) * 5;
+        ctx.beginPath();
+        ctx.moveTo(-10, yOff * 0.6);
+        ctx.quadraticCurveTo(-24, yOff + wave, -40, yOff * 1.1 - wave * 0.8);
+        ctx.stroke();
+      }
       ctx.fillStyle = '#fff';
       ctx.beginPath();
       ctx.arc(11, -4, 3.1, 0, Math.PI * 2);
@@ -253,12 +330,18 @@ export function drawPrey(
       ctx.arc(11.8, -4, 1.6, 0, Math.PI * 2);
       ctx.arc(11.8, 4, 1.6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(12.3, -4.5, 0.6, 0, Math.PI * 2);
+      ctx.arc(12.3, 3.5, 0.6, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       const swell = 0.92 + (prey.mantleExpand ?? 0.7) * 0.16;
-      ctx.strokeStyle = prey.data.color;
-      ctx.lineWidth = 4;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) {
+      // Back-layer dimmer resting arms
+      ctx.strokeStyle = 'rgba(131, 56, 86, 0.68)';
+      ctx.lineWidth = 3.4;
+      for (let i = 0; i < 6; i += 2) {
         const ang = (i / 5 - 0.5) * 1.4;
         ctx.beginPath();
         ctx.moveTo(-4, 6);
@@ -270,10 +353,35 @@ export function drawPrey(
         );
         ctx.stroke();
       }
-      ctx.fillStyle = prey.data.color;
+      // Radial-shaded 3D dome mantle
+      const domeGrad = ctx.createRadialGradient(-5, -11, 2, 0, -4, 19);
+      domeGrad.addColorStop(0, prey.data.accent);
+      domeGrad.addColorStop(0.55, prey.data.color);
+      domeGrad.addColorStop(1, '#4c1d33');
+      ctx.fillStyle = domeGrad;
       ctx.beginPath();
       ctx.ellipse(0, -4, 17 * swell, 18 / Math.sqrt(swell), 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 228, 236, 0.36)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(0, -5, 14.5 * swell, 15 / Math.sqrt(swell), 0, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      // Front-layer brighter arms
+      ctx.strokeStyle = prey.data.color;
+      ctx.lineWidth = 4.0;
+      for (let i = 1; i < 6; i += 2) {
+        const ang = (i / 5 - 0.5) * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-4, 6);
+        ctx.quadraticCurveTo(
+          -18 + Math.cos(ang) * 8,
+          16 + Math.sin(time * 4.5 + i) * 4,
+          -26 + i * 9.5,
+          22 + Math.cos(time * 3.8 + i) * 3
+        );
+        ctx.stroke();
+      }
       ctx.fillStyle = '#fff';
       ctx.beginPath();
       ctx.arc(-6, 0, 3.5, 0, Math.PI * 2);
@@ -284,10 +392,20 @@ export function drawPrey(
       ctx.arc(-6, 0, 1.8, 0, Math.PI * 2);
       ctx.arc(6, 0, 1.8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-5.4, -0.6, 0.65, 0, Math.PI * 2);
+      ctx.arc(6.6, -0.6, 0.65, 0, Math.PI * 2);
+      ctx.fill();
     }
   } else if (id === 'halibut') {
     const tail = Math.sin(time * 5.2) * 5;
-    ctx.fillStyle = prey.data.color;
+    const hGrad = ctx.createLinearGradient(0, -20, 0, 20);
+    hGrad.addColorStop(0, '#525c44');
+    hGrad.addColorStop(0.38, '#8a9274');
+    hGrad.addColorStop(0.75, prey.data.color);
+    hGrad.addColorStop(1, '#3a4230');
+    ctx.fillStyle = hGrad;
     ctx.beginPath();
     ctx.moveTo(32, 0);
     ctx.quadraticCurveTo(10, -20, -20, -6);
@@ -301,10 +419,29 @@ export function drawPrey(
     ctx.strokeStyle = prey.data.accent;
     ctx.lineWidth = 1.2;
     ctx.stroke();
+    // Camouflage mottles + dorsal rim
+    ctx.fillStyle = 'rgba(218, 228, 196, 0.25)';
+    for (const [mx, my, mr] of [[-4, -5, 2.4], [8, 4, 2.8], [-12, 3, 2.0]] as const) {
+      ctx.beginPath();
+      ctx.ellipse(mx, my, mr * 1.3, mr * 0.8, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(226, 236, 208, 0.36)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(28, -2);
+    ctx.quadraticCurveTo(8, -18, -18, -5);
+    ctx.stroke();
+    // Double eyes with speculars
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(20, -4, 2.2, 0, Math.PI * 2);
     ctx.arc(16, -7, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(20.7, -4.7, 0.75, 0, Math.PI * 2);
+    ctx.arc(16.6, -7.6, 0.6, 0, Math.PI * 2);
     ctx.fill();
   } else if (
     id === 'arctic_cod' ||
@@ -314,21 +451,36 @@ export function drawPrey(
     id === 'japanese_sardine' ||
     id === 'chub_mackerel'
   ) {
-    const offsets: ReadonlyArray<readonly [number, number]> = [
+    // Tier B 2-layer school: shared countershaded gradient for front layer + dimmer smaller back layer
+    const frontGrad = ctx.createLinearGradient(0, -6.5, 0, 6.5);
+    frontGrad.addColorStop(0, '#334e6e');
+    frontGrad.addColorStop(0.36, '#9ad4f0');
+    frontGrad.addColorStop(0.68, '#f0f9ff');
+    frontGrad.addColorStop(1, '#9ab8cc');
+
+    const backOffsets: ReadonlyArray<readonly [number, number]> = [
+      [-26, -18],
+      [25, -16],
+      [-2, 19],
+    ];
+    const frontOffsets: ReadonlyArray<readonly [number, number]> = [
       [0, 0],
       [-20, -14],
       [18, -11],
       [-14, 14],
       [14, 12],
     ];
-    offsets.forEach(([ox, oy], idx) => {
+
+    const drawSchoolFish = (ox: number, oy: number, idx: number, isBack: boolean): void => {
       ctx.save();
       ctx.translate(ox, oy + Math.sin(time * 6.5 + idx * 1.1) * 3.5);
-      const grad = ctx.createLinearGradient(-16, -6, 16, 6);
-      grad.addColorStop(0, '#78b8d8');
-      grad.addColorStop(0.5, '#e6f8ff');
-      grad.addColorStop(1, '#9cd8f4');
-      ctx.fillStyle = grad;
+      if (isBack) {
+        ctx.scale(0.78, 0.78);
+        ctx.globalAlpha *= 0.56;
+        ctx.fillStyle = '#689cc0';
+      } else {
+        ctx.fillStyle = frontGrad;
+      }
       ctx.beginPath();
       ctx.moveTo(15, 0);
       ctx.quadraticCurveTo(4, -6.5, -14, -2);
@@ -339,14 +491,35 @@ export function drawPrey(
       ctx.quadraticCurveTo(4, 6.5, 15, 0);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(9.5, -1.2, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      if (!isBack) {
+        ctx.strokeStyle = 'rgba(30, 58, 95, 0.52)';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(14, -0.5);
+        ctx.quadraticCurveTo(4, -6.3, -13, -2);
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(9.5, -1.2, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(10.0, -1.7, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
-    });
+    };
+
+    backOffsets.forEach(([ox, oy], idx) => drawSchoolFish(ox, oy, idx + 10, true));
+    frontOffsets.forEach(([ox, oy], idx) => drawSchoolFish(ox, oy, idx, false));
   } else if (id === 'antarctic_krill') {
-    const offsets: ReadonlyArray<readonly [number, number]> = [
+    const backOffsets: ReadonlyArray<readonly [number, number]> = [
+      [-26, -18],
+      [24, -16],
+      [-22, 6],
+      [2, 20],
+    ];
+    const frontOffsets: ReadonlyArray<readonly [number, number]> = [
       [0, 0],
       [-22, -13],
       [18, -10],
@@ -354,47 +527,77 @@ export function drawPrey(
       [16, 13],
       [-4, -20],
     ];
-    offsets.forEach(([ox, oy], idx) => {
+    const drawKrill = (ox: number, oy: number, idx: number, isBack: boolean): void => {
       ctx.save();
       ctx.translate(ox, oy + Math.sin(time * 7.2 + idx * 1.3) * 3.2);
-      ctx.fillStyle = idx % 2 === 0 ? '#ff7b89' : '#fda4af';
+      if (isBack) {
+        ctx.scale(0.76, 0.76);
+        ctx.globalAlpha *= 0.54;
+      }
+      ctx.fillStyle = isBack ? '#d96a7a' : idx % 2 === 0 ? '#ff7b89' : '#fda4af';
       ctx.beginPath();
       ctx.ellipse(0, 0, 10, 3.2, -0.06, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffd166';
-      ctx.beginPath();
-      ctx.ellipse(2.5, -0.5, 4.5, 1.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 228, 230, 0.75)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(9, -1);
-      ctx.lineTo(15, -4);
-      ctx.moveTo(9, 1);
-      ctx.lineTo(14, 3.5);
-      ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(8.2, -0.8, 1.1, 0, Math.PI * 2);
-      ctx.fill();
+      if (!isBack) {
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.ellipse(2.5, -0.5, 4.5, 1.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 241, 242, 0.65)';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.ellipse(0, -1, 8, 2.2, -0.06, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 228, 230, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(9, -1);
+        ctx.lineTo(15, -4);
+        ctx.moveTo(9, 1);
+        ctx.lineTo(14, 3.5);
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(8.2, -0.8, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(8.5, -1.1, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
-    });
+    };
+    backOffsets.forEach(([ox, oy], idx) => drawKrill(ox, oy, idx + 8, true));
+    frontOffsets.forEach(([ox, oy], idx) => drawKrill(ox, oy, idx, false));
   } else if (id === 'antarctic_lanternfish') {
-    const offsets: ReadonlyArray<readonly [number, number]> = [
+    const frontGrad = ctx.createLinearGradient(0, -6.5, 0, 6.5);
+    frontGrad.addColorStop(0, '#1e3a8a');
+    frontGrad.addColorStop(0.42, '#60a5fa');
+    frontGrad.addColorStop(0.75, '#dbeafe');
+    frontGrad.addColorStop(1, '#64748b');
+
+    const backOffsets: ReadonlyArray<readonly [number, number]> = [
+      [-26, -18],
+      [25, -16],
+      [-2, 19],
+    ];
+    const frontOffsets: ReadonlyArray<readonly [number, number]> = [
       [0, 0],
       [-21, -13],
       [19, -11],
       [-14, 15],
       [16, 12],
     ];
-    offsets.forEach(([ox, oy], idx) => {
+    const drawLantern = (ox: number, oy: number, idx: number, isBack: boolean): void => {
       ctx.save();
       ctx.translate(ox, oy + Math.sin(time * 6.0 + idx * 1.15) * 3.6);
-      const grad = ctx.createLinearGradient(-15, -6, 15, 6);
-      grad.addColorStop(0, '#3b82f6');
-      grad.addColorStop(0.55, '#93c5fd');
-      grad.addColorStop(1, '#e0f2fe');
-      ctx.fillStyle = grad;
+      if (isBack) {
+        ctx.scale(0.78, 0.78);
+        ctx.globalAlpha *= 0.56;
+        ctx.fillStyle = '#3b6cb5';
+      } else {
+        ctx.fillStyle = frontGrad;
+      }
       ctx.beginPath();
       ctx.moveTo(15, 0);
       ctx.quadraticCurveTo(4, -6.5, -14, -2);
@@ -405,19 +608,33 @@ export function drawPrey(
       ctx.quadraticCurveTo(4, 6.5, 15, 0);
       ctx.closePath();
       ctx.fill();
-      // Glowing cyan ventral photophores
-      ctx.fillStyle = '#7ef9ff';
-      for (const px of [-6, -1, 4, 8]) {
+      if (!isBack) {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+        ctx.lineWidth = 0.85;
         ctx.beginPath();
-        ctx.arc(px, 3.3, 1.1, 0, Math.PI * 2);
+        ctx.moveTo(13, -0.8);
+        ctx.quadraticCurveTo(3, -6, -12, -1.8);
+        ctx.stroke();
+        // Glowing cyan ventral photophores
+        ctx.fillStyle = '#7ef9ff';
+        for (const px of [-6, -1, 4, 8]) {
+          ctx.beginPath();
+          ctx.arc(px, 3.3, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(9.5, -1.2, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(10.0, -1.7, 0.55, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(9.5, -1.2, 1.5, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
-    });
+    };
+    backOffsets.forEach(([ox, oy], idx) => drawLantern(ox, oy, idx + 8, true));
+    frontOffsets.forEach(([ox, oy], idx) => drawLantern(ox, oy, idx, false));
   } else if (id === 'lions_mane_jelly') {
     const pulse = Math.sin(time * 2.6) * 0.12;
     const bellR = 24 * (1 + pulse * 0.35);
@@ -542,35 +759,79 @@ export function drawPrey(
     }
     ctx.restore();
   } else if (id === 'grenadier') {
-    const offsets: ReadonlyArray<readonly [number, number]> = [
+    const frontGrad = ctx.createLinearGradient(0, -9, 0, 9);
+    frontGrad.addColorStop(0, '#334155');
+    frontGrad.addColorStop(0.42, prey.data.color);
+    frontGrad.addColorStop(0.75, prey.data.accent);
+    frontGrad.addColorStop(1, '#1e293b');
+    const backOffsets: ReadonlyArray<readonly [number, number]> = [
+      [-26, -20],
+      [22, 16],
+    ];
+    const frontOffsets: ReadonlyArray<readonly [number, number]> = [
       [0, 0],
       [-22, -16],
       [18, -14],
       [-14, 16],
     ];
-    offsets.forEach(([ox, oy], idx) => {
+    const drawRattail = (ox: number, oy: number, idx: number, isBack: boolean): void => {
       ctx.save();
       ctx.translate(ox, oy + Math.sin(time * 5 + idx) * 4);
-      ctx.fillStyle = prey.data.color;
+      if (isBack) {
+        ctx.scale(0.78, 0.78);
+        ctx.globalAlpha *= 0.55;
+        ctx.fillStyle = '#475569';
+      } else {
+        ctx.fillStyle = frontGrad;
+      }
       ctx.beginPath();
       ctx.moveTo(16, 0);
       ctx.quadraticCurveTo(4, -9, -22, 0);
       ctx.quadraticCurveTo(4, 9, 16, 0);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(9, -2, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(9.5, -2, 1.3, 0, Math.PI * 2);
-      ctx.fill();
+      if (!isBack) {
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(14, -1);
+        ctx.quadraticCurveTo(3, -8, -16, -1.5);
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(9, -2, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(9.5, -2, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(10.0, -2.5, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
-    });
+    };
+    backOffsets.forEach(([ox, oy], idx) => drawRattail(ox, oy, idx + 8, true));
+    frontOffsets.forEach(([ox, oy], idx) => drawRattail(ox, oy, idx, false));
   } else {
     const tail = Math.sin(time * 6) * 6;
-    ctx.fillStyle = prey.data.color;
+    // Far darkened pectoral fin
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(8, 6);
+    ctx.lineTo(0, 17);
+    ctx.lineTo(-6, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cylindrical countershaded body (dark back -> rich midtone -> pale belly bounce)
+    const bodyGrad = ctx.createLinearGradient(0, -18, 0, 18);
+    bodyGrad.addColorStop(0, '#273549');
+    bodyGrad.addColorStop(0.38, prey.data.color);
+    bodyGrad.addColorStop(0.75, prey.data.accent);
+    bodyGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.moveTo(34, 0);
     ctx.quadraticCurveTo(10, -18, -24, -7);
@@ -582,9 +843,29 @@ export function drawPrey(
     ctx.closePath();
     ctx.fill();
 
+    // Dorsal fin + sunlit dorsal rim light
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.moveTo(2, -13);
+    ctx.lineTo(-10, -22);
+    ctx.lineTo(-16, -10);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.44)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(30, -2);
+    ctx.quadraticCurveTo(8, -16.5, -22, -6.5);
+    ctx.stroke();
+
+    // Near lit pectoral fin
     ctx.fillStyle = prey.data.accent;
     ctx.beginPath();
-    ctx.ellipse(4, 6, 18, 5, 0, 0, Math.PI * 2);
+    ctx.moveTo(6, 5);
+    ctx.lineTo(-4, 16);
+    ctx.lineTo(-8, 5);
+    ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = '#fff';
@@ -594,6 +875,10 @@ export function drawPrey(
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(21, -4, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(21.7, -4.7, 0.75, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -1021,8 +1306,12 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
 
   icefish: ({ ctx, rctx, c, t, pitch, xrayMode, heroDistPx }) => {
     const xrayAlpha = computeIcefishXrayAlpha(xrayMode, heroDistPx);
-    const bodyAlpha = xrayAlpha > 0 ? 0.22 : 0.48;
-    ctx.fillStyle = `rgba(206, 242, 255, ${bodyAlpha})`;
+    const bodyAlpha = xrayAlpha > 0 ? 0.24 : 0.48;
+    const glassGrad = ctx.createLinearGradient(0, -10, 0, 10);
+    glassGrad.addColorStop(0, `rgba(235, 250, 255, ${(bodyAlpha * 1.18).toFixed(2)})`);
+    glassGrad.addColorStop(0.5, `rgba(175, 230, 252, ${(bodyAlpha * 0.65).toFixed(2)})`);
+    glassGrad.addColorStop(1, `rgba(120, 198, 236, ${(bodyAlpha * 0.92).toFixed(2)})`);
+    ctx.fillStyle = glassGrad;
     ctx.strokeStyle = `rgba(230, 250, 255, ${xrayAlpha > 0 ? 0.92 : 0.85})`;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -1036,11 +1325,27 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.fill();
     ctx.stroke();
 
+    // Transmitted light dorsal rim + translucent dorsal & pectoral fins
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+    ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    ctx.moveTo(24, -2);
+    ctx.quadraticCurveTo(4, -8.5, -20, -3.5);
+    ctx.stroke();
+
     ctx.fillStyle = `rgba(224, 242, 254, ${xrayAlpha > 0 ? 0.28 : 0.36})`;
     ctx.beginPath();
     ctx.moveTo(2, -7);
     ctx.lineTo(-9, -15);
     ctx.lineTo(-14, -6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(186, 230, 253, ${xrayAlpha > 0 ? 0.25 : 0.34})`;
+    ctx.beginPath();
+    ctx.moveTo(7, 2);
+    ctx.quadraticCurveTo(2, 9, -6, 10);
+    ctx.quadraticCurveTo(-2, 4, 2, 1);
     ctx.closePath();
     ctx.fill();
 
@@ -1109,6 +1414,14 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.fillStyle = '#e0f2fe';
     ctx.beginPath();
     ctx.arc(17, -2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(17.3, -2, 1.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(17.8, -2.6, 0.55, 0, Math.PI * 2);
     ctx.fill();
   },
 
@@ -1275,10 +1588,10 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
 
   sea_spider: ({ ctx, t }) => {
     const step = Math.sin(t * 2.8) * 3;
-    ctx.strokeStyle = '#fda4af';
-    ctx.lineWidth = 2.1;
     ctx.lineCap = 'round';
-    for (let side = -1; side <= 1; side += 2) {
+    const drawLegs = (side: -1 | 1, isBack: boolean): void => {
+      ctx.strokeStyle = isBack ? 'rgba(190, 88, 114, 0.56)' : '#fda4af';
+      ctx.lineWidth = isBack ? 1.7 : 2.2;
       for (let leg = 0; leg < 4; leg++) {
         const angleOffset = (leg - 1.5) * 0.42;
         const kneeX = Math.cos(angleOffset) * 14 * (leg < 2 ? 1 : -1);
@@ -1290,12 +1603,33 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
         ctx.lineTo(kneeX, kneeY);
         ctx.lineTo(footX, footY);
         ctx.stroke();
+        if (!isBack) {
+          ctx.fillStyle = '#fff1f2';
+          ctx.beginPath();
+          ctx.arc(kneeX, kneeY, 1.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-    }
-    ctx.fillStyle = '#fecdd3';
+    };
+
+    // Back-layer legs behind body
+    drawLegs(-1, true);
+
+    // Radial-shaded segmented cephalothorax
+    const bodyGrad = ctx.createRadialGradient(-2, -1.5, 1, 0, 0, 8);
+    bodyGrad.addColorStop(0, '#ffe4e6');
+    bodyGrad.addColorStop(0.55, '#fb7185');
+    bodyGrad.addColorStop(1, '#9f1239');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 7, 3.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 7.2, 3.4, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 241, 242, 0.45)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    // Front-layer legs with joint specular highlights
+    drawLegs(1, false);
   },
 
   dumbo: ({ ctx, t }) => {
@@ -1499,13 +1833,17 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
 
   beluga: ({ ctx, t }) => {
     const tail = Math.sin(t * 4) * 5;
-    ctx.fillStyle = '#eef8ff';
+    // Far cool-blue shadowed flipper
+    ctx.fillStyle = '#9ec5e0';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 34, 12.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(9, 10, 7, 3, 0.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.beginPath();
-    ctx.arc(27, -2, 10, 0, Math.PI * 2);
-    ctx.fill();
+    // Shaded flukes
+    const flukeGrad = ctx.createLinearGradient(-46, -11, -30, 11);
+    flukeGrad.addColorStop(0, '#c6e3f7');
+    flukeGrad.addColorStop(0.5, '#f0f8ff');
+    flukeGrad.addColorStop(1, '#a9cfe8');
+    ctx.fillStyle = flukeGrad;
     ctx.beginPath();
     ctx.moveTo(-30, 0);
     ctx.lineTo(-46, -11 + tail);
@@ -1513,15 +1851,77 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.lineTo(-46, 11 + tail);
     ctx.closePath();
     ctx.fill();
+    // Cylindrical luminous snow-white -> ice-blue countershaded body
+    const bodyGrad = ctx.createLinearGradient(0, -13, 0, 13);
+    bodyGrad.addColorStop(0, '#f4fbff');
+    bodyGrad.addColorStop(0.35, '#ffffff');
+    bodyGrad.addColorStop(0.76, '#dbeefe');
+    bodyGrad.addColorStop(1, '#a7cde8');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 34, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Dorsal ridge rim light
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 30, 10.5, 0, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    // Sculpted bulbous melon head
+    const melonGrad = ctx.createRadialGradient(25, -5, 1.5, 27, -2, 10);
+    melonGrad.addColorStop(0, '#ffffff');
+    melonGrad.addColorStop(0.65, '#e8f5fe');
+    melonGrad.addColorStop(1, '#b5d8f0');
+    ctx.fillStyle = melonGrad;
+    ctx.beginPath();
+    ctx.arc(27, -2, 10, 0, Math.PI * 2);
+    ctx.fill();
+    // Near lit flipper
+    ctx.fillStyle = '#d8eefc';
+    ctx.beginPath();
+    ctx.ellipse(5, 9, 7.5, 3.2, 0.38, 0, Math.PI * 2);
+    ctx.fill();
+    // Eye + specular
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(29, -1, 2, 0, Math.PI * 2);
+    ctx.arc(29, -1, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(29.7, -1.7, 0.75, 0, Math.PI * 2);
     ctx.fill();
   },
 
   greenland_shark: ({ ctx, t }) => {
     const tail = Math.sin(t * 1.8) * 5;
-    ctx.fillStyle = '#53606e';
+    // Far darkened pectoral fin
+    ctx.fillStyle = '#26303b';
+    ctx.beginPath();
+    ctx.moveTo(10, 8);
+    ctx.lineTo(0, 19);
+    ctx.lineTo(-7, 8);
+    ctx.closePath();
+    ctx.fill();
+    // Shaded asymmetric caudal fin
+    const tailGrad = ctx.createLinearGradient(-58, -14, -40, 12);
+    tailGrad.addColorStop(0, '#2c3744');
+    tailGrad.addColorStop(0.5, '#596878');
+    tailGrad.addColorStop(1, '#232d38');
+    ctx.fillStyle = tailGrad;
+    ctx.beginPath();
+    ctx.moveTo(-40, 0);
+    ctx.lineTo(-58, -14 + tail);
+    ctx.lineTo(-50, 2 + tail * 0.4);
+    ctx.lineTo(-55, 11 + tail);
+    ctx.closePath();
+    ctx.fill();
+    // Cylindrical deep-slate countershaded torso + small dorsal fin
+    const bodyGrad = ctx.createLinearGradient(0, -13, 0, 13);
+    bodyGrad.addColorStop(0, '#34404d');
+    bodyGrad.addColorStop(0.36, '#627284');
+    bodyGrad.addColorStop(0.74, '#414f5e');
+    bodyGrad.addColorStop(1, '#242e38');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.ellipse(0, 0, 44, 12, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1531,44 +1931,113 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.lineTo(-18, -10);
     ctx.closePath();
     ctx.fill();
+    // Dorsal rim highlight
+    ctx.strokeStyle = 'rgba(186, 212, 232, 0.34)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(-40, 0);
-    ctx.lineTo(-58, -14 + tail);
-    ctx.lineTo(-50, 2 + tail * 0.4);
-    ctx.lineTo(-55, 11 + tail);
+    ctx.ellipse(0, -1, 40, 10.5, 0, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+    // 5 subtle gill slits
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+    ctx.lineWidth = 1.0;
+    for (let g = 0; g < 5; g++) {
+      ctx.beginPath();
+      ctx.moveTo(19 - g * 2.6, -4);
+      ctx.lineTo(18.2 - g * 2.6, 4);
+      ctx.stroke();
+    }
+    // Near pectoral fin
+    ctx.fillStyle = '#4b5a69';
+    ctx.beginPath();
+    ctx.moveTo(12, 7);
+    ctx.lineTo(-1, 20);
+    ctx.lineTo(-9, 8);
     ctx.closePath();
     ctx.fill();
+    // Characteristic pale cloudy Arctic eye + specular dot
     ctx.fillStyle = '#cbd5e1';
     ctx.beginPath();
-    ctx.arc(32, -2, 2.2, 0, Math.PI * 2);
+    ctx.arc(32, -2, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(32.7, -2.7, 0.8, 0, Math.PI * 2);
     ctx.fill();
   },
 
   ringed_seal: ({ ctx, t }) => {
     const swim = Math.sin(t * 5) * 3.5;
-    ctx.fillStyle = '#7b8a99';
+    // Far darkened flipper
+    ctx.fillStyle = '#435161';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 22, 8.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(7, 7.5, 5, 2.2, 0.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.beginPath();
-    ctx.arc(20, -1, 6.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(226, 240, 252, 0.55)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(-4, -1, 3.2, 0, Math.PI * 2);
-    ctx.arc(6, 1, 2.8, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#5e6d7d';
+    // Shaded hind flippers
+    ctx.fillStyle = '#4d5c6c';
     ctx.beginPath();
     ctx.moveTo(-20, 0);
     ctx.lineTo(-30, -5 + swim);
     ctx.lineTo(-30, 5 + swim);
     ctx.closePath();
     ctx.fill();
+    // Cylindrical silver-slate countershaded torso
+    const bodyGrad = ctx.createLinearGradient(0, -9, 0, 9);
+    bodyGrad.addColorStop(0, '#4f5e6e');
+    bodyGrad.addColorStop(0.38, '#8a9bad');
+    bodyGrad.addColorStop(0.75, '#b6c6d6');
+    bodyGrad.addColorStop(1, '#586778');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Dorsal rim highlight
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.ellipse(0, -0.8, 19, 7.2, 0, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    // Sculpted head
+    const headGrad = ctx.createRadialGradient(18.5, -2.5, 1, 20, -1, 6.5);
+    headGrad.addColorStop(0, '#96a7b8');
+    headGrad.addColorStop(1, '#546474');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.arc(20, -1, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Curved pale ring markings wrapping flank
+    ctx.strokeStyle = 'rgba(232, 244, 255, 0.60)';
+    ctx.lineWidth = 1.15;
+    for (const [rx, ry, rr, tilt] of [
+      [-6, -1.5, 3.2, -0.25],
+      [4, 1.0, 2.8, 0.12],
+      [-12, 1.5, 2.5, 0.18],
+    ] as const) {
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, rr, rr * 0.72, tilt, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // Delicate whiskers
+    ctx.strokeStyle = 'rgba(226, 240, 252, 0.52)';
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(25, 0);
+    ctx.lineTo(29.5, 1.5);
+    ctx.moveTo(24.5, 1.4);
+    ctx.lineTo(28.5, 3.2);
+    ctx.stroke();
+    // Near lit flipper
+    ctx.fillStyle = '#6e8094';
+    ctx.beginPath();
+    ctx.ellipse(5, 7, 5.5, 2.3, 0.38, 0, Math.PI * 2);
+    ctx.fill();
+    // Eye + specular
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(22, -2, 1.7, 0, Math.PI * 2);
+    ctx.arc(22, -2, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(22.6, -2.6, 0.65, 0, Math.PI * 2);
     ctx.fill();
   },
 

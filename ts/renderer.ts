@@ -78,6 +78,7 @@ import {
   drawBioBloomLayer,
   drawDepthSnowPass,
   drawDorsalCaustics,
+  drawIceCeilingCaustics,
   drawVolumetricSonarCone,
   projectCreatureScreenX,
   type BioCloudParticle,
@@ -341,10 +342,10 @@ function hitTestSceneUnzoomed(
     }
   }
 
-  const isSpermy25d = !state.episode && state.diver === 'whale';
+  const isHero25d = !state.episode;
   for (const c of state.creatures) {
     const sy = depthToScreenY(c.depth, cameraDepth, pxPerMeter, viewportHeight);
-    if (isSpermy25d) {
+    if (isHero25d) {
       const depthInfo = computeCreatureDepth(c.uid ?? Math.round(c.phase * 1000), c.data.size, c.data.kind);
       const sx = projectCreatureScreenX(c.x, state.cameraX, viewportWidth, depthInfo.scale);
       const hitR = Math.max(36, (c.data.size + 14) * depthInfo.scale);
@@ -1983,9 +1984,9 @@ export class OceanRenderer {
       this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
     }
 
-    // 5. Marine Snow & Bioluminescent Plankton (3D Z-parallax for Spermy's dive)
-    const isSpermy25d = !state.episode && state.diver === 'whale';
-    if (isSpermy25d) {
+    // 5. Marine Snow & Bioluminescent Plankton (3D Z-parallax across all 8 Hero Divers)
+    const isHero25d = !state.episode;
+    if (isHero25d) {
       drawDepthSnowPass(ctx, this.depthSnow, {
         width,
         height,
@@ -2011,7 +2012,11 @@ export class OceanRenderer {
     } else if (!state.episode && state.diver === 'narwhal' && whale.depth > 140 && whale.sonarFlash > 0.02) {
       const heroPos = this.getHeroScreenPosition(state);
       const isBuzz = state.phase === 'HUNTING';
-      this._drawNarwhalLaserCone(ctx, whale, heroPos.x, heroPos.y, isBuzz);
+      this._drawNarwhalLaserCone(ctx, whale, heroPos.x, heroPos.y, isBuzz, time);
+    } else if (!state.episode && state.diver === 'beaked_whale' && whale.sonarActive && whale.sonarFlash > 0.02) {
+      const heroPos = this.getHeroScreenPosition(state);
+      const isBuzz = state.phase === 'HUNTING';
+      this._drawBeakedSonarCone(ctx, whale, heroPos.x, heroPos.y, isBuzz, time);
     }
 
     // 6.5 Antarctic Continental-Shelf Seafloor (when hunting benthic prey or exploring bottom episodes)
@@ -2144,7 +2149,7 @@ export class OceanRenderer {
       );
     }
 
-    // 7. Wildlife Creatures (sorted 3D Z-planes with haze for Spermy; flat plane for other divers)
+    // 7. Wildlife Creatures (sorted 3D Z-planes with haze across all 8 Hero Divers)
     const heroSx = whale.x - cameraX;
     const heroSy = this.depthToY(whale.depth, cameraDepth, pxPerMeter);
     const foregroundCreatures: Array<{
@@ -2156,7 +2161,7 @@ export class OceanRenderer {
       heroDistPx: number;
     }> = [];
 
-    if (isSpermy25d) {
+    if (isHero25d) {
       const bgCreatures: Array<{
         c: CreatureInstance;
         sx: number;
@@ -2271,14 +2276,26 @@ export class OceanRenderer {
           ctx.scale(suctionZoom, suctionZoom);
           ctx.translate(-px, -py);
         }
-        const isColossal25d = isSpermy25d && prey.data.id === 'colossal_squid';
-        const bioAlpha = isColossal25d ? revealAlpha * (1 - 0.55 * this.xrayAlpha) : 0;
-        if (isColossal25d && bioAlpha > 0.02) {
-          drawBioBloomLayer(ctx, this.bioCloud, px, py, 92 * prey.data.size, time, 'back', bioAlpha);
+        const bioProfile = !isHero25d
+          ? null
+          : prey.data.id === 'colossal_squid'
+            ? { radius: 92 * prey.data.size, strength: 1.0 }
+            : (prey.data.id === 'warty_squid' ||
+                  prey.data.id === 'hatteras_squid' ||
+                  prey.data.id === 'japanese_flying_squid' ||
+                  prey.data.id === 'glass_squid') &&
+                prey.depth > 300
+              ? { radius: 62 * prey.data.size, strength: 0.56 }
+              : prey.data.id === 'pyrosome' || prey.data.id === 'antarctic_lanternfish'
+                ? { radius: 54 * prey.data.size, strength: 0.60 }
+                : null;
+        const bioAlpha = bioProfile ? revealAlpha * bioProfile.strength * (1 - 0.55 * this.xrayAlpha) : 0;
+        if (bioProfile && bioAlpha > 0.02) {
+          drawBioBloomLayer(ctx, this.bioCloud, px, py, bioProfile.radius, time, 'back', bioAlpha);
         }
         drawPrey(ctx, this.creatureRenderCtx, prey, px, py, time);
-        if (isColossal25d && bioAlpha > 0.02) {
-          drawBioBloomLayer(ctx, this.bioCloud, px, py, 92 * prey.data.size, time, 'front', bioAlpha);
+        if (bioProfile && bioAlpha > 0.02) {
+          drawBioBloomLayer(ctx, this.bioCloud, px, py, bioProfile.radius, time, 'front', bioAlpha);
         }
         ctx.restore();
       }
@@ -2399,8 +2416,8 @@ export class OceanRenderer {
     // 11. Particles (blowhole mist, bubbles, splashes, bioluminescent ink, sparkles)
     this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
 
-    // 11.2 Foreground Small Wildlife & Through-the-Lens Soft Bokeh (in front of both Spermy and prey)
-    if (isSpermy25d) {
+    // 11.2 Foreground Small Wildlife & Through-the-Lens Soft Bokeh (in front of hero and prey)
+    if (isHero25d) {
       const fgCreatureFade = 1 - 0.45 * this.xrayAlpha;
       for (const item of foregroundCreatures) {
         if (state.hoveredTarget?.kind === 'creature' && state.hoveredTarget.creatureId === item.c.data.id) {
@@ -2597,6 +2614,25 @@ export class OceanRenderer {
     }
 
     if (isTemperatePacific && surfaceY > 36) {
+      // Distant hazy horizon cloud bank (Tier C multiplane sky depth)
+      ctx.save();
+      ctx.fillStyle = 'rgba(210, 240, 255, 0.28)';
+      const farClouds = [
+        { x: 0.08, y: 0.56, w: 96, h: 16, speed: 1.6 },
+        { x: 0.38, y: 0.50, w: 120, h: 20, speed: 1.9 },
+        { x: 0.72, y: 0.58, w: 110, h: 18, speed: 1.4 },
+      ] as const;
+      const farSpan = width + 240;
+      for (const fc of farClouds) {
+        const fx = (((fc.x * farSpan + time * fc.speed) % farSpan) + farSpan) % farSpan - 120;
+        const fy = Math.min(surfaceY - 12, Math.max(20, surfaceY * fc.y));
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, fc.w * 0.65, fc.h, 0, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
       // Soft drifting coastal cumulus clouds above Monterey Bay
       ctx.save();
       const clouds = [
@@ -2763,7 +2799,7 @@ export class OceanRenderer {
     ctx.restore();
   }
 
-  /** Sculpted Antarctic fast-ice ceiling with a glowing turquoise breathing hole for the Weddell Seal. */
+  /** Sculpted Antarctic/Arctic fast-ice ceiling with multiplane keel depth, glowing breathing hole, and under-ice caustics. */
   private _drawFastIceCeiling(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -2776,6 +2812,18 @@ export class OceanRenderer {
     const iceThickness = 26;
 
     ctx.save();
+
+    // Distant hazy under-ice keel silhouettes behind main shelf (Tier C multiplane depth)
+    ctx.fillStyle = 'rgba(74, 158, 198, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(0, surfaceY + 8);
+    for (let x = 0; x <= width; x += 48) {
+      const keel = Math.sin(x * 0.017 + 0.6) * 9 + Math.cos(x * 0.043) * 5;
+      ctx.lineTo(x, surfaceY + iceThickness + 14 + keel);
+    }
+    ctx.lineTo(width, surfaceY + 8);
+    ctx.closePath();
+    ctx.fill();
 
     // Soft turquoise light shaft streaming downward through the breathing hole
     const shaftGrad = ctx.createLinearGradient(holeX, surfaceY - 4, holeX, surfaceY + 230);
@@ -2836,6 +2884,9 @@ export class OceanRenderer {
     ctx.beginPath();
     ctx.ellipse(holeX, surfaceY + 2, holeHalfW * 0.96, 8, 0, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Refracted under-ice caustic shafts + 2.5D drifting platelet ice crystals
+    drawIceCeilingCaustics(ctx, width, surfaceY, holeX, holeHalfW, time, this.xrayAlpha);
 
     ctx.restore();
   }
@@ -3135,13 +3186,14 @@ export class OceanRenderer {
     ctx.restore();
   }
 
-  /** Razor-narrow (~5°) surgical cyan laser-beam echolocation cone for the Arctic Narwhal. */
+  /** Razor-narrow (~5°) surgical cyan 3D volumetric laser-beam echolocation cone for the Arctic Narwhal. */
   private _drawNarwhalLaserCone(
     ctx: CanvasRenderingContext2D,
     whale: HeroState,
     x: number,
     y: number,
-    isBuzz: boolean
+    isBuzz: boolean,
+    time: number
   ): void {
     const intensity = Math.min(1, whale.sonarFlash) * (isBuzz ? 0.34 : 0.24);
     if (intensity <= 0.005) return;
@@ -3156,24 +3208,37 @@ export class OceanRenderer {
     if (whale.facing < 0) ctx.scale(-1, 1);
     if (whale.upsideDown) ctx.scale(1, -1);
 
-    const originX = 78 * scale;
-    const originY = -6 * scale;
-    const grad = ctx.createRadialGradient(originX, originY, 6, originX, originY, coneLen);
-    grad.addColorStop(0, `rgba(120, 248, 255, ${intensity})`);
-    grad.addColorStop(0.55, `rgba(56, 232, 255, ${intensity * 0.48})`);
-    grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
-
-    ctx.globalCompositeOperation = 'screen';
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(originX, originY);
-    ctx.arc(originX, originY, coneLen, -halfSpread, halfSpread);
-    ctx.closePath();
-    ctx.fill();
+    drawVolumetricSonarCone(ctx, 78 * scale, -6 * scale, coneLen, halfSpread, time, intensity, isBuzz, this.xrayAlpha);
     ctx.restore();
   }
 
-  /** Renders twin shimmering micro-bubble drag-reduction ribbons trailing the Emperor Penguin during 2× turbo boost. */
+  /** Forward 3D volumetric echolocation sonar cone for Cuvier's Beaked Whale (active strictly below ~475 m). */
+  private _drawBeakedSonarCone(
+    ctx: CanvasRenderingContext2D,
+    whale: HeroState,
+    x: number,
+    y: number,
+    isBuzz: boolean,
+    time: number
+  ): void {
+    const intensity = Math.min(1, whale.sonarFlash) * (isBuzz ? 0.24 : 0.16);
+    if (intensity <= 0.005) return;
+
+    const scale = whale.scale || 1;
+    const coneLen = (isBuzz ? 290 : 360) * scale;
+    const halfSpread = isBuzz ? 0.22 : 0.28;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(whale.angle);
+    if (whale.facing < 0) ctx.scale(-1, 1);
+    if (whale.upsideDown) ctx.scale(1, -1);
+
+    drawVolumetricSonarCone(ctx, 96 * scale, -5 * scale, coneLen, halfSpread, time, intensity, isBuzz, this.xrayAlpha);
+    ctx.restore();
+  }
+
+  /** Renders back/front depth-layered shimmering micro-bubble ribbons trailing the Emperor Penguin during 2× turbo boost. */
   private _drawPenguinMicroBubbleRibbons(
     ctx: CanvasRenderingContext2D,
     px: number,
@@ -3185,24 +3250,40 @@ export class OceanRenderer {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     ctx.save();
-    for (let i = 0; i < 48; i++) {
-      const prog = ((i / 48) + time * 1.15) % 1;
-      const lane = i % 2 === 0 ? -1 : 1;
-      const spread = (((i * 37) % 15) - 7) * (0.4 + prog * 0.9);
-      const backDist = 36 + prog * 230;
-      const lat = lane * (6 + prog * 15) + spread;
-      const bx = px - cos * backDist - sin * lat;
-      const by = py - sin * backDist + cos * lat;
-      const alpha = (1 - prog) * 0.8 * intensity;
-      ctx.fillStyle = `rgba(224, 242, 254, ${alpha.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(bx, by, (1.2 + (i % 3) * 0.55) * (0.65 + prog * 0.7), 0, Math.PI * 2);
-      ctx.fill();
+    // Back layer (smaller, dimmer bubbles) then front layer (crisp bubbles with specular glints)
+    for (const layer of ['back', 'front'] as const) {
+      for (let i = 0; i < 48; i++) {
+        const isFront = i % 3 !== 0;
+        if ((layer === 'front') !== isFront) continue;
+        const prog = ((i / 48) + time * 1.15) % 1;
+        const lane = i % 2 === 0 ? -1 : 1;
+        const spread = (((i * 37) % 15) - 7) * (0.4 + prog * 0.9);
+        const backDist = 36 + prog * 230;
+        const lat = lane * (6 + prog * 15) + spread;
+        const bx = px - cos * backDist - sin * lat;
+        const by = py - sin * backDist + cos * lat;
+        const layerScale = isFront ? 1.05 : 0.72;
+        const layerAlpha = isFront ? 0.85 : 0.44;
+        const r = (1.2 + (i % 3) * 0.55) * (0.65 + prog * 0.7) * layerScale;
+        const alpha = (1 - prog) * layerAlpha * intensity;
+        ctx.fillStyle = isFront
+          ? `rgba(224, 245, 255, ${alpha.toFixed(2)})`
+          : `rgba(148, 212, 242, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, r, 0, Math.PI * 2);
+        ctx.fill();
+        if (isFront && i % 4 === 1 && r > 1.3) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.75).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(bx - r * 0.3, by - r * 0.3, r * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
     ctx.restore();
   }
 
-  /** Renders the spotted Leopard Seal patrolling beneath fast ice or lunging during Emperor Penguin ascent. */
+  /** Renders the Tier B 2.5D spotted Leopard Seal patrolling beneath fast ice or lunging during Emperor Penguin ascent. */
   private _drawPenguinLeopardSeal(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -3211,6 +3292,7 @@ export class OceanRenderer {
     jawOpen: number,
     time: number
   ): void {
+    const kick = Math.sin(time * 7.5) * 8;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
@@ -3218,49 +3300,21 @@ export class OceanRenderer {
       ctx.scale(1, -1);
     }
 
-    ctx.fillStyle = '#475569';
+    // Far darkened pectoral flipper behind torso
+    ctx.fillStyle = '#152030';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 74, 20, 0, 0, Math.PI * 2);
+    ctx.moveTo(22, 7);
+    ctx.lineTo(1, 24 + kick * 0.35);
+    ctx.lineTo(-8, 9);
+    ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#cbd5e1';
-    ctx.beginPath();
-    ctx.ellipse(5, 6, 58, 11, 0, 0, Math.PI);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.54)';
-    for (const [sx, sy, sr] of [
-      [-32, 2, 3.0],
-      [-12, 6, 2.4],
-      [8, 2, 3.1],
-      [26, 6, 2.3],
-      [40, 2, 2.8],
-    ] as const) {
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#334155';
-    ctx.beginPath();
-    ctx.ellipse(70, -2, 22, 12, 0.08, 0, Math.PI * 2);
-    ctx.fill();
-    if (jawOpen > 0.05) {
-      ctx.fillStyle = '#991b1b';
-      ctx.beginPath();
-      ctx.moveTo(72, 1);
-      ctx.lineTo(92, -4 * jawOpen);
-      ctx.lineTo(90, 9 * jawOpen);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(78, -5.5, 2.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    const kick = Math.sin(time * 7.5) * 8;
-    ctx.fillStyle = '#334155';
+    // Shaded hind flippers
+    const tailGrad = ctx.createLinearGradient(-94, -14, -66, 14);
+    tailGrad.addColorStop(0, '#1e293b');
+    tailGrad.addColorStop(0.5, '#475569');
+    tailGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = tailGrad;
     ctx.beginPath();
     ctx.moveTo(-68, 0);
     ctx.lineTo(-94, -12 + kick * 0.5);
@@ -3269,13 +3323,92 @@ export class OceanRenderer {
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#1e293b';
+    // Cylindrical countershaded torso
+    const bodyGrad = ctx.createLinearGradient(0, -21, 0, 21);
+    bodyGrad.addColorStop(0, '#273549');
+    bodyGrad.addColorStop(0.36, '#52647a');
+    bodyGrad.addColorStop(0.68, '#cbd5e1');
+    bodyGrad.addColorStop(1, '#7a8a9c');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 74, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dorsal sunlit rim light
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.38)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 68, 18.5, 0, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+
+    // Body-wrapping leopard spots
+    for (const [sx, sy, sr, sa] of [
+      [-42, 0, 3.0, 0.54],
+      [-28, 4, 2.7, 0.48],
+      [-12, 6, 2.5, 0.52],
+      [6, 1, 3.2, 0.58],
+      [24, 6, 2.4, 0.46],
+      [38, 1, 2.9, 0.56],
+      [16, -6, 2.2, 0.42],
+    ] as const) {
+      ctx.fillStyle = `rgba(15, 23, 42, ${sa})`;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, sr * 1.15, sr * 0.85, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sculpted reptilian head
+    const headGrad = ctx.createRadialGradient(66, -6, 2, 70, -2, 22);
+    headGrad.addColorStop(0, '#5a6d82');
+    headGrad.addColorStop(0.6, '#334155');
+    headGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.ellipse(70, -2, 22, 12, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (jawOpen > 0.05) {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.moveTo(72, 1);
+      ctx.lineTo(92, -4 * jawOpen);
+      ctx.lineTo(90, 9 * jawOpen);
+      ctx.closePath();
+      ctx.fill();
+      // Sharp leopard seal canines
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(82, 0.5 - jawOpen * 1.2);
+      ctx.lineTo(84.5, 3.2);
+      ctx.lineTo(86.5, 0.5 - jawOpen * 1.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Eye + specular dot
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(78, -5.5, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(78.9, -6.3, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Near lit pectoral flipper with rim
+    const finGrad = ctx.createLinearGradient(14, 5, -6, 26);
+    finGrad.addColorStop(0, '#3e4f63');
+    finGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = finGrad;
     ctx.beginPath();
     ctx.moveTo(22, 5);
     ctx.lineTo(-3, 25 + kick * 0.4);
     ctx.lineTo(-10, 7);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
 
     ctx.restore();
   }

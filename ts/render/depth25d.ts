@@ -100,6 +100,8 @@ const LARGE_WILDLIFE_KINDS: ReadonlySet<string> = new Set([
   'leopard_seal',
   'crabeater_seal',
   'seal',
+  'ringed_seal',
+  'penguin',
   'shark',
   'greenland_shark',
   'beluga',
@@ -386,6 +388,18 @@ export function drawDorsalCaustics(
 }
 
 /**
+ * Computes foreshortened 3D elliptical ring radii inscribed within a sonar beam of half-angle
+ * `halfSpread`, supporting both narrow 5° laser beams (Narwhal) and wide cones (Sperm/Beaked Whale).
+ */
+export function computeSonarRingRadii(dist: number, halfSpread: number): { rx: number; ry: number } {
+  const safeDist = Math.max(0, dist);
+  const safeTan = Math.max(0.02, Math.tan(Math.max(0.02, Math.min(Math.PI * 0.45, halfSpread))));
+  const ry = Math.max(3.2, safeDist * safeTan * 0.9);
+  const rx = Math.max(1.4, ry * 0.26);
+  return { rx, ry };
+}
+
+/**
  * Draws a 3D perspective volumetric echolocation sonar cone with foreshortened elliptical
  * acoustic rings (bright front arc + subtle back arc for cylinder depth).
  */
@@ -427,12 +441,10 @@ export function drawVolumetricSonarCone(
   // Foreshortened 3D elliptical acoustic rings sweeping outward along the beam
   const ringCount = isBuzz ? 6 : 4;
   const speed = isBuzz ? 1.45 : 0.78;
-  const tanHalf = Math.tan(halfSpread);
   for (let i = 0; i < ringCount; i++) {
     const u = (time * speed + i / ringCount) % 1;
-    const dist = 24 + u * (coneLen - 28);
-    const ry = Math.max(8, dist * tanHalf * 0.88);
-    const rx = ry * 0.25;
+    const dist = 24 + u * Math.max(8, coneLen - 28);
+    const { rx, ry } = computeSonarRingRadii(dist, halfSpread);
     const fade = (1 - u) * Math.min(1, effIntensity * 3.4);
 
     // Bright front half of the 3D cone ring
@@ -490,3 +502,124 @@ export function drawBioBloomLayer(
   }
   ctx.restore();
 }
+
+export interface UnderIceCrystalPlacement {
+  readonly xFrac: number;
+  readonly yOffsetPx: number;
+  readonly z: number;
+  readonly scale: number;
+  readonly alpha: number;
+  readonly phase: number;
+  readonly size: number;
+}
+
+/**
+ * Deterministic 3D depth-plane placement for drifting under-ice platelet crystals
+ * beneath fast-ice ceilings (Weddell Seal, Arctic Narwhal, Emperor Penguin).
+ */
+export function computeUnderIceCrystalDepth(index: number): UnderIceCrystalPlacement {
+  const idx = Math.max(0, Math.floor(index));
+  const s1 = Math.sin(idx * 23.17 + 4.9) * 43758.5453;
+  const r1 = s1 - Math.floor(s1);
+  const s2 = Math.sin(idx * 61.33 + 1.7) * 43758.5453;
+  const r2 = s2 - Math.floor(s2);
+  const s3 = Math.sin(idx * 97.11 + 8.3) * 43758.5453;
+  const r3 = s3 - Math.floor(s3);
+
+  const isForeground = r3 < 0.28;
+  const z = isForeground ? -0.22 + (r3 / 0.28) * 0.16 : 0.08 + ((r3 - 0.28) / 0.72) * 1.07;
+  const scale = projectZ(z);
+  const alpha = isForeground ? 0.48 : depthHazeAlpha(z, 0.56, 0.16);
+  return {
+    xFrac: r1,
+    yOffsetPx: 18 + r2 * 147,
+    z,
+    scale,
+    alpha,
+    phase: r1 * Math.PI * 2,
+    size: isForeground ? 10 + r2 * 16 : 1.4 + r2 * 1.8,
+  };
+}
+
+const UNDER_ICE_CRYSTAL_COUNT = 22;
+const UNDER_ICE_CRYSTALS: readonly UnderIceCrystalPlacement[] = Array.from(
+  { length: UNDER_ICE_CRYSTAL_COUNT },
+  (_, i) => computeUnderIceCrystalDepth(i)
+);
+
+/**
+ * Renders refracted turquoise under-ice caustic shafts fanning from a fast-ice breathing hole
+ * or ice lead, plus 2.5D-depth drifting platelet ice crystals (zero live blur filters).
+ */
+export function drawIceCeilingCaustics(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  surfaceY: number,
+  holeX: number,
+  holeHalfW: number,
+  time: number,
+  xrayAlpha: number
+): void {
+  const fade = Math.max(0, 1 - 0.78 * xrayAlpha);
+  if (fade <= 0.02) return;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  // 1. Refracted secondary under-ice caustic shafts fanning from the hole / lead
+  for (let i = 0; i < 4; i++) {
+    const u = (i - 1.5) / 1.5;
+    const sway = Math.sin(time * 0.95 + i * 1.4) * 18;
+    const topX = holeX + u * holeHalfW * 0.58;
+    const botX = holeX + u * holeHalfW * 2.25 + sway;
+    const halfTop = 10 + (i % 2) * 5;
+    const halfBot = 36 + (i % 2) * 12;
+    const lenY = 185 + (i % 2) * 35;
+
+    const beamGrad = ctx.createLinearGradient(topX, surfaceY + 4, botX, surfaceY + lenY);
+    beamGrad.addColorStop(0, `rgba(145, 248, 255, ${(0.22 * fade).toFixed(3)})`);
+    beamGrad.addColorStop(0.55, `rgba(56, 224, 255, ${(0.08 * fade).toFixed(3)})`);
+    beamGrad.addColorStop(1, 'rgba(56, 224, 255, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(topX - halfTop, surfaceY + 4);
+    ctx.lineTo(topX + halfTop, surfaceY + 4);
+    ctx.lineTo(botX + halfBot, surfaceY + lenY);
+    ctx.lineTo(botX - halfBot, surfaceY + lenY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 2. Drifting 2.5D under-ice platelet ice crystals (cached sprite for foreground bokeh; mobile-throttled)
+  const atlas = getSoftSpriteAtlas();
+  const step = width <= 640 ? 3 : 1;
+  for (let i = 0; i < UNDER_ICE_CRYSTALS.length; i++) {
+    if (step > 1 && i % step === 2) continue;
+    const cr = UNDER_ICE_CRYSTALS[i]!;
+    const px = (((cr.xFrac * width + Math.sin(time * 0.42 + cr.phase) * 14 * cr.scale + time * 4 * cr.scale) % width) + width) % width;
+    const py = surfaceY + cr.yOffsetPx + Math.cos(time * 0.75 + cr.phase) * 4 * cr.scale;
+
+    if (cr.z < 0 && atlas) {
+      const d = cr.size * Math.min(1.6, cr.scale);
+      ctx.globalAlpha = cr.alpha * fade;
+      ctx.drawImage(atlas.snowSoft, px - d / 2, py - d / 2, d, d);
+    } else {
+      ctx.globalAlpha = cr.alpha * fade;
+      const r = cr.size * cr.scale;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(cr.phase + time * 0.25);
+      ctx.fillStyle = 'rgba(224, 250, 255, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.4);
+      ctx.lineTo(r * 0.9, 0);
+      ctx.lineTo(0, r * 1.4);
+      ctx.lineTo(-r * 0.9, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
