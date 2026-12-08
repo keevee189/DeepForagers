@@ -1030,7 +1030,7 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
   },
 
   krill: ({ ctx, t }) => {
-    // Tier B 3D school volume: dimmer, smaller back layer + crisp shaded front layer
+    // Tier B 3D school volume: dimmer, smaller back layer + crisp shaded front layer with antennae & tail fan
     for (let pass = 0; pass < 2; pass++) {
       const isFront = pass === 1;
       for (let i = 0; i < 9; i++) {
@@ -1038,16 +1038,41 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
         const kx = Math.cos(i * 1.7 + t) * (isFront ? 20 : 23);
         const ky = Math.sin(i * 2.1 + t * 1.4) * (isFront ? 12 : 14);
         const sc = isFront ? 1 : 0.72;
-        ctx.fillStyle = isFront ? '#ffa5ae' : 'rgba(204, 86, 106, 0.68)';
+        if (isFront) {
+          const kg = ctx.createLinearGradient(kx, ky - 2.6, kx, ky + 2.6);
+          kg.addColorStop(0, '#ffd1d7');
+          kg.addColorStop(0.5, '#ff8e9c');
+          kg.addColorStop(1, 'rgba(204, 86, 106, 0.72)');
+          ctx.fillStyle = kg;
+        } else {
+          ctx.fillStyle = 'rgba(204, 86, 106, 0.64)';
+        }
         ctx.beginPath();
         ctx.ellipse(kx, ky, 5.2 * sc, 2.3 * sc, 0.15, 0, Math.PI * 2);
         ctx.fill();
         if (isFront) {
+          // Tail fan
+          ctx.fillStyle = 'rgba(255, 175, 185, 0.72)';
+          ctx.beginPath();
+          ctx.moveTo(kx - 4.4, ky + 0.4);
+          ctx.lineTo(kx - 7.8, ky - 1.5);
+          ctx.lineTo(kx - 7.4, ky + 1.8);
+          ctx.closePath();
+          ctx.fill();
+          // Dorsal carapace rim + delicate antennae
           ctx.strokeStyle = 'rgba(255, 232, 236, 0.55)';
           ctx.lineWidth = 0.8;
           ctx.beginPath();
           ctx.moveTo(kx - 3.5, ky - 1.2);
           ctx.quadraticCurveTo(kx, ky - 2.3, kx + 3.5, ky - 0.8);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 214, 222, 0.46)';
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          ctx.moveTo(kx + 4.4, ky - 0.3);
+          ctx.quadraticCurveTo(kx + 7.5, ky - 2.4, kx + 9.2, ky - 1.5);
+          ctx.moveTo(kx + 4.4, ky + 0.2);
+          ctx.quadraticCurveTo(kx + 7.2, ky + 1.4, kx + 8.6, ky + 1.8);
           ctx.stroke();
           ctx.fillStyle = '#0f172a';
           ctx.beginPath();
@@ -1185,17 +1210,27 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.beginPath();
     ctx.ellipse(0, 0, 42, 16, 0, 0, Math.PI * 2);
     ctx.fill();
+    // Curved dorsal fin
     ctx.beginPath();
-    ctx.moveTo(-6, -14);
-    ctx.lineTo(-14, -38);
-    ctx.lineTo(8, -14);
+    ctx.moveTo(7, -14);
+    ctx.quadraticCurveTo(-5, -24, -14, -38);
+    ctx.quadraticCurveTo(-11, -24, -8, -14);
     ctx.closePath();
     ctx.fill();
+    // 3/4 horizontal tail flukes (darker foreshortened far lobe + shaded near lobe)
+    ctx.fillStyle = '#070d19';
     ctx.beginPath();
-    ctx.moveTo(-36, 0);
-    ctx.lineTo(-54, -14 + tail);
-    ctx.lineTo(-48, tail * 0.3);
-    ctx.lineTo(-54, 14 + tail);
+    ctx.moveTo(-34, -2);
+    ctx.quadraticCurveTo(-40, -10 + tail * 0.6, -50, -9 + tail * 0.9);
+    ctx.quadraticCurveTo(-45, -2 + tail * 0.3, -42, tail * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#142034';
+    ctx.beginPath();
+    ctx.moveTo(-34, 0);
+    ctx.quadraticCurveTo(-42, 0 + tail * 0.25, -43, tail * 0.25);
+    ctx.quadraticCurveTo(-47, 7 + tail * 0.6, -55, 13 + tail);
+    ctx.quadraticCurveTo(-42, 10 + tail * 0.45, -34, 2.5);
     ctx.closePath();
     ctx.fill();
     // Dorsal rim highlight
@@ -1396,7 +1431,7 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
       ctx.fill();
       ctx.restore();
 
-      if (heroDistPx <= 240) {
+      if (heroDistPx >= 78 && heroDistPx <= 240) {
         ctx.save();
         if (Math.abs(pitch) > 0.005) ctx.rotate(-pitch);
         if (c.vx < 0) ctx.scale(-1, 1);
@@ -1494,54 +1529,70 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
 
   bottlenose_whale: ({ ctx, t }) => {
     const tail = Math.sin(t * 3.5) * 5;
-    // Far flipper
+    // Far pectoral flipper behind torso
     ctx.fillStyle = '#253548';
     ctx.beginPath();
-    ctx.ellipse(10, 12, 8, 3.2, 0.55, 0, Math.PI * 2);
+    ctx.moveTo(14, 9);
+    ctx.quadraticCurveTo(9, 17, 1, 17);
+    ctx.quadraticCurveTo(3, 11, 9, 8);
+    ctx.closePath();
     ctx.fill();
-    // Cylindrical countershaded body & bulbous melon
-    const g = ctx.createLinearGradient(0, -15, 0, 14);
-    g.addColorStop(0, '#334861');
+    // Continuous smooth bezier body contour (domed melon -> rostrum, falcate dorsal, curved flukes)
+    const g = ctx.createLinearGradient(0, -16, 0, 14);
+    g.addColorStop(0, '#2c4057');
     g.addColorStop(0.38, '#738eab');
     g.addColorStop(0.75, '#465d78');
     g.addColorStop(1, '#223142');
-    ctx.fillStyle = g;
+    // 3/4 horizontal notchless ziphiid flukes (darker far blade + shaded near blade)
+    ctx.fillStyle = '#243447';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 38, 13.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(24, -4, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(38, 1, 9, 3.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-8, -11);
-    ctx.lineTo(-18, -24);
-    ctx.lineTo(-22, -10);
+    ctx.moveTo(-34, -2);
+    ctx.quadraticCurveTo(-40, -8 + tail * 0.6, -48, -8 + tail * 0.9);
+    ctx.quadraticCurveTo(-44, -1 + tail * 0.3, -41, tail * 0.25);
     ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-35, -2.5 + tail * 0.4);
+    ctx.bezierCurveTo(-18, 12, 8, 15, 28, 9);
+    ctx.quadraticCurveTo(38, 6, 46, 2.2);
+    ctx.quadraticCurveTo(47, -0.5, 42, -1.8);
+    ctx.quadraticCurveTo(35, -3, 30, -10);
+    ctx.bezierCurveTo(22, -16, 8, -15, -6, -12);
+    ctx.quadraticCurveTo(-12, -23, -19, -24);
+    ctx.quadraticCurveTo(-15, -15, -18, -10);
+    ctx.quadraticCurveTo(-27, -7, -35, -2.5 + tail * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#4f6682';
     ctx.beginPath();
     ctx.moveTo(-34, 0);
-    ctx.lineTo(-50, -12 + tail);
-    ctx.lineTo(-45, tail * 0.3);
-    ctx.lineTo(-50, 12 + tail);
+    ctx.quadraticCurveTo(-41, 0 + tail * 0.25, -42, tail * 0.25);
+    ctx.quadraticCurveTo(-45, 6 + tail * 0.6, -52, 11 + tail);
+    ctx.quadraticCurveTo(-41, 9 + tail * 0.45, -34, 2.5);
     ctx.closePath();
     ctx.fill();
     // Dorsal rim highlight
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.44)';
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
-    ctx.ellipse(2, -1.5, 32, 11, 0, Math.PI * 1.15, Math.PI * 1.88);
+    ctx.moveTo(-4, -12.2);
+    ctx.bezierCurveTo(10, -15.2, 22, -15.6, 29, -9.8);
     ctx.stroke();
-    // Near flipper
-    ctx.fillStyle = '#5c7694';
+    // Near shaded pectoral flipper
+    const nf = ctx.createLinearGradient(12, 8, 0, 18);
+    nf.addColorStop(0, '#6a84a2');
+    nf.addColorStop(1, '#364b63');
+    ctx.fillStyle = nf;
     ctx.beginPath();
-    ctx.ellipse(5, 11, 9, 3.6, 0.45, 0, Math.PI * 2);
+    ctx.moveTo(12, 8);
+    ctx.quadraticCurveTo(6, 17, -2, 17);
+    ctx.quadraticCurveTo(1, 10, 7, 7);
+    ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(28, -2, 2.1, 0, Math.PI * 2);
+    ctx.arc(28, -2, 2.0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
@@ -1650,6 +1701,22 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.quadraticCurveTo(-7, 16, -14, 10);
     ctx.closePath();
     ctx.fill();
+    // Soft underside umbrella shadow + top-left rim light on mantle bell and ear fins
+    ctx.fillStyle = 'rgba(80, 7, 36, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 12, 3.5, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(253, 242, 248, 0.5)';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.arc(0, 0, 13.2, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-12, -8 + flap * 0.4, 8.6, 4.1, -0.4, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(12, -8 + flap * 0.4, 8.6, 4.1, 0.4, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(-5, 0, 2.2, 0, Math.PI * 2);
@@ -1783,11 +1850,20 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.quadraticCurveTo(-24, -22, -34, -13);
     ctx.closePath();
     ctx.fill();
+    // 3/4 horizontal flukes (darker foreshortened far lobe + shaded near lobe)
+    ctx.fillStyle = '#152438';
     ctx.beginPath();
-    ctx.moveTo(-48, 0);
-    ctx.lineTo(-66, -15 + tail);
-    ctx.lineTo(-60, tail * 0.4);
-    ctx.lineTo(-66, 15 + tail);
+    ctx.moveTo(-46, -2);
+    ctx.quadraticCurveTo(-53, -11 + tail * 0.6, -63, -10 + tail * 0.9);
+    ctx.quadraticCurveTo(-58, -3 + tail * 0.3, -54, tail * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#2d4563';
+    ctx.beginPath();
+    ctx.moveTo(-46, 0);
+    ctx.quadraticCurveTo(-54, 0 + tail * 0.25, -55, tail * 0.25);
+    ctx.quadraticCurveTo(-59, 7 + tail * 0.6, -68, 14 + tail);
+    ctx.quadraticCurveTo(-54, 11 + tail * 0.45, -46, 3);
     ctx.closePath();
     ctx.fill();
     // Dorsal rim highlight
@@ -1838,17 +1914,24 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.beginPath();
     ctx.ellipse(9, 10, 7, 3, 0.5, 0, Math.PI * 2);
     ctx.fill();
-    // Shaded flukes
-    const flukeGrad = ctx.createLinearGradient(-46, -11, -30, 11);
+    // 3/4 horizontal shaded beluga flukes (darker far lobe + convex near lobe)
+    ctx.fillStyle = '#8db8d8';
+    ctx.beginPath();
+    ctx.moveTo(-29, -2);
+    ctx.quadraticCurveTo(-34, -8 + tail * 0.6, -42, -7 + tail * 0.9);
+    ctx.quadraticCurveTo(-38, -2 + tail * 0.3, -36, tail * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    const flukeGrad = ctx.createLinearGradient(-46, -2, -30, 11);
     flukeGrad.addColorStop(0, '#c6e3f7');
     flukeGrad.addColorStop(0.5, '#f0f8ff');
     flukeGrad.addColorStop(1, '#a9cfe8');
     ctx.fillStyle = flukeGrad;
     ctx.beginPath();
-    ctx.moveTo(-30, 0);
-    ctx.lineTo(-46, -11 + tail);
-    ctx.lineTo(-41, tail * 0.3);
-    ctx.lineTo(-46, 11 + tail);
+    ctx.moveTo(-29, 0);
+    ctx.quadraticCurveTo(-36, 0 + tail * 0.25, -37, tail * 0.25);
+    ctx.quadraticCurveTo(-40, 5 + tail * 0.55, -46, 10 + tail);
+    ctx.quadraticCurveTo(-35, 9 + tail * 0.45, -29, 2.5);
     ctx.closePath();
     ctx.fill();
     // Cylindrical luminous snow-white -> ice-blue countershaded body

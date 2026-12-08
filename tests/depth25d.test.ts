@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeAcousticEchoIntensity,
   computeCreatureDepth,
   computeRollForeshortening,
   computeSonarRingRadii,
@@ -131,4 +132,47 @@ test('computeUnderIceCrystalDepth: deterministic depth span across foreground bo
     else bg++;
   }
   assert.ok(fg >= 2 && bg >= 8, 'under-ice crystal field spans foreground bokeh and background crystals');
+});
+
+test('spotlight projection parity: computeCreatureDepth + projectCreatureScreenX stays bounded and camera-consistent', () => {
+  const depthInfo = computeCreatureDepth(19, 28, 'icefish');
+  const sx1 = projectCreatureScreenX(1120, 200, 1280, depthInfo.scale);
+  const sx2 = projectCreatureScreenX(1220, 300, 1280, depthInfo.scale);
+  assert.ok(Math.abs(sx1 - sx2) < 1e-9, 'world delta matching camera delta preserves projected spotlight X');
+
+  const codaRing = computeSonarRingRadii(140, 0.62);
+  const clickRing = computeSonarRingRadii(140, 0.52);
+  assert.ok(codaRing.rx < codaRing.ry && clickRing.rx < clickRing.ry, 'foreshortened sonar rings stay taller than wide');
+  assert.ok(codaRing.ry > clickRing.ry, 'wider coda span yields taller vertical arc');
+});
+
+test('computeAcousticEchoIntensity: peaks when non-coda sonar wavefront crosses prey and ignores codas', () => {
+  assert.equal(computeAcousticEchoIntensity(500, 300, [], 2), 0);
+
+  // Wavefront centered at (400, 300), radius 100 crosses prey at (500, 300)
+  const hit = computeAcousticEchoIntensity(
+    500,
+    300,
+    [{ x: 400, depth: 300, radius: 100, maxRadius: 300, isCoda: false }],
+    2
+  );
+  assert.ok(hit > 0.7 && hit <= 1, 'direct wavefront hit should produce strong bounded echo');
+
+  // Wave far from prey returns 0
+  const miss = computeAcousticEchoIntensity(
+    500,
+    300,
+    [{ x: 400, depth: 300, radius: 220, maxRadius: 300, isCoda: false }],
+    2
+  );
+  assert.equal(miss, 0);
+
+  // Sperm whale social coda pulses should not trigger hunting echo shimmer
+  const codaOnly = computeAcousticEchoIntensity(
+    500,
+    300,
+    [{ x: 400, depth: 300, radius: 100, maxRadius: 430, isCoda: true }],
+    2
+  );
+  assert.equal(codaOnly, 0);
 });

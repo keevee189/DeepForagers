@@ -72,7 +72,9 @@ import {
   type CreatureRenderContext,
 } from './render/creatures.js';
 import {
+  computeAcousticEchoIntensity,
   computeCreatureDepth,
+  computeSonarRingRadii,
   createBioCloudParticles,
   createDepthSnowField,
   drawBioBloomLayer,
@@ -1952,6 +1954,10 @@ export class OceanRenderer {
           }
         : undefined;
     // The thresher's close-up lens puts the real surface ~3,400 px above frame, so no sky is drawn.
+    const isTemperateSky =
+      state.episode?.kind === 'blue_whale_gulp' ||
+      diverSpec.region === 'north_atlantic' ||
+      diverSpec.region === 'north_pacific';
     if (surfaceY > -220 && state.episode?.kind !== 'thresher_whip') {
       this._drawSkyAndSurface(
         ctx,
@@ -1960,19 +1966,18 @@ export class OceanRenderer {
         time,
         diverSpec.hasAuroraSky,
         dvmTwilight,
-        state.episode?.kind === 'blue_whale_gulp' ||
-        diverSpec.region === 'north_atlantic' ||
-        diverSpec.region === 'north_pacific'
+        isTemperateSky,
+        cameraX
       );
     }
 
-    // 3. Sunlight God-Rays (0 – 260m; fade out under Polar Midnight during DVM!)
-    if (cameraDepth < 280 && (!dvmTwilight || dvmTwilight.twilightFactor < 0.82)) {
+    // 3. Sunlight God-Rays (0 – 160 m photic zone; fade out cleanly before Twilight & under Polar Midnight)
+    if (cameraDepth < 160 && (!dvmTwilight || dvmTwilight.twilightFactor < 0.82)) {
       ctx.save();
       if (dvmTwilight) {
         ctx.globalAlpha = Math.max(0, 1 - dvmTwilight.twilightFactor * 1.15);
       }
-      this._drawGodRays(ctx, width, height, surfaceY, cameraDepth, time);
+      this._drawGodRays(ctx, width, height, surfaceY, cameraDepth, time, cameraX);
       ctx.restore();
     }
 
@@ -2227,6 +2232,9 @@ export class OceanRenderer {
 
     // 8 & 9. Target Prey + Active Diver (with optional ~2.5s eased suction close-up on Beaked Whale head/mouth)
     const hideHeroForEpisode = state.episode !== null;
+    if (!hideHeroForEpisode && state.diver === 'bluefin_tuna') {
+      this._drawBluefinSchoolmates(ctx, width, height, cameraX, cameraDepth, pxPerMeter, whale.depth, time);
+    }
     const { x: rawDiverX, y: rawDiverY } = this.getHeroScreenPosition(state);
     const inspectZoom = Math.max(1, state.heroInspectZoom ?? 1);
     const zoomT = hideHeroForEpisode ? 0 : Math.min(1, inspectZoom - 1);
@@ -2294,6 +2302,17 @@ export class OceanRenderer {
           drawBioBloomLayer(ctx, this.bioCloud, px, py, bioProfile.radius, time, 'back', bioAlpha);
         }
         drawPrey(ctx, this.creatureRenderCtx, prey, px, py, time);
+        if (
+          !hideHeroForEpisode &&
+          (state.diver === 'whale' || state.diver === 'narwhal' || state.diver === 'beaked_whale')
+        ) {
+          const echoIntensity =
+            computeAcousticEchoIntensity(prey.x, prey.depth, sonarWaves, pxPerMeter) *
+            (1 - 0.55 * this.xrayAlpha);
+          if (echoIntensity > 0.04) {
+            this._drawPreyAcousticEcho(ctx, px, py, prey.data.size, echoIntensity, time);
+          }
+        }
         if (bioProfile && bioAlpha > 0.02) {
           drawBioBloomLayer(ctx, this.bioCloud, px, py, bioProfile.radius, time, 'front', bioAlpha);
         }
@@ -2406,7 +2425,10 @@ export class OceanRenderer {
     // 10. Animated Water Surface Wave Crest (plus Frozen Fast-Ice Ceiling / Arctic Ice Lead)
     // The thresher's close-up lens puts the real surface far above frame: no waterline.
     if (surfaceY > -60 && surfaceY < height + 60 && state.episode?.kind !== 'thresher_whip') {
-      this._drawSurfaceWaves(ctx, width, surfaceY, time);
+      const isTemperatePelagic =
+        state.episode === null &&
+        (state.diver === 'bluefin_tuna' || state.diver === 'leatherback' || state.diver === 'beaked_whale');
+      this._drawSurfaceWaves(ctx, width, surfaceY, time, cameraX, isTemperatePelagic);
     }
     if ((diverSpec.hasFastIceCeiling || state.episode?.kind === 'brinicle') && surfaceY > -220 && surfaceY < height + 120) {
       const holeCenterX = state.diver === 'penguin' && state.episode === null ? width * 0.5 : diverX;
@@ -2490,7 +2512,7 @@ export class OceanRenderer {
     ctx.fillRect(0, 0, width, height);
   }
 
-  /** Renders the polar sky, drifting snow, distant mountains/icebergs, and Arctic Aurora Borealis (or temperate Pacific sky/clouds) above `0 m`. */
+  /** Renders the polar sky, volumetric aurora curtains, multiplane parallax mountains/icebergs/clouds, and shaded seabirds above `0 m`. */
   private _drawSkyAndSurface(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -2498,7 +2520,8 @@ export class OceanRenderer {
     time: number,
     isArctic = false,
     dvmTwilight?: { solarElevationDeg: number; twilightFactor: number; chapter: number },
-    isTemperatePacific = false
+    isTemperatePacific = false,
+    cameraX = 0
   ): void {
     const skyH = Math.round(Math.max(20, surfaceY));
     const twBucket = dvmTwilight ? Math.round(dvmTwilight.twilightFactor * 20) : -1;
@@ -2508,32 +2531,27 @@ export class OceanRenderer {
       if (dvmTwilight) {
         const tf = dvmTwilight.twilightFactor;
         if (tf >= 0.72) {
-          // Starlight Midnight polar sky
           skyGrad.addColorStop(0, '#020512');
           skyGrad.addColorStop(0.5, '#09142c');
           skyGrad.addColorStop(0.85, '#172554');
           skyGrad.addColorStop(1, '#312e81');
         } else if (dvmTwilight.chapter === 3) {
-          // Polar Dawn rose-gold horizon
           skyGrad.addColorStop(0, '#0b1938');
           skyGrad.addColorStop(0.45, '#1e3a6d');
           skyGrad.addColorStop(0.8, '#818cf8');
           skyGrad.addColorStop(1, '#fde68a');
         } else {
-          // Polar Dusk violet-amber sunset
           skyGrad.addColorStop(0, '#09112b');
           skyGrad.addColorStop(0.45, '#312e81');
           skyGrad.addColorStop(0.8, '#be185d');
           skyGrad.addColorStop(1, '#fb923c');
         }
       } else if (isTemperatePacific) {
-        // Bright Monterey Bay daylight sky clearly lighter than pelagic water below surfaceY
         skyGrad.addColorStop(0, '#1e6fb8');
         skyGrad.addColorStop(0.46, '#48b8f0');
         skyGrad.addColorStop(0.82, '#a5e8ff');
         skyGrad.addColorStop(1, '#eefaff');
       } else if (isArctic) {
-        // Deep Arctic winter twilight sky under vibrant Northern Lights (Aurora Borealis)
         skyGrad.addColorStop(0, '#040b1d');
         skyGrad.addColorStop(0.45, '#0c2444');
         skyGrad.addColorStop(0.84, '#1b4e74');
@@ -2550,12 +2568,14 @@ export class OceanRenderer {
     ctx.fillStyle = this.cachedSkyGrad;
     ctx.fillRect(0, 0, width, Math.max(0, surfaceY + 4));
 
+    const wrapX = (raw: number, span: number, pad = 0): number => (((raw % span) + span) % span) - pad;
+
     // Twinkling polar stars & crescent moon during DVM twilight/midnight
     if (dvmTwilight && dvmTwilight.twilightFactor > 0.35 && surfaceY > 30) {
       const starAlpha = Math.min(1, (dvmTwilight.twilightFactor - 0.35) / 0.55);
       ctx.save();
       for (let i = 0; i < 48; i++) {
-        const sx = ((i * 197.3) % 1000) / 1000 * width;
+        const sx = wrapX((i * 197.3) % 1000 / 1000 * width - cameraX * 0.02, width);
         const sy = ((i * 83.7) % 1000) / 1000 * Math.max(20, surfaceY - 26);
         const twinkle = 0.5 + 0.5 * Math.sin(time * (1.8 + (i % 4) * 0.7) + i * 2.1);
         ctx.fillStyle = `rgba(224, 242, 254, ${(starAlpha * twinkle * 0.88).toFixed(2)})`;
@@ -2563,7 +2583,6 @@ export class OceanRenderer {
         ctx.arc(sx, sy, i % 7 === 0 ? 1.8 : 1.1, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Pale crescent moon in upper-left polar sky
       const moonX = width * 0.22;
       const moonY = Math.max(28, surfaceY * 0.28);
       ctx.globalAlpha = starAlpha * 0.9;
@@ -2578,24 +2597,43 @@ export class OceanRenderer {
       ctx.restore();
     }
 
-    // Aurora ribbons (vivid emerald/violet Aurora Borealis for Arctic Narwhal; soft Australis for Antarctica)
-    if (!isTemperatePacific) {
+    // Volumetric 2-plane Polar Aurora curtains (vertical ~100–300 km emission rays)
+    if (!isTemperatePacific && surfaceY > 28) {
       ctx.save();
-      const ribbonCount = isArctic ? 3 : 2;
-      for (let i = 0; i < ribbonCount; i++) {
-        ctx.beginPath();
-        const baseY = surfaceY * (isArctic ? 0.2 + i * 0.14 : 0.24 + i * 0.14);
-        ctx.moveTo(0, baseY);
-        for (let x = 0; x <= width; x += 40) {
-          const y = baseY + Math.sin(x * 0.0065 + time * (0.65 + i * 0.25) + i * 2) * (isArctic ? 22 : 18);
-          ctx.lineTo(x, y);
+      ctx.globalCompositeOperation = 'screen';
+      const planeCount = isArctic ? 2 : 1;
+      for (let plane = 0; plane < planeCount; plane++) {
+        const curtainStep = width <= 640 ? 28 : 20;
+        const baseY = surfaceY * (plane === 0 ? 0.42 : 0.30);
+        const rayHeight = Math.min(surfaceY * 0.45, plane === 0 ? 78 : 56);
+        const pFactor = plane === 0 ? 0.06 : 0.03;
+        for (let sx = -10; sx <= width + 10; sx += curtainStep) {
+          const wx = sx + cameraX * pFactor;
+          const fold = Math.sin(wx * 0.009 + time * (0.45 + plane * 0.15) + plane * 1.7);
+          const rayTop = Math.max(4, baseY - rayHeight + fold * 16);
+          const rayBot = Math.min(surfaceY - 8, baseY + fold * 14);
+          if (rayBot <= rayTop + 6) continue;
+          const shimmer = 0.45 + 0.55 * Math.sin(wx * 0.031 - time * 1.4 + plane * 2.3);
+          const intensity = (isArctic ? (plane === 0 ? 0.28 : 0.19) : 0.15) * shimmer;
+          const rg = ctx.createLinearGradient(sx, rayBot, sx, rayTop);
+          if (isArctic && plane === 1) {
+            rg.addColorStop(0, `rgba(56, 232, 255, ${intensity.toFixed(3)})`);
+            rg.addColorStop(0.55, `rgba(167, 139, 250, ${(intensity * 0.58).toFixed(3)})`);
+            rg.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          } else {
+            rg.addColorStop(0, `rgba(64, 248, 178, ${intensity.toFixed(3)})`);
+            rg.addColorStop(0.5, `rgba(56, 232, 255, ${(intensity * 0.55).toFixed(3)})`);
+            rg.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          }
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(sx - curtainStep * 0.42, rayBot);
+          ctx.lineTo(sx + curtainStep * 0.42, rayBot);
+          ctx.lineTo(sx + curtainStep * 0.25 + fold * 5, rayTop);
+          ctx.lineTo(sx - curtainStep * 0.25 + fold * 5, rayTop);
+          ctx.closePath();
+          ctx.fill();
         }
-        ctx.lineWidth = isArctic ? 30 : 26;
-        ctx.strokeStyle = isArctic
-          ? (i === 0 ? 'rgba(64, 248, 178, 0.34)' : i === 1 ? 'rgba(56, 232, 255, 0.24)' : 'rgba(167, 139, 250, 0.24)')
-          : (i === 0 ? 'rgba(91, 245, 200, 0.16)' : 'rgba(192, 132, 252, 0.14)');
-        ctx.lineCap = 'round';
-        ctx.stroke();
       }
       ctx.restore();
     }
@@ -2614,9 +2652,9 @@ export class OceanRenderer {
     }
 
     if (isTemperatePacific && surfaceY > 36) {
-      // Distant hazy horizon cloud bank (Tier C multiplane sky depth)
+      // Distant hazy horizon cloud bank (0.10× cameraX parallax)
       ctx.save();
-      ctx.fillStyle = 'rgba(210, 240, 255, 0.28)';
+      ctx.fillStyle = 'rgba(210, 240, 255, 0.30)';
       const farClouds = [
         { x: 0.08, y: 0.56, w: 96, h: 16, speed: 1.6 },
         { x: 0.38, y: 0.50, w: 120, h: 20, speed: 1.9 },
@@ -2624,7 +2662,7 @@ export class OceanRenderer {
       ] as const;
       const farSpan = width + 240;
       for (const fc of farClouds) {
-        const fx = (((fc.x * farSpan + time * fc.speed) % farSpan) + farSpan) % farSpan - 120;
+        const fx = wrapX(fc.x * farSpan + time * fc.speed - cameraX * 0.1, farSpan, 120);
         const fy = Math.min(surfaceY - 12, Math.max(20, surfaceY * fc.y));
         ctx.beginPath();
         ctx.ellipse(fx, fy, fc.w * 0.65, fc.h, 0, Math.PI, 0);
@@ -2633,7 +2671,7 @@ export class OceanRenderer {
       }
       ctx.restore();
 
-      // Soft drifting coastal cumulus clouds above Monterey Bay
+      // Volumetric sunlit coastal cumulus clouds (0.22× cameraX parallax; warm sunlit tops + cool slate undersides)
       ctx.save();
       const clouds = [
         { x: 0.16, y: 0.34, scale: 1.0, speed: 4.5 },
@@ -2643,17 +2681,22 @@ export class OceanRenderer {
       ] as const;
       const span = width + 260;
       for (const cloud of clouds) {
-        const cx = (((cloud.x * span + time * cloud.speed) % span) + span) % span - 130;
+        const cx = wrapX(cloud.x * span + time * cloud.speed - cameraX * 0.22, span, 130);
         const cy = Math.min(surfaceY - 34, Math.max(24, surfaceY * cloud.y));
         if (cy < 14 || cy > surfaceY - 22) continue;
         const sc = cloud.scale;
 
-        ctx.fillStyle = 'rgba(230, 246, 255, 0.52)';
+        // Cool slate underside shadow band
+        ctx.fillStyle = 'rgba(148, 188, 224, 0.42)';
         ctx.beginPath();
-        ctx.ellipse(cx, cy + 7 * sc, 54 * sc, 13 * sc, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy + 9 * sc, 54 * sc, 12 * sc, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        const puffGrad = ctx.createLinearGradient(cx, cy - 22 * sc, cx, cy + 16 * sc);
+        puffGrad.addColorStop(0, 'rgba(255, 253, 245, 0.90)');
+        puffGrad.addColorStop(0.65, 'rgba(235, 246, 255, 0.82)');
+        puffGrad.addColorStop(1, 'rgba(182, 212, 238, 0.70)');
+        ctx.fillStyle = puffGrad;
         for (const [ox, oy, rx, ry] of [
           [-26, 2, 24, 15],
           [-4, -6, 30, 20],
@@ -2669,22 +2712,31 @@ export class OceanRenderer {
     }
 
     if (!isTemperatePacific) {
-      // Distant snowy Antarctic peaks
-      ctx.fillStyle = 'rgba(218, 242, 255, 0.45)';
-      ctx.beginPath();
-      ctx.moveTo(0, surfaceY);
+      // Distant snowy polar mountain ranges (0.08× cameraX seamless wrapping parallax)
+      const ridgeSpan = Math.max(width, 1200);
+      const ridgeShift = -((cameraX * 0.08) % ridgeSpan + ridgeSpan) % ridgeSpan;
       const peaks = [0.0, 0.12, 0.24, 0.38, 0.52, 0.67, 0.81, 0.93, 1.0];
       const heights = [20, 58, 28, 72, 34, 62, 25, 50, 18];
-      for (let i = 0; i < peaks.length; i++) {
-        ctx.lineTo(peaks[i] * width, surfaceY - heights[i]);
+      const mtnGrad = ctx.createLinearGradient(0, surfaceY - 76, 0, surfaceY);
+      mtnGrad.addColorStop(0, 'rgba(232, 248, 255, 0.52)');
+      mtnGrad.addColorStop(1, 'rgba(148, 198, 230, 0.26)');
+      ctx.fillStyle = mtnGrad;
+      for (let tile = 0; tile <= 1; tile++) {
+        const ox = ridgeShift + tile * ridgeSpan;
+        ctx.beginPath();
+        ctx.moveTo(ox, surfaceY);
+        for (let i = 0; i < peaks.length; i++) {
+          ctx.lineTo(ox + peaks[i]! * ridgeSpan, surfaceY - heights[i]!);
+        }
+        ctx.lineTo(ox + ridgeSpan, surfaceY);
+        ctx.closePath();
+        ctx.fill();
       }
-      ctx.lineTo(width, surfaceY);
-      ctx.closePath();
-      ctx.fill();
 
-      // Distant hazy multiplane iceberg silhouettes (Tier C atmospheric depth)
+      // Distant hazy multiplane iceberg silhouettes (0.18× cameraX parallax)
       ctx.save();
       ctx.fillStyle = 'rgba(196, 228, 248, 0.36)';
+      const farBergSpan = width + 280;
       const farBergs: readonly (readonly [number, number, number])[] = [
         [0.06, 95, 36],
         [0.29, 130, 52],
@@ -2692,7 +2744,7 @@ export class OceanRenderer {
         [0.92, 105, 38],
       ];
       for (const [fx, fw, fh] of farBergs) {
-        const bx = fx * width + Math.sin(time * 0.22 + fx * 8) * 3;
+        const bx = wrapX(fx * farBergSpan + Math.sin(time * 0.22 + fx * 8) * 3 - cameraX * 0.18, farBergSpan, 140);
         ctx.beginPath();
         ctx.moveTo(bx - fw * 0.5, surfaceY + 1);
         ctx.lineTo(bx - fw * 0.24, surfaceY - fh * 0.78);
@@ -2704,68 +2756,97 @@ export class OceanRenderer {
       }
       ctx.restore();
 
-      // Floating Icebergs (above & underwater glowing keel!)
+      // Foreground faceted Icebergs (0.32× cameraX parallax, glowing turquoise keels, wave-cut collar, crystalline bevels)
+      const bergSpan = width + 320;
       for (const berg of this.icebergs) {
-        const bx = berg.x * width + Math.sin(time * 0.4 + berg.x * 10) * 6;
+        const bx = wrapX(berg.x * bergSpan + Math.sin(time * 0.4 + berg.x * 10) * 6 - cameraX * 0.32, bergSpan, 160);
         const bw = berg.width;
 
         ctx.save();
+        // Glowing turquoise submerged keel
         const keelGrad = ctx.createLinearGradient(bx, surfaceY, bx, surfaceY + berg.below);
-        keelGrad.addColorStop(0, 'rgba(130, 232, 255, 0.55)');
-        keelGrad.addColorStop(1, 'rgba(32, 130, 195, 0.12)');
+        keelGrad.addColorStop(0, 'rgba(130, 232, 255, 0.58)');
+        keelGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.34)');
+        keelGrad.addColorStop(1, 'rgba(32, 130, 195, 0.10)');
         ctx.fillStyle = keelGrad;
         ctx.beginPath();
-        ctx.moveTo(bx - bw * 0.48, surfaceY);
+        ctx.moveTo(bx - bw * 0.44, surfaceY + 2);
         ctx.lineTo(bx - bw * 0.36, surfaceY + berg.below * 0.72);
         ctx.lineTo(bx - bw * 0.05, surfaceY + berg.below);
         ctx.lineTo(bx + bw * 0.34, surfaceY + berg.below * 0.68);
-        ctx.lineTo(bx + bw * 0.48, surfaceY);
+        ctx.lineTo(bx + bw * 0.44, surfaceY + 2);
         ctx.closePath();
         ctx.fill();
 
+        // Main sunlit faceted berg + wave-cut waterline notch
         ctx.fillStyle = berg.tint;
         ctx.beginPath();
-        ctx.moveTo(bx - bw * 0.5, surfaceY + 2);
+        ctx.moveTo(bx - bw * 0.46, surfaceY + 2);
+        ctx.lineTo(bx - bw * 0.5, surfaceY - 5);
         ctx.lineTo(bx - bw * 0.32, surfaceY - berg.above * 0.72);
         ctx.lineTo(bx - bw * 0.08, surfaceY - berg.above);
         ctx.lineTo(bx + bw * 0.22, surfaceY - berg.above * 0.62);
-        ctx.lineTo(bx + bw * 0.5, surfaceY + 2);
+        ctx.lineTo(bx + bw * 0.5, surfaceY - 5);
+        ctx.lineTo(bx + bw * 0.45, surfaceY + 2);
         ctx.closePath();
         ctx.fill();
 
+        // Shaded right facet + mid crystalline bevel facet
         ctx.fillStyle = 'rgba(120, 198, 240, 0.45)';
         ctx.beginPath();
         ctx.moveTo(bx - bw * 0.08, surfaceY - berg.above);
         ctx.lineTo(bx + bw * 0.05, surfaceY + 2);
-        ctx.lineTo(bx + bw * 0.5, surfaceY + 2);
+        ctx.lineTo(bx + bw * 0.45, surfaceY + 2);
+        ctx.lineTo(bx + bw * 0.5, surfaceY - 5);
         ctx.lineTo(bx + bw * 0.22, surfaceY - berg.above * 0.62);
         ctx.closePath();
         ctx.fill();
+
+        // Crystalline ridge bevel & wave-cut turquoise waterline collar
+        ctx.strokeStyle = 'rgba(240, 253, 255, 0.72)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.32, surfaceY - berg.above * 0.72);
+        ctx.lineTo(bx - bw * 0.08, surfaceY - berg.above);
+        ctx.lineTo(bx + bw * 0.05, surfaceY - 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(165, 243, 252, 0.55)';
+        ctx.fillRect(bx - bw * 0.45, surfaceY - 1, bw * 0.9, 3.5);
         ctx.restore();
       }
     }
 
-    // Seabirds wheeling in the sky
+    // Shaded banking seabirds wheeling in the sky (0.14× cameraX parallax)
     ctx.save();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
     for (const b of this.birds) {
-      const bx = (((b.x + time * b.speed) % 1.15) - 0.08) * width;
+      const bx = wrapX(b.x * width + time * b.speed * width - cameraX * 0.14, width * 1.15, width * 0.08);
       const by = surfaceY * b.y + Math.sin(time * 2 + b.wingPhase) * 6;
       const flap = Math.sin(time * 7 + b.wingPhase) * 5 * b.scale;
+      const sc = b.scale;
+      ctx.fillStyle = 'rgba(226, 240, 255, 0.9)';
       ctx.beginPath();
-      ctx.moveTo(bx - 10 * b.scale, by - flap);
-      ctx.quadraticCurveTo(bx - 4 * b.scale, by - 5 * b.scale, bx, by);
-      ctx.quadraticCurveTo(bx + 4 * b.scale, by - 5 * b.scale, bx + 10 * b.scale, by - flap);
+      ctx.moveTo(bx - 10 * sc, by - flap);
+      ctx.quadraticCurveTo(bx - 4 * sc, by - 5.5 * sc, bx, by - 0.8 * sc);
+      ctx.quadraticCurveTo(bx + 4 * sc, by - 5.5 * sc, bx + 10 * sc, by - flap);
+      ctx.quadraticCurveTo(bx + 4 * sc, by - 2.2 * sc, bx, by + 1.5 * sc);
+      ctx.quadraticCurveTo(bx - 4 * sc, by - 2.2 * sc, bx - 10 * sc, by - flap);
+      ctx.closePath();
+      ctx.fill();
+      // Subtle slate underside wing shadow
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(bx - 8 * sc, by - flap * 0.85);
+      ctx.quadraticCurveTo(bx, by + 1.5 * sc, bx + 8 * sc, by - flap * 0.85);
       ctx.stroke();
     }
     ctx.restore();
 
-    // Gentle Antarctic snow flurries above water
+    // Gentle polar snow flurries & fine wind-blown spindrift mist off wave crests
     if (!isTemperatePacific) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
       for (const s of this.snowflakes) {
-        const sx = (((s.x * width + time * s.drift) % width) + width) % width;
+        const sx = wrapX(s.x * width + time * s.drift - cameraX * 0.12, width);
         const sy = (s.y * Math.max(120, surfaceY) + time * s.speed) % Math.max(120, surfaceY);
         if (sy < surfaceY - 4) {
           ctx.beginPath();
@@ -2773,33 +2854,150 @@ export class OceanRenderer {
           ctx.fill();
         }
       }
+      // Subtle wind spindrift wisps skimming just above polar swells
+      ctx.save();
+      ctx.strokeStyle = 'rgba(224, 247, 255, 0.24)';
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const sx = wrapX((i * 0.19) * (width + 120) + time * (26 + (i % 3) * 8) - cameraX * 0.55, width + 120, 60);
+        const sy = surfaceY - 4 - (i % 3) * 3;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(sx + 14, sy - 3, sx + 28, sy - 1);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 
-  /** Draws animated polar surface swells, sea-ice floes, fast-ice breathing holes, and Arctic ice leads. */
+  /** Renders 3-plane parallax waterline, shimmering Snell's Window underside mirror, and habitat surface texture. */
   private _drawSurfaceWaves(
     ctx: CanvasRenderingContext2D,
     width: number,
     surfaceY: number,
-    time: number
+    time: number,
+    cameraX = 0,
+    isTemperatePelagic = false
   ): void {
     ctx.save();
+
+    // 1. Snell's Window & shimmering silver-cyan underside ceiling (total internal reflection beneath 0 m)
+    const mirrorGrad = ctx.createLinearGradient(0, surfaceY - 2, 0, surfaceY + 26);
+    mirrorGrad.addColorStop(0, 'rgba(186, 246, 255, 0.42)');
+    mirrorGrad.addColorStop(0.45, 'rgba(103, 232, 249, 0.18)');
+    mirrorGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = mirrorGrad;
     ctx.beginPath();
-    ctx.moveTo(0, surfaceY);
-    for (let x = 0; x <= width; x += 24) {
+    ctx.moveTo(0, surfaceY + 24);
+    for (let x = 0; x <= width; x += 28) {
       const y =
         surfaceY +
-        Math.sin(x * 0.018 + time * 2.4) * 5 +
-        Math.cos(x * 0.032 - time * 1.6) * 2.5;
+        Math.sin((x + cameraX * 0.55) * 0.014 + time * 1.9) * 3.5 +
+        Math.cos((x + cameraX * 0.3) * 0.028 - time * 1.4) * 2;
       ctx.lineTo(x, y);
     }
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(210, 248, 255, 0.85)';
-    ctx.stroke();
+    ctx.lineTo(width, surfaceY + 24);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sunlit golden-white underside glitter dancing just beneath the waves
+    const glitterCount = width <= 640 ? 9 : 14;
+    for (let i = 0; i < glitterCount; i++) {
+      const gx = (((i * 173 + cameraX * -0.45 + Math.sin(time * 1.3 + i) * 18) % width) + width) % width;
+      const gy = surfaceY + 5 + (i % 4) * 3.5 + Math.sin(time * 2.6 + i * 1.9) * 1.5;
+      const gw = 10 + (i % 3) * 7;
+      const gAlpha = (0.18 + 0.24 * Math.max(0, Math.sin(time * 3.4 + i * 2.1))).toFixed(3);
+      ctx.fillStyle = `rgba(254, 249, 195, ${gAlpha})`;
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, gw, 1.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Three parallax wave planes (far hazy swell 0.25×, mid translucent crest 0.55×, near foam/specular 1.0×)
+    const planes: ReadonlyArray<{
+      p: number;
+      dy: number;
+      amp1: number;
+      amp2: number;
+      freq1: number;
+      freq2: number;
+      spd: number;
+      lw: number;
+      stroke: string;
+    }> = [
+      { p: 0.25, dy: -2.5, amp1: 3.0, amp2: 1.5, freq1: 0.012, freq2: 0.024, spd: 1.5, lw: 2.0, stroke: 'rgba(186, 236, 255, 0.36)' },
+      { p: 0.55, dy: 0, amp1: 4.2, amp2: 2.0, freq1: 0.015, freq2: 0.029, spd: 2.0, lw: 2.8, stroke: 'rgba(205, 246, 255, 0.62)' },
+      { p: 1.0, dy: 1.8, amp1: 5.0, amp2: 2.5, freq1: 0.018, freq2: 0.032, spd: 2.4, lw: 3.4, stroke: 'rgba(232, 252, 255, 0.90)' },
+    ];
+    for (const pl of planes) {
+      ctx.beginPath();
+      for (let x = 0; x <= width; x += 22) {
+        const wx = x + cameraX * pl.p;
+        const y =
+          surfaceY +
+          pl.dy +
+          Math.sin(wx * pl.freq1 + time * pl.spd) * pl.amp1 +
+          Math.cos(wx * pl.freq2 - time * (pl.spd * 0.7)) * pl.amp2;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.lineWidth = pl.lw;
+      ctx.strokeStyle = pl.stroke;
+      ctx.stroke();
+    }
+
+    // 3. Habitat-accurate surface texture (kelp/Sargassum + baitfish glints vs. polar pancake/brash ice)
+    const span = width + 220;
+    const wrapSurfX = (raw: number): number => (((raw % span) + span) % span) - 110;
+    if (isTemperatePelagic) {
+      // Drifting kelp / Sargassum fronds near 0–8 m + sunlit surface baitfish glints
+      for (let i = 0; i < 4; i++) {
+        const kx = wrapSurfX(i * 340 - cameraX * 0.82 + Math.sin(time * 0.6 + i) * 14);
+        const ky = surfaceY + 7 + (i % 2) * 8;
+        ctx.strokeStyle = 'rgba(132, 169, 76, 0.42)';
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(kx, ky);
+        ctx.quadraticCurveTo(kx + 12, ky + 6 + Math.sin(time * 1.8 + i) * 3, kx + 24, ky + 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(163, 200, 92, 0.48)';
+        for (let f = 0; f < 3; f++) {
+          ctx.beginPath();
+          ctx.ellipse(kx + 5 + f * 7, ky + 3 + (f % 2) * 2, 3.2, 1.4, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      for (let i = 0; i < 5; i++) {
+        const fx = wrapSurfX(i * 260 + time * 18 - cameraX * 0.72);
+        const fy = surfaceY + 12 + (i % 3) * 7;
+        const glint = 0.25 + 0.35 * Math.max(0, Math.sin(time * 4.2 + i * 1.7));
+        ctx.fillStyle = `rgba(224, 249, 255, ${glint.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 4.5, 1.3, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Bobbing polar pancake / brash ice pieces along the swell
+      for (let i = 0; i < 5; i++) {
+        const ix = wrapSurfX(i * 290 - cameraX * 0.85 + Math.sin(time * 0.5 + i) * 8);
+        const iy = surfaceY + 1 + Math.sin((ix + cameraX) * 0.018 + time * 2.4) * 4;
+        const iw = 14 + (i % 3) * 7;
+        ctx.fillStyle = 'rgba(218, 246, 255, 0.76)';
+        ctx.beginPath();
+        ctx.ellipse(ix, iy, iw, 3.2, Math.sin(time * 1.5 + i) * 0.06, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(92, 194, 232, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(ix, iy + 2.2, iw * 0.92, 2.0, 0, 0, Math.PI);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 
-  /** Sculpted Antarctic/Arctic fast-ice ceiling with multiplane keel depth, glowing breathing hole, and under-ice caustics. */
+  /** Sculpted Antarctic/Arctic fast-ice ceiling with 3D underside bevel, fracture planes, and floating platelet ice. */
   private _drawFastIceCeiling(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -2868,16 +3066,49 @@ export class OceanRenderer {
       ctx.closePath();
       ctx.fill();
 
+      // Perspective dark-blue underside shadow bevel
+      ctx.strokeStyle = 'rgba(18, 66, 108, 0.55)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const px = x0 + ((x1 - x0) * i) / steps;
+        const undul = Math.sin(px * 0.035 + 1.2) * 5 + Math.cos(px * 0.08) * 2.5;
+        if (i === 0) ctx.moveTo(px, surfaceY + iceThickness + undul + 1);
+        else ctx.lineTo(px, surfaceY + iceThickness + undul + 1);
+      }
+      ctx.stroke();
+
+      // Translucent turquoise fracture plane along breathing-hole wall
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.42)';
+      ctx.beginPath();
+      if (isLeft) {
+        ctx.moveTo(x1 - 12, surfaceY - 8);
+        ctx.lineTo(x1, surfaceY - 10);
+        ctx.quadraticCurveTo(x1 + 10, surfaceY + 4, x1 - 4, surfaceY + iceThickness);
+        ctx.lineTo(x1 - 14, surfaceY + iceThickness - 3);
+      } else {
+        ctx.moveTo(x0, surfaceY - 10);
+        ctx.lineTo(x0 + 12, surfaceY - 8);
+        ctx.lineTo(x0 + 14, surfaceY + iceThickness - 3);
+        ctx.lineTo(x0, surfaceY + iceThickness);
+        ctx.quadraticCurveTo(x0 - 10, surfaceY + 4, x0, surfaceY - 10);
+      }
+      ctx.closePath();
+      ctx.fill();
+
       // Crisp glacial rim highlight
       ctx.strokeStyle = 'rgba(220, 252, 255, 0.72)';
       ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x0, surfaceY - 10);
+      ctx.lineTo(x1, surfaceY - 10);
       ctx.stroke();
     };
 
     drawIceSlab(0, holeX - holeHalfW, true);
     drawIceSlab(holeX + holeHalfW, width, false);
 
-    // Subtle glowing turquoise ring at the breathing hole rim
+    // Subtle glowing turquoise ring & brine-slush collar inside the breathing hole
     const pulse = 0.72 + 0.28 * Math.sin(time * 2.4);
     ctx.strokeStyle = `rgba(92, 245, 255, ${0.55 * pulse})`;
     ctx.lineWidth = 2.4;
@@ -2885,44 +3116,70 @@ export class OceanRenderer {
     ctx.ellipse(holeX, surfaceY + 2, holeHalfW * 0.96, 8, 0, 0, Math.PI * 2);
     ctx.stroke();
 
+    // Floating platelet / brine-slush ice pieces bobbing inside the hole
+    for (let i = 0; i < 5; i++) {
+      const px = holeX + Math.sin(time * 0.7 + i * 1.45) * (holeHalfW * 0.65);
+      const py = surfaceY + 1 + Math.cos(time * 1.6 + i * 2.1) * 2.2;
+      ctx.fillStyle = 'rgba(224, 250, 255, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 6.5 + (i % 2) * 3, 2.0, 0.1 * (i - 2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Refracted under-ice caustic shafts + 2.5D drifting platelet ice crystals
     drawIceCeilingCaustics(ctx, width, surfaceY, holeX, holeHalfW, time, this.xrayAlpha);
 
     ctx.restore();
   }
 
-  /** Renders angled sunlight shafts piercing the upper Sunlight Zone (fading out cleanly by ~180 m). */
+  /** Renders 2-plane parallax sunlight shafts with feathered edges, fading out cleanly by ~160 m. */
   private _drawGodRays(
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
     surfaceY: number,
     cameraDepth: number,
-    time: number
+    time: number,
+    cameraX = 0
   ): void {
-    const intensity = Math.max(0, 1 - cameraDepth / 220) * 0.17;
+    const intensity = Math.max(0, 1 - cameraDepth / 160) * 0.17;
     if (intensity <= 0.005) return;
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     const topY = Math.max(-40, surfaceY);
-    for (let i = 0; i < 7; i++) {
-      const shimmer = 0.72 + 0.28 * Math.sin(time * 0.9 + i * 1.4);
-      const rx = width * (0.08 + i * 0.145) + Math.sin(time * 0.45 + i * 0.9) * 32;
-      const spread = 54 + (i % 3) * 34;
-      const alpha = intensity * shimmer;
-      const grad = ctx.createLinearGradient(rx, topY, rx + 75, height * 0.92);
-      grad.addColorStop(0, `rgba(180, 248, 255, ${alpha})`);
-      grad.addColorStop(0.55, `rgba(110, 224, 255, ${alpha * 0.42})`);
-      grad.addColorStop(1, 'rgba(110, 224, 255, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(rx - spread * 0.32, topY);
-      ctx.lineTo(rx + spread * 0.32, topY);
-      ctx.lineTo(rx + spread * 1.55, height);
-      ctx.lineTo(rx - spread * 0.58, height);
-      ctx.closePath();
-      ctx.fill();
+    const span = width + 320;
+    const planes: ReadonlyArray<{ count: number; parallax: number; alphaMul: number; spreadBase: number; spd: number }> = [
+      { count: 4, parallax: 0.15, alphaMul: 0.68, spreadBase: 88, spd: 0.32 },
+      { count: 5, parallax: 0.35, alphaMul: 1.0, spreadBase: 56, spd: 0.48 },
+    ];
+    for (const pl of planes) {
+      for (let i = 0; i < pl.count; i++) {
+        const shimmer = 0.72 + 0.28 * Math.sin(time * 0.9 + i * 1.4 + pl.parallax * 6);
+        const baseFrac = (i + 0.5) / pl.count;
+        const rx =
+          ((((baseFrac * span - cameraX * pl.parallax + Math.sin(time * pl.spd + i * 0.9) * 28) % span) + span) %
+            span) -
+          160;
+        const spread = pl.spreadBase + (i % 3) * 26;
+        const alpha = intensity * pl.alphaMul * shimmer;
+        // Soft lateral feathered edges combined with vertical photic attenuation
+        const latGrad = ctx.createLinearGradient(rx - spread * 0.9, topY, rx + spread * 1.4, topY);
+        latGrad.addColorStop(0, 'rgba(110, 224, 255, 0)');
+        latGrad.addColorStop(0.5, `rgba(180, 248, 255, ${alpha})`);
+        latGrad.addColorStop(1, 'rgba(110, 224, 255, 0)');
+
+        ctx.save();
+        ctx.fillStyle = latGrad;
+        ctx.beginPath();
+        ctx.moveTo(rx - spread * 0.45, topY);
+        ctx.lineTo(rx + spread * 0.45, topY);
+        ctx.lineTo(rx + spread * 1.65, height);
+        ctx.lineTo(rx - spread * 0.65, height);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
     }
     ctx.restore();
   }
@@ -3442,7 +3699,7 @@ export class OceanRenderer {
     ctx.fillRect(0, 0, width, height);
   }
 
-  /** Renders the subtle undulating 200–260 m Polar Thermocline / Halocline density boundary. */
+  /** Renders the 2.5D undulating refractive "glass lens" optical shimmer across the 200–260 m thermocline/halocline. */
   private _drawThermoclineBand(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -3458,15 +3715,17 @@ export class OceanRenderer {
 
     const midY = (topY + botY) * 0.5;
     const bandH = Math.max(24, botY - topY);
+    const xrayFade = Math.max(0.25, 1 - 0.65 * this.xrayAlpha);
 
     ctx.save();
+    ctx.globalAlpha *= xrayFade;
     const qBandH = Math.max(24, Math.round(bandH / 8) * 8);
     ctx.translate(0, topY);
     const grad = this._getCachedGradient(`thermocline_band_${qBandH}`, () => {
       const g = ctx.createLinearGradient(0, 0, 0, qBandH);
       g.addColorStop(0, 'rgba(56, 232, 255, 0)');
-      g.addColorStop(0.45, 'rgba(92, 225, 255, 0.08)');
-      g.addColorStop(0.55, 'rgba(129, 140, 248, 0.09)');
+      g.addColorStop(0.45, 'rgba(92, 225, 255, 0.11)');
+      g.addColorStop(0.55, 'rgba(129, 140, 248, 0.12)');
       g.addColorStop(1, 'rgba(129, 140, 248, 0)');
       return g;
     });
@@ -3474,17 +3733,46 @@ export class OceanRenderer {
     ctx.fillRect(0, 0, width, bandH);
     ctx.translate(0, -topY);
 
-    // Subtle undulating density-shear filaments
-    for (let layer = 0; layer < 2; layer++) {
-      const yBase = midY + (layer === 0 ? -bandH * 0.14 : bandH * 0.14);
-      ctx.strokeStyle = layer === 0 ? 'rgba(125, 211, 252, 0.16)' : 'rgba(165, 180, 252, 0.14)';
-      ctx.lineWidth = 1.15;
+    // Subtle schlieren-like undulating glass-lens caustic ribbons & prismatic top/bottom edges
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const lensSpan = width + 240;
+    const lensCount = width <= 640 ? 5 : 8;
+    for (let i = 0; i < lensCount; i++) {
+      const lx =
+        ((((i * 195 + time * 16 - cameraX * 0.62) % lensSpan) + lensSpan) % lensSpan) - 120;
+      const ly = midY + Math.sin(time * 1.15 + i * 1.7) * (bandH * 0.18);
+      const lw = 56 + (i % 3) * 28;
+      const lh = 4.2 + (i % 2) * 2.2;
+      const pulse = 0.08 + 0.08 * Math.sin(time * 2.2 + i * 1.3);
+      ctx.fillStyle = `rgba(165, 243, 252, ${pulse.toFixed(3)})`;
       ctx.beginPath();
-      const step = 36;
+      ctx.ellipse(lx, ly, lw, lh, Math.sin(time * 0.8 + i) * 0.03, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(165, 180, 252, ${(pulse * 0.72).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(lx + 8, ly + 3.2, lw * 0.82, lh * 0.75, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3 parallaxed density-shear filaments with faint cyan/indigo chromatic highlights
+    const shearPlanes: ReadonlyArray<{ dy: number; parallax: number; stroke: string; lw: number }> = [
+      { dy: -bandH * 0.18, parallax: 0.4, stroke: 'rgba(125, 211, 252, 0.22)', lw: 1.1 },
+      { dy: 0, parallax: 0.7, stroke: 'rgba(186, 246, 255, 0.26)', lw: 1.35 },
+      { dy: bandH * 0.18, parallax: 1.0, stroke: 'rgba(165, 180, 252, 0.20)', lw: 1.15 },
+    ];
+    for (let layer = 0; layer < shearPlanes.length; layer++) {
+      const sp = shearPlanes[layer]!;
+      const yBase = midY + sp.dy;
+      ctx.strokeStyle = sp.stroke;
+      ctx.lineWidth = sp.lw;
+      ctx.beginPath();
+      const step = 32;
       for (let x = 0; x <= width + step; x += step) {
         const wave =
-          Math.sin((x + cameraX * 0.65) * 0.011 + time * 1.1 + layer * 2.1) * 4.5 +
-          Math.cos((x + cameraX * 0.35) * 0.023 - time * 0.7) * 2.0;
+          Math.sin((x + cameraX * sp.parallax) * 0.011 + time * 1.1 + layer * 2.1) * 4.5 +
+          Math.cos((x + cameraX * (sp.parallax * 0.55)) * 0.023 - time * 0.7) * 2.0;
         if (x === 0) ctx.moveTo(x, yBase + wave);
         else ctx.lineTo(x, yBase + wave);
       }
@@ -3492,13 +3780,13 @@ export class OceanRenderer {
     }
 
     ctx.font = '600 10.5px "Space Grotesk", system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(165, 232, 255, 0.48)';
+    ctx.fillStyle = 'rgba(165, 232, 255, 0.52)';
     ctx.textAlign = 'right';
-    ctx.fillText('Thermocline / Halocline • -1.3°C → +0.7°C', width - 24, midY - 8);
+    ctx.fillText('Thermocline / Halocline • -1.3°C → +0.7°C', width - 24, midY - 10);
     ctx.restore();
   }
 
-  /** Renders expanding echolocation click arcs and golden Sperm Whale coda dialect rings. */
+  /** Renders expanding 2.5D foreshortened echolocation wavefront ellipses and golden Sperm Whale coda dialect rings. */
   private _drawSonarWaves(
     ctx: CanvasRenderingContext2D,
     sonarWaves: readonly SonarWave[],
@@ -3513,23 +3801,38 @@ export class OceanRenderer {
       const wy = this.depthToY(w.depth, cameraDepth, pxPerMeter);
       const alpha = Math.max(0, 1 - w.radius / w.maxRadius);
       const span = w.isCoda ? 0.62 : 0.52;
+      const { rx, ry } = computeSonarRingRadii(w.radius, span);
+      const cx = wx + Math.cos(w.angle) * w.radius;
+      const cy = wy + Math.sin(w.angle) * w.radius;
 
       if (w.isCoda) {
         ctx.strokeStyle = `rgba(251, 191, 36, ${alpha * 0.28})`;
-        ctx.lineWidth = 10;
+        ctx.lineWidth = 8.5;
         ctx.beginPath();
-        ctx.arc(wx, wy, w.radius, w.angle - span, w.angle + span);
+        ctx.ellipse(cx, cy, rx, ry, w.angle, -Math.PI * 0.54, Math.PI * 0.54);
         ctx.stroke();
       }
 
+      // Bright front arc of the 3D foreshortened acoustic wavefront
       ctx.strokeStyle = w.isCoda
         ? `rgba(251, 191, 36, ${alpha * 0.88})`
         : w.isBuzz
           ? `rgba(255, 209, 102, ${alpha * 0.85})`
           : `rgba(56, 232, 255, ${alpha * 0.72})`;
-      ctx.lineWidth = w.isCoda ? 4 : w.isBuzz ? 3 : 2.5;
+      ctx.lineWidth = w.isCoda ? 3.5 : w.isBuzz ? 2.8 : 2.3;
       ctx.beginPath();
-      ctx.arc(wx, wy, w.radius, w.angle - span, w.angle + span);
+      ctx.ellipse(cx, cy, rx, ry, w.angle, -Math.PI * 0.54, Math.PI * 0.54);
+      ctx.stroke();
+
+      // Subtle back arc for volumetric 3D beam cylinder depth
+      ctx.strokeStyle = w.isCoda
+        ? `rgba(251, 191, 36, ${alpha * 0.22})`
+        : w.isBuzz
+          ? `rgba(255, 209, 102, ${alpha * 0.22})`
+          : `rgba(56, 189, 248, ${alpha * 0.22})`;
+      ctx.lineWidth = Math.max(0.9, (w.isCoda ? 2.2 : 1.4) * (1 - w.radius / (w.maxRadius * 1.6)));
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, w.angle, Math.PI * 0.54, Math.PI * 1.46);
       ctx.stroke();
 
       // Subtle Snell's-Law acoustic refraction shimmer where sonar crosses the 230 m thermocline
@@ -3539,15 +3842,23 @@ export class OceanRenderer {
         ctx.strokeStyle = `rgba(165, 180, 252, ${alpha * 0.42})`;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(wx, wy + refractDir * 4, w.radius * 1.03, w.angle - span * 0.7 + bend, w.angle + span * 0.7 + bend);
+        ctx.ellipse(
+          cx,
+          cy + refractDir * 4,
+          rx * 1.03,
+          ry * 1.03,
+          w.angle + bend,
+          -Math.PI * 0.44,
+          Math.PI * 0.44
+        );
         ctx.stroke();
       }
 
       if (w.isCoda && w.radius > 10) {
         ctx.strokeStyle = `rgba(254, 243, 199, ${alpha * 0.94})`;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(wx, wy, w.radius - 2, w.angle - 0.5, w.angle + 0.5);
+        ctx.ellipse(cx, cy, Math.max(1, rx - 1.5), Math.max(2, ry - 2), w.angle, -Math.PI * 0.44, Math.PI * 0.44);
         ctx.stroke();
       }
     }
@@ -3556,7 +3867,7 @@ export class OceanRenderer {
 
   // ==================== EFFECTS, SEAFLOOR & RARE EPISODES ====================
 
-  /** Renders active particles (spouts, splashes, bubbles, silt clouds, and bioluminescent sparkles). */
+  /** Renders refractive 3D bubbles, volumetric blowhole mist plumes, splashes, silt clouds, and bioluminescent sparkles. */
   private _drawParticles(
     ctx: CanvasRenderingContext2D,
     particles: readonly Particle[],
@@ -3574,21 +3885,46 @@ export class OceanRenderer {
         const [r, g, b] = this._parseColorRgb(p.color);
         this._drawGlowSprite(ctx, px, py, p.r * 3.2, p.r * 3.2, p.color, r, g, b, effectiveAlpha * 0.65);
       }
-      if (p.boyleSurfaceRadius !== undefined) {
+      if (p.boyleSurfaceRadius !== undefined || p.gravity < 0) {
+        const isLarge = p.r > 2.8;
+        const rx = isLarge ? p.r * 1.14 : p.r;
+        const ry = isLarge ? p.r * 0.88 : p.r;
         ctx.globalAlpha = effectiveAlpha;
-        ctx.fillStyle = 'rgba(186, 242, 255, 0.22)';
+        ctx.fillStyle = 'rgba(186, 242, 255, 0.20)';
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
-        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        if (p.r >= 2.2) {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        if (p.r >= 1.8) {
+          // Curved refractive specular crescent on upper-left bubble wall
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+          ctx.lineWidth = Math.max(0.85, p.r * 0.22);
+          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.arc(px - p.r * 0.32, py - p.r * 0.32, Math.max(0.7, p.r * 0.24), 0, Math.PI * 2);
-          ctx.fill();
+          ctx.ellipse(px, py, rx * 0.68, ry * 0.68, 0, Math.PI * 1.12, Math.PI * 1.56);
+          ctx.stroke();
+          // Subtle soft bottom refraction bounce
+          ctx.strokeStyle = 'rgba(165, 243, 252, 0.45)';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.ellipse(px, py, rx * 0.72, ry * 0.72, 0, Math.PI * 0.18, Math.PI * 0.48);
+          ctx.stroke();
         }
+        continue;
+      }
+      if (!p.glow && p.gravity > 0 && p.r >= 3.5) {
+        // Volumetric blowhole mist & surface splash puffs (soft expanding vapor sprites)
+        const expand = 1 + (1 - alpha) * 0.85;
+        const [r, g, b] = this._parseColorRgb(p.color);
+        const puffR = p.r * expand;
+        this._drawGlowSprite(ctx, px, py, puffR * 1.65, puffR * 1.35, `mist_${p.color}`, r, g, b, effectiveAlpha * 0.52);
+        ctx.globalAlpha = effectiveAlpha * 0.36;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, py, puffR * 0.52, 0, Math.PI * 2);
+        ctx.fill();
         continue;
       }
       ctx.globalAlpha = effectiveAlpha;
@@ -3596,7 +3932,87 @@ export class OceanRenderer {
       ctx.beginPath();
       ctx.arc(px, py, p.r, 0, Math.PI * 2);
       ctx.fill();
+      if (p.glow && p.r >= 1.5) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.arc(px - p.r * 0.28, py - p.r * 0.28, p.r * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+    ctx.restore();
+  }
+
+  /** Renders subtle Tier C hazy distant Pacific Bluefin Tuna schoolmates cruising in the background depth plane. */
+  private _drawBluefinSchoolmates(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    cameraX: number,
+    cameraDepth: number,
+    pxPerMeter: number,
+    heroDepth: number,
+    time: number
+  ): void {
+    const fade = Math.max(0.05, 1 - 0.85 * this.xrayAlpha);
+    const school: ReadonlyArray<readonly [number, number, number, number]> = [
+      [-160, -18, 0.42, 0.0],
+      [-70, -34, 0.36, 1.4],
+      [95, -26, 0.45, 2.6],
+      [185, 22, 0.38, 3.8],
+      [-115, 28, 0.40, 5.1],
+    ];
+    const span = width + 360;
+    ctx.save();
+    for (let i = 0; i < school.length; i++) {
+      const [baseOffsetX, depthOff, sc, phaseOff] = school[i]!;
+      const sy = this.depthToY(Math.max(4, heroDepth + depthOff), cameraDepth, pxPerMeter);
+      if (sy < 12 || sy > height - 20) continue;
+      const sx =
+        ((((width * 0.5 + baseOffsetX - cameraX * 0.38 + time * (18 + i * 2.5)) % span) + span) % span) - 180;
+      const tail = Math.sin(time * 5.2 + phaseOff) * 5;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(sc, sc);
+      ctx.globalAlpha = 0.26 * fade;
+      ctx.fillStyle = '#5f8cb8';
+      ctx.beginPath();
+      ctx.moveTo(-78, -2 + tail * 0.6);
+      ctx.lineTo(-96, -20 + tail);
+      ctx.quadraticCurveTo(-84, -2 + tail * 0.4, -96, 20 + tail);
+      ctx.lineTo(-78, 3 + tail * 0.6);
+      ctx.bezierCurveTo(-40, 15, 12, 18, 66, 2);
+      ctx.quadraticCurveTo(34, -18, -78, -2 + tail * 0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /** Renders B2 #1: brief golden-cyan 3D contour echo-return shimmer on prey when a toothed-whale sonar pulse strikes it. */
+  private _drawPreyAcousticEcho(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    preySize: number,
+    echoIntensity: number,
+    time: number
+  ): void {
+    const r = Math.max(24, 38 * preySize);
+    const pulse = 0.88 + 0.12 * Math.sin(time * 12);
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    this._drawGlowSprite(ctx, px, py, r * 1.45, r * 1.05, 'echo_shimmer', 103, 232, 249, echoIntensity * 0.42);
+    ctx.strokeStyle = `rgba(254, 224, 130, ${(echoIntensity * 0.72 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(px, py, r * 1.08, r * 0.66, 0, -Math.PI * 0.78, Math.PI * 0.78);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(56, 232, 255, ${(echoIntensity * 0.56 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(px, py, r * 1.24, r * 0.78, 0, Math.PI * 0.55, Math.PI * 1.45);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -3635,7 +4051,15 @@ export class OceanRenderer {
           visibilityAlpha: 0,
         };
       }
-      const sx = creature.x - state.cameraX;
+      let sx = creature.x - state.cameraX;
+      if (!state.episode) {
+        const depthInfo = computeCreatureDepth(
+          creature.uid ?? Math.round(creature.phase * 1000),
+          creature.data.size,
+          creature.data.kind
+        );
+        sx = projectCreatureScreenX(creature.x, state.cameraX, width, depthInfo.scale);
+      }
       const sy = this.depthToY(creature.depth, state.cameraDepth, state.pxPerMeter);
       return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
     }

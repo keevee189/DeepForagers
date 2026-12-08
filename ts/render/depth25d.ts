@@ -623,3 +623,39 @@ export function drawIceCeilingCaustics(
   ctx.restore();
 }
 
+export interface SonarWaveEchoInput {
+  readonly x: number;
+  readonly depth: number;
+  readonly radius: number;
+  readonly maxRadius: number;
+  readonly isCoda?: boolean;
+}
+
+/**
+ * Computes `[0, 1]` acoustic echo-return shimmer intensity on a prey target when a non-coda
+ * echolocation wavefront intersects or sweeps past `(preyX, preyDepth)`.
+ */
+export function computeAcousticEchoIntensity(
+  preyX: number,
+  preyDepth: number,
+  sonarWaves: readonly SonarWaveEchoInput[],
+  pxPerMeter: number
+): number {
+  const safePxPerMeter = Math.max(0.01, pxPerMeter);
+  const bandHalfWidthPx = 55;
+  let peak = 0;
+
+  for (const w of sonarWaves) {
+    if (w.isCoda) continue;
+    const distPx = Math.hypot(preyX - w.x, (preyDepth - w.depth) * safePxPerMeter);
+    const delta = Math.abs(distPx - w.radius);
+    if (delta >= bandHalfWidthPx) continue;
+    const waveLife = Math.max(0, 1 - w.radius / Math.max(1, w.maxRadius));
+    const bandFalloff = 1 - delta / bandHalfWidthPx;
+    const strength = Math.min(1, bandFalloff * (0.45 + 0.55 * waveLife));
+    if (strength > peak) peak = strength;
+  }
+
+  return Math.max(0, Math.min(1, peak));
+}
+

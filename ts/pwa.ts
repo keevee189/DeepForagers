@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v104';
+export const SHELL_CACHE = 'deepforagers-shell-v105';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
@@ -20,7 +20,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/dist/app.js',
-  '/dist/app.js?v=81',
+  '/dist/app.js?v=82',
   '/dist/atlasMap.js',
   '/dist/audio.js',
   '/dist/chatClient.js',

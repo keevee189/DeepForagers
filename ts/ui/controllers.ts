@@ -442,17 +442,22 @@ export class HudController {
       return;
     }
 
+    document.querySelectorAll('.story-fly-ghost').forEach((el) => el.remove());
+
+    const startLeft = fromRect.left;
+    const startTop = Math.max(8, fromRect.top - 28);
+
     const ghost = document.createElement('div');
     ghost.className = 'story-fly-ghost';
     ghost.setAttribute('aria-hidden', 'true');
     const shortTitle = titleText.length > 40 ? `${titleText.slice(0, 37)}…` : titleText;
     ghost.textContent = icon ? `${icon} ${shortTitle}` : shortTitle;
-    ghost.style.left = `${fromRect.left}px`;
-    ghost.style.top = `${fromRect.top}px`;
+    ghost.style.left = `${startLeft}px`;
+    ghost.style.top = `${startTop}px`;
     document.body.appendChild(ghost);
 
-    const dx = toRect.left + toRect.width * 0.5 - (fromRect.left + Math.min(fromRect.width, 220) * 0.5);
-    const dy = toRect.top + toRect.height * 0.5 - (fromRect.top + fromRect.height * 0.5);
+    const dx = toRect.left + toRect.width * 0.5 - (startLeft + Math.min(fromRect.width, 220) * 0.5);
+    const dy = toRect.top + toRect.height * 0.5 - (startTop + fromRect.height * 0.5);
 
     requestAnimationFrame(() => {
       ghost.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(0.32)`;

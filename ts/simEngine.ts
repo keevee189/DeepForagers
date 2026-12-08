@@ -3249,7 +3249,8 @@ function updateBreathing(
       );
     }
   } else {
-    w.depth += (1.4 - w.depth) * Math.min(1, dt * 4);
+    const breathTargetDepth = s.diver === 'beaked_whale' ? 2.4 : 1.4;
+    w.depth += (breathTargetDepth - w.depth) * Math.min(1, dt * 4);
     w.angle += (0 - w.angle) * Math.min(1, dt * 4);
     w.x += (centerX - w.x) * Math.min(1, dt * 1.2);
     w.swimFreq = spec.exhalesBeforeDive ? 2.6 : isCalmSleep ? 1.4 : 2.2;
@@ -3465,11 +3466,15 @@ function beginForagingCurrentStop(
             ? `Banking smoothly at ${Math.round(s.targetDepth)} m on stiff hydrofoil wings, our Emperor penguin scans the dim polar water with flattened-cornea vision.`
             : s.diver === 'bluefin_tuna'
               ? `Cruising horizontally near ${Math.round(s.targetDepth)} m, our Pacific bluefin tuna scans the Kuroshio layer with sharp vision while keeping ram ventilation flowing.`
-              : `Leveling out near ${Math.round(s.targetDepth)} m, our sperm whale glides horizontally in slow foraging wiggles, sweeping echolocation clicks across the dark scattering layer.`;
+              : s.diver === 'leatherback'
+                ? `Gliding horizontally near ${Math.round(s.targetDepth)} m, our leatherback sea turtle sweeps its long wing-flippers through drifting jellyfish layers.`
+                : s.diver === 'beaked_whale'
+                  ? `Leveling out near ${Math.round(s.targetDepth)} m, our Cuvier’s beaked whale patrols the pitch-black abyssal canyon with flippers tucked tight, scanning with focused clicks.`
+                  : `Leveling out near ${Math.round(s.targetDepth)} m, our sperm whale glides horizontally in slow foraging wiggles, sweeping echolocation clicks across the dark scattering layer.`;
 
   events.push({
     kind: 'story',
-    icon: s.diver === 'seal' ? '〰️' : s.diver === 'penguin' ? '👁️' : '📡',
+    icon: s.diver === 'seal' ? '〰️' : s.diver === 'penguin' ? '👁️' : s.diver === 'leatherback' ? '🐢' : '📡',
     phase: `FORAGING SCAN • STOP ${stepNum}/${total}`,
     title: `Horizontal Search at ${Math.round(s.targetDepth)} m`,
     text: cueText,
@@ -3975,7 +3980,7 @@ function updateDescending(
         s.sonarTimer = laser.clickInterval;
         w.sonarFlash = 1;
         events.push({ kind: 'sound_narwhal_click', isBuzz: laser.isBuzz });
-        if (rng() < 0.32) {
+        if (rng() < 0.32 && !s.popups.some((p) => p.text === '5° Laser Sonar 🎯')) {
           addPopup(s, w.x + 115, w.depth - 8, '5° Laser Sonar 🎯', '#38e8ff');
         }
       }
@@ -6384,7 +6389,13 @@ export function stepSimulation(
     if ((w.suctionProgress ?? 0) > 0 && state.phase !== 'HUNTING') {
       w.suctionProgress = Math.max(0, (w.suctionProgress ?? 0) - dt * 0.85);
     }
-    if (state.phase === 'BREATHING' || state.phase === 'SURFACING' || state.phase === 'COMPLETE' || state.phase === 'IDLE') {
+    if (state.phase === 'BREATHING') {
+      w.flipperTuck =
+        state.breathCount >= 2
+          ? Math.min(1, (w.flipperTuck ?? 0) + dt * 2.2)
+          : Math.max(0, (w.flipperTuck ?? 0) - dt * 1.5);
+      w.sonarActive = false;
+    } else if (state.phase === 'SURFACING' || state.phase === 'COMPLETE' || state.phase === 'IDLE') {
       w.flipperTuck = Math.max(0, (w.flipperTuck ?? 0) - dt * 1.5);
       w.sonarActive = false;
     }
