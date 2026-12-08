@@ -6,6 +6,7 @@
  */
 
 import { DIVER_SPECS } from './divers.js';
+import { cuttlefishStageLift } from './render/hudLayout.js';
 import type {
   BarreleyeState,
   BlueWhaleGulpState,
@@ -11394,9 +11395,11 @@ export function resolveEpisodeFeatureWorldPos(
     const zoom = 1 + ep.bulletBlend * 0.13;
     const pivotX = w * 0.54;
     const pivotY = h * 0.68;
+    // Compact phone stage lift (plans/fixed/xray-pill-followup): spotlights follow the lifted stage.
+    const lift = cuttlefishStageLift(w, h);
     const stageToWorld = (nx: number, ny: number) => {
       const zx = pivotX + (nx * w - pivotX) * zoom;
-      const zy = pivotY + (ny * h - pivotY) * zoom;
+      const zy = pivotY + (ny * h - pivotY) * zoom - lift;
       return {
         x: ep.anchorX + (zx - w * 0.5),
         depth: state.cameraDepth + (zy - h * 0.44) / ppm,

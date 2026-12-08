@@ -41,13 +41,17 @@ import {
 import {
   ATLAS_CLUSTERS,
   NARROW_ATLAS_WIDTH_PX,
+  collectAtlasNavTargets,
   computeAtlasClusterLayout,
   computeAtlasPreviewCardPosition,
   atlasMinClearancePx,
   atlasRegionZoom,
+  findNextAtlasTarget,
+  pickCenterAtlasTarget,
   renderExpeditionAtlas,
   type AtlasClusterId,
   type AtlasLayoutResult,
+  type AtlasNavDirection,
   type AtlasPinInput,
   type AtlasPreviewObstacle,
   type AtlasViewport,
@@ -2063,6 +2067,8 @@ export class ExpeditionAtlasController {
 
   private viewMode: 'atlas' | 'list' = 'atlas';
   private activeClusterId: AtlasClusterId | null = null;
+  private focusedTargetId: string | null = null;
+  private returnClusterFocusId: AtlasClusterId | null = null;
   private previewTargetId: string | null = null;
   private previewPinnedByTap = false;
   private hoverCloseTimer: number | null = null;
@@ -2257,8 +2263,12 @@ export class ExpeditionAtlasController {
 
   /** Steps back one level (to parent macro-region on narrow maps if any, else to World View). */
   public stepOutCluster(): void {
-    if (this.activeClusterId && this._mapCssWidth() < NARROW_ATLAS_WIDTH_PX) {
-      const parentId = ATLAS_CLUSTERS[this.activeClusterId].parentClusterId;
+    const leavingClusterId = this.activeClusterId;
+    if (leavingClusterId) {
+      this.returnClusterFocusId = leavingClusterId;
+    }
+    if (leavingClusterId && this._mapCssWidth() < NARROW_ATLAS_WIDTH_PX) {
+      const parentId = ATLAS_CLUSTERS[leavingClusterId].parentClusterId;
       if (parentId) {
         this.zoomToCluster(parentId);
         return;
@@ -2270,7 +2280,11 @@ export class ExpeditionAtlasController {
   /** Resets the Atlas cleanly back to World View (e.g. when returning from a live dive or pressing Esc). */
   public zoomToWorld(immediate = false, notify = true): void {
     const changed = this.activeClusterId !== null;
+    if (changed && !this.returnClusterFocusId && this.activeClusterId) {
+      this.returnClusterFocusId = this.activeClusterId;
+    }
     this.activeClusterId = null;
+    this.focusedTargetId = null;
     this.hidePreview();
     this._startCameraTransition(0, 0, 1, immediate || this.callbacks.isReducedMotion());
     this._syncToolbarState();
@@ -2284,12 +2298,51 @@ export class ExpeditionAtlasController {
     const def = ATLAS_CLUSTERS[clusterId];
     const changed = this.activeClusterId !== clusterId;
     this.activeClusterId = clusterId;
+    if (this.returnClusterFocusId !== clusterId) {
+      this.focusedTargetId = null;
+    }
     this.hidePreview();
     this._startCameraTransition(def.zoomLat, def.zoomLon, atlasRegionZoom(def, this.pinInputs, this._mapCssWidth(), this._mapCssHeight()), immediate || this.callbacks.isReducedMotion());
     this._syncToolbarState();
     if (notify && changed) {
       this.callbacks.onClusterChange?.(clusterId);
     }
+  }
+
+  /** Handles spatial arrow-key navigation and Enter activation on the active Atlas map. */
+  public handleAtlasKey(key: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Enter'): boolean {
+    if (this.viewMode !== 'atlas' || !this.currentLayout) return false;
+    const width = this._mapCssWidth();
+    const height = this._mapCssHeight();
+    this._ensureFocusedTarget(this.currentLayout, width, height);
+
+    if (key === 'Enter') {
+      if (!this.focusedTargetId) return false;
+      if (this.focusedTargetId.startsWith('cluster:')) {
+        const clusterId = this.focusedTargetId.slice('cluster:'.length) as AtlasClusterId;
+        this.zoomToCluster(clusterId);
+        return true;
+      }
+      const entry = this.entryMap.get(this.focusedTargetId);
+      if (!entry) return false;
+      this._launchEntry(entry);
+      return true;
+    }
+
+    const dirMap: Record<'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown', AtlasNavDirection> = {
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+      ArrowUp: 'up',
+      ArrowDown: 'down',
+    };
+    const targets = collectAtlasNavTargets(this.currentLayout);
+    if (targets.length === 0) return false;
+    const currentId = this.focusedTargetId ?? pickCenterAtlasTarget(targets, width, height);
+    if (!currentId) return false;
+    const nextId = findNextAtlasTarget(targets, currentId, dirMap[key], width);
+    if (!nextId) return false;
+    this._setFocusedTarget(nextId, true);
+    return true;
   }
 
   /** Current Atlas map width in CSS px (last laid-out width, else measured). */
@@ -2411,6 +2464,7 @@ export class ExpeditionAtlasController {
 
     const layout = computeAtlasClusterLayout(this.pinInputs, view, this.activeClusterId, atlasMinClearancePx(cssW));
     this.currentLayout = layout;
+    this._ensureFocusedTarget(layout, cssW, cssH);
 
     if (this.ctx) {
       this.ctx.save();
@@ -2424,9 +2478,92 @@ export class ExpeditionAtlasController {
     } else {
       this._repositionMarkers(layout);
     }
+    this._syncFocusedMarkerClass();
 
     this._repositionOpenPreview();
     this.needsRepaint = this.animT < 1;
+  }
+
+  private _ensureFocusedTarget(layout: AtlasLayoutResult, width: number, height: number): void {
+    const targets = collectAtlasNavTargets(layout);
+    if (targets.length === 0) {
+      this.focusedTargetId = null;
+      return;
+    }
+    if (this.returnClusterFocusId) {
+      const returnId = `cluster:${this.returnClusterFocusId}`;
+      if (targets.some((t) => t.id === returnId)) {
+        this.focusedTargetId = returnId;
+        this.returnClusterFocusId = null;
+        return;
+      }
+      this.returnClusterFocusId = null;
+    }
+    if (this.focusedTargetId && targets.some((t) => t.id === this.focusedTargetId)) {
+      return;
+    }
+    // During an animated zoom transition, pick the center target from the destination viewport
+    // rather than frame 0 of the previous view.
+    let pickTargets = targets;
+    if (this.animT < 1) {
+      const destView: AtlasViewport = {
+        width,
+        height,
+        centerLat: this.toLat,
+        centerLon: this.toLon,
+        zoom: this.toZoom,
+      };
+      const destLayout = computeAtlasClusterLayout(
+        this.pinInputs,
+        destView,
+        this.activeClusterId,
+        atlasMinClearancePx(width)
+      );
+      const destTargets = collectAtlasNavTargets(destLayout);
+      if (destTargets.length > 0) {
+        pickTargets = destTargets;
+      }
+    }
+    this.focusedTargetId = pickCenterAtlasTarget(pickTargets, width, height);
+  }
+
+  private _syncFocusedMarkerClass(): void {
+    this.dom.atlasMarkerLayer.querySelectorAll<HTMLElement>('.atlas-pin').forEach((el) => {
+      el.classList.toggle('is-focused', el.dataset.pinId === this.focusedTargetId);
+    });
+    this.dom.atlasMarkerLayer.querySelectorAll<HTMLElement>('.atlas-cluster').forEach((el) => {
+      el.classList.toggle('is-focused', `cluster:${el.dataset.clusterId ?? ''}` === this.focusedTargetId);
+    });
+  }
+
+  private _setFocusedTarget(targetId: string, openPreview = false): void {
+    this.focusedTargetId = targetId;
+    this._syncFocusedMarkerClass();
+    if (!openPreview) return;
+
+    this.previewPinnedByTap = false;
+    if (targetId.startsWith('cluster:')) {
+      const clusterId = targetId.slice('cluster:'.length) as AtlasClusterId;
+      const btn = this.dom.atlasMarkerLayer.querySelector<HTMLElement>(`.atlas-cluster[data-cluster-id="${clusterId}"]`);
+      const wasActive = document.activeElement === btn;
+      btn?.focus({ preventScroll: true });
+      if (!btn || wasActive) {
+        this._showClusterPreview(clusterId);
+      }
+    } else {
+      const btn = this.dom.atlasMarkerLayer.querySelector<HTMLElement>(`.atlas-pin[data-pin-id="${targetId}"]`);
+      const wasActive = document.activeElement === btn;
+      btn?.focus({ preventScroll: true });
+      if (!btn || wasActive) {
+        const entry = this.entryMap.get(targetId);
+        if (entry) {
+          this._showPinPreview(entry);
+        }
+      }
+    }
+    if (!this.dom.atlasPreviewCard.classList.contains('hidden')) {
+      this.dom.atlasPreviewCard.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   private _renderMarkers(layout: AtlasLayoutResult): void {
@@ -2466,10 +2603,12 @@ export class ExpeditionAtlasController {
 
       btn.addEventListener('mouseenter', () => {
         if (!this.previewPinnedByTap && !this.hoverSuppressedUntilMove && this.animT >= 1) {
+          this._setFocusedTarget(entry.id);
           this._showPinPreview(entry);
         }
       });
       btn.addEventListener('focus', () => {
+        this._setFocusedTarget(entry.id);
         this._showPinPreview(entry);
       });
       btn.addEventListener('mouseleave', () => {
@@ -2479,6 +2618,7 @@ export class ExpeditionAtlasController {
       });
       btn.addEventListener('pointerdown', (ev: PointerEvent) => {
         if (ev.pointerType === 'touch') {
+          this._setFocusedTarget(entry.id);
           if (this.previewTargetId === entry.id && this.previewPinnedByTap) {
             this._launchEntry(entry);
           } else {
@@ -2537,10 +2677,12 @@ export class ExpeditionAtlasController {
 
       btn.addEventListener('mouseenter', () => {
         if (!this.previewPinnedByTap && !this.hoverSuppressedUntilMove && this.animT >= 1) {
+          this._setFocusedTarget(`cluster:${cluster.id}`);
           this._showClusterPreview(cluster.id);
         }
       });
       btn.addEventListener('focus', () => {
+        this._setFocusedTarget(`cluster:${cluster.id}`);
         this._showClusterPreview(cluster.id);
       });
       btn.addEventListener('mouseleave', () => {
@@ -2621,6 +2763,7 @@ export class ExpeditionAtlasController {
       this.hoverCloseTimer = null;
     }
     this.previewTargetId = entry.id;
+    this._setFocusedTarget(entry.id);
     const card = this.dom.atlasPreviewCard;
     card.classList.remove('hidden', 'is-episode', 'is-diver');
     card.classList.add(entry.kind === 'episode' ? 'is-episode' : 'is-diver');
@@ -2675,6 +2818,7 @@ export class ExpeditionAtlasController {
       this.hoverCloseTimer = null;
     }
     this.previewTargetId = `cluster:${cluster.id}`;
+    this._setFocusedTarget(`cluster:${cluster.id}`);
     const card = this.dom.atlasPreviewCard;
     card.classList.remove('hidden', 'is-episode');
     card.classList.add('is-diver');

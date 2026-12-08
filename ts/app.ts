@@ -1249,7 +1249,6 @@ export class DeepForagersApp {
             this.atlas.stepOutCluster();
           }
         } else if (
-          e.key.toLowerCase() === 'v' &&
           !e.ctrlKey &&
           !e.metaKey &&
           !e.altKey &&
@@ -1259,9 +1258,30 @@ export class DeepForagersApp {
           !this._isShortcutsOpen()
         ) {
           const target = e.target as HTMLElement | null;
-          if (!target || !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
-            e.preventDefault();
-            this._startScreensaver(false);
+          const inInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+          if (!inInput) {
+            if (
+              e.key === 'ArrowLeft' ||
+              e.key === 'ArrowRight' ||
+              e.key === 'ArrowUp' ||
+              e.key === 'ArrowDown'
+            ) {
+              if (this.atlas.handleAtlasKey(e.key)) {
+                e.preventDefault();
+              }
+            } else if (e.key === 'Enter') {
+              const activeEl = document.activeElement as HTMLElement | null;
+              const canActivateMap =
+                !activeEl ||
+                activeEl === document.body ||
+                this.dom.atlasMarkerLayer.contains(activeEl);
+              if (canActivateMap && this.atlas.handleAtlasKey('Enter')) {
+                e.preventDefault();
+              }
+            } else if (e.key.toLowerCase() === 'v') {
+              e.preventDefault();
+              this._startScreensaver(false);
+            }
           }
         }
         return;
