@@ -5532,6 +5532,7 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .atlas-pin-disc {
+  position: relative;
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -5564,11 +5565,24 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .atlas-pin.is-focused .atlas-pin-disc {
+  transform: scale(1.22);
+  border-width: 3px;
   border-color: #ffffff;
   box-shadow:
-    0 0 0 4px rgba(56, 232, 255, 0.34),
-    0 0 0 8px rgba(56, 232, 255, 0.14),
-    0 8px 26px rgba(0, 10, 26, 0.78);
+    0 0 0 2px rgba(3, 12, 28, 0.92),
+    0 0 0 5px rgba(56, 232, 255, 0.95),
+    0 0 28px rgba(56, 232, 255, 0.72),
+    0 8px 26px rgba(0, 10, 26, 0.84);
+}
+
+.atlas-pin.is-focused .atlas-pin-disc::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 232, 255, 0.85);
+  animation: atlas-halo 1.8s ease-out infinite;
+  pointer-events: none;
 }
 
 .atlas-pin.is-episode:hover .atlas-pin-disc,
@@ -5581,9 +5595,14 @@ dialog.overlay.complete-overlay:not([open]) {
 .atlas-pin.is-episode.is-focused .atlas-pin-disc {
   border-color: #fff6d6;
   box-shadow:
-    0 0 0 4px rgba(245, 185, 66, 0.40),
-    0 0 0 8px rgba(245, 185, 66, 0.16),
-    0 8px 26px rgba(0, 10, 26, 0.78);
+    0 0 0 2px rgba(3, 12, 28, 0.92),
+    0 0 0 5px rgba(245, 185, 66, 0.95),
+    0 0 28px rgba(245, 185, 66, 0.76),
+    0 8px 26px rgba(0, 10, 26, 0.84);
+}
+
+.atlas-pin.is-episode.is-focused .atlas-pin-disc::after {
+  border-color: rgba(245, 185, 66, 0.9);
 }
 
 .atlas-pin-disc svg {
@@ -5604,6 +5623,19 @@ dialog.overlay.complete-overlay:not([open]) {
   white-space: nowrap;
   pointer-events: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.atlas-pin.is-focused .atlas-pin-label {
+  color: #ffffff;
+  background: rgba(8, 38, 72, 0.95);
+  border-color: #38e8ff;
+  box-shadow: 0 0 12px rgba(56, 232, 255, 0.45);
+}
+
+.atlas-pin.is-episode.is-focused .atlas-pin-label {
+  background: rgba(48, 34, 8, 0.95);
+  border-color: #f5b942;
+  box-shadow: 0 0 12px rgba(245, 185, 66, 0.45);
 }
 
 /* Living Regional Habitat Cluster Portal */
@@ -5665,11 +5697,24 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .atlas-cluster.is-focused .atlas-cluster-orb {
+  transform: scale(1.14);
+  border-width: 3px;
   border-color: #ffffff;
   box-shadow:
-    0 0 0 4px rgba(56, 232, 255, 0.36),
-    0 0 0 9px rgba(56, 232, 255, 0.15),
-    0 10px 28px rgba(0, 10, 28, 0.8);
+    0 0 0 2px rgba(3, 12, 28, 0.92),
+    0 0 0 5px rgba(56, 232, 255, 0.95),
+    0 0 32px rgba(56, 232, 255, 0.72),
+    0 10px 28px rgba(0, 10, 28, 0.85);
+}
+
+.atlas-cluster.is-focused .atlas-cluster-orb::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 232, 255, 0.85);
+  animation: atlas-halo 1.8s ease-out infinite;
+  pointer-events: none;
 }
 
 .atlas-cluster-glyph {
@@ -5709,6 +5754,12 @@ dialog.overlay.complete-overlay:not([open]) {
   border-radius: 999px;
   white-space: nowrap;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.atlas-cluster.is-focused .atlas-cluster-label {
+  background: rgba(8, 38, 72, 0.95);
+  border-color: #38e8ff;
+  box-shadow: 0 0 14px rgba(56, 232, 255, 0.48), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 /* Floating Frosted-Glass Hover / Tap Preview Card */
@@ -5960,8 +6011,10 @@ dialog.overlay.complete-overlay:not([open]) {
 @media (prefers-reduced-motion: reduce) {
   .atlas-pin,
   .atlas-pin-disc,
+  .atlas-pin.is-focused .atlas-pin-disc::after,
   .atlas-cluster-orb,
   .atlas-cluster-orb::before,
+  .atlas-cluster.is-focused .atlas-cluster-orb::after,
   .atlas-cluster-glyph {
     animation: none !important;
     transition: none !important;
