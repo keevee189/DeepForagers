@@ -77,6 +77,7 @@ import {
   createDepthSnowField,
   drawBioBloomLayer,
   drawDepthSnowPass,
+  drawDorsalCaustics,
   drawVolumetricSonarCone,
   projectCreatureScreenX,
   type BioCloudParticle,
@@ -3889,21 +3890,76 @@ export class OceanRenderer {
       ctx.scale(o.scale, o.scale);
       ctx.globalAlpha = o.alpha * podFade;
 
-      // Companion vertical drift-sleep silhouette (nose cleanly underwater, motionless flukes)
-      ctx.fillStyle = '#1e334f';
-      ctx.beginPath();
-      ctx.moveTo(106, -26);
-      ctx.quadraticCurveTo(109, 8, 92, 22);
-      ctx.quadraticCurveTo(38, 25, -45, 16);
-      ctx.quadraticCurveTo(-96, 8, -118, 2);
-      ctx.lineTo(-142, -18);
-      ctx.lineTo(-132, 0);
-      ctx.lineTo(-142, 18);
-      ctx.lineTo(-118, -2);
-      ctx.quadraticCurveTo(-84, -22, -25, -28);
-      ctx.quadraticCurveTo(45, -34, 106, -26);
-      ctx.closePath();
+      // Companion vertical drift-sleep 2.5D body (nose cleanly underwater, motionless flukes)
+      const traceCompanion = (): void => {
+        ctx.beginPath();
+        ctx.moveTo(106, -26);
+        ctx.quadraticCurveTo(109, 8, 92, 22);
+        ctx.quadraticCurveTo(38, 25, -45, 16);
+        ctx.quadraticCurveTo(-96, 8, -118, 2);
+        ctx.lineTo(-142, -18);
+        ctx.lineTo(-132, 0);
+        ctx.lineTo(-142, 18);
+        ctx.lineTo(-118, -2);
+        ctx.quadraticCurveTo(-84, -22, -25, -28);
+        ctx.quadraticCurveTo(45, -34, 106, -26);
+        ctx.closePath();
+      };
+
+      // Depth-graded cylindrical shading (farther companions blend more into sunlit teal haze)
+      const nearness = Math.min(1, Math.max(0, (o.scale - 0.52) / 0.28));
+      const bodyGrad = ctx.createLinearGradient(0, -34, 0, 26);
+      bodyGrad.addColorStop(0, nearness > 0.45 ? '#1b3554' : '#134366');
+      bodyGrad.addColorStop(0.36, nearness > 0.45 ? '#355c82' : '#1e5b7d');
+      bodyGrad.addColorStop(0.76, nearness > 0.45 ? '#1f3b5c' : '#134263');
+      bodyGrad.addColorStop(1, '#0d263e');
+      ctx.fillStyle = bodyGrad;
+      traceCompanion();
       ctx.fill();
+
+      // Subtle sunlit caustics on the two nearer companions
+      if (nearness > 0.3) {
+        ctx.save();
+        traceCompanion();
+        ctx.clip();
+        drawDorsalCaustics(ctx, time + o.phase, -90, 108, -34, 12, 0.24 * nearness, 2.2);
+        ctx.restore();
+      }
+
+      // Sunlit crown & dorsal rim highlight (from water surface above nose)
+      ctx.strokeStyle = `rgba(186, 240, 255, ${0.26 + nearness * 0.24})`;
+      ctx.lineWidth = 1.9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(104, -24);
+      ctx.quadraticCurveTo(45, -32, -24, -26);
+      ctx.quadraticCurveTo(-68, -22, -96, -12);
+      ctx.stroke();
+
+      // Subtle sunlit nose-top sheen
+      ctx.strokeStyle = `rgba(210, 248, 255, ${0.22 + nearness * 0.22})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(105, -22);
+      ctx.quadraticCurveTo(108, 2, 95, 18);
+      ctx.stroke();
+
+      // Relaxed pectoral flipper + peacefully closed eye on nearer companions
+      if (nearness > 0.25) {
+        ctx.fillStyle = nearness > 0.55 ? '#2e5173' : '#1d4b6e';
+        ctx.beginPath();
+        ctx.moveTo(14, 15);
+        ctx.quadraticCurveTo(6, 33, -10, 38);
+        ctx.quadraticCurveTo(-12, 23, 2, 13);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(12, 24, 40, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(46, 4, 3.6, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.restore();
