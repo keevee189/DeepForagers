@@ -8173,7 +8173,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
   });
 
   it('lifts the phone Cuttlefish stage so real hero pills sit above the Story Dock, clear of the card, with zero leader crossings or badge overlaps in every chapter', () => {
-    // plans/fixes/xray-pill-followup §2.3 / §2.5: sample the real kinematics, not hand-placed organs.
+    // plans/fixed/xray-pill-followup §2.3 / §2.5: sample the real kinematics, not hand-placed organs.
     const segIntersectsRect = (
       x1: number,
       y1: number,
@@ -8303,7 +8303,7 @@ describe('Hero Diver D: Pacific Bluefin Tuna (bluefin_tuna)', () => {
   });
 
   it('taps and spotlights follow the lifted phone Cuttlefish stage (desktop unchanged)', () => {
-    // plans/fixes/xray-pill-followup §2.3: hit-testing (ts/renderer.ts) and spotlight anchors (ts/episodes.ts)
+    // plans/fixed/xray-pill-followup §2.3: hit-testing (ts/renderer.ts) and spotlight anchors (ts/episodes.ts)
     // must use the same constant lift as the drawing.
     const heroIds = ['cuttlefish_skin', 'cuttlefish_cuttlebone', 'cuttlefish_tentacles'];
     const isHero = (hit: ReturnType<typeof hitTestScene>): boolean =>
@@ -8492,7 +8492,7 @@ describe('Callout Layout & Species Guards', () => {
     }
   });
 
-  it('uses the No Bends house wording "N₂ Limited" on every collapsed-lung X-Ray pill (plans/fixes/xray-pill-followup)', () => {
+  it('uses the No Bends house wording "N₂ Limited" on every collapsed-lung X-Ray pill (plans/fixed/xray-pill-followup)', () => {
     // Canvas pill text is not in the runtime text catalog, so check the renderer source directly.
     const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../ts/render/divers.ts'), 'utf8');
     assert.equal(src.includes('Low N₂'), false, 'lung pills must not say "Low N₂"');

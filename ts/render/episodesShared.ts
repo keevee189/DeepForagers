@@ -510,7 +510,7 @@ const CUTTLEFISH_CARD_DESKTOP: CuttlefishCardLayout = Object.freeze({
   barOffset: 6, barH: 5, badgeGap: 13, badgeH: 22, badgeInset: 10, badgeTextY: 14, showDepth: true,
 });
 
-/** Same type sizes as desktop (plans/fixes/xray-pill-followup): it saves height by a slimmer strip and one fewer row. */
+/** Same type sizes as desktop (plans/fixed/xray-pill-followup): it saves height by a slimmer strip and one fewer row. */
 const CUTTLEFISH_CARD_COMPACT: CuttlefishCardLayout = Object.freeze({
   ...CUTTLEFISH_CARD_FONTS,
   w: 148, h: 156, radius: 14, pad: 11, titleY: 17, stripY: 24, stripH: 22, rowsGap: 17, rowStep: 16,

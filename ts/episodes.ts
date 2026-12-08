@@ -11395,7 +11395,7 @@ export function resolveEpisodeFeatureWorldPos(
     const zoom = 1 + ep.bulletBlend * 0.13;
     const pivotX = w * 0.54;
     const pivotY = h * 0.68;
-    // Compact phone stage lift (plans/fixes/xray-pill-followup): spotlights follow the lifted stage.
+    // Compact phone stage lift (plans/fixed/xray-pill-followup): spotlights follow the lifted stage.
     const lift = cuttlefishStageLift(w, h);
     const stageToWorld = (nx: number, ny: number) => {
       const zx = pivotX + (nx * w - pivotX) * zoom;

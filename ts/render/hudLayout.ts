@@ -97,7 +97,7 @@ const CUTTLEFISH_CRAB_CY = 0.785;
 
 /**
  * Constant upward shift (px) of the whole Giant Cuttlefish reef stage on compact viewports, so the hero
- * and crab sit above the phone Story Dock instead of behind it (plans/fixes/xray-pill-followup §2.3).
+ * and crab sit above the phone Story Dock instead of behind it (plans/fixed/xray-pill-followup §2.3).
  * Uses the fallback Story inset, never the live one, so the shift is fixed per viewport size and can't
  * blip at chapter boundaries. `0` on wider viewports, where the stage already clears the dock.
  */

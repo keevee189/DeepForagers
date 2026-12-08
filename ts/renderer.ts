@@ -727,7 +727,7 @@ function hitTestSceneUnzoomed(
     }
   } else if (state.episode?.kind === 'cuttlefish_hypnosis') {
     const ep = state.episode;
-    // Test the pointer in unlifted stage coordinates (compact phone stage lift, plans/fixes/xray-pill-followup).
+    // Test the pointer in unlifted stage coordinates (compact phone stage lift, plans/fixed/xray-pill-followup).
     const py = cy + cuttlefishStageLift(viewportWidth, viewportHeight);
     const L = Math.min(viewportWidth, viewportHeight) * 0.32;
     const cutX = ep.cx * viewportWidth;

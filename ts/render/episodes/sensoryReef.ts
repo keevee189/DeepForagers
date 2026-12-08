@@ -1934,7 +1934,7 @@ function drawCuttlefishTelemetryCard(
 /**
  * The 5 Layer-5 X-Ray pill inputs for the Giant Cuttlefish hero, in screen space: stage geometry, bullet-time
  * camera zoom and micro-shake, then the compact stage lift. Shared by the renderer and the layout tests so
- * the tests check real hero geometry (plans/fixes/xray-pill-followup §2.3).
+ * the tests check real hero geometry (plans/fixed/xray-pill-followup §2.3).
  */
 export function cuttlefishXrayPillInputs(
   ep: CuttlefishHypnosisState,
@@ -2094,7 +2094,7 @@ export function drawCuttlefishHypnosisEpisode(
   }
 
   // Compact (phone) stage lift: the whole reef stage moves up by one constant amount per viewport so the
-  // hero and crab sit above the phone Story Dock (plans/fixes/xray-pill-followup §2.3). Screen-space
+  // hero and crab sit above the phone Story Dock (plans/fixed/xray-pill-followup §2.3). Screen-space
   // overlays (pills, replay badges, Tier 4 card) are drawn after the restore below.
   const stageLift = cuttlefishStageLift(w, h);
   ctx.save();

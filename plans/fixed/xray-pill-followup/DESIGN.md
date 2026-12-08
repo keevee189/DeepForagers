@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | Drafted from the critique of [`xray-pill-legibility`](../../fixed/xray-pill-legibility/DESIGN.md) on branch `20261207-xray-pill-legibility-review` (cut from `20261207` at `8b4765b`). Vijay: *"can you please build the 'fix' spec please"* → Vijay: *"fix spec approved"* |
 | Implemented | Done | 2026-12-07 | Commits: 795ff41, db8ed8c, 3351738 |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-07 | Vijay: *"verified archive the fix"* → moved to \`plans/fixed/xray-pill-followup/\` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md) (C⁰ continuity of the lifted hero)
