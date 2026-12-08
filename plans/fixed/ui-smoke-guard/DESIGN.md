@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Approved | 2026-12-07 | Split out from [global-ui-audit-and-guards](../../fixes/global-ui-audit-and-guards/DESIGN.md); refined and signed off by Vijay (*"fix spec approved"*) |
+| Fix Spec | Approved | 2026-12-07 | Split out from [global-ui-audit-and-guards](../global-ui-audit-and-guards/DESIGN.md); refined and signed off by Vijay (*"fix spec approved"*) |
 | Implemented | Complete | 2026-12-07 | Commit (`fix(ui-smoke-guard): implemented`): `358488b` |
 | Archived | Archived | 2026-12-07 | Archived to `plans/fixed/ui-smoke-guard/` (*"verfied archive the fix"*) |
 

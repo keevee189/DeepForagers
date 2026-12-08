@@ -13,7 +13,7 @@
 | Revisit | Updated | 2026-12-07 | Reworked with Vijay: moved to `plans/weekly_checks/`, 45-min ceiling, Phase 0 `npm run test:ui` triage + weighted circuit breaker, generic `S + T + C` scoring, dropped duplicate "new this week" walks |
 | Revisit (2) | Updated | 2026-12-07 | Settled 6 refinements with Vijay: `ui-smoke-guard` prerequisite + required fail-closed `smoke_command` + two-beat Phase 2 smoke-test habit; scoped `T` + Global Churn banner; uncapped `S` + `min 1/group + 2 pooled + 1 rotating` fairness + tie-breakers/ledger rules; concrete `CONFIG.md` schema & spec lookup; clean-tree pre-flight + per-pick time-boxing + busiest-chapter audio/smoothness scoping; canonical `/home/antigravity_users/agents/skills/` path & user-neutral `SKILL.md` |
 | Implemented | Complete | 2026-12-07 | Commit (`fix(global-ui-audit-and-guards): implemented`): `b634aae` |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-08 | User approved archival ("yes please."); moved to plans/fixed/global-ui-audit-and-guards/ |
 
 - **Track:** `Neither A nor B — process, skill, and config only (no shipped app code changes; both track checklists N/A)`
 - **Governing standards:** none changed. The weekly walk *checks* all of `rules/standards/*.md` on screen, through `check-ui`'s checklist.

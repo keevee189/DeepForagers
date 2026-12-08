@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-06 | Split out of [global-ui-audit-and-guards](../../fixes/global-ui-audit-and-guards/DESIGN.md) during ideation. Vijay: *"Yes we definitely need more test coverage for such mishaps."* |
+| Fix Spec | Exploring | 2026-12-06 | Split out of [global-ui-audit-and-guards](../global-ui-audit-and-guards/DESIGN.md) during ideation. Vijay: *"Yes we definitely need more test coverage for such mishaps."* |
 | Revisit | Next up | 2026-12-07 | Vijay: *"lets just record these in our design documents and we can revisit them first thing tomorrow"*. Top priority on 2026-12-07, after the `20261206_claude_review_fixes` work. |
 | Fix Spec | Approved | 2026-12-07 | Vijay: *"fix spec approved"*, after accepting the suggested answers to the three open questions (one catalog file; time per chapter; narration left out). |
 | Implemented | Done | 2026-12-07 | Commit (`fix(runtime-text-guard): implemented`): see git log on `20261207-runtime-text-guard` |
