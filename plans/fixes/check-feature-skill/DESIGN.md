@@ -110,5 +110,5 @@ Every requirement becomes one row:
 | Footprint check: derived file list covers the feature's real commits | PASS | 2026-12-08 | DESIGN.md "Files Touched" named all 10 files the feature's commits changed (10/10). Extra: `tests/fixtures/runtime-text.catalog.txt`, which was correctly left untouched. Later commits: 3 (`xray-pill-followup`) |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests, 58 suites, 0 failed. In this repo, only `AGENTS.md`, this folder and the dry-run report change |
 | Local checkpoint commit (`fix(check-feature-skill): implemented`) | `6b91dee` | 2026-12-08 | Branch `20261208-check-feature-skill`, cut from `20261207-global-ui-audit-and-guards-imple` at `375aa70` |
-| `/check-code <base-branch> plans/fixes/check-feature-skill` | | | |
-| `/check-ui …` | | | `N/A — nothing shipped changed` |
+| `/check-code 20261207-global-ui-audit-and-guards-imple plans/fixes/check-feature-skill` | PASS | 2026-12-08 | Reviewed `6b91dee` (`PASS AFTER FIXES`: M1 empty Implemented/checkpoint rows), fixes verified at `5a30c9c`; Must-Fix: 0; deferred: none. Also applied: push status noted (S1), screenshot name gets `<scene>` (N1), description quoted as shipped (N2) |
+| `/check-ui …` | N/A | 2026-12-08 | `N/A — nothing shipped changed` |
