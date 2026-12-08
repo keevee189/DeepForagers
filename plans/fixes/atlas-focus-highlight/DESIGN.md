@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "fix spec approved" |
-| Implemented | Done | 2026-12-08 | Local checkpoint commit (`fix(atlas-focus-highlight): implemented`) |
+| Implemented | Done | 2026-12-08 | `4c0c4c0`, Must-Fix resolved at `88197c0` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -38,6 +38,6 @@
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests pass (58 suites, 0 failed) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | `npm run test:ui`: 42/42 checks pass (`UI_SMOKE_SUMMARY` score 0, 0 failed) |
-| Local checkpoint commit (`fix(atlas-focus-highlight): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/atlas-focus-highlight` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/atlas-focus-highlight <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(atlas-focus-highlight): implemented`) | PASS | 2026-12-08 | `4c0c4c0` (clean git tree before review); Must-Fix at `88197c0` |
+| `/check-code 20261208 plans/fixes/atlas-focus-highlight` | PASS | 2026-12-08 | Reviewed `4c0c4c0`, fixes verified at `88197c0`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/atlas-focus-highlight 20261208 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `88197c0` (`1280×800` & `390×844`, 0 console/network errors); Must-Fix: 0; deferred: pre-existing zoomed mobile `Bluefin Tuna` top-edge clip (~4–5 px) & tap-opened mobile `Escape` focus edge case |
