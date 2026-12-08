@@ -3320,15 +3320,13 @@ function updateBreathing(
       if (s.breathCount < maxSpouts && s.phaseTimer >= nextSpoutAt) {
         s.breathCount += 1;
         emitSpout(s, pxPerMeter, w, events, rng);
-        addPopup(
-          s,
-          w.x + 85,
-          -14,
+        const spoutLabel =
           s.breathCount === maxSpouts
             ? '100% Oxygen! Ready! 💨'
-            : spec.story.spoutMidLabel ?? 'WHOOSH! 45° Spout! 💨',
-          '#5bf5c8'
-        );
+            : spec.story.spoutMidLabel ?? 'WHOOSH! 45° Spout! 💨';
+        if (!s.popups.some((p) => p.text === spoutLabel)) {
+          addPopup(s, w.x + 85, -14, spoutLabel, '#5bf5c8');
+        }
       }
     }
   }
@@ -3474,7 +3472,7 @@ function beginForagingCurrentStop(
 
   events.push({
     kind: 'story',
-    icon: s.diver === 'seal' ? '〰️' : s.diver === 'penguin' ? '👁️' : s.diver === 'leatherback' ? '🐢' : '📡',
+    icon: s.diver === 'seal' ? '〰️' : s.diver === 'penguin' || s.diver === 'bluefin_tuna' ? '👁️' : s.diver === 'leatherback' ? '🐢' : '📡',
     phase: `FORAGING SCAN • STOP ${stepNum}/${total}`,
     title: `Horizontal Search at ${Math.round(s.targetDepth)} m`,
     text: cueText,
@@ -4906,7 +4904,30 @@ function updateHunting(
       if ((prey.data.id === 'glass_squid' || prey.data.id === 'warty_squid') && prey.depth > 220) {
         emitSparkles(s, pxPerMeter, prey.x, prey.depth, '#22d3ee', 14, rng);
       }
-      if (struggleLevel === 'none' && s.diver !== 'bluefin_tuna') {
+      if (s.diver === 'leatherback') {
+        triggerSpotlightOrPopup(
+          s,
+          runtime,
+          events,
+          {
+            id: 'prey_capture_evasion',
+            badgeText: 'Spiky Throat Locks It! 🐢',
+            accent: '#5bf5c8',
+            radiusPx: 74,
+            anchor: { kind: 'world', x: prey.x, depth: prey.depth },
+            priority: 'high',
+            category: 'behavior',
+            storyIcon: '🐢',
+            storyPhase: 'CAPTURE BIO-MECHANICS • ESOPHAGEAL PAPILLAE',
+            storyTitle: 'Backward Throat Spines Lock Slippery Prey!',
+            storyText: getDiverInteraction(s.targetPreyData, s.diver),
+          },
+          prey.x,
+          prey.depth - 12,
+          'Spiky Throat Locks It! 🐢',
+          '#5bf5c8'
+        );
+      } else if (struggleLevel === 'none' && s.diver !== 'bluefin_tuna') {
         triggerSpotlightOrPopup(
           s,
           runtime,

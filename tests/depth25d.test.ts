@@ -12,6 +12,9 @@ import {
   projectCreatureScreenX,
   projectZ,
 } from '../ts/render/depth25d.js';
+import { WILDLIFE_CATALOG } from '../ts/content.js';
+import { hitTestScene, resolveSpotlightScreenPos } from '../ts/renderer.js';
+import { createDiveTripState } from '../ts/simEngine.js';
 
 test('projectZ: foreground z < 0 magnifies, background z > 0 shrinks, and extreme negative z clamps safely', () => {
   assert.equal(projectZ(0), 1);
@@ -175,4 +178,45 @@ test('computeAcousticEchoIntensity: peaks when non-coda sonar wavefront crosses 
     2
   );
   assert.equal(codaOnly, 0);
+});
+
+test('resolveSpotlightScreenPos agrees with hitTestScene on 2.5D creature projection', () => {
+  const s = createDiveTripState('penguin', 'typical', { viewportWidth: 1280 });
+  s.cameraX = 180;
+  s.cameraDepth = 40;
+  s.pxPerMeter = 4.5;
+  const icefishData = WILDLIFE_CATALOG.find((w) => w.id === 'icefish')!;
+  assert.ok(icefishData);
+  s.creatures = [
+    {
+      uid: 42,
+      data: icefishData,
+      x: 1140,
+      depth: 65,
+      vx: -30,
+      vy: 0,
+      phase: 0.4,
+      interacted: false,
+      flashTimer: 0,
+    },
+  ];
+  const spotlight = {
+    id: 'icefish_clear_blood' as const,
+    badgeText: 'Clear Blood',
+    accent: '#7dd3fc',
+    radiusPx: 72,
+    anchor: { kind: 'creature' as const, creatureId: 'icefish', creatureUid: 42, fallbackX: 1140, fallbackDepth: 65 },
+    elapsedSec: 1.0,
+    durationSec: 4.5,
+    priority: 'normal' as const,
+    storyMode: 'override' as const,
+    storyIcon: '🧊',
+    storyPhase: 'TEST',
+    storyTitle: 'Test',
+    storyText: 'Test',
+  };
+  const pos = resolveSpotlightScreenPos(s, spotlight, 640, 400, 1280, 800);
+  assert.ok(pos.visibilityAlpha > 0);
+  const hit = hitTestScene(s, pos.x, pos.y, 1280, 800);
+  assert.deepEqual(hit, { kind: 'creature', creatureId: 'icefish' });
 });

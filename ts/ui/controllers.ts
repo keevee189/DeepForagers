@@ -436,6 +436,7 @@ export class HudController {
     }
 
     const fromRect = this.dom.storyTitle.getBoundingClientRect();
+    const cardRect = this.dom.storyCard.getBoundingClientRect();
     const toRect = this.dom.btnStoryArchive.getBoundingClientRect();
     if (fromRect.width === 0 || toRect.width === 0) {
       this._pulseStoryArchiveBox();
@@ -445,7 +446,7 @@ export class HudController {
     document.querySelectorAll('.story-fly-ghost').forEach((el) => el.remove());
 
     const startLeft = fromRect.left;
-    const startTop = Math.max(8, fromRect.top - 28);
+    const startTop = Math.max(8, (cardRect.height > 0 ? cardRect.top : fromRect.top) - 32);
 
     const ghost = document.createElement('div');
     ghost.className = 'story-fly-ghost';
@@ -457,7 +458,7 @@ export class HudController {
     document.body.appendChild(ghost);
 
     const dx = toRect.left + toRect.width * 0.5 - (startLeft + Math.min(fromRect.width, 220) * 0.5);
-    const dy = toRect.top + toRect.height * 0.5 - (startTop + fromRect.height * 0.5);
+    const dy = Math.min(0, (cardRect.height > 0 ? cardRect.top - 32 : startTop) - startTop);
 
     requestAnimationFrame(() => {
       ghost.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(0.32)`;

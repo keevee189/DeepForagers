@@ -216,6 +216,70 @@ export function computeSubmergedWhaleY(
 
 /** Pure helper projecting `depthMeters` to CSS Y coordinates — re-exported from `data.ts`. */
 
+/** Pure resolution of a PhenomenonSpotlight anchor's screen coordinates and edge visibility alpha. */
+export function resolveSpotlightScreenPos(
+  state: SimulationState,
+  spotlight: PhenomenonSpotlight,
+  diverX: number,
+  diverY: number,
+  viewportWidth: number,
+  viewportHeight: number
+): { x: number; y: number; visibilityAlpha: number } {
+  const edgeFade = (sx: number, sy: number): number => {
+    const margin = 18;
+    const distOutside = Math.min(sx - margin, viewportWidth - margin - sx, sy - margin, viewportHeight - margin - sy);
+    if (distOutside >= 0) return 1;
+    if (distOutside <= -95) return 0;
+    return (distOutside + 95) / 95;
+  };
+
+  const anchor = spotlight.anchor;
+  if (anchor.kind === 'hero_part') {
+    const offset = getDiverPartLocalOffset(state.diver, anchor.part);
+    const pt = projectDiverPoint(state.whale, diverX, diverY, offset.lx, offset.ly);
+    return { x: pt.x, y: pt.y, visibilityAlpha: 1 };
+  }
+
+  if (anchor.kind === 'creature') {
+    const creature =
+      anchor.creatureUid !== undefined
+        ? state.creatures.find((c) => c.uid === anchor.creatureUid)
+        : state.creatures.find((c) => c.data.id === anchor.creatureId);
+    if (!creature) {
+      return {
+        x: anchor.fallbackX - state.cameraX,
+        y: depthToScreenY(anchor.fallbackDepth, state.cameraDepth, state.pxPerMeter, viewportHeight),
+        visibilityAlpha: 0,
+      };
+    }
+    let sx = creature.x - state.cameraX;
+    if (!state.episode) {
+      const depthInfo = computeCreatureDepth(
+        creature.uid ?? Math.round(creature.phase * 1000),
+        creature.data.size,
+        creature.data.kind
+      );
+      sx = projectCreatureScreenX(creature.x, state.cameraX, viewportWidth, depthInfo.scale);
+    }
+    const sy = depthToScreenY(creature.depth, state.cameraDepth, state.pxPerMeter, viewportHeight);
+    return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
+  }
+
+  if (anchor.kind === 'episode_feature') {
+    const wp = resolveEpisodeFeatureWorldPos(state, anchor.episode, anchor.featureKey);
+    if (!wp.visible) {
+      return { x: viewportWidth * 0.5, y: viewportHeight * 0.5, visibilityAlpha: 0 };
+    }
+    const sx = wp.x - state.cameraX;
+    const sy = depthToScreenY(wp.depth, state.cameraDepth, state.pxPerMeter, viewportHeight);
+    return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
+  }
+
+  const sx = anchor.x - state.cameraX;
+  const sy = depthToScreenY(anchor.depth, state.cameraDepth, state.pxPerMeter, viewportHeight);
+  return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
+}
+
 /** Pure projection of the hero diver's rendered screen position (including vertical sleep submergence and 2× X-Ray zoom). */
 export function computeHeroScreenPosition(
   state: SimulationState,
@@ -2597,12 +2661,27 @@ export class OceanRenderer {
       ctx.restore();
     }
 
-    // Volumetric 2-plane Polar Aurora curtains (vertical ~100–300 km emission rays)
+    // Volumetric 2-plane Polar Aurora curtains (cached normalized gradients; zero per-column allocations)
     if (!isTemperatePacific && surfaceY > 28) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       const planeCount = isArctic ? 2 : 1;
       for (let plane = 0; plane < planeCount; plane++) {
+        const isVioletPlane = isArctic && plane === 1;
+        const auroraGrad = this._getCachedGradient(isVioletPlane ? 'aurora_curtain_1' : 'aurora_curtain_0', () => {
+          const g = ctx.createLinearGradient(0, 1, 0, 0);
+          if (isVioletPlane) {
+            g.addColorStop(0, 'rgba(56, 232, 255, 1)');
+            g.addColorStop(0.55, 'rgba(167, 139, 250, 0.58)');
+            g.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          } else {
+            g.addColorStop(0, 'rgba(64, 248, 178, 1)');
+            g.addColorStop(0.5, 'rgba(56, 232, 255, 0.55)');
+            g.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          }
+          return g;
+        });
+        ctx.fillStyle = auroraGrad;
         const curtainStep = width <= 640 ? 28 : 20;
         const baseY = surfaceY * (plane === 0 ? 0.42 : 0.30);
         const rayHeight = Math.min(surfaceY * 0.45, plane === 0 ? 78 : 56);
@@ -2612,27 +2691,22 @@ export class OceanRenderer {
           const fold = Math.sin(wx * 0.009 + time * (0.45 + plane * 0.15) + plane * 1.7);
           const rayTop = Math.max(4, baseY - rayHeight + fold * 16);
           const rayBot = Math.min(surfaceY - 8, baseY + fold * 14);
-          if (rayBot <= rayTop + 6) continue;
+          const spanY = rayBot - rayTop;
+          if (spanY <= 6) continue;
           const shimmer = 0.45 + 0.55 * Math.sin(wx * 0.031 - time * 1.4 + plane * 2.3);
           const intensity = (isArctic ? (plane === 0 ? 0.28 : 0.19) : 0.15) * shimmer;
-          const rg = ctx.createLinearGradient(sx, rayBot, sx, rayTop);
-          if (isArctic && plane === 1) {
-            rg.addColorStop(0, `rgba(56, 232, 255, ${intensity.toFixed(3)})`);
-            rg.addColorStop(0.55, `rgba(167, 139, 250, ${(intensity * 0.58).toFixed(3)})`);
-            rg.addColorStop(1, 'rgba(167, 139, 250, 0)');
-          } else {
-            rg.addColorStop(0, `rgba(64, 248, 178, ${intensity.toFixed(3)})`);
-            rg.addColorStop(0.5, `rgba(56, 232, 255, ${(intensity * 0.55).toFixed(3)})`);
-            rg.addColorStop(1, 'rgba(167, 139, 250, 0)');
-          }
-          ctx.fillStyle = rg;
+          ctx.save();
+          ctx.translate(sx, rayTop);
+          ctx.scale(1, spanY);
+          ctx.globalAlpha = intensity;
           ctx.beginPath();
-          ctx.moveTo(sx - curtainStep * 0.42, rayBot);
-          ctx.lineTo(sx + curtainStep * 0.42, rayBot);
-          ctx.lineTo(sx + curtainStep * 0.25 + fold * 5, rayTop);
-          ctx.lineTo(sx - curtainStep * 0.25 + fold * 5, rayTop);
+          ctx.moveTo(-curtainStep * 0.42, 1);
+          ctx.lineTo(curtainStep * 0.42, 1);
+          ctx.lineTo(curtainStep * 0.25 + fold * 5, 0);
+          ctx.lineTo(-curtainStep * 0.25 + fold * 5, 0);
           ctx.closePath();
           ctx.fill();
+          ctx.restore();
         }
       }
       ctx.restore();
@@ -4023,60 +4097,7 @@ export class OceanRenderer {
     diverX: number,
     diverY: number
   ): { x: number; y: number; visibilityAlpha: number } {
-    const { width, height } = this;
-    const edgeFade = (sx: number, sy: number): number => {
-      const margin = 18;
-      const distOutside = Math.min(sx - margin, width - margin - sx, sy - margin, height - margin - sy);
-      if (distOutside >= 0) return 1;
-      if (distOutside <= -95) return 0;
-      return (distOutside + 95) / 95;
-    };
-
-    const anchor = spotlight.anchor;
-    if (anchor.kind === 'hero_part') {
-      const offset = getDiverPartLocalOffset(state.diver, anchor.part);
-      const pt = projectDiverPoint(state.whale, diverX, diverY, offset.lx, offset.ly);
-      return { x: pt.x, y: pt.y, visibilityAlpha: 1 };
-    }
-
-    if (anchor.kind === 'creature') {
-      const creature =
-        anchor.creatureUid !== undefined
-          ? state.creatures.find((c) => c.uid === anchor.creatureUid)
-          : state.creatures.find((c) => c.data.id === anchor.creatureId);
-      if (!creature) {
-        return {
-          x: anchor.fallbackX - state.cameraX,
-          y: this.depthToY(anchor.fallbackDepth, state.cameraDepth, state.pxPerMeter),
-          visibilityAlpha: 0,
-        };
-      }
-      let sx = creature.x - state.cameraX;
-      if (!state.episode) {
-        const depthInfo = computeCreatureDepth(
-          creature.uid ?? Math.round(creature.phase * 1000),
-          creature.data.size,
-          creature.data.kind
-        );
-        sx = projectCreatureScreenX(creature.x, state.cameraX, width, depthInfo.scale);
-      }
-      const sy = this.depthToY(creature.depth, state.cameraDepth, state.pxPerMeter);
-      return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
-    }
-
-    if (anchor.kind === 'episode_feature') {
-      const wp = resolveEpisodeFeatureWorldPos(state, anchor.episode, anchor.featureKey);
-      if (!wp.visible) {
-        return { x: width * 0.5, y: height * 0.5, visibilityAlpha: 0 };
-      }
-      const sx = wp.x - state.cameraX;
-      const sy = this.depthToY(wp.depth, state.cameraDepth, state.pxPerMeter);
-      return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
-    }
-
-    const sx = anchor.x - state.cameraX;
-    const sy = this.depthToY(anchor.depth, state.cameraDepth, state.pxPerMeter);
-    return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
+    return resolveSpotlightScreenPos(state, spotlight, diverX, diverY, this.width, this.height);
   }
 
   private _drawPhenomenonSpotlight(

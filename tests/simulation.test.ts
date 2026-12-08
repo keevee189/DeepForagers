@@ -8826,4 +8826,111 @@ describe('20261206 Review Guardrails (Ep 24, Diver C, Diver D)', () => {
     assert.equal(s.sonarLabel, 'Echolocation');
     assert.equal(s.whale.spermacetiCool, 0);
   });
+
+  it('emits species-accurate FORAGING copy for leatherback/beaked_whale and esophageal papillae Hunt copy for leatherback', () => {
+    for (const diver of ['leatherback', 'beaked_whale', 'bluefin_tuna'] as const) {
+      const s = createDiveTripState(diver, 'typical', { viewportWidth: 1280 });
+      const rt = createSimRuntime(17);
+      s.phase = 'DESCENDING';
+      s.whale.depth = Math.max(0, s.targetDepth - 0.5);
+      const allEvents = [];
+      for (let i = 0; i < 40 && s.phase === 'DESCENDING'; i++) {
+        allEvents.push(...stepSimulation(s, 0.1, { viewportWidth: 1280, pxPerMeter: 4.5 }, rt));
+      }
+      assert.equal(s.phase, 'FORAGING');
+      const foragingStory = allEvents.find((ev) => ev.kind === 'story' && ev.phase.startsWith('FORAGING SCAN'));
+      assert.ok(foragingStory && foragingStory.kind === 'story', `${diver} should emit FORAGING SCAN story`);
+      assert.equal(/sperm whale/i.test(foragingStory.text), false, `${diver} must never leak sperm whale text`);
+      if (diver === 'leatherback') {
+        assert.ok(/leatherback/i.test(foragingStory.text));
+      } else if (diver === 'beaked_whale') {
+        assert.ok(/beaked whale/i.test(foragingStory.text));
+      } else {
+        assert.equal(foragingStory.icon, '👁️');
+      }
+    }
+
+    // Leatherback hunting jellyfish must emit esophageal papillae capture copy, never polar suction copy
+    const ls = createDiveTripState('leatherback', 'typical', { viewportWidth: 1280 });
+    const lrt = createSimRuntime(23);
+    seekDiverToStep(ls, 2, { viewportWidth: 1280, pxPerMeter: 4.5 }, lrt);
+    assert.equal(ls.phase, 'HUNTING');
+    ls.activeSpotlight = null;
+    lrt.spotlightCooldownSec = 0;
+    ls.triggeredMilestones.add('myoglobin_store');
+    const huntEvents = [];
+    let sawSpikyPopup = false;
+    for (let i = 0; i < 400 && ls.phase === 'HUNTING'; i++) {
+      huntEvents.push(...stepSimulation(ls, 0.05, { viewportWidth: 1280, pxPerMeter: 4.5 }, lrt));
+      huntEvents.push(...stepSpotlight(ls, 0.05, lrt, { viewportWidth: 1280, pxPerMeter: 4.5 }));
+      if (ls.popups.some((p) => p.text.includes('Spiky Throat'))) {
+        sawSpikyPopup = true;
+      }
+    }
+    const huntStories = huntEvents.filter((ev) => ev.kind === 'story');
+    assert.equal(
+      huntStories.some((ev) => /suction slurp|tongue piston|polar divers/i.test(`${ev.title} ${ev.text}`)),
+      false,
+      'leatherback hunt must never emit polar suction-slurp copy'
+    );
+    assert.ok(
+      huntStories.some((ev) => /throat spines|papillae/i.test(`${ev.phase} ${ev.title}`)) || sawSpikyPopup,
+      'leatherback hunt should highlight backward esophageal papillae'
+    );
+  });
+
+  it('keeps Beaked Whale submerged near 2.4 m in BREATHING and syncs flipperTuck with breathCount >= 2', () => {
+    const s = createDiveTripState('beaked_whale', 'typical', { viewportWidth: 1280 });
+    const rt = createSimRuntime(42);
+    s.phase = 'BREATHING';
+    s.phaseTimer = 0;
+    s.breathCount = 0;
+    s.whale.depth = 2.4;
+    s.whale.flipperTuck = 0;
+
+    // Prior to breathCount 2 (t < 4.5 s), flippers stay untucked
+    for (let i = 0; i < 30; i++) {
+      stepSimulation(s, 0.1, { viewportWidth: 1280, pxPerMeter: 4.5 }, rt);
+    }
+    assert.equal(s.breathCount, 1);
+    assert.equal(s.whale.flipperTuck, 0);
+    assert.ok(Math.abs(s.whale.depth - 2.4) < 0.35, `expected ~2.4 m breathing depth, got ${s.whale.depth}`);
+
+    // Once breathCount hits 2 ('Flippers tucked!'), flipperTuck smoothly rises toward 1
+    for (let i = 0; i < 25; i++) {
+      stepSimulation(s, 0.1, { viewportWidth: 1280, pxPerMeter: 4.5 }, rt);
+    }
+    assert.equal(s.breathCount, 2);
+    assert.ok((s.whale.flipperTuck ?? 0) > 0.4, `expected flipperTuck > 0.4 after breathCount 2, got ${s.whale.flipperTuck}`);
+  });
+
+  it('deduplicates Narwhal 5-deg Laser Sonar and Sperm Whale surface spout popups', () => {
+    const ns = createDiveTripState('narwhal', 'deep', { viewportWidth: 1280 });
+    const nrt = createSimRuntime(9);
+    ns.phase = 'DESCENDING';
+    ns.whale.depth = 300;
+    ns.popups.push({ x: ns.whale.x + 115, depth: 292, text: '5° Laser Sonar 🎯', color: '#38e8ff', life: 2.0 });
+    for (let i = 0; i < 12; i++) {
+      ns.sonarTimer = 0;
+      stepSimulation(ns, 0.05, { viewportWidth: 1280, pxPerMeter: 4.5 }, nrt);
+    }
+    assert.equal(
+      ns.popups.filter((p) => p.text === '5° Laser Sonar 🎯').length,
+      1,
+      'Narwhal sonar popup must not duplicate while already visible'
+    );
+
+    const ws = createDiveTripState('whale', 'typical', { viewportWidth: 1280 });
+    const wrt = createSimRuntime(11);
+    ws.phase = 'BREATHING';
+    ws.phaseTimer = 0;
+    ws.breathCount = 0;
+    for (let i = 0; i < 26; i++) {
+      stepSimulation(ws, 0.1, { viewportWidth: 1280, pxPerMeter: 4.5 }, wrt);
+    }
+    assert.ok(
+      ws.popups.filter((p) => p.text === 'WHOOSH! 45° Spout! 💨').length <= 1,
+      'Sperm Whale spout popup must not stack duplicates'
+    );
+  });
 });
