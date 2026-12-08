@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "fix spec approved" |
-| Implemented | Pending | | Commit (`fix(atlas-arrow-navigation-feature-check): implemented`): |
+| Implemented | Done | 2026-12-08 | Commit (`fix(atlas-arrow-navigation-feature-check): implemented`): `6d244c8` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -57,6 +57,6 @@ The `/check-feature` review (`5b78e79`, [report.md](../../code_reviews/20261208_
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests pass (58 suites, 0 failed) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | `npm run test:ui`: 42/42 checks pass (`UI_SMOKE_SUMMARY` score 0, 0 failed), including `atlas-arrow-navigation` |
-| Local checkpoint commit (`fix(atlas-arrow-navigation-feature-check): implemented`) | | | Clean git tree before review |
-| `/check-code 20261208 plans/fixes/atlas-arrow-navigation-feature-check` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/atlas-arrow-navigation-feature-check 20261208 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(atlas-arrow-navigation-feature-check): implemented`) | PASS | 2026-12-08 | `6d244c8` (clean git tree before review) |
+| `/check-code 20261208 plans/fixes/atlas-arrow-navigation-feature-check` | PASS | 2026-12-08 | Reviewed `6d244c8`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/atlas-arrow-navigation-feature-check 20261208 http://127.0.0.1:8123` | PASS | 2026-12-08 | Reviewed `6d244c8` (built from `6d244c8`); Must-Fix: 0 (`1280×800` & `390×844`, 0 console/network errors); deferred: none |
