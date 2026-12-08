@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | "spec approved" |
-| Implemented | Done | 2026-12-07 | Commit (`fix(atlas-arrow-navigation): implemented`): pending |
+| Implemented | Done | 2026-12-07 | Commit (`fix(atlas-arrow-navigation): implemented`): `61b68fb`, review fixes at `094edd6` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -66,8 +66,8 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 382/382 tests pass (58 suites, 0 failed), including 4 new `tests/atlasMap.test.ts` cases |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 383/383 tests pass (58 suites, 0 failed), including 5 `tests/atlasMap.test.ts` cases |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-07 | Verified initial center focus halo (card hidden), 4-way arrow nav + card glide, `Enter` cluster zoom & pin launch, `Escape` cluster focus restore, 0 console errors at `1280×800` & `390×844` |
-| Local checkpoint commit (`fix(atlas-arrow-navigation): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/atlas-arrow-navigation` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/atlas-arrow-navigation <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(atlas-arrow-navigation): implemented`) | PASS | 2026-12-07 | `61b68fb`, review fixes at `094edd6` |
+| `/check-code HEAD~1 plans/fixes/atlas-arrow-navigation` | PASS | 2026-12-07 | Reviewed `61b68fb`, fixes verified at `094edd6`; deferred: none |
+| `/check-ui plans/fixes/atlas-arrow-navigation HEAD~1 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `61b68fb`, fixes verified at `094edd6` (`1280×800`, 0 console/network errors; smoothness not measurable via `webview_browser`); deferred: none |
