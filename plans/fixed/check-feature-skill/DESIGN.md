@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | Drafted by Claude from Vijay's ask: *"a mixture of check-ui and check-code but that potentially happens much much later as an adversarial review"*; aligned with the check-code/check-ui/check-weekly skills; signed off (*"fix spec approved"*) |
 | Implemented | Implemented | 2026-12-08 | Commit (`fix(check-feature-skill): implemented`): `6b91dee` on `20261208-check-feature-skill`; skill: agents repo `2adabab` `check-feature: new late adversarial feature review skill` (local, not pushed) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-08 | "Verified, archive the fix - for the skill" (moved to `plans/fixed/check-feature-skill/`) |
 
 - **Track:** `Neither A nor B — process and skill only (no shipped app code changes; both track checklists N/A)`
 - **Governing standards:** none changed. The review *checks* the feature against every `rules/standards/*.md` it touches, through `check-ui`'s and `check-code`'s checklists.
