@@ -78,8 +78,8 @@ The **Bull Sperm Whale ("Spermy")** is DeepForagers' flagship Hero Diver, spanni
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (390/390) | 2026-12-08 | Includes 7 `tests/depth25d.test.ts` tests (projection, haze, roll, wildlife Z-planes & synced parallax X) + PWA precache parity (`SHELL_CACHE = v103`). |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | Verified `http://localhost:8129/?diver=whale&mode=deep` across surface, twilight natural, midnight X-Ray, and `390×844` mobile; 0 console/page errors. |
-| Local checkpoint commit (`fix(spermy-in-2.5d): implemented`) | PASS | 2026-12-08 | Clean git tree on `20261208-spermy-in-2.5D` (`118b274`..`b8248f7`) ready for `/check-code` and `/check-ui` |
-| `/check-code 20261208 plans/fixes/spermy-in-2.5d` | Pending | | |
-| `/check-ui plans/fixes/spermy-in-2.5d 20261208 <url>` | Pending | | |
+| `npm run typecheck && npm run build && npm test` | PASS (392/392) | 2026-12-08 | Verified at `daa18ae` (58 suites, 0 failures; 9 tests in `tests/depth25d.test.ts` + PWA `SHELL_CACHE = v104`). |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | Verified `http://localhost:8129/` across all 8 divers (incl. Spermy deep/sleep/benthic, Bluefin Tuna finlets, Weddell, Narwhal, Penguin) + Atlas & Coral Spawning; 0 console/page/network errors. |
+| Local checkpoint commit (`fix(spermy-in-2.5d): implemented`) | PASS | 2026-12-08 | Clean git tree on `20261208-heros-in-2.5D` (`daa18ae`) |
+| `/check-code 20261208 plans/fixes/spermy-in-2.5d` | PASS | 2026-12-08 | Reviewed `daa18ae`; Must-Fix: 0; deferred: minor `skinAlpha²` double-multiply on dorsal caustics during X-Ray fade, 4 per-frame linear gradients in `drawIceCeilingCaustics`. |
+| `/check-ui plans/fixes/spermy-in-2.5d 20261208 http://localhost:8129/` | PASS | 2026-12-08 | Reviewed `daa18ae` (built from `daa18ae`); Must-Fix: 0; deferred: pre-existing desktop toast/pill & mobile `390×844` FAB overlap items + sandboxed rAF meter (visually smooth). |

@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | User approved `implementation_plan.md` (*"go all the way with your spec phases as well as start the implementation... checkpoint it and commit it to github and push to origin. Please do not run check-code or check-ui..."*). |
-| Implemented | Done | 2026-12-08 | Implemented v1 across all 7 remaining Hero Divers, 5 flat-2D wildlife species, 17 flat-2D prey species, fast-ice under-ice optics, volumetric sonar cones, and Penguin special actors on `20261208-heros-in-2.5D`. |
+| Implemented | Done | 2026-12-08 | Implemented v1 (`63cc83a`) + 2.5D multiplane seafloor & benthic garden (`223ec3a`) + Bluefin Tuna peduncle finlet alignment (`daa18ae`) on `20261208-heros-in-2.5D`. |
 | Archived | Pending | | Deferred per user request until after review edits and `/check-code` + `/check-ui`. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -93,6 +93,6 @@ Following the successful Bull Sperm Whale ("Spermy") 2.5D pilot (`plans/fixes/sp
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (392/392) | 2026-12-08 | 0 TS errors; 392/392 tests across 58 suites (including 9 tests in `tests/depth25d.test.ts` and `SHELL_CACHE = deepforagers-shell-v104`). |
 | Live browser check (`1280×800` & `390×844` across all 8 divers) | PASS | 2026-12-08 | All 8 divers verified across deep, sleep, and X-Ray toggle at `1280×800` and `390×844`; 0 console/page/HTTP errors; all 15 screenshots visually inspected. |
-| Local checkpoint commit (`fix(heros-in-2.5d): v1 implemented`) + push | PASS | 2026-12-08 | Committed and pushed branch `20261208-heros-in-2.5D` to `origin`. |
-| `/check-code 20261208-spermy-in-2.5D plans/fixes/heros-in-2.5d` | Pending | | Deferred per user request until after review edits. |
-| `/check-ui plans/fixes/heros-in-2.5d 20261208-spermy-in-2.5D <url>` | Pending | | Deferred per user request until after review edits. |
+| Local checkpoint commit (`fix(heros-in-2.5d): implemented`) + push | PASS | 2026-12-08 | Clean git tree at `daa18ae` on `20261208-heros-in-2.5D`. |
+| `/check-code 20261208 plans/fixes/heros-in-2.5d` | PASS | 2026-12-08 | Reviewed `daa18ae`; Must-Fix: 0; deferred: minor `skinAlpha²` double-multiply on dorsal caustics during X-Ray fade, 4 per-frame linear gradients in `drawIceCeilingCaustics`. |
+| `/check-ui plans/fixes/heros-in-2.5d 20261208 http://localhost:8129/` | PASS | 2026-12-08 | Reviewed `daa18ae` (built from `daa18ae`); Must-Fix: 0; deferred: pre-existing desktop toast/pill & mobile `390×844` FAB overlap items + sandboxed rAF meter (visually smooth). |
