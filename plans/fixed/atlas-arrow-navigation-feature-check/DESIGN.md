@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "fix spec approved" |
 | Implemented | Done | 2026-12-08 | Commit (`fix(atlas-arrow-navigation-feature-check): implemented`): `6d244c8` |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-08 | "verified , archive the fix" |
 
 - **Track:** `Track A — UI / Routing / State`
 
