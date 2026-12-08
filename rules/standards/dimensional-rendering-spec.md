@@ -33,6 +33,17 @@ An actor's tier can change over time: a background fish that swims into the acti
 
 ---
 
+## 3.5 2.5D World Depth & Ecosystem Parity (`ts/render/depth25d.ts`)
+
+When building or migrating an experience to full 2.5D, upgrade the **whole visible world**, never just the hero:
+
+1. **Shared 2.5D Primitives:** Reuse `ts/render/depth25d.ts` (`projectZ`, `depthHazeAlpha`, `drawDepthSnowPass`, `drawDorsalCaustics`, `drawVolumetricSonarCone`, `drawBioBloomLayer`, `computeCreatureDepth`, `projectCreatureScreenX`, `computeRollForeshortening`) rather than duplicating ad-hoc parallax or blur code.
+2. **Ecosystem Parity & All-Mode Coverage:** Audit **every** spawning wildlife species, prey, companion pod, and background prop across **all modes/chapters** (Normal, Deep, Sleep, or Ch 1–4 + Replay) so zero flat 2D cutouts sit beside a 2.5D hero.
+3. **Foreground "Through-the-Lens" Safety:** Soft foreground bokeh and small foreground creatures (`z < 0`) must use **once-cached offscreen sprites** (never per-frame `ctx.filter = 'blur(...)'`), throttle ~35% on mobile (`W ≤ 640`), keep large predators behind the hero, and fade cleanly in X-Ray (`1 - 0.85 * xa` for bokeh; `1 - 0.45 * xa` for foreground critters).
+4. **Synced Hit-Testing:** Any horizontal/scale 2.5D parallax applied to clickable creatures or features must call the **exact same pure projection helper** in both the renderer and `hitTestScene`.
+
+---
+
 ## 4. Guardrails
 
 1. **Readability first:** a depth cue must never reduce the silhouette contrast between an actor and the water. If shading makes a hero blend into the background, separate by **brightness** (light water vs. dark animal or the reverse), not by adding more hue.
@@ -58,3 +69,6 @@ An actor's tier can change over time: a background fish that swims into the acti
 - [ ] **Performance:** many-individual actors use cached sprites or shared gradients.
 - [ ] **Hero framing & viewport-aware zoom:** hero is framed as the unmistakable centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom is too large for mobile.
 - [ ] **Vivid & accurate feeding / signature-action animation:** prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
+- [ ] **2.5D ecosystem parity (if 2.5D):** Every spawning wildlife species, prey, and secondary-mode companion (e.g., Sleep Mode pod) in the experience's region/chapters is audited and shaded—zero flat cutouts left beside a 2.5D hero.
+- [ ] **Zero live blur filters (if 2.5D):** All foreground bokeh and bioluminescent bloom use once-cached offscreen sprites (`ts/render/depth25d.ts`), throttled on mobile (`W ≤ 640`), and fade cleanly in X-Ray.
+- [ ] **Synced 2.5D hit-testing (if 2.5D):** Click/hover hit-testing uses the same `projectCreatureScreenX` / `computeCreatureDepth` math as the renderer.
