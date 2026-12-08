@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "i have checked it. lets go ahead with 1" |
-| Implemented | Pending | | Commit (`fix(atlas-preview-esc-dismiss): implemented`): |
+| Implemented | Done | 2026-12-08 | Commit (`fix(atlas-preview-esc-dismiss): implemented`): `5de4d87` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -40,6 +40,6 @@
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests pass (58 suites, 0 failed) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | `npm run test:ui`: 42/42 checks pass (`UI_SMOKE_SUMMARY` score 0, 0 failed), including `Esc` preview-card dismiss in World View & zoomed cluster |
-| Local checkpoint commit (`fix(atlas-preview-esc-dismiss): implemented`) | | | Clean git tree before review |
-| `/check-code 20261208 plans/fixes/atlas-preview-esc-dismiss` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/atlas-preview-esc-dismiss 20261208 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(atlas-preview-esc-dismiss): implemented`) | PASS | 2026-12-08 | `5de4d87` (clean git tree before review) |
+| `/check-code 20261208 plans/fixes/atlas-preview-esc-dismiss` | PASS | 2026-12-08 | Reviewed `5de4d87`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/atlas-preview-esc-dismiss 20261208 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `5de4d87` (built from `5de4d87`); Must-Fix: 0 (`1280×800` & `390×844`, 0 console/network errors); deferred: none |
