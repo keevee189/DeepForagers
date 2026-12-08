@@ -1274,7 +1274,7 @@ export class DeepForagersApp {
               const canActivateMap =
                 !activeEl ||
                 activeEl === document.body ||
-                this.dom.atlasMapWrap.contains(activeEl);
+                this.dom.atlasMarkerLayer.contains(activeEl);
               if (canActivateMap && this.atlas.handleAtlasKey('Enter')) {
                 e.preventDefault();
               }

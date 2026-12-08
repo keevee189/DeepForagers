@@ -5960,6 +5960,7 @@ dialog.overlay.complete-overlay:not([open]) {
 @media (prefers-reduced-motion: reduce) {
   .atlas-pin,
   .atlas-pin-disc,
+  .atlas-cluster-orb,
   .atlas-cluster-orb::before,
   .atlas-cluster-glyph {
     animation: none !important;

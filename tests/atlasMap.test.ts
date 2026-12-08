@@ -66,3 +66,15 @@ test('collectAtlasNavTargets includes both standalone pins and cluster orbs', ()
   assert.ok(clusterTargets.some((t) => t.id === 'lanternfish'));
   assert.equal(clusterTargets.some((t) => t.id.startsWith('cluster:')), false);
 });
+
+test('findNextAtlasTarget handles unknown currentId, single-target, and half-plane fallback', () => {
+  assert.equal(findNextAtlasTarget(SAMPLE_TARGETS, 'missing', 'right', 1000), 'west');
+  assert.equal(findNextAtlasTarget([{ id: 'only', x: 100, y: 100 }], 'only', 'right', 1000), 'only');
+
+  const steepOnly: readonly AtlasNavTarget[] = [
+    { id: 'origin', x: 200, y: 300 },
+    // Outside +-49deg cone (along = 20, perp = 200), so half-plane fallback must still find it
+    { id: 'steep', x: 220, y: 100 },
+  ];
+  assert.equal(findNextAtlasTarget(steepOnly, 'origin', 'right', 1000), 'steep');
+});
