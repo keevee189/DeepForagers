@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "fix spec approved" + Option A keyboard dwell ("final sign off on design for this project") |
-| Implemented | Done | 2026-12-08 | `4c0c4c0`, Must-Fix resolved at `88197c0` |
+| Implemented | Done | 2026-12-08 | `4c0c4c0`, Must-Fix at `88197c0`, Option A dwell at `71de1f9` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -32,7 +32,7 @@
 
 ### Track A — UI, Routing & State Edge Cases
 - [x] **Omitted vs. Explicit Inputs (Tri-State):** No route, URL parameter, or optional JS flag is added or altered.
-- [x] **Idempotency & Re-Entry:** Pure CSS visual enhancement on `.is-focused`; existing arrow-key, hover, `Enter`, and `Escape` state transitions remain unchanged.
+- [x] **Idempotency & Re-Entry:** CSS `.is-focused` styles plus the `450 ms` arrow-key dwell timer preserve existing hover, `Tab`, `Enter`, and `Escape` state transitions and cancel cleanly on view/cluster changes.
 - [x] **History & Focus Hygiene:** No history entries added; focus outline remains suppressed on `.atlas-pin`/`.atlas-cluster` in favor of the high-contrast `.is-focused` ring/halo, and `prefers-reduced-motion: reduce` disables animations.
 
 ### Track B — Visual, Simulation & Standards Retrofit
@@ -43,6 +43,6 @@
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests pass (58 suites, 0 failed) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | `npm run test:ui`: 42/42 checks pass (`UI_SMOKE_SUMMARY` score 0, 0 failed) |
-| Local checkpoint commit (`fix(atlas-focus-highlight): implemented`) | PASS | 2026-12-08 | `4c0c4c0` (clean git tree before review); Must-Fix at `88197c0` |
-| `/check-code 20261208 plans/fixes/atlas-focus-highlight` | PASS | 2026-12-08 | Reviewed `4c0c4c0`, fixes verified at `88197c0`; Must-Fix: 0; deferred: none |
-| `/check-ui plans/fixes/atlas-focus-highlight 20261208 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `88197c0` (`1280×800` & `390×844`, 0 console/network errors); Must-Fix: 0; deferred: pre-existing zoomed mobile `Bluefin Tuna` top-edge clip (~4–5 px) & tap-opened mobile `Escape` focus edge case |
+| Local checkpoint commit (`fix(atlas-focus-highlight): implemented`) | PASS | 2026-12-08 | `4c0c4c0` / `88197c0` / `71de1f9` (clean git tree before review) |
+| `/check-code 20261208 plans/fixes/atlas-focus-highlight` | PASS | 2026-12-08 | Reviewed `71de1f9` (Option A 450 ms dwell); Must-Fix: 0; deferred: `dismissPreview()` timer cancel during 450 ms World-view dwell |
+| `/check-ui plans/fixes/atlas-focus-highlight 20261208 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `71de1f9` (`1280×800` & `390×844`, 0 console/network errors); Must-Fix: 0; deferred: pre-existing zoomed mobile `Bluefin Tuna` top-edge clip (~4–5 px) & tap-opened mobile `Escape` focus edge case |
