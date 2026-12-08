@@ -1114,7 +1114,21 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
 
   shark: ({ ctx, t }) => {
     const wag = Math.sin(t * 2.5) * 6;
-    ctx.fillStyle = '#475569';
+    // Far pectoral fin (behind body)
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(8, 9);
+    ctx.lineTo(-4, 21);
+    ctx.lineTo(-10, 9);
+    ctx.closePath();
+    ctx.fill();
+    // Cylindrical countershaded body
+    const g = ctx.createLinearGradient(0, -18, 0, 16);
+    g.addColorStop(0, '#1e293b');
+    g.addColorStop(0.38, '#5b6c82');
+    g.addColorStop(0.76, '#334155');
+    g.addColorStop(1, '#172030');
+    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(46, 0);
     ctx.quadraticCurveTo(10, -18, -36, -6);
@@ -1131,15 +1145,54 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.lineTo(-16, -12);
     ctx.closePath();
     ctx.fill();
+    // Dorsal rim highlight & subtle gill slits
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.36)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(42, -2);
+    ctx.quadraticCurveTo(10, -16.5, -32, -5.5);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.48)';
+    ctx.lineWidth = 1.1;
+    for (let i = 0; i < 4; i++) {
+      const gx = 18 - i * 3.5;
+      ctx.beginPath();
+      ctx.moveTo(gx, -4);
+      ctx.lineTo(gx - 1, 5);
+      ctx.stroke();
+    }
+    // Near pectoral fin
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(4, 7);
+    ctx.lineTo(-9, 19);
+    ctx.lineTo(-14, 7);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = '#cbd5e1';
     ctx.beginPath();
     ctx.arc(30, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(30.6, -3, 1.1, 0, Math.PI * 2);
     ctx.fill();
   },
 
   bottlenose_whale: ({ ctx, t }) => {
     const tail = Math.sin(t * 3.5) * 5;
-    ctx.fillStyle = '#5b728e';
+    // Far flipper
+    ctx.fillStyle = '#253548';
+    ctx.beginPath();
+    ctx.ellipse(10, 12, 8, 3.2, 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    // Cylindrical countershaded body & bulbous melon
+    const g = ctx.createLinearGradient(0, -15, 0, 14);
+    g.addColorStop(0, '#334861');
+    g.addColorStop(0.38, '#738eab');
+    g.addColorStop(0.75, '#465d78');
+    g.addColorStop(1, '#223142');
+    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.ellipse(0, 0, 38, 13.5, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1162,9 +1215,24 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.lineTo(-50, 12 + tail);
     ctx.closePath();
     ctx.fill();
+    // Dorsal rim highlight
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(2, -1.5, 32, 11, 0, Math.PI * 1.15, Math.PI * 1.88);
+    ctx.stroke();
+    // Near flipper
+    ctx.fillStyle = '#5c7694';
+    ctx.beginPath();
+    ctx.ellipse(5, 11, 9, 3.6, 0.45, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(28, -2, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(28.7, -2.7, 0.7, 0, Math.PI * 2);
     ctx.fill();
   },
 
@@ -1304,33 +1372,78 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
 
   elephant_seal: ({ ctx, t }) => {
     const wag = Math.sin(t * 4) * 5;
-    ctx.fillStyle = '#8a7967';
+    // Far flipper
+    ctx.fillStyle = '#473c32';
+    ctx.beginPath();
+    ctx.ellipse(10, 11, 8, 3.4, 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    // Cylindrical warm-brown torpedo body
+    const g = ctx.createLinearGradient(0, -13, 0, 13);
+    g.addColorStop(0, '#5c4e41');
+    g.addColorStop(0.38, '#a6937e');
+    g.addColorStop(0.75, '#786857');
+    g.addColorStop(1, '#3f352c');
+    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.ellipse(0, 0, 28, 13, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#6e6052';
+    // Dorsal rim highlight
+    ctx.strokeStyle = 'rgba(235, 224, 210, 0.36)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -1.5, 24, 10.5, 0, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    // Sculpted head & proboscis
+    const hg = ctx.createRadialGradient(22, -4, 2, 24, -1, 11);
+    hg.addColorStop(0, '#9a8874');
+    hg.addColorStop(1, '#54473b');
+    ctx.fillStyle = hg;
     ctx.beginPath();
     ctx.arc(24, -1, 10, 0, Math.PI * 2);
     ctx.fill();
+    // Twin hind flippers
+    ctx.fillStyle = '#5a4d41';
     ctx.beginPath();
     ctx.moveTo(-24, 0);
     ctx.lineTo(-38, -9 + wag);
     ctx.lineTo(-38, 9 + wag);
     ctx.closePath();
     ctx.fill();
+    // Near flipper
+    ctx.fillStyle = '#857463';
+    ctx.beginPath();
+    ctx.ellipse(6, 10, 8.5, 3.6, 0.42, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(27, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(27.8, -3.8, 0.85, 0, Math.PI * 2);
     ctx.fill();
   },
 
   sperm_whale: ({ ctx, c, t }) => {
     const tail = Math.sin(t * 3) * 5;
-    ctx.fillStyle = '#3b506e';
+    // Far flipper
+    ctx.fillStyle = '#111d2f';
+    ctx.beginPath();
+    ctx.ellipse(8, 14, 9, 4, 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    // Cylindrical countershaded body matching Spermy
+    const g = ctx.createLinearGradient(0, -18, 0, 17);
+    g.addColorStop(0, '#1e3452');
+    g.addColorStop(0.35, '#47688f');
+    g.addColorStop(0.75, '#2b4260');
+    g.addColorStop(1, '#142134');
+    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.ellipse(0, 0, 52, 17, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillRect(14, -17, 38, 28);
+    ctx.beginPath();
+    ctx.roundRect(14, -17, 38, 28, [4, 7, 5, 3]);
+    ctx.fill();
     ctx.beginPath();
     ctx.moveTo(-14, -15);
     ctx.quadraticCurveTo(-24, -22, -34, -13);
@@ -1343,15 +1456,32 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.lineTo(-66, 15 + tail);
     ctx.closePath();
     ctx.fill();
+    // Dorsal rim highlight
+    ctx.strokeStyle = 'rgba(147, 215, 252, 0.42)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(49, -15.5);
+    ctx.lineTo(14, -15.5);
+    ctx.quadraticCurveTo(-10, -17, -36, -10);
+    ctx.stroke();
+    // Near flipper
+    ctx.fillStyle = '#3b567a';
+    ctx.beginPath();
+    ctx.ellipse(4, 13, 9.5, 4.2, 0.42, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(16, 11);
     ctx.lineTo(48, 11);
     ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(28, 3, 2.3, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.arc(28, 3, 2.2, 0, Math.PI * 2);
+    ctx.arc(28.7, 2.3, 0.85, 0, Math.PI * 2);
     ctx.fill();
 
     if (c.codaGlow && c.codaGlow > 0.02) {
