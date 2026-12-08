@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-07 | Drafted from the critique of [`xray-pill-legibility`](../../fixed/xray-pill-legibility/DESIGN.md) on branch `20261207-xray-pill-legibility-review` (cut from `20261207` at `8b4765b`). Vijay: *"can you please build the 'fix' spec please"* → Vijay: *"fix spec approved"* |
-| Implemented | Pending | | Commit (`fix(xray-pill-followup): implemented`): |
+| Implemented | Done | 2026-12-07 | Commits: 795ff41, db8ed8c, 3351738 |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -73,19 +73,19 @@ Unchanged on purpose: `Spermaceti • Cooled` / `Warm`, `Stomach • Low Fill`, 
 `N/A — no routing, localStorage, history or focus changes.`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:**
+- [x] **Applicable `rules/standards/*.md` invariants:**
   - `canvas-callouts-spec.md`: pills, card and lifted hero clear the live HUD at `1280×800`, `768×1024`, `390×844`. The card is still passed as a rect exclusion.
   - `x-ray-spec.md`: on `390×844`, leaders run from visible organs to their pills. No leader crosses another pill box.
   - `episode-pacing-and-continuity-spec.md`: the lift is constant per viewport, so the hero shows no position blip at any chapter boundary. Ambient motion is unchanged.
   - Desktop (`> 640 px`) cuttlefish renders exactly as today: lift `= 0`, card unchanged except the named constant.
-- [ ] **Factual claims & telemetry:** `N₂ Limited` matches [`no-bends-claim`](../../fixed/no-bends-claim/DESIGN.md) (Moore & Early 2004; Hooker et al. 2012). `~50% O₂ in Muscle` keeps the existing `musclePct: 50` figure in `ts/divers.ts`. No new numbers.
+- [x] **Factual claims & telemetry:** `N₂ Limited` matches [`no-bends-claim`](../../fixed/no-bends-claim/DESIGN.md) (Moore & Early 2004; Hooker et al. 2012). `~50% O₂ in Muscle` keeps the existing `musclePct: 50` figure in `ts/divers.ts`. No new numbers.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 377/377 tests in 58 suites |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-07 | 378/378 tests in 58 suites (at 3351738) |
 | `npm run test:ui` (only once the `ui-smoke-guard` fix has landed on the base branch; else `N/A`) | N/A | 2026-12-07 | `test:ui` is not on `20261207` yet (`ui-smoke-guard` still in progress) |
 | Live browser check (`1280×800`, `768×1024` & `390×844`): cuttlefish Ch1–Ch4, whale, seal, leatherback | PASS | 2026-12-07 | Headless Chrome, 0 page errors. Phone cuttlefish: hero and crab above the Story card in all 4 chapters, pills above/below the body, crab badge clear of pills. Desktop and tablet cuttlefish unchanged. Seal shows `Lungs 10% • N₂ Limited` and `Blood: Core Only`. Pre-existing, not touched: desktop Ch2 `2.5 Hz Passing Cloud Strobe` spotlight badge overlaps `CRAB HYPNOTIZED`; phone Ch3 slow-mo banner tucks under the telemetry bar. |
-| Local checkpoint commit (`fix(xray-pill-followup): implemented`) | | | Clean git tree before review |
-| `/check-code 20261207 plans/fixes/xray-pill-followup` | PASS | 2026-12-07 | Reviewed 795ff41 (PASS AFTER FIXES, 1 Must-Fix: no test for taps + spotlight anchors under the phone lift), fixes verified at db8ed8c (new test fails when either lift is removed); deferred: none |
-| `/check-ui plans/fixes/xray-pill-followup 20261207 <url>` | | | |
+| Local checkpoint commit (`fix(xray-pill-followup): implemented`) | PASS | 2026-12-07 | 795ff41 → db8ed8c → 3351738 (clean tree) |
+| `/check-code 20261207 plans/fixes/xray-pill-followup` | PASS | 2026-12-07 | Reviewed 948f8dc, fixes verified at 3351738; deferred: none |
+| `/check-ui plans/fixes/xray-pill-followup 20261207 http://localhost:8129/` | PASS | 2026-12-07 | Reviewed 948f8dc, fixes verified at 3351738; deferred: pre-existing Ch3 banner clip, spotlight overlaps, tablet Ch3 crab edge |
