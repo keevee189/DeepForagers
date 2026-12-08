@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "Fix spec approved" — 2-phase execution: Pass A (accuracy/parity/bugfixes) → user playtest → Pass B (3/4 horizontal cetacean flukes, Bluefin Tier C background schoolmates, B1 surface/atmosphere, B2 #1 & #4) → user playtest → checkpoint commit + /check-code & /check-ui. |
-| Implemented | Pending | | Commit (`fix(heros-2.5d-polish-and-surface): implemented`): |
+| Implemented | Done | 2026-12-08 | Checkpoint commit `df7bfc8` (`fix(heros-2.5d-polish-and-surface): implemented`), post-review fixes at `3010b6b`. |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` *(plus minor copy/HUD bugfixes noted below)*
@@ -145,8 +145,8 @@ Live visual inspection of all **8 Hero Divers** (`http://localhost:8123/` at `12
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (Pass A + Pass B) | 2026-12-08 | 394/394 tests across 58 suites, 0 typecheck/build errors |
-| Live browser check (`1280×800` & `390×844` across all 8 divers: surface, midwater, deep, X-Ray, sleep) | | | |
-| Local checkpoint commit (`fix(heros-2.5d-polish-and-surface): implemented`) | | | Clean git tree before review |
-| `/check-code 20261208 plans/fixes/heros-2.5d-polish-and-surface` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/heros-2.5d-polish-and-surface 20261208 http://localhost:8123` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 398/398 tests across 58 suites at `3010b6b` (394/394 at `df7bfc8`), 0 typecheck/build errors |
+| Live browser check (`1280×800` & `390×844` across all 8 divers: surface, midwater, deep, X-Ray, sleep) | PASS | 2026-12-08 | User playtested Pass A & Pass B + `/check-ui` live sweep (`http://localhost:8123`) with 0 console/page/network errors after cache-bypassed reload |
+| Local checkpoint commit (`fix(heros-2.5d-polish-and-surface): implemented`) | PASS | 2026-12-08 | `df7bfc8` (clean git tree before reviews); remediation fixes at `3010b6b` |
+| `/check-code 20261208` | PASS | 2026-12-08 | Reviewed `df7bfc8`, fixes verified at `3010b6b`; Must-Fix: 0 (1 resolved); deferred: none |
+| `/check-ui plans/fixes/heros-2.5d-polish-and-surface 20261208 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `df7bfc8`, fixes verified at `3010b6b` (fresh build + hard reload; `rAF` smoothness N/A without `page.evaluate`); Must-Fix: 0 (1 resolved); deferred: pre-existing `390×844` mobile header Replay/Pause & FAB/Archive overlaps, Atlas `5`/`12` legend & `Gulf & Florida`/`Leatherback` label collision, and `#settings-popover` translucent backdrop bleed-through |
