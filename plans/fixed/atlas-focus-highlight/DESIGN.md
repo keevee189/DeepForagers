@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | "fix spec approved" + Option A keyboard dwell ("final sign off on design for this project") |
-| Implemented | Done | 2026-12-08 | `4c0c4c0`, Must-Fix at `88197c0`, Option A dwell at `71de1f9` |
-| Archived | Pending | | |
+| Implemented | Done | 2026-12-08 | `4c0c4c0`, Must-Fix at `88197c0`, Option A dwell at `71de1f9`, `1000 ms` dwell at `9fae74b` |
+| Archived | Done | 2026-12-08 | "yes plesae. lets archive and push all the changes to origin" |
 
 - **Track:** `Track A — UI / Routing / State`
 
@@ -41,8 +41,8 @@
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests pass (58 suites, 0 failed) |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | `npm run test:ui`: 42/42 checks pass (`UI_SMOKE_SUMMARY` score 0, 0 failed) |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-08 | 383/383 tests pass (58 suites, 0 failed) at `9fae74b` |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-08 | `npm run test:ui`: 42/42 checks pass (`UI_SMOKE_SUMMARY` score 0, 0 failed) at `9fae74b` |
 | Local checkpoint commit (`fix(atlas-focus-highlight): implemented`) | PASS | 2026-12-08 | `4c0c4c0` / `88197c0` / `71de1f9` (clean git tree before review) |
 | `/check-code 20261208 plans/fixes/atlas-focus-highlight` | PASS | 2026-12-08 | Reviewed `71de1f9` (Option A 450 ms dwell); Must-Fix: 0; deferred: `dismissPreview()` timer cancel during 450 ms World-view dwell |
 | `/check-ui plans/fixes/atlas-focus-highlight 20261208 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `71de1f9` (`1280×800` & `390×844`, 0 console/network errors); Must-Fix: 0; deferred: pre-existing zoomed mobile `Bluefin Tuna` top-edge clip (~4–5 px) & tap-opened mobile `Escape` focus edge case |
