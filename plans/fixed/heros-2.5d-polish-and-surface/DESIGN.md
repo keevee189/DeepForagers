@@ -152,7 +152,7 @@ Live visual inspection of all **8 Hero Divers** (`http://localhost:8123/` at `12
 | Local checkpoint commit (`fix(heros-2.5d-polish-and-surface): implemented`) | PASS | 2026-12-08 | `df7bfc8` (clean git tree before reviews); remediation fixes at `3010b6b` |
 | `/check-code 20261208` | PASS | 2026-12-08 | Reviewed `df7bfc8`, fixes verified at `3010b6b`; Must-Fix: 0 (1 resolved); deferred: none |
 | `/check-ui plans/fixes/heros-2.5d-polish-and-surface 20261208 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `df7bfc8`, fixes verified at `3010b6b` (fresh build + hard reload; `rAF` smoothness N/A without `page.evaluate`); Must-Fix: 0 (1 resolved); deferred: pre-existing `390×844` mobile header Replay/Pause & FAB/Archive overlaps, Atlas `5`/`12` legend & `Gulf & Florida`/`Leatherback` label collision, and `#settings-popover` translucent backdrop bleed-through |
-| `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8124` | PASS AFTER FIXES | 2026-12-08 | Reviewed `d137584` on `20261208`; Must-Fix: 2 (story-archive ghost no longer reaches the archive; review rows misrecorded) → fixed in `plans/fixes/heros-2.5d-review-fixes`; report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: see that fix's §2.3. |
+| `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8129` | PASS | 2026-12-09 | Reviewed `d137584` (`PASS AFTER FIXES`, Must-Fix: 2), fixes verified at `dcebaff` via `plans/fixes/heros-2.5d-review-fixes` (M1 ghost arc + M2 honest review rows + combined `/check-code` & `/check-ui` PASS); report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: S4, S5, N1–N4. |
 
 ---
 

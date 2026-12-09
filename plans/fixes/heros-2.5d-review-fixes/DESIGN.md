@@ -8,7 +8,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-09 | "fix spec approved." Drafted from [`plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md) (commit `4f01773`, verdict `PASS AFTER FIXES`, code reviewed at `d137584`); §2.3 scope and §2.5 decisions settled on 2026-12-09 after counter-critique. |
-| Implemented | Pending | | Commit (`fix(heros-2.5d-review-fixes): implemented`): |
+| Implemented | Done | 2026-12-09 | Commit `dcebaff` (`fix(heros-2.5d-review-fixes): implemented`) on `20261209-heros-2.5d-review-fixes`. |
 | Archived | Pending | | |
 
 - **Track:** `Both` — Track A for the shared Story-Archive ghost pill (M1, `ts/ui/controllers.ts`); Track B for the review-record corrections (M2), the depth-marker text (S1), the guard and doc retrofits (S2, S3) and any in-scope visual or copy items (S4–S6).
@@ -161,8 +161,8 @@ The late `/check-feature` review of the finished 2.5D work (all 8 divers × Typi
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (401/401) | 2026-12-09 | 0 TS errors; 401/401 tests across 59 suites (incl. new `tests/storyGhostPath.test.ts`, S1 depth-marker test, refreshed `runtime-text.catalog.txt`, and `tests/standards-sync.test.ts`). |
 | `npm run test:ui` | PASS (43/43) | 2026-12-09 | `UI_SMOKE_SUMMARY`: 43 passed, 0 failed, score 0 (incl. deterministic WAAPI `getKeyframes()` ghost-end-point check at `1280×800` and `390×844`). |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Penguin heading clearance + ghost lands in Archive on penguin, one other diver, one sunlit episode; depth markers on all 8 divers; Story Log opens from the box |
-| Local checkpoint commit (`fix(heros-2.5d-review-fixes): implemented`) | PASS | 2026-12-09 | Clean git tree on `20261209-heros-2.5d-review-fixes` before review. |
-| `/check-code da25f64 plans/fixes/heros-2.5d-review-fixes` | | | Single combined inside review covering both the 10-file 2.5D footprint (`da25f64` → fix checkpoint) and this fix; Must-Fix resolved and re-checked to `PASS`; recorded in all three archived 2.5D specs per §2.2 |
-| `/check-ui plans/fixes/heros-2.5d-review-fixes <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
-| `/check-feature` re-check of the 2.5D feature naming this fix's commit | | | Must read `PASS`; closes the report's `PASS AFTER FIXES` |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-09 | Verified at `http://localhost:8129` (`1280×800` & `390×844`): penguin heading clearance, ghost arc into Archive + Story Log drawer (penguin, whale, `cuttlefish_hypnosis`), per-diver depth markers (penguin, leatherback, whale, seal), Atlas/Back smoke pass, 0 console/page/HTTP errors. |
+| Local checkpoint commit (`fix(heros-2.5d-review-fixes): implemented`) | PASS | 2026-12-09 | Clean git tree at `dcebaff` on `20261209-heros-2.5d-review-fixes` before review. |
+| `/check-code da25f64 plans/fixes/heros-2.5d-review-fixes` | PASS | 2026-12-09 | Reviewed `dcebaff` (combined 2.5D footprint `da25f64..dcebaff` + review fixes); Must-Fix: 0; deferred: S4, S5, N1–N4, plus minor Should-Fix (ghost timer cancel, `SHELL_CACHE` v106, lanternfish/krill loop gradient hoist, `storyGhostPath` transform-origin rect). Recorded in all three archived 2.5D specs. |
+| `/check-ui plans/fixes/heros-2.5d-review-fixes 20261209 http://localhost:8129` | PASS | 2026-12-09 | Reviewed `dcebaff` (built from `dcebaff`); Must-Fix: 0; 0 console/page/HTTP errors; deferred: pre-existing 4 px mobile FAB/Archive edge touch & 0.8 px mobile Replay/Pause touch (`rAF`/`getKeyframes` N/A in `webview_browser` without `page.evaluate`; WAAPI keyframes verified in Playwright `npm run test:ui` 43/43). |
+| `/check-feature` re-check of the 2.5D feature naming this fix's commit | PASS | 2026-12-09 | Reviewed `d137584`, fixes verified at `dcebaff`; both Must-Fix items (M1 ghost arc, M2 review rows) resolved and verified; closes report `PASS AFTER FIXES`. |
