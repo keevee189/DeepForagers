@@ -17,6 +17,7 @@ import {
   computeCoralSpawningActorScreenCoords,
   coralSpawningCardRect,
   OCTOPUS_EGG_STRING_COUNT,
+  OCTOPUS_POUNCE_SEC,
   OCTOPUS_THIEF_CHASED_SEC,
   evaluateTentacleStrike,
   getEpisodeStoryTime,
@@ -30,6 +31,11 @@ import {
   usableHudLayout,
   type HudRect,
 } from "../hudLayout.js";
+import {
+  computeBurstPlumePuffs,
+  computeFluidBendImpulse,
+  type FluidImpulseSource,
+} from "../../episodePhysics.js";
 import type {
   EpisodeFeatureId,
   CoralSpawningState,
@@ -809,6 +815,18 @@ function drawOctopusDenStage(
   }
 
   // Egg strings hanging from the ceiling (C7, C26): back layer dimmer/smaller, front layer crisp
+  // Physically sway & flutter when the mother's Ch 3 siphon jet sweeps fresh water across them
+  const eggJetSources: FluidImpulseSource[] = [];
+  if (ep.siphonJet > 0.02) {
+    eggJetSources.push({
+      x: layout.heroX + layout.s * 0.32,
+      y: layout.heroY - layout.s * 0.27,
+      vx: 115 * ep.siphonJet,
+      vy: -65 * ep.siphonJet,
+      radius: rx * 1.35,
+      strength: 0.78 * ep.siphonJet,
+    });
+  }
   const sprite = getOctopusEggSprite();
   const egg = Math.max(2.6, Math.min(w, h) * 0.0062);
   const full = Math.floor(ep.eggStrings);
@@ -822,17 +840,23 @@ function drawOctopusDenStage(
       const sx = cx - rx * 0.62 + i * ((rx * 1.24) / 13);
       const top = cy - ry * Math.sqrt(Math.max(0, 1 - ((sx - cx) / rx) ** 2)) + 8;
       const count = 8 + ((i * 5) % 5);
+      const bend = computeFluidBendImpulse(sx, eggJetSources, time, top + count * egg);
+      const jetDeflect = bend.bendRad * (back ? 16 : 24);
+      const jetFlutter = bend.flutter * (back ? 2.4 : 4.2);
       ctx.save();
       ctx.globalAlpha = strAlpha * (back ? 0.55 : 1);
       ctx.strokeStyle = 'rgba(230, 220, 190, 0.5)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(sx, top - 8);
-      ctx.lineTo(sx + Math.sin(time * 0.9 + i) * 1.5, top);
+      ctx.lineTo(sx + Math.sin(time * 0.9 + i) * 1.5 + jetDeflect * 0.14, top);
       ctx.stroke();
       for (let kk = 0; kk < count; kk++) {
-        const ex = sx + Math.sin(time * 0.9 + i + kk * 0.5) * 1.5 * (1 + kk * 0.1);
-        const ey = top + kk * egg * 2.3 + (back ? 4 : 0);
+        const frac = (kk + 1) / count;
+        const pendulum = frac * frac;
+        const wave = Math.sin(time * (0.9 + bend.intensity * 3.8) + i + kk * 0.5) * (1.5 + bend.intensity * 2.6) * (1 + kk * 0.12);
+        const ex = sx + wave + jetDeflect * pendulum + jetFlutter * frac;
+        const ey = top + kk * egg * 2.3 + (back ? 4 : 0) - Math.abs(jetDeflect) * pendulum * 0.14;
         const ew = egg * (back ? 0.85 : 1);
         const eh = egg * 1.45 * (back ? 0.85 : 1);
         if (sprite) ctx.drawImage(sprite, ex - ew, ey - eh, ew * 2, eh * 2);
@@ -1012,12 +1036,47 @@ export function drawOctopusLongWatchEpisode(
 
   // Supporting actors behind the hero
   if (ep.scene === 'reef') {
-    // Ch 1 crab: pulled in under the web, then held below her while she drills (C3)
+    // Ch 1 crab: active lateral scuttle before pounce, then engulfed under parachute web with seabed silt puff
     const crabAlpha = 1 - 0.55 * ep.crabCaught;
-    drawOctopusCrab(ctx, layout.crabX, layout.crabY, s * 0.26, time, crabAlpha);
+    const scuttleAmp = (1 - ep.crabCaught) * s * 0.14;
+    const crabScuttleX = Math.sin(time * 6.5) * scuttleAmp;
+    const crabScuttleY = Math.abs(Math.sin(time * 13)) * (1 - ep.crabCaught) * 2.5;
+    drawOctopusCrab(ctx, layout.crabX + crabScuttleX, layout.crabY - crabScuttleY, s * 0.26, time * (1.8 - ep.crabCaught * 0.9), crabAlpha);
+
+    // Seabed silt puff erupting on parachute-web pounce contact (deterministic on storyT)
+    const pouncePuffs = computeBurstPlumePuffs(layout.crabX, layout.floorY - 4, OCTOPUS_POUNCE_SEC, storyT, 14, 34, 2.2, s * 0.12);
+    if (pouncePuffs.length > 0) {
+      ctx.save();
+      for (const p of pouncePuffs) {
+        ctx.fillStyle = `rgba(186, 174, 152, ${(0.34 * p.alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.radius * 1.25, p.radius * 0.78, p.rotation, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   } else if (ep.scene === 'den' && ep.thiefApproach > 0.02) {
     const retreat = storyT > OCTOPUS_THIEF_CHASED_SEC ? 1 : 0;
-    drawOctopusCrab(ctx, layout.thiefX, layout.thiefY, s * 0.18, time * (retreat ? 1.6 : 1), Math.min(1, ep.thiefApproach * 1.6));
+    const recoilAge = Math.max(0, storyT - OCTOPUS_THIEF_CHASED_SEC);
+    const tumble = retreat ? Math.sin(recoilAge * 14) * Math.exp(-recoilAge * 1.2) * 0.45 : 0;
+    ctx.save();
+    ctx.translate(layout.thiefX, layout.thiefY);
+    ctx.rotate(tumble);
+    drawOctopusCrab(ctx, 0, 0, s * 0.25, time * (retreat ? 2.4 : 1.3), Math.min(1, ep.thiefApproach * 1.7));
+    ctx.restore();
+
+    // Swat recoil silt/bubble burst right when mother pushes the egg thief back
+    const swatPuffs = computeBurstPlumePuffs(layout.thiefX, layout.thiefY, OCTOPUS_THIEF_CHASED_SEC, storyT, 10, 30, 1.5, s * 0.08);
+    if (swatPuffs.length > 0) {
+      ctx.save();
+      for (const p of swatPuffs) {
+        ctx.fillStyle = `rgba(186, 230, 253, ${(0.42 * p.alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   // Siphon jets over the eggs (C10) / soft puff at hatching (C22 visual only)
@@ -1039,22 +1098,75 @@ export function drawOctopusLongWatchEpisode(
     heartRate: ep.heartRate,
     light: ep.scene === 'reef' ? 'sun' : ep.scene === 'den' ? 'den' : 'moon',
   });
-  if (ep.siphonJet > 0.02 && ep.scene !== 'reef') {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(191, 230, 234, 0.55)';
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 4; i++) {
-      const k = (time * 0.8 + i / 4) % 1;
-      ctx.globalAlpha = (1 - k) * ep.siphonJet;
+  // Ch 1 parachute-web engulfment canopy draping over the crab during pounce
+  if (ep.scene === 'reef' && ep.webSpread > 0.25 && ep.crabCaught < 0.92) {
+    const canopyA = Math.min(1, (ep.webSpread - 0.25) / 0.45) * (1 - Math.max(0, (ep.crabCaught - 0.65) / 0.35)) * (1 - 0.55 * xa);
+    if (canopyA > 0.02) {
+      ctx.save();
+      ctx.fillStyle = `rgba(198, 92, 62, ${(0.34 * canopyA).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(244, 165, 130, ${(0.52 * canopyA).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(organs.siphon.x, organs.siphon.y);
+      ctx.ellipse(layout.crabX, layout.crabY - s * 0.14, s * 0.56 * ep.webSpread, s * 0.32 * ep.webSpread, 0, Math.PI, Math.PI * 2);
+      ctx.quadraticCurveTo(layout.crabX, layout.crabY + s * 0.12, layout.crabX - s * 0.56 * ep.webSpread, layout.crabY - s * 0.14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // Ch 3 active arm swat + repel jet when chasing off the intruding egg thief
+  if (ep.scene === 'den' && ep.thiefApproach > 0.15) {
+    const swatDt = storyT - OCTOPUS_THIEF_CHASED_SEC;
+    if (swatDt > -1.0 && swatDt < 1.8) {
+      const swatEnv = Math.exp(-Math.pow((swatDt - 0.15) / 0.65, 2));
+      ctx.save();
+      // Extended swatting arm reaching toward thief
+      ctx.strokeStyle = `rgba(218, 126, 98, ${(0.78 * swatEnv * (1 - 0.5 * xa)).toFixed(3)})`;
+      ctx.lineWidth = Math.max(3, s * 0.09);
+      ctx.lineCap = 'round';
+      const tipX = ocLerp(layout.heroX, layout.thiefX, 0.78 * swatEnv);
+      const tipY = ocLerp(layout.heroY, layout.thiefY, 0.78 * swatEnv);
+      ctx.beginPath();
+      ctx.moveTo(layout.heroX - s * 0.15, layout.heroY + s * 0.08);
       ctx.quadraticCurveTo(
-        ocLerp(organs.siphon.x, jetTarget.x, 0.5) + (i - 1.5) * 14,
-        ocLerp(organs.siphon.y, jetTarget.y, 0.5) + 20,
-        ocLerp(organs.siphon.x, jetTarget.x, k) + (i - 1.5) * 18,
-        ocLerp(organs.siphon.y, jetTarget.y, k)
+        ocLerp(layout.heroX, tipX, 0.5),
+        ocLerp(layout.heroY, tipY, 0.5) - s * 0.25 * swatEnv,
+        tipX,
+        tipY
       );
       ctx.stroke();
+      // Repel jet burst toward thief
+      ctx.strokeStyle = `rgba(186, 230, 253, ${(0.68 * swatEnv).toFixed(3)})`;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(organs.siphon.x, organs.siphon.y);
+      ctx.lineTo(ocLerp(organs.siphon.x, layout.thiefX, 0.9), ocLerp(organs.siphon.y, layout.thiefY, 0.9));
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  if (ep.siphonJet > 0.02 && ep.scene !== 'reef') {
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      const k = (time * 0.95 + i / 6) % 1;
+      const spread = (i - 2.5) * 15;
+      const mx = ocLerp(organs.siphon.x, jetTarget.x, 0.5) + spread * 0.85;
+      const my = ocLerp(organs.siphon.y, jetTarget.y, 0.5) + 16 + Math.sin(time * 4 + i) * 5;
+      const ex = ocLerp(organs.siphon.x, jetTarget.x, k) + spread * (0.4 + 0.9 * k);
+      const ey = ocLerp(organs.siphon.y, jetTarget.y, k);
+      ctx.globalAlpha = Math.sin(k * Math.PI) * ep.siphonJet * 0.82;
+      ctx.strokeStyle = 'rgba(186, 238, 248, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(organs.siphon.x, organs.siphon.y);
+      ctx.quadraticCurveTo(mx, my, ex, ey);
+      ctx.stroke();
+      // Aeration micro-bubble traveling along the jet streamline
+      ctx.fillStyle = 'rgba(224, 247, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 1.5 + (i % 2) * 0.9, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }

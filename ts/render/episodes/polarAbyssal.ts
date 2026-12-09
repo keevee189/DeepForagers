@@ -8,6 +8,9 @@ import {
 import {
   computeHaloclineWaveOffsetPx,
 } from "../../episodes.js";
+import {
+  computeTurbulentPlumePuffs,
+} from "../../episodePhysics.js";
 import type {
   BrineEelAgent,
   BrinePoolState,
@@ -491,16 +494,37 @@ export function drawWhaleFallEpisode(
     const podAlpha = Math.max(0, 1 - ep.podSeparation * 1.05);
     if (podAlpha > 0.03) {
       const sep = ep.podSeparation;
+      const surfaceY = rctx.depthToY(0, cameraDepth, pxPerMeter);
       const companions = [
-        { dx: -92 - sep * 210, dy: 30 - sep * 52, scale: 0.72, phase: 0.0, tilt: -0.07 - sep * 0.14 },
-        { dx: 72 + sep * 220, dy: 32 - sep * 44, scale: 0.74, phase: 1.8, tilt: -0.05 - sep * 0.12 },
-        { dx: -152 - sep * 175, dy: -22 - sep * 38, scale: 0.64, phase: 3.1, tilt: 0.02 - sep * 0.1 },
+        { dx: -156 - sep * 200, dy: 42 - sep * 52, scale: 0.72, phase: 0.0, tilt: -0.07 - sep * 0.14 },
+        { dx: 158 + sep * 210, dy: 38 - sep * 44, scale: 0.74, phase: 1.8, tilt: -0.05 - sep * 0.12 },
+        { dx: -228 - sep * 175, dy: -26 - sep * 38, scale: 0.64, phase: 3.1, tilt: 0.02 - sep * 0.1 },
       ];
       for (const mate of companions) {
+        const mx = baseScreenX + mate.dx;
+        const my = carcassY + mate.dy + Math.sin(time * 1.8 + mate.phase) * 3.5;
+        // Surface wake rings & gentle blow mist for flanking pod companions near the surface
+        if (ep.carcassDepth < 24 && surfaceY > -30) {
+          const ringU = (time * 0.45 + mate.phase * 0.3) % 1;
+          ctx.strokeStyle = `rgba(210, 244, 255, ${((1 - ringU) * 0.34 * podAlpha).toFixed(3)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(mx + 42 * mate.scale, surfaceY + 2, 14 + ringU * 38, 3 + ringU * 6, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          // Subtle blow mist puff
+          const mistPulse = Math.max(0, Math.sin(time * 1.2 + mate.phase));
+          if (mistPulse > 0.65) {
+            const mp = (mistPulse - 0.65) / 0.35;
+            ctx.fillStyle = `rgba(224, 247, 255, ${(0.28 * mp * podAlpha).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(mx + 52 * mate.scale, surfaceY - 12 * mp, 6 + mp * 8, 10 + mp * 12, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         drawPodCompanion(
           ctx,
-          baseScreenX + mate.dx,
-          carcassY + mate.dy + Math.sin(time * 1.8 + mate.phase) * 3.5,
+          mx,
+          my,
           mate.scale,
           time + mate.phase,
           podAlpha,
@@ -616,6 +640,83 @@ export function drawWhaleFallEpisode(
       ctx.save();
       ctx.translate(baseScreenX, restY - 6);
       drawElderWhaleBody(ctx, ep.fleshAlpha, time, false);
+      ctx.restore();
+    }
+
+    // Ch 2 mobile-scavenger physics: latched hagfish/isopods with bite-tug recoil, tissue flecks & benthic shark-tail silt
+    if (ep.chapter === 1 && ep.fleshAlpha > 0.12) {
+      const scvAlpha = Math.min(1, ep.fleshAlpha * 1.35);
+      // Benthic silt puffs stirred off the abyssal floor by sleeper-shark tail beats
+      const siltPuffs = computeTurbulentPlumePuffs(
+        (st) => {
+          const sx = baseScreenX + Math.sin(st * 0.75) * 165;
+          return {
+            x: sx,
+            y: floorY - 3,
+            vx: Math.cos(st * 0.75) * 18,
+            vy: -9,
+            baseRadius: 10,
+            intensity: 0.55 * scvAlpha,
+          };
+        },
+        time,
+        14,
+        14,
+        2.6
+      );
+      ctx.save();
+      for (const p of siltPuffs) {
+        ctx.fillStyle = `rgba(148, 134, 118, ${(0.28 * p.alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.radius * 1.35, p.radius * 0.72, p.rotation, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Latched hagfish wriggling with rhythmic bite-tug recoil + detached tissue flecks
+      const latchPts = [
+        { dx: -52, dy: -16, side: -1 },
+        { dx: 18, dy: -22, side: 1 },
+        { dx: 74, dy: -12, side: 1 },
+      ];
+      for (let i = 0; i < latchPts.length; i++) {
+        const lp = latchPts[i]!;
+        const tug = Math.sin(time * 5.2 + i * 2.1);
+        const hx = baseScreenX + lp.dx;
+        const hy = restY - 6 + lp.dy;
+        ctx.strokeStyle = `rgba(219, 146, 162, ${(0.88 * scvAlpha).toFixed(3)})`;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.bezierCurveTo(
+          hx + lp.side * 14,
+          hy - 10 + tug * 7,
+          hx + lp.side * 28,
+          hy - 4 - tug * 8,
+          hx + lp.side * 42,
+          hy - 12 + tug * 6
+        );
+        ctx.stroke();
+
+        // Detached tissue flecks drifting from the bite site
+        ctx.fillStyle = `rgba(244, 162, 152, ${(0.65 * scvAlpha).toFixed(3)})`;
+        for (let f = 0; f < 3; f++) {
+          const fp = (time * 0.65 + i * 0.27 + f * 0.33) % 1;
+          ctx.beginPath();
+          ctx.arc(hx + lp.side * fp * 22 + Math.sin(time * 3 + f) * 4, hy - fp * 26, 1.5 * (1 - fp * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Two latched giant deep-sea isopods gripping the carcass flank
+      for (const ixOff of [-22, 46]) {
+        const ix = baseScreenX + ixOff;
+        const iy = restY - 4 + Math.sin(time * 3.5 + ixOff) * 1.2;
+        ctx.fillStyle = `rgba(214, 198, 178, ${(0.9 * scvAlpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(ix, iy, 7.5, 4.2, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 

@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-08 | Recorded from live 24-episode browser audit + codebase physics audit |
+| Fix Spec | Approved | 2026-12-09 | "Fix spec approved. I will wait to visually inspect after you finish Round 1." (check-code/check-ui deferred to end of Round 4) |
 | Implemented | Pending | | Commit (`fix(episode-interaction-physics): implemented`): |
 | Archived | Pending | | |
 

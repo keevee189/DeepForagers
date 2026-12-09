@@ -33,6 +33,18 @@ import {
   hudFallbackBottomInset,
   isCompactCanvas,
 } from "../hudLayout.js";
+import {
+  computeBodyRepulsionOffset,
+  computeBurstPlumePuffs,
+  computeFluidBendImpulse,
+  computeSplashCrown,
+  computeTurbulentPlumePuffs,
+  computeWakeTrailPoints,
+  computeWaterlineSplashPacket,
+  type FluidImpulseSource,
+  type RepulsorActor,
+  type WaterlineCrossEvent,
+} from "../../episodePhysics.js";
 import type {
   BarreleyeState,
   CuttlefishHypnosisState,
@@ -1357,18 +1369,44 @@ export function drawIguanaColdDiveEpisode(
     ctx.arc(sceneX(e.xf), groundY(e.xf) + e.dy, e.r, 0, Math.PI * 2);
     ctx.fill();
   });
-  igDrawCrab(ctx, sceneX(0.22), groundY(0.22), time, 0);
-  igDrawCrab(ctx, sceneX(0.4), groundY(0.4), time, 1);
+  const ix = ep.iguanaX - cameraX;
+  const iy = sceneY(ep.iguanaDepthM);
+  const igDir = ep.dirScale >= 0 ? 1 : -1;
+  const jawX = ix + Math.cos(ep.pitchRad) * L * 0.34 * igDir;
+  const jawY = iy + Math.sin(ep.pitchRad) * L * 0.34;
 
-  // 4. Red algae garden (tufts in the grazed zone shrink as he eats)
+  // Lava crabs scuttle & crouch as the iguana walks past on the basalt shore
+  for (let ci = 0; ci < 2; ci++) {
+    const cxf = ci === 0 ? 0.22 : 0.4;
+    const baseCx = sceneX(cxf);
+    const baseCy = groundY(cxf);
+    const dist = ix - baseCx;
+    const nearShore = !ep.submerged && Math.abs(dist) < L * 1.15;
+    const alarm = nearShore ? Math.max(0, 1 - Math.abs(dist) / (L * 1.15)) : 0;
+    const fleeDir = dist >= 0 ? -1 : 1;
+    const scuttleX = fleeDir * alarm * 26 + (alarm > 0.1 ? Math.sin(time * 22 + ci) * 2.5 * alarm : 0);
+    ctx.save();
+    ctx.translate(baseCx + scuttleX, baseCy);
+    ctx.scale(1, 1 - alarm * 0.2);
+    igDrawCrab(ctx, 0, 0, time * (1 + alarm * 2.2), ci);
+    ctx.restore();
+  }
+
+  // 4. Red algae garden (jaw-proximity cropping, hydrodynamic bend recoil & drifting scraps)
+  const algaeSources: FluidImpulseSource[] = ep.submerged
+    ? [{ x: ix, y: iy, vx: igDir * 48, radius: L * 0.9, strength: 0.56 }]
+    : [];
   ctx.lineCap = 'round';
   ctx.lineWidth = 3;
   for (const tf of IG_TUFTS) {
     const bx = sceneX(tf.xf);
     const by = groundY(tf.xf);
-    const eaten = tf.xf < 0.77 && tf.order < ep.grazeProgress;
-    const h = tf.h * PXM * 0.9 * (eaten ? 0.22 : 1);
-    const bend = Math.sin(time * 0.9 + tf.ph) * 0.35 + Math.sin((t - 40) * 0.9) * 0.2;
+    const jawDist = Math.hypot(bx - jawX, by - jawY);
+    const jawCrop = ep.submerged && ep.grazeProgress > 0.02 && jawDist < L * 0.42 ? 1 - jawDist / (L * 0.42) : 0;
+    const eaten = tf.xf < 0.77 && (tf.order < ep.grazeProgress || jawCrop > 0.45);
+    const h = tf.h * PXM * 0.9 * (eaten ? 0.22 : 1 - jawCrop * 0.45);
+    const imp = computeFluidBendImpulse(bx, algaeSources, time, by);
+    const bend = Math.sin(time * 0.9 + tf.ph) * 0.35 + Math.sin((t - 40) * 0.9) * 0.2 + imp.bendRad * 0.65;
     ctx.strokeStyle = tf.red ? (tf.hue > 0.5 ? '#dc2626' : '#be123c') : '#22c55e';
     for (let k = -1; k <= 1; k++) {
       ctx.beginPath();
@@ -1376,12 +1414,51 @@ export function drawIguanaColdDiveEpisode(
       ctx.quadraticCurveTo(bx + k * 6 + bend * h * 0.4, by - h * 0.5, bx + k * 4 + bend * h, by - h);
       ctx.stroke();
     }
+    // Drifting algae scraps detached while actively grazing
+    if (jawCrop > 0.25 && ep.grazeProgress < 0.98) {
+      ctx.fillStyle = tf.red ? 'rgba(220, 38, 38, 0.72)' : 'rgba(34, 197, 94, 0.72)';
+      for (let s = 0; s < 2; s++) {
+        const sp = ((time * 1.4 + tf.ph + s * 0.5) % 1);
+        const sx = bx + Math.sin(time * 3 + s + tf.ph) * 8 - sp * 18;
+        const sy = by - h - sp * 22;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 2.2, 1.1, sp * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   // 5. Iguana (+ thermal X-Ray crossfade and heat-flow arrows), magnified under the 2× X-Ray Inspect Zoom
   const iguanaInspect = beginHeroInspect(ctx, rctx);
-  const ix = ep.iguanaX - cameraX;
-  const iy = sceneY(ep.iguanaDepthM);
+  // Underwater tail-scull micro-bubbles while swimming
+  if (ep.submerged && (ep.grazeProgress < 0.08 || ep.grazeProgress > 0.92)) {
+    const tailBaseX = ix - Math.cos(ep.pitchRad) * L * 0.45 * igDir;
+    const tailBaseY = iy - Math.sin(ep.pitchRad) * L * 0.45;
+    const tailBubbles = computeWakeTrailPoints(
+      (st) => {
+        const dt = time - st;
+        return {
+          x: tailBaseX - igDir * dt * 44,
+          y: tailBaseY + Math.sin(st * 8) * 5 - dt * 18,
+          radius: 1.5 + dt * 1.2,
+          intensity: 0.6,
+        };
+      },
+      time,
+      7,
+      0.1
+    );
+    ctx.save();
+    for (const b of tailBubbles) {
+      if (b.y < surfaceY + 4) continue;
+      ctx.strokeStyle = `rgba(210, 250, 245, ${(0.55 * b.alpha).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   const xa = igClamp01(xrayAlpha);
   if (xa > 0.01) {
     ctx.save();
@@ -1461,13 +1538,38 @@ export function drawIguanaColdDiveEpisode(
     }
   }
 
-  // 7. Sea surface line + surf foam against the lava
+  // 7. Sea surface line deformed by exact depth = 0 entry/exit splashes + surf foam against the lava
+  const igCrossEvents: WaterlineCrossEvent[] = [
+    { x: 0.47 * W - cameraX, tCross: 24.4, strength: 1.35, radius: 52, direction: 'down' },
+    { x: shoreX + 18, tCross: 67.5, strength: 1.05, radius: 44, direction: 'up' },
+  ];
+  // Ch 4 haul-out exit splash crown & droplets
+  const exitCrown = computeSplashCrown(igCrossEvents[1]!, surfaceY, t, 10);
+  if (exitCrown.active) {
+    ctx.save();
+    if (exitCrown.ringAlpha > 0.02) {
+      ctx.strokeStyle = `rgba(240, 253, 255, ${exitCrown.ringAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(igCrossEvents[1]!.x, surfaceY + 1, exitCrown.ringRadiusX, exitCrown.ringRadiusY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const d of exitCrown.droplets) {
+      ctx.fillStyle = `rgba(248, 253, 255, ${d.alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   let started = false;
   for (let x = Math.max(0, shoreX - 6); x <= width + 10; x += 10) {
-    const y = surfaceY + Math.sin(x * 0.018 + time * 1.8) * 3 + Math.sin(x * 0.05 - time * 2.6) * 1.5;
+    const pkt = computeWaterlineSplashPacket(x, igCrossEvents, t);
+    const y = surfaceY + Math.sin(x * 0.018 + time * 1.8) * 3 + Math.sin(x * 0.05 - time * 2.6) * 1.5 + pkt.waveDy;
     if (!started) {
       ctx.moveTo(x, y);
       started = true;
@@ -4561,7 +4663,12 @@ function drawReefMantaActor(
   ctx.globalAlpha = alpha;
   ctx.translate(cx, cy);
   ctx.rotate(pitch);
-  ctx.scale(facing * scale, scale);
+  // Smooth 3D barrel-roll foreshortening as the manta turns edge-on mid-loop (zero instant flip)
+  const bf = Math.max(0, Math.min(1, bellyFlash));
+  const bellyBlend = bf * bf * (3 - 2 * bf);
+  const edgeOn = Math.sin(bf * Math.PI);
+  const rollSpanScale = 1 - 0.34 * edgeOn * edgeOn;
+  ctx.scale(facing * scale, scale * rollSpanScale);
 
   const flap = Math.sin(wingPhase);
   const wingLift = flap * 26;
@@ -4580,33 +4687,35 @@ function drawReefMantaActor(
     ctx.closePath();
   };
 
-  // 1. Natural exterior Reef Manta rendering
+  const lerpRgb = (a: [number, number, number], b: [number, number, number], k: number): string => {
+    const r = Math.round(a[0] + (b[0] - a[0]) * k);
+    const g = Math.round(a[1] + (b[1] - a[1]) * k);
+    const bl = Math.round(a[2] + (b[2] - a[2]) * k);
+    return `rgb(${r}, ${g}, ${bl})`;
+  };
+
+  // 1. Natural exterior Reef Manta rendering (smooth continuous dorsal <-> ventral roll blend)
   ctx.save();
   ctx.globalAlpha = alpha * skinAlpha;
   traceSilhouette();
   const bodyGrad = ctx.createLinearGradient(0, -85, 0, 75);
-  if (bellyFlash > 0.35) {
-    bodyGrad.addColorStop(0, '#c8e4f2');
-    bodyGrad.addColorStop(0.5, '#ecf8ff');
-    bodyGrad.addColorStop(1, '#9fc3d9');
-  } else {
-    bodyGrad.addColorStop(0, '#0f1d32');
-    bodyGrad.addColorStop(0.45, '#1d3657');
-    bodyGrad.addColorStop(0.75, '#2b4d73');
-    bodyGrad.addColorStop(1, '#d9eef8');
-  }
+  bodyGrad.addColorStop(0, lerpRgb([15, 29, 50], [200, 228, 242], bellyBlend));
+  bodyGrad.addColorStop(0.48, lerpRgb([29, 54, 87], [236, 248, 255], bellyBlend));
+  bodyGrad.addColorStop(0.76, lerpRgb([43, 77, 115], [212, 234, 246], bellyBlend));
+  bodyGrad.addColorStop(1, lerpRgb([217, 238, 248], [159, 195, 217], bellyBlend));
   ctx.fillStyle = bodyGrad;
   ctx.fill();
   ctx.strokeStyle =
     isHero && hoveredFeature === 'manta_pectoral_wings'
       ? 'rgba(56, 232, 255, 0.92)'
-      : 'rgba(130, 210, 245, 0.36)';
+      : `rgba(${Math.round(130 + 60 * edgeOn)}, ${Math.round(210 + 35 * edgeOn)}, 245, ${(0.36 + 0.24 * edgeOn).toFixed(2)})`;
   ctx.lineWidth = isHero && hoveredFeature === 'manta_pectoral_wings' ? 2.4 / scale : 1.4 / scale;
   ctx.stroke();
 
-  // Iconic pale Reef Manta shoulder chevrons
-  if (bellyFlash <= 0.5) {
-    ctx.fillStyle = `rgba(216, 238, 250, ${0.42 * (1 - bellyFlash * 1.8)})`;
+  // Iconic pale Reef Manta dorsal shoulder chevrons (fade out smoothly as belly turns toward camera)
+  const chevronAlpha = 0.42 * (1 - bellyBlend);
+  if (chevronAlpha > 0.02) {
+    ctx.fillStyle = `rgba(216, 238, 250, ${chevronAlpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.moveTo(46, -12);
     ctx.quadraticCurveTo(22, -32, 4, -22);
@@ -4615,8 +4724,9 @@ function drawReefMantaActor(
     ctx.fill();
   }
 
-  // 5 paired ventral gill slits
-  ctx.strokeStyle = bellyFlash > 0.35 ? 'rgba(30, 62, 92, 0.78)' : 'rgba(15, 34, 56, 0.62)';
+  // 5 paired ventral gill slits (smoothly intensify as the pale belly rolls into view)
+  const gillAlpha = 0.34 + 0.48 * bellyBlend;
+  ctx.strokeStyle = `rgba(${Math.round(15 + 15 * bellyBlend)}, ${Math.round(34 + 28 * bellyBlend)}, ${Math.round(56 + 36 * bellyBlend)}, ${gillAlpha.toFixed(3)})`;
   ctx.lineWidth = 2.0 / scale;
   for (let g = 0; g < 5; g++) {
     const gx = 36 - g * 9.5;
@@ -4896,18 +5006,30 @@ function drawMantaRicochetLens(
 
   for (let i = 0; i < lobeCount; i++) {
     const gx = lobeStartX + i * lobeSpacing;
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.56)';
-    ctx.lineWidth = 1.6;
+    // Diverging water streamlines: incoming flow splits around airfoil lobe and dives sharply out gill slits
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.58)';
+    ctx.lineWidth = 1.65;
     ctx.beginPath();
-    ctx.moveTo(gx - 28, topY + 24 + i * 3);
-    ctx.quadraticCurveTo(gx + 10, lobeY - 12, gx + 14, lobeY + 34);
+    ctx.moveTo(gx - 30, topY + 22 + i * 2.5);
+    ctx.bezierCurveTo(gx - 6, lobeY - 22, gx + 10, lobeY - 8, gx + 16, lobeY + 34);
     ctx.stroke();
+
+    // Secondary diverging bypass stream bending tightly through the inter-lobe gap
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.34)';
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([4, 4]);
+    ctx.lineDashOffset = -time * 28;
+    ctx.beginPath();
+    ctx.moveTo(gx - 22, topY + 32 + i * 2);
+    ctx.quadraticCurveTo(gx + 6, lobeY - 4, gx + 10, lobeY + 34);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     // Spinning inter-lobe micro-vortex
     const vx = gx + lobeSpacing * 0.44;
     const vy = lobeY + 6;
-    const vRot = time * 5.2 + i;
-    ctx.strokeStyle = 'rgba(138, 232, 255, 0.75)';
+    const vRot = time * 5.6 + i;
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
     ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.arc(vx, vy, 7.2, vRot, vRot + Math.PI * 1.45);
@@ -4927,11 +5049,18 @@ function drawMantaRicochetLens(
     ctx.restore();
   }
 
+  // Asymmetric vortex-lift ricochet: steep inertia kick off each airfoil lobe followed by flatter forward glide
   for (const mp of MANTA_MICRO_PARTICLES) {
     const u = (mp.phase + time * 0.42) % 1;
     const px = lx + 14 + (throatX - (lx + 14)) * u;
-    const bounce = Math.abs(Math.sin(u * Math.PI * lobeCount)) * (25 + mp.lane * 14);
-    const py = lobeY - 11 - bounce * (1 - u * 0.35);
+    const lobePhase = (u * lobeCount) % 1;
+    // Asymmetric lift curve: rapid rise (0..0.28) then gentle aerodynamic glide (0.28..1.0)
+    const asymLift =
+      lobePhase < 0.28
+        ? Math.sin((lobePhase / 0.28) * (Math.PI * 0.5))
+        : Math.pow(Math.cos(((lobePhase - 0.28) / 0.72) * (Math.PI * 0.5)), 0.72);
+    const bounce = asymLift * (26 + mp.lane * 14);
+    const py = lobeY - 12 - bounce * (1 - u * 0.28) - u * 10;
     ctx.fillStyle = '#ffd166';
     ctx.beginPath();
     ctx.arc(px, py, mp.size, 0, Math.PI * 2);
@@ -5110,7 +5239,42 @@ export function drawMantaRicochetEpisode(
   }
   ctx.restore();
 
-  // 2. Luminous trapped zooplankton ribbon -> corralled cyclone column
+  // Precompute hero & companion manta geometry so plankton physically respond to mouth intake, wing repulsion & cyclone swirl
+  const layout = computeMantaActorScreenCoords(ep, w, h);
+  const cosH = Math.cos(ep.pitchRad);
+  const sinH = Math.sin(ep.pitchRad);
+  const intakePower = ep.lobeUnfurl * ep.mouthGape;
+  const mantaRepulsors: RepulsorActor[] = [
+    {
+      x: layout.cx - cosH * 18 * layout.scale,
+      y: layout.cy - sinH * 18 * layout.scale,
+      rx: 68 * layout.scale,
+      ry: 46 * layout.scale,
+      angle: ep.pitchRad,
+      strength: 32 * layout.scale,
+    },
+  ];
+  const companions: Array<{ cx: number; cy: number; cScale: number; theta: number; depthLayer: number; facing: 1 | -1 }> = [];
+  if (ep.companionAlpha > 0.02) {
+    for (let i = 1; i <= 6; i++) {
+      const theta = ep.cycTheta + (i / 7) * Math.PI * 2;
+      const depthLayer = Math.sin(theta);
+      const cx = w * (0.46 + Math.cos(theta) * 0.24);
+      const cy = h * (0.5 + depthLayer * 0.16 - 0.05 * Math.cos(theta * 0.5));
+      const cScale = (0.55 + (depthLayer + 1) * 0.2) * (Math.min(w, h) / 760);
+      const facing: 1 | -1 = Math.sin(theta) > 0 ? -1 : 1;
+      companions.push({ cx, cy, cScale, theta, depthLayer, facing });
+      mantaRepulsors.push({
+        x: cx,
+        y: cy,
+        rx: 56 * cScale,
+        ry: 34 * cScale,
+        strength: 22 * cScale * ep.companionAlpha,
+      });
+    }
+  }
+
+  // 2. Luminous trapped zooplankton ribbon -> corralled cyclone column (coupled to mouth funnel, swirl & depleted gill wake)
   ctx.save();
   const centerX = w * 0.47;
   const centerY = h * 0.5;
@@ -5129,44 +5293,119 @@ export function drawMantaRicochetEpisode(
   ctx.arc(centerX, centerY, w * 0.3, 0, Math.PI * 2);
   ctx.fill();
 
+  const funnelR = 135 * layout.scale;
   for (const p of MANTA_AMBIENT_PLANKTON) {
     const drift = (p.xFrac + time * 0.032) % 1;
     const ribX = w * (0.12 + drift * 0.72);
     const ribY =
       h * 0.49 + Math.sin(drift * Math.PI * 2.4 - time * 0.9 + p.seed) * 46 + p.yOff * 90;
 
-    const colAngle = p.seed * 3.1 + time * 0.85;
-    const colR = 32 + (p.seed % 1) * 95;
+    // Advect plankton swirl from barrel-roll & cyclone momentum
+    const swirlBoost = 0.85 + ep.cycloneBlend * 0.9 + Math.abs(ep.pitchRad) * 0.25;
+    const colAngle = p.seed * 3.1 + time * swirlBoost;
+    const colR = (32 + (p.seed % 1) * 95) * (1 - 0.16 * ep.cycloneBlend);
     const colX = centerX + Math.cos(colAngle) * colR;
     const colY = centerY + Math.sin(colAngle) * (colR * 0.55) + Math.sin(time * 1.1 + p.seed) * 28;
 
-    const px = ribX + (colX - ribX) * ep.cycloneBlend;
-    const py = ribY + (colY - ribY) * ep.cycloneBlend;
+    let px = ribX + (colX - ribX) * ep.cycloneBlend;
+    let py = ribY + (colY - ribY) * ep.cycloneBlend;
+
+    // Mouth-funnel suction field ahead of unfurled cephalic lobes + depleted gill wake behind
+    const relMx = px - layout.mouthX;
+    const relMy = py - layout.mouthY;
+    const fwdDist = relMx * cosH + relMy * sinH;
+    const latDist = -relMx * sinH + relMy * cosH;
+    let wakeDepletion = 1;
+
+    if (intakePower > 0.08 && fwdDist > -12 && fwdDist < funnelR && Math.abs(latDist) < funnelR * 0.58) {
+      const pull = (1 - Math.max(0, fwdDist) / funnelR) * (1 - Math.abs(latDist) / (funnelR * 0.58)) * intakePower;
+      px += (layout.mouthX - px) * pull * 0.58;
+      py += (layout.mouthY - py) * pull * 0.58;
+      if (fwdDist < 12 && Math.abs(latDist) < 22 * layout.scale) {
+        wakeDepletion = 0.15;
+      }
+    } else if (intakePower > 0.08 && fwdDist < -16 && fwdDist > -140 * layout.scale && Math.abs(latDist) < 42 * layout.scale) {
+      // Filtered plankton-depleted gill wake trailing behind the manta
+      const wakeU = 1 - Math.abs(fwdDist + 16) / (124 * layout.scale);
+      wakeDepletion = Math.max(0.08, 1 - wakeU * 0.88 * intakePower);
+    }
+
+    // Wing-body repulsion so plankton part around bodies instead of passing through
+    const rep = computeBodyRepulsionOffset(px, py, mantaRepulsors, 0.92);
+    px += rep.dx;
+    py += rep.dy;
+
     const twinkle = 0.5 + 0.5 * Math.sin(time * 3.2 + p.seed * 7);
-    ctx.globalAlpha = 0.35 + twinkle * 0.55;
+    ctx.globalAlpha = (0.35 + twinkle * 0.55) * wakeDepletion;
     ctx.fillStyle = p.hue;
     ctx.beginPath();
     ctx.arc(px, py, p.size, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // Subtle converging mouth-funnel intake streamlines + wingtip vortex wakes
+  if (intakePower > 0.15) {
+    ctx.globalAlpha = 0.34 * intakePower;
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = time * 42;
+    for (const side of [-1, 0, 1]) {
+      const startX = layout.mouthX + (cosH * 92 - sinH * side * 34) * layout.scale;
+      const startY = layout.mouthY + (sinH * 92 + cosH * side * 34) * layout.scale;
+      const ctrlX = layout.mouthX + (cosH * 46 - sinH * side * 14) * layout.scale;
+      const ctrlY = layout.mouthY + (sinH * 46 + cosH * side * 14) * layout.scale;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, layout.mouthX, layout.mouthY);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  // Wingtip hydrodynamic wake ribbons (seek-safe backward sample)
+  for (const wingSide of [-1, 1]) {
+    const tipWake = computeWakeTrailPoints(
+      (st) => {
+        const dt = time - st;
+        const wingFlap = Math.sin(st * 2.75) * 14 * layout.scale;
+        const tipLx = -12 * layout.scale - dt * 52 * layout.scale;
+        const tipLy = wingSide * (62 * layout.scale + wingFlap);
+        return {
+          x: layout.cx + tipLx * cosH - tipLy * sinH,
+          y: layout.cy + tipLx * sinH + tipLy * cosH,
+          radius: 2.2 * layout.scale,
+          intensity: 0.36,
+        };
+      },
+      time,
+      8,
+      0.11
+    );
+    if (tipWake.length > 1) {
+      ctx.strokeStyle = 'rgba(186, 244, 255, 0.24)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      tipWake.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 
   // 3. Six Companion Cyclone Mantas (Ch 4 layered depth orbit)
   if (ep.companionAlpha > 0.02) {
-    for (let i = 1; i <= 6; i++) {
-      const theta = ep.cycTheta + (i / 7) * Math.PI * 2;
-      const depthLayer = Math.sin(theta);
-      const cx = w * (0.46 + Math.cos(theta) * 0.24);
-      const cy = h * (0.5 + depthLayer * 0.16 - 0.05 * Math.cos(theta * 0.5));
-      const cScale = (0.55 + (depthLayer + 1) * 0.2) * (Math.min(w, h) / 760);
-      const facing: 1 | -1 = Math.sin(theta) > 0 ? -1 : 1;
+    for (let i = 0; i < companions.length; i++) {
+      const comp = companions[i];
       drawReefMantaActor(ctx, {
-        cx,
-        cy,
-        scale: cScale,
-        pitch: Math.cos(theta) * 0.15 * facing,
-        facing,
-        wingPhase: time * 2.5 + i * 1.1,
+        cx: comp.cx,
+        cy: comp.cy,
+        scale: comp.cScale,
+        pitch: Math.cos(comp.theta) * 0.15 * comp.facing,
+        facing: comp.facing,
+        wingPhase: time * 2.5 + (i + 1) * 1.1,
         lobeUnfurl: 1,
         mouthGape: 0.9,
         bellyFlash: 0,
@@ -5174,7 +5413,7 @@ export function drawMantaRicochetEpisode(
         stomachFill: 0.5,
         heartPhase: 0,
         time,
-        alpha: ep.companionAlpha * (0.55 + (depthLayer + 1) * 0.22),
+        alpha: ep.companionAlpha * (0.55 + (comp.depthLayer + 1) * 0.22),
         isHero: false,
         hoveredFeature: null,
       });
@@ -5182,7 +5421,6 @@ export function drawMantaRicochetEpisode(
   }
 
   // 4. Hero Reef Manta Ray
-  const layout = computeMantaActorScreenCoords(ep, w, h);
   const heartPhase = time * (ep.bpm / 60) * Math.PI * 2;
   const mantaInspect = beginHeroInspect(ctx, rctx);
   drawReefMantaActor(ctx, {
@@ -5488,10 +5726,30 @@ export function drawElectricRayBatteryEpisode(
   ctx.closePath();
   ctx.fill();
 
+  const rayGrassSources: FluidImpulseSource[] = [];
+  if (ep.sandBurst > 0.04 || ep.discArch > 0.08) {
+    rayGrassSources.push({
+      x: layout.rayX + 0.06 * L,
+      y: floorY,
+      radius: L * 0.95,
+      strength: 0.65 * Math.max(ep.sandBurst, ep.discArch),
+    });
+  }
+  if (ep.wrasseActive) {
+    rayGrassSources.push({
+      x: w * ep.wrasseX,
+      y: h * ep.wrasseY,
+      vx: ep.wrasseDir * 80,
+      radius: L * 0.55,
+      strength: 0.42,
+    });
+  }
+
   for (let c = 0; c < 14; c++) {
     const baseX = c < 7 ? w * (0.04 + c * 0.032) : w * (0.64 + (c - 7) * 0.04);
     const bladeH = L * (0.22 + (c % 3) * 0.07);
-    const sway = Math.sin(time * 1.45 + c * 0.7) * 12;
+    const imp = computeFluidBendImpulse(baseX, rayGrassSources, time, floorY);
+    const sway = Math.sin(time * 1.45 + c * 0.7) * 12 + imp.bendRad * 34 + imp.flutter * 5;
     ctx.strokeStyle = c % 2 === 0 ? 'rgba(22, 118, 96, 0.72)' : 'rgba(34, 148, 112, 0.62)';
     ctx.lineWidth = 4.2;
     ctx.lineCap = 'round';
@@ -5884,16 +6142,53 @@ export function drawElectricRayBatteryEpisode(
   }
   ctx.restore(); // end ray local transform
 
-  // 6. Explosive Ambush Sand Plume when ray bursts clear of seabed
+  // 6. Explosive Ambush Sand Plume when sand cloak breaks in Ch 3 (replay-safe radial silt clouds)
   if (ep.sandBurst > 0.02) {
     ctx.save();
+    const burstPuffs = computeBurstPlumePuffs(rx + 0.06 * L, floorY - 4, 0, ep.sandBurst * 1.5, 18, L * 0.34, 1.8, L * 0.055);
+    for (const p of burstPuffs) {
+      ctx.fillStyle = `rgba(216, 182, 124, ${(0.42 * p.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.radius * 1.35, p.radius * 0.78, p.rotation, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (const sp of RAY_SAND_PARTICLES) {
       const r = L * (0.14 + sp.dist * 0.36 * ep.sandBurst);
       const sx = rx + 0.08 * L + Math.cos(sp.angle) * r;
       const sy = floorY - Math.abs(Math.sin(sp.angle)) * r * 0.55;
-      ctx.fillStyle = `rgba(218, 184, 126, ${(1 - ep.sandBurst * 0.6) * 0.78})`;
+      ctx.fillStyle = `rgba(228, 198, 144, ${(1 - ep.sandBurst * 0.55) * 0.75})`;
       ctx.beginPath();
-      ctx.arc(sx, sy, sp.size * (1 + ep.sandBurst * 0.6), 0, Math.PI * 2);
+      ctx.arc(sx, sy, sp.size * (1 + ep.sandBurst * 0.55), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Ch 4 Wing-shimmer sand dusting as the ray settles back under its sand cloak
+  if (ep.chapter === 3 && ep.sandCloak > 0.08 && ep.sandCloak < 0.94) {
+    const dustPower = Math.sin(ep.sandCloak * Math.PI);
+    const dustPuffs = computeTurbulentPlumePuffs(
+      (st) => {
+        const side = Math.sin(st * 11) > 0 ? 1 : -1;
+        return {
+          x: rx + side * 0.22 * L,
+          y: floorY - 4,
+          vx: -side * 24,
+          vy: -14,
+          baseRadius: L * 0.026,
+          intensity: dustPower * 0.72,
+        };
+      },
+      time,
+      12,
+      L * 0.09,
+      1.35
+    );
+    ctx.save();
+    for (const p of dustPuffs) {
+      ctx.fillStyle = `rgba(214, 178, 120, ${(0.36 * p.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.radius * 1.2, p.radius * 0.72, p.rotation, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -5948,16 +6243,42 @@ export function drawElectricRayBatteryEpisode(
   }
   endHeroInspect(ctx, rayInspect);
 
-  // 8. Red Mullet Prey (Mullus barbatus) — swims, gets stunned rigid, swallowed whole in Ch 4
+  // 8. Red Mullet Prey (Mullus barbatus) — swims, 200 Hz tetanic stun-twitch, physical mouth-suction swallow in Ch 4
   if (ep.mulletSwallowed < 0.96) {
     ctx.save();
-    const stunJitterX = ep.mulletStunned > 0.3 && ep.voltageV > 30 ? Math.sin(time * 60) * 2.5 : 0;
-    const stunJitterY = ep.mulletStunned > 0.3 && ep.voltageV > 30 ? Math.cos(time * 54) * 2.0 : 0;
-    ctx.globalAlpha = 1 - ep.mulletSwallowed;
-    ctx.translate(layout.mulletX + stunJitterX, layout.mulletY + stunJitterY);
-    ctx.rotate(ep.mulletStunned * 0.22);
-    const mScale = L * 0.135;
-    const mTail = Math.sin(time * 7.5) * 0.22 * (1 - ep.mulletStunned * 0.9);
+    const mouthX = rx + 0.22 * L;
+    const mouthY = ry + 0.045 * L;
+    const swallowPull = ep.mulletSwallowed * ep.mulletSwallowed;
+    const drawMx = layout.mulletX + (mouthX - layout.mulletX) * swallowPull;
+    const drawMy = layout.mulletY + (mouthY - layout.mulletY) * swallowPull;
+    const isShocked = ep.mulletStunned > 0.25 && ep.voltageV > 30;
+    const stunJitterX = isShocked ? Math.sin(time * 92) * 3.2 : 0;
+    const stunJitterY = isShocked ? Math.cos(time * 84) * 2.4 : 0;
+
+    // Visible mouth-suction inflow streamlines pulling the stunned mullet under the ray's disc in Ch 4
+    if (ep.mulletSwallowed > 0.04 && ep.mulletSwallowed < 0.9) {
+      const sucA = Math.sin(ep.mulletSwallowed * Math.PI) * 0.55;
+      ctx.strokeStyle = `rgba(186, 240, 255, ${sucA.toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.lineDashOffset = time * 36;
+      for (const dy of [-8, 0, 8]) {
+        ctx.beginPath();
+        ctx.moveTo(drawMx, drawMy + dy);
+        ctx.quadraticCurveTo((drawMx + mouthX) * 0.5, (drawMy + mouthY) * 0.5 + dy * 0.4, mouthX, mouthY);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    ctx.globalAlpha = Math.max(0, 1 - swallowPull * 0.96);
+    ctx.translate(drawMx + stunJitterX, drawMy + stunJitterY);
+    ctx.rotate(ep.mulletStunned * 0.26 + (isShocked ? Math.sin(time * 110) * 0.08 : 0));
+    const swallowScale = 1 - swallowPull * 0.48;
+    const mScale = L * 0.135 * swallowScale;
+    const mTail = isShocked
+      ? Math.sin(time * 95) * 0.14
+      : Math.sin(time * 7.5) * 0.22 * (1 - ep.mulletStunned * 0.85);
 
     // Coral-crimson dorsal / silver-rose flank body (facing left toward ray)
     ctx.fillStyle = '#e11d48';

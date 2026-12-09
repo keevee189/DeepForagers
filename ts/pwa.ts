@@ -28,6 +28,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/content.js',
   '/dist/data.js',
   '/dist/divers.js',
+  '/dist/episodePhysics.js',
   '/dist/episodes.js',
   '/dist/geoMap.js',
   '/dist/hitHistory.js',

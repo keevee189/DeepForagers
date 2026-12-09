@@ -28,6 +28,7 @@
     "ts/render/episodes.ts",
     "ts/renderer.ts",
     "ts/steering.ts",
+    "ts/episodePhysics.ts",
     "ts/episodes.ts",
     "ts/simEngine.ts",
     "ts/hitHistory.ts",

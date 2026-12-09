@@ -25,6 +25,17 @@ import {
   projectAerialToScreen,
 } from "../../episodes.js";
 import { applyHeroInspect } from "../../data.js";
+import {
+  computeBodyRepulsionOffset,
+  computeFluidBendImpulse,
+  computeSplashCrown,
+  computeTurbulentPlumePuffs,
+  computeWakeTrailPoints,
+  computeWaterlineSplashPacket,
+  type FluidImpulseSource,
+  type RepulsorActor,
+  type WaterlineCrossEvent,
+} from "../../episodePhysics.js";
 import type {
   DolphinMudRingState,
   EpisodeFeatureId,
@@ -375,6 +386,20 @@ export function drawBubbleNetEpisode(
 
   ctx.save();
 
+  const isLunging = ep.chapter >= 2 && ep.lungeProgress > 0.01;
+  const leadBehindBaitball = !isLunging && ep.chapter < 2 && Math.sin(ep.spiralAngleRad) < 0;
+  const leadPose = computeBubbleNetLeadPose(ep, anchorSx, leadY);
+  const leadRepulsor: RepulsorActor[] = [
+    {
+      x: leadPose.wx,
+      y: leadPose.wy,
+      rx: 88 * leadPose.scale,
+      ry: 42 * leadPose.scale,
+      angle: leadPose.angle,
+      strength: 44 * leadPose.scale,
+    },
+  ];
+
   // Helper to draw either the far back semicircle or near front semicircle of rising Boyle's-Law bubbles
   const drawCurtainHalf = (frontHalf: boolean): void => {
     if (ep.curtainStrength <= 0.03) return;
@@ -397,12 +422,19 @@ export function drawBubbleNetEpisode(
         // Real Boyle's-Law visual expansion as each bubble climbs from 52 m toward 0 m
         const r = computeBubbleExpansionRadius(2.4, 52, curDepth);
         const alpha = ep.curtainStrength * (isFront ? 0.62 : 0.34) * (0.65 + 0.35 * (1 - risePhase));
+        let bx = colX + Math.sin(t * 3 + lv + i) * 3;
+        let bby = by;
+        if (isLunging) {
+          const defl = computeBodyRepulsionOffset(bx, bby, leadRepulsor, 1.05);
+          bx += defl.dx;
+          bby += defl.dy * 0.45;
+        }
 
         ctx.fillStyle = `rgba(186, 230, 253, ${alpha.toFixed(2)})`;
         ctx.strokeStyle = `rgba(224, 242, 254, ${(alpha * 1.15).toFixed(2)})`;
         ctx.lineWidth = 0.85;
         ctx.beginPath();
-        ctx.arc(colX + Math.sin(t * 3 + lv + i) * 3, by, r, 0, Math.PI * 2);
+        ctx.arc(bx, bby, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -424,9 +456,6 @@ export function drawBubbleNetEpisode(
   // 1. Back half of Boyle's-Law spiral bubble curtain
   drawCurtainHalf(false);
 
-  const isLunging = ep.chapter >= 2 && ep.lungeProgress > 0.01;
-  const leadBehindBaitball = !isLunging && ep.chapter < 2 && Math.sin(ep.spiralAngleRad) < 0;
-  const leadPose = computeBubbleNetLeadPose(ep, anchorSx, leadY);
   if (leadBehindBaitball) {
     // 2× X-Ray Inspect Zoom: only the lead humpback (the X-Ray hero) is magnified, not the flankers.
     const leadInspect = beginHeroInspect(ctx, rctx);
@@ -478,20 +507,29 @@ export function drawBubbleNetEpisode(
       const baseKx = anchorSx + Math.cos(a) * ep.baitballRadiusPx * radFrac;
       const baseKy = baitballY + Math.sin(a * 1.3) * Math.min(28, ep.baitballRadiusPx * 0.32) * radFrac;
       const individualPull = suckPull * ((k % 4 === 0 ? 0.92 : 0.48 + ((k % 3) * 0.16)));
-      const kx = baseKx + (mouthX - baseKx) * individualPull;
-      const ky = baseKy + (mouthY - baseKy) * individualPull;
+      let kx = baseKx + (mouthX - baseKx) * individualPull;
+      let ky = baseKy + (mouthY - baseKy) * individualPull;
+      if (ep.chapter < 2) {
+        // Ch 1–2 bow-repulsion compresses krill ahead of the circling whale
+        const rep = computeBodyRepulsionOffset(kx, ky, leadRepulsor, 1.0);
+        kx += rep.dx;
+        ky += rep.dy;
+      }
       ctx.beginPath();
       ctx.ellipse(kx, ky, 3.2, 1.3, Math.sin(a) * 0.4, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // 3. Cooperative Flanking Pair (guarding the bottom of the bubble cylinder ~40–45 m)
-  const flankSpread = ep.chapter >= 2 ? 116 : 92;
+  // 3. Cooperative Flanking Pair (guarding the bottom of the bubble cylinder ~40–45 m with ellipse spacing)
+  const flankSpread = ep.chapter >= 2 ? 124 : 96;
   for (const side of [-1, 1] as const) {
     const patrolX = Math.sin(t * 0.65 + side) * (ep.chapter >= 2 ? 22 : 8);
-    const fx = anchorSx + side * flankSpread + patrolX;
-    const fy = flankerY + (side < 0 ? 4 : -4);
+    const baseFx = anchorSx + side * flankSpread + patrolX;
+    const baseFy = flankerY + (side < 0 ? 4 : -4);
+    const flRep = computeBodyRepulsionOffset(baseFx, baseFy, leadRepulsor, 1.35);
+    const fx = baseFx + flRep.dx * 0.75;
+    const fy = baseFy + flRep.dy * 0.5;
     const fFacing: 1 | -1 = side < 0 ? 1 : -1;
     drawHumpbackWhale(
       ctx,
@@ -535,6 +573,40 @@ export function drawBubbleNetEpisode(
       true
     );
     endHeroInspect(ctx, leadInspect);
+  }
+
+  // Ch 3 Waterline Heave & Breach Spray Crown when the lead humpback erupts at the surface
+  if (ep.chapter === 2 && ep.lungeProgress > 0.25 && ep.leadWhaleDepthM < 9.5 && surfaceY > -40) {
+    const breachClock = Math.max(0, (ep.lungeProgress - 0.35) * 2.1);
+    const breachEv: WaterlineCrossEvent = { x: leadPose.wx, tCross: 0, strength: 1.9, radius: 74, direction: 'up' };
+    const crown = computeSplashCrown(breachEv, surfaceY, breachClock, 16);
+    if (crown.active) {
+      ctx.save();
+      // Heaved turquoise-white water mound beneath breach
+      if (crown.crownAlpha > 0.02 && crown.crownHeight > 1) {
+        ctx.fillStyle = `rgba(224, 247, 255, ${(crown.crownAlpha * 0.65).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(leadPose.wx - crown.crownWidth * 0.65, surfaceY + 6);
+        ctx.quadraticCurveTo(leadPose.wx - crown.crownWidth * 0.3, surfaceY - crown.crownHeight, leadPose.wx, surfaceY - crown.crownHeight * 0.68);
+        ctx.quadraticCurveTo(leadPose.wx + crown.crownWidth * 0.3, surfaceY - crown.crownHeight, leadPose.wx + crown.crownWidth * 0.65, surfaceY + 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (crown.ringAlpha > 0.02) {
+        ctx.strokeStyle = `rgba(240, 252, 255, ${crown.ringAlpha.toFixed(3)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(leadPose.wx, surfaceY + 2, crown.ringRadiusX, crown.ringRadiusY, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const d of crown.droplets) {
+        ctx.fillStyle = `rgba(240, 252, 255, ${d.alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.radius * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   // 6. 120 dB Acoustic Trumpet Wall Rings (Ch 2)
@@ -1700,9 +1772,28 @@ export function drawOrcaWaveWashEpisode(
   // 5. Organic Undulating Antarctic Peninsula Coast & Continuous Mountain Massif
   drawOrganicAntarcticCoast(ctx, coastBaseX, viewportWidth, viewportHeight, ep.floeSeed + 101, time);
 
-  // Calved drifting organic ice shards
+  // Calved drifting organic ice shards — pushed, lifted & tumbled by the soliton wave crest and orca pod
+  const orcaSlabRepulsors: RepulsorActor[] = ep.pod
+    .filter((o) => !o.underIce && o.z >= -2.2)
+    .map((o) => {
+      const op = proj(o.x, o.y, o.z);
+      return { x: op.x, y: op.y, rx: 56, ry: 26, strength: 34 };
+    });
+  const crestScreenX = ep.waveActive ? proj(ep.waveCrestX, 0, ep.waveAmplitudeM).x : -9999;
+
   for (const slab of ep.calvedSlabs) {
     const sp = proj(slab.x, slab.y, 0.35);
+    const rep = computeBodyRepulsionOffset(sp.x, sp.y, orcaSlabRepulsors, 1.0);
+    let waveDx = 0;
+    let waveLift = 0;
+    let waveTumble = 0;
+    if (ep.waveActive && ep.waveAmplitudeM > 0.25) {
+      const distCrest = sp.x - crestScreenX;
+      const crestEnv = Math.exp(-((distCrest * distCrest) / (82 * 82))) * ep.waveEnergy;
+      waveDx = crestEnv * 22;
+      waveLift = crestEnv * ep.waveAmplitudeM * 5.2;
+      waveTumble = crestEnv * Math.sin(time * 5.5 + slab.id * 1.7) * 0.55;
+    }
     const slabPts = generateOrganicIcePolygon(
       slab.halfW,
       slab.halfH * AERIAL_TILT_Y_SCALE,
@@ -1710,8 +1801,8 @@ export function drawOrcaWaveWashEpisode(
       8
     );
     ctx.save();
-    ctx.translate(sp.x, sp.y);
-    ctx.rotate(slab.rotationRad);
+    ctx.translate(sp.x + rep.dx + waveDx, sp.y + rep.dy - waveLift);
+    ctx.rotate(slab.rotationRad + waveTumble);
     ctx.fillStyle = '#79bddf';
     tracePolygon(ctx, slabPts, 2, 5);
     ctx.fill();
@@ -1957,11 +2048,57 @@ export function drawOrcaWaveWashEpisode(
     ctx.fill();
   }
 
-  // 9. Weddell Seal (on floe, washed off, weaving through brash ice, or safe on fast ice)
+  // 9. Weddell Seal (on floe with tilt-synced brace/scramble, washed off, or fast-ice haul-out splash)
   const sealPos = proj(ep.sealX, ep.sealY, ep.sealZ);
   const sealInspect = beginHeroInspect(ctx, rctx, true, ORCA_SEAL_HERO);
-  drawAerialWeddellSeal(ctx, ep, sealPos.x, sealPos.y, time, xrayAlpha);
+  const floeStress = Math.min(1, Math.abs(ep.floeTiltDeg) / 16 + ep.overwashProgress * 0.8);
+  const isBracingOnFloe =
+    (ep.sealState === 'resting' || ep.sealState === 'bracing' || ep.sealState === 'sliding') && floeStress > 0.12;
+  ctx.save();
+  if (isBracingOnFloe) {
+    const scrambleX = Math.sin(time * 16) * 2.4 * floeStress;
+    const scrambleY = Math.cos(time * 19) * 1.4 * floeStress;
+    ctx.translate(sealPos.x + scrambleX, sealPos.y + scrambleY);
+    ctx.rotate((ep.floeTiltDeg / 26) * 0.28 + Math.sin(time * 14) * 0.08 * floeStress);
+    drawAerialWeddellSeal(ctx, ep, 0, 0, time, xrayAlpha);
+    // Scrambling snow-spray flecks kicked up by foreflippers as the floe tilts/fractures
+    ctx.fillStyle = `rgba(240, 250, 255, ${(0.65 * floeStress).toFixed(3)})`;
+    for (let k = 0; k < 5; k++) {
+      const ka = time * 8 + k * 1.3;
+      ctx.beginPath();
+      ctx.arc(-8 + Math.cos(ka) * (10 + k * 2.5), 4 + Math.sin(ka) * 6, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    drawAerialWeddellSeal(ctx, ep, sealPos.x, sealPos.y, time, xrayAlpha);
+  }
+  ctx.restore();
   endHeroInspect(ctx, sealInspect);
+
+  // Fast-ice haul-out splash ring & droplets when the Weddell seal climbs onto anchored coastal ice
+  if (ep.chapter === 3 && ep.sealX > ep.fastIceEdgeX - 38) {
+    const haulPos = proj(ep.fastIceEdgeX - 4, ep.sealY, 0);
+    const haulProg = Math.max(0, Math.min(1.2, (ep.sealX - (ep.fastIceEdgeX - 30)) / 52));
+    const haulEv: WaterlineCrossEvent = { x: haulPos.x, tCross: 0, strength: 1.1, radius: 42, direction: 'up' };
+    const haulCrown = computeSplashCrown(haulEv, haulPos.y, haulProg, 10);
+    if (haulCrown.active) {
+      ctx.save();
+      if (haulCrown.ringAlpha > 0.02) {
+        ctx.strokeStyle = `rgba(224, 248, 255, ${haulCrown.ringAlpha.toFixed(3)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(haulPos.x, haulPos.y, haulCrown.ringRadiusX, haulCrown.ringRadiusX * AERIAL_TILT_Y_SCALE, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const d of haulCrown.droplets) {
+        ctx.fillStyle = `rgba(248, 253, 255, ${d.alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
 
   // Subtle gliding Antarctic Petrel overhead with soft cast shadow (aerial scale cue)
   {
@@ -2777,17 +2914,72 @@ export function drawBlueWhaleGulpEpisode(
   ctx.fillStyle = tint;
   ctx.fillRect(0, waterTopY, width, Math.max(0, height - waterTopY));
 
-  ctx.fillStyle = 'rgba(190, 242, 220, 0.32)';
-  for (const m of BLUE_WHALE_MOTES) {
-    const mx = (((m.x * width + time * 6 * m.s) % width) + width) % width;
-    const my = m.y * height + Math.sin(time * 0.5 + m.x * 9) * 8;
-    if (my > surfaceY + 4) ctx.fillRect(mx, my, m.s, m.s);
-  }
-
   const wx = ep.whaleX - cameraX;
   const wy = rctx.depthToY(ep.whaleDepthM, cameraDepth, pxPerMeter);
   const mouthSx = ep.mouthX - cameraX;
   const mouthSy = rctx.depthToY(ep.mouthDepthM, cameraDepth, pxPerMeter);
+  const flukePt = bwToScreen(wx, wy, L, ep.pitchRad, -0.52, 0.01);
+  const jetPt = bwToScreen(wx, wy, L, ep.pitchRad, 0.4, 0.02);
+  const baleenActive = ep.filterProgress > 0.02 && ep.filterProgress < 0.99;
+
+  // Ambient motes coupled to fluke-stroke wake & baleen outflow jet
+  const moteRepulsors: RepulsorActor[] = [
+    { x: flukePt.x, y: flukePt.y, rx: 85, ry: 44, vx: -90, vy: Math.sin(time * 4.5) * 35, strength: 36 },
+  ];
+  if (baleenActive) {
+    moteRepulsors.push({ x: jetPt.x + 65, y: jetPt.y + 18, rx: 120, ry: 52, vx: 130, vy: 32, strength: 48 });
+  }
+  ctx.fillStyle = 'rgba(190, 242, 220, 0.34)';
+  for (const m of BLUE_WHALE_MOTES) {
+    const baseMx = (((m.x * width + time * 6 * m.s) % width) + width) % width;
+    const baseMy = m.y * height + Math.sin(time * 0.5 + m.x * 9) * 8;
+    const rep = computeBodyRepulsionOffset(baseMx, baseMy, moteRepulsors, 1.0);
+    const mx = baseMx + rep.dx;
+    const my = baseMy + rep.dy;
+    if (my > surfaceY + 4) ctx.fillRect(mx, my, m.s, m.s);
+  }
+
+  // Seek-safe fluke vortex wake trail behind the blue whale's tail
+  const bwFlukeWake = computeWakeTrailPoints(
+    (st) => {
+      const dt = time - st;
+      return {
+        x: flukePt.x - Math.cos(ep.pitchRad) * dt * 68,
+        y: flukePt.y - Math.sin(ep.pitchRad) * dt * 68 + Math.sin(st * 4.2) * 8,
+        radius: 6 + dt * 7,
+        intensity: 0.32,
+      };
+    },
+    time,
+    7,
+    0.12
+  );
+  for (const pt of bwFlukeWake) {
+    if (pt.y <= surfaceY + 2) continue;
+    ctx.strokeStyle = `rgba(186, 240, 255, ${(0.34 * pt.alpha).toFixed(3)})`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Waterline wave rings synced to surface approach & spout
+  if (ep.whaleDepthM < 14 && surfaceY > -30 && surfaceY < height + 40) {
+    const blowX = bwToScreen(wx, wy, L, ep.pitchRad, 0.24, -0.04).x;
+    const prox = Math.max(0, Math.min(1, 1 - ep.whaleDepthM / 14));
+    ctx.save();
+    for (let r = 0; r < 3; r++) {
+      const u = (time * 0.55 + r / 3) % 1;
+      const radX = 28 + u * 115;
+      const radY = radX * 0.14;
+      ctx.strokeStyle = `rgba(224, 247, 255, ${((1 - u) * 0.55 * prox).toFixed(3)})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(blowX, surfaceY + 2, radX, radY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // 2. Krill swarm: shimmering cloud that flinches from the open jaw and is swallowed during engulfment
   const swarmSx = ep.swarmX - cameraX;
@@ -2851,6 +3043,28 @@ export function drawBlueWhaleGulpEpisode(
   // 3. The whale (sections 3–4 and the drag arrow follow the 2× X-Ray Inspect Zoom around the inspected point)
   const whaleInspect = beginHeroInspect(ctx, rctx);
   drawBlueWhaleBody(ctx, ep, wx, wy, time, xrayAlpha);
+
+  // 3a. Advected engulfed krill swirling inside the inflating ventral pouch & concentrating against the baleen sieve
+  if (ep.pouchInflation > 0.08 && ep.filterProgress < 0.94) {
+    const gPouch = computeBlueWhaleJawGeometry(ep.gape, ep.pouchInflation);
+    const pouchAlpha = Math.min(1, ep.pouchInflation * 1.4) * (1 - Math.max(0, (ep.filterProgress - 0.65) / 0.35)) * (0.45 + 0.55 * xrayAlpha);
+    if (pouchAlpha > 0.02) {
+      ctx.save();
+      ctx.fillStyle = `rgba(251, 113, 133, ${(0.82 * pouchAlpha).toFixed(3)})`;
+      const sieveShift = ep.filterProgress * 0.14;
+      for (let i = 0; i < 24; i++) {
+        const swirlA = time * (2.4 + (i % 3) * 0.5) + i * 1.13;
+        const rxFrac = (0.15 + ((i * 0.37) % 0.72)) * (1 - ep.filterProgress * 0.45);
+        const lx = bwLerp(gPouch.navel.x + 0.08, gPouch.jawTip.x - 0.04, rxFrac) + sieveShift + Math.cos(swirlA) * 0.018;
+        const ly = bwLerp(0.03, gPouch.pouchCtrl.y * 0.68, 0.3 + ((i * 0.618) % 0.6)) * (1 - ep.filterProgress * 0.52) + Math.sin(swirlA) * 0.014;
+        const pt = bwToScreen(wx, wy, L, ep.pitchRad, lx, ly);
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y, 2.8, 1.2, ep.pitchRad + Math.sin(swirlA) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
 
   // 3b. Bow wave: arcs of higher pressure pushed ahead of the open mouth (warm = positive pressure)
   if (ep.bowWave > 0.02) {
@@ -3185,17 +3399,70 @@ export function drawGannetPlungeEpisode(
     ctx.restore();
   }
 
+  // Build deterministic waterline crossing events (hero entry, squadron plunges, Ch 4 sky-launch exit)
+  const gannetCrossEvents: WaterlineCrossEvent[] = [
+    { x: anchorScreenX, tCross: 33.54, strength: 1.85, radius: 66, direction: 'down' },
+    { x: anchorScreenX - width * 0.02, tCross: 89.16, strength: 1.25, radius: 52, direction: 'up' },
+  ];
+  for (const sq of GANNET_SQUAD_DIVERS) {
+    gannetCrossEvents.push({
+      x: anchorScreenX + sq.xOff,
+      tCross: sq.startT + 0.62,
+      strength: 1.05,
+      radius: 44,
+      direction: 'down',
+    });
+  }
+  const gannetWaveClock =
+    ep.chapter === 1 && ep.ch2Beat === 'slow_mo'
+      ? 33.54 + Math.max(0, ep.impactU - 0.67) * 2.2
+      : ep.chapter === 1 && ep.ch2Beat === 'rewind'
+        ? 33.54 + Math.max(0, ep.impactU - 0.67) * 2.2
+        : t;
+
   if (waterY > -30 && waterY < height + 30) {
     ctx.beginPath();
     for (let x = -12; x <= width + 12; x += 12) {
+      const pkt = computeWaterlineSplashPacket(x, gannetCrossEvents, gannetWaveClock);
       const wy =
-        waterY + Math.sin(x * 0.018 + liveT * 2.4) * 3.6 + Math.cos(x * 0.041 - liveT * 1.7) * 1.8;
+        waterY + Math.sin(x * 0.018 + liveT * 2.4) * 3.6 + Math.cos(x * 0.041 - liveT * 1.7) * 1.8 + pkt.waveDy;
       if (x === -12) ctx.moveTo(x, wy);
       else ctx.lineTo(x, wy);
     }
-    ctx.strokeStyle = 'rgba(224, 247, 255, 0.78)';
+    ctx.strokeStyle = 'rgba(224, 247, 255, 0.82)';
     ctx.lineWidth = 2.4;
     ctx.stroke();
+
+    // Waterline spray crowns & ballistic droplets for squadron plunges and Ch 4 sky-launch exit
+    for (let ei = 1; ei < gannetCrossEvents.length; ei++) {
+      const ev = gannetCrossEvents[ei]!;
+      const crown = computeSplashCrown(ev, waterY, gannetWaveClock, 10);
+      if (!crown.active) continue;
+      ctx.save();
+      if (crown.ringAlpha > 0.02) {
+        ctx.strokeStyle = `rgba(224, 247, 255, ${crown.ringAlpha.toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(ev.x, waterY + 1, crown.ringRadiusX, crown.ringRadiusY, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (crown.crownAlpha > 0.02 && crown.crownHeight > 1) {
+        ctx.fillStyle = `rgba(240, 252, 255, ${(crown.crownAlpha * 0.68).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(ev.x - crown.crownWidth * 0.5, waterY + 2);
+        ctx.quadraticCurveTo(ev.x - crown.crownWidth * 0.25, waterY - crown.crownHeight, ev.x, waterY - crown.crownHeight * 0.55);
+        ctx.quadraticCurveTo(ev.x + crown.crownWidth * 0.25, waterY - crown.crownHeight, ev.x + crown.crownWidth * 0.5, waterY + 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      for (const d of crown.droplets) {
+        ctx.fillStyle = `rgba(240, 252, 255, ${d.alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   // 2. Swirling Sardine Run Baitball & 2 Patrolling Common Dolphins
@@ -3220,6 +3487,48 @@ export function drawGannetPlungeEpisode(
     const beakTipX = birdX + Math.cos(ep.pitchRad) * (0.86 * LHero * ep.facing);
     const beakTipY = birdY + Math.sin(ep.pitchRad) * (0.86 * LHero * ep.facing);
 
+    // Precompute multi-predator repulsion envelopes (hero gannet, 2 herding dolphins, active squadron divers)
+    const gannetPredators: RepulsorActor[] = [];
+    if (ep.altM < -0.5) {
+      gannetPredators.push({
+        x: birdX,
+        y: birdY,
+        rx: LHero * 0.72,
+        ry: LHero * 0.42,
+        angle: ep.pitchRad,
+        strength: 46,
+      });
+    }
+    for (let d = 0; d < 2; d++) {
+      const orbit = t * 0.42 + d * Math.PI;
+      gannetPredators.push({
+        x: ballX + Math.cos(orbit) * 235,
+        y: ballY + Math.sin(orbit) * 74 + 22,
+        rx: 78,
+        ry: 42,
+        strength: 44,
+      });
+    }
+    if (t > 49 && t < 70) {
+      for (const sq of GANNET_SQUAD_DIVERS) {
+        const dtSq = t - sq.startT;
+        if (dtSq < 0.6 || dtSq > 7.2) continue;
+        const depthM =
+          dtSq < 1.4
+            ? gnLerp(6, -sq.depthMax, gnSmoothstep(0, 1.4, dtSq))
+            : gnLerp(-sq.depthMax, -1.5, gnSmoothstep(2.4, 7.5, dtSq));
+        if (depthM < -0.5) {
+          gannetPredators.push({
+            x: anchorScreenX + sq.xOff,
+            y: altToY(depthM),
+            rx: 46,
+            ry: 46,
+            strength: 36,
+          });
+        }
+      }
+    }
+
     for (let idx = 0; idx < GANNET_SARDINES.length; idx++) {
       const s = GANNET_SARDINES[idx]!;
       // Index 0 is the exact target sardine intercepted by the beak at t = 72.5 s!
@@ -3232,11 +3541,16 @@ export function drawGannetPlungeEpisode(
         const lock = gnSmoothstep(65, 72.5, t);
         sx = gnLerp(sx, beakTipX + (1 - lock) * 44, lock);
         sy = gnLerp(sy, beakTipY + (1 - lock) * 14, lock);
-      } else if (scatter > 0.01) {
-        // Push sardines away from the gannet's strike point so the school parts around it
-        const awayAng = Math.atan2(sy - birdY, sx - birdX);
-        sx += (Math.cos(awayAng) * 0.65 + Math.cos(s.scatterAngle) * 0.35) * s.scatterDist * scatter;
-        sy += (Math.sin(awayAng) * 0.65 + Math.sin(s.scatterAngle) * 0.35) * s.scatterDist * 0.68 * scatter;
+      } else {
+        if (scatter > 0.01) {
+          // Push sardines away from the gannet's strike point so the school parts around it
+          const awayAng = Math.atan2(sy - birdY, sx - birdX);
+          sx += (Math.cos(awayAng) * 0.65 + Math.cos(s.scatterAngle) * 0.35) * s.scatterDist * scatter;
+          sy += (Math.sin(awayAng) * 0.65 + Math.sin(s.scatterAngle) * 0.35) * s.scatterDist * 0.68 * scatter;
+        }
+        const rep = computeBodyRepulsionOffset(sx, sy, gannetPredators, 1.0);
+        sx += rep.dx;
+        sy += rep.dy;
       }
       const dir = idx === 0 && t > 65 ? 1 : -Math.sin(ang) >= 0 ? 1 : -1;
       const glint = 0.55 + 0.45 * Math.sin(t * 6 + s.phase);
@@ -3450,6 +3764,42 @@ export function drawGannetPlungeEpisode(
       ctx.beginPath();
       ctx.arc(bx, by, r, 0, Math.PI * 2);
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Wingtip micro-bubbles trailing behind the gannet during Ch 3–4 underwater wing-propelled flight
+  if (ep.chapter >= 2 && ep.altM < -0.5) {
+    const LHeroWing = Math.max(88, Math.min(138, width * 0.11));
+    const cosP = Math.cos(ep.pitchRad);
+    const sinP = Math.sin(ep.pitchRad);
+    ctx.save();
+    for (const side of [-1, 1]) {
+      const tipTrail = computeWakeTrailPoints(
+        (st) => {
+          const dt = liveT - st;
+          const flapW = Math.sin(st * 8.5) * LHeroWing * 0.24 * Math.max(0.25, ep.flapAmp);
+          const lx = -LHeroWing * 0.12 - dt * 62;
+          const ly = side * (LHeroWing * 0.38 * (1 - ep.wingFold * 0.65)) + flapW;
+          return {
+            x: birdX + (lx * cosP - ly * sinP) * ep.facing,
+            y: birdY + (lx * sinP + ly * cosP) - dt * 16,
+            radius: 1.6 + (side > 0 ? 0.4 : 0.2),
+            intensity: 0.68,
+          };
+        },
+        liveT,
+        8,
+        0.09
+      );
+      for (const pt of tipTrail) {
+        if (pt.y < waterY + 2) continue;
+        ctx.strokeStyle = `rgba(224, 247, 255, ${(0.55 * pt.alpha).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -4325,49 +4675,153 @@ export function drawDolphinMudRingEpisode(
   ctx.closePath();
   ctx.fill();
 
-  // Turtle grass blades driven by state.time
+  // Turtle grass blades bent dynamically by ring-maker dolphin & expanding silt wave
+  const dScale = layout.mob ? 0.82 : 1.05;
+  const heroPitch = ep.ringSpin > 0.2 ? 0.14 : -0.05;
+  const flukeTailX = layout.heroX - Math.cos(heroPitch) * 68 * dScale;
+  const flukeTailY = layout.heroY - Math.sin(heroPitch) * 68 * dScale;
+  const grassImpulses: FluidImpulseSource[] = [
+    {
+      x: layout.heroX,
+      y: layout.heroY,
+      vx: Math.cos(time * 0.9) * (32 + ep.ringSpin * 65),
+      radius: 135 * dScale,
+      strength: 0.42 + ep.ringSpin * 0.45,
+    },
+    {
+      x: flukeTailX,
+      y: flukeTailY,
+      vx: -Math.cos(time * 0.9) * (24 + ep.ringSpin * 55),
+      radius: 110 * dScale,
+      strength: 0.35 + ep.ringSpin * 0.4,
+    },
+  ];
+  if (ep.siltWall > 0.08) {
+    grassImpulses.push({
+      x: ringX,
+      y: seafloorY,
+      radius: ringRx * 1.45,
+      strength: 0.28 * ep.siltWall,
+    });
+  }
+
   ctx.strokeStyle = '#5b8c5a';
   ctx.lineWidth = 2.2;
   for (let i = 0; i < 24; i++) {
-    const gx = (w * (0.04 + (i * 0.92) / 23));
+    const gx = w * (0.04 + (i * 0.92) / 23);
     if (Math.abs(gx - ringX) < ringRx * 0.55) continue;
-    const sway = Math.sin(time * 1.6 + i * 0.7) * 5;
+    const baseSway = Math.sin(time * 1.6 + i * 0.7) * 5;
+    const imp = computeFluidBendImpulse(gx, grassImpulses, time, seafloorY);
+    const bendOffset = imp.bendRad * 22 + imp.flutter * 3.5;
+    const bladeH = 26 + (i % 3) * 4;
     ctx.beginPath();
     ctx.moveTo(gx, seafloorY + 4);
-    ctx.quadraticCurveTo(gx + sway, seafloorY - 14, gx + sway * 1.4, seafloorY - 26);
+    ctx.quadraticCurveTo(
+      gx + baseSway + bendOffset * 0.55,
+      seafloorY - bladeH * 0.52,
+      gx + baseSway * 1.4 + bendOffset,
+      seafloorY - bladeH + Math.abs(bendOffset) * 0.18
+    );
     ctx.stroke();
   }
 
-  // Waterline reflection band
-  ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+  // Waterline splash events (synced deterministically to Ch 3 strikeU for 1x / rewind / slow-mo parity)
+  const splashEvents: WaterlineCrossEvent[] = [];
+  const splashClock = ep.chapter === 2 && ep.ch3Beat !== 'none' ? ep.strikeU * 1.4 : time;
+  if (ep.chapter === 2 && ep.ch3Beat !== 'none') {
+    splashEvents.push(
+      { x: ringX + ringRx * 0.16, tCross: 0.14 * 1.4, strength: 0.95, radius: 44, direction: 'up' },
+      { x: layout.catcherX - 22, tCross: 0.78 * 1.4, strength: 1.4, radius: 58, direction: 'down' }
+    );
+  } else if (ep.siltWall > 0.45 && ep.chapter <= 2) {
+    // Periodic startled mullet skims breaking the surface inside the shrinking ring
+    const cycle = Math.floor(time / 2.2);
+    for (let k = 0; k < 2; k++) {
+      const c = cycle - k;
+      if (c < 0) continue;
+      const lx = ringX + Math.sin(c * 2.7) * ringRx * 0.45;
+      splashEvents.push({ x: lx, tCross: c * 2.2 + 0.4, strength: 0.52, radius: 30, direction: 'up' });
+    }
+  }
+
+  // Waterline reflection band deformed by computeWaterlineSplashPacket
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.78)';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  for (let sx = 0; sx <= w; sx += 24) {
-    const wy = waterlineY + Math.sin(time * 2.1 + sx * 0.025) * 2.2;
+  for (let sx = 0; sx <= w; sx += 12) {
+    const pkt = computeWaterlineSplashPacket(sx, splashEvents, splashClock);
+    const wy = waterlineY + Math.sin(time * 2.1 + sx * 0.025) * 2.2 + pkt.waveDy;
     if (sx === 0) ctx.moveTo(sx, wy);
     else ctx.lineTo(sx, wy);
   }
   ctx.stroke();
 
-  // 2. Carbonate Silt Curtain (billowing cream-gold wall from seafloor to waterline)
+  // 2. Carbonate Silt Curtain (multi-layered turbulent silt puffs spawned directly behind ring-maker's flukes)
   if (ep.siltWall > 0.03) {
     ctx.save();
     const wallH = (seafloorY - waterlineY) * Math.min(1, ep.siltWall * 1.15);
-    const plumeCount = 16;
-    for (let i = 0; i < plumeCount; i++) {
-      const a = (i / plumeCount) * Math.PI * 2 + time * (0.14 + ep.ringSpin * 0.28);
-      const px = ringX + Math.cos(a) * ringRx;
-      const pyBase = seafloorY - 6 + Math.sin(a) * (ringRy * 0.32);
-      const pyCenter = pyBase - wallH * 0.45;
-      ctx.fillStyle = `rgba(243, 235, 217, ${0.42 * ep.siltWall})`;
+    const ringAngularVel = 0.55 + ep.ringSpin * 0.95;
+
+    // Turbulent fluke-shed puffs orbiting behind the ring-maker
+    const flukePuffs = computeTurbulentPlumePuffs(
+      (spawnT) => {
+        const a = spawnT * ringAngularVel;
+        const fx = ringX + Math.cos(a) * ringRx;
+        const fy = seafloorY - 8 + Math.sin(a) * (ringRy * 0.28);
+        return {
+          x: fx,
+          y: fy,
+          vx: -Math.sin(a) * 14,
+          vy: -wallH * 0.34,
+          baseRadius: 14 + ep.siltWall * 10,
+          intensity: ep.siltWall,
+        };
+      },
+      time,
+      26,
+      16,
+      2.8
+    );
+
+    for (const p of flukePuffs) {
+      const pyClamped = Math.max(waterlineY + 12, p.y);
+      ctx.save();
+      ctx.translate(p.x, pyClamped);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = `rgba(243, 235, 217, ${(0.38 * p.alpha).toFixed(3)})`;
       ctx.beginPath();
-      ctx.ellipse(px, pyCenter, 46, Math.max(22, wallH * 0.56), 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, p.radius * 1.35, Math.max(12, p.radius * 0.88), 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = `rgba(217, 199, 163, ${0.28 * ep.siltWall})`;
+      ctx.fillStyle = `rgba(217, 199, 163, ${(0.25 * p.alpha).toFixed(3)})`;
       ctx.beginPath();
-      ctx.ellipse(px + 8, pyCenter + 6, 32, Math.max(16, wallH * 0.42), 0, 0, Math.PI * 2);
+      ctx.ellipse(p.radius * 0.22, p.radius * 0.14, p.radius * 0.95, Math.max(9, p.radius * 0.62), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Immediate swirling wake trail directly behind the hero's flukes
+    const flukeWake = computeWakeTrailPoints(
+      (st) => {
+        const dt = time - st;
+        const ang = dt * (1.2 + ep.ringSpin * 1.5);
+        return {
+          x: flukeTailX - Math.cos(heroPitch) * dt * 52 - Math.sin(ang) * 8,
+          y: Math.min(seafloorY - 4, flukeTailY + Math.sin(ang * 2.4) * 6 + dt * 6),
+          radius: 7 + ep.siltWall * 8,
+          intensity: Math.min(1, 0.35 + ep.ringSpin * 0.65),
+        };
+      },
+      time,
+      8,
+      0.11
+    );
+    for (const pt of flukeWake) {
+      ctx.fillStyle = `rgba(246, 239, 224, ${(0.36 * pt.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
       ctx.fill();
     }
+
     if (hoveredFeature === 'dolphin_mud_curtain') {
       ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
       ctx.lineWidth = 2;
@@ -4378,15 +4832,41 @@ export function drawDolphinMudRingEpisode(
     ctx.restore();
   }
 
-  // 3. Schooling Mullet (Tier B inside ring + featured airborne leaping mullet in Ch 3)
-  for (let i = 0; i < 8; i++) {
-    const mx = ringX + Math.sin(time * 1.4 + i * 1.3) * (ringRx * 0.38);
-    const my = ringY + Math.cos(time * 1.9 + i * 0.9) * (ringRy * 0.35);
+  // 3. Schooling Mullet (frantic schooling inside shrinking ring + body repulsion from dolphins)
+  const mulletRepulsors: RepulsorActor[] = [
+    { x: layout.heroX, y: layout.heroY, rx: 78 * dScale, ry: 32 * dScale, angle: heroPitch, strength: 36 },
+    { x: layout.catcherX, y: layout.catcherY, rx: 64 * dScale, ry: 28 * dScale, angle: -0.3, strength: 32 },
+  ];
+  const panicBoost = 1 + ep.siltWall * 2.1;
+  const tighten = 1 - ep.siltWall * 0.32;
+  for (let i = 0; i < 10; i++) {
+    const f1 = (1.4 + (i % 3) * 0.35) * panicBoost;
+    const f2 = (1.9 + (i % 4) * 0.28) * panicBoost;
+    const ph1 = time * f1 + i * 1.37;
+    const ph2 = time * f2 + i * 0.93;
+    const baseMx = ringX + Math.sin(ph1) * (ringRx * 0.42 * tighten);
+    const baseMy = ringY + Math.cos(ph2) * (ringRy * 0.36 * tighten);
+    const rep = computeBodyRepulsionOffset(baseMx, baseMy, mulletRepulsors, 1.0);
+    const mx = baseMx + rep.dx;
+    const my = Math.max(waterlineY + 10, Math.min(seafloorY - 10, baseMy + rep.dy));
+    const vx = Math.cos(ph1) * f1 * ringRx * 0.42 * tighten + rep.dx * 2.2;
+    const vy = -Math.sin(ph2) * f2 * ringRy * 0.36 * tighten + rep.dy * 2.2;
+    const heading = Math.atan2(vy, vx);
+    const tailWag = Math.sin(time * (14 + ep.siltWall * 18) + i * 2.1) * 2.4;
+
     ctx.save();
     ctx.translate(mx, my);
+    ctx.rotate(heading);
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
     ctx.ellipse(0, 0, 10, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Tail fin
+    ctx.beginPath();
+    ctx.moveTo(-9, 0);
+    ctx.lineTo(-14, -3 + tailWag);
+    ctx.lineTo(-14, 3 + tailWag);
+    ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#334155';
     ctx.beginPath();
@@ -4492,15 +4972,31 @@ export function drawDolphinMudRingEpisode(
     hoveredFeature === 'dolphin_catcher'
   );
 
-  // Splash droplets during Ch 3 leap/snap
-  if (ep.chapter === 2 && snap.splashAmp > 0.08) {
+  // Waterline splash crowns, expanding rings & ballistic droplets on every mullet leap & jaw snap
+  for (const ev of splashEvents) {
+    const crown = computeSplashCrown(ev, waterlineY, splashClock, 10);
+    if (!crown.active) continue;
     ctx.save();
-    ctx.fillStyle = `rgba(248, 250, 252, ${0.75 * snap.splashAmp})`;
-    for (let i = 0; i < 6; i++) {
-      const dx = (i - 2.5) * 9;
-      const dy = -Math.abs(Math.sin(i * 1.4 + time * 8)) * 22 * snap.splashAmp;
+    if (crown.ringAlpha > 0.02) {
+      ctx.strokeStyle = `rgba(240, 249, 255, ${crown.ringAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(layout.catcherX - 24 + dx, waterlineY + dy, 2.5, 0, Math.PI * 2);
+      ctx.ellipse(ev.x, waterlineY + 1, crown.ringRadiusX, crown.ringRadiusY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (crown.crownAlpha > 0.02 && crown.crownHeight > 1) {
+      ctx.fillStyle = `rgba(248, 250, 252, ${(crown.crownAlpha * 0.72).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(ev.x - crown.crownWidth * 0.5, waterlineY);
+      ctx.quadraticCurveTo(ev.x - crown.crownWidth * 0.25, waterlineY - crown.crownHeight, ev.x, waterlineY - crown.crownHeight * 0.58);
+      ctx.quadraticCurveTo(ev.x + crown.crownWidth * 0.25, waterlineY - crown.crownHeight, ev.x + crown.crownWidth * 0.5, waterlineY);
+      ctx.closePath();
+      ctx.fill();
+    }
+    for (const d of crown.droplets) {
+      ctx.fillStyle = `rgba(248, 250, 252, ${d.alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -4508,8 +5004,6 @@ export function drawDolphinMudRingEpisode(
 
   // 5. Tier A Hero Ring-Maker Dolphin (inside 2x Inspect Zoom block)
   const pillInputs: XrayOrganPillInput[] = [];
-  const dScale = layout.mob ? 0.82 : 1.05;
-  const heroPitch = ep.ringSpin > 0.2 ? 0.14 : -0.05;
   const inspectPushed = beginHeroInspect(ctx, rctx, true, ['dolphin_ring_maker']);
   drawBottlenoseDolphinActor(
     ctx,
