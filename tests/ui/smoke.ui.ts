@@ -1019,4 +1019,67 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       }
     });
   });
+
+  it('[interaction] Story-Archive ghost pill WAAPI final keyframe lands inside #btn-story-archive', async () => {
+    await runSmokeCheck('interaction', 'story-archive-ghost-endpoint', async () => {
+      for (const vp of [
+        { name: 'desktop', size: DESKTOP_VIEWPORT },
+        { name: 'mobile', size: MOBILE_VIEWPORT },
+      ] as const) {
+        const session = await createTrackedSession(vp.size);
+        try {
+          const { page } = session;
+          await page.goto(`${baseUrl}/?diver=penguin&mode=typical`, { waitUntil: 'domcontentloaded' });
+          await page.waitForFunction(() => {
+            const welcome = document.getElementById('welcome-overlay');
+            const title = document.getElementById('story-title');
+            return Boolean(
+              welcome?.classList.contains('hidden') && title && title.textContent?.trim().length
+            );
+          });
+
+          await page.keyboard.press('2');
+          await page.waitForFunction(() => {
+            const ghost = document.querySelector('.story-fly-ghost') as HTMLElement | null;
+            return Boolean(ghost && ghost.getAnimations().length > 0);
+          });
+
+          const result = await page.evaluate(() => {
+            const ghost = document.querySelector('.story-fly-ghost') as HTMLElement | null;
+            const archive = document.getElementById('btn-story-archive');
+            if (!ghost || !archive) return null;
+            const anim = ghost.getAnimations()[0];
+            const effect = anim?.effect as KeyframeEffect | null;
+            const kfs = effect?.getKeyframes() ?? [];
+            const last = kfs[kfs.length - 1];
+            const transform = String(last?.transform ?? '');
+            const match = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(transform);
+            if (!match) return { ok: false, reason: `Unexpected transform: ${transform}` };
+            const dx = Number(match[1]);
+            const dy = Number(match[2]);
+            const startLeft = parseFloat(ghost.style.left || '0');
+            const startTop = parseFloat(ghost.style.top || '0');
+            const centerX = startLeft + dx + ghost.offsetWidth * 0.5;
+            const centerY = startTop + dy + ghost.offsetHeight * 0.5;
+            const box = archive.getBoundingClientRect();
+            const inside =
+              centerX >= box.left &&
+              centerX <= box.right &&
+              centerY >= box.top &&
+              centerY <= box.bottom;
+            return {
+              ok: inside,
+              reason: `center=(${centerX.toFixed(1)}, ${centerY.toFixed(1)}) vs box=(${box.left.toFixed(1)}..${box.right.toFixed(1)}, ${box.top.toFixed(1)}..${box.bottom.toFixed(1)})`,
+            };
+          });
+
+          assert.ok(result, `${vp.name}: expected ghost and archive box`);
+          assert.equal(result.ok, true, `${vp.name}: ${result.reason}`);
+          session.assertClean(`[interaction] story-archive-ghost-endpoint (${vp.name})`);
+        } finally {
+          await session.context.close();
+        }
+      }
+    });
+  });
 });

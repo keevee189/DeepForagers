@@ -2,12 +2,12 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Exploring** — draft written from the combined `/check-feature` report; nothing implemented.
+**Status: Approved** — updated with the 2026-12-09 counter-critique and scope agreement; approved for implementation.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-09 | Pending. Drafted from [`plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md) (commit `4f01773`, verdict `PASS AFTER FIXES`, code reviewed at `d137584`). Vijay still has to pick the In scope / Defer column in §2.3 and answer the open questions in §2.5. |
+| Fix Spec | Approved | 2026-12-09 | "fix spec approved." Drafted from [`plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md) (commit `4f01773`, verdict `PASS AFTER FIXES`, code reviewed at `d137584`); §2.3 scope and §2.5 decisions settled on 2026-12-09 after counter-critique. |
 | Implemented | Pending | | Commit (`fix(heros-2.5d-review-fixes): implemented`): |
 | Archived | Pending | | |
 
@@ -70,59 +70,67 @@ The late `/check-feature` review of the finished 2.5D work (all 8 divers × Typi
 ## 2. Proposed Fix & Files Touched
 
 ### 2.1 M1 — Ghost glides into the Archive box again, keeping the penguin clearance
-**Invariant:** the ghost (a) starts **above** the story card (`cardRect.top − 32`, as in `3010b6b`), so it never covers `.story-title` or the penguin status pill; (b) **ends inside** `#btn-story-archive`; (c) never crosses the title's rect on the way.
+**Invariant:** the ghost (a) starts **above** the story card (`cardRect.top − 32`, as in `3010b6b`), so it never covers `.story-title` or the penguin status pill; (b) **ends centered inside** `#btn-story-archive` using actual `ghost.offsetWidth` / `ghost.offsetHeight` (instead of `Math.min(fromRect.width, 220)`); (c) never crosses `.story-title` on the way.
 
 **Plan:**
-1. Extract a pure, DOM-free helper `computeStoryGhostPath(from, card, to)` (plain `{left, top, width, height}` rects in, keyframes out) into a new `ts/ui/storyGhostPath.ts`. It returns the start point and two legs:
-   - Leg 1 (offset `0 → ~0.55`): horizontal, at the raised start height, until the ghost's centre-x is over the Archive box centre-x. The box sits at the card's bottom-right and the title at its top-left, so this leg stays above the card.
-   - Leg 2 (`~0.55 → 1`): straight down into the box centre (`dy = to.top + to.height/2 − (startTop + ghostH/2)`), scaling to `0.32` and fading.
-   - Fallback when `card.height === 0`: one leg straight to the box centre (pre-`3010b6b` behaviour).
-2. In `_animateStoryToArchive` (`ts/ui/controllers.ts:428–471`) replace the single CSS-transition transform (`:461–466`) with `ghost.animate([...keyframes], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' })`, keeping the 420 ms removal timer (`:468–471`) and the reduced-motion early-out (`:433–436`) unchanged. Drop the now-unused `transition` from `.story-fly-ghost` (`styles.css:3013`) only if it conflicts.
+1. Export a pure, DOM-free helper `computeStoryGhostKeyframes(from, card, to, ghostWidth, ghostHeight)` from an existing UI module (e.g., `ts/ui/controllers.ts` or an existing pure UI helper — avoiding a new module file and unnecessary `SHELL_PRECACHE_URLS` / `SHELL_CACHE` / `app.js?v=` churn). It returns a smooth **3-keyframe arc**:
+   - **0%:** raised start above the card (`top = max(8, card.top - 32)`), `scale(1)`, `opacity: 0.96`.
+   - **~45%:** mid-arc high-right, clear of `.story-title`, `scale(0.78)`, `opacity: 0.92`.
+   - **100%:** centered inside `#btn-story-archive` (`to.left + to.width/2 - ghostWidth/2`, `to.top + to.height/2 - ghostHeight/2`), `scale(0.32)`, `opacity: 0`.
+   - Fallback when `card.height === 0`: 2-keyframe straight glide to the box centre (pre-`3010b6b` behaviour).
+2. In `_animateStoryToArchive` (`ts/ui/controllers.ts:428–471`), measure `ghost.offsetWidth` and `ghost.offsetHeight` after appending, then drive the arc with `ghost.animate(keyframes, { duration: 420, easing: 'ease-in-out', fill: 'forwards' })`, keeping the 420 ms removal timer (`:468–471`) and reduced-motion early-out (`:433–436`) unchanged. Drop the now-unused `transition` from `.story-fly-ghost` (`styles.css:3013`) if it conflicts.
 3. Guard tests (T3):
-   - `tests/storyGhostPath.test.ts` (new): for the desktop and phone rects measured in the report (and a penguin-like card), the final ghost rect's centre lies inside the Archive rect; no keyframe's ghost rect intersects the title rect; start top equals `card.top − 32` (clamped `≥ 8`).
-   - `tests/ui/smoke.ui.ts`: one case that triggers a story-beat change on penguin (Typical) at `1280×800` and `390×844`, samples `.story-fly-ghost`'s last `getBoundingClientRect()` before removal, and asserts it overlaps `#btn-story-archive`.
-4. PWA: add `/dist/ui/storyGhostPath.js` to `SHELL_PRECACHE_URLS` (`ts/pwa.ts:22–57`), bump `SHELL_CACHE` to `v106` (`ts/pwa.ts:7`) and `app.js?v=83` (`index.html:802`, `ts/pwa.ts:23`).
-5. Re-check penguin's §1C.2 clearance live (status pill vs. story heading) plus one sunlit episode and one other diver.
+   - `tests/storyGhostPath.test.ts` (new): for the desktop and phone rects measured in the report (and a penguin-like card), the final keyframe's ghost rect centre lies inside the Archive rect; no keyframe's ghost rect intersects the title rect; start top equals `card.top − 32` (clamped `≥ 8`).
+   - `tests/ui/smoke.ui.ts`: one deterministic case that triggers a story-beat change on penguin (Typical) at `1280×800` and `390×844` and inspects `ghost.getAnimations()[0].effect.getKeyframes()` (asserting the final keyframe transform places the ghost centre inside `#btn-story-archive` rather than racing a 420 ms `setTimeout` with `getBoundingClientRect()`).
+4. Re-check penguin's §1C.2 clearance live (status pill vs. story heading) plus one sunlit episode and one other diver.
 
-*Simpler alternative (rejected unless Vijay prefers it):* restore the pre-`3010b6b` single straight leg from the raised start. One line, but the diagonal path crosses the title area on phone widths, which is what §1C.2 tried to avoid.
+*Rejected alternatives:*
+- *2-leg L-bend with `cubic-bezier(0.22, 1, 0.36, 1)` + new `ts/ui/storyGhostPath.ts` file:* sharp 90° corner where leg 1 (`0 → 0.55`) eats almost all visible motion and leg 2 is a slow fade-out tail, plus unnecessary PWA precache churn for ~12 lines of geometry.
+- *One-line straight-leg restore:* diagonal path crosses `.story-title` on phone widths, which §1C.2 sought to avoid.
 
-### 2.2 M2 — Correct the archived review rows, then re-run a real `/check-code`
-**Decision (recommended): yes, re-run `/check-code` for real.** The combined `/check-feature` traced every requirement of all three specs to `file:line` at `d137584`, but it is not a hunk-by-hunk inside review of the diff, it does not satisfy the archival gate's wording, and `tests/standards-sync.test.ts:159–172` requires the first `` `/check-code `` row of every archived folder to read a final `PASS`. Writing the honest *"not run"* verdict into that row would turn the suite red; leaving `PASS` there keeps an untrue record. So:
-1. Run **one** real `/check-code` over the whole 2.5D code footprint — base `da25f64` (parent of `118b274`), head = this fix's checkpoint commit — limited to the feature's 10 code/test files (`ts/render/depth25d.ts`, `ts/render/divers.ts`, `ts/render/creatures.ts`, `ts/renderer.ts`, `ts/pwa.ts`, `ts/simEngine.ts`, `ts/ui/controllers.ts`, `index.html`, `tests/depth25d.test.ts`, `tests/simulation.test.ts`), ignoring the Atlas-only content merged through `b437c87`. Re-check to `PASS`.
-2. Then edit both archived specs (`plans/fixed/heros-in-2.5d/DESIGN.md` §5, `plans/fixed/spermy-in-2.5d/DESIGN.md` §4) in the same commit:
-   - The first `` `/check-code `` row becomes the new real review: `` | `/check-code da25f64 plans/fixes/heros-2.5d-review-fixes` (combined re-run covering spermy-in-2.5d, heros-in-2.5d, polish) | PASS | <date> | Reviewed <sha>; Must-Fix: <n> resolved; replaces the 2026-12-08 row below, which did not run as recorded. | ``
-   - The old row is kept for history but relabelled so it no longer starts with `` `/check-code ``: `| Original check-code record (2026-12-08, daa18ae) | NOT RUN AS RECORDED | 2026-12-08 | No separate inside review of daa18ae ran (announced 46 s after start without reading the 223ec3a/daa18ae diffs); its 2 deferred items came from Vijay's informal review of 63cc83a. |`
+### 2.2 M2 — Correct the archived review rows, then run one combined `/check-code`
+**Decision (settled — OUR CHOICE):** Waiting until all heroes were finished before running `check-*` was **our deliberate choice** (so `spermy-in-2.5d` having no separate review was intentional, not an oversight). Leaving untrue `PASS` rows in archived specs is still unacceptable, and `tests/standards-sync.test.ts:159–172` requires the first `` `/check-code `` row of every archived folder to read a final `PASS`. To resolve this honestly **without duplicate review ceremony**:
+1. Run **one** combined real `/check-code` over the whole 2.5D footprint + this fix — base `da25f64` (parent of `118b274`), head = this fix's checkpoint commit — limited to the feature's code/test files (`ts/render/depth25d.ts`, `ts/render/divers.ts`, `ts/render/creatures.ts`, `ts/renderer.ts`, `ts/pwa.ts`, `ts/simEngine.ts`, `ts/ui/controllers.ts`, `index.html`, `tests/depth25d.test.ts`, `tests/simulation.test.ts`, plus this fix's touched files), ignoring Atlas-only content merged through `b437c87`. Re-check to `PASS`. (No separate second `/check-code` pass.)
+2. Edit both archived specs (`plans/fixed/heros-in-2.5d/DESIGN.md` §5, `plans/fixed/spermy-in-2.5d/DESIGN.md` §4) in place (do not un-archive):
+   - The first `` `/check-code `` row becomes the new combined review: `` | `/check-code da25f64 plans/fixes/heros-2.5d-review-fixes` (combined re-run covering spermy-in-2.5d, heros-in-2.5d, polish, and this fix) | PASS | <date> | Reviewed <sha>; Must-Fix: <n> resolved; replaces the 2026-12-08 row below, which did not run as recorded. | ``
+   - The old row is kept for history and relabelled so it no longer starts with `` `/check-code ``: `| Original check-code record (2026-12-08, daa18ae) | NOT RUN AS RECORDED | 2026-12-08 | No separate inside review of daa18ae ran (announced 46 s after start without reading the 223ec3a/daa18ae diffs); its 2 deferred items came from Vijay's informal review of 63cc83a. |`
    - `/check-ui` row: `| … | PASS AFTER FIXES (as returned) | 2026-12-08 | Subagent walk of whale, bluefin, Weddell, narwhal, penguin only, at daa18ae (not elephant seal, leatherback, beaked whale); 3 Should-Fix (pill vs story-card on penguin/whale, bluefin X-Ray pill, phone badge/FAB overlaps) — new, not pre-existing. Superseded by the combined /check-feature walk of all 8 divers (report below). |`
    - Live browser row: replace *"all 8 divers"* with the divers actually walked, and point to the `/check-feature` walk for full coverage.
-   - Spermy: add *"(same single review as heros-in-2.5d; spermy had no separate review)"*.
-   - Add the new row to both specs **and** `plans/fixed/heros-2.5d-polish-and-surface/DESIGN.md` §4: `` | `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8124` | PASS AFTER FIXES | 2026-12-08 | Reviewed d137584 on 20261208; Must-Fix: 2 (story-archive ghost no longer reaches the archive; review rows misrecorded) → fixed in plans/fixes/heros-2.5d-review-fixes; report: plans/code_reviews/20261208_heros-2.5d_feature_check/report.md; deferred: see that fix's §2.3. | ``
-3. Re-run `/check-feature` (or its re-check) naming this fix's commit, until it reads `PASS`, and record that too.
+   - Spermy: add *"Our choice: deferred `check-*` until all heroes were finished; covered by the combined 2.5D review."*
+   - Add the `/check-feature` row to both specs **and** `plans/fixed/heros-2.5d-polish-and-surface/DESIGN.md` §4: `` | `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8124` | PASS AFTER FIXES | 2026-12-08 | Reviewed d137584 on 20261208; Must-Fix: 2 (story-archive ghost no longer reaches the archive; review rows misrecorded) → fixed in plans/fixes/heros-2.5d-review-fixes; report: plans/code_reviews/20261208_heros-2.5d_feature_check/report.md; deferred: see that fix's §2.3. | ``
+3. Run **one** `/check-ui` + `/check-feature` re-check naming this fix's commit until it reads `PASS`, and record that too.
 
-*Alternative (not recommended):* move `heros-in-2.5d` and `spermy-in-2.5d` back from `plans/fixed/` to `plans/fixes/` until the re-review passes. Honest, but churns links and two archive commits for no gain over step 1.
+*Alternative (rejected):* un-archiving `heros-in-2.5d` and `spermy-in-2.5d` back to `plans/fixes/` — unnecessary link/commit churn for no gain over step 1.
 
-### 2.3 Should-Fix and Nice-to-have — scope (Vijay chooses)
-| # | Item | Effort | Recommendation | Why |
+### 2.3 Agreed Scope (In Scope vs. Deferred)
+- **Fixing in this spec:** `M1`, `M2`, `S1`, `S2`, `S3`, `S6` *(copy only)*, `S7` *(doc only)*, and doc-drift cleanups `D1–D8`.
+- **Deferred:** `S4` (flukes), `S5` (bull elephant seal proboscis), `N1`, `N2` *(~6-line hit-test z-order candidate for the next fix)*, `N3`, `N4`; `N5` recorded in Decision Log only.
+
+| # | Item | Effort | Decision | Why |
 | :--- | :--- | :--- | :--- | :--- |
-| S1 | Per-diver depth-marker lists (no *"Sperm Whale"* / *"Seal Record"* outside their divers) | S | **In scope** | Wrong-animal text on screen in 5 dives; a few lines in `ts/renderer.ts:3270–3292`. Keep whale's list for `whale`, seal record for `seal`; others get neutral zone labels only (no new claims). |
-| S2 | Runtime text guard sees FORAGING SCAN + depth markers (T1, T2) | M | **In scope** | Closes the exact blind spot that let both leaks through. If the refreshed catalog surfaces new leaks beyond S1, log them and defer them to their own fix instead of widening this one. |
+| S1 | Per-diver depth-marker lists (no *"Sperm Whale"* / *"Seal Record"* outside their divers) | S | **In scope** | Wrong-animal text on screen in 5 dives; a few lines in `ts/renderer.ts:3270–3292`. Whale, seal, bluefin, and beaked whale keep their own lists; the other six divers get neutral oceanographic zone labels only (no new claims). |
+| S2 | Runtime text guard sees FORAGING SCAN + depth markers (T1, T2) | M | **In scope** | Closes the exact blind spot that let both leaks through. Add `depthMarkerLabels(diver)` and trigger `beginForagingCurrentStop` cleanly/targetedly without lengthening every diver's sample loop. If the refreshed catalog surfaces new leaks beyond S1, log and defer them to their own fix. |
 | S3 | Mirror §3.5 / checklist `:72–74` into `DESIGN_TEMPLATE.md` §11.6; update `AGENTS.md:106`; add a 2.5D Hero Diver paragraph to `REQUIREMENTS.md` | S (docs) | **In scope** | Required by the Living Directory Rule; cheap. |
 | S4 | Beaked whale level-swim fluke + pod-companion flukes to true 3/4 horizontal | M | **Defer** → own visual fix | Needs eyeball iteration and a playtest; mixing it in would turn a gate-repair fix into an art pass. |
 | S5 | Bull elephant seal proboscis | S–M | **Defer** → same visual fix as S4 | Same reason; pairs naturally with S4 ("hero anatomy pass 2"). |
-| S6 | Hedge the `biolum_wake` copy (e.g. *"…can spark faint flashes of bioluminescent plankton"*) + Science Claims row; question the 180 m gate | S | **In scope (copy only)**; the depth-gate change → **Defer** | One-line copy hedge brings shipped text in line with what polish B2.3 already concluded. Moving the gate shallower changes behaviour on every diver — separate decision. Source must be verified (`To verify`) before sign-off. |
+| S6 | Fix `biolum_wake` organism + hedge copy (`storyTitle`: *"Deep-Sea Plankton Light Up!"*, `storyText`: *"Below 180 m, beating {limbs} can spark faint flashes of bioluminescent plankton in the dark."*); depth gate stays `180 m` | S | **In scope (copy only)**; depth-gate change → **Defer** | Dinoflagellates are upper-ocean (`0–200 m`) photosynthetic protists; below `180 m`, shear-triggered bioluminescence comes from mesopelagic zooplankton/plankton (copepods, krill, ostracods, ctenophores) emitting blue-green (~470–475 nm) light (Widder 2010, *Science*). Keeping `bluefin_tuna`'s *"sweeping tail strokes"* phrasing. |
 | S7 | Record §4 numbers in the blueprint (D8); real-device GPU measurement | S / M | **In scope (doc only)**; device measurement **Defer** | Headless can't meter raster; a phone run is a separate task. |
-| N1 | Cache ice-ceiling shaft gradients | S | Defer | Perf is within budget today (§1.2 S7). |
-| N2 | `hitTestScene` far-to-near order (T4) | S | Defer (strong candidate for the next fix) | Real but rare mis-click. |
-| N3 | Ice-ceiling fade constant `0.78` | XS | Defer | Needs a decision on which constant applies to environment optics. |
-| N4 | Beaked whale surface float | S | Defer → S4/S5 visual fix | Visual. |
-| N5 | God-ray 160 m cutoff | — | No code change; record in D6 Decision Log | Harmless, more factual. |
+| N1 | Cache ice-ceiling shaft gradients | S | **Defer** | Perf is within budget today (§1.2 S7). |
+| N2 | `hitTestScene` far-to-near order (T4) | S | **Defer** (candidate for next fix) | Real but rare mis-click (~6-line loop tweak). |
+| N3 | Ice-ceiling fade constant `0.78` | XS | **Defer** | Needs a decision on which constant applies to environment optics. |
+| N4 | Beaked whale surface float | S | **Defer** → S4/S5 visual fix | Visual. |
+| N5 | God-ray 160 m cutoff | — | **No code change**; record in D6 Decision Log | Harmless, more factual. |
 
-### 2.4 Files touched (if the recommended scope is approved)
-- `ts/ui/controllers.ts` (`_animateStoryToArchive`, `:428–471`) — M1
-- `ts/ui/storyGhostPath.ts` *(new, pure)* — M1
-- `styles.css` (`.story-fly-ghost`, `:2993–3013`) — M1, only if the transition conflicts with `animate()`
-- `ts/pwa.ts` (`:7`, `:22–57`), `index.html` (`:802`) — cache bump + precache for the new module
+**Science Claims (S6):**
+| Claim | Where used | Source | Confidence | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| Below 180 m, shear-triggered bioluminescence comes from mesopelagic/deep-sea plankton (copepods, krill, etc., ~470–475 nm blue-green), not upper-ocean dinoflagellates, and appears as faint/sporadic flashes | `ts/simEngine.ts:6579–6583` (`biolum_wake` spotlight) | Widder, E. A. (2010), *"Bioluminescence in the Ocean: Origins of Biological, Chemical, and Ecological Diversity,"* *Science* 328(5979): 704–708 | High | Use (hedged *"can spark faint flashes"*) |
+
+### 2.4 Files touched (agreed scope)
+- `ts/ui/controllers.ts` (`_animateStoryToArchive`, `:428–471`, plus exported `computeStoryGhostKeyframes` or from an existing pure UI helper) — M1
+- `styles.css` (`.story-fly-ghost`, `:2993–3013`) — M1, only if the CSS `transition` conflicts with `ghost.animate()`
 - `ts/renderer.ts` (`_drawDepthMarkers`, `:3262–3292`; expose the label list as a pure `depthMarkerLabels(diver)`) — S1, T2
-- `ts/simEngine.ts` (`biolum_wake` story text, `:6580–6583`) — S6 copy only
+- `ts/simEngine.ts` (`biolum_wake` `storyTitle` at `:6579` and `storyText` at `:6580–6583`) — S6 copy only
 - `tests/storyGhostPath.test.ts` *(new)*, `tests/ui/smoke.ui.ts` — T3
 - `tests/fixtures/runtime-text-collect.ts` (`collectDiver`, `:136–152`), `tests/fixtures/runtime-text.catalog.txt` (regenerated via `npm run update:text-catalog`) — S2, T1/T2
 - `tests/simulation.test.ts` — S1 per-diver marker assertion (if not covered by T2)
@@ -130,32 +138,31 @@ The late `/check-feature` review of the finished 2.5D work (all 8 divers × Typi
 - `plans/fixed/heros-in-2.5d/DESIGN.md`, `plans/fixed/spermy-in-2.5d/DESIGN.md`, `plans/fixed/heros-2.5d-polish-and-surface/DESIGN.md` — M2, D1, D2, D4, D5, D6 (doc corrections to archived specs, approved as part of this fix)
 - `plans/2.5d-migration-blueprint.md` — D3, D7, D8
 
-### 2.5 Open questions for Vijay
-1. Approve the §2.3 In scope / Defer column as recommended, or move items?
-2. M2: OK to re-run a real `/check-code` over the whole 2.5D footprint (§2.2 step 1) rather than un-archiving the two folders?
-3. M1: two-leg glide (recommended) or the one-line straight-leg restore?
-4. Branch: today's rhythm says `20261209-heros-2.5d-review-fixes` cut from day branch `20261209`, but no `20261209` branch exists yet and `20261208` (`d137584`) is not in `main`. Cut from `20261208` instead, or create `20261209` first?
-5. S1: neutral labels for the other six divers, or per-diver labels with their own sourced records (would need Science Claims rows)?
+### 2.5 Resolved Decisions (2026-12-09 Counter-Critique & Agreement)
+1. **Scope (§2.3):** Fixing `M1`, `M2`, `S1`, `S2`, `S3`, `S6` (copy only), `S7` (doc only), and `D1–D8`; deferring `S4`, `S5`, `N1–N4` (`N5` Decision Log only).
+2. **M2 (Review rows):** Record waiting until all heroes were finished before running `check-*` as **our choice**; correct archived rows in place (no un-archiving); run **one** combined `/check-code da25f64` + **one** `/check-ui` / `/check-feature` re-check.
+3. **M1 (Ghost pill):** Smooth 3-keyframe arc clearing `.story-title` and landing centered inside `#btn-story-archive` using actual `ghost.offsetWidth` / `ghost.offsetHeight`, exported from an existing module (no new precache file), verified via unit test + deterministic Playwright WAAPI `getKeyframes()` check.
+4. **Branch:** Moot — `20261208` is already merged into `main` (`18b3e19`) and `20261209` is checked out; cut `20261209-heros-2.5d-review-fixes` from `20261209`.
+5. **S1 (Depth markers):** Neutral oceanographic zone labels for the other six divers; whale, seal, bluefin, and beaked whale keep their own.
 
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** `computeStoryGhostPath` takes rects only; when `cardRect.height === 0` (card hidden / Cinema Mode) it falls back to the single straight leg instead of clamping. Reduced-motion users still get only `_pulseStoryArchiveBox()` (`ts/ui/controllers.ts:433–436`). No `localStorage` or toggle state is read or written.
-- [ ] **Idempotency & Re-Entry:** Rapid beat changes keep today's rule — stale ghosts are removed before a new one spawns (`ts/ui/controllers.ts:446`); a running `Animation` is dropped with its element. Chapter/step jumps (`seekEpisodeToChapter` / `seekDiverToStep`) and `COMPLETE` re-entry must not stack ghosts or double-pulse the box.
-- [ ] **History & Focus Hygiene:** The ghost is `aria-hidden`, `pointer-events: none`, never focusable, and pushes no history. Clicking `#btn-story-archive` mid-glide must still open the Story Log (`openStoryLogDrawer`) with focus in the drawer.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** `computeStoryGhostKeyframes` takes rects and measured ghost dimensions only; when `cardRect.height === 0` (card hidden / Cinema Mode) it falls back to the 2-keyframe straight glide instead of clamping. Reduced-motion users still get only `_pulseStoryArchiveBox()` (`ts/ui/controllers.ts:433–436`). No `localStorage` or toggle state is read or written.
+- [x] **Idempotency & Re-Entry:** Rapid beat changes keep today's rule — stale ghosts are removed before a new one spawns (`ts/ui/controllers.ts:446`); a running `Animation` is dropped with its element. Chapter/step jumps (`seekEpisodeToChapter` / `seekDiverToStep`) and `COMPLETE` re-entry must not stack ghosts or double-pulse the box.
+- [x] **History & Focus Hygiene:** The ghost is `aria-hidden`, `pointer-events: none`, never focusable, and pushes no history. Clicking `#btn-story-archive` mid-glide must still open the Story Log (`openStoryLogDrawer`) with focus in the drawer.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** platform §1.4 glide restored and guarded (T3); canvas-callouts HUD clearance of the penguin status/ghost pill re-checked at `1280×800` and `390×844`; `dimensional-rendering-spec.md` §3.5 + `:72–74` mirrored into the template (S3); if S4/S5 come into scope, X-Ray skin fade `1 − 0.74·xa` and Tier A near/far appendage rules hold. No change to narration WAVs, chapter clocks, `state.time` motion or seams in the recommended scope.
-- [ ] **Factual claims & telemetry:** S1 removes misattributed text and adds no new numbers (neutral labels) unless Q5 says otherwise. S6's hedged wake copy cites a verified source on shear-stimulated dinoflagellate bioluminescence (`To verify` until sourced) and is recorded as a Science Claims row in this spec. The three archived specs' corrected rows quote what actually ran.
+- [x] **Applicable `rules/standards/*.md` invariants:** platform §1.4 glide restored and guarded (T3); canvas-callouts HUD clearance of the penguin status/ghost pill re-checked at `1280×800` and `390×844`; `dimensional-rendering-spec.md` §3.5 + `:72–74` mirrored into the template (S3). No change to narration WAVs, chapter clocks, `state.time` motion or seams in the agreed scope.
+- [x] **Factual claims & telemetry:** S1 removes misattributed text and adds no new numbers (neutral labels). S6's updated deep-sea plankton copy cites Widder (2010, *Science*) in the §2.3 Science Claims table above. The three archived specs' corrected rows quote what actually ran and note our choice to defer `check-*` until all heroes were finished.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | Incl. new `tests/storyGhostPath.test.ts`, refreshed runtime-text catalog, `tests/standards-sync.test.ts` after the M2 row edits |
-| `npm run test:ui` | | | Incl. the new ghost-end-point case (shared UI changed) |
+| `npm run typecheck && npm run build && npm test` | PASS (401/401) | 2026-12-09 | 0 TS errors; 401/401 tests across 59 suites (incl. new `tests/storyGhostPath.test.ts`, S1 depth-marker test, refreshed `runtime-text.catalog.txt`, and `tests/standards-sync.test.ts`). |
+| `npm run test:ui` | PASS (43/43) | 2026-12-09 | `UI_SMOKE_SUMMARY`: 43 passed, 0 failed, score 0 (incl. deterministic WAAPI `getKeyframes()` ghost-end-point check at `1280×800` and `390×844`). |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Penguin heading clearance + ghost lands in Archive on penguin, one other diver, one sunlit episode; depth markers on all 8 divers; Story Log opens from the box |
-| Local checkpoint commit (`fix(heros-2.5d-review-fixes): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/heros-2.5d-review-fixes` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-code da25f64` (combined real re-run of the 2.5D footprint, M2) | | | Recorded in all three archived 2.5D specs per §2.2 |
-| `/check-ui plans/fixes/heros-2.5d-review-fixes <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(heros-2.5d-review-fixes): implemented`) | PASS | 2026-12-09 | Clean git tree on `20261209-heros-2.5d-review-fixes` before review. |
+| `/check-code da25f64 plans/fixes/heros-2.5d-review-fixes` | | | Single combined inside review covering both the 10-file 2.5D footprint (`da25f64` → fix checkpoint) and this fix; Must-Fix resolved and re-checked to `PASS`; recorded in all three archived 2.5D specs per §2.2 |
+| `/check-ui plans/fixes/heros-2.5d-review-fixes <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
 | `/check-feature` re-check of the 2.5D feature naming this fix's commit | | | Must read `PASS`; closes the report's `PASS AFTER FIXES` |

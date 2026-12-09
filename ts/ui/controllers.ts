@@ -312,6 +312,66 @@ export interface StoryBeatMeta {
  * the Mission Card, the 4-chapter progress bar, and the bottom Story Narration Dock
  * (including the turn-by-turn Story Archive and fly-to-box animation).
  */
+export interface StoryGhostRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface StoryGhostKeyframe {
+  offset: number;
+  transform: string;
+  opacity: number;
+  dx: number;
+  dy: number;
+  scale: number;
+}
+
+/**
+ * Computes a smooth 3-keyframe arc for `.story-fly-ghost` that starts above the story card
+ * (clearing `.story-title` and penguin status pills), arcs high-right, and lands centered inside `#btn-story-archive`.
+ * Falls back to a 2-keyframe straight glide when `card.height <= 0`.
+ */
+export function computeStoryGhostKeyframes(
+  from: StoryGhostRect,
+  card: StoryGhostRect,
+  to: StoryGhostRect,
+  ghostWidth: number,
+  ghostHeight: number
+): { startLeft: number; startTop: number; keyframes: StoryGhostKeyframe[] } {
+  const startLeft = from.left;
+  const startTop = Math.max(8, (card.height > 0 ? card.top : from.top) - 32);
+  const endDx = to.left + to.width * 0.5 - (startLeft + ghostWidth * 0.5);
+  const endDy = to.top + to.height * 0.5 - (startTop + ghostHeight * 0.5);
+
+  const fmt = (dx: number, dy: number, scale: number) =>
+    `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale})`;
+
+  if (card.height <= 0) {
+    return {
+      startLeft,
+      startTop,
+      keyframes: [
+        { offset: 0, dx: 0, dy: 0, scale: 1, opacity: 0.96, transform: fmt(0, 0, 1) },
+        { offset: 1, dx: endDx, dy: endDy, scale: 0.32, opacity: 0, transform: fmt(endDx, endDy, 0.32) },
+      ],
+    };
+  }
+
+  const midDx = endDx * 0.72;
+  const midDy = Math.min(0, -10);
+  return {
+    startLeft,
+    startTop,
+    keyframes: [
+      { offset: 0, dx: 0, dy: 0, scale: 1, opacity: 0.96, transform: fmt(0, 0, 1) },
+      { offset: 0.45, dx: midDx, dy: midDy, scale: 0.78, opacity: 0.92, transform: fmt(midDx, midDy, 0.78) },
+      { offset: 1, dx: endDx, dy: endDy, scale: 0.32, opacity: 0, transform: fmt(endDx, endDy, 0.32) },
+    ],
+  };
+}
+
 export class HudController {
   private readonly hudCache = new Map<string, string>();
   private cachedTraceRef: readonly number[] | null = null;
@@ -445,25 +505,37 @@ export class HudController {
 
     document.querySelectorAll('.story-fly-ghost').forEach((el) => el.remove());
 
-    const startLeft = fromRect.left;
-    const startTop = Math.max(8, (cardRect.height > 0 ? cardRect.top : fromRect.top) - 32);
-
     const ghost = document.createElement('div');
     ghost.className = 'story-fly-ghost';
     ghost.setAttribute('aria-hidden', 'true');
     const shortTitle = titleText.length > 40 ? `${titleText.slice(0, 37)}…` : titleText;
     ghost.textContent = icon ? `${icon} ${shortTitle}` : shortTitle;
-    ghost.style.left = `${startLeft}px`;
-    ghost.style.top = `${startTop}px`;
     document.body.appendChild(ghost);
 
-    const dx = toRect.left + toRect.width * 0.5 - (startLeft + Math.min(fromRect.width, 220) * 0.5);
-    const dy = Math.min(0, (cardRect.height > 0 ? cardRect.top - 32 : startTop) - startTop);
+    const ghostW = ghost.offsetWidth || Math.min(fromRect.width, 220);
+    const ghostH = ghost.offsetHeight || fromRect.height;
+    const { startLeft, startTop, keyframes } = computeStoryGhostKeyframes(
+      fromRect,
+      cardRect,
+      toRect,
+      ghostW,
+      ghostH
+    );
+    ghost.style.left = `${startLeft}px`;
+    ghost.style.top = `${startTop}px`;
 
-    requestAnimationFrame(() => {
-      ghost.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(0.32)`;
-      ghost.style.opacity = '0';
-    });
+    if (typeof ghost.animate === 'function') {
+      ghost.animate(
+        keyframes.map(({ offset, transform, opacity }) => ({ offset, transform, opacity })),
+        { duration: 420, easing: 'ease-in-out', fill: 'forwards' }
+      );
+    } else {
+      const last = keyframes[keyframes.length - 1]!;
+      requestAnimationFrame(() => {
+        ghost.style.transform = last.transform;
+        ghost.style.opacity = String(last.opacity);
+      });
+    }
 
     window.setTimeout(() => {
       ghost.remove();

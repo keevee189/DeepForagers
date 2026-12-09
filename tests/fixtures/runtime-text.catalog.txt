@@ -64,6 +64,11 @@ story.title: SPLASH! A Mighty Antarctic Breach!
 story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 
 ## diver:whale / deep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m — Typical Sperm Whale Hunting Grounds
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Sperm Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -99,21 +104,36 @@ hud.zone: Twilight Zone • # – # m • Twilight Dark
 spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
 spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
+story.phase: ECHOLOCATION ON • #M
 story.phase: FLUKING UP • DIVING!
+story.phase: FORAGING SCAN • STOP #/#
 story.phase: HYDRODYNAMICS • GLIDE MODE
+story.phase: MIDNIGHT ZONE • #–#M
 story.phase: PRESSURE ADAPTATION • #M
 story.phase: SUNLIGHT ZONE • #–#M
+story.phase: TEMPERATURE INVERSION • #M
 story.phase: TWILIGHT ZONE • #–#M
+story.phase: X-RAY PHYSIOLOGY • O₂ BATTERY
 story.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
+story.text: His heartbeat slows to ~# bpm, conserving oxygen! Now he sends out booming #-decibel sonar clicks from his forehead to "see" through the dark with sound!
+story.text: Leveling out near # m, our sperm whale glides horizontally in slow foraging wiggles, sweeping echolocation clicks across the dark scattering layer.
 story.text: Lungs full, muscles charged! Our bull arches his back, lifts his giant triangular tail flukes high into the Antarctic air, and plunges straight down into the icy blue!
+story.text: Notice the Temp gauge rising from -#°C toward +#°C! Extra-cold, salty ice-melt water floats at the surface above slightly warmer "Circumpolar Deep Water" below!
+story.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
 story.text: Sunlight beams dance through the icy blue water (-#°C). Penguins and krill dart around the icebergs, while our bull’s thick blubber coat keeps him warm as toast!
 story.text: Sunlight is fading into deep indigo! Our whale draws icy water into his nose to cool the waxy spermaceti oil in his huge head—making him denser so he glides down with almost zero effort!
 story.text: Water pressure is already #× stronger than at the surface! His flexible ribcage lets his lungs fold flat safely, pushing air out of them to lower his risk of "the bends."
+story.text: Zero sunlight! Pressure is over # times surface pressure, and water is +#°C. Look closely—a giant Colossal Squid could be lurking anywhere from # m down past # m!
+story.title: Click... Click... Loudest Animal on Earth!
 story.title: Collapsible Lungs Activate!
 story.title: Cooling the Spermaceti Submarine!
 story.title: Diving Beneath the Antarctic Ice!
+story.title: Entering the Pitch-Black Midnight Zone!
+story.title: Horizontal Search at # m
 story.title: Negative-Buoyancy Freefall Saves Oxygen!
+story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 story.title: Tail Flukes High — Into the Deep!
+story.title: Wait—Why Is Deep Water Slightly Warmer?!
 
 ## diver:whale / deep / hunt
 gemini.chip: How does a Bull Sperm Whale find prey in pitch darkness?
@@ -169,13 +189,13 @@ hud.sonar: Quiet
 hud.temp: #°C
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 spotlight.badge: Bioluminescent Wake ✨
-spotlight.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake!
-spotlight.title: Microscopic Dinoflagellates Light Up!
+spotlight.text: Below # m, beating flukes can spark faint flashes of bioluminescent plankton in the dark.
+spotlight.title: Deep-Sea Plankton Light Up!
 story.phase: ASCENDING TO THE SURFACE
 story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
-story.text: Below # m, beating flukes stir bioluminescent plankton into a glowing cyan wake!
+story.text: Below # m, beating flukes can spark faint flashes of bioluminescent plankton in the dark.
 story.text: Our whale pumps warm blood to his head to melt his waxy spermaceti oil—making him lighter and buoyant so he glides smoothly upward through the dark ocean!
-story.title: Microscopic Dinoflagellates Light Up!
+story.title: Deep-Sea Plankton Light Up!
 story.title: Warming Up & Floating Home!
 
 ## diver:whale / sleep / surface
@@ -212,6 +232,11 @@ story.title: Gathering Quietly With the Pod
 story.title: Tilting Tails-Down Beneath the Waves...
 
 ## diver:whale / sleep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m — Typical Sperm Whale Hunting Grounds
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: How do they avoid drowning while resting?
 gemini.chip: How does a Bull Sperm Whale sleep underwater?
@@ -364,6 +389,11 @@ story.title: Meet the Mighty Bull Elephant Seal!
 story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 
 ## diver:seal / deep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone (Seal Record: # m)
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -396,21 +426,36 @@ hud.zone: Twilight Zone • # – # m • Twilight Dark
 spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
 spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
+story.phase: ABYSSAL RECORD DIVE • #M+
 story.phase: CORE-ONLY BLOOD FLOW • #M
 story.phase: FLIPPER PLUNGE • DIVING!
+story.phase: FORAGING SCAN • STOP #/#
 story.phase: HYDRODYNAMICS • GLIDE MODE
+story.phase: MIDNIGHT ZONE • #–#M
 story.phase: SUNLIGHT ZONE • #–#M
+story.phase: TEMPERATURE INVERSION • #M
 story.phase: TWILIGHT ZONE • #–#M
+story.phase: X-RAY PHYSIOLOGY • O₂ BATTERY
 story.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
 story.text: Blood vessels to his skin and flippers tighten up (turning cool blue in X-Ray view!), sending warm crimson blood strictly to his brain, heart, and core—while his exhaled lungs fold flat!
+story.text: Even under crushing abyssal pressure, thick blubber, collapsed lungs, and #-bpm core blood flow keep our bull elephant seal calm as he sweeps the deep seabed!
+story.text: His bumpy whiskers feel tiny water ripples left by swimming prey—and notice the water warms slightly from -#°C toward +#°C in the Circumpolar Deep Water!
 story.text: His heart plummets from # bpm down to just #–# beats per minute—stretching his oxygen tank! Without sonar, his huge eyes scan for faint bioluminescence.
+story.text: Leveling out around # m, our elephant seal weaves in gentle foraging wiggles while its sensitive whiskers read faint hydrodynamic wake trails in the dark.
+story.text: No other seal on Earth dives this deep! Male Southern elephant seals plunge down to # meters along the Antarctic shelf hunting toothfish and squids!
+story.text: Packed up to #× denser than land mammals, dark crimson myoglobin inside the dorsal propulsion muscles fuels steady deep-sea swimming.
 story.text: Unlike whales, our bull elephant seal EXHALED before diving and left dangerous surface Orcas behind! With empty lungs, he glides effortlessly on blood-stored oxygen!
 story.text: With empty lungs and oxygen locked inside his super-rich blood, our bull elephant seal pitches nose-down and glides straight toward his hunting ground!
 story.title: # Beats Per Minute & Giant Night-Eyes!
 story.title: Exhaled & Gliding Beneath the Ice!
 story.title: Exhaled & Sinking Into the Deep!
+story.title: Horizontal Search at # m
 story.title: Negative-Buoyancy Freefall Saves Oxygen!
+story.title: Over # Atmospheres of Pressure!
+story.title: Record-Breaking Pinniped Territory!
+story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 story.title: Vasoconstriction & Lung Collapse!
+story.title: Whiskers On & Warmer Deep Currents!
 
 ## diver:seal / deep / hunt
 gemini.chip: How does a Bull Southern Elephant Seal find prey in pitch darkness?
@@ -431,14 +476,14 @@ hud.sonar: Whisker Lock! 〰️
 hud.temp: #°C
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
 popup: Caught! Prey Twists in Jaws! ⚡
-spotlight.badge: Core-Only Blood Flow
-spotlight.text: Selective blood-vessel constriction cuts circulation to skin, gut, and flippers—saving precious oxygen for the brain and heart. Notice warm blood rerouted exclusively to the heart and brain in X-Ray view!
-spotlight.title: Peripheral Vasoconstriction Conserves Core O₂!
+spotlight.badge: Bradycardia • # bpm
+spotlight.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
+spotlight.title: Heart Rate Slows to Just a Few Beats Per Minute!
+story.phase: CARDIAC PHYSIOLOGY • BRADYCARDIA
 story.phase: HUNT #/# • RECORD #M!
-story.phase: SPECIES SUPERPOWER • ELEPHANT SEAL
+story.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
 story.text: Feeling the water ripples with his super-sensitive whiskers and spotting faint glows with huge eyes, our elephant seal charges after the Antarctic Giant Warty Squid!
-story.text: Selective blood-vessel constriction cuts circulation to skin, gut, and flippers—saving precious oxygen for the brain and heart. Notice warm blood rerouted exclusively to the heart and brain in X-Ray view!
-story.title: Peripheral Vasoconstriction Conserves Core O₂!
+story.title: Heart Rate Slows to Just a Few Beats Per Minute!
 story.title: Whisker Lock ##: Antarctic Giant Warty Squid!
 
 ## diver:seal / deep / ascent
@@ -465,16 +510,16 @@ hud.temp: -#°C
 hud.zone: Sunlight Zone • # – # m • Bright Blue
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 spotlight.badge: Bioluminescent Wake ✨
-spotlight.text: Below # m, beating hind flippers stir bioluminescent plankton into a glowing cyan wake!
-spotlight.title: Microscopic Dinoflagellates Light Up!
+spotlight.text: Below # m, beating hind flippers can spark faint flashes of bioluminescent plankton in the dark.
+spotlight.title: Deep-Sea Plankton Light Up!
 story.phase: ASCENDING TO THE SURFACE
 story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
 story.phase: RETURNING TO SUNLIGHT • #M
 story.text: Because elephant seals are slightly heavier than water, he actively kicks his rear flippers upward while warm blood slowly returns to his skin and flippers!
-story.text: Below # m, beating hind flippers stir bioluminescent plankton into a glowing cyan wake!
+story.text: Below # m, beating hind flippers can spark faint flashes of bioluminescent plankton in the dark.
 story.text: Pressure drops rapidly, his collapsed lungs safely re-expand, and bright Antarctic turquoise light shines down from the icy surface above!
+story.title: Deep-Sea Plankton Light Up!
 story.title: Kicking Upward & Re-Warming!
-story.title: Microscopic Dinoflagellates Light Up!
 story.title: Sunlight & Icebergs Ahead!
 
 ## diver:seal / sleep / surface
@@ -509,6 +554,11 @@ story.title: Meet the Mighty Bull Elephant Seal!
 story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 
 ## diver:seal / sleep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone (Seal Record: # m)
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -663,6 +713,11 @@ story.title: Meet the Under-Ice Weddell Seal!
 story.title: Slipping Beneath the Antarctic Fast Ice!
 
 ## diver:weddell / deep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
@@ -684,15 +739,27 @@ hud.zone: Sunlight Zone • # – # m • Bright Blue
 spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
 spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
+story.phase: ACOUSTIC BIO-PHYSICS • WEDDELL SEAL
 story.phase: BREATHING-HOLE PLUNGE • DIVING!
+story.phase: DEEP SHELF HUNT • #M+
+story.phase: FORAGING SCAN • STOP #/#
 story.phase: HYDRODYNAMICS • GLIDE MODE
 story.phase: SPLEEN OXYGEN TURBO • #M
 story.phase: UNDER THE FAST ICE • #M
+story.phase: UNDER-ICE ACOUSTICS • #M
 story.text: After exhaling half his breath at the glowing turquoise breathing hole, our Weddell seal glides effortlessly into the crystal-clear under-ice world!
 story.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
+story.text: Cruising horizontally near # m, our Weddell seal patrols the shelf and ice shadows, listening for hidden prey.
 story.text: Exhaled and spleen charged with red blood cells! Our Weddell seal glides straight down through his glowing ice hole to hunt Antarctic silverfish and toothfish!
+story.text: Far below the sunlit ice ceiling, pressure tops # atmospheres! Weddell seals can dive all the way down to # meters to ambush giant Antarctic toothfish!
+story.text: Listen for eerie descending laser-beam trills! His heart rate drops toward # bpm while his giant eyes scan the dim Twilight water for shimmering Antarctic silverfish.
 story.text: Watch the glowing crimson spleen in X-Ray view! It contracts like a sponge, pumping a surge of stored oxygen-rich red blood cells straight into his bloodstream!
+story.text: Weddell seals sweep surreal descending frequency trills across #+ km of fast ice to navigate breathing holes and communicate beneath polar snow.
+story.title: Deep Under-Ice Record Territory!
+story.title: Horizontal Search at # m
 story.title: Negative-Buoyancy Freefall Saves Oxygen!
+story.title: Sci-Fi Downward Laser Trills Under Fast Ice!
+story.title: Sci-Fi Laser Trills Echo Beneath the Ice!
 story.title: Slipping Beneath the Antarctic Fast Ice!
 story.title: Slipping Beneath the Frozen Ceiling!
 story.title: Spleen Contraction — Turbo Oxygen Boost!
@@ -811,6 +878,11 @@ story.title: Meet the Under-Ice Weddell Seal!
 story.title: Peaceful Rest Beneath the Fast Ice!
 
 ## diver:weddell / sleep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do they avoid drowning while resting?
 gemini.chip: How does a Weddell Seal sleep underwater?
 gemini.chip: Why do marine mammals slow their hearts so much?
@@ -956,6 +1028,11 @@ story.title: Into the Freezing Baffin Bay Deep!
 story.title: Meet the Arctic Narwhal beneath the Northern Lights!
 
 ## diver:narwhal / deep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Arctic Narwhal right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -993,14 +1070,26 @@ spotlight.badge: Passive Glide • Freefall
 spotlight.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
 spotlight.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.phase: #° LASER SONAR • #M
+story.phase: ARCTIC MIDNIGHT TRENCH • #M+
 story.phase: ARCTIC PACK-ICE DIVE • DIVING!
 story.phase: ARCTIC PACK-ICE LEAD • #M
+story.phase: FORAGING SCAN • STOP #/#
 story.phase: HYDRODYNAMICS • GLIDE MODE
+story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
+story.phase: TUSK SENSORS ACTIVE • #M
 story.text: As water pressure compresses the lungs, buoyancy turns negative—so the diver stops stroking and glides effortlessly downward on pure gravity.
+story.text: Below # m, beating flukes can spark faint flashes of bioluminescent plankton in the dark.
+story.text: Flaring horizontally at # m, our narwhal sweeps its razor-narrow #° sonar beam across the pitch-black Arctic layer.
+story.text: His lungs fold flat under # atmospheres of pressure while his heart slows toward #–# bpm—conserving myoglobin oxygen for deep Baffin Bay Greenland halibut!
+story.text: In total darkness over # meters below the Arctic ice pack, our Narwhal sweeps the freezing seabed with his #° laser beam—ready to stun fleeing halibut with a quick Tusk-Tap!
 story.text: Lungs full and #-meter sensory tusk leading the way! Our dorsal-finless Narwhal pitches steeply downward beneath the Northern Lights toward deep Arctic trenches!
 story.text: Watch the razor-thin cyan #° laser-beam cone projecting from his melon! Narwhals focus the most directional echolocation beam of any animal to scan dark Arctic trenches!
 story.text: With no dorsal fin to snag on jagged Arctic ice floes, our Narwhal dives steeply down from the open ice lead—his #-meter sensory tusk already sampling water temperature and salinity!
+story.title: # Million Nerve Endings & # bpm Heart!
+story.title: Deep-Sea Plankton Light Up!
+story.title: Entering the #m Winter Abyss!
 story.title: Gliding Beneath the Northern Lights!
+story.title: Horizontal Search at # m
 story.title: Into the Freezing Baffin Bay Deep!
 story.title: Narrowest Sonar Beam on Earth!
 story.title: Negative-Buoyancy Freefall Saves Oxygen!
@@ -1036,19 +1125,19 @@ hud.temp: #°C
 hud.zone: Midnight Zone • # – # m+ • Pitch Black
 popup: Caught Greenland Halibut (#/#)! 🎉
 popup: Rising to #m! ⬆️
-spotlight.badge: Bradycardia • # bpm
-spotlight.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
-spotlight.title: Heart Rate Slows to Just a Few Beats Per Minute!
+spotlight.badge: Tusk-Tap Stun! ⚡
+spotlight.text: Closing within inches, the narwhal delivers a sharp precision tap with its spiral tusk—briefly stunning Arctic cod before vacuum-suctioning it whole!
+spotlight.title: Narwhal Tusk-Tap Hydrodynamic Stun!
 story.phase: ARCTIC HUNT #/# • #M
-story.phase: CARDIAC PHYSIOLOGY • BRADYCARDIA
 story.phase: CATCH # OF # COMPLETE!
 story.phase: CLIMBING SHALLOWER • CATCH #/#
+story.phase: SPECIES SUPERPOWER • ARCTIC NARWHAL
 story.text: Climbing upward from # m closer toward the surface, our Arctic Narwhal scans shallower waters for a Glacial Glass Squid!
-story.text: Extreme diving bradycardia drops heart rate from ~# bpm down to # bpm—stretching oxygen reserves across marathon abyssal dives.
+story.text: Closing within inches, the narwhal delivers a sharp precision tap with its spiral tusk—briefly stunning Arctic cod before vacuum-suctioning it whole!
 story.text: Locking on with his #° laser-beam sonar, our Narwhal closes in to deliver a quick lateral Tusk-Tap Stun before vacuum-suctioning the Greenland Halibut whole!
 story.text: Stunned with a tusk tap and vacuum-gulped! Still rich in deep-diving oxygen, our Arctic narwhal sweeps its laser sonar onward for another catch!
 story.title: Got the Greenland Halibut!
-story.title: Heart Rate Slows to Just a Few Beats Per Minute!
+story.title: Narwhal Tusk-Tap Hydrodynamic Stun!
 story.title: Rising to # m for Glacial Glass Squid!
 story.title: Tusk-Tap Ambush ##: Greenland Halibut!
 
@@ -1150,6 +1239,11 @@ story.title: Meet the Arctic Narwhal beneath the Northern Lights!
 story.title: One Hemisphere Sleeps While the Other Watches the Ice!
 
 ## diver:narwhal / sleep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: How do they avoid drowning while resting?
 gemini.chip: How does a Arctic Narwhal sleep underwater?
@@ -1305,6 +1399,11 @@ story.title: Head-First Plunge Into the Emerald Opening!
 story.title: Meet the Emperor Penguin — Micro-Bubble Torpedo!
 
 ## diver:penguin / deep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: What is happening to the Emperor Penguin right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -1332,17 +1431,29 @@ spotlight.badge: Polar Thermocline • # m
 spotlight.text: Around #–# m, icy meltwater meets denser salty water below—bending sound waves (Snell’s Law) and creating a shimmering temperature step.
 spotlight.title: Crossing the Polar Thermocline & Halocline!
 story.phase: AVIAN AIR SACS • #M
+story.phase: CRIMSON FLIGHT KEEL • #M
+story.phase: FORAGING SCAN • STOP #/#
 story.phase: ICE-SHELF PLUNGE • DIVING!
 story.phase: OCEAN PHYSICS • DENSITY BOUNDARY
+story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
+story.phase: TWILIGHT RECORD • #M+
 story.phase: UNDER THE FAST ICE • #M
+story.text: Approaching # m (# atm), ultra-high-affinity hemoglobin pulls oxygen down to ~# mmHg—an avian dive record!
 story.text: Around #–# m, icy meltwater meets denser salty water below—bending sound waves (Snell’s Law) and creating a shimmering temperature step.
+story.text: Banking smoothly at # m on stiff hydrofoil wings, our Emperor penguin scans the dim polar water with flattened-cornea vision.
+story.text: Below # m, beating flippers can spark faint flashes of bioluminescent plankton in the dark.
+story.text: Massive crimson pectoral flight muscles burn stored myoglobin (#% O₂) while heart rate drops sharply to conserve oxygen!
 story.text: Plumage air-coat sealed tight! Our Emperor penguin arcs off the snow shelf into the glowing turquoise water, flying downward on stiff hydrofoil wings!
 story.text: Under # atm, compressible air sacs cushion the pressure while rigid parabronchial lungs feed oxygen—and plumage micro-air stays locked tight for ascent!
 story.text: With no echolocation, our Emperor penguin’s flattened cornea and flexible lens snap light into sharp focus beneath the emerald sea ice!
+story.title: # bpm Bradycardia & # mmHg Hypoxia Tolerance!
 story.title: Compressible Air Sacs & Rigid Avian Lungs (#% O₂)!
 story.title: Crossing the Polar Thermocline & Halocline!
+story.title: Deep-Sea Plankton Light Up!
 story.title: Flattened-Cornea Underwater Vision!
 story.title: Head-First Plunge Into the Emerald Opening!
+story.title: Horizontal Search at # m
+story.title: Myoglobin Flight Keel & Dropping Heart Rate!
 
 ## diver:penguin / deep / hunt
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
@@ -1406,14 +1517,14 @@ hud.sonar: Prey Caught! 🐧
 hud.temp: #°C
 hud.zone: Twilight Zone • # – # m • Twilight Dark
 spotlight.badge: Bioluminescent Wake ✨
-spotlight.text: Below # m, beating flippers stir bioluminescent plankton into a glowing cyan wake!
-spotlight.title: Microscopic Dinoflagellates Light Up!
+spotlight.text: Below # m, beating flippers can spark faint flashes of bioluminescent plankton in the dark.
+spotlight.title: Deep-Sea Plankton Light Up!
 story.phase: CLIMBING TOWARD THE ICE OPENING
 story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
-story.text: Below # m, beating flippers stir bioluminescent plankton into a glowing cyan wake!
+story.text: Below # m, beating flippers can spark faint flashes of bioluminescent plankton in the dark.
 story.text: Kicking upward with stiff hydrofoil wings toward the sunlit opening, our Emperor penguin keeps its plumage air-coat ready for an emergency turbo burst!
 story.title: Climbing Back Toward the Turquoise Ice Hole!
-story.title: Microscopic Dinoflagellates Light Up!
+story.title: Deep-Sea Plankton Light Up!
 
 ## diver:penguin / sleep / surface
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
@@ -1461,6 +1572,11 @@ story.title: Settling on the Snow Shelf for Micro-Naps!
 story.title: Starting #-Second Ice-Shelf Micro-Naps!
 
 ## diver:penguin / sleep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do polar divers handle crushing deep-sea pressure?
 gemini.chip: How do they avoid drowning while resting?
 gemini.chip: How does a Emperor Penguin sleep underwater?
@@ -1593,6 +1709,11 @@ story.text: Off Nova Scotia, a leatherback surfaces for air after migrating thou
 story.title: A Long Way for Lunch
 
 ## diver:leatherback / deep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Leatherback Turtle right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -1610,11 +1731,26 @@ hud.lungs: Lung Volume: #% Full
 hud.mobileZone: Sunlight
 hud.sonar: Sight
 hud.zone: Sunlight Zone • # – # m • Bright Blue
+story.phase: FORAGING SCAN • STOP #/#
 story.phase: GIGANTOTHERMY • #M
+story.phase: OPEN ATLANTIC • #M+
+story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
+story.phase: PRESSURE FLEX • #M
+story.phase: SHELF FORAGING • #M
 story.phase: WING-FLIGHT DESCENT • DIVING
 story.text: A giant body, thick fat, and nonstop swimming keep its core up to #°C warmer than cold Nova Scotia water, while flipper-base heat exchangers recycle warmth.
+story.text: Below # m, beating front flippers can spark faint flashes of bioluminescent plankton in the dark.
 story.text: Broad front flippers wider than its shell drive smooth figure-# strokes downward into the cool green-blue Nova Scotia shelf.
+story.text: Dives past # m happen mostly during ocean crossings—one tracked leatherback reached # m, perhaps chasing jellies that sink deep by day.
+story.text: Gliding horizontally near # m, our leatherback sea turtle sweeps its long wing-flippers through drifting jellyfish layers.
+story.text: On the Nova Scotia shelf (< # m), foraging dives are usually shallower than ~# m, sweeping daylight waters for Lion’s mane and Moon jellyfish.
+story.text: With no rigid scutes, its leathery dermal carapace flexes under pressure, and its cartilaginous windpipe folds flat instead of being crushed.
+story.title: #-Ridge Leathery Shell & Folding Windpipe
 story.title: Core Up to +#°C Warmer Than the Sea
+story.title: Deep-Sea Plankton Light Up!
+story.title: Horizontal Search at # m
+story.title: Nova Scotia Shelf Foraging Band
+story.title: On Migration: Rare Deep Plunge (Record # m)
 story.title: Sweeping Figure-# Wing-Flight Into Cold Shelf Water
 
 ## diver:leatherback / deep / hunt
@@ -1709,6 +1845,11 @@ story.text: Open-ocean leatherbacks rarely stop swimming for long. Our turtle ta
 story.title: Settling Into Calm Pelagic Rest
 
 ## diver:leatherback / sleep / descent
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Mid-Twilight Zone
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Leatherback Turtle right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -1817,6 +1958,11 @@ story.text: Off Cape Hatteras, a Cuvier’s beaked whale takes a brief breath, t
 story.title: Brief Breath at the Slope
 
 ## diver:beaked_whale / deep / descent
+canvas.depthMarker: # m — Echolocation ON (~# m)
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone (Beaked Whale Record: # m)
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -1843,14 +1989,26 @@ hud.zone: Sunlight Zone • # – # m • Bright Blue
 spotlight.badge: Alveoli Collapsed • N₂ Limited
 spotlight.text: Below ~#–# m, alveoli compress progressively to sharply limit further nitrogen uptake—though panicked ascents can still trigger gas bubbles. Notice the chest air-sac folded flat as air shunts into the rigid trachea!
 spotlight.title: Progressive Lung Collapse Limits N₂ Uptake!
+story.phase: CAPE HATTERAS MEDIAN • #M
+story.phase: EXTREME PLUNGE • #M RECORD
+story.phase: FORAGING SCAN • STOP #/#
 story.phase: LUNG COLLAPSE • #M
 story.phase: PRESSURE ADAPTATION • N₂ LIMITED
 story.phase: RADIO SILENCE • DESCENDING
+story.phase: SONAR GATE • ~#M
+story.text: A tagged whale off Southern California reached # m (~# atm), and another off Cape Hatteras held its breath for # minutes (# h # min).
 story.text: Above ~#–# m, it emits zero echolocation clicks—staying acoustically invisible to killer whales listening near the surface.
 story.text: Below ~#–# m, alveoli compress progressively to sharply limit further nitrogen uptake—though panicked ascents can still trigger gas bubbles. Notice the chest air-sac folded flat as air shunts into the rigid trachea!
+story.text: Leveling out near # m, our Cuvier’s beaked whale patrols the pitch-black abyssal canyon with flippers tucked tight, scanning with focused clicks.
+story.text: Past ~#–# m, Cuvier’s beaked whale switches on focused cyan echolocation clicks to scan the twilight for deep-sea squid.
 story.text: Progressive lung collapse below ~#–# m sharply limits further nitrogen uptake at depth, while myoglobin-packed muscles hold extra oxygen.
+story.text: Typical deep foraging dives off Cape Hatteras average ~# m and ~# minutes—descending silently, hunting squid, and climbing diagonally.
+story.title: # m (~# atm) & #-Min Records
+story.title: Horizontal Search at # m
 story.title: Progressive Alveolar Collapse & Myoglobin
 story.title: Progressive Lung Collapse Limits N₂ Uptake!
+story.title: Radio Silence Ends — Echolocation ON
+story.title: Routine Deep Foraging Band
 story.title: Vanishing Downward in Total Silence
 
 ## diver:beaked_whale / deep / hunt
@@ -1943,6 +2101,11 @@ story.text: Between deep plunges, Cuvier’s beaked whales perform silent shallo
 story.title: Shallow Recovery & Night Rest
 
 ## diver:beaked_whale / sleep / descent
+canvas.depthMarker: # m — Echolocation ON (~# m)
+canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
+canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
+canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
+canvas.depthMarker: # m+ — Abyssal Zone (Beaked Whale Record: # m)
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -2062,6 +2225,10 @@ story.title: #st Dorsal & Pectorals Folded Flush
 story.title: The Never-Stopping Torpedo
 
 ## diver:bluefin_tuna / deep / descent
+canvas.depthMarker: # m — Deep Cold-Heart Plunge
+canvas.depthMarker: # m — Kuroshio Thermocline (~# m)
+canvas.depthMarker: # m — Midnight Zone Begins
+canvas.depthMarker: # m — Sub-Thermocline Foraging (#–# m)
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
 gemini.chip: Why does ocean temperature change with depth here?
@@ -2077,11 +2244,20 @@ hud.heartRate: slowing
 hud.mobileZone: Sunlight
 hud.sonar: Sharp Vision
 hud.zone: Sunlight Zone • # – # m • Bright Blue
+story.phase: FORAGING SCAN • STOP #/#
 story.phase: GROOVE FOLD • #M
 story.phase: KUROSHIO THERMOCLINE • DESCENDING
+story.phase: PLANKTON SPOTLIGHT • LIQUID LIGHT
+story.phase: THERMOCLINE • ~#M
+story.text: Below # m, sweeping tail strokes can spark faint flashes of bioluminescent plankton in the dark.
+story.text: Below the ~# m thermocline, retia mirabilia keep deep red muscle warm while the gill-fed heart chills to match the cold water.
+story.text: Cruising horizontally near # m, our Pacific bluefin tuna scans the Kuroshio layer with sharp vision while keeping ram ventilation flowing.
 story.text: Tucking its #st dorsal and pectoral fins into recessed body grooves cuts drag while keeping ram ventilation flowing #/#.
 story.text: Tucking its first dorsal and pectoral fins into recessed body grooves, the bluefin slices downward toward prey-rich fronts.
 story.title: #st Dorsal & Pectorals Folded Flush
+story.title: Deep-Sea Plankton Light Up!
+story.title: Horizontal Search at # m
+story.title: Hot Engine, Cold Gill-Fed Heart
 
 ## diver:bluefin_tuna / deep / hunt
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
@@ -2188,6 +2364,10 @@ story.title: Gliding on Autopilot Without Stopping
 story.title: Slowing Pace — Never Stopping
 
 ## diver:bluefin_tuna / sleep / descent
+canvas.depthMarker: # m — Deep Cold-Heart Plunge
+canvas.depthMarker: # m — Kuroshio Thermocline (~# m)
+canvas.depthMarker: # m — Midnight Zone Begins
+canvas.depthMarker: # m — Sub-Thermocline Foraging (#–# m)
 gemini.chip: How do deep-diving marine animals handle crushing pressure?
 gemini.chip: How do they avoid drowning while resting?
 gemini.chip: How does a Pacific Bluefin Tuna sleep underwater?

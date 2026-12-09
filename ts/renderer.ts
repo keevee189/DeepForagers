@@ -1148,6 +1148,52 @@ export function computeInspectBadgeX(
   return bx;
 }
 
+/** Returns species-accurate horizontal depth-zone markers for a given Hero Diver. */
+export function depthMarkerLabels(diver: DiverSpecies): readonly { depth: number; label: string }[] {
+  if (diver === 'bluefin_tuna') {
+    return [
+      { depth: 200, label: '200 m — Kuroshio Thermocline (~200 m)' },
+      { depth: 350, label: '350 m — Sub-Thermocline Foraging (300–550 m)' },
+      { depth: 600, label: '600 m — Deep Cold-Heart Plunge' },
+      { depth: 1000, label: '1,000 m — Midnight Zone Begins' },
+    ];
+  }
+  if (diver === 'beaked_whale') {
+    return [
+      { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+      { depth: 500, label: '500 m — Echolocation ON (~475 m)' },
+      { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+      { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+      { depth: 2000, label: '2,000 m+ — Abyssal Zone (Beaked Whale Record: 2,992 m)' },
+    ];
+  }
+  if (diver === 'whale') {
+    return [
+      { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+      { depth: 500, label: '500 m — Typical Sperm Whale Hunting Grounds' },
+      { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+      { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+      { depth: 2000, label: '2,000 m+ — Abyssal Zone' },
+    ];
+  }
+  if (diver === 'seal') {
+    return [
+      { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+      { depth: 500, label: '500 m — Mid-Twilight Zone' },
+      { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+      { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+      { depth: 2000, label: '2,000 m+ — Abyssal Zone (Seal Record: 2,388 m)' },
+    ];
+  }
+  return [
+    { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+    { depth: 500, label: '500 m — Mid-Twilight Zone' },
+    { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+    { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+    { depth: 2000, label: '2,000 m+ — Abyssal Zone' },
+  ];
+}
+
 export class OceanRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -3267,29 +3313,7 @@ export class OceanRenderer {
     pxPerMeter: number,
     diver: DiverSpecies = 'whale'
   ): void {
-    const markers =
-      diver === 'bluefin_tuna'
-        ? [
-            { depth: 200, label: '200 m — Kuroshio Thermocline (~200 m)' },
-            { depth: 350, label: '350 m — Sub-Thermocline Foraging (300–550 m)' },
-            { depth: 600, label: '600 m — Deep Cold-Heart Plunge' },
-            { depth: 1000, label: '1,000 m — Midnight Zone Begins' },
-          ]
-        : diver === 'beaked_whale'
-        ? [
-            { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
-            { depth: 500, label: '500 m — Echolocation ON (~475 m)' },
-            { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
-            { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
-            { depth: 2000, label: '2,000 m+ — Abyssal Zone (Beaked Whale Record: 2,992 m)' },
-          ]
-        : [
-            { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
-            { depth: 500, label: '500 m — Typical Sperm Whale Hunting Grounds' },
-            { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
-            { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
-            { depth: 2000, label: '2,000 m+ — Abyssal Zone (Seal Record: 2,388 m)' },
-          ];
+    const markers = depthMarkerLabels(diver);
 
     ctx.save();
     ctx.font = '600 12.5px "Outfit", "Plus Jakarta Sans", sans-serif';

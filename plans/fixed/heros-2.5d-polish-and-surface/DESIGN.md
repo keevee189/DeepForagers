@@ -111,6 +111,7 @@ Live visual inspection of all **8 Hero Divers** (`http://localhost:8123/` at `12
 3. **[CUT] Sparkling Bioluminescent Slipstream Wake on Fast Deep Dives *(~80% factual)*:**
    - *Reality:* Shear-triggered dinoflagellate bioluminescence is real (especially 0–200 m and in patchy deep layers), but usually fainter and more sporadic than a continuous glowing trail.
    - *Storytelling payoff:* Subtle depth-tapered bioluminescent sparkles peeling off flipper tips and flukes during fast dives or lunges immediately convey 3D velocity in the Midnight Zone.
+   - *Note:* A bioluminescent wake (`emitBiolumWake`, spotlight `biolum_wake`) already ships since 2026-11-26; this item cut only a stronger, slipstream version.
 4. **[INCLUDED] Visible Thermocline "Glass Lens" Optical Shimmer *(~80% factual)*:**
    - *Reality:* Thermoclines/haloclines do create real schlieren-like refractive waviness (divers see blurry "heat-haze" ripples), though rarely as a luminous cyan/indigo ribbon.
    - *Storytelling payoff:* Upgrading `_drawThermoclineBand` into a 2.5D undulating refractive shimmer layer makes punching through the `230 m` density boundary feel tangible.
@@ -128,6 +129,7 @@ Live visual inspection of all **8 Hero Divers** (`http://localhost:8123/` at `12
 - `ts/ui/controllers.ts` (`_animateStoryToArchive` ghost pill clearance above `.story-title`)
 - `ts/pwa.ts`, `index.html` (`SHELL_CACHE` and `app.js` cache-buster bump)
 - `tests/depth25d.test.ts` (unit tests for any new pure helpers + spotlight projection parity)
+- `tests/simulation.test.ts` (changed in `3010b6b` — foraging & papillae regression tests)
 
 ---
 
@@ -150,3 +152,10 @@ Live visual inspection of all **8 Hero Divers** (`http://localhost:8123/` at `12
 | Local checkpoint commit (`fix(heros-2.5d-polish-and-surface): implemented`) | PASS | 2026-12-08 | `df7bfc8` (clean git tree before reviews); remediation fixes at `3010b6b` |
 | `/check-code 20261208` | PASS | 2026-12-08 | Reviewed `df7bfc8`, fixes verified at `3010b6b`; Must-Fix: 0 (1 resolved); deferred: none |
 | `/check-ui plans/fixes/heros-2.5d-polish-and-surface 20261208 http://localhost:8123` | PASS | 2026-12-08 | Reviewed `df7bfc8`, fixes verified at `3010b6b` (fresh build + hard reload; `rAF` smoothness N/A without `page.evaluate`); Must-Fix: 0 (1 resolved); deferred: pre-existing `390×844` mobile header Replay/Pause & FAB/Archive overlaps, Atlas `5`/`12` legend & `Gulf & Florida`/`Leatherback` label collision, and `#settings-popover` translucent backdrop bleed-through |
+| `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8124` | PASS AFTER FIXES | 2026-12-08 | Reviewed `d137584` on `20261208`; Must-Fix: 2 (story-archive ghost no longer reaches the archive; review rows misrecorded) → fixed in `plans/fixes/heros-2.5d-review-fixes`; report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: see that fix's §2.3. |
+
+---
+
+## Decision Log
+- **2026-12-08 (Spec & Playtest):** Split into Pass A (anatomy/surface) → user playtest → Pass B (selected ~80% factual storytelling upgrades + cetacean 3/4 horizontal flukes & Bluefin Tier C background schoolmates).
+- **2026-12-08 (Implementation):** Lowered god-ray cutoff from 220 m to 160 m in shared `_drawGodRays` (`ts/renderer.ts:2038–2044`), affecting divers and episodes (`dvmTwilight`) alike (more factual, harmless).

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ClickTrailBuffer, pointToSegmentDistance } from '../ts/hitHistory.js';
+import { depthMarkerLabels } from '../ts/renderer.js';
 import { buildSystemInstruction } from '../ts/chatContext.js';
 import {
   OCEAN_ZONES as CONTENT_ZONES,
@@ -8932,5 +8933,28 @@ describe('20261206 Review Guardrails (Ep 24, Diver C, Diver D)', () => {
       ws.popups.filter((p) => p.text === 'WHOOSH! 45° Spout! 💨').length <= 1,
       'Sperm Whale spout popup must not stack duplicates'
     );
+  });
+
+  it('returns species-accurate depth markers without leaking Sperm Whale or Seal Record into other divers', () => {
+    for (const diver of DIVER_ORDER) {
+      const joined = depthMarkerLabels(diver)
+        .map((m) => m.label)
+        .join('\n');
+      assert.equal(
+        /sperm whale/i.test(joined),
+        diver === 'whale',
+        `${diver} depth markers Sperm Whale check`
+      );
+      assert.equal(
+        /seal record/i.test(joined),
+        diver === 'seal',
+        `${diver} depth markers Seal Record check`
+      );
+      assert.equal(
+        /beaked whale/i.test(joined),
+        diver === 'beaked_whale',
+        `${diver} depth markers Beaked Whale check`
+      );
+    }
   });
 });

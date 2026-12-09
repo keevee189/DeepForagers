@@ -16,6 +16,7 @@
 ### 2.1 Subject Profiles
 - **Bull Sperm Whale** (*Physeter macrocephalus*): ~16–18 m long, massive boxy spermaceti head (~1/3 of length), wrinkly slate-blue/charcoal skin, narrow underslung lower jaw with peg-like teeth, front-left blowhole, mighty triangular tail flukes, and circular sucker battle scars.
 - **Bull Southern Elephant Seal** (*Mirounga leonina*): ~4.5–5 m long, ~3 tons, plump torpedo body, bulbous proboscis snout, large light-gathering eyes, bumpy radar-sensitive whiskers (vibrissae), and side-to-side twin rear flippers.
+- **2.5D Hero Divers Rendering**: All 8 Hero Divers (`isHero25d = !state.episode`) render in pure-Canvas 2.5D via `ts/render/depth25d.ts`—3D perspective marine snow with cached foreground lens-DOF bokeh, Z-sorted depth-hazed wildlife with synced `projectCreatureScreenX` hit-testing, dorsal and under-ice caustics (`0–65 m`), volumetric sonar cones, bioluminescent bloom sprites, and 3D roll foreshortening—while Rare Ocean Episodes remain 2D until blueprint Phases 2–3 (`plans/2.5d-migration-blueprint.md`).
 
 ### 2.2 Dive Lifecycle Phases
 Every foraging trip must progress smoothly through the following sequential phases:

@@ -6576,11 +6576,11 @@ export function stepSimulation(
             category: 'behavior',
             storyIcon: '🦠',
             storyPhase: 'PLANKTON SPOTLIGHT • LIQUID LIGHT',
-            storyTitle: 'Microscopic Dinoflagellates Light Up!',
+            storyTitle: 'Deep-Sea Plankton Light Up!',
             storyText:
               state.diver === 'bluefin_tuna'
-                ? 'Below 180 m, sweeping tail strokes stir bioluminescent plankton into a glowing cyan wake!'
-                : `Below 180 m, beating ${getDiverSpec(state.diver).stroke.limbs} stir bioluminescent plankton into a glowing cyan wake!`,
+                ? 'Below 180 m, sweeping tail strokes can spark faint flashes of bioluminescent plankton in the dark.'
+                : `Below 180 m, beating ${getDiverSpec(state.diver).stroke.limbs} can spark faint flashes of bioluminescent plankton in the dark.`,
           });
         }
       }

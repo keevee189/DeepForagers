@@ -7,6 +7,7 @@ import { buildSystemInstruction, getStarterChips } from '../../ts/chatContext.js
 import { pickRandomTrip } from '../../ts/data.js';
 import { DIVER_ORDER } from '../../ts/divers.js';
 import { EPISODE_CATALOG, getEpisodeChapterStartSec } from '../../ts/episodes.js';
+import { depthMarkerLabels } from '../../ts/renderer.js';
 import {
   createDiveTripState,
   createEpisodeTripState,
@@ -146,6 +147,25 @@ export function collectDiver(diver: DiverSpecies, mode: 'deep' | 'sleep'): TextS
     const lines = new Set<string>();
     collectEvents(lines, seekDiverToStep(state, step, env, runtime));
     runSamples(state, env, runtime, DIVER_STEP_SEC, lines);
+    if (step === 1) {
+      for (const m of depthMarkerLabels(diver)) add(lines, 'canvas.depthMarker', m.label);
+    }
+    if (mode === 'deep' && step === 1) {
+      // Trigger the descent-to-foraging level-out beat (`beginForagingCurrentStop`) directly without
+      // lengthening every diver's sample loop.
+      const probe = createDiveTripState(diver, mode, {
+        viewportWidth: env.viewportWidth,
+        pxPerMeter: env.pxPerMeter,
+        tripPlan: pickRandomTrip(mode, diver, seededRng(17)),
+        xrayMode: true,
+      });
+      const probeRt = createSimRuntime(1, seededRng(17));
+      probe.phase = 'DESCENDING';
+      probe.whale.depth = Math.max(0, probe.targetDepth - 0.5);
+      for (let i = 0; i < 40 && probe.phase === 'DESCENDING'; i++) {
+        collectEvents(lines, stepSimulation(probe, 0.1, env, probeRt));
+      }
+    }
     const name = mode === 'sleep' && step === 2 ? 'sleep' : DIVE_STEPS[step];
     stops.push({ experience: experienceId('diver', diver), stop: `${mode} / ${name}`, lines });
   }

@@ -69,7 +69,8 @@ Following the successful Bull Sperm Whale ("Spermy") 2.5D pilot (`plans/fixes/sp
 4. `ts/render/divers.ts` — Full Tier A 2.5D + `drawDorsalCaustics` + smooth `1 - 0.74 * xa` X-Ray fade on `drawElephantSeal` (with `computeRollForeshortening`), `drawWeddellSeal`, `drawNarwhal` (with 3D spiral ivory tusk), and `drawEmperorPenguin` (stand + swim/slide); add `drawDorsalCaustics` & specular polish to `drawLeatherbackTurtle`, `drawBeakedWhale`, and `drawBluefinTuna`.
 5. `ts/render/creatures.ts` — Upgrade remaining 5 non-episode wildlife (`icefish`, `sea_spider`, `beluga`, `greenland_shark`, `ringed_seal`) and all 17 remaining `drawPrey` branches to Tier B 2.5D form & back/front layering.
 6. `ts/pwa.ts` — Bump `SHELL_CACHE` to `'deepforagers-shell-v104'`.
-7. `tests/depth25d.test.ts` — Add unit tests for `ringed_seal`/`penguin` foreground exclusion, `computeSonarRingRadii` narrow vs. wide cones, and `computeUnderIceCrystalDepth`.
+7. `tests/depth25d.test.ts` — Add unit tests for `ringed_seal`/`penguin` foreground exclusion, `computeSonarRingRadii` narrow vs. wide cones, and `computeUnderIceCrystalDepth` (9 tests at `daa18ae`, 12 now).
+8. `ts/renderer.ts`, `ts/render/depth25d.ts` — Chat-approved 2.5D multiplane seafloor & benthic garden (`223ec3a`, Vijay *"Please do so."*).
 
 ---
 
@@ -96,3 +97,10 @@ Following the successful Bull Sperm Whale ("Spermy") 2.5D pilot (`plans/fixes/sp
 | Local checkpoint commit (`fix(heros-in-2.5d): implemented`) + push | PASS | 2026-12-08 | Clean git tree at `daa18ae` on `20261208-heros-in-2.5D`. |
 | `/check-code 20261208 plans/fixes/heros-in-2.5d` | PASS | 2026-12-08 | Reviewed `daa18ae`; Must-Fix: 0; deferred: minor `skinAlpha²` double-multiply on dorsal caustics during X-Ray fade, 4 per-frame linear gradients in `drawIceCeilingCaustics`. |
 | `/check-ui plans/fixes/heros-in-2.5d 20261208 http://localhost:8129/` | PASS | 2026-12-08 | Reviewed `daa18ae` (built from `daa18ae`); Must-Fix: 0; deferred: pre-existing desktop toast/pill & mobile `390×844` FAB overlap items + sandboxed rAF meter (visually smooth). |
+| `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8124` | PASS AFTER FIXES | 2026-12-08 | Reviewed `d137584` on `20261208`; Must-Fix: 2 (story-archive ghost no longer reaches the archive; review rows misrecorded) → fixed in `plans/fixes/heros-2.5d-review-fixes`; report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: see that fix's §2.3. |
+
+---
+
+## Decision Log
+- **2026-12-08 (Implementation):** Added 2.5D multiplane seafloor & benthic garden (`223ec3a`, approved in chat).
+- **2026-12-08 (Review Gate):** Our choice to wait until all 8 Hero Divers were finished before running `check-*` (covering both `spermy-in-2.5d` and `heros-in-2.5d` together).

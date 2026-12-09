@@ -55,7 +55,7 @@ The **Bull Sperm Whale ("Spermy")** is DeepForagers' flagship Hero Diver, spanni
 - `ts/render/divers.ts` — upgrade Sperm Whale natural renderer (cylindrical form shading, dorsal knuckles, curved scars, near/far flippers, caustic wrap, 3D roll foreshortening) while preserving `1 - 0.74 * xa` X-Ray fade and exact X-Ray anatomy.
 - `ts/render/creatures.ts` — upgrade Colossal Squid (back/front tentacles, cylindrical crimson mantle, rim light) and Antarctic ambient wildlife (`penguin`, `krill`, `seal`, `crabeater_seal`, `leopard_seal`, `elephant_seal`, `orca`, `shark`, `bottlenose_whale`, `sperm_whale`, `comb_jelly`, `lanternfish`, `dragonfish`, `dumbo`, `jellyfish`) to Tier B 2.5D form shading, back/front school layering, and translucent dome sheen.
 - `ts/renderer.ts` — wire multiplane Antarctic icebergs, 3D perspective marine snow (back + foreground DOF pass), 3D Z-sorted ambient wildlife (with synced click/hover hit-testing and foreground small-creature pass), midnight volumetric sonar / Colossal Squid bioluminescent bloom, and sunlit 2.5D Vertical Logging Pod companions into the Sperm Whale dive column.
-- `ts/pwa.ts` — register `/dist/render/depth25d.js` in `SHELL_PRECACHE_URLS` (`SHELL_CACHE = v103`).
+- `ts/pwa.ts` — register `/dist/render/depth25d.js` in `SHELL_PRECACHE_URLS` (`SHELL_CACHE = v103` in draft; shipped `v104` at `daa18ae`, now `v105` after polish).
 - `tests/depth25d.test.ts` — unit tests for pure `depth25d.ts` projection/bounds/wildlife-depth math + existing full test suite (`npm test`) + live browser check at `1280×800` and `390×844`.
 
 ---
@@ -83,3 +83,11 @@ The **Bull Sperm Whale ("Spermy")** is DeepForagers' flagship Hero Diver, spanni
 | Local checkpoint commit (`fix(spermy-in-2.5d): implemented`) | PASS | 2026-12-08 | Clean git tree on `20261208-heros-in-2.5D` (`daa18ae`) |
 | `/check-code 20261208 plans/fixes/spermy-in-2.5d` | PASS | 2026-12-08 | Reviewed `daa18ae`; Must-Fix: 0; deferred: minor `skinAlpha²` double-multiply on dorsal caustics during X-Ray fade, 4 per-frame linear gradients in `drawIceCeilingCaustics`. |
 | `/check-ui plans/fixes/spermy-in-2.5d 20261208 http://localhost:8129/` | PASS | 2026-12-08 | Reviewed `daa18ae` (built from `daa18ae`); Must-Fix: 0; deferred: pre-existing desktop toast/pill & mobile `390×844` FAB overlap items + sandboxed rAF meter (visually smooth). |
+| `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8124` | PASS AFTER FIXES | 2026-12-08 | Reviewed `d137584` on `20261208`; Must-Fix: 2 (story-archive ghost no longer reaches the archive; review rows misrecorded) → fixed in `plans/fixes/heros-2.5d-review-fixes`; report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: see that fix's §2.3. |
+
+---
+
+## Decision Log
+- **2026-12-08 (Spec):** Z-parallax marine snow and foreground DOF span both Spermy and its prey.
+- **2026-12-08 (Implementation):** "Go for broke" on upgrading all Antarctic small creatures and Tier B fauna alongside Spermy, plus sunlit 2.5D Vertical Logging Pod companions (`118b274`..`b8248f7`).
+- **2026-12-08 (Review Gate):** Our choice to defer `check-*` until all Hero Divers were finished; covered by the combined 2.5D review.
