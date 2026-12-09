@@ -2,14 +2,14 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Approved** — updated with the 2026-12-09 counter-critique and scope agreement; approved for implementation.
+**Status: Archived** — updated with the 2026-12-09 counter-critique and scope agreement; verified and archived.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-09 | "fix spec approved." Drafted from [`plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md) (commit `4f01773`, verdict `PASS AFTER FIXES`, code reviewed at `d137584`); §2.3 scope and §2.5 decisions settled on 2026-12-09 after counter-critique. |
 | Implemented | Done | 2026-12-09 | Commit `dcebaff` (`fix(heros-2.5d-review-fixes): implemented`) on `20261209-heros-2.5d-review-fixes`. |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-09 | "verified, archive the fix" → moved to `plans/fixed/heros-2.5d-review-fixes/`. |
 
 - **Track:** `Both` — Track A for the shared Story-Archive ghost pill (M1, `ts/ui/controllers.ts`); Track B for the review-record corrections (M2), the depth-marker text (S1), the guard and doc retrofits (S2, S3) and any in-scope visual or copy items (S4–S6).
 - **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.4 (Story Dock → Story Archive glide), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) (HUD clearance of the penguin status/ghost pill), [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) §3.5 and checklist lines 72–74 (2.5D items to mirror into the template), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) (only if S4/S5 are in scope), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md) (only if S6 copy length changes).
