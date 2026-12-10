@@ -2,14 +2,14 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Approved** — Signed off 2026-12-10 (*"fix spec approved"*).
+**Status: Implemented** — Verified and archived to `plans/fixed/orca-spyhop-and-pursuit/` on 2026-12-10.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | "fix spec approved" |
 | Implemented | Done | 2026-12-10 | Commit (`fix(orca-spyhop-and-pursuit): implemented`): `5c25896` (fixes at `4755201`, `60401e5`) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-10 | "yes please lets archive it" — moved to `plans/fixed/orca-spyhop-and-pursuit/` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (`Track A` is `N/A — no routes, URL parameters, localStorage keys, overlays, or history change`).
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) (§3.5 mandatory 2.5D & Tier A/B/C anatomy), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md). [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md) and [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md) are N/A (no replay beats or soundscape changes).
