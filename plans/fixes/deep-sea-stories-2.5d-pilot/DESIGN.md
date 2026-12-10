@@ -331,7 +331,7 @@ flowchart LR
 | P baseline vs. 2.5D perf (headless, JS only) | **PASS** | 2026-12-10 | 1280×800 median: Ch1 2.7ms Nat / 2.9ms XRay (+0.8ms), Ch2 2.6ms / 2.5ms (+0.7ms), Ch3 2.4ms / 2.6ms (+0.4ms), Ch4 2.4ms / 2.4ms (+0.6ms); 390×844 Ch3 2.1ms / 2.0ms (+0.4–0.5ms). All ≤ +1.2ms budget. |
 | P live walk: Ch 1–4 Natural + X-Ray, 1280×800 and 390×844, Ch 3 replay (list exactly what was walked) | **PASS** | 2026-12-10 | Walked `humboldt_squid_double_life` Ch 1–4 Nat + X-Ray at 1280×800 and Ch 3 Nat + X-Ray at 390×844 (0 console/page/HTTP errors; target click opened fact card). |
 | P.ui2 Humboldt O₂ card clear of the Ch 3 halo at 390×844 (layout test + live) | **PASS** | 2026-12-10 | `tests/simulation.test.ts` (`P.ui2` test across Ch 1–4) + live 390×844 screenshot verified top-left card (`x=12, y=106, w=96, h=122`) clears halo and pills. |
-| P checkpoint commit | Pending | 2026-12-10 | `fix(deep-sea-stories-2.5d-pilot): pilot implemented` |
+| P checkpoint commit | **Committed** | 2026-12-10 | `c3bd3be` (`fix(deep-sea-stories-2.5d-pilot): pilot implemented`) |
 | P `/check-code` | | | |
 | P `/check-ui` | | | |
 | P Vijay playthrough | | | |

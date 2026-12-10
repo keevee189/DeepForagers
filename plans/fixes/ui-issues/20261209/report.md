@@ -9,7 +9,7 @@ Open UI issues found on 2026-12-09, kept here so they can be fixed later through
 | # | Experience | Viewport | Tier | Status | Escape gate |
 | :-: | :--- | :--- | :--- | :--- | :--- |
 | 1 | `bluefin_tuna` | desktop 1280×800 and mobile 390×844, chapter 1 | Should-Fix | Open | `check-ui` (missed) |
-| 2 | `humboldt_squid_double_life` | mobile 390×844, chapter 3 | Should-Fix | Open | `check-ui` (missed) |
+| 2 | `humboldt_squid_double_life` | mobile 390×844, chapter 3 | Should-Fix | Fixed (`c3bd3be`) | `check-ui` (missed) |
 
 ## 1. `bluefin_tuna`: the wave crest strikes through X-ray labels
 
