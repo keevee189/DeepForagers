@@ -318,9 +318,9 @@ flowchart LR
 ### 4.3 Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| F0 `typecheck && build && test` + `test:ui` | | | |
-| F0 baseline perf (headless, JS only) | | | |
-| F0 checkpoint commit | | | |
+| F0 `typecheck && build && test` + `test:ui` | **PASS** | 2026-12-10 | 413/413 unit tests (59 suites) + 43/43 UI smoke tests (`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome-stable`); `update:text-catalog` 0 diff. |
+| F0 baseline perf (headless, JS only) | **Recorded** | 2026-12-10 | `humboldt_squid_double_life` 1280×800: Ch1 1.9ms, Ch2 1.9ms, Ch3 2.0ms, Ch4 1.8ms (p95 2.3–2.5ms); Ch3 390×844: 1.6ms (p95 2.0ms). Other batches 1280×800: `brinicle` Ch2 2.5ms, `thresher_whip` Ch3 2.0ms, `cuttlefish_hypnosis` Ch2 2.1ms, `orca_wave_wash` Ch2 2.1ms. |
+| F0 checkpoint commit | Pending | 2026-12-10 | `fix(deep-sea-stories-2.5d-pilot): F0 implemented` |
 | F0 `/check-code` | | | Reviewed sha; Must-Fix; deferred |
 | P `typecheck && build && test` + `test:ui` | | | |
 | P baseline vs. 2.5D perf (headless, JS only) | | | |

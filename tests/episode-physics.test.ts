@@ -169,3 +169,19 @@ test('edge cases & guards: NaN/Infinity inputs, stacked caps, sign flips, null c
   assert.ok(computeBurstPlumePuffs(100, 100, 1.0, 1.5, 100, 20, 2.0).length <= 32);
   assert.equal(computeBurstPlumePuffs(Number.NaN, 100, 1.0, 1.5, 10, 20, 2.0).length, 0);
 });
+
+test('computeBodyRepulsionOffset: depth-gated repulsion matches 2D when omitted or same plane, and falls off across planes', () => {
+  const actor2d = [{ x: 200, y: 150, rx: 60, ry: 30 }];
+  const actorZ = [{ x: 200, y: 150, rx: 60, ry: 30, z: 0 }];
+
+  const base = computeBodyRepulsionOffset(220, 155, actor2d);
+  const samePlane = computeBodyRepulsionOffset(220, 155, actorZ, 1, 0.04);
+  assert.deepEqual(samePlane, base, 'within dz <= 0.08 must match 2D baseline');
+
+  const midPlane = computeBodyRepulsionOffset(220, 155, actorZ, 1, 0.22);
+  assert.ok(midPlane.intensity > 0 && midPlane.intensity < base.intensity, 'intermediate dz must attenuate');
+  assert.ok(Math.hypot(midPlane.dx, midPlane.dy) < Math.hypot(base.dx, base.dy));
+
+  const farPlane = computeBodyRepulsionOffset(220, 155, actorZ, 1, 0.40);
+  assert.deepEqual(farPlane, { dx: 0, dy: 0, intensity: 0 }, 'far dz >= 0.36 must produce zero repulsion');
+});

@@ -19,6 +19,7 @@ import type {
   BrinicleState,
   BubbleNetState,
   CoralSpawningState,
+  CreatureInstance,
   CuttlefishCh3Beat,
   CuttlefishHypnosisState,
   DiveMode,
@@ -10895,21 +10896,21 @@ export function resolveEpisodeFeatureWorldPos(
   state: SimulationState,
   episode: RareEpisodeId,
   featureKey: EpisodeSpotlightFeatureKey
-): { x: number; depth: number; visible: boolean } {
+): { x: number; depth: number; visible: boolean; creature?: CreatureInstance } {
   const ep = state.episode;
   if (!ep || ep.kind !== episode) {
     return { x: 0, depth: 0, visible: false };
   }
 
-  const findNearest = (kinds: readonly string[]): { x: number; depth: number } | null => {
-    let best: { x: number; depth: number } | null = null;
+  const findNearest = (kinds: readonly string[]): { x: number; depth: number; creature: CreatureInstance } | null => {
+    let best: { x: number; depth: number; creature: CreatureInstance } | null = null;
     let bestDist = Infinity;
     for (const c of state.creatures) {
       if (!kinds.includes(c.data.kind)) continue;
       const dist = Math.abs(c.x - ep.anchorX);
       if (dist < bestDist) {
         bestDist = dist;
-        best = { x: c.x, depth: c.depth };
+        best = { x: c.x, depth: c.depth, creature: c };
       }
     }
     return best;
@@ -10942,14 +10943,14 @@ export function resolveEpisodeFeatureWorldPos(
       case 'brinicle_haline_halo': {
         const benthic = findNearest(['sea_star', 'sea_urchin']);
         return benthic
-          ? { x: benthic.x, depth: benthic.depth, visible: true }
+          ? { x: benthic.x, depth: benthic.depth, visible: true, creature: benthic.creature }
           : { x: ep.anchorX - 88, depth: ep.shelfDepth - 2, visible: true };
       }
       case 'brinicle_icefish_dodge':
       case 'brinicle_icefish_escape': {
         const fish = findNearest(['icefish']);
         return fish
-          ? { x: fish.x, depth: fish.depth, visible: true }
+          ? { x: fish.x, depth: fish.depth, visible: true, creature: fish.creature }
           : { x: ep.anchorX + 120, depth: ep.shelfDepth - 14, visible: true };
       }
     }
@@ -10988,7 +10989,7 @@ export function resolveEpisodeFeatureWorldPos(
       case 'vent_goldilocks_zone': {
         const crab = findNearest(['yeti_crab']);
         return crab
-          ? { x: crab.x, depth: crab.depth, visible: true }
+          ? { x: crab.x, depth: crab.depth, visible: true, creature: crab.creature }
           : { x: ep.anchorX - 75, depth: ep.seafloorDepth - 4, visible: true };
       }
       case 'vent_bacteria_snow':
@@ -10997,13 +10998,13 @@ export function resolveEpisodeFeatureWorldPos(
       case 'vent_europa_blueprint': {
         const worm = findNearest(['giant_tube_worm']);
         return worm
-          ? { x: worm.x, depth: worm.depth, visible: true }
+          ? { x: worm.x, depth: worm.depth, visible: true, creature: worm.creature }
           : { x: ep.anchorX + 85, depth: ep.seafloorDepth - 8, visible: true };
       }
       case 'vent_ghost_octopus': {
         const octo = findNearest(['octopus', 'shrimp']);
         return octo
-          ? { x: octo.x, depth: octo.depth, visible: true }
+          ? { x: octo.x, depth: octo.depth, visible: true, creature: octo.creature }
           : { x: ep.anchorX + 135, depth: ep.seafloorDepth - 12, visible: true };
       }
     }
@@ -11021,13 +11022,13 @@ export function resolveEpisodeFeatureWorldPos(
       case 'whalefall_scavengers': {
         const scav = findNearest(['shark', 'hagfish']);
         return scav
-          ? { x: scav.x, depth: scav.depth, visible: true }
+          ? { x: scav.x, depth: scav.depth, visible: true, creature: scav.creature }
           : { x: ep.anchorX - 65, depth: ep.seafloorDepth - 12, visible: true };
       }
       case 'whalefall_giant_isopods': {
         const iso = findNearest(['isopod', 'rattail']);
         return iso
-          ? { x: iso.x, depth: iso.depth, visible: true }
+          ? { x: iso.x, depth: iso.depth, visible: true, creature: iso.creature }
           : { x: ep.anchorX + 60, depth: ep.seafloorDepth - 5, visible: true };
       }
       case 'whalefall_ivory_skeleton':
@@ -11056,20 +11057,20 @@ export function resolveEpisodeFeatureWorldPos(
       case 'dvm_krill_vanguard': {
         const krill = findNearest(['krill']);
         return krill
-          ? { x: krill.x, depth: krill.depth, visible: true }
+          ? { x: krill.x, depth: krill.depth, visible: true, creature: krill.creature }
           : { x: ep.anchorX + 68, depth: Math.max(12, ep.isolumeDepthM - 20), visible: true };
       }
       case 'dvm_counter_illum':
       case 'dvm_swim_bladders': {
         const lant = findNearest(['lanternfish']);
         return lant
-          ? { x: lant.x, depth: lant.depth, visible: true }
+          ? { x: lant.x, depth: lant.depth, visible: true, creature: lant.creature }
           : { x: ep.anchorX - 42, depth: ep.isolumeDepthM + 4, visible: true };
       }
       case 'dvm_jellies_squids': {
         const gel = findNearest(['comb_jelly', 'jellyfish']);
         return gel
-          ? { x: gel.x, depth: gel.depth, visible: true }
+          ? { x: gel.x, depth: gel.depth, visible: true, creature: gel.creature }
           : { x: ep.anchorX + 85, depth: ep.isolumeDepthM + 22, visible: true };
       }
       case 'dvm_phantom_seafloor':

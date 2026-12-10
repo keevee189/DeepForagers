@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  EPISODE_WATER_PRESETS,
   computeAcousticEchoIntensity,
   computeCreatureDepth,
+  computeEpisodeActorDepth,
   computeRollForeshortening,
   computeSonarRingRadii,
   computeUnderIceCrystalDepth,
@@ -13,8 +15,9 @@ import {
   projectZ,
 } from '../ts/render/depth25d.js';
 import { WILDLIFE_CATALOG } from '../ts/content.js';
-import { hitTestScene, resolveSpotlightScreenPos } from '../ts/renderer.js';
-import { createDiveTripState } from '../ts/simEngine.js';
+import { EPISODE_25D_ENABLED, hitTestScene, is25dScene, resolveSpotlightScreenPos } from '../ts/renderer.js';
+import { createDiveTripState, createEpisodeTripState, createSimRuntime, seekEpisodeToChapter } from '../ts/simEngine.js';
+import { resolveEpisodeFeatureWorldPos } from '../ts/episodes.js';
 
 test('projectZ: foreground z < 0 magnifies, background z > 0 shrinks, and extreme negative z clamps safely', () => {
   assert.equal(projectZ(0), 1);
@@ -219,4 +222,130 @@ test('resolveSpotlightScreenPos agrees with hitTestScene on 2.5D creature projec
   assert.ok(pos.visibilityAlpha > 0);
   const hit = hitTestScene(s, pos.x, pos.y, 1280, 800);
   assert.deepEqual(hit, { kind: 'creature', creatureId: 'icefish' });
+});
+
+test('computeEpisodeActorDepth: deterministic, hero/target on z=0, large support never foreground', () => {
+  const a = computeEpisodeActorDepth('humboldt_squid_double_life', 3, 18, 'support');
+  const b = computeEpisodeActorDepth('humboldt_squid_double_life', 3, 18, 'support');
+  assert.deepEqual(a, b, 'must be deterministic');
+
+  for (let i = 0; i < 20; i++) {
+    const hero = computeEpisodeActorDepth('humboldt_squid_double_life', i, 60, 'hero');
+    assert.deepEqual(hero, { z: 0, scale: 1, alpha: 1, foreground: false });
+    const target = computeEpisodeActorDepth('humboldt_squid_double_life', i, 22, 'target');
+    assert.deepEqual(target, { z: 0, scale: 1, alpha: 1, foreground: false });
+    const large = computeEpisodeActorDepth('humboldt_squid_double_life', i, 48, 'support');
+    assert.equal(large.foreground, false, 'large support actors must never enter foreground');
+    assert.ok(large.z > 0 && large.scale <= 1);
+    const bg = computeEpisodeActorDepth('humboldt_squid_double_life', i, 14, 'background');
+    assert.equal(bg.foreground, false);
+    assert.ok(bg.z >= 0.38 && bg.z <= 1.15);
+  }
+});
+
+test('EPISODE_WATER_PRESETS: all 6 presets bounded and allowGlow restricted to twilight/midnight', () => {
+  const keys = ['pelagicSunlit', 'reefMacro', 'turbidShallow', 'twilight', 'midnight', 'underIce'] as const;
+  for (const k of keys) {
+    const p = EPISODE_WATER_PRESETS[k];
+    assert.ok(p.density >= 0.4 && p.density <= 1.0);
+    assert.ok(p.sizeScale >= 0.7 && p.sizeScale <= 1.45);
+    assert.ok(p.bgAlpha >= 0.2 && p.bgAlpha <= 0.7);
+    assert.ok(p.fgAlpha >= 0.15 && p.fgAlpha <= 0.6);
+    assert.equal(p.allowGlow, k === 'twilight' || k === 'midnight');
+  }
+});
+
+test('hitTestScene (F0.9 / N2): nearest foreground creature wins over overlapping background creature regardless of array order', () => {
+  let fgUid = -1;
+  let bgUid = -1;
+  for (let uid = 1; uid <= 200; uid++) {
+    const d = computeCreatureDepth(uid, 16, 'krill');
+    if (fgUid === -1 && d.foreground) fgUid = uid;
+    if (bgUid === -1 && d.z > 0.5) bgUid = uid;
+    if (fgUid !== -1 && bgUid !== -1) break;
+  }
+  assert.ok(fgUid !== -1 && bgUid !== -1);
+
+  const krillData = WILDLIFE_CATALOG.find((w) => w.id === 'krill')!;
+  const icefishData = WILDLIFE_CATALOG.find((w) => w.id === 'icefish')!;
+  const bgDepth = computeCreatureDepth(bgUid, icefishData.size, icefishData.kind);
+  const fgDepth = computeCreatureDepth(fgUid, krillData.size, krillData.kind);
+
+  const s = createDiveTripState('penguin', 'typical', { viewportWidth: 1280 });
+  s.cameraX = 0;
+  s.cameraDepth = 40;
+  s.pxPerMeter = 4.5;
+  // Place both at viewport center (x = 640 -> invariant under projectCreatureScreenX)
+  const bgCreature = {
+    uid: bgUid,
+    data: icefishData,
+    x: 640,
+    depth: 50,
+    vx: 0,
+    vy: 0,
+    phase: 0,
+    interacted: false,
+    flashTimer: 0,
+  };
+  const fgCreature = {
+    uid: fgUid,
+    data: krillData,
+    x: 640,
+    depth: 50,
+    vx: 0,
+    vy: 0,
+    phase: 0,
+    interacted: false,
+    flashTimer: 0,
+  };
+  assert.ok(fgDepth.z < bgDepth.z);
+
+  // Put background creature FIRST in the array; foreground must still win
+  s.creatures = [bgCreature, fgCreature];
+  const hit = hitTestScene(s, 640, depthToScreenYProxy(50, s.cameraDepth, s.pxPerMeter, 800), 1280, 800);
+  assert.deepEqual(hit, { kind: 'creature', creatureId: 'krill' });
+});
+
+function depthToScreenYProxy(depthM: number, cameraDepth: number, pxPerMeter: number, height: number): number {
+  return height * 0.42 + (depthM - cameraDepth) * pxPerMeter;
+}
+
+test('EPISODE_25D_ENABLED parity & seek determinism', () => {
+  const env = { viewportWidth: 1280, pxPerMeter: 4.5 };
+  const rt = createSimRuntime();
+  for (const epId of EPISODE_25D_ENABLED) {
+    const s = createEpisodeTripState(epId, 'seal', { viewportWidth: 1280 });
+    assert.equal(is25dScene(s), true, `${epId} in EPISODE_25D_ENABLED must satisfy is25dScene`);
+    seekEpisodeToChapter(s, 2, env, rt);
+    const posSeek = resolveEpisodeFeatureWorldPos(s, epId, 'brinicle_ice_chimney');
+    const posAgain = resolveEpisodeFeatureWorldPos(s, epId, 'brinicle_ice_chimney');
+    assert.deepEqual(posSeek, posAgain);
+  }
+  const sSeek = createEpisodeTripState('humboldt_squid_double_life', 'seal', { viewportWidth: 1280 });
+  seekEpisodeToChapter(sSeek, 3, env, rt);
+  const d1 = computeEpisodeActorDepth('humboldt_squid_double_life', 5, 16, 'support');
+  const d2 = computeEpisodeActorDepth('humboldt_squid_double_life', 5, 16, 'support');
+  assert.deepEqual(d1, d2);
+
+  // Creature-anchored episode_feature returns creature for 2.5D projection parity
+  const brinicle = createEpisodeTripState('brinicle', 'seal', { viewportWidth: 1280 });
+  const seaStarData = WILDLIFE_CATALOG.find((w) => w.id === 'sea_star');
+  if (seaStarData) {
+    brinicle.creatures = [
+      {
+        uid: 77,
+        data: seaStarData,
+        x: brinicle.episode!.anchorX - 40,
+        depth: 65,
+        vx: 0,
+        vy: 0,
+        phase: 0.2,
+        interacted: false,
+        flashTimer: 0,
+      },
+    ];
+    const wp = resolveEpisodeFeatureWorldPos(brinicle, 'brinicle', 'brinicle_benthic_encase');
+    assert.equal(wp.visible, true);
+    assert.equal(wp.creature?.uid, 77);
+  }
 });

@@ -84,6 +84,7 @@ import {
   drawVolumetricSonarCone,
   projectCreatureScreenX,
   type BioCloudParticle,
+  type CreatureDepthPlacement,
   type DepthSnowParticle,
 } from './render/depth25d.js';
 import {
@@ -102,6 +103,7 @@ import type {
   PhenomenonSpotlight,
   PopupCallout,
   PreyInstance,
+  RareEpisodeId,
   RgbColor,
   SimulationState,
   SonarWave,
@@ -113,6 +115,25 @@ export type PortraitTarget =
   | { kind: 'prey'; preyId: string }
   | { kind: 'creature'; creatureId: string }
   | { kind: 'episode_feature'; featureId: EpisodeFeatureId };
+
+/** Episodes that have completed 2.5D migration. Empty in F0; populated per batch. */
+export const EPISODE_25D_ENABLED: ReadonlySet<RareEpisodeId> = new Set<RareEpisodeId>();
+
+/** True when the active scene uses the shared 2.5D depth pipeline (all Hero Divers + enabled episodes). */
+export function is25dScene(state: Pick<SimulationState, 'episode'>): boolean {
+  return state.episode === null || EPISODE_25D_ENABLED.has(state.episode.kind);
+}
+
+/** Shared pure 2.5D creature depth and screen-X projection used by renderer, hit-testing, and spotlights. */
+export function projectCreature25d(
+  c: CreatureInstance,
+  cameraX: number,
+  viewportWidth: number
+): { depthInfo: CreatureDepthPlacement; sx: number } {
+  const depthInfo = computeCreatureDepth(c.uid ?? Math.round(c.phase * 1000), c.data.size, c.data.kind);
+  const sx = projectCreatureScreenX(c.x, cameraX, viewportWidth, depthInfo.scale);
+  return { depthInfo, sx };
+}
 
 interface Snowflake {
   x: number;
@@ -253,13 +274,8 @@ export function resolveSpotlightScreenPos(
       };
     }
     let sx = creature.x - state.cameraX;
-    if (!state.episode) {
-      const depthInfo = computeCreatureDepth(
-        creature.uid ?? Math.round(creature.phase * 1000),
-        creature.data.size,
-        creature.data.kind
-      );
-      sx = projectCreatureScreenX(creature.x, state.cameraX, viewportWidth, depthInfo.scale);
+    if (is25dScene(state)) {
+      sx = projectCreature25d(creature, state.cameraX, viewportWidth).sx;
     }
     const sy = depthToScreenY(creature.depth, state.cameraDepth, state.pxPerMeter, viewportHeight);
     return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
@@ -270,7 +286,10 @@ export function resolveSpotlightScreenPos(
     if (!wp.visible) {
       return { x: viewportWidth * 0.5, y: viewportHeight * 0.5, visibilityAlpha: 0 };
     }
-    const sx = wp.x - state.cameraX;
+    const sx =
+      is25dScene(state) && wp.creature
+        ? projectCreature25d(wp.creature, state.cameraX, viewportWidth).sx
+        : wp.x - state.cameraX;
     const sy = depthToScreenY(wp.depth, state.cameraDepth, state.pxPerMeter, viewportHeight);
     return { x: sx, y: sy, visibilityAlpha: edgeFade(sx, sy) };
   }
@@ -408,18 +427,27 @@ function hitTestSceneUnzoomed(
     }
   }
 
-  const isHero25d = !state.episode;
-  for (const c of state.creatures) {
-    const sy = depthToScreenY(c.depth, cameraDepth, pxPerMeter, viewportHeight);
-    if (isHero25d) {
-      const depthInfo = computeCreatureDepth(c.uid ?? Math.round(c.phase * 1000), c.data.size, c.data.kind);
-      const sx = projectCreatureScreenX(c.x, state.cameraX, viewportWidth, depthInfo.scale);
+  const is25d = is25dScene(state);
+  if (is25d) {
+    const sorted = state.creatures
+      .map((c) => {
+        const { depthInfo, sx } = projectCreature25d(c, state.cameraX, viewportWidth);
+        return { c, depthInfo, sx };
+      })
+      .sort((a, b) => a.depthInfo.z - b.depthInfo.z);
+    for (const { c, depthInfo, sx } of sorted) {
+      const sy = depthToScreenY(c.depth, cameraDepth, pxPerMeter, viewportHeight);
       const hitR = Math.max(36, (c.data.size + 14) * depthInfo.scale);
       if (Math.hypot(cx - sx, cy - sy) < hitR) {
         return { kind: 'creature', creatureId: c.data.id };
       }
-    } else if (Math.hypot(worldX - c.x, cy - sy) < Math.max(40, c.data.size + 14)) {
-      return { kind: 'creature', creatureId: c.data.id };
+    }
+  } else {
+    for (const c of state.creatures) {
+      const sy = depthToScreenY(c.depth, cameraDepth, pxPerMeter, viewportHeight);
+      if (Math.hypot(worldX - c.x, cy - sy) < Math.max(40, c.data.size + 14)) {
+        return { kind: 'creature', creatureId: c.data.id };
+      }
     }
   }
 
@@ -1148,8 +1176,17 @@ export function computeInspectBadgeX(
   return bx;
 }
 
-/** Returns species-accurate horizontal depth-zone markers for a given Hero Diver. */
-export function depthMarkerLabels(diver: DiverSpecies): readonly { depth: number; label: string }[] {
+/** Returns species-accurate horizontal depth-zone markers for a Hero Diver, or neutral oceanographic labels for episodes (`null`). */
+export function depthMarkerLabels(diver: DiverSpecies | null): readonly { depth: number; label: string }[] {
+  if (diver === null) {
+    return [
+      { depth: 200, label: '200 m — Twilight Zone Begins (Sunlight Fades)' },
+      { depth: 500, label: '500 m — Mid-Twilight Zone' },
+      { depth: 1000, label: '1,000 m — Midnight Zone Begins (Total Darkness)' },
+      { depth: 1500, label: '1,500 m — Extreme Pressure (151 Atmospheres)' },
+      { depth: 2000, label: '2,000 m+ — Abyssal Zone' },
+    ];
+  }
   if (diver === 'bluefin_tuna') {
     return [
       { depth: 200, label: '200 m — Kuroshio Thermocline (~200 m)' },
@@ -1319,6 +1356,9 @@ export class OceanRenderer {
       },
       get dpr(): number {
         return self.dpr;
+      },
+      get depthSnow(): readonly DepthSnowParticle[] {
+        return self.depthSnow;
       },
       depthToY: (d, camD, pxPerM) => self.depthToY(d, camD, pxPerM),
       drawGlowSprite: (ctx, x, y, rx, ry, key, r, g, b, alpha) =>
@@ -2092,16 +2132,16 @@ export class OceanRenderer {
     }
 
     // 4. Subtle Depth Milestone Lines in background
-    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.diver);
+    this._drawDepthMarkers(ctx, width, height, cameraDepth, pxPerMeter, state.episode ? null : state.diver);
 
     // 4.5 Polar Thermocline / Halocline Shimmer (200–260 m density boundary; polar waters only)
     if (diverSpec.region === 'antarctic' || diverSpec.region === 'arctic') {
       this._drawThermoclineBand(ctx, width, height, cameraX, cameraDepth, pxPerMeter, time);
     }
 
-    // 5. Marine Snow & Bioluminescent Plankton (3D Z-parallax across all 8 Hero Divers)
-    const isHero25d = !state.episode;
-    if (isHero25d) {
+    // 5. Marine Snow & Bioluminescent Plankton (3D Z-parallax across all 8 Hero Divers + 2.5D episodes)
+    const is25d = is25dScene(state);
+    if (is25d) {
       drawDepthSnowPass(ctx, this.depthSnow, {
         width,
         height,
@@ -2276,7 +2316,7 @@ export class OceanRenderer {
       heroDistPx: number;
     }> = [];
 
-    if (isHero25d) {
+    if (is25d) {
       const bgCreatures: Array<{
         c: CreatureInstance;
         sx: number;
@@ -2288,8 +2328,7 @@ export class OceanRenderer {
       }> = [];
 
       for (const c of creatures) {
-        const depthInfo = computeCreatureDepth(c.uid ?? Math.round(c.phase * 1000), c.data.size, c.data.kind);
-        const sx = projectCreatureScreenX(c.x, cameraX, width, depthInfo.scale);
+        const { depthInfo, sx } = projectCreature25d(c, cameraX, width);
         const sy = this.depthToY(c.depth, cameraDepth, pxPerMeter);
         if (sy < -120 || sy > height + 120 || sx < -140 || sx > width + 140) continue;
         const heroDistPx = Math.hypot(sx - heroSx, sy - heroSy);
@@ -2394,7 +2433,7 @@ export class OceanRenderer {
           ctx.scale(suctionZoom, suctionZoom);
           ctx.translate(-px, -py);
         }
-        const bioProfile = !isHero25d
+        const bioProfile = !is25d
           ? null
           : prey.data.id === 'colossal_squid'
             ? { radius: 92 * prey.data.size, strength: 1.0 }
@@ -2549,7 +2588,7 @@ export class OceanRenderer {
     this._drawParticles(ctx, particles, cameraX, cameraDepth, pxPerMeter);
 
     // 11.2 Foreground Small Wildlife & Through-the-Lens Soft Bokeh (in front of hero and prey)
-    if (isHero25d) {
+    if (is25d) {
       const fgCreatureFade = 1 - 0.45 * this.xrayAlpha;
       for (const item of foregroundCreatures) {
         if (state.hoveredTarget?.kind === 'creature' && state.hoveredTarget.creatureId === item.c.data.id) {
@@ -3311,7 +3350,7 @@ export class OceanRenderer {
     height: number,
     cameraDepth: number,
     pxPerMeter: number,
-    diver: DiverSpecies = 'whale'
+    diver: DiverSpecies | null = 'whale'
   ): void {
     const markers = depthMarkerLabels(diver);
 

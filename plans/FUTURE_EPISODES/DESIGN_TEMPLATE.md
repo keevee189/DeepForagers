@@ -181,7 +181,7 @@ How the design meets it (list the actual content). Mirrors the standard's §2 ch
 - [ ] Ocean Reel clip: `SCREENSAVER_CLIPS[id]` set to the signature moment (`startSec`, `durationSec`, `xray`), ending before completion. *Code: tests. UI: start the reel (`V`) and watch the clip play.*
 
 ### 11.6 Dimensional Rendering — [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md)
-How the design meets it (list every actor with its tier):
+How the design meets it (include the **2.5D depth plan**: actor tiers & depth planes, biome preset, light sources, and which actors stay on `z = 0`):
 - [ ] Tier map: each actor listed with its tier (A Hero / B Supporting / C Background).
 - [ ] Tier A hero: form shading (real countershading where present), highlight/rim light, body-wrapping markings, near/far appendages, eye specular, transmitted light on translucent parts.
 - [ ] Tier B supporting actors: body shading plus back/front layering for groups; individuals visible against the water.
@@ -193,9 +193,9 @@ How the design meets it (list every actor with its tier):
 - [ ] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
 - [ ] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
 - [ ] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
-- [ ] 2.5D ecosystem parity (if 2.5D): Every spawning wildlife species, prey, and secondary-mode companion (e.g., Sleep Mode pod) in the experience's region/chapters is audited and shaded—zero flat cutouts left beside a 2.5D hero.
-- [ ] Zero live blur filters (if 2.5D): All foreground bokeh and bioluminescent bloom use once-cached offscreen sprites (`ts/render/depth25d.ts`), throttled on mobile (`W ≤ 640`), and fade cleanly in X-Ray.
-- [ ] Synced 2.5D hit-testing (if 2.5D): Click/hover hit-testing uses the same `projectCreatureScreenX` / `computeCreatureDepth` math as the renderer.
+- [ ] 2.5D ecosystem parity: Every spawning wildlife species, prey, and secondary-mode companion (e.g., Sleep Mode pod) in the experience's region/chapters is audited and shaded—zero flat cutouts left beside a 2.5D hero.
+- [ ] Zero live blur filters: All foreground bokeh and bioluminescent bloom use once-cached offscreen sprites (`ts/render/depth25d.ts`), throttled on mobile (`W ≤ 640`), and fade cleanly in X-Ray.
+- [ ] Synced 2.5D hit-testing: Click/hover hit-testing uses the same `projectCreatureScreenX` / `computeCreatureDepth` math as the renderer.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it (habitat preset per chapter, opening cue, incidental pool, replay sound mode):

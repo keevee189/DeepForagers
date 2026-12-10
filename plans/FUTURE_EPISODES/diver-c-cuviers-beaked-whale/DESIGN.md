@@ -220,6 +220,9 @@ How the design meets it: **Tier A** — Cuvier's Beaked Whale (countershaded sla
 - [x] Performance: crowds (`> ~20`) use cached sprites or shared gradients.
 - [x] Hero framing & viewport-aware zoom: hero is framed as the centerpiece without breaking relative prey proportions, using two viewport-width zoom values (`desktop` vs. `mobile < 640 px`) if desktop zoom crowds mobile.
 - [x] Vivid & accurate feeding / signature-action animation: prey capture and consumption (or signature foraging act) is animated with clear, biomechanically accurate articulation (no generic lunge or instant vanish) in both natural view and X-Ray.
+- [x] 2.5D ecosystem parity: Hero Diver `beaked_whale` shares the `heros-in-2.5d` world-depth pipeline (`computeCreatureDepth`, `drawDepthSnowPass`, Tier B wildlife).
+- [x] Zero live blur filters: Foreground bokeh and bioluminescent bloom use once-cached offscreen sprites (`ts/render/depth25d.ts`), throttled on mobile (`W ≤ 640`), and fade cleanly in X-Ray.
+- [x] Synced 2.5D hit-testing: `hitTestScene` and `resolveSpotlightScreenPos` share `projectCreatureScreenX` / `computeCreatureDepth`.
 
 ### 11.7 Episode Soundscape — [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md)
 How the design meets it: Hero Diver habitat bed glides from `surface_waves` → `twilight` (`> 200 m`) → `abyssal` (`> 1,000 m`); quiet above `~475 m` and on ascent (`~760 m+`), with subtle echolocation click cues only inside the active foraging depth band (C4, C5) and quiet suction water-rush cues in Phase 3 (no unverified vocalizations).

@@ -20,6 +20,7 @@ import type {
   EpisodeFeatureId,
   BubbleNetState,
 } from "../types.js";
+import type { DepthSnowParticle } from "./depth25d.js";
 
 
 
@@ -56,6 +57,8 @@ export interface EpisodeRenderContext {
   readonly heroInspectBadge?: HudRect | null;
   /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
   recordXrayPillRect?(rect: HudRect): void;
+  /** Shared deterministic 3D snow/particle field for 2.5D episode water columns. */
+  readonly depthSnow?: readonly DepthSnowParticle[];
 }
 
 

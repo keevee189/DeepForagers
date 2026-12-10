@@ -8,6 +8,8 @@
  *  - Automatic mobile particle throttling (`width <= 640`)
  */
 
+import type { RareEpisodeId } from '../types.js';
+
 export interface DepthSnowParticle {
   readonly x: number;
   readonly y: number;
@@ -175,6 +177,92 @@ export function projectCreatureScreenX(
   return viewportWidth * 0.5 + (baseX - viewportWidth * 0.5) * parallax;
 }
 
+export type EpisodeActorRole = 'hero' | 'target' | 'support' | 'background';
+
+/** Deterministic 32-bit FNV-1a hash of an episode ID combined with actor index -> [0, 1). */
+function hashEpisodeActor01(kind: RareEpisodeId, actorIndex: number): number {
+  let h = 2166136261;
+  for (let i = 0; i < kind.length; i++) {
+    h ^= kind.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const idx = Math.floor(actorIndex);
+  h ^= idx & 0xffff;
+  h = Math.imul(h, 16777619);
+  const s = Math.sin((h >>> 0) * 0.001 + idx * 127.1 + 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+/**
+ * Deterministic 3D depth-plane assignment for local episode actors.
+ * Hero and clickable targets stay on the `z = 0` stage plane (Decision Q2);
+ * large support actors never enter the foreground (`z < 0`).
+ */
+export function computeEpisodeActorDepth(
+  kind: RareEpisodeId,
+  actorIndex: number,
+  size: number,
+  role: EpisodeActorRole
+): CreatureDepthPlacement {
+  if (role === 'hero' || role === 'target') {
+    return { z: 0, scale: 1, alpha: 1, foreground: false };
+  }
+
+  const u = hashEpisodeActor01(kind, actorIndex);
+
+  if (role === 'background') {
+    const z = 0.38 + u * 0.77; // [0.38, 1.15]
+    return {
+      z,
+      scale: projectZ(z),
+      alpha: depthHazeAlpha(z, 0.78, 0.42),
+      foreground: false,
+    };
+  }
+
+  // role === 'support': mirror computeCreatureDepth plane rules
+  if (size >= 34) {
+    const z = 0.04 + u * 0.78;
+    return {
+      z,
+      scale: projectZ(z),
+      alpha: depthHazeAlpha(z, 0.98, 0.58),
+      foreground: false,
+    };
+  }
+
+  if (u < 0.22) {
+    const t = u / 0.22;
+    const z = -0.18 + t * 0.12;
+    return {
+      z,
+      scale: projectZ(z),
+      alpha: 0.96,
+      foreground: true,
+    };
+  }
+
+  if (u < 0.60) {
+    const t = (u - 0.22) / 0.38;
+    const z = -0.02 + t * 0.20;
+    return {
+      z,
+      scale: projectZ(z),
+      alpha: 0.94 + (1 - t) * 0.06,
+      foreground: false,
+    };
+  }
+
+  const t = (u - 0.60) / 0.40;
+  const z = 0.34 + t * 0.70;
+  return {
+    z,
+    scale: projectZ(z),
+    alpha: depthHazeAlpha(z, 0.84, 0.50),
+    foreground: false,
+  };
+}
+
 /**
  * Generates a deterministic `(x, y, z)` marine-snow / bubble field with a reserved
  * foreground bokeh slice (`fgRatio`) closer to the lens than the hero plane.
@@ -223,6 +311,7 @@ export function createBioCloudParticles(count = 38): BioCloudParticle[] {
 interface SoftSpriteAtlas {
   readonly snowSoft: HTMLCanvasElement;
   readonly bubbleSoft: HTMLCanvasElement;
+  readonly detritusSoft: HTMLCanvasElement;
   readonly bioCyan: HTMLCanvasElement;
   readonly bioAmber: HTMLCanvasElement;
 }
@@ -260,6 +349,11 @@ function getSoftSpriteAtlas(): SoftSpriteAtlas | null {
     [0.88, 'rgba(125, 211, 252, 0.12)'],
     [1, 'rgba(125, 211, 252, 0)'],
   ]);
+  const detritusSoft = makeSoftSprite(48, [
+    [0, 'rgba(232, 216, 178, 0.46)'],
+    [0.45, 'rgba(196, 178, 134, 0.18)'],
+    [1, 'rgba(166, 148, 108, 0)'],
+  ]);
   const bioCyan = makeSoftSprite(64, [
     [0, 'rgba(165, 243, 252, 0.90)'],
     [0.28, 'rgba(56, 189, 248, 0.46)'],
@@ -272,8 +366,8 @@ function getSoftSpriteAtlas(): SoftSpriteAtlas | null {
     [0.7, 'rgba(244, 63, 94, 0.11)'],
     [1, 'rgba(244, 63, 94, 0)'],
   ]);
-  if (!snowSoft || !bubbleSoft || !bioCyan || !bioAmber) return null;
-  cachedAtlas = { snowSoft, bubbleSoft, bioCyan, bioAmber };
+  if (!snowSoft || !bubbleSoft || !detritusSoft || !bioCyan || !bioAmber) return null;
+  cachedAtlas = { snowSoft, bubbleSoft, detritusSoft, bioCyan, bioAmber };
   return cachedAtlas;
 }
 
@@ -657,5 +751,196 @@ export function computeAcousticEchoIntensity(
   }
 
   return Math.max(0, Math.min(1, peak));
+}
+
+export type EpisodeWaterColumnPreset =
+  | 'pelagicSunlit'
+  | 'reefMacro'
+  | 'turbidShallow'
+  | 'twilight'
+  | 'midnight'
+  | 'underIce';
+
+export interface EpisodeWaterPresetConfig {
+  readonly density: number;
+  readonly sizeScale: number;
+  readonly bgRgb: readonly [number, number, number];
+  readonly bgAlpha: number;
+  readonly fgAlpha: number;
+  readonly fgSprite: 'bubble' | 'snow' | 'detritus';
+  readonly driftY: number;
+  readonly allowGlow: boolean;
+}
+
+export const EPISODE_WATER_PRESETS: Readonly<Record<EpisodeWaterColumnPreset, EpisodeWaterPresetConfig>> = {
+  pelagicSunlit: {
+    density: 0.78,
+    sizeScale: 0.95,
+    bgRgb: [204, 242, 255],
+    bgAlpha: 0.56,
+    fgAlpha: 0.48,
+    fgSprite: 'bubble',
+    driftY: -12,
+    allowGlow: false,
+  },
+  reefMacro: {
+    density: 0.58,
+    sizeScale: 1.38,
+    bgRgb: [232, 218, 182],
+    bgAlpha: 0.48,
+    fgAlpha: 0.36,
+    fgSprite: 'detritus',
+    driftY: 4,
+    allowGlow: false,
+  },
+  turbidShallow: {
+    density: 1.0,
+    sizeScale: 1.25,
+    bgRgb: [194, 184, 152],
+    bgAlpha: 0.62,
+    fgAlpha: 0.46,
+    fgSprite: 'detritus',
+    driftY: 5,
+    allowGlow: false,
+  },
+  twilight: {
+    density: 0.72,
+    sizeScale: 0.95,
+    bgRgb: [192, 232, 255],
+    bgAlpha: 0.46,
+    fgAlpha: 0.34,
+    fgSprite: 'snow',
+    driftY: 8,
+    allowGlow: true,
+  },
+  midnight: {
+    density: 0.64,
+    sizeScale: 0.88,
+    bgRgb: [176, 218, 246],
+    bgAlpha: 0.38,
+    fgAlpha: 0.26,
+    fgSprite: 'snow',
+    driftY: 9,
+    allowGlow: true,
+  },
+  underIce: {
+    density: 0.68,
+    sizeScale: 0.9,
+    bgRgb: [214, 246, 255],
+    bgAlpha: 0.52,
+    fgAlpha: 0.42,
+    fgSprite: 'snow',
+    driftY: 5,
+    allowGlow: false,
+  },
+};
+
+export interface EpisodeWaterColumnOptions {
+  readonly width: number;
+  readonly height: number;
+  readonly time: number;
+  readonly pass: 'bg' | 'fg';
+  readonly preset: EpisodeWaterColumnPreset;
+  readonly xrayAlpha: number;
+  readonly cameraX?: number;
+  readonly cameraDepth?: number;
+  readonly pxPerMeter?: number;
+  readonly surfaceY?: number;
+  readonly thermoclineY?: number;
+}
+
+let defaultEpisodeSnowField: readonly DepthSnowParticle[] | null = null;
+function getDefaultEpisodeSnowField(): readonly DepthSnowParticle[] {
+  if (!defaultEpisodeSnowField) {
+    defaultEpisodeSnowField = createDepthSnowField(115, 0.15);
+  }
+  return defaultEpisodeSnowField;
+}
+
+/**
+ * Water-column 2.5D suspended-particle / marine-snow pass for takeover episode drawers.
+ * Reuses cached soft sprites (zero live blur filters), throttles on mobile (`width <= 640`),
+ * and fades foreground bokeh cleanly in X-Ray (`1 - 0.85 * xrayAlpha`).
+ */
+export function drawEpisodeWaterColumn25d(
+  ctx: CanvasRenderingContext2D,
+  rctx: { readonly depthSnow?: readonly DepthSnowParticle[] },
+  opts: EpisodeWaterColumnOptions
+): void {
+  const { width, height, time, pass, preset, xrayAlpha } = opts;
+  const fgFade = pass === 'fg' ? Math.max(0, 1 - 0.85 * xrayAlpha) : 1;
+  if (fgFade <= 0.02) return;
+
+  const atlas = pass === 'fg' ? getSoftSpriteAtlas() : null;
+  if (pass === 'fg' && !atlas) return;
+
+  const cfg = EPISODE_WATER_PRESETS[preset];
+  const particles = rctx.depthSnow ?? getDefaultEpisodeSnowField();
+  const cameraX = opts.cameraX ?? 0;
+  const cameraDepth = opts.cameraDepth ?? 0;
+  const pxPerMeter = opts.pxPerMeter ?? 1;
+  const surfaceY = opts.surfaceY ?? -20;
+  const thermoclineY = opts.thermoclineY;
+  const step = width <= 640 ? 3 : 1;
+  const maxCount = Math.max(1, Math.round(particles.length * cfg.density));
+
+  ctx.save();
+  for (let i = 0; i < maxCount; i++) {
+    if (step > 1 && i % step === 2) continue;
+    const p = particles[i]!;
+    if (pass === 'bg' && p.fg) continue;
+    if (pass === 'fg' && !p.fg) continue;
+
+    const scale = projectZ(p.z);
+    const speedX = 0.55 * scale;
+    const speedY = 0.52 * scale;
+    const sway = 8 * scale;
+
+    const rawY = (p.y * height * 2 - cameraDepth * pxPerMeter * speedY + time * cfg.driftY * scale) % height;
+    const py = (rawY + height) % height;
+    if (py < surfaceY + 6) continue;
+
+    let shearDrift = 0;
+    if (thermoclineY !== undefined) {
+      const shearT = Math.min(1, Math.max(0, (py - (thermoclineY - 35)) / 70));
+      shearDrift = shearT * (time * (14 * scale) + Math.sin(time * 0.7 + p.phase) * 10 * scale);
+    }
+    const rawX =
+      (p.x * width - cameraX * speedX + shearDrift + Math.sin(time * (0.35 + 0.12 * scale) + p.phase) * sway) % width;
+    const px = (rawX + width) % width;
+
+    if (pass === 'fg' && atlas) {
+      const sprite =
+        cfg.fgSprite === 'bubble'
+          ? atlas.bubbleSoft
+          : cfg.fgSprite === 'detritus'
+            ? atlas.detritusSoft
+            : atlas.snowSoft;
+      const d = p.size * cfg.sizeScale * Math.min(2.1, scale);
+      ctx.globalAlpha = cfg.fgAlpha * fgFade;
+      ctx.drawImage(sprite, px - d / 2, py - d / 2, d, d);
+    } else if (p.glow && cfg.allowGlow) {
+      const pulse = 0.42 + 0.58 * Math.sin(time * 2.2 + p.phase);
+      const haze = depthHazeAlpha(p.z);
+      const a = haze * (preset === 'midnight' ? 0.78 : 0.48) * pulse;
+      const r = Math.max(0.9, p.size * cfg.sizeScale * scale);
+      ctx.fillStyle = `hsla(${p.hue}, 100%, 68%, ${a * 0.24})`;
+      ctx.beginPath();
+      ctx.arc(px, py, r * 3.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `hsla(${p.hue}, 100%, 78%, ${a})`;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const haze = depthHazeAlpha(p.z);
+      const r = Math.max(0.8, p.size * cfg.sizeScale * scale);
+      ctx.fillStyle = `rgba(${cfg.bgRgb[0]}, ${cfg.bgRgb[1]}, ${cfg.bgRgb[2]}, ${haze * cfg.bgAlpha})`;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 

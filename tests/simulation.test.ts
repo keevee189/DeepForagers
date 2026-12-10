@@ -8956,5 +8956,9 @@ describe('20261206 Review Guardrails (Ep 24, Diver C, Diver D)', () => {
         `${diver} depth markers Beaked Whale check`
       );
     }
+    const episodeMarkers = depthMarkerLabels(null)
+      .map((m) => m.label)
+      .join('\n');
+    assert.doesNotMatch(episodeMarkers, /sperm whale|seal record|kuroshio|beaked whale/i);
   });
 });

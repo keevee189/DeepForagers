@@ -23,6 +23,8 @@ export interface RepulsorActor {
   vx?: number;
   /** Optional actor velocity y (px/s) for bow-wave bias. */
   vy?: number;
+  /** Optional 2.5D depth plane `z` for depth-gated repulsion. */
+  z?: number;
 }
 
 export interface RepulsionOffset {
@@ -168,12 +170,14 @@ export function computeBodyRepulsionOffset(
   ptX: number,
   ptY: number,
   actors: readonly RepulsorActor[],
-  radiusScale = 1
+  radiusScale = 1,
+  ptZ?: number
 ): RepulsionOffset {
   if (!Number.isFinite(ptX) || !Number.isFinite(ptY) || actors.length === 0) {
     return { dx: 0, dy: 0, intensity: 0 };
   }
   const scale = Math.max(0.05, Number.isFinite(radiusScale) ? radiusScale : 1);
+  const hasPtZ = ptZ !== undefined && Number.isFinite(ptZ);
   let totalDx = 0;
   let totalDy = 0;
   let maxIntensity = 0;
@@ -181,6 +185,12 @@ export function computeBodyRepulsionOffset(
   for (let i = 0; i < actors.length; i++) {
     const a = actors[i];
     if (!a || !Number.isFinite(a.x) || !Number.isFinite(a.y)) continue;
+    let zWeight = 1;
+    if (hasPtZ && a.z !== undefined && Number.isFinite(a.z)) {
+      const dz = Math.abs((ptZ as number) - a.z);
+      zWeight = 1 - smoothstep(0.08, 0.36, dz);
+      if (zWeight <= 1e-4) continue;
+    }
     const rx = Math.max(1e-3, (Number.isFinite(a.rx) ? a.rx : 0) * scale);
     const ry = Math.max(1e-3, (Number.isFinite(a.ry ?? a.rx) ? (a.ry ?? a.rx) : 0) * scale);
     const angle = Number.isFinite(a.angle) ? (a.angle as number) : 0;
@@ -199,7 +209,7 @@ export function computeBodyRepulsionOffset(
 
     // Smooth C1 falloff: 1 at center, 0 at boundary with zero slope at boundary.
     const oneMinus = 1 - distNorm;
-    const falloff = oneMinus * oneMinus * (1 + 2 * distNorm);
+    const falloff = oneMinus * oneMinus * (1 + 2 * distNorm) * zWeight;
     if (falloff > maxIntensity) maxIntensity = falloff;
 
     // Outward direction in local space; deterministic lateral fallback at exact center.

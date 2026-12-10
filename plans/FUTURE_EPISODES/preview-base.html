@@ -11,7 +11,7 @@
    - Skin fade 1−0.74·xa, rim rgba(138,232,255,.78), bone rgba(226,244,255,.6), organ colors: rules/standards/x-ray-spec.md
    - HUD DOM rects (top chrome, mobile telemetry bar, mission/expedition cards, Story card, Gemini FAB): measured in the live app at 1280×800 and 390×844 (see rects()); the live app re-measures them every layout change.
    - Fonts: styles.css bundles Outfit, Plus Jakarta Sans and Nunito (canvas pills).
-   - Depth tiers A/B/C: rules/standards/dimensional-rendering-spec.md
+   - Depth tiers A/B/C & mandatory 2.5D planes (2026-12-10): rules/standards/dimensional-rendering-spec.md §3.5 (once-cached fg bokeh fading 1−0.85·xa + fg critter z<0 fading 1−0.45·xa)
   VALIDATION 2026-12-03: compared side by side with live ?episode=cuttlefish_hypnosis at 1280×800 and 390×844 (mobile via the M frame); twilight/abyssal stops extracted from ts/renderer.ts computeOceanColors (L149–172).
 -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,6 +30,8 @@ const ZN=['sunlit','twilight','abyssal'],ZONES=['sunlit','sunlit','sunlit','sunl
 const S={ch:1,zo:null,xray:false,xa:0,zones:false,mobile:false},zone=()=>S.zo||ZONES[S.ch-1];
 const CH=['Chapter 1 — Placeholder','Chapter 2 — Placeholder','Chapter 3 — Placeholder','Chapter 4 — Placeholder'];
 let CARD_W=128;const PAD=8,pillSpec=()=>W<=640?{font:'700 11.5px Nunito, sans-serif',h:20,r:10,pad:12,base:3.8,gap:24}:{font:'700 12px Nunito, sans-serif',h:22,r:11,pad:14,base:4,gap:26};
+const bokeh=(()=>{const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d'),r=g.createRadialGradient(24,24,0,24,24,24);
+ r.addColorStop(0,'rgba(224,242,254,.52)');r.addColorStop(.45,'rgba(186,230,253,.20)');r.addColorStop(1,'rgba(186,230,253,0)');g.fillStyle=r;g.fillRect(0,0,48,48);return c;})();
 let W=0,H=0;
 function size(){const m=S.mobile;W=m?390:innerWidth;H=m?Math.min(844,innerHeight):innerHeight;const d=devicePixelRatio||1;
  cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);}
@@ -127,7 +129,9 @@ function frame(now){t+=(now-last)/1000;last=now;S.xa+=((S.xray?1:0)-S.xa)*.12;co
  for(let i=0;i<5;i++)ctx.globalAlpha=.45,fish(((i*.23+t*.012)%1.1)*W,H*(.3+i*.09),W*.06,1,0,t+i,'C',0,zn); ctx.globalAlpha=1; // Tier C haze
  const [px,py,pp]=POSE[S.ch-1],bx=W*.72,by=H*.5; // Tier B group: dim back layer + crisp front layer
  for(let i=0;i<40;i++){const a=i*2.4+t*.4,r=(i%7)*7+10,back=i%2===0;ctx.globalAlpha=back?.45:1;fish(bx+Math.cos(a)*r*(back?1.1:1),by+Math.sin(a)*r*.7,back?10:14,Math.cos(a)>0?-1:1,0,t+i,'B',0,zn);} ctx.globalAlpha=1;
- const o=fish(W*px,H*py+Math.sin(t*1.2)*6,Math.min(W*.34,260),1,pp,t,'A',S.xa,zn); // Tier A hero
+ const o=fish(W*px,H*py+Math.sin(t*1.2)*6,Math.min(W*.34,260),1,pp,t,'A',S.xa,zn); // Tier A hero (z=0)
+ ctx.save();ctx.globalAlpha=.96*(1-.45*S.xa);fish(((t*.045+.35)%1.2-.1)*W,H*.68,26,1,0,t+2,'B',0,zn);ctx.restore(); // fg actor (z<0)
+ const fgFade=1-.85*S.xa;if(fgFade>.02){ctx.save();ctx.globalAlpha=.36*fgFade;for(let i=0;i<(W<=640?4:6);i++){const d=26+(i%3)*12,bx=((i*.19+t*.015)%1.1)*W,by=((i*.27+t*.02)%1)*H;ctx.drawImage(bokeh,bx-d/2,by-d/2,d,d);}ctx.restore();} // cached fg bokeh
  pills([{o:o.heart,dx:-40,dy:70,c:'#ff5c7c',text:'♥ 62 bpm'},{o:o.gills,dx:30,dy:-70,c:'#fb7185',text:'Gills • 24°C'},{o:o.brain,dx:60,dy:-40,c:'#f472b6',text:'Brain'},{o:o.gut,dx:-20,dy:80,c:'#4ade80',text:'Stomach 40%'},{o:o.spine,dx:-60,dy:-60,c:'#e2f4ff',text:'Spine'}],S.xa);
  hud();if(S.zones)zones();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

@@ -290,7 +290,8 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
     const addr = server.address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${addr.port}`;
 
-    browser = await chromium.launch({ headless: true });
+    const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
+    browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
     booted = true;
   });
 
