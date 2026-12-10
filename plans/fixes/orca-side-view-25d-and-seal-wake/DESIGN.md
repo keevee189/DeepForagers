@@ -72,5 +72,5 @@ N/A — Pure visual/rendering fix in `ts/render/episodes/cetaceanPack.ts`; no ro
 | `npm run typecheck && npm run build && npm test` | PASS (417/417, 59 suites) | 2026-12-10 | Zero type, build, or test errors |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-10 | Verified Ch 1 side-view orca + 2.5D stage (natural & X-Ray), Ch 4 aerial swimming seal wake, and `390×844` mobile framing; 0 console errors, 0 failed network requests |
 | Local checkpoint commit (`fix(orca-side-view-25d-and-seal-wake): implemented`) | Done | 2026-12-10 | `a33114b` (review fixes at `62fab15`) |
-| `/check-code d64d02c plans/fixes/orca-side-view-25d-and-seal-wake` | PASS | 2026-12-10 | Reviewed `a33114b`, fixes verified at `62fab15`; deferred: none |
+| `/check-code d64d02c plans/fixes/orca-side-view-25d-and-seal-wake` | PASS | 2026-12-10 | Reviewed `a33114b`, fixes verified at `62fab15`, bubble-wake update verified at `79c09b8`; deferred: none |
 | `/check-ui plans/fixes/orca-side-view-25d-and-seal-wake 20261210 http://localhost:8123` | PASS | 2026-12-10 | Reviewed `a33114b` (2.5D side-view spy-hop, underwater apron, Ch 4 swimming seal wake, X-Ray, `390×844` mobile, Atlas/Thresher regression all pass with 0 console/network errors; `rAF` quantitative smoothness unmeasured in sandbox); deferred: none |
