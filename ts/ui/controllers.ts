@@ -10,10 +10,13 @@ import { streamChatQuestion } from '../chatClient.js';
 import {
   chatWaterTempText,
   formatStoryEntryMeta,
+  formatStoryProgressTelemetry,
   getStarterChips,
+  nextStarterChipIndex,
   normalizeGeminiFontSize,
   shouldArchiveStoryBeat,
   splitSpeechChunks,
+  tokenizeScienceHighlights,
   type ChatEntitySnapshot,
   type ChatScreenshot,
   type GeminiChatFontSize,
@@ -62,7 +65,7 @@ import {
 } from '../atlasMap.js';
 import { formatGeoCoordinates } from '../geoMap.js';
 import { buildHudIdentityText } from './hudText.js';
-import { buildChatSnapshot, type FactPopupData } from './sceneText.js';
+import { buildChatSnapshot, resolveSceneZoneTheme, type FactPopupData } from './sceneText.js';
 import { diverSilhouetteSvg, iconHtml } from '../icons.js';
 import { pickNaturalistVoice } from '../narrator.js';
 import type { PortraitTarget } from '../renderer.js';
@@ -167,15 +170,19 @@ export interface DomRefs {
   geminiDrawer: HTMLElement;
   geminiZoneBar: HTMLElement;
   geminiPortrait: HTMLCanvasElement;
+  geminiEyebrowText: HTMLElement;
   geminiEntityName: HTMLElement;
   geminiEntityMeta: HTMLElement;
+  geminiStoryProgress: HTMLElement;
+  geminiProgressLabel: HTMLElement;
+  geminiProgressFill: HTMLElement;
+  geminiProgressTelemetry: HTMLElement;
   geminiFactSummary: HTMLElement;
   geminiStarterChips: HTMLElement;
   geminiMessages: HTMLElement;
   geminiChatForm: HTMLFormElement;
   geminiChatInput: HTMLInputElement;
-  btnGeminiFont11: HTMLButtonElement;
-  btnGeminiFont12: HTMLButtonElement;
+  btnGeminiFontToggle: HTMLButtonElement;
   btnExpandGemini: HTMLButtonElement;
   btnCloseGemini: HTMLButtonElement;
   btnGeminiSend: HTMLButtonElement;
@@ -330,6 +337,8 @@ export interface StoryBeatMeta {
   depthMeters?: number;
   oxygenPct?: number;
   bpm?: number;
+  chapter?: number;
+  chapterCount?: number;
 }
 
 /**
@@ -484,6 +493,12 @@ export class HudController {
       }
       if (meta?.bpm !== undefined) {
         nextBeat.bpm = meta.bpm;
+      }
+      if (meta?.chapter !== undefined) {
+        nextBeat.chapter = meta.chapter;
+      }
+      if (meta?.chapterCount !== undefined) {
+        nextBeat.chapterCount = meta.chapterCount;
       }
       this.currentStoryBeat = nextBeat;
       this._syncStoryArchiveBadge();
@@ -1155,6 +1170,9 @@ export class OverlaysController {
   private geminiFontSize: GeminiChatFontSize = 11;
   private activeSpeakBtn: HTMLButtonElement | null = null;
   private chatSpeechToken = 0;
+  private starterChips: readonly string[] = [];
+  private activeStarterChipIndex = 0;
+  private askedStarterChipIndices = new Set<number>();
 
   constructor(
     private readonly dom: DomRefs,
@@ -1280,13 +1298,124 @@ export class OverlaysController {
     }
     this.geminiFontSize = size;
     this.dom.geminiDrawer.dataset.fontSize = String(size);
-    this.dom.btnGeminiFont11.setAttribute('aria-pressed', String(size === 11));
-    this.dom.btnGeminiFont12.setAttribute('aria-pressed', String(size === 12));
+    const isLarge = size === 12;
+    this.dom.btnGeminiFontToggle.setAttribute('aria-pressed', String(isLarge));
+    this.dom.btnGeminiFontToggle.setAttribute(
+      'aria-label',
+      isLarge ? 'Text size 12pt, switch to 11pt' : 'Text size 11pt, switch to 12pt'
+    );
+    this.dom.btnGeminiFontToggle.title = isLarge
+      ? 'Text size: 12pt (click for 11pt)'
+      : 'Text size: 11pt (click for 12pt)';
     if (persist) {
       try {
         window.localStorage.setItem('deepforagers.geminiFontSize', String(size));
       } catch {
         // Ignore storage restrictions in private browsing modes
+      }
+    }
+  }
+
+  /** Toggles between `11pt` and `12pt` typography in the Gemini drawer. */
+  public toggleGeminiFontSize(): void {
+    this.setGeminiFontSize(this.geminiFontSize === 12 ? 11 : 12, true);
+  }
+
+  /** Applies the live scene's depth-zone palette (`sunlight` | `twilight` | `midnight`) to the drawer. */
+  private _applyGeminiZoneTheme(): void {
+    const theme = resolveSceneZoneTheme(this.host.getState());
+    this.dom.geminiDrawer.dataset.zone = theme;
+    this.dom.geminiZoneBar.style.background = '';
+  }
+
+  /** Renders the 1-expanded `(2)` `(3)` starter-chip switcher in fixed spatial order. */
+  private _setStarterChips(chips: readonly string[]): void {
+    this.starterChips = [...chips];
+    this.activeStarterChipIndex = 0;
+    this.askedStarterChipIndices.clear();
+    this._renderStarterChipSwitcher();
+  }
+
+  private _renderStarterChipSwitcher(): void {
+    this.dom.geminiStarterChips.innerHTML = '';
+    if (this.starterChips.length === 0) return;
+
+    this.starterChips.forEach((chipText, idx) => {
+      const isExpanded = idx === this.activeStarterChipIndex;
+      const isAsked = this.askedStarterChipIndices.has(idx);
+      const numLabel = isAsked ? '✓' : String(idx + 1);
+
+      if (isExpanded) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isAsked
+          ? 'gemini-chip is-expanded-chip is-asked'
+          : 'gemini-chip is-expanded-chip';
+        btn.dataset.chipIndex = String(idx);
+        btn.disabled = this.chatStreaming;
+        btn.setAttribute('aria-label', `Ask Gemini: ${chipText}`);
+        btn.title = 'Click to ask Gemini';
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'gemini-chip-num';
+        numSpan.setAttribute('aria-hidden', 'true');
+        numSpan.textContent = numLabel;
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'gemini-chip-text';
+        textSpan.textContent = chipText;
+
+        const sendSpan = document.createElement('span');
+        sendSpan.className = 'gemini-chip-send';
+        sendSpan.setAttribute('aria-hidden', 'true');
+        sendSpan.textContent = '↗';
+
+        btn.appendChild(numSpan);
+        btn.appendChild(textSpan);
+        btn.appendChild(sendSpan);
+
+        btn.addEventListener('click', () => {
+          if (this.chatStreaming) return;
+          this.askedStarterChipIndices.add(idx);
+          this.activeStarterChipIndex = nextStarterChipIndex(
+            idx,
+            this.askedStarterChipIndices,
+            this.starterChips.length
+          );
+          this._renderStarterChipSwitcher();
+          void this.submitGeminiQuestion(chipText);
+        });
+        this.dom.geminiStarterChips.appendChild(btn);
+      } else {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = isAsked ? 'gemini-chip-tab is-asked' : 'gemini-chip-tab';
+        tab.dataset.chipIndex = String(idx);
+        tab.setAttribute('aria-expanded', 'false');
+        tab.setAttribute('aria-label', `Show suggested question ${idx + 1}: ${chipText}`);
+        tab.title = `Question ${idx + 1}: ${chipText}`;
+        tab.textContent = numLabel;
+
+        tab.addEventListener('click', () => {
+          this.activeStarterChipIndex = idx;
+          this._renderStarterChipSwitcher();
+        });
+        this.dom.geminiStarterChips.appendChild(tab);
+      }
+    });
+  }
+
+  /** Appends story beat text with safe display-only highlight pills on quantitative science measurements. */
+  private _appendStoryTextWithHighlights(container: HTMLElement, text: string): void {
+    const tokens = tokenizeScienceHighlights(text);
+    for (const token of tokens) {
+      if (token.highlight) {
+        const pill = document.createElement('span');
+        pill.className = 'story-stat-pill';
+        pill.textContent = token.text;
+        container.appendChild(pill);
+      } else if (token.text.length > 0) {
+        container.appendChild(document.createTextNode(token.text));
       }
     }
   }
@@ -1331,38 +1460,22 @@ export class OverlaysController {
     this.dom.factPopup.classList.add('hidden');
     this.dom.appRoot.classList.add('gemini-open');
     this.dom.geminiDrawer.classList.remove('hidden', 'is-story-log');
+    this.dom.geminiStoryProgress.classList.add('hidden');
     this.dom.geminiStarterChips.classList.remove('hidden');
     this.dom.geminiChatForm.classList.remove('hidden');
     this.dom.geminiChatInput.placeholder = 'Ask a follow-up question...';
 
-    const lowerDepth = data.depthLabel.toLowerCase();
-    const zoneColor = lowerDepth.includes('midnight')
-      ? '#a78bfa'
-      : lowerDepth.includes('twilight')
-        ? '#4d8cff'
-        : '#38e8ff';
-    this.dom.geminiZoneBar.style.background = `linear-gradient(90deg, ${zoneColor}, transparent)`;
+    this._applyGeminiZoneTheme();
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
+    this.dom.geminiEyebrowText.textContent = 'GEMINI MARINE GUIDE';
     this.dom.geminiEntityName.textContent = data.name;
+    this.dom.geminiEntityName.title = data.name;
     const tempText = chatWaterTempText(snapshot);
     this.dom.geminiEntityMeta.textContent = `${snapshot.currentDepthMeters.toLocaleString()} m • ${snapshot.pressureAtm} atm${tempText ? ` • ${tempText}` : ''}${this.activeChatScreenshot ? ' • Live frame attached' : ''}`;
     this.dom.geminiFactSummary.textContent = data.desc;
 
-    const chips = getStarterChips(snapshot);
-    this.dom.geminiStarterChips.innerHTML = '';
-    for (const chipText of chips) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'gemini-chip';
-      btn.textContent = chipText;
-      btn.addEventListener('click', () => {
-        if (!this.chatStreaming) {
-          void this.submitGeminiQuestion(chipText);
-        }
-      });
-      this.dom.geminiStarterChips.appendChild(btn);
-    }
+    this._setStarterChips(getStarterChips(snapshot));
 
     this.dom.geminiMessages.innerHTML = '';
     this.dom.geminiChatInput.value = '';
@@ -1374,7 +1487,7 @@ export class OverlaysController {
       const hint = document.createElement('div');
       hint.className = 'gemini-empty-hint';
       hint.textContent =
-        'Tap one of the quick questions above, or ask anything about what is happening in the ocean right now!';
+        '✦ Ask Gemini anything about this dive — pick a question below or type your own.';
       this.dom.geminiMessages.appendChild(hint);
       if (
         document.activeElement instanceof HTMLElement &&
@@ -1386,8 +1499,8 @@ export class OverlaysController {
   }
 
   /**
-   * Opens the warm-gold Dive Story Log inside the Gemini corner drawer, displaying every archived
-   * story beat (plus the active beat) chronologically with a Gemini chat box directly underneath.
+   * Opens the Dive Story Log inside the bright ocean-framed Gemini corner drawer as one unified
+   * story-paper timeline with a Gemini chat box directly underneath.
    * Works even when Gemini is offline (hiding the chat form while keeping the timeline readable).
    */
   public openStoryLogDrawer(storyLog: readonly StoryLogEntry[], sceneFactData: FactPopupData): void {
@@ -1417,73 +1530,117 @@ export class OverlaysController {
     this.dom.appRoot.classList.add('gemini-open');
     this.dom.geminiDrawer.classList.remove('hidden');
     this.dom.geminiDrawer.classList.add('is-story-log');
-    this.dom.geminiZoneBar.style.background =
-      'linear-gradient(90deg, #fff6df 0%, #f6c458 55%, #c68419 100%)';
+    this._applyGeminiZoneTheme();
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, sceneFactData.portraitTarget);
+    this.dom.geminiEyebrowText.textContent = 'YOUR STORY WITH GEMINI';
     this.dom.geminiEntityName.textContent = sceneFactData.name;
-    const beatCountLabel = `${entries.length} ${entries.length === 1 ? 'story beat' : 'story beats'} captured`;
+    this.dom.geminiEntityName.title = sceneFactData.name;
+    const beatCountLabel = `${entries.length} ${entries.length === 1 ? 'beat' : 'beats'} logged`;
     this.dom.geminiEntityMeta.textContent = `${sceneFactData.depthLabel} • ${beatCountLabel}`;
     this.dom.geminiFactSummary.textContent = sceneFactData.desc;
+
+    // Progress strip (episodes only, when chapter & chapterCount are present)
+    const currentEntry = entries[entries.length - 1]!;
+    const hasChapters =
+      currentEntry.chapter !== undefined &&
+      currentEntry.chapterCount !== undefined &&
+      currentEntry.chapter >= 1 &&
+      currentEntry.chapterCount >= 1;
+    if (hasChapters) {
+      const ch = Math.min(currentEntry.chapter!, currentEntry.chapterCount!);
+      const total = currentEntry.chapterCount!;
+      this.dom.geminiStoryProgress.classList.remove('hidden');
+      this.dom.geminiProgressLabel.innerHTML = `<span class="gemini-progress-prefix-long">Chapter</span><span class="gemini-progress-prefix-short">Ch</span> ${ch} of ${total}`;
+      this.dom.geminiProgressFill.style.width = `${Math.round((ch / total) * 100)}%`;
+      const tel = formatStoryProgressTelemetry(currentEntry);
+      this.dom.geminiProgressTelemetry.textContent = tel;
+      this.dom.geminiProgressTelemetry.classList.toggle('hidden', tel.length === 0);
+    } else {
+      this.dom.geminiStoryProgress.classList.add('hidden');
+      this.dom.geminiProgressTelemetry.textContent = '';
+    }
 
     const geminiOnline = this.host.isGeminiEnabled();
     if (!geminiOnline) {
       this.host.refreshGeminiAvailability();
     }
 
-    this.dom.geminiStarterChips.innerHTML = '';
     this.dom.geminiStarterChips.classList.toggle('hidden', !geminiOnline);
     this.dom.geminiChatForm.classList.toggle('hidden', !geminiOnline);
     this.dom.geminiChatInput.value = '';
     this.dom.geminiChatInput.placeholder = 'Ask Gemini about this story...';
 
     if (geminiOnline) {
-      const chips = getStarterChips(snapshot);
-      for (const chipText of chips) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'gemini-chip';
-        btn.textContent = chipText;
-        btn.addEventListener('click', () => {
-          if (!this.chatStreaming) {
-            void this.submitGeminiQuestion(chipText);
-          }
-        });
-        this.dom.geminiStarterChips.appendChild(btn);
-      }
+      this._setStarterChips(getStarterChips(snapshot));
+    } else {
+      this._setStarterChips([]);
     }
 
     this.dom.geminiMessages.innerHTML = '';
+
+    const paperCard = document.createElement('section');
+    paperCard.className = 'story-paper-card';
+    paperCard.setAttribute('aria-label', 'The story so far');
+
+    const paperHeading = document.createElement('div');
+    paperHeading.className = 'story-paper-heading';
+    paperHeading.textContent = 'THE STORY SO FAR';
+    paperCard.appendChild(paperHeading);
+
     const timeline = document.createElement('div');
     timeline.className = 'story-log-timeline';
     timeline.setAttribute('aria-label', 'Turn-by-turn dive story timeline');
 
+    // In compact mode, keep <= 2 beats expanded by default; collapse earlier beats when 3+ beats exist.
+    const collapseEarlierInCompact = entries.length >= 3;
+    let currentBeatEl: HTMLElement | null = null;
+
     entries.forEach((entry, idx) => {
       const isCurrent = idx === entries.length - 1;
+      const isCollapsible = !isCurrent && collapseEarlierInCompact;
+
       const item = document.createElement('article');
-      item.className = isCurrent ? 'story-log-item is-current' : 'story-log-item';
+      item.className = isCurrent
+        ? 'story-log-item is-current'
+        : isCollapsible
+          ? 'story-log-item is-collapsible'
+          : 'story-log-item';
+      if (isCurrent) {
+        currentBeatEl = item;
+      }
+
+      const dot = document.createElement('span');
+      dot.className = isCurrent ? 'story-log-dot is-current' : 'story-log-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      const dotEmoji = document.createElement('span');
+      dotEmoji.textContent = entry.icon || '🌊';
+      dot.appendChild(dotEmoji);
+
+      const content = document.createElement('div');
+      content.className = 'story-log-content';
 
       const row1 = document.createElement('div');
       row1.className = 'story-log-meta';
       const metaLeft = document.createElement('span');
       metaLeft.className = 'story-log-meta-left';
-      if (entry.icon) {
-        const iconSpan = document.createElement('span');
-        iconSpan.className = 'story-log-icon';
-        iconSpan.setAttribute('aria-hidden', 'true');
-        iconSpan.textContent = entry.icon;
-        metaLeft.appendChild(iconSpan);
-      }
       const metaText = document.createElement('span');
       metaText.textContent = formatStoryEntryMeta(entry);
       metaLeft.appendChild(metaText);
-      row1.appendChild(metaLeft);
-
       if (isCurrent) {
         const nowBadge = document.createElement('span');
         nowBadge.className = 'story-log-now-badge';
-        nowBadge.textContent = 'Now';
-        row1.appendChild(nowBadge);
+        nowBadge.textContent = 'NOW';
+        metaLeft.appendChild(nowBadge);
+      }
+      row1.appendChild(metaLeft);
+
+      if (isCollapsible) {
+        const chevron = document.createElement('span');
+        chevron.className = 'story-log-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+        chevron.textContent = '▸';
+        row1.appendChild(chevron);
       }
 
       const row2 = document.createElement('div');
@@ -1493,38 +1650,98 @@ export class OverlaysController {
       heading.textContent = entry.title;
       const copy = document.createElement('p');
       copy.className = 'story-log-text';
-      copy.textContent = entry.text;
+      this._appendStoryTextWithHighlights(copy, entry.text);
 
       row2.appendChild(heading);
       row2.appendChild(copy);
-      item.appendChild(row1);
-      item.appendChild(row2);
+      content.appendChild(row1);
+      content.appendChild(row2);
+
+      if (isCollapsible) {
+        item.setAttribute('role', 'button');
+        item.tabIndex = 0;
+        item.setAttribute('aria-expanded', 'false');
+        const toggleBeat = (): void => {
+          if (this.geminiExpanded) return;
+          const nowOpen = item.classList.toggle('is-open');
+          item.setAttribute('aria-expanded', String(nowOpen));
+          const chev = item.querySelector('.story-log-chevron');
+          if (chev) chev.textContent = nowOpen ? '▾' : '▸';
+        };
+        item.addEventListener('click', toggleBeat);
+        item.addEventListener('keydown', (e: KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleBeat();
+          }
+        });
+      }
+
+      item.appendChild(dot);
+      item.appendChild(content);
       timeline.appendChild(item);
     });
 
-    this.dom.geminiMessages.appendChild(timeline);
+    if (hasChapters && currentEntry.chapter! < currentEntry.chapterCount!) {
+      const nextCh = currentEntry.chapter! + 1;
+      const upcoming = document.createElement('div');
+      upcoming.className = 'story-log-item is-upcoming';
+      upcoming.setAttribute('aria-label', `Chapter ${nextCh} coming up`);
 
-    if (geminiOnline) {
-      const hint = document.createElement('div');
-      hint.className = 'gemini-empty-hint story-log-chat-hint';
-      hint.textContent =
-        'The entire turn-by-turn story above is now part of this conversation—ask Gemini anything about what happened!';
-      this.dom.geminiMessages.appendChild(hint);
-      if (
-        document.activeElement instanceof HTMLElement &&
-        this.dom.geminiDrawer.contains(document.activeElement)
-      ) {
-        document.activeElement.blur();
-      }
-    } else {
-      const offlineNote = document.createElement('div');
-      offlineNote.className = 'gemini-empty-hint story-log-chat-hint';
-      offlineNote.textContent =
-        'Gemini chat is currently offline (set GEMINI_API_KEY on the server to chat about this story).';
-      this.dom.geminiMessages.appendChild(offlineNote);
+      const qDot = document.createElement('span');
+      qDot.className = 'story-log-dot is-upcoming';
+      qDot.setAttribute('aria-hidden', 'true');
+      qDot.textContent = '?';
+
+      const upContent = document.createElement('div');
+      upContent.className = 'story-log-content';
+      const upMeta = document.createElement('div');
+      upMeta.className = 'story-log-meta';
+      upMeta.textContent = `Chapter ${nextCh}`;
+      const upText = document.createElement('p');
+      upText.className = 'story-log-upcoming-text';
+      upText.textContent = 'Keep diving to find out what happens next';
+
+      upContent.appendChild(upMeta);
+      upContent.appendChild(upText);
+      upcoming.appendChild(qDot);
+      upcoming.appendChild(upContent);
+      timeline.appendChild(upcoming);
     }
 
-    this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+    paperCard.appendChild(timeline);
+
+    const footer = document.createElement('div');
+    footer.className = 'story-paper-footer';
+    footer.textContent = geminiOnline
+      ? '✦ Gemini knows this whole story — pick a question below or ask anything.'
+      : 'Gemini chat is currently offline (set GEMINI_API_KEY on the server to chat about this story).';
+    paperCard.appendChild(footer);
+
+    this.dom.geminiMessages.appendChild(paperCard);
+
+    if (
+      document.activeElement instanceof HTMLElement &&
+      this.dom.geminiDrawer.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
+    }
+
+    // Gentle scroll-to-NOW: only scroll when NOW sits below the fold, leaving ~28px of prior context peeking above.
+    this.dom.geminiMessages.scrollTop = 0;
+    const nowEl = currentBeatEl as HTMLElement | null;
+    if (nowEl) {
+      requestAnimationFrame(() => {
+        const container = this.dom.geminiMessages;
+        if (!nowEl.isConnected || this.dom.geminiDrawer.classList.contains('hidden')) return;
+        const containerRect = container.getBoundingClientRect();
+        const nowRect = nowEl.getBoundingClientRect();
+        if (nowRect.bottom > containerRect.bottom || nowRect.top < containerRect.top) {
+          const offsetWithinScroll = nowRect.top - containerRect.top + container.scrollTop;
+          container.scrollTop = Math.max(0, Math.round(offsetWithinScroll - 28));
+        }
+      });
+    }
   }
 
   /** Aborts any in-flight stream, stops Read Aloud speech, hides the Gemini drawer, and optionally resumes the dive. */
@@ -1542,6 +1759,7 @@ export class OverlaysController {
     }
     this.dom.geminiDrawer.classList.add('hidden');
     this.dom.geminiDrawer.classList.remove('is-story-log');
+    this.dom.geminiStoryProgress.classList.add('hidden');
     this.dom.geminiStarterChips.classList.remove('hidden');
     this.dom.geminiChatForm.classList.remove('hidden');
     this.dom.appRoot.classList.remove('gemini-open');
@@ -1568,7 +1786,7 @@ export class OverlaysController {
       btn.setAttribute('aria-pressed', 'false');
       btn.setAttribute('aria-label', 'Read response aloud');
       btn.title = 'Read aloud';
-      btn.innerHTML = iconHtml('volume2', 'icon-2xs');
+      btn.innerHTML = `${iconHtml('volume2', 'icon-2xs')}<span>Read aloud</span>`;
     }
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
@@ -1628,17 +1846,25 @@ export class OverlaysController {
     const modelBubble = document.createElement('div');
     modelBubble.className = 'gemini-msg gemini-msg-model is-streaming';
 
+    const modelBody = document.createElement('div');
+    modelBody.className = 'gemini-msg-body';
+
+    const bubbleFooter = document.createElement('div');
+    bubbleFooter.className = 'gemini-bubble-footer hidden';
+
     const speakBtn = document.createElement('button');
     speakBtn.type = 'button';
-    speakBtn.className = 'gemini-msg-action-btn gemini-speak-btn hidden';
+    speakBtn.className = 'gemini-msg-action-btn gemini-speak-btn';
     speakBtn.dataset.action = 'speak';
     speakBtn.setAttribute('aria-pressed', 'false');
     speakBtn.setAttribute('aria-label', 'Read response aloud');
     speakBtn.title = 'Read aloud';
-    speakBtn.innerHTML = iconHtml('volume2', 'icon-2xs');
+    speakBtn.innerHTML = `${iconHtml('volume2', 'icon-2xs')}<span>Read aloud</span>`;
 
+    bubbleFooter.appendChild(speakBtn);
+    modelBubble.appendChild(modelBody);
+    modelBubble.appendChild(bubbleFooter);
     modelTurn.appendChild(modelBubble);
-    modelTurn.appendChild(speakBtn);
 
     if (replaceInPlace) {
       activeUserTurn.insertAdjacentElement('afterend', modelTurn);
@@ -1657,7 +1883,7 @@ export class OverlaysController {
     const enableSpeakButton = (spokenText: string): void => {
       if (speechWired || !spokenText.trim() || !this._isBrowserSpeechSupported()) return;
       speechWired = true;
-      speakBtn.classList.remove('hidden');
+      bubbleFooter.classList.remove('hidden');
       speakBtn.addEventListener('click', () => {
         this._toggleSpeakGeminiReply(speakBtn, spokenText);
       });
@@ -1679,7 +1905,7 @@ export class OverlaysController {
         signal: controller.signal,
         onDelta: (delta) => {
           fullText += delta;
-          appendFormattedChatText(modelBubble, fullText);
+          appendFormattedChatText(modelBody, fullText);
           this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
         },
         onDone: (interactionId) => {
@@ -1690,7 +1916,7 @@ export class OverlaysController {
           if (!fullText && !hadError) {
             const quietMsg =
               'Hmm, the deep sea stayed quiet on that one—try asking another way!';
-            modelBubble.textContent = quietMsg;
+            modelBody.textContent = quietMsg;
             enableSpeakButton(quietMsg);
           } else {
             enableSpeakButton(fullText);
@@ -2049,7 +2275,7 @@ export class OverlaysController {
     btn.setAttribute('aria-pressed', 'true');
     btn.setAttribute('aria-label', 'Stop reading aloud');
     btn.title = 'Stop reading';
-    btn.innerHTML = iconHtml('square', 'icon-2xs');
+    btn.innerHTML = `${iconHtml('square', 'icon-2xs')}<span>Stop</span>`;
     this.host.setAudioDucking(true);
 
     const synth = window.speechSynthesis;

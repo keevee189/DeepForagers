@@ -24,6 +24,15 @@ export interface StoryLogEntry {
   depthMeters?: number;
   oxygenPct?: number;
   bpm?: number;
+  chapter?: number;
+  chapterCount?: number;
+}
+
+export type GeminiZoneTheme = 'sunlight' | 'twilight' | 'midnight';
+
+export interface ScienceHighlightToken {
+  text: string;
+  highlight: boolean;
 }
 
 export interface ChatEntitySnapshot {
@@ -1425,6 +1434,16 @@ export function validateChatRequest(raw: unknown): ValidationResult {
       if (typeof entryObj.bpm === 'number' && Number.isFinite(entryObj.bpm)) {
         cleanEntry.bpm = Math.max(0, Math.min(240, Math.round(entryObj.bpm)));
       }
+      if (typeof entryObj.chapter === 'number' && Number.isFinite(entryObj.chapter) && entryObj.chapter >= 1) {
+        cleanEntry.chapter = Math.min(12, Math.round(entryObj.chapter));
+      }
+      if (
+        typeof entryObj.chapterCount === 'number' &&
+        Number.isFinite(entryObj.chapterCount) &&
+        entryObj.chapterCount >= 1
+      ) {
+        cleanEntry.chapterCount = Math.min(12, Math.round(entryObj.chapterCount));
+      }
       sanitizedLog.push(cleanEntry);
     }
     if (sanitizedLog.length > 0) {
@@ -1721,4 +1740,90 @@ export function shouldArchiveStoryBeat(
     current.title.trim() !== next.title.trim() ||
     current.text.trim() !== next.text.trim()
   );
+}
+
+/**
+ * Maps an ocean depth zone ID (`surface`, `sunlight`, `twilight`, `midnight`, `abyssal`, `hadal`)
+ * to one of the three vibrant Gemini drawer frame themes. Unknown values fall back to `sunlight`.
+ */
+export function mapOceanZoneIdToDrawerTheme(zoneId: string | null | undefined): GeminiZoneTheme {
+  const normalized = typeof zoneId === 'string' ? zoneId.trim().toLowerCase() : '';
+  if (normalized === 'twilight') return 'twilight';
+  if (normalized === 'midnight' || normalized === 'abyssal' || normalized === 'hadal') {
+    return 'midnight';
+  }
+  return 'sunlight';
+}
+
+/**
+ * Extracts the right-hand telemetry tokens for the Story Log progress strip (everything after `Ch N/M`).
+ * Returns an empty string when no telemetry beyond the chapter marker exists.
+ */
+export function formatStoryProgressTelemetry(entry: StoryLogEntry): string {
+  const parts: string[] = [];
+  const rawLabel = entry.timeLabel.trim();
+  const stripped = rawLabel.replace(/^Ch\s+\d+\s*\/\s*\d+\s*(?:·\s*)?/i, '').trim();
+  if (stripped.length > 0 && stripped !== rawLabel) {
+    parts.push(stripped);
+  }
+  if (entry.depthMeters !== undefined) {
+    const depthToken = `${entry.depthMeters.toLocaleString('en-US')} m`;
+    if (!parts.some((p) => p.includes(depthToken))) {
+      parts.push(depthToken);
+    }
+  }
+  if (entry.oxygenPct !== undefined) {
+    parts.push(`O₂ ${entry.oxygenPct}%`);
+  }
+  if (entry.bpm !== undefined) {
+    parts.push(`${entry.bpm} bpm`);
+  }
+  return parts.join(' · ');
+}
+
+const SCIENCE_HIGHLIGHT_RE =
+  /(?<![A-Za-z0-9])(?:[~≈+−-]\s*)?\d{1,3}(?:,\d{3})*(?:\.\d+)?(?:\s*[–-]\s*\d{1,3}(?:,\d{3})*(?:\.\d+)?)?(?:\s*(?:°[CF]|[µμ][Vm]|m[Vs]|k[VW]|km\/h|m\/s|cm\/s|kHz|Hz|PSU|atm|bpm|dB|cm|mm|km|kg|V|W|m|g|L)\b|%|°)(?![A-Za-z])/g;
+
+/**
+ * Splits Story Log display text into plain text and highlighted quantitative science tokens
+ * (e.g. `15 µV`, `200 V`, `100%`, `2,400 m`, `380°C`, `165 PSU`). Purely visual; never mutates source copy.
+ */
+export function tokenizeScienceHighlights(text: string): ScienceHighlightToken[] {
+  if (!text) return [];
+  const tokens: ScienceHighlightToken[] = [];
+  let lastIndex = 0;
+  SCIENCE_HIGHLIGHT_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = SCIENCE_HIGHLIGHT_RE.exec(text)) !== null) {
+    const start = match.index;
+    const matched = match[0];
+    if (start > lastIndex) {
+      tokens.push({ text: text.slice(lastIndex, start), highlight: false });
+    }
+    tokens.push({ text: matched, highlight: true });
+    lastIndex = start + matched.length;
+  }
+  if (lastIndex < text.length) {
+    tokens.push({ text: text.slice(lastIndex), highlight: false });
+  }
+  return tokens;
+}
+
+/**
+ * Picks the next active starter-chip index after the user submits `askedIndex`:
+ * advances to the next unasked chip in wrap-around order, or keeps `askedIndex` if all are asked.
+ */
+export function nextStarterChipIndex(
+  askedIndex: number,
+  askedSet: ReadonlySet<number>,
+  total: number
+): number {
+  if (total <= 0) return 0;
+  for (let offset = 1; offset <= total; offset++) {
+    const candidate = (askedIndex + offset) % total;
+    if (!askedSet.has(candidate)) {
+      return candidate;
+    }
+  }
+  return Math.max(0, Math.min(total - 1, askedIndex));
 }

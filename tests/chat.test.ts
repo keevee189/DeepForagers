@@ -13,14 +13,18 @@ import {
   SlidingWindowRateLimiter,
   buildSystemInstruction,
   formatStoryEntryMeta,
+  formatStoryProgressTelemetry,
   getGenerationConfigForModel,
   getStarterChips,
   isRetryableCapacityError,
+  mapOceanZoneIdToDrawerTheme,
+  nextStarterChipIndex,
   normalizeGeminiFontSize,
   parseUserSettings,
   sanitizeChatTextForSpeech,
   shouldArchiveStoryBeat,
   splitSpeechChunks,
+  tokenizeScienceHighlights,
   validateChatRequest,
   type ChatEntitySnapshot,
   type StoryLogEntry,
@@ -813,5 +817,115 @@ describe('Episode 10 chat temperature (C19)', () => {
     assert.ok(prompt.includes('Depth: canyon floor (1,000+ m; exact depth not shown) | Pressure: 100+ atm'));
     assert.doesNotMatch(prompt, /Depth: 100\d m/);
     assert.doesNotMatch(prompt, /Pressure: 100 atm/);
+  });
+});
+
+describe('Story Log as One Story & Bright Ocean Gemini Drawer (story-log-one-story)', () => {
+  it('maps ocean depth zone IDs to bright drawer themes with Sunlight fallback', () => {
+    assert.equal(mapOceanZoneIdToDrawerTheme('surface'), 'sunlight');
+    assert.equal(mapOceanZoneIdToDrawerTheme('sunlight'), 'sunlight');
+    assert.equal(mapOceanZoneIdToDrawerTheme('twilight'), 'twilight');
+    assert.equal(mapOceanZoneIdToDrawerTheme('midnight'), 'midnight');
+    assert.equal(mapOceanZoneIdToDrawerTheme('abyssal'), 'midnight');
+    assert.equal(mapOceanZoneIdToDrawerTheme('hadal'), 'midnight');
+    assert.equal(mapOceanZoneIdToDrawerTheme('unknown'), 'sunlight');
+    assert.equal(mapOceanZoneIdToDrawerTheme(null), 'sunlight');
+    assert.equal(mapOceanZoneIdToDrawerTheme(undefined), 'sunlight');
+  });
+
+  it('extracts right-hand progress strip telemetry after Ch N/4 without duplicating depth', () => {
+    assert.equal(
+      formatStoryProgressTelemetry({
+        timeLabel: 'Ch 2/4 · 92% Chg',
+        title: 'Charging',
+        text: 'Charging.',
+        depthMeters: 12,
+        chapter: 2,
+        chapterCount: 4,
+      }),
+      '92% Chg · 12 m'
+    );
+    assert.equal(
+      formatStoryProgressTelemetry({
+        timeLabel: 'Ch 1/4',
+        title: 'Start',
+        text: 'Start.',
+        depthMeters: 18,
+        chapter: 1,
+        chapterCount: 4,
+      }),
+      '18 m'
+    );
+    assert.equal(
+      formatStoryProgressTelemetry({
+        timeLabel: 'Ch 2/4 · Guarding eggs',
+        title: 'Watch',
+        text: 'Guarding.',
+        chapter: 2,
+        chapterCount: 4,
+      }),
+      'Guarding eggs'
+    );
+    assert.equal(
+      formatStoryProgressTelemetry({
+        timeLabel: 'Ch 1/4',
+        title: 'Minimal',
+        text: 'Minimal.',
+        chapter: 1,
+        chapterCount: 4,
+      }),
+      ''
+    );
+  });
+
+  it('highlights quantitative science measurements without mutating text or highlighting bare numbers', () => {
+    const sample =
+      'In Chapter 2, ~500 columns charge to 100% and 200 V after sensing a 15 µV pulse at 12 m and 380°C (165 PSU, 241 atm, ~13 g, 1,000–3,600 m).';
+    const tokens = tokenizeScienceHighlights(sample);
+    assert.equal(tokens.map((t) => t.text).join(''), sample);
+    const highlighted = tokens.filter((t) => t.highlight).map((t) => t.text);
+    assert.deepEqual(highlighted, [
+      '100%',
+      '200 V',
+      '15 µV',
+      '12 m',
+      '380°C',
+      '165 PSU',
+      '241 atm',
+      '~13 g',
+      '1,000–3,600 m',
+    ]);
+    assert.equal(highlighted.includes('2'), false);
+    assert.equal(highlighted.includes('~500'), false);
+  });
+
+  it('advances the 1-expanded (2) (3) starter-chip switcher to the next unasked question', () => {
+    assert.equal(nextStarterChipIndex(0, new Set([0]), 3), 1);
+    assert.equal(nextStarterChipIndex(1, new Set([0, 1]), 3), 2);
+    assert.equal(nextStarterChipIndex(2, new Set([2]), 3), 0);
+    assert.equal(nextStarterChipIndex(2, new Set([0, 1, 2]), 3), 2);
+  });
+
+  it('preserves optional chapter and chapterCount on validated storyLog entries', () => {
+    const valid = validateChatRequest({
+      question: 'What happens next?',
+      snapshot: makeSnapshot({ entityKind: 'story_log', entityId: 'story_log_electric_ray_battery' }),
+      storyLog: [
+        {
+          icon: '⚡',
+          timeLabel: 'Ch 2/4 · 92% Chg',
+          title: 'Series Battery',
+          text: 'Electrocyte stacks charge up.',
+          depthMeters: 12,
+          chapter: 2,
+          chapterCount: 4,
+        },
+      ],
+    });
+    assert.equal(valid.ok, true);
+    if (valid.ok) {
+      assert.equal(valid.data.storyLog?.[0]?.chapter, 2);
+      assert.equal(valid.data.storyLog?.[0]?.chapterCount, 4);
+    }
   });
 });

@@ -658,15 +658,19 @@ export class DeepForagersApp {
       geminiDrawer: requireElement('gemini-drawer'),
       geminiZoneBar: requireElement('gemini-zone-bar'),
       geminiPortrait: requireElement<HTMLCanvasElement>('gemini-portrait'),
+      geminiEyebrowText: requireElement('gemini-eyebrow-text'),
       geminiEntityName: requireElement('gemini-entity-name'),
       geminiEntityMeta: requireElement('gemini-entity-meta'),
+      geminiStoryProgress: requireElement('gemini-story-progress'),
+      geminiProgressLabel: requireElement('gemini-progress-label'),
+      geminiProgressFill: requireElement('gemini-progress-fill'),
+      geminiProgressTelemetry: requireElement('gemini-progress-telemetry'),
       geminiFactSummary: requireElement('gemini-fact-summary'),
       geminiStarterChips: requireElement('gemini-starter-chips'),
       geminiMessages: requireElement('gemini-messages'),
       geminiChatForm: requireElement<HTMLFormElement>('gemini-chat-form'),
       geminiChatInput: requireElement<HTMLInputElement>('gemini-chat-input'),
-      btnGeminiFont11: requireElement<HTMLButtonElement>('btn-gemini-font-11'),
-      btnGeminiFont12: requireElement<HTMLButtonElement>('btn-gemini-font-12'),
+      btnGeminiFontToggle: requireElement<HTMLButtonElement>('btn-gemini-font-toggle'),
       btnExpandGemini: requireElement<HTMLButtonElement>('btn-expand-gemini'),
       btnCloseGemini: requireElement<HTMLButtonElement>('btn-close-gemini'),
       btnGeminiSend: requireElement<HTMLButtonElement>('btn-gemini-send'),
@@ -1248,12 +1252,8 @@ export class DeepForagersApp {
       this.overlays.openGeminiDrawer(q.length > 0 ? q : undefined);
     });
 
-    this.dom.btnGeminiFont11.addEventListener('click', () => {
-      this.overlays.setGeminiFontSize(11);
-    });
-
-    this.dom.btnGeminiFont12.addEventListener('click', () => {
-      this.overlays.setGeminiFontSize(12);
+    this.dom.btnGeminiFontToggle.addEventListener('click', () => {
+      this.overlays.toggleGeminiFontSize();
     });
 
     this.dom.btnExpandGemini.addEventListener('click', () => {
@@ -3328,148 +3328,158 @@ export class DeepForagersApp {
     if (s.episode) {
       const ep = s.episode;
       const chNum = ep.chapter + 1;
+      const chapterCount = EPISODE_CATALOG[ep.kind].chapters.length;
+      const withChapter = (
+        base: Omit<import('./ui/controllers.js').StoryBeatMeta, 'chapter' | 'chapterCount'>
+      ): import('./ui/controllers.js').StoryBeatMeta => ({
+        ...base,
+        chapter: chNum,
+        chapterCount,
+      });
       if (ep.kind === 'whalefall') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.timeLapseLabel}`,
           depthMeters: Math.max(0, Math.round(ep.carcassDepth)),
-        };
+        });
       }
       if (ep.kind === 'dvm') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.timeOfDayLabel}`,
           depthMeters: Math.max(0, Math.round(ep.isolumeDepthM)),
-        };
+        });
       }
       if (ep.kind === 'brinicle') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4`,
           depthMeters: Math.max(0, Math.round(ep.shelfDepth)),
-        };
+        });
       }
       if (ep.kind === 'bubble_net') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4`,
           depthMeters: Math.max(0, Math.round(ep.leadWhaleDepthM)),
-        };
+        });
       }
       if (ep.kind === 'orca_wave_wash') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · Aerial`,
           depthMeters: Math.max(0, Math.round(-(ep.pod[0]?.z ?? 0))),
-        };
+        });
       }
       if (ep.kind === 'brine_pool') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · 165 PSU`,
           depthMeters: Math.max(0, Math.round(ep.haloclineDepthM)),
-        };
+        });
       }
       if (ep.kind === 'barreleye_thief') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · Eye ${ep.eyePitchDeg}°`,
           depthMeters: Math.max(0, Math.round(ep.fishDepthM)),
-        };
+        });
       }
       if (ep.kind === 'thresher_whip') {
-        return {
+        return withChapter({
           timeLabel: ep.replayActive ? `Ch ${chNum}/4 · 0.25× Replay` : `Ch ${chNum}/4`,
           depthMeters: Math.max(0, Math.round(ep.sharkDepthM)),
-        };
+        });
       }
       if (ep.kind === 'blue_whale_gulp') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ♥ ${ep.heartBpm} bpm`,
           depthMeters: Math.max(0, Math.round(ep.whaleDepthM)),
-        };
+        });
       }
       if (ep.kind === 'iguana_cold_dive') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · 🌡 ${ep.bodyTempC.toFixed(1)}°C`,
           depthMeters: Math.max(0, Math.round(ep.iguanaDepthM)),
-        };
+        });
       }
       if (ep.kind === 'swordfish_bullet_time') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · 👁 ${ep.eyeTempC.toFixed(1)}°C`,
           depthMeters: Math.max(0, Math.round(ep.fishDepthM)),
-        };
+        });
       }
       if (ep.kind === 'gannet_plunge_dive') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${Math.round(ep.speedKmh)} km/h`,
           depthMeters: Math.max(0, Math.round(Math.max(0, -ep.altM))),
-        };
+        });
       }
       if (ep.kind === 'cuttlefish_hypnosis') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.cloudHz > 0.1 ? `${ep.cloudHz.toFixed(1)} Hz` : `${Math.round(ep.papillaeAmount * 100)}% 3D`}`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'mantis_shrimp_strike') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.clubSpeedMps > 1 ? `${ep.clubSpeedMps.toFixed(0)} m/s` : `${Math.round(ep.saddleLoad * 100)}% Load`}`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'manta_ricochet') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.capturePct}% Cap · 0% Clog`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'electric_ray_battery') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.voltageV > 10 ? `${Math.round(ep.voltageV)} V` : `${Math.round(ep.chargePct)}% Chg`}`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'hammerhead_breath_hold') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · Core ${ep.coreTempC.toFixed(1)}°C`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'sailfish_invisible_sword') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.chapter === 2 ? '~13 g Tip' : ep.chapter === 3 ? `${ep.catchesCount}/${Math.max(1, ep.attacksCount)} Catch` : '0–5 m'}`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'octopus_long_watch') {
         // No depthMeters: the den depth is not sourced (C24), so the Story Log never prints metres.
-        return { timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}` };
+        return withChapter({ timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}` });
       }
       if (ep.kind === 'larvacean_mucus_palace') {
         // On the canyon floor (1,000–3,600 m, C13) the log names the floor instead of printing a bare depth.
-        if (larvaceanOnFloor(ep)) return { timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel} (${LARVACEAN_FLOOR_DEPTH_TEXT})` };
-        return {
+        if (larvaceanOnFloor(ep)) {
+          return withChapter({ timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel} (${LARVACEAN_FLOOR_DEPTH_TEXT})` });
+        }
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'humboldt_squid_double_life') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · O₂ ${ep.oxygenLabel}`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'coral_spawning') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}`,
           depthMeters: Math.max(0, Math.round(ep.depthM)),
-        };
+        });
       }
       if (ep.kind === 'dolphin_mud_ring') {
-        return {
+        return withChapter({
           timeLabel: `Ch ${chNum}/4 · ${ep.phaseLabel}`,
           depthMeters: Math.max(0, Math.round(ep.depthM * 10) / 10),
-        };
+        });
       }
-      return {
+      return withChapter({
         timeLabel: `Ch ${chNum}/4`,
         depthMeters: Math.max(0, Math.round(ep.seafloorDepth)),
-      };
+      });
     }
 
     return {
@@ -3490,8 +3500,8 @@ export class DeepForagersApp {
         ...base,
         entityKind: 'story_log',
         entityId: `story_log_${s.episode.kind}`,
-        name: `${epMeta.title} — Story Log`,
-        depthLabel: 'Rare Ocean Episode',
+        name: epMeta.title,
+        depthLabel: epMeta.location.name,
       };
     }
     const spec = getDiverSpec(s.diver);
@@ -3499,7 +3509,7 @@ export class DeepForagersApp {
       ...base,
       entityKind: 'story_log',
       entityId: `story_log_${s.diver}`,
-      name: `${spec.bioCard.name} — Dive Story`,
+      name: spec.bioCard.name,
       depthLabel: `Trip #${this.tripNumber}`,
     };
   }

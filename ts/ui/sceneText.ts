@@ -4,7 +4,7 @@
  * uses them to catalog the Gemini header and system prompt for every experience (`plans/fixes/runtime-text-guard`).
  * No DOM access here.
  */
-import type { ChatEntityKind, ChatEntitySnapshot } from '../chatContext.js';
+import { mapOceanZoneIdToDrawerTheme, type ChatEntityKind, type ChatEntitySnapshot, type GeminiZoneTheme } from '../chatContext.js';
 import { computeHydrostaticPressure, computeOceanTemperature, getZoneForDepth } from '../data.js';
 import { getDiverSpec } from '../divers.js';
 import { EPISODE_CATALOG, getEpisodeSurfaceZoneName, getEpisodeTelemetry } from '../episodes.js';
@@ -123,6 +123,19 @@ export function buildLiveSceneFactData(s: SimulationState): FactPopupData {
     interaction: spec.bioCard.interaction,
     portraitTarget: { kind: 'diver', diver: s.diver },
   };
+}
+
+/**
+ * Resolves the Gemini drawer's vibrant zone theme (`sunlight` | `twilight` | `midnight`)
+ * directly from the live scene's current depth zone (matching `buildHudIdentityText`).
+ * Never uses a tapped creature's own `zoneLabel` or a text-matched `zoneName`.
+ */
+export function resolveSceneZoneTheme(s: SimulationState): GeminiZoneTheme {
+  const epTel = s.episode ? getEpisodeTelemetry(s.episode) : null;
+  const rawDepth = epTel ? epTel.depthM : s.whale.depth;
+  const depthM = Math.max(0, Math.round(rawDepth));
+  const zone = getZoneForDepth(depthM);
+  return mapOceanZoneIdToDrawerTheme(zone.id);
 }
 
 /** Live-state Gemini snapshot for the entity in `data` (fact card, live scene, or Story Log). */
