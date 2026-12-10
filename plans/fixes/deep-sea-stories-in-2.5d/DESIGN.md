@@ -44,6 +44,29 @@ The 8 Hero Divers render in 2.5D: depth snow with foreground bokeh, wildlife on 
 
 ## 2. Proposed Fix & Files Touched
 
+### 2.0 Policy (decided by Vijay, 2026-12-10)
+> **2.5D is mandatory for every experience in DeepForagers.**
+> 1. **All 24 existing Deep-Sea Stories are fully migrated to 2.5D.** That means F0 and every batch B1–B7, with no "lite" or 2D-only exceptions. Special cameras get 2.5D treatment fitted to their optics (§2.6, §6 Q9); they are not exempt.
+> 2. **Every future episode (and every future Hero Diver) is 2.5D from its first build.** 2.5D is part of the Stage 1 design (storyboard, `preview.html`, 1c spec) and Stage 2 implementation, not a later retrofit. A new episode cannot pass its archival gate unless it is in `EPISODE_25D_ENABLED` (or whatever replaces it once every episode is enabled) and meets the 2.5D checklist.
+
+**How the policy is written into the project (part of this fix, Living Directory Rule):**
+- **`rules/standards/dimensional-rendering-spec.md`:**
+  - §3.5 changes from *"When building or migrating an experience to full 2.5D…"* to *"Every experience is 2.5D…"*.
+  - The 3 checklist items lose their *"(if 2.5D)"* qualifier and become mandatory.
+- **`plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md`** (§11.6, lines 196–198):
+  - the same 3 items, made unconditional;
+  - a required "2.5D depth plan" in Part C: tier and depth plane per actor, biome preset, light sources, and which actors stay on `z = 0`.
+- **`AGENTS.md`:**
+  - the `dimensional-rendering-spec.md` summary says 2.5D is mandatory for all new episodes and divers;
+  - the Stage 1 `preview.html` scope shows the depth planes and the foreground layer.
+- **`plans/FUTURE_EPISODES/preview-base.html`:** gains a minimal 2.5D demo (bg/fg particles with cached bokeh, one far-plane hazed actor, one foreground actor). It stays within its ~150-line budget and is validated as that file's lifecycle rule requires.
+- **Active `plans/FUTURE_EPISODES/*/DESIGN.md`:** template-era specs are updated in the same change; `tests/standards-sync.test.ts` enforces this.
+- **`plans/2.5d-migration-blueprint.md`:** §5 states that Phases 2–3 are this spec, and that after B7 the blueprint becomes the "2.5D by default" reference.
+- **Guard:**
+  - Once B7 ships, `EPISODE_25D_ENABLED` is removed and `is25dScene` returns `true` everywhere, so nothing can opt out by omission.
+  - Until then, a test asserts that every `RareEpisodeId` added **after** this spec is in the set from its first commit.
+- **Timing:** these policy and doc changes land in **F0**, so any episode designed while the migration is in progress already starts in 2.5D.
+
 ### 2.1 Goal
 Every Deep-Sea Story gets the same 2.5D world-depth grammar as the Hero Divers, tuned to its own habitat and light. Several things must not change: seeking, replay, physics, the X-Ray handoff, HUD clearance, the text, and the frame budget.
 
@@ -55,7 +78,7 @@ Every Deep-Sea Story gets the same 2.5D world-depth grammar as the Hero Divers, 
 5. X-Ray off gives back the exact natural view. X-Ray on fades the 2.5D natural shading with the skin (`1 − 0.74·xa`).
 
 ### 2.2 Scope
-- **In:** all 24 episodes (inventory §2.3); the 9 episode-only creature kinds; shared helpers in `ts/render/depth25d.ts`; the three renderer gates; spotlight and feature-anchor parity; depth-aware repulsion in `ts/episodePhysics.ts`; tests; blueprint and `REQUIREMENTS.md` updates when each batch ships.
+- **In:** all 24 episodes (inventory §2.3), fully migrated; the "2.5D for every future episode" policy and its doc and test changes (§2.0); the 9 episode-only creature kinds; shared helpers in `ts/render/depth25d.ts`; the three renderer gates; spotlight and feature-anchor parity; depth-aware repulsion in `ts/episodePhysics.ts`; tests; blueprint and `REQUIREMENTS.md` updates when each batch ships.
 - **Out:**
   - Hero Diver art and the items still open from `heros-2.5d-review-fixes` §2.3: **S4** (fluke shape), **S5** (proboscis), **N1** (ice-ceiling gradient caching), **N3** (ice fade constant) and **N4** (beaked whale surface float). They stay deferred; see that spec, not duplicated here. **N2** (far-to-near `hitTestScene` order) is the exception proposed for F0 (§6 Q6), because episode foreground actors make it matter more.
   - Any new narration, spotlight copy, telemetry numbers or Science Claims. 2.5D is visual only; if a batch needs words, that goes in a separate fix.
@@ -181,6 +204,7 @@ flowchart LR
 - `ts/render/episodesShared.ts`: snow field in `EpisodeRenderContext`.
 - `ts/pwa.ts`: `SHELL_CACHE` bump per batch that changes shipped JS.
 - Tests: `tests/depth25d.test.ts`, `tests/episode-physics.test.ts`, `tests/simulation.test.ts` (parity / determinism), `tests/ui/smoke.ui.ts` (F0 only, if any control changes; none planned).
+- Policy (F0, §2.0): `rules/standards/dimensional-rendering-spec.md`, `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md`, `AGENTS.md`, `plans/FUTURE_EPISODES/preview-base.html`, any active template-era `plans/FUTURE_EPISODES/*/DESIGN.md`, `tests/standards-sync.test.ts` (new-episode-must-be-2.5D guard).
 - Docs: `plans/2.5d-migration-blueprint.md` §5 (Phases 2–3 point here), `REQUIREMENTS.md` (2.5D episodes paragraph, per batch), and `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md` only if a new 2.5D checklist item appears.
 
 ---
@@ -254,14 +278,14 @@ flowchart LR
 ---
 
 ## 5. Decision Log
-- **2026-12-10 (Exploring):** Read "deep sea stories" as all 24 Rare Ocean Episodes, matching the Atlas label "Deep-Sea Story" in `REQUIREMENTS.md`. Rejected: deep-water episodes only (8–9), because the shallow ones look equally flat next to the heroes. To be confirmed (§6 Q1).
+- **2026-12-10 (Q1, decided by Vijay):** *"we want to fully migrate all episodes. We also want any future episode to be 2.5D."* Scope is all 24 Rare Ocean Episodes, fully migrated, and 2.5D is mandatory for every future episode (§2.0). Rejected: (b) a two-step commitment with a lighter treatment for B5–B7; (c) the 9 deep or dark stories only.
 - **2026-12-10 (Exploring):** One umbrella spec with batches rather than 7 separate fix specs. This avoids repeating the same foundation in each and keeps one inventory. Its cost is a long-lived spec folder (§6 Q7).
 - **2026-12-10 (Exploring):** Roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), rather than flipping `!state.episode` for all 24 at once, which would ship 19 half-done episodes together.
 
 ---
 
 ## 6. Open Questions for Vijay
-1. **Scope:** all 24 Rare Ocean Episodes (assumed), or only the deep or dark ones (`hydrothermal`, `brine_pool`, `barreleye_thief`, `whalefall`, `dvm`, `swordfish_bullet_time`, `hammerhead_breath_hold`, `humboldt_squid_double_life`, `larvacean_mucus_palace`)?
+1. ~~**Scope**~~ — **Decided 2026-12-10:** all 24, fully migrated, and every future episode is 2.5D (§2.0, Decision Log).
 2. **Targets and hero on the `z = 0` plane (recommended)?** Clickable targets and the hero would never move with parallax, which keeps hit-testing simple and safe. Only supporting actors and the background get depth. The alternative, full parallax on targets, adds a projection to every per-episode hit-test branch (`ts/renderer.ts:434–1047`).
 3. **Allow-list rollout (recommended)** or one big switch?
 4. **`bubble_net` curtain:** promote its bespoke depth-sorted curtain into a shared `drawBubbleCylinder3D` (blueprint §2), or leave it bespoke and add only the water column? Leaving it saves the A/B lab; nothing else plans to use the primitive yet.
