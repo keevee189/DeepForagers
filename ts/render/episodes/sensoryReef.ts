@@ -111,7 +111,12 @@ export function drawBarreleyeEpisode(
     ctx.fill();
   }
 
-  // 2. Living 10 m Colonial Siphonophore Chandelier (kept ghostly in resting normal view)
+  // 2. Living 10 m Colonial Siphonophore Chandelier (tentacles bend around dome + elastic snare snap-back)
+  const domeScreenX = fishSx + Math.cos(ep.bodyPitchRad) * 32 * 1.25;
+  const domeScreenY = fishSy + Math.sin(ep.bodyPitchRad) * 32 * 1.25 - 12;
+  const domeRepulsor: RepulsorActor[] = [
+    { x: domeScreenX, y: domeScreenY, rx: 48, ry: 38, strength: 44 },
+  ];
   const siphStartX = siphSx - ep.siphSpanPx * 0.5;
   if (siphStartX <= viewportWidth + 140 && siphStartX + ep.siphSpanPx >= -140) {
     ctx.save();
@@ -135,12 +140,15 @@ export function drawBarreleyeEpisode(
       const isGuard = i === ep.guardBellIdx;
       const len = isSnare ? 132 : 92 + (i % 4) * 28;
 
-      // Damped parting around the Barreleye during Ch 3 heist
+      // Damped parting + circular dome-contact deflection around the Barreleye's fluid dome
       let partOffset = 0;
       const dxFish = bx - fishSx;
       if (ep.strikePos > 0.04 && Math.abs(dxFish) < 95) {
         partOffset = Math.sign(dxFish || 1) * (1 - Math.abs(dxFish) / 95) * 30 * ep.strikePos;
       }
+      const midRep = computeBodyRepulsionOffset(bx, by + len * 0.62, domeRepulsor, 1.0);
+      const tipRep = computeBodyRepulsionOffset(bx, by + len, domeRepulsor, 1.0);
+      const snareSnapBack = isSnare && ep.captureGlint > 0.02 ? Math.sin(time * 22) * ep.captureGlint * 18 : 0;
 
       // Guard tentacle recoil sweep across dome in Beat 3C (64..70.8 s)
       const recoilWave =
@@ -157,15 +165,15 @@ export function drawBarreleyeEpisode(
           : `rgba(192, 132, 252, ${baseAlpha})`;
       ctx.lineWidth = activePulse > 0.08 ? 2.1 : 1.15;
 
-      const tipX = bx + partOffset + recoilSweep + Math.sin(ep.elapsed * 1.1 + i) * 14;
-      const tipY = by + len;
+      const tipX = bx + partOffset + tipRep.dx + snareSnapBack + recoilSweep + Math.sin(ep.elapsed * 1.1 + i) * 14;
+      const tipY = by + len + tipRep.dy * 0.5 - (isSnare && ep.captureGlint > 0.02 ? ep.captureGlint * 14 : 0);
       ctx.beginPath();
       ctx.moveTo(bx, by + 4);
       ctx.bezierCurveTo(
-        bx - 10 + partOffset * 0.4 + Math.sin(ep.elapsed + i) * 9,
-        by + len * 0.36,
-        bx + 12 + partOffset * 0.8 + recoilSweep * 0.6 + Math.cos(ep.elapsed + i) * 10,
-        by + len * 0.72,
+        bx - 10 + partOffset * 0.4 + midRep.dx * 0.6 + Math.sin(ep.elapsed + i) * 9,
+        by + len * 0.36 + midRep.dy * 0.3,
+        bx + 12 + partOffset * 0.8 + midRep.dx + snareSnapBack * 0.6 + recoilSweep * 0.6 + Math.cos(ep.elapsed + i) * 10,
+        by + len * 0.72 + midRep.dy * 0.5,
         tipX,
         tipY
       );
@@ -206,7 +214,26 @@ export function drawBarreleyeEpisode(
     ctx.restore();
   }
 
-  // 3. Snared Twilight Copepod (dim until snare alarm, emerald filter cone, or X-Ray)
+  // Directional nematocyst spark ricochets glancing off the upper fluid skull dome
+  if (ep.shieldHit > 0.04) {
+    ctx.save();
+    for (let k = 0; k < 8; k++) {
+      const sp = (time * 2.6 + k * 0.19) % 1;
+      const side = k % 2 === 0 ? 1 : -1;
+      const sx = domeScreenX + side * (10 + sp * 34);
+      const sy = domeScreenY - 18 - Math.sin(sp * Math.PI) * 14 + sp * 8;
+      const alpha = (1 - sp) * ep.shieldHit * 0.92;
+      ctx.strokeStyle = k % 2 === 0 ? `rgba(253, 224, 71, ${alpha.toFixed(3)})` : `rgba(244, 114, 182, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx - side * 7, sy + 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 3. Snared Twilight Copepod (mouth-proximity snatch pull + capture glint)
   if (!ep.preyEaten || ep.captureGlint > 0.02) {
     if (ep.preyEaten) {
       ctx.save();
@@ -217,12 +244,17 @@ export function drawBarreleyeEpisode(
       ctx.stroke();
       ctx.restore();
     } else {
+      const mouthSx = fishSx + Math.cos(ep.bodyPitchRad) * 56 * 1.25;
+      const mouthSy = fishSy + Math.sin(ep.bodyPitchRad) * 56 * 1.25;
+      const snatchPull = ep.strikePos > 0.65 ? Math.min(1, (ep.strikePos - 0.65) / 0.35) : 0;
+      const drawPreyX = preySx + (mouthSx - preySx) * snatchPull * 0.82;
+      const drawPreyY = preySy + (mouthSy - preySy) * snatchPull * 0.82;
       const filterBoost = Math.max(ep.scanConeAlpha, xrayAlpha * 0.85);
       const glowAlpha = Math.min(0.92, 0.26 + filterBoost * 0.62 + ep.snareAlarm * 0.35);
       rctx.drawGlowSprite(
         ctx,
-        preySx,
-        preySy,
+        drawPreyX,
+        drawPreyY,
         18 + filterBoost * 10,
         18 + filterBoost * 10,
         'barreleye_prey_glow',
@@ -232,7 +264,8 @@ export function drawBarreleyeEpisode(
         glowAlpha * 0.55
       );
       ctx.save();
-      ctx.translate(preySx, preySy);
+      ctx.translate(drawPreyX, drawPreyY);
+      ctx.scale(1 - snatchPull * 0.35, 1 - snatchPull * 0.35);
       ctx.rotate(Math.sin(time * 4) * 0.18);
       ctx.fillStyle = filterBoost > 0.3 ? '#ecfdf5' : 'rgba(186, 230, 253, 0.74)';
       ctx.beginPath();
@@ -1817,7 +1850,8 @@ function drawCuttlefishKelpLayer(
   w: number,
   h: number,
   t: number,
-  backLayer: boolean
+  backLayer: boolean,
+  fluidSources: readonly FluidImpulseSource[] = []
 ): void {
   ctx.save();
   for (const k of CUTTLEFISH_KELP) {
@@ -1825,7 +1859,8 @@ function drawCuttlefishKelpLayer(
     const baseX = k.xFrac * w;
     const baseY = h * 0.84;
     const kh = k.heightFrac * h;
-    const sway = Math.sin(t * 0.9 + k.phase) * 22;
+    const imp = computeFluidBendImpulse(baseX, fluidSources, t, baseY);
+    const sway = Math.sin(t * 0.9 + k.phase) * 22 + imp.bendRad * 54 + imp.flutter * 7;
     ctx.strokeStyle = backLayer
       ? `hsla(${k.hue}, 32%, 22%, 0.45)`
       : `hsla(${k.hue}, 38%, 26%, 0.62)`;
@@ -2371,7 +2406,26 @@ export function drawCuttlefishHypnosisEpisode(
   }
   ctx.restore();
 
-  drawCuttlefishKelpLayer(ctx, w, h, t, true);
+  const cuttleFluidSources: FluidImpulseSource[] = [];
+  if (ep.jetBurst > 0.05) {
+    cuttleFluidSources.push({
+      x: ep.cx * w + Math.min(w, h) * 0.1,
+      y: ep.cy * h,
+      vx: 140 * ep.jetBurst,
+      radius: w * 0.55,
+      strength: 0.82 * ep.jetBurst,
+    });
+  }
+  if (ep.dolphinActive) {
+    cuttleFluidSources.push({
+      x: ep.dolphinX * w,
+      y: ep.dolphinY * h,
+      vx: -120,
+      radius: w * 0.36,
+      strength: 0.55,
+    });
+  }
+  drawCuttlefishKelpLayer(ctx, w, h, t, true, cuttleFluidSources);
 
   // Camera zoom + micro-shake wrapper for reef floor & actors
   ctx.save();
@@ -2444,14 +2498,37 @@ export function drawCuttlefishHypnosisEpisode(
       hoveredTarget?.kind === 'episode_feature' &&
       hoveredTarget.featureId === 'cuttlefish_ink_decoy';
 
+    // Shear & swirl ink decoy lobes around the lunging dolphin's nose and fluke wake
+    const inkDolphinRepulsors: RepulsorActor[] = ep.dolphinActive
+      ? [
+          {
+            x: ep.dolphinX * w,
+            y: ep.dolphinY * h,
+            rx: Math.min(w, h) * 0.24,
+            ry: Math.min(w, h) * 0.11,
+            angle: ep.dolphinAngle,
+            vx: -140,
+            vy: 12,
+            strength: 54,
+          },
+        ]
+      : [];
+
     ctx.save();
     ctx.translate(ix, iy);
     ctx.globalAlpha = ep.inkAlpha;
     for (let i = 0; i < 7; i++) {
       const ang = (i / 7) * Math.PI * 2 + t * 0.2;
-      const ox = (i - 3) * inkL * 0.085 * spread + Math.cos(ang) * 5 * spread;
-      const oy = Math.sin(ang) * 7 * spread;
-      const rxI = inkL * (0.16 + (i === 3 ? 0.08 : 0)) * spread;
+      let ox = (i - 3) * inkL * 0.085 * spread + Math.cos(ang) * 5 * spread;
+      let oy = Math.sin(ang) * 7 * spread;
+      let shearStretch = 1;
+      if (inkDolphinRepulsors.length > 0) {
+        const rep = computeBodyRepulsionOffset(ix + ox, iy + oy, inkDolphinRepulsors, 1.15);
+        ox += rep.dx;
+        oy += rep.dy;
+        shearStretch = 1 + rep.intensity * 0.45;
+      }
+      const rxI = inkL * (0.16 + (i === 3 ? 0.08 : 0)) * spread * shearStretch;
       const ryI = inkL * (0.1 + (i % 2) * 0.03) * spread;
       const ig = ctx.createRadialGradient(ox, oy, 2, ox, oy, rxI);
       ig.addColorStop(0, 'rgba(6, 8, 16, 0.94)');
@@ -2471,11 +2548,24 @@ export function drawCuttlefishHypnosisEpisode(
     ctx.restore();
   }
 
-  // 3. Blue Swimmer Crab (Portunus armatus)
+  // 3. Blue Swimmer Crab (Portunus armatus) + strikeU-driven sand-kick (50x slow-mo replay parity)
   if (ep.crabX >= 0) {
     const crx = ep.crabX * w;
     const cry = ep.crabY * h;
     const cs = Math.min(w, h) * 0.042;
+    if (ep.chapter === 2 && ep.strikeU > 0.22) {
+      const kickPuffs = computeBurstPlumePuffs(crx, cry + cs * 0.45, 0.22, ep.strikeU, 10, cs * 3.4, 0.78, cs * 0.42);
+      if (kickPuffs.length > 0) {
+        ctx.save();
+        for (const p of kickPuffs) {
+          ctx.fillStyle = `rgba(176, 186, 178, ${(0.36 * p.alpha).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.radius * 1.25, p.radius * 0.72, p.rotation, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
     ctx.save();
     ctx.translate(crx, cry);
 
@@ -2566,7 +2656,7 @@ export function drawCuttlefishHypnosisEpisode(
   const L = Math.min(w, h) * 0.32;
   const px = 1 / L;
 
-  // Siphon jet burst vortex in Ch 4
+  // Siphon jet burst vortex & kicked-up seafloor sand plume in Ch 4
   if (ep.jetBurst > 0.05) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -2578,6 +2668,29 @@ export function drawCuttlefishHypnosisEpisode(
       ctx.beginPath();
       ctx.arc(L * 0.24 + d, L * 0.14 + i * 2, L * (0.03 + i * 0.016), -0.8, 0.8);
       ctx.stroke();
+    }
+    ctx.restore();
+
+    const jetSand = computeTurbulentPlumePuffs(
+      (st) => ({
+        x: cx + L * 0.24 + Math.sin(st * 5) * 8,
+        y: Math.min(h * 0.8, cy + L * 0.24),
+        vx: 72 * ep.jetBurst,
+        vy: -16,
+        baseRadius: L * 0.04,
+        intensity: 0.58 * ep.jetBurst,
+      }),
+      t,
+      12,
+      L * 0.12,
+      1.3
+    );
+    ctx.save();
+    for (const p of jetSand) {
+      ctx.fillStyle = `rgba(154, 174, 172, ${(0.36 * p.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.radius * 1.35, p.radius * 0.72, p.rotation, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -3038,7 +3151,7 @@ export function drawCuttlefishHypnosisEpisode(
   ctx.restore(); // end camera zoom + micro-shake wrapper
 
   // Foreground kelp silhouettes
-  drawCuttlefishKelpLayer(ctx, w, h, t, false);
+  drawCuttlefishKelpLayer(ctx, w, h, t, false, cuttleFluidSources);
 
   // Lifted stage ends here. Cover the strip the lift uncovers (behind the phone Story Dock) with seabed.
   if (stageLift > 0) {
@@ -3178,7 +3291,8 @@ function drawMantisSeaFans(
   w: number,
   h: number,
   t: number,
-  backLayer: boolean
+  backLayer: boolean,
+  shockSources: readonly FluidImpulseSource[] = []
 ): void {
   ctx.save();
   for (const f of MANTIS_SEA_FANS) {
@@ -3186,7 +3300,8 @@ function drawMantisSeaFans(
     const bx = f.xFrac * w;
     const by = h * 0.8;
     const fh = f.heightFrac * h;
-    const sway = Math.sin(t * 0.95 + f.phase) * 14;
+    const imp = computeFluidBendImpulse(bx, shockSources, t, by);
+    const sway = Math.sin(t * 0.95 + f.phase) * 14 + imp.bendRad * 46 + imp.flutter * 6;
     ctx.strokeStyle = backLayer
       ? `hsla(${f.hue}, 58%, 48%, 0.34)`
       : `hsla(${f.hue}, 68%, 54%, 0.48)`;
@@ -3570,7 +3685,17 @@ export function drawMantisShrimpStrikeEpisode(
   }
   ctx.restore();
 
-  drawMantisSeaFans(ctx, w, h, t, true);
+  const mantisShockSources: FluidImpulseSource[] = [];
+  if (ep.hit1Wave > 0.01 || ep.hit2Wave > 0.01) {
+    const wavePeak = Math.max(ep.hit1Wave, ep.hit2Wave);
+    mantisShockSources.push({
+      x: layout.contactX,
+      y: layout.contactY,
+      radius: w * 0.72,
+      strength: 0.9 * Math.sin(Math.min(1, wavePeak) * Math.PI),
+    });
+  }
+  drawMantisSeaFans(ctx, w, h, t, true, mantisShockSources);
 
   // Camera zoom + micro-shake wrapper for all reef stage actors & debris
   ctx.save();
@@ -3671,15 +3796,58 @@ export function drawMantisShrimpStrikeEpisode(
   ctx.save();
   const motesTop = surfaceBaseY + 20;
   const motesSpan = Math.max(40, layout.floorY - 12 - motesTop);
+  const moteWave = Math.max(ep.hit1Wave, ep.hit2Wave);
+  const moteShockRepulsor: RepulsorActor[] =
+    moteWave > 0.01
+      ? [{ x: layout.contactX, y: layout.contactY, rx: 40 + moteWave * L * 0.95, ry: 40 + moteWave * L * 0.95, strength: 38 * (1 - moteWave * 0.5) }]
+      : [];
   for (const m of MANTIS_MOTES) {
-    const mxM = ((m.x + t * m.sp) % 1) * w;
-    const myM = motesTop + m.y * motesSpan + Math.sin(t * 0.95 + m.ph) * 6;
+    let mxM = ((m.x + t * m.sp) % 1) * w;
+    let myM = motesTop + m.y * motesSpan + Math.sin(t * 0.95 + m.ph) * 6;
+    if (moteShockRepulsor.length > 0) {
+      const rep = computeBodyRepulsionOffset(mxM, myM, moteShockRepulsor, 1.0);
+      mxM += rep.dx;
+      myM += rep.dy;
+    }
     ctx.fillStyle = 'rgba(207, 250, 254, 0.25)';
     ctx.beginPath();
     ctx.arc(mxM, myM, m.r, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
+
+  // Ch 4 shell-drag sand furrow & trailing silt puffs as the shrimp pulls the snail to its burrow
+  if (ep.chapter === 3 && ep.stomachFill < 0.72) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(34, 48, 52, 0.55)';
+    ctx.lineWidth = Math.max(6, L * 0.045);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(layout.snailX + L * 0.08, layout.floorY + 6);
+    ctx.lineTo(layout.snailX + L * 0.34, layout.floorY + 10);
+    ctx.stroke();
+    const dragSilt = computeTurbulentPlumePuffs(
+      (st) => ({
+        x: layout.snailX + L * 0.06 + Math.sin(st * 3) * 6,
+        y: layout.floorY + 4,
+        vx: 18,
+        vy: -8,
+        baseRadius: L * 0.025,
+        intensity: 0.52 * (1 - ep.stomachFill),
+      }),
+      t,
+      10,
+      L * 0.08,
+      1.6
+    );
+    for (const p of dragSilt) {
+      ctx.fillStyle = `rgba(196, 188, 168, ${(0.34 * p.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.radius * 1.3, p.radius * 0.72, p.rotation, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 
   // 2. Armored Reef Turban Snail (Turbo) — locked to body-length L range!
   if (ep.stomachFill <= 0.72) {
@@ -4273,6 +4441,52 @@ export function drawMantisShrimpStrikeEpisode(
     ctx.restore();
   }
 
+  // 500x Slow-Mo & Rewind parity: drive Hit #1 shell chips + Hit #2 shatter shards & sand puff directly from strikeU
+  if (ep.replayActive && ep.strikeU > 0.32) {
+    ctx.save();
+    // Hit #1 (u >= 0.32): crisp initial calcium-carbonate chips flying off contact point
+    const u1 = Math.min(1, (ep.strikeU - 0.32) / 0.68);
+    for (let c = 0; c < 4; c++) {
+      const ang = -2.1 + c * 0.85;
+      const spd = L * (0.22 + (c % 2) * 0.12);
+      const cxS = layout.contactX + Math.cos(ang) * spd * u1;
+      const cyS = layout.contactY + Math.sin(ang) * spd * u1 + u1 * u1 * L * 0.06;
+      const a1 = (1 - u1 * 0.75) * 0.92;
+      ctx.fillStyle = `rgba(248, 250, 252, ${a1.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(cxS, cyS - 2.6);
+      ctx.lineTo(cxS + 3.4, cyS + 1.8);
+      ctx.lineTo(cxS - 2.6, cyS + 2.4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Hit #2 (u >= 0.62): cavitation-collapse shatter shards + radial coral-sand puff
+    if (ep.strikeU > 0.62) {
+      const u2 = Math.min(1, (ep.strikeU - 0.62) / 0.38);
+      const replaySand = computeBurstPlumePuffs(layout.snailX, layout.snailY + L * 0.04, 0, u2 * 1.4, 10, L * 0.28, 1.8, L * 0.035);
+      for (const p of replaySand) {
+        ctx.fillStyle = `rgba(196, 188, 168, ${(0.38 * p.alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.radius * 1.3, p.radius * 0.75, p.rotation, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let sIdx = 0; sIdx < 8; sIdx++) {
+        const ang = -2.4 + (sIdx / 7) * 3.2;
+        const spd = L * (0.28 + (sIdx % 3) * 0.14);
+        const sxF = layout.contactX + Math.cos(ang) * spd * u2;
+        const syF = layout.contactY + Math.sin(ang) * spd * u2 + u2 * u2 * L * 0.08;
+        ctx.fillStyle = `rgba(254, 249, 195, ${(0.94 * (1 - u2 * 0.45)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(sxF, syF - 3);
+        ctx.lineTo(sxF + 4.2, syF + 2);
+        ctx.lineTo(sxF - 3, syF + 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   if (ep.hit1Wave > 0.01) {
     ctx.save();
     const r1 = 12 + ep.hit1Wave * L * 0.42;
@@ -4397,11 +4611,40 @@ export function drawMantisShrimpStrikeEpisode(
     ctx.arc(-fL * 0.1, -fL * 0.14, fL * 0.042, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    // Triggerfish startle tail-flick bubble puff when fleeing the mantis meral-spread
+    if (ep.fishDir > 0) {
+      const tailX = fx - fL * 0.56;
+      const tailY = fy;
+      const trigBubbles = computeWakeTrailPoints(
+        (st) => {
+          const dt = t - st;
+          return {
+            x: tailX - dt * 52,
+            y: tailY + Math.sin(st * 12) * 5 - dt * 14,
+            radius: 1.8 + dt * 1.6,
+            intensity: 0.62,
+          };
+        },
+        t,
+        6,
+        0.09
+      );
+      ctx.save();
+      for (const b of trigBubbles) {
+        ctx.strokeStyle = `rgba(207, 250, 254, ${(0.58 * b.alpha).toFixed(3)})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   ctx.restore(); // end camera zoom + micro-shake wrapper
 
-  drawMantisSeaFans(ctx, w, h, t, false);
+  drawMantisSeaFans(ctx, w, h, t, false, mantisShockSources);
 
   // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {

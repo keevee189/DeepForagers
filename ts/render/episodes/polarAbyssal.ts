@@ -9,7 +9,11 @@ import {
   computeHaloclineWaveOffsetPx,
 } from "../../episodes.js";
 import {
+  computeBodyRepulsionOffset,
+  computeBurstPlumePuffs,
   computeTurbulentPlumePuffs,
+  computeWakeTrailPoints,
+  type RepulsorActor,
 } from "../../episodePhysics.js";
 import type {
   BrineEelAgent,
@@ -245,10 +249,88 @@ export function drawBrinicleEpisode(
     }
   }
 
+  // Slow crawl-away / arm-curl recoil on benthic sea stars as the frost web approaches
+  {
+    const starOffsets = [-115, -62, 68, 128];
+    for (let si = 0; si < starOffsets.length; si++) {
+      const baseOff = starOffsets[si]!;
+      const side = Math.sign(baseOff);
+      const distFromCenter = Math.abs(baseOff);
+      const webR = ep.touchedDown ? ep.webRadiusPx : 0;
+      const frozen = webR >= distFromCenter - 4;
+      const approach = !frozen && webR > 4 ? Math.max(0, 1 - (distFromCenter - webR) / 72) : 0;
+      const crawlOut = frozen ? 0 : approach * 16;
+      const sx = cx + baseOff + side * crawlOut;
+      const sy = floorY + 2 + (si % 2) * 3;
+      const curl = frozen ? 0 : Math.sin(time * 4.2 + si) * 0.25 * approach;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.strokeStyle = frozen ? 'rgba(204, 248, 255, 0.88)' : '#f97316';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      for (let arm = 0; arm < 5; arm++) {
+        const a = (arm / 5) * Math.PI * 2 + curl;
+        const armLen = 8.5 * (1 - approach * 0.16);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * armLen, Math.sin(a) * armLen * 0.48 - approach * 2.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Swirling descending dense-brine filaments + subtle Weddell seal under-ice fluke bubbles
+  const brineEndY = ep.touchedDown ? floorY + 4 : Math.min(floorY, tipY + 24);
+  const brineFilaments = computeTurbulentPlumePuffs(
+    (st) => ({
+      x: cx + Math.sin(st * 4.4) * 5,
+      y: ceilY + 8,
+      vx: Math.cos(st * 3.1) * 4,
+      vy: Math.max(26, (brineEndY - ceilY) * 0.42),
+      baseRadius: 3.5,
+      intensity: 0.65,
+    }),
+    time,
+    12,
+    6,
+    2.2
+  );
+  for (const p of brineFilaments) {
+    if (p.y > brineEndY) continue;
+    ctx.fillStyle = `rgba(165, 243, 252, ${(0.34 * p.alpha).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.radius * 0.7, p.radius * 1.45, p.rotation * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle Weddell seal fluke bubbles drifting beneath the sea-ice ceiling
+  const sealBubbles = computeWakeTrailPoints(
+    (st) => {
+      const dt = time - st;
+      return {
+        x: cx - 120 + ((st * 28) % 240),
+        y: ceilY + 14 - dt * 5 + Math.sin(st * 3) * 3,
+        radius: 1.6 + dt * 1.1,
+        intensity: 0.45,
+      };
+    },
+    time,
+    6,
+    0.18
+  );
+  for (const b of sealBubbles) {
+    ctx.strokeStyle = `rgba(224, 248, 255, ${(0.48 * b.alpha).toFixed(3)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   ctx.strokeStyle = 'rgba(116, 242, 255, 0.62)';
   ctx.lineWidth = 4.2;
   ctx.beginPath();
-  const brineEndY = ep.touchedDown ? floorY + 4 : Math.min(floorY, tipY + 24);
   for (let py = ceilY; py <= brineEndY; py += 8) {
     const wave = Math.sin(py * 0.08 - time * 5.2) * 3.2;
     if (py === ceilY) ctx.moveTo(cx + wave, py);
@@ -339,25 +421,58 @@ export function drawHydrothermalEpisode(
 
   ctx.save();
 
+  const hotCoreRepulsors: RepulsorActor[] = [];
   for (let cIdx = 0; cIdx < ep.chimneys.length; cIdx++) {
     const ch = ep.chimneys[cIdx];
     const cx = baseScreenX + ch.dx;
     const topY = floorY - ch.heightPx;
     const halfBase = ch.baseWidthPx * 0.5;
     const halfTop = halfBase * 0.42;
+    hotCoreRepulsors.push({ x: cx, y: topY - 34, rx: 38, ry: 52, strength: 34 });
 
-    const puffCount = 12;
-    for (let p = 0; p < puffCount; p++) {
-      const phase = (time * 0.38 + p / puffCount + cIdx * 0.27) % 1;
-      const rise = phase * ep.plumeHeightPx;
-      const py = topY - rise;
-      const sway = Math.sin(time * 2.1 + p * 1.4 + cIdx) * (6 + phase * 18);
-      const spread = phase > 0.72 ? (phase - 0.72) * 85 * (p % 2 === 0 ? 1 : -1) : 0;
-      const r = 10 + phase * 34;
-      const alpha = (1 - phase) * (ch.isPrimary ? 0.62 : 0.45);
-      ctx.fillStyle = `rgba(38, 44, 58, ${alpha})`;
+    // Turbulent rising plume spreading laterally into a neutrally buoyant umbrella cap
+    const plumePuffs = computeTurbulentPlumePuffs(
+      (st) => ({
+        x: cx + Math.sin(st * 3.4 + cIdx) * 4,
+        y: topY - 4,
+        vx: Math.sin(st * 1.7 + cIdx) * 14,
+        vy: -ep.plumeHeightPx * 0.36,
+        baseRadius: 11,
+        intensity: ch.isPrimary ? 0.66 : 0.48,
+      }),
+      time + cIdx * 0.7,
+      14,
+      16,
+      2.8
+    );
+    for (const p of plumePuffs) {
+      const capSpread = p.ageFrac > 0.65 ? (p.ageFrac - 0.65) * 185 * (p.rotation % 2 > 1 ? 1 : -1) : 0;
+      const capFlatten = p.ageFrac > 0.65 ? 1 - (p.ageFrac - 0.65) * 0.85 : 1;
+      ctx.fillStyle = `rgba(38, 44, 58, ${(p.alpha * 0.92).toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(cx + sway + spread, py, r, 0, Math.PI * 2);
+      ctx.ellipse(p.x + capSpread, p.y, p.radius * (1 + (1 - capFlatten) * 0.95), p.radius * capFlatten, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle Yeti-crab flank jostle micro-silt puffs along warm ~20°C chimney base
+    const flankSilt = computeTurbulentPlumePuffs(
+      (st) => ({
+        x: cx + (Math.sin(st * 5 + cIdx) > 0 ? 1 : -1) * halfBase * 0.75,
+        y: floorY - 6,
+        vx: Math.cos(st * 3 + cIdx) * 10,
+        vy: -7,
+        baseRadius: 5,
+        intensity: 0.34,
+      }),
+      time + cIdx,
+      6,
+      8,
+      1.8
+    );
+    for (const sp of flankSilt) {
+      ctx.fillStyle = `rgba(180, 165, 146, ${(0.28 * sp.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -389,8 +504,12 @@ export function drawHydrothermalEpisode(
   if (ep.bacteriaIntensity > 0.1) {
     const moteAlpha = 0.55 * ep.bacteriaIntensity;
     for (let m = 0; m < 18; m++) {
-      const mx = baseScreenX + Math.sin(m * 1.9 + time * 0.7) * 145;
-      const my = floorY - 12 - ((m * 17 + time * 14) % 92);
+      let mx = baseScreenX + Math.sin(m * 1.9 + time * 0.7) * 145;
+      let my = floorY - 12 - ((m * 17 + time * 14) % 92);
+      // Thermal-plume repulsion curves shrimp/chemosynthetic motes around superheated 380°C cores
+      const rep = computeBodyRepulsionOffset(mx, my, hotCoreRepulsors, 1.0);
+      mx += rep.dx;
+      my += rep.dy;
       ctx.fillStyle = `rgba(251, 191, 36, ${moteAlpha})`;
       ctx.beginPath();
       ctx.arc(mx, my, 1.8 + (m % 3) * 0.6, 0, Math.PI * 2);
@@ -1063,10 +1182,10 @@ function drawDvmSleepingPredators(
   ctx.restore();
   drawFloatingZzz(ctx, rightFloeX - 28, rightFloeY - 22, time + 0.9, sf, 'rgba(165, 243, 252, 0.92)', 0.95);
 
-  // 3. Vertical "Pillar-Sleeping" Sperm Whales (10–15 min nose-up power-naps just below surface!)
+  // 3. Vertical "Pillar-Sleeping" Sperm Whales (separated cleanly so they never overlap)
   const pillarWhales = [
-    { dx: -145, depthM: 17, scale: 0.46, phase: 0.2 },
-    { dx: -95, depthM: 23, scale: 0.38, phase: 1.9 },
+    { dx: -168, depthM: 15, scale: 0.46, phase: 0.2 },
+    { dx: -74, depthM: 29, scale: 0.38, phase: 1.9 },
   ] as const;
   for (const pw of pillarWhales) {
     const wy = rctx.depthToY(pw.depthM, cameraDepth, pxPerMeter) + Math.sin(time * 0.9 + pw.phase) * 4;
@@ -1074,6 +1193,30 @@ function drawDvmSleepingPredators(
     // Rotate smoothly from horizontal (0) to vertical nose-up (-PI/2) as predatorSleepFactor -> 1
     const sleepTilt = -Math.PI * 0.48 * sf + Math.sin(time * 0.7 + pw.phase) * 0.04;
     drawPodCompanion(ctx, wx, wy, pw.scale, time * 0.35 + pw.phase, 0.58 + sf * 0.18, sleepTilt);
+    // Subtle bioluminescent wake specks when predators wake & dive at dawn (Ch 4)
+    if (sf < 0.75) {
+      const wakeInt = (1 - sf) * 0.55;
+      const pwWake = computeWakeTrailPoints(
+        (st) => {
+          const dt = time - st;
+          return {
+            x: wx - dt * 28,
+            y: wy - dt * 18 + Math.sin(st * 4 + pw.phase) * 3,
+            radius: 1.5 + dt * 1.1,
+            intensity: wakeInt,
+          };
+        },
+        time,
+        6,
+        0.14
+      );
+      for (const pt of pwWake) {
+        ctx.fillStyle = `rgba(56, 232, 255, ${(0.5 * pt.alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     if (sf > 0.35) {
       drawFloatingZzz(ctx, wx + 4, wy - 48 * pw.scale - 6, time + pw.phase, sf, 'rgba(196, 181, 253, 0.92)', 0.9);
     }
@@ -1253,17 +1396,30 @@ export function drawDvmEpisode(
     ctx.restore();
   }
 
-  // 4. Lower Tier: Translucent Glass Squids & Iridescent Comb Jellies
+  // 4. Lower Tier: Translucent Glass Squids & Iridescent Comb Jellies (softly part around waking predators)
+  const dvmPredRepulsors: RepulsorActor[] =
+    ep.predatorSleepFactor < 0.85
+      ? [
+          { x: ep.anchorX - cameraX - 168, y: rctx.depthToY(15, cameraDepth, pxPerMeter), rx: 72, ry: 48, strength: 38 },
+          { x: ep.anchorX - cameraX - 74, y: rctx.depthToY(29, cameraDepth, pxPerMeter), rx: 64, ry: 42, strength: 34 },
+          { x: ep.anchorX - cameraX + 128, y: rctx.depthToY(9.5, cameraDepth, pxPerMeter), rx: 64, ry: 34, strength: 34 },
+        ]
+      : [];
   for (let i = 0; i < 18; i++) {
-    const sx =
+    let sx =
       (((i * 143 + time * 14 * (i % 2 === 0 ? 1 : -1)) % (viewportWidth + 120)) +
         (viewportWidth + 120)) %
         (viewportWidth + 120) -
       60;
-    const sy =
+    let sy =
       isolumeY +
       halfBandPx * (0.45 + (i % 4) * 0.18) +
       Math.sin(time * 1.5 + i * 2.1) * 9;
+    if (dvmPredRepulsors.length > 0) {
+      const rep = computeBodyRepulsionOffset(sx, sy, dvmPredRepulsors, 1.0);
+      sx += rep.dx;
+      sy += rep.dy;
+    }
     ctx.save();
     ctx.translate(sx, sy);
     // Translucent bell
@@ -1542,13 +1698,21 @@ export function drawBrinePoolEpisode(
   rctx.drawGlowSprite(ctx, centerX, haloclineY + 18, halfW * 1.15, 115, 'brine_caldera', 16, 185, 129, 0.16);
   rctx.drawGlowSprite(ctx, centerX, haloclineY + 46, halfW * 0.85, 70, 'brine_warmth', 217, 119, 6, 0.11);
 
-  // 2. Sample reduced-gravity internal wave points across the two-liquid halocline
+  // 2. Sample reduced-gravity internal wave points + local eel plunge/recoil internal-wave ripple packets
   const waveSamples = 44;
   const wavePts: Array<{ x: number; y: number }> = [];
   for (let i = 0; i <= waveSamples; i++) {
     const frac = i / waveSamples;
     const dx = -halfW + frac * halfW * 2;
-    const dy = computeHaloclineWaveOffsetPx(dx, ep.wavePhase, ep.waveDisturbance, halfW);
+    let dy = computeHaloclineWaveOffsetPx(dx, ep.wavePhase, ep.waveDisturbance, halfW);
+    for (const eel of ep.eels) {
+      const distD = Math.abs(eel.depthM - ep.haloclineDepthM);
+      if (distD < 4.5) {
+        const distX = dx - eel.x;
+        const env = (1 - distD / 4.5) * Math.exp(-((distX * distX) / (46 * 46)));
+        dy += env * (4.5 + eel.shockLevel * 5.5) * Math.cos(distX * 0.16 - time * 9.5);
+      }
+    }
     wavePts.push({ x: centerX + dx, y: haloclineY + dy });
   }
 
@@ -1641,8 +1805,25 @@ export function drawBrinePoolEpisode(
     }
   }
   const drawEel = (eel: BrineEelAgent): void => {
-    const ex = centerX + eel.x;
-    const ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
+    let ex = centerX + eel.x;
+    let ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
+    // Soft eel-to-eel spacing so patrolling eels never overlap
+    const peerEels: RepulsorActor[] = [];
+    for (const other of ep.eels) {
+      if (other === eel) continue;
+      peerEels.push({
+        x: centerX + other.x,
+        y: rctx.depthToY(other.depthM, cameraDepth, pxPerMeter),
+        rx: 34,
+        ry: 16,
+        strength: 18,
+      });
+    }
+    if (peerEels.length > 0) {
+      const rep = computeBodyRepulsionOffset(ex, ey, peerEels, 1.0);
+      ex += rep.dx;
+      ey += rep.dy;
+    }
     const eelInspect = eel === inspectEel && beginHeroInspect(ctx, rctx);
     drawCutthroatEel(ctx, ex, ey, eel, xrayAlpha, time);
     endHeroInspect(ctx, eelInspect);
@@ -1789,6 +1970,14 @@ export function drawBrinePoolEpisode(
       const rRx = 14 + (1 - f.ripplePulse) * 68;
       const rRy = 3.2 + (1 - f.ripplePulse) * 8.5;
       ctx.save();
+      // Carcass bounce brine-rim silt puffs
+      const bouncePuffs = computeBurstPlumePuffs(fx, haloclineY + 2, 0, (1 - f.ripplePulse) * 1.4, 6, 32, 1.6, 5);
+      for (const p of bouncePuffs) {
+        ctx.fillStyle = `rgba(167, 243, 208, ${(0.28 * p.alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.radius * 1.2, p.radius * 0.65, p.rotation, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.strokeStyle = `rgba(167, 243, 208, ${f.ripplePulse * 0.78})`;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -1829,10 +2018,13 @@ export function drawBrinePoolEpisode(
     ctx.restore();
   }
 
-  // 7. Rim-Grazing Squat Lobsters / Crabs (Munidopsis) — stepping back from lapping brine waves!
+  // 7. Rim-Grazing Squat Lobsters / Crabs (Munidopsis) — rim-anchored & stepping back from lapping brine waves
   for (const crab of ep.rimCrabs) {
-    const cx = centerX + crab.x;
-    const cy = rctx.depthToY(crab.depthM, cameraDepth, pxPerMeter);
+    const localWaveDy = computeHaloclineWaveOffsetPx(crab.side * halfW, ep.wavePhase, ep.waveDisturbance, halfW);
+    const lapRecoil = Math.max(0, -localWaveDy) * 1.8;
+    const cx = centerX + crab.x + crab.side * lapRecoil;
+    const rawCy = rctx.depthToY(crab.depthM, cameraDepth, pxPerMeter);
+    const cy = Math.min(rawCy, haloclineY + localWaveDy - 12);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.fillStyle = '#fde6d2';

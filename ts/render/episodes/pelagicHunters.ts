@@ -41,6 +41,12 @@ import { applyHeroInspect } from "../../data.js";
 import {
   type HudRect,
 } from "../hudLayout.js";
+import {
+  computeBodyRepulsionOffset,
+  computeBurstPlumePuffs,
+  computeWakeTrailPoints,
+  type RepulsorActor,
+} from "../../episodePhysics.js";
 import type {
   HammerheadBreathHoldState,
   HoveredTarget,
@@ -231,14 +237,37 @@ export function drawThresherWhipEpisode(
     }
     ctx.restore();
   };
+  const sharkRepulsor: RepulsorActor[] = [
+    {
+      x: layout.sharkX,
+      y: layout.sharkY,
+      rx: 96 * L,
+      ry: 34 * L,
+      angle: ep.sharkPitchRad * ep.sharkFacing,
+      strength: 52 * L,
+    },
+  ];
   const fishPos = (i: number) => {
     const f = THRESHER_SARDINES[i]!;
     const ang = f.a + animTime * f.spd * 0.55 * tScale;
-    return {
-      x: layout.ballX + Math.cos(ang) * f.r * R * radialPush,
-      y: layout.ballY + Math.sin(ang * 1.08) * f.r * R * 0.72 * radialPush,
-      rot: ang + Math.PI * 0.5,
-    };
+    let x = layout.ballX + Math.cos(ang) * f.r * R;
+    let y = layout.ballY + Math.sin(ang * 1.08) * f.r * R * 0.72;
+    let rot = ang + Math.PI * 0.5;
+    // Ch 1–2 shark-body herding indentation on the baitball
+    const herd = computeBodyRepulsionOffset(x, y, sharkRepulsor, 1.05);
+    x += herd.dx;
+    y += herd.dy;
+    // Directional whip-impulse scatter & tumble away from the tail-tip arc
+    if (ep.scatterAmt > 0.01) {
+      const dxW = x - layout.strikeX;
+      const dyW = y - layout.strikeY;
+      const dW = Math.hypot(dxW, dyW) || 1;
+      const dirPush = ep.scatterAmt * R * (0.85 + 0.7 * f.r);
+      x += (dxW / dW) * dirPush;
+      y += (dyW / dW) * dirPush * 0.78;
+      rot += ep.scatterAmt * Math.sin(i * 1.9 + animTime * 4) * 1.3;
+    }
+    return { x, y, rot };
   };
   const drawSchool = (front: boolean): void => {
     const silver = getThresherSardineSprite('silver');
@@ -268,18 +297,44 @@ export function drawThresherWhipEpisode(
   ctx.restore();
   drawSchool(false);
 
-  // Stunned sardines: pulled from their place in the ball to the strike zone, then sinking slowly
+  // Stunned sardines: pulled from their place in the ball to the strike zone, then mouth-proximity Ch 4 harvest + jaw-snap scale puff
   if (stunnedActive) {
     const stunnedSprite = getThresherSardineSprite('stunned');
     const sinkT = ep.chapter === 3 ? (ep.elapsed - 68) / 22 : 0;
+    const mouthX = layout.sharkX + Math.cos(ep.sharkPitchRad) * 62 * L * ep.sharkFacing;
+    const mouthY = layout.sharkY + Math.sin(ep.sharkPitchRad) * 62 * L + 6 * L;
     THRESHER_STUNNED.forEach((s, idx) => {
-      if (ep.chapter === 3 && idx < ep.harvestedCount) return;
       const home = fishPos(s.homeIdx);
       const tx = layout.strikeX + s.ox * P;
       const ty = layout.strikeY + s.oy * P + sinkT * 0.35 * P + Math.sin(animTime * 1.3 + idx) * 0.03 * P;
       const blend = Math.min(1, ep.scatterAmt);
-      const x = home.x + (tx - home.x) * blend;
-      const y = home.y + (ty - home.y) * blend;
+      let x = home.x + (tx - home.x) * blend;
+      let y = home.y + (ty - home.y) * blend;
+      if (ep.chapter === 3) {
+        const distMouth = Math.hypot(x - mouthX, y - mouthY);
+        const proxEat = distMouth < 36 * L;
+        if (idx < ep.harvestedCount || proxEat) {
+          // Brief glittering jaw-snap scale puff right at mouth on harvest
+          if (idx === ep.harvestedCount - 1 || proxEat) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+            for (let k = 0; k < 5; k++) {
+              const ka = animTime * 6 + k * 1.25 + idx;
+              ctx.beginPath();
+              ctx.arc(mouthX + Math.cos(ka) * (8 + k * 3), mouthY + Math.sin(ka) * (6 + k * 2), 1.6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+          return;
+        }
+        // Pull approaching target gently toward mouth just before capture
+        if (distMouth < 88 * L) {
+          const pull = (1 - distMouth / (88 * L)) * 0.45;
+          x += (mouthX - x) * pull;
+          y += (mouthY - y) * pull;
+        }
+      }
       drawSprite(stunnedSprite, x, y, animTime * s.spin * (ep.replayActive ? 0.3 : 1) + idx, 1, '#fde68a');
     });
   }
@@ -1310,13 +1365,39 @@ export function drawSwordfishBulletTimeEpisode(
     }
   }
 
-  // 3. Marine snow streaming upward as the camera dives
+  const fx = ep.fishX - cameraX;
+  const fy = sceneY(ep.fishDepthM);
+  const slashRec = -ep.bladeYawRad * L * 0.045;
+  const sfBillLocal = swordfishBillTipLocal(ep.bladeYawRad);
+  const billTipX = fx + sfBillLocal.x * L;
+  const billTipY = fy + slashRec + sfBillLocal.y * L;
+
+  // 3. Marine snow streaming upward + tangential swirl around the slashing bill & body
   const scroll = ep.cameraDepthM * PXM;
   const streakAmt = t > 3 && t < 22 ? sfSmooth(3, 8, t) * (1 - sfSmooth(18, 22, t)) : 0;
+  const snowRepulsors: RepulsorActor[] = [
+    { x: fx + L * 0.12, y: fy + slashRec, rx: L * 0.38, ry: L * 0.16, strength: 30 },
+  ];
+  if (Math.abs(ep.bladeYawRad) > 0.03) {
+    snowRepulsors.push({
+      x: billTipX,
+      y: billTipY,
+      rx: L * 0.26,
+      ry: L * 0.22,
+      vx: Math.sin(ep.bladeYawRad) * 140,
+      vy: Math.cos(ep.bladeYawRad) * 110,
+      strength: 44 * Math.min(1, Math.abs(ep.bladeYawRad) * 2.5),
+    });
+  }
   ctx.fillStyle = ctx.strokeStyle = `rgba(220, 230, 255, ${0.18 + 0.25 * light})`;
   for (const m of SF_SNOW) {
-    const mx = (((m.x * width - ambEye * 26 * m.p) % width) + width) % width;
-    const my = (((m.y * height * 1.5 - scroll * m.p) % height) + height) % height;
+    const baseMx = (((m.x * width - ambEye * 26 * m.p) % width) + width) % width;
+    const baseMy = (((m.y * height * 1.5 - scroll * m.p) % height) + height) % height;
+    const rep = computeBodyRepulsionOffset(baseMx, baseMy, snowRepulsors, 1.0);
+    const swirlX = rep.intensity > 0.05 ? -rep.dy * 0.35 * Math.sign(ep.bladeYawRad || 1) : 0;
+    const swirlY = rep.intensity > 0.05 ? rep.dx * 0.35 * Math.sign(ep.bladeYawRad || 1) : 0;
+    const mx = baseMx + rep.dx + swirlX;
+    const my = baseMy + rep.dy + swirlY;
     const streak = Math.min(28, 56 * m.p * streakAmt);
     if (streak > 1) {
       ctx.lineWidth = m.s * 0.7;
@@ -1360,16 +1441,48 @@ export function drawSwordfishBulletTimeEpisode(
     }
   }
 
-  // 6. Firefly squid school (+ cold-eye ghost snapshots or bullet-time motion trails)
+  // 6. Firefly squid school (+ pre-strike bow startle, staggered blade-contact spin & fleeing ink puffs)
   const squidPx = L * 0.075;
+  const bowRepulsor: RepulsorActor[] = [
+    { x: fx + L * 0.28, y: fy + slashRec, rx: L * 0.36, ry: L * 0.16, vx: 120, vy: 0, strength: 34 },
+  ];
   // No ctx.filter here: a per-draw blur makes the browser allocate a full-canvas layer for every
   // fill/stroke (~600 per frame for the school), which stalls and then freezes the tab. The
   // cold-eye look comes from a desaturated palette plus faded ghost snapshots instead.
   for (let i = ep.squid.length - 1; i >= 0; i--) {
     const q = ep.squid[i]!;
     if (q.alpha <= 0.01) continue;
-    const draw = (sample: SwordfishSquidSample, a: number, sec: number, coldLook = false): void =>
-      sfDrawSquid(ctx, sample.x - cameraX, sceneY(sample.depthM), sample, squidPx, a, sec, i, coldLook);
+    const draw = (sample: SwordfishSquidSample, a: number, sec: number, coldLook = false): void => {
+      let qx = sample.x - cameraX;
+      let qy = sceneY(sample.depthM);
+      if (i > 0 && !sample.stunned) {
+        const rep = computeBodyRepulsionOffset(qx, qy, bowRepulsor, 1.0);
+        qx += rep.dx;
+        qy += rep.dy;
+      }
+      // Staggered blade-contact spin & fleeing ink puff when hit/startled
+      if (sample.stunned) {
+        const hitAge = Math.max(0, t - (SWORDFISH_HIT_SEC + (i % 4) * 0.12));
+        if (hitAge > 0 && hitAge < 1.6) {
+          const inkPuffs = computeBurstPlumePuffs(qx, qy, 0, hitAge, 5, squidPx * 2.2, 1.5, squidPx * 0.32);
+          ctx.save();
+          for (const p of inkPuffs) {
+            ctx.fillStyle = `rgba(18, 22, 42, ${(0.45 * p.alpha).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        const staggeredSample: SwordfishSquidSample = {
+          ...sample,
+          angleRad: sample.angleRad + Math.min(1, hitAge * 2.4) * (i % 2 === 0 ? 1 : -1) * 1.15,
+        };
+        sfDrawSquid(ctx, qx, qy, staggeredSample, squidPx, a, sec, i, coldLook);
+      } else {
+        sfDrawSquid(ctx, qx, qy, sample, squidPx, a, sec, i, coldLook);
+      }
+    };
     if (cold && !q.stunned) {
       draw(evaluateSwordfishSquid(i, t, layout, sEye - 0.5), q.alpha * 0.12, ambEye, true);
       draw(evaluateSwordfishSquid(i, t, layout, sEye - 0.25), q.alpha * 0.25, ambEye, true);
@@ -1382,12 +1495,10 @@ export function drawSwordfishBulletTimeEpisode(
     }
   }
 
-  // 7. Swordfish (+ radiographic glass X-Ray crossfade)
-  const fx = ep.fishX - cameraX;
-  const fy = sceneY(ep.fishDepthM);
+  // 7. Swordfish (+ lateral body-whip recoil & radiographic glass X-Ray crossfade)
   const xa = sfClamp01(xrayAlpha);
   const swordfishInspect = beginHeroInspect(ctx, rctx);
-  sfDrawSwordfish(ctx, ep, fx, fy, xa, dim, amb);
+  sfDrawSwordfish(ctx, ep, fx, fy + slashRec, xa, dim, amb);
   endHeroInspect(ctx, swordfishInspect);
 
   // 8. Bullet-time gaze line + reticle lock on the target squid
@@ -2107,16 +2218,30 @@ export function drawHammerheadBreathHoldEpisode(
       ? Math.sin(Math.min(1, capU * 1.12) * Math.PI)
       : 0;
 
-  // Ch 3 Deep-Sea Jewel Squid (Histioteuthis) — pulled into the shark's mouth on capture
+  // Ch 3 Deep-Sea Jewel Squid (Histioteuthis) — jet-evasion burst, defensive ink puff & mouth capture
   if (ep.squidBiolum > 0.02 && capU < 0.98) {
-    const hoverX = layout.squidX + Math.sin(time * 2.2) * 8 * (1 - capU);
-    const hoverY = layout.squidY + Math.cos(time * 2.6) * 6 * (1 - capU);
+    const evadeBurst = capU > 0.04 && capU < 0.58 ? Math.sin(((capU - 0.04) / 0.54) * Math.PI) : 0;
+    const hoverX = layout.squidX + Math.sin(time * 2.2) * 8 * (1 - capU) + evadeBurst * 18;
+    const hoverY = layout.squidY + Math.cos(time * 2.6) * 6 * (1 - capU) - evadeBurst * 12;
     const pull = capU * (0.4 + 0.6 * capU);
     const qx = hoverX + (mouthX - hoverX) * pull;
     const qy = hoverY + (mouthY - hoverY) * pull;
     const squidScale = 1 - 0.62 * pull;
     const swallowFade = 1 - Math.max(0, (capU - 0.78) / 0.22);
     const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+
+    // Defensive bioluminescent ink/mucus puff when startled by the hammerhead's approach
+    if (capU > 0.06 && capU < 0.78) {
+      const inkPuffs = computeBurstPlumePuffs(layout.squidX + 8, layout.squidY, 0.06, capU, 8, 44, 0.75, 7);
+      ctx.save();
+      for (const p of inkPuffs) {
+        ctx.fillStyle = `rgba(92, 225, 255, ${(0.34 * p.alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     ctx.save();
     ctx.globalAlpha = ep.squidBiolum * swallowFade;
     ctx.translate(qx, qy);
@@ -2154,6 +2279,51 @@ export function drawHammerheadBreathHoldEpisode(
       ctx.stroke();
       ctx.restore();
     }
+  }
+
+  // Steep-plunge hydrodynamic slipstream lines + dark-zone (400–800 m) bioluminescent tail wake
+  if (verticalIntensity > 0.18) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(186, 240, 255, ${(0.28 * verticalIntensity).toFixed(3)})`;
+    ctx.lineWidth = 1.3;
+    for (const side of [-1, 1]) {
+      const lx0 = L * 0.42;
+      const ly0 = side * L * 0.08;
+      const lx1 = -L * 0.55;
+      const ly1 = side * L * 0.18;
+      ctx.beginPath();
+      ctx.moveTo(layout.sharkX + lx0 * cosS - ly0 * sinS, sharkCy + lx0 * sinS + ly0 * cosS);
+      ctx.lineTo(layout.sharkX + lx1 * cosS - ly1 * sinS, sharkCy + lx1 * sinS + ly1 * cosS);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (ep.depthM > 360) {
+    const bioAlpha = Math.min(1, (ep.depthM - 360) / 180);
+    const tailTipX = layout.sharkX - cosS * L * 0.56;
+    const tailTipY = sharkCy - sinS * L * 0.56;
+    const bioWake = computeWakeTrailPoints(
+      (st) => {
+        const dt = time - st;
+        return {
+          x: tailTipX - cosS * dt * 66 + Math.sin(st * 5.2) * 8,
+          y: tailTipY - sinS * dt * 66 + Math.cos(st * 5.2) * 6,
+          radius: 1.8 + dt * 2.2,
+          intensity: bioAlpha * 0.78,
+        };
+      },
+      time,
+      9,
+      0.1
+    );
+    ctx.save();
+    for (const pt of bioWake) {
+      ctx.fillStyle = `rgba(56, 232, 255, ${(0.62 * pt.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   // 2. Hero Scalloped Hammerhead — True Side Profile (2× X-Ray Inspect Zoom through its hover rings)
@@ -2949,12 +3119,13 @@ function drawSailfishSardineBall(
   r: number,
   count: number,
   time: number,
-  opts: { calm?: boolean; woundFrac?: number; haze?: number } = {}
+  opts: { calm?: boolean; woundFrac?: number; haze?: number; repulsors?: readonly RepulsorActor[] } = {}
 ): void {
   const sprite = getSailfishSardineSprite();
   const haze = opts.haze ?? 1;
   const speed = opts.calm ? 0.12 : 0.45;
   const woundStep = opts.woundFrac && opts.woundFrac > 0 ? Math.max(2, Math.round(1 / opts.woundFrac)) : 0;
+  const repulsors = opts.repulsors ?? [];
 
   ctx.save();
   // Two passes so the dimmer, smaller back layer always sits behind the crisp front layer (Tier B)
@@ -2962,8 +3133,18 @@ function drawSailfishSardineBall(
   for (let i = pass === 0 ? 0 : 1; i < count; i += 2) {
     const a = i * 2.399 + time * speed;
     const rr = r * Math.sqrt((i + 0.5) / count);
-    const sx = cx + Math.cos(a) * rr;
-    const sy = cy + Math.sin(a) * rr * 0.72;
+    let sx = cx + Math.cos(a) * rr;
+    let sy = cy + Math.sin(a) * rr * 0.72;
+    if (repulsors.length > 0 && !opts.calm) {
+      const rep = computeBodyRepulsionOffset(sx, sy, repulsors, 1.0);
+      sx += rep.dx;
+      sy += rep.dy;
+    }
+    const isWounded = woundStep > 0 && i % woundStep === 0;
+    if (isWounded) {
+      sx += Math.sin(time * 8.5 + i * 1.7) * 2.4;
+      sy += Math.cos(time * 7.2 + i * 1.3) * 1.8;
+    }
     const back = i % 2 === 0;
     ctx.globalAlpha = (back ? 0.45 : 1) * haze;
     const s = back ? r * 0.18 : r * 0.26;
@@ -2979,6 +3160,26 @@ function drawSailfishSardineBall(
       ctx.beginPath();
       ctx.ellipse(sx, sy, s * 0.45, s * 0.16, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+    // Mirror peeled silver scales onto main-view clipped sardines
+    if (isWounded && !back) {
+      ctx.save();
+      ctx.fillStyle = `rgba(240, 249, 255, ${(0.72 * haze).toFixed(3)})`;
+      for (let sc = 0; sc < 2; sc++) {
+        const scPhase = (time * 0.9 + i * 0.23 + sc * 0.5) % 1;
+        ctx.beginPath();
+        ctx.ellipse(
+          sx + Math.cos(i + sc * 2) * (6 + scPhase * 14),
+          sy + scPhase * 12,
+          1.7,
+          0.85,
+          time * 3 + sc,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+      ctx.restore();
     }
     if (!back && woundStep > 0 && i % woundStep === 1) {
       ctx.fillStyle = '#fb7185';
@@ -3424,13 +3625,59 @@ export function drawSailfishInvisibleSwordEpisode(
     ctx.restore();
   }
 
-  // Herded Tier B sardine ball
+  // Herded Tier B sardine ball (with Ch 3 slash & Ch 4 active-attacker repulsion; Ch 2 stealth stays calm)
   const ballCount = ep.chapter === 0 ? 44 : ep.chapter === 1 ? 66 : ep.chapter === 2 ? 56 : 26;
   const woundFrac = ep.chapter === 2 ? (ep.strikeU > 0.36 ? 0.15 : 0) : ep.chapter === 3 ? 0.3 : 0;
+  const sailfishRepulsors: RepulsorActor[] = [];
+  if (ep.chapter === 2 && ep.strikeU > 0.32) {
+    sailfishRepulsors.push({ x: layout.billTipX, y: layout.billTipY, rx: ballR * 0.65, ry: ballR * 0.55, strength: 28 });
+  } else if (ep.chapter === 3) {
+    sailfishRepulsors.push({ x: layout.heroX + L * 0.18, y: layout.heroY, rx: ballR * 0.72, ry: ballR * 0.5, strength: 24 });
+  }
   drawSailfishSardineBall(ctx, layout.ballX, layout.ballY, ballR, ballCount, time, {
     calm: ep.chapter === 1,
     woundFrac,
+    repulsors: sailfishRepulsors,
   });
+
+  // Bill-tip vortex streaks during Ch 3 ±40° slash + subtle hero tail wake
+  if (ep.chapter === 2 && ep.strikeU > 0.16 && ep.strikeU < 0.88) {
+    const slashIntensity = Math.sin(((ep.strikeU - 0.16) / 0.72) * Math.PI);
+    ctx.save();
+    for (let v = 0; v < 3; v++) {
+      const vo = (v - 1) * 7;
+      ctx.strokeStyle = `rgba(224, 247, 255, ${(0.55 * slashIntensity).toFixed(3)})`;
+      ctx.lineWidth = 1.6 - v * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(layout.billTipX - 36, layout.billTipY + vo - 10 * slashIntensity);
+      ctx.quadraticCurveTo(layout.billTipX - 12, layout.billTipY + vo + 8 * slashIntensity, layout.billTipX + 8, layout.billTipY + vo);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const sfTailWake = computeWakeTrailPoints(
+    (st) => {
+      const dt = time - st;
+      return {
+        x: layout.heroX - L * 0.42 - dt * 52,
+        y: layout.heroY + Math.sin(st * 7) * 5,
+        radius: 2.2 + dt * 2.6,
+        intensity: 0.32,
+      };
+    },
+    time,
+    6,
+    0.1
+  );
+  ctx.save();
+  for (const pt of sfTailWake) {
+    ctx.strokeStyle = `rgba(207, 250, 254, ${(0.36 * pt.alpha).toFixed(3)})`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
 
   // Ch 4 pack rotation & wounded straggler
   if (ep.chapter === 3) {

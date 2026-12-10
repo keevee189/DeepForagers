@@ -32,9 +32,12 @@ import {
   type HudRect,
 } from "../hudLayout.js";
 import {
+  computeBodyRepulsionOffset,
   computeBurstPlumePuffs,
   computeFluidBendImpulse,
+  computeWakeTrailPoints,
   type FluidImpulseSource,
+  type RepulsorActor,
 } from "../../episodePhysics.js";
 import type {
   EpisodeFeatureId,
@@ -1903,14 +1906,57 @@ export function drawHumboldtSquidEpisode(
       ctx.stroke();
     }
   } else {
+    const whaleBowRepulsor: RepulsorActor[] =
+      ep.chapter === 3 && ep.whaleApproach > 0.05
+        ? [{ x: coords.whaleX - 95, y: coords.whaleY, rx: 135, ry: 58, vx: -150, vy: 0, strength: 52 }]
+        : [];
     ctx.fillStyle = 'rgba(203, 213, 225, 0.28)';
     for (let i = 0; i < 36; i++) {
-      const sx = ((i * 137 + time * (4 + (i % 5))) % (w + 40)) - 20;
-      const sy = ((i * 89 + time * (6 + (i % 4))) % (h - waterTopY)) + waterTopY;
+      let sx = ((i * 137 + time * (4 + (i % 5))) % (w + 40)) - 20;
+      let sy = ((i * 89 + time * (6 + (i % 4))) % (h - waterTopY)) + waterTopY;
+      if (whaleBowRepulsor.length > 0) {
+        const rep = computeBodyRepulsionOffset(sx, sy, whaleBowRepulsor, 1.0);
+        sx += rep.dx;
+        sy += rep.dy;
+      }
       ctx.beginPath();
       ctx.arc(sx, sy, 1.2 + (i % 2) * 0.7, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  // Pulsed funnel jet rings + bioluminescent wake synced to mantle contractions
+  if (ep.mantlePulse > 0.12 || ep.chapter === 1 || ep.chapter === 3) {
+    const jetPower = Math.max(0.25, ep.mantlePulse);
+    const wakePts = computeWakeTrailPoints(
+      (st) => {
+        const dt = time - st;
+        return {
+          x: coords.heroX - Math.cos(ep.heroPitchRad) * (coords.L * 0.18 + dt * 62),
+          y: coords.heroY - Math.sin(ep.heroPitchRad) * (coords.L * 0.18 + dt * 62) + Math.sin(st * 8) * 4,
+          radius: 3.2 + dt * 7,
+          intensity: jetPower * 0.65,
+        };
+      },
+      time,
+      7,
+      0.1
+    );
+    ctx.save();
+    for (let i = 0; i < wakePts.length; i++) {
+      const pt = wakePts[i]!;
+      ctx.strokeStyle = `rgba(125, 211, 252, ${(0.42 * pt.alpha).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, pt.radius * 0.6, pt.radius * 1.1, ep.heroPitchRad, 0, Math.PI * 2);
+      ctx.stroke();
+      // Bioluminescent plankton wake speck
+      ctx.fillStyle = `rgba(56, 232, 255, ${(0.52 * pt.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(pt.x + Math.sin(i * 2.3) * 5, pt.y + Math.cos(i * 1.9) * 5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   // Tier C: distant hazed squid shoal
@@ -1941,12 +1987,18 @@ export function drawHumboldtSquidEpisode(
     });
   }
 
-  // Tier B: Lanternfish column (> 20 cached sprites in Ch2; target in Ch3)
+  // Tier B: Lanternfish column (> 20 cached sprites in Ch2 with radial evasion scatter; target in Ch3)
   const lfSprite = getLanternfishSprite();
   if (ep.chapter === 1 && lfSprite) {
+    const squidRepulsor: RepulsorActor[] = [
+      { x: coords.heroX, y: coords.heroY, rx: coords.L * 0.72, ry: coords.L * 0.38, angle: ep.heroPitchRad, strength: 46 },
+    ];
     for (let i = 0; i < 24; i++) {
-      const fx = w * 0.16 + (i % 5) * 34 + Math.sin(time * 1.6 + i) * 8;
-      const fy = waterTopY + 60 + ((i * 22 + time * 18) % Math.max(120, h * 0.56));
+      let fx = w * 0.16 + (i % 5) * 34 + Math.sin(time * 1.6 + i) * 8;
+      let fy = waterTopY + 60 + ((i * 22 + time * 18) % Math.max(120, h * 0.56));
+      const rep = computeBodyRepulsionOffset(fx, fy, squidRepulsor, 1.0);
+      fx += rep.dx;
+      fy += rep.dy;
       ctx.drawImage(lfSprite, fx - 24, fy - 12);
     }
     ctx.save();
@@ -2030,9 +2082,16 @@ export function drawHumboldtSquidEpisode(
       ctx.restore();
     }
 
-    // Water-push ripple rings (C20, near-field only)
+    // Water-push ripple rings (C20, near-field only) + dark escape ink puff
     if (ep.waterPushAlpha > 0.02) {
       ctx.save();
+      const inkPuffs = computeBurstPlumePuffs(coords.heroX + 24, coords.heroY, 0, (1 - ep.waterPushAlpha) * 1.5, 10, 48, 1.8, 12);
+      for (const p of inkPuffs) {
+        ctx.fillStyle = `rgba(12, 16, 30, ${(0.62 * p.alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.radius * 1.3, p.radius * 0.9, p.rotation, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.strokeStyle = `rgba(56, 232, 255, ${(0.65 * ep.waterPushAlpha).toFixed(2)})`;
       ctx.lineWidth = 2;
       for (let r = 0; r < 3; r++) {
@@ -2283,25 +2342,29 @@ function drawLarvaceanHouse(
   og.addColorStop(0, 'rgba(167, 139, 250, 0.08)');
   og.addColorStop(0.75, 'rgba(103, 232, 249, 0.13)');
   og.addColorStop(1, `rgba(103, 232, 249, ${0.26 - ep.clog * 0.08})`);
+  // Elastic membrane billowing coupled to tail-beat phase (damping as marine snow clogs the screens)
+  const billow = Math.sin(ep.tailPhase) * (1 - ep.clog * 0.78) * (1 - ep.collapse) * 0.045;
+  const bRx = Math.max(1, rx * (1 + billow));
+  const bRy = Math.max(1, ry * (1 - billow * 0.65));
   ctx.fillStyle = og;
   ctx.strokeStyle = `rgba(103, 232, 249, ${0.55 - ep.clog * 0.25})`;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy, bRx, bRy, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.strokeStyle = 'rgba(224, 247, 255, 0.35)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, rx * 0.98, ry * 0.97, 0, Math.PI * 1.12, Math.PI * 1.88);
+  ctx.ellipse(cx, cy, bRx * 0.98, bRy * 0.97, 0, Math.PI * 1.12, Math.PI * 1.88);
   ctx.stroke();
-  // Wall ribs, gently breathing on state.time
+  // Wall ribs, elastically breathing with tail beats
   ctx.strokeStyle = 'rgba(167, 139, 250, 0.26)';
   ctx.lineWidth = 1;
   for (let k = -3; k <= 3; k++) {
-    const f = Math.abs(Math.cos(k * 0.35 + Math.sin(time * 0.3) * 0.03));
+    const f = Math.abs(Math.cos(k * 0.35 + Math.sin(time * 0.3) * 0.03 + billow * 0.8));
     ctx.beginPath();
-    ctx.ellipse(cx, cy, Math.max(1, rx * f), ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, Math.max(1, bRx * f), bRy, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   // Clog: marine snow caked on the screens (Ch 3; stays packed on the sinker)
@@ -2330,6 +2393,23 @@ function drawLarvaceanHouse(
     ctx.moveTo(ix - irx * 0.85, iy + k * iry * 0.3);
     ctx.quadraticCurveTo(ix, iy + k * iry * 0.3 - iry * 0.25, ix + irx * 0.85, iy + k * iry * 0.3);
     ctx.stroke();
+  }
+  // Curved intake streamlines carrying food specks through the filter to the mouth (visible in natural view too)
+  if (ep.flow > 0.04 && ep.collapse < 0.45) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(125, 211, 252, ${(0.24 * ep.flow * (1 - ep.collapse * 2)).toFixed(3)})`;
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([6, 8]);
+    ctx.lineDashOffset = -larvaceanFlowPhase(time) * 120;
+    for (const lane of [-0.45, 0, 0.45]) {
+      const sy = cy + lane * ry;
+      ctx.beginPath();
+      ctx.moveTo(cx - rx - 28, sy);
+      ctx.quadraticCurveTo(cx - rx * 0.2, sy * 0.7 + L.mouthY * 0.3, L.mouthX, L.mouthY);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
   }
   // Flow: blue water in through the screens, gold food to the mouth; big flakes bounce off the outer wall.
   if (ep.flow > 0.01) {
@@ -2694,7 +2774,43 @@ export function drawLarvaceanEpisode(
   drawLarvaceanSeafloor(ctx, L, w, h, time, ep.floorRise, ep.cucumberApproach);
   drawLarvaceanHouse(ctx, L, ep, time, xa);
   if (ep.diverPass > 0 && ep.diverPass < 1) {
-    drawLarvaceanVampire(ctx, L.diverX, L.diverY + Math.sin(time * 0.6) * 6, L.mob ? 1.1 : 1.6, time);
+    const vx = L.diverX;
+    const vy = L.diverY + Math.sin(time * 0.6) * 6;
+    drawLarvaceanVampire(ctx, vx, vy, L.mob ? 1.1 : 1.6, time);
+    // Midwater feeder extending a fine mucus-collecting filament toward the sinking house
+    const nibProx = Math.max(0, 1 - Math.hypot(vx - L.sinkerX, vy - L.sinkerY) / 260);
+    if (nibProx > 0.1) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(248, 250, 252, ${(0.42 * nibProx).toFixed(3)})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(vx, vy + 6);
+      ctx.quadraticCurveTo((vx + L.sinkerX) * 0.5, (vy + L.sinkerY) * 0.5 + 14, L.sinkerX, L.sinkerY);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // Seafloor sea cucumber extending feeding tentacles onto the landed mucus house
+  if (ep.chapter === 3 && ep.floorRise > 0.55 && ep.cucumberApproach > 0.25) {
+    const reach = Math.min(1, (ep.cucumberApproach - 0.25) / 0.65);
+    const cucX = L.sinkerX + L.sinkerRx + 42 * (1 - reach * 0.55);
+    const cucY = L.floorY - 8;
+    ctx.save();
+    ctx.strokeStyle = `rgba(253, 186, 116, ${(0.72 * reach).toFixed(3)})`;
+    ctx.lineWidth = 1.6;
+    for (let tIdx = -2; tIdx <= 2; tIdx++) {
+      const swayT = Math.sin(time * 3.4 + tIdx * 1.1) * 5;
+      ctx.beginPath();
+      ctx.moveTo(cucX - 10, cucY - 2);
+      ctx.quadraticCurveTo(
+        (cucX + L.sinkerX) * 0.5,
+        cucY - 14 + tIdx * 3 + swayT,
+        L.sinkerX + L.sinkerRx * 0.72,
+        L.sinkerY + tIdx * 4
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // Tier A hero (inside the 2× Inspect Zoom)
@@ -3027,16 +3143,17 @@ export function drawCoralSpawningEpisode(
       ctx.restore();
     }
 
-    // Small colony polyps along tips + setting pearls in Ch 2 (driven by state.time so holds never freeze)
+    // Small colony polyps along tips + rhythmic mouth contraction pulse on bundle detachment
     const sway = Math.sin(time * 1.4 + i * 1.1) * 2.5 * ep.polypExtend;
+    const contract = ep.spawnSnow > 0.05 ? Math.max(0, Math.sin(time * 3.8 + i * 1.3)) * 0.26 * ep.spawnSnow : 0;
     ctx.fillStyle = `rgba(253, 164, 175, ${0.65 * skinAlpha})`;
     ctx.beginPath();
-    ctx.arc(x1 + sway, y1, 4.5, 0, Math.PI * 2);
+    ctx.arc(x1 + sway, y1, 4.5 * (1 - contract), 0, Math.PI * 2);
     ctx.fill();
     if (ep.bundleSet > 0.05) {
       ctx.fillStyle = `rgba(255, 209, 102, ${0.9 * ep.bundleSet})`;
       ctx.beginPath();
-      ctx.arc(x1 + sway, y1 - 4, 3.8 * ep.bundleSet, 0, Math.PI * 2);
+      ctx.arc(x1 + sway, y1 - 4 - contract * 4, 3.8 * ep.bundleSet, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -3044,12 +3161,13 @@ export function drawCoralSpawningEpisode(
   // Hero close-up Polyp at (L.polypX, L.polypY)
   const px = L.polypX;
   const py = L.polypY;
-  const cupR = L.mob ? 13 : 17;
+  const heroContract = ep.spawnSnow > 0.05 ? Math.max(0, Math.sin(time * 3.8)) * 0.22 * ep.spawnSnow : 0;
+  const cupR = (L.mob ? 13 : 17) * (1 - heroContract * 0.45);
 
-  // Tentacles (continuous state.time-driven sway)
+  // Tentacles (continuous state.time-driven sway + detachment contraction recoil)
   for (let t = 0; t < 8; t++) {
     const ang = -Math.PI + (t / 7) * Math.PI;
-    const len = (10 + 11 * ep.polypExtend) * (L.mob ? 0.85 : 1);
+    const len = (10 + 11 * ep.polypExtend) * (1 - heroContract * 0.5) * (L.mob ? 0.85 : 1);
     const sw = Math.sin(time * 1.82 + t * 0.8) * 3.5;
     const tx = px + Math.cos(ang) * (cupR * 0.7) + sw;
     const ty = py + Math.sin(ang) * len - 6;
@@ -3115,14 +3233,28 @@ export function drawCoralSpawningEpisode(
       const bx = L.colonyX - L.colonyRx * 0.95 + seedX * (L.colonyRx * 1.9) + Math.sin(time * 0.9 + i) * 7;
       const cycle = ((i * 0.137 + time * 0.14) % 1);
       const by = L.colonyY - 12 - cycle * spanH;
+      // Shallow-water oscillatory wave-surge sway + scatter eddies around darting reef fish
+      const waveSurge = Math.sin(time * 1.35 + by * 0.015) * 14;
+      let bxW = bx + waveSurge;
+      let byW = by;
+      if (ep.fishSweep > 0.03) {
+        const fishRepulsors: RepulsorActor[] = [
+          { x: L.fishX, y: L.fishY, rx: 38, ry: 22, strength: 22 },
+          { x: (L.fishX + w * 0.34) % w, y: L.fishY - 46, rx: 32, ry: 18, strength: 18 },
+          { x: (L.fishX + w * 0.68) % w, y: L.fishY + 38, rx: 32, ry: 18, strength: 18 },
+        ];
+        const rep = computeBodyRepulsionOffset(bxW, byW, fishRepulsors, 1.0);
+        bxW += rep.dx;
+        byW += rep.dy;
+      }
       const sz = 10 + (i % 3) * 4;
       ctx.globalAlpha = ep.spawnSnow * (0.55 + 0.45 * Math.sin(i + time * 2));
       if (sprite) {
-        ctx.drawImage(sprite, bx - sz / 2, by - sz / 2, sz, sz);
+        ctx.drawImage(sprite, bxW - sz / 2, byW - sz / 2, sz, sz);
       } else {
         ctx.fillStyle = '#fb7185';
         ctx.beginPath();
-        ctx.arc(bx, by, sz * 0.28, 0, Math.PI * 2);
+        ctx.arc(bxW, byW, sz * 0.28, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -3145,11 +3277,8 @@ export function drawCoralSpawningEpisode(
     ctx.restore();
   }
 
-  // Nocturnal reef cardinalfish (Ch 3, Tier B two-tone shading + dark dorsal edge)
+  // 3 Darting Nocturnal Reef Cardinalfish snapping at rising bundles (Ch 3, Tier B shading)
   if (ep.fishSweep > 0.03) {
-    ctx.save();
-    ctx.globalAlpha = ep.fishSweep;
-    ctx.translate(L.fishX, L.fishY);
     const fishGrad = rctx.getCachedGradient('ep_deepTinyLife_3041_fishGrad', () => {
       const g = ctx.createLinearGradient(0, -9, 0, 9);
       g.addColorStop(0, '#334155');
@@ -3157,25 +3286,36 @@ export function drawCoralSpawningEpisode(
       g.addColorStop(1, '#94a3b8');
       return g;
     });
-    ctx.fillStyle = fishGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 20, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.fillStyle = '#475569';
-    ctx.beginPath();
-    ctx.moveTo(18, 0);
-    ctx.lineTo(28, -7);
-    ctx.lineTo(28, 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath();
-    ctx.arc(-11, -2, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    const fishList = [
+      { x: L.fishX, y: L.fishY, sc: 1.0, dir: 1 },
+      { x: (L.fishX + w * 0.34) % w, y: L.fishY - 46 + Math.sin(time * 2.4) * 8, sc: 0.82, dir: -1 },
+      { x: (L.fishX + w * 0.68) % w, y: L.fishY + 38 + Math.cos(time * 2.1) * 7, sc: 0.78, dir: 1 },
+    ];
+    for (const cf of fishList) {
+      ctx.save();
+      ctx.globalAlpha = ep.fishSweep;
+      ctx.translate(cf.x, cf.y);
+      ctx.scale(cf.dir * cf.sc, cf.sc);
+      ctx.fillStyle = fishGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(18, 0);
+      ctx.lineTo(28, -7);
+      ctx.lineTo(28, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(-11, -2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // 6. Chapter 4 Surface Pink Slick & Settling Planula Larva
