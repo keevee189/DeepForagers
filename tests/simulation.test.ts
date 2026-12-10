@@ -150,6 +150,7 @@ import {
   atlasRegionZoom,
   findAtlasNarrowOverlaps,
   atlasBasinLabels,
+  ATLAS_SPECIES_ALIASES,
   atlasBasinLabelVisible,
   atlasDrawnBasinLabels,
   countAtlasClusterMatches,
@@ -9268,5 +9269,20 @@ describe('Expedition Atlas Species Search & Layered Esc Stack', () => {
     assert.equal(nextOrder.length, ids.length);
     assert.deepEqual([...nextOrder].sort(), ids);
     assert.notEqual(nextOrder[0], lastId);
+  });
+
+  it('covers every diver and episode in ATLAS_SPECIES_ALIASES', () => {
+    for (const id of DIVER_ORDER) {
+      assert.ok(
+        Array.isArray(ATLAS_SPECIES_ALIASES[`diver:${id}`]) && ATLAS_SPECIES_ALIASES[`diver:${id}`]!.length > 0,
+        `Missing ATLAS_SPECIES_ALIASES entry for diver:${id}`
+      );
+    }
+    for (const id of Object.keys(EPISODE_CATALOG)) {
+      assert.ok(
+        Array.isArray(ATLAS_SPECIES_ALIASES[`episode:${id}`]) && ATLAS_SPECIES_ALIASES[`episode:${id}`]!.length > 0,
+        `Missing ATLAS_SPECIES_ALIASES entry for episode:${id}`
+      );
+    }
   });
 });

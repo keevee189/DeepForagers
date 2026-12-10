@@ -2478,6 +2478,11 @@ export class ExpeditionAtlasController {
     }
   }
 
+  /** Resumes Spotlight Expedition Carousel auto-advance (e.g. after returning from a dive). */
+  public resumeCarousel(): void {
+    this.carouselPaused = false;
+  }
+
   /** Handles `Enter` inside the search input: launches a single match or focuses the first glowing marker. */
   public handleSearchEnter(): boolean {
     if (!this.hasActiveSearch()) return false;

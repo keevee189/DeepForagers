@@ -1379,6 +1379,9 @@ export class DeepForagersApp {
             hasSearchQuery: this.atlas.hasActiveSearch(),
             searchFocused: this.atlas.isSearchInputFocused(),
           });
+          if (escAction !== 'none') {
+            e.preventDefault();
+          }
           if (escAction === 'close-shortcuts') {
             this.escLockUntilMs = performance.now() + 380;
             this._setShortcutsOpen(false);
@@ -1393,10 +1396,8 @@ export class DeepForagersApp {
             this.atlas.stepOutCluster();
           } else if (escAction === 'clear-search') {
             this.escLockUntilMs = performance.now() + 380;
-            e.preventDefault();
             this.atlas.clearSearch(true);
           } else if (escAction === 'blur-search') {
-            e.preventDefault();
             this.atlas.blurSearch();
           }
         } else if (
@@ -4005,6 +4006,7 @@ export class DeepForagersApp {
     this._resetToLandingState();
     this.dom.welcomeOverlay.scrollTop = 0;
     this.atlas.clearSearch(true);
+    this.atlas.resumeCarousel();
     this.atlas.zoomToWorld(true, false);
     this._syncUrl('push');
     this._markDirty(true);

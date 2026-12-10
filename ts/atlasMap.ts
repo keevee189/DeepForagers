@@ -1461,9 +1461,9 @@ export const ATLAS_SPECIES_ALIASES: Readonly<Record<string, readonly string[]>> 
   'episode:electric_ray_battery': ['marbled electric ray', 'electric ray', 'ray', 'torpedo marmorata', 'electric shock', 'voltage', 'mediterranean'],
   'episode:hammerhead_breath_hold': ['scalloped hammerhead', 'hammerhead shark', 'hammerhead', 'shark', 'sphyrna lewini', 'breath hold', 'thermal', 'cocos island'],
   'episode:sailfish_invisible_sword': ['sailfish', 'billfish', 'fish', 'istiophorus platypterus', 'pack hunt', 'fastest fish', 'isla mujeres', 'mexico'],
-  'episode:octopus_long_watch': ['giant pacific octopus', 'octopus', 'cephalopod', 'enteroctopus dofleini', 'brooding', 'eggs', 'monterey canyon'],
+  'episode:octopus_long_watch': ['giant pacific octopus', 'octopus', 'cephalopod', 'enteroctopus dofleini', 'brooding', 'eggs', 'puget sound', 'salish sea', 'washington'],
   'episode:humboldt_squid_double_life': ['humboldt squid', 'jumbo squid', 'red devil', 'squid', 'cephalopod', 'dosidicus gigas', 'bioluminescence', 'chromatophore', 'oxygen minimum zone', 'california'],
-  'episode:larvacean_mucus_palace': ['giant larvacean', 'larvacean', 'tunicate', 'bathochordaea', 'mucus house', 'marine snow', 'filter feeder', 'monterey canyon'],
+  'episode:larvacean_mucus_palace': ['giant larvacean', 'larvacean', 'tunicate', 'bathochordaeus', 'mucus house', 'marine snow', 'filter feeder', 'monterey canyon'],
   'episode:coral_spawning': ['coral spawning', 'coral', 'acropora', 'reef', 'great barrier reef', 'lunar', 'australia'],
   'episode:dolphin_mud_ring': ['bottlenose dolphin', 'dolphin', 'tursiops truncatus', 'mud ring', 'mullet', 'echolocation', 'sonar', 'florida'],
 };
