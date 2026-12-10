@@ -43,6 +43,8 @@ import {
   computeHumboldtActorScreenCoords,
   computeCoralSpawningActorScreenCoords,
   computeDolphinMudRingActorScreenCoords,
+  computeOrcaSpyCamMix,
+  computeOrcaSpyhopSideLayout,
   getEpisodeCanvasExclusions,
   computeMantaActorScreenCoords,
   computeMantisActorScreenCoords,
@@ -278,7 +280,7 @@ export function resolveSpotlightScreenPos(
   }
 
   if (anchor.kind === 'episode_feature') {
-    const wp = resolveEpisodeFeatureWorldPos(state, anchor.episode, anchor.featureKey);
+    const wp = resolveEpisodeFeatureWorldPos(state, anchor.episode, anchor.featureKey, viewportWidth, viewportHeight);
     if (!wp.visible) {
       return { x: viewportWidth * 0.5, y: viewportHeight * 0.5, visibilityAlpha: 0 };
     }
@@ -508,6 +510,33 @@ function hitTestSceneUnzoomed(
     }
   } else if (state.episode?.kind === 'orca_wave_wash') {
     const ep = state.episode;
+    if (computeOrcaSpyCamMix(ep.storyTimeSec) > 0.5) {
+      const layout = computeOrcaSpyhopSideLayout(ep, viewportWidth, viewportHeight);
+      if (ep.sealState !== 'captured' && Math.hypot(cx - layout.sealAnchor.x, cy - layout.sealAnchor.y) <= 44) {
+        return { kind: 'episode_feature', featureId: 'orca_wave_seal' };
+      }
+      if (
+        Math.hypot(cx - layout.leadAnchor.x, cy - layout.leadAnchor.y) <= 56 ||
+        Math.hypot(cx - layout.leadX, cy - layout.leadY) <= 56
+      ) {
+        return { kind: 'episode_feature', featureId: 'orca_wave_pod' };
+      }
+      for (const comp of layout.companions) {
+        if (Math.hypot(cx - comp.x, cy - comp.y) <= Math.max(30, comp.length * 0.45)) {
+          return { kind: 'episode_feature', featureId: 'orca_wave_pod', groupMember: true };
+        }
+      }
+      if (
+        cx >= layout.floeRect.x - 10 &&
+        cx <= layout.floeRect.x + layout.floeRect.w + 10 &&
+        cy >= layout.floeRect.y - 10 &&
+        cy <= layout.floeRect.y + layout.floeRect.h + 10
+      ) {
+        return { kind: 'episode_feature', featureId: 'orca_wave_floe' };
+      }
+      return null;
+    }
+
     const proj = (sx: number, sy: number, zm: number) =>
       projectAerialToScreen(sx, sy, zm, ep.anchorX, state.cameraX, viewportHeight);
 

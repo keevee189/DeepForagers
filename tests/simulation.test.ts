@@ -64,6 +64,8 @@ import {
 } from '../ts/simEngine.js';
 import {
   EPISODE_SPOTLIGHT_KEYS_BY_EPISODE,
+  computeOrcaSpyCamMix,
+  computeOrcaSpyhopSideLayout,
   computeDolphinMudRingActorScreenCoords,
   computeHumboldtActorScreenCoords,
   dolphinHuntCardRect,
@@ -8983,5 +8985,108 @@ describe('20261206 Review Guardrails (Ep 24, Diver C, Diver D)', () => {
       .map((m) => m.label)
       .join('\n');
     assert.doesNotMatch(episodeMarkers, /sperm whale|seal record|kuroshio|beaked whale/i);
+  });
+
+  it('computes deterministic orca_wave_wash side-view spy-hop camera mix & spotlight parity across chapters', () => {
+    assert.equal(computeOrcaSpyCamMix(0), 0);
+    assert.equal(computeOrcaSpyCamMix(1.79), 0);
+    const rampIn = computeOrcaSpyCamMix(2.6);
+    assert.ok(rampIn > 0.45 && rampIn < 0.55, `Expected midpoint rampIn ~0.5, got ${rampIn}`);
+    assert.equal(computeOrcaSpyCamMix(3.4), 1);
+    assert.equal(computeOrcaSpyCamMix(7.5), 1);
+    assert.equal(computeOrcaSpyCamMix(11.4), 1);
+    const rampOut = computeOrcaSpyCamMix(12.4);
+    assert.ok(rampOut > 0.45 && rampOut < 0.55, `Expected midpoint rampOut ~0.5, got ${rampOut}`);
+    assert.equal(computeOrcaSpyCamMix(13.4), 0);
+    assert.equal(computeOrcaSpyCamMix(48), 0);
+    assert.equal(computeOrcaSpyCamMix(88), 0);
+
+    const state = createEpisodeTripState('orca_wave_wash', 'weddell', { viewportWidth: 1280, pxPerMeter: 4.5 });
+    const runtime = createSimRuntime(1);
+    assert.equal(state.episode?.kind, 'orca_wave_wash');
+    if (state.episode?.kind === 'orca_wave_wash') {
+      state.episode.storyTimeSec = 7.5;
+      state.episode.pod[0]!.spyHop = 0.9;
+      const layout = computeOrcaSpyhopSideLayout(state.episode, 1280, 800);
+      const spyPos = resolveEpisodeFeatureWorldPos(state, 'orca_wave_wash', 'orcawash_spy_hop', 1280, 800);
+      const apronPos = resolveEpisodeFeatureWorldPos(state, 'orca_wave_wash', 'orcawash_submerged_apron', 1280, 800);
+      assert.ok(Math.abs((spyPos.x - state.cameraX) - layout.leadAnchor.x) < 1e-6);
+      assert.ok(Math.abs((apronPos.x - state.cameraX) - layout.apronAnchor.x) < 1e-6);
+    }
+    seekEpisodeToChapter(state, 2, { viewportWidth: 1280, pxPerMeter: 4.5 }, runtime);
+    if (state.episode?.kind === 'orca_wave_wash') {
+      assert.equal(computeOrcaSpyCamMix(state.episode.storyTimeSec), 0);
+    }
+  });
+
+  it('keeps all 4 orcas swimming forward (dot(v,h) > 0) during Ch 3 post-wash pursuit and preserves C0 continuity at t=88 s', () => {
+    for (const totalPasses of [2, 3] as const) {
+      for (const outcome of ['capture', 'escape'] as const) {
+        const state = createEpisodeTripState('orca_wave_wash', 'weddell', {
+          viewportWidth: 1280,
+          pxPerMeter: 4.5,
+          rng: () => 0.4,
+        });
+        assert.equal(state.episode?.kind, 'orca_wave_wash');
+        if (state.episode?.kind !== 'orca_wave_wash') continue;
+        state.episode.totalPasses = totalPasses;
+        state.episode.outcome = outcome;
+        const runtime = createSimRuntime(1);
+
+        // Step cleanly through Ch 3 final pass u >= 0.58 up to t = 87.95 s
+        const tailStartStoryT = totalPasses === 2 ? 48 + 0.58 * 40 : 70 + 0.58 * 18;
+        let prevPod = state.episode.pod.map((o) => ({ x: o.x, y: o.y }));
+        let prevSealX = -Infinity;
+        let checkedSamples = 0;
+
+        while (state.episode.storyTimeSec < 87.95) {
+          stepSimulation(state, 0.1, { viewportWidth: 1280, pxPerMeter: 4.5 }, runtime);
+          const ep = state.episode;
+          if (ep.kind !== 'orca_wave_wash') break;
+          if (ep.storyTimeSec >= tailStartStoryT + 0.25 && ep.storyTimeSec < 87.95) {
+            for (let i = 0; i < ep.pod.length; i++) {
+              const orca = ep.pod[i]!;
+              const vx = orca.x - prevPod[i]!.x;
+              const vy = orca.y - prevPod[i]!.y;
+              const dot = vx * Math.cos(orca.headingRad) + vy * Math.sin(orca.headingRad);
+              assert.ok(
+                dot > 0,
+                `Expected forward swimming dot(v,h) > 0 for orca ${i} at t=${ep.storyTimeSec.toFixed(2)} (${totalPasses}-pass ${outcome}), got ${dot}`
+              );
+            }
+            assert.ok(
+              ep.sealX > prevSealX,
+              `Expected sealX to advance monotonically at t=${ep.storyTimeSec.toFixed(2)}`
+            );
+            assert.ok(ep.sealX < ep.fastIceEdgeX, 'Seal should stay left of fastIceEdgeX before Ch 4');
+            checkedSamples++;
+          }
+          prevPod = ep.pod.map((o) => ({ x: o.x, y: o.y }));
+          prevSealX = ep.sealX;
+        }
+        assert.ok(checkedSamples >= 10, `Expected >= 10 tail samples, got ${checkedSamples}`);
+
+        const preSeal = { x: state.episode.sealX, y: state.episode.sealY };
+        const prePod = state.episode.pod.map((o) => ({ x: o.x, y: o.y }));
+        // Cross t = 88 s into Ch 4
+        while (state.episode.storyTimeSec < 88.05) {
+          stepSimulation(state, 0.05, { viewportWidth: 1280, pxPerMeter: 4.5 }, runtime);
+        }
+        const postSeal = { x: state.episode.sealX, y: state.episode.sealY };
+        const sealJump = Math.hypot(postSeal.x - preSeal.x, postSeal.y - preSeal.y);
+        assert.ok(
+          sealJump < 12,
+          `Expected C0 seal continuity across t=88 s (${totalPasses}-pass ${outcome}), jump=${sealJump.toFixed(2)} px`
+        );
+        for (let i = 0; i < state.episode.pod.length; i++) {
+          const orca = state.episode.pod[i]!;
+          const jump = Math.hypot(orca.x - prePod[i]!.x, orca.y - prePod[i]!.y);
+          assert.ok(
+            jump < 14,
+            `Expected C0 orca ${i} continuity across t=88 s (${totalPasses}-pass ${outcome}), jump=${jump.toFixed(2)} px`
+          );
+        }
+      }
+    }
   });
 });
