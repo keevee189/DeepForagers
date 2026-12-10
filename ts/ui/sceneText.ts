@@ -11,6 +11,34 @@ import { EPISODE_CATALOG, getEpisodeSurfaceZoneName, getEpisodeTelemetry } from 
 import type { PortraitTarget } from '../renderer.js';
 import type { EpisodeFeatureId, RareEpisodeId, SimulationState } from '../types.js';
 
+/** Maps each Rare Ocean Episode ID to its signature procedural portrait feature ID. */
+export const EPISODE_SCENE_FEATURE_ID: Readonly<Record<RareEpisodeId, EpisodeFeatureId>> = {
+  brinicle: 'brinicle_chimney',
+  whalefall: 'whalefall_reef',
+  dvm: 'dvm_layer',
+  bubble_net: 'bubble_net_pod',
+  orca_wave_wash: 'orca_wave_pod',
+  brine_pool: 'brine_halocline',
+  barreleye_thief: 'barreleye_dome',
+  thresher_whip: 'thresher_tail',
+  blue_whale_gulp: 'bluewhale_pouch',
+  iguana_cold_dive: 'iguana_body',
+  swordfish_bullet_time: 'swordfish_eye',
+  gannet_plunge_dive: 'gannet_airbags',
+  cuttlefish_hypnosis: 'cuttlefish_skin',
+  mantis_shrimp_strike: 'mantis_saddle_spring',
+  manta_ricochet: 'manta_ricochet_lobes',
+  electric_ray_battery: 'electric_ray_organs',
+  hammerhead_breath_hold: 'hammerhead_hero',
+  sailfish_invisible_sword: 'sailfish_bill',
+  octopus_long_watch: 'octopus_mother',
+  humboldt_squid_double_life: 'humboldt_squid',
+  larvacean_mucus_palace: 'larvacean_hero',
+  coral_spawning: 'coral_polyp_colony',
+  dolphin_mud_ring: 'dolphin_ring_maker',
+  hydrothermal: 'black_smoker',
+};
+
 export interface FactPopupData {
   entityKind: ChatEntityKind;
   entityId: string;
@@ -42,32 +70,6 @@ export function buildLiveSceneFactData(s: SimulationState): FactPopupData {
     const epZoneName =
       epZone.id === 'surface' ? getEpisodeSurfaceZoneName(s.episode.kind) : epZone.name;
     const chTitle = epMeta.chapters[s.episode.chapter] ?? 'Exploring';
-    const EPISODE_SCENE_FEATURE_ID: Record<RareEpisodeId, EpisodeFeatureId> = {
-      brinicle: 'brinicle_chimney',
-      whalefall: 'whalefall_reef',
-      dvm: 'dvm_layer',
-      bubble_net: 'bubble_net_pod',
-      orca_wave_wash: 'orca_wave_pod',
-      brine_pool: 'brine_halocline',
-      barreleye_thief: 'barreleye_dome',
-      thresher_whip: 'thresher_tail',
-      blue_whale_gulp: 'bluewhale_pouch',
-      iguana_cold_dive: 'iguana_body',
-      swordfish_bullet_time: 'swordfish_eye',
-      gannet_plunge_dive: 'gannet_airbags',
-      cuttlefish_hypnosis: 'cuttlefish_skin',
-      mantis_shrimp_strike: 'mantis_saddle_spring',
-      manta_ricochet: 'manta_ricochet_lobes',
-      electric_ray_battery: 'electric_ray_organs',
-      hammerhead_breath_hold: 'hammerhead_hero',
-      sailfish_invisible_sword: 'sailfish_bill',
-      octopus_long_watch: 'octopus_mother',
-      humboldt_squid_double_life: 'humboldt_squid',
-      larvacean_mucus_palace: 'larvacean_hero',
-      coral_spawning: 'coral_polyp_colony',
-      dolphin_mud_ring: 'dolphin_ring_maker',
-      hydrothermal: 'black_smoker',
-    };
     const featureId = EPISODE_SCENE_FEATURE_ID[s.episode.kind];
     return {
       entityKind: 'scene',

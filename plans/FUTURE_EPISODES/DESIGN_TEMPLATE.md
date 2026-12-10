@@ -13,7 +13,8 @@
 | 1a — Concept & Science | Exploring | | | |
 | 1b — Storyboard Preview | Pending | | | Commit: |
 | 1c — Production Spec (Phase 1 complete) | Pending | | | Copy review (§8–§10b vs §4): · Commit: |
-| Stage 2 — Implemented (Phase 2) | Pending | | | Commit / branch: |
+| Stage 2a — Build & Live Polish | Pending | | | |
+| Stage 2b — Checkpoint & Review Gate | Pending | | | Commit / branch: |
 | Archival | Pending | | | |
 
 - **Slug:** `<slug>` · **Branch:** `<branch>`

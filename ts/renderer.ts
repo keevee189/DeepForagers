@@ -1447,9 +1447,14 @@ export class OceanRenderer {
 
   /** Resizes the backing canvas to match CSS viewport dimensions scaled by `devicePixelRatio` (capped at 2). */
   public resize(): void {
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.setExplicitSize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+  }
+
+  /** Resizes the backing canvas to an explicit CSS size and DPR (used by offscreen snapshots). */
+  public setExplicitSize(width: number, height: number, dpr = Math.min(window.devicePixelRatio || 1, 2)): void {
+    this.width = width;
+    this.height = height;
+    this.dpr = dpr;
     this.canvas.width = Math.floor(this.width * this.dpr);
     this.canvas.height = Math.floor(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -4943,12 +4948,18 @@ export class OceanRenderer {
   }
 
   /** Renders a crisp procedural thumbnail of the clicked diver, prey, creature, or phenomenon into a mini-canvas. */
-  public renderEntityPortrait(canvas: HTMLCanvasElement, target: PortraitTarget): void {
+  public renderEntityPortrait(
+    canvas: HTMLCanvasElement,
+    target: PortraitTarget,
+    displaySize?: { width: number; height: number }
+  ): void {
     const cssW = 96;
     const cssH = 64;
+    const outW = displaySize?.width ?? cssW;
+    const outH = displaySize?.height ?? cssH;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(cssW * dpr);
-    const targetH = Math.round(cssH * dpr);
+    const targetW = Math.round(outW * dpr);
+    const targetH = Math.round(outH * dpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
@@ -4958,7 +4969,7 @@ export class OceanRenderer {
     if (!ctx) return;
 
     ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform((outW / cssW) * dpr, 0, 0, (outH / cssH) * dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
     // Rich marine backdrop (warm volcanic glow for black smokers, icy deep ocean otherwise)

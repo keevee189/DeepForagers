@@ -6,7 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | | |
-| Implemented | Pending | | Commit (`fix(<id>): implemented`): |
+| 2a — Build & Polish | Pending | | |
+| 2b — Checkpoint & Review | Pending | | Commit (`fix(<id>): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` · `Track B — Visual / Simulation / Retrofit` · `Both` *(keep applicable)*

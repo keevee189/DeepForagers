@@ -150,10 +150,17 @@ import {
   atlasRegionZoom,
   findAtlasNarrowOverlaps,
   atlasBasinLabels,
+  ATLAS_SPECIES_ALIASES,
   atlasBasinLabelVisible,
   atlasDrawnBasinLabels,
+  countAtlasClusterMatches,
+  createAtlasCarouselOrder,
+  filterAtlasExpeditions,
+  matchAtlasExpedition,
+  resolveAtlasEscAction,
   type AtlasClusterId,
   type AtlasPinInput,
+  type AtlasSearchableExpedition,
 } from '../ts/atlasMap.js';
 import {
   EARTH_RADIUS_KM,
@@ -9087,6 +9094,195 @@ describe('20261206 Review Guardrails (Ep 24, Diver C, Diver D)', () => {
           );
         }
       }
+    }
+  });
+});
+
+describe('Expedition Atlas Species Search & Layered Esc Stack', () => {
+  const buildCatalogEntries = (): AtlasSearchableExpedition[] => {
+    const out: AtlasSearchableExpedition[] = [];
+    for (const id of DIVER_ORDER) {
+      const spec = DIVER_SPECS[id];
+      out.push({
+        id: `diver:${id}`,
+        title: spec.chatLabel,
+        shortLabel: spec.shortLabel,
+        placeName: spec.location.name,
+        scientificName: spec.bioCard.name,
+        tag: spec.oxygenStores.pillLabel,
+      });
+    }
+    for (const ep of Object.values(EPISODE_CATALOG)) {
+      out.push({
+        id: `episode:${ep.id}`,
+        title: ep.title,
+        shortLabel: ep.shortTitle,
+        placeName: ep.location.name,
+        scientificName: ep.featureFact.name,
+        tag: `4 Chapters • ${ep.chapters[0]}`,
+      });
+    }
+    return out;
+  };
+
+  it('matches species, kid-friendly aliases, phenomenon keywords, and AND tokens', () => {
+    const entries = buildCatalogEntries();
+
+    const killerWhaleIds = filterAtlasExpeditions(entries, 'killer whale').map((e) => e.id);
+    assert.deepEqual(killerWhaleIds, ['episode:orca_wave_wash']);
+
+    const humboldtIds = filterAtlasExpeditions(entries, 'humboldt').map((e) => e.id);
+    assert.deepEqual(humboldtIds, ['episode:humboldt_squid_double_life']);
+
+    const whaleIds = new Set(filterAtlasExpeditions(entries, 'whale').map((e) => e.id));
+    for (const expected of [
+      'diver:whale',
+      'diver:beaked_whale',
+      'diver:narwhal',
+      'episode:blue_whale_gulp',
+      'episode:bubble_net',
+      'episode:whalefall',
+      'episode:orca_wave_wash',
+    ]) {
+      assert.ok(whaleIds.has(expected), `Expected "whale" to match ${expected}`);
+    }
+
+    const sealIds = new Set(filterAtlasExpeditions(entries, 'seal').map((e) => e.id));
+    assert.ok(sealIds.has('diver:seal'));
+    assert.ok(sealIds.has('diver:weddell'));
+
+    const sonarIds = new Set(filterAtlasExpeditions(entries, 'sonar').map((e) => e.id));
+    assert.ok(sonarIds.has('diver:whale'));
+    assert.ok(sonarIds.has('episode:dolphin_mud_ring'));
+    assert.ok(!sonarIds.has('diver:leatherback'));
+
+    // Accent-insensitive and multi-word AND matching
+    assert.deepEqual(
+      filterAtlasExpeditions(entries, 'galapagos').map((e) => e.id),
+      ['episode:iguana_cold_dive']
+    );
+    assert.deepEqual(
+      filterAtlasExpeditions(entries, 'california squid').map((e) => e.id),
+      ['episode:humboldt_squid_double_life']
+    );
+    assert.equal(filterAtlasExpeditions(entries, 'nonexistent-leviathan-xyz').length, 0);
+    assert.equal(matchAtlasExpedition(entries[0]!, '   '), true);
+  });
+
+  it('computes accurate cluster match counts', () => {
+    const matched = new Set(['diver:whale', 'episode:orca_wave_wash', 'episode:blue_whale_gulp']);
+    const count = countAtlasClusterMatches(
+      { memberIds: ['diver:whale', 'diver:seal', 'episode:orca_wave_wash', 'episode:hydrothermal'] },
+      matched
+    );
+    assert.equal(count, 2);
+  });
+
+  it('unwinds the layered Esc stack in strict priority order', () => {
+    assert.equal(
+      resolveAtlasEscAction({
+        shortcutsOpen: true,
+        guideOpen: true,
+        previewOpen: true,
+        zoomedIn: true,
+        hasSearchQuery: true,
+        searchFocused: true,
+      }),
+      'close-shortcuts'
+    );
+    assert.equal(
+      resolveAtlasEscAction({
+        shortcutsOpen: false,
+        guideOpen: true,
+        previewOpen: true,
+        zoomedIn: true,
+        hasSearchQuery: true,
+        searchFocused: true,
+      }),
+      'close-guide'
+    );
+    assert.equal(
+      resolveAtlasEscAction({
+        guideOpen: false,
+        previewOpen: true,
+        zoomedIn: true,
+        hasSearchQuery: true,
+        searchFocused: true,
+      }),
+      'dismiss-preview'
+    );
+    assert.equal(
+      resolveAtlasEscAction({
+        guideOpen: false,
+        previewOpen: false,
+        zoomedIn: true,
+        hasSearchQuery: true,
+        searchFocused: true,
+      }),
+      'step-out-cluster'
+    );
+    assert.equal(
+      resolveAtlasEscAction({
+        guideOpen: false,
+        previewOpen: false,
+        zoomedIn: false,
+        hasSearchQuery: true,
+        searchFocused: true,
+      }),
+      'clear-search'
+    );
+    assert.equal(
+      resolveAtlasEscAction({
+        guideOpen: false,
+        previewOpen: false,
+        zoomedIn: false,
+        hasSearchQuery: false,
+        searchFocused: true,
+      }),
+      'blur-search'
+    );
+    assert.equal(
+      resolveAtlasEscAction({
+        guideOpen: false,
+        previewOpen: false,
+        zoomedIn: false,
+        hasSearchQuery: false,
+        searchFocused: false,
+      }),
+      'none'
+    );
+  });
+
+  it('builds a non-repeating shuffle order for the landing carousel', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e'];
+    let seed = 1;
+    const rng = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    const firstOrder = createAtlasCarouselOrder(ids, rng);
+    assert.equal(firstOrder.length, ids.length);
+    assert.deepEqual([...firstOrder].sort(), ids);
+
+    const lastId = firstOrder[firstOrder.length - 1]!;
+    const nextOrder = createAtlasCarouselOrder(ids, () => 0.99, lastId);
+    assert.equal(nextOrder.length, ids.length);
+    assert.deepEqual([...nextOrder].sort(), ids);
+    assert.notEqual(nextOrder[0], lastId);
+  });
+
+  it('covers every diver and episode in ATLAS_SPECIES_ALIASES', () => {
+    for (const id of DIVER_ORDER) {
+      assert.ok(
+        Array.isArray(ATLAS_SPECIES_ALIASES[`diver:${id}`]) && ATLAS_SPECIES_ALIASES[`diver:${id}`]!.length > 0,
+        `Missing ATLAS_SPECIES_ALIASES entry for diver:${id}`
+      );
+    }
+    for (const id of Object.keys(EPISODE_CATALOG)) {
+      assert.ok(
+        Array.isArray(ATLAS_SPECIES_ALIASES[`episode:${id}`]) && ATLAS_SPECIES_ALIASES[`episode:${id}`]!.length > 0,
+        `Missing ATLAS_SPECIES_ALIASES entry for episode:${id}`
+      );
     }
   });
 });

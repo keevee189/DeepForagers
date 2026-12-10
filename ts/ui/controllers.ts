@@ -46,12 +46,16 @@ import {
   computeAtlasPreviewCardPosition,
   atlasMinClearancePx,
   atlasRegionZoom,
+  createAtlasCarouselOrder,
+  filterAtlasExpeditions,
   findNextAtlasTarget,
   pickCenterAtlasTarget,
   renderExpeditionAtlas,
+  tokenizeAtlasQuery,
   type AtlasClusterId,
   type AtlasLayoutResult,
   type AtlasNavDirection,
+  type AtlasNavTarget,
   type AtlasPinInput,
   type AtlasPreviewObstacle,
   type AtlasViewport,
@@ -195,6 +199,9 @@ export interface DomRefs {
   guideIcon: HTMLElement;
   settingsPopover: HTMLElement;
   shortcutsPopover: HTMLElement;
+  shortcutsTitle: HTMLElement;
+  shortcutsGridAtlas: HTMLElement;
+  shortcutsGridExpedition: HTMLElement;
   stepActionLabel: HTMLElement;
   stepNames: NodeListOf<HTMLElement>;
   phaseSteps: NodeListOf<HTMLElement>;
@@ -218,6 +225,7 @@ export interface DomRefs {
   btnExitCinema: HTMLButtonElement;
   btnShortcuts: HTMLButtonElement;
   btnCloseShortcuts: HTMLButtonElement;
+  btnAtlasShortcuts: HTMLButtonElement;
   btnInstall: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
@@ -236,6 +244,23 @@ export interface DomRefs {
   atlasListView: HTMLElement;
   btnAtlasBack: HTMLButtonElement;
   atlasSectorLabel: HTMLElement;
+  atlasMapFooter: HTMLElement;
+  atlasSearchInput: HTMLInputElement;
+  atlasSearchCount: HTMLElement;
+  btnAtlasSearchClear: HTMLButtonElement;
+  atlasCarousel: HTMLElement;
+  atlasCarouselCard: HTMLElement;
+  atlasCarouselCanvas: HTMLCanvasElement;
+  atlasCarouselKind: HTMLElement;
+  atlasCarouselMeta: HTMLElement;
+  atlasCarouselTitle: HTMLElement;
+  atlasCarouselDesc: HTMLElement;
+  atlasCarouselTag: HTMLElement;
+  atlasCarouselCta: HTMLElement;
+  atlasCarouselCounter: HTMLElement;
+  atlasCarouselProgressFill: HTMLElement;
+  btnCarouselPrev: HTMLButtonElement;
+  btnCarouselNext: HTMLButtonElement;
   btnViewAtlas: HTMLButtonElement;
   btnViewList: HTMLButtonElement;
   btnScreensaver: HTMLButtonElement;
@@ -2121,6 +2146,7 @@ interface AtlasCatalogEntry {
   readonly tag: string;
   readonly description: string;
   readonly placeName: string;
+  readonly scientificName?: string;
   readonly lat: number;
   readonly lon: number;
 }
@@ -2130,6 +2156,10 @@ export interface ExpeditionAtlasCallbacks {
   onLaunchEpisode(episode: RareEpisodeId): void;
   onClusterChange?(clusterId: AtlasClusterId | null): void;
   isReducedMotion(): boolean;
+  renderCarouselVisual?(
+    canvas: HTMLCanvasElement,
+    target: { kind: 'diver'; diverId: DiverSpecies } | { kind: 'episode'; episodeId: RareEpisodeId }
+  ): void;
 }
 
 /**
@@ -2139,11 +2169,19 @@ export interface ExpeditionAtlasCallbacks {
  */
 export class ExpeditionAtlasController {
   private static readonly KEYBOARD_PREVIEW_DWELL_MS = 1000;
+  private static readonly CAROUSEL_DWELL_SEC = 3.8;
+  private static readonly CAROUSEL_TRANSITION_MS = 380;
 
   private readonly entries: readonly AtlasCatalogEntry[];
   private readonly entryMap = new Map<string, AtlasCatalogEntry>();
   private readonly pinInputs: readonly AtlasPinInput[];
   private readonly ctx: CanvasRenderingContext2D | null;
+
+  private carouselOrder: string[] = [];
+  private carouselIndex = 0;
+  private carouselElapsedSec = 0;
+  private carouselPaused = false;
+  private carouselSwapTimer: number | null = null;
 
   private viewMode: 'atlas' | 'list' = 'atlas';
   private activeClusterId: AtlasClusterId | null = null;
@@ -2177,6 +2215,8 @@ export class ExpeditionAtlasController {
   private lastCssHeight = 0;
   private currentLayout: AtlasLayoutResult | null = null;
   private needsRepaint = true;
+  private searchQuery = '';
+  private matchedIds = new Set<string>();
 
   constructor(
     private readonly dom: DomRefs,
@@ -2186,6 +2226,7 @@ export class ExpeditionAtlasController {
     this.entries = this._buildCatalog();
     for (const entry of this.entries) {
       this.entryMap.set(entry.id, entry);
+      this.matchedIds.add(entry.id);
     }
     this.pinInputs = this.entries.map((e) => ({
       id: e.id,
@@ -2196,14 +2237,21 @@ export class ExpeditionAtlasController {
     }));
 
     this._syncTotalCountLabels();
+    this._initCarousel();
     this._renderListFallback();
     this._bindEvents();
   }
 
   private _syncTotalCountLabels(): void {
     const total = this.entries.length;
+    const diverCount = this.entries.filter((e) => e.kind === 'diver').length;
+    const epCount = total - diverCount;
     const heroCount = document.getElementById('atlas-total-count');
     if (heroCount) heroCount.textContent = String(total);
+    const legendDivers = document.getElementById('atlas-legend-divers');
+    if (legendDivers) legendDivers.textContent = `Foraging Heroes (${diverCount})`;
+    const legendEps = document.getElementById('atlas-legend-episodes');
+    if (legendEps) legendEps.textContent = `Deep-Sea Stories (${epCount})`;
     const listCount = document.getElementById('atlas-list-count');
     if (listCount) listCount.textContent = `All ${total}`;
     this.dom.atlasListView.setAttribute('aria-label', `All ${total} Ocean Expeditions`);
@@ -2224,6 +2272,7 @@ export class ExpeditionAtlasController {
         tag: spec.oxygenStores.pillLabel,
         description: spec.bioCard.description,
         placeName: spec.location.name,
+        scientificName: spec.bioCard.name,
         lat: spec.location.lat,
         lon: spec.location.lon,
       });
@@ -2240,6 +2289,7 @@ export class ExpeditionAtlasController {
         tag: `4 Chapters • ${ep.chapters[0]}`,
         description: ep.scienceHook,
         placeName: ep.location.name,
+        scientificName: ep.featureFact.name,
         lat: ep.location.lat,
         lon: ep.location.lon,
       });
@@ -2251,6 +2301,37 @@ export class ExpeditionAtlasController {
     this.dom.btnViewAtlas.addEventListener('click', () => this.setViewMode('atlas'));
     this.dom.btnViewList.addEventListener('click', () => this.setViewMode('list'));
     this.dom.btnAtlasBack.addEventListener('click', () => this.stepOutCluster());
+    this.dom.atlasSearchInput.addEventListener('input', () => {
+      this.setSearchQuery(this.dom.atlasSearchInput.value);
+    });
+    this.dom.btnAtlasSearchClear.addEventListener('click', () => {
+      this.clearSearch(false);
+      this.focusSearch();
+    });
+    this.dom.atlasCarousel.addEventListener('mouseenter', () => {
+      this.carouselPaused = true;
+    });
+    this.dom.atlasCarousel.addEventListener('mouseleave', () => {
+      this.carouselPaused = false;
+    });
+    this.dom.atlasCarousel.addEventListener('focusin', () => {
+      this.carouselPaused = true;
+    });
+    this.dom.atlasCarousel.addEventListener('focusout', (e: FocusEvent) => {
+      const next = e.relatedTarget as Node | null;
+      if (!next || !this.dom.atlasCarousel.contains(next)) {
+        this.carouselPaused = false;
+      }
+    });
+    this.dom.btnCarouselPrev.addEventListener('click', () => this._advanceCarousel(-1));
+    this.dom.btnCarouselNext.addEventListener('click', () => this._advanceCarousel(1));
+    this.dom.atlasCarouselCard.addEventListener('click', () => this._launchActiveCarouselEntry());
+    this.dom.atlasCarouselCard.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this._launchActiveCarouselEntry();
+      }
+    });
 
     // Clicking open ocean inside the map zooms back out (when zoomed in) or dismisses a tapped preview card
     this.dom.atlasCanvas.addEventListener('click', () => {
@@ -2312,6 +2393,119 @@ export class ExpeditionAtlasController {
     });
   }
 
+  /** Returns the current search query string. */
+  public getSearchQuery(): string {
+    return this.searchQuery;
+  }
+
+  /** Returns true when a non-empty species search filter is active. */
+  public hasActiveSearch(): boolean {
+    return tokenizeAtlasQuery(this.searchQuery).length > 0;
+  }
+
+  /** Returns true when the Atlas search input currently has DOM focus. */
+  public isSearchInputFocused(): boolean {
+    return document.activeElement === this.dom.atlasSearchInput;
+  }
+
+  /** Focuses and selects the Atlas search input. */
+  public focusSearch(): void {
+    this.dom.atlasSearchInput.focus({ preventScroll: true });
+    this.dom.atlasSearchInput.select();
+  }
+
+  /** Blurs the Atlas search input if it is currently focused. */
+  public blurSearch(): void {
+    if (document.activeElement === this.dom.atlasSearchInput) {
+      this.dom.atlasSearchInput.blur();
+    }
+  }
+
+  /** Updates the active species search filter without moving the map camera. */
+  public setSearchQuery(query: string): void {
+    this.searchQuery = query;
+    if (this.dom.atlasSearchInput.value !== query) {
+      this.dom.atlasSearchInput.value = query;
+    }
+
+    const active = this.hasActiveSearch();
+    const matched = active ? filterAtlasExpeditions(this.entries, this.searchQuery) : this.entries;
+    this.matchedIds = new Set(matched.map((e) => e.id));
+
+    this.dom.btnAtlasSearchClear.classList.toggle('hidden', query.length === 0);
+    if (active) {
+      const n = matched.length;
+      this.dom.atlasSearchCount.classList.remove('hidden');
+      this.dom.atlasSearchCount.classList.toggle('is-empty', n === 0);
+      this.dom.atlasSearchCount.textContent =
+        n === 0 ? '0 matches' : n === 1 ? '1 match • Enter to launch' : `${n} matches`;
+    } else {
+      this.dom.atlasSearchCount.classList.add('hidden');
+      this.dom.atlasSearchCount.classList.remove('is-empty');
+      this.dom.atlasSearchCount.textContent = '';
+    }
+
+    if (this.previewTargetId && !this.dom.atlasPreviewCard.classList.contains('hidden')) {
+      if (this.previewTargetId.startsWith('cluster:')) {
+        const cid = this.previewTargetId.slice('cluster:'.length) as AtlasClusterId;
+        const cluster = this.currentLayout?.clusters.find((c) => c.id === cid);
+        const hasMatch = cluster?.memberIds.some((id) => this.matchedIds.has(id)) ?? false;
+        if (hasMatch) {
+          this._showClusterPreview(cid);
+        } else {
+          this.hidePreview();
+        }
+      } else if (!this.matchedIds.has(this.previewTargetId)) {
+        this.hidePreview();
+      }
+    }
+
+    this._syncSearchMarkerStates();
+    if (this.currentLayout) {
+      this._ensureFocusedTarget(this.currentLayout, this._mapCssWidth(), this._mapCssHeight());
+      this._syncFocusedMarkerClass();
+    }
+    this._renderListFallback();
+  }
+
+  /** Clears the active search filter and optionally blurs the search input. */
+  public clearSearch(blur = false): void {
+    if (this.searchQuery.length > 0 || this.dom.atlasSearchInput.value.length > 0) {
+      this.setSearchQuery('');
+    }
+    if (blur) {
+      this.blurSearch();
+    }
+  }
+
+  /** Resumes Spotlight Expedition Carousel auto-advance (e.g. after returning from a dive). */
+  public resumeCarousel(): void {
+    this.carouselPaused = false;
+  }
+
+  /** Handles `Enter` inside the search input: launches a single match or focuses the first glowing marker. */
+  public handleSearchEnter(): boolean {
+    if (!this.hasActiveSearch()) return false;
+    if (this.matchedIds.size === 1) {
+      const onlyId = this.matchedIds.values().next().value as string | undefined;
+      const entry = onlyId ? this.entryMap.get(onlyId) : undefined;
+      if (!entry) return false;
+      this._launchEntry(entry);
+      return true;
+    }
+    if (this.matchedIds.size > 1) {
+      this.blurSearch();
+      if (this.viewMode === 'atlas' && this.currentLayout) {
+        const activeTargets = this._collectActiveNavTargets(this.currentLayout);
+        if (activeTargets.length > 0) {
+          this._setFocusedTarget(activeTargets[0]!.id, true);
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
   /** Returns the current Atlas view mode (`atlas` map or `list` catalog). */
   public getViewMode(): 'atlas' | 'list' {
     return this.viewMode;
@@ -2328,6 +2522,7 @@ export class ExpeditionAtlasController {
     this.dom.atlasMapWrap.classList.toggle('hidden', !isAtlas);
     this.dom.atlasListView.classList.toggle('hidden', isAtlas);
     this.hidePreview();
+    this._syncToolbarState();
     if (isAtlas) {
       this.syncLayout(true);
     }
@@ -2418,7 +2613,7 @@ export class ExpeditionAtlasController {
       ArrowUp: 'up',
       ArrowDown: 'down',
     };
-    const targets = collectAtlasNavTargets(this.currentLayout);
+    const targets = this._collectActiveNavTargets(this.currentLayout);
     if (targets.length === 0) return false;
     const currentId = this.focusedTargetId ?? pickCenterAtlasTarget(targets, width, height);
     if (!currentId) return false;
@@ -2475,16 +2670,121 @@ export class ExpeditionAtlasController {
         parentDef ? `Zoom back out to ${parentDef.title}` : 'Zoom back out to World Atlas'
       );
     } else {
-      this.dom.atlasSectorLabel.textContent =
-        'World Ocean View • Hover or tap any marker to preview, or select a region cluster to zoom in';
+      this.dom.atlasSectorLabel.textContent = 'World Ocean View';
+    }
+
+    if (this.viewMode === 'list') {
+      this.dom.atlasMapFooter.textContent =
+        'Click any expedition card to launch • Press / to filter by species, alias, or habitat';
+    } else if (zoomed) {
+      this.dom.atlasMapFooter.textContent =
+        'Hover or tap any marker to preview • Click open ocean or press Esc to zoom back out';
+    } else {
+      this.dom.atlasMapFooter.textContent =
+        'Hover or tap any marker to preview, or select a region cluster to zoom in • Press / to search';
     }
   }
 
-  /** Advances smooth cluster zoom interpolation and living cluster glyph cycling while landing is visible. */
-  public step(rawDt: number): void {
-    if (this.viewMode !== 'atlas') return;
+  /** Initializes the randomized Spotlight Expedition Carousel. */
+  private _initCarousel(): void {
+    const ids = this.entries.map((e) => e.id);
+    this.carouselOrder = createAtlasCarouselOrder(ids);
+    this.carouselIndex = 0;
+    this.carouselElapsedSec = 0;
+    this._renderCarouselCard();
+  }
 
+  private _renderCarouselCard(): void {
+    if (this.carouselOrder.length === 0) return;
+    const entryId = this.carouselOrder[this.carouselIndex]!;
+    const entry = this.entryMap.get(entryId);
+    if (!entry) return;
+
+    const isEpisode = entry.kind === 'episode';
+    this.dom.atlasCarouselKind.textContent = isEpisode ? 'Deep-Sea Story' : 'Foraging Hero';
+    this.dom.atlasCarouselKind.classList.toggle('is-episode', isEpisode);
+    this.dom.atlasCarouselMeta.textContent = `${entry.placeName} • ${entry.badge}`;
+    this.dom.atlasCarouselTitle.textContent = `${entry.emoji} ${entry.title}`;
+    this.dom.atlasCarouselDesc.textContent = entry.description;
+    this.dom.atlasCarouselTag.textContent = entry.tag;
+    this.dom.atlasCarouselCta.textContent = isEpisode ? 'Watch Story →' : 'Launch Dive →';
+    this.dom.atlasCarouselCounter.textContent = `${this.carouselIndex + 1} / ${this.carouselOrder.length}`;
+    this.dom.atlasCarouselCard.setAttribute(
+      'aria-label',
+      `${entry.title} — ${entry.placeName}. ${isEpisode ? 'Watch story' : 'Launch dive'}`
+    );
+    this.dom.atlasCarouselProgressFill.style.transform = 'scaleX(0)';
+    this.callbacks.renderCarouselVisual?.(
+      this.dom.atlasCarouselCanvas,
+      isEpisode ? { kind: 'episode', episodeId: entry.episodeId! } : { kind: 'diver', diverId: entry.diverId! }
+    );
+  }
+
+  private _advanceCarousel(delta: 1 | -1): void {
+    if (this.carouselOrder.length === 0) return;
+    if (this.carouselSwapTimer !== null) {
+      window.clearTimeout(this.carouselSwapTimer);
+      this.carouselSwapTimer = null;
+    }
+
+    const currentId = this.carouselOrder[this.carouselIndex];
+    let nextIdx = this.carouselIndex + delta;
+    if (nextIdx >= this.carouselOrder.length) {
+      this.carouselOrder = createAtlasCarouselOrder(
+        this.entries.map((e) => e.id),
+        Math.random,
+        currentId
+      );
+      nextIdx = 0;
+    } else if (nextIdx < 0) {
+      nextIdx = this.carouselOrder.length - 1;
+    }
+
+    this.carouselElapsedSec = 0;
+    this.dom.atlasCarouselProgressFill.style.transform = 'scaleX(0)';
+
+    if (this.callbacks.isReducedMotion()) {
+      this.carouselIndex = nextIdx;
+      this.dom.atlasCarouselCard.classList.remove('is-fading');
+      this._renderCarouselCard();
+      return;
+    }
+
+    const card = this.dom.atlasCarouselCard;
+    card.classList.add('is-fading');
+    this.carouselSwapTimer = window.setTimeout(() => {
+      this.carouselSwapTimer = null;
+      this.carouselIndex = nextIdx;
+      this._renderCarouselCard();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          card.classList.remove('is-fading');
+        });
+      });
+    }, ExpeditionAtlasController.CAROUSEL_TRANSITION_MS);
+  }
+
+  private _launchActiveCarouselEntry(): void {
+    if (this.carouselOrder.length === 0) return;
+    const entry = this.entryMap.get(this.carouselOrder[this.carouselIndex]!);
+    if (entry) {
+      this._launchEntry(entry);
+    }
+  }
+
+  /** Advances smooth cluster zoom interpolation, cluster glyph cycling, and carousel rotation while landing is visible. */
+  public step(rawDt: number): void {
     const dt = Math.max(0, Math.min(0.05, rawDt));
+    if (!this.carouselPaused && !this.callbacks.isReducedMotion() && this.carouselSwapTimer === null) {
+      this.carouselElapsedSec += dt;
+      const pct = Math.min(1, this.carouselElapsedSec / ExpeditionAtlasController.CAROUSEL_DWELL_SEC);
+      this.dom.atlasCarouselProgressFill.style.transform = `scaleX(${pct.toFixed(3)})`;
+      if (this.carouselElapsedSec >= ExpeditionAtlasController.CAROUSEL_DWELL_SEC) {
+        this._advanceCarousel(1);
+      }
+    }
+
+    if (this.viewMode !== 'atlas') return;
     if (this.animT < 1) {
       this.animT = Math.min(1, this.animT + dt / this.animDurationSec);
       if (this.animT >= 1 && this.hoverSuppressedUntilMove) {
@@ -2569,8 +2869,22 @@ export class ExpeditionAtlasController {
     this.needsRepaint = this.animT < 1;
   }
 
+  private _collectActiveNavTargets(layout: AtlasLayoutResult): AtlasNavTarget[] {
+    const all = collectAtlasNavTargets(layout);
+    if (!this.hasActiveSearch()) return all;
+    const clusterMap = new Map(layout.clusters.map((c) => [c.id, c]));
+    return all.filter((t) => {
+      if (t.id.startsWith('cluster:')) {
+        const cid = t.id.slice('cluster:'.length) as AtlasClusterId;
+        const cluster = clusterMap.get(cid);
+        return cluster ? cluster.memberIds.some((id) => this.matchedIds.has(id)) : false;
+      }
+      return this.matchedIds.has(t.id);
+    });
+  }
+
   private _ensureFocusedTarget(layout: AtlasLayoutResult, width: number, height: number): void {
-    const targets = collectAtlasNavTargets(layout);
+    const targets = this._collectActiveNavTargets(layout);
     if (targets.length === 0) {
       this.focusedTargetId = null;
       return;
@@ -2604,7 +2918,7 @@ export class ExpeditionAtlasController {
         this.activeClusterId,
         atlasMinClearancePx(width)
       );
-      const destTargets = collectAtlasNavTargets(destLayout);
+      const destTargets = this._collectActiveNavTargets(destLayout);
       if (destTargets.length > 0) {
         pickTargets = destTargets;
       }
@@ -2677,12 +2991,14 @@ export class ExpeditionAtlasController {
       btn.appendChild(label);
 
       btn.addEventListener('mouseenter', () => {
+        if (this.hasActiveSearch() && !this.matchedIds.has(entry.id)) return;
         if (!this.previewPinnedByTap && !this.hoverSuppressedUntilMove && this.animT >= 1) {
           this._setFocusedTarget(entry.id);
           this._showPinPreview(entry);
         }
       });
       btn.addEventListener('focus', () => {
+        if (this.hasActiveSearch() && !this.matchedIds.has(entry.id)) return;
         this._setFocusedTarget(entry.id);
         if (!this.suppressNextFocusPreview) {
           this._showPinPreview(entry);
@@ -2694,6 +3010,7 @@ export class ExpeditionAtlasController {
         }
       });
       btn.addEventListener('pointerdown', (ev: PointerEvent) => {
+        if (this.hasActiveSearch() && !this.matchedIds.has(entry.id)) return;
         if (ev.pointerType === 'touch') {
           this._setFocusedTarget(entry.id);
           if (this.previewTargetId === entry.id && this.previewPinnedByTap) {
@@ -2706,6 +3023,7 @@ export class ExpeditionAtlasController {
         }
       });
       btn.addEventListener('click', (ev: MouseEvent) => {
+        if (this.hasActiveSearch() && !this.matchedIds.has(entry.id)) return;
         // Touch launches via the preview card CTA or second tap; desktop mouse/keyboard launches directly
         if (ev.detail === 0 || !this.previewPinnedByTap) {
           this._launchEntry(entry);
@@ -2753,12 +3071,14 @@ export class ExpeditionAtlasController {
       btn.appendChild(label);
 
       btn.addEventListener('mouseenter', () => {
+        if (this.hasActiveSearch() && !cluster.memberIds.some((id) => this.matchedIds.has(id))) return;
         if (!this.previewPinnedByTap && !this.hoverSuppressedUntilMove && this.animT >= 1) {
           this._setFocusedTarget(`cluster:${cluster.id}`);
           this._showClusterPreview(cluster.id);
         }
       });
       btn.addEventListener('focus', () => {
+        if (this.hasActiveSearch() && !cluster.memberIds.some((id) => this.matchedIds.has(id))) return;
         this._setFocusedTarget(`cluster:${cluster.id}`);
         if (!this.suppressNextFocusPreview) {
           this._showClusterPreview(cluster.id);
@@ -2770,11 +3090,69 @@ export class ExpeditionAtlasController {
         }
       });
       btn.addEventListener('click', () => {
+        if (this.hasActiveSearch() && !cluster.memberIds.some((id) => this.matchedIds.has(id))) return;
         this.zoomToCluster(cluster.id);
       });
 
       this.dom.atlasMarkerLayer.appendChild(btn);
     }
+
+    this._syncSearchMarkerStates();
+  }
+
+  private _syncSearchMarkerStates(): void {
+    const active = this.hasActiveSearch();
+    const clusterMap = new Map((this.currentLayout?.clusters ?? []).map((c) => [c.id, c]));
+
+    this.dom.atlasMarkerLayer.querySelectorAll<HTMLElement>('.atlas-pin').forEach((el) => {
+      const id = el.dataset.pinId ?? '';
+      const isMatch = !active || this.matchedIds.has(id);
+      el.classList.toggle('is-search-match', active && isMatch);
+      el.classList.toggle('is-search-dimmed', active && !isMatch);
+      el.tabIndex = active && !isMatch ? -1 : 0;
+      if (active && !isMatch) {
+        el.setAttribute('aria-disabled', 'true');
+      } else {
+        el.removeAttribute('aria-disabled');
+      }
+    });
+
+    this.dom.atlasMarkerLayer.querySelectorAll<HTMLElement>('.atlas-cluster').forEach((el) => {
+      const cid = (el.dataset.clusterId ?? '') as AtlasClusterId;
+      const cluster = clusterMap.get(cid);
+      if (!cluster) return;
+      const matchedMembers = active
+        ? cluster.memberIds.filter((id) => this.matchedIds.has(id))
+        : cluster.memberIds;
+      const isMatch = !active || matchedMembers.length > 0;
+      el.classList.toggle('is-search-match', active && isMatch);
+      el.classList.toggle('is-search-dimmed', active && !isMatch);
+      el.tabIndex = active && !isMatch ? -1 : 0;
+      if (active && !isMatch) {
+        el.setAttribute('aria-disabled', 'true');
+      } else {
+        el.removeAttribute('aria-disabled');
+      }
+
+      const countEl = el.querySelector<HTMLElement>('.atlas-cluster-count');
+      if (countEl) {
+        countEl.textContent = String(active ? matchedMembers.length : cluster.memberIds.length);
+      }
+      const glyphEl = el.querySelector<HTMLElement>('.atlas-cluster-glyph');
+      if (glyphEl && matchedMembers.length > 0) {
+        const memberId = matchedMembers[this.clusterCycleStep % matchedMembers.length]!;
+        const entry = this.entryMap.get(memberId);
+        if (entry) {
+          glyphEl.textContent = entry.emoji;
+        }
+      }
+      el.setAttribute(
+        'aria-label',
+        active
+          ? `${cluster.title}: ${matchedMembers.length} matching of ${cluster.memberIds.length} expeditions. Click to zoom in.`
+          : `${cluster.title}: ${cluster.memberIds.length} expeditions. Click to zoom in.`
+      );
+    });
   }
 
   private _repositionMarkers(layout: AtlasLayoutResult): void {
@@ -2799,12 +3177,14 @@ export class ExpeditionAtlasController {
 
   private _updateClusterGlyphs(): void {
     if (!this.currentLayout || this.currentLayout.clusters.length === 0) return;
+    const active = this.hasActiveSearch();
     for (const cluster of this.currentLayout.clusters) {
       const el = this.dom.atlasMarkerLayer.querySelector<HTMLElement>(
         `.atlas-cluster[data-cluster-id="${cluster.id}"] .atlas-cluster-glyph`
       );
-      if (!el || cluster.memberIds.length === 0) continue;
-      const memberId = cluster.memberIds[this.clusterCycleStep % cluster.memberIds.length]!;
+      const pool = active ? cluster.memberIds.filter((id) => this.matchedIds.has(id)) : cluster.memberIds;
+      if (!el || pool.length === 0) continue;
+      const memberId = pool[this.clusterCycleStep % pool.length]!;
       const entry = this.entryMap.get(memberId);
       if (entry) {
         el.textContent = entry.emoji;
@@ -2948,11 +3328,18 @@ export class ExpeditionAtlasController {
     card.classList.add('is-diver');
     card.textContent = '';
 
+    const active = this.hasActiveSearch();
+    const visibleMemberIds = active
+      ? cluster.memberIds.filter((id) => this.matchedIds.has(id))
+      : cluster.memberIds;
+
     const top = document.createElement('div');
     top.className = 'atlas-preview-top';
     const badge = document.createElement('span');
     badge.className = 'atlas-preview-badge';
-    badge.textContent = `${cluster.memberIds.length} Ocean Expeditions`;
+    badge.textContent = active
+      ? `${visibleMemberIds.length} ${visibleMemberIds.length === 1 ? 'match' : 'matches'} of ${cluster.memberIds.length}`
+      : `${cluster.memberIds.length} Ocean Expeditions`;
     const coords = document.createElement('span');
     coords.className = 'atlas-preview-coords';
     coords.textContent = formatGeoCoordinates(cluster.def.centerLat, cluster.def.centerLon);
@@ -2964,7 +3351,7 @@ export class ExpeditionAtlasController {
 
     const membersWrap = document.createElement('div');
     membersWrap.className = 'atlas-preview-members';
-    for (const id of cluster.memberIds) {
+    for (const id of visibleMemberIds) {
       const entry = this.entryMap.get(id);
       if (!entry) continue;
       const chip = document.createElement('button');
@@ -3067,6 +3454,7 @@ export class ExpeditionAtlasController {
 
   private _launchEntry(entry: AtlasCatalogEntry): void {
     this.hidePreview();
+    this.blurSearch();
     if (entry.kind === 'diver' && entry.diverId) {
       this.callbacks.onLaunchDiver(entry.diverId);
     } else if (entry.kind === 'episode' && entry.episodeId) {
@@ -3078,8 +3466,33 @@ export class ExpeditionAtlasController {
     const container = this.dom.atlasListView;
     container.textContent = '';
 
-    const divers = this.entries.filter((e) => e.kind === 'diver');
-    const episodes = this.entries.filter((e) => e.kind === 'episode');
+    const active = this.hasActiveSearch();
+    const visibleEntries = active
+      ? this.entries.filter((e) => this.matchedIds.has(e.id))
+      : this.entries;
+
+    if (visibleEntries.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'atlas-list-empty';
+      const title = document.createElement('strong');
+      title.textContent = 'No matching expeditions';
+      const hint = document.createElement('span');
+      hint.textContent = 'Try another species, alias, or habitat.';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-list-clear-btn';
+      btn.textContent = 'Clear search';
+      btn.addEventListener('click', () => {
+        this.clearSearch(false);
+        this.focusSearch();
+      });
+      empty.append(title, hint, btn);
+      container.appendChild(empty);
+      return;
+    }
+
+    const divers = visibleEntries.filter((e) => e.kind === 'diver');
+    const episodes = visibleEntries.filter((e) => e.kind === 'episode');
 
     const renderSection = (heading: string, isEpisode: boolean, list: readonly AtlasCatalogEntry[]): void => {
       const section = document.createElement('div');
@@ -3138,8 +3551,12 @@ export class ExpeditionAtlasController {
       container.appendChild(section);
     };
 
-    renderSection(`Foraging Heroes (${divers.length})`, false, divers);
-    renderSection(`Miracles from the Deep (${episodes.length})`, true, episodes);
+    if (divers.length > 0) {
+      renderSection(`Foraging Heroes (${divers.length})`, false, divers);
+    }
+    if (episodes.length > 0) {
+      renderSection(`Miracles from the Deep (${episodes.length})`, true, episodes);
+    }
   }
 }
 
