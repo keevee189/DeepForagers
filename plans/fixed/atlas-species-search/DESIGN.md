@@ -2,7 +2,7 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: 2b Complete (PASS — Ready for Archival)** — On `20261210-atlas-species-search`.
+**Status: Implemented (Archived)** — Shipped on `20261210-atlas-species-search`.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -10,7 +10,7 @@
 | Fix Spec | Approved | 2026-12-10 | "20261210-atlas-species-search is the correct branch for this feature. fix spec approved. lets implement it right on this branch." |
 | 2a — Build & Polish | Approved | 2026-12-10 | "Yes the fade in fade out looks amazing. I will give you sign off at this point in time. You can finish all you need to do to take care of 2b." |
 | 2b — Checkpoint & Review | PASS | 2026-12-10 | Checkpoints `df4fce3`, `fbf88f4`; `/check-code` PASS, `/check-ui` PASS (0 Must-Fix). |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-10 | "verified archive the fix" → moved to `plans/fixed/atlas-species-search/` |
 
 - **Track:** `Track A — UI / Routing / State` (`Track B` is `N/A — no simulation, canvas renderer, or X-Ray changes`).
 
