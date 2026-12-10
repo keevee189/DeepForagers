@@ -2065,87 +2065,304 @@ export function drawHumboldtSquidEpisode(
   // Ch4: Tuna lingering higher (Tier B) + Sperm whale (Tier B, z=0 clickable target) + escape effects
   let fgInkPuffs: ReturnType<typeof computeBurstPlumePuffs> = [];
   if (ep.chapter === 3) {
-    // Tuna higher up (large support -> behind hero)
+    // Tuna higher up (large support -> behind hero, 2.5D fusiform silhouette)
     const tunaDepth = computeEpisodeActorDepth('humboldt_squid_double_life', 2, 38, 'support');
+    const tunaWag = Math.sin(time * 5.2) * 3.5;
     ctx.save();
     ctx.translate(w * 0.24, h * 0.28);
+    ctx.rotate(0.06);
     ctx.scale(tunaDepth.scale, tunaDepth.scale);
     ctx.globalAlpha = tunaDepth.alpha;
-    const tunaGrad = rctx.getCachedGradient('humboldt_bg_tuna', () => {
-      const g = ctx.createLinearGradient(0, -12, 0, 12);
+    const tunaGrad = rctx.getCachedGradient('humboldt_bg_tuna_25d', () => {
+      const g = ctx.createLinearGradient(0, -14, 0, 14);
       g.addColorStop(0, '#0f172a');
-      g.addColorStop(0.55, '#1e293b');
-      g.addColorStop(1, '#94a3b8');
+      g.addColorStop(0.38, '#1e3a5f');
+      g.addColorStop(0.72, '#64748b');
+      g.addColorStop(1, '#cbd5e1');
       return g;
     });
+    // Dorsal fin
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(-4, -10);
+    ctx.quadraticCurveTo(-14, -21, -18, -9);
+    ctx.closePath();
+    ctx.fill();
+    // Crescent forked tail
+    ctx.fillStyle = '#1e3a5f';
+    ctx.beginPath();
+    ctx.moveTo(-34, 0);
+    ctx.quadraticCurveTo(-44, -12 + tunaWag * 0.5, -50, -16 + tunaWag);
+    ctx.quadraticCurveTo(-42, -3 + tunaWag * 0.25, -40, 0);
+    ctx.quadraticCurveTo(-42, 3 + tunaWag * 0.25, -50, 16 + tunaWag);
+    ctx.quadraticCurveTo(-44, 12 + tunaWag * 0.5, -34, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Fusiform body
     ctx.fillStyle = tunaGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 36, 11, 0.08, 0, Math.PI * 2);
+    ctx.moveTo(38, 0);
+    ctx.quadraticCurveTo(18, -14, -10, -10);
+    ctx.quadraticCurveTo(-28, -6, -36, 0);
+    ctx.quadraticCurveTo(-28, 6, -10, 10);
+    ctx.quadraticCurveTo(18, 13, 38, 0);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-    ctx.lineWidth = 1.1;
+    // Dorsal rim highlight + pectoral fin + eye specular
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.ellipse(0, -4, 24, 4, 0.08, Math.PI, 0);
+    ctx.moveTo(-26, -6);
+    ctx.quadraticCurveTo(6, -12, 32, -2);
     ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.moveTo(10, 2);
+    ctx.quadraticCurveTo(-2, 12, -8, 14);
+    ctx.quadraticCurveTo(-2, 6, 4, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(24, -2, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(24.7, -2.6, 0.8, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
 
-    // Sperm whale (Tier B, z = 0 stage target)
+    // Sperm whale (Tier B, z = 0 stage target — full 2.5D biological anatomy)
     if (ep.whaleApproach > 0.02) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, ep.whaleApproach * 1.6);
       const wx = coords.whaleX;
       const wy = coords.whaleY;
       ctx.translate(wx, wy);
-      const wgWhale = rctx.getCachedGradient('humboldt_whale_body', () => {
-        const g = ctx.createLinearGradient(0, -36, 0, 36);
-        g.addColorStop(0, '#64748b');
-        g.addColorStop(0.45, '#334155');
-        g.addColorStop(1, '#0f172a');
-        return g;
-      });
-      ctx.fillStyle = wgWhale;
+      ctx.scale(-1.05, 1.05); // Face left toward the escaping squid (head at +x, tail at -x)
+
+      const tailWag = Math.sin(time * 2.4) * 11;
+      const finWag = 0.05 + Math.sin(time * 2.4 + 1.2) * 0.12;
+      const skinFade = Math.max(0.26, 1 - 0.74 * xrayAlpha);
+
+      // 1. Far pectoral flipper (behind body, darker)
+      ctx.save();
+      ctx.globalAlpha *= 0.9 * skinFade;
+      ctx.translate(22, 19);
+      ctx.rotate(0.62 + finWag * 0.75);
+      ctx.fillStyle = '#111d2f';
       ctx.beginPath();
-      ctx.moveTo(-110, -28);
-      ctx.quadraticCurveTo(0, -36, 135, -12);
-      ctx.lineTo(135, 12);
-      ctx.quadraticCurveTo(0, 34, -110, 22);
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(-7, 20, -21, 25);
+      ctx.quadraticCurveTo(-24, 11, -10, -2);
       ctx.closePath();
       ctx.fill();
-      // Dorsal rim highlight
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.36)';
-      ctx.lineWidth = 1.6;
+      ctx.restore();
+
+      // 2. Articulated tail peduncle & horizontal triangular flukes
+      ctx.save();
+      ctx.translate(-74, 0);
+      ctx.rotate(tailWag * 0.014);
+      const peduncleGrad = rctx.getCachedGradient('humboldt_whale_peduncle_25d', () => {
+        const g = ctx.createLinearGradient(0, -38, 0, 30);
+        g.addColorStop(0, '#1e3452');
+        g.addColorStop(0.32, '#43648a');
+        g.addColorStop(0.72, '#2a415e');
+        g.addColorStop(1, '#142134');
+        return g;
+      });
+      ctx.fillStyle = peduncleGrad;
       ctx.beginPath();
-      ctx.moveTo(-105, -27);
-      ctx.quadraticCurveTo(0, -35, 130, -13);
-      ctx.stroke();
-      // Lower jaw opening near missed ink
-      const jawOpen = ep.missedBadgeAlpha > 0.1 ? 0.28 : 0.06;
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(-45, 16);
-      ctx.lineTo(-102, 18 + 26 * jawOpen);
-      ctx.stroke();
-      // Whale eye + specular
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(-58, 2, 3.5, 0, Math.PI * 2);
+      ctx.moveTo(28, -20);
+      ctx.quadraticCurveTo(-20, -14, -64, -5 + tailWag * 0.3);
+      ctx.lineTo(-64, 5 + tailWag * 0.3);
+      ctx.quadraticCurveTo(-20, 15, 28, 18);
+      ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#e0f2fe';
+
+      ctx.translate(-62, tailWag * 0.32);
+      const flukePitch = Math.sin(time * 2.4) * 4.0;
+      // Far fluke blade
+      ctx.fillStyle = '#162436';
       ctx.beginPath();
-      ctx.arc(-59, 1, 1.1, 0, Math.PI * 2);
+      ctx.moveTo(6, -3);
+      ctx.quadraticCurveTo(-4, -15 + flukePitch * 0.6, -24, -17 + flukePitch);
+      ctx.quadraticCurveTo(-18, -7 + flukePitch * 0.4, -12, -1 + flukePitch * 0.2);
+      ctx.closePath();
       ctx.fill();
-      // Plankton sparkles around whale head (C24, visual only)
-      ctx.fillStyle = 'rgba(125, 211, 252, 0.65)';
-      for (let i = 0; i < 8; i++) {
-        const px = -116 + Math.sin(time * 5 + i) * 14;
-        const py = -24 + i * 7;
-        ctx.fillRect(px, py, 2, 2);
+      // Near fluke blade
+      const flukeGrad = rctx.getCachedGradient('humboldt_whale_fluke_25d', () => {
+        const g = ctx.createLinearGradient(6, -2, -26, 26);
+        g.addColorStop(0, '#344f72');
+        g.addColorStop(0.55, '#2a415e');
+        g.addColorStop(1, '#172538');
+        return g;
+      });
+      ctx.fillStyle = flukeGrad;
+      ctx.beginPath();
+      ctx.moveTo(7, -1);
+      ctx.quadraticCurveTo(-6, 1 + flukePitch * 0.25, -11, 0 + flukePitch * 0.25);
+      ctx.quadraticCurveTo(-18, 9 + flukePitch * 0.55, -30, 26 + flukePitch);
+      ctx.quadraticCurveTo(-8, 20 + flukePitch * 0.5, 8, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(5, 0);
+      ctx.quadraticCurveTo(-12, 10 + flukePitch * 0.5, -29, 25 + flukePitch);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Main body & iconic boxy spermaceti head (3D cylindrical countershading)
+      const traceWhaleBody = (): void => {
+        ctx.beginPath();
+        ctx.moveTo(106, -24);
+        ctx.quadraticCurveTo(96, -37, 68, -36);
+        ctx.quadraticCurveTo(14, -36, -18, -28);
+        ctx.quadraticCurveTo(-34, -36, -48, -24);
+        ctx.quadraticCurveTo(-60, -23, -72, -14);
+        ctx.quadraticCurveTo(-66, 0, -72, 14);
+        ctx.quadraticCurveTo(-22, 29, 28, 26);
+        ctx.quadraticCurveTo(56, 22, 74, 14);
+        ctx.lineTo(104, 12);
+        ctx.quadraticCurveTo(114, 6, 112, -10);
+        ctx.quadraticCurveTo(112, -20, 106, -24);
+        ctx.closePath();
+      };
+      const whaleBodyGrad = rctx.getCachedGradient('humboldt_whale_body_25d', () => {
+        const g = ctx.createLinearGradient(0, -38, 0, 30);
+        g.addColorStop(0, '#1e3452');
+        g.addColorStop(0.32, '#43648a');
+        g.addColorStop(0.72, '#2a415e');
+        g.addColorStop(1, '#142134');
+        return g;
+      });
+      ctx.fillStyle = whaleBodyGrad;
+      traceWhaleBody();
+      ctx.fill();
+
+      // 4. Shallow dawn dorsal caustics ONLY when depth < 65 m
+      if (ep.depthM < 65) {
+        const causticA = Math.max(0, 1 - ep.depthM / 65) * 0.34 * skinFade;
+        if (causticA > 0.02) {
+          ctx.save();
+          traceWhaleBody();
+          ctx.clip();
+          drawDorsalCaustics(ctx, time, -72, 114, -38, 4, causticA, 2.2);
+          ctx.restore();
+        }
       }
+
+      // 5. Dorsal rim light, ventral sheen, corrugated skin wrinkles & squid-sucker scars
+      ctx.strokeStyle = ep.depthM < 120 ? 'rgba(186, 238, 255, 0.56)' : 'rgba(125, 211, 252, 0.34)';
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(106, -22);
+      ctx.quadraticCurveTo(95, -35, 68, -34);
+      ctx.quadraticCurveTo(16, -34, -16, -26);
+      ctx.quadraticCurveTo(-33, -33, -47, -23);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(176, 212, 240, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(2, 16, 56, 9, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(20, 32, 50, 0.35)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 6; i++) {
+        const rx = -26 + i * 14;
+        ctx.beginPath();
+        ctx.moveTo(rx, -16);
+        ctx.quadraticCurveTo(rx + 4, 0, rx - 2, 14);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(215, 236, 255, 0.45)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(88, -10, 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(76, -20, 3.8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(92, 0);
+      ctx.lineTo(103, -5);
+      ctx.moveTo(89, 5);
+      ctx.lineTo(101, 1);
+      ctx.stroke();
+
+      // 6. Articulated underslung lower jaw + conical teeth
+      const jawOpen = ep.missedBadgeAlpha > 0.1 ? 0.38 : 0.08;
+      ctx.save();
+      ctx.translate(46, 15);
+      ctx.rotate(jawOpen * 0.45);
+      ctx.fillStyle = '#25354c';
+      ctx.beginPath();
+      ctx.moveTo(0, -3);
+      ctx.lineTo(54, -2);
+      ctx.quadraticCurveTo(58, 4, 48, 7);
+      ctx.lineTo(0, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e2f4ff';
+      for (let tIdx = 0; tIdx < 5; tIdx++) {
+        const tx = 14 + tIdx * 8;
+        ctx.beginPath();
+        ctx.moveTo(tx - 1.4, -2);
+        ctx.lineTo(tx, -6.2);
+        ctx.lineTo(tx + 1.4, -2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 7. Near pectoral flipper (lighter shaded + rim)
+      ctx.save();
+      ctx.translate(30, 17);
+      ctx.rotate(0.54 + finWag);
+      const nearFlipperGrad = rctx.getCachedGradient('humboldt_whale_flipper_25d', () => {
+        const g = ctx.createLinearGradient(0, 0, -24, 24);
+        g.addColorStop(0, '#3c5a80');
+        g.addColorStop(1, '#1d2f49');
+        return g;
+      });
+      ctx.fillStyle = nearFlipperGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(-8, 22, -24, 27);
+      ctx.quadraticCurveTo(-27, 12, -12, -3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+      ctx.restore();
+
+      // 8. Recessed dark eye + crisp white specular dot
+      ctx.fillStyle = '#09111e';
+      ctx.beginPath();
+      ctx.arc(52, 4, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fbff';
+      ctx.beginPath();
+      ctx.arc(53, 2.8, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 9. Bow bioluminescent plankton sparkles (C24, visual only — soft cached glow sprites)
+      for (let i = 0; i < 6; i++) {
+        const px = 114 + Math.sin(time * 4.5 + i * 1.3) * 10;
+        const py = -22 + i * 7.5 + Math.cos(time * 3.8 + i) * 3;
+        rctx.drawGlowSprite(ctx, px, py, 6, 6, 'humboldt_whale_bio', 125, 211, 252, 0.42);
+      }
+
       if (hoveredFeature === 'humboldt_sperm_whale') {
-        ctx.strokeStyle = 'rgba(56, 232, 255, 0.7)';
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
         ctx.lineWidth = 2;
-        ctx.strokeRect(-120, -42, 260, 84);
+        ctx.strokeRect(-142, -42, 262, 84);
       }
       ctx.restore();
     }
