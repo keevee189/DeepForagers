@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | "fix spec approved" |
-| Implemented | Pending | | Commit (`fix(orca-side-view-25d-and-seal-wake): implemented`): |
+| Implemented | Done | 2026-12-10 | Commit (`fix(orca-side-view-25d-and-seal-wake): implemented`): `a33114b` (fixes verified at `62fab15`) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -71,6 +71,6 @@ N/A — Pure visual/rendering fix in `ts/render/episodes/cetaceanPack.ts`; no ro
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (417/417, 59 suites) | 2026-12-10 | Zero type, build, or test errors |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-10 | Verified Ch 1 side-view orca + 2.5D stage (natural & X-Ray), Ch 4 aerial swimming seal wake, and `390×844` mobile framing; 0 console errors, 0 failed network requests |
-| Local checkpoint commit (`fix(orca-side-view-25d-and-seal-wake): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/orca-side-view-25d-and-seal-wake` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/orca-side-view-25d-and-seal-wake <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(orca-side-view-25d-and-seal-wake): implemented`) | Done | 2026-12-10 | `a33114b` (review fixes at `62fab15`) |
+| `/check-code d64d02c plans/fixes/orca-side-view-25d-and-seal-wake` | PASS | 2026-12-10 | Reviewed `a33114b`, fixes verified at `62fab15`; deferred: none |
+| `/check-ui plans/fixes/orca-side-view-25d-and-seal-wake 20261210 http://localhost:8123` | PASS | 2026-12-10 | Reviewed `a33114b` (2.5D side-view spy-hop, underwater apron, Ch 4 swimming seal wake, X-Ray, `390×844` mobile, Atlas/Thresher regression all pass with 0 console/network errors; `rAF` quantitative smoothness unmeasured in sandbox); deferred: none |
