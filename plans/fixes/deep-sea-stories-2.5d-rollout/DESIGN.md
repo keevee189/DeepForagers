@@ -8,7 +8,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | *"fix spec approved."* Drafted at Learn gate; incorporates Q4, Q5, Q9, and the Humboldt pilot's cameo-anatomy guardrail. |
-| Wave 1 (`B1+B2`) | Pending | | Checkpoint commit + `/check-code` + `/check-ui`. |
+| Wave 1 (`B1+B2`) | **Done** | 2026-12-10 | `a57f4b0` (`brinicle`, `whalefall`, `dvm`, `bubble_net`, `hydrothermal`) + `/check-code` & `/check-ui` `PASS`. |
 | Wave 2 (`B3+B4`) | Pending | | Checkpoint commit + `/check-code` + `/check-ui`. |
 | Wave 3 (`B5+B6+B7`) | Pending | | Checkpoint commit + remove `EPISODE_25D_ENABLED` allow-list + `/check-code` + `/check-ui`. |
 | Archived | Pending | | After all 3 waves read `PASS` and Vijay says *"Verified, archive the fix"*. |
@@ -86,8 +86,8 @@ The shared 2.5D episode foundation (`F0`) and `humboldt_squid_double_life` pilot
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | Wave 1 (`B1+B2`) `typecheck && build && test` + perf + live walk | **PASS** | 2026-12-10 | 414/414 unit tests + 8/8 text-catalog (0 diff); walked `brinicle`, `whalefall`, `dvm`, `bubble_net`, `hydrothermal` Ch 1–4 Nat+XRay `1280×800` & Ch 2 `390×844` (0 errors, 97.3–100% smooth, max 33.4ms). |
-| Wave 1 `/check-code` | | | |
-| Wave 1 `/check-ui` | | | |
+| Wave 1 `/check-code` | **PASS** | 2026-12-10 | Reviewed `a57f4b0` (`e81518a..a57f4b0`) against `20261209`; Must-Fix: 0; deferred: none |
+| Wave 1 `/check-ui` | **PASS** | 2026-12-10 | Reviewed `a57f4b0` on `http://127.0.0.1:8124` across all 5 episodes Ch 1–4 Nat+XRay `1280×800` & Ch 2 `390×844`; 97.3–100% smooth, 0 errors; Must-Fix: 0; deferred: none |
 | Wave 2 (`B3+B4`) `typecheck && build && test` + perf + live walk | | | |
 | Wave 2 `/check-code` | | | |
 | Wave 2 `/check-ui` | | | |
