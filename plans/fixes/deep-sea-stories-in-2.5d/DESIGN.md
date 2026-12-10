@@ -124,7 +124,7 @@ F0.1 **One predicate instead of three gates.** Add a pure `is25dScene(state)` in
 F0.2 **Projection parity for episode anchors.** `resolveEpisodeFeatureWorldPos` and `resolveSpotlightScreenPos` use `computeCreatureDepth` + `projectCreatureScreenX` for `state.creatures` anchors whenever `is25dScene`. They share one helper with `hitTestScene` (blueprint lesson 4).
 
 F0.3 **Deterministic depth for local actors.** Add `computeEpisodeActorDepth(kind: RareEpisodeId, actorIndex: number, size: number, role: 'hero' | 'target' | 'support' | 'background')` to `ts/render/depth25d.ts`, reusing `computeCreatureDepth`'s plane rules.
-- `hero` and `target` are always `z = 0` (§6 Q2).
+- `hero` and `target` are always `z = 0`; front/back overlap uses draw order only (§6 Q2, decided).
 - Large animals never come to the foreground.
 - No `Math.random` and no frame state, so seek and replay give the same layout.
 - Putting it in an existing module means no new PWA precache entry. If a module is added after all, register it in `ts/pwa.ts` and bump `SHELL_CACHE` (blueprint lesson 5).
@@ -279,6 +279,7 @@ flowchart LR
 
 ## 5. Decision Log
 - **2026-12-10 (Q1, decided by Vijay):** *"we want to fully migrate all episodes. We also want any future episode to be 2.5D."* Scope is all 24 Rare Ocean Episodes, fully migrated, and 2.5D is mandatory for every future episode (§2.0). Rejected: (b) a two-step commitment with a lighter treatment for B5–B7; (c) the 9 deep or dark stories only.
+- **2026-12-10 (Q2, decided by Vijay):** *"I agree."* The hero and all clickable targets stay on the `z = 0` stage plane, in position and scale. Front/back overlap with other actors is done by draw order only; the click point never moves. Only non-clickable actors (schools, bystanders, background animals, particles) get depth planes from `computeEpisodeActorDepth`. If a future episode truly needs a target that moves through depth, it must use the shared projection helper in both the renderer and the hit-test, and the F0 parity test must cover it. Rejected: targets free to move in depth, because each of the 24 per-episode hit-test branches would need the projection and any missed branch means misplaced clicks.
 - **2026-12-10 (Exploring):** One umbrella spec with batches rather than 7 separate fix specs. This avoids repeating the same foundation in each and keeps one inventory. Its cost is a long-lived spec folder (§6 Q7).
 - **2026-12-10 (Exploring):** Roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), rather than flipping `!state.episode` for all 24 at once, which would ship 19 half-done episodes together.
 
@@ -286,7 +287,7 @@ flowchart LR
 
 ## 6. Open Questions for Vijay
 1. ~~**Scope**~~ — **Decided 2026-12-10:** all 24, fully migrated, and every future episode is 2.5D (§2.0, Decision Log).
-2. **Targets and hero on the `z = 0` plane (recommended)?** Clickable targets and the hero would never move with parallax, which keeps hit-testing simple and safe. Only supporting actors and the background get depth. The alternative, full parallax on targets, adds a projection to every per-episode hit-test branch (`ts/renderer.ts:434–1047`).
+2. ~~**Targets and hero on `z = 0`**~~ — **Decided 2026-12-10:** yes (Decision Log).
 3. **Allow-list rollout (recommended)** or one big switch?
 4. **`bubble_net` curtain:** promote its bespoke depth-sorted curtain into a shared `drawBubbleCylinder3D` (blueprint §2), or leave it bespoke and add only the water column? Leaving it saves the A/B lab; nothing else plans to use the primitive yet.
 5. **Review cadence:** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
