@@ -2,14 +2,14 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: 2a Approved — Running 2b Review Gate** — On `20261210-atlas-species-search`.
+**Status: 2b Complete (PASS — Ready for Archival)** — On `20261210-atlas-species-search`.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | "20261210-atlas-species-search is the correct branch for this feature. fix spec approved. lets implement it right on this branch." |
 | 2a — Build & Polish | Approved | 2026-12-10 | "Yes the fade in fade out looks amazing. I will give you sign off at this point in time. You can finish all you need to do to take care of 2b." |
-| 2b — Checkpoint & Review | In Progress | 2026-12-10 | Commit (`fix(atlas-species-search): polish carousel, context shortcuts, and 2a/2b workflow`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-10 | Checkpoints `df4fce3`, `fbf88f4`; `/check-code` PASS, `/check-ui` PASS (0 Must-Fix). |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` (`Track B` is `N/A — no simulation, canvas renderer, or X-Ray changes`).
@@ -93,8 +93,8 @@ Update the **Expedition Atlas** section in `REQUIREMENTS.md` when this fix ships
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-10 | 421/421 tests pass (60 suites) |
-| Live browser check (`1280×800` & `390×844`; `/` search, cluster zoom, direct pin launch, layered `Esc`) | | | |
-| Local checkpoint commit (`fix(atlas-species-search): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/atlas-species-search` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/atlas-species-search <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-10 | 422/422 tests pass (60 suites) |
+| Live browser check (`1280×800` & `390×844`; `/` search, cluster zoom, direct pin launch, layered `Esc`) | PASS | 2026-12-10 | Verified across desktop `1280×800` & mobile `390×844` |
+| Local checkpoint commit (`fix(atlas-species-search): implemented`) | PASS | 2026-12-10 | `b28ce8f` → `df4fce3` → `fbf88f4` (clean git tree) |
+| `/check-code 20261210 plans/fixes/atlas-species-search` | PASS | 2026-12-10 | Reviewed `df4fce3`, fixes verified at `fbf88f4`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/atlas-species-search 20261210 http://localhost:8129` | PASS | 2026-12-10 | Reviewed `df4fce3`, Must-Fix resolved & verified at `fbf88f4` (0 Must-Fix; 2 minor Should-Fix keyboard polish items noted: `/` inserting `'/'` in synthetic press, 2nd `Esc` blur) |
