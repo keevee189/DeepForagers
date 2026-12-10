@@ -1783,8 +1783,30 @@ function drawSideProfileOrca(
     ctx.ellipse(0.4, -0.035, 0.05, 0.035, -0.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Pulsing heart
-    drawIconicXrayHeart(ctx, 0.2, 0.04, 0.032, time * 1.6, px);
+    // Lungs & trachea
+    ctx.strokeStyle = 'rgba(167, 139, 250, 0.72)';
+    ctx.lineWidth = 1.6 * px;
+    ctx.beginPath();
+    ctx.moveTo(0.28, -0.01);
+    ctx.lineTo(0.14, 0.01);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(0.08, 0.01, 0.09, 0.045, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dorsal/cranial aorta connecting Heart -> Brain & Spine
+    ctx.strokeStyle = 'rgba(255, 92, 124, 0.72)';
+    ctx.lineWidth = 1.5 * px;
+    ctx.beginPath();
+    ctx.moveTo(0.35, -0.01);
+    ctx.quadraticCurveTo(0.27, 0.02, 0.2, 0.04);
+    ctx.quadraticCurveTo(0.05, -0.01, -0.25, -0.03);
+    ctx.stroke();
+
+    // Pulsing iconic heart (beatPulse in [0, 1])
+    const heartBeat = 0.5 + 0.5 * Math.sin(time * 6);
+    drawIconicXrayHeart(ctx, 0.2, 0.04, 0.022, heartBeat, px);
     ctx.restore();
   }
 
@@ -1811,6 +1833,7 @@ function drawSideProfileSeal(
   y: number,
   scalePx: number,
   alertness: number,
+  time: number,
   xrayAlpha: number
 ): void {
   ctx.save();
@@ -1872,10 +1895,54 @@ function drawSideProfileSeal(
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#ff3b5c';
+    // Articulated skull
+    ctx.save();
+    ctx.translate(-0.36, -0.08 - lift * 0.35);
+    ctx.rotate(-lift);
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.78)';
+    ctx.lineWidth = 1.5 * px;
     ctx.beginPath();
-    ctx.arc(-0.1, 0.02, 0.035, 0, Math.PI * 2);
+    ctx.ellipse(-0.05, 0, 0.12, 0.075, 0.1, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Spine & rib cage
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.68)';
+    ctx.lineWidth = 1.7 * px;
+    ctx.setLineDash([4 * px, 2 * px]);
+    ctx.beginPath();
+    ctx.moveTo(-0.32, -0.07 - lift * 0.25);
+    ctx.quadraticCurveTo(0, -0.04, 0.42, 0.02);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.lineWidth = 1.3 * px;
+    for (let i = 0; i < 5; i++) {
+      const rx = -0.18 + i * 0.065;
+      ctx.beginPath();
+      ctx.moveTo(rx, -0.04);
+      ctx.quadraticCurveTo(rx + 0.015, 0.04, rx, 0.09);
+      ctx.stroke();
+    }
+
+    // Lungs
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(0.04, 0.01, 0.11, 0.05, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Dorsal/cranial aorta connecting Heart -> Skull & Spine
+    ctx.strokeStyle = 'rgba(255, 92, 124, 0.72)';
+    ctx.lineWidth = 1.4 * px;
+    ctx.beginPath();
+    ctx.moveTo(-0.34, -0.05);
+    ctx.quadraticCurveTo(-0.22, 0, -0.1, 0.02);
+    ctx.quadraticCurveTo(0.08, -0.01, 0.28, 0.01);
+    ctx.stroke();
+
+    // Pulsing iconic heart
+    const sealBeat = 0.5 + 0.5 * Math.sin(time * 2.6);
+    drawIconicXrayHeart(ctx, -0.1, 0.02, 0.026, sealBeat, px);
     ctx.restore();
   }
 
@@ -2002,10 +2069,41 @@ function drawOrcaSpyhopSideStage(
   ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
   ctx.fillRect(floeLeft + 4, surfaceY - 4, floeRight - floeLeft - 8, 5);
 
-  ctx.fillStyle = '#bae6fd';
-  ctx.font = '700 11px "Nunito", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('90% Underwater Ice Apron', (floeLeft + floeRight) * 0.5, surfaceY + keelH * 0.55);
+  // Tier 2 Environmental Callout: 90% Underwater Ice Apron (HUD-safe, cinemaMode-gated)
+  if (!cinemaMode && xrayAlpha <= 0.25) {
+    const label = '90% Underwater Ice Apron';
+    ctx.font = '700 11.5px "Nunito", sans-serif';
+    const pillW = ctx.measureText(label).width + 18;
+    const pillH = 22;
+    const hudBottom = rctx.hudLayout?.bottomInset ?? (viewportWidth < 700 ? 330 : 175);
+    const hudTop = rctx.hudLayout?.topInset ?? 74;
+    const maxPillY = viewportHeight - hudBottom - pillH * 0.5 - 10;
+    const minPillY = hudTop + pillH * 0.5 + 10;
+    const rawPillY = surfaceY + keelH * 0.55;
+    const pillCy = Math.max(minPillY, Math.min(maxPillY, rawPillY));
+    const pillCx = Math.max(
+      14 + pillW * 0.5,
+      Math.min(viewportWidth - 14 - pillW * 0.5, (floeLeft + floeRight) * 0.5)
+    );
+    drawDottedCalloutLeader(
+      ctx,
+      pillCx,
+      pillCy,
+      layout.apronAnchor.x,
+      Math.min(layout.apronAnchor.y, viewportHeight - hudBottom - 8),
+      'rgba(125, 211, 252, 0.78)',
+      '#7dd3fc'
+    );
+    ctx.fillStyle = 'rgba(4, 12, 28, 0.86)';
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.1;
+    rctx.roundRect(ctx, pillCx - pillW * 0.5, pillCy - pillH * 0.5, pillW, pillH, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, pillCx, pillCy + 4);
+  }
 
   // 4. 3 Companion Pod Members (Tier B underwater on 2.5D depth planes) + acoustic call rings
   for (let i = 0; i < layout.companions.length; i++) {
@@ -2038,7 +2136,7 @@ function drawOrcaSpyhopSideStage(
 
   // 5. Weddell Seal (Tier A/B) atop the ice ledge
   const sealInspect = beginHeroInspect(ctx, rctx, true, ORCA_SEAL_HERO);
-  drawSideProfileSeal(ctx, layout.sealX, layout.sealY, layout.sealScale, layout.spyBell, xrayAlpha);
+  drawSideProfileSeal(ctx, layout.sealX, layout.sealY, layout.sealScale, layout.spyBell, time, xrayAlpha);
   endHeroInspect(ctx, sealInspect);
 
   // 6. Lead Type B1 Orca (Tier A + 5-layer X-Ray) peering over the ice ledge
@@ -2089,31 +2187,31 @@ function drawOrcaSpyhopSideStage(
     const pills: XrayOrganPillInput[] = [
       {
         organ: organs.melon,
-        slot: { x: organs.melon.x - 74, y: organs.melon.y - 46 },
+        slot: { x: organs.melon.x - 84, y: organs.melon.y - 46 },
         text: 'Melon (sonar)',
         color: '#38e8ff',
       },
       {
         organ: organs.skull,
-        slot: { x: organs.skull.x + 56, y: organs.skull.y - 42 },
+        slot: { x: organs.skull.x - 76, y: organs.skull.y - 8 },
         text: 'Skull',
         color: '#e2f4ff',
       },
       {
         organ: organs.heart,
-        slot: { x: organs.heart.x - 78, y: organs.heart.y + 34 },
+        slot: { x: organs.heart.x - 84, y: organs.heart.y + 34 },
         text: '♥ Heart',
         color: '#ff5c7c',
       },
       {
         organ: organs.spine,
-        slot: { x: organs.spine.x - 68, y: organs.spine.y + 78 },
+        slot: { x: organs.spine.x - 72, y: organs.spine.y + 78 },
         text: 'Spine',
         color: '#e2f4ff',
       },
       {
         organ: layout.sealAnchor,
-        slot: { x: layout.sealAnchor.x + 22, y: layout.sealAnchor.y - 44 },
+        slot: { x: layout.sealAnchor.x + 18, y: layout.sealAnchor.y - 54 },
         text: 'Weddell Seal • ♥ 38 bpm',
         color: '#ff5c7c',
       },

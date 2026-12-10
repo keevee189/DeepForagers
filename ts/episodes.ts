@@ -3068,7 +3068,7 @@ export function stepOrcaWaveWashEpisode(
         ep.sealX = startX + (targetX - startX) * ease;
         ep.sealY = Math.sin(chaseFrac * Math.PI * 3.0) * 34 * (1 - chaseFrac * 0.5);
         ep.sealZ = -0.7;
-        ep.sealHeadingRad = Math.cos(chaseFrac * Math.PI * 3.0) * 0.6;
+        ep.sealHeadingRad = stepHeadingToward(ep.sealHeadingRad, Math.cos(chaseFrac * Math.PI * 3.0) * 0.6, safeDt, 7.5);
 
         const pincerAngles = [-Math.PI * 0.72, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.72];
         const pincerDist = 115 - ease * 68;
@@ -3202,7 +3202,7 @@ export function stepOrcaWaveWashEpisode(
         ep.sealX = startX + (targetX - startX) * ease;
         ep.sealY = Math.sin(escapeFrac * Math.PI * 2.4) * 52 * (1 - escapeFrac * 0.45);
         ep.sealZ = escapeFrac > 0.86 ? -0.6 + ((escapeFrac - 0.86) / 0.14) * 1.6 : -0.7;
-        ep.sealHeadingRad = Math.cos(escapeFrac * Math.PI * 2.4) * 0.55;
+        ep.sealHeadingRad = stepHeadingToward(ep.sealHeadingRad, Math.cos(escapeFrac * Math.PI * 2.4) * 0.55, safeDt, 7.5);
         ep.phaseLabel = 'Bubble Bursts • Seal Weaving';
       } else {
         if (ep.sealState !== 'escaped') {
