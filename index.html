@@ -482,8 +482,8 @@
           <div class="hero-top-row">
             <div class="hero-eyebrow">INTERACTIVE MARINE SCIENCE EXHIBIT</div>
             <div class="atlas-legend" aria-label="Marker color key">
-              <span class="atlas-legend-item"><span class="atlas-legend-dot is-diver"></span>Foraging Heroes (5)</span>
-              <span class="atlas-legend-item"><span class="atlas-legend-dot is-episode"></span>Deep-Sea Stories (12)</span>
+              <span class="atlas-legend-item"><span class="atlas-legend-dot is-diver"></span><span id="atlas-legend-divers">Foraging Heroes (8)</span></span>
+              <span class="atlas-legend-item"><span class="atlas-legend-dot is-episode"></span><span id="atlas-legend-episodes">Deep-Sea Stories (24)</span></span>
             </div>
           </div>
           <div class="hero-title-row">
@@ -495,38 +495,49 @@
             </div>
           </div>
           <p class="hero-copy">
-            From sunlit polar ice shelves to pitch-black abyssal trenches, ocean life thrives under crushing pressures, freezing currents, and total darkness that would destroy any human machine. Witness the real physics, anatomy, and survival strategies of Earth’s most extraordinary marine creatures and deep-sea phenomena:
+            Explore <strong id="atlas-total-count">32</strong> interactive ocean dives and deep-sea phenomena across Earth’s sunlit reefs, twilight canyons, and abyssal trenches.
           </p>
-          <ul class="hero-highlights" aria-label="Featured ocean experiences">
-            <li><span class="hero-bullet-icon" aria-hidden="true">🐋</span><span><strong>Air-Breathing Deep Titans</strong> — Collapse lungs at 200+ atm and drop heart rates to 6 bpm on two-kilometer hunts</span></li>
-            <li><span class="hero-bullet-icon" aria-hidden="true">🌋</span><span><strong>Extreme Ocean Worlds</strong> — Explore 380°C non-boiling volcanic black smokers, -6.2°C sinking brinicles, and toxic brine lakes</span></li>
-            <li><span class="hero-bullet-icon" aria-hidden="true">⚡</span><span><strong>Ingenious Hunters &amp; Heists</strong> — Watch 94 km/h thresher shark cavitation tail-whips, rotating glass-domed barreleye eyes, and cooperative bubble nets</span></li>
-            <li class="is-more"><span class="hero-bullet-icon" aria-hidden="true">✨</span><span><strong>And many more…</strong> — <span id="atlas-total-count">21</span> interactive expeditions across the globe</span></li>
-          </ul>
         </section>
 
         <section class="landing-stage atlas-stage" id="atlas-stage" aria-label="Interactive Ocean Expedition Atlas">
           <div class="atlas-toolbar">
-            <div class="atlas-nav-left">
-              <button type="button" class="atlas-back-btn hidden" id="btn-atlas-back" aria-label="Zoom back out to World Atlas">
-                ← World Atlas
-              </button>
-              <div class="atlas-status-copy" id="atlas-sector-label">
-                World Ocean View • Click a habitat cluster to zoom in
+            <div class="atlas-header-row">
+              <div class="atlas-nav-left">
+                <button type="button" class="atlas-back-btn hidden" id="btn-atlas-back" aria-label="Zoom back out to World Atlas">
+                  ← World Atlas
+                </button>
+                <h2 class="atlas-sector-title" id="atlas-sector-label">World Ocean View</h2>
               </div>
             </div>
 
-            <div class="atlas-toolbar-right">
-              <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Ocean Reel (V)">✦ Screensaver</button>
-              <div class="atlas-view-toggle" role="group" aria-label="Atlas view mode">
-                <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
-                  <span aria-hidden="true">🗺️</span>
-                  <span>Atlas</span>
-                </button>
-                <button type="button" class="atlas-toggle-btn" id="btn-view-list" data-view="list" aria-pressed="false">
-                  <span aria-hidden="true">☰</span>
-                  <span id="atlas-list-count">All</span>
-                </button>
+            <div class="atlas-controls-row">
+              <div class="atlas-search-wrap" id="atlas-search-wrap">
+                <span class="atlas-search-icon" aria-hidden="true">🔍</span>
+                <input
+                  type="search"
+                  id="atlas-search-input"
+                  class="atlas-search-input"
+                  placeholder="Search species, habitat… (/)"
+                  aria-label="Search expeditions by species, alias, or habitat"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <span class="atlas-search-count hidden" id="atlas-search-count" aria-live="polite"></span>
+                <button type="button" class="atlas-search-clear hidden" id="btn-atlas-search-clear" aria-label="Clear search">×</button>
+              </div>
+
+              <div class="atlas-toolbar-right">
+                <button type="button" class="atlas-screensaver-btn" id="btn-screensaver" title="Start Ocean Reel (V)">✦ Screensaver</button>
+                <div class="atlas-view-toggle" role="group" aria-label="Atlas view mode">
+                  <button type="button" class="atlas-toggle-btn active" id="btn-view-atlas" data-view="atlas" aria-pressed="true">
+                    <span aria-hidden="true">🗺️</span>
+                    <span>Atlas</span>
+                  </button>
+                  <button type="button" class="atlas-toggle-btn" id="btn-view-list" data-view="list" aria-pressed="false">
+                    <span aria-hidden="true">☰</span>
+                    <span id="atlas-list-count">All</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -540,6 +551,42 @@
 
           <!-- Unified Accessible All-Expeditions Index Fallback (Zero Tabs) -->
           <div class="atlas-list-view hidden" id="atlas-list-view" aria-label="All Ocean Expeditions"></div>
+
+          <div class="atlas-map-footer" id="atlas-map-footer">
+            Hover or tap any marker to preview, or select a region cluster to zoom in • Press / to search
+          </div>
+        </section>
+
+        <!-- Full-Width Spotlight Expedition Carousel (cycles randomly across all expeditions) -->
+        <section class="atlas-carousel-section" id="atlas-carousel" aria-label="Spotlight ocean expeditions">
+          <div class="atlas-carousel-head">
+            <div class="atlas-carousel-eyebrow">SPOTLIGHT EXPEDITIONS</div>
+            <div class="atlas-carousel-controls">
+              <span class="atlas-carousel-counter" id="atlas-carousel-counter">1 / 32</span>
+              <button type="button" class="atlas-carousel-nav-btn" id="btn-carousel-prev" aria-label="Previous spotlight expedition">‹</button>
+              <button type="button" class="atlas-carousel-nav-btn" id="btn-carousel-next" aria-label="Next spotlight expedition">›</button>
+            </div>
+          </div>
+          <div class="atlas-carousel-viewport">
+            <div class="atlas-carousel-card" id="atlas-carousel-card" role="button" tabindex="0">
+              <div class="atlas-carousel-visual">
+                <canvas class="atlas-carousel-canvas" id="atlas-carousel-canvas" aria-hidden="true"></canvas>
+                <span class="atlas-carousel-kind" id="atlas-carousel-kind">Foraging Hero</span>
+              </div>
+              <div class="atlas-carousel-body">
+                <div class="atlas-carousel-meta" id="atlas-carousel-meta"></div>
+                <h3 class="atlas-carousel-title" id="atlas-carousel-title"></h3>
+                <p class="atlas-carousel-desc" id="atlas-carousel-desc"></p>
+                <div class="atlas-carousel-footer">
+                  <span class="atlas-carousel-tag" id="atlas-carousel-tag"></span>
+                  <span class="atlas-carousel-cta" id="atlas-carousel-cta">Launch Dive →</span>
+                </div>
+              </div>
+            </div>
+            <div class="atlas-carousel-progress" aria-hidden="true">
+              <div class="atlas-carousel-progress-fill" id="atlas-carousel-progress-fill"></div>
+            </div>
+          </div>
         </section>
       </div>
     </main>

@@ -1420,3 +1420,159 @@ export function findNextAtlasTarget(
 
   return current.id;
 }
+
+// ==================== EXPEDITION ATLAS SPECIES SEARCH & ESC STACK ====================
+
+export interface AtlasSearchableExpedition {
+  readonly id: string;
+  readonly title: string;
+  readonly shortLabel: string;
+  readonly placeName: string;
+  readonly scientificName?: string;
+  readonly tag?: string;
+  readonly keywords?: readonly string[];
+}
+
+export const ATLAS_SPECIES_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'diver:whale': ['sperm whale', 'whale', 'cachalot', 'physeter macrocephalus', 'sonar', 'echolocation', 'colossal squid', 'deep diver', 'antarctica'],
+  'diver:seal': ['southern elephant seal', 'elephant seal', 'seal', 'mirounga leonina', 'sleep spiral', 'deep diver', 'south georgia'],
+  'diver:weddell': ['weddell seal', 'seal', 'leptonychotes weddellii', 'under-ice', 'ice', 'mcmurdo', 'antarctica'],
+  'diver:narwhal': ['narwhal', 'whale', 'unicorn of the sea', 'monodon monoceros', 'tusk', 'sonar', 'echolocation', 'arctic', 'baffin bay'],
+  'diver:penguin': ['emperor penguin', 'penguin', 'bird', 'seabird', 'aptenodytes forsteri', 'bubble boost', 'ross sea', 'antarctica'],
+  'diver:leatherback': ['leatherback sea turtle', 'leatherback turtle', 'sea turtle', 'turtle', 'reptile', 'dermochelys coriacea', 'jellyfish', 'gigantothermy', 'nova scotia'],
+  'diver:beaked_whale': ["cuvier's beaked whale", 'cuviers beaked whale', 'beaked whale', 'whale', 'ziphius cavirostris', 'sonar', 'echolocation', 'record dive', 'cape hatteras'],
+  'diver:bluefin_tuna': ['pacific bluefin tuna', 'bluefin tuna', 'tuna', 'fish', 'thunnus orientalis', 'endothermic', 'warm muscle', 'kuroshio', 'japan'],
+  'episode:brinicle': ['brinicle', 'icicle of death', 'sea ice', 'brine', 'starfish', 'mcmurdo', 'antarctica'],
+  'episode:hydrothermal': ['black smokers', 'hydrothermal vent', 'yeti crab', 'crab', 'chemosynthesis', 'volcano', 'deep sea', 'antarctica'],
+  'episode:whalefall': ['whale fall', 'whalefall', 'whale', 'zombie worm', 'osedax', 'hagfish', 'sleeper shark', 'deep sea'],
+  'episode:dvm': ['vertical migration', 'dvm', 'lanternfish', 'myctophid', 'bioluminescence', 'twilight zone', 'deep scattering layer', 'krill'],
+  'episode:bubble_net': ['humpback whale', 'humpback', 'whale', 'bubble net', 'megaptera novaeangliae', 'krill', 'cooperative hunting', 'antarctica'],
+  'episode:orca_wave_wash': ['orca', 'killer whale', 'orcinus orca', 'wave washing', 'seal', 'weddell seal', 'ice floe', 'antarctica'],
+  'episode:brine_pool': ['brine pool', 'underwater lake', 'mussel', 'cold seep', 'extremophile', 'gulf of mexico'],
+  'episode:barreleye_thief': ['barreleye fish', 'barreleye', 'fish', 'macropinna microstoma', 'glass dome', 'transparent head', 'siphonophore', 'monterey bay'],
+  'episode:thresher_whip': ['pelagic thresher shark', 'thresher shark', 'shark', 'alopias pelagicus', 'tail whip', 'cavitation', 'sardine', 'philippines'],
+  'episode:blue_whale_gulp': ['blue whale', 'whale', 'balaenoptera musculus', 'baleen', 'lunge feeding', 'krill', 'santa barbara', 'california'],
+  'episode:iguana_cold_dive': ['marine iguana', 'iguana', 'lizard', 'reptile', 'amblyrhynchus cristatus', 'algae', 'galapagos', 'cold dive'],
+  'episode:swordfish_bullet_time': ['swordfish', 'billfish', 'fish', 'xiphias gladius', 'eye heater', 'squid', 'florida'],
+  'episode:gannet_plunge_dive': ['cape gannet', 'gannet', 'bird', 'seabird', 'morus capensis', 'plunge dive', 'sardine run', 'south africa'],
+  'episode:cuttlefish_hypnosis': ['giant australian cuttlefish', 'giant cuttlefish', 'cuttlefish', 'cephalopod', 'sepia apama', 'chromatophore', 'camouflage', 'hypnosis', 'passing cloud', 'ink decoy', 'australia'],
+  'episode:mantis_shrimp_strike': ['peacock mantis shrimp', 'mantis shrimp', 'shrimp', 'crustacean', 'odontodactylus scyllarus', 'cavitation', 'sonoluminescence', 'dactyl club', 'coral reef', 'australia'],
+  'episode:manta_ricochet': ['reef manta ray', 'manta ray', 'ray', 'mobula alfredi', 'plankton', 'ricochet filter', 'hanifaru bay', 'maldives'],
+  'episode:electric_ray_battery': ['marbled electric ray', 'electric ray', 'ray', 'torpedo marmorata', 'electric shock', 'voltage', 'mediterranean'],
+  'episode:hammerhead_breath_hold': ['scalloped hammerhead', 'hammerhead shark', 'hammerhead', 'shark', 'sphyrna lewini', 'breath hold', 'thermal', 'cocos island'],
+  'episode:sailfish_invisible_sword': ['sailfish', 'billfish', 'fish', 'istiophorus platypterus', 'pack hunt', 'fastest fish', 'isla mujeres', 'mexico'],
+  'episode:octopus_long_watch': ['giant pacific octopus', 'octopus', 'cephalopod', 'enteroctopus dofleini', 'brooding', 'eggs', 'monterey canyon'],
+  'episode:humboldt_squid_double_life': ['humboldt squid', 'jumbo squid', 'red devil', 'squid', 'cephalopod', 'dosidicus gigas', 'bioluminescence', 'chromatophore', 'oxygen minimum zone', 'california'],
+  'episode:larvacean_mucus_palace': ['giant larvacean', 'larvacean', 'tunicate', 'bathochordaea', 'mucus house', 'marine snow', 'filter feeder', 'monterey canyon'],
+  'episode:coral_spawning': ['coral spawning', 'coral', 'acropora', 'reef', 'great barrier reef', 'lunar', 'australia'],
+  'episode:dolphin_mud_ring': ['bottlenose dolphin', 'dolphin', 'tursiops truncatus', 'mud ring', 'mullet', 'echolocation', 'sonar', 'florida'],
+};
+
+function normalizeAtlasSearchText(text: string): string {
+  const folded = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'");
+  const strippedQuotes = folded.replace(/'/g, '');
+  const spaced = folded.replace(/[^a-z0-9]+/g, ' ').trim();
+  const strippedSpaced = strippedQuotes.replace(/[^a-z0-9]+/g, ' ').trim();
+  return strippedSpaced === spaced ? spaced : `${spaced} ${strippedSpaced}`;
+}
+
+/** Splits a user search string into normalized AND tokens. */
+export function tokenizeAtlasQuery(query: string): readonly string[] {
+  const norm = query
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’‘'`]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  return norm ? norm.split(/\s+/) : [];
+}
+
+/** Returns true if `entry` matches all space-separated tokens in `query`. */
+export function matchAtlasExpedition(entry: AtlasSearchableExpedition, query: string): boolean {
+  const tokens = tokenizeAtlasQuery(query);
+  if (tokens.length === 0) return true;
+  const aliases = ATLAS_SPECIES_ALIASES[entry.id] ?? [];
+  const haystack = normalizeAtlasSearchText(
+    [
+      entry.title,
+      entry.shortLabel,
+      entry.placeName,
+      entry.scientificName ?? '',
+      entry.tag ?? '',
+      ...(entry.keywords ?? []),
+      ...aliases,
+    ].join(' ')
+  );
+  return tokens.every((tok) => haystack.includes(tok));
+}
+
+/** Filters an expedition list using `matchAtlasExpedition`. */
+export function filterAtlasExpeditions<T extends AtlasSearchableExpedition>(
+  entries: readonly T[],
+  query: string
+): T[] {
+  if (tokenizeAtlasQuery(query).length === 0) return [...entries];
+  return entries.filter((entry) => matchAtlasExpedition(entry, query));
+}
+
+/** Counts how many members of `cluster` are in `matchedIds`. */
+export function countAtlasClusterMatches(
+  cluster: Pick<AtlasPlacedCluster, 'memberIds'>,
+  matchedIds: ReadonlySet<string>
+): number {
+  let count = 0;
+  for (const id of cluster.memberIds) {
+    if (matchedIds.has(id)) count += 1;
+  }
+  return count;
+}
+
+export type AtlasEscAction =
+  | 'close-guide'
+  | 'dismiss-preview'
+  | 'step-out-cluster'
+  | 'clear-search'
+  | 'blur-search'
+  | 'none';
+
+/** Resolves the layered `Esc` unwind action on the Expedition Atlas landing page. */
+export function resolveAtlasEscAction(state: {
+  guideOpen: boolean;
+  previewOpen: boolean;
+  zoomedIn: boolean;
+  hasSearchQuery: boolean;
+  searchFocused: boolean;
+}): AtlasEscAction {
+  if (state.guideOpen) return 'close-guide';
+  if (state.previewOpen) return 'dismiss-preview';
+  if (state.zoomedIn) return 'step-out-cluster';
+  if (state.hasSearchQuery) return 'clear-search';
+  if (state.searchFocused) return 'blur-search';
+  return 'none';
+}
+
+/** Creates a non-repeating Fisher–Yates shuffle order for the landing-page Expedition Carousel. */
+export function createAtlasCarouselOrder(
+  ids: readonly string[],
+  rng: () => number = Math.random,
+  avoidFirstId?: string
+): string[] {
+  const out = [...ids];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = out[i]!;
+    out[i] = out[j]!;
+    out[j] = tmp;
+  }
+  if (avoidFirstId && out.length > 1 && out[0] === avoidFirstId) {
+    const tmp = out[0]!;
+    out[0] = out[1]!;
+    out[1] = tmp;
+  }
+  return out;
+}

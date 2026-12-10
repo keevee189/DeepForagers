@@ -2,13 +2,13 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Exploring** — Awaiting design sign-off (*"Fix spec approved"*).
+**Status: Implemented (Pending Review)** — Implementing on `20261210-atlas-species-search`.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-10 | Map-first species search with live pin/cluster glow, direct launch on lit pin click, and layered `Esc` stack. |
-| Implemented | Pending | | Commit (`fix(atlas-species-search): implemented`): |
+| Fix Spec | Approved | 2026-12-10 | "20261210-atlas-species-search is the correct branch for this feature. fix spec approved. lets implement it right on this branch." |
+| Implemented | Done | 2026-12-10 | Commit (`fix(atlas-species-search): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` (`Track B` is `N/A — no simulation, canvas renderer, or X-Ray changes`).
@@ -25,25 +25,36 @@ With 30+ expeditions across **Hero Divers** and **Deep-Sea Stories**, most locat
 
 ### Map-First Spatial Search UX
 1. **Pure Species & Alias Filter (`ts/atlasMap.ts`):**
-   - Export pure helpers (`matchAtlasExpedition`, `filterAtlasExpeditions`) matching case-insensitive substring/token queries across:
+   - Export pure helpers (`matchAtlasExpedition`, `filterAtlasExpeditions`) using case-insensitive, space-separated **AND** token matching across:
      - Common species names and kid-friendly aliases (e.g., `"killer whale"` → Orca, `"whale"` → Sperm Whale / Blue Whale / Humpback Whale / Cuvier's Beaked Whale / Whale Fall, `"humboldt"` → Humboldt Squid, `"seal"` → Elephant Seal / Weddell Seal).
-     - Expedition title, scientific name, and habitat/region label.
+     - Expedition title, scientific name, habitat/region label, **and** tag/phenomenon keywords (e.g., `"sonar"`, `"bubble net"`, `"brinicle"`).
 2. **Compact Search Bar in `.atlas-toolbar` (`index.html`, `styles.css`):**
-   - Add a compact search input (`/` hotkey when on the Atlas landing page, never hijacking Gemini chat or active dives), live match-count badge (e.g. `3 matches` or `1 match • Enter to launch`), and `×` clear button.
-   - Inline pill on desktop; clean collapsible/full-width row on narrow viewports (`< 700 px`) so it never crowds `Screensaver` or `Atlas / All`.
-3. **Live Spatial Highlighting (`ts/ui/controllers.ts`):**
+   - Add a compact search input (`/` hotkey when on the Atlas landing page, never hijacking Gemini chat or active dives), live match-count badge (e.g., `3 matches`, `1 match • Enter to launch`, or `0 matches`), and `×` clear button.
+   - Inline pill on desktop; an **always-visible full-width search row** on narrow viewports (`< 700 px`) sitting cleanly below the `Screensaver` / `Atlas · All` row so it never crowds them.
+3. **Live Spatial Highlighting & Lifecycle (`ts/ui/controllers.ts`):**
    - As the user types, **the map camera stays steady** (no mid-word auto-zooming).
-   - Matching standalone pins and parent cluster orbs **glow brightly**, and matching cluster orbs display their **matched count** instead of the total cluster count.
+   - Matching standalone pins and parent cluster orbs **glow brightly**; matching cluster orbs display their **matched count**, cycle their living emoji **only through matching members**, and filter their hover/focus preview card to show **only matching expeditions** (e.g., `"2 matches of 5"`).
    - Non-matching pins and cluster orbs dim down (`~15%` opacity) and ignore pointer clicks (`pointer-events: none`) so users never misclick.
-   - When the user is in `☰ All` list view, the same filter helper filters the expedition cards cleanly.
-4. **Direct Actions While Search Is Active (`ts/ui/controllers.ts`, `ts/app.ts`):**
+   - Search persists when toggling between `🗺️ Atlas` and `☰ All`, and **auto-clears when returning from a launched dive** so the user lands back on a fresh, un-dimmed Atlas.
+   - In `☰ All` list view, the same filter helper filters the expedition cards cleanly, and `0 matches` renders a compact *"No matching expeditions"* empty-state card with a one-click `Clear search` button.
+4. **Direct Actions & Keyboard Navigation (`ts/ui/controllers.ts`, `ts/app.ts`):**
    - **Click a glowing cluster orb:** Zooms deeper into that region with the search filter still active, so only the matching pin(s) inside are lit.
-   - **Click a glowing expedition pin:** Launches that diver/episode directly.
-   - **Press `Enter` when narrowed to 1 match:** Launches that single matched expedition directly (whether currently on World View or inside a cluster).
+   - **Click / tap a glowing expedition pin:** Desktop click launches that diver/episode directly (hover still shows preview); touch keeps **1st tap = preview card, 2nd tap or CTA = launch** so mobile users can still read the card.
+   - **Map `Arrow` navigation:** `Arrow` keys on the map skip dimmed markers and hop only between glowing matches.
+   - **`Enter` in the search box:** Launches immediately when narrowed to **1 match** (whether on World View or inside a cluster); when **> 1 matches**, blurs the search input and focuses the first glowing marker so `Arrow` + `Enter` take over seamlessly.
 5. **Layered `Esc` Stack (`ts/app.ts`, `ts/ui/controllers.ts`):**
-   - Handled consistently even when the search input has focus:
-     1. Zoomed inside a cluster/sub-cluster with an active search → **1st `Esc`** steps out one level (`stepOutCluster()`, back to parent macro-region or World Atlas) **with the search query and lit results preserved**.
-     2. Back on the World Atlas with an active search → **next `Esc`** (or clicking `×`) clears the search query and restores the full un-filtered Atlas.
+   - Handled consistently even when the search input has focus, unwinding in order:
+     1. **Guide modal** (if open) → closes Guide.
+     2. **Atlas preview card** (if open) → dismisses preview card.
+     3. **Zoomed inside a cluster/sub-cluster** → `stepOutCluster()` steps out one level (back to parent macro-region or World Atlas) **with the search query and lit results preserved**.
+     4. **Back on World Atlas with an active search** → `clearSearch()` clears the search query, restores the full un-filtered Atlas, and blurs the search input (if the search box is focused and already empty, `Esc` simply blurs it).
+6. **Above-the-Fold Hero Map, 3-Zone Map Chrome & Full-Width Expedition Carousel (`index.html`, `styles.css`, `ts/ui/controllers.ts`, `ts/renderer.ts`):**
+   - **Above-the-Fold Hero Map:** Compact `.landing-hero` header (eyebrow + dynamic legend + title + concise 1-line tagline, removing the old 2×2 `.hero-highlights` grid from above the map) so the Equal-Earth Atlas map dominates the above-the-fold viewport (`max-height: 66vh` on desktop).
+   - **3-Zone Map Chrome:**
+     - Row 1 (`.atlas-header-row`): concise sector title (`World Ocean View` or active cluster title + `← World View` back button).
+     - Row 2 (`.atlas-controls-row`): operational controls (Search pill, `✦ Screensaver`, `🗺️ Atlas | ☰ All N`).
+     - Bottom footer (`.atlas-map-footer`, outside the map border): contextual helper instructions (`Hover or tap any marker to preview, or select a region cluster to zoom in • Press / to search`).
+   - **Full-Width Animated Expedition Carousel (below the map):** Two-column full-width card (HiDPI procedural hero canvas on the left via `renderEntityPortrait`, 3-line description + CTA on the right) cycling randomly through all 32 expeditions via a non-repeating shuffle bag (`createAtlasCarouselOrder`) every `3.8 s` with smooth slide/fade transitions, hover/focus pause, Prev/Next controls, and `prefers-reduced-motion` support.
 
 ### Planned `REQUIREMENTS.md` Promotion (Stage 2 Only — Do Not Edit During Exploring)
 Update the **Expedition Atlas** section in `REQUIREMENTS.md` when this fix ships:
@@ -63,9 +74,9 @@ Update the **Expedition Atlas** section in `REQUIREMENTS.md` when this fix ships
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Search filter is ephemeral UI state and never mutates `?atlas=` / `?episode=` URL deep-link restoration or `localStorage` preferences when omitted.
-- [ ] **Idempotency & Re-Entry:** Typing or clearing search while already on World View or inside a cluster preserves the active cluster view (`stepOutCluster()` steps out cleanly without resetting search until World View `Esc` or `×`).
-- [ ] **History & Focus Hygiene:** Search filtering and `Esc` clear push zero browser history entries; closing/clearing search or launching an expedition blurs/moves focus cleanly out of hidden elements.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Search filter is ephemeral UI state and never mutates `?atlas=` / `?episode=` URL deep-link restoration or `localStorage` preferences when omitted.
+- [x] **Idempotency & Re-Entry:** Typing or clearing search while already on World View or inside a cluster preserves the active cluster view (`stepOutCluster()` steps out cleanly without resetting search until World View `Esc` or `×`).
+- [x] **History & Focus Hygiene:** Search filtering and `Esc` clear push zero browser history entries; closing/clearing search or launching an expedition blurs/moves focus cleanly out of hidden elements.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 `N/A — no simulation, canvas renderer, or X-Ray changes.`
@@ -75,7 +86,7 @@ Update the **Expedition Atlas** section in `REQUIREMENTS.md` when this fix ships
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-10 | 421/421 tests pass (60 suites) |
 | Live browser check (`1280×800` & `390×844`; `/` search, cluster zoom, direct pin launch, layered `Esc`) | | | |
 | Local checkpoint commit (`fix(atlas-species-search): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/atlas-species-search` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
