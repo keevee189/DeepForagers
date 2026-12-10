@@ -1083,30 +1083,35 @@ function drawAerialWeddellSeal(
   // Energetic frothy V-wake & rapid bubble trail behind fast-swimming Weddell Seal
   if (isSwimming) {
     ctx.save();
-    // Soft curved surface V-ripple wake starting outside the seal's scaled shoulders (0, ±12)
-    const wakeGrad = ctx.createLinearGradient(0, 0, -52, 0);
-    wakeGrad.addColorStop(0, 'rgba(224, 248, 255, 0.36)');
-    wakeGrad.addColorStop(0.55, 'rgba(224, 248, 255, 0.16)');
-    wakeGrad.addColorStop(1, 'rgba(224, 248, 255, 0)');
-    ctx.strokeStyle = wakeGrad;
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    for (const side of [-1, 1] as const) {
-      ctx.beginPath();
-      ctx.moveTo(0, side * 12);
-      ctx.bezierCurveTo(-16, side * 15, -34, side * 20, -52, side * 26);
-      ctx.stroke();
-    }
+    const wakeFade = Math.max(0, 1 - xrayAlpha * 0.65);
+    // Animated V-arm bubble streams: dense close to the seal, diminishing in density & opacity with distance
+    if (wakeFade > 0.02) {
+      for (const side of [-1, 1] as const) {
+        for (let k = 0; k < 14; k++) {
+          const t = (time * 1.15 + k / 14) % 1;
+          if (t > 0.68 && k % 2 === 1) continue;
+          const d = Math.pow(t, 1.55);
+          const bx = 4 - d * 60;
+          const by = side * (9 + d * 17) + Math.sin(time * 5.5 + k * 2.3 + side) * (0.9 + d * 2.8);
+          const r = Math.max(0.85, (2.3 - t * 1.15) * (0.8 + (k % 3) * 0.16));
+          const a = Math.pow(1 - t, 1.6) * 0.66 * wakeFade;
+          ctx.fillStyle = `rgba(224, 248, 255, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(bx, by, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
-    // Soft trailing curved foam ripple arcs behind the sculling hind flippers
-    for (let r = 0; r < 2; r++) {
-      const rx = -34 - r * 12;
-      const ra = 0.24 - r * 0.08;
-      ctx.strokeStyle = `rgba(224, 248, 255, ${ra})`;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.arc(rx, 0, 7 + r * 3.5, Math.PI * 0.65, Math.PI * 1.35);
-      ctx.stroke();
+      // Soft trailing curved foam ripple arcs behind the sculling hind flippers
+      for (let r = 0; r < 2; r++) {
+        const rx = -34 - r * 12;
+        const ra = (0.24 - r * 0.08) * wakeFade;
+        ctx.strokeStyle = `rgba(224, 248, 255, ${ra.toFixed(3)})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(rx, 0, 7 + r * 3.5, Math.PI * 0.65, Math.PI * 1.35);
+        ctx.stroke();
+      }
     }
 
     // Rapid churning bubble stream from sculling hind flippers
@@ -2741,30 +2746,48 @@ export function drawOrcaWaveWashEpisode(
     }
   }
 
-  // 4. Kelvin V-Wakes & Twin Fluke Vortices (during active Ch 1–2 abreast surge)
+  // 4. Kelvin V-Wake Bubble Streams & Twin Fluke Vortices (during active Ch 1–2 abreast surge)
   if (ep.waveActive && ep.syncFactor > 0.3 && (ep.chapter === 1 || ep.chapter === 2)) {
-    ctx.save();
-    for (const orca of ep.pod) {
-      if (orca.underIce || orca.speedNorm < 0.4 || Math.abs(orca.headingRad) > 0.35) continue;
-      const op = proj(orca.x, orca.y, 0);
-      ctx.strokeStyle = `rgba(186, 238, 255, ${0.28 + ep.syncFactor * 0.36})`;
-      ctx.lineWidth = 2.0 + ep.syncFactor * 1.6;
-      ctx.beginPath();
-      ctx.moveTo(op.x + 56, op.y);
-      ctx.lineTo(op.x - 66, op.y - 40);
-      ctx.moveTo(op.x + 56, op.y);
-      ctx.lineTo(op.x - 66, op.y + 40);
-      ctx.stroke();
+    const wakeFade = Math.max(0, 1 - 0.68 * xrayAlpha);
+    if (wakeFade > 0.02) {
+      ctx.save();
+      for (const orca of ep.pod) {
+        if (orca.underIce || orca.speedNorm < 0.4 || Math.abs(orca.headingRad) > 0.35) continue;
+        const op = proj(orca.x, orca.y, 0);
 
-      ctx.strokeStyle = `rgba(103, 232, 249, ${0.34 * orca.speedNorm})`;
-      ctx.lineWidth = 1.5;
-      for (const side of [-1, 1] as const) {
-        ctx.beginPath();
-        ctx.arc(op.x - 78, op.y + side * 12, 7.5 + Math.sin(time * 8 + orca.id) * 2, 0, Math.PI * 1.6);
-        ctx.stroke();
+        // Dense-near -> sparse-far vanishing V-arm bubble streams
+        for (const side of [-1, 1] as const) {
+          for (let k = 0; k < 18; k++) {
+            const t = (time * (0.95 + orca.speedNorm * 0.35) + k / 18 + orca.id * 0.13) % 1;
+            if (t > 0.64 && k % 2 === 1) continue;
+            const d = Math.pow(t, 1.55);
+            const bx = op.x + 42 - d * 128;
+            const by =
+              op.y +
+              side * (7 + d * 37) +
+              Math.sin(k * 3.7 + time * 4.2 + orca.id) * (1.2 + d * 4.2);
+            const r = Math.max(
+              0.95,
+              (1.5 + (k % 3) * 0.72) * (1 - t * 0.45) * (0.75 + ep.syncFactor * 0.35)
+            );
+            const a = Math.pow(1 - t, 1.5) * (0.36 + ep.syncFactor * 0.42) * wakeFade;
+            ctx.fillStyle = `rgba(204, 244, 255, ${a.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(bx, by, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = `rgba(103, 232, 249, ${(0.34 * orca.speedNorm * wakeFade).toFixed(3)})`;
+        ctx.lineWidth = 1.5;
+        for (const side of [-1, 1] as const) {
+          ctx.beginPath();
+          ctx.arc(op.x - 78, op.y + side * 12, 7.5 + Math.sin(time * 8 + orca.id) * 2, 0, Math.PI * 1.6);
+          ctx.stroke();
+        }
       }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   // 5. Organic Undulating Antarctic Peninsula Coast & Continuous Mountain Massif
