@@ -122,6 +122,9 @@ Each agent runs its own server so parallel sessions can debug without disturbing
 
 Use only your own port, and stop only your own server (e.g. `fuser -k 8124/tcp`). Don't use `npm run stop`: it kills every dist-server on the machine, including the other agent's and Vijay's.
 
+## Commit Attribution
+When Antigravity creates a local commit, append the trailer `Co-Authored-By: Antigravity (<Model Name>) <noreply@google.com>` (for example, `Co-Authored-By: Antigravity (Gemini 4 Neon) <noreply@google.com>`) using the active human-readable model name known in the session, or `Co-Authored-By: Antigravity <noreply@google.com>` if unknown (never guess).
+
 ## Mandatory Pre-Ship Verification
 - Run `npm run typecheck && npm run build && npm test` and verify all suites pass (including `tests/narration.test.ts` headroom & voice-fluidity checks, `tests/simulation.test.ts` continuity & pill-layout invariants, and `tests/standards-sync.test.ts` spec/template alignment).
 - **Automated UI Smoke Guard (`npm run test:ui`):** Requires one-time `npx playwright install chromium` per machine. Runs headless Chromium against an ephemeral local server across all experiences and shared UI, reporting 4 weighted severity categories (`systemic: 5`, `crash: 2`, `interaction: 2`, `layout: 1`) plus a single-line `UI_SMOKE_SUMMARY` JSON payload. Run it at the day-branch merge gate (alongside `npm run typecheck && npm run build && npm test`, before `/check-ui --merge`), as Phase 0 of weekly whole-app checks, and after shared UI/routing edits (`ts/app.ts`, `ts/ui/`, `styles.css`, `index.html`).
