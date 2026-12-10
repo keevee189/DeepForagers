@@ -102,7 +102,7 @@ Legend: **Pipe** W = world pass (`ts/renderer.ts:2155–2252`), T = takeover (ow
 | 9 | `blue_whale_gulp` | cetaceanPack / W / L | 0–140 m, sunlit | 2D | snow, caustics, haze | krill swarm needs cached sprites; pouch-interior krill stay on hero plane | M | B3 |
 | 10 | `swordfish_bullet_time` | pelagicHunters / T / L | 0 → 500 m, sunrise → midnight | 2D | snow (preset blend), bloom (firefly squid) | vision overlays sit above 2.5D; time warp must stay deterministic | M–H | B4 |
 | 11 | `hammerhead_breath_hold` | pelagicHunters / T / L | 18 → 800 m | 2D (bespoke 22, haze 4) | snow, haze, bloom (jewel squid) | school layering; top-down inset excluded from fg bokeh | M | B4 |
-| 12 | `humboldt_squid_double_life` | deepTinyLife / T / L | 0 → ~400 m | 2D (bespoke 21) | snow, bloom (photophores), haze | lanternfish layer; ui-issue #2 nearby; tentacle-strike replay (verify) | M | B4 |
+| 12 | **`humboldt_squid_double_life` (PILOT)** | deepTinyLife / T / L | 0 → ~400 m | 2D (bespoke 21) | snow, bloom (photophores), haze | lanternfish layer; ui-issue #2 nearby; tentacle-strike replay (verify) | M | **P** |
 | 13 | `larvacean_mucus_palace` | deepTinyLife / T / L | ~100 m → canyon floor | 2D | snow, haze | the house's transparent membrane vs. bokeh; no bloom unless sourced | L–M | B4 |
 | 14 | `cuttlefish_hypnosis` | sensoryReef / T / L | 2–8 m kelp, daylight | 2D (bespoke 15) | caustics, particle preset (macro), haze | kelp back/front; ink layer; **replay** | M–H | B5 |
 | 15 | `mantis_shrimp_strike` | sensoryReef / T / L | 5–15 m rubble, daylight | 2D (bespoke 11) | caustics, macro particles | 500× replay shards must keep their depth; largest drawer (~1,900 lines) | H | B5 |
@@ -157,26 +157,66 @@ F0.8 **Tests (F0 lands green with no visible change):**
 - A seek-determinism test: the actor depths at a chapter seek equal those reached by playing through.
 - A frame-budget record: measure the 2D baseline (headless, JS only) of one scene per batch **before** F0 changes anything, so later numbers are compared with the right baseline.
 
-### 2.5 Phased rollout (ordered by reuse, then risk)
+### 2.5 Phased rollout: F0 → Pilot → Learn → batches (decided 2026-12-10)
+Vijay: *"Lets first pick one episode that is a good representative, make sure we migrate it fully. Learn and tweak our expectations, set new requirements and at that time migrate all of the rest of the episodes."* Pilot: **`humboldt_squid_double_life`** (*"Humbolt is a good candidate"*).
+
+1. **F0 — Foundation + policy** (§2.0, §2.4). No episode changes how it looks.
+2. **P — Pilot: `humboldt_squid_double_life`, migrated fully.**
+   - Add it to `EPISODE_25D_ENABLED` alone. Every other episode stays exactly as it is.
+   - Full blueprint §4 recipe and the full §3 checklist, plus its own real `/check-code` and `/check-ui`, all passing.
+   - Then Vijay plays it through, all chapters plus the Ch 3 tentacle-strike replay.
+   - **Why Humboldt:** it covers the most common hard cases:
+     - a takeover pipeline (15/24) with a local cast (19/24), and a slow-mo replay (8/24);
+     - the 0 → ~400 m dive, so the sunlit (caustics) → twilight (real photophore bloom) hand-off between presets;
+     - a lanternfish school (cached sprites, front/back layers);
+     - the Ch 4 sperm whale (a large actor, never in the foreground);
+     - the ink-cloud plume physics (depth-aware repulsion);
+     - an O₂ HUD card and the open ui-issue #2, so 2.5D must keep clear of HUD cards (§6 Q8).
+   - **Not covered:** the shared ocean pipeline and shared cast (the easiest part, mostly hero code), and the special cameras (B7, last anyway).
+   - Rejected alternatives: `hammerhead_breath_hold` (no replay); `thresher_whip` (shared pipeline, less representative).
+3. **L — Learn gate** (a written retrospective in this spec, §2.5a). Measure, look, and update the following **before** any batch starts:
+   - this spec (presets, per-batch effort, batch order);
+   - the standards and template (new 2.5D requirements);
+   - `REQUIREMENTS.md`.
+   Vijay signs the Learn gate off before B1.
+4. **B1–B7 — the other 23 episodes**, as re-planned at the Learn gate. The table below is the **pre-pilot draft** and is expected to change.
+
+#### 2.5a Learn gate — what the pilot must answer (filled after P)
+| Question | How we find out | Answer |
+| :--- | :--- | :--- |
+| Do the particle presets (sunlit, twilight) and the hand-off between them look right and truthful? | Vijay's playthrough + screenshots at 1280×800 / 390×844 | |
+| Is the "hero and targets on `z = 0`" rule enough to give depth, or do scenes feel staged? | Playthrough | |
+| Real frame cost compared with Humboldt's own 2D baseline (headless, JS only) | Measured before and after | |
+| Real effort for one takeover renderer (hours, lines changed) → batch sizes | Pilot diff + time | |
+| Did the replay stay identical in depth (Beat A vs Beat C)? Did seeking stay seamless? | Tests + live | |
+| Ghost pill / marker or HUD-overlap issues found | `/check-ui` + live | |
+| Which F0 helpers needed changing; what's missing from `depth25d.ts` | Pilot diff | |
+| New requirements for the standards / template / `REQUIREMENTS.md` | Retrospective | |
+| Changes to the batch plan (order, grouping, review cadence) | Retrospective | |
+
+#### 2.5b Batches after the pilot (pre-pilot draft)
 Each batch follows blueprint §4 steps 1, 3, 4 and 5. Step 2 (an A/B `preview.html` lab) is required **only** in B2, because only B2 adds new biome primitives.
 
 | Batch | Episodes | Why this order | Main work | Effort |
 | :-: | :--- | :--- | :--- | :-: |
 | **F0** | — | Everything below depends on it. No visible change. | §2.4 | M |
+| **P** | `humboldt_squid_double_life` | Pilot (§2.5) | full migration + Learn gate | M |
 | **B1** | `brinicle`, `whalefall`, `dvm` | World pass + shared cast: mostly add the id to the set and use existing helpers | presets, ice caustics in `brinicle`, bloom in `dvm`, Ch 1 caustics in `whalefall` | S–M |
 | **B2** | `bubble_net`, `hydrothermal` | Blueprint "flagship" episodes; the only new primitives | `drawBubbleCylinder3D` (or keep bespoke), `drawThermalPlume3D` on top of `computeTurbulentPlumePuffs`; one A/B lab per **new** primitive | M |
 | **B3** | `brine_pool`, `barreleye_thief`, `thresher_whip`, `blue_whale_gulp` | World pass, but a local cast: first use of `computeEpisodeActorDepth` | local cast depth, baitball / krill cached sprites, thresher replay parity | M |
-| **B4** | `swordfish_bullet_time`, `hammerhead_breath_hold`, `humboldt_squid_double_life`, `larvacean_mucus_palace` | First takeovers; vertical dives exercise every preset blend | `drawEpisodeWaterColumn25d` across sunlit → midnight, bloom only on sourced light-makers, inset exclusions | M |
+| **B4** | `swordfish_bullet_time`, `hammerhead_breath_hold`, `larvacean_mucus_palace` (Humboldt done as the pilot) | First takeovers; vertical dives exercise every preset blend | `drawEpisodeWaterColumn25d` across sunlit → midnight, bloom only on sourced light-makers, inset exclusions | M |
 | **B5** | `cuttlefish_hypnosis`, `mantis_shrimp_strike`, `electric_ray_battery` | Daylit macro reef; replay-heavy | `reefMacro` preset, caustics, kelp / seagrass back/front, replay debris keeps depth | M–L |
 | **B6** | `manta_ricochet`, `octopus_long_watch`, `coral_spawning`, `dolphin_mud_ring` | Night and turbid scenes test "no fake sun" | night presets without caustics, `turbidShallow`, Micro Lens exclusion | M |
 | **B7** | `orca_wave_wash`, `gannet_plunge_dive`, `iguana_cold_dive`, `sailfish_invisible_sword` | Special cameras and PiP: highest risk, done last with all helpers proven | aerial depth projection (depth = attenuation, not parallax), split-frame clipping of bokeh, PiP exclusions | L |
 
 ```mermaid
 flowchart LR
-    F0["F0 Foundation\npredicate · parity · actor depth · presets · z-repulsion · tests"] --> B1["B1 world+shared\nbrinicle · whalefall · dvm"]
+    F0["F0 Foundation + policy\npredicate · parity · actor depth · presets · z-repulsion · tests"] --> P["Pilot\nhumboldt_squid_double_life"]
+    P --> L["Learn gate\nretro · new requirements · re-plan"]
+    L --> B1["B1 world+shared\nbrinicle · whalefall · dvm"]
     B1 --> B2["B2 new primitives (A/B lab)\nbubble_net · hydrothermal"]
     B1 --> B3["B3 world+local cast\nbrine_pool · barreleye · thresher · blue_whale"]
-    B3 --> B4["B4 takeover, vertical\nswordfish · hammerhead · humboldt · larvacean"]
+    B3 --> B4["B4 takeover, vertical\nswordfish · hammerhead · larvacean"]
     B4 --> B5["B5 macro reef + replay\ncuttlefish · mantis · electric_ray"]
     B4 --> B6["B6 night / turbid\nmanta · octopus · coral · dolphin"]
     B5 --> B7["B7 special cameras\norca · gannet · iguana · sailfish"]
@@ -268,6 +308,14 @@ flowchart LR
 | F0 baseline perf (headless, JS only) | | | |
 | F0 checkpoint commit | | | |
 | F0 `/check-code` | | | Reviewed sha; Must-Fix; deferred |
+| P `typecheck && build && test` + `test:ui` | | | |
+| P baseline vs. 2.5D perf (headless, JS only) | | | |
+| P live walk: Ch 1–4 Natural + X-Ray, 1280×800 and 390×844, Ch 3 replay (list exactly what was walked) | | | |
+| P checkpoint commit | | | |
+| P `/check-code` | | | |
+| P `/check-ui` | | | |
+| P Vijay playthrough | | | |
+| L Learn gate signed off (§2.5a filled; spec, standards and template updated) | | | |
 | B1 `typecheck && build && test` | | | |
 | B1 live walk (list exactly what was walked) | | | |
 | B1 checkpoint commit | | | |
@@ -281,18 +329,19 @@ flowchart LR
 - **2026-12-10 (Q1, decided by Vijay):** *"we want to fully migrate all episodes. We also want any future episode to be 2.5D."* Scope is all 24 Rare Ocean Episodes, fully migrated, and 2.5D is mandatory for every future episode (§2.0). Rejected: (b) a two-step commitment with a lighter treatment for B5–B7; (c) the 9 deep or dark stories only.
 - **2026-12-10 (Q2, decided by Vijay):** *"I agree."* The hero and all clickable targets stay on the `z = 0` stage plane, in position and scale. Front/back overlap with other actors is done by draw order only; the click point never moves. Only non-clickable actors (schools, bystanders, background animals, particles) get depth planes from `computeEpisodeActorDepth`. If a future episode truly needs a target that moves through depth, it must use the shared projection helper in both the renderer and the hit-test, and the F0 parity test must cover it. Rejected: targets free to move in depth, because each of the 24 per-episode hit-test branches would need the projection and any missed branch means misplaced clicks.
 - **2026-12-10 (Exploring):** One umbrella spec with batches rather than 7 separate fix specs. This avoids repeating the same foundation in each and keeps one inventory. Its cost is a long-lived spec folder (§6 Q7).
-- **2026-12-10 (Exploring):** Roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), rather than flipping `!state.episode` for all 24 at once, which would ship 19 half-done episodes together.
+- **2026-12-10 (Q3, decided by Vijay's pilot plan):** roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), so the pilot can go live alone; it is deleted after B7 (§2.0). Rejected: flipping `!state.episode` for all 24 at once, which would show 2.5D particles around flat 2D casts in un-migrated episodes.
+- **2026-12-10 (Pilot, decided by Vijay):** *"Lets first pick one episode that is a good representative, make sure we migrate it fully. Learn and tweak our expectations, set new requirements and at that time migrate all of the rest of the episodes."* / *"Humbolt is a good candidate."* Order: F0 → Pilot `humboldt_squid_double_life` → Learn gate → B1–B7 (re-planned at the gate). Rejected: starting straight into batches; `hammerhead_breath_hold` and `thresher_whip` as the pilot.
 
 ---
 
 ## 6. Open Questions for Vijay
 1. ~~**Scope**~~ — **Decided 2026-12-10:** all 24, fully migrated, and every future episode is 2.5D (§2.0, Decision Log).
 2. ~~**Targets and hero on `z = 0`**~~ — **Decided 2026-12-10:** yes (Decision Log).
-3. **Allow-list rollout (recommended)** or one big switch?
+3. ~~**Allow-list or one switch**~~ — **Decided 2026-12-10:** allow-list, needed for the pilot (Decision Log).
 4. **`bubble_net` curtain:** promote its bespoke depth-sorted curtain into a shared `drawBubbleCylinder3D` (blueprint §2), or leave it bespoke and add only the water column? Leaving it saves the A/B lab; nothing else plans to use the primitive yet.
-5. **Review cadence:** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
+5. **Review cadence (after the pilot; the pilot gets its own full review):** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
 6. **Fold `heros-2.5d-review-fixes` N2 (far-to-near hit-test order) into F0?** Recommended: episode foreground actors make the mis-click more likely. Its other deferred items (S4, S5, N1, N3, N4) stay out.
 7. **One umbrella spec for all batches, or a sub-spec per batch?** The umbrella stays in `plans/fixes/` until B7 is done.
-8. **ui-issue #2 (Humboldt O₂ card over the halo, mobile):** fix it inside B4, since that batch touches the same scene, or keep it a separate fix?
+8. **ui-issue #2 (Humboldt O₂ card over the halo, mobile):** fix it inside the pilot, since the pilot touches the same scene and must keep 2.5D clear of HUD cards anyway (recommended), or keep it a separate fix?
 9. **Special cameras (B7):** give `orca_wave_wash`, `gannet_plunge_dive` and `iguana_cold_dive` a reduced "depth-only" 2.5D (haze, attenuation, particles; no parallax), or the full treatment?
-10. **Branching:** implement on a feature branch cut from the day branch when approved (e.g. `<YYYYMMDD>-deep-sea-stories-in-2.5d`)? This spec was committed on `20261209-episode-interaction-physics` as asked.
+10. **Branching:** implement on a feature branch cut from the day branch when approved (e.g. `<YYYYMMDD>-deep-sea-stories-in-2.5d`)? This spec is committed on `20261209`, at the tip `20261209-episode-interaction-physics` had before it was fast-forwarded into the day branch and deleted locally.
