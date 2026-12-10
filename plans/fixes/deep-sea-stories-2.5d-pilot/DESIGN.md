@@ -332,8 +332,8 @@ flowchart LR
 | P live walk: Ch 1–4 Natural + X-Ray, 1280×800 and 390×844, Ch 3 replay (list exactly what was walked) | **PASS** | 2026-12-10 | Walked `humboldt_squid_double_life` Ch 1–4 Nat + X-Ray at 1280×800 and Ch 3 Nat + X-Ray at 390×844 (0 console/page/HTTP errors; target click opened fact card). |
 | P.ui2 Humboldt O₂ card clear of the Ch 3 halo at 390×844 (layout test + live) | **PASS** | 2026-12-10 | `tests/simulation.test.ts` (`P.ui2` test across Ch 1–4) + live 390×844 screenshot verified top-left card (`x=12, y=106, w=96, h=122`) clears halo and pills. |
 | P checkpoint commit | **Committed** | 2026-12-10 | `c3bd3be` (`fix(deep-sea-stories-2.5d-pilot): pilot implemented`) |
-| P `/check-code` | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` (pilot diff `30da8ef..f5fbdc1`) against `20261209`; Must-Fix: 0; deferred: none |
-| P `/check-ui` | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` on `http://127.0.0.1:8124`: Ch 1–4 1280×800 & Ch 3 390×844 all 100% smooth (max 16.8ms), 0 errors, audio metered, `P.ui2` verified; Must-Fix: 0; deferred: none |
+| P `/check-code` | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` (pilot diff `30da8ef..f5fbdc1`) and Ch4 whale/tuna upgrade verified at `adf700a`; Must-Fix: 0; deferred: none |
+| P `/check-ui` | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` on `http://127.0.0.1:8124`: Ch 1–4 1280×800 & Ch 3 390×844 all 100% smooth (max 16.8ms), 0 errors, audio metered, `P.ui2` verified; Ch 4 2.5D whale & tuna screenshot verified at `adf700a`; Must-Fix: 0; deferred: none |
 | P Vijay playthrough | | | |
 | L Learn gate signed off (§2.5a filled; spec, standards and template updated) | | | |
 
