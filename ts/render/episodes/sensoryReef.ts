@@ -30,6 +30,7 @@ import {
   computeEpisodeActorDepth,
   createBioCloudParticles,
   drawBioBloomLayer,
+  drawDorsalCaustics,
   drawEpisodeWaterColumn25d,
 } from "../depth25d.js";
 import {
@@ -2953,6 +2954,15 @@ export function drawCuttlefishHypnosisEpisode(
       }
     }
   }
+  // Shallow-reef sunlit dorsal caustics (~5 m depth, < 65 m daylight gate)
+  const cuttleCausticA = Math.max(0, 1 - 5 / 65) * 0.28 * (1 - 0.74 * xa);
+  if (cuttleCausticA > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.scale(1 / L, 1 / L);
+    drawDorsalCaustics(ctx, t, -0.48 * L, 0.36 * L, -0.22 * L, 0.04 * L, cuttleCausticA, 2.2);
+    ctx.restore();
+  }
   ctx.restore();
 
   // Iconic W-shaped horizontal pupil
@@ -4161,6 +4171,18 @@ export function drawMantisShrimpStrikeEpisode(
     ctx.arc(lx, ly, 0.0075, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fef08a';
+  }
+
+  // Shallow-reef sunlit dorsal caustics (~10 m depth, < 65 m daylight gate)
+  const mantisCausticA = Math.max(0, 1 - 10 / 65) * 0.28 * (1 - 0.74 * xa);
+  if (mantisCausticA > 0.02) {
+    ctx.save();
+    traceBodyPath();
+    ctx.clip();
+    ctx.globalAlpha = 1;
+    ctx.scale(1 / L, 1 / L);
+    drawDorsalCaustics(ctx, t, -0.46 * L, 0.34 * L, -0.15 * L, 0.02 * L, mantisCausticA, 2.0);
+    ctx.restore();
   }
 
   // Crimson antennal scales (flare upward in meralSpread) & antennae whips
@@ -6243,6 +6265,15 @@ export function drawElectricRayBatteryEpisode(
     ctx.arc(spot.x + 0.008, spot.y - archLift * 0.5 - 0.003, spot.r * 0.34, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Shallow-reef sunlit dorsal caustics (~14 m depth, < 65 m daylight gate)
+  const rayCausticA = Math.max(0, 1 - 14 / 65) * 0.28 * (1 - 0.74 * xa);
+  if (rayCausticA > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.scale(1 / L, 1 / L);
+    drawDorsalCaustics(ctx, time, -0.32 * L, 0.36 * L, -0.15 * L, 0.04 * L, rayCausticA, 2.2);
+    ctx.restore();
+  }
   ctx.restore();
 
   // Dorsal eyes + pulsing breathing spiracles
@@ -6661,36 +6692,95 @@ export function drawElectricRayBatteryEpisode(
     ctx.restore();
   }
 
-  // 9. Ch 4 Mediterranean Rainbow Wrasse Cameo (Coris julis)
+  // 9. Ch 4 Mediterranean Rainbow Wrasse Cameo (Coris julis — 2.5D countershaded anatomy)
   if (ep.wrasseActive) {
     ctx.save();
     const wx = w * ep.wrasseX;
     const wy = h * ep.wrasseY;
     const wL = L * 0.24;
-    const wag = Math.sin(time * 6.0) * 0.16;
+    const wag = Math.sin(time * 6.0) * 0.14;
     ctx.translate(wx, wy);
     ctx.scale(ep.wrasseDir < 0 ? 1 : -1, 1);
 
-    ctx.fillStyle = '#0ea5e9';
+    // Translucent dorsal & anal fins
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, wL * 0.52, wL * 0.15, 0, 0, Math.PI * 2);
+    ctx.moveTo(-wL * 0.18, -wL * 0.13);
+    ctx.quadraticCurveTo(wL * 0.08, -wL * 0.23, wL * 0.34, -wL * 0.09);
+    ctx.lineTo(wL * 0.3, -wL * 0.06);
+    ctx.lineTo(-wL * 0.18, -wL * 0.09);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#f97316';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(-wL * 0.38, 0);
-    ctx.lineTo(wL * 0.36, 0);
-    ctx.stroke();
+
+    // Articulated flexing caudal fin
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.moveTo(wL * 0.48, 0);
-    ctx.lineTo(wL * 0.68, -wL * 0.14 + wag * wL);
-    ctx.lineTo(wL * 0.68, wL * 0.14 + wag * wL);
+    ctx.moveTo(wL * 0.44, 0);
+    ctx.quadraticCurveTo(wL * 0.56, -wL * 0.09 + wag * wL * 0.5, wL * 0.68, -wL * 0.14 + wag * wL);
+    ctx.quadraticCurveTo(wL * 0.61, wag * wL * 0.6, wL * 0.68, wL * 0.14 + wag * wL);
+    ctx.quadraticCurveTo(wL * 0.56, wL * 0.09 + wag * wL * 0.5, wL * 0.44, 0);
     ctx.closePath();
+    ctx.fill();
+
+    // Countershaded fusiform wrasse body (teal-blue dorsum -> turquoise flank -> silver belly)
+    const wrasseGrad = rctx.getCachedGradient('ep_electricRay_wrasseGrad', () => {
+      const g = ctx.createLinearGradient(0, -1, 0, 1);
+      g.addColorStop(0, '#0c4a6e');
+      g.addColorStop(0.45, '#0ea5e9');
+      g.addColorStop(0.75, '#7dd3fc');
+      g.addColorStop(1, '#e0f2fe');
+      return g;
+    });
+    ctx.save();
+    ctx.scale(wL, wL);
+    ctx.fillStyle = wrasseGrad;
+    ctx.beginPath();
+    ctx.moveTo(-0.52, 0.01);
+    ctx.quadraticCurveTo(-0.34, -0.15, 0.0, -0.16);
+    ctx.quadraticCurveTo(0.28, -0.14, 0.48, -0.03);
+    ctx.lineTo(0.48, 0.03);
+    ctx.quadraticCurveTo(0.28, 0.14, 0.0, 0.15);
+    ctx.quadraticCurveTo(-0.34, 0.14, -0.52, 0.01);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Signature zigzag bright orange lateral band + dark opercular spot
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = Math.max(2.2, wL * 0.055);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-wL * 0.34, -wL * 0.01);
+    ctx.lineTo(-wL * 0.16, wL * 0.03);
+    ctx.lineTo(wL * 0.02, -wL * 0.03);
+    ctx.lineTo(wL * 0.2, wL * 0.02);
+    ctx.lineTo(wL * 0.36, -wL * 0.01);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(-wL * 0.2, 0.01 * wL, wL * 0.05, wL * 0.032, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pectoral fin
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(-wL * 0.12, wL * 0.08, wL * 0.09, wL * 0.038, 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eye with iris ring and specular highlight
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(-wL * 0.33, -wL * 0.03, wL * 0.044, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#020617';
     ctx.beginPath();
-    ctx.arc(-wL * 0.32, -wL * 0.03, wL * 0.04, 0, Math.PI * 2);
+    ctx.arc(-wL * 0.33, -wL * 0.03, wL * 0.028, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-wL * 0.34, -wL * 0.038, wL * 0.011, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

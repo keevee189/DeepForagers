@@ -18,7 +18,8 @@ import {
 import { WILDLIFE_CATALOG } from '../ts/content.js';
 import { hitTestScene, is25dScene, resolveSpotlightScreenPos } from '../ts/renderer.js';
 import { createDiveTripState, createEpisodeTripState, createSimRuntime, seekEpisodeToChapter } from '../ts/simEngine.js';
-import { EPISODE_CATALOG, resolveEpisodeFeatureWorldPos } from '../ts/episodes.js';
+import { EPISODE_CATALOG, EPISODE_SPOTLIGHT_KEYS_BY_EPISODE, resolveEpisodeFeatureWorldPos } from '../ts/episodes.js';
+import { computeBodyRepulsionOffset } from '../ts/episodePhysics.js';
 
 test('projectZ: foreground z < 0 magnifies, background z > 0 shrinks, and extreme negative z clamps safely', () => {
   assert.equal(projectZ(0), 1);
@@ -317,10 +318,29 @@ test('All episodes 2.5D parity & seek determinism', () => {
   for (const ep of Object.values(EPISODE_CATALOG)) {
     const s = createEpisodeTripState(ep.id, 'seal', { viewportWidth: 1280 });
     assert.equal(is25dScene(s), true, `${ep.id} must satisfy is25dScene`);
-    seekEpisodeToChapter(s, 2, env, rt);
-    const posSeek = resolveEpisodeFeatureWorldPos(s, ep.id, 'brinicle_ice_chimney');
-    const posAgain = resolveEpisodeFeatureWorldPos(s, ep.id, 'brinicle_ice_chimney');
-    assert.deepEqual(posSeek, posAgain);
+    const keys = EPISODE_SPOTLIGHT_KEYS_BY_EPISODE[ep.id];
+    assert.equal(keys.length, 12, `${ep.id} must declare 12 spotlight feature keys`);
+
+    seekEpisodeToChapter(s, 1, env, rt);
+    const ch2Keys = keys.slice(3, 6);
+    const firstPass = ch2Keys.map((k) => {
+      const p = resolveEpisodeFeatureWorldPos(s, ep.id, k);
+      assert.ok(Number.isFinite(p.x) && Number.isFinite(p.depth), `${ep.id}:${k} world pos must be finite`);
+      return { x: p.x, depth: p.depth, visible: p.visible };
+    });
+    assert.ok(
+      firstPass.some((p) => p.visible),
+      `${ep.id} must have at least one visible Ch 2 spotlight feature`
+    );
+
+    // Seek away to Ch 4 (index 3) and back to Ch 2 (index 1) — positions must be deterministic
+    seekEpisodeToChapter(s, 3, env, rt);
+    seekEpisodeToChapter(s, 1, env, rt);
+    const secondPass = ch2Keys.map((k) => {
+      const p = resolveEpisodeFeatureWorldPos(s, ep.id, k);
+      return { x: p.x, depth: p.depth, visible: p.visible };
+    });
+    assert.deepEqual(secondPass, firstPass, `${ep.id} Ch 2 feature positions must be deterministic across seeks`);
   }
   const sSeek = createEpisodeTripState('humboldt_squid_double_life', 'seal', { viewportWidth: 1280 });
   seekEpisodeToChapter(sSeek, 3, env, rt);
@@ -362,4 +382,14 @@ test('All episodes 2.5D parity & seek determinism', () => {
     assert.equal(wp.visible, true);
     assert.equal(wp.creature?.uid, 77);
   }
+});
+
+test('computeBodyRepulsionOffset: depth-gated repulsion ignores actors on distant z-planes', () => {
+  const repulsor = [{ x: 100, y: 100, rx: 60, ry: 30, angle: 0, strength: 40, z: 0 }];
+  const samePlane = computeBodyRepulsionOffset(110, 105, repulsor, 1.0, 0);
+  assert.ok(Math.hypot(samePlane.dx, samePlane.dy) > 1, 'same-plane point should be repulsed');
+
+  const farPlane = computeBodyRepulsionOffset(110, 105, repulsor, 1.0, 0.8);
+  assert.equal(farPlane.dx, 0, 'far-plane actor should not be repulsed in x');
+  assert.equal(farPlane.dy, 0, 'far-plane actor should not be repulsed in y');
 });
