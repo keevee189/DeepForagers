@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-09 | "Fix spec approved. I will wait to visually inspect after you finish Round 1." (check-code/check-ui deferred to end of Round 4) |
-| Implemented | Pending | | Commit (`fix(episode-interaction-physics): implemented`): |
+| Implemented | Done | 2026-12-10 | Commits `3f357d2` (Waves 1–2), `8964636` (Waves 3–4), `768f592` (review fixes) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -107,16 +107,16 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 `N/A — pure visual/simulation physics retrofit; no routing, modal, or UI state changes.`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity across chapter boundaries, deterministic `1–4` seeking and zero-buffer slow-mo replay parity, `≥ 3.0 s` narration headroom untouched, `state.time` ambient motion during narration holds, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade, and 60 FPS capped-particle performance budget).
-- [ ] **Factual claims & telemetry:** Zero fabricated numbers or unverified biological claims added; all added fluid/behavioral cues remain faithful to each episode's Science Claims Table and copy deck.
+- [x] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity across chapter boundaries, deterministic `1–4` seeking and zero-buffer slow-mo replay parity, `≥ 3.0 s` narration headroom untouched, `state.time` ambient motion during narration holds, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade, and 60 FPS capped-particle performance budget).
+- [x] **Factual claims & telemetry:** Zero fabricated numbers or unverified biological claims added; all added fluid/behavioral cues remain faithful to each episode's Science Claims Table and copy deck.
 
 ---
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
-| Local checkpoint commit (`fix(episode-interaction-physics): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/episode-interaction-physics` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/episode-interaction-physics <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-10 | 407/407 tests passing, 0 failures (`768f592`) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-10 | Verified across Waves 1–4 sample + Atlas/Narwhal smoke; 0 console/page/network errors |
+| Local checkpoint commit (`fix(episode-interaction-physics): implemented`) | PASS | 2026-12-10 | `8964636` + review fixes `768f592` |
+| `/check-code 20261209` | PASS | 2026-12-10 | Reviewed 8964636, fixes verified at 768f592; deferred: none |
+| `/check-ui plans/fixes/episode-interaction-physics 20261209 http://localhost:8123` | PASS | 2026-12-10 | Reviewed 8964636, fixes verified at 768f592; deferred: none |
