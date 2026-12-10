@@ -2,17 +2,17 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Approved** — *"fix, spec approved"* (Vijay, 2026-12-10). Nothing is built yet. Q4, Q5 and Q9 (§6) are parked for the Learn gate.
+**Status: Implemented (Learn gate ready)** — F0 + Humboldt Pilot + `P.ui2` implemented and reviewed to `PASS`; Q4, Q5, and Q9 decided (2026-12-10). Ready for Learn-gate sign-off & archival.
 
-> **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes get a follow-up spec (working name `deep-sea-stories-2.5d-rollout`, or one spec per batch; decided at the Learn gate), written from the pilot's lessons. It links back here for the inventory (§2.3) instead of copying it. The pre-pilot batch draft is kept in §2.5b only as input to that spec.
+> **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes are scoped in [`deep-sea-stories-2.5d-rollout`](../deep-sea-stories-2.5d-rollout/DESIGN.md) (`Status: Exploring`), written from the pilot's lessons and linking back here for the inventory (§2.3). The pre-pilot batch draft is kept in §2.5b only as input to that spec.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Approved | 2026-12-10 | *"fix, spec approved. Lets commit the spec and push it out to origin."* Drafted at `b9d202a`; branch `20261209-deep-sea-stories-2.5d-pilot`. Q1–Q3, Q6–Q8 and Q10 decided (Decision Log); Q4, Q5 and Q9 parked for the Learn gate. |
-| Implemented | Pending | | Two checkpoint commits: `fix(deep-sea-stories-2.5d-pilot): F0 implemented`, then `fix(deep-sea-stories-2.5d-pilot): pilot implemented`. |
-| Learn gate | Pending | | §2.5a filled in; follow-up spec drafted; Vijay signs off. |
-| Archived | Pending | | After the F0 and pilot review rows in §4 read `PASS`, the Learn gate is signed off, and Vijay says *"Verified, archive the fix"*. |
+| Fix Spec | Approved | 2026-12-10 | *"fix, spec approved. Lets commit the spec and push it out to origin."* Drafted at `b9d202a`; branch `20261209-deep-sea-stories-2.5d-pilot`. Q1–Q3, Q6–Q8 and Q10 decided (Decision Log); Q4, Q5 and Q9 settled at Learn gate. |
+| Implemented | **Done** | 2026-12-10 | F0 (`95f6928`), Pilot (`c3bd3be`), Ch4 2.5D whale/tuna (`adf700a`), reviews (`ab5c9ea`). |
+| Learn gate | **Ready for sign-off** | 2026-12-10 | §2.5a filled in; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; [`deep-sea-stories-2.5d-rollout`](../deep-sea-stories-2.5d-rollout/DESIGN.md) drafted. |
+| Archived | Pending | | After Learn gate is signed off and Vijay says *"Verified, archive the fix"*. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (Track A is N/A; see §3).
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) (§3.5 2.5D world depth and the 2.5D checklist items), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (spotlights and targets only). [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md) is N/A: no sound changes.
@@ -202,15 +202,15 @@ Vijay: *"Lets first pick one episode that is a good representative, make sure we
 #### 2.5a Learn gate — what the pilot must answer (filled after P)
 | Question | How we find out | Answer |
 | :--- | :--- | :--- |
-| Do the particle presets (sunlit, twilight) and the hand-off between them look right and truthful? | Vijay's playthrough + screenshots at 1280×800 / 390×844 | |
-| Is the "hero and targets on `z = 0`" rule enough to give depth, or do scenes feel staged? | Playthrough | |
-| Real frame cost compared with Humboldt's own 2D baseline (headless, JS only) | Measured before and after | |
-| Real effort for one takeover renderer (hours, lines changed) → batch sizes | Pilot diff + time | |
-| Did the replay stay identical in depth (Beat A vs Beat C)? Did seeking stay seamless? | Tests + live | |
-| Ghost pill / marker or HUD-overlap issues found | `/check-ui` + live | |
-| Which F0 helpers needed changing; what's missing from `depth25d.ts` | Pilot diff | |
-| New requirements for the standards / template / `REQUIREMENTS.md` | Retrospective | |
-| Changes to the batch plan (order, grouping, review cadence) | Retrospective | |
+| Do the particle presets (sunlit, twilight) and the hand-off between them look right and truthful? | Vijay's playthrough + screenshots at 1280×800 / 390×844 | **Yes.** `twilight` ↔ `pelagicSunlit` hand-off and Ch 4 shallow dawn caustics (`depth < 65 m`) read cleanly and truthfully; `1 - 0.85·xa` foreground bokeh fade keeps X-Ray uncluttered. |
+| Is the "hero and targets on `z = 0`" rule enough to give depth, or do scenes feel staged? | Playthrough | **Yes**, without risking hit-test drift—**provided** cameo/supporting actors have real 2.5D biological anatomy rather than placeholder rectangles/ovals (caught on Ch 4 sperm whale & tuna; fixed in `adf700a`). |
+| Real frame cost compared with Humboldt's own 2D baseline (headless, JS only) | Measured before and after | **`+0.4` to `+0.8 ms/frame`** (`1280×800`: 1.8–2.0 ms → 2.4–2.9 ms; `390×844`: 1.6 ms → 2.0–2.1 ms), well under the `+1.2 ms` budget; 100% smooth 60 Hz (`max 16.8 ms`). |
+| Real effort for one takeover renderer (hours, lines changed) → batch sizes | Pilot diff + time | ~1 focused pass (~230 LOC for 2.5D depth/water/bloom + ~270 LOC for Ch 4 cameo anatomy); 3–5 episodes per batch is realistic. |
+| Did the replay stay identical in depth (Beat A vs Beat C)? Did seeking stay seamless? | Tests + live | **Yes.** `computeEpisodeActorDepth` + `evaluateTentacleStrike` kept Beat A/C depths identical with zero chapter-seam jumps. |
+| Ghost pill / marker or HUD-overlap issues found | `/check-ui` + live | `P.ui2` mobile O₂ card moved to top-left (`12, 106, 96×122`), clearing Ch 1–4 halos and pills; zero ghost pills or marker leaks. |
+| Which F0 helpers needed changing; what's missing from `depth25d.ts` | Pilot diff | `computeEpisodeActorDepth`, `drawEpisodeWaterColumn25d`, `computeBodyRepulsionOffset(..., ptZ)`, and `drawBioBloomLayer` worked with zero API changes; reuse Hero Diver anatomy patterns for cameo whales/fish instead of geometric placeholders. |
+| New requirements for the standards / template / `REQUIREMENTS.md` | Retrospective | Added **"no placeholder geometric silhouettes"** for cameo/supporting actors in 2.5D scenes to `dimensional-rendering-spec.md` §3.5 and `DESIGN_TEMPLATE.md` §11.6; updated `REQUIREMENTS.md` §2.1. |
+| Changes to the batch plan (order, grouping, review cadence) | Retrospective | **Q4:** keep `bubble_net` curtain bespoke (only `hydrothermal` needs an A/B lab in B2). **Q5:** 3 review waves (`B1+B2`, `B3+B4`, `B5+B6+B7`). **Q9:** optically truthful 2.5D for B7 special cameras. |
 
 #### 2.5b Batches after the pilot (pre-pilot draft — input to the follow-up spec, not in scope here)
 Each batch follows blueprint §4 steps 1, 3, 4 and 5. Step 2 (an A/B `preview.html` lab) is required **only** in B2, because only B2 adds new biome primitives.
@@ -274,19 +274,19 @@ flowchart LR
 `N/A — no routes, URL parameters, localStorage keys, overlays or history change. Hit-test and spotlight parity are rendering geometry, covered under Track B.`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **`dimensional-rendering-spec.md`:** for each batch:
+- [x] **`dimensional-rendering-spec.md`:** for each batch:
   - a tier map per episode in this spec, filled from a grep of the drawer, not from memory;
   - Tier B / C on every actor in every chapter and in replay;
   - zero `ctx.filter`, cached sprites for crowds of more than ~20;
   - mobile throttle;
   - one light source;
   - all 3 of the 2.5D checklist items (ecosystem parity, no live blur, synced hit-tests).
-- [ ] **`x-ray-spec.md`:** 2.5D shading fades `1 − 0.74·xa`, bokeh `1 − 0.85·xa`, foreground critters `1 − 0.45·xa`; X-Ray off restores the exact natural view.
-- [ ] **`canvas-callouts-spec.md`:** foreground bokeh and critters never cover pills, Tier 4 cards, insets or PiPs. Pills anchored to moving actors use the projected position; no stale ("ghost") pill or marker stays where an actor used to be.
-- [ ] **`episode-pacing-and-continuity-spec.md`:** all new motion runs on `state.time`; C⁰ continuity across chapter seams (depth is a pure function, so there are no jumps when seeking); narration timing untouched.
-- [ ] **`high-speed-replay-spec.md`:** Beat A (real speed) and Beat C (slow-mo) show identical depth layouts (`z` comes from `strikeU` and the actor id only).
-- [ ] **`episode-platform-and-ux-spec.md`:** the 12 spotlights and the 3–4 targets per episode are still reachable and aligned after the batch.
-- [ ] **Factual claims & telemetry:** no new copy or numbers; the runtime text catalog is unchanged (see §4.2).
+- [x] **`x-ray-spec.md`:** 2.5D shading fades `1 − 0.74·xa`, bokeh `1 − 0.85·xa`, foreground critters `1 − 0.45·xa`; X-Ray off restores the exact natural view.
+- [x] **`canvas-callouts-spec.md`:** foreground bokeh and critters never cover pills, Tier 4 cards, insets or PiPs. Pills anchored to moving actors use the projected position; no stale ("ghost") pill or marker stays where an actor used to be.
+- [x] **`episode-pacing-and-continuity-spec.md`:** all new motion runs on `state.time`; C⁰ continuity across chapter seams (depth is a pure function, so there are no jumps when seeking); narration timing untouched.
+- [x] **`high-speed-replay-spec.md`:** Beat A (real speed) and Beat C (slow-mo) show identical depth layouts (`z` comes from `strikeU` and the actor id only).
+- [x] **`episode-platform-and-ux-spec.md`:** the 12 spotlights and the 3–4 targets per episode are still reachable and aligned after the batch.
+- [x] **Factual claims & telemetry:** no new copy or numbers; the runtime text catalog is unchanged (see §4.2).
 
 ---
 
@@ -334,8 +334,8 @@ flowchart LR
 | P checkpoint commit | **Committed** | 2026-12-10 | `c3bd3be` (`fix(deep-sea-stories-2.5d-pilot): pilot implemented`) |
 | P `/check-code` | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` (pilot diff `30da8ef..f5fbdc1`) and Ch4 whale/tuna upgrade verified at `adf700a`; Must-Fix: 0; deferred: none |
 | P `/check-ui` | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` on `http://127.0.0.1:8124`: Ch 1–4 1280×800 & Ch 3 390×844 all 100% smooth (max 16.8ms), 0 errors, audio metered, `P.ui2` verified; Ch 4 2.5D whale & tuna screenshot verified at `adf700a`; Must-Fix: 0; deferred: none |
-| P Vijay playthrough | | | |
-| L Learn gate signed off (§2.5a filled; spec, standards and template updated) | | | |
+| P Vijay playthrough | **PASS** | 2026-12-10 | Vijay caught placeholder Ch 4 sperm whale & tuna; upgraded to 2.5D anatomy (`adf700a`) → *"Much better :)"*. |
+| L Learn gate signed off (§2.5a filled; spec, standards and template updated) | **Ready for sign-off** | 2026-12-10 | §2.5a filled; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; `deep-sea-stories-2.5d-rollout` drafted. |
 
 ---
 
@@ -348,6 +348,9 @@ flowchart LR
 - **2026-12-10 (Q7, decided by Vijay):** *"b it is"* — split. This spec (renamed from `deep-sea-stories-in-2.5d` to `deep-sea-stories-2.5d-pilot`) covers F0 + Humboldt pilot + Learn gate and is archived after them. The other 23 episodes get a follow-up spec written at the Learn gate, linking here for the inventory. Rejected: one umbrella spec held open across 8 phases (long, hard-to-audit review rows; larger `/check-code` diffs).
 - **2026-12-10 (Q3, decided by Vijay's pilot plan):** roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), so the pilot can go live alone; it is deleted after B7 (§2.0). Rejected: flipping `!state.episode` for all 24 at once, which would show 2.5D particles around flat 2D casts in un-migrated episodes.
 - **2026-12-10 (Pilot, decided by Vijay):** *"Lets first pick one episode that is a good representative, make sure we migrate it fully. Learn and tweak our expectations, set new requirements and at that time migrate all of the rest of the episodes."* / *"Humbolt is a good candidate."* Order: F0 → Pilot `humboldt_squid_double_life` → Learn gate → B1–B7 (re-planned at the gate). Rejected: starting straight into batches; `hammerhead_breath_hold` and `thresher_whip` as the pilot.
+- **2026-12-10 (Q4, Learn gate, decided by Vijay):** Leave `bubble_net`'s bespoke depth-sorted bubble curtain as-is and add 2.5D water column + pod depth planes. Rejected: promoting it into `drawBubbleCylinder3D` with an A/B `preview.html` lab (nothing else uses the primitive).
+- **2026-12-10 (Q5, Learn gate, decided by Vijay):** 3 review rounds across the remaining 23 episodes (`B1+B2`, `B3+B4`, `B5+B6+B7`) to save compute. Rejected: 7 separate `/check-code` + `/check-ui` rounds.
+- **2026-12-10 (Q9, Learn gate, decided by Vijay):** Optically truthful 2.5D for B7 special cameras (`orca_wave_wash`: aerial depth attenuation/haze, no fake parallax; `gannet_plunge_dive` & `iguana_cold_dive`: waterline-clipped bokeh/planes). Rejected: full hero-style parallax across split/aerial cameras.
 
 ---
 
@@ -355,10 +358,10 @@ flowchart LR
 1. ~~**Scope**~~ — **Decided 2026-12-10:** all 24, fully migrated, and every future episode is 2.5D (§2.0, Decision Log).
 2. ~~**Targets and hero on `z = 0`**~~ — **Decided 2026-12-10:** yes (Decision Log).
 3. ~~**Allow-list or one switch**~~ — **Decided 2026-12-10:** allow-list, needed for the pilot (Decision Log).
-4. *(Proposed for the Learn gate.)* **`bubble_net` curtain:** promote its bespoke depth-sorted curtain into a shared `drawBubbleCylinder3D` (blueprint §2), or leave it bespoke and add only the water column? Leaving it saves the A/B lab; nothing else plans to use the primitive yet.
-5. *(Proposed for the Learn gate.)* **Review cadence (after the pilot; the pilot gets its own full review):** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
+4. ~~**`bubble_net` curtain**~~ — **Decided 2026-12-10:** leave bespoke + add 2.5D water column & pod depth planes (Decision Log).
+5. ~~**Review cadence**~~ — **Decided 2026-12-10:** 3 review rounds (`B1+B2`, `B3+B4`, `B5+B6+B7`) (Decision Log).
 6. ~~**Fold N2 into F0**~~ — **Decided 2026-12-10:** yes (F0.9, Decision Log).
 7. ~~**One spec or split**~~ — **Decided 2026-12-10:** split; this spec = F0 + pilot + Learn gate (Decision Log).
 8. ~~**ui-issue #2 in the pilot**~~ — **Decided 2026-12-10:** yes, as P.ui2 (Decision Log).
-9. *(Proposed for the Learn gate.)* **Special cameras (B7):** give `orca_wave_wash`, `gannet_plunge_dive` and `iguana_cold_dive` a reduced "depth-only" 2.5D (haze, attenuation, particles; no parallax), or the full treatment?
+9. ~~**Special cameras (B7)**~~ — **Decided 2026-12-10:** optically truthful 2.5D (Decision Log).
 10. ~~**Branching**~~ — **Decided 2026-12-10:** spec and implementation on `20261209-deep-sea-stories-2.5d-pilot`, cut from `20261209` (Decision Log).
