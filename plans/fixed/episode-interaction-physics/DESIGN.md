@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-09 | "Fix spec approved. I will wait to visually inspect after you finish Round 1." (check-code/check-ui deferred to end of Round 4) |
 | Implemented | Done | 2026-12-10 | Commits `3f357d2` (Waves 1–2), `8964636` (Waves 3–4), `768f592` (review fixes) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-10 | "verified , archive the fix" → moved to `plans/fixed/episode-interaction-physics/` |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:**
