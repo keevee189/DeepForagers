@@ -2,14 +2,14 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Exploring** — spec only. Nothing is built. Open questions for Vijay are in §6.
+**Status: Approved** — *"fix, spec approved"* (Vijay, 2026-12-10). Nothing is built yet. Q4, Q5 and Q9 (§6) are parked for the Learn gate.
 
 > **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes get a follow-up spec (working name `deep-sea-stories-2.5d-rollout`, or one spec per batch; decided at the Learn gate), written from the pilot's lessons. It links back here for the inventory (§2.3) instead of copying it. The pre-pilot batch draft is kept in §2.5b only as input to that spec.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-10 | Drafted at `b9d202a` (the interaction-physics tip, now on `20261209`). Branch: `20261209-deep-sea-stories-2.5d-pilot`. All §6 questions are settled or parked for the Learn gate (Q4, Q5, Q9); awaiting *"Fix spec approved"*. |
+| Fix Spec | Approved | 2026-12-10 | *"fix, spec approved. Lets commit the spec and push it out to origin."* Drafted at `b9d202a`; branch `20261209-deep-sea-stories-2.5d-pilot`. Q1–Q3, Q6–Q8 and Q10 decided (Decision Log); Q4, Q5 and Q9 parked for the Learn gate. |
 | Implemented | Pending | | Two checkpoint commits: `fix(deep-sea-stories-2.5d-pilot): F0 implemented`, then `fix(deep-sea-stories-2.5d-pilot): pilot implemented`. |
 | Learn gate | Pending | | §2.5a filled in; follow-up spec drafted; Vijay signs off. |
 | Archived | Pending | | After the F0 and pilot review rows in §4 read `PASS`, the Learn gate is signed off, and Vijay says *"Verified, archive the fix"*. |
