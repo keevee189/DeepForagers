@@ -8,7 +8,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | "fix spec approved" |
-| Implemented | Pending | | Commit (`fix(orca-spyhop-and-pursuit): implemented`): |
+| Implemented | Done | 2026-12-10 | Commit (`fix(orca-spyhop-and-pursuit): implemented`): `5c25896` (fixes at `4755201`, `60401e5`) |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (`Track A` is `N/A — no routes, URL parameters, localStorage keys, overlays, or history change`).
@@ -88,6 +88,6 @@ Update the **Antarctic Orca Wave-Washing (`orca_wave_wash`)** entry in `REQUIREM
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (417/417 tests, 59 suites) | 2026-12-10 | All typechecks, builds, and unit tests pass |
 | Live browser check (`1280×800` & `390×844`, Ch 1 spy-hop side-view + X-Ray, Ch 3→4 post-wash) | PASS | 2026-12-10 | 0 console/page errors; pill clearance & side-view hit-testing verified on both viewports |
-| Local checkpoint commit (`fix(orca-spyhop-and-pursuit): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/orca-spyhop-and-pursuit` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/orca-spyhop-and-pursuit <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(orca-spyhop-and-pursuit): implemented`) | `5c25896` | 2026-12-10 | Clean git tree on `20261210-orca-spyhop-and-pursuit` |
+| `/check-code 20261210-deep-sea-stories-2.5d-rollout-review plans/fixes/orca-spyhop-and-pursuit` | PASS | 2026-12-10 | Reviewed `5c25896`, fixes verified at `4755201`; deferred: none |
+| `/check-ui plans/fixes/orca-spyhop-and-pursuit 20261210-deep-sea-stories-2.5d-rollout-review http://localhost:8126/` | PASS | 2026-12-10 | Reviewed `5c25896`, fixes verified at `60401e5` (`v116` build, `1280×800` & `390×844`, 0 console/HTTP errors); deferred: none |
