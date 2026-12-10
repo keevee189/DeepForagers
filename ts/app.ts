@@ -1292,7 +1292,7 @@ export class DeepForagersApp {
         if (e.repeat || performance.now() < this.escLockUntilMs) return;
         this.escLockUntilMs = performance.now() + 380;
         if (this._isSettingsOpen()) {
-          this._setSettingsOpen(false);
+          this._setSettingsOpen(false, { restoreFocus: true });
         } else if (this._isShortcutsOpen()) {
           this._setShortcutsOpen(false);
         } else if (this.overlays.isGuideOpen()) {
@@ -1333,11 +1333,42 @@ export class DeepForagersApp {
         }
       }
 
+      if (
+        this._isSettingsOpen() &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      ) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          this._moveSettingsRowFocus(e.key === 'ArrowDown' ? 1 : -1);
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          const activeEl = document.activeElement as HTMLElement | null;
+          if (activeEl && activeEl.classList.contains('speed-seg-btn')) {
+            const speedBtns = Array.from(this.dom.speedSegBtns);
+            const idx = speedBtns.indexOf(activeEl as HTMLButtonElement);
+            if (idx >= 0) {
+              e.preventDefault();
+              const nextIdx =
+                (idx + (e.key === 'ArrowRight' ? 1 : -1) + speedBtns.length) %
+                speedBtns.length;
+              speedBtns[nextIdx]?.focus();
+              return;
+            }
+          }
+        }
+      }
+
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       const key = e.key.toLowerCase();
 
       if (e.code === 'Space') {
+        if (this._isSettingsOpen() && target && this.dom.settingsPopover.contains(target)) {
+          return;
+        }
         if (!this.started) return;
         e.preventDefault();
         this.dom.btnPlayPause.click();
@@ -1391,6 +1422,11 @@ export class DeepForagersApp {
         this._setSettingsOpen(false);
         this._setShortcutsOpen(false);
         this._setCinemaMode(!this.cinemaMode);
+      } else if (e.key === ',' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!this.started || this.cinemaMode) return;
+        e.preventDefault();
+        const nextOpen = !this._isSettingsOpen();
+        this._setSettingsOpen(nextOpen, { focusFirst: nextOpen, restoreFocus: !nextOpen });
       } else if (e.key === '?') {
         this._setShortcutsOpen(!this._isShortcutsOpen());
       } else if (this.started && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1523,15 +1559,71 @@ export class DeepForagersApp {
     }
   }
 
+  /** Returns the ordered vertical navigation targets inside `#settings-popover`. */
+  private _getSettingsRowTargets(): HTMLButtonElement[] {
+    const targets: HTMLButtonElement[] = [];
+    const speedBtns = Array.from(this.dom.speedSegBtns);
+    const activeSpeedBtn =
+      speedBtns.find((btn) => btn.classList.contains('active')) ?? speedBtns[0];
+    if (activeSpeedBtn && !activeSpeedBtn.disabled) {
+      targets.push(activeSpeedBtn);
+    }
+    const rowBtns = Array.from(
+      this.dom.settingsPopover.querySelectorAll<HTMLButtonElement>('.settings-row-btn')
+    );
+    for (const btn of rowBtns) {
+      if (!btn.classList.contains('hidden') && !btn.disabled) {
+        targets.push(btn);
+      }
+    }
+    return targets;
+  }
+
+  /** Moves keyboard focus vertically between setting rows inside `#settings-popover`. */
+  private _moveSettingsRowFocus(delta: 1 | -1): void {
+    const rows = this._getSettingsRowTargets();
+    if (rows.length === 0) return;
+    const activeEl = document.activeElement as HTMLElement | null;
+    let currentIdx = -1;
+    if (activeEl && this.dom.settingsPopover.contains(activeEl)) {
+      if (activeEl.closest('.speed-segmented')) {
+        currentIdx = 0;
+      } else {
+        currentIdx = rows.indexOf(activeEl as HTMLButtonElement);
+      }
+    }
+    const nextIdx =
+      currentIdx === -1
+        ? delta > 0
+          ? 0
+          : rows.length - 1
+        : (currentIdx + delta + rows.length) % rows.length;
+    rows[nextIdx]?.focus();
+  }
+
   /** Toggles the Settings & Controls popover (mutually exclusive with `#shortcuts-popover`). */
-  private _setSettingsOpen(open: boolean): void {
+  private _setSettingsOpen(
+    open: boolean,
+    options?: { focusFirst?: boolean; restoreFocus?: boolean }
+  ): void {
     if (open) {
       this._setShortcutsOpen(false);
     }
+    const activeBefore = document.activeElement as HTMLElement | null;
+    const hadInnerFocus = Boolean(activeBefore && this.dom.settingsPopover.contains(activeBefore));
     this._setPopoverOpen(this.dom.settingsPopover, open);
     this.dom.btnSettings.classList.toggle('active-toggle', open);
     this.dom.btnSettings.setAttribute('aria-expanded', String(open));
     this.dom.appRoot.classList.toggle('settings-open', open);
+    if (open && options?.focusFirst) {
+      this._getSettingsRowTargets()[0]?.focus();
+    } else if (!open && (options?.restoreFocus || hadInnerFocus)) {
+      if (!this.cinemaMode) {
+        this.dom.btnSettings.focus();
+      } else if (activeBefore && typeof activeBefore.blur === 'function') {
+        activeBefore.blur();
+      }
+    }
   }
 
   /** Restores saved playback speed, audio, narrator, and X-Ray preferences from `localStorage`. */

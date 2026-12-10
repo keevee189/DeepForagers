@@ -1551,6 +1551,13 @@ html, body {
   background: rgba(56, 232, 255, 0.08);
 }
 
+.speed-seg-btn:focus-visible {
+  outline: 2px solid rgba(56, 232, 255, 0.85);
+  outline-offset: 1px;
+  color: #ecfeff;
+  background: rgba(56, 232, 255, 0.14);
+}
+
 .speed-seg-btn.active {
   background: rgba(56, 232, 255, 0.2);
   border-color: rgba(56, 232, 255, 0.5);
@@ -1582,6 +1589,14 @@ html, body {
   background: rgba(176, 224, 255, 0.08);
   border-color: rgba(176, 224, 255, 0.16);
   color: var(--text);
+}
+
+.settings-row-btn:focus-visible {
+  outline: 2px solid rgba(56, 232, 255, 0.85);
+  outline-offset: 1px;
+  background: rgba(56, 232, 255, 0.12);
+  border-color: rgba(56, 232, 255, 0.42);
+  color: #ecfeff;
 }
 
 .settings-row-btn.active-toggle {
