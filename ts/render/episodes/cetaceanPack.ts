@@ -1804,7 +1804,7 @@ function drawSideProfileOrca(
       ctx.rotate(-pitchRad);
       ctx.translate(-x, -y);
       ctx.beginPath();
-      ctx.rect(-100, surfaceY, 4000, 4000);
+      ctx.rect(x - lengthPx * 0.7, surfaceY, lengthPx * 1.4, lengthPx * 1.2);
       ctx.clip();
       ctx.fillStyle = 'rgba(14, 116, 144, 0.30)';
       ctx.fillRect(x - lengthPx * 0.7, surfaceY, lengthPx * 1.4, lengthPx * 1.2);
@@ -2127,7 +2127,7 @@ function drawOrcaSpyhopSideStage(
     const bw = viewportWidth * berg.wFrac;
     const by = surfaceY + 4;
     ctx.save();
-    ctx.globalAlpha = berg.alpha;
+    ctx.globalAlpha *= berg.alpha;
     // Main tabular face (cool pale blue-white)
     ctx.fillStyle = '#dbeafe';
     ctx.beginPath();
