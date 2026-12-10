@@ -46,8 +46,8 @@ Visual inspection of the updated Orca Wave-Wash episode (`ts/render/episodes/cet
    - **Ice floe & emergence physics:** Sculpt the floe freeboard with top-lit snow bevels and shadowed underside lip, and add translucent caustic mottling to the submerged ice apron. Add a foaming waterline collar, expanding ripple rings, and `time`-driven cascading droplets around the emerging head.
    - **2.5D bokeh:** Strengthen below-surface 2.5D foreground depth-plane bokeh using cached offscreen sprites from `ts/render/depth25d.ts` (zero live `ctx.filter` blurs, throttled on mobile `W <= 640`, fading cleanly with `1 - 0.85 * xrayAlpha`).
 
-3. **Fix `drawAerialWeddellSeal` swimming wake & dorsal sheen:**
-   - Move the V-wake origin outside the seal's scaled shoulders/flanks, replace the two straight `2.0px` lines with curved organic ripple arcs that fade smoothly (`alpha: 0.36 → 0` via gradient), add soft trailing foam chevrons behind the sculling hind flippers, and soften the dorsal sheen into a subtle curved highlight (`0.26` opacity).
+3. **Replace rigid V-wake lines on both aerial Weddell seal (`drawAerialWeddellSeal`) and Ch 1–2 surging orcas (`drawOrcaWaveWashEpisode`) with vanishing bubble streams:**
+   - Replace the V-ripple stroke lines on the swimming seal and the straight `lineTo` Kelvin V-wake lines behind the Ch 1–2 surging orcas with `time`-driven, animated V-arm bubble streams (`d = Math.pow(t, 1.55)`, `alpha = Math.pow(1 - t, 1.5..1.6)`) that are dense close to the animal, diminish in density and opacity with distance, and disappear cleanly at the far end. Keep the central hind-flipper bubble trail and softened dorsal sheen (`0.24` opacity) on the seal.
 
 ## 3. Track Checklists
 
