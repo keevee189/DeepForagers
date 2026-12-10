@@ -311,22 +311,19 @@ export function drawThresherWhipEpisode(
       let x = home.x + (tx - home.x) * blend;
       let y = home.y + (ty - home.y) * blend;
       if (ep.chapter === 3) {
+        if (idx < ep.harvestedCount) return;
         const distMouth = Math.hypot(x - mouthX, y - mouthY);
-        const proxEat = distMouth < 36 * L;
-        if (idx < ep.harvestedCount || proxEat) {
-          // Brief glittering jaw-snap scale puff right at mouth on harvest
-          if (idx === ep.harvestedCount - 1 || proxEat) {
-            ctx.save();
-            ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
-            for (let k = 0; k < 5; k++) {
-              const ka = animTime * 6 + k * 1.25 + idx;
-              ctx.beginPath();
-              ctx.arc(mouthX + Math.cos(ka) * (8 + k * 3), mouthY + Math.sin(ka) * (6 + k * 2), 1.6, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            ctx.restore();
+        // Brief glittering jaw-snap scale puff right as the next stunned sardine is scooped into the mouth
+        if (idx === ep.harvestedCount && distMouth < 42 * L) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+          for (let k = 0; k < 5; k++) {
+            const ka = animTime * 6 + k * 1.25 + idx;
+            ctx.beginPath();
+            ctx.arc(mouthX + Math.cos(ka) * (8 + k * 3), mouthY + Math.sin(ka) * (6 + k * 2), 1.6, 0, Math.PI * 2);
+            ctx.fill();
           }
-          return;
+          ctx.restore();
         }
         // Pull approaching target gently toward mouth just before capture
         if (distMouth < 88 * L) {
@@ -3629,8 +3626,10 @@ export function drawSailfishInvisibleSwordEpisode(
   const ballCount = ep.chapter === 0 ? 44 : ep.chapter === 1 ? 66 : ep.chapter === 2 ? 56 : 26;
   const woundFrac = ep.chapter === 2 ? (ep.strikeU > 0.36 ? 0.15 : 0) : ep.chapter === 3 ? 0.3 : 0;
   const sailfishRepulsors: RepulsorActor[] = [];
-  if (ep.chapter === 2 && ep.strikeU > 0.32) {
-    sailfishRepulsors.push({ x: layout.billTipX, y: layout.billTipY, rx: ballR * 0.65, ry: ballR * 0.55, strength: 28 });
+  if (ep.chapter === 2 && ep.strikeU > 0.28) {
+    const slashRamp = Math.max(0, Math.min(1, (ep.strikeU - 0.28) / 0.14));
+    const smoothRamp = slashRamp * slashRamp * (3 - 2 * slashRamp);
+    sailfishRepulsors.push({ x: layout.billTipX, y: layout.billTipY, rx: ballR * 0.65, ry: ballR * 0.55, strength: 28 * smoothRamp });
   } else if (ep.chapter === 3) {
     sailfishRepulsors.push({ x: layout.heroX + L * 0.18, y: layout.heroY, rx: ballR * 0.72, ry: ballR * 0.5, strength: 24 });
   }

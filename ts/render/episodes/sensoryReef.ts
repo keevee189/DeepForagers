@@ -1408,7 +1408,7 @@ export function drawIguanaColdDiveEpisode(
   const jawX = ix + Math.cos(ep.pitchRad) * L * 0.34 * igDir;
   const jawY = iy + Math.sin(ep.pitchRad) * L * 0.34;
 
-  // Lava crabs scuttle & crouch as the iguana walks past on the basalt shore
+  // Lava crabs scuttle & crouch as the iguana walks past (fixed retreat direction prevents sign-flip teleport)
   for (let ci = 0; ci < 2; ci++) {
     const cxf = ci === 0 ? 0.22 : 0.4;
     const baseCx = sceneX(cxf);
@@ -1416,8 +1416,8 @@ export function drawIguanaColdDiveEpisode(
     const dist = ix - baseCx;
     const nearShore = !ep.submerged && Math.abs(dist) < L * 1.15;
     const alarm = nearShore ? Math.max(0, 1 - Math.abs(dist) / (L * 1.15)) : 0;
-    const fleeDir = dist >= 0 ? -1 : 1;
-    const scuttleX = fleeDir * alarm * 26 + (alarm > 0.1 ? Math.sin(time * 22 + ci) * 2.5 * alarm : 0);
+    const fleeDir = ci === 0 ? -1 : 1;
+    const scuttleX = fleeDir * alarm * 22 + (alarm > 0.1 ? Math.sin(time * 22 + ci) * 2.2 * alarm : 0);
     ctx.save();
     ctx.translate(baseCx + scuttleX, baseCy);
     ctx.scale(1, 1 - alarm * 0.2);
@@ -1425,7 +1425,7 @@ export function drawIguanaColdDiveEpisode(
     ctx.restore();
   }
 
-  // 4. Red algae garden (jaw-proximity cropping, hydrodynamic bend recoil & drifting scraps)
+  // 4. Red algae garden (monotonic cropping, jaw-proximity bend recoil & drifting scraps)
   const algaeSources: FluidImpulseSource[] = ep.submerged
     ? [{ x: ix, y: iy, vx: igDir * 48, radius: L * 0.9, strength: 0.56 }]
     : [];
@@ -1436,8 +1436,9 @@ export function drawIguanaColdDiveEpisode(
     const by = groundY(tf.xf);
     const jawDist = Math.hypot(bx - jawX, by - jawY);
     const jawCrop = ep.submerged && ep.grazeProgress > 0.02 && jawDist < L * 0.42 ? 1 - jawDist / (L * 0.42) : 0;
-    const eaten = tf.xf < 0.77 && (tf.order < ep.grazeProgress || jawCrop > 0.45);
-    const h = tf.h * PXM * 0.9 * (eaten ? 0.22 : 1 - jawCrop * 0.45);
+    const eatenBlend =
+      tf.xf < 0.77 ? Math.max(0, Math.min(1, (ep.grazeProgress - tf.order) / 0.08 + 0.5)) : 0;
+    const h = tf.h * PXM * 0.9 * (1 - eatenBlend * 0.78) * (1 - jawCrop * 0.14);
     const imp = computeFluidBendImpulse(bx, algaeSources, time, by);
     const bend = Math.sin(time * 0.9 + tf.ph) * 0.35 + Math.sin((t - 40) * 0.9) * 0.2 + imp.bendRad * 0.65;
     ctx.strokeStyle = tf.red ? (tf.hue > 0.5 ? '#dc2626' : '#be123c') : '#22c55e';
@@ -4768,14 +4769,15 @@ export function drawMantisShrimpStrikeEpisode(
     ctx.restore();
   }
 
-  // Tier 3 Transient Kinetic Story-Beat Badges (stacked clear of replay pill!)
+  // Tier 3 Transient Kinetic Story-Beat Badges (respects measured top HUD inset on mobile so banner never clips)
+  const mantisSafeTopY = Math.max(108, (rctx.hudLayout?.topInset ?? 108) + 22);
   if (ep.chapter === 2 && ep.ch3Beat === 'real_speed' && storyT >= 49.05 && storyT < 51.65) {
     drawCuttlefishKineticBadge(
       ctx,
       rctx,
       replayCenterX,
-      108,
-      '1.0× REAL SPEED • 2.7 ms (50× FASTER THAN A BLINK!)',
+      mantisSafeTopY,
+      w < 500 ? '1.0× REAL SPEED • 2.7 ms!' : '1.0× REAL SPEED • 2.7 ms (50× FASTER THAN A BLINK!)',
       '#38e8ff',
       w,
       h
@@ -4785,7 +4787,7 @@ export function drawMantisShrimpStrikeEpisode(
       ctx,
       rctx,
       replayCenterX,
-      138,
+      mantisSafeTopY + 30,
       'HIT #2 • 4,700°C SONOLUMINESCENCE',
       '#fde047',
       w,

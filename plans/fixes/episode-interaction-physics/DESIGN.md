@@ -96,7 +96,7 @@ Rather than bolting stateful physics arrays onto 24 episodes (which would break 
 ### Planned Files Touched (Upon Sign-Off)
 - **[NEW]** `ts/episodePhysics.ts` — Shared deterministic micro-physics primitives
 - **[NEW]** `tests/episode-physics.test.ts` — Unit tests for deterministic seeking, $C^0$ continuity, bounds, and zero NaN invariants
-- **[MODIFY]** `ts/episodes.ts`, `ts/simEngine.ts`, and `ts/render/episodes/{cetaceanPack,deepTinyLife,pelagicHunters,polarAbyssal,sensoryReef}.ts` — Wave-by-wave wiring per the 24-episode matrix
+- **[MODIFY]** `ts/pwa.ts`, `tsconfig.test.json`, `ts/episodes.ts`, and `ts/render/episodes/{cetaceanPack,deepTinyLife,pelagicHunters,polarAbyssal,sensoryReef}.ts` — Wave-by-wave wiring, PWA cache bump, and HUD exclusion parity (`ts/simEngine.ts` needed no changes)
 
 ---
 

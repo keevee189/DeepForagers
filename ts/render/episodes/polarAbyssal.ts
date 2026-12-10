@@ -249,7 +249,7 @@ export function drawBrinicleEpisode(
     }
   }
 
-  // Slow crawl-away / arm-curl recoil on benthic sea stars as the frost web approaches
+  // Slow crawl-away / arm-curl recoil on benthic sea stars as the frost web approaches (C0 continuous at freeze)
   {
     const starOffsets = [-115, -62, 68, 128];
     for (let si = 0; si < starOffsets.length; si++) {
@@ -258,11 +258,12 @@ export function drawBrinicleEpisode(
       const distFromCenter = Math.abs(baseOff);
       const webR = ep.touchedDown ? ep.webRadiusPx : 0;
       const frozen = webR >= distFromCenter - 4;
-      const approach = !frozen && webR > 4 ? Math.max(0, 1 - (distFromCenter - webR) / 72) : 0;
-      const crawlOut = frozen ? 0 : approach * 16;
+      const approach = webR > 4 ? Math.min(1, Math.max(0, 1 - (distFromCenter - webR) / 72)) : 0;
+      const crawlOut = approach * 16;
       const sx = cx + baseOff + side * crawlOut;
       const sy = floorY + 2 + (si % 2) * 3;
-      const curl = frozen ? 0 : Math.sin(time * 4.2 + si) * 0.25 * approach;
+      const freezeDamp = Math.max(0, Math.min(1, (distFromCenter - 4 - webR) / 14));
+      const curl = Math.sin(time * 4.2 + si) * 0.25 * approach * freezeDamp;
 
       ctx.save();
       ctx.translate(sx, sy);
@@ -1804,23 +1805,21 @@ export function drawBrinePoolEpisode(
       }
     }
   }
+  // Precompute eel screen positions once to avoid N^2 allocations inside drawEel
+  const eelCoords = ep.eels.map((e) => ({
+    eel: e,
+    x: centerX + e.x,
+    y: rctx.depthToY(e.depthM, cameraDepth, pxPerMeter),
+  }));
   const drawEel = (eel: BrineEelAgent): void => {
-    let ex = centerX + eel.x;
-    let ey = rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
+    const self = eelCoords.find((c) => c.eel === eel);
+    let ex = self ? self.x : centerX + eel.x;
+    let ey = self ? self.y : rctx.depthToY(eel.depthM, cameraDepth, pxPerMeter);
     // Soft eel-to-eel spacing so patrolling eels never overlap
-    const peerEels: RepulsorActor[] = [];
-    for (const other of ep.eels) {
-      if (other === eel) continue;
-      peerEels.push({
-        x: centerX + other.x,
-        y: rctx.depthToY(other.depthM, cameraDepth, pxPerMeter),
-        rx: 34,
-        ry: 16,
-        strength: 18,
-      });
-    }
-    if (peerEels.length > 0) {
-      const rep = computeBodyRepulsionOffset(ex, ey, peerEels, 1.0);
+    for (let i = 0; i < eelCoords.length; i++) {
+      const other = eelCoords[i]!;
+      if (other.eel === eel) continue;
+      const rep = computeBodyRepulsionOffset(ex, ey, [{ x: other.x, y: other.y, rx: 34, ry: 16, strength: 18 }], 1.0);
       ex += rep.dx;
       ey += rep.dy;
     }
@@ -2304,8 +2303,21 @@ export function drawBrinePoolEpisode(
     const cardH = 54;
     const rightPanelX = Math.max(centerX + 132, Math.min(viewportWidth - cardW - 24, rightShoreX + 52));
 
-    // 10a. Upper Seawater Card — parked well into upper-right open water, clear of eels & halocline
-    const seaCardY = Math.max(92, haloclineY - 228);
+    // 10a. Upper Seawater Card — parked below the top-right EXPEDITION globe card so nothing obscures it
+    let topRightClearY = Math.max(92, (rctx.hudLayout?.topInset ?? 92) + 8);
+    if (rctx.hudLayout?.obstacles) {
+      for (const obs of rctx.hudLayout.obstacles) {
+        if (obs.x < rightPanelX + cardW && obs.x + obs.w > rightPanelX && obs.y < viewportHeight * 0.45) {
+          topRightClearY = Math.max(topRightClearY, obs.y + obs.h + 12);
+        }
+      }
+    }
+    if (viewportWidth > 768) {
+      // Fallback clearance below top-right EXPEDITION mini-globe card if HUD obstacles haven't measured yet
+      topRightClearY = Math.max(topRightClearY, 224);
+    }
+    const brineCardY = Math.min(viewportHeight - 172, haloclineY + 96);
+    const seaCardY = Math.min(brineCardY - cardH - 14, Math.max(topRightClearY, haloclineY - 228));
     const seaTargetX = centerX + halfW * 0.42;
     const seaTargetY = haloclineY - 22;
     drawDottedCalloutLeader(
@@ -2332,7 +2344,6 @@ export function drawBrinePoolEpisode(
     ctx.fillText(seaStats, rightPanelX + 14, seaCardY + 42);
 
     // 10b. Lower Anoxic Brine Card — parked cleanly in lower-right margin, clear of center brine & floaters
-    const brineCardY = Math.min(viewportHeight - 172, haloclineY + 96);
     const brineTargetX = centerX + halfW * 0.45;
     const brineTargetY = haloclineY + 32;
     drawDottedCalloutLeader(

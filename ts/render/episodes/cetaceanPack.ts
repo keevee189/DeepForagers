@@ -1773,46 +1773,50 @@ export function drawOrcaWaveWashEpisode(
   drawOrganicAntarcticCoast(ctx, coastBaseX, viewportWidth, viewportHeight, ep.floeSeed + 101, time);
 
   // Calved drifting organic ice shards — pushed, lifted & tumbled by the soliton wave crest and orca pod
-  const orcaSlabRepulsors: RepulsorActor[] = ep.pod
-    .filter((o) => !o.underIce && o.z >= -2.2)
-    .map((o) => {
-      const op = proj(o.x, o.y, o.z);
-      return { x: op.x, y: op.y, rx: 56, ry: 26, strength: 34 };
-    });
-  const crestScreenX = ep.waveActive ? proj(ep.waveCrestX, 0, ep.waveAmplitudeM).x : -9999;
-
-  for (const slab of ep.calvedSlabs) {
-    const sp = proj(slab.x, slab.y, 0.35);
-    const rep = computeBodyRepulsionOffset(sp.x, sp.y, orcaSlabRepulsors, 1.0);
-    let waveDx = 0;
-    let waveLift = 0;
-    let waveTumble = 0;
-    if (ep.waveActive && ep.waveAmplitudeM > 0.25) {
-      const distCrest = sp.x - crestScreenX;
-      const crestEnv = Math.exp(-((distCrest * distCrest) / (82 * 82))) * ep.waveEnergy;
-      waveDx = crestEnv * 22;
-      waveLift = crestEnv * ep.waveAmplitudeM * 5.2;
-      waveTumble = crestEnv * Math.sin(time * 5.5 + slab.id * 1.7) * 0.55;
+  if (ep.calvedSlabs.length > 0) {
+    const orcaSlabRepulsors: RepulsorActor[] = [];
+    for (let oi = 0; oi < ep.pod.length; oi++) {
+      const o = ep.pod[oi]!;
+      if (!o.underIce && o.z >= -2.2) {
+        const op = proj(o.x, o.y, o.z);
+        orcaSlabRepulsors.push({ x: op.x, y: op.y, rx: 56, ry: 26, strength: 34 });
+      }
     }
-    const slabPts = generateOrganicIcePolygon(
-      slab.halfW,
-      slab.halfH * AERIAL_TILT_Y_SCALE,
-      ep.floeSeed + slab.id * 31,
-      8
-    );
-    ctx.save();
-    ctx.translate(sp.x + rep.dx + waveDx, sp.y + rep.dy - waveLift);
-    ctx.rotate(slab.rotationRad + waveTumble);
-    ctx.fillStyle = '#79bddf';
-    tracePolygon(ctx, slabPts, 2, 5);
-    ctx.fill();
-    ctx.fillStyle = '#eef7ff';
-    tracePolygon(ctx, slabPts);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 249, 235, 0.85)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.restore();
+    const crestScreenX = ep.waveActive ? proj(ep.waveCrestX, 0, ep.waveAmplitudeM).x : -9999;
+
+    for (const slab of ep.calvedSlabs) {
+      const sp = proj(slab.x, slab.y, 0.35);
+      const rep = computeBodyRepulsionOffset(sp.x, sp.y, orcaSlabRepulsors, 1.0);
+      let waveDx = 0;
+      let waveLift = 0;
+      let waveTumble = 0;
+      if (ep.waveActive && ep.waveAmplitudeM > 0.25) {
+        const distCrest = sp.x - crestScreenX;
+        const crestEnv = Math.exp(-((distCrest * distCrest) / (82 * 82))) * ep.waveEnergy;
+        waveDx = crestEnv * 22;
+        waveLift = crestEnv * ep.waveAmplitudeM * 5.2;
+        waveTumble = crestEnv * Math.sin(time * 5.5 + slab.id * 1.7) * 0.55;
+      }
+      const slabPts = generateOrganicIcePolygon(
+        slab.halfW,
+        slab.halfH * AERIAL_TILT_Y_SCALE,
+        ep.floeSeed + slab.id * 31,
+        6
+      );
+      ctx.save();
+      ctx.translate(sp.x + rep.dx + waveDx, sp.y + rep.dy - waveLift);
+      ctx.rotate(slab.rotationRad + waveTumble);
+      ctx.fillStyle = '#79bddf';
+      tracePolygon(ctx, slabPts, 2, 5);
+      ctx.fill();
+      ctx.fillStyle = '#eef7ff';
+      tracePolygon(ctx, slabPts);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 249, 235, 0.85)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // Main Sculpted Tabular Pack-Ice Floe (warm NW sunlit cream -> cool sapphire-periwinkle SE shadow)
@@ -3414,11 +3418,9 @@ export function drawGannetPlungeEpisode(
     });
   }
   const gannetWaveClock =
-    ep.chapter === 1 && ep.ch2Beat === 'slow_mo'
+    ep.chapter === 1 && (ep.ch2Beat === 'slow_mo' || ep.ch2Beat === 'rewind')
       ? 33.54 + Math.max(0, ep.impactU - 0.67) * 2.2
-      : ep.chapter === 1 && ep.ch2Beat === 'rewind'
-        ? 33.54 + Math.max(0, ep.impactU - 0.67) * 2.2
-        : t;
+      : t;
 
   if (waterY > -30 && waterY < height + 30) {
     ctx.beginPath();

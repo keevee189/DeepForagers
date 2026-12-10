@@ -118,3 +118,54 @@ test('computeTurbulentPlumePuffs & computeBurstPlumePuffs: deterministic, bounde
   assert.equal(burstMid.length, 12);
   assert.equal(computeBurstPlumePuffs(200, 300, 5.0, 6.6, 12, 24, 1.5).length, 0);
 });
+
+test('edge cases & guards: NaN/Infinity inputs, stacked caps, sign flips, null callbacks, count clamps', () => {
+  // 1. Body repulsion: NaN inputs, stacked maxPush cap, bow-wave boost (ahead > behind)
+  assert.deepEqual(computeBodyRepulsionOffset(Number.NaN, 100, [{ x: 100, y: 100, rx: 50 }]), { dx: 0, dy: 0, intensity: 0 });
+  const stacked = Array.from({ length: 10 }, () => ({ x: 100, y: 100, rx: 80, strength: 100 }));
+  const capped = computeBodyRepulsionOffset(110, 100, stacked, 1.0);
+  assert.ok(Math.hypot(capped.dx, capped.dy) <= 140.001);
+  const bowActor = [{ x: 100, y: 100, rx: 60, vx: 100, vy: 0, strength: 40 }];
+  const ahead = computeBodyRepulsionOffset(130, 100, bowActor);
+  const behind = computeBodyRepulsionOffset(70, 100, bowActor);
+  assert.ok(Math.abs(ahead.dx) > Math.abs(behind.dx));
+
+  // 2. Waterline splash packet: up vs down sign flip, [-26, 26] clamp, NaN guard
+  const downPkt = computeWaterlineSplashPacket(200, [{ x: 200, tCross: 1.0, direction: 'down' }], 1.1);
+  const upPkt = computeWaterlineSplashPacket(200, [{ x: 200, tCross: 1.0, direction: 'up' }], 1.1);
+  assert.ok(Math.abs(downPkt.waveDy + upPkt.waveDy) < 1e-6);
+  const hugeEvents = Array.from({ length: 12 }, () => ({ x: 200, tCross: 1.0, strength: 3, direction: 'down' as const }));
+  const clampedWave = computeWaterlineSplashPacket(200, hugeEvents, 1.08);
+  assert.ok(clampedWave.waveDy >= -26 && clampedWave.waveDy <= 26);
+  assert.deepEqual(computeWaterlineSplashPacket(Number.NaN, hugeEvents, 1.08), { waveDy: 0, foamAlpha: 0 });
+
+  // 3. Splash crown: dropletCount clamping (0, negative, > 24), up vs down height, NaN guard
+  assert.equal(computeSplashCrown({ x: 100, tCross: 1 }, 100, 1.15, 0).droplets.length, 0);
+  assert.equal(computeSplashCrown({ x: 100, tCross: 1 }, 100, 1.15, -5).droplets.length, 0);
+  assert.ok(computeSplashCrown({ x: 100, tCross: 1 }, 100, 1.15, 100).droplets.length <= 24);
+  assert.equal(computeSplashCrown({ x: Number.NaN, tCross: 1 }, 100, 1.15, 8).active, false);
+
+  // 4. Fluid bend impulse: [-1.05, 1.05] clamp, vx < 0 vs vx > 0 sign, propX === s.x fallback, pulse decay
+  const heavySources = Array.from({ length: 8 }, () => ({ x: 100, y: 200, vx: 80, radius: 100, strength: 0.9 }));
+  const clampedBend = computeFluidBendImpulse(110, heavySources, 2.0, 200);
+  assert.ok(clampedBend.bendRad <= 1.05 && clampedBend.bendRad >= -1.05);
+  const leftBend = computeFluidBendImpulse(110, [{ x: 100, y: 200, vx: -80, radius: 100, strength: 0.5 }], 2.0, 200);
+  assert.ok(leftBend.bendRad < 0);
+  const zeroDxBend = computeFluidBendImpulse(100, [{ x: 100, y: 200, radius: 80, strength: 0.4 }], 2.0, 200);
+  assert.ok(Number.isFinite(zeroDxBend.bendRad));
+  const decayedPulse = computeFluidBendImpulse(160, [{ x: 100, y: 200, radius: 120, strength: 0.7, tOrigin: 4.0, decaySec: 1.0 }], 6.6, 200);
+  assert.equal(decayedPulse.intensity, 0);
+
+  // 5. Wake trail: null/NaN callback, count > 24 cap, stepSec <= 0
+  assert.equal(computeWakeTrailPoints(() => null, 5.0, 8, 0.1).length, 0);
+  assert.equal(computeWakeTrailPoints(() => ({ x: Number.NaN, y: 10 }), 5.0, 8, 0.1).length, 0);
+  assert.ok(computeWakeTrailPoints((st) => ({ x: st * 10, y: 50 }), 10.0, 100, 0.1).length <= 24);
+  assert.equal(computeWakeTrailPoints((st) => ({ x: st * 10, y: 50 }), 5.0, 8, 0).length, 0);
+
+  // 6. Turbulent & burst plumes: null callback, tiny lifetime, count caps (40 / 32)
+  assert.equal(computeTurbulentPlumePuffs(() => null, 5.0, 10, 10, 2.0).length, 0);
+  assert.equal(computeTurbulentPlumePuffs((st) => ({ x: st, y: 0 }), 5.0, 10, 10, 0.01).length, 0);
+  assert.ok(computeTurbulentPlumePuffs((st) => ({ x: st, y: 0 }), 20.0, 100, 10, 2.0).length <= 40);
+  assert.ok(computeBurstPlumePuffs(100, 100, 1.0, 1.5, 100, 20, 2.0).length <= 32);
+  assert.equal(computeBurstPlumePuffs(Number.NaN, 100, 1.0, 1.5, 10, 20, 2.0).length, 0);
+});

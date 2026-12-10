@@ -2342,8 +2342,8 @@ function drawLarvaceanHouse(
   og.addColorStop(0, 'rgba(167, 139, 250, 0.08)');
   og.addColorStop(0.75, 'rgba(103, 232, 249, 0.13)');
   og.addColorStop(1, `rgba(103, 232, 249, ${0.26 - ep.clog * 0.08})`);
-  // Elastic membrane billowing coupled to tail-beat phase (damping as marine snow clogs the screens)
-  const billow = Math.sin(ep.tailPhase) * (1 - ep.clog * 0.78) * (1 - ep.collapse) * 0.045;
+  // Elastic membrane billowing driven by state.time (so boundary holds never freeze; damps as clog rises)
+  const billow = Math.sin(time * 5.0) * (1 - ep.clog * 0.78) * (1 - ep.collapse) * 0.045;
   const bRx = Math.max(1, rx * (1 + billow));
   const bRy = Math.max(1, ry * (1 - billow * 0.65));
   ctx.fillStyle = og;
@@ -3223,6 +3223,24 @@ export function drawCoralSpawningEpisode(
   ctx.restore();
   endHeroInspect(ctx, inspect);
 
+  // Precompute darting nocturnal reef cardinalfish positions & repulsion envelopes once per frame (zero per-bundle allocs)
+  const posMod = (v: number, m: number): number => ((v % m) + m) % m;
+  const coralFishList =
+    ep.fishSweep > 0.03
+      ? [
+          { x: L.fishX, y: L.fishY, sc: 1.0, dir: 1 },
+          { x: posMod(L.fishX + w * 0.34, w), y: L.fishY - 46 + Math.sin(time * 2.4) * 8, sc: 0.82, dir: -1 },
+          { x: posMod(L.fishX + w * 0.68, w), y: L.fishY + 38 + Math.cos(time * 2.1) * 7, sc: 0.78, dir: 1 },
+        ]
+      : [];
+  const coralFishRepulsors: RepulsorActor[] = coralFishList.map((cf, idx) => ({
+    x: cf.x,
+    y: cf.y,
+    rx: idx === 0 ? 38 : 32,
+    ry: idx === 0 ? 22 : 18,
+    strength: idx === 0 ? 22 : 18,
+  }));
+
   // 5. Tier B Inverted Snowstorm (cached glow sprite for > 20 rising bundles!)
   const sprite = getCoralBundleSprite();
   if (ep.spawnSnow > 0.03) {
@@ -3237,13 +3255,8 @@ export function drawCoralSpawningEpisode(
       const waveSurge = Math.sin(time * 1.35 + by * 0.015) * 14;
       let bxW = bx + waveSurge;
       let byW = by;
-      if (ep.fishSweep > 0.03) {
-        const fishRepulsors: RepulsorActor[] = [
-          { x: L.fishX, y: L.fishY, rx: 38, ry: 22, strength: 22 },
-          { x: (L.fishX + w * 0.34) % w, y: L.fishY - 46, rx: 32, ry: 18, strength: 18 },
-          { x: (L.fishX + w * 0.68) % w, y: L.fishY + 38, rx: 32, ry: 18, strength: 18 },
-        ];
-        const rep = computeBodyRepulsionOffset(bxW, byW, fishRepulsors, 1.0);
+      if (coralFishRepulsors.length > 0) {
+        const rep = computeBodyRepulsionOffset(bxW, byW, coralFishRepulsors, 1.0);
         bxW += rep.dx;
         byW += rep.dy;
       }
@@ -3278,7 +3291,7 @@ export function drawCoralSpawningEpisode(
   }
 
   // 3 Darting Nocturnal Reef Cardinalfish snapping at rising bundles (Ch 3, Tier B shading)
-  if (ep.fishSweep > 0.03) {
+  if (coralFishList.length > 0) {
     const fishGrad = rctx.getCachedGradient('ep_deepTinyLife_3041_fishGrad', () => {
       const g = ctx.createLinearGradient(0, -9, 0, 9);
       g.addColorStop(0, '#334155');
@@ -3286,12 +3299,7 @@ export function drawCoralSpawningEpisode(
       g.addColorStop(1, '#94a3b8');
       return g;
     });
-    const fishList = [
-      { x: L.fishX, y: L.fishY, sc: 1.0, dir: 1 },
-      { x: (L.fishX + w * 0.34) % w, y: L.fishY - 46 + Math.sin(time * 2.4) * 8, sc: 0.82, dir: -1 },
-      { x: (L.fishX + w * 0.68) % w, y: L.fishY + 38 + Math.cos(time * 2.1) * 7, sc: 0.78, dir: 1 },
-    ];
-    for (const cf of fishList) {
+    for (const cf of coralFishList) {
       ctx.save();
       ctx.globalAlpha = ep.fishSweep;
       ctx.translate(cf.x, cf.y);

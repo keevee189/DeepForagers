@@ -9737,6 +9737,11 @@ export function getEpisodeCanvasExclusions(
   if (ep.kind === 'larvacean_mucus_palace') return [larvaceanCardRect(w, h)];
   if (ep.kind === 'coral_spawning') return [coralSpawningCardRect(w, h)];
   if (ep.kind === 'dolphin_mud_ring') return [dolphinHuntCardRect(w, h)];
+  if (ep.kind === 'mantis_shrimp_strike') {
+    const boxW = 152;
+    const boxH = 204;
+    return [{ x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5)), w: boxW, h: boxH }];
+  }
   if (ep.kind === 'humboldt_squid_double_life') {
     return [humboldtCardRect(w, h)];
   }
