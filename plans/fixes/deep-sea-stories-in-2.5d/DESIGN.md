@@ -80,7 +80,7 @@ Every Deep-Sea Story gets the same 2.5D world-depth grammar as the Hero Divers, 
 ### 2.2 Scope
 - **In:** all 24 episodes (inventory §2.3), fully migrated; the "2.5D for every future episode" policy and its doc and test changes (§2.0); the 9 episode-only creature kinds; shared helpers in `ts/render/depth25d.ts`; the three renderer gates; spotlight and feature-anchor parity; depth-aware repulsion in `ts/episodePhysics.ts`; tests; blueprint and `REQUIREMENTS.md` updates when each batch ships.
 - **Out:**
-  - Hero Diver art and the items still open from `heros-2.5d-review-fixes` §2.3: **S4** (fluke shape), **S5** (proboscis), **N1** (ice-ceiling gradient caching), **N3** (ice fade constant) and **N4** (beaked whale surface float). They stay deferred; see that spec, not duplicated here. **N2** (far-to-near `hitTestScene` order) is the exception proposed for F0 (§6 Q6), because episode foreground actors make it matter more.
+  - Hero Diver art and the items still open from `heros-2.5d-review-fixes` §2.3: **S4** (fluke shape), **S5** (proboscis), **N1** (ice-ceiling gradient caching), **N3** (ice fade constant) and **N4** (beaked whale surface float). They stay deferred; see that spec, not duplicated here. **N2** (far-to-near `hitTestScene` order) is the exception: it is **in scope in F0** (§6 Q6, decided), because episode foreground actors make it matter more.
   - Any new narration, spotlight copy, telemetry numbers or Science Claims. 2.5D is visual only; if a batch needs words, that goes in a separate fix.
   - New physics behaviour beyond depth gating.
   - Real-device GPU measurement (still deferred, blueprint §6).
@@ -146,6 +146,8 @@ F0.6 **Tier B audit of the 9 episode-only creature kinds** in `ts/render/creatur
 
 F0.7 **Episode depth markers (to verify).** `_drawDepthMarkers` runs in world-pass episodes with `state.diver` (`ts/renderer.ts:2095`). Check which list an episode shows, for example a sperm-whale label in `whalefall`. If it is wrong, give episodes the neutral oceanographic list. This is the same class as review S1.
 
+F0.9 **Near-to-far hit-test order (`heros-2.5d-review-fixes` N2, decided Q6).** `hitTestScene` (`ts/renderer.ts:411–424`) tests creatures nearest first (smallest `z`). A foreground actor in front of a far one then wins the click. Covered by the review's test candidate T4 (§F0.8). It also changes hero dives, so the F0 hero smoke covers it.
+
 F0.8 **Tests (F0 lands green with no visible change):**
 - `tests/depth25d.test.ts`:
   - `computeEpisodeActorDepth` is deterministic (same inputs → same `z`);
@@ -154,6 +156,7 @@ F0.8 **Tests (F0 lands green with no visible change):**
   - each preset stays within bounds.
 - `tests/episode-physics.test.ts`: depth-gated repulsion equals today's output when `z` is omitted, and falls off across planes.
 - A parity test: for every id in `EPISODE_25D_ENABLED`, the renderer projection, `hitTestScene` and `resolveSpotlightScreenPos` agree (this extends the existing `resolveSpotlightScreenPos agrees with hitTestScene` test). It is data-driven over the set, so each batch is covered just by adding its ids.
+- `hitTestScene` returns the nearest creature when a foreground and a background creature overlap (review T4, for F0.9).
 - A seek-determinism test: the actor depths at a chapter seek equal those reached by playing through.
 - A frame-budget record: measure the 2D baseline (headless, JS only) of one scene per batch **before** F0 changes anything, so later numbers are compared with the right baseline.
 
@@ -328,6 +331,7 @@ flowchart LR
 ## 5. Decision Log
 - **2026-12-10 (Q1, decided by Vijay):** *"we want to fully migrate all episodes. We also want any future episode to be 2.5D."* Scope is all 24 Rare Ocean Episodes, fully migrated, and 2.5D is mandatory for every future episode (§2.0). Rejected: (b) a two-step commitment with a lighter treatment for B5–B7; (c) the 9 deep or dark stories only.
 - **2026-12-10 (Q2, decided by Vijay):** *"I agree."* The hero and all clickable targets stay on the `z = 0` stage plane, in position and scale. Front/back overlap with other actors is done by draw order only; the click point never moves. Only non-clickable actors (schools, bystanders, background animals, particles) get depth planes from `computeEpisodeActorDepth`. If a future episode truly needs a target that moves through depth, it must use the shared projection helper in both the renderer and the hit-test, and the F0 parity test must cover it. Rejected: targets free to move in depth, because each of the 24 per-episode hit-test branches would need the projection and any missed branch means misplaced clicks.
+- **2026-12-10 (Q6, decided by Vijay):** *"Yes"* — `heros-2.5d-review-fixes` N2 (near-to-far `hitTestScene` order + test T4) moves into F0 (F0.9). Its other deferred items (S4, S5, N1, N3, N4) stay out. Rejected: leaving N2 deferred, because F0 already rewires that loop and the pilot adds foreground actors.
 - **2026-12-10 (Exploring):** One umbrella spec with batches rather than 7 separate fix specs. This avoids repeating the same foundation in each and keeps one inventory. Its cost is a long-lived spec folder (§6 Q7).
 - **2026-12-10 (Q3, decided by Vijay's pilot plan):** roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), so the pilot can go live alone; it is deleted after B7 (§2.0). Rejected: flipping `!state.episode` for all 24 at once, which would show 2.5D particles around flat 2D casts in un-migrated episodes.
 - **2026-12-10 (Pilot, decided by Vijay):** *"Lets first pick one episode that is a good representative, make sure we migrate it fully. Learn and tweak our expectations, set new requirements and at that time migrate all of the rest of the episodes."* / *"Humbolt is a good candidate."* Order: F0 → Pilot `humboldt_squid_double_life` → Learn gate → B1–B7 (re-planned at the gate). Rejected: starting straight into batches; `hammerhead_breath_hold` and `thresher_whip` as the pilot.
@@ -338,10 +342,10 @@ flowchart LR
 1. ~~**Scope**~~ — **Decided 2026-12-10:** all 24, fully migrated, and every future episode is 2.5D (§2.0, Decision Log).
 2. ~~**Targets and hero on `z = 0`**~~ — **Decided 2026-12-10:** yes (Decision Log).
 3. ~~**Allow-list or one switch**~~ — **Decided 2026-12-10:** allow-list, needed for the pilot (Decision Log).
-4. **`bubble_net` curtain:** promote its bespoke depth-sorted curtain into a shared `drawBubbleCylinder3D` (blueprint §2), or leave it bespoke and add only the water column? Leaving it saves the A/B lab; nothing else plans to use the primitive yet.
-5. **Review cadence (after the pilot; the pilot gets its own full review):** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
-6. **Fold `heros-2.5d-review-fixes` N2 (far-to-near hit-test order) into F0?** Recommended: episode foreground actors make the mis-click more likely. Its other deferred items (S4, S5, N1, N3, N4) stay out.
+4. *(Proposed for the Learn gate.)* **`bubble_net` curtain:** promote its bespoke depth-sorted curtain into a shared `drawBubbleCylinder3D` (blueprint §2), or leave it bespoke and add only the water column? Leaving it saves the A/B lab; nothing else plans to use the primitive yet.
+5. *(Proposed for the Learn gate.)* **Review cadence (after the pilot; the pilot gets its own full review):** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
+6. ~~**Fold N2 into F0**~~ — **Decided 2026-12-10:** yes (F0.9, Decision Log).
 7. **One umbrella spec for all batches, or a sub-spec per batch?** The umbrella stays in `plans/fixes/` until B7 is done.
 8. **ui-issue #2 (Humboldt O₂ card over the halo, mobile):** fix it inside the pilot, since the pilot touches the same scene and must keep 2.5D clear of HUD cards anyway (recommended), or keep it a separate fix?
-9. **Special cameras (B7):** give `orca_wave_wash`, `gannet_plunge_dive` and `iguana_cold_dive` a reduced "depth-only" 2.5D (haze, attenuation, particles; no parallax), or the full treatment?
+9. *(Proposed for the Learn gate.)* **Special cameras (B7):** give `orca_wave_wash`, `gannet_plunge_dive` and `iguana_cold_dive` a reduced "depth-only" 2.5D (haze, attenuation, particles; no parallax), or the full treatment?
 10. **Branching:** implement on a feature branch cut from the day branch when approved (e.g. `<YYYYMMDD>-deep-sea-stories-in-2.5d`)? This spec is committed on `20261209`, at the tip `20261209-episode-interaction-physics` had before it was fast-forwarded into the day branch and deleted locally.
