@@ -1,19 +1,22 @@
-# Fix Spec: All 24 Deep-Sea Stories (Rare Ocean Episodes) in 2.5D (`deep-sea-stories-in-2.5d`)
+# Fix Spec: Deep-Sea Stories in 2.5D — Foundation, Humboldt Pilot & Learn Gate (`deep-sea-stories-2.5d-pilot`)
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
 **Status: Exploring** — spec only. Nothing is built. Open questions for Vijay are in §6.
 
+> **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes get a follow-up spec (working name `deep-sea-stories-2.5d-rollout`, or one spec per batch; decided at the Learn gate), written from the pilot's lessons. It links back here for the inventory (§2.3) instead of copying it. The pre-pilot batch draft is kept in §2.5b only as input to that spec.
+
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Exploring | 2026-12-10 | Drafted on `20261209-episode-interaction-physics` at `b9d202a`. Awaiting answers to §6 and *"Fix spec approved"*. |
-| Implemented | Pending | | One checkpoint commit per batch (`fix(deep-sea-stories-in-2.5d): F0 implemented`, `… B1 implemented`, …). |
-| Archived | Pending | | Only after every batch's review rows in §4 read `PASS` and Vijay says *"Verified, archive the fix"*. |
+| Implemented | Pending | | Two checkpoint commits: `fix(deep-sea-stories-2.5d-pilot): F0 implemented`, then `fix(deep-sea-stories-2.5d-pilot): pilot implemented`. |
+| Learn gate | Pending | | §2.5a filled in; follow-up spec drafted; Vijay signs off. |
+| Archived | Pending | | After the F0 and pilot review rows in §4 read `PASS`, the Learn gate is signed off, and Vijay says *"Verified, archive the fix"*. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (Track A is N/A; see §3).
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) (§3.5 2.5D world depth and the 2.5D checklist items), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (spotlights and targets only). [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md) is N/A: no sound changes.
-- **Basis:** [`plans/2.5d-migration-blueprint.md`](../../2.5d-migration-blueprint.md) §4 (5-step recipe) and §5 Phases 2–3, which this spec replaces with one batched plan.
+- **Basis:** [`plans/2.5d-migration-blueprint.md`](../../2.5d-migration-blueprint.md) §4 (5-step recipe) and §5 Phases 2–3, which this spec and its follow-up replace.
 - **Prior art:** [`spermy-in-2.5d`](../../fixed/spermy-in-2.5d/DESIGN.md), [`heros-in-2.5d`](../../fixed/heros-in-2.5d/DESIGN.md), [`heros-2.5d-polish-and-surface`](../../fixed/heros-2.5d-polish-and-surface/DESIGN.md), [`heros-2.5d-review-fixes`](../../fixed/heros-2.5d-review-fixes/DESIGN.md) and its review [`report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md), and [`episode-interaction-physics`](../../fixed/episode-interaction-physics/DESIGN.md), which this branch adds.
 
 ---
@@ -78,8 +81,10 @@ Every Deep-Sea Story gets the same 2.5D world-depth grammar as the Hero Divers, 
 5. X-Ray off gives back the exact natural view. X-Ray on fades the 2.5D natural shading with the skin (`1 − 0.74·xa`).
 
 ### 2.2 Scope
-- **In:** all 24 episodes (inventory §2.3), fully migrated; the "2.5D for every future episode" policy and its doc and test changes (§2.0); the 9 episode-only creature kinds; shared helpers in `ts/render/depth25d.ts`; the three renderer gates; spotlight and feature-anchor parity; depth-aware repulsion in `ts/episodePhysics.ts`; tests; blueprint and `REQUIREMENTS.md` updates when each batch ships.
+- **Goal across both specs:** all 24 episodes fully migrated (§2.0).
+- **In (this spec):** F0 (§2.4), the full migration of `humboldt_squid_double_life` (§2.5), and the Learn gate (§2.5a); the inventory of all 24 (§2.3) as the basis for the follow-up; the "2.5D for every future episode" policy and its doc and test changes (§2.0); the 9 episode-only creature kinds; shared helpers in `ts/render/depth25d.ts`; the three renderer gates; spotlight and feature-anchor parity; depth-aware repulsion in `ts/episodePhysics.ts`; tests; blueprint and `REQUIREMENTS.md` updates when each batch ships.
 - **Out:**
+  - The other 23 episodes: the follow-up spec.
   - Hero Diver art and the items still open from `heros-2.5d-review-fixes` §2.3: **S4** (fluke shape), **S5** (proboscis), **N1** (ice-ceiling gradient caching), **N3** (ice fade constant) and **N4** (beaked whale surface float). They stay deferred; see that spec, not duplicated here. **N2** (far-to-near `hitTestScene` order) is the exception: it is **in scope in F0** (§6 Q6, decided), because episode foreground actors make it matter more.
   - Any new narration, spotlight copy, telemetry numbers or Science Claims. 2.5D is visual only; if a batch needs words, that goes in a separate fix.
   - New physics behaviour beyond depth gating.
@@ -182,7 +187,7 @@ Vijay: *"Lets first pick one episode that is a good representative, make sure we
    - the standards and template (new 2.5D requirements);
    - `REQUIREMENTS.md`.
    Vijay signs the Learn gate off before B1.
-4. **B1–B7 — the other 23 episodes**, as re-planned at the Learn gate. The table below is the **pre-pilot draft** and is expected to change.
+4. **B1–B7 — the other 23 episodes: the follow-up spec**, re-planned at the Learn gate. §2.5b below is only the **pre-pilot draft**, kept as input.
 
 #### 2.5a Learn gate — what the pilot must answer (filled after P)
 | Question | How we find out | Answer |
@@ -197,7 +202,7 @@ Vijay: *"Lets first pick one episode that is a good representative, make sure we
 | New requirements for the standards / template / `REQUIREMENTS.md` | Retrospective | |
 | Changes to the batch plan (order, grouping, review cadence) | Retrospective | |
 
-#### 2.5b Batches after the pilot (pre-pilot draft)
+#### 2.5b Batches after the pilot (pre-pilot draft — input to the follow-up spec, not in scope here)
 Each batch follows blueprint §4 steps 1, 3, 4 and 5. Step 2 (an A/B `preview.html` lab) is required **only** in B2, because only B2 adds new biome primitives.
 
 | Batch | Episodes | Why this order | Main work | Effort |
@@ -243,7 +248,7 @@ flowchart LR
 - `ts/episodes.ts`: `resolveEpisodeFeatureWorldPos` parity only.
 - `ts/episodePhysics.ts`: optional `z` in `computeBodyRepulsionOffset`.
 - `ts/render/creatures.ts`: the 9 episode-only kinds.
-- `ts/render/episodes/{polarAbyssal,cetaceanPack,pelagicHunters,sensoryReef,deepTinyLife}.ts`: per batch.
+- `ts/render/episodes/deepTinyLife.ts`: the Humboldt pilot only (the other chunks belong to the follow-up spec).
 - `ts/render/episodesShared.ts`: snow field in `EpisodeRenderContext`.
 - `ts/pwa.ts`: `SHELL_CACHE` bump per batch that changes shipped JS.
 - Tests: `tests/depth25d.test.ts`, `tests/episode-physics.test.ts`, `tests/simulation.test.ts` (parity / determinism), `tests/ui/smoke.ui.ts` (F0 only, if any control changes; none planned).
@@ -293,7 +298,7 @@ flowchart LR
    - A diff means copy leaked in; treat it as a finding. Wrong-animal tokens are the class seen before: "our sperm whale", the depth markers.
 6. **Port hygiene.** Agents use their own port (Claude `8124`, stopped with `fuser -k 8124/tcp`). The `episode-interaction-physics` `/check-ui` row names `localhost:8123`, which is Vijay's port. Do not repeat that.
 
-### 4.2 Lean verification per batch (compute is scarce)
+### 4.2 Lean verification for F0 and the pilot (compute is scarce; the same recipe is proposed for the follow-up batches)
 - **Once per batch:** `npm run typecheck && npm run build && npm test`.
 - **`npm run test:ui`:** at F0, because it touches shared `ts/renderer.ts` gates, and at the day-branch merge gate. Batch-only chunk edits skip it unless shared UI files change.
 - **Live walk (one pass per batch, own port):**
@@ -302,9 +307,9 @@ flowchart LR
   - Check for 0 console, page or HTTP errors, and that clicking each target still opens it.
   - Record exactly what was walked.
 - **Performance:** one headless sample (JS only, labelled as such) of two scenes per batch, compared with the F0 baseline. Budget: ≤ +1.2 ms/frame at desktop size, matching the hero measurement.
-- **Review:** after the batch checkpoint commit, one real `/check-code <base> plans/fixes/deep-sea-stories-in-2.5d` and one `/check-ui plans/fixes/deep-sea-stories-in-2.5d <base> http://localhost:8124`. Re-check limits as in `AGENTS.md`. Q5 offers merging batches into fewer review rounds.
+- **Review:** after the batch checkpoint commit, one real `/check-code <base> plans/fixes/deep-sea-stories-2.5d-pilot` and one `/check-ui plans/fixes/deep-sea-stories-2.5d-pilot <base> http://localhost:8124`. Re-check limits as in `AGENTS.md`. Q5 offers merging batches into fewer review rounds.
 
-### 4.3 Record (filled per batch)
+### 4.3 Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | F0 `typecheck && build && test` + `test:ui` | | | |
@@ -319,12 +324,6 @@ flowchart LR
 | P `/check-ui` | | | |
 | P Vijay playthrough | | | |
 | L Learn gate signed off (§2.5a filled; spec, standards and template updated) | | | |
-| B1 `typecheck && build && test` | | | |
-| B1 live walk (list exactly what was walked) | | | |
-| B1 checkpoint commit | | | |
-| B1 `/check-code` | | | |
-| B1 `/check-ui` | | | |
-| *(B2–B7: same five rows each, added when the batch starts)* | | | |
 
 ---
 
@@ -332,7 +331,7 @@ flowchart LR
 - **2026-12-10 (Q1, decided by Vijay):** *"we want to fully migrate all episodes. We also want any future episode to be 2.5D."* Scope is all 24 Rare Ocean Episodes, fully migrated, and 2.5D is mandatory for every future episode (§2.0). Rejected: (b) a two-step commitment with a lighter treatment for B5–B7; (c) the 9 deep or dark stories only.
 - **2026-12-10 (Q2, decided by Vijay):** *"I agree."* The hero and all clickable targets stay on the `z = 0` stage plane, in position and scale. Front/back overlap with other actors is done by draw order only; the click point never moves. Only non-clickable actors (schools, bystanders, background animals, particles) get depth planes from `computeEpisodeActorDepth`. If a future episode truly needs a target that moves through depth, it must use the shared projection helper in both the renderer and the hit-test, and the F0 parity test must cover it. Rejected: targets free to move in depth, because each of the 24 per-episode hit-test branches would need the projection and any missed branch means misplaced clicks.
 - **2026-12-10 (Q6, decided by Vijay):** *"Yes"* — `heros-2.5d-review-fixes` N2 (near-to-far `hitTestScene` order + test T4) moves into F0 (F0.9). Its other deferred items (S4, S5, N1, N3, N4) stay out. Rejected: leaving N2 deferred, because F0 already rewires that loop and the pilot adds foreground actors.
-- **2026-12-10 (Exploring):** One umbrella spec with batches rather than 7 separate fix specs. This avoids repeating the same foundation in each and keeps one inventory. Its cost is a long-lived spec folder (§6 Q7).
+- **2026-12-10 (Q7, decided by Vijay):** *"b it is"* — split. This spec (renamed from `deep-sea-stories-in-2.5d` to `deep-sea-stories-2.5d-pilot`) covers F0 + Humboldt pilot + Learn gate and is archived after them. The other 23 episodes get a follow-up spec written at the Learn gate, linking here for the inventory. Rejected: one umbrella spec held open across 8 phases (long, hard-to-audit review rows; larger `/check-code` diffs).
 - **2026-12-10 (Q3, decided by Vijay's pilot plan):** roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), so the pilot can go live alone; it is deleted after B7 (§2.0). Rejected: flipping `!state.episode` for all 24 at once, which would show 2.5D particles around flat 2D casts in un-migrated episodes.
 - **2026-12-10 (Pilot, decided by Vijay):** *"Lets first pick one episode that is a good representative, make sure we migrate it fully. Learn and tweak our expectations, set new requirements and at that time migrate all of the rest of the episodes."* / *"Humbolt is a good candidate."* Order: F0 → Pilot `humboldt_squid_double_life` → Learn gate → B1–B7 (re-planned at the gate). Rejected: starting straight into batches; `hammerhead_breath_hold` and `thresher_whip` as the pilot.
 
@@ -345,7 +344,7 @@ flowchart LR
 4. *(Proposed for the Learn gate.)* **`bubble_net` curtain:** promote its bespoke depth-sorted curtain into a shared `drawBubbleCylinder3D` (blueprint §2), or leave it bespoke and add only the water column? Leaving it saves the A/B lab; nothing else plans to use the primitive yet.
 5. *(Proposed for the Learn gate.)* **Review cadence (after the pilot; the pilot gets its own full review):** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
 6. ~~**Fold N2 into F0**~~ — **Decided 2026-12-10:** yes (F0.9, Decision Log).
-7. **One umbrella spec for all batches, or a sub-spec per batch?** The umbrella stays in `plans/fixes/` until B7 is done.
+7. ~~**One spec or split**~~ — **Decided 2026-12-10:** split; this spec = F0 + pilot + Learn gate (Decision Log).
 8. **ui-issue #2 (Humboldt O₂ card over the halo, mobile):** fix it inside the pilot, since the pilot touches the same scene and must keep 2.5D clear of HUD cards anyway (recommended), or keep it a separate fix?
 9. *(Proposed for the Learn gate.)* **Special cameras (B7):** give `orca_wave_wash`, `gannet_plunge_dive` and `iguana_cold_dive` a reduced "depth-only" 2.5D (haze, attenuation, particles; no parallax), or the full treatment?
 10. **Branching:** implement on a feature branch cut from the day branch when approved (e.g. `<YYYYMMDD>-deep-sea-stories-in-2.5d`)? This spec is committed on `20261209`, at the tip `20261209-episode-interaction-physics` had before it was fast-forwarded into the day branch and deleted locally.
