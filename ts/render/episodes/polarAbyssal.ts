@@ -1808,33 +1808,36 @@ export function drawBrinePoolEpisode(
     }
   }
 
-  // 3b. Suspended hypersaline salt-shimmer motes & X-Ray halophilic archaea
+  // 3b. Suspended hypersaline salt-shimmer motes & X-Ray halophilic archaea (2.5D depth-layered)
   for (let i = 0; i < 34; i++) {
-    const mx = leftShoreX + 18 + ((i * 73 + time * (4 + (i % 3))) % Math.max(40, halfW * 2 - 36));
+    const depth = computeEpisodeActorDepth('brine_pool', i, 8, 'background');
+    const mx = leftShoreX + 18 + ((i * 73 + time * (4 + (i % 3)) * depth.scale) % Math.max(40, halfW * 2 - 36));
     const my = haloclineY + 14 + ((i * 37) % Math.max(24, Math.min(130, floorY - haloclineY + 12)));
-    const shimmer = 0.22 + 0.2 * Math.sin(time * 2.1 + i);
+    const shimmer = (0.22 + 0.2 * Math.sin(time * 2.1 + i)) * depth.alpha;
     ctx.fillStyle =
       xrayAlpha > 0.25 && i % 3 === 0
-        ? `rgba(251, 191, 36, ${0.35 + xrayAlpha * 0.45})`
+        ? `rgba(251, 191, 36, ${(0.35 + xrayAlpha * 0.45) * depth.alpha})`
         : `rgba(167, 243, 208, ${shimmer})`;
     ctx.beginPath();
-    ctx.arc(mx, my, xrayAlpha > 0.25 && i % 3 === 0 ? 2.1 : 1.3, 0, Math.PI * 2);
+    ctx.arc(mx, my, (xrayAlpha > 0.25 && i % 3 === 0 ? 2.1 : 1.3) * depth.scale, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // 3c. Preserved / pickled shells resting eerily intact along the anoxic submerged banks
+  // 3c. Preserved / pickled shells resting eerily intact along the anoxic submerged banks (2.5D depth-hazed)
   const pickledOffsets = [-halfW + 34, -halfW + 74, halfW - 38, halfW - 82];
   for (let i = 0; i < pickledOffsets.length; i++) {
+    const depth = computeEpisodeActorDepth('brine_pool', 100 + i, 12, 'background');
     const px = centerX + pickledOffsets[i]!;
     const py = haloclineY + 28 + (i % 2) * 18;
     ctx.save();
     ctx.translate(px, py);
+    ctx.scale(depth.scale, depth.scale);
     ctx.rotate((i % 2 === 0 ? 1 : -1) * 0.28);
-    ctx.fillStyle = 'rgba(214, 211, 209, 0.52)';
+    ctx.fillStyle = `rgba(214, 211, 209, ${(0.52 * depth.alpha).toFixed(3)})`;
     ctx.beginPath();
     ctx.ellipse(0, 0, 8.5, 5.2, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(163, 230, 53, 0.25)';
+    ctx.strokeStyle = `rgba(163, 230, 53, ${(0.25 * depth.alpha).toFixed(3)})`;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();

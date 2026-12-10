@@ -3122,6 +3122,15 @@ export function drawLarvaceanEpisode(
   const labelRects: HudRect[] = [];
 
   drawLarvaceanWater(ctx, ep, w, h, time);
+  const lvPreset: EpisodeWaterColumnPreset = ep.darkness > 0.55 ? 'midnight' : 'twilight';
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: lvPreset,
+    xrayAlpha: xa,
+  });
   drawLarvaceanFarHouses(ctx, ep, w, h, time);
   drawLarvaceanSnow(ctx, w, h, time, false, ep.fall);
   drawLarvaceanSeafloor(ctx, L, w, h, time, ep.floorRise, ep.cucumberApproach);
@@ -3175,6 +3184,14 @@ export function drawLarvaceanEpisode(
     endHeroInspect(ctx, inspect);
   }
   drawLarvaceanSnow(ctx, w, h, time, true, ep.fall);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: lvPreset,
+    xrayAlpha: xa,
+  });
 
   // Hover rings for the 3 clickable targets
   const ring = (px: number, py: number, rad: number, color: string) => {

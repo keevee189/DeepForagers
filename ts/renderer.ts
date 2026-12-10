@@ -116,7 +116,7 @@ export type PortraitTarget =
   | { kind: 'creature'; creatureId: string }
   | { kind: 'episode_feature'; featureId: EpisodeFeatureId };
 
-/** Episodes that have completed 2.5D migration. Pilot + Wave 1 (B1+B2); populated per wave. */
+/** Episodes that have completed 2.5D migration. Pilot + Wave 1 + Wave 2 (B1–B4); populated per wave. */
 export const EPISODE_25D_ENABLED: ReadonlySet<RareEpisodeId> = new Set<RareEpisodeId>([
   'humboldt_squid_double_life',
   'brinicle',
@@ -124,6 +124,13 @@ export const EPISODE_25D_ENABLED: ReadonlySet<RareEpisodeId> = new Set<RareEpiso
   'dvm',
   'bubble_net',
   'hydrothermal',
+  'brine_pool',
+  'barreleye_thief',
+  'thresher_whip',
+  'blue_whale_gulp',
+  'swordfish_bullet_time',
+  'hammerhead_breath_hold',
+  'larvacean_mucus_palace',
 ]);
 
 /** True when the active scene uses the shared 2.5D depth pipeline (all Hero Divers + enabled episodes). */

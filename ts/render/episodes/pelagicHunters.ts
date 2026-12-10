@@ -39,6 +39,14 @@ import {
 import type { SwordfishLayout } from "../../episodes.js";
 import { applyHeroInspect } from "../../data.js";
 import {
+  computeEpisodeActorDepth,
+  createBioCloudParticles,
+  drawBioBloomLayer,
+  drawDorsalCaustics,
+  drawEpisodeWaterColumn25d,
+  type EpisodeWaterColumnPreset,
+} from "../depth25d.js";
+import {
   type HudRect,
 } from "../hudLayout.js";
 import {
@@ -220,19 +228,20 @@ export function drawThresherWhipEpisode(
     y: number,
     rot: number,
     alpha: number,
-    fallback: string
+    fallback: string,
+    depthScale = 1
   ): void => {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
     ctx.rotate(rot);
     if (sprite) {
-      ctx.scale(spriteScale, spriteScale);
+      ctx.scale(spriteScale * depthScale, spriteScale * depthScale);
       ctx.drawImage(sprite, -34, -12);
     } else {
       ctx.fillStyle = fallback;
       ctx.beginPath();
-      ctx.ellipse(0, 0, fishLen * 0.5, fishLen * 0.14, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, fishLen * 0.5 * depthScale, fishLen * 0.14 * depthScale, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -245,16 +254,17 @@ export function drawThresherWhipEpisode(
       ry: 34 * L,
       angle: ep.sharkPitchRad * ep.sharkFacing,
       strength: 52 * L,
+      z: 0,
     },
   ];
-  const fishPos = (i: number) => {
+  const fishPos = (i: number, z = 0) => {
     const f = THRESHER_SARDINES[i]!;
     const ang = f.a + animTime * f.spd * 0.55 * tScale;
     let x = layout.ballX + Math.cos(ang) * f.r * R;
     let y = layout.ballY + Math.sin(ang * 1.08) * f.r * R * 0.72;
     let rot = ang + Math.PI * 0.5;
-    // Ch 1–2 shark-body herding indentation on the baitball
-    const herd = computeBodyRepulsionOffset(x, y, sharkRepulsor, 1.05);
+    // Ch 1–2 depth-gated shark-body herding indentation on the baitball
+    const herd = computeBodyRepulsionOffset(x, y, sharkRepulsor, 1.05, z);
     x += herd.dx;
     y += herd.dy;
     // Directional whip-impulse scatter & tumble away from the tail-tip arc
@@ -276,9 +286,10 @@ export function drawThresherWhipEpisode(
       const f = THRESHER_SARDINES[i]!;
       if (f.front !== front) continue;
       if (stunnedActive && THRESHER_STUNNED_HOME.has(i)) continue;
-      const p = fishPos(i);
-      const fade = ep.chapter === 3 ? Math.max(0.25, 1 - ((ep.elapsed - 68) / 22) * 0.7) : 1;
-      drawSprite(f.flash ? flash : silver, p.x, p.y, p.rot, (front ? 1 : 0.72) * fade, '#dbeafe');
+      const depth = computeEpisodeActorDepth('thresher_whip', i, 12, 'support');
+      const p = fishPos(i, depth.z);
+      const fade = (ep.chapter === 3 ? Math.max(0.25, 1 - ((ep.elapsed - 68) / 22) * 0.7) : 1) * depth.alpha * (front ? 1 - 0.45 * xrayAlpha : 1);
+      drawSprite(f.flash ? flash : silver, p.x, p.y, p.rot, (front ? 1 : 0.72) * fade, '#dbeafe', depth.scale);
     }
   };
   // Silvery body of the school: soft depth glow so the ball reads as dense, not a scatter of dots
@@ -390,6 +401,13 @@ export function drawThresherWhipEpisode(
   ctx.lineTo(-68, 7);
   ctx.quadraticCurveTo(20, 24, 76, 0);
   ctx.fill();
+  const causticA = 0.28 * (1 - 0.74 * xrayAlpha);
+  if (causticA > 0.02) {
+    ctx.save();
+    ctx.clip();
+    drawDorsalCaustics(ctx, animTime, -68, 76, -26, 6, causticA, 2.2);
+    ctx.restore();
+  }
   ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -1265,6 +1283,21 @@ function sfDrawSquid(
 }
 
 
+const SWORDFISH_BIO_CLOUD = createBioCloudParticles(16);
+const HAMMERHEAD_BIO_CLOUD = createBioCloudParticles(18);
+
+function swordfishWaterPreset(depthM: number): EpisodeWaterColumnPreset {
+  if (depthM < 80) return 'pelagicSunlit';
+  if (depthM < 350) return 'twilight';
+  return 'midnight';
+}
+
+function hammerheadWaterPreset(depthM: number): EpisodeWaterColumnPreset {
+  if (depthM < 80) return 'pelagicSunlit';
+  if (depthM < 400) return 'twilight';
+  return 'midnight';
+}
+
 /**
  * Episode 13 full-frame renderer (dedicated pipeline: draws its own sky and water column).
  * `xrayAlpha` crossfades the thermal camera over the natural swordfish.
@@ -1364,6 +1397,19 @@ export function drawSwordfishBulletTimeEpisode(
 
   const fx = ep.fishX - cameraX;
   const fy = sceneY(ep.fishDepthM);
+  const sfPreset = swordfishWaterPreset(fishD);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width,
+    height,
+    time: ambEye,
+    pass: 'bg',
+    preset: sfPreset,
+    xrayAlpha,
+    cameraX,
+    cameraDepth: ep.cameraDepthM,
+    pxPerMeter: PXM,
+    surfaceY: surfY,
+  });
   const slashRec = -ep.bladeYawRad * L * 0.045;
   const sfBillLocal = swordfishBillTipLocal(ep.bladeYawRad);
   const billTipX = fx + sfBillLocal.x * L;
@@ -1441,7 +1487,7 @@ export function drawSwordfishBulletTimeEpisode(
   // 6. Firefly squid school (+ pre-strike bow startle, staggered blade-contact spin & fleeing ink puffs)
   const squidPx = L * 0.075;
   const bowRepulsor: RepulsorActor[] = [
-    { x: fx + L * 0.28, y: fy + slashRec, rx: L * 0.36, ry: L * 0.16, vx: 120, vy: 0, strength: 34 },
+    { x: fx + L * 0.28, y: fy + slashRec, rx: L * 0.36, ry: L * 0.16, vx: 120, vy: 0, strength: 34, z: 0 },
   ];
   // No ctx.filter here: a per-draw blur makes the browser allocate a full-canvas layer for every
   // fill/stroke (~600 per frame for the school), which stalls and then freezes the tab. The
@@ -1449,13 +1495,19 @@ export function drawSwordfishBulletTimeEpisode(
   for (let i = ep.squid.length - 1; i >= 0; i--) {
     const q = ep.squid[i]!;
     if (q.alpha <= 0.01) continue;
+    const qDepth = i === 0
+      ? { z: 0, scale: 1, alpha: 1, foreground: false }
+      : computeEpisodeActorDepth('swordfish_bullet_time', i, 14, 'support');
     const draw = (sample: SwordfishSquidSample, a: number, sec: number, coldLook = false): void => {
       let qx = sample.x - cameraX;
       let qy = sceneY(sample.depthM);
       if (i > 0 && !sample.stunned) {
-        const rep = computeBodyRepulsionOffset(qx, qy, bowRepulsor, 1.0);
+        const rep = computeBodyRepulsionOffset(qx, qy, bowRepulsor, 1.0, qDepth.z);
         qx += rep.dx;
         qy += rep.dy;
+      }
+      if (fishD > 150 && sample.lights > 0.2 && !coldLook) {
+        drawBioBloomLayer(ctx, SWORDFISH_BIO_CLOUD, qx, qy, squidPx * 1.6 * qDepth.scale, sec, 'back', a * 0.35 * (1 - 0.55 * xrayAlpha));
       }
       // Staggered blade-contact spin & fleeing ink puff when hit/startled
       if (sample.stunned) {
@@ -1475,9 +1527,9 @@ export function drawSwordfishBulletTimeEpisode(
           ...sample,
           angleRad: sample.angleRad + Math.min(1, hitAge * 2.4) * (i % 2 === 0 ? 1 : -1) * 1.15,
         };
-        sfDrawSquid(ctx, qx, qy, staggeredSample, squidPx, a, sec, i, coldLook);
+        sfDrawSquid(ctx, qx, qy, staggeredSample, squidPx * qDepth.scale, a * qDepth.alpha, sec, i, coldLook);
       } else {
-        sfDrawSquid(ctx, qx, qy, sample, squidPx, a, sec, i, coldLook);
+        sfDrawSquid(ctx, qx, qy, sample, squidPx * qDepth.scale, a * qDepth.alpha, sec, i, coldLook);
       }
     };
     if (cold && !q.stunned) {
@@ -1583,6 +1635,31 @@ export function drawSwordfishBulletTimeEpisode(
     ctx.fillText('SWISH!', 0, 0);
     ctx.restore();
   }
+
+  // 2.5D foreground bokeh BEFORE vision overlays, cards & pills
+  if (fishD < 65) {
+    const causticA = Math.max(0, 1 - fishD / 65) * 0.28 * (1 - 0.74 * xa);
+    if (causticA > 0.02) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(fx, fy + slashRec, L * 0.32, L * 0.08, 0, 0, Math.PI * 2);
+      ctx.clip();
+      drawDorsalCaustics(ctx, ambEye, fx - L * 0.32, fx + L * 0.32, fy - L * 0.1, fy + L * 0.06, causticA, 2.0);
+      ctx.restore();
+    }
+  }
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width,
+    height,
+    time: ambEye,
+    pass: 'fg',
+    preset: sfPreset,
+    xrayAlpha: xa,
+    cameraX,
+    cameraDepth: ep.cameraDepthM,
+    pxPerMeter: PXM,
+    surfaceY: surfY,
+  });
 
   // 10. Vision overlays: cold-eye tint, bullet-time vignette + letterbox, flash on switching eyes
   const labelY = Math.max(90, height * 0.2);
@@ -2048,6 +2125,16 @@ export function drawHammerheadBreathHoldEpisode(
   }
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
+  const hhPreset = hammerheadWaterPreset(ep.depthM);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: hhPreset,
+    xrayAlpha,
+    cameraDepth: ep.depthM,
+  });
 
   // Sunlit shafts + seamount school (Ch 1 & Ch 4 surface, time-driven)
   if (ep.schoolAlpha > 0.02 || depthFrac < 0.18) {
@@ -2099,14 +2186,15 @@ export function drawHammerheadBreathHoldEpisode(
     }
 
     if (ep.schoolAlpha > 0.04) {
-      ctx.fillStyle = `rgba(8, 28, 44, ${0.46 * ep.schoolAlpha})`;
       for (let s = 0; s < 5; s++) {
-        const sx = ((w * (0.20 + s * 0.14) + time * 18) % (w + 120)) - 60;
+        const sDepth = computeEpisodeActorDepth('hammerhead_breath_hold', s, 44, 'support');
+        const sx = ((w * (0.20 + s * 0.14) + time * 18 * sDepth.scale) % (w + 120)) - 60;
         const sy = h * (0.19 + (s % 3) * 0.06);
-        const sc = 0.72 + (s % 3) * 0.18;
+        const sc = (0.72 + (s % 3) * 0.18) * sDepth.scale;
         ctx.save();
         ctx.translate(sx, sy);
         ctx.scale(sc, sc);
+        ctx.fillStyle = `rgba(8, 28, 44, ${(0.46 * ep.schoolAlpha * sDepth.alpha).toFixed(3)})`;
         ctx.beginPath();
         // Scalloped hammerhead school silhouette (cephalofoil + dorsal + forked tail)
         ctx.moveTo(28, 0);
@@ -2613,6 +2701,29 @@ export function drawHammerheadBreathHoldEpisode(
     ctx.restore();
   }
   endHeroInspect(ctx, hammerheadInspect);
+  if (ep.depthM < 65) {
+    const causticA = Math.max(0, 1 - ep.depthM / 65) * 0.28 * (1 - 0.74 * xrayAlpha);
+    if (causticA > 0.02) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(layout.sharkX, sharkCy, L * 0.36, L * 0.10, ep.pitchRad, 0, Math.PI * 2);
+      ctx.clip();
+      drawDorsalCaustics(ctx, time, layout.sharkX - L * 0.36, layout.sharkX + L * 0.36, sharkCy - L * 0.12, sharkCy + L * 0.08, causticA, 2.0);
+      ctx.restore();
+    }
+  }
+  if (ep.depthM > 250) {
+    drawBioBloomLayer(ctx, HAMMERHEAD_BIO_CLOUD, layout.squidX, layout.squidY, 34, time, 'front', 0.42 * (1 - 0.55 * xrayAlpha));
+  }
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: hhPreset,
+    xrayAlpha,
+    cameraDepth: ep.depthM,
+  });
 
   // Layer 5: Upright Museum-Diagram Organ Pills (HUD-clamped; Tier 4 column passed as rect exclusions)
   if (xrayAlpha > 0.04) {

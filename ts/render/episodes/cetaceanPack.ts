@@ -2961,21 +2961,25 @@ export function drawBlueWhaleGulpEpisode(
   const jetPt = bwToScreen(wx, wy, L, ep.pitchRad, 0.4, 0.02);
   const baleenActive = ep.filterProgress > 0.02 && ep.filterProgress < 0.99;
 
-  // Ambient motes coupled to fluke-stroke wake & baleen outflow jet
+  // Ambient motes coupled to fluke-stroke wake & baleen outflow jet (2.5D depth-gated)
   const moteRepulsors: RepulsorActor[] = [
-    { x: flukePt.x, y: flukePt.y, rx: 85, ry: 44, vx: -90, vy: Math.sin(time * 4.5) * 35, strength: 36 },
+    { x: flukePt.x, y: flukePt.y, rx: 85, ry: 44, vx: -90, vy: Math.sin(time * 4.5) * 35, strength: 36, z: 0 },
   ];
   if (baleenActive) {
-    moteRepulsors.push({ x: jetPt.x + 65, y: jetPt.y + 18, rx: 120, ry: 52, vx: 130, vy: 32, strength: 48 });
+    moteRepulsors.push({ x: jetPt.x + 65, y: jetPt.y + 18, rx: 120, ry: 52, vx: 130, vy: 32, strength: 48, z: 0 });
   }
-  ctx.fillStyle = 'rgba(190, 242, 220, 0.34)';
-  for (const m of BLUE_WHALE_MOTES) {
-    const baseMx = (((m.x * width + time * 6 * m.s) % width) + width) % width;
+  for (let mIdx = 0; mIdx < BLUE_WHALE_MOTES.length; mIdx++) {
+    const m = BLUE_WHALE_MOTES[mIdx]!;
+    const depth = computeEpisodeActorDepth('blue_whale_gulp', mIdx, 6, 'background');
+    const baseMx = (((m.x * width + time * 6 * m.s * depth.scale) % width) + width) % width;
     const baseMy = m.y * height + Math.sin(time * 0.5 + m.x * 9) * 8;
-    const rep = computeBodyRepulsionOffset(baseMx, baseMy, moteRepulsors, 1.0);
+    const rep = computeBodyRepulsionOffset(baseMx, baseMy, moteRepulsors, 1.0, depth.z);
     const mx = baseMx + rep.dx;
     const my = baseMy + rep.dy;
-    if (my > surfaceY + 4) ctx.fillRect(mx, my, m.s, m.s);
+    if (my > surfaceY + 4) {
+      ctx.fillStyle = `rgba(190, 242, 220, ${(0.34 * depth.alpha).toFixed(3)})`;
+      ctx.fillRect(mx, my, m.s * depth.scale, m.s * depth.scale);
+    }
   }
 
   // Seek-safe fluke vortex wake trail behind the blue whale's tail
@@ -3082,6 +3086,19 @@ export function drawBlueWhaleGulpEpisode(
   // 3. The whale (sections 3–4 and the drag arrow follow the 2× X-Ray Inspect Zoom around the inspected point)
   const whaleInspect = beginHeroInspect(ctx, rctx);
   drawBlueWhaleBody(ctx, ep, wx, wy, time, xrayAlpha);
+  if (ep.whaleDepthM < 65) {
+    const causticA = Math.max(0, 1 - ep.whaleDepthM / 65) * 0.30 * (1 - 0.74 * xrayAlpha);
+    if (causticA > 0.02) {
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(ep.pitchRad);
+      ctx.beginPath();
+      ctx.ellipse(0, -L * 0.02, L * 0.42, L * 0.07, 0, 0, Math.PI * 2);
+      ctx.clip();
+      drawDorsalCaustics(ctx, time, -L * 0.42, L * 0.42, -L * 0.09, L * 0.05, causticA, 2.2);
+      ctx.restore();
+    }
+  }
 
   // 3a. Advected engulfed krill swirling inside the inflating ventral pouch & concentrating against the baleen sieve
   if (ep.pouchInflation > 0.08 && ep.filterProgress < 0.94) {

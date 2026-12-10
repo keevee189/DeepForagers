@@ -27,6 +27,11 @@ import {
   IGUANA_SHORE_XF,
 } from "../../episodes.js";
 import {
+  computeEpisodeActorDepth,
+  createBioCloudParticles,
+  drawBioBloomLayer,
+} from "../depth25d.js";
+import {
   HUD_FALLBACK_TOP_INSET,
   HUD_PILL_PAD,
   cuttlefishStageLift,
@@ -72,6 +77,8 @@ const BARRELEYE_SPARK_SEEDS = Array.from({ length: 18 }, (_, i) => ({
  *   3. Emerald 475 nm filter cone + X-Ray "Through the Emerald Lens" split PiP inset
  *   4. Gimbal eye-lock (90° -> 0°), parting-tentacle snatch & nematocyst dome sparks
  */
+const BARRELEYE_SIPH_BLOOM = createBioCloudParticles(18);
+
 export function drawBarreleyeEpisode(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -138,7 +145,10 @@ export function drawBarreleyeEpisode(
       const by = siphSy + Math.sin(f * 4.6 + ep.elapsed * 0.85) * 14;
       const isSnare = i === ep.snareBellIdx;
       const isGuard = i === ep.guardBellIdx;
-      const len = isSnare ? 132 : 92 + (i % 4) * 28;
+      const bellDepth = isSnare || isGuard
+        ? { z: 0, scale: 1, alpha: 1, foreground: false }
+        : computeEpisodeActorDepth('barreleye_thief', i, 18, 'support');
+      const len = (isSnare ? 132 : 92 + (i % 4) * 28) * bellDepth.scale;
 
       // Damped parting + circular dome-contact deflection around the Barreleye's fluid dome
       let partOffset = 0;
@@ -179,24 +189,26 @@ export function drawBarreleyeEpisode(
       );
       ctx.stroke();
 
-      // Traveling bioluminescent snare / alarm node down filament
+      // Traveling bioluminescent snare / alarm node down filament + real siphonophore bloom
       if (activePulse > 0.08) {
         const waveFrac = (ep.elapsed * 1.6) % 1;
         const wx = bx + (tipX - bx) * waveFrac;
         const wy = by + 6 + (tipY - (by + 6)) * waveFrac;
         rctx.drawGlowSprite(ctx, wx, wy, 14, 14, 'siph_alarm', 244, 114, 182, activePulse * 0.78);
+        drawBioBloomLayer(ctx, BARRELEYE_SIPH_BLOOM, wx, wy, 24, time, 'front', activePulse * 0.42 * (1 - 0.55 * xrayAlpha));
       }
 
       // Peristaltic translucent nectophore swimming bell
       const jetPulse = 0.5 + 0.5 * Math.sin(ep.elapsed * 3.1 - i * 0.55);
-      const bellR = 11 + jetPulse * 2.4;
-      ctx.fillStyle = `rgba(167, 139, 250, ${0.18 + jetPulse * 0.14})`;
+      const bellR = (11 + jetPulse * 2.4) * bellDepth.scale;
+      const fgBellFade = bellDepth.foreground ? 1 - 0.45 * xrayAlpha : 1;
+      ctx.fillStyle = `rgba(167, 139, 250, ${(0.18 + jetPulse * 0.14) * bellDepth.alpha * fgBellFade})`;
       ctx.beginPath();
       ctx.ellipse(
         bx,
         by,
         bellR,
-        7.5 - jetPulse * 1.2,
+        (7.5 - jetPulse * 1.2) * bellDepth.scale,
         Math.sin(ep.elapsed * 0.7 + i) * 0.14,
         0,
         Math.PI * 2
