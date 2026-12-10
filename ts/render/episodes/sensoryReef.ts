@@ -6724,7 +6724,7 @@ export function drawElectricRayBatteryEpisode(
 
     // Countershaded fusiform wrasse body (teal-blue dorsum -> turquoise flank -> silver belly)
     const wrasseGrad = rctx.getCachedGradient('ep_electricRay_wrasseGrad', () => {
-      const g = ctx.createLinearGradient(0, -1, 0, 1);
+      const g = ctx.createLinearGradient(0, -0.16, 0, 0.16);
       g.addColorStop(0, '#0c4a6e');
       g.addColorStop(0.45, '#0ea5e9');
       g.addColorStop(0.75, '#7dd3fc');
