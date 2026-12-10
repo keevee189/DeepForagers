@@ -24,6 +24,15 @@ import {
   humboldtCardRect,
   getEpisodeCanvasExclusions,
 } from "../../episodes.js";
+import {
+  computeEpisodeActorDepth,
+  createBioCloudParticles,
+  drawBioBloomLayer,
+  drawDorsalCaustics,
+  drawEpisodeWaterColumn25d,
+  type CreatureDepthPlacement,
+  type EpisodeWaterColumnPreset,
+} from "../depth25d.js";
 import type { LarvaceanActorScreenCoords, OctopusActorScreenCoords } from "../../episodes.js";
 import {
   HUD_FALLBACK_TOP_INSET,
@@ -1748,6 +1757,15 @@ function drawHumboldtSquidCard(
 }
 
 
+const HUMBOLDT_BIO_CLOUD = createBioCloudParticles(20);
+
+function humboldtWaterPreset(ep: HumboldtSquidState): EpisodeWaterColumnPreset {
+  if (ep.chapter === 0) return 'twilight';
+  if (ep.chapter === 1) return ep.depthM > 90 ? 'twilight' : 'pelagicSunlit';
+  if (ep.chapter === 2) return 'twilight';
+  return ep.depthM < 85 ? 'pelagicSunlit' : 'twilight';
+}
+
 export function drawHumboldtSquidEpisode(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -1892,7 +1910,18 @@ export function drawHumboldtSquidEpisode(
     ctx.restore();
   }
 
-  // Ambient marine snow + Ch2 fast downward water-rush parallax (driven by state.time)
+  // 2.5D Water-column suspended particles / marine snow (bg pass) + Ch2 fast downward water-rush parallax
+  const waterPreset = humboldtWaterPreset(ep);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: waterPreset,
+    xrayAlpha,
+    surfaceY: waterTopY,
+    cameraDepth: ep.depthM,
+  });
   if (ep.chapter === 1) {
     const rushSpeed = 165 + 160 * Math.max(0, ep.mantlePulse);
     ctx.strokeStyle = 'rgba(186, 230, 253, 0.24)';
@@ -1904,24 +1933,6 @@ export function drawHumboldtSquidEpisode(
       ctx.moveTo(sx, sy);
       ctx.lineTo(sx, Math.min(h, sy + 18 + 14 * Math.max(0, ep.mantlePulse)));
       ctx.stroke();
-    }
-  } else {
-    const whaleBowRepulsor: RepulsorActor[] =
-      ep.chapter === 3 && ep.whaleApproach > 0.05
-        ? [{ x: coords.whaleX - 95, y: coords.whaleY, rx: 135, ry: 58, vx: -150, vy: 0, strength: 52 }]
-        : [];
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.28)';
-    for (let i = 0; i < 36; i++) {
-      let sx = ((i * 137 + time * (4 + (i % 5))) % (w + 40)) - 20;
-      let sy = ((i * 89 + time * (6 + (i % 4))) % (h - waterTopY)) + waterTopY;
-      if (whaleBowRepulsor.length > 0) {
-        const rep = computeBodyRepulsionOffset(sx, sy, whaleBowRepulsor, 1.0);
-        sx += rep.dx;
-        sy += rep.dy;
-      }
-      ctx.beginPath();
-      ctx.arc(sx, sy, 1.2 + (i % 2) * 0.7, 0, Math.PI * 2);
-      ctx.fill();
     }
   }
 
@@ -1959,54 +1970,85 @@ export function drawHumboldtSquidEpisode(
     ctx.restore();
   }
 
-  // Tier C: distant hazed squid shoal
+  // Tier C: distant hazed squid shoal (deterministic 2.5D background planes)
   ctx.save();
-  ctx.globalAlpha = 0.24;
+  ctx.fillStyle = '#475569';
   for (let i = 0; i < 4; i++) {
-    const bx = w * (0.14 + i * 0.19) + Math.sin(time * 0.7 + i) * 14;
+    const d = computeEpisodeActorDepth('humboldt_squid_double_life', 100 + i, 18, 'background');
+    const bx = w * (0.14 + i * 0.19) + Math.sin(time * 0.7 + i) * 14 * d.scale;
     const by = h * (0.28 + (i % 2) * 0.14);
-    ctx.fillStyle = '#475569';
+    ctx.globalAlpha = d.alpha * 0.42;
     ctx.beginPath();
-    ctx.ellipse(bx, by, 26, 7, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(bx, by, 26 * d.scale, 7 * d.scale, -0.15, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  // Tier B: Neighbour squid (Ch1 backlit glow, Ch3 red-white-red flashing)
+  // Tier B: Neighbour squid (Ch1 backlit glow, Ch3 red-white-red flashing; large support -> behind hero)
   if (ep.chapter === 0 || ep.chapter === 2) {
-    drawHumboldtSquidActor(ctx, rctx, coords.neighbourX, coords.neighbourY, coords.L * 0.62, 0.08, time + 1.2, 0.18, 0, {
-      isHero: false,
-      backlitGlow: ep.chapter === 0 ? 1 : 0,
-      flicker: 0,
-      flashRedWhite: ep.chapter === 2 ? 1 : 0,
-      oxygenLevel: ep.oxygenLevel,
-      stomachFill: 0,
-      strikeU: 0,
-      beakGape: 0,
-      alpha: 0.88,
-    });
+    const nDepth = computeEpisodeActorDepth('humboldt_squid_double_life', 1, 42, 'support');
+    drawHumboldtSquidActor(
+      ctx,
+      rctx,
+      coords.neighbourX,
+      coords.neighbourY,
+      coords.L * 0.62 * nDepth.scale,
+      0.08,
+      time + 1.2,
+      0.18,
+      0,
+      {
+        isHero: false,
+        backlitGlow: ep.chapter === 0 ? 1 : 0,
+        flicker: 0,
+        flashRedWhite: ep.chapter === 2 ? 1 : 0,
+        oxygenLevel: ep.oxygenLevel,
+        stomachFill: 0,
+        strikeU: 0,
+        beakGape: 0,
+        alpha: 0.88 * nDepth.alpha,
+      }
+    );
   }
 
-  // Tier B: Lanternfish column (> 20 cached sprites in Ch2 with radial evasion scatter; target in Ch3)
+  // Tier B: Lanternfish column (> 20 cached sprites in Ch2 with depth-gated radial evasion scatter; target in Ch3)
   const lfSprite = getLanternfishSprite();
+  const fgLanternfish: Array<{ fx: number; fy: number; depth: CreatureDepthPlacement }> = [];
   if (ep.chapter === 1 && lfSprite) {
     const squidRepulsor: RepulsorActor[] = [
-      { x: coords.heroX, y: coords.heroY, rx: coords.L * 0.72, ry: coords.L * 0.38, angle: ep.heroPitchRad, strength: 46 },
+      { x: coords.heroX, y: coords.heroY, rx: coords.L * 0.72, ry: coords.L * 0.38, angle: ep.heroPitchRad, strength: 46, z: 0 },
     ];
+    const bgFish: Array<{ fx: number; fy: number; depth: CreatureDepthPlacement }> = [];
     for (let i = 0; i < 24; i++) {
-      let fx = w * 0.16 + (i % 5) * 34 + Math.sin(time * 1.6 + i) * 8;
+      const depth = computeEpisodeActorDepth('humboldt_squid_double_life', 10 + i, 14, 'support');
+      let fx = w * 0.16 + (i % 5) * 34 + Math.sin(time * 1.6 + i) * 8 * depth.scale;
       let fy = waterTopY + 60 + ((i * 22 + time * 18) % Math.max(120, h * 0.56));
-      const rep = computeBodyRepulsionOffset(fx, fy, squidRepulsor, 1.0);
+      const rep = computeBodyRepulsionOffset(fx, fy, squidRepulsor, 1.0, depth.z);
       fx += rep.dx;
       fy += rep.dy;
-      ctx.drawImage(lfSprite, fx - 24, fy - 12);
+      if (depth.foreground) {
+        fgLanternfish.push({ fx, fy, depth });
+      } else {
+        bgFish.push({ fx, fy, depth });
+      }
     }
+    bgFish.sort((a, b) => b.depth.z - a.depth.z);
+    ctx.save();
+    for (const f of bgFish) {
+      ctx.globalAlpha = f.depth.alpha;
+      const fw = 48 * f.depth.scale;
+      const fh = 24 * f.depth.scale;
+      ctx.drawImage(lfSprite, f.fx - fw * 0.5, f.fy - fh * 0.5, fw, fh);
+    }
+    ctx.restore();
     ctx.save();
     ctx.font = '600 11px "Nunito", sans-serif';
     ctx.fillStyle = '#7dd3fc';
     ctx.fillText('Lanternfish rising', w * 0.14, Math.max(waterTopY + 38, h * 0.28));
     ctx.restore();
   } else if (ep.chapter === 2 && lfSprite && ep.catchesCount === 0) {
+    const lfBioAlpha = 0.42 * (1 - 0.55 * xrayAlpha);
+    drawBioBloomLayer(ctx, HUMBOLDT_BIO_CLOUD, coords.lanternfishX, coords.lanternfishY, 26, time, 'back', lfBioAlpha);
     ctx.save();
     if (hoveredFeature === 'humboldt_lanternfish') {
       ctx.strokeStyle = 'rgba(125, 211, 252, 0.8)';
@@ -2017,77 +2059,109 @@ export function drawHumboldtSquidEpisode(
     }
     ctx.drawImage(lfSprite, coords.lanternfishX - 24, coords.lanternfishY - 12);
     ctx.restore();
+    drawBioBloomLayer(ctx, HUMBOLDT_BIO_CLOUD, coords.lanternfishX, coords.lanternfishY, 26, time, 'front', lfBioAlpha);
   }
 
-  // Ch4: Tuna lingering higher (Tier B) + Sperm whale (Tier B) + escape effects
+  // Ch4: Tuna lingering higher (Tier B) + Sperm whale (Tier B, z=0 clickable target) + escape effects
+  let fgInkPuffs: ReturnType<typeof computeBurstPlumePuffs> = [];
   if (ep.chapter === 3) {
-    // Tuna higher up
+    // Tuna higher up (large support -> behind hero)
+    const tunaDepth = computeEpisodeActorDepth('humboldt_squid_double_life', 2, 38, 'support');
     ctx.save();
-    ctx.fillStyle = '#1e293b';
+    ctx.translate(w * 0.24, h * 0.28);
+    ctx.scale(tunaDepth.scale, tunaDepth.scale);
+    ctx.globalAlpha = tunaDepth.alpha;
+    const tunaGrad = rctx.getCachedGradient('humboldt_bg_tuna', () => {
+      const g = ctx.createLinearGradient(0, -12, 0, 12);
+      g.addColorStop(0, '#0f172a');
+      g.addColorStop(0.55, '#1e293b');
+      g.addColorStop(1, '#94a3b8');
+      return g;
+    });
+    ctx.fillStyle = tunaGrad;
     ctx.beginPath();
-    ctx.ellipse(w * 0.24, h * 0.28, 36, 11, 0.08, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 36, 11, 0.08, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.ellipse(w * 0.24, h * 0.28 + 4, 28, 4, 0.08, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.ellipse(0, -4, 24, 4, 0.08, Math.PI, 0);
+    ctx.stroke();
     ctx.restore();
 
-    // Sperm whale (Tier B)
+    // Sperm whale (Tier B, z = 0 stage target)
     if (ep.whaleApproach > 0.02) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, ep.whaleApproach * 1.6);
       const wx = coords.whaleX;
       const wy = coords.whaleY;
-      const wgWhale = ctx.createLinearGradient(wx, wy - 36, wx, wy + 36);
-      wgWhale.addColorStop(0, '#475569');
-      wgWhale.addColorStop(1, '#1e293b');
+      ctx.translate(wx, wy);
+      const wgWhale = rctx.getCachedGradient('humboldt_whale_body', () => {
+        const g = ctx.createLinearGradient(0, -36, 0, 36);
+        g.addColorStop(0, '#64748b');
+        g.addColorStop(0.45, '#334155');
+        g.addColorStop(1, '#0f172a');
+        return g;
+      });
       ctx.fillStyle = wgWhale;
       ctx.beginPath();
-      ctx.moveTo(wx - 110, wy - 28);
-      ctx.quadraticCurveTo(wx, wy - 36, wx + 135, wy - 12);
-      ctx.lineTo(wx + 135, wy + 12);
-      ctx.quadraticCurveTo(wx, wy + 34, wx - 110, wy + 22);
+      ctx.moveTo(-110, -28);
+      ctx.quadraticCurveTo(0, -36, 135, -12);
+      ctx.lineTo(135, 12);
+      ctx.quadraticCurveTo(0, 34, -110, 22);
       ctx.closePath();
       ctx.fill();
+      // Dorsal rim highlight
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.36)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-105, -27);
+      ctx.quadraticCurveTo(0, -35, 130, -13);
+      ctx.stroke();
       // Lower jaw opening near missed ink
       const jawOpen = ep.missedBadgeAlpha > 0.1 ? 0.28 : 0.06;
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.moveTo(wx - 45, wy + 16);
-      ctx.lineTo(wx - 102, wy + 18 + 26 * jawOpen);
+      ctx.moveTo(-45, 16);
+      ctx.lineTo(-102, 18 + 26 * jawOpen);
       ctx.stroke();
       // Whale eye + specular
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(wx - 58, wy + 2, 3.5, 0, Math.PI * 2);
+      ctx.arc(-58, 2, 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#e0f2fe';
       ctx.beginPath();
-      ctx.arc(wx - 59, wy + 1, 1.1, 0, Math.PI * 2);
+      ctx.arc(-59, 1, 1.1, 0, Math.PI * 2);
       ctx.fill();
       // Plankton sparkles around whale head (C24, visual only)
       ctx.fillStyle = 'rgba(125, 211, 252, 0.65)';
       for (let i = 0; i < 8; i++) {
-        const px = wx - 116 + Math.sin(time * 5 + i) * 14;
-        const py = wy - 24 + i * 7;
+        const px = -116 + Math.sin(time * 5 + i) * 14;
+        const py = -24 + i * 7;
         ctx.fillRect(px, py, 2, 2);
       }
       if (hoveredFeature === 'humboldt_sperm_whale') {
         ctx.strokeStyle = 'rgba(56, 232, 255, 0.7)';
         ctx.lineWidth = 2;
-        ctx.strokeRect(wx - 120, wy - 42, 260, 84);
+        ctx.strokeRect(-120, -42, 260, 84);
       }
       ctx.restore();
     }
 
-    // Water-push ripple rings (C20, near-field only) + dark escape ink puff
+    // Water-push ripple rings (C20, near-field only) + back half of escape ink puffs
     if (ep.waterPushAlpha > 0.02) {
       ctx.save();
       const inkPuffs = computeBurstPlumePuffs(coords.heroX + 24, coords.heroY, 0, (1 - ep.waterPushAlpha) * 1.5, 10, 48, 1.8, 12);
-      for (const p of inkPuffs) {
-        ctx.fillStyle = `rgba(12, 16, 30, ${(0.62 * p.alpha).toFixed(3)})`;
+      const backPuffs: typeof inkPuffs = [];
+      fgInkPuffs = [];
+      for (let i = 0; i < inkPuffs.length; i++) {
+        if (i % 2 === 0) backPuffs.push(inkPuffs[i]!);
+        else fgInkPuffs.push(inkPuffs[i]!);
+      }
+      for (const p of backPuffs) {
+        ctx.fillStyle = `rgba(12, 16, 30, ${(0.58 * p.alpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.ellipse(p.x, p.y, p.radius * 1.3, p.radius * 0.9, p.rotation, 0, Math.PI * 2);
         ctx.fill();
@@ -2122,9 +2196,16 @@ export function drawHumboldtSquidEpisode(
     }
   }
 
-  // Tier A Hero Humboldt Squid (with 2x Inspect Zoom; Ch4 dims & fades 17-24 s)
+  // Tier A Hero Humboldt Squid (z = 0 stage plane, with 2x Inspect Zoom; Ch4 dims & fades 17-24 s)
   const ch4Fade =
     ep.chapter === 3 ? Math.max(0.18, 1 - Math.max(0, getEpisodeStoryTime(ep) - 89) / 7) : 1;
+  const heroBloomAlpha =
+    (ep.chapter === 0 ? 0.36 : ep.chapter === 2 ? 0.48 : ep.chapter === 1 ? 0.24 : 0) *
+    ch4Fade *
+    (1 - 0.55 * xrayAlpha);
+  if (heroBloomAlpha > 0.02) {
+    drawBioBloomLayer(ctx, HUMBOLDT_BIO_CLOUD, coords.heroX, coords.heroY, coords.L * 0.52, time, 'back', heroBloomAlpha);
+  }
   const heroGroupInspected = beginHeroInspect(ctx, rctx);
   const heroOrgans = drawHumboldtSquidActor(
     ctx,
@@ -2149,7 +2230,62 @@ export function drawHumboldtSquidEpisode(
       hovered: hoveredFeature === 'humboldt_squid' || hoveredFeature === 'humboldt_beak',
     }
   );
+  // Shallow dawn dorsal caustics ONLY in Ch4 dawn when depth < 65 m
+  if (ep.chapter === 3 && ep.depthM < 65) {
+    const causticA = Math.max(0, 1 - ep.depthM / 65) * 0.32 * ch4Fade * (1 - 0.74 * xrayAlpha);
+    if (causticA > 0.02) {
+      ctx.save();
+      ctx.translate(coords.heroX, coords.heroY);
+      ctx.rotate(ep.heroPitchRad);
+      ctx.beginPath();
+      ctx.ellipse(coords.L * 0.14, 0, coords.L * 0.36, coords.L * 0.12, 0, 0, Math.PI * 2);
+      ctx.clip();
+      drawDorsalCaustics(ctx, time, -coords.L * 0.24, coords.L * 0.5, -coords.L * 0.13, coords.L * 0.13, causticA, 2.2);
+      ctx.restore();
+    }
+  }
   endHeroInspect(ctx, heroGroupInspected);
+  if (heroBloomAlpha > 0.02) {
+    drawBioBloomLayer(ctx, HUMBOLDT_BIO_CLOUD, coords.heroX, coords.heroY, coords.L * 0.52, time, 'front', heroBloomAlpha);
+  }
+
+  // Foreground actors & 2.5D bokeh (drawn after hero, before HUD badges/cards/pills)
+  if (fgLanternfish.length > 0 && lfSprite) {
+    const fgFishFade = 1 - 0.45 * xrayAlpha;
+    if (fgFishFade > 0.02) {
+      ctx.save();
+      for (const f of fgLanternfish) {
+        ctx.globalAlpha = f.depth.alpha * fgFishFade;
+        const fw = 48 * f.depth.scale;
+        const fh = 24 * f.depth.scale;
+        ctx.drawImage(lfSprite, f.fx - fw * 0.5, f.fy - fh * 0.5, fw, fh);
+      }
+      ctx.restore();
+    }
+  }
+  if (fgInkPuffs.length > 0) {
+    const fgInkFade = 1 - 0.55 * xrayAlpha;
+    if (fgInkFade > 0.02) {
+      ctx.save();
+      for (const p of fgInkPuffs) {
+        ctx.fillStyle = `rgba(12, 16, 30, ${(0.56 * p.alpha * fgInkFade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.radius * 1.3, p.radius * 0.9, p.rotation, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: waterPreset,
+    xrayAlpha,
+    surfaceY: waterTopY,
+    cameraDepth: ep.depthM,
+  });
 
   // Ch3 Rewind cyan flash & Slow-Mo vignette
   if (ep.rewindFlash > 0.02) {

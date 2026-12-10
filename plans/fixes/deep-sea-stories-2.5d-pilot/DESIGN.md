@@ -178,6 +178,11 @@ Vijay: *"Lets first pick one episode that is a good representative, make sure we
      - **Test:** a layout test that `humboldtCardRect(390, 844)` does not intersect the Ch 3 halo bounds.
      - **Record:** its own row in §4.3, kept separate from the 2.5D diff in the review notes.
      - **Done:** the issue's Status in `report.md` is set to Fixed (with the commit) when the pilot ships.
+   - **Humboldt Actor Tier Map (from `ts/render/episodes/deepTinyLife.ts`):**
+     - **Tier A (`z = 0` stage hero):** Hero Humboldt Squid (`drawHumboldtSquidActor`), with `drawBioBloomLayer` photophore bloom (Ch 1–3) and shallow dawn `drawDorsalCaustics` (Ch 4 when `depthM < 65`).
+     - **Tier B (`z = 0` stage targets):** Ch 3 target Lanternfish (with `drawBioBloomLayer` photophores), Ch 4 Sperm Whale (`humboldt_sperm_whale`, cached body gradient + dorsal rim + eye specular).
+     - **Tier B (2.5D depth-placed support):** Ch 1 & Ch 3 Neighbour Squid (`computeEpisodeActorDepth(..., 1, 42, 'support')` → behind hero), Ch 2 Lanternfish column (24 cached sprites via `computeEpisodeActorDepth(..., 10+i, 14, 'support')`, back/mid sorted far-to-near + foreground `z < 0` + depth-gated repulsion), Ch 4 lingering Tuna (`computeEpisodeActorDepth(..., 2, 38, 'support')`, cached gradient + dorsal rim), Ch 4 escape ink puffs (deterministic back/front split).
+     - **Tier C (2.5D background):** Distant squid shoal (`computeEpisodeActorDepth(..., 100+i, 18, 'background')`), plus `drawEpisodeWaterColumn25d` (`bg` + `fg` cached bokeh) switching between `twilight` and `pelagicSunlit`.
    - **Why Humboldt:** it covers the most common hard cases:
      - a takeover pipeline (15/24) with a local cast (19/24), and a slow-mo replay (8/24);
      - the 0 → ~400 m dive, so the sunlit (caustics) → twilight (real photophore bloom) hand-off between presets;
@@ -322,11 +327,11 @@ flowchart LR
 | F0 baseline perf (headless, JS only) | **Recorded** | 2026-12-10 | `humboldt_squid_double_life` 1280×800: Ch1 1.9ms, Ch2 1.9ms, Ch3 2.0ms, Ch4 1.8ms (p95 2.3–2.5ms); Ch3 390×844: 1.6ms (p95 2.0ms). Other batches 1280×800: `brinicle` Ch2 2.5ms, `thresher_whip` Ch3 2.0ms, `cuttlefish_hypnosis` Ch2 2.1ms, `orca_wave_wash` Ch2 2.1ms. |
 | F0 checkpoint commit | **Committed** | 2026-12-10 | `95f6928` (`fix(deep-sea-stories-2.5d-pilot): F0 implemented`) |
 | F0 `/check-code` | **PASS** | 2026-12-10 | Reviewed `95f6928` against `20261209`; Must-Fix: 0; deferred: none |
-| P `typecheck && build && test` + `test:ui` | | | |
-| P baseline vs. 2.5D perf (headless, JS only) | | | |
-| P live walk: Ch 1–4 Natural + X-Ray, 1280×800 and 390×844, Ch 3 replay (list exactly what was walked) | | | |
-| P.ui2 Humboldt O₂ card clear of the Ch 3 halo at 390×844 (layout test + live) | | | |
-| P checkpoint commit | | | |
+| P `typecheck && build && test` + `test:ui` | **PASS** | 2026-12-10 | 414/414 unit tests (59 suites) + 43/43 UI smoke tests (`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome-stable`); `update:text-catalog` 0 diff. |
+| P baseline vs. 2.5D perf (headless, JS only) | **PASS** | 2026-12-10 | 1280×800 median: Ch1 2.7ms Nat / 2.9ms XRay (+0.8ms), Ch2 2.6ms / 2.5ms (+0.7ms), Ch3 2.4ms / 2.6ms (+0.4ms), Ch4 2.4ms / 2.4ms (+0.6ms); 390×844 Ch3 2.1ms / 2.0ms (+0.4–0.5ms). All ≤ +1.2ms budget. |
+| P live walk: Ch 1–4 Natural + X-Ray, 1280×800 and 390×844, Ch 3 replay (list exactly what was walked) | **PASS** | 2026-12-10 | Walked `humboldt_squid_double_life` Ch 1–4 Nat + X-Ray at 1280×800 and Ch 3 Nat + X-Ray at 390×844 (0 console/page/HTTP errors; target click opened fact card). |
+| P.ui2 Humboldt O₂ card clear of the Ch 3 halo at 390×844 (layout test + live) | **PASS** | 2026-12-10 | `tests/simulation.test.ts` (`P.ui2` test across Ch 1–4) + live 390×844 screenshot verified top-left card (`x=12, y=106, w=96, h=122`) clears halo and pills. |
+| P checkpoint commit | Pending | 2026-12-10 | `fix(deep-sea-stories-2.5d-pilot): pilot implemented` |
 | P `/check-code` | | | |
 | P `/check-ui` | | | |
 | P Vijay playthrough | | | |

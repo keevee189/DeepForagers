@@ -10418,12 +10418,20 @@ export function humboldtCardRect(
   _h: number
 ): { x: number; y: number; w: number; h: number } {
   const mob = w < 700;
-  const cw = mob ? 96 : 128;
+  if (mob) {
+    return {
+      x: 12,
+      y: 106,
+      w: 96,
+      h: 122,
+    };
+  }
+  const cw = 128;
   return {
-    x: w - cw - (mob ? 12 : 16),
-    y: mob ? 116 : 264,
+    x: w - cw - 16,
+    y: 264,
     w: cw,
-    h: mob ? 114 : 144,
+    h: 144,
   };
 }
 

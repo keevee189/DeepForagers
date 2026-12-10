@@ -7479,6 +7479,29 @@ describe('Episode 22: Humboldt Squid — The Red Devil’s Double Life', () => {
       }
     }
   });
+
+  it('P.ui2: keeps mobile Squid Card (390x844) clear of the hero X-Ray halo across Ch 1-4', () => {
+    const s = createEpisodeTripState('humboldt_squid_double_life', 'whale', { viewportWidth: 390 });
+    const env = { viewportWidth: 390, pxPerMeter: 4.5 };
+    const rt = createSimRuntime();
+    const card = humboldtCardRect(390, 844);
+    assert.ok(card.h >= 122, 'mobile Squid Card must fit LANTERNFISH value cleanly');
+
+    for (const ch of [0, 1, 2, 3] as const) {
+      seekEpisodeToChapter(s, ch, env, rt);
+      const ep = s.episode!;
+      assert.equal(ep.kind, 'humboldt_squid_double_life');
+      if (ep.kind !== 'humboldt_squid_double_life') return;
+      const layout = computeHumboldtActorScreenCoords(ep, 390, 844);
+      const halo = { x: layout.heroX - 86, y: layout.heroY - 86, w: 172, h: 172 };
+      const overlaps =
+        card.x < halo.x + halo.w &&
+        card.x + card.w > halo.x &&
+        card.y < halo.y + halo.h &&
+        card.y + card.h > halo.y;
+      assert.equal(overlaps, false, `mobile Squid Card must clear Ch ${ch + 1} hero halo`);
+    }
+  });
 });
 
 describe('Episode 23: Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm', () => {

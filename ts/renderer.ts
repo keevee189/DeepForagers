@@ -116,8 +116,10 @@ export type PortraitTarget =
   | { kind: 'creature'; creatureId: string }
   | { kind: 'episode_feature'; featureId: EpisodeFeatureId };
 
-/** Episodes that have completed 2.5D migration. Empty in F0; populated per batch. */
-export const EPISODE_25D_ENABLED: ReadonlySet<RareEpisodeId> = new Set<RareEpisodeId>();
+/** Episodes that have completed 2.5D migration. Pilot: Humboldt only; populated per batch. */
+export const EPISODE_25D_ENABLED: ReadonlySet<RareEpisodeId> = new Set<RareEpisodeId>([
+  'humboldt_squid_double_life',
+]);
 
 /** True when the active scene uses the shared 2.5D depth pipeline (all Hero Divers + enabled episodes). */
 export function is25dScene(state: Pick<SimulationState, 'episode'>): boolean {
