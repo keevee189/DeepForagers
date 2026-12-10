@@ -2,7 +2,7 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Approved** — *"fix spec approved."* (Vijay, 2026-12-10). Implementing Wave 1 (`B1+B2`) first.
+**Status: Implemented** — archived 2026-12-10.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -11,11 +11,11 @@
 | Wave 1 (`B1+B2`) | **Done** | 2026-12-10 | `a57f4b0` (`brinicle`, `whalefall`, `dvm`, `bubble_net`, `hydrothermal`) + `/check-code` & `/check-ui` `PASS`. |
 | Wave 2 (`B3+B4`) | **Done** | 2026-12-10 | `c67c503` (7 episodes) + `/check-code` & `/check-ui` `PASS`. |
 | Wave 3 (`B5+B6+B7`) | **Done** | 2026-12-10 | `6dc0ad4` (11 episodes + retired `EPISODE_25D_ENABLED`) + `/check-code` & `/check-ui` `PASS`. |
-| Archived | Pending | | After all 3 waves read `PASS` and Vijay says *"Verified, archive the fix"*. |
+| Archived | **Done** | 2026-12-10 | *"archive the fix please."* (Vijay, 2026-12-10). Moved to `plans/fixed/deep-sea-stories-2.5d-rollout/`. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (`Track A` is `N/A — no routes, URL parameters, localStorage keys, overlays, or history change`).
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) (§3.5 mandatory 2.5D & no placeholder cameo silhouettes), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md). [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md) is N/A (no sound changes).
-- **Part 1 (Foundation, Inventory & Pilot):** [`plans/fixes/deep-sea-stories-2.5d-pilot/DESIGN.md`](../deep-sea-stories-2.5d-pilot/DESIGN.md) (§2.3 holds the 24-episode inventory; §2.4 F0 helpers are already shipped).
+- **Part 1 (Foundation, Inventory & Pilot):** [`plans/fixes/deep-sea-stories-2.5d-pilot/DESIGN.md`](../../fixes/deep-sea-stories-2.5d-pilot/DESIGN.md) (§2.3 holds the 24-episode inventory; §2.4 F0 helpers are already shipped).
 
 ---
 
@@ -95,5 +95,5 @@ The shared 2.5D episode foundation (`F0`) and `humboldt_squid_double_life` pilot
 | Wave 3 `/check-code` | **PASS** | 2026-12-10 | Reviewed `6dc0ad4` (`610d1e0..6dc0ad4`) against `20261209`; Must-Fix: 0; deferred: none |
 | Wave 3 `/check-ui` | **PASS** | 2026-12-10 | Reviewed `6dc0ad4` on `http://127.0.0.1:8124` across all 11 Wave 3 episodes + `brinicle` comparison; 0 errors, 0 failed requests, 0 mobile overflow, 93.9–100% smooth (max 33.4 ms); Must-Fix: 0; deferred: none |
 | `/check-feature plans/fixes/deep-sea-stories-2.5d-rollout http://127.0.0.1:8124` | PASS AFTER FIXES | 2026-12-10 | Reviewed `7c3118a`; Must-Fix: 1 (M1 Wave 3 gaps); report: `plans/code_reviews/20261210_deep-sea-stories-2.5d-rollout_feature_check/report.md` |
-| Wave 3b `/check-code 20261210` (re-check) | **PASS** | 2026-12-10 | Reviewed `549a807` (caught Rainbow Wrasse gradient bounds), fixes verified at `88d9686`; 415/415 tests; Must-Fix: 0; deferred: none |
-| Wave 3b `/check-ui plans/fixes/deep-sea-stories-2.5d-rollout 20261210 http://localhost:8125` (re-check) | **PASS** | 2026-12-10 | Reviewed `88d9686` across Atlas, `orca_wave_wash`, `cuttlefish_hypnosis`, `mantis_shrimp_strike`, `electric_ray_battery`, `bubble_net`, `octopus_long_watch`, `sailfish_invisible_sword` (`1280×800` + `390×844`); 0 errors, 0 failed requests, 0 mobile overflow; Must-Fix: 0; deferred: none |
+| `/check-code 20261210` | **PASS** | 2026-12-10 | Wave 3b re-check: reviewed `549a807` (caught Rainbow Wrasse gradient bounds), fixes verified at `88d9686`; 415/415 tests; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/deep-sea-stories-2.5d-rollout 20261210 http://localhost:8125` | **PASS** | 2026-12-10 | Wave 3b re-check: reviewed `88d9686` across Atlas, `orca_wave_wash`, `cuttlefish_hypnosis`, `mantis_shrimp_strike`, `electric_ray_battery`, `bubble_net`, `octopus_long_watch`, `sailfish_invisible_sword` (`1280×800` + `390×844`); 0 errors, 0 failed requests, 0 mobile overflow; Must-Fix: 0; deferred: none |
