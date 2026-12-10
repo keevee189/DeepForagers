@@ -1735,6 +1735,10 @@ html, body {
   gap: 6px;
 }
 
+.shortcuts-grid.hidden {
+  display: none;
+}
+
 .shortcut-row {
   display: flex;
   align-items: center;
@@ -5590,6 +5594,34 @@ dialog.overlay.complete-overlay:not([open]) {
   outline: none;
 }
 
+.atlas-help-btn {
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  background: rgba(10, 28, 52, 0.72);
+  color: #bfefff;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
+}
+
+.atlas-help-btn:hover,
+.atlas-help-btn:focus-visible,
+.atlas-help-btn.active-toggle {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 232, 255, 0.72);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(56, 232, 255, 0.28);
+  outline: none;
+}
+
 .atlas-view-toggle {
   display: inline-flex;
   gap: 4px;
@@ -6078,7 +6110,7 @@ dialog.overlay.complete-overlay:not([open]) {
   padding: 14px;
   align-items: center;
   cursor: pointer;
-  transition: opacity 260ms ease, transform 260ms ease, background 160ms ease;
+  transition: opacity 380ms ease-in-out, background 160ms ease;
 }
 
 .atlas-carousel-card:hover,
@@ -6087,14 +6119,8 @@ dialog.overlay.complete-overlay:not([open]) {
   outline: none;
 }
 
-.atlas-carousel-card.is-exiting {
+.atlas-carousel-card.is-fading {
   opacity: 0;
-  transform: translateX(-16px);
-}
-
-.atlas-carousel-card.is-entering {
-  opacity: 0;
-  transform: translateX(16px);
 }
 
 .atlas-carousel-visual {

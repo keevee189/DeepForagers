@@ -199,6 +199,9 @@ export interface DomRefs {
   guideIcon: HTMLElement;
   settingsPopover: HTMLElement;
   shortcutsPopover: HTMLElement;
+  shortcutsTitle: HTMLElement;
+  shortcutsGridAtlas: HTMLElement;
+  shortcutsGridExpedition: HTMLElement;
   stepActionLabel: HTMLElement;
   stepNames: NodeListOf<HTMLElement>;
   phaseSteps: NodeListOf<HTMLElement>;
@@ -222,6 +225,7 @@ export interface DomRefs {
   btnExitCinema: HTMLButtonElement;
   btnShortcuts: HTMLButtonElement;
   btnCloseShortcuts: HTMLButtonElement;
+  btnAtlasShortcuts: HTMLButtonElement;
   btnInstall: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
@@ -2166,7 +2170,7 @@ export interface ExpeditionAtlasCallbacks {
 export class ExpeditionAtlasController {
   private static readonly KEYBOARD_PREVIEW_DWELL_MS = 1000;
   private static readonly CAROUSEL_DWELL_SEC = 3.8;
-  private static readonly CAROUSEL_TRANSITION_MS = 260;
+  private static readonly CAROUSEL_TRANSITION_MS = 380;
 
   private readonly entries: readonly AtlasCatalogEntry[];
   private readonly entryMap = new Map<string, AtlasCatalogEntry>();
@@ -2319,8 +2323,8 @@ export class ExpeditionAtlasController {
         this.carouselPaused = false;
       }
     });
-    this.dom.btnCarouselPrev.addEventListener('click', () => this._advanceCarousel(-1, true));
-    this.dom.btnCarouselNext.addEventListener('click', () => this._advanceCarousel(1, true));
+    this.dom.btnCarouselPrev.addEventListener('click', () => this._advanceCarousel(-1));
+    this.dom.btnCarouselNext.addEventListener('click', () => this._advanceCarousel(1));
     this.dom.atlasCarouselCard.addEventListener('click', () => this._launchActiveCarouselEntry());
     this.dom.atlasCarouselCard.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -2711,7 +2715,7 @@ export class ExpeditionAtlasController {
     );
   }
 
-  private _advanceCarousel(delta: 1 | -1, manual: boolean): void {
+  private _advanceCarousel(delta: 1 | -1): void {
     if (this.carouselOrder.length === 0) return;
     if (this.carouselSwapTimer !== null) {
       window.clearTimeout(this.carouselSwapTimer);
@@ -2734,24 +2738,23 @@ export class ExpeditionAtlasController {
     this.carouselElapsedSec = 0;
     this.dom.atlasCarouselProgressFill.style.transform = 'scaleX(0)';
 
-    if (manual || this.callbacks.isReducedMotion()) {
+    if (this.callbacks.isReducedMotion()) {
       this.carouselIndex = nextIdx;
-      this.dom.atlasCarouselCard.classList.remove('is-exiting', 'is-entering');
+      this.dom.atlasCarouselCard.classList.remove('is-fading');
       this._renderCarouselCard();
       return;
     }
 
     const card = this.dom.atlasCarouselCard;
-    card.classList.remove('is-entering');
-    card.classList.add('is-exiting');
+    card.classList.add('is-fading');
     this.carouselSwapTimer = window.setTimeout(() => {
       this.carouselSwapTimer = null;
       this.carouselIndex = nextIdx;
       this._renderCarouselCard();
-      card.classList.remove('is-exiting');
-      card.classList.add('is-entering');
       requestAnimationFrame(() => {
-        card.classList.remove('is-entering');
+        requestAnimationFrame(() => {
+          card.classList.remove('is-fading');
+        });
       });
     }, ExpeditionAtlasController.CAROUSEL_TRANSITION_MS);
   }
@@ -2772,7 +2775,7 @@ export class ExpeditionAtlasController {
       const pct = Math.min(1, this.carouselElapsedSec / ExpeditionAtlasController.CAROUSEL_DWELL_SEC);
       this.dom.atlasCarouselProgressFill.style.transform = `scaleX(${pct.toFixed(3)})`;
       if (this.carouselElapsedSec >= ExpeditionAtlasController.CAROUSEL_DWELL_SEC) {
-        this._advanceCarousel(1, false);
+        this._advanceCarousel(1);
       }
     }
 

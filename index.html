@@ -201,27 +201,34 @@
     <!-- Keyboard Shortcuts Popover (?) -->
     <dialog class="shortcuts-popover" id="shortcuts-popover" popover="auto" aria-label="Keyboard Shortcuts">
       <div class="shortcuts-header">
-        <span>Keyboard Shortcuts</span>
+        <span id="shortcuts-title">Keyboard Shortcuts</span>
         <button class="close-btn-xs" id="btn-close-shortcuts" aria-label="Close shortcuts">
           <svg class="icon-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <div class="shortcuts-grid">
+      <div class="shortcuts-grid hidden" id="shortcuts-grid-atlas">
+        <div class="shortcut-row"><kbd>/</kbd><span>Search species, alias, or habitat</span></div>
+        <div class="shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>Move between map pins &amp; clusters</span></div>
+        <div class="shortcut-row"><kbd>Enter</kbd><span>Zoom cluster or launch expedition (or 1 search match)</span></div>
+        <div class="shortcut-row"><kbd>V</kbd><span>Start Ocean Reel screensaver</span></div>
+        <div class="shortcut-row"><kbd>Esc</kbd><span>Close preview → Zoom out → Clear search</span></div>
+        <div class="shortcut-row"><kbd>?</kbd><span>Toggle Atlas Shortcuts</span></div>
+      </div>
+      <div class="shortcuts-grid" id="shortcuts-grid-expedition">
         <div class="shortcut-row"><kbd>Space</kbd><span>Play / Pause</span></div>
         <div class="shortcut-row"><kbd>S</kbd><span>Cycle Speed (0.5× / 1× / 1.5× / 2×)</span></div>
         <div class="shortcut-row"><kbd>X</kbd><span>Toggle X-Ray Physiology</span></div>
+        <div class="shortcut-row"><kbd>1</kbd>–<kbd>4</kbd> / <kbd>[</kbd> <kbd>]</kbd><span>Jump Chapters / Dive Phases</span></div>
+        <div class="shortcut-row"><kbd>R</kbd><span>Replay Episode / New Dive</span></div>
+        <div class="shortcut-row"><kbd>H</kbd><span>Cinema Mode (Hide HUD)</span></div>
         <div class="shortcut-row"><kbd>M</kbd><span>Mute / Unmute Audio</span></div>
         <div class="shortcut-row"><kbd>N</kbd><span>Toggle Narrator Voice</span></div>
-        <div class="shortcut-row"><kbd>H</kbd><span>Cinema Mode (Hide HUD)</span></div>
         <div class="shortcut-row"><kbd>F</kbd><span>Open Field Guide</span></div>
         <div class="shortcut-row"><kbd>G</kbd><span>Ask Gemini (Live Scene)</span></div>
         <div class="shortcut-row"><kbd>T</kbd><span>Expand / Restore Gemini Window</span></div>
-        <div class="shortcut-row"><kbd>R</kbd><span>Replay Episode / New Dive</span></div>
-        <div class="shortcut-row"><kbd>1</kbd>–<kbd>4</kbd> / <kbd>[</kbd> <kbd>]</kbd><span>Jump Chapters / Dive Phases</span></div>
-        <div class="shortcut-row"><kbd>V</kbd><span>Ocean Reel screensaver (Atlas)</span></div>
         <div class="shortcut-row"><kbd>,</kbd><span>Open / Close Settings (↑/↓ to navigate)</span></div>
-        <div class="shortcut-row"><kbd>?</kbd><span>Toggle This Reference</span></div>
-        <div class="shortcut-row"><kbd>Esc</kbd><span>Close Panel / Exit Cinema / Exit Ocean Reel / Global Map</span></div>
+        <div class="shortcut-row"><kbd>Esc</kbd><span>Close Panel / Exit Cinema Mode</span></div>
+        <div class="shortcut-row"><kbd>?</kbd><span>Toggle Expedition Shortcuts</span></div>
       </div>
     </dialog>
 
@@ -538,6 +545,7 @@
                     <span id="atlas-list-count">All</span>
                   </button>
                 </div>
+                <button type="button" class="atlas-help-btn" id="btn-atlas-shortcuts" title="Atlas Keyboard Shortcuts (?)" aria-label="Atlas Keyboard Shortcuts" aria-expanded="false">?</button>
               </div>
             </div>
           </div>

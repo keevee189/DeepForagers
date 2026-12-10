@@ -1533,6 +1533,7 @@ export function countAtlasClusterMatches(
 }
 
 export type AtlasEscAction =
+  | 'close-shortcuts'
   | 'close-guide'
   | 'dismiss-preview'
   | 'step-out-cluster'
@@ -1542,12 +1543,14 @@ export type AtlasEscAction =
 
 /** Resolves the layered `Esc` unwind action on the Expedition Atlas landing page. */
 export function resolveAtlasEscAction(state: {
+  shortcutsOpen?: boolean;
   guideOpen: boolean;
   previewOpen: boolean;
   zoomedIn: boolean;
   hasSearchQuery: boolean;
   searchFocused: boolean;
 }): AtlasEscAction {
+  if (state.shortcutsOpen) return 'close-shortcuts';
   if (state.guideOpen) return 'close-guide';
   if (state.previewOpen) return 'dismiss-preview';
   if (state.zoomedIn) return 'step-out-cluster';

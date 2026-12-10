@@ -9180,6 +9180,18 @@ describe('Expedition Atlas Species Search & Layered Esc Stack', () => {
   it('unwinds the layered Esc stack in strict priority order', () => {
     assert.equal(
       resolveAtlasEscAction({
+        shortcutsOpen: true,
+        guideOpen: true,
+        previewOpen: true,
+        zoomedIn: true,
+        hasSearchQuery: true,
+        searchFocused: true,
+      }),
+      'close-shortcuts'
+    );
+    assert.equal(
+      resolveAtlasEscAction({
+        shortcutsOpen: false,
         guideOpen: true,
         previewOpen: true,
         zoomedIn: true,

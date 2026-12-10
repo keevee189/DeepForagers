@@ -690,6 +690,9 @@ export class DeepForagersApp {
       guideIcon: requireElement('guide-icon'),
       settingsPopover: requireElement('settings-popover'),
       shortcutsPopover: requireElement('shortcuts-popover'),
+      shortcutsTitle: requireElement('shortcuts-title'),
+      shortcutsGridAtlas: requireElement('shortcuts-grid-atlas'),
+      shortcutsGridExpedition: requireElement('shortcuts-grid-expedition'),
       stepActionLabel: requireElement('step-action-label'),
       stepNames: document.querySelectorAll<HTMLElement>('#phase-stepper .step-name'),
       phaseSteps: document.querySelectorAll<HTMLElement>('#phase-stepper .phase-step'),
@@ -713,6 +716,7 @@ export class DeepForagersApp {
       btnExitCinema: requireElement<HTMLButtonElement>('btn-exit-cinema'),
       btnShortcuts: requireElement<HTMLButtonElement>('btn-shortcuts'),
       btnCloseShortcuts: requireElement<HTMLButtonElement>('btn-close-shortcuts'),
+      btnAtlasShortcuts: requireElement<HTMLButtonElement>('btn-atlas-shortcuts'),
       btnInstall: requireElement<HTMLButtonElement>('btn-install'),
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
@@ -1055,13 +1059,28 @@ export class DeepForagersApp {
       this._setCinemaMode(false);
     });
 
+    this.dom.shortcutsPopover.addEventListener('beforetoggle', (e: Event) => {
+      if ((e as ToggleEvent).newState === 'open') {
+        this._syncShortcutsContext();
+      }
+    });
+
     this.dom.shortcutsPopover.addEventListener('toggle', (e: Event) => {
       const open = (e as ToggleEvent).newState === 'open';
+      if (open) {
+        this._syncShortcutsContext();
+      }
       this.dom.btnShortcuts.classList.toggle('active-toggle', open);
       this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
+      this.dom.btnAtlasShortcuts.classList.toggle('active-toggle', open);
+      this.dom.btnAtlasShortcuts.setAttribute('aria-expanded', String(open));
       if (!open) {
         this.escLockUntilMs = performance.now() + 380;
       }
+    });
+
+    this.dom.btnAtlasShortcuts.addEventListener('click', () => {
+      this._setShortcutsOpen(!this._isShortcutsOpen());
     });
 
     this.dom.btnCloseShortcuts.addEventListener('click', () => {
@@ -1353,13 +1372,17 @@ export class DeepForagersApp {
         if (e.key === 'Escape') {
           if (e.repeat || performance.now() < this.escLockUntilMs) return;
           const escAction = resolveAtlasEscAction({
+            shortcutsOpen: this._isShortcutsOpen(),
             guideOpen: this.overlays.isGuideOpen(),
             previewOpen: !this.dom.atlasPreviewCard.classList.contains('hidden') && this.atlas.getViewMode() === 'atlas',
             zoomedIn: this.atlas.isZoomedIn(),
             hasSearchQuery: this.atlas.hasActiveSearch(),
             searchFocused: this.atlas.isSearchInputFocused(),
           });
-          if (escAction === 'close-guide') {
+          if (escAction === 'close-shortcuts') {
+            this.escLockUntilMs = performance.now() + 380;
+            this._setShortcutsOpen(false);
+          } else if (escAction === 'close-guide') {
             this.escLockUntilMs = performance.now() + 380;
             this.dom.btnCloseGuide.click();
           } else if (escAction === 'dismiss-preview') {
@@ -1382,40 +1405,44 @@ export class DeepForagersApp {
           !e.altKey &&
           !this.overlays.isGuideOpen() &&
           !this.overlays.isGeminiOpen() &&
-          !this._isSettingsOpen() &&
-          !this._isShortcutsOpen()
+          !this._isSettingsOpen()
         ) {
           const target = e.target as HTMLElement | null;
           const inInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-          if (e.key === 'Enter' && target === this.dom.atlasSearchInput) {
-            if (this.atlas.handleSearchEnter()) {
-              e.preventDefault();
-            }
-          } else if (!inInput) {
-            if (
-              e.key === 'ArrowLeft' ||
-              e.key === 'ArrowRight' ||
-              e.key === 'ArrowUp' ||
-              e.key === 'ArrowDown'
-            ) {
-              if (this.atlas.handleAtlasKey(e.key)) {
+          if (e.key === '?' && !inInput) {
+            e.preventDefault();
+            this._setShortcutsOpen(!this._isShortcutsOpen());
+          } else if (!this._isShortcutsOpen()) {
+            if (e.key === 'Enter' && target === this.dom.atlasSearchInput) {
+              if (this.atlas.handleSearchEnter()) {
                 e.preventDefault();
               }
-            } else if (e.key === 'Enter') {
-              const activeEl = document.activeElement as HTMLElement | null;
-              const canActivateMap =
-                !activeEl ||
-                activeEl === document.body ||
-                this.dom.atlasMarkerLayer.contains(activeEl);
-              if (canActivateMap && this.atlas.handleAtlasKey('Enter')) {
+            } else if (!inInput) {
+              if (
+                e.key === 'ArrowLeft' ||
+                e.key === 'ArrowRight' ||
+                e.key === 'ArrowUp' ||
+                e.key === 'ArrowDown'
+              ) {
+                if (this.atlas.handleAtlasKey(e.key)) {
+                  e.preventDefault();
+                }
+              } else if (e.key === 'Enter') {
+                const activeEl = document.activeElement as HTMLElement | null;
+                const canActivateMap =
+                  !activeEl ||
+                  activeEl === document.body ||
+                  this.dom.atlasMarkerLayer.contains(activeEl);
+                if (canActivateMap && this.atlas.handleAtlasKey('Enter')) {
+                  e.preventDefault();
+                }
+              } else if (e.key === '/') {
                 e.preventDefault();
+                this.atlas.focusSearch();
+              } else if (e.key.toLowerCase() === 'v') {
+                e.preventDefault();
+                this._startScreensaver(false);
               }
-            } else if (e.key === '/') {
-              e.preventDefault();
-              this.atlas.focusSearch();
-            } else if (e.key.toLowerCase() === 'v') {
-              e.preventDefault();
-              this._startScreensaver(false);
             }
           }
         }
@@ -1850,14 +1877,29 @@ export class DeepForagersApp {
     }
   }
 
+  /** Syncs the shortcuts popover heading and rows to either Atlas View or Expedition View. */
+  private _syncShortcutsContext(): void {
+    const isAtlas = !this.dom.welcomeOverlay.classList.contains('hidden');
+    this.dom.shortcutsTitle.textContent = isAtlas ? 'Atlas Shortcuts' : 'Expedition Shortcuts';
+    this.dom.shortcutsPopover.setAttribute(
+      'aria-label',
+      isAtlas ? 'Atlas Keyboard Shortcuts' : 'Expedition Keyboard Shortcuts'
+    );
+    this.dom.shortcutsGridAtlas.classList.toggle('hidden', !isAtlas);
+    this.dom.shortcutsGridExpedition.classList.toggle('hidden', isAtlas);
+  }
+
   /** Toggles the keyboard shortcuts popover and synchronizes its `aria-expanded` attribute. */
   private _setShortcutsOpen(open: boolean): void {
     if (open) {
       this._setSettingsOpen(false);
+      this._syncShortcutsContext();
     }
     this._setPopoverOpen(this.dom.shortcutsPopover, open);
     this.dom.btnShortcuts.classList.toggle('active-toggle', open);
     this.dom.btnShortcuts.setAttribute('aria-expanded', String(open));
+    this.dom.btnAtlasShortcuts.classList.toggle('active-toggle', open);
+    this.dom.btnAtlasShortcuts.setAttribute('aria-expanded', String(open));
   }
 
   /** Toggles distraction-free Cinema Mode (hiding HUD panels while leaving the live canvas interactive). */

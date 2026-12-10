@@ -47,19 +47,24 @@ New **Hero Divers**, **Rare Ocean Episodes** and **major visual or platform feat
 - **Decision Log (Required in `DESIGN.md`, all sub-steps):** Record each settled decision in one line (date, gate, decision, rejected alternatives, why). Read the log first when resuming work. Reopen a logged decision only if the user does, or if new evidence (e.g., an adversarial verdict) contradicts it — then flag it to the user; never change it silently.
 
 ### Sign-Off Rules (All Gates, Episodes & Fixes)
-- **Canonical phrases:** *"Concept approved"* (1a) · *"Storyboard approved"* (1b) · *"Spec approved"* (completes 1c / Phase 1 Ideation) · *"Implement `<slug>`"* or *"Go ahead and build this"* (starts Stage 2 / Phase 2 Implementation; *"Spec approved, implement it"* runs the 1c commit first and then starts Stage 2) · *"Verified, archive it"* (archival). For fixes: *"Fix spec approved"* (implement) · *"Verified, archive the fix"* (archival).
+- **Canonical phrases:** *"Concept approved"* (1a) · *"Storyboard approved"* (1b) · *"Spec approved"* (completes 1c / Phase 1 Ideation) · *"Implement `<slug>`"* or *"Go ahead and build this"* (starts Stage 2a / Live Build & Polish; *"Spec approved, implement it"* runs the 1c commit first and then starts Stage 2a) · *"2a approved"* or *"Ready for review"* (moves to Stage 2b / Checkpoint & Review Gate) · *"Verified, archive it"* (archival). For fixes: *"Fix spec approved"* (starts Fix 2a) · *"2a approved"* or *"Ready for review"* (starts Fix 2b) · *"Verified, archive the fix"* (archival).
 - **Meaning over exact wording:** Any message that clearly approves a named gate counts. If an approval is ambiguous about which gate it covers (e.g., *"looks good"*), ask one short question — *"Is that sign-off for 1a?"* — before proceeding.
 - **No gate-jumping:** An approval covers only the current gate. *"Approved, build it"* during 1a does not skip 1b and 1c unless the user explicitly says to skip them.
 - **Record it:** Log every sign-off in `DESIGN.md`'s Sign-Off Log with the date and the user's words; note any choices it settled in the Decision Log.
 - **Local checkpoint commits (`1b`, `1c`, `Stage 2`):** Commit locally (no separate approval needed; pushing still always requires the user's explicit OK) at three clean boundaries:
   1. After **1b** sign-off (`<slug>: 1b approved`) — restore point before 1c.
   2. After **1c** sign-off (`<slug>: 1c approved`) — locks the finalized Phase 1 contract before any Phase 2 code.
-  3. After **Stage 2** passes Mandatory Pre-Ship Verification (`<slug>: stage 2 implemented`) — ensures `/check-code` and `/check-ui` review a clean committed tree.
+  3. After **Stage 2a** is signed off and **Stage 2b** passes Mandatory Pre-Ship Verification (`<slug>: stage 2 implemented`) — ensures `/check-code` and `/check-ui` review a clean committed tree.
 
-### Stage 2 — Production Implementation (`[Approved]` → `[Implemented]`)
+### Stage 2a — Build & Live Polish (`[Approved]` → `[Implementing]`)
 - **Trigger:** ONLY after Phase 1 (`1c`) is signed off and committed, and the user gives a clear go-ahead to commence Phase 2 (e.g., *"Implement `<slug>`"*, *"Go ahead and build this in the app"*, or combined *"Spec approved, implement it"*).
-- **Actions:** Implement in `ts/`, `tests/`, `audio/narration/`, update `REQUIREMENTS.md`, mark the item `[Implemented]` in `plans/FUTURE_EPISODES/ideas.md`, run Mandatory Pre-Ship Verification, run the **Text Review** (`npm run text-review -- <episode-id> plans/FUTURE_EPISODES/<slug>` writes `text-review.md`: every on-screen line marked `✓` planned, `NEW` (read it: usually text from shared code) or `MISSING`; refine the copy in §10b and the code until the user is happy — this runs **before** the checkpoint so `/check-code` and `/check-ui` both review the final copy), and create the `<slug>: stage 2 implemented` local checkpoint commit.
-- **No Auto-Archival:** The design folder **stays in `plans/FUTURE_EPISODES/<slug>/`** after implementation while post-implementation testing and validation take place. Do **NOT** move it to `plans/IMPLEMENTED_EPISODES/` as part of implementation.
+- **Iterative Loop:** Implement in `ts/`, `tests/`, `audio/narration/`, update `REQUIREMENTS.md`, run `npm run typecheck && npm run build && npm test`, and let the user inspect the live app. When the user suggests changes, update `DESIGN.md` first (zero spec drift), rebuild, and re-test until the user is satisfied.
+- **No Premature Review Gate:** Do **NOT** create the Stage 2 checkpoint commit or run `/check-code` / `/check-ui` during Stage 2a.
+
+### Stage 2b — Checkpoint & Review Gate (`[Implementing]` → `[Implemented]`)
+- **Trigger:** ONLY after the user explicitly signs off on Stage 2a (e.g., *"2a approved"* or *"Ready for review"*).
+- **Actions:** Mark the item `[Implemented]` in `plans/FUTURE_EPISODES/ideas.md`, run Mandatory Pre-Ship Verification, run the **Text Review** (`npm run text-review -- <episode-id> plans/FUTURE_EPISODES/<slug>` writes `text-review.md`: every on-screen line marked `✓` planned, `NEW` (read it: usually text from shared code) or `MISSING`; refine the copy in §10b and the code until the user is happy — this runs **before** the checkpoint so `/check-code` and `/check-ui` both review the final copy), create the `<slug>: stage 2 implemented` local checkpoint commit, and run `/check-code` + `/check-ui` on the clean committed tree, resolving all Must-Fix findings until both read `PASS`.
+- **No Auto-Archival:** The design folder **stays in `plans/FUTURE_EPISODES/<slug>/`** after Stage 2b until the explicit Archival Gate. Do **NOT** move it to `plans/IMPLEMENTED_EPISODES/` as part of implementation.
 
 ### Archival Gate — (`[Implemented]` → archived in `plans/IMPLEMENTED_EPISODES/`)
 - **Prerequisites:** All recorded in `DESIGN.md` Part D (Verification & Archival Record):
@@ -84,7 +89,9 @@ Fixes, targeted platform improvements, and standards retrofits on existing episo
   - **Track B — Visual, Simulation & Standards Retrofit:**
     1. **Binding `rules/standards/*.md` invariants:** Address every touched standard ($C^0$ seam continuity, narration headroom, `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C dimensional rendering & crowd sprite caching, X-Ray skin fade).
     2. **Science Claims:** Any added or modified narration, callout, or telemetry numbers must cite verified sources (and match the episode's Science Claims Table where present).
-- **Local Checkpoint & Review:** Once `npm run typecheck && npm run build && npm test` and browser checks pass, create a local checkpoint commit (`fix(<id>): implemented` — no push without explicit OK) and run `/check-code <base-branch> plans/fixes/<id>` (plus `/check-ui plans/fixes/<id> <base-branch> <live-url>` whenever shipped files changed) on the clean tree, resolving all Must-Fix findings until both read `PASS` (with the same re-check limits as the Archival Gate above).
+- **Fix 2a (Build & Polish) → Fix 2b (Checkpoint & Review):**
+  - **2a:** Implement the fix, run `npm run typecheck && npm run build && npm test` and browser checks. If the user suggests changes during live inspection, update `DESIGN.md` first, rebuild, and re-test. For non-visual / low-UI fixes (where there is little or nothing to inspect), hand over **frictionlessly** straight into `2b`; for fixes with visible UI/UX changes, wait for *"2a approved"* / *"Ready for review"* before starting `2b`.
+  - **2b:** Create the local checkpoint commit (`fix(<id>): implemented` — no push without explicit OK) and run `/check-code <base-branch> plans/fixes/<id>` (plus `/check-ui plans/fixes/<id> <base-branch> <live-url>` whenever shipped files changed) on the clean tree, resolving all Must-Fix findings until both read `PASS` (with the same re-check limits as the Archival Gate above).
 - **No Auto-Archival & Explicit Archival Gate:** Keep the folder in `plans/fixes/<id>/` during validation. Move `plans/fixes/<id>/` to `plans/fixed/<id>/` **only** after validation and review are complete and the user explicitly agrees (*"Verified, archive the fix"*).
 
 ---

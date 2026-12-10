@@ -2,13 +2,14 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Implemented (Pending Review)** — Implementing on `20261210-atlas-species-search`.
+**Status: 2a Approved — Running 2b Review Gate** — On `20261210-atlas-species-search`.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | "20261210-atlas-species-search is the correct branch for this feature. fix spec approved. lets implement it right on this branch." |
-| Implemented | Done | 2026-12-10 | Commit (`fix(atlas-species-search): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-10 | "Yes the fade in fade out looks amazing. I will give you sign off at this point in time. You can finish all you need to do to take care of 2b." |
+| 2b — Checkpoint & Review | In Progress | 2026-12-10 | Commit (`fix(atlas-species-search): polish carousel, context shortcuts, and 2a/2b workflow`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` (`Track B` is `N/A — no simulation, canvas renderer, or X-Ray changes`).
@@ -54,20 +55,26 @@ With 30+ expeditions across **Hero Divers** and **Deep-Sea Stories**, most locat
      - Row 1 (`.atlas-header-row`): concise sector title (`World Ocean View` or active cluster title + `← World View` back button).
      - Row 2 (`.atlas-controls-row`): operational controls (Search pill, `✦ Screensaver`, `🗺️ Atlas | ☰ All N`).
      - Bottom footer (`.atlas-map-footer`, outside the map border): contextual helper instructions (`Hover or tap any marker to preview, or select a region cluster to zoom in • Press / to search`).
-   - **Full-Width Animated Expedition Carousel (below the map):** Two-column full-width card (HiDPI procedural hero canvas on the left via `renderEntityPortrait`, 3-line description + CTA on the right) cycling randomly through all 32 expeditions via a non-repeating shuffle bag (`createAtlasCarouselOrder`) every `3.8 s` with smooth slide/fade transitions, hover/focus pause, Prev/Next controls, and `prefers-reduced-motion` support.
+   - **Full-Width Animated Expedition Carousel (below the map):** Two-column full-width card (cached `960×588` offscreen `OceanRenderer` 2.5D production snapshots via `setExplicitSize` on the left, 3-line description + CTA on the right) cycling randomly through all 32 expeditions via a non-repeating shuffle bag (`createAtlasCarouselOrder`) every `3.8 s` with a pure `380 ms` `ease-in-out` fade-out / fade-in, a subtle centered `96 px × 2 px` muted progress bar, hover/focus pause, Prev/Next controls, and `prefers-reduced-motion` support.
+7. **Context-Aware Keyboard Shortcuts (`?` & `#btn-atlas-shortcuts`) (`index.html`, `styles.css`, `ts/app.ts`):**
+   - Pressing `?` (or clicking the compact `?` button in `.atlas-toolbar-right`, or opening Shortcuts from Settings) shows **Atlas Shortcuts** (`/`, `← → ↑ ↓`, `Enter`, `V`, `Esc`, `?`) when the Expedition Atlas landing page is active, and **Expedition Shortcuts** (`Space`, `S`, `X`, `1–4` / `[ ]`, `R`, `H`, `M`, `N`, `F`, `G`, `T`, `,`, `Esc`, `?`) when a Hero Diver or Rare Ocean Episode is active.
+   - `Esc` on the Atlas landing page closes the shortcuts popover first (before Guide → Preview → `stepOutCluster` → `clearSearch` → `blurSearch`).
 
 ### Planned `REQUIREMENTS.md` Promotion (Stage 2 Only — Do Not Edit During Exploring)
 Update the **Expedition Atlas** section in `REQUIREMENTS.md` when this fix ships:
 > - **Atlas Species Search (`/`):** Typing a species, common alias, or region in the Atlas toolbar dims non-matching markers and glows matching standalone pins and parent cluster orbs (with matched counts) in place; clicking a glowing cluster zooms in with the filter preserved, clicking a glowing pin (or pressing `Enter` on a single match) launches the expedition directly, and `Esc` steps back out to the World Atlas first before an explicit `Esc` (or `×`) clears the search.
 
 ### Exact Files to Modify (Stage 2)
-- `ts/atlasMap.ts` — pure `matchAtlasExpedition` / `filterAtlasExpeditions` helpers and searchable species/alias index.
-- `ts/ui/controllers.ts` — `ExpeditionAtlasController` search state, live pin/cluster glow & matched-count rendering, direct-launch click handling on lit pins, `All` list filtering, and search-preserving `stepOutCluster()`.
-- `ts/app.ts` — `/` focus shortcut, `Enter` single-match launch, and layered `Esc` handling.
-- `index.html` & `styles.css` — `.atlas-toolbar` search input, match pill, `×` clear button, and `.is-search-match` / `.is-search-dimmed` pin/cluster styles (desktop + `< 700 px` mobile).
+- `ts/atlasMap.ts` — pure `matchAtlasExpedition` / `filterAtlasExpeditions` / `countAtlasClusterMatches` / `resolveAtlasEscAction` / `createAtlasCarouselOrder` helpers and searchable species/alias index.
+- `ts/renderer.ts` — `OceanRenderer.setExplicitSize` for offscreen 2.5D carousel snapshots.
+- `ts/ui/sceneText.ts` — export `EPISODE_SCENE_FEATURE_ID`.
+- `ts/ui/controllers.ts` — `ExpeditionAtlasController` search state, live pin/cluster glow & matched-count rendering, direct-launch click handling on lit pins, `All` list filtering, search-preserving `stepOutCluster()`, 3-zone toolbar/footer state, and Spotlight Expedition Carousel.
+- `ts/app.ts` — `/` focus shortcut, `Enter` single-match launch, layered `Esc` handling, cached 2.5D carousel snapshot rendering, and context-aware `?` shortcuts + `#btn-atlas-shortcuts`.
+- `index.html` & `styles.css` — compact `.landing-hero`, 3-zone `.atlas-stage` (title row, controls row with search + `#btn-atlas-shortcuts`, bottom instruction footer), `.is-search-match` / `.is-search-dimmed` pin/cluster styles, `.atlas-carousel-section`, and split `#shortcuts-grid-atlas` / `#shortcuts-grid-expedition`.
 - `ts/pwa.ts` — bump `SHELL_CACHE`.
-- `tests/simulation.test.ts` — unit tests for species/alias matching (`"whale"`, `"humboldt"`, `"killer whale"`), cluster match counts, and layered `Esc` state transitions.
+- `tests/simulation.test.ts` — unit tests for species/alias matching (`"whale"`, `"humboldt"`, `"killer whale"`), cluster match counts, layered `Esc` state transitions, and `createAtlasCarouselOrder`.
 - `REQUIREMENTS.md` — promote final shipped behavior above.
+- `AGENTS.md`, `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md`, `plans/fixes/FIX_TEMPLATE.md` — split Phase 2 into `2a` (Build & Live Polish) and `2b` (Checkpoint & Review Gate).
 
 ---
 
