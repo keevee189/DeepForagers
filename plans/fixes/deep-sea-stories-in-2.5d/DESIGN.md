@@ -1,0 +1,273 @@
+# Fix Spec: All 24 Deep-Sea Stories (Rare Ocean Episodes) in 2.5D (`deep-sea-stories-in-2.5d`)
+
+> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
+
+**Status: Exploring** — spec only. Nothing is built. Open questions for Vijay are in §6.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-10 | Drafted on `20261209-episode-interaction-physics` at `b9d202a`. Awaiting answers to §6 and *"Fix spec approved"*. |
+| Implemented | Pending | | One checkpoint commit per batch (`fix(deep-sea-stories-in-2.5d): F0 implemented`, `… B1 implemented`, …). |
+| Archived | Pending | | Only after every batch's review rows in §4 read `PASS` and Vijay says *"Verified, archive the fix"*. |
+
+- **Track:** `Track B — Visual / Simulation / Retrofit` (Track A is N/A; see §3).
+- **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) (§3.5 2.5D world depth and the 2.5D checklist items), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (spotlights and targets only). [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md) is N/A: no sound changes.
+- **Basis:** [`plans/2.5d-migration-blueprint.md`](../../2.5d-migration-blueprint.md) §4 (5-step recipe) and §5 Phases 2–3, which this spec replaces with one batched plan.
+- **Prior art:** [`spermy-in-2.5d`](../../fixed/spermy-in-2.5d/DESIGN.md), [`heros-in-2.5d`](../../fixed/heros-in-2.5d/DESIGN.md), [`heros-2.5d-polish-and-surface`](../../fixed/heros-2.5d-polish-and-surface/DESIGN.md), [`heros-2.5d-review-fixes`](../../fixed/heros-2.5d-review-fixes/DESIGN.md) and its review [`report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md), and [`episode-interaction-physics`](../../fixed/episode-interaction-physics/DESIGN.md), which this branch adds.
+
+---
+
+## 1. Problem & Root Cause
+
+### 1.1 What is wrong
+The 8 Hero Divers render in 2.5D: depth snow with foreground bokeh, wildlife on depth planes with haze, dorsal caustics, bioluminescent bloom, sonar cones, and matching hit-tests. None of the **24 Deep-Sea Stories** (Rare Ocean Episodes, the Atlas's "Deep-Sea Story" entries) do. `grep depth25d ts/render/episodes/*.ts` finds **0** imports. Next to a 2.5D hero dive, the episodes look flat.
+
+### 1.2 Root cause (code, at `b9d202a`)
+1. **Three hard gates switch 2.5D off for every episode.** Each one is `!state.episode`:
+   - `ts/renderer.ts:411` (`hitTestScene`, creature projection),
+   - `ts/renderer.ts:256` (`resolveSpotlightScreenPos`, creature anchors),
+   - `ts/renderer.ts:2103`, `:2279`, `:2552` (`render`: depth snow bg, Z-sorted creatures and bio bloom, depth snow fg). Episodes fall back to the flat `_drawMarineSnow` (`:2118`).
+2. **Two render pipelines.** Even with the gates removed, only some episodes would change:
+   - **World pass (9 episodes):** drawn inside the shared ocean pipeline (`ts/renderer.ts:2155–2252`) after background, god rays, depth markers, snow and seafloor. Flipping the gate gives them the shared water column for free.
+   - **Takeover (15 episodes):** each draws the whole frame itself and `return`s early (`ts/renderer.ts:1589–2047`, e.g. orca `:1589`, iguana `:2019`). The shared water column never runs, so each drawer needs its own 2.5D calls.
+3. **Two cast sources.** Only 5 episodes put their cast into `state.creatures` through `_spawnEpisodeWildlife` (`ts/app.ts:2101`): `brinicle`, `hydrothermal`, `whalefall`, `dvm`, `bubble_net`. Those get `computeCreatureDepth` Z-planes once the gate flips. The other 19 draw their cast inside their own drawer from pure `t`-curves, so no shared depth assignment reaches them.
+4. **9 creature kinds used only in episodes were never in a 2.5D audit.** `heros-in-2.5d` §2 upgraded the 20 non-episode kinds. The 9 episode kinds drawn by the shared `drawCreature` (`ts/render/creatures.ts:2405`) were never audited: `sea_star`, `sea_urchin`, `hagfish`, `rattail_fish`, `giant_isopod`, `osedax_worm`, `vent_octopus`, `vent_shrimp`, `yeti_crab`. The sleeper shark reuses a shared kind (verify in F0).
+5. **Episode feature anchors do not project.** `resolveEpisodeFeatureWorldPos` (`ts/episodes.ts:~10895`) returns raw creature `x` from `state.creatures`. With the gate flipped, a spotlight anchored to a projected creature would point at the wrong place. This is the same family of bug as the review's ghost pill and depth-marker leaks.
+
+### 1.3 Constraint added by this branch (`episode-interaction-physics`)
+`ts/episodePhysics.ts` adds seek-safe, pure micro-physics to all 24 episodes: `computeBodyRepulsionOffset`, `computeWaterlineSplashPacket`/`computeSplashCrown`, `computeFluidBendImpulse`, `computeWakeTrailPoints`, and `computeTurbulentPlumePuffs`/`computeBurstPlumePuffs`. 2.5D must keep that contract:
+- **Determinism:** depth (`z`) for episode actors must be a pure function of actor identity (and `t` if it moves). It must never come from `Math.random()`. Otherwise `1–4` chapter seeking and zero-buffer slow-mo replay (`evaluate<Action>(strikeU)`) would show a different depth layout than live playback.
+- **Repulsion is 2D today.** Once actors sit on depth planes, a far-plane fish should not swerve around a hero it is visibly *behind*. Repulsion must be gated by depth overlap (F0.5).
+
+---
+
+## 2. Proposed Fix & Files Touched
+
+### 2.1 Goal
+Every Deep-Sea Story gets the same 2.5D world-depth grammar as the Hero Divers, tuned to its own habitat and light. Several things must not change: seeking, replay, physics, the X-Ray handoff, HUD clearance, the text, and the frame budget.
+
+**"2.5D done" for one episode means all of:**
+1. A depth-snow / suspended-particle water column (`drawDepthSnowPass` bg + fg) with a **biome preset**. Foreground bokeh uses cached sprites and fades in X-Ray (`1 − 0.85·xa`).
+2. Every supporting actor and background prop has a tier: B (shading plus back/front layering around the hero) or C (depth haze via `depthHazeAlpha` / `projectZ`). The depth order is deterministic.
+3. Light that fits the habitat. `drawDorsalCaustics` only in shallow **daylit** water. `drawBioBloomLayer` only on organisms that really glow. `drawIceCeilingCaustics` under ice. No fake sun in dark or night scenes.
+4. Clickable targets, spotlights, X-Ray pills and HUD exclusions use the **same** projection as the renderer.
+5. X-Ray off gives back the exact natural view. X-Ray on fades the 2.5D natural shading with the skin (`1 − 0.74·xa`).
+
+### 2.2 Scope
+- **In:** all 24 episodes (inventory §2.3); the 9 episode-only creature kinds; shared helpers in `ts/render/depth25d.ts`; the three renderer gates; spotlight and feature-anchor parity; depth-aware repulsion in `ts/episodePhysics.ts`; tests; blueprint and `REQUIREMENTS.md` updates when each batch ships.
+- **Out:**
+  - Hero Diver art and the items still open from `heros-2.5d-review-fixes` §2.3: **S4** (fluke shape), **S5** (proboscis), **N1** (ice-ceiling gradient caching), **N3** (ice fade constant) and **N4** (beaked whale surface float). They stay deferred; see that spec, not duplicated here. **N2** (far-to-near `hitTestScene` order) is the exception proposed for F0 (§6 Q6), because episode foreground actors make it matter more.
+  - Any new narration, spotlight copy, telemetry numbers or Science Claims. 2.5D is visual only; if a batch needs words, that goes in a separate fix.
+  - New physics behaviour beyond depth gating.
+  - Real-device GPU measurement (still deferred, blueprint §6).
+  - The open UI issues in [`plans/fixes/ui-issues/20261209/report.md`](../ui-issues/20261209/report.md). #2 (Humboldt O₂ card over the X-Ray halo on mobile) touches B4. Fix it with B4 only if Vijay says so (§6 Q8).
+
+### 2.3 Inventory (data from grep and outlines, not full reads)
+Legend: **Pipe** W = world pass (`ts/renderer.ts:2155–2252`), T = takeover (own full frame). **Cast** S = shared `state.creatures`, L = drawn locally in the episode drawer. **Today:** every episode is 2D (gate `!state.episode`). "bespoke" means the drawer already has some hand-made back/front layering or haze (grep count of `back/front/far*/near*` and `haze`). It is not 2.5D-standard and was not checked by eye. **Replay** = has an `evaluate*(strikeU)` high-speed replay or a time warp.
+
+| # | Episode (`id`) | Chunk / Pipe / Cast | Depth & light | Today | Reuses (`depth25d.ts`) | Special work | Risk | Batch |
+| :-: | :--- | :--- | :--- | :--- | :--- | :--- | :-: | :-: |
+| 1 | `brinicle` | polarAbyssal / W / S | 0–85 m, under fast ice | 2D | snow, `computeCreatureDepth`, `drawIceCeilingCaustics` (built) | sea star / urchin Tier B; brine-filament layering | L | B1 |
+| 2 | `whalefall` | polarAbyssal / W / S | 0 → 2,200 m, sunlit → dark | 2D | snow, creature Z, haze | Ch 1 surface pod caustics; 5 scavenger kinds Tier B; carcass as hero plane | M | B1 |
+| 3 | `dvm` | polarAbyssal / W / S | 580 ↔ 38 m, twilight | 2D | snow, creature Z, `drawBioBloomLayer` (lanternfish, krill) | isolume shoal layering; bloom on real light-makers only | L | B1 |
+| 4 | `bubble_net` | cetaceanPack / W / S | 0–60 m, sunlit | partial (bespoke depth-sorted bubble curtain) | snow, creature Z, caustics | promote the curtain into shared `drawBubbleCylinder3D` (blueprint §2) or leave it bespoke (§6 Q4); 3-whale pod layering | M | B2 |
+| 5 | `hydrothermal` | polarAbyssal / W / S | 2,400 m, dark | 2D | snow, creature Z | new `drawThermalPlume3D`, built on `computeTurbulentPlumePuffs`; vent glow is thermal, **not** bio bloom | M–H | B2 |
+| 6 | `brine_pool` | polarAbyssal / W / L | 1,800 m, dark | 2D (bespoke 9) | snow, haze, Z | local cast (eels, lobster) needs episode-actor depth; halocline surface stays one plane | M | B3 |
+| 7 | `barreleye_thief` | sensoryReef / W / L | 600–800 m, twilight/dark | 2D (bespoke 11) | snow, bloom (siphonophore) | dome transparency vs. fg bokeh; tentacle curtain back/front | M | B3 |
+| 8 | `thresher_whip` | pelagicHunters / W / L | 18–25 m, sunlit | 2D (bespoke 13) | snow, caustics, haze | baitball back/front split; close-up lens (no sky); **replay** | M–H | B3 |
+| 9 | `blue_whale_gulp` | cetaceanPack / W / L | 0–140 m, sunlit | 2D | snow, caustics, haze | krill swarm needs cached sprites; pouch-interior krill stay on hero plane | M | B3 |
+| 10 | `swordfish_bullet_time` | pelagicHunters / T / L | 0 → 500 m, sunrise → midnight | 2D | snow (preset blend), bloom (firefly squid) | vision overlays sit above 2.5D; time warp must stay deterministic | M–H | B4 |
+| 11 | `hammerhead_breath_hold` | pelagicHunters / T / L | 18 → 800 m | 2D (bespoke 22, haze 4) | snow, haze, bloom (jewel squid) | school layering; top-down inset excluded from fg bokeh | M | B4 |
+| 12 | `humboldt_squid_double_life` | deepTinyLife / T / L | 0 → ~400 m | 2D (bespoke 21) | snow, bloom (photophores), haze | lanternfish layer; ui-issue #2 nearby; tentacle-strike replay (verify) | M | B4 |
+| 13 | `larvacean_mucus_palace` | deepTinyLife / T / L | ~100 m → canyon floor | 2D | snow, haze | the house's transparent membrane vs. bokeh; no bloom unless sourced | L–M | B4 |
+| 14 | `cuttlefish_hypnosis` | sensoryReef / T / L | 2–8 m kelp, daylight | 2D (bespoke 15) | caustics, particle preset (macro), haze | kelp back/front; ink layer; **replay** | M–H | B5 |
+| 15 | `mantis_shrimp_strike` | sensoryReef / T / L | 5–15 m rubble, daylight | 2D (bespoke 11) | caustics, macro particles | 500× replay shards must keep their depth; largest drawer (~1,900 lines) | H | B5 |
+| 16 | `electric_ray_battery` | sensoryReef / T / L | 8–20 m sand, daylight | 2D | caustics, macro particles, haze | seagrass back/front; sand-cloak plume; **replay** | M | B5 |
+| 17 | `manta_ricochet` | sensoryReef / T / L | 6–14 m bay, daylight | 2D | caustics, plankton preset, haze | 7-manta chain Z-order; Micro Lens inset excluded | M | B6 |
+| 18 | `octopus_long_watch` | deepTinyLife / T / L | shallow den; Ch 1 night, Ch 4 moonlit | 2D (bespoke 9) | particles, haze | **no caustics at night**; den interior is a closed space (shallow depth range) | M | B6 |
+| 19 | `coral_spawning` | deepTinyLife / T / L | 0–12 m, night, moonlit | 2D | particles, haze | rising bundles back/front; **no** bio bloom (spawning does not glow) | L–M | B6 |
+| 20 | `dolphin_mud_ring` | cetaceanPack / T / L | 0.3–1.0 m, turbid, sunlit | 2D | caustics, turbid preset, haze | very short sight distance; mud plumes are layered physics puffs; **replay** | M | B6 |
+| 21 | `orca_wave_wash` | cetaceanPack / T / L | 0–40 m, ~75° **aerial** camera | 2D | haze (as depth below surface), caustics | depth axis is *down* into the water, not *away* from the camera: needs its own projection | H | B7 |
+| 22 | `gannet_plunge_dive` | cetaceanPack / T / L | +30 m sky → −12 m sea, split | 2D (bespoke 11) | caustics, bubbles, haze | split sky/sea frame; bokeh only below the waterline; **replay** | H | B7 |
+| 23 | `iguana_cold_dive` | sensoryReef / T / L | 0–5 m, split waterline close-up | 2D (bespoke 16) | caustics, haze | split frame; crabs and algae layering on the shore | M–H | B7 |
+| 24 | `sailfish_invisible_sword` | pelagicHunters / T / L | 0–5 m surface baitball | 2D (haze 16) | caustics, haze, sardine cached sprites | Top-View PiP excluded; pack Z-order; **replay** | H | B7 |
+
+**Totals:** 24 stories. **0** are 2.5D; 1 is partial (`bubble_net`'s bespoke curtain). 9 use the world pass (gate flip helps them) and 15 are takeovers (each needs its own calls). 5 use the shared cast; 19 draw a local cast. 8–9 have high-speed replay. 3 have a special camera (aerial, split sky/sea, split waterline), and 3 have PiP or inset views.
+
+### 2.4 Shared foundation first — **F0** (built before any episode changes how it looks)
+F0.1 **One predicate instead of three gates.** Add a pure `is25dScene(state)` in `ts/renderer.ts`: true for heroes, and for episodes listed in `EPISODE_25D_ENABLED: ReadonlySet<RareEpisodeId>`. The set is **empty in F0**; each batch adds its ids. It replaces `:256`, `:411`, `:2103`, `:2279` and `:2552`. A batch can then ship without changing the others, and a bad batch rolls back by removing one id.
+
+F0.2 **Projection parity for episode anchors.** `resolveEpisodeFeatureWorldPos` and `resolveSpotlightScreenPos` use `computeCreatureDepth` + `projectCreatureScreenX` for `state.creatures` anchors whenever `is25dScene`. They share one helper with `hitTestScene` (blueprint lesson 4).
+
+F0.3 **Deterministic depth for local actors.** Add `computeEpisodeActorDepth(kind: RareEpisodeId, actorIndex: number, size: number, role: 'hero' | 'target' | 'support' | 'background')` to `ts/render/depth25d.ts`, reusing `computeCreatureDepth`'s plane rules.
+- `hero` and `target` are always `z = 0` (§6 Q2).
+- Large animals never come to the foreground.
+- No `Math.random` and no frame state, so seek and replay give the same layout.
+- Putting it in an existing module means no new PWA precache entry. If a module is added after all, register it in `ts/pwa.ts` and bump `SHELL_CACHE` (blueprint lesson 5).
+
+F0.4 **Water-column kit for takeover drawers.** Add `drawEpisodeWaterColumn25d(ctx, rctx, pass: 'bg' | 'fg', preset)`, a thin wrapper over `drawDepthSnowPass`. The snow field is created once in `EpisodeRenderContext`.
+- Biome presets, each with its own density, size, colour and bokeh share:
+  - `pelagicSunlit`
+  - `reefMacro` (suspended particles: larger, sparser, warmer)
+  - `turbidShallow` (dense silt, short haze distance)
+  - `twilight`
+  - `midnight` (marine snow, no sun)
+  - `underIce`
+- Each takeover then gets two one-line calls.
+- **Science note:** shallow reef "snow" is plankton, detritus and sediment, not the marine snow of the deep. Presets must look different, and no on-screen text calls it marine snow.
+
+F0.5 **Depth-aware repulsion.** `computeBodyRepulsionOffset` gets an optional `z` per actor and per source, with a falloff when the two are on clearly different planes. Callers that pass no `z` get exactly today's output (a unit test pins this), so this branch's physics results stay unchanged until a batch opts in.
+
+F0.6 **Tier B audit of the 9 episode-only creature kinds** in `ts/render/creatures.ts` (§1.2 point 4), so B1 and B2 can flip their gates without flat cutouts.
+
+F0.7 **Episode depth markers (to verify).** `_drawDepthMarkers` runs in world-pass episodes with `state.diver` (`ts/renderer.ts:2095`). Check which list an episode shows, for example a sperm-whale label in `whalefall`. If it is wrong, give episodes the neutral oceanographic list. This is the same class as review S1.
+
+F0.8 **Tests (F0 lands green with no visible change):**
+- `tests/depth25d.test.ts`:
+  - `computeEpisodeActorDepth` is deterministic (same inputs → same `z`);
+  - hero and targets are always `z = 0`;
+  - large kinds never come to the foreground;
+  - each preset stays within bounds.
+- `tests/episode-physics.test.ts`: depth-gated repulsion equals today's output when `z` is omitted, and falls off across planes.
+- A parity test: for every id in `EPISODE_25D_ENABLED`, the renderer projection, `hitTestScene` and `resolveSpotlightScreenPos` agree (this extends the existing `resolveSpotlightScreenPos agrees with hitTestScene` test). It is data-driven over the set, so each batch is covered just by adding its ids.
+- A seek-determinism test: the actor depths at a chapter seek equal those reached by playing through.
+- A frame-budget record: measure the 2D baseline (headless, JS only) of one scene per batch **before** F0 changes anything, so later numbers are compared with the right baseline.
+
+### 2.5 Phased rollout (ordered by reuse, then risk)
+Each batch follows blueprint §4 steps 1, 3, 4 and 5. Step 2 (an A/B `preview.html` lab) is required **only** in B2, because only B2 adds new biome primitives.
+
+| Batch | Episodes | Why this order | Main work | Effort |
+| :-: | :--- | :--- | :--- | :-: |
+| **F0** | — | Everything below depends on it. No visible change. | §2.4 | M |
+| **B1** | `brinicle`, `whalefall`, `dvm` | World pass + shared cast: mostly add the id to the set and use existing helpers | presets, ice caustics in `brinicle`, bloom in `dvm`, Ch 1 caustics in `whalefall` | S–M |
+| **B2** | `bubble_net`, `hydrothermal` | Blueprint "flagship" episodes; the only new primitives | `drawBubbleCylinder3D` (or keep bespoke), `drawThermalPlume3D` on top of `computeTurbulentPlumePuffs`; one A/B lab per **new** primitive | M |
+| **B3** | `brine_pool`, `barreleye_thief`, `thresher_whip`, `blue_whale_gulp` | World pass, but a local cast: first use of `computeEpisodeActorDepth` | local cast depth, baitball / krill cached sprites, thresher replay parity | M |
+| **B4** | `swordfish_bullet_time`, `hammerhead_breath_hold`, `humboldt_squid_double_life`, `larvacean_mucus_palace` | First takeovers; vertical dives exercise every preset blend | `drawEpisodeWaterColumn25d` across sunlit → midnight, bloom only on sourced light-makers, inset exclusions | M |
+| **B5** | `cuttlefish_hypnosis`, `mantis_shrimp_strike`, `electric_ray_battery` | Daylit macro reef; replay-heavy | `reefMacro` preset, caustics, kelp / seagrass back/front, replay debris keeps depth | M–L |
+| **B6** | `manta_ricochet`, `octopus_long_watch`, `coral_spawning`, `dolphin_mud_ring` | Night and turbid scenes test "no fake sun" | night presets without caustics, `turbidShallow`, Micro Lens exclusion | M |
+| **B7** | `orca_wave_wash`, `gannet_plunge_dive`, `iguana_cold_dive`, `sailfish_invisible_sword` | Special cameras and PiP: highest risk, done last with all helpers proven | aerial depth projection (depth = attenuation, not parallax), split-frame clipping of bokeh, PiP exclusions | L |
+
+```mermaid
+flowchart LR
+    F0["F0 Foundation\npredicate · parity · actor depth · presets · z-repulsion · tests"] --> B1["B1 world+shared\nbrinicle · whalefall · dvm"]
+    B1 --> B2["B2 new primitives (A/B lab)\nbubble_net · hydrothermal"]
+    B1 --> B3["B3 world+local cast\nbrine_pool · barreleye · thresher · blue_whale"]
+    B3 --> B4["B4 takeover, vertical\nswordfish · hammerhead · humboldt · larvacean"]
+    B4 --> B5["B5 macro reef + replay\ncuttlefish · mantis · electric_ray"]
+    B4 --> B6["B6 night / turbid\nmanta · octopus · coral · dolphin"]
+    B5 --> B7["B7 special cameras\norca · gannet · iguana · sailfish"]
+    B6 --> B7
+```
+
+### 2.6 Science guardrails (sparring notes; deliberate simplification vs. distortion)
+- **Caustics need sunlight and shallow water.** Use them only in daylit scenes in roughly the top 65 m, as in the Hero Divers. Moonlit caustics exist in principle but are far too faint to see, so none in `octopus_long_watch` Ch 1/4 or `coral_spawning`. That is a deliberate choice to stay truthful.
+- **Bioluminescent bloom only on real light-makers.** Yes for lanternfish, krill, firefly squid, Humboldt squid photophores and siphonophores. **No** for the comb-row shimmer of comb jellies, which is diffraction, not light production. Many ctenophores do also glow, so a bloom there would need a Science Claims row. Also no for coral spawning, the vent glow (thermal light, not biological) and the larvacean house (unsourced).
+- **Foreground bokeh is a camera effect, not an ocean effect.** It is fine as a documentary-style convention, but keep it subtle and absent in X-Ray.
+- **Depth means different things.**
+  - Side view: distance from the camera, so things get smaller and hazier.
+  - Aerial `orca_wave_wash`: depth *below the surface*, so things turn bluer and lose contrast with depth but do not shrink.
+  - Turbid `dolphin_mud_ring`: sight distance is very short, so haze builds up within a few body lengths.
+  Using hero-dive parallax for these would distort the optics.
+- **No new copy, so no new claims.** If a batch finds it wants a word on screen, it goes to its own fix with a Science Claims row.
+
+### 2.7 Files touched (planned)
+- `ts/render/depth25d.ts`: `computeEpisodeActorDepth`, `drawEpisodeWaterColumn25d` and presets, plus `drawBubbleCylinder3D` / `drawThermalPlume3D` (B2 only).
+- `ts/renderer.ts`: `is25dScene`, `EPISODE_25D_ENABLED`, the gates at `:256`/`:411`/`:2103`/`:2279`/`:2552`, spotlight and feature-anchor parity, depth markers (if F0.7 confirms).
+- `ts/episodes.ts`: `resolveEpisodeFeatureWorldPos` parity only.
+- `ts/episodePhysics.ts`: optional `z` in `computeBodyRepulsionOffset`.
+- `ts/render/creatures.ts`: the 9 episode-only kinds.
+- `ts/render/episodes/{polarAbyssal,cetaceanPack,pelagicHunters,sensoryReef,deepTinyLife}.ts`: per batch.
+- `ts/render/episodesShared.ts`: snow field in `EpisodeRenderContext`.
+- `ts/pwa.ts`: `SHELL_CACHE` bump per batch that changes shipped JS.
+- Tests: `tests/depth25d.test.ts`, `tests/episode-physics.test.ts`, `tests/simulation.test.ts` (parity / determinism), `tests/ui/smoke.ui.ts` (F0 only, if any control changes; none planned).
+- Docs: `plans/2.5d-migration-blueprint.md` §5 (Phases 2–3 point here), `REQUIREMENTS.md` (2.5D episodes paragraph, per batch), and `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md` only if a new 2.5D checklist item appears.
+
+---
+
+## 3. Track Checklists
+
+### Track A — UI, Routing & State Edge Cases
+`N/A — no routes, URL parameters, localStorage keys, overlays or history change. Hit-test and spotlight parity are rendering geometry, covered under Track B.`
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **`dimensional-rendering-spec.md`:** for each batch:
+  - a tier map per episode in this spec, filled from a grep of the drawer, not from memory;
+  - Tier B / C on every actor in every chapter and in replay;
+  - zero `ctx.filter`, cached sprites for crowds of more than ~20;
+  - mobile throttle;
+  - one light source;
+  - all 3 of the 2.5D checklist items (ecosystem parity, no live blur, synced hit-tests).
+- [ ] **`x-ray-spec.md`:** 2.5D shading fades `1 − 0.74·xa`, bokeh `1 − 0.85·xa`, foreground critters `1 − 0.45·xa`; X-Ray off restores the exact natural view.
+- [ ] **`canvas-callouts-spec.md`:** foreground bokeh and critters never cover pills, Tier 4 cards, insets or PiPs. Pills anchored to moving actors use the projected position; no stale ("ghost") pill or marker stays where an actor used to be.
+- [ ] **`episode-pacing-and-continuity-spec.md`:** all new motion runs on `state.time`; C⁰ continuity across chapter seams (depth is a pure function, so there are no jumps when seeking); narration timing untouched.
+- [ ] **`high-speed-replay-spec.md`:** Beat A (real speed) and Beat C (slow-mo) show identical depth layouts (`z` comes from `strikeU` and the actor id only).
+- [ ] **`episode-platform-and-ux-spec.md`:** the 12 spotlights and the 3–4 targets per episode are still reachable and aligned after the batch.
+- [ ] **Factual claims & telemetry:** no new copy or numbers; the runtime text catalog is unchanged (see §4.2).
+
+---
+
+## 4. Verification & Review Record
+
+### 4.1 Lessons from the 2.5D review, made into rules
+1. **Real `/check-code` runs.** Run it on the diff of each batch, actually read, before writing a row. No row on announcement alone (review M2).
+2. **Honest review rows.**
+   - Record the verdict exactly as returned. `PASS AFTER FIXES` is not `PASS` until the re-check passes.
+   - List the episodes, chapters and viewports actually walked. Never write "all" unless all were walked.
+   - Never copy one spec's row into another.
+   - Findings stay labelled as the reviewer labelled them; do not relabel them "pre-existing".
+3. **Depth tests before pixels.** Every helper and every parity rule has a unit test (§2.4 F0.8) before a batch is reviewed.
+4. **Ghost pill / marker leaks.**
+   - A shared change reaches every experience. The penguin-only fix broke the Story Archive ghost everywhere (review M1).
+   - F0 changes shared gates, so its smoke covers heroes **and** episodes.
+   - Each batch checks that spotlights, X-Ray pills and depth markers follow projected actors and fade with them.
+5. **Text guard.**
+   - `npm run update:text-catalog` must produce **no diff** in any batch.
+   - A diff means copy leaked in; treat it as a finding. Wrong-animal tokens are the class seen before: "our sperm whale", the depth markers.
+6. **Port hygiene.** Agents use their own port (Claude `8124`, stopped with `fuser -k 8124/tcp`). The `episode-interaction-physics` `/check-ui` row names `localhost:8123`, which is Vijay's port. Do not repeat that.
+
+### 4.2 Lean verification per batch (compute is scarce)
+- **Once per batch:** `npm run typecheck && npm run build && npm test`.
+- **`npm run test:ui`:** at F0, because it touches shared `ts/renderer.ts` gates, and at the day-branch merge gate. Batch-only chunk edits skip it unless shared UI files change.
+- **Live walk (one pass per batch, own port):**
+  - Each episode: Ch 1–4, Natural + X-Ray, at `1280×800`.
+  - At `390×844`: only the busiest chapter of each episode, plus the replay beats for replay episodes.
+  - Check for 0 console, page or HTTP errors, and that clicking each target still opens it.
+  - Record exactly what was walked.
+- **Performance:** one headless sample (JS only, labelled as such) of two scenes per batch, compared with the F0 baseline. Budget: ≤ +1.2 ms/frame at desktop size, matching the hero measurement.
+- **Review:** after the batch checkpoint commit, one real `/check-code <base> plans/fixes/deep-sea-stories-in-2.5d` and one `/check-ui plans/fixes/deep-sea-stories-in-2.5d <base> http://localhost:8124`. Re-check limits as in `AGENTS.md`. Q5 offers merging batches into fewer review rounds.
+
+### 4.3 Record (filled per batch)
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| F0 `typecheck && build && test` + `test:ui` | | | |
+| F0 baseline perf (headless, JS only) | | | |
+| F0 checkpoint commit | | | |
+| F0 `/check-code` | | | Reviewed sha; Must-Fix; deferred |
+| B1 `typecheck && build && test` | | | |
+| B1 live walk (list exactly what was walked) | | | |
+| B1 checkpoint commit | | | |
+| B1 `/check-code` | | | |
+| B1 `/check-ui` | | | |
+| *(B2–B7: same five rows each, added when the batch starts)* | | | |
+
+---
+
+## 5. Decision Log
+- **2026-12-10 (Exploring):** Read "deep sea stories" as all 24 Rare Ocean Episodes, matching the Atlas label "Deep-Sea Story" in `REQUIREMENTS.md`. Rejected: deep-water episodes only (8–9), because the shallow ones look equally flat next to the heroes. To be confirmed (§6 Q1).
+- **2026-12-10 (Exploring):** One umbrella spec with batches rather than 7 separate fix specs. This avoids repeating the same foundation in each and keeps one inventory. Its cost is a long-lived spec folder (§6 Q7).
+- **2026-12-10 (Exploring):** Roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), rather than flipping `!state.episode` for all 24 at once, which would ship 19 half-done episodes together.
+
+---
+
+## 6. Open Questions for Vijay
+1. **Scope:** all 24 Rare Ocean Episodes (assumed), or only the deep or dark ones (`hydrothermal`, `brine_pool`, `barreleye_thief`, `whalefall`, `dvm`, `swordfish_bullet_time`, `hammerhead_breath_hold`, `humboldt_squid_double_life`, `larvacean_mucus_palace`)?
+2. **Targets and hero on the `z = 0` plane (recommended)?** Clickable targets and the hero would never move with parallax, which keeps hit-testing simple and safe. Only supporting actors and the background get depth. The alternative, full parallax on targets, adds a projection to every per-episode hit-test branch (`ts/renderer.ts:434–1047`).
+3. **Allow-list rollout (recommended)** or one big switch?
+4. **`bubble_net` curtain:** promote its bespoke depth-sorted curtain into a shared `drawBubbleCylinder3D` (blueprint §2), or leave it bespoke and add only the water column? Leaving it saves the A/B lab; nothing else plans to use the primitive yet.
+5. **Review cadence:** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
+6. **Fold `heros-2.5d-review-fixes` N2 (far-to-near hit-test order) into F0?** Recommended: episode foreground actors make the mis-click more likely. Its other deferred items (S4, S5, N1, N3, N4) stay out.
+7. **One umbrella spec for all batches, or a sub-spec per batch?** The umbrella stays in `plans/fixes/` until B7 is done.
+8. **ui-issue #2 (Humboldt O₂ card over the halo, mobile):** fix it inside B4, since that batch touches the same scene, or keep it a separate fix?
+9. **Special cameras (B7):** give `orca_wave_wash`, `gannet_plunge_dive` and `iguana_cold_dive` a reduced "depth-only" 2.5D (haze, attenuation, particles; no parallax), or the full treatment?
+10. **Branching:** implement on a feature branch cut from the day branch when approved (e.g. `<YYYYMMDD>-deep-sea-stories-in-2.5d`)? This spec was committed on `20261209-episode-interaction-physics` as asked.
