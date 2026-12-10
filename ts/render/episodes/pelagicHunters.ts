@@ -3800,6 +3800,7 @@ export function drawSailfishInvisibleSwordEpisode(
   ctx.restore();
 
   // Ch 4 pack rotation & wounded straggler
+  let deferredCh4Badge: { x: number; y: number; text: string; color: string } | null = null;
   if (ep.chapter === 3) {
     // Wounded straggler
     const sprite = getSailfishSardineSprite();
@@ -3819,6 +3820,7 @@ export function drawSailfishInvisibleSwordEpisode(
       { x: layout.ballX - ballR * 3.0, y: layout.ballY + ballR * 4.0, dir: 1 as const, p: -0.22, idx: 2, scale: 0.78, haze: 1 },
       { x: layout.ballX + ballR * 3.4, y: layout.ballY + ballR * 4.2, dir: -1 as const, p: 0.22, idx: 3, scale: 0.78, haze: 1 },
     ];
+    let ch4ActiveBadge: { x: number; y: number; text: string; color: string } | null = null;
     for (const f of ch4Hunters) {
       const act = ep.activeAttackerIndex === f.idx;
       const side = SAILFISH_PACK_SIDES[f.idx] ?? 'L';
@@ -3832,20 +3834,16 @@ export function drawSailfishInvisibleSwordEpisode(
       });
       ctx.restore();
       if (act && ep.attackerBadgeAlpha > 0.04) {
-        ctx.save();
-        ctx.globalAlpha = ep.attackerBadgeAlpha;
-        drawCuttlefishKineticBadge(
-          ctx,
-          rctx,
-          hx,
-          f.y - L * 0.28,
-          side === 'L' ? 'LEFTY' : 'RIGHTY',
-          side === 'L' ? '#fde047' : '#5ce1ff',
-          w,
-          h
-        );
-        ctx.restore();
+        ch4ActiveBadge = {
+          x: hx,
+          y: f.y - L * 0.28,
+          text: side === 'L' ? 'LEFTY' : 'RIGHTY',
+          color: side === 'L' ? '#fde047' : '#5ce1ff',
+        };
       }
+    }
+    if (ch4ActiveBadge) {
+      deferredCh4Badge = ch4ActiveBadge;
     }
   }
 
@@ -3868,10 +3866,7 @@ export function drawSailfishInvisibleSwordEpisode(
   const heroTip = applyHeroInspect(heroInspectFor(rctx), heroOrgans.tip.x, heroOrgans.tip.y);
 
   if (ep.chapter === 3 && ep.activeAttackerIndex === 0 && ep.attackerBadgeAlpha > 0.04) {
-    ctx.save();
-    ctx.globalAlpha = ep.attackerBadgeAlpha;
-    drawCuttlefishKineticBadge(ctx, rctx, layout.heroX, layout.heroY - L * 0.28, 'LEFTY', '#fde047', w, h);
-    ctx.restore();
+    deferredCh4Badge = { x: layout.heroX, y: layout.heroY - L * 0.28, text: 'LEFTY', color: '#fde047' };
   }
 
   // Ch 3 slash arc, scale spray, slow-mo vignette, and rewind flash
@@ -3946,6 +3941,13 @@ export function drawSailfishInvisibleSwordEpisode(
     xrayAlpha,
     surfaceY: sY,
   });
+
+  if (deferredCh4Badge) {
+    ctx.save();
+    ctx.globalAlpha = ep.attackerBadgeAlpha;
+    drawCuttlefishKineticBadge(ctx, rctx, deferredCh4Badge.x, deferredCh4Badge.y, deferredCh4Badge.text, deferredCh4Badge.color, w, h);
+    ctx.restore();
+  }
 
   // Tier 2 Environmental Callouts (DESIGN.md §9), clear of the Hunt Card / Top-View Inset rects
   // Same rects the spotlight badges avoid (Hunt Card while visible, Top-View Inset while visible)

@@ -3486,10 +3486,11 @@ export class DeepForagersApp {
     this.soundscapeSyncSec = 0.1;
     const depth = Math.max(0, this.state.whale.depth);
     const ep = this.state.episode;
+    const calm = this.state.phase === 'COMPLETE' || this.screensaverActive || this.state.isSleepDive;
     if (ep) {
-      this.audio.setSoundscape(episodeHabitat(ep, depth), depth);
+      this.audio.setSoundscape(episodeHabitat(ep, depth), depth, calm);
     } else {
-      this.audio.setSoundscape(diverHabitat(this.state.diver), depth, this.state.isSleepDive);
+      this.audio.setSoundscape(diverHabitat(this.state.diver), depth, calm);
     }
   }
 

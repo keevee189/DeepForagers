@@ -1246,6 +1246,15 @@ export function drawOctopusLongWatchEpisode(
   if (hoveredFeature === 'octopus_egg_strings') ring({ x: layout.eggsX, y: layout.eggsY }, Math.max(30, layout.denRx * 0.45), '#f4efe2');
   if (hoveredFeature === 'octopus_hatchlings') ring({ x: layout.spiralX, y: layout.spiralY }, Math.max(34, s * 1.2), '#ffe9b8');
 
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: octoPreset,
+    xrayAlpha: xa,
+  });
+
   // Tier 2 environmental callouts (DESIGN.md §9)
   if (ep.chapter === 0) {
     labelRects.push(
@@ -1274,15 +1283,6 @@ export function drawOctopusLongWatchEpisode(
     drawOctopusBadge(ctx, rctx, w * 0.45, 0, 'Hatching night', '#ffe9b8', ep.hatchBadgeAlpha, w, h, badgeEx),
   ];
   for (const b of badges) if (b) labelRects.push(b);
-
-  drawEpisodeWaterColumn25d(ctx, rctx, {
-    width: w,
-    height: h,
-    time,
-    pass: 'fg',
-    preset: octoPreset,
-    xrayAlpha: xa,
-  });
 
   // Tier 4 Brood Card
   drawOctopusBroodCard(ctx, rctx, ep, w, h);

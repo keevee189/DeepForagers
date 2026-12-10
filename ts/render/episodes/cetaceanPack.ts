@@ -398,6 +398,7 @@ export function drawBubbleNetEpisode(
       ry: 42 * leadPose.scale,
       angle: leadPose.angle,
       strength: 44 * leadPose.scale,
+      z: 0,
     },
   ];
 
@@ -545,7 +546,7 @@ export function drawBubbleNetEpisode(
     const patrolX = Math.sin(t * 0.65 + side) * (ep.chapter >= 2 ? 22 : 8);
     const baseFx = anchorSx + side * flankSpread + patrolX;
     const baseFy = flankerY + (side < 0 ? 4 : -4);
-    const flRep = computeBodyRepulsionOffset(baseFx, baseFy, leadRepulsor, 1.35);
+    const flRep = computeBodyRepulsionOffset(baseFx, baseFy, leadRepulsor, 1.35, fDepth.z);
     const fx = baseFx + flRep.dx * 0.75;
     const fy = baseFy + flRep.dy * 0.5;
     const fFacing: 1 | -1 = side < 0 ? 1 : -1;
@@ -1666,14 +1667,23 @@ export function drawOrcaWaveWashEpisode(
   ctx.fillStyle = seaGrad;
   ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
-  drawEpisodeWaterColumn25d(ctx, rctx, {
-    width: viewportWidth,
-    height: viewportHeight,
-    time,
-    pass: 'bg',
-    preset: 'underIce',
-    xrayAlpha,
-  });
+  // Q9: Aerial ~75° camera uses below-surface depth attenuation/haze (no horizontal parallax or fg bokeh over ice floes)
+  const subSurfaceHazeA = 0.24 * (1 - 0.74 * xrayAlpha);
+  if (subSurfaceHazeA > 0.01) {
+    const deepHaze = ctx.createRadialGradient(
+      viewportWidth * 0.56,
+      viewportHeight * 0.62,
+      Math.min(viewportWidth, viewportHeight) * 0.08,
+      viewportWidth * 0.52,
+      viewportHeight * 0.55,
+      Math.max(viewportWidth, viewportHeight) * 0.72
+    );
+    deepHaze.addColorStop(0, `rgba(14, 116, 144, ${(subSurfaceHazeA * 0.55).toFixed(3)})`);
+    deepHaze.addColorStop(0.55, `rgba(6, 48, 78, ${(subSurfaceHazeA * 0.85).toFixed(3)})`);
+    deepHaze.addColorStop(1, `rgba(3, 19, 36, ${subSurfaceHazeA.toFixed(3)})`);
+    ctx.fillStyle = deepHaze;
+    ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+  }
 
   // Soft low-angle NW polar golden-hour sun wash
   const sunGlow = ctx.createRadialGradient(
@@ -2192,15 +2202,6 @@ export function drawOrcaWaveWashEpisode(
       ctx.fillText('ANTARCTIC COAST', labelPos.x, labelPos.y);
     }
   }
-
-  drawEpisodeWaterColumn25d(ctx, rctx, {
-    width: viewportWidth,
-    height: viewportHeight,
-    time,
-    pass: 'fg',
-    preset: 'underIce',
-    xrayAlpha,
-  });
 
   // 10. Hydrodynamic & Sub-Ice Radiographic X-Ray Overlay + Layer 5 Upright Museum Pills
   if (xrayAlpha > 0.05) {
