@@ -10,7 +10,7 @@
 | Fix Spec | Approved | 2026-12-10 | *"fix spec approved."* Drafted at Learn gate; incorporates Q4, Q5, Q9, and the Humboldt pilot's cameo-anatomy guardrail. |
 | Wave 1 (`B1+B2`) | **Done** | 2026-12-10 | `a57f4b0` (`brinicle`, `whalefall`, `dvm`, `bubble_net`, `hydrothermal`) + `/check-code` & `/check-ui` `PASS`. |
 | Wave 2 (`B3+B4`) | **Done** | 2026-12-10 | `c67c503` (7 episodes) + `/check-code` & `/check-ui` `PASS`. |
-| Wave 3 (`B5+B6+B7`) | **Done** | 2026-12-10 | All 11 remaining episodes migrated, `EPISODE_25D_ENABLED` retired (`is25dScene` unconditionally `true`), docs & tests updated. Pending `/check-code` + `/check-ui`. |
+| Wave 3 (`B5+B6+B7`) | **Done** | 2026-12-10 | `6dc0ad4` (11 episodes + retired `EPISODE_25D_ENABLED`) + `/check-code` & `/check-ui` `PASS`. |
 | Archived | Pending | | After all 3 waves read `PASS` and Vijay says *"Verified, archive the fix"*. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (`Track A` is `N/A — no routes, URL parameters, localStorage keys, overlays, or history change`).
@@ -92,5 +92,5 @@ The shared 2.5D episode foundation (`F0`) and `humboldt_squid_double_life` pilot
 | Wave 2 `/check-code` | **PASS** | 2026-12-10 | Reviewed `c67c503` (`7e0add3..c67c503`) against `20261209`; Must-Fix: 0; deferred: none |
 | Wave 2 `/check-ui` | **PASS** | 2026-12-10 | Reviewed `c67c503` on `http://127.0.0.1:8124` across all 7 episodes Ch 1–4 Nat+XRay `1280×800` & Ch 3 `390×844`; 98.3–100% smooth, 0 errors; Must-Fix: 0; deferred: none |
 | Wave 3 (`B5+B6+B7`) `typecheck && build && test` + `test:ui` + perf + live walk | **PASS** | 2026-12-10 | 414/414 unit tests + 8/8 text-catalog (0 diff) + 43/43 `test:ui` (`score: 0`); walked all 11 episodes (`iguana_cold_dive`, `cuttlefish_hypnosis`, `mantis_shrimp_strike`, `manta_ricochet`, `electric_ray_battery`, `octopus_long_watch`, `coral_spawning`, `orca_wave_wash`, `gannet_plunge_dive`, `dolphin_mud_ring`, `sailfish_invisible_sword`) Ch 1–4 Nat+XRay `1280×800` & Ch 3 `390×844` (0 errors, 96.3–100% smooth, `mobOverflow: false`). |
-| Wave 3 `/check-code` | | | |
-| Wave 3 `/check-ui` | | | |
+| Wave 3 `/check-code` | **PASS** | 2026-12-10 | Reviewed `6dc0ad4` (`610d1e0..6dc0ad4`) against `20261209`; Must-Fix: 0; deferred: none |
+| Wave 3 `/check-ui` | **PASS** | 2026-12-10 | Reviewed `6dc0ad4` on `http://127.0.0.1:8124` across all 11 Wave 3 episodes + `brinicle` comparison; 0 errors, 0 failed requests, 0 mobile overflow, 93.9–100% smooth (max 33.4 ms); Must-Fix: 0; deferred: none |
