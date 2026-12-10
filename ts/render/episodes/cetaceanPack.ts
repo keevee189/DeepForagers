@@ -24,6 +24,7 @@ import {
   getEpisodeStoryTime,
   projectAerialToScreen,
 } from "../../episodes.js";
+import { computeEpisodeActorDepth, drawDorsalCaustics } from "../depth25d.js";
 import { applyHeroInspect } from "../../data.js";
 import {
   computeBodyRepulsionOffset,
@@ -475,6 +476,20 @@ export function drawBubbleNetEpisode(
       xrayAlpha,
       true
     );
+    if (ep.leadWhaleDepthM < 65) {
+      const causticA = Math.max(0, 1 - ep.leadWhaleDepthM / 65) * 0.32 * (1 - 0.74 * xrayAlpha);
+      if (causticA > 0.02) {
+        ctx.save();
+        ctx.translate(leadPose.wx, leadPose.wy);
+        ctx.rotate(leadPose.angle);
+        ctx.scale(leadPose.facing * leadPose.scale, leadPose.scale);
+        ctx.beginPath();
+        ctx.ellipse(6, -8, 86, 22, 0, 0, Math.PI * 2);
+        ctx.clip();
+        drawDorsalCaustics(ctx, t, -80, 92, -32, 6, causticA, 2.2);
+        ctx.restore();
+      }
+    }
     endHeroInspect(ctx, leadInspect);
   }
 
@@ -521,9 +536,12 @@ export function drawBubbleNetEpisode(
     }
   }
 
-  // 3. Cooperative Flanking Pair (guarding the bottom of the bubble cylinder ~40–45 m with ellipse spacing)
+  // 3. Cooperative Flanking Pair (guarding the bottom of the bubble cylinder ~40–45 m on deterministic depth planes)
   const flankSpread = ep.chapter >= 2 ? 124 : 96;
-  for (const side of [-1, 1] as const) {
+  const sides = [-1, 1] as const;
+  for (let sIdx = 0; sIdx < sides.length; sIdx++) {
+    const side = sides[sIdx]!;
+    const fDepth = computeEpisodeActorDepth('bubble_net', sIdx, 48, 'support');
     const patrolX = Math.sin(t * 0.65 + side) * (ep.chapter >= 2 ? 22 : 8);
     const baseFx = anchorSx + side * flankSpread + patrolX;
     const baseFy = flankerY + (side < 0 ? 4 : -4);
@@ -531,11 +549,13 @@ export function drawBubbleNetEpisode(
     const fx = baseFx + flRep.dx * 0.75;
     const fy = baseFy + flRep.dy * 0.5;
     const fFacing: 1 | -1 = side < 0 ? 1 : -1;
+    ctx.save();
+    ctx.globalAlpha = fDepth.alpha;
     drawHumpbackWhale(
       ctx,
       fx,
       fy,
-      0.78,
+      0.78 * fDepth.scale,
       0.04,
       fFacing,
       t + side * 0.9,
@@ -547,6 +567,7 @@ export function drawBubbleNetEpisode(
       xrayAlpha * 0.4,
       false
     );
+    ctx.restore();
   }
 
   // 4. Front half of Boyle's-Law spiral bubble curtain
@@ -572,6 +593,20 @@ export function drawBubbleNetEpisode(
       xrayAlpha,
       true
     );
+    if (ep.leadWhaleDepthM < 65) {
+      const causticA = Math.max(0, 1 - ep.leadWhaleDepthM / 65) * 0.32 * (1 - 0.74 * xrayAlpha);
+      if (causticA > 0.02) {
+        ctx.save();
+        ctx.translate(leadPose.wx, leadPose.wy);
+        ctx.rotate(leadPose.angle);
+        ctx.scale(leadPose.facing * leadPose.scale, leadPose.scale);
+        ctx.beginPath();
+        ctx.ellipse(6, -8, 86, 22, 0, 0, Math.PI * 2);
+        ctx.clip();
+        drawDorsalCaustics(ctx, t, -80, 92, -32, 6, causticA, 2.2);
+        ctx.restore();
+      }
+    }
     endHeroInspect(ctx, leadInspect);
   }
 

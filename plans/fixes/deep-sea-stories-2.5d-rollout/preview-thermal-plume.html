@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DeepForagers — Hydrothermal drawThermalPlume3D A/B Lab</title>
+<style>
+  html,body{margin:0;height:100%;background:#020617;color:#e2e8f0;font-family:system-ui,sans-serif;overflow:hidden}
+  canvas{display:block;width:100%;height:100%}
+  #hud{position:fixed;left:12px;top:12px;background:rgba(15,23,42,.82);padding:8px 12px;border-radius:8px;font-size:12px;border:1px solid #334155}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">A/B Lab: Left = Legacy 2D Flat Puffs · Right = 2.5D <code>drawThermalPlume3D</code> (Move mouse to wipe)</div>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, splitX = 0.5, t = 0, last = performance.now();
+function resize(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+addEventListener('pointermove', e => { splitX = Math.max(0.1, Math.min(0.9, e.clientX / W)); });
+
+function puffs(cx, topY, time) {
+  const out = [];
+  for (let i = 0; i < 16; i++) {
+    const ageFrac = ((i / 16) + time * 0.28) % 1;
+    const x = cx + Math.sin(i * 1.7 + time * 1.2) * (6 + ageFrac * 24);
+    const y = topY - ageFrac * 240;
+    const r = 11 + ageFrac * 26;
+    const alpha = Math.sin(ageFrac * Math.PI) * 0.85;
+    out.push({ x, y, radius: r, alpha, ageFrac, rotation: i * 1.3, intensity: 0.66 });
+  }
+  return out;
+}
+
+function drawChimney(cx, floorY) {
+  const topY = floorY - 140;
+  const g = ctx.createLinearGradient(cx, topY, cx, floorY);
+  g.addColorStop(0, '#57534e'); g.addColorStop(0.5, '#332f3a'); g.addColorStop(1, '#1c1923');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(cx - 44, floorY); ctx.lineTo(cx - 18, topY); ctx.lineTo(cx + 18, topY); ctx.lineTo(cx + 44, floorY);
+  ctx.closePath(); ctx.fill();
+  return topY;
+}
+
+function frame(now) {
+  t += (now - last) / 1000; last = now;
+  const sx = W * splitX;
+  ctx.fillStyle = '#030816'; ctx.fillRect(0, 0, W, H);
+  const cx = W * 0.5, floorY = H * 0.78, topY = floorY - 140;
+  const list = puffs(cx, topY - 4, t);
+
+  // Left: 2D flat puffs
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, sx, H); ctx.clip();
+  for (const p of list) {
+    const cs = p.ageFrac > 0.65 ? (p.ageFrac - 0.65) * 185 * (p.rotation % 2 > 1 ? 1 : -1) : 0;
+    const cf = p.ageFrac > 0.65 ? 1 - (p.ageFrac - 0.65) * 0.85 : 1;
+    ctx.fillStyle = `rgba(38,44,58,${(p.alpha * 0.92).toFixed(3)})`;
+    ctx.beginPath(); ctx.ellipse(p.x + cs, p.y, p.radius * (1 + (1 - cf) * 0.95), p.radius * cf, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  drawChimney(cx, floorY); ctx.restore();
+
+  // Right: 2.5D drawThermalPlume3D
+  ctx.save(); ctx.beginPath(); ctx.rect(sx, 0, W - sx, H); ctx.clip();
+  const sorted = list.map((p, i) => {
+    const s = Math.sin(i * 127.1 + 19.3) * 43758.5453;
+    const z = -0.14 + (s - Math.floor(s)) * 0.69;
+    const sc = 1 / (1 + z), al = 0.92 + (0.44 - 0.92) * Math.min(1, Math.max(0, z / 2.2));
+    return { p, z, sc, al };
+  }).sort((a, b) => b.z - a.z);
+  for (const { p, sc, al } of sorted) {
+    const cs = p.ageFrac > 0.65 ? (p.ageFrac - 0.65) * 185 * (p.rotation % 2 > 1 ? 1 : -1) : 0;
+    const cf = p.ageFrac > 0.65 ? 1 - (p.ageFrac - 0.65) * 0.85 : 1;
+    const rx = p.radius * sc * (1 + (1 - cf) * 0.95), ry = p.radius * sc * cf, px = p.x + cs * sc;
+    ctx.fillStyle = `rgba(38,44,58,${(p.alpha * al * 0.92).toFixed(3)})`;
+    ctx.beginPath(); ctx.ellipse(px, p.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    if (p.ageFrac < 0.25) {
+      const heat = (1 - p.ageFrac / 0.25) * 0.34 * p.alpha * al;
+      ctx.fillStyle = `rgba(251,146,60,${heat.toFixed(3)})`;
+      ctx.beginPath(); ctx.ellipse(px, p.y + ry * 0.18, rx * 0.72, ry * 0.58, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  drawChimney(cx, floorY);
+  ctx.fillStyle = 'rgba(255,138,42,0.4)'; ctx.beginPath(); ctx.ellipse(cx, topY + 1, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = '#38e8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

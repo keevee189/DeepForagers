@@ -9,6 +9,13 @@ import {
   computeHaloclineWaveOffsetPx,
 } from "../../episodes.js";
 import {
+  computeEpisodeActorDepth,
+  createBioCloudParticles,
+  drawBioBloomLayer,
+  drawDorsalCaustics,
+  drawThermalPlume3D,
+} from "../depth25d.js";
+import {
   computeBodyRepulsionOffset,
   computeBurstPlumePuffs,
   computeTurbulentPlumePuffs,
@@ -249,7 +256,7 @@ export function drawBrinicleEpisode(
     }
   }
 
-  // Slow crawl-away / arm-curl recoil on benthic sea stars as the frost web approaches (C0 continuous at freeze)
+  // Tier B benthic sea stars on deterministic 2.5D planes (shaded 5-arm body + central disc)
   {
     const starOffsets = [-115, -62, 68, 128];
     for (let si = 0; si < starOffsets.length; si++) {
@@ -260,6 +267,7 @@ export function drawBrinicleEpisode(
       const frozen = webR >= distFromCenter - 4;
       const approach = webR > 4 ? Math.min(1, Math.max(0, 1 - (distFromCenter - webR) / 72)) : 0;
       const crawlOut = approach * 16;
+      const depth = computeEpisodeActorDepth('brinicle', si, 14, 'support');
       const sx = cx + baseOff + side * crawlOut;
       const sy = floorY + 2 + (si % 2) * 3;
       const freezeDamp = Math.max(0, Math.min(1, (distFromCenter - 4 - webR) / 14));
@@ -267,8 +275,10 @@ export function drawBrinicleEpisode(
 
       ctx.save();
       ctx.translate(sx, sy);
-      ctx.strokeStyle = frozen ? 'rgba(204, 248, 255, 0.88)' : '#f97316';
-      ctx.lineWidth = 2.6;
+      ctx.scale(depth.scale, depth.scale);
+      ctx.globalAlpha = depth.alpha;
+      ctx.strokeStyle = frozen ? 'rgba(204, 248, 255, 0.90)' : '#fb7185';
+      ctx.lineWidth = 3.0;
       ctx.lineCap = 'round';
       for (let arm = 0; arm < 5; arm++) {
         const a = (arm / 5) * Math.PI * 2 + curl;
@@ -278,11 +288,15 @@ export function drawBrinicleEpisode(
         ctx.lineTo(Math.cos(a) * armLen, Math.sin(a) * armLen * 0.48 - approach * 2.5);
         ctx.stroke();
       }
+      ctx.fillStyle = frozen ? '#e0f2fe' : '#fecdd3';
+      ctx.beginPath();
+      ctx.ellipse(0, -0.5, 2.6, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
 
-  // Swirling descending dense-brine filaments + subtle Weddell seal under-ice fluke bubbles
+  // Swirling descending dense-brine filaments split back/front around the ice chimney
   const brineEndY = ep.touchedDown ? floorY + 4 : Math.min(floorY, tipY + 24);
   const brineFilaments = computeTurbulentPlumePuffs(
     (st) => ({
@@ -298,9 +312,10 @@ export function drawBrinicleEpisode(
     6,
     2.2
   );
-  for (const p of brineFilaments) {
+  for (let i = 0; i < brineFilaments.length; i += 2) {
+    const p = brineFilaments[i]!;
     if (p.y > brineEndY) continue;
-    ctx.fillStyle = `rgba(165, 243, 252, ${(0.34 * p.alpha).toFixed(3)})`;
+    ctx.fillStyle = `rgba(165, 243, 252, ${(0.28 * p.alpha).toFixed(3)})`;
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, p.radius * 0.7, p.radius * 1.45, p.rotation * 0.2, 0, Math.PI * 2);
     ctx.fill();
@@ -378,6 +393,15 @@ export function drawBrinicleEpisode(
     ctx.setLineDash([]);
   }
 
+  for (let i = 1; i < brineFilaments.length; i += 2) {
+    const p = brineFilaments[i]!;
+    if (p.y > brineEndY) continue;
+    ctx.fillStyle = `rgba(186, 246, 255, ${(0.38 * p.alpha).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.radius * 0.75, p.radius * 1.5, p.rotation * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   const badgeY = Math.min(floorY - 48, Math.max(92, ceilY + colH * 0.32));
   const labelText = `${ep.brineTempC.toFixed(1)}°C Brine • ${Math.round(ep.brineSalinityPsu)} PSU`;
   ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
@@ -429,9 +453,9 @@ export function drawHydrothermalEpisode(
     const topY = floorY - ch.heightPx;
     const halfBase = ch.baseWidthPx * 0.5;
     const halfTop = halfBase * 0.42;
-    hotCoreRepulsors.push({ x: cx, y: topY - 34, rx: 38, ry: 52, strength: 34 });
+    hotCoreRepulsors.push({ x: cx, y: topY - 34, rx: 38, ry: 52, strength: 34, z: 0 });
 
-    // Turbulent rising plume spreading laterally into a neutrally buoyant umbrella cap
+    // 2.5D depth-sorted turbulent rising plume with thermal orifice glow (not bio bloom)
     const plumePuffs = computeTurbulentPlumePuffs(
       (st) => ({
         x: cx + Math.sin(st * 3.4 + cIdx) * 4,
@@ -446,14 +470,14 @@ export function drawHydrothermalEpisode(
       16,
       2.8
     );
-    for (const p of plumePuffs) {
-      const capSpread = p.ageFrac > 0.65 ? (p.ageFrac - 0.65) * 185 * (p.rotation % 2 > 1 ? 1 : -1) : 0;
-      const capFlatten = p.ageFrac > 0.65 ? 1 - (p.ageFrac - 0.65) * 0.85 : 1;
-      ctx.fillStyle = `rgba(38, 44, 58, ${(p.alpha * 0.92).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.ellipse(p.x + capSpread, p.y, p.radius * (1 + (1 - capFlatten) * 0.95), p.radius * capFlatten, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawThermalPlume3D(ctx, plumePuffs, {
+      cx,
+      topY,
+      halfTop,
+      time,
+      seedIndex: cIdx,
+      xrayAlpha: 0,
+    });
 
     // Subtle Yeti-crab flank jostle micro-silt puffs along warm ~20°C chimney base
     const flankSilt = computeTurbulentPlumePuffs(
@@ -477,43 +501,44 @@ export function drawHydrothermalEpisode(
       ctx.fill();
     }
 
-    const chGrad = ctx.createLinearGradient(cx, topY, cx, floorY + 12);
-    chGrad.addColorStop(0, '#57534e');
-    chGrad.addColorStop(0.5, '#332f3a');
-    chGrad.addColorStop(1, '#1c1923');
+    ctx.save();
+    ctx.translate(cx, topY);
+    const chGrad = rctx.getCachedGradient(`hydro_chimney_${Math.round(ch.heightPx)}`, () => {
+      const g = ctx.createLinearGradient(0, 0, 0, ch.heightPx + 12);
+      g.addColorStop(0, '#57534e');
+      g.addColorStop(0.5, '#332f3a');
+      g.addColorStop(1, '#1c1923');
+      return g;
+    });
     ctx.fillStyle = chGrad;
     ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(cx - halfBase, floorY + 10);
-    ctx.lineTo(cx - halfBase * 0.78, topY + ch.heightPx * 0.48);
-    ctx.lineTo(cx - halfTop, topY);
-    ctx.lineTo(cx + halfTop, topY);
-    ctx.lineTo(cx + halfBase * 0.76, topY + ch.heightPx * 0.44);
-    ctx.lineTo(cx + halfBase, floorY + 10);
+    ctx.moveTo(-halfBase, ch.heightPx + 10);
+    ctx.lineTo(-halfBase * 0.78, ch.heightPx * 0.48);
+    ctx.lineTo(-halfTop, 0);
+    ctx.lineTo(halfTop, 0);
+    ctx.lineTo(halfBase * 0.76, ch.heightPx * 0.44);
+    ctx.lineTo(halfBase, ch.heightPx + 10);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    const glow = 0.65 + 0.35 * Math.sin(time * 4.5 + cIdx);
-    ctx.fillStyle = `rgba(255, 138, 42, ${0.42 * glow})`;
-    ctx.beginPath();
-    ctx.ellipse(cx, topY + 1, halfTop * 1.15, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.restore();
   }
 
   if (ep.bacteriaIntensity > 0.1) {
     const moteAlpha = 0.55 * ep.bacteriaIntensity;
     for (let m = 0; m < 18; m++) {
-      let mx = baseScreenX + Math.sin(m * 1.9 + time * 0.7) * 145;
+      const depth = computeEpisodeActorDepth('hydrothermal', m, 8, 'support');
+      let mx = baseScreenX + Math.sin(m * 1.9 + time * 0.7) * 145 * depth.scale;
       let my = floorY - 12 - ((m * 17 + time * 14) % 92);
-      // Thermal-plume repulsion curves shrimp/chemosynthetic motes around superheated 380°C cores
-      const rep = computeBodyRepulsionOffset(mx, my, hotCoreRepulsors, 1.0);
+      // Depth-gated thermal-plume repulsion curves motes around superheated 380°C cores
+      const rep = computeBodyRepulsionOffset(mx, my, hotCoreRepulsors, 1.0, depth.z);
       mx += rep.dx;
       my += rep.dy;
-      ctx.fillStyle = `rgba(251, 191, 36, ${moteAlpha})`;
+      ctx.fillStyle = `rgba(251, 191, 36, ${(moteAlpha * depth.alpha).toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(mx, my, 1.8 + (m % 3) * 0.6, 0, Math.PI * 2);
+      ctx.arc(mx, my, (1.8 + (m % 3) * 0.6) * depth.scale, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -620,24 +645,26 @@ export function drawWhaleFallEpisode(
         { dx: 158 + sep * 210, dy: 38 - sep * 44, scale: 0.74, phase: 1.8, tilt: -0.05 - sep * 0.12 },
         { dx: -228 - sep * 175, dy: -26 - sep * 38, scale: 0.64, phase: 3.1, tilt: 0.02 - sep * 0.1 },
       ];
-      for (const mate of companions) {
+      for (let idx = 0; idx < companions.length; idx++) {
+        const mate = companions[idx]!;
+        const cDepth = computeEpisodeActorDepth('whalefall', idx, 44, 'support');
         const mx = baseScreenX + mate.dx;
         const my = carcassY + mate.dy + Math.sin(time * 1.8 + mate.phase) * 3.5;
         // Surface wake rings & gentle blow mist for flanking pod companions near the surface
         if (ep.carcassDepth < 24 && surfaceY > -30) {
           const ringU = (time * 0.45 + mate.phase * 0.3) % 1;
-          ctx.strokeStyle = `rgba(210, 244, 255, ${((1 - ringU) * 0.34 * podAlpha).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(210, 244, 255, ${((1 - ringU) * 0.34 * podAlpha * cDepth.alpha).toFixed(3)})`;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.ellipse(mx + 42 * mate.scale, surfaceY + 2, 14 + ringU * 38, 3 + ringU * 6, 0, 0, Math.PI * 2);
+          ctx.ellipse(mx + 42 * mate.scale * cDepth.scale, surfaceY + 2, 14 + ringU * 38, 3 + ringU * 6, 0, 0, Math.PI * 2);
           ctx.stroke();
           // Subtle blow mist puff
           const mistPulse = Math.max(0, Math.sin(time * 1.2 + mate.phase));
           if (mistPulse > 0.65) {
             const mp = (mistPulse - 0.65) / 0.35;
-            ctx.fillStyle = `rgba(224, 247, 255, ${(0.28 * mp * podAlpha).toFixed(3)})`;
+            ctx.fillStyle = `rgba(224, 247, 255, ${(0.28 * mp * podAlpha * cDepth.alpha).toFixed(3)})`;
             ctx.beginPath();
-            ctx.ellipse(mx + 52 * mate.scale, surfaceY - 12 * mp, 6 + mp * 8, 10 + mp * 12, 0.35, 0, Math.PI * 2);
+            ctx.ellipse(mx + 52 * mate.scale * cDepth.scale, surfaceY - 12 * mp, 6 + mp * 8, 10 + mp * 12, 0.35, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -645,9 +672,9 @@ export function drawWhaleFallEpisode(
           ctx,
           mx,
           my,
-          mate.scale,
+          mate.scale * cDepth.scale,
           time + mate.phase,
-          podAlpha,
+          podAlpha * cDepth.alpha,
           mate.tilt
         );
       }
@@ -678,6 +705,17 @@ export function drawWhaleFallEpisode(
     ctx.translate(baseScreenX, carcassY);
     ctx.rotate(sinkTilt);
     drawElderWhaleBody(ctx, 1, time, true);
+    if (ep.carcassDepth < 65) {
+      const causticA = Math.max(0, 1 - ep.carcassDepth / 65) * 0.32;
+      if (causticA > 0.02) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(14, -6, 98, 28, 0, 0, Math.PI * 2);
+        ctx.clip();
+        drawDorsalCaustics(ctx, time, -84, 112, -34, 8, causticA, 2.2);
+        ctx.restore();
+      }
+    }
 
     if (ep.breathSpoutProgress > 0.05) {
       const sp = ep.breathSpoutProgress;
@@ -1281,6 +1319,8 @@ function drawDvmSleepingPredators(
  *   - "Phantom Seafloor" acoustic backscatter ripple across the dense swim-bladder band
  *   - Snoozing daytime/surface predators (`z z z`) above the rising wave
  */
+const DVM_BIO_CLOUD = createBioCloudParticles(22);
+
 export function drawDvmEpisode(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
@@ -1327,8 +1367,9 @@ export function drawDvmEpisode(
   // Vertical motion direction streak cue (+1 rising in Ch 1, -1 plunging in Ch 3)
   const verticalDir = ep.chapter === 1 ? -1 : ep.chapter === 3 ? 1 : 0;
 
-  // 2. Upper Tier: Dense Swirling Antarctic Krill Cloud
+  // 2. Upper Tier: Dense Swirling Antarctic Krill Cloud (2.5D depth-layered)
   for (let i = 0; i < 92; i++) {
+    const depth = computeEpisodeActorDepth('dvm', i, 8, 'support');
     const seed = i * 97.3;
     const kx =
       (((seed * 13.7 + time * (24 + (i % 5) * 7) * (i % 2 === 0 ? 1 : -1)) % (viewportWidth + 80)) +
@@ -1339,15 +1380,21 @@ export function drawDvmEpisode(
       isolumeY -
       halfBandPx * (0.18 + ((i * 37) % 100) / 135) +
       Math.sin(time * 2.4 + seed) * 8;
-    ctx.fillStyle = `rgba(253, 186, 116, ${(0.42 + (i % 4) * 0.13).toFixed(2)})`;
+    ctx.fillStyle = `rgba(253, 186, 116, ${((0.42 + (i % 4) * 0.13) * depth.alpha).toFixed(2)})`;
     ctx.beginPath();
-    ctx.ellipse(kx, ky, 3.2, 1.35, verticalDir * 0.35, 0, Math.PI * 2);
+    ctx.ellipse(kx, ky, 3.2 * depth.scale, 1.35 * depth.scale, verticalDir * 0.35, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Bioluminescent bloom on real light-makers (lanternfish & krill) in the isolume core
+  if (ep.counterIllumAlpha > 0.12) {
+    drawBioBloomLayer(ctx, DVM_BIO_CLOUD, anchorSx, isolumeY, halfBandPx * 1.15, time, 'back', ep.counterIllumAlpha * 0.36);
   }
 
   // 3. Core Tier: Dense Lanternfish Shoal with Downward Counter-Illumination Photophores!
   const fishCount = 78;
   for (let i = 0; i < fishCount; i++) {
+    const depth = computeEpisodeActorDepth('dvm', 200 + i, 12, 'support');
     const dir = i % 2 === 0 ? 1 : -1;
     const speed = 28 + (i % 6) * 8;
     const rawX = i * 53.7 + time * speed * dir;
@@ -1358,8 +1405,9 @@ export function drawDvmEpisode(
       Math.sin(time * 2.0 + i * 1.3) * 6;
 
     ctx.save();
+    ctx.globalAlpha = depth.alpha;
     ctx.translate(fx, fy);
-    ctx.scale(dir, 1);
+    ctx.scale(dir * depth.scale, depth.scale);
     ctx.rotate(verticalDir * 0.24);
 
     // Sleek dark-silver lanternfish body

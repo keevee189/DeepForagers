@@ -7,6 +7,7 @@ import {
   computeEpisodeActorDepth,
   computeRollForeshortening,
   computeSonarRingRadii,
+  computeThermalPlumePuffDepth,
   computeUnderIceCrystalDepth,
   createBioCloudParticles,
   createDepthSnowField,
@@ -326,6 +327,19 @@ test('EPISODE_25D_ENABLED parity & seek determinism', () => {
   const d1 = computeEpisodeActorDepth('humboldt_squid_double_life', 5, 16, 'support');
   const d2 = computeEpisodeActorDepth('humboldt_squid_double_life', 5, 16, 'support');
   assert.deepEqual(d1, d2);
+
+  let fgPuffs = 0;
+  let bgPuffs = 0;
+  for (let i = 0; i < 14; i++) {
+    const p1 = computeThermalPlumePuffDepth(0, i);
+    const p2 = computeThermalPlumePuffDepth(0, i);
+    assert.deepEqual(p1, p2);
+    assert.ok(p1.z >= -0.14 && p1.z <= 0.55);
+    assert.ok(p1.scale > 0.6 && p1.scale < 1.25);
+    if (p1.foreground) fgPuffs++;
+    else bgPuffs++;
+  }
+  assert.ok(fgPuffs >= 1 && bgPuffs >= 5, 'thermal plume spans foreground and background puffs');
 
   // Creature-anchored episode_feature returns creature for 2.5D projection parity
   const brinicle = createEpisodeTripState('brinicle', 'seal', { viewportWidth: 1280 });

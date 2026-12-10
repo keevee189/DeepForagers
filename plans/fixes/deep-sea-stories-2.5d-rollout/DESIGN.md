@@ -2,12 +2,12 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
 
-**Status: Exploring** — Drafted from the [`deep-sea-stories-2.5d-pilot`](../deep-sea-stories-2.5d-pilot/DESIGN.md) Learn gate (2026-12-10). Awaiting *"Fix spec approved"* before touching production code.
+**Status: Approved** — *"fix spec approved."* (Vijay, 2026-12-10). Implementing Wave 1 (`B1+B2`) first.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-10 | Drafted at Learn gate; incorporates Q4, Q5, Q9, and the Humboldt pilot's cameo-anatomy guardrail. |
+| Fix Spec | Approved | 2026-12-10 | *"fix spec approved."* Drafted at Learn gate; incorporates Q4, Q5, Q9, and the Humboldt pilot's cameo-anatomy guardrail. |
 | Wave 1 (`B1+B2`) | Pending | | Checkpoint commit + `/check-code` + `/check-ui`. |
 | Wave 2 (`B3+B4`) | Pending | | Checkpoint commit + `/check-code` + `/check-ui`. |
 | Wave 3 (`B5+B6+B7`) | Pending | | Checkpoint commit + remove `EPISODE_25D_ENABLED` allow-list + `/check-code` + `/check-ui`. |
@@ -85,7 +85,7 @@ The shared 2.5D episode foundation (`F0`) and `humboldt_squid_double_life` pilot
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| Wave 1 (`B1+B2`) `typecheck && build && test` + perf + live walk | | | |
+| Wave 1 (`B1+B2`) `typecheck && build && test` + perf + live walk | **PASS** | 2026-12-10 | 414/414 unit tests + 8/8 text-catalog (0 diff); walked `brinicle`, `whalefall`, `dvm`, `bubble_net`, `hydrothermal` Ch 1–4 Nat+XRay `1280×800` & Ch 2 `390×844` (0 errors, 97.3–100% smooth, max 33.4ms). |
 | Wave 1 `/check-code` | | | |
 | Wave 1 `/check-ui` | | | |
 | Wave 2 (`B3+B4`) `typecheck && build && test` + perf + live walk | | | |

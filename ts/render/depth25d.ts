@@ -944,3 +944,86 @@ export function drawEpisodeWaterColumn25d(
   ctx.restore();
 }
 
+export interface ThermalPlumePuffInput {
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly alpha: number;
+  readonly ageFrac: number;
+  readonly rotation: number;
+  readonly intensity: number;
+}
+
+/**
+ * Deterministic 2.5D depth placement for billowing hydrothermal plume puffs
+ * (`z ∈ [-0.14, 0.55]`), spanning both foreground and background planes.
+ */
+export function computeThermalPlumePuffDepth(seedIndex: number, puffIndex: number): CreatureDepthPlacement {
+  const s = Math.sin((seedIndex * 31.7 + puffIndex * 127.1) + 19.3) * 43758.5453123;
+  const u = s - Math.floor(s);
+  const z = -0.14 + u * 0.69; // [-0.14, 0.55]
+  return {
+    z,
+    scale: projectZ(z),
+    alpha: depthHazeAlpha(z, 0.92, 0.44),
+    foreground: z < 0,
+  };
+}
+
+/**
+ * Renders a 2.5D depth-sorted hydrothermal mineral smoke plume built on
+ * `computeTurbulentPlumePuffs` with thermal orifice under-glow (not bio bloom)
+ * and zero `ctx.filter` blurs.
+ */
+export function drawThermalPlume3D(
+  ctx: CanvasRenderingContext2D,
+  puffs: readonly ThermalPlumePuffInput[],
+  opts: {
+    readonly cx: number;
+    readonly topY: number;
+    readonly halfTop: number;
+    readonly time: number;
+    readonly seedIndex: number;
+    readonly xrayAlpha: number;
+  }
+): void {
+  const { cx, topY, halfTop, time, seedIndex, xrayAlpha } = opts;
+  const thermalFade = Math.max(0.26, 1 - 0.74 * xrayAlpha);
+
+  const sorted = puffs
+    .map((p, idx) => ({ p, depth: computeThermalPlumePuffDepth(seedIndex, idx) }))
+    .sort((a, b) => b.depth.z - a.depth.z);
+
+  ctx.save();
+  for (const { p, depth } of sorted) {
+    const capSpread = p.ageFrac > 0.65 ? (p.ageFrac - 0.65) * 185 * (p.rotation % 2 > 1 ? 1 : -1) : 0;
+    const capFlatten = p.ageFrac > 0.65 ? 1 - (p.ageFrac - 0.65) * 0.85 : 1;
+    const rx = p.radius * depth.scale * (1 + (1 - capFlatten) * 0.95);
+    const ry = p.radius * depth.scale * capFlatten;
+    const px = p.x + capSpread * depth.scale;
+
+    // Dark mineral-rich hydrothermal smoke
+    ctx.fillStyle = `rgba(38, 44, 58, ${(p.alpha * depth.alpha * 0.92).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(px, p.y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle warm thermal under-glow near the 380°C orifice (thermal, not bioluminescence)
+    if (p.ageFrac < 0.25) {
+      const heat = (1 - p.ageFrac / 0.25) * 0.34 * p.alpha * depth.alpha * thermalFade;
+      ctx.fillStyle = `rgba(251, 146, 60, ${heat.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(px, p.y + ry * 0.18, rx * 0.72, ry * 0.58, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Soft thermal orifice glow
+  const glow = 0.65 + 0.35 * Math.sin(time * 4.5 + seedIndex);
+  ctx.fillStyle = `rgba(255, 138, 42, ${(0.42 * glow * thermalFade).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.ellipse(cx, topY + 1, halfTop * 1.15, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
