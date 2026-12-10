@@ -2321,6 +2321,112 @@ export function projectAerialToScreen(
 }
 
 /**
+ * Deterministic Ch 1 camera blend for `orca_wave_wash`:
+ * `0` (~75° aerial) → smooth ramp (`1.8–3.4 s`) → `1` (eye-level side-view spy-hop, `3.4–11.4 s`)
+ * → smooth ramp (`11.4–13.4 s`) → `0` (aerial for Ch 2–4).
+ */
+export function computeOrcaSpyCamMix(storyT: number): number {
+  if (storyT < 1.8) return 0;
+  if (storyT < 3.4) return smoothstep01((storyT - 1.8) / 1.6);
+  if (storyT < 11.4) return 1;
+  if (storyT < 13.4) return 1 - smoothstep01((storyT - 11.4) / 2.0);
+  return 0;
+}
+
+export interface OrcaSpyhopSideLayout {
+  readonly surfaceY: number;
+  readonly floeLeft: number;
+  readonly floeRight: number;
+  readonly freeboardH: number;
+  readonly keelH: number;
+  readonly spyBell: number;
+  readonly leadX: number;
+  readonly leadY: number;
+  readonly leadLength: number;
+  readonly sealX: number;
+  readonly sealY: number;
+  readonly sealScale: number;
+  readonly leadAnchor: { readonly x: number; readonly y: number };
+  readonly sealAnchor: { readonly x: number; readonly y: number };
+  readonly apronAnchor: { readonly x: number; readonly y: number };
+  readonly floeRect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  readonly companions: ReadonlyArray<{
+    readonly x: number;
+    readonly y: number;
+    readonly length: number;
+    readonly alpha: number;
+  }>;
+}
+
+const ORCA_SPYHOP_COMPANION_SLOTS: readonly {
+  readonly rx: number;
+  readonly ry: number;
+  readonly scale: number;
+  readonly alpha: number;
+}[] = [
+  { rx: 0.14, ry: 0.62, scale: 0.62, alpha: 0.48 },
+  { rx: 0.26, ry: 0.72, scale: 0.52, alpha: 0.38 },
+  { rx: 0.36, ry: 0.58, scale: 0.68, alpha: 0.56 },
+];
+
+/**
+ * Shared pure screen-space layout for the Ch 1 eye-level side-view spy-hop cutaway.
+ * Used identically by `cetaceanPack.ts` rendering, `resolveEpisodeFeatureWorldPos` spotlights,
+ * and `OceanRenderer` hit-testing.
+ */
+export function computeOrcaSpyhopSideLayout(
+  ep: OrcaWaveWashState,
+  viewportWidth: number,
+  viewportHeight: number
+): OrcaSpyhopSideLayout {
+  const surfaceY = viewportHeight * 0.44;
+  const floeLeft = viewportWidth * 0.54;
+  const floeRight = viewportWidth * 0.94;
+  const freeboardH = 24;
+  const keelH = Math.min(240, Math.max(96, viewportHeight - surfaceY - (viewportWidth < 700 ? 345 : 190)));
+  const spyBell = Math.max(0, Math.min(1, ep.pod[0]?.spyHop ?? 0));
+  const leadX = floeLeft - Math.min(viewportWidth * 0.08, 58);
+  const submergedY = surfaceY + 58;
+  const peakY = surfaceY - freeboardH - 4;
+  const leadY = submergedY + (peakY - submergedY) * spyBell;
+  const leadLength = Math.min(viewportWidth * 0.34, 230);
+  const sealX = floeLeft + (floeRight - floeLeft) * 0.46;
+  const sealY = surfaceY - freeboardH - 4;
+  const sealScale = Math.min(viewportWidth * 0.12, 84);
+  const companionBase = Math.min(viewportWidth * 0.18, 125);
+
+  return {
+    surfaceY,
+    floeLeft,
+    floeRight,
+    freeboardH,
+    keelH,
+    spyBell,
+    leadX,
+    leadY,
+    leadLength,
+    sealX,
+    sealY,
+    sealScale,
+    leadAnchor: { x: leadX + 10, y: leadY - leadLength * 0.22 },
+    sealAnchor: { x: sealX, y: sealY - 6 },
+    apronAnchor: { x: (floeLeft + floeRight) * 0.5, y: surfaceY + keelH * 0.52 },
+    floeRect: {
+      x: floeLeft,
+      y: surfaceY - freeboardH,
+      w: floeRight - floeLeft,
+      h: freeboardH + keelH,
+    },
+    companions: ORCA_SPYHOP_COMPANION_SLOTS.map((slot) => ({
+      x: viewportWidth * slot.rx,
+      y: viewportHeight * slot.ry,
+      length: companionBase * slot.scale,
+      alpha: slot.alpha,
+    })),
+  };
+}
+
+/**
  * Pure constructive-wave superposition model for a pod of `podCount` orcas swimming abreast.
  * As `syncFactor -> 1` and `speedNorm -> 1`, individual Kelvin bow wakes merge in phase
  * (`podCount^0.85` amplification) into a single coherent ~1.8–2.4 m wash crest.
@@ -2729,24 +2835,40 @@ function updateWaveWashPass(
     return;
   }
 
-  // Final pass exit (u >= 0.58): pod flanks east side while seal stays in open lead ready for Ch 3 escape
-  const tailP = (u - 0.58) / 0.42;
+  // Final pass exit (u >= 0.58): seal sprints away in an S-curve while pod peels into active forward-swimming herding arcs
+  const tailP = Math.max(0, Math.min(1, (u - 0.58) / 0.42));
   if (ep.sealState !== 'swimming' && ep.sealState !== 'escaped') {
     out.sealWashedOff = true;
   }
   ep.sealState = 'swimming';
-  ep.sealX = ep.floeX + ep.floeHalfW + 42 + tailP * 14;
-  ep.sealY = ep.floeY + 12 - tailP * 6;
-  ep.sealZ = -0.8;
-  ep.sealHeadingRad = 0.05;
+  const sealStartX = ep.floeX + ep.floeHalfW + 44;
+  ep.sealX = sealStartX + tailP * 40;
+  ep.sealY = ep.floeY + 14 * (1 - tailP) + Math.sin(tailP * Math.PI * 2.0) * 26 * Math.sin(tailP * Math.PI);
+  ep.sealZ = -0.8 + 0.1 * tailP - Math.sin(tailP * Math.PI) * 0.45;
+  const dSealX = 40;
+  const dSealY =
+    -14 +
+    26 *
+      (2 * Math.PI * Math.cos(2 * Math.PI * tailP) * Math.sin(Math.PI * tailP) +
+        Math.PI * Math.sin(2 * Math.PI * tailP) * Math.cos(Math.PI * tailP));
+  ep.sealHeadingRad = Math.atan2(dSealY, dSealX);
+
   for (let i = 0; i < ep.pod.length; i++) {
     const orca = ep.pod[i]!;
     const sideSign = i < 2 ? -1 : 1;
-    orca.x = passExitX - tailP * 75 + (i === 1 || i === 2 ? 22 : -14);
-    orca.y = ABREAST_LANE_Y[i]! + sideSign * (22 + tailP * 18);
-    orca.z = -1.8 - tailP * 0.8;
-    orca.headingRad = stepHeadingToward(orca.headingRad, sideSign * 0.2, dt, 5.0);
-    orca.speedNorm = 0.52;
+    const isInner = i === 1 || i === 2;
+    const startY = ABREAST_LANE_Y[i]! + sideSign * 22;
+    const rx = isInner ? 68 : 82;
+    const flareY = isInner ? 28 : 36;
+    const sweepInY = isInner ? 32 : 42;
+    const xPhase = tailP * Math.PI * 0.88;
+    orca.x = passExitX + rx * Math.sin(xPhase);
+    orca.y = startY + sideSign * (flareY * Math.sin(tailP * Math.PI) - sweepInY * smoothstep01(tailP));
+    orca.z = -1.0 - Math.sin(tailP * Math.PI) * 1.4;
+    const vx = rx * Math.PI * 0.88 * Math.cos(xPhase);
+    const vy = sideSign * (flareY * Math.PI * Math.cos(tailP * Math.PI) - sweepInY * 6 * tailP * (1 - tailP));
+    orca.headingRad = Math.atan2(vy, vx);
+    orca.speedNorm = 0.72 + 0.06 * Math.sin(tailP * Math.PI);
     orca.spyHop = 0;
     orca.underIce = false;
   }
@@ -2939,8 +3061,8 @@ export function stepOrcaWaveWashEpisode(
         }
 
         const chaseFrac = Math.min(1, (t - 88) / 6.5);
-        const startX = ep.floeX + ep.floeHalfW + 42;
-        const targetX = ep.floeX + ep.floeHalfW + 96;
+        const startX = ep.floeX + ep.floeHalfW + 84;
+        const targetX = Math.min(ep.fastIceEdgeX - 28, ep.floeX + ep.floeHalfW + 122);
         const ease = smoothstep01(chaseFrac);
         ep.sealState = 'swimming';
         ep.sealX = startX + (targetX - startX) * ease;
@@ -2950,14 +3072,16 @@ export function stepOrcaWaveWashEpisode(
 
         const pincerAngles = [-Math.PI * 0.72, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.72];
         const pincerDist = 115 - ease * 68;
+        const ch4Ramp = smoothstep01((t - 88) / 0.7);
+        const ch4Gain = Math.min(1, safeDt * 4.2 * ch4Ramp);
         for (let i = 0; i < ep.pod.length; i++) {
           const orca = ep.pod[i]!;
           const ang = pincerAngles[i]!;
           const tx = ep.sealX + Math.cos(ang) * pincerDist;
           const ty = ep.sealY + Math.sin(ang) * pincerDist * 0.78;
-          orca.x += (tx - orca.x) * Math.min(1, safeDt * 4.2);
-          orca.y += (ty - orca.y) * Math.min(1, safeDt * 4.2);
-          orca.z += (-0.9 - orca.z) * Math.min(1, safeDt * 3.2);
+          orca.x += (tx - orca.x) * ch4Gain;
+          orca.y += (ty - orca.y) * ch4Gain;
+          orca.z += (-0.9 - orca.z) * ch4Gain;
           orca.headingRad = stepHeadingToward(
             orca.headingRad,
             Math.atan2(ep.sealY - orca.y, ep.sealX - orca.x),
@@ -3053,14 +3177,15 @@ export function stepOrcaWaveWashEpisode(
         [-32, 34],
         [-68, 98],
       ];
+      const ch4EscGain = Math.min(1, safeDt * 2.5 * smoothstep01((t - 88) / 0.7));
       for (let i = 0; i < ep.pod.length; i++) {
         const orca = ep.pod[i]!;
         const [ox, oy] = podOffsets[i]!;
         const targetX = p < 0.55 ? ep.floeX + ox + p * 75 : ep.floeX + ox + 42 - (p - 0.55) * 165;
         const targetY = oy + Math.sin(t * 0.8 + i) * 14;
-        orca.x += (targetX - orca.x) * Math.min(1, safeDt * 2.5);
-        orca.y += (targetY - orca.y) * Math.min(1, safeDt * 2.5);
-        orca.z += (-3.4 - orca.z) * Math.min(1, safeDt * 2.8);
+        orca.x += (targetX - orca.x) * ch4EscGain;
+        orca.y += (targetY - orca.y) * ch4EscGain;
+        orca.z += (-3.4 - orca.z) * ch4EscGain;
         orca.headingRad = stepHeadingToward(orca.headingRad, p < 0.55 ? 0.15 : Math.PI * 0.78, safeDt, 4.5);
         orca.speedNorm = 0.52;
         orca.spyHop = 0;
@@ -3070,7 +3195,7 @@ export function stepOrcaWaveWashEpisode(
       // Weddell Seal weaves agile S-turns across the lead & hauls out onto jagged coastal land at t ≈ 100.5 s
       const escapeFrac = Math.min(1, (t - 88) / 12.5);
       if (escapeFrac < 1) {
-        const startX = ep.floeX + ep.floeHalfW + 46;
+        const startX = ep.floeX + ep.floeHalfW + 84;
         const targetX = ep.fastIceEdgeX + 26;
         const ease = smoothstep01(escapeFrac);
         ep.sealState = 'swimming';
@@ -10903,7 +11028,9 @@ export function stepHumboldtSquidEpisode(
 export function resolveEpisodeFeatureWorldPos(
   state: SimulationState,
   episode: RareEpisodeId,
-  featureKey: EpisodeSpotlightFeatureKey
+  featureKey: EpisodeSpotlightFeatureKey,
+  viewportWidth = 1280,
+  viewportHeight = 800
 ): { x: number; depth: number; visible: boolean; creature?: CreatureInstance } {
   const ep = state.episode;
   if (!ep || ep.kind !== episode) {
@@ -11124,14 +11251,36 @@ export function resolveEpisodeFeatureWorldPos(
       depth: state.cameraDepth + (sy * AERIAL_TILT_Y_SCALE - zm * AERIAL_Z_LIFT_PX_PER_M) / pxM,
       visible: true,
     });
+    const spyMix = computeOrcaSpyCamMix(ep.storyTimeSec);
+    const blendSideAnchor = (
+      aerial: { x: number; depth: number; visible: boolean },
+      sidePt: { readonly x: number; readonly y: number }
+    ): { x: number; depth: number; visible: boolean } => {
+      if (spyMix <= 0.001) return aerial;
+      const sideX = state.cameraX + sidePt.x;
+      const sideDepth = state.cameraDepth + (sidePt.y - viewportHeight * 0.44) / pxM;
+      return {
+        x: aerial.x + (sideX - aerial.x) * spyMix,
+        depth: aerial.depth + (sideDepth - aerial.depth) * spyMix,
+        visible: true,
+      };
+    };
     const lead = ep.pod[0];
     const midPod = ep.pod[1] ?? lead;
     switch (featureKey) {
       case 'orcawash_spy_hop':
-      case 'orcawash_pulsed_calls':
-        return toWorld(lead?.x ?? -62, lead?.y ?? -12, lead?.z ?? 1.5);
-      case 'orcawash_submerged_apron':
-        return toWorld(ep.floeX - ep.floeHalfW, ep.floeY + ep.floeHalfH * 0.55, -1);
+      case 'orcawash_pulsed_calls': {
+        const aerial = toWorld(lead?.x ?? -62, lead?.y ?? -12, lead?.z ?? 1.5);
+        if (spyMix <= 0.001) return aerial;
+        const sideLayout = computeOrcaSpyhopSideLayout(ep, viewportWidth, viewportHeight);
+        return blendSideAnchor(aerial, sideLayout.leadAnchor);
+      }
+      case 'orcawash_submerged_apron': {
+        const aerial = toWorld(ep.floeX - ep.floeHalfW, ep.floeY + ep.floeHalfH * 0.55, -1);
+        if (spyMix <= 0.001) return aerial;
+        const sideLayout = computeOrcaSpyhopSideLayout(ep, viewportWidth, viewportHeight);
+        return blendSideAnchor(aerial, sideLayout.apronAnchor);
+      }
       case 'orcawash_abreast_formation':
         return toWorld(midPod?.x ?? -180, 0, -1);
       case 'orcawash_kelvin_superposition':

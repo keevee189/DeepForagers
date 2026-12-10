@@ -436,7 +436,13 @@ function isSpotlightTargetVisible(
 ): boolean {
   if (anchor.kind === 'hero_part') return true;
   if (anchor.kind === 'episode_feature') {
-    const pos = resolveEpisodeFeatureWorldPos(state, anchor.episode, anchor.featureKey);
+    const pos = resolveEpisodeFeatureWorldPos(
+      state,
+      anchor.episode,
+      anchor.featureKey,
+      env?.viewportWidth ?? 1280,
+      env?.viewportHeight ?? 800
+    );
     if (!pos.visible) return false;
     return isPointWithinViewport(pos.x, pos.depth, state, env);
   }

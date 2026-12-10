@@ -17,6 +17,8 @@ import {
   computeBlueWhaleJawGeometry,
   computeBubbleExpansionRadius,
   computeDolphinMudRingActorScreenCoords,
+  computeOrcaSpyCamMix,
+  computeOrcaSpyhopSideLayout,
   dolphinHuntCardRect,
   evaluateDolphinSnap,
   gannetAltToWorldDepth,
@@ -1638,6 +1640,531 @@ const ORCA_POD_HERO: readonly EpisodeFeatureId[] = ['orca_wave_pod'];
 
 const ORCA_SEAL_HERO: readonly EpisodeFeatureId[] = ['orca_wave_seal'];
 
+function drawSideProfileOrca(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  lengthPx: number,
+  pitchRad: number,
+  time: number,
+  xrayAlpha: number,
+  tier: 'A' | 'B',
+  alpha = 1
+): {
+  melon: { x: number; y: number };
+  skull: { x: number; y: number };
+  heart: { x: number; y: number };
+  spine: { x: number; y: number };
+} {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(pitchRad);
+  ctx.scale(lengthPx, lengthPx);
+  ctx.globalAlpha *= alpha;
+
+  const px = 1 / Math.max(1, lengthPx);
+  const sw = Math.sin(time * 3.2) * 0.028;
+
+  const traceBody = (): void => {
+    ctx.beginPath();
+    ctx.moveTo(0.48, 0.02);
+    ctx.bezierCurveTo(0.42, -0.14, 0.18, -0.18, -0.06, -0.16);
+    ctx.lineTo(-0.13, -0.34);
+    ctx.quadraticCurveTo(-0.18, -0.22, -0.19, -0.13);
+    ctx.quadraticCurveTo(-0.34, -0.08, -0.48, sw);
+    ctx.lineTo(-0.56, -0.11 + sw);
+    ctx.lineTo(-0.53, sw);
+    ctx.lineTo(-0.56, 0.11 + sw);
+    ctx.lineTo(-0.48, sw);
+    ctx.quadraticCurveTo(-0.3, 0.11, -0.05, 0.14);
+    ctx.bezierCurveTo(0.18, 0.15, 0.42, 0.1, 0.48, 0.02);
+    ctx.closePath();
+  };
+
+  const skinAlpha = tier === 'A' ? 1 - 0.74 * xrayAlpha : 1 - 0.65 * xrayAlpha;
+  if (skinAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= skinAlpha;
+
+    if (tier === 'A') {
+      // Far pectoral flipper
+      ctx.fillStyle = '#0b1322';
+      ctx.beginPath();
+      ctx.ellipse(0.15, 0.15, 0.08, 0.04, 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (tier === 'B') {
+      ctx.fillStyle = '#1e293b';
+    } else {
+      const bodyGrad = ctx.createLinearGradient(0, -0.18, 0, 0.15);
+      bodyGrad.addColorStop(0, '#0f172a');
+      bodyGrad.addColorStop(0.55, '#1e293b');
+      bodyGrad.addColorStop(0.68, '#f1f5f9');
+      bodyGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = bodyGrad;
+    }
+    traceBody();
+    ctx.fill();
+
+    if (tier === 'A') {
+      // Type B1 rim highlight
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+      ctx.lineWidth = 1.4 * px;
+      ctx.stroke();
+
+      // White post-ocular patch + pale grey saddle behind dorsal fin
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(0.32, -0.04, 0.065, 0.028, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(-0.22, -0.09, 0.07, 0.035, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Near paddle-shaped pectoral flipper
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(0.18, 0.12, 0.095, 0.048, 0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye + specular highlight
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(0.38, -0.02, 0.016, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0.384, -0.025, 0.006, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 5-Layer Radiographic X-Ray (Tier A hero)
+  if (tier === 'A' && xrayAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xrayAlpha;
+    ctx.fillStyle = 'rgba(92, 132, 172, 0.26)';
+    traceBody();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.82)';
+    ctx.lineWidth = 2.0 * px;
+    ctx.stroke();
+
+    // Articulated spine & rib cage
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.68)';
+    ctx.lineWidth = 1.9 * px;
+    ctx.setLineDash([4 * px, 2 * px]);
+    ctx.beginPath();
+    ctx.moveTo(0.32, -0.02);
+    ctx.quadraticCurveTo(0, -0.04, -0.48, sw);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.lineWidth = 1.4 * px;
+    for (let i = 0; i < 6; i++) {
+      const rx = 0.18 - i * 0.055;
+      ctx.beginPath();
+      ctx.moveTo(rx, -0.03);
+      ctx.quadraticCurveTo(rx - 0.02, 0.05, rx - 0.01, 0.09);
+      ctx.stroke();
+    }
+
+    // Skull & echolocation melon
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(0.36, 0, 0.1, 0.065, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(56, 232, 255, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(0.4, -0.035, 0.05, 0.035, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pulsing heart
+    drawIconicXrayHeart(ctx, 0.2, 0.04, 0.032, time * 1.6, px);
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  const cos = Math.cos(pitchRad);
+  const sin = Math.sin(pitchRad);
+  const toScreen = (u: number, v: number): { x: number; y: number } => ({
+    x: x + (u * cos - v * sin) * lengthPx,
+    y: y + (u * sin + v * cos) * lengthPx,
+  });
+
+  return {
+    melon: toScreen(0.4, -0.04),
+    skull: toScreen(0.35, 0),
+    heart: toScreen(0.2, 0.04),
+    spine: toScreen(-0.12, -0.03),
+  };
+}
+
+function drawSideProfileSeal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scalePx: number,
+  alertness: number,
+  xrayAlpha: number
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scalePx, scalePx);
+
+  const px = 1 / Math.max(1, scalePx);
+  const lift = alertness * 0.18;
+  const skinAlpha = 1 - 0.74 * xrayAlpha;
+
+  if (skinAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= skinAlpha;
+    const sealGrad = ctx.createLinearGradient(0, -0.2, 0, 0.15);
+    sealGrad.addColorStop(0, '#475569');
+    sealGrad.addColorStop(0.55, '#64748b');
+    sealGrad.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = sealGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 0.48, 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Raised head & snout looking left toward the spy-hopping orca
+    ctx.save();
+    ctx.translate(-0.36, -0.08 - lift * 0.35);
+    ctx.rotate(-lift);
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.ellipse(-0.06, 0, 0.16, 0.11, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#020617';
+    ctx.beginPath();
+    ctx.arc(-0.12, -0.02, 0.024, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-0.125, -0.027, 0.008, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Mottled Weddell coat spots
+    ctx.fillStyle = 'rgba(226, 244, 255, 0.45)';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.arc(i * 0.11, -0.04 + (i % 2) * 0.05, 0.03, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  if (xrayAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= xrayAlpha;
+    ctx.fillStyle = 'rgba(92, 132, 172, 0.24)';
+    ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
+    ctx.lineWidth = 1.8 * px;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 0.48, 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff3b5c';
+    ctx.beginPath();
+    ctx.arc(-0.1, 0.02, 0.035, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawOrcaSpyhopSideStage(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  ep: OrcaWaveWashState,
+  hoveredTarget: HoveredTarget | null,
+  viewportWidth: number,
+  viewportHeight: number,
+  time: number,
+  xrayAlpha: number,
+  cinemaMode: boolean,
+  suppressPills: boolean
+): void {
+  const layout = computeOrcaSpyhopSideLayout(ep, viewportWidth, viewportHeight);
+  const { surfaceY, floeLeft, floeRight, freeboardH, keelH } = layout;
+  const waveY = (x: number): number =>
+    surfaceY + Math.sin(x * 0.015 + time * 1.4) * 4 + Math.cos(x * 0.03 - time * 1.1) * 2;
+
+  ctx.save();
+
+  // 1. Polar Golden-Hour Sky & Low Antarctic Sun
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, surfaceY + 12);
+  skyGrad.addColorStop(0, '#2b5876');
+  skyGrad.addColorStop(0.55, '#6fa3c7');
+  skyGrad.addColorStop(0.88, '#dbeafe');
+  skyGrad.addColorStop(1, '#fef3c7');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, viewportWidth, surfaceY + 14);
+
+  const sunGlow = ctx.createRadialGradient(
+    viewportWidth * 0.18,
+    surfaceY * 0.52,
+    6,
+    viewportWidth * 0.18,
+    surfaceY * 0.52,
+    viewportWidth * 0.28
+  );
+  sunGlow.addColorStop(0, 'rgba(255, 247, 214, 0.65)');
+  sunGlow.addColorStop(1, 'rgba(255, 247, 214, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, viewportWidth, surfaceY + 10);
+
+  // 2. Clipped Glacial Water Column + 2.5D Background Layer
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, viewportHeight);
+  for (let x = 0; x <= viewportWidth + 24; x += 24) {
+    ctx.lineTo(x, waveY(x));
+  }
+  ctx.lineTo(viewportWidth, viewportHeight);
+  ctx.closePath();
+  ctx.clip();
+
+  const waterGrad = ctx.createLinearGradient(0, surfaceY, 0, viewportHeight);
+  waterGrad.addColorStop(0, '#0e7490');
+  waterGrad.addColorStop(0.35, '#074363');
+  waterGrad.addColorStop(0.75, '#042138');
+  waterGrad.addColorStop(1, '#02101f');
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, surfaceY - 10, viewportWidth, viewportHeight - surfaceY + 14);
+
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: viewportWidth,
+    height: viewportHeight,
+    time,
+    pass: 'bg',
+    preset: 'underIce',
+    xrayAlpha,
+    surfaceY,
+  });
+  ctx.restore();
+
+  // Waterline ripple crest
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.84)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= viewportWidth + 24; x += 24) {
+    const wy = waveY(x);
+    if (x === 0) ctx.moveTo(x, wy);
+    else ctx.lineTo(x, wy);
+  }
+  ctx.stroke();
+
+  // 3. Tabular Ice Floe Cross-Section (90% Underwater Ice Apron/Keel + 10% Snow-White Freeboard)
+  const keelGrad = ctx.createLinearGradient(0, surfaceY, 0, surfaceY + keelH);
+  keelGrad.addColorStop(0, 'rgba(56, 189, 248, 0.64)');
+  keelGrad.addColorStop(0.45, 'rgba(14, 165, 233, 0.48)');
+  keelGrad.addColorStop(1, 'rgba(7, 89, 133, 0.34)');
+  ctx.fillStyle = keelGrad;
+  ctx.beginPath();
+  ctx.moveTo(floeLeft + 6, surfaceY);
+  ctx.lineTo(floeLeft - 18, surfaceY + keelH * 0.48);
+  ctx.lineTo(floeLeft + 22, surfaceY + keelH);
+  ctx.lineTo(floeRight - 24, surfaceY + keelH * 0.92);
+  ctx.lineTo(floeRight, surfaceY + keelH * 0.4);
+  ctx.lineTo(floeRight - 6, surfaceY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.58)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Crystalline keel facets
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.24)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(floeLeft + 6, surfaceY);
+  ctx.lineTo((floeLeft + floeRight) * 0.48, surfaceY + keelH * 0.44);
+  ctx.lineTo(floeRight - 24, surfaceY + keelH * 0.92);
+  ctx.moveTo(floeLeft - 18, surfaceY + keelH * 0.48);
+  ctx.lineTo((floeLeft + floeRight) * 0.48, surfaceY + keelH * 0.44);
+  ctx.lineTo(floeRight - 6, surfaceY);
+  ctx.stroke();
+
+  // Snow-white 10% top freeboard ledge
+  ctx.fillStyle = '#f8fafc';
+  rctx.roundRect(ctx, floeLeft, surfaceY - freeboardH, floeRight - floeLeft, freeboardH + 4, 8);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+  ctx.fillRect(floeLeft + 4, surfaceY - 4, floeRight - floeLeft - 8, 5);
+
+  ctx.fillStyle = '#bae6fd';
+  ctx.font = '700 11px "Nunito", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('90% Underwater Ice Apron', (floeLeft + floeRight) * 0.5, surfaceY + keelH * 0.55);
+
+  // 4. 3 Companion Pod Members (Tier B underwater on 2.5D depth planes) + acoustic call rings
+  for (let i = 0; i < layout.companions.length; i++) {
+    const comp = layout.companions[i]!;
+    const depthMeta = computeEpisodeActorDepth('orca_wave_wash', i, 18, 'support');
+    const cx = comp.x + Math.sin(time * 0.7 + i) * 10;
+    const cy = comp.y + Math.cos(time * 0.6 + i) * 6;
+    const podInspect = beginHeroInspect(ctx, rctx, false, ORCA_POD_HERO);
+    drawSideProfileOrca(
+      ctx,
+      cx,
+      cy,
+      comp.length,
+      -0.08,
+      time + i,
+      xrayAlpha * 0.4,
+      'B',
+      Math.max(0.28, comp.alpha * depthMeta.alpha)
+    );
+    endHeroInspect(ctx, podInspect);
+
+    const pulse = (time * 0.55 + i * 0.33) % 1;
+    const ringAlpha = (1 - pulse) * (0.28 + ep.callPulse * 0.42);
+    ctx.strokeStyle = `rgba(125, 211, 252, ${ringAlpha.toFixed(3)})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx + comp.length * 0.32, cy, 10 + pulse * 36, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 5. Weddell Seal (Tier A/B) atop the ice ledge
+  const sealInspect = beginHeroInspect(ctx, rctx, true, ORCA_SEAL_HERO);
+  drawSideProfileSeal(ctx, layout.sealX, layout.sealY, layout.sealScale, layout.spyBell, xrayAlpha);
+  endHeroInspect(ctx, sealInspect);
+
+  // 6. Lead Type B1 Orca (Tier A + 5-layer X-Ray) peering over the ice ledge
+  const leadInspect = beginHeroInspect(ctx, rctx, true, ORCA_POD_HERO);
+  const organs = drawSideProfileOrca(
+    ctx,
+    layout.leadX,
+    layout.leadY,
+    layout.leadLength,
+    -1.24,
+    time,
+    xrayAlpha,
+    'A',
+    1
+  );
+  endHeroInspect(ctx, leadInspect);
+
+  // Waterline splash rings & droplets around emerging head
+  ctx.strokeStyle = `rgba(224, 242, 254, ${(0.35 + 0.35 * layout.spyBell).toFixed(3)})`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(layout.leadX + 12, surfaceY + 2, 38 + layout.spyBell * 18, 7, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 7. Clipped 2.5D Foreground Water Column (strictly below waterline, before pills)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, viewportHeight);
+  for (let x = 0; x <= viewportWidth + 24; x += 24) {
+    ctx.lineTo(x, waveY(x));
+  }
+  ctx.lineTo(viewportWidth, viewportHeight);
+  ctx.closePath();
+  ctx.clip();
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: viewportWidth,
+    height: viewportHeight,
+    time,
+    pass: 'fg',
+    preset: 'underIce',
+    xrayAlpha,
+    surfaceY,
+  });
+  ctx.restore();
+
+  // 8. Layer 5 Upright Museum Pills (respecting HUD exclusions)
+  if (!suppressPills && !cinemaMode && xrayAlpha > 0.05) {
+    const pills: XrayOrganPillInput[] = [
+      {
+        organ: organs.melon,
+        slot: { x: organs.melon.x - 74, y: organs.melon.y - 46 },
+        text: 'Melon (sonar)',
+        color: '#38e8ff',
+      },
+      {
+        organ: organs.skull,
+        slot: { x: organs.skull.x + 56, y: organs.skull.y - 42 },
+        text: 'Skull',
+        color: '#e2f4ff',
+      },
+      {
+        organ: organs.heart,
+        slot: { x: organs.heart.x - 78, y: organs.heart.y + 34 },
+        text: '♥ Heart',
+        color: '#ff5c7c',
+      },
+      {
+        organ: organs.spine,
+        slot: { x: organs.spine.x - 68, y: organs.spine.y + 78 },
+        text: 'Spine',
+        color: '#e2f4ff',
+      },
+      {
+        organ: layout.sealAnchor,
+        slot: { x: layout.sealAnchor.x + 22, y: layout.sealAnchor.y - 44 },
+        text: 'Weddell Seal • ♥ 38 bpm',
+        color: '#ff5c7c',
+      },
+    ];
+    const pillHeroes: Array<readonly EpisodeFeatureId[] | null> = [
+      ORCA_POD_HERO,
+      ORCA_POD_HERO,
+      ORCA_POD_HERO,
+      ORCA_POD_HERO,
+      ORCA_SEAL_HERO,
+    ];
+    drawXrayOrganPills(ctx, rctx, pills, viewportWidth, viewportHeight, xrayAlpha, {
+      rightMargin: 28,
+      onHero: pillHeroes,
+    });
+  }
+
+  // 9. Hover Outlines in Side View
+  if (hoveredTarget?.kind === 'episode_feature') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.92)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([7, 5]);
+    if (hoveredTarget.featureId === 'orca_wave_seal') {
+      const ringInspect = beginHeroInspect(ctx, rctx, false, ORCA_SEAL_HERO);
+      ctx.beginPath();
+      ctx.ellipse(layout.sealAnchor.x, layout.sealAnchor.y, 44, 24, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      endHeroInspect(ctx, ringInspect);
+    } else if (hoveredTarget.featureId === 'orca_wave_pod') {
+      const ringInspect = beginHeroInspect(ctx, rctx, false, ORCA_POD_HERO);
+      ctx.beginPath();
+      ctx.ellipse(layout.leadX, layout.leadY, 34, layout.leadLength * 0.48, -0.25, 0, Math.PI * 2);
+      ctx.stroke();
+      for (const comp of layout.companions) {
+        ctx.beginPath();
+        ctx.ellipse(comp.x, comp.y, comp.length * 0.48, 22, -0.08, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      endHeroInspect(ctx, ringInspect);
+    } else if (hoveredTarget.featureId === 'orca_wave_floe') {
+      rctx.roundRect(ctx, layout.floeRect.x - 4, layout.floeRect.y - 4, layout.floeRect.w + 8, layout.floeRect.h + 8, 12);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 
 /**
  * Renders Episode 6: Antarctic Orca Wave-Washing from a ~75° tilted aerial drone perspective.
@@ -1654,10 +2181,30 @@ export function drawOrcaWaveWashEpisode(
   xrayAlpha: number,
   cinemaMode: boolean
 ): void {
+  const spyCamMix = computeOrcaSpyCamMix(ep.storyTimeSec);
+  if (spyCamMix >= 0.999) {
+    drawOrcaSpyhopSideStage(
+      ctx,
+      rctx,
+      ep,
+      hoveredTarget,
+      viewportWidth,
+      viewportHeight,
+      time,
+      xrayAlpha,
+      cinemaMode,
+      false
+    );
+    return;
+  }
+
   const proj = (sx: number, sy: number, zm: number): { x: number; y: number } =>
     projectAerialToScreen(sx, sy, zm, ep.anchorX, cameraX, viewportHeight);
 
   ctx.save();
+  if (spyCamMix > 0.001) {
+    ctx.translate(0, -spyCamMix * 26);
+  }
 
   // 1. Sunlit Glacial Teal-Indigo Aerial Ocean + Golden-Hour Sun Glints & Faceted Brash Ice
   const seaGrad = ctx.createLinearGradient(0, 0, viewportWidth, viewportHeight);
@@ -2249,7 +2796,7 @@ export function drawOrcaWaveWashEpisode(
     ctx.restore();
 
     // Layer 5 Upright Museum-Diagram Pills (canvas-callouts-spec.md)
-    if (!cinemaMode) {
+    if (!cinemaMode && spyCamMix <= 0.5) {
       const pills: XrayOrganPillInput[] = [];
       const pillHeroes: Array<readonly EpisodeFeatureId[] | null> = [];
       const lead = ep.pod[0];
@@ -2361,6 +2908,25 @@ export function drawOrcaWaveWashEpisode(
   }
 
   ctx.restore();
+
+  if (spyCamMix > 0.001) {
+    ctx.save();
+    ctx.globalAlpha *= spyCamMix;
+    ctx.translate(0, (1 - spyCamMix) * 26);
+    drawOrcaSpyhopSideStage(
+      ctx,
+      rctx,
+      ep,
+      hoveredTarget,
+      viewportWidth,
+      viewportHeight,
+      time,
+      xrayAlpha,
+      cinemaMode,
+      spyCamMix <= 0.5
+    );
+    ctx.restore();
+  }
 }
 
 
