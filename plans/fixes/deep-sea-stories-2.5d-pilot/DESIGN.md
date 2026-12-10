@@ -89,7 +89,7 @@ Every Deep-Sea Story gets the same 2.5D world-depth grammar as the Hero Divers, 
   - Any new narration, spotlight copy, telemetry numbers or Science Claims. 2.5D is visual only; if a batch needs words, that goes in a separate fix.
   - New physics behaviour beyond depth gating.
   - Real-device GPU measurement (still deferred, blueprint §6).
-  - The open UI issues in [`plans/fixes/ui-issues/20261209/report.md`](../ui-issues/20261209/report.md). #2 (Humboldt O₂ card over the X-Ray halo on mobile) touches B4. Fix it with B4 only if Vijay says so (§6 Q8).
+  - Issue #1 (bluefin wave line over X-Ray pills) in [`plans/fixes/ui-issues/20261209/report.md`](../ui-issues/20261209/report.md). It is a hero-dive bug. Issue #2 **is in scope** as pilot item P.ui2 (§2.5, decided Q8).
 
 ### 2.3 Inventory (data from grep and outlines, not full reads)
 Legend: **Pipe** W = world pass (`ts/renderer.ts:2155–2252`), T = takeover (own full frame). **Cast** S = shared `state.creatures`, L = drawn locally in the episode drawer. **Today:** every episode is 2D (gate `!state.episode`). "bespoke" means the drawer already has some hand-made back/front layering or haze (grep count of `back/front/far*/near*` and `haze`). It is not 2.5D-standard and was not checked by eye. **Replay** = has an `evaluate*(strikeU)` high-speed replay or a time warp.
@@ -173,6 +173,11 @@ Vijay: *"Lets first pick one episode that is a good representative, make sure we
    - Add it to `EPISODE_25D_ENABLED` alone. Every other episode stays exactly as it is.
    - Full blueprint §4 recipe and the full §3 checklist, plus its own real `/check-code` and `/check-ui`, all passing.
    - Then Vijay plays it through, all chapters plus the Ch 3 tentacle-strike replay.
+   - **P.ui2 — fix ui-issue #2 (decided Q8):** at `390×844` in Ch 3, the O₂ / DEPTH BAND / LANTERNFISH card (`humboldtCardRect`, `ts/episodes.ts:10410–10421`) overlaps the squid's X-Ray halo (see [`report.md`](../ui-issues/20261209/report.md) §2).
+     - **Fix:** place the card clear of the halo on mobile (e.g. below the top HUD), or add the halo bounds to its placement exclusions.
+     - **Test:** a layout test that `humboldtCardRect(390, 844)` does not intersect the Ch 3 halo bounds.
+     - **Record:** its own row in §4.3, kept separate from the 2.5D diff in the review notes.
+     - **Done:** the issue's Status in `report.md` is set to Fixed (with the commit) when the pilot ships.
    - **Why Humboldt:** it covers the most common hard cases:
      - a takeover pipeline (15/24) with a local cast (19/24), and a slow-mo replay (8/24);
      - the 0 → ~400 m dive, so the sunlit (caustics) → twilight (real photophore bloom) hand-off between presets;
@@ -245,7 +250,8 @@ flowchart LR
 ### 2.7 Files touched (planned)
 - `ts/render/depth25d.ts`: `computeEpisodeActorDepth`, `drawEpisodeWaterColumn25d` and presets, plus `drawBubbleCylinder3D` / `drawThermalPlume3D` (B2 only).
 - `ts/renderer.ts`: `is25dScene`, `EPISODE_25D_ENABLED`, the gates at `:256`/`:411`/`:2103`/`:2279`/`:2552`, spotlight and feature-anchor parity, depth markers (if F0.7 confirms).
-- `ts/episodes.ts`: `resolveEpisodeFeatureWorldPos` parity only.
+- `ts/episodes.ts`: `resolveEpisodeFeatureWorldPos` parity; `humboldtCardRect` (P.ui2).
+- `plans/fixes/ui-issues/20261209/report.md`: mark #2 Fixed (P.ui2).
 - `ts/episodePhysics.ts`: optional `z` in `computeBodyRepulsionOffset`.
 - `ts/render/creatures.ts`: the 9 episode-only kinds.
 - `ts/render/episodes/deepTinyLife.ts`: the Humboldt pilot only (the other chunks belong to the follow-up spec).
@@ -319,6 +325,7 @@ flowchart LR
 | P `typecheck && build && test` + `test:ui` | | | |
 | P baseline vs. 2.5D perf (headless, JS only) | | | |
 | P live walk: Ch 1–4 Natural + X-Ray, 1280×800 and 390×844, Ch 3 replay (list exactly what was walked) | | | |
+| P.ui2 Humboldt O₂ card clear of the Ch 3 halo at 390×844 (layout test + live) | | | |
 | P checkpoint commit | | | |
 | P `/check-code` | | | |
 | P `/check-ui` | | | |
@@ -331,6 +338,7 @@ flowchart LR
 - **2026-12-10 (Q1, decided by Vijay):** *"we want to fully migrate all episodes. We also want any future episode to be 2.5D."* Scope is all 24 Rare Ocean Episodes, fully migrated, and 2.5D is mandatory for every future episode (§2.0). Rejected: (b) a two-step commitment with a lighter treatment for B5–B7; (c) the 9 deep or dark stories only.
 - **2026-12-10 (Q2, decided by Vijay):** *"I agree."* The hero and all clickable targets stay on the `z = 0` stage plane, in position and scale. Front/back overlap with other actors is done by draw order only; the click point never moves. Only non-clickable actors (schools, bystanders, background animals, particles) get depth planes from `computeEpisodeActorDepth`. If a future episode truly needs a target that moves through depth, it must use the shared projection helper in both the renderer and the hit-test, and the F0 parity test must cover it. Rejected: targets free to move in depth, because each of the 24 per-episode hit-test branches would need the projection and any missed branch means misplaced clicks.
 - **2026-12-10 (Q6, decided by Vijay):** *"Yes"* — `heros-2.5d-review-fixes` N2 (near-to-far `hitTestScene` order + test T4) moves into F0 (F0.9). Its other deferred items (S4, S5, N1, N3, N4) stay out. Rejected: leaving N2 deferred, because F0 already rewires that loop and the pilot adds foreground actors.
+- **2026-12-10 (Q8, decided by Vijay):** *"yes"* — ui-issue #2 (Humboldt O₂ card over the X-Ray halo, mobile Ch 3) is fixed inside the pilot as separately named item P.ui2, with its own test and row. Rejected: a separate fix, because the pilot's `/check-ui` would flag it again. Issue #1 (bluefin) stays out.
 - **2026-12-10 (Q7, decided by Vijay):** *"b it is"* — split. This spec (renamed from `deep-sea-stories-in-2.5d` to `deep-sea-stories-2.5d-pilot`) covers F0 + Humboldt pilot + Learn gate and is archived after them. The other 23 episodes get a follow-up spec written at the Learn gate, linking here for the inventory. Rejected: one umbrella spec held open across 8 phases (long, hard-to-audit review rows; larger `/check-code` diffs).
 - **2026-12-10 (Q3, decided by Vijay's pilot plan):** roll out per episode with an allow-list (`EPISODE_25D_ENABLED`), so the pilot can go live alone; it is deleted after B7 (§2.0). Rejected: flipping `!state.episode` for all 24 at once, which would show 2.5D particles around flat 2D casts in un-migrated episodes.
 - **2026-12-10 (Pilot, decided by Vijay):** *"Lets first pick one episode that is a good representative, make sure we migrate it fully. Learn and tweak our expectations, set new requirements and at that time migrate all of the rest of the episodes."* / *"Humbolt is a good candidate."* Order: F0 → Pilot `humboldt_squid_double_life` → Learn gate → B1–B7 (re-planned at the gate). Rejected: starting straight into batches; `hammerhead_breath_hold` and `thresher_whip` as the pilot.
@@ -345,6 +353,6 @@ flowchart LR
 5. *(Proposed for the Learn gate.)* **Review cadence (after the pilot; the pilot gets its own full review):** 7 batches × (`/check-code` + `/check-ui`) is 14 review runs plus re-checks. Cheaper alternative: 3 review rounds (F0+B1+B2, B3+B4, B5+B6+B7), like the 4 waves of `episode-interaction-physics`. The risk is larger diffs per review. Which do you prefer?
 6. ~~**Fold N2 into F0**~~ — **Decided 2026-12-10:** yes (F0.9, Decision Log).
 7. ~~**One spec or split**~~ — **Decided 2026-12-10:** split; this spec = F0 + pilot + Learn gate (Decision Log).
-8. **ui-issue #2 (Humboldt O₂ card over the halo, mobile):** fix it inside the pilot, since the pilot touches the same scene and must keep 2.5D clear of HUD cards anyway (recommended), or keep it a separate fix?
+8. ~~**ui-issue #2 in the pilot**~~ — **Decided 2026-12-10:** yes, as P.ui2 (Decision Log).
 9. *(Proposed for the Learn gate.)* **Special cameras (B7):** give `orca_wave_wash`, `gannet_plunge_dive` and `iguana_cold_dive` a reduced "depth-only" 2.5D (haze, attenuation, particles; no parallax), or the full treatment?
-10. **Branching:** implement on a feature branch cut from the day branch when approved (e.g. `<YYYYMMDD>-deep-sea-stories-in-2.5d`)? This spec is committed on `20261209`, at the tip `20261209-episode-interaction-physics` had before it was fast-forwarded into the day branch and deleted locally.
+10. **Branching:** implement on a feature branch cut from the day branch when approved (e.g. `<YYYYMMDD>-deep-sea-stories-2.5d-pilot`)? This spec is committed on `20261209`, at the tip `20261209-episode-interaction-physics` had before it was fast-forwarded into the day branch and deleted locally.
