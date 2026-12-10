@@ -16,9 +16,9 @@ import {
   projectZ,
 } from '../ts/render/depth25d.js';
 import { WILDLIFE_CATALOG } from '../ts/content.js';
-import { EPISODE_25D_ENABLED, hitTestScene, is25dScene, resolveSpotlightScreenPos } from '../ts/renderer.js';
+import { hitTestScene, is25dScene, resolveSpotlightScreenPos } from '../ts/renderer.js';
 import { createDiveTripState, createEpisodeTripState, createSimRuntime, seekEpisodeToChapter } from '../ts/simEngine.js';
-import { resolveEpisodeFeatureWorldPos } from '../ts/episodes.js';
+import { EPISODE_CATALOG, resolveEpisodeFeatureWorldPos } from '../ts/episodes.js';
 
 test('projectZ: foreground z < 0 magnifies, background z > 0 shrinks, and extreme negative z clamps safely', () => {
   assert.equal(projectZ(0), 1);
@@ -311,15 +311,15 @@ function depthToScreenYProxy(depthM: number, cameraDepth: number, pxPerMeter: nu
   return height * 0.42 + (depthM - cameraDepth) * pxPerMeter;
 }
 
-test('EPISODE_25D_ENABLED parity & seek determinism', () => {
+test('All episodes 2.5D parity & seek determinism', () => {
   const env = { viewportWidth: 1280, pxPerMeter: 4.5 };
   const rt = createSimRuntime();
-  for (const epId of EPISODE_25D_ENABLED) {
-    const s = createEpisodeTripState(epId, 'seal', { viewportWidth: 1280 });
-    assert.equal(is25dScene(s), true, `${epId} in EPISODE_25D_ENABLED must satisfy is25dScene`);
+  for (const ep of Object.values(EPISODE_CATALOG)) {
+    const s = createEpisodeTripState(ep.id, 'seal', { viewportWidth: 1280 });
+    assert.equal(is25dScene(s), true, `${ep.id} must satisfy is25dScene`);
     seekEpisodeToChapter(s, 2, env, rt);
-    const posSeek = resolveEpisodeFeatureWorldPos(s, epId, 'brinicle_ice_chimney');
-    const posAgain = resolveEpisodeFeatureWorldPos(s, epId, 'brinicle_ice_chimney');
+    const posSeek = resolveEpisodeFeatureWorldPos(s, ep.id, 'brinicle_ice_chimney');
+    const posAgain = resolveEpisodeFeatureWorldPos(s, ep.id, 'brinicle_ice_chimney');
     assert.deepEqual(posSeek, posAgain);
   }
   const sSeek = createEpisodeTripState('humboldt_squid_double_life', 'seal', { viewportWidth: 1280 });

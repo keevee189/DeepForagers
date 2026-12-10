@@ -103,7 +103,6 @@ import type {
   PhenomenonSpotlight,
   PopupCallout,
   PreyInstance,
-  RareEpisodeId,
   RgbColor,
   SimulationState,
   SonarWave,
@@ -116,26 +115,9 @@ export type PortraitTarget =
   | { kind: 'creature'; creatureId: string }
   | { kind: 'episode_feature'; featureId: EpisodeFeatureId };
 
-/** Episodes that have completed 2.5D migration. Pilot + Wave 1 + Wave 2 (B1–B4); populated per wave. */
-export const EPISODE_25D_ENABLED: ReadonlySet<RareEpisodeId> = new Set<RareEpisodeId>([
-  'humboldt_squid_double_life',
-  'brinicle',
-  'whalefall',
-  'dvm',
-  'bubble_net',
-  'hydrothermal',
-  'brine_pool',
-  'barreleye_thief',
-  'thresher_whip',
-  'blue_whale_gulp',
-  'swordfish_bullet_time',
-  'hammerhead_breath_hold',
-  'larvacean_mucus_palace',
-]);
-
-/** True when the active scene uses the shared 2.5D depth pipeline (all Hero Divers + enabled episodes). */
-export function is25dScene(state: Pick<SimulationState, 'episode'>): boolean {
-  return state.episode === null || EPISODE_25D_ENABLED.has(state.episode.kind);
+/** True when the active scene uses the shared 2.5D depth pipeline (all 8 Hero Divers + all 24 episodes). */
+export function is25dScene(_state: Pick<SimulationState, 'episode'>): boolean {
+  return true;
 }
 
 /** Shared pure 2.5D creature depth and screen-X projection used by renderer, hit-testing, and spotlights. */

@@ -201,28 +201,21 @@ describe('Process & technical standards stay in sync', () => {
     assert.doesNotMatch(fixTemplateMd, /\b(grill-this|audit-me)\b/, 'FIX_TEMPLATE.md still references a retired review skill');
   });
 
-  it('enforces mandatory 2.5D in standards/template and requires new episodes in EPISODE_25D_ENABLED', async () => {
+  it('enforces mandatory 2.5D in standards/template and requires every episode to satisfy is25dScene', async () => {
     const dimSpecMd = fs.readFileSync(path.join(standardsDir, 'dimensional-rendering-spec.md'), 'utf8');
     assert.doesNotMatch(dimSpecMd, /\(if 2\.5D\)/i, 'dimensional-rendering-spec.md must not qualify 2.5D items as optional');
     assert.doesNotMatch(templateMd, /\(if 2\.5D\)/i, 'DESIGN_TEMPLATE.md must not qualify 2.5D items as optional');
 
     const { EPISODE_CATALOG } = await import('../ts/episodes.js');
-    const { EPISODE_25D_ENABLED } = await import('../ts/renderer.js');
-    const legacy24 = new Set([
-      'brinicle', 'hydrothermal', 'whalefall', 'dvm', 'bubble_net', 'orca_wave_wash',
-      'brine_pool', 'barreleye_thief', 'thresher_whip', 'blue_whale_gulp', 'iguana_cold_dive',
-      'swordfish_bullet_time', 'gannet_plunge_dive', 'cuttlefish_hypnosis', 'mantis_shrimp_strike',
-      'manta_ricochet', 'electric_ray_battery', 'hammerhead_breath_hold', 'sailfish_invisible_sword',
-      'octopus_long_watch', 'humboldt_squid_double_life', 'larvacean_mucus_palace',
-      'coral_spawning', 'dolphin_mud_ring',
-    ]);
+    const { is25dScene } = await import('../ts/renderer.js');
+    const { createEpisodeTripState } = await import('../ts/simEngine.js');
     for (const ep of Object.values(EPISODE_CATALOG)) {
-      if (!legacy24.has(ep.id)) {
-        assert.ok(
-          EPISODE_25D_ENABLED.has(ep.id),
-          `new episode "${ep.id}" must be in EPISODE_25D_ENABLED from its first commit`,
-        );
-      }
+      const s = createEpisodeTripState(ep.id, 'seal', { viewportWidth: 1280 });
+      assert.equal(
+        is25dScene(s),
+        true,
+        `episode "${ep.id}" must satisfy is25dScene(s) === true`,
+      );
     }
   });
 });

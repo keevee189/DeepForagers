@@ -3652,6 +3652,16 @@ export function drawSailfishInvisibleSwordEpisode(
   ctx.fillStyle = waterGrad;
   ctx.fillRect(0, sY - 20, w, h);
 
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: 'pelagicSunlit',
+    xrayAlpha,
+    surfaceY: sY,
+  });
+
   // Snell waterline reflection band
   ctx.fillStyle = 'rgba(178, 244, 252, 0.20)';
   ctx.beginPath();
@@ -3926,6 +3936,16 @@ export function drawSailfishInvisibleSwordEpisode(
   }
   if (hoveredFeature === 'sailfish_pack') drawHoverRing(layout.packX, layout.packY, Math.max(28, L * 0.18), '#5ce1ff');
   if (hoveredFeature === 'sailfish_sardines') drawHoverRing(layout.ballX, layout.ballY, Math.max(26, ballR * 1.05), '#f8fafc');
+
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: 'pelagicSunlit',
+    xrayAlpha,
+    surfaceY: sY,
+  });
 
   // Tier 2 Environmental Callouts (DESIGN.md §9), clear of the Hunt Card / Top-View Inset rects
   // Same rects the spotlight badges avoid (Hunt Card while visible, Top-View Inset while visible)

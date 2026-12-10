@@ -24,7 +24,7 @@ import {
   getEpisodeStoryTime,
   projectAerialToScreen,
 } from "../../episodes.js";
-import { computeEpisodeActorDepth, drawDorsalCaustics } from "../depth25d.js";
+import { computeEpisodeActorDepth, drawDorsalCaustics, drawEpisodeWaterColumn25d } from "../depth25d.js";
 import { applyHeroInspect } from "../../data.js";
 import {
   computeBodyRepulsionOffset,
@@ -1666,6 +1666,15 @@ export function drawOrcaWaveWashEpisode(
   ctx.fillStyle = seaGrad;
   ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: viewportWidth,
+    height: viewportHeight,
+    time,
+    pass: 'bg',
+    preset: 'underIce',
+    xrayAlpha,
+  });
+
   // Soft low-angle NW polar golden-hour sun wash
   const sunGlow = ctx.createRadialGradient(
     viewportWidth * 0.12,
@@ -2183,6 +2192,15 @@ export function drawOrcaWaveWashEpisode(
       ctx.fillText('ANTARCTIC COAST', labelPos.x, labelPos.y);
     }
   }
+
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: viewportWidth,
+    height: viewportHeight,
+    time,
+    pass: 'fg',
+    preset: 'underIce',
+    xrayAlpha,
+  });
 
   // 10. Hydrodynamic & Sub-Ice Radiographic X-Ray Overlay + Layer 5 Upright Museum Pills
   if (xrayAlpha > 0.05) {
@@ -3433,6 +3451,16 @@ export function drawGannetPlungeEpisode(
     ctx.fillStyle = seaGrad;
     ctx.fillRect(-16, topY, width + 32, height + 32 - topY);
 
+    drawEpisodeWaterColumn25d(ctx, rctx, {
+      width,
+      height,
+      time: liveT,
+      pass: 'bg',
+      preset: 'pelagicSunlit',
+      xrayAlpha: xa,
+      surfaceY: waterY,
+    });
+
     ctx.save();
     ctx.beginPath();
     ctx.rect(-16, topY, width + 32, height + 32 - topY);
@@ -4134,6 +4162,16 @@ export function drawGannetPlungeEpisode(
 
   ctx.restore(); // end world-stage micro-shake wrapper
 
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width,
+    height,
+    time: liveT,
+    pass: 'fg',
+    preset: 'pelagicSunlit',
+    xrayAlpha: xa,
+    surfaceY: waterY,
+  });
+
   // 6. Layer 5 Upright Museum-Diagram Organ Pills (shared helper + right-edge telemetry clearance)
   const compact = width < 640;
   const cardW = compact ? 112 : 140;
@@ -4690,6 +4728,16 @@ export function drawDolphinMudRingEpisode(
   ctx.fillStyle = waterGrad;
   ctx.fillRect(0, waterlineY, w, h - waterlineY);
 
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: 'turbidShallow',
+    xrayAlpha: xa,
+    surfaceY: waterlineY,
+  });
+
   // Tier C distant mangrove / mud bank haze
   ctx.fillStyle = 'rgba(22, 105, 126, 0.32)';
   ctx.beginPath();
@@ -5095,6 +5143,16 @@ export function drawDolphinMudRingEpisode(
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
   }
+
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: 'turbidShallow',
+    xrayAlpha: xa,
+    surfaceY: waterlineY,
+  });
 
   // Tier 1 X-Ray Organ Pills (exclude HUD card + top-center spotlight/replay band so mobile/desktop never collide)
   const cardRect = dolphinHuntCardRect(w, h);

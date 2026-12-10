@@ -30,6 +30,7 @@ import {
   computeEpisodeActorDepth,
   createBioCloudParticles,
   drawBioBloomLayer,
+  drawEpisodeWaterColumn25d,
 } from "../depth25d.js";
 import {
   HUD_FALLBACK_TOP_INSET,
@@ -1344,6 +1345,15 @@ export function drawIguanaColdDiveEpisode(
   wg.addColorStop(1, '#05302d');
   ctx.fillStyle = wg;
   ctx.fillRect(0, surfaceY, width, height - surfaceY);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width,
+    height,
+    time,
+    pass: 'bg',
+    preset: 'reefMacro',
+    xrayAlpha,
+    surfaceY,
+  });
   for (let i = 0; i < 6; i++) {
     const sx = width * (0.38 + i * 0.12) + Math.sin(time * 0.3 + i) * 24;
     const sg = ctx.createLinearGradient(sx, surfaceY, sx + 60, height);
@@ -1672,6 +1682,15 @@ export function drawIguanaColdDiveEpisode(
     ctx.restore();
   }
   endHeroInspect(ctx, sneezeInspect);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width,
+    height,
+    time,
+    pass: 'fg',
+    preset: 'reefMacro',
+    xrayAlpha: xa,
+    surfaceY,
+  });
 
   // 9. Hero-Diver-style X-Ray organ callout pills (clamped clear of right-side Body Heat thermometer)
   if (xa > 0.05) {
@@ -2316,6 +2335,15 @@ export function drawCuttlefishHypnosisEpisode(
   bg.addColorStop(1, '#031522');
   ctx.fillStyle = bg;
   ctx.fillRect(0, surfaceBaseY - 20, w, h - surfaceBaseY + 20);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time: t,
+    pass: 'bg',
+    preset: 'reefMacro',
+    xrayAlpha: xa,
+    surfaceY: surfaceBaseY,
+  });
 
   // Shimmering Snell's-window underside band directly beneath the waves
   ctx.fillStyle = 'rgba(178, 244, 252, 0.20)';
@@ -3172,6 +3200,15 @@ export function drawCuttlefishHypnosisEpisode(
     ctx.fillRect(0, h - 1, w, stageLift + 1);
   }
   ctx.restore();
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time: t,
+    pass: 'fg',
+    preset: 'reefMacro',
+    xrayAlpha: xa,
+    surfaceY: surfaceBaseY,
+  });
 
   // Layer 5: Museum-diagram X-Ray Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
@@ -3602,6 +3639,15 @@ export function drawMantisShrimpStrikeEpisode(
   bgGrad.addColorStop(1, '#041c2d');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, surfaceBaseY - 20, w, h - surfaceBaseY + 20);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time: t,
+    pass: 'bg',
+    preset: 'reefMacro',
+    xrayAlpha: xa,
+    surfaceY: surfaceBaseY,
+  });
 
   // Shimmering Snell's-window underside band directly beneath the waves
   ctx.fillStyle = 'rgba(186, 246, 255, 0.22)';
@@ -4658,6 +4704,15 @@ export function drawMantisShrimpStrikeEpisode(
   ctx.restore(); // end camera zoom + micro-shake wrapper
 
   drawMantisSeaFans(ctx, w, h, t, false, mantisShockSources);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time: t,
+    pass: 'fg',
+    preset: 'reefMacro',
+    xrayAlpha: xa,
+    surfaceY: surfaceBaseY,
+  });
 
   // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {
@@ -5431,6 +5486,14 @@ export function drawMantaRicochetEpisode(
   bg.addColorStop(1, '#031d32');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: 'pelagicSunlit',
+    xrayAlpha: xa,
+  });
 
   // Diagonal sunlit caustic shafts
   ctx.save();
@@ -5699,6 +5762,14 @@ export function drawMantaRicochetEpisode(
     hoveredFeature,
   });
   endHeroInspect(ctx, mantaInspect);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: 'pelagicSunlit',
+    xrayAlpha: xa,
+  });
 
   // 5. Chapter 3 Micro-Scale Ricochet Cross-Section Lens (an inset: fades while the hero is magnified)
   const lensFade = 1 - heroInspectT(rctx);
@@ -5938,6 +6009,14 @@ export function drawElectricRayBatteryEpisode(
   bg.addColorStop(1, '#041422');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: 'reefMacro',
+    xrayAlpha: xa,
+  });
 
   // Continuous sunlit caustic sunbeams driven by `time`
   for (let i = 0; i < 6; i++) {
@@ -6617,6 +6696,14 @@ export function drawElectricRayBatteryEpisode(
   }
 
   ctx.restore(); // end camera zoom wrapper
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: 'reefMacro',
+    xrayAlpha: xa,
+  });
 
   // Layer 5: Upright Museum-Diagram Organ Pills (Tier 4 card passed as a rect exclusion)
   if (xa > 0.08) {

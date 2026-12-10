@@ -1041,6 +1041,16 @@ export function drawOctopusLongWatchEpisode(
     exclusions.push({ x: layout.crabX - cr * 1.7, y: layout.crabY - cr * 1.2, w: cr * 3.4, h: cr * 2.4 });
   }
   const labelRects: HudRect[] = [];
+  const octoPreset: EpisodeWaterColumnPreset = ep.scene === 'reef' ? 'reefMacro' : 'twilight';
+
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: octoPreset,
+    xrayAlpha: xa,
+  });
 
   if (ep.scene === 'reef') drawOctopusReefStage(ctx, layout, w, h, time);
   else if (ep.scene === 'den') drawOctopusDenStage(ctx, ep, layout, w, h, time, xa);
@@ -1264,6 +1274,15 @@ export function drawOctopusLongWatchEpisode(
     drawOctopusBadge(ctx, rctx, w * 0.45, 0, 'Hatching night', '#ffe9b8', ep.hatchBadgeAlpha, w, h, badgeEx),
   ];
   for (const b of badges) if (b) labelRects.push(b);
+
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: octoPreset,
+    xrayAlpha: xa,
+  });
 
   // Tier 4 Brood Card
   drawOctopusBroodCard(ctx, rctx, ep, w, h);
@@ -3395,6 +3414,16 @@ export function drawCoralSpawningEpisode(
   ctx.fillStyle = waterGrad;
   ctx.fillRect(0, L.waterlineY, w, h - L.waterlineY);
 
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'bg',
+    preset: 'twilight',
+    xrayAlpha: xa,
+    surfaceY: L.waterlineY,
+  });
+
   // Diagonal 475 nm blue moonlight shafts
   ctx.save();
   ctx.globalAlpha = 0.08 + 0.14 * ep.moonGlow;
@@ -3836,6 +3865,16 @@ export function drawCoralSpawningEpisode(
     drawOctopusBadge(ctx, rctx, w * 0.45, 0, '⏩ Time-lapse: days', '#cbd5e1', ep.timeLapseAlpha, w, h, badgeEx),
   ];
   for (const b of badges) if (b) labelRects.push(b);
+
+  drawEpisodeWaterColumn25d(ctx, rctx, {
+    width: w,
+    height: h,
+    time,
+    pass: 'fg',
+    preset: 'twilight',
+    xrayAlpha: xa,
+    surfaceY: L.waterlineY,
+  });
 
   // Tier 4 Lunar & Spawn card
   drawCoralSpawningCard(ctx, rctx, ep, w, h);

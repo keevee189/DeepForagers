@@ -10,7 +10,7 @@
 | Fix Spec | Approved | 2026-12-10 | *"fix spec approved."* Drafted at Learn gate; incorporates Q4, Q5, Q9, and the Humboldt pilot's cameo-anatomy guardrail. |
 | Wave 1 (`B1+B2`) | **Done** | 2026-12-10 | `a57f4b0` (`brinicle`, `whalefall`, `dvm`, `bubble_net`, `hydrothermal`) + `/check-code` & `/check-ui` `PASS`. |
 | Wave 2 (`B3+B4`) | **Done** | 2026-12-10 | `c67c503` (7 episodes) + `/check-code` & `/check-ui` `PASS`. |
-| Wave 3 (`B5+B6+B7`) | Pending | | Checkpoint commit + remove `EPISODE_25D_ENABLED` allow-list + `/check-code` + `/check-ui`. |
+| Wave 3 (`B5+B6+B7`) | **Done** | 2026-12-10 | All 11 remaining episodes migrated, `EPISODE_25D_ENABLED` retired (`is25dScene` unconditionally `true`), docs & tests updated. Pending `/check-code` + `/check-ui`. |
 | Archived | Pending | | After all 3 waves read `PASS` and Vijay says *"Verified, archive the fix"*. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (`Track A` is `N/A — no routes, URL parameters, localStorage keys, overlays, or history change`).
@@ -72,13 +72,13 @@ The shared 2.5D episode foundation (`F0`) and `humboldt_squid_double_life` pilot
 `N/A — no routes, URL parameters, localStorage keys, overlays, or history change.`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **`dimensional-rendering-spec.md`:** Tier A/B/C audit + real 2.5D cameo anatomy (zero placeholder geometric silhouettes), zero `ctx.filter`, cached sprites for crowds (`> ~20`), mobile throttle, one light source, ecosystem parity, synced hit-testing.
-- [ ] **`x-ray-spec.md`:** `1 − 0.74·xa` shading fade, `1 − 0.85·xa` bokeh fade, `1 − 0.45·xa` fg critter fade.
-- [ ] **`canvas-callouts-spec.md`:** fg bokeh/critters never cover pills, Tier 4 cards, insets, or PiPs.
-- [ ] **`episode-pacing-and-continuity-spec.md`:** `state.time`-driven motion, $C^0$ seam continuity, narration timing untouched.
-- [ ] **`high-speed-replay-spec.md`:** Beat A and Beat C show identical deterministic depth layouts.
-- [ ] **`episode-platform-and-ux-spec.md`:** all 12 spotlights and 3–4 targets per episode remain reachable and aligned.
-- [ ] **Factual claims & telemetry:** zero new copy or numbers (`npm run update:text-catalog` produces 0 diff).
+- [x] **`dimensional-rendering-spec.md`:** Tier A/B/C audit + real 2.5D cameo anatomy (zero placeholder geometric silhouettes), zero `ctx.filter`, cached sprites for crowds (`> ~20`), mobile throttle, one light source, ecosystem parity, synced hit-testing.
+- [x] **`x-ray-spec.md`:** `1 − 0.74·xa` shading fade, `1 − 0.85·xa` bokeh fade, `1 − 0.45·xa` fg critter fade.
+- [x] **`canvas-callouts-spec.md`:** fg bokeh/critters never cover pills, Tier 4 cards, insets, or PiPs.
+- [x] **`episode-pacing-and-continuity-spec.md`:** `state.time`-driven motion, $C^0$ seam continuity, narration timing untouched.
+- [x] **`high-speed-replay-spec.md`:** Beat A and Beat C show identical deterministic depth layouts.
+- [x] **`episode-platform-and-ux-spec.md`:** all 12 spotlights and 3–4 targets per episode remain reachable and aligned.
+- [x] **Factual claims & telemetry:** zero new copy or numbers (`npm run update:text-catalog` produces 0 diff).
 
 ---
 
@@ -91,6 +91,6 @@ The shared 2.5D episode foundation (`F0`) and `humboldt_squid_double_life` pilot
 | Wave 2 (`B3+B4`) `typecheck && build && test` + perf + live walk | **PASS** | 2026-12-10 | 414/414 unit tests + 8/8 text-catalog (0 diff); walked all 7 episodes (`brine_pool`, `barreleye_thief`, `thresher_whip`, `blue_whale_gulp`, `swordfish_bullet_time`, `hammerhead_breath_hold`, `larvacean_mucus_palace`) Ch 1–4 Nat+XRay `1280×800` & Ch 3 `390×844` (0 errors, 98.3–100% smooth, max 33.4ms). |
 | Wave 2 `/check-code` | **PASS** | 2026-12-10 | Reviewed `c67c503` (`7e0add3..c67c503`) against `20261209`; Must-Fix: 0; deferred: none |
 | Wave 2 `/check-ui` | **PASS** | 2026-12-10 | Reviewed `c67c503` on `http://127.0.0.1:8124` across all 7 episodes Ch 1–4 Nat+XRay `1280×800` & Ch 3 `390×844`; 98.3–100% smooth, 0 errors; Must-Fix: 0; deferred: none |
-| Wave 3 (`B5+B6+B7`) `typecheck && build && test` + `test:ui` + perf + live walk | | | |
+| Wave 3 (`B5+B6+B7`) `typecheck && build && test` + `test:ui` + perf + live walk | **PASS** | 2026-12-10 | 414/414 unit tests + 8/8 text-catalog (0 diff) + 43/43 `test:ui` (`score: 0`); walked all 11 episodes (`iguana_cold_dive`, `cuttlefish_hypnosis`, `mantis_shrimp_strike`, `manta_ricochet`, `electric_ray_battery`, `octopus_long_watch`, `coral_spawning`, `orca_wave_wash`, `gannet_plunge_dive`, `dolphin_mud_ring`, `sailfish_invisible_sword`) Ch 1–4 Nat+XRay `1280×800` & Ch 3 `390×844` (0 errors, 96.3–100% smooth, `mobOverflow: false`). |
 | Wave 3 `/check-code` | | | |
 | Wave 3 `/check-ui` | | | |
