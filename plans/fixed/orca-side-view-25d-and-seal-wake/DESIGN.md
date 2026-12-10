@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | "fix spec approved" |
 | Implemented | Done | 2026-12-10 | Commit (`fix(orca-side-view-25d-and-seal-wake): implemented`): `a33114b` (fixes verified at `62fab15`) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-10 | "verified, archive the fix" |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
