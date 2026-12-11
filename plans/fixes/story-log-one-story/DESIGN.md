@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | "fix spec approved" — Mockup B + 6 refinements locked |
-| 2a — Build & Polish | In progress | 2026-12-10 | |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(story-log-one-story): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-11 | Implemented (`e518ff4`) + polish through `486ac3b` |
+| 2b — Checkpoint & Review | PASS | 2026-12-11 | Commit (`486ac3b`): `/check-code` PASS, `/check-ui` PASS |
 | Archived | Pending | | |
 
 - **Track:** `Both` (Track A for drawer open/close/focus, Track B for visual)
@@ -106,24 +106,24 @@ Vijay, Dec 10: "I think we should be uniform". Both the regular Gemini chat (`op
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Font-size choice (`11`/`12pt` in `localStorage`) and expanded state persist cleanly; missing `chapter` hides the progress strip rather than showing "Chapter 0"; unknown `zoneId` falls back to `sunlight`.
-- [ ] **Idempotency & Re-Entry:** Reopening the Story Log refreshes cleanly with the `NOW` beat visible (gentle peek above); closing restores normal drawer state (`is-story-log` removed, progress strip hidden, chips/form restored); clicking `(1)`/`(2)`/`(3)` switches active chip without sending.
-- [ ] **History & Focus Hygiene:** No new history entries; focus blurs out of drawer on open/close; `#btn-gemini-send` `Tab` still wraps cleanly to `#gemini-chat-input` (`tests/ui/smoke.ui.ts`).
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Font-size choice (`11`/`12pt` in `localStorage`) and expanded state persist cleanly; missing `chapter` hides the progress strip rather than showing "Chapter 0"; unknown `zoneId` falls back to `sunlight`.
+- [x] **Idempotency & Re-Entry:** Reopening the Story Log refreshes cleanly with the `NOW` beat visible (gentle peek above); closing restores normal drawer state (`is-story-log` removed, progress strip hidden, chips/form restored); clicking `(1)`/`(2)`/`(3)` switches active chip without sending.
+- [x] **History & Focus Hygiene:** No new history entries; focus blurs out of drawer on open/close; `#btn-gemini-send` `Tab` still wraps cleanly to `#gemini-chat-input` (`tests/ui/smoke.ui.ts`).
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** §1.4 still holds: full chronological log, archive box stays warm-gold, Gemini context unchanged.
-- [ ] **Factual claims & telemetry:** No new facts; science-number highlights are purely visual tokens over existing text. Telemetry shown is the same `formatStoryEntryMeta` data.
-- [ ] **Contrast:** Story paper & bubble ink ≥ 7:1 (`#0b2a3d` / `#2b4a5a` on tinted paper & `#ffe9a8` user bubble); header controls & labels ≥ 4.5:1 across Sunlight, Twilight, and Midnight frames.
-- [ ] **Phone (`390×844`):** Progress strip wraps telemetry cleanly under the bar; timeline dots shrink cleanly (`24px` white discs); expanded starter chip wraps to 2 lines cleanly with `(2)` `(3)` beside it; zero horizontal overflow.
+- [x] **Applicable `rules/standards/*.md` invariants:** §1.4 still holds: full chronological log, archive box stays warm-gold, Gemini context unchanged.
+- [x] **Factual claims & telemetry:** No new facts; science-number highlights are purely visual tokens over existing text. Telemetry shown is the same `formatStoryEntryMeta` data.
+- [x] **Contrast:** Story paper & bubble ink ≥ 7:1 (`#0b2a3d` / `#2b4a5a` on tinted paper & `#ffe9a8` user bubble); header controls & labels ≥ 4.5:1 across Sunlight, Twilight, and Midnight frames.
+- [x] **Phone (`390×844`):** Progress strip wraps telemetry cleanly under the bar; timeline dots shrink cleanly (`24px` white discs); expanded starter chip wraps to 2 lines cleanly with `(2)` `(3)` beside it; zero horizontal overflow.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | In one episode, open Gemini from all three entry points (Gemini FAB, Story Archive, creature fact card) and confirm identical frame colour (including a creature whose own zone differs from the scene); verify Sunlight, Twilight, and bioluminescent Midnight frames (including a vertical diver across depths); test `1-expanded (2) (3)` switcher (preview vs. send, `✓` auto-advance, narrow wrap); verify Story Log with ≤ 2 beats vs. 3+ beats in compact & expanded modes, single `A` toggle, warm-gold user bubble + `Copy`/`Replay` + labeled `Read aloud` pill, error state, online & offline |
-| Local checkpoint commit (`fix(story-log-one-story): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/story-log-one-story` | | | |
-| `/check-ui plans/fixes/story-log-one-story <base-branch> <url>` | | | Fresh build |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-11 | 427/427 tests across 61 suites (`486ac3b`) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-11 | Verified via `/check-ui` across 3 entry points, 3 depth zones, compact/expanded Story Log, Hero Dive, chip switcher, `A` toggle, `#fact-popup` + `T`, `390×844` layout, `G`/`Esc`/`Tab` |
+| Local checkpoint commit (`fix(story-log-one-story): implemented`) | Done | 2026-12-11 | `e518ff4` + follow-up polish commits through `486ac3b` |
+| `/check-code 20261210 plans/fixes/story-log-one-story` | PASS | 2026-12-11 | Reviewed `486ac3b`; Must-Fix: 0; deferred: none (2 non-blocking Should-Fix test items noted) |
+| `/check-ui plans/fixes/story-log-one-story 20261210 http://localhost:8124` | PASS | 2026-12-11 | Reviewed `486ac3b` (built from `486ac3b`); Must-Fix: 0; deferred: none |
 
 ## 5. Settled Decisions & Deferred Notes
 1. ~~Zone-tinted frame~~ **Decided Dec 10:** Live scene zone via `getZoneForDepth(depthM).id`; Midnight lifted to vibrant bioluminescent indigo (`#222c68 → #161d4a`) + subtle 2–3% paper tint per zone (2.1).
