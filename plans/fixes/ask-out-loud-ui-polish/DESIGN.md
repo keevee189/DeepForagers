@@ -27,7 +27,7 @@ Everything else in the walk matched the spec (gate 0, adult math + 18+ consent, 
 Also noted (no change proposed, for Vijay): the spoken answer ran ~24 s vs the spec's ~15–20 s. Could be tightened in the system prompt later.
 
 ## 2. Proposed Fix & Files Touched
-1. **Phone dock:** at `max-width: 767px`, take the mic out of the text's flow so text keeps full width: e.g. position the 46 px mic absolutely in the dock's left padding/corner (or overlay it on the dock edge) and reserve only horizontal padding that doesn't cause extra wrapping. Target: dock height with mic ≤ height without mic + 0 px at 390×844 and 375×812 in all three Story Dock states. Files: `styles.css` (dock + mic mobile block), `index.html`/dock markup only if a wrapper is needed.
+1. **Phone dock:** at `max-width: 768px`, take the mic out of the text's flow so text keeps full width: e.g. position the 46 px mic absolutely in the dock's left padding/corner (or overlay it on the dock edge) and reserve only horizontal padding that doesn't cause extra wrapping. Target: dock height with mic ≤ height without mic + 0 px at 390×844 and 375×812 in all three Story Dock states. Files: `styles.css` (dock + mic mobile block), `index.html`/dock markup only if a wrapper is needed.
 2. **Ring at limit:** move the disabled dimming from the button to its inner icon/label (or exclude the ring layer), so the red ring stays full-strength and glows at 100%. Keep the disabled affordance (cursor, aria-disabled, greyed icon). Files: `styles.css` ~7290–7340.
 3. **"Tap to stop":** in the answering state, offset the label below the ring's maximum wave radius (same rule as the idle fix in db45a32, applied to the answering state's larger ring). Files: `styles.css`.
 4. **Settings badge:** remove the `V` badge from the Voice Questions settings row (keep `V` documented where it actually applies, e.g. the mic tooltip "Hold V"). Files: settings markup/controller (`index.html` or `ts/ui/controllers.ts`, builder confirms).
@@ -49,7 +49,7 @@ Also noted (no change proposed, for Vijay): the spoken answer ran ~24 s vs the s
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (`441/441`, `64` suites) | 2026-12-11 | 0 failed, 0 skipped |
 | Live browser check (`1280×800` & `390×844`): dock height with/without mic equal; 4/4 ring visibly red; "Tap to stop" clear of ring; no `V` badge in Settings | PASS (dock height +0 px at 390×844 & 375×812; no `V` badge; `styles.css?v=62` rules verified) | 2026-12-11 | Sandbox lacked `page.evaluate` / mic for live `.is-exhausted`/`.is-answering` class injection |
-| Local checkpoint commit (`fix(ask-out-loud-ui-polish): implemented`) | | | |
+| Local checkpoint commit (`fix(ask-out-loud-ui-polish): implemented`) | `6ccdb6a` | 2026-12-11 | Clean checkpoint before Phase 2b reviews |
 | `/check-code 20261211-1-ask-out-loud plans/fixes/ask-out-loud-ui-polish` | | | |
 | `/check-ui plans/fixes/ask-out-loud-ui-polish 20261211-1-ask-out-loud <url>` | | | Never port 8123 |
 

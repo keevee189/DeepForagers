@@ -7482,7 +7482,7 @@ dialog.overlay.complete-overlay:not([open]) {
 .voice-mic-btn.is-holding + .voice-mic-sub,
 .voice-mic-btn.is-thinking + .voice-mic-sub,
 .voice-mic-btn.is-answering + .voice-mic-sub {
-  margin-top: 9px;
+  margin-top: 13px;
 }
 
 .voice-wave-ring {

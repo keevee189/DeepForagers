@@ -22,6 +22,8 @@ import {
   loadVoiceQaSettings,
   saveVoiceQaSettings,
 } from '../ts/voiceDock.js';
+import { HUD_OBSTACLE_SELECTORS, measureHudLayout } from '../ts/ui/controllers.js';
+import { layoutXrayOrganPills } from '../ts/render/hudLayout.js';
 
 async function withServer(
   options: Parameters<typeof createAppServer>[0],
@@ -241,5 +243,58 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
     assert.equal(LOCKED_VOICE_TOAST_MS, 3000);
     assert.ok(LOCKED_VOICE_TOAST_MESSAGE.includes('18+'));
     assert.ok(LOCKED_VOICE_TOAST_MESSAGE.includes('Settings'));
+  });
+
+  it('registers .voice-mic-wrap as a live-HUD obstacle and keeps X-Ray pills >= 8px clear', () => {
+    assert.ok(HUD_OBSTACLE_SELECTORS.includes('.voice-mic-wrap'));
+
+    const micRect = { left: 26, top: 425, width: 46, height: 46, right: 72, bottom: 471 };
+    const cardRect = { left: 15, top: 478, width: 312, height: 356, right: 327, bottom: 834 };
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    const prevGetComputedStyle = (globalThis as Record<string, unknown>).getComputedStyle;
+    const prevDocument = (globalThis as Record<string, unknown>).document;
+    try {
+      (globalThis as Record<string, unknown>).window = { innerWidth: 390, innerHeight: 844 };
+      (globalThis as Record<string, unknown>).document = { documentElement: {} };
+      (globalThis as Record<string, unknown>).getComputedStyle = () => ({
+        display: 'flex',
+        visibility: 'visible',
+        opacity: '1',
+      });
+      const makeEl = (rect: typeof micRect) => ({
+        parentElement: null,
+        getBoundingClientRect: () => rect,
+      });
+      const fakeRoot = {
+        querySelectorAll(sel: string) {
+          if (sel === '.story-card') return [makeEl(cardRect)];
+          if (sel === '.voice-mic-wrap') return [makeEl(micRect)];
+          return [];
+        },
+      } as unknown as ParentNode;
+
+      const hud = measureHudLayout(fakeRoot);
+      assert.ok(hud.obstacles.some((o) => o.x === 26 && o.y === 425 && o.w === 46 && o.h === 46));
+
+      const placed = layoutXrayOrganPills(
+        [{ organ: { x: 48, y: 448 }, slot: { x: 48, y: 448 }, text: 'Heart', color: '#38e8ff', bw: 96 }],
+        390,
+        844,
+        { hud }
+      );
+      assert.equal(placed.length, 1);
+      const p = placed[0]!;
+      const pillLeft = p.lx - p.bw / 2;
+      const pillRight = p.lx + p.bw / 2;
+      const pillTop = p.ly - p.bh / 2;
+      const pillBottom = p.ly + p.bh / 2;
+      const clearX = pillRight <= micRect.left - 8 || pillLeft >= micRect.right + 8;
+      const clearY = pillBottom <= micRect.top - 8 || pillTop >= micRect.bottom + 8;
+      assert.ok(clearX || clearY, `Expected pill to clear floating mic by >= 8px, got (${p.lx}, ${p.ly})`);
+    } finally {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+      (globalThis as Record<string, unknown>).getComputedStyle = prevGetComputedStyle;
+      (globalThis as Record<string, unknown>).document = prevDocument;
+    }
   });
 });

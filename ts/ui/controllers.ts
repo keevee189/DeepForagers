@@ -3867,7 +3867,7 @@ export class ExpeditionAtlasController {
 /** Full-width top chrome whose bottom edge bounds the pill band from above. */
 const HUD_TOP_CHROME_SELECTORS = ['.top-bar', '#mobile-telemetry-bar', '.zone-pill'] as const;
 /** Partial-height HUD cards measured individually (containers can be full-width flex rows). */
-const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.gemini-fab', '#fact-popup'] as const;
+export const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.gemini-fab', '#fact-popup', '.voice-mic-wrap'] as const;
 
 /**
  * True when `el` is rendered and (when `honorOpacity`) not faded out by itself or an ancestor.
@@ -3944,16 +3944,18 @@ export class HudLayoutObserver {
   public connect(): void {
     if (this.resizeObserver) return;
     this.resizeObserver = new ResizeObserver(() => this.schedule(false));
-    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup']) {
+    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#voice-mic-wrap']) {
       this.root.querySelectorAll(sel).forEach((el) => this.resizeObserver!.observe(el));
     }
     // State classes (cinema-mode, gemini-open, is-rare-episode, is-onboarding) move/fade HUD chrome:
     // measure strictly now, then again once the fade has settled.
     this.mutationObserver = new MutationObserver(() => this.schedule(true));
     this.mutationObserver.observe(this.root, { attributes: true, attributeFilter: ['class'] });
-    const factPopupEl = this.root.querySelector('#fact-popup');
-    if (factPopupEl) {
-      this.mutationObserver.observe(factPopupEl, { attributes: true, attributeFilter: ['class'] });
+    for (const sel of ['#fact-popup', '#voice-mic-wrap']) {
+      const el = this.root.querySelector(sel);
+      if (el) {
+        this.mutationObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+      }
     }
     this.root.addEventListener('transitionend', this.onTransitionEnd);
     window.addEventListener('resize', this.onResize);
