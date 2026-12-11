@@ -16,7 +16,7 @@
 
 ## 1. Problem & Root Cause
 
-Live visual inspection of all **8 Hero Divers** (`http://localhost:8123/` at `1280×800`, 0 console errors) plus a code-level audit of `ts/renderer.ts`, `ts/render/divers.ts`, `ts/render/creatures.ts`, and `ts/simEngine.ts` surfaced three categories of remaining work after the initial 2.5D rollout (`plans/product-features/shipped/spermy-in-2.5d/` and `plans/product-features/shipped/heros-in-2.5d/`):
+Live visual inspection of all **8 Hero Divers** (`http://localhost:8123/` at `1280×800`, 0 console errors) plus a code-level audit of `ts/renderer.ts`, `ts/render/divers.ts`, `ts/render/creatures.ts`, and `ts/simEngine.ts` surfaced three categories of remaining work after the initial 2.5D rollout (`plans/features/shipped/spermy-in-2.5d/` and `plans/features/shipped/heros-in-2.5d/`):
 
 ### 1A. Missed 2D → 2.5D Migrations
 1. **Waterline (`_drawSurfaceWaves`, `ts/renderer.ts:2780-2800`):** Still a single flat `4 px` sine-wave stroke (`rgba(210, 248, 255, 0.85)`). Missing multiplane swells, perspective underside surface band, foam crests, and specular glitter.

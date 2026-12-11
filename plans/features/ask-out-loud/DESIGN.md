@@ -1,6 +1,6 @@
 # Product Feature: Ask Out Loud — push-to-talk voice questions (`ask-out-loud`)
 
-> First entry in `plans/product-features/`. Folder layout and `FEATURE_TEMPLATE.md` are still being agreed (thread "Brighten the Story Log look", Dec 11); this doc follows the fix template's gates until then. Source idea: `plans/episodes/ideas.md` Idea 16.
+> First entry in `plans/features/`. Folder layout and `FEATURE_TEMPLATE.md` are still being agreed (thread "Brighten the Story Log look", Dec 11); this doc follows the fix template's gates until then. Source idea: `plans/episodes/ideas.md` Idea 16.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
@@ -14,7 +14,7 @@
 Young viewers can't type, so today's Gemini chat is out of reach for the app's core audience. A big mic in the Story Dock lets a kid ask a question by voice at the moment curiosity strikes ("Why does the narwhal have a tusk?"), and hear the answer in the narrator's voice.
 
 **Flow** ([`mockup-voice-dock.png`](mockup-voice-dock.png)):
-1. **Listening to the story:** yellow mic on the left of the Story Dock, "Hold to ask a question". Story text on the light story-paper look (matches `plans/product-features/shipped/story-log-one-story`). Gold Story Archive box stays (episode-platform-and-ux-spec §1.4).
+1. **Listening to the story:** yellow mic on the left of the Story Dock, "Hold to ask a question". Story text on the light story-paper look (matches `plans/features/shipped/story-log-one-story`). Gold Story Archive box stays (episode-platform-and-ux-spec §1.4).
 2. **Holding the mic:** narration pauses at once; mic turns coral and pulses; live waveform from the browser's own mic level (no API needed). **No spoken text on this screen** (Vijay, Dec 11): input transcription timing isn't guaranteed. "⏸ Story paused" badge; "Type instead" link.
 3. **Gemini answering:** mic becomes a speaker; "You asked: …" appears once the input transcript arrives; answer captions fill in as output-transcript chunks arrive (full text at the end if they lag). The story resumes **after the spoken answer ends**, not on release.
 

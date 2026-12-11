@@ -5,42 +5,42 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Approved | 2026-12-11 | Vijay: "fix spec approved. lets just take care of it"; Option B (`plans/episodes/` + `plans/episodes/shipped/`) confirmed 2026-12-11: "I like 1. Lets just call it episodes. so it is plan B." |
+| Fix Spec | Approved | 2026-12-11 | Vijay: "fix spec approved. lets just take care of it"; Option B (`plans/episodes/` + `plans/episodes/shipped/`) confirmed 2026-12-11: "I like 1. Lets just call it episodes. so it is plan B."; `plans/product-features` → `plans/features` confirmed 2026-12-11: "Got it. Lets do that then" (deliberate feature changes also file under `plans/features/`). |
 | Implemented | Pending | | Commit (`fix(plans-folder-reorg): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` → N/A (no app code). This is repo process/tooling: docs + one test.
 - **Builder:** Antigravity (Claude quota reserved).
-- **Base branch:** `20261210-story-log-one-story` (holds the product-features commits 4b974da, 130f028, b6b28e2, d1f4a0a), or wherever those land.
+- **Base branch:** `20261210-story-log-one-story` (holds the features commits 4b974da, 130f028, b6b28e2, d1f4a0a), or wherever those land.
 
 ## 1. Problem & Root Cause
-New user-facing features were being filed as "fixes". On Dec 11 Vijay created `plans/product-features/` (active) and `plans/product-features/shipped/` (archived) and moved story-log-one-story, ask-out-loud, and 5 shipped features (atlas-arrow-navigation, atlas-species-search, gemini-expand-shortcut, heros-in-2.5d, spermy-in-2.5d) there. Remaining gaps:
+New user-facing features were being filed as "fixes". On Dec 11 Vijay created `plans/features/` (active) and `plans/features/shipped/` (archived) and moved story-log-one-story, ask-out-loud, and 5 shipped features (atlas-arrow-navigation, atlas-species-search, gemini-expand-shortcut, heros-in-2.5d, spermy-in-2.5d) there. Remaining gaps:
 - AGENTS.md only describes `plans/fixes/ → plans/fixed/`, so agents will keep filing features as fixes.
-- `tests/standards-sync.test.ts:152` (exemptions from `:113`, named `fixed/<id>`) requires a final-PASS `/check-code` row in every archived DESIGN.md, but only scans `plans/fixed` and `plans/IMPLEMENTED_EPISODES`. Anything in `product-features/shipped` skips the check.
+- `tests/standards-sync.test.ts:152` (exemptions from `:113`, named `fixed/<id>`) requires a final-PASS `/check-code` row in every archived DESIGN.md, but only scans `plans/fixed` and `plans/IMPLEMENTED_EPISODES`. Anything in `features/shipped` skips the check.
 - Vijay (Dec 11) wants the same "archive lives inside its tree" shape everywhere: `plans/fixed/` (32 folders) under `plans/fixes/shipped/`, and `plans/FUTURE_EPISODES/` + `plans/IMPLEMENTED_EPISODES/` unified as `plans/episodes/` + `plans/episodes/shipped/`.
 
 ## 2. Proposed Fix & Files Touched
 **2.1 Move the fixes archive.** `git mv plans/fixed plans/fixes/shipped` (name decided by Vijay, Dec 11: "i like fixes/shipped it is consistent"). History preserved. Result:
 - `plans/fixes/<id>/` active · `plans/fixes/shipped/<id>/` archived · `plans/fixes/FIX_TEMPLATE.md` unchanged
-- `plans/product-features/<id>/` active · `plans/product-features/shipped/<id>/` archived
+- `plans/features/<id>/` active · `plans/features/shipped/<id>/` archived
 
 **2.2 AGENTS.md** (keep the literal string `plans/fixes/FIX_TEMPLATE.md`; asserted at `standards-sync.test.ts:194`)
 - Rename §"Fixes Workflow (`plans/fixes/` → `plans/fixed/`)" (line ~75) to "Fixes & Product Features Workflow".
 - Add the rule of thumb: **product feature** = a new user-facing capability (e.g. Atlas search, 2.5D heroes, Story Log redesign, Ask Out Loud); **fix** = something broken or off-spec (text leaks, pill clearance, Esc dismiss). Process/tooling specs (skills, guards, gates) stay under `plans/fixes/`.
-- Paths: features in `plans/product-features/<id>/` → archive to `plans/product-features/shipped/<id>/`; fixes archive to `plans/fixes/shipped/<id>/`.
+- Paths: features in `plans/features/<id>/` → archive to `plans/features/shipped/<id>/`; fixes archive to `plans/fixes/shipped/<id>/`.
 - Same template (`FIX_TEMPLATE.md`), track checklists, review steps and sign-off phrases for both ("Fix spec approved", "Verified, archive the fix"). No new phrases.
-- Platform ideas still start in `plans/FUTURE_EPISODES/ideas.md` and get a `product-features/<id>/` folder at spec stage.
+- Platform ideas still start in `plans/FUTURE_EPISODES/ideas.md` and get a `features/<id>/` folder at spec stage.
 - Update the archive links at lines ~67 (ui-issues), ~87–88 (archive move), ~128 (`plans/fixed/check-feature-skill` link; "Findings become fix specs under `plans/fixes/`" stays).
 
 **2.3 Test `tests/standards-sync.test.ts`**
-- Line ~152: scan `plans/fixes/shipped`, `plans/product-features/shipped` and `plans/episodes/shipped` (see 2.6).
+- Line ~152: scan `plans/fixes/shipped`, `plans/features/shipped` and `plans/episodes/shipped` (see 2.6).
 - Exemption lists (`legacy` ~113 and `preSwitch` ~137): rename `fixed/<id>` and `IMPLEMENTED_EPISODES/<id>` entries to `fixes/shipped/<id>` and `episodes/shipped/<id>`. Add the 5 moved features as **legacy exemptions** unless their DESIGN.md already has a final-PASS `/check-code` row (check each; only exempt the ones that fail).
 - Line ~182: pinned-exemplar check uses `plans/episodes/shipped` and `plans/episodes`.
 - Line ~192–201 unchanged.
 
 **2.4 Links in docs**
 - REQUIREMENTS.md lines ~19, 34, 81, 188 (`plans/fixed/no-bends-claim`, `plans/fixed/known-text-leaks`, and the 2.5D pilot/rollout paths).
-- `plans/fixes/deep-sea-stories-2.5d-pilot/DESIGN.md` line ~20: `../../fixed/spermy-in-2.5d` and `../../fixed/heros-in-2.5d` → `../../product-features/shipped/...` (already broken).
+- `plans/fixes/deep-sea-stories-2.5d-pilot/DESIGN.md` line ~20: `../../fixed/spermy-in-2.5d` and `../../fixed/heros-in-2.5d` → `../../features/shipped/...` (already broken).
 - All `plans/fixed/<id>` links in living docs under `plans/` (blueprints, DESIGN.md prose) → `plans/fixes/shipped/<id>`. **Leave unchanged:** `plans/code_reviews/**`, `plans/worklogs/**`, and Verification/Review Record rows that record a command as it was run.
 - Leave the ~20 comment mentions in `ts/` and `tests/` (nothing reads them); optional sweep only if trivial.
 
@@ -54,7 +54,7 @@ New user-facing features were being filed as "fixes". On Dec 11 Vijay created `p
 - Watch for code that enumerates `plans/episodes/*` as "candidate episodes": after the move it sees `shipped/` as a dir, so skip `shipped`.
 - Global skills (check-weekly etc.): report any `IMPLEMENTED_EPISODES` / `FUTURE_EPISODES` references (same rule as 2.5).
 
-**Not in scope:** moving `deep-sea-stories-2.5d-pilot` and `hero-25d-v2` to `product-features/` (wait until their in-flight build lands), a separate FEATURE_TEMPLATE, new sign-off phrases.
+**Not in scope:** moving `deep-sea-stories-2.5d-pilot` and `hero-25d-v2` to `features/` (wait until their in-flight build lands), a separate FEATURE_TEMPLATE, new sign-off phrases.
 
 ## 2A. Exact Execution Sequence (for Antigravity)
 Do these in order. Do not push. Stop and ask Vijay if any step's check fails twice.
@@ -76,20 +76,20 @@ Do these in order. Do not push. Stop and ask Vijay if any step's check fails twi
 9. Confirm `plans/fixed`, `plans/FUTURE_EPISODES`, and `plans/IMPLEMENTED_EPISODES` no longer exist and `git status` shows renames only (R100).
 
 **Step 3 — Fix the test (category a)**
-10. `tests/standards-sync.test.ts` ~152: scan `plans/fixes/shipped`, `plans/product-features/shipped`, `plans/episodes/shipped`.
+10. `tests/standards-sync.test.ts` ~152: scan `plans/fixes/shipped`, `plans/features/shipped`, `plans/episodes/shipped`.
 11. Exemptions (`legacy` ~113, `preSwitch` ~137): rewrite `fixed/<id>` → `fixes/shipped/<id>` and `IMPLEMENTED_EPISODES/...` → `episodes/shipped/...`; update `FUTURE_EPISODES` refs (lines ~17, 29, 60–61, 182–186).
-12. Run only that test file. For each newly-scanned `product-features/shipped/<id>` that fails (no final-PASS `/check-code` row), add it to the exemptions with comment `// legacy: archived before product-features existed (Dec 11 2026)`. Do **not** edit their DESIGN.md review rows.
+12. Run only that test file. For each newly-scanned `features/shipped/<id>` that fails (no final-PASS `/check-code` row), add it to the exemptions with comment `// legacy: archived before features existed (Dec 11 2026)`. Do **not** edit their DESIGN.md review rows.
 13. Any enumeration code from step 6 (`standards-sync.test.ts:63`): make it skip `shipped`.
 
 **Step 4 — AGENTS.md**
 14. Rename §"Fixes Workflow (`plans/fixes/` → `plans/fixed/`)" to "Fixes & Product Features Workflow". Keep the literal string `plans/fixes/FIX_TEMPLATE.md`.
 15. Add the rule of thumb (product feature vs fix vs process/tooling) and the paths from §2.2.
-16. Update the archive steps: fixes archive to `plans/fixes/shipped/<id>/`; features to `plans/product-features/shipped/<id>/`; episodes live in `plans/episodes/<slug>/` and archive to `plans/episodes/shipped/<slug>/` (replace every `FUTURE_EPISODES` and `IMPLEMENTED_EPISODES` mention, including the `../IMPLEMENTED_EPISODES/ideas.md` step → `../shipped/ideas.md`).
+16. Update the archive steps: fixes archive to `plans/fixes/shipped/<id>/`; features to `plans/features/shipped/<id>/`; episodes live in `plans/episodes/<slug>/` and archive to `plans/episodes/shipped/<slug>/` (replace every `FUTURE_EPISODES` and `IMPLEMENTED_EPISODES` mention, including the `../IMPLEMENTED_EPISODES/ideas.md` step → `../shipped/ideas.md`).
 17. Lines ~67, ~87–88, ~128: update paths/links.
 
 **Step 5 — Living-doc links (category b)**
-18. REQUIREMENTS.md (~19, 34, 81, 145–188), README.md, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/ideas.md` header (also replace stale `file:///home/antigravity_users/...` absolute links with relative ones), `plans/2.5d-migration-blueprint.md`, `plans/weekly_checks/CONFIG.md`, `rules/**/*.md`, and DESIGN.md prose under `plans/fixes/`, `plans/product-features/`, `plans/episodes/` (including the moved folders' own relative links, which are now one level deeper: e.g. `../../rules/` → `../../../rules/`).
-19. `plans/fixes/deep-sea-stories-2.5d-pilot/DESIGN.md` ~20: `../../fixed/{spermy,heros}-in-2.5d` → `../../product-features/shipped/{spermy,heros}-in-2.5d`.
+18. REQUIREMENTS.md (~19, 34, 81, 145–188), README.md, `plans/episodes/DESIGN_TEMPLATE.md`, `plans/episodes/ideas.md` header (also replace stale `file:///home/antigravity_users/...` absolute links with relative ones), `plans/2.5d-migration-blueprint.md`, `plans/weekly_checks/CONFIG.md`, `rules/**/*.md`, and DESIGN.md prose under `plans/fixes/`, `plans/features/`, `plans/episodes/` (including the moved folders' own relative links, which are now one level deeper: e.g. `../../rules/` → `../../../rules/`).
+19. `plans/fixes/deep-sea-stories-2.5d-pilot/DESIGN.md` ~20: `../../fixed/{spermy,heros}-in-2.5d` → `../../features/shipped/{spermy,heros}-in-2.5d`.
 20. Leave category (c) and (d) untouched.
 
 **Step 6 — Verify**
@@ -114,7 +114,7 @@ N/A — no rendering/simulation/copy changes. Standards docs under `rules/` only
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | **PASS** (427/427, 61 suites) | 2026-12-11 | Baseline 427/427 → post-reorg 427/427; `standards-sync` scans `fixes/shipped`, `product-features/shipped`, `episodes/shipped` (0 new legacy exemptions needed) |
+| `npm run typecheck && npm run build && npm test` | **PASS** (427/427, 61 suites) | 2026-12-11 | Baseline 427/427 → post-reorg 427/427; `standards-sync` scans `fixes/shipped`, `features/shipped`, `episodes/shipped` (0 new legacy exemptions needed) |
 | `grep -rnE "plans/fixed\|IMPLEMENTED_EPISODES\|FUTURE_EPISODES" --include=*.md --include=*.ts --include=*.mjs --include=*.json .` | **PASS** (0 live links/code paths left) | 2026-12-11 | Remaining hits are category (c) historical logs/review-record rows (`code_reviews/`, `worklogs/`, `/check-ui` rows, `episode-soundscape-richness` note) and category (d) `ts/`/`tests/` comments |
 | Live browser check | N/A — nothing shipped changed | | |
 | Local checkpoint commit (`fix(plans-folder-reorg): implemented`) | **PASS** (`ba8276c`) | 2026-12-11 | Clean git tree before review |
@@ -127,7 +127,7 @@ N/A — no rendering/simulation/copy changes. Standards docs under `rules/` only
 3. When this spec archives, it goes to the new `plans/fixes/shipped/plans-folder-reorg/` (fine), confirm.
 
 ## 6. Global Skills Audit (Read-Only, `/data/agent-home/agents/skills/`)
-- `check-code/SKILL.md:9` — example still reads `(e.g. plans/FUTURE_EPISODES/<slug> or plans/fixes/<id>)`; update to `plans/episodes/<slug>`, `plans/product-features/<id>`, or `plans/fixes/<id>`.
-- `check-ui/SKILL.md:12` — example still reads `(e.g. plans/FUTURE_EPISODES/<slug> or plans/fixes/<id>)`; update to `plans/episodes/<slug>`, `plans/product-features/<id>`, or `plans/fixes/<id>`.
+- `check-code/SKILL.md:9` — example still reads `(e.g. plans/FUTURE_EPISODES/<slug> or plans/fixes/<id>)`; update to `plans/episodes/<slug>`, `plans/features/<id>`, or `plans/fixes/<id>`.
+- `check-ui/SKILL.md:12` — example still reads `(e.g. plans/FUTURE_EPISODES/<slug> or plans/fixes/<id>)`; update to `plans/episodes/<slug>`, `plans/features/<id>`, or `plans/fixes/<id>`.
 - `check-feature/SKILL.md:74` — `Findings become fix specs under plans/fixes/ as usual.` (still accurate).
 - `check-weekly/` (`SKILL.md`, `picks.mjs`) — reads `plans/weekly_checks/CONFIG.md` dynamically (`spec_paths` updated in this fix); no hardcoded `FUTURE_EPISODES`, `IMPLEMENTED_EPISODES`, or `plans/fixed`.

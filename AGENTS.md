@@ -76,9 +76,9 @@ New **Hero Divers**, **Rare Ocean Episodes** and **major visual or platform feat
 
 Fixes, targeted platform improvements, standards retrofits, and new user-facing product features follow a lean lifecycle separate from `episodes/` releases:
 - **Where specs live:**
-  - **Product features** (`plans/product-features/<id>/` → `plans/product-features/shipped/<id>/`): new user-facing capabilities (e.g. Atlas search, 2.5D heroes, Story Log redesign, Ask Out Loud). Platform ideas still start in `plans/episodes/ideas.md` and get a `plans/product-features/<id>/` folder at spec stage.
+  - **Features** (`plans/features/<id>/` → `plans/features/shipped/<id>/`): new user-facing capabilities and deliberate UX/behavior changes to existing features (e.g. Atlas search, 2.5D heroes, Story Log redesign, Ask Out Loud). Platform ideas still start in `plans/episodes/ideas.md` and get a `plans/features/<id>/` folder at spec stage.
   - **Fixes & process/tooling** (`plans/fixes/<id>/` → `plans/fixes/shipped/<id>/`): something broken or off-spec (text leaks, pill clearance, Esc dismiss), plus process/tooling specs (skills, guards, gates).
-- **Active Spec:** Start `plans/fixes/<id>/DESIGN.md` or `plans/product-features/<id>/DESIGN.md` from [`plans/fixes/FIX_TEMPLATE.md`](plans/fixes/FIX_TEMPLATE.md) (`Status: Exploring`) and declare its track (`Track A — UI / Routing / State`, `Track B — Visual / Simulation / Retrofit`, or `Both`). Do not modify production code until the spec is approved (*"Fix spec approved"*; see Sign-Off Rules).
+- **Active Spec:** Start `plans/fixes/<id>/DESIGN.md` or `plans/features/<id>/DESIGN.md` from [`plans/fixes/FIX_TEMPLATE.md`](plans/fixes/FIX_TEMPLATE.md) (`Status: Exploring`) and declare its track (`Track A — UI / Routing / State`, `Track B — Visual / Simulation / Retrofit`, or `Both`). Do not modify production code until the spec is approved (*"Fix spec approved"*; see Sign-Off Rules).
 - **Two-Track Pre-Code Checklists (Required in `DESIGN.md`; mark an inapplicable track `N/A — <reason>`):**
   - **Track A — UI, Routing & State:**
     1. **Omitted vs. Explicit Inputs (Tri-State):** When an optional flag/parameter is omitted (`null`), preserve existing user state (`localStorage`, active toggles) rather than overwriting it with a default `false`.
@@ -87,14 +87,14 @@ Fixes, targeted platform improvements, standards retrofits, and new user-facing 
   - **Track B — Visual, Simulation & Standards Retrofit:**
     1. **Binding `rules/standards/*.md` invariants:** Address every touched standard ($C^0$ seam continuity, narration headroom, `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C dimensional rendering & crowd sprite caching, X-Ray skin fade).
     2. **Science Claims:** Any added or modified narration, callout, or telemetry numbers must cite verified sources (and match the episode's Science Claims Table where present).
-- **Local Checkpoint & Review:** Once `npm run typecheck && npm run build && npm test` and browser checks pass, create a local checkpoint commit (`fix(<id>): implemented` or `feat(<id>): implemented` — no push without explicit OK) and run `/check-code <base-branch> plans/<fixes|product-features>/<id>` (plus `/check-ui plans/<fixes|product-features>/<id> <base-branch> <live-url>` whenever shipped files changed) on the clean tree, resolving all Must-Fix findings until both read `PASS` (with the same re-check limits as the Archival Gate above).
-- **No Auto-Archival & Explicit Archival Gate:** Keep the folder in `plans/fixes/<id>/` (or `plans/product-features/<id>/`) during validation. Move it to `plans/fixes/shipped/<id>/` (or `plans/product-features/shipped/<id>/`) **only** after validation and review are complete and the user explicitly agrees (*"Verified, archive the fix"*).
+- **Local Checkpoint & Review:** Once `npm run typecheck && npm run build && npm test` and browser checks pass, create a local checkpoint commit (`fix(<id>): implemented` or `feat(<id>): implemented` — no push without explicit OK) and run `/check-code <base-branch> plans/<fixes|features>/<id>` (plus `/check-ui plans/<fixes|features>/<id> <base-branch> <live-url>` whenever shipped files changed) on the clean tree, resolving all Must-Fix findings until both read `PASS` (with the same re-check limits as the Archival Gate above).
+- **No Auto-Archival & Explicit Archival Gate:** Keep the folder in `plans/fixes/<id>/` (or `plans/features/<id>/`) during validation. Move it to `plans/fixes/shipped/<id>/` (or `plans/features/shipped/<id>/`) **only** after validation and review are complete and the user explicitly agrees (*"Verified, archive the fix"*).
 
 ---
 
 ## Directory Separation (`plans/` vs `rules/`)
 - **`rules/standards/`**: Common expectations, invariants, and technical standards for the entire DeepForagers application.
-- **`plans/`**: Solely for feature plans, episode designs, fixes, and implementation/refactoring roadmaps (`episodes/` + `episodes/shipped/`, `product-features/` + `product-features/shipped/`, `fixes/` + `fixes/shipped/`, etc.).
+- **`plans/`**: Solely for feature plans, episode designs, fixes, and implementation/refactoring roadmaps (`episodes/` + `episodes/shipped/`, `features/` + `features/shipped/`, `fixes/` + `fixes/shipped/`, etc.).
 
 ## Technical Standards (`rules/standards/`)
 

@@ -1,13 +1,13 @@
 # Fix Spec: Bull Sperm Whale ("Spermy") 2.5D Depth & Optics Makeover (`spermy-in-2.5d`)
 
-> **How to use:** `Status: Exploring`. Do not modify production code (`ts/`, `tests/`, etc.) until signed off (*"Fix spec approved"*). Keep in `plans/fixes/spermy-in-2.5d/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/spermy-in-2.5d/`; now in `plans/product-features/shipped/spermy-in-2.5d/`).
+> **How to use:** `Status: Exploring`. Do not modify production code (`ts/`, `tests/`, etc.) until signed off (*"Fix spec approved"*). Keep in `plans/fixes/spermy-in-2.5d/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/spermy-in-2.5d/`; now in `plans/features/shipped/spermy-in-2.5d/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | *"1. fix spec approved. lets see how the hunt looks in all its glory / 2. Z-parallax on spermy is good as a first try. Or should we also have it around the prey too."* — Scoped to Spermy's dive (`diver === 'whale'`), with Z-parallax snow + foreground DOF spanning both Spermy and prey, plus 3D-layered Colossal Squid tentacles & bioluminescent bloom. |
 | Implemented | Done | 2026-12-08 | Commits `118b274`..`b8248f7` on `20261208-spermy-in-2.5D` (Spermy 2.5D + Colossal Squid + Z-layered wildlife + Tier B Antarctic fauna + sunlit 2.5D Vertical Logging Pod). |
-| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixes/shipped/spermy-in-2.5d/` (now `plans/product-features/shipped/spermy-in-2.5d/`). |
+| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixes/shipped/spermy-in-2.5d/` (now `plans/features/shipped/spermy-in-2.5d/`). |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../../rules/standards/dimensional-rendering-spec.md) · [`x-ray-spec.md`](../../../../rules/standards/x-ray-spec.md) · [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md) · [`episode-pacing-and-continuity-spec.md`](../../../../rules/standards/episode-pacing-and-continuity-spec.md)

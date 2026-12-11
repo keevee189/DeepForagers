@@ -149,7 +149,7 @@ describe('Process & technical standards stay in sync', () => {
       'episodes/shipped/screensaver-mode',
     ]);
     let checked = 0;
-    for (const area of ['fixes/shipped', 'product-features/shipped', 'episodes/shipped']) {
+    for (const area of ['fixes/shipped', 'features/shipped', 'episodes/shipped']) {
       const dir = path.join(REPO_ROOT, 'plans', area);
       if (!fs.existsSync(dir)) continue;
       for (const slug of fs.readdirSync(dir).sort()) {
