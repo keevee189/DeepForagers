@@ -1334,48 +1334,41 @@ export class OverlaysController {
     this.starterChips = [...chips];
     this.activeStarterChipIndex = 0;
     this.askedStarterChipIndices.clear();
-    this._renderStarterChipSwitcher();
-  }
-
-  private _renderStarterChipSwitcher(): void {
     this.dom.geminiStarterChips.innerHTML = '';
     if (this.starterChips.length === 0) return;
 
     this.starterChips.forEach((chipText, idx) => {
-      const isExpanded = idx === this.activeStarterChipIndex;
-      const isAsked = this.askedStarterChipIndices.has(idx);
-      const numLabel = isAsked ? '✓' : String(idx + 1);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.chipIndex = String(idx);
 
-      if (isExpanded) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = isAsked
-          ? 'gemini-chip is-expanded-chip is-asked'
-          : 'gemini-chip is-expanded-chip';
-        btn.dataset.chipIndex = String(idx);
-        btn.disabled = this.chatStreaming;
-        btn.setAttribute('aria-label', `Ask Gemini: ${chipText}`);
-        btn.title = 'Click to ask Gemini';
+      const numSpan = document.createElement('span');
+      numSpan.className = 'gemini-chip-num';
+      numSpan.setAttribute('aria-hidden', 'true');
 
-        const numSpan = document.createElement('span');
-        numSpan.className = 'gemini-chip-num';
-        numSpan.setAttribute('aria-hidden', 'true');
-        numSpan.textContent = numLabel;
+      const bodySpan = document.createElement('span');
+      bodySpan.className = 'gemini-chip-body';
 
-        const textSpan = document.createElement('span');
-        textSpan.className = 'gemini-chip-text';
-        textSpan.textContent = chipText;
+      const bodyInner = document.createElement('span');
+      bodyInner.className = 'gemini-chip-body-inner';
 
-        const sendSpan = document.createElement('span');
-        sendSpan.className = 'gemini-chip-send';
-        sendSpan.setAttribute('aria-hidden', 'true');
-        sendSpan.textContent = '↗';
+      const textSpan = document.createElement('span');
+      textSpan.className = 'gemini-chip-text';
+      textSpan.textContent = chipText;
 
-        btn.appendChild(numSpan);
-        btn.appendChild(textSpan);
-        btn.appendChild(sendSpan);
+      const sendSpan = document.createElement('span');
+      sendSpan.className = 'gemini-chip-send';
+      sendSpan.setAttribute('aria-hidden', 'true');
+      sendSpan.textContent = '↗';
 
-        btn.addEventListener('click', () => {
+      bodyInner.appendChild(textSpan);
+      bodyInner.appendChild(sendSpan);
+      bodySpan.appendChild(bodyInner);
+      btn.appendChild(numSpan);
+      btn.appendChild(bodySpan);
+
+      btn.addEventListener('click', () => {
+        if (idx === this.activeStarterChipIndex) {
           if (this.chatStreaming) return;
           this.askedStarterChipIndices.add(idx);
           this.activeStarterChipIndex = nextStarterChipIndex(
@@ -1385,23 +1378,51 @@ export class OverlaysController {
           );
           this._renderStarterChipSwitcher();
           void this.submitGeminiQuestion(chipText);
-        });
-        this.dom.geminiStarterChips.appendChild(btn);
-      } else {
-        const tab = document.createElement('button');
-        tab.type = 'button';
-        tab.className = isAsked ? 'gemini-chip-tab is-asked' : 'gemini-chip-tab';
-        tab.dataset.chipIndex = String(idx);
-        tab.setAttribute('aria-expanded', 'false');
-        tab.setAttribute('aria-label', `Show suggested question ${idx + 1}: ${chipText}`);
-        tab.title = `Question ${idx + 1}: ${chipText}`;
-        tab.textContent = numLabel;
-
-        tab.addEventListener('click', () => {
+        } else {
           this.activeStarterChipIndex = idx;
           this._renderStarterChipSwitcher();
-        });
-        this.dom.geminiStarterChips.appendChild(tab);
+        }
+      });
+
+      this.dom.geminiStarterChips.appendChild(btn);
+    });
+
+    this._renderStarterChipSwitcher();
+  }
+
+  private _renderStarterChipSwitcher(): void {
+    if (this.starterChips.length === 0) {
+      this.dom.geminiStarterChips.innerHTML = '';
+      return;
+    }
+
+    const buttons = this.dom.geminiStarterChips.querySelectorAll<HTMLButtonElement>('button[data-chip-index]');
+    buttons.forEach((btn) => {
+      const idx = Number(btn.dataset.chipIndex);
+      const chipText = this.starterChips[idx] ?? '';
+      const isExpanded = idx === this.activeStarterChipIndex;
+      const isAsked = this.askedStarterChipIndices.has(idx);
+      const numLabel = isAsked ? '✓' : String(idx + 1);
+
+      const numSpan = btn.querySelector<HTMLElement>('.gemini-chip-num');
+      if (numSpan) {
+        numSpan.textContent = numLabel;
+      }
+
+      if (isExpanded) {
+        btn.className = isAsked
+          ? 'gemini-chip is-expanded-chip is-asked'
+          : 'gemini-chip is-expanded-chip';
+        btn.disabled = this.chatStreaming;
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', `Ask Gemini: ${chipText}`);
+        btn.title = 'Click to ask Gemini';
+      } else {
+        btn.className = isAsked ? 'gemini-chip-tab is-asked' : 'gemini-chip-tab';
+        btn.disabled = false;
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', `Show suggested question ${idx + 1}: ${chipText}`);
+        btn.title = `Question ${idx + 1}: ${chipText}`;
       }
     });
   }

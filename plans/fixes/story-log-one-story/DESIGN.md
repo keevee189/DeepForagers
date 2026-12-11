@@ -62,7 +62,7 @@ Restructure the drawer in Story Log mode (`.gemini-drawer.is-story-log`) and giv
     - Initial state: `[ ✨ Question 1  ↗ ]  (2)  (3)`
     - Clicking `(2)`: `(1)  [ ✨ Question 2  ↗ ]  (3)`
     - Clicking `(3)`: `(1)  (2)  [ ✨ Question 3  ↗ ]`
-  - Only clicking the **expanded pill** (clearly marked with an `↗` / send cue) submits that question to Gemini; clicking a numbered tab expands that question in place without sending.
+  - Only clicking the **expanded pill** (clearly marked with an `↗` / send cue) submits that question to Gemini; clicking a numbered tab smoothly animates an accordion transition (`0fr ↔ 1fr` on `.gemini-chip-body`) that contracts the previous pill back to its circle and expands the selected question in place without sending.
   - Allow clean 2-line wrap inside the expanded pill on narrow (`390px`) screens so full questions are never truncated.
   - After a chip is sent, mark its number with a subtle `✓` and automatically expand the next unasked chip (e.g., sending `#1` advances to `(1✓) [ Question 2 ↗ ] (3)`).
 - **Messages & bubbles (uniform across Story Log and fact chat):**
