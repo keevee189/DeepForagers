@@ -7,8 +7,8 @@
 | :--- | :--- | :--- | :--- |
 | Feature Spec | Approved | 2026-12-11 | Vijay: "spec approved, implement it." |
 | Transcript spike | Passed | 2026-12-11 | `gemini-4-live` + `Kore` hit `1822 ms` first audio (`351 ms` input transcript); `voice_n2e77lfd8ruo` not accessible on Live API (`1008`) — Vijay: "Kore seems good. We can go with it for now" |
-| 2a — Build & Polish | Complete | 2026-12-11 | `typecheck`, `build`, `438` tests, and `1280×800` / `390×844` browser checks passed; awaiting user 2a inspection |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(ask-out-loud): implemented`): |
+| 2a — Build & Polish | Complete | 2026-12-11 | `typecheck`, `build`, `441` tests, and `1280×800` / `390×844` browser checks passed; Vijay approved |
+| 2b — Checkpoint & Review | PASS | 2026-12-11 | Commit `66579d3`, fixes verified at `b65779a` (`/check-code` PASS, `/check-ui` PASS) |
 | Archived | Pending | | |
 
 - **Track:** `Both` (`Track A — UI / Routing / State` & `Track B — Visual / Simulation / Retrofit`)
@@ -65,19 +65,19 @@ Tested in `plans/features/ask-out-loud/spike/` (`gemini-4-live` + manual VAD `au
 ## 8. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Deep links, chapter jumps, and Settings updates preserve existing `localStorage` adult-consent unlock and soft-limit preferences unless explicitly toggled by the user.
-- [ ] **Idempotency & Re-Entry:** Re-entering or switching chapters cleanly cancels any active mic/Live session and resets per-chapter voice state without corrupting narration or chapter progress.
-- [ ] **History & Focus Hygiene:** `"Type instead"` opening the Gemini drawer, Settings parental gate dialog, and early-stop transitions avoid pushing extra browser history entries and never leave focus on newly hidden controls.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Deep links, chapter jumps, and Settings updates preserve existing `localStorage` adult-consent unlock and soft-limit preferences unless explicitly toggled by the user.
+- [x] **Idempotency & Re-Entry:** Re-entering or switching chapters cleanly cancels any active mic/Live session and resets per-chapter voice state without corrupting narration or chapter progress.
+- [x] **History & Focus Hygiene:** `"Type instead"` opening the Gemini drawer, Settings parental gate dialog, and early-stop transitions avoid pushing extra browser history entries and never leave focus on newly hidden controls.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Holding the mic and waiting/answering pause only narration & chapter clock while keeping `state.time` ambient ocean motion alive (`episode-pacing-and-continuity-spec.md`); Story Dock height stays unchanged on desktop (`1280×800`) and mobile (`390×844`) so `hudLayout` / `exclusions` clearance holds (`canvas-callouts-spec.md`); Gold Story Archive box remains intact and mic hides in Screensaver mode (`episode-platform-and-ux-spec.md`).
-- [ ] **Factual claims & telemetry:** Voice answers reuse the existing Gemini Sidekick entity snapshot & accuracy framing (`DESIGN.md` §3); no unverified telemetry numbers added.
+- [x] **Applicable `rules/standards/*.md` invariants:** Holding the mic and waiting/answering pause only narration & chapter clock while keeping `state.time` ambient ocean motion alive (`episode-pacing-and-continuity-spec.md`); Story Dock height stays unchanged on desktop (`1280×800`) and mobile (`390×844`) so `hudLayout` / `exclusions` clearance holds (`canvas-callouts-spec.md`); Gold Story Archive box remains intact and mic hides in Screensaver mode (`episode-platform-and-ux-spec.md`).
+- [x] **Factual claims & telemetry:** Voice answers reuse the existing Gemini Sidekick entity snapshot & accuracy framing (`DESIGN.md` §3); no unverified telemetry numbers added.
 
 ## 9. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; hold `V`, `Esc`, mobile dock height) | | | |
-| Local checkpoint commit (`feat(ask-out-loud): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/features/ask-out-loud` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/features/ask-out-loud <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-11 | `441 / 441` tests passed (`0` failed, `0` skipped) |
+| Live browser check (`1280×800` & `390×844`; hold `V`, `Esc`, mobile dock height) | PASS | 2026-12-11 | Verified locked mic + 3s toast, parental unlock, `0%`–`100%` ring, mobile & desktop clearances, `0` console/network errors |
+| Local checkpoint commit (`feat(ask-out-loud): implemented`) | PASS | 2026-12-11 | `66579d3` (fixes at `b65779a`) |
+| `/check-code 20261211-1 plans/features/ask-out-loud` | PASS | 2026-12-11 | Reviewed `66579d3`, fixes verified at `b65779a`; deferred: none |
+| `/check-ui plans/features/ask-out-loud 20261211-1 http://localhost:8123` | PASS | 2026-12-11 | Reviewed `66579d3`, fixes verified at `b65779a`; deferred: none |
