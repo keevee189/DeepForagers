@@ -184,6 +184,7 @@ export class VoiceDockController {
   private storySuspendedByVoice = false;
   private micDenied = false;
   private vKeyHeld = false;
+  private readonly qaBarSpans: HTMLElement[];
 
   constructor(
     private readonly dom: VoiceDockDom,
@@ -224,6 +225,7 @@ export class VoiceDockController {
       },
     });
 
+    this.qaBarSpans = Array.from(this.dom.qaBars.querySelectorAll<HTMLElement>('span'));
     this.bindEvents();
     this.syncSettingsUi();
     this.syncVisibility();
@@ -419,6 +421,7 @@ export class VoiceDockController {
       this.dom.settingsVoiceGate.classList.add('hidden');
       this.syncSettingsUi();
       this.syncVisibility();
+      this.dom.settingsVoiceLimitSelect.focus();
     });
 
     this.dom.settingsVoiceLimitSelect.addEventListener('change', () => {
@@ -431,6 +434,12 @@ export class VoiceDockController {
 
     window.addEventListener('online', () => this.syncVisibility());
     window.addEventListener('offline', () => this.syncVisibility());
+    window.addEventListener('blur', () => {
+      if (this.vKeyHeld) {
+        this.vKeyHeld = false;
+        void this.client.endHold();
+      }
+    });
   }
 
   private async beginHold(): Promise<void> {
@@ -521,8 +530,7 @@ export class VoiceDockController {
   private applyAudioLevel(level: number): void {
     const clamped = Math.max(0, Math.min(1, level));
     this.dom.micBtn.style.setProperty('--voice-level', clamped.toFixed(3));
-    const bars = this.dom.qaBars.querySelectorAll<HTMLElement>('span');
-    bars.forEach((bar, idx) => {
+    this.qaBarSpans.forEach((bar, idx) => {
       const wave = 0.25 + clamped * (0.65 + 0.35 * Math.sin(performance.now() * 0.014 + idx * 1.1));
       bar.style.transform = `scaleY(${Math.max(0.18, Math.min(1.2, wave)).toFixed(2)})`;
     });
@@ -533,7 +541,13 @@ export class VoiceDockController {
     this.dom.btnSettingsVoice.setAttribute('aria-checked', String(this.settings.enabled));
     this.dom.settingsVoiceChallenge.textContent = PARENTAL_CHALLENGE.prompt;
     this.dom.settingsVoiceLimitRow.classList.toggle('hidden', !this.settings.enabled);
-    this.dom.settingsVoiceLimitSelect.value = String(this.settings.limitPerChapter);
+    const targetVal = String(this.settings.limitPerChapter);
+    const hasOption = Array.from(this.dom.settingsVoiceLimitSelect.options).some(
+      (opt) => opt.value === targetVal
+    );
+    this.dom.settingsVoiceLimitSelect.value = hasOption
+      ? targetVal
+      : String(DEFAULT_VOICE_LIMIT_PER_CHAPTER);
   }
 
   private renderState(): void {

@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { createAppServer } from '../ts/server.js';
 import { SlidingWindowRateLimiter } from '../ts/chatContext.js';
 import {
+  LiveVoiceClient,
   base64ToBytes,
   buildLiveWebSocketUrl,
   bytesToBase64,
@@ -127,7 +128,7 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
     assert.equal(isParentalGateValid(' 56 ', PARENTAL_CHALLENGE.answer, true), true);
   });
 
-  it('defaults to disabled with 3 questions/chapter and round-trips settings', () => {
+  it('defaults to disabled with 4 questions/episode and round-trips settings', () => {
     const store = new Map<string, string>();
     const mockStorage = {
       getItem: (k: string) => store.get(k) ?? null,
@@ -143,6 +144,60 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
     const reloaded = loadVoiceQaSettings(mockStorage);
     assert.equal(reloaded.enabled, true);
     assert.equal(reloaded.limitPerChapter, 5);
+  });
+
+  it('falls back cleanly when localStorage is corrupt, out-of-range, or throws', () => {
+    const corrupt = {
+      getItem: (k: string) =>
+        k.includes('Enabled') ? 'invalid' : k.includes('Limit') ? '-99' : null,
+    };
+    const res1 = loadVoiceQaSettings(corrupt);
+    assert.equal(res1.enabled, false);
+    assert.equal(res1.limitPerChapter, DEFAULT_VOICE_LIMIT_PER_CHAPTER);
+
+    const throwing = {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+    };
+    const res2 = loadVoiceQaSettings(throwing);
+    assert.equal(res2.enabled, false);
+    assert.equal(res2.limitPerChapter, DEFAULT_VOICE_LIMIT_PER_CHAPTER);
+  });
+
+  it('stopEarly and ws.onclose during answering emit completion and return to idle', () => {
+    let latestPhase = 'idle';
+    const completed: Array<{ question: string; answer: string; interrupted: boolean }> = [];
+    const client = new LiveVoiceClient({
+      onPhaseChange: (p) => {
+        latestPhase = p;
+      },
+      onTurnComplete: (r) => {
+        completed.push(r);
+      },
+    });
+    const internal = client as unknown as {
+      phase: string;
+      inputTranscript: string;
+      outputTranscript: string;
+      modelTurnComplete: boolean;
+      handleServerMessage: (m: Record<string, unknown>) => void;
+    };
+    internal.phase = 'answering';
+    internal.inputTranscript = 'Why tusks?';
+    internal.outputTranscript = 'They sense salt.';
+    client.stopEarly();
+    assert.equal(latestPhase, 'idle');
+    assert.equal(completed.length, 1);
+    assert.equal(completed[0]?.interrupted, true);
+    assert.equal(completed[0]?.question, 'Why tusks?');
+
+    internal.phase = 'answering';
+    internal.modelTurnComplete = false;
+    internal.handleServerMessage({ serverContent: { turnComplete: true } });
+    assert.equal(latestPhase, 'idle');
+    assert.equal(completed.length, 2);
+    assert.equal(completed[1]?.interrupted, false);
   });
 
   it('tracks per-episode question budget (4/episode) and computes 0-25-50-75-100% ring', () => {

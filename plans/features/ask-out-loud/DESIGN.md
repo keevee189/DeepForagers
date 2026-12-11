@@ -53,13 +53,12 @@ Tested in `plans/features/ask-out-loud/spike/` (`gemini-4-live` + manual VAD `au
 ## 6. Settled Questions (Dec 11)
 1. **Home-only or public (Gate 0)?** → Settled: Home / family-only, behind a persisted parental math + 18+ consent gate in Settings.
 2. **Live API or cheaper STT + TTS path?** → Settled: **Gemini Live API (`gemini-4-live`, voice `Kore`)** based on §5 spike (`1822 ms` first audio).
-3. **Soft limit on questions per chapter?** → Settled: 3 voice questions per chapter (gentle nudge + `"Type instead"`, configurable in Adult Settings).
+3. **Limit on questions per episode?** → Settled: 4 voice questions per episode/dive (with `0/25/50/75/100%` ring, auto-disabling at `100%` until next episode/dive or refresh; configurable in Adult Settings).
 
 ## 7. Planned Architecture & Files Touched
 - **`ts/server.ts` & `API.md`**: Add rate-limited `POST /api/live-token` minting short-lived `v1beta` ephemeral tokens via `authTokens.create` (constrained to `models/gemini-4-live`, `AUDIO`, voice `Kore`, `en-AU`).
 - **`ts/liveVoiceClient.ts` (new)**: Native WebSocket client for `gemini-4-live` using ephemeral tokens, manual VAD (`automaticActivityDetection: { disabled: true }`, `activityStart`/`activityEnd`), 16 kHz PCM mic capture + live level meter, 24 kHz PCM playback queue, input/output transcription streaming, `20 s` hold cap, and early stop.
-- **`ts/narrator.ts`**: Add `pause()` / `resume()` offset tracking so chapter narration resumes from where it paused after Gemini finishes.
-- **`ts/app.ts` & `ts/ui/controllers.ts`**: 4-state Voice Dock controller (`listening` → `holding` → `thinking` → `answering`, plus 2 s silence/error recovery), chapter-clock hold without freezing `state.time` ambient ocean motion, `V` hold / `Esc` early-stop shortcuts, `3`/chapter soft limit, Story Log recording, and Settings parental gate (`7 × 8 = ?` + 18+ consent + soft-limit setting in `localStorage`).
+- **`ts/voiceDock.ts` (new), `ts/app.ts` & `ts/ui/controllers.ts`**: 4-state Voice Dock controller (`listening` → `holding` → `thinking` → `answering`, plus 2 s silence/error recovery), reusing `DocumentaryNarrator.suspend('pause')` / `resumeInterrupted` for narration pause/resume, chapter-clock hold without freezing `state.time` ambient ocean motion, `V` hold / `Esc` early-stop shortcuts, `4`/episode limit with `0/25/50/75/100%` ring, Story Log recording (`THE STORY SO FAR` + `🎙️ YOUR VOICE QUESTIONS`), and Settings parental gate (`7 × 8 = ?` + 18+ consent + limit setting in `localStorage`).
 - **`index.html`, `styles.css`, `ts/pwa.ts`**: Left-side Story Dock mic/speaker button with colorful circular ocean-wave animations inside and around the rim, compact `390×844` mobile layout (no added dock height), `"Type instead"` drawer link, quick-tap tooltip, and Settings adult-gate UI.
 - **`tests/askOutLoud.test.ts` (new), `REQUIREMENTS.md`, `README.md`**: Unit tests for parental gate persistence, soft-limit counter, voice-dock state machine, and `/api/live-token` validation/rate limiting; doc updates for `V` shortcut and feature behavior.
 

@@ -1590,7 +1590,17 @@ export class DeepForagersApp {
 
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      if (this.voiceDock.handleKeyDown(e)) return;
+      if (
+        !this._isSettingsOpen() &&
+        !this._isShortcutsOpen() &&
+        !this.overlays.isGuideOpen() &&
+        !this._isCompleteOpen() &&
+        !this.overlays.isGeminiOpen() &&
+        !this.overlays.isFactOpen() &&
+        this.voiceDock.handleKeyDown(e)
+      ) {
+        return;
+      }
       const key = e.key.toLowerCase();
 
       if (e.code === 'Space') {
@@ -1688,6 +1698,7 @@ export class DeepForagersApp {
    */
   private _seekExperienceStep(stepIndex: 0 | 1 | 2 | 3): void {
     this.audio.init();
+    this.voiceDock.cancelActiveTurn();
     this.narrator.stop();
     this.narrator.resetTrip();
     this.episodeBoundaryHoldSec = 0;

@@ -7264,13 +7264,13 @@ dialog.overlay.complete-overlay:not([open]) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
 .voice-locked-toast {
   position: absolute;
-  bottom: calc(100% + 28px);
+  bottom: calc(100% + 42px);
   left: 0;
   width: max-content;
   max-width: min(290px, 78vw);
@@ -7387,8 +7387,8 @@ dialog.overlay.complete-overlay:not([open]) {
 .voice-mic-btn {
   --voice-level: 0;
   position: relative;
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.42);
   background: radial-gradient(circle at 32% 28%, #ffe17d 0%, #f5b82e 65%, #d68b0e 100%);
@@ -7673,6 +7673,14 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 @media (max-width: 768px) {
+  .story-dock {
+    left: 10px;
+    right: 58px;
+  }
+  .gemini-fab {
+    right: 6px;
+    bottom: 14px;
+  }
   .voice-mic-btn {
     width: 46px;
     height: 46px;

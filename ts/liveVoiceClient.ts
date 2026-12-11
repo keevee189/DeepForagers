@@ -139,6 +139,7 @@ export class LiveVoiceClient {
   private inputTranscript = '';
   private outputTranscript = '';
   private modelTurnComplete = false;
+  private holdEndedWhileConnecting = false;
 
   constructor(callbacks: LiveVoiceCallbacks = {}) {
     this.callbacks = callbacks;
@@ -204,6 +205,7 @@ export class LiveVoiceClient {
     this.outputTranscript = '';
     this.peakMicRms = 0;
     this.modelTurnComplete = false;
+    this.holdEndedWhileConnecting = false;
     this.holdStartedAtMs = performance.now();
     this.setPhase('holding');
 
@@ -218,7 +220,9 @@ export class LiveVoiceClient {
 
     try {
       await this.ensureConnected(systemInstruction);
-      if ((this.phase as VoiceClientPhase) !== 'holding') return false;
+      if (this.holdEndedWhileConnecting || (this.phase as VoiceClientPhase) !== 'holding') {
+        return false;
+      }
       this.sendJson({ realtimeInput: { activityStart: {} } });
       return true;
     } catch {
@@ -235,6 +239,18 @@ export class LiveVoiceClient {
     this.cleanupHoldTimers();
 
     const heldMs = performance.now() - this.holdStartedAtMs;
+    if (!this.setupComplete) {
+      this.holdEndedWhileConnecting = true;
+      this.setPhase('idle');
+      this.callbacks.onNotice?.(
+        heldMs < MIN_HOLD_MS ? 'short-tap' : 'no-speech',
+        heldMs < MIN_HOLD_MS
+          ? 'Hold the mic while you talk!'
+          : "Didn't catch that — try holding and asking again!"
+      );
+      return;
+    }
+
     if (heldMs < MIN_HOLD_MS) {
       this.sendJson({ realtimeInput: { activityEnd: {} } });
       this.setPhase('idle');
@@ -453,6 +469,9 @@ export class LiveVoiceClient {
           this.cleanupThinkingTimer();
           this.setPhase('idle');
           this.callbacks.onNotice?.('network-error', 'Lost connection — check Wi-Fi');
+        } else if (this.phase === 'answering') {
+          this.modelTurnComplete = true;
+          this.maybeFinishAnswering();
         }
       };
     });
