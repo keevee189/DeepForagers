@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-11 | Vijay chose "Short fix spec for Antigravity" |
+| Fix Spec | Approved | 2026-12-11 | Vijay: "fix spec approved. lets just take care of it" |
 | Implemented | Pending | | Commit (`fix(plans-folder-reorg): implemented`): |
 | Archived | Pending | | |
 
@@ -54,6 +54,54 @@ New user-facing features were being filed as "fixes". On Dec 11 Vijay created `p
 - Global skills (check-weekly etc.): report any `IMPLEMENTED_EPISODES` references (same rule as 2.5).
 
 **Not in scope:** moving `deep-sea-stories-2.5d-pilot` and `hero-25d-v2` to `product-features/` (wait until their in-flight build lands), a separate FEATURE_TEMPLATE, new sign-off phrases.
+
+## 2A. Exact Execution Sequence (for Antigravity)
+Do these in order. Do not push. Stop and ask Vijay if any step's check fails twice.
+
+**Step 0 — Preconditions**
+1. Spec must read `Fix Spec | Approved` (Vijay: "Fix spec approved"). If not, stop.
+2. `git status --short` must be clean except `plans/FUTURE_EPISODES/.removed-20261211/` (Vijay's to delete). Note the base branch: `git branch --show-current`.
+3. `npm run typecheck && npm run build && npm test` passes **before** any change (baseline). Record the test count.
+
+**Step 1 — Inventory (read-only)**
+4. `grep -rnE "plans/fixed|IMPLEMENTED_EPISODES" --include=*.md --include=*.ts --include=*.mjs --include=*.json . | grep -v node_modules > /tmp/reorg-before.txt` and keep the count.
+5. Classify every hit as: (a) code/test that reads the path, (b) living-doc link, (c) history to leave (`plans/code_reviews/**`, `plans/worklogs/**`, Verification/Review Record rows that record a command as run, "moved to …" sign-off notes), (d) code/test comments. Known (a): `tests/standards-sync.test.ts` ~113 (exemptions), ~152 (archive scan), ~192–201 (FIX_TEMPLATE checks; unchanged).
+6. Grep for code that enumerates `plans/FUTURE_EPISODES/*` or `plans/fixes/*` (readdir/glob). Any such code must skip `shipped/` after the move.
+
+**Step 2 — Move folders (one `git mv` each, no content edits yet)**
+7. `git mv plans/fixed plans/fixes/shipped`
+8. `git mv plans/IMPLEMENTED_EPISODES plans/FUTURE_EPISODES/shipped`
+9. Confirm `plans/fixed` and `plans/IMPLEMENTED_EPISODES` no longer exist and `git status` shows renames only (R100).
+
+**Step 3 — Fix the test (category a)**
+10. `tests/standards-sync.test.ts` ~152: scan `plans/fixes/shipped`, `plans/product-features/shipped`, `plans/FUTURE_EPISODES/shipped`.
+11. Exemptions (~113): rewrite `fixed/<id>` → `fixes/shipped/<id>` and `IMPLEMENTED_EPISODES/...` → `FUTURE_EPISODES/shipped/...`.
+12. Run only that test file. For each newly-scanned `product-features/shipped/<id>` that fails (no final-PASS `/check-code` row), add it to the exemptions with comment `// legacy: archived before product-features existed (Dec 11 2026)`. Do **not** edit their DESIGN.md review rows.
+13. Any enumeration code from step 6: make it skip `shipped`.
+
+**Step 4 — AGENTS.md**
+14. Rename §"Fixes Workflow (`plans/fixes/` → `plans/fixed/`)" to "Fixes & Product Features Workflow". Keep the literal string `plans/fixes/FIX_TEMPLATE.md`.
+15. Add the rule of thumb (product feature vs fix vs process/tooling) and the paths from §2.2.
+16. Update the archive steps: fixes archive to `plans/fixes/shipped/<id>/`; features to `plans/product-features/shipped/<id>/`; episodes archive to `plans/FUTURE_EPISODES/shipped/` (replace every `IMPLEMENTED_EPISODES` mention, including the `../IMPLEMENTED_EPISODES/ideas.md` step).
+17. Lines ~67, ~87–88, ~128: update paths/links.
+
+**Step 5 — Living-doc links (category b)**
+18. REQUIREMENTS.md (~19, 34, 81, 188), README.md, `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md`, `plans/FUTURE_EPISODES/ideas.md` header (also replace stale `file:///home/antigravity_users/...` absolute links with relative ones), `plans/2.5d-migration-blueprint.md`, `rules/**/*.md`, and DESIGN.md prose under `plans/fixes/`, `plans/product-features/`, `plans/FUTURE_EPISODES/` (including the moved folders' own relative links, which are now one level deeper: e.g. `../../rules/` → `../../../rules/`).
+19. `plans/fixes/deep-sea-stories-2.5d-pilot/DESIGN.md` ~20: `../../fixed/{spermy,heros}-in-2.5d` → `../../product-features/shipped/{spermy,heros}-in-2.5d`.
+20. Leave category (c) and (d) untouched.
+
+**Step 6 — Verify**
+21. Re-run the step 4 grep → `/tmp/reorg-after.txt`. Every remaining hit must be category (c) or (d). List them in §4 Notes.
+22. Check relative links in edited/moved Markdown resolve (a quick script that resolves each `](…)` target from the file's folder; report broken ones; fix any in category b).
+23. `npm run typecheck && npm run build && npm test` — same test count as baseline (plus/minus only the archive-scan cases), all passing.
+
+**Step 7 — Global skills (report only)**
+24. grep `/data/agent-home/agents/skills/` (check-weekly incl. `picks.mjs`, check-feature, check-code, check-ui) for `plans/fixed`, `IMPLEMENTED_EPISODES`, or assumptions that specs only live in `plans/fixes/`. Write findings in §4 Notes with file:line. **Do not edit** the agents repo; Vijay decides.
+
+**Step 8 — Commit & review**
+25. One local commit: `fix(plans-folder-reorg): implemented` (moves + test + AGENTS.md + links together). No push.
+26. Fill §4 rows, then run `/check-code <base-branch> plans/fixes/plans-folder-reorg` on the clean tree; resolve Must-Fix until PASS. `/check-ui` is N/A.
+27. Report to Vijay: commit sha, test counts before/after, remaining grep hits, legacy exemptions added, skills findings. Wait for "Verified, archive the fix" → then `git mv plans/fixes/plans-folder-reorg plans/fixes/shipped/plans-folder-reorg`.
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
