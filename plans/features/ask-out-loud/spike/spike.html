@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ask Out Loud — §5 Transcript &amp; Voice Spike</title>
+<style>
+  body {
+    margin: 0;
+    padding: 24px;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #09253d;
+    color: #e6f6ff;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 0; font-size: 22px; color: #7de2ff; }
+  .card {
+    background: rgba(11, 56, 86, 0.85);
+    border: 1px solid rgba(125, 226, 255, 0.25);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button, select {
+    font: inherit;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.22);
+    padding: 8px 14px;
+    background: #124c73;
+    color: #fff;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button.primary { background: #22d3ee; color: #06283d; border-color: #7de2ff; }
+  button.ptt {
+    background: linear-gradient(145deg, #ffd45a, #f4b223);
+    color: #102a3c;
+    font-size: 16px;
+    padding: 14px 24px;
+    border-radius: 999px;
+    user-select: none;
+    touch-action: none;
+  }
+  button.ptt.holding {
+    background: linear-gradient(145deg, #ff6b57, #ff9c59);
+    color: #fff;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+  }
+  .metric {
+    background: rgba(5, 24, 42, 0.65);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .metric small { display: block; color: #94c5e0; font-size: 12px; }
+  .metric strong { font-size: 20px; }
+  .ok { color: #34d399; }
+  .warn { color: #fbbf24; }
+  .bad { color: #fb7185; }
+  .transcript {
+    background: #f6fafc;
+    color: #102a3c;
+    border-radius: 12px;
+    padding: 12px 14px;
+    min-height: 70px;
+  }
+  .log {
+    background: #041524;
+    border-radius: 10px;
+    padding: 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    max-height: 180px;
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>§5 Transcript &amp; Voice Spike — Gemini Live API</h1>
+
+  <div class="card">
+    <div class="row">
+      <label>Voice:
+        <select id="voice-select">
+          <option value="voice_n2e77lfd8ruo">Narrator (voice_n2e77lfd8ruo)</option>
+          <option value="Charon">Charon (prebuilt)</option>
+          <option value="Aoede">Aoede (prebuilt)</option>
+          <option value="Puck">Puck (prebuilt)</option>
+          <option value="Kore">Kore (prebuilt)</option>
+        </select>
+      </label>
+      <button class="primary" id="btn-connect">1. Connect Live Session</button>
+      <button id="btn-sample">Play Narrator Sample (.wav)</button>
+      <span id="status" style="font-size:13px;color:#94c5e0;">Disconnected</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <button class="ptt" id="btn-ptt" disabled>2. Hold to Ask (or hold V)</button>
+      <span style="font-size:13px;color:#bfe8ff;">Target: First Audio ≤ 2000 ms · Accurate child-voice ocean terms</span>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><small>First Input Transcript</small><strong id="m-in">—</strong></div>
+    <div class="metric"><small>First Audio (Target ≤ 2000 ms)</small><strong id="m-audio">—</strong></div>
+    <div class="metric"><small>First Output Transcript</small><strong id="m-out">—</strong></div>
+    <div class="metric"><small>Turn Complete</small><strong id="m-done">—</strong></div>
+  </div>
+
+  <div class="transcript">
+    <div><strong>You asked:</strong> <span id="t-in" style="color:#0369a1;">—</span></div>
+    <div style="margin-top:6px;"><strong>Gemini answered:</strong> <span id="t-out">—</span></div>
+  </div>
+
+  <div class="log" id="log"></div>
+</div>
+
+<script type="module">
+  const btnConnect = document.getElementById('btn-connect');
+  const btnSample = document.getElementById('btn-sample');
+  const btnPtt = document.getElementById('btn-ptt');
+  const voiceSelect = document.getElementById('voice-select');
+  const statusEl = document.getElementById('status');
+  const logEl = document.getElementById('log');
+  const tIn = document.getElementById('t-in');
+  const tOut = document.getElementById('t-out');
+  const mIn = document.getElementById('m-in');
+  const mAudio = document.getElementById('m-audio');
+  const mOut = document.getElementById('m-out');
+  const mDone = document.getElementById('m-done');
+
+  let ws = null;
+  let audioCtx = null;
+  let micStream = null;
+  let processor = null;
+  let holding = false;
+  let tRelease = 0;
+  let nextPlayTime = 0;
+  let gotIn = false, gotAudio = false, gotOut = false;
+
+  function log(msg) {
+    const ts = new Date().toISOString().slice(11, 23);
+    logEl.textContent += `[${ts}] ${msg}\n`;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  btnSample.addEventListener('click', () => {
+    const a = new Audio('/narrator-sample.wav');
+    a.play().catch(e => log('Sample play error: ' + e.message));
+  });
+
+  function floatTo16BitPCM(float32) {
+    const out = new Int16Array(float32.length);
+    for (let i = 0; i < float32.length; i++) {
+      const s = Math.max(-1, Math.min(1, float32[i]));
+      out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return out;
+  }
+
+  function downsample(buffer, inRate, outRate) {
+    if (inRate === outRate) return buffer;
+    const ratio = inRate / outRate;
+    const newLen = Math.round(buffer.length / ratio);
+    const result = new Float32Array(newLen);
+    for (let i = 0; i < newLen; i++) {
+      result[i] = buffer[Math.min(buffer.length - 1, Math.round(i * ratio))];
+    }
+    return result;
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function playPcm24k(base64) {
+    if (!audioCtx) return;
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const int16 = new Int16Array(bytes.buffer);
+    const float32 = new Float32Array(int16.length);
+    for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+
+    const buf = audioCtx.createBuffer(1, float32.length, 24000);
+    buf.getChannelData(0).set(float32);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (nextPlayTime < now) nextPlayTime = now;
+    src.start(nextPlayTime);
+    nextPlayTime += buf.duration;
+  }
+
+  function sendWs(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(obj));
+    }
+  }
+
+  btnConnect.addEventListener('click', async () => {
+    try {
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+      statusEl.textContent = 'Requesting ephemeral token…';
+      const resp = await fetch('/api/spike-token', { method: 'POST' });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Token request failed');
+
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+      const voiceName = voiceSelect.value;
+      const voiceConfig = voiceName.startsWith('voice_')
+        ? { voice: voiceName }
+        : { prebuiltVoiceConfig: { voiceName } };
+
+      statusEl.textContent = 'Connecting to gemini-4-live…';
+      const method = data.token.startsWith('auth_tokens/')
+        ? 'BidiGenerateContentConstrained'
+        : 'BidiGenerateContent';
+      const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.${method}?access_token=${encodeURIComponent(data.token)}`;
+
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        log('WebSocket open, sending setup for voice=' + voiceName);
+        sendWs({
+          setup: {
+            model: 'models/gemini-4-live',
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: { voiceConfig, languageCode: 'en-AU' },
+            },
+            systemInstruction: {
+              parts: [{
+                text: 'You are the DeepForagers ocean documentary narrator speaking to a curious young child. Answer questions about marine animals in 2-3 warm, vivid, kid-friendly sentences (~15 seconds).'
+              }]
+            },
+            realtimeInputConfig: {
+              automaticActivityDetection: { disabled: true },
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+          }
+        });
+      };
+
+      ws.onmessage = async (ev) => {
+        const text = ev.data instanceof Blob ? await ev.data.text() : String(ev.data);
+        const msg = JSON.parse(text);
+        if (msg.setupComplete) {
+          statusEl.textContent = `Connected (${voiceName})`;
+          btnPtt.disabled = false;
+          log('Setup complete — ready!');
+          return;
+        }
+        const sc = msg.serverContent;
+        if (!sc) return;
+        if (sc.inputTranscription?.text) {
+          if (!gotIn && tRelease) {
+            gotIn = true;
+            mIn.textContent = Math.round(performance.now() - tRelease) + ' ms';
+          }
+          tIn.textContent = (tIn.textContent === '—' ? '' : tIn.textContent) + sc.inputTranscription.text;
+        }
+        if (sc.modelTurn?.parts) {
+          for (const part of sc.modelTurn.parts) {
+            if (part.inlineData?.data) {
+              if (!gotAudio && tRelease) {
+                gotAudio = true;
+                const ms = Math.round(performance.now() - tRelease);
+                mAudio.textContent = ms + ' ms';
+                mAudio.className = ms <= 2000 ? 'ok' : 'bad';
+              }
+              playPcm24k(part.inlineData.data);
+            }
+          }
+        }
+        if (sc.outputTranscription?.text) {
+          if (!gotOut && tRelease) {
+            gotOut = true;
+            mOut.textContent = Math.round(performance.now() - tRelease) + ' ms';
+          }
+          tOut.textContent = (tOut.textContent === '—' ? '' : tOut.textContent) + sc.outputTranscription.text;
+        }
+        if (sc.turnComplete && tRelease) {
+          mDone.textContent = Math.round(performance.now() - tRelease) + ' ms';
+          log('Turn complete');
+        }
+      };
+
+      ws.onerror = () => {
+        log('WebSocket error');
+        statusEl.textContent = 'WebSocket error (see log)';
+      };
+
+      ws.onclose = (ev) => {
+        log(`Closed code=${ev.code} reason=${ev.reason}`);
+        statusEl.textContent = 'Closed';
+        btnPtt.disabled = true;
+      };
+    } catch (err) {
+      log('Connect failed: ' + err.message);
+      statusEl.textContent = 'Failed: ' + err.message;
+    }
+  });
+
+  async function startHold() {
+    if (!ws || ws.readyState !== WebSocket.OPEN || holding) return;
+    holding = true;
+    btnPtt.classList.add('holding');
+    btnPtt.textContent = 'Listening… release to send';
+    gotIn = gotAudio = gotOut = false;
+    tRelease = 0;
+    tIn.textContent = '—';
+    tOut.textContent = '—';
+    mIn.textContent = mAudio.textContent = mOut.textContent = mDone.textContent = '—';
+    mAudio.className = '';
+    nextPlayTime = audioCtx.currentTime;
+
+    if (!micStream) {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const src = audioCtx.createMediaStreamSource(micStream);
+      processor = audioCtx.createScriptProcessor(2048, 1, 1);
+      processor.onaudioprocess = (e) => {
+        if (!holding) return;
+        const down = downsample(e.inputBuffer.getChannelData(0), audioCtx.sampleRate, 16000);
+        const pcm = floatTo16BitPCM(down);
+        sendWs({
+          realtimeInput: {
+            audio: {
+              data: bytesToBase64(new Uint8Array(pcm.buffer)),
+              mimeType: 'audio/pcm;rate=16000',
+            }
+          }
+        });
+      };
+      src.connect(processor);
+      processor.connect(audioCtx.destination);
+    }
+
+    sendWs({ realtimeInput: { activityStart: {} } });
+    log('activityStart sent');
+  }
+
+  function endHold() {
+    if (!holding) return;
+    holding = false;
+    btnPtt.classList.remove('holding');
+    btnPtt.textContent = '2. Hold to Ask (or hold V)';
+    tRelease = performance.now();
+    sendWs({ realtimeInput: { activityEnd: {} } });
+    log('activityEnd sent');
+  }
+
+  btnPtt.addEventListener('pointerdown', startHold);
+  window.addEventListener('pointerup', endHold);
+  window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'v' && !e.repeat && !btnPtt.disabled) startHold();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key.toLowerCase() === 'v') endHold();
+  });
+</script>
+</body>
+</html>
