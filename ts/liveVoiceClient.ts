@@ -118,7 +118,6 @@ export class LiveVoiceClient {
   private ws: WebSocket | null = null;
   private setupComplete = false;
   private connectPromise: Promise<void> | null = null;
-  private activeSystemInstruction = '';
 
   private captureCtx: AudioContext | null = null;
   private micStream: MediaStream | null = null;
@@ -140,6 +139,7 @@ export class LiveVoiceClient {
   private outputTranscript = '';
   private modelTurnComplete = false;
   private holdEndedWhileConnecting = false;
+  private messageQueue: Promise<void> = Promise.resolve();
 
   constructor(callbacks: LiveVoiceCallbacks = {}) {
     this.callbacks = callbacks;
@@ -153,24 +153,6 @@ export class LiveVoiceClient {
   /** Pre-warms or ensures an active WebSocket session with the given system instruction. */
   async ensureConnected(systemInstruction: string): Promise<void> {
     if (this.ws && this.ws.readyState === WebSocket.OPEN && this.setupComplete) {
-      if (systemInstruction !== this.activeSystemInstruction) {
-        this.activeSystemInstruction = systemInstruction;
-        this.sendJson({
-          clientContent: {
-            turns: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: `[Scene update — follow these instructions for the next voice question]\n${systemInstruction}`,
-                  },
-                ],
-              },
-            ],
-            turnComplete: true,
-          },
-        });
-      }
       return;
     }
 
@@ -374,8 +356,6 @@ export class LiveVoiceClient {
       throw new Error('Missing ephemeral token in response.');
     }
 
-    this.activeSystemInstruction = systemInstruction;
-
     await new Promise<void>((resolve, reject) => {
       const ws = new WebSocket(buildLiveWebSocketUrl(tokenPayload.token));
       this.ws = ws;
@@ -418,33 +398,35 @@ export class LiveVoiceClient {
         );
       };
 
-      ws.onmessage = async (event) => {
-        let rawText = '';
-        if (typeof event.data === 'string') {
-          rawText = event.data;
-        } else if (event.data instanceof Blob) {
-          rawText = await event.data.text();
-        }
-        if (!rawText) return;
-
-        let msg: Record<string, unknown>;
-        try {
-          msg = JSON.parse(rawText) as Record<string, unknown>;
-        } catch {
-          return;
-        }
-
-        if (msg.setupComplete !== undefined) {
-          this.setupComplete = true;
-          if (!settled) {
-            settled = true;
-            window.clearTimeout(timeoutId);
-            resolve();
+      ws.onmessage = (event) => {
+        this.messageQueue = this.messageQueue.then(async () => {
+          let rawText = '';
+          if (typeof event.data === 'string') {
+            rawText = event.data;
+          } else if (event.data instanceof Blob) {
+            rawText = await event.data.text();
           }
-          return;
-        }
+          if (!rawText) return;
 
-        this.handleServerMessage(msg);
+          let msg: Record<string, unknown>;
+          try {
+            msg = JSON.parse(rawText) as Record<string, unknown>;
+          } catch {
+            return;
+          }
+
+          if (msg.setupComplete !== undefined) {
+            this.setupComplete = true;
+            if (!settled) {
+              settled = true;
+              window.clearTimeout(timeoutId);
+              resolve();
+            }
+            return;
+          }
+
+          this.handleServerMessage(msg);
+        });
       };
 
       ws.onerror = () => {
