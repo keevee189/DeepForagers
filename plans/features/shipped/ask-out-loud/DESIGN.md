@@ -9,7 +9,7 @@
 | Transcript spike | Passed | 2026-12-11 | `gemini-4-live` + `Kore` hit `1822 ms` first audio (`351 ms` input transcript); `voice_n2e77lfd8ruo` not accessible on Live API (`1008`) — Vijay: "Kore seems good. We can go with it for now" |
 | 2a — Build & Polish | Complete | 2026-12-11 | `typecheck`, `build`, `441` tests, and `1280×800` / `390×844` browser checks passed; Vijay approved |
 | 2b — Checkpoint & Review | PASS | 2026-12-11 | Commit `66579d3`, fixes verified at `b65779a` (`/check-code` PASS, `/check-ui` PASS) |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-11 | Vijay: "lets archive the feature" |
 
 - **Track:** `Both` (`Track A — UI / Routing / State` & `Track B — Visual / Simulation / Retrofit`)
 - **Governing standards:** [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
