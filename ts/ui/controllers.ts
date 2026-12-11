@@ -1216,6 +1216,7 @@ export class OverlaysController {
         this.pausedByFactPopup = true;
       }
     }
+    this.dom.factPopup.dataset.zone = resolveSceneZoneTheme(s);
     const lowerDepth = data.depthLabel.toLowerCase();
     const zoneColor = lowerDepth.includes('midnight')
       ? '#a78bfa'

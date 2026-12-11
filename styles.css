@@ -3754,30 +3754,51 @@ dialog.overlay.complete-overlay:not([open]) {
 
 /* ==================== FACT POPUP ==================== */
 .fact-popup {
+  --gd-frame: linear-gradient(180deg, #14708f 0%, #0b4866 100%);
+  --gd-header: linear-gradient(125deg, #127996 0%, #1a9188 100%);
+  --gd-border: rgba(127, 227, 255, 0.48);
+  --gd-paper: rgba(242, 252, 255, 0.96);
+  --gd-paper-border: rgba(155, 228, 245, 0.68);
+  --gd-pill-ink: #0a5469;
   position: fixed;
   right: 18px;
   bottom: 118px;
-  width: min(336px, calc(100vw - 32px));
+  width: min(352px, calc(100vw - 32px));
   max-height: calc(100vh - 138px);
-  background: var(--glass-bg-modal);
-  border: 1px solid rgba(56, 232, 255, 0.35);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68), var(--glass-highlight);
+  background: var(--gd-frame);
+  border: 1.5px solid var(--gd-border);
+  box-shadow:
+    0 22px 54px rgba(2, 14, 28, 0.64),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
   contain: layout paint;
   border-radius: 18px;
-  padding: 18px 18px 16px;
+  padding: 0;
   overflow-y: auto;
   overflow-x: hidden;
   z-index: 40;
   animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.fact-popup[data-zone="twilight"] {
+  --gd-frame: linear-gradient(180deg, #1d3f7a 0%, #122a55 100%);
+  --gd-header: linear-gradient(125deg, #27539e 0%, #374a98 100%);
+  --gd-border: rgba(140, 184, 255, 0.48);
+  --gd-paper: rgba(243, 247, 255, 0.96);
+  --gd-paper-border: rgba(173, 202, 255, 0.68);
+  --gd-pill-ink: #1a3d78;
+}
+
+.fact-popup[data-zone="midnight"] {
+  --gd-frame: linear-gradient(180deg, #222c68 0%, #161d4a 100%);
+  --gd-header: linear-gradient(125deg, #3a469c 0%, #583da8 100%);
+  --gd-border: rgba(158, 184, 255, 0.5);
+  --gd-paper: rgba(245, 243, 255, 0.96);
+  --gd-paper-border: rgba(188, 178, 255, 0.68);
+  --gd-pill-ink: #342c7e;
+}
+
 .fact-zone-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--cyan), transparent);
+  display: none;
 }
 
 .fact-popup.hidden {
@@ -3812,47 +3833,92 @@ dialog.overlay.complete-overlay:not([open]) {
   color: #fff;
 }
 
+.fact-popup .close-btn {
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(6, 26, 46, 0.34);
+  color: #ffffff;
+}
+
+.fact-popup .close-btn:hover,
+.fact-popup .close-btn:focus-visible {
+  background: rgba(6, 26, 46, 0.56);
+  border-color: rgba(255, 255, 255, 0.78);
+  color: #ffffff;
+  outline: none;
+}
+
 .fact-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  padding-right: 28px;
+  gap: 11px;
+  padding: 13px 46px 12px 14px;
+  background: var(--gd-header);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .fact-emoji {
-  font-size: 2rem;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  background: rgba(6, 26, 46, 0.42);
+  box-shadow: 0 3px 10px rgba(4, 18, 36, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
   line-height: 1;
 }
 
 .fact-header h3 {
   font-family: var(--font-display);
-  font-size: 1.08rem;
-  font-weight: 700;
-  color: var(--text);
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.22;
 }
 
 .fact-sub {
   font-size: 0.72rem;
-  color: var(--cyan);
-  font-weight: 700;
+  color: rgba(224, 247, 255, 0.92);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.fact-paper {
+  margin: 12px 12px 0;
+  padding: 12px 13px;
+  background: var(--gd-paper);
+  border: 1px solid var(--gd-paper-border);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(2, 16, 30, 0.18);
+  color: #0b2a3d;
+}
+
+.fact-popup.hidden .fact-paper {
+  display: none;
 }
 
 #fact-desc {
   font-size: 0.85rem;
   line-height: 1.5;
-  color: var(--text-secondary);
+  color: #123346;
   margin-bottom: 10px;
 }
 
 .fact-interaction {
-  background: var(--amber-soft);
-  border: 1px solid rgba(245, 185, 66, 0.28);
-  border-radius: 12px;
+  background: rgba(255, 243, 209, 0.88);
+  border: 1px solid rgba(217, 138, 22, 0.36);
+  border-radius: 11px;
   padding: 9px 11px;
   font-size: 0.8rem;
   line-height: 1.45;
-  color: #fff2d6;
+  color: #3b2706;
 }
 
 .fact-interaction-head {
@@ -3865,18 +3931,17 @@ dialog.overlay.complete-overlay:not([open]) {
 .fact-diver-icon {
   display: inline-flex;
   align-items: center;
-  color: var(--amber);
+  color: #9a5500;
 }
 
 .fact-interaction strong {
-  color: var(--amber);
+  color: #9a5500;
 }
 
 /* Docked "Ask Gemini" Bar inside #fact-popup */
 .fact-ask-bar {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(138, 198, 255, 0.16);
+  margin: 0;
+  padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3901,26 +3966,27 @@ dialog.overlay.complete-overlay:not([open]) {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8be9ff;
+  color: #ffe98a;
 }
 
 .fact-open-drawer-btn {
-  background: rgba(56, 232, 255, 0.1);
-  border: 1px solid rgba(56, 232, 255, 0.28);
-  color: #a5f3fc;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(127, 227, 255, 0.72);
+  color: var(--gd-pill-ink);
   font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 4px 9px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 5px 11px;
   border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  box-shadow: 0 2px 6px rgba(4, 18, 36, 0.14);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
 .fact-open-drawer-btn:hover {
-  background: rgba(56, 232, 255, 0.2);
-  border-color: rgba(56, 232, 255, 0.55);
-  color: #fff;
+  background: #ffffff;
+  border-color: #ffd84d;
+  transform: translateY(-1px);
 }
 
 .fact-ask-form,
@@ -3934,46 +4000,49 @@ dialog.overlay.complete-overlay:not([open]) {
 .gemini-chat-form input {
   flex: 1;
   min-width: 0;
-  background: rgba(6, 17, 36, 0.85);
-  border: 1px solid rgba(138, 198, 255, 0.24);
-  border-radius: 10px;
-  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid rgba(127, 227, 255, 0.56);
+  border-radius: 12px;
+  padding: 8px 11px;
   font-family: inherit;
   font-size: 0.8rem;
-  color: var(--text);
+  color: #0b2a3d;
   outline: none;
+  box-shadow: inset 0 1px 2px rgba(4, 18, 36, 0.08);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fact-ask-form input::placeholder,
 .gemini-chat-form input::placeholder {
-  color: rgba(186, 212, 240, 0.55);
+  color: #547182;
 }
 
 .fact-ask-form input:focus,
 .gemini-chat-form input:focus {
-  border-color: rgba(56, 232, 255, 0.65);
-  box-shadow: 0 0 0 2px rgba(56, 232, 255, 0.16);
+  border-color: #ffd84d;
+  box-shadow: 0 0 0 2.5px rgba(255, 216, 77, 0.35);
 }
 
 .fact-ask-form button,
 .gemini-chat-form button {
-  border: 1px solid rgba(56, 232, 255, 0.45);
-  background: linear-gradient(135deg, rgba(56, 232, 255, 0.28), rgba(77, 140, 255, 0.34));
-  color: #f0fbff;
+  border: 1px solid #e5a920;
+  background: linear-gradient(145deg, #ffe26a 0%, #f5b935 100%);
+  color: #0b2a3d;
   font-family: inherit;
   font-size: 0.78rem;
-  font-weight: 700;
-  padding: 7px 12px;
-  border-radius: 10px;
+  font-weight: 800;
+  padding: 8px 14px;
+  border-radius: 12px;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(4, 18, 36, 0.22);
   transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
 }
 
 .fact-ask-form button:hover,
 .gemini-chat-form button:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(56, 232, 255, 0.42), rgba(77, 140, 255, 0.48));
+  background: linear-gradient(145deg, #ffeb8a 0%, #f8c64d 100%);
+  transform: translateY(-1px);
 }
 
 .gemini-chat-form button:disabled,

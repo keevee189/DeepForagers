@@ -83,9 +83,10 @@ Today in the small corner drawer (`404×560`) the title wraps to multiple lines,
   - When there are **3+ beats** in compact mode, collapse earlier beats to chapter meta + title with a subtle inline `▸` / `▾` chevron on the right of the header line (making the **whole beat row clickable/focusable** — no extra `"Read ▾"` line underneath); the `NOW` beat is always expanded. In expanded mode all beats are expanded.
 - **Gentle scroll-to-NOW on open:** Only scroll if the `NOW` beat is out of view, leaving ~`28px` of the previous beat peeking above so the reader immediately sees earlier story context.
 
-**2.6 Same look for the regular Gemini chat**
-Vijay, Dec 10: "I think we should be uniform". The regular Gemini chat (`openGeminiDrawer`, `controllers.ts:1308`, opened from the Gemini FAB or a creature/target fact card) gets the exact same frame, header, chip switcher, bubbles, and form as Story Log mode. See [`mockup-fact-chat.png`](mockup-fact-chat.png).
-- Same zone-tinted frame and header as 2.1, using `getZoneForDepth(depthM).id` (replacing the old `data.depthLabel` check at `controllers.ts:1338–1344`).
+**2.6 Same look for the regular Gemini chat & creature Fact Card (`#fact-popup`)**
+Vijay, Dec 10: "I think we should be uniform". Both the regular Gemini chat (`openGeminiDrawer`, `controllers.ts:1308`, opened from the Gemini FAB or a creature/target fact card) and the creature/target Fact Card (`#fact-popup`, `showFactPopup`) get the exact same zone-tinted ocean frame, header band, light paper card, and Ask Gemini controls. See [`mockup-fact-chat.png`](mockup-fact-chat.png).
+- Same zone-tinted frame and header as 2.1, using `getZoneForDepth(depthM).id` (replacing the old `data.depthLabel` check at `controllers.ts:1338–1344` and setting `data-zone` on `#fact-popup`).
+- `#fact-popup`: zone-tinted header with circular emoji badge, light `.fact-paper` card with `#123346` body text and warm sunlit interaction box, bright `3 quick ideas →` pill, white input, and sunny yellow-to-amber `Ask` button.
 - Fact summary (`.gemini-fact-summary`): light story-paper card at the top, followed by messages, then the `1-expanded (2) (3)` chip switcher, then the input + Send form (same visual order as Story Log mode).
 - Bubbles and action buttons as in 2.4.
 - No change to what is sent to Gemini, screenshot capture, streaming, or speech synthesis.
