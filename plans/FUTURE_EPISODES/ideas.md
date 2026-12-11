@@ -98,6 +98,20 @@ _None — Episode 24 ("The Mud-Ring Net") is now implemented and archived in [IM
 
 ---
 
+## Platform Ideas · `[Backlog]`
+
+#### Idea 16. "Ask Out Loud" — Push-to-Talk Voice Questions in the Story Dock · `[Exploring]`
+- **Feature doc**: [plans/product-features/ask-out-loud/DESIGN.md](../product-features/ask-out-loud/DESIGN.md) (Dec 11).
+- **Idea (Vijay, Dec 11 2026)**: A big mic on the left of the Story Dock. Hold it to pause the narration and ask a question by voice; Gemini answers out loud with live captions; the episode resumes **after the spoken answer ends** (not on release). Same story context as the Gemini chat (story log, chapter, scene). Mockup: [voice-dock-3-states.png](idea-16-voice-ask/voice-dock-3-states.png) (listening · holding mic · Gemini answering).
+- **Gate 0 — terms & consent (must clear before design)**: Gemini API Additional Terms require users to be 18+ and bar use in apps "directed towards or is likely to be accessed by individuals under the age of 18". A self-attested age prompt does not fix that. Decided (Vijay, Dec 11): an **adult in the family must explicitly turn the mic on** (Settings, behind an adult check); the mic is hidden until then. Still open: is the Atlas home/family-only or public? If public for kids, check a provider/plan whose terms allow children before building.
+- **Design notes**: API key stays on the server (short-lived client tokens); short answers (~20 s), kid-friendly voice, ocean-topic guardrails; transcript of Q&A also appears in the Gemini drawer; mic greys out with "Type instead" when offline or permission denied.
+- **Screen behaviour (Vijay, Dec 11)**: while the mic is held, show only the live waveform from the browser's own mic level (no API needed), not the spoken text. "You asked: …" and the answer captions appear once the Live API sends its input/output transcripts (interim input text and transcript-with-audio events are documented, but timing isn't guaranteed).
+- **Spike before any spec**: a small push-to-talk test (manual activity start/end, automatic VAD off) with a child's voice, measuring how fast input and output transcripts arrive and how good they are.
+- **Product-fit review (Dec 11)**: Fits the four pillars well; biggest win is opening Gemini to young kids who can't type. Concerns settled with Vijay: (1) accuracy is the same gap as today's text chat, not new — but every voice Q&A is written into the Story Log so nothing said is lost; grounding answers in the episode's Science Claims Table is a nice-to-have for chat and voice alike; (2) use the narrator's Gemini voice for answers (verify in the spike that the Live voice sounds the same); (3) pacing is the user's choice and use is expected at home (desk/couch), so no exhibit restrictions; only hide the mic in Screensaver mode.
+- **Counter-argument / cheaper path**: a live voice model skips the text review gates and is the costliest, least predictable piece. Alternative: push-to-talk → speech-to-text → existing text chat → text-to-speech (cheaper, more controllable, ~1 s slower).
+
+---
+
 ## Low Priority Future Ideas · `[Low Priority]`
 
 *Scientifically authentic and interesting, but deprioritized for now because their 2D canvas animation drama is subtler or overlaps visually with existing/higher-priority divers:*
