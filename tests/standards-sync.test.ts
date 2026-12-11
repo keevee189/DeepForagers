@@ -95,7 +95,7 @@ describe('Process & technical standards stay in sync', () => {
   });
 
   it('references the global review skills (/check-code, /check-ui) in AGENTS.md and both templates', () => {
-    // The skills live outside the repo (/home/antigravity_users/agents/skills, shared by Claude and Antigravity),
+    // The skills live outside the repo ($AGENT_HOME/agents/skills, shared by Claude and Antigravity),
     // so this test checks the process text, never the skill files themselves.
     for (const skillName of ['check-code', 'check-ui']) {
       assert.ok(agentsMd.includes(`/${skillName}`), `AGENTS.md must reference "/${skillName}"`);

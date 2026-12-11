@@ -1,6 +1,6 @@
 # 🌊 Living Ocean Atlas — Interactive Marine Science Exhibit
 
-**Living Ocean Atlas** is an interactive ocean science exhibit spanning Earth's marine extremes—from sunlit polar ice shelves down to abyssal volcanic vents and brine lakes—through two experiences: follow five deep-diving foraging heroes (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, **Arctic Narwhal**, and **Emperor Penguin**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Deep-Sea Stories (Rare Ocean Episodes)**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`), **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`), **Glass-Domed Barreleye Fish**, **94 km/h Pelagic Thresher Shark Tail-Whips**, the **Blue Whale's Biggest Gulp on Earth**, the **Galápagos Marine Iguana** racing its own body-heat thermometer (and sneezing out salt!), and the **Swordfish** whose heated eyes give it "bullet-time" vision 500 m down, **Peacock Mantis Shrimp** cavitation punches on the Great Barrier Reef, and **Hanifaru Bay Reef Manta Rays** performing barrel-roll somersaults and zero-clog ricochet filtration, alongside discoverable species in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/episodes/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/episodes/ideas.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
+**Living Ocean Atlas** is an interactive ocean science exhibit spanning Earth's marine extremes—from sunlit polar ice shelves down to abyssal volcanic vents and brine lakes—through two experiences: follow five deep-diving foraging heroes (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, **Arctic Narwhal**, and **Emperor Penguin**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Deep-Sea Stories (Rare Ocean Episodes)**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`), **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`), **Glass-Domed Barreleye Fish**, **94 km/h Pelagic Thresher Shark Tail-Whips**, the **Blue Whale's Biggest Gulp on Earth**, the **Galápagos Marine Iguana** racing its own body-heat thermometer (and sneezing out salt!), and the **Swordfish** whose heated eyes give it "bullet-time" vision 500 m down, **Peacock Mantis Shrimp** cavitation punches on the Great Barrier Reef, and **Hanifaru Bay Reef Manta Rays** performing barrel-roll somersaults and zero-clog ricochet filtration, alongside discoverable species in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](ARCHITECTURE.md) for a module map, [plans/episodes/ideas.md](plans/episodes/ideas.md) for planned episodes, and [plans/API.md](plans/API.md) for backend endpoints.)*
 
 ---
 
@@ -26,7 +26,7 @@ cp .env.example .env
 # Edit .env and set GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
-*(Optionally set `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, or `PORT` in `.env`; see [.env.example](file:///home/vijay/work/Antigravity/DeepForagers/.env.example). By default, Living Ocean Atlas targets `gemini-4-hydrogen` and automatically falls back cleanly to `gemini-3.5-flash-lite` if the primary model hits Free Tier `429`/`503` capacity limits. Never commit `.env`.)*
+*(Optionally set `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, or `PORT` in `.env`; see [.env.example](.env.example). By default, Living Ocean Atlas targets `gemini-4-hydrogen` and automatically falls back cleanly to `gemini-3.5-flash-lite` if the primary model hits Free Tier `429`/`503` capacity limits. Never commit `.env`.)*
 
 ### Type-Check & Build TypeScript (`ts/` → `dist/` & `dist-server/`)
 ```bash
@@ -58,7 +58,7 @@ npm run text-review -- <episode-id> plans/episodes/<slug>
 ```
 
 ### Generate Documentary Narration Audio (Optional Gemini TTS)
-Living Ocean Atlas uses the project-scoped custom Australian naturalist voice **`voice_n2e77lfd8ruo`** (`en-AU`) by default in [scripts/generate-narration.mjs](file:///home/vijay/work/Antigravity/DeepForagers/scripts/generate-narration.mjs), loads `.env` automatically (via `--env-file-if-exists=.env`), and spaces TTS requests (`--delay=5500`) to stay under free-tier RPM limits. Custom `voice_<id>` handles are **scoped to the `GEMINI_API_KEY` project that created them** and persist for **1 year of inactivity** (optionally override via `GEMINI_TTS_VOICE` / `GEMINI_TTS_LANGUAGE` in `.env`).
+Living Ocean Atlas uses the project-scoped custom Australian naturalist voice **`voice_n2e77lfd8ruo`** (`en-AU`) by default in [scripts/generate-narration.mjs](scripts/generate-narration.mjs), loads `.env` automatically (via `--env-file-if-exists=.env`), and spaces TTS requests (`--delay=5500`) to stay under free-tier RPM limits. Custom `voice_<id>` handles are **scoped to the `GEMINI_API_KEY` project that created them** and persist for **1 year of inactivity** (optionally override via `GEMINI_TTS_VOICE` / `GEMINI_TTS_LANGUAGE` in `.env`).
 
 - **Generate / regenerate narration clips (`audio/narration/*.wav`) using the default voice (`voice_n2e77lfd8ruo`, `en-AU`):**
   ```bash
@@ -129,7 +129,7 @@ npm run build && node --env-file-if-exists=.env dist-server/server.js &
 Once the server is running, open your web browser and go to:
 
 - **Default URL:** `http://localhost:8123/`
-- **Health Endpoint:** `http://localhost:8123/api/health` (see [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for full endpoint documentation)
+- **Health Endpoint:** `http://localhost:8123/api/health` (see [plans/API.md](plans/API.md) for full endpoint documentation)
 - *(If you chose another port, e.g., `8124`, open `http://localhost:8124/`.)*
 
 Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the **All 17** list view): click a marker or habitat cluster to open its preview card, then click **Launch Dive →** for a **Foraging Hero** or **Watch Story →** for a **Deep-Sea Story**!

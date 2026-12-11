@@ -114,4 +114,4 @@ AGENTS.md:56:- **Single Source of Truth (No Spec Drift)**: Keep `plans/FUTURE_EP
 AGENTS.md:61:- **`plans/FUTURE_EPISODES/<slug>/`** (`DESIGN.md`, `preview.html`) for features in flight, archived to **`plans/IMPLEMENTED_EPISODES/<slug>/`**. Fixes go in `plans/fixes/<id>/` and are archived to `plans/fixed/<id>/`.
 ```
 
-Note, out of scope: the global rules and SKILL.md point to `/home/antigravity_users/agents/...`, which doesn't exist on this machine (here it's `/data/agent-home/agents`, via `~/.claude/skills`). Unchanged.
+Note: the global rules and SKILL.md used to hardcode an old machine's agents-repo path. A 2026-12-11 follow-up on this branch replaced every live reference with `$AGENT_HOME/agents` (the user sets `AGENT_HOME`; agents stop and ask if it is unset, never guess).
