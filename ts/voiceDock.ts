@@ -286,13 +286,19 @@ export class VoiceDockController {
       available ? 'false' : 'true'
     );
 
+    this.dom.micSubLabel.classList.toggle(
+      'is-budget-ok',
+      !locked && !exhausted && used > 0 && this.phase === 'idle'
+    );
+    this.dom.micSubLabel.classList.toggle('is-budget-full', exhausted);
+
     if (locked) {
       this.dom.micSubLabel.textContent = 'Adult setup';
       this.dom.micBtn.title = LOCKED_VOICE_TOAST_MESSAGE;
       this.dom.micBtn.setAttribute('aria-label', LOCKED_VOICE_TOAST_MESSAGE);
     } else if (exhausted) {
       this.hideLockedToast();
-      this.dom.micSubLabel.textContent = `${used}/${this.settings.limitPerChapter} used`;
+      this.dom.micSubLabel.textContent = `${used}/${this.settings.limitPerChapter}`;
       this.dom.micBtn.title = 'All voice questions used for this episode — try Type instead or next episode!';
       this.dom.micBtn.setAttribute('aria-label', 'All voice questions used for this episode');
     } else {
@@ -306,7 +312,8 @@ export class VoiceDockController {
             ? 'Mic off · Type instead'
             : 'Type instead';
       } else if (this.phase === 'idle') {
-        this.dom.micSubLabel.textContent = 'Hold to ask';
+        this.dom.micSubLabel.textContent =
+          used > 0 ? `${used}/${this.settings.limitPerChapter}` : 'Hold to ask';
       }
     }
   }
@@ -607,10 +614,15 @@ export class VoiceDockController {
       this.dom.qaBookNudge.classList.add('hidden');
       const used = this.budget.getCount(this.hooks.getChapterKey());
       const exhausted = this.settings.enabled && used >= this.settings.limitPerChapter;
+      this.dom.micSubLabel.classList.toggle(
+        'is-budget-ok',
+        this.settings.enabled && !exhausted && used > 0
+      );
+      this.dom.micSubLabel.classList.toggle('is-budget-full', exhausted);
       this.dom.micSubLabel.textContent = !this.settings.enabled
         ? 'Adult setup'
-        : exhausted
-          ? `${used}/${this.settings.limitPerChapter} used`
+        : used > 0
+          ? `${used}/${this.settings.limitPerChapter}`
           : 'Hold to ask';
     }
   }

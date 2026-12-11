@@ -7532,6 +7532,14 @@ dialog.overlay.complete-overlay:not([open]) {
   white-space: nowrap;
 }
 
+.voice-mic-sub.is-budget-ok {
+  color: #7bf1a8;
+}
+
+.voice-mic-sub.is-budget-full {
+  color: #ff8e83;
+}
+
 .voice-qa-panel {
   flex: 1 1 auto;
   min-width: 0;
