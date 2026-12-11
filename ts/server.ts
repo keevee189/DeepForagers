@@ -4,6 +4,7 @@
  *  1. Strictly allowlisted static asset serving (HTML, CSS, PWA shell, `dist/*`, `audio/*`) with HTTP Range support.
  *  2. `GET /api/health` — runtime Gemini availability, active model, and build version hash.
  *  3. `POST /api/chat` — rate-limited SSE streaming proxy to Google's Gemini Interactions API with capacity fallback.
+ *  4. `POST /api/live-token` — rate-limited ephemeral `v1beta` auth token minting for Gemini Live API voice Q&A.
  */
 
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
@@ -49,6 +50,12 @@ export type InteractionStreamFn = (
   args: InteractionStreamArgs
 ) => AsyncIterable<ChatStreamEvent>;
 
+/** Mints a single-use short-lived Gemini Live API ephemeral token string (`auth_tokens/...`). */
+export type LiveTokenCreateFn = (args: {
+  expireTime: string;
+  newSessionExpireTime: string;
+}) => Promise<string>;
+
 export interface AppServerOptions {
   rootDir?: string;
   port?: number;
@@ -59,6 +66,7 @@ export interface AppServerOptions {
   trustProxy?: boolean;
   rateLimiter?: SlidingWindowRateLimiter;
   createInteractionStream?: InteractionStreamFn;
+  createLiveToken?: LiveTokenCreateFn;
 }
 
 const MIME_TYPES: Record<string, string> = {
@@ -408,8 +416,78 @@ interface ServerRouteContext {
   trustProxy: boolean;
   rateLimiter: SlidingWindowRateLimiter;
   interactionRunner: InteractionStreamFn | null;
+  liveTokenCreator: LiveTokenCreateFn | null;
   geminiEnabled: boolean;
   primaryCooldownUntilMs: number;
+}
+
+/** Creates the default `v1beta` ephemeral auth token minter backed by `@google/genai`. */
+function createDefaultLiveTokenCreator(apiKey: string): LiveTokenCreateFn {
+  const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: 'v1beta' } });
+  return async ({ expireTime, newSessionExpireTime }) => {
+    const token = await ai.authTokens.create({
+      config: {
+        uses: 1,
+        expireTime,
+        newSessionExpireTime,
+      },
+    });
+    if (!token?.name) {
+      throw new Error('Gemini authTokens.create returned an empty token name.');
+    }
+    return token.name;
+  };
+}
+
+/** Handles `POST /api/live-token`, minting a single-use `v1beta` ephemeral token for Gemini Live voice Q&A. */
+async function handleLiveToken(
+  req: IncomingMessage,
+  res: ServerResponse,
+  method: string,
+  ctx: ServerRouteContext
+): Promise<void> {
+  if (method !== 'POST') {
+    sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+    return;
+  }
+
+  if (!ctx.liveTokenCreator) {
+    sendJson(res, 503, {
+      error: 'Gemini Voice is offline because GEMINI_API_KEY is not configured on the server.',
+    });
+    return;
+  }
+
+  const limitCheck = ctx.rateLimiter.check(getClientIp(req, ctx.trustProxy));
+  if (!limitCheck.allowed) {
+    sendJson(
+      res,
+      429,
+      {
+        error: 'Whoa, lots of great questions! Take a quick breath and try again in a few seconds.',
+        retryAfterSec: limitCheck.retryAfterSec,
+      },
+      { 'Retry-After': String(limitCheck.retryAfterSec) }
+    );
+    return;
+  }
+
+  try {
+    const now = Date.now();
+    const expireTime = new Date(now + 30 * 60 * 1000).toISOString();
+    const newSessionExpireTime = new Date(now + 2 * 60 * 1000).toISOString();
+    const token = await ctx.liveTokenCreator({ expireTime, newSessionExpireTime });
+    sendJson(res, 200, {
+      token,
+      model: 'models/gemini-4-live',
+      voiceName: 'Kore',
+      languageCode: 'en-AU',
+      expiresAt: expireTime,
+    });
+  } catch (err) {
+    console.error('[api/live-token] Failed to create ephemeral token:', err);
+    sendJson(res, 502, { error: 'Could not start voice session right now.' });
+  }
 }
 
 /** Handles `GET`/`HEAD /api/health`, reporting Gemini availability, active models, and build version. */
@@ -653,6 +731,8 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
   const rateLimiter = options.rateLimiter ?? new SlidingWindowRateLimiter(20, 60_000);
   const interactionRunner: InteractionStreamFn | null =
     options.createInteractionStream ?? (apiKey ? createDefaultInteractionStream(apiKey) : null);
+  const liveTokenCreator: LiveTokenCreateFn | null =
+    options.createLiveToken ?? (apiKey ? createDefaultLiveTokenCreator(apiKey) : null);
 
   const ctx: ServerRouteContext = {
     resolvedRoot,
@@ -662,6 +742,7 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
     trustProxy,
     rateLimiter,
     interactionRunner,
+    liveTokenCreator,
     geminiEnabled: Boolean(interactionRunner),
     primaryCooldownUntilMs: 0,
   };
@@ -685,6 +766,11 @@ export function createAppServer(options: AppServerOptions = {}): http.Server {
 
     if (pathname === '/api/chat') {
       await handleChat(req, res, method, ctx);
+      return;
+    }
+
+    if (pathname === '/api/live-token') {
+      await handleLiveToken(req, res, method, ctx);
       return;
     }
 

@@ -54,12 +54,14 @@ import { OceanRenderer, hitTestScene } from './renderer.js';
 import { fetchChatHealth } from './chatClient.js';
 import {
   USER_SETTINGS_STORAGE_KEY,
+  buildSystemInstruction,
   parseUserSettings,
   type ChatScreenshot,
 } from './chatContext.js';
 import { shouldReloadForBuildVersion } from './pwa.js';
 import { buildBrandText } from './ui/hudText.js';
-import { buildLiveSceneFactData, type FactPopupData } from './ui/sceneText.js';
+import { buildChatSnapshot, buildLiveSceneFactData, type FactPopupData } from './ui/sceneText.js';
+import { VoiceDockController } from './voiceDock.js';
 import {
   coerceHeroRouteMode,
   isSameRouteExperience,
@@ -247,6 +249,7 @@ export class DeepForagersApp {
   private readonly hud: HudController;
   private readonly overlays: OverlaysController;
   private readonly atlas: ExpeditionAtlasController;
+  private readonly voiceDock: VoiceDockController;
   private readonly geoGlobe: GeoGlobeState = createGeoGlobeState();
   private readonly globeCtx: CanvasRenderingContext2D | null;
   private readonly reducedMotionQuery: MediaQueryList;
@@ -407,6 +410,64 @@ export class DeepForagersApp {
       isReducedMotion: () => this.reducedMotionQuery.matches,
       renderCarouselVisual: (canvas, item) => this._renderCarouselSnapshot(canvas, item),
     });
+    this.voiceDock = new VoiceDockController(
+      {
+        storyCard: this.dom.storyCard,
+        storyIcon: this.dom.storyIcon,
+        storyBody: this.dom.storyBody,
+        micWrap: requireElement('voice-mic-wrap'),
+        lockedToast: requireElement('voice-locked-toast'),
+        micBtn: requireElement<HTMLButtonElement>('voice-mic-btn'),
+        micBudgetArc: requireElement<SVGCircleElement>('voice-budget-arc'),
+        micSubLabel: requireElement('voice-mic-sub'),
+        qaPanel: requireElement('voice-qa-panel'),
+        qaBadge: requireElement('voice-qa-badge'),
+        qaQuestion: requireElement('voice-qa-question'),
+        qaAnswer: requireElement('voice-qa-answer'),
+        qaStatus: requireElement('voice-qa-status'),
+        qaBookNudge: requireElement('voice-book-nudge'),
+        qaBars: requireElement('voice-qa-bars'),
+        btnTypeInstead: requireElement<HTMLButtonElement>('btn-voice-type-instead'),
+        btnSettingsVoice: requireElement<HTMLButtonElement>('btn-settings-voice'),
+        settingsVoiceGate: requireElement('settings-voice-gate'),
+        settingsVoiceChallenge: requireElement('settings-voice-challenge'),
+        settingsVoiceAnswer: requireElement<HTMLInputElement>('settings-voice-answer'),
+        settingsVoiceConsent: requireElement<HTMLInputElement>('settings-voice-consent'),
+        btnUnlockVoice: requireElement<HTMLButtonElement>('btn-unlock-voice'),
+        settingsVoiceError: requireElement('settings-voice-error'),
+        settingsVoiceLimitRow: requireElement('settings-voice-limit-row'),
+        settingsVoiceLimitSelect: requireElement<HTMLSelectElement>('settings-voice-limit-select'),
+      },
+      {
+        getSystemInstruction: () => {
+          const snapshot = buildChatSnapshot(this.state, this._buildLiveSceneFactData());
+          return buildSystemInstruction(snapshot, this.hud.getFullStoryLog());
+        },
+        getChapterKey: () => {
+          const ep = this.state.episode;
+          return ep ? `episode:${ep.kind}` : `diver:${this.state.diver}`;
+        },
+        isDiveStarted: () => this.started && this.dom.welcomeOverlay.classList.contains('hidden'),
+        isScreensaverActive: () => this.screensaverActive,
+        isGeminiEnabled: () => this.geminiEnabled,
+        onSuspendStory: () => {
+          this.narrator.suspend('pause');
+          this._markDirty(true);
+        },
+        onResumeStory: () => {
+          if (!this.paused) {
+            this.narrator.resumeInterrupted(false, this.speedMultiplier);
+          }
+          this._markDirty(true);
+        },
+        onRecordQa: (question, answer) => {
+          this.hud.appendVoiceQaToStoryLog(question, answer);
+        },
+        onOpenTypeInstead: () => {
+          this.overlays.openGeminiDrawer(undefined, this._buildLiveSceneFactData());
+        },
+      }
+    );
     this._initControlIcons();
     this._initSavedSettings();
     this._syncXrayButton();
@@ -624,6 +685,7 @@ export class DeepForagersApp {
       storySpotlightBar: requireElement('story-spotlight-bar'),
       storySpotlightFill: requireElement('story-spotlight-fill'),
       storyIcon: requireElement('story-icon'),
+      storyBody: requireElement('story-body'),
       storyPhase: requireElement('story-phase'),
       storyTitle: requireElement('story-title'),
       storyText: requireElement('story-text'),
@@ -829,6 +891,7 @@ export class DeepForagersApp {
       if (this.overlays.isFactOpen()) {
         this.dom.factAskBar.classList.add('hidden');
       }
+      this.voiceDock.syncVisibility();
       return;
     }
 
@@ -838,6 +901,7 @@ export class DeepForagersApp {
       if (this.overlays.isFactOpen()) {
         this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
       }
+      this.voiceDock.syncVisibility();
       if (health.ok && health.buildVersion) {
         if (this.knownBuildVersion === null) {
           this.knownBuildVersion = health.buildVersion;
@@ -1464,6 +1528,8 @@ export class DeepForagersApp {
           this.overlays.closeGeminiDrawer(true);
         } else if (this.overlays.isFactOpen()) {
           this.overlays.closeFactPopup(true);
+        } else if (this.voiceDock.isActive()) {
+          this.voiceDock.cancelActiveTurn();
         } else if (this.cinemaMode) {
           this._setCinemaMode(false);
         } else if (this.started) {
@@ -1524,6 +1590,7 @@ export class DeepForagersApp {
 
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (this.voiceDock.handleKeyDown(e)) return;
       const key = e.key.toLowerCase();
 
       if (e.code === 'Space') {
@@ -1608,6 +1675,10 @@ export class DeepForagersApp {
           this._seekExperienceStep(Math.min(3, currentIdx + 1) as 0 | 1 | 2 | 3);
         }
       }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.voiceDock.handleKeyUp(e);
     });
   }
 
@@ -2070,6 +2141,8 @@ export class DeepForagersApp {
 
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
+    this.voiceDock.resetTrip();
+    this.voiceDock.syncVisibility();
     this.episodeBoundaryHoldSec = 0;
     s.episode = null;
     this._syncTopSwitcher(null);
@@ -2250,6 +2323,8 @@ export class DeepForagersApp {
 
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
+    this.voiceDock.resetTrip();
+    this.voiceDock.syncVisibility();
     this.episodeBoundaryHoldSec = 0;
     this.canvas.classList.remove('can-click');
 
@@ -3691,8 +3766,9 @@ export class DeepForagersApp {
     const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
 
+    const voiceHoldingClock = this.voiceDock.isBlockingChapterClock();
     // The touch "Leave the Ocean Reel?" prompt freezes the reel without `_setPaused()` (no narrator resume).
-    if (!this.paused && !this.reelPromptOpen) {
+    if (!this.paused && !this.reelPromptOpen && !voiceHoldingClock) {
       const dt = rawDt * (this.started && !this.screensaverActive ? this.speedMultiplier : 1);
       this._update(dt, rawDt);
       this._syncSoundscape(rawDt);
@@ -3733,6 +3809,9 @@ export class DeepForagersApp {
       }
       this._recordClickTrail(now);
       this._markDirty(true);
+    } else if (voiceHoldingClock && !this.paused && !this.reelPromptOpen) {
+      this.state.time += rawDt * 0.45;
+      this.renderDirty = true;
     }
 
     const inspectKind = this.state.episode?.kind ?? null;
@@ -4127,6 +4206,8 @@ export class DeepForagersApp {
     resetSimRuntime(this.simRuntime, this.tripNumber, Math.random);
     this.hud.resetTripProgress();
     this.hud.resetStoryArchive();
+    this.voiceDock.resetTrip();
+    this.voiceDock.syncVisibility();
     this.episodeBoundaryHoldSec = 0;
     this._syncTopSwitcher(null);
 
@@ -4620,6 +4701,8 @@ export class DeepForagersApp {
     this.screensaverSavedSpeed = this.speedMultiplier as 0.5 | 1 | 1.5 | 2;
     this.screensaverSavedXray = this.state.xrayMode;
     this.screensaverActive = true;
+    this.voiceDock.cancelActiveTurn();
+    this.voiceDock.syncVisibility();
     this.screensaverIdleStarted = isIdle;
     this.screensaverOwnsFullscreen = false;
     this.screensaverStartToken += 1;
@@ -4797,6 +4880,7 @@ export class DeepForagersApp {
     if (!this.screensaverActive) return;
     this._closeReelPrompt(false);
     this.screensaverActive = false;
+    this.voiceDock.syncVisibility();
     // A later session must never show or open this session's clip before its own first clip loads.
     this.screensaverCurrentClip = null;
     this.screensaverStartToken += 1;

@@ -171,6 +171,41 @@
             <span class="toggle-switch" aria-hidden="true"></span>
           </span>
         </button>
+        <button type="button" id="btn-settings-voice" class="settings-row-btn" role="switch" aria-checked="false">
+          <span class="settings-row-main">
+            <span class="btn-icon" aria-hidden="true">🎙️</span>
+            <span>Voice Questions (Adult Setup)</span>
+          </span>
+          <span class="settings-row-meta">
+            <kbd>V</kbd>
+            <span class="toggle-switch" aria-hidden="true"></span>
+          </span>
+        </button>
+        <div class="settings-voice-gate hidden" id="settings-voice-gate">
+          <p class="settings-voice-note">
+            Family setup: an adult (18+) must unlock voice questions via Gemini Live API.
+          </p>
+          <div class="settings-voice-challenge-row">
+            <label for="settings-voice-answer" id="settings-voice-challenge">7 × 8 = ?</label>
+            <input type="text" id="settings-voice-answer" inputmode="numeric" maxlength="4" placeholder="Answer" />
+          </div>
+          <label class="settings-voice-consent">
+            <input type="checkbox" id="settings-voice-consent" />
+            <span>I am 18+ and consent to family voice Q&amp;A</span>
+          </label>
+          <div class="settings-voice-actions">
+            <button type="button" class="btn-primary-xs" id="btn-unlock-voice">Unlock Voice Mic</button>
+            <span class="settings-voice-error hidden" id="settings-voice-error">Check answer &amp; 18+ consent</span>
+          </div>
+        </div>
+        <div class="settings-voice-limit-row hidden" id="settings-voice-limit-row">
+          <label for="settings-voice-limit-select">Voice questions per episode</label>
+          <select id="settings-voice-limit-select">
+            <option value="4">4 (Recommended)</option>
+            <option value="6">6</option>
+            <option value="8">8</option>
+          </select>
+        </div>
       </div>
 
       <div class="settings-section">
@@ -432,8 +467,63 @@
         <div class="story-spotlight-bar" id="story-spotlight-bar" aria-hidden="true">
           <div class="story-spotlight-fill" id="story-spotlight-fill"></div>
         </div>
+        <div class="voice-mic-wrap hidden" id="voice-mic-wrap">
+          <div class="voice-locked-toast hidden" id="voice-locked-toast" role="status" aria-live="polite"></div>
+          <button
+            type="button"
+            class="voice-mic-btn"
+            id="voice-mic-btn"
+            aria-label="Hold to ask Gemini a question by voice (V)"
+            title="Hold to ask a question (or hold V)"
+          >
+            <svg class="voice-budget-ring" viewBox="0 0 64 64" aria-hidden="true">
+              <circle class="voice-budget-track" cx="32" cy="32" r="29" />
+              <circle class="voice-budget-arc" id="voice-budget-arc" cx="32" cy="32" r="29" />
+            </svg>
+            <span class="voice-wave-rings" aria-hidden="true">
+              <span class="voice-wave-ring r1"></span>
+              <span class="voice-wave-ring r2"></span>
+              <span class="voice-wave-ring r3"></span>
+            </span>
+            <span class="voice-mic-glyph" aria-hidden="true">
+              <svg class="voice-icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0" />
+                <line x1="12" y1="18" x2="12" y2="21" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+              </svg>
+              <svg class="voice-icon-speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+              </svg>
+            </span>
+          </button>
+          <span class="voice-mic-sub" id="voice-mic-sub">Hold to ask</span>
+        </div>
         <div class="story-icon" id="story-icon" aria-hidden="true">🌊</div>
-        <div class="story-body">
+        <div class="voice-qa-panel hidden" id="voice-qa-panel">
+          <div class="voice-qa-top">
+            <span class="voice-qa-badge" id="voice-qa-badge">■ Story paused</span>
+            <div class="voice-qa-bars hidden" id="voice-qa-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <button type="button" class="voice-type-instead-btn" id="btn-voice-type-instead">Type instead</button>
+          </div>
+          <div class="voice-qa-question" id="voice-qa-question">Listening… ask your question!</div>
+          <div class="voice-qa-answer" id="voice-qa-answer"></div>
+          <div class="voice-qa-bottom-row">
+            <div class="voice-qa-status" id="voice-qa-status">Release mic when done</div>
+            <span class="voice-book-nudge hidden" id="voice-book-nudge" aria-hidden="true">
+              Full Chat
+              <svg class="voice-book-arrow" viewBox="0 0 20 14" width="16" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="2" y1="7" x2="17" y2="7" />
+                <polyline points="11 2 17 7 11 12" />
+              </svg>
+            </span>
+          </div>
+        </div>
+        <div class="story-body" id="story-body">
           <div class="story-meta-row">
             <div class="story-phase-wrap">
               <div class="story-phase" id="story-phase">SURFACE BREACHING</div>

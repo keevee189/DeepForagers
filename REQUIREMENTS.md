@@ -232,6 +232,10 @@ All **17 non-prey Antarctic neighbors** populate their natural polar depth range
   - Spoken-cadence naturalist cues (10–18 words, ~3–5 s) covering all 8 Rare Ocean Episode chapters plus core diver launches, signature X-Ray adaptation milestones, sleep reveals, hunts, and surfacing.
   - Hybrid playback: automatically plays pre-generated studio Gemini TTS clips from `audio/narration/<cueId>.wav` (batch-generated via `npm run generate:narration`) when present, and falls back seamlessly to calm offline Web Speech API synthesis (`pickNaturalistVoice`).
   - Strict anti-queue pacing: deduplicates cues per trip, drops overlapping standard cues, auto-skips at `2×` speed, stops cleanly on pause/new trip, stays active in Cinema Mode (`H`), and ducks ambient/SFX audio by ~8 dB while speaking alongside an animated `.narrator-wave` indicator.
+- **Ask Out Loud — Push-to-Talk Voice Questions (`ts/voiceDock.ts`, `ts/liveVoiceClient.ts`, `POST /api/live-token`)**:
+  - Hidden by default until an adult unlocks it in Settings (`7 × 8 = ?` + 18+ consent checkbox, persisted in `localStorage`) and hidden in Screensaver mode.
+  - Push-to-talk mic button on the left of `.story-card` (`pointerdown` → `pointerup` or hold `V`; `20 s` hold cap; `< 300 ms` quick taps show `"Hold the mic while you talk!"`).
+  - Pauses narration and chapter clock while keeping `state.time` ambient ocean motion alive, shows colorful circular ocean waves + live mic-level bars, streams `gemini-4-live` (`Kore`, `en-AU`) spoken audio + `"You asked: …"` and output captions, supports early stop (`Esc` or tap speaker) and `"Type instead"` fallback, enforces a `4`/episode limit with a `0/25/50/75/100%` circular ring (disabling the mic at `100%` until the next episode/dive), and displays completed voice Q&A in a dedicated section below the storyline inside the Dive Story Archive.
 
 ---
 

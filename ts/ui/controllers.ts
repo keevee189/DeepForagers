@@ -136,6 +136,7 @@ export interface DomRefs {
   storySpotlightBar: HTMLElement;
   storySpotlightFill: HTMLElement;
   storyIcon: HTMLElement;
+  storyBody: HTMLElement;
   storyPhase: HTMLElement;
   storyTitle: HTMLElement;
   storyText: HTMLElement;
@@ -508,6 +509,29 @@ export class HudController {
     this.dom.storyPhase.textContent = phase;
     this.dom.storyTitle.textContent = title;
     this.dom.storyText.textContent = text;
+  }
+
+  /** Appends a completed voice Q&A turn into the Dive Story Archive without altering the active beat. */
+  public appendVoiceQaToStoryLog(question: string, answer: string): void {
+    const cleanQ = question.trim();
+    const cleanA = answer.trim();
+    if (!cleanQ && !cleanA) return;
+    const meta = this.getStoryMeta?.();
+    const entry: StoryLogEntry = {
+      icon: '🎙️',
+      timeLabel: meta?.timeLabel ?? '0 min',
+      title: cleanQ ? `Asked: ${cleanQ}` : 'Voice Question',
+      text: cleanA || '(Spoken answer)',
+      phase: 'GEMINI VOICE Q&A',
+    };
+    if (meta?.depthMeters !== undefined) entry.depthMeters = meta.depthMeters;
+    if (meta?.chapter !== undefined) entry.chapter = meta.chapter;
+    if (meta?.chapterCount !== undefined) entry.chapterCount = meta.chapterCount;
+    this.storyArchive.push(entry);
+    if (this.storyArchive.length > 60) {
+      this.storyArchive.shift();
+    }
+    this._syncStoryArchiveBadge();
   }
 
   private _syncStoryArchiveBadge(): void {
@@ -1614,12 +1638,15 @@ export class OverlaysController {
     timeline.className = 'story-log-timeline';
     timeline.setAttribute('aria-label', 'Turn-by-turn dive story timeline');
 
+    const storyEntries = entries.filter((entry) => entry.phase !== 'GEMINI VOICE Q&A');
+    const voiceEntries = entries.filter((entry) => entry.phase === 'GEMINI VOICE Q&A');
+
     // In compact mode, keep <= 2 beats expanded by default; collapse earlier beats when 3+ beats exist.
-    const collapseEarlierInCompact = entries.length >= 3;
+    const collapseEarlierInCompact = storyEntries.length >= 3;
     let currentBeatEl: HTMLElement | null = null;
 
-    entries.forEach((entry, idx) => {
-      const isCurrent = idx === entries.length - 1;
+    storyEntries.forEach((entry, idx) => {
+      const isCurrent = idx === storyEntries.length - 1;
       const isCollapsible = !isCurrent && collapseEarlierInCompact;
 
       const item = document.createElement('article');
@@ -1741,6 +1768,33 @@ export class OverlaysController {
     paperCard.appendChild(footer);
 
     this.dom.geminiMessages.appendChild(paperCard);
+
+    if (voiceEntries.length > 0) {
+      const voiceSection = document.createElement('section');
+      voiceSection.className = 'story-voice-qa-card';
+      voiceSection.setAttribute('aria-label', 'Your voice questions');
+
+      const voiceHeading = document.createElement('div');
+      voiceHeading.className = 'story-voice-qa-heading';
+      voiceHeading.textContent = '🎙️ YOUR VOICE QUESTIONS';
+      voiceSection.appendChild(voiceHeading);
+
+      for (const vEntry of voiceEntries) {
+        const qaItem = document.createElement('div');
+        qaItem.className = 'story-voice-qa-item';
+        const qEl = document.createElement('div');
+        qEl.className = 'story-voice-qa-q';
+        qEl.textContent = vEntry.title;
+        const aEl = document.createElement('div');
+        aEl.className = 'story-voice-qa-a';
+        aEl.textContent = vEntry.text;
+        qaItem.appendChild(qEl);
+        qaItem.appendChild(aEl);
+        voiceSection.appendChild(qaItem);
+      }
+
+      this.dom.geminiMessages.appendChild(voiceSection);
+    }
 
     if (
       document.activeElement instanceof HTMLElement &&
