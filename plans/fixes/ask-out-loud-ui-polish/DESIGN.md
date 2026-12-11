@@ -14,7 +14,7 @@
 - **Feature this fixes:** [`plans/features/ask-out-loud/DESIGN.md`](../../features/ask-out-loud/DESIGN.md)
 - **Base branch:** `20261211-1-ask-out-loud`.
 - **Builder:** Antigravity (Vijay, Dec 11).
-- **Source:** Claude's live walk on Vijay's 8123 server, Dec 11, headless Chrome + fake mic, Whale Fall, one real Gemini Live call. Screenshots: untracked `.aol-shots/` in the repo root (mobile = 24, 25; answering overlap = 10).
+- **Source:** Claude's live walk on Vijay's 8123 server, Dec 11, headless Chrome + fake mic, Whale Fall, one real Gemini Live call. Screenshots: mobile = [`24`](./shots/24-mobile-390x844-unlocked.png), [`25`](./shots/25-mobile-390x844-dock-without-mic-for-comparison.png); answering overlap = [`10`](./shots/10-state-answering_q.png).
 
 ## 1. Problem & Root Cause
 Everything else in the walk matched the spec (gate 0, adult math + 18+ consent, hold → think → answer → resume with story clock frozen, Screensaver hides mic, Story Log "Your voice questions", no console errors). Four deviations:
