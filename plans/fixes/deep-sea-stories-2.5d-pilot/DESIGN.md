@@ -4,20 +4,20 @@
 
 **Status: Implemented (Learn gate ready)** — F0 + Humboldt Pilot + `P.ui2` implemented and reviewed to `PASS`; Q4, Q5, and Q9 decided (2026-12-10). Ready for Learn-gate sign-off & archival.
 
-> **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes are scoped in [`deep-sea-stories-2.5d-rollout`](../shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) (`Status: Exploring`), written from the pilot's lessons and linking back here for the inventory (§2.3). The pre-pilot batch draft is kept in §2.5b only as input to that spec.
+> **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes are scoped in [`deep-sea-stories-2.5d-rollout`](../../features/shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) (`Status: Exploring`), written from the pilot's lessons and linking back here for the inventory (§2.3). The pre-pilot batch draft is kept in §2.5b only as input to that spec.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | *"fix, spec approved. Lets commit the spec and push it out to origin."* Drafted at `b9d202a`; branch `20261209-deep-sea-stories-2.5d-pilot`. Q1–Q3, Q6–Q8 and Q10 decided (Decision Log); Q4, Q5 and Q9 settled at Learn gate. |
 | Implemented | **Done** | 2026-12-10 | F0 (`95f6928`), Pilot (`c3bd3be`), Ch4 2.5D whale/tuna (`adf700a`), reviews (`ab5c9ea`). |
-| Learn gate | **Ready for sign-off** | 2026-12-10 | §2.5a filled in; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; [`deep-sea-stories-2.5d-rollout`](../shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) drafted. |
+| Learn gate | **Ready for sign-off** | 2026-12-10 | §2.5a filled in; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; [`deep-sea-stories-2.5d-rollout`](../../features/shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) drafted. |
 | Archived | Pending | | After Learn gate is signed off and Vijay says *"Verified, archive the fix"*. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (Track A is N/A; see §3).
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) (§3.5 2.5D world depth and the 2.5D checklist items), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (spotlights and targets only). [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md) is N/A: no sound changes.
 - **Basis:** [`plans/2.5d-migration-blueprint.md`](../../2.5d-migration-blueprint.md) §4 (5-step recipe) and §5 Phases 2–3, which this spec and its follow-up replace.
-- **Prior art:** [`spermy-in-2.5d`](../../features/shipped/spermy-in-2.5d/DESIGN.md), [`heros-in-2.5d`](../../features/shipped/heros-in-2.5d/DESIGN.md), [`heros-2.5d-polish-and-surface`](../shipped/heros-2.5d-polish-and-surface/DESIGN.md), [`heros-2.5d-review-fixes`](../shipped/heros-2.5d-review-fixes/DESIGN.md) and its review [`report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md), and [`episode-interaction-physics`](../shipped/episode-interaction-physics/DESIGN.md), which this branch adds.
+- **Prior art:** [`spermy-in-2.5d`](../../features/shipped/spermy-in-2.5d/DESIGN.md), [`heros-in-2.5d`](../../features/shipped/heros-in-2.5d/DESIGN.md), [`heros-2.5d-polish-and-surface`](../../features/shipped/heros-2.5d-polish-and-surface/DESIGN.md), [`heros-2.5d-review-fixes`](../shipped/heros-2.5d-review-fixes/DESIGN.md) and its review [`report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md), and [`episode-interaction-physics`](../../features/shipped/episode-interaction-physics/DESIGN.md), which this branch adds.
 
 ---
 

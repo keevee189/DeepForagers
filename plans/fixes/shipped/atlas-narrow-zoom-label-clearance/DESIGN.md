@@ -2,7 +2,7 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/`).
 
-> **Follows up** [`atlas-mobile-world-view`](../atlas-mobile-world-view/DESIGN.md), which fixed the phone World View. This fix covers the zoomed-in regions on phones, which still let name tags touch or cover markers.
+> **Follows up** [`atlas-mobile-world-view`](../../../features/shipped/atlas-mobile-world-view/DESIGN.md), which fixed the phone World View. This fix covers the zoomed-in regions on phones, which still let name tags touch or cover markers.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |

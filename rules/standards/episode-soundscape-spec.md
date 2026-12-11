@@ -1,6 +1,6 @@
 # DeepForagers — Episode Soundscape Spec ("A Living Ocean You Can Hear")
 
-> **Status:** Active Project Standard (adopted 2026-12-03 by fix [`episode-soundscape-richness`](../../plans/fixes/shipped/episode-soundscape-richness/DESIGN.md))
+> **Status:** Active Project Standard (adopted 2026-12-03 by feature [`episode-soundscape-richness`](../../plans/features/shipped/episode-soundscape-richness/DESIGN.md))
 > **Scope:** The sound of every Rare Ocean Episode: `ts/soundscape.ts` (registry, cue table, scheduler, bed depth law), `ts/audio.ts` (bed mixer and synths), `ts/simEngine.ts` (sound events), and `ts/app.ts` (dispatch). Hero Diver dives follow rule 2 (habitat bed) only; their echolocation, coda, trill, and click streams are the reference for "rich".
 > **Enforced by:** `tests/soundscape.test.ts`.
 > **Companion Specs:** [episode-pacing-and-continuity-spec.md](./episode-pacing-and-continuity-spec.md) · [high-speed-replay-spec.md](./high-speed-replay-spec.md) · [episode-platform-and-ux-spec.md](./episode-platform-and-ux-spec.md)

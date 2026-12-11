@@ -1,6 +1,6 @@
 # Episode 20 Sailfish — Nice-to-Have Fixes (Deferred)
 
-> **Status:** Deferred (logged 2026-12-03). None of these block archival: both post-implementation reviews (`/grill-this 20261203` and `/audit-me … http://localhost:8123`, re-run on a clean tree at `5f9c016`) found **no open Must-Fix items**. Pick these up after the higher-priority work (first: [`plans/fixes/shipped/episode-soundscape-richness`](../../../fixes/shipped/episode-soundscape-richness/DESIGN.md) (done, archived 2026-12-03)).
+> **Status:** Deferred (logged 2026-12-03). None of these block archival: both post-implementation reviews (`/grill-this 20261203` and `/audit-me … http://localhost:8123`, re-run on a clean tree at `5f9c016`) found **no open Must-Fix items**. Pick these up after the higher-priority work (first: [`plans/features/shipped/episode-soundscape-richness`](../../../features/shipped/episode-soundscape-richness/DESIGN.md) (done, archived 2026-12-03)).
 >
 > **How to work these:** Sailfish-only items (S1–S8) are small polish changes to an implemented episode, so take them through the fixes workflow (`plans/fixes/<id>/DESIGN.md` from `FIX_TEMPLATE.md`, Track B unless noted) in one batch. Platform-wide items (P1–P4) affect other episodes too and each deserve their own fix spec. Source of each finding: [`DESIGN.md` §13](./DESIGN.md#13-post-implementation-findings).
 >

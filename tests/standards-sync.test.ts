@@ -111,9 +111,9 @@ describe('Process & technical standards stay in sync', () => {
   it('records a filled-in /check-code review row in every archived DESIGN.md (from 2026-12-03 on)', () => {
     // Folders archived before the review row existed are exempt by name; every new archive must carry the row.
     const legacy = new Set([
-      'fixes/shipped/high-speed-replay-retrofit',
+      'features/shipped/high-speed-replay-retrofit',
       'fixes/shipped/pill-clamp-hud-clearance',
-      'fixes/shipped/unique_routes_to_experiences',
+      'features/shipped/unique_routes_to_experiences',
       'episodes/shipped/diver-b-emperor-penguin',
       'episodes/shipped/episode-06-orca-wave-wash-uplift',
       'episodes/shipped/episode-08-barreleye-fish',
@@ -135,13 +135,13 @@ describe('Process & technical standards stay in sync', () => {
     // Archived before the 2026-12-05 switch to /check-code; these keep their /grill-this row. Every later archive
     // needs a /check-code row whose verdict is a final PASS.
     const preSwitch = new Set([
-      'fixes/shipped/atlas-mobile-world-view',
+      'features/shipped/atlas-mobile-world-view',
       'fixes/shipped/atlas-narrow-zoom-label-clearance',
-      'fixes/shipped/atlas-pacific-coast-cluster',
-      'fixes/shipped/episode-soundscape-richness',
-      'fixes/shipped/hero-inspect-zoom',
+      'features/shipped/atlas-pacific-coast-cluster',
+      'features/shipped/episode-soundscape-richness',
+      'features/shipped/hero-inspect-zoom',
       'fixes/shipped/ocean-reel-exit-fixes',
-      'fixes/shipped/thresher-closeup-scale',
+      'features/shipped/thresher-closeup-scale',
       'episodes/shipped/diver-a-leatherback-turtle',
       'episodes/shipped/episode-20-sailfish',
       'episodes/shipped/episode-21-giant-pacific-octopus',
