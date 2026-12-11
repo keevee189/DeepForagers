@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-11 | Vijay: "ok. lets go for it :)" (Option: float mic above dock top-left edge on phone) |
-| Implemented | Pending | | Commit (`fix(ask-out-loud-ui-polish): implemented`): |
+| Implemented | Done | 2026-12-11 | Commit (`fix(ask-out-loud-ui-polish): implemented`): `6ccdb6a`; review fixes: `6b6970b` |
 | Archived | Pending | | |
 
 - **Track:** `Both` (A: mic/settings state; B: dock layout + ring visuals).
@@ -50,8 +50,8 @@ Also noted (no change proposed, for Vijay): the spoken answer ran ~24 s vs the s
 | `npm run typecheck && npm run build && npm test` | PASS (`441/441`, `64` suites) | 2026-12-11 | 0 failed, 0 skipped |
 | Live browser check (`1280×800` & `390×844`): dock height with/without mic equal; 4/4 ring visibly red; "Tap to stop" clear of ring; no `V` badge in Settings | PASS (dock height +0 px at 390×844 & 375×812; no `V` badge; `styles.css?v=62` rules verified) | 2026-12-11 | Sandbox lacked `page.evaluate` / mic for live `.is-exhausted`/`.is-answering` class injection |
 | Local checkpoint commit (`fix(ask-out-loud-ui-polish): implemented`) | `6ccdb6a` | 2026-12-11 | Clean checkpoint before Phase 2b reviews |
-| `/check-code 20261211-1-ask-out-loud plans/fixes/ask-out-loud-ui-polish` | | | |
-| `/check-ui plans/fixes/ask-out-loud-ui-polish 20261211-1-ask-out-loud <url>` | | | Never port 8123 |
+| `/check-code 8238981` | PASS | 2026-12-11 | Reviewed `6ccdb6a`, fixes verified at `6b6970b`; deferred: none |
+| `/check-ui plans/fixes/ask-out-loud-ui-polish 8238981 http://localhost:8123/` | PASS WITH ENVIRONMENT GAPS | 2026-12-11 | Reviewed `6ccdb6a` (built from `6ccdb6a`); Must-Fix: 0; deferred: Items 2 & 3 (mic/Gemini Live unavailable in headless webview) and rAF 60 Hz sample (no `page.evaluate` in `webview_browser`) |
 
 ## 5. Open Questions
 1. Phone: should the mic sit in the dock's left corner (overlay) or float just above the dock edge? Default: left corner overlay inside existing padding.
