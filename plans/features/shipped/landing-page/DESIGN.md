@@ -4,7 +4,7 @@
 > **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX & Navigation Architecture  
 > **Interactive Prototype:** [preview.html](./preview.html)  
-> **Backlog Reference:** [ideas.md — Idea 13](../ideas.md)
+> **Backlog Reference:** [ideas.md — Idea 13](../../../episodes/shipped/ideas.md)
 
 ---
 

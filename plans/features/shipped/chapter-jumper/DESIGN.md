@@ -4,7 +4,7 @@
 > **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX — Episode & Dive Playback Control  
 > **Interactive Prototype:** [preview.html](./preview.html)  
-> **Backlog Reference:** [ideas.md — Idea 11](../ideas.md)
+> **Backlog Reference:** [ideas.md — Idea 11](../../../episodes/shipped/ideas.md)
 
 ---
 

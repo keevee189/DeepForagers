@@ -4,7 +4,7 @@
 > **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX — Global Ocean Geography & Spatial Context  
 > **Interactive Prototype:** [preview.html](./preview.html)  
-> **Backlog Reference:** [ideas.md — Idea 14](../ideas.md)
+> **Backlog Reference:** [ideas.md — Idea 14](../../../episodes/shipped/ideas.md)
 
 ---
 

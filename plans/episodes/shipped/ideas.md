@@ -15,7 +15,7 @@ This archive holds platform and AI experience ideas graduated from [plans/episod
 - **Signature Stage**: Moonlit night reef with 475 nm blue light shafts, Tier A *Acropora* colony & polyp (`2×` Inspect Zoom), cached glow sprites for the upward snowstorm, two-tone nocturnal cardinalfish, Tier 4 `LUNAR & SPAWN` card, `coral_reef` soundscape, 4 clickable targets (`coral_polyp_colony`, `coral_cryptochrome`, `coral_egg_bundle`, `coral_planula`), and 5-layer cnidarian Radiographic X-Ray (aragonite cup, cryptochrome ring, gastrovascular cavity, lipid-buoyant bundle, Ch 4 planula basal plate). Reviewed with `/check-code` and `/check-ui` (both PASS at `21048f6`).
 
 ### Platform Feature: Screensaver Mode — "Ocean Reel" (`V` / `✦ Screensaver` / `60 s` Idle) · `[Implemented]`
-- **Design Package**: [DESIGN.md](./screensaver-mode/DESIGN.md) • [Interactive Preview (`preview.html`)](./screensaver-mode/preview.html) • [Storyboard (`storyboard.svg`)](./screensaver-mode/storyboard.svg)
+- **Design Package**: [DESIGN.md](../../features/shipped/screensaver-mode/DESIGN.md) • [Interactive Preview (`preview.html`)](../../features/shipped/screensaver-mode/preview.html) • [Storyboard (`storyboard.svg`)](../../features/shipped/screensaver-mode/storyboard.svg)
 - **Experience**: Plays all 21 Rare Ocean Episodes + 6 Hero Foragers (`27` clips total) in a non-repeating shuffle-bag (`ts/screensaver.ts`) as a non-interactive Cinema Mode highlight reel with `0.6 s` `#040c18` crossfades, auto-enabled X-Ray on curated anatomy-star clips, muted narration, and ambient `EPISODE_SOUNDSCAPE` audio that shuts off on exit back to the Atlas. Manual launch (`V` / `✦ Screensaver`) enters full-screen; `60 s` idle auto-start runs in-page with a persisted `idleReel` switch in the auto-hiding, highly transparent `#screensaver-pill` (`▶ <Title>`, `Open`, `Exit Esc`).
 
 ### Episode 10: Blue-Tailed Giant Larvacean (*Bathochordaeus mcnutti*) — *The 1-Meter Mucus Palace* (`~100 m → canyon floor`, `~132 s`) · `[Implemented]`
@@ -327,7 +327,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ### Idea 13: Full-Viewport Tabbed Landing Page & Simplified Completion Modal
 
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/episodes/shipped/idea-13-landing-page/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/episodes/shipped/idea-13-landing-page/preview.html)
+- **Design Package**: [DESIGN.md](../../features/shipped/landing-page/DESIGN.md) • [Interactive Preview (`preview.html`)](../../features/shipped/landing-page/preview.html)
 
 #### Concept & UX Design
 - **Full-Viewport Translucent Landing Shell & Editorial Hero**: Replaces the bottom-docked `#welcome-overlay` modal with a scrollable `inset: 0` dark-glass landing shell (`width: min(92vw, 1120px)`) floating over the live calm ambient ocean canvas. Features a full-width 5-sentence editorial hero (`text-wrap: pretty`) with the whale and seal silhouettes inline beside the **DeepForagers** wordmark. While `#app.is-onboarding` is active, `.top-bar`, HUD panels, depth ruler, progress rail, Story Dock, and `#btn-gemini-fab` stay hidden, and global in-dive hotkeys + `Esc` dismissal are disabled.
@@ -378,7 +378,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ### Idea 14: Interactive Expedition Mini-Globe ("Where on Earth?")
 
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/episodes/shipped/idea-14-expedition-mini-globe/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/episodes/shipped/idea-14-expedition-mini-globe/preview.html)
+- **Design Package**: [DESIGN.md](../../features/shipped/expedition-mini-globe/DESIGN.md) • [Interactive Preview (`preview.html`)](../../features/shipped/expedition-mini-globe/preview.html)
 
 #### Concept & Living Cartography Beats
 - **Zero-Distortion 3D Orthographic Globe (`ts/geoMap.ts`)**: Bundles 33 enriched offline landmass polygons (including Baffin & Ellesmere Islands, South Georgia, Falklands, Cuba, Baja California, Philippines, and Antarctica) projected via an orthonormal camera basis (`[-89.5°, 89.5°]` clamp) with true **Sutherland–Hodgman `z >= 0` front-hemisphere clipping** and circular limb arc stitching.
@@ -412,7 +412,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ### Idea 15: Living Ocean Expedition Atlas Landing Page, Decluttered Live Top Bar & Auto-Summary End Slate
 
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/episodes/shipped/idea-15-expedition-atlas-landing/DESIGN.md)
+- **Design Package**: [DESIGN.md](../../features/shipped/expedition-atlas-landing/DESIGN.md)
 
 #### Concept & Living Cartography Beats
 - **Unified Equal-Earth Expedition Atlas (`ts/atlasMap.ts`)**: Replaces the two-tab landing gallery with an offline Equal-Earth flat world map overlaid on the live ocean canvas, reusing bundled `LAND_POLYGONS` with Antarctica cleanly split at `±180°` along `-89.5°S` (`FLAT_LAND_POLYGONS`, zero horizontal chord artifacts).
@@ -428,7 +428,7 @@ Every chat request includes a structured snapshot of what is happening on screen
 
 ### Idea 11: In-Place Story Card Chapter & Phase Jumper + Icon-Only Cinema Mode Restore Button
 
-- **Design Package**: [DESIGN.md](file:///home/antigravity_users/work/DeepForagers/plans/episodes/shipped/idea-11-chapter-jumper/DESIGN.md) • [Interactive Preview (`preview.html`)](file:///home/antigravity_users/work/DeepForagers/plans/episodes/shipped/idea-11-chapter-jumper/preview.html)
+- **Design Package**: [DESIGN.md](../../features/shipped/chapter-jumper/DESIGN.md) • [Interactive Preview (`preview.html`)](../../features/shipped/chapter-jumper/preview.html)
 
 #### Concept & Zero-Clutter UX
 - **In-Place Story Card Chapter & Phase Jumper (`#phase-stepper`)**: Rather than adding an extra HUD panel, upgrades the existing 4-node `#phase-stepper` in the bottom Story Card header into enlarged (`0.8rem` / `7px` dot) clickable/keyboard-focusable controls across both **Rare Ocean Episodes** (`Ch 1`–`Ch 4` with `Ch N · M:SS · Key N` tooltips) and **Hero Diver** dives (`Surface` / `Descent` / `Hunt|Sleep` / `Ascent` with `Step N · <Label> · Key N` tooltips), plus `1`–`4` and `[` / `]` keyboard shortcuts.

@@ -4,7 +4,7 @@
 > **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX — Unified Geographic Landing Experience & Scalable Navigation  
 > **Interactive Prototype:** [preview.html](./preview.html)  
-> **Backlog Reference:** [ideas.md — Idea 15](../ideas.md)
+> **Backlog Reference:** [ideas.md — Idea 15](../../../episodes/shipped/ideas.md)
 
 ---
 

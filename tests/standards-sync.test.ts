@@ -127,10 +127,10 @@ describe('Process & technical standards stay in sync', () => {
       'episodes/shipped/episode-17-reef-manta-ray',
       'episodes/shipped/episode-18-marbled-electric-ray',
       'episodes/shipped/episode-19-scalloped-hammerhead',
-      'episodes/shipped/idea-11-chapter-jumper',
-      'episodes/shipped/idea-13-landing-page',
-      'episodes/shipped/idea-14-expedition-mini-globe',
-      'episodes/shipped/idea-15-expedition-atlas-landing',
+      'features/shipped/chapter-jumper',
+      'features/shipped/landing-page',
+      'features/shipped/expedition-mini-globe',
+      'features/shipped/expedition-atlas-landing',
     ]);
     // Archived before the 2026-12-05 switch to /check-code; these keep their /grill-this row. Every later archive
     // needs a /check-code row whose verdict is a final PASS.
@@ -146,7 +146,7 @@ describe('Process & technical standards stay in sync', () => {
       'episodes/shipped/episode-20-sailfish',
       'episodes/shipped/episode-21-giant-pacific-octopus',
       'episodes/shipped/episode-22-humboldt-squid',
-      'episodes/shipped/screensaver-mode',
+      'features/shipped/screensaver-mode',
     ]);
     let checked = 0;
     for (const area of ['fixes/shipped', 'features/shipped', 'episodes/shipped']) {

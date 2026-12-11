@@ -11,7 +11,7 @@
 
 - **Track:** `Both`. Track A because exit paths, `history`, `popstate`, focus and the full-screen hand-off change. Track B (light) because a new on-screen modal is drawn over the reel.
 - **Governing standards (if Track B):** [`episode-platform-and-ux-spec.md`](../../../../rules/standards/episode-platform-and-ux-spec.md) (exit hierarchy, keyboard parity, touch targets). No episode renderer, X-Ray, callout, pacing, replay, dimensional-rendering or soundscape code changes; the soundscape is only ducked while the modal is open (already allowed by the reel's crossfade rule).
-- **Feature this fixes:** [`plans/episodes/shipped/screensaver-mode/DESIGN.md`](../../../episodes/shipped/screensaver-mode/DESIGN.md) (Decision Log D6, D8, D15, D18).
+- **Feature this fixes:** [`plans/features/shipped/screensaver-mode/DESIGN.md`](../../../features/shipped/screensaver-mode/DESIGN.md) (Decision Log D6, D8, D15, D18).
 - **Branch:** `20261204-ocean-reel-exit-fixes`, cut from day branch `20261204` (or the current day branch when built).
 - **Preview:** [`preview.html`](./preview.html) — the touch modal's look and behaviour (tap to pause, 3 choices, 10 s auto-resume, idle toggle, phone/tablet frames).
 
