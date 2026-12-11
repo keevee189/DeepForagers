@@ -1,0 +1,57 @@
+# Fix Spec: Ask Out Loud UI polish (`ask-out-loud-ui-polish`)
+
+> **How to use:** Lives at `plans/fixes/ask-out-loud-ui-polish/DESIGN.md`. Do not modify production code until signed off (*"Fix spec approved"*). Archive to `plans/fixes/shipped/` after *"Verified, archive the fix"*.
+
+## Status & Sign-Off Log
+| Gate | Status | Date | User's words / Notes |
+| :--- | :--- | :--- | :--- |
+| Fix Spec | Exploring | 2026-12-11 | Vijay: "yes please" (write the 4 deviations up as a fix spec) |
+| Implemented | Pending | | Commit (`fix(ask-out-loud-ui-polish): implemented`): |
+| Archived | Pending | | |
+
+- **Track:** `Both` (A: mic/settings state; B: dock layout + ring visuals).
+- **Governing standards:** [`rules/standards/`](../../rules/standards/) files covering live-HUD clearance and phone layout (builder lists the exact ones in Track B).
+- **Feature this fixes:** [`plans/features/ask-out-loud/DESIGN.md`](../../features/ask-out-loud/DESIGN.md)
+- **Base branch:** `20261211-1-ask-out-loud`.
+- **Builder:** Antigravity (Vijay, Dec 11).
+- **Source:** Claude's live walk on Vijay's 8123 server, Dec 11, headless Chrome + fake mic, Whale Fall, one real Gemini Live call. Screenshots: untracked `.aol-shots/` in the repo root (mobile = 24, 25; answering overlap = 10).
+
+## 1. Problem & Root Cause
+Everything else in the walk matched the spec (gate 0, adult math + 18+ consent, hold → think → answer → resume with story clock frozen, Screensaver hides mic, Story Log "Your voice questions", no console errors). Four deviations:
+
+1. **Phone dock grows (Must-Fix).** Spec §1 step 1: the mic "never adds vertical dock height". At 390×844 the mic is a compact 46 px with no label, but its column narrows the story text to ~225 px, so the dock wraps to **355 px vs 258 px** without the mic (+97 px, +38%).
+2. **Limit-reached ring invisible (Should-Fix).** Spec: the ring glows red at 100% (e.g. 4/4). The red arc glow (`styles.css:7332`) is washed out by the disabled button's `opacity: 0.45` + `filter: grayscale(0.85)` applied to the whole button (`styles.css:7296`).
+3. **"Tap to stop" overlaps the speaker ring on desktop (Should-Fix).** In the answering state the label sits on the bottom of the wave ring. The 11 px gap from db45a32 only fixed the idle ring.
+4. **Misleading `V` badge in Settings (Should-Fix).** The "Voice Questions (Adult Setup)" row shows a `V` key badge, but `V` holds the mic in a dive and starts the Screensaver on the Atlas; it never toggles this setting.
+
+Also noted (no change proposed, for Vijay): the spoken answer ran ~24 s vs the spec's ~15–20 s. Could be tightened in the system prompt later.
+
+## 2. Proposed Fix & Files Touched
+1. **Phone dock:** at `max-width: 767px`, take the mic out of the text's flow so text keeps full width: e.g. position the 46 px mic absolutely in the dock's left padding/corner (or overlay it on the dock edge) and reserve only horizontal padding that doesn't cause extra wrapping. Target: dock height with mic ≤ height without mic + 0 px at 390×844 and 375×812 in all three Story Dock states. Files: `styles.css` (dock + mic mobile block), `index.html`/dock markup only if a wrapper is needed.
+2. **Ring at limit:** move the disabled dimming from the button to its inner icon/label (or exclude the ring layer), so the red ring stays full-strength and glows at 100%. Keep the disabled affordance (cursor, aria-disabled, greyed icon). Files: `styles.css` ~7290–7340.
+3. **"Tap to stop":** in the answering state, offset the label below the ring's maximum wave radius (same rule as the idle fix in db45a32, applied to the answering state's larger ring). Files: `styles.css`.
+4. **Settings badge:** remove the `V` badge from the Voice Questions settings row (keep `V` documented where it actually applies, e.g. the mic tooltip "Hold V"). Files: settings markup/controller (`index.html` or `ts/ui/controllers.ts`, builder confirms).
+
+**Not in scope:** answer length/system prompt, untested paths (permission denied, offline, early stop, 20 s cap: code-reviewed only at `liveVoiceClient.ts:219-260`).
+
+## 3. Track Checklists
+### Track A — UI, Routing & State Edge Cases
+- [ ] **Omitted vs. Explicit Inputs:** removing the badge doesn't change the stored unlock/limit in `localStorage`.
+- [ ] **Idempotency & Re-Entry:** limit-reached state survives chapter jump / re-entering the episode exactly as before.
+- [ ] **History & Focus Hygiene:** disabled mic keeps `aria-disabled` and focus behaviour unchanged.
+
+### Track B — Visual, Simulation & Standards Retrofit
+- [ ] **Applicable standards:** phone layout and HUD clearance standards checked for the dock at 390×844 and 375×812; mic doesn't cover story text or the phase stepper.
+- [ ] **Factual claims:** N/A — no copy or numbers change.
+
+## 4. Verification & Review Record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| Live browser check (`1280×800` & `390×844`): dock height with/without mic equal; 4/4 ring visibly red; "Tap to stop" clear of ring; no `V` badge in Settings | | | Use fake mic + stored limit=1 to reach 1/1 without paid calls |
+| Local checkpoint commit (`fix(ask-out-loud-ui-polish): implemented`) | | | |
+| `/check-code 20261211-1-ask-out-loud plans/fixes/ask-out-loud-ui-polish` | | | |
+| `/check-ui plans/fixes/ask-out-loud-ui-polish 20261211-1-ask-out-loud <url>` | | | Never port 8123 |
+
+## 5. Open Questions
+1. Phone: should the mic sit in the dock's left corner (overlay) or float just above the dock edge? Default: left corner overlay inside existing padding.
