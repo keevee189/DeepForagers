@@ -151,7 +151,8 @@ describe('Process & technical standards stay in sync', () => {
     let checked = 0;
     for (const area of ['fixes/shipped', 'features/shipped', 'episodes/shipped']) {
       const dir = path.join(REPO_ROOT, 'plans', area);
-      if (!fs.existsSync(dir)) continue;
+      // A missing archive folder would silently skip every review-row check, so it fails instead.
+      assert.ok(fs.existsSync(dir), `plans/${area}/ is missing (archived folders live there)`);
       for (const slug of fs.readdirSync(dir).sort()) {
         const designPath = path.join(dir, slug, 'DESIGN.md');
         if (!fs.existsSync(designPath) || legacy.has(`${area}/${slug}`)) continue;

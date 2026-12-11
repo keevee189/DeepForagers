@@ -3,7 +3,7 @@
 > **Idea ID:** `idea-15-expedition-atlas-landing`  
 > **Status:** `Implemented` *(Taxonomy: `Exploring` | `Approved` | `Parked` | `Implemented`)*  
 > **Category:** Platform UX — Unified Geographic Landing Experience & Scalable Navigation  
-> **Interactive Prototype:** [preview.html](./preview.html)  
+> **Interactive Prototype:** Prototype not kept; see the live Atlas.  
 > **Backlog Reference:** [ideas.md — Idea 15](../../../episodes/shipped/ideas.md)
 
 ---
