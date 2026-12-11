@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-11 | Vijay: "ok. lets go for it :)" (Option: float mic above dock top-left edge on phone) |
 | Implemented | Done | 2026-12-11 | Commit (`fix(ask-out-loud-ui-polish): implemented`): `6ccdb6a`; review fixes: `6b6970b` |
-| Archived | Pending | | |
+| Archived | Shipped | 2026-12-11 | Vijay: "verified. lets archive it :)" |
 
 - **Track:** `Both` (A: mic/settings state; B: dock layout + ring visuals).
 - **Governing standards:** [`rules/standards/`](../../rules/standards/) files covering live-HUD clearance and phone layout (builder lists the exact ones in Track B).
