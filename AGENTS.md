@@ -68,7 +68,7 @@ New **Hero Divers**, **Rare Ocean Episodes** and **major visual or platform feat
   3. The shipped narration, callouts, and telemetry match the Science Claims Table.
   4. Every Standards Compliance checkbox is ticked (or marked `N/A` with a reason).
 - **Trigger:** ONLY after the user and agent **explicitly agree** to archive (e.g., *"Verified, archive it"*). Completing implementation or passing tests is never by itself approval to archive.
-- **Actions:** Move `plans/episodes/<slug>/` to `plans/episodes/shipped/<slug>/` and move the item's entry from `plans/episodes/ideas.md` to `plans/episodes/shipped/ideas.md`.
+- **Actions:** Move `plans/episodes/<slug>/` to `plans/episodes/shipped/<slug>/` and move the item's entry from `plans/episodes/ideas.md` to `plans/episodes/shipped/ideas.md`. If an episode spec is abandoned / won't-fix, move it to `plans/episodes/abandoned/<slug>/` instead (created when first needed).
 
 ---
 
@@ -88,13 +88,13 @@ Fixes, targeted platform improvements, standards retrofits, and new user-facing 
     1. **Binding `rules/standards/*.md` invariants:** Address every touched standard ($C^0$ seam continuity, narration headroom, `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C dimensional rendering & crowd sprite caching, X-Ray skin fade).
     2. **Science Claims:** Any added or modified narration, callout, or telemetry numbers must cite verified sources (and match the episode's Science Claims Table where present).
 - **Local Checkpoint & Review:** Once `npm run typecheck && npm run build && npm test` and browser checks pass, create a local checkpoint commit (`fix(<id>): implemented` or `feat(<id>): implemented` — no push without explicit OK) and run `/check-code <base-branch> plans/<fixes|features>/<id>` (plus `/check-ui plans/<fixes|features>/<id> <base-branch> <live-url>` whenever shipped files changed) on the clean tree, resolving all Must-Fix findings until both read `PASS` (with the same re-check limits as the Archival Gate above).
-- **No Auto-Archival & Explicit Archival Gate:** Keep the folder in `plans/fixes/<id>/` (or `plans/features/<id>/`) during validation. Move it to `plans/fixes/shipped/<id>/` (or `plans/features/shipped/<id>/`) **only** after validation and review are complete and the user explicitly agrees (*"Verified, archive the fix"*).
+- **No Auto-Archival & Explicit Archival Gate:** Keep the folder in `plans/fixes/<id>/` (or `plans/features/<id>/`) during validation. Move it to `plans/fixes/shipped/<id>/` (or `plans/features/shipped/<id>/`) **only** after validation and review are complete and the user explicitly agrees (*"Verified, archive the fix"*). If a spec is abandoned / won't-fix, move it to `plans/fixes/abandoned/<id>/` (or `plans/features/abandoned/<id>/`) instead (created when first needed).
 
 ---
 
 ## Directory Separation (`plans/` vs `rules/`)
 - **`rules/standards/`**: Common expectations, invariants, and technical standards for the entire DeepForagers application.
-- **`plans/`**: Solely for feature plans, episode designs, fixes, and implementation/refactoring roadmaps (`episodes/` + `episodes/shipped/`, `features/` + `features/shipped/`, `fixes/` + `fixes/shipped/`, etc.).
+- **`plans/`**: Solely for feature plans, episode designs, fixes, and implementation/refactoring roadmaps (`episodes/`, `features/`, `fixes/` — each with `shipped/` for implemented work and `abandoned/` for won't-fix/abandoned specs, etc.).
 
 ## Technical Standards (`rules/standards/`)
 

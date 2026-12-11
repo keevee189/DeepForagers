@@ -61,7 +61,7 @@ describe('Process & technical standards stay in sync', () => {
     const episodesDir = path.join(REPO_ROOT, 'plans', 'episodes');
     const slugs = fs
       .readdirSync(episodesDir, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && d.name !== 'shipped')
+      .filter((d) => d.isDirectory() && d.name !== 'shipped' && d.name !== 'abandoned')
       .map((d) => d.name)
       .sort();
 
