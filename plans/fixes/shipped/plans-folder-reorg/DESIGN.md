@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-11 | Vijay: "fix spec approved. lets just take care of it"; Option B (`plans/episodes/` + `plans/episodes/shipped/`) confirmed 2026-12-11: "I like 1. Lets just call it episodes. so it is plan B."; `plans/product-features` → `plans/features` confirmed 2026-12-11: "Got it. Lets do that then" (deliberate feature changes also file under `plans/features/`). |
-| Implemented | Pending | | Commit (`fix(plans-folder-reorg): implemented`): |
-| Archived | Pending | | |
+| Implemented | Done | 2026-12-11 | `ba8276c` (`fix(plans-folder-reorg): implemented`), `37e90b2` (`features` rename) |
+| Archived | Done | 2026-12-11 | Vijay: "Verified, archive the fix" → moved to `plans/fixes/shipped/plans-folder-reorg/` |
 
 - **Track:** `Track A — UI / Routing / State` → N/A (no app code). This is repo process/tooling: docs + one test.
 - **Builder:** Antigravity (Claude quota reserved).
