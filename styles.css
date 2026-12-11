@@ -4851,15 +4851,12 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .gemini-empty-hint {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  line-height: 1.45;
-  color: #eafaff;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px dashed rgba(255, 255, 255, 0.34);
-  border-radius: 12px;
-  padding: 10px 12px;
-  margin: 2px 0;
+  line-height: 1.4;
+  color: rgba(235, 250, 255, 0.84);
+  padding: 0 4px;
+  margin: 0;
 }
 
 .gemini-msg {

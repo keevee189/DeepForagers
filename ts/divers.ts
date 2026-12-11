@@ -214,9 +214,9 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       sleep: 'Logging Sleep (~15m)',
     },
     starterChips: [
-      'Why do his lungs flatten down deep?',
-      'How loud are 230 dB echolocation clicks?',
-      'Compare his size to a school bus!',
+      'Why do lungs flatten down deep?',
+      'How loud are 230 dB clicks?',
+      'Compare its size to a bus!',
     ],
     bioCard: {
       emoji: '🐋',
@@ -497,9 +497,9 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       sleep: 'Sleep Spiral (~300m)',
     },
     starterChips: [
-      'Why does he exhale before diving deep?',
-      'How does he sleep upside down underwater?',
-      'How low can his heart rate really slow?',
+      'Why exhale before diving deep?',
+      'How sleep upside down underwater?',
+      'How low can its pulse slow?',
     ],
     bioCard: {
       emoji: '🦭',
@@ -760,9 +760,9 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       sleep: 'Breathing-Hole Nap (~6m)',
     },
     starterChips: [
-      'How does its spleen act like a scuba tank?',
-      'Why do they saw breathing holes in ice?',
-      'What do its sci-fi laser trills mean?',
+      'Spleen like a scuba tank?',
+      'Why saw breathing holes in ice?',
+      'What do sci-fi laser trills mean?',
     ],
     bioCard: {
       emoji: '🦭',
@@ -1001,9 +1001,9 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       sleep: 'Half-Brain Nap (~10m)',
     },
     starterChips: [
-      'What does that 3 m spiral tusk actually feel?',
-      'How narrow is a 5-degree laser sonar beam?',
-      'Why does a narwhal have no dorsal fin?',
+      'What does a 3 m tusk feel?',
+      'How narrow is a 5° sonar beam?',
+      'Why no dorsal fin on narwhals?',
     ],
     bioCard: {
       emoji: '🦄',
@@ -1240,9 +1240,9 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       sleep: 'Ice-Shelf Micro-Naps (0m)',
     },
     starterChips: [
-      'How do micro-bubbles double its burst speed?',
-      'Why do penguins inhale before diving instead of exhaling?',
-      'How can it survive down to 12 mmHg oxygen?',
+      'Micro-bubbles double speed?',
+      'Inhale before diving—why?',
+      'Survive down to 12 mmHg O₂?',
     ],
     bioCard: {
       emoji: '🐧',
@@ -1507,8 +1507,8 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       sleep: 'Calm Pelagic Rest (15–35m)',
     },
     starterChips: [
-      'Why eat food that’s mostly water?',
-      'How does a reptile stay warm here?',
+      'Why eat food mostly of water?',
+      'How stay warm in cold water?',
       'What do the throat spikes do?',
     ],
     bioCard: {
@@ -1772,8 +1772,8 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       sleep: 'Shallow Recovery & Night Rest (50–280m)',
     },
     starterChips: [
-      'Why stay silent until ~475 meters?',
-      'How does piston-tongue suction work?',
+      'Stay silent until ~475 m?',
+      'Piston-tongue suction how?',
       'How deep and long can it dive?',
     ],
     bioCard: {
@@ -2036,9 +2036,9 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       sleep: 'Steady Ram-Cruise (15–40m)',
     },
     starterChips: [
-      'Why must bluefin never stop swimming?',
-      'Why does its heart chill while its muscles stay warm?',
-      'How do hydraulic fins help it turn?',
+      'Never stop swimming—why?',
+      'Cold heart, warm muscles?',
+      'Hydraulic fins help it turn?',
     ],
     bioCard: {
       emoji: '🐟',

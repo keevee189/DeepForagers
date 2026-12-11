@@ -361,471 +361,471 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   if (snapshot.entityKind === 'story_log') {
     if (snapshot.episodeKind) {
       return [
-        'Summarize the full story of this episode!',
-        'Why did these events unfold in this order?',
-        'What was the most extreme physics moment here?',
+        'Summarize this episode!',
+        'Why did this happen in order?',
+        'Most extreme physics moment?',
       ];
     }
     return [
-      'Summarize this dive story from start to finish!',
-      'How did depth, O₂, and heart rate change together?',
-      'Which adaptation saved the diver the most energy?',
+      'Summarize this dive story!',
+      'How did depth, O₂ & pulse link?',
+      'Biggest energy-saving trick?',
     ];
   }
 
   if (snapshot.entityId === 'black_smoker') {
     return [
-      "Why doesn't 380°C water boil down here?",
-      'How do Yeti Crabs farm food without sun?',
-      'What does 241 atm of pressure feel like?',
+      "Why doesn't 380°C water boil?",
+      'How do Yeti Crabs farm food?',
+      'What is 241 atm pressure like?',
     ];
   }
 
   if (snapshot.entityId === 'brinicle_chimney') {
     return [
-      'How can liquid water be colder than ice?',
-      'Why does the super-salty brine sink?',
-      'Can sea stars escape the freezing icicle?',
+      'Liquid water colder than ice?',
+      'Why does salty brine sink?',
+      'Can sea stars escape the ice?',
     ];
   }
 
   if (snapshot.entityId === 'whalefall_reef') {
     return [
-      'Why do whales prop up weak pod members?',
-      'How do Osedax worms eat solid bone?',
-      'How can one whale feed the abyss for 50 years?',
+      'Why prop up weak pod members?',
+      'How do Osedax worms eat bone?',
+      'Feed the abyss for 50 years?',
     ];
   }
 
   if (snapshot.entityId === 'dvm_layer') {
     return [
-      'Why did WWII sonar mistake this for a seafloor?',
-      'How do belly lights erase a fish’s shadow?',
-      'Why do Sperm Whales sleep standing straight up?',
+      'Why did WWII sonar miss this?',
+      'How do belly lights hide shadows?',
+      'Whales sleep standing up?',
     ];
   }
 
   if (snapshot.entityId === 'bubble_net_pod') {
     return [
-      'How does Boyle’s Law turn rising air into a net?',
-      'Why do humpbacks emit a 120 dB trumpet call?',
-      'How do accordion pleats and keratin baleen filter 15,000 gallons?',
+      'How does Boyle’s Law make a net?',
+      'Why a 120 dB trumpet call?',
+      'How do baleen plates filter?',
     ];
   }
 
   if (snapshot.entityId === 'orca_wave_pod') {
     return [
-      'Why do Type B1 Antarctic orcas spy-hop beside ice floes?',
-      'How do four orcas combine their wakes into one wave?',
-      'Do mother orcas teach wave-washing to their calves?',
+      'Why do orcas spy-hop by floes?',
+      'How do four wakes merge?',
+      'Do moms teach wave-washing?',
     ];
   }
 
   if (snapshot.entityId === 'orca_wave_seal') {
     return [
-      'How does a Weddell seal escape wave-washing orcas?',
-      'Why is thick anchored fast ice safer than a drifting floe?',
-      'How long can a Weddell seal hold its breath under the ice?',
+      'How does a Weddell seal escape?',
+      'Why is thick fast ice safer?',
+      'How long can it hold its breath?',
     ];
   }
 
   if (snapshot.entityId === 'orca_wave_crest') {
     return [
-      'What is constructive wave interference in plain words?',
-      'Why do the orcas dive right underneath the floe as the wave hits?',
-      'How do fluke-slap bubble bursts help during the hunt?',
+      'What is constructive waves?',
+      'Why dive right under the floe?',
+      'How do bubble bursts help?',
     ];
   }
 
   if (snapshot.entityId === 'orca_wave_floe') {
     return [
-      'Why is that glowing turquoise shelf hiding underwater?',
-      'Why does the pod make multiple passes to shrink the floe?',
-      'What makes solid fast ice different from a drifting floe?',
+      'Why that glowing turquoise ice?',
+      'Why shrink the floe in passes?',
+      'Fast ice vs. drifting floe?',
     ];
   }
 
   if (snapshot.entityId === 'barreleye_dome') {
     return [
-      'Why did scientists miss the glass dome for 70 years?',
-      'How does a fluid-filled skull shield eyes from stings?',
-      'Wait—are those two dark dots above its mouth nostrils?',
+      'Missed for 70 years—why?',
+      'How does the fluid dome shield?',
+      'Are those dots nostrils?',
     ];
   }
 
   if (snapshot.entityId === 'barreleye_eyes') {
     return [
-      'How do emerald lenses filter out 475 nm blue skylight?',
-      'Why do its eyes swivel 90° upward to 0° forward?',
-      'How does green vision break lanternfish camouflage?',
+      'How do green lenses filter blue?',
+      'Why swivel eyes 90° to 0°?',
+      'How does it spot hidden prey?',
     ];
   }
 
   if (snapshot.entityId === 'barreleye_siphonophore') {
     return [
-      'How can a 10 m siphonophore actually be hundreds of clones?',
-      'Why do its tentacles flash pink when prey hits them?',
-      'How does the barreleye steal food without getting stung?',
+      'A 10 m colony of clones?',
+      'Why do tentacles flash pink?',
+      'How does it steal without stings?',
     ];
   }
 
   if (snapshot.entityId === 'barreleye_prey') {
     return [
-      'Why is this copepod easier to spot through green lenses?',
-      'What happens after a siphonophore tentacle snares a crustacean?',
-      'How does the barreleye aim its tiny mouth upward to nip it?',
+      'Easier to see in green light?',
+      'What happens after a snare?',
+      'How does it nip food upward?',
     ];
   }
 
   if (snapshot.entityId === 'thresher_tail') {
     return [
-      'How fast does a thresher shark whip its scythe tail underwater?',
-      'Why is its upper tail lobe as long as its whole body?',
-      'How does spine recoil catapult the tail straight over its head?',
+      'How fast is the tail whip?',
+      'Why a tail as long as its body?',
+      'How does spine recoil snap it?',
     ];
   }
 
   if (snapshot.entityId === 'thresher_cavitation') {
     return [
-      'What is cavitation, and could a tail slap cause it?',
-      'Why do bubbles sometimes appear at a thresher’s tail tip?',
-      'Why does cavitation happen easier at 22 m than down deep?',
+      'Could a tail slap cavitate?',
+      'Why bubbles at the tail tip?',
+      'Why easier at 22 m than deep?',
     ];
   }
 
   if (snapshot.entityId === 'thresher_pectorals') {
     return [
-      'Why does the thresher stall on its pectoral fins before whipping?',
-      'How does pitching nose-down store elastic energy in its spine?',
-      'How quickly can the whole overhead tail strike finish?',
+      'Why stall on pectoral fins?',
+      'How does its spine store energy?',
+      'How fast is the overhead strike?',
     ];
   }
 
   if (snapshot.entityId === 'thresher_baitball') {
     return [
-      'Why do sardines pack into a tight spinning baitball?',
-      'How many sardines can one overhead tail-whip stun at once?',
-      'Why do glittering silver scales drift after a whip impact?',
+      'Why pack into a spinning ball?',
+      'How many sardines per whip?',
+      'Why do silver scales drift?',
     ];
   }
 
   if (snapshot.entityId === 'bluewhale_pouch') {
     return [
-      'How can a whale’s throat hold its own body weight of water?',
-      'Does a blue whale suck in its food, or ram it?',
-      'Why does an open mouth slow the whale down like a parachute?',
+      'Hold its own weight in water?',
+      'Suction feeder or ram feeder?',
+      'Why does gulping slow it down?',
     ];
   }
 
   if (snapshot.entityId === 'bluewhale_baleen') {
     return [
-      'What is baleen made of, and how does it trap krill?',
-      'How does the whale push the water back out of its mouth?',
-      'How long does it take to filter one giant gulp?',
+      'What is baleen made of?',
+      'How does it push water out?',
+      'How long to filter one gulp?',
     ];
   }
 
   if (snapshot.entityId === 'bluewhale_krill') {
     return [
-      'How can the biggest animal survive on krill only 2 cm long?',
-      'Why do krill gather in such dense swarms here?',
-      'How much krill does a blue whale eat in one day?',
+      'Survive on 2 cm krill alone?',
+      'Why do krill swarm so densely?',
+      'How much krill in one day?',
     ];
   }
 
   if (snapshot.entityId === 'bluewhale_heart') {
     return [
-      'How can a blue whale’s heart beat only 2 times a minute?',
-      'How big is a blue whale’s heart?',
-      'Why does its heart race when it reaches the surface?',
+      'Heart beats 2 times a minute?',
+      'How big is a blue whale heart?',
+      'Why does pulse race at surface?',
     ];
   }
 
   if (snapshot.entityId === 'iguana_body') {
     return [
-      'How can a cold-blooded lizard survive diving in cold water?',
-      'Why does it warm up faster than it cools down?',
-      'Why is black skin so useful for a marine iguana?',
+      'How does it survive cold dives?',
+      'Warm up faster than cooling?',
+      'Why is black skin useful?',
     ];
   }
 
   if (snapshot.entityId === 'iguana_claws') {
     return [
-      'How do its claws stop the waves from washing it away?',
-      'Does the marine iguana use its legs to swim?',
-      'How deep can a marine iguana dive?',
+      'How do claws grip in waves?',
+      'Does it swim with its legs?',
+      'How deep can it dive?',
     ];
   }
 
   if (snapshot.entityId === 'iguana_salt_gland') {
     return [
-      'Why does a marine iguana sneeze out salt?',
+      'Why does it sneeze out salt?',
       'Where does all that salt come from?',
-      'What is the white crust on its head?',
+      'What is the white head crust?',
     ];
   }
 
   if (snapshot.entityId === 'iguana_algae') {
     return [
-      'What kind of seaweed do marine iguanas eat?',
-      'Why does so much seaweed grow around Fernandina Island?',
-      'What happens to marine iguanas when the seaweed dies off?',
+      'What seaweed do they eat?',
+      'Why so much algae at Fernandina?',
+      'What if the seaweed dies off?',
     ];
   }
 
   if (snapshot.entityId === 'swordfish_heater') {
     return [
-      'How can a muscle make heat instead of movement?',
-      'Why does the swordfish only heat its eyes and brain?',
-      'Do other fish have heaters too?',
+      'Muscle that makes heat only?',
+      'Why heat only eyes and brain?',
+      'Do other fish have heaters?',
     ];
   }
 
   if (snapshot.entityId === 'swordfish_eye') {
     return [
-      'Why do warm eyes see fast motion better?',
+      'Why do warm eyes see faster?',
       'How big is a swordfish eye?',
-      'What does “bullet-time” vision really mean?',
+      'What is “bullet-time” vision?',
     ];
   }
 
   if (snapshot.entityId === 'swordfish_bill') {
     return [
-      'How does a swordfish use its sword?',
-      'How is a swordfish’s bill different from a marlin’s?',
-      'Why doesn’t an adult swordfish have teeth?',
+      'How does it use its sword?',
+      'Swordfish bill vs. marlin’s?',
+      'Why no teeth as an adult?',
     ];
   }
 
   if (snapshot.entityId === 'swordfish_squid') {
     return [
       'Why do deep-sea squid glow?',
-      'How do squid swim so fast?',
-      'Why is it so dark 500 m down?',
+      'How do squid jet so fast?',
+      'Why so dark at 500 m?',
     ];
   }
 
   if (snapshot.entityId === 'gannet_airbags') {
     return [
-      'How do air sacs under the skin work like airbags?',
-      'Why doesn’t a gannet’s neck break at 100 km/h?',
-      'What happens to the airbags as the gannet dives deeper?',
+      'Air sacs work like airbags?',
+      'Why doesn’t its neck break?',
+      'What happens to air sacs deep?',
     ];
   }
 
   if (snapshot.entityId === 'gannet_beak_skull') {
     return [
-      'How does a gannet breathe with sealed nostrils?',
-      'Why does a conical beak slice into water so cleanly?',
-      'How do its clear third eyelids work as underwater goggles?',
+      'Breathe with sealed nostrils?',
+      'Why slice water so cleanly?',
+      'Third eyelids as goggles?',
     ];
   }
 
   if (snapshot.entityId === 'gannet_wings') {
     return [
-      'Why does a gannet fold its wings into an M-shape mid-dive?',
-      'How can a flying bird also use its wings as underwater flippers?',
-      'How fast can a Cape Gannet hit the water?',
+      'Why fold wings in an M-shape?',
+      'Wings as underwater flippers?',
+      'How fast does a gannet hit?',
     ];
   }
 
   if (snapshot.entityId === 'gannet_baitball') {
     return [
-      'What causes South Africa’s giant Sardine Run?',
-      'How do dolphins help Cape Gannets reach the sardines?',
-      'Why do gannets swallow sardines underwater instead of at the surface?',
+      'What causes the Sardine Run?',
+      'How do dolphins help gannets?',
+      'Why swallow fish underwater?',
     ];
   }
 
   if (snapshot.entityId === 'cuttlefish_skin') {
     return [
-      'How can a color-blind cuttlefish match a colorful reef?',
-      'How does the Passing Cloud wave hypnotize a crab?',
-      'How fast can a cuttlefish raise its 3D skin papillae?',
+      'Color-blind yet matches reefs?',
+      'How does Passing Cloud work?',
+      'How fast do 3D papillae rise?',
     ];
   }
 
   if (snapshot.entityId === 'cuttlefish_cuttlebone') {
     return [
-      'How does a cuttlebone work like a buoyancy tank?',
-      'Why do cuttlefish have three hearts and blue copper blood?',
-      'What does the undulating ribbon skirt fin do?',
+      'Cuttlebone as a buoyancy tank?',
+      'Three hearts and blue blood?',
+      'What does the skirt fin do?',
     ];
   }
 
   if (snapshot.entityId === 'cuttlefish_tentacles') {
     return [
-      'How do cuttlefish tentacles shoot out in 25 milliseconds?',
-      'Where do cuttlefish hide their two long feeding tentacles?',
-      'What is a cuttlefish’s parrot-like beak made of?',
+      'Tentacles shoot out in 25 ms?',
+      'Where do tentacles hide?',
+      'What is its beak made of?',
     ];
   }
 
   if (snapshot.entityId === 'cuttlefish_ink_decoy') {
     return [
-      'How does a cuttlefish sculpt an ink decoy (“pseudomorph”)?',
-      'How fast can a cuttlefish jet backward with its siphon?',
-      'Why do hundreds of thousands of cuttlefish gather in Spencer Gulf?',
+      'How does an ink decoy fool prey?',
+      'How fast can its siphon jet?',
+      'Why gather in Spencer Gulf?',
     ];
   }
 
   if (snapshot.entityId === 'mantis_saddle_spring') {
     return [
-      'How does a mantis shrimp’s meral saddle work like a crossbow?',
-      'Why can’t normal muscles punch at 23 m/s underwater?',
-      'How does the calcified sclerite latch hold all that elastic energy?',
+      'Meral saddle like a crossbow?',
+      'Why muscles can’t punch 23 m/s?',
+      'How does the latch hold energy?',
     ];
   }
 
   if (snapshot.entityId === 'mantis_dactyl_club') {
     return [
-      'Why doesn’t the mantis shrimp’s own fist shatter at 1,500 N?',
-      'How does spiral Bouligand armor stop micro-cracks from spreading?',
-      'How fast does the dactyl club accelerate compared to a bullet?',
+      'Why doesn’t its fist shatter?',
+      'How does Bouligand armor help?',
+      'Club speed vs. a bullet?',
     ];
   }
 
   if (snapshot.entityId === 'mantis_cavitation_flash') {
     return [
-      'How can a shrimp punch create a 4,700°C flash of light underwater?',
-      'Why does a cavitation bubble deal a second hit 0.5 ms later?',
-      'What happens to water pressure right behind a 23 m/s club?',
+      'A 4,700°C flash from a punch?',
+      'Why a second hit 0.5 ms later?',
+      'Pressure behind a 23 m/s club?',
     ];
   }
 
   if (snapshot.entityId === 'mantis_trinocular_eyes') {
     return [
-      'Why does a mantis shrimp have 16 photoreceptors instead of 3?',
-      'How can a single stalked eye judge 3D distance with 3 pseudopupils?',
-      'What is circularly polarized light and how do mantis shrimp use it?',
+      'Why 16 color receptors, not 3?',
+      'Judge 3D with one stalked eye?',
+      'How do they use polarized light?',
     ];
   }
 
   if (snapshot.entityId === 'manta_cephalic_lobes') {
     return [
-      'Why do manta rays roll up their front “devil horns” when cruising?',
-      'How do unfurled cephalic lobes funnel plankton into the mouth?',
-      'Are manta ray cephalic lobes actually modified pectoral fins?',
+      'Why roll up its “devil horns”?',
+      'How do lobes funnel plankton?',
+      'Are lobes modified fins?',
     ];
   }
 
   if (snapshot.entityId === 'manta_ricochet_lobes') {
     return [
-      'How does ricochet filtration catch plankton smaller than the filter gaps?',
-      'Why would a normal fine-mesh sieve suffocate a ram-ventilating manta?',
-      'What do the tiny micro-vortices between gill filter lobes actually do?',
+      'How does ricochet filter work?',
+      'Why would a fine mesh clog?',
+      'What do micro-vortices do?',
     ];
   }
 
   if (snapshot.entityId === 'manta_pectoral_wings') {
     return [
-      'How does a 4.2-meter manta ray do tight barrel-roll backflips?',
-      'Why is a manta’s skeleton made of calcified cartilage instead of bone?',
-      'How do mantas save energy by drafting in nose-to-tail chains?',
+      'How does a 4.2 m manta backflip?',
+      'Why cartilage instead of bone?',
+      'Why draft in nose-to-tail lines?',
     ];
   }
 
   if (snapshot.entityId === 'manta_plankton_bloom') {
     return [
-      'Why does Hanifaru Bay trap so much plankton during spring tides?',
-      'Do manta cyclones really create a whirlpool, or do they corral trapped prey?',
-      'Why are Maldives cyclone feeders Reef Mantas instead of Giant Oceanic Mantas?',
+      'Why does Hanifaru trap plankton?',
+      'Do cyclone mantas make a vortex?',
+      'Why Reef Mantas, not Giant?',
     ];
   }
 
   if (snapshot.entityId === 'electric_ray_organs') {
     return [
-      'How do 450 stacked electrocytes in series generate 200 volts?',
-      'Why are the ray’s electric organs wired both in series and in parallel?',
-      'How does the ray recharge its biological battery after a 200 V shock?',
+      'How do 450 cells make 200 V?',
+      'Why wire in series & parallel?',
+      'How does it recharge after 200 V?',
     ];
   }
 
   if (snapshot.entityId === 'electric_ray_lorenzini') {
     return [
-      'How can Ampullae of Lorenzini sense a mullet’s 15-microvolt heartbeat?',
-      'Why do sharks and electric rays both share these jelly-filled snout pores?',
-      'Does sand block electrical signals from reaching the ray’s snout?',
+      'How sense a 15 µV heartbeat?',
+      'Sharks and rays share these pores?',
+      'Does sand block electric sense?',
     ];
   }
 
   if (snapshot.entityId === 'electric_ray_dipole') {
     return [
-      'Why doesn’t a Marbled Electric Ray electrocute its own brain and heart?',
-      'Why does seawater conduct a 200-volt dipole loop from belly to back?',
-      'How does a 200 Hz electric pulse freeze a fish’s muscles instantly?',
+      'Why not shock its own brain?',
+      'Why does seawater carry 200 V?',
+      'How does 200 Hz freeze prey?',
     ];
   }
 
   if (snapshot.entityId === 'electric_ray_spiracles') {
     return [
-      'How do dorsal spiracles let a buried electric ray breathe without inhaling sand?',
-      'Where does water exit after flowing over the ray’s five ventral gill arches?',
-      'Why is ambush camouflage worth the energy of staying hidden in sand?',
+      'Breathe buried without sand?',
+      'Where does gill water exit?',
+      'Why wait hidden in the sand?',
     ];
   }
 
   if (snapshot.entityId === 'sailfish_sail') {
     return [
-      'How might a raised dorsal sail help a sailfish’s bill hit more accurately?',
-      'How tall is a sailfish’s first dorsal fin compared to its body?',
-      'Why do sailfish also flare their pelvic fins before an attack?',
+      'Does the sail steady its bill?',
+      'How tall is its dorsal sail?',
+      'Why flare pelvic fins first?',
     ];
   }
 
   if (snapshot.entityId === 'sailfish_bill') {
     return [
-      'Why don’t sardines panic when a sailfish’s thin bill slips inside the school?',
-      'What is the difference between a sailfish tap and a slash?',
-      'Why are the tiny teeth on a sailfish’s bill worn down more on one side?',
+      'Why don’t sardines see the bill?',
+      'Sailfish tap vs. slash?',
+      'Why worn teeth on one side?',
     ];
   }
 
   if (snapshot.entityId === 'sailfish_pack') {
     return [
-      'Why do sailfish take turns attacking a sardine ball instead of rushing all at once?',
-      'How does having both lefty and righty hunters help a sailfish pack?',
-      'Why do divers see sailfish flash darker just before they attack?',
+      'Why take turns attacking?',
+      'Lefty and righty hunters help?',
+      'Why flash dark before striking?',
     ];
   }
 
   if (snapshot.entityId === 'sailfish_sardines') {
     return [
-      'Why do sailfish slashes wound sardines instead of killing them right away?',
-      'How many attacks out of four actually end in a catch for a sailfish?',
-      'What happens to wounded sardines that lag behind the baitball?',
+      'Why wound sardines first?',
+      'How often does a strike catch?',
+      'What happens to stragglers?',
     ];
   }
 
   if (snapshot.entityId === 'octopus_mother') {
     return [
-      'How can such a big octopus squeeze into a small rocky den?',
-      'How does an octopus drill a hole through a crab shell?',
-      'Why does a giant Pacific octopus have babies only once?',
+      'Squeeze into a tiny rocky den?',
+      'How does it drill crab shells?',
+      'Why breed only once in life?',
     ];
   }
 
   if (snapshot.entityId === 'octopus_optic_glands') {
     return [
-      'What do the optic glands behind an octopus’s eyes do?',
-      'What happened when scientists removed the optic glands in another octopus?',
-      'Why would an octopus mother stop eating while she guards her eggs?',
+      'What do optic glands control?',
+      'What if optic glands are gone?',
+      'Why stop eating while brooding?',
     ];
   }
 
   if (snapshot.entityId === 'octopus_egg_strings') {
     return [
-      'How does an octopus mother hang her eggs from the den ceiling?',
-      'Why does she blow water over her eggs all the time?',
-      'Which octopus mother guarded her eggs for more than four years?',
+      'How does she hang her eggs?',
+      'Why fan water over the eggs?',
+      'Who brooded over four years?',
     ];
   }
 
   if (snapshot.entityId === 'octopus_hatchlings') {
     return [
-      'Why do baby octopuses swim up toward the light?',
-      'Why do only a few baby octopuses grow up?',
-      'How long do the tiny babies drift in the plankton?',
+      'Why swim toward the light?',
+      'Why do so few grow up?',
+      'How long do babies drift?',
     ];
   }
 
@@ -834,122 +834,122 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   }
 
   if (snapshot.entityId === 'larvacean_house') {
-    return ['How does the filter work?', 'How big is the house?', 'Why build it outside its body?'];
+    return ['How does the filter work?', 'How big is the house?', 'Why build it outside?'];
   }
 
   if (snapshot.entityId === 'larvacean_sinker') {
-    return ['How fast does it sink?', 'Who eats it?', 'Why does it matter for carbon?'];
+    return ['How fast does it sink?', 'Who eats it?', 'Why matter for carbon?'];
   }
 
   if (snapshot.entityId === 'humboldt_squid') {
     return [
-      'How does a Humboldt squid turn its energy use down in low oxygen?',
-      'Why does it have three hearts and blue copper blood?',
-      'How does a giant nerve fibre fire its escape jet?',
+      'Slow energy in low oxygen?',
+      'Three hearts and blue blood?',
+      'Giant nerve fires escape jet?',
     ];
   }
 
   if (snapshot.entityId === 'humboldt_beak') {
     return [
-      'How can a beak be hard at the tip and soft at the base?',
+      'Hard tip yet soft beak base?',
       'What is suckerin?',
-      'Could engineers copy the squid’s beak gradient?',
+      'Could engineers copy its beak?',
     ];
   }
 
   if (snapshot.entityId === 'humboldt_lanternfish') {
     return [
-      'Why do lanternfish rise toward the surface at sunset?',
-      'How do lanternfish make light along their bellies?',
-      'Why are lanternfish the Humboldt squid’s main food in the Gulf?',
+      'Why rise at sunset?',
+      'How do belly lights glow?',
+      'Why main prey in the Gulf?',
     ];
   }
 
   if (snapshot.entityId === 'humboldt_sperm_whale') {
     return [
-      'Why doesn’t the low-oxygen layer stop a sperm whale?',
-      'Why can’t squid hear most sperm whale clicks?',
-      'Why doesn’t squid ink fool a sperm whale’s sonar?',
+      'Whale unfazed by low oxygen?',
+      'Why can’t squid hear clicks?',
+      'Why doesn’t ink fool sonar?',
     ];
   }
 
   if (snapshot.entityId === 'coral_polyp_colony') {
     return [
-      'How do millions of coral polyps spawn on the same nights across the reef?',
-      'What is an aragonite corallite cup?',
-      'Why does mass spawning overwhelm hungry reef fish?',
+      'Spawn on the exact same nights?',
+      'What is an aragonite cup?',
+      'Why overwhelm reef predators?',
     ];
   }
 
   if (snapshot.entityId === 'coral_cryptochrome') {
     return [
-      'How do cryptochrome proteins help corals detect blue moonlight?',
-      'Why does rapid spring warming help pace coral spawning?',
-      'Do corals only use moonlight, or sunset timing too?',
+      'How do corals sense moonlight?',
+      'Why does spring warming help?',
+      'Moonlight or sunset timing too?',
     ];
   }
 
   if (snapshot.entityId === 'coral_egg_bundle') {
     return [
-      'Why do coral egg–sperm bundles float upward instead of sinking?',
-      'What happens when bundles break open at the sea surface?',
-      'Why do polyps hold bundles at their mouths before release?',
+      'Why do egg bundles float up?',
+      'What happens at the surface?',
+      'Why hold bundles at mouths?',
     ];
   }
 
   if (snapshot.entityId === 'coral_planula') {
     return [
-      'How do swimming planula larvae find a good reef spot to settle?',
-      'Why do planulae follow chemical cues from coralline algae?',
-      'How does one settled polyp grow into a branching coral colony?',
+      'How do larvae pick a reef spot?',
+      'Follow chemical algae cues?',
+      'One polyp to a whole colony?',
     ];
   }
 
   if (snapshot.entityId === 'dolphin_ring_maker') {
     return [
-      'How does one dolphin whip up an ~8-meter mud ring in Florida Bay?',
-      'How do dolphins seal their blowhole underwater and choose every breath?',
-      'How does echolocation work through the melon and jaw pan bone?',
+      'Whip up an ~8 m mud ring?',
+      'How seal blowholes underwater?',
+      'How does melon sonar work?',
     ];
   }
 
   if (snapshot.entityId === 'dolphin_catcher') {
     return [
-      'How do the catcher dolphins coordinate around the mud ring?',
-      'Why do catchers wait outside the silt wall with open mouths?',
-      'Are mud-ring catches always successful, or do some mullet escape?',
+      'How do catchers coordinate?',
+      'Why wait with open mouths?',
+      'Do some mullet still escape?',
     ];
   }
 
   if (snapshot.entityId === 'dolphin_leaping_mullet') {
     return [
-      'Why do mullet leap into the air instead of swimming through the mud wall?',
-      'How fast is the airborne mullet leap and mid-air snap?',
-      'What happens to the mullet school once the mud curtain settles?',
+      'Why leap instead of swim out?',
+      'How fast is the mid-air snap?',
+      'What once the mud settles?',
     ];
   }
 
   if (snapshot.entityId === 'dolphin_mud_curtain') {
     return [
-      'What is Florida Bay’s pale carbonate mud made of?',
-      'Why does thick suspended mud scatter dolphin echolocation clicks?',
-      'Why is mud-ring feeding seen mainly in Florida Bay and Belize?',
+      'What is pale Bay mud made of?',
+      'Why does mud scatter sonar?',
+      'Why only Florida Bay & Belize?',
     ];
   }
 
   if (snapshot.entityKind === 'scene') {
     if (snapshot.episodeKind === 'dolphin_mud_ring') {
       return [
-        'Why do Florida Bay dolphins build a fishing net out of mud?',
-        'How does the pod split into a ring-maker and perimeter catchers?',
-        'Why is mud-ring feeding a rare, localized skill?',
+        'Why fish with a ring of mud?',
+        'Ring-maker vs. catchers?',
+        'Why is this skill so rare?',
       ];
     }
     if (snapshot.episodeKind === 'coral_spawning') {
       return [
-        'Why does coral spawning look like an inverted snowstorm?',
-        'How does the full moon help corals spawn together?',
-        'What happens to the pink slick after spawning night?',
+        'Like an inverted snowstorm?',
+        'How does the full moon help?',
+        'What happens to the pink slick?',
       ];
     }
     if (snapshot.episodeKind === 'octopus_long_watch') {
@@ -960,171 +960,171 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
       ];
     }
     if (snapshot.episodeKind === 'larvacean_mucus_palace') {
-      return ['How does a mucus house work?', 'Why does it leave its house?', 'Where do the old houses go?'];
+      return ['How does a mucus house work?', 'Why abandon its house?', 'Where do old houses go?'];
     }
     if (snapshot.episodeKind === 'humboldt_squid_double_life') {
       return [
-        'Why does it hide where there’s so little oxygen?',
+        'Why hide in low-oxygen water?',
         'How do squid talk with light?',
         'Who hunts the Humboldt squid?',
       ];
     }
     if (snapshot.episodeKind === 'sailfish_invisible_sword') {
       return [
-        'Is the 110 km/h sailfish speed real?',
-        'Why don’t sardines see the sailfish’s bill?',
-        'Why do sailfish take turns hunting?',
+        'Is 110 km/h sailfish speed real?',
+        'Why don’t sardines see the bill?',
+        'Why take turns hunting?',
       ];
     }
     if (snapshot.episodeKind === 'hammerhead_breath_hold') {
       return [
-        'Why would a shark hold its breath underwater instead of breathing through its gills?',
-        'Why does the hammerhead chill sharpest at 290 m on the way UP instead of at 800 m?',
-        'How does the scalloped cephalofoil help it hunt deep-sea squid within 1 meter?',
+        'Why hold its breath underwater?',
+        'Why chill sharpest at 290 m UP?',
+        'How does its hammerhead hunt?',
       ];
     }
     if (snapshot.episodeKind === 'electric_ray_battery') {
       return [
-        'How does a Marbled Electric Ray build 200 volts from biological muscle cells?',
-        'Why doesn’t the ray shock its own brain when firing a full-power stun volley?',
-        'How does it hunt while buried completely beneath Sicilian seafloor sand?',
+        'How build 200 V from muscles?',
+        'Why not shock its own brain?',
+        'How hunt buried under sand?',
       ];
     }
     if (snapshot.episodeKind === 'manta_ricochet') {
       return [
-        'How does a manta ray’s ricochet filter catch plankton without ever clogging?',
-        'Why do Reef Mantas do vertical barrel-rolls and form cyclones in Hanifaru Bay?',
-        'How does a manta breathe and eat continuously through its 5 gill slits?',
+        'Filter plankton with zero clog?',
+        'Why barrel-roll in Hanifaru?',
+        'Breathe and eat through 5 gills?',
       ];
     }
     if (snapshot.episodeKind === 'mantis_shrimp_strike') {
       return [
-        'How does a mantis shrimp punch fast enough to flash with light?',
-        'Why doesn’t its Bouligand-armored fist break against snail shells?',
-        'What do its 16-channel circular-polarized eyes actually see?',
+        'Punch fast enough to flash?',
+        'Why doesn’t its fist break?',
+        'What do 16-channel eyes see?',
       ];
     }
     if (snapshot.episodeKind === 'cuttlefish_hypnosis') {
       return [
-        'How does a color-blind cuttlefish pull off instant 3D camouflage?',
-        'Why do cuttlefish have three hearts and blue blood?',
-        'How does the Passing Cloud light show freeze a crab?',
+        'Color-blind yet 3D camouflage?',
+        'Three hearts and blue blood?',
+        'Passing Cloud freezes a crab?',
       ];
     }
     if (snapshot.episodeKind === 'gannet_plunge_dive') {
       return [
-        'How does a Cape Gannet survive hitting the ocean at 100 km/h?',
-        'Why does South Africa’s Sardine Run happen along the Wild Coast?',
-        'Why do gannets swallow fish underwater before surfacing?',
+        'Survive hitting at 100 km/h?',
+        'What causes the Sardine Run?',
+        'Why swallow fish underwater?',
       ];
     }
     if (snapshot.episodeKind === 'swordfish_bullet_time') {
       return [
-        'Why does a swordfish dive so deep in the daytime?',
-        'How do warm eyes give a swordfish “bullet-time” vision?',
-        'How does a swordfish catch squid without teeth?',
+        'Why dive deep in daytime?',
+        'Warm eyes for “bullet-time”?',
+        'Catch squid without teeth?',
       ];
     }
     if (snapshot.episodeKind === 'iguana_cold_dive') {
       return [
-        'How does a cold-blooded lizard feed in cold water?',
-        'Why does the iguana have to stop eating and swim home?',
-        'Why does a marine iguana sneeze?',
+        'Cold-blooded in cold water?',
+        'Why stop eating and swim home?',
+        'Why does it sneeze salt?',
       ];
     }
     if (snapshot.episodeKind === 'blue_whale_gulp') {
       return [
-        'How does a blue whale gulp its own body weight of water?',
-        'Does a blue whale suck in krill, or scoop them up?',
-        'Why is every lunge an energy gamble for the whale?',
+        'Gulp its own weight in water?',
+        'Suck in krill or scoop them?',
+        'Why is each lunge a gamble?',
       ];
     }
     if (snapshot.episodeKind === 'brinicle') {
       return [
-        'How is this underwater icicle freezing sea stars?',
-        'Why does super-salty brine sink instead of float?',
-        'How does a Weddell Seal survive under thick ice?',
+        'Underwater icicle freezes stars?',
+        'Why does salty brine sink?',
+        'Weddell Seal under thick ice?',
       ];
     }
     if (snapshot.episodeKind === 'hydrothermal') {
       return [
-        "Why doesn't 380°C vent water boil down here?",
-        'How do animals thrive here without any sunlight?',
-        'What is 241 atmospheres of pressure like?',
+        "Why doesn't 380°C water boil?",
+        'How thrive with zero sunlight?',
+        'What is 241 atm like?',
       ];
     }
     if (snapshot.episodeKind === 'whalefall') {
       return [
-        'Why do whales stay beside a fallen pod member?',
-        'How can one whale feed the deep sea for 50 years?',
-        'How do bone-eating Osedax worms dissolve bone?',
+        'Why stay by a fallen pod mate?',
+        'Feed the deep sea for 50 years?',
+        'How do Osedax eat bone?',
       ];
     }
     if (snapshot.episodeKind === 'dvm') {
       return [
-        'Why do billions of animals rise to the surface at night?',
-        'How does the Phantom Seafloor trick sonar?',
-        'Which polar predators sleep at night and how?',
+        'Why rise to surface at night?',
+        'Phantom Seafloor tricks sonar?',
+        'Which predators sleep at night?',
       ];
     }
     if (snapshot.episodeKind === 'bubble_net') {
       return [
-        'Why does a rising spiral of bubbles expand by 6×?',
-        'How do three humpbacks coordinate a blind vertical lunge?',
-        'What are accordion throat pleats and keratin baleen made of?',
+        'Why do bubbles expand 6×?',
+        'Coordinate a blind lunge?',
+        'Accordion pleats & baleen?',
       ];
     }
     if (snapshot.episodeKind === 'orca_wave_wash') {
       return [
-        'How do four orcas merge their wakes into one big wave?',
-        'Why do they crack the ice floe smaller over multiple passes?',
-        'How does the Weddell seal escape onto solid fast ice?',
+        'How do four wakes merge?',
+        'Why shrink the floe in passes?',
+        'Seal escape onto fast ice?',
       ];
     }
     if (snapshot.episodeKind === 'brine_pool') {
       return [
-        'How can warm 12°C brine stay trapped beneath cold 2.2°C seawater?',
-        'Why do cutthroat eels recoil when they plunge across the frontier?',
-        'How do Bathymodiolus mussels survive on methane without sunlight?',
+        'Warm 12°C brine under 2.2°C?',
+        'Why do eels recoil at the rim?',
+        'Mussels live on methane?',
       ];
     }
     if (snapshot.episodeKind === 'barreleye_thief') {
       return [
-        'Why are the dark spots above its mouth nostrils instead of eyes?',
-        'How do green-tinted lenses expose prey in 475 nm blue twilight?',
-        'How do its eyes rotate 90° to 0° inside a fluid-filled glass dome?',
+        'Are those spots nostrils?',
+        'Green lenses in 475 nm blue?',
+        'Eyes rotate 90° inside dome?',
       ];
     }
     if (snapshot.episodeKind === 'thresher_whip') {
       return [
-        'How does a thresher shark whip its tail over its head at nearly 80 km/h?',
-        'How many sardines can one tail-slap stun?',
-        'Why does this hunting strike work best around 18–25 m depth?',
+        'Whip tail at nearly 80 km/h?',
+        'How many sardines per slap?',
+        'Why hunt around 18–25 m?',
       ];
     }
     if (snapshot.phase.toUpperCase().includes('SLEEP')) {
       return [
-        `How does a ${DIVER_SPECS[snapshot.activeDiver].chatLabel} sleep underwater?`,
-        'Why do marine mammals slow their hearts so much?',
-        'How do they avoid drowning while resting?',
+        `${DIVER_SPECS[snapshot.activeDiver].chatLabel} sleep underwater?`,
+        'Why slow their heart rate?',
+        'Avoid drowning while resting?',
       ];
     }
     if (snapshot.phase.toUpperCase().includes('FORAG') || snapshot.phase.toUpperCase().includes('HUNT')) {
       return [
-        'Why do divers swim horizontally in wiggles down deep?',
-        `How does a ${DIVER_SPECS[snapshot.activeDiver].chatLabel} find prey in pitch darkness?`,
-        'How does extreme water pressure affect its lungs?',
+        'Why swim in deep wiggles?',
+        `Find prey in pitch darkness?`,
+        'Crushing pressure on lungs?',
       ];
     }
     const isTemperate =
       DIVER_SPECS[snapshot.activeDiver].region === 'north_atlantic' ||
       DIVER_SPECS[snapshot.activeDiver].region === 'north_pacific';
     return [
-      `What is happening to the ${DIVER_SPECS[snapshot.activeDiver].chatLabel} right now?`,
+      `What's the ${DIVER_SPECS[snapshot.activeDiver].chatLabel} doing?`,
       isTemperate
-        ? 'How do deep-diving marine animals handle crushing pressure?'
-        : 'How do polar divers handle crushing deep-sea pressure?',
-      'Why does ocean temperature change with depth here?',
+        ? 'How survive crushing pressure?'
+        : 'How polar divers beat pressure?',
+      'Why does temp drop with depth?',
     ];
   }
 
@@ -1140,102 +1140,102 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   if (snapshot.entityKind === 'prey') {
     if (id === 'lions_mane_jelly') {
       return [
-        'Why do leatherbacks eat ~200 jellyfish a day?',
-        'How do throat spikes grip a slippery jellyfish?',
-        'Do lion’s mane stings hurt a leatherback?',
+        'Eat ~200 jellyfish a day?',
+        'Throat spikes grip jellies?',
+        'Do lion’s mane stings hurt?',
       ];
     }
     if (id === 'moon_jelly') {
       return [
-        'How much nutrition is in a single moon jelly?',
-        'How does a leatherback expel the seawater it gulps?',
-        'Why migrate thousands of kilometres to Nova Scotia?',
+        'Nutrition in one moon jelly?',
+        'Expel gulped seawater how?',
+        'Migrate to Nova Scotia why?',
       ];
     }
     if (id === 'pyrosome') {
       return [
-        'What is a glowing pyrosome colony?',
-        'Why did one leatherback dive to 1,280 metres?',
-        'How does its windpipe handle deep-ocean pressure?',
+        'What is a glowing pyrosome?',
+        'Why dive to 1,280 metres?',
+        'Windpipe vs. deep pressure?',
       ];
     }
     if (id === 'hatteras_squid') {
       return [
-        'How does Cuvier’s beaked whale catch squid without teeth?',
-        'Why does it wait until ~475 m to start clicking?',
-        'How deep do deep-sea squids live off Cape Hatteras?',
+        'Catch squid without teeth?',
+        'Why wait until ~475 m to click?',
+        'How deep off Cape Hatteras?',
       ];
     }
     if (id === 'abyssal_grenadier') {
       return [
-        'How does piston-tongue suction pull in a deep-sea fish?',
-        'How deep can Cuvier’s beaked whale dive to hunt?',
-        'Why does it stop clicking early on the climb back up?',
+        'Piston-tongue suction how?',
+        'How deep can Cuvier’s dive?',
+        'Stop clicking on climb up?',
       ];
     }
     if (id === 'antarctic_krill') {
       return [
-        'Why is Antarctic krill called the super-fuel of the Southern Ocean?',
-        'How does an Emperor penguin catch so many krill so fast?',
-        'How big can an Antarctic krill swarm get?',
+        'Why Southern Ocean super-fuel?',
+        'Catch so many krill so fast?',
+        'How big can a krill swarm get?',
       ];
     }
     if (id === 'antarctic_lanternfish') {
       return [
-        'Why do lanternfish glow on their bellies down at 500 m?',
-        'How can an Emperor penguin spot them in dim twilight?',
-        'Why do lanternfish swim up toward the surface every night?',
+        'Why glow on bellies at 500 m?',
+        'Spot them in dim twilight?',
+        'Why swim up every night?',
       ];
     }
     if (id.includes('squid')) {
       return [
-        'Compare this squid to a school bus!',
-        'How does jet propulsion help it escape?',
-        'Why do deep-sea squids glow down here?',
+        'Compare it to a school bus!',
+        'Jet propulsion escape how?',
+        'Why do deep squids glow?',
       ];
     }
     if (id.includes('octopus')) {
       return [
-        'How do 3 hearts and blue blood help down deep?',
-        'Compare its size to something everyday!',
-        'How can it camouflage in pitch darkness?',
+        '3 hearts & blue blood help?',
+        'Compare its size to something!',
+        'Camouflage in pitch darkness?',
       ];
     }
     return [
-      `How does a ${DIVER_SPECS[snapshot.activeDiver].chatLabel} hunt this?`,
-      'Why does antifreeze blood matter in icy water?',
-      'What trick helps it escape hungry divers?',
+      `How does ${DIVER_SPECS[snapshot.activeDiver].chatLabel} hunt it?`,
+      'Why antifreeze blood in ice?',
+      'Trick to escape divers?',
     ];
   }
 
   if (id === 'yeti_crab' || id === 'vent_octopus' || id === 'vent_shrimp') {
     return [
-      'How can animals live with zero sunlight?',
-      'Why do Yeti Crabs wave hairy white claws?',
-      'How close can they get to 380°C water?',
+      'How live with zero sunlight?',
+      'Why wave hairy white claws?',
+      'How close to 380°C water?',
     ];
   }
 
   if (id.includes('jelly') || id === 'comb_jelly' || id === 'dragonfish' || id === 'lanternfish') {
     return [
-      'How and why does it glow in the dark?',
-      'Compare its size to something in your pocket!',
-      'Who eats it, and what does it snack on?',
+      'How and why does it glow?',
+      'Compare size to pocket items!',
+      'What eats it & what it eats?',
     ];
   }
 
   if (id.includes('shark')) {
     return [
-      'Why does this cold-water shark swim so slowly?',
-      'How long can an Arctic sleeper shark live?',
-      'Compare its length to a school bus or car!',
+      'Why swim so slowly in cold?',
+      'How long can it live?',
+      'Compare length to a bus!',
     ];
   }
 
   return [
-    'Compare its size to something everyday!',
-    'What is its coolest icy-ocean superpower?',
-    'Who eats it, and what does it eat?',
+    'Compare size to something!',
+    'Coolest icy-ocean superpower?',
+    'What eats it & what it eats?',
   ];
 }
 

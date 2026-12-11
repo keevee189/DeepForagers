@@ -24,9 +24,9 @@ hud.heartRate: # bpm
 hud.sense: Sonar
 
 ## diver:whale / deep / surface
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Sperm Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Sperm Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Polar Surface • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently gliding through the Polar Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -69,9 +69,9 @@ canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m — Typical Sperm Whale Hunting Grounds
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Sperm Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Sperm Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -136,9 +136,9 @@ story.title: Tail Flukes High — Into the Deep!
 story.title: Wait—Why Is Deep Water Slightly Warmer?!
 
 ## diver:whale / deep / hunt
-gemini.chip: How does a Bull Sperm Whale find prey in pitch darkness?
-gemini.chip: How does extreme water pressure affect its lungs?
-gemini.chip: Why do divers swim horizontally in wiggles down deep?
+gemini.chip: Crushing pressure on lungs?
+gemini.chip: Find prey in pitch darkness?
+gemini.chip: Why swim in deep wiggles?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently chasing Colossal Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
@@ -170,9 +170,9 @@ story.title: Caught in Jaws — Thrashing in the Dark!
 story.title: Chilled Spermaceti Wax Tunes Buoyancy!
 
 ## diver:whale / deep / ascent
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Sperm Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Sperm Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
@@ -199,9 +199,9 @@ story.title: Deep-Sea Plankton Light Up!
 story.title: Warming Up & Floating Home!
 
 ## diver:whale / sleep / surface
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Sperm Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Sperm Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Polar Surface • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -237,12 +237,12 @@ canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m — Typical Sperm Whale Hunting Grounds
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Bull Sperm Whale sleep underwater?
-gemini.chip: What is happening to the Bull Sperm Whale right now?
-gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Bull Sperm Whale sleep underwater?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Sperm Whale doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Polar Surface • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -284,9 +284,9 @@ story.title: Sperm Whales Bob Nose-Up in Vertical Sleep!
 story.title: Tilting Tails-Down Beneath the Waves...
 
 ## diver:whale / sleep / sleep
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Bull Sperm Whale sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Bull Sperm Whale sleep underwater?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: SLEEPING
@@ -313,9 +313,9 @@ story.title: Motionless Pod Suspended Just Beneath the Waves!
 story.title: Sperm Whales Bob Nose-Up in Vertical Sleep!
 
 ## diver:whale / sleep / ascent
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Sperm Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Sperm Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Polar Surface • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Bull Sperm Whale (Physeter macrocephalus) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -358,9 +358,9 @@ hud.heartRate: # bpm
 hud.sense: Whiskers
 
 ## diver:seal / deep / surface
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Southern Elephant Seal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Polar Surface • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently gliding through the Polar Surface at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREACHING
@@ -394,9 +394,9 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone (Seal Record: # m)
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Southern Elephant Seal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -458,9 +458,9 @@ story.title: Vasoconstriction & Lung Collapse!
 story.title: Whiskers On & Warmer Deep Currents!
 
 ## diver:seal / deep / hunt
-gemini.chip: How does a Bull Southern Elephant Seal find prey in pitch darkness?
-gemini.chip: How does extreme water pressure affect its lungs?
-gemini.chip: Why do divers swim horizontally in wiggles down deep?
+gemini.chip: Crushing pressure on lungs?
+gemini.chip: Find prey in pitch darkness?
+gemini.chip: Why swim in deep wiggles?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently chasing Antarctic Giant Warty Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse Shield: Alveoli collapsed flat past # m — air shunted into rigid cartilage trachea sharply limiting N₂ uptake (lowers but does not remove bends risk)
@@ -487,9 +487,9 @@ story.title: Heart Rate Slows to Just a Few Beats Per Minute!
 story.title: Whisker Lock ##: Antarctic Giant Warty Squid!
 
 ## diver:seal / deep / ascent
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Southern Elephant Seal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -523,9 +523,9 @@ story.title: Kicking Upward & Re-Warming!
 story.title: Sunlight & Icebergs Ahead!
 
 ## diver:seal / sleep / surface
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Southern Elephant Seal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Polar Surface • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREACHING
@@ -559,9 +559,9 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone (Seal Record: # m)
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Southern Elephant Seal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -605,12 +605,12 @@ story.title: Negative-Buoyancy Freefall Saves Oxygen!
 story.title: Vasoconstriction & Lung Collapse!
 
 ## diver:seal / sleep / sleep
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Bull Southern Elephant Seal sleep underwater?
-gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
-gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Bull Southern Elephant Seal sleep underwater?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Southern Elephant Seal doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -645,9 +645,9 @@ story.title: Dedicated #-Minute Drift Nap — No Hunting!
 story.title: Restored & Heading Back to the Surface!
 
 ## diver:seal / sleep / ascent
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Bull Southern Elephant Seal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Bull Southern Elephant Seal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Bull Southern Elephant Seal (Mirounga leonina) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -673,9 +673,9 @@ story.title: Restored & Heading Back to the Surface!
 
 ## diver:weddell / all stops
 brand: Weddell Seal • Antarctic Fast Ice
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Weddell Seal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Weddell Seal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.name: Live Dive: Weddell Seal (Leptonychotes weddellii)
 gemini.prompt: - Active Diver: Weddell Seal
 gemini.prompt: - Diver Interaction: Blows streams of bubbles into icy crevices to flush out Antarctic silverfish and giant toothfish, sings sci-fi laser-beam underwater trills, and takes peaceful float naps right beneath glowing ice breathing holes!
@@ -765,9 +765,9 @@ story.title: Slipping Beneath the Frozen Ceiling!
 story.title: Spleen Contraction — Turbo Oxygen Boost!
 
 ## diver:weddell / deep / hunt
-gemini.chip: How does a Weddell Seal find prey in pitch darkness?
-gemini.chip: How does extreme water pressure affect its lungs?
-gemini.chip: Why do divers swim horizontally in wiggles down deep?
+gemini.chip: Crushing pressure on lungs?
+gemini.chip: Find prey in pitch darkness?
+gemini.chip: Why swim in deep wiggles?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently chasing Antarctic Toothfish at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently repositioning to # m for the next prey (Antarctic Silverfish). Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -832,9 +832,9 @@ story.title: Gliding Up Toward the Glowing Ice Hole!
 story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 
 ## diver:weddell / sleep / surface
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Weddell Seal sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Weddell Seal sleep underwater?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Fast-Ice Breathing Hole • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -883,9 +883,9 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Weddell Seal sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Weddell Seal sleep underwater?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Fast-Ice Breathing Hole • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -925,9 +925,9 @@ story.title: Heart Rate Slows to Just a Few Beats Per Minute!
 story.title: Peaceful Rest Beneath the Fast Ice!
 
 ## diver:weddell / sleep / sleep
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Weddell Seal sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Weddell Seal sleep underwater?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Weddell Seal (Leptonychotes weddellii) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -998,9 +998,9 @@ hud.heartRate: # bpm
 hud.sense: Laser Sonar
 
 ## diver:narwhal / deep / surface
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Arctic Narwhal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Arctic Narwhal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Arctic Ice Lead • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Arctic Ice Lead toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently gliding through the Arctic Ice Lead at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1033,9 +1033,9 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Arctic Narwhal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Arctic Narwhal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1095,12 +1095,12 @@ story.title: Narrowest Sonar Beam on Earth!
 story.title: Negative-Buoyancy Freefall Saves Oxygen!
 
 ## diver:narwhal / deep / hunt
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: How does a Arctic Narwhal find prey in pitch darkness?
-gemini.chip: How does extreme water pressure affect its lungs?
-gemini.chip: What is happening to the Arctic Narwhal right now?
-gemini.chip: Why do divers swim horizontally in wiggles down deep?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Crushing pressure on lungs?
+gemini.chip: Find prey in pitch darkness?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Arctic Narwhal doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why swim in deep wiggles?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently chasing Greenland Halibut at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently repositioning to # m for the next prey (Glacial Glass Squid). Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1142,9 +1142,9 @@ story.title: Rising to # m for Glacial Glass Squid!
 story.title: Tusk-Tap Ambush ##: Greenland Halibut!
 
 ## diver:narwhal / deep / ascent
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Arctic Narwhal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Arctic Narwhal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1187,12 +1187,12 @@ story.title: Gliding Up Toward the Northern Lights!
 story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 
 ## diver:narwhal / sleep / surface
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Arctic Narwhal sleep underwater?
-gemini.chip: What is happening to the Arctic Narwhal right now?
-gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Arctic Narwhal sleep underwater?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Arctic Narwhal doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1244,12 +1244,12 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Arctic Narwhal sleep underwater?
-gemini.chip: What is happening to the Arctic Narwhal right now?
-gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Arctic Narwhal sleep underwater?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Arctic Narwhal doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1292,9 +1292,9 @@ story.title: Heart Rate Slows to Just a Few Beats Per Minute!
 story.title: One Hemisphere Sleeps While the Other Watches the Ice!
 
 ## diver:narwhal / sleep / sleep
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Arctic Narwhal sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Arctic Narwhal sleep underwater?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: SLEEPING
@@ -1322,9 +1322,9 @@ story.title: One Hemisphere Sleeps While the Other Watches the Ice!
 story.title: Unihemispheric Half-Brain Arctic Sleep!
 
 ## diver:narwhal / sleep / ascent
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Arctic Narwhal right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Arctic Narwhal doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Arctic Ice Lead • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Arctic Narwhal (Monodon monoceros) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1366,9 +1366,9 @@ hud.lungs: Lung Volume: #% Full
 hud.sense: Vision
 
 ## diver:penguin / deep / surface
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Emperor Penguin right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Emperor Penguin doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1404,9 +1404,9 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Emperor Penguin right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Emperor Penguin doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1456,12 +1456,12 @@ story.title: Horizontal Search at # m
 story.title: Myoglobin Flight Keel & Dropping Heart Rate!
 
 ## diver:penguin / deep / hunt
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: How does a Emperor Penguin find prey in pitch darkness?
-gemini.chip: How does extreme water pressure affect its lungs?
-gemini.chip: What is happening to the Emperor Penguin right now?
-gemini.chip: Why do divers swim horizontally in wiggles down deep?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Crushing pressure on lungs?
+gemini.chip: Find prey in pitch darkness?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Emperor Penguin doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why swim in deep wiggles?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently chasing Deep Antarctic Lanternfish at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently repositioning to # m for the next prey (Glacial Glass Squid). Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1499,9 +1499,9 @@ story.title: Swimming Up Closer to the Sunlit Surface!
 story.title: Wing-Torpedo Chase ##: Deep Antarctic Lanternfish!
 
 ## diver:penguin / deep / ascent
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Emperor Penguin right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Emperor Penguin doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
@@ -1527,12 +1527,12 @@ story.title: Climbing Back Toward the Turquoise Ice Hole!
 story.title: Deep-Sea Plankton Light Up!
 
 ## diver:penguin / sleep / surface
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Emperor Penguin sleep underwater?
-gemini.chip: What is happening to the Emperor Penguin right now?
-gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Emperor Penguin sleep underwater?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Emperor Penguin doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1577,12 +1577,12 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Emperor Penguin sleep underwater?
-gemini.chip: What is happening to the Emperor Penguin right now?
-gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Emperor Penguin sleep underwater?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Emperor Penguin doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1620,9 +1620,9 @@ story.title: Emperor Penguins Take #-Second Microsleeps on Sea Ice!
 story.title: Starting #-Second Ice-Shelf Micro-Naps!
 
 ## diver:penguin / sleep / sleep
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Emperor Penguin sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Emperor Penguin sleep underwater?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: SLEEPING
@@ -1649,9 +1649,9 @@ story.title: #-Second Microsleeps While Watching the Ice Edge!
 story.title: Emperor Penguins Take #-Second Microsleeps on Sea Ice!
 
 ## diver:penguin / sleep / ascent
-gemini.chip: How do polar divers handle crushing deep-sea pressure?
-gemini.chip: What is happening to the Emperor Penguin right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How polar divers beat pressure?
+gemini.chip: What's the Emperor Penguin doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Antarctic Fast-Ice Shelf • # m
 gemini.desc: Our Emperor Penguin (Aptenodytes forsteri) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
@@ -1686,9 +1686,9 @@ hud.sense: Sight
 hud.temp: #°C
 
 ## diver:leatherback / deep / surface
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Leatherback Turtle right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Leatherback Turtle doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Nova Scotia Shelf • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently gliding through the Nova Scotia Shelf at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
@@ -1714,9 +1714,9 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Leatherback Turtle right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Leatherback Turtle doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: DESCENDING
@@ -1754,12 +1754,12 @@ story.title: On Migration: Rare Deep Plunge (Record # m)
 story.title: Sweeping Figure-# Wing-Flight Into Cold Shelf Water
 
 ## diver:leatherback / deep / hunt
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: How does a Leatherback Turtle find prey in pitch darkness?
-gemini.chip: How does extreme water pressure affect its lungs?
-gemini.chip: What is happening to the Leatherback Turtle right now?
-gemini.chip: Why do divers swim horizontally in wiggles down deep?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Crushing pressure on lungs?
+gemini.chip: Find prey in pitch darkness?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Leatherback Turtle doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why swim in deep wiggles?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently chasing Pelagic Pyrosome at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently repositioning to # m for the next prey (Pelagic Pyrosome). Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1795,9 +1795,9 @@ story.title: Rising to # m for Pelagic Pyrosome!
 story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 
 ## diver:leatherback / deep / ascent
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Leatherback Turtle right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Leatherback Turtle doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
@@ -1822,9 +1822,9 @@ story.title: Stomach Barely Filling — Rising for Air
 story.title: Super-Dense Muscle Myoglobin Releases Oxygen!
 
 ## diver:leatherback / sleep / surface
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Leatherback Turtle right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Leatherback Turtle doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Nova Scotia Shelf • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
@@ -1850,9 +1850,9 @@ canvas.depthMarker: # m — Mid-Twilight Zone
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Leatherback Turtle right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Leatherback Turtle doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Nova Scotia Shelf • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -1876,9 +1876,9 @@ story.text: Gliding down to #–# m where buoyancy settles calmly, our leatherba
 story.title: Easing Down to Shallow Neutral Drift
 
 ## diver:leatherback / sleep / sleep
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Leatherback Turtle sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Leatherback Turtle sleep underwater?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: SLEEPING
@@ -1902,9 +1902,9 @@ story.title: Calm Pelagic Rest in Shallow Shelf Water
 story.title: Resting Drift in Shallow Water
 
 ## diver:leatherback / sleep / ascent
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Leatherback Turtle right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Leatherback Turtle doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Leatherback Sea Turtle (Dermochelys coriacea) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
@@ -1935,9 +1935,9 @@ hud.sense: Echolocation
 hud.temp: #°C
 
 ## diver:beaked_whale / deep / surface
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Cuvier’s Beaked Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Cape Hatteras Slope • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently gliding through the Cape Hatteras Slope at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
@@ -1963,9 +1963,9 @@ canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone (Beaked Whale Record: # m)
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Cuvier’s Beaked Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse: Progressive alveolar compression below # m sharply limits further N₂ uptake at depth (though panicked ascents can still trigger gas-bubble emboli)
@@ -2012,12 +2012,12 @@ story.title: Routine Deep Foraging Band
 story.title: Vanishing Downward in Total Silence
 
 ## diver:beaked_whale / deep / hunt
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: How does a Cuvier’s Beaked Whale find prey in pitch darkness?
-gemini.chip: How does extreme water pressure affect its lungs?
-gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
-gemini.chip: Why do divers swim horizontally in wiggles down deep?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Crushing pressure on lungs?
+gemini.chip: Find prey in pitch darkness?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Cuvier’s Beaked Whale doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why swim in deep wiggles?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently chasing Deep-Sea Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently repositioning to # m for the next prey (Deep-Sea Fish). Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -2056,9 +2056,9 @@ story.title: Mantle Jet-Burst & Bioluminescent Ink Defense!
 story.title: Rising to # m for Deep-Sea Fish!
 
 ## diver:beaked_whale / deep / ascent
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Cuvier’s Beaked Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Midnight Zone • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently climbing back toward the surface for fresh air. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse: Progressive alveolar compression below # m sharply limits further N₂ uptake at depth (though panicked ascents can still trigger gas-bubble emboli)
@@ -2078,9 +2078,9 @@ story.text: Stopping echolocation early on ascent and gliding up along a shallow
 story.title: Clicks Cut Off Early (~# m) — Diagonal Glide
 
 ## diver:beaked_whale / sleep / surface
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Cuvier’s Beaked Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Cape Hatteras Slope • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: BREATHING
@@ -2106,9 +2106,9 @@ canvas.depthMarker: # m — Extreme Pressure (# Atmospheres)
 canvas.depthMarker: # m — Midnight Zone Begins (Total Darkness)
 canvas.depthMarker: # m — Twilight Zone Begins (Sunlight Fades)
 canvas.depthMarker: # m+ — Abyssal Zone (Beaked Whale Record: # m)
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Cuvier’s Beaked Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Cape Hatteras Slope • # m
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -2134,9 +2134,9 @@ story.text: Gliding silently on a shallow recovery dive (median ~# m; range ~#�
 story.title: Silent Shallow Recovery Dive
 
 ## diver:beaked_whale / sleep / sleep
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Cuvier’s Beaked Whale sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Cuvier’s Beaked Whale sleep underwater?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse: Progressive alveolar compression below # m sharply limits further N₂ uptake at depth (though panicked ascents can still trigger gas-bubble emboli)
@@ -2161,9 +2161,9 @@ story.text: Between deep dives, whales perform silent shallow dives (#–# m, me
 story.title: Silent Shallow Recovery & Night Rest
 
 ## diver:beaked_whale / sleep / ascent
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Cuvier’s Beaked Whale right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Cuvier’s Beaked Whale doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Cuvier’s Beaked Whale (Ziphius cavirostris) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Alveolar Collapse: Progressive alveolar compression below # m sharply limits further N₂ uptake at depth (though panicked ascents can still trigger gas-bubble emboli)
@@ -2196,9 +2196,9 @@ hud.sense: Sharp Vision
 hud.temp: #°C
 
 ## diver:bluefin_tuna / deep / surface
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Pacific Bluefin Tuna doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently gliding through the Sunlight Zone at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -2229,9 +2229,9 @@ canvas.depthMarker: # m — Deep Cold-Heart Plunge
 canvas.depthMarker: # m — Kuroshio Thermocline (~# m)
 canvas.depthMarker: # m — Midnight Zone Begins
 canvas.depthMarker: # m — Sub-Thermocline Foraging (#–# m)
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Pacific Bluefin Tuna doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently diving down through the Sunlight Zone toward # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: DESCENDING
@@ -2260,12 +2260,12 @@ story.title: Horizontal Search at # m
 story.title: Hot Engine, Cold Gill-Fed Heart
 
 ## diver:bluefin_tuna / deep / hunt
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: How does a Pacific Bluefin Tuna find prey in pitch darkness?
-gemini.chip: How does extreme water pressure affect its lungs?
-gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
-gemini.chip: Why do divers swim horizontally in wiggles down deep?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Crushing pressure on lungs?
+gemini.chip: Find prey in pitch darkness?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Pacific Bluefin Tuna doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why swim in deep wiggles?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently chasing Japanese Flying Squid at # m (hunt # of #). Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently repositioning to # m for the next prey (Japanese Flying Squid). Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -2303,9 +2303,9 @@ story.title: Locking #nd Dorsal on Japanese Flying Squid
 story.title: Mantle Jet-Burst & Bioluminescent Ink Defense!
 
 ## diver:bluefin_tuna / deep / ascent
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Pacific Bluefin Tuna doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Twilight Zone • # m
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently climbing back up into warmer surface water. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
@@ -2324,12 +2324,12 @@ story.text: After cold deep pursuit chills its gill-fed heart, the bluefin shoot
 story.title: Climbing to Rewarm the Chilled Heart
 
 ## diver:bluefin_tuna / sleep / surface
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Pacific Bluefin Tuna sleep underwater?
-gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
-gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: How survive crushing pressure?
+gemini.chip: Pacific Bluefin Tuna sleep underwater?
+gemini.chip: What's the Pacific Bluefin Tuna doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -2368,12 +2368,12 @@ canvas.depthMarker: # m — Deep Cold-Heart Plunge
 canvas.depthMarker: # m — Kuroshio Thermocline (~# m)
 canvas.depthMarker: # m — Midnight Zone Begins
 canvas.depthMarker: # m — Sub-Thermocline Foraging (#–# m)
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Pacific Bluefin Tuna sleep underwater?
-gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
-gemini.chip: Why do marine mammals slow their hearts so much?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: How survive crushing pressure?
+gemini.chip: Pacific Bluefin Tuna sleep underwater?
+gemini.chip: What's the Pacific Bluefin Tuna doing?
+gemini.chip: Why does temp drop with depth?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
@@ -2408,9 +2408,9 @@ story.title: Continuous Autopilot Swim
 story.title: Slowing Pace — Never Stopping
 
 ## diver:bluefin_tuna / sleep / sleep
-gemini.chip: How do they avoid drowning while resting?
-gemini.chip: How does a Pacific Bluefin Tuna sleep underwater?
-gemini.chip: Why do marine mammals slow their hearts so much?
+gemini.chip: Avoid drowning while resting?
+gemini.chip: Pacific Bluefin Tuna sleep underwater?
+gemini.chip: Why slow their heart rate?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently resting in a deep-sea drift sleep at # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: SLEEPING
@@ -2434,9 +2434,9 @@ story.title: #/# Obligate Ram Ventilation
 story.title: Continuous Autopilot Swim
 
 ## diver:bluefin_tuna / sleep / ascent
-gemini.chip: How do deep-diving marine animals handle crushing pressure?
-gemini.chip: What is happening to the Pacific Bluefin Tuna right now?
-gemini.chip: Why does ocean temperature change with depth here?
+gemini.chip: How survive crushing pressure?
+gemini.chip: What's the Pacific Bluefin Tuna doing?
+gemini.chip: Why does temp drop with depth?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.desc: Our Pacific Bluefin Tuna (Thunnus orientalis) is currently heading toward a quiet sleep depth around # m. Ask anything about the dive, the ocean physics, or the creatures around you!
 gemini.prompt: - Current Dive Phase: ASCENDING
@@ -2460,9 +2460,9 @@ story.title: Gliding Toward Warm Surface Fronts
 
 ## episode:brinicle / all stops
 brand: Antarctic Brinicle • Ross Sea, Antarctica
-gemini.chip: How does a Weddell Seal survive under thick ice?
-gemini.chip: How is this underwater icicle freezing sea stars?
-gemini.chip: Why does super-salty brine sink instead of float?
+gemini.chip: Underwater icicle freezes stars?
+gemini.chip: Weddell Seal under thick ice?
+gemini.chip: Why does salty brine sink?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: The Antarctic Brinicle
 gemini.prompt: - Active Exhibit Subject: Antarctic Brinicle ("Icicle of Death") (McMurdo Sound (Little Razorback I.))
@@ -2516,9 +2516,9 @@ spotlight.badge: Icefish Lateral Escape
 
 ## episode:hydrothermal / all stops
 brand: Black Smokers • Southern Ocean
-gemini.chip: How do animals thrive here without any sunlight?
-gemini.chip: What is # atmospheres of pressure like?
-gemini.chip: Why doesn't #°C vent water boil down here?
+gemini.chip: How thrive with zero sunlight?
+gemini.chip: What is # atm like?
+gemini.chip: Why doesn't #°C water boil?
 gemini.depthLabel: Midnight Zone • # m
 gemini.name: Black Smokers & Yeti Crabs
 gemini.prompt: - Active Exhibit Subject: Antarctic Black Smokers & East Scotia Ridge Vents (East Scotia Ridge (Vents E#/E#))
@@ -2566,9 +2566,9 @@ spotlight.badge: Sunless Tube Worm Oasis
 
 ## episode:whalefall / all stops
 brand: Whale Fall • Southern Ocean
-gemini.chip: How can one whale feed the deep sea for # years?
-gemini.chip: How do bone-eating Osedax worms dissolve bone?
-gemini.chip: Why do whales stay beside a fallen pod member?
+gemini.chip: Feed the deep sea for # years?
+gemini.chip: How do Osedax eat bone?
+gemini.chip: Why stay by a fallen pod mate?
 gemini.depthLabel: Midnight Zone • # m
 gemini.name: Abyssal Whale Fall
 gemini.prompt: - Active Exhibit Subject: Abyssal Whale Fall — #-Year Deep-Sea Reef (Kemp Caldera, South Sandwich Is.)
@@ -2628,9 +2628,9 @@ spotlight.badge: H₂S Microbial Mats Glow
 
 ## episode:dvm / all stops
 brand: Vertical Migration • Southern Ocean
-gemini.chip: How does the Phantom Seafloor trick sonar?
-gemini.chip: Which polar predators sleep at night and how?
-gemini.chip: Why do billions of animals rise to the surface at night?
+gemini.chip: Phantom Seafloor tricks sonar?
+gemini.chip: Which predators sleep at night?
+gemini.chip: Why rise to surface at night?
 gemini.name: The Great Vertical Migration
 gemini.prompt: - Active Exhibit Subject: Deep Scattering Layer ("Phantom Seafloor") (Antarctic Polar Front, Scotia Sea)
 gemini.prompt: - Current Dive Phase: DESCENDING
@@ -2707,9 +2707,9 @@ spotlight.badge: Pre-Dawn Vertical Retreat
 
 ## episode:bubble_net / all stops
 brand: Bubble Net • Antarctica
-gemini.chip: How do three humpbacks coordinate a blind vertical lunge?
-gemini.chip: What are accordion throat pleats and keratin baleen made of?
-gemini.chip: Why does a rising spiral of bubbles expand by #×?
+gemini.chip: Accordion pleats & baleen?
+gemini.chip: Coordinate a blind lunge?
+gemini.chip: Why do bubbles expand #×?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: Humpback Bubble-Net Feeding
 gemini.prompt: - Active Exhibit Subject: Cooperative Humpback Pod & Bubble-Net Trap (Wilhelmina Bay, Antarctic Peninsula)
@@ -2770,9 +2770,9 @@ spotlight.badge: Muscular Tongue Filtration
 
 ## episode:orca_wave_wash / all stops
 brand: Wave Wash • Antarctica
-gemini.chip: How do four orcas merge their wakes into one big wave?
-gemini.chip: How does the Weddell seal escape onto solid fast ice?
-gemini.chip: Why do they crack the ice floe smaller over multiple passes?
+gemini.chip: How do four wakes merge?
+gemini.chip: Seal escape onto fast ice?
+gemini.chip: Why shrink the floe in passes?
 gemini.depthLabel: Polar Surface • # m
 gemini.name: Antarctic Orca Wave-Washing
 gemini.prompt: - Active Exhibit Subject: Type B# Orca Cooperative Wave-Washing (Gerlache Strait, W. Antarctic Pen.)
@@ -2823,9 +2823,9 @@ spotlight.badge: Pod Feast • Cooperative Sharing
 
 ## episode:brine_pool / all stops
 brand: Brine Pool • Gulf of Mexico
-gemini.chip: How can warm #°C brine stay trapped beneath cold #°C seawater?
-gemini.chip: How do Bathymodiolus mussels survive on methane without sunlight?
-gemini.chip: Why do cutthroat eels recoil when they plunge across the frontier?
+gemini.chip: Mussels live on methane?
+gemini.chip: Warm #°C brine under #°C?
+gemini.chip: Why do eels recoil at the rim?
 gemini.depthLabel: Midnight Zone • # m
 gemini.name: Abyssal Brine Pool — The Underwater Lake
 gemini.prompt: - Active Exhibit Subject: Abyssal Brine Pool — The Underwater Lake (Gulf of Mexico (Brine Pool NR-#))
@@ -2870,9 +2870,9 @@ spotlight.badge: Rising CH₄ Cold-Seep Plume
 
 ## episode:barreleye_thief / all stops
 brand: Barreleye • Eastern Pacific
-gemini.chip: How do green-tinted lenses expose prey in # nm blue twilight?
-gemini.chip: How do its eyes rotate #° to #° inside a fluid-filled glass dome?
-gemini.chip: Why are the dark spots above its mouth nostrils instead of eyes?
+gemini.chip: Are those spots nostrils?
+gemini.chip: Eyes rotate #° inside dome?
+gemini.chip: Green lenses in # nm blue?
 gemini.depthLabel: Twilight Zone • # m
 gemini.name: Deep-Sea Barreleye Fish — The Glass-Domed Thief
 gemini.prompt: - Active Exhibit Subject: Deep-Sea Barreleye Fish (Macropinna microstoma) (Monterey Bay Canyon, California)
@@ -2922,9 +2922,9 @@ spotlight.badge: Living Optical Instrument
 
 ## episode:thresher_whip / all stops
 brand: Thresher • Visayan Sea, Philippines
-gemini.chip: How does a thresher shark whip its tail over its head at nearly # km/h?
-gemini.chip: How many sardines can one tail-slap stun?
-gemini.chip: Why does this hunting strike work best around #–# m depth?
+gemini.chip: How many sardines per slap?
+gemini.chip: Whip tail at nearly # km/h?
+gemini.chip: Why hunt around #–# m?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: Pelagic Thresher Shark — The Underwater Bullwhip
 gemini.prompt: - Active Exhibit Subject: Pelagic Thresher Shark (Alopias pelagicus) (Pescador Island, Philippines)
@@ -2974,9 +2974,9 @@ spotlight.badge: Stunned Sardines Sink Slowly
 
 ## episode:blue_whale_gulp / all stops
 brand: Blue Whale • California Current, Eastern Pacific
-gemini.chip: Does a blue whale suck in krill, or scoop them up?
-gemini.chip: How does a blue whale gulp its own body weight of water?
-gemini.chip: Why is every lunge an energy gamble for the whale?
+gemini.chip: Gulp its own weight in water?
+gemini.chip: Suck in krill or scoop them?
+gemini.chip: Why is each lunge a gamble?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: Blue Whale — The Biggest Gulp on Earth
 gemini.prompt: - Active Exhibit Subject: Blue Whale (Balaenoptera musculus) (Santa Barbara Channel, California)
@@ -3026,9 +3026,9 @@ spotlight.badge: ~# Tonnes of Krill a Day
 
 ## episode:iguana_cold_dive / all stops
 brand: Marine Iguana • Galápagos Islands, Eastern Tropical Pacific
-gemini.chip: How does a cold-blooded lizard feed in cold water?
-gemini.chip: Why does a marine iguana sneeze?
-gemini.chip: Why does the iguana have to stop eating and swim home?
+gemini.chip: Cold-blooded in cold water?
+gemini.chip: Why does it sneeze salt?
+gemini.chip: Why stop eating and swim home?
 gemini.depthLabel: Sunlit Surface • # m
 gemini.name: Marine Iguana — The Sun-Powered Cold-Current Diver
 gemini.prompt: - Active Exhibit Subject: Galápagos Marine Iguana (Amblyrhynchus cristatus) (Punta Espinoza, Fernandina Island)
@@ -3077,9 +3077,9 @@ spotlight.badge: Warms #× Faster Than It Cooled
 
 ## episode:swordfish_bullet_time / all stops
 brand: Swordfish • Gulf Stream, Western North Atlantic
-gemini.chip: How do warm eyes give a swordfish “bullet-time” vision?
-gemini.chip: How does a swordfish catch squid without teeth?
-gemini.chip: Why does a swordfish dive so deep in the daytime?
+gemini.chip: Catch squid without teeth?
+gemini.chip: Warm eyes for “bullet-time”?
+gemini.chip: Why dive deep in daytime?
 gemini.depthLabel: Twilight Zone • # m
 gemini.name: Swordfish — Bullet-Time at Midnight
 gemini.prompt: - Active Exhibit Subject: Swordfish (Xiphias gladius) (Straits of Florida)
@@ -3135,9 +3135,9 @@ spotlight.badge: The Sideways Slash!
 
 ## episode:gannet_plunge_dive / all stops
 brand: Cape Gannet • Indian Ocean / Agulhas Current
-gemini.chip: How does a Cape Gannet survive hitting the ocean at # km/h?
-gemini.chip: Why do gannets swallow fish underwater before surfacing?
-gemini.chip: Why does South Africa’s Sardine Run happen along the Wild Coast?
+gemini.chip: Survive hitting at # km/h?
+gemini.chip: What causes the Sardine Run?
+gemini.chip: Why swallow fish underwater?
 gemini.depthLabel: Sunlit Surface • # m
 gemini.name: Cape Gannet — # km/h Plunge-Dive
 gemini.prompt: - Active Exhibit Subject: Cape Gannet (Morus capensis) (Wild Coast (Port St Johns), South Africa)
@@ -3198,9 +3198,9 @@ spotlight.badge: Trapped-Air Rocket Ascent
 
 ## episode:cuttlefish_hypnosis / all stops
 brand: Giant Cuttlefish • Southern Australia / Temperate Indo-Pacific
-gemini.chip: How does a color-blind cuttlefish pull off instant #D camouflage?
-gemini.chip: How does the Passing Cloud light show freeze a crab?
-gemini.chip: Why do cuttlefish have three hearts and blue blood?
+gemini.chip: Color-blind yet #D camouflage?
+gemini.chip: Passing Cloud freezes a crab?
+gemini.chip: Three hearts and blue blood?
 gemini.depthLabel: Sunlit Surface • # m
 gemini.name: Giant Australian Cuttlefish — The Living Hypnotic Billboard
 gemini.prompt: - Active Exhibit Subject: Giant Australian Cuttlefish (Sepia apama) (Stony Point, Upper Spencer Gulf, South Australia)
@@ -3260,9 +3260,9 @@ spotlight.badge: Vanished Into Rock (< # s)
 
 ## episode:mantis_shrimp_strike / all stops
 brand: Mantis Shrimp • Great Barrier Reef, Australia
-gemini.chip: How does a mantis shrimp punch fast enough to flash with light?
-gemini.chip: What do its #-channel circular-polarized eyes actually see?
-gemini.chip: Why doesn’t its Bouligand-armored fist break against snail shells?
+gemini.chip: Punch fast enough to flash?
+gemini.chip: What do #-channel eyes see?
+gemini.chip: Why doesn’t its fist break?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: Peacock Mantis Shrimp — The Crossbow Cavitation Boxer
 gemini.prompt: - Active Exhibit Subject: Peacock Mantis Shrimp (Odontodactylus scyllarus) (Outer Ribbon Reefs / Lizard Island)
@@ -3310,9 +3310,9 @@ spotlight.badge: Spiral Armor: Zero Fractures!
 
 ## episode:manta_ricochet / all stops
 brand: Reef Manta • Maldives, Tropical Indian Ocean
-gemini.chip: How does a manta breathe and eat continuously through its # gill slits?
-gemini.chip: How does a manta ray’s ricochet filter catch plankton without ever clogging?
-gemini.chip: Why do Reef Mantas do vertical barrel-rolls and form cyclones in Hanifaru Bay?
+gemini.chip: Breathe and eat through # gills?
+gemini.chip: Filter plankton with zero clog?
+gemini.chip: Why barrel-roll in Hanifaru?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: Reef Manta Ray — The Ricochet Cyclone
 gemini.prompt: - Active Exhibit Subject: Reef Manta Ray (Mobula alfredi) (Hanifaru Bay, Baa Atoll)
@@ -3362,9 +3362,9 @@ spotlight.badge: Spiral-Valve Stomach Full!
 
 ## episode:electric_ray_battery / all stops
 brand: Electric Ray • Mediterranean Sea, Euro-African Atlantic
-gemini.chip: How does a Marbled Electric Ray build # volts from biological muscle cells?
-gemini.chip: How does it hunt while buried completely beneath Sicilian seafloor sand?
-gemini.chip: Why doesn’t the ray shock its own brain when firing a full-power stun volley?
+gemini.chip: How build # V from muscles?
+gemini.chip: How hunt buried under sand?
+gemini.chip: Why not shock its own brain?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: Marbled Electric Ray — The #-Volt Living Battery
 gemini.prompt: - Active Exhibit Subject: Marbled Electric Ray (Torpedo marmorata) (Aci Trezza & Cyclops Coast, Sicily)
@@ -3412,9 +3412,9 @@ spotlight.badge: Whole-Prey Mullet Capture
 
 ## episode:hammerhead_breath_hold / all stops
 brand: Hammerhead • Central Pacific Ocean
-gemini.chip: How does the scalloped cephalofoil help it hunt deep-sea squid within # meter?
-gemini.chip: Why does the hammerhead chill sharpest at # m on the way UP instead of at # m?
-gemini.chip: Why would a shark hold its breath underwater instead of breathing through its gills?
+gemini.chip: How does its hammerhead hunt?
+gemini.chip: Why chill sharpest at # m UP?
+gemini.chip: Why hold its breath underwater?
 gemini.name: Scalloped Hammerhead — The Breath-Holding Shark
 gemini.prompt: - Active Exhibit Subject: Scalloped Hammerhead (Sphyrna lewini) (Oahu Seamounts, Hawaii)
 gemini.prompt: - Current Dive Phase: DESCENDING
@@ -3486,9 +3486,9 @@ spotlight.badge: Rapid Ascent • O₂ #%
 
 ## episode:sailfish_invisible_sword / all stops
 brand: Sailfish • Yucatán Channel, Mexican Caribbean
-gemini.chip: Is the # km/h sailfish speed real?
-gemini.chip: Why do sailfish take turns hunting?
-gemini.chip: Why don’t sardines see the sailfish’s bill?
+gemini.chip: Is # km/h sailfish speed real?
+gemini.chip: Why don’t sardines see the bill?
+gemini.chip: Why take turns hunting?
 gemini.depthLabel: Sunlit Surface • # m
 gemini.name: Sailfish — The Invisible Sword
 gemini.prompt: - Active Exhibit Subject: Sailfish (Istiophorus platypterus) (Off Isla Mujeres)
@@ -3599,7 +3599,7 @@ spotlight.badge: Paralarvae Rise
 brand: Humboldt Squid • Gulf of California, Mexico
 gemini.chip: How do squid talk with light?
 gemini.chip: Who hunts the Humboldt squid?
-gemini.chip: Why does it hide where there’s so little oxygen?
+gemini.chip: Why hide in low-oxygen water?
 gemini.name: Humboldt Squid — The Red Devil’s Double Life
 gemini.prompt: - Active Exhibit Subject: Humboldt Squid (Dosidicus gigas) (Off Santa Rosalía)
 gemini.prompt: - Current Dive Phase: DESCENDING
@@ -3672,8 +3672,8 @@ spotlight.badge: Near-Field Water Push
 ## episode:larvacean_mucus_palace / all stops
 brand: Giant Larvacean • Eastern Pacific
 gemini.chip: How does a mucus house work?
-gemini.chip: Where do the old houses go?
-gemini.chip: Why does it leave its house?
+gemini.chip: Where do old houses go?
+gemini.chip: Why abandon its house?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: Giant Larvacean — The #-Meter Mucus Palace
 gemini.prompt: - Active Exhibit Subject: Blue-Tailed Giant Larvacean (Bathochordaeus mcnutti) (Outer Monterey Bay (MBARI midwater site))
@@ -3745,9 +3745,9 @@ spotlight.badge: The Empty House Sinks
 
 ## episode:coral_spawning / all stops
 brand: Coral Spawning • Coral Sea, Australia
-gemini.chip: How does the full moon help corals spawn together?
-gemini.chip: What happens to the pink slick after spawning night?
-gemini.chip: Why does coral spawning look like an inverted snowstorm?
+gemini.chip: How does the full moon help?
+gemini.chip: Like an inverted snowstorm?
+gemini.chip: What happens to the pink slick?
 gemini.depthLabel: Sunlight Zone • # m
 gemini.name: Great Barrier Reef Mass Coral Spawning — The Inverted Lunar Snowstorm
 gemini.prompt: - Active Exhibit Subject: Staghorn Coral (Acropora millepora) (Orpheus Island, Great Barrier Reef)
@@ -3807,9 +3807,9 @@ spotlight.badge: Pink Surface Slick
 
 ## episode:dolphin_mud_ring / all stops
 brand: Mud-Ring Dolphin • Florida, USA
-gemini.chip: How does the pod split into a ring-maker and perimeter catchers?
-gemini.chip: Why do Florida Bay dolphins build a fishing net out of mud?
-gemini.chip: Why is mud-ring feeding a rare, localized skill?
+gemini.chip: Ring-maker vs. catchers?
+gemini.chip: Why fish with a ring of mud?
+gemini.chip: Why is this skill so rare?
 gemini.depthLabel: Florida Bay, Everglades National Park • # m
 gemini.name: Bottlenose Dolphin — The Mud-Ring Net
 gemini.prompt: - Active Exhibit Subject: Coastal Bottlenose Dolphin (Tursiops truncatus) (Florida Bay, Everglades National Park)
