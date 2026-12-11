@@ -33,7 +33,7 @@ New user-facing features were being filed as "fixes". On Dec 11 Vijay created `p
 - Update the archive links at lines ~67 (ui-issues), ~87–88 (archive move), ~128 (`plans/fixed/check-feature-skill` link; "Findings become fix specs under `plans/fixes/`" stays).
 
 **2.3 Test `tests/standards-sync.test.ts`**
-- Line ~152: scan `plans/fixes/shipped`, `plans/product-features/shipped` and `plans/IMPLEMENTED_EPISODES`.
+- Line ~152: scan `plans/fixes/shipped`, `plans/product-features/shipped` and `plans/FUTURE_EPISODES/shipped` (see 2.6).
 - Exemption list (~113): rename `fixed/<id>` entries to the new paths. Add the 5 moved features as **legacy exemptions** unless their DESIGN.md already has a final-PASS `/check-code` row (check each; only exempt the ones that fail).
 - Line ~192–201 unchanged.
 
