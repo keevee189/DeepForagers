@@ -7294,10 +7294,15 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .voice-mic-btn.is-exhausted {
-  opacity: 0.45;
-  filter: grayscale(0.85);
+  background: radial-gradient(circle at 32% 28%, rgba(162, 174, 186, 0.36) 0%, rgba(92, 108, 124, 0.34) 70%, rgba(56, 70, 84, 0.38) 100%);
+  border-color: rgba(255, 255, 255, 0.22);
   box-shadow: none;
   cursor: not-allowed;
+}
+
+.voice-mic-btn.is-exhausted .voice-mic-glyph {
+  opacity: 0.48;
+  filter: grayscale(0.9);
 }
 
 .voice-budget-ring {
@@ -7330,8 +7335,8 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .voice-mic-btn.is-exhausted .voice-budget-arc {
-  stroke: #ff8e83;
-  filter: drop-shadow(0 0 6px rgba(255, 142, 131, 0.75));
+  stroke: #ff5c5c;
+  filter: drop-shadow(0 0 7px rgba(255, 92, 92, 0.9));
 }
 
 .voice-mic-btn.is-locked .voice-budget-ring {
@@ -7472,6 +7477,12 @@ dialog.overlay.complete-overlay:not([open]) {
 .voice-mic-btn.is-thinking .voice-wave-rings,
 .voice-mic-btn.is-answering .voice-wave-rings {
   opacity: 1;
+}
+
+.voice-mic-btn.is-holding + .voice-mic-sub,
+.voice-mic-btn.is-thinking + .voice-mic-sub,
+.voice-mic-btn.is-answering + .voice-mic-sub {
+  margin-top: 9px;
 }
 
 .voice-wave-ring {
@@ -7689,14 +7700,21 @@ dialog.overlay.complete-overlay:not([open]) {
     right: 6px;
     bottom: 14px;
   }
+  .voice-mic-wrap {
+    position: absolute;
+    left: 10px;
+    bottom: calc(100% + 8px);
+    z-index: 6;
+    gap: 0;
+  }
+  .voice-locked-toast {
+    bottom: calc(100% + 14px);
+  }
   .voice-mic-btn {
     width: 46px;
     height: 46px;
   }
   .voice-mic-sub {
-    display: none;
-  }
-  .story-card:has(.voice-mic-wrap:not(.hidden)) .story-icon {
     display: none;
   }
 }

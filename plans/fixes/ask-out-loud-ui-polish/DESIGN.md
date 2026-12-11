@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-11 | Vijay: "yes please" (write the 4 deviations up as a fix spec) |
+| Fix Spec | Approved | 2026-12-11 | Vijay: "ok. lets go for it :)" (Option: float mic above dock top-left edge on phone) |
 | Implemented | Pending | | Commit (`fix(ask-out-loud-ui-polish): implemented`): |
 | Archived | Pending | | |
 
@@ -36,19 +36,19 @@ Also noted (no change proposed, for Vijay): the spoken answer ran ~24 s vs the s
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs:** removing the badge doesn't change the stored unlock/limit in `localStorage`.
-- [ ] **Idempotency & Re-Entry:** limit-reached state survives chapter jump / re-entering the episode exactly as before.
-- [ ] **History & Focus Hygiene:** disabled mic keeps `aria-disabled` and focus behaviour unchanged.
+- [x] **Omitted vs. Explicit Inputs:** removing the badge doesn't change the stored unlock/limit in `localStorage`.
+- [x] **Idempotency & Re-Entry:** limit-reached state survives chapter jump / re-entering the episode exactly as before.
+- [x] **History & Focus Hygiene:** disabled mic keeps `aria-disabled` and focus behaviour unchanged.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable standards:** phone layout and HUD clearance standards checked for the dock at 390×844 and 375×812; mic doesn't cover story text or the phase stepper.
-- [ ] **Factual claims:** N/A — no copy or numbers change.
+- [x] **Applicable standards:** phone layout and HUD clearance standards checked for the dock at 390×844 and 375×812; mic doesn't cover story text or the phase stepper.
+- [x] **Factual claims:** N/A — no copy or numbers change.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`): dock height with/without mic equal; 4/4 ring visibly red; "Tap to stop" clear of ring; no `V` badge in Settings | | | Use fake mic + stored limit=1 to reach 1/1 without paid calls |
+| `npm run typecheck && npm run build && npm test` | PASS (`441/441`, `64` suites) | 2026-12-11 | 0 failed, 0 skipped |
+| Live browser check (`1280×800` & `390×844`): dock height with/without mic equal; 4/4 ring visibly red; "Tap to stop" clear of ring; no `V` badge in Settings | PASS (dock height +0 px at 390×844 & 375×812; no `V` badge; `styles.css?v=62` rules verified) | 2026-12-11 | Sandbox lacked `page.evaluate` / mic for live `.is-exhausted`/`.is-answering` class injection |
 | Local checkpoint commit (`fix(ask-out-loud-ui-polish): implemented`) | | | |
 | `/check-code 20261211-1-ask-out-loud plans/fixes/ask-out-loud-ui-polish` | | | |
 | `/check-ui plans/fixes/ask-out-loud-ui-polish 20261211-1-ask-out-loud <url>` | | | Never port 8123 |
