@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | User approved `implementation_plan.md` (*"go all the way with your spec phases as well as start the implementation... checkpoint it and commit it to github and push to origin. Please do not run check-code or check-ui..."*). |
 | Implemented | Done | 2026-12-08 | Implemented v1 (`63cc83a`) + 2.5D multiplane seafloor & benthic garden (`223ec3a`) + Bluefin Tuna peduncle finlet alignment (`daa18ae`) on `20261208-heros-in-2.5D`. |
-| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixed/heros-in-2.5d/`. |
+| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixed/heros-in-2.5d/` (now `plans/product-features/shipped/heros-in-2.5d/`). |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) · [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) · [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) · [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)

@@ -21,10 +21,10 @@ The `/check-feature` review (`5b78e79`, [report.md](../../code_reviews/20261208_
    - `README.md` (Keyboard Shortcuts table) and `REQUIREMENTS.md` (Atlas section) do not document the Atlas `←`/`→`/`↑`/`↓` navigation, `Enter` activation, or `.is-focused` halo.
 3. **S3 — Missing UI smoke coverage (`tests/ui/smoke.ui.ts`):**
    - `tests/atlasMap.test.ts` tests pure math only; `ExpeditionAtlasController` keyboard state paths (initial `.is-focused`, `ArrowRight` opening preview card, `Enter` zooming into a cluster, `Escape` restoring focus to that cluster orb, and list-view guard) have no UI smoke check.
-4. **S-A, S-B, S-C — Spec corrections (`plans/fixed/atlas-arrow-navigation/DESIGN.md`):**
+4. **S-A, S-B, S-C — Spec corrections (`plans/product-features/shipped/atlas-arrow-navigation/DESIGN.md`):**
    - **S-A:** Clarify "viewport center" → "center of the Atlas map panel", and note that on `390×844` phones the initial halo is visible once the map is scrolled into view (N1).
    - **S-B:** Replace the `Wait: …` drafting note in §2.1 with the shipped cone/bounded-fallback/wrap rule.
-   - **S-C:** Add a Decision Log to `plans/fixed/atlas-arrow-navigation/DESIGN.md`.
+   - **S-C:** Add a Decision Log to `plans/product-features/shipped/atlas-arrow-navigation/DESIGN.md`.
 
 *(Out of scope: **N1** is handled by **S-A** with no code change; **N2** — remembering last launched pin across Back — is skipped to avoid unnecessary history/state complexity.)*
 
@@ -39,7 +39,7 @@ The `/check-feature` review (`5b78e79`, [report.md](../../code_reviews/20261208_
    - `REQUIREMENTS.md`: add one sentence in the Atlas bullet describing arrow-key navigation, `Enter` cluster/pin activation, `Esc` cluster focus restore, and the `.is-focused` halo.
 4. **Add UI smoke contract (`tests/ui/smoke.ui.ts`):**
    - Add a compact `[interaction] Atlas arrow navigation, cluster Enter/Esc focus restore, and list-view guard` check: load `/`, assert 1 `.is-focused` marker, press `ArrowRight` and verify preview card opens and focus moves, `Enter` on a cluster orb (focusing a cluster via arrow/click if needed), `Escape` to step out and assert the same cluster orb retains `.is-focused`, plus an arrow press in list view leaving `.is-focused` unchanged.
-5. **Apply approved spec corrections (`plans/fixed/atlas-arrow-navigation/DESIGN.md`):**
+5. **Apply approved spec corrections (`plans/product-features/shipped/atlas-arrow-navigation/DESIGN.md`):**
    - Apply **S-A**, **S-B**, and **S-C** cleanly.
 
 ## 3. Track Checklists
