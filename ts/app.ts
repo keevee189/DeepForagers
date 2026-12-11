@@ -1567,14 +1567,20 @@ export class DeepForagersApp {
         }
       } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (
-          this.overlays.isGeminiOpen() &&
           !this._isSettingsOpen() &&
           !this._isShortcutsOpen() &&
           !this.overlays.isGuideOpen() &&
           !this._isCompleteOpen()
         ) {
-          e.preventDefault();
-          this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
+          if (this.overlays.isGeminiOpen()) {
+            e.preventDefault();
+            this.overlays.setGeminiExpanded(!this.overlays.isGeminiExpanded());
+          } else if (this.overlays.isFactOpen() && this.geminiEnabled) {
+            e.preventDefault();
+            const q = this.dom.factAskInput.value.trim();
+            this.overlays.openGeminiDrawer(q.length > 0 ? q : undefined);
+            this.overlays.setGeminiExpanded(true);
+          }
         }
       } else if (key === 'r') {
         this._replayCurrentExperience();
