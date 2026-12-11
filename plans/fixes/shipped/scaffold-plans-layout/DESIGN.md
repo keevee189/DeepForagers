@@ -1,13 +1,13 @@
 # Fix Spec: Scaffold template + global CLAUDE.md use the new plans layout (`scaffold-plans-layout`)
 
-> **How to use:** Lives at `plans/fixes/scaffold-plans-layout/DESIGN.md` in DeepForagers (process/tooling spec, like check-feature-skill). The edits land in the **agents repo** (`/data/agent-home/agents`). Do not edit until signed off (*"Fix spec approved"*).
+> **How to use:** Lives at `plans/fixes/shipped/scaffold-plans-layout/DESIGN.md` in DeepForagers (process/tooling spec, like check-feature-skill). The edits land in the **agents repo** (`/data/agent-home/agents`). Do not edit until signed off (*"Fix spec approved"*).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-11 | Vijay chose "Yes, as a short fix spec"; then "fix spec approved" (21:17) and "A. But lets do that in a work tree.. you can branch of 20261211-1-ask-out-loud" (21:18) |
 | Implemented | Done | 2026-12-11 | Commit (agents repo, branch `20261211-scaffold-plans-layout`): `dd980cf`. DeepForagers: `fix(scaffold-plans-layout): implemented` on branch `20261211-scaffold-plans-layout` (worktree `../DeepForagers-scaffold-plans-layout`). Not pushed. |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-11 | Vijay: "verified, archive the fix" |
 
 - **Track:** N/A (no app code). Docs, templates and one template test in the agents repo.
 - **Builder:** Claude (2026-12-11), in worktrees: `/data/agent-home/agents-scaffold-plans-layout` and `/data/agent-home/DeepForagers-scaffold-plans-layout`.
