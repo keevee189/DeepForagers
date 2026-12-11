@@ -14,7 +14,7 @@ describe('Process & technical standards stay in sync', () => {
     .sort();
 
   const agentsMd = fs.readFileSync(path.join(REPO_ROOT, 'AGENTS.md'), 'utf8');
-  const templatePath = path.join(REPO_ROOT, 'plans', 'FUTURE_EPISODES', 'DESIGN_TEMPLATE.md');
+  const templatePath = path.join(REPO_ROOT, 'plans', 'episodes', 'DESIGN_TEMPLATE.md');
   const templateMd = fs.readFileSync(templatePath, 'utf8');
 
   it('lists every active rules/standards/*.md file in AGENTS.md and DESIGN_TEMPLATE.md', () => {
@@ -26,7 +26,7 @@ describe('Process & technical standards stay in sync', () => {
       );
       assert.ok(
         templateMd.includes(`rules/standards/${file}`),
-        `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md is missing a §11 mirror for rules/standards/${file}`,
+        `plans/episodes/DESIGN_TEMPLATE.md is missing a §11 mirror for rules/standards/${file}`,
       );
     }
   });
@@ -57,16 +57,16 @@ describe('Process & technical standards stay in sync', () => {
     }
   });
 
-  it('keeps template-era FUTURE_EPISODES/*/DESIGN.md specs aligned with active standards and APIs', () => {
-    const futureDir = path.join(REPO_ROOT, 'plans', 'FUTURE_EPISODES');
+  it('keeps template-era episodes/*/DESIGN.md specs aligned with active standards and APIs', () => {
+    const episodesDir = path.join(REPO_ROOT, 'plans', 'episodes');
     const slugs = fs
-      .readdirSync(futureDir, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
+      .readdirSync(episodesDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && d.name !== 'shipped')
       .map((d) => d.name)
       .sort();
 
     for (const slug of slugs) {
-      const designFile = path.join(futureDir, slug, 'DESIGN.md');
+      const designFile = path.join(episodesDir, slug, 'DESIGN.md');
       if (!fs.existsSync(designFile)) continue;
       const md = fs.readFileSync(designFile, 'utf8');
 
@@ -111,45 +111,45 @@ describe('Process & technical standards stay in sync', () => {
   it('records a filled-in /check-code review row in every archived DESIGN.md (from 2026-12-03 on)', () => {
     // Folders archived before the review row existed are exempt by name; every new archive must carry the row.
     const legacy = new Set([
-      'fixed/high-speed-replay-retrofit',
-      'fixed/pill-clamp-hud-clearance',
-      'fixed/unique_routes_to_experiences',
-      'IMPLEMENTED_EPISODES/diver-b-emperor-penguin',
-      'IMPLEMENTED_EPISODES/episode-06-orca-wave-wash-uplift',
-      'IMPLEMENTED_EPISODES/episode-08-barreleye-fish',
-      'IMPLEMENTED_EPISODES/episode-09-thresher-shark',
-      'IMPLEMENTED_EPISODES/episode-11-blue-whale-gulp',
-      'IMPLEMENTED_EPISODES/episode-12-marine-iguana',
-      'IMPLEMENTED_EPISODES/episode-13-swordfish',
-      'IMPLEMENTED_EPISODES/episode-14-cape-gannet',
-      'IMPLEMENTED_EPISODES/episode-15-giant-cuttlefish',
-      'IMPLEMENTED_EPISODES/episode-16-peacock-mantis-shrimp',
-      'IMPLEMENTED_EPISODES/episode-17-reef-manta-ray',
-      'IMPLEMENTED_EPISODES/episode-18-marbled-electric-ray',
-      'IMPLEMENTED_EPISODES/episode-19-scalloped-hammerhead',
-      'IMPLEMENTED_EPISODES/idea-11-chapter-jumper',
-      'IMPLEMENTED_EPISODES/idea-13-landing-page',
-      'IMPLEMENTED_EPISODES/idea-14-expedition-mini-globe',
-      'IMPLEMENTED_EPISODES/idea-15-expedition-atlas-landing',
+      'fixes/shipped/high-speed-replay-retrofit',
+      'fixes/shipped/pill-clamp-hud-clearance',
+      'fixes/shipped/unique_routes_to_experiences',
+      'episodes/shipped/diver-b-emperor-penguin',
+      'episodes/shipped/episode-06-orca-wave-wash-uplift',
+      'episodes/shipped/episode-08-barreleye-fish',
+      'episodes/shipped/episode-09-thresher-shark',
+      'episodes/shipped/episode-11-blue-whale-gulp',
+      'episodes/shipped/episode-12-marine-iguana',
+      'episodes/shipped/episode-13-swordfish',
+      'episodes/shipped/episode-14-cape-gannet',
+      'episodes/shipped/episode-15-giant-cuttlefish',
+      'episodes/shipped/episode-16-peacock-mantis-shrimp',
+      'episodes/shipped/episode-17-reef-manta-ray',
+      'episodes/shipped/episode-18-marbled-electric-ray',
+      'episodes/shipped/episode-19-scalloped-hammerhead',
+      'episodes/shipped/idea-11-chapter-jumper',
+      'episodes/shipped/idea-13-landing-page',
+      'episodes/shipped/idea-14-expedition-mini-globe',
+      'episodes/shipped/idea-15-expedition-atlas-landing',
     ]);
     // Archived before the 2026-12-05 switch to /check-code; these keep their /grill-this row. Every later archive
     // needs a /check-code row whose verdict is a final PASS.
     const preSwitch = new Set([
-      'fixed/atlas-mobile-world-view',
-      'fixed/atlas-narrow-zoom-label-clearance',
-      'fixed/atlas-pacific-coast-cluster',
-      'fixed/episode-soundscape-richness',
-      'fixed/hero-inspect-zoom',
-      'fixed/ocean-reel-exit-fixes',
-      'fixed/thresher-closeup-scale',
-      'IMPLEMENTED_EPISODES/diver-a-leatherback-turtle',
-      'IMPLEMENTED_EPISODES/episode-20-sailfish',
-      'IMPLEMENTED_EPISODES/episode-21-giant-pacific-octopus',
-      'IMPLEMENTED_EPISODES/episode-22-humboldt-squid',
-      'IMPLEMENTED_EPISODES/screensaver-mode',
+      'fixes/shipped/atlas-mobile-world-view',
+      'fixes/shipped/atlas-narrow-zoom-label-clearance',
+      'fixes/shipped/atlas-pacific-coast-cluster',
+      'fixes/shipped/episode-soundscape-richness',
+      'fixes/shipped/hero-inspect-zoom',
+      'fixes/shipped/ocean-reel-exit-fixes',
+      'fixes/shipped/thresher-closeup-scale',
+      'episodes/shipped/diver-a-leatherback-turtle',
+      'episodes/shipped/episode-20-sailfish',
+      'episodes/shipped/episode-21-giant-pacific-octopus',
+      'episodes/shipped/episode-22-humboldt-squid',
+      'episodes/shipped/screensaver-mode',
     ]);
     let checked = 0;
-    for (const area of ['fixed', 'IMPLEMENTED_EPISODES']) {
+    for (const area of ['fixes/shipped', 'product-features/shipped', 'episodes/shipped']) {
       const dir = path.join(REPO_ROOT, 'plans', area);
       if (!fs.existsSync(dir)) continue;
       for (const slug of fs.readdirSync(dir).sort()) {
@@ -179,11 +179,11 @@ describe('Process & technical standards stay in sync', () => {
   it('verifies pinned Stage 1 exemplar DESIGN.md folders exist in plans/', () => {
     for (const slug of ['episode-20-sailfish', 'episode-19-scalloped-hammerhead', 'episode-15-giant-cuttlefish']) {
       assert.ok(agentsMd.includes(slug), `AGENTS.md should reference pinned exemplar "${slug}"`);
-      const inImplemented = fs.existsSync(path.join(REPO_ROOT, 'plans', 'IMPLEMENTED_EPISODES', slug, 'DESIGN.md'));
-      const inFuture = fs.existsSync(path.join(REPO_ROOT, 'plans', 'FUTURE_EPISODES', slug, 'DESIGN.md'));
+      const inShipped = fs.existsSync(path.join(REPO_ROOT, 'plans', 'episodes', 'shipped', slug, 'DESIGN.md'));
+      const inActive = fs.existsSync(path.join(REPO_ROOT, 'plans', 'episodes', slug, 'DESIGN.md'));
       assert.ok(
-        inImplemented || inFuture,
-        `pinned exemplar "${slug}/DESIGN.md" not found in IMPLEMENTED_EPISODES or FUTURE_EPISODES`,
+        inShipped || inActive,
+        `pinned exemplar "${slug}/DESIGN.md" not found in plans/episodes/shipped or plans/episodes`,
       );
     }
   });

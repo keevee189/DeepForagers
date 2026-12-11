@@ -21,7 +21,7 @@
 | `Deep Stories` | `/?episode=<id>` | `node -e "const s=require('fs').readFileSync('ts/types.ts','utf8').match(/export type RareEpisodeId =([^;]+)/)[1]; console.log([...s.matchAll(/'([^']+)'/g)].map(m=>m[1]).join('\n'))"` |
 
 ## Spec Lookup
-- `spec_paths`: `plans/IMPLEMENTED_EPISODES/*/DESIGN.md`, `plans/FUTURE_EPISODES/*/DESIGN.md` (match canonical `<id>` or folder slug)
+- `spec_paths`: `plans/episodes/shipped/*/DESIGN.md`, `plans/episodes/*/DESIGN.md` (match canonical `<id>` or folder slug)
 - `spec_fallback`: `REQUIREMENTS.md` (used for the 10 pre-template legacy experiences without a dedicated `DESIGN.md`)
 
 ## Scoped T Rules (+3 when touched since last completed run, capped at 3)

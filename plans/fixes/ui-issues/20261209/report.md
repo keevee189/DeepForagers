@@ -2,7 +2,7 @@
 
 Open UI issues found on 2026-12-09, kept here so they can be fixed later through the normal fix workflow (`plans/fixes/<id>/`).
 
-**Source:** `/check-weekly http://127.0.0.1:8124 --dry-run --skip-smoke --picks 2 --minutes 6`, run on DeepForagers `8bddc51` (branch `20261209`). The walk is recorded in [`plans/fixed/weekly-picks-script/DESIGN.md`](../../../fixed/weekly-picks-script/DESIGN.md) §4. Because it was a dry run, there is no weekly report or ledger row for it.
+**Source:** `/check-weekly http://127.0.0.1:8124 --dry-run --skip-smoke --picks 2 --minutes 6`, run on DeepForagers `8bddc51` (branch `20261209`). The walk is recorded in [`plans/fixes/shipped/weekly-picks-script/DESIGN.md`](../../shipped/weekly-picks-script/DESIGN.md) §4. Because it was a dry run, there is no weekly report or ledger row for it.
 
 **Repro setup:** `npm run build`, then `PORT=8124 node --env-file-if-exists=.env dist-server/server.js` (use your own agent port). Stop it with `fuser -k 8124/tcp`.
 

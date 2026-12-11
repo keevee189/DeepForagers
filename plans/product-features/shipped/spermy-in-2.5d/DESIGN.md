@@ -1,16 +1,16 @@
 # Fix Spec: Bull Sperm Whale ("Spermy") 2.5D Depth & Optics Makeover (`spermy-in-2.5d`)
 
-> **How to use:** `Status: Exploring`. Do not modify production code (`ts/`, `tests/`, etc.) until signed off (*"Fix spec approved"*). Keep in `plans/fixes/spermy-in-2.5d/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/spermy-in-2.5d/`; now in `plans/product-features/shipped/spermy-in-2.5d/`).
+> **How to use:** `Status: Exploring`. Do not modify production code (`ts/`, `tests/`, etc.) until signed off (*"Fix spec approved"*). Keep in `plans/fixes/spermy-in-2.5d/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/spermy-in-2.5d/`; now in `plans/product-features/shipped/spermy-in-2.5d/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | *"1. fix spec approved. lets see how the hunt looks in all its glory / 2. Z-parallax on spermy is good as a first try. Or should we also have it around the prey too."* — Scoped to Spermy's dive (`diver === 'whale'`), with Z-parallax snow + foreground DOF spanning both Spermy and prey, plus 3D-layered Colossal Squid tentacles & bioluminescent bloom. |
 | Implemented | Done | 2026-12-08 | Commits `118b274`..`b8248f7` on `20261208-spermy-in-2.5D` (Spermy 2.5D + Colossal Squid + Z-layered wildlife + Tier B Antarctic fauna + sunlit 2.5D Vertical Logging Pod). |
-| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixed/spermy-in-2.5d/` (now `plans/product-features/shipped/spermy-in-2.5d/`). |
+| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixes/shipped/spermy-in-2.5d/` (now `plans/product-features/shipped/spermy-in-2.5d/`). |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
-- **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) · [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) · [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) · [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
+- **Governing standards:** [`dimensional-rendering-spec.md`](../../../../rules/standards/dimensional-rendering-spec.md) · [`x-ray-spec.md`](../../../../rules/standards/x-ray-spec.md) · [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md) · [`episode-pacing-and-continuity-spec.md`](../../../../rules/standards/episode-pacing-and-continuity-spec.md)
 - **Interactive A/B Lab:** [`./preview.html`](./preview.html)
 
 ---
@@ -84,7 +84,7 @@ The **Bull Sperm Whale ("Spermy")** is DeepForagers' flagship Hero Diver, spanni
 | `/check-code da25f64 plans/fixes/heros-2.5d-review-fixes` (combined re-run covering spermy-in-2.5d, heros-in-2.5d, polish, and review-fixes) | PASS | 2026-12-09 | Reviewed `dcebaff`; Must-Fix: 0; deferred: S4 flukes, S5 proboscis, N1–N4, plus minor Should-Fix (ghost timer cancel, `SHELL_CACHE` v106, lanternfish/krill loop gradient hoist, `storyGhostPath` transform-origin rect). Replaces the 2026-12-08 row below, which did not run as recorded. |
 | Original check-code record (2026-12-08, `daa18ae`) | NOT RUN AS RECORDED | 2026-12-08 | Our choice: deferred `check-*` until all heroes were finished; no separate inside review of `daa18ae` ran (same copied row as `heros-in-2.5d`). |
 | `/check-ui plans/fixes/spermy-in-2.5d 20261208 http://localhost:8129/` | PASS AFTER FIXES (as returned) | 2026-12-08 | Same single walk as `heros-in-2.5d` (whale, bluefin, Weddell, narwhal, penguin only, at `daa18ae`); 3 Should-Fix — new, not pre-existing. Superseded by the combined `/check-feature` walk (below). |
-| `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8129` | PASS | 2026-12-09 | Reviewed `d137584` (`PASS AFTER FIXES`, Must-Fix: 2), fixes verified at `dcebaff` via `plans/fixes/heros-2.5d-review-fixes` (M1 ghost arc + M2 honest review rows + combined `/check-code` & `/check-ui` PASS); report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: S4, S5, N1–N4. |
+| `/check-feature plans/fixes/shipped/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8129` | PASS | 2026-12-09 | Reviewed `d137584` (`PASS AFTER FIXES`, Must-Fix: 2), fixes verified at `dcebaff` via `plans/fixes/heros-2.5d-review-fixes` (M1 ghost arc + M2 honest review rows + combined `/check-code` & `/check-ui` PASS); report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: S4, S5, N1–N4. |
 
 ---
 

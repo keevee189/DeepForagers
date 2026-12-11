@@ -1,6 +1,6 @@
 # 🌊 Living Ocean Atlas — Interactive Marine Science Exhibit
 
-**Living Ocean Atlas** is an interactive ocean science exhibit spanning Earth's marine extremes—from sunlit polar ice shelves down to abyssal volcanic vents and brine lakes—through two experiences: follow five deep-diving foraging heroes (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, **Arctic Narwhal**, and **Emperor Penguin**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Deep-Sea Stories (Rare Ocean Episodes)**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`), **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`), **Glass-Domed Barreleye Fish**, **94 km/h Pelagic Thresher Shark Tail-Whips**, the **Blue Whale's Biggest Gulp on Earth**, the **Galápagos Marine Iguana** racing its own body-heat thermometer (and sneezing out salt!), and the **Swordfish** whose heated eyes give it "bullet-time" vision 500 m down, **Peacock Mantis Shrimp** cavitation punches on the Great Barrier Reef, and **Hanifaru Bay Reef Manta Rays** performing barrel-roll somersaults and zero-clog ricochet filtration, alongside discoverable species in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/FUTURE_EPISODES/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/FUTURE_EPISODES/ideas.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
+**Living Ocean Atlas** is an interactive ocean science exhibit spanning Earth's marine extremes—from sunlit polar ice shelves down to abyssal volcanic vents and brine lakes—through two experiences: follow five deep-diving foraging heroes (**Bull Sperm Whale**, **Bull Southern Elephant Seal**, **Weddell Seal**, **Arctic Narwhal**, and **Emperor Penguin**) on multi-prey foraging or sleep dives with live X-Ray physiology, or watch **Deep-Sea Stories (Rare Ocean Episodes)**, including the underwater **Antarctic Brinicle** (*"Icicle of Death"* at `0–85 m`), **2,400 m Hydrothermal Black Smokers & Fluffy Yeti Crabs** (`380°C` non-boiling water at `241 atm`), **Glass-Domed Barreleye Fish**, **94 km/h Pelagic Thresher Shark Tail-Whips**, the **Blue Whale's Biggest Gulp on Earth**, the **Galápagos Marine Iguana** racing its own body-heat thermometer (and sneezing out salt!), and the **Swordfish** whose heated eyes give it "bullet-time" vision 500 m down, **Peacock Mantis Shrimp** cavitation punches on the Great Barrier Reef, and **Hanifaru Bay Reef Manta Rays** performing barrel-roll somersaults and zero-clog ricochet filtration, alongside discoverable species in your **Polar Field Guide** and a live **Ask Gemini Marine Guide** sidekick that answers curiosity questions grounded in what is happening on screen! *(See [ARCHITECTURE.md](file:///home/antigravity_users/work/DeepForagers/ARCHITECTURE.md) for a module map, [plans/episodes/ideas.md](file:///home/antigravity_users/work/DeepForagers/plans/episodes/ideas.md) for planned episodes, and [plans/API.md](file:///home/antigravity_users/work/DeepForagers/plans/API.md) for backend endpoints.)*
 
 ---
 
@@ -54,7 +54,7 @@ npm run test:ui
 npm run update:text-catalog
 
 # Write a text review for one episode or diver, checked against its DESIGN.md copy (Stage 2, before the checkpoint commit)
-npm run text-review -- <episode-id> plans/FUTURE_EPISODES/<slug>
+npm run text-review -- <episode-id> plans/episodes/<slug>
 ```
 
 ### Generate Documentary Narration Audio (Optional Gemini TTS)
@@ -191,11 +191,11 @@ DeepForagers/
 ├── ARCHITECTURE.md       # 1-page module map, state machine, and coordinate conventions
 ├── plans/                # API reference, episode roadmaps, and architecture review docs
 │   ├── API.md            # Backend /api/health and SSE /api/chat API documentation
-│   ├── FUTURE_EPISODES/
+│   ├── episodes/
 │   │   ├── ideas.md
-│   │   └── <slug>/ (DESIGN.md + preview.html)
-│   ├── IMPLEMENTED_EPISODES/
-│   │   └── ideas.md
+│   │   ├── <slug>/ (DESIGN.md + preview.html)
+│   │   └── shipped/
+│   │       └── ideas.md
 │   ├── Claude_code_review_feedback_1.md
 │   └── Carbon_meta_critique_of_claude_code_feedback.md
 ├── icons/                # SVG, PNG, maskable, and Apple touch app icons

@@ -1,6 +1,6 @@
 # Product Feature: Ask Out Loud — push-to-talk voice questions (`ask-out-loud`)
 
-> First entry in `plans/product-features/`. Folder layout and `FEATURE_TEMPLATE.md` are still being agreed (thread "Brighten the Story Log look", Dec 11); this doc follows the fix template's gates until then. Source idea: `plans/FUTURE_EPISODES/ideas.md` Idea 16.
+> First entry in `plans/product-features/`. Folder layout and `FEATURE_TEMPLATE.md` are still being agreed (thread "Brighten the Story Log look", Dec 11); this doc follows the fix template's gates until then. Source idea: `plans/episodes/ideas.md` Idea 16.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |

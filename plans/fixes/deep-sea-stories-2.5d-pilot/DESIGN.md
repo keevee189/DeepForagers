@@ -1,23 +1,23 @@
 # Fix Spec: Deep-Sea Stories in 2.5D — Foundation, Humboldt Pilot & Learn Gate (`deep-sea-stories-2.5d-pilot`)
 
-> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
+> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/`).
 
 **Status: Implemented (Learn gate ready)** — F0 + Humboldt Pilot + `P.ui2` implemented and reviewed to `PASS`; Q4, Q5, and Q9 decided (2026-12-10). Ready for Learn-gate sign-off & archival.
 
-> **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes are scoped in [`deep-sea-stories-2.5d-rollout`](../deep-sea-stories-2.5d-rollout/DESIGN.md) (`Status: Exploring`), written from the pilot's lessons and linking back here for the inventory (§2.3). The pre-pilot batch draft is kept in §2.5b only as input to that spec.
+> **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes are scoped in [`deep-sea-stories-2.5d-rollout`](../shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) (`Status: Exploring`), written from the pilot's lessons and linking back here for the inventory (§2.3). The pre-pilot batch draft is kept in §2.5b only as input to that spec.
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | *"fix, spec approved. Lets commit the spec and push it out to origin."* Drafted at `b9d202a`; branch `20261209-deep-sea-stories-2.5d-pilot`. Q1–Q3, Q6–Q8 and Q10 decided (Decision Log); Q4, Q5 and Q9 settled at Learn gate. |
 | Implemented | **Done** | 2026-12-10 | F0 (`95f6928`), Pilot (`c3bd3be`), Ch4 2.5D whale/tuna (`adf700a`), reviews (`ab5c9ea`). |
-| Learn gate | **Ready for sign-off** | 2026-12-10 | §2.5a filled in; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; [`deep-sea-stories-2.5d-rollout`](../deep-sea-stories-2.5d-rollout/DESIGN.md) drafted. |
+| Learn gate | **Ready for sign-off** | 2026-12-10 | §2.5a filled in; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; [`deep-sea-stories-2.5d-rollout`](../shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) drafted. |
 | Archived | Pending | | After Learn gate is signed off and Vijay says *"Verified, archive the fix"*. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (Track A is N/A; see §3).
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) (§3.5 2.5D world depth and the 2.5D checklist items), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (spotlights and targets only). [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md) is N/A: no sound changes.
 - **Basis:** [`plans/2.5d-migration-blueprint.md`](../../2.5d-migration-blueprint.md) §4 (5-step recipe) and §5 Phases 2–3, which this spec and its follow-up replace.
-- **Prior art:** [`spermy-in-2.5d`](../../fixed/spermy-in-2.5d/DESIGN.md), [`heros-in-2.5d`](../../fixed/heros-in-2.5d/DESIGN.md), [`heros-2.5d-polish-and-surface`](../../fixed/heros-2.5d-polish-and-surface/DESIGN.md), [`heros-2.5d-review-fixes`](../../fixed/heros-2.5d-review-fixes/DESIGN.md) and its review [`report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md), and [`episode-interaction-physics`](../../fixed/episode-interaction-physics/DESIGN.md), which this branch adds.
+- **Prior art:** [`spermy-in-2.5d`](../../product-features/shipped/spermy-in-2.5d/DESIGN.md), [`heros-in-2.5d`](../../product-features/shipped/heros-in-2.5d/DESIGN.md), [`heros-2.5d-polish-and-surface`](../shipped/heros-2.5d-polish-and-surface/DESIGN.md), [`heros-2.5d-review-fixes`](../shipped/heros-2.5d-review-fixes/DESIGN.md) and its review [`report.md`](../../code_reviews/20261208_heros-2.5d_feature_check/report.md), and [`episode-interaction-physics`](../shipped/episode-interaction-physics/DESIGN.md), which this branch adds.
 
 ---
 
@@ -56,14 +56,14 @@ The 8 Hero Divers render in 2.5D: depth snow with foreground bokeh, wildlife on 
 - **`rules/standards/dimensional-rendering-spec.md`:**
   - §3.5 changes from *"When building or migrating an experience to full 2.5D…"* to *"Every experience is 2.5D…"*.
   - The 3 checklist items lose their *"(if 2.5D)"* qualifier and become mandatory.
-- **`plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md`** (§11.6, lines 196–198):
+- **`plans/episodes/DESIGN_TEMPLATE.md`** (§11.6, lines 196–198):
   - the same 3 items, made unconditional;
   - a required "2.5D depth plan" in Part C: tier and depth plane per actor, biome preset, light sources, and which actors stay on `z = 0`.
 - **`AGENTS.md`:**
   - the `dimensional-rendering-spec.md` summary says 2.5D is mandatory for all new episodes and divers;
   - the Stage 1 `preview.html` scope shows the depth planes and the foreground layer.
-- **`plans/FUTURE_EPISODES/preview-base.html`:** gains a minimal 2.5D demo (bg/fg particles with cached bokeh, one far-plane hazed actor, one foreground actor). It stays within its ~150-line budget and is validated as that file's lifecycle rule requires.
-- **Active `plans/FUTURE_EPISODES/*/DESIGN.md`:** template-era specs are updated in the same change; `tests/standards-sync.test.ts` enforces this.
+- **`plans/episodes/preview-base.html`:** gains a minimal 2.5D demo (bg/fg particles with cached bokeh, one far-plane hazed actor, one foreground actor). It stays within its ~150-line budget and is validated as that file's lifecycle rule requires.
+- **Active `plans/episodes/*/DESIGN.md`:** template-era specs are updated in the same change; `tests/standards-sync.test.ts` enforces this.
 - **`plans/2.5d-migration-blueprint.md`:** §5 states that Phases 2–3 are this spec, and that after B7 the blueprint becomes the "2.5D by default" reference.
 - **Guard:**
   - Once B7 ships, `EPISODE_25D_ENABLED` is removed and `is25dScene` returns `true` everywhere, so nothing can opt out by omission.
@@ -263,8 +263,8 @@ flowchart LR
 - `ts/render/episodesShared.ts`: snow field in `EpisodeRenderContext`.
 - `ts/pwa.ts`: `SHELL_CACHE` bump per batch that changes shipped JS.
 - Tests: `tests/depth25d.test.ts`, `tests/episode-physics.test.ts`, `tests/simulation.test.ts` (parity / determinism), `tests/ui/smoke.ui.ts` (F0 only, if any control changes; none planned).
-- Policy (F0, §2.0): `rules/standards/dimensional-rendering-spec.md`, `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md`, `AGENTS.md`, `plans/FUTURE_EPISODES/preview-base.html`, any active template-era `plans/FUTURE_EPISODES/*/DESIGN.md`, `tests/standards-sync.test.ts` (new-episode-must-be-2.5D guard).
-- Docs: `plans/2.5d-migration-blueprint.md` §5 (Phases 2–3 point here), `REQUIREMENTS.md` (2.5D episodes paragraph, per batch), and `plans/FUTURE_EPISODES/DESIGN_TEMPLATE.md` only if a new 2.5D checklist item appears.
+- Policy (F0, §2.0): `rules/standards/dimensional-rendering-spec.md`, `plans/episodes/DESIGN_TEMPLATE.md`, `AGENTS.md`, `plans/episodes/preview-base.html`, any active template-era `plans/episodes/*/DESIGN.md`, `tests/standards-sync.test.ts` (new-episode-must-be-2.5D guard).
+- Docs: `plans/2.5d-migration-blueprint.md` §5 (Phases 2–3 point here), `REQUIREMENTS.md` (2.5D episodes paragraph, per batch), and `plans/episodes/DESIGN_TEMPLATE.md` only if a new 2.5D checklist item appears.
 
 ---
 

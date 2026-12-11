@@ -1,17 +1,17 @@
 # Fix Spec: All 8 Hero Divers 2.5D Depth, Optics & Ecosystem Parity (`heros-in-2.5d`)
 
-> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixed/<id>/`).
+> **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-08 | User approved `implementation_plan.md` (*"go all the way with your spec phases as well as start the implementation... checkpoint it and commit it to github and push to origin. Please do not run check-code or check-ui..."*). |
 | Implemented | Done | 2026-12-08 | Implemented v1 (`63cc83a`) + 2.5D multiplane seafloor & benthic garden (`223ec3a`) + Bluefin Tuna peduncle finlet alignment (`daa18ae`) on `20261208-heros-in-2.5D`. |
-| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixed/heros-in-2.5d/` (now `plans/product-features/shipped/heros-in-2.5d/`). |
+| Archived | Archived | 2026-12-08 | *"verified, archive the fixes"* → moved to `plans/fixes/shipped/heros-in-2.5d/` (now `plans/product-features/shipped/heros-in-2.5d/`). |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
-- **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) · [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md) · [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md) · [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
-- **Basis Blueprint:** [`plans/2.5d-migration-blueprint.md`](../../2.5d-migration-blueprint.md)
+- **Governing standards:** [`dimensional-rendering-spec.md`](../../../../rules/standards/dimensional-rendering-spec.md) · [`x-ray-spec.md`](../../../../rules/standards/x-ray-spec.md) · [`canvas-callouts-spec.md`](../../../../rules/standards/canvas-callouts-spec.md) · [`episode-pacing-and-continuity-spec.md`](../../../../rules/standards/episode-pacing-and-continuity-spec.md)
+- **Basis Blueprint:** [`plans/2.5d-migration-blueprint.md`](../../../2.5d-migration-blueprint.md)
 - **Pilot Reference:** [`plans/fixes/spermy-in-2.5d/DESIGN.md`](../spermy-in-2.5d/DESIGN.md)
 
 ---
@@ -98,7 +98,7 @@ Following the successful Bull Sperm Whale ("Spermy") 2.5D pilot (`plans/fixes/sp
 | `/check-code da25f64 plans/fixes/heros-2.5d-review-fixes` (combined re-run covering spermy-in-2.5d, heros-in-2.5d, polish, and review-fixes) | PASS | 2026-12-09 | Reviewed `dcebaff`; Must-Fix: 0; deferred: S4 flukes, S5 proboscis, N1–N4, plus minor Should-Fix (ghost timer cancel, `SHELL_CACHE` v106, lanternfish/krill loop gradient hoist, `storyGhostPath` transform-origin rect). Replaces the 2026-12-08 row below, which did not run as recorded. |
 | Original check-code record (2026-12-08, `daa18ae`) | NOT RUN AS RECORDED | 2026-12-08 | No separate inside review of `daa18ae` ran (announced 46 s after start without reading the `223ec3a`/`daa18ae` diffs); its 2 deferred items came from Vijay's informal review of `63cc83a`. |
 | `/check-ui plans/fixes/heros-in-2.5d 20261208 http://localhost:8129/` | PASS AFTER FIXES (as returned) | 2026-12-08 | Subagent walk of whale, bluefin, Weddell, narwhal, penguin only, at `daa18ae` (not elephant seal, leatherback, beaked whale); 3 Should-Fix (pill vs story-card on penguin/whale, bluefin X-Ray pill, phone badge/FAB overlaps) — new, not pre-existing. Superseded by the combined `/check-feature` walk of all 8 divers (below). |
-| `/check-feature plans/fixed/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8129` | PASS | 2026-12-09 | Reviewed `d137584` (`PASS AFTER FIXES`, Must-Fix: 2), fixes verified at `dcebaff` via `plans/fixes/heros-2.5d-review-fixes` (M1 ghost arc + M2 honest review rows + combined `/check-code` & `/check-ui` PASS); report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: S4, S5, N1–N4. |
+| `/check-feature plans/fixes/shipped/{spermy-in-2.5d,heros-in-2.5d,heros-2.5d-polish-and-surface} http://localhost:8129` | PASS | 2026-12-09 | Reviewed `d137584` (`PASS AFTER FIXES`, Must-Fix: 2), fixes verified at `dcebaff` via `plans/fixes/heros-2.5d-review-fixes` (M1 ghost arc + M2 honest review rows + combined `/check-code` & `/check-ui` PASS); report: `plans/code_reviews/20261208_heros-2.5d_feature_check/report.md`; deferred: S4, S5, N1–N4. |
 
 ---
 
