@@ -8,10 +8,10 @@
 | Fix Spec | Approved | 2026-12-10 | "fix spec approved" — Mockup B + 6 refinements locked |
 | 2a — Build & Polish | Done | 2026-12-11 | Implemented (`e518ff4`) + polish through `486ac3b` |
 | 2b — Checkpoint & Review | PASS | 2026-12-11 | Commit (`486ac3b`): `/check-code` PASS, `/check-ui` PASS |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-11 | Vijay: "story-log-one-story is now archived"; moved to plans/product-features/shipped/story-log-one-story |
 
 - **Track:** `Both` (Track A for drawer open/close/focus, Track B for visual)
-- **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) §1.4 (Story Dock → Story Archive → Gemini Dive Story Log)
+- **Governing standards:** [`episode-platform-and-ux-spec.md`](../../../../rules/standards/episode-platform-and-ux-spec.md) §1.4 (Story Dock → Story Archive → Gemini Dive Story Log)
 - **Mockups:** [`mockup-B-ocean-in-episode.png`](mockup-B-ocean-in-episode.png) (chosen look, expanded drawer, placed in a real episode screenshot); [`mockup-B-ocean-compact.png`](mockup-B-ocean-compact.png) (compact drawer); [`mockup-B.png`](mockup-B.png) (layout reference, light frame not chosen). Story text in mockups is illustrative only.
 
 ## 1. Problem & Root Cause
