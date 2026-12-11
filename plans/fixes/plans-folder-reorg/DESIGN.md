@@ -118,7 +118,7 @@ N/A — no rendering/simulation/copy changes. Standards docs under `rules/` only
 | `grep -rnE "plans/fixed\|IMPLEMENTED_EPISODES\|FUTURE_EPISODES" --include=*.md --include=*.ts --include=*.mjs --include=*.json .` | **PASS** (0 live links/code paths left) | 2026-12-11 | Remaining hits are category (c) historical logs/review-record rows (`code_reviews/`, `worklogs/`, `/check-ui` rows, `episode-soundscape-richness` note) and category (d) `ts/`/`tests/` comments |
 | Live browser check | N/A — nothing shipped changed | | |
 | Local checkpoint commit (`fix(plans-folder-reorg): implemented`) | **PASS** (`ba8276c`) | 2026-12-11 | Clean git tree before review |
-| `/check-code 20261211-1 plans/fixes/plans-folder-reorg` | **PASS** | 2026-12-11 | Reviewed `ba8276c`; Must-Fix: 0; deferred: none |
+| `/check-code 20261211-1 plans/fixes/plans-folder-reorg` | **PASS** | 2026-12-11 | Reviewed `ba8276c`, `features` rename verified at `37e90b2`; Must-Fix: 0; deferred: none |
 | `/check-ui ...` | N/A — nothing shipped changed | | |
 
 ## 5. Open Questions for Vijay
