@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Spec | Approved | 2026-12-12 | Vijay: "Lets use both of these as use cases and build a mobile story panel case. Just fixing the panel text is still not a good product change. This together with that feels like a complete solution." Then Vijay: "fix spec approved". Scope finalized to Phase 1 (Part A + Part B + Kame icon); Phase 2 (Meet Kame card, say-my-name clip, drawer footer & Settings legal line) split into [`plans/fixes/meet-kame/DESIGN.md`](../../fixes/meet-kame/DESIGN.md) per Vijay ("yes and can we record 1 as a 'fix'"). |
+| Spec | Approved | 2026-12-12 | Vijay: "Lets use both of these as use cases and build a mobile story panel case. Just fixing the panel text is still not a good product change. This together with that feels like a complete solution." Then Vijay: "fix spec approved". Scope finalized to Phase 1 (Part A + Part B + Kame icon); Phase 2 (Meet Kame card, say-my-name clip, drawer footer & Settings legal line) split into [`plans/fixes/meet-kame/DESIGN.md`](../../../fixes/meet-kame/DESIGN.md) per Vijay ("yes and can we record 1 as a 'fix'"). |
 | 2a — Build & Polish | Done | 2026-12-12 | Phase 1 (`e923ed8`) + landscape/portrait & focus fixes (`ef82444`). |
 | 2b — Checkpoint & Review | PASS | 2026-12-12 | Commit (`feat(story-panel-gemini): implemented`): `ef82444`. Both `/check-code` and `/check-ui` passed. |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-12 | Archived to `plans/features/shipped/story-panel-gemini/` per Vijay ("verified, archive it"). |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards:** none (DOM story dock + Gemini drawer entry; no canvas changes).
@@ -65,7 +65,7 @@ Phones only: `@media (max-width: 768px), (max-height: 600px)` (landscape phones 
 - D8 (Vijay, 2026-12-12) Use our own sparkle for now.
 - D9 (Vijay, 2026-12-12, updated in 2a) Intro pills for `story_log` are short, kid-friendly questions (`"Tell me more!"`, `"Depth, O₂ & pulse?"` / `"Why in this order?"`, `"Energy-saving trick?"` / `"Coolest physics?"`) without the Latin species name on the chip (kept in `snapshot.name` so Kame can mention it in the reply).
 - D10 (Vijay, 2026-12-12) Guide icon: the green sea turtle with gold-rim glasses and a small sparkle on a gold disc (option 2 in [guide-icon-turtle.png](./guide-icon-turtle.png)). Rejected: turtle with round wire glasses, octopus (half-rim or round rims). Why: "he looks so cute and smart". It is our own mark, so it also answers the "not official Google" icon item below. Final art in 2a from the sketch; enlarge the head slightly and thicken the glasses rims so they still read at 48px, keep the count badge at the bottom-right so the top-right sparkle stays unobstructed, and keep it visibly different from well-known film turtles.
-- D11 (Vijay, 2026-12-12) "Gemini" is said in plain text, not by the icon or the name: hover/tooltip `"Ask Kame (KAH-meh) · a Gemini-powered chat (G)"` (Vijay, 2026-12-12) and screen-reader label `"Ask Kame, a Gemini-powered chat"` (no phonetic spelling, so screen readers don't read it out letter by letter). *(Follow-up in [`plans/fixes/meet-kame/DESIGN.md`](../../fixes/meet-kame/DESIGN.md): chat footer `"Powered by Google Gemini · Gemini can make mistakes"`, drawer header carrying Kame's name, and Settings legal line `"Gemini is a trademark of Google LLC"`.)*
+- D11 (Vijay, 2026-12-12) "Gemini" is said in plain text, not by the icon or the name: hover/tooltip `"Ask Kame (KAH-meh) · a Gemini-powered chat (G)"` (Vijay, 2026-12-12) and screen-reader label `"Ask Kame, a Gemini-powered chat"` (no phonetic spelling, so screen readers don't read it out letter by letter). *(Follow-up in [`plans/fixes/meet-kame/DESIGN.md`](../../../fixes/meet-kame/DESIGN.md): chat footer `"Powered by Google Gemini · Gemini can make mistakes"`, drawer header carrying Kame's name, and Settings legal line `"Gemini is a trademark of Google LLC"`.)*
 - D12 (Vijay, 2026-12-12) The guide is named **Kame** (Japanese for "turtle", say "KAH-meh"). *(Follow-up in `plans/fixes/meet-kame/DESIGN.md`: drawer header `"Kame, the sea sage"`, D13 `"Meet Kame"` card, and D14 `"🔊 KAH-meh"` say-my-name clip.)*
 
 ### Future work: a "Gemini-based, not official Google" logo
@@ -103,5 +103,5 @@ N/A — no canvas or episode content changes (only the HUD obstacle selector lis
 | `/check-ui plans/features/story-panel-gemini 20261212 http://localhost:8123` | PASS | 2026-12-12 | Reviewed `e923ed8`, fixes verified at `ef82444`; deferred: none. |
 
 ## Appendix K — "Meet Kame" card
-Moved to [`plans/fixes/meet-kame/DESIGN.md`](../../fixes/meet-kame/DESIGN.md).
+Moved to [`plans/fixes/meet-kame/DESIGN.md`](../../../fixes/meet-kame/DESIGN.md).
 
