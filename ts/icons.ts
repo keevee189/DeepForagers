@@ -98,6 +98,37 @@ export function iconHtml(name: IconName, className = 'icon'): string {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 }
 
+/**
+ * Returns the bespoke Kame (sea-sage turtle) guide icon SVG (`120x120` viewBox).
+ * Head and glasses rims are sized for crisp legibility at 48px, with the sparkle
+ * at top-right so it stays clear of the bottom-right beat-count badge.
+ */
+export function kameIconSvg(className = 'kame-icon-svg'): string {
+  return `<svg class="${className}" viewBox="0 0 120 120" aria-hidden="true">
+    <ellipse cx="28" cy="60" rx="15.5" ry="7.8" transform="rotate(-25 28 60)" fill="#5fbf6a"/>
+    <ellipse cx="92" cy="60" rx="15.5" ry="7.8" transform="rotate(25 92 60)" fill="#5fbf6a"/>
+    <ellipse cx="36" cy="93" rx="10.5" ry="5.8" transform="rotate(30 36 93)" fill="#5fbf6a"/>
+    <ellipse cx="84" cy="93" rx="10.5" ry="5.8" transform="rotate(-30 84 93)" fill="#5fbf6a"/>
+    <ellipse cx="60" cy="74" rx="29" ry="25" fill="#2f8f6a"/>
+    <path d="M60 53l10 8-4 12h-12l-4-12zM44 65l10 8M76 65l-10 8M48 86l6-14M72 86l-6-14M54 73h12" stroke="#bfe8a8" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <circle cx="60" cy="34" r="19.5" fill="#7fd48a"/>
+    <ellipse cx="52" cy="33" rx="4.2" ry="5.2" fill="#1b2340"/>
+    <ellipse cx="68" cy="33" rx="4.2" ry="5.2" fill="#1b2340"/>
+    <circle cx="53.6" cy="30.8" r="1.6" fill="#fff"/>
+    <circle cx="69.6" cy="30.8" r="1.6" fill="#fff"/>
+    <path d="M53.5 42.5q6.5 5 13 0" stroke="#1b5f3a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <circle cx="44.5" cy="40" r="2.8" fill="#ffb3b3" opacity=".7"/>
+    <circle cx="75.5" cy="40" r="2.8" fill="#ffb3b3" opacity=".7"/>
+    <g fill="rgba(255,255,255,.22)" stroke="#b4690e" stroke-width="2.8">
+      <circle cx="52" cy="33" r="7.8"/>
+      <circle cx="68" cy="33" r="7.8"/>
+    </g>
+    <path d="M59.6 32.2q0.4-2.2 0.8 0" stroke="#b4690e" stroke-width="2.6" fill="none"/>
+    <path d="M44.2 32l-5.2-2.2M75.8 32l5.2-2.2" stroke="#b4690e" stroke-width="2.4" stroke-linecap="round"/>
+    <path fill="#0f294a" d="M92 14l2.2 6.2 6.2 2.2-6.2 2.2-2.2 6.2-2.2-6.2-6.2-2.2 6.2-2.2z"/>
+  </svg>`;
+}
+
 /** Custom sleek museum silhouette SVG for Sperm Whale, Elephant Seal, Weddell Seal, Arctic Narwhal, or Emperor Penguin. */
 export function diverSilhouetteSvg(diver: DiverSpecies, className = 'diver-svg'): string {
   if (diver === 'bluefin_tuna') {
