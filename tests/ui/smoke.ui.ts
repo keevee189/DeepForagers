@@ -383,8 +383,8 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           document.getElementById('welcome-overlay')?.classList.contains('hidden') ?? false
         );
         await page.waitForFunction(() => {
-          const fab = document.getElementById('btn-gemini-fab');
-          return Boolean(fab && !fab.classList.contains('hidden'));
+          const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
+          return Boolean(btn && !btn.disabled);
         });
 
         for (const step of ['1', '2', '3', '4'] as const) {
@@ -470,9 +470,9 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => {
           const welcome = document.getElementById('welcome-overlay');
-          const fab = document.getElementById('btn-gemini-fab');
+          const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
           return Boolean(
-            welcome?.classList.contains('hidden') && fab && !fab.classList.contains('hidden')
+            welcome?.classList.contains('hidden') && btn && !btn.disabled
           );
         });
 
@@ -590,8 +590,8 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
 
         await page.goto(`${baseUrl}/?diver=whale`, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => {
-          const fab = document.getElementById('btn-gemini-fab');
-          return Boolean(fab && !fab.classList.contains('hidden'));
+          const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
+          return Boolean(btn && !btn.disabled);
         });
         await page.keyboard.press('g');
         await page.waitForFunction(() =>

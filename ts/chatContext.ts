@@ -361,15 +361,15 @@ export function getStarterChips(snapshot: ChatEntitySnapshot): readonly [string,
   if (snapshot.entityKind === 'story_log') {
     if (snapshot.episodeKind) {
       return [
-        'Summarize this episode!',
-        'Why did this happen in order?',
-        'Most extreme physics moment?',
+        'Tell me more!',
+        'Why in this order?',
+        'Coolest physics?',
       ];
     }
     return [
-      'Summarize this dive story!',
-      'How did depth, O₂ & pulse link?',
-      'Biggest energy-saving trick?',
+      'Tell me more!',
+      'Depth, O₂ & pulse?',
+      'Energy-saving trick?',
     ];
   }
 

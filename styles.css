@@ -296,10 +296,6 @@ html, body {
   pointer-events: none;
 }
 
-#app.is-onboarding .gemini-fab {
-  display: none;
-}
-
 #app.cinema-mode .top-bar,
 #app.cinema-mode .mobile-telemetry-bar {
   opacity: 0;
@@ -429,8 +425,7 @@ html, body {
   pointer-events: auto;
 }
 
-#app.screensaver-active .cinema-restore-btn,
-#app.screensaver-active .gemini-fab {
+#app.screensaver-active .cinema-restore-btn {
   display: none;
 }
 
@@ -1422,7 +1417,7 @@ html, body {
     transform: translateY(0);
   }
 
-  .gemini-fab[data-tooltip]::after {
+  .story-archive-btn[data-tooltip]::after {
     top: auto;
     bottom: calc(100% + 10px);
     left: auto;
@@ -1430,8 +1425,8 @@ html, body {
     transform: translateY(2px);
   }
 
-  .gemini-fab[data-tooltip]:hover::after,
-  .gemini-fab[data-tooltip]:focus-visible::after {
+  .story-archive-btn[data-tooltip]:hover::after,
+  .story-archive-btn[data-tooltip]:focus-visible::after {
     transform: translateY(0);
   }
 
@@ -2925,60 +2920,80 @@ html, body {
   font-size: 0.88rem;
   line-height: 1.62;
   min-height: calc(1.62em * 2);
-  padding-right: 72px;
   color: var(--text-secondary);
 }
 
-/* Bottom-right Story Archive Box inside .story-card (matches warm gold Field Guide & Gemini FAB) */
+/* Right-aligned Kame Gemini guide button inside .story-card (with bottom-right beat count badge) */
 .story-archive-btn {
-  position: absolute;
-  right: 14px;
-  bottom: 12px;
+  position: relative;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(245, 185, 66, 0.36);
-  background: linear-gradient(140deg, rgba(255, 246, 223, 0.14) 0%, rgba(245, 185, 66, 0.16) 100%);
-  color: #fff3d4;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #c68419;
+  background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
+  color: #0f294a;
   font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 250, 232, 0.2);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.36),
+    0 0 10px rgba(245, 185, 66, 0.16),
+    inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
   transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, opacity 0.18s ease;
 }
 
 .story-archive-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
-.story-archive-btn.has-entries {
-  border-color: rgba(245, 185, 66, 0.56);
-  background: linear-gradient(140deg, rgba(255, 246, 223, 0.2) 0%, rgba(246, 196, 88, 0.24) 100%);
+.story-archive-btn.has-entries:not(.is-offline) {
+  border-color: #d18f22;
   box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.34),
-    0 0 14px rgba(245, 185, 66, 0.28),
-    inset 0 1px 0 rgba(255, 250, 232, 0.32);
+    0 6px 18px rgba(0, 0, 0, 0.4),
+    0 0 12px rgba(245, 185, 66, 0.22),
+    inset 0 1.5px 2px rgba(255, 250, 232, 0.92);
 }
 
 .story-archive-btn:hover:not(:disabled),
 .story-archive-btn:focus-visible:not(:disabled) {
-  transform: translateY(-1px) scale(1.04);
-  border-color: rgba(246, 196, 88, 0.85);
-  background: linear-gradient(140deg, rgba(255, 246, 223, 0.28) 0%, rgba(246, 196, 88, 0.34) 100%);
+  transform: translateY(-1px) scale(1.05);
+  border-color: #d99726;
+  background: linear-gradient(140deg, #fffaf0 0%, #f8cf6e 100%);
   box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.42),
-    0 0 20px rgba(245, 185, 66, 0.55);
+    0 10px 24px rgba(0, 0, 0, 0.48),
+    0 0 24px rgba(245, 185, 66, 0.68),
+    inset 0 1.5px 2px rgba(255, 252, 240, 1);
   outline: none;
 }
 
+.story-archive-btn.is-offline {
+  border: 1px solid rgba(245, 185, 66, 0.36);
+  background: linear-gradient(140deg, rgba(255, 246, 223, 0.14) 0%, rgba(245, 185, 66, 0.16) 100%);
+  color: #f6c458;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 250, 232, 0.2);
+}
+
+.story-archive-btn.is-offline:hover:not(:disabled),
+.story-archive-btn.is-offline:focus-visible:not(:disabled) {
+  border-color: rgba(246, 196, 88, 0.72);
+  background: linear-gradient(140deg, rgba(255, 246, 223, 0.22) 0%, rgba(246, 196, 88, 0.26) 100%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+}
+
 .story-archive-btn.is-receiving {
-  animation: storyArchivePulse 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: storyArchivePulse 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-archive-btn.is-receiving {
+    animation: none;
+  }
 }
 
 @keyframes storyArchivePulse {
@@ -2987,13 +3002,13 @@ html, body {
     box-shadow: 0 0 0 rgba(245, 185, 66, 0.2);
   }
   45% {
-    transform: scale(1.16);
+    transform: scale(1.14);
     border-color: #fff3d4;
-    box-shadow: 0 0 24px rgba(245, 185, 66, 0.85);
+    box-shadow: 0 0 26px rgba(245, 185, 66, 0.88);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 14px rgba(245, 185, 66, 0.28);
+    box-shadow: 0 0 12px rgba(245, 185, 66, 0.22);
   }
 }
 
@@ -3001,13 +3016,37 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #f6c458;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.kame-icon-svg {
+  width: 44px;
+  height: 44px;
+  display: block;
 }
 
 .story-archive-count {
-  min-width: 14px;
-  text-align: center;
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #0f294a;
+  color: #fff3d4;
+  border: 1.5px solid rgba(246, 196, 88, 0.88);
+  font-size: 0.68rem;
+  font-weight: 800;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
 
 /* Detached GPU-composited ghost pill gliding from story text into the archive box */
@@ -4051,77 +4090,7 @@ dialog.overlay.complete-overlay:not([open]) {
   cursor: not-allowed;
 }
 
-/* ==================== GEMINI SIDEKICK FAB & DRAWER ==================== */
-@keyframes geminiFabBreath {
-  0%, 100% {
-    box-shadow:
-      0 10px 26px rgba(0, 0, 0, 0.5),
-      0 0 18px rgba(245, 185, 66, 0.46),
-      0 0 34px rgba(217, 138, 22, 0.24),
-      inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
-  }
-  50% {
-    box-shadow:
-      0 10px 28px rgba(0, 0, 0, 0.5),
-      0 0 28px rgba(245, 185, 66, 0.72),
-      0 0 48px rgba(217, 138, 22, 0.42),
-      inset 0 1.5px 2px rgba(255, 250, 232, 0.95);
-  }
-}
-
-.gemini-fab {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 44;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #c68419;
-  background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
-  color: #0f294a;
-  cursor: pointer;
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.5),
-    0 0 18px rgba(245, 185, 66, 0.46),
-    0 0 34px rgba(217, 138, 22, 0.24),
-    inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
-  animation: geminiFabBreath 4.2s ease-in-out infinite;
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
-}
-
-.gemini-fab:hover {
-  transform: translateY(-2px) scale(1.06);
-  animation: none;
-  border-color: #d99726;
-  background: linear-gradient(140deg, #fffaf0 0%, #f8cf6e 100%);
-  box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.56),
-    0 0 32px rgba(245, 185, 66, 0.88),
-    0 0 54px rgba(217, 138, 22, 0.52),
-    inset 0 1.5px 2px rgba(255, 252, 240, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gemini-fab {
-    animation: none;
-  }
-}
-
-.gemini-fab.hidden,
-.app-root.gemini-open .gemini-fab {
-  display: none;
-}
-
-.gemini-fab-icon {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-}
+/* ==================== GEMINI SIDEKICK DRAWER ==================== */
 
 .gemini-drawer {
   --gemini-chat-font-size: 11pt;
@@ -5572,16 +5541,6 @@ dialog.overlay.complete-overlay:not([open]) {
   .brand .brand-title,
   .brand h1 {
     font-size: 0.88rem;
-  }
-  .gemini-fab {
-    width: 46px;
-    height: 46px;
-    right: 12px;
-    bottom: 12px;
-  }
-  .gemini-fab-icon {
-    width: 24px;
-    height: 24px;
   }
 }
 
@@ -7691,15 +7650,42 @@ dialog.overlay.complete-overlay:not([open]) {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 600px) {
   .story-dock {
     left: 10px;
-    right: 58px;
+    right: 10px;
+    bottom: 10px;
   }
-  .gemini-fab {
-    right: 6px;
-    bottom: 14px;
+  .story-card {
+    height: 96px;
+    min-height: 96px;
+    max-height: 96px;
+    padding: 10px 12px;
+    gap: 10px;
   }
+  .story-text {
+    display: none;
+  }
+  .story-title {
+    font-size: 0.92rem;
+    line-height: 1.24;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .story-archive-btn {
+    width: 48px;
+    height: 48px;
+  }
+  .kame-icon-svg {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 768px) {
   .voice-mic-wrap {
     position: absolute;
     left: 10px;

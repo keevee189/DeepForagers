@@ -49,7 +49,7 @@ import {
   toggleGeoGlobeZoom,
   type GeoGlobeState,
 } from './geoMap.js';
-import { diverSilhouetteSvg, iconHtml } from './icons.js';
+import { diverSilhouetteSvg, iconHtml, kameIconSvg } from './icons.js';
 import { OceanRenderer, hitTestScene } from './renderer.js';
 import { fetchChatHealth } from './chatClient.js';
 import {
@@ -786,7 +786,6 @@ export class DeepForagersApp {
       btnInstall: requireElement<HTMLButtonElement>('btn-install'),
       btnGuide: requireElement<HTMLButtonElement>('btn-guide'),
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
-      btnGeminiFab: requireElement<HTMLButtonElement>('btn-gemini-fab'),
       btnCloseComplete: requireElement<HTMLButtonElement>('btn-close-complete'),
       btnCloseFact: requireElement<HTMLButtonElement>('btn-close-fact'),
       liveProfileSwitcher: requireElement('live-profile-switcher'),
@@ -844,7 +843,7 @@ export class DeepForagersApp {
     this.dom.playPauseIcon.innerHTML = iconHtml('pause');
     this.dom.xrayIcon.innerHTML = iconHtml('xray');
     this.dom.settingsIcon.innerHTML = iconHtml('settings');
-    this.dom.storyArchiveIcon.innerHTML = iconHtml('archive', 'icon-xs');
+    this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg');
     this.dom.liveReplayIcon.innerHTML = iconHtml('rotateCcw', 'icon-2xs');
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
     this.dom.narratorIcon.innerHTML = iconHtml('mic');
@@ -883,11 +882,28 @@ export class DeepForagersApp {
     this._refreshGeminiAvailability();
   }
 
+  /** Syncs the merged Kame / Story Log button appearance with Gemini availability. */
+  private _syncKameStoryButton(): void {
+    const btn = this.dom.btnStoryArchive;
+    btn.classList.toggle('is-offline', !this.geminiEnabled);
+    if (this.geminiEnabled) {
+      this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg');
+      const tip = 'Ask Kame (KAH-meh) · a Gemini-powered chat (G)';
+      btn.setAttribute('data-tooltip', tip);
+      btn.title = tip;
+    } else {
+      this.dom.storyArchiveIcon.innerHTML = iconHtml('archive', 'icon-sm');
+      const tip = 'Open Dive Story Log (G)';
+      btn.setAttribute('data-tooltip', tip);
+      btn.title = tip;
+    }
+  }
+
   /** Queries `/api/health` to enable or hide Gemini Sidekick controls and detect server build updates. */
   private _refreshGeminiAvailability(): void {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       this.geminiEnabled = false;
-      this.dom.btnGeminiFab.classList.add('hidden');
+      this._syncKameStoryButton();
       if (this.overlays.isFactOpen()) {
         this.dom.factAskBar.classList.add('hidden');
       }
@@ -897,7 +913,7 @@ export class DeepForagersApp {
 
     void fetchChatHealth().then((health) => {
       this.geminiEnabled = health.ok && health.geminiEnabled;
-      this.dom.btnGeminiFab.classList.toggle('hidden', !this.geminiEnabled);
+      this._syncKameStoryButton();
       if (this.overlays.isFactOpen()) {
         this.dom.factAskBar.classList.toggle('hidden', !this.geminiEnabled);
       }
@@ -1040,10 +1056,6 @@ export class DeepForagersApp {
       e.stopPropagation();
       this.dom.btnLiveReplay.blur();
       this._replayCurrentExperience();
-    });
-
-    this.dom.btnGeminiFab.addEventListener('click', () => {
-      this.overlays.openGeminiDrawer(undefined, this._buildLiveSceneFactData());
     });
 
     this.dom.btnStoryArchive.addEventListener('click', () => {
@@ -1638,9 +1650,9 @@ export class DeepForagersApp {
         if (this.overlays.isGeminiOpen()) {
           e.preventDefault();
           this.overlays.closeGeminiDrawer(true);
-        } else if (!this.dom.btnGeminiFab.classList.contains('hidden')) {
+        } else if (!this.dom.btnStoryArchive.disabled) {
           e.preventDefault();
-          this.dom.btnGeminiFab.click();
+          this.dom.btnStoryArchive.click();
         }
       } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (
