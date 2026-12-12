@@ -65,7 +65,8 @@ Header: turtle avatar · **Kame** · 🔊 KAH-meh · *The sea sage*
 - Many green sea turtles come back to nest on the same beach where they hatched, decades later.
 - Green sea turtles are named for their green fat, which comes from eating seagrass and algae.
 - A resting sea turtle can hold its breath for hours.
+- Kame lives a whole lifetime in one dive. Real green turtles take about 30 years just to grow up.
 
 Card footer: "My answers come from Google Gemini, an AI. I can make mistakes, so if something sounds surprising, check it with a grown-up or a book."
 
-Claims to verify in the text-review pass (sources to cite there): oldest sea turtle fossils (~120 million years, *Desmatochelys padillai*); green turtle magnetic navigation (Lohmann lab); natal homing and age at first nesting; origin of the name "green" turtle; resting breath-hold duration; Shang dynasty oracle bones (~1250 BCE, turtle plastrons); Kurma in the churning of the ocean (Samudra Manthan); Turtle Island in Haudenosaunee and Anishinaabe tradition.
+Claims to verify in the text-review pass (sources to cite there): oldest sea turtle fossils (~120 million years, *Desmatochelys padillai*); green turtle magnetic navigation (Lohmann lab); natal homing and age at first nesting (~25–35 yr midpoint / ~20–50 yr range, NOAA Fisheries); origin of the name "green" turtle; resting breath-hold duration; Shang dynasty oracle bones (~1250 BCE, turtle plastrons); Kurma in the churning of the ocean (Samudra Manthan); Turtle Island in Haudenosaunee and Anishinaabe tradition.
