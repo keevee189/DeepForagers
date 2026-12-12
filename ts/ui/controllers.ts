@@ -1826,6 +1826,7 @@ export class OverlaysController {
     this.stopGeminiSpeech();
     this._setChatStreaming(false);
     this.setGeminiExpanded(false);
+    const wasStoryLog = this.dom.geminiDrawer.classList.contains('is-story-log');
     const wasFocusInDrawer =
       document.activeElement instanceof HTMLElement &&
       this.dom.geminiDrawer.contains(document.activeElement);
@@ -1840,7 +1841,7 @@ export class OverlaysController {
     this.dom.appRoot.classList.remove('gemini-open');
     this.activeChatScreenshot = null;
     this.activeStoryLog = null;
-    if (wasFocusInDrawer && this.host.isStarted() && !this.dom.btnStoryArchive.disabled) {
+    if ((wasFocusInDrawer || wasStoryLog) && this.host.isStarted() && !this.dom.btnStoryArchive.disabled) {
       this.dom.btnStoryArchive.focus();
     }
     if (resumeIfPaused && this.pausedByGeminiDrawer) {
