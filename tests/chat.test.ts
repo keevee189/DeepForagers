@@ -714,13 +714,15 @@ describe('Turn-by-Turn Dive Story Archive & Debrief (Idea 10)', () => {
       assert.equal(capped.data.storyLog?.[0]?.title, 'Beat 10');
     }
 
-    // Story-log starter chips and archive icon SVG
+    // Story-log starter chips and archive/Kame icon SVG
     const diverChips = getStarterChips(makeSnapshot({ entityKind: 'story_log', episodeKind: null }));
     assert.equal(diverChips.length, 3);
-    assert.ok(diverChips[0].toLowerCase().includes('story'));
+    assert.equal(diverChips[0], 'Tell me more!');
+    assert.ok(diverChips.every((chip) => chip.length <= 24 && !chip.includes('(')));
     const epChips = getStarterChips(makeSnapshot({ entityKind: 'story_log', episodeKind: 'whalefall' }));
     assert.equal(epChips.length, 3);
-    assert.ok(epChips[0].toLowerCase().includes('episode'));
+    assert.equal(epChips[0], 'Tell me more!');
+    assert.ok(epChips.every((chip) => chip.length <= 24 && !chip.includes('(')));
     assert.ok(iconHtml('archive').includes('<svg'));
 
     // End-to-end POST /api/chat forwards storyLog into systemInstruction

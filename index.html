@@ -561,8 +561,9 @@
           type="button"
           class="story-archive-btn"
           id="btn-story-archive"
-          aria-label="Open Dive Story Archive"
-          title="View turn-by-turn dive story &amp; chat with Gemini"
+          aria-label="Ask Kame, a Gemini-powered chat"
+          data-tooltip="Ask Kame (KAH-meh) · a Gemini-powered chat (G)"
+          title="Ask Kame (KAH-meh) · a Gemini-powered chat (G)"
           disabled
         >
           <span class="story-archive-icon" id="story-archive-icon" aria-hidden="true"></span>
@@ -759,26 +760,6 @@
         </form>
       </div>
     </div>
-
-    <!-- Bottom-Right Live-Scene Gemini Trigger -->
-    <button
-      type="button"
-      class="gemini-fab hidden"
-      id="btn-gemini-fab"
-      aria-label="Ask Gemini about this ocean scene (Shortcut: G)"
-      data-tooltip="Ask Gemini · G"
-    >
-      <svg class="gemini-fab-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <defs>
-          <linearGradient id="gemini-fab-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#0f294a"/>
-            <stop offset="100%" stop-color="#0e7490"/>
-          </linearGradient>
-        </defs>
-        <path fill="url(#gemini-fab-grad)" d="M11 2.5L13.1 9.1L19.7 11.2L13.1 13.3L11 19.9L8.9 13.3L2.3 11.2L8.9 9.1L11 2.5Z"/>
-        <path fill="url(#gemini-fab-grad)" opacity="0.85" d="M19 3L19.7 5.3L22 6L19.7 6.7L19 9L18.3 6.7L16 6L18.3 5.3L19 3Z"/>
-      </svg>
-    </button>
 
     <!-- Bottom-Right Context-Aware Gemini Sidekick Drawer -->
     <div class="gemini-drawer hidden" id="gemini-drawer" data-zone="sunlight" role="dialog" aria-modal="false" aria-label="Ask Gemini Marine Guide">

@@ -237,7 +237,6 @@ export interface DomRefs {
   btnInstall: HTMLButtonElement;
   btnGuide: HTMLButtonElement;
   btnCloseGuide: HTMLButtonElement;
-  btnGeminiFab: HTMLButtonElement;
   btnCloseComplete: HTMLButtonElement;
   btnCloseFact: HTMLButtonElement;
   liveProfileSwitcher: HTMLElement;
@@ -543,8 +542,8 @@ export class HudController {
     this.dom.btnStoryArchive.setAttribute(
       'aria-label',
       count > 0
-        ? `Open Dive Story Archive (${count} archived ${count === 1 ? 'message' : 'messages'})`
-        : 'Open Dive Story Archive'
+        ? `Ask Kame, a Gemini-powered chat (${count} archived ${count === 1 ? 'message' : 'messages'})`
+        : 'Ask Kame, a Gemini-powered chat'
     );
   }
 
@@ -1555,7 +1554,7 @@ export class OverlaysController {
 
     const snapshot = this._buildChatSnapshot(sceneFactData);
     this.activeChatSnapshot = snapshot;
-    this.activeChatScreenshot = null;
+    this.activeChatScreenshot = this.host.isGeminiEnabled() ? (this.host.captureSceneScreenshot?.() ?? null) : null;
     this.activeStoryLog = entries;
     this.activeInteractionId = null;
     this.chatAbortController?.abort();
@@ -1583,7 +1582,7 @@ export class OverlaysController {
     this.dom.geminiEntityName.textContent = sceneFactData.name;
     this.dom.geminiEntityName.title = sceneFactData.name;
     const beatCountLabel = `${entries.length} ${entries.length === 1 ? 'beat' : 'beats'} logged`;
-    this.dom.geminiEntityMeta.textContent = `${sceneFactData.depthLabel} • ${beatCountLabel}`;
+    this.dom.geminiEntityMeta.textContent = `${sceneFactData.depthLabel} • ${beatCountLabel}${this.activeChatScreenshot ? ' • Live frame attached' : ''}`;
     this.dom.geminiFactSummary.textContent = sceneFactData.desc;
 
     // Progress strip (episodes only, when chapter & chapterCount are present)
@@ -1827,11 +1826,12 @@ export class OverlaysController {
     this.stopGeminiSpeech();
     this._setChatStreaming(false);
     this.setGeminiExpanded(false);
-    if (
+    const wasStoryLog = this.dom.geminiDrawer.classList.contains('is-story-log');
+    const wasFocusInDrawer =
       document.activeElement instanceof HTMLElement &&
-      this.dom.geminiDrawer.contains(document.activeElement)
-    ) {
-      document.activeElement.blur();
+      this.dom.geminiDrawer.contains(document.activeElement);
+    if (wasFocusInDrawer) {
+      (document.activeElement as HTMLElement).blur();
     }
     this.dom.geminiDrawer.classList.add('hidden');
     this.dom.geminiDrawer.classList.remove('is-story-log');
@@ -1841,6 +1841,9 @@ export class OverlaysController {
     this.dom.appRoot.classList.remove('gemini-open');
     this.activeChatScreenshot = null;
     this.activeStoryLog = null;
+    if ((wasFocusInDrawer || wasStoryLog) && this.host.isStarted() && !this.dom.btnStoryArchive.disabled) {
+      this.dom.btnStoryArchive.focus();
+    }
     if (resumeIfPaused && this.pausedByGeminiDrawer) {
       this.pausedByGeminiDrawer = false;
       this.host.setPaused(false);
@@ -3867,7 +3870,7 @@ export class ExpeditionAtlasController {
 /** Full-width top chrome whose bottom edge bounds the pill band from above. */
 const HUD_TOP_CHROME_SELECTORS = ['.top-bar', '#mobile-telemetry-bar', '.zone-pill'] as const;
 /** Partial-height HUD cards measured individually (containers can be full-width flex rows). */
-export const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.gemini-fab', '#fact-popup', '.voice-mic-wrap'] as const;
+export const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.story-card', '#fact-popup', '.voice-mic-wrap'] as const;
 
 /**
  * True when `el` is rendered and (when `honorOpacity`) not faded out by itself or an ancestor.
