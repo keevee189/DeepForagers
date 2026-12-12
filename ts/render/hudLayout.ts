@@ -19,7 +19,7 @@ export interface HudLayout {
   readonly topInset: number;
   /** Distance from the viewport bottom to the top edge of `.story-card` (0 when hidden). */
   readonly bottomInset: number;
-  /** Partial-height obstacles: `.hud-left` / `.hud-right` cards, `.gemini-fab`. */
+  /** Partial-height obstacles: `.hud-left` / `.hud-right` cards, `.story-card`. */
   readonly obstacles: ReadonlyArray<HudRect>;
   /** Viewport size the rects were measured at; ignored when it differs from the canvas. */
   readonly viewportW: number;

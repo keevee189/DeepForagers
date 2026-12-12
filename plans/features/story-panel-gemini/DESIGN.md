@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Spec | Approved | 2026-12-12 | Vijay: "Lets use both of these as use cases and build a mobile story panel case. Just fixing the panel text is still not a good product change. This together with that feels like a complete solution." Then Vijay: "fix spec approved". Builder: Antigravity. Suggested build order (Claude): Phase 1 = Part A + Part B + Kame icon; Phase 2 = Meet Kame card, say-my-name clip, footer. |
+| Spec | Approved | 2026-12-12 | Vijay: "Lets use both of these as use cases and build a mobile story panel case. Just fixing the panel text is still not a good product change. This together with that feels like a complete solution." Then Vijay: "fix spec approved". Scope finalized to Phase 1 (Part A + Part B + Kame icon); Phase 2 (Meet Kame card, say-my-name clip, drawer footer & Settings legal line) split into [`plans/fixes/meet-kame/DESIGN.md`](../../fixes/meet-kame/DESIGN.md) per Vijay ("yes and can we record 1 as a 'fix'"). |
 | 2a — Build & Polish | Pending | | |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(story-panel-gemini): implemented`): |
 | Archived | Pending | | |
@@ -39,7 +39,7 @@ Users see two buttons, and neither gets the full context.
 6. **Story first.** The icon is enabled as soon as the dive has a story beat. Today the first beat is set when the dive starts, so `getFullStoryLog()` is non-empty from the start and the icon is never disabled during a dive (count badge shows 0 until the first chapter is archived). Before a dive starts the story panel is not shown, so no special case is needed.
 7. **Shortcut G** clicks the merged icon (`app.ts:1628-1644` checks `btnGeminiFab`; point it at the new button).
 8. **Gemini unavailable** (offline or `geminiEnabled` false, `app.ts:887-900`): today the FAB hides but the archive box still opens a read-only Story Log. Keep that: the icon switches to the plain archive look (no sparkle, no glow) and still opens the Story Log, with the chat input hidden as today.
-9. **Intro pill "Tell me more about <X>".** The drawer's starter chips (`_setStarterChips(getStarterChips(snapshot))`, `controllers.ts:1621`, built in `ts/chatContext.ts`) always lead with "Tell me more about <X>", where <X> is the episode's hero or subject name (e.g. "Tell me more about the Bull Sperm Whale"). This covers the natural first question before much story has happened (D9).
+9. **Intro pills (`story_log`).** The drawer's starter chips (`_setStarterChips(getStarterChips(snapshot))`, `controllers.ts:1621`, built in `ts/chatContext.ts`) lead with `"Tell me more!"` followed by short, kid-friendly questions without Latin species names (D9).
 10. **Other doors unchanged:** the creature fact card's Ask bar and the Ask Out Loud mic keep working as now. On phones the mic stays floating above the panel's left edge (`styles.css:7701`), so the dock reads mic-left (talk to Gemini) and Gemini-right (read and chat).
 11. **Sign-in dependency:** when `google-sign-in` lands (all Gemini use signed-in only), the merged icon follows that spec's locked state; signed out it still opens the read-only Story Log.
 12. **HUD obstacles:** replace `.gemini-fab` in `HUD_OBSTACLE_SELECTORS` (`ts/ui/controllers.ts:3870`) with the story panel, so canvas callouts keep avoiding the bottom-right.
@@ -65,10 +65,8 @@ Phones only: `@media (max-width: 768px), (max-height: 600px)` (landscape phones 
 - D8 (Vijay, 2026-12-12) Use our own sparkle for now.
 - D9 (Vijay, 2026-12-12, updated in 2a) Intro pills for `story_log` are short, kid-friendly questions (`"Tell me more!"`, `"Depth, O₂ & pulse?"` / `"Why in this order?"`, `"Energy-saving trick?"` / `"Coolest physics?"`) without the Latin species name on the chip (kept in `snapshot.name` so Kame can mention it in the reply).
 - D10 (Vijay, 2026-12-12) Guide icon: the green sea turtle with gold-rim glasses and a small sparkle on a gold disc (option 2 in [guide-icon-turtle.png](./guide-icon-turtle.png)). Rejected: turtle with round wire glasses, octopus (half-rim or round rims). Why: "he looks so cute and smart". It is our own mark, so it also answers the "not official Google" icon item below. Final art in 2a from the sketch; enlarge the head slightly and thicken the glasses rims so they still read at 48px, keep the count badge at the bottom-right so the top-right sparkle stays unobstructed, and keep it visibly different from well-known film turtles.
-- D11 (Vijay, 2026-12-12) "Gemini" is said in plain text, not by the icon or the name: hover/tooltip "Ask Kame (KAH-meh) · a Gemini-powered chat (G)" (Vijay, 2026-12-12) and screen-reader label "Ask Kame, a Gemini-powered chat" (no phonetic spelling, so screen readers don't read it out letter by letter); chat footer "Powered by Google Gemini · Gemini can make mistakes"; legal line in Settings ("Gemini is a trademark of Google LLC", exact text from Google's Legal line generator). The header carries Kame's name, not Gemini (avoid a third Gemini line).
-- D12 (Vijay, 2026-12-12) The guide is named **Kame** (Japanese for "turtle", say "KAH-meh"), introduced as "Kame, the sea sage". Not named after Gemini. Nods to Urashima Taro, the Japanese tale of a sea turtle who carries a boy to the Dragon Palace under the sea.
-- D13 (Vijay, 2026-12-12) **"Meet Kame" story inside the chat:** a small turtle button in the chat header opens a short card (4-5 kid-friendly lines): Urashima Taro, Chinese oracle-bone turtle shells, Turtle Island, and the real science of sea turtles as long-distance ocean navigators. Copy goes through the text-review gate; myths are labelled as stories, science as facts.
-- D14 (Vijay, 2026-12-12) **Say-my-name button:** a "🔊 KAH-meh" pill next to Kame's name plays a short pre-recorded clip in the narrator's voice ("Kah-meh. Hello, I'm Kame."). Static audio file, no API call; respects the app's mute setting. Draft copy and layout: Appendix K and `mockup-meet-kame.png`.
+- D11 (Vijay, 2026-12-12) "Gemini" is said in plain text, not by the icon or the name: hover/tooltip `"Ask Kame (KAH-meh) · a Gemini-powered chat (G)"` (Vijay, 2026-12-12) and screen-reader label `"Ask Kame, a Gemini-powered chat"` (no phonetic spelling, so screen readers don't read it out letter by letter). *(Follow-up in [`plans/fixes/meet-kame/DESIGN.md`](../../fixes/meet-kame/DESIGN.md): chat footer `"Powered by Google Gemini · Gemini can make mistakes"`, drawer header carrying Kame's name, and Settings legal line `"Gemini is a trademark of Google LLC"`.)*
+- D12 (Vijay, 2026-12-12) The guide is named **Kame** (Japanese for "turtle", say "KAH-meh"). *(Follow-up in `plans/fixes/meet-kame/DESIGN.md`: drawer header `"Kame, the sea sage"`, D13 `"Meet Kame"` card, and D14 `"🔊 KAH-meh"` say-my-name clip.)*
 
 ### Future work: a "Gemini-based, not official Google" logo
 Vijay wants a mark that clearly says "uses Gemini" without looking like an official Google Gemini product. What Google's public guidance says (checked 2026-12-12):
@@ -104,25 +102,6 @@ N/A — no canvas or episode content changes (only the HUD obstacle selector lis
 | `/check-code <base-branch> plans/features/story-panel-gemini` | | | |
 | `/check-ui plans/features/story-panel-gemini <base-branch> <url>` | | | |
 
-## Appendix K — "Meet Kame" card, draft copy (needs text-review gate)
-Header: turtle avatar · **Kame** · 🔊 KAH-meh · *The sea sage*
-
-> Hello, I'm Kame. My name means "turtle" in Japanese. I have been swimming through the ocean, and through people's stories, for a very long time. Ask me anything about the dive you're on, and I'll do my best to help.
-
-**Turtles in old stories** (tag: STORIES)
-- **Japan:** A kind fisherman named Urashima Taro saved a sea turtle. To thank him, the turtle carried him down to the Dragon Palace at the bottom of the sea.
-- **China:** Over 3,000 years ago, people carved questions on turtle shells and looked for answers in the cracks. Some of the oldest Chinese writing is on those shells.
-- **India:** In Hindu stories, Vishnu became a giant turtle named Kurma and held a mountain on his back while the great ocean was churned.
-- **North America:** In many Indigenous stories, the land rests on a great turtle's back. That is why some people call North America "Turtle Island".
-
-**Real turtle superpowers** (tag: SCIENCE)
-- Sea turtles have swum Earth's oceans for over 100 million years, since the time of the dinosaurs.
-- Green sea turtles cross thousands of kilometers of open ocean, partly by sensing Earth's magnetic field.
-- Many green sea turtles come back to nest on the same beach where they hatched, decades later.
-- Green sea turtles are named for their green fat, which comes from eating seagrass and algae.
-- A resting sea turtle can hold its breath for hours.
-
-Card footer: "My answers come from Google Gemini, an AI. I can make mistakes, so if something sounds surprising, check it with a grown-up or a book."
-
-Claims to verify in the text-review pass (sources to cite there): oldest sea turtle fossils (~120 million years, *Desmatochelys padillai*); green turtle magnetic navigation (Lohmann lab); natal homing and age at first nesting; origin of the name "green" turtle; resting breath-hold duration; Shang dynasty oracle bones (~1250 BCE, turtle plastrons); Kurma in the churning of the ocean (Samudra Manthan); Turtle Island in Haudenosaunee and Anishinaabe tradition.
+## Appendix K — "Meet Kame" card
+Moved to [`plans/fixes/meet-kame/DESIGN.md`](../../fixes/meet-kame/DESIGN.md).
 
