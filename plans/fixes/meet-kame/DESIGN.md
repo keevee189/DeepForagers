@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-12 | Split from `plans/features/story-panel-gemini` Phase 2 per Vijay ("yes and can we record 1 as a 'fix'"). Mockup: `plans/features/story-panel-gemini/mockup-meet-kame.png`. |
+| Fix Spec | Exploring | 2026-12-12 | Split from `plans/features/shipped/story-panel-gemini` Phase 2 per Vijay ("yes and can we record 1 as a 'fix'"). Mockup: `plans/features/shipped/story-panel-gemini/mockup-meet-kame.png`. |
 | 2a — Build & Polish | Pending | | |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(meet-kame): implemented`): |
 | Archived | Pending | | |
@@ -47,7 +47,7 @@
 | `/check-ui plans/fixes/meet-kame <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
 
 ## Appendix K — "Meet Kame" card, draft copy (needs claim verification & text-review gate)
-Mockup: [`../features/story-panel-gemini/mockup-meet-kame.png`](../../features/story-panel-gemini/mockup-meet-kame.png)
+Mockup: [`../../features/shipped/story-panel-gemini/mockup-meet-kame.png`](../../features/shipped/story-panel-gemini/mockup-meet-kame.png)
 
 Header: turtle avatar · **Kame** · 🔊 KAH-meh · *The sea sage*
 
