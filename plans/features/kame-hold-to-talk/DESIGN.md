@@ -30,6 +30,7 @@ After story-panel-gemini, the dock still has two Gemini controls: Kame (read/cha
 6. **Keyboard: one key, K (D4).** Tap K = open/close chat, hold K = talk. K is unused today. Retire G (`app.ts:~1628`) and V (`voiceDock.ts:332,353`, `app.ts:1519`). Update the shortcuts help panel and tooltips: "Ask Kame (KAH-meh) · tap to chat, hold to talk (K)".
 7. **Phones:** block the long-press context menu, text selection and iOS callout on the Kame button (`contextmenu` preventDefault, `user-select: none`, `-webkit-touch-callout: none`, `touch-action: manipulation`), as the current mic button already does.
 8. **Accessibility:** a screen-reader user can't discover hold. Keep the chat's mic button (item 5) as the accessible voice path; Kame's label: "Ask Kame, a Gemini-powered chat. Hold to talk." only when voice is on.
+9. **Kame art polish: Kame grows up during a dive (D7, D8).** Kame's icon has four life stages, picked by how far the dive's story has got (share of chapters reached, so short and long episodes both reach Elder): Hatchling (first quarter: dark shell, big head and eyes), Juvenile (brown-green shell), Adult (today's Kame plus one barnacle), Elder sage (last quarter: white brows, cheek wrinkles, bright moss patch, two or three barnacles, trailing algae). Every dive starts at Hatchling. At 48px keep it simple (head size, shell colour, at most one barnacle plus the moss patch). Use the full detail only in the big Meet Kame avatar. When a new chapter's story beat lands in Kame, he does one quick dorsal-to-ventral flip (about 0.8 s, showing a pale belly) and comes back up as the new stage if the stage changed. This replaces a periodic timer flip, so motion is tied to story events. Skip the flip under `prefers-reduced-motion` (just swap the stage). The Meet Kame card adds one line: "Kame lives a whole lifetime in one dive. Real green turtles take about 30 years just to grow up." Sketch: `kame-life-stages.png`; aged detail: `kame-aged-variants-v2.png`.
 
 ### Decisions
 - D1 (Vijay, 2026-12-12) Mic badge on Kame only when voice is turned on.
@@ -38,6 +39,8 @@ After story-panel-gemini, the dock still has two Gemini controls: Kame (read/cha
 - D4 (Vijay, 2026-12-12) Single key K for Kame (tap K = chat, hold K = talk); retire both G and V ("On Keys : in agreement").
 - D5 (Vijay, 2026-12-12) Hold-to-talk mic inside the chat too.
 - D6 (Vijay, 2026-12-12) The chat's mic and send share one button (WhatsApp pattern): empty text box shows the hold-to-talk mic; as soon as there is text it becomes the send arrow (tap or Enter sends); clearing the text brings the mic back. When voice is off it is always the send arrow, disabled while the box is empty.
+- D7 (Vijay, 2026-12-12) Kame ages from hatchling to elder sage within each dive, as a fun narrative (not strict biology), with wrinkles, barnacles and algae on the elder without losing cuteness.
+- D8 (Vijay, 2026-12-12) Kame flips dorsal to ventral for fun. Proposed by Claude, not yet confirmed: flip on beat arrival instead of a periodic timer.
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
@@ -46,7 +49,7 @@ After story-panel-gemini, the dock still has two Gemini controls: Kame (read/cha
 - [ ] **History & Focus Hygiene:** no new history entries; focus stays on Kame after a voice question.
 
 ### Track B
-N/A — no canvas changes.
+N/A — no canvas changes (Kame stages are DOM/SVG icon swaps).
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
