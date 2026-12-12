@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Spec | Approved | 2026-12-12 | Vijay: "Lets use both of these as use cases and build a mobile story panel case. Just fixing the panel text is still not a good product change. This together with that feels like a complete solution." Then Vijay: "fix spec approved". Scope finalized to Phase 1 (Part A + Part B + Kame icon); Phase 2 (Meet Kame card, say-my-name clip, drawer footer & Settings legal line) split into [`plans/fixes/meet-kame/DESIGN.md`](../../fixes/meet-kame/DESIGN.md) per Vijay ("yes and can we record 1 as a 'fix'"). |
-| 2a — Build & Polish | Pending | | |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(story-panel-gemini): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-12 | Phase 1 (`e923ed8`) + landscape/portrait & focus fixes (`ef82444`). |
+| 2b — Checkpoint & Review | PASS | 2026-12-12 | Commit (`feat(story-panel-gemini): implemented`): `ef82444`. Both `/check-code` and `/check-ui` passed. |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -86,9 +86,9 @@ Sources: https://partnermarketinghub.withgoogle.com/brands/google/use-cases/prod
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** N/A — no new flags or stored settings.
-- [ ] **Idempotency & Re-Entry:** Replaying a chapter or re-entering an episode resets the badge with `resetStoryArchive` and keeps the icon enabled once the first beat shows; pressing G with the drawer open still closes it.
-- [ ] **History & Focus Hygiene:** `G` shortcut and Kame icon use one open path (no extra history entries); focus returns to the icon when the drawer closes; hidden `.story-text` is never focusable.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** N/A — no new flags or stored settings.
+- [x] **Idempotency & Re-Entry:** Replaying a chapter or re-entering an episode resets the badge with `resetStoryArchive` and keeps the icon enabled once the first beat shows; pressing G with the drawer open still closes it.
+- [x] **History & Focus Hygiene:** `G` shortcut and Kame icon use one open path (no extra history entries); focus returns to the icon when the drawer closes; hidden `.story-text` is never focusable.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — no canvas or episode content changes (only the HUD obstacle selector list).
@@ -96,11 +96,11 @@ N/A — no canvas or episode content changes (only the HUD obstacle selector lis
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `390×844`, `412×915`, one landscape phone): no corner button; icon opens drawer with story + screenshot; badge counts; fly-in lands on icon; phone card height identical across 5+ chapters; title clamps at 2 lines; G shortcut; offline shows plain archive look | | | |
-| Local checkpoint commit (`feat(story-panel-gemini): implemented`) | | | |
-| `/check-code <base-branch> plans/features/story-panel-gemini` | | | |
-| `/check-ui plans/features/story-panel-gemini <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (442/442) | 2026-12-12 | Verified after final code edits on `ef82444`. |
+| Live browser check (`1280×800`, `390×844`, `412×915`, one landscape phone): no corner button; icon opens drawer with story + screenshot; badge counts; fly-in lands on icon; phone card height identical across 5+ chapters; title clamps at 2 lines; G shortcut; offline shows plain archive look | PASS | 2026-12-12 | Verified at `1280×800`, `390×844`, and `844×390` (`0` console/page/network errors). |
+| Local checkpoint commit (`feat(story-panel-gemini): implemented`) | `ef82444` | 2026-12-12 | Clean tree. |
+| `/check-code 20261212 plans/features/story-panel-gemini` | PASS | 2026-12-12 | Reviewed `e923ed8`, fixes verified at `ef82444`; deferred: Phase 2 Meet Kame card/clip/footer split to `plans/fixes/meet-kame/DESIGN.md`. |
+| `/check-ui plans/features/story-panel-gemini 20261212 http://localhost:8123` | PASS | 2026-12-12 | Reviewed `e923ed8`, fixes verified at `ef82444`; deferred: none. |
 
 ## Appendix K — "Meet Kame" card
 Moved to [`plans/fixes/meet-kame/DESIGN.md`](../../fixes/meet-kame/DESIGN.md).
