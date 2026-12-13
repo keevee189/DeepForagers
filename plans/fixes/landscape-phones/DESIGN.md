@@ -5,14 +5,14 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-13 | Ideation with Vijay: "we can bravely get rid of the story panel here and only leave the kame button. also may be we can make the top info panel into a smaller panel on the side"; mockup v1 + chapter toast: "Yes please. so much more screen for the episode :)" |
+| Fix Spec | Approved | 2026-12-13 | Vijay: "fix spec approved." (4:28 PM ET). Ideation with Vijay: "we can bravely get rid of the story panel here and only leave the kame button. also may be we can make the top info panel into a smaller panel on the side"; mockup v1 + chapter toast: "Yes please. so much more screen for the episode :)"; toast: "only the chapter title. Lets just keep that to 1 line."; side panel A on left: "Ok. by the way i like the condensed representation in the new mock up of the vitals."; bottom-left: "exactly. kame and vitals balance out each other :). feels more symmetrical." |
 | 2a — Build & Polish | Pending | | |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(landscape-phones): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Both`
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
-- **Mockup:** [mockup-landscape-v1.png](./mockup-landscape-v1.png) (scene pasted from Vijay's Pixel screencast; the seam under the whale is a mockup artefact)
+- **Mockup:** [mockup-landscape-v4.png](./mockup-landscape-v4.png) (v4: chapter-name toast, condensed vitals bottom-left; earlier options in side-panel-options.png, side-panel-top-vs-bottom.png) (scene pasted from Vijay's Pixel screencast; the seam under the whale is a mockup artefact)
 
 ## 1. Problem & Root Cause
 On a landscape phone (Vijay's Pixel, about 915×412 CSS px) the episode looks "really silly": the scene gets roughly 40% of the height.
@@ -35,12 +35,12 @@ On a landscape phone (Vijay's Pixel, about 915×412 CSS px) the episode looks "r
 - Keep `aria-live` story updates reachable to screen readers (visually hide, don't `display:none` the live region).
 
 ### 2.3 Chapter toast
-- When a chapter (phase) starts, show a glass toast at top centre with the phase label (gold, small caps) and story title (one line, ellipsis), for ~4 s, then fade (respect `prefers-reduced-motion`: no slide, just appear/disappear). Tap opens the Story Log. Only in landscape phone.
-- Reuses the existing story title/phase text; no new copy.
+- When a chapter (phase) starts, show a glass toast at top centre with **only the chapter name** (the phase label, e.g. "Back at the Surface", without the depth part since the side panel shows depth), **one line**, ellipsis if too long, for ~4 s, then fade (respect `prefers-reduced-motion`: no slide, just appear/disappear). Tap opens the Story Log. Only in landscape phone.
+- Reuses the existing phase label text; no new copy. Story beat lines (e.g. "Ahhhhhhhh! Fresh Antarctic Air!") are not shown in landscape; they live in the Story Log.
 
 ### 2.4 Top row and side info panel
 - One top row (~34px controls, top 10px): **left** logo icon only, profile switch as one chip ("Typical ▾" opening the 3 options), Replay icon only; **right** pause, X-ray, field guide (count badge), settings as icons.
-- `.mobile-telemetry-bar` becomes a vertical side panel on the **left**, under the top row: ~92px wide, Depth / O₂ / HR / Zone stacked, same values and IDs (restyle, no new element). Left offset `max(14px, safe-area-inset-left)`.
+- `.mobile-telemetry-bar` becomes a compact vitals panel in the **bottom-left** corner, mirroring the Kame button bottom-right: **same width as the top-left logo + profile chip + Replay group (~148px)**, four condensed rows with label left (small caps, muted) and value right (Depth / O₂ / HR / Zone), ~115px tall. Bottom aligned with Kame's bottom edge, above the progress rail and any browser bottom bar; left offset `max(14px, safe-area-inset-left)`. Same values and IDs (restyle, no new element); not interactive. Why bottom-left (Vijay, Dec 13): Kame and vitals balance each other; when watching, hands cup the phone so the bottom corners stay visible; the panel isn't clickable. Not on the right: heroes swim right, so the right holds the action and callouts. Top-left (option A) and centred were considered and dropped.
 
 ### 2.5 Use the whole screen
 - `index.html:5` viewport gets `viewport-fit=cover`; landscape-phone block pads fixed UI with `env(safe-area-inset-left/right/bottom)` so the scene runs under the notch but controls don't.
@@ -72,4 +72,4 @@ On a landscape phone (Vijay's Pixel, about 915×412 CSS px) the episode looks "r
 | Live browser check (`1280×800`, `390×844`, **`915×412` and `844×390` landscape**; rotate mid-episode; `Esc`/Back) | | | Portrait and desktop must look unchanged |
 | Local checkpoint commit (`fix(landscape-phones): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/landscape-phones` | | | |
-| `/check-ui plans/fixes/landscape-phones <base-branch> <url>` | | | Include 2 episodes with heavy canvas callouts (e.g. cuttlefish, Humboldt) in landscape |
+| `/check-ui plans/fixes/landscape-phones <base-branch> <url>` | | | Include 2 episodes with heavy canvas callouts (e.g. cuttlefish, Humboldt) and one seafloor/low-in-frame hunt chapter in landscape: no pill, badge or hero hidden behind the bottom-left vitals panel |
