@@ -2002,7 +2002,7 @@ export class OverlaysController {
     return this.chatStreaming;
   }
 
-  /** Appends a completed voice Q&A turn into the open Kame chat drawer. */
+  /** Appends a completed voice Q&A turn into the open Kame chat drawer as a unified Q&A card. */
   public appendVoiceTurnToDrawer(question: string, answer: string): void {
     const cleanQ = question.trim();
     const cleanA = answer.trim();
@@ -2011,29 +2011,20 @@ export class OverlaysController {
     if (emptyHint) {
       emptyHint.remove();
     }
-    if (cleanQ) {
-      this.dom.geminiMessages.appendChild(this._createUserQuestionTurn(cleanQ));
-    }
+    const card = this._createUnifiedQaCard(cleanQ || 'Voice question', {
+      isVoice: true,
+      isStreaming: false,
+    });
     if (cleanA) {
-      const modelTurn = document.createElement('div');
-      modelTurn.className = 'gemini-model-turn';
-      const modelBubble = document.createElement('div');
-      modelBubble.className = 'gemini-msg gemini-msg-model';
-      const modelBody = document.createElement('div');
-      modelBody.className = 'gemini-msg-body';
-      appendFormattedChatText(modelBody, cleanA);
-      modelBubble.appendChild(modelBody);
+      appendFormattedChatText(card.answerBody, cleanA);
       if (this._isBrowserSpeechSupported()) {
-        const { footer, speakBtn } = this._createSpeakButtonFooter();
-        footer.classList.remove('hidden');
-        speakBtn.addEventListener('click', () => {
-          this._toggleSpeakGeminiReply(speakBtn, cleanA);
+        card.footer.classList.remove('hidden');
+        card.speakBtn.addEventListener('click', () => {
+          this._toggleSpeakGeminiReply(card.speakBtn, cleanA);
         });
-        modelBubble.appendChild(footer);
       }
-      modelTurn.appendChild(modelBubble);
-      this.dom.geminiMessages.appendChild(modelTurn);
     }
+    this.dom.geminiMessages.appendChild(card.root);
     this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
   }
 
@@ -2075,50 +2066,14 @@ export class OverlaysController {
       emptyHint.remove();
     }
 
-    let replaceInPlace = false;
+    const card = this._createUnifiedQaCard(cleanQ, { isStreaming: true });
     if (replayTurn && replayTurn.isConnected) {
-      const next = replayTurn.nextElementSibling;
-      if (next?.classList.contains('gemini-msg-error')) {
-        next.remove();
-        replaceInPlace = true;
-      } else if (
-        (next?.classList.contains('gemini-model-turn') ||
-          next?.classList.contains('gemini-msg-model')) &&
-        next.nextElementSibling?.classList.contains('gemini-msg-error')
-      ) {
-        if (this.activeSpeakBtn && next.contains(this.activeSpeakBtn)) {
-          this.stopGeminiSpeech();
-        }
-        next.nextElementSibling.remove();
-        next.remove();
-        replaceInPlace = true;
+      if (this.activeSpeakBtn && replayTurn.contains(this.activeSpeakBtn)) {
+        this.stopGeminiSpeech();
       }
-    }
-
-    const activeUserTurn =
-      replaceInPlace && replayTurn ? replayTurn : this._createUserQuestionTurn(cleanQ);
-    if (!replaceInPlace) {
-      this.dom.geminiMessages.appendChild(activeUserTurn);
-    }
-
-    const modelTurn = document.createElement('div');
-    modelTurn.className = 'gemini-model-turn';
-
-    const modelBubble = document.createElement('div');
-    modelBubble.className = 'gemini-msg gemini-msg-model is-streaming';
-
-    const modelBody = document.createElement('div');
-    modelBody.className = 'gemini-msg-body';
-
-    const { footer: bubbleFooter, speakBtn } = this._createSpeakButtonFooter();
-    modelBubble.appendChild(modelBody);
-    modelBubble.appendChild(bubbleFooter);
-    modelTurn.appendChild(modelBubble);
-
-    if (replaceInPlace) {
-      activeUserTurn.insertAdjacentElement('afterend', modelTurn);
+      replayTurn.replaceWith(card.root);
     } else {
-      this.dom.geminiMessages.appendChild(modelTurn);
+      this.dom.geminiMessages.appendChild(card.root);
     }
     this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
 
@@ -2132,9 +2087,9 @@ export class OverlaysController {
     const enableSpeakButton = (spokenText: string): void => {
       if (speechWired || !spokenText.trim() || !this._isBrowserSpeechSupported()) return;
       speechWired = true;
-      bubbleFooter.classList.remove('hidden');
-      speakBtn.addEventListener('click', () => {
-        this._toggleSpeakGeminiReply(speakBtn, spokenText);
+      card.footer.classList.remove('hidden');
+      card.speakBtn.addEventListener('click', () => {
+        this._toggleSpeakGeminiReply(card.speakBtn, spokenText);
       });
     };
 
@@ -2154,36 +2109,36 @@ export class OverlaysController {
         signal: controller.signal,
         onDelta: (delta) => {
           fullText += delta;
-          appendFormattedChatText(modelBody, fullText);
+          appendFormattedChatText(card.answerBody, fullText);
           this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
         },
         onDone: (interactionId) => {
-          modelBubble.classList.remove('is-streaming');
+          card.answerWrap.classList.remove('is-streaming');
           if (interactionId) {
             this.activeInteractionId = interactionId;
           }
           if (!fullText && !hadError) {
             const quietMsg =
               'Hmm, the deep sea stayed quiet on that one—try asking another way!';
-            modelBody.textContent = quietMsg;
+            card.answerBody.textContent = quietMsg;
             enableSpeakButton(quietMsg);
           } else {
             enableSpeakButton(fullText);
           }
+          requestAnimationFrame(() => {
+            this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
+          });
         },
         onError: (errMsg) => {
           hadError = true;
-          modelBubble.classList.remove('is-streaming');
+          card.answerWrap.classList.remove('is-streaming');
+          const errNote = document.createElement('div');
+          errNote.className = 'gemini-msg gemini-msg-error gemini-qa-error';
+          errNote.textContent = errMsg;
           if (!fullText) {
-            const errBubble = document.createElement('div');
-            errBubble.className = 'gemini-msg gemini-msg-error';
-            errBubble.textContent = errMsg;
-            modelTurn.replaceWith(errBubble);
+            card.answerBody.replaceWith(errNote);
           } else {
-            const errNote = document.createElement('div');
-            errNote.className = 'gemini-msg gemini-msg-error';
-            errNote.textContent = errMsg;
-            modelTurn.insertAdjacentElement('afterend', errNote);
+            card.answerWrap.appendChild(errNote);
             enableSpeakButton(fullText);
           }
           this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
@@ -2439,21 +2394,36 @@ export class OverlaysController {
     }
   }
 
-  private _createUserQuestionTurn(questionText: string): HTMLElement {
-    const turn = document.createElement('div');
-    turn.className = 'gemini-user-turn';
+  private _createUnifiedQaCard(
+    questionText: string,
+    options?: { isStreaming?: boolean; isVoice?: boolean }
+  ): {
+    root: HTMLElement;
+    answerWrap: HTMLElement;
+    answerBody: HTMLElement;
+    footer: HTMLDivElement;
+    speakBtn: HTMLButtonElement;
+  } {
+    const card = document.createElement('section');
+    card.className = 'gemini-qa-card';
 
-    const userBubble = document.createElement('div');
-    userBubble.className = 'gemini-msg gemini-msg-user';
-    userBubble.textContent = questionText;
-    turn.appendChild(userBubble);
+    const item = document.createElement('div');
+    item.className = 'gemini-qa-item';
+
+    const header = document.createElement('div');
+    header.className = 'gemini-qa-header';
+
+    const qEl = document.createElement('div');
+    qEl.className = 'gemini-qa-q';
+    qEl.textContent = options?.isVoice ? `🎙️ Asked: ${questionText}` : `Asked: ${questionText}`;
+    header.appendChild(qEl);
 
     const actions = document.createElement('div');
     actions.className = 'gemini-msg-actions';
 
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
-    copyBtn.className = 'gemini-msg-action-btn';
+    copyBtn.className = 'gemini-msg-action-btn gemini-qa-action-btn';
     copyBtn.dataset.action = 'copy';
     copyBtn.title = 'Copy question';
     copyBtn.setAttribute('aria-label', 'Copy question');
@@ -2477,7 +2447,7 @@ export class OverlaysController {
 
     const replayBtn = document.createElement('button');
     replayBtn.type = 'button';
-    replayBtn.className = 'gemini-msg-action-btn';
+    replayBtn.className = 'gemini-msg-action-btn gemini-qa-action-btn';
     replayBtn.dataset.action = 'replay';
     replayBtn.title = 'Replay question';
     replayBtn.setAttribute('aria-label', 'Replay question');
@@ -2487,13 +2457,30 @@ export class OverlaysController {
       if (this.chatStreaming) return;
       this.dom.geminiChatInput.value = questionText;
       this.dom.geminiChatInput.focus();
-      void this.submitGeminiQuestion(questionText, turn);
+      void this.submitGeminiQuestion(questionText, card);
     });
 
     actions.appendChild(copyBtn);
     actions.appendChild(replayBtn);
-    turn.appendChild(actions);
-    return turn;
+    header.appendChild(actions);
+    item.appendChild(header);
+
+    const answerWrap = document.createElement('div');
+    answerWrap.className = options?.isStreaming
+      ? 'gemini-qa-answer is-streaming'
+      : 'gemini-qa-answer';
+
+    const answerBody = document.createElement('div');
+    answerBody.className = 'gemini-msg-body';
+    answerWrap.appendChild(answerBody);
+
+    const { footer, speakBtn } = this._createSpeakButtonFooter();
+    answerWrap.appendChild(footer);
+
+    item.appendChild(answerWrap);
+    card.appendChild(item);
+
+    return { root: card, answerWrap, answerBody, footer, speakBtn };
   }
 
   private _createSpeakButtonFooter(): {

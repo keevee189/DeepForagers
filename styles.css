@@ -2763,11 +2763,10 @@ html, body {
 
 .story-meta-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .story-phase-wrap {
@@ -2835,6 +2834,7 @@ html, body {
 .phase-stepper {
   display: inline-flex;
   align-items: center;
+  align-self: flex-end;
   gap: 6px;
 }
 
@@ -2917,6 +2917,7 @@ html, body {
   font-size: 1.02rem;
   font-weight: 700;
   line-height: 1.3;
+  min-height: calc(1.3em * 2);
   color: var(--text);
   margin: 0 0 6px;
   letter-spacing: -0.01em;
@@ -3044,6 +3045,39 @@ html, body {
 .story-archive-btn.is-holding {
   transform: scale(calc(1.04 + var(--voice-level) * 0.08));
   box-shadow: 0 0 22px rgba(56, 232, 255, 0.55);
+}
+
+.story-archive-btn::before,
+.kame-action-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid rgba(245, 166, 35, 0.78);
+  background: radial-gradient(circle, rgba(245, 166, 35, 0.24) 0%, rgba(245, 166, 35, 0.04) 70%, transparent 100%);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1);
+}
+
+.story-archive-btn.is-pressing::before,
+.story-archive-btn.is-holding::before,
+.story-archive-btn:active:not(:disabled)::before,
+.kame-action-btn.is-pressing::before,
+.kame-action-btn.is-holding::before,
+.kame-action-btn.is-mic-mode:active:not(:disabled)::before {
+  animation: kamePressRipple 1.05s cubic-bezier(0.18, 0.72, 0.26, 1) infinite;
+}
+
+@keyframes kamePressRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.76;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
 }
 
 .kame-mic-badge {
@@ -5126,29 +5160,6 @@ dialog.overlay.complete-overlay:not([open]) {
   white-space: pre-wrap;
 }
 
-.gemini-msg-user {
-  align-self: flex-end;
-  background: linear-gradient(145deg, #fff1b8 0%, #ffe28a 100%);
-  border: 1px solid rgba(245, 185, 53, 0.7);
-  color: #0b2a3d;
-  font-weight: 600;
-  border-bottom-right-radius: 5px;
-  box-shadow: 0 3px 10px rgba(4, 18, 36, 0.16);
-}
-
-.gemini-user-turn {
-  align-self: flex-end;
-  max-width: 70%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.gemini-user-turn .gemini-msg-user {
-  max-width: 100%;
-}
-
 .gemini-msg-actions {
   display: inline-flex;
   align-items: center;
@@ -5189,33 +5200,8 @@ dialog.overlay.complete-overlay:not([open]) {
   cursor: not-allowed;
 }
 
-.gemini-msg-model {
-  align-self: flex-start;
-  background: var(--gd-paper);
-  border: 1px solid var(--gd-paper-border);
-  color: #0b2a3d;
-  border-bottom-left-radius: 5px;
-  box-shadow: 0 4px 14px rgba(4, 18, 36, 0.16);
-}
-
 .gemini-msg-body {
   white-space: pre-wrap;
-}
-
-.gemini-model-turn {
-  align-self: flex-start;
-  max-width: 70%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.gemini-drawer.is-expanded .gemini-model-turn {
-  max-width: 70%;
-}
-
-.gemini-model-turn .gemini-msg-model {
-  max-width: 100%;
 }
 
 .gemini-bubble-footer {
@@ -5264,7 +5250,7 @@ dialog.overlay.complete-overlay:not([open]) {
   50% { box-shadow: 0 0 0 4px rgba(223, 77, 43, 0.08); }
 }
 
-.gemini-msg-model.is-streaming .gemini-msg-body::after {
+.gemini-qa-answer.is-streaming .gemini-msg-body::after {
   content: '';
   display: inline-block;
   width: 6px;
@@ -7578,6 +7564,71 @@ dialog.overlay.complete-overlay:not([open]) {
   color: #163a52;
 }
 
+.gemini-qa-card {
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: var(--gd-paper);
+  border: 1px solid var(--gd-paper-border);
+  box-shadow: 0 6px 20px rgba(4, 18, 36, 0.2);
+  color: #0b2a3d;
+}
+
+.gemini-qa-item {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(11, 42, 61, 0.08);
+  border-left: 3px solid var(--gd-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gemini-qa-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gemini-qa-q {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--gd-accent);
+  min-width: 0;
+  word-break: break-word;
+}
+
+.gemini-qa-action-btn {
+  border-color: rgba(15, 118, 146, 0.24);
+  background: rgba(15, 118, 146, 0.08);
+  color: #163a52;
+}
+
+.gemini-qa-action-btn:hover:not(:disabled),
+.gemini-qa-action-btn:focus-visible:not(:disabled) {
+  background: var(--gd-accent);
+  border-color: var(--gd-accent);
+  color: #ffffff;
+}
+
+.gemini-qa-action-btn.is-copied {
+  border-color: #2fb869;
+  background: rgba(47, 184, 105, 0.16);
+  color: #156e3a;
+}
+
+.gemini-qa-answer {
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #163a52;
+}
+
+.gemini-qa-error {
+  margin-top: 2px;
+}
+
 .voice-qa-panel {
   flex: 1 1 auto;
   min-width: 0;
@@ -7728,6 +7779,7 @@ dialog.overlay.complete-overlay:not([open]) {
   .story-title {
     font-size: 0.92rem;
     line-height: 1.24;
+    min-height: calc(1.24em * 2);
     margin: 0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
