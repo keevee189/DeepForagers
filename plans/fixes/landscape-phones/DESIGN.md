@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-13 | Vijay: "fix spec approved." (4:28 PM ET). Ideation with Vijay: "we can bravely get rid of the story panel here and only leave the kame button. also may be we can make the top info panel into a smaller panel on the side"; mockup v1 + chapter toast: "Yes please. so much more screen for the episode :)"; toast: "only the chapter title. Lets just keep that to 1 line."; side panel A on left: "Ok. by the way i like the condensed representation in the new mock up of the vitals."; bottom-left: "exactly. kame and vitals balance out each other :). feels more symmetrical." |
-| 2a — Build & Polish | Pending | | |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(landscape-phones): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-13 | Vijay: "2a approved :)" |
+| 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(landscape-phones): implemented`): `50689ed` → `2be4a7c`; `/check-code` PASS, `/check-ui` PASS |
 | Archived | Pending | | |
 
 - **Track:** `Both`
@@ -74,8 +74,8 @@ On a landscape phone (Vijay's Pixel, about 915×412 CSS px) the episode looks "r
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (455/455) | 2026-12-13 | Added landscape-phone `hudLayout` unit tests |
-| Live browser check (`1280×800`, `390×844`, **`915×412` and `844×390` landscape**; rotate mid-episode; `Esc`/Back) | PASS | 2026-12-13 | Verified `whale`, `cuttlefish_hypnosis`, `humboldt_squid_double_life`, `sailfish_invisible_sword`; 0 console/network errors; Tier 4 cards moved to top-right in landscape |
-| Local checkpoint commit (`fix(landscape-phones): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/landscape-phones` | | | |
-| `/check-ui plans/fixes/landscape-phones <base-branch> <url>` | | | Include 2 episodes with heavy canvas callouts (e.g. cuttlefish, Humboldt) and one seafloor/low-in-frame hunt chapter in landscape: no pill, badge or hero hidden behind the bottom-left vitals panel |
+| `npm run typecheck && npm run build && npm test` | PASS (457/457) | 2026-12-13 | Added landscape-phone `hudLayout`, Tier 4, `placePopupCallouts`, `layoutXrayOrganPills` unit tests |
+| Live browser check (`1280×800`, `390×844`, **`915×412` and `844×390` landscape**; rotate mid-episode; `Esc`/Back) | PASS | 2026-12-13 | Verified `whale`, `cuttlefish_hypnosis`, `humboldt_squid_double_life`, `sailfish_invisible_sword`, `dolphin_mud_ring`, `octopus_long_watch`, `orca_wave_wash`, `iguana_cold_dive`; 0 console/network errors |
+| Local checkpoint commit (`fix(landscape-phones): implemented`) | `50689ed` → `2be4a7c` | 2026-12-13 | Clean git tree for `landscape-phones` before review |
+| `/check-code 20261213 plans/fixes/landscape-phones` | PASS | 2026-12-13 | Reviewed `50689ed`, fixes verified at `2be4a7c`; deferred: none |
+| `/check-ui plans/fixes/landscape-phones 20261213 http://localhost:8123` | PASS | 2026-12-13 | Reviewed `50689ed`, fixes verified at `2be4a7c` (`1280×800`, `390×844`, `915×412`, `844×390`; 0 console/network errors; 60 Hz rAF unmeasured in sandboxed runner); deferred: none |
