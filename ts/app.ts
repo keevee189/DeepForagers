@@ -21,7 +21,7 @@ import {
   isWildlifeInDiverRegion,
   pickRandomTrip,
 } from './data.js';
-import { DIVER_SPECS, getDiverSpec } from './divers.js';
+import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from './divers.js';
 import { OceanAudio } from './audio.js';
 import {
   DocumentaryNarrator,
@@ -71,6 +71,7 @@ import {
   type AppRoute,
   type HeroRouteMode,
 } from './routing.js';
+import { isLandscapePhone } from './render/hudLayout.js';
 import { ensureEpisodeChunk } from './render/episodes.js';
 import {
   SCREENSAVER_CLIPS,
@@ -749,6 +750,7 @@ export class DeepForagersApp {
       btnStoryArchive: requireElement<HTMLButtonElement>('btn-story-archive'),
       storyArchiveIcon: requireElement('story-archive-icon'),
       storyArchiveCount: requireElement('story-archive-count'),
+      chapterToast: requireElement<HTMLButtonElement>('chapter-toast'),
       spottedCount: requireElement('spotted-count'),
       welcomeOverlay: requireElement('welcome-overlay'),
       completeOverlay: requireElement('complete-overlay'),
@@ -849,6 +851,8 @@ export class DeepForagersApp {
       btnCloseGuide: requireElement<HTMLButtonElement>('btn-close-guide'),
       btnCloseComplete: requireElement<HTMLButtonElement>('btn-close-complete'),
       btnCloseFact: requireElement<HTMLButtonElement>('btn-close-fact'),
+      btnLiveProfileChip: requireElement<HTMLButtonElement>('btn-live-profile-chip'),
+      liveProfileChipLabel: requireElement<HTMLElement>('live-profile-chip-label'),
       liveProfileSwitcher: requireElement('live-profile-switcher'),
       liveProfileBtns: document.querySelectorAll<HTMLButtonElement>('.live-profile-btn'),
       btnLiveReplay: requireElement<HTMLButtonElement>('btn-live-replay'),
@@ -1101,16 +1105,66 @@ export class DeepForagersApp {
       handleGlobeReplay();
     });
 
+    this.dom.btnLiveProfileChip?.addEventListener('click', (e: MouseEvent) => {
+      e.stopPropagation();
+      const next = !this.dom.liveProfileSwitcher.classList.contains('is-open');
+      this._setProfileDropdownOpen(next);
+    });
+
+    document.addEventListener('pointerdown', (e: PointerEvent) => {
+      if (!this.dom.liveProfileSwitcher.classList.contains('is-open')) return;
+      const target = e.target as Node | null;
+      if (
+        target &&
+        !this.dom.liveProfileSwitcher.contains(target) &&
+        !this.dom.btnLiveProfileChip?.contains(target)
+      ) {
+        this._setProfileDropdownOpen(false);
+      }
+    });
+
+    if (typeof window.matchMedia === 'function') {
+      const mql = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+      const onLandscapeChange = (matches: boolean): void => {
+        if (!matches) {
+          this._setProfileDropdownOpen(false);
+          this.hud.hideChapterToast();
+          return;
+        }
+        const active = document.activeElement;
+        if (
+          active instanceof HTMLElement &&
+          this.dom.storyCard.contains(active) &&
+          active !== this.dom.btnStoryArchive
+        ) {
+          if (!this.dom.btnStoryArchive.disabled) {
+            this.dom.btnStoryArchive.focus();
+          } else {
+            active.blur();
+          }
+        }
+      };
+      mql.addEventListener('change', (ev) => onLandscapeChange(ev.matches));
+    }
+
     this.dom.liveProfileBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const mode = (btn.dataset.mode as DiveMode | undefined) ?? 'typical';
         this.audio.init();
         this.selectedMode = mode;
         this._syncProfileLabels();
+        this._setProfileDropdownOpen(false);
         if (this.started && this.state.episode === null) {
           this.startNewTrip(mode);
         }
       });
+    });
+
+    this.dom.chapterToast?.addEventListener('click', () => {
+      this.hud.hideChapterToast();
+      if (!this.dom.btnStoryArchive.disabled) {
+        this.dom.btnStoryArchive.click();
+      }
     });
 
     this.dom.btnLiveReplay.addEventListener('click', (e: MouseEvent) => {
@@ -1590,7 +1644,10 @@ export class DeepForagersApp {
       if (e.key === 'Escape') {
         if (e.repeat || performance.now() < this.escLockUntilMs) return;
         this.escLockUntilMs = performance.now() + 380;
-        if (this._isSettingsOpen()) {
+        if (this.dom.liveProfileSwitcher.classList.contains('is-open')) {
+          this._setProfileDropdownOpen(false);
+          this.dom.btnLiveProfileChip?.focus();
+        } else if (this._isSettingsOpen()) {
           this._setSettingsOpen(false, { restoreFocus: true });
         } else if (this._isShortcutsOpen()) {
           this._setShortcutsOpen(false);
@@ -1738,6 +1795,21 @@ export class DeepForagersApp {
           this._seekExperienceStep(Math.max(0, currentIdx - 1) as 0 | 1 | 2 | 3);
         } else if (e.key === ']') {
           this._seekExperienceStep(Math.min(3, currentIdx + 1) as 0 | 1 | 2 | 3);
+        } else if (
+          (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+          !this._isSettingsOpen() &&
+          !this._isShortcutsOpen() &&
+          !this.overlays.isGuideOpen() &&
+          !this._isCompleteOpen() &&
+          !this.overlays.isGeminiOpen()
+        ) {
+          e.preventDefault();
+          const delta = e.key === 'ArrowRight' ? 1 : -1;
+          if (this.state.episode !== null) {
+            this._cycleEpisode(delta);
+          } else {
+            this._cycleDiver(delta);
+          }
         }
       }
     });
@@ -1745,6 +1817,35 @@ export class DeepForagersApp {
     window.addEventListener('keyup', (e) => {
       this.voiceDock.handleKeyUp(e);
     });
+  }
+
+  /** Hidden testing shortcut: cycles to the previous (-1) or next (+1) Hero Diver. */
+  private _cycleDiver(delta: 1 | -1): void {
+    const idx = DIVER_ORDER.indexOf(this.selectedDiver);
+    if (idx < 0 || DIVER_ORDER.length === 0) return;
+    const nextDiver = DIVER_ORDER[(idx + delta + DIVER_ORDER.length) % DIVER_ORDER.length]!;
+    this.audio.init();
+    this.voiceDock.cancelActiveTurn();
+    this.narrator.stop();
+    this.selectedDiver = nextDiver;
+    this.startNewTrip(this.selectedMode);
+    this._syncUrl('replace');
+  }
+
+  /** Hidden testing shortcut: cycles to the previous (-1) or next (+1) Rare Ocean Episode. */
+  private _cycleEpisode(delta: 1 | -1): void {
+    const current = this.state.episode?.kind;
+    if (!current) return;
+    const ids = Object.keys(EPISODE_CATALOG) as RareEpisodeId[];
+    const idx = ids.indexOf(current);
+    if (idx < 0 || ids.length === 0) return;
+    const nextId = ids[(idx + delta + ids.length) % ids.length]!;
+    this.audio.init();
+    this.voiceDock.cancelActiveTurn();
+    this.narrator.stop();
+    this.startNewTrip(nextId);
+    ensureEpisodeChunk(nextId, () => this._markDirty(false));
+    this._syncUrl('replace');
   }
 
   /**
@@ -2056,10 +2157,28 @@ export class DeepForagersApp {
     this._markDirty(false);
   }
 
+  /** Opens or closes the compact landscape-phone dive-profile dropdown. */
+  private _setProfileDropdownOpen(open: boolean): void {
+    const canOpen = open && isLandscapePhone(window.innerWidth, window.innerHeight) && this.state.episode === null;
+    this.dom.liveProfileSwitcher.classList.toggle('is-open', canOpen);
+    this.dom.btnLiveProfileChip?.setAttribute('aria-expanded', String(canOpen));
+  }
+
   /** Synchronizes the compact live top-bar Dive Profile strip (`Typical | Deep | Sleep 💤`) and species tooltips. */
   private _syncProfileLabels(): void {
     const mode = coerceHeroRouteMode(this.selectedMode);
     const labels = getDiverSpec(this.selectedDiver).modeLabels;
+    const chipNames: Record<'typical' | 'deep' | 'sleep', string> = {
+      typical: 'Typical',
+      deep: 'Deep',
+      sleep: 'Sleep 💤',
+    };
+    if (this.dom.liveProfileChipLabel) {
+      this.dom.liveProfileChipLabel.textContent = chipNames[mode];
+    }
+    if (this.dom.btnLiveProfileChip) {
+      this.dom.btnLiveProfileChip.title = labels[mode];
+    }
     this.dom.liveProfileBtns.forEach((btn) => {
       const btnMode = (btn.dataset.mode as 'typical' | 'deep' | 'sleep' | undefined) ?? 'typical';
       const isActive = btnMode === mode;
@@ -2083,6 +2202,10 @@ export class DeepForagersApp {
     const inEpisode = episodeKind !== null;
     this.dom.appRoot.classList.toggle('is-rare-episode', inEpisode);
     this.dom.liveProfileSwitcher.classList.toggle('hidden', inEpisode);
+    this.dom.btnLiveProfileChip?.classList.toggle('hidden', inEpisode);
+    if (inEpisode) {
+      this._setProfileDropdownOpen(false);
+    }
     if (episodeKind) {
       this.dom.btnLiveReplay.setAttribute(
         'aria-label',

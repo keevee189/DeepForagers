@@ -134,7 +134,7 @@ function getOctopusBabySprite(): HTMLCanvasElement | null {
 function octopusHudBand(rctx: EpisodeRenderContext, w: number, h: number): { top: number; bottom: number; obstacles: HudRect[] } {
   const hud = usableHudLayout(rctx.hudLayout, w, h);
   const top = (hud?.topInset ?? HUD_FALLBACK_TOP_INSET) + 8;
-  const bottom = h - (hud?.bottomInset ?? hudFallbackBottomInset(w)) - 8;
+  const bottom = h - (hud?.bottomInset ?? hudFallbackBottomInset(w, h)) - 8;
   return { top, bottom, obstacles: hud ? [...hud.obstacles] : [] };
 }
 

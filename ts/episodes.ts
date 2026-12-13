@@ -6,7 +6,7 @@
  */
 
 import { DIVER_SPECS } from './divers.js';
-import { cuttlefishStageLift } from './render/hudLayout.js';
+import { cuttlefishStageLift, isLandscapePhone, landscapePhoneRightCardY } from './render/hudLayout.js';
 import type {
   BarreleyeState,
   BlueWhaleGulpState,
@@ -9746,8 +9746,12 @@ export interface SailfishActorScreenCoords {
 /** Pure Tier 4 Hunt Card rect for Episode 20, shared by rendering and `layoutXrayOrganPills` exclusions. */
 export function sailfishHuntCardRect(
   w: number,
-  _h: number
+  h: number
 ): { x: number; y: number; w: number; h: number } {
+  if (isLandscapePhone(w, h)) {
+    const ch = 124;
+    return { x: w - 114 - 12, y: landscapePhoneRightCardY(h, ch), w: 114, h: ch };
+  }
   const mob = w < 700;
   const cw = mob ? 96 : 128;
   return {
@@ -10209,7 +10213,12 @@ export interface OctopusRect {
  * Pure Tier 4 Brood Card rect for Episode 21, shared by rendering, `layoutXrayOrganPills` exclusions and
  * spotlight badges (no full-height `rightMargin` strip; canvas-callouts-spec.md §2 rule 2).
  */
-export function octopusBroodCardRect(w: number, _h: number): OctopusRect {
+export function octopusBroodCardRect(w: number, h: number): OctopusRect {
+  if (isLandscapePhone(w, h)) {
+    const cw = 114;
+    const ch = 136;
+    return { x: w - cw - 12, y: landscapePhoneRightCardY(h, ch), w: cw, h: ch };
+  }
   const mob = w < 700;
   const cw = mob ? 104 : 136;
   return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 150 };
@@ -10540,8 +10549,12 @@ export function evaluateTentacleStrike(strikeU: number): TentacleStrikeEval {
 /** Pure Tier 4 Squid Card rect for Episode 22, shared by rendering and `layoutXrayOrganPills` exclusions. */
 export function humboldtCardRect(
   w: number,
-  _h: number
+  h: number
 ): { x: number; y: number; w: number; h: number } {
+  if (isLandscapePhone(w, h)) {
+    const ch = 128;
+    return { x: w - 120 - 12, y: landscapePhoneRightCardY(h, ch), w: 120, h: ch };
+  }
   const mob = w < 700;
   if (mob) {
     return {
@@ -12241,7 +12254,12 @@ export interface LarvaceanRect {
  * Pure Tier 4 card rect for Episode 10 (HOUSE & FLOW / SINKER), shared by rendering, `layoutXrayOrganPills`
  * exclusions and spotlight badges (no full-height `rightMargin` strip; DESIGN.md §9).
  */
-export function larvaceanCardRect(w: number, _h: number): LarvaceanRect {
+export function larvaceanCardRect(w: number, h: number): LarvaceanRect {
+  if (isLandscapePhone(w, h)) {
+    const cw = 120;
+    const ch = 136;
+    return { x: w - cw - 12, y: landscapePhoneRightCardY(h, ch), w: cw, h: ch };
+  }
   const mob = w < 700;
   const cw = mob ? 104 : 148;
   return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 132 : 150 };
@@ -12583,7 +12601,12 @@ export interface CoralSpawningRect {
  * Pure Tier 4 card rect for Episode 23 (`Lunar & Spawn`, 136 px on desktop), shared by
  * rendering, `layoutXrayOrganPills` exclusions, and spotlight clearance.
  */
-export function coralSpawningCardRect(w: number, _h: number): CoralSpawningRect {
+export function coralSpawningCardRect(w: number, h: number): CoralSpawningRect {
+  if (isLandscapePhone(w, h)) {
+    const cw = 116;
+    const ch = 132;
+    return { x: w - cw - 12, y: landscapePhoneRightCardY(h, ch), w: cw, h: ch };
+  }
   const mob = w < 700;
   const cw = mob ? 104 : 136;
   return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 128 : 146 };
@@ -13032,7 +13055,12 @@ export interface DolphinHuntRect {
  * Pure Tier 4 card rect for Episode 24 (`MUD-RING HUNT`, 148 px desktop / 108 px mobile),
  * shared by rendering, `layoutXrayOrganPills` exclusions, and spotlight clearance.
  */
-export function dolphinHuntCardRect(w: number, _h: number): DolphinHuntRect {
+export function dolphinHuntCardRect(w: number, h: number): DolphinHuntRect {
+  if (isLandscapePhone(w, h)) {
+    const cw = 120;
+    const ch = 148;
+    return { x: w - cw - 12, y: landscapePhoneRightCardY(h, ch), w: cw, h: ch };
+  }
   const mob = w < 700;
   const cw = mob ? 112 : 148;
   return { x: w - cw - (mob ? 12 : 16), y: mob ? 116 : 264, w: cw, h: mob ? 148 : 156 };

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#041225" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -40,6 +40,16 @@
       <span class="episode-progress-tick" id="ep-tick-3" aria-hidden="true"></span>
     </div>
 
+    <!-- Landscape-Phone Chapter Toast (Top-Center, 1-line chapter title) -->
+    <button
+      type="button"
+      class="chapter-toast"
+      id="chapter-toast"
+      aria-live="polite"
+      aria-label="Current chapter — tap to open Story Log"
+      tabindex="-1"
+    ></button>
+
     <!-- Floating Restore Button (Visible only in Cinema Mode) -->
     <button
       id="btn-exit-cinema"
@@ -62,6 +72,19 @@
               <span class="brand-home-cue" aria-hidden="true">← Return to Atlas</span>
             </span>
           </span>
+        </button>
+
+        <button
+          type="button"
+          class="live-profile-chip"
+          id="btn-live-profile-chip"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls="live-profile-switcher"
+          title="Switch dive profile"
+        >
+          <span id="live-profile-chip-label">Typical</span>
+          <span class="live-profile-chip-caret" aria-hidden="true">▾</span>
         </button>
 
         <div class="live-profile-switcher" id="live-profile-switcher" role="group" aria-label="Switch dive profile">

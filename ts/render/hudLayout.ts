@@ -64,24 +64,49 @@ const DESKTOP_XRAY_PILL_METRICS: XrayPillMetrics = Object.freeze({
  * Responsive Tier 1 X-Ray pill metrics: crisp 12px pills on desktop/tablet (`W > 640`),
  * slightly more compact 11.5px pills on narrow mobile viewports (`W ≤ 640`).
  */
-export function xrayPillMetrics(viewportWidth: number): XrayPillMetrics {
-  return isCompactCanvas(viewportWidth) ? MOBILE_XRAY_PILL_METRICS : DESKTOP_XRAY_PILL_METRICS;
+export function xrayPillMetrics(viewportWidth: number, viewportHeight?: number): XrayPillMetrics {
+  return isCompactCanvas(viewportWidth, viewportHeight) ? MOBILE_XRAY_PILL_METRICS : DESKTOP_XRAY_PILL_METRICS;
 }
 
 /** Widest viewport that gets the compact (phone) canvas layout: smaller pills, compact Tier 4 cards. */
 export const COMPACT_CANVAS_MAX_WIDTH = 640;
 
-/** True on phone-width viewports (`W ≤ 640`), the one cut-off shared by every compact canvas layout. */
-export function isCompactCanvas(viewportWidth: number): boolean {
-  return viewportWidth <= COMPACT_CANVAS_MAX_WIDTH;
+/** Tallest landscape viewport treated as a phone (matches CSS `(orientation: landscape) and (max-height: 500px)`). */
+export const LANDSCAPE_PHONE_MAX_HEIGHT = 500;
+
+/** True on landscape phones (`W > H` and `H <= 500`), matching the CSS landscape-phone breakpoint. */
+export function isLandscapePhone(viewportWidth: number, viewportHeight?: number): boolean {
+  return (
+    viewportHeight !== undefined &&
+    viewportHeight > 0 &&
+    viewportWidth > viewportHeight &&
+    viewportHeight <= LANDSCAPE_PHONE_MAX_HEIGHT
+  );
+}
+
+/**
+ * Vertically centers a right-side Tier 4 canvas card between the landscape-phone top bar (~52 px)
+ * and the bottom-right Kame button (`h - 82 px`), preventing overlap with either.
+ */
+export function landscapePhoneRightCardY(viewportHeight: number, cardHeight: number): number {
+  const safeTop = 52;
+  const safeBottom = Math.max(safeTop + cardHeight, viewportHeight - 82);
+  return Math.max(safeTop, Math.round((safeTop + safeBottom - cardHeight) / 2));
+}
+
+/** True on phone viewports (`W ≤ 640` or landscape phone), the one cut-off shared by compact canvas layouts. */
+export function isCompactCanvas(viewportWidth: number, viewportHeight?: number): boolean {
+  return viewportWidth <= COMPACT_CANVAS_MAX_WIDTH || isLandscapePhone(viewportWidth, viewportHeight);
 }
 
 /**
  * Worst-case Story card height from the viewport bottom when no live layout is available.
+ * Landscape phones hide the story card and keep only the slim progress rail (~24 px).
  * Its `768` cut-off is about Story card height (tablet portrait also stacks the dock), not
  * canvas text size, so it intentionally differs from `isCompactCanvas()`.
  */
-export function hudFallbackBottomInset(viewportWidth: number): number {
+export function hudFallbackBottomInset(viewportWidth: number, viewportHeight?: number): number {
+  if (isLandscapePhone(viewportWidth, viewportHeight)) return 24;
   return viewportWidth > 768 ? 190 : 380;
 }
 
@@ -102,9 +127,9 @@ const CUTTLEFISH_CRAB_CY = 0.785;
  * blip at chapter boundaries. `0` on wider viewports, where the stage already clears the dock.
  */
 export function cuttlefishStageLift(viewportWidth: number, viewportHeight: number): number {
-  if (!isCompactCanvas(viewportWidth) || viewportHeight <= 0) return 0;
+  if (!isCompactCanvas(viewportWidth, viewportHeight) || viewportHeight <= 0) return 0;
   const L = Math.min(viewportWidth, viewportHeight) * 0.32;
-  const bandBottom = viewportHeight - hudFallbackBottomInset(viewportWidth) - HUD_PILL_PAD;
+  const bandBottom = viewportHeight - hudFallbackBottomInset(viewportWidth, viewportHeight) - HUD_PILL_PAD;
   const lowest = Math.max(CUTTLEFISH_CRAB_CY * viewportHeight + 18, CUTTLEFISH_HERO_MAX_CY * viewportHeight + L * 0.22);
   const want = Math.max(0, lowest - bandBottom);
   // Never push the hero's highest pose up into the top chrome (short phones get the most that fits).
@@ -210,14 +235,14 @@ export function layoutXrayOrganPills(
   opts: XrayOrganPillLayoutOpts = {}
 ): XrayOrganPillPlaced[] {
   const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
-  const metrics = xrayPillMetrics(viewportWidth);
+  const metrics = xrayPillMetrics(viewportWidth, viewportHeight);
   const pad = opts.pad ?? HUD_PILL_PAD;
   const leftMargin = opts.leftMargin ?? 10;
   const rightMargin = opts.rightMargin ?? 10;
   const minGapY = opts.minVerticalGap ?? metrics.minVerticalGap;
   const bh = metrics.height;
   const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
-  const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth);
+  const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth, viewportHeight);
   const minY = topInset + pad + bh / 2;
   const maxY = viewportHeight - bottomInset - pad - bh / 2;
   if (pills.length === 0 || maxY < minY) return [];
@@ -339,12 +364,15 @@ export function placeSpotlightBadge(input: SpotlightBadgeInput): SpotlightBadgeP
     exclusions = [],
   } = input;
   const hud = usableHudLayout(input.hud, viewportWidth, viewportHeight);
-  const leftSafe = viewportWidth >= 768 ? 276 : 14;
+  const landscapePhone = isLandscapePhone(viewportWidth, viewportHeight);
+  const leftSafe = viewportWidth >= 768 && !landscapePhone ? 276 : 14;
   const rightSafe = viewportWidth - 14;
   const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
-  const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth);
-  const topSafe = Math.max(94, topInset + 14);
-  const botSafe = Math.min(viewportHeight - 154, viewportHeight - bottomInset - 14);
+  const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth, viewportHeight);
+  const topSafe = landscapePhone ? Math.max(52, topInset + 14) : Math.max(94, topInset + 14);
+  const botSafe = landscapePhone
+    ? viewportHeight - bottomInset - 14
+    : Math.min(viewportHeight - 154, viewportHeight - bottomInset - 14);
   const diagDist = radius + 24;
   const cos45 = Math.SQRT1_2;
   const pad = HUD_PILL_PAD;
@@ -467,10 +495,11 @@ export function placePopupCallouts(
   opts: PopupCalloutLayoutOpts = {}
 ): Array<PopupCalloutPlaced | null> {
   const hud = usableHudLayout(opts.hud, viewportWidth, viewportHeight);
+  const landscapePhone = isLandscapePhone(viewportWidth, viewportHeight);
   const obstacles: HudRect[] = [...(hud ? hud.obstacles : []), ...(opts.exclusions ?? [])];
   const pad = HUD_PILL_PAD;
   const topInset = hud ? hud.topInset : HUD_FALLBACK_TOP_INSET;
-  const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth);
+  const bottomInset = hud ? hud.bottomInset : hudFallbackBottomInset(viewportWidth, viewportHeight);
   const placed: Array<PopupCalloutPlaced | null> = [];
   const placedRects: HudRect[] = [];
 
@@ -479,8 +508,12 @@ export function placePopupCallouts(
     const boxH = pop.boxH ?? 26;
     const minPx = Math.min(viewportWidth - boxW / 2 - 12, boxW / 2 + 12);
     const maxPx = Math.max(minPx, viewportWidth - boxW / 2 - 12);
-    const minPy = Math.max(98, topInset + boxH / 2 + pad);
-    const maxPy = Math.min(viewportHeight - 142, viewportHeight - bottomInset - boxH / 2 - pad);
+    const minPy = landscapePhone
+      ? Math.max(52, topInset + boxH / 2 + pad)
+      : Math.max(98, topInset + boxH / 2 + pad);
+    const maxPy = landscapePhone
+      ? viewportHeight - bottomInset - boxH / 2 - pad
+      : Math.min(viewportHeight - 142, viewportHeight - bottomInset - boxH / 2 - pad);
     if (maxPy < minPy) {
       placed.push(null);
       continue;
