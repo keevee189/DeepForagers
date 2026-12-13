@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-12 | Vijay: 'fix spec approved and lets get antigravity to fix it'. Drafted from Claude's adversarial review (report [`plans/code_reviews/20261212_kame-experience_feature_check/report.md`](../../code_reviews/20261212_kame-experience_feature_check/report.md), `4cd171a`), PASS AFTER FIXES. Vijay: "lets write out this report in our fixes". |
 | 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "2a approved." |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(kame-experience-review-fixes): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(kame-experience-review-fixes): implemented`): `94672dc`, fixes `86a5a11` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State` (pointer/keyboard gestures, mic state, DOM copy, CSS containment, docs and tests).
@@ -105,7 +105,7 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 | `npm run typecheck && npm run build && npm test` | PASS (451/451) | 2026-12-12 | Includes new M1, S1, S2, S3, R4, R7/R8, R12, a11y unit tests + updated `runtime-text.catalog.txt`. |
 | `npm run test:ui` (incl. new M2 / S1 / R10 smoke cases) | Blocked (no Playwright binary) | 2026-12-12 | Added M2 / S1 / R10 smoke checks to `tests/ui/smoke.ui.ts`; Playwright Chromium executable not installed on this machine. |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-12 | Verified on `http://localhost:8129`: spotlight bar inset (`left: 18px; right: 18px`), Kame drawer footer, `k` key in chat, empty chat mic tap (`0` `/api/live-token` calls + nudge), whale fact placeholder (`Ask Kame about the Bull Sperm Whale…`), and `44×44` `.kame-action-btn` at `390×844`, `412×915`, `844×390` with zero overflow. |
-| Local checkpoint commit (`fix(kame-experience-review-fixes): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/kame-experience-review-fixes` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/kame-experience-review-fixes <base-branch> http://localhost:8124` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(kame-experience-review-fixes): implemented`) | `94672dc` / `86a5a11` | 2026-12-13 | Clean git tree before review |
+| `/check-code d59599a plans/fixes/kame-experience-review-fixes` | PASS | 2026-12-13 | Reviewed `94672dc`, fixes verified at `86a5a11` (0 Must-Fix, 0 Should-Fix); deferred: N4–N7 |
+| `/check-ui plans/fixes/kame-experience-review-fixes d59599a http://localhost:8129` | PASS | 2026-12-13 | Re-check at `86a5a11`: PASS (0 Must-Fix; `#fact-popup` `844×390` landscape & Kame tooltip overlap fixed). Not measurable in sandboxed browser: M1/M2/S3/rAF/audio (M1/S3 covered by unit tests). |
 | Adversarial review re-check (`/check-feature`, combined Kame review) on the fixed build | | | M1 and M2 re-checked live at 390×844 with touch emulation (`hasTouch`, `isMobile`, `hover: none`) on port 8124: M1 with delayed `getUserMedia` (release → no listening, "Mic ready — hold Kame again", budget unchanged); M2 hint readable via `elementFromPoint`. Paste the result rows into the three source specs. |
