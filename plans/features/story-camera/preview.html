@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<!-- story-camera preview (Exploring). Self-contained mock: a 1440x900 "desktop world" stage, a story camera
+     that frames each beat's subjects, and pinch / drag / tap / double-tap / Ctrl+wheel / + - 0 controls.
+     Shapes are placeholders (orca pod, floe, seal, fast-ice coast) — composition and behaviour only. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Story Camera preview</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #031426; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: #e0f2fe; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  .top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  .chip { background: rgba(8, 30, 52, .82); border: 1px solid rgba(125, 211, 252, .35); border-radius: 12px; padding: 6px 10px; font-size: 12px; pointer-events: auto; }
+  .dock { position: fixed; left: 10px; right: 10px; bottom: 10px; background: rgba(8, 26, 46, .9); border: 1px solid rgba(125, 211, 252, .45);
+          border-radius: 16px; padding: 10px 14px; }
+  .dock h3 { margin: 0 0 4px; font: 700 11px Outfit, system-ui, sans-serif; color: #fbbf24; letter-spacing: .08em; text-transform: uppercase; }
+  .dock p { margin: 0; font-weight: 700; font-size: 15px; }
+  .steps { display: flex; gap: 6px; margin-top: 8px; }
+  .steps button { flex: 1; background: #0b2c4a; color: #bae6fd; border: 1px solid #1e4d73; border-radius: 10px; padding: 6px 0; font-weight: 700; }
+  .steps button.on { background: #0e7490; color: #fff; }
+  #follow { position: fixed; right: 14px; display: none; align-items: center; gap: 8px; background: #0e7490; color: #fff; border: 0;
+            border-radius: 22px; min-height: 44px; padding: 0 14px 0 8px; font-weight: 800; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  #ring { width: 26px; height: 26px; border-radius: 50%; }
+  #toast { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); display: none; max-width: 300px; }
+  @media (min-width: 900px) { .dock { left: 18%; right: 18%; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top"><span class="chip" id="mode">FOLLOW</span><span class="chip" id="zoom">1.00×</span>
+  <span class="chip" style="margin-left:auto">pinch · drag · double-tap · T debug</span></div>
+<div class="chip" id="toast"></div>
+<button id="follow"><span id="ring"></span>Follow story</button>
+<div class="dock" id="dock"><h3 id="chap">Wave Wash Ch 1/4</h3><p id="beat">…</p>
+  <div class="steps"><button data-c="0">1</button><button data-c="1">2</button><button data-c="2">3</button><button data-c="3">4</button></div></div>
+<script>
+'use strict';
+const SW = 1440, SH = 900, AX = SW * 0.56, SURF = SH * 0.5;          // stage size, world anchor
+const CH = [0, 8, 24, 44, 56];                                       // compressed story clock (s)
+const BEATS = [                                                      // time, chapter text, subjects
+  [0, 'Type B1 orca spy-hops beside the floe', ['lead', 'floe']],
+  [4, 'Pulsed calls line up the pod', ['pod', 'floe']],
+  [8, 'Four orcas swim abreast', ['pod', 'floe']],
+  [15, 'Four wakes merge into one crest', ['pod', 'crest', 'seal']],
+  [24, 'Sub-ice dive — the floe cracks smaller', ['pod', 'floe']],
+  [34, 'The tilted crest washes the seal off!', ['pod', 'seal']],
+  [44, 'Bubble burst — the seal S-turns away', ['seal', 'pod']],
+  [50, 'Race to solid fast ice', ['seal', 'fastice', 'pod']],
+];
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, t = 0, paused = false, debug = false;
+const $ = (id) => document.getElementById(id);
+
+// ---------- world simulation (stage coordinates) ----------
+function lerp(a, b, u) { return a + (b - a) * Math.max(0, Math.min(1, u)); }
+function ease(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+function world(t) {
+  const lanes = [-124, -41, 41, 124];
+  let podX = AX - 260, dive = 0;
+  if (t >= 8 && t < 24) podX = lerp(AX - 330, AX - 170, ease((t - 8) / 14));
+  if (t >= 24 && t < 44) { const u = ((t - 24) % 10) / 10; podX = lerp(AX - 330, AX + 260, ease(u)); dive = Math.sin(Math.min(1, Math.max(0, (u - .35) / .4)) * Math.PI); }
+  const floeHalf = t < 24 ? 146 : t < 34 ? lerp(146, 110, (t - 24) / 10) : 96;
+  let seal = { x: AX + 54, y: SURF - 4, wet: false };
+  if (t >= 34) { seal.wet = true; seal.x = lerp(AX + 54, AX + 170, (t - 34) / 10); seal.y = SURF + 30 + Math.sin(t * 2) * 30; }
+  if (t >= 44) { seal.x = lerp(AX + 170, 1330, ease((t - 44) / 12)); seal.y = SURF + Math.sin(t * 1.6) * 90; podX = lerp(AX - 40, AX + 300, ease((t - 44) / 12)); }
+  const pod = lanes.map((ly, i) => ({ x: podX - (t < 8 ? i * 60 : 0) + (t >= 44 ? -i * 50 : 0), y: SURF + ly * .86 + (t >= 44 ? Math.sin(t + i) * 20 : 0), dive }));
+  if (t < 8) pod[0].x = AX - 190;
+  return { pod, floe: { x: AX + 46, y: SURF, hw: floeHalf, hh: floeHalf * .7 }, seal,
+           crest: { x: podX + 60, y: SURF, on: t >= 8 && t < 44 }, fastice: { x: 1290, y: SURF } };
+}
+function subjectBox(w, keys) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const add = (x, y, r) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
+  for (const k of keys) {
+    if (k === 'pod') w.pod.forEach((o) => add(o.x, o.y, 60));
+    if (k === 'lead') add(w.pod[0].x, w.pod[0].y, 60);
+    if (k === 'floe') add(w.floe.x, w.floe.y, w.floe.hw);
+    if (k === 'seal') add(w.seal.x, w.seal.y, 40);
+    if (k === 'crest' && w.crest.on) add(w.crest.x, w.crest.y, 140);
+    if (k === 'fastice') add(w.fastice.x, w.fastice.y, 60);
+  }
+  const padX = (x1 - x0) * .12, padY = (y1 - y0) * .12;
+  x0 -= padX; x1 += padX; y0 -= padY; y1 += padY;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  return { cx, cy, w: Math.max(420, x1 - x0), h: Math.max(300, y1 - y0) };
+}
+
+// ---------- camera ----------
+const cam = { cx: SW / 2, cy: SH / 2, s: 1 }, goal = { cx: SW / 2, cy: SH / 2, s: 1 };
+let mode = 'FOLLOW', idle = 0, lastBeat = -1;
+const IDLE_RETURN = 4.5;
+function compact() { return W <= 640 || (W > H && H <= 500); }
+function band() { const top = 56, bot = $('dock').offsetHeight + 20; return { x: 0, y: top, w: W, h: Math.max(80, H - top - bot), cx: W / 2, cy: top + (H - top - bot) / 2 }; }
+function sFit() { return Math.min(W / SW, H / SH); }
+function limits() { return compact() ? { story: [0.5, 1.6], user: [sFit(), 2.5] } : { story: [sFit(), sFit()], user: [sFit(), 2.5] }; }
+function w2s(x, y) { const b = band(); return { x: b.cx + (x - cam.cx) * cam.s, y: b.cy + (y - cam.cy) * cam.s }; }
+function s2w(x, y) { const b = band(); return { x: cam.cx + (x - b.cx) / cam.s, y: cam.cy + (y - b.cy) / cam.s }; }
+function clampCam(c) {   // keep the stage covering the band where possible; centre it when it is smaller
+  const b = band(), hw = b.w / 2 / c.s, hh = b.h / 2 / c.s;
+  c.cx = hw * 2 >= SW ? SW / 2 : Math.max(hw, Math.min(SW - hw, c.cx));
+  c.cy = hh * 2 >= SH ? SH / 2 : Math.max(hh, Math.min(SH - hh, c.cy));
+}
+function storyGoal(w, beat) {
+  const box = subjectBox(w, BEATS[beat][2]), b = band(), L = limits();
+  const s = Math.max(L.story[0], Math.min(L.story[1], Math.min(b.w / box.w, b.h / box.h)));
+  return { cx: box.cx, cy: box.cy, s };
+}
+function stepCamera(dt, w, beat) {
+  if (mode !== 'USER') {
+    const g = storyGoal(w, beat), b = band();
+    const dzX = b.w * .15 / cam.s, dzY = b.h * .15 / cam.s;          // 30% x 30% dead zone (only while following)
+    if (mode === 'RETURNING' || Math.abs(g.cx - goal.cx) > dzX) goal.cx = g.cx;
+    if (mode === 'RETURNING' || Math.abs(g.cy - goal.cy) > dzY) goal.cy = g.cy;
+    goal.s = g.s; clampCam(goal);
+    const k = 1 - Math.exp(-dt / (mode === 'RETURNING' ? 0.35 : 0.7)), maxPan = 900 * dt;
+    cam.cx += Math.max(-maxPan, Math.min(maxPan, (goal.cx - cam.cx) * k));
+    cam.cy += Math.max(-maxPan, Math.min(maxPan, (goal.cy - cam.cy) * k));
+    cam.s = Math.exp(Math.log(cam.s) + (Math.log(goal.s) - Math.log(cam.s)) * k);
+    clampCam(cam);
+    if (mode === 'RETURNING' && Math.abs(goal.cx - cam.cx) < 4 && Math.abs(Math.log(goal.s / cam.s)) < .02) setMode('FOLLOW');
+  } else {
+    idle += dt;
+    if (idle >= IDLE_RETURN) setMode('RETURNING');
+  }
+}
+function setMode(m) { mode = m; idle = 0; $('mode').textContent = m; $('follow').style.display = m === 'USER' ? 'flex' : 'none'; }
+function userZoom(f, sx, sy) {             // zoom about screen point (sx, sy): the world point under it stays put
+  const L = limits(), p = s2w(sx, sy), b = band(), s0 = cam.s;
+  cam.s = Math.max(L.user[0], Math.min(L.user[1], cam.s * f));
+  if (Math.abs(cam.s - s0) < 1e-4) return;                                       // at a limit: nothing changes, stay in FOLLOW
+  cam.cx = p.x - (sx - b.cx) / cam.s; cam.cy = p.y - (sy - b.cy) / cam.s; clampCam(cam); setMode('USER');
+}
+function userPan(dx, dy) { cam.cx -= dx / cam.s; cam.cy -= dy / cam.s; clampCam(cam); setMode('USER'); }
+
+// ---------- gestures ----------
+const pts = new Map(); let gest = null, lastTap = null;
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 1) gest = { kind: 'maybeTap', x0: e.clientX, y0: e.clientY, t0: performance.now() };
+  else if (pts.size === 2) { const [a, b] = [...pts.values()]; gest = { kind: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
+});
+cv.addEventListener('pointermove', (e) => {
+  const p = pts.get(e.pointerId); if (!p || !gest) return;
+  const px = p.x, py = p.y; p.x = e.clientX; p.y = e.clientY;
+  if (gest.kind === 'pinch' && pts.size >= 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    userZoom(d / gest.d, mx, my); userPan(mx - gest.mx, my - gest.my); gest.d = d; gest.mx = mx; gest.my = my;
+  } else if (gest.kind === 'maybeTap' && Math.hypot(e.clientX - gest.x0, e.clientY - gest.y0) >= 8) { gest.kind = 'drag'; }
+  if (gest.kind === 'drag') userPan(e.clientX - px, e.clientY - py);
+});
+function up(e) {
+  pts.delete(e.pointerId);
+  if (gest && gest.kind === 'maybeTap' && performance.now() - gest.t0 < 300) tap(e.clientX, e.clientY);
+  gest = pts.size === 1 ? { kind: 'drag' } : pts.size === 0 ? null : gest;
+}
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); userZoom(Math.exp(-e.deltaY * .01), e.clientX, e.clientY); }, { passive: false });
+function hit(w, x, y) {
+  if (Math.hypot(x - w.seal.x, y - w.seal.y) < 50) return 'Weddell seal — rests on floes between long dives.';
+  if (w.pod.some((o) => Math.hypot(x - o.x, y - o.y) < 60)) return 'Type B1 orca pod — wave-washing is a learned family tradition.';
+  if (Math.abs(x - w.floe.x) < w.floe.hw && Math.abs(y - w.floe.y) < w.floe.hh) return 'Pack-ice floe — most of it is hidden under water.';
+  return null;
+}
+function tap(sx, sy) {
+  const p = s2w(sx, sy), fact = hit(world(t), p.x, p.y), now = performance.now();
+  if (fact) { toast(fact); lastTap = null; return; }                              // targets act at once
+  if (lastTap && now - lastTap.t < 300 && Math.hypot(sx - lastTap.x, sy - lastTap.y) < 24) { setMode('RETURNING'); lastTap = null; return; }
+  lastTap = { t: now, x: sx, y: sy };
+}
+let toastT = 0; function toast(s) { $('toast').textContent = s; $('toast').style.display = 'block'; toastT = 3; }
+$('follow').onclick = () => setMode('RETURNING');
+document.querySelectorAll('.steps button').forEach((b) => b.onclick = () => jump(+b.dataset.c));
+function jump(c) { t = CH[c] + 0.01; setMode('RETURNING'); }
+addEventListener('keydown', (e) => {
+  if (e.key === '+' || e.key === '=') userZoom(1.25, band().cx, band().cy);
+  else if (e.key === '-') userZoom(1 / 1.25, band().cx, band().cy);
+  else if (e.key === '0') setMode('RETURNING');
+  else if (e.key >= '1' && e.key <= '4') jump(+e.key - 1);
+  else if (e.key === 't' || e.key === 'T') debug = !debug;
+  else if (e.key === ' ') paused = !paused;
+});
+
+// ---------- drawing: world pass (scaled) then screen pass (fixed size) ----------
+function drawWorld(w) {
+  const g = ctx.createLinearGradient(0, -SH, 0, SH * 2); g.addColorStop(0, '#11628b'); g.addColorStop(.5, '#093e62'); g.addColorStop(1, '#03192e');
+  ctx.fillStyle = g; ctx.fillRect(-SW, -SH, SW * 3, SH * 3);                    // water extends past the stage (letterbox)
+  ctx.strokeStyle = 'rgba(125,211,252,.18)'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, SW, SH);  // stage edge
+  for (let i = 0; i < 40; i++) { ctx.fillStyle = 'rgba(224,242,254,.7)'; const x = (i * 337) % SW, y = (i * 151) % SH; ctx.fillRect(x, y + Math.sin(t + i) * 3, 9, 7); }
+  ctx.fillStyle = '#dbeafe'; ctx.beginPath(); ctx.moveTo(1260, 0);                // fast-ice coast (right)
+  for (let y = 0; y <= SH; y += 60) ctx.lineTo(1250 + Math.sin(y * .03) * 24, y); ctx.lineTo(SW + 400, SH); ctx.lineTo(SW + 400, 0); ctx.fill();
+  const f = w.floe; ctx.fillStyle = '#f0f9ff'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.ellipse(f.x, f.y, f.hw, f.hh, 0, 0, 7); ctx.fill(); ctx.stroke();
+  if (w.crest.on) { ctx.fillStyle = 'rgba(186,242,255,.75)'; ctx.fillRect(w.crest.x, SURF - 140, 14, 280); }
+  for (const o of w.pod) {                                                       // orca placeholder: body, white patch
+    ctx.globalAlpha = 1 - o.dive * .7; ctx.fillStyle = '#0b1220'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 64, 20, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(o.x - 60, o.y); ctx.lineTo(o.x - 84, o.y - 16); ctx.lineTo(o.x - 84, o.y + 16); ctx.fill();
+    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.ellipse(o.x + 34, o.y - 7, 9, 4, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = w.seal.wet ? '#475569' : '#64748b'; ctx.beginPath(); ctx.ellipse(w.seal.x, w.seal.y, 30, 11, w.seal.wet ? Math.sin(t * 3) * .5 : -.25, 0, 7); ctx.fill();
+}
+function drawScreen(w, beat) {
+  ctx.font = '700 12px Outfit, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+  const pill = (x, y, s, col) => { const p = w2s(x, y), tw = ctx.measureText(s).width + 16;
+    if (p.x < -20 || p.x > W + 20 || p.y < 40 || p.y > H) return;
+    ctx.fillStyle = 'rgba(8,30,52,.88)'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(p.x - tw / 2, p.y - 11, tw, 22, 11); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#e0f2fe'; ctx.fillText(s, p.x - tw / 2 + 8, p.y); };
+  pill(w.pod[0].x, w.pod[0].y - 50, 'Type B1 Pod', '#22d3ee');
+  pill(w.seal.x, w.seal.y - 38, 'Weddell Seal', '#f472b6');
+  pill(w.floe.x, w.floe.y + w.floe.hh + 18, 'Ice Floe', '#7dd3fc');
+  const b = band(), barPx = 10 * 4.2 * 4 * cam.s;                                 // scale bar length tracks zoom (label stays true)
+  ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(16, b.y + b.h - 8); ctx.lineTo(16 + barPx, b.y + b.h - 8); ctx.stroke();
+  ctx.fillStyle = '#e0f2fe'; ctx.fillText('40 m', 16, b.y + b.h - 20);
+  if (debug) { const g = storyGoal(w, beat), box = subjectBox(w, BEATS[beat][2]), p0 = w2s(box.cx - box.w / 2, box.cy - box.h / 2);
+    ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([6, 5]); ctx.strokeRect(p0.x, p0.y, box.w * cam.s, box.h * cam.s);
+    ctx.strokeStyle = '#a3e635'; ctx.strokeRect(b.cx - b.w * .15, b.cy - b.h * .15, b.w * .3, b.h * .3); ctx.setLineDash([]);
+    ctx.fillStyle = '#fbbf24'; ctx.fillText(`target s ${g.s.toFixed(2)}`, 16, b.y + 14); }
+}
+
+// ---------- loop ----------
+function resize() { dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; $('follow').style.bottom = ($('dock').offsetHeight + 22) + 'px'; }
+addEventListener('resize', resize); resize();
+cam.s = goal.s = limits().story[0];
+let prev = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+  if (!paused) t = (t + dt) % CH[4];
+  const w = world(t); let beat = 0; BEATS.forEach((bt, i) => { if (t >= bt[0]) beat = i; });
+  if (beat !== lastBeat) { if (mode === 'USER' && lastBeat !== -1) setMode('RETURNING'); lastBeat = beat; }  // key beat wins
+  stepCamera(dt, w, beat);
+  const c = CH.findIndex((x, i) => t >= x && t < CH[i + 1]);
+  $('chap').textContent = `Wave Wash Ch ${c + 1}/4`; $('beat').textContent = BEATS[beat][1];
+  document.querySelectorAll('.steps button').forEach((b, i) => b.classList.toggle('on', i === c));
+  $('zoom').textContent = `${cam.s.toFixed(2)}× · fit ${sFit().toFixed(2)}`;
+  $('ring').style.background = `conic-gradient(#fff ${(idle / IDLE_RETURN) * 360}deg, rgba(255,255,255,.25) 0)`;
+  if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.display = 'none';
+  const b = band();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#031426'; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * (b.cx - cam.s * cam.cx), dpr * (b.cy - cam.s * cam.cy));
+  drawWorld(w);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawScreen(w, beat);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
