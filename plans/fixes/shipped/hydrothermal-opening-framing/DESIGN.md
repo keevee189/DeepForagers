@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-13 | Vijay: "lets quickly take care of it in a new dev branch" |
 | 2a — Build & Polish | Approved | 2026-12-13 | Vijay: "2a approved" |
 | 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(hydrothermal-opening-framing): implemented`): `59d1cf1` → `4c8b695`; `/check-code` PASS, `/check-ui` PASS |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-13 | Vijay: "verfied, archive the fix" |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
