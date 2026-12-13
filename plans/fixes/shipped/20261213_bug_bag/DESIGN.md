@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-13 | User: "awesome. lets start the implementation :)" |
 | 2a — Build & Polish | Approved | 2026-12-13 | User: "yes both are fixed. all good now. lets go to 2b" |
 | 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(20261213_bug_bag): implemented`): `b1ac309` → fixes verified at `14597e5` |
-| Archived | Pending | | |
+| Archived | Shipped | 2026-12-13 | User: "verified archive the fix" |
 
 - **Track:** `Both` *(per-bug applicability noted in each entry)*
 - **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
