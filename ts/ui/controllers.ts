@@ -66,7 +66,7 @@ import {
 import { formatGeoCoordinates } from '../geoMap.js';
 import { buildHudIdentityText } from './hudText.js';
 import { buildChatSnapshot, resolveSceneZoneTheme, type FactPopupData } from './sceneText.js';
-import { diverSilhouetteSvg, iconHtml } from '../icons.js';
+import { diverSilhouetteSvg, getKameLifeStage, iconHtml, kameIconSvg, kameVentralIconSvg, type KameLifeStage } from '../icons.js';
 import { pickNaturalistVoice } from '../narrator.js';
 import type { PortraitTarget } from '../renderer.js';
 import { hudLayoutsEqual, type HudLayout, type HudRect } from '../render/hudLayout.js';
@@ -164,6 +164,7 @@ export interface DomRefs {
   factDesc: HTMLElement;
   factInteractionText: HTMLElement;
   factAskBar: HTMLElement;
+  factKameIcon: HTMLElement;
   factAskForm: HTMLFormElement;
   factAskInput: HTMLInputElement;
   btnFactOpenDrawer: HTMLButtonElement;
@@ -171,6 +172,7 @@ export interface DomRefs {
   geminiDrawer: HTMLElement;
   geminiZoneBar: HTMLElement;
   geminiPortrait: HTMLCanvasElement;
+  geminiEyebrowIcon: HTMLElement;
   geminiEyebrowText: HTMLElement;
   geminiEntityName: HTMLElement;
   geminiEntityMeta: HTMLElement;
@@ -181,8 +183,10 @@ export interface DomRefs {
   geminiFactSummary: HTMLElement;
   geminiStarterChips: HTMLElement;
   geminiMessages: HTMLElement;
+  geminiVoiceStatus: HTMLElement;
   geminiChatForm: HTMLFormElement;
   geminiChatInput: HTMLInputElement;
+  geminiFooter: HTMLElement;
   btnGeminiFontToggle: HTMLButtonElement;
   btnExpandGemini: HTMLButtonElement;
   btnCloseGemini: HTMLButtonElement;
@@ -313,6 +317,8 @@ export interface OverlaysHost {
   setAudioDucking(ducking: boolean): void;
   isPendingAppReload(): boolean;
   scheduleAppReload(): void;
+  getKameStage(): KameLifeStage;
+  onSyncVoiceButtons(): void;
 }
 
 /** Renders plain text with lightweight `**bold**` highlights safely via DOM nodes (no `innerHTML`). */
@@ -339,6 +345,8 @@ export interface StoryBeatMeta {
   bpm?: number;
   chapter?: number;
   chapterCount?: number;
+  kameStep?: number;
+  kameStepCount?: number;
 }
 
 /**
@@ -419,11 +427,18 @@ export class HudController {
   private storyArchive: StoryLogEntry[] = [];
   private currentStoryBeat: StoryLogEntry | null = null;
   private storyPulseTimer: number | null = null;
+  private kameStage: KameLifeStage = 'hatchling';
+  private kameFlipTimers: number[] = [];
 
   constructor(
     private readonly dom: DomRefs,
     private readonly getStoryMeta?: () => StoryBeatMeta
   ) {}
+
+  /** Returns Kame's current life stage for the active dive. */
+  public getKameStage(): KameLifeStage {
+    return this.kameStage;
+  }
 
   /** Resets the monotonic trip progress high-water mark at the start of each dive or episode. */
   public resetTripProgress(): void {
@@ -434,6 +449,11 @@ export class HudController {
   public resetStoryArchive(): void {
     this.storyArchive = [];
     this.currentStoryBeat = null;
+    this._clearKameFlipTimers();
+    this.kameStage = 'hatchling';
+    if (!this.dom.btnStoryArchive.classList.contains('is-offline')) {
+      this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', { stage: 'hatchling' });
+    }
     this._syncStoryArchiveBadge();
   }
 
@@ -464,6 +484,7 @@ export class HudController {
     const isRestore = Boolean(options?.isRestore);
 
     if (!isRestore) {
+      let beatArchived = false;
       if (this.currentStoryBeat && shouldArchiveStoryBeat(this.currentStoryBeat, { title, text }, false)) {
         const outgoing = this.currentStoryBeat;
         const lastArchived = this.storyArchive[this.storyArchive.length - 1];
@@ -474,10 +495,21 @@ export class HudController {
           }
           this._animateStoryToArchive(outgoing.title, outgoing.icon);
           this._syncStoryArchiveBadge();
+          beatArchived = true;
         }
       }
 
       const meta = this.getStoryMeta?.();
+      const nextStage = getKameLifeStage(
+        meta?.chapter ?? meta?.kameStep,
+        meta?.chapterCount ?? meta?.kameStepCount
+      );
+      if (beatArchived && !this.dom.btnStoryArchive.classList.contains('is-offline')) {
+        this._flipKameToStage(nextStage);
+      } else if (nextStage !== this.kameStage && !this.dom.btnStoryArchive.classList.contains('is-offline')) {
+        this.kameStage = nextStage;
+        this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', { stage: nextStage });
+      }
       const nextBeat: StoryLogEntry = {
         icon,
         timeLabel: meta?.timeLabel ?? '0 min',
@@ -618,6 +650,54 @@ export class HudController {
       this.dom.btnStoryArchive.classList.remove('is-receiving');
       this.storyPulseTimer = null;
     }, 460);
+  }
+
+  private _clearKameFlipTimers(): void {
+    for (const id of this.kameFlipTimers) {
+      window.clearTimeout(id);
+    }
+    this.kameFlipTimers = [];
+    this.dom.storyArchiveIcon.classList.remove('is-flipping-mid');
+  }
+
+  /** Plays the full dorsal → ventral (0.8 s hold) → dorsal flip cycle when a beat lands in Kame. */
+  private _flipKameToStage(nextStage: KameLifeStage): void {
+    this._clearKameFlipTimers();
+    if (typeof window === 'undefined') {
+      this.kameStage = nextStage;
+      return;
+    }
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      this.kameStage = nextStage;
+      this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', { stage: nextStage });
+      return;
+    }
+
+    const fromStage = this.kameStage;
+    this.kameStage = nextStage;
+    const iconEl = this.dom.storyArchiveIcon;
+    iconEl.classList.add('is-flipping-mid');
+
+    this.kameFlipTimers.push(
+      window.setTimeout(() => {
+        if (!this.dom.btnStoryArchive.classList.contains('is-offline')) {
+          iconEl.innerHTML = kameVentralIconSvg(fromStage, 'kame-icon-svg');
+        }
+        iconEl.classList.remove('is-flipping-mid');
+      }, 200),
+      window.setTimeout(() => {
+        iconEl.classList.add('is-flipping-mid');
+      }, 1000),
+      window.setTimeout(() => {
+        if (!this.dom.btnStoryArchive.classList.contains('is-offline')) {
+          iconEl.innerHTML = kameIconSvg('kame-icon-svg', { stage: nextStage });
+        }
+        iconEl.classList.remove('is-flipping-mid');
+      }, 1200)
+    );
   }
 
   /**
@@ -1260,8 +1340,13 @@ export class OverlaysController {
     this.dom.factDepth.textContent = data.depthLabel;
     this.dom.factDesc.textContent = data.desc;
     this.dom.factInteractionText.textContent = data.interaction;
+    this.dom.factKameIcon.innerHTML = kameIconSvg('kame-icon-svg icon-2xs', {
+      stage: this.host.getKameStage(),
+    });
     this.dom.factAskInput.value = '';
+    this.dom.factAskInput.placeholder = `Ask Kame about the ${data.name}...`;
     this.dom.factAskBar.classList.toggle('hidden', !this.host.isGeminiEnabled());
+    this.host.onSyncVoiceButtons();
     if (!this.host.isGeminiEnabled()) {
       this.host.refreshGeminiAvailability();
     }
@@ -1508,12 +1593,16 @@ export class OverlaysController {
     this.dom.geminiStoryProgress.classList.add('hidden');
     this.dom.geminiStarterChips.classList.remove('hidden');
     this.dom.geminiChatForm.classList.remove('hidden');
-    this.dom.geminiChatInput.placeholder = 'Ask a follow-up question...';
+    this.dom.geminiFooter.classList.remove('hidden');
+    this.dom.geminiChatInput.placeholder = 'Ask Kame a follow-up question...';
 
     this._applyGeminiZoneTheme();
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
-    this.dom.geminiEyebrowText.textContent = 'GEMINI MARINE GUIDE';
+    this.dom.geminiEyebrowIcon.innerHTML = kameIconSvg('kame-icon-svg icon-2xs', {
+      stage: this.host.getKameStage(),
+    });
+    this.dom.geminiEyebrowText.textContent = 'ASK KAME';
     this.dom.geminiEntityName.textContent = data.name;
     this.dom.geminiEntityName.title = data.name;
     const tempText = chatWaterTempText(snapshot);
@@ -1532,7 +1621,7 @@ export class OverlaysController {
       const hint = document.createElement('div');
       hint.className = 'gemini-empty-hint';
       hint.textContent =
-        '✦ Ask Gemini anything about this dive — pick a question below or type your own.';
+        'Ask Kame anything about this dive — pick a question below or type your own.';
       this.dom.geminiMessages.appendChild(hint);
       if (
         document.activeElement instanceof HTMLElement &&
@@ -1578,7 +1667,11 @@ export class OverlaysController {
     this._applyGeminiZoneTheme();
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, sceneFactData.portraitTarget);
-    this.dom.geminiEyebrowText.textContent = 'YOUR STORY WITH GEMINI';
+    const geminiOnline = this.host.isGeminiEnabled();
+    this.dom.geminiEyebrowIcon.innerHTML = geminiOnline
+      ? kameIconSvg('kame-icon-svg icon-2xs', { stage: this.host.getKameStage() })
+      : iconHtml('archive', 'icon-2xs');
+    this.dom.geminiEyebrowText.textContent = geminiOnline ? 'YOUR STORY WITH KAME' : 'YOUR DIVE STORY LOG';
     this.dom.geminiEntityName.textContent = sceneFactData.name;
     this.dom.geminiEntityName.title = sceneFactData.name;
     const beatCountLabel = `${entries.length} ${entries.length === 1 ? 'beat' : 'beats'} logged`;
@@ -1606,15 +1699,16 @@ export class OverlaysController {
       this.dom.geminiProgressTelemetry.textContent = '';
     }
 
-    const geminiOnline = this.host.isGeminiEnabled();
     if (!geminiOnline) {
       this.host.refreshGeminiAvailability();
     }
 
     this.dom.geminiStarterChips.classList.toggle('hidden', !geminiOnline);
     this.dom.geminiChatForm.classList.toggle('hidden', !geminiOnline);
+    this.dom.geminiFooter.classList.toggle('hidden', !geminiOnline);
     this.dom.geminiChatInput.value = '';
-    this.dom.geminiChatInput.placeholder = 'Ask Gemini about this story...';
+    this.dom.geminiChatInput.placeholder = 'Ask Kame about this story...';
+    this.host.onSyncVoiceButtons();
 
     if (geminiOnline) {
       this._setStarterChips(getStarterChips(snapshot));
@@ -1853,6 +1947,38 @@ export class OverlaysController {
     if (this.host.isPendingAppReload()) {
       this.host.scheduleAppReload();
     }
+  }
+
+  /** Returns true while a text chat response is currently streaming. */
+  public isChatStreaming(): boolean {
+    return this.chatStreaming;
+  }
+
+  /** Appends a completed voice Q&A turn into the open Kame chat drawer. */
+  public appendVoiceTurnToDrawer(question: string, answer: string): void {
+    const cleanQ = question.trim();
+    const cleanA = answer.trim();
+    if (!cleanQ && !cleanA) return;
+    const emptyHint = this.dom.geminiMessages.querySelector('.gemini-empty-hint');
+    if (emptyHint) {
+      emptyHint.remove();
+    }
+    if (cleanQ) {
+      this.dom.geminiMessages.appendChild(this._createUserQuestionTurn(cleanQ));
+    }
+    if (cleanA) {
+      const modelTurn = document.createElement('div');
+      modelTurn.className = 'gemini-model-turn';
+      const modelBubble = document.createElement('div');
+      modelBubble.className = 'gemini-msg gemini-msg-model';
+      const modelBody = document.createElement('div');
+      modelBody.className = 'gemini-msg-body';
+      appendFormattedChatText(modelBody, cleanA);
+      modelBubble.appendChild(modelBody);
+      modelTurn.appendChild(modelBubble);
+      this.dom.geminiMessages.appendChild(modelTurn);
+    }
+    this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight;
   }
 
   /** Cancels active browser Read Aloud playback and restores ocean SFX ducking. */
@@ -2228,8 +2354,8 @@ export class OverlaysController {
   private _setChatStreaming(streaming: boolean): void {
     this.chatStreaming = streaming;
     this.dom.geminiChatInput.disabled = streaming;
-    this.dom.btnGeminiSend.disabled = streaming;
-    this.dom.btnGeminiSend.textContent = streaming ? '…' : 'Send';
+    this.dom.btnGeminiSend.classList.toggle('is-streaming', streaming);
+    this.host.onSyncVoiceButtons();
     this.dom.geminiStarterChips
       .querySelectorAll<HTMLButtonElement>('.gemini-chip')
       .forEach((chip) => {
@@ -3870,7 +3996,7 @@ export class ExpeditionAtlasController {
 /** Full-width top chrome whose bottom edge bounds the pill band from above. */
 const HUD_TOP_CHROME_SELECTORS = ['.top-bar', '#mobile-telemetry-bar', '.zone-pill'] as const;
 /** Partial-height HUD cards measured individually (containers can be full-width flex rows). */
-export const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.story-card', '#fact-popup', '.voice-mic-wrap'] as const;
+export const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.story-card', '#fact-popup'] as const;
 
 /**
  * True when `el` is rendered and (when `honorOpacity`) not faded out by itself or an ancestor.
@@ -3947,14 +4073,14 @@ export class HudLayoutObserver {
   public connect(): void {
     if (this.resizeObserver) return;
     this.resizeObserver = new ResizeObserver(() => this.schedule(false));
-    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#voice-mic-wrap']) {
+    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup']) {
       this.root.querySelectorAll(sel).forEach((el) => this.resizeObserver!.observe(el));
     }
     // State classes (cinema-mode, gemini-open, is-rare-episode, is-onboarding) move/fade HUD chrome:
     // measure strictly now, then again once the fade has settled.
     this.mutationObserver = new MutationObserver(() => this.schedule(true));
     this.mutationObserver.observe(this.root, { attributes: true, attributeFilter: ['class'] });
-    for (const sel of ['#fact-popup', '#voice-mic-wrap']) {
+    for (const sel of ['#fact-popup']) {
       const el = this.root.querySelector(sel);
       if (el) {
         this.mutationObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
