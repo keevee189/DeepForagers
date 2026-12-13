@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-12 | Vijay: "fix spec approved. Please implement it" |
 | 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "2a approved" |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(read-aloud-uk-female): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(read-aloud-uk-female): implemented`): `098e181` → `b7c5374` |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -50,6 +50,6 @@ N/A, no canvas changes.
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (447/447) | 2026-12-12 | Unit tests: fake voice lists for desktop Chrome (picks Google UK English Female), Edge (Libby/Sonia), macOS/iOS (Kate/Serena), Android (generic en-GB names → first non-male en-GB), empty list, offline fallback; narrator still picks the same voice as before (`pickNaturalistVoice` unchanged). |
 | Live browser check (`1280×800` Chrome desktop on port 8124; Vijay on Pixel 10) | PASS | 2026-12-12 | Read aloud on typed & voice Kame answers; 0 console/page errors; Vijay verified voice on live app. |
-| Local checkpoint commit (`fix(read-aloud-uk-female): implemented`) | | | |
-| `/check-code <base-branch> plans/fixes/read-aloud-uk-female` | | | |
-| `/check-ui plans/fixes/read-aloud-uk-female <base-branch> <url>` | | | |
+| Local checkpoint commit (`fix(read-aloud-uk-female): implemented`) | PASS | 2026-12-12 | `098e181` (fixes at `b7c5374`) |
+| `/check-code f8366fe` | PASS | 2026-12-13 | Reviewed 098e181, fixes verified at b7c5374; deferred: none |
+| `/check-ui plans/fixes/read-aloud-uk-female f8366fe http://localhost:8124` | PASS | 2026-12-13 | Reviewed b7c5374 (built from b7c5374); Must-Fix: 0; deferred: post-stream auto-scroll clips Read aloud footer until scrolled (Should-Fix); live TTS audio/mic turn in Listen checks |
