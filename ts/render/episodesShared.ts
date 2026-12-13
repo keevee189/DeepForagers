@@ -8,6 +8,8 @@ import {
   HUD_FALLBACK_TOP_INSET,
   HUD_PILL_PAD,
   isCompactCanvas,
+  isLandscapePhone,
+  landscapePhoneRightCardY,
   layoutXrayOrganPills,
   xrayPillMetrics,
   type HudLayout,
@@ -397,14 +399,19 @@ export function iguanaThermalRgb(tempC: number): [number, number, number] {
 /** Vertical body-heat thermometer (20–38°C) with the 27°C "turn back" line and the 17°C water note. */
 /** Screen rect of the Iguana Body Heat thermometer (Tier 4), shared by the card and pill exclusions. */
 export function iguanaThermometerRect(width: number, height: number): HudRect {
-  const compact = width < 640;
+  const landscapePhone = isLandscapePhone(width, height);
+  const compact = width < 640 || landscapePhone;
   const w = compact ? 78 : 96;
   const tubeH = compact ? 96 : Math.max(120, Math.min(180, height * 0.22));
   const h = tubeH + 92;
   // Right edge, below the Expedition card and clear of the mission panel on the left
   const x = width - w - 16;
-  // Phones: up in the sky under the top HUD bar (the story card covers the lower half there)
-  const y = compact ? 118 : Math.max(250, Math.min(height - h - 150, height * 0.34));
+  // Phones: up in the sky under the top HUD bar (or vertically centered above Kame on landscape phones)
+  const y = landscapePhone
+    ? landscapePhoneRightCardY(height, h)
+    : compact
+      ? 118
+      : Math.max(250, Math.min(height - h - 150, height * 0.34));
   return { x, y, w, h };
 }
 
@@ -451,24 +458,34 @@ export function swordfishThermalRgb(tempC: number): [number, number, number] {
 /** Two-tube Water vs Eye thermometer (5–30°C) with the "+N°C" bracket and the vision / snapshot readout. */
 /** Screen rect of the Swordfish Water-vs-Eye temperature panel (Tier 4). */
 export function swordfishTempPanelRect(width: number, height: number): HudRect {
-  const compact = width < 640;
+  const landscapePhone = isLandscapePhone(width, height);
+  const compact = width < 640 || landscapePhone;
   const w = compact ? 104 : 128;
   const tubeH = compact ? 56 : Math.max(110, Math.min(160, height * 0.2));
   const h = tubeH + 118;
   const x = width - w - (compact ? 10 : 16);
-  // Phones: tucked under the top HUD bar (the story card covers the lower half there)
-  const y = compact ? 100 : Math.max(250, Math.min(height - h - 150, height * 0.34));
+  // Phones: tucked under the top HUD bar (or vertically centered above Kame on landscape phones)
+  const y = landscapePhone
+    ? landscapePhoneRightCardY(height, h)
+    : compact
+      ? 100
+      : Math.max(250, Math.min(height - h - 150, height * 0.34));
   return { x, y, w, h };
 }
 
 
 /** Screen rect of the Gannet Ballistic Telemetry card (Tier 4). */
 export function gannetTelemetryCardRect(width: number, height: number): HudRect {
-  const compact = width < 640;
+  const landscapePhone = isLandscapePhone(width, height);
+  const compact = width < 640 || landscapePhone;
   const w = compact ? 112 : 140;
   const h = (compact ? 58 : 96) + 122;
   const x = width - w - (compact ? 10 : 16);
-  const y = compact ? 100 : Math.max(230, Math.min(height - h - 148, height * 0.34));
+  const y = landscapePhone
+    ? landscapePhoneRightCardY(height, h)
+    : compact
+      ? 100
+      : Math.max(230, Math.min(height - h - 148, height * 0.34));
   return { x, y, w, h };
 }
 
@@ -520,18 +537,21 @@ const CUTTLEFISH_CARD_COMPACT: CuttlefishCardLayout = Object.freeze({
   barOffset: 6, barH: 5, badgeGap: 11, badgeH: 22, badgeInset: 10, badgeTextY: 14, showDepth: false,
 });
 
-export function cuttlefishCardLayout(w: number): CuttlefishCardLayout {
-  return isCompactCanvas(w) ? CUTTLEFISH_CARD_COMPACT : CUTTLEFISH_CARD_DESKTOP;
+export function cuttlefishCardLayout(w: number, h?: number): CuttlefishCardLayout {
+  return isCompactCanvas(w, h) ? CUTTLEFISH_CARD_COMPACT : CUTTLEFISH_CARD_DESKTOP;
 }
 
 /** Screen rect of the Cuttlefish Skin & Buoyancy card (Tier 4). */
 export function cuttlefishTelemetryCardRect(w: number, h: number): HudRect {
-  const compact = isCompactCanvas(w);
-  const { w: boxW, h: boxH } = cuttlefishCardLayout(w);
+  const landscapePhone = isLandscapePhone(w, h);
+  const compact = isCompactCanvas(w, h);
+  const { w: boxW, h: boxH } = cuttlefishCardLayout(w, h);
   const x = w - boxW - (compact ? 10 : 14);
-  const y = compact
-    ? HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD
-    : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
+  const y = landscapePhone
+    ? landscapePhoneRightCardY(h, boxH)
+    : compact
+      ? HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD
+      : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
   return { x, y, w: boxW, h: boxH };
 }
 
@@ -571,7 +591,10 @@ export function drawCuttlefishKineticBadge(
 export function mantisTelemetryCardRect(w: number, h: number): HudRect {
   const boxW = 152;
   const boxH = 204;
-  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5)), w: boxW, h: boxH };
+  const y = isLandscapePhone(w, h)
+    ? landscapePhoneRightCardY(h, boxH)
+    : Math.max(96, Math.min(h - 142 - boxH, h * 0.5 - boxH * 0.5));
+  return { x: w - boxW - 14, y, w: boxW, h: boxH };
 }
 
 
@@ -579,7 +602,10 @@ export function mantisTelemetryCardRect(w: number, h: number): HudRect {
 export function mantaTelemetryCardRect(w: number, h: number): HudRect {
   const cardW = 152;
   const cardH = 224;
-  return { x: w - cardW - 14, y: Math.max(324, Math.min(h - cardH - 144, h * 0.46)), w: cardW, h: cardH };
+  const y = isLandscapePhone(w, h)
+    ? landscapePhoneRightCardY(h, cardH)
+    : Math.max(324, Math.min(h - cardH - 144, h * 0.46));
+  return { x: w - cardW - 14, y, w: cardW, h: cardH };
 }
 
 
@@ -587,7 +613,10 @@ export function mantaTelemetryCardRect(w: number, h: number): HudRect {
 export function electricRayTelemetryCardRect(w: number, h: number): HudRect {
   const boxW = 154;
   const boxH = 222;
-  return { x: w - boxW - 14, y: Math.max(96, Math.min(h - 142 - boxH, h * 0.48 - boxH * 0.5)), w: boxW, h: boxH };
+  const y = isLandscapePhone(w, h)
+    ? landscapePhoneRightCardY(h, boxH)
+    : Math.max(96, Math.min(h - 142 - boxH, h * 0.48 - boxH * 0.5));
+  return { x: w - boxW - 14, y, w: boxW, h: boxH };
 }
 
 

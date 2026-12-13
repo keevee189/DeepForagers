@@ -1265,7 +1265,8 @@ function drawSideProfileWaveInset(
   const insetW = 248;
   const insetH = 118;
   const x = 16;
-  const y = Math.min(302, Math.max(250, viewportHeight - 280));
+  const landscapePhone = _viewportWidth > viewportHeight && viewportHeight > 0 && viewportHeight <= 500;
+  const y = landscapePhone ? 54 : Math.min(302, Math.max(250, viewportHeight - 280));
 
   ctx.save();
   ctx.globalAlpha = baseAlpha * 0.96;

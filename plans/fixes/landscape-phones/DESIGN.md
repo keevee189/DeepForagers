@@ -13,6 +13,11 @@
 - **Track:** `Both`
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
 - **Mockup:** [mockup-landscape-v4.png](./mockup-landscape-v4.png) (v4: chapter-name toast, condensed vitals bottom-left; earlier options in side-panel-options.png, side-panel-top-vs-bottom.png) (scene pasted from Vijay's Pixel screencast; the seam under the whale is a mockup artefact)
+- **Clarifications settled (2026-12-13 `/grill-me`):**
+  1. **Hold-to-talk in landscape:** `#voice-qa-panel` floats as a compact glass card above/beside the Kame button while holding to talk, then fades out.
+  2. **Chapter Toast trigger & text:** Fires once per chapter/phase transition using `EPISODE_CATALOG` chapter title for episodes, or `Surface` / `Descent` / `Hunt` / `Sleep` / `Ascent` for hero divers.
+  3. **Profile switcher chip (`Typical ▾`):** Tapping the chip opens a compact 3-option dropdown (`Typical`, `Deep`, `Sleep 💤`) that closes on pick, outside tap, or `Esc`.
+  4. **Right-side Tier 4 canvas cards (2a live polish):** In landscape phone, vertically center all right-side Tier 4 episode/diver cards in the safe band between the top bar (`52 px`) and the Kame button (`h - 82 px`) via `landscapePhoneRightCardY(h, cardH)` so none sit in the lower-right behind Kame.
 
 ## 1. Problem & Root Cause
 On a landscape phone (Vijay's Pixel, about 915×412 CSS px) the episode looks "really silly": the scene gets roughly 40% of the height.
@@ -57,19 +62,19 @@ On a landscape phone (Vijay's Pixel, about 915×412 CSS px) the episode looks "r
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Rotating does not change profile, cinema mode, X-ray or chapter state.
-- [ ] **Idempotency & Re-Entry:** Rotating mid-chapter does not replay the toast or restart narration; toast shows once per chapter start.
-- [ ] **History & Focus Hygiene:** If focus is inside the hidden story card when rotating to landscape, move it to the Kame button. Toast is not focusable except as a button; no history entries.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Rotating does not change profile, cinema mode, X-ray or chapter state.
+- [x] **Idempotency & Re-Entry:** Rotating mid-chapter does not replay the toast or restart narration; toast shows once per chapter start.
+- [x] **History & Focus Hygiene:** If focus is inside the hidden story card when rotating to landscape, move it to the Kame button. Toast is not focusable except as a button; no history entries.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** canvas pills/badges clear the side panel, top row and Kame via `exclusions`; X-ray and spotlight readable at 412px height.
-- [ ] **Factual claims & telemetry:** N/A — no new copy or numbers.
+- [x] **Applicable `rules/standards/*.md` invariants:** canvas pills/badges clear the side panel, top row and Kame via `exclusions`; X-ray and spotlight readable at 412px height.
+- [x] **Factual claims & telemetry:** N/A — no new copy or numbers.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800`, `390×844`, **`915×412` and `844×390` landscape**; rotate mid-episode; `Esc`/Back) | | | Portrait and desktop must look unchanged |
+| `npm run typecheck && npm run build && npm test` | PASS (455/455) | 2026-12-13 | Added landscape-phone `hudLayout` unit tests |
+| Live browser check (`1280×800`, `390×844`, **`915×412` and `844×390` landscape**; rotate mid-episode; `Esc`/Back) | PASS | 2026-12-13 | Verified `whale`, `cuttlefish_hypnosis`, `humboldt_squid_double_life`, `sailfish_invisible_sword`; 0 console/network errors; Tier 4 cards moved to top-right in landscape |
 | Local checkpoint commit (`fix(landscape-phones): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/landscape-phones` | | | |
 | `/check-ui plans/fixes/landscape-phones <base-branch> <url>` | | | Include 2 episodes with heavy canvas callouts (e.g. cuttlefish, Humboldt) and one seafloor/low-in-frame hunt chapter in landscape: no pill, badge or hero hidden behind the bottom-left vitals panel |

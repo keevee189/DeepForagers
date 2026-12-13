@@ -23,9 +23,13 @@ import {
   cuttlefishCardLayout,
   cuttlefishTelemetryCardRect,
   electricRayTelemetryCardRect,
+  gannetTelemetryCardRect,
   hammerheadTelemetryCardRect,
   hammerheadTopDownInsetRect,
+  iguanaThermometerRect,
   layoutXrayOrganPills,
+  mantaTelemetryCardRect,
+  mantisTelemetryCardRect,
   swordfishTempPanelRect,
 } from '../ts/render/episodes.js';
 import {
@@ -33,6 +37,8 @@ import {
   cuttlefishStageLift,
   HUD_PILL_PAD,
   hudFallbackBottomInset,
+  isCompactCanvas,
+  isLandscapePhone,
   pillHitsRect,
   placePopupCallouts,
   placeSpotlightBadge,
@@ -9341,6 +9347,79 @@ describe('Expedition Atlas Species Search & Layered Esc Stack', () => {
         Array.isArray(ATLAS_SPECIES_ALIASES[`episode:${id}`]) && ATLAS_SPECIES_ALIASES[`episode:${id}`]!.length > 0,
         `Missing ATLAS_SPECIES_ALIASES entry for episode:${id}`
       );
+    }
+  });
+});
+
+describe('Landscape-phone HUD layout (landscape-phones)', () => {
+  it('detects landscape phones (W > H and H <= 500) and excludes portrait phones and tablets', () => {
+    assert.equal(isLandscapePhone(915, 412), true);
+    assert.equal(isLandscapePhone(844, 390), true);
+    assert.equal(isLandscapePhone(390, 844), false);
+    assert.equal(isLandscapePhone(1024, 768), false);
+    assert.equal(isLandscapePhone(1280, 800), false);
+    assert.equal(isCompactCanvas(915, 412), true);
+    assert.equal(isCompactCanvas(844, 390), true);
+    assert.equal(isCompactCanvas(1024, 768), false);
+    assert.equal(hudFallbackBottomInset(915, 412), 24);
+    assert.equal(hudFallbackBottomInset(844, 390), 24);
+    assert.equal(cuttlefishStageLift(915, 412), 0);
+  });
+
+  it('places spotlight badges using compact leftSafe (14px) and avoids bottom-left vitals & Kame obstacles', () => {
+    const vitalsRect = { x: 14, y: 281, w: 148, h: 115 };
+    const kameRect = { x: 843, y: 340, w: 56, h: 56 };
+    const hud: HudLayout = {
+      viewportW: 915,
+      viewportH: 412,
+      topInset: 46,
+      bottomInset: 24,
+      obstacles: [vitalsRect, kameRect],
+    };
+    const placed = placeSpotlightBadge({
+      anchorX: 110,
+      anchorY: 320,
+      radius: 26,
+      badgeW: 110,
+      badgeH: 24,
+      viewportWidth: 915,
+      viewportHeight: 412,
+      hud,
+    });
+    assert.ok(placed.badgeCx < 276, `expected landscape-phone badge to use compact leftSafe (< 276), got badgeCx=${placed.badgeCx}`);
+    assert.equal(pillHitsRect(placed.badgeCx, placed.badgeCy, 110, 24, vitalsRect, HUD_PILL_PAD), false);
+    assert.equal(pillHitsRect(placed.badgeCx, placed.badgeCy, 110, 24, kameRect, HUD_PILL_PAD), false);
+  });
+
+  it('vertically centers all right-side Tier 4 canvas cards clear of top bar and Kame in landscape phone', () => {
+    for (const [w, h] of [[915, 412], [844, 390]] as const) {
+      const kameRect = { x: w - 72, y: h - 72, w: 56, h: 56 };
+      const cards: Array<[string, { x: number; y: number; w: number; h: number }]> = [
+        ['bluefinEngineCardRect', bluefinEngineCardRect(w, h)],
+        ['sailfishHuntCardRect', sailfishHuntCardRect(w, h)],
+        ['octopusBroodCardRect', octopusBroodCardRect(w, h)],
+        ['humboldtCardRect', humboldtCardRect(w, h)],
+        ['larvaceanCardRect', larvaceanCardRect(w, h)],
+        ['coralSpawningCardRect', coralSpawningCardRect(w, h)],
+        ['dolphinHuntCardRect', dolphinHuntCardRect(w, h)],
+        ['swordfishTempPanelRect', swordfishTempPanelRect(w, h)],
+        ['gannetTelemetryCardRect', gannetTelemetryCardRect(w, h)],
+        ['cuttlefishTelemetryCardRect', cuttlefishTelemetryCardRect(w, h)],
+        ['mantisTelemetryCardRect', mantisTelemetryCardRect(w, h)],
+        ['mantaTelemetryCardRect', mantaTelemetryCardRect(w, h)],
+        ['electricRayTelemetryCardRect', electricRayTelemetryCardRect(w, h)],
+        ['iguanaThermometerRect', iguanaThermometerRect(w, h)],
+      ];
+      for (const [name, r] of cards) {
+        assert.ok(r.y >= 52, `${name} at ${w}x${h} top (${r.y}) must clear top bar (>= 52)`);
+        assert.ok(r.y + r.h <= h - 82, `${name} at ${w}x${h} bottom (${r.y + r.h}) must clear Kame (<= ${h - 82})`);
+        const overlapsKame =
+          r.x < kameRect.x + kameRect.w &&
+          r.x + r.w > kameRect.x &&
+          r.y < kameRect.y + kameRect.h &&
+          r.y + r.h > kameRect.y;
+        assert.equal(overlapsKame, false, `${name} at ${w}x${h} must not overlap Kame`);
+      }
     }
   });
 });

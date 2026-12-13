@@ -363,7 +363,7 @@ export function computeEpisodeHeroInspectTransform(
   const hud = usableHudLayout(hudLayout, viewportWidth, viewportHeight);
   const insets = hud
     ? { top: hud.topInset, bottom: hud.bottomInset }
-    : { top: HUD_FALLBACK_TOP_INSET, bottom: hudFallbackBottomInset(viewportWidth) };
+    : { top: HUD_FALLBACK_TOP_INSET, bottom: hudFallbackBottomInset(viewportWidth, viewportHeight) };
   const pivot = state.heroInspectPivot;
   const xf = computeHeroInspectTransform(state.heroInspectZoom ?? 1, pivot, viewportWidth, viewportHeight, insets);
   if (!xf) return null;
@@ -1609,7 +1609,7 @@ export class OceanRenderer {
         xf.t,
         this.height,
         hud ? hud.topInset : HUD_FALLBACK_TOP_INSET,
-        hud ? hud.bottomInset : hudFallbackBottomInset(this.width)
+        hud ? hud.bottomInset : hudFallbackBottomInset(this.width, this.height)
       );
       // Known before the episode draws, so its X-Ray pills can keep clear of the badge.
       this._episodeInspectBadge = this._inspectBadgeRect(this.ctx, xf.dx, badgeY, this.width, obstacles);
@@ -3507,7 +3507,7 @@ export class OceanRenderer {
   ): void {
     const hud = usableHudLayout(this._hudLayout, width, height);
     const topInset = hud?.topInset ?? HUD_FALLBACK_TOP_INSET;
-    const bottomInset = hud?.bottomInset ?? hudFallbackBottomInset(width);
+    const bottomInset = hud?.bottomInset ?? hudFallbackBottomInset(width, height);
     const obstacles = hud?.obstacles ?? [];
     const drawPill = (cx: number, cy: number, text: string, accent: string, bold = false): void => {
       ctx.save();

@@ -3434,7 +3434,7 @@ function drawSailfishHuntCard(
 ): void {
   const rect = sailfishHuntCardRect(w, h);
   const { x, y, w: cw, h: ch } = rect;
-  const compact = w < 700;
+  const compact = w < 700 || (w > h && h > 0 && h <= 500);
   const cardAlpha = sailfishHuntCardAlpha(ep.topViewAlpha, w, h);
   if (cardAlpha <= 0.02) return;
 

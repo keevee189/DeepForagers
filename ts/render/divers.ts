@@ -8,7 +8,14 @@
 import { computeMyoglobinState } from '../data.js';
 import type { DiverSpecies, HeroState, SpotlightHeroPart } from '../types.js';
 import { computeRollForeshortening, drawDorsalCaustics } from './depth25d.js';
-import { layoutXrayOrganPills, xrayPillMetrics, type HudLayout, type HudRect } from './hudLayout.js';
+import {
+  isLandscapePhone,
+  landscapePhoneRightCardY,
+  layoutXrayOrganPills,
+  xrayPillMetrics,
+  type HudLayout,
+  type HudRect,
+} from './hudLayout.js';
 
 export interface DiverRenderContext {
   readonly width: number;
@@ -3721,6 +3728,9 @@ export function bluefinEngineCardRect(width: number, height: number, hudLayout?:
   const cardW = width < 560 ? 128 : 144;
   const cardH = 98;
   const x = Math.max(12, width - cardW - 12);
+  if (isLandscapePhone(width, height)) {
+    return { x, y: landscapePhoneRightCardY(height, cardH), w: cardW, h: cardH };
+  }
   let y = Math.max(94, Math.round(height * 0.15));
   if (hudLayout) {
     for (const obs of hudLayout.obstacles) {

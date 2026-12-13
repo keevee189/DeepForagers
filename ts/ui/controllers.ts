@@ -69,7 +69,7 @@ import { buildChatSnapshot, resolveSceneZoneTheme, type FactPopupData } from './
 import { diverSilhouetteSvg, getKameLifeStage, iconHtml, kameIconSvg, kameVentralIconSvg, type KameLifeStage } from '../icons.js';
 import { pickReadAloudVoice } from '../narrator.js';
 import type { PortraitTarget } from '../renderer.js';
-import { hudLayoutsEqual, type HudLayout, type HudRect } from '../render/hudLayout.js';
+import { hudLayoutsEqual, isLandscapePhone, type HudLayout, type HudRect } from '../render/hudLayout.js';
 import type { DiverSpecies, GuideTab, RareEpisodeId, SimulationState } from '../types.js';
 
 export interface DomRefs {
@@ -143,6 +143,9 @@ export interface DomRefs {
   btnStoryArchive: HTMLButtonElement;
   storyArchiveIcon: HTMLElement;
   storyArchiveCount: HTMLElement;
+  chapterToast?: HTMLButtonElement;
+  btnLiveProfileChip?: HTMLButtonElement;
+  liveProfileChipLabel?: HTMLElement;
   spottedCount: HTMLElement;
   welcomeOverlay: HTMLElement;
   completeOverlay: HTMLDialogElement;
@@ -430,6 +433,8 @@ export class HudController {
   private kameStage: KameLifeStage = 'hatchling';
   private kameFlipTimers: number[] = [];
   private pendingKameStage: { stage: KameLifeStage; flip: boolean } | null = null;
+  private lastToastChapterKey: string | null = null;
+  private chapterToastTimer: number | null = null;
 
   constructor(
     private readonly dom: DomRefs,
@@ -451,6 +456,8 @@ export class HudController {
   public resetStoryArchive(): void {
     this.storyArchive = [];
     this.currentStoryBeat = null;
+    this.lastToastChapterKey = null;
+    this.hideChapterToast();
     this._clearKameFlipTimers();
     this.kameStage = 'hatchling';
     if (!this.dom.btnStoryArchive.classList.contains('is-offline')) {
@@ -1225,6 +1232,9 @@ export class HudController {
       this.dom.stepLines.forEach((lineEl, i) => {
         this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
       });
+      if (!allDone) {
+        this._syncChapterToast(`ep:${ep.kind}:${ep.chapter}`, labels[activeIdx] ?? `Chapter ${activeIdx + 1}`);
+      }
       return;
     }
 
@@ -1287,6 +1297,42 @@ export class HudController {
     this.dom.stepLines.forEach((lineEl, i) => {
       this._toggleClassIfChanged(`stepLine:${i}:done`, lineEl, 'done', allDone || i < activeIdx);
     });
+    if (!allDone && s.phase !== 'IDLE') {
+      const modeKey = s.isSleepDive ? 'sleep' : 'dive';
+      this._syncChapterToast(`diver:${s.diver}:${activeIdx}:${modeKey}`, defaultLabels[activeIdx] ?? '');
+    }
+  }
+
+  /** Hides the landscape-phone chapter toast immediately. */
+  public hideChapterToast(): void {
+    if (this.chapterToastTimer !== null) {
+      window.clearTimeout(this.chapterToastTimer);
+      this.chapterToastTimer = null;
+    }
+    const toast = this.dom.chapterToast;
+    if (!toast) return;
+    toast.classList.remove('is-visible');
+    toast.tabIndex = -1;
+  }
+
+  private _syncChapterToast(chapterKey: string, label: string): void {
+    if (chapterKey === this.lastToastChapterKey) return;
+    this.lastToastChapterKey = chapterKey;
+    const toast = this.dom.chapterToast;
+    if (!toast || !label || typeof window === 'undefined') return;
+    if (!isLandscapePhone(window.innerWidth, window.innerHeight)) return;
+    if (this.chapterToastTimer !== null) {
+      window.clearTimeout(this.chapterToastTimer);
+      this.chapterToastTimer = null;
+    }
+    toast.textContent = label;
+    toast.tabIndex = 0;
+    toast.classList.add('is-visible');
+    this.chapterToastTimer = window.setTimeout(() => {
+      toast.classList.remove('is-visible');
+      toast.tabIndex = -1;
+      this.chapterToastTimer = null;
+    }, 4000);
   }
 }
 
@@ -4084,8 +4130,18 @@ export class ExpeditionAtlasController {
 
 /** Full-width top chrome whose bottom edge bounds the pill band from above. */
 const HUD_TOP_CHROME_SELECTORS = ['.top-bar', '#mobile-telemetry-bar', '.zone-pill'] as const;
+const HUD_TOP_CHROME_LANDSCAPE_SELECTORS = ['.top-bar', '.zone-pill'] as const;
 /** Partial-height HUD cards measured individually (containers can be full-width flex rows). */
 export const HUD_OBSTACLE_SELECTORS = ['.hud-left > *', '.hud-right > *', '.story-card', '#fact-popup'] as const;
+const HUD_OBSTACLE_LANDSCAPE_SELECTORS = [
+  '.hud-left > *',
+  '.hud-right > *',
+  '#mobile-telemetry-bar',
+  '#btn-story-archive',
+  '.chapter-toast.is-visible',
+  '#voice-qa-panel:not(.hidden)',
+  '#fact-popup',
+] as const;
 
 /**
  * True when `el` is rendered and (when `honorOpacity`) not faded out by itself or an ancestor.
@@ -4110,20 +4166,25 @@ function isHudElementVisible(el: Element, honorOpacity: boolean): boolean {
 export function measureHudLayout(root: ParentNode, honorOpacity = true): HudLayout {
   const viewportW = window.innerWidth;
   const viewportH = window.innerHeight;
+  const landscapePhone = isLandscapePhone(viewportW, viewportH);
+  const topSelectors = landscapePhone ? HUD_TOP_CHROME_LANDSCAPE_SELECTORS : HUD_TOP_CHROME_SELECTORS;
   let topInset = 0;
-  for (const sel of HUD_TOP_CHROME_SELECTORS) {
+  for (const sel of topSelectors) {
     root.querySelectorAll(sel).forEach((el) => {
       if (!isHudElementVisible(el, honorOpacity)) return;
       topInset = Math.max(topInset, Math.ceil(el.getBoundingClientRect().bottom));
     });
   }
-  let bottomInset = 0;
-  root.querySelectorAll('.story-card').forEach((el) => {
-    if (!isHudElementVisible(el, honorOpacity)) return;
-    bottomInset = Math.max(bottomInset, Math.ceil(viewportH - el.getBoundingClientRect().top));
-  });
+  let bottomInset = landscapePhone ? 24 : 0;
+  if (!landscapePhone) {
+    root.querySelectorAll('.story-card').forEach((el) => {
+      if (!isHudElementVisible(el, honorOpacity)) return;
+      bottomInset = Math.max(bottomInset, Math.ceil(viewportH - el.getBoundingClientRect().top));
+    });
+  }
   const obstacles: HudRect[] = [];
-  for (const sel of HUD_OBSTACLE_SELECTORS) {
+  const obstacleSelectors = landscapePhone ? HUD_OBSTACLE_LANDSCAPE_SELECTORS : HUD_OBSTACLE_SELECTORS;
+  for (const sel of obstacleSelectors) {
     root.querySelectorAll(sel).forEach((el) => {
       if (!isHudElementVisible(el, honorOpacity)) return;
       const r = el.getBoundingClientRect();
@@ -4162,14 +4223,14 @@ export class HudLayoutObserver {
   public connect(): void {
     if (this.resizeObserver) return;
     this.resizeObserver = new ResizeObserver(() => this.schedule(false));
-    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup']) {
+    for (const sel of ['.story-card', '.top-bar', '#mobile-telemetry-bar', '.hud-left', '.hud-right', '.story-dock', '#fact-popup', '#btn-story-archive']) {
       this.root.querySelectorAll(sel).forEach((el) => this.resizeObserver!.observe(el));
     }
     // State classes (cinema-mode, gemini-open, is-rare-episode, is-onboarding) move/fade HUD chrome:
     // measure strictly now, then again once the fade has settled.
     this.mutationObserver = new MutationObserver(() => this.schedule(true));
     this.mutationObserver.observe(this.root, { attributes: true, attributeFilter: ['class'] });
-    for (const sel of ['#fact-popup']) {
+    for (const sel of ['#fact-popup', '#chapter-toast', '#voice-qa-panel']) {
       const el = this.root.querySelector(sel);
       if (el) {
         this.mutationObserver.observe(el, { attributes: true, attributeFilter: ['class'] });

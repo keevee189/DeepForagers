@@ -1784,7 +1784,7 @@ function igDrawThermometer(
 ): void {
   const T_MIN = 20;
   const T_MAX = 38;
-  const compact = width < 640;
+  const compact = isCompactCanvas(width, height);
   const { x: bx, y: by, w: boxW, h: boxH } = iguanaThermometerRect(width, height);
   const tubeH = boxH - 92;
   ctx.save();
@@ -1972,7 +1972,7 @@ function drawCuttlefishTelemetryCard(
   w: number,
   h: number
 ): void {
-  const C = cuttlefishCardLayout(w);
+  const C = cuttlefishCardLayout(w, h);
   const { x: bx, y: by, w: boxW, h: boxH } = cuttlefishTelemetryCardRect(w, h);
   const pad = C.pad;
 
@@ -2131,10 +2131,10 @@ export function cuttlefishXrayPillInputs(
     };
   };
 
-  if (isCompactCanvas(w)) {
+  if (isCompactCanvas(w, h)) {
     const card = cuttlefishTelemetryCardRect(w, h);
     const bandTop = HUD_FALLBACK_TOP_INSET + HUD_PILL_PAD;
-    const bandBottom = h - hudFallbackBottomInset(w) - HUD_PILL_PAD;
+    const bandBottom = h - hudFallbackBottomInset(w, h) - HUD_PILL_PAD;
     const o0 = toScreen(-0.12, -0.11); // Cuttlebone
     const o1 = toScreen(0.12, -0.05); // Brain / nerves
     const o2 = toScreen(-0.08, 0.042); // 3 Hearts
@@ -2224,7 +2224,7 @@ export function cuttlefishKineticBadgeY(
     return anchorY - lift + (lift > 0 ? 34 : -54);
   }
   if (lift > 0) {
-    return h - hudFallbackBottomInset(w) - HUD_PILL_PAD - 12;
+    return h - hudFallbackBottomInset(w, h) - HUD_PILL_PAD - 12;
   }
   return anchorY - 58;
 }
