@@ -2755,6 +2755,13 @@ describe('Documentary Voiceover Narration & Audio Ducking', () => {
     ];
     assert.equal(pickReadAloudVoice(androidVoices)?.name, 'English United Kingdom');
 
+    // Generic UK voice containing "Female" must not be rejected by "male" substring match
+    const genericFemaleVoices = [
+      { name: 'Daniel', lang: 'en-GB', localService: true },
+      { name: 'UK Female', lang: 'en-GB', localService: true },
+    ];
+    assert.equal(pickReadAloudVoice(genericFemaleVoices)?.name, 'UK Female');
+
     // Error-before-start retry excludes the failed voice and picks the next UK female / en-GB option
     const onlineAndLocal = [
       { name: 'Google UK English Female', lang: 'en-GB', localService: false },
