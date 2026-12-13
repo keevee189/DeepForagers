@@ -267,6 +267,7 @@ import {
   getHuntCueId,
   getReturnCueId,
   pickNaturalistVoice,
+  pickReadAloudVoice,
   shouldTriggerNarrationCue,
   stepCompleteChimeWait,
 } from '../ts/narrator.js';
@@ -2721,6 +2722,63 @@ describe('Documentary Voiceover Narration & Audio Ducking', () => {
     assert.equal(narrator.speak('brinicle_ch1', false, 2), false); // skipped at 2x
     narrator.setEnabled(false);
     assert.equal(narrator.speak('brinicle_ch2', false, 1), false);
+  });
+
+  it('pickReadAloudVoice prefers UK English female voices while leaving pickNaturalistVoice unchanged', () => {
+    const chromeVoices = [
+      { name: 'Google US English', lang: 'en-US', localService: false },
+      { name: 'Google UK English Male', lang: 'en-GB', localService: false },
+      { name: 'Google UK English Female', lang: 'en-GB', localService: false },
+    ];
+    assert.equal(pickReadAloudVoice(chromeVoices)?.name, 'Google UK English Female');
+    assert.equal(pickNaturalistVoice(chromeVoices)?.name, 'Google UK English Male');
+
+    const edgeVoices = [
+      { name: 'Microsoft Ryan Online (Natural) - English (United Kingdom)', lang: 'en-GB', localService: false },
+      { name: 'Microsoft Libby Online (Natural) - English (United Kingdom)', lang: 'en-GB', localService: false },
+    ];
+    assert.equal(
+      pickReadAloudVoice(edgeVoices)?.name,
+      'Microsoft Libby Online (Natural) - English (United Kingdom)'
+    );
+
+    const appleVoices = [
+      { name: 'Daniel', lang: 'en-GB', localService: true },
+      { name: 'Serena', lang: 'en-GB', localService: true },
+    ];
+    assert.equal(pickReadAloudVoice(appleVoices)?.name, 'Serena');
+
+    const androidVoices = [
+      { name: 'Daniel', lang: 'en-GB', localService: true },
+      { name: 'English United Kingdom', lang: 'en_GB', localService: true },
+      { name: 'Samantha', lang: 'en-US', localService: true },
+    ];
+    assert.equal(pickReadAloudVoice(androidVoices)?.name, 'English United Kingdom');
+
+    // Generic UK voice containing "Female" must not be rejected by "male" substring match
+    const genericFemaleVoices = [
+      { name: 'Daniel', lang: 'en-GB', localService: true },
+      { name: 'UK Female', lang: 'en-GB', localService: true },
+    ];
+    assert.equal(pickReadAloudVoice(genericFemaleVoices)?.name, 'UK Female');
+
+    // Error-before-start retry excludes the failed voice and picks the next UK female / en-GB option
+    const onlineAndLocal = [
+      { name: 'Google UK English Female', lang: 'en-GB', localService: false },
+      { name: 'Martha', lang: 'en-GB', localService: true },
+    ];
+    const primary = pickReadAloudVoice(onlineAndLocal);
+    assert.equal(primary?.name, 'Google UK English Female');
+    const retry = pickReadAloudVoice(onlineAndLocal.filter((v) => v !== primary));
+    assert.equal(retry?.name, 'Martha');
+
+    // Falls back to pickNaturalistVoice when no non-male en-GB voice exists
+    const maleOnly = [
+      { name: 'Daniel', lang: 'en-GB', localService: true },
+      { name: 'Samantha', lang: 'en-US', localService: true },
+    ];
+    assert.equal(pickReadAloudVoice(maleOnly)?.name, 'Daniel');
+    assert.equal(pickReadAloudVoice([]), null);
   });
 
   it('avoids caching null before AudioContext or on transient errors, deduplicates fetches, and guards async major cues', async () => {

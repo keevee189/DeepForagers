@@ -1,6 +1,6 @@
 /**
- * @fileoverview Push-to-talk Voice Dock controller, parental adult gate, and per-chapter question budget
- * for the `ask-out-loud` feature.
+ * @fileoverview Push-to-talk Voice Dock controller (Kame hold-to-talk + shared chat mic/send),
+ * parental adult gate, and per-chapter question budget for `ask-out-loud` & `kame-hold-to-talk`.
  */
 
 import { LiveVoiceClient, type VoiceClientPhase } from './liveVoiceClient.js';
@@ -8,10 +8,16 @@ import { LiveVoiceClient, type VoiceClientPhase } from './liveVoiceClient.js';
 export const VOICE_QA_STORAGE_KEYS = {
   enabled: 'deepforagers.voiceQaEnabled',
   limitPerChapter: 'deepforagers.voiceQaLimitPerEpisode',
+  holdHintShown: 'deepforagers.kameHoldHintShown',
 } as const;
 
 export const DEFAULT_VOICE_LIMIT_PER_CHAPTER = 4;
 export const VOICE_RING_CIRCUMFERENCE = 2 * Math.PI * 29;
+export const KAME_HOLD_RING_CIRCUMFERENCE = 2 * Math.PI * 27;
+export const KAME_HOLD_THRESHOLD_MS = 300;
+export const KAME_HOLD_HINT_MS = 3000;
+export const KAME_HOLD_NUDGE_MS = 2400;
+export const KAME_SHORT_TAP_WINDOW_MS = 5000;
 export const LOCKED_VOICE_TOAST_MESSAGE =
   'Grown-up setup (18+) needed — turn on Voice Questions in Settings.';
 export const LOCKED_VOICE_TOAST_MS = 3000;
@@ -130,23 +136,31 @@ export function computeVoiceBudgetRing(used: number, limit: number): {
   return { pct, dashOffset, exhausted: used >= safeLimit };
 }
 
+export type VoiceTriggerMode = 'dock' | 'chat' | 'fact';
+
 export interface VoiceDockDom {
   storyCard: HTMLElement;
   storyIcon: HTMLElement;
   storyBody: HTMLElement;
-  micWrap: HTMLElement;
-  lockedToast: HTMLElement;
-  micBtn: HTMLButtonElement;
-  micBudgetArc: SVGCircleElement;
-  micSubLabel: HTMLElement;
+  kameBtn: HTMLButtonElement;
+  kameHoldRingArc: SVGCircleElement;
+  kameMicBadge: HTMLElement;
+  kameVoiceCount: HTMLElement;
+  kameHoldHint: HTMLElement;
   qaPanel: HTMLElement;
   qaBadge: HTMLElement;
   qaQuestion: HTMLElement;
   qaAnswer: HTMLElement;
   qaStatus: HTMLElement;
-  qaBookNudge: HTMLElement;
   qaBars: HTMLElement;
   btnTypeInstead: HTMLButtonElement;
+  geminiChatInput: HTMLInputElement;
+  btnGeminiSend: HTMLButtonElement;
+  geminiVoiceStatus: HTMLElement;
+  geminiVoiceQuestion: HTMLElement;
+  geminiVoiceAnswer: HTMLElement;
+  factAskInput: HTMLInputElement;
+  btnFactAskSend: HTMLButtonElement;
   btnSettingsVoice: HTMLButtonElement;
   settingsVoiceGate: HTMLElement;
   settingsVoiceChallenge: HTMLElement;
@@ -159,31 +173,46 @@ export interface VoiceDockDom {
 }
 
 export interface VoiceDockHooks {
-  getSystemInstruction: () => string;
+  getSystemInstruction: (mode: VoiceTriggerMode) => string;
   getChapterKey: () => string;
   isDiveStarted: () => boolean;
   isScreensaverActive: () => boolean;
   isGeminiEnabled: () => boolean;
+  isGeminiDrawerOpen: () => boolean;
+  isChatStreaming: () => boolean;
   onSuspendStory: () => void;
   onResumeStory: () => void;
   onRecordQa: (question: string, answer: string) => void;
+  onRecordChatQa: (mode: 'chat' | 'fact', question: string, answer: string) => void;
+  onTapKame: () => void;
   onOpenTypeInstead: () => void;
+  onOpenFactDrawerForVoice: () => void;
 }
 
-/** Coordinates the Voice Dock UI, ocean wave activity rings, adult gate, and Gemini Live turns. */
+/** Coordinates Kame tap-to-chat / hold-to-talk, shared chat mic/send, adult gate, and Gemini Live turns. */
 export class VoiceDockController {
   private settings: VoiceQaSettings;
   private budget = new ChapterQuestionBudget();
   private client: LiveVoiceClient;
   private phase: VoiceClientPhase = 'idle';
+  private activeMode: VoiceTriggerMode = 'dock';
   private noticeText = '';
   private noticeTimer: number | null = null;
-  private lockedToastTimer: number | null = null;
+  private hintTimer: number | null = null;
+  private hintVisible = false;
+  private hintShownThisSession = false;
+  private holdTimer: number | null = null;
+  private holdTriggered = false;
+  private pointerDown = false;
+  private activePointerId: number | null = null;
+  private shortTapTimes: number[] = [];
   private inputTranscript = '';
   private outputTranscript = '';
   private storySuspendedByVoice = false;
   private micDenied = false;
-  private vKeyHeld = false;
+  private kKeyHeld = false;
+  private kKeyHoldTimer: number | null = null;
+  private kKeyHoldTriggered = false;
   private readonly qaBarSpans: HTMLElement[];
 
   constructor(
@@ -207,10 +236,15 @@ export class VoiceDockController {
         this.applyAudioLevel(level);
       },
       onTurnComplete: (result) => {
+        const mode = this.activeMode;
         if (result.question || result.answer) {
           this.budget.recordQuestion(this.hooks.getChapterKey());
           if (!result.interrupted) {
-            this.hooks.onRecordQa(result.question, result.answer);
+            if (mode === 'chat' || mode === 'fact') {
+              this.hooks.onRecordChatQa(mode, result.question, result.answer);
+            } else {
+              this.hooks.onRecordQa(result.question, result.answer);
+            }
           }
           this.syncVisibility();
         }
@@ -219,6 +253,7 @@ export class VoiceDockController {
       onNotice: (kind, message) => {
         if (kind === 'mic-denied') {
           this.micDenied = true;
+          this.syncVisibility();
         }
         this.showNotice(message, 2200);
         this.resumeStoryIfSuspended();
@@ -231,95 +266,165 @@ export class VoiceDockController {
     this.syncVisibility();
   }
 
+  /** Returns true when voice hold-to-talk is unlocked, online, Gemini-enabled, and within budget. */
+  public canUseVoiceHold(): boolean {
+    if (!this.settings.enabled || this.micDenied) return false;
+    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    if (!online || !this.hooks.isGeminiEnabled()) return false;
+    return !this.budget.isAtLimit(this.hooks.getChapterKey(), this.settings.limitPerChapter);
+  }
+
   /** Returns true while voice capture, thinking, or spoken answering is holding the chapter clock. */
-  isBlockingChapterClock(): boolean {
+  public isBlockingChapterClock(): boolean {
     return this.phase === 'holding' || this.phase === 'thinking' || this.phase === 'answering';
   }
 
-  /** Returns true when voice Q&A or the locked-mic toast is active (for `Esc` handling). */
-  isActive(): boolean {
-    return this.phase !== 'idle' || this.lockedToastTimer !== null;
+  /** Returns true when voice Q&A is active (for `Esc` handling). */
+  public isActive(): boolean {
+    return this.phase !== 'idle' || this.noticeText.length > 0;
   }
 
   /** Resets per-chapter soft limits for a new dive or episode. */
-  resetTrip(): void {
+  public resetTrip(): void {
     this.budget.reset();
+    this.shortTapTimes = [];
     this.cancelActiveTurn();
   }
 
-  /** Cancels any in-flight voice turn or locked toast and restores the Story Dock to idle. */
-  cancelActiveTurn(): void {
-    this.vKeyHeld = false;
-    this.hideLockedToast();
+  /** Cancels any in-flight voice turn and restores the Story Dock / chat to idle. */
+  public cancelActiveTurn(): void {
+    this.holdTriggered = false;
+    this.clearHoldGesture();
+    this.clearKKeyHold();
     if (this.phase !== 'idle') {
       this.client.stopEarly();
     }
     this.clearNotice();
     this.resumeStoryIfSuspended();
     this.renderState();
+    this.syncActionButtons();
   }
 
-  /** Syncs mic visibility, locked state, and offline/disabled state when dive or network changes. */
-  syncVisibility(): void {
-    const canShow =
-      this.hooks.isDiveStarted() &&
-      !this.hooks.isScreensaverActive();
-    this.dom.micWrap.classList.toggle('hidden', !canShow);
-
-    const locked = !this.settings.enabled;
-    const chapterKey = this.hooks.getChapterKey();
-    const used = this.budget.getCount(chapterKey);
-    const ring = computeVoiceBudgetRing(used, this.settings.limitPerChapter);
-    const exhausted = !locked && ring.exhausted && this.phase === 'idle';
-
+  /** Syncs Kame mic badge, orange/red budget ring & counter, first-time hint, and shared mic/send buttons. */
+  public syncVisibility(): void {
+    const voiceReady = this.canUseVoiceHold();
     const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
-    const available =
-      !locked && !exhausted && online && this.hooks.isGeminiEnabled() && !this.micDenied;
-    this.dom.micBtn.classList.toggle('is-locked', locked);
-    this.dom.micBtn.classList.toggle('is-exhausted', exhausted);
-    this.dom.micBtn.classList.toggle('has-budget-glow', !locked && ring.pct > 0);
-    this.dom.micBtn.classList.toggle('is-unavailable', !locked && !exhausted && !available);
-    this.dom.micBtn.disabled = exhausted;
-    this.dom.micBudgetArc.style.strokeDashoffset = ring.dashOffset.toFixed(2);
-    this.dom.micBtn.setAttribute(
-      'aria-disabled',
-      available ? 'false' : 'true'
-    );
+    const voiceFeatureActive = this.settings.enabled && online && this.hooks.isGeminiEnabled() && !this.micDenied;
+    const used = this.budget.getCount(this.hooks.getChapterKey());
+    const limit = this.settings.limitPerChapter;
+    const ring = computeVoiceBudgetRing(used, limit);
+    const showBudget = voiceFeatureActive && used > 0;
 
-    this.dom.micSubLabel.classList.toggle(
-      'is-budget-ok',
-      !locked && !exhausted && used > 0 && this.phase === 'idle'
-    );
-    this.dom.micSubLabel.classList.toggle('is-budget-full', exhausted);
+    // 0/4 shows the cyan mic badge; 1/4..4/4 replaces it in the same bottom-left spot.
+    this.dom.kameBtn.dataset.voiceReady = voiceReady ? 'true' : 'false';
+    this.dom.kameMicBadge.classList.toggle('hidden', !voiceReady || used > 0);
+    this.dom.kameBtn.classList.toggle('has-voice-budget', showBudget);
+    this.dom.kameBtn.classList.toggle('is-voice-exhausted', voiceFeatureActive && ring.exhausted);
+    this.dom.kameVoiceCount.classList.toggle('hidden', !showBudget);
+    this.dom.kameVoiceCount.classList.toggle('is-exhausted', voiceFeatureActive && ring.exhausted);
+    if (showBudget) {
+      this.dom.kameVoiceCount.textContent = `${used}/${limit}`;
+    }
 
-    if (locked) {
-      this.dom.micSubLabel.textContent = 'Adult setup';
-      this.dom.micBtn.title = LOCKED_VOICE_TOAST_MESSAGE;
-      this.dom.micBtn.setAttribute('aria-label', LOCKED_VOICE_TOAST_MESSAGE);
-    } else if (exhausted) {
-      this.hideLockedToast();
-      this.dom.micSubLabel.textContent = `${used}/${this.settings.limitPerChapter}`;
-      this.dom.micBtn.title = 'All voice questions used for this episode — try Type instead or next episode!';
-      this.dom.micBtn.setAttribute('aria-label', 'All voice questions used for this episode');
-    } else {
-      this.hideLockedToast();
-      this.dom.micBtn.title = 'Hold to ask a question (or hold V)';
-      this.dom.micBtn.setAttribute('aria-label', 'Hold to ask Gemini a question by voice (V)');
-      if (!available && this.phase === 'idle') {
-        this.dom.micSubLabel.textContent = !online
-          ? 'Offline · Type instead'
-          : this.micDenied
-            ? 'Mic off · Type instead'
-            : 'Type instead';
-      } else if (this.phase === 'idle') {
-        this.dom.micSubLabel.textContent =
-          used > 0 ? `${used}/${this.settings.limitPerChapter}` : 'Hold to ask';
+    if (this.hooks.isGeminiEnabled()) {
+      const tip = voiceReady
+        ? 'Ask Kame (KAH-meh) · tap to chat, hold to talk (K)'
+        : 'Ask Kame (KAH-meh) · a Gemini-powered chat (K)';
+      this.dom.kameBtn.setAttribute('data-tooltip', tip);
+      this.dom.kameBtn.title = tip;
+      this.dom.kameBtn.setAttribute(
+        'aria-label',
+        voiceReady
+          ? 'Ask Kame, a Gemini-powered chat. Hold to talk.'
+          : 'Ask Kame, a Gemini-powered chat'
+      );
+    }
+
+    const canShowHint =
+      voiceReady &&
+      this.hooks.isDiveStarted() &&
+      !this.hooks.isScreensaverActive() &&
+      !this.dom.kameBtn.disabled;
+    if (canShowHint && !this.hasShownHoldHint()) {
+      this.showHoldBubble('Tap to chat · Hold to talk', KAME_HOLD_HINT_MS, true);
+    } else if (!voiceReady || !this.hooks.isDiveStarted() || this.hooks.isScreensaverActive()) {
+      this.hideHoldBubble();
+    }
+
+    this.syncActionButtons();
+  }
+
+  /** Syncs the shared mic/send buttons in the Kame chat drawer and creature fact card. */
+  public syncActionButtons(): void {
+    const voiceReady = this.canUseVoiceHold();
+    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    const voiceFeatureActive =
+      this.settings.enabled && online && this.hooks.isGeminiEnabled() && !this.micDenied;
+    const used = this.budget.getCount(this.hooks.getChapterKey());
+    const limit = this.settings.limitPerChapter;
+    const streaming = this.hooks.isChatStreaming();
+    this.syncOneActionButton(
+      this.dom.btnGeminiSend,
+      this.dom.geminiChatInput,
+      voiceReady,
+      voiceFeatureActive,
+      used,
+      limit,
+      streaming
+    );
+    this.syncOneActionButton(
+      this.dom.btnFactAskSend,
+      this.dom.factAskInput,
+      voiceReady,
+      voiceFeatureActive,
+      used,
+      limit,
+      false
+    );
+  }
+
+  private syncOneActionButton(
+    btn: HTMLButtonElement,
+    input: HTMLInputElement,
+    voiceReady: boolean,
+    voiceFeatureActive: boolean,
+    used: number,
+    limit: number,
+    streaming: boolean
+  ): void {
+    const hasText = input.value.trim().length > 0;
+    const micMode = !hasText && voiceReady;
+    const exhausted = voiceFeatureActive && used >= limit;
+    const showBudget = !hasText && voiceFeatureActive && used > 0;
+
+    btn.classList.toggle('is-mic-mode', micMode);
+    btn.classList.toggle('has-voice-budget', showBudget);
+    btn.classList.toggle('is-voice-exhausted', !hasText && exhausted);
+
+    const badge = btn.querySelector<HTMLElement>('.kame-action-voice-count');
+    if (badge) {
+      badge.classList.toggle('hidden', !showBudget);
+      badge.classList.toggle('is-exhausted', exhausted);
+      if (showBudget) {
+        badge.textContent = `${used}/${limit}`;
       }
+    }
+
+    if (micMode) {
+      btn.type = 'button';
+      btn.disabled = streaming;
+      btn.setAttribute('aria-label', 'Hold to talk to Kame');
+      btn.title = used > 0 ? `Hold to talk to Kame (${used}/${limit} used)` : 'Hold to talk to Kame';
+    } else {
+      btn.type = 'submit';
+      btn.disabled = streaming || !hasText;
+      btn.setAttribute('aria-label', exhausted && !hasText ? `Voice limit reached (${used}/${limit})` : 'Send question');
+      btn.title = exhausted && !hasText ? `Voice limit reached (${used}/${limit})` : 'Send';
     }
   }
 
-  /** Handles `keydown` for `V` push-to-talk (hold) and `Esc` early stop / toast dismiss. */
-  handleKeyDown(e: KeyboardEvent): boolean {
+  /** Handles `keydown` for `K` (tap = chat, hold = talk) and `Esc` early stop. */
+  public handleKeyDown(e: KeyboardEvent): boolean {
     if (!this.hooks.isDiveStarted() || this.hooks.isScreensaverActive()) {
       return false;
     }
@@ -329,65 +434,143 @@ export class VoiceDockController {
       return true;
     }
     if (
-      e.key.toLowerCase() === 'v' &&
+      e.key.toLowerCase() === 'k' &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey &&
       !e.repeat &&
-      !this.vKeyHeld
+      !this.kKeyHeld
     ) {
+      if (this.dom.kameBtn.disabled && !this.hooks.isGeminiDrawerOpen()) {
+        return false;
+      }
       e.preventDefault();
-      if (!this.settings.enabled) {
-        this.showLockedToast();
+      this.hideHoldBubble();
+      this.kKeyHeld = true;
+      this.kKeyHoldTriggered = false;
+
+      if (this.phase === 'answering' || this.phase === 'thinking') {
+        this.cancelActiveTurn();
+        this.kKeyHoldTriggered = true;
         return true;
       }
-      this.vKeyHeld = true;
-      void this.beginHold();
+
+      if (this.canUseVoiceHold()) {
+        this.kKeyHoldTimer = window.setTimeout(() => {
+          this.kKeyHoldTimer = null;
+          if (!this.kKeyHeld) return;
+          this.kKeyHoldTriggered = true;
+          const mode: VoiceTriggerMode = this.hooks.isGeminiDrawerOpen() ? 'chat' : 'dock';
+          void this.beginHold(mode);
+        }, KAME_HOLD_THRESHOLD_MS);
+      }
       return true;
     }
     return false;
   }
 
-  /** Handles `keyup` for releasing `V` push-to-talk. */
-  handleKeyUp(e: KeyboardEvent): boolean {
-    if (e.key.toLowerCase() === 'v' && this.vKeyHeld) {
+  /** Handles `keyup` for `K` (tap opens/closes chat; hold release stops listening). */
+  public handleKeyUp(e: KeyboardEvent): boolean {
+    if (e.key.toLowerCase() === 'k' && this.kKeyHeld) {
       e.preventDefault();
-      this.vKeyHeld = false;
-      void this.client.endHold();
+      const wasHoldTriggered = this.kKeyHoldTriggered;
+      this.clearKKeyHold();
+      if (wasHoldTriggered) {
+        if (this.phase === 'holding') {
+          void this.client.endHold();
+        }
+      } else {
+        this.hideHoldBubble();
+        this.hooks.onTapKame();
+      }
       return true;
     }
     return false;
+  }
+
+  private clearKKeyHold(): void {
+    this.kKeyHeld = false;
+    this.kKeyHoldTriggered = false;
+    if (this.kKeyHoldTimer !== null) {
+      window.clearTimeout(this.kKeyHoldTimer);
+      this.kKeyHoldTimer = null;
+    }
   }
 
   private bindEvents(): void {
-    const micBtn = this.dom.micBtn;
+    const kameBtn = this.dom.kameBtn;
 
-    micBtn.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
+    kameBtn.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      if (!this.settings.enabled) {
-        this.showLockedToast();
-        return;
-      }
+    });
+
+    kameBtn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || kameBtn.disabled) return;
       if (this.phase === 'answering' || this.phase === 'thinking') {
+        e.preventDefault();
         this.cancelActiveTurn();
+        this.holdTriggered = true;
         return;
       }
+      if (!this.canUseVoiceHold()) {
+        return;
+      }
+
+      e.preventDefault();
+      this.hideHoldBubble();
+      this.pointerDown = true;
+      this.holdTriggered = false;
+      this.activePointerId = e.pointerId;
       try {
-        micBtn.setPointerCapture(e.pointerId);
+        kameBtn.setPointerCapture(e.pointerId);
       } catch {
         // Ignore pointer capture errors
       }
-      void this.beginHold();
+      this.startFillRing();
+      this.holdTimer = window.setTimeout(() => {
+        this.holdTimer = null;
+        if (!this.pointerDown) return;
+        this.holdTriggered = true;
+        void this.beginHold('dock');
+      }, KAME_HOLD_THRESHOLD_MS);
     });
 
-    const releaseHold = () => {
-      if (this.phase === 'holding') {
-        void this.client.endHold();
+    const releaseKamePointer = (isCancel: boolean) => {
+      if (!this.pointerDown) return;
+      const wasHoldTriggered = this.holdTriggered;
+      this.clearHoldGesture();
+      if (wasHoldTriggered) {
+        if (this.phase === 'holding') {
+          void this.client.endHold();
+        }
+      } else if (!isCancel) {
+        this.recordShortTapNudge();
+        this.hooks.onTapKame();
       }
     };
-    micBtn.addEventListener('pointerup', releaseHold);
-    micBtn.addEventListener('pointercancel', releaseHold);
+
+    kameBtn.addEventListener('pointerup', () => releaseKamePointer(false));
+    kameBtn.addEventListener('pointercancel', () => releaseKamePointer(true));
+    kameBtn.addEventListener('click', (e) => {
+      if (this.holdTriggered) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.holdTriggered = false;
+        return;
+      }
+      // If voice is ready, pointerdown/up already handled tap on mouse/touch;
+      // allow keyboard Enter/Space (detail === 0) to trigger tap cleanly.
+      if (this.canUseVoiceHold() && e.detail !== 0) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    });
+
+    this.bindChatMicButton(this.dom.btnGeminiSend, this.dom.geminiChatInput, 'chat');
+    this.bindChatMicButton(this.dom.btnFactAskSend, this.dom.factAskInput, 'fact');
+
+    this.dom.geminiChatInput.addEventListener('input', () => this.syncActionButtons());
+    this.dom.factAskInput.addEventListener('input', () => this.syncActionButtons());
 
     this.dom.btnTypeInstead.addEventListener('click', () => {
       this.cancelActiveTurn();
@@ -442,34 +625,164 @@ export class VoiceDockController {
     window.addEventListener('online', () => this.syncVisibility());
     window.addEventListener('offline', () => this.syncVisibility());
     window.addEventListener('blur', () => {
-      if (this.vKeyHeld) {
-        this.vKeyHeld = false;
-        void this.client.endHold();
+      if (this.kKeyHeld) {
+        const wasHold = this.kKeyHoldTriggered;
+        this.clearKKeyHold();
+        if (wasHold && this.phase === 'holding') {
+          void this.client.endHold();
+        }
+      }
+      if (this.pointerDown) {
+        releaseKamePointer(true);
       }
     });
   }
 
-  private async beginHold(): Promise<void> {
-    if (!this.settings.enabled) return;
+  private bindChatMicButton(
+    btn: HTMLButtonElement,
+    input: HTMLInputElement,
+    mode: 'chat' | 'fact'
+  ): void {
+    btn.addEventListener('contextmenu', (e) => {
+      if (btn.classList.contains('is-mic-mode')) {
+        e.preventDefault();
+      }
+    });
 
-    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
-    if (!online || !this.hooks.isGeminiEnabled()) {
-      this.showNotice('Offline right now — tap "Type instead" when back online!', 2400);
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || btn.disabled) return;
+      if (input.value.trim().length > 0 || !this.canUseVoiceHold()) return;
+      e.preventDefault();
+      if (this.phase === 'answering' || this.phase === 'thinking') {
+        this.cancelActiveTurn();
+        return;
+      }
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore pointer capture errors
+      }
+      void this.beginHold(mode);
+    });
+
+    const release = () => {
+      if (this.phase === 'holding' && this.activeMode === mode) {
+        void this.client.endHold();
+      }
+    };
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+  }
+
+  private startFillRing(): void {
+    this.dom.kameBtn.classList.add('is-pressing');
+    this.dom.kameHoldRingArc.style.transition = 'none';
+    this.dom.kameHoldRingArc.style.strokeDashoffset = KAME_HOLD_RING_CIRCUMFERENCE.toFixed(2);
+    void this.dom.kameHoldRingArc.getBoundingClientRect();
+    this.dom.kameHoldRingArc.style.transition = `stroke-dashoffset ${KAME_HOLD_THRESHOLD_MS}ms linear`;
+    this.dom.kameHoldRingArc.style.strokeDashoffset = '0';
+  }
+
+  private resetFillRing(): void {
+    this.dom.kameBtn.classList.remove('is-pressing');
+    this.dom.kameHoldRingArc.style.transition = 'none';
+    this.dom.kameHoldRingArc.style.strokeDashoffset = KAME_HOLD_RING_CIRCUMFERENCE.toFixed(2);
+  }
+
+  private clearHoldGesture(): void {
+    this.pointerDown = false;
+    if (this.activePointerId !== null) {
+      try {
+        if (this.dom.kameBtn.hasPointerCapture(this.activePointerId)) {
+          this.dom.kameBtn.releasePointerCapture(this.activePointerId);
+        }
+      } catch {
+        // Ignore
+      }
+      this.activePointerId = null;
+    }
+    if (this.holdTimer !== null) {
+      window.clearTimeout(this.holdTimer);
+      this.holdTimer = null;
+    }
+    this.resetFillRing();
+  }
+
+  private hasShownHoldHint(): boolean {
+    if (this.hintShownThisSession) return true;
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem(VOICE_QA_STORAGE_KEYS.holdHintShown) === 'true';
+    } catch {
+      return true;
+    }
+  }
+
+  private markHoldHintShown(): void {
+    this.hintShownThisSession = true;
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(VOICE_QA_STORAGE_KEYS.holdHintShown, 'true');
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private showHoldBubble(text: string, durationMs: number, markAsHint: boolean): void {
+    this.hideHoldBubble();
+    this.dom.kameHoldHint.textContent = text;
+    this.dom.kameHoldHint.classList.remove('hidden', 'is-fading');
+    this.hintVisible = true;
+    if (markAsHint) {
+      this.markHoldHintShown();
+    }
+    this.hintTimer = window.setTimeout(() => {
+      this.dom.kameHoldHint.classList.add('is-fading');
+      this.hintTimer = window.setTimeout(() => {
+        this.hideHoldBubble();
+      }, 260);
+    }, durationMs);
+  }
+
+  private hideHoldBubble(): void {
+    if (this.hintTimer !== null) {
+      window.clearTimeout(this.hintTimer);
+      this.hintTimer = null;
+    }
+    this.hintVisible = false;
+    this.dom.kameHoldHint.classList.add('hidden');
+    this.dom.kameHoldHint.classList.remove('is-fading');
+  }
+
+  private recordShortTapNudge(): void {
+    if (!this.canUseVoiceHold() || this.hintVisible || !this.hasShownHoldHint()) {
       return;
     }
-
-    const chapterKey = this.hooks.getChapterKey();
-    if (this.budget.isAtLimit(chapterKey, this.settings.limitPerChapter)) {
-      this.syncVisibility();
-      return;
+    const now = performance.now();
+    this.shortTapTimes = this.shortTapTimes.filter((t) => now - t <= KAME_SHORT_TAP_WINDOW_MS);
+    this.shortTapTimes.push(now);
+    if (this.shortTapTimes.length >= 2) {
+      this.shortTapTimes = [];
+      this.showHoldBubble('Hold longer to talk', KAME_HOLD_NUDGE_MS, false);
     }
+  }
 
+  private async beginHold(mode: VoiceTriggerMode): Promise<void> {
+    if (!this.canUseVoiceHold()) return;
+
+    this.hideHoldBubble();
+    this.activeMode = mode;
+    if (mode === 'fact') {
+      this.hooks.onOpenFactDrawerForVoice();
+    }
     this.clearNotice();
     this.inputTranscript = '';
     this.outputTranscript = '';
-    this.suspendStoryForVoice();
+    if (mode === 'dock') {
+      this.suspendStoryForVoice();
+    }
 
-    const sysInstruction = buildVoiceSystemInstruction(this.hooks.getSystemInstruction());
+    const sysInstruction = buildVoiceSystemInstruction(this.hooks.getSystemInstruction(mode));
     const started = await this.client.startHold(sysInstruction);
     if (!started) {
       this.resumeStoryIfSuspended();
@@ -517,26 +830,9 @@ export class VoiceDockController {
     this.noticeText = '';
   }
 
-  private showLockedToast(): void {
-    this.hideLockedToast();
-    this.dom.lockedToast.textContent = LOCKED_VOICE_TOAST_MESSAGE;
-    this.dom.lockedToast.classList.remove('hidden');
-    this.lockedToastTimer = window.setTimeout(() => {
-      this.hideLockedToast();
-    }, LOCKED_VOICE_TOAST_MS);
-  }
-
-  private hideLockedToast(): void {
-    if (this.lockedToastTimer !== null) {
-      window.clearTimeout(this.lockedToastTimer);
-      this.lockedToastTimer = null;
-    }
-    this.dom.lockedToast.classList.add('hidden');
-  }
-
   private applyAudioLevel(level: number): void {
     const clamped = Math.max(0, Math.min(1, level));
-    this.dom.micBtn.style.setProperty('--voice-level', clamped.toFixed(3));
+    this.dom.kameBtn.style.setProperty('--voice-level', clamped.toFixed(3));
     this.qaBarSpans.forEach((bar, idx) => {
       const wave = 0.25 + clamped * (0.65 + 0.35 * Math.sin(performance.now() * 0.014 + idx * 1.1));
       bar.style.transform = `scaleY(${Math.max(0.18, Math.min(1.2, wave)).toFixed(2)})`;
@@ -558,16 +854,60 @@ export class VoiceDockController {
   }
 
   private renderState(): void {
-    const showQaPanel = this.phase !== 'idle' || this.noticeText.length > 0;
-    this.dom.storyCard.dataset.voiceState = this.phase;
-    this.dom.storyCard.classList.toggle('is-voice-active', showQaPanel);
-    this.dom.qaPanel.classList.toggle('hidden', !showQaPanel);
-    this.dom.storyBody.classList.toggle('hidden', showQaPanel);
-    this.dom.storyIcon.classList.toggle('hidden', showQaPanel);
+    const inChat = this.activeMode === 'chat' || this.activeMode === 'fact';
+    const showDockQaPanel = !inChat && (this.phase !== 'idle' || this.noticeText.length > 0);
+    this.dom.storyCard.dataset.voiceState = inChat ? 'idle' : this.phase;
+    this.dom.storyCard.classList.toggle('is-voice-active', showDockQaPanel);
+    this.dom.qaPanel.classList.toggle('hidden', !showDockQaPanel);
+    this.dom.storyBody.classList.toggle('hidden', showDockQaPanel);
+    this.dom.storyIcon.classList.toggle('hidden', showDockQaPanel);
 
-    this.dom.micBtn.classList.toggle('is-holding', this.phase === 'holding');
-    this.dom.micBtn.classList.toggle('is-thinking', this.phase === 'thinking');
-    this.dom.micBtn.classList.toggle('is-answering', this.phase === 'answering');
+    this.dom.kameBtn.classList.toggle('is-holding', !inChat && this.phase === 'holding');
+    this.dom.kameBtn.classList.toggle('is-thinking', !inChat && this.phase === 'thinking');
+    this.dom.kameBtn.classList.toggle('is-answering', !inChat && this.phase === 'answering');
+
+    this.dom.btnGeminiSend.classList.toggle('is-holding', this.activeMode === 'chat' && this.phase === 'holding');
+    this.dom.btnGeminiSend.classList.toggle('is-thinking', this.activeMode === 'chat' && this.phase === 'thinking');
+    this.dom.btnGeminiSend.classList.toggle('is-answering', this.activeMode === 'chat' && this.phase === 'answering');
+
+    this.dom.btnFactAskSend.classList.toggle('is-holding', this.activeMode === 'fact' && this.phase === 'holding');
+    this.dom.btnFactAskSend.classList.toggle('is-thinking', this.activeMode === 'fact' && this.phase === 'thinking');
+    this.dom.btnFactAskSend.classList.toggle('is-answering', this.activeMode === 'fact' && this.phase === 'answering');
+
+    if (inChat && (this.phase !== 'idle' || this.noticeText.length > 0)) {
+      this.dom.geminiChatInput.classList.add('hidden');
+      this.dom.geminiVoiceStatus.classList.remove('hidden');
+      if (this.noticeText) {
+        this.dom.geminiVoiceQuestion.classList.add('hidden');
+        this.dom.geminiVoiceAnswer.textContent = this.noticeText;
+        this.dom.geminiVoiceAnswer.scrollLeft = 0;
+      } else if (this.phase === 'holding') {
+        this.dom.geminiVoiceQuestion.classList.add('hidden');
+        this.dom.geminiVoiceAnswer.textContent = 'Kame is listening… let go when you’re done';
+        this.dom.geminiVoiceAnswer.scrollLeft = 0;
+      } else if (this.phase === 'thinking') {
+        this.dom.geminiVoiceQuestion.classList.add('hidden');
+        this.dom.geminiVoiceAnswer.textContent = 'Kame is thinking…';
+        this.dom.geminiVoiceAnswer.scrollLeft = 0;
+      } else if (this.phase === 'answering') {
+        this.dom.geminiVoiceQuestion.classList.remove('hidden');
+        this.dom.geminiVoiceQuestion.textContent = this.inputTranscript
+          ? `You asked: ${this.inputTranscript}`
+          : 'You asked: …';
+        this.dom.geminiVoiceAnswer.textContent = this.outputTranscript || 'Kame is speaking…';
+        this.dom.geminiVoiceAnswer.scrollLeft = Math.max(
+          0,
+          this.dom.geminiVoiceAnswer.scrollWidth - this.dom.geminiVoiceAnswer.clientWidth
+        );
+      }
+      return;
+    } else {
+      this.dom.geminiChatInput.classList.remove('hidden');
+      this.dom.geminiVoiceStatus.classList.add('hidden');
+      this.dom.geminiVoiceQuestion.classList.add('hidden');
+      this.dom.geminiVoiceQuestion.textContent = '';
+      this.dom.geminiVoiceAnswer.textContent = '';
+    }
 
     if (this.noticeText) {
       this.dom.qaBadge.textContent = 'Notice';
@@ -575,29 +915,23 @@ export class VoiceDockController {
       this.dom.qaAnswer.textContent = '';
       this.dom.qaStatus.textContent = '▶ Story resumes in a moment';
       this.dom.qaBars.classList.add('hidden');
-      this.dom.qaBookNudge.classList.add('hidden');
-      this.dom.micSubLabel.textContent = 'Hold to ask';
       return;
     }
 
     if (this.phase === 'holding') {
-      this.dom.qaBadge.textContent = '■ Story paused';
-      this.dom.qaQuestion.textContent = 'Listening… ask your question!';
+      this.dom.qaBadge.textContent = 'KAME IS LISTENING · STORY PAUSED';
+      this.dom.qaQuestion.textContent = 'Let go when you’re done';
       this.dom.qaAnswer.textContent = '';
-      this.dom.qaStatus.textContent = 'Release mic when done';
+      this.dom.qaStatus.textContent = '';
       this.dom.qaBars.classList.remove('hidden');
-      this.dom.qaBookNudge.classList.add('hidden');
-      this.dom.micSubLabel.textContent = 'Listening…';
     } else if (this.phase === 'thinking') {
       this.dom.qaBadge.textContent = '■ Story paused';
       this.dom.qaQuestion.textContent = 'Thinking…';
       this.dom.qaAnswer.textContent = '';
-      this.dom.qaStatus.textContent = 'Getting Gemini ready';
+      this.dom.qaStatus.textContent = 'Getting Kame ready';
       this.dom.qaBars.classList.add('hidden');
-      this.dom.qaBookNudge.classList.add('hidden');
-      this.dom.micSubLabel.textContent = 'Thinking…';
     } else if (this.phase === 'answering') {
-      this.dom.qaBadge.textContent = 'Gemini Marine Guide';
+      this.dom.qaBadge.textContent = 'Kame';
       this.dom.qaQuestion.textContent = this.inputTranscript
         ? `You asked: ${this.inputTranscript}`
         : 'You asked: …';
@@ -606,24 +940,8 @@ export class VoiceDockController {
         0,
         this.dom.qaAnswer.scrollWidth - this.dom.qaAnswer.clientWidth
       );
-      this.dom.qaStatus.textContent = '▶ Story resumes after the answer · Tap speaker or Esc to stop';
+      this.dom.qaStatus.textContent = '▶ Story resumes after the answer · Hold Kame or Esc to stop';
       this.dom.qaBars.classList.remove('hidden');
-      this.dom.qaBookNudge.classList.remove('hidden');
-      this.dom.micSubLabel.textContent = 'Tap to stop';
-    } else {
-      this.dom.qaBookNudge.classList.add('hidden');
-      const used = this.budget.getCount(this.hooks.getChapterKey());
-      const exhausted = this.settings.enabled && used >= this.settings.limitPerChapter;
-      this.dom.micSubLabel.classList.toggle(
-        'is-budget-ok',
-        this.settings.enabled && !exhausted && used > 0
-      );
-      this.dom.micSubLabel.classList.toggle('is-budget-full', exhausted);
-      this.dom.micSubLabel.textContent = !this.settings.enabled
-        ? 'Adult setup'
-        : used > 0
-          ? `${used}/${this.settings.limitPerChapter}`
-          : 'Hold to ask';
     }
   }
 }

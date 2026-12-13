@@ -403,7 +403,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.keyboard.press('x');
         assert.equal(await page.locator('#btn-xray').getAttribute('aria-pressed'), initialXray);
 
-        await page.keyboard.press('g');
+        await page.keyboard.press('k');
         await page.waitForFunction(() =>
           !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
         );
@@ -481,7 +481,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.waitForFunction(() =>
           document.getElementById('shortcuts-popover')?.matches(':popover-open') ?? false
         );
-        await page.keyboard.press('g');
+        await page.keyboard.press('k');
         assert.equal(
           await page.evaluate(() =>
             document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
@@ -500,7 +500,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.waitForFunction(() =>
           !(document.getElementById('guide-overlay')?.classList.contains('hidden') ?? true)
         );
-        await page.keyboard.press('g');
+        await page.keyboard.press('k');
         assert.equal(
           await page.evaluate(() =>
             document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false
@@ -515,7 +515,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.waitForTimeout(ESC_WAIT_MS);
 
         // Stacked unwinding: G -> ? -> Esc -> Esc
-        await page.keyboard.press('g');
+        await page.keyboard.press('k');
         await page.waitForFunction(() =>
           !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
         );
@@ -539,7 +539,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.waitForTimeout(ESC_WAIT_MS);
 
         // Stacked unwinding: G -> F -> Esc -> Esc
-        await page.keyboard.press('g');
+        await page.keyboard.press('k');
         await page.waitForFunction(() =>
           !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
         );
@@ -593,7 +593,7 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           const btn = document.getElementById('btn-story-archive') as HTMLButtonElement | null;
           return Boolean(btn && !btn.disabled);
         });
-        await page.keyboard.press('g');
+        await page.keyboard.press('k');
         await page.waitForFunction(() =>
           !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true)
         );

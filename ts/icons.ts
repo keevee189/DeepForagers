@@ -98,22 +98,79 @@ export function iconHtml(name: IconName, className = 'icon'): string {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 }
 
+export type KameLifeStage = 'hatchling' | 'juvenile' | 'adult' | 'elder';
+
+export interface KameIconOptions {
+  stage?: KameLifeStage;
+  detail?: 'compact' | 'full';
+}
+
+/** Computes Kame's life stage (`hatchling` → `elder`) from normalized chapter/phase progress. */
+export function getKameLifeStage(chapter?: number, chapterCount?: number): KameLifeStage {
+  if (!chapter || !chapterCount || chapterCount <= 1 || chapter <= 1) {
+    return chapterCount === 1 ? 'elder' : 'hatchling';
+  }
+  const progress = Math.max(0, Math.min(1, (chapter - 1) / (chapterCount - 1)));
+  if (progress < 0.25) return 'hatchling';
+  if (progress < 0.55) return 'juvenile';
+  if (progress < 0.85) return 'adult';
+  return 'elder';
+}
+
 /**
- * Returns the bespoke Kame (sea-sage turtle) guide icon SVG (`120x120` viewBox).
- * Head and glasses rims are sized for crisp legibility at 48px, with the sparkle
- * at top-right so it stays clear of the bottom-right beat-count badge.
+ * Returns the bespoke Kame (sea-sage turtle) guide icon SVG (`120x120` viewBox)
+ * in dorsal view across 4 life stages (`hatchling` → `elder`).
  */
-export function kameIconSvg(className = 'kame-icon-svg'): string {
+export function kameIconSvg(
+  className = 'kame-icon-svg',
+  options: KameIconOptions = {}
+): string {
+  const stage = options.stage ?? 'adult';
+  const detail = options.detail ?? 'compact';
+  const shellColor =
+    stage === 'hatchling'
+      ? '#263842'
+      : stage === 'juvenile'
+        ? '#5f7440'
+        : stage === 'elder'
+          ? '#277c5c'
+          : '#2f8f6a';
+  const scuteStroke = stage === 'hatchling' ? '#8eaab8' : '#bfe8a8';
+  const headR = stage === 'hatchling' ? 21.5 : 19.5;
+  const eyeRx = stage === 'hatchling' ? 4.8 : 4.2;
+  const eyeRy = stage === 'hatchling' ? 5.6 : 5.2;
+
+  const barnacle1 =
+    stage === 'adult' || stage === 'elder'
+      ? `<circle cx="74" cy="77" r="4.8" fill="#d8cfc0" stroke="#7d7264" stroke-width="1.2"/>
+         <circle cx="74" cy="77" r="1.8" fill="#5e5449"/>`
+      : '';
+  const elderCompact =
+    stage === 'elder'
+      ? `<path d="M51 54c4-3 14-3 18 0 2 3-2 7-9 7s-11-4-9-7z" fill="#8cc63f" stroke="#5c8e22" stroke-width="1.2"/>
+         <path d="M46 25.5q5.5-2.8 10.5 0M63.5 25.5q5.5-2.8 10.5 0" stroke="#f0f7f4" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+         <path d="M43 41.5q2.5 1.8 5 0M72 41.5q2.5 1.8 5 0" stroke="#3c7a56" stroke-width="1.4" fill="none" stroke-linecap="round"/>`
+      : '';
+  const elderFull =
+    stage === 'elder' && detail === 'full'
+      ? `<circle cx="47" cy="82" r="4" fill="#d8cfc0" stroke="#7d7264" stroke-width="1.1"/>
+         <circle cx="47" cy="82" r="1.4" fill="#5e5449"/>
+         <path d="M52 97c-1 6-3 10-2 13M60 99c0 6 1 10 0 14M68 97c1 6 3 10 2 13" stroke="#78b434" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+      : '';
+
   return `<svg class="${className}" viewBox="0 0 120 120" aria-hidden="true">
     <ellipse cx="28" cy="60" rx="15.5" ry="7.8" transform="rotate(-25 28 60)" fill="#5fbf6a"/>
     <ellipse cx="92" cy="60" rx="15.5" ry="7.8" transform="rotate(25 92 60)" fill="#5fbf6a"/>
     <ellipse cx="36" cy="93" rx="10.5" ry="5.8" transform="rotate(30 36 93)" fill="#5fbf6a"/>
     <ellipse cx="84" cy="93" rx="10.5" ry="5.8" transform="rotate(-30 84 93)" fill="#5fbf6a"/>
-    <ellipse cx="60" cy="74" rx="29" ry="25" fill="#2f8f6a"/>
-    <path d="M60 53l10 8-4 12h-12l-4-12zM44 65l10 8M76 65l-10 8M48 86l6-14M72 86l-6-14M54 73h12" stroke="#bfe8a8" stroke-width="2" fill="none" stroke-linejoin="round"/>
-    <circle cx="60" cy="34" r="19.5" fill="#7fd48a"/>
-    <ellipse cx="52" cy="33" rx="4.2" ry="5.2" fill="#1b2340"/>
-    <ellipse cx="68" cy="33" rx="4.2" ry="5.2" fill="#1b2340"/>
+    ${elderFull}
+    <ellipse cx="60" cy="74" rx="29" ry="25" fill="${shellColor}"/>
+    <path d="M60 53l10 8-4 12h-12l-4-12zM44 65l10 8M76 65l-10 8M48 86l6-14M72 86l-6-14M54 73h12" stroke="${scuteStroke}" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    ${barnacle1}
+    ${elderCompact}
+    <circle cx="60" cy="34" r="${headR}" fill="#7fd48a"/>
+    <ellipse cx="52" cy="33" rx="${eyeRx}" ry="${eyeRy}" fill="#1b2340"/>
+    <ellipse cx="68" cy="33" rx="${eyeRx}" ry="${eyeRy}" fill="#1b2340"/>
     <circle cx="53.6" cy="30.8" r="1.6" fill="#fff"/>
     <circle cx="69.6" cy="30.8" r="1.6" fill="#fff"/>
     <path d="M53.5 42.5q6.5 5 13 0" stroke="#1b5f3a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
@@ -126,6 +183,28 @@ export function kameIconSvg(className = 'kame-icon-svg'): string {
     <path d="M59.6 32.2q0.4-2.2 0.8 0" stroke="#b4690e" stroke-width="2.6" fill="none"/>
     <path d="M44.2 32l-5.2-2.2M75.8 32l5.2-2.2" stroke="#b4690e" stroke-width="2.4" stroke-linecap="round"/>
     <path fill="#0f294a" d="M92 14l2.2 6.2 6.2 2.2-6.2 2.2-2.2 6.2-2.2-6.2-6.2-2.2 6.2-2.2z"/>
+  </svg>`;
+}
+
+/** Returns Kame's pale ventral (belly) SVG for the chapter-beat flip animation. */
+export function kameVentralIconSvg(
+  stage: KameLifeStage = 'adult',
+  className = 'kame-icon-svg'
+): string {
+  const headR = stage === 'hatchling' ? 20.5 : 18.5;
+  return `<svg class="${className}" viewBox="0 0 120 120" aria-hidden="true">
+    <ellipse cx="28" cy="60" rx="15.5" ry="7.8" transform="rotate(-25 28 60)" fill="#77cf81"/>
+    <ellipse cx="92" cy="60" rx="15.5" ry="7.8" transform="rotate(25 92 60)" fill="#77cf81"/>
+    <ellipse cx="36" cy="93" rx="10.5" ry="5.8" transform="rotate(30 36 93)" fill="#77cf81"/>
+    <ellipse cx="84" cy="93" rx="10.5" ry="5.8" transform="rotate(-30 84 93)" fill="#77cf81"/>
+    <ellipse cx="60" cy="74" rx="29" ry="25" fill="#2c7a5c"/>
+    <ellipse cx="60" cy="74" rx="23.5" ry="20" fill="#e4f3d8" stroke="#b6d6a8" stroke-width="1.8"/>
+    <path d="M60 55v38M43 66h34M41 76h38M46 86h28" stroke="#9ec492" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    <circle cx="60" cy="35" r="${headR}" fill="#90de9a"/>
+    <path d="M51 39q9 5 18 0" stroke="#2d7249" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="48" cy="35" r="2.4" fill="#ffb3b3" opacity=".6"/>
+    <circle cx="72" cy="35" r="2.4" fill="#ffb3b3" opacity=".6"/>
+    <path fill="#0f294a" d="M26 14l2.2 6.2 6.2 2.2-6.2 2.2-2.2 6.2-2.2-6.2-6.2-2.2 6.2-2.2z"/>
   </svg>`;
 }
 

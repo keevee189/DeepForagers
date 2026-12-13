@@ -357,7 +357,11 @@ export class DeepForagersApp {
         this._markDirty(false);
       });
     }
-    this.hud = new HudController(this.dom, () => this._buildStoryBeatMeta());
+    this.hud = new HudController(
+      this.dom,
+      () => this._buildStoryBeatMeta(),
+      () => this.voiceDock.syncVisibility()
+    );
     this.overlays = new OverlaysController(this.dom, {
       getState: () => this.state,
       renderEntityPortrait: (canvas, target) => this.renderer.renderEntityPortrait(canvas, target),
@@ -392,6 +396,8 @@ export class DeepForagersApp {
       setAudioDucking: (ducking) => this.audio.setDucking(ducking),
       isPendingAppReload: () => this.pendingAppReload,
       scheduleAppReload: () => this._scheduleAppReload(),
+      getKameStage: () => this.hud.getKameStage(),
+      onSyncVoiceButtons: () => this.voiceDock.syncActionButtons(),
     });
     this.atlas = new ExpeditionAtlasController(this.dom, {
       onLaunchDiver: (diver) => {
@@ -415,19 +421,25 @@ export class DeepForagersApp {
         storyCard: this.dom.storyCard,
         storyIcon: this.dom.storyIcon,
         storyBody: this.dom.storyBody,
-        micWrap: requireElement('voice-mic-wrap'),
-        lockedToast: requireElement('voice-locked-toast'),
-        micBtn: requireElement<HTMLButtonElement>('voice-mic-btn'),
-        micBudgetArc: requireElement<SVGCircleElement>('voice-budget-arc'),
-        micSubLabel: requireElement('voice-mic-sub'),
+        kameBtn: this.dom.btnStoryArchive,
+        kameHoldRingArc: requireElement<SVGCircleElement>('kame-hold-ring-arc'),
+        kameMicBadge: requireElement('kame-mic-badge'),
+        kameVoiceCount: requireElement('kame-voice-count'),
+        kameHoldHint: requireElement('kame-hold-hint'),
         qaPanel: requireElement('voice-qa-panel'),
         qaBadge: requireElement('voice-qa-badge'),
         qaQuestion: requireElement('voice-qa-question'),
         qaAnswer: requireElement('voice-qa-answer'),
         qaStatus: requireElement('voice-qa-status'),
-        qaBookNudge: requireElement('voice-book-nudge'),
         qaBars: requireElement('voice-qa-bars'),
         btnTypeInstead: requireElement<HTMLButtonElement>('btn-voice-type-instead'),
+        geminiChatInput: this.dom.geminiChatInput,
+        btnGeminiSend: this.dom.btnGeminiSend,
+        geminiVoiceStatus: this.dom.geminiVoiceStatus,
+        geminiVoiceQuestion: requireElement('gemini-voice-question'),
+        geminiVoiceAnswer: requireElement('gemini-voice-answer'),
+        factAskInput: this.dom.factAskInput,
+        btnFactAskSend: this.dom.btnFactAskSend,
         btnSettingsVoice: requireElement<HTMLButtonElement>('btn-settings-voice'),
         settingsVoiceGate: requireElement('settings-voice-gate'),
         settingsVoiceChallenge: requireElement('settings-voice-challenge'),
@@ -439,8 +451,12 @@ export class DeepForagersApp {
         settingsVoiceLimitSelect: requireElement<HTMLSelectElement>('settings-voice-limit-select'),
       },
       {
-        getSystemInstruction: () => {
-          const snapshot = buildChatSnapshot(this.state, this._buildLiveSceneFactData());
+        getSystemInstruction: (mode) => {
+          const factData =
+            mode === 'fact' || mode === 'chat'
+              ? (this.overlays.getActiveFactData() ?? this._buildLiveSceneFactData())
+              : this._buildLiveSceneFactData();
+          const snapshot = buildChatSnapshot(this.state, factData);
           return buildSystemInstruction(snapshot, this.hud.getFullStoryLog());
         },
         getChapterKey: () => {
@@ -450,6 +466,8 @@ export class DeepForagersApp {
         isDiveStarted: () => this.started && this.dom.welcomeOverlay.classList.contains('hidden'),
         isScreensaverActive: () => this.screensaverActive,
         isGeminiEnabled: () => this.geminiEnabled,
+        isGeminiDrawerOpen: () => this.overlays.isGeminiOpen(),
+        isChatStreaming: () => this.overlays.isChatStreaming(),
         onSuspendStory: () => {
           this.narrator.suspend('pause');
           this._markDirty(true);
@@ -463,8 +481,27 @@ export class DeepForagersApp {
         onRecordQa: (question, answer) => {
           this.hud.appendVoiceQaToStoryLog(question, answer);
         },
+        onRecordChatQa: (mode, question, answer) => {
+          if (mode === 'fact' && !this.overlays.isGeminiOpen()) {
+            this.overlays.openGeminiDrawer(undefined);
+          }
+          this.overlays.appendVoiceTurnToDrawer(question, answer);
+          this.hud.appendVoiceQaToStoryLog(question, answer);
+        },
+        onTapKame: () => {
+          if (this.overlays.isGeminiOpen()) {
+            this.overlays.closeGeminiDrawer(true);
+          } else if (!this.dom.btnStoryArchive.disabled) {
+            this.dom.btnStoryArchive.click();
+          }
+        },
         onOpenTypeInstead: () => {
           this.overlays.openGeminiDrawer(undefined, this._buildLiveSceneFactData());
+        },
+        onOpenFactDrawerForVoice: () => {
+          if (!this.overlays.isGeminiOpen()) {
+            this.overlays.openGeminiDrawer(undefined);
+          }
         },
       }
     );
@@ -713,6 +750,7 @@ export class DeepForagersApp {
       factDesc: requireElement('fact-desc'),
       factInteractionText: requireElement('fact-interaction-text'),
       factAskBar: requireElement('fact-ask-bar'),
+      factKameIcon: requireElement('fact-kame-icon'),
       factAskForm: requireElement<HTMLFormElement>('fact-ask-form'),
       factAskInput: requireElement<HTMLInputElement>('fact-ask-input'),
       btnFactOpenDrawer: requireElement<HTMLButtonElement>('btn-fact-open-drawer'),
@@ -720,6 +758,7 @@ export class DeepForagersApp {
       geminiDrawer: requireElement('gemini-drawer'),
       geminiZoneBar: requireElement('gemini-zone-bar'),
       geminiPortrait: requireElement<HTMLCanvasElement>('gemini-portrait'),
+      geminiEyebrowIcon: requireElement('gemini-eyebrow-icon'),
       geminiEyebrowText: requireElement('gemini-eyebrow-text'),
       geminiEntityName: requireElement('gemini-entity-name'),
       geminiEntityMeta: requireElement('gemini-entity-meta'),
@@ -730,8 +769,10 @@ export class DeepForagersApp {
       geminiFactSummary: requireElement('gemini-fact-summary'),
       geminiStarterChips: requireElement('gemini-starter-chips'),
       geminiMessages: requireElement('gemini-messages'),
+      geminiVoiceStatus: requireElement('gemini-voice-status'),
       geminiChatForm: requireElement<HTMLFormElement>('gemini-chat-form'),
       geminiChatInput: requireElement<HTMLInputElement>('gemini-chat-input'),
+      geminiFooter: requireElement('gemini-footer'),
       btnGeminiFontToggle: requireElement<HTMLButtonElement>('btn-gemini-font-toggle'),
       btnExpandGemini: requireElement<HTMLButtonElement>('btn-expand-gemini'),
       btnCloseGemini: requireElement<HTMLButtonElement>('btn-close-gemini'),
@@ -843,7 +884,7 @@ export class DeepForagersApp {
     this.dom.playPauseIcon.innerHTML = iconHtml('pause');
     this.dom.xrayIcon.innerHTML = iconHtml('xray');
     this.dom.settingsIcon.innerHTML = iconHtml('settings');
-    this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg');
+    this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', { stage: 'hatchling' });
     this.dom.liveReplayIcon.innerHTML = iconHtml('rotateCcw', 'icon-2xs');
     this.dom.soundIcon.innerHTML = iconHtml('volume2');
     this.dom.narratorIcon.innerHTML = iconHtml('mic');
@@ -887,16 +928,16 @@ export class DeepForagersApp {
     const btn = this.dom.btnStoryArchive;
     btn.classList.toggle('is-offline', !this.geminiEnabled);
     if (this.geminiEnabled) {
-      this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg');
-      const tip = 'Ask Kame (KAH-meh) · a Gemini-powered chat (G)';
-      btn.setAttribute('data-tooltip', tip);
-      btn.title = tip;
+      this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', {
+        stage: this.hud.getKameStage(),
+      });
     } else {
       this.dom.storyArchiveIcon.innerHTML = iconHtml('archive', 'icon-sm');
-      const tip = 'Open Dive Story Log (G)';
+      const tip = 'Open Dive Story Log (K)';
       btn.setAttribute('data-tooltip', tip);
       btn.title = tip;
     }
+    this.voiceDock.syncVisibility();
   }
 
   /** Queries `/api/health` to enable or hide Gemini Sidekick controls and detect server build updates. */
@@ -1345,6 +1386,7 @@ export class DeepForagersApp {
       const q = this.dom.geminiChatInput.value.trim();
       if (q.length > 0) {
         this.dom.geminiChatInput.value = '';
+        this.voiceDock.syncActionButtons();
         void this.overlays.submitGeminiQuestion(q);
       }
     });
@@ -1607,8 +1649,6 @@ export class DeepForagersApp {
         !this._isShortcutsOpen() &&
         !this.overlays.isGuideOpen() &&
         !this._isCompleteOpen() &&
-        !this.overlays.isGeminiOpen() &&
-        !this.overlays.isFactOpen() &&
         this.voiceDock.handleKeyDown(e)
       ) {
         return;
@@ -1636,23 +1676,6 @@ export class DeepForagersApp {
           this.dom.btnGuide.click();
         } else {
           this.dom.btnCloseGuide.click();
-        }
-      } else if (key === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (
-          !this.started ||
-          this._isSettingsOpen() ||
-          this._isShortcutsOpen() ||
-          this.overlays.isGuideOpen() ||
-          this._isCompleteOpen()
-        ) {
-          return;
-        }
-        if (this.overlays.isGeminiOpen()) {
-          e.preventDefault();
-          this.overlays.closeGeminiDrawer(true);
-        } else if (!this.dom.btnStoryArchive.disabled) {
-          e.preventDefault();
-          this.dom.btnStoryArchive.click();
         }
       } else if (key === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (
@@ -3591,6 +3614,8 @@ export class DeepForagersApp {
       depthMeters: Math.max(0, Math.round(s.whale.depth)),
       oxygenPct: Math.max(0, Math.min(100, Math.round(s.whale.oxygen))),
       bpm: Math.max(0, Math.round(s.whale.bpm)),
+      kameStep: getDiverPhaseStepIndex(s.phase) + 1,
+      kameStepCount: 4,
     };
   }
 

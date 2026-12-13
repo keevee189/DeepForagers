@@ -258,7 +258,7 @@
         <div class="shortcut-row"><kbd>M</kbd><span>Mute / Unmute Audio</span></div>
         <div class="shortcut-row"><kbd>N</kbd><span>Toggle Narrator Voice</span></div>
         <div class="shortcut-row"><kbd>F</kbd><span>Open Field Guide</span></div>
-        <div class="shortcut-row"><kbd>G</kbd><span>Ask Gemini (Live Scene)</span></div>
+        <div class="shortcut-row"><kbd>K</kbd><span>Ask Kame · tap to chat, hold to talk</span></div>
         <div class="shortcut-row"><kbd>T</kbd><span>Expand / Restore Gemini Window</span></div>
         <div class="shortcut-row"><kbd>,</kbd><span>Open / Close Settings (↑/↓ to navigate)</span></div>
         <div class="shortcut-row"><kbd>Esc</kbd><span>Close Panel / Exit Cinema Mode</span></div>
@@ -466,40 +466,6 @@
         <div class="story-spotlight-bar" id="story-spotlight-bar" aria-hidden="true">
           <div class="story-spotlight-fill" id="story-spotlight-fill"></div>
         </div>
-        <div class="voice-mic-wrap hidden" id="voice-mic-wrap">
-          <div class="voice-locked-toast hidden" id="voice-locked-toast" role="status" aria-live="polite"></div>
-          <button
-            type="button"
-            class="voice-mic-btn"
-            id="voice-mic-btn"
-            aria-label="Hold to ask Gemini a question by voice (V)"
-            title="Hold to ask a question (or hold V)"
-          >
-            <svg class="voice-budget-ring" viewBox="0 0 64 64" aria-hidden="true">
-              <circle class="voice-budget-track" cx="32" cy="32" r="29" />
-              <circle class="voice-budget-arc" id="voice-budget-arc" cx="32" cy="32" r="29" />
-            </svg>
-            <span class="voice-wave-rings" aria-hidden="true">
-              <span class="voice-wave-ring r1"></span>
-              <span class="voice-wave-ring r2"></span>
-              <span class="voice-wave-ring r3"></span>
-            </span>
-            <span class="voice-mic-glyph" aria-hidden="true">
-              <svg class="voice-icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="3" width="6" height="11" rx="3" />
-                <path d="M5 11a7 7 0 0 0 14 0" />
-                <line x1="12" y1="18" x2="12" y2="21" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-              </svg>
-              <svg class="voice-icon-speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-                <path d="M18.5 5.5a9 9 0 0 1 0 13" />
-              </svg>
-            </span>
-          </button>
-          <span class="voice-mic-sub" id="voice-mic-sub">Hold to ask</span>
-        </div>
         <div class="story-icon" id="story-icon" aria-hidden="true">🌊</div>
         <div class="voice-qa-panel hidden" id="voice-qa-panel">
           <div class="voice-qa-top">
@@ -513,13 +479,6 @@
           <div class="voice-qa-answer" id="voice-qa-answer"></div>
           <div class="voice-qa-bottom-row">
             <div class="voice-qa-status" id="voice-qa-status">Release mic when done</div>
-            <span class="voice-book-nudge hidden" id="voice-book-nudge" aria-hidden="true">
-              Full Chat
-              <svg class="voice-book-arrow" viewBox="0 0 20 14" width="16" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="2" y1="7" x2="17" y2="7" />
-                <polyline points="11 2 17 7 11 12" />
-              </svg>
-            </span>
           </div>
         </div>
         <div class="story-body" id="story-body">
@@ -557,18 +516,33 @@
             Choose a deep-diving champion and plunge beneath the waves.
           </p>
         </div>
-        <button
-          type="button"
-          class="story-archive-btn"
-          id="btn-story-archive"
-          aria-label="Ask Kame, a Gemini-powered chat"
-          data-tooltip="Ask Kame (KAH-meh) · a Gemini-powered chat (G)"
-          title="Ask Kame (KAH-meh) · a Gemini-powered chat (G)"
-          disabled
-        >
-          <span class="story-archive-icon" id="story-archive-icon" aria-hidden="true"></span>
-          <span class="story-archive-count" id="story-archive-count">0</span>
-        </button>
+        <div class="kame-dock-wrap" id="kame-dock-wrap">
+          <div class="kame-hold-hint hidden" id="kame-hold-hint" role="status" aria-live="polite">Tap to chat · Hold to talk</div>
+          <button
+            type="button"
+            class="story-archive-btn"
+            id="btn-story-archive"
+            aria-label="Ask Kame, a Gemini-powered chat"
+            data-tooltip="Ask Kame (KAH-meh) · tap to chat, hold to talk (K)"
+            title="Ask Kame (KAH-meh) · tap to chat, hold to talk (K)"
+            disabled
+          >
+            <svg class="kame-hold-ring" viewBox="0 0 60 60" aria-hidden="true">
+              <circle class="kame-hold-ring-track" cx="30" cy="30" r="27" />
+              <circle class="kame-hold-ring-arc" id="kame-hold-ring-arc" cx="30" cy="30" r="27" />
+            </svg>
+            <span class="story-archive-icon" id="story-archive-icon" aria-hidden="true"></span>
+            <span class="kame-mic-badge hidden" id="kame-mic-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0" />
+                <line x1="12" y1="18" x2="12" y2="21" />
+              </svg>
+            </span>
+            <span class="kame-voice-count hidden" id="kame-voice-count" aria-hidden="true"></span>
+            <span class="story-archive-count" id="story-archive-count">0</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -742,9 +716,9 @@
       </div>
       <div class="fact-ask-bar hidden" id="fact-ask-bar">
         <div class="fact-ask-head">
-          <span class="gemini-badge">
-            <svg class="icon-2xs" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg>
-            Ask Gemini
+          <span class="gemini-badge" title="Ask Kame, a Gemini-powered chat" aria-label="Ask Kame, a Gemini-powered chat">
+            <span class="fact-kame-icon" id="fact-kame-icon" aria-hidden="true"></span>
+            Ask Kame
           </span>
           <button type="button" class="fact-open-drawer-btn" id="btn-fact-open-drawer">3 quick ideas &rarr;</button>
         </div>
@@ -753,16 +727,28 @@
             id="fact-ask-input"
             type="text"
             maxlength="600"
-            placeholder="Ask about this creature..."
+            placeholder="Ask Kame about this creature..."
             autocomplete="off"
           />
-          <button type="submit" id="btn-fact-ask-send">Ask</button>
+          <button type="submit" id="btn-fact-ask-send" class="kame-action-btn" aria-label="Send question" disabled>
+            <svg class="kame-send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="19" x2="12" y2="5" />
+              <polyline points="5 12 12 5 19 12" />
+            </svg>
+            <svg class="kame-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0" />
+              <line x1="12" y1="18" x2="12" y2="21" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+            </svg>
+            <span class="kame-action-voice-count hidden" aria-hidden="true"></span>
+          </button>
         </form>
       </div>
     </div>
 
     <!-- Bottom-Right Context-Aware Gemini Sidekick Drawer -->
-    <div class="gemini-drawer hidden" id="gemini-drawer" data-zone="sunlight" role="dialog" aria-modal="false" aria-label="Ask Gemini Marine Guide">
+    <div class="gemini-drawer hidden" id="gemini-drawer" data-zone="sunlight" role="dialog" aria-modal="false" aria-label="Ask Kame, a Gemini-powered chat">
       <div class="fact-zone-bar" id="gemini-zone-bar" aria-hidden="true"></div>
       <div class="gemini-window-controls">
         <button
@@ -795,8 +781,8 @@
         </div>
         <div class="gemini-title-block">
           <div class="gemini-eyebrow">
-            <svg class="icon-2xs" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg>
-            <span id="gemini-eyebrow-text">GEMINI MARINE GUIDE</span>
+            <span class="gemini-eyebrow-icon" id="gemini-eyebrow-icon" aria-hidden="true"></span>
+            <span id="gemini-eyebrow-text">ASK KAME</span>
           </div>
           <h3 id="gemini-entity-name">Colossal Squid</h3>
           <div class="gemini-entity-meta" id="gemini-entity-meta">Midnight Zone • 1,140 m • 115 atm</div>
@@ -817,15 +803,34 @@
       <div class="gemini-messages" id="gemini-messages" aria-live="polite"></div>
       <div class="gemini-starter-chips" id="gemini-starter-chips" role="group" aria-label="Quick starter questions"></div>
       <form class="gemini-chat-form" id="gemini-chat-form">
-        <input
-          id="gemini-chat-input"
-          type="text"
-          maxlength="600"
-          placeholder="Ask a follow-up question..."
-          autocomplete="off"
-        />
-        <button type="submit" id="btn-gemini-send">Send</button>
+        <div class="gemini-chat-input-slot" id="gemini-chat-input-slot">
+          <input
+            id="gemini-chat-input"
+            type="text"
+            maxlength="600"
+            placeholder="Ask Kame a follow-up question..."
+            autocomplete="off"
+          />
+          <div class="gemini-voice-status hidden" id="gemini-voice-status" aria-live="polite">
+            <div class="gemini-voice-question hidden" id="gemini-voice-question"></div>
+            <div class="gemini-voice-answer" id="gemini-voice-answer"></div>
+          </div>
+        </div>
+        <button type="submit" id="btn-gemini-send" class="kame-action-btn" aria-label="Send question" disabled>
+          <svg class="kame-send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="19" x2="12" y2="5" />
+            <polyline points="5 12 12 5 19 12" />
+          </svg>
+          <svg class="kame-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0" />
+            <line x1="12" y1="18" x2="12" y2="21" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+          </svg>
+          <span class="kame-action-voice-count hidden" aria-hidden="true"></span>
+        </button>
       </form>
+      <div class="gemini-footer" id="gemini-footer">Powered by Google Gemini · Gemini can make mistakes</div>
     </div>
 
     <!-- Field Guide / Trip Journal Modal -->
