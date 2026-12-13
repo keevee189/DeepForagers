@@ -1430,6 +1430,10 @@ html, body {
     transform: translateY(0);
   }
 
+  .story-card.is-voice-active .story-archive-btn[data-tooltip]::after {
+    opacity: 0;
+  }
+
   .phase-step[data-tooltip]::after {
     top: auto;
     bottom: calc(100% + 10px);
@@ -1467,7 +1471,8 @@ html, body {
   margin: 0;
   color: inherit;
   max-width: none;
-  max-height: none;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   width: min(304px, calc(100vw - 32px));
   background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
@@ -1677,7 +1682,8 @@ html, body {
   margin: 0;
   color: inherit;
   max-width: none;
-  max-height: none;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   width: min(296px, calc(100vw - 32px));
   background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
@@ -2713,10 +2719,10 @@ html, body {
 .story-spotlight-bar {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  left: 18px;
+  right: 18px;
   height: 3px;
-  border-radius: 18px 18px 0 0;
+  border-radius: 999px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.08);
   opacity: 0;
@@ -3977,8 +3983,9 @@ dialog.overlay.complete-overlay:not([open]) {
   contain: layout paint;
   border-radius: 18px;
   padding: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   z-index: 40;
   animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -4097,6 +4104,9 @@ dialog.overlay.complete-overlay:not([open]) {
 .fact-paper {
   margin: 12px 12px 0;
   padding: 12px 13px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   background: var(--gd-paper);
   border: 1px solid var(--gd-paper-border);
   border-radius: 14px;
@@ -4146,6 +4156,7 @@ dialog.overlay.complete-overlay:not([open]) {
 .fact-ask-bar {
   margin: 0;
   padding: 10px 12px 12px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -7213,7 +7224,12 @@ dialog.overlay.complete-overlay:not([open]) {
 
 /* Mobile/touch GPU optimization: avoid stacked live backdrop-filter blur over the 60 Hz canvas */
 @media (hover: none) {
-  .story-dock,
+  .story-dock {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--glass-bg-modal);
+    contain: layout;
+  }
   .atlas-preview-card,
   .overlay.complete-overlay,
   .complete-card,
@@ -7257,9 +7273,7 @@ dialog.overlay.complete-overlay:not([open]) {
   }
   .brand-pill.is-complete-ready,
   .narrator-eq span,
-  .story-archive-box.is-pulsing,
   .gemini-speak-btn.is-speaking,
-  .gemini-cursor,
   .settings-popover,
   .shortcuts-popover,
   .fact-popup,
@@ -7268,9 +7282,7 @@ dialog.overlay.complete-overlay:not([open]) {
   .gemini-chip.is-expanded-chip,
   .gemini-chip-tab,
   .reel-prompt-card,
-  .reel-prompt-scrim,
-  .voice-wave-ring,
-  .voice-book-arrow {
+  .reel-prompt-scrim {
     animation: none;
   }
   .voice-qa-answer {
@@ -7282,11 +7294,8 @@ dialog.overlay.complete-overlay:not([open]) {
 .settings-voice-gate.hidden,
 .settings-voice-error.hidden,
 .settings-voice-limit-row.hidden,
-.voice-mic-wrap.hidden,
-.voice-locked-toast.hidden,
 .voice-qa-panel.hidden,
 .voice-qa-bars.hidden,
-.voice-book-nudge.hidden,
 .story-icon.hidden,
 .story-body.hidden {
   display: none;
@@ -7432,11 +7441,13 @@ dialog.overlay.complete-overlay:not([open]) {
   display: none;
 }
 
-.kame-action-btn.is-mic-mode .kame-send-icon {
+.kame-action-btn.is-mic-mode .kame-send-icon,
+.kame-action-btn.is-voice-exhausted .kame-send-icon {
   display: none;
 }
 
-.kame-action-btn.is-mic-mode .kame-mic-icon {
+.kame-action-btn.is-mic-mode .kame-mic-icon,
+.kame-action-btn.is-voice-exhausted .kame-mic-icon {
   display: block;
 }
 
@@ -7688,41 +7699,6 @@ dialog.overlay.complete-overlay:not([open]) {
   color: rgba(186, 224, 248, 0.82);
 }
 
-.voice-book-nudge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.73rem;
-  font-weight: 700;
-  color: #ffe28a;
-  white-space: nowrap;
-}
-
-.voice-book-arrow {
-  display: inline-block;
-  font-size: 0.85rem;
-  animation: voiceBookWave 1.2s ease-in-out infinite;
-}
-
-@keyframes voiceBookWave {
-  0%, 100% {
-    transform: translate(0, 0);
-    opacity: 0.75;
-  }
-  25% {
-    transform: translate(4px, -2px);
-    opacity: 1;
-  }
-  50% {
-    transform: translate(8px, 0);
-    opacity: 1;
-  }
-  75% {
-    transform: translate(4px, 2px);
-    opacity: 0.9;
-  }
-}
-
 @media (max-width: 768px), (max-height: 600px) {
   #app.is-rare-episode .mission-card,
   #app.is-rare-episode .expedition-globe-card,
@@ -7765,5 +7741,24 @@ dialog.overlay.complete-overlay:not([open]) {
   .kame-icon-svg {
     width: 40px;
     height: 40px;
+  }
+  .kame-action-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-height: 600px) {
+  .fact-popup {
+    bottom: 10px;
+    max-height: calc(100vh - 76px);
+  }
+  .fact-paper {
+    margin: 8px 10px 0;
+    padding: 9px 11px;
+  }
+  .fact-ask-bar {
+    padding: 8px 10px 10px;
+    gap: 6px;
   }
 }

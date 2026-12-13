@@ -249,7 +249,7 @@ export const EPISODE_CATALOG: Record<RareEpisodeId, EpisodeMeta> = {
       depthLabel: 'Antarctic Peninsula • 0–60 m',
       desc: 'Three cooperating humpbacks herd scattered Antarctic krill by diving to 50 m and exhaling a rising curtain of air. Under Boyle’s Law (r ∝ (1 + d/10)⁻¹/³), every bubble swells as pressure drops on its climb, weaving an acoustic cage. A 120 dB trumpet call pins the swarm while pod mates guard the net floor and the lead giant rockets upward with an 80° gaping jaw—engulfing the krill and 15,000 gallons of water before clamping shut, submerging, and pressing seawater out through keratin baleen.',
       interaction:
-        'Toggle X-Ray (X) during the lunge and filter chapters to inspect the pleated ventral throat pouch, krill swirl, and keratin baleen sieve—or click the pod anytime to ask Gemini about whale acoustics!',
+        'Toggle X-Ray (X) during the lunge and filter chapters to inspect the pleated ventral throat pouch, krill swirl, and keratin baleen sieve—or click the pod anytime to ask Kame about whale acoustics!',
     },
   },
   orca_wave_wash: {

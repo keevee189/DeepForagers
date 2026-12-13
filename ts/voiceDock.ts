@@ -20,7 +20,6 @@ export const KAME_HOLD_NUDGE_MS = 2400;
 export const KAME_SHORT_TAP_WINDOW_MS = 5000;
 export const LOCKED_VOICE_TOAST_MESSAGE =
   'Grown-up setup (18+) needed — turn on Voice Questions in Settings.';
-export const LOCKED_VOICE_TOAST_MS = 3000;
 
 export interface VoiceQaSettings {
   enabled: boolean;
@@ -187,6 +186,7 @@ export interface VoiceDockHooks {
   onTapKame: () => void;
   onOpenTypeInstead: () => void;
   onOpenFactDrawerForVoice: () => void;
+  onKameVoiceIdle?: () => void;
 }
 
 /** Coordinates Kame tap-to-chat / hold-to-talk, shared chat mic/send, adult gate, and Gemini Live turns. */
@@ -214,6 +214,7 @@ export class VoiceDockController {
   private kKeyHoldTimer: number | null = null;
   private kKeyHoldTriggered = false;
   private readonly qaBarSpans: HTMLElement[];
+  private readonly chatMicCancels: Array<() => void> = [];
 
   constructor(
     private readonly dom: VoiceDockDom,
@@ -266,12 +267,21 @@ export class VoiceDockController {
     this.syncVisibility();
   }
 
-  /** Returns true when voice hold-to-talk is unlocked, online, Gemini-enabled, and within budget. */
-  public canUseVoiceHold(): boolean {
+  /** Returns true when voice hold-to-talk is unlocked, mic is allowed, online, and Gemini is enabled. */
+  public voiceFeatureActive(): boolean {
     if (!this.settings.enabled || this.micDenied) return false;
     const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
-    if (!online || !this.hooks.isGeminiEnabled()) return false;
-    return !this.budget.isAtLimit(this.hooks.getChapterKey(), this.settings.limitPerChapter);
+    return online && this.hooks.isGeminiEnabled();
+  }
+
+  /** Returns true when the per-dive voice question budget has reached its limit. */
+  public isBudgetExhausted(): boolean {
+    return this.budget.isAtLimit(this.hooks.getChapterKey(), this.settings.limitPerChapter);
+  }
+
+  /** Returns true when voice hold-to-talk is unlocked, online, Gemini-enabled, and within budget. */
+  public canUseVoiceHold(): boolean {
+    return this.voiceFeatureActive() && !this.isBudgetExhausted();
   }
 
   /** Returns true while voice capture, thinking, or spoken answering is holding the chapter clock. */
@@ -308,8 +318,7 @@ export class VoiceDockController {
   /** Syncs Kame mic badge, orange/red budget ring & counter, first-time hint, and shared mic/send buttons. */
   public syncVisibility(): void {
     const voiceReady = this.canUseVoiceHold();
-    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
-    const voiceFeatureActive = this.settings.enabled && online && this.hooks.isGeminiEnabled() && !this.micDenied;
+    const voiceFeatureActive = this.voiceFeatureActive();
     const used = this.budget.getCount(this.hooks.getChapterKey());
     const limit = this.settings.limitPerChapter;
     const ring = computeVoiceBudgetRing(used, limit);
@@ -357,9 +366,7 @@ export class VoiceDockController {
   /** Syncs the shared mic/send buttons in the Kame chat drawer and creature fact card. */
   public syncActionButtons(): void {
     const voiceReady = this.canUseVoiceHold();
-    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
-    const voiceFeatureActive =
-      this.settings.enabled && online && this.hooks.isGeminiEnabled() && !this.micDenied;
+    const voiceFeatureActive = this.voiceFeatureActive();
     const used = this.budget.getCount(this.hooks.getChapterKey());
     const limit = this.settings.limitPerChapter;
     const streaming = this.hooks.isChatStreaming();
@@ -415,11 +422,16 @@ export class VoiceDockController {
       btn.disabled = streaming;
       btn.setAttribute('aria-label', 'Hold to talk to Kame');
       btn.title = used > 0 ? `Hold to talk to Kame (${used}/${limit} used)` : 'Hold to talk to Kame';
+    } else if (!hasText && exhausted) {
+      btn.type = 'button';
+      btn.disabled = streaming;
+      btn.setAttribute('aria-label', `Voice limit reached (${used}/${limit})`);
+      btn.title = `Voice limit reached (${used}/${limit})`;
     } else {
       btn.type = 'submit';
       btn.disabled = streaming || !hasText;
-      btn.setAttribute('aria-label', exhausted && !hasText ? `Voice limit reached (${used}/${limit})` : 'Send question');
-      btn.title = exhausted && !hasText ? `Voice limit reached (${used}/${limit})` : 'Send';
+      btn.setAttribute('aria-label', 'Send question');
+      btn.title = 'Send';
     }
   }
 
@@ -455,13 +467,17 @@ export class VoiceDockController {
         return true;
       }
 
-      if (this.canUseVoiceHold()) {
+      if (this.voiceFeatureActive()) {
         this.kKeyHoldTimer = window.setTimeout(() => {
           this.kKeyHoldTimer = null;
           if (!this.kKeyHeld) return;
           this.kKeyHoldTriggered = true;
           const mode: VoiceTriggerMode = this.hooks.isGeminiDrawerOpen() ? 'chat' : 'dock';
-          void this.beginHold(mode);
+          if (this.isBudgetExhausted()) {
+            this.showBudgetExhaustedNotice(mode);
+          } else {
+            void this.beginHold(mode);
+          }
         }, KAME_HOLD_THRESHOLD_MS);
       }
       return true;
@@ -478,6 +494,8 @@ export class VoiceDockController {
       if (wasHoldTriggered) {
         if (this.phase === 'holding') {
           void this.client.endHold();
+        } else if (this.client.cancelPendingHold()) {
+          this.resumeStoryIfSuspended();
         }
       } else {
         this.hideHoldBubble();
@@ -512,7 +530,7 @@ export class VoiceDockController {
         this.holdTriggered = true;
         return;
       }
-      if (!this.canUseVoiceHold()) {
+      if (!this.voiceFeatureActive()) {
         return;
       }
 
@@ -531,7 +549,11 @@ export class VoiceDockController {
         this.holdTimer = null;
         if (!this.pointerDown) return;
         this.holdTriggered = true;
-        void this.beginHold('dock');
+        if (this.isBudgetExhausted()) {
+          this.showBudgetExhaustedNotice('dock');
+        } else {
+          void this.beginHold('dock');
+        }
       }, KAME_HOLD_THRESHOLD_MS);
     });
 
@@ -542,6 +564,8 @@ export class VoiceDockController {
       if (wasHoldTriggered) {
         if (this.phase === 'holding') {
           void this.client.endHold();
+        } else if (this.client.cancelPendingHold()) {
+          this.resumeStoryIfSuspended();
         }
       } else if (!isCancel) {
         this.recordShortTapNudge();
@@ -558,9 +582,9 @@ export class VoiceDockController {
         this.holdTriggered = false;
         return;
       }
-      // If voice is ready, pointerdown/up already handled tap on mouse/touch;
-      // allow keyboard Enter/Space (detail === 0) to trigger tap cleanly.
-      if (this.canUseVoiceHold() && e.detail !== 0) {
+      // If voice feature is active (including when budget is exhausted), pointerdown/up already
+      // handled tap on mouse/touch; allow keyboard Enter/Space (detail === 0) to trigger tap cleanly.
+      if (this.voiceFeatureActive() && e.detail !== 0) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }
@@ -628,12 +652,19 @@ export class VoiceDockController {
       if (this.kKeyHeld) {
         const wasHold = this.kKeyHoldTriggered;
         this.clearKKeyHold();
-        if (wasHold && this.phase === 'holding') {
-          void this.client.endHold();
+        if (wasHold) {
+          if (this.phase === 'holding') {
+            void this.client.endHold();
+          } else if (this.client.cancelPendingHold()) {
+            this.resumeStoryIfSuspended();
+          }
         }
       }
       if (this.pointerDown) {
         releaseKamePointer(true);
+      }
+      for (const cancelChatMic of this.chatMicCancels) {
+        cancelChatMic();
       }
     });
   }
@@ -643,35 +674,96 @@ export class VoiceDockController {
     input: HTMLInputElement,
     mode: 'chat' | 'fact'
   ): void {
+    let timer: number | null = null;
+    let isDown = false;
+    let triggered = false;
+    let pointerId: number | null = null;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const clearGesture = () => {
+      isDown = false;
+      clearTimer();
+      btn.classList.remove('is-pressing');
+      if (pointerId !== null) {
+        try {
+          if (btn.hasPointerCapture(pointerId)) {
+            btn.releasePointerCapture(pointerId);
+          }
+        } catch {
+          // Ignore
+        }
+        pointerId = null;
+      }
+    };
+
     btn.addEventListener('contextmenu', (e) => {
-      if (btn.classList.contains('is-mic-mode')) {
+      if (btn.classList.contains('is-mic-mode') || btn.classList.contains('is-voice-exhausted')) {
         e.preventDefault();
       }
     });
 
     btn.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || btn.disabled) return;
-      if (input.value.trim().length > 0 || !this.canUseVoiceHold()) return;
+      if (input.value.trim().length > 0 || !this.voiceFeatureActive()) return;
       e.preventDefault();
       if (this.phase === 'answering' || this.phase === 'thinking') {
         this.cancelActiveTurn();
         return;
       }
+      isDown = true;
+      triggered = false;
+      pointerId = e.pointerId;
+      btn.classList.add('is-pressing');
       try {
         btn.setPointerCapture(e.pointerId);
       } catch {
         // Ignore pointer capture errors
       }
-      void this.beginHold(mode);
+      timer = window.setTimeout(() => {
+        timer = null;
+        if (!isDown) return;
+        triggered = true;
+        if (this.isBudgetExhausted()) {
+          this.showBudgetExhaustedNotice(mode);
+        } else {
+          void this.beginHold(mode);
+        }
+      }, KAME_HOLD_THRESHOLD_MS);
     });
 
-    const release = () => {
-      if (this.phase === 'holding' && this.activeMode === mode) {
-        void this.client.endHold();
+    const release = (isCancel: boolean) => {
+      if (!isDown) return;
+      const wasTriggered = triggered;
+      clearGesture();
+      if (wasTriggered) {
+        if (this.phase === 'holding' && this.activeMode === mode) {
+          void this.client.endHold();
+        } else if (this.activeMode === mode && this.client.cancelPendingHold()) {
+          this.resumeStoryIfSuspended();
+        }
+      } else if (!isCancel) {
+        if (this.isBudgetExhausted()) {
+          this.showBudgetExhaustedNotice(mode);
+        } else {
+          this.activeMode = mode === 'fact' && !this.hooks.isGeminiDrawerOpen() ? 'dock' : mode;
+          this.showNotice('Hold the mic while you talk!', 2200);
+        }
       }
     };
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerup', () => release(false));
+    btn.addEventListener('pointercancel', () => release(true));
+    this.chatMicCancels.push(() => release(true));
+  }
+
+  private showBudgetExhaustedNotice(mode: VoiceTriggerMode): void {
+    this.activeMode = mode === 'fact' && !this.hooks.isGeminiDrawerOpen() ? 'dock' : mode;
+    this.showNotice('Voice limit reached — try typing', 2600);
   }
 
   private startFillRing(): void {
@@ -687,6 +779,9 @@ export class VoiceDockController {
     this.dom.kameBtn.classList.remove('is-pressing');
     this.dom.kameHoldRingArc.style.transition = 'none';
     this.dom.kameHoldRingArc.style.strokeDashoffset = KAME_HOLD_RING_CIRCUMFERENCE.toFixed(2);
+    if (this.phase === 'idle') {
+      this.hooks.onKameVoiceIdle?.();
+    }
   }
 
   private clearHoldGesture(): void {
@@ -866,6 +961,10 @@ export class VoiceDockController {
     this.dom.kameBtn.classList.toggle('is-thinking', !inChat && this.phase === 'thinking');
     this.dom.kameBtn.classList.toggle('is-answering', !inChat && this.phase === 'answering');
 
+    if (this.phase === 'idle' && !this.dom.kameBtn.classList.contains('is-pressing')) {
+      this.hooks.onKameVoiceIdle?.();
+    }
+
     this.dom.btnGeminiSend.classList.toggle('is-holding', this.activeMode === 'chat' && this.phase === 'holding');
     this.dom.btnGeminiSend.classList.toggle('is-thinking', this.activeMode === 'chat' && this.phase === 'thinking');
     this.dom.btnGeminiSend.classList.toggle('is-answering', this.activeMode === 'chat' && this.phase === 'answering');
@@ -913,7 +1012,7 @@ export class VoiceDockController {
       this.dom.qaBadge.textContent = 'Notice';
       this.dom.qaQuestion.textContent = this.noticeText;
       this.dom.qaAnswer.textContent = '';
-      this.dom.qaStatus.textContent = '▶ Story resumes in a moment';
+      this.dom.qaStatus.textContent = this.storySuspendedByVoice ? '▶ Story resumes in a moment' : '';
       this.dom.qaBars.classList.add('hidden');
       return;
     }

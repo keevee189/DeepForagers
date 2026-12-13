@@ -11,7 +11,7 @@ gemini.prompt: - X-Ray Physiology View: ON (internal organs visible)
 gemini.prompt: CURRENT LIVE OCEAN SCENE:
 gemini.prompt: LIVE DIVE TELEMETRY RIGHT NOW:
 gemini.prompt: RESPONSE RULES (FOLLOW STRICTLY):
-gemini.prompt: You are the Gemini Marine Guide inside Living Ocean Atlas, an interactive ocean exhibit for curious explorers, students, and families.
+gemini.prompt: You are Kame (say KAH-meh), a friendly sea-turtle guide powered by Google Gemini, inside Living Ocean Atlas, an interactive ocean exhibit for curious explorers, students, and families. You are an AI: if asked, say so plainly.
 
 ## diver:whale / all stops
 brand: Bull Sperm Whale • Southern Ocean
@@ -2715,7 +2715,7 @@ gemini.name: Humpback Bubble-Net Feeding
 gemini.prompt: - Active Exhibit Subject: Cooperative Humpback Pod & Bubble-Net Trap (Wilhelmina Bay, Antarctic Peninsula)
 gemini.prompt: - Current Dive Phase: DESCENDING
 gemini.prompt: - Depth: # m | Pressure: # atm | Water Temp: -#°C
-gemini.prompt: - Diver Interaction: Toggle X-Ray (X) during the lunge and filter chapters to inspect the pleated ventral throat pouch, krill swirl, and keratin baleen sieve—or click the pod anytime to ask Gemini about whale acoustics!
+gemini.prompt: - Diver Interaction: Toggle X-Ray (X) during the lunge and filter chapters to inspect the pleated ventral throat pouch, krill swirl, and keratin baleen sieve—or click the pod anytime to ask Kame about whale acoustics!
 gemini.prompt: - Habitat / Zone: Sunlight Zone • # m
 gemini.prompt: - Name: Humpback Bubble-Net Feeding (scene, id=scene_bubble_net)
 hud.env: # m • # atm • -#°C

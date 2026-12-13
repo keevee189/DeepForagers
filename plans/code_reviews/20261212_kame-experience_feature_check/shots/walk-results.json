@@ -1,0 +1,1233 @@
+[
+  {
+    "k": "desktop-1280x800 locked dock",
+    "v": {
+      "card": {
+        "x": 128,
+        "y": 659,
+        "w": 1024,
+        "h": 127
+      },
+      "kame": {
+        "x": 1079,
+        "y": 697,
+        "w": 52,
+        "h": 52
+      },
+      "count": {
+        "x": 1113,
+        "y": 696,
+        "w": 19,
+        "h": 19
+      },
+      "mic": {
+        "hidden": true
+      },
+      "voiceCount": {
+        "hidden": true
+      },
+      "hint": {
+        "hidden": true
+      },
+      "title": {
+        "text": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "lines": 1,
+        "overflow": false
+      },
+      "stage": "hatchling",
+      "phase": "SAILFISH CH 1/4 • RAISE THE SAILS",
+      "kameLabel": "Ask Kame, a Gemini-powered chat",
+      "kameTitle": "Ask Kame (KAH-meh) · a Gemini-powered chat (K)",
+      "disabled": false
+    }
+  },
+  {
+    "k": "desktop-1280x800 chapters",
+    "v": [
+      {
+        "key": "1",
+        "cardH": 127,
+        "cardY": 659,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "stage": "hatchling",
+        "count": {
+          "x": 1113,
+          "y": 696,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 1079,
+          "y": 697,
+          "w": 52,
+          "h": 52
+        }
+      },
+      {
+        "key": "2",
+        "cardH": 127,
+        "cardY": 659,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "Thin Bill Inside a Calm School — Zero Flinch!",
+        "stage": "juvenile",
+        "count": {
+          "x": 1113,
+          "y": 696,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 1079,
+          "y": 697,
+          "w": 52,
+          "h": 52
+        }
+      },
+      {
+        "key": "3",
+        "cardH": 127,
+        "cardY": 659,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "1.0× Real Speed → ↺ Rewind → 70× Slow-Mo (~13 g Tip)!",
+        "stage": "adult",
+        "count": {
+          "x": 1113,
+          "y": 696,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 1079,
+          "y": 697,
+          "w": 52,
+          "h": 52
+        }
+      },
+      {
+        "key": "4",
+        "cardH": 150,
+        "cardY": 636,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "Turn-Taking Mixed Pack & the 110 km/h Myth-Bust!",
+        "stage": "elder",
+        "count": {
+          "x": 1113,
+          "y": 684,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 1079,
+          "y": 685,
+          "w": 52,
+          "h": 52
+        }
+      },
+      {
+        "key": "1",
+        "cardH": 127,
+        "cardY": 659,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "stage": "hatchling",
+        "count": {
+          "x": 1113,
+          "y": 696,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 1079,
+          "y": 697,
+          "w": 52,
+          "h": 52
+        }
+      }
+    ]
+  },
+  {
+    "k": "desktop-1280x800 tap-locked drawer",
+    "v": {
+      "open": true,
+      "eyebrow": "YOUR STORY WITH KAME",
+      "meta": "Off Isla Mujeres • 5 beats logged • Live frame attached",
+      "footer": "Powered by Google Gemini · Gemini can make mistakes",
+      "paperFooter": "✦ Gemini knows this whole story — pick a question below or ask anything.",
+      "placeholder": "Ask Kame about this story...",
+      "sendMicMode": false,
+      "sendRect": [
+        36,
+        36
+      ]
+    }
+  },
+  {
+    "k": "desktop-1280x800 locked hold",
+    "v": {
+      "ringWhilePressing": false,
+      "drawerOpenAfterRelease": true,
+      "liveTokenCalls": 0
+    }
+  },
+  {
+    "k": "desktop-1280x800 K key",
+    "v": {
+      "kOpen": true,
+      "typed": {
+        "value": "kk",
+        "open": true,
+        "sendMicMode": false,
+        "sendDisabled": false
+      },
+      "kClosedAfterSecondK": true
+    }
+  },
+  {
+    "k": "shortcuts help rows",
+    "v": [
+      "VStart Ocean Reel screensaver",
+      "NToggle Narrator Voice",
+      "KAsk Kame · tap to chat, hold to talk",
+      "TExpand / Restore Gemini Window"
+    ]
+  },
+  {
+    "k": "desktop-1280x800 fact card",
+    "v": "no clickable creature found"
+  },
+  {
+    "k": "desktop-1280x800 errors (locked)",
+    "v": []
+  },
+  {
+    "k": "desktop-1280x800 voice-on dock",
+    "v": {
+      "card": {
+        "x": 128,
+        "y": 659,
+        "w": 1024,
+        "h": 127
+      },
+      "kame": {
+        "x": 1079,
+        "y": 697,
+        "w": 52,
+        "h": 52
+      },
+      "count": {
+        "x": 1113,
+        "y": 696,
+        "w": 19,
+        "h": 19
+      },
+      "mic": {
+        "x": 1078,
+        "y": 730,
+        "w": 20,
+        "h": 20
+      },
+      "voiceCount": {
+        "hidden": true
+      },
+      "hint": {
+        "x": 970,
+        "y": 656,
+        "w": 161,
+        "h": 29
+      },
+      "title": {
+        "text": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "lines": 1,
+        "overflow": false
+      },
+      "stage": "hatchling",
+      "phase": "SAILFISH CH 1/4 • RAISE THE SAILS",
+      "kameLabel": "Ask Kame, a Gemini-powered chat. Hold to talk.",
+      "kameTitle": "Ask Kame (KAH-meh) · tap to chat, hold to talk (K)",
+      "disabled": false,
+      "micCountOverlapPx": 0,
+      "hintKameOverlap": 0
+    }
+  },
+  {
+    "k": "desktop-1280x800 voice-on tap",
+    "v": {
+      "open": true,
+      "meta": "Off Isla Mujeres • 1 beat logged • Live frame attached",
+      "sendMic": true,
+      "liveTokenCallsFromTap": 0
+    }
+  },
+  {
+    "k": "desktop-1280x800 chat mic tap",
+    "v": {
+      "liveTokenCallsFromChatMicTap": 1,
+      "notice": "Lost connection — check Wi-Fi"
+    }
+  },
+  {
+    "k": "desktop-1280x800 voice-on hold",
+    "v": {
+      "pressingAt150": true,
+      "holdState": {
+        "voiceState": "idle",
+        "qaBadge": "Notice",
+        "qaVisible": true
+      },
+      "afterHold": {
+        "drawerOpen": false,
+        "qa": "Lost connection — check Wi-Fi",
+        "qaVisible": false
+      },
+      "liveTokenCallsFromHold": 1
+    }
+  },
+  {
+    "k": "desktop-1280x800 errors (voice)",
+    "v": [
+      "console: Failed to load resource: net::ERR_FAILED",
+      "console: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "k": "phone-390x844 locked dock",
+    "v": {
+      "card": {
+        "x": 10,
+        "y": 738,
+        "w": 370,
+        "h": 96
+      },
+      "kame": {
+        "x": 319,
+        "y": 762,
+        "w": 48,
+        "h": 48
+      },
+      "count": {
+        "x": 349,
+        "y": 761,
+        "w": 19,
+        "h": 19
+      },
+      "mic": {
+        "hidden": true
+      },
+      "voiceCount": {
+        "hidden": true
+      },
+      "hint": {
+        "hidden": true
+      },
+      "title": {
+        "text": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "lines": 2,
+        "overflow": false
+      },
+      "stage": "hatchling",
+      "phase": "SAILFISH CH 1/4 • RAISE THE SAILS",
+      "kameLabel": "Ask Kame, a Gemini-powered chat",
+      "kameTitle": "Ask Kame (KAH-meh) · a Gemini-powered chat (K)",
+      "disabled": false
+    }
+  },
+  {
+    "k": "phone-390x844 chapters",
+    "v": [
+      {
+        "key": "1",
+        "cardH": 96,
+        "cardY": 738,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "stage": "hatchling",
+        "count": {
+          "x": 349,
+          "y": 761,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 319,
+          "y": 762,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "2",
+        "cardH": 96,
+        "cardY": 738,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "Thin Bill Inside a Calm School — Zero Flinch!",
+        "stage": "juvenile",
+        "count": {
+          "x": 349,
+          "y": 761,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 319,
+          "y": 762,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "3",
+        "cardH": 96,
+        "cardY": 738,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "1.0× Real Speed → ↺ Rewind → 70× Slow-Mo (~13 g Tip)!",
+        "stage": "adult",
+        "count": {
+          "x": 349,
+          "y": 761,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 319,
+          "y": 762,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "4",
+        "cardH": 96,
+        "cardY": 738,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "Turn-Taking Mixed Pack & the 110 km/h Myth-Bust!",
+        "stage": "elder",
+        "count": {
+          "x": 349,
+          "y": 761,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 319,
+          "y": 762,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "1",
+        "cardH": 96,
+        "cardY": 738,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "stage": "hatchling",
+        "count": {
+          "x": 349,
+          "y": 761,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 319,
+          "y": 762,
+          "w": 48,
+          "h": 48
+        }
+      }
+    ]
+  },
+  {
+    "k": "phone-390x844 tap-locked drawer",
+    "v": {
+      "open": true,
+      "eyebrow": "YOUR STORY WITH KAME",
+      "meta": "Off Isla Mujeres • 5 beats logged • Live frame attached",
+      "footer": "Powered by Google Gemini · Gemini can make mistakes",
+      "paperFooter": "✦ Gemini knows this whole story — pick a question below or ask anything.",
+      "placeholder": "Ask Kame about this story...",
+      "sendMicMode": false,
+      "sendRect": [
+        36,
+        36
+      ]
+    }
+  },
+  {
+    "k": "phone-390x844 locked hold",
+    "v": {
+      "ringWhilePressing": false,
+      "drawerOpenAfterRelease": true,
+      "liveTokenCalls": 0
+    }
+  },
+  {
+    "k": "phone-390x844 fact card",
+    "v": "no clickable creature found"
+  },
+  {
+    "k": "phone-390x844 errors (locked)",
+    "v": []
+  },
+  {
+    "k": "phone-390x844 voice-on dock",
+    "v": {
+      "card": {
+        "x": 10,
+        "y": 738,
+        "w": 370,
+        "h": 96
+      },
+      "kame": {
+        "x": 319,
+        "y": 762,
+        "w": 48,
+        "h": 48
+      },
+      "count": {
+        "x": 349,
+        "y": 761,
+        "w": 19,
+        "h": 19
+      },
+      "mic": {
+        "x": 318,
+        "y": 791,
+        "w": 20,
+        "h": 20
+      },
+      "voiceCount": {
+        "hidden": true
+      },
+      "hint": {
+        "x": 206,
+        "y": 721,
+        "w": 161,
+        "h": 29
+      },
+      "title": {
+        "text": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "lines": 2,
+        "overflow": false
+      },
+      "stage": "hatchling",
+      "phase": "SAILFISH CH 1/4 • RAISE THE SAILS",
+      "kameLabel": "Ask Kame, a Gemini-powered chat. Hold to talk.",
+      "kameTitle": "Ask Kame (KAH-meh) · tap to chat, hold to talk (K)",
+      "disabled": false,
+      "micCountOverlapPx": 0,
+      "hintKameOverlap": 0
+    }
+  },
+  {
+    "k": "phone-390x844 voice-on tap",
+    "v": {
+      "open": true,
+      "meta": "Off Isla Mujeres • 1 beat logged • Live frame attached",
+      "sendMic": true,
+      "liveTokenCallsFromTap": 0
+    }
+  },
+  {
+    "k": "phone-390x844 chat mic tap",
+    "v": {
+      "liveTokenCallsFromChatMicTap": 1,
+      "notice": "Lost connection — check Wi-Fi"
+    }
+  },
+  {
+    "k": "phone-390x844 voice-on hold",
+    "v": {
+      "pressingAt150": true,
+      "holdState": {
+        "voiceState": "idle",
+        "qaBadge": "Notice",
+        "qaVisible": true
+      },
+      "afterHold": {
+        "drawerOpen": false,
+        "qa": "Lost connection — check Wi-Fi",
+        "qaVisible": true
+      },
+      "liveTokenCallsFromHold": 1
+    }
+  },
+  {
+    "k": "phone-390x844 errors (voice)",
+    "v": [
+      "console: Failed to load resource: net::ERR_FAILED",
+      "console: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "k": "phone-412x915 locked dock",
+    "v": {
+      "card": {
+        "x": 10,
+        "y": 809,
+        "w": 392,
+        "h": 96
+      },
+      "kame": {
+        "x": 341,
+        "y": 833,
+        "w": 48,
+        "h": 48
+      },
+      "count": {
+        "x": 371,
+        "y": 832,
+        "w": 19,
+        "h": 19
+      },
+      "mic": {
+        "hidden": true
+      },
+      "voiceCount": {
+        "hidden": true
+      },
+      "hint": {
+        "hidden": true
+      },
+      "title": {
+        "text": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "lines": 2,
+        "overflow": false
+      },
+      "stage": "hatchling",
+      "phase": "SAILFISH CH 1/4 • RAISE THE SAILS",
+      "kameLabel": "Ask Kame, a Gemini-powered chat",
+      "kameTitle": "Ask Kame (KAH-meh) · a Gemini-powered chat (K)",
+      "disabled": false
+    }
+  },
+  {
+    "k": "phone-412x915 chapters",
+    "v": [
+      {
+        "key": "1",
+        "cardH": 96,
+        "cardY": 809,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "stage": "hatchling",
+        "count": {
+          "x": 371,
+          "y": 832,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 341,
+          "y": 833,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "2",
+        "cardH": 96,
+        "cardY": 809,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "Thin Bill Inside a Calm School — Zero Flinch!",
+        "stage": "juvenile",
+        "count": {
+          "x": 371,
+          "y": 832,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 341,
+          "y": 833,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "3",
+        "cardH": 96,
+        "cardY": 809,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "1.0× Real Speed → ↺ Rewind → 70× Slow-Mo (~13 g Tip)!",
+        "stage": "adult",
+        "count": {
+          "x": 371,
+          "y": 832,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 341,
+          "y": 833,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "4",
+        "cardH": 96,
+        "cardY": 809,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "Turn-Taking Mixed Pack & the 110 km/h Myth-Bust!",
+        "stage": "elder",
+        "count": {
+          "x": 371,
+          "y": 832,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 341,
+          "y": 833,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "1",
+        "cardH": 96,
+        "cardY": 809,
+        "titleLines": 2,
+        "titleOverflow": false,
+        "title": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "stage": "hatchling",
+        "count": {
+          "x": 371,
+          "y": 832,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 341,
+          "y": 833,
+          "w": 48,
+          "h": 48
+        }
+      }
+    ]
+  },
+  {
+    "k": "phone-412x915 tap-locked drawer",
+    "v": {
+      "open": true,
+      "eyebrow": "YOUR STORY WITH KAME",
+      "meta": "Off Isla Mujeres • 5 beats logged • Live frame attached",
+      "footer": "Powered by Google Gemini · Gemini can make mistakes",
+      "paperFooter": "✦ Gemini knows this whole story — pick a question below or ask anything.",
+      "placeholder": "Ask Kame about this story...",
+      "sendMicMode": false,
+      "sendRect": [
+        36,
+        36
+      ]
+    }
+  },
+  {
+    "k": "phone-412x915 locked hold",
+    "v": {
+      "ringWhilePressing": false,
+      "drawerOpenAfterRelease": true,
+      "liveTokenCalls": 0
+    }
+  },
+  {
+    "k": "phone-412x915 fact card",
+    "v": "no clickable creature found"
+  },
+  {
+    "k": "phone-412x915 errors (locked)",
+    "v": []
+  },
+  {
+    "k": "phone-412x915 voice-on dock",
+    "v": {
+      "card": {
+        "x": 10,
+        "y": 809,
+        "w": 392,
+        "h": 96
+      },
+      "kame": {
+        "x": 341,
+        "y": 833,
+        "w": 48,
+        "h": 48
+      },
+      "count": {
+        "x": 371,
+        "y": 832,
+        "w": 19,
+        "h": 19
+      },
+      "mic": {
+        "x": 340,
+        "y": 862,
+        "w": 20,
+        "h": 20
+      },
+      "voiceCount": {
+        "hidden": true
+      },
+      "hint": {
+        "x": 228,
+        "y": 792,
+        "w": 161,
+        "h": 29
+      },
+      "title": {
+        "text": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "lines": 2,
+        "overflow": false
+      },
+      "stage": "hatchling",
+      "phase": "SAILFISH CH 1/4 • RAISE THE SAILS",
+      "kameLabel": "Ask Kame, a Gemini-powered chat. Hold to talk.",
+      "kameTitle": "Ask Kame (KAH-meh) · tap to chat, hold to talk (K)",
+      "disabled": false,
+      "micCountOverlapPx": 0,
+      "hintKameOverlap": 0
+    }
+  },
+  {
+    "k": "phone-412x915 voice-on tap",
+    "v": {
+      "open": true,
+      "meta": "Off Isla Mujeres • 1 beat logged • Live frame attached",
+      "sendMic": true,
+      "liveTokenCallsFromTap": 0
+    }
+  },
+  {
+    "k": "phone-412x915 chat mic tap",
+    "v": {
+      "liveTokenCallsFromChatMicTap": 1,
+      "notice": "Lost connection — check Wi-Fi"
+    }
+  },
+  {
+    "k": "phone-412x915 voice-on hold",
+    "v": {
+      "pressingAt150": true,
+      "holdState": {
+        "voiceState": "idle",
+        "qaBadge": "Notice",
+        "qaVisible": true
+      },
+      "afterHold": {
+        "drawerOpen": false,
+        "qa": "Lost connection — check Wi-Fi",
+        "qaVisible": true
+      },
+      "liveTokenCallsFromHold": 1
+    }
+  },
+  {
+    "k": "phone-412x915 errors (voice)",
+    "v": [
+      "console: Failed to load resource: net::ERR_FAILED",
+      "console: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "k": "landscape-844x390 locked dock",
+    "v": {
+      "card": {
+        "x": 10,
+        "y": 284,
+        "w": 824,
+        "h": 96
+      },
+      "kame": {
+        "x": 773,
+        "y": 308,
+        "w": 48,
+        "h": 48
+      },
+      "count": {
+        "x": 803,
+        "y": 307,
+        "w": 19,
+        "h": 19
+      },
+      "mic": {
+        "hidden": true
+      },
+      "voiceCount": {
+        "hidden": true
+      },
+      "hint": {
+        "hidden": true
+      },
+      "title": {
+        "text": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "lines": 1,
+        "overflow": false
+      },
+      "stage": "hatchling",
+      "phase": "SAILFISH CH 1/4 • RAISE THE SAILS",
+      "kameLabel": "Ask Kame, a Gemini-powered chat",
+      "kameTitle": "Ask Kame (KAH-meh) · a Gemini-powered chat (K)",
+      "disabled": false
+    }
+  },
+  {
+    "k": "landscape-844x390 chapters",
+    "v": [
+      {
+        "key": "1",
+        "cardH": 96,
+        "cardY": 284,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "stage": "hatchling",
+        "count": {
+          "x": 803,
+          "y": 307,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 773,
+          "y": 308,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "2",
+        "cardH": 96,
+        "cardY": 284,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "Thin Bill Inside a Calm School — Zero Flinch!",
+        "stage": "juvenile",
+        "count": {
+          "x": 803,
+          "y": 307,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 773,
+          "y": 308,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "3",
+        "cardH": 96,
+        "cardY": 284,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "1.0× Real Speed → ↺ Rewind → 70× Slow-Mo (~13 g Tip)!",
+        "stage": "adult",
+        "count": {
+          "x": 803,
+          "y": 307,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 773,
+          "y": 308,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "4",
+        "cardH": 96,
+        "cardY": 284,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "Turn-Taking Mixed Pack & the 110 km/h Myth-Bust!",
+        "stage": "elder",
+        "count": {
+          "x": 803,
+          "y": 307,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 773,
+          "y": 308,
+          "w": 48,
+          "h": 48
+        }
+      },
+      {
+        "key": "1",
+        "cardH": 96,
+        "cardY": 284,
+        "titleLines": 1,
+        "titleOverflow": false,
+        "title": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "stage": "hatchling",
+        "count": {
+          "x": 803,
+          "y": 307,
+          "w": 19,
+          "h": 19
+        },
+        "kame": {
+          "x": 773,
+          "y": 308,
+          "w": 48,
+          "h": 48
+        }
+      }
+    ]
+  },
+  {
+    "k": "landscape-844x390 tap-locked drawer",
+    "v": {
+      "open": true,
+      "eyebrow": "YOUR STORY WITH KAME",
+      "meta": "Off Isla Mujeres • 5 beats logged • Live frame attached",
+      "footer": "Powered by Google Gemini · Gemini can make mistakes",
+      "paperFooter": "✦ Gemini knows this whole story — pick a question below or ask anything.",
+      "placeholder": "Ask Kame about this story...",
+      "sendMicMode": false,
+      "sendRect": [
+        36,
+        36
+      ]
+    }
+  },
+  {
+    "k": "landscape-844x390 locked hold",
+    "v": {
+      "ringWhilePressing": false,
+      "drawerOpenAfterRelease": true,
+      "liveTokenCalls": 0
+    }
+  },
+  {
+    "k": "landscape-844x390 K key",
+    "v": {
+      "kOpen": true,
+      "typed": {
+        "value": "kk",
+        "open": true,
+        "sendMicMode": false,
+        "sendDisabled": false
+      },
+      "kClosedAfterSecondK": true
+    }
+  },
+  {
+    "k": "landscape-844x390 fact card",
+    "v": "no clickable creature found"
+  },
+  {
+    "k": "landscape-844x390 errors (locked)",
+    "v": []
+  },
+  {
+    "k": "landscape-844x390 voice-on dock",
+    "v": {
+      "card": {
+        "x": 10,
+        "y": 284,
+        "w": 824,
+        "h": 96
+      },
+      "kame": {
+        "x": 773,
+        "y": 308,
+        "w": 48,
+        "h": 48
+      },
+      "count": {
+        "x": 803,
+        "y": 307,
+        "w": 19,
+        "h": 19
+      },
+      "mic": {
+        "x": 772,
+        "y": 337,
+        "w": 20,
+        "h": 20
+      },
+      "voiceCount": {
+        "hidden": true
+      },
+      "hint": {
+        "x": 660,
+        "y": 267,
+        "w": 161,
+        "h": 29
+      },
+      "title": {
+        "text": "Yucatán Surface Pack Herds Sardines to 0–5 m!",
+        "lines": 1,
+        "overflow": false
+      },
+      "stage": "hatchling",
+      "phase": "SAILFISH CH 1/4 • RAISE THE SAILS",
+      "kameLabel": "Ask Kame, a Gemini-powered chat. Hold to talk.",
+      "kameTitle": "Ask Kame (KAH-meh) · tap to chat, hold to talk (K)",
+      "disabled": false,
+      "micCountOverlapPx": 0,
+      "hintKameOverlap": 0
+    }
+  },
+  {
+    "k": "landscape-844x390 voice-on tap",
+    "v": {
+      "open": true,
+      "meta": "Off Isla Mujeres • 1 beat logged • Live frame attached",
+      "sendMic": true,
+      "liveTokenCallsFromTap": 0
+    }
+  },
+  {
+    "k": "landscape-844x390 chat mic tap",
+    "v": {
+      "liveTokenCallsFromChatMicTap": 1,
+      "notice": "Lost connection — check Wi-Fi"
+    }
+  },
+  {
+    "k": "landscape-844x390 voice-on hold",
+    "v": {
+      "pressingAt150": true,
+      "holdState": {
+        "voiceState": "idle",
+        "qaBadge": "Notice",
+        "qaVisible": true
+      },
+      "afterHold": {
+        "drawerOpen": false,
+        "qa": "Lost connection — check Wi-Fi",
+        "qaVisible": true
+      },
+      "liveTokenCallsFromHold": 1
+    }
+  },
+  {
+    "k": "landscape-844x390 errors (voice)",
+    "v": [
+      "console: Failed to load resource: net::ERR_FAILED",
+      "console: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "k": "reduced-motion flip samples",
+    "v": [
+      {
+        "k": "2",
+        "t": 100,
+        "flipping": false,
+        "ventral": false
+      },
+      {
+        "k": "2",
+        "t": 300,
+        "flipping": false,
+        "ventral": false
+      },
+      {
+        "k": "2",
+        "t": 700,
+        "flipping": false,
+        "ventral": false
+      },
+      {
+        "k": "3",
+        "t": 100,
+        "flipping": false,
+        "ventral": false
+      },
+      {
+        "k": "3",
+        "t": 300,
+        "flipping": false,
+        "ventral": false
+      },
+      {
+        "k": "3",
+        "t": 700,
+        "flipping": false,
+        "ventral": false
+      }
+    ]
+  },
+  {
+    "k": "reduced errors",
+    "v": []
+  },
+  {
+    "k": "motion flip samples",
+    "v": [
+      {
+        "t": 0,
+        "flipping": true,
+        "html": 1840
+      },
+      {
+        "t": 150,
+        "flipping": false,
+        "html": 1219
+      },
+      {
+        "t": 300,
+        "flipping": false,
+        "html": 1219
+      },
+      {
+        "t": 450,
+        "flipping": false,
+        "html": 1219
+      },
+      {
+        "t": 600,
+        "flipping": false,
+        "html": 1998
+      },
+      {
+        "t": 750,
+        "flipping": false,
+        "html": 1998
+      },
+      {
+        "t": 900,
+        "flipping": false,
+        "html": 1998
+      },
+      {
+        "t": 1050,
+        "flipping": false,
+        "html": 1998
+      },
+      {
+        "t": 1200,
+        "flipping": false,
+        "html": 1998
+      },
+      {
+        "t": 1350,
+        "flipping": false,
+        "html": 1998
+      }
+    ]
+  }
+]
