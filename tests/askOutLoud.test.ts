@@ -28,7 +28,7 @@ import {
   type VoiceTriggerMode,
 } from '../ts/voiceDock.js';
 import { getKameLifeStage, kameIconSvg, kameVentralIconSvg } from '../ts/icons.js';
-import { HUD_OBSTACLE_SELECTORS, measureHudLayout } from '../ts/ui/controllers.js';
+import { HUD_OBSTACLE_SELECTORS, HudController, measureHudLayout } from '../ts/ui/controllers.js';
 import { layoutXrayOrganPills } from '../ts/render/hudLayout.js';
 
 async function withServer(
@@ -710,12 +710,14 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       });
       const geminiVoiceAnswer = makeEl();
       const qaQuestion = makeEl();
+      const qaStatus = makeEl();
+      const kameVoiceCount = makeEl({ classList: makeClassList(['hidden']) });
 
       const dom = {
         kameBtn,
         kameMicBadge: makeEl({ classList: makeClassList(['hidden']) }),
         kameHoldRingArc: makeEl(),
-        kameVoiceCount: makeEl({ classList: makeClassList(['hidden']) }),
+        kameVoiceCount,
         kameHoldHint: makeEl({ classList: makeClassList(['hidden']) }),
         storyCard: makeEl(),
         storyIcon: makeEl(),
@@ -724,7 +726,7 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         qaBadge: makeEl(),
         qaQuestion,
         qaAnswer: makeEl(),
-        qaStatus: makeEl(),
+        qaStatus,
         qaBars: makeEl(),
         btnTypeInstead: makeEl(),
         btnGeminiSend,
@@ -821,9 +823,11 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(instructionModes[0], 'dock');
       ctrl.cancelActiveTurn();
 
-      // M1 (controller integration): release during pending startHold calls cancelPendingHold + onResumeStory
+      // M1 (controller integration): release during pending startHold calls cancelPendingHold, resumes story, and leaves budget unchanged
       let cancelCalls = 0;
+      const suspendsBeforeM1 = suspendCount;
       const resumesBeforeM1 = resumeCount;
+      const budget = (ctrl as unknown as { budget: ChapterQuestionBudget }).budget;
       fakeClient.cancelPendingHold = () => {
         cancelCalls += 1;
         return true;
@@ -832,7 +836,10 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       await new Promise((r) => setTimeout(r, 320));
       kameBtn.dispatch('pointerup');
       assert.equal(cancelCalls, 1);
+      assert.ok(suspendCount > suspendsBeforeM1);
       assert.ok(resumeCount > resumesBeforeM1);
+      assert.equal(budget.getCount('diver:whale'), 0);
+      assert.equal(kameVoiceCount.classList.contains('hidden'), true);
       ctrl.cancelActiveTurn();
 
       // R7 / R8: onTurnComplete in 'fact' calls onRecordChatQa without suspending story
@@ -847,8 +854,7 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(suspendCount, suspendsBeforeFact);
       assert.deepEqual(recordedChat, [{ mode: 'fact', q: 'Why so big?', a: 'Deep-sea gigantism!' }]);
 
-      // S3: Exhaust budget (4/4), then hold Kame past 320ms -> notice shown, chat NOT opened
-      const budget = (ctrl as unknown as { budget: ChapterQuestionBudget }).budget;
+      // S3: Exhaust budget (4/4), then hold Kame past 320ms -> notice shown, chat NOT opened, no "Story resumes"
       budget.recordQuestion('diver:whale');
       budget.recordQuestion('diver:whale');
       budget.recordQuestion('diver:whale');
@@ -858,7 +864,14 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       await new Promise((r) => setTimeout(r, 320));
       kameBtn.dispatch('pointerup');
       assert.equal(tapCount, tapsBeforeExhaustedHold);
-      assert.equal(qaQuestion.textContent, 'All voice questions used for this dive — try typing');
+      assert.equal(qaQuestion.textContent, 'Voice limit reached — try typing');
+      assert.equal(qaStatus.textContent, '');
+
+      // Item 6: tapping exhausted chat mic also shows the S3 notice
+      btnGeminiSend.dispatch('pointerdown');
+      await new Promise((r) => setTimeout(r, 50));
+      btnGeminiSend.dispatch('pointerup');
+      assert.equal(geminiVoiceAnswer.textContent, 'Voice limit reached — try typing');
 
       // a11y label when voice is disabled
       (ctrl as unknown as { settings: { enabled: boolean } }).settings.enabled = false;
@@ -869,6 +882,33 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       if (prevNavigatorDesc) {
         Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
       }
+    }
+  });
+
+  it('skips Kame flip animation under prefers-reduced-motion (R12)', () => {
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    const iconClasses = new Set<string>();
+    const storyArchiveIcon = {
+      innerHTML: '',
+      classList: {
+        add: (c: string) => iconClasses.add(c),
+        remove: (c: string) => iconClasses.delete(c),
+        contains: (c: string) => iconClasses.has(c),
+      },
+    };
+    try {
+      (globalThis as Record<string, unknown>).window = {
+        matchMedia: () => ({ matches: true }),
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      };
+      const hud = new HudController({ storyArchiveIcon } as unknown as ConstructorParameters<typeof HudController>[0]);
+      (hud as unknown as { _flipKameToStage: (s: string) => void })._flipKameToStage('adult');
+      assert.equal(iconClasses.has('is-flipping-mid'), false);
+      assert.equal(hud.getKameStage(), 'adult');
+      assert.ok(storyArchiveIcon.innerHTML.includes('#2f8f6a'));
+    } finally {
+      (globalThis as Record<string, unknown>).window = prevWindow;
     }
   });
 

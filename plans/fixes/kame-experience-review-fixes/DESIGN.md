@@ -75,7 +75,7 @@
 
 ### Deferred (Decision 3 — not in this fix)
 - **N4 — Read aloud:** bind `voiceschanged` and prime `getVoices()` when the drawer controller is built, not on the first tap (`ts/ui/controllers.ts:2494-2508`).
-- **N5 — Kid-facing text:** offline footer "set GEMINI_API_KEY on the server" (`ts/ui/controllers.ts:1875`) → a kid-friendly "Kame is resting right now — the chat is offline." Review "via Gemini Live API" in Settings (`index.html:185`) against D11.
+- **N5 — Kid-facing text:** offline footer "set GEMINI_API_KEY on the server" (`ts/ui/controllers.ts:1875`) → a kid-friendly "Kame is resting right now — the chat is offline." Also update server error strings (`ts/server.ts`: `"Gemini is temporarily busy…"` / `"Gemini request failed (500)"`) and review "via Gemini Live API" in Settings (`index.html:185`) against D11.
 - **N6 — 844×390 landscape:** chat message area is a ~70 px sliver; hide the progress strip/summary in short landscape.
 - **N7 — `micDenied` sticky for the session** (`ts/voiceDock.ts:253-259`): re-check `navigator.permissions.query({ name: 'microphone' })` in `syncVisibility`.
 
@@ -85,8 +85,9 @@
 ## Decisions
 Claude's recommendations, approved by Vijay together with the spec (2026-12-12, "fix spec approved").
 1. **M2 approach:** change `.story-dock` to `contain: layout` under `@media (hover: none)` (one line). Don't move the hint out of the dock. Rejected: a fixed-position hint outside the dock (keeps paint containment but costs more code).
-2. **S3 budget scope:** keep the budget per dive (keyed per episode/diver, `ts/app.ts:462-465`). The message reads "All voice questions used for this dive — try typing". Rejected: re-keying the budget per chapter.
+2. **S3 budget scope:** keep the budget per dive (keyed per episode/diver, `ts/app.ts:462-465`). Shortened notice to `"Voice limit reached — try typing"` so it never truncates at `390 px` (and only shows `"▶ Story resumes in a moment"` when the story was actually suspended). Rejected: re-keying the budget per chapter.
 3. **Nice-to-haves:** fold in only the cheap ones — N1 (dead CSS/constant from the old mic and FAB), N2 (no flip/stage swap while Kame is pressed or listening, R11) and N3 (no Latin name in the creature placeholder) — now in-scope items 10–12. N4–N7 stay deferred.
+4. **Spotlight bar corner overhang (item 13, 2026-12-12, Vijay: *"pls go ahead"*):** inset `.story-spotlight-bar` horizontally (`left: 18px; right: 18px; border-radius: 999px;`) inside `.story-card`'s `18px` corner radius so it never juts out past rounded corners while keeping `overflow: visible` on `.story-card`. Rejected: wrapping `.story-card` in an extra overflow-clipping container.
 
 ## 3. Track Checklists
 Complete the active track(s) before coding; mark an unused track `N/A — <reason>`.
@@ -102,10 +103,10 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (451/451) | 2026-12-12 | Includes new M1, S1, S2, S3, R4, R7/R8, R12, a11y unit tests + updated `runtime-text.catalog.txt`. |
-| `npm run test:ui` (incl. new M2 / S1 / R10 smoke cases) | Blocked (no Playwright binary) | 2026-12-12 | Added M2 / S1 / R10 smoke checks to `tests/ui/smoke.ui.ts`; Playwright Chromium executable not installed on this machine. |
+| `npm run typecheck && npm run build && npm test` | PASS (452/452) | 2026-12-13 | Includes M1 (client + dock story-resume + budget unchanged), S1, S2, S3 (incl. exhausted mic tap & no fake story-resume), R4, R7/R8, R12 (incl. reduced-motion flip skip), a11y unit tests + updated `runtime-text.catalog.txt`. |
+| `npm run test:ui` (incl. new M2 / S1 / R10 smoke cases) | 43/44 passed (`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome-stable`) | 2026-12-13 | M2 (`contain` no `paint` + viewport bounds), S1, and R10 all pass. Only failure is pre-existing `"Tab from #btn-gemini-send…"` (also fails on `d59599a` base). |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-12 | Verified on `http://localhost:8129`: spotlight bar inset (`left: 18px; right: 18px`), Kame drawer footer, `k` key in chat, empty chat mic tap (`0` `/api/live-token` calls + nudge), whale fact placeholder (`Ask Kame about the Bull Sperm Whale…`), and `44×44` `.kame-action-btn` at `390×844`, `412×915`, `844×390` with zero overflow. |
 | Local checkpoint commit (`fix(kame-experience-review-fixes): implemented`) | `94672dc` / `86a5a11` | 2026-12-13 | Clean git tree before review |
 | `/check-code d59599a plans/fixes/kame-experience-review-fixes` | PASS | 2026-12-13 | Reviewed `94672dc`, fixes verified at `86a5a11` (0 Must-Fix, 0 Should-Fix); deferred: N4–N7 |
 | `/check-ui plans/fixes/kame-experience-review-fixes d59599a http://localhost:8129` | PASS | 2026-12-13 | Re-check at `86a5a11`: PASS (0 Must-Fix; `#fact-popup` `844×390` landscape & Kame tooltip overlap fixed). Not measurable in sandboxed browser: M1/M2/S3/rAF/audio (M1/S3 covered by unit tests). |
-| Adversarial review re-check (`/check-feature`, combined Kame review) on the fixed build | | | M1 and M2 re-checked live at 390×844 with touch emulation (`hasTouch`, `isMobile`, `hover: none`) on port 8124: M1 with delayed `getUserMedia` (release → no listening, "Mic ready — hold Kame again", budget unchanged); M2 hint readable via `elementFromPoint`. Paste the result rows into the three source specs. |
+| Adversarial review re-check (`/check-feature`, combined Kame review) on the fixed build | CLOSE AFTER FIXES (items 1–2) | 2026-12-13 | 451/451 unit tests, browser tests 42/44 (`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome-stable`; pre-existing `"Tab from #btn-gemini-send…"` also fails on `d59599a`). Follow-up fixes for M2 smoke test & S3 `390 px` truncation applied below. |

@@ -18,8 +18,8 @@ cd DeepForagers
 npm install
 ```
 
-### Enable Ask Gemini Sidekick (Optional)
-Living Ocean Atlas works offline automatically if no API key is configured (hiding the **Ask Gemini** prompt bar cleanly). To enable live streaming answers powered by `gemini-4-hydrogen`:
+### Enable Ask Kame Sidekick (Optional)
+Living Ocean Atlas works offline automatically if no API key is configured (hiding the **Ask Kame** prompt bar cleanly). To enable live streaming answers powered by `gemini-4-hydrogen`:
 
 ```bash
 cp .env.example .env
@@ -164,7 +164,7 @@ Pick an expedition on the landing page's **World Ocean Atlas** (or switch to the
 - **Click the hero diver, prey, or any sea creature** swimming on screen (highlighted on hover with a glowing aqua halo!) to open a **Fun Fact Card** (pausing automatically while you read, then resuming when closed) and log wildlife/prey in your Field Guide!
 - **Ask Kame Marine Guide (Bottom-Right Story Dock)**: When enabled, tap **Kame** (or press `K`) to open **Ask Kame** (`#gemini-drawer`) with a live procedural portrait, 3 curiosity-sparking starter chips, streaming answers grounded in current depth/pressure/temp telemetry, **Read aloud** playback (prioritizing a warm UK English female voice), and stateful multi-turn follow-ups (`Esc` or `×` closes and resumes the dive). When Voice Questions are unlocked in Settings (18+), **hold Kame** (or `K`, or the shared chat/card mic button) for `300 ms` to ask a spoken question out loud (up to 4 voice questions per dive). Kame also grows through 4 green sea-turtle life stages (`hatchling` → `juvenile` → `adult` → `elder`) as you progress through chapters!
 - **Top Bar Buttons**: Play/Pause, Speed, X-Ray On/Off, Sound On/Off, Documentary Voice On/Off (`N`), conditional **Install** desktop app button (`beforeinstallprompt`), and Field Guide.
-- **Install as a Desktop App (PWA & Offline Mode)**: Click **Install** in the top bar (or your browser's address-bar install icon in Chrome/Edge) to open Living Ocean Atlas in its own standalone desktop window (`display: "standalone"`). Local fonts (`fonts/`) and the ocean exhibit shell work offline cleanly, narration clips cache lazily on first playback, and **Ask Gemini** re-enables automatically whenever you're online.
+- **Install as a Desktop App (PWA & Offline Mode)**: Click **Install** in the top bar (or your browser's address-bar install icon in Chrome/Edge) to open Living Ocean Atlas in its own standalone desktop window (`display: "standalone"`). Local fonts (`fonts/`) and the ocean exhibit shell work offline cleanly, narration clips cache lazily on first playback, and **Ask Kame** re-enables automatically whenever you're online.
 - **Documentary Voiceover (Works Offline + Optional Gemini TTS Studio Upgrade)**: Narration plays immediately using your browser's warmest English voice with automatic ~8 dB SFX ducking and anti-queue pacing (auto-skips at `2×` speed). See **Generate Documentary Narration Audio** in Section 1 above to create a custom voice or regenerate `audio/narration/*.wav` clips.
 - **Expedition Mini-Globe ("Where on Earth?")**: Consistently docked on the **right side** across all experiences (top-right during Rare Ocean Episodes and directly beneath the Mission Card during Hero Diver dives) to show where on Earth each diver or episode takes place on an offline 3D orthographic globe—single-click the globe (or zoom pill) to toggle between **Zoomed Region** and **Full Earth (`1.00×`)**, and double-click or click **`↺`** to replay the fly-to animation from North America.
 - **Bottom Story Dock & Chapter / Phase Jumper**: Displays the active chapter or dive phase, narrative beat, and turn-by-turn **Story Archive** button. On both **Hero Diver** expeditions and **Rare Ocean Episodes**, click any of the 4 steps in the Story Card header (or press `1`–`4` / `[` `]`) to jump directly to that phase or chapter without restarting from the beginning.

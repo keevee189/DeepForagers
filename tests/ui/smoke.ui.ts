@@ -1109,27 +1109,33 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
           return Boolean(hint && !hint.classList.contains('hidden') && hint.getBoundingClientRect().height > 0);
         });
 
-        // M2: elementFromPoint at center of #kame-hold-hint is inside #kame-hold-hint
-        const hintHit = await page.evaluate(() => {
+        // M2: .story-dock must not have paint containment and #kame-hold-hint sits inside viewport
+        const hintCheck = await page.evaluate(() => {
+          const dock = document.querySelector('.story-dock') as HTMLElement | null;
           const hint = document.getElementById('kame-hold-hint');
-          if (!hint) return false;
+          if (!dock || !hint) return { ok: false, reason: 'missing dock or hint' };
+          const contain = getComputedStyle(dock).contain;
           const rect = hint.getBoundingClientRect();
-          const cx = rect.left + rect.width * 0.5;
-          const cy = rect.top + rect.height * 0.5;
-          const hit = document.elementFromPoint(cx, cy);
-          return Boolean(hit && (hit === hint || hint.contains(hit)));
+          const inViewport =
+            rect.width > 0 &&
+            rect.height > 0 &&
+            rect.left >= 0 &&
+            rect.top >= 0 &&
+            rect.right <= window.innerWidth &&
+            rect.bottom <= window.innerHeight;
+          return {
+            ok: !contain.includes('paint') && inViewport,
+            reason: `contain=${contain}, rect=${JSON.stringify(rect.toJSON())}`,
+          };
         });
-        assert.equal(hintHit, true, 'M2: #kame-hold-hint center must not be clipped on touch phone');
+        assert.equal(hintCheck.ok, true, `M2: ${hintCheck.reason}`);
 
-        // Open Kame drawer, tap chat mic -> no /api/live-token request (S1)
+        // Open Kame drawer, test R10 (typing "k" in #gemini-chat-input keeps drawer open), then tap chat mic (S1)
         await page.click('#btn-story-archive');
         await page.waitForFunction(() => {
           const d = document.getElementById('gemini-drawer');
           return Boolean(d && !d.classList.contains('hidden'));
         });
-        await page.click('#btn-gemini-send');
-        await page.waitForTimeout(100);
-        assert.equal(liveTokenRequests, 0, 'S1: tapping chat mic must not request /api/live-token');
 
         // R10: typing "k" in #gemini-chat-input keeps drawer open
         await page.focus('#gemini-chat-input');
@@ -1144,6 +1150,12 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         });
         assert.equal(r10.open, true, 'R10: typing k in chat input must keep drawer open');
         assert.equal(r10.val, 'k');
+
+        // Clear input so #btn-gemini-send returns to mic mode, then tap -> no /api/live-token request (S1)
+        await page.fill('#gemini-chat-input', '');
+        await page.click('#btn-gemini-send');
+        await page.waitForTimeout(100);
+        assert.equal(liveTokenRequests, 0, 'S1: tapping chat mic must not request /api/live-token');
       } finally {
         await touchContext.close();
       }

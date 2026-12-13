@@ -747,9 +747,13 @@ export class VoiceDockController {
         } else if (this.activeMode === mode && this.client.cancelPendingHold()) {
           this.resumeStoryIfSuspended();
         }
-      } else if (!isCancel && !this.isBudgetExhausted()) {
-        this.activeMode = mode === 'fact' && !this.hooks.isGeminiDrawerOpen() ? 'dock' : mode;
-        this.showNotice('Hold the mic while you talk!', 2200);
+      } else if (!isCancel) {
+        if (this.isBudgetExhausted()) {
+          this.showBudgetExhaustedNotice(mode);
+        } else {
+          this.activeMode = mode === 'fact' && !this.hooks.isGeminiDrawerOpen() ? 'dock' : mode;
+          this.showNotice('Hold the mic while you talk!', 2200);
+        }
       }
     };
     btn.addEventListener('pointerup', () => release(false));
@@ -759,7 +763,7 @@ export class VoiceDockController {
 
   private showBudgetExhaustedNotice(mode: VoiceTriggerMode): void {
     this.activeMode = mode === 'fact' && !this.hooks.isGeminiDrawerOpen() ? 'dock' : mode;
-    this.showNotice('All voice questions used for this dive — try typing', 2600);
+    this.showNotice('Voice limit reached — try typing', 2600);
   }
 
   private startFillRing(): void {
@@ -1008,7 +1012,7 @@ export class VoiceDockController {
       this.dom.qaBadge.textContent = 'Notice';
       this.dom.qaQuestion.textContent = this.noticeText;
       this.dom.qaAnswer.textContent = '';
-      this.dom.qaStatus.textContent = '▶ Story resumes in a moment';
+      this.dom.qaStatus.textContent = this.storySuspendedByVoice ? '▶ Story resumes in a moment' : '';
       this.dom.qaBars.classList.add('hidden');
       return;
     }

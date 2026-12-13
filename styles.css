@@ -7439,11 +7439,13 @@ dialog.overlay.complete-overlay:not([open]) {
   display: none;
 }
 
-.kame-action-btn.is-mic-mode .kame-send-icon {
+.kame-action-btn.is-mic-mode .kame-send-icon,
+.kame-action-btn.is-voice-exhausted .kame-send-icon {
   display: none;
 }
 
-.kame-action-btn.is-mic-mode .kame-mic-icon {
+.kame-action-btn.is-mic-mode .kame-mic-icon,
+.kame-action-btn.is-voice-exhausted .kame-mic-icon {
   display: block;
 }
 
