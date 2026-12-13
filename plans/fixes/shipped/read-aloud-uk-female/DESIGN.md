@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-12 | Vijay: "fix spec approved. Please implement it" |
 | 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "2a approved" |
 | 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(read-aloud-uk-female): implemented`): `098e181` → `b7c5374` |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-12 | Vijay: "Yes please." |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** N/A, no canvas changes.
