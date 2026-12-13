@@ -2567,6 +2567,7 @@ export class OverlaysController {
           if (!started && !retriedFallback && voice) {
             retriedFallback = true;
             const fallbackVoice = pickReadAloudVoice(voices.filter((v) => v !== voice));
+            activeGeneration++;
             synth.cancel();
             speakChunks(i, fallbackVoice);
             return;

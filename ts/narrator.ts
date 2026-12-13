@@ -112,14 +112,14 @@ const KNOWN_UK_FEMALE_VOICES = [
   'martha',
 ];
 
-const KNOWN_UK_MALE_VOICES = [
-  'male',
-  'daniel',
-  'arthur',
-  'oliver',
-  'ryan',
-  'thomas',
-  'george',
+const KNOWN_UK_MALE_PATTERNS: readonly RegExp[] = [
+  /\bmale\b/,
+  /\bdaniel\b/,
+  /\barthur\b/,
+  /\boliver\b/,
+  /\bryan\b/,
+  /\bthomas\b/,
+  /\bgeorge\b/,
 ];
 
 /** Picks a UK English female voice for Kame chat Read aloud, falling back to pickNaturalistVoice. */
@@ -144,7 +144,7 @@ export function pickReadAloudVoice<T extends VoiceCandidate>(voices: readonly T[
   const otherUkNonMale = voices.find((v) => {
     if (!isUkEnglish(v)) return false;
     const name = v.name.toLowerCase();
-    return !KNOWN_UK_MALE_VOICES.some((male) => name.includes(male));
+    return !KNOWN_UK_MALE_PATTERNS.some((pattern) => pattern.test(name));
   });
   if (otherUkNonMale) return otherUkNonMale;
 
