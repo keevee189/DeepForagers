@@ -30,7 +30,10 @@ export interface LiveVoiceCallbacks {
   onOutputTranscript?: (text: string) => void;
   onAudioLevel?: (level: number, source: 'mic' | 'speaker') => void;
   onTurnComplete?: (result: LiveVoiceTurnResult) => void;
-  onNotice?: (kind: 'short-tap' | 'no-speech' | 'network-error' | 'mic-denied', message: string) => void;
+  onNotice?: (
+    kind: 'short-tap' | 'no-speech' | 'network-error' | 'mic-denied' | 'mic-ready',
+    message: string
+  ) => void;
 }
 
 export const MIN_HOLD_MS = 300;
@@ -138,6 +141,8 @@ export class LiveVoiceClient {
   private inputTranscript = '';
   private outputTranscript = '';
   private modelTurnComplete = false;
+  private holdStarting = false;
+  private releasedBeforeReady = false;
   private holdEndedWhileConnecting = false;
   private messageQueue: Promise<void> = Promise.resolve();
 
@@ -166,20 +171,39 @@ export class LiveVoiceClient {
     return this.connectPromise;
   }
 
+  /** Cancels a hold released while mic permission is still resolving. Returns true if a pending hold was cancelled. */
+  cancelPendingHold(): boolean {
+    if (!this.holdStarting) return false;
+    this.releasedBeforeReady = true;
+    return true;
+  }
+
   /** Begins a push-to-talk hold: requests mic access, connects Live WS, and streams 16 kHz PCM. */
   async startHold(systemInstruction: string): Promise<boolean> {
-    if (this.phase === 'holding') return true;
+    if (this.phase === 'holding' || this.holdStarting) return true;
     if (this.phase === 'answering' || this.phase === 'thinking') {
       this.stopEarly();
     }
 
+    this.holdStarting = true;
+    this.releasedBeforeReady = false;
     try {
       await this.ensureMicStream();
     } catch {
+      this.holdStarting = false;
+      this.releasedBeforeReady = false;
       this.callbacks.onNotice?.(
         'mic-denied',
         'Microphone permission is off — allow mic access or tap "Type instead".'
       );
+      return false;
+    }
+
+    const cancelled = this.releasedBeforeReady;
+    this.holdStarting = false;
+    this.releasedBeforeReady = false;
+    if (cancelled) {
+      this.callbacks.onNotice?.('mic-ready', 'Mic ready — hold Kame again');
       return false;
     }
 

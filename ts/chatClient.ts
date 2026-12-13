@@ -103,7 +103,7 @@ function dispatchSseFrame(
     const msg =
       typeof parsed.error === 'string' && parsed.error.trim().length > 0
         ? parsed.error
-        : 'Gemini had trouble answering just now. Try again!';
+        : 'Kame had trouble answering just now. Try again!';
     callbacks.onError(msg);
   }
 }

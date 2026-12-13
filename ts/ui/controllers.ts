@@ -429,6 +429,7 @@ export class HudController {
   private storyPulseTimer: number | null = null;
   private kameStage: KameLifeStage = 'hatchling';
   private kameFlipTimers: number[] = [];
+  private pendingKameStage: { stage: KameLifeStage; flip: boolean } | null = null;
 
   constructor(
     private readonly dom: DomRefs,
@@ -505,11 +506,18 @@ export class HudController {
         meta?.chapter ?? meta?.kameStep,
         meta?.chapterCount ?? meta?.kameStepCount
       );
-      if (beatArchived && !this.dom.btnStoryArchive.classList.contains('is-offline')) {
-        this._flipKameToStage(nextStage);
-      } else if (nextStage !== this.kameStage && !this.dom.btnStoryArchive.classList.contains('is-offline')) {
-        this.kameStage = nextStage;
-        this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', { stage: nextStage });
+      if (!this.dom.btnStoryArchive.classList.contains('is-offline')) {
+        if (this._isKameVoiceBusy()) {
+          if (beatArchived || nextStage !== this.kameStage) {
+            const prevFlip = this.pendingKameStage?.flip ?? false;
+            this.pendingKameStage = { stage: nextStage, flip: prevFlip || beatArchived };
+          }
+        } else if (beatArchived) {
+          this._flipKameToStage(nextStage);
+        } else if (nextStage !== this.kameStage) {
+          this.kameStage = nextStage;
+          this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', { stage: nextStage });
+        }
       }
       const nextBeat: StoryLogEntry = {
         icon,
@@ -657,6 +665,30 @@ export class HudController {
       this.dom.btnStoryArchive.classList.remove('is-receiving');
       this.storyPulseTimer = null;
     }, 460);
+  }
+
+  /** Applies any queued Kame life-stage flip or swap once Kame is no longer pressed or in a voice turn. */
+  public flushPendingKameStage(): void {
+    const pending = this.pendingKameStage;
+    if (!pending || this._isKameVoiceBusy()) return;
+    this.pendingKameStage = null;
+    if (this.dom.btnStoryArchive.classList.contains('is-offline')) return;
+    if (pending.flip) {
+      this._flipKameToStage(pending.stage);
+    } else if (pending.stage !== this.kameStage) {
+      this.kameStage = pending.stage;
+      this.dom.storyArchiveIcon.innerHTML = kameIconSvg('kame-icon-svg', { stage: pending.stage });
+    }
+  }
+
+  private _isKameVoiceBusy(): boolean {
+    const cl = this.dom.btnStoryArchive.classList;
+    return (
+      cl.contains('is-pressing') ||
+      cl.contains('is-holding') ||
+      cl.contains('is-thinking') ||
+      cl.contains('is-answering')
+    );
   }
 
   private _clearKameFlipTimers(): void {
@@ -1358,7 +1390,8 @@ export class OverlaysController {
       stage: this.host.getKameStage(),
     });
     this.dom.factAskInput.value = '';
-    this.dom.factAskInput.placeholder = `Ask Kame about the ${data.name}...`;
+    const cleanName = data.name.replace(/\s*\([^)]*\)\s*$/, '');
+    this.dom.factAskInput.placeholder = `Ask Kame about the ${cleanName}…`;
     this.dom.factAskBar.classList.toggle('hidden', !this.host.isGeminiEnabled());
     this.host.onSyncVoiceButtons();
     if (!this.host.isGeminiEnabled()) {
@@ -1871,7 +1904,7 @@ export class OverlaysController {
     const footer = document.createElement('div');
     footer.className = 'story-paper-footer';
     footer.textContent = geminiOnline
-      ? '✦ Gemini knows this whole story — pick a question below or ask anything.'
+      ? '✦ Kame knows this whole story — pick a question below or ask anything.'
       : 'Gemini chat is currently offline (set GEMINI_API_KEY on the server to chat about this story).';
     paperCard.appendChild(footer);
 

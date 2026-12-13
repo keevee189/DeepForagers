@@ -1083,4 +1083,70 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
       }
     });
   });
+
+  it('[interaction] kame-hold-hint readable on touch phone, no live-token on chat mic tap, typing k keeps drawer open', async () => {
+    await runSmokeCheck('interaction', 'kame-hold-hint-and-chat-mic-guards', async () => {
+      assert.ok(browser, 'Chromium browser must be initialized');
+      const touchContext = await browser.newContext({
+        viewport: MOBILE_VIEWPORT,
+        isMobile: true,
+        hasTouch: true,
+      });
+      await touchContext.addInitScript(() => {
+        Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });
+        window.localStorage.setItem('deepforagers.voiceQaEnabled', 'true');
+        window.localStorage.removeItem('deepforagers.kameHoldHintShown');
+      });
+      const page = await touchContext.newPage();
+      let liveTokenRequests = 0;
+      page.on('request', (req) => {
+        if (req.url().includes('/api/live-token')) liveTokenRequests += 1;
+      });
+      try {
+        await page.goto(`${baseUrl}/?episode=sailfish_invisible_sword`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => {
+          const hint = document.getElementById('kame-hold-hint');
+          return Boolean(hint && !hint.classList.contains('hidden') && hint.getBoundingClientRect().height > 0);
+        });
+
+        // M2: elementFromPoint at center of #kame-hold-hint is inside #kame-hold-hint
+        const hintHit = await page.evaluate(() => {
+          const hint = document.getElementById('kame-hold-hint');
+          if (!hint) return false;
+          const rect = hint.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          const hit = document.elementFromPoint(cx, cy);
+          return Boolean(hit && (hit === hint || hint.contains(hit)));
+        });
+        assert.equal(hintHit, true, 'M2: #kame-hold-hint center must not be clipped on touch phone');
+
+        // Open Kame drawer, tap chat mic -> no /api/live-token request (S1)
+        await page.click('#btn-story-archive');
+        await page.waitForFunction(() => {
+          const d = document.getElementById('gemini-drawer');
+          return Boolean(d && !d.classList.contains('hidden'));
+        });
+        await page.click('#btn-gemini-send');
+        await page.waitForTimeout(100);
+        assert.equal(liveTokenRequests, 0, 'S1: tapping chat mic must not request /api/live-token');
+
+        // R10: typing "k" in #gemini-chat-input keeps drawer open
+        await page.focus('#gemini-chat-input');
+        await page.keyboard.type('k');
+        const r10 = await page.evaluate(() => {
+          const d = document.getElementById('gemini-drawer');
+          const input = document.getElementById('gemini-chat-input') as HTMLInputElement | null;
+          return {
+            open: Boolean(d && !d.classList.contains('hidden')),
+            val: input?.value ?? '',
+          };
+        });
+        assert.equal(r10.open, true, 'R10: typing k in chat input must keep drawer open');
+        assert.equal(r10.val, 'k');
+      } finally {
+        await touchContext.close();
+      }
+    });
+  });
 });

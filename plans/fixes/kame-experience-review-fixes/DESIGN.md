@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-12 | Vijay: 'fix spec approved and lets get antigravity to fix it'. Drafted from Claude's adversarial review (report [`plans/code_reviews/20261212_kame-experience_feature_check/report.md`](../../code_reviews/20261212_kame-experience_feature_check/report.md), `4cd171a`), PASS AFTER FIXES. Vijay: "lets write out this report in our fixes". |
-| 2a — Build & Polish | Pending | | |
+| 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "2a approved." |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(kame-experience-review-fixes): implemented`): |
 | Archived | Pending | | |
 
@@ -68,6 +68,7 @@
 10. **N1 — Dead code** from the removed FAB, mic and `V` hold: `.voice-mic-wrap`, `.voice-locked-toast`, `.voice-wave-ring`, `.voice-book-nudge`, `.voice-book-arrow`, `.gemini-cursor`, `.story-archive-box` (`styles.css:7260-7289, 7691, 7701`); `LOCKED_VOICE_TOAST_MS` (`ts/voiceDock.ts:23`) and its test (`tests/askOutLoud.test.ts:249-251`).
 11. **N2 — R11 guard:** no Kame flip and no stage swap while Kame is pressed or listening: queue `_flipKameToStage` / the stage swap while `#btn-story-archive` has `is-pressing|is-holding|is-thinking|is-answering` (`ts/ui/controllers.ts:503-513, 671`), and apply it once the press/turn ends.
 12. **N3 — Creature placeholder** drops the Latin name: "Ask Kame about the Bull Sperm Whale…" (`ts/ui/controllers.ts:1361`).
+13. **Spotlight bar corner overhang (`styles.css:2713-2725`):** inset `.story-spotlight-bar` horizontally inside `.story-card`'s `18px` corner radius (`left: 18px; right: 18px; border-radius: 999px;`) so the `3px` progress bar runs along the flat top edge and never protrudes past the rounded corners at `0%` or `100%` (while keeping `overflow: visible` on `.story-card`).
 
 ### Process note (not code)
 - **S7:** pre-build review findings must be merged into the spec before the builder starts. When a spec is revised on a specs branch, merge it into the build branch before *"Fix spec approved"*, or have the approval name the spec commit.
@@ -91,9 +92,9 @@ Claude's recommendations, approved by Vijay together with the spec (2026-12-12, 
 Complete the active track(s) before coding; mark an unused track `N/A — <reason>`.
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`. (Voice settings, hint-shown flag and budget are untouched by a cancelled hold.)
-- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress). (A cancelled pending hold resumes the story at the same chapter/time; a second hold after "Mic ready" works normally.)
-- [ ] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements. (The S3 notice does not open the drawer or push history.)
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`. (Voice settings, hint-shown flag and budget are untouched by a cancelled hold.)
+- [x] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress). (A cancelled pending hold resumes the story at the same chapter/time; a second hold after "Mic ready" works normally.)
+- [x] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements. (The S3 notice does not open the drawer or push history.)
 
 ### Track B — Visual, Simulation & Standards Retrofit
 - N/A — no canvas, X-Ray, callout, narration or soundscape change. Copy changes are naming only (no science claims).
@@ -101,9 +102,9 @@ Complete the active track(s) before coding; mark an unused track `N/A — <reaso
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| `npm run test:ui` (incl. new M2 / S1 / R10 smoke cases) | | | Needs a Playwright browser on this machine (missing in the review run). |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Port 8124. Also 412×915 and 844×390 for S4. |
+| `npm run typecheck && npm run build && npm test` | PASS (451/451) | 2026-12-12 | Includes new M1, S1, S2, S3, R4, R7/R8, R12, a11y unit tests + updated `runtime-text.catalog.txt`. |
+| `npm run test:ui` (incl. new M2 / S1 / R10 smoke cases) | Blocked (no Playwright binary) | 2026-12-12 | Added M2 / S1 / R10 smoke checks to `tests/ui/smoke.ui.ts`; Playwright Chromium executable not installed on this machine. |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-12 | Verified on `http://localhost:8129`: spotlight bar inset (`left: 18px; right: 18px`), Kame drawer footer, `k` key in chat, empty chat mic tap (`0` `/api/live-token` calls + nudge), whale fact placeholder (`Ask Kame about the Bull Sperm Whale…`), and `44×44` `.kame-action-btn` at `390×844`, `412×915`, `844×390` with zero overflow. |
 | Local checkpoint commit (`fix(kame-experience-review-fixes): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/kame-experience-review-fixes` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/kame-experience-review-fixes <base-branch> http://localhost:8124` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

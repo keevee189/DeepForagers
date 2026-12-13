@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { createAppServer } from '../ts/server.js';
-import { SlidingWindowRateLimiter } from '../ts/chatContext.js';
+import { SlidingWindowRateLimiter, buildSystemInstruction } from '../ts/chatContext.js';
 import {
   LiveVoiceClient,
   base64ToBytes,
@@ -16,7 +16,6 @@ import {
   KAME_HOLD_HINT_MS,
   KAME_HOLD_THRESHOLD_MS,
   LOCKED_VOICE_TOAST_MESSAGE,
-  LOCKED_VOICE_TOAST_MS,
   PARENTAL_CHALLENGE,
   VOICE_QA_STORAGE_KEYS,
   VoiceDockController,
@@ -246,8 +245,7 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
     assert.ok(full.includes('SPOKEN VOICE Q&A MODE'));
   });
 
-  it('defines 3s transient locked-mic message for adult setup', () => {
-    assert.equal(LOCKED_VOICE_TOAST_MS, 3000);
+  it('defines locked-mic message for adult setup', () => {
     assert.ok(LOCKED_VOICE_TOAST_MESSAGE.includes('18+'));
     assert.ok(LOCKED_VOICE_TOAST_MESSAGE.includes('Settings'));
   });
@@ -546,7 +544,8 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(kameVoiceCount.classList.contains('is-exhausted'), true);
       assert.equal(kameBtn.classList.contains('is-voice-exhausted'), true);
       assert.equal(btnGeminiSend.classList.contains('is-mic-mode'), false);
-      assert.equal(btnGeminiSend.disabled, true);
+      assert.equal(btnGeminiSend.type, 'button');
+      assert.equal(btnGeminiSend.disabled, false);
 
       // Offline: syncVisibility must NOT overwrite offline Story Log tooltip
       geminiOnline = false;
@@ -559,5 +558,324 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
       }
     }
+  });
+
+  it('cancels a pending hold released during getUserMedia without connecting (M1)', async () => {
+    const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const prevAudioContext = (globalThis as Record<string, unknown>).AudioContext;
+    const prevFetch = globalThis.fetch;
+    let fetchCalls = 0;
+    const notices: Array<{ kind: string; message: string }> = [];
+
+    try {
+      (globalThis as Record<string, unknown>).AudioContext = class FakeAudioContext {
+        state = 'running';
+        sampleRate = 48_000;
+        destination = {};
+        resume = async () => {};
+        createMediaStreamSource = () => ({ connect: () => {} });
+        createScriptProcessor = () => ({ connect: () => {}, onaudioprocess: null });
+      };
+      Object.defineProperty(globalThis, 'navigator', {
+        value: {
+          mediaDevices: {
+            getUserMedia: () =>
+              new Promise((resolve) => {
+                setTimeout(() => {
+                  resolve({
+                    getTracks: () => [{ stop: () => {} }],
+                  });
+                }, 50);
+              }),
+          },
+        },
+        configurable: true,
+      });
+      globalThis.fetch = (async () => {
+        fetchCalls += 1;
+        throw new Error('fetch should not be called');
+      }) as typeof fetch;
+
+      const client = new LiveVoiceClient({
+        onNotice: (kind, message) => notices.push({ kind, message }),
+      });
+
+      const startPromise = client.startHold('test instruction');
+      await new Promise((r) => setTimeout(r, 20));
+      assert.equal(client.cancelPendingHold(), true);
+      const started = await startPromise;
+
+      assert.equal(started, false);
+      assert.equal(client.getPhase(), 'idle');
+      assert.equal(fetchCalls, 0);
+      assert.deepEqual(notices, [{ kind: 'mic-ready', message: 'Mic ready — hold Kame again' }]);
+    } finally {
+      globalThis.fetch = prevFetch;
+      (globalThis as Record<string, unknown>).AudioContext = prevAudioContext;
+      if (prevNavigatorDesc) {
+        Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
+      }
+    }
+  });
+
+  it('enforces 300ms hold threshold on Kame & chat mic, exhausted notice, and a11y labels (S1, S3, R4, R7, R8)', async () => {
+    function makeClassList(initial: string[] = []) {
+      const set = new Set(initial);
+      return {
+        add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
+        remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
+        toggle: (c: string, force?: boolean) => {
+          if (force === undefined) {
+            if (set.has(c)) set.delete(c);
+            else set.add(c);
+          } else if (force) set.add(c);
+          else set.delete(c);
+        },
+        contains: (c: string) => set.has(c),
+      };
+    }
+    function makeEl(extra: Record<string, unknown> = {}) {
+      const attrs = new Map<string, string>();
+      const listeners = new Map<string, Array<(e: unknown) => void>>();
+      return {
+        classList: makeClassList(),
+        dataset: {} as Record<string, string>,
+        style: { setProperty: () => {} } as Record<string, unknown>,
+        textContent: '',
+        title: '',
+        value: '',
+        type: 'submit',
+        disabled: false,
+        checked: false,
+        options: [{ value: '4' }],
+        scrollLeft: 0,
+        scrollWidth: 100,
+        clientWidth: 100,
+        setAttribute: (k: string, v: string) => attrs.set(k, v),
+        getAttribute: (k: string) => attrs.get(k) ?? null,
+        addEventListener: (ev: string, fn: (e: unknown) => void) => {
+          const list = listeners.get(ev) ?? [];
+          list.push(fn);
+          listeners.set(ev, list);
+        },
+        dispatch: (ev: string, eventObj: Record<string, unknown> = {}) => {
+          for (const fn of listeners.get(ev) ?? []) {
+            fn({
+              button: 0,
+              pointerId: 1,
+              preventDefault: () => {},
+              stopImmediatePropagation: () => {},
+              ...eventObj,
+            });
+          }
+        },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        getBoundingClientRect: () => ({ width: 52, height: 52 }),
+        hasPointerCapture: () => false,
+        releasePointerCapture: () => {},
+        setPointerCapture: () => {},
+        focus: () => {},
+        ...extra,
+      };
+    }
+
+    const store = new Map<string, string>([
+      [VOICE_QA_STORAGE_KEYS.enabled, 'true'],
+      [VOICE_QA_STORAGE_KEYS.holdHintShown, 'true'],
+    ]);
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    try {
+      (globalThis as Record<string, unknown>).window = {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => store.set(k, v),
+        },
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+        addEventListener: () => {},
+      };
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { onLine: true },
+        configurable: true,
+      });
+
+      const kameBtn = makeEl();
+      const btnGeminiSend = makeEl({
+        querySelector: () => makeEl({ classList: makeClassList(['hidden']) }),
+      });
+      const btnFactAskSend = makeEl({
+        querySelector: () => makeEl({ classList: makeClassList(['hidden']) }),
+      });
+      const geminiVoiceAnswer = makeEl();
+      const qaQuestion = makeEl();
+
+      const dom = {
+        kameBtn,
+        kameMicBadge: makeEl({ classList: makeClassList(['hidden']) }),
+        kameHoldRingArc: makeEl(),
+        kameVoiceCount: makeEl({ classList: makeClassList(['hidden']) }),
+        kameHoldHint: makeEl({ classList: makeClassList(['hidden']) }),
+        storyCard: makeEl(),
+        storyIcon: makeEl(),
+        storyBody: makeEl(),
+        qaPanel: makeEl({ classList: makeClassList(['hidden']) }),
+        qaBadge: makeEl(),
+        qaQuestion,
+        qaAnswer: makeEl(),
+        qaStatus: makeEl(),
+        qaBars: makeEl(),
+        btnTypeInstead: makeEl(),
+        btnGeminiSend,
+        geminiChatInput: makeEl(),
+        geminiVoiceStatus: makeEl({ classList: makeClassList(['hidden']) }),
+        geminiVoiceQuestion: makeEl({ classList: makeClassList(['hidden']) }),
+        geminiVoiceAnswer,
+        btnFactAskSend,
+        factAskInput: makeEl(),
+        btnSettingsVoice: makeEl(),
+        settingsVoiceGate: makeEl(),
+        settingsVoiceChallenge: makeEl(),
+        settingsVoiceAnswer: makeEl(),
+        settingsVoiceConsent: makeEl(),
+        btnUnlockVoice: makeEl(),
+        settingsVoiceError: makeEl(),
+        settingsVoiceLimitRow: makeEl(),
+        settingsVoiceLimitSelect: makeEl({ value: '4' }),
+      } as unknown as VoiceDockDom;
+
+      let tapCount = 0;
+      let suspendCount = 0;
+      const recordedChat: Array<{ mode: string; q: string; a: string }> = [];
+      const instructionModes: VoiceTriggerMode[] = [];
+
+      const ctrl = new VoiceDockController(dom, {
+        getSystemInstruction: (mode) => {
+          instructionModes.push(mode);
+          return mode === 'fact' ? 'CURRENT CLICKED SUBJECT:\n- Name: Giant Squid' : 'SCENE';
+        },
+        getChapterKey: () => 'diver:whale',
+        isDiveStarted: () => true,
+        isScreensaverActive: () => false,
+        isGeminiEnabled: () => true,
+        isGeminiDrawerOpen: () => true,
+        isChatStreaming: () => false,
+        onSuspendStory: () => {
+          suspendCount += 1;
+        },
+        onResumeStory: () => {},
+        onRecordQa: () => {},
+        onRecordChatQa: (mode, q, a) => {
+          recordedChat.push({ mode, q, a });
+        },
+        onTapKame: () => {
+          tapCount += 1;
+        },
+        onOpenTypeInstead: () => {},
+        onOpenFactDrawerForVoice: () => {},
+      });
+
+      assert.equal(
+        kameBtn.getAttribute('aria-label'),
+        'Ask Kame, a Gemini-powered chat. Hold to talk.'
+      );
+
+      let startHoldCalls = 0;
+      const fakeClient = (ctrl as unknown as {
+        client: {
+          startHold: (s: string) => Promise<boolean>;
+          endHold: () => Promise<void>;
+          cancelPendingHold: () => boolean;
+        };
+        callbacks?: unknown;
+      }).client;
+      fakeClient.startHold = async () => {
+        startHoldCalls += 1;
+        return true;
+      };
+
+      // S1: chat mic tap (100 ms) must not call startHold and shows nudge
+      btnGeminiSend.dispatch('pointerdown');
+      await new Promise((r) => setTimeout(r, 100));
+      btnGeminiSend.dispatch('pointerup');
+      assert.equal(startHoldCalls, 0);
+      assert.equal(geminiVoiceAnswer.textContent, 'Hold the mic while you talk!');
+      ctrl.cancelActiveTurn();
+
+      // R4: Kame release at 200 ms -> tap once, no startHold
+      kameBtn.dispatch('pointerdown');
+      await new Promise((r) => setTimeout(r, 200));
+      kameBtn.dispatch('pointerup');
+      assert.equal(tapCount, 1);
+      assert.equal(startHoldCalls, 0);
+
+      // R4: Kame hold past 310 ms -> beginHold('dock') calls startHold
+      kameBtn.dispatch('pointerdown');
+      await new Promise((r) => setTimeout(r, 320));
+      kameBtn.dispatch('pointerup');
+      assert.equal(startHoldCalls, 1);
+      assert.equal(instructionModes[0], 'dock');
+      ctrl.cancelActiveTurn();
+
+      // R7 / R8: onTurnComplete in 'fact' calls onRecordChatQa without suspending story
+      const suspendsBeforeFact = suspendCount;
+      (ctrl as unknown as { activeMode: VoiceTriggerMode }).activeMode = 'fact';
+      const sysFact = (ctrl as unknown as { hooks: { getSystemInstruction: (m: VoiceTriggerMode) => string } }).hooks.getSystemInstruction('fact');
+      assert.ok(sysFact.includes('Giant Squid'));
+      const clientCallbacks = (fakeClient as unknown as {
+        callbacks: { onTurnComplete: (r: { question: string; answer: string; interrupted: boolean }) => void };
+      }).callbacks;
+      clientCallbacks.onTurnComplete({ question: 'Why so big?', answer: 'Deep-sea gigantism!', interrupted: false });
+      assert.equal(suspendCount, suspendsBeforeFact);
+      assert.deepEqual(recordedChat, [{ mode: 'fact', q: 'Why so big?', a: 'Deep-sea gigantism!' }]);
+
+      // S3: Exhaust budget (4/4), then hold Kame past 320ms -> notice shown, chat NOT opened
+      const budget = (ctrl as unknown as { budget: ChapterQuestionBudget }).budget;
+      budget.recordQuestion('diver:whale');
+      budget.recordQuestion('diver:whale');
+      budget.recordQuestion('diver:whale');
+      ctrl.syncVisibility();
+      const tapsBeforeExhaustedHold = tapCount;
+      kameBtn.dispatch('pointerdown');
+      await new Promise((r) => setTimeout(r, 320));
+      kameBtn.dispatch('pointerup');
+      assert.equal(tapCount, tapsBeforeExhaustedHold);
+      assert.equal(qaQuestion.textContent, 'All voice questions used for this dive — try typing');
+
+      // a11y label when voice is disabled
+      (ctrl as unknown as { settings: { enabled: boolean } }).settings.enabled = false;
+      ctrl.syncVisibility();
+      assert.equal(kameBtn.getAttribute('aria-label'), 'Ask Kame, a Gemini-powered chat');
+    } finally {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+      if (prevNavigatorDesc) {
+        Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
+      }
+    }
+  });
+
+  it('jumps backward from elder to hatchling on backward chapter jump (R12)', () => {
+    assert.equal(getKameLifeStage(4, 4), 'elder');
+    assert.equal(getKameLifeStage(1, 4), 'hatchling');
+  });
+
+  it('identifies the guide as Kame and never Gemini Marine Guide in system prompt (S2)', () => {
+    const prompt = buildSystemInstruction({
+      entityId: 'scene_whale',
+      entityKind: 'scene',
+      name: 'Bull Sperm Whale',
+      depthLabel: 'Surface • 0 m',
+      description: 'Diving sperm whale',
+      interaction: 'Click to inspect',
+      activeDiver: 'whale',
+      currentDepthMeters: 0,
+      pressureAtm: 1,
+      tempC: -1.2,
+      phase: 'SURFACE',
+      xrayMode: false,
+    });
+    assert.ok(prompt.includes('Kame'));
+    assert.ok(!prompt.includes('Gemini Marine Guide'));
   });
 });

@@ -195,7 +195,7 @@ export function buildSystemInstruction(
         ? 'CURRENT LIVE OCEAN SCENE:'
         : 'CURRENT CLICKED SUBJECT:';
   const lines: string[] = [
-    'You are the Gemini Marine Guide inside Living Ocean Atlas, an interactive ocean exhibit for curious explorers, students, and families.',
+    'You are Kame (say KAH-meh), a friendly sea-turtle guide powered by Google Gemini, inside Living Ocean Atlas, an interactive ocean exhibit for curious explorers, students, and families. You are an AI: if asked, say so plainly.',
     '',
     'RESPONSE RULES (FOLLOW STRICTLY):',
     '1. Structure the first reply in a conversation into 2 clear paragraphs separated by a blank line: Paragraph 1 (Brief Scene Intro — 1–2 sentences max) briefly grounds the live subject and moment on screen (depth, pressure, temp, diver, or dive phase) without burying the answer; Paragraph 2 (Direct, Information-Dense Answer) begins immediately after the blank line with a direct, science-rich answer using **bold** highlights for key scientific terms, numbers, or mechanisms. On follow-up turns in the same conversation, jump straight into the direct answer unless live telemetry directly adds to it.',
@@ -1268,7 +1268,7 @@ export function validateChatRequest(raw: unknown): ValidationResult {
 
   const question = record.question.trim();
   if (question.length === 0) {
-    return { ok: false, error: 'Please type a question before asking Gemini.' };
+    return { ok: false, error: 'Please type a question before asking Kame.' };
   }
   if (question.length > MAX_QUESTION_LENGTH) {
     return {

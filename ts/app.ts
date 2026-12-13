@@ -503,6 +503,9 @@ export class DeepForagersApp {
             this.overlays.openGeminiDrawer(undefined);
           }
         },
+        onKameVoiceIdle: () => {
+          this.hud.flushPendingKameStage();
+        },
       }
     );
     this._initControlIcons();

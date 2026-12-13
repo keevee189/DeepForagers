@@ -14,15 +14,13 @@
 - **Governing standards (if Track B):** N/A — DOM drawer header/footer, Settings legal line, and modal/card UI; no canvas changes.
 
 ## 1. Problem & Root Cause
-`story-panel-gemini` Phase 1 merged the corner Gemini FAB and the Story Archive button into the round **Kame** turtle icon and fixed the phone story panel, but the drawer still opens with generic `"Ask Gemini Marine Guide"` / `"YOUR STORY WITH GEMINI"` branding, no `"Meet Kame"` introduction card, no `"🔊 KAH-meh"` pronunciation clip, and no plain-text Gemini attribution footer or Settings legal line (originally planned as `story-panel-gemini` Phase 2, D11–D14 & Appendix K).
+`story-panel-gemini` Phase 1 and `kame-hold-to-talk` / `kame-experience-review-fixes` shipped the round **Kame** turtle icon, life-stage progression (`hatchling` → `juvenile` → `adult` → `elder`), `"ASK KAME"` / `"YOUR STORY WITH KAME"` drawer headers, the `"Powered by Google Gemini · Gemini can make mistakes"` chat footer, and Kame's system-prompt identity. Remaining unbuilt work from `story-panel-gemini` Phase 2 (D12–D14 & Appendix K): no `"Meet Kame"` introduction card inside the drawer, no `"🔊 KAH-meh"` pronunciation clip, and no Settings legal line (`"Gemini is a trademark of Google LLC"`).
 
 ## 2. Proposed Fix & Files Touched
-1. **Drawer header & Kame identity (D11, D12):** Carry Kame's name (`Kame, the sea sage`) in the drawer header instead of a third Gemini line, with a small turtle button opening the **Meet Kame** card.
+1. **Drawer header & Meet Kame trigger (D12):** Add a small turtle button in the `"ASK KAME"` / `"YOUR STORY WITH KAME"` drawer header opening the **Meet Kame** card.
 2. **"Meet Kame" card (D13, Appendix K):** Short card (4–5 kid-friendly lines) covering Urashima Taro, Chinese oracle-bone turtle shells, Kurma, Turtle Island, and real sea turtle navigation/biology science. Myths are labelled as stories and science as facts; all factual claims in Appendix K below must be verified against sources and pass the text-review gate before sign-off.
 3. **Say-my-name clip (D14):** `"🔊 KAH-meh"` pill next to Kame's name playing a short pre-recorded static audio clip in the narrator's voice (`"Kah-meh. Hello, I'm Kame."`) with no runtime API call, respecting the app's mute setting.
-4. **Plain-text Gemini attribution & legal line (D11):**
-   - Chat footer: `"Powered by Google Gemini · Gemini can make mistakes"`
-   - Settings legal line: `"Gemini is a trademark of Google LLC"` (exact text from Google's Legal line generator).
+4. **Settings legal line (D11):** `"Gemini is a trademark of Google LLC"` (exact text from Google's Legal line generator; the chat footer `"Powered by Google Gemini · Gemini can make mistakes"` is already shipped).
 
 ### Files
 `index.html`, `styles.css`, `ts/app.ts`, `ts/ui/controllers.ts`, `audio/narration/` (static say-my-name WAV/MP3), `tests/chat.test.ts` / `tests/ui/smoke.ui.ts`.
