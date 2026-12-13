@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-12 | Vijay: 'fix spec approved and lets get antigravity to fix it'. Drafted from Claude's adversarial review (report [`plans/code_reviews/20261212_kame-experience_feature_check/report.md`](../../code_reviews/20261212_kame-experience_feature_check/report.md), `4cd171a`), PASS AFTER FIXES. Vijay: "lets write out this report in our fixes". |
 | 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "2a approved." |
 | 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(kame-experience-review-fixes): implemented`): `94672dc`, fixes `86a5a11` |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-13 | Vijay: "verified, archive the fix". Moved to `plans/fixes/shipped/kame-experience-review-fixes/`. |
 
 - **Track:** `Track A — UI / Routing / State` (pointer/keyboard gestures, mic state, DOM copy, CSS containment, docs and tests).
 - **Builder:** Antigravity
