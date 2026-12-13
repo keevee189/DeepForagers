@@ -19,11 +19,14 @@ import {
   LOCKED_VOICE_TOAST_MS,
   PARENTAL_CHALLENGE,
   VOICE_QA_STORAGE_KEYS,
+  VoiceDockController,
   buildVoiceSystemInstruction,
   computeVoiceBudgetRing,
   isParentalGateValid,
   loadVoiceQaSettings,
   saveVoiceQaSettings,
+  type VoiceDockDom,
+  type VoiceTriggerMode,
 } from '../ts/voiceDock.js';
 import { getKameLifeStage, kameIconSvg, kameVentralIconSvg } from '../ts/icons.js';
 import { HUD_OBSTACLE_SELECTORS, measureHudLayout } from '../ts/ui/controllers.js';
@@ -331,5 +334,230 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     assert.ok(adult.includes('#2f8f6a'));
     assert.ok(elder.includes('#8cc63f'));
     assert.ok(ventral.includes('#e4f3d8'));
+  });
+
+  it('drives VoiceDockController K tap/hold, shared mic/send buttons, and 0/4..4/4 badge state', async () => {
+    function makeClassList(initial: string[] = []) {
+      const set = new Set(initial);
+      return {
+        add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
+        remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
+        toggle: (c: string, force?: boolean) => {
+          if (force === undefined) {
+            if (set.has(c)) set.delete(c);
+            else set.add(c);
+          } else if (force) set.add(c);
+          else set.delete(c);
+        },
+        contains: (c: string) => set.has(c),
+      };
+    }
+    function makeEl(extra: Record<string, unknown> = {}) {
+      const attrs = new Map<string, string>();
+      const listeners = new Map<string, Array<(e: unknown) => void>>();
+      return {
+        classList: makeClassList(),
+        dataset: {} as Record<string, string>,
+        style: { setProperty: () => {} } as Record<string, unknown>,
+        textContent: '',
+        title: '',
+        value: '',
+        type: 'submit',
+        disabled: false,
+        checked: false,
+        options: [{ value: '4' }],
+        scrollLeft: 0,
+        scrollWidth: 100,
+        clientWidth: 100,
+        setAttribute: (k: string, v: string) => attrs.set(k, v),
+        getAttribute: (k: string) => attrs.get(k) ?? null,
+        addEventListener: (ev: string, fn: (e: unknown) => void) => {
+          const list = listeners.get(ev) ?? [];
+          list.push(fn);
+          listeners.set(ev, list);
+        },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        getBoundingClientRect: () => ({ width: 52, height: 52 }),
+        hasPointerCapture: () => false,
+        focus: () => {},
+        ...extra,
+      };
+    }
+
+    const store = new Map<string, string>([[VOICE_QA_STORAGE_KEYS.enabled, 'true']]);
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    try {
+      (globalThis as Record<string, unknown>).window = {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => store.set(k, v),
+        },
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+        addEventListener: () => {},
+      };
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { onLine: true },
+        configurable: true,
+      });
+
+      const geminiBadge = makeEl({ classList: makeClassList(['hidden']) });
+      const factBadge = makeEl({ classList: makeClassList(['hidden']) });
+      const btnGeminiSend = makeEl({
+        querySelector: (sel: string) => (sel === '.kame-action-voice-count' ? geminiBadge : null),
+      });
+      const btnFactAskSend = makeEl({
+        querySelector: (sel: string) => (sel === '.kame-action-voice-count' ? factBadge : null),
+      });
+      const geminiChatInput = makeEl();
+      const factAskInput = makeEl();
+      const kameBtn = makeEl();
+      const kameMicBadge = makeEl({ classList: makeClassList(['hidden']) });
+      const kameVoiceCount = makeEl({ classList: makeClassList(['hidden']) });
+
+      const dom = {
+        storyCard: makeEl(),
+        storyIcon: makeEl(),
+        storyBody: makeEl(),
+        kameBtn,
+        kameHoldRingArc: makeEl(),
+        kameMicBadge,
+        kameVoiceCount,
+        kameHoldHint: makeEl({ classList: makeClassList(['hidden']) }),
+        qaPanel: makeEl({ classList: makeClassList(['hidden']) }),
+        qaBadge: makeEl(),
+        qaQuestion: makeEl(),
+        qaAnswer: makeEl(),
+        qaStatus: makeEl(),
+        qaBars: makeEl(),
+        btnTypeInstead: makeEl(),
+        geminiChatInput,
+        btnGeminiSend,
+        geminiVoiceStatus: makeEl({ classList: makeClassList(['hidden']) }),
+        geminiVoiceQuestion: makeEl({ classList: makeClassList(['hidden']) }),
+        geminiVoiceAnswer: makeEl(),
+        factAskInput,
+        btnFactAskSend,
+        btnSettingsVoice: makeEl(),
+        settingsVoiceGate: makeEl({ classList: makeClassList(['hidden']) }),
+        settingsVoiceChallenge: makeEl(),
+        settingsVoiceAnswer: makeEl(),
+        settingsVoiceConsent: makeEl(),
+        btnUnlockVoice: makeEl(),
+        settingsVoiceError: makeEl({ classList: makeClassList(['hidden']) }),
+        settingsVoiceLimitRow: makeEl({ classList: makeClassList(['hidden']) }),
+        settingsVoiceLimitSelect: makeEl(),
+      } as unknown as VoiceDockDom;
+
+      let geminiOnline = true;
+      let drawerOpen = false;
+      let streaming = false;
+      let tapCount = 0;
+      const holdModes: VoiceTriggerMode[] = [];
+
+      const ctrl = new VoiceDockController(dom, {
+        getSystemInstruction: (m) => {
+          holdModes.push(m);
+          return 'BASE';
+        },
+        getChapterKey: () => 'episode:sailfish_invisible_sword',
+        isDiveStarted: () => true,
+        isScreensaverActive: () => false,
+        isGeminiEnabled: () => geminiOnline,
+        isGeminiDrawerOpen: () => drawerOpen,
+        isChatStreaming: () => streaming,
+        onSuspendStory: () => {},
+        onResumeStory: () => {},
+        onRecordQa: () => {},
+        onRecordChatQa: () => {},
+        onTapKame: () => {
+          tapCount++;
+        },
+        onOpenTypeInstead: () => {},
+        onOpenFactDrawerForVoice: () => {},
+      });
+
+      // 0/4: mic badge visible, voice count hidden, aria-label includes Hold to talk
+      assert.equal(kameMicBadge.classList.contains('hidden'), false);
+      assert.equal(kameVoiceCount.classList.contains('hidden'), true);
+      assert.equal(kameBtn.dataset.voiceReady, 'true');
+      assert.ok((kameBtn.getAttribute('aria-label') ?? '').includes('Hold to talk.'));
+
+      // Shared action button: mic mode when empty & voice ready, send when text entered
+      assert.equal(btnGeminiSend.classList.contains('is-mic-mode'), true);
+      assert.equal(btnGeminiSend.type, 'button');
+      assert.equal(btnGeminiSend.disabled, false);
+
+      geminiChatInput.value = 'Why speed?';
+      ctrl.syncActionButtons();
+      assert.equal(btnGeminiSend.classList.contains('is-mic-mode'), false);
+      assert.equal(btnGeminiSend.type, 'submit');
+      assert.equal(btnGeminiSend.disabled, false);
+
+      streaming = true;
+      ctrl.syncActionButtons();
+      assert.equal(btnGeminiSend.disabled, true);
+      streaming = false;
+      geminiChatInput.value = '';
+      ctrl.syncActionButtons();
+
+      // Quick tap K (< 300ms) -> onTapKame
+      const makeKeyEv = (key: string) => ({
+        key,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        repeat: false,
+        preventDefault: () => {},
+      } as unknown as KeyboardEvent);
+
+      assert.equal(ctrl.handleKeyDown(makeKeyEv('k')), true);
+      assert.equal(ctrl.handleKeyUp(makeKeyEv('k')), true);
+      assert.equal(tapCount, 1);
+
+      // Budget 1/4..4/4: mic badge replaced by bottom-left counter; exhausted at 4/4
+      const budget = (ctrl as unknown as { budget: ChapterQuestionBudget }).budget;
+      budget.recordQuestion('episode:sailfish_invisible_sword');
+      ctrl.syncVisibility();
+      assert.equal(kameMicBadge.classList.contains('hidden'), true);
+      assert.equal(kameVoiceCount.classList.contains('hidden'), false);
+      assert.equal(kameVoiceCount.textContent, '1/4');
+      assert.equal(geminiBadge.textContent, '1/4');
+      assert.equal(geminiBadge.classList.contains('hidden'), false);
+
+      // Hold K (>= 300ms) while drawer open -> beginHold('chat')
+      drawerOpen = true;
+      assert.equal(ctrl.handleKeyDown(makeKeyEv('k')), true);
+      await new Promise((r) => setTimeout(r, KAME_HOLD_THRESHOLD_MS + 40));
+      assert.equal(holdModes[0], 'chat');
+      assert.equal(ctrl.handleKeyUp(makeKeyEv('k')), true);
+      ctrl.cancelActiveTurn();
+      assert.equal(ctrl.isActive(), false);
+
+      // Reset micDenied after headless Node getUserMedia absence, then hit 4/4
+      (ctrl as unknown as { micDenied: boolean }).micDenied = false;
+      budget.recordQuestion('episode:sailfish_invisible_sword');
+      budget.recordQuestion('episode:sailfish_invisible_sword');
+      budget.recordQuestion('episode:sailfish_invisible_sword');
+      ctrl.syncVisibility();
+      assert.equal(kameVoiceCount.textContent, '4/4');
+      assert.equal(kameVoiceCount.classList.contains('is-exhausted'), true);
+      assert.equal(kameBtn.classList.contains('is-voice-exhausted'), true);
+      assert.equal(btnGeminiSend.classList.contains('is-mic-mode'), false);
+      assert.equal(btnGeminiSend.disabled, true);
+
+      // Offline: syncVisibility must NOT overwrite offline Story Log tooltip
+      geminiOnline = false;
+      kameBtn.title = 'Open Dive Story Log (K)';
+      ctrl.syncVisibility();
+      assert.equal(kameBtn.title, 'Open Dive Story Log (K)');
+    } finally {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+      if (prevNavigatorDesc) {
+        Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
+      }
+    }
   });
 });

@@ -357,7 +357,11 @@ export class DeepForagersApp {
         this._markDirty(false);
       });
     }
-    this.hud = new HudController(this.dom, () => this._buildStoryBeatMeta());
+    this.hud = new HudController(
+      this.dom,
+      () => this._buildStoryBeatMeta(),
+      () => this.voiceDock.syncVisibility()
+    );
     this.overlays = new OverlaysController(this.dom, {
       getState: () => this.state,
       renderEntityPortrait: (canvas, target) => this.renderer.renderEntityPortrait(canvas, target),
@@ -447,8 +451,12 @@ export class DeepForagersApp {
         settingsVoiceLimitSelect: requireElement<HTMLSelectElement>('settings-voice-limit-select'),
       },
       {
-        getSystemInstruction: () => {
-          const snapshot = buildChatSnapshot(this.state, this._buildLiveSceneFactData());
+        getSystemInstruction: (mode) => {
+          const factData =
+            mode === 'fact' || mode === 'chat'
+              ? (this.overlays.getActiveFactData() ?? this._buildLiveSceneFactData())
+              : this._buildLiveSceneFactData();
+          const snapshot = buildChatSnapshot(this.state, factData);
           return buildSystemInstruction(snapshot, this.hud.getFullStoryLog());
         },
         getChapterKey: () => {
@@ -489,6 +497,11 @@ export class DeepForagersApp {
         },
         onOpenTypeInstead: () => {
           this.overlays.openGeminiDrawer(undefined, this._buildLiveSceneFactData());
+        },
+        onOpenFactDrawerForVoice: () => {
+          if (!this.overlays.isGeminiOpen()) {
+            this.overlays.openGeminiDrawer(undefined);
+          }
         },
       }
     );
