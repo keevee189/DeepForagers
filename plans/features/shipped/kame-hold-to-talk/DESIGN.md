@@ -8,7 +8,7 @@
 | Spec | Approved | 2026-12-12 | Vijay: "fix spec approved" (D8 full flip cycle confirmed; Meet Kame card line moved to `plans/fixes/meet-kame/DESIGN.md`). |
 | 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "yes. I am good. Lets finish this work now. let 2b begin" |
 | 2b — Checkpoint & Review | PASS | 2026-12-12 | Commit (`feat(kame-hold-to-talk): implemented`): `1747002`; fixes verified at `1e015a6` (`PASS` on `/check-code` and `/check-ui`). |
-| Archived | Pending | | |
+| Archived | Implemented | 2026-12-12 | Vijay: "lets do it :). push all the changes to origin too." |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Depends on:** `story-panel-gemini` (Kame icon in the story panel), `ask-out-loud` (Gemini Live voice, adult check), and later `google-sign-in` (locked state).
