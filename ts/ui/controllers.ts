@@ -432,7 +432,8 @@ export class HudController {
 
   constructor(
     private readonly dom: DomRefs,
-    private readonly getStoryMeta?: () => StoryBeatMeta
+    private readonly getStoryMeta?: () => StoryBeatMeta,
+    private readonly onKameEnabled?: () => void
   ) {}
 
   /** Returns Kame's current life stage for the active dive. */
@@ -569,14 +570,20 @@ export class HudController {
     const count = this.storyArchive.length;
     this.dom.storyArchiveCount.textContent = String(count);
     const total = this.getFullStoryLog().length;
+    const wasDisabled = this.dom.btnStoryArchive.disabled;
     this.dom.btnStoryArchive.disabled = total === 0;
     this.dom.btnStoryArchive.classList.toggle('has-entries', count > 0);
+    const voiceHoldSuffix =
+      this.dom.btnStoryArchive.dataset.voiceReady === 'true' ? ' Hold to talk.' : '';
     this.dom.btnStoryArchive.setAttribute(
       'aria-label',
       count > 0
-        ? `Ask Kame, a Gemini-powered chat (${count} archived ${count === 1 ? 'message' : 'messages'})`
-        : 'Ask Kame, a Gemini-powered chat'
+        ? `Ask Kame, a Gemini-powered chat (${count} archived ${count === 1 ? 'message' : 'messages'}).${voiceHoldSuffix}`
+        : `Ask Kame, a Gemini-powered chat.${voiceHoldSuffix}`
     );
+    if (wasDisabled && !this.dom.btnStoryArchive.disabled) {
+      this.onKameEnabled?.();
+    }
   }
 
   /** Spawns a GPU-composited ghost pill that glides from the story title into the bottom-right archive box. */
@@ -1282,6 +1289,11 @@ export class OverlaysController {
     private readonly host: OverlaysHost
   ) {}
 
+  /** Returns the active Fact Card data when a creature card or its Kame drawer is open. */
+  public getActiveFactData(): FactPopupData | null {
+    return this.isFactOpen() || this.isGeminiOpen() ? this.activeFactData : null;
+  }
+
   public isFactOpen(): boolean {
     return this.activeFactData !== null && !this.dom.factPopup.classList.contains('hidden');
   }
@@ -1523,8 +1535,8 @@ export class OverlaysController {
           : 'gemini-chip is-expanded-chip';
         btn.disabled = this.chatStreaming;
         btn.setAttribute('aria-expanded', 'true');
-        btn.setAttribute('aria-label', `Ask Gemini: ${chipText}`);
-        btn.title = 'Click to ask Gemini';
+        btn.setAttribute('aria-label', `Ask Kame: ${chipText}`);
+        btn.title = 'Click to ask Kame';
       } else {
         btn.className = isAsked ? 'gemini-chip-tab is-asked' : 'gemini-chip-tab';
         btn.disabled = false;
@@ -1614,6 +1626,7 @@ export class OverlaysController {
     this.dom.geminiMessages.innerHTML = '';
     this.dom.geminiChatInput.value = '';
     this.dom.factAskInput.value = '';
+    this.host.onSyncVoiceButtons();
 
     if (initialQuestion && initialQuestion.trim().length > 0) {
       void this.submitGeminiQuestion(initialQuestion.trim());

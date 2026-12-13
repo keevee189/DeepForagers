@@ -186,6 +186,7 @@ export interface VoiceDockHooks {
   onRecordChatQa: (mode: 'chat' | 'fact', question: string, answer: string) => void;
   onTapKame: () => void;
   onOpenTypeInstead: () => void;
+  onOpenFactDrawerForVoice: () => void;
 }
 
 /** Coordinates Kame tap-to-chat / hold-to-talk, shared chat mic/send, adult gate, and Gemini Live turns. */
@@ -292,6 +293,7 @@ export class VoiceDockController {
 
   /** Cancels any in-flight voice turn and restores the Story Dock / chat to idle. */
   public cancelActiveTurn(): void {
+    this.holdTriggered = false;
     this.clearHoldGesture();
     this.clearKKeyHold();
     if (this.phase !== 'idle') {
@@ -314,6 +316,7 @@ export class VoiceDockController {
     const showBudget = voiceFeatureActive && used > 0;
 
     // 0/4 shows the cyan mic badge; 1/4..4/4 replaces it in the same bottom-left spot.
+    this.dom.kameBtn.dataset.voiceReady = voiceReady ? 'true' : 'false';
     this.dom.kameMicBadge.classList.toggle('hidden', !voiceReady || used > 0);
     this.dom.kameBtn.classList.toggle('has-voice-budget', showBudget);
     this.dom.kameBtn.classList.toggle('is-voice-exhausted', voiceFeatureActive && ring.exhausted);
@@ -323,18 +326,18 @@ export class VoiceDockController {
       this.dom.kameVoiceCount.textContent = `${used}/${limit}`;
     }
 
-    const tip = voiceReady
-      ? 'Ask Kame (KAH-meh) · tap to chat, hold to talk (K)'
-      : 'Ask Kame (KAH-meh) · a Gemini-powered chat (K)';
-    this.dom.kameBtn.setAttribute('data-tooltip', tip);
-    this.dom.kameBtn.title = tip;
-    if (voiceReady) {
+    if (this.hooks.isGeminiEnabled()) {
+      const tip = voiceReady
+        ? 'Ask Kame (KAH-meh) · tap to chat, hold to talk (K)'
+        : 'Ask Kame (KAH-meh) · a Gemini-powered chat (K)';
+      this.dom.kameBtn.setAttribute('data-tooltip', tip);
+      this.dom.kameBtn.title = tip;
       this.dom.kameBtn.setAttribute(
         'aria-label',
-        'Ask Kame, a Gemini-powered chat. Hold to talk.'
+        voiceReady
+          ? 'Ask Kame, a Gemini-powered chat. Hold to talk.'
+          : 'Ask Kame, a Gemini-powered chat'
       );
-    } else {
-      this.dom.kameBtn.setAttribute('aria-label', 'Ask Kame, a Gemini-powered chat');
     }
 
     const canShowHint =
@@ -769,6 +772,9 @@ export class VoiceDockController {
 
     this.hideHoldBubble();
     this.activeMode = mode;
+    if (mode === 'fact') {
+      this.hooks.onOpenFactDrawerForVoice();
+    }
     this.clearNotice();
     this.inputTranscript = '';
     this.outputTranscript = '';
