@@ -747,6 +747,7 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
 
       let tapCount = 0;
       let suspendCount = 0;
+      let resumeCount = 0;
       const recordedChat: Array<{ mode: string; q: string; a: string }> = [];
       const instructionModes: VoiceTriggerMode[] = [];
 
@@ -764,7 +765,9 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         onSuspendStory: () => {
           suspendCount += 1;
         },
-        onResumeStory: () => {},
+        onResumeStory: () => {
+          resumeCount += 1;
+        },
         onRecordQa: () => {},
         onRecordChatQa: (mode, q, a) => {
           recordedChat.push({ mode, q, a });
@@ -816,6 +819,20 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       kameBtn.dispatch('pointerup');
       assert.equal(startHoldCalls, 1);
       assert.equal(instructionModes[0], 'dock');
+      ctrl.cancelActiveTurn();
+
+      // M1 (controller integration): release during pending startHold calls cancelPendingHold + onResumeStory
+      let cancelCalls = 0;
+      const resumesBeforeM1 = resumeCount;
+      fakeClient.cancelPendingHold = () => {
+        cancelCalls += 1;
+        return true;
+      };
+      kameBtn.dispatch('pointerdown');
+      await new Promise((r) => setTimeout(r, 320));
+      kameBtn.dispatch('pointerup');
+      assert.equal(cancelCalls, 1);
+      assert.ok(resumeCount > resumesBeforeM1);
       ctrl.cancelActiveTurn();
 
       // R7 / R8: onTurnComplete in 'fact' calls onRecordChatQa without suspending story

@@ -214,6 +214,7 @@ export class VoiceDockController {
   private kKeyHoldTimer: number | null = null;
   private kKeyHoldTriggered = false;
   private readonly qaBarSpans: HTMLElement[];
+  private readonly chatMicCancels: Array<() => void> = [];
 
   constructor(
     private readonly dom: VoiceDockDom,
@@ -662,6 +663,9 @@ export class VoiceDockController {
       if (this.pointerDown) {
         releaseKamePointer(true);
       }
+      for (const cancelChatMic of this.chatMicCancels) {
+        cancelChatMic();
+      }
     });
   }
 
@@ -750,6 +754,7 @@ export class VoiceDockController {
     };
     btn.addEventListener('pointerup', () => release(false));
     btn.addEventListener('pointercancel', () => release(true));
+    this.chatMicCancels.push(() => release(true));
   }
 
   private showBudgetExhaustedNotice(mode: VoiceTriggerMode): void {

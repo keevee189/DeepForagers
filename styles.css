@@ -1430,6 +1430,10 @@ html, body {
     transform: translateY(0);
   }
 
+  .story-card.is-voice-active .story-archive-btn[data-tooltip]::after {
+    opacity: 0;
+  }
+
   .phase-step[data-tooltip]::after {
     top: auto;
     bottom: calc(100% + 10px);
@@ -3977,8 +3981,9 @@ dialog.overlay.complete-overlay:not([open]) {
   contain: layout paint;
   border-radius: 18px;
   padding: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   z-index: 40;
   animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -4097,6 +4102,9 @@ dialog.overlay.complete-overlay:not([open]) {
 .fact-paper {
   margin: 12px 12px 0;
   padding: 12px 13px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   background: var(--gd-paper);
   border: 1px solid var(--gd-paper-border);
   border-radius: 14px;
@@ -4146,6 +4154,7 @@ dialog.overlay.complete-overlay:not([open]) {
 .fact-ask-bar {
   margin: 0;
   padding: 10px 12px 12px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -7732,5 +7741,20 @@ dialog.overlay.complete-overlay:not([open]) {
   .kame-action-btn {
     width: 44px;
     height: 44px;
+  }
+}
+
+@media (max-height: 600px) {
+  .fact-popup {
+    bottom: 10px;
+    max-height: calc(100vh - 76px);
+  }
+  .fact-paper {
+    margin: 8px 10px 0;
+    padding: 9px 11px;
+  }
+  .fact-ask-bar {
+    padding: 8px 10px 10px;
+    gap: 6px;
   }
 }

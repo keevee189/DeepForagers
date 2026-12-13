@@ -180,7 +180,11 @@ export class LiveVoiceClient {
 
   /** Begins a push-to-talk hold: requests mic access, connects Live WS, and streams 16 kHz PCM. */
   async startHold(systemInstruction: string): Promise<boolean> {
-    if (this.phase === 'holding' || this.holdStarting) return true;
+    if (this.phase === 'holding') return true;
+    if (this.holdStarting) {
+      this.releasedBeforeReady = false;
+      return true;
+    }
     if (this.phase === 'answering' || this.phase === 'thinking') {
       this.stopEarly();
     }
