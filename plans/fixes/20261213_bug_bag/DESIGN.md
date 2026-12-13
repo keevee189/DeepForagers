@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-13 | User: "awesome. lets start the implementation :)" |
 | 2a — Build & Polish | Approved | 2026-12-13 | User: "yes both are fixed. all good now. lets go to 2b" |
-| 2b — Checkpoint & Review | In Progress | 2026-12-13 | Commit (`fix(20261213_bug_bag): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(20261213_bug_bag): implemented`): `b1ac309` → fixes verified at `14597e5` |
 | Archived | Pending | | |
 
 - **Track:** `Both` *(per-bug applicability noted in each entry)*
@@ -82,8 +82,8 @@ Complete the active track(s) before coding each bug; mark an unused track `N/A �
 ## 3. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-13 | 452/452 tests across 65 suites passing |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-13 | 453/453 tests across 65 suites passing (re-verified at `14597e5`) |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-13 | Verified carousel thumbnails (no blank cards), Story Card 2-row stepper+title layout, and unified `.gemini-qa-card` on desktop & mobile |
-| Local checkpoint commit (`fix(20261213_bug_bag): implemented`) | | | Clean git tree before review |
-| `/check-code 20261213 plans/fixes/20261213_bug_bag` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/20261213_bug_bag 20261213 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(20261213_bug_bag): implemented`) | PASS | 2026-12-13 | `b1ac309` (fixes at `14597e5`) |
+| `/check-code 20261213 plans/fixes/20261213_bug_bag` | PASS | 2026-12-13 | Reviewed `b1ac309`, fixes verified at `14597e5`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/20261213_bug_bag 20261213 http://localhost:8123` | PASS | 2026-12-13 | Reviewed `b1ac309`, re-checked at `14597e5` (`1280×800` & `390×844`: Bugs 1–4, 6–7 verified, 0 console/network errors, `390×844` reflow & Settings layering confirmed clean; 60 Hz `rAF` unmeasured due to `webview_browser` sandbox); deferred: none |
