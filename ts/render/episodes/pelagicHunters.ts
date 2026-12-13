@@ -47,6 +47,7 @@ import {
   type EpisodeWaterColumnPreset,
 } from "../depth25d.js";
 import {
+  isLandscapePhone,
   type HudRect,
 } from "../hudLayout.js";
 import {
@@ -3434,7 +3435,7 @@ function drawSailfishHuntCard(
 ): void {
   const rect = sailfishHuntCardRect(w, h);
   const { x, y, w: cw, h: ch } = rect;
-  const compact = w < 700 || (w > h && h > 0 && h <= 500);
+  const compact = w < 700 || isLandscapePhone(w, h);
   const cardAlpha = sailfishHuntCardAlpha(ep.topViewAlpha, w, h);
   if (cardAlpha <= 0.02) return;
 

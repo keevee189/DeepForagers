@@ -1134,8 +1134,7 @@ export class DeepForagersApp {
         const active = document.activeElement;
         if (
           active instanceof HTMLElement &&
-          this.dom.storyCard.contains(active) &&
-          active !== this.dom.btnStoryArchive
+          this.dom.storyBody.contains(active)
         ) {
           if (!this.dom.btnStoryArchive.disabled) {
             this.dom.btnStoryArchive.focus();
@@ -1645,6 +1644,7 @@ export class DeepForagersApp {
         if (e.repeat || performance.now() < this.escLockUntilMs) return;
         this.escLockUntilMs = performance.now() + 380;
         if (this.dom.liveProfileSwitcher.classList.contains('is-open')) {
+          e.preventDefault();
           this._setProfileDropdownOpen(false);
           this.dom.btnLiveProfileChip?.focus();
         } else if (this._isSettingsOpen()) {
@@ -1797,11 +1797,17 @@ export class DeepForagersApp {
           this._seekExperienceStep(Math.min(3, currentIdx + 1) as 0 | 1 | 2 | 3);
         } else if (
           (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+          this.started &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          !e.shiftKey &&
           !this._isSettingsOpen() &&
           !this._isShortcutsOpen() &&
           !this.overlays.isGuideOpen() &&
           !this._isCompleteOpen() &&
-          !this.overlays.isGeminiOpen()
+          !this.overlays.isGeminiOpen() &&
+          !this.overlays.isFactOpen()
         ) {
           e.preventDefault();
           const delta = e.key === 'ArrowRight' ? 1 : -1;

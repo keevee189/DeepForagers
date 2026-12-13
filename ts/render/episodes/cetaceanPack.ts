@@ -28,6 +28,7 @@ import {
 } from "../../episodes.js";
 import { computeEpisodeActorDepth, drawDorsalCaustics, drawEpisodeWaterColumn25d, drawIceCeilingCaustics } from "../depth25d.js";
 import { applyHeroInspect } from "../../data.js";
+import { isLandscapePhone } from "../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
   computeFluidBendImpulse,
@@ -1257,7 +1258,7 @@ function drawSideProfileWaveInset(
   ctx: CanvasRenderingContext2D,
   rctx: EpisodeRenderContext,
   ep: OrcaWaveWashState,
-  _viewportWidth: number,
+  viewportWidth: number,
   viewportHeight: number,
   xrayAlpha: number
 ): void {
@@ -1265,8 +1266,7 @@ function drawSideProfileWaveInset(
   const insetW = 248;
   const insetH = 118;
   const x = 16;
-  const landscapePhone = _viewportWidth > viewportHeight && viewportHeight > 0 && viewportHeight <= 500;
-  const y = landscapePhone ? 54 : Math.min(302, Math.max(250, viewportHeight - 280));
+  const y = isLandscapePhone(viewportWidth, viewportHeight) ? 54 : Math.min(302, Math.max(250, viewportHeight - 280));
 
   ctx.save();
   ctx.globalAlpha = baseAlpha * 0.96;
