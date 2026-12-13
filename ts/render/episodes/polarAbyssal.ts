@@ -556,13 +556,19 @@ export function drawHydrothermalEpisode(
   const badgeText = `${ep.orificeTempC}°C • ${ep.pressureAtm} atm (No Boil!)`;
   ctx.font = '700 13px "Outfit", "Plus Jakarta Sans", sans-serif';
   const boxW = ctx.measureText(badgeText).width + 26;
-  const boxX = baseScreenX + 178;
-  const boxY = floorY - 216;
+  const viewW = rctx.hudLayout?.viewportW ?? (ctx.canvas.clientWidth || 1280);
+  const viewH = rctx.hudLayout?.viewportH ?? (ctx.canvas.clientHeight || 800);
+  const topInset = rctx.hudLayout?.topInset ?? 96;
+  const bottomInset = rctx.hudLayout?.bottomInset ?? (viewW > 768 ? 190 : 380);
+  const boxX = Math.max(14, Math.min(viewW - boxW - 14, baseScreenX + 178));
+  const boxY = Math.max(topInset + 22, Math.min(viewH - bottomInset - 22, floorY - 216));
+  const targetX = baseScreenX + 10;
+  const leaderStartX = boxX + boxW < targetX ? boxX + boxW : boxX > targetX ? boxX : boxX + boxW * 0.5;
   drawDottedCalloutLeader(
     ctx,
-    boxX,
+    leaderStartX,
     boxY,
-    baseScreenX + 10,
+    targetX,
     floorY - 124,
     'rgba(245, 158, 11, 0.82)',
     '#fbbf24'
