@@ -5160,29 +5160,6 @@ dialog.overlay.complete-overlay:not([open]) {
   white-space: pre-wrap;
 }
 
-.gemini-msg-user {
-  align-self: flex-end;
-  background: linear-gradient(145deg, #fff1b8 0%, #ffe28a 100%);
-  border: 1px solid rgba(245, 185, 53, 0.7);
-  color: #0b2a3d;
-  font-weight: 600;
-  border-bottom-right-radius: 5px;
-  box-shadow: 0 3px 10px rgba(4, 18, 36, 0.16);
-}
-
-.gemini-user-turn {
-  align-self: flex-end;
-  max-width: 70%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.gemini-user-turn .gemini-msg-user {
-  max-width: 100%;
-}
-
 .gemini-msg-actions {
   display: inline-flex;
   align-items: center;
@@ -5223,33 +5200,8 @@ dialog.overlay.complete-overlay:not([open]) {
   cursor: not-allowed;
 }
 
-.gemini-msg-model {
-  align-self: flex-start;
-  background: var(--gd-paper);
-  border: 1px solid var(--gd-paper-border);
-  color: #0b2a3d;
-  border-bottom-left-radius: 5px;
-  box-shadow: 0 4px 14px rgba(4, 18, 36, 0.16);
-}
-
 .gemini-msg-body {
   white-space: pre-wrap;
-}
-
-.gemini-model-turn {
-  align-self: flex-start;
-  max-width: 70%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.gemini-drawer.is-expanded .gemini-model-turn {
-  max-width: 70%;
-}
-
-.gemini-model-turn .gemini-msg-model {
-  max-width: 100%;
 }
 
 .gemini-bubble-footer {
@@ -5298,7 +5250,6 @@ dialog.overlay.complete-overlay:not([open]) {
   50% { box-shadow: 0 0 0 4px rgba(223, 77, 43, 0.08); }
 }
 
-.gemini-msg-model.is-streaming .gemini-msg-body::after,
 .gemini-qa-answer.is-streaming .gemini-msg-body::after {
   content: '';
   display: inline-block;

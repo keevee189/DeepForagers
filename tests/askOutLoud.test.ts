@@ -618,6 +618,139 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     }
   });
 
+  it('buffers pre-roll PCM while WS connects, flushes after activityStart, caps at 60, and clears on endHold/stopEarly/dispose', async () => {
+    const prevFetch = globalThis.fetch;
+    const prevAudioContext = (globalThis as Record<string, unknown>).AudioContext;
+    const prevWebSocket = (globalThis as Record<string, unknown>).WebSocket;
+    const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const prevWindowDesc = Object.getOwnPropertyDescriptor(globalThis, 'window');
+
+    const sentPayloads: Array<Record<string, unknown>> = [];
+    let audioHandler: ((ev: { inputBuffer: { getChannelData: () => Float32Array } }) => void) | null = null;
+    let resolveTokenFetch!: (value: Response) => void;
+
+    class MockWebSocket {
+      static readonly OPEN = 1;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onmessage: ((ev: { data: string }) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: (() => void) | null = null;
+      constructor(_url: string) {
+        queueMicrotask(() => {
+          this.onopen?.();
+          this.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) });
+        });
+      }
+      send(raw: string) {
+        sentPayloads.push(JSON.parse(raw) as Record<string, unknown>);
+      }
+      close() {}
+    }
+
+    try {
+      Object.defineProperty(globalThis, 'window', {
+        value: globalThis,
+        configurable: true,
+      });
+      (globalThis as Record<string, unknown>).WebSocket = MockWebSocket;
+      Object.defineProperty(globalThis, 'navigator', {
+        value: {
+          mediaDevices: {
+            getUserMedia: async () => ({
+              getTracks: () => [{ stop: () => {} }],
+            }),
+          },
+        },
+        configurable: true,
+      });
+      (globalThis as Record<string, unknown>).AudioContext = class {
+        state = 'running';
+        sampleRate = 16000;
+        destination = {};
+        resume = async () => {};
+        close = async () => {};
+        createMediaStreamSource() {
+          return { connect: () => {}, disconnect: () => {} };
+        }
+        createScriptProcessor() {
+          return {
+            connect: () => {},
+            disconnect: () => {},
+            set onaudioprocess(fn: typeof audioHandler) {
+              audioHandler = fn;
+            },
+            get onaudioprocess() {
+              return audioHandler;
+            },
+          };
+        }
+      };
+      globalThis.fetch = (() =>
+        new Promise<Response>((resolve) => {
+          resolveTokenFetch = resolve;
+        })) as typeof fetch;
+
+      const client = new LiveVoiceClient({});
+      try {
+        const startPromise = client.startHold('test instruction');
+        await new Promise((r) => setTimeout(r, 10));
+        assert.equal(client.getPhase(), 'holding');
+        const emitAudio = audioHandler as ((ev: { inputBuffer: { getChannelData: () => Float32Array } }) => void) | null;
+        assert.ok(emitAudio, 'onaudioprocess should be wired');
+
+        // Emit 65 chunks while ensureConnected is still pending -> capped at 60, oldest dropped
+        for (let i = 0; i < 65; i++) {
+          const samples = new Float32Array(256).fill((i + 1) / 1000);
+          emitAudio({ inputBuffer: { getChannelData: () => samples } });
+        }
+        assert.equal(sentPayloads.length, 0, 'no audio sent before activityStart');
+
+        // Complete /api/live-token -> WS opens & setupComplete fires
+        resolveTokenFetch(
+          new Response(JSON.stringify({ token: 'tok', model: 'm' }), { status: 200 })
+        );
+        const started = await startPromise;
+        assert.equal(started, true);
+
+        // setup is first, then activityStart, followed by the 60 buffered PCM chunks
+        assert.ok('setup' in sentPayloads[0]!);
+        assert.deepEqual(sentPayloads[1], { realtimeInput: { activityStart: {} } });
+        assert.equal(sentPayloads.length, 62);
+
+        // endHold / stopEarly / dispose clear any leftover pending chunks & reset activityActive
+        await client.endHold();
+        const internal = client as unknown as { activityActive: boolean; pendingAudioChunks: string[] };
+        assert.equal(internal.activityActive, false);
+        assert.equal(internal.pendingAudioChunks.length, 0);
+
+        internal.activityActive = true;
+        internal.pendingAudioChunks = ['stale'];
+        client.stopEarly();
+        assert.equal(internal.activityActive, false);
+        assert.equal(internal.pendingAudioChunks.length, 0);
+
+        internal.activityActive = true;
+        internal.pendingAudioChunks = ['stale'];
+        client.dispose();
+        assert.equal(internal.activityActive, false);
+        assert.equal(internal.pendingAudioChunks.length, 0);
+      } finally {
+        client.dispose();
+      }
+    } finally {
+      globalThis.fetch = prevFetch;
+      (globalThis as Record<string, unknown>).AudioContext = prevAudioContext;
+      (globalThis as Record<string, unknown>).WebSocket = prevWebSocket;
+      if (prevNavigatorDesc) {
+        Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc);
+      }
+      if (prevWindowDesc) {
+        Object.defineProperty(globalThis, 'window', prevWindowDesc);
+      }
+    }
+  });
+
   it('enforces 300ms hold threshold on Kame & chat mic, exhausted notice, and a11y labels (S1, S3, R4, R7, R8)', async () => {
     function makeClassList(initial: string[] = []) {
       const set = new Set(initial);

@@ -324,6 +324,8 @@ export class LiveVoiceClient {
 
   /** Releases microphone, audio contexts, and WebSocket resources. */
   dispose(): void {
+    this.activityActive = false;
+    this.pendingAudioChunks = [];
     this.cleanupHoldTimers();
     this.cleanupThinkingTimer();
     this.stopScheduledAudio();
