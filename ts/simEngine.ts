@@ -1290,11 +1290,11 @@ export function createEpisodeTripState(
       targetDepth = 2400;
       episode = createHydrothermalEpisodeState(anchorX, 2400);
       diveTraceDepths = [1800, 2240];
-      cameraDepth = 2320;
+      cameraDepth = 2330;
       sonarLabel = 'No Boil (241 atm)';
       hero = makeHero({
         x: anchorX - 245,
-        depth: 2240,
+        depth: 2315,
         angle: 0.55,
         scale: DIVER_SPECS[diver].baseScale,
         swimFreq: diver === 'seal' ? 3.8 : 3.2,
@@ -3117,7 +3117,7 @@ function updateEpisode(
   const goalX = ep.anchorX - 215 + Math.sin(s.time * 0.4) * 52;
   const goalDepth =
     ep.chapter === 0
-      ? 2245 + Math.min(1, ep.elapsed / 16) * 95
+      ? 2315 + Math.min(1, ep.elapsed / 3.0) * 35
       : 2350 + Math.sin(s.time * 0.5) * 10;
   const goalAngle = ep.chapter === 0 ? 0.36 : Math.cos(s.time * 0.5) * 0.12;
   w.x += (goalX - w.x) * Math.min(1, dt * 1.4);
@@ -6116,7 +6116,7 @@ function computeTargetCameraDepth(state: SimulationState): number {
     case 'dolphin_mud_ring':
       return ep.kind === 'dolphin_mud_ring' ? ep.depthM : 0.7;
     case 'hydrothermal':
-      return Math.min(2360, Math.max(2280, w.depth + 14));
+      return Math.min(2365, Math.max(2325, w.depth + 15));
   }
 }
 

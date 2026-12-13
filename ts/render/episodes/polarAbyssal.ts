@@ -514,12 +514,12 @@ export function drawHydrothermalEpisode(
     ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(-halfBase, ch.heightPx + 10);
+    ctx.moveTo(-halfBase * 1.08, ch.heightPx + 24);
     ctx.lineTo(-halfBase * 0.78, ch.heightPx * 0.48);
     ctx.lineTo(-halfTop, 0);
     ctx.lineTo(halfTop, 0);
     ctx.lineTo(halfBase * 0.76, ch.heightPx * 0.44);
-    ctx.lineTo(halfBase, ch.heightPx + 10);
+    ctx.lineTo(halfBase * 1.08, ch.heightPx + 24);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();

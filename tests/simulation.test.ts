@@ -9473,3 +9473,16 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
     }
   });
 });
+
+describe('Hydrothermal opening camera framing (hydrothermal-opening-framing)', () => {
+  it('starts close enough for chimneys to be visible immediately and pans onto the vent field within 4s', () => {
+    const state = createEpisodeTripState('hydrothermal', 'whale', { viewportWidth: 1280, pxPerMeter: 4.5 });
+    const runtime = createSimRuntime();
+    assert.ok(state.cameraDepth >= 2325, `opening cameraDepth (${state.cameraDepth}) should frame the chimneys`);
+    for (let i = 0; i < 120; i++) {
+      stepSimulation(state, 1 / 30, { viewportWidth: 1280, pxPerMeter: 4.5 }, runtime);
+    }
+    assert.ok(state.cameraDepth >= 2350, `after 4s cameraDepth (${state.cameraDepth}) should frame the vent field`);
+    assert.ok(state.whale.depth >= 2340 && state.whale.depth <= 2360);
+  });
+});
