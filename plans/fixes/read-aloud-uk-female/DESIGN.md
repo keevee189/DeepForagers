@@ -5,8 +5,8 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-12 | Vijay: "I am seeing two different voices there. One from google live ... female, it has an Australian voice and is awesome. There is also another 'read aloud' button that uses the browsers inbuilt voice. It is male is kinda British ... two voices also feel weird." Then: "lets just do uk english female". |
-| 2a — Build & Polish | Pending | | |
+| Fix Spec | Approved | 2026-12-12 | Vijay: "fix spec approved. Please implement it" |
+| 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "2a approved" |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(read-aloud-uk-female): implemented`): |
 | Archived | Pending | | |
 
@@ -28,6 +28,7 @@ The Kame chat has two voices. A spoken question (Ask Out Loud, Gemini Live) is a
 2. **Use it in read aloud only.** `_toggleSpeakGeminiReply` calls `pickReadAloudVoice`, and its `pitch` goes from `0.96` to `1.0` (the lower pitch was tuned for the male voice). `rate` stays `0.96`.
 3. **Voice list not loaded yet.** Chrome returns `[]` from `getVoices()` until `voiceschanged` fires. Read the list again on `voiceschanged` and cache the pick; if the list is still empty at the first tap, speak with `lang = 'en-GB'` (as today) rather than wait.
 4. **Online-only voice.** "Google UK English Female" is a network voice: offline, or if an utterance errors before it starts, retry that chunk once with the next voice in the list. The existing chunking (`splitSpeechChunks`) already avoids Chrome's long-utterance cut-off.
+5. **Voice-generated answers also get Read aloud.** `appendVoiceTurnToDrawer` attaches the same `.gemini-bubble-footer` **Read aloud** button (via a shared helper with the text-chat stream) whenever browser speech is supported and the answer is non-empty.
 
 ### Files
 `ts/narrator.ts`, `ts/ui/controllers.ts`, `tests/` (narrator voice-picker unit tests next to the existing `pickNaturalistVoice` tests, if any).
@@ -37,9 +38,9 @@ On Android Chrome (Vijay's Pixel 10) voices are usually named by language only (
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** no new settings; empty voice list falls back to `lang = 'en-GB'`.
-- [ ] **Idempotency & Re-Entry:** tapping Read aloud on another reply stops the current one (unchanged); `voiceschanged` firing mid-speech doesn't restart speech.
-- [ ] **History & Focus Hygiene:** unchanged.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** no new settings; empty voice list falls back to `lang = 'en-GB'`.
+- [x] **Idempotency & Re-Entry:** tapping Read aloud on another reply stops the current one (unchanged); `voiceschanged` firing mid-speech doesn't restart speech.
+- [x] **History & Focus Hygiene:** unchanged.
 
 ### Track B
 N/A, no canvas changes.
@@ -47,8 +48,8 @@ N/A, no canvas changes.
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | Unit tests: fake voice lists for desktop Chrome (picks Google UK English Female), Edge (Libby/Sonia), macOS/iOS (Kate/Serena), Android (generic en-GB names → first non-male en-GB), empty list, offline fallback; narrator still picks the same voice as before (`pickNaturalistVoice` unchanged). |
-| Live browser check (`1280×800` Chrome desktop on port 8124; Vijay on Pixel 10) | | | Read aloud on a typed Kame answer is female UK; Ask Out Loud answer unchanged; story narration fallback unchanged. |
+| `npm run typecheck && npm run build && npm test` | PASS (447/447) | 2026-12-12 | Unit tests: fake voice lists for desktop Chrome (picks Google UK English Female), Edge (Libby/Sonia), macOS/iOS (Kate/Serena), Android (generic en-GB names → first non-male en-GB), empty list, offline fallback; narrator still picks the same voice as before (`pickNaturalistVoice` unchanged). |
+| Live browser check (`1280×800` Chrome desktop on port 8124; Vijay on Pixel 10) | PASS | 2026-12-12 | Read aloud on typed & voice Kame answers; 0 console/page errors; Vijay verified voice on live app. |
 | Local checkpoint commit (`fix(read-aloud-uk-female): implemented`) | | | |
 | `/check-code <base-branch> plans/fixes/read-aloud-uk-female` | | | |
 | `/check-ui plans/fixes/read-aloud-uk-female <base-branch> <url>` | | | |
