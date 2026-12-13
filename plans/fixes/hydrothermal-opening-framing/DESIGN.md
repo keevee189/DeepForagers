@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-13 | Vijay: "lets quickly take care of it in a new dev branch" |
-| 2a — Build & Polish | Complete | 2026-12-13 | Awaiting Vijay's sign-off (*"2a approved"*) |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(hydrothermal-opening-framing): implemented`): |
+| 2a — Build & Polish | Approved | 2026-12-13 | Vijay: "2a approved" |
+| 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(hydrothermal-opening-framing): implemented`): `59d1cf1` → `4c8b695`; `/check-code` PASS, `/check-ui` PASS |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -37,6 +37,6 @@ In `hydrothermal` (Ocean Vents episode), the first 10–15 seconds show mostly e
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (458/458) | 2026-12-13 | Added `Hydrothermal opening camera framing` unit test |
 | Live browser check (`1280×800`, `390×844`, `915×412` on `?episode=hydrothermal`) | PASS | 2026-12-13 | Chimneys, rift floor, plumes, and Yeti crabs cleanly framed within ~2.2 s across all 3 viewports; 0 console/network errors |
-| Local checkpoint commit (`fix(hydrothermal-opening-framing): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/hydrothermal-opening-framing` | | | |
-| `/check-ui plans/fixes/hydrothermal-opening-framing <base-branch> <url>` | | | |
+| Local checkpoint commit (`fix(hydrothermal-opening-framing): implemented`) | `59d1cf1` → `4c8b695` | 2026-12-13 | Clean git tree before review |
+| `/check-code 20261213 plans/fixes/hydrothermal-opening-framing` | PASS | 2026-12-13 | Reviewed `59d1cf1`, fixes verified at `4c8b695`; deferred: none |
+| `/check-ui plans/fixes/hydrothermal-opening-framing 20261213 http://localhost:8123` | PASS | 2026-12-13 | Reviewed `59d1cf1`, fixes verified at `4c8b695` (`1280×800`, `390×844`, `915×412`; 0 network errors); deferred: none |
