@@ -13,15 +13,19 @@ import {
 import {
   ChapterQuestionBudget,
   DEFAULT_VOICE_LIMIT_PER_CHAPTER,
+  KAME_HOLD_HINT_MS,
+  KAME_HOLD_THRESHOLD_MS,
   LOCKED_VOICE_TOAST_MESSAGE,
   LOCKED_VOICE_TOAST_MS,
   PARENTAL_CHALLENGE,
+  VOICE_QA_STORAGE_KEYS,
   buildVoiceSystemInstruction,
   computeVoiceBudgetRing,
   isParentalGateValid,
   loadVoiceQaSettings,
   saveVoiceQaSettings,
 } from '../ts/voiceDock.js';
+import { getKameLifeStage, kameIconSvg, kameVentralIconSvg } from '../ts/icons.js';
 import { HUD_OBSTACLE_SELECTORS, measureHudLayout } from '../ts/ui/controllers.js';
 import { layoutXrayOrganPills } from '../ts/render/hudLayout.js';
 
@@ -245,10 +249,10 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
     assert.ok(LOCKED_VOICE_TOAST_MESSAGE.includes('Settings'));
   });
 
-  it('registers .voice-mic-wrap as a live-HUD obstacle and keeps X-Ray pills >= 8px clear', () => {
-    assert.ok(HUD_OBSTACLE_SELECTORS.includes('.voice-mic-wrap'));
+  it('retires .voice-mic-wrap from HUD obstacles and keeps X-Ray pills >= 8px clear of .story-card', () => {
+    assert.ok(!HUD_OBSTACLE_SELECTORS.includes('.voice-mic-wrap' as never));
+    assert.ok(HUD_OBSTACLE_SELECTORS.includes('.story-card'));
 
-    const micRect = { left: 26, top: 425, width: 46, height: 46, right: 72, bottom: 471 };
     const cardRect = { left: 15, top: 478, width: 312, height: 356, right: 327, bottom: 834 };
     const prevWindow = (globalThis as Record<string, unknown>).window;
     const prevGetComputedStyle = (globalThis as Record<string, unknown>).getComputedStyle;
@@ -261,23 +265,22 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
         visibility: 'visible',
         opacity: '1',
       });
-      const makeEl = (rect: typeof micRect) => ({
+      const makeEl = (rect: typeof cardRect) => ({
         parentElement: null,
         getBoundingClientRect: () => rect,
       });
       const fakeRoot = {
         querySelectorAll(sel: string) {
           if (sel === '.story-card') return [makeEl(cardRect)];
-          if (sel === '.voice-mic-wrap') return [makeEl(micRect)];
           return [];
         },
       } as unknown as ParentNode;
 
       const hud = measureHudLayout(fakeRoot);
-      assert.ok(hud.obstacles.some((o) => o.x === 26 && o.y === 425 && o.w === 46 && o.h === 46));
+      assert.ok(hud.obstacles.some((o) => o.x === 15 && o.y === 478 && o.w === 312 && o.h === 356));
 
       const placed = layoutXrayOrganPills(
-        [{ organ: { x: 48, y: 448 }, slot: { x: 48, y: 448 }, text: 'Heart', color: '#38e8ff', bw: 96 }],
+        [{ organ: { x: 48, y: 500 }, slot: { x: 48, y: 500 }, text: 'Heart', color: '#38e8ff', bw: 96 }],
         390,
         844,
         { hud }
@@ -288,13 +291,45 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
       const pillRight = p.lx + p.bw / 2;
       const pillTop = p.ly - p.bh / 2;
       const pillBottom = p.ly + p.bh / 2;
-      const clearX = pillRight <= micRect.left - 8 || pillLeft >= micRect.right + 8;
-      const clearY = pillBottom <= micRect.top - 8 || pillTop >= micRect.bottom + 8;
-      assert.ok(clearX || clearY, `Expected pill to clear floating mic by >= 8px, got (${p.lx}, ${p.ly})`);
+      const clearX = pillRight <= cardRect.left - 8 || pillLeft >= cardRect.right + 8;
+      const clearY = pillBottom <= cardRect.top - 8 || pillTop >= cardRect.bottom + 8;
+      assert.ok(clearX || clearY, `Expected pill to clear story card by >= 8px, got (${p.lx}, ${p.ly})`);
     } finally {
       (globalThis as Record<string, unknown>).window = prevWindow;
       (globalThis as Record<string, unknown>).getComputedStyle = prevGetComputedStyle;
       (globalThis as Record<string, unknown>).document = prevDocument;
     }
+  });
+});
+
+describe('kame-hold-to-talk: hold timing and life stages', () => {
+  it('defines 300ms hold threshold, 3s first-time hint, and hint storage key', () => {
+    assert.equal(KAME_HOLD_THRESHOLD_MS, 300);
+    assert.equal(KAME_HOLD_HINT_MS, 3000);
+    assert.equal(VOICE_QA_STORAGE_KEYS.holdHintShown, 'deepforagers.kameHoldHintShown');
+  });
+
+  it('maps chapter progress to 4 Kame life stages from hatchling to elder', () => {
+    assert.equal(getKameLifeStage(1, 4), 'hatchling');
+    assert.equal(getKameLifeStage(2, 4), 'juvenile');
+    assert.equal(getKameLifeStage(3, 4), 'adult');
+    assert.equal(getKameLifeStage(4, 4), 'elder');
+    assert.equal(getKameLifeStage(1, 3), 'hatchling');
+    assert.equal(getKameLifeStage(3, 3), 'elder');
+    assert.equal(getKameLifeStage(undefined, undefined), 'hatchling');
+  });
+
+  it('renders distinct dorsal and ventral SVGs across Kame life stages', () => {
+    const hatchling = kameIconSvg('kame-icon-svg', { stage: 'hatchling' });
+    const juvenile = kameIconSvg('kame-icon-svg', { stage: 'juvenile' });
+    const adult = kameIconSvg('kame-icon-svg', { stage: 'adult' });
+    const elder = kameIconSvg('kame-icon-svg', { stage: 'elder' });
+    const ventral = kameVentralIconSvg('adult');
+
+    assert.ok(hatchling.includes('#263842'));
+    assert.ok(juvenile.includes('#5f7440'));
+    assert.ok(adult.includes('#2f8f6a'));
+    assert.ok(elder.includes('#8cc63f'));
+    assert.ok(ventral.includes('#e4f3d8'));
   });
 });

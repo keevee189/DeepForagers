@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Spec | Approved | 2026-12-12 | Vijay: "fix spec approved" (D8 full flip cycle confirmed; Meet Kame card line moved to `plans/fixes/meet-kame/DESIGN.md`). |
-| 2a — Build & Polish | Pending | | |
+| 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "yes. I am good. Lets finish this work now. let 2b begin" |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(kame-hold-to-talk): implemented`): |
 | Archived | Pending | | |
 
@@ -23,10 +23,10 @@ After story-panel-gemini, the dock still has two Gemini controls: Kame (read/cha
    - **Tap** (released in under ~300 ms): opens the Kame chat, exactly as in story-panel-gemini.
    - **Hold** (300 ms or longer): starts a voice question with Gemini Live, reusing the existing push-to-talk flow in `ts/voiceDock.ts` (pause story, listen, answer, resume). Release ends the question, as with the mic today.
    - Remove the separate dock mic (`#voice-mic-wrap`) and its phone float rules. The voice Q&A panel inside the story card stays.
-2. **Mic badge only when voice is on (D1).** When an adult has turned voice on (Ask Out Loud settings), Kame shows a small mic badge in the bottom-left corner; the chapter count stays top-right. When voice is off, locked, offline, or signed out, there is no badge and hold behaves like tap. No "locked" surprise from a hidden gesture.
-3. **First-time hint (D2).** The first time Kame appears with voice on, a small bubble "Tap to chat · Hold to talk" shows **above** the icon (not below: on phones the icon sits at the screen's bottom edge) for 3 seconds, then fades. Shown once per device (localStorage flag).
-4. **Instant press feedback (D3).** As soon as a finger or mouse is down, a cyan ring starts filling around Kame; at 300 ms it completes and the panel switches to "Kame is listening · story paused" with the waveform. If released early and voice is on, the chat opens normally; a tiny "Hold longer to talk" nudge appears only if the user does two short taps within a few seconds after the hint has been shown (tune in 2a).
-5. **Mic inside the chat (D5).** The Kame chat gets a hold-to-talk mic button next to the text box, using the same voice flow; hidden when voice is off. The mic and send share one button (D6).
+2. **Mic badge & voice budget counter (D1, 2a polish).** When an adult has turned voice on (Ask Out Loud settings), Kame shows a small mic badge in the bottom-left corner at `0/4`; the chapter count stays top-right. Once the first voice question is asked (`1/4`..`3/4`), an orange `1/4`..`3/4` counter **replaces** the mic badge in that same bottom-left spot (avoiding a 3-badge crowd); at `4/4` (exhausted), the bottom-left counter turns red (`#ff5c5c`) so it's clear voice is done for this episode. When voice is off, locked, offline, or signed out, there is no badge or counter, and hold behaves like tap. No "locked" surprise from a hidden gesture.
+3. **First-time hint (D2).** The first time Kame appears with voice on, a small bubble "Tap to chat · Hold to talk" shows **above** the icon (not below: on phones the icon sits at the screen's bottom edge) for 3 seconds, then fades, and dismisses immediately on click, hold, or `K` key. Shown once per device (`localStorage` + session guard).
+4. **Instant press feedback (D3).** As soon as a finger or mouse is down, a cyan ring starts filling around Kame; at 300 ms it completes and the panel switches to "Kame is listening · story paused" with the waveform (with `"Full Chat →"` removed). If released early and voice is on, the chat opens normally; a tiny "Hold longer to talk" nudge appears only if the user does two short taps within a few seconds after the hint has been shown (tune in 2a).
+5. **Mic inside the chat (D5).** The Kame chat gets a hold-to-talk mic button next to the text box, using the same voice flow; hidden when voice is off. The mic and send share one button (D6) and display the same shared additive `ChapterQuestionBudget` `1/4`..`4/4` counter badge when empty. During voice answers in chat, show the `You asked: …` line above a single-line frosted-white panning ticker.
 6. **Keyboard: one key, K (D4).** Tap K = open/close chat, hold K = talk. K is unused today. Retire G (`app.ts:~1628`) and V (`voiceDock.ts:332,353`, `app.ts:1519`). Update the shortcuts help panel and tooltips: "Ask Kame (KAH-meh) · tap to chat, hold to talk (K)".
 7. **Phones:** block the long-press context menu, text selection and iOS callout on the Kame button (`contextmenu` preventDefault, `user-select: none`, `-webkit-touch-callout: none`, `touch-action: manipulation`), as the current mic button already does.
 8. **Accessibility:** a screen-reader user can't discover hold. Keep the chat's mic button (item 5) as the accessible voice path; Kame's label: "Ask Kame, a Gemini-powered chat. Hold to talk." only when voice is on.
@@ -46,9 +46,9 @@ After story-panel-gemini, the dock still has two Gemini controls: Kame (read/cha
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** hint-shown flag only set after the hint actually displays; voice settings untouched.
-- [ ] **Idempotency & Re-Entry:** holding while a voice answer is playing stops it (same as tapping the speaker today); tap during listening is ignored; K held while the chat is open starts voice in the chat.
-- [ ] **History & Focus Hygiene:** no new history entries; focus stays on Kame after a voice question.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** hint-shown flag only set after the hint actually displays; voice settings untouched.
+- [x] **Idempotency & Re-Entry:** holding while a voice answer is playing stops it (same as tapping the speaker today); tap during listening is ignored; K held while the chat is open starts voice in the chat.
+- [x] **History & Focus Hygiene:** no new history entries; focus stays on Kame after a voice question.
 
 ### Track B
 N/A — no canvas changes (Kame stages are DOM/SVG icon swaps).
@@ -56,7 +56,7 @@ N/A — no canvas changes (Kame stages are DOM/SVG icon swaps).
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live check (`1280×800`, `390×844`, `412×915`): tap opens chat; hold starts voice; no badge/hold when voice off; hint once; no long-press menu on Android/iOS; K tap/hold; G and V gone from help | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (445/445) | 2026-12-12 | Includes `kame-hold-to-talk` timing & life-stage tests and updated `.voice-mic-wrap` HUD obstacle test |
+| Live check (`1280×800`, `390×844`, `412×915`): tap opens chat; hold starts voice; no badge/hold when voice off; hint once; no long-press menu on Android/iOS; K tap/hold; G and V gone from help | PASS (`1280×800`, `390×844` on `http://localhost:8124`) | 2026-12-12 | Verified 0 console errors, `#voice-mic-wrap` removed, `#kame-mic-badge` & `#kame-hold-hint` hidden when voice off, `K` opens drawer & shows in Shortcuts (with `G` removed), and `"Powered by Google Gemini · Gemini can make mistakes"` footer |
 | `/check-code <base-branch> plans/features/kame-hold-to-talk` | | | |
 | `/check-ui plans/features/kame-hold-to-talk <base-branch> <url>` | | | |
