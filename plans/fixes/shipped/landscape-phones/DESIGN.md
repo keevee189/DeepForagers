@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-13 | Vijay: "fix spec approved." (4:28 PM ET). Ideation with Vijay: "we can bravely get rid of the story panel here and only leave the kame button. also may be we can make the top info panel into a smaller panel on the side"; mockup v1 + chapter toast: "Yes please. so much more screen for the episode :)"; toast: "only the chapter title. Lets just keep that to 1 line."; side panel A on left: "Ok. by the way i like the condensed representation in the new mock up of the vitals."; bottom-left: "exactly. kame and vitals balance out each other :). feels more symmetrical." |
 | 2a — Build & Polish | Approved | 2026-12-13 | Vijay: "2a approved :)" |
 | 2b — Checkpoint & Review | PASS | 2026-12-13 | Commit (`fix(landscape-phones): implemented`): `50689ed` → `2be4a7c`; `/check-code` PASS, `/check-ui` PASS |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-13 | Vijay: "Ok. lets do it." |
 
 - **Track:** `Both`
 - **Governing standards (if Track B):** [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md)
