@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Spec | Approved | 2026-12-12 | Vijay: "fix spec approved" (D8 full flip cycle confirmed; Meet Kame card line moved to `plans/fixes/meet-kame/DESIGN.md`). |
 | 2a — Build & Polish | Approved | 2026-12-12 | Vijay: "yes. I am good. Lets finish this work now. let 2b begin" |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(kame-hold-to-talk): implemented`): |
+| 2b — Checkpoint & Review | PASS | 2026-12-12 | Commit (`feat(kame-hold-to-talk): implemented`): `1747002`; fixes verified at `1e015a6` (`PASS` on `/check-code` and `/check-ui`). |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -56,7 +56,7 @@ N/A — no canvas changes (Kame stages are DOM/SVG icon swaps).
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (445/445) | 2026-12-12 | Includes `kame-hold-to-talk` timing & life-stage tests and updated `.voice-mic-wrap` HUD obstacle test |
-| Live check (`1280×800`, `390×844`, `412×915`): tap opens chat; hold starts voice; no badge/hold when voice off; hint once; no long-press menu on Android/iOS; K tap/hold; G and V gone from help | PASS (`1280×800`, `390×844` on `http://localhost:8124`) | 2026-12-12 | Verified 0 console errors, `#voice-mic-wrap` removed, `#kame-mic-badge` & `#kame-hold-hint` hidden when voice off, `K` opens drawer & shows in Shortcuts (with `G` removed), and `"Powered by Google Gemini · Gemini can make mistakes"` footer |
-| `/check-code <base-branch> plans/features/kame-hold-to-talk` | | | |
-| `/check-ui plans/features/kame-hold-to-talk <base-branch> <url>` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (446/446) | 2026-12-12 | Includes `VoiceDockController` `K` tap/hold, shared mic/send, `0/4..4/4` budget, and life-stage tests (`1e015a6`) |
+| Live check (`1280×800`, `390×844`, `412×915`): tap opens chat; hold starts voice; no badge/hold when voice off; hint once; no long-press menu on Android/iOS; K tap/hold; G and V gone from help | PASS | 2026-12-12 | Verified on `http://localhost:8124` (`1280×800` & `390×844`) across `?episode=sailfish_invisible_sword`, `?diver=whale`, `?episode=manta_ricochet`, `?episode=cuttlefish_hypnosis`, and `/` |
+| `/check-code 20261212 plans/features/kame-hold-to-talk` | PASS | 2026-12-12 | Reviewed `1747002`, fixes verified at `1e015a6`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/features/kame-hold-to-talk 20261212 http://localhost:8124` | PASS | 2026-12-12 | Reviewed `1747002`, fixes verified at `1e015a6` (`deepforagers-shell-v120`); Must-Fix: 0; deferred: none (non-blocking notes: `[popover]` top-layer query visibility, tooltip overlap on `"Type instead"`, 3 s hint overlap on `"Ascent"`) |
