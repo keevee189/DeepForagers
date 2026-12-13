@@ -1471,7 +1471,8 @@ html, body {
   margin: 0;
   color: inherit;
   max-width: none;
-  max-height: none;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   width: min(304px, calc(100vw - 32px));
   background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
@@ -1681,7 +1682,8 @@ html, body {
   margin: 0;
   color: inherit;
   max-width: none;
-  max-height: none;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   width: min(296px, calc(100vw - 32px));
   background: rgba(4, 14, 32, 0.96);
   border: 1px solid rgba(176, 224, 255, 0.24);
