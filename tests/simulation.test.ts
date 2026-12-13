@@ -9422,4 +9422,54 @@ describe('Landscape-phone HUD layout (landscape-phones)', () => {
       }
     }
   });
+
+  it('keeps layoutXrayOrganPills and placePopupCallouts clear of vitals & Kame in landscape phone', () => {
+    const w = 915;
+    const h = 412;
+    const vitalsRect = { x: 14, y: 299, w: 148, h: 97 };
+    const kameRect = { x: 843, y: 340, w: 56, h: 56 };
+    const hud: HudLayout = {
+      viewportW: w,
+      viewportH: h,
+      topInset: 42,
+      bottomInset: 24,
+      obstacles: [vitalsRect, kameRect],
+    };
+
+    const metrics = xrayPillMetrics(w, h);
+    assert.equal(metrics.height, 20, 'landscape phone must use 20px compact X-Ray pills');
+    assert.equal(hudFallbackBottomInset(w, h), 24);
+
+    const pills = layoutXrayOrganPills(
+      [
+        { organ: { x: 90, y: 340 }, slot: { x: 88, y: 345 }, text: 'Ink • Ready', color: '#38e8ff', bw: 110 },
+        { organ: { x: 860, y: 360 }, slot: { x: 855, y: 365 }, text: 'Tail Fin', color: '#fde047', bw: 90 },
+      ],
+      w,
+      h,
+      { hud }
+    );
+    assert.equal(pills.length, 2);
+    for (const p of pills) {
+      assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, vitalsRect, HUD_PILL_PAD), false);
+      assert.equal(pillHitsRect(p.lx, p.ly, p.bw, p.bh, kameRect, HUD_PILL_PAD), false);
+    }
+
+    const popups = placePopupCallouts(
+      [
+        { rawX: 80, rawY: 360, boxW: 110, boxH: 26 },
+        { rawX: 860, rawY: 360, boxW: 100, boxH: 26 },
+      ],
+      w,
+      h,
+      { hud }
+    );
+    assert.ok(popups[0] !== null && popups[1] !== null);
+    for (const pop of popups) {
+      assert.ok(pop !== null);
+      assert.ok(pop.cy >= 52 && pop.cy <= h - 24);
+      assert.equal(pillHitsRect(pop.cx, pop.cy, pop.w, pop.h, vitalsRect, HUD_PILL_PAD), false);
+      assert.equal(pillHitsRect(pop.cx, pop.cy, pop.w, pop.h, kameRect, HUD_PILL_PAD), false);
+    }
+  });
 });

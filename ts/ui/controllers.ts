@@ -1320,6 +1320,12 @@ export class HudController {
     this.lastToastChapterKey = chapterKey;
     const toast = this.dom.chapterToast;
     if (!toast || !label || typeof window === 'undefined') return;
+    if (
+      this.dom.appRoot.classList.contains('is-onboarding') ||
+      !this.dom.welcomeOverlay.classList.contains('hidden')
+    ) {
+      return;
+    }
     if (!isLandscapePhone(window.innerWidth, window.innerHeight)) return;
     if (this.chapterToastTimer !== null) {
       window.clearTimeout(this.chapterToastTimer);

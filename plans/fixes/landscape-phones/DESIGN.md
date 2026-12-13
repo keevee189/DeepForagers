@@ -18,6 +18,7 @@
   2. **Chapter Toast trigger & text:** Fires once per chapter/phase transition using `EPISODE_CATALOG` chapter title for episodes, or `Surface` / `Descent` / `Hunt` / `Sleep` / `Ascent` for hero divers.
   3. **Profile switcher chip (`Typical ▾`):** Tapping the chip opens a compact 3-option dropdown (`Typical`, `Deep`, `Sleep 💤`) that closes on pick, outside tap, or `Esc`.
   4. **Right-side Tier 4 canvas cards (2a live polish):** In landscape phone, vertically center all right-side Tier 4 episode/diver cards in the safe band between the top bar (`52 px`) and the Kame button (`h - 82 px`) via `landscapePhoneRightCardY(h, cardH)` so none sit in the lower-right behind Kame.
+  5. **Hidden `ArrowLeft` / `ArrowRight` QA shortcut (2a live polish):** When an episode or hero diver is active (and no modal/drawer/fact popup/input is open, with no modifier keys), `ArrowLeft` / `ArrowRight` cycles to the previous/next episode or diver (`replaceState` URL sync) for rapid QA; intentionally undocumented in the Shortcuts modal.
 
 ## 1. Problem & Root Cause
 On a landscape phone (Vijay's Pixel, about 915×412 CSS px) the episode looks "really silly": the scene gets roughly 40% of the height.

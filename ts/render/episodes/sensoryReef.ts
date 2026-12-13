@@ -39,6 +39,7 @@ import {
   cuttlefishStageLift,
   hudFallbackBottomInset,
   isCompactCanvas,
+  isLandscapePhone,
 } from "../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
@@ -1700,16 +1701,21 @@ export function drawIguanaColdDiveEpisode(
     const vaso = ep.submerged ? 0.15 : ep.warming ? 1 : 0.6;
     const P = (lx: number, ly: number): { x: number; y: number } => igLocalToScreen(ep, ix, iy, lx, ly);
     const dir = ep.dirScale < 0 ? -1 : 1;
+    const fanLeft = isLandscapePhone(width, height) && ix > width * 0.45;
     const pills: XrayOrganPillInput[] = [
       {
         organ: P(0.088, 0.014 * tyScale),
-        slot: { x: ix + dir * L * 0.24, y: iy + L * 0.26 },
+        slot: fanLeft
+          ? { x: Math.min(ix - L * 0.35, width * 0.45), y: Math.min(iy + L * 0.1, height - 60) }
+          : { x: ix + dir * L * 0.24, y: iy + L * 0.26 },
         text: `♥ ${ep.heartBpm} bpm`,
         color: '#ff5c7c',
       },
       {
         organ: P(-0.08, 0.03 * tyScale),
-        slot: { x: ix - dir * L * 0.28, y: iy + L * 0.26 },
+        slot: fanLeft
+          ? { x: Math.max(210, ix - L * 0.65), y: Math.min(iy + L * 0.25, height - 92) }
+          : { x: ix - dir * L * 0.28, y: iy + L * 0.26 },
         text:
           vaso < 0.35
             ? 'Vessels: Constricted • Saving Heat'
@@ -1720,13 +1726,17 @@ export function drawIguanaColdDiveEpisode(
       },
       {
         organ: P(0.01, -0.018 * tyScale),
-        slot: { x: ix - dir * L * 0.22, y: iy - L * 0.32 },
+        slot: fanLeft
+          ? { x: Math.max(210, ix - L * 0.55), y: Math.max(84, iy - L * 0.38) }
+          : { x: ix - dir * L * 0.22, y: iy - L * 0.32 },
         text: ep.submerged ? 'Lungs • Breath-Hold' : 'Lungs • Breathing',
         color: '#ff9ab6',
       },
       {
         organ: P(0.305, -0.028),
-        slot: { x: ix + dir * L * 0.32, y: iy - L * 0.3 },
+        slot: fanLeft
+          ? { x: Math.min(width - 135, ix - L * 0.15), y: Math.max(84, iy - L * 0.32) }
+          : { x: ix + dir * L * 0.32, y: iy - L * 0.3 },
         text: `Salt Gland • ${Math.round(ep.saltGland * 100)}%`,
         color: '#38e8ff',
       },
@@ -1734,7 +1744,9 @@ export function drawIguanaColdDiveEpisode(
     if (ep.grazeProgress > 0.05) {
       pills.push({
         organ: P(-0.06, 0.022 * tyScale),
-        slot: { x: ix - dir * L * 0.34, y: iy - L * 0.06 },
+        slot: fanLeft
+          ? { x: Math.max(210, ix - L * 0.7), y: Math.max(120, iy - L * 0.12) }
+          : { x: ix - dir * L * 0.34, y: iy - L * 0.06 },
         text: `Stomach • Algae ${Math.round(ep.grazeProgress * 100)}%`,
         color: '#4ade80',
       });
