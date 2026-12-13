@@ -71,6 +71,7 @@ import {
   type AppRoute,
   type HeroRouteMode,
 } from './routing.js';
+import { ensureEpisodeChunk } from './render/episodes.js';
 import {
   SCREENSAVER_CLIPS,
   SCREENSAVER_DIVER_CLIPS,
@@ -264,6 +265,7 @@ export class DeepForagersApp {
   private readonly carouselSnapshotCache = new Map<string, HTMLCanvasElement>();
   private carouselOffscreenRenderer: OceanRenderer | null = null;
   private carouselOffscreenCanvas: HTMLCanvasElement | null = null;
+  private activeCarouselKey: string | null = null;
 
   /** Initializes the renderer, audio, narrator, default simulation state, and DOM bindings. */
   constructor() {
@@ -574,12 +576,27 @@ export class DeepForagersApp {
     item: { kind: 'diver'; diverId: DiverSpecies } | { kind: 'episode'; episodeId: RareEpisodeId }
   ): void {
     const key = item.kind === 'diver' ? `diver:${item.diverId}` : `episode:${item.episodeId}`;
+    this.activeCarouselKey = key;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const dstW = Math.round(320 * dpr);
     const dstH = Math.round(196 * dpr);
     if (targetCanvas.width !== dstW || targetCanvas.height !== dstH) {
       targetCanvas.width = dstW;
       targetCanvas.height = dstH;
+    }
+
+    if (
+      item.kind === 'episode' &&
+      !this.carouselSnapshotCache.has(key) &&
+      !ensureEpisodeChunk(item.episodeId, () => {
+        if (this.activeCarouselKey === key) {
+          this._renderCarouselSnapshot(targetCanvas, item);
+        }
+      })
+    ) {
+      const dstCtx = targetCanvas.getContext('2d');
+      dstCtx?.clearRect(0, 0, dstW, dstH);
+      return;
     }
 
     let cached = this.carouselSnapshotCache.get(key);

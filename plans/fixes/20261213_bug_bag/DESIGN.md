@@ -5,9 +5,9 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-13 | Bucket created for `20261213_bug_bag` |
-| 2a — Build & Polish | Pending | | |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(20261213_bug_bag): implemented`): |
+| Fix Spec | Approved | 2026-12-13 | User: "awesome. lets start the implementation :)" |
+| 2a — Build & Polish | Approved | 2026-12-13 | User: "yes both are fixed. all good now. lets go to 2b" |
+| 2b — Checkpoint & Review | In Progress | 2026-12-13 | Commit (`fix(20261213_bug_bag): implemented`): |
 | Archived | Pending | | |
 
 - **Track:** `Both` *(per-bug applicability noted in each entry)*
@@ -52,28 +52,38 @@
 - **Track:** `Track A — UI / Routing / State` *(Live Voice client audio buffering & connection)*
 - **Problem:** On the first push-to-talk question, the beginning of the user's sentence is often missed or garbled, while subsequent questions work cleanly.
 - **Root Cause (`ts/liveVoiceClient.ts:195-236`):** On the first hold, `ensureMicStream()` runs first, then `setPhase('holding')` tells the user to speak, and only *then* does `await this.ensureConnected(...)` fetch the token, open the WebSocket, and wait for `setupComplete` before sending `realtimeInput.activityStart`. All audio captured while `ensureConnected()` is in flight is dropped (not buffered), and `ensureMicStream()` + `ensureConnected()` run sequentially. On question #2+, the mic and WebSocket are already warm.
-- **Proposed Fix:**
-  1. Buffer captured 16 kHz PCM chunks during `holding` while `ensureConnected()` / `activityStart` is still pending (bounded pre-roll queue), and flush them immediately after `realtimeInput: { activityStart: {} }` is sent.
-  2. Run `ensureMicStream()` and `ensureConnected()` in parallel (or kick off `ensureConnected()` as soon as the hold starts) so the WebSocket handshake doesn't wait behind `getUserMedia`.
+- **Proposed Fix:** Buffer captured 16 kHz PCM chunks in a bounded pre-roll queue (`MAX_PENDING_AUDIO_CHUNKS = 60`) during `holding` while `ensureConnected()` / `activityStart` is still pending, and flush them immediately after `realtimeInput: { activityStart: {} }` is sent. (`ensureMicStream()` stays first so releasing during `getUserMedia` still makes zero network calls.)
 - **Files Touched:** `ts/liveVoiceClient.ts` (and unit tests in `tests/`).
+
+### Bug 6: Kame Q&A drawer stops short of scrolling down to `Read aloud` after streaming completes
+- **Track:** `Track A — UI / Routing / State`
+- **Problem:** `onDelta` scrolls `geminiMessages` to `scrollHeight`, but `onDone` reveals `card.footer` (`Read aloud` button) without re-scrolling, leaving `Read aloud` clipped below the fold.
+- **Proposed Fix:** Scroll `this.dom.geminiMessages.scrollTop = this.dom.geminiMessages.scrollHeight` inside `requestAnimationFrame` at the end of `onDone` after `enableSpeakButton(...)`.
+- **Files Touched:** `ts/ui/controllers.ts`.
+
+### Bug 7: Story Card box resizes/jerks when `.story-title` alternates between 1 and 2 lines
+- **Track:** `Track A — UI / Routing / State` *(CSS layout stability)*
+- **Problem:** `.story-text` already reserves 2 lines (`min-height: calc(1.62em * 2)`), but `.story-title` has no `min-height`, causing `.story-card` height to jump whenever a chapter title wraps to 2 lines.
+- **Proposed Fix:** Reserve 2 lines on `.story-title` (`min-height: calc(1.3em * 2)` on desktop/tablet and `calc(1.24em * 2)` on mobile) so `.story-card` height stays steady across chapters.
+- **Files Touched:** `styles.css`.
 
 ## 2. Track Checklists
 Complete the active track(s) before coding each bug; mark an unused track `N/A — <reason>`.
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Omitted optional flags (`null`/`undefined`) preserve existing user state (`localStorage`, active toggles) rather than resetting to `false`.
-- [ ] **Idempotency & Re-Entry:** Firing a route, action, or `popstate` for the *already active* experience preserves in-flight state (chapter, elapsed progress).
-- [ ] **History & Focus Hygiene:** Subsidiary/overlay transitions avoid flooding browser history and move focus out of newly hidden elements.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** No optional flag defaults changed; pre-existing state preserved.
+- [x] **Idempotency & Re-Entry:** Re-opening Kame drawer or replaying a Q&A card replaces/updates in-place cleanly; `activeCarouselKey` guards async chunk-load callbacks against stale swaps.
+- [x] **History & Focus Hygiene:** No history mutations; input focus restored cleanly after Q&A submit.
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:** Every touched standard's checklist items verified ($C^0$ seam continuity, `≥ 3.0 s` narration headroom, `state.time` ambient motion, live-HUD pill clearance via `exclusions`, Tier A/B/C 3D shading + crowd sprite caching, `1 - 0.74 * xa` X-Ray fade).
-- [ ] **Factual claims & telemetry:** Any new/changed copy or numbers are backed by verified sources (matching the episode's Science Claims Table if present).
+- [x] **Applicable `rules/standards/*.md` invariants:** Radiating ripple uses `overflow: visible` + `pointer-events: none`; `.story-meta-row` stacks cleanly across desktop & mobile (`hudLayout.ts` dynamically measures `#story-card` height); Spotlight carousel awaits `ensureEpisodeChunk()` before caching.
+- [x] **Factual claims & telemetry:** N/A — no science copy or telemetry numbers changed.
 
 ## 3. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-13 | 452/452 tests across 65 suites passing |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS | 2026-12-13 | Verified carousel thumbnails (no blank cards), Story Card 2-row stepper+title layout, and unified `.gemini-qa-card` on desktop & mobile |
 | Local checkpoint commit (`fix(20261213_bug_bag): implemented`) | | | Clean git tree before review |
 | `/check-code 20261213 plans/fixes/20261213_bug_bag` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/20261213_bug_bag 20261213 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
