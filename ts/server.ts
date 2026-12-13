@@ -208,6 +208,7 @@ export function getClientIp(req: IncomingMessage, trustProxy = false): string {
 
 /** Converts raw Gemini/network errors into user-safe messages with any API keys redacted. */
 function sanitizeUpstreamError(err: unknown): string {
+console.error('[Gemini Upstream Error]', err);
   if (err && typeof err === 'object') {
     const maybeErr = err as { status?: number; message?: string };
     if (maybeErr.status === 429) {
