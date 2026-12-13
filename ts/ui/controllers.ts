@@ -67,7 +67,7 @@ import { formatGeoCoordinates } from '../geoMap.js';
 import { buildHudIdentityText } from './hudText.js';
 import { buildChatSnapshot, resolveSceneZoneTheme, type FactPopupData } from './sceneText.js';
 import { diverSilhouetteSvg, getKameLifeStage, iconHtml, kameIconSvg, kameVentralIconSvg, type KameLifeStage } from '../icons.js';
-import { pickNaturalistVoice } from '../narrator.js';
+import { pickReadAloudVoice } from '../narrator.js';
 import type { PortraitTarget } from '../renderer.js';
 import { hudLayoutsEqual, type HudLayout, type HudRect } from '../render/hudLayout.js';
 import type { DiverSpecies, GuideTab, RareEpisodeId, SimulationState } from '../types.js';
@@ -1280,6 +1280,8 @@ export class OverlaysController {
   private geminiFontSize: GeminiChatFontSize = 11;
   private activeSpeakBtn: HTMLButtonElement | null = null;
   private chatSpeechToken = 0;
+  private cachedSpeechVoices: SpeechSynthesisVoice[] = [];
+  private speechVoicesBound = false;
   private starterChips: readonly string[] = [];
   private activeStarterChipIndex = 0;
   private askedStarterChipIndices = new Set<number>();
@@ -1988,6 +1990,14 @@ export class OverlaysController {
       modelBody.className = 'gemini-msg-body';
       appendFormattedChatText(modelBody, cleanA);
       modelBubble.appendChild(modelBody);
+      if (this._isBrowserSpeechSupported()) {
+        const { footer, speakBtn } = this._createSpeakButtonFooter();
+        footer.classList.remove('hidden');
+        speakBtn.addEventListener('click', () => {
+          this._toggleSpeakGeminiReply(speakBtn, cleanA);
+        });
+        modelBubble.appendChild(footer);
+      }
       modelTurn.appendChild(modelBubble);
       this.dom.geminiMessages.appendChild(modelTurn);
     }
@@ -2067,19 +2077,7 @@ export class OverlaysController {
     const modelBody = document.createElement('div');
     modelBody.className = 'gemini-msg-body';
 
-    const bubbleFooter = document.createElement('div');
-    bubbleFooter.className = 'gemini-bubble-footer hidden';
-
-    const speakBtn = document.createElement('button');
-    speakBtn.type = 'button';
-    speakBtn.className = 'gemini-msg-action-btn gemini-speak-btn';
-    speakBtn.dataset.action = 'speak';
-    speakBtn.setAttribute('aria-pressed', 'false');
-    speakBtn.setAttribute('aria-label', 'Read response aloud');
-    speakBtn.title = 'Read aloud';
-    speakBtn.innerHTML = `${iconHtml('volume2', 'icon-2xs')}<span>Read aloud</span>`;
-
-    bubbleFooter.appendChild(speakBtn);
+    const { footer: bubbleFooter, speakBtn } = this._createSpeakButtonFooter();
     modelBubble.appendChild(modelBody);
     modelBubble.appendChild(bubbleFooter);
     modelTurn.appendChild(modelBubble);
@@ -2465,12 +2463,49 @@ export class OverlaysController {
     return turn;
   }
 
+  private _createSpeakButtonFooter(): {
+    footer: HTMLDivElement;
+    speakBtn: HTMLButtonElement;
+  } {
+    const footer = document.createElement('div');
+    footer.className = 'gemini-bubble-footer hidden';
+
+    const speakBtn = document.createElement('button');
+    speakBtn.type = 'button';
+    speakBtn.className = 'gemini-msg-action-btn gemini-speak-btn';
+    speakBtn.dataset.action = 'speak';
+    speakBtn.setAttribute('aria-pressed', 'false');
+    speakBtn.setAttribute('aria-label', 'Read response aloud');
+    speakBtn.title = 'Read aloud';
+    speakBtn.innerHTML = `${iconHtml('volume2', 'icon-2xs')}<span>Read aloud</span>`;
+
+    footer.appendChild(speakBtn);
+    return { footer, speakBtn };
+  }
+
   private _isBrowserSpeechSupported(): boolean {
     return (
       typeof window !== 'undefined' &&
       'speechSynthesis' in window &&
       typeof SpeechSynthesisUtterance !== 'undefined'
     );
+  }
+
+  private _getSpeechVoices(synth: SpeechSynthesis): SpeechSynthesisVoice[] {
+    const live = synth.getVoices();
+    if (live.length > 0) {
+      this.cachedSpeechVoices = live;
+    }
+    if (!this.speechVoicesBound && typeof synth.addEventListener === 'function') {
+      this.speechVoicesBound = true;
+      synth.addEventListener('voiceschanged', () => {
+        const next = synth.getVoices();
+        if (next.length > 0) {
+          this.cachedSpeechVoices = next;
+        }
+      });
+    }
+    return this.cachedSpeechVoices;
   }
 
   private _toggleSpeakGeminiReply(btn: HTMLButtonElement, rawText: string): void {
@@ -2497,34 +2532,54 @@ export class OverlaysController {
     this.host.setAudioDucking(true);
 
     const synth = window.speechSynthesis;
-    const chosen = pickNaturalistVoice(synth.getVoices());
+    const voices = this._getSpeechVoices(synth);
+    const chosen = pickReadAloudVoice(voices);
+    let started = false;
+    let retriedFallback = false;
+    let activeGeneration = 0;
 
-    try {
-      chunks.forEach((chunk, index) => {
-        const utterance = new SpeechSynthesisUtterance(chunk);
-        if (chosen) {
-          utterance.voice = chosen;
-          utterance.lang = chosen.lang;
+    const speakChunks = (startIndex: number, voice: SpeechSynthesisVoice | null): void => {
+      const gen = ++activeGeneration;
+      for (let i = startIndex; i < chunks.length; i++) {
+        const utterance = new SpeechSynthesisUtterance(chunks[i]);
+        if (voice) {
+          utterance.voice = voice;
+          utterance.lang = voice.lang;
         } else {
           utterance.lang = 'en-GB';
         }
         utterance.rate = 0.96;
-        utterance.pitch = 0.96;
+        utterance.pitch = 1.0;
         utterance.volume = 1.0;
 
-        if (index === chunks.length - 1) {
+        utterance.onstart = () => {
+          if (token !== this.chatSpeechToken || gen !== activeGeneration) return;
+          started = true;
+        };
+        if (i === chunks.length - 1) {
           utterance.onend = () => {
-            if (token !== this.chatSpeechToken) return;
+            if (token !== this.chatSpeechToken || gen !== activeGeneration) return;
             this.stopGeminiSpeech();
           };
         }
         utterance.onerror = () => {
-          if (token !== this.chatSpeechToken) return;
+          if (token !== this.chatSpeechToken || gen !== activeGeneration) return;
+          if (!started && !retriedFallback && voice) {
+            retriedFallback = true;
+            const fallbackVoice = pickReadAloudVoice(voices.filter((v) => v !== voice));
+            synth.cancel();
+            speakChunks(i, fallbackVoice);
+            return;
+          }
           this.stopGeminiSpeech();
         };
 
         synth.speak(utterance);
-      });
+      }
+    };
+
+    try {
+      speakChunks(0, chosen);
     } catch {
       if (token === this.chatSpeechToken) {
         this.stopGeminiSpeech();

@@ -102,6 +102,55 @@ export function pickNaturalistVoice<T extends VoiceCandidate>(voices: readonly T
   return best ?? voices[0];
 }
 
+const KNOWN_UK_FEMALE_VOICES = [
+  'libby',
+  'sonia',
+  'maisie',
+  'kate',
+  'serena',
+  'stephanie',
+  'martha',
+];
+
+const KNOWN_UK_MALE_VOICES = [
+  'male',
+  'daniel',
+  'arthur',
+  'oliver',
+  'ryan',
+  'thomas',
+  'george',
+];
+
+/** Picks a UK English female voice for Kame chat Read aloud, falling back to pickNaturalistVoice. */
+export function pickReadAloudVoice<T extends VoiceCandidate>(voices: readonly T[]): T | null {
+  if (voices.length === 0) return null;
+
+  const isUkEnglish = (v: T): boolean =>
+    v.lang.toLowerCase().replace(/_/g, '-').startsWith('en-gb');
+
+  const googleUkFemale = voices.find((v) =>
+    v.name.toLowerCase().includes('google uk english female')
+  );
+  if (googleUkFemale) return googleUkFemale;
+
+  const knownUkFemale = voices.find((v) => {
+    if (!isUkEnglish(v)) return false;
+    const name = v.name.toLowerCase();
+    return KNOWN_UK_FEMALE_VOICES.some((candidate) => name.includes(candidate));
+  });
+  if (knownUkFemale) return knownUkFemale;
+
+  const otherUkNonMale = voices.find((v) => {
+    if (!isUkEnglish(v)) return false;
+    const name = v.name.toLowerCase();
+    return !KNOWN_UK_MALE_VOICES.some((male) => name.includes(male));
+  });
+  if (otherUkNonMale) return otherUkNonMale;
+
+  return pickNaturalistVoice(voices);
+}
+
 export const COMPLETE_CHIME_QUIET_DELAY_SEC = 2.0;
 export const EPISODE_BOUNDARY_HOLD_MAX_SEC = 8.0;
 
