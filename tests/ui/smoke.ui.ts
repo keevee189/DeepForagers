@@ -415,6 +415,20 @@ describe('DeepForagers Automated UI Smoke Guard', () => {
         await page.waitForFunction(() =>
           !(document.getElementById('gemini-drawer')?.classList.contains('is-expanded') ?? true)
         );
+        // Meet Kame card opens from header trigger, Esc closes card first and restores focus
+        await page.click('#btn-meet-kame');
+        await page.waitForFunction(() =>
+          !(document.getElementById('meet-kame-card')?.classList.contains('hidden') ?? true)
+        );
+        assert.equal(await page.locator('#btn-meet-kame').getAttribute('aria-expanded'), 'true');
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+          (document.getElementById('meet-kame-card')?.classList.contains('hidden') ?? false) &&
+          !(document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? true) &&
+          document.activeElement?.id === 'btn-meet-kame'
+        );
+        // Wait out the 380ms Esc debounce before closing the drawer
+        await page.waitForTimeout(420);
         await page.keyboard.press('Escape');
         await page.waitForFunction(() =>
           document.getElementById('gemini-drawer')?.classList.contains('hidden') ?? false

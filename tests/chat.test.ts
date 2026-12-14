@@ -930,4 +930,27 @@ describe('Story Log as One Story & Bright Ocean Gemini Drawer (story-log-one-sto
       assert.equal(valid.data.storyLog?.[0]?.chapterCount, 4);
     }
   });
+
+  it('ships Meet Kame card, say-my-name clip, and Settings trademark notice', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { DocumentaryNarrator, NARRATION_CUES } = await import('../ts/narrator.js');
+
+    const cue = NARRATION_CUES.meet_kame_name;
+    assert.ok(cue, 'meet_kame_name cue should exist');
+    assert.equal(cue.clipPath, 'audio/narration/meet_kame_name.wav');
+    assert.ok(existsSync(join(REPO_ROOT, cue.clipPath)), 'meet_kame_name.wav must exist on disk');
+
+    const narrator = new DocumentaryNarrator({ getAudioContext: () => null });
+    narrator.setEnabled(false);
+    assert.equal(narrator.playOnce('meet_kame_name'), false, 'playOnce respects mute/disabled state');
+    narrator.setEnabled(true);
+    assert.equal(narrator.playOnce('meet_kame_name'), true, 'playOnce plays when enabled');
+
+    const html = readFileSync(join(REPO_ROOT, 'index.html'), 'utf8');
+    assert.ok(html.includes('id="btn-meet-kame"'));
+    assert.ok(html.includes('id="meet-kame-card"'));
+    assert.ok(html.includes('id="btn-meet-kame-pronounce"'));
+    assert.ok(html.includes('Gemini is a trademark of Google LLC'));
+  });
 });

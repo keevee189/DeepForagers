@@ -2413,4 +2413,10 @@ export const NARRATION_CUES: Record<NarrationCueId, NarrationCue> = {
     text: 'Rested and alert, our polar diver rises gently to the surface—oxygen reserves barely touched after a quiet, predator-free recovery nap.',
     clipPath: 'audio/narration/return_sleep.wav',
   },
+  meet_kame_name: {
+    id: 'meet_kame_name',
+    priority: 'major',
+    text: "Kah-meh. Hello, I'm Kame.",
+    clipPath: 'audio/narration/meet_kame_name.wav',
+  },
 };

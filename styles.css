@@ -7518,6 +7518,229 @@ dialog.overlay.complete-overlay:not([open]) {
   text-align: center;
 }
 
+.settings-legal {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(128, 198, 255, 0.14);
+  font-size: 0.68rem;
+  color: rgba(186, 218, 248, 0.62);
+  text-align: center;
+}
+
+.gemini-eyebrow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
+  margin-left: -4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 242, 166, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.gemini-eyebrow-btn:hover:not(:disabled),
+.gemini-eyebrow-btn:focus-visible:not(:disabled) {
+  background: rgba(255, 242, 166, 0.2);
+  border-color: rgba(255, 242, 166, 0.62);
+  transform: translateY(-0.5px);
+}
+
+.gemini-eyebrow-btn:disabled {
+  cursor: default;
+  border-color: transparent;
+  background: transparent;
+  padding: 0;
+  margin-left: 0;
+}
+
+.meet-kame-card {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  background: var(--gd-header);
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.meet-kame-card.hidden {
+  display: none;
+}
+
+.meet-kame-header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px 11px;
+  background: var(--gd-header);
+  flex-shrink: 0;
+}
+
+.meet-kame-avatar-ring {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2.5px solid #e7b54a;
+  background: #fdf6dc;
+  box-shadow: 0 3px 10px rgba(4, 18, 36, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.meet-kame-avatar-ring .kame-icon-svg {
+  width: 32px;
+  height: 32px;
+}
+
+.meet-kame-title-block {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.meet-kame-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meet-kame-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.meet-kame-pronounce-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.meet-kame-pronounce-btn:hover,
+.meet-kame-pronounce-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.meet-kame-subtitle {
+  font-size: 0.76rem;
+  color: rgba(226, 245, 255, 0.84);
+}
+
+.meet-kame-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 10px 6px;
+  padding: 14px 15px 12px;
+  border-radius: 14px;
+  background: var(--gd-paper, #fffcf4);
+  border: 1px solid var(--gd-paper-border, rgba(11, 42, 61, 0.14));
+  color: #163246;
+  font-size: 0.8rem;
+  line-height: 1.48;
+}
+
+.meet-kame-intro {
+  margin: 0 0 12px;
+}
+
+.meet-kame-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 8px;
+  font-size: 0.71rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #0e4a67;
+}
+
+.meet-kame-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.meet-kame-tag-stories {
+  background: #ede6fb;
+  color: #5a38a3;
+}
+
+.meet-kame-tag-science {
+  background: #dcf5e6;
+  color: #1d6b3f;
+}
+
+.meet-kame-stories {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meet-kame-story-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.meet-kame-story-row dt {
+  font-weight: 800;
+  color: #8b5b14;
+}
+
+.meet-kame-story-row dd {
+  margin: 0;
+}
+
+.meet-kame-science {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meet-kame-science li::marker {
+  color: #1f7a4a;
+}
+
+.meet-kame-disclaimer {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(11, 42, 61, 0.14);
+  font-size: 0.71rem;
+  line-height: 1.42;
+  color: #4a6578;
+}
+
 .story-voice-qa-card {
   margin-top: 10px;
   padding: 12px 12px 10px;

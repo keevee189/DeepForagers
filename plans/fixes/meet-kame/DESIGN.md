@@ -5,8 +5,8 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-12 | Split from `plans/features/shipped/story-panel-gemini` Phase 2 per Vijay ("yes and can we record 1 as a 'fix'"). Mockup: `plans/features/shipped/story-panel-gemini/mockup-meet-kame.png`. |
-| 2a — Build & Polish | Pending | | |
+| Fix Spec | Approved | 2026-12-13 | Vijay: *"yes please we should implement it. can we do it in a dev branch"* (branched `20261213-meet-kame` from `20261213`). |
+| 2a — Build & Polish | Done | 2026-12-13 | Implemented D11–D14 & Appendix K on `20261213-meet-kame`; `459/459` unit tests + live `1280×800` / `390×844` browser check passed. |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(meet-kame): implemented`): |
 | Archived | Pending | | |
 
@@ -27,19 +27,19 @@
 
 ## 3. Track Checklists
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** No new stored settings; `"🔊 KAH-meh"` clip respects the existing mute/audio toggle.
-- [ ] **Idempotency & Re-Entry:** Opening/closing the `"Meet Kame"` card inside the drawer preserves the active chat messages and story log; re-clicking `"🔊 KAH-meh"` restarts cleanly without overlapping clips.
-- [ ] **History & Focus Hygiene:** Opening `"Meet Kame"` does not push browser history; `Esc` closes the card first before closing the drawer and returns focus to the trigger button.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** No new stored settings; `"🔊 KAH-meh"` clip respects the existing mute/audio toggle (`DocumentaryNarrator.playOnce('meet_kame_name')`).
+- [x] **Idempotency & Re-Entry:** Opening/closing the `"Meet Kame"` card inside the drawer preserves the active chat messages and story log; re-clicking `"🔊 KAH-meh"` restarts cleanly without overlapping clips (`this.stop()` before play).
+- [x] **History & Focus Hygiene:** Opening `"Meet Kame"` does not push browser history; `Esc` closes the card first before closing the drawer and returns focus to `#btn-meet-kame`.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 - [ ] **Applicable `rules/standards/*.md` invariants:** N/A — no canvas or episode simulation changes.
-- [ ] **Factual claims & telemetry:** Verify all 8 historical/scientific claims in Appendix K below with cited sources before 2a/sign-off.
+- [x] **Factual claims & telemetry:** All 8 historical/scientific claims in Appendix K verified with cited sources (2026-12-13); text-review gate to run in 2a after copy is wired.
 
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | **PASS** | 2026-12-13 | `459/459` unit tests (67 suites) passed. |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | **PASS** | 2026-12-13 | Verified `1280×800` & `390×844` (`0` console/page errors, `scrollW === clientW`, `#meet-kame-card` & `.settings-legal` verified); `npm run test:ui` `43/44` passed (Meet Kame `Esc` + focus-restore passed; 1 pre-existing failure in `tab-order-and-gemini-focus` on disabled `#btn-gemini-send`). |
 | Local checkpoint commit (`fix(meet-kame): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/meet-kame` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/fixes/meet-kame <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
@@ -67,4 +67,14 @@ Header: turtle avatar · **Kame** · 🔊 KAH-meh · *The sea sage*
 
 Card footer: "My answers come from Google Gemini, an AI. I can make mistakes, so if something sounds surprising, check it with a grown-up or a book."
 
-Claims to verify in the text-review pass (sources to cite there): oldest sea turtle fossils (~120 million years, *Desmatochelys padillai*); green turtle magnetic navigation (Lohmann lab); natal homing and age at first nesting (~25–35 yr midpoint / ~20–50 yr range, NOAA Fisheries); origin of the name "green" turtle; resting breath-hold duration; Shang dynasty oracle bones (~1250 BCE, turtle plastrons); Kurma in the churning of the ocean (Samudra Manthan); Turtle Island in Haudenosaunee and Anishinaabe tradition.
+### Verified Claims & Sources (2026-12-13)
+| Claim | Where used | Source | Confidence | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| Sea turtles > 100M years old (*Desmatochelys padillai*, > 120 Ma, Early Cretaceous Colombia) | Science bullet 1 | Cadena & Parham (2015), *PaleoBios* / Colombian fossil record | High | Use |
+| Green sea turtles navigate thousands of km using Earth's magnetic field | Science bullet 2 | Lohmann & Lohmann (UNC Chapel Hill), geomagnetic map & compass studies | High | Use |
+| Natal homing to birthplace beach decades later (geomagnetic imprinting) | Science bullet 3 | Lohmann et al., *Current Biology* / NOAA Fisheries | High | Use |
+| Named for green subdermal fat/cartilage from seagrass & algae diet | Science bullet 4 | NOAA Fisheries (*Chelonia mydas* species profile) | High | Use |
+| Resting sea turtle can hold breath for hours (2–5 h resting/sleeping) | Science bullet 5 | NOAA Fisheries | High | Use |
+| Green turtles take ~30 years to mature (20–50 yr range, ~25–35+ yr typical) | Science bullet 6 | NOAA Fisheries | High | Use |
+| Shang dynasty oracle bones (> 3,000 years ago, c. 1250 BCE at Yinxu; turtle plastrons & oldest Chinese writing *jiǎgǔwén*) | Story bullet 2 | Columbia University Asia for Educators / Smithsonian / Anyang archaeological record | High | Use |
+| Urashima Taro (Japanese folklore), Kurma (Hindu *Samudra Manthan*), Turtle Island (Haudenosaunee & Anishinaabe creation traditions) | Story bullets 1, 3, 4 | Explicitly framed and tagged as `STORIES` | High | Use |

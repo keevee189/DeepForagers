@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-12 | Filed during `kame-hold-to-talk` 2a review: same Kame panel uses two different voices (Live `Kore` vs. browser `speechSynthesis`). |
-| 2a — Build & Polish | Pending | | |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(kame-read-aloud-voice): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Closed (No fix needed) | 2026-12-13 | Vijay: *"we can just close that as 'no fix needed' as using gemini live might incur costs that we do not want to indulge in now"* — keeping the built-in British female `speechSynthesis` voice (`pickReadAloudVoice`). |
+| 2a — Build & Polish | N/A — Won't-Fix | | |
+| 2b — Checkpoint & Review | N/A — Won't-Fix | | |
+| Archived | Abandoned (`plans/fixes/abandoned/kame-read-aloud-voice`) | 2026-12-13 | Moved to `plans/fixes/abandoned/` per `AGENTS.md`. |
 
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** N/A — audio playback / UI state only.
@@ -21,7 +21,10 @@ Inside the Kame chat panel (`#gemini-drawer`), Kame speaks in two different voic
 ## 2. Proposed Fix & Files Touched
 - **Unified voice when online & Gemini-enabled:** When the user taps **Read aloud** on a Kame chat bubble while online, synthesize/stream the reply in Kame's `Kore` (`en-AU`) voice (via Gemini Live or a dedicated TTS endpoint, without counting against the child's voice-question budget), with `window.speechSynthesis` kept as the instant offline/rate-limit fallback.
 - **Files to inspect/modify:** `ts/ui/controllers.ts`, `ts/liveVoiceClient.ts`, `ts/server.ts`, `tests/askOutLoud.test.ts` / `tests/chat.test.ts`.
-- **Open design question for Fix Spec review:** Gemini Live verbatim-read prompt vs. Gemini TTS API (`generateContent` with audio output) to avoid verbatim drift and `/api/live-token` rate-limit contention.
+- **Open design question for Fix Spec review (Recommendation: Gemini Interactions TTS API):**
+  - **Recommended:** Add a dedicated `POST /api/tts` endpoint using `@google/genai` `client.interactions.create` with `model: 'gemini-3.8-flash-tts'`, `response_format: { type: 'audio' }`, `generation_config: { speech_config: [{ voice: 'Kore' }] }`, and `speech_metadata` style annotation (matching `scripts/generate-narration.mjs` and the `Kore` `en-AU` voice in `ts/server.ts:484`).
+  - **Why not Gemini Live verbatim-read:** Avoids verbatim drift (Live can paraphrase or add filler), avoids `/api/live-token` rate-limit contention, and leaves `ChapterQuestionBudget` untouched.
+  - **Fallback:** Keep `window.speechSynthesis` (`pickReadAloudVoice`) as the instant fallback when offline, unconfigured, or rate-limited.
 
 ## 3. Track Checklists
 Complete the active track(s) before coding; mark an unused track `N/A — <reason>`.
