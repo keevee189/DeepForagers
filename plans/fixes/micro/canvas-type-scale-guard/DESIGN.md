@@ -1,31 +1,55 @@
 # Micro-Spec: Canvas type-scale guard test (`canvas-type-scale-guard`)
-- **Status:** Needs decision — no agreed canvas type scale exists yet beyond Tier 1 pills.
-- **Suitability:** needs bigger model — the scale is a design decision, and a source-scan of ~130 `ctx.font` sites (some templated) needs judgment.
-- **Track:** Test-only (guard), feeding the deferred "canvas type-scale fix"
+- **Status:** Approved — Vijay, 2026-12-14: "type-scale as recommended" (decisions a–d below)
+- **Suitability:** local-ok — one test-only file plus a small JSON baseline; no production code changes.
+- **Track:** Test-only (guard for `rules/standards/canvas-callouts-spec.md` §1 typography)
 - **Source:** [`plans/fixes/shipped/xray-pill-followup/DESIGN.md`](../../shipped/xray-pill-followup/DESIGN.md) Decision Log (2026-12-07, "moved to the canvas type-scale fix"); `known-text-leaks` `/check-ui` deferred item (1).
 
+## Decisions (2026-12-14, Vijay accepted all recommendations)
+- **a. Scale:** allowed canvas font sizes are `9.5, 10, 10.5, 11, 11.5, 12, 12.5, 13` px, plus `30` px (large Tier 4 numerals). Hard floor `9.5` px.
+- **b. Tiering:** not checked yet. The test checks set membership and the floor only.
+- **c. Existing violations:** frozen in a baseline file that may only shrink. Each one becomes its own later fix.
+- **d. Computed sizes:** template-string fonts (`` ctx.font = `...${x}px` ``) and fonts set from variables are skipped for now.
+
 ## Goal
-A test that fails when canvas text is set in a font size outside the agreed scale for its tier.
+`npm test` fails when new canvas text uses a font size outside the agreed scale.
 
-## What the standard says today (`rules/standards/canvas-callouts-spec.md` §1 table)
-- **Tier 1 organ pills:** fixed — `700 12px Nunito` (`W > 640`), `700 11.5px Nunito` (`W ≤ 640`), via `xrayPillMetrics()` in `ts/render/hudLayout.ts:67`. Already single-sourced.
-- **Tier 2 environment callouts:** "same dark-navy pill / Nunito typography" — no size given.
-- **Tier 3 story-beat badges:** `800 11–13px Nunito / Outfit` — a range, not a scale.
-- **Tier 4 telemetry cards:** no size; only "type never goes below its desktop size" on phones (§2 rule 2).
+## Background & evidence
+Canvas fonts are set as `<something>.font = '<weight> <size>px <family>'` across `ts/`. On `4c3bae1` a scan with the regex `/\.font\s*=\s*(['"])([^'"\n]*?)\1/g` finds 62 literal sites with a `px` size; 6 are off the scale:
+- `ts/render/episodes/cetaceanPack.ts`: `9px` ×1
+- `ts/render/episodes/sensoryReef.ts`: `9px` ×1, `9.2px` ×1, `9.6px` ×1, `8.8px` ×1, `8.6px` ×1
 
-## Evidence (literal `ctx.font = '…px'` strings in `ts/`, 2026-12-14)
-`11.5px` ×17, `9.5px` ×16, `12px` ×12, `10px` ×12, `13px` ×11, `11px` ×10, `10.5px` ×8, `12.5px` ×7, `30px` ×2, `9px` ×2, and one each of `9.6 / 9.2 / 8.8 / 8.6px`. About 130 `ctx.font` assignments in all; 10 are template strings with computed sizes, and many use variables, so a regex only sees part of them.
+## Allowed files
+1. New `tests/canvas-type-scale.test.ts`.
+2. New `tests/fixtures/canvas-font-baseline.json`, exactly:
+   `{ "ts/render/episodes/cetaceanPack.ts": { "9px": 1 }, "ts/render/episodes/sensoryReef.ts": { "9px": 1, "9.2px": 1, "9.6px": 1, "8.8px": 1, "8.6px": 1 } }`
 
-## Questions for Vijay (blocking)
-1. **The scale:** which sizes are allowed? A proposal to react to: Tier 1 `12 / 11.5`; Tier 2 `11.5 / 11`; Tier 3 `11–13` in `0.5` steps; Tier 4 labels `9.5–10.5`, values `12–13`; big hero numerals (`30px`) allowed only in Tier 4. Is there a hard floor (e.g. nothing under `9.5px`, which would flag the `8.6–9.2px` sites)?
-2. **Tiering:** a scan can't tell which tier a `ctx.font` belongs to. Accept a per-file or per-function allowlist, or require a shared `canvasFont(tier, role, W)` helper first (a refactor, not a micro-spec)?
-3. **Existing violations:** fail now and fix in the same change, or start with a frozen baseline allowlist that may only shrink?
-4. **Computed sizes:** ignore template-string fonts, or require them to go through the helper?
+## Failing test first
+`tests/canvas-type-scale.test.ts` (`node:test`, `node:assert/strict`, `node:fs`, `node:path`; resolve the repo root the same way `tests/standards-sync.test.ts` does):
+1. Walk every `.ts` file under `ts/` (recursive). Use forward-slash relative paths like `ts/render/x.ts` as keys.
+2. Apply the regex above; skip matches with no `(\d+(?:\.\d+)?)px`. Count per file per size string (`"9px"`).
+3. Assert at least 50 literal sites were found (guards against a broken regex silently passing).
+4. For each off-scale size in each file: `count <= baseline[file]?.[size] ?? 0`, with a message naming the file, the size and the allowed set.
+5. Assert every baseline entry still has `count >= 1`. A fixed site must be removed from the baseline, so the list only shrinks.
 
-## Once decided (sketch, to be finalized into a normal card)
-- Allowed files: `tests/canvas-type-scale.test.ts` (+ a baseline JSON fixture under `tests/fixtures/` if Q3 = baseline), and the standard's §1 table.
-- Failing test first: scan `ts/**/*.ts` for `ctx.font = '…'`/`"…"`, parse `(\d+(\.\d+)?)px`, assert each is in the agreed set or listed in the baseline.
-- Acceptance: `npm run build:tests && node --test dist-test/tests/canvas-type-scale.test.js`, then `npm run typecheck && npm run build && npm test`. A new standard rule also needs `tests/standards-sync.test.ts` to stay green (AGENTS.md Living Directory Rule).
+Write the test first without the JSON file: it must fail (missing baseline / 6 violations). Then add the JSON and see it pass.
+
+## Acceptance
+```bash
+npm run build:tests && node --test dist-test/tests/canvas-type-scale.test.js
+npm run typecheck && npm test
+```
+
+## Out of scope
+Changing any font size in `ts/` (each baseline entry is a later fix), template-string or variable fonts, tier mapping, and editing `rules/standards/canvas-callouts-spec.md` (adding the scale to the standard is a separate change by a bigger model, because of the Living Directory Rule in `AGENTS.md`).
 
 ## Stop-and-ask triggers
-Any build work before the 4 questions above are answered and recorded here.
+- The scan finds a different set of off-scale sites than the 6 listed (code changed since `4c3bae1`): report the list, don't edit the baseline to match silently.
+- Fewer than 50 literal sites found.
+- Any need to touch a file outside the two above.
+
+## Review record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm test` | | | |
+| `/check-code <base-branch> plans/fixes/micro/canvas-type-scale-guard` | | | Reviewed sha; verdict; deferred |
+| `/check-ui` | N/A — test-only, nothing shipped changes | | |

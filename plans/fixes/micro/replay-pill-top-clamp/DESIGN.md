@@ -1,5 +1,5 @@
 # Micro-Spec: Replay pills clear the mobile telemetry bar (`replay-pill-top-clamp`)
-- **Status:** Exploring
+- **Status:** Approved — Vijay, 2026-12-14: "approve replay-pill"
 - **Suitability:** local-ok — one new pure helper plus 8 identical one-line swaps; the test pins the exact behavior.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 (Tier 3 badges stay clear of the live HUD)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 1 and 2 (filed there as a "hardcoded pill height"; it is the pill's **Y**).

@@ -54,10 +54,10 @@ On *"Verified, archive the fix"*, move the card to `plans/fixes/shipped/<id>/` (
 
 | # | Id | Goal | Status | Suitability |
 | :-: | :--- | :--- | :--- | :--- |
-| 2 | [`replay-pill-top-clamp`](./replay-pill-top-clamp/DESIGN.md) | Replay pills clear the mobile telemetry bar | Exploring | local-ok |
-| 4 | [`field-guide-hunter-tag`](./field-guide-hunter-tag/DESIGN.md) | Field Guide names the diver that really hunts a prey | Exploring | local-ok |
-| 5 | [`bluefin-waterline-pill-clearance`](./bluefin-waterline-pill-clearance/DESIGN.md) | Bluefin X-ray pills stay off the wave crest | Exploring | needs bigger model |
-| 8 | [`canvas-type-scale-guard`](./canvas-type-scale-guard/DESIGN.md) | Test that flags canvas font sizes off the scale | Needs decision | needs bigger model |
+| 2 | [`replay-pill-top-clamp`](./replay-pill-top-clamp/DESIGN.md) | Replay pills clear the mobile telemetry bar | Approved | local-ok |
+| 4 | [`field-guide-hunter-tag`](./field-guide-hunter-tag/DESIGN.md) | Field Guide names the diver that really hunts a prey | Implemented (`4c3bae1`) | local-ok |
+| 5 | [`bluefin-waterline-pill-clearance`](./bluefin-waterline-pill-clearance/DESIGN.md) | Bluefin X-ray pills stay off the wave crest | Implemented (`859a682`) | needs bigger model |
+| 8 | [`canvas-type-scale-guard`](./canvas-type-scale-guard/DESIGN.md) | Test that flags canvas font sizes off the scale | Approved | local-ok |
 
 Candidates checked and found already fixed on `20261214` (no card):
 - **1. Atlas legend counts:** `#atlas-legend-divers` / `#atlas-legend-episodes` are now set from the live entries in `_syncTotalCountLabels()` (`ts/ui/controllers.ts:2891`), added in `b28ce8f`.
