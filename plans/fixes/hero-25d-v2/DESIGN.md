@@ -6,8 +6,8 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-13 | *"fix spec approved"* — Scoped to **Wave A (Items 2, 3, 4, 5) + Item 1b (turn banking & spring-damper prey tentacles/ribbons)** on branch `20261213-hero-25d-v2`; full 10–16 node spine skinning deferred to Wave B follow-up. |
-| 2a — Build & Polish | Pending | | |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(hero-25d-v2): implemented`): |
+| 2a — Build & Polish | Done | 2026-12-13 | Wave A + Item 1b implemented; Vijay inspected live (*"the skin looks gorgeous :)"*, *"ready for review"*). |
+| 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(hero-25d-v2): implemented`): `13bdb28`, fixes at `1304f7c`; `/check-code` & `/check-ui` both `PASS`. |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -166,12 +166,12 @@ When we return to investigate and pick the winners from Items 1–5, split clean
 - `N/A — Pure visual/rendering & kinematic upgrade (Track B); no URL routes, history entries, localStorage flags, or modal focus flows change.`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:**
+- [x] **Applicable `rules/standards/*.md` invariants:**
   - `dimensional-rendering-spec.md`: Tier A/B/C parity, consistent single light source per scene, zero live `ctx.filter = 'blur(...)'`, cached sprites/patterns for crowds & textures, mobile throttling (`W <= 640`), synced 2.5D hit-testing (`projectCreatureScreenX`).
   - `x-ray-spec.md`: All new skin grain, caustics, rim highlights, self-shadows, and vortices fade cleanly with `skinAlpha = 1 - 0.74 * xa`; any articulated spine keeps organs and pill anchors strictly inside the radiographic glass shell.
   - `episode-pacing-and-continuity-spec.md`: All caustic scroll, vortex decay, bubble wobble, and ambient motion driven by continuous `state.time` (zero freezes on holds, $C^0$ continuity across phase transitions).
   - `canvas-callouts-spec.md`: No change to HUD/pill exclusion zones; verify X-Ray pills stay clear if Elephant Seal scale increases.
-- [ ] **Factual claims & telemetry:**
+- [x] **Factual claims & telemetry:**
   - Caustic depth fade stays physically grounded (`0–65/85 m`, not `200 m`); spine kinematics match species biomechanics (cetacean lumbar/peduncle heave vs. phocid lateral pelvic oscillation); no unverified telemetry claims introduced.
 
 ---
@@ -179,8 +179,8 @@ When we return to investigate and pick the winners from Items 1–5, split clean
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; Spermy, Elephant Seal, Orca; Natural + X-Ray + 60 fps check) | | | |
-| Local checkpoint commit (`fix(hero-25d-v2): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/hero-25d-v2` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/hero-25d-v2 <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-14 | 460/460 unit tests (67 suites) passed at `1304f7c` (including `tests/depth25d.test.ts` & `tests/standards-sync.test.ts`) |
+| Live browser check (`1280×800` & `390×844`; Spermy, Elephant Seal, Orca; Natural + X-Ray) | PASS | 2026-12-14 | 0 console/page/HTTP errors; Voronoi caustics, local-space skin grain, `0.15×` ice keels, and X-Ray pills verified |
+| Local checkpoint commit (`fix(hero-25d-v2): implemented`) | PASS | 2026-12-14 | `13bdb28` (fixes verified at `1304f7c`) |
+| `/check-code 20261213` | PASS | 2026-12-14 | Reviewed 13bdb28, fixes verified at 1304f7c; Must-Fix: 0; deferred: Wave B full spine skinning, Item 6 WebGL post-processing |
+| `/check-ui plans/fixes/hero-25d-v2 20261213 http://127.0.0.1:8124` | PASS | 2026-12-14 | Reviewed 13bdb28 (built from 13bdb28); Must-Fix: 0; deferred: none (60 Hz smoothness not measurable in headless SwiftShader) |
