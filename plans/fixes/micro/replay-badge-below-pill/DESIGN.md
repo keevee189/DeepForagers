@@ -60,6 +60,6 @@ The 1.0× REAL SPEED badges at y = 108 (card `real-speed-badge-clear-telemetry`)
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm test` | | | |
+| `npm run typecheck && npm test` | PASS (494/494, includes 5 new) | 2026-12-14 | `replayBadgeY` added; 5 badge Y sites updated; all suites green |
 | `/check-code 20261214 plans/fixes/micro/replay-badge-below-pill` | | | |
 | `/check-ui` (phone, 4 episodes, ch3 replay) — bigger model | | | |

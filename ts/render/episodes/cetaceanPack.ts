@@ -28,7 +28,7 @@ import {
 } from "../../episodes.js";
 import { computeEpisodeActorDepth, drawDorsalCaustics, drawEpisodeWaterColumn25d, drawIceCeilingCaustics } from "../depth25d.js";
 import { applyHeroInspect } from "../../data.js";
-import { isLandscapePhone, replayPillTopY } from "../hudLayout.js";
+import { isLandscapePhone, replayBadgeY, replayPillTopY } from "../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
   computeFluidBendImpulse,
@@ -5293,7 +5293,7 @@ export function drawGannetPlungeEpisode(
   if (ep.chapter === 1 && ep.ch2Beat === 'real_speed' && t >= 33.6 && t < 35.9) {
     drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 108, '1.0× REAL SPEED • 98 km/h IMPACT!', '#38e8ff', width, height);
   } else if (ep.replayActive && ep.impactPulse > 0.28) {
-    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, 138, '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
+    drawCuttlefishKineticBadge(ctx, rctx, replayCenterX, replayBadgeY(rctx.hudLayout, width, height), '19 g IMPACT • CHEST AIRBAGS CUSHION', '#fde047', width, height);
   }
 
   // 8. Tier 4 Right-Edge Ballistic Telemetry Card

@@ -160,6 +160,11 @@ export function replayPillTopY(
   return Math.max(94, (live ? live.topInset : HUD_FALLBACK_TOP_INSET) + HUD_PILL_PAD);
 }
 
+/** Centre Y for a Tier 3 badge shown during a replay: stacked ≥ 5 px below the replay pill. */
+export function replayBadgeY(hud: HudLayout | null | undefined, viewportWidth: number, viewportHeight: number): number {
+  return Math.max(138, replayPillTopY(hud, viewportWidth, viewportHeight) + 44);
+}
+
 /** Structural equality used to avoid re-pushing an identical measurement. */
 export function hudLayoutsEqual(a: HudLayout | null, b: HudLayout | null): boolean {
   if (a === b) return true;
