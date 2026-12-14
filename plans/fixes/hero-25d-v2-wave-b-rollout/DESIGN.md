@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-13 | *"fix spec approved"* — Scoped to `weddell_seal`, `narwhal`, `beaked_whale`, `bluefin_tuna` on branch `20261213-hero-25d-v2-wave-b-rollout`. |
 | 2a — Build & Polish | Done | 2026-12-13 | Implemented `weddell`, `narwhal`, `beaked_whale`, `bluefin_tuna` spine rollout; Vijay verified live (*"verified. it looks good."*). |
-| 2b — Checkpoint & Review | In Progress | 2026-12-14 | Commit (`fix(hero-25d-v2-wave-b-rollout): implemented`): |
+| 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(hero-25d-v2-wave-b-rollout): implemented`): `fa3b2cb`; `/check-code` & `/check-ui` both `PASS`. |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -73,6 +73,6 @@ Extend `SPINE_PROFILES` in `ts/render/spine25d.ts` with species-accurate biomech
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-13 | 466/466 tests passed across 68 suites (includes new rollout tests in `tests/spine25d.test.ts`). |
 | Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-13 | Verified `weddell`, `narwhal`, `beaked_whale`, `bluefin_tuna` + `penguin` (exempt) in normal & X-Ray (`X`) modes; zero console/page errors. |
-| Local checkpoint commit (`fix(hero-25d-v2-wave-b-rollout): implemented`) | | | Clean git tree before review |
-| `/check-code 20261213 plans/fixes/hero-25d-v2-wave-b-rollout` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui plans/fixes/hero-25d-v2-wave-b-rollout 20261213 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(hero-25d-v2-wave-b-rollout): implemented`) | Done | 2026-12-14 | `fa3b2cb` (clean git tree before review) |
+| `/check-code 20261213` | PASS | 2026-12-14 | Reviewed `fa3b2cb`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/hero-25d-v2-wave-b-rollout 20261213 http://127.0.0.1:8128` | PASS | 2026-12-14 | Reviewed `fa3b2cb` (built from `fa3b2cb`); Must-Fix: 0; deferred: none |
