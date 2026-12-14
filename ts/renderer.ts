@@ -2560,7 +2560,10 @@ export class OceanRenderer {
       if (!hideHeroForEpisode) {
         const dtTurn = time - this._prevHeroTime;
         if (dtTurn > 0 && dtTurn < 0.25) {
-          const rawRate = (drawHero.angle - this._prevHeroAngle) / dtTurn;
+          let dAngle = drawHero.angle - this._prevHeroAngle;
+          if (dAngle > Math.PI) dAngle -= Math.PI * 2;
+          else if (dAngle < -Math.PI) dAngle += Math.PI * 2;
+          const rawRate = dAngle / dtTurn;
           this._smoothedTurnRateRad = this._smoothedTurnRateRad * 0.78 + rawRate * 0.22;
         } else if (dtTurn < 0 || dtTurn >= 0.25) {
           this._smoothedTurnRateRad = 0;
@@ -2568,12 +2571,7 @@ export class OceanRenderer {
         this._prevHeroAngle = drawHero.angle;
         this._prevHeroTime = time;
         this.diverRenderCtx.turnRateRad = this._smoothedTurnRateRad;
-        const bounce = computeBiolumBounceIntensity(
-          drawHero.x,
-          drawHero.depth,
-          creatures.map((c) => ({ x: c.x, depth: c.depth, glow: c.flashTimer > 0, kind: c.data.kind })),
-          pxPerMeter
-        );
+        const bounce = computeBiolumBounceIntensity(drawHero.x, drawHero.depth, creatures, pxPerMeter);
         this.diverRenderCtx.biolumBounce = bounce.intensity;
         this.diverRenderCtx.biolumFromBelow = bounce.fromBelow;
 

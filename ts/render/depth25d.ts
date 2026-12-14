@@ -1128,7 +1128,7 @@ export function computePitchRimAlpha(angleRad: number, depthM: number): number {
 export function computeBiolumBounceIntensity(
   heroX: number,
   heroDepth: number,
-  creatures: ReadonlyArray<{ x: number; depth: number; glow?: boolean; kind?: string }>,
+  creatures: ReadonlyArray<{ x: number; depth: number; glow?: boolean; kind?: string; flashTimer?: number; data?: { kind?: string } }>,
   pxPerMeter: number
 ): { intensity: number; fromBelow: boolean } {
   if (heroDepth < 220 || creatures.length === 0) return { intensity: 0, fromBelow: false };
@@ -1137,7 +1137,9 @@ export function computeBiolumBounceIntensity(
   const maxRangePx = 175;
   for (let i = 0; i < creatures.length; i++) {
     const c = creatures[i]!;
-    if (!c.glow && c.kind !== 'comb_jelly' && c.kind !== 'colossal_squid' && c.kind !== 'lanternfish' && c.kind !== 'glass_squid') {
+    const k = c.kind ?? c.data?.kind;
+    const isGlow = Boolean(c.glow || (c.flashTimer !== undefined && c.flashTimer > 0));
+    if (!isGlow && k !== 'comb_jelly' && k !== 'colossal_squid' && k !== 'lanternfish' && k !== 'glass_squid') {
       continue;
     }
     const dx = c.x - heroX;

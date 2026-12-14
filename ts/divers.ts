@@ -1254,8 +1254,7 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       interaction:
         'Flies underwater with stiff hydrofoil wings after Antarctic silverfish and krill, then flushes millions of trapped plumage micro-bubbles on ascent to outrun patrolling Leopard seals and rocket +2 m straight onto fast ice!',
     },
-    baseScale: 1.06,
-    mobileScale: 0.92,
+    baseScale: 0.96,
     steeringEnvelope: { baseRx: 66, baseRy: 26 },
     hitTestEnvelope: { rx: 66, ry: 34 },
     hoverHalo: { rx: 68, ry: 30 },
