@@ -28,6 +28,7 @@ import {
   isLandscapePhone,
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
+  waterlineBandRect,
   xrayPillMetrics,
   type HudLayout,
   type HudRect,
@@ -48,6 +49,8 @@ export interface DiverRenderContext {
   biolumFromBelow?: boolean;
   /** Optional angular turn velocity (`rad/s`) for subtle normal-dive roll banking. */
   turnRateRad?: number;
+  /** Screen Y of the animated waterline (null when no surface line in frame). */
+  surfaceY?: number | null;
   zoomStroke(baseWidth: number): number;
   getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient;
   drawGlowSprite(
@@ -4185,6 +4188,8 @@ function drawBluefinTunaOrganLabels(
     },
   ];
   const exclusions: HudRect[] = [bluefinEngineCardRect(rctx.width, rctx.height, rctx.hudLayout)];
+  const waterline = waterlineBandRect(rctx.width, rctx.surfaceY);
+  if (waterline) exclusions.push(waterline);
   if (isInspect) {
     const zoomT = Math.min(1, inspectZoom - 1);
     const badgeY = Math.max(84, Math.min(rctx.height - 108, y + 148 * zoomT + 28));

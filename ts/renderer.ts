@@ -2576,6 +2576,7 @@ export class OceanRenderer {
         this._prevHeroAngle = drawHero.angle;
         this._prevHeroTime = time;
         this.diverRenderCtx.turnRateRad = this._smoothedTurnRateRad;
+        this.diverRenderCtx.surfaceY = surfaceY;
         const bounce = computeBiolumBounceIntensity(drawHero.x, drawHero.depth, creatures, pxPerMeter);
         this.diverRenderCtx.biolumBounce = bounce.intensity;
         this.diverRenderCtx.biolumFromBelow = bounce.fromBelow;

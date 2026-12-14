@@ -209,6 +209,19 @@ interface MutablePill {
   color: string;
 }
 
+/**
+ * Full-width waterline band at the animated surface line: keeps X-Ray pills clear of the
+ * wave crest when the hero is near the surface (fix spec `plans/fixes/micro/bluefin-waterline-pill-clearance`).
+ * Returns `null` when there is no surface line in frame.
+ */
+export function waterlineBandRect(
+  viewportWidth: number,
+  surfaceY: number | null | undefined
+): HudRect | null {
+  if (surfaceY == null || !isFinite(surfaceY)) return null;
+  return { x: 0, y: surfaceY - 16, w: viewportWidth, h: 32 };
+}
+
 /** True when the pill box (centre `lx, ly`) intersects rect `o` grown by `pad`. */
 export function pillHitsRect(lx: number, ly: number, bw: number, bh: number, o: HudRect, pad: number): boolean {
   return (
