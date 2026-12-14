@@ -1,5 +1,5 @@
 # Fix Spec: Dedupe copy-pasted render chrome (`dedupe-render-chrome`)
-- **Status:** Exploring
+- **Status:** Approved (step 1) — Vijay, 2026-12-14: "fix spec approved for specs-2"
 - **Track:** B — Visual / Standards Retrofit (zero visual change intended)
 - **Builder:** Claude or Gemini Neon only. Not a micro card: it spans 4 episode chunks and must stay pixel-identical.
 - **Created:** 2026-12-14, from the replay-pill-top-clamp run analysis (9 of 43 local-agent turns went on re-checking 8 copies of the same block).
@@ -70,12 +70,13 @@ A search at `19cb474` found no copied waterline-label drawing code (the bluefin 
 | Date | Decision | Rejected | Why |
 | :--- | :--- | :--- | :--- |
 | 2026-12-14 | Dedupe before splitting files | Split first | Splitting spreads copies over more files, which means more agent turns; deduping shrinks every later fix to one site. |
+| 2026-12-14 | Thresher fallback pill Y becomes 112 (shared `replayPillTopY`) | Keep its own 94 fallback | Same safe fallback as the other 8 pills; only intended pixel change. Approved with the spec. |
 | 2026-12-14 | Font-floor cards stay and go first | Fold them into step 2 | The fonts are behaviour fixes; step 2 must not change behaviour. Making them uniform first makes step 2 simpler. |
 
 ## Sign-Off Log
 | Date | Gate | Words |
 | :--- | :--- | :--- |
-| | Fix spec approved | |
+| 2026-12-14 | Fix spec approved (step 1) | "fix spec approved for specs-2" — includes the thresher no-layout fallback 94 → 112. Step 2 waits for the font-floor cards. |
 
 ## Review record
 | Check | Commit | Verdict | Deferred |
