@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Compiled to dist-test/tests/, so the repo root is two levels up (as in standards-sync.test.ts).
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 describe('replayPillTopY', async () => {
   const { replayPillTopY } = await import('../ts/render/hudLayout.js');
@@ -34,6 +35,7 @@ describe('source scan: no hardcoded pillY = 94', () => {
   const files = fs.readdirSync(episodesDir).filter((f) => f.endsWith('.ts'));
 
   it('none of ts/render/episodes/*.ts contain const pillY = 94;', () => {
+    assert.ok(files.length > 0, `no .ts files found in ${episodesDir}: the scan would check nothing`);
     const hits: string[] = [];
     for (const file of files) {
       const content = fs.readFileSync(path.join(episodesDir, file), 'utf8');
