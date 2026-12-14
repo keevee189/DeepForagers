@@ -1404,6 +1404,7 @@ export class OverlaysController {
     this.dom.meetKameAvatar.innerHTML = kameIconSvg('kame-icon-svg', {
       stage: this.host.getKameStage(),
     });
+    this.dom.btnMeetKame.classList.add('hidden');
     this.dom.meetKameCard.classList.remove('hidden');
     this.dom.btnMeetKame.setAttribute('aria-expanded', 'true');
   }
@@ -1420,6 +1421,9 @@ export class OverlaysController {
     }
     this.dom.meetKameCard.classList.add('hidden');
     this.dom.btnMeetKame.setAttribute('aria-expanded', 'false');
+    if (!this.dom.btnMeetKame.disabled) {
+      this.dom.btnMeetKame.classList.remove('hidden');
+    }
     if (wasOpen && options?.restoreFocus && !this.dom.btnMeetKame.disabled) {
       this.dom.btnMeetKame.focus();
     }
