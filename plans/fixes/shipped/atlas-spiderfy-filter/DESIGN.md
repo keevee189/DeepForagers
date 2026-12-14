@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-14 | *"fix spec approved"* — Scoped to `ts/atlasMap.ts`, `ts/ui/controllers.ts`, `tests/atlasMap.test.ts` on branch `20261213-atlas-spiderfy-filter`. |
 | 2a — Build & Polish | Done | 2026-12-14 | Implemented `matchedIds` spiderfy stem/dot dimming in `ts/atlasMap.ts` and canvas redraw in `ts/ui/controllers.ts`; verified `npm test` (467/467) and live browser `1280×800` + `390×844` (`0` errors). |
 | 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(atlas-spiderfy-filter): implemented`): `1d351d4`; `/check-code` & `/check-ui` both `PASS`. |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-14 | *"verified archive the fix"* — Moved to `plans/fixes/shipped/atlas-spiderfy-filter/`. |
 
 - **Track:** `Track A — UI / Routing / State`
 
