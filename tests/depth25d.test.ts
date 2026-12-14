@@ -3,10 +3,16 @@ import assert from 'node:assert/strict';
 import {
   EPISODE_WATER_PRESETS,
   computeAcousticEchoIntensity,
+  computeAtmosphericWaterTint,
+  computeBiolumBounceIntensity,
+  computeBoyleBubbleWobblePx,
   computeCreatureDepth,
+  computeDiveTurnBankRad,
   computeEpisodeActorDepth,
+  computePitchRimAlpha,
   computeRollForeshortening,
   computeSonarRingRadii,
+  computeSpringLagOffset,
   computeThermalPlumePuffDepth,
   computeUnderIceCrystalDepth,
   createBioCloudParticles,
@@ -392,4 +398,29 @@ test('computeBodyRepulsionOffset: depth-gated repulsion ignores actors on distan
   const farPlane = computeBodyRepulsionOffset(110, 105, repulsor, 1.0, 0.8);
   assert.equal(farPlane.dx, 0, 'far-plane actor should not be repulsed in x');
   assert.equal(farPlane.dy, 0, 'far-plane actor should not be repulsed in y');
+});
+
+test('hero-25d-v2 Wave A + 1b math helpers: pitch rim, biolum bounce, atmospheric tint, bubble wobble, turn bank, spring lag', () => {
+  assert.ok(computePitchRimAlpha(0, 10) > computePitchRimAlpha(Math.PI * 0.45, 10), 'flat posture gets brighter sunlit rim than steep dive');
+  assert.ok(computePitchRimAlpha(0, 20) > computePitchRimAlpha(0, 400), 'sunlit rim dims at abyssal depth');
+
+  const noGlowShallow = computeBiolumBounceIntensity(100, 50, [{ x: 110, depth: 52, glow: true, kind: 'comb_jelly' }], 4);
+  assert.equal(noGlowShallow.intensity, 0, 'no biolum bounce above 220 m');
+
+  const glowBelow = computeBiolumBounceIntensity(100, 400, [{ x: 115, depth: 408, glow: true, kind: 'comb_jelly' }], 4);
+  assert.ok(glowBelow.intensity > 0.3 && glowBelow.fromBelow, 'nearby glowing prey below 220 m produces fromBelow bounce');
+
+  const nearAtmo = computeAtmosphericWaterTint(0.1, 50);
+  const farAtmo = computeAtmosphericWaterTint(0.9, 50);
+  assert.equal(nearAtmo.tintMix, 0);
+  assert.ok(farAtmo.tintMix > 0.25 && farAtmo.hazeAlpha < nearAtmo.hazeAlpha);
+
+  assert.equal(computeBoyleBubbleWobblePx(1.2, 1.0, 0), 0, 'tiny bubbles <= 1.5 px rise straight');
+  assert.ok(Math.abs(computeBoyleBubbleWobblePx(3.5, 0.3, 0)) > 0, 'larger rising bubbles wobble helically');
+
+  assert.equal(computeDiveTurnBankRad(0, 1), 0);
+  assert.ok(Math.abs(computeDiveTurnBankRad(2, 1)) <= 0.28 && computeDiveTurnBankRad(2, 1) > 0);
+
+  const lag = computeSpringLagOffset(80, 0, 1.0, 0, 1);
+  assert.ok(lag.dx < 0, 'positive forward velocity trails appendages backward');
 });

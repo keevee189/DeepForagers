@@ -14,7 +14,7 @@
 | 1b — Storyboard Preview | **Approved** | User, 2026-12-04 | "storyboard approved." | Commit: `e65189e` (`preview.html` rebuilt from `preview-base.html`) |
 | 1c — Production Spec (Phase 1 complete) | **Approved** | User, 2026-12-04 | "Spec approved." | Locks Phase 1 contract (`diver-c-cuviers-beaked-whale: 1c approved`) |
 | Stage 2 — Implemented (Phase 2) | **Implemented** | Agent, 2026-12-05 | | Branch: `20261205-diver-c-cuviers-beaked-whale` (all 333 tests pass; live browser verified) |
-| Archival | Pending | | | |
+| Archival | **Archived** | User & Agent, 2026-12-14 | *"yes please"* | Moved to `plans/episodes/shipped/diver-c-cuviers-beaked-whale/` and `plans/episodes/shipped/ideas.md`. |
 
 - **Slug:** `diver-c-cuviers-beaked-whale` · **Diver ID (`DiverSpecies`):** `'beaked_whale'` · **Branch:** _Pending_
 - **Files in this folder:** `DESIGN.md` · `storyboard.svg` (after 1a) · `preview.html` (rebuilt from `preview-base.html` in 1b)

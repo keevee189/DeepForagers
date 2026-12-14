@@ -5,10 +5,10 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-10 | Recorded all recommendations from Gemini's review of Spermy, Elephant Seal & Orca gameplay recordings for item-by-item investigation before locking build scope. |
-| 2a — Build & Polish | Pending | | |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(hero-25d-v2): implemented`): |
-| Archived | Pending | | |
+| Fix Spec | Approved | 2026-12-13 | *"fix spec approved"* — Scoped to **Wave A (Items 2, 3, 4, 5) + Item 1b (turn banking & spring-damper prey tentacles/ribbons)** on branch `20261213-hero-25d-v2`; full 10–16 node spine skinning deferred to Wave B follow-up. |
+| 2a — Build & Polish | Done | 2026-12-13 | Wave A + Item 1b implemented; Vijay inspected live (*"the skin looks gorgeous :)"*, *"ready for review"*). |
+| 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(hero-25d-v2): implemented`): `13bdb28`, fixes at `1304f7c`; `/check-code` & `/check-ui` both `PASS`. |
+| Archived | Done | 2026-12-14 | Archived to `plans/fixes/shipped/hero-25d-v2/` and merged into `20261213` (*"Ok. lets do it."*). |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
@@ -51,7 +51,7 @@ This spec intentionally captures **every** recommendation from the video review 
 - **Investigation questions to settle:**
   - [ ] Should we build a lightweight shared `ts/render/spine25d.ts` helper (cubic/polyline spine + normal offset skinning + `sampleSpine(s)` for X-Ray alignment), or start with a 3–4 control-point turn-bend + articulated lumbar/peduncle chain on Spermy & Elephant Seal?
   - [ ] Which prey appendages (Colossal/Warty Squid tentacles, Deep-Sea Octopus arms, Comb Jelly ribbons) benefit most from a cheap 2nd-order spring lag driven by velocity delta?
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **Split:** **Turn banking on normal dives + spring-damper prey tentacles/ribbons** (`1b`, zero X-Ray coupling risk) are **In Scope**; **full 10–16 node torso spine skinning + `sampleSpine(s)`** is **Deferred to Wave B** (re-evaluate after reviewing Wave A on video).
 
 ---
 
@@ -71,7 +71,7 @@ This spec intentionally captures **every** recommendation from the video review 
   - [ ] Compare a dual-scrolling cached Voronoi caustic tile vs. current `drawDorsalCaustics` at `10 m`, `35 m`, and `60 m` (both desktop `1280×800` and mobile `390×844`).
   - [ ] Prototype pitch-aware sun rim (`dot(surfaceNormal, sunDir)`) + proximity bioluminescent bounce when hunting glowing squid/jellies below `250 m`.
   - [ ] Add a seafloor contact shadow pass projected onto `computeBathymetryBaseDepthAtX` when diver/prey clearance is `< 15 m`.
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **In Scope (Wave A)** — dual-scrolling Voronoi caustic tile (`0–65/85 m`), pitch-aware rim + bioluminescent bounce (`> 250 m`), flipper occlusion, and cached radial seafloor contact shadow (`< 15 m` above mud).
 
 ---
 
@@ -94,7 +94,7 @@ This spec intentionally captures **every** recommendation from the video review 
 - **Investigation questions to settle:**
   - [ ] Add a subtle `0.15×` far-distance scenic silhouette layer (far ice keels in polar `0–180 m`, distant bathymetry ridge parallax layer behind the main seafloor) and tune foreground bokeh scale/contrast so the 5 planes unmistakably read on video.
   - [ ] Test true water-color atmospheric tinting on `z > 0.35` background wildlife (without losing clickability or silhouette clarity).
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **In Scope (Wave A)** — `0.15×` far terrain/ice silhouettes (`0–400 m` / backlit horizons only, none in pitch-black `1,000 m+` water), water-color atmospheric tinting on `z > 0.35` wildlife, and mobile-safe bokeh contrast tuning.
 
 ---
 
@@ -112,7 +112,7 @@ This spec intentionally captures **every** recommendation from the video review 
 - **Investigation questions to settle:**
   - [ ] Build 2–3 cached procedural tile patterns (`slateMottlePattern` for cetaceans, `dappledHidePattern` for pinnipeds, `scaleShimmerPattern` for fish/tuna) and verify zero "shower-door" swimming artifacts when rotating/scaling.
   - [ ] Audit Glass Squid / Comb Jelly / Crown Jelly translucency rims for internal refraction readability at `1280×800` and `390×844`.
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **In Scope (Wave A)** — local-space cached `CanvasPattern` skin grain/wet sheen on **Sperm Whale & Elephant Seal** (zero "shower-door" drift, fades with `skinAlpha`), plus Glass Squid / Comb Jelly / Crown Jelly translucency rim audit.
 
 ---
 
@@ -128,7 +128,7 @@ This spec intentionally captures **every** recommendation from the video review 
   - [ ] Audit Elephant Seal `baseScale`, `mobileScale`, and proboscis/neck-shield silhouette against Spermy and Weddell Seal at `1280×800` and `390×844`.
   - [ ] Add subtle vortex-curl wisps on high-effort fluke strokes and radius-scaled corkscrew wobble to rising Boyle bubbles.
   - [ ] Audit existing benthic silt plume lifetime, upward curl, and opacity near seafloor dives.
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **In Scope (Wave A)** — Elephant Seal scale & overhanging proboscis audit, radius-scaled corkscrew Boyle bubble wobble, subtle fluke vortex wisps (suppressed in Glide & X-Ray), and benthic silt curl audit.
 
 ---
 
@@ -166,12 +166,12 @@ When we return to investigate and pick the winners from Items 1–5, split clean
 - `N/A — Pure visual/rendering & kinematic upgrade (Track B); no URL routes, history entries, localStorage flags, or modal focus flows change.`
 
 ### Track B — Visual, Simulation & Standards Retrofit
-- [ ] **Applicable `rules/standards/*.md` invariants:**
+- [x] **Applicable `rules/standards/*.md` invariants:**
   - `dimensional-rendering-spec.md`: Tier A/B/C parity, consistent single light source per scene, zero live `ctx.filter = 'blur(...)'`, cached sprites/patterns for crowds & textures, mobile throttling (`W <= 640`), synced 2.5D hit-testing (`projectCreatureScreenX`).
   - `x-ray-spec.md`: All new skin grain, caustics, rim highlights, self-shadows, and vortices fade cleanly with `skinAlpha = 1 - 0.74 * xa`; any articulated spine keeps organs and pill anchors strictly inside the radiographic glass shell.
   - `episode-pacing-and-continuity-spec.md`: All caustic scroll, vortex decay, bubble wobble, and ambient motion driven by continuous `state.time` (zero freezes on holds, $C^0$ continuity across phase transitions).
   - `canvas-callouts-spec.md`: No change to HUD/pill exclusion zones; verify X-Ray pills stay clear if Elephant Seal scale increases.
-- [ ] **Factual claims & telemetry:**
+- [x] **Factual claims & telemetry:**
   - Caustic depth fade stays physically grounded (`0–65/85 m`, not `200 m`); spine kinematics match species biomechanics (cetacean lumbar/peduncle heave vs. phocid lateral pelvic oscillation); no unverified telemetry claims introduced.
 
 ---
@@ -179,8 +179,8 @@ When we return to investigate and pick the winners from Items 1–5, split clean
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; Spermy, Elephant Seal, Orca; Natural + X-Ray + 60 fps check) | | | |
-| Local checkpoint commit (`fix(hero-25d-v2): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/hero-25d-v2` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/hero-25d-v2 <base-branch> <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `npm run typecheck && npm run build && npm test` | PASS | 2026-12-14 | 460/460 unit tests (67 suites) passed at `1304f7c` (including `tests/depth25d.test.ts` & `tests/standards-sync.test.ts`) |
+| Live browser check (`1280×800` & `390×844`; Spermy, Elephant Seal, Orca; Natural + X-Ray) | PASS | 2026-12-14 | 0 console/page/HTTP errors; Voronoi caustics, local-space skin grain, `0.15×` ice keels, and X-Ray pills verified |
+| Local checkpoint commit (`fix(hero-25d-v2): implemented`) | PASS | 2026-12-14 | `13bdb28` (fixes verified at `1304f7c`) |
+| `/check-code 20261213` | PASS | 2026-12-14 | Reviewed 13bdb28, fixes verified at 1304f7c; Must-Fix: 0; deferred: Wave B full spine skinning, Item 6 WebGL post-processing |
+| `/check-ui plans/fixes/hero-25d-v2 20261213 http://127.0.0.1:8124` | PASS | 2026-12-14 | Reviewed 13bdb28 (built from 13bdb28); Must-Fix: 0; deferred: none (60 Hz smoothness not measurable in headless SwiftShader) |

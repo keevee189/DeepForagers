@@ -48,6 +48,7 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/render/episodes/sensoryReef.js',
   '/dist/render/episodes/deepTinyLife.js',
   '/dist/render/hudLayout.js',
+  '/dist/render/spine25d.js',
   '/dist/renderer.js',
   '/dist/routing.js',
   '/dist/screensaver.js',

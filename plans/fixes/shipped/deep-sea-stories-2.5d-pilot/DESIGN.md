@@ -2,7 +2,7 @@
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in `plans/fixes/<id>/` after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/`).
 
-**Status: Implemented (Learn gate ready)** — F0 + Humboldt Pilot + `P.ui2` implemented and reviewed to `PASS`; Q4, Q5, and Q9 decided (2026-12-10). Ready for Learn-gate sign-off & archival.
+**Status: Implemented (Archived)** — F0 + Humboldt Pilot + `P.ui2` implemented and reviewed to `PASS`; Q4, Q5, and Q9 decided (2026-12-10); Learn gate & archival signed off (2026-12-13).
 
 > **This spec is part 1 of 2 (decided Q7).** It covers **F0** (foundation + the "2.5D mandatory" policy), the **Humboldt pilot**, and the **Learn gate**, and is archived when they pass. The other 23 episodes are scoped in [`deep-sea-stories-2.5d-rollout`](../../features/shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) (`Status: Exploring`), written from the pilot's lessons and linking back here for the inventory (§2.3). The pre-pilot batch draft is kept in §2.5b only as input to that spec.
 
@@ -11,8 +11,8 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-10 | *"fix, spec approved. Lets commit the spec and push it out to origin."* Drafted at `b9d202a`; branch `20261209-deep-sea-stories-2.5d-pilot`. Q1–Q3, Q6–Q8 and Q10 decided (Decision Log); Q4, Q5 and Q9 settled at Learn gate. |
 | Implemented | **Done** | 2026-12-10 | F0 (`95f6928`), Pilot (`c3bd3be`), Ch4 2.5D whale/tuna (`adf700a`), reviews (`ab5c9ea`). |
-| Learn gate | **Ready for sign-off** | 2026-12-10 | §2.5a filled in; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; [`deep-sea-stories-2.5d-rollout`](../../features/shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) drafted. |
-| Archived | Pending | | After Learn gate is signed off and Vijay says *"Verified, archive the fix"*. |
+| Learn gate | **Approved** | 2026-12-13 | §2.5a filled in; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; [`deep-sea-stories-2.5d-rollout`](../../../features/shipped/deep-sea-stories-2.5d-rollout/DESIGN.md) drafted and shipped. Signed off by Vijay (*"visually inspected the humboldt episode and signed off and also migrated the rest of the episodes... archive this issue"*). |
+| Archived | **Done** | 2026-12-13 | Moved to `plans/fixes/shipped/deep-sea-stories-2.5d-pilot/`. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit` (Track A is N/A; see §3).
 - **Governing standards:** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md) (§3.5 2.5D world depth and the 2.5D checklist items), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`high-speed-replay-spec.md`](../../../rules/standards/high-speed-replay-spec.md), [`episode-platform-and-ux-spec.md`](../../../rules/standards/episode-platform-and-ux-spec.md) (spotlights and targets only). [`episode-soundscape-spec.md`](../../../rules/standards/episode-soundscape-spec.md) is N/A: no sound changes.
@@ -332,10 +332,10 @@ flowchart LR
 | P live walk: Ch 1–4 Natural + X-Ray, 1280×800 and 390×844, Ch 3 replay (list exactly what was walked) | **PASS** | 2026-12-10 | Walked `humboldt_squid_double_life` Ch 1–4 Nat + X-Ray at 1280×800 and Ch 3 Nat + X-Ray at 390×844 (0 console/page/HTTP errors; target click opened fact card). |
 | P.ui2 Humboldt O₂ card clear of the Ch 3 halo at 390×844 (layout test + live) | **PASS** | 2026-12-10 | `tests/simulation.test.ts` (`P.ui2` test across Ch 1–4) + live 390×844 screenshot verified top-left card (`x=12, y=106, w=96, h=122`) clears halo and pills. |
 | P checkpoint commit | **Committed** | 2026-12-10 | `c3bd3be` (`fix(deep-sea-stories-2.5d-pilot): pilot implemented`) |
-| P `/check-code` | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` (pilot diff `30da8ef..f5fbdc1`) and Ch4 whale/tuna upgrade verified at `adf700a`; Must-Fix: 0; deferred: none |
-| P `/check-ui` | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` on `http://127.0.0.1:8124`: Ch 1–4 1280×800 & Ch 3 390×844 all 100% smooth (max 16.8ms), 0 errors, audio metered, `P.ui2` verified; Ch 4 2.5D whale & tuna screenshot verified at `adf700a`; Must-Fix: 0; deferred: none |
+| `/check-code` (Pilot & Ch4) | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` (pilot diff `30da8ef..f5fbdc1`) and Ch4 whale/tuna upgrade verified at `adf700a`; Must-Fix: 0; deferred: none |
+| `/check-ui` (Pilot & Ch4) | **PASS** | 2026-12-10 | Reviewed `f5fbdc1` on `http://127.0.0.1:8124`: Ch 1–4 1280×800 & Ch 3 390×844 all 100% smooth (max 16.8ms), 0 errors, audio metered, `P.ui2` verified; Ch 4 2.5D whale & tuna screenshot verified at `adf700a`; Must-Fix: 0; deferred: none |
 | P Vijay playthrough | **PASS** | 2026-12-10 | Vijay caught placeholder Ch 4 sperm whale & tuna; upgraded to 2.5D anatomy (`adf700a`) → *"Much better :)"*. |
-| L Learn gate signed off (§2.5a filled; spec, standards and template updated) | **Ready for sign-off** | 2026-12-10 | §2.5a filled; Q4/Q5/Q9 decided; `dimensional-rendering-spec.md`, `DESIGN_TEMPLATE.md`, `REQUIREMENTS.md` updated; `deep-sea-stories-2.5d-rollout` drafted. |
+| L Learn gate signed off (§2.5a filled; spec, standards and template updated) | **Approved** | 2026-12-13 | Signed off by Vijay; archived to `plans/fixes/shipped/deep-sea-stories-2.5d-pilot/`. |
 
 ---
 

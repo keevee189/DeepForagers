@@ -190,6 +190,11 @@ export interface DomRefs {
   geminiChatForm: HTMLFormElement;
   geminiChatInput: HTMLInputElement;
   geminiFooter: HTMLElement;
+  btnMeetKame: HTMLButtonElement;
+  meetKameCard: HTMLElement;
+  meetKameAvatar: HTMLElement;
+  btnMeetKamePronounce: HTMLButtonElement;
+  btnCloseMeetKame: HTMLButtonElement;
   btnGeminiFontToggle: HTMLButtonElement;
   btnExpandGemini: HTMLButtonElement;
   btnCloseGemini: HTMLButtonElement;
@@ -316,6 +321,7 @@ export interface OverlaysHost {
   holdHeroInspectAfterCard(): boolean;
   markDirty(hud?: boolean): void;
   stopNarrator(): void;
+  playMeetKameName?(): boolean;
   isNarratorSpeaking(): boolean;
   setAudioDucking(ducking: boolean): void;
   isPendingAppReload(): boolean;
@@ -1388,6 +1394,54 @@ export class OverlaysController {
     return !this.dom.geminiDrawer.classList.contains('hidden');
   }
 
+  public isMeetKameOpen(): boolean {
+    return !this.dom.meetKameCard.classList.contains('hidden');
+  }
+
+  /** Opens the in-drawer "Meet Kame" card without altering chat messages, story log, or browser history. */
+  public openMeetKameCard(): void {
+    if (!this.isGeminiOpen()) return;
+    this.dom.meetKameAvatar.innerHTML = kameIconSvg('kame-icon-svg', {
+      stage: this.host.getKameStage(),
+    });
+    this.dom.btnMeetKame.classList.add('hidden');
+    this.dom.meetKameCard.classList.remove('hidden');
+    this.dom.btnMeetKame.setAttribute('aria-expanded', 'true');
+  }
+
+  /** Closes the in-drawer "Meet Kame" card and optionally returns focus to the header trigger. */
+  public closeMeetKameCard(options?: { restoreFocus?: boolean }): void {
+    const wasOpen = this.isMeetKameOpen();
+    if (
+      wasOpen &&
+      document.activeElement instanceof HTMLElement &&
+      this.dom.meetKameCard.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
+    }
+    this.dom.meetKameCard.classList.add('hidden');
+    this.dom.btnMeetKame.setAttribute('aria-expanded', 'false');
+    if (!this.dom.btnMeetKame.disabled) {
+      this.dom.btnMeetKame.classList.remove('hidden');
+    }
+    if (wasOpen && options?.restoreFocus && !this.dom.btnMeetKame.disabled) {
+      this.dom.btnMeetKame.focus();
+    }
+  }
+
+  /** Plays the static "KAH-meh" pronunciation clip (respecting mute/enabled). */
+  public playMeetKamePronunciation(): void {
+    this.host.playMeetKameName?.();
+  }
+
+  private _triggerKameMedallionGlow(): void {
+    const btn = this.dom.btnMeetKame;
+    btn.classList.remove('is-glowing');
+    // Force reflow so re-opening the drawer replays the 2s glow pulse cleanly.
+    void btn.offsetWidth;
+    btn.classList.add('is-glowing');
+  }
+
   public isGeminiExpanded(): boolean {
     return this.geminiExpanded;
   }
@@ -1698,9 +1752,16 @@ export class OverlaysController {
     this._applyGeminiZoneTheme();
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
-    this.dom.geminiEyebrowIcon.innerHTML = kameIconSvg('kame-icon-svg icon-2xs', {
+    this.closeMeetKameCard({ restoreFocus: false });
+    this.dom.geminiEyebrowText.parentElement?.classList.add('hidden');
+    this.dom.btnMeetKame.classList.remove('hidden');
+    this.dom.btnMeetKame.disabled = false;
+    this.dom.btnMeetKame.title = 'Meet Kame';
+    this.dom.btnMeetKame.setAttribute('aria-label', 'Meet Kame');
+    this.dom.geminiEyebrowIcon.innerHTML = kameIconSvg('kame-icon-svg', {
       stage: this.host.getKameStage(),
     });
+    this._triggerKameMedallionGlow();
     this.dom.geminiEyebrowText.textContent = 'ASK KAME';
     this.dom.geminiEntityName.textContent = data.name;
     this.dom.geminiEntityName.title = data.name;
@@ -1767,10 +1828,21 @@ export class OverlaysController {
     this._applyGeminiZoneTheme();
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, sceneFactData.portraitTarget);
+    this.closeMeetKameCard({ restoreFocus: false });
     const geminiOnline = this.host.isGeminiEnabled();
+    this.dom.geminiEyebrowText.parentElement?.classList.toggle('hidden', geminiOnline);
+    this.dom.btnMeetKame.classList.toggle('hidden', !geminiOnline);
+    this.dom.btnMeetKame.disabled = !geminiOnline;
+    this.dom.btnMeetKame.title = geminiOnline ? 'Meet Kame' : 'Dive Story Log';
+    this.dom.btnMeetKame.setAttribute('aria-label', geminiOnline ? 'Meet Kame' : 'Dive Story Log');
     this.dom.geminiEyebrowIcon.innerHTML = geminiOnline
-      ? kameIconSvg('kame-icon-svg icon-2xs', { stage: this.host.getKameStage() })
-      : iconHtml('archive', 'icon-2xs');
+      ? kameIconSvg('kame-icon-svg', { stage: this.host.getKameStage() })
+      : '';
+    if (geminiOnline) {
+      this._triggerKameMedallionGlow();
+    } else {
+      this.dom.btnMeetKame.classList.remove('is-glowing');
+    }
     this.dom.geminiEyebrowText.textContent = geminiOnline ? 'YOUR STORY WITH KAME' : 'YOUR DIVE STORY LOG';
     this.dom.geminiEntityName.textContent = sceneFactData.name;
     this.dom.geminiEntityName.title = sceneFactData.name;
@@ -2018,6 +2090,8 @@ export class OverlaysController {
     this.chatAbortController?.abort();
     this.chatAbortController = null;
     this.stopGeminiSpeech();
+    this.dom.btnMeetKame.classList.remove('is-glowing');
+    this.closeMeetKameCard({ restoreFocus: false });
     this._setChatStreaming(false);
     this.setGeminiExpanded(false);
     const wasStoryLog = this.dom.geminiDrawer.classList.contains('is-story-log');
@@ -3038,6 +3112,7 @@ export class ExpeditionAtlasController {
       this._syncFocusedMarkerClass();
     }
     this._renderListFallback();
+    this.syncLayout(false);
   }
 
   /** Clears the active search filter and optionally blurs the search input. */
@@ -3426,7 +3501,7 @@ export class ExpeditionAtlasController {
     if (this.ctx) {
       this.ctx.save();
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      renderExpeditionAtlas(this.ctx, view, layout);
+      renderExpeditionAtlas(this.ctx, view, layout, this.hasActiveSearch() ? this.matchedIds : null);
       this.ctx.restore();
     }
 

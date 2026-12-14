@@ -455,6 +455,20 @@ export class DocumentaryNarrator {
     return true;
   }
 
+  /** Plays a standalone narration clip immediately (respecting mute/enabled), restarting cleanly if already playing. */
+  public playOnce(cueId: NarrationCueId): boolean {
+    if (!this.enabled) return false;
+    const cue = NARRATION_CUES[cueId];
+    if (!cue) return false;
+    if (typeof window === 'undefined') return true;
+    this.stop();
+    const token = ++this.playToken;
+    this.pendingToken = token;
+    this.currentCue = cue;
+    void this._playClipOrFallback(cue, 1, token);
+    return true;
+  }
+
   /** Plays the single deferred major cue (if any) immediately after the current sentence finishes naturally. */
   private _flushDeferredMajorCue(): void {
     const next = this.deferredMajorCue;

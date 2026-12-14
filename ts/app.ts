@@ -395,6 +395,7 @@ export class DeepForagersApp {
       },
       markDirty: (hud) => this._markDirty(hud),
       stopNarrator: () => this.narrator.stop(),
+      playMeetKameName: () => this.narrator.playOnce('meet_kame_name'),
       isNarratorSpeaking: () => this.narrator.isSpeaking,
       setAudioDucking: (ducking) => this.audio.setDucking(ducking),
       isPendingAppReload: () => this.pendingAppReload,
@@ -795,6 +796,11 @@ export class DeepForagersApp {
       geminiChatForm: requireElement<HTMLFormElement>('gemini-chat-form'),
       geminiChatInput: requireElement<HTMLInputElement>('gemini-chat-input'),
       geminiFooter: requireElement('gemini-footer'),
+      btnMeetKame: requireElement<HTMLButtonElement>('btn-meet-kame'),
+      meetKameCard: requireElement('meet-kame-card'),
+      meetKameAvatar: requireElement('meet-kame-avatar'),
+      btnMeetKamePronounce: requireElement<HTMLButtonElement>('btn-meet-kame-pronounce'),
+      btnCloseMeetKame: requireElement<HTMLButtonElement>('btn-close-meet-kame'),
       btnGeminiFontToggle: requireElement<HTMLButtonElement>('btn-gemini-font-toggle'),
       btnExpandGemini: requireElement<HTMLButtonElement>('btn-expand-gemini'),
       btnCloseGemini: requireElement<HTMLButtonElement>('btn-close-gemini'),
@@ -1454,6 +1460,22 @@ export class DeepForagersApp {
       this.overlays.closeGeminiDrawer(true);
     });
 
+    this.dom.btnMeetKame.addEventListener('click', () => {
+      if (this.overlays.isMeetKameOpen()) {
+        this.overlays.closeMeetKameCard({ restoreFocus: true });
+      } else {
+        this.overlays.openMeetKameCard();
+      }
+    });
+
+    this.dom.btnCloseMeetKame.addEventListener('click', () => {
+      this.overlays.closeMeetKameCard({ restoreFocus: true });
+    });
+
+    this.dom.btnMeetKamePronounce.addEventListener('click', () => {
+      this.overlays.playMeetKamePronunciation();
+    });
+
     this.dom.geminiChatForm.addEventListener('submit', (e: SubmitEvent) => {
       e.preventDefault();
       const q = this.dom.geminiChatInput.value.trim();
@@ -1655,6 +1677,8 @@ export class DeepForagersApp {
           this.dom.btnCloseGuide.click();
         } else if (this._isCompleteOpen()) {
           this._closeExperienceModals();
+        } else if (this.overlays.isMeetKameOpen()) {
+          this.overlays.closeMeetKameCard({ restoreFocus: true });
         } else if (this.overlays.isGeminiOpen()) {
           this.overlays.closeGeminiDrawer(true);
         } else if (this.overlays.isFactOpen()) {

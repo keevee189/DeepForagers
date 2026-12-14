@@ -171,7 +171,8 @@ export type NarrationCueId =
   | 'return_leatherback'
   | 'return_beaked_whale'
   | 'return_bluefin_tuna'
-  | 'return_sleep';
+  | 'return_sleep'
+  | 'meet_kame_name';
 
 export type EpisodeFeatureId =
   | 'brinicle_chimney'

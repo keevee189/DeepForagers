@@ -253,6 +253,7 @@
           </span>
         </button>
       </div>
+      <div class="settings-legal">Gemini is a trademark of Google LLC</div>
     </dialog>
 
     <!-- Keyboard Shortcuts Popover (?) -->
@@ -772,6 +773,16 @@
 
     <!-- Bottom-Right Context-Aware Gemini Sidekick Drawer -->
     <div class="gemini-drawer hidden" id="gemini-drawer" data-zone="sunlight" role="dialog" aria-modal="false" aria-label="Ask Kame, a Gemini-powered chat">
+      <button
+        type="button"
+        class="gemini-kame-medallion"
+        id="btn-meet-kame"
+        aria-label="Meet Kame"
+        aria-expanded="false"
+        title="Meet Kame"
+      >
+        <span class="gemini-eyebrow-icon" id="gemini-eyebrow-icon" aria-hidden="true"></span>
+      </button>
       <div class="fact-zone-bar" id="gemini-zone-bar" aria-hidden="true"></div>
       <div class="gemini-window-controls">
         <button
@@ -804,7 +815,6 @@
         </div>
         <div class="gemini-title-block">
           <div class="gemini-eyebrow">
-            <span class="gemini-eyebrow-icon" id="gemini-eyebrow-icon" aria-hidden="true"></span>
             <span id="gemini-eyebrow-text">ASK KAME</span>
           </div>
           <h3 id="gemini-entity-name">Colossal Squid</h3>
@@ -854,6 +864,73 @@
         </button>
       </form>
       <div class="gemini-footer" id="gemini-footer">Powered by Google Gemini · Gemini can make mistakes</div>
+      <div class="meet-kame-card hidden" id="meet-kame-card" role="region" aria-label="Meet Kame">
+        <div class="meet-kame-header">
+          <div class="meet-kame-avatar-ring" id="meet-kame-avatar" aria-hidden="true"></div>
+          <div class="meet-kame-title-block">
+            <div class="meet-kame-name-row">
+              <h4 class="meet-kame-name">Kame</h4>
+              <button
+                type="button"
+                class="meet-kame-pronounce-btn"
+                id="btn-meet-kame-pronounce"
+                aria-label="Hear how to say Kame: KAH-meh"
+                title="Hear pronunciation: KAH-meh"
+              >
+                <span aria-hidden="true">🔊</span>
+                <span>KAH-meh</span>
+              </button>
+            </div>
+            <div class="meet-kame-subtitle">The sea sage</div>
+          </div>
+          <button type="button" class="close-btn" id="btn-close-meet-kame" aria-label="Close Meet Kame" title="Close">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="meet-kame-body">
+          <p class="meet-kame-intro">
+            Hello, I&apos;m Kame. My name means &ldquo;turtle&rdquo; in Japanese. I have been swimming through the ocean, and through people&apos;s stories, for a very long time. Ask me anything about the dive you&apos;re on, and I&apos;ll do my best to help.
+          </p>
+          <div class="meet-kame-section-head">
+            <span>TURTLES IN OLD STORIES</span>
+            <span class="meet-kame-tag meet-kame-tag-stories">STORIES</span>
+          </div>
+          <dl class="meet-kame-stories">
+            <div class="meet-kame-story-row">
+              <dt>Japan</dt>
+              <dd>A kind fisherman named Urashima Taro saved a sea turtle. To thank him, the turtle carried him down to the Dragon Palace at the bottom of the sea.</dd>
+            </div>
+            <div class="meet-kame-story-row">
+              <dt>China</dt>
+              <dd>Over 3,000 years ago, people carved questions on turtle shells and looked for answers in the cracks. Some of the oldest Chinese writing is on those shells.</dd>
+            </div>
+            <div class="meet-kame-story-row">
+              <dt>India</dt>
+              <dd>In Hindu stories, Vishnu became a giant turtle named Kurma and held a mountain on his back while the great ocean was churned.</dd>
+            </div>
+            <div class="meet-kame-story-row">
+              <dt>North America</dt>
+              <dd>In many Indigenous stories, the land rests on a great turtle&apos;s back. That is why some people call North America &ldquo;Turtle Island&rdquo;.</dd>
+            </div>
+          </dl>
+          <div class="meet-kame-section-head">
+            <span>REAL TURTLE SUPERPOWERS</span>
+            <span class="meet-kame-tag meet-kame-tag-science">SCIENCE</span>
+          </div>
+          <ul class="meet-kame-science">
+            <li>Sea turtles have swum Earth&apos;s oceans for over 100 million years, since the time of the dinosaurs.</li>
+            <li>Green sea turtles cross thousands of kilometers of open ocean, partly by sensing Earth&apos;s magnetic field.</li>
+            <li>Many green sea turtles come back to nest on the same beach where they hatched, decades later.</li>
+            <li>Green sea turtles are named for their green fat, which comes from eating seagrass and algae.</li>
+            <li>A resting sea turtle can hold its breath for hours.</li>
+            <li>Kame lives a whole lifetime in one dive. Real green turtles take about 30 years just to grow up.</li>
+          </ul>
+          <p class="meet-kame-disclaimer">
+            My answers come from Google Gemini, an AI. I can make mistakes, so if something sounds surprising, check it with a grown-up or a book.
+          </p>
+        </div>
+        <div class="gemini-footer">Powered by Google Gemini · Gemini can make mistakes</div>
+      </div>
     </div>
 
     <!-- Field Guide / Trip Journal Modal -->

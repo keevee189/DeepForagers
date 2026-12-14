@@ -68,6 +68,7 @@ import {
   projectDiverPoint,
   type DiverRenderContext,
 } from './render/divers.js';
+import { buildDiverSpine } from './render/spine25d.js';
 import {
   drawCreature,
   drawPrey,
@@ -75,6 +76,9 @@ import {
 } from './render/creatures.js';
 import {
   computeAcousticEchoIntensity,
+  computeAtmosphericWaterTint,
+  computeBiolumBounceIntensity,
+  computeBoyleBubbleWobblePx,
   computeCreatureDepth,
   computeSonarRingRadii,
   createBioCloudParticles,
@@ -82,7 +86,9 @@ import {
   drawBioBloomLayer,
   drawDepthSnowPass,
   drawDorsalCaustics,
+  drawFarParallaxHorizon,
   drawIceCeilingCaustics,
+  drawSeafloorContactShadow,
   drawVolumetricSonarCone,
   projectCreatureScreenX,
   type BioCloudParticle,
@@ -242,7 +248,8 @@ export function resolveSpotlightScreenPos(
   diverX: number,
   diverY: number,
   viewportWidth: number,
-  viewportHeight: number
+  viewportHeight: number,
+  turnRateRad = 0
 ): { x: number; y: number; visibilityAlpha: number } {
   const edgeFade = (sx: number, sy: number): number => {
     const margin = 18;
@@ -255,7 +262,10 @@ export function resolveSpotlightScreenPos(
   const anchor = spotlight.anchor;
   if (anchor.kind === 'hero_part') {
     const offset = getDiverPartLocalOffset(state.diver, anchor.part);
-    const pt = projectDiverPoint(state.whale, diverX, diverY, offset.lx, offset.ly);
+    const effort = state.whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (state.whale.glideFactor ?? 0));
+    const phase = state.whale.swimPhase ?? state.time * state.whale.swimFreq;
+    const spine = buildDiverSpine(state.diver, phase, effort, turnRateRad, state.phase === 'SLEEPING');
+    const pt = projectDiverPoint(state.whale, diverX, diverY, offset.lx, offset.ly, spine);
     return { x: pt.x, y: pt.y, visibilityAlpha: 1 };
   }
 
@@ -1289,6 +1299,9 @@ export class OceanRenderer {
   private cachedZoneLineGrad: CanvasGradient | null = null;
   private cachedZoneLineWidth = -1;
   private readonly diverRenderCtx: DiverRenderContext;
+  private _prevHeroAngle = 0;
+  private _prevHeroTime = 0;
+  private _smoothedTurnRateRad = 0;
   private readonly creatureRenderCtx: CreatureRenderContext;
   private readonly episodeRenderCtx: EpisodeRenderContext;
   /** Live HUD clearance for X-Ray pills, pushed by the UI layer via `setHudLayout()`. */
@@ -2171,6 +2184,18 @@ export class OceanRenderer {
 
     // 5. Marine Snow & Bioluminescent Plankton (3D Z-parallax across all 8 Hero Divers + 2.5D episodes)
     const is25d = is25dScene(state);
+    if (is25d && !state.episode) {
+      drawFarParallaxHorizon(
+        ctx,
+        width,
+        height,
+        cameraX,
+        cameraDepth,
+        surfaceY,
+        this.xrayAlpha,
+        diverSpec.region === 'antarctic' || diverSpec.region === 'arctic'
+      );
+    }
     if (is25d) {
       drawDepthSnowPass(ctx, this.depthSnow, {
         width,
@@ -2375,8 +2400,9 @@ export class OceanRenderer {
           const r = Math.max(24, (item.c.data.size + 10) * item.scale);
           this._drawHoverHalo(ctx, item.sx, item.sy, r, r * 0.72, 0, time);
         }
+        const atmo = computeAtmosphericWaterTint(item.z, cameraDepth);
         ctx.save();
-        ctx.globalAlpha = item.alpha;
+        ctx.globalAlpha = item.alpha * (1 - atmo.tintMix * 0.35);
         ctx.translate(item.sx, item.sy);
         ctx.scale(item.scale, item.scale);
         drawCreature(ctx, this.creatureRenderCtx, item.c, 0, 0, time, pxPerMeter, state.xrayMode, item.heroDistPx);
@@ -2536,6 +2562,37 @@ export class OceanRenderer {
         ctx.restore();
       }
 
+      if (!hideHeroForEpisode) {
+        const dtTurn = time - this._prevHeroTime;
+        if (dtTurn > 0 && dtTurn < 0.25) {
+          let dAngle = drawHero.angle - this._prevHeroAngle;
+          if (dAngle > Math.PI) dAngle -= Math.PI * 2;
+          else if (dAngle < -Math.PI) dAngle += Math.PI * 2;
+          const rawRate = dAngle / dtTurn;
+          this._smoothedTurnRateRad = this._smoothedTurnRateRad * 0.78 + rawRate * 0.22;
+        } else if (dtTurn < 0 || dtTurn >= 0.25) {
+          this._smoothedTurnRateRad = 0;
+        }
+        this._prevHeroAngle = drawHero.angle;
+        this._prevHeroTime = time;
+        this.diverRenderCtx.turnRateRad = this._smoothedTurnRateRad;
+        const bounce = computeBiolumBounceIntensity(drawHero.x, drawHero.depth, creatures, pxPerMeter);
+        this.diverRenderCtx.biolumBounce = bounce.intensity;
+        this.diverRenderCtx.biolumFromBelow = bounce.fromBelow;
+
+        if (state.seafloorDepth !== null || (state.bathymetry && state.bathymetry.length > 0)) {
+          const baseFloor = state.seafloorDepth ?? state.bathymetry![0]!.depth;
+          const localFloorDepth = computeBathymetryBaseDepthAtX(state.bathymetry, baseFloor, drawHero.x);
+          drawSeafloorContactShadow(
+            ctx,
+            diverX,
+            this.depthToY(localFloorDepth, cameraDepth, pxPerMeter),
+            localFloorDepth - drawHero.depth,
+            diverSpec.hoverHalo.rx * 1.9 * renderHeroScale,
+            this.xrayAlpha
+          );
+        }
+      }
       if (state.hoveredTarget?.kind === 'hero') {
         const scale = drawHero.scale || 1;
         const rx = diverSpec.hoverHalo.rx * scale;
@@ -4053,6 +4110,8 @@ export class OceanRenderer {
         this._drawGlowSprite(ctx, px, py, p.r * 3.2, p.r * 3.2, p.color, r, g, b, effectiveAlpha * 0.65);
       }
       if (p.boyleSurfaceRadius !== undefined || p.gravity < 0) {
+        const wobbleX = computeBoyleBubbleWobblePx(p.r, p.maxLife - p.life, p.x * 0.17 + p.r * 2.3);
+        const bx = px + wobbleX;
         const isLarge = p.r > 2.8;
         const rx = isLarge ? p.r * 1.14 : p.r;
         const ry = isLarge ? p.r * 0.88 : p.r;
@@ -4061,7 +4120,7 @@ export class OceanRenderer {
         ctx.strokeStyle = p.color;
         ctx.lineWidth = 1.15;
         ctx.beginPath();
-        ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(bx, py, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         if (p.r >= 1.8) {
@@ -4070,13 +4129,13 @@ export class OceanRenderer {
           ctx.lineWidth = Math.max(0.85, p.r * 0.22);
           ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.ellipse(px, py, rx * 0.68, ry * 0.68, 0, Math.PI * 1.12, Math.PI * 1.56);
+          ctx.ellipse(bx, py, rx * 0.68, ry * 0.68, 0, Math.PI * 1.12, Math.PI * 1.56);
           ctx.stroke();
           // Subtle soft bottom refraction bounce
           ctx.strokeStyle = 'rgba(165, 243, 252, 0.45)';
           ctx.lineWidth = 0.7;
           ctx.beginPath();
-          ctx.ellipse(px, py, rx * 0.72, ry * 0.72, 0, Math.PI * 0.18, Math.PI * 0.48);
+          ctx.ellipse(bx, py, rx * 0.72, ry * 0.72, 0, Math.PI * 0.18, Math.PI * 0.48);
           ctx.stroke();
         }
         continue;
@@ -4190,7 +4249,15 @@ export class OceanRenderer {
     diverX: number,
     diverY: number
   ): { x: number; y: number; visibilityAlpha: number } {
-    return resolveSpotlightScreenPos(state, spotlight, diverX, diverY, this.width, this.height);
+    return resolveSpotlightScreenPos(
+      state,
+      spotlight,
+      diverX,
+      diverY,
+      this.width,
+      this.height,
+      this._smoothedTurnRateRad
+    );
   }
 
   private _drawPhenomenonSpotlight(
