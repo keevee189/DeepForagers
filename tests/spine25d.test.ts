@@ -67,4 +67,27 @@ describe('spine25d procedural spine kinematics', () => {
     assert.notEqual(pAwake.y, 0);
     assert.equal(pAsleep.y, 0);
   });
+
+  it('activates 12-node spine for weddell, narwhal, beaked_whale, and bluefin_tuna while keeping leatherback exempt', () => {
+    for (const species of ['weddell', 'narwhal', 'beaked_whale', 'bluefin_tuna'] as const) {
+      const spine = buildDiverSpine(species, 1.1, 1.0, 0.3, false);
+      assert.equal(spine.active, true, `${species} should have an active spine`);
+      assert.equal(spine.nodes.length, 12);
+
+      // Anterior rigid check with turnRateRad = 0
+      const s0 = buildDiverSpine(species, 0, 1.0, 0, false);
+      const sPi = buildDiverSpine(species, Math.PI, 1.0, 0, false);
+      assert.equal(sampleSpine(s0, 20, -5).y, -5);
+      assert.equal(sampleSpine(sPi, 20, -5).y, -5);
+
+      // Posterior tail station flexes across half-cycles
+      const tail0 = sampleSpine(s0, spine.tailLx, 0);
+      const tailPi = sampleSpine(sPi, spine.tailLx, 0);
+      assert.ok(Math.abs(tail0.y - tailPi.y) > 1.5, `${species} posterior spine should flex`);
+    }
+
+    const leatherback = buildDiverSpine('leatherback', 1.2, 1.0, 0.5, false);
+    assert.equal(leatherback.active, false);
+    assert.deepEqual(sampleSpine(leatherback, -30, 8), { x: -30, y: 8, tangentRad: 0 });
+  });
 });

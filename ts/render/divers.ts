@@ -1404,20 +1404,24 @@ function drawWeddellOrgans(
   ctx: CanvasRenderingContext2D,
   rctx: DiverRenderContext,
   seal: HeroState,
-  time: number
+  time: number,
+  spine: DiverSpine
 ): void {
   const lungVol = seal.lungVolume ?? 0.4;
   const spleenC = seal.spleenContraction ?? 0;
 
   // 1. Dorsal aorta carrying oxygen-rich red blood cells from spleen -> heart -> brain
-  drawMyoglobinMuscleBand(ctx, rctx, seal.oxygen, 'weddell', -46, -1, -24, -9, -4, -10, 5.2);
+  const wMyo0 = sampleSpine(spine, -46, -1);
+  const wMyo1 = sampleSpine(spine, -24, -9);
+  const wMyo2 = sampleSpine(spine, -4, -10);
+  drawMyoglobinMuscleBand(ctx, rctx, seal.oxygen, 'weddell', wMyo0.x, wMyo0.y, wMyo1.x, wMyo1.y, wMyo2.x, wMyo2.y, 5.2);
   ctx.save();
   ctx.strokeStyle = `rgba(255, 92, 118, ${0.45 + spleenC * 0.45})`;
   ctx.lineWidth = rctx.zoomStroke(3.2 + spleenC * 1.4);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-22, 1);
-  ctx.quadraticCurveTo(6, -9, 46, -4);
+  spineMoveTo(ctx, spine, -22, 1);
+  spineQuadTo(ctx, spine, -22, 1, 6, -9, 46, -4, 4);
   ctx.stroke();
 
   if (spleenC > 0.12) {
@@ -1425,9 +1429,10 @@ function drawWeddellOrgans(
       const t = (time * 0.95 + i * 0.25) % 1;
       const px = rctx.lerp(-20, 42, t);
       const py = -5 * Math.sin(t * Math.PI);
+      const rbcPt = sampleSpine(spine, px, py);
       ctx.fillStyle = `rgba(255, 214, 110, ${0.45 + spleenC * 0.5})`;
       ctx.beginPath();
-      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.arc(rbcPt.x, rbcPt.y, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -1438,15 +1443,16 @@ function drawWeddellOrgans(
   const spleenRx = rctx.lerp(12.5, 6.8, spleenC);
   const spleenRy = rctx.lerp(6.8, 3.8, spleenC);
   const spleenGlow = 0.55 + spleenC * 0.45;
+  const spleenPt = sampleSpine(spine, -22, 2);
   if (spleenC > 0.3) {
-    rctx.drawGlowSprite(ctx, -22, 2, spleenRx + 10, spleenRy + 8, 'spleen_amber', 255, 168, 76, 0.42 + spleenC * 0.25);
+    rctx.drawGlowSprite(ctx, spleenPt.x, spleenPt.y, spleenRx + 10, spleenRy + 8, 'spleen_amber', 255, 168, 76, 0.42 + spleenC * 0.25);
   } else {
-    rctx.drawGlowSprite(ctx, -22, 2, spleenRx + 8, spleenRy + 7, 'spleen_red', 239, 68, 98, 0.35);
+    rctx.drawGlowSprite(ctx, spleenPt.x, spleenPt.y, spleenRx + 8, spleenRy + 7, 'spleen_red', 239, 68, 98, 0.35);
   }
   ctx.fillStyle = rctx.lerpColor([192, 48, 76], [255, 148, 76], spleenC);
   ctx.globalAlpha = spleenGlow;
   ctx.beginPath();
-  ctx.ellipse(-22, 2, spleenRx, spleenRy, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(spleenPt.x, spleenPt.y, spleenRx, spleenRy, -0.2 + spleenPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = 'rgba(255, 224, 150, 0.75)';
   ctx.lineWidth = rctx.zoomStroke(1.2);
@@ -1454,14 +1460,17 @@ function drawWeddellOrgans(
   ctx.restore();
 
   // 3. Collapsible Lungs + rigid trachea air shunt
-  drawTracheaAirShunt(ctx, rctx, lungVol, 38, -6, 17, -2);
+  const wTrachA = sampleSpine(spine, 38, -6);
+  const wTrachB = sampleSpine(spine, 17, -2);
+  drawTracheaAirShunt(ctx, rctx, lungVol, wTrachA.x, wTrachA.y, wTrachB.x, wTrachB.y);
   ctx.save();
   const lungH = Math.max(2.6, 10.5 * lungVol);
+  const wLungPt = sampleSpine(spine, 5, -2);
   ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
   ctx.strokeStyle = 'rgba(255, 215, 232, 0.78)';
   ctx.lineWidth = rctx.zoomStroke(1.25);
   ctx.beginPath();
-  ctx.ellipse(5, -2, 16, lungH, -0.05, 0, Math.PI * 2);
+  ctx.ellipse(wLungPt.x, wLungPt.y, 16, lungH, -0.05 + wLungPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
@@ -1470,7 +1479,8 @@ function drawWeddellOrgans(
   ctx.save();
   const beat = Math.pow(Math.max(0, Math.sin(seal.heartPhase || 0)), 4);
   const hScale = 1 + beat * 0.28;
-  ctx.translate(22, 5);
+  const wHeartPt = sampleSpine(spine, 22, 5);
+  ctx.translate(wHeartPt.x, wHeartPt.y);
   ctx.scale(hScale, hScale);
   rctx.drawGlowSprite(ctx, 0, -0.5, 12 + beat * 5, 12 + beat * 5, 'heart_red', 255, 59, 92, 0.48 + beat * 0.24);
   ctx.fillStyle = '#ff3b5c';
@@ -1492,8 +1502,8 @@ function drawWeddellOrgans(
     const rx = -8 + i * 5.2;
     const ribH = Math.max(4, 11.5 * (0.36 + 0.64 * lungVol));
     ctx.beginPath();
-    ctx.moveTo(rx, -ribH);
-    ctx.quadraticCurveTo(rx + 2, 0, rx - 1, ribH * 0.78);
+    spineMoveTo(ctx, spine, rx, -ribH);
+    spineQuadTo(ctx, spine, rx, -ribH, rx + 2, 0, rx - 1, ribH * 0.78, 3);
     ctx.stroke();
   }
   ctx.restore();
@@ -1506,15 +1516,16 @@ function drawWeddellOrganLabels(
   seal: HeroState,
   x: number,
   y: number,
-  inspectZoom = 1
+  inspectZoom = 1,
+  spine?: DiverSpine | null
 ): void {
   const lungPct = Math.round((seal.lungVolume ?? 0.4) * 100);
   const spleenPct = Math.round((seal.spleenContraction ?? 0) * 100);
   const bpm = Math.round(seal.bpm);
 
-  const spleenPt = projectDiverPoint(seal, x, y, -22, 2);
-  const lungPt = projectDiverPoint(seal, x, y, 5, -2);
-  const heartPt = projectDiverPoint(seal, x, y, 22, 5);
+  const spleenPt = projectDiverPoint(seal, x, y, -22, 2, spine);
+  const lungPt = projectDiverPoint(seal, x, y, 5, -2, spine);
+  const heartPt = projectDiverPoint(seal, x, y, 22, 5, spine);
 
   const spleenText =
     spleenPct >= 45
@@ -1523,7 +1534,7 @@ function drawWeddellOrganLabels(
   const lungText =
     lungPct <= 22 ? `Lungs ${lungPct}% • N₂ Limited` : `Lungs ${lungPct}% (Exhaled)`;
   const myo = computeMyoglobinState(seal.oxygen, 'weddell');
-  const myoPt = projectDiverPoint(seal, x, y, -24, -9);
+  const myoPt = projectDiverPoint(seal, x, y, -24, -9, spine);
 
   renderLabelPills(
     ctx,
@@ -1590,16 +1601,17 @@ export function drawWeddellSeal(
 
   const swim = Math.sin(phase) * 10 * effort;
   const finBob = 0.04 + (Math.sin(phase + 1.1) * 0.14 - 0.04) * effort;
+  const spine = buildDiverSpine('weddell', phase, effort, rctx.turnRateRad ?? 0, isSleeping);
 
   const traceBody = (): void => {
     ctx.beginPath();
-    ctx.moveTo(-58, -4);
-    ctx.bezierCurveTo(-40, -18, -8, -24, 24, -19);
-    ctx.bezierCurveTo(42, -16, 56, -13, 64, -7);
-    ctx.quadraticCurveTo(72, -2, 70, 5);
-    ctx.quadraticCurveTo(64, 11, 52, 12);
-    ctx.bezierCurveTo(32, 20, -2, 23, -34, 15);
-    ctx.quadraticCurveTo(-50, 10, -58, 5);
+    spineMoveTo(ctx, spine, -58, -4);
+    spineCubicTo(ctx, spine, -58, -4, -40, -18, -8, -24, 24, -19, 6);
+    spineCubicTo(ctx, spine, 24, -19, 42, -16, 56, -13, 64, -7, 4);
+    spineQuadTo(ctx, spine, 64, -7, 72, -2, 70, 5, 3);
+    spineQuadTo(ctx, spine, 70, 5, 64, 11, 52, 12, 3);
+    spineCubicTo(ctx, spine, 52, 12, 32, 20, -2, 23, -34, 15, 6);
+    spineQuadTo(ctx, spine, -34, 15, -50, 10, -58, 5, 4);
     ctx.closePath();
   };
 
@@ -1619,10 +1631,11 @@ export function drawWeddellSeal(
   }
 
   // Far darkened pectoral flipper behind body
+  const wFarFinPt = sampleSpine(spine, 21, 12);
   ctx.save();
   ctx.globalAlpha *= skinAlpha * 0.85;
-  ctx.translate(21, 12);
-  ctx.rotate(0.52 + finBob * 0.72);
+  ctx.translate(wFarFinPt.x, wFarFinPt.y);
+  ctx.rotate(0.52 + finBob * 0.72 + wFarFinPt.tangentRad);
   ctx.fillStyle = '#293440';
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -1633,8 +1646,10 @@ export function drawWeddellSeal(
   ctx.restore();
 
   // Twin overlapping lobed pinniped hind flippers (no closed base seam across tail root)
+  const wHipAnchor = sampleSpine(spine, -55, 1);
   ctx.save();
-  ctx.translate(-55, 1);
+  ctx.translate(wHipAnchor.x, wHipAnchor.y);
+  ctx.rotate(wHipAnchor.tangentRad);
   const farSwim = -swim * 0.011;
   const nearSwim = swim * 0.017;
   const traceWeddellPaddle = (topY: number, botY: number, tipX: number): void => {
@@ -1727,9 +1742,10 @@ export function drawWeddellSeal(
     [18, 7, 5.5, 2.5, 0.12],
   ];
   for (const [sx, sy, rx, ry, rot] of spots) {
+    const sp = sampleSpine(spine, sx, sy);
     ctx.fillStyle = 'rgba(232, 245, 255, 0.44)';
     ctx.beginPath();
-    ctx.ellipse(sx, sy, rx, ry, rot, 0, Math.PI * 2);
+    ctx.ellipse(sp.x, sp.y, rx, ry, rot + sp.tangentRad, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -1738,39 +1754,44 @@ export function drawWeddellSeal(
   ctx.lineWidth = rctx.zoomStroke(1.5);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-42, -14);
-  ctx.bezierCurveTo(-12, -23, 24, -19, 63, -7);
+  spineMoveTo(ctx, spine, -42, -14);
+  spineCubicTo(ctx, spine, -42, -14, -12, -23, 24, -19, 63, -7, 6);
   ctx.stroke();
 
   if (seal.jawOpen > 0.08) {
+    const wJawPt = sampleSpine(spine, 63, 7);
     ctx.fillStyle = '#5a2232';
     ctx.beginPath();
-    ctx.ellipse(63, 7, 6, 3.8 * seal.jawOpen, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(wJawPt.x, wJawPt.y, 6, 3.8 * seal.jawOpen, 0.15 + wJawPt.tangentRad, 0, Math.PI * 2);
     ctx.fill();
+    const t0 = sampleSpine(spine, 65, 4.2);
+    const t1 = sampleSpine(spine, 67.2, 7.6);
+    const t2 = sampleSpine(spine, 63.4, 5.2);
     ctx.fillStyle = '#f8fbff';
     ctx.beginPath();
-    ctx.moveTo(65, 4.2);
-    ctx.lineTo(67.2, 7.6);
-    ctx.lineTo(63.4, 5.2);
+    ctx.moveTo(t0.x, t0.y);
+    ctx.lineTo(t1.x, t1.y);
+    ctx.lineTo(t2.x, t2.y);
     ctx.closePath();
     ctx.fill();
   }
 
+  const wEyePt = sampleSpine(spine, 55, -2.5);
   if (isSleeping) {
     ctx.strokeStyle = 'rgba(224, 246, 255, 0.85)';
     ctx.lineWidth = rctx.zoomStroke(1.9);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(55, -2.5, 4, 0.2, Math.PI - 0.2);
+    ctx.arc(wEyePt.x, wEyePt.y, 4, 0.2, Math.PI - 0.2);
     ctx.stroke();
   } else {
     ctx.fillStyle = '#080e1a';
     ctx.beginPath();
-    ctx.arc(55, -2.5, 4.4, 0, Math.PI * 2);
+    ctx.arc(wEyePt.x, wEyePt.y, 4.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(56.4, -4, 1.5, 0, Math.PI * 2);
+    ctx.arc(wEyePt.x + 1.4, wEyePt.y - 1.5, 1.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -1778,15 +1799,16 @@ export function drawWeddellSeal(
   ctx.lineWidth = rctx.zoomStroke(1.05);
   for (let i = -1; i <= 1; i++) {
     ctx.beginPath();
-    ctx.moveTo(64, 2 + i * 2);
-    ctx.quadraticCurveTo(74, 4 + i * 3.8, 81, 8 + i * 4.6);
+    spineMoveTo(ctx, spine, 64, 2 + i * 2);
+    spineQuadTo(ctx, spine, 64, 2 + i * 2, 74, 4 + i * 3.8, 81, 8 + i * 4.6, 3);
     ctx.stroke();
   }
 
   // Near lit pectoral flipper with highlight edge
+  const wNearFinPt = sampleSpine(spine, 18, 13);
   ctx.save();
-  ctx.translate(18, 13);
-  ctx.rotate(0.42 + finBob);
+  ctx.translate(wNearFinPt.x, wNearFinPt.y);
+  ctx.rotate(0.42 + finBob + wNearFinPt.tangentRad);
   const nearFinGrad = ctx.createLinearGradient(0, 0, -15, 20);
   nearFinGrad.addColorStop(0, '#5a6d80');
   nearFinGrad.addColorStop(1, '#364452');
@@ -1814,19 +1836,20 @@ export function drawWeddellSeal(
     traceBody();
     ctx.fill();
     ctx.stroke();
-    drawWeddellOrgans(ctx, rctx, seal, time);
+    drawWeddellOrgans(ctx, rctx, seal, time, spine);
     ctx.restore();
   }
 
   const trill = seal.trillGlow ?? 0;
   if (trill > 0.04) {
+    const trillPt = sampleSpine(spine, 54, 4);
     ctx.save();
     for (let i = 0; i < 3; i++) {
       const r = 14 + i * 11 + (1 - trill) * 18;
       ctx.strokeStyle = `rgba(182, 162, 255, ${trill * (0.65 - i * 0.18)})`;
       ctx.lineWidth = rctx.zoomStroke(1.7);
       ctx.beginPath();
-      ctx.arc(54, 4, r, -0.7, 0.7);
+      ctx.arc(trillPt.x, trillPt.y, r, -0.7, 0.7);
       ctx.stroke();
     }
     ctx.restore();
@@ -1841,7 +1864,7 @@ export function drawWeddellSeal(
   if (xa > 0.05) {
     ctx.save();
     ctx.globalAlpha = xa;
-    drawWeddellOrganLabels(ctx, rctx, seal, x, y, inspectZoom);
+    drawWeddellOrganLabels(ctx, rctx, seal, x, y, inspectZoom, spine);
     ctx.restore();
   }
 }
@@ -1851,7 +1874,8 @@ function drawNarwhalOrgans(
   ctx: CanvasRenderingContext2D,
   rctx: DiverRenderContext,
   whale: HeroState,
-  isSleeping: boolean
+  isSleeping: boolean,
+  spine: DiverSpine
 ): void {
   const lungVol = whale.lungVolume ?? 1;
 
@@ -1862,32 +1886,38 @@ function drawNarwhalOrgans(
   ctx.lineWidth = rctx.zoomStroke(5.5);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-48, -6);
-  ctx.quadraticCurveTo(-12, -16, 28, -14);
+  spineMoveTo(ctx, spine, -48, -6);
+  spineQuadTo(ctx, spine, -48, -6, -12, -16, 28, -14, 4);
   ctx.stroke();
   ctx.restore();
 
   // 2. Echolocation Melon (glows bright cyan when firing 5° laser sonar)
   ctx.save();
+  const melonPt = sampleSpine(spine, 64, -10);
   const melonGlow = 0.38 + Math.min(0.62, whale.sonarFlash * 0.75);
-  rctx.drawGlowSprite(ctx, 64, -10, 18 + whale.sonarFlash * 8, 12 + whale.sonarFlash * 5, 'cyan_glow', 56, 232, 255, 0.35 + whale.sonarFlash * 0.4);
+  rctx.drawGlowSprite(ctx, melonPt.x, melonPt.y, 18 + whale.sonarFlash * 8, 12 + whale.sonarFlash * 5, 'cyan_glow', 56, 232, 255, 0.35 + whale.sonarFlash * 0.4);
   ctx.fillStyle = `rgba(56, 232, 255, ${melonGlow})`;
   ctx.beginPath();
-  ctx.ellipse(64, -10, 10.5, 6.5, 0.12, 0, Math.PI * 2);
+  ctx.ellipse(melonPt.x, melonPt.y, 10.5, 6.5, 0.12 + melonPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   // 2.5 Myoglobin-rich dorsal & tail propulsion muscle band (~50% O₂ store in Narwhals)
-  drawMyoglobinMuscleBand(ctx, rctx, whale.oxygen, 'narwhal', -52, -3, -18, -13, 18, -13, 6.4);
+  const nMyo0 = sampleSpine(spine, -52, -3);
+  const nMyo1 = sampleSpine(spine, -18, -13);
+  const nMyo2 = sampleSpine(spine, 18, -13);
+  drawMyoglobinMuscleBand(ctx, rctx, whale.oxygen, 'narwhal', nMyo0.x, nMyo0.y, nMyo1.x, nMyo1.y, nMyo2.x, nMyo2.y, 6.4);
 
   // 3. Unihemispheric Split Brain (highlighted during Half-Brain Ice-Lead Sleep!)
   if (isSleeping) {
     const leftAsleep = (whale.sleepHemisphere ?? 'left') === 'left';
+    const b1 = sampleSpine(spine, 47, -11);
+    const b2 = sampleSpine(spine, 54, -9);
     ctx.save();
     rctx.drawGlowSprite(
       ctx,
-      47,
-      -11,
+      b1.x,
+      b1.y,
       10,
       9,
       leftAsleep ? 'brain_indigo' : 'cyan_glow',
@@ -1898,8 +1928,8 @@ function drawNarwhalOrgans(
     );
     rctx.drawGlowSprite(
       ctx,
-      54,
-      -9,
+      b2.x,
+      b2.y,
       10,
       9,
       leftAsleep ? 'cyan_glow' : 'brain_indigo',
@@ -1910,24 +1940,27 @@ function drawNarwhalOrgans(
     );
     ctx.fillStyle = leftAsleep ? 'rgba(129, 140, 248, 0.85)' : 'rgba(56, 232, 255, 0.92)';
     ctx.beginPath();
-    ctx.ellipse(47, -11, 5.2, 4.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(b1.x, b1.y, 5.2, 4.2, b1.tangentRad, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = leftAsleep ? 'rgba(56, 232, 255, 0.92)' : 'rgba(129, 140, 248, 0.85)';
     ctx.beginPath();
-    ctx.ellipse(54, -9, 5.2, 4.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(b2.x, b2.y, 5.2, 4.2, b2.tangentRad, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
   // 4. Collapsible Lungs + rigid trachea air shunt
-  drawTracheaAirShunt(ctx, rctx, lungVol, 44, -9, 18, -2);
+  const nTrachA = sampleSpine(spine, 44, -9);
+  const nTrachB = sampleSpine(spine, 18, -2);
+  drawTracheaAirShunt(ctx, rctx, lungVol, nTrachA.x, nTrachA.y, nTrachB.x, nTrachB.y);
   ctx.save();
   const lungH = Math.max(2.6, 11.5 * lungVol);
+  const nLungPt = sampleSpine(spine, 4, -2);
   ctx.fillStyle = `rgba(248, 165, 194, ${0.4 + lungVol * 0.35})`;
   ctx.strokeStyle = 'rgba(255, 215, 232, 0.78)';
   ctx.lineWidth = rctx.zoomStroke(1.25);
   ctx.beginPath();
-  ctx.ellipse(4, -2, 18, lungH, -0.05, 0, Math.PI * 2);
+  ctx.ellipse(nLungPt.x, nLungPt.y, 18, lungH, -0.05 + nLungPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
@@ -1936,7 +1969,8 @@ function drawNarwhalOrgans(
   ctx.save();
   const beat = Math.pow(Math.max(0, Math.sin(whale.heartPhase || 0)), 4);
   const hScale = 1 + beat * 0.28;
-  ctx.translate(24, 5);
+  const nHeartPt = sampleSpine(spine, 24, 5);
+  ctx.translate(nHeartPt.x, nHeartPt.y);
   ctx.scale(hScale, hScale);
   rctx.drawGlowSprite(ctx, 0, -0.5, 12 + beat * 5, 12 + beat * 5, 'heart_red', 255, 59, 92, 0.48 + beat * 0.24);
   ctx.fillStyle = '#ff3b5c';
@@ -1959,15 +1993,16 @@ function drawNarwhalOrganLabels(
   x: number,
   y: number,
   isSleeping: boolean,
-  inspectZoom = 1
+  inspectZoom = 1,
+  spine?: DiverSpine | null
 ): void {
   const lungPct = Math.round((whale.lungVolume ?? 1) * 100);
   const bpm = Math.round(whale.bpm);
 
-  const tuskPt = projectDiverPoint(whale, x, y, 120, -6);
-  const lungPt = projectDiverPoint(whale, x, y, 4, -2);
-  const heartPt = projectDiverPoint(whale, x, y, 24, 5);
-  const brainPt = projectDiverPoint(whale, x, y, 50, -10);
+  const tuskPt = projectDiverPoint(whale, x, y, 120, -6, spine);
+  const lungPt = projectDiverPoint(whale, x, y, 4, -2, spine);
+  const heartPt = projectDiverPoint(whale, x, y, 24, 5, spine);
+  const brainPt = projectDiverPoint(whale, x, y, 50, -10, spine);
 
   const pills = [
     {
@@ -1987,7 +2022,7 @@ function drawNarwhalOrganLabels(
       color: isSleeping ? '#a5b4fc' : '#f8a5c2',
     },
     {
-      organ: projectDiverPoint(whale, x, y, -20, -13),
+      organ: projectDiverPoint(whale, x, y, -20, -13, spine),
       slot: { x: x - 104, y: y + 66 },
       text: computeMyoglobinState(whale.oxygen, 'narwhal').pillText,
       color: computeMyoglobinState(whale.oxygen, 'narwhal').strokeColor,
@@ -2031,18 +2066,18 @@ export function drawNarwhal(
   const roll = computeRollForeshortening(rollRad);
   ctx.scale(scale, scale * roll.scaleY);
 
-  const tailWag = Math.sin(phase) * 12 * effort;
   const finBob = 0.04 + (Math.sin(phase + 1.1) * 0.14 - 0.04) * effort;
   const tuskPulse = whale.tuskPulse ?? 0.35;
+  const spine = buildDiverSpine('narwhal', phase, effort, rctx.turnRateRad ?? 0, isSleeping);
 
   const traceBody = (): void => {
     ctx.beginPath();
-    ctx.moveTo(-69, -4.5);
-    ctx.bezierCurveTo(-46, -22, -6, -26, 36, -22);
-    ctx.bezierCurveTo(58, -20, 74, -15, 79, -5);
-    ctx.quadraticCurveTo(81, 5, 70, 11);
-    ctx.bezierCurveTo(46, 21, -2, 24, -44, 14);
-    ctx.quadraticCurveTo(-58, 10, -69, 4.5);
+    spineMoveTo(ctx, spine, -69, -4.5);
+    spineCubicTo(ctx, spine, -69, -4.5, -46, -22, -6, -26, 36, -22, 6);
+    spineCubicTo(ctx, spine, 36, -22, 58, -20, 74, -15, 79, -5, 4);
+    spineQuadTo(ctx, spine, 79, -5, 81, 5, 70, 11, 3);
+    spineCubicTo(ctx, spine, 70, 11, 46, 21, -2, 24, -44, 14, 6);
+    spineQuadTo(ctx, spine, -44, 14, -58, 10, -69, 4.5, 4);
     ctx.closePath();
   };
 
@@ -2062,10 +2097,11 @@ export function drawNarwhal(
   }
 
   // Far darkened pectoral flipper (behind torso)
+  const nFarFinPt = sampleSpine(spine, 25, 13);
   ctx.save();
   ctx.globalAlpha *= skinAlpha * 0.85;
-  ctx.translate(25, 13);
-  ctx.rotate(0.55 + finBob * 0.72);
+  ctx.translate(nFarFinPt.x, nFarFinPt.y);
+  ctx.rotate(0.55 + finBob * 0.72 + nFarFinPt.tangentRad);
   ctx.fillStyle = '#243445';
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -2076,7 +2112,10 @@ export function drawNarwhal(
   ctx.restore();
 
   // Iconic 3-meter spiraled ivory tusk with cylindrical 3D shading + helical grooves
+  const tuskBase = sampleSpine(spine, 74, -4.5);
   ctx.save();
+  ctx.translate(tuskBase.x - 74, tuskBase.y + 4.5);
+  ctx.rotate(tuskBase.tangentRad * 0.5);
   const tuskLen = 96;
   ctx.save();
   ctx.globalAlpha *= skinAlpha;
@@ -2156,10 +2195,11 @@ export function drawNarwhal(
   ctx.restore();
 
   // 3/4 perspective convex fan-shaped ("butterfly") horizontal narwhal flukes
+  const nFlukeAnchor = sampleSpine(spine, -66, 0);
   ctx.save();
-  ctx.translate(-66, 0);
-  ctx.rotate(tailWag * 0.015);
-  const flukePitch = Math.sin(phase) * 4.0 * effort;
+  ctx.translate(nFlukeAnchor.x, nFlukeAnchor.y);
+  ctx.rotate(nFlukeAnchor.tangentRad * 0.55);
+  const flukePitch = Math.sin(phase - 1.6) * 2.5 * effort;
   ctx.save();
   ctx.globalAlpha *= skinAlpha;
   // Far convex horizontal lobe (foreshortened & darker behind peduncle)
@@ -2249,9 +2289,10 @@ export function drawNarwhal(
     [8, 6, 7, 2.8, 0.04],
   ];
   for (const [mx, my, rx, ry, rot] of mottles) {
+    const mp = sampleSpine(spine, mx, my);
     ctx.fillStyle = 'rgba(235, 246, 255, 0.46)';
     ctx.beginPath();
-    ctx.ellipse(mx, my, rx, ry, rot, 0, Math.PI * 2);
+    ctx.ellipse(mp.x, mp.y, rx, ry, rot + mp.tangentRad, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -2260,32 +2301,34 @@ export function drawNarwhal(
   ctx.lineWidth = rctx.zoomStroke(1.6);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-44, -19);
-  ctx.bezierCurveTo(-6, -25, 36, -21, 74, -13);
+  spineMoveTo(ctx, spine, -44, -19);
+  spineCubicTo(ctx, spine, -44, -19, -6, -25, 36, -21, 74, -13, 6);
   ctx.stroke();
 
+  const nEyePt = sampleSpine(spine, 58, 1.5);
   if (isSleeping) {
     ctx.strokeStyle = 'rgba(224, 246, 255, 0.85)';
     ctx.lineWidth = rctx.zoomStroke(1.8);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(58, 1.5, 3.6, 0.2, Math.PI - 0.2);
+    ctx.arc(nEyePt.x, nEyePt.y, 3.6, 0.2, Math.PI - 0.2);
     ctx.stroke();
   } else {
     ctx.fillStyle = '#09111f';
     ctx.beginPath();
-    ctx.arc(58, 1.5, 3.8, 0, Math.PI * 2);
+    ctx.arc(nEyePt.x, nEyePt.y, 3.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(59.2, 0.3, 1.3, 0, Math.PI * 2);
+    ctx.arc(nEyePt.x + 1.2, nEyePt.y - 1.2, 1.3, 0, Math.PI * 2);
     ctx.fill();
   }
 
   // Near lit pectoral flipper with highlight rim
+  const nNearFinPt = sampleSpine(spine, 22, 14);
   ctx.save();
-  ctx.translate(22, 14);
-  ctx.rotate(0.45 + finBob);
+  ctx.translate(nNearFinPt.x, nNearFinPt.y);
+  ctx.rotate(0.45 + finBob + nNearFinPt.tangentRad);
   const nearFinGrad = ctx.createLinearGradient(0, 0, -16, 20);
   nearFinGrad.addColorStop(0, '#5b748f');
   nearFinGrad.addColorStop(1, '#34475b');
@@ -2313,7 +2356,7 @@ export function drawNarwhal(
     traceBody();
     ctx.fill();
     ctx.stroke();
-    drawNarwhalOrgans(ctx, rctx, whale, isSleeping);
+    drawNarwhalOrgans(ctx, rctx, whale, isSleeping, spine);
     ctx.restore();
   }
 
@@ -2326,7 +2369,7 @@ export function drawNarwhal(
   if (xa > 0.05) {
     ctx.save();
     ctx.globalAlpha = xa;
-    drawNarwhalOrganLabels(ctx, rctx, whale, x, y, isSleeping, inspectZoom);
+    drawNarwhalOrganLabels(ctx, rctx, whale, x, y, isSleeping, inspectZoom, spine);
     ctx.restore();
   }
 }
@@ -3352,16 +3395,17 @@ function drawBeakedWhaleOrgans(
   whale: HeroState,
   suction: number,
   tuck: number,
-  tailFlex: number
+  spine: DiverSpine
 ): void {
   const xa = rctx.xrayAlpha;
   if (xa <= 0.02) return;
 
   // Layer 2: Low-alpha myoglobin muscle wash (C9, alpha <= 0.28)
+  const bMyoPt = sampleSpine(spine, -28, -2);
   ctx.save();
   ctx.fillStyle = 'rgba(255, 59, 92, 0.20)';
   ctx.beginPath();
-  ctx.ellipse(-28, -2, 54, 13, 0.03, 0, Math.PI * 2);
+  ctx.ellipse(bMyoPt.x, bMyoPt.y, 54, 13, 0.03 + bMyoPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -3371,30 +3415,33 @@ function drawBeakedWhaleOrgans(
   ctx.lineWidth = rctx.zoomStroke(1.5);
   // Spine
   ctx.beginPath();
-  ctx.moveTo(68, -5);
-  ctx.quadraticCurveTo(10, -8, -42, -3 + tailFlex * 0.35);
-  ctx.lineTo(-96, 1 + tailFlex * 0.9);
+  spineMoveTo(ctx, spine, 68, -5);
+  spineQuadTo(ctx, spine, 68, -5, 10, -8, -42, -3, 5);
+  spineLineTo(ctx, spine, -42, -3, -96, 1, 5);
   ctx.stroke();
 
   // Skull & goose-beak rostrum
   ctx.beginPath();
-  ctx.moveTo(64, -12);
-  ctx.quadraticCurveTo(88, -11, 108, -2);
-  ctx.lineTo(74, 2);
+  spineMoveTo(ctx, spine, 64, -12);
+  spineQuadTo(ctx, spine, 64, -12, 88, -11, 108, -2, 4);
+  spineLineTo(ctx, spine, 108, -2, 74, 2, 3);
   ctx.closePath();
   ctx.stroke();
 
   // Hinged lower jaw + small adult male apical tusk tip
   const jawDrop = Math.max(whale.jawOpen, suction) * 14;
   ctx.beginPath();
-  ctx.moveTo(68, 2);
-  ctx.lineTo(106, 2 + jawDrop);
+  spineMoveTo(ctx, spine, 68, 2);
+  spineLineTo(ctx, spine, 68, 2, 106, 2 + jawDrop, 3);
   ctx.stroke();
+  const jt0 = sampleSpine(spine, 103, 1 + jawDrop);
+  const jt1 = sampleSpine(spine, 108, -2 + jawDrop * 0.85);
+  const jt2 = sampleSpine(spine, 101, 3 + jawDrop);
   ctx.fillStyle = '#e2e8f0';
   ctx.beginPath();
-  ctx.moveTo(103, 1 + jawDrop);
-  ctx.lineTo(108, -2 + jawDrop * 0.85);
-  ctx.lineTo(101, 3 + jawDrop);
+  ctx.moveTo(jt0.x, jt0.y);
+  ctx.lineTo(jt1.x, jt1.y);
+  ctx.lineTo(jt2.x, jt2.y);
   ctx.closePath();
   ctx.fill();
 
@@ -3404,16 +3451,17 @@ function drawBeakedWhaleOrgans(
   for (let i = 0; i < 6; i++) {
     const rx = 38 - i * 8.5;
     ctx.beginPath();
-    ctx.moveTo(rx, -8);
-    ctx.quadraticCurveTo(rx + 2, 4 * ribScale, rx - 3, 14 * ribScale);
+    spineMoveTo(ctx, spine, rx, -8);
+    spineQuadTo(ctx, spine, rx, -8, rx + 2, 4 * ribScale, rx - 3, 14 * ribScale, 3);
     ctx.stroke();
   }
 
   // Tucked pectoral flipper bones (positive rotation tucks aft & upward into flank pocket)
   const flipAngle = tuck * 0.72;
+  const bFlipPt = sampleSpine(spine, 40, 10);
   ctx.save();
-  ctx.translate(40, 10);
-  ctx.rotate(flipAngle);
+  ctx.translate(bFlipPt.x, bFlipPt.y);
+  ctx.rotate(flipAngle + bFlipPt.tangentRad);
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.lineTo(-10, 14);
@@ -3425,35 +3473,38 @@ function drawBeakedWhaleOrgans(
 
   // Layer 4: Connected Organs
   // Brain
+  const bBrainPt = sampleSpine(spine, 66, -7);
   ctx.fillStyle = '#f472b6';
   ctx.beginPath();
-  ctx.ellipse(66, -7, 7, 4.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(bBrainPt.x, bBrainPt.y, 7, 4.5, bBrainPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
 
   // Collapsing Lungs (#38bdf8)
   const lungScale = 0.32 + Math.min(1, whale.lungVolume) * 0.68;
+  const bLungPt = sampleSpine(spine, 14, -2);
   ctx.save();
   ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
   ctx.strokeStyle = '#7dd3fc';
   ctx.lineWidth = rctx.zoomStroke(1.1);
   ctx.beginPath();
-  ctx.ellipse(14, -2, 19 * lungScale, 8 * lungScale, -0.08, 0, Math.PI * 2);
+  ctx.ellipse(bLungPt.x, bLungPt.y, 19 * lungScale, 8 * lungScale, -0.08 + bLungPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
 
   // Heart (#ff3b5c + cached radial glow) + aorta — iconic two-lobed silhouette (x-ray-spec.md §3.3)
   const pulse = 1 + Math.sin(whale.heartPhase) * 0.14;
+  const bHeartPt = sampleSpine(spine, 32, 4);
   ctx.save();
   ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
   ctx.lineWidth = rctx.zoomStroke(1.8);
   ctx.beginPath();
-  ctx.moveTo(32, 4);
-  ctx.quadraticCurveTo(8, -4, -36, -1);
+  spineMoveTo(ctx, spine, 32, 4);
+  spineQuadTo(ctx, spine, 32, 4, 8, -4, -36, -1, 4);
   ctx.stroke();
 
-  rctx.drawGlowSprite(ctx, 32, 4, 22 * pulse, 22 * pulse, 'beaked_heart', 255, 59, 92, 0.5);
-  ctx.translate(32, 4);
+  rctx.drawGlowSprite(ctx, bHeartPt.x, bHeartPt.y, 22 * pulse, 22 * pulse, 'beaked_heart', 255, 59, 92, 0.5);
+  ctx.translate(bHeartPt.x, bHeartPt.y);
   ctx.scale(pulse, pulse);
   ctx.fillStyle = '#ff3b5c';
   ctx.beginPath();
@@ -3467,7 +3518,9 @@ function drawBeakedWhaleOrgans(
   ctx.restore();
 
   // Recessed Flipper Pocket (#38e8ff dashed slot)
+  const bPocketPt = sampleSpine(spine, 24, 8);
   ctx.save();
+  ctx.translate(bPocketPt.x - 24, bPocketPt.y - 8);
   ctx.strokeStyle = '#38e8ff';
   ctx.lineWidth = rctx.zoomStroke(1.3);
   ctx.setLineDash([3, 3]);
@@ -3483,18 +3536,19 @@ function drawBeakedWhaleOrgans(
   ctx.strokeStyle = '#ffd166';
   ctx.lineWidth = rctx.zoomStroke(1.6);
   ctx.beginPath();
-  ctx.moveTo(96, 4 + jawDrop * 0.65);
-  ctx.quadraticCurveTo(76, 12 + throatFlare, 54, 10 + throatFlare * 0.5);
+  spineMoveTo(ctx, spine, 96, 4 + jawDrop * 0.65);
+  spineQuadTo(ctx, spine, 96, 4 + jawDrop * 0.65, 76, 12 + throatFlare, 54, 10 + throatFlare * 0.5, 4);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(90, 5 + jawDrop * 0.5);
-  ctx.quadraticCurveTo(72, 15 + throatFlare * 1.1, 56, 12 + throatFlare * 0.5);
+  spineMoveTo(ctx, spine, 90, 5 + jawDrop * 0.5);
+  spineQuadTo(ctx, spine, 90, 5 + jawDrop * 0.5, 72, 15 + throatFlare * 1.1, 56, 12 + throatFlare * 0.5, 4);
   ctx.stroke();
 
   // Muscular piston tongue retracting backward
+  const tonguePt = sampleSpine(spine, 82 - retract, 3 + jawDrop * 0.35);
   ctx.fillStyle = '#ff3b5c';
   ctx.beginPath();
-  ctx.ellipse(82 - retract, 3 + jawDrop * 0.35, 13, 4.6, 0.08, 0, Math.PI * 2);
+  ctx.ellipse(tonguePt.x, tonguePt.y, 13, 4.6, 0.08 + tonguePt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   if (suction > 0.15) {
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.78)';
@@ -3502,8 +3556,8 @@ function drawBeakedWhaleOrgans(
     for (let k = -1; k <= 1; k++) {
       const sy = k * 5;
       ctx.beginPath();
-      ctx.moveTo(126, sy + 2);
-      ctx.quadraticCurveTo(106, sy * 0.6 + 2, 84 - retract * 0.4, 3 + jawDrop * 0.25);
+      spineMoveTo(ctx, spine, 126, sy + 2);
+      spineQuadTo(ctx, spine, 126, sy + 2, 106, sy * 0.6 + 2, 84 - retract * 0.4, 3 + jawDrop * 0.25, 3);
       ctx.stroke();
     }
   }
@@ -3511,9 +3565,10 @@ function drawBeakedWhaleOrgans(
 
   // Stomach (#4ade80)
   const fill = whale.stomachFill ?? 0.08;
+  const bStomachPt = sampleSpine(spine, -14, 7);
   ctx.fillStyle = `rgba(74, 222, 128, ${0.45 + fill})`;
   ctx.beginPath();
-  ctx.ellipse(-14, 7, 13 + fill * 18, 6.5 + fill * 10, 0.05, 0, Math.PI * 2);
+  ctx.ellipse(bStomachPt.x, bStomachPt.y, 13 + fill * 18, 6.5 + fill * 10, 0.05 + bStomachPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -3523,13 +3578,14 @@ function drawBeakedWhaleOrganLabels(
   whale: HeroState,
   x: number,
   y: number,
-  inspectZoom = 1
+  inspectZoom = 1,
+  spine?: DiverSpine | null
 ): void {
-  const heartPos = projectDiverPoint(whale, x, y, 32, 4);
-  const lungPos = projectDiverPoint(whale, x, y, 14, -2);
-  const pocketPos = projectDiverPoint(whale, x, y, 34, 12);
-  const tonguePos = projectDiverPoint(whale, x, y, 76, 3);
-  const throatPos = projectDiverPoint(whale, x, y, 68, 13);
+  const heartPos = projectDiverPoint(whale, x, y, 32, 4, spine);
+  const lungPos = projectDiverPoint(whale, x, y, 14, -2, spine);
+  const pocketPos = projectDiverPoint(whale, x, y, 34, 12, spine);
+  const tonguePos = projectDiverPoint(whale, x, y, 76, 3, spine);
+  const throatPos = projectDiverPoint(whale, x, y, 68, 13, spine);
 
   const labels = [
     {
@@ -3583,8 +3639,9 @@ export function drawBeakedWhale(
 ): void {
   const xa = rctx.xrayAlpha;
   const skinAlpha = Math.max(0.26, 1 - 0.74 * xa);
+  const effort = isSleeping || whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (whale.glideFactor ?? 0));
   const phase = whale.swimPhase ?? time * whale.swimFreq;
-  const tailFlex = Math.sin(phase) * (isSleeping ? 3 : 8 * (1 - (whale.glideFactor ?? 0) * 0.72));
+  const spine = buildDiverSpine('beaked_whale', phase, effort, rctx.turnRateRad ?? 0, isSleeping);
   const tuck = whale.flipperTuck ?? 0.5;
   const suction = whale.suctionProgress ?? 0;
   const jawDrop = Math.max(whale.jawOpen, suction) * 14;
@@ -3592,20 +3649,20 @@ export function drawBeakedWhale(
 
   const traceBody = (): void => {
     ctx.beginPath();
-    ctx.moveTo(-94, -3.5 + tailFlex * 0.85);
+    spineMoveTo(ctx, spine, -94, -3.5);
     // Dorsal contour + falcate dorsal fin far back
-    ctx.bezierCurveTo(-68, -8 + tailFlex * 0.4, -48, -14, -36, -15);
-    ctx.quadraticCurveTo(-34, -27, -42, -29);
-    ctx.quadraticCurveTo(-24, -22, -20, -16);
+    spineCubicTo(ctx, spine, -94, -3.5, -68, -8, -48, -14, -36, -15, 5);
+    spineQuadTo(ctx, spine, -36, -15, -34, -27, -42, -29, 3);
+    spineQuadTo(ctx, spine, -42, -29, -24, -22, -20, -16, 3);
     // Forebody + goose-beaked melon
-    ctx.bezierCurveTo(18, -22, 62, -19, 86, -11);
-    ctx.quadraticCurveTo(104, -7, 112, -1);
+    spineCubicTo(ctx, spine, -20, -16, 18, -22, 62, -19, 86, -11, 6);
+    spineQuadTo(ctx, spine, 86, -11, 104, -7, 112, -1, 3);
     // Upper jaw edge
-    ctx.lineTo(74, 2);
+    spineLineTo(ctx, spine, 112, -1, 74, 2, 3);
     // Lower jaw + V-throat flare
-    ctx.lineTo(108, 2 + jawDrop);
-    ctx.quadraticCurveTo(84, 14 + throatFlare + jawDrop * 0.4, 50, 14 + throatFlare * 0.4);
-    ctx.bezierCurveTo(10, 20, -50, 14, -94, 4.5 + tailFlex * 0.85);
+    spineLineTo(ctx, spine, 74, 2, 108, 2 + jawDrop, 3);
+    spineQuadTo(ctx, spine, 108, 2 + jawDrop, 84, 14 + throatFlare + jawDrop * 0.4, 50, 14 + throatFlare * 0.4, 4);
+    spineCubicTo(ctx, spine, 50, 14 + throatFlare * 0.4, 10, 20, -50, 14, -94, 4.5, 7);
     ctx.closePath();
   };
 
@@ -3620,9 +3677,11 @@ export function drawBeakedWhale(
   ctx.scale(whale.scale, whale.scale * roll.scaleY);
 
   // 3/4 horizontal ziphiid flukes (species-accurate notchless, gently curved trailing edge)
+  const bFlukeAnchor = sampleSpine(spine, -92, 0);
   ctx.save();
-  ctx.translate(-92, tailFlex * 0.85);
-  const flukePitch = Math.sin(phase) * (isSleeping ? 1.5 : 3.6);
+  ctx.translate(bFlukeAnchor.x, bFlukeAnchor.y);
+  ctx.rotate(bFlukeAnchor.tangentRad * 0.55);
+  const flukePitch = Math.sin(phase - 1.8) * (isSleeping ? 1.0 : 2.6 * effort);
   ctx.save();
   ctx.globalAlpha *= skinAlpha;
   // Far horizontal blade (foreshortened & darker behind peduncle)
@@ -3671,10 +3730,11 @@ export function drawBeakedWhale(
   ctx.restore();
 
   // Far pectoral flipper (Tier A near/far layering; positive rotation tucks up into pocket)
+  const bFarFinPt = sampleSpine(spine, 40, 10);
   ctx.save();
   ctx.globalAlpha *= skinAlpha * 0.85;
-  ctx.translate(40, 10);
-  ctx.rotate(tuck * 0.72);
+  ctx.translate(bFarFinPt.x, bFarFinPt.y);
+  ctx.rotate(tuck * 0.72 + bFarFinPt.tangentRad);
   ctx.fillStyle = '#263242';
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -3724,8 +3784,8 @@ export function drawBeakedWhale(
     const sx = 24 - sIdx * 16;
     const sy = -6 + (sIdx % 2) * 5;
     ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(sx - 12, sy + 4);
+    spineMoveTo(ctx, spine, sx, sy);
+    spineLineTo(ctx, spine, sx, sy, sx - 12, sy + 4, 2);
     ctx.stroke();
   }
 
@@ -3734,21 +3794,26 @@ export function drawBeakedWhale(
   ctx.lineWidth = rctx.zoomStroke(1.3);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-20, -16);
-  ctx.bezierCurveTo(18, -22, 62, -19, 86, -11);
-  ctx.quadraticCurveTo(99, -8, 107, -3);
+  spineMoveTo(ctx, spine, -20, -16);
+  spineCubicTo(ctx, spine, -20, -16, 18, -22, 62, -19, 86, -11, 5);
+  spineQuadTo(ctx, spine, 86, -11, 99, -8, 107, -3, 3);
   ctx.stroke();
 
   // Recessed flank flipper pocket + near pectoral flipper with lit leading edge
+  const bPocketExtPt = sampleSpine(spine, 24, 8);
+  ctx.save();
+  ctx.translate(bPocketExtPt.x - 24, bPocketExtPt.y - 8);
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
   ctx.lineWidth = rctx.zoomStroke(1.0);
   ctx.beginPath();
   ctx.roundRect(24, 8, 22, 8, 4);
   ctx.stroke();
+  ctx.restore();
 
+  const bNearFinPt = sampleSpine(spine, 42, 10);
   ctx.save();
-  ctx.translate(42, 10);
-  ctx.rotate(tuck * 0.72);
+  ctx.translate(bNearFinPt.x, bNearFinPt.y);
+  ctx.rotate(tuck * 0.72 + bNearFinPt.tangentRad);
   const nearFinGrad = ctx.createLinearGradient(0, 0, -18, 18);
   nearFinGrad.addColorStop(0, '#64748b');
   nearFinGrad.addColorStop(1, '#334155');
@@ -3765,13 +3830,14 @@ export function drawBeakedWhale(
   ctx.restore();
 
   // Eye + specular
+  const bEyePt = sampleSpine(spine, 82, -4);
   ctx.fillStyle = '#020617';
   ctx.beginPath();
-  ctx.arc(82, -4, 2.2, 0, Math.PI * 2);
+  ctx.arc(bEyePt.x, bEyePt.y, 2.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#f8fafc';
   ctx.beginPath();
-  ctx.arc(82.8, -4.7, 0.85, 0, Math.PI * 2);
+  ctx.arc(bEyePt.x + 0.8, bEyePt.y - 0.7, 0.85, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -3820,18 +3886,18 @@ export function drawBeakedWhale(
     ctx.strokeStyle = 'rgba(138, 232, 255, 0.78)';
     ctx.lineWidth = rctx.zoomStroke(1.5);
     ctx.beginPath();
-    ctx.moveTo(-94, -3.5 + tailFlex * 0.85);
-    ctx.bezierCurveTo(-50, -14, 18, -22, 86, -11);
-    ctx.quadraticCurveTo(104, -7, 112, -1);
-    ctx.lineTo(74, 2);
-    ctx.lineTo(108, 2 + jawDrop);
-    ctx.quadraticCurveTo(84, 14 + throatFlare + jawDrop * 0.4, 50, 14 + throatFlare * 0.4);
-    ctx.bezierCurveTo(10, 20, -50, 14, -94, 4.5 + tailFlex * 0.85);
+    spineMoveTo(ctx, spine, -94, -3.5);
+    spineCubicTo(ctx, spine, -94, -3.5, -50, -14, 18, -22, 86, -11, 7);
+    spineQuadTo(ctx, spine, 86, -11, 104, -7, 112, -1, 3);
+    spineLineTo(ctx, spine, 112, -1, 74, 2, 3);
+    spineLineTo(ctx, spine, 74, 2, 108, 2 + jawDrop, 3);
+    spineQuadTo(ctx, spine, 108, 2 + jawDrop, 84, 14 + throatFlare + jawDrop * 0.4, 50, 14 + throatFlare * 0.4, 4);
+    spineCubicTo(ctx, spine, 50, 14 + throatFlare * 0.4, 10, 20, -50, 14, -94, 4.5, 7);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    drawBeakedWhaleOrgans(ctx, rctx, whale, suction, tuck, tailFlex);
+    drawBeakedWhaleOrgans(ctx, rctx, whale, suction, tuck, spine);
     ctx.restore();
   }
 
@@ -3844,7 +3910,7 @@ export function drawBeakedWhale(
   if (xa > 0.05) {
     ctx.save();
     ctx.globalAlpha = xa;
-    drawBeakedWhaleOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
+    drawBeakedWhaleOrganLabels(ctx, rctx, whale, x, y, inspectZoom, spine);
     ctx.restore();
   }
 }
@@ -3877,10 +3943,10 @@ function drawBluefinTunaOrgans(
   ctx: CanvasRenderingContext2D,
   rctx: DiverRenderContext,
   whale: HeroState,
-  tailFlex: number,
   finLock: number,
   grooveFold: number,
-  time: number
+  time: number,
+  spine: DiverSpine
 ): void {
   const jawOpen = Math.max(0.22, whale.jawOpen) * 7;
   const heartTemp = whale.heartTempC ?? 18;
@@ -3888,14 +3954,15 @@ function drawBluefinTunaOrgans(
   const heartPulse = 1 + Math.sin(whale.heartPhase) * (isChilled ? 0.08 : 0.16);
 
   // Layer 2: Low-alpha thermal wash confined inside the deep red-muscle core
+  const tThermPt = sampleSpine(spine, -2, 0);
   ctx.save();
-  const thermalGrad = ctx.createRadialGradient(-2, 0, 4, -2, 0, 52);
+  const thermalGrad = ctx.createRadialGradient(tThermPt.x, tThermPt.y, 4, tThermPt.x, tThermPt.y, 52);
   thermalGrad.addColorStop(0, 'rgba(255, 107, 53, 0.24)');
   thermalGrad.addColorStop(0.7, 'rgba(255, 59, 92, 0.12)');
   thermalGrad.addColorStop(1, 'rgba(255, 59, 92, 0)');
   ctx.fillStyle = thermalGrad;
   ctx.beginPath();
-  ctx.ellipse(-2, 0, 52, 16, 0, 0, Math.PI * 2);
+  ctx.ellipse(tThermPt.x, tThermPt.y, 52, 16, tThermPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -3904,21 +3971,16 @@ function drawBluefinTunaOrgans(
   ctx.strokeStyle = 'rgba(226, 244, 255, 0.62)';
   ctx.lineWidth = rctx.zoomStroke(1.6);
   ctx.beginPath();
-  ctx.moveTo(76, -4);
-  ctx.lineTo(106, -1);
-  ctx.moveTo(74, 4);
-  ctx.lineTo(103, 3 + jawOpen);
+  spineMoveTo(ctx, spine, 76, -4);
+  spineLineTo(ctx, spine, 76, -4, 106, -1, 2);
+  spineMoveTo(ctx, spine, 74, 4);
+  spineLineTo(ctx, spine, 74, 4, 103, 3 + jawOpen, 2);
   ctx.stroke();
 
-  // Segmented vertebral column coupled to tailFlex
+  // Segmented vertebral column coupled to sampleSpine
   ctx.beginPath();
-  ctx.moveTo(74, -2);
-  for (let i = 0; i <= 14; i++) {
-    const t = i / 14;
-    const vx = 74 - t * 168;
-    const vy = -2 + tailFlex * t * t * 0.95;
-    ctx.lineTo(vx, vy);
-  }
+  spineMoveTo(ctx, spine, 74, -2);
+  spineLineTo(ctx, spine, 74, -2, -94, -2, 14);
   ctx.stroke();
 
   // Rib arches
@@ -3926,8 +3988,8 @@ function drawBluefinTunaOrgans(
   for (let i = 0; i < 8; i++) {
     const rx = 38 - i * 9;
     ctx.beginPath();
-    ctx.moveTo(rx, -2);
-    ctx.quadraticCurveTo(rx - 4, 9, rx - 8, 16 - i * 0.7);
+    spineMoveTo(ctx, spine, rx, -2);
+    spineQuadTo(ctx, spine, rx, -2, rx - 4, 9, rx - 8, 16 - i * 0.7, 3);
     ctx.stroke();
   }
 
@@ -3936,10 +3998,10 @@ function drawBluefinTunaOrgans(
   ctx.lineWidth = rctx.zoomStroke(1.1);
   ctx.setLineDash([3, 3]);
   ctx.beginPath();
-  ctx.moveTo(4, -21);
-  ctx.lineTo(36, -18);
-  ctx.moveTo(22, 10);
-  ctx.lineTo(48, 8);
+  spineMoveTo(ctx, spine, 4, -21);
+  spineLineTo(ctx, spine, 4, -21, 36, -18, 3);
+  spineMoveTo(ctx, spine, 22, 10);
+  spineLineTo(ctx, spine, 22, 10, 48, 8, 3);
   ctx.stroke();
   ctx.setLineDash([]);
 
@@ -3948,46 +4010,48 @@ function drawBluefinTunaOrgans(
   ctx.lineWidth = rctx.zoomStroke(0.95);
   for (let r = 0; r < 3; r++) {
     ctx.beginPath();
-    ctx.moveTo(-21 - r * 3, -17);
-    ctx.lineTo(-27 - r * 2, -26);
-    ctx.moveTo(-21 - r * 3, 16);
-    ctx.lineTo(-27 - r * 2, 24);
+    spineMoveTo(ctx, spine, -21 - r * 3, -17);
+    spineLineTo(ctx, spine, -21 - r * 3, -17, -27 - r * 2, -26, 2);
+    spineMoveTo(ctx, spine, -21 - r * 3, 16);
+    spineLineTo(ctx, spine, -21 - r * 3, 16, -27 - r * 2, 24, 2);
     ctx.stroke();
   }
   ctx.beginPath();
-  ctx.moveTo(-92, -1 + tailFlex);
-  ctx.lineTo(-110, -23 + tailFlex * 1.12);
-  ctx.moveTo(-92, 2 + tailFlex);
-  ctx.lineTo(-110, 23 + tailFlex * 1.12);
-  ctx.moveTo(44, 5);
-  ctx.lineTo(22, 17);
+  spineMoveTo(ctx, spine, -92, -1);
+  spineLineTo(ctx, spine, -92, -1, -110, -23, 3);
+  spineMoveTo(ctx, spine, -92, 2);
+  spineLineTo(ctx, spine, -92, 2, -110, 23, 3);
+  spineMoveTo(ctx, spine, 44, 5);
+  spineLineTo(ctx, spine, 44, 5, 22, 17, 2);
   ctx.stroke();
   ctx.restore();
 
   // Layer 4a-brain: Soft rose-pink Brain inside the cranium
+  const tBrainPt = sampleSpine(spine, 80, -7);
   ctx.save();
   ctx.fillStyle = 'rgba(255, 130, 160, 0.85)';
   ctx.beginPath();
-  ctx.ellipse(80, -7, 6.5, 3.8, -0.08, 0, Math.PI * 2);
+  ctx.ellipse(tBrainPt.x, tBrainPt.y, 6.5, 3.8, -0.08 + tBrainPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   // Layer 4a: Deep Red Muscle + Rete Mirabile (#ff6b35 / #ff3b5c)
+  const tRetePt = sampleSpine(spine, -4, 0);
   ctx.save();
-  const reteGrad = ctx.createLinearGradient(-46, 0, 32, 0);
+  const reteGrad = ctx.createLinearGradient(tRetePt.x - 42, tRetePt.y, tRetePt.x + 36, tRetePt.y);
   reteGrad.addColorStop(0, 'rgba(255, 107, 53, 0.42)');
   reteGrad.addColorStop(0.5, 'rgba(255, 59, 92, 0.76)');
   reteGrad.addColorStop(1, 'rgba(255, 107, 53, 0.46)');
   ctx.fillStyle = reteGrad;
   ctx.beginPath();
-  ctx.ellipse(-4, 0, 42, 10.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(tRetePt.x, tRetePt.y, 42, 10.5, tRetePt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = 'rgba(255, 170, 120, 0.72)';
   ctx.lineWidth = rctx.zoomStroke(0.9);
   for (let s = -2; s <= 2; s++) {
     ctx.beginPath();
-    ctx.moveTo(-36, s * 3.2);
-    ctx.lineTo(24, s * 2.6);
+    spineMoveTo(ctx, spine, -36, s * 3.2);
+    spineLineTo(ctx, spine, -36, s * 3.2, 24, s * 2.6, 5);
     ctx.stroke();
   }
   ctx.restore();
@@ -4000,19 +4064,20 @@ function drawBluefinTunaOrgans(
   ctx.strokeStyle = isChilled ? 'rgba(56, 189, 248, 0.72)' : 'rgba(244, 63, 94, 0.78)';
   ctx.lineWidth = rctx.zoomStroke(1.45);
   ctx.beginPath();
-  ctx.moveTo(42, 8);
-  ctx.lineTo(54, 1);
-  ctx.lineTo(76, -6);
-  ctx.moveTo(54, 1);
-  ctx.lineTo(-10, -2);
+  spineMoveTo(ctx, spine, 42, 8);
+  spineLineTo(ctx, spine, 42, 8, 54, 1, 2);
+  spineLineTo(ctx, spine, 54, 1, 76, -6, 2);
+  spineMoveTo(ctx, spine, 54, 1);
+  spineLineTo(ctx, spine, 54, 1, -10, -2, 5);
   ctx.stroke();
 
+  const tHeartPt = sampleSpine(spine, 42, 8);
   ctx.fillStyle = heartGlow;
   ctx.beginPath();
-  ctx.arc(42, 8, 9.5 * heartPulse, 0, Math.PI * 2);
+  ctx.arc(tHeartPt.x, tHeartPt.y, 9.5 * heartPulse, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.translate(42, 8);
+  ctx.translate(tHeartPt.x, tHeartPt.y);
   ctx.scale(heartPulse, heartPulse);
   ctx.fillStyle = heartColor;
   ctx.beginPath();
@@ -4030,9 +4095,9 @@ function drawBluefinTunaOrgans(
   ctx.strokeStyle = '#fb7185';
   ctx.lineWidth = rctx.zoomStroke(1.7);
   for (let g = 0; g < 4; g++) {
-    const gx = 54 + g * 4.2;
+    const gp = sampleSpine(spine, 54 + g * 4.2, 2);
     ctx.beginPath();
-    ctx.arc(gx, 2, 9.5 - g * 0.7, -0.55, 0.65);
+    ctx.arc(gp.x, gp.y, 9.5 - g * 0.7, -0.55, 0.65);
     ctx.stroke();
   }
   ctx.strokeStyle = 'rgba(56, 232, 255, 0.68)';
@@ -4040,27 +4105,30 @@ function drawBluefinTunaOrgans(
   const flowShift = (time * 36) % 14;
   for (let f = -1; f <= 1; f++) {
     ctx.beginPath();
-    ctx.moveTo(116 - flowShift * 0.4, f * 4 + 1);
-    ctx.quadraticCurveTo(90, f * 2.5 + 1, 62, f * 3 + 2);
+    spineMoveTo(ctx, spine, 116 - flowShift * 0.4, f * 4 + 1);
+    spineQuadTo(ctx, spine, 116 - flowShift * 0.4, f * 4 + 1, 90, f * 2.5 + 1, 62, f * 3 + 2, 3);
     ctx.stroke();
   }
   ctx.restore();
 
   // Layer 4d: Lymphatic Hydraulic Fin Sinuses (#38e8ff) at 2nd dorsal & anal fin bases
+  const sTop = sampleSpine(spine, -24, -18);
+  const sBot = sampleSpine(spine, -24, 17);
   ctx.save();
   const sinusAlpha = 0.48 + finLock * 0.48;
   ctx.fillStyle = `rgba(56, 232, 255, ${sinusAlpha})`;
   ctx.beginPath();
-  ctx.ellipse(-24, -18, 9 + finLock * 3, 3.6 + finLock * 1.4, -0.1, 0, Math.PI * 2);
-  ctx.ellipse(-24, 17, 8 + finLock * 3, 3.4 + finLock * 1.2, 0.1, 0, Math.PI * 2);
+  ctx.ellipse(sTop.x, sTop.y, 9 + finLock * 3, 3.6 + finLock * 1.4, -0.1 + sTop.tangentRad, 0, Math.PI * 2);
+  ctx.ellipse(sBot.x, sBot.y, 8 + finLock * 3, 3.4 + finLock * 1.2, 0.1 + sBot.tangentRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   // Layer 4e: Stomach (#4ade80)
   const fill = whale.stomachFill ?? 0.08;
+  const tStomPt = sampleSpine(spine, 8, 8);
   ctx.fillStyle = `rgba(74, 222, 128, ${0.46 + fill})`;
   ctx.beginPath();
-  ctx.ellipse(8, 8, 12 + fill * 16, 5.5 + fill * 8, 0.04, 0, Math.PI * 2);
+  ctx.ellipse(tStomPt.x, tStomPt.y, 12 + fill * 16, 5.5 + fill * 8, 0.04 + tStomPt.tangentRad, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -4070,13 +4138,14 @@ function drawBluefinTunaOrganLabels(
   whale: HeroState,
   x: number,
   y: number,
-  inspectZoom = 1
+  inspectZoom = 1,
+  spine?: DiverSpine | null
 ): void {
-  const retePos = projectDiverPoint(whale, x, y, -2, 0);
-  const heartPos = projectDiverPoint(whale, x, y, 42, 8);
-  const hydraulicPos = projectDiverPoint(whale, x, y, -24, -18);
-  const gillPos = projectDiverPoint(whale, x, y, 60, 2);
-  const stomachPos = projectDiverPoint(whale, x, y, 8, 9);
+  const retePos = projectDiverPoint(whale, x, y, -2, 0, spine);
+  const heartPos = projectDiverPoint(whale, x, y, 42, 8, spine);
+  const hydraulicPos = projectDiverPoint(whale, x, y, -24, -18, spine);
+  const gillPos = projectDiverPoint(whale, x, y, 60, 2, spine);
+  const stomachPos = projectDiverPoint(whale, x, y, 8, 9, spine);
 
   const heartTemp = whale.heartTempC ?? 18;
   const heartLabel =
@@ -4142,24 +4211,25 @@ export function drawBluefinTuna(
 ): void {
   const xa = rctx.xrayAlpha;
   const skinAlpha = Math.max(0.26, 1 - 0.74 * xa);
+  const effort = isSleeping || whale.swimFreq === 0 ? 0.5 : Math.max(0.25, 1 - (whale.glideFactor ?? 0));
   const phase = whale.swimPhase ?? time * whale.swimFreq;
-  const tailFlex = Math.sin(phase) * (isSleeping ? 4.5 : 8.5);
+  const spine = buildDiverSpine('bluefin_tuna', phase, effort, rctx.turnRateRad ?? 0, false);
   const grooveFold = Math.max(0, Math.min(1, whale.grooveFold ?? 0.35));
   const finLock = Math.max(0, Math.min(1, whale.finLockProgress ?? 0));
   const jawOpen = Math.max(0.22, whale.jawOpen) * 7;
 
   const traceBody = (): void => {
     ctx.beginPath();
-    ctx.moveTo(-92, -2 + tailFlex);
-    ctx.lineTo(-114, -27 + tailFlex * 1.15);
-    ctx.quadraticCurveTo(-99, -2 + tailFlex, -114, 27 + tailFlex * 1.15);
-    ctx.lineTo(-92, 3 + tailFlex);
-    ctx.bezierCurveTo(-56, 16, -10, 22, 46, 18);
-    ctx.quadraticCurveTo(78, 15, 104, 3 + jawOpen);
-    ctx.lineTo(78, 1);
-    ctx.lineTo(106, -1);
-    ctx.quadraticCurveTo(84, -15, 46, -21);
-    ctx.bezierCurveTo(-8, -24, -56, -15, -92, -2 + tailFlex);
+    spineMoveTo(ctx, spine, -92, -2);
+    spineLineTo(ctx, spine, -92, -2, -114, -27, 4);
+    spineQuadTo(ctx, spine, -114, -27, -99, -2, -114, 27, 6);
+    spineLineTo(ctx, spine, -114, 27, -92, 3, 4);
+    spineCubicTo(ctx, spine, -92, 3, -56, 16, -10, 22, 46, 18, 7);
+    spineQuadTo(ctx, spine, 46, 18, 78, 15, 104, 3 + jawOpen, 4);
+    spineLineTo(ctx, spine, 104, 3 + jawOpen, 78, 1, 2);
+    spineLineTo(ctx, spine, 78, 1, 106, -1, 2);
+    spineQuadTo(ctx, spine, 106, -1, 84, -15, 46, -21, 4);
+    spineCubicTo(ctx, spine, 46, -21, -8, -24, -56, -15, -92, -2, 7);
     ctx.closePath();
   };
 
@@ -4174,10 +4244,11 @@ export function drawBluefinTuna(
   ctx.scale(whale.scale, whale.scale * roll.scaleY);
 
   // Far pectoral fin (Tier A near/far layering)
+  const tFarFinPt = sampleSpine(spine, 42, 8);
   ctx.save();
   ctx.globalAlpha *= skinAlpha * 0.82;
-  ctx.translate(42, 8);
-  ctx.rotate(-0.12 - grooveFold * 0.34);
+  ctx.translate(tFarFinPt.x, tFarFinPt.y);
+  ctx.rotate(-0.12 - grooveFold * 0.34 + tFarFinPt.tangentRad);
   ctx.fillStyle = '#162b47';
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -4263,25 +4334,30 @@ export function drawBluefinTuna(
   ctx.lineWidth = rctx.zoomStroke(0.75);
   for (let i = 0; i < 6; i++) {
     const fx = -38 - i * 8.2;
-    const fTail = tailFlex * Math.pow((i + 1) / 7, 1.35) * 0.72;
     // Match exact dorsal/ventral peduncle taper (~14.8 px at x=-38 -> ~5.0 px at x=-79),
     // seating each finlet root 2.5 px inside the body so zero finlets ever float detached.
     const edgeY = 14.8 - i * 1.95;
     const rootY = Math.max(1.2, edgeY - 2.5);
     const tipY = edgeY + (4.5 - i * 0.34);
 
+    const dt0 = sampleSpine(spine, fx, -rootY);
+    const dt1 = sampleSpine(spine, fx - 4.2, -tipY);
+    const dt2 = sampleSpine(spine, fx - 6.2, -(rootY - 1.2));
     ctx.beginPath();
-    ctx.moveTo(fx, -rootY + fTail);
-    ctx.lineTo(fx - 4.2, -tipY + fTail);
-    ctx.lineTo(fx - 6.2, -(rootY - 1.2) + fTail);
+    ctx.moveTo(dt0.x, dt0.y);
+    ctx.lineTo(dt1.x, dt1.y);
+    ctx.lineTo(dt2.x, dt2.y);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
+    const vb0 = sampleSpine(spine, fx, rootY);
+    const vb1 = sampleSpine(spine, fx - 4.2, tipY);
+    const vb2 = sampleSpine(spine, fx - 6.2, rootY - 1.2);
     ctx.beginPath();
-    ctx.moveTo(fx, rootY + fTail);
-    ctx.lineTo(fx - 4.2, tipY + fTail);
-    ctx.lineTo(fx - 6.2, (rootY - 1.2) + fTail);
+    ctx.moveTo(vb0.x, vb0.y);
+    ctx.lineTo(vb1.x, vb1.y);
+    ctx.lineTo(vb2.x, vb2.y);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -4314,42 +4390,47 @@ export function drawBluefinTuna(
   ctx.lineWidth = rctx.zoomStroke(1.35);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(96, -5);
-  ctx.quadraticCurveTo(40, -22, -46, -13);
+  spineMoveTo(ctx, spine, 96, -5);
+  spineQuadTo(ctx, spine, 96, -5, 40, -22, -46, -13, 6);
   ctx.stroke();
 
   // Eye + crisp specular highlight
+  const tEyePt = sampleSpine(spine, 82, -5);
   ctx.fillStyle = '#0f172a';
   ctx.beginPath();
-  ctx.arc(82, -5, 4.3, 0, Math.PI * 2);
+  ctx.arc(tEyePt.x, tEyePt.y, 4.3, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(83.5, -6.3, 1.5, 0, Math.PI * 2);
+  ctx.arc(tEyePt.x + 1.5, tEyePt.y - 1.3, 1.5, 0, Math.PI * 2);
   ctx.fill();
 
   // 3D recessed gill operculum (shadowed gill slit crescent + metallic plate highlight)
+  const g1 = sampleSpine(spine, 59.2, 1.2);
+  const g2 = sampleSpine(spine, 58, 1);
+  const g3 = sampleSpine(spine, 56.2, 0.5);
   ctx.strokeStyle = 'rgba(7, 17, 34, 0.62)';
   ctx.lineWidth = rctx.zoomStroke(2.3);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(59.2, 1.2, 13.4, -0.66, 0.68);
+  ctx.arc(g1.x, g1.y, 13.4, -0.66, 0.68);
   ctx.stroke();
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
   ctx.lineWidth = rctx.zoomStroke(1.1);
   ctx.beginPath();
-  ctx.arc(58, 1, 13, -0.65, 0.68);
+  ctx.arc(g2.x, g2.y, 13, -0.65, 0.68);
   ctx.stroke();
   ctx.strokeStyle = 'rgba(224, 242, 254, 0.44)';
   ctx.lineWidth = rctx.zoomStroke(1.15);
   ctx.beginPath();
-  ctx.arc(56.2, 0.5, 12.2, -0.54, 0.46);
+  ctx.arc(g3.x, g3.y, 12.2, -0.54, 0.46);
   ctx.stroke();
 
   // Near pectoral fin (folds smoothly into body groove when grooveFold -> 1)
+  const tNearFinPt = sampleSpine(spine, 46, 5);
   ctx.save();
-  ctx.translate(46, 5);
-  ctx.rotate(-0.12 - grooveFold * 0.34);
+  ctx.translate(tNearFinPt.x, tNearFinPt.y);
+  ctx.rotate(-0.12 - grooveFold * 0.34 + tNearFinPt.tangentRad);
   const finGrad = ctx.createLinearGradient(0, -1, -28, 14);
   finGrad.addColorStop(0, '#3b6896');
   finGrad.addColorStop(1, '#1e3a5f');
@@ -4381,7 +4462,7 @@ export function drawBluefinTuna(
     ctx.fill();
     ctx.stroke();
 
-    drawBluefinTunaOrgans(ctx, rctx, whale, tailFlex, finLock, grooveFold, time);
+    drawBluefinTunaOrgans(ctx, rctx, whale, finLock, grooveFold, time, spine);
     ctx.restore();
   }
 
@@ -4390,7 +4471,7 @@ export function drawBluefinTuna(
   if (xa > 0.05) {
     ctx.save();
     ctx.globalAlpha = xa;
-    drawBluefinTunaOrganLabels(ctx, rctx, whale, x, y, inspectZoom);
+    drawBluefinTunaOrganLabels(ctx, rctx, whale, x, y, inspectZoom, spine);
     ctx.restore();
   }
 }
