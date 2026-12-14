@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-13 | Vijay: *"yes please we should implement it. can we do it in a dev branch"* (branched `20261213-meet-kame` from `20261213`). |
 | 2a — Build & Polish | Done | 2026-12-13 | Implemented D11–D14 & Appendix K on `20261213-meet-kame`; `459/459` unit tests + live `1280×800` / `390×844` browser check passed. |
 | 2b — Checkpoint & Review | Done | 2026-12-13 | Commit `f1bb509`; `/check-code` `PASS` (`Must-Fix: 0`), `/check-ui` `PASS` (`Must-Fix: 0`). |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-13 | Vijay: *"verfied archive it and merge back to 20261213 too :)"* → moved to `plans/fixes/shipped/meet-kame/`. |
 
 - **Track:** `Track A — UI / Routing / State` *(plus static narration audio clip & factual claim verification for the Meet Kame card)*
 - **Governing standards (if Track B):** N/A — DOM drawer header/footer, Settings legal line, and modal/card UI; no canvas changes.
