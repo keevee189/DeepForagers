@@ -55,6 +55,6 @@ The spotlight badge overlaps from the same report (`placeSpotlightBadge` in `ts/
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (487/487) | 2026-12-14 | All green, including 5 new tests |
 | `/check-code <base-branch> plans/fixes/micro/replay-pill-top-clamp` | | | Reviewed sha; verdict; deferred |
 | `/check-ui plans/fixes/micro/replay-pill-top-clamp <base-branch> <url>` | | | |

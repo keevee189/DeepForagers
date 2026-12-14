@@ -28,7 +28,7 @@ import {
 } from "../../episodes.js";
 import { computeEpisodeActorDepth, drawDorsalCaustics, drawEpisodeWaterColumn25d, drawIceCeilingCaustics } from "../depth25d.js";
 import { applyHeroInspect } from "../../data.js";
-import { isLandscapePhone } from "../hudLayout.js";
+import { isLandscapePhone, replayPillTopY } from "../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
   computeFluidBendImpulse,
@@ -5249,7 +5249,7 @@ export function drawGannetPlungeEpisode(
     const pillW = Math.max(216, ctx.measureText(label).width + 28);
     const pillH = 26;
     const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = 94;
+    const pillY = replayPillTopY(rctx.hudLayout, width, height);
     ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
     ctx.lineWidth = 1.4;
@@ -5268,7 +5268,7 @@ export function drawGannetPlungeEpisode(
     const pillW = Math.max(246, ctx.measureText(label).width + 38);
     const pillH = 28;
     const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = 94;
+    const pillY = replayPillTopY(rctx.hudLayout, width, height);
     ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
     ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
     ctx.lineWidth = 1.4;

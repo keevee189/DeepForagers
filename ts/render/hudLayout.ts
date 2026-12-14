@@ -150,6 +150,16 @@ export function usableHudLayout(
   return hud;
 }
 
+/** Top Y for a top-center Tier 3 replay pill: never above 94, always ≥ HUD_PILL_PAD below the live top chrome. */
+export function replayPillTopY(
+  hud: HudLayout | null | undefined,
+  viewportWidth: number,
+  viewportHeight: number
+): number {
+  const live = usableHudLayout(hud, viewportWidth, viewportHeight);
+  return Math.max(94, (live ? live.topInset : HUD_FALLBACK_TOP_INSET) + HUD_PILL_PAD);
+}
+
 /** Structural equality used to avoid re-pushing an identical measurement. */
 export function hudLayoutsEqual(a: HudLayout | null, b: HudLayout | null): boolean {
   if (a === b) return true;

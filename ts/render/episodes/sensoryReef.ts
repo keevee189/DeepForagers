@@ -40,6 +40,7 @@ import {
   hudFallbackBottomInset,
   isCompactCanvas,
   isLandscapePhone,
+  replayPillTopY,
 } from "../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
@@ -3271,7 +3272,7 @@ export function drawCuttlefishHypnosisEpisode(
     const pillW = Math.max(210, ctx.measureText(label).width + 28);
     const pillH = 26;
     const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = 94;
+    const pillY = replayPillTopY(rctx.hudLayout, w, h);
     ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
     ctx.lineWidth = 1.4;
@@ -3290,7 +3291,7 @@ export function drawCuttlefishHypnosisEpisode(
     const pillW = Math.max(270, ctx.measureText(label).width + 38);
     const pillH = 28;
     const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = 94;
+    const pillY = replayPillTopY(rctx.hudLayout, w, h);
     ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
     ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
     ctx.lineWidth = 1.4;
@@ -4830,7 +4831,7 @@ export function drawMantisShrimpStrikeEpisode(
     const pillW = Math.max(210, ctx.measureText(label).width + 28);
     const pillH = 26;
     const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = 94;
+    const pillY = replayPillTopY(rctx.hudLayout, w, h);
     ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
     ctx.lineWidth = 1.4;
@@ -4849,7 +4850,7 @@ export function drawMantisShrimpStrikeEpisode(
     const pillW = Math.max(280, ctx.measureText(label).width + 38);
     const pillH = 28;
     const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = 94;
+    const pillY = replayPillTopY(rctx.hudLayout, w, h);
     ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
     ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
     ctx.lineWidth = 1.4;
@@ -6892,7 +6893,7 @@ export function drawElectricRayBatteryEpisode(
     const pillW = Math.max(210, ctx.measureText(label).width + 28);
     const pillH = 26;
     const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = 94;
+    const pillY = replayPillTopY(rctx.hudLayout, w, h);
     ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
     ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
     ctx.lineWidth = 1.4;
@@ -6911,7 +6912,7 @@ export function drawElectricRayBatteryEpisode(
     const pillW = Math.max(280, ctx.measureText(label).width + 38);
     const pillH = 28;
     const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = 94;
+    const pillY = replayPillTopY(rctx.hudLayout, w, h);
     ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
     ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
     ctx.lineWidth = 1.4;
