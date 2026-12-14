@@ -62,6 +62,20 @@ On *"Verified, archive the fix"*, move the card to `plans/fixes/shipped/<id>/` (
 | 10 | [`cuttlefish-pill-vs-tier4-card`](./cuttlefish-pill-vs-tier4-card/DESIGN.md) | Cuttlefish replay pill clears its Tier 4 card on phones | Exploring | needs bigger model |
 | 11 | [`real-speed-badge-clear-telemetry`](./real-speed-badge-clear-telemetry/DESIGN.md) | 1.0× REAL SPEED badges clear the phone telemetry bar | Exploring | needs bigger model |
 
+### Afternoon batch (2026-12-14, cut from `20261214-micro-specs` @ `19cb474`)
+The 6 `font-floor-*` cards are deliberately the same shape (one font string + one baseline entry), so they double as a fair test of local-agent KV caching. They depend on `canvas-type-scale-guard` landing first.
+
+| Id | Goal | Status | Suitability |
+| :--- | :--- | :--- | :--- |
+| [`font-floor-iguana-thermometer`](./font-floor-iguana-thermometer/DESIGN.md) | `TURN BACK` 9 → 9.5 px | Exploring | local-ok |
+| [`font-floor-mantis-phase-badge`](./font-floor-mantis-phase-badge/DESIGN.md) | Mantis phase badge 9.2 → 9.5 px | Exploring | local-ok |
+| [`font-floor-manta-lens-caption`](./font-floor-manta-lens-caption/DESIGN.md) | Manta lens caption 9.6 → 9.5 px | Exploring | local-ok |
+| [`font-floor-manta-card-labels`](./font-floor-manta-card-labels/DESIGN.md) | Manta card labels 8.8 → 9.5 px | Exploring | local-ok |
+| [`font-floor-ray-card-labels`](./font-floor-ray-card-labels/DESIGN.md) | Electric ray card labels 8.6 → 9.5 px | Exploring | local-ok |
+| [`font-floor-dolphin-card-labels`](./font-floor-dolphin-card-labels/DESIGN.md) | Dolphin card keys (+ hidden mobile value) 9 → 9.5 px | Exploring | local-ok |
+| [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md) | Emerald Lens inset r 74 → 56 on phones | Exploring | local-ok |
+| [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md) | Gimbal badge clears `FLUID SHIELD DOME` | Exploring | needs bigger model |
+
 Candidates checked and found already fixed on `20261214` (no card):
 - **1. Atlas legend counts:** `#atlas-legend-divers` / `#atlas-legend-episodes` are now set from the live entries in `_syncTotalCountLabels()` (`ts/ui/controllers.ts:2891`), added in `b28ce8f`.
 - **3. Atlas ↑/↓ sideways jump:** `findNextAtlasTarget` (`ts/atlasMap.ts:1376`) caps the fallback at `perp <= 2.5 * along`, with the Bluefin → Electric Ray regression test in `tests/atlasMap.test.ts`; shipped in `6d244c8`.
