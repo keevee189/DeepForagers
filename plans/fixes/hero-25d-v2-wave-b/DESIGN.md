@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-13 | *"Ok. Fix spec approved"* — Scoped to shared `ts/render/spine25d.ts` + Sperm Whale (`whale`) and Elephant Seal (`seal`) on branch `20261213-hero-25d-v2-wave-b`. |
 | 2a — Build & Polish | Done | 2026-12-13 | Implemented `ts/render/spine25d.ts` + Sperm Whale & Elephant Seal wiring; tuned cetacean wavelength/damping on live feedback (*"definitely more natural. ready for review"*). |
-| 2b — Checkpoint & Review | In Progress | 2026-12-13 | Commit (`fix(hero-25d-v2-wave-b): implemented`): |
+| 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(hero-25d-v2-wave-b): implemented`): `b83fc0a`; `/check-code` & `/check-ui` both `PASS`. |
 | Archived | Pending | | |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
@@ -75,6 +75,6 @@ Rather than discarding the hand-crafted anatomical silhouettes (spermaceti head,
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS | 2026-12-13 | 465/465 tests passed across 68 suites (includes 5 new `tests/spine25d.test.ts` cases + `pwa.test.ts`). |
 | Live browser check (`1280×800` & `390×844`) | PASS | 2026-12-13 | Verified `whale` & `seal` normal + X-Ray (`X`) modes on `1280×800` and `390×844`; zero console/page errors. |
-| Local checkpoint commit (`fix(hero-25d-v2-wave-b): implemented`) | | | Clean git tree before review |
-| `/check-code 20261213 plans/fixes/hero-25d-v2-wave-b` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS` |
-| `/check-ui plans/fixes/hero-25d-v2-wave-b 20261213 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(hero-25d-v2-wave-b): implemented`) | Done | 2026-12-14 | `b83fc0a` (clean git tree before review) |
+| `/check-code 20261213` | PASS | 2026-12-14 | Reviewed `b83fc0a`; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/hero-25d-v2-wave-b 20261213 http://127.0.0.1:8126` | PASS | 2026-12-14 | Reviewed `b83fc0a` (built from `b83fc0a`); Must-Fix: 0; deferred: none |
