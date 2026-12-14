@@ -72,5 +72,5 @@ Migrating the other 6 `REPO_ROOT` copies; any change under `ts/`.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm test` | | | |
+| `npm run typecheck && npm test` | PASS (500 pass, 0 fail) | 2026-12-14 | |
 | `/check-code <base-branch> plans/fixes/micro/test-helpers` | | | |

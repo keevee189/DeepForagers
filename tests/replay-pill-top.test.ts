@@ -1,11 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-// Compiled to dist-test/tests/, so the repo root is two levels up (as in standards-sync.test.ts).
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { scanSources } from './helpers/repo.js';
 
 describe('replayPillTopY', async () => {
   const { replayPillTopY } = await import('../ts/render/hudLayout.js');
@@ -31,21 +26,8 @@ describe('replayPillTopY', async () => {
 });
 
 describe('source scan: no hardcoded pillY = 94', () => {
-  const episodesDir = path.join(REPO_ROOT, 'ts', 'render', 'episodes');
-  const files = fs.readdirSync(episodesDir).filter((f) => f.endsWith('.ts'));
-
   it('none of ts/render/episodes/*.ts contain const pillY = 94;', () => {
-    assert.ok(files.length > 0, `no .ts files found in ${episodesDir}: the scan would check nothing`);
-    const hits: string[] = [];
-    for (const file of files) {
-      const content = fs.readFileSync(path.join(episodesDir, file), 'utf8');
-      const lines = content.split('\n');
-      lines.forEach((line, idx) => {
-        if (line.includes('const pillY = 94;')) {
-          hits.push(`${file}:${idx + 1}`);
-        }
-      });
-    }
+    const hits = scanSources('ts/render/episodes', 'const pillY = 94;');
     assert.equal(hits.length, 0, `found ${hits.length} hit(s): ${hits.join(', ')}`);
   });
 });

@@ -106,11 +106,11 @@ Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-g
 - The first turn waits ~70 s (title call plus cold start, since `OLLAMA_NUM_PARALLEL=1`). Generation is ~15–25 tok/s, so long test files and multi-edit turns are now the main cost.
 
 ### Test skeleton
-New card tests start from this (helpers from `test-helpers`; until that card lands, copy `REPO_ROOT` from `tests/standards-sync.test.ts`, which goes up **two** levels):
+New card tests start from this (helpers from `test-helpers`):
 ```ts
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { scanSources } from './helpers/repo.js';
+import { repoRoot, scanSources } from './helpers/repo.js';
 import { someExport } from '../ts/path/to/module.js';
 
 describe('<card id>', () => {
