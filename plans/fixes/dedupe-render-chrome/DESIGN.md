@@ -66,6 +66,13 @@ A search at `19cb474` found no copied waterline-label drawing code (the bluefin 
 4. This spec, step 2 (rows).
 5. `split-giant-files`, later, once portrait animation work is done.
 
+## Builder brief (Gemini Neon, step 1 only)
+1. Start after `test-helpers` lands. `git worktree add /data/agent-home/DeepForagers-neon 20261214-micro-specs-2`, symlink or install `node_modules`, and build there (its own `dist/`).
+2. Serve only on port 8129 (`PORT=8129 node dist-server/server.js`); stop with `fuser -k 8129/tcp`. Never use 8123 or 8124.
+3. Implement **step 1** exactly as above. Line numbers were taken before `replay-badge-below-pill` (`4130008`) and may be off by a line or two: find each site by its function name. Leave the `replayBadgeY` badge calls as they are.
+4. Tests and Done above, including the pixel diffs. Pipe test output through `| tail -30`.
+5. Local checkpoint commit `fix(dedupe-render-chrome): step 1 implemented` with the Antigravity trailer; no push. Then `/check-code` and `/check-ui` (on 8129), rows in the Review record, and remove the worktree.
+
 ## Decision Log
 | Date | Decision | Rejected | Why |
 | :--- | :--- | :--- | :--- |

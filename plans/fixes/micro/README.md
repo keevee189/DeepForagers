@@ -77,7 +77,33 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 | [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md) | Emerald Lens inset r 74 → 56 on phones | Approved | local-ok |
 | [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md) | Gimbal badge clears `FLUID SHIELD DOME` | Approved | needs bigger model |
 
-Recommended order: `test-helpers` → `canvas-type-scale-guard` → the 6 `font-floor-*` → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
+Recommended order: `test-helpers` → the 6 `font-floor-*` (`canvas-type-scale-guard` landed in `5903d33`) → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
+
+## Local agent playbook (opencode + Qwen 3.6 35B via Ollama)
+**Run a card:** main folder, on the branch that holds the card, clean tree. In opencode: `/fix-bug plans/fixes/micro/<id>/DESIGN.md`. Don't change the opencode config or commands between runs you want to compare: a frozen prompt prefix is what makes Ollama's cache hit.
+
+**Measure (read-only):**
+- `node /data/agent-home/tools/ollama-run-stats.mjs --since "YYYY-MM-DD HH:MM" --until "…"` reads `journalctl -u ollama` and prints one line per session: requests, prompt tokens reused (%), prefill s, generation s.
+- Per turn: copy `~/.local/share/opencode/opencode.db*` to a scratch folder and read only `session_message` (time created / firstToken / completed, tokens) and `session_part` (tool timings and status). Delete the copy after: the DB also holds credentials.
+- Report waiting (created → first token), generating (minus tool time), tools, turns, and denied calls.
+
+**Review:** `/check-code <day-branch> plans/fixes/micro/<id>` always; `/check-ui` in a detached worktree built and served on Claude's port 8124 (never 8123) whenever shipped files changed. Write the rows into the card, then remove the worktree.
+
+**Baselines (2026-12-14):**
+
+| Card | Wall | Turns | Waiting | Generating | Tools | Notes |
+| :--- | --: | --: | --: | --: | --: | :--- |
+| `replay-pill-top-clamp` | 673 s | 43 | 185 s | 417 s | 70 s | ~20 explore turns, re-read the same areas |
+| `canvas-type-scale-guard` | 699 s | 35 | — | — | — | cold cache (0 %); 84 s wait after untrimmed `npm test` output; `build:tests` denied ×4 |
+| `replay-badge-below-pill` | 553 s | 24 | 134 s | 369 s | 50 s | 89 % reused, 6 explore turns; `build:tests` still denied ×4 |
+
+**Lessons:**
+- Pipe every test or build command through `| tail -30`; full output costs a long prefill on the next turn.
+- Opencode permission rules: the last matching rule wins. `npm run build *` also catches `npm run build:tests`, so add `"npm run build:tests*": "allow"` **after** the deny lines.
+- Fail-first: every new assertion must fail on the unfixed code, and that run goes in the summary (often skipped: check it).
+- Read once: cards state checked facts and exact `file:line` sites, so the agent shouldn't re-explore. Explore turns fell from ~20 to 6 once this was a rule.
+- The trailer `Co-Authored-By: opencode (Qwen 3.6 35B Coding) <noreply@opencode.ai>` is often forgotten: check every commit.
+- The first turn waits ~70 s (title call plus cold start, since `OLLAMA_NUM_PARALLEL=1`). Generation is ~15–25 tok/s, so long test files and multi-edit turns are now the main cost.
 
 ### Test skeleton
 New card tests start from this (helpers from `test-helpers`; until that card lands, copy `REPO_ROOT` from `tests/standards-sync.test.ts`, which goes up **two** levels):
