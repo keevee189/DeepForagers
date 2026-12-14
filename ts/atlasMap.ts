@@ -1187,7 +1187,8 @@ function drawAtlasPolyPath(
 export function renderExpeditionAtlas(
   ctx: CanvasRenderingContext2D,
   view: AtlasViewport,
-  layout: AtlasLayoutResult
+  layout: AtlasLayoutResult,
+  matchedIds: ReadonlySet<string> | null = null
 ): void {
   const { width, height } = view;
   ctx.clearRect(0, 0, width, height);
@@ -1276,7 +1277,9 @@ export function renderExpeditionAtlas(
   for (const pin of layout.pins) {
     if (!pin.spiderfied) continue;
     const isDiver = pin.kind === 'diver';
+    const isDimmed = matchedIds !== null && !matchedIds.has(pin.id);
     ctx.save();
+    ctx.globalAlpha = isDimmed ? 0.15 : 1;
     ctx.strokeStyle = isDiver ? 'rgba(56, 232, 255, 0.85)' : 'rgba(245, 185, 66, 0.85)';
     ctx.lineWidth = 2.1;
     ctx.setLineDash([4, 3]);

@@ -3112,6 +3112,7 @@ export class ExpeditionAtlasController {
       this._syncFocusedMarkerClass();
     }
     this._renderListFallback();
+    this.syncLayout(false);
   }
 
   /** Clears the active search filter and optionally blurs the search input. */
@@ -3500,7 +3501,7 @@ export class ExpeditionAtlasController {
     if (this.ctx) {
       this.ctx.save();
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      renderExpeditionAtlas(this.ctx, view, layout);
+      renderExpeditionAtlas(this.ctx, view, layout, this.hasActiveSearch() ? this.matchedIds : null);
       this.ctx.restore();
     }
 

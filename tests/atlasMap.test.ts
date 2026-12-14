@@ -7,6 +7,8 @@ import {
   computeAtlasClusterLayout,
   findNextAtlasTarget,
   pickCenterAtlasTarget,
+  renderExpeditionAtlas,
+  type AtlasLayoutResult,
   type AtlasNavTarget,
   type AtlasPinInput,
 } from '../ts/atlasMap.js';
@@ -92,4 +94,81 @@ test('findNextAtlasTarget handles unknown currentId, single-target, bounded fall
     { id: 'steep_outlier', x: 910, y: 80 },
   ];
   assert.equal(findNextAtlasTarget(wrapPastOutlier, 'origin', 'right', 1000), 'far_left');
+});
+
+test('renderExpeditionAtlas dims spiderfy stems for filtered-out pins and keeps matched pins opaque', () => {
+  const layout: AtlasLayoutResult = {
+    mode: 'world',
+    activeCluster: null,
+    pins: [
+      {
+        id: 'matched_pin',
+        kind: 'episode',
+        lat: -18,
+        lon: 147,
+        x: 780,
+        y: 320,
+        anchorX: 760,
+        anchorY: 300,
+        spiderfied: true,
+        label: 'Matched',
+      },
+      {
+        id: 'filtered_pin',
+        kind: 'episode',
+        lat: -18,
+        lon: 147,
+        x: 790,
+        y: 340,
+        anchorX: 760,
+        anchorY: 300,
+        spiderfied: true,
+        label: 'Filtered',
+      },
+    ],
+    clusters: [],
+  };
+
+  const makeMockCtx = () => {
+    const alphas: number[] = [];
+    const stack: number[] = [];
+    const ctx = {
+      globalAlpha: 1,
+      strokeStyle: '',
+      fillStyle: '',
+      lineWidth: 1,
+      lineJoin: 'miter',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      font: '',
+      save() { stack.push(this.globalAlpha); },
+      restore() { this.globalAlpha = stack.pop() ?? 1; },
+      clearRect() {},
+      clip() {},
+      createRadialGradient() { return { addColorStop() {} }; },
+      fillRect() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      closePath() {},
+      arc() {},
+      setLineDash() {},
+      fillText() {},
+      fill() { alphas.push(this.globalAlpha); },
+      stroke() { alphas.push(this.globalAlpha); },
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, alphas };
+  };
+
+  const view = { width: 1000, height: 540, centerLat: 0, centerLon: 0, zoom: 1 };
+
+  const unfiltered = makeMockCtx();
+  renderExpeditionAtlas(unfiltered.ctx, view, layout);
+  assert.ok(unfiltered.alphas.every((a) => a === 1), 'unfiltered render keeps all alphas at 1');
+
+  const filtered = makeMockCtx();
+  renderExpeditionAtlas(filtered.ctx, view, layout, new Set(['matched_pin']));
+  // Each spiderfied pin runs stroke (stem) + fill (dot) + stroke (ring) = 3 calls, followed by 1 outer rim stroke()
+  assert.deepEqual(filtered.alphas.slice(-7, -1), [1, 1, 1, 0.15, 0.15, 0.15]);
+  assert.deepEqual(filtered.alphas.slice(-1), [1]);
 });
