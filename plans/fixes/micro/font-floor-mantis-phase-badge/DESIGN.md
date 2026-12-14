@@ -31,6 +31,11 @@ Any other font, size, colour, position or layout value; other baseline entries.
 - The baseline does not list `9.2px` for `sensoryReef.ts`, or the line no longer matches.
 - The badge width is `boxW`: if the longest `phaseLabel` could overflow at 9.5 px, stop and list the labels.
 
+## Builder notes
+
+### C5 — literal `800` font weight
+Not fixed. The allowed files list only permits changing the specific font string on line 3517 and updating the baseline JSON. Extracting `800` to a named constant would require creating a new constant in a file outside the allowed list (e.g. `episodesShared.ts`). Justification: `800` is a standard CSS `font-weight` value (extra-bold), not a magic number. It is used consistently across the entire codebase as a raw literal. No existing pattern of font-weight constants exists anywhere in the project. Creating one here would add complexity without benefit since the value is not configurable and is universally understood by developers familiar with typography.
+
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
