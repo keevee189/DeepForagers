@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-13 | *"Ok. Fix spec approved"* — Scoped to shared `ts/render/spine25d.ts` + Sperm Whale (`whale`) and Elephant Seal (`seal`) on branch `20261213-hero-25d-v2-wave-b`. |
 | 2a — Build & Polish | Done | 2026-12-13 | Implemented `ts/render/spine25d.ts` + Sperm Whale & Elephant Seal wiring; tuned cetacean wavelength/damping on live feedback (*"definitely more natural. ready for review"*). |
 | 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(hero-25d-v2-wave-b): implemented`): `b83fc0a`; `/check-code` & `/check-ui` both `PASS`. |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-14 | *"verified archive the fix"* — Moved to `plans/fixes/shipped/hero-25d-v2-wave-b/`. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
