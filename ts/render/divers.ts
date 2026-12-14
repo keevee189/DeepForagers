@@ -7,7 +7,14 @@
 
 import { computeMyoglobinState } from '../data.js';
 import type { DiverSpecies, HeroState, SpotlightHeroPart } from '../types.js';
-import { computeRollForeshortening, drawDorsalCaustics } from './depth25d.js';
+import {
+  computeDiveTurnBankRad,
+  computePitchRimAlpha,
+  computeRollForeshortening,
+  drawDorsalCaustics,
+  drawFlukeVortexWisp,
+  getSkinGrainPattern,
+} from './depth25d.js';
 import {
   isLandscapePhone,
   landscapePhoneRightCardY,
@@ -26,6 +33,12 @@ export interface DiverRenderContext {
   readonly hudLayout?: HudLayout | null;
   /** Optional per-frame collector for placed Tier 1 pill rects so transient popups keep clear. */
   recordXrayPillRect?(rect: HudRect): void;
+  /** Optional proximity bioluminescence bounce intensity (`0..1`) from nearby deep-sea prey. */
+  biolumBounce?: number;
+  /** Whether the strongest nearby bioluminescent prey lies below the diver. */
+  biolumFromBelow?: boolean;
+  /** Optional angular turn velocity (`rad/s`) for subtle normal-dive roll banking. */
+  turnRateRad?: number;
   zoomStroke(baseWidth: number): number;
   getCachedGradient(key: string, factory: () => CanvasGradient): CanvasGradient;
   drawGlowSprite(
@@ -504,16 +517,16 @@ export function drawSpermWhale(
   if (whale.upsideDown) ctx.scale(1, -1);
 
   const scale = whale.scale || 1;
-  // Subtle 3D longitudinal roll foreshortening when rolling upside-down on a Colossal Squid
-  const rollRad = whale.upsideDown ? Math.sin(time * 2.1) * 0.42 : 0;
-  const roll = computeRollForeshortening(rollRad);
-  ctx.scale(scale, scale * roll.scaleY);
-
   const effort = isSleeping || whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (whale.glideFactor ?? 0));
   const phase = whale.swimPhase ?? time * whale.swimFreq;
   const tailWag = Math.sin(phase) * 14 * effort;
   const finWag = 0.05 + (Math.sin(phase + 1.2) * 0.16 - 0.05) * effort;
   const skinAlpha = Math.max(0.26, 1 - 0.74 * rctx.xrayAlpha);
+  const bankRad = computeDiveTurnBankRad(rctx.turnRateRad ?? 0, effort);
+  // Subtle 3D longitudinal roll foreshortening during turns or upside-down Colossal Squid capture
+  const rollRad = (whale.upsideDown ? Math.sin(time * 2.1) * 0.42 : 0) + bankRad;
+  const roll = computeRollForeshortening(rollRad);
+  ctx.scale(scale, scale * roll.scaleY);
 
   if (whale.depth > 220) {
     rctx.drawGlowSprite(
@@ -619,6 +632,7 @@ export function drawSpermWhale(
   ctx.closePath();
   ctx.fill();
   if (!xrayMode) {
+    drawFlukeVortexWisp(ctx, -28, flukePitch * 0.4, phase, effort, skinAlpha, rctx.xrayAlpha);
     ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
     ctx.lineWidth = rctx.zoomStroke(1.0);
     ctx.beginPath();
@@ -676,24 +690,49 @@ export function drawSpermWhale(
   traceMainBody();
   ctx.fill();
 
-  // Sunlit dorsal caustics wrapping over Spermy's curved back near the surface (0–65 m)
-  if (!xrayMode && whale.depth < 65 && rctx.xrayAlpha < 0.92) {
-    const causticAlpha = Math.max(0, 1 - whale.depth / 65) * 0.36 * skinAlpha;
-    if (causticAlpha > 0.02) {
+  // Local-space procedural cetacean skin grain & sunlit Voronoi caustics inside clipped torso
+  if (rctx.xrayAlpha < 0.92) {
+    const grain = !xrayMode ? getSkinGrainPattern(ctx, 'cetacean') : null;
+    const hasCaustics = !xrayMode && whale.depth < 65;
+    if (grain || hasCaustics) {
       ctx.save();
       traceMainBody();
       ctx.clip();
-      drawDorsalCaustics(ctx, time, -72, 114, -38, 4, causticAlpha, rctx.zoomStroke(2.4));
+      if (grain) {
+        ctx.globalAlpha = 0.22 * skinAlpha;
+        ctx.fillStyle = grain;
+        ctx.fillRect(-76, -40, 194, 76);
+      }
+      if (hasCaustics) {
+        const causticAlpha = Math.max(0, 1 - whale.depth / 65) * 0.36 * skinAlpha;
+        if (causticAlpha > 0.02) {
+          drawDorsalCaustics(ctx, time, -72, 114, -38, 4, causticAlpha, rctx.zoomStroke(2.4));
+        }
+      }
       ctx.restore();
     }
   }
 
-  // Dorsal rim light (sunlit highlight near surface, subtle cool cyan rim at depth)
+  // Subtle bioluminescent bounce from nearby glowing deep-sea prey (> 220 m)
+  if (!xrayMode && (rctx.biolumBounce ?? 0) > 0.04 && rctx.xrayAlpha < 0.85) {
+    const bounce = (rctx.biolumBounce ?? 0) * 0.26 * skinAlpha;
+    const by = rctx.biolumFromBelow ? 18 : -16;
+    ctx.save();
+    ctx.globalAlpha = bounce;
+    ctx.fillStyle = 'rgba(94, 234, 212, 0.75)';
+    ctx.beginPath();
+    ctx.ellipse(18, by, 68, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Pitch-aware dorsal rim light (brighter when flat to surface sun, softer on steep dives)
   if (rctx.xrayAlpha < 0.92) {
     ctx.save();
-    ctx.globalAlpha = skinAlpha;
+    const rimAlpha = computePitchRimAlpha(whale.angle, whale.depth);
+    ctx.globalAlpha = skinAlpha * rimAlpha;
     const isSunlit = whale.depth < 120;
-    ctx.strokeStyle = isSunlit ? 'rgba(186, 238, 255, 0.56)' : 'rgba(125, 211, 252, 0.34)';
+    ctx.strokeStyle = isSunlit ? 'rgba(186, 238, 255, 0.82)' : 'rgba(125, 211, 252, 0.62)';
     ctx.lineWidth = rctx.zoomStroke(2.1);
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -702,6 +741,17 @@ export function drawSpermWhale(
     ctx.quadraticCurveTo(16, -34, -16, -26);
     ctx.quadraticCurveTo(-33, -33, -47, -23);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Subtle flank occlusion shadow under near pectoral flipper
+  if (!xrayMode && rctx.xrayAlpha < 0.85) {
+    ctx.save();
+    ctx.globalAlpha = 0.26 * skinAlpha;
+    ctx.fillStyle = '#07101f';
+    ctx.beginPath();
+    ctx.ellipse(16, 19, 14, 5, 0.48, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -1011,23 +1061,23 @@ export function drawElephantSeal(
   if (seal.facing < 0) ctx.scale(-1, 1);
   if (seal.upsideDown) ctx.scale(1, -1);
 
-  const scale = seal.scale || 1;
-  const rollRad = isSleeping && seal.upsideDown ? Math.sin(time * 1.45) * 0.45 : 0;
-  const roll = computeRollForeshortening(rollRad);
-  ctx.scale(scale, scale * roll.scaleY);
-
   const effort = isSleeping || seal.swimFreq === 0 ? 0 : Math.max(0, 1 - (seal.glideFactor ?? 0));
   const phase = seal.swimPhase ?? time * seal.swimFreq;
   const kick = Math.sin(phase) * 12 * effort;
   const finBob = 0.06 + (Math.sin(phase + 1.0) * 0.14 - 0.06) * effort;
+  const scale = seal.scale || 1;
+  const bankRad = computeDiveTurnBankRad(rctx.turnRateRad ?? 0, effort);
+  const rollRad = (isSleeping && seal.upsideDown ? Math.sin(time * 1.45) * 0.45 : 0) + bankRad;
+  const roll = computeRollForeshortening(rollRad);
+  ctx.scale(scale, scale * roll.scaleY);
 
   const traceBody = (): void => {
     ctx.beginPath();
     ctx.moveTo(61, -11);
     // Adult bull overhanging inflatable proboscis arching over the upper lip
-    ctx.bezierCurveTo(73, -18, 86, -16, 89, -5);
-    ctx.quadraticCurveTo(90, 5, 79, 7);
-    ctx.quadraticCurveTo(73, 7, 70, 9);
+    ctx.bezierCurveTo(75, -21, 90, -18, 93, -5);
+    ctx.quadraticCurveTo(93, 6, 81, 8);
+    ctx.quadraticCurveTo(74, 8, 70, 9);
     ctx.quadraticCurveTo(55, 14, 34, 22);
     ctx.quadraticCurveTo(-8, 30, -56, 9);
     ctx.lineTo(-56, -9);
@@ -1132,16 +1182,39 @@ export function drawElephantSeal(
   traceBody();
   ctx.fill();
 
-  // Sunlit dorsal caustics wrapping over curved back near the surface (0-65 m)
-  if (seal.depth < 65 && xa < 0.92) {
-    const causticAlpha = Math.max(0, 1 - seal.depth / 65) * 0.34;
-    if (causticAlpha > 0.02) {
+  // Local-space dappled wet-hide texture + sunlit Voronoi caustics inside clipped torso
+  if (xa < 0.92) {
+    const grain = getSkinGrainPattern(ctx, 'pinniped');
+    const hasCaustics = seal.depth < 65;
+    if (grain || hasCaustics) {
       ctx.save();
       traceBody();
       ctx.clip();
-      drawDorsalCaustics(ctx, time, -56, 89, -28, 4, causticAlpha, rctx.zoomStroke(2.0));
+      if (grain) {
+        const wetBoost = seal.depth < 80 ? 0.24 : 0.14;
+        ctx.globalAlpha *= wetBoost;
+        ctx.fillStyle = grain;
+        ctx.fillRect(-60, -32, 158, 66);
+      }
+      if (hasCaustics) {
+        const causticAlpha = Math.max(0, 1 - seal.depth / 65) * 0.34;
+        if (causticAlpha > 0.02) {
+          drawDorsalCaustics(ctx, time, -56, 93, -28, 4, causticAlpha, rctx.zoomStroke(2.0));
+        }
+      }
       ctx.restore();
     }
+  }
+
+  // Subtle bioluminescent bounce from nearby glowing deep-sea prey (> 220 m)
+  if ((rctx.biolumBounce ?? 0) > 0.04 && xa < 0.85) {
+    ctx.save();
+    ctx.globalAlpha *= (rctx.biolumBounce ?? 0) * 0.24;
+    ctx.fillStyle = 'rgba(94, 234, 212, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(8, rctx.biolumFromBelow ? 15 : -14, 48, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   // Warm pale belly bounce highlight
@@ -1170,13 +1243,16 @@ export function drawElephantSeal(
   ctx.moveTo(69, 4);
   ctx.quadraticCurveTo(75, 5, 81, 3);
   ctx.stroke();
-  ctx.strokeStyle = seal.depth < 120 ? 'rgba(218, 242, 255, 0.46)' : 'rgba(218, 198, 175, 0.30)';
+  ctx.strokeStyle =
+    seal.depth < 120
+      ? `rgba(218, 242, 255, ${(computePitchRimAlpha(seal.angle, seal.depth) * 0.88).toFixed(2)})`
+      : `rgba(218, 198, 175, ${(computePitchRimAlpha(seal.angle, seal.depth) * 0.75).toFixed(2)})`;
   ctx.lineWidth = rctx.zoomStroke(1.5);
   ctx.beginPath();
   ctx.moveTo(-40, -14);
   ctx.quadraticCurveTo(-10, -27, 32, -21);
   ctx.quadraticCurveTo(52, -19, 64, -12);
-  ctx.bezierCurveTo(74, -17, 84, -15, 87, -7);
+  ctx.bezierCurveTo(75, -20, 88, -17, 91, -7);
   ctx.stroke();
 
   if (seal.jawOpen > 0.08) {

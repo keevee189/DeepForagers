@@ -5,7 +5,7 @@
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-10 | Recorded all recommendations from Gemini's review of Spermy, Elephant Seal & Orca gameplay recordings for item-by-item investigation before locking build scope. |
+| Fix Spec | Approved | 2026-12-13 | *"fix spec approved"* — Scoped to **Wave A (Items 2, 3, 4, 5) + Item 1b (turn banking & spring-damper prey tentacles/ribbons)** on branch `20261213-hero-25d-v2`; full 10–16 node spine skinning deferred to Wave B follow-up. |
 | 2a — Build & Polish | Pending | | |
 | 2b — Checkpoint & Review | Pending | | Commit (`fix(hero-25d-v2): implemented`): |
 | Archived | Pending | | |
@@ -51,7 +51,7 @@ This spec intentionally captures **every** recommendation from the video review 
 - **Investigation questions to settle:**
   - [ ] Should we build a lightweight shared `ts/render/spine25d.ts` helper (cubic/polyline spine + normal offset skinning + `sampleSpine(s)` for X-Ray alignment), or start with a 3–4 control-point turn-bend + articulated lumbar/peduncle chain on Spermy & Elephant Seal?
   - [ ] Which prey appendages (Colossal/Warty Squid tentacles, Deep-Sea Octopus arms, Comb Jelly ribbons) benefit most from a cheap 2nd-order spring lag driven by velocity delta?
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **Split:** **Turn banking on normal dives + spring-damper prey tentacles/ribbons** (`1b`, zero X-Ray coupling risk) are **In Scope**; **full 10–16 node torso spine skinning + `sampleSpine(s)`** is **Deferred to Wave B** (re-evaluate after reviewing Wave A on video).
 
 ---
 
@@ -71,7 +71,7 @@ This spec intentionally captures **every** recommendation from the video review 
   - [ ] Compare a dual-scrolling cached Voronoi caustic tile vs. current `drawDorsalCaustics` at `10 m`, `35 m`, and `60 m` (both desktop `1280×800` and mobile `390×844`).
   - [ ] Prototype pitch-aware sun rim (`dot(surfaceNormal, sunDir)`) + proximity bioluminescent bounce when hunting glowing squid/jellies below `250 m`.
   - [ ] Add a seafloor contact shadow pass projected onto `computeBathymetryBaseDepthAtX` when diver/prey clearance is `< 15 m`.
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **In Scope (Wave A)** — dual-scrolling Voronoi caustic tile (`0–65/85 m`), pitch-aware rim + bioluminescent bounce (`> 250 m`), flipper occlusion, and cached radial seafloor contact shadow (`< 15 m` above mud).
 
 ---
 
@@ -94,7 +94,7 @@ This spec intentionally captures **every** recommendation from the video review 
 - **Investigation questions to settle:**
   - [ ] Add a subtle `0.15×` far-distance scenic silhouette layer (far ice keels in polar `0–180 m`, distant bathymetry ridge parallax layer behind the main seafloor) and tune foreground bokeh scale/contrast so the 5 planes unmistakably read on video.
   - [ ] Test true water-color atmospheric tinting on `z > 0.35` background wildlife (without losing clickability or silhouette clarity).
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **In Scope (Wave A)** — `0.15×` far terrain/ice silhouettes (`0–400 m` / backlit horizons only, none in pitch-black `1,000 m+` water), water-color atmospheric tinting on `z > 0.35` wildlife, and mobile-safe bokeh contrast tuning.
 
 ---
 
@@ -112,7 +112,7 @@ This spec intentionally captures **every** recommendation from the video review 
 - **Investigation questions to settle:**
   - [ ] Build 2–3 cached procedural tile patterns (`slateMottlePattern` for cetaceans, `dappledHidePattern` for pinnipeds, `scaleShimmerPattern` for fish/tuna) and verify zero "shower-door" swimming artifacts when rotating/scaling.
   - [ ] Audit Glass Squid / Comb Jelly / Crown Jelly translucency rims for internal refraction readability at `1280×800` and `390×844`.
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **In Scope (Wave A)** — local-space cached `CanvasPattern` skin grain/wet sheen on **Sperm Whale & Elephant Seal** (zero "shower-door" drift, fades with `skinAlpha`), plus Glass Squid / Comb Jelly / Crown Jelly translucency rim audit.
 
 ---
 
@@ -128,7 +128,7 @@ This spec intentionally captures **every** recommendation from the video review 
   - [ ] Audit Elephant Seal `baseScale`, `mobileScale`, and proboscis/neck-shield silhouette against Spermy and Weddell Seal at `1280×800` and `390×844`.
   - [ ] Add subtle vortex-curl wisps on high-effort fluke strokes and radius-scaled corkscrew wobble to rising Boyle bubbles.
   - [ ] Audit existing benthic silt plume lifetime, upward curl, and opacity near seafloor dives.
-  - [ ] **Decision:** `To investigate`
+  - [x] **Decision:** **In Scope (Wave A)** — Elephant Seal scale & overhanging proboscis audit, radius-scaled corkscrew Boyle bubble wobble, subtle fluke vortex wisps (suppressed in Glide & X-Ray), and benthic silt curl audit.
 
 ---
 

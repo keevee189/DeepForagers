@@ -510,7 +510,8 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       interaction:
         'Hunts 2–4 benthic shelf fish & midwater squids using bumpy hydrodynamic whiskers, and performs dedicated ~30-minute upside-down REM Sleep Spirals around ~300 m!',
     },
-    baseScale: 0.96,
+    baseScale: 1.06,
+    mobileScale: 0.92,
     steeringEnvelope: { baseRx: 88, baseRy: 38 },
     hitTestEnvelope: { rx: 86, ry: 38 },
     hoverHalo: { rx: 84, ry: 36 },
@@ -1253,7 +1254,8 @@ export const DIVER_SPECS: Record<DiverSpecies, DiverSpec> = {
       interaction:
         'Flies underwater with stiff hydrofoil wings after Antarctic silverfish and krill, then flushes millions of trapped plumage micro-bubbles on ascent to outrun patrolling Leopard seals and rocket +2 m straight onto fast ice!',
     },
-    baseScale: 0.96,
+    baseScale: 1.06,
+    mobileScale: 0.92,
     steeringEnvelope: { baseRx: 66, baseRy: 26 },
     hitTestEnvelope: { rx: 66, ry: 34 },
     hoverHalo: { rx: 68, ry: 30 },

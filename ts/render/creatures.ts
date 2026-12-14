@@ -9,6 +9,7 @@ import {
   computeCounterIlluminationIntensity,
   computeIcefishXrayAlpha,
 } from '../data.js';
+import { computeSpringLagOffset } from './depth25d.js';
 import type {
   BurglarAlarmPhase,
   CreatureInstance,
@@ -127,22 +128,25 @@ export function drawPrey(
               : 'rgba(30, 41, 59, 0.52)'
             : prey.data.color;
         ctx.lineWidth = isFeedingTentacle ? 2.2 : isColossal ? (pass === 'back' ? 2.2 : 2.7) : pass === 'back' ? 1.7 : 2.1;
+        const lag = computeSpringLagOffset(28, 0, time, i, isFeedingTentacle ? 1.15 : 0.85);
+        const tipX = -14 - len + lag.dx * 0.65;
+        const tipY = offset + Math.sin(time * 6 + i * 1.3) * 8 + lag.dy * 0.7;
         ctx.beginPath();
         ctx.moveTo(-14, offset);
         ctx.bezierCurveTo(
           -14 - len * 0.4,
-          offset + Math.sin(time * 5 + i) * 9,
-          -14 - len * 0.75,
-          offset - Math.cos(time * 4.5 + i) * 11,
-          -14 - len,
-          offset + Math.sin(time * 6 + i * 1.3) * 8
+          offset + Math.sin(time * 5 + i) * 9 + lag.dy * 0.25,
+          -14 - len * 0.75 + lag.dx * 0.35,
+          offset - Math.cos(time * 4.5 + i) * 11 + lag.dy * 0.45,
+          tipX,
+          tipY
         );
         ctx.stroke();
 
         if (isFeedingTentacle) {
           ctx.fillStyle = '#ffe066';
           ctx.beginPath();
-          ctx.arc(-14 - len + 4, offset + Math.sin(time * 6 + i * 1.3) * 7, 2.2, 0, Math.PI * 2);
+          ctx.arc(tipX + 4, tipY, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -1263,11 +1267,12 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     const hueIdx = Math.round(hue / 30) % 12;
     const [cr, cg, cb] = COMB_GLOW_PALETTE[hueIdx]!;
     rctx.drawGlowSprite(ctx, 0, 0, 26, 31, `comb_${hueIdx}`, cr, cg, cb, 0.50);
-    // Translucent 3D glass bell with inner crown highlight
+    // Translucent 3D glass bell with inner crown highlight + trailing velocity-lagged ribbons
     const dome = ctx.createRadialGradient(-4, -7, 2, 0, 0, 19);
-    dome.addColorStop(0, 'rgba(255, 255, 255, 0.44)');
-    dome.addColorStop(0.45, 'rgba(186, 244, 255, 0.22)');
-    dome.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
+    dome.addColorStop(0, 'rgba(255, 255, 255, 0.50)');
+    dome.addColorStop(0.45, 'rgba(186, 244, 255, 0.24)');
+    dome.addColorStop(0.85, 'rgba(56, 189, 248, 0.14)');
+    dome.addColorStop(1, 'rgba(186, 244, 255, 0.34)');
     ctx.fillStyle = dome;
     ctx.strokeStyle = `hsla(${hue}, 100%, 72%, 0.85)`;
     ctx.lineWidth = 2;
@@ -1275,6 +1280,15 @@ export const CREATURE_RENDERERS: Record<WildlifeKind, CreatureDrawFn> = {
     ctx.ellipse(0, 0, 14, 19, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    for (let tIdx = -1; tIdx <= 1; tIdx += 2) {
+      const lag = computeSpringLagOffset(c.vx, c.vy, t, tIdx, 1.1);
+      ctx.strokeStyle = `hsla(${(hue + tIdx * 40 + 360) % 360}, 95%, 76%, 0.45)`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(tIdx * 4, 17);
+      ctx.quadraticCurveTo(tIdx * 5 + lag.dx * 0.5, 25 + lag.dy * 0.4, tIdx * 6 + lag.dx, 34 + lag.dy);
+      ctx.stroke();
+    }
     for (let r = -1; r <= 1; r++) {
       ctx.strokeStyle = `hsla(${(hue + r * 70 + 360) % 360}, 100%, 72%, 0.92)`;
       ctx.beginPath();

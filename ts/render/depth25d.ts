@@ -416,8 +416,8 @@ export function drawDepthSnowPass(
 
     if (pass === 'fg' && atlas) {
       const sprite = sunlitFactor > 0.35 ? atlas.bubbleSoft : atlas.snowSoft;
-      const d = p.size * Math.min(2.1, scale);
-      ctx.globalAlpha = (sunlitFactor > 0.35 ? 0.52 : deepFactor > 0.5 ? 0.28 : 0.38) * fgFade;
+      const d = p.size * Math.min(2.35, scale);
+      ctx.globalAlpha = (sunlitFactor > 0.35 ? 0.58 : deepFactor > 0.5 ? 0.32 : 0.44) * fgFade;
       ctx.drawImage(sprite, px - d / 2, py - d / 2, d, d);
     } else if (p.glow && deepFactor > 0.14) {
       const pulse = 0.42 + 0.58 * Math.sin(time * 2.2 + p.phase);
@@ -444,8 +444,62 @@ export function drawDepthSnowPass(
   ctx.restore();
 }
 
+let cachedVoronoiTile: HTMLCanvasElement | null = null;
+
+function getVoronoiCausticTile(): HTMLCanvasElement | null {
+  if (cachedVoronoiTile) return cachedVoronoiTile;
+  if (typeof document === 'undefined') return null;
+  const size = 96;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const g = c.getContext('2d');
+  if (!g) return null;
+
+  // Deterministic 12-seed Voronoi cellular field (periodic 3x3 wrap for seamless tiling)
+  const seeds: Array<[number, number]> = [];
+  for (let i = 0; i < 12; i++) {
+    const sx = (((i * 73 + 19) * 37) % size);
+    const sy = (((i * 53 + 41) * 29) % size);
+    seeds.push([sx, sy]);
+  }
+  const img = g.createImageData(size, size);
+  const data = img.data;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let d1 = 1e9;
+      let d2 = 1e9;
+      for (let s = 0; s < seeds.length; s++) {
+        const [sx, sy] = seeds[s]!;
+        let dx = Math.abs(x - sx);
+        let dy = Math.abs(y - sy);
+        if (dx > size * 0.5) dx = size - dx;
+        if (dy > size * 0.5) dy = size - dy;
+        const d = Math.hypot(dx, dy);
+        if (d < d1) {
+          d2 = d1;
+          d1 = d;
+        } else if (d < d2) {
+          d2 = d;
+        }
+      }
+      // Bright crisp ridge along cell boundaries where d2 - d1 is small
+      const edge = Math.max(0, 1 - (d2 - d1) / 9.5);
+      const ridge = Math.pow(edge, 2.2);
+      const idx = (y * size + x) * 4;
+      data[idx] = 185;
+      data[idx + 1] = 246;
+      data[idx + 2] = 255;
+      data[idx + 3] = Math.round(ridge * 215);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  cachedVoronoiTile = c;
+  return c;
+}
+
 /**
- * Draws procedural sunlit caustic ribbons clipped inside the currently active hero path.
+ * Draws dual-scrolling cached Voronoi sunlit caustic networks clipped inside the currently active hero path.
  * Caller is responsible for `ctx.save(); traceBody(); ctx.clip(); ... ctx.restore();`.
  */
 export function drawDorsalCaustics(
@@ -459,6 +513,31 @@ export function drawDorsalCaustics(
   lineWidth = 2.6
 ): void {
   if (alpha <= 0.02) return;
+  const tile = getVoronoiCausticTile();
+  if (tile) {
+    const size = tile.width;
+    const driftA = ((time * 16) % size + size) % size;
+    const driftB = ((-time * 11) % size + size) % size;
+    const yDrift = ((time * 7) % size + size) % size;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = Math.min(0.62, alpha * 1.35);
+    for (let tx = x0 - size; tx <= x1 + size; tx += size) {
+      for (let ty = yTop - size; ty <= yBot + size; ty += size) {
+        ctx.drawImage(tile, tx + driftA, ty + yDrift * 0.5, size, size);
+      }
+    }
+    ctx.globalAlpha = Math.min(0.45, alpha * 0.9);
+    for (let tx = x0 - size; tx <= x1 + size; tx += size * 0.85) {
+      for (let ty = yTop - size; ty <= yBot + size; ty += size * 0.85) {
+        ctx.drawImage(tile, tx + driftB, ty - yDrift * 0.35, size * 0.85, size * 0.85);
+      }
+    }
+    ctx.restore();
+    return;
+  }
+
   const span = x1 - x0;
   const spacing = span / 9;
   const drift = ((time * 18) % spacing + spacing) % spacing;
@@ -1026,4 +1105,310 @@ export function drawThermalPlume3D(
   ctx.fill();
   ctx.restore();
 }
+
+// ==================== HERO 2.5D v2 (WAVE A + ITEM 1b) HELPERS ====================
+
+/**
+ * Computes pitch-aware dorsal rim alpha using `dot(dorsalNormal, overheadSun)` so flat/upward
+ * postures catch stronger downwelling light in `0–120 m`, softening gracefully on steep dives.
+ */
+export function computePitchRimAlpha(angleRad: number, depthM: number): number {
+  const upDot = Math.max(0.18, Math.abs(Math.cos(angleRad)));
+  if (depthM < 120) {
+    const depthFade = 1 - Math.max(0, depthM / 120) * 0.38;
+    return Math.min(0.76, (0.34 + 0.38 * upDot) * depthFade);
+  }
+  return 0.24 + 0.14 * upDot;
+}
+
+/**
+ * Computes proximity bioluminescent bounce intensity (`0..1`) from nearby glowing prey below `220 m`,
+ * plus whether the strongest light source lies below the diver's belly.
+ */
+export function computeBiolumBounceIntensity(
+  heroX: number,
+  heroDepth: number,
+  creatures: ReadonlyArray<{ x: number; depth: number; glow?: boolean; kind?: string }>,
+  pxPerMeter: number
+): { intensity: number; fromBelow: boolean } {
+  if (heroDepth < 220 || creatures.length === 0) return { intensity: 0, fromBelow: false };
+  let best = 0;
+  let fromBelow = false;
+  const maxRangePx = 175;
+  for (let i = 0; i < creatures.length; i++) {
+    const c = creatures[i]!;
+    if (!c.glow && c.kind !== 'comb_jelly' && c.kind !== 'colossal_squid' && c.kind !== 'lanternfish' && c.kind !== 'glass_squid') {
+      continue;
+    }
+    const dx = c.x - heroX;
+    const dy = (c.depth - heroDepth) * pxPerMeter;
+    const dist = Math.hypot(dx, dy);
+    if (dist < maxRangePx) {
+      const strength = Math.pow(1 - dist / maxRangePx, 1.35);
+      if (strength > best) {
+        best = strength;
+        fromBelow = dy > 6;
+      }
+    }
+  }
+  return { intensity: Math.min(1, best), fromBelow };
+}
+
+let cachedContactShadowSprite: HTMLCanvasElement | null = null;
+
+function getContactShadowSprite(): HTMLCanvasElement | null {
+  if (cachedContactShadowSprite) return cachedContactShadowSprite;
+  if (typeof document === 'undefined') return null;
+  const w = 128;
+  const h = 48;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.save();
+  g.translate(w / 2, h / 2);
+  g.scale(1, h / w);
+  const grad = g.createRadialGradient(0, 0, 4, 0, 0, w / 2);
+  grad.addColorStop(0, 'rgba(4, 10, 20, 0.72)');
+  grad.addColorStop(0.55, 'rgba(6, 14, 28, 0.34)');
+  grad.addColorStop(1, 'rgba(6, 14, 28, 0)');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.arc(0, 0, w / 2, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+  cachedContactShadowSprite = c;
+  return c;
+}
+
+/**
+ * Draws a cached elliptical seafloor contact shadow when a diver cruises within `15 m` of the seabed.
+ * Uses a pre-rendered radial sprite (zero live blur) and fades cleanly in X-Ray mode.
+ */
+export function drawSeafloorContactShadow(
+  ctx: CanvasRenderingContext2D,
+  screenX: number,
+  floorY: number,
+  clearanceM: number,
+  shadowWidthPx: number,
+  xrayAlpha: number
+): void {
+  if (clearanceM < -1 || clearanceM >= 15) return;
+  const sprite = getContactShadowSprite();
+  if (!sprite) return;
+  const proximity = Math.max(0, Math.min(1, 1 - Math.max(0, clearanceM) / 15));
+  const xrayFade = Math.max(0, 1 - 0.85 * xrayAlpha);
+  const alpha = proximity * 0.44 * xrayFade;
+  if (alpha <= 0.02) return;
+
+  const w = shadowWidthPx * (0.85 + 0.35 * (1 - proximity));
+  const h = w * 0.24;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(sprite, screenX - w / 2, floorY - h * 0.45, w, h);
+  ctx.restore();
+}
+
+/**
+ * Computes ambient water-color atmospheric tinting for distant `z > 0.35` wildlife,
+ * blending hue/contrast toward the local depth's water column.
+ */
+export function computeAtmosphericWaterTint(
+  z: number,
+  cameraDepth: number
+): { hazeAlpha: number; tintColor: string; tintMix: number } {
+  const hazeAlpha = depthHazeAlpha(z);
+  const tintMix = z > 0.35 ? Math.min(0.38, (z - 0.35) * 0.58) : 0;
+  const tintColor =
+    cameraDepth < 140
+      ? 'rgb(20, 108, 148)'
+      : cameraDepth < 420
+        ? 'rgb(14, 54, 98)'
+        : 'rgb(8, 22, 48)';
+  return { hazeAlpha, tintColor, tintMix };
+}
+
+/**
+ * Renders the `0.15x` far-distance scenic silhouette plane (polar ice keels in `0–180 m`,
+ * distant twilight canyon ridges in `100–400 m`). Suppressed in pitch-black `> 450 m` mid-water.
+ */
+export function drawFarParallaxHorizon(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  cameraX: number,
+  cameraDepth: number,
+  surfaceY: number,
+  xrayAlpha: number,
+  isPolar: boolean
+): void {
+  const xrayFade = Math.max(0, 1 - 0.85 * xrayAlpha);
+  if (xrayFade <= 0.02) return;
+
+  // Polar under-ice keels in sunlit/upper twilight (0-180 m)
+  if (isPolar && cameraDepth < 180 && surfaceY > -40) {
+    const fade = Math.max(0, 1 - cameraDepth / 180) * 0.32 * xrayFade;
+    if (fade > 0.02) {
+      const pxShift = cameraX * 0.15;
+      ctx.save();
+      ctx.fillStyle = `rgba(148, 210, 238, ${fade.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(0, Math.max(0, surfaceY));
+      for (let sx = 0; sx <= width + 48; sx += 48) {
+        const wx = pxShift + sx;
+        const keel =
+          Math.max(0, Math.sin(wx * 0.0055 + 0.8) * 34 + Math.cos(wx * 0.012 - 0.4) * 16) + 8;
+        ctx.lineTo(sx, Math.max(0, surfaceY) + keel);
+      }
+      ctx.lineTo(width, Math.max(0, surfaceY));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Distant twilight canyon ridge silhouettes (100-420 m only; zero fake silhouettes in Midnight Zone)
+  if (cameraDepth >= 80 && cameraDepth <= 420) {
+    const env = Math.sin(Math.min(1, Math.max(0, (cameraDepth - 80) / 340)) * Math.PI);
+    const fade = env * 0.26 * xrayFade;
+    if (fade > 0.02) {
+      const pxShift = cameraX * 0.15;
+      const baseY = height * 0.82;
+      ctx.save();
+      ctx.fillStyle = `rgba(10, 32, 62, ${fade.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      for (let sx = 0; sx <= width + 40; sx += 40) {
+        const wx = pxShift + sx;
+        const ridge = Math.sin(wx * 0.0038 + 2.1) * 28 + Math.cos(wx * 0.0082) * 14;
+        ctx.lineTo(sx, baseY + ridge);
+      }
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+const skinPatternCache = new Map<'cetacean' | 'pinniped', CanvasPattern | null>();
+
+/**
+ * Returns a cached `64x64` local-space skin texture `CanvasPattern` (`cetacean` slate mottle + micro-scars
+ * or `pinniped` dappled wet hide). Applied inside `ctx.clip()` in local diver space so it moves with the animal.
+ */
+export function getSkinGrainPattern(
+  ctx: CanvasRenderingContext2D,
+  variant: 'cetacean' | 'pinniped'
+): CanvasPattern | null {
+  if (skinPatternCache.has(variant)) return skinPatternCache.get(variant) ?? null;
+  if (typeof document === 'undefined') return null;
+
+  const size = 64;
+  const tile = document.createElement('canvas');
+  tile.width = size;
+  tile.height = size;
+  const g = tile.getContext('2d');
+  if (!g) return null;
+
+  if (variant === 'cetacean') {
+    for (let i = 0; i < 42; i++) {
+      const px = ((i * 37 + 11) * 19) % size;
+      const py = ((i * 53 + 7) * 23) % size;
+      const r = 1.2 + (i % 4) * 0.9;
+      g.fillStyle = i % 3 === 0 ? 'rgba(186, 224, 255, 0.16)' : 'rgba(8, 18, 34, 0.22)';
+      g.beginPath();
+      g.arc(px, py, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    // Faint pale squid-sucker micro-rings
+    g.strokeStyle = 'rgba(210, 238, 255, 0.18)';
+    g.lineWidth = 0.85;
+    for (let j = 0; j < 4; j++) {
+      const rx = (j * 17 + 13) % (size - 8) + 4;
+      const ry = (j * 23 + 9) % (size - 8) + 4;
+      g.beginPath();
+      g.arc(rx, ry, 2.2 + (j % 2), 0, Math.PI * 2);
+      g.stroke();
+    }
+  } else {
+    // Dappled pinniped wet-hide sheen speckles
+    for (let i = 0; i < 48; i++) {
+      const px = ((i * 43 + 5) * 17) % size;
+      const py = ((i * 29 + 13) * 31) % size;
+      const rx = 2.0 + (i % 3) * 1.1;
+      const ry = 1.2 + (i % 2) * 0.8;
+      g.fillStyle = i % 2 === 0 ? 'rgba(235, 222, 200, 0.18)' : 'rgba(34, 24, 16, 0.20)';
+      g.beginPath();
+      g.ellipse(px, py, rx, ry, (i % 5) * 0.3, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  const pattern = ctx.createPattern(tile, 'repeat');
+  skinPatternCache.set(variant, pattern);
+  return pattern;
+}
+
+/**
+ * Computes physically authentic helical/zig-zag lateral wobble (px) for rising Boyle bubbles `> 1.5 px`.
+ */
+export function computeBoyleBubbleWobblePx(radiusPx: number, lifeElapsedSec: number, phaseSeed: number): number {
+  if (radiusPx <= 1.5) return 0;
+  const amp = Math.min(5.5, (radiusPx - 1.5) * 1.15);
+  return Math.sin(lifeElapsedSec * 5.2 + phaseSeed) * amp;
+}
+
+/**
+ * Draws subtle hydrodynamic vortex-curl wisps behind a strong fluke stroke; suppressed in Glide & X-Ray.
+ */
+export function drawFlukeVortexWisp(
+  ctx: CanvasRenderingContext2D,
+  tailX: number,
+  tailY: number,
+  phase: number,
+  effort: number,
+  skinAlpha: number,
+  xrayAlpha: number
+): void {
+  if (effort <= 0.35 || xrayAlpha >= 0.3) return;
+  const alpha = (effort - 0.35) * 0.28 * skinAlpha * (1 - xrayAlpha / 0.3);
+  if (alpha <= 0.015) return;
+  const curlDir = Math.sin(phase) >= 0 ? 1 : -1;
+  ctx.save();
+  ctx.strokeStyle = `rgba(186, 238, 255, ${alpha.toFixed(3)})`;
+  ctx.lineWidth = 1.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(tailX - 10, tailY + curlDir * 7, 7, curlDir > 0 ? 0.4 : -2.6, curlDir > 0 ? 2.5 : -0.5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Computes longitudinal roll banking (`rad`) during normal diving/repositioning turns.
+ */
+export function computeDiveTurnBankRad(angleVelRadPerSec: number, effort: number): number {
+  const raw = Math.max(-0.28, Math.min(0.28, angleVelRadPerSec * 0.45 * (0.4 + 0.6 * effort)));
+  return Number.isFinite(raw) ? raw : 0;
+}
+
+/**
+ * Computes seek-safe 2nd-order spring-damper lag offsets for trailing squid tentacles, octopus arms, and jelly ribbons.
+ */
+export function computeSpringLagOffset(
+  velX: number,
+  velY: number,
+  time: number,
+  index: number,
+  flex = 1
+): { dx: number; dy: number } {
+  const speed = Math.min(180, Math.hypot(velX, velY));
+  const sway = Math.sin(time * 4.4 + index * 1.15) * (1.8 + speed * 0.018) * flex;
+  const trailX = -Math.max(-14, Math.min(14, velX * 0.045)) * flex;
+  const trailY = -Math.max(-10, Math.min(10, velY * 0.035)) * flex + sway;
+  return { dx: trailX, dy: trailY };
+}
+
 
