@@ -5399,7 +5399,7 @@ function drawMantaTelemetryCard(
 
   rows.forEach((r, idx) => {
     const ry = y + 39 + idx * 36.5;
-    ctx.font = '700 8.8px Outfit, sans-serif';
+    ctx.font = '700 9.5px Outfit, sans-serif';
     ctx.fillStyle = '#94b8cf';
     ctx.fillText(r.label, x + 12, ry);
     ctx.font = '800 11px Nunito, sans-serif';
