@@ -67,6 +67,7 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 
 | Id | Goal | Status | Suitability |
 | :--- | :--- | :--- | :--- |
+| [`test-helpers`](./test-helpers/DESIGN.md) | Shared `repoRoot()` / `scanSources()` for tests; run this first | Exploring | local-ok |
 | [`font-floor-iguana-thermometer`](./font-floor-iguana-thermometer/DESIGN.md) | `TURN BACK` 9 → 9.5 px | Exploring | local-ok |
 | [`font-floor-mantis-phase-badge`](./font-floor-mantis-phase-badge/DESIGN.md) | Mantis phase badge 9.2 → 9.5 px | Exploring | local-ok |
 | [`font-floor-manta-lens-caption`](./font-floor-manta-lens-caption/DESIGN.md) | Manta lens caption 9.6 → 9.5 px | Exploring | local-ok |
@@ -75,6 +76,27 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 | [`font-floor-dolphin-card-labels`](./font-floor-dolphin-card-labels/DESIGN.md) | Dolphin card keys (+ hidden mobile value) 9 → 9.5 px | Exploring | local-ok |
 | [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md) | Emerald Lens inset r 74 → 56 on phones | Exploring | local-ok |
 | [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md) | Gimbal badge clears `FLUID SHIELD DOME` | Exploring | needs bigger model |
+
+Recommended order: `test-helpers` → `canvas-type-scale-guard` → the 6 `font-floor-*` → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
+
+### Test skeleton
+New card tests start from this (helpers from `test-helpers`; until that card lands, copy `REPO_ROOT` from `tests/standards-sync.test.ts`, which goes up **two** levels):
+```ts
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { scanSources } from './helpers/repo.js';
+import { someExport } from '../ts/path/to/module.js';
+
+describe('<card id>', () => {
+  it('<behaviour>', () => {
+    assert.equal(someExport(/* input */), /* expected */);
+  });
+  it('no copies left', () => {
+    assert.deepEqual(scanSources('ts/render/episodes', '<needle>'), []); // throws if it scanned 0 files
+  });
+});
+```
+Run every new assertion on the unfixed code first and confirm each one fails.
 
 Candidates checked and found already fixed on `20261214` (no card):
 - **1. Atlas legend counts:** `#atlas-legend-divers` / `#atlas-legend-episodes` are now set from the live entries in `_syncTotalCountLabels()` (`ts/ui/controllers.ts:2891`), added in `b28ce8f`.
