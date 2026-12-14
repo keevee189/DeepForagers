@@ -44,5 +44,5 @@ Other heroes (leatherback, beaked whale) even if they show the same overlap: not
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
-| `/check-code <base-branch> plans/fixes/micro/bluefin-waterline-pill-clearance` | | | Reviewed sha; verdict; deferred |
-| `/check-ui plans/fixes/micro/bluefin-waterline-pill-clearance <base-branch> <url>` | | | |
+| `/check-code 20261214 plans/fixes/micro/bluefin-waterline-pill-clearance` | PASS | 2026-12-14 | Reviewed 5903d33 (fix 859a682); Must-Fix: 0; deferred: test nits (`isFinite` → `Number.isFinite`, literal 8 → `HUD_PILL_PAD`) |
+| `/check-ui plans/fixes/micro/bluefin-waterline-pill-clearance 20261214 http://localhost:8124/` | PASS | 2026-12-14 | Reviewed 5903d33 (built from 5903d33); X-Ray pills about 20 px clear of the waterline from 18 m down, at 1280×800 and 390×844; Must-Fix: 0; deferred: none |

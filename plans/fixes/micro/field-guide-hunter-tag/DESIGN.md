@@ -49,5 +49,5 @@ Which diver hunts which prey (the sets in `getPreyCatalogForDiver`), the Neighbo
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS | 2026-12-14 | 482/482 tests; new test 6/6; build not run (shared dist/ served on 8123) |
-| `/check-code <base-branch> plans/fixes/micro/field-guide-hunter-tag` | | | Reviewed sha; verdict; deferred |
-| `/check-ui plans/fixes/micro/field-guide-hunter-tag <base-branch> <url>` | | | |
+| `/check-code 20261214 plans/fixes/micro/field-guide-hunter-tag` | PASS | 2026-12-14 | Reviewed 5903d33 (fix 4c3bae1); Must-Fix: 0; deferred: two near-duplicate tests |
+| `/check-ui plans/fixes/micro/field-guide-hunter-tag 20261214 http://localhost:8124/` | PASS | 2026-12-14 | Reviewed 5903d33 (built from 5903d33); bluefin and whale tags correct, no clipping at 390×844; Must-Fix: 0; deferred: none |

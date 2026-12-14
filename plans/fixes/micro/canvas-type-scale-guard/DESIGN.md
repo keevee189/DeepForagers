@@ -51,5 +51,5 @@ Changing any font size in `ts/` (each baseline entry is a later fix), template-s
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS (489/489) | 2026-12-14 | all suites green, 2 new test cases |
-| `/check-code <base-branch> plans/fixes/micro/canvas-type-scale-guard` | | | Reviewed sha; verdict; deferred |
+| `/check-code 20261214 plans/fixes/micro/canvas-type-scale-guard` | PASS | 2026-12-14 | Reviewed 5903d33; guard proven: fails without baseline (6 sites), flags a new 8 px font and a stale entry; Must-Fix: 0; deferred: duplicated scan loop (see `test-helpers`), redundant `num === 30`, one-line baseline JSON |
 | `/check-ui` | N/A — test-only, nothing shipped changes | | |

@@ -56,5 +56,5 @@ The spotlight badge overlaps from the same report (`placeSpotlightBadge` in `ts/
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS (487/487) | 2026-12-14 | Build not run (shared dist/). Source scan fixed after review: it read dist-test/ and checked nothing |
-| `/check-code <base-branch> plans/fixes/micro/replay-pill-top-clamp` | | | Reviewed sha; verdict; deferred |
-| `/check-ui plans/fixes/micro/replay-pill-top-clamp <base-branch> <url>` | | | |
+| `/check-code 20261214 plans/fixes/micro/replay-pill-top-clamp` | PASS AFTER FIXES | 2026-12-14 | Reviewed 5903d33 (fix 0ff33e6 + 19cb474); Must-Fix: 1 — replay-time Tier 3 badges at fixed y=138 (cuttlefish, mantis, electric ray ×2, gannet) overlap the moved pill on phones (high-speed-replay-spec §4); fix: `max(138, replayPillTopY + 44)` + overlap test; deferred: none |
+| `/check-ui plans/fixes/micro/replay-pill-top-clamp 20261214 http://localhost:8124/` | PASS AFTER FIXES | 2026-12-14 | Reviewed 5903d33 (built from 5903d33); Must-Fix: 1 (same badge overlap, seen in all 4 episodes at 390×844; desktop clean); Should-Fix: cuttlefish phone pill runs under the Skin & Buoyancy card; 1.0× REAL SPEED badges touch the phone telemetry bar (pre-existing) |
