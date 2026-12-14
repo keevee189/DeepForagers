@@ -6205,10 +6205,10 @@ export function drawDolphinMudRingEpisode(
   let ty = cardRect.y + (layout.mob ? 34 : 38);
   for (const [k, v] of tRows) {
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 9px Nunito, sans-serif';
+    ctx.font = '700 9.5px Nunito, sans-serif';
     ctx.fillText(k, cardRect.x + 10, ty);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = layout.mob ? '800 9px Nunito, sans-serif' : '800 10px Nunito, sans-serif';
+    ctx.font = layout.mob ? '800 9.5px Nunito, sans-serif' : '800 10px Nunito, sans-serif';
     ctx.fillText(v, cardRect.x + 10, ty + 12);
     ty += rowStep;
   }
