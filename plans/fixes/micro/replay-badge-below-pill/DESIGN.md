@@ -61,5 +61,5 @@ The 1.0× REAL SPEED badges at y = 108 (card `real-speed-badge-clear-telemetry`)
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm test` | PASS (494/494, includes 5 new) | 2026-12-14 | `replayBadgeY` added; 5 badge Y sites updated; all suites green |
-| `/check-code 20261214 plans/fixes/micro/replay-badge-below-pill` | | | |
-| `/check-ui` (phone, 4 episodes, ch3 replay) — bigger model | | | |
+| `/check-code 20261214 plans/fixes/micro/replay-badge-below-pill` | PASS | 2026-12-14 | Reviewed 4130008; matches the card exactly; Must-Fix: 0; deferred: test comment says pill at 118 (it is 112); fail-first run not recorded; opencode trailer missing (process) |
+| `/check-ui plans/fixes/micro/replay-badge-below-pill 20261214 http://localhost:8124/` | PASS | 2026-12-14 | Reviewed 4130008 (built from 4130008); 390×844: all 5 badges below the pill, ms clock readable (cuttlefish, mantis, ray ×2, gannet); 0 errors; desktop unchanged (138 by test); Must-Fix: 0 |

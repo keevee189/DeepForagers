@@ -54,11 +54,11 @@ On *"Verified, archive the fix"*, move the card to `plans/fixes/shipped/<id>/` (
 
 | # | Id | Goal | Status | Suitability |
 | :-: | :--- | :--- | :--- | :--- |
-| 2 | [`replay-pill-top-clamp`](./replay-pill-top-clamp/DESIGN.md) | Replay pills clear the mobile telemetry bar | Implemented (`0ff33e6`, `19cb474`); review PASS AFTER FIXES | local-ok |
+| 2 | [`replay-pill-top-clamp`](./replay-pill-top-clamp/DESIGN.md) | Replay pills clear the mobile telemetry bar | Implemented (`0ff33e6`, `19cb474`, `4130008`); review PASS | local-ok |
 | 4 | [`field-guide-hunter-tag`](./field-guide-hunter-tag/DESIGN.md) | Field Guide names the diver that really hunts a prey | Implemented (`4c3bae1`) | local-ok |
 | 5 | [`bluefin-waterline-pill-clearance`](./bluefin-waterline-pill-clearance/DESIGN.md) | Bluefin X-ray pills stay off the wave crest | Implemented (`859a682`) | needs bigger model |
 | 8 | [`canvas-type-scale-guard`](./canvas-type-scale-guard/DESIGN.md) | Test that flags canvas font sizes off the scale | Implemented (`5903d33`) | local-ok |
-| 9 | [`replay-badge-below-pill`](./replay-badge-below-pill/DESIGN.md) | Replay-time badges stack below the replay pill on phones (review Must-Fix) | **Approved** | local-ok |
+| 9 | [`replay-badge-below-pill`](./replay-badge-below-pill/DESIGN.md) | Replay-time badges stack below the replay pill on phones (review Must-Fix) | Implemented (`4130008`); review PASS | local-ok |
 | 10 | [`cuttlefish-pill-vs-tier4-card`](./cuttlefish-pill-vs-tier4-card/DESIGN.md) | Cuttlefish replay pill clears its Tier 4 card on phones | Exploring | needs bigger model |
 | 11 | [`real-speed-badge-clear-telemetry`](./real-speed-badge-clear-telemetry/DESIGN.md) | 1.0× REAL SPEED badges clear the phone telemetry bar | Exploring | needs bigger model |
 
