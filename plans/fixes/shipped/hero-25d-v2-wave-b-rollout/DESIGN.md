@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-13 | *"fix spec approved"* — Scoped to `weddell_seal`, `narwhal`, `beaked_whale`, `bluefin_tuna` on branch `20261213-hero-25d-v2-wave-b-rollout`. |
 | 2a — Build & Polish | Done | 2026-12-13 | Implemented `weddell`, `narwhal`, `beaked_whale`, `bluefin_tuna` spine rollout; Vijay verified live (*"verified. it looks good."*). |
 | 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(hero-25d-v2-wave-b-rollout): implemented`): `fa3b2cb`; `/check-code` & `/check-ui` both `PASS`. |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-14 | *"verified archive the fix"* — Moved to `plans/fixes/shipped/hero-25d-v2-wave-b-rollout/`. |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md)
