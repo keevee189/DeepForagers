@@ -50,6 +50,6 @@ Changing any font size in `ts/` (each baseline entry is a later fix), template-s
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm test` | | | |
+| `npm run typecheck && npm test` | PASS (489/489) | 2026-12-14 | all suites green, 2 new test cases |
 | `/check-code <base-branch> plans/fixes/micro/canvas-type-scale-guard` | | | Reviewed sha; verdict; deferred |
 | `/check-ui` | N/A — test-only, nothing shipped changes | | |
