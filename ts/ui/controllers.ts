@@ -1741,10 +1741,11 @@ export class OverlaysController {
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
     this.closeMeetKameCard({ restoreFocus: false });
+    this.dom.btnMeetKame.classList.remove('hidden');
     this.dom.btnMeetKame.disabled = false;
     this.dom.btnMeetKame.title = 'Meet Kame';
     this.dom.btnMeetKame.setAttribute('aria-label', 'Meet Kame');
-    this.dom.geminiEyebrowIcon.innerHTML = kameIconSvg('kame-icon-svg icon-2xs', {
+    this.dom.geminiEyebrowIcon.innerHTML = kameIconSvg('kame-icon-svg', {
       stage: this.host.getKameStage(),
     });
     this.dom.geminiEyebrowText.textContent = 'ASK KAME';
@@ -1815,12 +1816,13 @@ export class OverlaysController {
     this.host.renderEntityPortrait(this.dom.geminiPortrait, sceneFactData.portraitTarget);
     this.closeMeetKameCard({ restoreFocus: false });
     const geminiOnline = this.host.isGeminiEnabled();
+    this.dom.btnMeetKame.classList.toggle('hidden', !geminiOnline);
     this.dom.btnMeetKame.disabled = !geminiOnline;
     this.dom.btnMeetKame.title = geminiOnline ? 'Meet Kame' : 'Dive Story Log';
     this.dom.btnMeetKame.setAttribute('aria-label', geminiOnline ? 'Meet Kame' : 'Dive Story Log');
     this.dom.geminiEyebrowIcon.innerHTML = geminiOnline
-      ? kameIconSvg('kame-icon-svg icon-2xs', { stage: this.host.getKameStage() })
-      : iconHtml('archive', 'icon-2xs');
+      ? kameIconSvg('kame-icon-svg', { stage: this.host.getKameStage() })
+      : '';
     this.dom.geminiEyebrowText.textContent = geminiOnline ? 'YOUR STORY WITH KAME' : 'YOUR DIVE STORY LOG';
     this.dom.geminiEntityName.textContent = sceneFactData.name;
     this.dom.geminiEntityName.title = sceneFactData.name;
