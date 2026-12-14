@@ -8,7 +8,7 @@
 | Fix Spec | Approved | 2026-12-13 | *"fix spec approved"* — Scoped to **Wave A (Items 2, 3, 4, 5) + Item 1b (turn banking & spring-damper prey tentacles/ribbons)** on branch `20261213-hero-25d-v2`; full 10–16 node spine skinning deferred to Wave B follow-up. |
 | 2a — Build & Polish | Done | 2026-12-13 | Wave A + Item 1b implemented; Vijay inspected live (*"the skin looks gorgeous :)"*, *"ready for review"*). |
 | 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(hero-25d-v2): implemented`): `13bdb28`, fixes at `1304f7c`; `/check-code` & `/check-ui` both `PASS`. |
-| Archived | Pending | | |
+| Archived | Done | 2026-12-14 | Archived to `plans/fixes/shipped/hero-25d-v2/` and merged into `20261213` (*"Ok. lets do it."*). |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`
 - **Governing standards (if Track B):** [`dimensional-rendering-spec.md`](../../../rules/standards/dimensional-rendering-spec.md), [`x-ray-spec.md`](../../../rules/standards/x-ray-spec.md), [`episode-pacing-and-continuity-spec.md`](../../../rules/standards/episode-pacing-and-continuity-spec.md), [`canvas-callouts-spec.md`](../../../rules/standards/canvas-callouts-spec.md)
