@@ -30,7 +30,7 @@ import {
   computeSpotlightEnvelope,
   getDiverMaxDepthScaleM,
   isHeroInspectCard,
-  getPreyCatalogForDiver,
+  preyHunterTag,
 } from '../data.js';
 import { DIVER_ORDER, DIVER_SPECS, getDiverSpec } from '../divers.js';
 import {
@@ -2338,7 +2338,6 @@ export class OverlaysController {
     const filter = this.activeGuideFilter;
 
     if (tab === 'prey') {
-      const activePrey = getPreyCatalogForDiver(s.diver);
       const items = PREY_CATALOG.filter((p) => {
         if (filter === 'discovered') return discoveredPrey.has(p.id);
         if (filter === 'pelagic' || filter === 'benthic') return p.habitat === filter;
@@ -2353,12 +2352,12 @@ export class OverlaysController {
 
       for (const p of items) {
         const found = discoveredPrey.has(p.id);
-        const isAvailableForActive = activePrey.some((item) => item.id === p.id);
         const habitatLabel = p.habitat === 'benthic' ? 'Seafloor' : 'Midwater';
         const zoneColor = p.maxDepth > 1000 ? '#a78bfa' : '#4d8cff';
-        const exclusiveTag = isAvailableForActive
-          ? ''
-          : '<span class="specimen-tag">Whale Only</span>';
+        const hunterTag = preyHunterTag(p.id, s.diver);
+        const exclusiveTag = hunterTag
+          ? `<span class="specimen-tag">${hunterTag}</span>`
+          : '';
         const el = document.createElement('div');
         el.className = `guide-item ${found ? 'discovered' : 'undiscovered'}`;
         el.innerHTML = `

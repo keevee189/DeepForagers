@@ -1,5 +1,5 @@
 # Micro-Spec: Field Guide names the diver that really hunts a prey (`field-guide-hunter-tag`)
-- **Status:** Exploring
+- **Status:** Implemented (pending /check-code) — built by opencode; Vijay, 2026-12-14: "pls commit" after review (no explicit "Fix spec approved" before the build)
 - **Suitability:** local-ok — one pure function with table-driven tests and a one-line call-site swap.
 - **Track:** A (UI) — text only, no state or routing change
 - **Source:** [`plans/fixes/shipped/known-text-leaks/DESIGN.md`](../../shipped/known-text-leaks/DESIGN.md) §4 `/check-ui` row, deferred item (2).
@@ -48,6 +48,6 @@ Which diver hunts which prey (the sets in `getPreyCatalogForDiver`), the Neighbo
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
+| `npm run typecheck && npm test` | PASS | 2026-12-14 | 482/482 tests; new test 6/6; build not run (shared dist/ served on 8123) |
 | `/check-code <base-branch> plans/fixes/micro/field-guide-hunter-tag` | | | Reviewed sha; verdict; deferred |
 | `/check-ui plans/fixes/micro/field-guide-hunter-tag <base-branch> <url>` | | | |

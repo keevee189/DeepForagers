@@ -5,7 +5,7 @@
  * All depths are in meters (`m`), pressures in atmospheres (`atm`), and temperatures in `°C`.
  */
 
-import { DIVER_SPECS } from './divers.js';
+import { DIVER_ORDER, DIVER_SPECS } from './divers.js';
 import {
   OCEAN_ZONES,
   PREY_CATALOG,
@@ -697,6 +697,25 @@ export function getPreyCatalogForDiver(diver: DiverSpecies): readonly PreyItem[]
     return PREY_CATALOG.filter((p) => p.id !== 'colossal_squid' && p.region !== 'arctic' && p.region !== 'north_atlantic' && p.region !== 'north_pacific');
   }
   return PREY_CATALOG.filter((p) => p.region !== 'arctic' && p.region !== 'north_atlantic' && p.region !== 'north_pacific');
+}
+
+/** Field Guide tag for a prey the active diver cannot catch: '' if it can; else who can. */
+export function preyHunterTag(preyId: string, activeDiver: DiverSpecies): string {
+  const activeCatalog = getPreyCatalogForDiver(activeDiver);
+  if (activeCatalog.some((p) => p.id === preyId)) return '';
+
+  const hunters: { shortLabel: string }[] = [];
+  for (const diver of DIVER_ORDER) {
+    if (diver === activeDiver) continue;
+    const cat = getPreyCatalogForDiver(diver);
+    if (cat.some((p) => p.id === preyId)) {
+      hunters.push(DIVER_SPECS[diver as DiverSpecies]);
+    }
+  }
+  if (hunters.length === 0) return '';
+  if (hunters.length === 1) return `${hunters[0]!.shortLabel} Only`;
+  if (hunters.length === 2) return `${hunters[0]!.shortLabel} & ${hunters[1]!.shortLabel}`;
+  return 'Other Divers';
 }
 
 /** Select a randomized trip plan (foraging dives have 3–4 distinct prey catches at varied depths; sleep dives have 0 hunts). */
