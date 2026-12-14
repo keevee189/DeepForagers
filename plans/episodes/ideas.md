@@ -81,16 +81,6 @@ _None — Episode 24 ("The Mud-Ring Net") is now implemented and archived in [sh
 - **Foraging & Physiology Highlights**: Anatomical **cranial *rete mirabile*** (Alexander 1996) likely warms the brain and eyes during abyssal dives—note that cranial temperature elevation is **inferred rather than directly measured in situ**, so any HUD thermal readout must be framed qualitatively/hedged.
 - **X-Ray (`X`) Showcase**: Cartilaginous wing radials, cranial *rete mirabile* vascular net, and surface-to-abyss thermal budget.
 
-#### 8. Hero Diver Candidate C: Cuvier's Beaked Whale (*Ziphius cavirostris*) — "The Silent 3,000-Meter Ghost" (`0–2,992 m`, `300 atm` • Hero Diver) · `[Implemented]`
-- **WOW & Animation Rationale**: Extreme `2,992 m` / `300 atm` record-holder with recessed flipper pockets and piston-tongue suction vortex, but visually overlaps heavily with our flagship Sperm Whale deep-squid dive.
-- **Design Package**: [DESIGN.md](./diver-c-cuviers-beaked-whale/DESIGN.md) • [Interactive Preview (`preview.html`)](./diver-c-cuviers-beaked-whale/preview.html)
-- **Foraging & Physiology Highlights**:
-  - **Deepest-Diving Mammal on Earth**: Dives to `2,992 m` (`300 atm`) for up to `3 h 42 m` on a single breath.
-  - **Acoustic Stealth & Flipper Pockets**: Dives in total sonar silence down past `250–400 m` (evading orcas), tucks pectoral flippers into recessed body pockets to minimize drag, and ascends along a slow, shallow diagonal trajectory.
-  - **Piston-Tongue Suction Feeding**: Nearly toothless; generates rapid intra-oral negative pressure to vacuum abyssal squid whole.
-  - **X-Ray (`X`) Showcase**: Recessed flipper-pocket streamlining, silent-to-active sonar transition, and piston-tongue suction vortex.
-- **Planned Architecture Hook**: Add `'beaked_whale'` to `DiverSpecies` (`ts/types.ts`) and `DIVER_SPECS` (`ts/divers.ts`), extend depth scale to `3,000 m`, and add diagonal silent-ascent kinematics in `ts/simEngine.ts`.
-
 #### 9. Whale Shark (*Rhincodon typus*) — "The Spotted Abyssal Cruiser" (`0–1,928 m`, Tropical Oceans: Red Sea, Ningaloo, Galápagos, Yucatán • Hero Diver) · `[Backlog]`
 - **WOW & Animation Rationale**: Iconic spotted silhouette, but its two headline mechanics (cross-flow non-clogging filter pads + deep cold plunge / surface thermal recharge) overlap directly with shipped **Episode 17 (Reef Manta Ray)** and **Episode 19 (Scalloped Hammerhead)**.
 - **Foraging & Physiology Highlights**: Plunges to `1,928 m` (`194 atm`) into `3°C` abyssal water before basking at the sunlit surface to recharge body heat; filters plankton with **non-clogging cross-flow gill pads**.
