@@ -1846,7 +1846,7 @@ function igDrawThermometer(
   ctx.translate(tx + tw + 12, markY);
   ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = '#fca5a5';
-  ctx.font = '800 9px system-ui, -apple-system, sans-serif';
+  ctx.font = '800 9.5px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('TURN BACK', 0, 3);
   ctx.restore();
