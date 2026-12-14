@@ -3514,7 +3514,7 @@ function drawMantisTelemetryCard(
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = isFlash ? '#fefce8' : isHot ? '#fef3c7' : '#cffafe';
-  ctx.font = '800 9.2px Nunito, sans-serif';
+  ctx.font = '800 9.5px Nunito, sans-serif';
   ctx.fillText(ep.phaseLabel.toUpperCase(), bx + boxW * 0.5, badgeY + 14);
 
   ctx.restore();
