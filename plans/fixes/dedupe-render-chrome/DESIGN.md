@@ -24,6 +24,8 @@ Line numbers are at `19cb474`; search for the label text if they moved.
 **Helper** (in `ts/render/episodesShared.ts`, which all 5 chunks already import, so no new module and no `SHELL_PRECACHE_URLS` change):
 ```ts
 export interface ReplayPillStyle { minW: number; pad: number; h: number; radius: number; fill: string; stroke: string; text: string; pulseDot?: { color: string; phase: number } }
+export const REWIND_PILL_STYLE: Omit<ReplayPillStyle, 'minW'> = { pad: 28, h: 26, radius: 13, fill: 'rgba(6, 20, 38, 0.88)', stroke: 'rgba(56, 232, 255, 0.85)', text: '#cffafe' };
+export const SLOW_MO_PILL_STYLE: Omit<ReplayPillStyle, 'minW' | 'pulseDot'> = { pad: 38, h: 28, radius: 14, fill: 'rgba(6, 20, 38, 0.88)', stroke: 'rgba(245, 185, 66, 0.85)', text: '#fef3c7' };
 export function drawReplayPill(ctx: CanvasRenderingContext2D, rctx: EpisodeRenderContext, label: string, centerX: number, w: number, h: number, style: ReplayPillStyle): HudRect
 ```
 Y comes from `replayPillTopY(rctx.hudLayout, w, h)`. The helper returns the pill rect, so a later change can add it to exclusions. Per-site values (min width, padding, colours, fill `rgba(6,20,38,.88)` vs thresher `rgba(8,28,56,.88)`) are passed in unchanged.
@@ -60,7 +62,7 @@ A search at `19cb474` found no copied waterline-label drawing code (the bluefin 
 - `/check-code` PASS. `/check-ui` PASS on the 5 episodes.
 
 ## Order (2026-12-14 afternoon)
-1. `test-helpers` (micro, local-ok): gives step 1 its scan helper. **Build order (approved):** step 1 after `test-helpers` (and after `replay-badge-below-pill` lands on `20261214-micro-specs`, then rebase this branch); step 2 after the font-floor cards.
+1. `test-helpers` (micro, local-ok): gives step 1 its scan helper (landed at `8891f2b`, after `replay-badge-below-pill`). **Build order (approved):** step 1 now; step 2 after the font-floor cards.
 2. `canvas-type-scale-guard` (in progress), then the 6 `font-floor-*` cards (local, KV-cache experiment).
 3. This spec, step 1 (replay pill), once approved, by Claude or Gemini Neon.
 4. This spec, step 2 (rows).
@@ -79,6 +81,7 @@ A search at `19cb474` found no copied waterline-label drawing code (the bluefin 
 | 2026-12-14 | Dedupe before splitting files | Split first | Splitting spreads copies over more files, which means more agent turns; deduping shrinks every later fix to one site. |
 | 2026-12-14 | Thresher fallback pill Y becomes 112 (shared `replayPillTopY`) | Keep its own 94 fallback | Same safe fallback as the other 8 pills; only intended pixel change. Approved with the spec. |
 | 2026-12-14 | Font-floor cards stay and go first | Fold them into step 2 | The fonts are behaviour fixes; step 2 must not change behaviour. Making them uniform first makes step 2 simpler. |
+| 2026-12-14 | Export `REWIND_PILL_STYLE` and `SLOW_MO_PILL_STYLE` base presets alongside `drawReplayPill` | Pass full 8-field `ReplayPillStyle` literals at all 10 call sites | Call sites only vary on `minW`, `pulseDot.phase`, and thresher's `fill`/slow-mo `stroke`; presets keep pixel identity while shrinking each call site to 1–2 lines for local-agent readability. |
 
 ## Sign-Off Log
 | Date | Gate | Words |

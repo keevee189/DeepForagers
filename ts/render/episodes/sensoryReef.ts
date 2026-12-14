@@ -6,6 +6,9 @@ import {
   drawXrayOrganPills,
   drawIconicXrayHeart,
   drawCuttlefishKineticBadge,
+  drawReplayPill,
+  REWIND_PILL_STYLE,
+  SLOW_MO_PILL_STYLE,
   iguanaThermalRgb,
   iguanaThermometerRect,
   igClamp01,
@@ -41,7 +44,6 @@ import {
   isCompactCanvas,
   isLandscapePhone,
   replayBadgeY,
-  replayPillTopY,
 } from "../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
@@ -3267,50 +3269,16 @@ export function drawCuttlefishHypnosisEpisode(
   // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = Math.min(w * 0.48, w - 174 - 140);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = '↺  REWINDING 25 ms STRIKE…';
-    const pillW = Math.max(210, ctx.measureText(label).width + 28);
-    const pillH = 26;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillTopY(rctx.hudLayout, w, h);
-    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 13);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#cffafe';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, '↺  REWINDING 25 ms STRIKE…', replayCenterX, w, h, {
+      ...REWIND_PILL_STYLE,
+      minW: 210,
+    });
   } else if (ep.replayActive) {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = `↺  SLOW-MO REPLAY • 50× SLOWER  (${ep.strikeMs.toFixed(1)} ms)`;
-    const pillW = Math.max(270, ctx.measureText(label).width + 38);
-    const pillH = 28;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillTopY(rctx.hudLayout, w, h);
-    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
-    ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    const pulse = 0.55 + 0.45 * Math.sin(t * 5.2);
-    ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
-    ctx.beginPath();
-    ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#fef3c7';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 50× SLOWER  (${ep.strikeMs.toFixed(1)} ms)`, replayCenterX, w, h, {
+      ...SLOW_MO_PILL_STYLE,
+      minW: 270,
+      pulseDot: { color: 'rgb(245, 185, 66)', phase: t * 5.2 },
+    });
   }
 
   // Tier 3 Transient Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)
@@ -4826,50 +4794,16 @@ export function drawMantisShrimpStrikeEpisode(
   // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = Math.min(w * 0.48, w - 178 - 140);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = '↺  REWINDING 2.7 ms STRIKE…';
-    const pillW = Math.max(210, ctx.measureText(label).width + 28);
-    const pillH = 26;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillTopY(rctx.hudLayout, w, h);
-    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 13);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#cffafe';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, '↺  REWINDING 2.7 ms STRIKE…', replayCenterX, w, h, {
+      ...REWIND_PILL_STYLE,
+      minW: 210,
+    });
   } else if (ep.replayActive) {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = `↺  SLOW-MO REPLAY • 500× SLOWER  (${ep.strikeMs.toFixed(2)} ms)`;
-    const pillW = Math.max(280, ctx.measureText(label).width + 38);
-    const pillH = 28;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillTopY(rctx.hudLayout, w, h);
-    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
-    ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    const pulse = 0.55 + 0.45 * Math.sin(t * 5.2);
-    ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
-    ctx.beginPath();
-    ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#fef3c7';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 500× SLOWER  (${ep.strikeMs.toFixed(2)} ms)`, replayCenterX, w, h, {
+      ...SLOW_MO_PILL_STYLE,
+      minW: 280,
+      pulseDot: { color: 'rgb(245, 185, 66)', phase: t * 5.2 },
+    });
   }
 
   // Tier 3 Transient Kinetic Story-Beat Badges (respects measured top HUD inset on mobile so banner never clips)
@@ -6888,50 +6822,17 @@ export function drawElectricRayBatteryEpisode(
   // Top-center Documentary Replay Pill (high-speed-replay-spec.md + canvas-callouts-spec.md)
   const replayCenterX = Math.min(w * 0.48, w - 180 - 140);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = '↺  REWINDING 200 V STRIKE…';
-    const pillW = Math.max(210, ctx.measureText(label).width + 28);
-    const pillH = 26;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillTopY(rctx.hudLayout, w, h);
-    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 13);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#cffafe';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, '↺  REWINDING 200 V STRIKE…', replayCenterX, w, h, {
+      ...REWIND_PILL_STYLE,
+      minW: 210,
+    });
   } else if (ep.replayActive) {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = `↺  SLOW-MO REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`;
-    const pillW = Math.max(280, ctx.measureText(label).width + 38);
-    const pillH = 28;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillTopY(rctx.hudLayout, w, h);
-    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    const pulse = 0.55 + 0.45 * Math.sin(time * 5.2);
-    ctx.fillStyle = `rgba(253, 224, 71, ${pulse})`;
-    ctx.beginPath();
-    ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#fef3c7';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, `↺  SLOW-MO REPLAY • 25× SLOWER  (${ep.strikeMs.toFixed(0)} ms)`, replayCenterX, w, h, {
+      ...SLOW_MO_PILL_STYLE,
+      minW: 280,
+      stroke: 'rgba(253, 224, 71, 0.88)',
+      pulseDot: { color: 'rgb(253, 224, 71)', phase: time * 5.2 },
+    });
   }
 
   // Tier 3 Transient Kinetic Story-Beat Badges (stacked cleanly at y >= 138 under replay pill)

@@ -8,6 +8,9 @@ import {
   drawXrayOrganPills,
   drawIconicXrayHeart,
   drawCuttlefishKineticBadge,
+  drawReplayPill,
+  REWIND_PILL_STYLE,
+  SLOW_MO_PILL_STYLE,
   sfClamp01,
   sfLerp,
   sfRamp,
@@ -585,28 +588,12 @@ export function drawThresherWhipEpisode(
   // 6. Documentary 0.25× Slow-Mo Replay vignette, rewind glint & top-center pill
   const replayCenterX = Math.min(width * 0.5, width - 178 - 140);
   // Keep the replay/rewind pill below the measured top chrome (the mobile telemetry bar reaches ~104 px)
-  const hud = rctx.hudLayout;
-  const hudTop = hud && hud.viewportW === width && hud.viewportH === height ? hud.topInset : 0;
-  const replayPillY = Math.max(94, hudTop + 8);
   if (ep.chapter === 2 && ep.ch3Beat === 'rewind') {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = '↺  REWINDING STRIKE…';
-    const pillW = Math.max(198, ctx.measureText(label).width + 28);
-    const pillH = 26;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillY;
-    ctx.fillStyle = 'rgba(8, 28, 56, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 13);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#cffafe';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, '↺  REWINDING STRIKE…', replayCenterX, width, height, {
+      ...REWIND_PILL_STYLE,
+      minW: 198,
+      fill: 'rgba(8, 28, 56, 0.88)',
+    });
   } else if (ep.replayActive) {
     const vig = ctx.createRadialGradient(
       width * 0.5,
@@ -621,32 +608,13 @@ export function drawThresherWhipEpisode(
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
 
-    // Compact documentary Slow-Mo Replay badge cleanly centered inside HUD safe zone (y = 94)
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = '↺  SLOW-MO REPLAY • 0.25×';
-    const pillW = Math.max(228, ctx.measureText(label).width + 38);
-    const pillH = 28;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillY;
-    ctx.fillStyle = 'rgba(8, 28, 56, 0.88)';
-    ctx.strokeStyle = 'rgba(245, 185, 66, 0.72)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    const pulse = 0.55 + 0.45 * Math.sin(time * 5.2);
-    ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
-    ctx.beginPath();
-    ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#fef3c7';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, '↺  SLOW-MO REPLAY • 0.25×', replayCenterX, width, height, {
+      ...SLOW_MO_PILL_STYLE,
+      minW: 228,
+      fill: 'rgba(8, 28, 56, 0.88)',
+      stroke: 'rgba(245, 185, 66, 0.72)',
+      pulseDot: { color: 'rgb(245, 185, 66)', phase: time * 5.2 },
+    });
   }
 
   if (ep.rewindFlash > 0.01) {

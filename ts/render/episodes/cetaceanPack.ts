@@ -8,6 +8,9 @@ import {
   drawXrayOrganPills,
   drawIconicXrayHeart,
   drawCuttlefishKineticBadge,
+  drawReplayPill,
+  REWIND_PILL_STYLE,
+  SLOW_MO_PILL_STYLE,
   computeBubbleNetLeadPose,
   gannetTelemetryCardRect,
   type XrayOrganPillInput,
@@ -28,7 +31,7 @@ import {
 } from "../../episodes.js";
 import { computeEpisodeActorDepth, drawDorsalCaustics, drawEpisodeWaterColumn25d, drawIceCeilingCaustics } from "../depth25d.js";
 import { applyHeroInspect } from "../../data.js";
-import { isLandscapePhone, replayBadgeY, replayPillTopY } from "../hudLayout.js";
+import { isLandscapePhone, replayBadgeY } from "../hudLayout.js";
 import {
   computeBodyRepulsionOffset,
   computeFluidBendImpulse,
@@ -5243,50 +5246,16 @@ export function drawGannetPlungeEpisode(
 
   const replayCenterX = Math.min(width * 0.48, width - rightMargin - 140);
   if (ep.chapter === 1 && ep.ch2Beat === 'rewind') {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = '↺  REWINDING 98 km/h ENTRY…';
-    const pillW = Math.max(216, ctx.measureText(label).width + 28);
-    const pillH = 26;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillTopY(rctx.hudLayout, width, height);
-    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 13);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#cffafe';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, '↺  REWINDING 98 km/h ENTRY…', replayCenterX, width, height, {
+      ...REWIND_PILL_STYLE,
+      minW: 216,
+    });
   } else if (ep.replayActive) {
-    ctx.save();
-    ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
-    const label = '↺  SLOW-MO REPLAY • 0.22× IMPACT';
-    const pillW = Math.max(246, ctx.measureText(label).width + 38);
-    const pillH = 28;
-    const pillX = Math.max(12, replayCenterX - pillW * 0.5);
-    const pillY = replayPillTopY(rctx.hudLayout, width, height);
-    ctx.fillStyle = 'rgba(6, 20, 38, 0.88)';
-    ctx.strokeStyle = 'rgba(245, 185, 66, 0.85)';
-    ctx.lineWidth = 1.4;
-    rctx.roundRect(ctx, pillX, pillY, pillW, pillH, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    const pulse = 0.55 + 0.45 * Math.sin(liveT * 5.2);
-    ctx.fillStyle = `rgba(245, 185, 66, ${pulse})`;
-    ctx.beginPath();
-    ctx.arc(pillX + 16, pillY + pillH * 0.5, 4.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#fef3c7';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + pillW * 0.5 + 7, pillY + pillH * 0.5 + 0.5);
-    ctx.restore();
+    drawReplayPill(ctx, rctx, '↺  SLOW-MO REPLAY • 0.22× IMPACT', replayCenterX, width, height, {
+      ...SLOW_MO_PILL_STYLE,
+      minW: 246,
+      pulseDot: { color: 'rgb(245, 185, 66)', phase: liveT * 5.2 },
+    });
   }
 
   // Tier 3 Kinetic Story-Beat Badges (stacked cleanly below replay pill at y >= 138!)

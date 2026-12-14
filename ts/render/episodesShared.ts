@@ -11,6 +11,7 @@ import {
   isLandscapePhone,
   landscapePhoneRightCardY,
   layoutXrayOrganPills,
+  replayPillTopY,
   xrayPillMetrics,
   type HudLayout,
   type HudRect,
@@ -639,4 +640,76 @@ export function hammerheadTopDownInsetRect(w: number, h: number): HudRect | null
   const cw = 138;
   const chH = 178;
   return { x: w - 144 - 14 - 8 - cw, y: Math.max(72, Math.min(h - chH - 142, Math.max(296, h * 0.44))), w: cw, h: chH };
+}
+
+/** Visual style for the top-center documentary rewind / slow-mo replay pill. */
+export interface ReplayPillStyle {
+  minW: number;
+  pad: number;
+  h: number;
+  radius: number;
+  fill: string;
+  stroke: string;
+  text: string;
+  pulseDot?: { color: string; phase: number };
+}
+
+export const REWIND_PILL_STYLE: Omit<ReplayPillStyle, 'minW'> = {
+  pad: 28,
+  h: 26,
+  radius: 13,
+  fill: 'rgba(6, 20, 38, 0.88)',
+  stroke: 'rgba(56, 232, 255, 0.85)',
+  text: '#cffafe',
+};
+
+export const SLOW_MO_PILL_STYLE: Omit<ReplayPillStyle, 'minW' | 'pulseDot'> = {
+  pad: 38,
+  h: 28,
+  radius: 14,
+  fill: 'rgba(6, 20, 38, 0.88)',
+  stroke: 'rgba(245, 185, 66, 0.85)',
+  text: '#fef3c7',
+};
+
+/** Draws a top-center documentary replay pill and returns its screen rect for exclusion tracking. */
+export function drawReplayPill(
+  ctx: CanvasRenderingContext2D,
+  rctx: EpisodeRenderContext,
+  label: string,
+  centerX: number,
+  w: number,
+  h: number,
+  style: ReplayPillStyle
+): HudRect {
+  ctx.save();
+  ctx.font = '800 11.5px Outfit, Nunito, sans-serif';
+  const pillW = Math.max(style.minW, ctx.measureText(label).width + style.pad);
+  const pillX = Math.max(12, centerX - pillW * 0.5);
+  const pillY = replayPillTopY(rctx.hudLayout, w, h);
+  ctx.fillStyle = style.fill;
+  ctx.strokeStyle = style.stroke;
+  ctx.lineWidth = 1.4;
+  rctx.roundRect(ctx, pillX, pillY, pillW, style.h, style.radius);
+  ctx.fill();
+  ctx.stroke();
+
+  if (style.pulseDot) {
+    const pulse = 0.55 + 0.45 * Math.sin(style.pulseDot.phase);
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = style.pulseDot.color;
+    ctx.beginPath();
+    ctx.arc(pillX + 16, pillY + style.h * 0.5, 4.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = style.text;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const textOffsetX = style.pulseDot ? 7 : 0;
+  ctx.fillText(label, pillX + pillW * 0.5 + textOffsetX, pillY + style.h * 0.5 + 0.5);
+  ctx.restore();
+  return { x: pillX, y: pillY, w: pillW, h: style.h };
 }
