@@ -91,5 +91,5 @@ A search at `19cb474` found no copied waterline-label drawing code (the bluefin 
 ## Review record
 | Check | Commit | Verdict | Deferred |
 | :--- | :--- | :--- | :--- |
-| `/check-code` | | | |
-| `/check-ui` | | | |
+| `/check-code 20261214` | `f8f6bd9` | `PASS` (2026-12-14; Must-Fix: 0) | none |
+| `/check-ui plans/fixes/dedupe-render-chrome 20261214 http://localhost:8129/` | `f8f6bd9` | `PASS` (2026-12-14; Must-Fix: 0; 1 pre-existing Should-Fix: mobile cuttlefish slow-mo pill vs SKIN & BUOYANCY card) | none |
