@@ -1430,6 +1430,14 @@ export class OverlaysController {
     this.host.playMeetKameName?.();
   }
 
+  private _triggerKameMedallionGlow(): void {
+    const btn = this.dom.btnMeetKame;
+    btn.classList.remove('is-glowing');
+    // Force reflow so re-opening the drawer replays the 2s glow pulse cleanly.
+    void btn.offsetWidth;
+    btn.classList.add('is-glowing');
+  }
+
   public isGeminiExpanded(): boolean {
     return this.geminiExpanded;
   }
@@ -1741,6 +1749,7 @@ export class OverlaysController {
 
     this.host.renderEntityPortrait(this.dom.geminiPortrait, data.portraitTarget);
     this.closeMeetKameCard({ restoreFocus: false });
+    this.dom.geminiEyebrowText.parentElement?.classList.add('hidden');
     this.dom.btnMeetKame.classList.remove('hidden');
     this.dom.btnMeetKame.disabled = false;
     this.dom.btnMeetKame.title = 'Meet Kame';
@@ -1748,6 +1757,7 @@ export class OverlaysController {
     this.dom.geminiEyebrowIcon.innerHTML = kameIconSvg('kame-icon-svg', {
       stage: this.host.getKameStage(),
     });
+    this._triggerKameMedallionGlow();
     this.dom.geminiEyebrowText.textContent = 'ASK KAME';
     this.dom.geminiEntityName.textContent = data.name;
     this.dom.geminiEntityName.title = data.name;
@@ -1816,6 +1826,7 @@ export class OverlaysController {
     this.host.renderEntityPortrait(this.dom.geminiPortrait, sceneFactData.portraitTarget);
     this.closeMeetKameCard({ restoreFocus: false });
     const geminiOnline = this.host.isGeminiEnabled();
+    this.dom.geminiEyebrowText.parentElement?.classList.toggle('hidden', geminiOnline);
     this.dom.btnMeetKame.classList.toggle('hidden', !geminiOnline);
     this.dom.btnMeetKame.disabled = !geminiOnline;
     this.dom.btnMeetKame.title = geminiOnline ? 'Meet Kame' : 'Dive Story Log';
@@ -1823,6 +1834,11 @@ export class OverlaysController {
     this.dom.geminiEyebrowIcon.innerHTML = geminiOnline
       ? kameIconSvg('kame-icon-svg', { stage: this.host.getKameStage() })
       : '';
+    if (geminiOnline) {
+      this._triggerKameMedallionGlow();
+    } else {
+      this.dom.btnMeetKame.classList.remove('is-glowing');
+    }
     this.dom.geminiEyebrowText.textContent = geminiOnline ? 'YOUR STORY WITH KAME' : 'YOUR DIVE STORY LOG';
     this.dom.geminiEntityName.textContent = sceneFactData.name;
     this.dom.geminiEntityName.title = sceneFactData.name;
@@ -2070,6 +2086,7 @@ export class OverlaysController {
     this.chatAbortController?.abort();
     this.chatAbortController = null;
     this.stopGeminiSpeech();
+    this.dom.btnMeetKame.classList.remove('is-glowing');
     this.closeMeetKameCard({ restoreFocus: false });
     this._setChatStreaming(false);
     this.setGeminiExpanded(false);

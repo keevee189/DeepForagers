@@ -4440,7 +4440,7 @@ dialog.overlay.complete-overlay:not([open]) {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 12px 112px 12px 14px;
+  padding: 16px 112px 12px 14px;
   background: var(--gd-header);
   border-radius: 16.5px 16.5px 0 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.16);
@@ -4499,6 +4499,10 @@ dialog.overlay.complete-overlay:not([open]) {
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #fff2a6;
+}
+
+.gemini-eyebrow.hidden {
+  display: none;
 }
 
 .gemini-title-block h3 {
@@ -7538,14 +7542,49 @@ dialog.overlay.complete-overlay:not([open]) {
   height: 38px;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid #e7b54a;
-  background: #fdf6dc;
-  box-shadow: 0 4px 12px rgba(4, 18, 36, 0.36);
+  border: 2px solid #c68419;
+  background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.36),
+    0 0 10px rgba(245, 185, 66, 0.18),
+    inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.gemini-kame-medallion::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 232, 148, 0.9);
+  box-shadow: 0 0 12px rgba(246, 196, 88, 0.72);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gemini-kame-medallion.is-glowing::after {
+  animation: kameMedallionGlow 1s ease-out 2;
+}
+
+@keyframes kameMedallionGlow {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gemini-kame-medallion.is-glowing::after {
+    animation: none;
+  }
 }
 
 .gemini-kame-medallion .kame-icon-svg {
@@ -7593,9 +7632,11 @@ dialog.overlay.complete-overlay:not([open]) {
   height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 2.5px solid #e7b54a;
-  background: #fdf6dc;
-  box-shadow: 0 3px 10px rgba(4, 18, 36, 0.28);
+  border: 2px solid #c68419;
+  background: linear-gradient(140deg, #fff6df 0%, #f6c458 100%);
+  box-shadow:
+    0 3px 10px rgba(4, 18, 36, 0.28),
+    inset 0 1.5px 2px rgba(255, 250, 232, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
