@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-14 | *"fix spec approved"* — Scoped to `ts/atlasMap.ts`, `ts/ui/controllers.ts`, `tests/atlasMap.test.ts` on branch `20261213-atlas-spiderfy-filter`. |
 | 2a — Build & Polish | Done | 2026-12-14 | Implemented `matchedIds` spiderfy stem/dot dimming in `ts/atlasMap.ts` and canvas redraw in `ts/ui/controllers.ts`; verified `npm test` (467/467) and live browser `1280×800` + `390×844` (`0` errors). |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(atlas-spiderfy-filter): implemented`): |
+| 2b — Checkpoint & Review | Done | 2026-12-14 | Commit (`fix(atlas-spiderfy-filter): implemented`): `1d351d4`; `/check-code` & `/check-ui` both `PASS`. |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -46,6 +46,6 @@ Result: bright yellow/cyan dashed stems and anchor dots remain at full opacity o
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (467/467, 68 suites) | 2026-12-14 | Includes new `renderExpeditionAtlas` spiderfy dimming unit test in `tests/atlasMap.test.ts`. |
 | Live browser check (`1280×800` & `390×844`; Atlas search `"whale"` + clear) | PASS (`0` console/page errors) | 2026-12-14 | Verified Great Barrier Reef spiderfy stems & anchor dots dim to `0.15` alpha alongside `.is-search-dimmed` pins. |
-| Local checkpoint commit (`fix(atlas-spiderfy-filter): implemented`) | | | Clean git tree before review |
-| `/check-code 20261213 plans/fixes/atlas-spiderfy-filter` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/atlas-spiderfy-filter 20261213 http://127.0.0.1:8128` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`fix(atlas-spiderfy-filter): implemented`) | `1d351d4` | 2026-12-14 | Clean git tree before review |
+| `/check-code 20261213 plans/fixes/atlas-spiderfy-filter` | PASS | 2026-12-14 | Reviewed 1d351d4; Must-Fix: 0; deferred: none |
+| `/check-ui plans/fixes/atlas-spiderfy-filter 20261213 http://127.0.0.1:8129` | PASS | 2026-12-14 | Reviewed 1d351d4 (built from 1d351d4); Must-Fix: 0; deferred: none |
