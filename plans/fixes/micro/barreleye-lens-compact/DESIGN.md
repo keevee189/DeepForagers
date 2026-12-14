@@ -1,5 +1,5 @@
 # Micro-Spec: Smaller "Emerald Lens" inset on phones (`barreleye-lens-compact`)
-- **Status:** Exploring
+- **Status:** Approved — Vijay, 2026-12-14: "fix spec approved for specs-2"
 - **Suitability:** local-ok — extract one pure geometry helper, change one radius on compact viewports; table-driven test.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 (Tier 4 content may shrink on compact viewports)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (second half). Still open on `19cb474`.

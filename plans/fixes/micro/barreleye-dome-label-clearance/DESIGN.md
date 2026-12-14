@@ -1,5 +1,5 @@
 # Micro-Spec: Barreleye dome label vs. Gimbal badge (`barreleye-dome-label-clearance`)
-- **Status:** Exploring
+- **Status:** Approved — Vijay, 2026-12-14: "fix spec approved for specs-2"
 - **Suitability:** needs bigger model — the label is drawn in hero-local, inspect-zoomed coordinates, so turning it into a screen rect for exclusions needs judgment, and the badge placement is shared code.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §2 (Tier 3 badges never overlap Tier 1/2 labels)
 - **Source:** [`plans/weekly_checks/20261207/report.md`](../../../weekly_checks/20261207/report.md) Must-Fix 3 (first half). Still open on `19cb474`.

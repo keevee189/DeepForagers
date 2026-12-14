@@ -60,7 +60,7 @@ A search at `19cb474` found no copied waterline-label drawing code (the bluefin 
 - `/check-code` PASS. `/check-ui` PASS on the 5 episodes.
 
 ## Order (2026-12-14 afternoon)
-1. `test-helpers` (micro, local-ok): gives step 1 its scan helper.
+1. `test-helpers` (micro, local-ok): gives step 1 its scan helper. **Build order (approved):** step 1 after `test-helpers` (and after `replay-badge-below-pill` lands on `20261214-micro-specs`, then rebase this branch); step 2 after the font-floor cards.
 2. `canvas-type-scale-guard` (in progress), then the 6 `font-floor-*` cards (local, KV-cache experiment).
 3. This spec, step 1 (replay pill), once approved, by Claude or Gemini Neon.
 4. This spec, step 2 (rows).

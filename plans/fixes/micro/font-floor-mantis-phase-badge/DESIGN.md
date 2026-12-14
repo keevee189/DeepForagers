@@ -1,5 +1,5 @@
 # Micro-Spec: 9.2px font → 9.5 px in `drawMantisTelemetryCard` (`font-floor-mantis-phase-badge`)
-- **Status:** Exploring
+- **Status:** Approved — Vijay, 2026-12-14: "fix spec approved for specs-2"
 - **Suitability:** local-ok — one font string plus one baseline entry; the type-scale guard test is the failing test.
 - **Track:** B (Visual) — `canvas-callouts-spec.md` §1 typography, type scale approved 2026-12-14 in [`canvas-type-scale-guard`](../canvas-type-scale-guard/DESIGN.md)
 - **Depends on:** `canvas-type-scale-guard` landed (it adds `tests/canvas-type-scale.test.ts` and `tests/fixtures/canvas-font-baseline.json`). If either file is missing, stop.

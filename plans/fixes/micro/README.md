@@ -67,15 +67,15 @@ The 6 `font-floor-*` cards are deliberately the same shape (one font string + on
 
 | Id | Goal | Status | Suitability |
 | :--- | :--- | :--- | :--- |
-| [`test-helpers`](./test-helpers/DESIGN.md) | Shared `repoRoot()` / `scanSources()` for tests; run this first | Exploring | local-ok |
-| [`font-floor-iguana-thermometer`](./font-floor-iguana-thermometer/DESIGN.md) | `TURN BACK` 9 → 9.5 px | Exploring | local-ok |
-| [`font-floor-mantis-phase-badge`](./font-floor-mantis-phase-badge/DESIGN.md) | Mantis phase badge 9.2 → 9.5 px | Exploring | local-ok |
-| [`font-floor-manta-lens-caption`](./font-floor-manta-lens-caption/DESIGN.md) | Manta lens caption 9.6 → 9.5 px | Exploring | local-ok |
-| [`font-floor-manta-card-labels`](./font-floor-manta-card-labels/DESIGN.md) | Manta card labels 8.8 → 9.5 px | Exploring | local-ok |
-| [`font-floor-ray-card-labels`](./font-floor-ray-card-labels/DESIGN.md) | Electric ray card labels 8.6 → 9.5 px | Exploring | local-ok |
-| [`font-floor-dolphin-card-labels`](./font-floor-dolphin-card-labels/DESIGN.md) | Dolphin card keys (+ hidden mobile value) 9 → 9.5 px | Exploring | local-ok |
-| [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md) | Emerald Lens inset r 74 → 56 on phones | Exploring | local-ok |
-| [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md) | Gimbal badge clears `FLUID SHIELD DOME` | Exploring | needs bigger model |
+| [`test-helpers`](./test-helpers/DESIGN.md) | Shared `repoRoot()` / `scanSources()` for tests; run this first | Approved | local-ok |
+| [`font-floor-iguana-thermometer`](./font-floor-iguana-thermometer/DESIGN.md) | `TURN BACK` 9 → 9.5 px | Approved | local-ok |
+| [`font-floor-mantis-phase-badge`](./font-floor-mantis-phase-badge/DESIGN.md) | Mantis phase badge 9.2 → 9.5 px | Approved | local-ok |
+| [`font-floor-manta-lens-caption`](./font-floor-manta-lens-caption/DESIGN.md) | Manta lens caption 9.6 → 9.5 px | Approved | local-ok |
+| [`font-floor-manta-card-labels`](./font-floor-manta-card-labels/DESIGN.md) | Manta card labels 8.8 → 9.5 px | Approved | local-ok |
+| [`font-floor-ray-card-labels`](./font-floor-ray-card-labels/DESIGN.md) | Electric ray card labels 8.6 → 9.5 px | Approved | local-ok |
+| [`font-floor-dolphin-card-labels`](./font-floor-dolphin-card-labels/DESIGN.md) | Dolphin card keys (+ hidden mobile value) 9 → 9.5 px | Approved | local-ok |
+| [`barreleye-lens-compact`](./barreleye-lens-compact/DESIGN.md) | Emerald Lens inset r 74 → 56 on phones | Approved | local-ok |
+| [`barreleye-dome-label-clearance`](./barreleye-dome-label-clearance/DESIGN.md) | Gimbal badge clears `FLUID SHIELD DOME` | Approved | needs bigger model |
 
 Recommended order: `test-helpers` → `canvas-type-scale-guard` → the 6 `font-floor-*` → `barreleye-lens-compact`. Then [`dedupe-render-chrome`](../dedupe-render-chrome/DESIGN.md), a full fix spec for Claude or Gemini Neon, not a micro card; it lands before `split-giant-files`.
 
