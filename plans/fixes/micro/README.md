@@ -1,0 +1,66 @@
+# Micro-Specs (`plans/fixes/micro/`)
+
+A **micro-spec** is a one-page fix card, small and exact enough that a small local model (Qwen 3.6 35B via opencode) can build it alone, without needing the rest of the project in its head. It is a lean form of [`FIX_TEMPLATE.md`](../FIX_TEMPLATE.md): the same gates apply (*"Fix spec approved"* before code; *"Verified, archive the fix"* to archive), but the card spells out every file, test and command so nothing has to be guessed.
+
+## Card format (`plans/fixes/micro/<id>/DESIGN.md`, under ~60 lines)
+
+```markdown
+# Micro-Spec: <Title> (`<id>`)
+- **Status:** Exploring | Approved | Needs decision | Parked | Implemented
+- **Suitability:** local-ok | needs bigger model — <one-line reason>
+- **Track:** A (UI / Routing / State) | B (Visual / Simulation) | Test-only
+- **Source:** where the finding came from (report path + item)
+
+## Goal
+One line.
+
+## Background & evidence
+What is wrong, with `file:line` **and** a symbol name (line numbers drift; search for the symbol).
+
+## Allowed files
+The only files the change may touch (ideally 1–2, < ~50 changed lines). Touching any other file is a stop-and-ask trigger.
+
+## Failing test first
+Exact test file and what it asserts. Write it first and see it fail on current code (a compile error on a missing export counts as failing).
+
+## Acceptance
+Exact commands, all green: the targeted test, then `npm run typecheck && npm run build && npm test`.
+
+## Out of scope
+What not to touch, even if it looks related.
+
+## Stop-and-ask triggers
+Situations the card does not cover. Stop and report instead of guessing.
+
+## Review record
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `npm run typecheck && npm run build && npm test` | | | |
+| `/check-code <base-branch> plans/fixes/micro/<id>` | | | Reviewed sha; verdict; deferred |
+| `/check-ui plans/fixes/micro/<id> <base-branch> <url>` | | | |
+```
+
+On *"Verified, archive the fix"*, move the card to `plans/fixes/shipped/<id>/` (not a `micro/shipped/` folder): `tests/standards-sync.test.ts` checks every folder there for a final-`PASS` `/check-code` row, so the Review record must be filled in first.
+
+## Rules for the builder
+1. Work on a branch `<YYYYMMDD>-<id>` cut from the day branch. One card per branch.
+2. Write the failing test first, run it, confirm it fails for the stated reason.
+3. Make the smallest change in **Allowed files** that turns it green. No refactors, no renames, no reformatting.
+4. Run the Acceptance commands. All must pass. Tests build with `npm run build:tests` and run with `node --test dist-test/tests/<file>.test.js`.
+5. Commit locally as `fix(<id>): implemented`. Do not push. The `/check-code` review (and `/check-ui` when shipped files changed) is run afterwards by a bigger model, per `AGENTS.md`.
+6. If a stop-and-ask trigger fires, stop, write what you found under a `## Builder notes` heading in the card, and hand back.
+
+## Index (2026-12-14, cut from `20261214` @ `77013ac`)
+
+| # | Id | Goal | Status | Suitability |
+| :-: | :--- | :--- | :--- | :--- |
+| 2 | [`replay-pill-top-clamp`](./replay-pill-top-clamp/DESIGN.md) | Replay pills clear the mobile telemetry bar | Exploring | local-ok |
+| 4 | [`field-guide-hunter-tag`](./field-guide-hunter-tag/DESIGN.md) | Field Guide names the diver that really hunts a prey | Exploring | local-ok |
+| 5 | [`bluefin-waterline-pill-clearance`](./bluefin-waterline-pill-clearance/DESIGN.md) | Bluefin X-ray pills stay off the wave crest | Exploring | needs bigger model |
+| 8 | [`canvas-type-scale-guard`](./canvas-type-scale-guard/DESIGN.md) | Test that flags canvas font sizes off the scale | Needs decision | needs bigger model |
+
+Candidates checked and found already fixed on `20261214` (no card):
+- **1. Atlas legend counts:** `#atlas-legend-divers` / `#atlas-legend-episodes` are now set from the live entries in `_syncTotalCountLabels()` (`ts/ui/controllers.ts:2891`), added in `b28ce8f`.
+- **3. Atlas ↑/↓ sideways jump:** `findNextAtlasTarget` (`ts/atlasMap.ts:1376`) caps the fallback at `perp <= 2.5 * along`, with the Bluefin → Electric Ray regression test in `tests/atlasMap.test.ts`; shipped in `6d244c8`.
+- **6. Humboldt ch3 card over halo:** `humboldtCardRect` (`ts/episodes.ts:10550`) now docks the phone card top-left; test `P.ui2` in `tests/simulation.test.ts` checks it clears the halo in all 4 chapters (`c3bd3be`).
+- **7. 2.5D test only checks brinicle:** `All episodes 2.5D parity & seek determinism` (`tests/depth25d.test.ts:321`) now walks every `EPISODE_CATALOG` entry with its own spotlight keys (`00f9e81`). It still only checks Ch 2 keys; extending it to all 4 chapters is an optional follow-up.
