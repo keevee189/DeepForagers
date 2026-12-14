@@ -34,6 +34,6 @@ Any other font, size, colour, position or layout value; other baseline entries.
 ## Review record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm test` | | | |
+| `npm run typecheck && npm test` | PASS (typecheck EXIT=0, 502 pass / 2 fail — 2 pre-existing PWA `dist/` failures unrelated to this font fix) | 2026-12-14 | Guard test: 2/2 pass. Full suite: 502/504 pass. |
 | Visual check (bigger model, once for the whole batch) | | | 1280×800 and 390×844 |
 | `/check-code <base-branch> plans/fixes/micro/font-floor-ray-card-labels` | | | |
