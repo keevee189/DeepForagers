@@ -5359,7 +5359,7 @@ function drawMantaRicochetLens(
   ctx.restore();
 
   ctx.textAlign = 'left';
-  ctx.font = '700 9.6px Nunito, sans-serif';
+  ctx.font = '700 9.5px Nunito, sans-serif';
   ctx.fillStyle = '#a9cbe0';
   ctx.fillText('0.5 mm gaps catch 0.2 mm prey via inertia bounce', lx + 12, ly + boxH - 9);
   ctx.restore();
