@@ -68,6 +68,7 @@ import {
   projectDiverPoint,
   type DiverRenderContext,
 } from './render/divers.js';
+import { buildDiverSpine } from './render/spine25d.js';
 import {
   drawCreature,
   drawPrey,
@@ -247,7 +248,8 @@ export function resolveSpotlightScreenPos(
   diverX: number,
   diverY: number,
   viewportWidth: number,
-  viewportHeight: number
+  viewportHeight: number,
+  turnRateRad = 0
 ): { x: number; y: number; visibilityAlpha: number } {
   const edgeFade = (sx: number, sy: number): number => {
     const margin = 18;
@@ -260,7 +262,10 @@ export function resolveSpotlightScreenPos(
   const anchor = spotlight.anchor;
   if (anchor.kind === 'hero_part') {
     const offset = getDiverPartLocalOffset(state.diver, anchor.part);
-    const pt = projectDiverPoint(state.whale, diverX, diverY, offset.lx, offset.ly);
+    const effort = state.whale.swimFreq === 0 ? 0 : Math.max(0, 1 - (state.whale.glideFactor ?? 0));
+    const phase = state.whale.swimPhase ?? state.time * state.whale.swimFreq;
+    const spine = buildDiverSpine(state.diver, phase, effort, turnRateRad, state.phase === 'SLEEPING');
+    const pt = projectDiverPoint(state.whale, diverX, diverY, offset.lx, offset.ly, spine);
     return { x: pt.x, y: pt.y, visibilityAlpha: 1 };
   }
 
@@ -4244,7 +4249,15 @@ export class OceanRenderer {
     diverX: number,
     diverY: number
   ): { x: number; y: number; visibilityAlpha: number } {
-    return resolveSpotlightScreenPos(state, spotlight, diverX, diverY, this.width, this.height);
+    return resolveSpotlightScreenPos(
+      state,
+      spotlight,
+      diverX,
+      diverY,
+      this.width,
+      this.height,
+      this._smoothedTurnRateRad
+    );
   }
 
   private _drawPhenomenonSpotlight(
