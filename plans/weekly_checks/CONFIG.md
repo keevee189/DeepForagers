@@ -28,7 +28,31 @@
 | Path pattern | Target |
 | :--- | :--- |
 | `ts/divers.ts`, `ts/render/divers.ts` | `group:Heroes` |
-| `ts/episodeData.ts`, `ts/episodeFeatureFacts.ts`, `ts/episodes.ts`, `ts/render/episodes.ts`, `ts/render/episodesShared.ts` | `group:Deep Stories` |
+| `ts/episodeData.ts`, `ts/episodeFeatureFacts.ts`, `ts/episodes.ts`, `ts/episodes/shared.ts`, `ts/episodes/storyClock.ts`, `ts/episodes/progress.ts`, `ts/render/episodes.ts`, `ts/render/episodesShared.ts` | `group:Deep Stories` |
+| `ts/episodes/brinicle.ts` | `brinicle` |
+| `ts/episodes/hydrothermal.ts` | `hydrothermal` |
+| `ts/episodes/whalefall.ts` | `whalefall` |
+| `ts/episodes/dvm.ts` | `dvm` |
+| `ts/episodes/bubbleNet.ts` | `bubble_net` |
+| `ts/episodes/orcaWaveWash.ts` | `orca_wave_wash` |
+| `ts/episodes/brinePool.ts` | `brine_pool` |
+| `ts/episodes/barreleyeThief.ts` | `barreleye_thief` |
+| `ts/episodes/thresherWhip.ts` | `thresher_whip` |
+| `ts/episodes/blueWhaleGulp.ts` | `blue_whale_gulp` |
+| `ts/episodes/iguanaColdDive.ts` | `iguana_cold_dive` |
+| `ts/episodes/swordfishBulletTime.ts` | `swordfish_bullet_time` |
+| `ts/episodes/gannetPlungeDive.ts` | `gannet_plunge_dive` |
+| `ts/episodes/cuttlefishHypnosis.ts` | `cuttlefish_hypnosis` |
+| `ts/episodes/mantisShrimpStrike.ts` | `mantis_shrimp_strike` |
+| `ts/episodes/mantaRicochet.ts` | `manta_ricochet` |
+| `ts/episodes/electricRayBattery.ts` | `electric_ray_battery` |
+| `ts/episodes/hammerheadBreathHold.ts` | `hammerhead_breath_hold` |
+| `ts/episodes/sailfishInvisibleSword.ts` | `sailfish_invisible_sword` |
+| `ts/episodes/octopusLongWatch.ts` | `octopus_long_watch` |
+| `ts/episodes/humboldtSquidDoubleLife.ts` | `humboldt_squid_double_life` |
+| `ts/episodes/larvaceanMucusPalace.ts` | `larvacean_mucus_palace` |
+| `ts/episodes/coralSpawning.ts` | `coral_spawning` |
+| `ts/episodes/dolphinMudRing.ts` | `dolphin_mud_ring` |
 | `ts/render/episodes/cetaceanPack.ts` | `bubble_net, orca_wave_wash, blue_whale_gulp, gannet_plunge_dive, dolphin_mud_ring` |
 | `ts/render/episodes/cetaceanPack/bubbleNet.ts` | `bubble_net` |
 | `ts/render/episodes/cetaceanPack/orcaWaveWashActors.ts` | `orca_wave_wash` |

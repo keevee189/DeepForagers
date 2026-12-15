@@ -4,7 +4,7 @@
  * and unit tests share a single source of truth for offline caching and build-version checks.
  */
 
-export const SHELL_CACHE = 'deepforagers-shell-v123';
+export const SHELL_CACHE = 'deepforagers-shell-v124';
 export const AUDIO_CACHE = 'deepforagers-audio-v2';
 
 export const SHELL_PRECACHE_URLS: readonly string[] = [
@@ -32,6 +32,33 @@ export const SHELL_PRECACHE_URLS: readonly string[] = [
   '/dist/episodeFeatureFacts.js',
   '/dist/episodePhysics.js',
   '/dist/episodes.js',
+  '/dist/episodes/barreleyeThief.js',
+  '/dist/episodes/blueWhaleGulp.js',
+  '/dist/episodes/brinePool.js',
+  '/dist/episodes/brinicle.js',
+  '/dist/episodes/bubbleNet.js',
+  '/dist/episodes/coralSpawning.js',
+  '/dist/episodes/cuttlefishHypnosis.js',
+  '/dist/episodes/dolphinMudRing.js',
+  '/dist/episodes/dvm.js',
+  '/dist/episodes/electricRayBattery.js',
+  '/dist/episodes/gannetPlungeDive.js',
+  '/dist/episodes/hammerheadBreathHold.js',
+  '/dist/episodes/humboldtSquidDoubleLife.js',
+  '/dist/episodes/hydrothermal.js',
+  '/dist/episodes/iguanaColdDive.js',
+  '/dist/episodes/larvaceanMucusPalace.js',
+  '/dist/episodes/mantaRicochet.js',
+  '/dist/episodes/mantisShrimpStrike.js',
+  '/dist/episodes/octopusLongWatch.js',
+  '/dist/episodes/orcaWaveWash.js',
+  '/dist/episodes/progress.js',
+  '/dist/episodes/sailfishInvisibleSword.js',
+  '/dist/episodes/shared.js',
+  '/dist/episodes/storyClock.js',
+  '/dist/episodes/swordfishBulletTime.js',
+  '/dist/episodes/thresherWhip.js',
+  '/dist/episodes/whalefall.js',
   '/dist/geoMap.js',
   '/dist/hitHistory.js',
   '/dist/icons.js',

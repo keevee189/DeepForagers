@@ -228,7 +228,7 @@ Apply (b) and (c) after phase 1, and (d) after phase 4. This is in Qwen's pipeli
 | 1 | `20261215-refactor-plan-phase-0-3` (`a8c2688`) | 507/507 (79 suites) | clean (only `export` on 2 helpers) | PASS (6/6 sensoryReef @ 1280×800 + mobile 390×844, 0 errors) | PASS (Neon P0–P3) | `sensoryReef.ts` 6,887 → 6; 8 files in `sensoryReef/` (max 1,462 in `mantisShrimpStrike.ts`; used `mantisShrimpStrikeCard.ts` fallback); `hero-inspect-zoom.test.ts` updated to recursive `readdirSync` |
 | 2 | `20261215-refactor-plan-phase-0-3` (`f4a7dc7`) | 507/507 (79 suites) | clean (`[]` / `[]`) | PASS (Atlas + Fact Card + Field Guide, 0 errors) | PASS (Neon P0–P3) | `episodes.ts` 13,281 → 11,514; `episodeData.ts` 1,189 + `episodeFeatureFacts.ts` 592 (S4 split approved by Vijay) |
 | 3 | `20261215-refactor-plan-phase-0-3` (`78d576c` + fixes) | 507/507 (79 suites); `test:ui` skipped (no Playwright browser) | clean (only `export` on 10 `orcaWaveWashActors` syms) | PASS (5/5 cetaceanPack @ 1280×800 + mobile 390×844, 0 errors) | PASS (Neon: reviewed `78d576c`, 2 test-guard Must-Fixes resolved & re-checked) | `cetaceanPack.ts` 6,216 → 6; 6 files in `cetaceanPack/` (max 1,343 in `orcaWaveWashActors.ts`) |
-| 4 | | | | | | |
+| 4 | `20261215-refactor-plan-phase-4` (Neon build) | 507/507 (79 suites) | clean (only `export` on 11 planned helpers) | PASS (6/6 episodes @ 1280×800 + sailfish mobile 390×844, 0 errors) | Pending (Hydrogen) | `episodes.ts` 11,514 → 1,175 (cap `1200`); 27 files in `ts/episodes/` (max 938 in `orcaWaveWash.ts`); `SHELL_CACHE` `v123` → `v124` |
 | 5 | | | | | | |
 | 6 | | | | | | |
 | 7 | | | | | | |

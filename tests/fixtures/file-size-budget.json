@@ -1,7 +1,7 @@
 {
   "defaultCap": 1600,
   "overrides": {
-    "ts/episodes.ts": 11750,
+    "ts/episodes.ts": 1200,
     "ts/render/episodes/sensoryReef.ts": 20,
     "ts/simEngine.ts": 6750,
     "ts/renderer.ts": 6400,

@@ -134,6 +134,31 @@ describe('Module import boundaries (ts/**/*.ts)', () => {
         if (from === 'ts/episodeFeatureFacts.ts' && target !== 'ts/episodeData.ts' && target !== 'ts/types.ts') {
           violations.push(`P2: ${from} must import only ts/episodeData.ts or ts/types.ts (found ${target})`);
         }
+
+        // Phase 4: ts/episodes/* files never import another per-episode file; per-episode files only import
+        // shared/storyClock/episodeData/divers/render/hudLayout/types.
+        if (from.startsWith('ts/episodes/')) {
+          const coreEpisodeModules = new Set([
+            'ts/episodes/shared.ts',
+            'ts/episodes/storyClock.ts',
+            'ts/episodes/progress.ts',
+          ]);
+          const allowedEpisodeDeps = new Set([
+            'ts/episodes/shared.ts',
+            'ts/episodes/storyClock.ts',
+            'ts/episodeData.ts',
+            'ts/divers.ts',
+            'ts/render/hudLayout.ts',
+            'ts/types.ts',
+          ]);
+          if (coreEpisodeModules.has(from)) {
+            if (target.startsWith('ts/episodes/') && !coreEpisodeModules.has(target)) {
+              violations.push(`P4: core helper ${from} must not import episode module ${target}`);
+            }
+          } else if (!allowedEpisodeDeps.has(target)) {
+            violations.push(`P4: episode module ${from} must not import ${target}`);
+          }
+        }
       }
     }
 
