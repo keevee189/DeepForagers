@@ -86,5 +86,5 @@ N/A — no canvas rendering, physics/simulation, or scientific content changes (
 | `npm run typecheck && npm run build && npm test` | PASS (507/507) | 2026-12-15 | 79 suites, 0 failures |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (Vijay) | 2026-12-15 | Continuous audio & Story Dock height-lock verified live |
 | Local checkpoint commit (`feat(kame-hands-free-voice): implemented`) | PASS | 2026-12-15 | `5575a16` (fixes at `ac25b37`, `06a1d4a`) |
-| `/check-code 20261215 plans/features/kame-hands-free-voice` | PASS | 2026-12-15 | Reviewed `5575a16`, fixes verified at `ac25b37`; deferred: none |
-| `/check-ui plans/features/kame-hands-free-voice 20261215 http://localhost:8123` | PASS | 2026-12-15 | Built from `ac25b37`, mobile clipping fix verified at `06a1d4a` (`1280×800` & `390×844`, 0 console/network errors); deferred: none |
+| `/check-code 20261215 plans/features/kame-hands-free-voice` | PASS | 2026-12-15 | Reviewed `5575a16`, fixes verified at `ac25b37` and `4ef6bc5`; deferred: none |
+| `/check-ui plans/features/kame-hands-free-voice 20261215 http://localhost:8123` | PASS | 2026-12-15 | Built from `4ef6bc5`, `.hidden` CSS fix verified at `6fde42d` (`1280×800` & `390×844`, 0 console/network errors); deferred: none |
