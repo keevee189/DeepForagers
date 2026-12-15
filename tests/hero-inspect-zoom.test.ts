@@ -66,8 +66,7 @@ describe('2× X-Ray Inspect Zoom for every hero (hero-inspect-zoom)', () => {
 
   it('wraps each registered hero renderer in the shared inspect zoom (registry/renderer drift guard)', () => {
     const episodesDir = path.join(REPO_ROOT, 'ts', 'render', 'episodes');
-    const src = fs
-      .readdirSync(episodesDir)
+    const src = (fs.readdirSync(episodesDir, { recursive: true }) as string[])
       .filter((f) => f.endsWith('.ts'))
       .map((f) => fs.readFileSync(path.join(episodesDir, f), 'utf8'))
       .join('\n');

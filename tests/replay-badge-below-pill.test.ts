@@ -1,11 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { replayBadgeY, replayPillTopY } from '../ts/render/hudLayout.js';
-
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { listSources } from './helpers/repo.js';
 
 describe('replayBadgeY: stacked ≥ 5 px below replay pill', () => {
   // Case 1: null HUD at phone viewport (uses fallback topInset = 104 → pill at 118)
@@ -44,14 +41,14 @@ describe('replayBadgeY: stacked ≥ 5 px below replay pill', () => {
 });
 
 describe('Source scan: no remaining 138 badge Y literals', () => {
-  it('sensoryReef.ts and cetaceanPack.ts have no inline 138 badge Y', () => {
+  it('sensoryReef and cetaceanPack renderers have no inline 138 badge Y', () => {
     const files = [
-      'ts/render/episodes/sensoryReef.ts',
-      'ts/render/episodes/cetaceanPack.ts',
+      ...listSources('ts/render/episodes/sensoryReef'),
+      ...listSources('ts/render/episodes/cetaceanPack'),
     ];
     let totalHits = 0;
-    for (const rel of files) {
-      const src = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+    for (const absPath of files) {
+      const src = fs.readFileSync(absPath, 'utf8');
       const lines = src.split('\n');
       for (const line of lines) {
         if (/^\s*138,\s*$/.test(line)) totalHits++;

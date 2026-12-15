@@ -3,7 +3,7 @@
 - **Track:** B — Visual / Standards Retrofit (zero visual change intended)
 - **Builder:** Claude or Gemini Neon only. Not a micro card: it spans 4 episode chunks and must stay pixel-identical.
 - **Created:** 2026-12-14, from the replay-pill-top-clamp run analysis (9 of 43 local-agent turns went on re-checking 8 copies of the same block).
-- **Related:** lands before the file split ([`split-giant-files`](../split-giant-files/DESIGN.md), on branch `20261214-split-giant-files`); after the [`font-floor-*`](../micro/README.md) batch (see Order).
+- **Related:** lands before the file split ([`split-giant-files`](../shipped/split-giant-files/DESIGN.md), on branch `20261214-split-giant-files`); after the [`font-floor-*`](../micro/README.md) batch (see Order).
 
 ## Problem
 The same drawing code is pasted per episode, so one fix becomes N edits plus N checks. That's slow for any agent, and for the local agent it's the main cost: each copy is several think-then-read turns.

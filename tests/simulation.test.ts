@@ -4851,7 +4851,26 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
     // Story cards (app.ts), chat starters (chatContext.ts), popups & badges (simEngine.ts), narration (content.ts),
     // fact cards (episodes.ts) and canvas labels (render/episodes.ts) are scanned as source text.
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-    const files = ['ts/app.ts', 'ts/chatContext.ts', 'ts/simEngine.ts', 'ts/content.ts', 'ts/episodes.ts', 'ts/render/episodes.ts', 'ts/render/episodes/pelagicHunters.ts'];
+    const episodeFiles = fs
+      .readdirSync(path.join(root, 'ts/episodes'))
+      .filter((f) => f.endsWith('.ts'))
+      .sort()
+      .map((f) => `ts/episodes/${f}`);
+    // Non-vacuous: the 24 per-episode files plus shared/storyClock/progress + 3 dispatchers must all be scanned.
+    assert.ok(episodeFiles.length >= 30, `claims scan read only ${episodeFiles.length} ts/episodes/*.ts files`);
+    const simFiles = fs
+      .readdirSync(path.join(root, 'ts/sim'))
+      .filter((f) => f.endsWith('.ts'))
+      .sort()
+      .map((f) => `ts/sim/${f}`);
+    assert.ok(simFiles.length >= 9, `claims scan read only ${simFiles.length} ts/sim/*.ts files`);
+    const pelagicRenderFiles = fs
+      .readdirSync(path.join(root, 'ts/render/episodes/pelagicHunters'))
+      .filter((f) => f.endsWith('.ts'))
+      .sort()
+      .map((f) => `ts/render/episodes/pelagicHunters/${f}`);
+    assert.ok(pelagicRenderFiles.length >= 4, `claims scan read only ${pelagicRenderFiles.length} ts/render/episodes/pelagicHunters/*.ts files`);
+    const files = ['ts/app.ts', 'ts/ui/episodeChapterStory.ts', 'ts/chatContext.ts', 'ts/simEngine.ts', ...simFiles, 'ts/content.ts', 'ts/episodeData.ts', 'ts/episodeFeatureFacts.ts', 'ts/episodes.ts', ...episodeFiles, 'ts/render/episodes.ts', 'ts/render/episodes/pelagicHunters.ts', ...pelagicRenderFiles];
     const refuted = /94 km\/h|>\s?90 km\/h|past 90 km|ninety kilometers|~26 m\/s|without (even )?touching|without direct contact|cavitation shockwave|herding 60\+|60\+ (silver )?sardines/i;
     for (const rel of files) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
