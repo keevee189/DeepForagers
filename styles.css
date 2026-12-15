@@ -8020,6 +8020,23 @@ dialog.overlay.complete-overlay:not([open]) {
   color: rgba(186, 224, 248, 0.82);
 }
 
+.story-voice-limit-msg {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ff6f61;
+  line-height: 1.25;
+}
+
+.voice-quota-reached {
+  margin-top: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #ff6f61;
+  text-align: center;
+  line-height: 1.25;
+}
+
 @media (max-width: 768px), (max-height: 600px) {
   #app.is-rare-episode .mission-card,
   #app.is-rare-episode .expedition-globe-card,
@@ -8043,7 +8060,8 @@ dialog.overlay.complete-overlay:not([open]) {
     padding: 10px 12px;
     gap: 10px;
   }
-  .story-card.is-voice-active {
+  .story-card.is-voice-active,
+  .story-card.has-voice-limit-msg {
     height: auto;
     max-height: none;
   }

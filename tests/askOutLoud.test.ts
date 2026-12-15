@@ -561,8 +561,8 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(kameVoiceCount.classList.contains('is-exhausted'), true);
       assert.equal(kameBtn.classList.contains('is-voice-exhausted'), true);
       assert.equal(btnGeminiSend.classList.contains('is-mic-mode'), false);
-      assert.equal(btnGeminiSend.type, 'button');
-      assert.equal(btnGeminiSend.disabled, false);
+      assert.equal(btnGeminiSend.type, 'submit');
+      assert.equal(btnGeminiSend.disabled, true);
 
       // Offline: syncVisibility must NOT overwrite offline Story Log tooltip
       geminiOnline = false;
@@ -893,6 +893,11 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       const qaQuestion = makeEl();
       const qaStatus = makeEl();
       const kameVoiceCount = makeEl({ classList: makeClassList(['hidden']) });
+      const storyVoiceLimitMsg = makeEl({ classList: makeClassList(['hidden']) });
+      const geminiVoiceQuota = makeEl({ classList: makeClassList(['hidden']) });
+      const factVoiceQuota = makeEl({ classList: makeClassList(['hidden']) });
+      const storyCard = makeEl();
+      const storyBody = makeEl();
 
       const dom = {
         kameBtn,
@@ -900,9 +905,10 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         kameHoldRingArc: makeEl(),
         kameVoiceCount,
         kameHoldHint: makeEl({ classList: makeClassList(['hidden']) }),
-        storyCard: makeEl(),
+        storyCard,
         storyIcon: makeEl(),
-        storyBody: makeEl(),
+        storyBody,
+        storyVoiceLimitMsg,
         qaPanel: makeEl({ classList: makeClassList(['hidden']) }),
         qaBadge: makeEl(),
         qaQuestion,
@@ -915,8 +921,10 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         geminiVoiceStatus: makeEl({ classList: makeClassList(['hidden']) }),
         geminiVoiceQuestion: makeEl({ classList: makeClassList(['hidden']) }),
         geminiVoiceAnswer,
+        geminiVoiceQuota,
         btnFactAskSend,
         factAskInput: makeEl(),
+        factVoiceQuota,
         btnSettingsVoice: makeEl(),
         settingsVoiceGate: makeEl(),
         settingsVoiceChallenge: makeEl(),
@@ -1079,29 +1087,33 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(ctrl.handleKeyDown({ key: 'Escape', preventDefault: () => {} } as unknown as KeyboardEvent), true);
       assert.equal(stopEarlyCalls, 4);
 
-      // S3: Exhaust budget (4/4), then hold Kame past 600ms -> notice shown, chat NOT opened, no "Story resumes"
+      // S3: Exhaust budget (4/4) -> chat & fact card switch fully to text Send mode with red "Talk quota reached"
       budget.recordQuestion('diver:whale');
       budget.recordQuestion('diver:whale');
       budget.recordQuestion('diver:whale');
       ctrl.syncVisibility();
+      assert.equal(geminiVoiceQuota.classList.contains('hidden'), false);
+      assert.equal(factVoiceQuota.classList.contains('hidden'), false);
+      assert.equal(btnGeminiSend.classList.contains('is-mic-mode'), false);
+      assert.equal(btnGeminiSend.type, 'submit');
+      assert.equal(btnGeminiSend.disabled, true);
+
+      // Hold Kame past 600ms at 4/4 -> stays in story mode (no panel swap, no pause), shows red "Voice limit reached"
       const tapsBeforeExhaustedHold = tapCount;
       kameBtn.dispatch('pointerdown');
       await new Promise((r) => setTimeout(r, KAME_LATCH_THRESHOLD_MS + 40));
       kameBtn.dispatch('pointerup');
       assert.equal(tapCount, tapsBeforeExhaustedHold);
-      assert.equal(qaQuestion.textContent, 'Voice limit reached — try typing');
-      assert.equal(qaStatus.textContent, '');
-
-      // Item 6: tapping exhausted chat mic also shows the S3 notice
-      btnGeminiSend.dispatch('pointerdown');
-      await new Promise((r) => setTimeout(r, 50));
-      btnGeminiSend.dispatch('pointerup');
-      assert.equal(geminiVoiceAnswer.textContent, 'Voice limit reached — try typing');
+      assert.equal(storyCard.classList.contains('is-voice-active'), false);
+      assert.equal(storyBody.classList.contains('hidden'), false);
+      assert.equal(storyVoiceLimitMsg.classList.contains('hidden'), false);
+      assert.equal(storyVoiceLimitMsg.textContent, 'Voice limit reached');
 
       // a11y label when voice is disabled
       (ctrl as unknown as { settings: { enabled: boolean } }).settings.enabled = false;
       ctrl.syncVisibility();
       assert.equal(kameBtn.getAttribute('aria-label'), 'Ask Kame, a Gemini-powered chat');
+      ctrl.cancelActiveTurn();
     } finally {
       (globalThis as Record<string, unknown>).window = prevWindow;
       if (prevNavigatorDesc) {

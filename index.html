@@ -539,6 +539,7 @@
           <p class="story-text" id="story-text">
             Choose a deep-diving champion and plunge beneath the waves.
           </p>
+          <div class="story-voice-limit-msg hidden" id="story-voice-limit-msg" role="status" aria-live="polite">Voice limit reached</div>
         </div>
         <div class="kame-dock-wrap" id="kame-dock-wrap">
           <div class="kame-hold-hint hidden" id="kame-hold-hint" role="status" aria-live="polite">Tap to chat · Hold to start talking</div>
@@ -768,6 +769,7 @@
             <span class="kame-action-voice-count hidden" aria-hidden="true"></span>
           </button>
         </form>
+        <div class="voice-quota-reached hidden" id="fact-voice-quota" role="status" aria-live="polite">Talk quota reached</div>
       </div>
     </div>
 
@@ -863,6 +865,7 @@
           <span class="kame-action-voice-count hidden" aria-hidden="true"></span>
         </button>
       </form>
+      <div class="voice-quota-reached hidden" id="gemini-voice-quota" role="status" aria-live="polite">Talk quota reached</div>
       <div class="gemini-footer" id="gemini-footer">Powered by Google Gemini · Gemini can make mistakes</div>
       <div class="meet-kame-card hidden" id="meet-kame-card" role="region" aria-label="Meet Kame">
         <div class="meet-kame-header">

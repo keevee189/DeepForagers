@@ -141,6 +141,7 @@ export interface VoiceDockDom {
   storyCard: HTMLElement;
   storyIcon: HTMLElement;
   storyBody: HTMLElement;
+  storyVoiceLimitMsg?: HTMLElement;
   kameBtn: HTMLButtonElement;
   kameHoldRingArc: SVGCircleElement;
   kameMicBadge: HTMLElement;
@@ -158,8 +159,10 @@ export interface VoiceDockDom {
   geminiVoiceStatus: HTMLElement;
   geminiVoiceQuestion: HTMLElement;
   geminiVoiceAnswer: HTMLElement;
+  geminiVoiceQuota?: HTMLElement;
   factAskInput: HTMLInputElement;
   btnFactAskSend: HTMLButtonElement;
+  factVoiceQuota?: HTMLElement;
   btnSettingsVoice: HTMLButtonElement;
   settingsVoiceGate: HTMLElement;
   settingsVoiceChallenge: HTMLElement;
@@ -198,6 +201,7 @@ export class VoiceDockController {
   private activeMode: VoiceTriggerMode = 'dock';
   private noticeText = '';
   private noticeTimer: number | null = null;
+  private storyLimitTimer: ReturnType<typeof setTimeout> | null = null;
   private hintTimer: number | null = null;
   private hintVisible = false;
   private hintShownThisSession = false;
@@ -377,6 +381,7 @@ export class VoiceDockController {
     this.syncOneActionButton(
       this.dom.btnGeminiSend,
       this.dom.geminiChatInput,
+      this.dom.geminiVoiceQuota,
       voiceReady,
       voiceFeatureActive,
       used,
@@ -386,6 +391,7 @@ export class VoiceDockController {
     this.syncOneActionButton(
       this.dom.btnFactAskSend,
       this.dom.factAskInput,
+      this.dom.factVoiceQuota,
       voiceReady,
       voiceFeatureActive,
       used,
@@ -397,6 +403,7 @@ export class VoiceDockController {
   private syncOneActionButton(
     btn: HTMLButtonElement,
     input: HTMLInputElement,
+    quotaEl: HTMLElement | undefined,
     voiceReady: boolean,
     voiceFeatureActive: boolean,
     used: number,
@@ -406,16 +413,20 @@ export class VoiceDockController {
     const hasText = input.value.trim().length > 0;
     const micMode = !hasText && voiceReady;
     const exhausted = voiceFeatureActive && used >= limit;
-    const showBudget = !hasText && voiceFeatureActive && used > 0;
+    const showBudget = !hasText && voiceReady && used > 0;
 
     btn.classList.toggle('is-mic-mode', micMode);
     btn.classList.toggle('has-voice-budget', showBudget);
-    btn.classList.toggle('is-voice-exhausted', !hasText && exhausted);
+    btn.classList.remove('is-voice-exhausted');
+
+    if (quotaEl) {
+      quotaEl.classList.toggle('hidden', !exhausted);
+    }
 
     const badge = btn.querySelector<HTMLElement>('.kame-action-voice-count');
     if (badge) {
       badge.classList.toggle('hidden', !showBudget);
-      badge.classList.toggle('is-exhausted', exhausted);
+      badge.classList.remove('is-exhausted');
       if (showBudget) {
         badge.textContent = `${used}/${limit}`;
       }
@@ -426,11 +437,6 @@ export class VoiceDockController {
       btn.disabled = streaming;
       btn.setAttribute('aria-label', 'Tap to talk to Kame');
       btn.title = used > 0 ? `Tap to talk to Kame (${used}/${limit} used)` : 'Tap to talk to Kame';
-    } else if (!hasText && exhausted) {
-      btn.type = 'button';
-      btn.disabled = streaming;
-      btn.setAttribute('aria-label', `Voice limit reached (${used}/${limit})`);
-      btn.title = `Voice limit reached (${used}/${limit})`;
     } else {
       btn.type = 'submit';
       btn.disabled = streaming || !hasText;
@@ -721,8 +727,38 @@ export class VoiceDockController {
   }
 
   private showBudgetExhaustedNotice(mode: VoiceTriggerMode): void {
+    if (mode === 'dock') {
+      this.showStoryVoiceLimitNotice();
+      return;
+    }
     this.activeMode = mode === 'fact' && !this.hooks.isGeminiDrawerOpen() ? 'dock' : mode;
-    this.showNotice('Voice limit reached — try typing', 2600);
+    if (this.activeMode === 'dock') {
+      this.showStoryVoiceLimitNotice();
+      return;
+    }
+    this.showNotice('Talk quota reached', 2600);
+  }
+
+  private showStoryVoiceLimitNotice(): void {
+    this.clearStoryVoiceLimitNotice();
+    if (!this.dom.storyVoiceLimitMsg) return;
+    this.dom.storyVoiceLimitMsg.textContent = 'Voice limit reached';
+    this.dom.storyVoiceLimitMsg.classList.remove('hidden');
+    this.dom.storyCard.classList.add('has-voice-limit-msg');
+    this.storyLimitTimer = globalThis.setTimeout(() => {
+      this.clearStoryVoiceLimitNotice();
+    }, 2600);
+  }
+
+  private clearStoryVoiceLimitNotice(): void {
+    if (this.storyLimitTimer !== null) {
+      globalThis.clearTimeout(this.storyLimitTimer);
+      this.storyLimitTimer = null;
+    }
+    if (this.dom.storyVoiceLimitMsg) {
+      this.dom.storyVoiceLimitMsg.classList.add('hidden');
+    }
+    this.dom.storyCard.classList.remove('has-voice-limit-msg');
   }
 
   private startFillRing(): void {
@@ -907,6 +943,7 @@ export class VoiceDockController {
       this.noticeTimer = null;
     }
     this.noticeText = '';
+    this.clearStoryVoiceLimitNotice();
   }
 
   private applyAudioLevel(level: number): void {
