@@ -9,8 +9,8 @@
 | Archived | Pending | | |
 
 - **Track:** `Track B` — pure refactor, zero behavior change.
-- **Follows:** [`split-giant-files`](../split-giant-files/DESIGN.md). All of its §2 contract (moves only, no renamed exports, import rules, 1,600-line cap), its §4 stop triggers, its §5 done-check and its M1–M6 must-updates apply here unchanged.
-- **Branch:** `20261215-split-renderer-r1`, cut from `20261215-refactor-plan` before phase 9 landed. Merge `20261215-refactor-plan` into it after phase 9 merges, then build.
+- **Follows:** [`split-giant-files`](../shipped/split-giant-files/DESIGN.md). All of its §2 contract (moves only, no renamed exports, import rules, 1,600-line cap), its §4 stop triggers, its §5 done-check and its M1–M6 must-updates apply here unchanged.
+- **Branch:** `20261215-split-renderer-r1`, cut from `20261215-refactor-plan`; refactor-plan (with phase 9 and the archive) merged in on 2026-12-15. Ready to build.
 - **Builder / reviewer:** Hydrogen builds, Neon reviews. Claude does a narrow final gate on the `deps` wiring (§3), as for phase 5.
 - **Later (not this spec):** R2 = collapse the ~15 copy-pasted episode pipelines at the top of `_renderFrame` (~465 lines) into one table. That is a dedupe, not a move, and needs per-episode screenshot comparison, so it gets its own spec.
 
