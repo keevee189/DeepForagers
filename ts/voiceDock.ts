@@ -759,7 +759,7 @@ export class VoiceDockController {
   private showStoryVoiceLimitNotice(): void {
     this.clearStoryVoiceLimitNotice();
     if (!this.dom.storyVoiceLimitMsg) return;
-    this.dom.storyVoiceLimitMsg.textContent = 'Voice limit reached';
+    this.dom.storyVoiceLimitMsg.setAttribute('aria-label', 'Voice limit reached');
     this.dom.storyVoiceLimitMsg.classList.remove('hidden');
     this.storyLimitTimer = globalThis.setTimeout(() => {
       this.clearStoryVoiceLimitNotice();

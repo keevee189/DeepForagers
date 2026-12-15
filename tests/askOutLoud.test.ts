@@ -1108,7 +1108,7 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(storyCard.classList.contains('is-voice-active'), false);
       assert.equal(storyBody.classList.contains('hidden'), false);
       assert.equal(storyVoiceLimitMsg.classList.contains('hidden'), false);
-      assert.equal(storyVoiceLimitMsg.textContent, 'Voice limit reached');
+      assert.equal(storyVoiceLimitMsg.getAttribute('aria-label'), 'Voice limit reached');
 
       // a11y label when voice is disabled
       (ctrl as unknown as { settings: { enabled: boolean } }).settings.enabled = false;

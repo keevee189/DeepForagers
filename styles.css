@@ -8024,16 +8024,13 @@ dialog.overlay.complete-overlay:not([open]) {
 
 .story-voice-limit-msg {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
-  width: 78px;
-  text-align: center;
-  white-space: normal;
-  font-size: 0.68rem;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: #ff6f61;
-  line-height: 1.15;
   pointer-events: none;
 }
 
@@ -8075,13 +8072,11 @@ dialog.overlay.complete-overlay:not([open]) {
   }
   .story-voice-limit-msg {
     top: auto;
-    left: auto;
-    right: 0;
-    transform: none;
-    width: auto;
-    white-space: nowrap;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
     bottom: calc(100% + 8px);
-    padding: 4px 10px;
+    padding: 4px 6px;
     border-radius: 999px;
     background: rgba(11, 27, 46, 0.92);
     border: 1px solid rgba(255, 111, 97, 0.45);
