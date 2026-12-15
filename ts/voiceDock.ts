@@ -46,6 +46,16 @@ export function isParentalGateValid(
   return answerInput.trim() === expectedAnswer.trim();
 }
 
+/** Returns true when `?test=true` is present in the URL query string (forces voice limit to 1 for QA). */
+export function isVoiceTestMode(search: string | undefined): boolean {
+  if (!search) return false;
+  try {
+    return new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('test') === 'true';
+  } catch {
+    return false;
+  }
+}
+
 /** Loads persisted Voice Q&A settings from `localStorage` (defaults to disabled until adult unlock). */
 export function loadVoiceQaSettings(storage: Pick<Storage, 'getItem'> | null): VoiceQaSettings {
   if (!storage) {
@@ -195,6 +205,7 @@ export interface VoiceDockHooks {
 /** Coordinates Kame tap-to-chat / hold-to-talk, shared chat mic/send, adult gate, and Gemini Live turns. */
 export class VoiceDockController {
   private settings: VoiceQaSettings;
+  private readonly testLimitOverride: number | null;
   private budget = new ChapterQuestionBudget();
   private client: LiveVoiceClient;
   private phase: VoiceClientPhase = 'idle';
@@ -229,6 +240,8 @@ export class VoiceDockController {
     this.settings = loadVoiceQaSettings(
       typeof window !== 'undefined' ? window.localStorage : null
     );
+    this.testLimitOverride =
+      typeof window !== 'undefined' && isVoiceTestMode(window.location?.search) ? 1 : null;
     this.client = new LiveVoiceClient({
       onPhaseChange: (next) => this.handlePhaseChange(next),
       onInputTranscript: (text) => {
@@ -281,9 +294,13 @@ export class VoiceDockController {
     return online && this.hooks.isGeminiEnabled();
   }
 
+  private getEffectiveLimit(): number {
+    return this.testLimitOverride ?? this.settings.limitPerChapter;
+  }
+
   /** Returns true when the per-dive voice question budget has reached its limit. */
   public isBudgetExhausted(): boolean {
-    return this.budget.isAtLimit(this.hooks.getChapterKey(), this.settings.limitPerChapter);
+    return this.budget.isAtLimit(this.hooks.getChapterKey(), this.getEffectiveLimit());
   }
 
   /** Returns true when voice hold-to-talk is unlocked, online, Gemini-enabled, and within budget. */
@@ -328,7 +345,7 @@ export class VoiceDockController {
     const voiceReady = this.canUseVoiceHold();
     const voiceFeatureActive = this.voiceFeatureActive();
     const used = this.budget.getCount(this.hooks.getChapterKey());
-    const limit = this.settings.limitPerChapter;
+    const limit = this.getEffectiveLimit();
     const ring = computeVoiceBudgetRing(used, limit);
     const showBudget = voiceFeatureActive && used > 0;
 
@@ -376,7 +393,7 @@ export class VoiceDockController {
     const voiceReady = this.canUseVoiceHold();
     const voiceFeatureActive = this.voiceFeatureActive();
     const used = this.budget.getCount(this.hooks.getChapterKey());
-    const limit = this.settings.limitPerChapter;
+    const limit = this.getEffectiveLimit();
     const streaming = this.hooks.isChatStreaming();
     this.syncOneActionButton(
       this.dom.btnGeminiSend,

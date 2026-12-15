@@ -25,6 +25,7 @@ import {
   buildVoiceSystemInstruction,
   computeVoiceBudgetRing,
   isParentalGateValid,
+  isVoiceTestMode,
   loadVoiceQaSettings,
   saveVoiceQaSettings,
   type VoiceDockDom,
@@ -1151,6 +1152,12 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     assert.equal(client.getPhase(), 'idle');
     assert.deepEqual(phases, ['idle']);
     client.dispose();
+  });
+
+  it('forces voice limit to 1 when ?test=true without overwriting localStorage', () => {
+    assert.equal(isVoiceTestMode('?diver=whale&test=true'), true);
+    assert.equal(isVoiceTestMode('?diver=whale'), false);
+    assert.equal(isVoiceTestMode(undefined), false);
   });
 
   it('skips Kame flip animation under prefers-reduced-motion (R12)', () => {
