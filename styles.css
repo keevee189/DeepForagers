@@ -7288,7 +7288,9 @@ dialog.overlay.complete-overlay:not([open]) {
 .voice-qa-panel.hidden,
 .voice-qa-bars.hidden,
 .story-icon.hidden,
-.story-body.hidden {
+.story-body.hidden,
+.story-voice-limit-msg.hidden,
+.voice-quota-reached.hidden {
   display: none;
 }
 
