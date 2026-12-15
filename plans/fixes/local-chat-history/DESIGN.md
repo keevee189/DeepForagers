@@ -97,14 +97,16 @@ The fix template does not require one. If Vijay wants a visual check before 2a, 
 
 ### 2.9 Footnote (on-screen copy)
 - One line at the bottom of the Kame chat thread (below the last card, above the input), small muted text, shown whenever the drawer is open for an experience, even before the first question.
-- Template: **"Kame remembers your last 50 questions about {heroName}, saved only on this device."**
-- `{heroName}` = the episode hero's display name: its nickname if it has one, else its common name. For `diver:<id>` experiences it is the diver's common name. Never the scientific name: the current hero `name` fields carry it in parentheses (e.g. `'Weddell Seal (Leptonychotes weddellii)'`, `ts/divers.ts:770`), so the parenthetical is stripped. No nickname field exists in `ts/` today, so 2a must confirm which field supplies the nickname, or use the common name for every hero.
+- Fixed copy, no hero name: **"Kame remembers your last 50 questions · this device only"**.
+- Short fallback: **"Last 50 questions · this device only"**, used on narrow screens or whenever the full line would wrap.
+- **Must stay on one line, including on 360 px-wide phones and in landscape:** `white-space: nowrap`. Choose between the two lines with a width check (a container query or a measured fit at render and on resize), never by cutting text with an ellipsis mid-phrase. Both strings must fit at 360 px with the drawer's footnote font size.
 - The `50` comes from the same constant as the cap in §2.3, never typed twice.
 
 #### Copy deck (every new on-screen line; the fix template has no copy section, so it lives here and the 2a text review checks against it)
 | Where | Text |
 | :--- | :--- |
-| Chat footnote | Kame remembers your last 50 questions about {heroName}, saved only on this device. |
+| Chat footnote | Kame remembers your last 50 questions · this device only |
+| Chat footnote (narrow fallback) | Last 50 questions · this device only |
 | Trash icon `aria-label` / tooltip | Delete this question and answer |
 | Header button | Start over |
 | Start over confirm | Clear all of Kame's chat for this dive? |
@@ -148,4 +150,4 @@ N/A — DOM drawer only; no canvas rendering, narration, X-Ray, callout or telem
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Ask, reload, history restored; delete pair; Start over; DevTools "block storage" → chat still works |
 | Local checkpoint commit (`fix(local-chat-history): implemented`) | | | Clean git tree before review |
 | `/check-code <base-branch> plans/fixes/local-chat-history` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/local-chat-history <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| `/check-ui plans/fixes/local-chat-history <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS`; footnote is one line with no ellipsis at `360×740` portrait, phone landscape (`740×360`), `390×844` and `1280×800`, using the short fallback where the full line would wrap |
