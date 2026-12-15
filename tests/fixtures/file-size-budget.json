@@ -10,7 +10,7 @@
     "ts/render/divers.ts": 4600,
     "ts/ui/controllers.ts": 4500,
     "ts/render/episodes/pelagicHunters.ts": 20,
-    "ts/render/episodes/deepTinyLife.ts": 4000,
+    "ts/render/episodes/deepTinyLife.ts": 20,
     "ts/types.ts": 2700,
     "ts/render/creatures.ts": 2650,
     "ts/render/episodes/polarAbyssal.ts": 2600,
