@@ -1,15 +1,16 @@
-# Fix Spec: Per-Episode Local Kame Chat History (`local-chat-history`)
+# Feature Spec: Per-Episode Local Kame Chat History (`local-chat-history`)
 
 > **How to use:** Copy to `plans/fixes/<id>/DESIGN.md` (or `plans/features/<id>/DESIGN.md`) with `Status: Exploring`. Do not modify production code until signed off (*"Fix spec approved"*). Keep in the active folder after implementation until verified and explicitly archived (*"Verified, archive the fix"* → move to `plans/fixes/shipped/<id>/` or `plans/features/shipped/<id>/`).
 
 ## Status & Sign-Off Log
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
-| Fix Spec | Exploring | 2026-12-15 | Vijay approved writing the spec; decisions below agreed in the project thread. Awaiting *"Fix spec approved"*. |
+| Fix Spec | Approved | 2026-12-15 | "fix spec approved" (Vijay). Q1–Q5 were not answered one by one; resolved as in §4 (Q2, Q4, Q5 = recommended answers; Q1, Q3 = defaults applied at approval, reopen if Vijay wants otherwise). |
 | 2a — Build & Polish | Pending | | |
-| 2b — Checkpoint & Review | Pending | | Commit (`fix(local-chat-history): implemented`): |
+| 2b — Checkpoint & Review | Pending | | Commit (`feat(local-chat-history): implemented`): |
 | Archived | Pending | | |
 
+- **Status:** Approved
 - **Track:** `Track A — UI / Routing / State`
 - **Governing standards (if Track B):** N/A — no canvas, narration, X-Ray or callout change.
 - **Base branch:** `20261215` (day branch). Spec branch: `20261215-local-chat-history`.
@@ -26,6 +27,11 @@
 | 2026-12-15 | User can delete **one pair** (trash icon on each Q&A card, deletes question + answer by `turn_id`) or **clear the whole experience** ("Start over" in the Kame drawer header, one confirm). Settings "Clear all chats" is optional. | No delete; delete per message. | Kids and parents need an easy undo; deleting half a pair leaves orphans that confuse Gemini context. |
 | 2026-12-15 | Call `navigator.storage.persist()` once, on the first save. | Never ask. | Lowers eviction risk on Chromium/Firefox. Safari caveat noted in §2.7. |
 | 2026-12-15 | `mode` uses the server's values `text` \| `voice` (the thread said "typed \| voice"; `text` = typed). | `typed`. | Exact mirror of the server column avoids a mapping step on upload. |
+| 2026-12-15 | Q1: every drawer in an experience shows the **whole experience history**; each card carries a small subject label (`subject_name`). | Show only the current subject's pairs. | Default applied at "fix spec approved". One timeline matches the Gemini context slice. |
+| 2026-12-15 | Q2: when Gemini is offline or locked, saved chats show **read-only**; trash and Start over still work. | Hide history. | Recommended answer, accepted at approval. |
+| 2026-12-15 | Q3: below 768 px wide or at `max-height: 600px`, **"Start over" moves to the bottom of the chat, beside the footnote**; header on wider screens. | Header on all sizes. | Default applied at approval; the phone header is already tight (`styles.css:5836`). |
+| 2026-12-15 | Q4: **drawer chats only**. Voice questions asked during story playback (Story Archive) are out of scope. | Also save story-playback voice Q&A. | Recommended answer, accepted at approval. |
+| 2026-12-15 | Q5: spec lives in **`plans/features/local-chat-history/`** (new user-facing capability, per AGENTS.md). | `plans/fixes/`. | AGENTS.md folder rule. |
 
 ## 1. Problem & Root Cause
 Every Kame conversation is thrown away as soon as the drawer reopens, the subject changes or the page reloads, so a child who comes back to an episode starts from zero and Kame forgets what was just asked.
@@ -39,7 +45,7 @@ Every Kame conversation is thrown away as soon as the drawer reopens, the subjec
 ## 2. Proposed Fix & Files Touched
 
 ### 2.1 Experience key
-Reuse the existing key from `getChapterKey()` (`ts/app.ts:466–469`): `episode:<RareEpisodeId>` during an episode, `diver:<DiverSpecies>` otherwise. This is the same format as the server's `experience_key` example (`episode:whale_fall`). One history per key, shared by every drawer opened in that experience (creature cards, live scene, Story Log). See Q1.
+Reuse the existing key from `getChapterKey()` (`ts/app.ts:466–469`): `episode:<RareEpisodeId>` during an episode, `diver:<DiverSpecies>` otherwise. This is the same format as the server's `experience_key` example (`episode:whale_fall`). One history per key, shared by every drawer opened in that experience (creature cards, live scene, Story Log), each card labelled with its subject (§4 Q1).
 
 ### 2.2 Storage: IndexedDB schema
 - DB `deepforagers-chat`, version `1`, object store `messages`, keyPath `id`.
@@ -69,12 +75,12 @@ Split into a pure core (Node-testable) and a thin IndexedDB adapter:
 - **Typed** (`submitGeminiQuestion`, `ts/ui/controllers.ts:2184`): save one pair in `onDone` only when the answer has text. Errors and aborts save nothing. The "quiet sea" fallback line is not saved.
 - **Retry/replay** (`replayTurn` path, `:2190–2200`): the re-asked card reuses the old card's `turn_id`; the old pair is replaced (delete + save in one transaction), not duplicated. The card element carries `data-turn-id`.
 - **Voice in the drawer** (`appendVoiceTurnToDrawer`, `:2132`): save a pair with `mode: 'voice'`. Interrupted voice turns are already not recorded (`ts/voiceDock.ts:243`), so nothing changes there.
-- **Voice outside the drawer** (`onRecordQa` → Story Archive only, `ts/app.ts:485`): not saved in this fix (it is story narration Q&A, not a Kame chat). See Q4.
+- **Voice outside the drawer** (`onRecordQa` → Story Archive only, `ts/app.ts:485`): out of scope, not saved (§4 Q4).
 
 ### 2.5 Restoring and showing history
 - On `openGeminiDrawer` / `openStoryLogDrawer`, after the existing reset, load the experience's pairs and render them with `_createUnifiedQaCard` (`:2522`) above the empty hint / starter chips (Story Log: below the story-paper card). Restored voice pairs keep the 🎙️ voice styling; Read Aloud works on restored answers.
 - Each card gets a small trash button (`aria-label="Delete this question and answer"`). Deleting removes both records by `turn_id` and the card; focus moves to the next card's trash button, else the chat input.
-- Header gets **"Start over"** (icon button in `.gemini-window-controls`, `index.html:787`), shown only when the experience has history. One confirm ("Clear all of Kame's chat for this dive?"), then `clearExperience(key)`, empty the thread, reset `activeInteractionId`.
+- Header gets **"Start over"** (icon button in `.gemini-window-controls`, `index.html:787`), shown only when the experience has history. Below 768 px or at `max-height: 600px` it moves to the bottom of the chat beside the footnote (§4 Q3). One confirm ("Clear all of Kame's chat for this dive?"), then `clearExperience(key)`, empty the thread, reset `activeInteractionId`.
 - Optional: Settings › "Clear all chats" row (`index.html:154` settings popover) with one confirm.
 - The Story Archive badge count is unchanged (it counts story beats, not chats).
 
@@ -93,7 +99,7 @@ Split into a pure core (Node-testable) and a thin IndexedDB adapter:
 - Clearing site data in the browser deletes all chats; there is no undo.
 
 ### 2.8 Mockup (described only; not made yet)
-The fix template does not require one. If Vijay wants a visual check before 2a, a one-file `plans/fixes/local-chat-history/preview.html` would show the drawer with 3 restored pairs (one 🎙️ voice), the per-card trash icon, the "Start over" header button and its confirm, at `1280×800` and `390×844`. Not built now.
+The fix template does not require one. If Vijay wants a visual check before 2a, a one-file `plans/features/local-chat-history/preview.html` would show the drawer with 3 restored pairs (one 🎙️ voice), the per-card trash icon, the "Start over" header button and its confirm, at `1280×800` and `390×844`. Not built now.
 
 ### 2.9 Footnote (on-screen copy)
 - One line at the bottom of the Kame chat thread (below the last card, above the input), small muted text, shown whenever the drawer is open for an experience, even before the first question.
@@ -136,18 +142,18 @@ The fix template does not require one. If Vijay wants a visual check before 2a, 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — DOM drawer only; no canvas rendering, narration, X-Ray, callout or telemetry change, and no new on-screen science claims.
 
-## 4. Open Questions (need Vijay)
-1. **Scope of the thread shown:** one history per experience is shown in every drawer opened in it (a question about the octopus also appears when the drawer opens on the shark). Keep that, with the small subject label on each card, or show only the pairs for the current subject while still storing per experience?
-2. **Gemini offline or locked** (no `GEMINI_API_KEY` today; sign-in required once `google-sign-in` ships): show saved history read-only with delete still working (recommended), or hide it?
-3. **Phones and landscape:** the drawer header is tight below 768 px and at `max-height: 600px` (`styles.css:5836`). Put "Start over" in the header there too, or move it to the bottom of the thread on small screens?
-4. **Story narration voice Q&A** (asked while the story plays, not in the drawer) currently goes only to the in-memory Story Archive. Also save it to the experience history, or keep this fix to drawer chats?
-5. **Folder:** AGENTS.md files new user-facing capabilities under `plans/features/`. Keep this as `plans/fixes/local-chat-history/` as asked, or move it to `plans/features/local-chat-history/` before approval?
+## 4. Resolved Questions (2026-12-15, at "fix spec approved")
+1. **Thread scope:** whole experience history in every drawer, each card labelled with its subject.
+2. **Gemini offline or locked:** saved chats shown read-only; delete and Start over still work; input and starter chips stay hidden as today.
+3. **Phones & landscape:** below 768 px or at `max-height: 600px`, "Start over" sits at the bottom of the chat next to the footnote; header elsewhere. They share a line only if the footnote still fits on one line (short fallback first); otherwise the button sits on its own line above the footnote.
+4. **Story-playback voice Q&A:** out of scope; only drawer chats (typed and in-drawer voice) are saved.
+5. **Folder:** moved to `plans/features/local-chat-history/`.
 
 ## 5. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | | | |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | Ask, reload, history restored; delete pair; Start over; DevTools "block storage" → chat still works |
-| Local checkpoint commit (`fix(local-chat-history): implemented`) | | | Clean git tree before review |
-| `/check-code <base-branch> plans/fixes/local-chat-history` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
-| `/check-ui plans/fixes/local-chat-history <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS`; footnote is one line with no ellipsis at `360×740` portrait, phone landscape (`740×360`), `390×844` and `1280×800`, using the short fallback where the full line would wrap |
+| Local checkpoint commit (`feat(local-chat-history): implemented`) | | | Clean git tree before review |
+| `/check-code <base-branch> plans/features/local-chat-history` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
+| `/check-ui plans/features/local-chat-history <base-branch> <url>` (whenever shipped files changed; else `N/A — nothing shipped changed`) | | | Fresh build; Must-Fix resolved and re-checked to `PASS`; footnote is one line with no ellipsis at `360×740` portrait, phone landscape (`740×360`), `390×844` and `1280×800`, using the short fallback where the full line would wrap |
