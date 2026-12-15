@@ -8023,11 +8023,15 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .story-voice-limit-msg {
-  margin-top: 4px;
-  font-size: 0.78rem;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  white-space: nowrap;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #ff6f61;
-  line-height: 1.25;
+  line-height: 1.2;
+  pointer-events: none;
 }
 
 .voice-quota-reached {
@@ -8062,11 +8066,17 @@ dialog.overlay.complete-overlay:not([open]) {
     padding: 10px 12px;
     gap: 10px;
   }
-  .story-card.is-voice-active,
-  .story-card.has-voice-limit-msg,
-  .story-card:has(.story-voice-limit-msg:not(.hidden)) {
+  .story-card.is-voice-active {
     height: auto;
     max-height: none;
+  }
+  .story-voice-limit-msg {
+    top: auto;
+    bottom: calc(100% + 8px);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(11, 27, 46, 0.92);
+    border: 1px solid rgba(255, 111, 97, 0.45);
   }
   .voice-qa-answer:empty {
     display: none;

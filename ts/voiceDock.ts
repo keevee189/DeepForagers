@@ -744,7 +744,6 @@ export class VoiceDockController {
     if (!this.dom.storyVoiceLimitMsg) return;
     this.dom.storyVoiceLimitMsg.textContent = 'Voice limit reached';
     this.dom.storyVoiceLimitMsg.classList.remove('hidden');
-    this.dom.storyCard.classList.add('has-voice-limit-msg');
     this.storyLimitTimer = globalThis.setTimeout(() => {
       this.clearStoryVoiceLimitNotice();
     }, 2600);
@@ -758,7 +757,6 @@ export class VoiceDockController {
     if (this.dom.storyVoiceLimitMsg) {
       this.dom.storyVoiceLimitMsg.classList.add('hidden');
     }
-    this.dom.storyCard.classList.remove('has-voice-limit-msg');
   }
 
   private startFillRing(): void {
