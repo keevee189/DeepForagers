@@ -157,7 +157,8 @@ describe('Process & technical standards stay in sync', () => {
         const designPath = path.join(dir, slug, 'DESIGN.md');
         if (!fs.existsSync(designPath) || legacy.has(`${area}/${slug}`)) continue;
         const lines = fs.readFileSync(designPath, 'utf8').split('\n');
-        const codeRow = lines.find((line) => /^\|\s*`\/check-code\b/.test(line));
+        // Micro cards are reviewed in batches: a final-PASS /check-fixes row stands in for /check-code.
+        const codeRow = lines.find((line) => /^\|\s*`\/check-(code|fixes)\b/.test(line));
         const key = `${area}/${slug}`;
         if (!codeRow && preSwitch.has(key)) {
           // Archived under the retired gate: its /grill-this row only needs a recorded result.
