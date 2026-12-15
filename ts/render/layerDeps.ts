@@ -11,6 +11,7 @@ export interface LayerDeps {
   readonly hudLayout: HudLayout | null;
   readonly prefersReducedMotion: boolean;
   depthToY: (depthMeters: number, cameraDepth: number, pxPerMeter: number) => number;
+  getCachedGradient: (key: string, factory: () => CanvasGradient) => CanvasGradient;
   drawGlowSprite: (
     ctx: CanvasRenderingContext2D,
     x: number,
