@@ -170,14 +170,19 @@ describe('Module import boundaries (ts/**/*.ts)', () => {
           }
         }
 
-        // Phase 5: ts/render/{portrait,hitTest,sceneMath}.ts must not import ts/renderer.ts.
+        // Phase 5 & R1: ts/render/{portrait,hitTest,sceneMath,layerDeps,heroOverlays,seafloor,waterColumn,surfaceLayers}.ts must not import ts/renderer.ts.
         if (
           (from === 'ts/render/portrait.ts' ||
             from === 'ts/render/hitTest.ts' ||
-            from === 'ts/render/sceneMath.ts') &&
+            from === 'ts/render/sceneMath.ts' ||
+            from === 'ts/render/layerDeps.ts' ||
+            from === 'ts/render/heroOverlays.ts' ||
+            from === 'ts/render/seafloor.ts' ||
+            from === 'ts/render/waterColumn.ts' ||
+            from === 'ts/render/surfaceLayers.ts') &&
           target === 'ts/renderer.ts'
         ) {
-          violations.push(`P5: ${from} must not import ${target}`);
+          violations.push(`P5/R1: ${from} must not import ${target}`);
         }
 
         // Phase 6: ts/sim/runtime.ts imports no other ts/sim/* file; ts/sim/effects.ts imports only ts/sim/runtime.ts within ts/sim/.
