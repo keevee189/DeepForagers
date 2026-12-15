@@ -1,0 +1,133 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const TS_ROOT = path.join(REPO_ROOT, 'ts');
+
+interface ParsedImport {
+  specifier: string;
+  resolved: string | null;
+  isDynamic: boolean;
+}
+
+function collectTsFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectTsFiles(full, out);
+    } else if (entry.isFile() && entry.name.endsWith('.ts')) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function toRepoPosix(absPath: string): string {
+  return path.relative(REPO_ROOT, absPath).split(path.sep).join('/');
+}
+
+function stripComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+}
+
+function resolveRelativeTs(fromAbsFile: string, specifier: string): string | null {
+  if (!specifier.startsWith('.')) return null;
+  const baseDir = path.dirname(fromAbsFile);
+  const rawTarget = path.resolve(baseDir, specifier);
+  const tsTarget = rawTarget.endsWith('.js')
+    ? `${rawTarget.slice(0, -3)}.ts`
+    : rawTarget.endsWith('.ts')
+      ? rawTarget
+      : `${rawTarget}.ts`;
+  return toRepoPosix(tsTarget);
+}
+
+function parseImports(absFile: string): ParsedImport[] {
+  const clean = stripComments(fs.readFileSync(absFile, 'utf8'));
+  const imports: ParsedImport[] = [];
+
+  const staticRe = /\b(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g;
+  let match: RegExpExecArray | null;
+  while ((match = staticRe.exec(clean)) !== null) {
+    const specifier = match[1];
+    imports.push({
+      specifier,
+      resolved: resolveRelativeTs(absFile, specifier),
+      isDynamic: false,
+    });
+  }
+
+  const dynamicRe = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+  while ((match = dynamicRe.exec(clean)) !== null) {
+    const specifier = match[1];
+    imports.push({
+      specifier,
+      resolved: resolveRelativeTs(absFile, specifier),
+      isDynamic: true,
+    });
+  }
+
+  return imports;
+}
+
+describe('Module import boundaries (ts/**/*.ts)', () => {
+  it('enforces R1–R4 architectural import rules', () => {
+    const files = collectTsFiles(TS_ROOT).sort();
+    const violations: string[] = [];
+
+    for (const absFile of files) {
+      const from = toRepoPosix(absFile);
+      const imports = parseImports(absFile);
+
+      for (const imp of imports) {
+        const target = imp.resolved;
+        if (!target) continue;
+
+        // R1: Only ts/render/episodes.ts imports render/episodes/**, and only via dynamic import().
+        if (target.startsWith('ts/render/episodes/')) {
+          const fromInsideRenderEpisodes = from.startsWith('ts/render/episodes/');
+          if (from === 'ts/render/episodes.ts') {
+            if (!imp.isDynamic) {
+              violations.push(`R1: ${from} must use dynamic import() for ${target}`);
+            }
+          } else if (!fromInsideRenderEpisodes) {
+            violations.push(`R1: ${from} must not import ${target}`);
+          }
+        }
+
+        // R2: Files inside a split folder never import their own barrel.
+        if (from.startsWith('ts/episodes/') && target === 'ts/episodes.ts') {
+          violations.push(`R2: ${from} must not import its own barrel ${target}`);
+        }
+        if (from.startsWith('ts/sim/') && target === 'ts/simEngine.ts') {
+          violations.push(`R2: ${from} must not import its own barrel ${target}`);
+        }
+        const fromFamilyMatch = /^ts\/render\/episodes\/([^/]+)\//.exec(from);
+        if (fromFamilyMatch) {
+          const family = fromFamilyMatch[1];
+          if (target === `ts/render/episodes/${family}.ts`) {
+            violations.push(`R2: ${from} must not import its own barrel ${target}`);
+          }
+          // R3: Render family folders never import each other.
+          const targetFamilyMatch = /^ts\/render\/episodes\/([^/]+)\//.exec(target);
+          if (targetFamilyMatch && targetFamilyMatch[1] !== family) {
+            violations.push(`R3: ${from} must not cross-import render family ${target}`);
+          }
+        }
+
+        // R4: Nothing imports ts/app.ts.
+        if (target === 'ts/app.ts') {
+          violations.push(`R4: ${from} must not import ${target}`);
+        }
+      }
+    }
+
+    assert.deepEqual(violations, [], `Module boundary violations:\n${violations.join('\n')}`);
+  });
+});

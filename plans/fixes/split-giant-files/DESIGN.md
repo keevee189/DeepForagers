@@ -12,7 +12,7 @@
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`. This is a pure refactor, so behavior must not change at all.
 - **Governing standards:** none change. Every `rules/standards/*.md` invariant must hold before and after each phase, because no logic changes.
-- **Builder / reviewer split (Vijay, Dec 15):** Hydrogen builds and Neon reviews phases 0, 1, 2, 3, 7 and 9 (Low complexity). Neon builds and Hydrogen reviews phases 4, 5, 6 and 8 (Medium). Whoever builds a phase never reviews it. If Hydrogen handles phase 1 cleanly, Vijay may give it more. Plan through Fri Dec 18. From Friday the pairing becomes Neon and Opus. Optional Opus second review of phases 0 to 3: one combined pass that reads only the §5 move-check output plus the M1 to M6 diffs, not the moved code. **Not** opencode/Qwen, which stays paused until the last phase lands (Vijay, Dec 14).
+- **Builder / reviewer split (Vijay, Dec 15):** Hydrogen builds and Neon reviews phases 0, 1, 2, 3, 7 and 9 (Low complexity). Neon builds and Hydrogen reviews phases 4, 5, 6 and 8 (Medium). Whoever builds a phase never reviews it. For phases 0–3 on `20261215-refactor-plan-phase-0-3`, Hydrogen implements each phase as its own commit and runs `typecheck`, `build`, `npm test`, and the §5 move check per phase (plus `npm run test:ui` after phase 3); Neon runs the combined final `/check-code`, port-8129 live smoke, offline check, and `/check-ui` after phase 3. Plan through Fri Dec 18. From Friday the pairing becomes Neon and Opus. **Not** opencode/Qwen, which stays paused until the last phase lands (Vijay, Dec 14).
 - **Reviewer:** `/check-code` by the model that didn't build the phase. `/check-ui` is replaced by the live smoke in §5.
 
 ## 0. Phase overview (ETA = rough guess for an Antigravity build plus Neon `/check-code` and the live smoke)
@@ -62,7 +62,7 @@ The local agent (Qwen 35B via opencode) pays for every line it reads. On Dec 14,
 ## 3. Phases
 
 ### 3.0 How every phase runs
-- **Branch:** `<YYYYMMDD>-split-p<N>`, cut from the current day branch, built in the main folder `/data/agent-home/DeepForagers` (Vijay's preference for Antigravity builds; no worktree). One phase per branch, one commit `fix(split-giant-files): phase <N> <what>`. Rollback is `git revert <sha>`.
+- **Branch:** `<YYYYMMDD>-split-p<N>` cut from the current day branch (or a batched branch such as `20261215-refactor-plan-phase-0-3` for phases 0–3, one commit per phase), built in the main folder `/home/agent-home/DeepForagers` (no worktree). One commit per phase: `fix(split-giant-files): phase <N> <what>`. Rollback is `git revert <sha>`.
 - **Re-measure first.** Line numbers below are at `40fe7a7`. Before moving anything, the builder finds each listed symbol by name and confirms that the block boundaries still match. Drift is expected and fine. A symbol that has moved into a different block, or is missing, is a stop.
 - **How to move:** cut whole top-level declarations together with their doc comments, keeping their order. Add each new file's imports and let `tsc` (`noUnusedLocals`) trim them. Never copy-and-keep (no duplicates).
 - **Must-update list (M1 to M6), every phase that adds files:**
@@ -224,7 +224,7 @@ Apply (b) and (c) after phase 1, and (d) after phase 4. This is in Qwen's pipeli
 ## 9. Verification & Review Record (one row block per phase)
 | Phase | Branch / sha | Tests | Move check | Live smoke (8129) | `/check-code` (reviewer) | Notes / sizes after |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 0 | | | n/a | n/a | | baseline sizes |
+| 0 | `20261215-refactor-plan-phase-0-3` | 507/507 (79 suites) | n/a | n/a | batched after P3 (Neon) | 18 files > 1,600 lines baselined (`92,993` total `ts/` lines); `episodes.ts` 13,281 · `sensoryReef.ts` 6,887 · `simEngine.ts` 6,612 · `renderer.ts` 6,249 · `cetaceanPack.ts` 6,216 · `app.ts` 5,188 |
 | 1 | | | | | | |
 | 2 | | | | | | |
 | 3 | | | | | | |

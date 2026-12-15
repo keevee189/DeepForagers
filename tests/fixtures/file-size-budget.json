@@ -1,0 +1,23 @@
+{
+  "defaultCap": 1600,
+  "overrides": {
+    "ts/episodes.ts": 13550,
+    "ts/render/episodes/sensoryReef.ts": 7050,
+    "ts/simEngine.ts": 6750,
+    "ts/renderer.ts": 6400,
+    "ts/render/episodes/cetaceanPack.ts": 6350,
+    "ts/app.ts": 5300,
+    "ts/render/divers.ts": 4600,
+    "ts/ui/controllers.ts": 4500,
+    "ts/render/episodes/pelagicHunters.ts": 4100,
+    "ts/render/episodes/deepTinyLife.ts": 4000,
+    "ts/types.ts": 2700,
+    "ts/render/creatures.ts": 2650,
+    "ts/render/episodes/polarAbyssal.ts": 2600,
+    "ts/content.ts": 2500,
+    "ts/divers.ts": 2350,
+    "ts/audio.ts": 2350,
+    "ts/data.ts": 2000,
+    "ts/chatContext.ts": 1900
+  }
+}
