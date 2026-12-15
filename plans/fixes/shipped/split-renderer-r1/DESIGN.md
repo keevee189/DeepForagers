@@ -6,10 +6,10 @@
 | Fix Spec | Approved | 2026-12-15 | Vijay (2:02 PM ET): "ok. yes. let me approve it and you can commit the changes." |
 | 2a — Build & Polish | Complete | 2026-12-15 | R1a–R1d built in 4 commits (`14967a0`..`956c919`); ready for Neon check-code/live-smoke & Claude deps gate |
 | 2b — Checkpoint & Review | PASS | 2026-12-15 | Claude (Opus) final gate on `6a4846d`: check-code PASS, check-ui PASS, no Must-Fix (see §6) |
-| Archived | Pending | | |
+| Archived | Archived | 2026-12-15 | Vijay: "lets do all of them" — moved to `plans/fixes/shipped/split-renderer-r1/` |
 
 - **Track:** `Track B` — pure refactor, zero behavior change.
-- **Follows:** [`split-giant-files`](../shipped/split-giant-files/DESIGN.md). All of its §2 contract (moves only, no renamed exports, import rules, 1,600-line cap), its §4 stop triggers, its §5 done-check and its M1–M6 must-updates apply here unchanged.
+- **Follows:** [`split-giant-files`](../split-giant-files/DESIGN.md). All of its §2 contract (moves only, no renamed exports, import rules, 1,600-line cap), its §4 stop triggers, its §5 done-check and its M1–M6 must-updates apply here unchanged.
 - **Branch:** `20261215-split-renderer-r1`, cut from `20261215-refactor-plan`; refactor-plan (with phase 9 and the archive) merged in on 2026-12-15. Ready to build.
 - **Builder / reviewer:** Neon builds; Claude (Opus) does the final gate (check-code + check-ui) (Vijay, Dec 15 2:19 PM).
 - **Later (not this spec):** R2 = collapse the ~15 copy-pasted episode pipelines at the top of `_renderFrame` (~465 lines) into one table. That is a dedupe, not a move, and needs per-episode screenshot comparison, so it gets its own spec.
@@ -83,6 +83,7 @@ Copying any of these once is the bug that a test wouldn't catch: caches would st
 ### Final gate (Claude Opus, 2026-12-15, reviewed `6a4846d`, base `cb91e82`)
 | Check | Result | Notes |
 | :--- | :--- | :--- |
+| `/check-code` | PASS | Reviewed `6a4846d` against `cb91e82` (R1a–R1d): zero Must-Fix; move check, `_renderFrame`/constructor identity, `LayerDeps` wiring, boundary negative-test, and M1–M6 all PASS. |
 | Move check (sorted removed vs added lines of `ts/`, per commit, `this.X`→`deps.X` normalised) | PASS | Residue in all 4 commits is only imports, `SHELL_CACHE`/precache lines, new signatures + JSDoc, wrapper calls, `LayerDeps` + `_buildLayerDeps`, and the 4 particle interfaces moved to `layerDeps.ts`. Zero body changes. |
 | `_renderFrame` + constructor | PASS | `_renderFrame` (1,088 lines) byte-identical `cb91e82`→`956c919`; constructor differs only by `this._layerDeps = this._buildLayerDeps();` (last line). |
 | `LayerDeps` wiring (§3) | PASS | Every mutable field is a live getter; the 4 caches are get/set pairs and the moved layers write through them (`surfaceLayers.ts:59-60`, `waterColumn.ts:35-36`), so `setExplicitSize()` invalidation still reaches them. `hudLayout` reads `self._hudLayout` live. `depthToY`/`getCachedGradient`/`drawGlowSprite` are arrows onto `self`. `birds`/`icebergs`/`snowflakes`/`marineSnow` are `private readonly`, assigned only in the constructor. No module-level state or destructured copies in the new files. |
