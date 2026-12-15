@@ -135,13 +135,19 @@ describe('Module import boundaries (ts/**/*.ts)', () => {
           violations.push(`P2: ${from} must import only ts/episodeData.ts or ts/types.ts (found ${target})`);
         }
 
-        // Phase 4: ts/episodes/* files never import another per-episode file; per-episode files only import
-        // shared/storyClock/episodeData/divers/render/hudLayout/types.
+        // Phase 4 & 7: ts/episodes/* files never import another per-episode file; per-episode files only import
+        // shared/storyClock/episodeData/divers/render/hudLayout/types. Only core helpers and Phase 7 dispatchers
+        // may import per-episode modules (dispatchers only).
         if (from.startsWith('ts/episodes/')) {
           const coreEpisodeModules = new Set([
             'ts/episodes/shared.ts',
             'ts/episodes/storyClock.ts',
             'ts/episodes/progress.ts',
+          ]);
+          const dispatcherEpisodeModules = new Set([
+            'ts/episodes/canvasExclusions.ts',
+            'ts/episodes/featureWorldPos.ts',
+            'ts/episodes/telemetry.ts',
           ]);
           const allowedEpisodeDeps = new Set([
             'ts/episodes/shared.ts',
@@ -154,6 +160,10 @@ describe('Module import boundaries (ts/**/*.ts)', () => {
           if (coreEpisodeModules.has(from)) {
             if (target.startsWith('ts/episodes/') && !coreEpisodeModules.has(target)) {
               violations.push(`P4: core helper ${from} must not import episode module ${target}`);
+            }
+          } else if (dispatcherEpisodeModules.has(from)) {
+            if (target === 'ts/episodes.ts') {
+              violations.push(`P7: dispatcher ${from} must not import barrel ${target}`);
             }
           } else if (!allowedEpisodeDeps.has(target)) {
             violations.push(`P4: episode module ${from} must not import ${target}`);

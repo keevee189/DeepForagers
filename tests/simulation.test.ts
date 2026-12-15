@@ -4856,8 +4856,8 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       .filter((f) => f.endsWith('.ts'))
       .sort()
       .map((f) => `ts/episodes/${f}`);
-    // Non-vacuous: the 24 per-episode files plus shared/storyClock/progress must all be scanned.
-    assert.ok(episodeFiles.length >= 27, `claims scan read only ${episodeFiles.length} ts/episodes/*.ts files`);
+    // Non-vacuous: the 24 per-episode files plus shared/storyClock/progress + 3 dispatchers must all be scanned.
+    assert.ok(episodeFiles.length >= 30, `claims scan read only ${episodeFiles.length} ts/episodes/*.ts files`);
     const simFiles = fs
       .readdirSync(path.join(root, 'ts/sim'))
       .filter((f) => f.endsWith('.ts'))

@@ -28,7 +28,7 @@
 | Path pattern | Target |
 | :--- | :--- |
 | `ts/divers.ts`, `ts/render/divers.ts` | `group:Heroes` |
-| `ts/episodeData.ts`, `ts/episodeFeatureFacts.ts`, `ts/episodes.ts`, `ts/episodes/shared.ts`, `ts/episodes/storyClock.ts`, `ts/episodes/progress.ts`, `ts/render/episodes.ts`, `ts/render/episodesShared.ts` | `group:Deep Stories` |
+| `ts/episodeData.ts`, `ts/episodeFeatureFacts.ts`, `ts/episodes.ts`, `ts/episodes/shared.ts`, `ts/episodes/storyClock.ts`, `ts/episodes/progress.ts`, `ts/episodes/canvasExclusions.ts`, `ts/episodes/featureWorldPos.ts`, `ts/episodes/telemetry.ts`, `ts/render/episodes.ts`, `ts/render/episodesShared.ts` | `group:Deep Stories` |
 | `ts/episodes/brinicle.ts` | `brinicle` |
 | `ts/episodes/hydrothermal.ts` | `hydrothermal` |
 | `ts/episodes/whalefall.ts` | `whalefall` |
