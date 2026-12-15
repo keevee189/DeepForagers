@@ -6,6 +6,14 @@
 
 import type { HudLayout } from './hudLayout.js';
 
+export interface Snowflake {
+  x: number;
+  y: number;
+  r: number;
+  speed: number;
+  drift: number;
+}
+
 export interface MarineSnowParticle {
   x: number;
   y: number;
@@ -17,11 +25,32 @@ export interface MarineSnowParticle {
   plane: 0 | 1 | 2;
 }
 
+export interface Iceberg {
+  x: number;
+  width: number;
+  above: number;
+  below: number;
+  tint: string;
+}
+
+export interface SkyBird {
+  x: number;
+  y: number;
+  speed: number;
+  wingPhase: number;
+  scale: number;
+}
+
 export interface LayerDeps {
   readonly xrayAlpha: number;
   readonly hudLayout: HudLayout | null;
   readonly prefersReducedMotion: boolean;
+  readonly birds: readonly SkyBird[];
+  readonly icebergs: readonly Iceberg[];
+  readonly snowflakes: readonly Snowflake[];
   readonly marineSnow: readonly MarineSnowParticle[];
+  cachedSkyGrad: CanvasGradient | null;
+  cachedSkyGradKey: string;
   cachedZoneLineGrad: CanvasGradient | null;
   cachedZoneLineWidth: number;
   depthToY: (depthMeters: number, cameraDepth: number, pxPerMeter: number) => number;
