@@ -30,6 +30,12 @@
 | `ts/divers.ts`, `ts/render/divers.ts` | `group:Heroes` |
 | `ts/episodeData.ts`, `ts/episodeFeatureFacts.ts`, `ts/episodes.ts`, `ts/render/episodes.ts`, `ts/render/episodesShared.ts` | `group:Deep Stories` |
 | `ts/render/episodes/cetaceanPack.ts` | `bubble_net, orca_wave_wash, blue_whale_gulp, gannet_plunge_dive, dolphin_mud_ring` |
+| `ts/render/episodes/cetaceanPack/bubbleNet.ts` | `bubble_net` |
+| `ts/render/episodes/cetaceanPack/orcaWaveWashActors.ts` | `orca_wave_wash` |
+| `ts/render/episodes/cetaceanPack/orcaWaveWash.ts` | `orca_wave_wash` |
+| `ts/render/episodes/cetaceanPack/blueWhaleGulp.ts` | `blue_whale_gulp` |
+| `ts/render/episodes/cetaceanPack/gannetPlungeDive.ts` | `gannet_plunge_dive` |
+| `ts/render/episodes/cetaceanPack/dolphinMudRing.ts` | `dolphin_mud_ring` |
 | `ts/render/episodes/deepTinyLife.ts` | `octopus_long_watch, humboldt_squid_double_life, larvacean_mucus_palace, coral_spawning` |
 | `ts/render/episodes/pelagicHunters.ts` | `thresher_whip, swordfish_bullet_time, hammerhead_breath_hold, sailfish_invisible_sword` |
 | `ts/render/episodes/polarAbyssal.ts` | `brinicle, hydrothermal, whalefall, dvm, brine_pool` |

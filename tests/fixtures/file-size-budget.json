@@ -5,7 +5,7 @@
     "ts/render/episodes/sensoryReef.ts": 20,
     "ts/simEngine.ts": 6750,
     "ts/renderer.ts": 6400,
-    "ts/render/episodes/cetaceanPack.ts": 6350,
+    "ts/render/episodes/cetaceanPack.ts": 20,
     "ts/app.ts": 5300,
     "ts/render/divers.ts": 4600,
     "ts/ui/controllers.ts": 4500,
