@@ -6,9 +6,9 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-15 | Vijay: "fix spec approved" (10:33 AM ET). Builder/reviewer split and day plan agreed in thread. |
-| 2a — Build & Polish | Pending | | One phase per branch (§3.0) |
-| 2b — Checkpoint & Review | Pending | | Commit per phase: `fix(split-giant-files): phase <N> <what>` |
-| Archived | Pending | | After phase 9 (or whichever phase Vijay calls the last) |
+| 2a — Build & Polish | Done | 2026-12-15 | Phases 0–9 built, one phase per branch (§3.0); final gates by Claude/Neon |
+| 2b — Checkpoint & Review | Done | 2026-12-15 | Phases 0–9 committed per phase (`fix(split-giant-files): phase <N> <what>`); final gates by Claude/Neon |
+| Archived | Done | 2026-12-15 | Vijay: "all verified and dev branch merged to refactor-plan. you can archive the plan now" |
 
 - **Track:** `Track B — Visual / Simulation / Retrofit`. This is a pure refactor, so behavior must not change at all.
 - **Governing standards:** none change. Every `rules/standards/*.md` invariant must hold before and after each phase, because no logic changes.
@@ -199,7 +199,7 @@ The builder stops, commits nothing, and writes a short note in the Review Record
 | Lazy loading | `tests/episodes-chunk-loader.test.ts` and `tests/module-boundaries.test.ts` pass. In the browser Network tab on first load, no `render/episodes/*` request appears until an episode starts. |
 | Offline | after one online visit, reload offline: the phase's episodes still start (service worker serves the new files) |
 | Live smoke | Antigravity's server on **8129**, at `1280×800` and `390×844`, for the episodes listed in the phase, chapters 1 to 4: zero console errors, nothing looks different. Run `npm run test:ui` too if Playwright's browser is installed. |
-| `/check-code <day-branch> plans/fixes/split-giant-files` (the non-builder model) | `PASS`, with the phase number in the row |
+| Review by the non-builder model: `/check-code <day-branch> plans/fixes/split-giant-files` | `PASS`, with the phase number in the row |
 | `/check-ui` | `N/A — pure move; covered by the live smoke` |
 
 ## 6. opencode `precheck.md` C7 (agents repo, after each phase's PASS)
@@ -235,3 +235,9 @@ Apply (b) and (c) after phase 1, and (d) after phase 4. This is in Qwen's pipeli
 | 8 | `20261215-refactor-plan-phase-7-8` (Neon build) | 507/507 (79 suites) | clean (only the 6 `host.*` swaps: `hud` ×97, `addPopup` ×21, `emitSparkles` ×3, `state` ×1, `audio` ×1, `narrate` ×1; `_chapterStoryHost` + wrapper; 8b skipped as `_spawnWildlife` reads 4 `this` members) | PASS (`orca_wave_wash`, `cuttlefish_hypnosis`, `hydrothermal` CH 1→4 + Replay, `/?diver=whale` wildlife + Replay @ 1280×800; `sailfish_invisible_sword` CH 1→4 exclusions @ 390×844; 0 errors) | PASS (Neon P7+P8 `/check-code` + targeted `/check-ui` port 8129; Must-Fix: 0; deferred: none) | `ts/app.ts` 5,188 → 4,434 (cap `4550`); `ts/ui/episodeChapterStory.ts` (785); `SHELL_CACHE` `v127` → `v128` · Claude final gate (`7b4a825`): PASS — every changed line maps to the 6 `host.*` swaps (97/21/3/1/1/1) plus host interface/wrapper; `host.state` is a live getter and the host is rebuilt each call; claims scan covers the new file; 8b skip valid (`_spawnWildlife` reads 4 members); nit fixed: restored `_spawnWildlife` JSDoc; `v128` |
 | 9 | `20261215-refactor-plan-phase-9` (`a23fd7f`, `7b44858`, `0977c69`, Hydrogen build) | 507/507 (79 suites) | clean (`[]` / `[]` across all 3 families; `export` only on 4 shared symbols: `OcPt`, `drawOctopusEnvLabel`, `drawOctopusBadge`, `drawPodCompanion`) | PASS (`sailfish_invisible_sword`, `octopus_long_watch`, `whalefall` CH 1→4 + X-Ray @ 1280×800; `humboldt_squid_double_life`, `brine_pool`, `thresher_whip` CH 1 & 3 @ 390×844; 0 console/network errors) | PASS (Claude Opus, final gate: reviewed `0977c69` against base `4b95ce0`; Must-Fix: 0; independently re-ran 507/507, per-commit sorted move check (only import lines + `export` on the 4 shared symbols), 1 copy of each module-level cache, barrels `export *` only, R1–R3 clean, `SHELL_CACHE` v128→v131 (+1 per family), 15 new files precached and served 200, 13 CONFIG rows; light check-ui on 8124: `thresher_whip` + `whalefall` (X-Ray on/off) CH 1→4 @ 1280×800, `octopus_long_watch` + `brine_pool` CH 1→4 @ 390×844, 0 page errors, no overflow; offline reload not runnable (browser pane refuses SW registration); note: two `shared.ts` files (one per family) read as S3 once-per-folder; deferred: none) | `pelagicHunters.ts` 3,991 → 4 (4 files, max 1,260; `v129`), `deepTinyLife.ts` 3,906 → 4 (4 files + `shared.ts`, max 1,309; `v130`), `polarAbyssal.ts` 2,501 → 5 (5 files + `shared.ts`, max 926; `v131`); all 3 barrel caps lowered to `20`; `tests/simulation.test.ts` claims scan updated for `pelagicHunters/*.ts` (`>= 4`) |
 | Metrics | | | | | | 2 known cards rerun vs Dec 14 `metrics.csv` |
+
+### Final review summary (archive record)
+| Check | Result | Date | Notes |
+| :--- | :--- | :--- | :--- |
+| `/check-code 20261215-refactor-plan plans/fixes/split-giant-files` | PASS | 2026-12-15 | Every phase 0–9 has a final `PASS` row above (non-builder reviewer; Claude final gate on phases 4, 6, 7–8, 9); Must-Fix: 0 open; deferred: none |
+| `/check-ui` | PASS | 2026-12-15 | Pure move; per-phase live smoke plus targeted `/check-ui` on phases 4, 5, 6, 7–8, 9 (rows above); one pre-existing issue logged in [`ui-issues/20261215`](../../ui-issues/20261215/report.md), not a regression |
