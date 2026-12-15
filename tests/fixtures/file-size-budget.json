@@ -3,7 +3,7 @@
   "overrides": {
     "ts/episodes.ts": 1200,
     "ts/render/episodes/sensoryReef.ts": 20,
-    "ts/simEngine.ts": 6750,
+    "ts/simEngine.ts": 650,
     "ts/renderer.ts": 4050,
     "ts/render/episodes/cetaceanPack.ts": 20,
     "ts/app.ts": 5300,

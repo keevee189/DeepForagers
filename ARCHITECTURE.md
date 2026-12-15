@@ -61,7 +61,8 @@ flowchart TD
 - [atlasMap.ts](ts/atlasMap.ts) — Pure Equal-Earth flat world projection, regional habitat clustering (Antarctic Peninsula, Ross Sea, California Current, Gulf of Mexico & Florida Straits), auto-spiderfy marker layout, and canvas painter for the landing-page Expedition Atlas (Idea 15).
 - [geoMap.ts](ts/geoMap.ts) — Pure 3D orthographic mini-globe math (`slerpVec3`, Sutherland–Hodgman `z >= 0` front-hemisphere clipping with circular limb stitching), 33 bundled offline landmass polygons, fly-to state machine, and on-demand canvas painter (`renderGeoGlobe`).
 - [steering.ts](ts/steering.ts) — Reusable-buffer marine collision avoidance, lateral escape corridors, and brinicle/vent hazard evasion.
-- [simEngine.ts](ts/simEngine.ts) — Pure headless simulation step (`stepSimulation(state, dt, env, runtime) -> SimEvent[]`) driving all dive phases, episodes, wildlife, coda beats, and particles.
+- [simEngine.ts](ts/simEngine.ts) — Pure headless simulation coordinator (`stepSimulation`, seek helpers, target camera depth) and re-export barrel for `ts/sim/*`.
+- [sim/](ts/sim/) — Modular simulation core (`runtime`, `tripState`, `effects`, `episodeSpotlights`, `episodeUpdate`, `heroSurface`, `heroDescent`, `heroForaging`, `wildlife`).
 - [chatContext.ts](ts/chatContext.ts) — Gemini system instruction builder, starter chips, payload validation, and sliding-window IP rate limiter.
 - [pwa.ts](ts/pwa.ts) — `SHELL_CACHE` version, `SHELL_PRECACHE_URLS` manifest (1-to-1 parity with compiled `dist/`), and SW request classification.
 

@@ -169,6 +169,14 @@ describe('Module import boundaries (ts/**/*.ts)', () => {
         ) {
           violations.push(`P5: ${from} must not import ${target}`);
         }
+
+        // Phase 6: ts/sim/runtime.ts imports no other ts/sim/* file; ts/sim/effects.ts imports only ts/sim/runtime.ts within ts/sim/.
+        if (from === 'ts/sim/runtime.ts' && target.startsWith('ts/sim/')) {
+          violations.push(`P6: ${from} must not import ${target}`);
+        }
+        if (from === 'ts/sim/effects.ts' && target.startsWith('ts/sim/') && target !== 'ts/sim/runtime.ts') {
+          violations.push(`P6: ${from} must not import ${target} (only ts/sim/runtime.ts allowed within ts/sim/)`);
+        }
       }
     }
 

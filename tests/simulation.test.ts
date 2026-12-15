@@ -4858,7 +4858,13 @@ describe('Idea 8 Phase 2 Spotlights (All 8 Rare Episodes + 9 Diver Phenomena + C
       .map((f) => `ts/episodes/${f}`);
     // Non-vacuous: the 24 per-episode files plus shared/storyClock/progress must all be scanned.
     assert.ok(episodeFiles.length >= 27, `claims scan read only ${episodeFiles.length} ts/episodes/*.ts files`);
-    const files = ['ts/app.ts', 'ts/chatContext.ts', 'ts/simEngine.ts', 'ts/content.ts', 'ts/episodeData.ts', 'ts/episodeFeatureFacts.ts', 'ts/episodes.ts', ...episodeFiles, 'ts/render/episodes.ts', 'ts/render/episodes/pelagicHunters.ts'];
+    const simFiles = fs
+      .readdirSync(path.join(root, 'ts/sim'))
+      .filter((f) => f.endsWith('.ts'))
+      .sort()
+      .map((f) => `ts/sim/${f}`);
+    assert.ok(simFiles.length >= 9, `claims scan read only ${simFiles.length} ts/sim/*.ts files`);
+    const files = ['ts/app.ts', 'ts/chatContext.ts', 'ts/simEngine.ts', ...simFiles, 'ts/content.ts', 'ts/episodeData.ts', 'ts/episodeFeatureFacts.ts', 'ts/episodes.ts', ...episodeFiles, 'ts/render/episodes.ts', 'ts/render/episodes/pelagicHunters.ts'];
     const refuted = /94 km\/h|>\s?90 km\/h|past 90 km|ninety kilometers|~26 m\/s|without (even )?touching|without direct contact|cavitation shockwave|herding 60\+|60\+ (silver )?sardines/i;
     for (const rel of files) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
