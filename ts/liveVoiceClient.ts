@@ -151,6 +151,7 @@ export class LiveVoiceClient {
   private pendingAudioChunks: string[] = [];
   private static readonly MAX_PENDING_AUDIO_CHUNKS = 60;
   private endedWhileConnecting = false;
+  private connectedInputLanguageCode = 'en-US';
   private messageQueue: Promise<void> = Promise.resolve();
 
   constructor(callbacks: LiveVoiceCallbacks = {}) {
@@ -162,9 +163,15 @@ export class LiveVoiceClient {
     return this.phase;
   }
 
-  /** Pre-warms or ensures an active WebSocket session with the given system instruction. */
-  async ensureConnected(systemInstruction: string): Promise<void> {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN && this.setupComplete) {
+  /** Pre-warms or ensures an active WebSocket session with the given system instruction and input language. */
+  async ensureConnected(systemInstruction: string, inputLanguageCode = 'en-US'): Promise<void> {
+    const normalizedLang = inputLanguageCode.trim() || 'en-US';
+    if (
+      this.ws &&
+      this.ws.readyState === WebSocket.OPEN &&
+      this.setupComplete &&
+      this.connectedInputLanguageCode === normalizedLang
+    ) {
       return;
     }
 
@@ -172,7 +179,7 @@ export class LiveVoiceClient {
       return this.connectPromise;
     }
 
-    this.connectPromise = this.connectFresh(systemInstruction).finally(() => {
+    this.connectPromise = this.connectFresh(systemInstruction, normalizedLang).finally(() => {
       this.connectPromise = null;
     });
     return this.connectPromise;
@@ -191,7 +198,7 @@ export class LiveVoiceClient {
   }
 
   /** Begins a hands-free multi-turn voice conversation: requests mic access, connects Live WS, and streams 16 kHz PCM. */
-  async startHandsFree(systemInstruction: string): Promise<boolean> {
+  async startHandsFree(systemInstruction: string, inputLanguageCode = 'en-US'): Promise<boolean> {
     if (this.phase === 'listening') return true;
     if (this.sessionStarting) {
       this.cancelledBeforeReady = false;
@@ -244,7 +251,7 @@ export class LiveVoiceClient {
     }, MAX_CONVERSATION_MS);
 
     try {
-      await this.ensureConnected(systemInstruction);
+      await this.ensureConnected(systemInstruction, inputLanguageCode);
       if (this.endedWhileConnecting || (this.phase as VoiceClientPhase) !== 'listening') {
         this.pendingAudioChunks = [];
         return false;
@@ -387,7 +394,8 @@ export class LiveVoiceClient {
     }
   }
 
-  private async connectFresh(systemInstruction: string): Promise<void> {
+  private async connectFresh(systemInstruction: string, inputLanguageCode: string): Promise<void> {
+    this.connectedInputLanguageCode = inputLanguageCode;
     if (this.ws) {
       try {
         this.ws.close(1000, 'reconnect');
@@ -445,7 +453,10 @@ export class LiveVoiceClient {
               realtimeInputConfig: {
                 automaticActivityDetection: { disabled: false },
               },
-              inputAudioTranscription: {},
+              inputAudioTranscription:
+                inputLanguageCode && inputLanguageCode !== 'auto'
+                  ? { languageCodes: [inputLanguageCode] }
+                  : {},
               outputAudioTranscription: {},
             },
           })

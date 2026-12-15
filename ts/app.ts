@@ -456,6 +456,8 @@ export class DeepForagersApp {
         settingsVoiceError: requireElement('settings-voice-error'),
         settingsVoiceLimitRow: requireElement('settings-voice-limit-row'),
         settingsVoiceLimitSelect: requireElement<HTMLSelectElement>('settings-voice-limit-select'),
+        settingsVoiceLanguageRow: requireElement<HTMLElement>('settings-voice-language-row'),
+        settingsVoiceLanguageSelect: requireElement<HTMLSelectElement>('settings-voice-language-select'),
       },
       {
         getSystemInstruction: (mode) => {

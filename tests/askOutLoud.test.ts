@@ -735,9 +735,15 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         const started = await startPromise;
         assert.equal(started, true);
 
-        // setup uses automatic VAD (disabled: false), followed by the 60 buffered PCM chunks (no activityStart)
-        const setupMsg = sentPayloads[0] as { setup: { realtimeInputConfig: { automaticActivityDetection: { disabled: boolean } } } };
+        // setup uses automatic VAD (disabled: false) and inputAudioTranscription.languageCodes, followed by 60 buffered PCM chunks
+        const setupMsg = sentPayloads[0] as {
+          setup: {
+            realtimeInputConfig: { automaticActivityDetection: { disabled: boolean } };
+            inputAudioTranscription?: { languageCodes?: string[] };
+          };
+        };
         assert.equal(setupMsg.setup.realtimeInputConfig.automaticActivityDetection.disabled, false);
+        assert.deepEqual(setupMsg.setup.inputAudioTranscription, { languageCodes: ['en-US'] });
         assert.equal(sentPayloads.length, 61);
 
         // Half-duplex: while in 'answering', mic frames must NOT be uploaded
@@ -1158,6 +1164,26 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     assert.equal(isVoiceTestMode('?diver=whale&test=true'), true);
     assert.equal(isVoiceTestMode('?diver=whale'), false);
     assert.equal(isVoiceTestMode(undefined), false);
+  });
+
+  it('persists spoken inputLanguage with en-US default and appends language hint to voice instruction', () => {
+    const store = new Map<string, string>();
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+    assert.equal(loadVoiceQaSettings(mockStorage).inputLanguage, 'en-US');
+    saveVoiceQaSettings(mockStorage, { enabled: true, limitPerChapter: 4, inputLanguage: 'pt-BR' });
+    assert.equal(loadVoiceQaSettings(mockStorage).inputLanguage, 'pt-BR');
+    store.set(VOICE_QA_STORAGE_KEYS.inputLanguage, 'invalid-lang');
+    assert.equal(loadVoiceQaSettings(mockStorage).inputLanguage, 'en-US');
+
+    const promptPt = buildVoiceSystemInstruction('BASE', 'pt-BR');
+    assert.ok(promptPt.includes('Portuguese (pt-BR)'));
+    const promptAuto = buildVoiceSystemInstruction('BASE', 'auto');
+    assert.ok(!promptAuto.includes('transcribe and interpret their speech'));
   });
 
   it('skips Kame flip animation under prefers-reduced-motion (R12)', () => {

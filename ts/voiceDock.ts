@@ -8,10 +8,24 @@ import { LiveVoiceClient, type VoiceClientPhase } from './liveVoiceClient.js';
 export const VOICE_QA_STORAGE_KEYS = {
   enabled: 'deepforagers.voiceQaEnabled',
   limitPerChapter: 'deepforagers.voiceQaLimitPerEpisode',
+  inputLanguage: 'deepforagers.voiceQaInputLanguage',
   holdHintShown: 'deepforagers.kameHoldHintShown',
 } as const;
 
 export const DEFAULT_VOICE_LIMIT_PER_CHAPTER = 4;
+export const DEFAULT_VOICE_INPUT_LANGUAGE = 'en-US';
+export const VOICE_INPUT_LANGUAGES: ReadonlyArray<{ code: string; label: string }> = [
+  { code: 'en-US', label: 'English (US)' },
+  { code: 'en-AU', label: 'English (Australia)' },
+  { code: 'en-GB', label: 'English (UK)' },
+  { code: 'es-ES', label: 'Spanish' },
+  { code: 'fr-FR', label: 'French' },
+  { code: 'pt-BR', label: 'Portuguese' },
+  { code: 'hi-IN', label: 'Hindi' },
+  { code: 'zh-CN', label: 'Chinese' },
+  { code: 'auto', label: 'Auto-detect' },
+];
+const VALID_INPUT_LANGUAGE_CODES = new Set(VOICE_INPUT_LANGUAGES.map((l) => l.code));
 export const VOICE_RING_CIRCUMFERENCE = 2 * Math.PI * 29;
 export const KAME_HOLD_RING_CIRCUMFERENCE = 2 * Math.PI * 27;
 export const KAME_LATCH_THRESHOLD_MS = 600;
@@ -24,6 +38,7 @@ export const LOCKED_VOICE_TOAST_MESSAGE =
 export interface VoiceQaSettings {
   enabled: boolean;
   limitPerChapter: number;
+  inputLanguage?: string;
 }
 
 export interface ParentalChallenge {
@@ -59,7 +74,11 @@ export function isVoiceTestMode(search: string | undefined): boolean {
 /** Loads persisted Voice Q&A settings from `localStorage` (defaults to disabled until adult unlock). */
 export function loadVoiceQaSettings(storage: Pick<Storage, 'getItem'> | null): VoiceQaSettings {
   if (!storage) {
-    return { enabled: false, limitPerChapter: DEFAULT_VOICE_LIMIT_PER_CHAPTER };
+    return {
+      enabled: false,
+      limitPerChapter: DEFAULT_VOICE_LIMIT_PER_CHAPTER,
+      inputLanguage: DEFAULT_VOICE_INPUT_LANGUAGE,
+    };
   }
   try {
     const enabled = storage.getItem(VOICE_QA_STORAGE_KEYS.enabled) === 'true';
@@ -68,9 +87,18 @@ export function loadVoiceQaSettings(storage: Pick<Storage, 'getItem'> | null): V
       Number.isFinite(rawLimit) && rawLimit >= 1 && rawLimit <= 20
         ? Math.floor(rawLimit)
         : DEFAULT_VOICE_LIMIT_PER_CHAPTER;
-    return { enabled, limitPerChapter };
+    const rawLang = storage.getItem(VOICE_QA_STORAGE_KEYS.inputLanguage);
+    const inputLanguage =
+      rawLang && VALID_INPUT_LANGUAGE_CODES.has(rawLang)
+        ? rawLang
+        : DEFAULT_VOICE_INPUT_LANGUAGE;
+    return { enabled, limitPerChapter, inputLanguage };
   } catch {
-    return { enabled: false, limitPerChapter: DEFAULT_VOICE_LIMIT_PER_CHAPTER };
+    return {
+      enabled: false,
+      limitPerChapter: DEFAULT_VOICE_LIMIT_PER_CHAPTER,
+      inputLanguage: DEFAULT_VOICE_INPUT_LANGUAGE,
+    };
   }
 }
 
@@ -83,24 +111,36 @@ export function saveVoiceQaSettings(
   try {
     storage.setItem(VOICE_QA_STORAGE_KEYS.enabled, settings.enabled ? 'true' : 'false');
     storage.setItem(VOICE_QA_STORAGE_KEYS.limitPerChapter, String(settings.limitPerChapter));
+    if (settings.inputLanguage && VALID_INPUT_LANGUAGE_CODES.has(settings.inputLanguage)) {
+      storage.setItem(VOICE_QA_STORAGE_KEYS.inputLanguage, settings.inputLanguage);
+    }
   } catch {
     // Ignore storage quota / private-mode errors
   }
 }
 
 /** Appends spoken-answer guidance and removes the text-chat scene-intro requirement. */
-export function buildVoiceSystemInstruction(baseInstruction: string): string {
+export function buildVoiceSystemInstruction(
+  baseInstruction: string,
+  inputLanguage = DEFAULT_VOICE_INPUT_LANGUAGE
+): string {
   const withoutSceneIntroRule = baseInstruction.replace(
     /1\.\s+Structure the first reply[\s\S]*?(?=\n2\.\s)/,
     '1. Jump straight into answering the user’s question directly without opening with a scene intro, depth, or temperature unless they ask about what is on screen.\n'
   );
+  const langEntry = VOICE_INPUT_LANGUAGES.find((l) => l.code === inputLanguage);
+  const langRule =
+    langEntry && langEntry.code !== 'auto'
+      ? `\n- The explorer is speaking in ${langEntry.label} (${langEntry.code}); transcribe and interpret their speech in ${langEntry.label}.`
+      : '';
   return (
     `${withoutSceneIntroRule}\n\n` +
     'SPOKEN VOICE Q&A MODE (LIVE AUDIO):\n' +
     '- You are speaking out loud to a curious young explorer.\n' +
     '- Answer the question directly and warmly in 2 to 4 short, vivid sentences (roughly 15-25 seconds spoken) ' +
     'without markdown formatting, bullet lists, or asterisks.\n' +
-    '- Only mention the current ocean scene, depth, or temperature if the child asks about it.'
+    '- Only mention the current ocean scene, depth, or temperature if the child asks about it.' +
+    langRule
   );
 }
 
@@ -182,6 +222,8 @@ export interface VoiceDockDom {
   settingsVoiceError: HTMLElement;
   settingsVoiceLimitRow: HTMLElement;
   settingsVoiceLimitSelect: HTMLSelectElement;
+  settingsVoiceLanguageRow?: HTMLElement;
+  settingsVoiceLanguageSelect?: HTMLSelectElement;
 }
 
 export interface VoiceDockHooks {
@@ -680,6 +722,14 @@ export class VoiceDockController {
       }
     });
 
+    this.dom.settingsVoiceLanguageSelect?.addEventListener('change', () => {
+      const val = this.dom.settingsVoiceLanguageSelect?.value;
+      if (val && VALID_INPUT_LANGUAGE_CODES.has(val)) {
+        this.settings.inputLanguage = val;
+        saveVoiceQaSettings(window.localStorage, this.settings);
+      }
+    });
+
     window.addEventListener('online', () => this.syncVisibility());
     window.addEventListener('offline', () => this.syncVisibility());
     window.addEventListener('resize', () => {
@@ -890,8 +940,12 @@ export class VoiceDockController {
       this.suspendStoryForVoice();
     }
 
-    const sysInstruction = buildVoiceSystemInstruction(this.hooks.getSystemInstruction(mode));
-    const started = await this.client.startHandsFree(sysInstruction);
+    const inputLanguage = this.settings.inputLanguage ?? DEFAULT_VOICE_INPUT_LANGUAGE;
+    const sysInstruction = buildVoiceSystemInstruction(
+      this.hooks.getSystemInstruction(mode),
+      inputLanguage
+    );
+    const started = await this.client.startHandsFree(sysInstruction, inputLanguage);
     if (!started) {
       this.unlockStoryCardHeight();
       this.resumeStoryIfSuspended();
@@ -982,6 +1036,18 @@ export class VoiceDockController {
     this.dom.settingsVoiceLimitSelect.value = hasOption
       ? targetVal
       : String(DEFAULT_VOICE_LIMIT_PER_CHAPTER);
+    if (this.dom.settingsVoiceLanguageRow) {
+      this.dom.settingsVoiceLanguageRow.classList.toggle('hidden', !this.settings.enabled);
+    }
+    if (this.dom.settingsVoiceLanguageSelect) {
+      const targetLang = this.settings.inputLanguage ?? DEFAULT_VOICE_INPUT_LANGUAGE;
+      const hasLang = Array.from(this.dom.settingsVoiceLanguageSelect.options).some(
+        (opt) => opt.value === targetLang
+      );
+      this.dom.settingsVoiceLanguageSelect.value = hasLang
+        ? targetLang
+        : DEFAULT_VOICE_INPUT_LANGUAGE;
+    }
   }
 
   private renderState(): void {
