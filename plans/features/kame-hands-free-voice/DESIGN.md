@@ -51,7 +51,8 @@ Today's voice Q&A (`ts/voiceDock.ts:17,525-577`, `ts/liveVoiceClient.ts:185-305`
    - Story Dock `listening` layout: `qaQuestion` shows live `inputTranscription` (defaulting to `"Speak your question…"` initially or `"Ask a follow-up…"` post-answer before speech starts), while `qaStatus` shows `"Kame is listening · tap Kame to stop"` (initial) and `"Still listening · tap Kame to stop"` (post-answer 5 s follow-up window); answering footer: `"▶ Tap Kame or Esc to stop"`.
    - Story Dock height-lock: prevent `.story-card` height jump when toggling between chapter text and audio mode (lock `.story-card` `min-height` to its pre-voice height while `is-voice-active` on desktop, give `.voice-qa-status` a fixed `min-height`, and fix the stray `}` at `styles.css:8006`).
    - Chat voice bar status: `"Kame is listening… tap mic to stop"`.
-   - First-time hint & tooltip: `"Tap to chat · Hold to start talking"` / `"Ask Kame (KAH-meh) · tap to chat, hold to start talking (K)"`.
+   - Per-episode hint (no hover tooltip): `"Tap to chat · Hold to start talking"` appears once per episode/diver when Kame renders for `3 s` (`KAME_HOLD_HINT_MS = 3000`) and fades out (hover `data-tooltip` / `title` removed from `#btn-story-archive` to prevent sticky hover popups).
+   - Test mode (`?test=true`): sets effective voice conversation limit to `1` without overwriting `localStorage`, and `_syncUrl()` preserves `test=true` across route updates.
 
 ### Decisions
 - **D1 (Vijay, 2026-12-15):** Long-press threshold set to `600 ms` (cyan fill ring during press → glowing, growing circle ripple once latched).
@@ -60,6 +61,7 @@ Today's voice Q&A (`ts/voiceDock.ts:17,525-577`, `ts/liveVoiceClient.ts:185-305`
 - **D4 (Vijay, 2026-12-15):** Uniform hands-free audio mode across Kame dock button, chat drawer mic, creature fact-card mic, and keyboard `K`/`Esc`.
 - **D5 (Vijay, 2026-12-15):** Story Dock `listening` shows live `inputTranscription` in `qaQuestion` and stop hint in `qaStatus`; lock `.story-card` height between text and audio mode.
 - **D6 (Vijay, 2026-12-15):** At `4/4` quota, chat/fact-card inputs switch fully to text Send mode with `"Talk quota reached"` in red at the bottom; long-pressing Kame in the Story Dock at `4/4` stays in story mode and shows a red mic-off icon (`aria-label="Voice limit reached"`) under the Kame icon (above Kame on mobile) for `2.6 s` with zero height jerk or text collision.
+- **D7 (Vijay, 2026-12-15):** Remove hover `data-tooltip`/`title` on `#btn-story-archive`; show the `"Tap to chat · Hold to start talking"` bubble once per episode when rendered for `3 s`. Add `"Your spoken language"` setting (`en-US` default) and `?test=true` (`limit = 1`, persisted in URL across route syncs).
 
 ### Files Touched
 - `ts/liveVoiceClient.ts` — Automatic VAD setup, `'listening'` phase, 5 s silence exit timer, multi-turn loop (return to `'listening'` after `'answering'` until cap/silence/stop), half-duplex mic gating during `'thinking'`/`'answering'`, per-conversation turn & duration caps, session completion callback.
@@ -73,7 +75,7 @@ Today's voice Q&A (`ts/voiceDock.ts:17,525-577`, `ts/liveVoiceClient.ts:185-305`
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [x] **Omitted vs. Explicit Inputs (Tri-State):** Existing `localStorage` keys (`deepforagers.voiceQaEnabled`, `deepforagers.voiceQaLimitPerEpisode`, `deepforagers.kameHoldHintShown`) are preserved untouched when omitted or unchanged; default budget remains `4`.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Existing `localStorage` keys (`deepforagers.voiceQaEnabled`, `deepforagers.voiceQaLimitPerEpisode`, `deepforagers.voiceQaInputLanguage`) are preserved untouched when omitted or unchanged; `?test=true` overrides the effective limit to `1` in memory only without overwriting `localStorage`.
 - [x] **Idempotency & Re-Entry:** Re-triggering `pointerup` after latching does not cancel audio mode; tapping Kame / mic / `K` / `Esc` while in any active voice phase (`listening`, `thinking`, `answering`) cleanly exits once without opening the text chat or double-counting the conversation; switching episodes or closing the chat drawer cancels any active audio session cleanly via `cancelActiveTurn()` / `resetTrip()`.
 - [x] **History & Focus Hygiene:** Entering or exiting audio mode adds no browser history entries; focus remains on the triggering control (Kame button or chat mic button) when exiting audio mode, and never stays trapped on a hidden element.
 
