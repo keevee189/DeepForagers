@@ -6,10 +6,24 @@
 
 import type { HudLayout } from './hudLayout.js';
 
+export interface MarineSnowParticle {
+  x: number;
+  y: number;
+  r: number;
+  alpha: number;
+  hue: number;
+  glow: boolean;
+  phase: number;
+  plane: 0 | 1 | 2;
+}
+
 export interface LayerDeps {
   readonly xrayAlpha: number;
   readonly hudLayout: HudLayout | null;
   readonly prefersReducedMotion: boolean;
+  readonly marineSnow: readonly MarineSnowParticle[];
+  cachedZoneLineGrad: CanvasGradient | null;
+  cachedZoneLineWidth: number;
   depthToY: (depthMeters: number, cameraDepth: number, pxPerMeter: number) => number;
   getCachedGradient: (key: string, factory: () => CanvasGradient) => CanvasGradient;
   drawGlowSprite: (
