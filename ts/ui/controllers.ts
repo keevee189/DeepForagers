@@ -595,7 +595,7 @@ export class HudController {
     this.dom.btnStoryArchive.disabled = total === 0;
     this.dom.btnStoryArchive.classList.toggle('has-entries', count > 0);
     const voiceHoldSuffix =
-      this.dom.btnStoryArchive.dataset.voiceReady === 'true' ? ' Hold to talk.' : '';
+      this.dom.btnStoryArchive.dataset.voiceReady === 'true' ? ' Hold to start talking.' : '';
     this.dom.btnStoryArchive.setAttribute(
       'aria-label',
       count > 0
@@ -698,7 +698,7 @@ export class HudController {
     const cl = this.dom.btnStoryArchive.classList;
     return (
       cl.contains('is-pressing') ||
-      cl.contains('is-holding') ||
+      cl.contains('is-listening') ||
       cl.contains('is-thinking') ||
       cl.contains('is-answering')
     );

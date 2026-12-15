@@ -3014,7 +3014,7 @@ html, body {
 }
 
 .story-archive-btn.is-pressing .kame-hold-ring,
-.story-archive-btn.is-holding .kame-hold-ring,
+.story-archive-btn.is-listening .kame-hold-ring,
 .story-archive-btn.is-thinking .kame-hold-ring,
 .story-archive-btn.is-answering .kame-hold-ring {
   opacity: 1;
@@ -3035,14 +3035,14 @@ html, body {
   stroke-dashoffset: 169.65;
 }
 
-.story-archive-btn.is-holding .kame-hold-ring-arc,
+.story-archive-btn.is-listening .kame-hold-ring-arc,
 .story-archive-btn.is-thinking .kame-hold-ring-arc,
 .story-archive-btn.is-answering .kame-hold-ring-arc {
   stroke-dashoffset: 0;
   filter: drop-shadow(0 0 7px rgba(56, 232, 255, 0.85));
 }
 
-.story-archive-btn.is-holding {
+.story-archive-btn.is-listening {
   transform: scale(calc(1.04 + var(--voice-level) * 0.08));
   box-shadow: 0 0 22px rgba(56, 232, 255, 0.55);
 }
@@ -3060,12 +3060,12 @@ html, body {
   transform: scale(1);
 }
 
-.story-archive-btn.is-pressing::before,
-.story-archive-btn.is-holding::before,
-.story-archive-btn:active:not(:disabled)::before,
-.kame-action-btn.is-pressing::before,
-.kame-action-btn.is-holding::before,
-.kame-action-btn.is-mic-mode:active:not(:disabled)::before {
+.story-archive-btn.is-listening::before,
+.story-archive-btn.is-thinking::before,
+.story-archive-btn.is-answering::before,
+.kame-action-btn.is-listening::before,
+.kame-action-btn.is-thinking::before,
+.kame-action-btn.is-answering::before {
   animation: kamePressRipple 1.05s cubic-bezier(0.18, 0.72, 0.26, 1) infinite;
 }
 
@@ -7442,7 +7442,7 @@ dialog.overlay.complete-overlay:not([open]) {
   display: block;
 }
 
-.kame-action-btn.is-holding {
+.kame-action-btn.is-listening {
   background: #ff6f61 !important;
   color: #fff !important;
   box-shadow: 0 0 16px rgba(255, 111, 97, 0.65);
@@ -7994,6 +7994,7 @@ dialog.overlay.complete-overlay:not([open]) {
   border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  scroll-behavior: smooth;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14px, #000 calc(100% - 10px), transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0%, #000 14px, #000 calc(100% - 10px), transparent 100%);
 }
@@ -8003,10 +8004,6 @@ dialog.overlay.complete-overlay:not([open]) {
   border-color: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-}
-  scroll-behavior: smooth;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 100%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 100%);
 }
 
 .voice-qa-bottom-row {
@@ -8018,6 +8015,7 @@ dialog.overlay.complete-overlay:not([open]) {
 }
 
 .voice-qa-status {
+  min-height: 1.3em;
   font-size: 0.73rem;
   color: rgba(186, 224, 248, 0.82);
 }

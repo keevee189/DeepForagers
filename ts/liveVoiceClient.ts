@@ -1,12 +1,12 @@
 /**
- * @fileoverview Browser client for push-to-talk voice Q&A over the Gemini Live API (`models/gemini-4-live`).
+ * @fileoverview Browser client for hands-free voice Q&A over the Gemini Live API (`models/gemini-4-live`).
  * Uses short-lived `v1beta` ephemeral tokens from `POST /api/live-token` over native `WebSocket`
- * with manual VAD (`activityStart` / `activityEnd`), 16 kHz PCM mic capture, and 24 kHz PCM playback.
+ * with automatic VAD, half-duplex 16 kHz PCM mic capture, and 24 kHz PCM playback.
  */
 
 export type VoiceClientPhase =
   | 'idle'
-  | 'holding'
+  | 'listening'
   | 'thinking'
   | 'answering';
 
@@ -36,11 +36,13 @@ export interface LiveVoiceCallbacks {
   ) => void;
 }
 
-export const MIN_HOLD_MS = 300;
-export const MAX_HOLD_MS = 20_000;
+export const SILENCE_EXIT_MS = 5_000;
+export const MAX_TURNS_PER_CONVERSATION = 5;
+export const MAX_CONVERSATION_MS = 180_000;
+export const MAX_UTTERANCE_MS = 30_000;
+export const LISTENING_RMS_THRESHOLD = 0.035;
 const TARGET_INPUT_RATE = 16_000;
 const TARGET_OUTPUT_RATE = 24_000;
-const SILENCE_RMS_THRESHOLD = 0.008;
 
 /** Downsamples Float32 audio from `inputRate` to 16 kHz Int16 PCM and returns its RMS level (`0..1`). */
 export function downsampleTo16kPcm(
@@ -134,19 +136,22 @@ export class LiveVoiceClient {
   private currentSpeakerLevel = 0;
 
   private phase: VoiceClientPhase = 'idle';
-  private holdStartedAtMs = 0;
-  private holdCapTimer: number | null = null;
+  private conversationStartedAtMs = 0;
+  private turnCount = 0;
+  private silenceExitTimer: ReturnType<typeof setTimeout> | null = null;
+  private utteranceCapTimer: ReturnType<typeof setTimeout> | null = null;
+  private conversationCapTimer: ReturnType<typeof setTimeout> | null = null;
   private thinkingTimeoutTimer: number | null = null;
   private peakMicRms = 0;
   private inputTranscript = '';
   private outputTranscript = '';
   private modelTurnComplete = false;
-  private holdStarting = false;
-  private releasedBeforeReady = false;
-  private activityActive = false;
+  private sessionStarting = false;
+  private cancelledBeforeReady = false;
+  private audioStreamingActive = false;
   private pendingAudioChunks: string[] = [];
   private static readonly MAX_PENDING_AUDIO_CHUNKS = 60;
-  private holdEndedWhileConnecting = false;
+  private endedWhileConnecting = false;
   private messageQueue: Promise<void> = Promise.resolve();
 
   constructor(callbacks: LiveVoiceCallbacks = {}) {
@@ -174,31 +179,36 @@ export class LiveVoiceClient {
     return this.connectPromise;
   }
 
-  /** Cancels a hold released while mic permission is still resolving. Returns true if a pending hold was cancelled. */
-  cancelPendingHold(): boolean {
-    if (!this.holdStarting) return false;
-    this.releasedBeforeReady = true;
+  /** Returns the number of completed turns in the current hands-free conversation. */
+  getTurnCount(): number {
+    return this.turnCount;
+  }
+
+  /** Cancels a session start if stopped while mic permission is still resolving. */
+  cancelPendingStart(): boolean {
+    if (!this.sessionStarting) return false;
+    this.cancelledBeforeReady = true;
     return true;
   }
 
-  /** Begins a push-to-talk hold: requests mic access, connects Live WS, and streams 16 kHz PCM. */
-  async startHold(systemInstruction: string): Promise<boolean> {
-    if (this.phase === 'holding') return true;
-    if (this.holdStarting) {
-      this.releasedBeforeReady = false;
+  /** Begins a hands-free multi-turn voice conversation: requests mic access, connects Live WS, and streams 16 kHz PCM. */
+  async startHandsFree(systemInstruction: string): Promise<boolean> {
+    if (this.phase === 'listening') return true;
+    if (this.sessionStarting) {
+      this.cancelledBeforeReady = false;
       return true;
     }
     if (this.phase === 'answering' || this.phase === 'thinking') {
       this.stopEarly();
     }
 
-    this.holdStarting = true;
-    this.releasedBeforeReady = false;
+    this.sessionStarting = true;
+    this.cancelledBeforeReady = false;
     try {
       await this.ensureMicStream();
     } catch {
-      this.holdStarting = false;
-      this.releasedBeforeReady = false;
+      this.sessionStarting = false;
+      this.cancelledBeforeReady = false;
       this.callbacks.onNotice?.(
         'mic-denied',
         'Microphone permission is off — allow mic access or tap "Type instead".'
@@ -206,115 +216,76 @@ export class LiveVoiceClient {
       return false;
     }
 
-    const cancelled = this.releasedBeforeReady;
-    this.holdStarting = false;
-    this.releasedBeforeReady = false;
+    const cancelled = this.cancelledBeforeReady;
+    this.sessionStarting = false;
+    this.cancelledBeforeReady = false;
     if (cancelled) {
       this.callbacks.onNotice?.('mic-ready', 'Mic ready — hold Kame again');
       return false;
     }
 
+    this.turnCount = 0;
+    this.conversationStartedAtMs = performance.now();
     this.inputTranscript = '';
     this.outputTranscript = '';
     this.peakMicRms = 0;
     this.modelTurnComplete = false;
-    this.holdEndedWhileConnecting = false;
-    this.activityActive = false;
+    this.endedWhileConnecting = false;
+    this.audioStreamingActive = false;
     this.pendingAudioChunks = [];
-    this.holdStartedAtMs = performance.now();
-    this.setPhase('holding');
+    this.setPhase('listening');
 
-    if (this.holdCapTimer !== null) {
-      window.clearTimeout(this.holdCapTimer);
+    if (this.conversationCapTimer !== null) {
+      globalThis.clearTimeout(this.conversationCapTimer);
     }
-    this.holdCapTimer = window.setTimeout(() => {
-      if (this.phase === 'holding') {
-        void this.endHold();
+    this.conversationCapTimer = globalThis.setTimeout(() => {
+      if (this.phase === 'listening') {
+        this.exitToIdle();
       }
-    }, MAX_HOLD_MS);
+    }, MAX_CONVERSATION_MS);
 
     try {
       await this.ensureConnected(systemInstruction);
-      if (this.holdEndedWhileConnecting || (this.phase as VoiceClientPhase) !== 'holding') {
+      if (this.endedWhileConnecting || (this.phase as VoiceClientPhase) !== 'listening') {
         this.pendingAudioChunks = [];
         return false;
       }
-      this.sendJson({ realtimeInput: { activityStart: {} } });
-      this.activityActive = true;
+      this.audioStreamingActive = true;
       for (const b64 of this.pendingAudioChunks) {
         this.sendAudioBase64(b64);
       }
       this.pendingAudioChunks = [];
+      this.resetSilenceExitTimer();
+      this.startUtteranceCapTimer();
       return true;
     } catch {
-      this.activityActive = false;
+      this.audioStreamingActive = false;
       this.pendingAudioChunks = [];
-      this.cleanupHoldTimers();
+      this.cleanupListeningTimers();
+      this.cleanupConversationTimer();
       this.setPhase('idle');
       this.callbacks.onNotice?.('network-error', 'Lost connection — check Wi-Fi');
       return false;
     }
   }
 
-  /** Ends a push-to-talk hold; validates hold duration/speech and transitions to `thinking`. */
-  async endHold(): Promise<void> {
-    if (this.phase !== 'holding') return;
-    this.cleanupHoldTimers();
-    this.activityActive = false;
-    this.pendingAudioChunks = [];
-
-    const heldMs = performance.now() - this.holdStartedAtMs;
-    if (!this.setupComplete) {
-      this.holdEndedWhileConnecting = true;
-      this.setPhase('idle');
-      this.callbacks.onNotice?.(
-        heldMs < MIN_HOLD_MS ? 'short-tap' : 'no-speech',
-        heldMs < MIN_HOLD_MS
-          ? 'Hold the mic while you talk!'
-          : "Didn't catch that — try holding and asking again!"
-      );
-      return;
-    }
-
-    if (heldMs < MIN_HOLD_MS) {
-      this.sendJson({ realtimeInput: { activityEnd: {} } });
-      this.setPhase('idle');
-      this.callbacks.onNotice?.('short-tap', 'Hold the mic while you talk!');
-      return;
-    }
-
-    if (this.peakMicRms < SILENCE_RMS_THRESHOLD) {
-      this.sendJson({ realtimeInput: { activityEnd: {} } });
-      this.setPhase('idle');
-      this.callbacks.onNotice?.('no-speech', "Didn't catch that — try holding and asking again!");
-      return;
-    }
-
-    this.sendJson({ realtimeInput: { activityEnd: {} } });
-    this.setPhase('thinking');
-
-    if (this.thinkingTimeoutTimer !== null) {
-      window.clearTimeout(this.thinkingTimeoutTimer);
-    }
-    this.thinkingTimeoutTimer = window.setTimeout(() => {
-      if (this.phase === 'thinking') {
-        this.setPhase('idle');
-        this.callbacks.onNotice?.('network-error', 'Lost connection — check Wi-Fi');
-      }
-    }, 12_000);
-  }
-
-  /** Stops Gemini playback early (speaker tap or `Esc`) and returns to `idle`. */
+  /** Stops the hands-free voice session (tap Kame, mic, `K`, or `Esc`) and returns to `idle`. */
   stopEarly(): void {
-    this.activityActive = false;
+    if (this.phase === 'listening' && !this.setupComplete) {
+      this.endedWhileConnecting = true;
+    }
+    this.audioStreamingActive = false;
     this.pendingAudioChunks = [];
-    this.cleanupHoldTimers();
+    this.cleanupListeningTimers();
+    this.cleanupConversationTimer();
     this.cleanupThinkingTimer();
     this.stopScheduledAudio();
 
     const hadContent = this.inputTranscript.trim().length > 0 || this.outputTranscript.trim().length > 0;
     const question = this.inputTranscript.trim();
     const answer = this.outputTranscript.trim();
+    this.inputTranscript = '';
+    this.outputTranscript = '';
 
     this.setPhase('idle');
     if (hadContent) {
@@ -324,9 +295,10 @@ export class LiveVoiceClient {
 
   /** Releases microphone, audio contexts, and WebSocket resources. */
   dispose(): void {
-    this.activityActive = false;
+    this.audioStreamingActive = false;
     this.pendingAudioChunks = [];
-    this.cleanupHoldTimers();
+    this.cleanupListeningTimers();
+    this.cleanupConversationTimer();
     this.cleanupThinkingTimer();
     this.stopScheduledAudio();
 
@@ -366,16 +338,62 @@ export class LiveVoiceClient {
     this.callbacks.onPhaseChange?.(next);
   }
 
-  private cleanupHoldTimers(): void {
-    if (this.holdCapTimer !== null) {
-      window.clearTimeout(this.holdCapTimer);
-      this.holdCapTimer = null;
+  private exitToIdle(): void {
+    this.audioStreamingActive = false;
+    this.pendingAudioChunks = [];
+    this.cleanupListeningTimers();
+    this.cleanupConversationTimer();
+    this.cleanupThinkingTimer();
+    this.inputTranscript = '';
+    this.outputTranscript = '';
+    this.setPhase('idle');
+  }
+
+  private resetSilenceExitTimer(): void {
+    if (this.silenceExitTimer !== null) {
+      globalThis.clearTimeout(this.silenceExitTimer);
+    }
+    this.silenceExitTimer = globalThis.setTimeout(() => {
+      this.silenceExitTimer = null;
+      if (this.phase === 'listening') {
+        this.exitToIdle();
+      }
+    }, SILENCE_EXIT_MS);
+  }
+
+  private startUtteranceCapTimer(): void {
+    if (this.utteranceCapTimer !== null) {
+      globalThis.clearTimeout(this.utteranceCapTimer);
+    }
+    this.utteranceCapTimer = globalThis.setTimeout(() => {
+      this.utteranceCapTimer = null;
+      if (this.phase === 'listening') {
+        this.exitToIdle();
+      }
+    }, MAX_UTTERANCE_MS);
+  }
+
+  private cleanupListeningTimers(): void {
+    if (this.silenceExitTimer !== null) {
+      globalThis.clearTimeout(this.silenceExitTimer);
+      this.silenceExitTimer = null;
+    }
+    if (this.utteranceCapTimer !== null) {
+      globalThis.clearTimeout(this.utteranceCapTimer);
+      this.utteranceCapTimer = null;
+    }
+  }
+
+  private cleanupConversationTimer(): void {
+    if (this.conversationCapTimer !== null) {
+      globalThis.clearTimeout(this.conversationCapTimer);
+      this.conversationCapTimer = null;
     }
   }
 
   private cleanupThinkingTimer(): void {
     if (this.thinkingTimeoutTimer !== null) {
-      window.clearTimeout(this.thinkingTimeoutTimer);
+      globalThis.clearTimeout(this.thinkingTimeoutTimer);
       this.thinkingTimeoutTimer = null;
     }
   }
@@ -436,7 +454,7 @@ export class LiveVoiceClient {
                 parts: [{ text: systemInstruction }],
               },
               realtimeInputConfig: {
-                automaticActivityDetection: { disabled: true },
+                automaticActivityDetection: { disabled: false },
               },
               inputAudioTranscription: {},
               outputAudioTranscription: {},
@@ -493,8 +511,10 @@ export class LiveVoiceClient {
           reject(new Error('WebSocket closed before setup completed.'));
           return;
         }
-        if (this.phase === 'thinking' || this.phase === 'holding') {
-          this.cleanupHoldTimers();
+        if (this.phase === 'thinking' || this.phase === 'listening') {
+          this.audioStreamingActive = false;
+          this.cleanupListeningTimers();
+          this.cleanupConversationTimer();
           this.cleanupThinkingTimer();
           this.setPhase('idle');
           this.callbacks.onNotice?.('network-error', 'Lost connection — check Wi-Fi');
@@ -513,6 +533,9 @@ export class LiveVoiceClient {
     const inputTx = serverContent.inputTranscription as { text?: string } | undefined;
     if (inputTx?.text) {
       this.inputTranscript = (this.inputTranscript + ' ' + inputTx.text).trim();
+      if (this.phase === 'listening' && this.audioStreamingActive) {
+        this.resetSilenceExitTimer();
+      }
       this.callbacks.onInputTranscript?.(this.inputTranscript);
     }
 
@@ -529,7 +552,9 @@ export class LiveVoiceClient {
       for (const part of modelTurn.parts) {
         const b64 = part.inlineData?.data;
         if (b64) {
-          if (this.phase === 'thinking') {
+          if (this.phase === 'listening' || this.phase === 'thinking') {
+            this.audioStreamingActive = false;
+            this.cleanupListeningTimers();
             this.cleanupThinkingTimer();
             this.setPhase('answering');
           }
@@ -552,7 +577,7 @@ export class LiveVoiceClient {
 
     this.cleanupThinkingTimer();
     if (this.speakerLevelTimer !== null) {
-      window.clearInterval(this.speakerLevelTimer);
+      globalThis.clearInterval(this.speakerLevelTimer);
       this.speakerLevelTimer = null;
     }
 
@@ -565,8 +590,27 @@ export class LiveVoiceClient {
     }
 
     if (this.phase === 'answering' || this.phase === 'thinking') {
-      this.setPhase('idle');
+      this.turnCount += 1;
       this.callbacks.onTurnComplete?.({ question, answer, interrupted: false });
+
+      const capReached =
+        this.turnCount >= MAX_TURNS_PER_CONVERSATION ||
+        performance.now() - this.conversationStartedAtMs >= MAX_CONVERSATION_MS;
+      if (capReached) {
+        this.exitToIdle();
+        return;
+      }
+
+      // Return to listening for follow-up questions in the same hands-free conversation.
+      this.inputTranscript = '';
+      this.outputTranscript = '';
+      this.peakMicRms = 0;
+      this.modelTurnComplete = false;
+      this.pendingAudioChunks = [];
+      this.audioStreamingActive = true;
+      this.setPhase('listening');
+      this.resetSilenceExitTimer();
+      this.startUtteranceCapTimer();
     }
   }
 
@@ -598,16 +642,19 @@ export class LiveVoiceClient {
       this.micSource = this.captureCtx.createMediaStreamSource(this.micStream);
       this.processorNode = this.captureCtx.createScriptProcessor(2048, 1, 1);
       this.processorNode.onaudioprocess = (event) => {
-        if (this.phase !== 'holding') return;
+        if (this.phase !== 'listening') return;
         const floatData = event.inputBuffer.getChannelData(0);
         const { pcm, rms } = downsampleTo16kPcm(floatData, this.captureCtx?.sampleRate ?? 48_000);
         if (rms > this.peakMicRms) {
           this.peakMicRms = rms;
         }
+        if (rms >= LISTENING_RMS_THRESHOLD && this.audioStreamingActive) {
+          this.resetSilenceExitTimer();
+        }
         this.callbacks.onAudioLevel?.(Math.min(1, rms * 6), 'mic');
 
         const b64 = bytesToBase64(new Uint8Array(pcm.buffer));
-        if (this.activityActive && this.ws && this.ws.readyState === WebSocket.OPEN && this.setupComplete) {
+        if (this.audioStreamingActive && this.ws && this.ws.readyState === WebSocket.OPEN && this.setupComplete) {
           this.sendAudioBase64(b64);
         } else {
           if (this.pendingAudioChunks.length >= LiveVoiceClient.MAX_PENDING_AUDIO_CHUNKS) {
@@ -695,7 +742,7 @@ export class LiveVoiceClient {
     this.nextPlayTime = 0;
     this.currentSpeakerLevel = 0;
     if (this.speakerLevelTimer !== null) {
-      window.clearInterval(this.speakerLevelTimer);
+      globalThis.clearInterval(this.speakerLevelTimer);
       this.speakerLevelTimer = null;
     }
   }

@@ -6,7 +6,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-15 | Vijay: "spec approved. but lets not build it yet. I want to clean up the branch of a few more things :)" |
-| 2a — Build & Polish | Pending | | |
+| 2a — Build & Polish | Approved | 2026-12-15 | "2a approved." (Vijay) |
 | 2b — Checkpoint & Review | Pending | | Commit (`feat(kame-hands-free-voice): implemented`): |
 | Archived | Pending | | |
 
@@ -35,33 +35,35 @@ Today's voice Q&A (`ts/voiceDock.ts:17,525-577`, `ts/liveVoiceClient.ts:185-305`
    - **Half-duplex echo protection:** Upload 16 kHz PCM mic frames **only** while `phase === 'listening'`. Pause mic frame upload while `phase === 'thinking'` or `phase === 'answering'` so Kame's own speaker output on phones/laptops cannot trigger false barge-in or reset the silence timer. Tapping Kame (or `Esc` / `K`) still stops playback and exits audio mode immediately.
    - **5-second silence auto-exit (`SILENCE_EXIT_MS = 5_000`):**
      - Runs **only** during `phase === 'listening'` (starts when entering audio mode and restarts when Kame finishes an answer and returns to `'listening'` for a follow-up).
-     - Pauses/resets when speech activity is detected (incoming `inputTranscription` or mic RMS above `SILENCE_RMS_THRESHOLD`), and is cleared during `'thinking'` and `'answering'`.
+     - Pauses/resets when speech activity is detected (incoming `inputTranscription` or sustained mic RMS above `LISTENING_RMS_THRESHOLD = 0.035`), and is cleared during `'thinking'` and `'answering'`.
      - If 5 seconds elapse with no speech, audio mode exits cleanly back to `'idle'` (default Kame button) and the story resumes.
-   - **Per-conversation safety caps:** To prevent noisy rooms or endless sessions from keeping the story paused and audio streaming indefinitely, cap a single hands-free conversation at **`MAX_TURNS_PER_CONVERSATION = 5` completed turns** or **`MAX_CONVERSATION_MS = 180_000` (3 minutes)** (and `MAX_UTTERANCE_MS = 30_000` per listening turn). When a cap is reached after an answer completes, audio mode flips cleanly back to `'idle'`.
+   - **Per-conversation safety caps:** To prevent noisy rooms or endless sessions from keeping the story paused and audio streaming indefinitely, cap a single hands-free conversation at **`MAX_TURNS_PER_CONVERSATION = 5` completed turns** or **`MAX_CONVERSATION_MS = 180_000` (3 minutes)** (and `MAX_UTTERANCE_MS = 30_000` per listening turn). When a cap is reached after an answer completes, audio mode flips cleanly back to `'idle'` and resumes the story immediately (no extra notice).
 3. **Budget counts conversations (`0/4` → `4/4`), not individual questions:**
-   - A multi-turn audio session counts as **1 conversation** toward the `4/4` per-episode limit (`ChapterQuestionBudget`), recorded once at least **one** Q&A turn completes in that session.
-   - Empty or cancelled sessions (e.g., latched and exited after 5 s of silence with no question, or tapped off before asking) do **not** increment the budget.
+   - A multi-turn audio session counts as **1 conversation** toward the `4/4` per-episode limit (`ChapterQuestionBudget`), recorded once at least **one** turn produces an answer (even if tapped off mid-answer). Each completed turn is recorded to Story Archive / Chat Drawer immediately when its answer finishes, while the story stays paused during the 5 s follow-up window until the session exits to `'idle'`.
+   - Empty or cancelled sessions (e.g., latched and exited after 5 s of silence with no question, or tapped off during `'listening'`/`'thinking'` before any answer) do **not** increment the budget.
    - Update Settings label (`index.html:224`): `"Voice questions per episode"` → `"Voice conversations per episode"`.
 4. **Uniform hands-free experience across all entry points:**
    - **Chat drawer & Creature fact card mic/send button** (`btnGeminiSend`, `btnFactAskSend` when text input is empty & voice is active): Toggles the exact same hands-free audio mode (glowing ripple while active, 5 s silence auto-exit, tap to stop, shared `4/4` conversation budget). Entering via a quick tap (or hold) starts hands-free audio mode immediately since the empty-input button has no conflicting "open chat" action; typing text still switches it to the Send arrow.
    - **Keyboard `K` & `Esc`:** Idle: tap `K` = open/close chat; hold `K` (`600 ms`) = enter hands-free audio mode. Active: tap `K` or `Esc` = stop and exit audio mode.
 5. **Visual & copy polish:**
    - Keep the existing glowing, growing circle ripple (`kamePressRipple` in `styles.css:3050-3081`) active across the hands-free audio session (`is-listening`, `is-thinking`, `is-answering`), and remove it from `is-pressing` so the latch transition pops clearly.
-   - Story Dock status: `"Kame is listening · tap Kame to stop"` (initial) and `"Still listening · tap Kame to stop"` (post-answer 5 s follow-up window); answering footer: `"▶ Tap Kame or Esc to stop"`.
+   - Story Dock `listening` layout: `qaQuestion` shows live `inputTranscription` (defaulting to `"Speak your question…"` initially or `"Ask a follow-up…"` post-answer before speech starts), while `qaStatus` shows `"Kame is listening · tap Kame to stop"` (initial) and `"Still listening · tap Kame to stop"` (post-answer 5 s follow-up window); answering footer: `"▶ Tap Kame or Esc to stop"`.
+   - Story Dock height-lock: prevent `.story-card` height jump when toggling between chapter text and audio mode (lock `.story-card` `min-height` to its pre-voice height while `is-voice-active` on desktop, give `.voice-qa-status` a fixed `min-height`, and fix the stray `}` at `styles.css:8006`).
    - Chat voice bar status: `"Kame is listening… tap mic to stop"`.
    - First-time hint & tooltip: `"Tap to chat · Hold to start talking"` / `"Ask Kame (KAH-meh) · tap to chat, hold to start talking (K)"`.
 
 ### Decisions
 - **D1 (Vijay, 2026-12-15):** Long-press threshold set to `600 ms` (cyan fill ring during press → glowing, growing circle ripple once latched).
-- **D2 (Vijay, 2026-12-15):** Multi-turn hands-free conversation (Option A) with Gemini Live automatic VAD, 5 s idle-listening silence auto-exit, and half-duplex mic pause while Kame speaks to prevent speaker-echo false triggers.
-- **D3 (Vijay, 2026-12-15):** Budget changes from 4 questions to **4 conversations** per episode (empty sessions don't count; per-conversation safety cap of 5 turns or 3 minutes).
+- **D2 (Vijay, 2026-12-15):** Multi-turn hands-free conversation (Option A) with Gemini Live automatic VAD, 5 s idle-listening silence auto-exit (reset on `inputTranscription` or `LISTENING_RMS_THRESHOLD = 0.035`), and half-duplex mic pause while Kame speaks to prevent speaker-echo false triggers.
+- **D3 (Vijay, 2026-12-15):** Budget changes from 4 questions to **4 conversations** per episode (count once ≥1 turn produces an answer; empty/cancelled sessions during listening/thinking = 0; each completed turn records immediately while story stays paused until idle; cap exit = silent return to idle).
 - **D4 (Vijay, 2026-12-15):** Uniform hands-free audio mode across Kame dock button, chat drawer mic, creature fact-card mic, and keyboard `K`/`Esc`.
+- **D5 (Vijay, 2026-12-15):** Story Dock `listening` shows live `inputTranscription` in `qaQuestion` and stop hint in `qaStatus`; lock `.story-card` height between text and audio mode.
 
 ### Files Touched
 - `ts/liveVoiceClient.ts` — Automatic VAD setup, `'listening'` phase, 5 s silence exit timer, multi-turn loop (return to `'listening'` after `'answering'` until cap/silence/stop), half-duplex mic gating during `'thinking'`/`'answering'`, per-conversation turn & duration caps, session completion callback.
 - `ts/voiceDock.ts` — `KAME_LATCH_THRESHOLD_MS = 600`, long-press-to-latch + tap-to-exit state machine on Kame and `K`, uniform hands-free toggle on chat/fact-card mic buttons, conversation-based budget counting (only on ≥1 completed turn), updated status/hint/tooltip copy.
-- `ts/ui/controllers.ts` — Update Kame `aria-label` suffix (`"Hold to talk."` → `"Hold to start talking."`).
-- `styles.css` — Apply `is-listening` glowing ripple + ring styles across active audio mode; remove ripple from `is-pressing` so latch pop is distinct.
+- `ts/ui/controllers.ts` — Update Kame `aria-label` suffix (`"Hold to talk."` → `"Hold to start talking."`) and `_isKameVoiceBusy()` (`is-holding` → `is-listening`).
+- `styles.css` — Apply `is-listening` glowing ripple + ring styles across active audio mode; remove ripple from `is-pressing` so latch pop is distinct; stabilize `.voice-qa-status` `min-height` and fix stray `}` at line 8006.
 - `index.html` — Update shortcut row (`K`), `#kame-hold-hint` text, Kame default tooltip/title, and `#settings-voice-limit-row` label (`"Voice conversations per episode"`).
 - `tests/askOutLoud.test.ts` — Update and expand unit tests for 600 ms latch, pointer release staying hands-free, tap-to-exit, 5 s silence auto-exit, multi-turn conversation budget counting (empty session = 0, multi-turn session = 1), per-conversation cap, and uniform chat/fact mic toggle.
 - `REQUIREMENTS.md` / `README.md` — Sync voice Q&A description and `K` shortcut docs once implemented.
@@ -69,9 +71,9 @@ Today's voice Q&A (`ts/voiceDock.ts:17,525-577`, `ts/liveVoiceClient.ts:185-305`
 ## 3. Track Checklists
 
 ### Track A — UI, Routing & State Edge Cases
-- [ ] **Omitted vs. Explicit Inputs (Tri-State):** Existing `localStorage` keys (`deepforagers.voiceQaEnabled`, `deepforagers.voiceQaLimitPerEpisode`, `deepforagers.kameHoldHintShown`) are preserved untouched when omitted or unchanged; default budget remains `4`.
-- [ ] **Idempotency & Re-Entry:** Re-triggering `pointerup` after latching does not cancel audio mode; tapping Kame / mic / `K` / `Esc` while in any active voice phase (`listening`, `thinking`, `answering`) cleanly exits once without opening the text chat or double-counting the conversation; switching episodes or closing the chat drawer cancels any active audio session cleanly via `cancelActiveTurn()` / `resetTrip()`.
-- [ ] **History & Focus Hygiene:** Entering or exiting audio mode adds no browser history entries; focus remains on the triggering control (Kame button or chat mic button) when exiting audio mode, and never stays trapped on a hidden element.
+- [x] **Omitted vs. Explicit Inputs (Tri-State):** Existing `localStorage` keys (`deepforagers.voiceQaEnabled`, `deepforagers.voiceQaLimitPerEpisode`, `deepforagers.kameHoldHintShown`) are preserved untouched when omitted or unchanged; default budget remains `4`.
+- [x] **Idempotency & Re-Entry:** Re-triggering `pointerup` after latching does not cancel audio mode; tapping Kame / mic / `K` / `Esc` while in any active voice phase (`listening`, `thinking`, `answering`) cleanly exits once without opening the text chat or double-counting the conversation; switching episodes or closing the chat drawer cancels any active audio session cleanly via `cancelActiveTurn()` / `resetTrip()`.
+- [x] **History & Focus Hygiene:** Entering or exiting audio mode adds no browser history entries; focus remains on the triggering control (Kame button or chat mic button) when exiting audio mode, and never stays trapped on a hidden element.
 
 ### Track B — Visual, Simulation & Standards Retrofit
 N/A — no canvas rendering, physics/simulation, or scientific content changes (DOM/CSS/WebSocket voice interaction only).
@@ -79,8 +81,8 @@ N/A — no canvas rendering, physics/simulation, or scientific content changes (
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | | | |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | | | |
+| `npm run typecheck && npm run build && npm test` | PASS (507/507) | 2026-12-15 | 79 suites, 0 failures |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (Vijay) | 2026-12-15 | Continuous audio & Story Dock height-lock verified live |
 | Local checkpoint commit (`feat(kame-hands-free-voice): implemented`) | | | Clean git tree before review |
 | `/check-code 20261215-refactor-plan plans/features/kame-hands-free-voice` | | | Reviewed sha; Must-Fix resolved and re-checked to `PASS`; deferred items |
 | `/check-ui plans/features/kame-hands-free-voice 20261215-refactor-plan <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |

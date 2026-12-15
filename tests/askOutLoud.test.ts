@@ -4,7 +4,10 @@ import type { AddressInfo } from 'node:net';
 import { createAppServer } from '../ts/server.js';
 import { SlidingWindowRateLimiter, buildSystemInstruction } from '../ts/chatContext.js';
 import {
+  LISTENING_RMS_THRESHOLD,
   LiveVoiceClient,
+  MAX_TURNS_PER_CONVERSATION,
+  SILENCE_EXIT_MS,
   base64ToBytes,
   buildLiveWebSocketUrl,
   bytesToBase64,
@@ -14,7 +17,7 @@ import {
   ChapterQuestionBudget,
   DEFAULT_VOICE_LIMIT_PER_CHAPTER,
   KAME_HOLD_HINT_MS,
-  KAME_HOLD_THRESHOLD_MS,
+  KAME_LATCH_THRESHOLD_MS,
   LOCKED_VOICE_TOAST_MESSAGE,
   PARENTAL_CHALLENGE,
   VOICE_QA_STORAGE_KEYS,
@@ -203,8 +206,10 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
     internal.phase = 'answering';
     internal.modelTurnComplete = false;
     internal.handleServerMessage({ serverContent: { turnComplete: true } });
-    assert.equal(latestPhase, 'idle');
+    assert.equal(latestPhase, 'listening');
     assert.equal(completed.length, 2);
+    client.stopEarly();
+    assert.equal(latestPhase, 'idle');
     assert.equal(completed[1]?.interrupted, false);
   });
 
@@ -305,7 +310,7 @@ describe('ask-out-loud: parental gate, settings, and chapter budget', () => {
 
 describe('kame-hold-to-talk: hold timing and life stages', () => {
   it('defines 300ms hold threshold, 3s first-time hint, and hint storage key', () => {
-    assert.equal(KAME_HOLD_THRESHOLD_MS, 300);
+    assert.equal(KAME_LATCH_THRESHOLD_MS, 600);
     assert.equal(KAME_HOLD_HINT_MS, 3000);
     assert.equal(VOICE_QA_STORAGE_KEYS.holdHintShown, 'deepforagers.kameHoldHintShown');
   });
@@ -477,11 +482,11 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         onOpenFactDrawerForVoice: () => {},
       });
 
-      // 0/4: mic badge visible, voice count hidden, aria-label includes Hold to talk
+      // 0/4: mic badge visible, voice count hidden, aria-label includes Hold to start talking
       assert.equal(kameMicBadge.classList.contains('hidden'), false);
       assert.equal(kameVoiceCount.classList.contains('hidden'), true);
       assert.equal(kameBtn.dataset.voiceReady, 'true');
-      assert.ok((kameBtn.getAttribute('aria-label') ?? '').includes('Hold to talk.'));
+      assert.ok((kameBtn.getAttribute('aria-label') ?? '').includes('Hold to start talking.'));
 
       // Shared action button: mic mode when empty & voice ready, send when text entered
       assert.equal(btnGeminiSend.classList.contains('is-mic-mode'), true);
@@ -525,10 +530,10 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(geminiBadge.textContent, '1/4');
       assert.equal(geminiBadge.classList.contains('hidden'), false);
 
-      // Hold K (>= 300ms) while drawer open -> beginHold('chat')
+      // Hold K (>= 600ms) while drawer open -> beginHandsFree('chat')
       drawerOpen = true;
       assert.equal(ctrl.handleKeyDown(makeKeyEv('k')), true);
-      await new Promise((r) => setTimeout(r, KAME_HOLD_THRESHOLD_MS + 40));
+      await new Promise((r) => setTimeout(r, KAME_LATCH_THRESHOLD_MS + 40));
       assert.equal(holdModes[0], 'chat');
       assert.equal(ctrl.handleKeyUp(makeKeyEv('k')), true);
       ctrl.cancelActiveTurn();
@@ -600,9 +605,9 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         onNotice: (kind, message) => notices.push({ kind, message }),
       });
 
-      const startPromise = client.startHold('test instruction');
+      const startPromise = client.startHandsFree('test instruction');
       await new Promise((r) => setTimeout(r, 20));
-      assert.equal(client.cancelPendingHold(), true);
+      assert.equal(client.cancelPendingStart(), true);
       const started = await startPromise;
 
       assert.equal(started, false);
@@ -618,7 +623,7 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
     }
   });
 
-  it('buffers pre-roll PCM while WS connects, flushes after activityStart, caps at 60, and clears on endHold/stopEarly/dispose', async () => {
+  it('buffers pre-roll PCM while WS connects, uses automatic VAD, pauses mic during answering, and loops multi-turn until cap', async () => {
     const prevFetch = globalThis.fetch;
     const prevAudioContext = (globalThis as Record<string, unknown>).AudioContext;
     const prevWebSocket = (globalThis as Record<string, unknown>).WebSocket;
@@ -691,11 +696,15 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
           resolveTokenFetch = resolve;
         })) as typeof fetch;
 
-      const client = new LiveVoiceClient({});
+      const turns: Array<{ question: string; answer: string; interrupted: boolean }> = [];
+      let activeWs: MockWebSocket | null = null;
+      const client = new LiveVoiceClient({
+        onTurnComplete: (t) => turns.push(t),
+      });
       try {
-        const startPromise = client.startHold('test instruction');
+        const startPromise = client.startHandsFree('test instruction');
         await new Promise((r) => setTimeout(r, 10));
-        assert.equal(client.getPhase(), 'holding');
+        assert.equal(client.getPhase(), 'listening');
         const emitAudio = audioHandler as ((ev: { inputBuffer: { getChannelData: () => Float32Array } }) => void) | null;
         assert.ok(emitAudio, 'onaudioprocess should be wired');
 
@@ -704,7 +713,7 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
           const samples = new Float32Array(256).fill((i + 1) / 1000);
           emitAudio({ inputBuffer: { getChannelData: () => samples } });
         }
-        assert.equal(sentPayloads.length, 0, 'no audio sent before activityStart');
+        assert.equal(sentPayloads.length, 0, 'no audio sent before setupComplete');
 
         // Complete /api/live-token -> WS opens & setupComplete fires
         resolveTokenFetch(
@@ -713,28 +722,55 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
         const started = await startPromise;
         assert.equal(started, true);
 
-        // setup is first, then activityStart, followed by the 60 buffered PCM chunks
-        assert.ok('setup' in sentPayloads[0]!);
-        assert.deepEqual(sentPayloads[1], { realtimeInput: { activityStart: {} } });
-        assert.equal(sentPayloads.length, 62);
+        // setup uses automatic VAD (disabled: false), followed by the 60 buffered PCM chunks (no activityStart)
+        const setupMsg = sentPayloads[0] as { setup: { realtimeInputConfig: { automaticActivityDetection: { disabled: boolean } } } };
+        assert.equal(setupMsg.setup.realtimeInputConfig.automaticActivityDetection.disabled, false);
+        assert.equal(sentPayloads.length, 61);
 
-        // endHold / stopEarly / dispose clear any leftover pending chunks & reset activityActive
-        await client.endHold();
-        const internal = client as unknown as { activityActive: boolean; pendingAudioChunks: string[] };
-        assert.equal(internal.activityActive, false);
-        assert.equal(internal.pendingAudioChunks.length, 0);
+        // Half-duplex: while in 'answering', mic frames must NOT be uploaded
+        (client as unknown as { setPhase: (p: 'answering') => void }).setPhase('answering');
+        const sentBeforeAnswering = sentPayloads.length;
+        emitAudio({ inputBuffer: { getChannelData: () => new Float32Array(256).fill(0.2) } });
+        assert.equal(sentPayloads.length, sentBeforeAnswering);
 
-        internal.activityActive = true;
-        internal.pendingAudioChunks = ['stale'];
+        // Multi-turn: completing Turn 1 returns to 'listening' (not 'idle'); Turn 5 hits cap and returns to 'idle'
+        const internalClient = client as unknown as {
+          handleServerMessage: (m: Record<string, unknown>) => void;
+          audioStreamingActive: boolean;
+          pendingAudioChunks: string[];
+        };
+        (client as unknown as { setPhase: (p: 'listening') => void }).setPhase('listening');
+        for (let t = 1; t <= MAX_TURNS_PER_CONVERSATION; t++) {
+          assert.equal(client.getPhase(), 'listening');
+          internalClient.handleServerMessage({
+            serverContent: {
+              inputTranscription: { text: `Q${t}` },
+              outputTranscription: { text: `A${t}` },
+            },
+          });
+          (client as unknown as { setPhase: (p: 'answering') => void }).setPhase('answering');
+          internalClient.handleServerMessage({
+            serverContent: { turnComplete: true },
+          });
+        }
+        assert.equal(turns.length, MAX_TURNS_PER_CONVERSATION);
+        assert.equal(client.getPhase(), 'idle');
+        assert.equal(SILENCE_EXIT_MS, 5_000);
+        assert.ok(LISTENING_RMS_THRESHOLD > 0.02);
+
+        // stopEarly / dispose clear any leftover pending chunks & reset audioStreamingActive
+        internalClient.audioStreamingActive = true;
+        internalClient.pendingAudioChunks = ['stale'];
         client.stopEarly();
-        assert.equal(internal.activityActive, false);
-        assert.equal(internal.pendingAudioChunks.length, 0);
+        assert.equal(internalClient.audioStreamingActive, false);
+        assert.equal(internalClient.pendingAudioChunks.length, 0);
 
-        internal.activityActive = true;
-        internal.pendingAudioChunks = ['stale'];
+        internalClient.audioStreamingActive = true;
+        internalClient.pendingAudioChunks = ['stale'];
         client.dispose();
-        assert.equal(internal.activityActive, false);
-        assert.equal(internal.pendingAudioChunks.length, 0);
+        assert.equal(internalClient.audioStreamingActive, false);
+        assert.equal(internalClient.pendingAudioChunks.length, 0);
+        void activeWs;
       } finally {
         client.dispose();
       }
@@ -916,57 +952,55 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
 
       assert.equal(
         kameBtn.getAttribute('aria-label'),
-        'Ask Kame, a Gemini-powered chat. Hold to talk.'
+        'Ask Kame, a Gemini-powered chat. Hold to start talking.'
       );
 
-      let startHoldCalls = 0;
+      let startHandsFreeCalls = 0;
       const fakeClient = (ctrl as unknown as {
         client: {
-          startHold: (s: string) => Promise<boolean>;
-          endHold: () => Promise<void>;
-          cancelPendingHold: () => boolean;
+          startHandsFree: (s: string) => Promise<boolean>;
+          cancelPendingStart: () => boolean;
+          stopEarly: () => void;
         };
         callbacks?: unknown;
       }).client;
-      fakeClient.startHold = async () => {
-        startHoldCalls += 1;
+      fakeClient.startHandsFree = async () => {
+        startHandsFreeCalls += 1;
         return true;
       };
 
-      // S1: chat mic tap (100 ms) must not call startHold and shows nudge
+      // Chat mic quick tap toggles hands-free audio mode immediately (no hold required)
       btnGeminiSend.dispatch('pointerdown');
-      await new Promise((r) => setTimeout(r, 100));
-      btnGeminiSend.dispatch('pointerup');
-      assert.equal(startHoldCalls, 0);
-      assert.equal(geminiVoiceAnswer.textContent, 'Hold the mic while you talk!');
+      await new Promise((r) => setTimeout(r, 40));
+      assert.equal(startHandsFreeCalls, 1);
       ctrl.cancelActiveTurn();
 
-      // R4: Kame release at 200 ms -> tap once, no startHold
+      // Kame tap (< 600 ms, e.g. 200 ms) -> opens chat, does NOT start hands-free
       kameBtn.dispatch('pointerdown');
       await new Promise((r) => setTimeout(r, 200));
       kameBtn.dispatch('pointerup');
       assert.equal(tapCount, 1);
-      assert.equal(startHoldCalls, 0);
+      assert.equal(startHandsFreeCalls, 1);
 
-      // R4: Kame hold past 310 ms -> beginHold('dock') calls startHold
+      // Kame hold past 600 ms -> latches hands-free; releasing pointer does NOT stop it
       kameBtn.dispatch('pointerdown');
-      await new Promise((r) => setTimeout(r, 320));
+      await new Promise((r) => setTimeout(r, KAME_LATCH_THRESHOLD_MS + 40));
+      assert.equal(startHandsFreeCalls, 2);
+      assert.equal(instructionModes[1], 'dock');
       kameBtn.dispatch('pointerup');
-      assert.equal(startHoldCalls, 1);
-      assert.equal(instructionModes[0], 'dock');
       ctrl.cancelActiveTurn();
 
-      // M1 (controller integration): release during pending startHold calls cancelPendingHold, resumes story, and leaves budget unchanged
+      // M1: release during pending mic permission calls cancelPendingStart, resumes story, and leaves budget unchanged
       let cancelCalls = 0;
       const suspendsBeforeM1 = suspendCount;
       const resumesBeforeM1 = resumeCount;
       const budget = (ctrl as unknown as { budget: ChapterQuestionBudget }).budget;
-      fakeClient.cancelPendingHold = () => {
+      fakeClient.cancelPendingStart = () => {
         cancelCalls += 1;
         return true;
       };
       kameBtn.dispatch('pointerdown');
-      await new Promise((r) => setTimeout(r, 320));
+      await new Promise((r) => setTimeout(r, KAME_LATCH_THRESHOLD_MS + 40));
       kameBtn.dispatch('pointerup');
       assert.equal(cancelCalls, 1);
       assert.ok(suspendCount > suspendsBeforeM1);
@@ -975,26 +1009,32 @@ describe('kame-hold-to-talk: hold timing and life stages', () => {
       assert.equal(kameVoiceCount.classList.contains('hidden'), true);
       ctrl.cancelActiveTurn();
 
-      // R7 / R8: onTurnComplete in 'fact' calls onRecordChatQa without suspending story
-      const suspendsBeforeFact = suspendCount;
+      // Multi-turn conversation counts as 1 budget entry total, even across 2 completed turns
+      (ctrl as unknown as { conversationBudgetRecorded: boolean }).conversationBudgetRecorded = false;
       (ctrl as unknown as { activeMode: VoiceTriggerMode }).activeMode = 'fact';
+      const suspendsBeforeFact = suspendCount;
       const sysFact = (ctrl as unknown as { hooks: { getSystemInstruction: (m: VoiceTriggerMode) => string } }).hooks.getSystemInstruction('fact');
       assert.ok(sysFact.includes('Giant Squid'));
       const clientCallbacks = (fakeClient as unknown as {
         callbacks: { onTurnComplete: (r: { question: string; answer: string; interrupted: boolean }) => void };
       }).callbacks;
       clientCallbacks.onTurnComplete({ question: 'Why so big?', answer: 'Deep-sea gigantism!', interrupted: false });
+      clientCallbacks.onTurnComplete({ question: 'What do they eat?', answer: 'Deep-sea fish!', interrupted: false });
       assert.equal(suspendCount, suspendsBeforeFact);
-      assert.deepEqual(recordedChat, [{ mode: 'fact', q: 'Why so big?', a: 'Deep-sea gigantism!' }]);
+      assert.equal(budget.getCount('diver:whale'), 1);
+      assert.deepEqual(recordedChat, [
+        { mode: 'fact', q: 'Why so big?', a: 'Deep-sea gigantism!' },
+        { mode: 'fact', q: 'What do they eat?', a: 'Deep-sea fish!' },
+      ]);
 
-      // S3: Exhaust budget (4/4), then hold Kame past 320ms -> notice shown, chat NOT opened, no "Story resumes"
+      // S3: Exhaust budget (4/4), then hold Kame past 600ms -> notice shown, chat NOT opened, no "Story resumes"
       budget.recordQuestion('diver:whale');
       budget.recordQuestion('diver:whale');
       budget.recordQuestion('diver:whale');
       ctrl.syncVisibility();
       const tapsBeforeExhaustedHold = tapCount;
       kameBtn.dispatch('pointerdown');
-      await new Promise((r) => setTimeout(r, 320));
+      await new Promise((r) => setTimeout(r, KAME_LATCH_THRESHOLD_MS + 40));
       kameBtn.dispatch('pointerup');
       assert.equal(tapCount, tapsBeforeExhaustedHold);
       assert.equal(qaQuestion.textContent, 'Voice limit reached — try typing');

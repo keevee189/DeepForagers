@@ -221,7 +221,7 @@
           </div>
         </div>
         <div class="settings-voice-limit-row hidden" id="settings-voice-limit-row">
-          <label for="settings-voice-limit-select">Voice questions per episode</label>
+          <label for="settings-voice-limit-select">Voice conversations per episode</label>
           <select id="settings-voice-limit-select">
             <option value="4">4 (Recommended)</option>
             <option value="6">6</option>
@@ -282,7 +282,7 @@
         <div class="shortcut-row"><kbd>M</kbd><span>Mute / Unmute Audio</span></div>
         <div class="shortcut-row"><kbd>N</kbd><span>Toggle Narrator Voice</span></div>
         <div class="shortcut-row"><kbd>F</kbd><span>Open Field Guide</span></div>
-        <div class="shortcut-row"><kbd>K</kbd><span>Ask Kame · tap to chat, hold to talk</span></div>
+        <div class="shortcut-row"><kbd>K</kbd><span>Ask Kame · tap to chat, hold to start talking</span></div>
         <div class="shortcut-row"><kbd>T</kbd><span>Expand / Restore Kame chat</span></div>
         <div class="shortcut-row"><kbd>,</kbd><span>Open / Close Settings (↑/↓ to navigate)</span></div>
         <div class="shortcut-row"><kbd>Esc</kbd><span>Close Panel / Exit Cinema Mode</span></div>
@@ -541,14 +541,14 @@
           </p>
         </div>
         <div class="kame-dock-wrap" id="kame-dock-wrap">
-          <div class="kame-hold-hint hidden" id="kame-hold-hint" role="status" aria-live="polite">Tap to chat · Hold to talk</div>
+          <div class="kame-hold-hint hidden" id="kame-hold-hint" role="status" aria-live="polite">Tap to chat · Hold to start talking</div>
           <button
             type="button"
             class="story-archive-btn"
             id="btn-story-archive"
             aria-label="Ask Kame, a Gemini-powered chat"
-            data-tooltip="Ask Kame (KAH-meh) · tap to chat, hold to talk (K)"
-            title="Ask Kame (KAH-meh) · tap to chat, hold to talk (K)"
+            data-tooltip="Ask Kame (KAH-meh) · tap to chat, hold to start talking (K)"
+            title="Ask Kame (KAH-meh) · tap to chat, hold to start talking (K)"
             disabled
           >
             <svg class="kame-hold-ring" viewBox="0 0 60 60" aria-hidden="true">
