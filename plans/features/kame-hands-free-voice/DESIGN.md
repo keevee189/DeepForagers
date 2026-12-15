@@ -85,8 +85,8 @@ N/A — no canvas rendering, physics/simulation, or scientific content changes (
 ## 4. Verification & Review Record
 | Check | Result | Date | Notes |
 | :--- | :--- | :--- | :--- |
-| `npm run typecheck && npm run build && npm test` | PASS (507/507) | 2026-12-15 | 79 suites, 0 failures |
-| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (Vijay) | 2026-12-15 | Continuous audio & Story Dock height-lock verified live |
-| Local checkpoint commit (`feat(kame-hands-free-voice): implemented`) | PASS | 2026-12-15 | `5575a16` (fixes at `ac25b37`, `06a1d4a`) |
-| `/check-code 20261215 plans/features/kame-hands-free-voice` | PASS | 2026-12-15 | Reviewed `5575a16`, fixes verified at `ac25b37` and `4ef6bc5`; deferred: none |
-| `/check-ui plans/features/kame-hands-free-voice 20261215 http://localhost:8123` | PASS | 2026-12-15 | Built from `4ef6bc5`, `.hidden` CSS fix verified at `6fde42d` (`1280×800` & `390×844`, 0 console/network errors); deferred: none |
+| `npm run typecheck && npm run build && npm test` | PASS (510/510) | 2026-12-15 | 79 suites, 0 failures (verified at `9388f87` / `497baa4`) |
+| Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (Vijay) | 2026-12-15 | Continuous audio, Story Dock height-lock, `4/4` quota UX, spoken language, and per-episode 3s hint verified live |
+| Local checkpoint commit (`feat(kame-hands-free-voice): implemented`) | PASS | 2026-12-15 | `5575a16` (2a polish through `497baa4`) |
+| `/check-code 20261215 plans/features/kame-hands-free-voice` | PASS | 2026-12-15 | Reviewed `5575a16`, fixes & polish verified at `ac25b37`, `4ef6bc5`, and `497baa4`; deferred: none |
+| `/check-ui plans/features/kame-hands-free-voice 20261215 http://localhost:8123` | PASS | 2026-12-15 | Built from `4ef6bc5` (`1280×800` & `390×844`) + re-check at `497baa4` (per-episode 3s hint, `?test=true` URL persistence, Settings, 0 console/network errors; `1/1` exhausted quota UI verified live by Vijay); deferred: none |
