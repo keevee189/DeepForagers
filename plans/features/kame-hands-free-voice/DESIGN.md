@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-15 | Vijay: "spec approved. but lets not build it yet. I want to clean up the branch of a few more things :)" |
 | 2a — Build & Polish | Approved | 2026-12-15 | "2a approved." (Vijay) |
-| 2b — Checkpoint & Review | Pending | | Commit (`feat(kame-hands-free-voice): implemented`): |
+| 2b — Checkpoint & Review | Approved | 2026-12-15 | Commit (`feat(kame-hands-free-voice): implemented`): `5575a16` (fixes `ac25b37`, `06a1d4a`) |
 | Archived | Pending | | |
 
 - **Track:** `Track A — UI / Routing / State`
@@ -83,6 +83,6 @@ N/A — no canvas rendering, physics/simulation, or scientific content changes (
 | :--- | :--- | :--- | :--- |
 | `npm run typecheck && npm run build && npm test` | PASS (507/507) | 2026-12-15 | 79 suites, 0 failures |
 | Live browser check (`1280×800` & `390×844`; routing/`Esc`/Back if Track A) | PASS (Vijay) | 2026-12-15 | Continuous audio & Story Dock height-lock verified live |
-| Local checkpoint commit (`feat(kame-hands-free-voice): implemented`) | | | Clean git tree before review |
-| `/check-code 20261215 plans/features/kame-hands-free-voice` | PASS AFTER FIXES | 2026-12-15 | Reviewed 5575a16; Must-Fix: 2; deferred: none |
-| `/check-ui plans/features/kame-hands-free-voice 20261215 <url>` | | | Fresh build; Must-Fix resolved and re-checked to `PASS` |
+| Local checkpoint commit (`feat(kame-hands-free-voice): implemented`) | PASS | 2026-12-15 | `5575a16` (fixes at `ac25b37`, `06a1d4a`) |
+| `/check-code 20261215 plans/features/kame-hands-free-voice` | PASS | 2026-12-15 | Reviewed `5575a16`, fixes verified at `ac25b37`; deferred: none |
+| `/check-ui plans/features/kame-hands-free-voice 20261215 http://localhost:8123` | PASS | 2026-12-15 | Built from `ac25b37`, mobile clipping fix verified at `06a1d4a` (`1280×800` & `390×844`, 0 console/network errors); deferred: none |
