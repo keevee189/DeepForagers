@@ -257,7 +257,7 @@ export class VoiceDockController {
   private storyLimitTimer: ReturnType<typeof setTimeout> | null = null;
   private hintTimer: number | null = null;
   private hintVisible = false;
-  private hintShownThisSession = false;
+  private shownHintChapters = new Set<string>();
   private holdTimer: number | null = null;
   private holdTriggered = false;
   private pointerDown = false;
@@ -861,11 +861,11 @@ export class VoiceDockController {
   }
 
   private hasShownHoldHint(): boolean {
-    return this.hintShownThisSession;
+    return this.shownHintChapters.has(this.hooks.getChapterKey());
   }
 
   private markHoldHintShown(): void {
-    this.hintShownThisSession = true;
+    this.shownHintChapters.add(this.hooks.getChapterKey());
   }
 
   private showHoldBubble(text: string, durationMs: number, markAsHint: boolean): void {
