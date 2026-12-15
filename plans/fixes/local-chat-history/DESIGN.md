@@ -95,7 +95,22 @@ Split into a pure core (Node-testable) and a thin IndexedDB adapter:
 ### 2.8 Mockup (described only; not made yet)
 The fix template does not require one. If Vijay wants a visual check before 2a, a one-file `plans/fixes/local-chat-history/preview.html` would show the drawer with 3 restored pairs (one 🎙️ voice), the per-card trash icon, the "Start over" header button and its confirm, at `1280×800` and `390×844`. Not built now.
 
-### 2.9 Files touched (provisional paths, see header)
+### 2.9 Footnote (on-screen copy)
+- One line at the bottom of the Kame chat thread (below the last card, above the input), small muted text, shown whenever the drawer is open for an experience, even before the first question.
+- Template: **"Kame remembers your last 50 questions about {heroName}, saved only on this device."**
+- `{heroName}` = the episode hero's display name: its nickname if it has one, else its common name. For `diver:<id>` experiences it is the diver's common name. Never the scientific name: the current hero `name` fields carry it in parentheses (e.g. `'Weddell Seal (Leptonychotes weddellii)'`, `ts/divers.ts:770`), so the parenthetical is stripped. No nickname field exists in `ts/` today, so 2a must confirm which field supplies the nickname, or use the common name for every hero.
+- The `50` comes from the same constant as the cap in §2.3, never typed twice.
+
+#### Copy deck (every new on-screen line; the fix template has no copy section, so it lives here and the 2a text review checks against it)
+| Where | Text |
+| :--- | :--- |
+| Chat footnote | Kame remembers your last 50 questions about {heroName}, saved only on this device. |
+| Trash icon `aria-label` / tooltip | Delete this question and answer |
+| Header button | Start over |
+| Start over confirm | Clear all of Kame's chat for this dive? |
+| Settings row (optional) | Clear all chats |
+
+### 2.10 Files touched (provisional paths, see header)
 | File | Change |
 | :--- | :--- |
 | `ts/chatHistory.ts` (new) | Pure core + IndexedDB adapter (§2.3). |
@@ -103,7 +118,7 @@ The fix template does not require one. If Vijay wants a visual check before 2a, 
 | `ts/app.ts` | Pass the experience key (from `getChapterKey`) and the store into `OverlaysController`. |
 | `ts/chatClient.ts` | `recentTurns` in `StreamChatOptions` and request body. |
 | `ts/chatContext.ts` | Validate `recentTurns`; add the block to `buildSystemInstruction`. |
-| `index.html`, `styles.css` | Start over button, trash icon, confirm, optional Settings row. |
+| `index.html`, `styles.css` | Start over button, trash icon, confirm, chat footnote (§2.9), optional Settings row. |
 | `tests/chatHistory.test.ts` (new) | Pure core: pair build, 50-pair trim, slice selection & caps, orphan drop. |
 | `tests/chat.test.ts` | `recentTurns` validation (bad role, too many, too long) and system-instruction block. |
 | `tests/ui/smoke.ui.ts` | Ask → reload → history shown; delete pair; Start over; storage blocked → chat still works. |
