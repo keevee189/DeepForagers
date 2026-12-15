@@ -71,6 +71,11 @@
 | `ts/render/episodes/pelagicHunters/hammerheadBreathHold.ts` | `hammerhead_breath_hold` |
 | `ts/render/episodes/pelagicHunters/sailfishInvisibleSword.ts` | `sailfish_invisible_sword` |
 | `ts/render/episodes/polarAbyssal.ts` | `brinicle, hydrothermal, whalefall, dvm, brine_pool` |
+| `ts/render/episodes/polarAbyssal/brinicle.ts` | `brinicle` |
+| `ts/render/episodes/polarAbyssal/hydrothermal.ts` | `hydrothermal` |
+| `ts/render/episodes/polarAbyssal/whalefall.ts` | `whalefall` |
+| `ts/render/episodes/polarAbyssal/dvm.ts` | `dvm` |
+| `ts/render/episodes/polarAbyssal/brinePool.ts` | `brine_pool` |
 | `ts/render/episodes/sensoryReef.ts` | `barreleye_thief, iguana_cold_dive, cuttlefish_hypnosis, mantis_shrimp_strike, manta_ricochet, electric_ray_battery` |
 | `ts/render/episodes/sensoryReef/barreleyeThief.ts` | `barreleye_thief` |
 | `ts/render/episodes/sensoryReef/iguanaColdDive.ts` | `iguana_cold_dive` |

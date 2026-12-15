@@ -76,6 +76,7 @@ flowchart TD
 - [cetaceanPack/](ts/render/episodes/cetaceanPack/) — Per-episode renderers for the Cetacean Pack family (`bubbleNet`, `orcaWaveWash` + `orcaWaveWashActors`, `blueWhaleGulp`, `gannetPlungeDive`, `dolphinMudRing`).
 - [pelagicHunters/](ts/render/episodes/pelagicHunters/) — Per-episode renderers for the Pelagic Hunters family (`thresherWhip`, `swordfishBulletTime`, `hammerheadBreathHold`, `sailfishInvisibleSword`).
 - [deepTinyLife/](ts/render/episodes/deepTinyLife/) — Per-episode renderers for the Deep Tiny Life family (`octopusLongWatch`, `humboldtSquidDoubleLife`, `larvaceanMucusPalace`, `coralSpawning`, plus `shared`).
+- [polarAbyssal/](ts/render/episodes/polarAbyssal/) — Per-episode renderers for the Polar & Abyssal family (`brinicle`, `hydrothermal`, `whalefall`, `dvm`, `brinePool`, plus `shared`).
 - [controllers.ts](ts/ui/controllers.ts) — `HudController` (dirty-checked DOM telemetry & cached dive trace) and `OverlaysController` (Fact Card, Polar Field Guide, Gemini Sidekick streaming & Web Speech Read Aloud), and `ExpeditionAtlasController` (landing-page atlas markers, cluster zoom, preview cards & list view).
 - [audio.ts](ts/audio.ts) & [narrator.ts](ts/narrator.ts) — Web Audio synth (cached 2 s white-noise buffer + master SFX ducking bus) and hybrid Gemini TTS / Web Speech narrator.
 - [chatClient.ts](ts/chatClient.ts), [hitHistory.ts](ts/hitHistory.ts), [icons.ts](ts/icons.ts) — SSE `/api/chat` client, 1 s swept click-trail buffer, and inline SVG icon set.
