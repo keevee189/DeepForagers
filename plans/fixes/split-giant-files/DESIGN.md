@@ -98,9 +98,9 @@ New folder `ts/render/episodes/sensoryReef/`:
 - Live smoke (§5): the 6 sensoryReef episodes.
 
 ### Phase 2: data tables out of `episodes.ts` (−1,730 lines)
-New `ts/episodeData.ts`: `EpisodeFeatureFact`, `EpisodeMeta`, `isPolarEpisode`, `getEpisodeSurfaceZoneName`, `EPISODE_CATALOG`, `EPISODE_SUB_FEATURE_FACTS`, `getEpisodeFeatureFact` (63–1493), and `EPISODE_SPOTLIGHT_KEYS_BY_EPISODE` (6155–6496). It imports only `types.js` (type-only). Checked: the tables use none of `DIVER_SPECS` or the `hudLayout` helpers.
-- `episodes.ts` adds `export * from './episodeData.js'`.
-- M1: +1. M2: **add `ts/episodeData.ts`** (it holds the catalog copy). M3: add `ts/episodeData.ts` to the `group:Deep Stories` row. M6: `episodeData.ts` imports nothing but types.
+New `ts/episodeData.ts` (`EpisodeFeatureFact`, `EpisodeMeta`, `isPolarEpisode`, `getEpisodeSurfaceZoneName`, `EPISODE_CATALOG`, and `EPISODE_SPOTLIGHT_KEYS_BY_EPISODE`, 1,189 lines) and `ts/episodeFeatureFacts.ts` (`EPISODE_SUB_FEATURE_FACTS`, `getEpisodeFeatureFact`, 592 lines — S4 split approved by Vijay so both stay under 1,600 lines). `episodeData.ts` imports only `types.js` (type-only); `episodeFeatureFacts.ts` imports only `episodeData.js` and `types.js`. Checked: the tables use none of `DIVER_SPECS` or the `hudLayout` helpers.
+- `episodes.ts` adds `export * from './episodeData.js'` and `export * from './episodeFeatureFacts.js'`.
+- M1: +2. M2: **add `ts/episodeData.ts` and `ts/episodeFeatureFacts.ts`** (they hold the catalog/fact copy). M3: add both to the `group:Deep Stories` row. M6: `episodeData.ts` imports nothing but types; `episodeFeatureFacts.ts` imports only `episodeData.ts` or `types.ts`.
 - Live smoke: Atlas home, 2 episode fact cards, 1 spotlight.
 
 ### Phase 3: `cetaceanPack.ts` by episode (6,216 → barrel)
@@ -224,10 +224,10 @@ Apply (b) and (c) after phase 1, and (d) after phase 4. This is in Qwen's pipeli
 ## 9. Verification & Review Record (one row block per phase)
 | Phase | Branch / sha | Tests | Move check | Live smoke (8129) | `/check-code` (reviewer) | Notes / sizes after |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 0 | `20261215-refactor-plan-phase-0-3` | 507/507 (79 suites) | n/a | n/a | batched after P3 (Neon) | 18 files > 1,600 lines baselined (`92,993` total `ts/` lines); `episodes.ts` 13,281 · `sensoryReef.ts` 6,887 · `simEngine.ts` 6,612 · `renderer.ts` 6,249 · `cetaceanPack.ts` 6,216 · `app.ts` 5,188 |
-| 1 | `20261215-refactor-plan-phase-0-3` | 507/507 (79 suites) | clean (only `export` on 2 helpers) | batched after P3 (Neon) | batched after P3 (Neon) | `sensoryReef.ts` 6,887 → 6; 8 files in `sensoryReef/` (max 1,462 in `mantisShrimpStrike.ts`; used `mantisShrimpStrikeCard.ts` fallback); `hero-inspect-zoom.test.ts` updated to recursive `readdirSync` |
-| 2 | `20261215-refactor-plan-phase-0-3` | 507/507 (79 suites) | clean (`[]` / `[]`) | batched after P3 (Neon) | batched after P3 (Neon) | `episodes.ts` 13,281 → 11,514; `episodeData.ts` 1,189 + `episodeFeatureFacts.ts` 592 (S4 split approved by Vijay) |
-| 3 | `20261215-refactor-plan-phase-0-3` | 507/507 (79 suites); `test:ui` skipped (no Playwright browser) | clean (only `export` on 10 `orcaWaveWashActors` syms) | batched after P3 (Neon) | batched after P3 (Neon) | `cetaceanPack.ts` 6,216 → 6; 6 files in `cetaceanPack/` (max 1,343 in `orcaWaveWashActors.ts`) |
+| 0 | `20261215-refactor-plan-phase-0-3` (`975a78c`) | 507/507 (79 suites) | n/a | n/a | PASS (Neon P0–P3) | 18 files > 1,600 lines baselined (`92,993` total `ts/` lines); `episodes.ts` 13,281 · `sensoryReef.ts` 6,887 · `simEngine.ts` 6,612 · `renderer.ts` 6,249 · `cetaceanPack.ts` 6,216 · `app.ts` 5,188 |
+| 1 | `20261215-refactor-plan-phase-0-3` (`a8c2688`) | 507/507 (79 suites) | clean (only `export` on 2 helpers) | PASS (6/6 sensoryReef @ 1280×800 + mobile 390×844, 0 errors) | PASS (Neon P0–P3) | `sensoryReef.ts` 6,887 → 6; 8 files in `sensoryReef/` (max 1,462 in `mantisShrimpStrike.ts`; used `mantisShrimpStrikeCard.ts` fallback); `hero-inspect-zoom.test.ts` updated to recursive `readdirSync` |
+| 2 | `20261215-refactor-plan-phase-0-3` (`f4a7dc7`) | 507/507 (79 suites) | clean (`[]` / `[]`) | PASS (Atlas + Fact Card + Field Guide, 0 errors) | PASS (Neon P0–P3) | `episodes.ts` 13,281 → 11,514; `episodeData.ts` 1,189 + `episodeFeatureFacts.ts` 592 (S4 split approved by Vijay) |
+| 3 | `20261215-refactor-plan-phase-0-3` (`78d576c` + fixes) | 507/507 (79 suites); `test:ui` skipped (no Playwright browser) | clean (only `export` on 10 `orcaWaveWashActors` syms) | PASS (5/5 cetaceanPack @ 1280×800 + mobile 390×844, 0 errors) | PASS (Neon: reviewed `78d576c`, 2 test-guard Must-Fixes resolved & re-checked) | `cetaceanPack.ts` 6,216 → 6; 6 files in `cetaceanPack/` (max 1,343 in `orcaWaveWashActors.ts`) |
 | 4 | | | | | | |
 | 5 | | | | | | |
 | 6 | | | | | | |

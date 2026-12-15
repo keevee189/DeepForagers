@@ -52,7 +52,7 @@ function parseImports(absFile: string): ParsedImport[] {
   const clean = stripComments(fs.readFileSync(absFile, 'utf8'));
   const imports: ParsedImport[] = [];
 
-  const staticRe = /\b(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g;
+  const staticRe = /^\s*(?:import|export)\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?\s+from\s+|\{[^}]*\}\s+from\s+|\w+(?:\s*,\s*\{[^}]*\})?\s+from\s+)?['"]([^'"]+)['"]/gm;
   let match: RegExpExecArray | null;
   while ((match = staticRe.exec(clean)) !== null) {
     const specifier = match[1];
@@ -108,17 +108,18 @@ describe('Module import boundaries (ts/**/*.ts)', () => {
         if (from.startsWith('ts/sim/') && target === 'ts/simEngine.ts') {
           violations.push(`R2: ${from} must not import its own barrel ${target}`);
         }
-        const fromFamilyMatch = /^ts\/render\/episodes\/([^/]+)\//.exec(from);
-        if (fromFamilyMatch) {
-          const family = fromFamilyMatch[1];
+        const fromFamilySubdir = /^ts\/render\/episodes\/([^/]+)\//.exec(from);
+        if (fromFamilySubdir) {
+          const family = fromFamilySubdir[1];
           if (target === `ts/render/episodes/${family}.ts`) {
             violations.push(`R2: ${from} must not import its own barrel ${target}`);
           }
-          // R3: Render family folders never import each other.
-          const targetFamilyMatch = /^ts\/render\/episodes\/([^/]+)\//.exec(target);
-          if (targetFamilyMatch && targetFamilyMatch[1] !== family) {
-            violations.push(`R3: ${from} must not cross-import render family ${target}`);
-          }
+        }
+        // R3: Render family folders and barrels never import another render family (file or barrel).
+        const fromFamily = /^ts\/render\/episodes\/([^/]+?)(?:\.ts|\/)/.exec(from)?.[1];
+        const targetFamily = /^ts\/render\/episodes\/([^/]+?)(?:\.ts|\/)/.exec(target)?.[1];
+        if (fromFamily && targetFamily && targetFamily !== fromFamily) {
+          violations.push(`R3: ${from} must not cross-import render family ${target}`);
         }
 
         // R4: Nothing imports ts/app.ts.
