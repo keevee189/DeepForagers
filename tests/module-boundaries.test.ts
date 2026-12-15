@@ -125,6 +125,14 @@ describe('Module import boundaries (ts/**/*.ts)', () => {
         if (target === 'ts/app.ts') {
           violations.push(`R4: ${from} must not import ${target}`);
         }
+
+        // Phase 2: episodeData.ts imports only types.ts; episodeFeatureFacts.ts imports only episodeData.ts or types.ts.
+        if (from === 'ts/episodeData.ts' && target !== 'ts/types.ts') {
+          violations.push(`P2: ${from} must import only ts/types.ts (found ${target})`);
+        }
+        if (from === 'ts/episodeFeatureFacts.ts' && target !== 'ts/episodeData.ts' && target !== 'ts/types.ts') {
+          violations.push(`P2: ${from} must import only ts/episodeData.ts or ts/types.ts (found ${target})`);
+        }
       }
     }
 

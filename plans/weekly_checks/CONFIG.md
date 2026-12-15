@@ -28,7 +28,7 @@
 | Path pattern | Target |
 | :--- | :--- |
 | `ts/divers.ts`, `ts/render/divers.ts` | `group:Heroes` |
-| `ts/episodes.ts`, `ts/render/episodes.ts`, `ts/render/episodesShared.ts` | `group:Deep Stories` |
+| `ts/episodeData.ts`, `ts/episodeFeatureFacts.ts`, `ts/episodes.ts`, `ts/render/episodes.ts`, `ts/render/episodesShared.ts` | `group:Deep Stories` |
 | `ts/render/episodes/cetaceanPack.ts` | `bubble_net, orca_wave_wash, blue_whale_gulp, gannet_plunge_dive, dolphin_mud_ring` |
 | `ts/render/episodes/deepTinyLife.ts` | `octopus_long_watch, humboldt_squid_double_life, larvacean_mucus_palace, coral_spawning` |
 | `ts/render/episodes/pelagicHunters.ts` | `thresher_whip, swordfish_bullet_time, hammerhead_breath_hold, sailfish_invisible_sword` |
