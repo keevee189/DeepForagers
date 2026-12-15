@@ -4,7 +4,7 @@
 | Gate | Status | Date | User's words / Notes |
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-15 | Vijay (2:02 PM ET): "ok. yes. let me approve it and you can commit the changes." |
-| 2a — Build & Polish | Pending | | One commit per group (§2) |
+| 2a — Build & Polish | Complete | 2026-12-15 | R1a–R1d built in 4 commits (`14967a0`..`956c919`); ready for Neon check-code/live-smoke & Claude deps gate |
 | 2b — Checkpoint & Review | Pending | | |
 | Archived | Pending | | |
 
@@ -69,13 +69,13 @@ Copying any of these once is the bug that a test wouldn't catch: caches would st
 ### Track A
 `N/A — no routing or state change.`
 ### Track B
-- [ ] Zero behavior change (§4 move check).
-- [ ] Standards unchanged: draw order untouched, because `_renderFrame` is byte-identical.
+- [x] Zero behavior change (§4 move check).
+- [x] Standards unchanged: draw order untouched, because `_renderFrame` is byte-identical.
 
 ## 6. Verification & Review Record
 | Commit | sha | Tests | Move check | Live smoke | check-code | Claude deps gate | Sizes after |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R1a | | | | | | | |
-| R1b | | | | | | | |
-| R1c | | | | | | | |
-| R1d | | | | | | | |
+| R1a | `14967a0` | 507/507 (79 suites) | PASS (9 `this.`→`deps.` swaps; `_renderFrame` byte-identical; ctor +1 `_layerDeps` line) | Pending (Neon) | Pending (Neon) | Pending (Claude) | `renderer.ts` 3,530 (cap 3600), `layerDeps.ts` 26, `heroOverlays.ts` 576 |
+| R1b | `5646b6f` | 507/507 (79 suites) | PASS (2 `this.`→`deps.` swaps; `_renderFrame` & ctor byte-identical) | Pending (Neon) | Pending (Neon) | Pending (Claude) | `renderer.ts` 3,210 (cap 3300), `seafloor.ts` 347 |
+| R1c | `b7a87bb` | 507/507 (79 suites) | PASS (14 `this.`→`deps.` swaps; `_renderFrame` & ctor byte-identical) | Pending (Neon) | Pending (Neon) | Pending (Claude) | `renderer.ts` 3,001 (cap 3100), `waterColumn.ts` 280 |
+| R1d | `956c919` | 507/507 (79 suites) | PASS (12 `this.`→`deps.` swaps; `_renderFrame` byte-identical vs `cb91e82`) | Pending (Neon) | Pending (Neon) | Pending (Claude) | `renderer.ts` 2,371 (cap 2450), `surfaceLayers.ts` 692, `layerDeps.ts` 70 |
