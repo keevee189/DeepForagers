@@ -861,23 +861,11 @@ export class VoiceDockController {
   }
 
   private hasShownHoldHint(): boolean {
-    if (this.hintShownThisSession) return true;
-    if (typeof window === 'undefined') return true;
-    try {
-      return window.localStorage.getItem(VOICE_QA_STORAGE_KEYS.holdHintShown) === 'true';
-    } catch {
-      return true;
-    }
+    return this.hintShownThisSession;
   }
 
   private markHoldHintShown(): void {
     this.hintShownThisSession = true;
-    if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(VOICE_QA_STORAGE_KEYS.holdHintShown, 'true');
-    } catch {
-      // Ignore storage errors
-    }
   }
 
   private showHoldBubble(text: string, durationMs: number, markAsHint: boolean): void {
