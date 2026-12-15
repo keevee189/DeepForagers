@@ -66,7 +66,8 @@ flowchart TD
 - [pwa.ts](ts/pwa.ts) — `SHELL_CACHE` version, `SHELL_PRECACHE_URLS` manifest (1-to-1 parity with compiled `dist/`), and SW request classification.
 
 ### Browser View, Audio & Controllers
-- [renderer.ts](ts/renderer.ts) — `OceanRenderer` painter’s-order pipeline, cached ocean/sky/vignette gradients, offscreen glow sprite cache, seafloor contour, portrait thumbnails, and `hitTestScene`.
+- [renderer.ts](ts/renderer.ts) — `OceanRenderer` painter’s-order pipeline, cached ocean/sky/vignette gradients, offscreen glow sprite cache, seafloor contour, and re-exports for portrait/hit-test/scene-math helpers.
+- [sceneMath.ts](ts/render/sceneMath.ts), [hitTest.ts](ts/render/hitTest.ts), [portrait.ts](ts/render/portrait.ts) — Pure 2.5D scene projection & inspect-zoom math (`sceneMath`), canvas hit-testing (`hitTest`), and mini-canvas thumbnail rendering (`portrait`).
 - [divers.ts](ts/render/divers.ts) — Body, flipper, and X-Ray organ rendering + viewport-clamped organ pills for all 5 divers.
 - [creatures.ts](ts/render/creatures.ts) — Target prey renderer (`drawPrey`), bioluminescent burglar-alarm rings, and exhaustive `CREATURE_RENDERERS` table across all 29 wildlife kinds.
 - [episodes.ts](ts/render/episodes.ts) — Dedicated visual stages for all 12 Rare Ocean Episodes (including the ~75° aerial stage for Episode 6, the two-liquid halocline caldera for Episode 7, the glass-domed barreleye for Episode 8, the sky/ocean split thresher stage for Episode 9, the articulated-jaw, ballooning-pouch blue whale for Episode 11, the split-waterline lava-shore close-up with a thermal X-Ray marine iguana for Episode 12, and the vertical-tracking 500 m dive with cold-eye vs bullet-time vision passes for Episode 13).

@@ -159,6 +159,16 @@ describe('Module import boundaries (ts/**/*.ts)', () => {
             violations.push(`P4: episode module ${from} must not import ${target}`);
           }
         }
+
+        // Phase 5: ts/render/{portrait,hitTest,sceneMath}.ts must not import ts/renderer.ts.
+        if (
+          (from === 'ts/render/portrait.ts' ||
+            from === 'ts/render/hitTest.ts' ||
+            from === 'ts/render/sceneMath.ts') &&
+          target === 'ts/renderer.ts'
+        ) {
+          violations.push(`P5: ${from} must not import ${target}`);
+        }
       }
     }
 

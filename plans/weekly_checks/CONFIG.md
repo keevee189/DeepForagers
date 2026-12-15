@@ -74,7 +74,7 @@
 | `ts/render/hudLayout.ts` | `tag:dense_xray_hud` |
 
 ## Global Churn Files (surfaced in Phase 0 banner; not added to per-pick T)
-`ts/app.ts`, `ts/simEngine.ts`, `ts/ui/controllers.ts`, `ts/ui/hudText.ts`, `ts/ui/sceneText.ts`, `ts/chatContext.ts`, `ts/renderer.ts`, `ts/routing.ts`, `ts/sw.ts`, `ts/pwa.ts`, `ts/audio.ts`, `ts/soundscape.ts`, `ts/narrator.ts`, `ts/atlasMap.ts`, `ts/screensaver.ts`, `styles.css`, `index.html`
+`ts/app.ts`, `ts/simEngine.ts`, `ts/ui/controllers.ts`, `ts/ui/hudText.ts`, `ts/ui/sceneText.ts`, `ts/chatContext.ts`, `ts/renderer.ts`, `ts/render/sceneMath.ts`, `ts/render/hitTest.ts`, `ts/render/portrait.ts`, `ts/routing.ts`, `ts/sw.ts`, `ts/pwa.ts`, `ts/audio.ts`, `ts/soundscape.ts`, `ts/narrator.ts`, `ts/atlasMap.ts`, `ts/screensaver.ts`, `styles.css`, `index.html`
 
 ## Complexity Tags (C, 0–2)
 - `replay_or_zoom` (`+1`): `thresher_whip, swordfish_bullet_time, gannet_plunge_dive, cuttlefish_hypnosis, mantis_shrimp_strike, electric_ray_battery, sailfish_invisible_sword, humboldt_squid_double_life, dolphin_mud_ring`
