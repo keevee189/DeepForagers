@@ -9,7 +9,7 @@
     "ts/app.ts": 4550,
     "ts/render/divers.ts": 4600,
     "ts/ui/controllers.ts": 4500,
-    "ts/render/episodes/pelagicHunters.ts": 4100,
+    "ts/render/episodes/pelagicHunters.ts": 20,
     "ts/render/episodes/deepTinyLife.ts": 4000,
     "ts/types.ts": 2700,
     "ts/render/creatures.ts": 2650,

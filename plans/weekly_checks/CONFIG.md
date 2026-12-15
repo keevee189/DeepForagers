@@ -62,6 +62,10 @@
 | `ts/render/episodes/cetaceanPack/dolphinMudRing.ts` | `dolphin_mud_ring` |
 | `ts/render/episodes/deepTinyLife.ts` | `octopus_long_watch, humboldt_squid_double_life, larvacean_mucus_palace, coral_spawning` |
 | `ts/render/episodes/pelagicHunters.ts` | `thresher_whip, swordfish_bullet_time, hammerhead_breath_hold, sailfish_invisible_sword` |
+| `ts/render/episodes/pelagicHunters/thresherWhip.ts` | `thresher_whip` |
+| `ts/render/episodes/pelagicHunters/swordfishBulletTime.ts` | `swordfish_bullet_time` |
+| `ts/render/episodes/pelagicHunters/hammerheadBreathHold.ts` | `hammerhead_breath_hold` |
+| `ts/render/episodes/pelagicHunters/sailfishInvisibleSword.ts` | `sailfish_invisible_sword` |
 | `ts/render/episodes/polarAbyssal.ts` | `brinicle, hydrothermal, whalefall, dvm, brine_pool` |
 | `ts/render/episodes/sensoryReef.ts` | `barreleye_thief, iguana_cold_dive, cuttlefish_hypnosis, mantis_shrimp_strike, manta_ricochet, electric_ray_battery` |
 | `ts/render/episodes/sensoryReef/barreleyeThief.ts` | `barreleye_thief` |
