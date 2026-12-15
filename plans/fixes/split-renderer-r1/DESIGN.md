@@ -5,13 +5,13 @@
 | :--- | :--- | :--- | :--- |
 | Fix Spec | Approved | 2026-12-15 | Vijay (2:02 PM ET): "ok. yes. let me approve it and you can commit the changes." |
 | 2a — Build & Polish | Complete | 2026-12-15 | R1a–R1d built in 4 commits (`14967a0`..`956c919`); ready for Neon check-code/live-smoke & Claude deps gate |
-| 2b — Checkpoint & Review | Pending | | |
+| 2b — Checkpoint & Review | PASS | 2026-12-15 | Claude (Opus) final gate on `6a4846d`: check-code PASS, check-ui PASS, no Must-Fix (see §6) |
 | Archived | Pending | | |
 
 - **Track:** `Track B` — pure refactor, zero behavior change.
 - **Follows:** [`split-giant-files`](../shipped/split-giant-files/DESIGN.md). All of its §2 contract (moves only, no renamed exports, import rules, 1,600-line cap), its §4 stop triggers, its §5 done-check and its M1–M6 must-updates apply here unchanged.
 - **Branch:** `20261215-split-renderer-r1`, cut from `20261215-refactor-plan`; refactor-plan (with phase 9 and the archive) merged in on 2026-12-15. Ready to build.
-- **Builder / reviewer:** Hydrogen builds, Neon reviews. Claude does a narrow final gate on the `deps` wiring (§3), as for phase 5.
+- **Builder / reviewer:** Neon builds; Claude (Opus) does the final gate (check-code + check-ui) (Vijay, Dec 15 2:19 PM).
 - **Later (not this spec):** R2 = collapse the ~15 copy-pasted episode pipelines at the top of `_renderFrame` (~465 lines) into one table. That is a dedupe, not a move, and needs per-episode screenshot comparison, so it gets its own spec.
 
 ## 1. Problem & Root Cause
@@ -75,7 +75,19 @@ Copying any of these once is the bug that a test wouldn't catch: caches would st
 ## 6. Verification & Review Record
 | Commit | sha | Tests | Move check | Live smoke | check-code | Claude deps gate | Sizes after |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R1a | `14967a0` | 507/507 (79 suites) | PASS (9 `this.`→`deps.` swaps; `_renderFrame` byte-identical; ctor +1 `_layerDeps` line) | Pending (Neon) | Pending (Neon) | Pending (Claude) | `renderer.ts` 3,530 (cap 3600), `layerDeps.ts` 26, `heroOverlays.ts` 576 |
-| R1b | `5646b6f` | 507/507 (79 suites) | PASS (2 `this.`→`deps.` swaps; `_renderFrame` & ctor byte-identical) | Pending (Neon) | Pending (Neon) | Pending (Claude) | `renderer.ts` 3,210 (cap 3300), `seafloor.ts` 347 |
-| R1c | `b7a87bb` | 507/507 (79 suites) | PASS (14 `this.`→`deps.` swaps; `_renderFrame` & ctor byte-identical) | Pending (Neon) | Pending (Neon) | Pending (Claude) | `renderer.ts` 3,001 (cap 3100), `waterColumn.ts` 280 |
-| R1d | `956c919` | 507/507 (79 suites) | PASS (12 `this.`→`deps.` swaps; `_renderFrame` byte-identical vs `cb91e82`) | Pending (Neon) | Pending (Neon) | Pending (Claude) | `renderer.ts` 2,371 (cap 2450), `surfaceLayers.ts` 692, `layerDeps.ts` 70 |
+| R1a | `14967a0` | 507/507 (79 suites) | PASS (9 `this.`→`deps.` swaps; `_renderFrame` byte-identical; ctor +1 `_layerDeps` line) | PASS (Claude, see below) | PASS (Claude) | PASS | `renderer.ts` 3,530 (cap 3600), `layerDeps.ts` 26, `heroOverlays.ts` 576 |
+| R1b | `5646b6f` | 507/507 (79 suites) | PASS (2 `this.`→`deps.` swaps; `_renderFrame` & ctor byte-identical) | PASS (Claude, see below) | PASS (Claude) | PASS | `renderer.ts` 3,210 (cap 3300), `seafloor.ts` 347 |
+| R1c | `b7a87bb` | 507/507 (79 suites) | PASS (14 `this.`→`deps.` swaps; `_renderFrame` & ctor byte-identical) | PASS (Claude, see below) | PASS (Claude) | PASS | `renderer.ts` 3,001 (cap 3100), `waterColumn.ts` 280 |
+| R1d | `956c919` | 507/507 (79 suites) | PASS (12 `this.`→`deps.` swaps; `_renderFrame` byte-identical vs `cb91e82`) | PASS (Claude, see below) | PASS (Claude) | PASS | `renderer.ts` 2,371 (cap 2450), `surfaceLayers.ts` 692, `layerDeps.ts` 70 |
+
+### Final gate (Claude Opus, 2026-12-15, reviewed `6a4846d`, base `cb91e82`)
+| Check | Result | Notes |
+| :--- | :--- | :--- |
+| Move check (sorted removed vs added lines of `ts/`, per commit, `this.X`→`deps.X` normalised) | PASS | Residue in all 4 commits is only imports, `SHELL_CACHE`/precache lines, new signatures + JSDoc, wrapper calls, `LayerDeps` + `_buildLayerDeps`, and the 4 particle interfaces moved to `layerDeps.ts`. Zero body changes. |
+| `_renderFrame` + constructor | PASS | `_renderFrame` (1,088 lines) byte-identical `cb91e82`→`956c919`; constructor differs only by `this._layerDeps = this._buildLayerDeps();` (last line). |
+| `LayerDeps` wiring (§3) | PASS | Every mutable field is a live getter; the 4 caches are get/set pairs and the moved layers write through them (`surfaceLayers.ts:59-60`, `waterColumn.ts:35-36`), so `setExplicitSize()` invalidation still reaches them. `hudLayout` reads `self._hudLayout` live. `depthToY`/`getCachedGradient`/`drawGlowSprite` are arrows onto `self`. `birds`/`icebergs`/`snowflakes`/`marineSnow` are `private readonly`, assigned only in the constructor. No module-level state or destructured copies in the new files. |
+| Must-updates | PASS | 5 modules precached, `SHELL_CACHE` v135, `renderer.ts` cap 2450 (actual 2,371; largest new file 692), `CONFIG.md` + `ARCHITECTURE.md` rows. Boundary rule proven: adding `import '../renderer.js'` to `seafloor.ts` fails with `P5/R1: ts/render/seafloor.ts must not import ts/renderer.ts`, passes after revert. No new module imports `renderer.ts` (no cycle). |
+| `npm run typecheck && npm run build && npm test` | PASS | 507/507, 79 suites. |
+| `/check-ui` light (port 8124, `1280×800` and `390×844`) | PASS | Narwhal: aurora sky, birds, iceberg, snow, god rays, fast-ice ceiling, X-Ray on/off; 200 m zone line + marine snow at 247 m; resize 1280→390 mid-dive then back to surface: sky and zone-line gradients redrawn at the new width, no stretch. Elephant seal deep mode: seafloor with sponges/brittle stars at 2,137 m, X-Ray pills. Leatherback HUD callout, bluefin engine card, penguin leopard seal + micro-bubble ribbons, beaked-whale sonar cone. Zero page errors. |
+| Gaps (not blocking) | — | Offline reload not testable: the in-app browser pane refuses every service-worker script fetch (even a 404 path gives the same "unknown error"); all precache URLs return 200 from the server. No headless Chromium on this machine for `npm run test:ui`. |
+
